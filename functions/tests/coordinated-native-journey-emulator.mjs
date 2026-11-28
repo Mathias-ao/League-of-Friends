@@ -45,7 +45,15 @@ async function call(name,data,who='admin',expected){
  if(expected){assert.equal(value.error?.status,expected,JSON.stringify(value));return value.error;}
  assert.equal(response.status,200,JSON.stringify(value));assert.ok(!value.error,JSON.stringify(value));return value.result;
 }
-const handler=(callable,data,who='p0')=>callable.run({auth:{uid:verified[who].uid,token:verified[who]},data});
+let transientReadRetries=0;
+// Live result/statistics triggers may change a revision during a private read.
+// Retry only that explicit read fence; never suppress source/policy/auth errors.
+const handler=async(callable,data,who='p0')=>{
+ const privateRead=[getMySocialProgression,getMyPersonalityHistory,getMyHostedSocialProgression].includes(callable);
+ for(let attempt=0;;attempt++)try{return await callable.run({auth:{uid:verified[who].uid,token:verified[who]},data});}
+ catch(error){if(!privateRead||error.code!=='aborted'||attempt>=7)throw error;
+  transientReadRetries++;await new Promise(resolve=>setTimeout(resolve,Math.min(250*(attempt+1),1000)));}
+};
 const policyCollections=['privatePilotApprovals','socialProgressionReceipts'];
 const policies=()=>Promise.all(policyCollections.map(async name=>[name,
  (await db.collection(name).orderBy('__name__').get()).docs.map(doc=>[doc.id,doc.data()])]));
@@ -155,7 +163,7 @@ try{
   genuineRecordings:1,sourceSha256:digest(bytes),actualAuthUsers:4,adminAndAttendanceCallableHttp:true,nativeHandlerWithVerifiedAuthToken:true,
   nativeCallableHttp:false,managedSeasonEventWarmupAndMainBattle:true,sourceWindowUnmodified:true,mainAttendanceIndependent:true,
   sourceDefaultOff:true,outsiderDenied:true,retainedOriginalVerified:true,recordingVerifiedOfficialOutcome:true,eligibleStatisticsSameSource:true,realWorkerSourceAdmitted:true,
-  privateRetryStable:true,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
+  privateRetryStable:true,transientReadRetries,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
   policyWrites:false,hostedWrites:false,officialProgressionReceipts:0};
  await mkdir('.replay-lab/coordinated-native',{recursive:true});await writeFile('.replay-lab/coordinated-native/report.json',JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report));
