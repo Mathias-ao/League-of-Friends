@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {memoryFirestore} from './support/memory-firestore.mjs';
+import {adminFinaliseEvent} from '../lib/commands/events/finaliseEvent.js';
 import {adminManageEvent} from '../lib/commands/events/manageEvent.js';
 import {adminManageEventRoster} from '../lib/commands/events/manageEventRoster.js';
 import {adminAdjustWarmupPairings} from '../lib/commands/events/adjustWarmupPairings.js';
@@ -135,4 +136,51 @@ test('end-only changes affect safe main Battles, clear their old closing date, a
  assert.deepEqual(preview.affectedBattles,['main']);await commitEdit(preview,changes);
  assert.equal(records.get('matches/main').playClosesAt,null);assert.equal(records.get('events/e').endsAt,null);
  assert.equal(records.get('matches/'+warmupId),warmup);assert.equal(Object.hasOwn(records.get('matches/'+warmupId),'playOpensAt'),false);
+});
+
+test('explicit no-warmup Events finalise through the existing main checklist without a draw or attendance fabrication',async()=>{
+ const {records,event}=fixture(2);records.set('events/e',{...event,startsAt:Timestamp.fromMillis(Date.now()-1000),warmupEnabled:false,warmupPolicy:null,warmupSchedule:null});
+ records.set('matches/main',{eventId:'e',seasonId:'s',status:'READY',participants:[{playerId:'p0'},{playerId:'p1'}],scoringSnapshot:{rules:{act:'MAIN'}}});
+ records.set('matches/main/games/G1',{status:'READY',players:[{playerId:'p0'},{playerId:'p1'}]});
+ await assert.rejects(()=>adminFinaliseEvent.run(req({eventId:'e',expectedRevision:0})),/checklist/);
+ records.set('matches/main',{...records.get('matches/main'),status:'CANCELLED',resolutionReason:'Both participants confirmed that this Battle was never played'});
+ records.set('matches/main/games/G1',{...records.get('matches/main/games/G1'),status:'CANCELLED'});
+ const result=await adminFinaliseEvent.run(req({eventId:'e',expectedRevision:0}));assert.equal(result.revision,1);
+ assert.equal(records.get('events/e').status,'COMPLETED');assert.equal(records.get('events/e').warmupSchedule,null);
+ assert.equal(records.get('events/e/participants/p0').attendanceStatus,'NOT_CHECKED');
+ assert.equal([...records.keys()].some(k=>k.includes('scoringSlots')||k.includes('warmupChallenges')||k.startsWith('leaguePointLedger/')),false);
+});
+
+test('eight-player roster change retains two completed pairs and replaces only the four free eligible players',async()=>{
+ const {records,now}=fixture(8);await advanceEventWarmups('e',now);
+ const ids=records.get('events/e').warmupMatchIds,protectedRows=ids.slice(0,2).map(id=>{const path='matches/'+id,row={...records.get(path),status:'COMPLETED',canonicalResult:{revision:1}};records.set(path,row);records.set('leaguePointLedger/'+id,{matchId:id,points:1});return [path,row];});
+ const cancelledPlayers=ids.slice(2).map(id=>records.get('matches/'+id).participants[0].playerId);
+ for(const player of cancelledPlayers)await adminManageEventRoster.run(req({eventId:'e',playerId:player,rsvp:'NO',consentConfirmed:true,reason:'Player explicitly requests cancellation',requestId:'cancel-'+player}));
+ for(const player of ['p8','p9'])await adminManageEventRoster.run(req({eventId:'e',playerId:player,rsvp:'YES',consentConfirmed:true,reason:'Player explicitly requests late entry',requestId:'entry-'+player}));
+ const preview=await adminAdjustWarmupPairings.run(req({eventId:'e'}));assert.deepEqual(new Set(preview.protectedIds),new Set(ids.slice(0,2)));assert.deepEqual(new Set(preview.cancelIds),new Set(ids.slice(2)));assert.equal(preview.pairs.flat().length,4);
+ const result=await adminAdjustWarmupPairings.run(req({eventId:'e',confirm:true,previewToken:preview.previewToken,requestId:'eight-adjust',offlineUnplayed:true,reason:'Reconcile only actual roster changes'}));
+ assert.equal(result.newMatchIds.length,2);assert.ok(result.newMatchIds.every(id=>!ids.includes(id)));
+ for(const [path,row]of protectedRows)assert.equal(records.get(path),row);
+ assert.equal([...records.keys()].filter(k=>k.startsWith('leaguePointLedger/')).length,2);
+});
+test('guest overlap protection reaches a fixed point regardless of pair enumeration order',()=>{
+ const rows=[{id:'protected',playerIds:['a','b'],protected:true,current:true},{id:'earlier',playerIds:['c','d'],protected:false,current:true},{id:'later',playerIds:['b','c'],protected:false,current:true}];
+ const plan=warmupAdjustment({eligible:['a','b','c','d','new'],previousRoster:['a','b','c','d'],battles:rows});
+ assert.deepEqual(new Set(plan.protectedIds),new Set(['protected','earlier','later']));assert.deepEqual(plan.pairs,[]);assert.equal(plan.unpairedPlayerId,'new');assert.deepEqual(plan.cancelIds,[]);
+});
+test('adjustment commit rejects intervening roster, guest, slot, attendance, scheduler and ledger changes',async()=>{
+ for(const mutate of [
+  r=>r.set('events/e/participants/p0',{...r.get('events/e/participants/p0'),rsvp:'NO'}),
+  r=>r.set('events/e/participants/p0',{...r.get('events/e/participants/p0'),attendanceStatus:'CHECKED_IN'}),
+  r=>r.set('events/e/warmupGuests/accepted',{matchId:r.get('events/e').warmupMatchIds[0],status:'ACCEPTED'}),
+  r=>r.set('events/e/scoringSlots/unknown',{act:'WARMUP',playerId:'p2',matchId:'other'}),
+  r=>r.set('matches/scheduler',{eventId:'e',status:'READY',participants:[{playerId:'p2'},{playerId:'p3'}],scoringSnapshot:{rules:{act:'WARMUP'}}}),
+  r=>r.set('leaguePointLedger/new',{matchId:r.get('events/e').warmupMatchIds[0],points:1})
+ ]){
+  const {records,now}=fixture(2);await advanceEventWarmups('e',now);
+  for(const player of ['p2','p3'])await adminManageEventRoster.run(req({eventId:'e',playerId:player,rsvp:'YES',consentConfirmed:true,reason:'Confirmed local late entry request',requestId:'entry-'+player}));
+  const preview=await adminAdjustWarmupPairings.run(req({eventId:'e'}));mutate(records);
+  await assert.rejects(()=>adminAdjustWarmupPairings.run(req({eventId:'e',confirm:true,previewToken:preview.previewToken,requestId:'race-adjust',offlineUnplayed:true,reason:'Reconcile confirmed local roster'})),e=>e.code==='aborted');
+  assert.equal([...records.keys()].some(k=>k.includes('-ADJ-')),false);
+ }
 });

@@ -6,7 +6,8 @@ export function warmupAdjustment(input:{eligible:string[];previousRoster:string[
  const protectedBattles=input.battles.filter(b=>b.current&&b.protected),reserved=new Set(protectedBattles.flatMap(b=>b.playerIds));
  // Accepted guests can have a second best-warmup opportunity. Preserve every
  // overlapping retained pairing rather than pulling its participant into a draw.
- for(const battle of input.battles)if(battle.current&&!protectedBattles.includes(battle)&&battle.playerIds.some(id=>reserved.has(id))){protectedBattles.push(battle);for(const id of battle.playerIds)reserved.add(id);}
+ let expanded:boolean;
+ do{expanded=false;for(const battle of input.battles)if(battle.current&&!protectedBattles.includes(battle)&&battle.playerIds.some(id=>reserved.has(id))){protectedBattles.push(battle);for(const id of battle.playerIds)reserved.add(id);expanded=true;}}while(expanded);
  const untouched=input.battles.filter(b=>b.current&&!protectedBattles.includes(b)),retained=untouched.filter(b=>b.playerIds.every(id=>eligible.has(id)));
  for(const battle of retained)for(const id of battle.playerIds)reserved.add(id);
  const replaced=untouched.filter(b=>!retained.includes(b));

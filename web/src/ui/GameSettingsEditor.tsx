@@ -1,3 +1,4 @@
+import {Fragment} from 'react';
 import type {GameConfiguration} from '../../../functions/src/domain/types';
 import {eventSettingOptions} from '../../../functions/src/engines/eventGameSettings';
 const labels:Record<string,string>={mapStyle:'Map style',mapSize:'Map size',resources:'Resources',population:'Population',gameSpeed:'Game speed',revealMap:'Reveal map',startingAge:'Starting age',endingAge:'Ending age',treatyLength:'Treaty length (minutes)'};
@@ -7,5 +8,5 @@ export function GameSettingsEditor({act,config,onChange}:{act:'Main Event'|'Warm
 }
 export function GameSettingsSummary({config}:{config?:GameConfiguration|null}){
  if(!config)return <p>Configuration follows the original announced Battle orders.</p>;
- return <dl className="announced-game-settings"><dt>Location</dt><dd>{config.maps.pool.join(', ')||'Unrestricted'} · {friendly(config.maps.selectionMode)}</dd><dt>Victory</dt><dd>{[config.victory.conquest&&'Conquest',config.victory.wonder&&'Wonder',config.victory.relic&&'Relics',config.victory.customRuleCode].filter(Boolean).join(', ')}</dd><dt>Civilizations</dt><dd>{friendly(config.civilizations.mode)}{config.civilizations.mode==='DRAFT'&&<> · {config.civilizations.allowed.join(', ')}</>}</dd>{Object.entries(config.additionalSettings).map(([key,value])=><span key={key}><dt>{labels[key]??friendly(key)}</dt><dd>{value===null?'Unspecified':friendly(String(value))}</dd></span>)}</dl>;
+ return <dl className="announced-game-settings"><dt>Location</dt><dd>{config.maps.pool.join(', ')||'Unrestricted'} · {friendly(config.maps.selectionMode)}</dd><dt>Victory</dt><dd>{[config.victory.conquest&&'Conquest',config.victory.wonder&&'Wonder',config.victory.relic&&'Relics',config.victory.customRuleCode].filter(Boolean).join(', ')}</dd><dt>Civilizations</dt><dd>{friendly(config.civilizations.mode)}{config.civilizations.mode==='DRAFT'&&<> · {config.civilizations.allowed.join(', ')}</>}</dd>{Object.entries(config.additionalSettings).map(([key,value])=><Fragment key={key}><dt>{labels[key]??friendly(key)}</dt><dd>{value===null?'Unspecified':friendly(String(value))}</dd></Fragment>)}</dl>;
 }
