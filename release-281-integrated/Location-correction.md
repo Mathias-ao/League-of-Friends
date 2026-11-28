@@ -1,0 +1,3 @@
+# Unrestricted Location correction
+
+Actual CUA desktop1440x1000/mobile390x844 captures against bf7d6d87 UI source. Main map selection changed to Unrestricted Locations, Location cleared; original warmup remains Arabia. Clicking the actual Review Event changes button reached review with maps.pool=[] and selectionMode=UNRESTRICTED, then Back retained the values. Ten native form/interaction tests also verify an empty selected-map mode remains invalid. Simulated local fixture responses and IDs are not backend authorization evidence; the existing full command/Auth tests cover authority. No hosted writes or activation.
