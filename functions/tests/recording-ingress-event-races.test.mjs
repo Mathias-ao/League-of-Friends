@@ -33,3 +33,30 @@ test('cancellation, starter/config/window change or owner loss during processing
   assert.equal(records.get(ingress.ref.path).state,'PROCESSING');
  }
 });
+
+// Capture exactly the snapshots used by uploadReplay before it reserves ingress.
+const preflight=records=>({match:records.get('matches/m'),game:records.get('matches/m/games/G1'),window:{opensAt:records.get('matches/m').playOpensAt??null,closesAt:records.get('matches/m').playClosesAt??null}});
+test('preflight-to-reservation edits cannot bless stale mapping, settings or original window',async()=>{
+ for(const mutate of [
+  r=>r.set('matches/m',{...r.get('matches/m'),playOpensAt:Timestamp.fromMillis(Date.now()+86400000)}),
+  r=>r.set('matches/m',{...r.get('matches/m'),gameConfigSnapshot:{maps:{pool:['Arena']}}}),
+  r=>r.set('matches/m/games/G1',{...r.get('matches/m/games/G1'),replayParticipantBindings:[{replaySlot:1,playerId:'p'}]})
+ ]){
+  const records=fixture(),before=preflight(records);mutate(records);
+  await assert.rejects(()=>reserveLegacyRecordingIngress(db,'m','G1',actor,hash,before));
+  assert.equal([...records.keys()].some(key=>key.includes('recordingIngress')),false);
+ }
+ const records=fixture(),before=preflight(records);
+ const ingress=await reserveLegacyRecordingIngress(db,'m','G1',actor,hash,before);
+ await db.runTransaction(tx=>readOwnedRecordingIngress(db,tx,'m','G1',actor,ingress));
+});
+test('legacy Event fallback is reserved and fenced through late recording review',async()=>{
+ const records=fixture(),now=Date.now();
+ records.set('events/e',{...records.get('events/e'),startsAt:Timestamp.fromMillis(now-86400000),warmupOpensAt:Timestamp.fromMillis(now-3*86400000),warmupClosesAt:Timestamp.fromMillis(now-1000)});
+ records.set('matches/m',{...records.get('matches/m'),playOpensAt:null,scoringSnapshot:{rules:{act:'WARMUP'}}});
+ const ingress=await reserveLegacyRecordingIngress(db,'m','G1',actor,hash);
+ // Closing the playing target never disables the original late recording path.
+ await db.runTransaction(tx=>readOwnedRecordingIngress(db,tx,'m','G1',actor,ingress));
+ records.set('events/e',{...records.get('events/e'),warmupClosesAt:Timestamp.fromMillis(now+1000)});
+ await assert.rejects(()=>db.runTransaction(tx=>readOwnedRecordingIngress(db,tx,'m','G1',actor,ingress)),/playing window changed/);
+});

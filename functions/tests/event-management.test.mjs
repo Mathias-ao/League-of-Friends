@@ -7,6 +7,9 @@ import {adminManageEventRoster} from '../lib/commands/events/manageEventRoster.j
 import {adminAdjustWarmupPairings} from '../lib/commands/events/adjustWarmupPairings.js';
 import {advanceEventWarmups} from '../lib/services/warmupLifecycle.js';
 import {warmupAdjustment} from '../lib/engines/warmupAdjustment.js';
+import {matchPlayWindow} from '../lib/services/eventTiming.js';
+import {reserveLegacyRecordingIngress,readOwnedRecordingIngress} from '../lib/services/recordingIngress.js';
+import {db} from '../lib/config/firebase.js';
 import {resolveEventTimetable} from '../lib/engines/eventTimetable.js';
 const day=86400000,req=(data,uid='admin')=>({auth:uid?{uid}:undefined,data});
 const config={maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}};
@@ -79,4 +82,31 @@ test('pure reconciliation keeps protected and unaffected pairs, odd workflow and
  const battles=[{id:'played',playerIds:['a','b'],protected:true,current:true},{id:'safe',playerIds:['c','d'],protected:false,current:true},{id:'guest',playerIds:['a','e'],protected:false,current:true}];
  const result=warmupAdjustment({eligible:['a','b','c','d','e','new'],previousRoster:['a','b','c','d','e'],battles});
  assert.deepEqual(result.protectedIds,['played','guest']);assert.deepEqual(result.retainedIds,['safe']);assert.equal(result.unpairedPlayerId,'new');assert.equal(result.cancelIds.length,0);
+});
+
+test('reschedule validates the effective unchanged end as well as explicit endpoint edits',async()=>{
+ const {records,event}=fixture();records.set('events/e',{...event,endsAt:Timestamp.fromMillis(event.startsAt.toMillis()+12*3600000)});
+ const before=records.get('events/e');
+ await assert.rejects(()=>previewEdit({startsAt:new Date(event.startsAt.toMillis()+day).toISOString()}),/end must follow kickoff/);
+ assert.equal(records.get('events/e'),before);
+ const changes={startsAt:new Date(event.startsAt.toMillis()+day).toISOString(),endsAt:new Date(event.startsAt.toMillis()+2*day).toISOString()};
+ const preview=await previewEdit(changes);await commitEdit(preview,changes);
+ assert.ok(records.get('events/e').endsAt.toMillis()>records.get('events/e').startsAt.toMillis());
+});
+test('protected legacy fallback windows survive pending native ingress, late legacy ingress and review',async()=>{
+ for(const evidence of ['nativeReplayValidationJobs','recordingIngress','resultDisputes']){
+  const {records,now}=fixture(2);await advanceEventWarmups('e',now);const id=records.get('events/e').warmupMatchIds[0],path='matches/'+id;
+  const original={...records.get(path)};delete original.playOpensAt;delete original.playClosesAt;records.set(path,original);
+  records.set(path+'/games/G1/'+evidence+'/pending',{state:'PROCESSING'});
+  const before=matchPlayWindow(original,records.get('events/e'));
+  await assert.rejects(()=>previewEdit({warmupClosesAt:new Date(before.closesAt.toMillis()+day).toISOString()}),/protected legacy Battle/);
+  assert.equal(records.get(path),original);assert.equal(matchPlayWindow(records.get(path),records.get('events/e')).closesAt.toMillis(),before.closesAt.toMillis());
+  const briefing={description:'Updated briefing with the original recording window preserved'};
+  await commitEdit(await previewEdit(briefing),briefing);
+  assert.equal(matchPlayWindow(records.get(path),records.get('events/e')).closesAt.toMillis(),before.closesAt.toMillis());
+  if(evidence==='recordingIngress'){
+   const actor={authUid:'p0',playerId:'p0',role:'PLAYER'},ingress=await reserveLegacyRecordingIngress(db,id,'G1',actor,'a'.repeat(64));
+   await db.runTransaction(tx=>readOwnedRecordingIngress(db,tx,id,'G1',actor,ingress));
+  }
+ }
 });

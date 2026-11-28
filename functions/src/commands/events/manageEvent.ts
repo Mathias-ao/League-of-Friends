@@ -8,6 +8,7 @@ import {competitionId} from '../../services/competitionInput.js';
 import {readEventManagementState,revalidateEventAdministrator} from '../../services/eventManagementState.js';
 import {EVENT_TIMING_FIELDS,resolveEventTimetable} from '../../engines/eventTimetable.js';
 import {validateEventGameSettings,validateEventPlanning} from '../../engines/eventGameSettings.js';
+import {matchPlayWindow} from '../../services/eventTiming.js';
 import {writeAdminAudit} from '../../services/audit.js';
 const keys=['title','description','artworkUrl','startsAt','endsAt','timezone','includeWarmup',...EVENT_TIMING_FIELDS,'competitionStyle','planningConfig','gameConfig','warmupGameConfig','minParticipants','maxParticipants','waitingListEnabled','signupRosterVisibility'] as const;
 const json=(value:unknown)=>JSON.stringify(value);
@@ -58,7 +59,8 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    delete patch.includeWarmup;delete patch.guestAcceptanceDeadlineAt;
    if(!timing.includeWarmup)patch.warmupSchedule=null;
   }
-  if(changed.includes('endsAt')){if(proposed.endsAt&&(!Number.isFinite(Date.parse(proposed.endsAt))||Date.parse(proposed.endsAt)<=Date.parse(proposed.startsAt)))throw new HttpsError('invalid-argument','Event end must follow kickoff.');patch.endsAt=proposed.endsAt?Timestamp.fromDate(new Date(proposed.endsAt)):null;}
+  if(changed.some(key=>['startsAt','endsAt'].includes(key))&&proposed.endsAt&&(!Number.isFinite(Date.parse(proposed.endsAt))||Date.parse(proposed.endsAt)<=Date.parse(proposed.startsAt)))throw new HttpsError('invalid-argument','Event end must follow kickoff.');
+  if(changed.includes('endsAt'))patch.endsAt=proposed.endsAt?Timestamp.fromDate(new Date(proposed.endsAt)):null;
   try{
    if(changed.some(key=>['gameConfig','competitionStyle'].includes(key)))validateEventGameSettings(proposed.gameConfig,proposed.competitionStyle);
    if(changed.some(key=>['planningConfig','competitionStyle'].includes(key)))validateEventPlanning(proposed.planningConfig,proposed.competitionStyle);
@@ -67,9 +69,17 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
   if(changed.includes('gameConfig')&&proposed.gameConfig.diplomacyEnabled!==event.gameConfig?.diplomacyEnabled)throw new HttpsError('failed-precondition','This edit cannot change the approved scoring/diplomacy policy.');
   if(proposed.includeWarmup&&changed.includes('warmupGameConfig')){patch.warmupPolicy={...(patch.warmupPolicy??event.warmupPolicy),gameConfig:proposed.warmupGameConfig};delete patch.warmupGameConfig;}
   if(!proposed.includeWarmup){delete patch.warmupGameConfig;patch.warmupPolicy=null;}
-  const snapshotChange=timingChanged||changed.some(key=>['gameConfig','warmupGameConfig'].includes(key));
-  const affected=state.battles.filter(b=>snapshotChange&&b.safe&&(timingChanged||changed.includes(b.match.scoringSnapshot?.rules?.act==='WARMUP'?'warmupGameConfig':'gameConfig')));
+  const windowChanged=timingChanged||changed.includes('endsAt');
+  const snapshotChange=windowChanged||changed.some(key=>['gameConfig','warmupGameConfig'].includes(key));
+  const affected=state.battles.filter(b=>snapshotChange&&b.safe&&(windowChanged||changed.includes(b.match.scoringSnapshot?.rules?.act==='WARMUP'?'warmupGameConfig':'gameConfig')));
   const preserved=state.battles.filter(b=>snapshotChange&&!b.safe);
+  // A legacy protected Battle still derives its original window from this Event.
+  // Fail closed rather than rewriting its authority underneath in-flight evidence.
+  if(windowChanged)for(const battle of preserved){
+   const before=matchPlayWindow(battle.match,event),after=matchPlayWindow(battle.match,{...event,...patch});
+   if(before.opensAt?.toMillis()!==after.opensAt?.toMillis()||before.closesAt?.toMillis()!==after.closesAt?.toMillis())
+    throw new HttpsError('failed-precondition','A protected legacy Battle retains its original Event-derived playing window. This schedule edit cannot preserve that authority; keep the original dates.');
+  }
   const response={eventId,previewToken:state.token,current,proposed:{...proposed,...Object.fromEntries(Object.entries(patch).map(([key,value])=>[key,iso(value)]))},timingReferenceAt:iso(event.timingReferenceAt??event.createdAt),timingOverrides:event.timingOverrides??null,
    changedFields:changed,affectedBattles:affected.map(b=>b.snapshot.id),preservedBattles:preserved.map(b=>({matchId:b.snapshot.id,reasons:b.reasons}))};
   if(confirm!==true)return response;
@@ -84,7 +94,7 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    const warmup=battle.match.scoringSnapshot?.rules?.act==='WARMUP',config=warmup?proposed.warmupGameConfig:proposed.gameConfig;
    const updates:any={updatedAt:now,eventConfigurationRevision:revision};
    if(changed.includes(warmup?'warmupGameConfig':'gameConfig'))updates.gameConfigSnapshot=config;
-   if(timingChanged){updates.playOpensAt=warmup?(patch.warmupOpensAt??battle.match.playOpensAt):(patch.startsAt??event.startsAt);updates.playClosesAt=warmup?(patch.warmupClosesAt??battle.match.playClosesAt):(patch.endsAt??event.endsAt??null);}
+   if(windowChanged){updates.playOpensAt=warmup?(patch.warmupOpensAt??battle.match.playOpensAt):(patch.startsAt??event.startsAt);updates.playClosesAt=warmup?(patch.warmupClosesAt??battle.match.playClosesAt):(patch.endsAt??event.endsAt??null);}
    tx.update(battle.snapshot.ref,updates);for(const game of battle.games.docs)if(updates.gameConfigSnapshot)tx.update(game.ref,{gameConfigSnapshot:config,updatedAt:now,eventConfigurationRevision:revision});
   }
   if(!proposed.includeWarmup)for(const invitation of state.challenges.docs)if(invitation.data().status==='PENDING')tx.update(invitation.ref,{status:'EXPIRED',resolvedAt:now});

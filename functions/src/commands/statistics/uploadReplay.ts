@@ -364,7 +364,7 @@ export const uploadReplay = onCall<UploadReplayInput>(
       };
     }
 
-    const ingress=await reserveLegacyRecordingIngress(db,matchId,gameId,actor,localSourceHash);
+    const ingress=await reserveLegacyRecordingIngress(db,matchId,gameId,actor,localSourceHash,{match,game,window});
     const workerStarted = Date.now();
     const worker = await callWorker(fileName, request.data.replayBase64);
     if (tracing) trace.workerHttpRoundTripMs = Date.now() - workerStarted;
