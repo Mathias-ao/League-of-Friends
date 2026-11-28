@@ -8,7 +8,7 @@ import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
 import {SeasonView} from '../src/ui/Views';
 
 const player={playerId:'you',steamName:'Your banner'};
-const event:PlaqueEvent={eventId:'e',title:'Lombardia custom',status:'PUBLISHED',startsAt:'2099-10-09T18:00:00Z',competitionStyle:'FFA',warmupEnabled:true,viewer:{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'NOT_CHECKED'}};
+const event:PlaqueEvent={eventId:'e',timezone:'Europe/Copenhagen',title:'Lombardia custom',status:'PUBLISHED',startsAt:'2099-10-09T18:00:00Z',competitionStyle:'FFA',warmupEnabled:true,viewer:{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'NOT_CHECKED'}};
 const match=(matchId:string,status='READY',scoringAct='WARMUP'):MatchRecord=>({matchId,eventId:'e',format:'ONE_V_ONE',status,scoringAct,participants:[player,{playerId:matchId,steamName:matchId}]});
 const config={maps:{pool:['Arena'],selectionMode:'ADMIN' as const},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},civilizations:{mode:'RANDOM' as const,allowed:[],banned:[],customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}};
 
