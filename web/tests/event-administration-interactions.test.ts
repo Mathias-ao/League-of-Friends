@@ -128,3 +128,26 @@ test('admin edit review/back does not save and explicit no-warmup preview has no
   await click('Back to details');assert.equal(field('Campaign briefing').value,'Changed details');assert.equal(calls.some(call=>call.confirm),false);
  });
 });
+
+test('native form submission preserves legacy unrestricted empty Locations and blocks empty selected-map modes',async()=>{
+ const initial=legacy();initial.current.gameConfig.maps={selectionMode:'UNRESTRICTED',pool:[]};
+ const reviews:EventEditorValues[]=[];
+ await mounted(React.createElement(EventEditor,{initial,busy:false,onReview:async values=>{reviews.push(values);}}),async()=>{
+  const form=document.querySelector('form')!,main=document.querySelector('.admin-act-column')!;
+  assert.equal((field('Location',main) as HTMLInputElement).required,false);assert.equal(form.checkValidity(),true);
+  await change(field('Campaign briefing'),'Native-valid legacy edit');await click('Review Event changes');
+  assert.equal(reviews.length,1);assert.deepEqual(reviews[0].gameConfig.maps,{selectionMode:'UNRESTRICTED',pool:[]});
+  await change(field('Map selection',main),'ADMIN');assert.equal((field('Location',main) as HTMLInputElement).required,true);
+  assert.equal(form.checkValidity(),false);await click('Review Event changes');assert.equal(reviews.length,1,'native validation prevents empty announced Location');
+  await change(field('Location',main),'Arena');assert.equal(form.checkValidity(),true);await click('Review Event changes');assert.equal(reviews.length,2);
+ });
+});
+test('deliberately clearing an unrestricted Location persists an empty pool through the real review button',async()=>{
+ const reviews:EventEditorValues[]=[];
+ await mounted(React.createElement(EventEditor,{busy:false,onReview:async values=>{reviews.push(values);}}),async()=>{
+  await change(field('Event title'),'Unrestricted campaign');await change(field('Main Event date and time'),'2099-06-10T20:00');await change(field('Include warmup?'),'NO');
+  const main=document.querySelector('.admin-act-column')!;await change(field('Map selection',main),'UNRESTRICTED');await change(field('Location',main),'');
+  assert.equal(document.querySelector('form')!.checkValidity(),true);await click('Review Event draft');
+  assert.equal(reviews.length,1);assert.deepEqual(reviews[0].gameConfig.maps,{selectionMode:'UNRESTRICTED',pool:[]});
+ });
+});

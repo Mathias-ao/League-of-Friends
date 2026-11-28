@@ -48,7 +48,9 @@ async function call(name,data,who='admin',expected){
 let transientReadRetries=0;
 // Live result/statistics triggers may change a revision during a private read.
 // Retry only that explicit read fence; never suppress source/policy/auth errors.
-const handler=async(callable,data,who='p0')=>{
+// The unchanged genuine recording has one admitted Rivalry for original slot2.
+// Slot1 has only Pending candidates; exercise both actual owners without promotion.
+const handler=async(callable,data,who='p1')=>{
  const privateRead=[getMySocialProgression,getMyPersonalityHistory,getMyHostedSocialProgression].includes(callable);
  for(let attempt=0;;attempt++)try{return await callable.run({auth:{uid:verified[who].uid,token:verified[who]},data});}
  catch(error){if(!privateRead||error.code!=='aborted'||attempt>=7)throw error;
@@ -122,7 +124,9 @@ try{
   AOF_SOCIAL_E2E_PRIVATE_PROGRESS:'pilot-v1',AOF_PERSONALITY_PRIVATE_E2E:'source-proposed-v1'});
  const progression=await handler(getMySocialProgression,{});
  assert.equal(progression.coverage.currentSources,1);assert.equal(progression.coverage.ownBattles,1);
- assert.ok(progression.cards.some(card=>card.decision==='SOURCE_ADMITTED'),'The genuine worker must admit actual measured source evidence');
+ assert.ok(progression.cards.some(card=>card.decision==='SOURCE_ADMITTED'&&card.track==='RIVALRY'),'Original slot2 must retain its genuinely admitted Rivalry');
+ const pendingOwner=await handler(getMySocialProgression,{},'p0');
+ assert.ok(pendingOwner.cards.length>0);assert.ok(pendingOwner.cards.every(card=>card.decision==='PENDING'),'Original slot1 has no qualified source method and must stay Pending');
  assert.ok(progression.scheduleOrders.length>0);
  assert.ok(progression.scheduleOrders.every(order=>order.status==='PENDING'&&order.reasons.includes('WARMUP_TOTAL_ORDER_NOT_ESTABLISHED')),
   'A warmup must not invent an approved MAIN historical order');
@@ -131,9 +135,9 @@ try{
  assert.equal(progression.history.officialWrites,false);assert.equal(progression.history.publicationAllowed,false);assert.deepEqual(progression.history.receipts,[]);
  assert.deepEqual(await handler(getMySocialProgression,{}),progression,'Retry cannot duplicate private progression');
  assert.equal((await handler(getMySocialProgression,{},'outsider')).cards.length,0);
- await assert.rejects(handler(getMySocialProgression,{playerId:playerId('p1')}),error=>error.code==='invalid-argument');
+ await assert.rejects(handler(getMySocialProgression,{playerId:playerId('p0')}),error=>error.code==='invalid-argument');
  const personality=await handler(getMyPersonalityHistory,{});
- assert.equal(personality.ownerPlayerId,playerId('p0'));assert.equal(personality.coverage.currentSources,1);
+ assert.equal(personality.ownerPlayerId,playerId('p1'));assert.equal(personality.coverage.currentSources,1);
  assert.equal(personality.personality.unlock.eligibleGames,1);assert.equal(personality.personality.unlock.status,'LOCKED');
  assert.ok(personality.personality.personalityProfile.sliders.every(slider=>slider.value===null));
  assert.equal(personality.numericalPolicy.runtime,'DISABLED');assert.equal(personality.effects.officialWrites,false);
@@ -162,7 +166,7 @@ try{
   trackedDiffSha256:digest(execFileSync('git',['diff','HEAD','--binary'])),journeyTestSha256:digest(await readFile('functions/tests/coordinated-native-journey-emulator.mjs')),project,
   genuineRecordings:1,sourceSha256:digest(bytes),actualAuthUsers:4,adminAndAttendanceCallableHttp:true,nativeHandlerWithVerifiedAuthToken:true,
   nativeCallableHttp:false,managedSeasonEventWarmupAndMainBattle:true,sourceWindowUnmodified:true,mainAttendanceIndependent:true,
-  sourceDefaultOff:true,outsiderDenied:true,retainedOriginalVerified:true,recordingVerifiedOfficialOutcome:true,eligibleStatisticsSameSource:true,realWorkerSourceAdmitted:true,
+  sourceDefaultOff:true,outsiderDenied:true,retainedOriginalVerified:true,recordingVerifiedOfficialOutcome:true,eligibleStatisticsSameSource:true,realWorkerSourceAdmitted:true,originalSlot2RivalryAdmitted:true,originalSlot1PendingPreserved:true,
   privateRetryStable:true,transientReadRetries,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
   policyWrites:false,hostedWrites:false,officialProgressionReceipts:0};
  await mkdir('.replay-lab/coordinated-native',{recursive:true});await writeFile('.replay-lab/coordinated-native/report.json',JSON.stringify(report,null,2)+'\n');
