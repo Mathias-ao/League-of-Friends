@@ -1,3 +1,4 @@
+import {eventPublication} from './eventPublication.js';
 import {matchPlayWindow,checkInWindow} from "../services/eventTiming.js";
 import {Timestamp} from 'firebase-admin/firestore';
 import {onCall} from 'firebase-functions/v2/https';
@@ -37,7 +38,8 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     const checkIn=checkInWindow(e);
     const own=participants.docs.find(p=>p.id===actor.playerId)?.data();
     return {eventId:doc.id,officialMatchIds:e.officialMatchIds??[],seasonId,title:String(e.title??doc.id),description:String(e.description??''),status:String(e.status),
-      startsAt:iso(e.startsAt),endsAt:iso(e.endsAt),signupDeadlineAt:iso(e.signupDeadlineAt),checkInOpensAt:iso(checkIn.opensAt),checkInClosesAt:iso(checkIn.closesAt),warmupOpensAt:iso(e.warmupOpensAt??(e.startsAt instanceof Timestamp?Timestamp.fromMillis(e.startsAt.toMillis()-7*86400000):null)),
+      ...eventPublication(e),
+      startsAt:iso(e.startsAt),endsAt:iso(e.endsAt),signupDeadlineAt:iso(e.signupDeadlineAt),checkInOpensAt:iso(checkIn.opensAt),checkInClosesAt:iso(checkIn.closesAt),
       maxParticipants:e.maxParticipants??null,competitionStyle:e.competitionStyle??null,
       confirmedCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='CONFIRMED').length,
       waitingListCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='WAITING_LIST').length,
@@ -50,7 +52,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   }).map(doc=>{
     const m=doc.data();
     const window=matchPlayWindow(m,visibleEvents.find(e=>e.id===m.eventId)?.data());
-    return {matchId:doc.id,seasonId,eventId:m.eventId??null,opponentKind:m.opponentKind??'HUMAN',aiOpponent:m.aiOpponent?{difficulty:m.aiOpponent.difficulty}:null,format:m.format??null,scoringAct:m.scoringSnapshot?.rules?.act??null,status:String(m.status??'UNKNOWN'),playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),draftRequired:m.gameConfigSnapshot?.civilizations?.mode==='DRAFT',completedAt:iso(m.completedAt??m.firstCompletedAt),
+    return {replacementMatchId:m.replacementMatchId??null,matchId:doc.id,seasonId,eventId:m.eventId??null,opponentKind:m.opponentKind??'HUMAN',aiOpponent:m.aiOpponent?{difficulty:m.aiOpponent.difficulty}:null,format:m.format??null,scoringAct:m.scoringSnapshot?.rules?.act??null,status:String(m.status??'UNKNOWN'),playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),draftRequired:m.gameConfigSnapshot?.civilizations?.mode==='DRAFT',completedAt:iso(m.completedAt??m.firstCompletedAt),
       participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),team:p.team,slot:p.slot})),
       result:m.canonicalResult&&m.status==='COMPLETED'?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:m.canonicalResult.winningPlayerIds??[]}:null};
   });

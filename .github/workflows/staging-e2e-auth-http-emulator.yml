@@ -43,12 +43,13 @@ jobs:
           npm ci --prefix functions --no-audit --no-fund
           npm run build --prefix functions
           node --check functions/tests/staging-e2e-auth-http-emulator.mjs
+          node --check functions/tests/coordinated-admin-http-emulator.mjs
       - name: Verify Auth emulator credentials through actual local callable HTTP
         run: >
           npx --yes firebase-tools@14 emulators:exec
           --project demo-aof-e2e
           --only auth,firestore,storage,functions
-          "node functions/tests/staging-e2e-auth-http-emulator.mjs"
+          "node functions/tests/staging-e2e-auth-http-emulator.mjs && node functions/tests/coordinated-admin-http-emulator.mjs"
       - name: Retain isolated emulator diagnostics only on failure
         if: failure()
         uses: actions/upload-artifact@v4

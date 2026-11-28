@@ -28,13 +28,13 @@ test('Event creation defaults to a seven-day warm-up and a bounded main-event ch
  assert.equal(stored.warmupOpensAt.toMillis(),start-7*day);
  assert.equal(stored.checkInOpensAt.toMillis(),start-30*60000);
  assert.equal(stored.checkInClosesAt.toMillis(),start);
- for(const days of [5,6,7]){
-  const made=await adminCreateEvent.run(request({...input,requestId:'create-event-'+days,warmupOpensAt:new Date(start-days*day).toISOString()}));
+ for(const days of [1,4,5,6,7,8]){
+  const made=await adminCreateEvent.run(request({...input,requestId:'create-event-'+days,signupDeadlineAt:new Date(start-9*day).toISOString(),warmupOpensAt:new Date(start-days*day).toISOString()}));
   assert.equal(db.get('events/'+made.eventId).warmupOpensAt.toMillis(),start-days*day);
  }
- for(const days of [4,8])await assert.rejects(adminCreateEvent.run(request({...input,requestId:'reject-event-'+days,warmupOpensAt:new Date(start-days*day).toISOString()})),/five to seven/);
- await assert.rejects(adminCreateEvent.run(request({...input,checkInClosesAt:new Date(start+1).toISOString()})),/Check-in must close/);
- await assert.rejects(adminCreateEvent.run(request({...input,checkInOpensAt:new Date(start).toISOString()})),/Check-in must close/);
+ await assert.rejects(adminCreateEvent.run(request({...input,requestId:'reject-event-window',warmupOpensAt:new Date(start).toISOString()})),/before kickoff/);
+ await assert.rejects(adminCreateEvent.run(request({...input,checkInClosesAt:new Date(start+1).toISOString()})),/check-in must open/);
+ await assert.rejects(adminCreateEvent.run(request({...input,checkInOpensAt:new Date(start).toISOString()})),/check-in must open/);
 });
 
 test('warm-ups can be paired early, but result and recording submission wait for the opening date',async()=>{

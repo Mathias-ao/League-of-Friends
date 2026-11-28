@@ -4,11 +4,11 @@ import {HttpsError} from 'firebase-functions/v2/https';
 
 const day=86400000;
 /** Existing Events without an explicit warm-up date use the seven-day default. */
-export function warmupWindow(startsAt:Timestamp|null|undefined,warmupOpensAt?:Timestamp|null,timezone?:string){
+export function warmupWindow(startsAt:Timestamp|null|undefined,warmupOpensAt?:Timestamp|null,timezone?:string,warmupClosesAt?:Timestamp|null){
  if(!(startsAt instanceof Timestamp))throw new HttpsError('failed-precondition','Set the main Event date before scheduling warm-ups.');
- const closesAt=Timestamp.fromMillis(endOfEventDay(startsAt.toMillis(),timezone)),opensAt=warmupOpensAt??Timestamp.fromMillis(startsAt.toMillis()-7*day);
+ const closesAt=warmupClosesAt??Timestamp.fromMillis(endOfEventDay(startsAt.toMillis(),timezone)),opensAt=warmupOpensAt??Timestamp.fromMillis(startsAt.toMillis()-7*day);
  const lead=startsAt.toMillis()-opensAt.toMillis();
- if(lead<5*day||lead>7*day)throw new HttpsError('failed-precondition','Warm-ups must open five to seven days before the main Event.');
+ if(lead<=0||closesAt.toMillis()<=opensAt.toMillis())throw new HttpsError('failed-precondition','Review the announced warmup window.');
  return {opensAt,closesAt};
 }
 /** The closing date is a play target, not a deadline for late recordings/results. */
@@ -23,9 +23,9 @@ interface ScheduledMatch {
  scoringSnapshot?:{rules?:Record<string,unknown>};
 }
 /** Derive dates for already-created warm-ups without changing their result or status. */
-export function matchPlayWindow(match:ScheduledMatch,event?:{startsAt?:Timestamp|null;warmupOpensAt?:Timestamp|null;timezone?:string}){
+export function matchPlayWindow(match:ScheduledMatch,event?:{startsAt?:Timestamp|null;warmupOpensAt?:Timestamp|null;warmupClosesAt?:Timestamp|null;timezone?:string}){
  if(match.playOpensAt instanceof Timestamp)return {opensAt:match.playOpensAt,closesAt:match.playClosesAt??null};
- if(match.scoringSnapshot?.rules?.act==='WARMUP')return warmupWindow(event?.startsAt,event?.warmupOpensAt,event?.timezone);
+ if(match.scoringSnapshot?.rules?.act==='WARMUP')return warmupWindow(event?.startsAt,event?.warmupOpensAt,event?.timezone,event?.warmupClosesAt);
  return {opensAt:null,closesAt:null};
 }
 

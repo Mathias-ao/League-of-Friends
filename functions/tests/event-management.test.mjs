@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Timestamp} from 'firebase-admin/firestore';
+import {memoryFirestore} from './support/memory-firestore.mjs';
+import {adminManageEvent} from '../lib/commands/events/manageEvent.js';
+import {adminManageEventRoster} from '../lib/commands/events/manageEventRoster.js';
+import {adminAdjustWarmupPairings} from '../lib/commands/events/adjustWarmupPairings.js';
+import {advanceEventWarmups} from '../lib/services/warmupLifecycle.js';
+import {warmupAdjustment} from '../lib/engines/warmupAdjustment.js';
+import {resolveEventTimetable} from '../lib/engines/eventTimetable.js';
+const day=86400000,req=(data,uid='admin')=>({auth:uid?{uid}:undefined,data});
+const config={maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}};
+function fixture(count=4){
+ const now=Date.now(),timing=resolveEventTimetable({startsAt:new Date(now+3*day).toISOString(),signupOpensAt:new Date(now-3*day).toISOString(),signupDeadlineAt:new Date(now-2*day).toISOString(),warmupOpensAt:new Date(now-day).toISOString()},now-10*day);
+ const event={seasonId:'s',status:'PUBLISHED',title:'Campaign',description:'Original',createdAt:Timestamp.fromMillis(now-10*day),timingReferenceAt:Timestamp.fromMillis(now-10*day),timingVersion:timing.version,timingOverrides:timing.timingOverrides,timezone:timing.timezone,revision:1,warmupEnabled:true,competitionStyle:'BIG_TEAM',planningConfig:{pairingMode:'RANDOM',allowAsymmetricTeams:true,prioritizeLargestTeams:true,preferredTeamSize:4,philosophy:'BALANCED',balanceWeight:.5},gameConfig:structuredClone(config),waitingListEnabled:true,signupRosterVisibility:'VISIBLE',maxParticipants:10,goldRewardSnapshot:{matchCompletion:0,matchWin:0},warmupPolicy:{modelVersion:'AOF_WARMUP_LIFECYCLE_V1',scoringPolicy:'AOF_BEST_WARMUP_V1',gameConfig:structuredClone(config),guestAcceptanceDeadlineAt:Timestamp.fromMillis(timing.guestAcceptanceDeadlineAt)}};
+ for(const key of ['startsAt','signupOpensAt','signupDeadlineAt','checkInOpensAt','checkInClosesAt','warmupOpensAt','warmupClosesAt'])event[key]=Timestamp.fromMillis(timing[key]);
+ const entries=[['events/e',event],['seasons/s',{status:'ACTIVE'}],['leagueState/singleton',{activeSeasonId:'s'}]];
+ for(const id of ['admin',...Array.from({length:12},(_,i)=>'p'+i)])entries.push(['authLinks/'+id,{playerId:id}],['players/'+id,{membershipStatus:'ACTIVE',role:id==='admin'?'ADMIN':'PLAYER',steamName:id}],['seasons/s/participants/'+id,{status:'ENTERED'}]);
+ for(let i=0;i<count;i++)entries.push(['events/e/participants/p'+i,{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'NOT_CHECKED'}]);
+ return {records:memoryFirestore(entries),now,event};
+}
+const previewEdit=changes=>adminManageEvent.run(req({eventId:'e',changes}));
+const commitEdit=(preview,changes,extra={})=>adminManageEvent.run(req({eventId:'e',changes,confirm:true,previewToken:preview.previewToken,requestId:'edit-one',reason:'Agreed schedule clarification',offlineUnplayed:true,...extra}));
+test('custom Event edits preserve protected original snapshots and update only untouched Battles with audit and retry identity',async()=>{
+ const {records,now}=fixture();await advanceEventWarmups('e',now);
+ const ids=records.get('events/e').warmupMatchIds,protectedId=ids[0];
+ records.set('matches/'+protectedId+'/games/G1/nativeReplayValidationJobs/pending',{state:'PROCESSING'});
+ const original=records.get('matches/'+protectedId),beforeWindow=original.playClosesAt;
+ const changes={warmupGameConfig:{...config,maps:{pool:['Arena'],selectionMode:'ADMIN'}}};
+ const preview=await previewEdit(changes);assert.deepEqual(preview.affectedBattles,[ids[1]]);assert.equal(preview.preservedBattles[0].matchId,protectedId);
+ const saved=await commitEdit(preview,changes);assert.equal(saved.revision,2);assert.equal(records.get('matches/'+protectedId),original);assert.equal(records.get('matches/'+protectedId).playClosesAt,beforeWindow);
+ assert.equal(records.get('matches/'+ids[1]).gameConfigSnapshot.maps.pool[0],'Arena');
+ const again=await commitEdit(preview,changes);assert.equal(again.revision,2);assert.equal(records.get('events/e').revision,2);
+});
+test('every evidence family, uncertain status, starters and civilization commitments are retained; stale previews fail',async()=>{
+ for(const family of ['nativeReplayValidationJobs','nativeReplayValidations','nativeReplayPublications','replaySources','recordingIngress','resultSubmissions','resultDisputes']){
+  const {records,now}=fixture(2);await advanceEventWarmups('e',now);const id=records.get('events/e').warmupMatchIds[0];
+  const changes={description:'Revised briefing'},old=await previewEdit(changes);records.set(`matches/${id}/games/G1/${family}/proof`,{status:'PENDING'});
+  await assert.rejects(()=>commitEdit(old,changes),e=>e.code==='aborted');
+  const next=await previewEdit({warmupGameConfig:{...config,maps:{pool:['Arena'],selectionMode:'ADMIN'}}});assert.equal(next.affectedBattles.length,0,family);assert.equal(next.preservedBattles[0].matchId,id);
+ }
+ const {records,now}=fixture(2);await advanceEventWarmups('e',now);const id=records.get('events/e').warmupMatchIds[0];
+ records.set(`matches/${id}/occurrenceAttestations/p0`,{startedAt:now});
+ const next=await previewEdit({warmupGameConfig:{...config,maps:{pool:['Arena'],selectionMode:'ADMIN'}}});assert.equal(next.affectedBattles.length,0);
+});
+test('kickoff changes fail closed after main check-in or plan; closed Events and unauthorized calls cannot mutate',async()=>{
+ const {records}=fixture();records.set('events/e/participants/p0',{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'CHECKED_IN'});
+ await assert.rejects(()=>previewEdit({startsAt:new Date(Date.now()+4*day).toISOString()}),/check-in or planning/);
+ records.set('events/e/participants/p0',{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'NOT_CHECKED'});records.set('events/e/matchPlans/pending',{status:'PROPOSED'});
+ await assert.rejects(()=>previewEdit({startsAt:new Date(Date.now()+4*day).toISOString()}),/check-in or planning/);
+ for(const command of [adminManageEvent,adminManageEventRoster,adminAdjustWarmupPairings])await assert.rejects(()=>command.run(req({eventId:'e'},'p0')),e=>e.code==='permission-denied');
+ records.set('events/e',{...records.get('events/e'),status:'COMPLETED'});await assert.rejects(()=>previewEdit({title:'Reopened'}),/closed/);
+});
+test('two late arrivals pair together; cancellation releases only its untouched opponent and unchanged roster is a no-op',async()=>{
+ const {records,now}=fixture(4);await advanceEventWarmups('e',now);const originals=records.get('events/e').warmupMatchIds.map(id=>[id,records.get('matches/'+id)]);
+ for(const id of ['p4','p5'])await adminManageEventRoster.run(req({eventId:'e',playerId:id,rsvp:'YES',consentConfirmed:true,reason:'Player requested late entry',requestId:'entry-'+id}));
+ const preview=await adminAdjustWarmupPairings.run(req({eventId:'e'}));assert.deepEqual(preview.pairs,[['p4','p5']]);assert.equal(preview.cancelIds.length,0);
+ const input={eventId:'e',confirm:true,previewToken:preview.previewToken,requestId:'adjust-late',reason:'Pair two confirmed late arrivals',offlineUnplayed:true};
+ const result=await adminAdjustWarmupPairings.run(req(input));assert.equal(result.newMatchIds.length,1);
+ assert.equal((await adminAdjustWarmupPairings.run(req(input))).newMatchIds[0],result.newMatchIds[0]);
+ for(const [id,original]of originals)assert.equal(records.get('matches/'+id),original);
+ const noop=await adminAdjustWarmupPairings.run(req({eventId:'e'}));assert.equal(noop.changed,false);
+ await adminManageEventRoster.run(req({eventId:'e',playerId:'p4',rsvp:'NO',consentConfirmed:true,reason:'Player requested cancellation',requestId:'cancel-p4'}));
+ const cancelled=await adminAdjustWarmupPairings.run(req({eventId:'e'}));assert.deepEqual(cancelled.cancelIds,result.newMatchIds);assert.equal(cancelled.unpairedPlayerId,'p5');assert.equal(cancelled.pairs.length,0);
+ await adminAdjustWarmupPairings.run(req({...input,previewToken:cancelled.previewToken,requestId:'adjust-cancel'}));
+ assert.equal(records.get('matches/'+result.newMatchIds[0]).status,'CANCELLED');assert.ok(!records.has('events/e/scoringSlots/WARMUP_p4'));
+});
+test('cancellation after play records consent without erasing history; capacity and waiting-list priority remain',async()=>{
+ const {records,now}=fixture(2);await advanceEventWarmups('e',now);const id=records.get('events/e').warmupMatchIds[0];
+ records.set('matches/'+id,{...records.get('matches/'+id),status:'COMPLETED',canonicalResult:{revision:1}});const original=records.get('matches/'+id);
+ await adminManageEventRoster.run(req({eventId:'e',playerId:'p0',rsvp:'NO',consentConfirmed:true,reason:'Player cancelled main attendance',requestId:'cancel-played'}));
+ assert.equal(records.get('matches/'+id),original);
+ const preview=await adminAdjustWarmupPairings.run(req({eventId:'e'}));assert.deepEqual(preview.protectedIds,[id]);assert.equal(preview.cancelIds.length,0);
+ records.set('events/e',{...records.get('events/e'),maxParticipants:1});records.set('events/e/participants/p2',{rsvp:'YES',signupState:'WAITING_LIST',respondedAt:Timestamp.fromMillis(now-1000)});
+ const result=await adminManageEventRoster.run(req({eventId:'e',playerId:'p3',rsvp:'YES',consentConfirmed:true,reason:'Player requests waitlist entry',requestId:'full-entry'}));assert.equal(result.signupState,'WAITING_LIST');
+ await assert.rejects(()=>adminManageEventRoster.run(req({eventId:'e',playerId:'p4',rsvp:'YES',consentConfirmed:false,reason:'No consent supplied',requestId:'no-consent'})),/consent/);
+});
+test('pure reconciliation keeps protected and unaffected pairs, odd workflow and guest overlaps',()=>{
+ const battles=[{id:'played',playerIds:['a','b'],protected:true,current:true},{id:'safe',playerIds:['c','d'],protected:false,current:true},{id:'guest',playerIds:['a','e'],protected:false,current:true}];
+ const result=warmupAdjustment({eligible:['a','b','c','d','e','new'],previousRoster:['a','b','c','d','e'],battles});
+ assert.deepEqual(result.protectedIds,['played','guest']);assert.deepEqual(result.retainedIds,['safe']);assert.equal(result.unpairedPlayerId,'new');assert.equal(result.cancelIds.length,0);
+});

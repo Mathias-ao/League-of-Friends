@@ -1,3 +1,4 @@
+import {eventPublication} from './eventPublication.js';
 import {readEventRoundoff} from "../services/eventRoundoff.js";
 import {readEventFinalisation} from '../services/eventFinalisation.js';
 import {matchPlayWindow,checkInWindow} from "../services/eventTiming.js";
@@ -48,6 +49,7 @@ interface ParticipantDocument {
 }
 
 interface MatchDocument {
+  replacementMatchId?:string|null;
   opponentKind?:string;aiOpponent?:any;
   eventId?: string | null;
   matchNumber?: number;
@@ -134,7 +136,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       const result = match.canonicalResult ?? null;
       const winningPlayerIds = Array.isArray(result?.winningPlayerIds) ? result.winningPlayerIds : [];
       return {
-        matchId,opponentKind:match.opponentKind??"HUMAN",aiOpponent:match.aiOpponent??null,
+        matchId,replacementMatchId:match.replacementMatchId??null,opponentKind:match.opponentKind??"HUMAN",aiOpponent:match.aiOpponent??null,
         matchNumber: Number(match.matchNumber ?? 0),
         format: match.format ?? null,
         scoringAct:match.scoringSnapshot?.rules?.act??null,
@@ -174,6 +176,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     generatedAt: new Date().toISOString(),
     event: {
       eventId,
+      ...eventPublication(event),
       timezone:event.timezone??"Europe/Copenhagen",
       seasonId: event.seasonId ?? null,
       title: event.title ?? eventId,
@@ -186,7 +189,6 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       signupDeadlineAt: iso(event.signupDeadlineAt),
       checkInOpensAt: iso(checkIn.opensAt),
       checkInClosesAt: iso(checkIn.closesAt),
-      warmupOpensAt:iso(event.warmupOpensAt??(event.startsAt instanceof Timestamp?Timestamp.fromMillis(event.startsAt.toMillis()-7*86400000):null)),
       minParticipants: event.minParticipants ?? null,
       maxParticipants: event.maxParticipants ?? null,
       waitingListEnabled: event.waitingListEnabled !== false,

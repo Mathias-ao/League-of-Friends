@@ -99,7 +99,10 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   async seasonSetup(){return this.call<import('../domain/seasonAdministration').SeasonAdministrationData>('adminGetSeasonSetup',{});}
   async createSeason(input:import('../domain/seasonAdministration').SeasonCreationInput){return this.call<{success?:boolean;seasonId:string;status:'DRAFT'}>('adminCreateSeason',input);}
   async activateSeason(seasonId:string,requestId:string){await this.call('adminActivateSeason',{seasonId,requestId});}
-  async createEvent(input:Record<string,unknown>){return this.call<{eventId:string}>('adminCreateEvent',{...input,requestId:crypto.randomUUID()});}
+  async manageEvent(eventId:string,changes:Record<string,unknown>|import('../domain/eventAdministration').EventEditorValues,options:Record<string,unknown>={}){return this.call<import('../domain/eventAdministration').EventManagementPreview>('adminManageEvent',{eventId,changes,...options});}
+  async manageEventRoster(eventId:string,input:Record<string,unknown>){await this.call('adminManageEventRoster',{eventId,...input});}
+  async adjustWarmupPairings(eventId:string,input:Record<string,unknown>){return this.call<import('../domain/eventAdministration').WarmupAdjustmentPreview>('adminAdjustWarmupPairings',{eventId,...input});}
+  async createEvent(input:Record<string,unknown>){return this.call<{eventId:string}>('adminCreateEvent',{...input,requestId:typeof input.requestId==='string'?input.requestId:crypto.randomUUID()});}
   async publishEvent(eventId:string){await this.call('adminPublishEvent',{eventId,requestId:crypto.randomUUID()});}
   async formEventMatches(eventId:string,options?:{pairingMode:'RANDOM'|'ELO_BALANCED';force:boolean;reason:string}){await this.call('adminGenerateMatchPlan',{requestId:crypto.randomUUID(),eventId,...options});}
   async markEventAttendance(eventId:string,playerId:string,status:'LATE_ADDED'|'NO_SHOW',reason:string){await this.call('adminMarkEventAttendance',{eventId,playerId,status,reason});}

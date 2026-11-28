@@ -17,7 +17,7 @@ export function drawWarmups(ids:string[],seed:string) {
 }
 /** All reads and scoring-slot checks are the caller's transaction responsibility. */
 export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,ids:string[],matchId:string,now:Timestamp,ai=false,emperorPlayerId:string|null=null,transferIds:string[]=[],extraIds:string[]=[]) {
-  const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone);
+  const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt);
   const gameConfig={...event.warmupPolicy.gameConfig,diplomacyEnabled:false};
   const participants=ids.map((playerId,i)=>({playerId,slot:i+1,team:i+1}));
   const aiOpponent=ai?{kind:'AI',opponentId:'AI_OPPONENT',label:'AI',difficulty:event.warmupPolicy.aiDifficulty,qualification:'CONFIGURATION_PENDING'}:null;
@@ -44,8 +44,8 @@ export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,
 export async function advanceEventWarmups(eventId:string,nowMs=Date.now()) {
   return db.runTransaction(async tx=>{
     const ref=db.collection('events').doc(eventId),snap=await tx.get(ref),event=snap.data();
-    if(!event||!['PUBLISHED','ACTIVE'].includes(event.status)||event.warmupPolicy?.modelVersion!==WARMUP_LIFECYCLE_VERSION)return {changed:false};
-    const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone);
+    if(!event||event.warmupEnabled===false||!['PUBLISHED','ACTIVE'].includes(event.status)||event.warmupPolicy?.modelVersion!==WARMUP_LIFECYCLE_VERSION)return {changed:false};
+    const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt);
     if(nowMs<window.opensAt.toMillis()||nowMs>=window.closesAt.toMillis())return {changed:false};
     const now=Timestamp.fromMillis(nowMs),schedule=event.warmupSchedule;
     if(!schedule) {
@@ -59,6 +59,7 @@ export async function advanceEventWarmups(eventId:string,nowMs=Date.now()) {
       // receive RSVPs over several scheduler ticks. Do not permanently seal
       // an empty or single-player draw before the two-person roster exists.
       // Events published on time keep their established guest/odd-roster flow.
+      if(ids.length===0)return {changed:false};
       if(event.publishedAt instanceof Timestamp&&event.publishedAt.toMillis()>=window.opensAt.toMillis()&&ids.length<2)
         return {changed:false};
       const seed=eventId+':'+window.opensAt.toMillis(),draw=drawWarmups(ids,seed);
