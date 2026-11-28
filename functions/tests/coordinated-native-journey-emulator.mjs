@@ -147,9 +147,18 @@ try{
  assert.equal(withdrawn.cards.length,0);
  const noPersonality=await handler(getMyPersonalityHistory,{});assert.equal(noPersonality.personality.unlock.eligibleGames,0);
  await sourceRef.set(source);
+ // Wait for actual result activity, so this proves the Event survives warmup
+ // completion rather than merely checking in ahead of an asynchronous trigger.
+ for(let attempt=0;;attempt++){
+  const [battle,jobs]=await Promise.all([db.doc('matches/'+matchId).get(),db.collection('processingJobs').where('matchId','==',matchId).get()]);
+  if(jobs.docs.some(row=>row.data().resultRevision===battle.data()?.canonicalResult?.revision&&row.data().status==='COMPLETED'&&row.data().completedSteps?.includes('ACTIVITY')))break;
+  assert.ok(attempt<79,'The genuine warmup activity must finish before independent main attendance');
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }
  // Warmup evidence never silently marks main attendance. Players independently
  // check in and become eligible for a separately approved main Battle.
  detail=await call('getEventDetail',{eventId,section:'essential'},'p0');assert.equal(detail.viewer.attendanceStatus,'NOT_CHECKED');
+ assert.ok(['PUBLISHED','ACTIVE'].includes(detail.event.status),'Completed warmup activity must keep the main Event open');
  for(const name of ['p0','p1'])await call('checkInToEvent',{eventId},name);
  const plan=await call('adminGenerateMatchPlan',{eventId,requestId:requestId(),pairingMode:'RANDOM'});
  assert.deepEqual([...plan.eligiblePlayerIds].sort(),[playerId('p0'),playerId('p1')]);
@@ -165,7 +174,7 @@ try{
   exactHead:workingTree.length===0,workingTree:workingTree?'DIRTY_LOCAL_VERIFICATION':'CLEAN',
   trackedDiffSha256:digest(execFileSync('git',['diff','HEAD','--binary'])),journeyTestSha256:digest(await readFile('functions/tests/coordinated-native-journey-emulator.mjs')),project,
   genuineRecordings:1,sourceSha256:digest(bytes),actualAuthUsers:4,adminAndAttendanceCallableHttp:true,nativeHandlerWithVerifiedAuthToken:true,
-  nativeCallableHttp:false,managedSeasonEventWarmupAndMainBattle:true,sourceWindowUnmodified:true,mainAttendanceIndependent:true,
+  nativeCallableHttp:false,managedSeasonEventWarmupAndMainBattle:true,sourceWindowUnmodified:true,mainAttendanceIndependent:true,warmupCompletionKeepsEventOpen:true,
   sourceDefaultOff:true,outsiderDenied:true,retainedOriginalVerified:true,recordingVerifiedOfficialOutcome:true,eligibleStatisticsSameSource:true,realWorkerSourceAdmitted:true,originalSlot2RivalryAdmitted:true,originalSlot1PendingPreserved:true,
   privateRetryStable:true,transientReadRetries,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
   policyWrites:false,hostedWrites:false,officialProgressionReceipts:0};

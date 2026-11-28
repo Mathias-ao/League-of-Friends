@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {memoryFirestore} from './support/memory-firestore.mjs';
+import {processActivity} from '../lib/commands/processing/processActivity.js';
+import {SYSTEM_RESULT_PROCESSING_ACTOR} from '../lib/services/resultProcessingActor.js';
+import {resultProcessingJobId} from '../lib/commands/results/resultSupport.js';
+import {checkInToEvent} from '../lib/commands/events/checkIn.js';
 import {adminFinaliseEvent} from '../lib/commands/events/finaliseEvent.js';
 import {adminManageEvent} from '../lib/commands/events/manageEvent.js';
 import {adminManageEventRoster} from '../lib/commands/events/manageEventRoster.js';
@@ -183,4 +187,41 @@ test('adjustment commit rejects intervening roster, guest, slot, attendance, sch
   await assert.rejects(()=>adminAdjustWarmupPairings.run(req({eventId:'e',confirm:true,previewToken:preview.previewToken,requestId:'race-adjust',offlineUnplayed:true,reason:'Reconcile confirmed local roster'})),e=>e.code==='aborted');
   assert.equal([...records.keys()].some(k=>k.includes('-ADJ-')),false);
  }
+});
+
+test('completed warmup activity cannot close the Event or block independent main check-in',async()=>{
+ for(const legacy of [false,true]){
+  const {records,event}=fixture(2),matchId='warmup-only';
+  records.set('events/e',{...event,featured:true,checkInOpensAt:Timestamp.fromMillis(Date.now()-60000),warmupMatchIds:[matchId]});
+  records.set('leagueState/singleton',{activeSeasonId:'s',featuredEventId:'e'});
+  records.set('matches/'+matchId,{eventId:'e',seasonId:'s',status:'COMPLETED',format:'ONE_V_ONE',participants:[{playerId:'p0'},{playerId:'p1'}],canonicalResult:{revision:1,winningPlayerIds:['p0'],source:'RECORDING_VERIFIED'},...(!legacy?{scoringSnapshot:{rules:{act:'WARMUP'}}}:{})});
+  records.set('processingJobs/'+resultProcessingJobId(matchId,1),{status:'PENDING',pendingSteps:['ACTIVITY'],completedSteps:[]});
+  const result=await processActivity({requestId:'warmup-activity',matchId},SYSTEM_RESULT_PROCESSING_ACTOR);
+  assert.equal(result.eventCompleted,false);assert.equal(records.get('events/e').status,'PUBLISHED');assert.equal(records.get('events/e').featured,true);
+  assert.equal(records.get('leagueState/singleton').featuredEventId,'e');assert.equal(records.has('activity/EVENT_COMPLETED_e'),false);
+  assert.equal(records.get('processingJobs/'+resultProcessingJobId(matchId,1)).status,'COMPLETED');assert.ok(records.has('activity/MATCH_RESULT_'+matchId));
+  await checkInToEvent.run(req({eventId:'e'},'p0'));assert.equal(records.get('events/e/participants/p0').attendanceStatus,'CHECKED_IN');
+ }
+});
+test('ordinary MAIN and legacy non-warmup activity completion semantics remain intact',async()=>{
+ for(const legacy of [false,true]){
+  const {records,event}=fixture(2),matchId='main-finished';
+  const original={...event};if(legacy){delete original.warmupPolicy;delete original.warmupEnabled;}else original.officialMatchIds=[matchId];
+  records.set('events/e',original);
+  records.set('matches/'+matchId,{eventId:'e',seasonId:'s',status:'COMPLETED',format:'ONE_V_ONE',participants:[{playerId:'p0'},{playerId:'p1'}],canonicalResult:{revision:1,winningPlayerIds:['p0'],source:'RECORDING_VERIFIED'},...(!legacy?{scoringSnapshot:{rules:{act:'MAIN'}}}:{})});
+  records.set('processingJobs/'+resultProcessingJobId(matchId,1),{status:'PENDING',pendingSteps:['ACTIVITY'],completedSteps:[]});
+  const result=await processActivity({requestId:'main-activity',matchId},SYSTEM_RESULT_PROCESSING_ACTOR);
+  assert.equal(result.eventCompleted,true);assert.equal(records.get('events/e').status,'COMPLETED');assert.ok(records.has('activity/EVENT_COMPLETED_e'));
+ }
+});
+
+test('a generated but unfinished main cohort remains open after warmup activity completes',async()=>{
+ const {records,event}=fixture(2);
+ records.set('events/e',{...event,featured:true,warmupMatchIds:['warmup'],officialMatchIds:['main']});
+ records.set('matches/warmup',{eventId:'e',seasonId:'s',status:'COMPLETED',format:'ONE_V_ONE',participants:[{playerId:'p0'},{playerId:'p1'}],canonicalResult:{revision:1,winningPlayerIds:['p0']},scoringSnapshot:{rules:{act:'WARMUP'}}});
+ const main={eventId:'e',status:'READY',scoringSnapshot:{rules:{act:'MAIN'}}};records.set('matches/main',main);
+ records.set('processingJobs/'+resultProcessingJobId('warmup',1),{status:'PENDING',pendingSteps:['ACTIVITY'],completedSteps:[]});
+ const result=await processActivity({requestId:'warmup-before-main',matchId:'warmup'},SYSTEM_RESULT_PROCESSING_ACTOR);
+ assert.equal(result.eventCompleted,false);assert.equal(records.get('events/e').status,'PUBLISHED');assert.equal(records.get('matches/main'),main);
+ assert.equal(records.has('activity/EVENT_COMPLETED_e'),false);
 });
