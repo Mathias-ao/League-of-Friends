@@ -110,3 +110,29 @@ test('protected legacy fallback windows survive pending native ingress, late leg
   }
  }
 });
+
+test('legacy description edits retain absent warmup rules; intentional future setup creates a complete policy',async()=>{
+ const {records,event}=fixture(2);const legacy={...event,warmupPolicy:null};delete legacy.timingVersion;delete legacy.timingOverrides;records.set('events/e',legacy);
+ const description={description:'Legacy briefing revised without inventing original rules'};
+ await commitEdit(await previewEdit(description),description);
+ assert.equal(records.get('events/e').warmupPolicy,null);assert.equal(records.get('events/e').timingVersion,undefined);
+ const setup={warmupGameConfig:config};const preview=await previewEdit(setup);
+ await commitEdit(preview,setup,{requestId:'legacy-setup'});
+ const policy=records.get('events/e').warmupPolicy;
+ assert.equal(policy.modelVersion,'AOF_WARMUP_LIFECYCLE_V1');assert.equal(policy.scoringPolicy,'AOF_BEST_WARMUP_V1');
+ assert.ok(policy.guestAcceptanceDeadlineAt instanceof Timestamp);assert.deepEqual(policy.gameConfig,config);
+});
+
+test('end-only changes affect safe main Battles, clear their old closing date, and never write legacy warmup dates',async()=>{
+ const {records,event,now}=fixture(2);await advanceEventWarmups('e',now);
+ const warmupId=records.get('events/e').warmupMatchIds[0],warmup={...records.get('matches/'+warmupId)};
+ delete warmup.playOpensAt;delete warmup.playClosesAt;records.set('matches/'+warmupId,warmup);
+ const end=Timestamp.fromMillis(event.startsAt.toMillis()+day);
+ records.set('events/e',{...records.get('events/e'),endsAt:end});
+ records.set('matches/main',{eventId:'e',seasonId:'s',status:'READY',participants:[{playerId:'p0'},{playerId:'p1'}],scoringSnapshot:{rules:{act:'MAIN'}},playOpensAt:event.startsAt,playClosesAt:end});
+ records.set('matches/main/games/G1',{status:'READY',players:[{playerId:'p0'},{playerId:'p1'}]});
+ const changes={endsAt:null},preview=await previewEdit(changes);
+ assert.deepEqual(preview.affectedBattles,['main']);await commitEdit(preview,changes);
+ assert.equal(records.get('matches/main').playClosesAt,null);assert.equal(records.get('events/e').endsAt,null);
+ assert.equal(records.get('matches/'+warmupId),warmup);assert.equal(Object.hasOwn(records.get('matches/'+warmupId),'playOpensAt'),false);
+});
