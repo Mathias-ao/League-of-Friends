@@ -115,3 +115,7 @@ export {getMyBattleOccurrence,confirmBattleOccurrence,adminReviewBattleOccurrenc
 // #169: emulator-only authenticated optional Chronicle interactions; production disabled.
 export {offerChronicleInvitation,actOnChronicleInvitation,getMyChronicleInvitations,
   getMyChronicleSubmission,adminReviewChronicleCorrection} from './queries/chronicleInteractionService.js';
+
+export {adminManageEvent} from './commands/events/manageEvent.js';
+export {adminManageEventRoster} from './commands/events/manageEventRoster.js';
+export {adminAdjustWarmupPairings} from './commands/events/adjustWarmupPairings.js';

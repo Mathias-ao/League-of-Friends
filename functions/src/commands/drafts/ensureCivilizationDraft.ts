@@ -1,3 +1,4 @@
+import {civilizationSetFromConfig} from '../../domain/civilizationCatalogue.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireLeaguePlayer } from "../../auth/authorization.js";
@@ -143,6 +144,7 @@ export const ensureCivilizationDraft = onCall<EnsureCivilizationDraftInput>(
         gameNumber,
         participants,
         civilizationConfiguration: gameConfig.civilizations,
+        civilizationSet:civilizationSetFromConfig(gameConfig),
         priorSelections,
       });
     } catch (error) {

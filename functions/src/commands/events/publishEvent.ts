@@ -1,3 +1,4 @@
+import {maximumCivilizationRoster} from '../../domain/civilizationCatalogue.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -7,7 +8,7 @@ import { collections, leagueStateDocumentId } from "../../domain/collections.js"
 import type { GameConfiguration } from "../../domain/types.js";
 import {
   CivilizationDraftValidationError,
-  validateCivilizationDraftConfiguration,
+  validateEventCivilizationPool,
 } from "../../engines/civilizationDraftEngine.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
@@ -50,7 +51,7 @@ export const adminPublishEvent = onCall<PublishEventInput>(callableOptions, asyn
       throw new HttpsError("failed-precondition", "Event game configuration is missing.");
     }
     try {
-      validateCivilizationDraftConfiguration(gameConfig.civilizations);
+      validateEventCivilizationPool(gameConfig,maximumCivilizationRoster(String(event.competitionStyle)));
     } catch (error) {
       if (error instanceof CivilizationDraftValidationError) {
         throw new HttpsError("failed-precondition", `Invalid civilization draft configuration: ${error.message}`);

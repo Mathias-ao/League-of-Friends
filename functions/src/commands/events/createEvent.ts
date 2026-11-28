@@ -1,4 +1,6 @@
-import {eventTimezone,endOfEventDay} from '../../engines/eventCalendar.js';
+import {validateEventGameSettings,validateEventPlanning} from '../../engines/eventGameSettings.js';
+import {maximumCivilizationRoster} from '../../domain/civilizationCatalogue.js';
+import {resolveEventTimetable} from '../../engines/eventTimetable.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -14,7 +16,7 @@ import type {
 } from "../../domain/types.js";
 import {
   CivilizationDraftValidationError,
-  validateCivilizationDraftConfiguration,
+  validateEventCivilizationPool,
 } from "../../engines/civilizationDraftEngine.js";
 import {seasonScoringSnapshot,type PlacementPolicy} from "../../engines/seasonPoints.js";
 import { writeAdminAudit } from "../../services/audit.js";
@@ -32,7 +34,10 @@ interface CreateEventInput {
   artworkUrl?: string | null;
   startsAt: string;
   endsAt?: string | null;
-  signupDeadlineAt: string;
+  signupDeadlineAt?: string;
+  signupOpensAt?:string|null;
+  includeWarmup?:boolean;
+  warmupClosesAt?:string|null;
   checkInOpensAt?: string | null;
   checkInClosesAt?: string | null;
   warmupOpensAt?: string | null;
@@ -127,34 +132,20 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
     throw new HttpsError("invalid-argument", "minParticipants cannot exceed maxParticipants.");
   }
 
-  const startsAt = parseDate(input.startsAt, "startsAt")!;
-  let timezone:string;
-  try{timezone=eventTimezone(input.timezone);}catch{throw new HttpsError('invalid-argument','Provide a valid Event timezone.');}
-  const endsAt = parseDate(input.endsAt, "endsAt", true);
-  const signupDeadlineAt = parseDate(input.signupDeadlineAt, "signupDeadlineAt")!;
-  const checkInOpensAt = parseDate(input.checkInOpensAt, "checkInOpensAt", true) ?? new Date(startsAt.getTime()-30*60000);
-  const checkInClosesAt=parseDate(input.checkInClosesAt,"checkInClosesAt",true)??startsAt;
-  const warmupOpensAt=parseDate(input.warmupOpensAt,"warmupOpensAt",true)??new Date(startsAt.getTime()-7*86400000);
-  const warmupLead=startsAt.getTime()-warmupOpensAt.getTime();
-  if(warmupLead<5*86400000||warmupLead>7*86400000)throw new HttpsError("invalid-argument","Warm-ups must open five to seven days before the main Event.");
-  if(checkInClosesAt<=checkInOpensAt||checkInClosesAt>startsAt)throw new HttpsError("invalid-argument","Check-in must close after it opens and no later than the main Event starts.");
-
-  if (endsAt && endsAt <= startsAt) {
-    throw new HttpsError("invalid-argument", "Event end must be after its start.");
-  }
-  if (signupDeadlineAt > startsAt) {
-    throw new HttpsError("invalid-argument", "Signup deadline cannot be after the event starts.");
-  }
-  if (checkInOpensAt > startsAt) {
-    throw new HttpsError("invalid-argument", "Check-in cannot open after the event starts.");
-  }
+  const timingReferenceAt=Timestamp.now();
+  let timetable:ReturnType<typeof resolveEventTimetable>;
+  try{timetable=resolveEventTimetable({...input,guestAcceptanceDeadlineAt:input.warmupPolicy?.guestAcceptanceDeadlineAt},timingReferenceAt.toMillis());}
+  catch(error){throw new HttpsError('invalid-argument',(error as Error).message);}
+  const {timezone}=timetable,startsAt=new Date(timetable.startsAt),endsAt=parseDate(input.endsAt,'endsAt',true);
+  if(startsAt.getTime()<=timingReferenceAt.toMillis())throw new HttpsError('invalid-argument','Choose a future kickoff.');
+  if(endsAt&&endsAt<=startsAt)throw new HttpsError('invalid-argument','Event end must be after its start.');
 
   if (!input.planningConfig || !input.gameConfig || !input.goldRewardSnapshot) {
     throw new HttpsError("invalid-argument", "Event planning, game, scoring, and Gold configurations are required.");
   }
 
   try {
-    validateCivilizationDraftConfiguration(input.gameConfig.civilizations);
+    validateEventCivilizationPool(input.gameConfig,maximumCivilizationRoster(input.competitionStyle));
   } catch (error) {
     if (error instanceof CivilizationDraftValidationError) {
       throw new HttpsError("invalid-argument", `Invalid civilization draft configuration: ${error.message}`);
@@ -162,10 +153,10 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
     throw error;
   }
 
+  if(typeof input.includeWarmup==='boolean')try{validateEventGameSettings(input.gameConfig,input.competitionStyle);validateEventPlanning(input.planningConfig,input.competitionStyle);if(input.warmupPolicy)validateEventGameSettings(input.warmupPolicy.gameConfig,'ONE_V_ONE',true);}catch(error){throw new HttpsError('invalid-argument',(error as Error).message);}
   const warmupPolicy=input.warmupPolicy;
-  const guestDeadline=warmupPolicy ? parseDate(warmupPolicy.guestAcceptanceDeadlineAt,'guestAcceptanceDeadlineAt',true)??new Date(endOfEventDay(startsAt.getTime(),timezone)-1):null;
-  if(warmupPolicy&&warmupLead!==7*86400000)throw new HttpsError("invalid-argument","Automatic warm-ups open exactly seven days before kickoff.");
-  if(warmupPolicy&&(!Array.isArray(warmupPolicy.gameConfig?.maps?.pool)||warmupPolicy.gameConfig.maps.pool.length!==1||warmupPolicy.gameConfig.maps.pool.some(map=>typeof map!=='string'||!map.trim()||map.length>80)||warmupPolicy.gameConfig.civilizations?.mode!=='UNRESTRICTED'||warmupPolicy.gameConfig.victory?.conquest!==true||warmupPolicy.gameConfig.victory.wonder||warmupPolicy.gameConfig.victory.relic||warmupPolicy.gameConfig.victory.customRuleCode||guestDeadline!.getTime()<=warmupOpensAt.getTime()||guestDeadline!.getTime()>=endOfEventDay(startsAt.getTime(),timezone)))throw new HttpsError('invalid-argument','Warm-ups require an announced map, unrestricted civilizations, conquest victory and an invitation deadline within the warm-up window.');
+  if(!timetable.includeWarmup&&warmupPolicy)throw new HttpsError('invalid-argument','An Event without warmup cannot have a warmup configuration.');
+  if(warmupPolicy&&(!Array.isArray(warmupPolicy.gameConfig?.maps?.pool)||warmupPolicy.gameConfig.maps.pool.length!==1||warmupPolicy.gameConfig.maps.pool.some(map=>typeof map!=='string'||!map.trim()||map.length>80)||warmupPolicy.gameConfig.civilizations?.mode!=='UNRESTRICTED'||warmupPolicy.gameConfig.victory?.conquest!==true||warmupPolicy.gameConfig.victory.wonder||warmupPolicy.gameConfig.victory.relic||warmupPolicy.gameConfig.victory.customRuleCode))throw new HttpsError('invalid-argument','Warmups require one announced map, unrestricted civilizations and conquest victory.');
   const eventRef = db.collection(collections.events).doc();
   const leagueStateRef = db.collection(collections.leagueState).doc(leagueStateDocumentId);
 
@@ -220,12 +211,15 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       featured: false,
       startsAt: Timestamp.fromDate(startsAt),
       endsAt: endsAt ? Timestamp.fromDate(endsAt) : null,
-      signupDeadlineAt: Timestamp.fromDate(signupDeadlineAt),
-      checkInOpensAt: Timestamp.fromDate(checkInOpensAt),
-      checkInClosesAt: Timestamp.fromDate(checkInClosesAt),
-      warmupOpensAt: Timestamp.fromDate(warmupOpensAt),
-      timezone, warmupClosesAt:Timestamp.fromMillis(endOfEventDay(startsAt.getTime(),timezone)),
-      warmupPolicy:warmupPolicy?{modelVersion:'AOF_WARMUP_LIFECYCLE_V1',gameConfig:{...warmupPolicy.gameConfig,diplomacyEnabled:false},scoringPolicy:'AOF_BEST_WARMUP_V1',guestAcceptanceDeadlineAt:Timestamp.fromDate(guestDeadline!)}:null,
+      signupOpensAt:Timestamp.fromMillis(timetable.signupOpensAt),
+      signupDeadlineAt:Timestamp.fromMillis(timetable.signupDeadlineAt),
+      checkInOpensAt:Timestamp.fromMillis(timetable.checkInOpensAt),
+      checkInClosesAt:Timestamp.fromMillis(timetable.checkInClosesAt),
+      warmupEnabled:timetable.includeWarmup,
+      warmupOpensAt:timetable.warmupOpensAt===null?null:Timestamp.fromMillis(timetable.warmupOpensAt),
+      warmupClosesAt:timetable.warmupClosesAt===null?null:Timestamp.fromMillis(timetable.warmupClosesAt),
+      timezone,timingVersion:timetable.version,timingReferenceAt,timingOverrides:timetable.timingOverrides,revision:1,
+      warmupPolicy:warmupPolicy?{modelVersion:'AOF_WARMUP_LIFECYCLE_V1',gameConfig:{...warmupPolicy.gameConfig,diplomacyEnabled:false},scoringPolicy:'AOF_BEST_WARMUP_V1',guestAcceptanceDeadlineAt:Timestamp.fromMillis(timetable.guestAcceptanceDeadlineAt!)}:null,
       minParticipants,
       maxParticipants,
       waitingListEnabled: input.waitingListEnabled ?? true,

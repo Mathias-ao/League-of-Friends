@@ -175,8 +175,20 @@ export async function processActivity(
         return data.status === "COMPLETED" && data.processingState === "COMPLETE";
       });
 
-      const eventStatus = eventSnapshot.data()?.status;
-      if (allMatchesFinished && eventStatus !== "COMPLETED" && eventStatus !== "CANCELLED") {
+      const event = eventSnapshot.data()!;
+      const warmupIds = new Set(Array.isArray(event.warmupMatchIds) ? event.warmupMatchIds : []);
+      const mainIds = new Set(Array.isArray(event.officialMatchIds) ? event.officialMatchIds : []);
+      const warmupAware = !!event.warmupPolicy || warmupIds.size > 0 || eventMatchesSnapshot.docs.some(
+        document => document.data().scoringSnapshot?.rules?.act === "WARMUP");
+      const hasMainCohort = eventMatchesSnapshot.docs.some(document => {
+        const act = document.data().scoringSnapshot?.rules?.act;
+        return !warmupIds.has(document.id) && act !== "WARMUP" && (act === "MAIN" || mainIds.has(document.id));
+      });
+      // A finished warmup is still preparation for the independently attended
+      // main Event. Preserve legacy non-warmup completion without inventing a
+      // main cohort from the absence of currently generated Battles.
+      const eventStatus = event.status;
+      if (allMatchesFinished && (!warmupAware || hasMainCohort) && eventStatus !== "COMPLETED" && eventStatus !== "CANCELLED") {
         const eventPlayerIds = [...new Set(eventMatchesSnapshot.docs.flatMap((document) => {
           const data = document.data() as MatchForActivity;
           return Array.isArray(data.participants) ? data.participants.map((participant) => participant.playerId) : [];

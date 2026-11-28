@@ -1,3 +1,4 @@
+import type {GameConfiguration} from '../../../functions/src/domain/types';
 export type Page = 'season' | 'events' | 'battles' | 'players' | 'war-room' | 'statistics';
 export type Membership = 'SIGNED_OUT' | 'UNLINKED' | 'PENDING' | 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
 export interface PlayerRecord { leagueAlias?:string|null;steamPersonaName?:string|null;nicknames?:string[];playerId:string; steamName:string; avatarUrl?:string|null; role?:'PLAYER'|'ADMIN'; currentPowerRating?:number|null; provisionalRating?:boolean; leaguePoints?:number;mainEventWins?:number;warmupWins?:number;mainEventsPlayed?:number;warmupsPlayed?:number; rank?:number; wins?:number|null; losses?:number|null; }
@@ -12,6 +13,7 @@ export interface EventResultsRelease {state:'COLLECTING'|'PREPARING'|'BLOCKED'|'
 export interface CountedWarmupNote {playerId:string;matchId:string;points:number;win:boolean;resultRevision:number;sourceHash:string;otherWarmupCount:number;}
 export interface EventRoundoff {viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];}
 export interface EventRecord {
+  warmupEnabled?:boolean;signupOpensAt?:string|null;warmupClosesAt?:string|null;gameConfig?:GameConfiguration|null;warmupGameConfig?:GameConfiguration|null;materialChange?:{revision:number;fields:string[];changedAt:string|null}|null;
   officialMatchIds?:string[];
   timezone?:string;
   resultsRelease?:EventResultsRelease;artworkUrl?:string|null;warmupOpensAt?:string|null;
@@ -35,14 +37,14 @@ export class LeagueEvent {
     return count(hours,'HOUR')+' · '+count(minutes%60,'MINUTE');
   }
   canRsvp(now=Date.now()){
-    return ['PUBLISHED','ACTIVE'].includes(this.record.status)&&(!this.record.signupDeadlineAt||Date.parse(this.record.signupDeadlineAt)>=now);
+    return ['PUBLISHED','ACTIVE'].includes(this.record.status)&&(!this.record.signupOpensAt||Date.parse(this.record.signupOpensAt)<=now)&&(!this.record.signupDeadlineAt||Date.parse(this.record.signupDeadlineAt)>=now);
   }
   canCheckIn(now=Date.now()){
     const e=this.record;
     return !e.officialMatchIds?.length&&['PUBLISHED','ACTIVE'].includes(e.status)&&e.viewer?.rsvp==='YES'&&e.viewer.signupState==='CONFIRMED'&&e.viewer.attendanceStatus!=='CHECKED_IN'&&!!e.checkInOpensAt&&Date.parse(e.checkInOpensAt)<=now&&(!e.checkInClosesAt||Date.parse(e.checkInClosesAt)>now);
   }
 }
-export interface MatchRecord {warmupScoringPolicy?:string|null;warmupCountedPlayerIds?:string[];processingState?:string|null;
+export interface MatchRecord {replacementMatchId?:string|null;warmupScoringPolicy?:string|null;warmupCountedPlayerIds?:string[];processingState?:string|null;
   opponentKind?:string;aiOpponent?:{difficulty:string};aiParticipation?:{state:string};playOpensAt?:string|null;playClosesAt?:string|null;scoringAct?:string|null;scoringRules?:Record<string,unknown>|null;scoringState?:string|null;scoringBreakdown?:Array<{playerId:string;matchCompletion:number;matchWin:number;placement:number;emperor:number;placementState:string}>;matchId:string;eventId?:string|null;seasonId?:string|null;format:string|null;status:string;draftRequired?:boolean;completedAt?:string|null;seriesRule?:{maxGames:number;gamesRequiredToWin:number};participants:(PlayerRecord&{team?:number|null;slot?:number})[];result?:{winningPlayerIds?:string[];revision?:number;winners?:PlayerRecord[]}|null;}
 export interface CivilizationDraftTurnRecord {index:number;playerId:string;team:number|null;slot:number;status:'PENDING'|'COMPLETED';civilization:string|null;}
 export interface CivilizationDraftSelectionRecord {turnIndex:number;playerId:string;team:number|null;civilization:string;}
@@ -204,6 +206,10 @@ export interface LeagueRepository {
   seasonSetup?():Promise<import('./seasonAdministration').SeasonAdministrationData>;
   createSeason?(input:import('./seasonAdministration').SeasonCreationInput):Promise<{success?:boolean;seasonId:string;status:'DRAFT'}>;
   activateSeason?(seasonId:string,requestId:string):Promise<void>;
+  manageEvent?(eventId:string,changes:Record<string,unknown>|import('./eventAdministration').EventEditorValues,options?:Record<string,unknown>):Promise<import('./eventAdministration').EventManagementPreview>;
+  manageEventRoster?(eventId:string,input:Record<string,unknown>):Promise<void>;
+  adjustWarmupPairings?(eventId:string,input:Record<string,unknown>):Promise<import('./eventAdministration').WarmupAdjustmentPreview>;
+
   createEvent?(input:Record<string,unknown>):Promise<{eventId:string}>;
   publishEvent?(eventId:string):Promise<void>;
   markEventAttendance?(eventId:string,playerId:string,status:"LATE_ADDED"|"NO_SHOW",reason:string):Promise<void>;

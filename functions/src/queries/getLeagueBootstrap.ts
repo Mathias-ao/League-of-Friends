@@ -1,3 +1,4 @@
+import {eventPublication} from './eventPublication.js';
 import {checkInWindow} from "../services/eventTiming.js";
 import { Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
@@ -107,10 +108,10 @@ function eventSummary(eventId: string, event: EventDocument) {
     status: event.status ?? "UNKNOWN",
     startsAt: iso(event.startsAt),
     endsAt: iso(event.endsAt),
+      ...eventPublication(event),
     signupDeadlineAt: iso(event.signupDeadlineAt),
     checkInOpensAt: iso(checkIn.opensAt),
     checkInClosesAt: iso(checkIn.closesAt),
-    warmupOpensAt:iso(event.warmupOpensAt??(event.startsAt instanceof Timestamp?Timestamp.fromMillis(event.startsAt.toMillis()-7*86400000):null)),
     minParticipants: event.minParticipants ?? null,
     maxParticipants: event.maxParticipants ?? null,
     signupRosterVisibility: event.signupRosterVisibility ?? "VISIBLE",

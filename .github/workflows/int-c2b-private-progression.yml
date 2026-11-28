@@ -56,9 +56,13 @@ jobs:
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision;print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Authenticate ordinary AUTO to corrected private #139 simulation
         run: |
+          printf 'REPLAY_WORKER_AUTH_TOKEN=%s\n' "$REPLAY_WORKER_AUTH_TOKEN" > functions/.secret.local
           python replay-tools/upload_worker.py > "$RUNNER_TEMP/c2b-worker.log" 2>&1 &
           c2b_worker_pid=$!
-          trap 'kill "$c2b_worker_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$c2b_worker_pid" 2>/dev/null || true; rm -f functions/.secret.local' EXIT
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only auth,functions,firestore,storage "node functions/tests/coordinated-native-journey-emulator.mjs"
+          # A fresh emulator database preserves genuine Game GUID uniqueness:
+          # the accepted corpus progression suite reuses the same original.
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/int-c2b-progression-emulator.mjs"
       - name: Ordinary native statistics remain equivalent
         run: |
@@ -69,6 +73,8 @@ jobs:
         if: always()
         with:
           name: private-source-admitted-progression
-          path: .replay-lab/social-e2e/*report.json
+          path: |
+            .replay-lab/social-e2e/*report.json
+            .replay-lab/coordinated-native/report.json
           if-no-files-found: ignore
           retention-days: 14

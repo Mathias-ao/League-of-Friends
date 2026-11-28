@@ -1,3 +1,4 @@
+import {civilizationSetFromConfig} from '../../domain/civilizationCatalogue.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError, onCall} from 'firebase-functions/v2/https';
 import {requireAdmin} from '../../auth/authorization.js';
@@ -32,7 +33,7 @@ export const adminConfirmMatchStarters = onCall<Input>(callableOptions, async re
     }
     const config = match.gameConfigSnapshot as GameConfiguration;
     if (!config?.civilizations) throw new HttpsError('failed-precondition', 'Game configuration is incomplete.');
-    const rebuiltDrafts = games.docs.map(g => config.civilizations.mode === 'DRAFT' ? createCivilizationDraft({matchId, gameId: g.id, gameNumber: g.data().gameNumber, participants, civilizationConfiguration: config.civilizations}) : null);
+    const rebuiltDrafts = games.docs.map(g => config.civilizations.mode === 'DRAFT' ? createCivilizationDraft({matchId, gameId: g.id, gameNumber: g.data().gameNumber, participants, civilizationConfiguration: config.civilizations,civilizationSet:civilizationSetFromConfig(config)}) : null);
     await reserveIdempotencyKey(transaction, requestId, 'adminConfirmMatchStarters', actor.authUid);
     const now = Timestamp.now();
     transaction.update(matchRef, {participants, format, teamSizes: format === 'FFA' ? null : [1,2].map(team => participants.filter(p => p.team === team).length), plannedParticipants: match.plannedParticipants ?? roster, startersConfirmedBy: actor.playerId, updatedAt: now});

@@ -1,3 +1,4 @@
+import {civilizationIdentities} from '../../../functions/src/domain/civilizationCatalogue';
 /**
  * Age of Friends civilization presentation catalogue.
  *
@@ -34,7 +35,7 @@ export interface CivilizationCatalogueEntry {
   sourceHelpStringId:number;
 }
 
-export const civilizationCatalogue=[
+const historicalDescriptions=[
   {
     "id": "ARMENIANS",
     "name": "Armenians",
@@ -1768,6 +1769,13 @@ export const civilizationCatalogue=[
     "sourceHelpStringId": 120199
   }
 ] as CivilizationCatalogueEntry[];
+/** Identity/compatibility comes from one shared current game catalogue. Old
+ * descriptions remain presentation-only; new entries never invent bonuses. */
+export const civilizationCatalogue:CivilizationCatalogueEntry[]=civilizationIdentities.map(row=>
+  historicalDescriptions.find(old=>old.id===row.id)??{id:row.id,name:row.name,
+    typeLabel:row.era==='antiquity'?'Chronicles civilization':'AoE2 civilization',identity:row.name,
+    bonuses:[],teamBonus:'See the current game technology tree',uniqueUnits:[],uniqueTechnologies:[],
+    descriptiveTags:[],iconAsset:null,sourceHelpStringId:row.sourceHelpStringId});
 const byId=new Map(civilizationCatalogue.map(entry=>[entry.id,entry]));
 export function civilizationById(id:string|null|undefined){
   if(!id)return null;

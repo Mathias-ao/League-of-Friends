@@ -48,7 +48,7 @@ test('Nov 9 entry journey: real create/publish/RSVP/check-in yields two Events a
     clock=publicationMs;
     const start=Date.parse(startsAt);
     const create={requestId:`entry-create-${index}`,title:`Controlled entry Event ${index+1}`,
-      startsAt,timezone:'Europe/Copenhagen',signupDeadlineAt:at(start-45*minute),
+      startsAt,timezone:'Europe/Copenhagen',includeWarmup:true,signupDeadlineAt:at(publicationMs+30*minute),warmupOpensAt:at(publicationMs+30*minute),
       checkInOpensAt:at(start-30*minute),checkInClosesAt:startsAt,
       minParticipants:2,maxParticipants:2,competitionStyle:'ONE_V_ONE',
       planningConfig:{pairingMode:'RANDOM',prioritizeLargestTeams:false,
@@ -74,7 +74,7 @@ test('Nov 9 entry journey: real create/publish/RSVP/check-in yields two Events a
     const published=await adminPublishEvent.run(operator({requestId:`entry-publish-${index}`,eventId}));
     assert.equal(published.status,'PUBLISHED');
     assert.equal(db.get(ref).publishedAt.toMillis(),publicationMs);
-    assert.ok(db.get(ref).warmupOpensAt.toMillis()<publicationMs,'Nov 4 publication is after this Nov 9 Event’s T-7 opening');
+    assert.equal(db.get(ref).warmupOpensAt.toMillis(),publicationMs+30*minute,'Short-notice creation announces a real registration interval before warmup opens');
     assert.equal(db.get(ref).warmupPolicy.scoringPolicy,'AOF_BEST_WARMUP_V1');
     assert.deepEqual(await advanceEventWarmups(eventId,clock),{changed:false});
     assert.equal(db.get(ref).warmupSchedule,undefined,'zero signups cannot seal a late-published draw');
@@ -91,6 +91,8 @@ test('Nov 9 entry journey: real create/publish/RSVP/check-in yields two Events a
     assert.equal(db.get(ref).warmupSchedule,undefined,'one signup cannot seal the draw either');
     const beren=await setEventRsvp.run(request('beren',{eventId,rsvp:'YES'}));
     assert.equal(beren.signupState,'CONFIRMED');
+    assert.deepEqual(await advanceEventWarmups(eventId,clock),{changed:false},'new pairings wait for their announced opening');
+    clock=publicationMs+30*minute;
     assert.deepEqual(await advanceEventWarmups(eventId,clock),{changed:true});
     const warmup=db.get(ref).warmupMatchIds[0];
     assert.equal(db.get(ref).warmupMatchIds.length,1);

@@ -1,10 +1,12 @@
 import type {
+  GameConfiguration,
   CivilizationConfiguration,
   CivilizationDraftConfiguration,
   CivilizationDraftReusePolicy,
   CivilizationDraftTurnOrder,
   MatchParticipant,
 } from "../domain/types.js";
+import {civilizationIdentity,compatibleCivilizations,civilizationSetFromConfig,type CivilizationSet} from '../domain/civilizationCatalogue.js';
 
 export type CivilizationDraftStatus = "ACTIVE" | "COMPLETED" | "VOID";
 export type CivilizationDraftTurnStatus = "PENDING" | "COMPLETED";
@@ -172,26 +174,53 @@ function draftConfiguration(configuration: CivilizationConfiguration): Civilizat
 
 export function validateCivilizationDraftConfiguration(
   configuration: CivilizationConfiguration,
+  options:{civilizationSet?:CivilizationSet;maximumPlayers?:number}={},
 ): void {
   if (configuration.mode !== "DRAFT") return;
 
   const draft = draftConfiguration(configuration);
+  const compatible=new Set(compatibleCivilizations(options.civilizationSet??'AOE2').map(c=>c.id));
+  const validatePool=(values:unknown,label:string):string[]=>{
+    if(!Array.isArray(values))throw new CivilizationDraftValidationError(`${label} must be a civilization list.`);
+    const seen=new Set<string>();
+    for(const value of values){
+      const known=civilizationIdentity(value);
+      if(!known)throw new CivilizationDraftValidationError(`${label} contains an unknown civilization.`);
+      if(!compatible.has(known.id))throw new CivilizationDraftValidationError(`${known.name} is incompatible with the announced civilization set.`);
+      if(seen.has(known.id))throw new CivilizationDraftValidationError(`${label} contains a duplicate civilization.`);
+      seen.add(known.id);
+    }
+    return values as string[];
+  };
+  validatePool(configuration.allowed,'Allowed pool');
+  validatePool(configuration.banned??[],'Banned pool');
   const allowed = uniqueNonEmpty(configuration.allowed ?? []);
   if (allowed.length === 0) {
     throw new CivilizationDraftValidationError("Civilization drafts require a non-empty allowed civilization pool.");
   }
 
   const banned = new Set(uniqueNonEmpty(configuration.banned ?? []));
+  const bannedIdentities=new Set([...banned].map(id=>civilizationIdentity(id)!.id));
   const allowedSet = new Set(allowed);
-  if (allowed.every((civilization) => banned.has(civilization))) {
+  if (allowed.every((civilization) => bannedIdentities.has(civilizationIdentity(civilization)!.id))) {
     throw new CivilizationDraftValidationError("Every allowed civilization is banned.");
   }
+  const maximum=options.maximumPlayers;
+  if(maximum!==undefined&&(!Number.isInteger(maximum)||maximum<2||maximum>8))
+    throw new CivilizationDraftValidationError('The maximum per-Game roster must be between two and eight.');
+  const capacity=(pool:string[],label:string)=>{
+    const remaining=pool.filter(id=>!bannedIdentities.has(civilizationIdentity(id)!.id));
+    if(draft.uniqueWithinGame&&maximum!==undefined&&remaining.length<maximum)
+      throw new CivilizationDraftValidationError(`${label} needs at least ${maximum} distinct eligible civilizations for this format.`);
+  };
+  capacity(allowed,'Civilization pool');
 
   for (const [gameKey, rawPool] of Object.entries(draft.gamePools ?? {})) {
     const gameNumber = Number(gameKey);
     if (!Number.isInteger(gameNumber) || gameNumber < 1) {
       throw new CivilizationDraftValidationError("Game-specific civilization pool keys must be positive Game numbers.");
     }
+    validatePool(rawPool,`Game ${gameNumber} pool`);
     const gamePool = uniqueNonEmpty(rawPool);
     if (gamePool.length === 0) {
       throw new CivilizationDraftValidationError(`Game ${gameNumber} has an empty civilization pool.`);
@@ -203,16 +232,28 @@ export function validateCivilizationDraftConfiguration(
         );
       }
     }
-    if (gamePool.every((civilization) => banned.has(civilization))) {
+    if (gamePool.every((civilization) => bannedIdentities.has(civilizationIdentity(civilization)!.id))) {
       throw new CivilizationDraftValidationError(`Every civilization in Game ${gameNumber}'s pool is banned.`);
     }
+    capacity(gamePool,`Game ${gameNumber} pool`);
   }
+}
+
+/** Event create/publish/edit/plan entry points share this validation. It does
+ * not alter historical snapshots, configure Antiquity/RoR, or infer evidence. */
+export function validateEventCivilizationPool(configuration:GameConfiguration,maximumPlayers:number):void{
+  let selected:CivilizationSet;
+  try{selected=civilizationSetFromConfig(configuration);}catch(error){
+    throw new CivilizationDraftValidationError((error as Error).message);
+  }
+  validateCivilizationDraftConfiguration(configuration.civilizations,{civilizationSet:selected,maximumPlayers});
 }
 
 function resolvePool(
   configuration: CivilizationConfiguration,
   draft: CivilizationDraftConfiguration,
   gameNumber: number,
+  civilizationSet:CivilizationSet='AOE2',
 ): string[] {
   const allowed = uniqueNonEmpty(configuration.allowed ?? []);
   if (allowed.length === 0) {
@@ -234,8 +275,8 @@ function resolvePool(
     }
   }
 
-  const banned = new Set(uniqueNonEmpty(configuration.banned ?? []));
-  return requested.filter((civilization) => !banned.has(civilization));
+  const banned = new Set(uniqueNonEmpty(configuration.banned ?? []).map(id=>civilizationIdentity(id)!.id));
+  return requested.filter((civilization) => !banned.has(civilizationIdentity(civilization)!.id));
 }
 
 function addBlocked(target: Record<string, Set<string>>, key: string, civilization: string): void {
@@ -355,6 +396,7 @@ export function createCivilizationDraft(input: {
   gameNumber: number;
   participants: MatchParticipant[];
   civilizationConfiguration: CivilizationConfiguration;
+  civilizationSet?:CivilizationSet;
   priorSelections?: PriorCivilizationDraftSelection[];
   revision?: number;
 }): CivilizationDraftState {
@@ -362,9 +404,12 @@ export function createCivilizationDraft(input: {
   if (!Number.isInteger(input.gameNumber) || input.gameNumber < 1) {
     throw new CivilizationDraftValidationError("gameNumber must be a positive integer.");
   }
+  validateCivilizationDraftConfiguration(input.civilizationConfiguration,{
+    civilizationSet:input.civilizationSet??'AOE2',maximumPlayers:participants.length,
+  });
 
   const draft = draftConfiguration(input.civilizationConfiguration);
-  const resolvedPool = resolvePool(input.civilizationConfiguration, draft, input.gameNumber);
+  const resolvedPool = resolvePool(input.civilizationConfiguration, draft, input.gameNumber,input.civilizationSet);
   const priorSelections = input.priorSelections ?? [];
   const blocks = blockedCivilizations(draft.reusePolicy, priorSelections);
   const pool = resolvedPool.filter((civilization) => !blocks.globallyBlocked.has(civilization));

@@ -29,10 +29,10 @@ export const adminCreateEventWarmups=onCall<Input>(callableOptions,async request
   const eventRef=db.collection(collections.events).doc(input.eventId);
   const result=await db.runTransaction(async transaction=>{
     const eventSnapshot=await transaction.get(eventRef),event=eventSnapshot.data();
-    if(!event||!["PUBLISHED","ACTIVE"].includes(event.status)||!event.seasonId) {
+    if(!event||event.warmupEnabled===false||!["PUBLISHED","ACTIVE"].includes(event.status)||!event.seasonId) {
       throw new HttpsError("failed-precondition","Warm-ups require a published or active season Event.");
     }
-    const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone);
+    const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt);
     if(Date.now()>=event.startsAt.toMillis())throw new HttpsError("failed-precondition","Schedule warm-ups before the main Event starts.");
     let rules;
     try{rules=validateSeasonScoringRules(event.scoringSnapshot?.rules??{});}

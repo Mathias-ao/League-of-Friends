@@ -1,3 +1,4 @@
+import {assertRecordingBattleOpen,reserveLegacyRecordingIngress,readOwnedRecordingIngress} from '../../services/recordingIngress.js';
 import {publishNativePlayerRecording} from '../../services/nativePlayerRecording.js';
 import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD} from '../../engines/nativePlayerUpload.js';
 import {resolveRecordingResult} from "../../services/recordingResult.js";
@@ -290,6 +291,7 @@ export const uploadReplay = onCall<UploadReplayInput>(
 
     if(game.canonicalResult&&game.activeReplayStatisticsId!==localSourceHash&&!(actor.role==='ADMIN'&&game.activeResultDisputeId))throw new HttpsError("failed-precondition","Open a correction dispute before the Emperor replaces an accepted recording.");
     const match=matchSnapshot.data()!;
+    assertRecordingBattleOpen(match,game);
     const event=match.scoringSnapshot?.rules?.act==="WARMUP"&&!(match.playOpensAt instanceof Timestamp)&&match.eventId
       ?(await db.collection(collections.events).doc(match.eventId).get()).data():undefined;
     const window=matchPlayWindow(match,event);
@@ -362,6 +364,7 @@ export const uploadReplay = onCall<UploadReplayInput>(
       };
     }
 
+    const ingress=await reserveLegacyRecordingIngress(db,matchId,gameId,actor,localSourceHash,{match,game,window});
     const workerStarted = Date.now();
     const worker = await callWorker(fileName, request.data.replayBase64);
     if (tracing) trace.workerHttpRoundTripMs = Date.now() - workerStarted;
@@ -406,6 +409,7 @@ export const uploadReplay = onCall<UploadReplayInput>(
 
     const publicationStarted = Date.now();
     const transactionResult = await db.runTransaction(async (transaction) => {
+      await readOwnedRecordingIngress(db,transaction,matchId,gameId,actor,ingress);
       const [freshGameSnapshot, freshSourceSnapshot] = await Promise.all([
         transaction.get(gameRef),
         transaction.get(sourceRef),
@@ -417,6 +421,7 @@ export const uploadReplay = onCall<UploadReplayInput>(
         throw new HttpsError("permission-denied", "You are no longer a participant in this Game.");
       }
       if (freshSourceSnapshot.exists && freshSourceSnapshot.data()?.state === "READY") {
+        transaction.update(ingress.ref,{state:"READY",finishedAt:Timestamp.now()});
         return {
           alreadyProcessed: true,
           revision: Number(freshGame.replayStatisticsRevision ?? 1),
@@ -469,6 +474,7 @@ export const uploadReplay = onCall<UploadReplayInput>(
         replayStatisticsRevision: revision,
       });
 
+      transaction.update(ingress.ref,{state:"READY",finishedAt:now});
       transaction.update(gameRef, {
         activeReplayStatisticsId: localSourceHash,
         replayStatisticsState: "READY",

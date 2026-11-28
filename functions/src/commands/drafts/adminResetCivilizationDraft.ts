@@ -1,3 +1,4 @@
+import {civilizationSetFromConfig} from '../../domain/civilizationCatalogue.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -148,6 +149,7 @@ export const adminResetCivilizationDraft = onCall<AdminResetCivilizationDraftInp
         gameNumber,
         participants,
         civilizationConfiguration: gameConfig.civilizations,
+        civilizationSet:civilizationSetFromConfig(gameConfig),
         priorSelections,
         revision: Number(previous.revision ?? 1) + 1,
       });

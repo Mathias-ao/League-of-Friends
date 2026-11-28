@@ -50,6 +50,7 @@ export const setEventRsvp = onCall<SetEventRsvpInput>(callableOptions, async (re
       seasonId?: string | null;
       status?: string;
       signupDeadlineAt?: Timestamp;
+      signupOpensAt?:Timestamp;
       maxParticipants?: number | null;
       waitingListEnabled?: boolean;
     };
@@ -59,6 +60,7 @@ export const setEventRsvp = onCall<SetEventRsvpInput>(callableOptions, async (re
     }
 
     const now = Timestamp.now();
+    if(event.signupOpensAt instanceof Timestamp&&now.toMillis()<event.signupOpensAt.toMillis())throw new HttpsError('failed-precondition','Registration has not opened.');
     if (event.signupDeadlineAt instanceof Timestamp && now.toMillis() > event.signupDeadlineAt.toMillis()) {
       throw new HttpsError("failed-precondition", "The RSVP deadline has passed.");
     }

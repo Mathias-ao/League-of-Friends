@@ -223,7 +223,7 @@ test("draft creation rejects a pool that cannot finish uniquely", () => {
         allowed: ["Italians", "Franks"],
       },
     }),
-    /requires 3 unique civilizations but only 2 are available/,
+    /at least 3 distinct eligible civilizations/,
   );
 });
 
@@ -235,7 +235,7 @@ test("Game-specific pools must be subsets of the Event pool", () => {
       gameNumber: 2,
       participants: [participant("a", 1, 1), participant("b", 2, 2)],
       civilizationConfiguration: configuration({
-        gamePools: { "2": ["Italians", "NotARealEventCivilization"] },
+        gamePools: { "2": ["Italians", "Japanese"] },
       }),
     }),
     /not in the Event's allowed civilization pool/,
