@@ -237,7 +237,7 @@ export interface LeagueRepository {
   resolveResultDispute?(matchId:string,gameId:string,disputeId:string,resolution:"UPHOLD"|"CORRECT",outcome:Record<string,unknown>,reason:string,expectedSourceHash?:string):Promise<void>;
   finalizeSeries?(matchId:string,expectedResultRevision:number,reason:string):Promise<void>;
   retryResultProcessing?(matchId:string,reason:string):Promise<void>;
-  confirmStarters?(matchId:string,starterPlayerIds:string[],reason:string):Promise<void>;
+  confirmStarters?(matchId:string,starterPlayerIds:string[],reason:string,confirmUnplayed?:boolean):Promise<void>;
   bindReplayParticipants?(matchId:string,gameId:string,bindings:{playerId:string;sourceName:string}[],reason:string):Promise<void>;
   readonly mode:'preview'|'live';
   assignUnpairedWarmup?(eventId:string,opponentPlayerId:string,reason:string):Promise<void>;

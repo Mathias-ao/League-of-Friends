@@ -10,6 +10,7 @@ import {callableOptions} from '../config/runtime.js';
 import {SOCIAL_V1_CONTRACT} from '../domain/socialV1.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {battleGameManifest} from '../engines/battleGameManifest.js';
+import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {projectPrivatePersonalityHistory,type PersonalityHistoryBattle} from '../integration/personalityHistory.js';
 import {qualifyPersonalityGameUnlock,gatePersonalityProfileByGames}
   from '../engines/personalityV1/gameUnlock.js';
@@ -84,6 +85,14 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     const games=await read(query);
     gameSets.push({ref:query,token:gamesToken(games.docs)});
     if(games.docs.length>maxOwnGames)throw new HttpsError('resource-exhausted','A Battle exceeds the complete-read Game limit.');
+    // An Emperor-reviewed Special result can count for the Event without
+    // claiming replay measurements or turning earned private history pending.
+    if(m.warmupChallenge?.mode==='SPECIAL'&&m.status==='COMPLETED'&&games.docs.length===1){
+      const game=games.docs[0].data();
+      const outcome=currentOfficialGameOutcome(game,m);
+      if(!game.activeReplayStatisticsId&&!game.recordingResultBinding&&outcome.qualification==='OFFICIAL'&&
+        ['ADMIN_RESOLVED','ADMIN_CORRECTED'].includes(outcome.source))continue;
+    }
     const hasEvidence=games.docs.some((doc:any)=>{
       const game=doc.data();
       return !!game.activeReplayStatisticsId||!!game.canonicalResult||!!game.activeResultDisputeId||

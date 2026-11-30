@@ -62,6 +62,12 @@ function transport(t,getWorker){
   t.after(()=>{for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;});
   return {payloads,objects};
 }
+test('a chosen league alias alone cannot bind a recording identity',async t=>{
+  const db=fixture();
+  transport(t,()=>worker(['Permanent alice','Current beren']));
+  await assert.rejects(upload(),/Replay identity 'Permanent alice' cannot be bound uniquely/);
+  assert.equal(db.get('matches/battle/games/G1').activeReplayStatisticsId,undefined);
+});
 
 test('unknown recording names fail; audited per-Game bindings let the exact same source retry without learning Steam aliases',async t=>{
   const db=fixture(),before=db.get('players/alice'),io=transport(t,()=>worker());

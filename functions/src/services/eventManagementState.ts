@@ -43,6 +43,7 @@ export async function readBattleProtection(
  query:(reference:Query,cap:number)=>Promise<QuerySnapshot>,
  selectedMatchIds:ReadonlySet<string>=new Set(),
  allowUntouchedDraft=false,
+ allowPriorStarters=false,
 ){
   const match=snapshot.data()!,reasons:string[]=[];
   const [games,drafts,occurrence,occurrenceHistory,attestations,ledger,gold,warRoom]=await Promise.all([
@@ -50,21 +51,25 @@ export async function readBattleProtection(
    query(snapshot.ref.collection('occurrence'),1),query(snapshot.ref.collection('occurrenceRevisions'),100),
    query(snapshot.ref.collection('occurrenceAttestations'),100),query(db.collection('leaguePointLedger').where('matchId','==',snapshot.id),100),
    query(db.collection('goldLedger').where('matchId','==',snapshot.id),100),query(db.collection('warRoomPointLedger').where('matchId','==',snapshot.id),100)]);
-  if(match.status!=='READY')reasons.push('Battle state is '+String(match.status));
-  if(selectedMatchIds.has(snapshot.id))reasons.push('Retained best-warmup scoring selection');
-  if(match.canonicalResult||match.startedAt||match.completedAt||match.firstCompletedAt||match.startersConfirmedBy||match.activeResultDisputeId||match.processingState||match.replacementMatchId)reasons.push('Play, starters, result, processing or replacement commitment');
-  if(!Array.isArray(match.participants)||match.participants.length<2||!games.size)reasons.push('Incomplete Battle authority');
-  if(occurrence.size||occurrenceHistory.size||attestations.size||ledger.size||gold.size||warRoom.size)reasons.push('Occurrence or awarded history');
-  if((await query(snapshot.ref.collection('resultHistory'),100)).size||(await query(db.collection('processingJobs').where('matchId','==',snapshot.id),100)).size)reasons.push('Historical results or processing jobs');
+  if(match.status!=='READY')reasons.push('The Battle is already underway, resolved or under review');
+  if(selectedMatchIds.has(snapshot.id))reasons.push('This Battle counts toward Warmup points');
+  if(match.canonicalResult||match.startedAt||match.completedAt||match.firstCompletedAt||
+    !allowPriorStarters&&match.startersConfirmedBy||match.activeResultDisputeId||match.processingState||match.replacementMatchId)
+   reasons.push('The Battle has a confirmed lineup, result or replacement');
+  if(!Array.isArray(match.participants)||match.participants.length<2||!games.size)reasons.push('Battle details need review');
+  if(occurrence.size||occurrenceHistory.size||attestations.size||ledger.size||gold.size||warRoom.size)reasons.push('Players have reported play, or rewards have been recorded');
+  if((await query(snapshot.ref.collection('resultHistory'),100)).size||(await query(db.collection('processingJobs').where('matchId','==',snapshot.id),100)).size)reasons.push('A result is recorded or being processed');
   if(drafts.size&&(!allowUntouchedDraft||drafts.docs.some(row=>{
    const draft=row.data();
    return draft.status!=='ACTIVE'||draft.currentTurnIndex!==0||!Array.isArray(draft.selections)||draft.selections.length>0;
-  })))reasons.push('Existing civilization draft');
+  })))reasons.push('The civilization draft has to be retained');
   for(const game of games.docs){
    const g=game.data();
-   if(g.status!=='READY'||g.startedAt||g.completedAt||g.canonicalResult||g.activeReplayStatisticsId||g.replay||g.replayStatisticsState||g.activeResultDisputeId||g.resultSubmissionId||g.players?.some((p:any)=>p.civilization))reasons.push('Game '+game.id+' has play/evidence/result commitment');
+   const gameName=Number.isInteger(g.gameNumber)?'Game '+g.gameNumber:'A Game';
+   if(g.status!=='READY'||g.startedAt||g.completedAt||g.canonicalResult||g.activeReplayStatisticsId||g.replay||g.replayStatisticsState||g.activeResultDisputeId||g.resultSubmissionId||g.players?.some((p:any)=>p.civilization))
+    reasons.push(gameName+' already has play, recording or result evidence');
    for(const name of ['nativeReplayValidationJobs','nativeReplayValidations','nativeReplayPublications','replaySources','recordingIngress','resultSubmissions','resultDisputes','resultHistory'])
-    if((await query(game.ref.collection(name),100)).size)reasons.push('Game '+game.id+' retains '+name);
+    if((await query(game.ref.collection(name),100)).size)reasons.push(gameName+' has a recording submission or result history');
   }
-  return {snapshot,match,games,drafts,reasons,safe:reasons.length===0};
+  return {snapshot,match,games,drafts,reasons:[...new Set(reasons)],safe:reasons.length===0};
 }

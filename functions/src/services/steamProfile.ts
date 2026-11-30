@@ -4,11 +4,11 @@ export const normalizeReplayName=(name:string)=>name.normalize('NFKC').trim().re
 /** Use names already established on this league identity. The caller must
  * resolve collisions across the complete assigned roster before binding. */
 export function knownReplayNames(player?:{
-  leagueAlias?:string|null;steamPersonaName?:string|null;steamNameHistory?:string[];
+  steamPersonaName?:string|null;steamNameHistory?:string[];
   steamName?:string|null;steamIdentityVersion?:string|null;
 }):string[] {
   if(!player)return [];
-  const names=[player.leagueAlias,player.steamPersonaName,...(player.steamNameHistory??[]),
+  const names=[player.steamPersonaName,...(player.steamNameHistory??[]),
     ...(!player.steamIdentityVersion?[player.steamName]:[])];
   return [...new Set(names.filter((name):name is string=>typeof name==='string'&&!!name.trim())
     .map(normalizeReplayName))];

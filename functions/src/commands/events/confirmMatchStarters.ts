@@ -9,7 +9,8 @@ import type {MatchParticipant, GameConfiguration} from '../../domain/types.js';
 import {createCivilizationDraft} from '../../engines/civilizationDraftEngine.js';
 import {reserveIdempotencyKey} from '../../services/idempotency.js';
 import {writeAdminAudit} from '../../services/audit.js';
-interface Input {requestId: string; matchId: string; starterPlayerIds: string[]; reason: string;}
+import {readBattleProtection,revalidateEventAdministrator} from '../../services/eventManagementState.js';
+interface Input {requestId: string; matchId: string; starterPlayerIds: string[]; reason: string;confirmUnplayed?:boolean;}
 /** Record the actual roster before play; retain all scoring reservations, including no-shows. */
 export const adminConfirmMatchStarters = onCall<Input>(callableOptions, async request => {
   const actor = await requireAdmin(request);
@@ -18,11 +19,18 @@ export const adminConfirmMatchStarters = onCall<Input>(callableOptions, async re
   if (!matchId || !Array.isArray(starterPlayerIds) || starterPlayerIds.length < 2 || starterPlayerIds.some(id => typeof id !== 'string' || !id) || new Set(starterPlayerIds).size !== starterPlayerIds.length || !reason || reason.length > 1000) throw new HttpsError('invalid-argument', 'Provide unique actual starters and the reason for the roster correction.');
   const matchRef = db.collection(collections.matches).doc(matchId);
   return db.runTransaction(async transaction => {
-    const [snapshot, games, drafts] = await Promise.all([transaction.get(matchRef), transaction.get(matchRef.collection('games')), transaction.get(matchRef.collection('civilizationDrafts'))]);
+    await revalidateEventAdministrator(transaction,actor);
+    const snapshot=await transaction.get(matchRef);
     const match = snapshot.data();
+    if(!match||match.warmupChallenge||match.recordingPolicy&&request.data.confirmUnplayed!==true)
+      throw new HttpsError('failed-precondition','Confirm the original Main Battle is unplayed, including offline play.');
     const roster = (match?.plannedParticipants ?? match?.participants ?? []) as MatchParticipant[];
-    if (!snapshot.exists || match?.status !== 'READY' || match.canonicalResult || games.docs.some(g => g.data().status !== 'READY' || g.data().canonicalResult || g.data().startedAt) ||
-      drafts.docs.some(d => d.data().selections?.length)) throw new HttpsError('failed-precondition', 'Confirm actual starters before play, result submission or civilization picks.');
+    const {safe,games}=await readBattleProtection(snapshot,async(query,cap)=>{
+      const rows=await transaction.get(query.limit(cap+1));
+      if(rows.size>cap)throw new HttpsError('failed-precondition','This Battle retains history and needs review.');
+      return rows;
+    },new Set(),true,true);
+    if(!safe)throw new HttpsError('failed-precondition','Confirm actual starters before play, recording submission, result submission or civilization picks.');
     if (starterPlayerIds.some(id => !roster.some(p => p.playerId === id))) throw new HttpsError('invalid-argument', 'Starters must belong to the designated roster.');
     const participants = roster.filter(p => starterPlayerIds.includes(p.playerId));
     let format = match.format;

@@ -12,6 +12,7 @@ export const adminFinaliseEvent=onCall(callableOptions,async request=>{
   competitionId(eventId,'Event');
   if(typeof eventId!=='string'||!Number.isInteger(expectedRevision))throw new HttpsError('invalid-argument','Provide the Event and expected closure revision.');
   return db.runTransaction(async tx=>{
+    await revalidateEventAdministrator(tx,actor);
     const ref=db.collection('events').doc(eventId),snap=await tx.get(ref),event=snap.data();
     if(!event)throw new HttpsError('not-found','Event not found.');
     const revision=event.finalisationRevision??0;

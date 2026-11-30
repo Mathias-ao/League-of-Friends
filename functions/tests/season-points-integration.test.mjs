@@ -146,12 +146,16 @@ test("correcting a rated solo win to a coalition removes obsolete rating history
 test('starter corrections preserve reservations and never award no-show points',async()=>{
   const {adminConfirmMatchStarters}=await import('../lib/commands/events/confirmMatchStarters.js');
   const db=fixture({diplo:false});await adminApproveMatchPlan.run(request({requestId:'approve-starters-1',eventId:'e1',planId:'plan1'}));
-  await adminConfirmMatchStarters.run(request({requestId:'confirm-starters-1',matchId:'plan1-M1',starterPlayerIds:['p1','p2','p3'],reason:'Two planned players did not attend'}));
+  const confirm={requestId:'confirm-starters-1',matchId:'plan1-M1',starterPlayerIds:['p1','p2','p3'],reason:'Two planned players did not attend',confirmUnplayed:true};
+  db.set('matches/plan1-M1/games/G1/recordingIngress/already-received',{state:'RECEIVED'});
+  await assert.rejects(adminConfirmMatchStarters.run(request(confirm)),/before play/);
+  db.delete('matches/plan1-M1/games/G1/recordingIngress/already-received');
+  await adminConfirmMatchStarters.run(request(confirm));
   assert.equal(db.get('events/e1/scoringSlots/MAIN_p5').matchId,'plan1-M1');assert.equal(db.get('matches/plan1-M1/games/G1').players.length,3);
   await submitGameResult.run(request({matchId:'plan1-M1',gameId:'G1',winnerPlayerId:'p1'},'p1'));
   await respondToGameResult.run(request({matchId:'plan1-M1',gameId:'G1',submissionId:'p1',response:'CONFIRM'},'p2'));
   await process();assert.equal(standing(db,'p1'),10);assert.equal(standing(db,'p5'),undefined);assert.equal(db.get('matches/plan1-M1').scoringState,'PLACEMENTS_PENDING');
-  await assert.rejects(adminConfirmMatchStarters.run(request({requestId:'confirm-starters-2',matchId:'plan1-M1',starterPlayerIds:['p1','p2'],reason:'Too late'})),/before play/);
+  await assert.rejects(adminConfirmMatchStarters.run(request({...confirm,requestId:'confirm-starters-2',starterPlayerIds:['p1','p2'],reason:'Too late'})),/before play/);
 });
 test('fractional coalition corrections retain exact units and mask disputed balances',async()=>{
   const {POINT_UNITS}=await import('../lib/engines/seasonPoints.js');

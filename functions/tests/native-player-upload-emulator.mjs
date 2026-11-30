@@ -318,10 +318,19 @@ async function runCase([name,format,expected]){
   assert.equal((await db.doc('players/'+actor.playerId+'/statistics/experienceLifetime').get()).data().games,expected==='ACCEPTED'?1:0);
   const retryBegan=performance.now();
   const retryRecords=[];retryRecords.records=[];
-  const retry=await performanceContext.run(retryRecords,()=>uploadReplay.run(request));assert.equal(retry.alreadyProcessed,true);assert.equal(retry.replayStatisticsRevision,1);
+  const retry=await performanceContext.run(retryRecords,()=>uploadReplay.run(request));
+  if(backgroundReceipt){
+    assert.equal(retry.state,'READY');
+    assert.equal(retry.uploadId,(await getRecordingUpload.run({auth:request.auth,data:{matchId}})).uploadId);
+    assert.equal((await gr.get()).data().replayStatisticsRevision,1);
+    assert.equal(retryRecords.records.length,0,'a reconciled receipt neither reparses nor reruns a publication');
+  }else{
+    assert.equal(retry.alreadyProcessed,true);
+    assert.equal(retry.replayStatisticsRevision,1);
+  }
   const idempotentRetryMs=performance.now()-retryBegan;
   let diagnosticTraceOffResponseEquivalent=null;
-  if(diagnosticOn){
+  if(diagnosticOn&&!backgroundReceipt){
     assert.match(retry.diagnosticTraceId,uuid);assert.notEqual(retry.diagnosticTraceId,response.diagnosticTraceId);
     const record=retryRecords.records.find(record=>record.diagnosticTraceId===retry.diagnosticTraceId);
     assert.equal(record?.workerInvoked,false);assert.deepEqual(record?.validationTimings,{});
