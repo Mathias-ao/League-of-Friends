@@ -6,11 +6,13 @@ import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {readEventFinalisation} from '../../services/eventFinalisation.js';
+import {readBattleProtection,revalidateEventAdministrator} from '../../services/eventManagementState.js';
 export const adminFinaliseEvent=onCall(callableOptions,async request=>{
   const actor=await requireAdmin(request),{eventId,expectedRevision}=request.data;
   competitionId(eventId,'Event');
   if(typeof eventId!=='string'||!Number.isInteger(expectedRevision))throw new HttpsError('invalid-argument','Provide the Event and expected closure revision.');
   return db.runTransaction(async tx=>{
+    await revalidateEventAdministrator(tx,actor);
     const ref=db.collection('events').doc(eventId),snap=await tx.get(ref),event=snap.data();
     if(!event)throw new HttpsError('not-found','Event not found.');
     const revision=event.finalisationRevision??0;
@@ -18,23 +20,40 @@ export const adminFinaliseEvent=onCall(callableOptions,async request=>{
     if(revision!==expectedRevision)throw new HttpsError('aborted','The Event changed; reload before closing it.');
     const readiness=await readEventFinalisation(ref,event,tx);
     if(!readiness.canFinalise)throw new HttpsError('failed-precondition','Resolve the Event checklist before finalising.',readiness.blockers);
+    const [battleRows,league]=await Promise.all([
+      tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leagueState').doc('singleton')),
+    ]);
     const now=Timestamp.now();
-    tx.update(ref,{status:'COMPLETED',completedAt:now,finalisedAt:now,finalisedBy:actor.playerId,finalisationRevision:revision+1,updatedAt:now});
+    tx.update(ref,{status:'COMPLETED',featured:false,completedAt:now,finalisedAt:now,finalisedBy:actor.playerId,finalisationRevision:revision+1,updatedAt:now});
+    if(league.data()?.featuredEventId===eventId)tx.update(league.ref,{featuredEventId:null,updatedAt:now});
+    tx.set(db.collection('activity').doc('EVENT_COMPLETED_'+eventId),{
+      schemaVersion:'EVENT_ACTIVITY_V1',type:'EVENT_COMPLETED',eventId,seasonId:event.seasonId??null,
+      playerIds:[...new Set(battleRows.docs.flatMap(row=>(row.data().participants??[]).map((player:{playerId:string})=>player.playerId)))],
+      matchIds:battleRows.docs.map(row=>row.id),occurredAt:now,createdAt:now,updatedAt:now,
+    });
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'EVENT_FINALISED',targetType:'EVENT',targetId:eventId,after:{revision:revision+1}});
     return {success:true,revision:revision+1};
   });
 });
 export const adminResolveUnplayedEventMatch=onCall(callableOptions,async request=>{
-  const actor=await requireAdmin(request),{matchId,reason}=request.data;
+  const actor=await requireAdmin(request),{matchId,reason,confirmUnplayed}=request.data;
   competitionId(matchId,'Battle');
   if(typeof matchId!=='string'||typeof reason!=='string'||reason.trim().length<8||reason.length>1000)throw new HttpsError('invalid-argument','Explain why this unplayed Battle is cancelled.');
   return db.runTransaction(async tx=>{
+    await revalidateEventAdministrator(tx,actor);
     const ref=db.collection('matches').doc(matchId),snap=await tx.get(ref),match=snap.data();
     if(!match?.eventId)throw new HttpsError('not-found','Event Battle not found.');
-    const [games,ledger,event]=await Promise.all([tx.get(ref.collection('games')),tx.get(db.collection('leaguePointLedger').where('matchId','==',matchId)),tx.get(db.collection('events').doc(match.eventId))]);
-    if(event.data()?.status==='COMPLETED'||match.canonicalResult||match.status==='COMPLETED'||ledger.size||games.docs.some(g=>g.data().canonicalResult||g.data().activeReplayStatisticsId||g.data().status==='COMPLETED'))throw new HttpsError('failed-precondition','Played or closed Battles require the existing correction workflow.');
+    const [event,battle]=await Promise.all([tx.get(db.collection('events').doc(match.eventId)),
+      readBattleProtection(snap,async (query,cap)=>{
+        const rows=await tx.get(query.limit(cap+1));
+        if(rows.size>cap)throw new HttpsError('failed-precondition','This Battle retains history and needs review.');
+        return rows;
+      },new Set(),true)]);
+    if(event.data()?.status==='COMPLETED'||!battle.safe||
+      (match.warmupChallenge||match.recordingPolicy)&&confirmUnplayed!==true)
+      throw new HttpsError('failed-precondition','Confirm no play, including offline. Battles with play or recording commitments require review.');
     const now=Timestamp.now();
-    for(const game of games.docs)tx.update(game.ref,{status:'CANCELLED',updatedAt:now});
+    for(const game of battle.games.docs)tx.update(game.ref,{status:'CANCELLED',updatedAt:now});
     tx.update(ref,{status:'CANCELLED',resolutionReason:reason.trim(),resolvedBy:actor.playerId,updatedAt:now});
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'EVENT_MATCH_CANCELLED',targetType:'MATCH',targetId:matchId,after:{reason:reason.trim()}});
     return {success:true};

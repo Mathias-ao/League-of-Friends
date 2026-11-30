@@ -1,12 +1,16 @@
+import {PLAYER_WARMUP_MODEL} from './eventWarmupChallenge.js';
+
 export interface EventBlocker {kind:string;matchId?:string;message:string;}
 /** Administrative closure never establishes a winner or publishes statistics. */
 export function eventFinalisationBlockers(event:any,matches:any[],games:any[],jobs:any[],challenges:any[],nowMs:number):EventBlocker[] {
   const blockers:EventBlocker[]=[];
   if(!['ACTIVE','PUBLISHED','COMPLETED'].includes(event.status))blockers.push({kind:'EVENT_STATE',message:'The Event is not open for completion.'});
   if(!event.startsAt||event.startsAt.toMillis()>nowMs)blockers.push({kind:'NOT_STARTED',message:'The main Event has not started.'});
-  if(event.warmupPolicy&&!event.warmupSchedule)blockers.push({kind:'PAIRINGS',message:'Warm-up pairings have not been generated.'});
+  const playerWarmups=event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL;
+  if(playerWarmups&&event.warmupClosesAt?.toMillis()>nowMs)blockers.push({kind:'WARMUP_OPEN',message:'Warmups are still open. The Main Event result can be celebrated now.'});
+  if(event.warmupPolicy&&!playerWarmups&&!event.warmupSchedule)blockers.push({kind:'PAIRINGS',message:'Warm-up pairings have not been generated.'});
   if(['GUEST_PENDING','ADMIN_REVIEW'].includes(event.warmupSchedule?.status))blockers.push({kind:'WARMUP',message:'Resolve the unpaired warm-up player.'});
-  if(challenges.some(c=>c.status==='PENDING'))blockers.push({kind:'CHALLENGES',message:'Resolve outstanding guest invitations.'});
+  if(challenges.some(c=>c.modelVersion!==PLAYER_WARMUP_MODEL&&c.status==='PENDING'))blockers.push({kind:'CHALLENGES',message:'Resolve outstanding guest invitations.'});
   if(!matches.some(m=>m.scoringSnapshot?.rules?.act==='MAIN'))blockers.push({kind:'MAIN_MISSING',message:'Create or explicitly resolve the main Event plan.'});
   for(const match of matches) {
     const id=match.matchId,terminal=['CANCELLED','VOID'].includes(match.status);

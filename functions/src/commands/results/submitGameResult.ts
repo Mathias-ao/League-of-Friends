@@ -53,11 +53,14 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
     const game = gameSnapshot.data() as GameForResult;
     assertResultShape(match);
     const timing=matchSnapshot.data();
-    const requiresTimingReview=timing?.timingPolicy==='AOF_WARMUP_LIFECYCLE_V1'&&timing.playClosesAt?.toMillis()<=Date.now();
+    const specialReview=timing?.warmupChallenge?.mode==='SPECIAL';
     const event=match.scoringSnapshot?.rules?.act==="WARMUP"&&!(matchSnapshot.data()?.playOpensAt instanceof Timestamp)&&match.eventId
       ?(await transaction.get(db.collection(collections.events).doc(match.eventId))).data():undefined;
     const window=matchPlayWindow(matchSnapshot.data()!,event);
     assertMatchPlayOpened({playOpensAt:window.opensAt});
+    const requiresTimingReview=(timing?.timingPolicy==='AOF_WARMUP_LIFECYCLE_V1'||!!timing?.warmupChallenge)&&
+      !!window.closesAt&&window.closesAt.toMillis()<=Date.now();
+    const status=requiresTimingReview||specialReview?'PENDING_ADMIN_REVIEW':'PENDING_CONFIRMATION';
 
     if (match.status === "COMPLETED" || match.status === "CANCELLED" || match.status === "VOID") {
       throw new HttpsError("failed-precondition", "This Match no longer accepts result submissions.");
@@ -86,6 +89,7 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
           submissionId: submissionRef.id,
           outcome,
           alreadySubmitted: true,
+          status:existing.status,
         };
       }
       if (existing.status === "CONFIRMED" || existing.status === "ADMIN_ACCEPTED") {
@@ -97,7 +101,7 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
     transaction.set(submissionRef, {
       submittedBy: actor.playerId,
       outcome,
-      status: requiresTimingReview?"PENDING_ADMIN_REVIEW":"PENDING_CONFIRMATION",
+      status,
       requiresTimingReview,
       submittedAt: existingSubmissionSnapshot.exists
         ? existingSubmissionSnapshot.data()?.submittedAt ?? now
@@ -122,6 +126,7 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
       submissionId: submissionRef.id,
       outcome,
       alreadySubmitted: false,
+      status,
     };
   });
 
@@ -129,7 +134,6 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
     success: true,
     matchId,
     gameId,
-    status: "PENDING_CONFIRMATION",
     ...transactionResult,
   };
 });

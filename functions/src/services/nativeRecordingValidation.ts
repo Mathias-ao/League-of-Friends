@@ -1,4 +1,4 @@
-import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD} from '../engines/nativePlayerUpload.js';
+import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../engines/nativePlayerUpload.js';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {readNativePlayerAuthority} from './nativePlayerRecording.js';
 import {randomUUID} from 'node:crypto';
@@ -96,6 +96,9 @@ export async function callVerifiedWorker(url:string,route:'/process-native-v1'|'
   const response=await (transport.fetcher??fetch)(target+route,{method:'POST',redirect:'error',
     headers,body:JSON.stringify(payload),signal:route==='/social-hosted-grade-v1'?transport.signal:transport.signal?
       AbortSignal.any([transport.signal,AbortSignal.timeout(240_000)]):AbortSignal.timeout(240_000)});
+  if(route==='/process-native-v1'&&(response.status>=500||response.status===429)){
+    await response.body?.cancel();throw new HttpsError('unavailable','Recording processing is temporarily unavailable.');
+  }
   if(!response.ok){await response.body?.cancel();throw fail('Native worker rejected the recording; legacy was not invoked.');}
   if(!response.body)throw fail('Missing native worker response.');
   const reader=response.body.getReader(),chunks:Buffer[]=[];let total=0;
@@ -108,7 +111,7 @@ export async function callVerifiedWorker(url:string,route:'/process-native-v1'|'
 /** Uses real Firebase interfaces; the injectable worker is also used by emulator tests.
  * Candidate documents are NOT replaySources and can never activate legacy readers/triggers. */
 export async function validateNativeRecording(input:{
-  ordinary?:boolean;
+  ordinary?:boolean;ingressLeaseExpiresAt?:number;
   db:Firestore;bucket:any;matchId:string;gameId:string;fileName:string;bytes:Buffer;
   actor:{playerId:string;authUid:string;role:string};receivedAt:number;
   worker:()=>Promise<Bag>;
@@ -116,7 +119,7 @@ export async function validateNativeRecording(input:{
 }){
   const {db,bucket,matchId,gameId,actor,bytes}=input;
   const readyBlockers=input.ordinary?['NATIVE_PLAYER_PUBLICATION_PENDING']:READY_BLOCKERS;
-  const processorRevision=input.ordinary?assertNativePlayerUploadAllowed(process.env,matchId,gameId):assertNativeValidationAllowed(process.env,actor.role,matchId,gameId);
+  const validationProcessor=input.ordinary?null:assertNativeValidationAllowed(process.env,actor.role,matchId,gameId);
   if(!/^[A-Za-z0-9_-]{1,200}$/.test(matchId)||!/^[A-Za-z0-9_-]{1,200}$/.test(gameId))throw fail('Invalid native Game path.');
   if(!bytes.length||bytes.length>32*1024*1024)throw fail('Native recording exceeds input limit.');
   const sourceHash=digest(bytes),owner=randomUUID(),matchRef=db.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
@@ -143,6 +146,7 @@ export async function validateNativeRecording(input:{
     return {game,match,token:bindingDigest({game,match,players:players.map(p=>p.data()),admin:admin.data(),link:link.data()})};
   };
   const initial=await authority();
+  const processorRevision=validationProcessor??assertNativePlayerUploadAllowed(process.env,matchId,gameId,requiresNativeRecording(initial.match,initial.game));
   const jobId=bindingDigest([input.ordinary?NATIVE_PLAYER_UPLOAD:NATIVE_VALIDATION,sourceHash,processorRevision,initial.token]);
   const jobRef=gameRef.collection('nativeReplayValidationJobs').doc(jobId);
   const claim=await db.runTransaction(async tx=>{
@@ -152,7 +156,7 @@ export async function validateNativeRecording(input:{
     if(previous?.state==='VALIDATED_NOT_READY')return previous.response;
     if(previous?.state==='PROCESSING'&&previous.leaseUntil?.toMillis()>Date.now())
       throw new HttpsError('aborted','Native validation is already processing; retry later.');
-    tx.set(jobRef,{state:'PROCESSING',owner,leaseUntil:Timestamp.fromMillis(Date.now()+600_000),
+    tx.set(jobRef,{state:'PROCESSING',owner,leaseUntil:Timestamp.fromMillis(Math.min(Date.now()+600_000,input.ingressLeaseExpiresAt??Infinity)),
       sourceHash,processorRevision,bindingToken:initial.token,attempt:Number(previous?.attempt??0)+1,startedAt:Timestamp.now()});
     return null;
   });

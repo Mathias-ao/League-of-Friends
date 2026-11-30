@@ -3,8 +3,35 @@ import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {POINT_UNITS} from '../engines/seasonPoints.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
+import {BEST_WARMUP_POLICY} from '../engines/eventWarmupChallenge.js';
 
-export const BEST_WARMUP_POLICY='AOF_BEST_WARMUP_V1';
+export {BEST_WARMUP_POLICY};
+export const CHALLENGE_GOLD_COMPONENT='WARMUP_CHALLENGE_COMPLETION';
+
+export function warmupCandidate(matchId:string,gameId:string,match:any,game:any,source:any) {
+  if(match.warmupScoringPolicy!==BEST_WARMUP_POLICY||match.status!=='COMPLETED'||match.activeResultDisputeId||
+     match.scoringResultRevision!==match.canonicalResult?.revision||match.canonicalResult?.sourceGameId!==gameId)return null;
+  const outcome=currentOfficialGameOutcome(game,match);
+  if(outcome.qualification!=='OFFICIAL'||JSON.stringify(outcome.winnerPlayerIds)!==JSON.stringify([...(match.canonicalResult.winningPlayerIds??[])].sort()))return null;
+  const hash=game.activeReplayStatisticsId;
+  const recorded=source?.state==='READY'&&game.replayStatisticsState==='READY'&&source.sourceHash===hash&&
+    source.matchId===matchId&&source.gameId===gameId;
+  // Unsupported Special formats can be scored after explicit Emperor review.
+  // An existing recording binding must still be honored. This authorizes only
+  // the official competitive result and never constructs a Statistics source.
+  const reviewedSpecial=match.warmupChallenge?.mode==='SPECIAL'&&!game.recordingResultBinding&&
+    ['ADMIN_RESOLVED','ADMIN_CORRECTED'].includes(outcome.source);
+  if(!recorded&&!reviewedSpecial)return null;
+  return {matchId,playerIds:match.participants.map((p:any)=>p.playerId),winnerIds:outcome.winnerPlayerIds as string[],
+    revision:match.canonicalResult.revision as number,sourceHash:recorded?hash:`reviewed:${game.canonicalResult.revision}`};
+}
+
+export function desiredChallengeGold(match:any,candidate:ReturnType<typeof warmupCandidate>) {
+  const challenge=match.warmupChallenge;
+  return candidate?.playerIds.includes(challenge?.chooserPlayerId)&&Number.isInteger(challenge?.completionGold)&&
+    challenge.completionGold>0&&challenge.completionGold<=3?challenge.completionGold as number:0;
+}
+
 export function selectBestWarmups(candidates:Array<{matchId:string;playerIds:string[];winnerIds:string[];revision:number;sourceHash:string}>) {
   const selected=new Map<string,{matchId:string;win:boolean;revision:number;sourceHash:string}>();
   for(const match of [...candidates].sort((a,b)=>a.matchId.localeCompare(b.matchId)))for(const id of match.playerIds) {
@@ -20,7 +47,11 @@ export async function reconcileBestWarmups(eventId:string) {
   return db.runTransaction(async tx=>{
     const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
     if(event?.warmupPolicy?.scoringPolicy!==BEST_WARMUP_POLICY||!event.seasonId)return;
-    const [matches,ledger,selections]=await Promise.all([tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),tx.get(ref.collection('warmupSelections'))]);
+    const [matches,ledger,selections,goldLedger]=await Promise.all([
+      tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),
+      tx.get(ref.collection('warmupSelections')),
+      tx.get(db.collection('goldLedger').where('eventId','==',eventId).where('component','==',CHALLENGE_GOLD_COMPONENT)),
+    ]);
     const candidates=[];
     for(const row of matches.docs) {
       const match=row.data();
@@ -28,12 +59,35 @@ export async function reconcileBestWarmups(eventId:string) {
       const gameId=match.canonicalResult?.sourceGameId;if(typeof gameId!=='string')continue;
       const gameRef=row.ref.collection('games').doc(gameId),game=(await tx.get(gameRef)).data();
       const hash=game?.activeReplayStatisticsId,source=typeof hash==='string'?(await tx.get(gameRef.collection('replaySources').doc(hash))).data():null;
-      if(source?.state!=='READY'||game?.replayStatisticsState!=='READY'||source.sourceHash!==hash||source.matchId!==row.id||source.gameId!==gameId||currentOfficialGameOutcome(game,match).qualification!=='OFFICIAL')continue;
-      candidates.push({matchId:row.id,playerIds:match.participants.map((p:any)=>p.playerId),winnerIds:match.canonicalResult.winningPlayerIds,revision:match.canonicalResult.revision,sourceHash:hash});
+      const candidate=warmupCandidate(row.id,gameId,match,game,source);
+      if(candidate)candidates.push(candidate);
     }
     const best=selectBestWarmups(candidates),ids=[...new Set([...best.keys(),...selections.docs.map(d=>d.id),...ledger.docs.filter(d=>d.data().eventWarmup===true).map(d=>d.data().playerId)])];
-    const standings=await Promise.all(ids.map(id=>tx.get(db.collection('seasons').doc(event.seasonId).collection('standings').doc(id))));
+    const candidateById=new Map(candidates.map(candidate=>[candidate.matchId,candidate]));
+    const goldChanges=matches.docs.flatMap(row=>{
+      const match=row.data(),playerId=match.warmupChallenge?.chooserPlayerId;
+      if(typeof playerId!=='string')return [];
+      const entries=goldLedger.docs.filter(entry=>entry.data().matchId===row.id&&entry.data().playerId===playerId);
+      const candidate=candidateById.get(row.id)??null;
+      const amount=desiredChallengeGold(match,candidate)-entries.reduce((sum,entry)=>sum+Number(entry.data().amount??0),0);
+      return amount?[{matchId:row.id,challengeId:match.warmupChallenge.challengeId,playerId,amount,revision:candidate?.revision??null,pass:entries.length+1}]:[];
+    });
+    const goldPlayers=[...new Set<string>(goldChanges.map(change=>change.playerId))];
+    const [standings,balances]=await Promise.all([
+      Promise.all(ids.map(id=>tx.get(db.collection('seasons').doc(event.seasonId).collection('standings').doc(id)))),
+      Promise.all(goldPlayers.map(id=>tx.get(db.collection('players').doc(id)))),
+    ]);
     const now=Timestamp.now();
+    for(const change of goldChanges){
+      const entry=db.collection('goldLedger').doc(change.matchId+'_'+CHALLENGE_GOLD_COMPONENT+'_P'+change.pass);
+      tx.create(entry,{playerId:change.playerId,amount:change.amount,transactionType:'MATCH_REWARD',component:CHALLENGE_GOLD_COMPONENT,
+        eventId,matchId:change.matchId,challengeId:change.challengeId,achievementId:null,sourceVersion:change.revision,
+        correction:change.pass>1,reversalOfEntryId:null,idempotencyKey:entry.id,createdAt:now});
+    }
+    balances.forEach(balance=>{
+      const delta=goldChanges.filter(change=>change.playerId===balance.id).reduce((sum,change)=>sum+change.amount,0);
+      tx.update(balance.ref,{goldBalance:Number(balance.data()?.goldBalance??0)+delta,updatedAt:now});
+    });
     ids.forEach((playerId,i)=>{
       const selected=best.get(playerId)??null,previous=selections.docs.find(d=>d.id===playerId)?.data(),token=createHash('sha256').update(JSON.stringify(selected)).digest('hex');
       if(previous?.token===token)return;

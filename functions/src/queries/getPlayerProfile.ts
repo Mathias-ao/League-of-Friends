@@ -6,6 +6,7 @@ import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import type { Player } from "../domain/types.js";
 import {maskUnavailableSeasonAwards} from "../engines/seasonPoints.js";
+import {readSeasonCompetitionRecords} from './seasonCompetitionRecord.js';
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 
 interface PlayerProfileInput {
@@ -210,6 +211,11 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     const seasonRecordsHeld = seasonRecordsSnapshot.docs
       .map((document) => ({ code: document.id, ...document.data() as RecordDocument }))
       .filter((record) => (record.holders ?? []).some((holder) => holder.playerId === playerId));
+    const seasonRecord=(await readSeasonCompetitionRecords(scoringMatchesSnapshot.docs,playerId)).get(playerId);
+    const usesCanonicalSeasonRecord=scoringMatchesSnapshot.docs.some(doc=>{
+      const match=doc.data();
+      return match.context?.affectsSeasonStats===true&&!!match.canonicalResult&&match.participants?.some((p:{playerId:string})=>p.playerId===playerId);
+    });
 
     season = {
       seasonId: activeSeasonId,
@@ -217,9 +223,9 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
         [{playerId,steamName:"",leaguePoints:Number(standingSnapshot.data()?.leaguePoints??0),leaguePointUnits:standingSnapshot.data()?.leaguePointUnits}],
         scoringMatchesSnapshot.docs.map(document=>({matchId:document.id,...document.data()})),
         pointLedgerSnapshot.docs.map(document=>document.data()))[0].leaguePoints,
-      competition: competitionStats(
-        seasonCompetitionSnapshot.exists ? seasonCompetitionSnapshot.data() as CompetitionStatsDocument : null,
-      ),
+      competition: usesCanonicalSeasonRecord?{matchesPlayed:(seasonRecord?.wins??0)+(seasonRecord?.losses??0),
+        matchesWon:seasonRecord?.wins??0,matchesLost:seasonRecord?.losses??0}:competitionStats(
+          seasonCompetitionSnapshot.exists ? seasonCompetitionSnapshot.data() as CompetitionStatsDocument : null),
       replay: replayStats(
         seasonReplaySnapshot.exists ? seasonReplaySnapshot.data() as ReplayStatsDocument : null,
       ),

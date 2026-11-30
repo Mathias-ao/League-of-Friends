@@ -3,25 +3,56 @@ import {db} from '../config/firebase.js';
 import {POINT_UNITS} from '../engines/seasonPoints.js';
 import {selectEventShowcase} from '../engines/eventRoundoffShowcase.js';
 import {collectStatistics} from './statisticsExperienceProjection.js';
-import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
+import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
+import {selectBestWarmups,warmupCandidate} from './bestWarmup.js';
+
+type OfficialBattle={matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'};
 export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
  return db.runTransaction(async tx=>{
   const [matches,ledger,dataset,selections]=await Promise.all([tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),collectStatistics({eventId},tx),tx.get(db.collection('events').doc(eventId).collection('warmupSelections'))]);
   const points=new Map<string,{playerId:string;warmup:number;main:number;placement:number;emperor:number}>(),showcaseMatches=[];
   const eligible=new Set<string>();
-  const currentGames=new Map<string,any[]>();
+  const officialBattles:OfficialBattle[]=[];
+  const warmupCandidates:NonNullable<ReturnType<typeof warmupCandidate>>[]=[];
+  const warmupPlayers=new Map<string,string[]>();
   for(const row of matches.docs) {
     const match=row.data(),games=await tx.get(row.ref.collection('games'));
-    currentGames.set(row.id,games.docs.map(g=>g.data()));
-    const accepted=games.docs.filter(g=>currentOfficialGameOutcome(g.data(),match).qualification==='OFFICIAL').map(g=>g.id);
-    const manifest=match.canonicalResult?.seriesGameRevisions??{[match.canonicalResult?.sourceGameId]:match.canonicalResult?.revision};
-    const currentManifest=Object.entries(manifest).every(([id,revision])=>accepted.includes(id)&&games.docs.find(g=>g.id===id)?.data().canonicalResult?.revision===revision);
-    if(currentManifest&&match.status==='COMPLETED'&&!match.activeResultDisputeId&&match.scoringResultRevision===match.canonicalResult?.revision&&accepted.includes(match.canonicalResult?.sourceGameId))eligible.add(row.id);
+    const authority=await Promise.all(games.docs.map(async doc=>{
+      const game=doc.data(),hash=game.activeReplayStatisticsId;
+      const needsSource=game.recordingResultBinding||game.canonicalResult?.source==='RECORDING_VERIFIED'||
+        match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1';
+      const source=needsSource&&typeof hash==='string'?
+        (await tx.get(doc.ref.collection('replaySources').doc(hash))).data():null;
+      const candidate=warmupCandidate(row.id,doc.id,match,game,source);
+      if(candidate)warmupCandidates.push(candidate);
+      return {gameId:doc.id,game,outcome:currentBoundGameOutcome(game,match,
+        source?.matchId===row.id&&source?.gameId===doc.id?source:null)};
+    }));
+    const accepted=authority.filter(g=>g.outcome.qualification==='OFFICIAL').map(g=>g.gameId);
+    const winningPlayerIds=currentOfficialBattleWinners(match,authority);
+    if(winningPlayerIds){
+      const current=match.scoringResultRevision===match.canonicalResult?.revision;
+      const bestWarmup=match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1';
+      const candidate=warmupCandidates.find(c=>c.matchId===row.id);
+      if(current&&(!bestWarmup||candidate))eligible.add(row.id);
+      if(bestWarmup&&candidate)warmupPlayers.set(row.id,candidate.playerIds);
+      officialBattles.push({matchId:row.id,act:match.scoringSnapshot?.rules?.act??null,winningPlayerIds,
+        pointsState:!current||bestWarmup&&!candidate?'PENDING':match.scoringState==='PLACEMENTS_PENDING'?'PLACEMENTS_PENDING':'COMPLETE'});
+    }
     showcaseMatches.push({matchId:row.id,eventId,status:match.activeResultDisputeId?'DISPUTED':match.status,format:match.format,scoringAct:match.scoringSnapshot?.rules?.act,participants:match.participants??[],result:match.canonicalResult,acceptedGameIds:accepted,emperorPlayerIdAtApproval:match.emperorPlayerIdAtApproval,standardStart:match.gameConfigSnapshot?.additionalSettings?.startingAge==='DARK_AGE',countedWarmupPlayerIds:match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'?selections.docs.filter(s=>s.data().selected?.matchId===row.id&&s.data().selected?.revision===match.canonicalResult?.revision).map(s=>s.id):undefined});
   }
+  const expectedSelections=selectBestWarmups(warmupCandidates);
+  const selectionReady=(playerId:string)=>{
+    const expected=expectedSelections.get(playerId);
+    const current=selections.docs.find(row=>row.id===playerId)?.data().selected;
+    return !!expected&&current?.matchId===expected.matchId&&current?.revision===expected.revision&&
+      current?.sourceHash===expected.sourceHash&&current?.win===expected.win;
+  };
+  for(const battle of officialBattles)if(warmupPlayers.get(battle.matchId)?.some(id=>!selectionReady(id)))
+    battle.pointsState='PENDING';
   for(const row of ledger.docs) {
     const entry=row.data(),matchId=entry.sourceMatchId??entry.matchId;
-    if(!eligible.has(matchId)||typeof entry.playerId!=='string')continue;
+    if(!eligible.has(matchId)||typeof entry.playerId!=='string'||entry.eventWarmup&&!selectionReady(entry.playerId))continue;
     const match=matches.docs.find(m=>m.id===matchId)!.data(),act=entry.act??match.scoringSnapshot?.rules?.act;
     const item=points.get(entry.playerId)??{playerId:entry.playerId,warmup:0,main:0,placement:0,emperor:0};
     const field=entry.component==='FFA_PLACEMENT'?'placement':entry.component==='EMPEROR_DEFEATED'?'emperor':act==='WARMUP'?'warmup':'main';
@@ -29,17 +60,21 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
   }
   const rows=[...points.values()].sort((a,b)=>a.playerId.localeCompare(b.playerId));
   const showcase=selectEventShowcase({eventId,matches:showcaseMatches,games:dataset.games});
-  const revision=Number.parseInt(createHash('sha256').update(JSON.stringify([rows,showcase,dataset.games.map(g=>[g.matchId,g.gameId,g.revision,g.sourceHash])])).digest('hex').slice(0,8),16)||1;
+  officialBattles.sort((a,b)=>a.matchId.localeCompare(b.matchId));
+  const mainMatches=matches.docs.filter(m=>m.data().scoringSnapshot?.rules?.act==='MAIN'&&
+    !['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.data().status));
+  const mainSettled=mainMatches.length>0&&mainMatches.every(m=>officialBattles.some(b=>b.matchId===m.id));
+  const revision=Number.parseInt(createHash('sha256').update(JSON.stringify([rows,officialBattles,mainSettled,showcase,dataset.games.map(g=>[g.matchId,g.gameId,g.revision,g.sourceHash])])).digest('hex').slice(0,8),16)||1;
   // Read only the authenticated viewer's current, reconciled selection. Never
   // infer the chosen Battle from the public roster or merely the largest award.
   const selection=viewerPlayerId?selections.docs.find(s=>s.id===viewerPlayerId)?.data().selected:null;
   const ownWarmups=viewerPlayerId?matches.docs.filter(m=>m.data().warmupScoringPolicy==='AOF_BEST_WARMUP_V1'&&m.data().scoringSnapshot?.rules?.act==='WARMUP'&&!['CANCELLED','VOID','PROPOSED'].includes(m.data().status)&&m.data().participants?.some((p:any)=>p.playerId===viewerPlayerId)):[];
   const selectedMatch=selection?ownWarmups.find(m=>m.id===selection.matchId):null;
   const warmupPoints=rows.find(row=>row.playerId===viewerPlayerId)?.warmup;
-  const currentSource=selectedMatch&&(currentGames.get(selectedMatch.id)??[]).find(g=>g.activeReplayStatisticsId===selection.sourceHash&&g.canonicalResult?.revision===selection.revision);
+  const currentSource=selectedMatch&&warmupCandidates.some(c=>c.matchId===selectedMatch.id&&c.sourceHash===selection.sourceHash&&c.revision===selection.revision);
   const viewerWarmupSelection=ownWarmups.length>1&&selectedMatch&&eligible.has(selectedMatch.id)&&selectedMatch.data().canonicalResult?.revision===selection.revision&&currentSource&&warmupPoints===(selection.win?3:1)?{
     playerId:viewerPlayerId!,matchId:selectedMatch.id,points:warmupPoints,win:selection.win===true,resultRevision:selection.revision,sourceHash:selection.sourceHash,otherWarmupCount:ownWarmups.length-1
   }:null;
-  return {revision,points:rows,showcase,viewerWarmupSelection};
+  return {revision,points:rows,officialBattles,mainSettled,showcase,viewerWarmupSelection};
  });
 }

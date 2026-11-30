@@ -24,6 +24,7 @@ export interface ProcessMatchRewardsInput {
 
 interface MatchForRewards {
   warmupScoringPolicy?:string;
+  warmupChallenge?:{challengeId:string};
   seasonId?: string | null;
   format?:MatchFormat;
   scoringSourceToken?:string;
@@ -203,6 +204,7 @@ export async function processMatchRewards(
       rewards = computeMatchRewards({
         participants: match.participants,
         format:match.format,
+        mutualWarmup:match.warmupScoringPolicy===BEST_WARMUP_POLICY&&!!match.warmupChallenge,
         placementEvidence,
         placementSourceBinding,
         canonicalResult,

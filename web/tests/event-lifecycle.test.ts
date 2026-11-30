@@ -29,7 +29,7 @@ test('AI review requires explicit settings/deadline verification and does not sh
 test('late result review names the claimed winners and requires recording-backed timing verification',()=>{
  const data:any={match:{matchId:'w'},games:[{gameId:'G1',players:[{playerId:'p',steamName:'Halvar',team:1}],replay:{statisticsId:'a'.repeat(64)},timingReviewRequests:[{submissionId:'p',submittedBy:{steamName:'Halvar'},outcome:{type:'WIN',winnerTeam:1}}]}]};
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(LateWarmupReview,{data,gameId:'G1',repository:{reviewLateWarmup:async()=>{}} as any,onUpdated:()=>{}})));
- assert.match(dom.window.document.body.textContent!,/Claim by Halvar: Halvar/);assert.doesNotMatch(dom.window.document.body.textContent!,/winnerTeam/);assert.equal(dom.window.document.querySelector('button')!.disabled,true);
+ assert.match(dom.window.document.body.textContent!,/Halvar reported Halvar/);assert.doesNotMatch(dom.window.document.body.textContent!,/winnerTeam/);assert.equal(dom.window.document.querySelector('button')!.disabled,true);
 });
 
 test('main teams can be formed once everyone checks in; missing check-in requires an Emperor force draw',()=>{

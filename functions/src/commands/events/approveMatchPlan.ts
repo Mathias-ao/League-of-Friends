@@ -19,6 +19,7 @@ import {
 import {seasonScoringSnapshot,validateSeasonScoringRules,assertSeasonMatchRules,assertScoringRoster,scoringSlotId} from "../../engines/seasonPoints.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
+import { NATIVE_RECORDING_POLICY } from "../../engines/nativePlayerUpload.js";
 
 interface ApproveMatchPlanInput {
   requestId: string;
@@ -173,6 +174,7 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
       const matchDocument = {
         seasonId: event.seasonId,
         eventId,
+        recordingPolicy:NATIVE_RECORDING_POLICY,
         sourceMatchPlanId: planId,
         matchNumber,
         context: {

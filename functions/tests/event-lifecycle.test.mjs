@@ -149,7 +149,7 @@ test('unplayed cancellation preserves reservations; replacement transfers the su
  const {db,now}=fixture(2);await advanceEventWarmups('e',now);const id=db.get('events/e').warmupMatchIds[0],match=db.get('matches/'+id),[survivor,withdrawn]=match.participants.map(p=>p.playerId);
  const replacement=await adminReplaceWarmupOpponent.run(req({matchId:id,withdrawnPlayerId:withdrawn,replacementPlayerId:'guest',reason:'Original opponent withdrew before play.'}));
  assert.equal(db.get('matches/'+id).status,'CANCELLED');assert.equal(db.get('events/e/scoringSlots/WARMUP_'+survivor).matchId,replacement.matchId);assert.equal(db.get('events/e/scoringSlots/WARMUP_'+withdrawn).matchId,id);
- await adminResolveUnplayedEventMatch.run(req({matchId:replacement.matchId,reason:'Neither player can complete the replacement.'}));
+ await adminResolveUnplayedEventMatch.run(req({matchId:replacement.matchId,reason:'Neither player can complete the replacement.',confirmUnplayed:true}));
  assert.equal(db.get('events/e/scoringSlots/WARMUP_guest').matchId,replacement.matchId);assert.equal(db.has('seasons/s/standings/guest'),false);
 });
 test('Event closure waits for resolved Games and current processing, then closes idempotently without publishing evidence',async()=>{

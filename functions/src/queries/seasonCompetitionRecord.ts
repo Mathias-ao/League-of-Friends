@@ -14,10 +14,11 @@ const same=(left:unknown,right:unknown)=>JSON.stringify(left)===JSON.stringify(r
  * earns points. Reuse current official-result/series authority; never infer a
  * result from the point ledger, recording claim or cached statistics totals.
  */
-export async function readSeasonCompetitionRecords(matches:MatchSnapshot[]):Promise<Map<string,SeasonCompetitionRecord>>{
+export async function readSeasonCompetitionRecords(matches:MatchSnapshot[],playerId?:string):Promise<Map<string,SeasonCompetitionRecord>>{
   return db.runTransaction(async tx=>{
   const records=new Map<string,SeasonCompetitionRecord>();
   for(const snapshot of matches){
+    if(playerId&&!snapshot.data().participants?.some((p:Bag)=>p.playerId===playerId))continue;
     // Tie W–L to the same Match revisions used by the point masking reader.
     // Games and recording sources share this read transaction's snapshot.
     const current=await tx.get(snapshot.ref);

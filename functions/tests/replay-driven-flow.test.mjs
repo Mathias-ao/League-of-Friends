@@ -16,7 +16,7 @@ import {seasonScoringSnapshot,POINT_UNITS} from '../lib/engines/seasonPoints.js'
 import {SYSTEM_RESULT_PROCESSING_ACTOR as system} from '../lib/services/resultProcessingActor.js';
 import {adminReviewRecordingResult} from '../lib/commands/results/reviewRecordingResult.js';
 import {currentOfficialGameOutcome} from '../lib/engines/recordingMatchFacts.js';
-import {steamNameHistory,fetchSteamProfile,refreshSteamProfile} from '../lib/services/steamProfile.js';
+import {steamNameHistory,knownReplayNames,fetchSteamProfile,refreshSteamProfile} from '../lib/services/steamProfile.js';
 import {publicPlayer} from '../lib/queries/querySupport.js';
 import {StatisticsExperience} from '../lib/engines/statisticsExperience.js';
 import {readEventFinalisation} from '../lib/services/eventFinalisation.js';
@@ -34,6 +34,9 @@ import {projectStatistics} from '../lib/engines/statisticsExperience.js';
 import {augmentSeasonShowcase} from '../lib/engines/seasonShowcaseProjection.js';
 import {runResultProcessingJob} from '../lib/triggers/processResultJob.js';
 import {adminRetryResultProcessing} from '../lib/commands/processing/retryResultProcessing.js';
+import {submitGameResult} from '../lib/commands/results/submitGameResult.js';
+import {respondToGameResult} from '../lib/commands/results/respondToGameResult.js';
+import {adminResolveGameResult} from '../lib/commands/results/adminResolveGameResult.js';
 
 const corpus=JSON.parse(readFileSync(new URL('./fixtures/recording-outcomes.json',import.meta.url),'utf8'));
 const config={maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}};
@@ -84,9 +87,59 @@ test('known DE duel and team outcomes qualify from normal resignations and termi
   assert.equal(deriveRecordingOutcome(...Object.values(recording(corpus[0]))).outcome.winnerTeam,2);
 });
 test('incomplete, disconnected, restored, unknown-rule, mismatched and fixed-FFA recordings require review',()=>{
-  for(const change of [v=>v.source.matchFacts.game.bodyParseComplete=false,v=>v.source.matchFacts.result.resignationEvidence[0].disconnected=true,v=>v.source.matchFacts.result.postgameEvidence=[],v=>v.source.matchFacts.headerFieldCandidates['map.restore_time']=1,v=>v.source.matchFacts.game.recordingVersion.save_version=99,v=>v.source.playerMapping[1].playerId='p1',v=>v.source.matchFacts.players[1].lobbyTeamIdRaw=2,v=>v.match.format='FFA',v=>v.game.gameConfigSnapshot={...config,maps:{pool:['Unknown'],selectionMode:'ADMIN'}},v=>v.game.gameConfigSnapshot={...config,civilizations:{mode:'DRAFT'}}]) {
+  for(const change of [v=>v.source.matchFacts.game.bodyParseComplete=false,v=>v.source.matchFacts.result.resignationEvidence[0].disconnected=true,v=>v.source.matchFacts.result.postgameEvidence=[],v=>v.source.matchFacts.headerFieldCandidates['map.restore_time']=1,v=>v.source.matchFacts.game.recordingVersion.save_version=99,v=>v.source.playerMapping[1].playerId='p1',v=>v.source.matchFacts.players[1].lobbyTeamIdRaw=2,v=>v.match.format='FFA',v=>v.game.gameConfigSnapshot={...config,maps:{pool:['Unknown'],selectionMode:'ADMIN'}}]) {
     const v=recording();change(v);assert.equal(deriveRecordingOutcome(v.match,v.game,v.source).state,'PENDING_ADMIN_REVIEW');
   }
+});
+test('recording checks announced maps and proven style without requiring extra lobby settings or draft data',()=>{
+  const {match,game,source}=recording();
+  game.gameConfigSnapshot={...config,civilizations:{mode:'DRAFT'},additionalSettings:{mapStyle:'STANDARD',population:200,resources:'LOW'}};
+  assert.equal(deriveRecordingOutcome(match,game,source).state,'VERIFIED');
+  game.gameConfigSnapshot.additionalSettings.mapStyle='SPECIAL';
+  assert.match(deriveRecordingOutcome(match,game,source).reason,/map style/);
+  game.gameConfigSnapshot={...config,maps:{selectionMode:'UNRESTRICTED',pool:[]}};
+  assert.equal(deriveRecordingOutcome(match,game,source).state,'VERIFIED');
+  source.matchFacts.headerFieldCandidates['de.rms_map_id']=17;
+  assert.match(deriveRecordingOutcome(match,game,source).reason,/conflicting map/);
+  assert.deepEqual(knownReplayNames({leagueAlias:'  ALIAS　One  ',steamPersonaName:'Steam Name',
+    steamName:'Unverified old text',steamNameHistory:['STEAM NAME','Old Steam'],steamIdentityVersion:'v1'}),['steam name','old steam']);
+});
+
+test('Roundoff publishes official Main Battle winners before the scoring job runs and withdraws a changed source',async()=>{
+  const value=recording();
+  value.match={...value.match,eventId:'e',scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})};
+  const rows=seedRecording(value);rows.set('events/e',{status:'ACTIVE',seasonId:'s'});
+  const before=await readEventRoundoff('e');
+  assert.deepEqual(before.officialBattles,[]);assert.equal(before.mainSettled,false);
+  await resolveRecordingResult('m','G1');
+  const after=await readEventRoundoff('e');
+  assert.deepEqual(after.officialBattles,[{matchId:'m',act:'MAIN',winningPlayerIds:['p2'],pointsState:'PENDING'}]);
+  assert.deepEqual(after.points,[]);assert.equal(after.mainSettled,true);assert.notEqual(after.revision,before.revision);
+  rows.get('matches/m/games/G1/replaySources/'+value.source.sourceHash).state='WITHDRAWN';
+  assert.deepEqual((await readEventRoundoff('e')).officialBattles,[]);
+});
+
+test('Special claim without a supported recording requires Emperor verification and still rejects late unverified timing',async()=>{
+  const value=recording();
+  const now=Date.now();
+  Object.assign(value.match,{eventId:'e',warmupChallenge:{mode:'SPECIAL'},
+    scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
+    playOpensAt:Timestamp.fromMillis(now-10_000),playClosesAt:Timestamp.fromMillis(now+60_000)});
+  delete value.game.activeReplayStatisticsId;delete value.game.replayStatisticsState;
+  const rows=seedRecording(value),input={matchId:'m',gameId:'G1',winnerTeam:2};
+  let claim=await submitGameResult.run(req(input,'p1'));
+  assert.equal(claim.status,'PENDING_ADMIN_REVIEW');
+  await assert.rejects(respondToGameResult.run(req({...input,submissionId:'p1',response:'CONFIRM'},'p2')),/reviewed|verified by the Emperor/);
+  const resolution={requestId:'review-special',matchId:'m',gameId:'G1',submissionId:'p1',reason:'Verified players and Special match result.'};
+  await assert.rejects(adminResolveGameResult.run(req(resolution,'p1')),/administrator/i);
+  await adminResolveGameResult.run(req(resolution));
+  assert.equal(rows.get('matches/m').canonicalResult.source,'ADMIN_RESOLVED');
+  assert.equal(rows.get('matches/m/games/G1').activeReplayStatisticsId,undefined);
+  Object.assign(value.match,{playClosesAt:Timestamp.fromMillis(now-1000)});
+  seedRecording(value);
+  claim=await submitGameResult.run(req(input,'p1'));
+  assert.equal(claim.status,'PENDING_ADMIN_REVIEW');
+  await assert.rejects(adminResolveGameResult.run(req({...resolution,requestId:'review-special-late'})),/Verify timely completion/);
 });
 test('upload outcome acceptance queues the existing revision pipeline once and prevents duplicate Game scoring',async()=>{
   const records=seedRecording();assert.equal((await resolveRecordingResult('m','G1')).state,'ACCEPTED');

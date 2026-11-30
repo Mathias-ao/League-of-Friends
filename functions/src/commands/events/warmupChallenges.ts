@@ -8,6 +8,7 @@ import {scoringSlotId} from '../../engines/seasonPoints.js';
 import {warmupWindow} from '../../services/eventTiming.js';
 import {writeWarmup,advanceEventWarmups,WARMUP_LIFECYCLE_VERSION} from '../../services/warmupLifecycle.js';
 import {writeAdminAudit} from '../../services/audit.js';
+import {PLAYER_WARMUP_MODEL} from '../../engines/eventWarmupChallenge.js';
 
 export const adminConfigureEventWarmups=onCall(callableOptions,async request=>{
   const actor=await requireAdmin(request),{eventId,aiDifficulty,map}=request.data;
@@ -15,7 +16,7 @@ export const adminConfigureEventWarmups=onCall(callableOptions,async request=>{
   if(typeof eventId!=='string'||typeof map!=='string'||!map.trim()||map.length>80)throw new HttpsError('invalid-argument','Choose the warm-up map.');
   await db.runTransaction(async tx=>{
     const ref=db.collection('events').doc(eventId),snap=await tx.get(ref),event=snap.data();
-    if(!event||event.warmupEnabled===false||!['DRAFT','PUBLISHED'].includes(event.status)||event.warmupSchedule||event.warmupMatchIds?.length)throw new HttpsError('failed-precondition','Configure warm-ups before pairings are created.');
+    if(!event||event.warmupEnabled===false||event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL||!['DRAFT','PUBLISHED'].includes(event.status)||event.warmupSchedule||event.warmupMatchIds?.length)throw new HttpsError('failed-precondition','Configure scheduled Warmups before pairings are created.');
     const opening=event.warmupOpensAt??Timestamp.fromMillis(event.startsAt.toMillis()-7*86400000);
     const window=warmupWindow(event.startsAt,opening,event.timezone,event.warmupClosesAt),now=Timestamp.now();
     const deadline=request.data.guestAcceptanceDeadlineAt?Timestamp.fromDate(new Date(request.data.guestAcceptanceDeadlineAt)):Timestamp.fromMillis(window.closesAt.toMillis()-1);
@@ -82,7 +83,7 @@ export const adminReplaceWarmupOpponent=onCall(callableOptions,async request=>{
     const [eventSnap,games,ledger,member,player,signup,survivorSlot,replacementSlot]=await Promise.all([tx.get(ref),tx.get(oldRef.collection('games')),tx.get(db.collection('leaguePointLedger').where('matchId','==',matchId)),tx.get(db.collection('seasons').doc(match.seasonId).collection('participants').doc(replacementPlayerId)),tx.get(db.collection('players').doc(replacementPlayerId)),tx.get(ref.collection('participants').doc(replacementPlayerId)),tx.get(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',survivor))),tx.get(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',replacementPlayerId)))]);
     const event=eventSnap.data(),survivorPlayer=await tx.get(db.collection('players').doc(survivor));
     const bestPolicy=event?.warmupPolicy?.scoringPolicy==='AOF_BEST_WARMUP_V1',ownsSlot=survivorSlot.data()?.matchId===matchId;
-    if(!event||!['PUBLISHED','ACTIVE'].includes(event.status)||!event.warmupPolicy||Date.now()>=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt).closesAt.toMillis()||ledger.size||games.docs.some(g=>g.data().canonicalResult||g.data().activeReplayStatisticsId)||!ownsSlot&&!bestPolicy||replacementSlot.exists&&!bestPolicy||player.data()?.membershipStatus!=='ACTIVE'||survivorPlayer.data()?.membershipStatus!=='ACTIVE')throw new HttpsError('failed-precondition','Replacement eligibility or unplayed state changed.');
+    if(!event||!['PUBLISHED','ACTIVE'].includes(event.status)||!event.warmupPolicy||event.warmupPolicy.modelVersion===PLAYER_WARMUP_MODEL||Date.now()>=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt).closesAt.toMillis()||ledger.size||games.docs.some(g=>g.data().canonicalResult||g.data().activeReplayStatisticsId)||!ownsSlot&&!bestPolicy||replacementSlot.exists&&!bestPolicy||player.data()?.membershipStatus!=='ACTIVE'||survivorPlayer.data()?.membershipStatus!=='ACTIVE')throw new HttpsError('failed-precondition','Replacement eligibility or unplayed state changed.');
     const now=Timestamp.now(),newId=matchId+'-REPLACEMENT';
     writeWarmup(tx,ref,event,[survivor,replacementPlayerId],newId,now,false,match.emperorPlayerIdAtApproval??null,ownsSlot?[survivor]:[],[...(!ownsSlot&&survivorSlot.exists?[survivor]:[]),...(replacementSlot.exists?[replacementPlayerId]:[])]);
     tx.update(oldRef,{status:'CANCELLED',replacementMatchId:newId,resolutionReason:reason.trim(),resolvedBy:actor.playerId,updatedAt:now});

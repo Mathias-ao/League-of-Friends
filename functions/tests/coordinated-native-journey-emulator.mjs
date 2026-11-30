@@ -10,7 +10,7 @@ import {execFileSync} from 'node:child_process';
 import {getAuth} from 'firebase-admin/auth';
 import {getStorage} from 'firebase-admin/storage';
 import {db} from '../lib/config/firebase.js';
-import {uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
+import {getRecordingUpload,uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
 import {getMySocialProgression} from '../lib/queries/getMySocialProgression.js';
 import {getMyPersonalityHistory} from '../lib/queries/getMyPersonalityHistory.js';
 import {getMyHostedSocialProgression} from '../lib/queries/getMyHostedSocialProgression.js';
@@ -120,6 +120,18 @@ try{
  assert.equal(statistics.games[0].sourceHash,game.activeReplayStatisticsId);
  const [retained]=await getStorage().bucket(process.env.REPLAY_BUCKET).file(source.originalRecording.path,{generation:String(source.originalRecording.generation)}).download();
  assert.equal(digest(retained),digest(bytes));
+ // Background processing can legitimately advance the authority between reads.
+ // Wait for this exact result's processing before testing an identical retry.
+ for(let attempt=0;;attempt++){
+  const [battle,jobs]=await Promise.all([db.doc('matches/'+matchId).get(),db.collection('processingJobs').where('matchId','==',matchId).get()]);
+  if(jobs.docs.some(row=>{
+   const job=row.data();
+   return job.resultRevision===battle.data()?.canonicalResult?.revision&&job.status==='COMPLETED'&&
+     job.automation?.status==='COMPLETED'&&job.completedSteps?.includes('ACTIVITY');
+  }))break;
+  assert.ok(attempt<119,'The genuine warmup result and activity must finish');
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }
  Object.assign(process.env,{AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_HISTORY:'battle-v1',
   AOF_SOCIAL_E2E_PRIVATE_PROGRESS:'pilot-v1',AOF_PERSONALITY_PRIVATE_E2E:'source-proposed-v1'});
  const progression=await handler(getMySocialProgression,{});
@@ -133,6 +145,11 @@ try{
  assert.ok(progression.history.projections.length>0);
  assert.ok(progression.history.projections.every(projection=>projection.currentStage===null));
  assert.equal(progression.history.officialWrites,false);assert.equal(progression.history.publicationAllowed,false);assert.deepEqual(progression.history.receipts,[]);
+ const completedReceipt=await handler(getRecordingUpload,{matchId});
+ const retried=await handler(uploadReplay,{...input,processingMode:'AUTO',deferProcessing:true});
+ assert.equal(retried.state,'READY');
+ assert.equal(retried.uploadId,completedReceipt.uploadId,'Same original must reuse the completed receipt');
+ assert.equal((await gameRef.get()).data().replayStatisticsRevision,game.replayStatisticsRevision);
  assert.deepEqual(await handler(getMySocialProgression,{}),progression,'Retry cannot duplicate private progression');
  assert.equal((await handler(getMySocialProgression,{},'outsider')).cards.length,0);
  await assert.rejects(handler(getMySocialProgression,{playerId:playerId('p0')}),error=>error.code==='invalid-argument');
@@ -147,14 +164,6 @@ try{
  assert.equal(withdrawn.cards.length,0);
  const noPersonality=await handler(getMyPersonalityHistory,{});assert.equal(noPersonality.personality.unlock.eligibleGames,0);
  await sourceRef.set(source);
- // Wait for actual result activity, so this proves the Event survives warmup
- // completion rather than merely checking in ahead of an asynchronous trigger.
- for(let attempt=0;;attempt++){
-  const [battle,jobs]=await Promise.all([db.doc('matches/'+matchId).get(),db.collection('processingJobs').where('matchId','==',matchId).get()]);
-  if(jobs.docs.some(row=>row.data().resultRevision===battle.data()?.canonicalResult?.revision&&row.data().status==='COMPLETED'&&row.data().completedSteps?.includes('ACTIVITY')))break;
-  assert.ok(attempt<79,'The genuine warmup activity must finish before independent main attendance');
-  await new Promise(resolve=>setTimeout(resolve,250));
- }
  // Warmup evidence never silently marks main attendance. Players independently
  // check in and become eligible for a separately approved main Battle.
  detail=await call('getEventDetail',{eventId,section:'essential'},'p0');assert.equal(detail.viewer.attendanceStatus,'NOT_CHECKED');
@@ -176,7 +185,7 @@ try{
   genuineRecordings:1,sourceSha256:digest(bytes),actualAuthUsers:4,adminAndAttendanceCallableHttp:true,nativeHandlerWithVerifiedAuthToken:true,
   nativeCallableHttp:false,managedSeasonEventWarmupAndMainBattle:true,sourceWindowUnmodified:true,mainAttendanceIndependent:true,warmupCompletionKeepsEventOpen:true,
   sourceDefaultOff:true,outsiderDenied:true,retainedOriginalVerified:true,recordingVerifiedOfficialOutcome:true,eligibleStatisticsSameSource:true,realWorkerSourceAdmitted:true,originalSlot2RivalryAdmitted:true,originalSlot1PendingPreserved:true,
-  privateRetryStable:true,transientReadRetries,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
+  privateRetryStable:true,reusedCompletedRecordingReceipt:true,transientReadRetries,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
   policyWrites:false,hostedWrites:false,officialProgressionReceipts:0};
  await mkdir('.replay-lab/coordinated-native',{recursive:true});await writeFile('.replay-lab/coordinated-native/report.json',JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report));

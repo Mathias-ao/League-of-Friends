@@ -74,6 +74,9 @@ export const respondToGameResult = onCall<RespondToGameResultInput>(callableOpti
     const submission = submissionSnapshot.data() as ResultSubmissionDocument;
     assertResultShape(match);
 
+    if(matchSnapshot.data()?.warmupChallenge?.mode==='SPECIAL')
+      throw new HttpsError('failed-precondition','A Special result must be verified by the Emperor.');
+
     if (game.status === "COMPLETED") {
       throw new HttpsError("failed-precondition", "This Game already has a canonical result.");
     }

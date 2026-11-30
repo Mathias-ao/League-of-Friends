@@ -1,4 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
+import {PLAYER_WARMUP_MODEL} from "../../engines/eventWarmupChallenge.js";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
@@ -188,7 +189,8 @@ export async function processActivity(
       // main Event. Preserve legacy non-warmup completion without inventing a
       // main cohort from the absence of currently generated Battles.
       const eventStatus = event.status;
-      if (allMatchesFinished && (!warmupAware || hasMainCohort) && eventStatus !== "COMPLETED" && eventStatus !== "CANCELLED") {
+      if (event.manualFinalisation!==true && event.warmupPolicy?.modelVersion!==PLAYER_WARMUP_MODEL &&
+          allMatchesFinished && (!warmupAware || hasMainCohort) && eventStatus !== "COMPLETED" && eventStatus !== "CANCELLED") {
         const eventPlayerIds = [...new Set(eventMatchesSnapshot.docs.flatMap((document) => {
           const data = document.data() as MatchForActivity;
           return Array.isArray(data.participants) ? data.participants.map((participant) => participant.playerId) : [];

@@ -6,6 +6,7 @@ import {placementBonus,verifiedFFAPlacements,type PlacementSourceBinding,type Ve
 export interface RewardEngineMatch {
   participants: MatchParticipant[];
   format?:MatchFormat;
+  mutualWarmup?:boolean;
   placementEvidence?:VerifiedFFAPlacements|null;
   placementSourceBinding?:PlacementSourceBinding;
   canonicalResult: CanonicalGameResult;
@@ -76,7 +77,7 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
     try {
       assertScoringRoster(match.participants);
       if(!match.format)throw new Error("Season rewards require the Match format.");
-      assertSeasonMatchRules(seasonRules,match.format);
+      assertSeasonMatchRules(seasonRules,match.format,match.mutualWarmup===true);
     }catch(error){throw new RewardConfigurationError((error as Error).message);}
     if(!winners.size||winners.size>=match.participants.length||
        winners.size!==match.canonicalResult.winningPlayerIds.length||
@@ -88,7 +89,7 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
     }
   }
   const active=seasonRules&&match.context?.affectsLeaguePoints ? seasonRules:null;
-  const needsPlacements=!!active&&match.format==="FFA"&&active.diplomacyEnabled===false;
+  const needsPlacements=!!active&&active.act==="MAIN"&&match.format==="FFA"&&active.diplomacyEnabled===false;
   const placements=needsPlacements&&match.placementSourceBinding
     ? verifiedFFAPlacements(match.placementEvidence,{
         ...match.placementSourceBinding,policy:active!.placementPolicy,

@@ -2,6 +2,8 @@ import {createHash} from 'node:crypto';
 import type {GameOutcome} from '../domain/types.js';
 
 export const RECORDING_OUTCOME_VERSION='AOF_RECORDING_OUTCOME_V1';
+const STANDARD_MAP_IDS:Readonly<Record<string,number>>={Arabia:9,'African Clearing':149,'Gold Rush':17};
+const knownStandardMapIds=new Set(Object.values(STANDARD_MAP_IDS));
 /** Qualified only for the DE wire formats exercised by our known-result corpus.
  * Resignations are terminal only when every opposing starter resigned normally,
  * a terminal postgame agrees with the stream clock, and locked teams match the
@@ -24,12 +26,22 @@ export function deriveRecordingOutcome(match:any,game:any,source:any) {
   const config=game.gameConfigSnapshot??match.gameConfigSnapshot;
   if(!config?.victory||config.victory.customRuleCode||config.victory.conquest!==true||
     facts.rules?.victoryTypeId?.value!==(config.victory.wonder||config.victory.relic?0:1)||h['de.cheats']!==false)return pending('Victory rules or cheat settings need recording review.');
-  // Numeric Arabia identity is exercised by the known-result fixtures. Other
-  // maps can be announced with a server-owned recordingMapIds binding; names
-  // alone are insufficient for custom/modded RMS identity.
-  const mapIds=config.maps?.recordingMapIds??{Arabia:9,'African Clearing':149,'Gold Rush':17};
-  if(!config.maps?.pool?.length||!config.maps.pool.some((name:string)=>mapIds[name]===facts.rules?.mapId?.value)||h['de.rms_mod_id']!=null&&h['de.rms_mod_id']!==0)return pending('The played map is not qualified against the announced pool.');
-  if(config.civilizations?.mode!=='UNRESTRICTED'||Object.keys(config.additionalSettings??{}).length)return pending('Drafted civilizations or additional settings require recording review.');
+  const mapId=facts.rules?.mapId?.value;
+  const randomMapId=h['de.rms_map_id'],scenarioMapId=h['scenario.map_id'];
+  if((randomMapId!=null&&randomMapId!==0&&mapId!==randomMapId)||
+    (scenarioMapId!=null&&scenarioMapId!==0&&mapId!==scenarioMapId))return pending('The recording reports conflicting map identities.');
+  const moddedMap=h['de.rms_mod_id']!=null&&h['de.rms_mod_id']!==0;
+  const mapPool=config.maps?.pool;
+  if(config.maps?.selectionMode!=='UNRESTRICTED'){
+    // Only numeric identities proven by the corpus or already pinned on the
+    // Game are sufficient to compare a named map. Replay filenames are not.
+    const mapIds=config.maps?.recordingMapIds??STANDARD_MAP_IDS;
+    if(!Array.isArray(mapPool)||!mapPool.some((name:string)=>Object.hasOwn(mapIds,name)&&mapIds[name]===mapId)||moddedMap)
+      return pending('The played map could not be verified against the announced maps.');
+  }
+  const playedStyle=!moddedMap&&scenarioMapId===0&&randomMapId===mapId&&knownStandardMapIds.has(mapId)?'STANDARD':null;
+  const announcedStyle=config.additionalSettings?.mapStyle;
+  if(playedStyle&&announcedStyle&&playedStyle!==announcedStyle)return pending('The played map style differs from the announced map style.');
   const teams=[...new Set(players.map((p:any)=>p.team))];
   if(teams.length!==2||teams.some(team=>team!==1&&team!==2))return pending('The approved sides are incomplete.');
   const replayTeam=(p:any)=>roster.find((r:any)=>r.playerId===mapping.find((m:any)=>m.playerId===p.playerId)?.replaySlot)?.lobbyTeamIdRaw;

@@ -1,0 +1,183 @@
+import {createHash} from 'node:crypto';
+import {Timestamp,type Transaction} from 'firebase-admin/firestore';
+import {HttpsError,onCall} from 'firebase-functions/v2/https';
+import {requireLeaguePlayer,type AuthenticatedPlayer} from '../../auth/authorization.js';
+import {db} from '../../config/firebase.js';
+import {callableOptions} from '../../config/runtime.js';
+import type {MatchParticipant,Player} from '../../domain/types.js';
+import {PLAYER_WARMUP_MODEL,strongerOpponentGold,warmupParticipants,type WarmupOption} from '../../engines/eventWarmupChallenge.js';
+import {scoringSlotId} from '../../engines/seasonPoints.js';
+import {competitionId} from '../../services/competitionInput.js';
+import {readBattleProtection} from '../../services/eventManagementState.js';
+import {warmupWindow} from '../../services/eventTiming.js';
+import {writeWarmup} from '../../services/warmupLifecycle.js';
+
+function openWindow(event: FirebaseFirestore.DocumentData|undefined, now: Timestamp) {
+  if (!event || !['PUBLISHED','ACTIVE'].includes(event.status) || event.warmupEnabled === false ||
+    event.warmupPolicy?.modelVersion !== PLAYER_WARMUP_MODEL || event.finalisedAt || event.completedAt) {
+    throw new HttpsError('failed-precondition','Challenges require an open Event with player Warmups.');
+  }
+  const window = warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt);
+  if (now.toMillis() < window.opensAt.toMillis() || now.toMillis() >= window.closesAt.toMillis()) {
+    throw new HttpsError('failed-precondition','The Warmup play window is closed.');
+  }
+  return window;
+}
+
+async function checkActor(tx: Transaction, actor: AuthenticatedPlayer) {
+  const [link, player] = await Promise.all([
+    tx.get(db.collection('authLinks').doc(actor.authUid)),
+    tx.get(db.collection('players').doc(actor.playerId)),
+  ]);
+  if (link.data()?.playerId !== actor.playerId || player.data()?.membershipStatus !== 'ACTIVE') {
+    throw new HttpsError('permission-denied','Your league access has changed.');
+  }
+}
+
+async function readRoster(tx: Transaction, ref: FirebaseFirestore.DocumentReference, seasonId: string, ids: string[]) {
+  return Promise.all(ids.map(async id => {
+    const [player, signup, entry, slot] = await Promise.all([
+      tx.get(db.collection('players').doc(id)),
+      tx.get(ref.collection('participants').doc(id)),
+      tx.get(db.collection('seasons').doc(seasonId).collection('participants').doc(id)),
+      tx.get(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',id))),
+    ]);
+    if (player.data()?.membershipStatus !== 'ACTIVE' || signup.data()?.rsvp !== 'YES' ||
+      signup.data()?.signupState !== 'CONFIRMED' || entry.data()?.status !== 'ENTERED') {
+      throw new HttpsError('failed-precondition','Everyone in a Warmup must be an active, confirmed Event player.');
+    }
+    if (slot.exists && (slot.data()?.playerId !== id || slot.data()?.seasonId !== seasonId || slot.data()?.act !== 'WARMUP')) {
+      throw new HttpsError('failed-precondition','A player’s Warmup scoring entry needs review.');
+    }
+    return {player:player.data() as Player,hasSlot:slot.exists};
+  }));
+}
+
+interface ChallengeInput {
+  eventId: string;
+  requestId: string;
+  opponentPlayerId: string;
+  formatIndex?: number;
+  teammatePlayerIds?: string[];
+  otherOpponentPlayerIds?: string[];
+}
+
+function playerIds(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 6) throw new HttpsError('invalid-argument','Choose a playable roster.');
+  for (const id of value) competitionId(id, 'player');
+  return value;
+}
+
+export const createEventWarmupChallenge = onCall<ChallengeInput>(callableOptions,async request => {
+  const actor = await requireLeaguePlayer(request);
+  const {eventId,requestId,opponentPlayerId,formatIndex=0,teammatePlayerIds=[],otherOpponentPlayerIds=[]} = request.data;
+  competitionId(eventId,'Event'); competitionId(requestId,'request'); competitionId(opponentPlayerId,'opponent');
+  const teammates = playerIds(teammatePlayerIds), others = playerIds(otherOpponentPlayerIds);
+  if (!Number.isInteger(formatIndex) || formatIndex < 0) throw new HttpsError('invalid-argument','Choose an announced format.');
+  const challengeId = createHash('sha256').update(JSON.stringify([actor.playerId,requestId])).digest('hex').slice(0,32);
+  const digest = JSON.stringify([opponentPlayerId,formatIndex,teammates,others]);
+  return db.runTransaction(async tx => {
+    const ref = db.collection('events').doc(eventId), invite = ref.collection('warmupChallenges').doc(challengeId);
+    const [snapshot, previous] = await Promise.all([tx.get(ref),tx.get(invite),checkActor(tx,actor)]);
+    if (previous.exists) {
+      if (previous.data()?.digest !== digest) throw new HttpsError('already-exists','This invitation has already been sent.');
+      return {challengeId,status:previous.data()?.status,matchId:previous.data()?.matchId??null};
+    }
+    const now = Timestamp.now(), event = snapshot.data(), window = openWindow(event,now);
+    const option = event!.warmupPolicy.formats[formatIndex] as WarmupOption|undefined;
+    if (!option) throw new HttpsError('invalid-argument','Choose an announced format.');
+    let participants: MatchParticipant[];
+    try {participants = warmupParticipants(option.format,actor.playerId,opponentPlayerId,teammates,others);}
+    catch (error) {throw new HttpsError('invalid-argument',(error as Error).message);}
+    const participantIds = participants.map(player => player.playerId);
+    await readRoster(tx,ref,event!.seasonId,participantIds);
+    tx.create(invite,{
+      modelVersion:PLAYER_WARMUP_MODEL,status:'PENDING',digest,challengerPlayerId:actor.playerId,guestPlayerId:opponentPlayerId,
+      participantIds,participants,acceptedPlayerIds:[actor.playerId],formatIndex,option,
+      mode:event!.warmupPolicy.mode,deadlineAt:window.closesAt,createdAt:now,
+    });
+    return {challengeId,status:'PENDING',matchId:null};
+  });
+});
+
+export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:string;response:'ACCEPT'|'DECLINE'}>(callableOptions,async request => {
+  const actor = await requireLeaguePlayer(request);
+  const {eventId,challengeId,response} = request.data;
+  competitionId(eventId,'Event'); competitionId(challengeId,'challenge');
+  if (response !== 'ACCEPT' && response !== 'DECLINE') throw new HttpsError('invalid-argument','Choose Accept or Decline.');
+  return db.runTransaction(async tx => {
+    const ref = db.collection('events').doc(eventId), invite = ref.collection('warmupChallenges').doc(challengeId);
+    const [snapshot, invitation] = await Promise.all([tx.get(ref),tx.get(invite),checkActor(tx,actor)]);
+    const challenge = invitation.data(), event = snapshot.data();
+    if (challenge?.modelVersion !== PLAYER_WARMUP_MODEL || !challenge.participantIds.includes(actor.playerId)) {
+      throw new HttpsError('not-found','This invitation is unavailable.');
+    }
+    if (challenge.status !== 'PENDING') return {challengeId,status:challenge.status,matchId:challenge.matchId??null};
+    const now = Timestamp.now();
+    if (response === 'DECLINE') {
+      const status = challenge.challengerPlayerId === actor.playerId ? 'CANCELLED' : 'DECLINED';
+      tx.update(invite,{status,resolvedAt:now,resolvedBy:actor.playerId});
+      return {challengeId,status,matchId:null};
+    }
+    const window = openWindow(event,now);
+    const currentOption = event!.warmupPolicy.formats[challenge.formatIndex];
+    if (now.toMillis() >= challenge.deadlineAt.toMillis() || event!.warmupPolicy.mode !== challenge.mode ||
+      JSON.stringify(currentOption) !== JSON.stringify(challenge.option)) {
+      throw new HttpsError('failed-precondition','The invitation expired or its rules changed. Send a new challenge.');
+    }
+    const ids = challenge.participantIds as string[];
+    const roster = await readRoster(tx,ref,event!.seasonId,ids);
+    const acceptedPlayerIds = [...new Set<string>([...challenge.acceptedPlayerIds,actor.playerId])];
+    if (acceptedPlayerIds.length < ids.length) {
+      tx.update(invite,{acceptedPlayerIds});
+      return {challengeId,status:'PENDING',matchId:null};
+    }
+    const matchId = ref.id+'-W-'+challengeId;
+    const league = await tx.get(db.collection('leagueState').doc('singleton'));
+    writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,false,
+      league.data()?.currentEmperorPlayerId??null,[],ids.filter((_,index)=>roster[index].hasSlot),{
+        id:challengeId,mode:challenge.mode,option:challenge.option,participants:challenge.participants,
+        chooserPlayerId:challenge.challengerPlayerId,completionGold:strongerOpponentGold(roster.map(row=>row.player),challenge.participants),
+      });
+    tx.update(invite,{acceptedPlayerIds,status:'ACCEPTED',matchId,resolvedAt:now});
+    tx.update(ref,{warmupMatchIds:[...(event!.warmupMatchIds??[]),matchId],updatedAt:now});
+    return {challengeId,status:'ACCEPTED',matchId};
+  });
+});
+
+export const cancelEventWarmupBattle = onCall<{eventId:string;challengeId:string;confirmUnplayed:boolean}>(callableOptions,async request => {
+  const actor = await requireLeaguePlayer(request);
+  const {eventId,challengeId,confirmUnplayed} = request.data;
+  competitionId(eventId,'Event'); competitionId(challengeId,'challenge');
+  if (confirmUnplayed !== true) throw new HttpsError('invalid-argument','Confirm that no play has taken place, including offline.');
+  return db.runTransaction(async tx => {
+    const ref = db.collection('events').doc(eventId), invite = ref.collection('warmupChallenges').doc(challengeId);
+    const [event, invitation] = await Promise.all([tx.get(ref),tx.get(invite),checkActor(tx,actor)]);
+    const challenge = invitation.data();
+    if (challenge?.modelVersion !== PLAYER_WARMUP_MODEL || !challenge.participantIds.includes(actor.playerId) || !challenge.matchId) {
+      throw new HttpsError('not-found','This Warmup is unavailable.');
+    }
+    if (challenge.status === 'CANCELLED') return {status:'CANCELLED'};
+    if (challenge.status !== 'ACCEPTED' || !['ACTIVE','PUBLISHED'].includes(event.data()?.status)) {
+      throw new HttpsError('failed-precondition','This Warmup is closed.');
+    }
+    const battle = await tx.get(db.collection('matches').doc(challenge.matchId));
+    if (battle.data()?.warmupChallenge?.challengeId !== challengeId) throw new HttpsError('failed-precondition','This Warmup needs review.');
+    const protection = await readBattleProtection(battle,async (query,cap) => {
+      const rows = await tx.get(query.limit(cap+1));
+      if (rows.size > cap) throw new HttpsError('failed-precondition','This Warmup retains history and needs review.');
+      return rows;
+    });
+    if (!protection.safe) throw new HttpsError('failed-precondition','This Warmup has play, recording or result evidence. Ask the Emperor to review it.');
+    const cancellationPlayerIds = [...new Set<string>([...(challenge.cancellationPlayerIds??[]),actor.playerId])];
+    if (cancellationPlayerIds.length < challenge.participantIds.length) {
+      tx.update(invite,{cancellationPlayerIds});
+      return {status:'CANCELLATION_PENDING'};
+    }
+    const now = Timestamp.now();
+    for (const game of protection.games.docs) tx.update(game.ref,{status:'CANCELLED',updatedAt:now});
+    tx.update(battle.ref,{status:'CANCELLED',resolutionReason:'All participants confirmed cancellation before play.',updatedAt:now});
+    tx.update(invite,{cancellationPlayerIds,status:'CANCELLED',cancelledAt:now});
+    return {status:'CANCELLED'};
+  });
+});

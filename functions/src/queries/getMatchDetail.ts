@@ -18,12 +18,16 @@ import {
 } from "../engines/civilizationDraftEngine.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {activeNativeStatisticsSource} from "../engines/activeNativeStatisticsSource.js";
+import {currentBoundGameOutcome,currentOfficialBattleWinners} from "../engines/recordingMatchFacts.js";
+import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
+import {currentSpecialReviewOriginal} from '../services/recordingIngress.js';
 
 interface MatchDetailInput {
   matchId: string;
 }
 
 interface MatchDocument {
+  warmupChallenge?:{mode?:string};
   warmupScoringPolicy?:string;
   opponentKind?:string;aiOpponent?:any;aiParticipation?:any;
   seasonId?: string | null;
@@ -73,6 +77,7 @@ interface GameDocument {
 }
 
 interface SubmissionDocument {
+  requiresTimingReview?:boolean;
   submittedBy?: string;
   outcome?: Record<string, unknown>;
   status?: string;
@@ -122,6 +127,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     draftsSnapshot.docs.map((document) => [document.id, document.data() as CivilizationDraftState]),
   );
 
+  const gameAuthorities:Parameters<typeof currentOfficialBattleWinners>[1][number][]=[];
   const gameRows = await Promise.all(gamesSnapshot.docs.map(async (gameSnapshot) => {
     const game = gameSnapshot.data() as GameDocument;
     const draft = drafts.get(gameSnapshot.id) ?? null;
@@ -131,6 +137,9 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       ? availableCivilizationsForPlayer(draft, actor.playerId, viewerGamePlayer.team)
       : [];
     const placementSource=game.activeReplayStatisticsId?(await gameSnapshot.ref.collection('replaySources').doc(game.activeReplayStatisticsId).get()).data():null;
+    const outcome=currentBoundGameOutcome(game,match,
+      placementSource?.matchId===matchId&&placementSource?.gameId===gameSnapshot.id?placementSource:null);
+    gameAuthorities.push({gameId:gameSnapshot.id,game,outcome});
     const nativeSourceActive=!!game.activeReplayStatisticsId&&!!activeNativeStatisticsSource(
       matchId,gameSnapshot.id,match,game,game.activeReplayStatisticsId,placementSource,
       process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1',true);
@@ -145,6 +154,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         submittedBy: publicPlayer(submittedBy, players.get(submittedBy)),
         outcome: data.outcome ?? null,
         status: data.status ?? "UNKNOWN",
+        requiresTimingReview:data.requiresTimingReview===true,
+        ...(actor.role==='ADMIN'?{reviewRevision:bindingDigest(data)}:{}),
         submittedAt: iso(data.submittedAt),
         updatedAt: iso(data.updatedAt),
       };
@@ -155,6 +166,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         submission.submittedBy.playerId !== actor.playerId && submission.status === "PENDING_CONFIRMATION"
       ))
       : [];
+    const retained=actor.role==='ADMIN'&&submissions.some(submission=>submission.status==='PENDING_ADMIN_REVIEW'&&submission.requiresTimingReview)?
+      await currentSpecialReviewOriginal(matchRef,gameSnapshot.id,match,game):null;
 
     return {
       gameId: gameSnapshot.id,
@@ -196,6 +209,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         ),
       } : null,
       result: canonicalResult(game.canonicalResult),
+      officialWinningPlayerIds:outcome.qualification==='OFFICIAL'?outcome.winnerPlayerIds:null,
       resultDisputeOpen: Boolean(game.activeResultDisputeId),
       activeResultDisputeId:actor.role==='ADMIN'?game.activeResultDisputeId??null:null,
       outcomeQualification:placementSource?.outcomeQualification??null,
@@ -218,10 +232,19 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       viewerSubmission,
       confirmationRequests,
       timingReviewRequests:actor.role==='ADMIN'?submissions.filter(s=>s.status==='PENDING_ADMIN_REVIEW'):[],
+      retainedReview:retained?{uploadId:retained.uploadId,fileName:retained.fileName}:null,
     };
   }));
 
   gameRows.sort((left, right) => left.gameNumber - right.gameNumber || left.gameId.localeCompare(right.gameId));
+  const officialWinningPlayerIds=currentOfficialBattleWinners(match,gameAuthorities);
+  const currentPoints=!!officialWinningPlayerIds&&match.scoringResultRevision===match.canonicalResult?.revision;
+  const countedWarmups=match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1';
+  const selectionsReady=!countedWarmups||participants.every(p=>{
+    const selection=warmupSelections.find(s=>s.id===p.playerId)?.data()?.selected;
+    return !!selection&&(selection.matchId!==matchId||selection.revision===match.canonicalResult?.revision);
+  });
+  const pointsReady=currentPoints&&selectionsReady;
 
   return {
     schemaVersion: "MATCH_DETAIL_V1",
@@ -229,6 +252,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     match: {
       matchId,opponentKind:match.opponentKind??"HUMAN",aiOpponent:match.aiOpponent??null,aiParticipation:match.aiParticipation??null,
       warmupScoringPolicy:match.warmupScoringPolicy??null,
+      warmupMode:match.warmupChallenge?.mode??null,
       warmupCountedPlayerIds:match.status==='COMPLETED'?warmupSelections.filter(s=>s.data().selected?.matchId===matchId&&s.data().selected?.revision===match.canonicalResult?.revision).map(s=>s.id):[],
       seasonId: match.seasonId ?? null,
       eventId: match.eventId ?? null,
@@ -245,8 +269,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       scoringAct:match.scoringSnapshot?.rules?.act??null,
       scoringRules:match.scoringSnapshot?.rules??null,
       scoringState:match.status==="DISPUTED" ? "DISPUTED":
-        match.scoringSnapshot?.rules?.modelVersion==="AOF_SEASON_POINTS_V1" && match.scoringResultRevision!==match.canonicalResult?.revision ? "PENDING":match.scoringState??null,
-      scoringBreakdown:match.status==="COMPLETED" && match.scoringResultRevision===match.canonicalResult?.revision ? match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'?participants.map(p=>{const selected=warmupSelections.find(s=>s.id===p.playerId)?.data().selected,counted=selected?.matchId===matchId&&selected?.revision===match.canonicalResult?.revision;return {playerId:p.playerId,matchCompletion:counted?1:0,matchWin:counted&&selected.win?2:0,placement:0,emperor:0,placementState:'NOT_APPLICABLE'};}):match.scoringBreakdown??[]:[],
+        match.scoringSnapshot?.rules?.modelVersion==="AOF_SEASON_POINTS_V1" && match.canonicalResult && !pointsReady&&match.opponentKind!=='AI' ? "PENDING":match.scoringState??null,
+      scoringBreakdown:pointsReady||match.opponentKind==='AI'&&match.status==='COMPLETED'&&match.scoringResultRevision===match.canonicalResult?.revision ? countedWarmups?participants.map(p=>{const selected=warmupSelections.find(s=>s.id===p.playerId)?.data().selected,counted=selected?.matchId===matchId&&selected?.revision===match.canonicalResult?.revision;return {playerId:p.playerId,matchCompletion:counted?1:0,matchWin:counted&&selected.win?2:0,placement:0,emperor:0,placementState:'NOT_APPLICABLE'};}):match.scoringBreakdown??[]:[],
       completedAt: iso(match.completedAt ?? match.firstCompletedAt),
       participants: participants.map((participant) => ({
         ...publicPlayer(participant.playerId, players.get(participant.playerId)),
@@ -254,6 +278,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         slot: participant.slot,
       })),
       result: canonicalResult(match.canonicalResult),
+      officialWinningPlayerIds,
     },
     viewer: {
       playerId: actor.playerId,

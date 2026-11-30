@@ -1,6 +1,6 @@
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
-import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD} from '../engines/nativePlayerUpload.js';
+import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../engines/nativePlayerUpload.js';
 import {bindingDigest,verifyNativePackage,NATIVE_PACKAGE} from '../engines/nativeRecordingIntegration.js';
 import {ACTIVE_NATIVE_SOURCE_VERSION,activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
 import {assertNativePublicationAllowed,checkedCandidate,readImmutable,checkedMapping,type NativeReadyPublicationRequest} from './nativeReadyPublication.js';
@@ -12,6 +12,7 @@ import {assertMatchPlayOpened,matchPlayWindow} from './eventTiming.js';
 import {resolveRecordingResult} from './recordingResult.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {performance} from 'node:perf_hooks';
+import {readOwnedRecordingIngress,type RecordingIngressLease} from './recordingIngress.js';
 
 type Bag=Record<string,any>;
 type Actor={playerId:string;authUid:string;role:string};
@@ -87,21 +88,25 @@ export async function rollbackPendingNativePlayerRecording(input:{db:any;actor:A
 }
 
 /** No winner is needed for READY statistics. Result resolution remains the existing retryable stage. */
-export async function publishNativePlayerRecording(input:{db:any;bucket:any;matchId:string;gameId:string;sourceHash:string;candidateId?:string;actor:Actor;env:NodeJS.ProcessEnv;performanceTimings?:Record<string,number>}) {
+export async function publishNativePlayerRecording(input:{db:any;bucket:any;matchId:string;gameId:string;sourceHash:string;candidateId?:string;actor:Actor;env:NodeJS.ProcessEnv;performanceTimings?:Record<string,number>;ingress?:RecordingIngressLease;receivedAt?:number}) {
   const {db,bucket,matchId,gameId,sourceHash,actor,env}=input;
   const timings=env.AOF_REPLAY_UPLOAD_PERF_TRACE==='1'?input.performanceTimings:undefined;
   const mark=(name:string,start:number)=>{if(timings)timings[name]=performance.now()-start;};
   let stageStarted=performance.now();
-  const processor=assertNativePlayerUploadAllowed(env,matchId,gameId);
   const mr=db.collection('matches').doc(matchId),gr=mr.collection('games').doc(gameId);
   const sr=gr.collection('replaySources').doc(sourceHash);
   const authority=(tx?:any)=>readNativePlayerAuthority({...input,tx});
   const initial=await authority();
+  const processor=assertNativePlayerUploadAllowed(env,matchId,gameId,requiresNativeRecording(initial.match,initial.game));
+  const ingress=input.ingress;
+  const checkIngress=(tx:any)=>ingress?readOwnedRecordingIngress(db,tx,matchId,gameId,actor,ingress):null;
+  const completeIngress=(tx:any)=>{if(ingress)tx.update(ingress.ref,{state:'READY',finishedAt:Timestamp.now()});};
   const existing=await sr.get();
   mark('nativePublicationAuthorityAndSourceReadMs',stageStarted);
   if(existing.exists){
     stageStarted=performance.now();
     const result=await db.runTransaction(async(tx:any)=>{
+      await checkIngress(tx);
       const fresh=await authority(tx),s=(await tx.get(sr)).data();
       if(s?.ordinaryUploadVersion!==NATIVE_PLAYER_UPLOAD||
          !activeNativeStatisticsSource(matchId,gameId,fresh.match,fresh.game,sourceHash,s,true,true))throw abort();
@@ -110,6 +115,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
       if(journal.data()?.state!=='ACTIVE'||journal.data()?.sourceHash!==sourceHash||
          journal.data()?.publishedStatisticsRevision!==fresh.game.replayStatisticsRevision||
          claim.data()?.matchId!==matchId||claim.data()?.gameId!==gameId||claim.data()?.sourceHash!==sourceHash)throw abort();
+      completeIngress(tx);
       return {revision:fresh.game.replayStatisticsRevision,mapping:s.playerMapping};
     });
     mark('nativeRetryAuthorityTransactionMs',stageStarted);
@@ -153,12 +159,13 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     artifactRevision:c.artifactRevision,processorRevision:c.processorRevision,playerMapping:c.playerMapping,
     originalRecording:c.originalRecording,recordedEvents:c.recordedEvents,statistics:c.statistics,extraction:c.extraction,
     matchFacts:c.matchFacts,experience,resultQualification:'UNRESOLVED',sourceBytes:original.length,
-    timingQualification:initial.match.timingPolicy&&initial.window.closesAt&&Date.now()>=initial.window.closesAt.toMillis()?'ADMIN_REVIEW_REQUIRED':'WITHIN_UPLOAD_WINDOW',
+    timingQualification:initial.match.timingPolicy&&initial.window.closesAt&&(input.receivedAt??Date.now())>=initial.window.closesAt.toMillis()?'ADMIN_REVIEW_REQUIRED':'WITHIN_UPLOAD_WINDOW',
     uploadedBy:actor.playerId,uploadedAt:now};
   if(Buffer.byteLength(JSON.stringify(source))>850_000)throw fail('Native source exceeds Firestore size budget.');
   mark('nativePublicationMappingAndReadModelMs',stageStarted);
   stageStarted=performance.now();
   await db.runTransaction(async(tx:any)=>{
+    await checkIngress(tx);
     const fresh=await authority(tx);
     const [candidate,journal,prior,claim]=await Promise.all([tx.get(cr),tx.get(pr),tx.get(sr),tx.get(claimRef)]);
     if(fresh.token!==initial.token||bindingDigest(candidate.data())!==bindingDigest(c)||journal.exists||prior.exists)throw abort();
@@ -186,6 +193,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     tx.create(db.collection('adminAudit').doc(input.candidateId+'-NATIVE_UPLOAD'),{actorUid:actor.authUid,actorPlayerId:actor.playerId,
       action:'NATIVE_PLAYER_RECORDING_PUBLISHED',targetType:'GAME',targetId:matchId+'/'+gameId,
       after:{sourceHash,statisticsRevision:revision,candidateId:input.candidateId},createdAt:now});
+    completeIngress(tx);
   });
   mark('nativeReadyPublicationTransactionMs',stageStarted);
   return finish(revision,c.playerMapping,false);

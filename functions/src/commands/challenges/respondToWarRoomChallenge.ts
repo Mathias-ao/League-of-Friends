@@ -5,6 +5,7 @@ import { requireLeaguePlayer } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
 import { callableOptions } from "../../config/runtime.js";
 import { collections } from "../../domain/collections.js";
+import { NATIVE_RECORDING_POLICY } from "../../engines/nativePlayerUpload.js";
 
 interface RespondToWarRoomChallengeInput {
   challengeId: string;
@@ -116,6 +117,7 @@ export const respondToWarRoomChallenge = onCall<RespondToWarRoomChallengeInput>(
         transaction.create(matchRef, {
           seasonId: challenge.seasonId,
           eventId: null,
+          recordingPolicy:NATIVE_RECORDING_POLICY,
           challengeId,
           sourceRivalryId: challenge.sourceRivalryId ?? challenge.pairId ?? null,
           context: {

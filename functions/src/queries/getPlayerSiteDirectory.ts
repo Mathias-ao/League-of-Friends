@@ -8,6 +8,7 @@ import {callableOptions} from '../config/runtime.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 import {iso,playerMap,publicPlayer} from './querySupport.js';
 import type {MatchParticipant} from '../domain/types.js';
+import {PLAYER_WARMUP_MODEL} from '../engines/eventWarmupChallenge.js';
 
 /** Return allowlisted public DTOs, never raw Player documents or private collections. */
 export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
@@ -31,18 +32,28 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     db.collection(collections.seasons).doc(seasonId).collection('participants').doc(actor.playerId).get()
   ]);
   const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED'].includes(doc.data().status)||actor.role==='ADMIN'&&doc.data().status==='DRAFT');
-  const invitations=await Promise.all(visibleEvents.map(event=>event.ref.collection("warmupChallenges").get()));
-  hasLeagueHistory=hasLeagueHistory||actor.role==='ADMIN'||matchesDoc.docs.some(m=>(m.data().participants??[]).some((p:any)=>p.playerId===actor.playerId))||invitations.some(rows=>rows.docs.some(row=>row.data().guestPlayerId===actor.playerId&&row.data().status==='PENDING'));
-  const events=await Promise.all(visibleEvents.map(async doc=>{
+  const invitations=await Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
+    event.ref.collection("warmupChallenges").where('status','==','PENDING').get():null));
+  const now=Date.now();
+  const isPendingInvite=(row:FirebaseFirestore.DocumentData)=>row.status==='PENDING'&&
+    (row.modelVersion===PLAYER_WARMUP_MODEL?
+      row.participantIds?.includes(actor.playerId)&&!row.acceptedPlayerIds?.includes(actor.playerId)&&row.deadlineAt?.toMillis()>now:
+      row.guestPlayerId===actor.playerId);
+  hasLeagueHistory=hasLeagueHistory||actor.role==='ADMIN'||matchesDoc.docs.some(m=>(m.data().participants??[]).some((p:any)=>p.playerId===actor.playerId))||invitations.some(rows=>rows?.docs.some(row=>isPendingInvite(row.data())));
+  const events=await Promise.all(visibleEvents.map(async (doc,index)=>{
     const e=doc.data(),participants=await doc.ref.collection('participants').get();
     const checkIn=checkInWindow(e);
     const own=participants.docs.find(p=>p.id===actor.playerId)?.data();
+    const invite=invitations[index]?.docs.find(row=>isPendingInvite(row.data())&&row.data().modelVersion===PLAYER_WARMUP_MODEL&&e.warmupClosesAt?.toMillis()>now);
+    const pendingWarmupChallenge=invite?{challengeId:invite.id,challengerName:publicPlayer(invite.data().challengerPlayerId,players.get(invite.data().challengerPlayerId)).steamName,
+      deadlineAt:iso(invite.data().deadlineAt)}:null;
     return {eventId:doc.id,officialMatchIds:e.officialMatchIds??[],seasonId,title:String(e.title??doc.id),description:String(e.description??''),status:String(e.status),
       ...eventPublication(e),
       startsAt:iso(e.startsAt),endsAt:iso(e.endsAt),signupDeadlineAt:iso(e.signupDeadlineAt),checkInOpensAt:iso(checkIn.opensAt),checkInClosesAt:iso(checkIn.closesAt),
       maxParticipants:e.maxParticipants??null,competitionStyle:e.competitionStyle??null,
       confirmedCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='CONFIRMED').length,
       waitingListCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='WAITING_LIST').length,
+      pendingWarmupChallenge,
       viewer:{rsvp:own?.rsvp??'UNANSWERED',signupState:own?.signupState??'NONE',attendanceStatus:own?.attendanceStatus??'NOT_CHECKED'}};
   }));
   events.sort((a,b)=>(a.startsAt??'9999').localeCompare(b.startsAt??'9999')||a.eventId.localeCompare(b.eventId));
@@ -54,7 +65,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     const window=matchPlayWindow(m,visibleEvents.find(e=>e.id===m.eventId)?.data());
     return {replacementMatchId:m.replacementMatchId??null,matchId:doc.id,seasonId,eventId:m.eventId??null,opponentKind:m.opponentKind??'HUMAN',aiOpponent:m.aiOpponent?{difficulty:m.aiOpponent.difficulty}:null,format:m.format??null,scoringAct:m.scoringSnapshot?.rules?.act??null,status:String(m.status??'UNKNOWN'),playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),draftRequired:m.gameConfigSnapshot?.civilizations?.mode==='DRAFT',completedAt:iso(m.completedAt??m.firstCompletedAt),
       participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),team:p.team,slot:p.slot})),
-      result:m.canonicalResult&&m.status==='COMPLETED'?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:m.canonicalResult.winningPlayerIds??[]}:null};
+      result:m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:m.canonicalResult.winningPlayerIds??[]}:null};
   });
   return {players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
 });

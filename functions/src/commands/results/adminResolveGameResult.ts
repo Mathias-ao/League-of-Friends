@@ -1,4 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
@@ -7,6 +8,10 @@ import { collections } from "../../domain/collections.js";
 import { normalizeOutcome } from "../../engines/resultEngine.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
+import { bindingDigest } from "../../engines/nativeRecordingIntegration.js";
+import { currentSpecialReviewOriginal } from "../../services/recordingIngress.js";
+import { readImmutable } from "../../services/nativeReadyPublication.js";
+import { revalidateEventAdministrator } from "../../services/eventManagementState.js";
 import {
   applyCanonicalGameResult,
   assertResultShape,
@@ -25,9 +30,10 @@ interface AdminResolveGameResultInput {
   sourceHash?:string;
   playedWithinWindow?:boolean;
   rejectTimingEvidence?:boolean;
+  retainedReview?:{uploadId:string;sha256:string;submissionRevision:string};
 }
 
-export const adminResolveGameResult = onCall<AdminResolveGameResultInput>(callableOptions, async (request) => {
+export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...callableOptions,memory:'512MiB'}, async (request) => {
   const actor = await requireAdmin(request);
   const { requestId, matchId, gameId, submissionId } = request.data;
   const reason = request.data.reason?.trim();
@@ -44,6 +50,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>(callab
   const submissionRef = gameRef.collection("resultSubmissions").doc(submissionId);
 
   const transactionResult = await db.runTransaction(async (transaction) => {
+    await revalidateEventAdministrator(transaction,actor);
     const [matchSnapshot, gameSnapshot, submissionSnapshot] = await Promise.all([
       transaction.get(matchRef),
       transaction.get(gameRef),
@@ -58,6 +65,8 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>(callab
     const game = gameSnapshot.data() as GameForResult;
     const submission = submissionSnapshot.data() as ResultSubmissionDocument;
     assertResultShape(match);
+    if(matchSnapshot.data()?.warmupChallenge?.mode==='SPECIAL'&&submission.status!=='PENDING_ADMIN_REVIEW')
+      throw new HttpsError('failed-precondition','Only a current Special result awaiting Emperor review can be accepted.');
     if(request.data.rejectTimingEvidence===true) {
       if(submission.status!=='PENDING_ADMIN_REVIEW'||!submissionSnapshot.data()?.requiresTimingReview||match.scoringSnapshot?.rules?.act!=='WARMUP'||match.canonicalResult||game.canonicalResult||reason.length<8)throw new HttpsError('failed-precondition','Only unresolved late warm-up evidence may be rejected through this review.');
       const ledger=await transaction.get(db.collection('leaguePointLedger').where('matchId','==',matchId));
@@ -70,14 +79,38 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>(callab
       writeAdminAudit(transaction,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'WARMUP_TIMING_EVIDENCE_REJECTED',targetType:'GAME',targetId:matchId+'/'+gameId,reason,after:{submissionId,status:'VOID'}});
       return {matchCompleted:false,canonicalResult:null,rejected:true};
     }
+    let timingReview:Record<string,unknown>|null=null;
     if(submissionSnapshot.data()?.requiresTimingReview) {
       const sourceHash=request.data.sourceHash;
-      if(typeof sourceHash!=='string'||!/^[0-9a-f]{64}$/.test(sourceHash)||gameSnapshot.data()?.activeReplayStatisticsId!==sourceHash||request.data.playedWithinWindow!==true||reason.length<8)throw new HttpsError('failed-precondition','Verify timely completion against the active recording and explain the evidence.');
-      const source=(await transaction.get(gameRef.collection('replaySources').doc(sourceHash))).data();
-      if(source?.state!=='READY'||source.sourceHash!==sourceHash||source.matchId!==matchId||source.gameId!==gameId)throw new HttpsError('failed-precondition','The active recording is not ready for timing review.');
+      const proof=request.data.retainedReview;
+      if(request.data.playedWithinWindow!==true||reason.length<8)
+        throw new HttpsError('failed-precondition','Verify timely completion against the original recording and explain the evidence.');
+      if(proof){
+        if(submission.status!=='PENDING_ADMIN_REVIEW'||proof.submissionRevision!==bindingDigest(submissionSnapshot.data())||
+           !match.participants.some(player=>player.playerId===submission.submittedBy))
+          throw new HttpsError('failed-precondition','The reported result changed. Reopen the current review.');
+        const retained=await currentSpecialReviewOriginal(matchRef,gameId,matchSnapshot.data(),gameSnapshot.data(),transaction);
+        if(!retained||proof.uploadId!==retained.uploadId||proof.sha256!==retained.original.sha256)
+          throw new HttpsError('failed-precondition','Choose the same original recording retained for this Special Warmup.');
+        const project=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
+        const bucket=process.env.REPLAY_BUCKET?.trim()||(project?project+'.appspot.com':null);
+        if(!bucket)throw new HttpsError('failed-precondition','Replay evidence storage is unavailable.');
+        await readImmutable(getStorage().bucket(bucket),retained.original,32*1024*1024);
+        timingReview={kind:'RETAINED_SPECIAL_ORIGINAL',uploadId:retained.uploadId,sourceHash:retained.original.sha256,
+          generation:retained.original.generation,playedWithinWindow:true,
+          playOpensAt:retained.window.opensAt,playClosesAt:retained.window.closesAt};
+      }else{
+        if(typeof sourceHash!=='string'||!/^[0-9a-f]{64}$/.test(sourceHash)||gameSnapshot.data()?.activeReplayStatisticsId!==sourceHash)
+          throw new HttpsError('failed-precondition','The active recording is required for timing review.');
+        const source=(await transaction.get(gameRef.collection('replaySources').doc(sourceHash))).data();
+        if(source?.state!=='READY'||source.sourceHash!==sourceHash||source.matchId!==matchId||source.gameId!==gameId)
+          throw new HttpsError('failed-precondition','The active recording is not ready for timing review.');
+        timingReview={sourceHash,playedWithinWindow:true};
+      }
     }
 
-    if (game.status === "COMPLETED") {
+    if (['COMPLETED','CANCELLED','VOID','REMAKE','NO_CONTEST'].includes(game.status??'')||
+      ['COMPLETED','CANCELLED','VOID','PROPOSED'].includes(match.status??'')) {
       throw new HttpsError("failed-precondition", "This Game already has a canonical result.");
     }
 
@@ -130,7 +163,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>(callab
       },
       after: {
         submissionId,
-        timingReview:submissionSnapshot.data()?.requiresTimingReview?{sourceHash:request.data.sourceHash,playedWithinWindow:true}:null,
+        timingReview,
         canonicalResult: accepted.canonicalResult,
         matchCompleted: accepted.matchCompleted,
       },
