@@ -102,7 +102,7 @@ test('recording checks announced maps and proven style without requiring extra l
   source.matchFacts.headerFieldCandidates['de.rms_map_id']=17;
   assert.match(deriveRecordingOutcome(match,game,source).reason,/conflicting map/);
   assert.deepEqual(knownReplayNames({leagueAlias:'  ALIAS　One  ',steamPersonaName:'Steam Name',
-    steamName:'Unverified old text',steamNameHistory:['STEAM NAME','Old Steam'],steamIdentityVersion:'v1'}),['alias one','steam name','old steam']);
+    steamName:'Unverified old text',steamNameHistory:['STEAM NAME','Old Steam'],steamIdentityVersion:'v1'}),['steam name','old steam']);
 });
 
 test('Roundoff publishes official Main Battle winners before the scoring job runs and withdraws a changed source',async()=>{

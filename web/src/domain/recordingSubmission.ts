@@ -2,9 +2,9 @@ import type {LeagueRepository,RecordingUploadReceipt} from './league';
 
 export const RECORDING_TRACKING_CHANGED='aof:recording-upload-tracking';
 export const receiptActive=(receipt:RecordingUploadReceipt|null|undefined)=>
-  receipt?.state==='RECEIVED'||receipt?.state==='PROCESSING';
+  receipt?.state==='RECEIVING'||receipt?.state==='RECEIVED'||receipt?.state==='PROCESSING';
 export const receiptText=(receipt:RecordingUploadReceipt)=>({
-  RECEIVED:'Recording received',PROCESSING:'Processing recording',READY:'Recording processed',
+  RECEIVING:'Receiving recording',RECEIVED:'Recording received',PROCESSING:'Processing recording',READY:'Recording processed',
   FAILED:'Recording needs attention',CANCELLED:'Recording upload cancelled',
 })[receipt.state];
 

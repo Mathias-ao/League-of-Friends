@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Timestamp} from 'firebase-admin/firestore';
+import {getStorage} from 'firebase-admin/storage';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {adminCreateEvent} from '../lib/commands/events/createEvent.js';
 import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
@@ -14,6 +15,13 @@ import {computeMatchRewards} from '../lib/engines/rewardEngine.js';
 import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 import {advanceEventWarmups} from '../lib/services/warmupLifecycle.js';
 import {reconcileBestWarmups} from '../lib/services/bestWarmup.js';
+import {db} from '../lib/config/firebase.js';
+import {digest} from '../lib/engines/nativeRecordingIntegration.js';
+import {attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,failRecordingSubmission} from '../lib/services/recordingIngress.js';
+import {matchPlayWindow} from '../lib/services/eventTiming.js';
+import {submitGameResult} from '../lib/commands/results/submitGameResult.js';
+import {adminResolveGameResult} from '../lib/commands/results/adminResolveGameResult.js';
+import {getMatchDetail} from '../lib/queries/getMatchDetail.js';
 
 const config={maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},
   victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}};
@@ -166,6 +174,50 @@ test('player Warmup settlement waits for the play window even with no Warmup sig
   const main=[{matchId:'main',status:'CANCELLED',resolutionReason:'Took no part',scoringSnapshot}];
   assert.deepEqual(eventFinalisationBlockers(event,main,[],[],pending,now).map(row=>row.kind),['WARMUP_OPEN']);
   assert.deepEqual(eventFinalisationBlockers(event,main,[],[],pending,now+2*hour),[]);
+});
+
+test('Emperor can accept a late Special result against the retained original without creating Statistics evidence',async t=>{
+  const {rows,now}=fixture({mode:'SPECIAL',gameConfig:specialConfig});
+  const accepted=await respond((await challenge('late-special')).challengeId);
+  const {matchId}=accepted,gameId='G1',matchPath='matches/'+matchId,gamePath=matchPath+'/games/'+gameId;
+  rows.set(matchPath,{...rows.get(matchPath),playOpensAt:stamp(now-2*hour),playClosesAt:stamp(now-hour)});
+  const original=Buffer.from('controlled unsupported Special recording');
+  const sha256=digest(original),fileName='special.aoe2record',actor={authUid:'a',playerId:'a',role:'PLAYER'};
+  const match=rows.get(matchPath),game=rows.get(gamePath);
+  const {receipt,lease}=await beginRecordingSubmission(db,{matchId,gameId,actor,sourceHash:sha256,fileName,receivedAt:now,
+    mode:'NATIVE_UPLOAD_V1',deferred:true,preflight:{match,game,window:matchPlayWindow(match)}});
+  const path='native-replay-evidence/'+matchId+'/'+gameId+'/'+sha256+'/source.aoe2record';
+  await attachRecordingOriginal(db,lease,actor,{path,sha256,bytes:original.length,generation:'5'});
+  const worker=await claimRecordingSubmission(db,lease.ref);
+  await failRecordingSubmission(db,worker.lease,'This custom format needs an Emperor review.');
+  const claim=await submitGameResult.run(req({matchId,gameId,winnerTeam:2}));
+  assert.equal(claim.status,'PENDING_ADMIN_REVIEW');
+  const detail=await getMatchDetail.run(req({matchId},'admin'));
+  const subject=detail.games[0];
+  assert.deepEqual(subject.retainedReview,{fileName,uploadId:receipt.uploadId});
+  assert.equal((await getMatchDetail.run(req({matchId},'b'))).games[0].retainedReview,null);
+  const retainedReview={uploadId:receipt.uploadId,sha256,submissionRevision:subject.timingReviewRequests[0].reviewRevision};
+  const input={requestId:'review-late-special',matchId,gameId,submissionId:claim.submissionId,playedWithinWindow:true,
+    reason:'Reviewed both identities and the timed completion in the same original recording.',retainedReview};
+  await assert.rejects(adminResolveGameResult.run(req(input,'b')),e=>e.code==='permission-denied');
+  await assert.rejects(adminResolveGameResult.run(req({...input,retainedReview:{...retainedReview,sha256:'f'.repeat(64)}},'admin')),/same original/);
+  await assert.rejects(adminResolveGameResult.run(req({...input,retainedReview:{...retainedReview,submissionRevision:'stale'}},'admin')),/reported result changed/);
+  const previous=process.env.REPLAY_BUCKET;
+  process.env.REPLAY_BUCKET='demo-aof-special.appspot.com';
+  t.after(()=>{if(previous===undefined)delete process.env.REPLAY_BUCKET;else process.env.REPLAY_BUCKET=previous;});
+  t.mock.method(getStorage(),'bucket',()=>({file:(name,options)=>{
+    assert.equal(name,path);
+    assert.equal(options.generation,'5');
+    return {download:async()=>[original]};
+  }}));
+  const resolved=await adminResolveGameResult.run(req(input,'admin'));
+  assert.equal(resolved.matchCompleted,true);
+  assert.equal(resolved.canonicalResult.source,'ADMIN_RESOLVED');
+  assert.deepEqual(resolved.canonicalResult.winningPlayerIds,['b']);
+  const reviewed=rows.get(gamePath);
+  assert.equal(reviewed.activeReplayStatisticsId,undefined);
+  assert.equal(reviewed.recordingResultBinding,undefined);
+  assert.ok([...rows.values()].some(row=>row.after?.timingReview?.kind==='RETAINED_SPECIAL_ORIGINAL'));
 });
 
 test('Main attendance changes only the designated unplayed Battle and preserves protected others',async()=>{

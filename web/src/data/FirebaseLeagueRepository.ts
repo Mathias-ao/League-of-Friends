@@ -105,7 +105,7 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   async resolveUnplayedMatch(matchId:string,reason:string,confirmUnplayed=false){await this.call('adminResolveUnplayedEventMatch',{matchId,reason,confirmUnplayed});}
   async verifyAIWarmup(matchId:string,sourceHash:string,reason:string){await this.call('adminVerifyAIWarmup',{matchId,sourceHash,reason,settingsVerified:true,playedWithinWindow:true});}
   async disputeAIWarmup(matchId:string,reason:string){await this.call('disputeAIWarmup',{matchId,reason});}
-  async reviewLateWarmup(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence=false,requiresTimingReview=true){await this.call('adminResolveGameResult',{requestId:crypto.randomUUID(),matchId,gameId,submissionId,...(sourceHash?{sourceHash}:{}),reason,playedWithinWindow:requiresTimingReview&&!rejectTimingEvidence,rejectTimingEvidence});}
+  async reviewLateWarmup(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence=false,requiresTimingReview=true,retainedReview?:import('../domain/league').RetainedSpecialReview){await this.call('adminResolveGameResult',{requestId:crypto.randomUUID(),matchId,gameId,submissionId,...(sourceHash?{sourceHash}:{}),...(retainedReview?{retainedReview}:{}),reason,playedWithinWindow:requiresTimingReview&&!rejectTimingEvidence,rejectTimingEvidence});}
   async enterSeason(seasonId:string){await this.call('enterSeason',{seasonId});}
   async rsvp(eventId:string,rsvp:'YES'|'NO'){await this.call('setEventRsvp',{eventId,rsvp});}
   async checkIn(eventId:string){await this.call('checkInToEvent',{eventId});}

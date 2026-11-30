@@ -19,6 +19,8 @@ import {
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {activeNativeStatisticsSource} from "../engines/activeNativeStatisticsSource.js";
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from "../engines/recordingMatchFacts.js";
+import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
+import {currentSpecialReviewOriginal} from '../services/recordingIngress.js';
 
 interface MatchDetailInput {
   matchId: string;
@@ -153,6 +155,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         outcome: data.outcome ?? null,
         status: data.status ?? "UNKNOWN",
         requiresTimingReview:data.requiresTimingReview===true,
+        ...(actor.role==='ADMIN'?{reviewRevision:bindingDigest(data)}:{}),
         submittedAt: iso(data.submittedAt),
         updatedAt: iso(data.updatedAt),
       };
@@ -163,6 +166,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         submission.submittedBy.playerId !== actor.playerId && submission.status === "PENDING_CONFIRMATION"
       ))
       : [];
+    const retained=actor.role==='ADMIN'&&submissions.some(submission=>submission.status==='PENDING_ADMIN_REVIEW'&&submission.requiresTimingReview)?
+      await currentSpecialReviewOriginal(matchRef,gameSnapshot.id,match,game):null;
 
     return {
       gameId: gameSnapshot.id,
@@ -227,6 +232,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       viewerSubmission,
       confirmationRequests,
       timingReviewRequests:actor.role==='ADMIN'?submissions.filter(s=>s.status==='PENDING_ADMIN_REVIEW'):[],
+      retainedReview:retained?{uploadId:retained.uploadId,fileName:retained.fileName}:null,
     };
   }));
 

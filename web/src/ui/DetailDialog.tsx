@@ -1,10 +1,11 @@
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {canBrowseLeague,formatName,isWarmupMatch,type EventDetail,type EventRoundoff,type MatchDetail,type PlayerProfile} from '../domain/league';
 import {Avatar,DateLabel,Modal} from './Primitives';
 import {MatchDialogWithStatistics,ProfileDialogWithIdentity} from './StatisticsExperience';
 import {EventDetails} from './EventDetails';
 import {DetailLoadState} from './DetailSection';
 import {accessCurrent,detailRevision,summaryPlayer,type DetailRequests,type DetailSelection,type EventTab} from './detailNavigation';
+import {startSeasonStandingsRefresh} from './seasonStandingsRefresh';
 import type {ViewProps} from './App';
 
 const authorityError=(error:unknown)=>['functions/permission-denied','functions/unauthenticated','functions/not-found']
@@ -14,6 +15,8 @@ type Loaded={type:'event';data:EventDetail}|{type:'match';data:MatchDetail}|{typ
 export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab)=>void}){
   const {selection,repository,snapshot,requests}=props;
   const uid=props.authUid;
+  const actionBusy=useRef(props.busy);
+  actionBusy.current=props.busy;
   const choiceIdentity=JSON.stringify([uid,snapshot.viewer?.playerId,selection.type,selection.id]);
   const [choiceState,setChoice]=useState<{identity:string;gameId?:string;tab?:'briefing'|'battles'|'roundoff'}>({identity:choiceIdentity,tab:selection.eventTab});
   const choice=choiceState.identity===choiceIdentity?choiceState:null;
@@ -34,6 +37,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
   const wantsRoundoff=choice?.tab==='roundoff'||requestedRoundoff===key||(loaded?.type==='event'&&
     loaded.data.matches.filter(match=>isWarmupMatch(match)&&match.participants.some(p=>p.playerId===snapshot.viewer?.playerId)).length>1);
   const allowed=canBrowseLeague(snapshot)&&accessCurrent(repository,uid)&&(!repository.currentAuthUid||!!uid||repository.mode==='preview');
+  const activeEvent=loaded?.type==='event'&&['PUBLISHED','ACTIVE'].includes(loaded.data.event.status);
   useEffect(()=>{
     let active=true;setState({key});
     if(!allowed)return;
@@ -66,6 +70,40 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
     }).catch(error=>{if(current())setRoundoff({key:roundoffKey,error:error instanceof Error?error.message:'Please try again.',denied:authorityError(error)});});
     return()=>{active=false;stop();};
   },[repository,requests,roundoffKey,allowed,split,wantsRoundoff]);
+  // Keep the open Event current while other players act. The initial reads
+  // still own loading, and follow-up reads never block navigation or controls.
+  useEffect(()=>{
+    if(!allowed||!activeEvent||!split||repository.mode!=='live')return;
+    let active=true;
+    const current=()=>active&&accessCurrent(repository,uid);
+    const updates=startSeasonStandingsRefresh({
+      visible:()=>document.visibilityState==='visible',available:()=>!actionBusy.current,
+      refresh:async()=>{
+        if(!current())return;
+        try{
+          const data=await requests.read(sourceKey+'\npeer-event',()=>repository.eventEssential!(selection.id));
+          if(!current())return;
+          if(data.event.eventId!==selection.id||data.viewer.playerId!==snapshot.viewer?.playerId){
+            setState({key,denied:true});return;
+          }
+          setState(previous=>previous.key===key?{key,loaded:{type:'event',data}}:previous);
+          if(!wantsRoundoff)return;
+          const result=await requests.read(sourceKey+'\npeer-roundoff',()=>repository.eventRoundoff!(selection.id));
+          if(current()&&result.eventId===selection.id)
+            setRoundoff(previous=>previous.key===roundoffKey?{key:roundoffKey,data:result.roundoff}:previous);
+        }catch(error){
+          if(current()&&authorityError(error))setState({key,denied:true});
+        }
+      },
+    });
+    window.addEventListener('focus',updates.wake);
+    document.addEventListener('visibilitychange',updates.wake);
+    return ()=>{
+      active=false;updates.stop();
+      window.removeEventListener('focus',updates.wake);
+      document.removeEventListener('visibilitychange',updates.wake);
+    };
+  },[activeEvent,allowed,key,repository,requests,roundoffKey,selection.id,snapshot.viewer?.playerId,sourceKey,split,uid,wantsRoundoff]);
   const current=state.key===key?state:null;
   const player=summaryPlayer(snapshot,selection.id);
   const event=snapshot.events.find(event=>event.eventId===selection.id);
@@ -98,7 +136,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
       <div className="detail-selection-summary" data-detail-shell={selection.type}>
         {selection.type==='event'&&event&&<header><h3>{event.title}</h3><p><DateLabel value={event.startsAt}/></p><span>{event.status.replaceAll('_',' ')}</span></header>}
         {selection.type==='event'&&snapshot.matches.filter(match=>match.eventId===selection.id).slice(0,8).map(match=>
-          <button key={match.matchId} onClick={()=>openMatch(match.matchId)}>Open {formatName(match.format)} Battle · {match.matchId}</button>)}
+          <button key={match.matchId} onClick={()=>openMatch(match.matchId)}>Open {formatName(match.format)} Battle · {match.participants.map(player=>player.steamName).join(' vs ')}</button>)}
         {selection.type==='match'&&match&&<header><h3>{formatName(match.format)}</h3><p>{match.status.replaceAll('_',' ')}</p>
           {match.participants.map(player=><button key={player.playerId} onClick={()=>props.openPlayer(player.playerId)}>{player.steamName}</button>)}</header>}
         {selection.type==='player'&&player&&<header><Avatar player={player} large/><h3>{player.steamName}</h3></header>}

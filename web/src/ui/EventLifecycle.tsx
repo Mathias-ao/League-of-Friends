@@ -33,27 +33,40 @@ export function AIWarmupReview({data,gameId,repository,admin,onUpdated}:{data:Ma
 export function LateWarmupReview({data,gameId,repository,onUpdated}:{data:MatchDetail;gameId:string;repository:LeagueRepository;onUpdated:()=>void}) {
   const [reason,setReason]=useState(''),[verified,setVerified]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const game=data.games.find(g=>g.gameId===gameId),claims=game?.timingReviewRequests??[],sourceHash=game?.replay?.statisticsId;
+  const [original,setOriginal]=useState<File|null>(null);
+  const retained=game?.retainedReview;
   if(!claims.length)return null;
   const winnerNames=(outcome:Record<string,unknown>|null)=>{
     const ids=Array.isArray(outcome?.winnerPlayerIds)?outcome.winnerPlayerIds:[outcome?.winnerPlayerId];
     return game!.players.filter(p=>ids.includes(p.playerId)||outcome?.winnerTeam!=null&&p.team===outcome.winnerTeam).map(p=>p.steamName).join(', ')||'No victory claimed';
   };
-  const review=async(submissionId:string,timing:boolean,rejected=false)=>{
+  const review=async(submissionId:string,timing:boolean,rejected=false,submissionRevision?:string)=>{
     setBusy(true);setError('');
-    try{await repository.reviewLateWarmup!(data.match.matchId,gameId,submissionId,timing?sourceHash??undefined:undefined,reason,rejected,timing);onUpdated();}
+    try{
+      if(timing&&!rejected&&!sourceHash&&retained&&original&&submissionRevision){
+        const digest=await crypto.subtle.digest('SHA-256',await original.arrayBuffer());
+        const sha256=[...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+        await repository.reviewLateWarmup!(data.match.matchId,gameId,submissionId,undefined,reason,false,true,
+          {uploadId:retained.uploadId,sha256,submissionRevision});
+      }else await repository.reviewLateWarmup!(data.match.matchId,gameId,submissionId,timing?sourceHash??undefined:undefined,reason,rejected,timing);
+      onUpdated();
+    }
     catch(e){setError(e instanceof Error?e.message:'Review could not be saved.');}
     finally{setBusy(false);}
   };
   return <section className="ai-warmup-review"><h3>Review reported result</h3>
     {claims.some(claim=>claim.requiresTimingReview!==false)&&<p>Verify late submissions against the recording. The Battle must have finished within its play window.</p>}
+    {retained&&!sourceHash&&<label>Choose the same original after reviewing it with the player ({retained.fileName})
+      <input type="file" accept=".aoe2record" onChange={event=>{setOriginal(event.target.files?.[0]??null);setVerified(false);}}/>
+    </label>}
     {error&&<p role="alert">{error}</p>}
-    <label><input type="checkbox" checked={verified} onChange={event=>setVerified(event.target.checked)}/>I verified the reported winner and that the Battle was played within its play window.</label>
+    <label><input type="checkbox" checked={verified} onChange={event=>setVerified(event.target.checked)}/>I verified the participants, reported winner and that the Battle was played within its play window.</label>
     <label>What did you verify?<textarea minLength={8} maxLength={1000} value={reason} onChange={event=>setReason(event.target.value)}/></label>
     {claims.map(claim=>{
       const timing=claim.requiresTimingReview!==false;
       return <div key={claim.submissionId}><p>{claim.submittedBy.steamName} reported {winnerNames(claim.outcome)}.</p>
-        <button disabled={busy||timing&&!sourceHash||!verified||reason.trim().length<8||!repository.reviewLateWarmup}
-          onClick={()=>void review(claim.submissionId,timing)}>Accept reviewed result</button>
+        <button disabled={busy||timing&&!sourceHash&&!(retained&&original&&claim.reviewRevision)||!verified||reason.trim().length<8||!repository.reviewLateWarmup}
+          onClick={()=>void review(claim.submissionId,timing,false,claim.reviewRevision)}>Accept reviewed result</button>
         {timing&&<button disabled={busy||reason.trim().length<8||!repository.reviewLateWarmup}
           onClick={()=>void review(claim.submissionId,true,true)}>Reject late submission</button>}
       </div>;

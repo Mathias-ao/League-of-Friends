@@ -17,7 +17,7 @@ const authorityDigest=({match,game,window}:RecordingAuthority)=>createHash('sha2
 })).digest('hex');
 export const DEFERRED_RECORDING_INGRESS='AOF_RECORDING_UPLOAD_V1';
 const LEASE_MS=7*60_000;
-type RecordingState='RECEIVED'|'PROCESSING'|'READY'|'FAILED'|'CANCELLED';
+type RecordingState='RECEIVING'|'RECEIVED'|'PROCESSING'|'READY'|'FAILED'|'CANCELLED';
 export type OriginalRecording={path:string;sha256:string;bytes:number;generation:string};
 interface RecordingSubmission {
   modelVersion:typeof DEFERRED_RECORDING_INGRESS;
@@ -37,7 +37,7 @@ interface RecordingSubmission {
   attempts:number;
   message?:string|null;
 }
-const active=(record:RecordingSubmission)=>record.state==='RECEIVED'||record.state==='PROCESSING';
+const active=(record:RecordingSubmission)=>['RECEIVING','RECEIVED','PROCESSING'].includes(record.state);
 const pointer=(db:Firestore,matchId:string)=>db.collection('matches').doc(matchId).collection('recordingUpload').doc('current');
 const receiptRef=(db:Firestore,matchId:string,gameId:string,id:string)=>db.collection('matches').doc(matchId)
   .collection('games').doc(gameId).collection('recordingIngress').doc(id);
@@ -45,6 +45,27 @@ function receipt(id:string,record:RecordingSubmission,actor:RecordingActor){
   return {success:true,uploadId:id,matchId:record.matchId,gameId:record.gameId,state:record.state,
     receivedAt:record.receivedAt.toMillis(),canCancel:active(record)&&(actor.role==='ADMIN'||actor.authUid===record.actorUid),
     message:record.message??null};
+}
+
+/** Late Special review can use a retained original when the native parser
+ * could not publish it. The original proves no measurements on its own. */
+export async function currentSpecialReviewOriginal(matchRef:DocumentReference,gameId:string,match:any,game:any,tx?:Transaction){
+  if(match.warmupChallenge?.mode!=='SPECIAL'||!['READY','ACTIVE','AWAITING_CONFIRMATION'].includes(match.status)||
+    match.canonicalResult||game.canonicalResult||game.activeReplayStatisticsId||
+    match.activeResultDisputeId||game.activeResultDisputeId)return null;
+  const window=matchPlayWindow(match);
+  if(!window.opensAt||!window.closesAt)return null;
+  const read=(ref:DocumentReference)=>tx?tx.get(ref):ref.get();
+  const head=(await read(matchRef.collection('recordingUpload').doc('current'))).data();
+  if(head?.gameId!==gameId||typeof head.uploadId!=='string')return null;
+  const record=(await read(matchRef.collection('games').doc(gameId).collection('recordingIngress').doc(head.uploadId))).data() as RecordingSubmission|undefined;
+  const original=record?.original;
+  if(record?.modelVersion!==DEFERRED_RECORDING_INGRESS||record.state!=='FAILED'||record.mode!=='NATIVE_UPLOAD_V1'||
+    record.attempts<1||record.matchId!==matchRef.id||record.gameId!==gameId||!original||
+    !/^[a-f0-9]{64}$/.test(record.sourceHash)||record.sourceHash!==original.sha256||
+    original.path!==`native-replay-evidence/${matchRef.id}/${gameId}/${record.sourceHash}/source.aoe2record`||
+    !/^\d+$/.test(original.generation)||record.authorityDigest!==authorityDigest({match,game,window}))return null;
+  return {uploadId:head.uploadId as string,fileName:record.fileName,original,window};
 }
 
 async function readAuthority(db:Firestore,tx:Transaction,matchId:string,gameId:string,actor:RecordingActor){
@@ -64,9 +85,9 @@ async function readAuthority(db:Firestore,tx:Transaction,matchId:string,gameId:s
  * evidence fence and survives failure or cancellation, protecting possible offline play. */
 export async function beginRecordingSubmission(db:Firestore,input:{
   matchId:string;gameId:string;actor:RecordingActor;fileName:string;sourceHash:string;receivedAt:number;
-  mode:RecordingSubmission['mode'];original:OriginalRecording|null;preflight:RecordingAuthority;
+  mode:RecordingSubmission['mode'];deferred:boolean;preflight:RecordingAuthority;
 }){
-  const {matchId,gameId,actor,sourceHash,preflight,original}=input,id=randomUUID();
+  const {matchId,gameId,actor,sourceHash,preflight,deferred}=input,id=randomUUID();
   const current=pointer(db,matchId),ref=receiptRef(db,matchId,gameId,id);
   return db.runTransaction(async tx=>{
     const [authority,head]=await Promise.all([readAuthority(db,tx,matchId,gameId,actor),tx.get(current)]);
@@ -79,24 +100,44 @@ export async function beginRecordingSubmission(db:Firestore,input:{
     if(previous&&active(previous)){
       const currentLease=previous.state==='RECEIVED'||!!previous.original||Number(previous.leaseUntil?.toMillis())>Date.now();
       if(currentLease){
-        if(original&&previous.gameId===gameId&&previous.sourceHash===sourceHash)
+        if(deferred&&previous.gameId===gameId&&previous.sourceHash===sourceHash)
           return {receipt:receipt(previousRef!.id,previous,actor),lease:null};
         throw new HttpsError('already-exists','A recording is already being processed for this Battle.');
       }
       tx.update(previousRef!,{state:'FAILED',finishedAt:Timestamp.now(),message:'The upload was interrupted. You can try the original recording again.'});
     }
-    if(original&&previous?.state==='READY'&&previous.gameId===gameId&&previous.sourceHash===sourceHash&&authority.game.activeReplayStatisticsId===sourceHash)
+    if(deferred&&previous?.state==='READY'&&previous.gameId===gameId&&previous.sourceHash===sourceHash&&authority.game.activeReplayStatisticsId===sourceHash)
       return {receipt:receipt(previousRef!.id,previous,actor),lease:null};
-    const owner=original?null:randomUUID(),expiresAt=Date.now()+LEASE_MS;
+    const owner=randomUUID(),expiresAt=Date.now()+LEASE_MS;
     const record:RecordingSubmission={modelVersion:DEFERRED_RECORDING_INGRESS,
-      state:original?'RECEIVED':'PROCESSING',matchId,gameId,
+      state:deferred?'RECEIVING':'PROCESSING',matchId,gameId,
       actor:{authUid:actor.authUid,playerId:actor.playerId,role:actor.role},actorUid:actor.authUid,
-      fileName:input.fileName,sourceHash,mode:input.mode,original,authorityDigest:authorityDigest(authority),
+      fileName:input.fileName,sourceHash,mode:input.mode,original:null,authorityDigest:authorityDigest(authority),
       receivedAt:Timestamp.fromMillis(input.receivedAt),owner,
-      leaseUntil:owner?Timestamp.fromMillis(expiresAt):null,attempts:owner?1:0};
+      leaseUntil:Timestamp.fromMillis(expiresAt),attempts:deferred?0:1};
     tx.create(ref,record);
     tx.set(current,{gameId,uploadId:id});
-    return {receipt:receipt(id,record,actor),lease:owner?{owner,ref,sourceHash,expiresAt}:null};
+    return {receipt:receipt(id,record,actor),lease:{owner,ref,sourceHash,expiresAt}};
+  });
+}
+
+/** Attach the exact immutable generation after storage succeeds. Reserving
+ * first makes the original Battle roster ineligible for replacement even
+ * while Storage is writing. Cancellation and expiry fence this transition. */
+export async function attachRecordingOriginal(db:Firestore,lease:RecordingIngressLease,actor:RecordingActor,original:OriginalRecording){
+  return db.runTransaction(async tx=>{
+    const record=(await tx.get(lease.ref)).data() as RecordingSubmission|undefined;
+    if(record?.state!=='RECEIVING'||record.owner!==lease.owner||record.actorUid!==actor.authUid||
+      record.sourceHash!==original.sha256||record.sourceHash!==lease.sourceHash||
+      !(Number(record.leaseUntil?.toMillis())>Date.now()))throw new HttpsError('aborted','The recording receipt changed before it could be saved.');
+    const [head,authority]=await Promise.all([
+      tx.get(pointer(db,record.matchId)),readAuthority(db,tx,record.matchId,record.gameId,actor),
+    ]);
+    if(head.data()?.uploadId!==lease.ref.id||head.data()?.gameId!==record.gameId||
+      record.authorityDigest!==authorityDigest(authority))throw new HttpsError('aborted','Battle orders changed while the recording was sent.');
+    const updated={state:'RECEIVED' as const,original,owner:null,leaseUntil:null};
+    tx.update(lease.ref,updated);
+    return receipt(lease.ref.id,{...record,...updated},actor);
   });
 }
 
@@ -124,7 +165,7 @@ export async function claimRecordingSubmission(db:Firestore,ref:DocumentReferenc
 export async function failRecordingSubmission(db:Firestore,lease:RecordingIngressLease,message:string,retry=false){
   return db.runTransaction(async tx=>{
     const record=(await tx.get(lease.ref)).data();
-    if(record?.state!=='PROCESSING'||record.owner!==lease.owner)return false;
+    if(!record||!['PROCESSING','RECEIVING'].includes(record.state)||record.owner!==lease.owner)return false;
     tx.update(lease.ref,retry?{state:'RECEIVED',owner:null,leaseUntil:null}:{state:'FAILED',message,finishedAt:Timestamp.now()});
     return true;
   });
@@ -144,7 +185,14 @@ export async function currentRecordingSubmission(db:Firestore,matchId:string,act
     const ref=receiptRef(db,matchId,headData.gameId,headData.uploadId);
     const record=(await tx.get(ref)).data() as RecordingSubmission|undefined;
     if(!record)return null;
-    if(!cancelId)return receipt(ref.id,record,actor);
+    if(!cancelId){
+      if(record.state==='RECEIVING'&&!(Number(record.leaseUntil?.toMillis())>Date.now())){
+        const message='The recording was interrupted before receipt. Try the original recording again.';
+        tx.update(ref,{state:'FAILED',message,finishedAt:Timestamp.now()});
+        return receipt(ref.id,{...record,state:'FAILED',message},actor);
+      }
+      return receipt(ref.id,record,actor);
+    }
     if(cancelId!==ref.id)throw new HttpsError('failed-precondition','This recording submission has been replaced.');
     if(record.actorUid!==actor.authUid&&actor.role!=='ADMIN')
       throw new HttpsError('permission-denied','Only the uploader or the Emperor may cancel this submission.');

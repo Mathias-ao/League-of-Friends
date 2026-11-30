@@ -66,7 +66,8 @@ export function FrontPageNotifications(props:Pick<ViewProps,'snapshot'|'reposito
  const recordingNotices:FrontPageNotice[]=recordings.map(receipt=>({
   id:'recording-upload:'+receipt.uploadId,kind:'recording',label:receiptText(receipt),title:receiptText(receipt),
   context:snapshot.events.find(e=>e.eventId===snapshot.matches.find(match=>match.matchId===receipt.matchId)?.eventId)?.title??'Battle recording',
-  body:receipt.message??(receiptActive(receipt)?'Your recording is saved and processing continues in the background.':
+  body:receipt.message??(receipt.state==='RECEIVING'?'The recording is being sent.':
+    receiptActive(receipt)?'Your recording is saved and processing continues in the background.':
     receipt.state==='READY'?'The recording is available in your Battle.':'The Battle remains available for review.'),
   action:'Open Battle',matchId:receipt.matchId,priority:3,
  }));

@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Timestamp} from 'firebase-admin/firestore';
+import {getStorage} from 'firebase-admin/storage';
 import {db} from '../lib/config/firebase.js';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {
-  beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,failRecordingSubmission,readOwnedRecordingIngress,
+  attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,failRecordingSubmission,readOwnedRecordingIngress,
 } from '../lib/services/recordingIngress.js';
 import {assertNativePlayerUploadAllowed,requiresNativeRecording} from '../lib/engines/nativePlayerUpload.js';
+import {uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
+import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
+import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 
 const actor={authUid:'uid-a',playerId:'a',role:'PLAYER'};
 const opponent={authUid:'uid-b',playerId:'b',role:'PLAYER'};
@@ -24,12 +28,62 @@ function fixture(){
       ['players/'+player.playerId,{role:player.role,membershipStatus:'ACTIVE'}]);
   }
   const rows=memoryFirestore(entries);
-  const begin=(hash=sourceHash)=>beginRecordingSubmission(db,{matchId,gameId,actor,sourceHash:hash,fileName:'original.aoe2record',
-    receivedAt:Date.now(),mode:'NATIVE_UPLOAD_V1',original:{path:'path',sha256:hash,bytes:1024,generation:'1'},
+  const reserve=(hash=sourceHash)=>beginRecordingSubmission(db,{matchId,gameId,actor,sourceHash:hash,fileName:'original.aoe2record',
+    receivedAt:Date.now(),mode:'NATIVE_UPLOAD_V1',deferred:true,
     preflight:{match,game,window:{opensAt:null,closesAt:null}}});
+  const original=(hash=sourceHash)=>({path:'path',sha256:hash,bytes:1024,generation:'1'});
+  const begin=async(hash=sourceHash)=>{
+    const begun=await reserve(hash);
+    if(!begun.lease)return begun;
+    return {receipt:await attachRecordingOriginal(db,begun.lease,actor,original(hash)),lease:null};
+  };
   const ref=id=>db.collection('matches').doc(matchId).collection('games').doc(gameId).collection('recordingIngress').doc(id);
-  return {rows,begin,ref};
+  return {rows,begin,reserve,original,ref};
 }
+
+test('cancellation concurrent with Storage prevents attaching the saved original or queuing analysis',async()=>{
+  const {reserve,original,ref}=fixture();
+  const {receipt,lease}=await reserve();
+  assert.equal(receipt.state,'RECEIVING');
+  assert.equal((await reserve()).receipt.uploadId,receipt.uploadId);
+  assert.equal(await claimRecordingSubmission(db,ref(receipt.uploadId)),null);
+  await currentRecordingSubmission(db,matchId,actor,receipt.uploadId);
+  await assert.rejects(attachRecordingOriginal(db,lease,actor,original()),e=>e.code==='aborted');
+  assert.equal(await claimRecordingSubmission(db,ref(receipt.uploadId)),null);
+});
+
+test('recording intake reserves the original roster before the Storage write starts',async t=>{
+  const {rows}=fixture();
+  rows.set(matchPath,{...rows.get(matchPath),eventId:'event',seasonId:'season',recordingPolicy:null,
+    scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})});
+  rows.set('events/event',{seasonId:'season',status:'ACTIVE',officialMatchIds:[matchId]});
+  rows.set('events/event/participants/a',{rsvp:'YES',signupState:'CONFIRMED'});
+  rows.set('events/event/participants/c',{rsvp:'YES',signupState:'CONFIRMED'});
+  rows.set('seasons/season/participants/c',{status:'ENTERED'});
+  rows.set('events/event/scoringSlots/MAIN_a',{playerId:'a',act:'MAIN',seasonId:'season',matchId});
+  rows.set('authLinks/admin',{playerId:'admin'});
+  rows.set('players/admin',{membershipStatus:'ACTIVE',role:'ADMIN'});
+  let bytes,checked=false;
+  t.mock.method(getStorage(),'bucket',()=>({file:()=>({
+    save:async value=>{
+      assert.equal((await currentRecordingSubmission(db,matchId,actor)).state,'RECEIVING');
+      await assert.rejects(adminAdjustMainEventBattle.run({auth:{uid:'admin'},data:{eventId:'event',matchId,
+        requestId:'while-saving',removePlayerId:'a',addPlayerId:'c',reason:'Adjust attendance for missing player',confirmUnplayed:true}}),/recording/);
+      checked=true;bytes=Buffer.from(value);
+    },
+    getMetadata:async()=>[{generation:'1'}],
+    download:async()=>[bytes],
+  })}));
+  const env={FUNCTIONS_EMULATOR:'true',REPLAY_WORKER_URL:'http://127.0.0.1:18765',REPLAY_BUCKET:'demo-receipt.appspot.com'};
+  const previous=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]]));
+  Object.assign(process.env,env);
+  t.after(()=>{for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;});
+  const upload=await uploadReplay.run({auth:{uid:actor.authUid},data:{matchId,gameId,fileName:'original.aoe2record',
+    replayBase64:Buffer.from('controlled original').toString('base64'),deferProcessing:true}});
+  assert.equal(checked,true);
+  assert.equal(upload.state,'RECEIVED');
+  assert.deepEqual(rows.get(matchPath).participants.map(row=>row.playerId),['a','b']);
+});
 
 test('durable receipts survive another read, coalesce the same upload and protect a Battle-wide active job',async()=>{
   const {begin,ref}=fixture();

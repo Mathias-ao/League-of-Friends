@@ -1,4 +1,4 @@
-import {assertRecordingBattleOpen,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
+import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
   DEFERRED_RECORDING_INGRESS,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,
   type RecordingIngressLease} from '../../services/recordingIngress.js';
 import {publishNativePlayerRecording,readNativePlayerAuthority} from '../../services/nativePlayerRecording.js';
@@ -13,7 +13,7 @@ import { getStorage } from "firebase-admin/storage";
 import { GoogleAuth } from "google-auth-library";
 import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { requireLeaguePlayer } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
 import { collections } from "../../domain/collections.js";
@@ -323,12 +323,15 @@ export const uploadReplay=onCall<UploadReplayInput>(recordingRuntime,async reque
   if(existingSource.data()?.state!=='READY')workerUrl();
   const mode=ordinaryNative?'NATIVE_UPLOAD_V1':'LEGACY';
   const defer=deferProcessing===true||requiredNative&&!exact&&!isRetainedLegacy;
-  const original=defer?await saveNativeArtifact(getStorage().bucket(bucketName()),
-    ordinaryNative?'native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record':
-      'replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/original-recording',bytes,'application/octet-stream'):null;
-  const job=await beginRecordingSubmission(db,{matchId,gameId,actor,fileName,sourceHash,receivedAt,mode,original,preflight});
+  const job=await beginRecordingSubmission(db,{matchId,gameId,actor,fileName,sourceHash,receivedAt,mode,deferred:defer,preflight});
   if(!job.lease)return job.receipt;
   try {
+    if(defer){
+      const original=await saveNativeArtifact(getStorage().bucket(bucketName()),
+        ordinaryNative?'native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record':
+          'replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/original-recording',bytes,'application/octet-stream');
+      return await attachRecordingOriginal(db,job.lease,actor,original);
+    }
     return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,receivedAt,mode,lease:job.lease,
       timings:{handlerStarted,authenticatedAt,decodedAt}});
   } catch(error) {
@@ -356,10 +359,11 @@ export const cancelRecordingUpload=onCall<{matchId:string;uploadId:string}>(call
   return currentRecordingSubmission(db,identifier(request.data.matchId,'matchId'),actor,identifier(request.data.uploadId,'uploadId'));
 });
 
-export const processRecordingUpload=onDocumentCreated({...recordingRuntime,retry:true,
+export const processRecordingUpload=onDocumentUpdated({...recordingRuntime,retry:true,
   document:'matches/{matchId}/games/{gameId}/recordingIngress/{uploadId}'},async event=>{
-  if(event.data?.data().modelVersion!==DEFERRED_RECORDING_INGRESS||event.data.data().state!=='RECEIVED')return;
-  await processReceivedRecording(event.data.ref);
+  const before=event.data?.before.data(),after=event.data?.after;
+  if(before?.state!=='RECEIVING'||after?.data().modelVersion!==DEFERRED_RECORDING_INGRESS||after.data().state!=='RECEIVED')return;
+  return await processReceivedRecording(after.ref);
 });
 
 export async function processReceivedRecording(ref:FirebaseFirestore.DocumentReference){

@@ -36,6 +36,21 @@ test('Event participation and Battles stay usable while Roundoff is slow/failed;
  }finally{await ui.close();}
 });
 
+test('returning focus refreshes the Event without hiding actions or reading a closed Roundoff',async()=>{
+ const ui=await navigationFixture({app:false});
+ try{
+  await ui.complete('essential',ui.event);
+  await act(async()=>window.dispatchEvent(new window.Event('focus')));
+  assert.equal(ui.calls.filter(call=>call.kind==='essential').length,2);
+  assert.ok(document.querySelector('.event-briefing-layout'));
+  assert.equal(document.querySelector('.detail-selection-summary'),null);
+  const revised={...ui.event,event:{...ui.event.event,title:'Updated by another player'}};
+  await ui.complete('essential',revised,1);
+  assert.match(document.querySelector('#dialog-title')!.textContent!,/Updated by another player/);
+  assert.equal(ui.calls.filter(call=>call.kind==='roundoff').length,0);
+ }finally{await ui.close();}
+});
+
 test('older repositories retain one full Event call and local failed-detail retry',async()=>{
  const ui=await navigationFixture({app:false,split:false});try{
   assert.deepEqual(ui.calls.map(c=>c.kind),['full-event']);await ui.fail('full-event');

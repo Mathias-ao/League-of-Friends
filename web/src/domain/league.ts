@@ -63,7 +63,7 @@ export interface ReplayPlayerMapping {replaySlot:number;sourceName:string;player
 export interface ReplayUploadResult {success:boolean;alreadyProcessed:boolean;matchId:string;gameId:string;statisticsId:string;sourceHash:string;playerMapping:ReplayPlayerMapping[];resultQualification:string;replayStatisticsRevision?:number;}
 export interface RecordingUploadReceipt {
   success:boolean;uploadId:string;matchId:string;gameId:string;receivedAt:number;
-  state:'RECEIVED'|'PROCESSING'|'READY'|'FAILED'|'CANCELLED';canCancel:boolean;message:string|null;
+  state:'RECEIVING'|'RECEIVED'|'PROCESSING'|'READY'|'FAILED'|'CANCELLED';canCancel:boolean;message:string|null;
 }
 export interface ReplayStatisticsResult {success:boolean;matchId:string;gameId:string;statisticsId:string;playerMapping:ReplayPlayerMapping[];resultQualification:string;statistics:any;diplomacyReview?:any;officialOutcome?:any;socialIncidents?:any;}
 
@@ -132,7 +132,8 @@ export interface PendingGameResultClaim {
   submissionId:string;submittedBy:PlayerRecord;
   status:string;outcome:{type?:string;winnerTeam?:number|null;winnerPlayerId?:string|null;winnerPlayerIds?:string[]}|null;
 }
-export interface GameRecord {officialWinningPlayerIds?:string[]|null;activeResultDisputeId?:string|null;outcomeQualification?:{state:string;reason?:string|null};timingReviewRequests?:{requiresTimingReview?:boolean;submissionId:string;submittedBy:PlayerRecord;outcome:Record<string,unknown>|null}[];gameId:string;gameNumber:number;status:string;viewerSubmission?:PendingGameResultClaim|null;confirmationRequests?:PendingGameResultClaim[];players:(PlayerRecord&{team?:number|null;slot?:number;civilization?:string|null})[];draftRequired?:boolean;draft?:CivilizationDraftRecord|null;result:{revision:number;winningPlayerIds:string[]}|null;resultDisputeOpen:boolean;replay?:{placementReason?:string|null;rawStatsState?:string|null;analysisState?:string|null;statisticsId?:string|null;statisticsState?:string|null;statisticsRevision?:number|null;statisticsDelivery?:'LEGACY'|'NATIVE_BOUNDED_V1';nativeSocialRecordAvailable?:boolean;nativePlayerMapping?:Array<{playerId:string;replaySlot:number}>|null};}
+export interface RetainedSpecialReview {uploadId:string;sha256:string;submissionRevision:string;}
+export interface GameRecord {officialWinningPlayerIds?:string[]|null;activeResultDisputeId?:string|null;outcomeQualification?:{state:string;reason?:string|null};timingReviewRequests?:{requiresTimingReview?:boolean;reviewRevision?:string;submissionId:string;submittedBy:PlayerRecord;outcome:Record<string,unknown>|null}[];retainedReview?:{uploadId:string;fileName:string}|null;gameId:string;gameNumber:number;status:string;viewerSubmission?:PendingGameResultClaim|null;confirmationRequests?:PendingGameResultClaim[];players:(PlayerRecord&{team?:number|null;slot?:number;civilization?:string|null})[];draftRequired?:boolean;draft?:CivilizationDraftRecord|null;result:{revision:number;winningPlayerIds:string[]}|null;resultDisputeOpen:boolean;replay?:{placementReason?:string|null;rawStatsState?:string|null;analysisState?:string|null;statisticsId?:string|null;statisticsState?:string|null;statisticsRevision?:number|null;statisticsDelivery?:'LEGACY'|'NATIVE_BOUNDED_V1';nativeSocialRecordAvailable?:boolean;nativePlayerMapping?:Array<{playerId:string;replaySlot:number}>|null};}
 export interface MatchDetail {match:MatchRecord;games:GameRecord[];viewer:{playerId:string;isParticipant:boolean};}
 export interface EventWarmupInvitation {
   challengeId:string;status:string;challengerName?:string;guestName?:string;challengerPlayerId:string;guestPlayerId:string;deadlineAt:string|null;
@@ -255,7 +256,7 @@ export interface LeagueRepository {
   resolveUnplayedMatch?(matchId:string,reason:string,confirmUnplayed?:boolean):Promise<void>;
   verifyAIWarmup?(matchId:string,sourceHash:string,reason:string):Promise<void>;
   disputeAIWarmup?(matchId:string,reason:string):Promise<void>;
-  reviewLateWarmup?(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence?:boolean,requiresTimingReview?:boolean):Promise<void>;
+  reviewLateWarmup?(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence?:boolean,requiresTimingReview?:boolean,retainedReview?:RetainedSpecialReview):Promise<void>;
   load():Promise<LeagueSnapshot>;signIn():Promise<void>;signOut():Promise<void>;
   requestMembership(steamName:string,discordName:string,favor:string):Promise<void>;
   generateEmperorsFavors(batchName:string,count:number):Promise<EmperorsFavorBatch>;
