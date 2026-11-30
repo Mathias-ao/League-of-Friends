@@ -1,8 +1,9 @@
 import {assertRecordingBattleOpen,reserveLegacyRecordingIngress,readOwnedRecordingIngress} from '../../services/recordingIngress.js';
-import {publishNativePlayerRecording} from '../../services/nativePlayerRecording.js';
+import {publishNativePlayerRecording,readNativePlayerAuthority} from '../../services/nativePlayerRecording.js';
+import {assertNativeValidationAllowed} from '../../engines/nativeRecordingIntegration.js';
 import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD} from '../../engines/nativePlayerUpload.js';
 import {resolveRecordingResult} from "../../services/recordingResult.js";
-import {refreshSteamProfile} from "../../services/steamProfile.js";
+import {fetchSteamProfile,refreshSteamProfile} from "../../services/steamProfile.js";
 import {assertMatchPlayOpened,matchPlayWindow} from "../../services/eventTiming.js";
 import { createHash } from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
@@ -177,9 +178,27 @@ async function verifiedSave(path: string, bytes: Buffer, expectedHash: string, c
   }
 }
 
+// Native validation hashes complete authority documents. Finish profile writes
+// before it captures that snapshot; mapping inside validation must be read-only.
+async function refreshNativePlayerProfiles(game: GameForReplayUpload): Promise<void> {
+  const bound = new Set((game.replayParticipantBindings ?? []).map(binding => binding.playerId));
+  await Promise.all((game.players ?? []).filter(player => !bound.has(player.playerId)).map(async participant => {
+    const snapshot = await db.collection(collections.players).doc(participant.playerId).get();
+    const player = snapshot.data();
+    if (!player?.steamId64) return;
+    const profile = await fetchSteamProfile(player.steamId64);
+    // Unchanged identities must retain their token so validation retries reuse
+    // their existing candidate. Persist changes through the linked-ID checks.
+    if (profile && (profile.steamPersonaName !== player.steamPersonaName || profile.avatarUrl !== player.avatarUrl)) {
+      await refreshSteamProfile(player.steamId64);
+    }
+  }));
+}
+
 async function resolvePlayerMapping(
   game: GameForReplayUpload,
   workerPlayers: WorkerPlayer[],
+  refreshProfiles = true,
 ): Promise<Array<{ replaySlot: number; sourceName: string; playerId: string }>> {
   const gamePlayerIds = (game.players ?? []).map((player) => player.playerId);
   if (gamePlayerIds.length < (game.aiOpponent ? 1 : 2)) {
@@ -198,7 +217,7 @@ async function resolvePlayerMapping(
   const observed=new Set(workerPlayers.map(p=>normalizeName(p.sourceName)));
   const needsRefresh=playerDocs.filter(({snapshot})=>snapshot.data()?.steamId64&&
     ![snapshot.data()?.steamPersonaName,...(snapshot.data()?.steamNameHistory??[])].some(name=>typeof name==='string'&&observed.has(normalizeName(name))));
-  if(needsRefresh.length) {
+  if(refreshProfiles && needsRefresh.length) {
     await Promise.all(needsRefresh.map(p=>refreshSteamProfile(p.snapshot.data()!.steamId64)));
     playerDocs=await Promise.all(gamePlayerIds.map(async playerId=>({playerId,snapshot:await db.collection(collections.players).doc(playerId).get()})));
   }
@@ -297,8 +316,11 @@ export const uploadReplay = onCall<UploadReplayInput>(
     const window=matchPlayWindow(match,event);
     assertMatchPlayOpened({playOpensAt:window.opensAt});
     if(request.data.processingMode==='NATIVE_VALIDATION_V1'){
+      assertNativeValidationAllowed(process.env,actor.role,matchId,gameId);
+      await refreshNativePlayerProfiles(game);
       return validateNativeRecording({db,bucket:getStorage().bucket(bucketName()),matchId,gameId,fileName,bytes,actor,receivedAt,
-        worker:()=>callNativeWorker(workerUrl(),fileName,request.data.replayBase64),resolveMapping:resolvePlayerMapping});
+        worker:()=>callNativeWorker(workerUrl(),fileName,request.data.replayBase64),
+        resolveMapping:(game,players)=>resolvePlayerMapping(game,players,false)});
     }
     const ordinaryNative=request.data.processingMode==='NATIVE_UPLOAD_V1'||
       request.data.processingMode==='AUTO'&&process.env.AOF_NATIVE_PLAYER_UPLOAD==='recorded-events-v1'&&/\.aoe2record$/i.test(fileName)&&
@@ -319,10 +341,13 @@ export const uploadReplay = onCall<UploadReplayInput>(
       let workerInvoked=false,status='FAILED',failureCode:string|undefined,validationTimings:unknown;
       try{
       if(!existingSource.exists){
+        const authority=await readNativePlayerAuthority({db,matchId,gameId,actor,sourceHash:localSourceHash});
+        await refreshNativePlayerProfiles(authority.game);
         const started=performance.now();
         const candidate=await validateNativeRecording({db,bucket:input.bucket,matchId,gameId,fileName,bytes,actor,receivedAt,ordinary:true,
           worker:()=>{workerInvoked=true;return callNativeWorker(workerUrl(),fileName,request.data.replayBase64,
-            diagnosticTraceId?{diagnosticTraceId}:{});},resolveMapping:resolvePlayerMapping});
+            diagnosticTraceId?{diagnosticTraceId}:{});},
+          resolveMapping:(game,players)=>resolvePlayerMapping(game,players,false)});
         if(nativeTimings){
           nativeTimings.nativeValidationTotalMs=performance.now()-started;
           if(typeof candidate.timings?.validationPublicationMs==='number')
