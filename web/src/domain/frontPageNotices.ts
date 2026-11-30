@@ -15,6 +15,10 @@ export function frontPageNotices(snapshot:LeagueSnapshot,now=Date.now(),extra:Fr
   if(!['ACTIVE','PUBLISHED'].includes(event.status)||event.seasonId&&event.seasonId!==snapshot.season?.seasonId)continue;
   const base={eventId:event.eventId,context:event.title};
   const model=new LeagueEvent(event);
+  const invitation=event.pendingWarmupChallenge;
+  if(invitation?.deadlineAt&&Date.parse(invitation.deadlineAt)>now)
+    notices.push({...base,id:'warmup-challenge:'+invitation.challengeId,kind:'warmup',label:'Warmup challenge',title:invitation.challengerName+' invited you to play',
+      body:'Open the Event to review the format and respond.',action:'Review challenge',deadline:invitation.deadlineAt,priority:2});
   if(event.materialChange&&event.viewer?.rsvp==='YES')notices.push({...base,id:`event-change:${event.eventId}:${event.materialChange.revision}`,kind:'muster',label:'Event updated',title:'Your Event announcement changed',body:'Review the revised '+event.materialChange.fields.join(', ')+'. Assigned Battles retain their own original rules and playing windows; main attendance remains separate.',action:'Review the Event',priority:2});
   if(snapshot.enteredSeason&&model.canCheckIn(now))notices.push({...base,id:`checkin:${event.eventId}`,kind:'checkin',label:'Answer muster',title:'Your banner is awaited',body:'Confirm your attendance for the main Event. Your warm-up and main-event check-in are separate.',action:'Check in',deadline:event.checkInClosesAt,priority:1});
   const mine=snapshot.matches.filter(match=>match.eventId===event.eventId&&match.participants.some(player=>player.playerId===snapshot.viewer!.playerId)&&isBattleOpen(match.status)&&!match.replacementMatchId&&(event.warmupEnabled!==false||!isWarmupMatch(match)));

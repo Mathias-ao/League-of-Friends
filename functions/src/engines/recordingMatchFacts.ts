@@ -74,3 +74,33 @@ export function currentOfficialGameOutcome(gameValue: unknown, matchValue: unkno
           loserMeaning:"non_winning_members_of_the_official_Game_roster",
           replayOutcomeEstablished:result.source==="RECORDING_VERIFIED"};
 }
+
+/** An accepted recording stays usable only while its exact READY source is
+ * current. Manually accepted Games without a recording remain official. */
+export function currentBoundGameOutcome(game:RecordValue,match:RecordValue,source?:RecordValue|null):RecordValue {
+  const outcome=currentOfficialGameOutcome(game,match);
+  if(outcome.qualification!=='OFFICIAL'||(!game.recordingResultBinding&&outcome.source!=='RECORDING_VERIFIED'))return outcome;
+  if(game.recordingResultBinding?.sourceHash&&source?.state==='READY'&&
+    source.sourceHash===game.recordingResultBinding.sourceHash)return outcome;
+  return {...outcome,qualification:'UNRESOLVED',winnerPlayerIds:null,loserPlayerIds:null,
+    reason:'accepted_recording_is_no_longer_ready'};
+}
+
+/** Validate the current Battle result against its exact accepted Game
+ * revisions without consulting any points, Statistics or progression state. */
+export function currentOfficialBattleWinners(match:RecordValue,games:readonly {
+  gameId:string;game:RecordValue;outcome:RecordValue;
+}[]):string[]|null {
+  if(match.status!=='COMPLETED'||match.activeResultDisputeId)return null;
+  const result=record(match.canonicalResult);
+  const aggregate=currentOfficialGameOutcome({status:'COMPLETED',players:match.participants,
+    canonicalResult:result},match);
+  if(aggregate.qualification!=='OFFICIAL'||!result)return null;
+  const sourceGameId=result.sourceGameId;
+  if(!sourceGameId)return !games.length&&result.source!=='RECORDING_VERIFIED'?aggregate.winnerPlayerIds:null;
+  const manifest=result.seriesGameRevisions??{[sourceGameId]:result.revision};
+  if(!Object.hasOwn(manifest,sourceGameId)||!Object.entries(manifest).every(([gameId,revision])=>
+    games.some(row=>row.gameId===gameId&&row.outcome.qualification==='OFFICIAL'&&row.game.canonicalResult?.revision===revision)))return null;
+  const decisive=games.find(row=>row.gameId===sourceGameId);
+  return JSON.stringify(decisive?.outcome.winnerPlayerIds)===JSON.stringify(aggregate.winnerPlayerIds)?aggregate.winnerPlayerIds:null;
+}

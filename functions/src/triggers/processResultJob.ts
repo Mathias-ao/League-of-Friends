@@ -11,6 +11,7 @@ import { processRecords } from "../commands/processing/processRecords.js";
 import { processRivalries } from "../commands/processing/processRivalries.js";
 import { processStatistics } from "../commands/processing/processStatistics.js";
 import { SYSTEM_RESULT_PROCESSING_ACTOR } from "../services/resultProcessingActor.js";
+import { BEST_WARMUP_POLICY,reconcileBestWarmups } from "../services/bestWarmup.js";
 
 interface ResultProcessingJob {
   type?: string;
@@ -39,6 +40,7 @@ function errorMessage(error: unknown): string {
 }
 
 function isPermanentPipelineError(error: unknown): boolean {
+  if(error instanceof AggregateError)return error.errors.every(isPermanentPipelineError);
   if (!(error instanceof HttpsError)) return false;
   return [
     "invalid-argument",
@@ -118,6 +120,7 @@ async function markAutomationComplete(jobRef: FirebaseFirestore.DocumentReferenc
 async function markAutomationFailure(
   jobRef: FirebaseFirestore.DocumentReference,
   matchId: string,
+  revision:number|null,
   error: unknown,
   permanent: boolean,
 ): Promise<void> {
@@ -125,8 +128,9 @@ async function markAutomationFailure(
   const message = errorMessage(error);
   const automationStatus = permanent ? "PAUSED" : "RETRYING";
   await db.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(jobRef);
-    if (!snapshot.exists) return;
+    const matchRef=db.collection(collections.matches).doc(matchId);
+    const [snapshot,match]=await Promise.all([transaction.get(jobRef),transaction.get(matchRef)]);
+    if (!snapshot.exists||['SUPERSEDED','BLOCKED','COMPLETED'].includes(snapshot.data()?.status)) return;
     transaction.set(jobRef, {
       automation: {
         status: automationStatus,
@@ -137,7 +141,7 @@ async function markAutomationFailure(
       lastError: message,
       updatedAt: now,
     }, { merge: true });
-    transaction.set(db.collection(collections.matches).doc(matchId), {
+    if(match.exists&&(match.data()?.canonicalResult?.revision??1)===revision)transaction.set(matchRef, {
       processingState: "PENDING",
       updatedAt: now,
     }, { merge: true });
@@ -170,21 +174,20 @@ export async function runResultProcessingJob(jobRef:FirebaseFirestore.DocumentRe
 
     const matchId = claim.matchId;
     try {
+      const failures:unknown[]=[];
       if (await hasAnyPending(jobRef, ["SCORING", "GOLD"])) {
-        await processMatchRewards(
-          systemInput(eventId, "REWARDS", matchId),
-          SYSTEM_RESULT_PROCESSING_ACTOR,
-        );
+        try{await processMatchRewards(systemInput(eventId,"REWARDS",matchId),SYSTEM_RESULT_PROCESSING_ACTOR);}
+        catch(error){failures.push(error);}
       }
+      if (await hasAnyPending(jobRef, ["STATISTICS"])) {
+        try{await processStatistics(systemInput(eventId,"STATISTICS",matchId),SYSTEM_RESULT_PROCESSING_ACTOR);}
+        catch(error){failures.push(error);}
+      }
+      if(failures.length===1)throw failures[0];
+      if(failures.length>1)throw new AggregateError(failures,failures.map(errorMessage).join(' | ').slice(0,2000));
       if (await hasAnyPending(jobRef, ["POWER_RATING"])) {
         await processPowerRatings(
           systemInput(eventId, "POWER_RATING", matchId),
-          SYSTEM_RESULT_PROCESSING_ACTOR,
-        );
-      }
-      if (await hasAnyPending(jobRef, ["STATISTICS"])) {
-        await processStatistics(
-          systemInput(eventId, "STATISTICS", matchId),
           SYSTEM_RESULT_PROCESSING_ACTOR,
         );
       }
@@ -206,6 +209,8 @@ export async function runResultProcessingJob(jobRef:FirebaseFirestore.DocumentRe
           SYSTEM_RESULT_PROCESSING_ACTOR,
         );
       }
+      const match=(await db.collection(collections.matches).doc(matchId).get()).data();
+      if(match?.warmupScoringPolicy===BEST_WARMUP_POLICY&&match.eventId)await reconcileBestWarmups(match.eventId);
       if (await hasAnyPending(jobRef, ["ACTIVITY"])) {
         await processActivity(
           systemInput(eventId, "ACTIVITY", matchId),
@@ -221,7 +226,7 @@ export async function runResultProcessingJob(jobRef:FirebaseFirestore.DocumentRe
       await markAutomationComplete(jobRef);
     } catch (error) {
       const permanent = isPermanentPipelineError(error);
-      await markAutomationFailure(jobRef, matchId, error, permanent);
+      await markAutomationFailure(jobRef, matchId, claim.revision, error, permanent);
       if (!permanent) throw error;
       console.error(
         `Automatic result pipeline paused for ${matchId}: ${errorMessage(error)}`,

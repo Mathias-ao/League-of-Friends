@@ -158,6 +158,6 @@ test('same outcome evaluator accepts genuine READY native facts with legacy-iden
       const changed=structuredClone(native);change(changed.matchFacts);
       assert.equal(deriveRecordingOutcome(match,game,changed).state,'PENDING_ADMIN_REVIEW');
     }
-    assert.equal(deriveRecordingOutcome({...match,gameConfigSnapshot:{...match.gameConfigSnapshot,civilizations:{mode:'DRAFT'}}},game,native).state,'PENDING_ADMIN_REVIEW');
+    assert.equal(deriveRecordingOutcome({...match,gameConfigSnapshot:{...match.gameConfigSnapshot,civilizations:{mode:'DRAFT'}}},game,native).state,'VERIFIED');
   }
 });

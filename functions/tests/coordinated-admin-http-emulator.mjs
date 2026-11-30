@@ -70,6 +70,31 @@ try{
  const noWarmup=await call('adminCreateEvent',{...create,requestId:id(),title:'No warmup',includeWarmup:false,warmupPolicy:undefined,signupOpensAt:at(-minute),signupDeadlineAt:at(day),warmupOpensAt:null});
  await call('adminPublishEvent',{eventId:noWarmup.eventId,requestId:id()});await advanceEventWarmups(noWarmup.eventId);
  const none=await call('getEventDetail',{eventId:noWarmup.eventId,section:'essential'},'p0');assert.equal(none.event.warmupEnabled,false);assert.equal(none.warmup.configured,false);assert.equal(none.matches.length,0);
+ const modes=[
+  {mode:'RIGID',gameConfig:config},
+  {mode:'SEMI_OPEN',formats:[{label:'Arena duel',format:'ONE_V_ONE',gameConfig:{...config,maps:{pool:['Arena'],selectionMode:'ADMIN'}}}]},
+  {mode:'SPECIAL',gameConfig:{...config,maps:{pool:['Onager Royale'],selectionMode:'ADMIN'},victory:{conquest:false,wonder:false,relic:false,customRuleCode:'ONAGER_ROYALE'}}},
+ ];
+ for(const warmupPolicy of modes){
+  const {eventId:managed}=await call('adminCreateEvent',{...create,requestId:id(),title:warmupPolicy.mode,signupDeadlineAt:null,warmupPolicy});
+  await call('adminPublishEvent',{eventId:managed,requestId:id()});
+  for(const member of ['p0','p1'])await call('setEventRsvp',{eventId:managed,rsvp:'YES'},member);
+  const invite={eventId:managed,requestId:id(),opponentPlayerId:'release-http-p1'};
+  const first=await call('createEventWarmupChallenge',invite,'p0');
+  assert.equal((await call('createEventWarmupChallenge',invite,'p0')).challengeId,first.challengeId);
+  const recipient=await call('getEventDetail',{eventId:managed,section:'essential'},'p1');
+  assert.equal(recipient.warmup.mode,warmupPolicy.mode);
+  assert.equal(recipient.warmup.challenges[0].status,'PENDING');
+  await call('respondToEventWarmupChallenge',{eventId:managed,challengeId:first.challengeId,response:'ACCEPT'},'p2','NOT_FOUND');
+  const battle=await call('respondToEventWarmupChallenge',{eventId:managed,challengeId:first.challengeId,response:'ACCEPT'},'p1');
+  assert.equal((await db.doc('matches/'+battle.matchId).get()).data().recordingPolicy,'NATIVE_PLAYER_UPLOAD');
+  const repeat=await call('createEventWarmupChallenge',{...invite,requestId:id()},'p0');
+  const again=await call('respondToEventWarmupChallenge',{eventId:managed,challengeId:repeat.challengeId,response:'ACCEPT'},'p1');
+  assert.notEqual(again.matchId,battle.matchId);
+  const cancel={eventId:managed,challengeId:repeat.challengeId,confirmUnplayed:true};
+  assert.equal((await call('cancelEventWarmupBattle',cancel,'p0')).status,'CANCELLATION_PENDING');
+  assert.equal((await call('cancelEventWarmupBattle',cancel,'p1')).status,'CANCELLED');
+ }
  for(const name of ['adminManageEvent','adminManageEventRoster','adminAdjustWarmupPairings'])await call(name,{eventId},'p0','PERMISSION_DENIED');
- console.log(JSON.stringify({status:'PASS',contract:'AOF_COORDINATED_ADMIN_AUTH_HTTP_1',project,actualAuthTokens:true,actualCallableHttp:true,seasonBeforeActivation:true,customTiming:true,noWarmup:true,protectedPendingIngress:true,stalePreview:true,lateEntryAndCancellation:true,idempotentAdjustment:true,mainCheckInIndependent:true,oldUrlRejected:true,hostedWrites:false}));
+ console.log(JSON.stringify({status:'PASS',contract:'AOF_COORDINATED_ADMIN_AUTH_HTTP_1',project,actualAuthTokens:true,actualCallableHttp:true,seasonBeforeActivation:true,customTiming:true,noWarmup:true,protectedPendingIngress:true,stalePreview:true,lateEntryAndCancellation:true,idempotentAdjustment:true,mainCheckInIndependent:true,oldUrlRejected:true,playerWarmupModes:true,repeatAndCancellation:true,hostedWrites:false}));
 }finally{await db.terminate();await schedulerDb.terminate();await deleteApp(app);}

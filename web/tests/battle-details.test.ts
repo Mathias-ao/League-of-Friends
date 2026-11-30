@@ -169,7 +169,7 @@ test('Battle Ledger reads single-Game Season values, preserves unknowns and zero
 });
 
 
-test('bounded native Battle detail is visible only for a qualified active, undisputed recorded Game',async()=>{
+test('ordinary Battle Ledger keeps restricted evidence diagnostics out of the player experience',async()=>{
  const ctx=await setup();const {data,props,root,repository,click}=ctx;
  const game=data.games[0];game.replay={
    statisticsState:'READY',statisticsId:'a'.repeat(64),statisticsRevision:2,
@@ -190,15 +190,10 @@ test('bounded native Battle detail is visible only for a qualified active, undis
    await act(async()=>root.render(React.createElement(BattleDetails,{...props,preview:false,data})));
    await click('Open Battle Ledger');
    const panel=document.querySelector('[aria-label="Recorded Events Battle detail"]');
-   assert.ok(panel,'qualified active Game exposes the bounded evidence browser');
-   assert.ok(document.querySelector('.native-record'),'separately enabled active social record is visible');
+   assert.equal(panel,null);
+   assert.equal(document.querySelector('.native-record'),null);
    await act(async()=>{await Promise.resolve();});
-   assert.equal(calls[0]?.matchId,data.match.matchId);
-   assert.equal(calls[0]?.gameId,game.gameId);
-   assert.equal(calls[0]?.mode,'list');
-   assert.equal(calls[0]?.replaySlot,1);
-   assert.match(panel!.textContent!,/battle-one/);
-   assert.equal(calls.some(x=>'candidateId' in x),false,'player reader cannot enumerate validation candidates');
+   assert.deepEqual(calls,[]);
    game.resultDisputeOpen=true;
    await act(async()=>root.render(React.createElement(BattleDetails,{...props,preview:false,data})));
    assert.equal(document.querySelector('[aria-label="Recorded Events Battle detail"]'),null);

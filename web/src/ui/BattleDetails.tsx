@@ -8,11 +8,31 @@ import {BattleStatistics} from './BattleStatistics';
 import {PrivateSocialExperience} from './PrivateSocialExperience';
 import {NativeBattleEvidence} from './NativeBattleEvidence';
 import {NativeBattleRecordViewer} from './NativeBattleRecordViewer';
-import {StagingE2eControls} from './StagingE2eControls';
+import {StagingE2eControls,stagingE2eUiEnabled} from './StagingE2eControls';
 import {BattleOverlay} from './BattleOverlay';
 import {BattleAccomplishments} from './BattleAccomplishments';
 import {BattleOccurrenceConfirm} from './BattleOccurrenceConfirm';
+import {BattleResultConfirmation} from './BattleResultConfirmation';
 import type {ViewProps} from './App';
+
+export function BattleResultHeading({data,selected,preview=false}:{data:MatchDetail;selected?:MatchDetail['games'][number];preview?:boolean}){
+  const {match}=data;
+  const disputed=match.status==='DISPUTED'||selected?.resultDisputeOpen;
+  const battleWinners=match.officialWinningPlayerIds??(preview?match.result?.winningPlayerIds:null);
+  const gameWinners=selected?.officialWinningPlayerIds??(preview?selected?.result?.winningPlayerIds:null);
+  const ids=battleWinners??gameWinners;
+  const winners=!disputed&&ids?.length?match.participants.filter(p=>ids.includes(p.playerId)).map(p=>p.steamName):[];
+  const pendingPoints=match.scoringState==='PENDING'&&winners.length>0;
+  return <header className={'battle-detail-header'+(winners.length?' has-official-result':'')}>
+    <div aria-live="polite" aria-atomic="true">
+      <span className="eyebrow">{winners.length?(battleWinners?.length?'OFFICIAL BATTLE RESULT':`OFFICIAL GAME ${selected?.gameNumber??1} RESULT`):
+        match.scoringAct==='WARMUP'?'WARMUP':match.scoringAct==='MAIN'?'MAIN EVENT':'FIELD OF BATTLE'}</span>
+      <h3>{winners.length?`${winners.join(' and ')} ${winners.length===1?'wins':'win'}`:formatName(match.format)}</h3>
+      {pendingPoints&&<p className="battle-points-pending">Season points are being calculated.</p>}
+    </div>
+    {disputed?<span className="quiet-badge">Result under review</span>:!winners.length&&<span className="quiet-badge">{match.status==='AWAITING_CONFIRMATION'?'Result pending':match.status==='COMPLETED'&&match.opponentKind!=='AI'?'Result unavailable':match.status.replaceAll('_',' ')}</span>}
+  </header>;
+}
 
 export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>void;selectedGameId?:string;onSelectGame?:(id:string|undefined)=>void}){
   const {data,repository,preview,snapshot,openPlayer}=props;
@@ -24,16 +44,20 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
   const revision=JSON.stringify(data.games.map(game=>[game.gameId,game.status,game.result?.revision,game.resultDisputeOpen,game.replay?.statisticsRevision]));
   const state=useStatistics(repository,{matchId:data.match.matchId},revision);
   const recorded=state.dataset?.games.find(game=>game.gameId===selected?.gameId);
+  const diagnostics=!preview&&snapshot.viewer?.role==='ADMIN'&&stagingE2eUiEnabled()&&
+    typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('battleDiagnostics')==='1';
   useEffect(()=>{setGameId(data.games[0]?.gameId??'');setStatisticsOpen(false);},[data.match.matchId]);
   return <div className="battle-details">
-    <header className="battle-detail-header"><div><span className="eyebrow">{data.match.scoringAct==='WARMUP'?'ACT I · WARM-UP':data.match.scoringAct==='MAIN'?'ACT II · MAIN EVENT':'THE FIELD OF BATTLE'}</span><h3>{formatName(data.match.format)}{data.games.length>1&&<small> · {data.games.length} Games</small>}</h3></div><span className="quiet-badge">{data.match.status.replaceAll('_',' ')}</span></header>
+    <BattleResultHeading data={data} selected={selected} preview={preview}/>
     {data.games.length>1&&<label className="battle-game-picker">Game<select value={selected?.gameId??''} onChange={event=>{setGameId(event.target.value);props.onSelectGame?.(event.target.value);setStatisticsOpen(false);}}>{data.games.map(game=><option key={game.gameId} value={game.gameId}>Game {game.gameNumber} · {game.status.replaceAll('_',' ')}</option>)}</select></label>}
     <MatchDialog key={data.match.matchId+'/'+selected?.gameId} {...props} compact gameId={selected?.gameId} recordedGame={recorded}/>
+    {!preview&&selected&&<BattleResultConfirmation key={data.match.matchId+':'+selected.gameId}
+      data={data} game={selected} repository={repository} onUpdated={props.onUpdated}/>}
     {!preview&&data.viewer.isParticipant&&data.match.status==='COMPLETED'&&
       repository.canConfirmBattleOccurrence?.()&&<BattleOccurrenceConfirm
         key={data.match.matchId} repository={repository} battleId={data.match.matchId}/>}
 
-    {!preview&&selected&&<StagingE2eControls data={data} game={selected}
+    {diagnostics&&selected&&<StagingE2eControls data={data} game={selected}
       repository={repository} role={snapshot.viewer?.role} onUpdated={props.onUpdated}/>}
     {recorded&&<BattleAccomplishments key={recorded.gameId+'/'+recorded.revision+'/'+recorded.sourceHash} game={recorded} data={data} preview={preview}/>}
     <footer className="battle-statistics-entry"><div><span className="eyebrow">THE BATTLE LEDGER</span><p>{state.error?'Statistics could not be read.':!state.dataset?'Reading the recording statistics…':recorded?(recorded.eligible&&!selected?.resultDisputeOpen&&selected?.result?'Compare the players and follow the Game clock.':'Provisional measurements · result qualification pending.'):'Statistics appear after the recording is processed.'}</p></div><div><button className="battle-refresh" aria-label="Refresh Battle statistics" onClick={state.retry}><RefreshCw size={15}/></button><button className="primary" onClick={()=>setStatisticsOpen(true)}><BarChart3 size={16}/>Open Battle Ledger</button></div></footer>
@@ -47,11 +71,11 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
             repository={repository} matchId={data.match.matchId} gameId={selected.gameId}
             viewerId={snapshot.viewer.playerId} sourceHash={recorded.sourceHash} revision={recorded.revision}/>}
         <section className="battle-full-timeline" aria-label="Battle timeline"><BattleTimeline game={recorded}/></section>
-        {!preview&&!selected?.resultDisputeOpen&&selected?.replay?.statisticsDelivery==='NATIVE_BOUNDED_V1'&&selected.replay.nativePlayerMapping?.length&&<NativeBattleEvidence
+        {diagnostics&&!selected?.resultDisputeOpen&&selected?.replay?.statisticsDelivery==='NATIVE_BOUNDED_V1'&&selected.replay.nativePlayerMapping?.length&&<NativeBattleEvidence
           key={data.match.matchId+':'+selected.gameId+':'+selected.replay.statisticsRevision}
           repository={repository} matchId={data.match.matchId} gameId={selected.gameId}
           mapping={selected.replay.nativePlayerMapping} players={selected.players}/> }
-        {!preview&&recorded.eligible&&!selected?.resultDisputeOpen&&selected?.result&&selected?.replay?.nativeSocialRecordAvailable===true&&selected?.replay?.statisticsDelivery==='NATIVE_BOUNDED_V1'&&selected.replay.nativePlayerMapping?.length&&<NativeBattleRecordViewer
+        {diagnostics&&recorded.eligible&&!selected?.resultDisputeOpen&&selected?.result&&selected?.replay?.nativeSocialRecordAvailable===true&&selected?.replay?.statisticsDelivery==='NATIVE_BOUNDED_V1'&&selected.replay.nativePlayerMapping?.length&&<NativeBattleRecordViewer
           key={'record:'+data.match.matchId+':'+selected.gameId+':'+selected.replay.statisticsRevision}
           repository={repository} matchId={data.match.matchId} gameId={selected.gameId}
           mapping={selected.replay.nativePlayerMapping} players={selected.players}/> }

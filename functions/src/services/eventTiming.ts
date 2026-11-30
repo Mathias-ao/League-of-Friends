@@ -7,8 +7,7 @@ const day=86400000;
 export function warmupWindow(startsAt:Timestamp|null|undefined,warmupOpensAt?:Timestamp|null,timezone?:string,warmupClosesAt?:Timestamp|null){
  if(!(startsAt instanceof Timestamp))throw new HttpsError('failed-precondition','Set the main Event date before scheduling warm-ups.');
  const closesAt=warmupClosesAt??Timestamp.fromMillis(endOfEventDay(startsAt.toMillis(),timezone)),opensAt=warmupOpensAt??Timestamp.fromMillis(startsAt.toMillis()-7*day);
- const lead=startsAt.toMillis()-opensAt.toMillis();
- if(lead<=0||closesAt.toMillis()<=opensAt.toMillis())throw new HttpsError('failed-precondition','Review the announced warmup window.');
+ if(closesAt.toMillis()<=opensAt.toMillis())throw new HttpsError('failed-precondition','Review the announced warmup window.');
  return {opensAt,closesAt};
 }
 /** The closing date is a play target, not a deadline for late recordings/results. */

@@ -23,28 +23,8 @@ export async function readEventManagementState(tx:Transaction,eventId:string){
   read(db.collection('leagueState').doc('singleton')),read(db.collection('seasons').doc(event.seasonId)),query(ref.collection('warmupSelections'),100)]);
  const playerIds=new Set<string>([...participants.docs.map(p=>p.id),...matches.docs.flatMap(m=>(m.data().participants??[]).map((p:any)=>p.playerId))]);
  const players=await Promise.all([...playerIds].sort().map(id=>read(db.collection('players').doc(id))));
- const battles=await Promise.all(matches.docs.map(async snapshot=>{
-  const match=snapshot.data(),reasons:string[]=[];
-  const [games,drafts,occurrence,occurrenceHistory,attestations,ledger,gold,warRoom]=await Promise.all([
-   query(snapshot.ref.collection('games'),8),query(snapshot.ref.collection('civilizationDrafts'),8),
-   query(snapshot.ref.collection('occurrence'),1),query(snapshot.ref.collection('occurrenceRevisions'),100),
-   query(snapshot.ref.collection('occurrenceAttestations'),100),query(db.collection('leaguePointLedger').where('matchId','==',snapshot.id),100),
-   query(db.collection('goldLedger').where('matchId','==',snapshot.id),100),query(db.collection('warRoomPointLedger').where('matchId','==',snapshot.id),100)]);
-  if(match.status!=='READY')reasons.push('Battle state is '+String(match.status));
-  if(selections.docs.some(row=>row.data().selected?.matchId===snapshot.id))reasons.push('Retained best-warmup scoring selection');
-  if(match.canonicalResult||match.startedAt||match.completedAt||match.firstCompletedAt||match.startersConfirmedBy||match.activeResultDisputeId||match.processingState||match.replacementMatchId)reasons.push('Play, starters, result, processing or replacement commitment');
-  if(!Array.isArray(match.participants)||match.participants.length<2||!games.size)reasons.push('Incomplete Battle authority');
-  if(occurrence.size||occurrenceHistory.size||attestations.size||ledger.size||gold.size||warRoom.size)reasons.push('Occurrence or awarded history');
-  if((await query(snapshot.ref.collection('resultHistory'),100)).size||(await query(db.collection('processingJobs').where('matchId','==',snapshot.id),100)).size)reasons.push('Historical results or processing jobs');
-  if(drafts.size)reasons.push('Existing civilization draft');
-  for(const game of games.docs){
-   const g=game.data();
-   if(g.status!=='READY'||g.startedAt||g.completedAt||g.canonicalResult||g.activeReplayStatisticsId||g.replay||g.replayStatisticsState||g.activeResultDisputeId||g.resultSubmissionId||g.players?.some((p:any)=>p.civilization))reasons.push('Game '+game.id+' has play/evidence/result commitment');
-   for(const name of ['nativeReplayValidationJobs','nativeReplayValidations','nativeReplayPublications','replaySources','recordingIngress','resultSubmissions','resultDisputes','resultHistory'])
-    if((await query(game.ref.collection(name),100)).size)reasons.push('Game '+game.id+' retains '+name);
-  }
-  return {snapshot,match,games,drafts,reasons,safe:reasons.length===0};
- }));
+ const selectedMatchIds=new Set<string>(selections.docs.map(row=>row.data().selected?.matchId).filter(Boolean));
+ const battles=await Promise.all(matches.docs.map(snapshot=>readBattleProtection(snapshot,query,selectedMatchIds)));
  // Sort paths and commit revisions, so query enumeration order cannot affect CAS.
  const token=createHash('sha256').update(snapshots.map(s=>[s.ref.path,s.exists,s.updateTime?.toMillis(),s.updateTime?.nanoseconds,s.data()])
   .sort((a,b)=>String(a[0]).localeCompare(String(b[0]))).map(row=>JSON.stringify(row)).join('\n')).digest('hex');
@@ -55,4 +35,36 @@ export async function readEventManagementState(tx:Transaction,eventId:string){
 export async function revalidateEventAdministrator(tx:Transaction,actor:{authUid:string;playerId:string}){
  const [player,link]=await Promise.all([tx.get(db.collection('players').doc(actor.playerId)),tx.get(db.collection('authLinks').doc(actor.authUid))]);
  if(player.data()?.membershipStatus!=='ACTIVE'||player.data()?.role!=='ADMIN'||link.data()?.playerId!==actor.playerId)throw new HttpsError('permission-denied','Administrator authority changed. Sign in again.');
+}
+
+/** Shared safety fence for roster edits and mutually requested cancellation. */
+export async function readBattleProtection(
+ snapshot:DocumentSnapshot,
+ query:(reference:Query,cap:number)=>Promise<QuerySnapshot>,
+ selectedMatchIds:ReadonlySet<string>=new Set(),
+ allowUntouchedDraft=false,
+){
+  const match=snapshot.data()!,reasons:string[]=[];
+  const [games,drafts,occurrence,occurrenceHistory,attestations,ledger,gold,warRoom]=await Promise.all([
+   query(snapshot.ref.collection('games'),8),query(snapshot.ref.collection('civilizationDrafts'),8),
+   query(snapshot.ref.collection('occurrence'),1),query(snapshot.ref.collection('occurrenceRevisions'),100),
+   query(snapshot.ref.collection('occurrenceAttestations'),100),query(db.collection('leaguePointLedger').where('matchId','==',snapshot.id),100),
+   query(db.collection('goldLedger').where('matchId','==',snapshot.id),100),query(db.collection('warRoomPointLedger').where('matchId','==',snapshot.id),100)]);
+  if(match.status!=='READY')reasons.push('Battle state is '+String(match.status));
+  if(selectedMatchIds.has(snapshot.id))reasons.push('Retained best-warmup scoring selection');
+  if(match.canonicalResult||match.startedAt||match.completedAt||match.firstCompletedAt||match.startersConfirmedBy||match.activeResultDisputeId||match.processingState||match.replacementMatchId)reasons.push('Play, starters, result, processing or replacement commitment');
+  if(!Array.isArray(match.participants)||match.participants.length<2||!games.size)reasons.push('Incomplete Battle authority');
+  if(occurrence.size||occurrenceHistory.size||attestations.size||ledger.size||gold.size||warRoom.size)reasons.push('Occurrence or awarded history');
+  if((await query(snapshot.ref.collection('resultHistory'),100)).size||(await query(db.collection('processingJobs').where('matchId','==',snapshot.id),100)).size)reasons.push('Historical results or processing jobs');
+  if(drafts.size&&(!allowUntouchedDraft||drafts.docs.some(row=>{
+   const draft=row.data();
+   return draft.status!=='ACTIVE'||draft.currentTurnIndex!==0||!Array.isArray(draft.selections)||draft.selections.length>0;
+  })))reasons.push('Existing civilization draft');
+  for(const game of games.docs){
+   const g=game.data();
+   if(g.status!=='READY'||g.startedAt||g.completedAt||g.canonicalResult||g.activeReplayStatisticsId||g.replay||g.replayStatisticsState||g.activeResultDisputeId||g.resultSubmissionId||g.players?.some((p:any)=>p.civilization))reasons.push('Game '+game.id+' has play/evidence/result commitment');
+   for(const name of ['nativeReplayValidationJobs','nativeReplayValidations','nativeReplayPublications','replaySources','recordingIngress','resultSubmissions','resultDisputes','resultHistory'])
+    if((await query(game.ref.collection(name),100)).size)reasons.push('Game '+game.id+' retains '+name);
+  }
+  return {snapshot,match,games,drafts,reasons,safe:reasons.length===0};
 }

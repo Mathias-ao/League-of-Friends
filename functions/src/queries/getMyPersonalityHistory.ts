@@ -75,10 +75,23 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
   const seenSources=new Set<string>(),seenGuids=new Set<string>();let count=0;
   const gamesToken=(docs:any[])=>bindingDigest(docs.map(d=>[d.id,d.data()]));
   for(const matchDoc of own(initialMatches)){
-    const m=matchDoc.data(),query=matchDoc.ref.collection('games').orderBy('__name__').limit(maxOwnGames+1);
-    const games=await read(query);count+=games.docs.length;
-    if(count>maxOwnGames)throw new HttpsError('resource-exhausted','Private history exceeds the complete-read Game limit.');
+    const m=matchDoc.data();
+    // Future challenges and cancelled Battles cannot contain currently
+    // qualifying play. Keep them in the authority token so a transition or
+    // correction is fenced, without letting them veto earlier evidence.
+    if(['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.status))continue;
+    const query=matchDoc.ref.collection('games').orderBy('__name__').limit(maxOwnGames+1);
+    const games=await read(query);
     gameSets.push({ref:query,token:gamesToken(games.docs)});
+    if(games.docs.length>maxOwnGames)throw new HttpsError('resource-exhausted','A Battle exceeds the complete-read Game limit.');
+    const hasEvidence=games.docs.some((doc:any)=>{
+      const game=doc.data();
+      return !!game.activeReplayStatisticsId||!!game.canonicalResult||!!game.activeResultDisputeId||
+        !!game.completedAt||game.status==='COMPLETED'||game.status==='DISPUTED';
+    });
+    if(m.status==='READY'&&!m.canonicalResult&&!m.activeResultDisputeId&&!hasEvidence)continue;
+    count+=games.docs.length;
+    if(count>maxOwnGames)throw new HttpsError('resource-exhausted','Private history exceeds the complete-read Game limit.');
     if(games.docs.some((d:any)=>!validId(d.id)))throw new HttpsError('failed-precondition','Private history has invalid Game identity.');
     if(!input.includeScheduleOrder&&(games.docs.some((d:any)=>!Number.isSafeInteger(d.data()?.gameNumber)||d.data().gameNumber<1)||
       new Set(games.docs.map((d:any)=>d.data().gameNumber)).size!==games.docs.length))

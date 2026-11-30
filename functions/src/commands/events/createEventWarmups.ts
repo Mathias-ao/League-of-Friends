@@ -9,6 +9,8 @@ import {assertScoringRoster,scoringSlotId,seasonScoringSnapshot,validateSeasonSc
 import {reserveIdempotencyKey} from "../../services/idempotency.js";
 import {writeAdminAudit} from "../../services/audit.js";
 import {warmupWindow} from "../../services/eventTiming.js";
+import {NATIVE_RECORDING_POLICY} from "../../engines/nativePlayerUpload.js";
+import {PLAYER_WARMUP_MODEL} from "../../engines/eventWarmupChallenge.js";
 interface Input {requestId:string;eventId:string;pairs:Array<[string,string]>;gameConfig:GameConfiguration;}
 /** Designated pre-event pairings do not require main-evening attendance check-in. */
 export const adminCreateEventWarmups=onCall<Input>(callableOptions,async request=>{
@@ -29,7 +31,7 @@ export const adminCreateEventWarmups=onCall<Input>(callableOptions,async request
   const eventRef=db.collection(collections.events).doc(input.eventId);
   const result=await db.runTransaction(async transaction=>{
     const eventSnapshot=await transaction.get(eventRef),event=eventSnapshot.data();
-    if(!event||event.warmupEnabled===false||!["PUBLISHED","ACTIVE"].includes(event.status)||!event.seasonId) {
+    if(!event||event.warmupEnabled===false||event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL||!["PUBLISHED","ACTIVE"].includes(event.status)||!event.seasonId) {
       throw new HttpsError("failed-precondition","Warm-ups require a published or active season Event.");
     }
     const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt);
@@ -57,6 +59,7 @@ export const adminCreateEventWarmups=onCall<Input>(callableOptions,async request
       const scoringSnapshot=seasonScoringSnapshot({act:"WARMUP",diplomacyEnabled:false,placementPolicy:"NONE",emperorPlayerId:null});
       transaction.create(matchRef,{
         seasonId:event.seasonId,eventId:input.eventId,matchNumber:index+1,format:"ONE_V_ONE",participants,status:"READY",
+        recordingPolicy:NATIVE_RECORDING_POLICY,
         context:{type:"SEASON_EVENT",affectsLeaguePoints:true,affectsWarRoomPoints:false,affectsGold:true,
           affectsSeasonStats:true,affectsLifetimeStats:true,affectsPowerRating:true},
         seriesRule:{maxGames:1,gamesRequiredToWin:1},gameConfigSnapshot:gameConfig,

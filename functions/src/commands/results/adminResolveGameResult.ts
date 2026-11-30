@@ -58,6 +58,8 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>(callab
     const game = gameSnapshot.data() as GameForResult;
     const submission = submissionSnapshot.data() as ResultSubmissionDocument;
     assertResultShape(match);
+    if(matchSnapshot.data()?.warmupChallenge?.mode==='SPECIAL'&&submission.status!=='PENDING_ADMIN_REVIEW')
+      throw new HttpsError('failed-precondition','Only a current Special result awaiting Emperor review can be accepted.');
     if(request.data.rejectTimingEvidence===true) {
       if(submission.status!=='PENDING_ADMIN_REVIEW'||!submissionSnapshot.data()?.requiresTimingReview||match.scoringSnapshot?.rules?.act!=='WARMUP'||match.canonicalResult||game.canonicalResult||reason.length<8)throw new HttpsError('failed-precondition','Only unresolved late warm-up evidence may be rejected through this review.');
       const ledger=await transaction.get(db.collection('leaguePointLedger').where('matchId','==',matchId));
@@ -77,7 +79,8 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>(callab
       if(source?.state!=='READY'||source.sourceHash!==sourceHash||source.matchId!==matchId||source.gameId!==gameId)throw new HttpsError('failed-precondition','The active recording is not ready for timing review.');
     }
 
-    if (game.status === "COMPLETED") {
+    if (['COMPLETED','CANCELLED','VOID','REMAKE','NO_CONTEST'].includes(game.status??'')||
+      ['COMPLETED','CANCELLED','VOID','PROPOSED'].includes(match.status??'')) {
       throw new HttpsError("failed-precondition", "This Game already has a canonical result.");
     }
 

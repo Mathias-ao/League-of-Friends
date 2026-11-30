@@ -40,10 +40,10 @@ export function assertScoringRoster(participants:MatchParticipant[]):void {
      new Set(ids).size!==ids.length)throw new Error("Scoring requires a unique roster of two to eight players.");
 }
 export function scoringSlotId(act:ScoringAct,playerId:string):string {return act+"_"+playerId;}
-export function assertSeasonMatchRules(rules:SeasonScoringRules,format:MatchFormat):void {
-  if(rules.act==="WARMUP" && format!=="ONE_V_ONE")throw new Error("Scoring warm-ups must be 1v1.");
+export function assertSeasonMatchRules(rules:SeasonScoringRules,format:MatchFormat,mutualWarmup=false):void {
+  if(rules.act==="WARMUP" && format!=="ONE_V_ONE" && !mutualWarmup)throw new Error("Scheduled scoring warm-ups must be 1v1.");
   if(format==="FFA" && rules.diplomacyEnabled===null)throw new Error("FFA diplomacy must be announced explicitly.");
-  if(format==="FFA" && rules.diplomacyEnabled===false && rules.placementPolicy==="NONE") {
+  if(format==="FFA" && rules.diplomacyEnabled===false && rules.placementPolicy==="NONE" && !(rules.act==="WARMUP" && mutualWarmup)) {
     throw new Error("Nondiplomatic FFA requires an announced placement policy.");
   }
 }

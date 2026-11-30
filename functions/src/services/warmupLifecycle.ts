@@ -4,6 +4,9 @@ import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
 import {seasonScoringSnapshot,scoringSlotId} from '../engines/seasonPoints.js';
 import {warmupWindow} from './eventTiming.js';
+import {NATIVE_RECORDING_POLICY} from '../engines/nativePlayerUpload.js';
+import {PLAYER_WARMUP_MODEL,type WarmupMode,type WarmupOption} from '../engines/eventWarmupChallenge.js';
+import type {MatchParticipant} from '../domain/types.js';
 
 export const WARMUP_LIFECYCLE_VERSION='AOF_WARMUP_LIFECYCLE_V1';
 const hash=(seed:string,id:string)=>createHash('sha256').update(seed+':'+id).digest('hex');
@@ -16,13 +19,17 @@ export function drawWarmups(ids:string[],seed:string) {
   return {pairs,unpairedPlayerId};
 }
 /** All reads and scoring-slot checks are the caller's transaction responsibility. */
-export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,ids:string[],matchId:string,now:Timestamp,ai=false,emperorPlayerId:string|null=null,transferIds:string[]=[],extraIds:string[]=[]) {
+export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,ids:string[],matchId:string,now:Timestamp,ai=false,emperorPlayerId:string|null=null,transferIds:string[]=[],extraIds:string[]=[],challenge?:{
+  id:string; mode:WarmupMode; option:WarmupOption; participants:MatchParticipant[]; chooserPlayerId:string; completionGold:number;
+}) {
   const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt);
-  const gameConfig={...event.warmupPolicy.gameConfig,diplomacyEnabled:false};
-  const participants=ids.map((playerId,i)=>({playerId,slot:i+1,team:i+1}));
+  const gameConfig={...(challenge?.option.gameConfig??event.warmupPolicy.gameConfig),diplomacyEnabled:false};
+  const participants=challenge?.participants??ids.map((playerId,i)=>({playerId,slot:i+1,team:i+1}));
   const aiOpponent=ai?{kind:'AI',opponentId:'AI_OPPONENT',label:'AI',difficulty:event.warmupPolicy.aiDifficulty,qualification:'CONFIGURATION_PENDING'}:null;
   const matchRef=db.collection('matches').doc(matchId);
-  tx.create(matchRef,{seasonId:event.seasonId,eventId:eventRef.id,matchNumber:0,format:'ONE_V_ONE',status:'READY',participants,
+  tx.create(matchRef,{seasonId:event.seasonId,eventId:eventRef.id,matchNumber:0,format:challenge?.option.format??'ONE_V_ONE',status:'READY',participants,
+    ...(!ai?{recordingPolicy:NATIVE_RECORDING_POLICY}:{}),
+    ...(challenge?{warmupChallenge:{challengeId:challenge.id,mode:challenge.mode,label:challenge.option.label,chooserPlayerId:challenge.chooserPlayerId,completionGold:challenge.completionGold}}:{}),
     warmupScoringPolicy:!ai&&event.warmupPolicy?.scoringPolicy==='AOF_BEST_WARMUP_V1'?'AOF_BEST_WARMUP_V1':null,
     opponentKind:ai?'AI':'HUMAN',aiOpponent,emperorPlayerIdAtApproval:emperorPlayerId,
     context:{type:'SEASON_EVENT',affectsLeaguePoints:true,affectsWarRoomPoints:false,affectsGold:!ai,
@@ -30,7 +37,7 @@ export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,
     seriesRule:{maxGames:1,gamesRequiredToWin:1},gameConfigSnapshot:gameConfig,
     scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
     aiScoringPolicy:ai?'AOF_AI_WARMUP_PARTICIPATION_V1':null,goldRewardSnapshot:ai?{matchCompletion:0,matchWin:0}:event.goldRewardSnapshot,
-    canonicalResult:null,playOpensAt:window.opensAt,playClosesAt:window.closesAt,timingPolicy:WARMUP_LIFECYCLE_VERSION,
+    canonicalResult:null,playOpensAt:window.opensAt,playClosesAt:window.closesAt,timingPolicy:challenge?PLAYER_WARMUP_MODEL:WARMUP_LIFECYCLE_VERSION,
     createdAt:now,updatedAt:now,completedAt:null});
   tx.create(matchRef.collection('games').doc('G1'),{gameNumber:1,status:'READY',players:participants.map(p=>({...p,color:null,civilization:null,position:null})),
     aiOpponent,gameConfigSnapshot:gameConfig,replayParticipantBindings:(event.replayParticipantBindings??[]).filter((p:any)=>ids.includes(p.playerId)),

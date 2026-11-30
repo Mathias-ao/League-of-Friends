@@ -5,6 +5,7 @@ import {JSDOM} from 'jsdom';
 import {EventEditor} from '../src/ui/EventEditor';
 import {EventAdministration} from '../src/ui/EventAdministration';
 import {EmperorCampaignControls} from '../src/ui/EmperorCampaignControls';
+import {EventWarmupChallenges} from '../src/ui/EventWarmupChallenges';
 import {defaultEventGame,defaultEventPlanning,type EventEditorValues,type EventManagementPreview} from '../src/domain/eventAdministration';
 import {emptySnapshot,type EventDetail} from '../src/domain/league';
 import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
@@ -81,12 +82,13 @@ test('creation keeps independent act settings, explicit overrides and reset-to-a
  await mounted(React.createElement(EventEditor,{busy:false,onReview:async values=>{reviews.push(values);}}),async()=>{
   await change(field('Event title'),'New campaign');await change(field('Main Event date and time'),'2099-06-10T20:00');
   const columns=document.querySelectorAll('.admin-act-column');
-  assert.equal(document.querySelector('.admin-confirmation dl')!.querySelector(':scope > span'),null,'timing summary uses direct term/value grid children');
+  assert.equal(document.querySelector('.admin-confirmation'),null,'only the review step shows the announcement');
+  await change(field('Include warmup?'),'YES');
   await change(field('Location',columns[0]),'Arena');await change(field('Location',columns[1]),'Islands');
-  await change(field('Warmup opens'),'2099-06-01T20:00');await change(field('Main Event date and time'),'2099-07-10T20:00');
-  assert.equal(field('Warmup opens').value,'2099-06-01T20:00','kickoff change retains explicit input');
+  await change(field('Warmups open'),'2099-06-01T20:00');await change(field('Main Event date and time'),'2099-07-10T20:00');
+  assert.equal(field('Warmups open').value,'2099-06-01T20:00','kickoff change retains explicit input');
   await submit();assert.equal(reviews.length,1);assert.deepEqual(reviews[0].gameConfig.maps.pool,['Arena']);assert.deepEqual(reviews[0].warmupGameConfig!.maps.pool,['Islands']);assert.equal(reviews[0].warmupOpensAt,'2099-06-01T18:00:00.000Z');assert.equal(reviews[0].warmupClosesAt,null);
-  await click('Reset to automatic',field('Warmup opens').parentElement!);await submit();assert.equal(reviews[1].warmupOpensAt,null);
+  await click('Reset to automatic',field('Warmups open').parentElement!);await submit();assert.equal(reviews[1].warmupOpensAt,null);
   await change(field('Main Event format'),'FFA');assert.equal(document.querySelector('fieldset')?.textContent?.includes('Team planning')??false,false);
   await change(field('Include warmup?'),'NO');assert.equal([...document.querySelectorAll('summary')].some(s=>s.textContent==='Additional game settings · Warmup'),false);
  });
@@ -123,7 +125,7 @@ test('admin edit review/back does not save and explicit no-warmup preview has no
  await mounted(React.createElement(EventAdministration,{data,repository,busy:false,onUpdated:()=>{}}),async()=>{
   assert.doesNotMatch(document.body.textContent??'',/Adjust warmup pairings/);
   await click('Read Event setup');await change(field('Campaign briefing'),'Changed details');await submit();
-  const review=document.querySelector('[aria-label="Review Event changes"]');assert.ok(review);assert.match(review.textContent??'',/Changed fields: description/);assert.doesNotMatch(review.textContent??'',/original announced Battle orders/);assert.equal(calls.length,2);
+  const review=document.querySelector('[aria-label="Review Event changes"]');assert.ok(review);assert.match(review.textContent??'',/Campaign briefingBefore Original briefingAfter Changed details/);assert.doesNotMatch(review.textContent??'',/original announced Battle orders/);assert.equal(calls.length,2);
   assert.equal(review.querySelector('dl')!.firstElementChild?.tagName,'DT');assert.equal(review.querySelector('dl')!.children.length,2,'before and after share a single definition value');
   await click('Back to details');assert.equal(field('Campaign briefing').value,'Changed details');assert.equal(calls.some(call=>call.confirm),false);
  });
@@ -149,5 +151,58 @@ test('deliberately clearing an unrestricted Location persists an empty pool thro
   const main=document.querySelector('.admin-act-column')!;await change(field('Map selection',main),'UNRESTRICTED');await change(field('Location',main),'');
   assert.equal(document.querySelector('form')!.checkValidity(),true);await click('Review Event draft');
   assert.equal(reviews.length,1);assert.deepEqual(reviews[0].gameConfig.maps,{selectionMode:'UNRESTRICTED',pool:[]});
+ });
+});
+
+test('new Event review carries allowed formats and custom scenario victory unchanged',async()=>{
+ const reviews:EventEditorValues[]=[];
+ await mounted(React.createElement(EventEditor,{busy:false,onReview:async values=>{reviews.push(values);}}),async()=>{
+  await change(field('Event title'),'Challenge season');await change(field('Main Event date and time'),'2099-06-10T20:00');
+  await change(field('Include warmup?'),'YES');await change(field('Warmup mode'),'SEMI_OPEN');
+  await change(field('Format name'),'Doubles');await change(field('Battle format'),'TWO_V_TWO');
+  await click('Add a permitted format');const formatChoices=document.querySelectorAll('.admin-act-column:nth-child(2) fieldset');
+  await change(field('Format name',formatChoices[1]),'Duel');
+  await submit();
+  assert.deepEqual(reviews[0].warmupPolicy?.formats?.map(row=>[row.label,row.format]),[['Doubles','TWO_V_TWO'],['Duel','ONE_V_ONE']]);
+  await change(field('Warmup mode'),'SPECIAL');await change(field('Battle format'),'FFA');
+  await change(field('Scenario or custom map'),'Onager Royale');await change(field('How to win'),'Last player remaining');
+  await submit();
+  assert.equal(reviews[1].warmupPolicy?.format,'FFA');
+  assert.deepEqual(reviews[1].warmupPolicy?.gameConfig.maps.pool,['Onager Royale']);
+  assert.equal(reviews[1].warmupPolicy?.gameConfig.victory.customRuleCode,'Last player remaining');
+  assert.equal(reviews[1].guestAcceptanceDeadlineAt,null);
+ });
+});
+
+test('confirmed player can send a repeated 2v2 Warmup challenge after Main results',async()=>{
+ const me={playerId:'me',steamName:'Me'},other={playerId:'other',steamName:'Rival'};
+ const teammate={playerId:'fi',steamName:'Ally'},opponent={playerId:'foe',steamName:'Foe'};
+ const now=Date.parse('2099-06-10T20:01:00Z'),requests:string[]=[],selections:unknown[]=[];
+ const data={
+  event:{eventId:'event',title:'Event',startsAt:'2099-06-10T17:00:00Z',status:'ACTIVE',warmupOpensAt:'2099-06-03T17:00:00Z',warmupClosesAt:'2099-06-10T22:00:00Z'},
+  viewer:{playerId:'me',role:'PLAYER',rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'CHECKED_IN'},
+  signup:{confirmedCount:4,waitingListCount:0,rosterVisible:true,confirmed:[me,other,teammate,opponent]},
+  warmup:{mode:'SEMI_OPEN',configured:true,schedule:null,aiDifficulty:null,map:'Arabia',guestAcceptanceDeadlineAt:null,eligibleGuests:[],replacementGuests:[],isGuest:false,
+    challengeOpen:true,eligibleOpponents:[other,teammate,opponent],formats:[{label:'Doubles',format:'TWO_V_TWO',gameConfig:defaultEventGame()}],challenges:[]},
+  matches:[{matchId:'m',format:'TWO_V_TWO',status:'COMPLETED',scoringAct:'MAIN',participants:[me,other,teammate,opponent]}],
+ } satisfies EventDetail;
+ const repository=new PreviewLeagueRepository() as PreviewLeagueRepository&{
+   challengeEventWarmup:NonNullable<import('../src/domain/league').LeagueRepository['challengeEventWarmup']>;
+ };
+ repository.challengeEventWarmup=async(_event,request,selection)=>{requests.push(request);selections.push(selection);};
+ const choose=async()=>{
+  await change(field('Opponent'),'other');
+  for(const name of ['Ally','Foe']){
+    const filter=name==='Ally'?'Team up with':'Other opponents';
+    const group=[...document.querySelectorAll('fieldset')].find(row=>row.querySelector('legend')?.textContent===filter)!;
+    const label=[...group.querySelectorAll('label')].find(row=>row.textContent===name)!;
+    await act(async()=>label.querySelector('input')!.click());
+  }
+  await click('Send challenge');
+ };
+ await mounted(React.createElement(EventWarmupChallenges,{data,repository,now,onUpdated:()=>{},openMatch:()=>{}}),async()=>{
+   await choose();await choose();
+   assert.equal(new Set(requests).size,2,'a fresh intentional challenge gets a distinct id');
+   assert.deepEqual(selections,[0,1].map(()=>({opponentPlayerId:'other',formatIndex:0,teammatePlayerIds:['fi'],otherOpponentPlayerIds:['foe']})));
  });
 });

@@ -153,9 +153,10 @@ test('BO3 counts one Battle, ignores legitimate unused terminal Game and rejects
   assert.ok((await read()).leaderboard.every(p=>p.wins===0&&p.losses===0));
 });
 
-test('absent standings stay absent, unbound legitimate manual results need no replay, and access stays authenticated',async()=>{
+test('official manual results appear ahead of point processing, and access stays authenticated',async()=>{
   const db=setup();addBattle(db,'manual','MAIN','a');
-  assert.deepEqual((await read()).leaderboard,[],'do not fabricate point balances from canonical results');
+  const before=(await read()).leaderboard;
+  assert.deepEqual(before.map(row=>[row.playerId,row.wins,row.losses,row.leaguePoints]),[['a',1,0,0],['b',0,1,0]]);
   await score('manual');
   assert.equal((await read()).leaderboard.find(p=>p.playerId==='a').wins,1);
   await assert.rejects(getLeagueBootstrap.run({data:{}}),e=>e.code==='unauthenticated');

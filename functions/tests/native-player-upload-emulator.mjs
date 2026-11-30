@@ -9,7 +9,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {getStorage} from 'firebase-admin/storage';
 import {db} from '../lib/config/firebase.js';
-import {uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
+import {uploadReplay,getRecordingUpload,processReceivedRecording} from '../lib/commands/statistics/uploadReplay.js';
 import {adminBindReplayParticipants} from '../lib/commands/admin/bindReplayParticipants.js';
 import {adminReviewRecordingResult} from '../lib/commands/results/reviewRecordingResult.js';
 import {getPlayerChronicle} from '../lib/queries/getPlayerChronicle.js';
@@ -79,6 +79,7 @@ async function runCase([name,format,expected]){
   // This is not a claim that the original humans own these test accounts.
   // Keep performance-witness and concurrent-user workloads unchanged.
   const identityRecovery=name==='1v1_t90-deak'&&concurrency===1&&!witnessMode;
+  const backgroundReceipt=name==='FFA_7'&&concurrency===1&&!witnessMode;
   const identityHistoryBefore=[];
   for(let i=0;i<players.length;i++){
     const player={role:'PLAYER',membershipStatus:'ACTIVE',steamName:players[i].name,goldBalance:0,
@@ -91,6 +92,7 @@ async function runCase([name,format,expected]){
   const eventId=matchId+'-event',seasonId=matchId+'-season';
   const config={maps:{pool:['Arabia']},civilizations:{mode:'UNRESTRICTED'},victory:{conquest:true,wonder:false,relic:false},diplomacyEnabled:false,additionalSettings:{}};
   await mr.create({status:'ACTIVE',format,opponentKind:'HUMAN',participants:roster,seriesRule:{maxGames:1,gamesRequiredToWin:1},
+    ...(backgroundReceipt?{recordingPolicy:'NATIVE_PLAYER_UPLOAD'}:{}),
     gameConfigSnapshot:config,seasonId,eventId,context:{affectsSeasonStats:true,affectsLifetimeStats:true,affectsLeaguePoints:true,affectsGold:true},
     scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2}});
   await db.doc('seasons/'+seasonId).set({status:'ACTIVE'});
@@ -98,7 +100,8 @@ async function runCase([name,format,expected]){
   for(const p of roster)await db.doc('events/'+eventId+'/scoringSlots/MAIN_'+p.playerId).set({matchId,playerId:p.playerId,seasonId,act:'MAIN'});
   await gr.create({status:'READY',gameNumber:1,players:roster,replayStatisticsRevision:0,activeReplayStatisticsId:null,
     ...(!identityRecovery?{replayParticipantBindings:players.map((p,i)=>({sourceNameNormalized:p.name.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US'),playerId:roster[i].playerId}))}:{})});
-  if(concurrency===1)process.env.AOF_NATIVE_PLAYER_UPLOAD_GAME_ALLOWLIST=matchId+'/'+gameId;
+  if(concurrency===1)process.env.AOF_NATIVE_PLAYER_UPLOAD_GAME_ALLOWLIST=backgroundReceipt?'':matchId+'/'+gameId;
+  if(backgroundReceipt)process.env.AOF_NATIVE_PLAYER_UPLOAD_SCOPE='eligible-games-v1';
   const seededMatch=(await mr.get()).data(),seededGame=(await gr.get()).data();
   const request={auth:{uid:actor.authUid},data:{matchId,gameId,fileName:name+'.aoe2record',replayBase64:original.toString('base64'),processingMode:'AUTO'}};
   const diagnosticOn=process.env.AOF_REPLAY_UPLOAD_PERF_TRACE==='1';
@@ -142,7 +145,18 @@ async function runCase([name,format,expected]){
   }
   const began=Date.now();
   const nativeHandlerTimings=[];nativeHandlerTimings.records=[];
-  const initialUpload=()=>performanceContext.run(nativeHandlerTimings,()=>uploadReplay.run(request));
+  const initialUpload=()=>performanceContext.run(nativeHandlerTimings,async()=>{
+    const result=await uploadReplay.run(request);
+    if(!backgroundReceipt)return result;
+    assert.equal(result.state,'RECEIVED');
+    assert.equal((await gr.get()).data().activeReplayStatisticsId,null);
+    const current=()=>getRecordingUpload.run({auth:request.auth,data:{matchId}});
+    assert.equal((await current()).uploadId,result.uploadId);
+    assert.equal((await uploadReplay.run(request)).uploadId,result.uploadId);
+    const completed=await processReceivedRecording(gr.collection('recordingIngress').doc(result.uploadId));
+    assert.equal((await current()).state,'READY');
+    return completed;
+  });
   const attempts=await Promise.allSettled(name==='1v1_t90-deak'&&concurrency===1&&!witnessMode?[initialUpload(),initialUpload()]:[initialUpload()]);
   const successes=attempts.filter(r=>r.status==='fulfilled');
   assert.ok(successes.length>0,attempts.map(r=>r.reason?.message).join('; '));
@@ -154,7 +168,9 @@ async function runCase([name,format,expected]){
     assert.equal(record?.status,'READY');assert.equal(typeof record?.workerInvoked,'boolean');
     assert.ok(nativeHandlerTimings.records.some(record=>record.workerInvoked));
     assert.equal(record?.route,'/process-native-v1');assert.equal(record?.configuredProcessorRevision,process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
-    assert.equal(new Set(nativeHandlerTimings.records.map(record=>record.diagnosticTraceId)).size,attempts.length);
+    const traces=new Set(nativeHandlerTimings.records.map(record=>record.diagnosticTraceId));
+    assert.equal(traces.size,nativeHandlerTimings.records.length);
+    assert.equal(traces.size,attempts.filter(attempt=>attempt.status==='fulfilled'||attempt.reason?.details?.diagnosticTraceId).length);
     for(const attempt of attempts)if(attempt.status==='rejected'&&attempt.reason.details?.diagnosticTraceId){
       assert.match(attempt.reason.details.diagnosticTraceId,uuid);
       assert.ok(nativeHandlerTimings.records.some(record=>record.diagnosticTraceId===attempt.reason.details.diagnosticTraceId&&record.status==='FAILED'));

@@ -37,7 +37,7 @@ export { adminResolveGameResult } from "./commands/results/adminResolveGameResul
 export { disputeCanonicalGameResult } from "./commands/results/disputeCanonicalGameResult.js";
 export { adminResolveCanonicalResultDispute } from "./commands/results/adminResolveCanonicalResultDispute.js";
 export { adminIngestReplayStats } from "./commands/statistics/ingestReplayStats.js";
-export { uploadReplay } from "./commands/statistics/uploadReplay.js";
+export { uploadReplay, processRecordingUpload, getRecordingUpload, cancelRecordingUpload } from "./commands/statistics/uploadReplay.js";
 export {adminPublishNativeReady} from "./commands/statistics/publishNativeReady.js";
 export {adminGetNativeReadyReview} from "./queries/adminGetNativeReadyReview.js";
 export {adminGetStagingE2eReadiness} from "./queries/adminGetStagingE2eReadiness.js";
@@ -90,6 +90,8 @@ export {adminConfirmMatchStarters} from "./commands/events/confirmMatchStarters.
 export {adminFinalizeMatchSeries} from "./commands/results/finalizeMatchSeries.js";
 
 export {adminConfigureEventWarmups,challengeWarmupGuest,respondToWarmupGuest} from './commands/events/warmupChallenges.js';
+export {createEventWarmupChallenge,respondToEventWarmupChallenge,cancelEventWarmupBattle} from './commands/events/playerWarmupChallenges.js';
+export {adminAdjustMainEventBattle} from './commands/events/adjustMainEventBattle.js';
 export {scheduleEventWarmups} from './triggers/warmupSchedule.js';
 export {adminRejectUnresolvedEventMatch,adminFinaliseEvent,adminResolveUnplayedEventMatch} from './commands/events/finaliseEvent.js';
 export {adminVerifyAIWarmup,disputeAIWarmup} from './commands/events/verifyAIWarmup.js';

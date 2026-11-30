@@ -1,9 +1,11 @@
-import {assertRecordingBattleOpen,reserveLegacyRecordingIngress,readOwnedRecordingIngress} from '../../services/recordingIngress.js';
+import {assertRecordingBattleOpen,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
+  DEFERRED_RECORDING_INGRESS,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,
+  type RecordingIngressLease} from '../../services/recordingIngress.js';
 import {publishNativePlayerRecording,readNativePlayerAuthority} from '../../services/nativePlayerRecording.js';
-import {assertNativeValidationAllowed} from '../../engines/nativeRecordingIntegration.js';
-import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD} from '../../engines/nativePlayerUpload.js';
+import {assertNativeValidationAllowed,saveNativeArtifact} from '../../engines/nativeRecordingIntegration.js';
+import {assertNativePlayerUploadAllowed,exactNativeGame,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../../engines/nativePlayerUpload.js';
 import {resolveRecordingResult} from "../../services/recordingResult.js";
-import {fetchSteamProfile,refreshSteamProfile} from "../../services/steamProfile.js";
+import {fetchSteamProfile,refreshSteamProfile,knownReplayNames,normalizeReplayName} from "../../services/steamProfile.js";
 import {assertMatchPlayOpened,matchPlayWindow} from "../../services/eventTiming.js";
 import { createHash } from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
@@ -11,9 +13,11 @@ import { getStorage } from "firebase-admin/storage";
 import { GoogleAuth } from "google-auth-library";
 import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { requireLeaguePlayer } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
 import { collections } from "../../domain/collections.js";
+import {callableOptions} from "../../config/runtime.js";
 import type { GamePlayer } from "../../domain/types.js";
 import {augmentSeasonShowcase} from "../../engines/seasonShowcaseProjection.js";
 import {projectStatistics} from "../../engines/statisticsExperience.js";
@@ -21,6 +25,7 @@ import {statisticsMetadata} from "../../services/statisticsExperienceProjection.
 import {encodeReplayStatistics, verifiedReplayArtifactSave} from "../../services/replayStatisticsStorage.js";
 import {validateRecordingMatchFacts, currentOfficialGameOutcome} from "../../engines/recordingMatchFacts.js";
 import {callNativeWorker,validateNativeRecording,nativeUploadDiagnosticTraceId,nativeUploadDiagnosticTimings} from "../../services/nativeRecordingValidation.js";
+import {readImmutable} from "../../services/nativeReadyPublication.js";
 import {performance} from 'node:perf_hooks';
 
 const MAX_REPLAY_BYTES = 32 * 1024 * 1024;
@@ -32,6 +37,7 @@ interface UploadReplayInput {
   fileName: string;
   replayBase64: string;
   processingMode?: "AUTO" | "LEGACY" | "NATIVE_UPLOAD_V1" | "NATIVE_VALIDATION_V1";
+  deferProcessing?: boolean;
 }
 
 interface ReplayBinding {
@@ -81,10 +87,6 @@ function sha256(value: Buffer | string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function normalizeName(value: string): string {
-  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
-}
-
 function requiredText(value: unknown, field: string, maxLength: number): string {
   if (typeof value !== "string") throw new HttpsError("invalid-argument", field + " must be a string.");
   const trimmed = value.trim();
@@ -92,6 +94,12 @@ function requiredText(value: unknown, field: string, maxLength: number): string 
     throw new HttpsError("invalid-argument", field + " must contain 1–" + maxLength + " characters.");
   }
   return trimmed;
+}
+
+function identifier(value:unknown,field:string):string {
+  const id=requiredText(value,field,200);
+  if(!/^[A-Za-z0-9_-]+$/.test(id))throw new HttpsError('invalid-argument','Invalid '+field+'.');
+  return id;
 }
 
 function replayBytes(value: unknown): Buffer {
@@ -140,6 +148,7 @@ async function callWorker(fileName: string, replayBase64: string): Promise<Worke
     method: "POST",
     headers,
     body: JSON.stringify({ fileName, replayBase64 }),
+    signal:AbortSignal.timeout(240_000),
   });
   const text = await response.text();
   let payload: unknown;
@@ -214,18 +223,16 @@ async function resolvePlayerMapping(
       snapshot: await db.collection(collections.players).doc(playerId).get(),
     })),
   );
-  const observed=new Set(workerPlayers.map(p=>normalizeName(p.sourceName)));
+  const observed=new Set(workerPlayers.map(p=>normalizeReplayName(p.sourceName)));
   const needsRefresh=playerDocs.filter(({snapshot})=>snapshot.data()?.steamId64&&
-    ![snapshot.data()?.steamPersonaName,...(snapshot.data()?.steamNameHistory??[])].some(name=>typeof name==='string'&&observed.has(normalizeName(name))));
+    !knownReplayNames(snapshot.data()).some(name=>observed.has(name)));
   if(refreshProfiles && needsRefresh.length) {
     await Promise.all(needsRefresh.map(p=>refreshSteamProfile(p.snapshot.data()!.steamId64)));
     playerDocs=await Promise.all(gamePlayerIds.map(async playerId=>({playerId,snapshot:await db.collection(collections.players).doc(playerId).get()})));
   }
   const bySteamName = new Map<string, string[]>();
   for (const { playerId, snapshot } of playerDocs) {
-    const player=snapshot.data();
-    const names=player?.steamPersonaName ? [player.steamPersonaName,...(player.steamNameHistory??[])] : player?.steamIdentityVersion ? [] : [player?.steamName];
-    for(const normalized of new Set(names.filter((name:any)=>typeof name==='string'&&name.trim()).map((name:string)=>normalizeName(name)))) {
+    for(const normalized of knownReplayNames(snapshot.data())) {
       const list=bySteamName.get(normalized)??[];list.push(playerId);bySteamName.set(normalized,list);
     }
   }
@@ -233,10 +240,10 @@ async function resolvePlayerMapping(
   const used = new Set<string>();
   const expectedCount=game.aiOpponent?gamePlayerIds.length+1:gamePlayerIds.length;
   if(workerPlayers.length!==expectedCount)throw new HttpsError("failed-precondition","Recording roster does not match the approved Game.");
-  const candidatesForHuman=game.aiOpponent?workerPlayers.filter(source=>explicit.has(normalizeName(source.sourceName))||bySteamName.has(normalizeName(source.sourceName))):workerPlayers;
+  const candidatesForHuman=game.aiOpponent?workerPlayers.filter(source=>explicit.has(normalizeReplayName(source.sourceName))||bySteamName.has(normalizeReplayName(source.sourceName))):workerPlayers;
   const mapping = candidatesForHuman
     .map((source) => {
-      const normalized = normalizeName(source.sourceName);
+      const normalized = normalizeReplayName(source.sourceName);
       const explicitPlayer = explicit.get(normalized);
       const candidates = explicitPlayer ? [explicitPlayer] : (bySteamName.get(normalized) ?? []);
       if (candidates.length !== 1 || !gamePlayerIds.includes(candidates[0]) || used.has(candidates[0])) {
@@ -260,83 +267,144 @@ async function resolvePlayerMapping(
   return mapping;
 }
 
-export const uploadReplay = onCall<UploadReplayInput>(
-  {
-    region: "europe-west1",
-    timeoutSeconds: 300,
-    memory: "1GiB",
-    secrets: [replayWorkerAuthToken],
-  },
-  async (request) => {
-    const handlerStarted=performance.now();
-    const receivedAt=Date.now();
-    const actor = await requireLeaguePlayer(request);
-    const authenticatedAt=performance.now();
-    if(request.data.processingMode!==undefined&&!['AUTO','LEGACY','NATIVE_UPLOAD_V1','NATIVE_VALIDATION_V1'].includes(request.data.processingMode))
-      throw new HttpsError('invalid-argument','Unknown recording processing mode.');
-    const matchId = requiredText(request.data.matchId, "matchId", 200);
-    const gameId = requiredText(request.data.gameId, "gameId", 200);
-    const fileName = requiredText(request.data.fileName, "fileName", 255);
-    if (!/\.(aoe2record|mgz)$/i.test(fileName)) {
-      throw new HttpsError("invalid-argument", "Choose an .aoe2record recording.");
-    }
-    const bytes = replayBytes(request.data.replayBase64);
-    const decodedAt=performance.now();
-    // The upload payload has already reached Functions at this point. A worker
-    // trace can be correlated by request timing without logging replay/user data.
-    const tracing = process.env.AOF_REPLAY_UPLOAD_PERF_TRACE === "1";
-    const traceStart = Date.now();
-    const trace: Record<string, number> = {};
-    const localSourceHash = sha256(bytes);
+const recordingRuntime={region:'europe-west1',timeoutSeconds:300,memory:'1GiB' as const,secrets:[replayWorkerAuthToken]};
 
-    const matchRef = db.collection(collections.matches).doc(matchId);
-    const gameRef = matchRef.collection("games").doc(gameId);
-    const sourceRef = gameRef.collection("replaySources").doc(localSourceHash);
-    const authorityReadStarted = Date.now();
-    const [matchSnapshot, gameSnapshot, existingSource] = await Promise.all([
-      matchRef.get(),
-      gameRef.get(),
-      sourceRef.get(),
-    ]);
-    if (tracing) trace.authorityReadMs = Date.now() - authorityReadStarted;
-    if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
-    if (!gameSnapshot.exists) throw new HttpsError("not-found", "Game not found.");
+async function readRecordingAuthority(matchId:string,gameId:string,actor:RecordingActor,localSourceHash:string){
+  const matchRef=db.collection(collections.matches).doc(matchId);
+  const gameRef=matchRef.collection('games').doc(gameId);
+  const sourceRef=gameRef.collection('replaySources').doc(localSourceHash);
+  const [matchSnapshot,gameSnapshot,existingSource]=await Promise.all([matchRef.get(),gameRef.get(),sourceRef.get()]);
+  if(!matchSnapshot.exists||!gameSnapshot.exists)throw new HttpsError('not-found','The Battle or Game was not found.');
+  const game=gameSnapshot.data() as GameForReplayUpload,match=matchSnapshot.data()!;
+  if(!(game.players??[]).some(player=>player.playerId===actor.playerId)&&actor.role!=='ADMIN')
+    throw new HttpsError('permission-denied','Only a Game participant or administrator may upload its replay.');
+  if(game.canonicalResult&&game.activeReplayStatisticsId!==localSourceHash&&!(actor.role==='ADMIN'&&game.activeResultDisputeId))
+    throw new HttpsError('failed-precondition','Open a correction dispute before the Emperor replaces an accepted recording.');
+  assertRecordingBattleOpen(match,game);
+  const event=match.scoringSnapshot?.rules?.act==='WARMUP'&&!(match.playOpensAt instanceof Timestamp)&&match.eventId
+    ?(await db.collection(collections.events).doc(match.eventId).get()).data():undefined;
+  const window=matchPlayWindow(match,event);
+  assertMatchPlayOpened({playOpensAt:window.opensAt});
+  return {match,game,window,existingSource,matchSnapshot,gameRef,sourceRef};
+}
 
-    const game = gameSnapshot.data() as GameForReplayUpload;
-    const participant = (game.players ?? []).some((player) => player.playerId === actor.playerId);
-    if (!participant && actor.role !== "ADMIN") {
-      throw new HttpsError("permission-denied", "Only a Game participant or administrator may upload its replay.");
-    }
+export const uploadReplay=onCall<UploadReplayInput>(recordingRuntime,async request=>{
+  const handlerStarted=performance.now(),receivedAt=Date.now();
+  const actor=await requireLeaguePlayer(request);
+  const authenticatedAt=performance.now();
+  const {processingMode,deferProcessing}=request.data;
+  if(processingMode!==undefined&&!['AUTO','LEGACY','NATIVE_UPLOAD_V1','NATIVE_VALIDATION_V1'].includes(processingMode))
+    throw new HttpsError('invalid-argument','Unknown recording processing mode.');
+  if(deferProcessing!==undefined&&typeof deferProcessing!=='boolean')
+    throw new HttpsError('invalid-argument','Invalid recording receipt request.');
+  const matchId=identifier(request.data.matchId,'matchId'),gameId=identifier(request.data.gameId,'gameId');
+  const fileName=requiredText(request.data.fileName,'fileName',255);
+  if(!/\.(aoe2record|mgz)$/i.test(fileName))throw new HttpsError('invalid-argument','Choose an .aoe2record recording.');
+  const bytes=replayBytes(request.data.replayBase64),decodedAt=performance.now(),sourceHash=sha256(bytes);
+  const preflight=await readRecordingAuthority(matchId,gameId,actor,sourceHash);
+  const {match,game,existingSource}=preflight;
+  if(processingMode==='NATIVE_VALIDATION_V1'){
+    assertNativeValidationAllowed(process.env,actor.role,matchId,gameId);
+    await refreshNativePlayerProfiles(game);
+    return validateNativeRecording({db,bucket:getStorage().bucket(bucketName()),matchId,gameId,fileName,bytes,actor,receivedAt,
+      worker:()=>callNativeWorker(workerUrl(),fileName,request.data.replayBase64),
+      resolveMapping:(game,players)=>resolvePlayerMapping(game,players,false)});
+  }
+  const requiredNative=requiresNativeRecording(match,game);
+  const exact=exactNativeGame(process.env,matchId,gameId);
+  const isRetainedLegacy=existingSource.data()?.state==='READY'&&existingSource.data()?.ordinaryUploadVersion!==NATIVE_PLAYER_UPLOAD;
+  const ordinaryNative=!isRetainedLegacy&&(requiredNative||processingMode==='NATIVE_UPLOAD_V1'||
+    processingMode==='AUTO'&&process.env.AOF_NATIVE_PLAYER_UPLOAD==='recorded-events-v1'&&exact&&
+    /\.aoe2record$/i.test(fileName)&&!game.aiOpponent&&match.opponentKind!=='AI');
+  if(ordinaryNative){
+    if(!/\.aoe2record$/i.test(fileName))throw new HttpsError('invalid-argument','This Battle requires an AoE2 DE .aoe2record file.');
+    assertNativePlayerUploadAllowed(process.env,matchId,gameId,requiredNative);
+  }
+  if(existingSource.data()?.state!=='READY')workerUrl();
+  const mode=ordinaryNative?'NATIVE_UPLOAD_V1':'LEGACY';
+  const defer=deferProcessing===true||requiredNative&&!exact&&!isRetainedLegacy;
+  const original=defer?await saveNativeArtifact(getStorage().bucket(bucketName()),
+    ordinaryNative?'native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record':
+      'replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/original-recording',bytes,'application/octet-stream'):null;
+  const job=await beginRecordingSubmission(db,{matchId,gameId,actor,fileName,sourceHash,receivedAt,mode,original,preflight});
+  if(!job.lease)return job.receipt;
+  try {
+    return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,receivedAt,mode,lease:job.lease,
+      timings:{handlerStarted,authenticatedAt,decodedAt}});
+  } catch(error) {
+    await failRecordingSubmission(db,job.lease,recordingErrorMessage(error));
+    throw error;
+  }
+});
 
-    if(game.canonicalResult&&game.activeReplayStatisticsId!==localSourceHash&&!(actor.role==='ADMIN'&&game.activeResultDisputeId))throw new HttpsError("failed-precondition","Open a correction dispute before the Emperor replaces an accepted recording.");
-    const match=matchSnapshot.data()!;
-    assertRecordingBattleOpen(match,game);
-    const event=match.scoringSnapshot?.rules?.act==="WARMUP"&&!(match.playOpensAt instanceof Timestamp)&&match.eventId
-      ?(await db.collection(collections.events).doc(match.eventId).get()).data():undefined;
-    const window=matchPlayWindow(match,event);
-    assertMatchPlayOpened({playOpensAt:window.opensAt});
-    if(request.data.processingMode==='NATIVE_VALIDATION_V1'){
-      assertNativeValidationAllowed(process.env,actor.role,matchId,gameId);
-      await refreshNativePlayerProfiles(game);
-      return validateNativeRecording({db,bucket:getStorage().bucket(bucketName()),matchId,gameId,fileName,bytes,actor,receivedAt,
-        worker:()=>callNativeWorker(workerUrl(),fileName,request.data.replayBase64),
-        resolveMapping:(game,players)=>resolvePlayerMapping(game,players,false)});
-    }
-    const ordinaryNative=request.data.processingMode==='NATIVE_UPLOAD_V1'||
-      request.data.processingMode==='AUTO'&&process.env.AOF_NATIVE_PLAYER_UPLOAD==='recorded-events-v1'&&/\.aoe2record$/i.test(fileName)&&
-      !game.aiOpponent&&match.opponentKind!=='AI'&&
-      (process.env.AOF_NATIVE_PLAYER_UPLOAD_GAME_ALLOWLIST??'').split(',').map(s=>s.trim()).includes(matchId+'/'+gameId);
-    // Already published legacy/operator sources remain valid idempotent uploads;
-    // AUTO never converts them or repeats extraction.
+function recordingErrorMessage(error:unknown):string {
+  if(error instanceof HttpsError){
+    if(/Replay identity .*cannot be bound uniquely to this Game/.test(error.message))
+      return 'The players in the recording need the Emperor’s help. Ask the Emperor to verify the recording names, then upload the same original file again.';
+    if(error.code==='failed-precondition'||error.code==='permission-denied'||error.code==='invalid-argument')
+      return error.message;
+  }
+  return 'The recording could not be processed. Keep the original file and try again.';
+}
+
+export const getRecordingUpload=onCall<{matchId:string}>(callableOptions,async request=>{
+  const actor=await requireLeaguePlayer(request);
+  return currentRecordingSubmission(db,identifier(request.data.matchId,'matchId'),actor);
+});
+export const cancelRecordingUpload=onCall<{matchId:string;uploadId:string}>(callableOptions,async request=>{
+  const actor=await requireLeaguePlayer(request);
+  return currentRecordingSubmission(db,identifier(request.data.matchId,'matchId'),actor,identifier(request.data.uploadId,'uploadId'));
+});
+
+export const processRecordingUpload=onDocumentCreated({...recordingRuntime,retry:true,
+  document:'matches/{matchId}/games/{gameId}/recordingIngress/{uploadId}'},async event=>{
+  if(event.data?.data().modelVersion!==DEFERRED_RECORDING_INGRESS||event.data.data().state!=='RECEIVED')return;
+  await processReceivedRecording(event.data.ref);
+});
+
+export async function processReceivedRecording(ref:FirebaseFirestore.DocumentReference){
+  const claim=await claimRecordingSubmission(db,ref);
+  if(!claim)return;
+  const {record,lease}=claim;
+  const {matchId,gameId,actor,fileName,sourceHash,mode}=record;
+  try {
+    const bytes=await readImmutable(getStorage().bucket(bucketName()),record.original!,MAX_REPLAY_BYTES);
+    if(sha256(bytes)!==sourceHash)throw new HttpsError('data-loss','The stored original does not match the recording receipt.');
+    return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,mode,lease,receivedAt:record.receivedAt.toMillis()});
+  } catch(error) {
+    const retry=record.attempts<3&&(!(error instanceof HttpsError)||
+      ['aborted','deadline-exceeded','internal','unavailable','resource-exhausted'].includes(error.code));
+    const owned=await failRecordingSubmission(db,lease,recordingErrorMessage(error),retry);
+    if(retry&&owned)throw error;
+  }
+}
+
+async function processRecording(parameters:{
+  matchId:string;gameId:string;actor:RecordingActor;fileName:string;bytes:Buffer;sourceHash:string;receivedAt:number;
+  mode:'NATIVE_UPLOAD_V1'|'LEGACY';lease:RecordingIngressLease;
+  timings?:{handlerStarted:number;authenticatedAt:number;decodedAt:number};
+}){
+    const {matchId,gameId,actor,fileName,bytes,sourceHash:localSourceHash,receivedAt,mode,lease:ingress}=parameters;
+    const handlerStarted=parameters.timings?.handlerStarted??performance.now();
+    const authenticatedAt=parameters.timings?.authenticatedAt??handlerStarted;
+    const decodedAt=parameters.timings?.decodedAt??authenticatedAt;
+    const replayBase64=bytes.toString('base64');
+    const tracing=process.env.AOF_REPLAY_UPLOAD_PERF_TRACE==='1',traceStart=Date.now();
+    const trace:Record<string,number>={};
+    await db.runTransaction(tx=>readOwnedRecordingIngress(db,tx,matchId,gameId,actor,ingress));
+    const {match,game,window,existingSource,matchSnapshot,gameRef,sourceRef}=await readRecordingAuthority(matchId,gameId,actor,localSourceHash);
+    const ordinaryNative=mode==='NATIVE_UPLOAD_V1';
+    if(!ordinaryNative&&requiresNativeRecording(match,game)&&existingSource.data()?.state!=='READY')
+      throw new HttpsError('failed-precondition','This Battle requires native recording processing.');
     if(ordinaryNative&&!(existingSource.data()?.state==="READY"&&existingSource.data()?.ordinaryUploadVersion!==NATIVE_PLAYER_UPLOAD)){
-      const processorRevision=assertNativePlayerUploadAllowed(process.env,matchId,gameId);
+      const processorRevision=assertNativePlayerUploadAllowed(process.env,matchId,gameId,requiresNativeRecording(match,game));
       const diagnosticTraceId=nativeUploadDiagnosticTraceId(process.env);
       const nativeTimings:Record<string,number>|undefined=diagnosticTraceId?{
         nativeHandlerAuthenticationMs:authenticatedAt-handlerStarted,
         nativeHandlerInputValidationAndDecodeMs:decodedAt-authenticatedAt,
         nativeInitialAuthorityAndSelectionMs:performance.now()-decodedAt,
       }:undefined;
-      const input={db,bucket:getStorage().bucket(bucketName()),matchId,gameId,sourceHash:localSourceHash,actor,env:process.env,performanceTimings:nativeTimings};
+      const input={db,bucket:getStorage().bucket(bucketName()),matchId,gameId,sourceHash:localSourceHash,actor,env:process.env,performanceTimings:nativeTimings,ingress,receivedAt};
       let candidateId:string|undefined;
       let workerInvoked=false,status='FAILED',failureCode:string|undefined,validationTimings:unknown;
       try{
@@ -344,8 +412,9 @@ export const uploadReplay = onCall<UploadReplayInput>(
         const authority=await readNativePlayerAuthority({db,matchId,gameId,actor,sourceHash:localSourceHash});
         await refreshNativePlayerProfiles(authority.game);
         const started=performance.now();
-        const candidate=await validateNativeRecording({db,bucket:input.bucket,matchId,gameId,fileName,bytes,actor,receivedAt,ordinary:true,
-          worker:()=>{workerInvoked=true;return callNativeWorker(workerUrl(),fileName,request.data.replayBase64,
+        const candidate=await validateNativeRecording({db,bucket:input.bucket,matchId,gameId,fileName,bytes,actor,receivedAt,
+          ordinary:true,ingressLeaseExpiresAt:ingress.expiresAt,
+          worker:()=>{workerInvoked=true;return callNativeWorker(workerUrl(),fileName,replayBase64,
             diagnosticTraceId?{diagnosticTraceId}:{});},
           resolveMapping:(game,players)=>resolvePlayerMapping(game,players,false)});
         if(nativeTimings){
@@ -375,6 +444,12 @@ export const uploadReplay = onCall<UploadReplayInput>(
       }
     }
     if (existingSource.exists && existingSource.data()?.state === "READY") {
+      await db.runTransaction(async tx=>{
+        await readOwnedRecordingIngress(db,tx,matchId,gameId,actor,ingress);
+        const latest=await tx.get(sourceRef);
+        if(latest.data()?.state!=='READY')throw new HttpsError('aborted','The earlier recording changed.');
+        tx.update(ingress.ref,{state:'READY',finishedAt:Timestamp.now()});
+      });
       const resolution=game.activeReplayStatisticsId===localSourceHash?await resolveRecordingResult(matchId,gameId):null;
       return {
         success: true,
@@ -389,9 +464,8 @@ export const uploadReplay = onCall<UploadReplayInput>(
       };
     }
 
-    const ingress=await reserveLegacyRecordingIngress(db,matchId,gameId,actor,localSourceHash,{match,game,window});
     const workerStarted = Date.now();
-    const worker = await callWorker(fileName, request.data.replayBase64);
+    const worker = await callWorker(fileName,replayBase64);
     if (tracing) trace.workerHttpRoundTripMs = Date.now() - workerStarted;
     if (!/^[0-9a-f]{64}$/.test(worker.sourceHash) || worker.sourceHash !== localSourceHash) {
       throw new HttpsError("internal", "Replay worker source hash did not match the uploaded recording.");
@@ -473,7 +547,7 @@ export const uploadReplay = onCall<UploadReplayInput>(
           historicalSnapshotOnly: true,
         },
         playerMapping,opponentMapping,
-        timingQualification:match.timingPolicy&&window.closesAt&&Date.now()>=window.closesAt.toMillis()?"ADMIN_REVIEW_REQUIRED":"WITHIN_UPLOAD_WINDOW",
+        timingQualification:match.timingPolicy&&window.closesAt&&receivedAt>=window.closesAt.toMillis()?"ADMIN_REVIEW_REQUIRED":"WITHIN_UPLOAD_WINDOW",
         parser: {
           name: worker.parserName,
           version: worker.parserVersion,
@@ -545,5 +619,4 @@ export const uploadReplay = onCall<UploadReplayInput>(
       playerMapping,
       resultQualification: "UNRESOLVED",
     };
-  },
-);
+}

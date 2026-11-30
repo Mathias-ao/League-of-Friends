@@ -8,12 +8,16 @@ import {privateChronicleInteractionsEnabled} from '../domain/privateChronicleInt
 import {canBrowseLeague,isWarmupMatch,type AchievementSummary,type EventDetail,type LeagueSnapshot,type MatchDetail,type PlayerProfile} from '../domain/league';
 import type {PrivateChronicleInvitations} from '../domain/privateChronicleInteractions';
 import {useScheduleClock} from '../hooks/useScheduleClock';
+import {useTrackedRecordings} from '../hooks/useTrackedRecordings';
+import {receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {EventWarmupNote} from './EventWarmupNote';
 import type {ViewProps} from './App';
 
-export function FrontPageNotifications(props:Pick<ViewProps,'snapshot'|'repository'|'busy'|'openEvent'|'openMatch'|'enter'|'act'>&{openHonours:()=>void}){
+export function FrontPageNotifications(props:Pick<ViewProps,'snapshot'|'repository'|'busy'|'openEvent'|'openMatch'|'enter'|'act'|'refreshStandings'>&{openHonours:()=>void}){
  const {snapshot,repository,busy,openEvent,openMatch,openHonours,enter,act}=props;
- const now=useScheduleClock([...snapshot.events.flatMap(e=>[e.signupDeadlineAt,e.checkInOpensAt,e.checkInClosesAt,e.warmupOpensAt]),...snapshot.matches.flatMap(m=>[m.playOpensAt,m.playClosesAt])]);
+ const recordings=useTrackedRecordings(repository,snapshot.membership==='ACTIVE'?snapshot.viewer?.playerId:undefined,
+  ()=>props.refreshStandings?.());
+ const now=useScheduleClock([...snapshot.events.flatMap(e=>[e.signupDeadlineAt,e.checkInOpensAt,e.checkInClosesAt,e.warmupOpensAt,e.pendingWarmupChallenge?.deadlineAt]),...snapshot.matches.flatMap(m=>[m.playOpensAt,m.playClosesAt])]);
  const [extraData,setExtraData]=useState<{snapshot:LeagueSnapshot;ownerId:string;profile:PlayerProfile|null;details:MatchDetail[];invitations:PrivateChronicleInvitations|null}|null>(null);
  const [unseenHonours,setUnseenHonours]=useState<AchievementSummary[]>([]);
  const [refreshToken,setRefreshToken]=useState(0);
@@ -59,7 +63,14 @@ export function FrontPageNotifications(props:Pick<ViewProps,'snapshot'|'reposito
    ...chronicleActionNotices(snapshot,currentData.invitations),
    ...honourActionNotices(unseenHonours)
  ]:[];
- const notices=frontPageNotices(snapshot,now,extras);
+ const recordingNotices:FrontPageNotice[]=recordings.map(receipt=>({
+  id:'recording-upload:'+receipt.uploadId,kind:'recording',label:receiptText(receipt),title:receiptText(receipt),
+  context:snapshot.events.find(e=>e.eventId===snapshot.matches.find(match=>match.matchId===receipt.matchId)?.eventId)?.title??'Battle recording',
+  body:receipt.message??(receiptActive(receipt)?'Your recording is saved and processing continues in the background.':
+    receipt.state==='READY'?'The recording is available in your Battle.':'The Battle remains available for review.'),
+  action:'Open Battle',matchId:receipt.matchId,priority:3,
+ }));
+ const notices=frontPageNotices(snapshot,now,[...recordingNotices,...extras]);
  const [selected,setSelected]=useState<string|null>(null);
  const [receipts,setReceipts]=useState<{snapshot:LeagueSnapshot;events:EventDetail[]}|null>(null);
  useEffect(()=>{
@@ -80,6 +91,8 @@ export function FrontPageNotifications(props:Pick<ViewProps,'snapshot'|'reposito
  const chosen=notices.find(note=>note.id===selected);
  const run=(note:FrontPageNotice)=>{
   setSelected(null);
+  const recording=recordings.find(r=>'recording-upload:'+r.uploadId===note.id);
+  if(recording&&!receiptActive(recording)&&snapshot.viewer)trackRecordingUpload(repository,snapshot.viewer.playerId,recording.matchId,false);
   if(note.kind==='recognition'||note.kind==='chronicle')openHonours();
   else if(note.kind==='season')enter();
   else if(note.kind==='checkin')void act(()=>repository.checkIn(note.eventId!),'You are checked in. The muster will use your banner.');

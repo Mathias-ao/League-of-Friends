@@ -5,6 +5,7 @@ import {getFunctions,httpsCallable,connectFunctionsEmulator} from 'firebase/func
 import {connectFirestoreEmulator,doc,getFirestore,onSnapshot} from 'firebase/firestore';
 import {emptySnapshot,type LeagueRepository,type LeagueSnapshot,type Membership,type PlayerRecord,type EventRecord,type EventDetail,type MatchDetail,type PlayerProfile,type EmperorsFavorBatch,type ReplayUploadResult,type ReplayStatisticsResult,type ActiveNativeDetailRequest,type ActiveNativeDetailResult,type ActiveNativeBattleRecordQuery,type ActiveNativeBattleRecordResult,type SocialHistoryResponse,type PlayerChronicleResponse,type NativeValidationCandidateResult,type NativeE2eReview,type NativeE2ePublishRequest,type NativeE2ePublicationResult,type NativeE2eEnvironmentStatus} from '../domain/league';
 import {assertRecordingUploadFile} from '../domain/recordingUploadPolicy';
+import type {RecordingUploadReceipt} from '../domain/league';
 import {hostedSocialEnabled} from '../domain/hostedSocialProgression';
 import {isolatedStagingProject} from '../domain/stagingProject';
 import {gameplayPreviewEnabled,gameplayCandidatesEnabled} from '../domain/gameplayPreview';
@@ -86,13 +87,25 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   async assignUnpairedWarmup(eventId:string,opponentPlayerId:string,reason:string){await this.call('adminAssignUnpairedWarmup',{eventId,opponentPlayerId,reason,opponentAgreed:true});}
   async rejectUnresolvedEventMatch(matchId:string,reason:string){await this.call('adminRejectUnresolvedEventMatch',{matchId,reason});}
   async configureWarmups(eventId:string,map:string,aiDifficulty:string){await this.call('adminConfigureEventWarmups',{eventId,map,aiDifficulty});}
+  async challengeEventWarmup(eventId:string,requestId:string,selection:import('../domain/eventAdministration').EventWarmupChallengeInput){
+    await this.call('createEventWarmupChallenge',{eventId,requestId,...selection});
+  }
+  async respondEventWarmup(eventId:string,challengeId:string,response:'ACCEPT'|'DECLINE'){
+    await this.call('respondToEventWarmupChallenge',{eventId,challengeId,response});
+  }
+  async cancelEventWarmup(eventId:string,challengeId:string){
+    await this.call('cancelEventWarmupBattle',{eventId,challengeId,confirmUnplayed:true});
+  }
+  async adjustMainEventBattle(eventId:string,input:{matchId:string;requestId:string;removePlayerId:string;addPlayerId:string;reason:string;confirmUnplayed:true}){
+    await this.call('adminAdjustMainEventBattle',{eventId,...input});
+  }
   async challengeGuest(eventId:string,guestPlayerId:string){await this.call('challengeWarmupGuest',{eventId,guestPlayerId});}
   async respondGuest(eventId:string,challengeId:string,accept:boolean){await this.call('respondToWarmupGuest',{eventId,challengeId,accept});}
   async finaliseEvent(eventId:string,expectedRevision:number){await this.call('adminFinaliseEvent',{eventId,expectedRevision});}
-  async resolveUnplayedMatch(matchId:string,reason:string){await this.call('adminResolveUnplayedEventMatch',{matchId,reason});}
+  async resolveUnplayedMatch(matchId:string,reason:string,confirmUnplayed=false){await this.call('adminResolveUnplayedEventMatch',{matchId,reason,confirmUnplayed});}
   async verifyAIWarmup(matchId:string,sourceHash:string,reason:string){await this.call('adminVerifyAIWarmup',{matchId,sourceHash,reason,settingsVerified:true,playedWithinWindow:true});}
   async disputeAIWarmup(matchId:string,reason:string){await this.call('disputeAIWarmup',{matchId,reason});}
-  async reviewLateWarmup(matchId:string,gameId:string,submissionId:string,sourceHash:string,reason:string,rejectTimingEvidence=false){await this.call('adminResolveGameResult',{requestId:crypto.randomUUID(),matchId,gameId,submissionId,sourceHash,reason,playedWithinWindow:!rejectTimingEvidence,rejectTimingEvidence});}
+  async reviewLateWarmup(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence=false,requiresTimingReview=true){await this.call('adminResolveGameResult',{requestId:crypto.randomUUID(),matchId,gameId,submissionId,...(sourceHash?{sourceHash}:{}),reason,playedWithinWindow:requiresTimingReview&&!rejectTimingEvidence,rejectTimingEvidence});}
   async enterSeason(seasonId:string){await this.call('enterSeason',{seasonId});}
   async rsvp(eventId:string,rsvp:'YES'|'NO'){await this.call('setEventRsvp',{eventId,rsvp});}
   async checkIn(eventId:string){await this.call('checkInToEvent',{eventId});}
@@ -138,17 +151,23 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   }
   async stagingSubmitGameResult(matchId:string,gameId:string,outcome:{winnerTeam?:number;winnerPlayerId?:string;winnerPlayerIds?:string[]}){
     this.stagingE2eAllowed();
-    return this.call<{submissionId:string}>('submitGameResult',{matchId,gameId,...outcome});
+    return this.submitGameResult(matchId,gameId,outcome);
   }
   async stagingConfirmGameResult(matchId:string,gameId:string,submissionId:string){
     this.stagingE2eAllowed();
+    await this.confirmGameResult(matchId,gameId,submissionId);
+  }
+  submitGameResult(matchId:string,gameId:string,outcome:{winnerTeam?:number;winnerPlayerId?:string;winnerPlayerIds?:string[]}){
+    return this.call<{submissionId:string}>('submitGameResult',{matchId,gameId,...outcome});
+  }
+  async confirmGameResult(matchId:string,gameId:string,submissionId:string){
     await this.call('respondToGameResult',{matchId,gameId,submissionId,response:'CONFIRM'});
   }
   stagingNativeValidate(matchId:string,gameId:string,file:File):Promise<NativeValidationCandidateResult>{
     this.stagingE2eAllowed();
     return this.sendReplay<NativeValidationCandidateResult>(matchId,gameId,file,'NATIVE_VALIDATION_V1');
   }
-  private async sendReplay<T>(matchId:string,gameId:string,file:File,processingMode:'AUTO'|'LEGACY'|'NATIVE_VALIDATION_V1'):Promise<T>{
+  private async sendReplay<T>(matchId:string,gameId:string,file:File,processingMode:'AUTO'|'LEGACY'|'NATIVE_VALIDATION_V1',deferProcessing=false):Promise<T>{
     assertRecordingUploadFile(file.name,file.size,processingMode);
     const bytes=new Uint8Array(await file.arrayBuffer());
     let binary='';
@@ -156,12 +175,17 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
     const replayBase64=btoa(binary);
     return (await httpsCallable<unknown,T>(this.functions,'uploadReplay',{timeout:300000})({
-      matchId,gameId,fileName:file.name,replayBase64,processingMode
+      matchId,gameId,fileName:file.name,replayBase64,processingMode,...(deferProcessing?{deferProcessing}:{})
     })).data;
   }
-  async uploadReplay(matchId:string,gameId:string,file:File):Promise<ReplayUploadResult>{
-    // Server-owned rollout selects native ingestion; explicit LEGACY remains compatible.
-    return this.sendReplay<ReplayUploadResult>(matchId,gameId,file,'AUTO');
+  uploadReplay(matchId:string,gameId:string,file:File){
+    return this.sendReplay<RecordingUploadReceipt>(matchId,gameId,file,'AUTO',true);
+  }
+  recordingUploadStatus(matchId:string){
+    return this.call<RecordingUploadReceipt|null>('getRecordingUpload',{matchId});
+  }
+  cancelRecordingUpload(matchId:string,uploadId:string){
+    return this.call<RecordingUploadReceipt|null>('cancelRecordingUpload',{matchId,uploadId});
   }
   mySocialExperience(request:{matchId:string;gameId:string}){
     if(import.meta.env.VITE_AOF_INT_V1_PRIVATE_READS!=='source-v1'||!isolatedStagingProject(import.meta.env))

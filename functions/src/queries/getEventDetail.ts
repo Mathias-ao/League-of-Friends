@@ -10,6 +10,9 @@ import { callableOptions } from "../config/runtime.js";
 import { collections } from "../domain/collections.js";
 import type { CanonicalGameResult, MatchParticipant, Player } from "../domain/types.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
+import {PLAYER_WARMUP_MODEL} from '../engines/eventWarmupChallenge.js';
+import {warmupWindow} from '../services/eventTiming.js';
+import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
 
 interface EventDetailInput {
   eventId: string;
@@ -108,7 +111,22 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   const checkIn=checkInWindow(event);
   const [challenges,seasonMembers,slots,guests]=await Promise.all([eventRef.collection('warmupChallenges').get(),event.seasonId?db.collection('seasons').doc(event.seasonId).collection('participants').get():Promise.resolve(null),eventRef.collection('scoringSlots').get(),eventRef.collection('warmupGuests').get()]);
   const finalisation=actor.role==='ADMIN'?await readEventFinalisation(eventRef,event):null;
-  const invites=challenges.docs.filter(d=>d.data().guestPlayerId===actor.playerId||d.data().challengerPlayerId===actor.playerId||actor.role==='ADMIN').map(d=>({challengeId:d.id,...d.data(),challengerName:publicPlayer(d.data().challengerPlayerId,playersSnapshot.docs.find(p=>p.id===d.data().challengerPlayerId)?.data() as Player|undefined).steamName,guestName:publicPlayer(d.data().guestPlayerId,playersSnapshot.docs.find(p=>p.id===d.data().guestPlayerId)?.data() as Player|undefined).steamName,deadlineAt:iso(d.data().deadlineAt)}));
+  const playerWarmups=event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL;
+  const playWindow=playerWarmups?warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,(eventSnapshot.data()!).warmupClosesAt):null;
+  const now=Date.now();
+  const challengeOpen=!!playWindow&&['PUBLISHED','ACTIVE'].includes(event.status??'')&&now>=playWindow.opensAt.toMillis()&&now<playWindow.closesAt.toMillis();
+  const invites=challenges.docs
+    .filter(d=>d.data().guestPlayerId===actor.playerId||d.data().challengerPlayerId===actor.playerId||
+     d.data().participantIds?.includes(actor.playerId)||actor.role==='ADMIN')
+    .map(d=>{
+      const {challengerPlayerId,guestPlayerId,status,participantIds,acceptedPlayerIds,cancellationPlayerIds,deadlineAt,matchId,formatIndex}=d.data();
+      const name=(id:string)=>publicPlayer(id,playersSnapshot.docs.find(p=>p.id===id)?.data() as Player|undefined).steamName;
+      const expired=d.data().modelVersion===PLAYER_WARMUP_MODEL&&status==='PENDING'&&
+       (now>=deadlineAt.toMillis()||!challengeOpen);
+      return {challengeId:d.id,challengerPlayerId,guestPlayerId,status:expired?'EXPIRED':status,
+        participantIds:participantIds??[],acceptedPlayerIds:acceptedPlayerIds??[],cancellationPlayerIds:cancellationPlayerIds??[],
+        matchId:matchId??null,formatIndex:formatIndex??0,challengerName:name(challengerPlayerId),guestName:name(guestPlayerId),deadlineAt:iso(deadlineAt)};
+    });
   const eligibleGuestIds=event.warmupSchedule?.unpairedPlayerId===actor.playerId&&['GUEST_PENDING','ADMIN_REVIEW'].includes(event.warmupSchedule?.status)?playersSnapshot.docs.filter(d=>d.id!==actor.playerId&&d.data().membershipStatus==='ACTIVE').map(d=>d.id):[];
   const players = playerMap(playersSnapshot);
   const participantDocs = participantsSnapshot.docs.map((document) => ({
@@ -125,16 +143,23 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   ));
   const declined = participantDocs.filter((participant) => participant.data.rsvp === "NO");
   const rosterVisible = event.signupRosterVisibility !== "HIDDEN" || actor.role === "ADMIN";
+  const entered=new Set(seasonMembers?.docs.filter(d=>d.data().status==='ENTERED').map(d=>d.id));
+  const active=new Set(playersSnapshot.docs.filter(d=>d.data().membershipStatus==='ACTIVE').map(d=>d.id));
+  const opponentIds=rosterVisible?confirmed.map(p=>p.id):[...entered];
+  // Hidden-roster Events offer the Season directory without disclosing which
+  // entries signed up. The authority check runs when a challenge is submitted.
+  const eligibleOpponents=challengeOpen&&confirmed.some(p=>p.id===actor.playerId)&&entered.has(actor.playerId)?
+    opponentIds.filter(id=>id!==actor.playerId&&entered.has(id)&&active.has(id)).map(id=>publicPlayer(id,players.get(id))):[];
 
-  const matches = matchesSnapshot.docs
-    .map((document) => ({ id: document.id, data: document.data() as MatchDocument }))
+  const matches = (await Promise.all(matchesSnapshot.docs.map(async document=>({
+    id:document.id,data:document.data() as MatchDocument,winners:await readCurrentBattleWinners(document),
+  }))))
     .sort((left, right) => Number(left.data.matchNumber ?? Number.MAX_SAFE_INTEGER) - Number(right.data.matchNumber ?? Number.MAX_SAFE_INTEGER)
       || left.id.localeCompare(right.id))
-    .map(({ id: matchId, data: match }) => {
+    .map(({ id: matchId, data: match, winners }) => {
       const window=matchPlayWindow(match,event);
       const participants = Array.isArray(match.participants) ? match.participants : [];
-      const result = match.canonicalResult ?? null;
-      const winningPlayerIds = Array.isArray(result?.winningPlayerIds) ? result.winningPlayerIds : [];
+      const result = winners ? match.canonicalResult : null;
       return {
         matchId,replacementMatchId:match.replacementMatchId??null,opponentKind:match.opponentKind??"HUMAN",aiOpponent:match.aiOpponent??null,
         matchNumber: Number(match.matchNumber ?? 0),
@@ -145,6 +170,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
         playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),
         draftRequired: match.gameConfigSnapshot?.civilizations?.mode === "DRAFT",
         processingState: match.processingState ?? null,
+        officialWinningPlayerIds:winners,
         completedAt: iso(match.completedAt ?? match.firstCompletedAt),
         participants: participants.map((participant) => ({
           ...publicPlayer(participant.playerId, players.get(participant.playerId)),
@@ -156,7 +182,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
           source: result.source ?? null,
           winnerTeam: result.winnerTeam ?? null,
           winnerPlayerId: result.winnerPlayerId ?? null,
-          winners: winningPlayerIds.map((playerId) => publicPlayer(playerId, players.get(playerId))),
+          winners: winners!.map((playerId) => publicPlayer(playerId, players.get(playerId))),
         } : null,
       };
     });
@@ -196,7 +222,9 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       competitionStyle: event.competitionStyle ?? null,
       officialMatchIds: Array.isArray(event.officialMatchIds) ? event.officialMatchIds : [],
     },
-    warmup:{configured:!!event.warmupPolicy,schedule:event.warmupSchedule?{status:event.warmupSchedule.status,unpairedPlayerId:event.warmupSchedule.unpairedPlayerId??null}:null,aiDifficulty:event.warmupPolicy?.aiDifficulty??null,map:event.warmupPolicy?.gameConfig?.maps?.pool?.[0]??null,guestAcceptanceDeadlineAt:iso(event.warmupPolicy?.guestAcceptanceDeadlineAt),challenges:invites,eligibleGuests:eligibleGuestIds.map(id=>publicPlayer(id,players.get(id))),replacementGuests:actor.role==='ADMIN'?playersSnapshot.docs.filter(d=>d.data().membershipStatus==='ACTIVE').map(d=>publicPlayer(d.id,players.get(d.id))):[],isGuest:guests.docs.some(d=>d.id===actor.playerId)},
+    warmup:{configured:!!event.warmupPolicy,mode:playerWarmups?event.warmupPolicy.mode:null,
+      formats:playerWarmups?event.warmupPolicy.formats:[],challengeOpen,eligibleOpponents,
+      schedule:event.warmupSchedule?{status:event.warmupSchedule.status,unpairedPlayerId:event.warmupSchedule.unpairedPlayerId??null}:null,aiDifficulty:event.warmupPolicy?.aiDifficulty??null,map:event.warmupPolicy?.gameConfig?.maps?.pool?.[0]??null,guestAcceptanceDeadlineAt:iso(event.warmupPolicy?.guestAcceptanceDeadlineAt),challenges:invites,eligibleGuests:eligibleGuestIds.map(id=>publicPlayer(id,players.get(id))),replacementGuests:actor.role==='ADMIN'?playersSnapshot.docs.filter(d=>d.data().membershipStatus==='ACTIVE').map(d=>publicPlayer(d.id,players.get(d.id))):[],isGuest:guests.docs.some(d=>d.id===actor.playerId)},
     pairingPlan:plan?{planId:event.currentMatchPlanId,status:plan.status,pairingMode:plan.planningConfig?.pairingMode??"ELO_BALANCED",sittingOutPlayerIds:plan.sittingOutPlayerIds??[],matches:(plan.matches??[]).map((m:any)=>({...m,participants:m.participants.map((p:any)=>({...p,...publicPlayer(p.playerId,players.get(p.playerId))}))}))}:null,
     finalisation,
     ...(section==='essential'?{}:{roundoff:await readEventRoundoff(eventId,actor.playerId)}),

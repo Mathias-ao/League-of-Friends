@@ -9,6 +9,9 @@
 .battle-detail-header h3{font:500 1.35rem var(--serif);margin:4px 0 0;color:#e2d4b9}
 .battle-detail-header h3 small{font:400 .78rem Inter,sans-serif;color:#b1ac9f}
 .battle-detail-header .eyebrow{font-size:.64rem;color:#bba29f}
+.battle-detail-header.has-official-result{border-bottom:1px solid #9a754357;padding:5px 0 16px}
+.battle-detail-header.has-official-result h3{color:#f7d998;font-size:clamp(1.35rem,3vw,2.1rem);overflow-wrap:anywhere}
+.battle-points-pending{margin:6px 0 0;color:#d9c7ab;font-size:.81rem}
 .battle-game-picker{display:flex;align-items:center;gap:12px;font-size:.78rem;color:#bba29f;margin-bottom:14px}
 .battle-game-picker select{max-width:100%;padding:8px 12px;background:#2a1c1e;border:1px solid #755055;color:#dfd8ca}
 .battle-details button:focus-visible,.battle-details summary:focus-visible,.battle-overlay button:focus-visible,.battle-overlay select:focus-visible{outline:2px solid #e0b97b;outline-offset:3px}

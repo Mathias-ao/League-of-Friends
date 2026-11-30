@@ -237,6 +237,21 @@ test('withdrawn collector source stays incomplete while the hosted policy path r
     derive:async()=>assert.fail('must not run')}),e=>e.code==='failed-precondition');
 });
 
+test('draft and cancelled challenges do not suppress a verified player history',async()=>{
+  const f=await hostedReady(),match=f.rows.get('matches/m'),game=f.rows.get('matches/m/games/g');
+  for(const [index,status] of ['PROPOSED','CANCELLED','READY'].entries()){
+    const root='matches/uncharged'+index;
+    f.rows.set(root,{...match,status,canonicalResult:null});
+    f.rows.set(root+'/games/g',{players:game.players,gameNumber:1,status:'READY'});
+  }
+  const current=await collectMyCurrentBattleHistory({...f.input,maxOwnGames:1});
+  assert.equal(current.coverage.ownGames,1);
+  assert.equal(current.coverage.currentSources,1);
+  assert.deepEqual(current.pending,[]);
+  f.rows.get('matches/uncharged2/games/g').activeReplayStatisticsId='a'.repeat(64);
+  await assert.rejects(current.revalidate(),e=>e.code==='aborted');
+});
+
 test('source or archived approval changed after collection aborts instead of returning cached private values',async()=>{
   for(const change of [f=>f.rows.set(HOSTED_POLICY_PATH,{...approval(),status:'REVOKED'}),
     f=>f.rows.get(f.sourcePath).state='WITHDRAWN',f=>f.rows.get('authLinks/owner').playerId='p2']){

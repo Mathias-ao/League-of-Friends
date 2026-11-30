@@ -266,6 +266,10 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
       };
     })
     ;
+  const represented=new Set(standingRows.map(row=>row.playerId));
+  for(const [playerId,record] of competitionRecords)if(!represented.has(playerId))
+    standingRows.push({...publicPlayer(playerId,players.get(playerId)),leaguePoints:0,
+      mainEventWins:0,warmupWins:0,mainEventsPlayed:0,warmupsPlayed:0,...record});
   const orderedStandings=maskUnavailableSeasonAwards(standingRows,
     scoringMatchesSnapshot.docs.map(document=>({matchId:document.id,...document.data()})),
     pointLedgerSnapshot.docs.map(document=>document.data()));

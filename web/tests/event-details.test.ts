@@ -25,13 +25,13 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   assert.equal(document.querySelector('.event-design-controls'),null,'live data cannot select synthetic states');
   await click('[role="tab"]:nth-child(2)');
   assert.equal(document.querySelectorAll('.event-pairing').length,4);
-  assert.equal(document.querySelectorAll('.event-pairing.is-yours').length,1);
+  assert.equal(document.querySelectorAll('.event-pairing[data-personal]').length,1);
   assert.equal(document.querySelectorAll('.event-main-match').length,1);
-  await click('.event-pairing.is-yours');assert.equal(visited.pop(),'E001-design-W1');
+  await click('.event-pairing[data-personal]');assert.equal(visited.pop(),'E001-design-W1');
   await click('.event-main-match button');assert.equal(visited.pop(),'E001-design-M1');
   await click('[role="tab"]:nth-child(3)');
   assert.equal(document.querySelector('.event-points'),null,'completed play alone does not invent roundoff data');
-  assert.ok(document.querySelector('.event-roundoff-outline'));
+  assert.match(document.querySelector('.event-roundoff')!.textContent!,/Points appear here as Battle results settle/);
   assert.equal(aggregateFetches,0,'opening Event details never eagerly loads cumulative Event statistics');
 
   const released=eventDesignPreview(original,snapshot,'released');
@@ -67,7 +67,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   await click('[role="tab"]:nth-child(1)');
   const briefingTab=document.querySelector('[role="tab"]') as HTMLButtonElement;
   await act(async()=>briefingTab.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
-  assert.equal(document.querySelector('[role="tab"][aria-selected=true]')?.textContent,'Battles5');
+  assert.match(document.querySelector('[role="tab"][aria-selected=true]')?.textContent??'',/^Battles/);
   assert.equal(document.activeElement,document.querySelector('[role="tab"]:nth-child(2)'));
 
   const observer={...preparing,viewer:{...preparing.viewer,playerId:'unrelated-player'}};

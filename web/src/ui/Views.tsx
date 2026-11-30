@@ -13,9 +13,10 @@ import type {GameStatistics} from '../domain/statistics';
 import {AIWarmupReview,LateWarmupReview} from './EventLifecycle';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import {formatLeaguePoints} from "../domain/seasonPoints";
+import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,BookOpen,Users,Crown,Check,Search,Shield,Upload,X} from 'lucide-react';
-import {isWarmupMatch,isMainEventMatch,LeagueEvent,LeagueService,currentLeagueEvent,formatName,isBattleOpen,isLombardia,type EventDetail,type MatchDetail,type PlayerProfile} from '../domain/league';
+import {isWarmupMatch,isMainEventMatch,LeagueEvent,LeagueService,currentLeagueEvent,formatName,isBattleOpen,isLombardia,type EventDetail,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
 import {plannedEvents,lombardia} from '../data/content';
 import {civilizationById,civilizationName} from '../data/civilizations';
 import {Avatar,DateLabel,Empty,Sigil} from './Primitives';
@@ -195,49 +196,120 @@ function BattleOrdersDialog({data,game,onClose}:{data:MatchDetail;game:MatchDeta
 
 
 function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compact=false,droppedFile,processed=false,admin=false}:{admin?:boolean;processed?:boolean;compact?:boolean;droppedFile?:{gameId:string;file:File}|null;onViewStatistics?:()=>void;data:MatchDetail;game:MatchDetail['games'][number];repository:ViewProps['repository'];onUpdated:()=>void}){
-  const [file,setFile]=useState<File|null>(null),inputRef=useRef<HTMLInputElement>(null),uploading=useRef(false);
-  const [processing,setProcessing]=useState(false);
+  const inputRef=useRef<HTMLInputElement>(null),uploading=useRef(false),lastReady=useRef<string|null>(null);
+  const actionRevision=useRef(0),submittedId=useRef<string|null>(null);
+  const unknownSince=useRef<number|null>(null);
+  const update=useRef(onUpdated);update.current=onUpdated;
+  const [receipt,setReceipt]=useState<RecordingUploadReceipt|null>(null);
+  const [sending,setSending]=useState(false),[checking,setChecking]=useState(false),[cancelling,setCancelling]=useState(false);
   const [error,setError]=useState('');
+  const [selectedRecording,setSelectedRecording]=useState<File|null>(null);
   const now=useScheduleClock([data.match.playOpensAt]);
   const playLocked=!!data.match.playOpensAt&&Date.parse(data.match.playOpensAt)>now;
   const ready=processed||game.replay?.statisticsState==='READY'&&!!game.replay.statisticsId;
   const recordingClosed=['CANCELLED','VOID'].includes(game.status)||data.match.status==='CANCELLED';
   const canUpload=!game.result&&(data.viewer.isParticipant||admin)||ready&&admin&&game.resultDisputeOpen;
-  const analyze=async(recording=file)=>{
-    if(!recording||uploading.current)return;
+  const {matchId}=data.match;
+  const playerId=data.viewer.playerId;
+  const mayRead=data.viewer.isParticipant||admin;
+  const active=receiptActive(receipt);
+  const waiting=sending||checking||active||cancelling;
+  useEffect(()=>{
+    if(!mayRead||!repository.recordingUploadStatus)return;
+    let mounted=true;
+    const check=()=>{
+      const revision=actionRevision.current;
+      void readRecordingUpload(repository,matchId).then(status=>{
+        if(!mounted||revision!==actionRevision.current)return;
+        if(unknownSince.current!==null){
+          const started=unknownSince.current;
+          if(!receiptActive(status)&&(!status||status.receivedAt<started-1000)){
+            if(Date.now()-started<10_000)return;
+            setError('No new recording receipt appeared. You can try the same original recording again.');
+            status=null;
+          }
+          unknownSince.current=null;
+        }
+        setReceipt(status);setChecking(false);
+      }).catch(()=>{});
+    };
+    check();
+    const interval=window.setInterval(check,active||checking||sending?2500:12000);
+    return()=>{mounted=false;window.clearInterval(interval);};
+  },[active,checking,matchId,mayRead,repository,sending]);
+  useEffect(()=>{
+    if(receipt?.state!=='READY'||receipt.gameId!==game.gameId||lastReady.current===receipt.uploadId)return;
+    lastReady.current=receipt.uploadId;
+    if(!ready||submittedId.current===receipt.uploadId)update.current();
+  },[receipt,game.gameId,ready]);
+  const analyze=async(recording:File)=>{
+    if(uploading.current||waiting)return;
     if(recordingClosed){setError('This Battle is cancelled. Recording upload is closed.');return;}
     if(playLocked||!canUpload){setError(playLocked?'The play window has not opened.':'Recording replacement requires an unresolved result or authorized correction review.');return;}
-    if(!/\.(aoe2record|mgz)$/i.test(recording.name)||recording.size===0){setError('Choose or drop one non-empty .aoe2record file.');return;}
-    uploading.current=true;setFile(recording);
-    setProcessing(true);setError('');
+    if(!/\.(aoe2record|mgz)$/i.test(recording.name)||!recording.size){setError('Choose or drop one non-empty .aoe2record file.');return;}
+    const started=Date.now();
+    actionRevision.current++;uploading.current=true;setSending(true);setError('');setSelectedRecording(recording);
+    trackRecordingUpload(repository,playerId,matchId);
     try{
-      await repository.uploadReplay(data.match.matchId,game.gameId,recording);
-      onUpdated();
-    }catch(e){
-      const message=e instanceof Error?e.message:'Replay processing failed.';
-      setError(/Replay identity .*cannot be bound uniquely to this Game/.test(message)?message+' Ask the Emperor to open this Battle’s Emperor · Battle controls → Resolve recording names and verify the starters. After the binding is saved, upload this same original recording again.':message);
-    }
-    finally{uploading.current=false;setProcessing(false);}
+      const result=await repository.uploadReplay(matchId,game.gameId,recording);
+      if('uploadId' in result){
+        submittedId.current=result.uploadId;setReceipt(result);
+        trackRecordingUpload(repository,playerId,matchId,true,result.receivedAt);
+      }
+      else{trackRecordingUpload(repository,playerId,matchId,false);update.current();}
+    }catch(cause){
+      const code=typeof cause==='object'&&cause&&'code' in cause?String(cause.code):'';
+      const mayHaveReceived=['functions/unavailable','functions/unknown','functions/deadline-exceeded','functions/cancelled','functions/internal','functions/already-exists','functions/aborted'].includes(code)||cause instanceof TypeError;
+      if(mayHaveReceived&&repository.recordingUploadStatus){
+        unknownSince.current=started;
+        setChecking(true);
+      }else{
+        trackRecordingUpload(repository,playerId,matchId,false);
+        const message=cause instanceof Error?cause.message:'Recording upload failed.';
+        setError(/Replay identity .*cannot be bound uniquely to this Game/.test(message)
+          ?message+' Ask the Emperor to verify the recording names, then upload the same original recording again.':message);
+      }
+    }finally{actionRevision.current++;uploading.current=false;setSending(false);}
   };
   useEffect(()=>{if(droppedFile)void analyze(droppedFile.file);},[droppedFile]);
-  if(compact)return <div className="battle-recording-action">
-    {ready&&<span className="battle-recording-ready"><Check size={14}/>Recording processed</span>}
-    {canUpload?<><button className="battle-upload-button" disabled={processing||playLocked||recordingClosed} onClick={()=>inputRef.current?.click()}><Upload size={15}/>{processing?'Processing recording…':ready?game.resultDisputeOpen?'Replace disputed recording':'Replace unresolved recording':'Upload recording'}</button><input ref={inputRef} type="file" aria-label="Choose Battle recording" hidden accept=".aoe2record,.mgz" disabled={processing||playLocked||recordingClosed} onChange={event=>{const recording=event.target.files?.[0];if(recording)void analyze(recording);event.target.value='';}}/></>:!ready&&<span className="battle-recording-pending">Recording pending</span>}
-    {processing&&<small role="status">Extracting Battle statistics…</small>}
-    {!processing&&file&&<small>{file.name}</small>}
-    {error&&<p role="alert">{error}</p>}
+  const cancel=async()=>{
+    if(!receipt?.canCancel||!repository.cancelRecordingUpload)return;
+    actionRevision.current++;setCancelling(true);setError('');
+    try{setReceipt(await repository.cancelRecordingUpload(matchId,receipt.uploadId));}
+    catch{setError('Cancellation could not be confirmed. Checking the current upload.');setChecking(true);}
+    finally{actionRevision.current++;setCancelling(false);}
+  };
+  const progress=sending?'Sending recording…':checking?'Checking for a receipt…':
+    receipt&&(active||receipt.gameId===game.gameId)?receiptText(receipt):null;
+  const title=ready?game.resultDisputeOpen?'Replace disputed recording':'Replace unresolved recording':'Upload recording';
+  const controls=<div className={compact?'battle-recording-action':'replay-upload-form'}>
+    {ready&&(!progress||progress==='Recording processed')&&<span className="battle-recording-ready"><Check size={14}/>Recording processed</span>}
+    {canUpload&&<><button className={compact?'battle-upload-button':'primary'} disabled={waiting||playLocked||recordingClosed}
+      onClick={()=>{
+        const uid=repository.currentAuthUid?.();
+        void chooseRecording(window,()=>inputRef.current?.click()).then(file=>{
+          if(file&&uid===repository.currentAuthUid?.())void analyze(file);
+        });
+      }}>
+      <Upload size={15}/>{title}</button>
+      <input ref={inputRef} type="file" aria-label="Choose Battle recording" hidden accept=".aoe2record,.mgz"
+        disabled={waiting||playLocked||recordingClosed} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void analyze(file);}}/>
+    </>}
+    {progress&&(!ready||progress!=='Recording processed')&&<small role="status">{progress}</small>}
+    {selectedRecording&&(waiting||error||receipt?.state==='FAILED')&&<small>{selectedRecording.name}</small>}
+    {active&&receipt?.canCancel&&repository.cancelRecordingUpload&&<button type="button" className="text-button" disabled={cancelling} onClick={()=>void cancel()}>Cancel upload</button>}
+    {selectedRecording&&canUpload&&!waiting&&!recordingClosed&&(error||receipt?.state==='FAILED')&&
+      <button type="button" className="text-button" onClick={()=>void analyze(selectedRecording)}>Retry same recording</button>}
+    {(error||receipt?.state==='FAILED'&&receipt.gameId===game.gameId)&&<p role="alert">{error||receipt?.message}</p>}
   </div>;
+  if(compact)return controls;
   return <section className={'replay-conclusion '+(ready?'ready':'')}>
-    <div className="replay-conclusion-heading">{ready?<AofSeal variant="mark" tone="ceremonial" size={34} className="replay-ready-seal"/>:<Upload size={24}/>}<div><span className="eyebrow">BATTLE CONCLUSION</span><strong>{ready?'Recording processed':data.viewer.isParticipant?'Submit the recording':'Recording pending'}</strong><p>{ready?'Validated recording outcomes become official results and feed Event points. Evidence that needs review remains with the Emperor.':playLocked?<>This Battle opens <DateLabel value={data.match.playOpensAt}/>. Arrange a time with your opponent once the window opens.</>:'Choose one .aoe2record. Age of Friends will decode it and calculate Battle Statistics.'}</p></div></div>
-    {canUpload&&<div className="replay-upload-form">
-      <label className="replay-file-picker">Choose .aoe2record<input type="file" accept=".aoe2record,.mgz" disabled={processing||playLocked||recordingClosed} onChange={event=>setFile(event.target.files?.[0]??null)}/></label>
-      {file&&<div className="replay-file-selected"><strong>{file.name}</strong><span>{(file.size/1024/1024).toFixed(2)} MB</span></div>}
-      <button className="primary" disabled={!file||processing||playLocked} onClick={()=>void analyze()}>{processing?'Analyzing battle…':ready?game.resultDisputeOpen?'Replace disputed recording':'Replace unresolved recording':'Submit recording and result'}</button>
-      {processing&&<div className="replay-processing" role="status"><AofSeal variant="simple" tone="quiet" size={58} animate/><p>Reading recording · building canonical evidence · calculating statistics…</p></div>}
-    </div>}
+    <div className="replay-conclusion-heading"><Upload size={22}/><div><strong>Battle recording</strong>
+      {playLocked&&<p>This Battle opens <DateLabel value={data.match.playOpensAt}/>.</p>}
+    </div></div>
+    {controls}
     {game.outcomeQualification?.state==='PENDING_ADMIN_REVIEW'&&!game.result&&<p role="status">Emperor review needed: {game.outcomeQualification.reason}</p>}
     {ready&&<button className="primary" onClick={()=>onViewStatistics?onViewStatistics():document.getElementById('battle-statistics')?.scrollIntoView({behavior:'smooth'})}>View Battle statistics<ArrowRight size={16}/></button>}
-    {error&&<div className="alert" role="alert">{error}</div>}
   </section>;
 }
 
@@ -334,7 +406,7 @@ export function MatchDialog({data,snapshot,busy,repository,act,onUpdated,gameId,
         </>}
         {compact&&draft?.status==='COMPLETED'&&!finished&&snapshot.viewer?.role==='ADMIN'&&<details className="battle-draft-recovery"><summary>Emperor · Draft recovery</summary><form className="form" onSubmit={async event=>{event.preventDefault();if(await act(()=>repository.resetCivilizationDraft(data.match.matchId,game.gameId,resetReason.trim(),rerollDraft),'The civilization muster has been reset.')){setResetReason('');setRerollDraft(false);onUpdated();}}}><label>Reason<textarea required maxLength={1000} value={resetReason} onChange={event=>setResetReason(event.target.value)}/></label><label><input type="checkbox" checked={rerollDraft} onChange={event=>setRerollDraft(event.target.checked)}/>Reroll the draft order</label><button disabled={busy||!resetReason.trim()}>Reset / reroll draft</button></form></details>}
         {draft?.status==='COMPLETED'?<details className="draft-record-details"><summary><span><strong>View draft record</strong><small>Pick order, draft rules and administrator recovery</small></span><span className="quiet-badge">{draft.selections.length} / {draft.turns.length} CHOSEN</span></summary>{draftPanel}</details>:draftPanel}
-        {draft?.status!=='ACTIVE'&&<div className={'battle-roster '+(new Set(game.players.map(player=>player.team??null)).size===2?'two-sides':'')}>{[...new Set(game.players.map(player=>player.team??null))].map(team=><section className="battle-roster-side" key={String(team)}><span className="eyebrow">{team==null?'THE FIELD':'SIDE '+team}</span><div className="game-players">{game.players.filter(player=>(player.team??null)===team).map(player=><div key={player.playerId}><Avatar player={player}/><span><strong>{player.steamName}</strong><small>{player.civilization?civilizationName(player.civilization):recordedGame?.players.find(row=>row.playerId===player.playerId)?.civilization??'Civilization unavailable'}</small>{recordedGame&&<span className="battle-player-reading"><small><b>Opening</b>{recordedGame.players.find(row=>row.playerId===player.playerId)?.opening??'Unclassified'}</small><small><b>Main unit · most queued</b>{recordedGame.players.find(row=>row.playerId===player.playerId)?.mainUnit??'Unavailable'}</small></span>}</span>{!game.resultDisputeOpen&&game.result?.winningPlayerIds.includes(player.playerId)&&<span className="gold battle-winner">Winner</span>}</div>)}</div></section>)}{data.match.opponentKind==='AI'&&<section className="battle-roster-side battle-ai-side"><span className="eyebrow">AI OPPONENT</span><strong>Age of Empires II AI</strong><small>{data.match.aiOpponent?.difficulty??'Announced difficulty'}</small></section>}</div>}<p className={game.resultDisputeOpen?'disputed':'muted'}>{game.resultDisputeOpen?'Result under correction review.':data.match.opponentKind==='AI'&&data.match.status==='COMPLETED'?'AI participation verified':game.result?'Final result · Revision '+game.result.revision:draft?.status==='COMPLETED'?'Battle awaiting a qualified result.':'Awaiting a qualified result.'}</p>
+        {draft?.status!=='ACTIVE'&&<div className={'battle-roster '+(new Set(game.players.map(player=>player.team??null)).size===2?'two-sides':'')}>{[...new Set(game.players.map(player=>player.team??null))].map(team=><section className="battle-roster-side" key={String(team)}><span className="eyebrow">{team==null?'THE FIELD':'SIDE '+team}</span><div className="game-players">{game.players.filter(player=>(player.team??null)===team).map(player=><div key={player.playerId}><Avatar player={player}/><span><strong>{player.steamName}</strong><small>{player.civilization?civilizationName(player.civilization):recordedGame?.players.find(row=>row.playerId===player.playerId)?.civilization??'Civilization unavailable'}</small>{recordedGame&&<span className="battle-player-reading"><small><b>Opening</b>{recordedGame.players.find(row=>row.playerId===player.playerId)?.opening??'Unclassified'}</small><small><b>Main unit · most queued</b>{recordedGame.players.find(row=>row.playerId===player.playerId)?.mainUnit??'Unavailable'}</small></span>}</span>{!game.resultDisputeOpen&&(game.officialWinningPlayerIds===undefined?game.result?.winningPlayerIds:game.officialWinningPlayerIds)?.includes(player.playerId)&&<span className="gold battle-winner">Winner</span>}</div>)}</div></section>)}{data.match.opponentKind==='AI'&&<section className="battle-roster-side battle-ai-side"><span className="eyebrow">AI OPPONENT</span><strong>Age of Empires II AI</strong><small>{data.match.aiOpponent?.difficulty??'Announced difficulty'}</small></section>}</div>}<p className={game.resultDisputeOpen?'disputed':'muted'}>{game.resultDisputeOpen?'Result under correction review.':data.match.opponentKind==='AI'&&data.match.status==='COMPLETED'?'AI participation verified':(game.officialWinningPlayerIds===undefined?game.result?.winningPlayerIds:game.officialWinningPlayerIds)?.length?'Official result':draft?.status==='COMPLETED'?'Battle awaiting a qualified result.':'Awaiting a qualified result.'}</p>
         {dispute===game.gameId&&<BattleOverlay title="Dispute result" onClose={()=>setDispute(null)}>{disputeError&&<p className="alert" role="alert">{disputeError}</p>}<form className="form dispute-form" onSubmit={async e=>{e.preventDefault();setDisputeError('');try{if(await act(()=>repository.dispute(data.match.matchId,game.gameId,category,reason.trim()),'Dispute submitted for review.')){setDispute(null);onUpdated();}else setDisputeError('The dispute could not be submitted. Try again.');}catch(error){setDisputeError(error instanceof Error?error.message:'The dispute could not be submitted.');}}}><label>What needs correcting?<select value={category} onChange={e=>setCategory(e.target.value)}><option value="WRONG_RESULT">Wrong result</option><option value="WRONG_REPLAY">Wrong replay</option><option value="PLAYER_MISMATCH">Player mismatch</option><option value="OTHER">Other</option></select></label><label>Reason<textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label><button className="primary" disabled={busy||!reason.trim()}>Submit dispute</button></form></BattleOverlay>}
         {snapshot.viewer?.role==='ADMIN'&&data.match.opponentKind!=='AI'&&<EmperorBattleControls data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>}
         {compact&&game.outcomeQualification?.state==='PENDING_ADMIN_REVIEW'&&!game.result&&<p role="status">Emperor review needed: {game.outcomeQualification.reason}</p>}
