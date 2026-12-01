@@ -8,8 +8,9 @@ import {
   attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,failRecordingSubmission,readOwnedRecordingIngress,
 } from '../lib/services/recordingIngress.js';
 import {assertNativePlayerUploadAllowed,requiresNativeRecording} from '../lib/engines/nativePlayerUpload.js';
-import {uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
+import {processRecordingUpload,uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
 import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
+import {decodeRecordingReceiptEvent} from '../lib/services/recordingReceiptEvent.js';
 import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 
 const actor={authUid:'uid-a',playerId:'a',role:'PLAYER'};
@@ -91,6 +92,8 @@ test('durable receipts survive another read, coalesce the same upload and protec
   assert.equal(lease,null);
   assert.equal(receipt.state,'RECEIVED');
   assert.equal((await currentRecordingSubmission(db,matchId,actor)).uploadId,receipt.uploadId);
+  assert.equal((await currentRecordingSubmission(db,matchId,actor)).fileName,'original.aoe2record');
+  assert.equal((await currentRecordingSubmission(db,matchId,opponent)).fileName,undefined);
   assert.equal((await begin()).receipt.uploadId,receipt.uploadId);
   await assert.rejects(()=>begin('b'.repeat(64)),e=>e.code==='already-exists');
   await assert.rejects(()=>currentRecordingSubmission(db,matchId,outsider),e=>e.code==='permission-denied');
@@ -102,6 +105,43 @@ test('durable receipts survive another read, coalesce the same upload and protec
   await assert.rejects(()=>db.runTransaction(tx=>readOwnedRecordingIngress(db,tx,matchId,gameId,actor,claimed.lease)),e=>e.code==='aborted');
   assert.equal(await failRecordingSubmission(db,claimed.lease,'old worker'),false);
   assert.notEqual((await begin()).receipt.uploadId,receipt.uploadId);
+});
+
+test('receipt transport restores the scoped Firestore CloudEvent and keeps its protobuf bytes',()=>{
+  const project='age-of-friends-staging-eu';
+  const env={GCLOUD_PROJECT:project,FUNCTION_REGION:'europe-west1'};
+  const document='matches/battle/games/G1/recordingIngress/receipt-1';
+  const raw={id:'internal-event',type:'google.cloud.pubsub.topic.v1.messagePublished',data:{message:{
+    attributes:{'ce-id':'firestore-event','ce-specversion':'1.0','ce-type':'google.cloud.firestore.document.v1.updated',
+      'ce-source':`//firestore.googleapis.com/projects/${project}/databases/(default)`,
+      'ce-project':project,'ce-location':'europe-west1','ce-database':'(default)','ce-namespace':'(default)',
+      'ce-document':document,'ce-subject':`documents/${document}`,'ce-datacontenttype':'application/protobuf',
+      'ce-dataschema':'schema','ce-time':'2026-12-01T00:00:00Z'},
+    data:'AAEC/w==',
+  }}};
+  const restored=decodeRecordingReceiptEvent(raw,env);
+  assert.equal(restored.id,'firestore-event');
+  assert.equal(restored.document,document);
+  assert.equal(restored.dataschema,'schema');
+  assert.deepEqual(restored.data,Buffer.from([0,1,2,255]));
+  assert.equal(decodeRecordingReceiptEvent(restored,env),restored);
+  assert.throws(()=>decodeRecordingReceiptEvent(raw,{...env,GCLOUD_PROJECT:'other'}),/Unrecognized recording receipt/);
+  raw.data.message.attributes['ce-subject']='documents/matches/another';
+  assert.throws(()=>decodeRecordingReceiptEvent(raw,env),/Invalid Firestore recording receipt/);
+});
+
+test('a received post-update snapshot is claimed even without the previous receipt state',async t=>{
+  const {rows,begin,ref}=fixture();
+  const {receipt}=await begin();
+  const row=ref(receipt.uploadId);
+  t.mock.method(getStorage(),'bucket',()=>({file:()=>({
+    getMetadata:async()=>[{generation:'1',size:'1024'}],
+    download:async()=>[Buffer.alloc(1024)],
+  })}));
+  const after={ref:row,data:()=>rows.get(row.path)};
+  await processRecordingUpload.run({data:{before:{data:()=>undefined},after}});
+  assert.equal(rows.get(row.path).attempts,1);
+  assert.equal(rows.get(row.path).state,'FAILED');
 });
 
 test('expired and transient work is reclaimed without authorizing the previous lease',async()=>{

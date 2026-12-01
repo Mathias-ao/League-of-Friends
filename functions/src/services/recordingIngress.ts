@@ -42,8 +42,9 @@ const pointer=(db:Firestore,matchId:string)=>db.collection('matches').doc(matchI
 const receiptRef=(db:Firestore,matchId:string,gameId:string,id:string)=>db.collection('matches').doc(matchId)
   .collection('games').doc(gameId).collection('recordingIngress').doc(id);
 function receipt(id:string,record:RecordingSubmission,actor:RecordingActor){
+  const ownsUpload=actor.role==='ADMIN'||actor.authUid===record.actorUid;
   return {success:true,uploadId:id,matchId:record.matchId,gameId:record.gameId,state:record.state,
-    receivedAt:record.receivedAt.toMillis(),canCancel:active(record)&&(actor.role==='ADMIN'||actor.authUid===record.actorUid),
+    receivedAt:record.receivedAt.toMillis(),...(ownsUpload?{fileName:record.fileName}:{}),canCancel:active(record)&&ownsUpload,
     message:record.message??null};
 }
 

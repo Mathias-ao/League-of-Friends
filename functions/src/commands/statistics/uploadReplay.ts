@@ -14,6 +14,7 @@ import { GoogleAuth } from "google-auth-library";
 import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
+import {decodeRecordingReceiptEvent} from '../../services/recordingReceiptEvent.js';
 import { requireLeaguePlayer } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
 import { collections } from "../../domain/collections.js";
@@ -359,12 +360,22 @@ export const cancelRecordingUpload=onCall<{matchId:string;uploadId:string}>(call
   return currentRecordingSubmission(db,identifier(request.data.matchId,'matchId'),actor,identifier(request.data.uploadId,'uploadId'));
 });
 
-export const processRecordingUpload=onDocumentUpdated({...recordingRuntime,retry:true,
+const recordingUploadTrigger=onDocumentUpdated({...recordingRuntime,retry:true,
   document:'matches/{matchId}/games/{gameId}/recordingIngress/{uploadId}'},async event=>{
-  const before=event.data?.before.data(),after=event.data?.after;
-  if(before?.state!=='RECEIVING'||after?.data().modelVersion!==DEFERRED_RECORDING_INGRESS||after.data().state!=='RECEIVED')return;
+  const after=event.data?.after;
+  const receipt=after?.data();
+  // Only process a persisted receipt with an attached original. The transaction
+  // checks the current pointer and lease, including on duplicate delivery.
+  if(!after||receipt?.modelVersion!==DEFERRED_RECORDING_INGRESS||receipt.state!=='RECEIVED')return;
   return await processReceivedRecording(after.ref);
 });
+
+// Keep the SDK discovery and emulator metadata while normalizing the managed
+// CloudEvent before the SDK constructs Firestore snapshots.
+export const processRecordingUpload=Object.assign(
+  (event:Parameters<typeof recordingUploadTrigger>[0])=>recordingUploadTrigger(decodeRecordingReceiptEvent(event)),
+  recordingUploadTrigger,
+);
 
 export async function processReceivedRecording(ref:FirebaseFirestore.DocumentReference){
   const claim=await claimRecordingSubmission(db,ref);
