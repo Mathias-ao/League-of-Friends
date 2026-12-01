@@ -10,6 +10,7 @@ import {
 import {assertNativePlayerUploadAllowed,requiresNativeRecording} from '../lib/engines/nativePlayerUpload.js';
 import {processRecordingUpload,uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
 import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
+import {decodeRecordingReceiptEvent} from '../lib/services/recordingReceiptEvent.js';
 import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 
 const actor={authUid:'uid-a',playerId:'a',role:'PLAYER'};
@@ -106,34 +107,40 @@ test('durable receipts survive another read, coalesce the same upload and protec
   assert.notEqual((await begin()).receipt.uploadId,receipt.uploadId);
 });
 
-test('a persisted receipt is claimed from the managed document parameters when snapshots are absent',async t=>{
-  const {rows,begin,ref}=fixture();
-  const {receipt}=await begin();
-  const row=ref(receipt.uploadId);
-  t.mock.method(getStorage(),'bucket',()=>({file:()=>({
-    getMetadata:async()=>[{generation:'1',size:'1024'}],
-    download:async()=>[Buffer.alloc(1024)],
-  })}));
-  await processRecordingUpload({id:receipt.uploadId,document:row.path});
-  assert.equal(rows.get(row.path).attempts,1);
-  assert.equal(rows.get(row.path).state,'FAILED');
+test('receipt transport restores the scoped Firestore CloudEvent and keeps its protobuf bytes',()=>{
+  const project='age-of-friends-staging-eu';
+  const env={GCLOUD_PROJECT:project,FUNCTION_REGION:'europe-west1'};
+  const document='matches/battle/games/G1/recordingIngress/receipt-1';
+  const raw={id:'internal-event',type:'google.cloud.pubsub.topic.v1.messagePublished',data:{message:{
+    attributes:{'ce-id':'firestore-event','ce-specversion':'1.0','ce-type':'google.cloud.firestore.document.v1.updated',
+      'ce-source':`//firestore.googleapis.com/projects/${project}/databases/(default)`,
+      'ce-project':project,'ce-location':'europe-west1','ce-database':'(default)','ce-namespace':'(default)',
+      'ce-document':document,'ce-subject':`documents/${document}`,'ce-datacontenttype':'application/protobuf',
+      'ce-dataschema':'schema','ce-time':'2026-12-01T00:00:00Z'},
+    data:'AAEC/w==',
+  }}};
+  const restored=decodeRecordingReceiptEvent(raw,env);
+  assert.equal(restored.id,'firestore-event');
+  assert.equal(restored.document,document);
+  assert.equal(restored.dataschema,'schema');
+  assert.deepEqual(restored.data,Buffer.from([0,1,2,255]));
+  assert.equal(decodeRecordingReceiptEvent(restored,env),restored);
+  assert.throws(()=>decodeRecordingReceiptEvent(raw,{...env,GCLOUD_PROJECT:'other'}),/Unrecognized recording receipt/);
+  raw.data.message.attributes['ce-subject']='documents/matches/another';
+  assert.throws(()=>decodeRecordingReceiptEvent(raw,env),/Invalid Firestore recording receipt/);
 });
 
-test('snapshot-less redelivery respects an active lease and retries after expiry',async t=>{
+test('a received post-update snapshot is claimed even without the previous receipt state',async t=>{
   const {rows,begin,ref}=fixture();
   const {receipt}=await begin();
   const row=ref(receipt.uploadId);
-  await claimRecordingSubmission(db,row);
-  const event={id:receipt.uploadId,document:row.path};
-  await assert.rejects(processRecordingUpload(event),error=>error.code==='aborted');
-  assert.equal(rows.get(row.path).attempts,1);
-  rows.set(row.path,{...rows.get(row.path),leaseUntil:Timestamp.fromMillis(Date.now()-1000)});
   t.mock.method(getStorage(),'bucket',()=>({file:()=>({
     getMetadata:async()=>[{generation:'1',size:'1024'}],
     download:async()=>[Buffer.alloc(1024)],
   })}));
-  await processRecordingUpload(event);
-  assert.equal(rows.get(row.path).attempts,2);
+  const after={ref:row,data:()=>rows.get(row.path)};
+  await processRecordingUpload.run({data:{before:{data:()=>undefined},after}});
+  assert.equal(rows.get(row.path).attempts,1);
   assert.equal(rows.get(row.path).state,'FAILED');
 });
 
