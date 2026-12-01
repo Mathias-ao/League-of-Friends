@@ -32,6 +32,7 @@ const personalityReasonText:Record<string,string>={
   APPROVED_HOSTED_CALIBRATION_REQUIRED:'Private numerical serving is not yet authorized.',
   AXIS_REQUIRES_TWO_COMPARABLE_BATTLES:'At least two independently qualified comparable Battles are needed for this axis.',
   EXACT_SOURCE_COST_CATALOG_UNVERIFIED:'The cost catalogue is not verified for this recording and build.',
+  UNPRICED_RECORDED_REQUESTS:'Some recorded commands lack verified prices for this game build.',
   CURRENT_SOURCE_REVIEW_UNAVAILABLE:'The current recording revision has no applicable source-quality review.',
   AUTOMATIC_SOURCE_PROVENANCE_UNAVAILABLE:'The current recording and its analysis could not be verified together.',
   RECORDING_BUILD_NOT_SUPPORTED:'This recording’s game build is outside the verified Personality methods.',
@@ -205,7 +206,7 @@ function compactDate(value:string|null|undefined){
   return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(value));
 }
 
-function PrivateSocialValue({value}:{value:PrivateSocialTrack}){
+function PrivateSocialValue({value,ally=false}:{value:PrivateSocialTrack;ally?:boolean}){
   if(value.progression==='PRIVATE_PREVIEW')return <>
     <span>Preview stage {value.stage} · Bank {value.upBank}</span>
     {value.reasonCodes.includes('INDEPENDENT_ACTIVITY_REQUIRED')&&<small>Awaiting independent activity from both players</small>}
@@ -213,8 +214,9 @@ function PrivateSocialValue({value}:{value:PrivateSocialTrack}){
   </>;
   return <span>{value.reasonCodes.includes('NOT_YET_MEASURED')?'Not yet measured':
     value.reasonCodes.includes('WORKER_TRANSPORT_UNAVAILABLE')?'Unavailable — recording analysis could not be read. Retry.':
-    value.reasonCodes.includes('SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE')?'Unavailable — recording source review is required':
-    value.reasonCodes.includes('NO_QUALIFYING_RECORDED_ACTIVITY')?'Developing — no qualifying recorded activity':
+    value.reasonCodes.includes('SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE')?'Unavailable — the recording and its analysis could not be verified together.':
+    value.reasonCodes.includes('HISTORICAL_ORDER_PENDING')?'Pending — the order of the qualifying Battles is unverified.':
+    value.reasonCodes.includes('NO_QUALIFYING_RECORDED_ACTIVITY')?(ally?'Developing — no qualifying allied activity recorded.':'Developing — no qualifying recorded activity.'):
     'Pending — source evidence incomplete'}</span>;
 }
 
@@ -277,9 +279,9 @@ function HostedSocialProfile(props:ViewProps&{data:Pick<PlayerProfile,'player'>}
     {!value?<p role="status">{status==='LOADING'?'Reading current social sources…':'Unavailable — refresh'}</p>:<>
       <h4>Reputation · Career</h4>
       {REPUTATION_TRACKS.map(track=><article key={track}><strong>{meanings[track]}</strong>
-        <PrivateSocialValue value={value.reputation[track].career}/>
+        <PrivateSocialValue value={value.reputation[track].career} ally={track==='CHIVALRY'}/>
         {snapshot.season&&value.reputation[track].bySeason[snapshot.season.seasonId]&&<div>
-          <span>{snapshot.season.name}</span><PrivateSocialValue value={value.reputation[track].bySeason[snapshot.season.seasonId]}/>
+          <span>{snapshot.season.name}</span><PrivateSocialValue value={value.reputation[track].bySeason[snapshot.season.seasonId]} ally={track==='CHIVALRY'}/>
         </div>}
       </article>)}
       <h4>Relationships · Shared recorded history</h4>
@@ -290,8 +292,8 @@ function HostedSocialProfile(props:ViewProps&{data:Pick<PlayerProfile,'player'>}
           {snapshot.players.find(p=>p.playerId===pair.otherPlayerId)?.steamName??'League player'}</button>
         <p>{pair.factualCurrentSourceBattles} factual Battles · {pair.factualCurrentSourceGames} Games</p>
         {RELATIONSHIP_TRACKS.map(track=><div key={track}><strong>{meanings[track]}</strong>
-          <div><span>Your activity → this player</span><PrivateSocialValue value={pair.tracks[track].outgoing}/></div>
-          <div><span>This player’s activity → you</span><PrivateSocialValue value={pair.tracks[track].incoming}/></div>
+          <div><span>Your activity → this player</span><PrivateSocialValue value={pair.tracks[track].outgoing} ally={track==='BOND'}/></div>
+          <div><span>This player’s activity → you</span><PrivateSocialValue value={pair.tracks[track].incoming} ally={track==='BOND'}/></div>
         </div>)}
       </article>)}
     </>}

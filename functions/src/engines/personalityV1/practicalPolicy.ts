@@ -53,7 +53,7 @@ function buildPracticalPersonalityPolicy(owner:string,sources:readonly ContextSo
     if(automaticProcessor){
       const evidence=input as ContextSourceInput&{producerRevision?:string;sourceAttestationRevision?:string};
       const proven=currentProgressionEvidence(input.source,evidence.producerRevision,evidence.sourceAttestationRevision,automaticProcessor);
-      const {context,complete,supported,spatial,command,strategicBuildingIds}=qualifyPracticalBuild(input,owner);
+      const {context,complete,supported,spatial,command,expansion,strategicBuildingIds}=qualifyPracticalBuild(input,owner);
       if(!context)continue;
       recordContext(input,context);
       const sourceBound=!!proven&&complete&&supported&&context.format==='ONE_V_ONE';
@@ -62,7 +62,7 @@ function buildPracticalPersonalityPolicy(owner:string,sources:readonly ContextSo
           !supported?'RECORDING_BUILD_NOT_SUPPORTED':!complete?'COMPLETE_SOURCE_INTERVAL_UNVERIFIED':
           context.format!=='ONE_V_ONE'?'UNSUPPORTED_PERSONALITY_CONTEXT':null,
         costCatalogVerified:false,spatialQualified:sourceBound&&spatial,strategicBuildingIds:sourceBound?strategicBuildingIds:[],
-        militaryFamilies:[],commandAttributionVerified:sourceBound&&command,expansionSitesVerified:false};
+        militaryFamilies:[],commandAttributionVerified:sourceBound&&command,expansionSitesVerified:sourceBound&&expansion};
       continue;
     }
     const review=reviews[input.source.sourceHash];

@@ -1,5 +1,5 @@
 import {HttpsError} from 'firebase-functions/v2/https';
-import {automaticProgressionEnabled,AUTOMATIC_PROGRESSION_SHA256} from '../integration/automaticProgressionAuthority.js';
+import {automaticProgressionEnabled} from '../integration/automaticProgressionAuthority.js';
 import {bindingDigest,NATIVE_VALIDATION,verifyEvents} from '../engines/nativeRecordingIntegration.js';
 import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
@@ -80,7 +80,7 @@ export async function readSelectedLegacyProgression(input:{db:any;tx:any;gameRef
   if(!control||control.selectedPackageId===null)return null;
   if(!sha(control.selectedPackageId)||!Number.isSafeInteger(control.revision)||control.revision<1)throw missing();
   const document=(await tx.get(gameRef.collection('evidenceEnrichments').doc(control.selectedPackageId))).data();
-  if(!document||document.version!==VERSION||document.methodSha256!==AUTOMATIC_PROGRESSION_SHA256||
+  if(!document||document.version!==VERSION||
     bindingDigest(document)!==control.selectedPackageId||
     document.legacyBinding!==legacyBinding(match,game,event,season,legacy,sourceHash)||!sha(document.candidateId))throw missing();
   const c=(await tx.get(gameRef.collection('nativeReplayValidations').doc(document.candidateId))).data();
@@ -122,7 +122,7 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
     const evidence=candidateEvidence(candidate,matchId,gameId,sourceHash,legacy,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
     const claim=(await tx.get(db.doc('recordingGameClaims/'+Buffer.from(evidence.gameGuid).toString('hex')))).data();
     checkClaim(claim,matchId,gameId,sourceHash);
-    const selection={version:VERSION,methodSha256:AUTOMATIC_PROGRESSION_SHA256,legacyBinding:base,candidateId,
+    const selection={version:VERSION,legacyBinding:base,candidateId,
       candidateDigest:bindingDigest(evidence)};
     return {current,selection,legacy,evidence,token:bindingDigest([admin.data(),link.data(),current,selection,claim??null,players])};
   };

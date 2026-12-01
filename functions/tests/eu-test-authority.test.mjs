@@ -7,6 +7,7 @@ import {loadEuTestAuthority,euTestSourceFingerprint} from '../lib/integration/eu
 import {loadPracticalPersonalityRuntime} from '../lib/engines/personalityV1/practicalPolicy.js';
 import {loadEuTestSocialPolicy} from '../lib/integration/euTestSocialPolicy.js';
 import {AUTOMATIC_PROGRESSION_SHA256,currentProgressionEvidence} from '../lib/integration/automaticProgressionAuthority.js';
+import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
 import {PRACTICAL_POLICY_SHA256} from '../lib/engines/personalityV1/practicalPolicyResource.js';
 import {HOSTED_POLICY_SPEC,HOSTED_POLICY_SHA256} from '../lib/integration/hostedSocialPolicy.js';
 import {projectPrivatePersonalityHistory} from '../lib/integration/personalityHistory.js';
@@ -117,6 +118,49 @@ test('ordinary EU social admission needs the version pin and current provenance,
  assert.equal(policy.sourceQualified(source,producerRevision,null),false);
  await assert.rejects(loadEuTestSocialPolicy(f.db,{...automatic,AOF_EU_AUTOMATIC_PROGRESSION_SHA256:hash('wrong')}));
  await assert.rejects(loadEuTestSocialPolicy(f.db,{...automatic,FUNCTIONS_EMULATOR:'true'}));
+});
+
+test('build-specific Personality accepts independent placement and command proofs while site evidence retracts alone',async()=>{
+ const f=await ready(),env={...euEnv(f.input.env),AOF_EU_AUTOMATIC_PROGRESSION_SHA256:AUTOMATIC_PROGRESSION_SHA256};
+ installAuthority(f.rows,EU_TEST_D2,env);
+ const runtime=await loadPracticalPersonalityRuntime(f.db,env);
+ const items=[1,2,3].map(n=>{
+  const item=sourceItem(n),{source,statistics:stats}=item;
+  source.artifactRefs.push({kind:'ORIGINAL',digest:source.sourceHash,generation:'7'},
+    {kind:'RECORDED_EVENTS',digest:hash('events'+n),generation:'7'});
+  item.producerRevision=env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION;
+  item.sourceAttestationRevision=hash('current'+n);
+  stats.matchFacts.source.gameBuild=188329;
+  stats.matchFacts.game.bodyParseComplete=true;
+  stats.matchFacts.headerFieldCandidates={'de.mod':'','map.restore_time':0};
+  Object.assign(stats.matchFacts.map,{width:120,height:120});
+  for(const [k,value] of Object.entries({rated:true,gameTypeId:0,multiplayer:true,lockTeams:true,allTechnologies:false,treatyLength:0}))
+   stats.matchFacts.rules[k]={status:'DECODED',value};
+  const map=stats.participants[0].mapPresence;
+  Object.assign(map.homeAnchor,{x:10,y:30});
+  const camps=[1,2,3,4,5,6].map(i=>({buildingId:562,atMs:i*100,sector:i>4?'forward':'home',
+    sourceEventId:'camp-'+i,position:{x:i>4?i*20:11,y:30}}));
+  map.buildingSectors.evidence.push(...camps);
+  map.buildingSectors.classifiedPlacementCount=map.buildingSectors.evidence.length;
+  map.expansionZones.thresholds={homeExclusionRadiusTiles:15.6,clusterLinkDistanceTiles:12};
+  map.expansionZones.zones=camps.slice(4).map((camp,i)=>({zoneId:'site'+i,buildings:[camp]}));
+  return item;
+ });
+ function project(){
+  const policy=runtime.createPolicy(owner,items);
+  const out=projectPrivatePersonalityHistory(owner,items.map(battle),hash('automatic'),policy.context,policy.calibration);
+  return Object.fromEntries(out.personalityProfile.sliders.map(axis=>[axis.axis,axis.value]));
+ }
+ assert.deepEqual(project(),{BOOMER_AGGRESSOR:null,CAUTIOUS_BOLD:25,GUERRILLA_FRONTLINE:0,
+   SPECIALIST_IMPROVISER:null,COMPACT_EXPANSIVE:100*(1/3)});
+ for(const item of items)item.statistics.participants[0].mapPresence.expansionZones.eligibleRemoteBuildingCount++;
+ assert.deepEqual(project(),{BOOMER_AGGRESSOR:null,CAUTIOUS_BOLD:25,GUERRILLA_FRONTLINE:0,
+   SPECIALIST_IMPROVISER:null,COMPACT_EXPANSIVE:null});
+ items[0].statistics.matchFacts.source.gameBuild++;
+ assert.equal(qualifyPracticalBuild(items[0],owner).supported,false);
+ items[0].statistics.matchFacts.source.gameBuild--;
+ items[0].statistics.matchFacts.headerFieldCandidates['de.mod']='custom';
+ assert.equal(qualifyPracticalBuild(items[0],owner).spatial,false);
 });
 
 async function measuredNativeFixture(){

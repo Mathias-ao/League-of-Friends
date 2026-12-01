@@ -239,7 +239,9 @@ export function measurePersonalityGame(game: AuthorizedGame, config: Personality
     sourceVersion(military.modelVersion,MODELS.military)
     ? feature('BOOMER_AGGRESSOR','RECORDED_COMMITMENT',mil,total,[],
         [String(commitment.modelVersion ?? ''),String(military.modelVersion ?? '')])
-    : missing('BOOMER_AGGRESSOR','RECORDED_COMMITMENT',approved&&(!reviewed||!review!.costCatalogVerified)?'EXACT_SOURCE_COST_CATALOG_UNVERIFIED':'FULL_GAME_COST_COVERAGE_UNAVAILABLE');
+    : missing('BOOMER_AGGRESSOR','RECORDED_COMMITMENT',
+      (num(coverage.unpricedRequestCommands)??0)>0||(num(spend.unpricedMilitaryCommandAmount)??0)>0?'UNPRICED_RECORDED_REQUESTS':
+        approved&&(!reviewed||!review!.costCatalogVerified)?'EXACT_SOURCE_COST_CATALOG_UNVERIFIED':'FULL_GAME_COST_COVERAGE_UNAVAILABLE');
 
   // B: explicit owner-reviewed strategic building taxonomy required. Source event ids are
   // deduplicated; home/forward sectors only, ambiguous mid-map is excluded.
