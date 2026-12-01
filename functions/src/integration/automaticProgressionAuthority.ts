@@ -3,6 +3,7 @@ import {EU_STAGING_PROJECT,isolatedStagingProject} from '../config/stagingProjec
 import {SOCIAL_V1_CONTRACT,type SourceSnapshot} from '../domain/socialV1.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {PRACTICAL_POLICY_SHA256} from '../engines/personalityV1/practicalPolicyResource.js';
+import {PRACTICAL_BUILD_RULES} from '../engines/personalityV1/buildQualification.js';
 import {HOSTED_POLICY_SHA256} from './hostedSocialPolicy.js';
 
 const sha=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
@@ -11,6 +12,7 @@ export const AUTOMATIC_PROGRESSION_SHA256=bindingDigest({
   version:AUTOMATIC_PROGRESSION_VERSION,
   project:EU_STAGING_PROJECT,region:'europe-west1',visibility:'OWNER_ONLY',
   personalityMethod:PRACTICAL_POLICY_SHA256,socialMethod:HOSTED_POLICY_SHA256,
+  personalityBuildApplicability:PRACTICAL_BUILD_RULES,
   sourceAuthority:'CURRENT_VERIFIED_READY_RECORDING_AND_EXACT_PRODUCER',
   officialWrites:false,entitlementGrants:false,publicPublication:false,
 });

@@ -33,6 +33,8 @@ const personalityReasonText:Record<string,string>={
   AXIS_REQUIRES_TWO_COMPARABLE_BATTLES:'At least two independently qualified comparable Battles are needed for this axis.',
   EXACT_SOURCE_COST_CATALOG_UNVERIFIED:'The cost catalogue is not verified for this recording and build.',
   CURRENT_SOURCE_REVIEW_UNAVAILABLE:'The current recording revision has no applicable source-quality review.',
+  AUTOMATIC_SOURCE_PROVENANCE_UNAVAILABLE:'The current recording and its analysis could not be verified together.',
+  RECORDING_BUILD_NOT_SUPPORTED:'This recording’s game build is outside the verified Personality methods.',
   EXACT_SOURCE_BUILD_UNVERIFIED:'The source build does not match its reviewed opportunity.',
   COMPLETE_SOURCE_INTERVAL_UNVERIFIED:'Complete coverage of the observed recording interval is unverified.',
   UNSUPPORTED_PERSONALITY_CONTEXT:'This source context is outside the qualified private 1v1 scope.',

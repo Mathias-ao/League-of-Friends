@@ -30,7 +30,7 @@ export async function readMyHostedSocialProgression(input:Input){
   const check=()=>{if(controller.signal.aborted)throw expired();};
   const work=async()=>{
     const policy=await loadEuTestSocialPolicy(input.db,input.env);check();
-    const current=await collectMyCurrentBattleHistory({...input,maxOwnGames:8,includeScheduleOrder:true});check();
+    const current=await collectMyCurrentBattleHistory({...input,maxOwnGames:8,includeScheduleOrder:true,includeLegacyEnrichment:true});check();
     const binder=hostedBinderCalibration(policy.calibration),bound:ReturnType<typeof bindSourceGrades>[]=[],chapters:HistoricalChapter[]=[];
     const pendingSources:HostedPendingSource[]=[];
     const validId=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,200}$/.test(v);

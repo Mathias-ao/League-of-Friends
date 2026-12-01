@@ -6,6 +6,7 @@ import {PERSONALITY_AXES,projectPersonalityPreview,type AuthorizedGame,type Game
   from '../engines/personalityV1/personalityV1.js';
 import {toPrivateShared1Personality} from '../engines/personalityV1/shared1Adapter.js';
 import type {SocialScheduleOrder} from './socialScheduleOrder.js';
+import {nativeContestedCommandEvidence} from '../engines/nativeStatisticsDetail.js';
 
 type Bag=Record<string,any>;
 export interface PersonalityHistoryBattle {
@@ -39,7 +40,7 @@ export type AdmittedPersonalityContext=(input:PersonalityHistoryBattle['sources'
 export function projectPrivatePersonalityHistory(ownerPlayerId:string,battles:PersonalityHistoryBattle[],
   inputDigest:string,contextAdmission?:AdmittedPersonalityContext,
   calibration:PersonalityCalibration|null=null,
-  scheduleOrders:readonly SocialScheduleOrder[]=[]){
+  scheduleOrders:readonly SocialScheduleOrder[]=[],automaticCommandEvidence=false){
   const games:AuthorizedGame[]=[],pending:BattleFeature[]=[];
   const schedules=new Map<string,SocialScheduleOrder>();
   for(const order of scheduleOrders){
@@ -78,7 +79,13 @@ export function projectPrivatePersonalityHistory(ownerPlayerId:string,battles:Pe
     if(complete&&contexts.every(c=>c!==null)){
       battle.sources.forEach((item,index)=>{
         const mapped=item.source.roster.find(p=>p.playerId===ownerPlayerId)!;
-        const participant=item.statistics.participants?.find((p:Bag)=>p.replaySlot===mapped.replaySlot);
+        let participant=item.statistics.participants?.find((p:Bag)=>p.replaySlot===mapped.replaySlot);
+        const quality=calibration?.practical?.sources[item.source.authorityRevision];
+        if(automaticCommandEvidence&&quality?.commandAttributionVerified&&participant){
+          const commands=nativeContestedCommandEvidence(item.statistics,mapped.replaySlot);
+          if(commands)participant={...participant,military:{...participant.military,engagements:{
+            ...participant.military.engagements,engagementEvidence:{battles:commands}}}};
+        }
         games.push({battleId:battle.battleId,matchId:battle.battleId,gameId:item.source.gameId,
           gameNumber:item.game.gameNumber,playerId:ownerPlayerId,replaySlot:mapped.replaySlot,
           sourceHash:item.source.sourceHash,sourceAuthority:item.source.authorityRevision,

@@ -6,6 +6,8 @@ import {personalityComparisonGroup,type PersonalityCalibration,type GameContext,
 import type {PolicyRef} from '../../domain/socialV1.js';
 import {PRACTICAL_POLICY as SPEC,PRACTICAL_POLICY_SHA256} from './practicalPolicyResource.js';
 import {loadEuTestAuthority,euTestSourceReview,euTestCostReviewQualified} from '../../integration/euTestAuthority.js';
+import {AUTOMATIC_PROGRESSION_SHA256,automaticProgressionEnabled,currentProgressionEvidence} from '../../integration/automaticProgressionAuthority.js';
+import {qualifyPracticalBuild} from './buildQualification.js';
 
 const SHA=/^[a-f0-9]{64}$/;
 const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=500;
@@ -37,11 +39,32 @@ export function createPracticalPersonalityPolicy(owner:string,sources:readonly C
   return buildPracticalPersonalityPolicy(owner,sources,reviews,{policyVersion:SPEC.policyVersion,
     configurationVersion:SPEC.configurationVersion,status:'APPROVED',approvalRef:SPEC.approvalRef});
 }
-function buildPracticalPersonalityPolicy(owner:string,sources:readonly ContextSourceInput[],reviews:PracticalSourceReviews,policy:PolicyRef){
+function buildPracticalPersonalityPolicy(owner:string,sources:readonly ContextSourceInput[],reviews:PracticalSourceReviews,
+    policy:PolicyRef,automaticProcessor?:string){
   const contexts=new Map<string,GameContext>();
   const quality:NonNullable<PersonalityCalibration['practical']>['sources']={};
   const anchors:PersonalityCalibration['anchors']={};
+  const recordContext=(input:ContextSourceInput,c:GameContext)=>{
+    contexts.set(input.source.authorityRevision,c);
+    if(c.format==='ONE_V_ONE')anchors[exact(c)]=Object.fromEntries(Object.keys(SPEC.axes).map(axis=>[axis,
+      {lower:0,upper:1,comparisonGroup:personalityComparisonGroup(c,axis as PersonalityAxis)}]));
+  };
   for(const input of sources){
+    if(automaticProcessor){
+      const evidence=input as ContextSourceInput&{producerRevision?:string;sourceAttestationRevision?:string};
+      const proven=currentProgressionEvidence(input.source,evidence.producerRevision,evidence.sourceAttestationRevision,automaticProcessor);
+      const {context,complete,supported,spatial,command,strategicBuildingIds}=qualifyPracticalBuild(input,owner);
+      if(!context)continue;
+      recordContext(input,context);
+      const sourceBound=!!proven&&complete&&supported&&context.format==='ONE_V_ONE';
+      quality[input.source.authorityRevision]={sourceHash:input.source.sourceHash,mappingDigest:input.source.mappingDigest,
+        replaySlots:input.source.roster.map(p=>p.replaySlot),sourceBound,sourceReason:!proven?'AUTOMATIC_SOURCE_PROVENANCE_UNAVAILABLE':
+          !supported?'RECORDING_BUILD_NOT_SUPPORTED':!complete?'COMPLETE_SOURCE_INTERVAL_UNVERIFIED':
+          context.format!=='ONE_V_ONE'?'UNSUPPORTED_PERSONALITY_CONTEXT':null,
+        costCatalogVerified:false,spatialQualified:sourceBound&&spatial,strategicBuildingIds:sourceBound?strategicBuildingIds:[],
+        militaryFamilies:[],commandAttributionVerified:sourceBound&&command,expansionSitesVerified:false};
+      continue;
+    }
     const review=reviews[input.source.sourceHash];
     const matched=!!review&&review.sourceFingerprint===practicalSourceFingerprint(input)&&text(review.referenceId)&&
       Number.isSafeInteger(review.gameBuild)&&review.gameBuild>0;
@@ -49,7 +72,7 @@ function buildPracticalPersonalityPolicy(owner:string,sources:readonly ContextSo
     const admission=matched?admitPersonalityContext(input,owner,review.spatial??null):base;
     const c=admission.behaviorContext??base.behaviorContext;
     if(!c)continue;
-    contexts.set(input.source.authorityRevision,c);
+    recordContext(input,c);
     const build=base.verifiedGameBuild;
     const sourceBound=matched&&build===review.gameBuild&&c.format==='ONE_V_ONE'&&review.completeInterval===true;
     const spatial=sourceBound&&c.mapFamily==='LAND'&&c.startFamily==='STANDARD'&&!!review.spatial&&
@@ -74,10 +97,6 @@ function buildPracticalPersonalityPolicy(owner:string,sources:readonly ContextSo
       strategicBuildingIds:strategic?[...review.strategicBuildings!.ids]:[],
       militaryFamilies:family?[...review.militaryFamilies!.families]:[],
       commandAttributionVerified:!!command,expansionSitesVerified:!!expansion};
-    // Natural anchors only. An anchor never substitutes for source opportunity;
-    // each required Game independently passes the evaluator's quality checks.
-    if(c.format==='ONE_V_ONE')anchors[exact(c)]=Object.fromEntries(Object.keys(SPEC.axes).map(axis=>[axis,
-      {lower:0,upper:1,comparisonGroup:personalityComparisonGroup(c,axis as PersonalityAxis)}]));
   }
   const calibration:PersonalityCalibration={configurationVersion:SPEC.configurationVersion,status:'APPROVED',
     minimumIndependentBattles:2,recentBattleCount:3,careerWeight:.75,aggregationMethod:'MEDIAN',
@@ -99,10 +118,13 @@ export async function loadPracticalPersonalityRuntime(db:any,env:NodeJS.ProcessE
   if(project===EU_STAGING_PROJECT){
     if(env.AOF_EU_TEST_PROGRESSION!=='v1')return null;
     const authority=await loadEuTestAuthority(db,env,'D2');
+    const automatic=automaticProgressionEnabled(env);
     const policy:PolicyRef={policyVersion:authority.resource.spec.id,configurationVersion:SPEC.configurationVersion,
       status:'APPROVED',approvalRef:authority.approvalRef};
-    return {...authority,policy,createPolicy:(owner:string,sources:readonly ContextSourceInput[])=>{
+    const revision=automatic?bindingDigest([authority.revision,AUTOMATIC_PROGRESSION_SHA256]):authority.revision;
+    return {...authority,revision,automatic,policy,createPolicy:(owner:string,sources:readonly ContextSourceInput[])=>{
       const reviews:Record<string,PracticalSourceReview>={};
+      if(automatic)return buildPracticalPersonalityPolicy(owner,sources,reviews,policy,authority.processorRevision);
       for(const input of sources){
         const evidence=input as ContextSourceInput&{producerRevision?:string;sourceAttestationRevision?:string};
         const review=euTestSourceReview(authority,input.source,evidence.producerRevision,evidence.sourceAttestationRevision);
@@ -132,7 +154,7 @@ export async function loadPracticalPersonalityRuntime(db:any,env:NodeJS.ProcessE
     !record.sourceReviews||Array.isArray(record.sourceReviews)||typeof record.sourceReviews!=='object'||
     Object.keys(record.sourceReviews).length>64||Object.keys(record.sourceReviews).some(k=>!SHA.test(k)))throw unavailable();
   const token=(s:any)=>bindingDigest([s.data()??null,s.updateTime??null]),revision=token(snapshot);
-  return {sourceReviews:record.sourceReviews as PracticalSourceReviews,revision,
+  return {sourceReviews:record.sourceReviews as PracticalSourceReviews,revision,automatic:false,
     policy:{policyVersion:SPEC.policyVersion,configurationVersion:SPEC.configurationVersion,approvalRef:SPEC.approvalRef},
     resource:{sha256:PRACTICAL_POLICY_SHA256},
     createPolicy:(owner:string,sources:readonly ContextSourceInput[])=>createPracticalPersonalityPolicy(owner,sources,record.sourceReviews),

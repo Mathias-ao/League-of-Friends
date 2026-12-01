@@ -1,0 +1,55 @@
+import {AUTOMATIC_BUILD_CONTEXT_VERSION,admitPersonalityContext,type AutomaticBuildContextProof,type ContextSourceInput} from './contextAdmission.js';
+
+/** Independently pinned build data. The map row comes from the Steam install's
+ * maps.json (build 188329). Strategic IDs are the established land taxonomy,
+ * cross-checked against the build's Tech Tree data. Cost and queue availability
+ * require separately verified inputs and are deliberately absent here. */
+export const PRACTICAL_BUILD_RULES=Object.freeze({
+  gameBuild:188329,
+  reference:'https://github.com/SiegeEngineers/aoe2techtree/commit/e56728e76b7d08301fba7b18d5f16bc8554c109a',
+  gameDataSha256:'e21b3d22d5101257a62fc6298377314852f929c12b0c997a9e986919658fd460',
+  mapsSha256:'63d2a02780f23867a24583f40ba581596f8b8008202f399a3ed615d56f0f5dfb',
+  mapId:9,
+  gameTypeId:0,
+  startingAgeId:0,
+  startingResourcesId:0,
+  strategicBuildingIds:Object.freeze([12,49,79,82,87,101]),
+  commandModel:'AOF_RAID_V3_ENGAGEMENT_V4_ATTRIBUTION_1',
+});
+
+/** Infer build applicability from source facts. Never turn a build ID into a
+ * universal context or a game into a reviewed original. */
+export function qualifyPracticalBuild(input:ContextSourceInput,owner:string){
+  const {statistics,source}=input;
+  const base=admitPersonalityContext(input,owner);
+  const facts=statistics.matchFacts;
+  const rules=facts?.rules;
+  const header=facts?.headerFieldCandidates;
+  const decoded=(key:string,value:unknown)=>rules?.[key]?.status==='DECODED'&&rules[key].value===value;
+  const exact=PRACTICAL_BUILD_RULES;
+  const complete=facts?.game?.bodyParseComplete===true&&header?.['map.restore_time']===0&&
+    statistics.scope?.observedUntilMs===facts.game.observedDurationMs;
+  const supported=base.verifiedGameBuild===exact.gameBuild;
+  const standard=complete&&supported&&base.behaviorContext?.format==='ONE_V_ONE'&&
+    base.fields.mapId.value===String(exact.mapId)&&header?.['de.mod']===''&&
+    decoded('gameTypeId',exact.gameTypeId)&&decoded('startingAgeId',exact.startingAgeId)&&
+    decoded('startingResourcesId',exact.startingResourcesId)&&decoded('rated',true)&&
+    decoded('multiplayer',true)&&decoded('lockTeams',true)&&decoded('allTechnologies',false)&&
+    decoded('treatyLength',0)&&facts.map.rmsFileName==null&&facts.map.rmsModId==null;
+  const proof:AutomaticBuildContextProof|null=standard?{
+    version:AUTOMATIC_BUILD_CONTEXT_VERSION,status:'SOURCE_MATCHES_APPROVED_BUILD_CONTEXT',
+    referenceId:exact.reference,sourceHash:source.sourceHash,gameBuild:exact.gameBuild,
+    mapId:exact.mapId,startingAgeId:exact.startingAgeId,startingResourcesId:exact.startingResourcesId,
+    mapFamily:'LAND',startFamily:'STANDARD',
+  }:null;
+  const admission=proof?admitPersonalityContext(input,owner,proof):base;
+  const context=admission.behaviorContext;
+  const spatial=admission.fields.startFamily.value==='STANDARD'&&admission.fields.mapFamily.value==='LAND';
+  const slot=source.roster.find(p=>p.playerId===owner)?.replaySlot;
+  const engagement=statistics.participants?.find((p:Record<string,unknown>)=>p.replaySlot===slot)?.military?.engagements;
+  const raids=engagement?.raidEvidence?.initiatedEpisodes;
+  const command=spatial&&engagement?.engagementModelVersion==='AOF_ENGAGEMENT_STATISTICS_V4'&&
+    Array.isArray(raids)&&raids.every(row=>row.modelVersion==='AOF_RAID_DETECTION_V3');
+  return {context,complete,supported,spatial,command,
+    strategicBuildingIds:spatial?[...exact.strategicBuildingIds]:[]};
+}

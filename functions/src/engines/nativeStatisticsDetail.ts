@@ -133,6 +133,40 @@ function resolveEpisode(registry:Bag,reference:unknown) {
   return {body:body!,fields:shared!,reference};
 }
 
+/** Restore only the contested-command fields needed by private Personality.
+ * The caller supplies the pinned, dual-hash-verified statistics artifact. */
+export function nativeContestedCommandEvidence(raw:unknown,replaySlot:number):Bag[]|null {
+  try{
+    const {layer,registry,shared}=detailLayer(raw);
+    const refs=layer.playerRefs.find((row:Bag)=>row.replaySlot===replaySlot)?.groups.battles;
+    if(!Array.isArray(refs)||refs.length>1024||new Set(refs).size!==refs.length)return null;
+    const contested:Bag[]=[];
+    for(const ref of refs){
+      if(typeof ref!=='string'||!ref.startsWith('battles/'))return null;
+      const {body,fields}=resolveEpisode(registry,ref);
+      if(body.baseOwnerPlayerId!==null){
+        if(!safeInteger(body.baseOwnerPlayerId))return null;
+        continue;
+      }
+      const field=(key:string)=>fields[key]?shared[fields[key]]:body[key];
+      const contribution=object(field('contributionSourceEventIdsByPlayer'));
+      const classification=object(field('unitClassEvidenceByPlayer'));
+      const slots=body.participantPlayerIds;
+      const own=contribution?.[replaySlot];
+      const units=classification?.[replaySlot];
+      if(!Array.isArray(slots)||!slots.includes(replaySlot)||new Set(slots).size!==slots.length||
+        slots.some(slot=>!safeInteger(slot)||slot<1||slot>8)||!Array.isArray(own)||
+        own.some(event=>typeof event!=='string'||!event)||new Set(own).size!==own.length||
+        !safeInteger(units?.militaryClassInstances))return null;
+      contested.push({baseOwnerPlayerId:null,battleId:body.battleId,startedAtMs:body.startedAtMs,
+        endedAtMs:body.endedAtMs,participantPlayerIds:body.participantPlayerIds,
+        contributionSourceEventIdsByPlayer:{[replaySlot]:own},
+        unitClassEvidenceByPlayer:{[replaySlot]:units}});
+    }
+    return contested;
+  }catch{return null;}
+}
+
 function shortHeader(body:Bag):Bag {
   const id=['battleId','skirmishId','episodeId','reinforcementId','assistId','cooperationId']
     .map(k=>body[k]).find(v=>typeof v==='string'&&v.length<=128)??null;
