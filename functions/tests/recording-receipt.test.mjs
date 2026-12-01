@@ -119,6 +119,24 @@ test('a persisted receipt is claimed from the managed document parameters when s
   assert.equal(rows.get(row.path).state,'FAILED');
 });
 
+test('snapshot-less redelivery respects an active lease and retries after expiry',async t=>{
+  const {rows,begin,ref}=fixture();
+  const {receipt}=await begin();
+  const row=ref(receipt.uploadId);
+  await claimRecordingSubmission(db,row);
+  const event={id:receipt.uploadId,document:row.path};
+  await assert.rejects(processRecordingUpload(event),error=>error.code==='aborted');
+  assert.equal(rows.get(row.path).attempts,1);
+  rows.set(row.path,{...rows.get(row.path),leaseUntil:Timestamp.fromMillis(Date.now()-1000)});
+  t.mock.method(getStorage(),'bucket',()=>({file:()=>({
+    getMetadata:async()=>[{generation:'1',size:'1024'}],
+    download:async()=>[Buffer.alloc(1024)],
+  })}));
+  await processRecordingUpload(event);
+  assert.equal(rows.get(row.path).attempts,2);
+  assert.equal(rows.get(row.path).state,'FAILED');
+});
+
 test('expired and transient work is reclaimed without authorizing the previous lease',async()=>{
   const {rows,begin,ref}=fixture();
   const {receipt}=await begin();

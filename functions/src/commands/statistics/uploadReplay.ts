@@ -368,11 +368,12 @@ export const processRecordingUpload=onDocumentUpdated({...recordingRuntime,retry
   }
   const ref=db.collection('matches').doc(matchId).collection('games').doc(gameId).collection('recordingIngress').doc(uploadId);
   const current=(await ref.get()).data();
-  // An expired lease can only be reclaimed on redelivery of a RECEIVED update.
+  // Ignore our own PROCESSING updates when the payload identifies them. If
+  // it lacks snapshots, let the transaction arbitrate the lease on delivery.
   const delivered=event.data?.after.data();
   console.info('Recording receipt event read',{eventId:event.id,storedState:current?.state??null,eventState:delivered?.state??null});
   if(current?.modelVersion!==DEFERRED_RECORDING_INGRESS||
-      current.state!=='RECEIVED'&&!(current.state==='PROCESSING'&&delivered?.state==='RECEIVED'))return;
+      current.state!=='RECEIVED'&&!(current.state==='PROCESSING'&&(!delivered||delivered.state==='RECEIVED')))return;
   return await processReceivedRecording(ref);
 });
 
