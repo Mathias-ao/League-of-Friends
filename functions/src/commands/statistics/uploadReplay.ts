@@ -361,12 +361,19 @@ export const cancelRecordingUpload=onCall<{matchId:string;uploadId:string}>(call
 
 export const processRecordingUpload=onDocumentUpdated({...recordingRuntime,retry:true,
   document:'matches/{matchId}/games/{gameId}/recordingIngress/{uploadId}'},async event=>{
-  const after=event.data?.after;
-  const receipt=after?.data();
-  // Only process a persisted receipt with an attached original. The transaction
-  // checks the current pointer and lease, including on duplicate delivery.
-  if(!after||receipt?.modelVersion!==DEFERRED_RECORDING_INGRESS||receipt.state!=='RECEIVED')return;
-  return await processReceivedRecording(after.ref);
+  const {matchId,gameId,uploadId}=event.params;
+  if(!matchId||!gameId||!uploadId){
+    console.error('Recording receipt event lacks document parameters', {eventId:event.id});
+    throw new Error('Recording receipt event lacks document parameters.');
+  }
+  const ref=db.collection('matches').doc(matchId).collection('games').doc(gameId).collection('recordingIngress').doc(uploadId);
+  const current=(await ref.get()).data();
+  // An expired lease can only be reclaimed on redelivery of a RECEIVED update.
+  const delivered=event.data?.after.data();
+  console.info('Recording receipt event read',{eventId:event.id,storedState:current?.state??null,eventState:delivered?.state??null});
+  if(current?.modelVersion!==DEFERRED_RECORDING_INGRESS||
+      current.state!=='RECEIVED'&&!(current.state==='PROCESSING'&&delivered?.state==='RECEIVED'))return;
+  return await processReceivedRecording(ref);
 });
 
 export async function processReceivedRecording(ref:FirebaseFirestore.DocumentReference){

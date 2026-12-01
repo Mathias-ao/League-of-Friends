@@ -155,7 +155,7 @@ async function runCase([name,format,expected]){
     assert.equal((await uploadReplay.run(request)).uploadId,result.uploadId);
     const stored=await gr.collection('recordingIngress').doc(result.uploadId).get();
     const before={data:()=>({...stored.data(),state:'RECEIVING'})};
-    const completed=await processRecordingUpload.run({data:{before,after:stored}});
+    const completed=await processRecordingUpload.run({params:{matchId,gameId,uploadId:result.uploadId},data:{before,after:stored}});
     assert.equal((await current()).state,'READY');
     return completed;
   });

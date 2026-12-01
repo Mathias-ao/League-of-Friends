@@ -106,7 +106,7 @@ test('durable receipts survive another read, coalesce the same upload and protec
   assert.notEqual((await begin()).receipt.uploadId,receipt.uploadId);
 });
 
-test('a received post-update snapshot is claimed even without the previous receipt state',async t=>{
+test('a persisted receipt is claimed from the managed document parameters when snapshots are absent',async t=>{
   const {rows,begin,ref}=fixture();
   const {receipt}=await begin();
   const row=ref(receipt.uploadId);
@@ -114,8 +114,7 @@ test('a received post-update snapshot is claimed even without the previous recei
     getMetadata:async()=>[{generation:'1',size:'1024'}],
     download:async()=>[Buffer.alloc(1024)],
   })}));
-  const after={ref:row,data:()=>rows.get(row.path)};
-  await processRecordingUpload.run({data:{before:{data:()=>undefined},after}});
+  await processRecordingUpload({id:receipt.uploadId,document:row.path});
   assert.equal(rows.get(row.path).attempts,1);
   assert.equal(rows.get(row.path).state,'FAILED');
 });
