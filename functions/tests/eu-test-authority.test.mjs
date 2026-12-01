@@ -6,6 +6,7 @@ import {digest,bindingDigest} from '../lib/engines/nativeRecordingIntegration.js
 import {loadEuTestAuthority,euTestSourceFingerprint} from '../lib/integration/euTestAuthority.js';
 import {loadPracticalPersonalityRuntime} from '../lib/engines/personalityV1/practicalPolicy.js';
 import {loadEuTestSocialPolicy} from '../lib/integration/euTestSocialPolicy.js';
+import {AUTOMATIC_PROGRESSION_SHA256,currentProgressionEvidence} from '../lib/integration/automaticProgressionAuthority.js';
 import {PRACTICAL_POLICY_SHA256} from '../lib/engines/personalityV1/practicalPolicyResource.js';
 import {HOSTED_POLICY_SPEC,HOSTED_POLICY_SHA256} from '../lib/integration/hostedSocialPolicy.js';
 import {projectPrivatePersonalityHistory} from '../lib/integration/personalityHistory.js';
@@ -89,6 +90,33 @@ test('EU R authority preserves all six method boundaries and internal PROPOSED p
  assert.deepEqual(loaded.calibration,HOSTED_POLICY_SPEC.calibration);
  assert.equal(loaded.calibration.policy.status,'PROPOSED');assert.equal(loaded.calibration.policy.approvalRef,null);
  assert.equal(Object.keys(loaded.calibration.rules).length,4);
+});
+
+test('ordinary EU social admission needs the version pin and current provenance, without per-recording approvals',async()=>{
+ const f=await ready(),env=euEnv(f.input.env);
+ const input={...f.input,env};
+ installAuthority(f.rows,EU_TEST_R,env);
+ const loaded=(await collectMyCurrentBattleHistory(input)).loaded[0];
+ const {source,producerRevision,sourceAttestationRevision}=loaded;
+ const pilot=await loadEuTestSocialPolicy(f.db,env);
+ assert.equal(pilot.sourceQualified(source,producerRevision,sourceAttestationRevision),false);
+ const automatic={...env,AOF_EU_AUTOMATIC_PROGRESSION_SHA256:AUTOMATIC_PROGRESSION_SHA256};
+ const policy=await loadEuTestSocialPolicy(f.db,automatic);
+ assert.notEqual(pilot.revision,policy.revision);
+ assert.equal(policy.sourceQualified(source,producerRevision,sourceAttestationRevision),true);
+ const key=currentProgressionEvidence(source,producerRevision,sourceAttestationRevision,producerRevision);
+ assert.equal(currentProgressionEvidence({...source,authorityRevision:hash('another owner')},
+   producerRevision,sourceAttestationRevision,producerRevision),key);
+ assert.notEqual(currentProgressionEvidence(source,producerRevision,hash('corrected'),producerRevision),key);
+ for(const change of [s=>s.artifactRefs.pop(),s=>s.artifactRefs[0].generation='0',
+   s=>s.artifactRefs.find(a=>a.kind==='ORIGINAL').digest=hash('replacement'),s=>s.gameGuid=null]){
+  const altered=structuredClone(source);change(altered);
+  assert.equal(policy.sourceQualified(altered,producerRevision,sourceAttestationRevision),false);
+ }
+ assert.equal(policy.sourceQualified(source,hash('unexpected producer'),sourceAttestationRevision),false);
+ assert.equal(policy.sourceQualified(source,producerRevision,null),false);
+ await assert.rejects(loadEuTestSocialPolicy(f.db,{...automatic,AOF_EU_AUTOMATIC_PROGRESSION_SHA256:hash('wrong')}));
+ await assert.rejects(loadEuTestSocialPolicy(f.db,{...automatic,FUNCTIONS_EMULATOR:'true'}));
 });
 
 async function measuredNativeFixture(){
