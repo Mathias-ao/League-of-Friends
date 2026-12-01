@@ -40,7 +40,7 @@ export function artifactBytes(value:Bag,format:string):Buffer {
     Number.isSafeInteger(value.uncompressedBytes)&&value.uncompressedBytes>0&&value.uncompressedBytes<=512*1024*1024,
   'Invalid native artifact metadata.');
   requireValue(typeof value.base64==='string'&&value.base64.length<=64*1024*1024&&
-    /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value.base64),
+    value.base64.length%4===0&&/^[A-Za-z0-9+/]+={0,2}(?![\s\S])/.test(value.base64),
   'Invalid native artifact transport.');
   const bytes=Buffer.from(value.base64,'base64');
   requireValue(bytes.length===value.bytes&&digest(bytes)===value.sha256,'Native artifact integrity mismatch.');
