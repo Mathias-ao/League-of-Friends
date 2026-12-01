@@ -62,7 +62,7 @@ export interface CivilizationDraftRecord {
 export interface ReplayPlayerMapping {replaySlot:number;sourceName:string;playerId:string;}
 export interface ReplayUploadResult {success:boolean;alreadyProcessed:boolean;matchId:string;gameId:string;statisticsId:string;sourceHash:string;playerMapping:ReplayPlayerMapping[];resultQualification:string;replayStatisticsRevision?:number;}
 export interface RecordingUploadReceipt {
-  success:boolean;uploadId:string;matchId:string;gameId:string;receivedAt:number;
+  success:boolean;uploadId:string;matchId:string;gameId:string;receivedAt:number;fileName?:string;
   state:'RECEIVING'|'RECEIVED'|'PROCESSING'|'READY'|'FAILED'|'CANCELLED';canCancel:boolean;message:string|null;
 }
 export interface ReplayStatisticsResult {success:boolean;matchId:string;gameId:string;statisticsId:string;playerMapping:ReplayPlayerMapping[];resultQualification:string;statistics:any;diplomacyReview?:any;officialOutcome?:any;socialIncidents?:any;}

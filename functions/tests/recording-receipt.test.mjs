@@ -8,7 +8,7 @@ import {
   attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,failRecordingSubmission,readOwnedRecordingIngress,
 } from '../lib/services/recordingIngress.js';
 import {assertNativePlayerUploadAllowed,requiresNativeRecording} from '../lib/engines/nativePlayerUpload.js';
-import {uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
+import {processRecordingUpload,uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
 import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
 import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 
@@ -91,6 +91,8 @@ test('durable receipts survive another read, coalesce the same upload and protec
   assert.equal(lease,null);
   assert.equal(receipt.state,'RECEIVED');
   assert.equal((await currentRecordingSubmission(db,matchId,actor)).uploadId,receipt.uploadId);
+  assert.equal((await currentRecordingSubmission(db,matchId,actor)).fileName,'original.aoe2record');
+  assert.equal((await currentRecordingSubmission(db,matchId,opponent)).fileName,undefined);
   assert.equal((await begin()).receipt.uploadId,receipt.uploadId);
   await assert.rejects(()=>begin('b'.repeat(64)),e=>e.code==='already-exists');
   await assert.rejects(()=>currentRecordingSubmission(db,matchId,outsider),e=>e.code==='permission-denied');
@@ -102,6 +104,20 @@ test('durable receipts survive another read, coalesce the same upload and protec
   await assert.rejects(()=>db.runTransaction(tx=>readOwnedRecordingIngress(db,tx,matchId,gameId,actor,claimed.lease)),e=>e.code==='aborted');
   assert.equal(await failRecordingSubmission(db,claimed.lease,'old worker'),false);
   assert.notEqual((await begin()).receipt.uploadId,receipt.uploadId);
+});
+
+test('a received post-update snapshot is claimed even without the previous receipt state',async t=>{
+  const {rows,begin,ref}=fixture();
+  const {receipt}=await begin();
+  const row=ref(receipt.uploadId);
+  t.mock.method(getStorage(),'bucket',()=>({file:()=>({
+    getMetadata:async()=>[{generation:'1',size:'1024'}],
+    download:async()=>[Buffer.alloc(1024)],
+  })}));
+  const after={ref:row,data:()=>rows.get(row.path)};
+  await processRecordingUpload.run({data:{before:{data:()=>undefined},after}});
+  assert.equal(rows.get(row.path).attempts,1);
+  assert.equal(rows.get(row.path).state,'FAILED');
 });
 
 test('expired and transient work is reclaimed without authorizing the previous lease',async()=>{

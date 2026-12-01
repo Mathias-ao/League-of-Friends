@@ -361,8 +361,11 @@ export const cancelRecordingUpload=onCall<{matchId:string;uploadId:string}>(call
 
 export const processRecordingUpload=onDocumentUpdated({...recordingRuntime,retry:true,
   document:'matches/{matchId}/games/{gameId}/recordingIngress/{uploadId}'},async event=>{
-  const before=event.data?.before.data(),after=event.data?.after;
-  if(before?.state!=='RECEIVING'||after?.data().modelVersion!==DEFERRED_RECORDING_INGRESS||after.data().state!=='RECEIVED')return;
+  const after=event.data?.after;
+  const receipt=after?.data();
+  // Only process a persisted receipt with an attached original. The transaction
+  // checks the current pointer and lease, including on duplicate delivery.
+  if(!after||receipt?.modelVersion!==DEFERRED_RECORDING_INGRESS||receipt.state!=='RECEIVED')return;
   return await processReceivedRecording(after.ref);
 });
 

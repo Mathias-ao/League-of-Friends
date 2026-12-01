@@ -30,6 +30,7 @@
 .battle-command-actions>.primary{font-size:.76rem;padding:11px 14px;justify-content:center}
 .battle-recording-action{display:grid;gap:5px;text-align:center;min-width:0}
 .battle-recording-action .battle-upload-button{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border:1px solid #8a5b5d;background:#3b2528;color:#d9d3c5;font-size:.72rem}
+.battle-recording-action .recording-cancel-button,.replay-upload-form .recording-cancel-button{justify-self:center;width:auto;padding:2px 6px;min-height:24px;font-size:.7rem;text-decoration:underline;text-underline-offset:2px}
 .battle-recording-action small{font-size:.64rem;color:#aaa9a3;overflow-wrap:anywhere}
 .battle-recording-action p[role=alert]{font-size:.72rem;color:#e2ad9e;margin:0;overflow-wrap:anywhere}
 .battle-recording-ready,.battle-recording-pending{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.67rem;color:#b2ac9d;padding:8px 0}

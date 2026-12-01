@@ -273,7 +273,8 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
   };
   useEffect(()=>{if(droppedFile)void analyze(droppedFile.file);},[droppedFile]);
   const cancel=async()=>{
-    if(!receipt?.canCancel||!repository.cancelRecordingUpload)return;
+    if(!receipt?.canCancel||!repository.cancelRecordingUpload||cancelling)return;
+    if(!window.confirm('Are you sure you want to cancel this upload?'))return;
     actionRevision.current++;setCancelling(true);setError('');
     try{setReceipt(await repository.cancelRecordingUpload(matchId,receipt.uploadId));}
     catch{setError('Cancellation could not be confirmed. Checking the current upload.');setChecking(true);}
@@ -282,6 +283,8 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
   const progress=sending?'Sending recording…':checking?'Checking for a receipt…':
     receipt&&(active||receipt.gameId===game.gameId)?receiptText(receipt):null;
   const title=ready?game.resultDisputeOpen?'Replace disputed recording':'Replace unresolved recording':'Upload recording';
+  const buttonProgress=canUpload&&waiting?progress:null;
+  const fileName=(sending||checking||error?selectedRecording?.name:null)??receipt?.fileName??selectedRecording?.name;
   const controls=<div className={compact?'battle-recording-action':'replay-upload-form'}>
     {ready&&(!progress||progress==='Recording processed')&&<span className="battle-recording-ready"><Check size={14}/>Recording processed</span>}
     {canUpload&&<><button className={compact?'battle-upload-button':'primary'} disabled={waiting||playLocked||recordingClosed}
@@ -291,13 +294,13 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
           if(file&&uid===repository.currentAuthUid?.())void analyze(file);
         });
       }}>
-      <Upload size={15}/>{title}</button>
+      <Upload size={15}/><span role={buttonProgress?'status':undefined}>{buttonProgress??title}</span></button>
       <input ref={inputRef} type="file" aria-label="Choose Battle recording" hidden accept=".aoe2record,.mgz"
         disabled={waiting||playLocked||recordingClosed} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void analyze(file);}}/>
     </>}
-    {progress&&(!ready||progress!=='Recording processed')&&<small role="status">{progress}</small>}
-    {selectedRecording&&(waiting||error||receipt?.state==='FAILED')&&<small>{selectedRecording.name}</small>}
-    {active&&receipt?.canCancel&&repository.cancelRecordingUpload&&<button type="button" className="text-button" disabled={cancelling} onClick={()=>void cancel()}>Cancel upload</button>}
+    {progress&&!buttonProgress&&(!ready||progress!=='Recording processed')&&<small role="status">{progress}</small>}
+    {fileName&&(waiting||error||receipt?.state==='FAILED')&&<small>{fileName}</small>}
+    {active&&receipt?.canCancel&&repository.cancelRecordingUpload&&<button type="button" className="text-button recording-cancel-button" disabled={cancelling} onClick={()=>void cancel()}>Cancel upload</button>}
     {selectedRecording&&canUpload&&!waiting&&!recordingClosed&&(error||receipt?.state==='FAILED')&&
       <button type="button" className="text-button" onClick={()=>void analyze(selectedRecording)}>Retry same recording</button>}
     {(error||receipt?.state==='FAILED'&&receipt.gameId===game.gameId)&&<p role="alert">{error||receipt?.message}</p>}
