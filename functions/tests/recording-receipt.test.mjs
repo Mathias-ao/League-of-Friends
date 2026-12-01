@@ -10,7 +10,7 @@ import {
 import {assertNativePlayerUploadAllowed,requiresNativeRecording} from '../lib/engines/nativePlayerUpload.js';
 import {processRecordingUpload,uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
 import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
-import {decodeRecordingReceiptEvent} from '../lib/services/recordingReceiptEvent.js';
+import {decodeRecordingReceiptEvent,decodeResultJobEvent} from '../lib/services/recordingReceiptEvent.js';
 import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 
 const actor={authUid:'uid-a',playerId:'a',role:'PLAYER'};
@@ -125,9 +125,17 @@ test('receipt transport restores the scoped Firestore CloudEvent and keeps its p
   assert.equal(restored.dataschema,'schema');
   assert.deepEqual(restored.data,Buffer.from([0,1,2,255]));
   assert.equal(decodeRecordingReceiptEvent(restored,env),restored);
-  assert.throws(()=>decodeRecordingReceiptEvent(raw,{...env,GCLOUD_PROJECT:'other'}),/Unrecognized recording receipt/);
+  assert.throws(()=>decodeRecordingReceiptEvent(raw,{...env,GCLOUD_PROJECT:'other'}),/Unrecognized Firestore/);
+  const job=structuredClone(raw);
+  Object.assign(job.data.message.attributes,{'ce-type':'google.cloud.firestore.document.v1.created',
+    'ce-document':'processingJobs/MATCH_RESULT_battle_R1','ce-subject':'documents/processingJobs/MATCH_RESULT_battle_R1'});
+  const restoredJob=decodeResultJobEvent(job,env);
+  assert.equal(restoredJob.document,'processingJobs/MATCH_RESULT_battle_R1');
+  assert.deepEqual(restoredJob.data,restored.data);
+  assert.throws(()=>decodeRecordingReceiptEvent(job,env),/Invalid Firestore/);
+  assert.throws(()=>decodeResultJobEvent(raw,env),/Invalid Firestore/);
   raw.data.message.attributes['ce-subject']='documents/matches/another';
-  assert.throws(()=>decodeRecordingReceiptEvent(raw,env),/Invalid Firestore recording receipt/);
+  assert.throws(()=>decodeRecordingReceiptEvent(raw,env),/Invalid Firestore/);
 });
 
 test('a received post-update snapshot is claimed even without the previous receipt state',async t=>{

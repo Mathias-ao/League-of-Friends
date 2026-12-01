@@ -12,6 +12,7 @@ import { processRivalries } from "../commands/processing/processRivalries.js";
 import { processStatistics } from "../commands/processing/processStatistics.js";
 import { SYSTEM_RESULT_PROCESSING_ACTOR } from "../services/resultProcessingActor.js";
 import { BEST_WARMUP_POLICY,reconcileBestWarmups } from "../services/bestWarmup.js";
+import { decodeResultJobEvent } from "../services/recordingReceiptEvent.js";
 
 interface ResultProcessingJob {
   type?: string;
@@ -233,6 +234,11 @@ export async function runResultProcessingJob(jobRef:FirebaseFirestore.DocumentRe
       );
     }
 }
-export const processResultJob=onDocumentCreated({document:"processingJobs/{jobId}",region:"europe-west1",retry:true,timeoutSeconds:540},async event=>{
+const resultJobTrigger=onDocumentCreated({document:"processingJobs/{jobId}",region:"europe-west1",retry:true,timeoutSeconds:540},async event=>{
   if(event.data)await runResultProcessingJob(event.data.ref,event.id);
 });
+
+export const processResultJob=Object.assign(
+  (event:Parameters<typeof resultJobTrigger>[0])=>resultJobTrigger(decodeResultJobEvent(event)),
+  resultJobTrigger,
+);
