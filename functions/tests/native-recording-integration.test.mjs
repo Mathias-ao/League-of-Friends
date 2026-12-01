@@ -64,8 +64,16 @@ test('event byte verification rejects missing/trailing records and chronology wi
 });
 test('strict compressed transport rejects invalid base64 and oversized or unsupported metadata',()=>{
   const a=fixture().worker.statistics;
-  for(const change of [{base64:'%%%bad'},{format:'jsonl'},{compression:'none'},{bytes:49*1024*1024},{uncompressedBytes:513*1024*1024}])
+  for(const change of [{base64:'%%%bad'},{base64:'ABC\n'},{base64:'AB=C'},{base64:'A==='},{format:'jsonl'},{compression:'none'},{bytes:49*1024*1024},{uncompressedBytes:513*1024*1024}])
     assert.throws(()=>artifactBytes({...a,...change},'json'));
+});
+test('large native artifacts validate without overflowing the base64 matcher',()=>{
+  const plain=Buffer.alloc(12*1024*1024,65);
+  const bytes=gzipSync(plain,{level:0});
+  const metadata={format:'jsonl',compression:'gzip',sha256:digest(bytes),bytes:bytes.length,
+    uncompressedSha256:digest(plain),uncompressedBytes:plain.length,base64:bytes.toString('base64')};
+  assert.deepEqual(artifactBytes(metadata,'jsonl'),bytes);
+  assert.throws(()=>artifactBytes({...metadata,sha256:'0'.repeat(64)},'jsonl'),/integrity mismatch/);
 });
 test('replay slots cannot become league identities or duplicate a binding',()=>{
   const source=[{replaySlot:1,sourceName:'A'},{replaySlot:2,sourceName:'B'}],roster=[{playerId:'league-a'},{playerId:'league-b'}];
