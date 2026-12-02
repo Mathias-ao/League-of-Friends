@@ -53,6 +53,22 @@ test('superseded, missing and stale jobs cannot publish any rating writes',async
   assert.equal(rows.has('players/a/ratingHistory/m'),false);
 });
 
+test('a manual rebuild cannot publish after its administrator link changes',async()=>{
+  const rows=fixture();
+  rows.set('players/operator',{role:'ADMIN',membershipStatus:'ACTIVE'});
+  rows.set('authLinks/uid',{playerId:'a'});
+  await assert.rejects(processPowerRatings(input,{source:'ADMIN',playerId:'operator',authUid:'uid'}),
+    error=>error.code==='permission-denied');
+  assert.equal(rows.get(ledger).powerRatingProjection,undefined);
+  assert.equal(rows.get(job('m',1)).status,'PENDING');
+  rows.set('authLinks/uid',{playerId:'operator'});
+  await processPowerRatings(input,{source:'ADMIN',playerId:'operator',authUid:'uid'});
+  const previous=rows.get('players/a/ratingHistory/m');
+  await assert.rejects(processPowerRatings(input,{source:'ADMIN',playerId:'operator',authUid:'uid'}),
+    error=>error.code==='already-exists');
+  assert.equal(rows.get('players/a/ratingHistory/m'),previous);
+});
+
 test('transaction retry rebuilds from the latest profile and a corrected non-trigger Battle',async()=>{
   const rows=fixture();
   const runTransaction=db.runTransaction;

@@ -264,7 +264,7 @@ function ratingWinner(match: PowerRatingMatchInput): number | string {
   const invalid = () => new Error(`Match ${match.matchId} has an invalid or contradictory rating outcome.`);
   const ids = participants.map(p => p.playerId);
   if (ids.some(id => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) throw invalid();
-  const matchesIds = (stored: unknown, expected: string[]) => stored === undefined ||
+  const matchesIds = (stored: unknown, expected: string[]) => stored == null ||
     Array.isArray(stored) && stored.length === expected.length && new Set(stored).size === stored.length &&
     stored.every(id => expected.includes(id));
   let winner: number | string;

@@ -260,6 +260,13 @@ export async function processPowerRatings(
     for (const id of playerIds) {
       if (!playerById.has(id)) throw new HttpsError("failed-precondition", `Rated player ${id} no longer exists.`);
     }
+    if (actor.source === "ADMIN") {
+      const link = await transaction.get(db.collection(collections.authLinks).doc(actor.authUid));
+      const admin = actor.playerId ? playerById.get(actor.playerId)?.data() : null;
+      if (link.data()?.playerId !== actor.playerId || admin?.role !== "ADMIN" || admin.membershipStatus !== "ACTIVE") {
+        throw new HttpsError("permission-denied", "Active linked administrator permission is required.");
+      }
+    }
     const histories = await Promise.all([...playerIds].map(async id => ({
       id, snapshot: await transaction.get(players.doc(id).collection("ratingHistory")),
     })));

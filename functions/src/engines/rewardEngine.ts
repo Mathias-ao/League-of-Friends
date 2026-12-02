@@ -76,6 +76,9 @@ export function validateGoldRewardConfiguration(value: unknown) {
   if (typeof config.matchCompletion !== "number" || typeof config.matchWin !== "number") {
     throw new RewardConfigurationError("Completion and win Gold must be numbers.");
   }
+  if (config.attendance !== undefined && typeof config.attendance !== "number") {
+    throw new RewardConfigurationError("Attendance Gold must be a number.");
+  }
   const additional = config.additionalRewards;
   if (additional !== undefined && (!additional || typeof additional !== "object" || Array.isArray(additional))) {
     throw new RewardConfigurationError("Additional Gold rewards must be a named amount map.");
