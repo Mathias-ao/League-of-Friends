@@ -61,6 +61,13 @@ interface ResolvedPowerRatingProfile {
   config: PowerRatingConfig;
 }
 
+export const POWER_RATING_REBUILD_LIMITS = Object.freeze({
+  completedMatches: 2048, players: 512, historyEntries: 8192, transactionWrites: 450,
+});
+
+const capacity = (input: string) => new HttpsError("failed-precondition",
+  `Power Rating rebuild exceeds its complete ${input} budget. The prior generation remains intact.`);
+
 function timestampMillis(value: unknown): number | null {
   return value instanceof Timestamp ? value.toMillis() : null;
 }
@@ -187,11 +194,13 @@ export async function processPowerRatings(
     }
     const [profile, completedSnapshot, allPlayers, revisionedJobSnapshot, legacyJobSnapshot] = await Promise.all([
       loadActivePowerRatingProfile(transaction, leagueState),
-      transaction.get(matches.where("status", "==", "COMPLETED")),
-      transaction.get(players),
+      transaction.get(matches.where("status", "==", "COMPLETED").limit(POWER_RATING_REBUILD_LIMITS.completedMatches + 1)),
+      transaction.get(players.limit(POWER_RATING_REBUILD_LIMITS.players + 1)),
       transaction.get(jobs.doc(resultProcessingJobId(matchId, triggerRevision))),
       transaction.get(jobs.doc(`MATCH_RESULT_${matchId}`)),
     ]);
+    if (completedSnapshot.size > POWER_RATING_REBUILD_LIMITS.completedMatches) throw capacity("result read");
+    if (allPlayers.size > POWER_RATING_REBUILD_LIMITS.players) throw capacity("player read");
     const jobSnapshot = revisionedJobSnapshot.exists
       ? revisionedJobSnapshot
       : triggerRevision === 1 && legacyJobSnapshot.exists
@@ -267,9 +276,21 @@ export async function processPowerRatings(
         throw new HttpsError("permission-denied", "Active linked administrator permission is required.");
       }
     }
-    const histories = await Promise.all([...playerIds].map(async id => ({
-      id, snapshot: await transaction.get(players.doc(id).collection("ratingHistory")),
-    })));
+    const histories: Array<{id: string; snapshot: FirebaseFirestore.QuerySnapshot}> = [];
+    const historyPlayers = [...playerIds];
+    let remainingHistory = POWER_RATING_REBUILD_LIMITS.historyEntries;
+    for (let offset = 0; offset < historyPlayers.length; offset += 8) {
+      // Bound the lookahead per player as well as the complete aggregate.
+      const batch = await Promise.all(historyPlayers.slice(offset, offset + 8).map(async id => ({
+        id, snapshot: await transaction.get(players.doc(id).collection("ratingHistory")
+          .limit(Math.min(remainingHistory, POWER_RATING_REBUILD_LIMITS.completedMatches) + 1)),
+      })));
+      for (const history of batch) {
+        remainingHistory -= history.snapshot.size;
+        if (remainingHistory < 0 || history.snapshot.size > POWER_RATING_REBUILD_LIMITS.completedMatches) throw capacity("history read");
+        histories.push(history);
+      }
+    }
     const provenance = {
       powerRatingAlgorithmVersion: POWER_RATING_ENGINE_VERSION,
       powerRatingProfileId: profile.profileId,
@@ -290,9 +311,7 @@ export async function processPowerRatings(
       });
       historyByPlayer.set(entry.playerId, history);
     }
-    if (actor.source === "ADMIN") {
-      await reserveIdempotencyKey(transaction, requestId, "adminProcessPowerRatings", actor.authUid);
-    }
+    const changes: Array<() => void> = [];
     const now = Timestamp.now();
     const unchanged = (data: FirebaseFirestore.DocumentData, values: object) =>
       bindingDigest(Object.fromEntries(Object.keys(values).map(key => [key, data[key]]))) === bindingDigest(values);
@@ -300,33 +319,41 @@ export async function processPowerRatings(
       const desired = historyByPlayer.get(id) ?? new Map<string, object>();
       for (const row of snapshot.docs) {
         const next = desired.get(row.id);
-        if (!next) transaction.delete(row.ref);
-        else if (!unchanged(row.data(), next)) transaction.set(row.ref, { ...next, rebuiltAt: now });
+        if (!next) changes.push(() => transaction.delete(row.ref));
+        else if (!unchanged(row.data(), next)) changes.push(() => transaction.set(row.ref, { ...next, rebuiltAt: now }));
         desired.delete(row.id);
       }
       for (const [resultId, next] of desired) {
         const ref = players.doc(id).collection("ratingHistory").doc(resultId);
-        transaction.set(ref, { ...next, rebuiltAt: now });
+        changes.push(() => transaction.set(ref, { ...next, rebuiltAt: now }));
       }
       const p = projections.get(id), player = playerById.get(id)!;
       if (!p && !snapshot.size && Number(player.data().powerRatingGames ?? 0) === 0 && player.data().currentPowerRating == null) continue;
       const next = { ...provenance, currentPowerRating: p?.currentPowerRating ?? null,
         powerRatingGames: p?.ratedMatchCount ?? 0, provisionalRating: p?.provisionalRating ?? true };
-      if (!unchanged(player.data(), next)) transaction.update(player.ref, {
+      if (!unchanged(player.data(), next)) changes.push(() => transaction.update(player.ref, {
         ...next, powerRatingUpdatedAt: now, updatedAt: now,
-      });
+      }));
     }
     const orderedAt = new Map(ratingMatches.map(m => [m.matchId, m.orderAtMs]));
     for (const { snapshot, data } of eligible) {
       if (!data.firstCompletedAt) {
-        transaction.update(snapshot.ref, { firstCompletedAt: Timestamp.fromMillis(orderedAt.get(snapshot.id)!) });
+        changes.push(() => transaction.update(snapshot.ref, { firstCompletedAt: Timestamp.fromMillis(orderedAt.get(snapshot.id)!) }));
       }
     }
     if (leagueState.data()?.powerRatingProjection?.generation !== generation) {
-      transaction.set(leagueStateRef, {
+      changes.push(() => transaction.set(leagueStateRef, {
         powerRatingProjection: { ...provenance, generation, committedAt: now },
-      }, { merge: true });
+      }, { merge: true }));
     }
+    // Reserve room for the result job, Match, audit and optional idempotency record.
+    if (changes.length + (actor.source === "ADMIN" ? 4 : 3) > POWER_RATING_REBUILD_LIMITS.transactionWrites) {
+      throw capacity("atomic write");
+    }
+    if (actor.source === "ADMIN") {
+      await reserveIdempotencyKey(transaction, requestId, "adminProcessPowerRatings", actor.authUid);
+    }
+    for (const change of changes) change();
     const completedSteps = new Set(job.completedSteps ?? []);
     const alreadyProcessed = completedSteps.has("POWER_RATING");
     completedSteps.add("POWER_RATING");

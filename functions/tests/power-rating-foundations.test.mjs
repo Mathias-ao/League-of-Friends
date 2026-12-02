@@ -3,7 +3,7 @@ import test from 'node:test';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
 import {rebuildPowerRatings, DEFAULT_POWER_RATING_CONFIG} from '../lib/engines/powerRatingEngine.js';
-import {processPowerRatings} from '../lib/commands/processing/processPowerRatings.js';
+import {processPowerRatings,POWER_RATING_REBUILD_LIMITS} from '../lib/commands/processing/processPowerRatings.js';
 import {SYSTEM_RESULT_PROCESSING_ACTOR as actor} from '../lib/services/resultProcessingActor.js';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 
@@ -67,6 +67,28 @@ test('a manual rebuild cannot publish after its administrator link changes',asyn
   await assert.rejects(processPowerRatings(input,{source:'ADMIN',playerId:'operator',authUid:'uid'}),
     error=>error.code==='already-exists');
   assert.equal(rows.get('players/a/ratingHistory/m'),previous);
+});
+
+test('a complete-read or atomic-write overflow leaves the previous generation and job untouched',async()=>{
+  const rows=fixture();
+  await processPowerRatings(input,actor,1);
+  const prior=rows.get(ledger).powerRatingProjection;
+  rows.set(job('m',1),pending(1));
+  const assertUnchanged=()=>{
+    assert.equal(rows.get(ledger).powerRatingProjection,prior);
+    assert.equal(rows.get(job('m',1)).status,'PENDING');
+    assert.equal(rows.get('players/a').goldBalance,7);
+  };
+  const playerPaths=Array.from({length:POWER_RATING_REBUILD_LIMITS.players},(_,i)=>'players/extra'+i);
+  for(const path of playerPaths)rows.set(path,{});
+  await assert.rejects(processPowerRatings(input,actor,1),/complete player read budget/);
+  assertUnchanged();
+  for(const path of playerPaths)rows.delete(path);
+  const historyPaths=Array.from({length:POWER_RATING_REBUILD_LIMITS.transactionWrites},(_,i)=>'players/a/ratingHistory/stale'+i);
+  for(const path of historyPaths) rows.set(path,{sourceRevision:1});
+  await assert.rejects(processPowerRatings(input,actor,1),/complete atomic write budget/);
+  assert(historyPaths.every(path=>rows.has(path)));
+  assertUnchanged();
 });
 
 test('transaction retry rebuilds from the latest profile and a corrected non-trigger Battle',async()=>{
