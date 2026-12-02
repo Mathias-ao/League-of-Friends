@@ -190,6 +190,7 @@ export async function runResultProcessingJob(jobRef:FirebaseFirestore.DocumentRe
         await processPowerRatings(
           systemInput(eventId, "POWER_RATING", matchId),
           SYSTEM_RESULT_PROCESSING_ACTOR,
+          claim.revision,
         );
       }
       if (await hasAnyPending(jobRef, ["ACHIEVEMENTS"])) {

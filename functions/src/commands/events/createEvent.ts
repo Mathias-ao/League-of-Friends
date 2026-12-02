@@ -1,4 +1,5 @@
 import {validateEventGameSettings,validateEventPlanning} from '../../engines/eventGameSettings.js';
+import {RewardConfigurationError,validateGoldRewardConfiguration} from '../../engines/rewardEngine.js';
 import {maximumCivilizationRoster} from '../../domain/civilizationCatalogue.js';
 import {resolveEventTimetable} from '../../engines/eventTimetable.js';
 import {resolvePlayerWarmupPolicy,type PlayerWarmupPolicyInput} from '../../engines/eventWarmupChallenge.js';
@@ -144,6 +145,12 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
   if (!input.planningConfig || !input.gameConfig || !input.goldRewardSnapshot) {
     throw new HttpsError("invalid-argument", "Event planning, game, scoring, and Gold configurations are required.");
   }
+  let goldRewardSnapshot: GoldRewardConfig;
+  try { goldRewardSnapshot = validateGoldRewardConfiguration(input.goldRewardSnapshot); }
+  catch(error) {
+    if (error instanceof RewardConfigurationError) throw new HttpsError("invalid-argument", error.message);
+    throw error;
+  }
 
   try {
     validateEventCivilizationPool(input.gameConfig,maximumCivilizationRoster(input.competitionStyle));
@@ -234,7 +241,7 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       planningConfig: input.planningConfig,
       gameConfig: input.gameConfig,
       scoringSnapshot,
-      goldRewardSnapshot: input.goldRewardSnapshot,
+      goldRewardSnapshot,
       specialMechanics: [],
       replayParticipantBindings,
       createdBy: actor.playerId,

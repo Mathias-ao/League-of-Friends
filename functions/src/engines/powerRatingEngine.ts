@@ -165,6 +165,7 @@ function processTeamMatch(
   states: Map<string, MutablePlayerState>,
   history: PowerRatingHistoryEntry[],
   match: PowerRatingMatchInput,
+  winnerTeam: number,
   config: PowerRatingConfig,
 ): void {
   const teamOne = match.participants.filter((participant) => participant.team === 1);
@@ -173,10 +174,6 @@ function processTeamMatch(
   if (teamOne.length === 0 || teamTwo.length === 0) {
     throw new Error(`Match ${match.matchId} is missing one of its teams.`);
   }
-  if (match.canonicalResult.type !== "TEAM_WIN") {
-    throw new Error(`Match ${match.matchId} requires a team winner.`);
-  }
-
   const teamOneRatings = teamOne.map((participant) => stateFor(states, participant.playerId, config).rating);
   const teamTwoRatings = teamTwo.map((participant) => stateFor(states, participant.playerId, config).rating);
   const teamOneExpected = expectedScore(
@@ -185,7 +182,7 @@ function processTeamMatch(
     config,
   );
   const teamTwoExpected = 1 - teamOneExpected;
-  const teamOneActual = match.canonicalResult.winnerTeam === 1 ? 1 : 0;
+  const teamOneActual = winnerTeam === 1 ? 1 : 0;
   const teamTwoActual = 1 - teamOneActual;
 
   const updates = [
@@ -210,20 +207,13 @@ function processFfaMatch(
   states: Map<string, MutablePlayerState>,
   history: PowerRatingHistoryEntry[],
   match: PowerRatingMatchInput,
+  winnerId: string,
   config: PowerRatingConfig,
 ): void {
   if (config.ffaMode !== "WINNER_VS_FIELD_ZERO_SUM") {
     throw new Error(`Unsupported FFA rating mode ${config.ffaMode}.`);
   }
-  if (match.canonicalResult.type !== "PLAYER_WIN") {
-    throw new Error(`FFA Match ${match.matchId} requires a player winner.`);
-  }
-
   const participants = match.participants;
-  const winnerId = match.canonicalResult.winnerPlayerId;
-  if (!participants.some((participant) => participant.playerId === winnerId)) {
-    throw new Error(`FFA Match ${match.matchId} winner is not a participant.`);
-  }
 
   const before = participants.map((participant) => {
     const state = stateFor(states, participant.playerId, config);
@@ -267,6 +257,42 @@ function processFfaMatch(
   }
 }
 
+/** Normalize only rating inputs. The accepted canonical result is immutable. */
+function ratingWinner(match: PowerRatingMatchInput): number | string {
+  const { participants, canonicalResult: result, format } = match;
+  const savedWinnerTeam: unknown = result.winnerTeam;
+  const invalid = () => new Error(`Match ${match.matchId} has an invalid or contradictory rating outcome.`);
+  const ids = participants.map(p => p.playerId);
+  if (ids.some(id => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) throw invalid();
+  const matchesIds = (stored: unknown, expected: string[]) => stored === undefined ||
+    Array.isArray(stored) && stored.length === expected.length && new Set(stored).size === stored.length &&
+    stored.every(id => expected.includes(id));
+  let winner: number | string;
+  let winners: string[];
+  if (format === "FFA") {
+    if (result.type !== "PLAYER_WIN" || result.winnerTeam != null || !ids.includes(result.winnerPlayerId)) throw invalid();
+    winner = result.winnerPlayerId;
+    winners = [winner];
+  } else {
+    if (!["ONE_V_ONE", "TWO_V_TWO", "THREE_V_THREE", "FOUR_V_FOUR", "ASYMMETRIC_TEAM"].includes(format) ||
+      participants.some(p => p.team !== 1 && p.team !== 2) || new Set(participants.map(p => p.team)).size !== 2 ||
+      (format === "ONE_V_ONE" && participants.length !== 2)) throw invalid();
+    if (result.type === "PLAYER_WIN" && format === "ONE_V_ONE") {
+      const individual = participants.find(p => p.playerId === result.winnerPlayerId);
+      if (!individual || savedWinnerTeam != null) throw invalid();
+      winner = individual.team!;
+    } else {
+      if (result.type !== "TEAM_WIN" || (result.winnerTeam !== 1 && result.winnerTeam !== 2) ||
+        result.winnerPlayerId != null) throw invalid();
+      winner = result.winnerTeam;
+    }
+    winners = participants.filter(p => p.team === winner).map(p => p.playerId);
+  }
+  if (!matchesIds(result.winningPlayerIds, winners) ||
+    !matchesIds(result.losingPlayerIds, ids.filter(id => !winners.includes(id)))) throw invalid();
+  return winner;
+}
+
 export function rebuildPowerRatings(
   matches: PowerRatingMatchInput[],
   configInput: PowerRatingConfig = DEFAULT_POWER_RATING_CONFIG,
@@ -285,10 +311,11 @@ export function rebuildPowerRatings(
       throw new Error(`Match ${match.matchId} has fewer than two participants.`);
     }
 
-    if (match.format === "FFA") {
-      processFfaMatch(states, history, match, config);
+    const winner = ratingWinner(match);
+    if (typeof winner === "string") {
+      processFfaMatch(states, history, match, winner, config);
     } else {
-      processTeamMatch(states, history, match, config);
+      processTeamMatch(states, history, match, winner, config);
     }
   }
 
