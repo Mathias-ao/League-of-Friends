@@ -121,3 +121,4 @@ export {offerChronicleInvitation,actOnChronicleInvitation,getMyChronicleInvitati
 export {adminManageEvent} from './commands/events/manageEvent.js';
 export {adminManageEventRoster} from './commands/events/manageEventRoster.js';
 export {adminAdjustWarmupPairings} from './commands/events/adjustWarmupPairings.js';
+export {getBattleReckoning,submitBattleReckoning,requestBattleReckoningReview} from './commands/events/battleReckoning.js';
