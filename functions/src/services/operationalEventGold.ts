@@ -117,6 +117,7 @@ async function currentGoldAuthority(tx:Transaction,row:QueryDocumentSnapshot,mat
 /** Rebuild the Event's complete desired awards under one transaction. The digest
  * receipt, immutable ledger rows and existing wallet update together. */
 export async function reconcileOperationalEventGold(eventId:string) {
+  if(!process.env.AOF_EVENT_GOLD_SEASON||!process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS)return;
   return db.runTransaction(async tx=>{
     const eventRef=db.collection(collections.events).doc(eventId);
     const event=(await tx.get(eventRef)).data();
