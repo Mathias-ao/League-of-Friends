@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
+import {getEventDetail} from '../lib/queries/getEventDetail.js';
 import {EXCLUSIVE_ORDINARY_WARMUP,resolvePlayerWarmupPolicy} from '../lib/engines/eventWarmupChallenge.js';
 import {createEventWarmupChallenge,respondToEventWarmupChallenge} from '../lib/commands/events/playerWarmupChallenges.js';
 
@@ -56,4 +57,16 @@ assert.equal((await read(eventPath,'admin')).status,200);
 assert.equal((await read(eventPath+'/participants/'+id('a'),'admin')).status,200);
 assert.equal((await read(eventPath+'/participants/'+id('a'),'a')).status,403);
 assert.equal((await read('authLinks/'+id('admin'),'admin')).status,403);
-console.log('Concurrent ordinary invitations and raw Warmup correspondence rules passed.');
+const played=outcomes.find(row=>row.status==='ACCEPTED');
+const opponent=outcomes[0].status==='ACCEPTED'?'b':'c';
+const award={eventId,matchId:played.matchId,transactionType:'MATCH_REWARD',component:'MATCH_COMPLETION'};
+await db.collection('goldLedger').doc(eventId+'-owner').set({...award,playerId:id('a'),amount:5});
+await db.collection('goldLedger').doc(eventId+'-owner-correction').set({...award,playerId:id('a'),amount:-2,correction:true});
+await db.collection('goldLedger').doc(eventId+'-opponent').set({...award,playerId:id(opponent),amount:11});
+const roundoff=role=>getEventDetail.run({auth:{uid:id(role)},data:{eventId,section:'roundoff'}});
+const [owner,peer,emperor]=await Promise.all([roundoff('a'),roundoff(opponent),roundoff('admin')]);
+assert.deepEqual(owner.roundoff.viewerTreasury,{total:3,entries:[{matchId:played.matchId,component:'MATCH_COMPLETION',amount:3}]});
+assert.equal(peer.roundoff.viewerTreasury.total,11);
+assert.deepEqual(emperor.roundoff.viewerTreasury,{total:0,entries:[]});
+await assert.rejects(getEventDetail.run({data:{eventId,section:'roundoff'}}),error=>error.code==='unauthenticated');
+console.log('Concurrent invitations, private correspondence and owner Treasury passed.');
