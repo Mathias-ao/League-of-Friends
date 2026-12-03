@@ -23,7 +23,8 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const preparing=eventDesignPreview(original,snapshot,'preparing');
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:preparing})));
   assert.equal(document.querySelector('.event-design-controls'),null,'live data cannot select synthetic states');
-  await click('[role="tab"]:nth-child(2)');
+  await click('.event-act-sequence button:first-child');
+  assert.equal(document.activeElement?.getAttribute('aria-label'),'Tournament Grounds');
   assert.equal(document.querySelectorAll('.event-pairing').length,4);
   assert.equal(document.querySelectorAll('.event-pairing[data-personal]').length,1);
   assert.equal(document.querySelectorAll('.event-main-match').length,1);
@@ -51,6 +52,11 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   await click('.event-showcase-sources button');assert.equal(visited.pop(),'E001-design-W1');
   assert.equal(hasAvailableRoundoff({...released,roundoff:{...released.roundoff!,revision:2}}),false);
   assert.equal(hasAvailableRoundoff({...released,event:{...released.event,resultsRelease:{state:'READY',revision:1}}}),true);
+  const treasury={total:10,entries:[{matchId:'E001-design-W1',component:'MATCH_COMPLETION' as const,amount:10}]};
+  await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:{...released,roundoff:{...released.roundoff!,viewerTreasury:treasury}}})));
+  assert.match(document.querySelector('.event-treasury')?.textContent??'',/10 Gold/);
+  await click('.event-treasury button');assert.equal(visited.pop(),'E001-design-W1');
+
   const active={...released,event:{...released.event,status:'ACTIVE',resultsRelease:undefined}};
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:active})));
   assert.ok(document.querySelector('.event-points'),'validated roundoff appears during play without release metadata');
