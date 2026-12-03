@@ -29,6 +29,7 @@ export const ORGANISER_EVENT_ECONOMY_PROPOSAL: EventEconomyProposal = Object.fre
 const id = (value: string): boolean => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
 const hash = (value: string): boolean => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const whole = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
+const ratingNumber = (value: number): boolean => Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
 export const eventEconomyDigest = (values: unknown[]): string =>
   createHash('sha256').update(JSON.stringify(values)).digest('hex');
 
@@ -97,12 +98,12 @@ export function quoteOrdinaryWarmup(input: {
   if (!id(eventId) || !id(matchId) || !id(pairingRevision) || !hash(ratingGeneration) ||
     (emperorPlayerId !== null && !id(emperorPlayerId)) || pairs.length !== 2 || pairs[0].playerId === pairs[1].playerId ||
     pairs.some(({ playerId, rating }) => !id(playerId) || (rating &&
-      (rating.generation !== ratingGeneration || !Number.isSafeInteger(rating.value) || typeof rating.provisional !== 'boolean')))) {
+      (rating.generation !== ratingGeneration || !ratingNumber(rating.value) || typeof rating.provisional !== 'boolean')))) {
     throw new Error('Warmup quote requires an exact pairing and settled rating generation.');
   }
   const quote = (player: WarmupPlayer, opponent: WarmupPlayer): WarmupBountyQuote => {
-    const gap = player.rating && opponent.rating ? opponent.rating.value - player.rating.value : NaN;
-    if (player.rating && opponent.rating && !Number.isSafeInteger(gap)) throw new Error('Invalid rating difference.');
+    const gap = player.rating && opponent.rating ? opponent.rating.value - player.rating.value : 0;
+    if (!ratingNumber(gap)) throw new Error('Invalid rating difference.');
     const tier = !player.rating || !opponent.rating || player.rating.provisional || opponent.rating.provisional ? 'NEUTRAL'
       : gap >= policy.cutoff ? 'PUNCHING_UP' : gap <= -policy.cutoff ? 'PUNCHING_DOWN' : 'EQUAL';
     const rating = player.rating ? Object.freeze({ generation: ratingGeneration,

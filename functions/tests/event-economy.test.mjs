@@ -24,14 +24,15 @@ const reconcile = (sourceRevision, desired, previous = null, committed = [], leg
   planEventGoldReconciliation({ scopeId: 'V1-STREAK-AND-EVENTS', sourceRevision, desired, previous, committed, legacyWarmupEntitlement });
 
 test('proposed strength tiers use two exact boundaries and treat both sides of provisional pairings as neutral', () => {
-  for (const [gap, expected] of [[-101, 'PUNCHING_DOWN'], [-100, 'PUNCHING_DOWN'], [-99, 'EQUAL'],
-    [0, 'EQUAL'], [99, 'EQUAL'], [100, 'PUNCHING_UP'], [101, 'PUNCHING_UP']]) {
+  for (const [gap, expected] of [[-101, 'PUNCHING_DOWN'], [-100, 'PUNCHING_DOWN'], [-99.5, 'EQUAL'],
+    [0, 'EQUAL'], [99.5, 'EQUAL'], [100, 'PUNCHING_UP'], [101, 'PUNCHING_UP']]) {
     assert.equal(quote({ a: rating(1500), b: rating(1500 + gap) }).players[0].tier, expected);
   }
   for (const b of [null, rating(1500, true)]) {
     assert.deepEqual(quote({ b }).players.map(player => player.tier), ['NEUTRAL', 'NEUTRAL']);
   }
   assert.throws(() => quote({ b: { ...rating(1500), generation: 'c'.repeat(64) } }), /generation/);
+  assert.throws(() => quote({ b: rating(Infinity) }), /generation/);
   assert.throws(() => prepareEventEconomyProposal({ ...policy, status: 'ACTIVE' }), /Invalid/);
   assert.throws(() => prepareEventEconomyProposal({ ...policy, streak: [{ minimumWins: 3, gold: NaN }] }), /Invalid/);
 });
