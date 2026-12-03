@@ -1,7 +1,11 @@
-import {useRef,useState} from 'react';
-import {formatName,type EventDetail,type LeagueRepository,type PlayerRecord} from '../domain/league';
-import {warmupFormatSizes,type EventWarmupChallengeInput} from '../domain/eventAdministration';
+import {useCallback,useId,useRef,useState} from 'react';
+import {LockKeyhole,ScrollText,Swords} from 'lucide-react';
+import {formatName,Player,type EventDetail,type EventWarmupInvitation,type EventWarmupDetail,type LeagueRepository,type PlayerRecord} from '../domain/league';
+import {warmupFormatSizes,warmupModeNames,type EventWarmupChallengeInput,type EventWarmupMode} from '../domain/eventAdministration';
 import {DateLabel} from './Primitives';
+import {GameSettingsSummary} from './GameSettingsEditor';
+import {RoundTableBanner,RoundTableDialog,RoundTableSeats} from './RoundTableSeats';
+import './RoundTable.css';
 
 type Props={
   data:EventDetail;
@@ -11,106 +15,224 @@ type Props={
   openMatch:(matchId:string)=>void;
 };
 
+const modeDescription:Record<EventWarmupMode,string>={
+  RIGID:'Challenge a player under the announced rules.',
+  SEMI_OPEN:'Propose an announced format. Each invited player must accept.',
+  SPECIAL:'Arrange the announced scenario. The Emperor reviews the result.',
+};
+
+const privateOutcomes:Record<string,string>={
+  DECLINED:'Challenge declined',
+  CANCELLED:'Challenge cancelled',
+  WITHDRAWN:'Challenge withdrawn',
+  EXPIRED:'Challenge expired',
+};
+
 function PlayerChoices({label,players,selected,maximum,onChange}:{label:string;players:PlayerRecord[];selected:string[];maximum:number;onChange:(ids:string[])=>void}){
   if(maximum===0)return null;
   return <fieldset className="warmup-player-choices"><legend>{label}</legend>
     {players.map(player=><label key={player.playerId}><input type="checkbox" checked={selected.includes(player.playerId)}
       disabled={!selected.includes(player.playerId)&&selected.length===maximum}
-      onChange={event=>onChange(event.target.checked?[...selected,player.playerId]:selected.filter(id=>id!==player.playerId))}/>{player.steamName}</label>)}
+      onChange={event=>onChange(event.target.checked?[...selected,player.playerId]:selected.filter(id=>id!==player.playerId))}/>{new Player(player).name}</label>)}
   </fieldset>;
 }
 
-export function EventWarmupChallenges({data,repository,now,onUpdated,openMatch}:Props){
-  const [opponent,setOpponent]=useState(''),[formatIndex,setFormatIndex]=useState(0);
+function participants(invite:EventWarmupInvitation){
+  return invite.participantIds?.length?invite.participantIds:[invite.challengerPlayerId,invite.guestPlayerId];
+}
+function acceptances(invite:EventWarmupInvitation){
+  return invite.acceptedPlayerIds?.length?invite.acceptedPlayerIds:[invite.challengerPlayerId];
+}
+
+function correspondenceTitle(invite:EventWarmupInvitation,viewerId:string){
+  const other=invite.challengerPlayerId===viewerId?invite.guestName:invite.challengerName;
+  if(invite.status==='PENDING'){
+    return invite.challengerPlayerId===viewerId
+      ?`Challenge to ${other??'another player'}`
+      :`Challenge from ${other??'another player'}`;
+  }
+  return `Warmup with ${other??'your opponents'}`;
+}
+
+type RoundTableWarmup=EventWarmupDetail&{
+  pairingPolicy?:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1'|null;
+  viewerHasOrdinaryWarmup?:boolean;
+};
+
+type OpenCard={player:PlayerRecord}|{challengeId:string};
+
+export function EventWarmupChallenges(props:Props){
+  return <RoundTable key={props.data.event.eventId+'/'+props.data.viewer.playerId} {...props}/>;
+}
+
+function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
+  const [card,setCard]=useState<OpenCard|null>(null);
+  const [formatIndex,setFormatIndex]=useState(0);
   const [teammates,setTeammates]=useState<string[]>([]),[opponents,setOpponents]=useState<string[]>([]);
   const [pending,setPending]=useState<string|null>(null),[error,setError]=useState<string|null>(null);
-  const [confirmCancel,setConfirmCancel]=useState<string|null>(null);
+  const [feedback,setFeedback]=useState<string|null>(null);
+  const [confirmCancel,setConfirmCancel]=useState(false);
+  const tableId=useId(),lettersId=useId();
+  const heading=useRef<HTMLHeadingElement>(null),previousFocus=useRef<HTMLButtonElement|null>(null);
   const currentOperation=useRef(false),request=useRef<{selection:string;id:string}|null>(null);
-  const warmup=data.warmup;
+  const restoreFocus=useCallback(()=>{
+    if(previousFocus.current?.isConnected)previousFocus.current.focus();
+    else heading.current?.focus();
+  },[]);
+
+  const warmup=data.warmup as RoundTableWarmup|undefined;
   if(!warmup?.mode)return null;
   const playerId=data.viewer.playerId;
   const options=warmup.formats??[],players=warmup.eligibleOpponents??[];
   const activeEvent=['PUBLISHED','ACTIVE'].includes(data.event.status);
+  const alreadyPaired=warmup.pairingPolicy==='AOF_EXCLUSIVE_ORDINARY_WARMUP_V1'&&warmup.viewerHasOrdinaryWarmup===true;
   const startsAt=Date.parse(data.event.warmupOpensAt??'');
   const closesAt=Date.parse(data.event.warmupClosesAt??'');
   const open=activeEvent&&warmup.challengeOpen===true&&!(now>=closesAt);
+  const seats=[...new Map([
+    ...(data.signup.rosterVisible?data.signup.confirmed??[]:[]),
+    ...players,
+  ].map(player=>[player.playerId,player])).values()];
+  if(data.viewer.signupState==='CONFIRMED'&&!seats.some(player=>player.playerId===playerId)){
+    seats.unshift({playerId,steamName:'You'});
+  }
+  const visibleInvitations=warmup.challenges.filter(invite=>participants(invite).includes(playerId));
+  const pendingInvite=(invite:EventWarmupInvitation)=>invite.status==='PENDING'&&activeEvent&&
+    !(now>=Date.parse(invite.deadlineAt??data.event.warmupClosesAt??''));
+  const readyInvite=(invite:EventWarmupInvitation)=>invite.status==='ACCEPTED'&&
+    data.matches.some(match=>match.matchId===invite.matchId&&match.status==='READY');
+  const letters=visibleInvitations.filter(invite=>pendingInvite(invite)||readyInvite(invite));
+  const closedLetters=visibleInvitations.filter(invite=>Object.hasOwn(privateOutcomes,invite.status)||
+    (invite.status==='PENDING'&&!pendingInvite(invite)));
+
+  const player=card&&'player' in card?card.player:null;
+  const opponent=player?.playerId;
+  const invite=card&&'challengeId' in card?visibleInvitations.find(row=>row.challengeId===card.challengeId):null;
   const chosen=options[formatIndex],format=chosen?.format??'ONE_V_ONE';
   const extraPerSide=format==='FFA'?0:warmupFormatSizes[format]/2-1;
-  const canIssue=open&&!!chosen&&!!opponent&&teammates.length===extraPerSide&&
-    (format==='FFA'||opponents.length===extraPerSide)&&!!repository.challengeEventWarmup;
-  const visibleInvitations=warmup.challenges.filter(invite=>{
-    const roster=invite.participantIds??[invite.challengerPlayerId,invite.guestPlayerId];
-    return roster.includes(playerId)&&(
-      invite.status==='PENDING'&&activeEvent&&!(now>=Date.parse(invite.deadlineAt??data.event.warmupClosesAt??''))||
-      invite.status==='ACCEPTED'&&data.matches.some(match=>match.matchId===invite.matchId&&match.status==='READY')
-    );
-  });
-  const run=async(label:string,action:()=>Promise<void>)=>{
+  const eligibleTeammates=players.filter(row=>row.playerId!==opponent&&!opponents.includes(row.playerId));
+  const eligibleOtherOpponents=players.filter(row=>row.playerId!==opponent&&!teammates.includes(row.playerId));
+  const allowedTeammates=teammates.filter(id=>eligibleTeammates.some(row=>row.playerId===id));
+  const allowedOpponents=opponents.filter(id=>eligibleOtherOpponents.some(row=>row.playerId===id));
+  const canChallenge=open&&!alreadyPaired&&!!opponent&&players.some(row=>row.playerId===opponent)&&!!repository.challengeEventWarmup&&!!chosen;
+  const canIssue=canChallenge&&allowedTeammates.length===extraPerSide&&
+    (format==='FFA'||allowedOpponents.length===extraPerSide);
+
+  const showCard=(next:OpenCard,trigger:HTMLButtonElement)=>{
+    previousFocus.current=trigger;
+    setError(null);setCard(next);setConfirmCancel(false);
+    setFormatIndex(0);setTeammates([]);setOpponents([]);
+  };
+  const run=async(label:string,action:()=>Promise<void>,message:string)=>{
     if(currentOperation.current)return;
-    currentOperation.current=true;setPending(label);setError(null);
-    try {await action();onUpdated();}
+    currentOperation.current=true;setPending(label);setError(null);setFeedback(null);
+    try {await action();setCard(null);setFeedback(message);onUpdated();}
     catch(failure){setError(failure instanceof Error?failure.message:'The Warmup response could not be saved. Try again.');}
     finally {currentOperation.current=false;setPending(null);}
   };
   const issue=()=>{
+    if(!canIssue||!opponent)return;
     const selection:EventWarmupChallengeInput={opponentPlayerId:opponent,formatIndex,
-      ...(teammates.length?{teammatePlayerIds:teammates}:{}),
-      ...(opponents.length?{otherOpponentPlayerIds:opponents}:{})};
+      ...(allowedTeammates.length?{teammatePlayerIds:allowedTeammates}:{}),
+      ...(allowedOpponents.length?{otherOpponentPlayerIds:allowedOpponents}:{})};
     const key=JSON.stringify(selection);
     if(request.current?.selection!==key)request.current={selection:key,id:crypto.randomUUID()};
     const id=request.current.id;
     void run('Sending challenge…',async()=>{
       await repository.challengeEventWarmup!(data.event.eventId,id,selection);
-      request.current=null;setOpponent('');setTeammates([]);setOpponents([]);
-    });
+      request.current=null;
+    },'Challenge sent. Watch your sealed scrolls for replies.');
   };
-  return <section className={'event-warmup-challenges'+(open?' is-actionable':'')} aria-label="Your Warmup challenges">
-    {open&&players.length>0&&<form className="warmup-challenge-form" onSubmit={event=>{event.preventDefault();if(canIssue)issue();}}>
-      <div className="event-section-heading"><h4>Challenge players</h4></div>
-      {warmup.mode==='SEMI_OPEN'&&<label>Agreed format<select value={formatIndex} onChange={event=>{
-        setFormatIndex(Number(event.target.value));setTeammates([]);setOpponents([]);
-      }}>{options.map((option,i)=><option key={i} value={i}>{option.label} · {formatName(option.format)}</option>)}</select></label>}
-      <label>Opponent<select value={opponent} onChange={event=>{
-        setOpponent(event.target.value);setTeammates(teammates.filter(id=>id!==event.target.value));setOpponents(opponents.filter(id=>id!==event.target.value));
-      }}><option value="">Choose a player</option>{players.map(player=><option key={player.playerId} value={player.playerId}>{player.steamName}</option>)}</select></label>
-      <PlayerChoices label="Team up with" selected={teammates} maximum={extraPerSide} onChange={setTeammates}
-        players={players.filter(player=>player.playerId!==opponent&&!opponents.includes(player.playerId))}/>
-      <PlayerChoices label="Other opponents" selected={opponents} maximum={format==='FFA'?6:extraPerSide} onChange={setOpponents}
-        players={players.filter(player=>player.playerId!==opponent&&!teammates.includes(player.playerId))}/>
-      <small>Choosing a stronger opponent can earn extra Gold after completed play.</small>
-      <button className="primary" disabled={!canIssue||pending!==null}>Send challenge</button>
-    </form>}
+
+  const waiting=!!invite&&pendingInvite(invite),ready=!!invite&&readyInvite(invite);
+  const acceptedIds=invite?acceptances(invite):[];
+  const cancelIsMine=invite?.cancellationPlayerIds?.includes(playerId);
+  const canRespond=waiting&&!acceptedIds.includes(playerId)&&!!repository.respondEventWarmup;
+  const canCancel=ready&&activeEvent&&!!repository.cancelEventWarmup&&!cancelIsMine;
+  const respond=(response:'ACCEPT'|'DECLINE',withdraw=false)=>{
+    if(!invite||!repository.respondEventWarmup)return;
+    const submit=repository.respondEventWarmup.bind(repository);
+    void run(response==='ACCEPT'?'Accepting challenge…':withdraw?'Withdrawing challenge…':'Declining challenge…',
+      ()=>submit(data.event.eventId,invite.challengeId,response),
+      'Response submitted. Check your sealed scrolls for its current status.');
+  };
+  const liveFeedback=<>{pending&&<p role="status">{pending}</p>}{error&&<p role="alert">{error}</p>}</>;
+
+  return <section className="event-warmup-challenges round-table" aria-labelledby={tableId}>
+    <header className="round-table-heading">
+      <Swords size={24} aria-hidden="true"/>
+      <div><h3 id={tableId} tabIndex={-1} ref={heading}>Round Table</h3>
+        <p><strong>{warmupModeNames[warmup.mode]}</strong> · {modeDescription[warmup.mode]}</p></div>
+    </header>
     {activeEvent&&!open&&now<startsAt&&<p>Challenges open <DateLabel value={data.event.warmupOpensAt}/>.</p>}
-    {activeEvent&&open&&!players.length&&<p>Eligible players will appear here as they join the Event.</p>}
-    {activeEvent&&!open&&now>=closesAt&&<p>Warmup play has ended. Open your played Battle to submit a recording for review.</p>}
-    {visibleInvitations.map(invite=>{
-      const waiting=invite.status==='PENDING',acceptedIds=invite.acceptedPlayerIds??[invite.challengerPlayerId];
-      const someoneElse=invite.challengerPlayerId===playerId?invite.guestName:invite.challengerName;
-      const canRespond=waiting&&!acceptedIds.includes(playerId)&&!!repository.respondEventWarmup;
-      const cancelIsMine=invite.cancellationPlayerIds?.includes(playerId);
-      const canCancel=!waiting&&activeEvent&&!!repository.cancelEventWarmup&&!cancelIsMine;
-      return <div className="warmup-invitation" key={invite.challengeId}>
-        <strong>{waiting?(canRespond?`Challenge from ${someoneElse??'another player'}`:`Waiting for ${someoneElse??'the players'}`):`Warmup with ${someoneElse??'your opponents'}`}</strong>
-        {options[invite.formatIndex??0]?.label&&<span>{options[invite.formatIndex??0].label}</span>}
-        {waiting&&(invite.participantIds?.length??0)>2&&<span>{acceptedIds.length} of {invite.participantIds!.length} accepted</span>}
-        {canRespond&&<div className="actions">{(['ACCEPT','DECLINE'] as const).map(response=><button type="button" className={response==='ACCEPT'?'primary':''} key={response} disabled={pending!==null}
-          onClick={()=>void run(response==='ACCEPT'?'Accepting challenge…':'Declining challenge…',()=>repository.respondEventWarmup!(data.event.eventId,invite.challengeId,response))}>{response==='ACCEPT'?'Accept challenge':'Decline'}</button>)}</div>}
+    {activeEvent&&open&&data.viewer.signupState!=='CONFIRMED'&&<p>Confirm your Event place to send a challenge.</p>}
+    {activeEvent&&open&&alreadyPaired&&<p>Your ordinary Warmup is already agreed. Its Battle is listed in this Event.</p>}
+    {activeEvent&&open&&!alreadyPaired&&data.viewer.signupState==='CONFIRMED'&&!players.length&&<p>No opponents are available to challenge right now.</p>}
+    {activeEvent&&!open&&now>=closesAt&&<p>Warmup play has ended. Open your played Battle to submit its recording.</p>}
+    {!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId} openPlayer={(selected,trigger)=>showCard({player:selected},trigger)}/>}
+    <section className="round-table-correspondence" aria-labelledby={lettersId}>
+      <h4 id={lettersId}><LockKeyhole size={15} aria-hidden="true"/> Your sealed scrolls</h4>
+      {!letters.length&&<p>No open correspondence.</p>}
+      {!!letters.length&&<ul className="round-table-letters">{letters.map(letter=>{
+        const isPending=pendingInvite(letter);
+        const needsReply=isPending&&!acceptances(letter).includes(playerId);
+        return <li key={letter.challengeId}><button type="button" aria-haspopup="dialog" onClick={event=>showCard({challengeId:letter.challengeId},event.currentTarget)}>
+          <ScrollText size={23} aria-hidden="true"/><span><strong>{correspondenceTitle(letter,playerId)}</strong>
+            <small>{isPending?(needsReply?'Awaiting your reply':'Awaiting replies'):'Battle agreed'}</small></span>
+        </button></li>;
+      })}</ul>}
+      {!!closedLetters.length&&<details className="round-table-archive"><summary>Past correspondence</summary>
+        <ul>{closedLetters.map(letter=><li key={letter.challengeId}><strong>{privateOutcomes[letter.status]??'Challenge expired'}</strong>
+          <span>{letter.challengerName??'Player'} → {letter.guestName??'Player'}</span></li>)}</ul>
+      </details>}
+    </section>
+    {feedback&&<p role="status">{feedback}</p>}
+    {!card&&liveFeedback}
+    {player&&<RoundTableDialog title={new Player(player).name} onClose={()=>setCard(null)} returnFocus={restoreFocus}>
+      <div className="round-table-card-player"><RoundTableBanner player={player}/></div>
+      {canChallenge?<form className="warmup-challenge-form" onSubmit={event=>{event.preventDefault();issue();}}>
+        {warmup.mode==='SEMI_OPEN'&&<label>Proposed format<select value={formatIndex} onChange={event=>{
+          setFormatIndex(Number(event.target.value));setTeammates([]);setOpponents([]);
+        }}>{options.map((option,i)=><option key={i} value={i}>{option.label} · {formatName(option.format)}</option>)}</select></label>}
+        <details className="round-table-rules" open={warmup.mode!=='SEMI_OPEN'||undefined}><summary>{chosen.label} · {formatName(chosen.format)}</summary>
+          <GameSettingsSummary config={chosen.gameConfig}/>
+        </details>
+        <PlayerChoices label="Team up with" selected={allowedTeammates} maximum={extraPerSide} onChange={setTeammates} players={eligibleTeammates}/>
+        <PlayerChoices label="Other opponents" selected={allowedOpponents} maximum={format==='FFA'?6:extraPerSide} onChange={setOpponents} players={eligibleOtherOpponents}/>
+        <small>Choosing a stronger opponent can earn extra Gold after completed play.</small>
+        <button className="primary" disabled={!canIssue||pending!==null} type="submit">Seal and send challenge</button>
+      </form>:<p>{open?'This player is unavailable for a new challenge.':'Challenges are closed.'}</p>}
+      {liveFeedback}
+    </RoundTableDialog>}
+    {card&&'challengeId' in card&&<RoundTableDialog title={invite?correspondenceTitle(invite,playerId):'Warmup correspondence'} onClose={()=>setCard(null)} returnFocus={restoreFocus}>
+      {invite&&(waiting||ready)?<>
+        {options[invite.formatIndex??0]&&<details className="round-table-rules"><summary>{options[invite.formatIndex??0].label}</summary>
+          <GameSettingsSummary config={options[invite.formatIndex??0].gameConfig}/>
+        </details>}
+        {waiting&&<p>{acceptedIds.length} of {participants(invite).length} accepted · Reply by <DateLabel value={invite.deadlineAt}/></p>}
+        {waiting&&participants(invite).length>2&&<ul className="round-table-responders" aria-label="Players invited">
+          {participants(invite).map(id=><li key={id}>{id===playerId?'You':id===invite.challengerPlayerId?invite.challengerName:id===invite.guestPlayerId?invite.guestName:seats.find(row=>row.playerId===id)?.steamName??'Invited player'}</li>)}
+        </ul>}
+        {canRespond&&<div className="actions">
+          <button type="button" className="primary" disabled={pending!==null} onClick={()=>respond('ACCEPT')}>Accept challenge</button>
+          <button type="button" disabled={pending!==null} onClick={()=>respond('DECLINE')}>Decline privately</button>
+        </div>}
         {waiting&&invite.challengerPlayerId===playerId&&repository.respondEventWarmup&&<button type="button" className="text-button" disabled={pending!==null}
-          onClick={()=>void run('Withdrawing challenge…',()=>repository.respondEventWarmup!(data.event.eventId,invite.challengeId,'DECLINE'))}>Withdraw challenge</button>}
-        {!waiting&&invite.matchId&&<button type="button" className="text-button" onClick={()=>openMatch(invite.matchId!)}>Open Battle</button>}
-        {cancelIsMine&&<span>Cancellation requested. The other players must agree.</span>}
-        {canCancel&&confirmCancel!==invite.challengeId&&<button type="button" className="text-button" onClick={()=>setConfirmCancel(invite.challengeId)}>
+          onClick={()=>respond('DECLINE',true)}>Withdraw challenge</button>}
+        {ready&&invite.matchId&&<button type="button" className="primary" onClick={()=>{setCard(null);openMatch(invite.matchId!);}}>Open Battle</button>}
+        {cancelIsMine&&<p>Cancellation requested. The other players must agree.</p>}
+        {canCancel&&!confirmCancel&&<button type="button" className="text-button" onClick={()=>setConfirmCancel(true)}>
           {invite.cancellationPlayerIds?.length?'Agree to cancel':'Request cancellation'}
         </button>}
-        {canCancel&&confirmCancel===invite.challengeId&&<div className="actions">
-          <button type="button" disabled={pending!==null} onClick={()=>void run('Saving cancellation…',async()=>{
-            await repository.cancelEventWarmup!(data.event.eventId,invite.challengeId);setConfirmCancel(null);
-          })}>Confirm this Battle has not been played</button>
-          <button type="button" disabled={pending!==null} onClick={()=>setConfirmCancel(null)}>Keep Battle</button>
+        {canCancel&&confirmCancel&&<div className="actions">
+          <button type="button" disabled={pending!==null} onClick={()=>void run('Saving cancellation…',
+            ()=>repository.cancelEventWarmup!(data.event.eventId,invite.challengeId),'Cancellation response saved.')}>
+            Confirm this Battle has not been played
+          </button>
+          <button type="button" disabled={pending!==null} onClick={()=>setConfirmCancel(false)}>Keep Battle</button>
         </div>}
-      </div>;
-    })}
-    {pending&&<p role="status">{pending}</p>}
-    {error&&<p role="alert">{error}</p>}
+      </>:<p>{invite&&privateOutcomes[invite.status]||'This scroll is no longer actionable.'}</p>}
+      {liveFeedback}
+    </RoundTableDialog>}
   </section>;
 }
