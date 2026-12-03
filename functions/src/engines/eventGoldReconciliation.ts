@@ -76,7 +76,6 @@ export function planEventGoldReconciliation(input: {
   }
   const desired = new Map<string, ProposedEventGold>();
   const entitlements = new Set<string>();
-  const streakRecipients = new Set<string>();
   const ordinary = new Set<string>();
   const byes = new Set<string>();
   for (const proposal of input.desired) {
@@ -84,10 +83,6 @@ export function planEventGoldReconciliation(input: {
     const playerEvent = JSON.stringify([proposal.eventId, proposal.playerId]);
     if (entitlements.has(proposal.key) || !Number.isSafeInteger(proposal.gold) || proposal.gold < 0 || !digest(proposal.evidence)) {
       throw new Error('Duplicate or invalid Event Gold entitlement.');
-    }
-    if (proposal.component === 'STREAK_BREAK') {
-      if (streakRecipients.has(playerEvent)) throw new Error('Duplicate Event streak-break recipient.');
-      streakRecipients.add(playerEvent);
     }
     entitlements.add(proposal.key);
     desired.set(key, proposal);

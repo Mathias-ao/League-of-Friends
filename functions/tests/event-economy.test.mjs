@@ -68,7 +68,7 @@ test('a streak pays the highest qualifying level once and rejects partial or amb
   assert.equal(low[0].gold, 10);
   assert.equal(low[0].key, awards[0].key);
   assert.deepEqual(awards.map(item => [item.eventId, item.playerId, item.gold]), [['E3', 'carl', 30]]);
-  assert.throws(() => reconcile(1, [...awards, { ...awards[0], key: 'f'.repeat(64) }]), /Duplicate Event streak-break/);
+  assert.throws(() => reconcile(1, [...awards, ...low]), /Duplicate or invalid Event Gold entitlement/);
   assert.throws(() => proposeStreakBreakAwards({ coverage: 'PENDING', battles: [ending] }), /complete canonical/);
   assert.throws(() => proposeStreakBreakAwards({ coverage: 'COMPLETE', battles: [
     history[0], { ...ending, order: 1 },
@@ -112,6 +112,13 @@ test('Main service and Bye are once per Event and competing Warmup earnings are 
   assert.throws(() => reconcile(1, ordinary, null, [], 'PRESENT'), /competing/);
   assert.throws(() => reconcile(1, [bye], null, [], 'PRESENT'), /competing/);
   assert.equal(reconcile(1, [main], null, [], 'PRESENT').entries.length, 1);
+  const previouslySettled = reconcile(1, [main, bye]);
+  assert.throws(() => reconcile(2, [main, bye], previouslySettled.revision, previouslySettled.entries, 'PRESENT'), /competing/);
+  const corrected = reconcile(2, [main], previouslySettled.revision, previouslySettled.entries, 'PRESENT');
+  assert.deepEqual(corrected.entries.map(row => [row.component, row.amount]), [['BYE', -10]]);
+  const ledger = [...previouslySettled.entries, ...corrected.entries];
+  assert.deepEqual(reconcile(2, [main], corrected.revision, ledger, 'PRESENT').entries, []);
+  assert.deepEqual(summarizeEventGold(ledger, 'E1', 'anna'), { MAIN_SERVICE: 20, BYE: 0 });
 });
 
 test('a later revision rejects missing or altered prior ledger rows, even with no desired change', () => {
