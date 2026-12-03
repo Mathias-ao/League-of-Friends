@@ -6,6 +6,7 @@ import {eventEconomyDigest, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup,
 import {loadEventEconomyBalance, verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
 import {planEventGoldReconciliation,type EventGoldLedgerEntry,type EventGoldRevision} from '../engines/eventGoldReconciliation.js';
 import {mainBattleGoldAwards,mainBattleGoldTerms,type MainBattleGoldTerms} from '../engines/operationalEventGold.js';
+import {committedPowerRatingBinding} from '../engines/powerRatingBinding.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
 
 type DocumentData=FirebaseFirestore.DocumentData;
@@ -23,10 +24,13 @@ export function releasedEventEconomyBalance(seasonId: string){
 
 export const ZERO_EVENT_BATTLE_GOLD={attendance:0,matchCompletion:0,matchWin:0,additionalRewards:{}};
 
-function ratingSnapshot(league:DocumentData|undefined, player:DocumentData|undefined, generation:string):RatingForBounty|null {
+function ratingSnapshot(playerId:string,league:DocumentData|undefined, player:DocumentData|undefined, generation:string):RatingForBounty|null {
   const projection=league?.powerRatingProjection;
   if(!projection?.generation||!player||!Number.isFinite(player.currentPowerRating)||
-    typeof player.provisionalRating!=='boolean'||player.powerRatingAlgorithmVersion!==projection.powerRatingAlgorithmVersion||
+    !Number.isSafeInteger(player.powerRatingGames)||player.powerRatingGames<1||
+    typeof player.provisionalRating!=='boolean'||projection.playerBindings?.[playerId]!==committedPowerRatingBinding(
+      generation,playerId,player.currentPowerRating,player.powerRatingGames,player.provisionalRating)||
+    player.powerRatingAlgorithmVersion!==projection.powerRatingAlgorithmVersion||
     player.powerRatingProfileId!==projection.powerRatingProfileId||player.powerRatingProfileVersion!==projection.powerRatingProfileVersion)return null;
   return {generation,value:player.currentPowerRating,provisional:player.provisionalRating};
 }
@@ -41,7 +45,7 @@ export function operationalWarmupTerms(input:{
 }):OperationalTerms|null {
   if(!input.event.eventEconomyBalance)return null;
   const balance=verifyEventEconomyBalanceSnapshot(input.event.eventEconomyBalance),generation=ratingGeneration(input.league);
-  const players=input.ids.map((playerId,index)=>({playerId,rating:ratingSnapshot(input.league,input.players[index],generation)})) as
+  const players=input.ids.map((playerId,index)=>({playerId,rating:ratingSnapshot(playerId,input.league,input.players[index],generation)})) as
     [{playerId:string;rating:RatingForBounty|null},{playerId:string;rating:RatingForBounty|null}];
   return {kind:'ORDINARY_WARMUP',policyFingerprint:balance.fingerprint,agreement:quoteOrdinaryWarmup({
     eventId:input.eventId,matchId:input.matchId,pairingRevision:input.pairingId,ratingGeneration:generation,
@@ -57,7 +61,7 @@ export function operationalMainTerms(input:{
   const balance=verifyEventEconomyBalanceSnapshot(input.event.eventEconomyBalance),generation=ratingGeneration(input.league);
   return {kind:'MAIN_BATTLE',policyFingerprint:balance.fingerprint,agreement:mainBattleGoldTerms({
     eventId:input.eventId,matchId:input.matchId,emperorPlayerId:input.emperorId,ratingGeneration:generation,balance,
-    players:input.ids.map(playerId=>({playerId,rating:ratingSnapshot(input.league,input.players.get(playerId),generation)})),
+    players:input.ids.map(playerId=>({playerId,rating:ratingSnapshot(playerId,input.league,input.players.get(playerId),generation)})),
   })};
 }
 

@@ -3,6 +3,8 @@ import test from 'node:test';
 import {EVENT_ECONOMY_CONTRACT, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup} from '../lib/engines/eventEconomy.js';
 import {prepareEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {mainBattleGoldTerms, mainBattleGoldAwards, eliminationGoldAwards} from '../lib/engines/operationalEventGold.js';
+import {committedPowerRatingBinding} from '../lib/engines/powerRatingBinding.js';
+import {operationalWarmupTerms} from '../lib/services/operationalEventGold.js';
 import {planEventGoldReconciliation} from '../lib/engines/eventGoldReconciliation.js';
 
 const generation='a'.repeat(64), sourceRevision='b'.repeat(64);
@@ -71,4 +73,21 @@ test('FFA elimination credits stack per fallen Retainer, while coalition wins st
   const first=plan(1,awarded),corrected=eliminationGoldAwards(terms(),ffa,[credit('erik','ida'),credit('ida')]);
   const history=plan(2,corrected,first.revision,first.entries);
   assert.deepEqual(history.entries.filter(row=>row.fallenPlayerId==='erik').map(row=>[row.playerId,row.amount]).sort(),[['anna',-20],['ida',10]]);
+});
+
+
+test('a matching profile alone cannot label an unbound rating as part of the committed generation',()=>{
+  const provenance={powerRatingAlgorithmVersion:'V1',powerRatingProfileId:'BUILTIN',powerRatingProfileVersion:1};
+  const settledPlayer=(playerId,currentPowerRating)=>({playerId,...provenance,currentPowerRating,provisionalRating:false,powerRatingGames:5});
+  const snapshots=[settledPlayer('anna',1000),settledPlayer('erik',1100)];
+  const playerBindings=Object.fromEntries(snapshots.map(player=>[player.playerId,
+    committedPowerRatingBinding(generation,player.playerId,player.currentPowerRating,player.powerRatingGames,player.provisionalRating)]));
+  const prepare=(ratings,bindings)=>operationalWarmupTerms({eventId:'E1',matchId:'W1',pairingId:'P1',emperorId:null,
+    ids:['anna','erik'],event:{eventEconomyBalance:makeBalance()},players:ratings,
+    league:{powerRatingProjection:{...provenance,generation,playerBindings:bindings}},
+  }).agreement.players[0];
+  assert.equal(prepare(snapshots,playerBindings).tier,'PUNCHING_UP');
+  const stale=[snapshots[0],settledPlayer('erik',1500)];
+  assert.equal(prepare(stale,playerBindings).tier,'NEUTRAL');
+  assert.equal(prepare(snapshots,undefined).tier,'NEUTRAL');
 });
