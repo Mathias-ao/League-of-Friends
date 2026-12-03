@@ -5,7 +5,7 @@ import {requireLeaguePlayer,type AuthenticatedPlayer} from '../../auth/authoriza
 import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import type {MatchParticipant,Player} from '../../domain/types.js';
-import {EXCLUSIVE_ORDINARY_WARMUP,PLAYER_WARMUP_MODEL,exclusiveOrdinaryWarmup,projectWarmupChallengeStatus,strongerOpponentGold,warmupParticipants,type WarmupOption} from '../../engines/eventWarmupChallenge.js';
+import {EXCLUSIVE_ORDINARY_WARMUP,PLAYER_WARMUP_MODEL,exclusiveOrdinaryWarmup,matchesAnnouncedWarmupTerms,projectWarmupChallengeStatus,strongerOpponentGold,warmupParticipants,type WarmupOption} from '../../engines/eventWarmupChallenge.js';
 import {scoringSlotId} from '../../engines/seasonPoints.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {readBattleProtection} from '../../services/eventManagementState.js';
@@ -145,9 +145,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
       return {challengeId,status,matchId:null};
     }
     const window = openWindow(event,now);
-    const currentOption = event!.warmupPolicy.formats[challenge.formatIndex];
-    if (now.toMillis() >= challenge.deadlineAt.toMillis() || event!.warmupPolicy.mode !== challenge.mode ||
-      JSON.stringify(currentOption) !== JSON.stringify(challenge.option)) {
+    if (now.toMillis() >= (challenge.deadlineAt?.toMillis?.()??0) || !matchesAnnouncedWarmupTerms(event!.warmupPolicy,challenge)) {
       throw new HttpsError('failed-precondition','The invitation expired or its rules changed. Send a new challenge.');
     }
     const ids = challenge.participantIds as string[];

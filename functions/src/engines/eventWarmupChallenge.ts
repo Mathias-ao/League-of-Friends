@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import type {GameConfiguration, MatchParticipant, Player} from '../domain/types.js';
 import {validateEventGameSettings} from './eventGameSettings.js';
 import {DEFAULT_POWER_RATING_CONFIG} from './powerRatingEngine.js';
@@ -73,6 +74,17 @@ export function projectWarmupChallengeStatus(
     return 'WITHDRAWN';
   }
   return challenge.status;
+}
+
+export function matchesAnnouncedWarmupTerms(
+  policy: {mode?: WarmupMode; formats?: WarmupOption[]} | undefined,
+  challenge: {mode?: unknown; formatIndex?: unknown; option?: unknown},
+): boolean {
+  const {formatIndex} = challenge;
+  if (!policy?.mode || policy.mode !== challenge.mode ||
+    typeof formatIndex !== 'number' || !Number.isInteger(formatIndex) || formatIndex < 0) return false;
+  const option = policy.formats?.[formatIndex];
+  return !!option && isDeepStrictEqual(option,challenge.option);
 }
 
 export function warmupParticipants(format: WarmupFormat, chooserId: string, opponentId: string,

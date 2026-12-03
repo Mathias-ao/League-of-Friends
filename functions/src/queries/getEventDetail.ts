@@ -10,7 +10,7 @@ import { callableOptions } from "../config/runtime.js";
 import { collections } from "../domain/collections.js";
 import type { CanonicalGameResult, MatchParticipant, Player } from "../domain/types.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
-import {EXCLUSIVE_ORDINARY_WARMUP,PLAYER_WARMUP_MODEL,exclusiveOrdinaryWarmup,projectWarmupChallengeStatus} from '../engines/eventWarmupChallenge.js';
+import {EXCLUSIVE_ORDINARY_WARMUP,PLAYER_WARMUP_MODEL,exclusiveOrdinaryWarmup,matchesAnnouncedWarmupTerms,projectWarmupChallengeStatus} from '../engines/eventWarmupChallenge.js';
 import {warmupWindow} from '../services/eventTiming.js';
 import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
 
@@ -126,13 +126,17 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     .filter(d=>d.data().guestPlayerId===actor.playerId||d.data().challengerPlayerId===actor.playerId||
      d.data().participantIds?.includes(actor.playerId)||actor.role==='ADMIN'&&d.data().pairingPolicy!==EXCLUSIVE_ORDINARY_WARMUP)
     .map(d=>{
-      const {challengerPlayerId,guestPlayerId,status,participantIds,acceptedPlayerIds,cancellationPlayerIds,deadlineAt,matchId,formatIndex}=d.data();
+      const challenge=d.data();
+      const {challengerPlayerId,guestPlayerId,status,participantIds,acceptedPlayerIds,cancellationPlayerIds,deadlineAt,matchId,formatIndex,option}=challenge;
       const name=(id:string)=>publicPlayer(id,playersSnapshot.docs.find(p=>p.id===id)?.data() as Player|undefined).steamName;
-      const expired=d.data().modelVersion===PLAYER_WARMUP_MODEL&&status==='PENDING'&&
-       (now>=deadlineAt.toMillis()||!challengeOpen);
-      return {challengeId:d.id,challengerPlayerId,guestPlayerId,status:expired?'EXPIRED':projectWarmupChallengeStatus(d.data(),actor.playerId),
+      const playerChallenge=challenge.modelVersion===PLAYER_WARMUP_MODEL;
+      const expired=playerChallenge&&status==='PENDING'&&
+        (now>=(deadlineAt?.toMillis?.()??0)||!challengeOpen||!matchesAnnouncedWarmupTerms(event.warmupPolicy,challenge));
+      return {challengeId:d.id,challengerPlayerId,guestPlayerId,status:expired?'EXPIRED':projectWarmupChallengeStatus(challenge,actor.playerId),
         participantIds:participantIds??[],acceptedPlayerIds:acceptedPlayerIds??[],cancellationPlayerIds:cancellationPlayerIds??[],
-        matchId:matchId??null,formatIndex:formatIndex??0,challengerName:name(challengerPlayerId),guestName:name(guestPlayerId),deadlineAt:iso(deadlineAt)};
+        matchId:matchId??null,formatIndex:formatIndex??0,
+        option:playerChallenge&&typeof option?.label==='string'&&typeof option.format==='string'&&option.gameConfig?{label:option.label,format:option.format,gameConfig:option.gameConfig}:null,
+        challengerName:name(challengerPlayerId),guestName:name(guestPlayerId),deadlineAt:iso(deadlineAt)};
     });
   const eligibleGuestIds=event.warmupSchedule?.unpairedPlayerId===actor.playerId&&['GUEST_PENDING','ADMIN_REVIEW'].includes(event.warmupSchedule?.status)?playersSnapshot.docs.filter(d=>d.id!==actor.playerId&&d.data().membershipStatus==='ACTIVE').map(d=>d.id):[];
   const players = playerMap(playersSnapshot);

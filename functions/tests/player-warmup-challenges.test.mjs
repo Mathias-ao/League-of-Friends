@@ -9,6 +9,7 @@ import {createEventWarmupChallenge,respondToEventWarmupChallenge,cancelEventWarm
 import {adminResolveUnplayedEventMatch} from '../lib/commands/events/finaliseEvent.js';
 import {adminManageEvent} from '../lib/commands/events/manageEvent.js';
 import {getEventDetail} from '../lib/queries/getEventDetail.js';
+import {getPlayerSiteDirectory} from '../lib/queries/getPlayerSiteDirectory.js';
 import {EXCLUSIVE_ORDINARY_WARMUP,resolvePlayerWarmupPolicy,strongerOpponentGold} from '../lib/engines/eventWarmupChallenge.js';
 import {resolveEventTimetable} from '../lib/engines/eventTimetable.js';
 import {eventFinalisationBlockers} from '../lib/engines/eventFinalisation.js';
@@ -228,6 +229,8 @@ test('late arrivals can enter; announced edits expire invitations while protecti
   const {rows}=fixture();
   const first=await respond((await challenge('first')).challengeId);
   const pending=await challenge('pending',{opponentPlayerId:'c'});
+  const beforeEdit=await getPlayerSiteDirectory.run(req({},'c'));
+  assert.equal(beforeEdit.events[0].pendingWarmupChallenge.challengeId,pending.challengeId);
   const newPolicy={mode:'RIGID',gameConfig:{...config,maps:{pool:['Arena'],selectionMode:'ADMIN'}}};
   const changes={warmupPolicy:newPolicy};
   const pre=await adminManageEvent.run(req({eventId:'e',changes},'admin'));
@@ -236,6 +239,25 @@ test('late arrivals can enter; announced edits expire invitations while protecti
   await adminManageEvent.run(req({eventId:'e',changes,confirm:true,previewToken:pre.previewToken,requestId:'edit',reason:'Publish updated rules'},'admin'));
   assert.equal((await respond(pending.challengeId,'c')).status,'EXPIRED');
   assert.equal(rows.get('matches/'+first.matchId).gameConfigSnapshot.maps.pool[0],'Arabia');
+  const current=await getEventDetail.run(req({eventId:'e',section:'essential'},'a'));
+  assert.equal(current.warmup.formats[0].gameConfig.maps.pool[0],'Arena');
+  assert.deepEqual(current.warmup.challenges.find(row=>row.challengeId===first.challengeId).option,
+    {label:'Warmup',format:'ONE_V_ONE',gameConfig:config});
+  assert.equal(current.warmup.challenges.find(row=>row.challengeId===pending.challengeId).status,'EXPIRED');
+  const pendingPath='events/e/warmupChallenges/'+pending.challengeId;
+  const stale=rows.get(pendingPath);
+  const acceptedPath='events/e/warmupChallenges/'+first.challengeId;
+  rows.set(acceptedPath,{...rows.get(acceptedPath),option:undefined});
+  for (const [option,mode,formatIndex] of [[stale.option,'RIGID',0],[undefined,'RIGID',0],
+    [current.warmup.formats[0],'SEMI_OPEN',0],[current.warmup.formats[0],'RIGID',1]]){
+    rows.set(pendingPath,{...stale,status:'PENDING',option,mode,formatIndex});
+    const detail=await getEventDetail.run(req({eventId:'e',section:'essential'},'a'));
+    assert.equal(detail.warmup.challenges.find(row=>row.challengeId===first.challengeId).option,null);
+    assert.equal(detail.warmup.challenges.find(row=>row.challengeId===pending.challengeId).status,'EXPIRED');
+    await assert.rejects(()=>respond(pending.challengeId,'c'),/invitation expired or its rules changed/);
+    const directory=await getPlayerSiteDirectory.run(req({},'c'));
+    assert.equal(directory.events[0].pendingWarmupChallenge,null);
+  }
   rows.set('events/e/participants/unregistered',{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'NOT_CHECKED'});
   const late=await respond((await challenge('late',{opponentPlayerId:'unregistered'})).challengeId,'unregistered');
   assert.equal(rows.get('matches/'+late.matchId).gameConfigSnapshot.maps.pool[0],'Arena');
