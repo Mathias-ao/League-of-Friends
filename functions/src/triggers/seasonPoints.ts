@@ -10,11 +10,12 @@ import {SYSTEM_RESULT_PROCESSING_ACTOR} from "../services/resultProcessingActor.
 async function reconcile(matchId:string,eventId:string) {
   const snapshot=await db.collection(collections.matches).doc(matchId).get(),match=snapshot.data();
   if(match?.warmupScoringPolicy===BEST_WARMUP_POLICY&&match.eventId)await reconcileBestWarmups(match.eventId);
-  if(match?.eventEconomyTerms&&match.eventId)await reconcileOperationalEventGold(match.eventId);
   if(match?.opponentKind==='AI'){await reconcileAIWarmupParticipation(matchId);return;}
-  if(match?.status!=="COMPLETED"||match.activeResultDisputeId||!match.canonicalResult||
-    match.scoringSnapshot?.rules?.modelVersion!==SEASON_POINTS_VERSION)return;
-  await processMatchRewards({matchId,requestId:"SOURCE_"+eventId},SYSTEM_RESULT_PROCESSING_ACTOR);
+  if(match?.status==="COMPLETED"&&!match.activeResultDisputeId&&match.canonicalResult&&
+    match.scoringSnapshot?.rules?.modelVersion===SEASON_POINTS_VERSION){
+    await processMatchRewards({matchId,requestId:"SOURCE_"+eventId},SYSTEM_RESULT_PROCESSING_ACTOR);
+  }
+  if(match?.eventEconomyTerms&&match.eventId)await reconcileOperationalEventGold(match.eventId);
 }
 export const reconcileBestWarmupsOnMatch=onDocumentWritten({document:"matches/{matchId}",region:"europe-west1",retry:true},async event=>{
   const before=event.data?.before.data(),after=event.data?.after.data();

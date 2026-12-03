@@ -147,6 +147,7 @@ export async function reconcileOperationalEventGold(eventId:string) {
     if(previous?.basis===basis)return;
     const deltas=new Map<string,number>();
     for(const entry of plan.entries)deltas.set(entry.playerId,(deltas.get(entry.playerId)??0)+entry.amount);
+    if(plan.entries.length+deltas.size+1>500)throw new Error('Event Gold settlement exceeds one transaction.');
     const wallets=await Promise.all([...deltas].map(async([id,delta])=>{
       const snapshot=await tx.get(db.collection(collections.players).doc(id));
       const balance=Number(snapshot.data()?.goldBalance??0)+delta;

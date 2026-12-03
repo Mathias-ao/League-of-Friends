@@ -74,7 +74,8 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
       <div className="reckoning-scroll" aria-live="polite">
         {revealed?<><strong>The Grand Reveal</strong>{onVerdict&&<button type="button" className="text-button" onClick={onVerdict}>Open The Imperial Verdict</button>}</>
           :waiting?<><ScrollText size={22} aria-hidden="true"/><strong>{viewer?.readiness==='SEALED'?'Your testimony is sealed':'Your survival is verified'}</strong>
-            <span>{ready} of {view.participants.length} Retainers ready</span></>
+            <span>{ready} of {view.participants.length} Retainers ready</span>
+            {view.cutoffAt&&<time dateTime={view.cutoffAt}>Closes {new Date(view.cutoffAt).toLocaleString()}</time>}</>
           :<><strong>The Retainers Assemble</strong>
             <span>{view.canSubmit?'Select a Retainer to name your eliminator.':'Testimony is pending.'}</span>
             {view.canSubmit&&<button type="button" className="text-button" onClick={event=>open(view.viewerPlayerId,event.currentTarget)}>Other testimony</button>}</>}
