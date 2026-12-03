@@ -135,7 +135,7 @@ test('ordinary reservation hides challenge actions and offers confirmed cancella
     assert.equal(cancellations.length,0);
     await ctx.click(ctx.button('Confirm this Battle has not been played'));
     assert.deepEqual(cancellations,[['E1','C1']]);
-    Object.assign(data.warmup!,{mode:'SPECIAL',pairingPolicy:null,viewerHasOrdinaryWarmup:false,
+    Object.assign(data.warmup!,{mode:'SPECIAL',
       formats:[{label:'Frontier scenario',format:'ONE_V_ONE',gameConfig:defaultEventGame()}]});
     await ctx.paint(data);
     await ctx.click(document.querySelector(cardSelector('Baron')));

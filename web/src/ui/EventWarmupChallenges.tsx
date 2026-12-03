@@ -85,7 +85,8 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
   const playerId=data.viewer.playerId;
   const options=warmup.formats??[],players=warmup.eligibleOpponents??[];
   const activeEvent=['PUBLISHED','ACTIVE'].includes(data.event.status);
-  const alreadyPaired=warmup.pairingPolicy==='AOF_EXCLUSIVE_ORDINARY_WARMUP_V1'&&warmup.viewerHasOrdinaryWarmup===true;
+  const alreadyPaired=warmup.mode!=='SPECIAL'&&warmup.pairingPolicy==='AOF_EXCLUSIVE_ORDINARY_WARMUP_V1'&&
+    warmup.viewerHasOrdinaryWarmup===true;
   const startsAt=Date.parse(data.event.warmupOpensAt??'');
   const closesAt=Date.parse(data.event.warmupClosesAt??'');
   const open=activeEvent&&warmup.challengeOpen===true&&!(now>=closesAt);
