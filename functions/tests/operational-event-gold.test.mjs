@@ -4,7 +4,7 @@ import {EVENT_ECONOMY_CONTRACT, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup
 import {prepareEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {mainBattleGoldTerms, mainBattleGoldAwards, eliminationGoldAwards} from '../lib/engines/operationalEventGold.js';
 import {committedPowerRatingBinding} from '../lib/engines/powerRatingBinding.js';
-import {operationalWarmupTerms} from '../lib/services/operationalEventGold.js';
+import {excludeOverlappingLegacyWarmupGold,operationalWarmupTerms} from '../lib/services/operationalEventGold.js';
 import {planEventGoldReconciliation} from '../lib/engines/eventGoldReconciliation.js';
 
 const generation='a'.repeat(64), sourceRevision='b'.repeat(64);
@@ -90,4 +90,29 @@ test('a matching profile alone cannot label an unbound rating as part of the com
   const stale=[snapshots[0],settledPlayer('erik',1500)];
   assert.equal(prepare(stale,playerBindings).tier,'NEUTRAL');
   assert.equal(prepare(snapshots,undefined).tier,'NEUTRAL');
+});
+
+
+test('legacy Special Warmup entitlement suppresses only that Retainer’s competing awards until withdrawn',()=>{
+  const balance=makeBalance();
+  const agreement=quoteOrdinaryWarmup({
+    eventId:'E1',matchId:'W1',pairingRevision:'FIRST',ratingGeneration:generation,emperorPlayerId:null,
+    policy:balance.policy,players:players.slice(0,2),
+  });
+  const warmup=proposeOrdinaryWarmupAwards(agreement,{
+    eventId:'E1',matchId:'W1',participants:['anna','erik'],winnerId:'anna',resultRevision:1,sourceHash:sourceRevision,
+  });
+  const main=mainBattleGoldAwards(terms(),authority());
+  const desired=[...warmup,...main.service,...main.victories];
+  const row={transactionType:'MATCH_REWARD',matchId:'Special',playerId:'anna',component:'MATCH_COMPLETION',amount:5};
+  const warmupIds=new Set(['W1','Special']);
+  const payable=excludeOverlappingLegacyWarmupGold(desired,[row],warmupIds);
+  assert.deepEqual(payable.filter(item=>item.component==='WARMUP_COMPLETION').map(item=>item.playerId),['erik']);
+  assert.ok(payable.includes(main.service.find(item=>item.playerId==='anna')));
+  const first=plan(1,payable);
+  const restored=excludeOverlappingLegacyWarmupGold(desired,[row,{...row,amount:-5}],warmupIds);
+  assert.deepEqual(restored,desired);
+  const correction=plan(2,restored,first.revision,first.entries);
+  assert.deepEqual(correction.entries.map(entry=>[entry.playerId,entry.amount]).sort(),[['anna',10],['anna',30]]);
+  assert.deepEqual(plan(2,restored,correction.revision,[...first.entries,...correction.entries]).entries,[]);
 });
