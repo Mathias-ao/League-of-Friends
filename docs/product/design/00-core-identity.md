@@ -1,0 +1,63 @@
+# 00 — Core Identity & Philosophy
+
+*Age of Friends Design Library · Edition 0.1 · Owner-edited draft*
+
+## Vision
+
+Age of Friends is a persistent Age of Empires II: Definitive Edition league for friends, where individual Battles become part of a larger competitive and personal history.
+
+AoF should feel like an evolving medieval Empire rather than an ordinary tournament website.
+
+Its identity comes from the combination of competition, friendship, rivalry, achievement, earned recognition and shared history.
+
+## The pillars of AoF
+
+- **Season Points:** Glory and competitive achievement.
+- **Power Rating:** Competitive strength.
+- **Gold:** Wealth, service and purchasing power.
+- **Statistics:** Understanding what happened on the battlefield.
+- **Personality:** How a player tends to play.
+- **Reputation:** Recognition through deeds.
+- **Relationships:** The evolving history between players.
+- **Chronicle:** The preservation and interpretation of significant history.
+- **War Room:** Revelation, challenges and opportunities.
+
+These systems may complement one another but must not become interchangeable.
+
+## Imperial identity
+
+The Emperor administers the Empire. Participating players are its Retainers.
+
+Heraldry, portraits, distinctions, titles, trophies, scrolls and ceremonies should give players a meaningful sense of belonging and progression.
+
+The tone is serious, historical, martial and occasionally understated in its humour. Avoid generic fantasy, excessive gamification and conventional esports aesthetics.
+
+## The veil
+
+Concealed progression creates anticipation and gives the War Room its distinctive purpose.
+
+Other features must not prematurely reveal protected Personality, Reputation, Relationship or Chronicle information. Exact visibility rules remain governed by their respective approved designs.
+
+## Authenticity
+
+Real gameplay creates the story.
+
+Competition and truthful evidence take precedence over manufactured drama. Statistics, inferred behaviour, personal testimony and official results must remain distinguishable.
+
+Insufficient evidence produces an honest Developing or Pending state.
+
+## Player experience
+
+Automation handles ordinary administration. The Emperor intervenes in meaningful decisions and exceptions.
+
+Interfaces should respond promptly, preserve player context and reveal complexity only when relevant.
+
+## Evolution
+
+AoF should continue developing through actual play, E2E testing, balancing and new ideas.
+
+Its identity should guide improvements, not prevent them.
+
+## Source authority
+
+Existing CORE-IDENTITY.md, subsequent explicit owner decisions and feature-specific approved contracts. Later confirmed decisions supersede conflicting historical descriptions.
