@@ -68,6 +68,7 @@ test('a streak pays the highest qualifying level once and rejects partial or amb
   assert.equal(low[0].gold, 10);
   assert.equal(low[0].key, awards[0].key);
   assert.deepEqual(awards.map(item => [item.eventId, item.playerId, item.gold]), [['E3', 'carl', 30]]);
+  assert.throws(() => reconcile(1, [...awards, { ...awards[0], key: 'f'.repeat(64) }]), /Duplicate Event streak-break/);
   assert.throws(() => proposeStreakBreakAwards({ coverage: 'PENDING', battles: [ending] }), /complete canonical/);
   assert.throws(() => proposeStreakBreakAwards({ coverage: 'COMPLETE', battles: [
     history[0], { ...ending, order: 1 },
@@ -109,4 +110,43 @@ test('Main service and Bye are once per Event and competing Warmup earnings are 
   const ordinary = proposeOrdinaryWarmupAwards(terms, duel(terms, 'anna'));
   assert.throws(() => reconcile(1, [bye, ...ordinary]), /competing/);
   assert.throws(() => reconcile(1, ordinary, null, [], 'PRESENT'), /competing/);
+});
+
+test('a later revision rejects missing or altered prior ledger rows, even with no desired change', () => {
+  const terms = quote();
+  const desired = proposeOrdinaryWarmupAwards(terms, duel(terms, 'anna'));
+  const first = reconcile(1, desired);
+  assert.throws(() => reconcile(2, desired, first.revision, []), /incomplete or altered/);
+  assert.throws(() => reconcile(2, desired, first.revision, first.entries.slice(1)), /incomplete or altered/);
+  const changed = first.entries.map((entry, index) => index === 0 ? { ...entry, amount: entry.amount + 1 } : entry);
+  assert.throws(() => reconcile(2, desired, first.revision, changed), /incomplete or altered/);
+  assert.deepEqual(reconcile(2, desired, first.revision, first.entries),
+    reconcile(2, [...desired].reverse(), first.revision, [...first.entries].reverse()));
+});
+
+test('arbitrary keys cannot introduce a second single-slot Event entitlement', () => {
+  const terms = quote({ emperorPlayerId: 'bert' });
+  const receipts = ['VERIFIED_MAIN_SERVICE', 'VERIFIED_BYE_WITHOUT_WARMUP'].map(eligibility =>
+    proposeEventServiceOrBye({ eventId: 'E1', playerId: 'anna', evidence: sourceHash, policy, eligibility }));
+  for (const grant of [...proposeOrdinaryWarmupAwards(terms, duel(terms, 'anna')), ...receipts]) {
+    const fabricated = { ...grant, key: 'f'.repeat(64) };
+    assert.throws(() => reconcile(1, [grant, fabricated]), /Invalid Event Gold entitlement/);
+    assert.throws(() => reconcile(1, [fabricated]), /Invalid Event Gold entitlement/);
+  }
+});
+
+test('ordered and shuffled correction histories agree even when a temporary sum could overflow', () => {
+  const maximum = Number.MAX_SAFE_INTEGER;
+  const grant = proposeEventServiceOrBye({
+    eventId: 'E1', playerId: 'anna', evidence: sourceHash, policy: { ...policy, mainService: maximum },
+    eligibility: 'VERIFIED_MAIN_SERVICE',
+  });
+  const first = reconcile(1, [grant]);
+  const undo = reconcile(2, [], first.revision, first.entries);
+  const restore = reconcile(3, [grant], undo.revision, [...first.entries, ...undo.entries]);
+  const chronological = [...first.entries, ...undo.entries, ...restore.entries];
+  const shuffled = [...first.entries, ...restore.entries, ...undo.entries];
+  assert.deepEqual(reconcile(4, [grant], restore.revision, chronological), reconcile(4, [grant], restore.revision, shuffled));
+  assert.deepEqual(summarizeEventGold(shuffled, 'E1', 'anna'), { MAIN_SERVICE: maximum });
+  assert.throws(() => reconcile(4, [grant], restore.revision, restore.entries), /incomplete or altered/);
 });

@@ -1,4 +1,5 @@
-import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, type EventGoldComponent, type ProposedEventGold } from './eventEconomy.js';
+import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, eventGoldSlotKey, type EventGoldComponent,
+  type ProposedEventGold } from './eventEconomy.js';
 
 const GOLD_COMPONENTS = ['WARMUP_COMPLETION', 'WARMUP_VICTORY', 'IMPERIAL_PARTICIPATION',
   'STREAK_BREAK', 'MAIN_SERVICE', 'BYE'] as const;
@@ -10,6 +11,7 @@ const digest = (value: string): boolean => typeof value === 'string' && /^[a-f0-
 export interface EventGoldRevision {
   readonly sourceRevision: number;
   readonly digest: string;
+  readonly ledgerDigest: string;
 }
 
 /** Suggested append-only goldLedger fields. This module has no storage adapter. */
@@ -32,10 +34,18 @@ function ordered<T>(items: Map<string, T>): [string, T][] {
 }
 
 function address(key: string, eventId: string, playerId: string, component: EventGoldComponent): string {
-  if (!digest(key) || !identifier(eventId) || !identifier(playerId) || !GOLD_COMPONENTS.includes(component)) {
+  if (!digest(key) || !identifier(eventId) || !identifier(playerId) || !GOLD_COMPONENTS.includes(component) ||
+    (component !== 'STREAK_BREAK' && key !== eventGoldSlotKey(eventId, playerId, component))) {
     throw new Error('Invalid Event Gold entitlement.');
   }
   return JSON.stringify([key, eventId, playerId, component]);
+}
+
+function committedLedgerDigest(scopeId: string, entries: readonly EventGoldLedgerEntry[]): string {
+  const rows = new Map(entries.map(entry => [entry.idempotencyKey, [entry.transactionType, entry.component,
+    entry.amount, entry.eventId, entry.playerId, entry.sourceVersion, entry.correction, entry.proposalScopeId,
+    entry.entitlementKey, entry.evidence]]));
+  return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, scopeId, ordered(rows)]);
 }
 
 function checkedAdd(left: number, right: number): number {
@@ -47,8 +57,8 @@ function checkedAdd(left: number, right: number): number {
 }
 
 /** Preview a complete correction. Future integration must own one complete scope,
- * verify canonical evidence, and condition the revision, rows and wallet writes
- * on one transaction. Historical Gold from other policies stays outside the scope. */
+ * verify canonical evidence, and condition the revision, its ledger digest and
+ * wallet writes on one transaction. Historical policies stay outside the scope. */
 export function planEventGoldReconciliation(input: {
   scopeId: string;
   sourceRevision: number;
@@ -59,48 +69,60 @@ export function planEventGoldReconciliation(input: {
 }): { revision: EventGoldRevision; entries: EventGoldLedgerEntry[] } {
   const { scopeId, sourceRevision, previous, committed } = input;
   if (!identifier(scopeId) || !Number.isSafeInteger(sourceRevision) || sourceRevision < 1 ||
-    (previous && (!Number.isSafeInteger(previous.sourceRevision) || previous.sourceRevision < 1 || !digest(previous.digest))) ||
+    (previous && (!Number.isSafeInteger(previous.sourceRevision) || previous.sourceRevision < 1 ||
+      !digest(previous.digest) || !digest(previous.ledgerDigest))) ||
     (!previous && committed.length > 0) || !['ABSENT', 'PRESENT'].includes(input.legacyWarmupEntitlement)) {
     throw new Error('Event Gold requires an exact proposal scope and revision.');
   }
   const desired = new Map<string, ProposedEventGold>();
   const entitlements = new Set<string>();
+  const streakRecipients = new Set<string>();
   const ordinary = new Set<string>();
   const byes = new Set<string>();
   for (const proposal of input.desired) {
     const key = address(proposal.key, proposal.eventId, proposal.playerId, proposal.component);
+    const playerEvent = JSON.stringify([proposal.eventId, proposal.playerId]);
     if (entitlements.has(proposal.key) || !Number.isSafeInteger(proposal.gold) || proposal.gold < 0 || !digest(proposal.evidence)) {
       throw new Error('Duplicate or invalid Event Gold entitlement.');
     }
+    if (proposal.component === 'STREAK_BREAK') {
+      if (streakRecipients.has(playerEvent)) throw new Error('Duplicate Event streak-break recipient.');
+      streakRecipients.add(playerEvent);
+    }
     entitlements.add(proposal.key);
     desired.set(key, proposal);
-    const playerEvent = JSON.stringify([proposal.eventId, proposal.playerId]);
     if (ORDINARY_COMPONENTS.includes(proposal.component)) ordinary.add(playerEvent);
     if (proposal.component === 'BYE') byes.add(playerEvent);
   }
   if ([...byes].some(key => ordinary.has(key)) || (ordinary.size && input.legacyWarmupEntitlement !== 'ABSENT')) {
     throw new Error('Event Gold scope contains competing Warmup entitlements.');
   }
-  const revision = { sourceRevision, digest: eventEconomyDigest([EVENT_ECONOMY_CONTRACT, scopeId, sourceRevision,
-    ordered(desired).map(([key, proposal]) => [key, proposal.gold, proposal.evidence]), input.legacyWarmupEntitlement]) };
+  const desiredDigest = eventEconomyDigest([EVENT_ECONOMY_CONTRACT, scopeId, sourceRevision,
+    ordered(desired).map(([key, proposal]) => [key, proposal.gold, proposal.evidence]), input.legacyWarmupEntitlement]);
   if (previous && (sourceRevision < previous.sourceRevision ||
-    (sourceRevision === previous.sourceRevision && revision.digest !== previous.digest))) {
+    (sourceRevision === previous.sourceRevision && desiredDigest !== previous.digest))) {
     throw new Error('Event Gold correction is stale or conflicts with the committed revision.');
   }
 
   const current = new Map<string, { amount: number; entry: EventGoldLedgerEntry }>();
   const usedIds = new Set<string>();
-  for (const entry of committed) {
+  const chronological = [...committed].sort((a, b) => a.sourceVersion - b.sourceVersion);
+  for (const entry of chronological) {
     const key = address(entry.entitlementKey, entry.eventId, entry.playerId, entry.component);
     const expectedId = eventEconomyDigest([EVENT_ECONOMY_CONTRACT, scopeId, entry.sourceVersion, key]);
     if (entry.transactionType !== 'EVENT_ECONOMY_PROPOSAL' || entry.proposalScopeId !== scopeId ||
       entry.idempotencyKey !== expectedId || usedIds.has(entry.idempotencyKey) ||
       !Number.isSafeInteger(entry.sourceVersion) || entry.sourceVersion < 1 ||
-      entry.sourceVersion > (previous?.sourceRevision ?? 0) || entry.amount === 0) {
+      entry.sourceVersion > (previous?.sourceRevision ?? 0) || entry.amount === 0 ||
+      typeof entry.correction !== 'boolean' || (entry.evidence !== null && !digest(entry.evidence))) {
       throw new Error('Committed Event Gold ledger is inconsistent with the proposal scope.');
     }
     usedIds.add(entry.idempotencyKey);
     current.set(key, { amount: checkedAdd(current.get(key)?.amount ?? 0, entry.amount), entry });
+  }
+  const priorLedgerDigest = committedLedgerDigest(scopeId, committed);
+  if (previous && priorLedgerDigest !== previous.ledgerDigest) {
+    throw new Error('Committed Event Gold ledger is incomplete or altered for the previous revision.');
   }
   const keys = [...new Set([...desired.keys(), ...current.keys()])].sort();
   const entries = keys.flatMap<EventGoldLedgerEntry>(key => {
@@ -117,19 +139,27 @@ export function planEventGoldReconciliation(input: {
       proposalScopeId: scopeId, entitlementKey: proposal?.key ?? existing!.entry.entitlementKey,
       evidence: proposal?.evidence ?? null }];
   });
-  return { revision, entries };
+  return {
+    revision: { sourceRevision, digest: desiredDigest,
+      ledgerDigest: entries.length ? committedLedgerDigest(scopeId, [...committed, ...entries]) : priorLedgerDigest },
+    entries,
+  };
 }
 
 /** Read model for Treasury, using committed entries rather than quoted amounts. */
 export function summarizeEventGold(entries: readonly EventGoldLedgerEntry[], eventId: string, playerId: string):
 Partial<Record<EventGoldComponent, number>> {
-  const totals: Partial<Record<EventGoldComponent, number>> = {};
+  const totals = new Map<EventGoldComponent, bigint>();
   for (const entry of entries) {
     if (entry.eventId === eventId && entry.playerId === playerId) {
-      totals[entry.component] = checkedAdd(totals[entry.component] ?? 0, entry.amount);
+      if (!Number.isSafeInteger(entry.amount)) throw new Error('Invalid Event Gold ledger amount.');
+      totals.set(entry.component, (totals.get(entry.component) ?? 0n) + BigInt(entry.amount));
     }
   }
-  return totals;
+  return Object.fromEntries(GOLD_COMPONENTS.flatMap(component => {
+    const total = totals.get(component);
+    return total === undefined ? [] : [[component, checkedAdd(Number(total), 0)]];
+  }));
 }
 
 /** Vocabulary for future Warmup-only spending. No prices, reservation or wallet

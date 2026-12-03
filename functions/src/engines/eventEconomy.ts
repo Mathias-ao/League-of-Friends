@@ -131,10 +131,17 @@ export interface ProposedEventGold {
   readonly evidence: string;
 }
 
+export function eventGoldSlotKey(eventId: string, playerId: string,
+  component: Exclude<EventGoldComponent, 'STREAK_BREAK'>): string {
+  return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, eventId, playerId]);
+}
+
 function award(eventId: string, playerId: string, component: EventGoldComponent, gold: number, evidence: string,
-  unique: string[] = [eventId, playerId]): ProposedEventGold {
-  return Object.freeze({ key: eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, ...unique]),
-    eventId, playerId, component, gold, evidence });
+  streakIdentity: readonly string[] = []): ProposedEventGold {
+  const key = component === 'STREAK_BREAK'
+    ? eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, ...streakIdentity])
+    : eventGoldSlotKey(eventId, playerId, component);
+  return Object.freeze({ key, eventId, playerId, component, gold, evidence });
 }
 
 export interface CanonicalDuel {
