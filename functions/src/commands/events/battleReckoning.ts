@@ -9,6 +9,7 @@ import {contradictsReckoningAuthority,projectReckoning, readReckoningTestimony, 
   type SealedTestimony} from '../../engines/battleReckoning.js';
 import {currentBoundGameOutcome, currentOfficialBattleWinners} from '../../engines/recordingMatchFacts.js';
 import {competitionId} from '../../services/competitionInput.js';
+import {hasCurrentDurableRecordingOriginal,hasCurrentPublishedRecording} from '../../services/recordingIngress.js';
 
 const digest = (fields:unknown[]) => createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 
@@ -64,22 +65,21 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
         typeof match.eventId !== 'string' || typeof match.seasonId !== 'string' || roster.length < 3 || roster.length > 8 ||
         roster.some(id => typeof id !== 'string' || !id) || new Set(roster).size !== roster.length ||
         !roster.includes(actor.playerId) || ['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(match.status) ||
-        match.replacementMatchId) {
+        match.replacementMatchId || match.supersededAt || match.supersededByMatchIds?.length) {
       throw new HttpsError('not-found','The Reckoning is unavailable for this Battle.');
     }
     const eventRef = db.collection(collections.events).doc(match.eventId);
-    const ceremonyRef = db.collection('battleReckonings').doc(digest([matchId,match.eventId,match.seasonId,roster]));
-    const [event, ceremony, authority] = await Promise.all([
-      tx.get(eventRef),tx.get(ceremonyRef),authorityFor(tx,battle),
+    const ceremonyRef = db.collection('battleReckonings').doc(digest([matchId,match.eventId,match.seasonId,[...roster].sort()]));
+    const [event, ceremony, authority, originalReceived] = await Promise.all([
+      tx.get(eventRef),tx.get(ceremonyRef),authorityFor(tx,battle),hasCurrentDurableRecordingOriginal(ref,match,tx),
     ]);
     if (!event.exists || !['PUBLISHED','ACTIVE','COMPLETED'].includes(event.data()?.status)) {
       throw new HttpsError('failed-precondition','The Event is unavailable.');
     }
     const state = ceremony.data();
     const now = Timestamp.now();
-    const kickoff = match.playOpensAt ?? event.data()?.startsAt;
-    const opened = ['ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(match.status) ||
-      match.status === 'READY' && kickoff instanceof Timestamp && kickoff.toMillis() <= now.toMillis();
+    const opened = !match.activeResultDisputeId && ['READY','ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(match.status) &&
+      (!!authority || originalReceived || await hasCurrentPublishedRecording(ref,tx));
     const cutoff = state?.cutoffAt instanceof Timestamp ? state.cutoffAt.toMillis() : authority ? cutoffFor(match) : null;
     const sealed:SealedTestimony[] = state?.sealed ?? [];
     const disputedPlayerIds:string[] = state?.disputedPlayerIds ?? [];

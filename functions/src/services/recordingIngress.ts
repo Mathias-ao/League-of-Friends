@@ -69,6 +69,49 @@ export async function currentSpecialReviewOriginal(matchRef:DocumentReference,ga
   return {uploadId:head.uploadId as string,fileName:record.fileName,original,window};
 }
 
+/** A bound, immutable original admits testimony while the parser runs. */
+export async function hasCurrentDurableRecordingOriginal(matchRef:DocumentReference,match:any,tx:Transaction) {
+  const head=(await tx.get(matchRef.collection('recordingUpload').doc('current'))).data();
+  if (typeof head?.gameId!=='string' || typeof head.uploadId!=='string' ||
+      !head.gameId || !head.uploadId || head.gameId.includes('/') || head.uploadId.includes('/')) return false;
+  const gameRef=matchRef.collection('games').doc(head.gameId);
+  const [gameSnapshot,receiptSnapshot]=await Promise.all([
+    tx.get(gameRef),tx.get(gameRef.collection('recordingIngress').doc(head.uploadId)),
+  ]);
+  const game=gameSnapshot.data(),record=receiptSnapshot.data() as RecordingSubmission|undefined;
+  const original=record?.original;
+  if (!game || ['CANCELLED','VOID','SUPERSEDED','REMAKE','NO_CONTEST'].includes(game.status) ||
+      record?.modelVersion!==DEFERRED_RECORDING_INGRESS || !['RECEIVED','PROCESSING','READY'].includes(record.state) ||
+      record.matchId!==matchRef.id || record.gameId!==gameRef.id || !original ||
+      !/^[a-f0-9]{64}$/.test(record.sourceHash) || record.sourceHash!==original.sha256 ||
+      typeof original.generation!=='string' || !/^\d+$/.test(original.generation) ||
+      !Number.isSafeInteger(original.bytes) || original.bytes<1) return false;
+  const key=`${matchRef.id}/${gameRef.id}/${record.sourceHash}`;
+  if (original.path!==`native-replay-evidence/${key}/source.aoe2record` &&
+      original.path!==`replay-evidence/${key}/original-recording`) return false;
+  if (record.authorityDigest!==authorityDigest({match,game,window:matchPlayWindow(match)})) return false;
+  return record.state!=='READY' || await isCurrentRecordingSource(tx,matchRef.id,gameSnapshot);
+}
+
+async function isCurrentRecordingSource(tx:Transaction,matchId:string,gameSnapshot:FirebaseFirestore.DocumentSnapshot) {
+  const game=gameSnapshot.data();
+  const hash=game?.activeReplayStatisticsId;
+  if (!game || !['READY','AWAITING_CONFIRMATION','COMPLETED'].includes(game.status) ||
+      game.activeResultDisputeId || typeof hash!=='string' || !/^[a-f0-9]{64}$/.test(hash) ||
+      game.replayStatisticsState!=='READY' || !Number.isSafeInteger(game.replayStatisticsRevision) ||
+      game.replayStatisticsRevision<1) return false;
+  const source=(await tx.get(gameSnapshot.ref.collection('replaySources').doc(hash))).data();
+  return source?.state==='READY' && source.matchId===matchId && source.gameId===gameSnapshot.id &&
+    source.sourceHash===hash && source.replayStatisticsRevision===game.replayStatisticsRevision;
+}
+
+/** Older synchronous imports can have a published source without an original receipt. */
+export async function hasCurrentPublishedRecording(matchRef:DocumentReference,tx:Transaction) {
+  const games=await tx.get(matchRef.collection('games'));
+  const ready=await Promise.all(games.docs.map(game=>isCurrentRecordingSource(tx,matchRef.id,game)));
+  return ready.some(Boolean);
+}
+
 async function readAuthority(db:Firestore,tx:Transaction,matchId:string,gameId:string,actor:RecordingActor){
  const matchRef=db.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
  const [match,game,player,link]=await Promise.all([tx.get(matchRef),tx.get(gameRef),tx.get(db.collection('players').doc(actor.playerId)),tx.get(db.collection('authLinks').doc(actor.authUid))]);

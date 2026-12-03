@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
+import {attachRecordingOriginal,beginRecordingSubmission} from '../lib/services/recordingIngress.js';
+import {matchPlayWindow} from '../lib/services/eventTiming.js';
 import {getBattleReckoning,submitBattleReckoning,requestBattleReckoningReview} from '../lib/commands/events/battleReckoning.js';
 
 const project='demo-aof-native-player';
@@ -33,6 +35,23 @@ test('authorized participants can seal concurrently, reveal once and suspend the
   await assert.rejects(getBattleReckoning.run({data:{matchId}}),error=>error.code==='unauthenticated');
   await assert.rejects(get(outsider),error=>error.code==='not-found');
   await assert.rejects(submit(roster[0],'ELIMINATED_BY',roster[0]),error=>error.code==='invalid-argument');
+  await game.set({players,status:'READY'});
+  const round=(await game.get()).data();
+  const battle=(await match.get()).data();
+  const actor={playerId:roster[0],authUid:roster[0],role:'PLAYER'};
+  const beforeReceipt=await get(roster[0]);
+  assert.equal(beforeReceipt.phase,'PENDING');
+  assert.equal(beforeReceipt.canSubmit,false);
+  await assert.rejects(submit(roster[0],'UNATTRIBUTED'),error=>error.code==='failed-precondition');
+  const ingress=await beginRecordingSubmission(db,{
+    matchId,gameId:game.id,actor,fileName:'test.aoe2record',sourceHash:hash,receivedAt:Date.now(),
+    mode:'NATIVE_UPLOAD_V1',deferred:true,preflight:{match:battle,game:round,window:matchPlayWindow(battle)},
+  });
+  assert.equal((await get(roster[0])).canSubmit,false,'a reservation is not a durable receipt');
+  await attachRecordingOriginal(db,ingress.lease,actor,{
+    sha256:hash,bytes:100,generation:'1',path:'native-replay-evidence/'+matchId+'/'+game.id+'/'+hash+'/source.aoe2record',
+  });
+  assert.equal((await get(roster[0])).canSubmit,true);
   const results=await Promise.all([
     submit(roster[0],'ELIMINATED_BY',roster[1]),
     submit(roster[1],'SURVIVED'),
