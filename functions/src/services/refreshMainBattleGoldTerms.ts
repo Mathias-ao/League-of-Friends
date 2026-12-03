@@ -21,6 +21,8 @@ export async function refreshMainBattleGoldTerms(tx:Transaction,matchId:string,m
     throw new HttpsError('failed-precondition','Existing Main Battle Gold terms do not match its approved roster.');
   }
   const ids=roster.map(player=>player.playerId);
+  if(current.agreement.format===format&&ids.length===current.agreement.players.length&&
+    current.agreement.players.every(player=>ids.includes(player.playerId)))return {};
   const [league,...players]=await Promise.all([
     tx.get(db.collection(collections.leagueState).doc(leagueStateDocumentId)),
     ...ids.map(id=>tx.get(db.collection(collections.players).doc(id))),

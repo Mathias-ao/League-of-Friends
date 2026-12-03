@@ -431,6 +431,12 @@ test('prospective Main roster transactions refresh Gold agreement and never rewa
   assert.equal(replaced.agreement.emperorPlayerId,'a','later Emperor does not change frozen identity');
   assert.equal(replaced.policyFingerprint,balance.fingerprint);
 
+  // Reconfirming an unchanged roster cannot reprice its agreed terms.
+  const league=rows.get('leagueState/singleton');
+  rows.set('leagueState/singleton',{...league,powerRatingProjection:{...provenance,generation:'e'.repeat(64),playerBindings:{}}});
+  await adminConfirmMatchStarters.run(req({...starters,starterPlayerIds:['a','c','d','admin'],requestId:'same-starters-economy'},'admin'));
+  assert.equal(rows.get(path).eventEconomyTerms,replaced);
+
   rows.set(gamePath+'/recordingIngress/pending',{state:'QUEUED'});
   await assert.rejects(adminConfirmMatchStarters.run(req(starters,'admin')),/recording/);
   assert.equal(rows.get(path).eventEconomyTerms,replaced);
