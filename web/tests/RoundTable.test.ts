@@ -112,8 +112,8 @@ test('readable refusal and withdrawal feedback stays within the viewer’s corre
 });
 
 test('ordinary reservation hides challenge actions and offers confirmed cancellation; Special announces its scenario',async()=>{
-  const cancellations:unknown[][]=[];
-  const ctx=await mounted({challengeEventWarmup:async()=>{},cancelEventWarmup:async(...args)=>{cancellations.push(args);}});
+  const cancellations:unknown[][]=[],submissions:unknown[]=[];
+  const ctx=await mounted({challengeEventWarmup:async(_event,_request,selection)=>{submissions.push(selection);},cancelEventWarmup:async(...args)=>{cancellations.push(args);}});
   try {
     const data=event();
     Object.assign(data.warmup!,{pairingPolicy:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1',viewerHasOrdinaryWarmup:false});
@@ -142,6 +142,29 @@ test('ordinary reservation hides challenge actions and offers confirmed cancella
     assert.match(document.body.textContent!,/Emperor reviews the result/);
     assert.match(document.querySelector('dialog[open] summary')!.textContent!,/Frontier scenario/);
     assert.equal(document.querySelector('dialog[open] select'),null);
-    assert.ok(ctx.button('Seal and send challenge'));
+    await ctx.click(ctx.button('Seal and send challenge'));
+    assert.deepEqual(submissions,[{opponentPlayerId:'b',formatIndex:0}]);
+  } finally {await ctx.close();}
+});
+
+test('FFA correspondence preserves each invited party and does not require teammates',async()=>{
+  const submissions:unknown[]=[];
+  const ctx=await mounted({challengeEventWarmup:async(_event,_request,selection)=>{submissions.push(selection);}});
+  try {
+    const data=event();
+    data.warmup!.formats=[{label:'Free-for-all',format:'FFA',gameConfig:defaultEventGame()}];
+    await ctx.paint(data);
+    await ctx.click(document.querySelector(cardSelector('Baron')));
+    const dialog=document.querySelector('dialog[open]')!;
+    const groups=[...dialog.querySelectorAll('fieldset')];
+    assert.deepEqual(groups.map(row=>row.querySelector('legend')?.textContent),['Other opponents']);
+    const captain=[...groups[0].querySelectorAll('label')].find(row=>row.textContent==='Captain');
+    await ctx.click(captain?.querySelector('input'));
+    await ctx.click(ctx.button('Seal and send challenge'));
+    assert.deepEqual(submissions,[{opponentPlayerId:'b',formatIndex:0,otherOpponentPlayerIds:['c']}]);
+    data.warmup!.challenges=[{...invitation('C1','PENDING'),participantIds:['b','a','c'],acceptedPlayerIds:['b']}];
+    await ctx.paint(data);
+    await ctx.click(document.querySelector('.round-table-letters button'));
+    assert.deepEqual([...document.querySelectorAll('.round-table-responders li')].map(row=>row.textContent),['Baron','You','Captain']);
   } finally {await ctx.close();}
 });
