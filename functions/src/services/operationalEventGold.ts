@@ -80,13 +80,13 @@ export function operationalWarmupTerms(input:{
 }
 
 export function operationalMainTerms(input:{
-  eventId:string; matchId:string; emperorId:string|null; event:DocumentData; league:DocumentData|undefined;
+  eventId:string; matchId:string; format:string; emperorId:string|null; event:DocumentData; league:DocumentData|undefined;
   ids:string[]; players:ReadonlyMap<string,DocumentData>;
 }):OperationalTerms|null {
   if(!input.event.eventEconomyBalance)return null;
   const balance=verifyEventEconomyBalanceSnapshot(input.event.eventEconomyBalance),generation=ratingGeneration(input.league);
   return {kind:'MAIN_BATTLE',policyFingerprint:balance.fingerprint,agreement:mainBattleGoldTerms({
-    eventId:input.eventId,matchId:input.matchId,emperorPlayerId:input.emperorId,ratingGeneration:generation,balance,
+    eventId:input.eventId,matchId:input.matchId,format:input.format,emperorPlayerId:input.emperorId,ratingGeneration:generation,balance,
     players:input.ids.map(playerId=>({playerId,rating:ratingSnapshot(playerId,input.league,input.players.get(playerId),generation)})),
   })};
 }
@@ -109,7 +109,7 @@ async function currentGoldAuthority(tx:Transaction,row:QueryDocumentSnapshot,mat
   const evidence=handles.filter(item=>admitted.includes(item.gameId)&&item.outcome.qualification==='OFFICIAL'&&item.hash&&
     item.playerIds.length===participants.length&&new Set(item.playerIds).size===participants.length&&
     item.playerIds.every((id:string)=>participants.includes(id)));
-  return {winnerIds,participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
+  return {winnerIds,participants,rosterIds:participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
     evidence.map(item=>[item.gameId,item.hash]).sort()]),replayHash:evidence[0]?.hash??null,
     genuineParticipants:evidence.length?participants:[],format:match.format as string};
 }

@@ -17,9 +17,9 @@ const makeBalance=(mainVictory=40)=>prepareEventEconomyBalance({
   handicapPrices:{'110':150,'120':300},
 });
 const players=['anna','erik','ida','freja'].map((playerId,index)=>({playerId,rating:{generation,value:1000+100*index,provisional:false}}));
-const terms=(opts={})=>mainBattleGoldTerms({eventId:'E1',matchId:'B1',emperorPlayerId:'erik',ratingGeneration:generation,
+const terms=(opts={})=>mainBattleGoldTerms({eventId:'E1',matchId:'B1',format:'TWO_V_TWO',emperorPlayerId:'erik',ratingGeneration:generation,
   balance:makeBalance(),players,...opts});
-const authority=(opts={})=>({winnerIds:['anna','ida'],sourceRevision,format:'TWO_V_TWO',genuineParticipants:players.map(p=>p.playerId),...opts});
+const authority=(opts={})=>({winnerIds:['anna','ida'],sourceRevision,format:'TWO_V_TWO',rosterIds:players.map(p=>p.playerId),genuineParticipants:players.map(p=>p.playerId),...opts});
 const plan=(sourceRevision,desired,previous=null,committed=[])=>planEventGoldReconciliation({scopeId:'E1',
   sourceRevision,desired,previous,committed,legacyWarmupEntitlement:'ABSENT'});
 
@@ -63,14 +63,14 @@ test('Battle victory corrections retain old policy and distinct same-Event Battl
 
 test('FFA elimination credits stack per fallen Retainer, while coalition wins stay distinct from Imperial eligibility',()=>{
   const ffa=authority({format:'FFA',winnerIds:['anna','ida'],reckoningRevision:'c'.repeat(64)});
-  assert.deepEqual(mainBattleGoldAwards(terms(),ffa).victories.map(row=>[row.playerId,row.component]),[
+  assert.deepEqual(mainBattleGoldAwards(terms({format:'FFA'}),ffa).victories.map(row=>[row.playerId,row.component]),[
     ['anna','MAIN_VICTORY'],['ida','MAIN_VICTORY'],
   ]);
   const credit=(fallenPlayerId,eliminatorPlayerId='anna')=>({matchId:'B1',fallenPlayerId,eliminatorPlayerId,authorityRevision:ffa.reckoningRevision,evidenceId:'d'.repeat(64)});
-  const awarded=eliminationGoldAwards(terms(),ffa,[credit('erik'),credit('ida')]);
+  const awarded=eliminationGoldAwards(terms({format:'FFA'}),ffa,[credit('erik'),credit('ida')]);
   assert.deepEqual(awarded.map(row=>[row.playerId,row.fallenPlayerId,row.gold]),[['anna','erik',20],['anna','ida',20]]);
-  assert.throws(()=>eliminationGoldAwards(terms(),ffa,[credit('erik'),credit('erik','ida')]),/conflicting/);
-  const first=plan(1,awarded),corrected=eliminationGoldAwards(terms(),ffa,[credit('erik','ida'),credit('ida')]);
+  assert.throws(()=>eliminationGoldAwards(terms({format:'FFA'}),ffa,[credit('erik'),credit('erik','ida')]),/conflicting/);
+  const first=plan(1,awarded),corrected=eliminationGoldAwards(terms({format:'FFA'}),ffa,[credit('erik','ida'),credit('ida')]);
   const history=plan(2,corrected,first.revision,first.entries);
   assert.deepEqual(history.entries.filter(row=>row.fallenPlayerId==='erik').map(row=>[row.playerId,row.amount]).sort(),[['anna',-20],['ida',10]]);
 });

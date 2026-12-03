@@ -5,6 +5,11 @@ import {getStorage} from 'firebase-admin/storage';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {adminCreateEvent} from '../lib/commands/events/createEvent.js';
 import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
+import {adminConfirmMatchStarters} from '../lib/commands/events/confirmMatchStarters.js';
+import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
+import {mainBattleGoldAwards} from '../lib/engines/operationalEventGold.js';
+import {operationalMainTerms} from '../lib/services/operationalEventGold.js';
+import {committedPowerRatingBinding} from '../lib/engines/powerRatingBinding.js';
 import {createEventWarmupChallenge,respondToEventWarmupChallenge,cancelEventWarmupBattle} from '../lib/commands/events/playerWarmupChallenges.js';
 import {adminResolveUnplayedEventMatch} from '../lib/commands/events/finaliseEvent.js';
 import {adminManageEvent} from '../lib/commands/events/manageEvent.js';
@@ -388,4 +393,57 @@ test('Main attendance changes only the designated unplayed Battle and preserves 
   assert.equal(rows.get('events/e/scoringSlots/MAIN_a').matchId,'main');
   assert.equal(rows.get('events/e/scoringSlots/MAIN_c').matchId,'main');
   assert.equal(rows.get('events/e/participants/c').attendanceStatus,'LATE_ADDED');
+});
+
+
+test('prospective Main roster transactions refresh Gold agreement and never reward an absent Emperor',async()=>{
+  const {rows,event}=fixture();
+  const matchId='main-economy',eventId='e',path='matches/'+matchId,gamePath=path+'/games/G1';
+  const originalRoster=['a','b','d','admin'].map((playerId,i)=>({playerId,slot:i+1,team:i%2+1}));
+  const balance=loadEventEconomyBalance();
+  rows.set('events/e',{...event,officialMatchIds:[matchId],eventEconomyBalance:balance});
+  const terms=operationalMainTerms({eventId,matchId,format:'TWO_V_TWO',emperorId:'a',event:rows.get('events/e'),
+    ids:originalRoster.map(p=>p.playerId),players:new Map()});
+  rows.set(path,{eventId,seasonId:'s',status:'READY',format:'TWO_V_TWO',participants:originalRoster,
+    plannedParticipants:originalRoster,gameConfigSnapshot:config,scoringSnapshot,eventEconomyTerms:terms});
+  rows.set(gamePath,{status:'READY',gameNumber:1,players:originalRoster});
+  rows.set('events/e/scoringSlots/MAIN_b',{playerId:'b',seasonId:'s',act:'MAIN',matchId});
+  const generation='d'.repeat(64),provenance={powerRatingAlgorithmVersion:'V1',powerRatingProfileId:'BUILTIN',powerRatingProfileVersion:1};
+  const nextRating={...rows.get('players/c'),...provenance};
+  rows.set('players/c',nextRating);
+  rows.set('leagueState/singleton',{activeSeasonId:'s',currentEmperorPlayerId:'c',
+    powerRatingProjection:{...provenance,generation,playerBindings:{
+      c:committedPowerRatingBinding(generation,'c',nextRating.currentPowerRating,nextRating.powerRatingGames,false),
+    }}});
+  const replacement={eventId,matchId,removePlayerId:'b',addPlayerId:'c',requestId:'swap-economy',
+    reason:'Substitute for an absent player',confirmUnplayed:true};
+  const starters={matchId,starterPlayerIds:['c','d','admin'],requestId:'starters-economy',
+    reason:'The original Emperor is absent',confirmUnplayed:true};
+  rows.set(gamePath+'/recordingIngress/pending',{state:'QUEUED'});
+  await assert.rejects(adminAdjustMainEventBattle.run(req(replacement,'admin')),/recording/);
+  rows.delete(gamePath+'/recordingIngress/pending');
+  await adminAdjustMainEventBattle.run(req(replacement,'admin'));
+  const replaced=rows.get(path).eventEconomyTerms;
+  assert.deepEqual(replaced.agreement.players.map(p=>p.playerId),['a','admin','c','d']);
+  assert.deepEqual(replaced.agreement.players.find(player=>player.playerId==='c').rating,{
+    generation,value:nextRating.currentPowerRating,provisional:false,
+  });
+  assert.equal(replaced.agreement.emperorPlayerId,'a','later Emperor does not change frozen identity');
+  assert.equal(replaced.policyFingerprint,balance.fingerprint);
+
+  rows.set(gamePath+'/recordingIngress/pending',{state:'QUEUED'});
+  await assert.rejects(adminConfirmMatchStarters.run(req(starters,'admin')),/recording/);
+  assert.equal(rows.get(path).eventEconomyTerms,replaced);
+  rows.delete(gamePath+'/recordingIngress/pending');
+  await adminConfirmMatchStarters.run(req(starters,'admin'));
+  const actual=rows.get(path).eventEconomyTerms;
+  assert.equal(actual.agreement.format,'ASYMMETRIC_TEAM');
+  assert.equal(actual.agreement.emperorPlayerId,'a');
+  assert.equal(actual.policyFingerprint,balance.fingerprint);
+  assert.deepEqual(actual.agreement.players.map(player=>player.playerId),['admin','c','d']);
+  const authority={sourceRevision:'1'.repeat(64),format:'ASYMMETRIC_TEAM',rosterIds:starters.starterPlayerIds,
+    genuineParticipants:starters.starterPlayerIds,winnerIds:['c','admin']};
+  assert.throws(()=>mainBattleGoldAwards(replaced.agreement,authority),/roster or format/);
+  assert.throws(()=>mainBattleGoldAwards(actual.agreement,{...authority,format:'TWO_V_TWO'}),/roster or format/);
+  assert.deepEqual(mainBattleGoldAwards(actual.agreement,authority).victories.map(award=>award.component),['MAIN_VICTORY','MAIN_VICTORY']);
 });

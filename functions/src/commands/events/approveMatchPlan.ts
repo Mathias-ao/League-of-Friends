@@ -173,7 +173,7 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
         }
       }
 
-      const economyTerms=operationalMainTerms({eventId,matchId,emperorId:emperorPlayerId,event,league:leagueSnapshot.data(),
+      const economyTerms=operationalMainTerms({eventId,matchId,format:proposedMatch.format,emperorId:emperorPlayerId,event,league:leagueSnapshot.data(),
         ids:proposedMatch.participants.map(participant=>participant.playerId),players});
       const matchDocument = {
         seasonId: event.seasonId,

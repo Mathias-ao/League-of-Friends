@@ -10,6 +10,7 @@ import {createCivilizationDraft} from '../../engines/civilizationDraftEngine.js'
 import {scoringSlotId} from '../../engines/seasonPoints.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {competitionId} from '../../services/competitionInput.js';
+import {refreshMainBattleGoldTerms} from '../../services/refreshMainBattleGoldTerms.js';
 import {readBattleProtection,revalidateEventAdministrator} from '../../services/eventManagementState.js';
 
 interface Input {
@@ -66,12 +67,13 @@ export const adminAdjustMainEventBattle=onCall<Input>(callableOptions,async requ
        activePlayer.data()?.membershipStatus!=='ACTIVE'||entry.data()?.status!=='ENTERED')
       throw new HttpsError('failed-precondition','Admit the replacement to the Event before assigning the Battle.');
     const roster=participants.map(player=>player.playerId===removePlayerId?{...player,playerId:addPlayerId}:player);
+    const economyTerms=await refreshMainBattleGoldTerms(tx,matchId,match,roster,match.format);
     const now=Timestamp.now(),config=match.gameConfigSnapshot as GameConfiguration;
     const drafts=protectedBattle.games.docs.map(game=>config.civilizations.mode==='DRAFT'?createCivilizationDraft({
       matchId,gameId:game.id,gameNumber:game.data().gameNumber,participants:roster,
       civilizationConfiguration:config.civilizations,civilizationSet:civilizationSetFromConfig(config),
     }):null);
-    tx.update(matchRef,{participants:roster,plannedParticipants:roster,
+    tx.update(matchRef,{participants:roster,plannedParticipants:roster,...economyTerms,
       originalApprovedParticipants:match.originalApprovedParticipants??match.plannedParticipants??participants,
       balanceEstimate:null,attendanceRevision:Number(match.attendanceRevision??0)+1,updatedAt:now});
     protectedBattle.games.docs.forEach((game,index)=>{

@@ -21,7 +21,7 @@ const event={seasonId,officialMatchIds:[battleId],eventEconomyBalance:balance};
 const match=db.collection('matches').doc(battleId),game=match.collection('games').doc('G1');
 const eventRef=db.collection('events').doc(eventId);
 const hash='f'.repeat(64),source=game.collection('replaySources').doc(hash);
-const terms=operationalMainTerms({eventId,matchId:battleId,emperorId:emperor,event,ids,players:new Map()});
+const terms=operationalMainTerms({eventId,matchId:battleId,format:'TWO_V_TWO',emperorId:emperor,event,ids,players:new Map()});
 const result={source:'RECORDING_VERIFIED',type:'TEAM_WIN',revision:1,sourceGameId:'G1',winningPlayerIds:[winner,allied],losingPlayerIds:[emperor,loser]};
 await Promise.all([
   eventRef.set(event),match.set({seasonId,eventId,participants,format:'TWO_V_TWO',status:'COMPLETED',canonicalResult:result,eventEconomyTerms:terms}),
