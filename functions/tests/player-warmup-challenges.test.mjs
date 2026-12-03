@@ -80,6 +80,24 @@ test('Main-only and three configured Warmup modes use the Event creation path',a
   }
 });
 
+test('invalid Gold configurations fail before Event creation and valid legacy amounts are preserved',async()=>{
+  const {rows,now}=fixture();
+  const input={requestId:'gold-config-event',title:'Gold config',startsAt:new Date(now+5*day).toISOString(),
+    includeWarmup:false,gameConfig:config,planningConfig,competitionStyle:'ONE_V_ONE'};
+  const valid={matchCompletion:0,matchWin:1.5};
+  const count=rows.size;
+  for(const goldRewardSnapshot of [{...valid,matchCompletion:-1},{...valid,matchWin:'1'},
+    {...valid,matchWin:Infinity},{matchCompletion:1},{...valid,attendance:-1},
+    {...valid,additionalRewards:{bad:-1}}]){
+    await assert.rejects(adminCreateEvent.run(req({...input,goldRewardSnapshot},'admin')),
+      error=>error.code==='invalid-argument');
+    assert.equal(rows.size,count);
+  }
+  const result=await adminCreateEvent.run(req({...input,goldRewardSnapshot:valid},'admin'));
+  assert.deepEqual(rows.get('events/'+result.eventId).goldRewardSnapshot,
+    {attendance:0,...valid,additionalRewards:{}});
+});
+
 test('mutual invitations support repeated opponents after kickoff and reject nonmembers or duplicate request payloads',async()=>{
   const {rows}=fixture();
   assert.equal((await advanceEventWarmups('e')).changed,false);

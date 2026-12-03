@@ -66,6 +66,34 @@ function nonNegativeNumber(value: unknown, field: string, fallback = 0): number 
   return parsed;
 }
 
+/** Authoring boundary. Keep historical settlement's omitted-field semantics. */
+export function validateGoldRewardConfiguration(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+    !Object.hasOwn(value, "matchCompletion") || !Object.hasOwn(value, "matchWin")) {
+    throw new RewardConfigurationError("Set both completion and win Gold amounts.");
+  }
+  const config = value as Record<string, unknown>;
+  if (typeof config.matchCompletion !== "number" || typeof config.matchWin !== "number") {
+    throw new RewardConfigurationError("Completion and win Gold must be numbers.");
+  }
+  if (config.attendance !== undefined && typeof config.attendance !== "number") {
+    throw new RewardConfigurationError("Attendance Gold must be a number.");
+  }
+  const additional = config.additionalRewards;
+  if (additional !== undefined && (!additional || typeof additional !== "object" || Array.isArray(additional))) {
+    throw new RewardConfigurationError("Additional Gold rewards must be a named amount map.");
+  }
+  return {
+    attendance: nonNegativeNumber(config.attendance, "Gold attendance amount"),
+    matchCompletion: nonNegativeNumber(config.matchCompletion, "Gold completion amount"),
+    matchWin: nonNegativeNumber(config.matchWin, "Gold win amount"),
+    additionalRewards: Object.fromEntries(Object.entries(additional ?? {}).map(([name,value]) => {
+      if (!name.trim() || typeof value !== "number") throw new RewardConfigurationError("Additional Gold rewards require a name and a number.");
+      return [name, nonNegativeNumber(value, "Additional Gold reward")];
+    })),
+  };
+}
+
 export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward[] {
   const winners = new Set(match.canonicalResult.winningPlayerIds);
   const rules = match.scoringSnapshot?.rules ?? {};
