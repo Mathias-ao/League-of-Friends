@@ -146,6 +146,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
   };
 
   const waiting=!!invite&&pendingInvite(invite),ready=!!invite&&readyInvite(invite);
+  const agreedOption=invite?.option;
   const acceptedIds=invite?acceptances(invite):[];
   const cancelIsMine=invite?.cancellationPlayerIds?.includes(playerId);
   const canRespond=waiting&&!acceptedIds.includes(playerId)&&!!repository.respondEventWarmup;
@@ -207,15 +208,16 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     </RoundTableDialog>}
     {card&&'challengeId' in card&&<RoundTableDialog title={invite?correspondenceTitle(invite,playerId):'Warmup correspondence'} onClose={()=>setCard(null)} returnFocus={restoreFocus}>
       {invite&&(waiting||ready)?<>
-        {options[invite.formatIndex??0]&&<details className="round-table-rules"><summary>{options[invite.formatIndex??0].label}</summary>
-          <GameSettingsSummary config={options[invite.formatIndex??0].gameConfig}/>
-        </details>}
+        {agreedOption?<details className="round-table-rules">
+          <summary>{agreedOption.label} · {formatName(agreedOption.format)}</summary>
+          <GameSettingsSummary config={agreedOption.gameConfig}/>
+        </details>:<p>{ready?'Open Battle to see the agreed settings.':'The proposed settings are unavailable.'}</p>}
         {waiting&&<p>{acceptedIds.length} of {participants(invite).length} accepted · Reply by <DateLabel value={invite.deadlineAt}/></p>}
         {waiting&&participants(invite).length>2&&<ul className="round-table-responders" aria-label="Players invited">
           {participants(invite).map(id=><li key={id}>{id===playerId?'You':id===invite.challengerPlayerId?invite.challengerName:id===invite.guestPlayerId?invite.guestName:seats.find(row=>row.playerId===id)?.steamName??'Invited player'}</li>)}
         </ul>}
         {canRespond&&<div className="actions">
-          <button type="button" className="primary" disabled={pending!==null} onClick={()=>respond('ACCEPT')}>Accept challenge</button>
+          <button type="button" className="primary" disabled={pending!==null||!agreedOption} onClick={()=>respond('ACCEPT')}>Accept challenge</button>
           <button type="button" disabled={pending!==null} onClick={()=>respond('DECLINE')}>Decline privately</button>
         </div>}
         {waiting&&invite.challengerPlayerId===playerId&&repository.respondEventWarmup&&<button type="button" className="text-button" disabled={pending!==null}

@@ -141,7 +141,7 @@ export interface GameRecord {officialWinningPlayerIds?:string[]|null;activeResul
 export interface MatchDetail {match:MatchRecord;games:GameRecord[];viewer:{playerId:string;isParticipant:boolean};}
 export interface EventWarmupInvitation {
   challengeId:string;status:string;challengerName?:string;guestName?:string;challengerPlayerId:string;guestPlayerId:string;deadlineAt:string|null;
-  participantIds?:string[];acceptedPlayerIds?:string[];cancellationPlayerIds?:string[];matchId?:string|null;formatIndex?:number;
+  participantIds?:string[];acceptedPlayerIds?:string[];cancellationPlayerIds?:string[];matchId?:string|null;formatIndex?:number;option?:EventWarmupOption|null;
 }
 export interface EventWarmupDetail {
   configured:boolean;mode?:EventWarmupMode|null;formats?:EventWarmupOption[];challengeOpen?:boolean;eligibleOpponents?:PlayerRecord[];

@@ -187,3 +187,44 @@ test('dismissing a pending card cannot let its completion close another card',as
     assert.match(document.querySelector('dialog[open] h4')!.textContent!,/Captain/);
   } finally {await ctx.close();}
 });
+
+test('accepted scroll shows frozen Arabia terms after Arena is announced and stale pending terms cannot be accepted',async()=>{
+  const replies:unknown[][]=[];
+  const ctx=await mounted({respondEventWarmup:async(...args)=>{replies.push(args);}});
+  const arena=defaultEventGame(),arabia=defaultEventGame();
+  arena.maps.pool=['Arena'];
+  arabia.maps.pool=['Arabia'];
+  const frozen={label:'Arabia duel',format:'ONE_V_ONE' as const,gameConfig:arabia};
+  const announced={label:'Arena duel',format:'ONE_V_ONE' as const,gameConfig:arena};
+  try {
+    const data=event();
+    data.warmup!.formats=[announced];
+    const accepted={...invitation('accepted','ACCEPTED'),formatIndex:0,matchId:'M1',option:frozen};
+    const pending={...invitation('pending','PENDING'),option:announced};
+    data.warmup!.challenges=[accepted,pending];
+    data.matches=[{matchId:'M1',format:'ONE_V_ONE',status:'READY',participants:[archer,baron]}];
+    await ctx.paint(data);
+    await ctx.click(document.querySelector('.round-table-letters li:first-child button'));
+    let card=document.querySelector('dialog[open]')!;
+    assert.match(card.textContent!,/Arabia duel/);
+    assert.doesNotMatch(card.textContent!,/Arena/);
+    assert.equal(card.querySelector('dd')?.textContent?.split(' · ')[0],'Arabia');
+    await ctx.click(card.querySelector('[aria-label="Close Round Table card"]'));
+    await ctx.click(document.querySelector('.round-table-letters li:last-child button'));
+    assert.equal(ctx.button('Accept challenge')?.disabled,false);
+
+    data.warmup!.challenges=[{...accepted,option:null},{...pending,status:'EXPIRED'}];
+    await ctx.paint(data);
+    card=document.querySelector('dialog[open]')!;
+    assert.match(card.textContent!,/Challenge expired/);
+    assert.equal(ctx.button('Accept challenge'),undefined);
+    assert.deepEqual(replies,[]);
+    await ctx.click(card.querySelector('[aria-label="Close Round Table card"]'));
+    await ctx.click(document.querySelector('.round-table-letters button'));
+    card=document.querySelector('dialog[open]')!;
+    assert.match(card.textContent!,/Open Battle to see the agreed settings/);
+    assert.doesNotMatch(card.textContent!,/Arabia|Arena/);
+    await ctx.click(ctx.button('Open Battle'));
+    assert.deepEqual(ctx.openMatches,['M1']);
+  } finally {await ctx.close();}
+});
