@@ -191,14 +191,18 @@ test('confirmed player can send a repeated 2v2 Warmup challenge after Main resul
  };
  repository.challengeEventWarmup=async(_event,request,selection)=>{requests.push(request);selections.push(selection);};
  const choose=async()=>{
-  await change(field('Opponent'),'other');
+  window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
+  window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
+  const seat=document.querySelector<HTMLButtonElement>('[aria-label="Open player card for Rival"]');
+  assert.ok(seat);
+  await act(async()=>seat.click());
   for(const name of ['Ally','Foe']){
     const filter=name==='Ally'?'Team up with':'Other opponents';
     const group=[...document.querySelectorAll('fieldset')].find(row=>row.querySelector('legend')?.textContent===filter)!;
     const label=[...group.querySelectorAll('label')].find(row=>row.textContent===name)!;
     await act(async()=>label.querySelector('input')!.click());
   }
-  await click('Send challenge');
+  await click('Seal and send challenge');
  };
  await mounted(React.createElement(EventWarmupChallenges,{data,repository,now,onUpdated:()=>{},openMatch:()=>{}}),async()=>{
    await choose();await choose();
