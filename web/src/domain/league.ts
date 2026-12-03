@@ -14,7 +14,7 @@ export interface EventResultsRelease {state:'COLLECTING'|'PREPARING'|'BLOCKED'|'
 export interface CountedWarmupNote {playerId:string;matchId:string;points:number;win:boolean;resultRevision:number;sourceHash:string;otherWarmupCount:number;}
 export interface EventTreasury {
   total:number;
-  entries:{matchId:string;component:'MATCH_COMPLETION'|'MATCH_WIN'|'WARMUP_CHALLENGE_COMPLETION';amount:number}[];
+  entries:import('../../../functions/src/engines/eventTreasury').TreasuryEntry[];
 }
 export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
@@ -226,6 +226,8 @@ export function currentLeagueEvent(snapshot:Pick<LeagueSnapshot,'viewer'|'events
 }
 export function canBrowseLeague(snapshot:Pick<LeagueSnapshot,'membership'|'enteredSeason'|'hasLeagueHistory'>){return snapshot.membership==='ACTIVE'&&(snapshot.enteredSeason||snapshot.hasLeagueHistory);}
 export interface LeagueRepository {
+  battleReckoning?(matchId:string):Promise<import('./battleReckoning').BattleReckoning>;
+  submitBattleReckoning?(matchId:string,testimony:import('./battleReckoning').BattleTestimony):Promise<import('./battleReckoning').BattleReckoning>;
   seasonSetup?():Promise<import('./seasonAdministration').SeasonAdministrationData>;
   createSeason?(input:import('./seasonAdministration').SeasonCreationInput):Promise<{success?:boolean;seasonId:string;status:'DRAFT'}>;
   activateSeason?(seasonId:string,requestId:string):Promise<void>;

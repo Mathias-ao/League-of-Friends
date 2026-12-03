@@ -1,0 +1,19 @@
+export type TestimonyKind='ELIMINATED_BY'|'SURVIVED'|'STANDING_DEFEAT'|'RESIGNED'|'DISCONNECTED'|'UNATTRIBUTED';
+export type BattleTestimony={kind:TestimonyKind;eliminatorPlayerId?:string};
+export interface BattleReckoning {
+  phase:'COLLECTING'|'REVEALED'|'PENDING';
+  cutoffAt:string|null;
+  viewerPlayerId:string;
+  canSubmit:boolean;
+  revision:string|null;
+  participants:{
+    playerId:string;
+    submitted:boolean;
+    readiness:'SEALED'|'VERIFIED_SURVIVOR'|'PENDING';
+    officialWinner:boolean|null;
+    survival:'STANDING'|'FALLEN'|'UNKNOWN';
+    testimony?:BattleTestimony;
+    attribution?:'PENDING'|'REVIEW'|'CREDITED';
+    gold?:number;
+  }[];
+}

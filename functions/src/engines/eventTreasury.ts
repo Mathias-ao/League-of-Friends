@@ -1,21 +1,29 @@
-const rewardComponents=['MATCH_COMPLETION','MATCH_WIN','WARMUP_CHALLENGE_COMPLETION'] as const;
+const legacyComponents=['MATCH_COMPLETION','MATCH_WIN','WARMUP_CHALLENGE_COMPLETION'] as const;
+const eventComponents=['WARMUP_COMPLETION','WARMUP_VICTORY','IMPERIAL_PARTICIPATION','STREAK_BREAK',
+  'MAIN_SERVICE','MAIN_VICTORY','MAIN_IMPERIAL_VICTORY','BYE','FFA_ELIMINATION'] as const;
+const rewardComponents=[...legacyComponents,...eventComponents];
 type RewardComponent=(typeof rewardComponents)[number];
-type TreasuryEntry={matchId:string;component:RewardComponent;amount:number};
+export type TreasuryEntry={matchId:string|null;component:RewardComponent;amount:number};
 
 export function eventTreasury(ledger:readonly Record<string,unknown>[],eventId:string,playerId:string,eventMatchIds:ReadonlySet<string>) {
-  const earnings=new Map<string,Map<RewardComponent,number>>();
+  const earnings=new Map<string|null,Map<RewardComponent,number>>();
   for(const entry of ledger){
-    if(entry.eventId!==eventId||entry.playerId!==playerId||entry.transactionType!=='MATCH_REWARD'||
-      typeof entry.matchId!=='string'||!eventMatchIds.has(entry.matchId)||
+    if(entry.eventId!==eventId||entry.playerId!==playerId||
       typeof entry.amount!=='number'||!Number.isFinite(entry.amount))continue;
-    const component=rewardComponents.find(value=>value===entry.component);
+    const components=entry.transactionType==='MATCH_REWARD'?legacyComponents:
+      entry.transactionType==='EVENT_ECONOMY_PROPOSAL'?eventComponents:[];
+    const component=components.find(value=>value===entry.component);
     if(!component)continue;
-    const rewards=earnings.get(entry.matchId)??new Map<RewardComponent,number>();
+    const eventReward=component==='MAIN_SERVICE'||component==='BYE';
+    const matchId=eventReward?null:entry.matchId;
+    if(eventReward?(entry.matchId!=null):typeof matchId!=='string'||!eventMatchIds.has(matchId))continue;
+    if(matchId!==null&&typeof matchId!=='string')continue;
+    const rewards=earnings.get(matchId)??new Map<RewardComponent,number>();
     rewards.set(component,(rewards.get(component)??0)+entry.amount);
-    earnings.set(entry.matchId,rewards);
+    earnings.set(matchId,rewards);
   }
   const entries:TreasuryEntry[]=[];
-  for(const [matchId,rewards] of [...earnings].sort(([first],[second])=>first.localeCompare(second))){
+  for(const [matchId,rewards] of [...earnings].sort(([first],[second])=>(first??'').localeCompare(second??''))){
     for(const component of rewardComponents){
       const amount=rewards.get(component);
       if(amount)entries.push({matchId,component,amount});
