@@ -94,7 +94,8 @@ export function planEventGoldReconciliation(input: {
     if (ORDINARY_COMPONENTS.includes(proposal.component)) ordinary.add(playerEvent);
     if (proposal.component === 'BYE') byes.add(playerEvent);
   }
-  if ([...byes].some(key => ordinary.has(key)) || (ordinary.size && input.legacyWarmupEntitlement !== 'ABSENT')) {
+  const legacyWarmupConflict = input.legacyWarmupEntitlement === 'PRESENT' && (ordinary.size > 0 || byes.size > 0);
+  if (legacyWarmupConflict || [...byes].some(key => ordinary.has(key))) {
     throw new Error('Event Gold scope contains competing Warmup entitlements.');
   }
   const desiredDigest = eventEconomyDigest([EVENT_ECONOMY_CONTRACT, scopeId, sourceRevision,

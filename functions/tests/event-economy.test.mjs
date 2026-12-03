@@ -110,6 +110,8 @@ test('Main service and Bye are once per Event and competing Warmup earnings are 
   const ordinary = proposeOrdinaryWarmupAwards(terms, duel(terms, 'anna'));
   assert.throws(() => reconcile(1, [bye, ...ordinary]), /competing/);
   assert.throws(() => reconcile(1, ordinary, null, [], 'PRESENT'), /competing/);
+  assert.throws(() => reconcile(1, [bye], null, [], 'PRESENT'), /competing/);
+  assert.equal(reconcile(1, [main], null, [], 'PRESENT').entries.length, 1);
 });
 
 test('a later revision rejects missing or altered prior ledger rows, even with no desired change', () => {
