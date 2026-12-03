@@ -19,6 +19,7 @@ import {projectLivePersonalityEvidence} from '../engines/personalityV1/liveEvide
 import {privatePersonalityE2EEnabled,privatePersonalityPolicy,
   PRIVATE_SOURCE_TAXONOMY,type PrivateTaxonomy} from '../engines/personalityV1/privateE2EPolicy.js';
 import {loadMyCurrentSocialSource,assertIntV1PrivateReadEnabled} from './getMySocialExperience.js';
+import {legacyProgressionControl,legacyProgressionScope} from '../services/legacyProgressionEnrichment.js';
 
 type Bag=Record<string,any>;
 export const INT_B_LIMITS=Object.freeze({pageSize:64,maxMatches:256,maxOwnGames:64,maxResponseBytes:512*1024,budgetMs:100_000});
@@ -31,7 +32,8 @@ export function assertIntBEnabled(env:NodeJS.ProcessEnv){
 /** Complete-or-error current input collection. This is not an evaluator or a
  * persisted ledger. All source admission/artifact verification reuses INT-A. */
 export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;actor:{playerId:string;authUid:string};
-  request:Record<string,never>;env:NodeJS.ProcessEnv;maxOwnGames?:number;includeScheduleOrder?:boolean}){
+  request:Record<string,never>;env:NodeJS.ProcessEnv;maxOwnGames?:number;includeScheduleOrder?:boolean;
+  includeLegacyEnrichment?:boolean}){
   const {db,bucket,actor,env}=input;
   assertIntBEnabled(env);
   if(!input.request||Array.isArray(input.request)||typeof input.request!=='object'||Object.keys(input.request).length)
@@ -125,6 +127,9 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
       unusedGameIds:manifest.unusedGameIds,gameManifestComplete:manifest.gameManifestComplete,sources:[]};
     for(const gameDoc of requiredGames){
       const g=gameDoc.data();
+      const includeLegacyEnrichment=input.includeLegacyEnrichment===true&&
+        legacyProgressionScope(env,matchDoc.id,gameDoc.id,g.activeReplayStatisticsId);
+      if(includeLegacyEnrichment)await checkpoint(legacyProgressionControl(gameDoc.ref));
       if(/^[a-f0-9]{64}$/.test(g.activeReplayStatisticsId??'')){
         const s=await checkpoint(gameDoc.ref.collection('replaySources').doc(g.activeReplayStatisticsId));
         sourcePublications.set(gameDoc.id,sourceBoundReadyReceiptMillis(s.data(),matchDoc.id,gameDoc.id,g.activeReplayStatisticsId));
@@ -135,7 +140,8 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
         pending.push({battleId:matchDoc.id,gameId:gameDoc.id,reason:'NOT_A_GAME_PARTICIPANT'});continue;
       }
       try{
-        const source=await loadMyCurrentSocialSource({db,bucket,actor,env,request:{matchId:matchDoc.id,gameId:gameDoc.id}});
+        const source=await loadMyCurrentSocialSource({db,bucket,actor,env,includeLegacyEnrichment,
+          request:{matchId:matchDoc.id,gameId:gameDoc.id}});
         if(seenSources.has(source.source.sourceHash)||seenGuids.has(source.source.gameGuid!))
           throw new HttpsError('data-loss','Duplicate recording/GUID across private history.');
         seenSources.add(source.source.sourceHash);seenGuids.add(source.source.gameGuid!);
@@ -149,11 +155,12 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     if(input.includeScheduleOrder){
       const occurrence=occurrences.at(-1)!;
       for(const row of occurrence.games){
-        const source=battle.sources.find(s=>s.source.gameId===row.gameId)?.source;
+        const item=loaded.find(s=>s.source.battleId===matchDoc.id&&s.source.gameId===row.gameId&&!s.enriched);
+        const source=item?.source;
         if(source)row.source={sourceHash:source.sourceHash,gameGuid:source.gameGuid!,
           mappingDigest:source.mappingDigest,
           provenanceDigest:bindingDigest([source.sourceHash,source.statisticsRevision,
-            source.artifactRefs,loaded.find(s=>s.source.battleId===matchDoc.id&&s.source.gameId===row.gameId)!.producerRevision]),
+            source.artifactRefs,item.producerRevision]),
           publicationAtMs:sourcePublications.get(row.gameId)??null};
       }
     }
@@ -184,7 +191,7 @@ export async function readMyPersonalityHistory(input:Parameters<typeof collectMy
     throw new HttpsError('failed-precondition','Private Personality test policy disabled.');
   // Reuse the authenticated, transaction-fenced approved schedule/plan seam.
   // Missing firstCompletedAt must not be substituted by upload/document order.
-  const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true});
+  const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true,includeLegacyEnrichment:true});
   // Only the authenticated complete current-source reader may supply history
   // and the actor. Entire-set revision fencing remains INT-B's responsibility.
   const runtime=await loadPracticalPersonalityRuntime(input.db,input.env);
@@ -199,7 +206,7 @@ export async function readMyPersonalityHistory(input:Parameters<typeof collectMy
     ((item:typeof current.battles[number]['sources'][number])=>
       admitPersonalityContext(item,input.actor.playerId,null).behaviorContext);
   const candidate=projectPrivatePersonalityHistory(input.actor.playerId,current.battles,
-    current.inputDigest,admittedContext,approved?.calibration??pilot?.calibration??null,current.scheduleOrders);
+    current.inputDigest,admittedContext,approved?.calibration??pilot?.calibration??null,current.scheduleOrders,runtime?.automatic);
   // Count the complete set of *current accepted source Games* for the linked
   // actor. Never count Games from a withdrawn source or a duplicate POV, and
   // never make three Games equal three independent Battle samples.

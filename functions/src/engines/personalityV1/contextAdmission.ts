@@ -12,6 +12,7 @@ import type {GameContext,Format,MapFamily,StartFamily} from './personalityV1.js'
  */
 export const PERSONALITY_CONTEXT_ADAPTER_VERSION = 'AOF_PERSONALITY_CONTEXT_ADMISSION_V2' as const;
 export const PERSONALITY_CONTEXT_PROOF_VERSION = 'AOF_PERSONALITY_CONTEXT_PROOF_V1' as const;
+export const AUTOMATIC_BUILD_CONTEXT_VERSION = 'AOF_PERSONALITY_BUILD_CONTEXT_1' as const;
 const SHA=/^[a-f0-9]{64}$/;
 type Bag=Record<string,any>;
 const obj=(v:unknown):Bag => v!==null&&typeof v==='object'&&!Array.isArray(v)?v as Bag:{};
@@ -25,6 +26,7 @@ export type ContextSourceInput={
   statistics:Bag;
   match:Bag;
   game:Bag;
+  humanRosterVerified?:boolean;
 };
 
 /**
@@ -51,6 +53,10 @@ export type ReviewedContextProof={
     upperObservedMsExclusive:number;
     meaning:'OBSERVED_RECORDING_INTERVAL_ONLY';
   };
+};
+export type AutomaticBuildContextProof=Omit<ReviewedContextProof,'version'|'status'|'durationBucket'>&{
+  version:typeof AUTOMATIC_BUILD_CONTEXT_VERSION;
+  status:'SOURCE_MATCHES_APPROVED_BUILD_CONTEXT';
 };
 export type AdmissionField<T>={
   value:T|null;
@@ -91,7 +97,7 @@ const missingOf=(fields:PersonalityContextAdmission['fields'])=>
 
 /** No implicit equivalence or publication is conferred by reviewed classifiers. */
 export function admitPersonalityContext(input:ContextSourceInput, subjectPlayerId:string,
-    reviewed:ReviewedContextProof|null=null):PersonalityContextAdmission {
+    reviewed:ReviewedContextProof|AutomaticBuildContextProof|null=null):PersonalityContextAdmission {
   const {source,statistics,match,game}=input;
   const facts=obj(statistics.matchFacts),rules=obj(facts.rules),factGame=obj(facts.game);
   const factSource=obj(facts.source),factMap=obj(facts.map);
@@ -135,7 +141,7 @@ export function admitPersonalityContext(input:ContextSourceInput, subjectPlayerI
     members.every((r:Bag)=>factPlayers.some((p:Bag)=>
       obj(p).playerId===r.replaySlot&&obj(p).replaySlot===r.replaySlot));
   const format:AdmissionField<Format>=pending('MODE_NOT_ADMITTED');
-  if(trust&&match.opponentKind==='HUMAN'){
+  if(trust&&(match.opponentKind==='HUMAN'||match.opponentKind==null&&input.humanRosterVerified===true)){
     const ff=match.format;
     const counts={TWO_V_TWO:2,THREE_V_THREE:3,FOUR_V_FOUR:4} as const;
     if(ff==='ONE_V_ONE'&&members.length===2)Object.assign(format,ok('ONE_V_ONE'));
@@ -209,8 +215,9 @@ export function admitPersonalityContext(input:ContextSourceInput, subjectPlayerI
     agrees(ageRule.value,header['de.starting_age_id'])?ageRule.value:null;
   const resources=resourceRule.status==='DECODED'&&safe(resourceRule.value)&&
     agrees(resourceRule.value,header['de.starting_resources_id'])?resourceRule.value:null;
-  const reviewedSource=trust&&reviewed?.version===PERSONALITY_CONTEXT_PROOF_VERSION&&
-    reviewed.status==='REVIEWED_SOURCE_CLASSIFICATION'&&name(reviewed.referenceId)&&
+  const reviewedSource=trust&&!!reviewed&&
+    (reviewed.version===PERSONALITY_CONTEXT_PROOF_VERSION&&reviewed.status==='REVIEWED_SOURCE_CLASSIFICATION'||
+      reviewed.version===AUTOMATIC_BUILD_CONTEXT_VERSION&&reviewed.status==='SOURCE_MATCHES_APPROVED_BUILD_CONTEXT')&&name(reviewed.referenceId)&&
     reviewed.sourceHash===source.sourceHash&&reviewed.gameBuild===replayBuild&&
     reviewed.mapId===sourceMapId&&reviewed.startingAgeId===age&&
     reviewed.startingResourcesId===resources;
@@ -222,7 +229,7 @@ export function admitPersonalityContext(input:ContextSourceInput, subjectPlayerI
     // "STANDARD" requires actual starting-TC evidence, not age=0 or map label.
     (reviewed!.startFamily!=='STANDARD'||obj(statistics.participants?.find((p:Bag)=>p.replaySlot===subjectSlot)?.mapPresence?.homeAnchor).method==='initial_town_center')?
     ok(reviewed!.startFamily,'REVIEWED_CLASSIFICATION'):pending('START_FAMILY_UNREVIEWED_OR_INITIAL_TOWN_CENTER_UNPROVEN');
-  const bucket=reviewed?.durationBucket;
+  const bucket=reviewed?.version===PERSONALITY_CONTEXT_PROOF_VERSION?reviewed.durationBucket:undefined;
   const durationFamily:AdmissionField<string>=reviewedSource&&clockValid&&
     bucket?.meaning==='OBSERVED_RECORDING_INTERVAL_ONLY'&&
     name(bucket.id)&&safe(bucket.lowerObservedMs)&&safe(bucket.upperObservedMsExclusive)&&

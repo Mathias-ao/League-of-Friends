@@ -26,6 +26,7 @@ import {statisticsMetadata} from "../../services/statisticsExperienceProjection.
 import {encodeReplayStatistics, verifiedReplayArtifactSave} from "../../services/replayStatisticsStorage.js";
 import {validateRecordingMatchFacts, currentOfficialGameOutcome} from "../../engines/recordingMatchFacts.js";
 import {callNativeWorker,validateNativeRecording,nativeUploadDiagnosticTraceId,nativeUploadDiagnosticTimings} from "../../services/nativeRecordingValidation.js";
+import {legacyProgressionScope} from '../../services/legacyProgressionEnrichment.js';
 import {readImmutable} from "../../services/nativeReadyPublication.js";
 import {performance} from 'node:perf_hooks';
 
@@ -306,10 +307,13 @@ export const uploadReplay=onCall<UploadReplayInput>(recordingRuntime,async reque
   const {match,game,existingSource}=preflight;
   if(processingMode==='NATIVE_VALIDATION_V1'){
     assertNativeValidationAllowed(process.env,actor.role,matchId,gameId);
-    await refreshNativePlayerProfiles(game);
+    const retained=existingSource.data();
+    const enriching=retained?.state==='READY'&&retained.nativePublicationVersion===undefined&&
+      game.activeReplayStatisticsId===sourceHash&&legacyProgressionScope(process.env,matchId,gameId,sourceHash);
+    if(!enriching)await refreshNativePlayerProfiles(game);
     return validateNativeRecording({db,bucket:getStorage().bucket(bucketName()),matchId,gameId,fileName,bytes,actor,receivedAt,
       worker:()=>callNativeWorker(workerUrl(),fileName,request.data.replayBase64),
-      resolveMapping:(game,players)=>resolvePlayerMapping(game,players,false)});
+      resolveMapping:(game,players)=>enriching?Promise.resolve(retained.playerMapping):resolvePlayerMapping(game,players,false)});
   }
   const requiredNative=requiresNativeRecording(match,game);
   const exact=exactNativeGame(process.env,matchId,gameId);

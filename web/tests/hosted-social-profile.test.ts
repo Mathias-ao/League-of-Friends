@@ -65,7 +65,7 @@ test('EU private profile distinguishes unavailable runtime from insufficient gen
   assert.equal(parseHostedSocialProgression(x,'owner').policyVersion,'AOF_EU_TEST_R_1');
   await app.complete(0,x);
   assert.match(app.body(),/Unavailable — recording analysis could not be read. Retry./);
-  assert.match(app.body(),/Unavailable — recording source review is required/);
+  assert.match(app.body(),/Unavailable — the recording and its analysis could not be verified together/);
   assert.match(app.body(),/Developing — no qualifying recorded activity/);
   assert.match(app.body(),/Preview stage 0 · Bank 1/);assert.match(app.body(),/Not yet measured/);
  }finally{await app.close();}

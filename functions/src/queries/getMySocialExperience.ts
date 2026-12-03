@@ -9,6 +9,9 @@ import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {privateSourceExperience} from '../integration/intV1Experience.js';
 import {loadActiveNativeEvidence} from './activeNativeEvidenceRead.js';
+import {readSelectedLegacyProgression,verifiedLegacyHumanRoster} from '../services/legacyProgressionEnrichment.js';
+import {readImmutable} from '../services/nativeReadyPublication.js';
+import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
 
 type Bag=Record<string,any>;
 export interface MySocialExperienceRequest{matchId:string;gameId:string}
@@ -25,7 +28,7 @@ export function assertIntV1PrivateReadEnabled(env:NodeJS.ProcessEnv){
 }
 
 export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{playerId:string;authUid:string};
-  request:MySocialExperienceRequest;env:NodeJS.ProcessEnv}){
+  request:MySocialExperienceRequest;env:NodeJS.ProcessEnv;includeLegacyEnrichment?:boolean}){
   const {db,bucket,actor,request:r,env}=input;
   assertIntV1PrivateReadEnabled(env);
   if(!r||!id(r.matchId)||!id(r.gameId)||Object.keys(r).some(k=>!['matchId','gameId'].includes(k)))
@@ -49,7 +52,7 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
     const more=await Promise.all([db.doc('events/'+m.eventId),db.doc('seasons/'+m.seasonId),
       gr.collection('replaySources').doc(g.activeReplayStatisticsId),
       ...roster.map((p:string)=>db.doc('players/'+p))].map(ref=>tx.get(ref)));
-    const [event,season,source]=more.map(s=>s.data());
+    const [event,season,source,...players]=more.map(s=>s.data());
     if(more.some(s=>!s.exists)||event.seasonId!==m.seasonId)throw fail();
     const lists=[event.officialMatchIds,event.warmupMatchIds];
     if(lists.every(v=>v===undefined)||lists.some(v=>v!==undefined&&(!Array.isArray(v)||
@@ -61,31 +64,42 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
       !['UPCOMING','ACTIVE','COMPLETED','ARCHIVED'].includes(season.status)||
       m.opponentKind==='AI'||g.aiOpponent||m.activeResultDisputeId||g.activeResultDisputeId||
       source?.state!=='READY'||source.sourceHash!==g.activeReplayStatisticsId)throw fail();
-    const guid=source.matchFacts?.game?.guid;
+    const enrichment=input.includeLegacyEnrichment&&source.nativePublicationVersion===undefined?
+      await readSelectedLegacyProgression({db,tx,gameRef:gr,matchId:r.matchId,gameId:r.gameId,env,
+        match:m,game:g,event,season,legacy:source,players}):null;
+    const selected=enrichment?.evidence;
+    const guid=selected?.gameGuid??source.matchFacts?.game?.guid;
     // Every native source requires its current global Game claim, not just an
     // artifact or retained READY document. Missing GUID is not invented here.
     if(typeof guid!=='string'||!guid||guid.length>200)throw fail();
     const claim=await tx.get(db.doc('recordingGameClaims/'+Buffer.from(guid).toString('hex')));
-    if(claim.data()?.matchId!==r.matchId||claim.data()?.gameId!==r.gameId||
-      claim.data()?.sourceHash!==g.activeReplayStatisticsId)throw fail();
+    if((!selected||claim.exists)&&(claim.data()?.matchId!==r.matchId||claim.data()?.gameId!==r.gameId||
+      claim.data()?.sourceHash!==g.activeReplayStatisticsId))throw fail();
     // Producer review identity excludes the requesting player/auth-link. The
     // existing owner-specific token remains the read/correction/privacy fence.
-    const sourceAttestationRevision=bindingDigest([m,g,event,season,source,claim.data()]);
-    return {m,g,event,season,source,guid,sourceAttestationRevision,
-      token:bindingDigest([...docs,...more,claim].map(s=>({path:s.ref.path,data:s.data()??null})))};
+    const sourceAttestationRevision=bindingDigest([m,g,event,season,source,claim.data(),...(enrichment?[enrichment.revision]:[])]);
+    const inputs=[...docs,...more,claim].map(s=>({path:s.ref.path,data:s.data()??null}));
+    return {m,g,event,season,source,guid,sourceAttestationRevision,enrichment,
+      humanRosterVerified:verifiedLegacyHumanRoster(m,g,source.playerMapping,players),
+      token:bindingDigest(enrichment?[inputs,enrichment.revision]:inputs)};
   };
   const before=await db.runTransaction(snapshot);
-  const loaded=await loadActiveNativeEvidence({db,bucket,actor,matchId:r.matchId,gameId:r.gameId,env,allowPending:true});
-  if(loaded.sourceId!==before.g.activeReplayStatisticsId||bindingDigest(loaded.source)!==bindingDigest(before.source))throw stale();
-  const s=loaded.source,g=before.g,official=currentOfficialGameOutcome(g,before.m);
-  if(s.originalRecording.sha256!==loaded.sourceId||
+  const selected=before.enrichment?.evidence;
+  const sourceId=before.g.activeReplayStatisticsId;
+  const loaded=selected?null:await loadActiveNativeEvidence({db,bucket,actor,matchId:r.matchId,gameId:r.gameId,env,allowPending:true});
+  if(loaded&&(loaded.sourceId!==sourceId||bindingDigest(loaded.source)!==bindingDigest(before.source)))throw stale();
+  const s=selected??loaded!.source,g=before.g,official=currentOfficialGameOutcome(g,before.m);
+  const statistics=selected?decodeNativeDetailArtifact(await readImmutable(bucket,selected.statistics,48*1024*1024),
+    selected.statistics as NativeDetailArtifact,{sourceHash:sourceId,eventsSha256:selected.recordedEvents.sha256,
+      extractionRunId:selected.extractionRevision}):loaded!.statistics;
+  if(s.originalRecording.sha256!==sourceId||
     [s.statistics,s.recordedEvents,s.originalRecording].some(a=>
       !/^[a-f0-9]{64}$/.test(a?.sha256??'')||!/^[0-9]+$/.test(String(a?.generation??'')))||
-    bindingDigest(loaded.statistics.matchFacts)!==bindingDigest(s.matchFacts))
+    bindingDigest(statistics.matchFacts)!==bindingDigest(s.matchFacts))
     throw new HttpsError('data-loss','Retained recording provenance does not match the verified artifact.');
   const source:SourceSnapshot={contract:SOCIAL_V1_CONTRACT,authorityRevision:before.token,
     battleId:r.matchId,matchId:r.matchId,gameId:r.gameId,eventId:before.m.eventId,seasonId:before.m.seasonId,
-    gameGuid:before.guid,sourceHash:loaded.sourceId,statisticsRevision:g.replayStatisticsRevision,
+    gameGuid:before.guid,sourceHash:sourceId,statisticsRevision:g.replayStatisticsRevision,
     artifactRefs:[{kind:'STATISTICS',digest:s.statistics.sha256,generation:String(s.statistics.generation)},
       {kind:'RECORDED_EVENTS',digest:s.recordedEvents.sha256,generation:String(s.recordedEvents.generation)},
       {kind:'ORIGINAL',digest:s.originalRecording.sha256,generation:String(s.originalRecording.generation)}],
@@ -97,7 +111,7 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
       teamId:g.players.find((v:Bag)=>v.playerId===p.playerId).team==null?null:
         String(g.players.find((v:Bag)=>v.playerId===p.playerId).team)})).sort((a:Bag,b:Bag)=>a.replaySlot-b.replaySlot)};
   const response=privateSourceExperience(actor.playerId,source);
-  await loaded.revalidate();
+  await loaded?.revalidate();
   // Final transactional snapshot is the response's linearization point. A
   // correction, roster remap, GUID transfer or membership change must abort.
   const revalidate=async(tx?:any)=>{
@@ -105,9 +119,10 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
     if(tx)await check(tx);else await db.runTransaction(check);
   };
   await revalidate();
-  return {source:response.source,producerRevision:before.source.processorRevision,
+  return {source:response.source,producerRevision:s.processorRevision,
     sourceAttestationRevision:before.sourceAttestationRevision,
-    statistics:loaded.statistics,match:before.m,game:before.g,recordedEvents:before.source.recordedEvents,statisticsArtifact:before.source.statistics,revalidate};
+    statistics,match:before.m,game:before.g,recordedEvents:s.recordedEvents,statisticsArtifact:s.statistics,
+    humanRosterVerified:before.humanRosterVerified,enriched:!!selected,revalidate};
 }
 
 /** Existing INT-A wire response is unchanged; INT-B reuses the same verified load. */
