@@ -8,8 +8,8 @@ const tiers={SPECIAL:'Special distinction',EXTRAORDINARY:'Extraordinary',EXCEPTI
 export function EventRoundoffShowcase({items,matches,players,openMatch}:{items?:EventShowcaseItem[];matches:MatchRecord[];players:PlayerRecord[];openMatch:(id:string)=>void}){
   const names=new Map([...players,...matches.flatMap(m=>m.participants)].map(p=>[p.playerId,p.steamName]));
   const prefix=useId(),selected=[...(items??[])].sort((a,b)=>a.rank-b.rank||a.id.localeCompare(b.id)).slice(0,5);
-  return <section className="event-showcase" aria-label="Event accomplishments">
-    <div className="event-section-heading"><div><span className="eyebrow">DISTINCTIONS OF THE EVENT</span><h3>Accomplishments</h3></div></div>
+  return <section className="event-showcase" aria-label="Honours of the Evening">
+    <div className="event-section-heading"><div><h3>Honours of the Evening</h3></div></div>
     {selected.length?<ol className="event-showcase-grid" style={{'--showcase-count':selected.length} as CSSProperties}>{selected.map((item,i)=>{
       const playerNames=item.playerIds.map(id=>names.get(id)??id).join(' · '),heading=`${prefix}-${i}`;
       const sources=[...new Map(item.sources.map(s=>[s.matchId,s])).values()];

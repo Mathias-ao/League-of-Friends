@@ -26,7 +26,7 @@ test('Event participation and Battles stay usable while Roundoff is slow/failed;
   await ui.complete('essential',ui.event);assert.ok(document.querySelector('.event-briefing-layout'));
   await ui.click('[role="tab"]:nth-child(3)');assert.match(ui.body(),/Loading event roundoff/);
   assert.equal(document.querySelector('.event-points'),null);
-  await ui.fail('roundoff');assert.match(ui.body(),/Event roundoff could not be loaded/);
+  await ui.fail('roundoff');assert.match(ui.body(),/The Imperial Verdict could not be loaded/);
   await ui.click('[role="tab"]:nth-child(2)');assert.ok(document.querySelector('.event-battle-board'));
   await ui.click('[role="tab"]:nth-child(3)');
   const retry=[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry event roundoff')!;
@@ -264,7 +264,7 @@ test('same Event retains Roundoff through correction and Retry, with a fresh sec
   await ui.change(s=>({...s,matches:s.matches.map(m=>({...m,result:{revision:2,winningPlayerIds:[]}}))}));
   assert.ok(!document.querySelector('.event-details'));
   await ui.complete('essential',ui.event,1);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Roundoff');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'The Imperial Verdict');
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:111,points:[]}});
   assert.match(ui.body(),/Loading event roundoff/,'old section cannot complete this generation');
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:222,points:[]}},1);
@@ -272,7 +272,7 @@ test('same Event retains Roundoff through correction and Retry, with a fresh sec
   await ui.fail('essential',Error('Controlled retry'),2);
   const retry=[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry event participation and battles')!;
   await act(async()=>retry.click());await ui.complete('essential',ui.event,3);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Roundoff');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'The Imperial Verdict');
   assert.equal(ui.calls.filter(c=>c.kind==='roundoff').length,4,'each current refresh/Retry has a distinct section request');
   await ui.select('event','new-event');
   await ui.complete('essential',{...ui.event,event:{...ui.event.event,eventId:'new-event'}},4);
