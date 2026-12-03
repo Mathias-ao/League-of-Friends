@@ -266,6 +266,9 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   }
   event(eventId:string){return this.call<EventDetail>('getEventDetail',{eventId});}
   eventEssential(eventId:string){return this.call<EventDetail>('getEventDetail',{eventId,section:'essential'});}
+  requestBattleReckoningReview(matchId:string,fallenPlayerId:string){
+    return this.call<import('../domain/battleReckoning').BattleReckoning>('requestBattleReckoningReview',{matchId,fallenPlayerId});
+  }
   battleReckoning(matchId:string){
     return this.call<import('../domain/battleReckoning').BattleReckoning>('getBattleReckoning',{matchId});
   }

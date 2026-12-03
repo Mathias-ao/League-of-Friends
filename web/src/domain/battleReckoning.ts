@@ -1,6 +1,7 @@
 export type TestimonyKind='ELIMINATED_BY'|'SURVIVED'|'STANDING_DEFEAT'|'RESIGNED'|'DISCONNECTED'|'UNATTRIBUTED';
 export type BattleTestimony={kind:TestimonyKind;eliminatorPlayerId?:string};
 export interface BattleReckoning {
+  matchId:string;
   phase:'COLLECTING'|'REVEALED'|'PENDING';
   cutoffAt:string|null;
   viewerPlayerId:string;
@@ -15,5 +16,6 @@ export interface BattleReckoning {
     testimony?:BattleTestimony;
     attribution?:'PENDING'|'REVIEW'|'CREDITED';
     gold?:number;
+    attributionDisputed?:boolean;
   }[];
 }

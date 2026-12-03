@@ -9,7 +9,7 @@ import type {MatchDetail} from '../src/domain/league';
 
 const data={match:{participants:[{playerId:'a',steamName:'Amber'},{playerId:'b',steamName:'Beryl'},
   {playerId:'c',steamName:'Coral'}]},viewer:{playerId:'a',isParticipant:true}} as MatchDetail;
-const view:BattleReckoning={phase:'REVEALED',cutoffAt:null,viewerPlayerId:'a',canSubmit:false,revision:'current',
+const view:BattleReckoning={matchId:'battle',phase:'REVEALED',cutoffAt:null,viewerPlayerId:'a',canSubmit:false,revision:'current',
   participants:[
     {playerId:'a',submitted:true,readiness:'SEALED',officialWinner:true,survival:'FALLEN',
       testimony:{kind:'ELIMINATED_BY',eliminatorPlayerId:'c'},attribution:'CREDITED',gold:15},

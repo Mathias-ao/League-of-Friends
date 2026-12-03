@@ -17,8 +17,8 @@ const testimonyLabels:Record<TestimonyKind,string>={
 const alternatives=(Object.keys(testimonyLabels) as TestimonyKind[]).filter(kind=>kind!=='ELIMINATED_BY');
 type Response={data?:BattleReckoning;error?:string};
 
-export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict}:{
-  data:MatchDetail;view:BattleReckoning;busy:boolean;onSubmit:(testimony:BattleTestimony)=>void;onVerdict?:()=>void;
+export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
+  data:MatchDetail;view:BattleReckoning;busy:boolean;onSubmit:(testimony:BattleTestimony)=>void;onVerdict?:()=>void;onReview?:(fallenPlayerId:string)=>void;
 }){
   const [selected,setSelected]=useState<string|null>(null);
   const [choice,setChoice]=useState<TestimonyKind>('UNATTRIBUTED');
@@ -38,6 +38,8 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict}:{
   const name=(id:string)=>roster.find(player=>player.playerId===id)?.steamName??'Retainer';
   const detail=selected&&evidence.get(selected);
   const open=(playerId:string,button:HTMLButtonElement)=>{opener.current=button;setSelected(playerId);};
+  const canReview=detail&&detail.testimony?.kind==='ELIMINATED_BY'&&!detail.attributionDisputed&&
+    (detail.playerId===view.viewerPlayerId||detail.testimony.eliminatorPlayerId===view.viewerPlayerId);
   const seal=(testimony:BattleTestimony)=>{setSelected(null);onSubmit(testimony);};
   return <section className="reckoning" aria-label="The Reckoning">
     <h3>The Reckoning</h3>
@@ -85,6 +87,8 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict}:{
         {detail&&detail.attribution==='CREDITED'&&detail.testimony?.eliminatorPlayerId
           ?<p>Elimination credited to {name(detail.testimony.eliminatorPlayerId)}{typeof detail.gold==='number'&&` · ${detail.gold} Gold`}</p>
           :detail&&detail.attribution&&<p>{detail.attribution==='REVIEW'?'Elimination attribution under review':'Elimination attribution pending'}</p>}
+        {canReview&&onReview&&selected&&<button type="button" className="text-button" disabled={busy}
+          onClick={()=>onReview(selected)}>Request attribution review</button>}
       </div>:view.canSubmit&&selected===view.viewerPlayerId?
         <form className="reckoning-cards" onSubmit={event=>{event.preventDefault();seal({kind:choice});}}>
           <label>What happened?<select value={choice} onChange={event=>setChoice(event.target.value as TestimonyKind)}>
@@ -116,7 +120,7 @@ export function BattleReckoningPanel({data,repository,onVerdict}:{
       const sequence=++request.current;
       try{
         const result=await repository.battleReckoning(match.matchId);
-        if(current(sequence)&&result.viewerPlayerId===viewer.playerId)setState({data:result});
+        if(current(sequence)&&result.matchId===match.matchId&&result.viewerPlayerId===viewer.playerId)setState({data:result});
       }catch(error){
         if(current(sequence))setState({error:error instanceof Error?error.message:'Try again.'});
       }
@@ -126,20 +130,23 @@ export function BattleReckoningPanel({data,repository,onVerdict}:{
     const stop=repository.onAuthChange(()=>{if(uid!==repository.currentAuthUid?.()){active=false;request.current++;setState({});}});
     return ()=>{active=false;clearInterval(timer);stop();};
   },[repository,match.matchId,viewer.playerId,retry,busy]);
-  const submit=async(testimony:BattleTestimony)=>{
-    if(!repository.submitBattleReckoning||busy)return;
+  const mutate=async(action:()=>Promise<BattleReckoning>)=>{
+    if(busy)return;
     const uid=repository.currentAuthUid?.();
     setBusy(true);
     ++request.current;
     try{
-      const result=await repository.submitBattleReckoning(match.matchId,testimony);
-      if(uid===repository.currentAuthUid?.()&&result.viewerPlayerId===viewer.playerId)setState({data:result});
+      const result=await action();
+      if(uid===repository.currentAuthUid?.()&&result.matchId===match.matchId&&result.viewerPlayerId===viewer.playerId)setState({data:result});
     }catch(error){
       if(uid===repository.currentAuthUid?.())setState(previous=>({...previous,error:error instanceof Error?error.message:'Try again.'}));
     }finally{setBusy(false);}
   };
   return <>
-    {state.data&&<ReckoningCeremony data={data} view={state.data} busy={busy} onSubmit={value=>void submit(value)} onVerdict={onVerdict}/>}
+    {state.data&&<ReckoningCeremony data={data} view={state.data} busy={busy} onSubmit={value=>{
+      if(repository.submitBattleReckoning)void mutate(()=>repository.submitBattleReckoning!(match.matchId,value));
+    }} onReview={repository.requestBattleReckoningReview?fallen=>void mutate(()=>repository.requestBattleReckoningReview!(match.matchId,fallen)):undefined}
+      onVerdict={onVerdict}/>}
     {state.error&&<p role="alert">The Reckoning could not be updated. {state.error} <button type="button" onClick={()=>setRetry(value=>value+1)}>Retry</button></p>}
   </>;
 }

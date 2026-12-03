@@ -227,6 +227,7 @@ export function currentLeagueEvent(snapshot:Pick<LeagueSnapshot,'viewer'|'events
 }
 export function canBrowseLeague(snapshot:Pick<LeagueSnapshot,'membership'|'enteredSeason'|'hasLeagueHistory'>){return snapshot.membership==='ACTIVE'&&(snapshot.enteredSeason||snapshot.hasLeagueHistory);}
 export interface LeagueRepository {
+  requestBattleReckoningReview?(matchId:string,fallenPlayerId:string):Promise<import('./battleReckoning').BattleReckoning>;
   battleReckoning?(matchId:string):Promise<import('./battleReckoning').BattleReckoning>;
   submitBattleReckoning?(matchId:string,testimony:import('./battleReckoning').BattleTestimony):Promise<import('./battleReckoning').BattleReckoning>;
   seasonSetup?():Promise<import('./seasonAdministration').SeasonAdministrationData>;
