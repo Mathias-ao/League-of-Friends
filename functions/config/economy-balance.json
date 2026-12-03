@@ -1,0 +1,23 @@
+{
+  "$comment": "Prospective amounts in whole Gold. Main victory and Main Imperial victory are owner-specified. The other numbers are controlled-development baselines awaiting policy approval. Handicap keys are lobby percentages and are price placeholders.",
+  "policy": {
+    "contract": "AOF_EVENT_ECONOMY_PROPOSAL_V1",
+    "policyId": "ORGANISER_BASELINE_1",
+    "status": "PROPOSED",
+    "cutoff": 100,
+    "warmupCompletion": 10,
+    "victory": { "PUNCHING_UP": 30, "EQUAL": 20, "PUNCHING_DOWN": 10, "NEUTRAL": 20 },
+    "streak": [
+      { "minimumWins": 3, "gold": 10 },
+      { "minimumWins": 5, "gold": 20 },
+      { "minimumWins": 7, "gold": 30 }
+    ],
+    "imperialParticipation": 5,
+    "mainService": 20,
+    "bye": 10
+  },
+  "mainVictory": 40,
+  "mainImperialVictory": 10,
+  "elimination": { "PUNCHING_UP": 20, "EQUAL": 15, "PUNCHING_DOWN": 10, "NEUTRAL": 15 },
+  "handicapPrices": { "110": 150, "120": 300 }
+}

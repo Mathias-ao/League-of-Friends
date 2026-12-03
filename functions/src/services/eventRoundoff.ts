@@ -10,7 +10,7 @@ import {selectBestWarmups,warmupCandidate} from './bestWarmup.js';
 type OfficialBattle={matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'};
 export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
  return db.runTransaction(async tx=>{
-  const [matches,ledger,dataset,selections]=await Promise.all([tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),collectStatistics({eventId},tx),tx.get(db.collection('events').doc(eventId).collection('warmupSelections'))]);
+  const [event,matches,ledger,dataset,selections]=await Promise.all([tx.get(db.collection('events').doc(eventId)),tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),collectStatistics({eventId},tx),tx.get(db.collection('events').doc(eventId).collection('warmupSelections'))]);
   const viewerGold=viewerPlayerId?await tx.get(db.collection('goldLedger')
     .where('playerId','==',viewerPlayerId).where('eventId','==',eventId)):null;
   const viewerTreasury=viewerPlayerId&&viewerGold?eventTreasury(viewerGold.docs.map(row=>row.data()),eventId,viewerPlayerId,
@@ -69,6 +69,16 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
   const mainMatches=matches.docs.filter(m=>m.data().scoringSnapshot?.rules?.act==='MAIN'&&
     !['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.data().status));
   const mainSettled=mainMatches.length>0&&mainMatches.every(m=>officialBattles.some(b=>b.matchId===m.id));
+  const eventData=event.data();
+  const status=eventData?.status;
+  const warmupClosed=eventData?.warmupEnabled===false||
+    (eventData?.warmupClosesAt?.toMillis()??Infinity)<=Date.now();
+  const standingsSettled=mainSettled&&(status==='COMPLETED'||((status==='ACTIVE'||status==='PUBLISHED')&&warmupClosed))&&
+    matches.docs.every(match=>{
+      const data=match.data();
+      if(['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(data.status)||data.replacementMatchId)return true;
+      return officialBattles.some(battle=>battle.matchId===match.id&&battle.pointsState==='COMPLETE');
+    });
   const revision=Number.parseInt(createHash('sha256').update(JSON.stringify([rows,officialBattles,mainSettled,showcase,dataset.games.map(g=>[g.matchId,g.gameId,g.revision,g.sourceHash])])).digest('hex').slice(0,8),16)||1;
   // Read only the authenticated viewer's current, reconciled selection. Never
   // infer the chosen Battle from the public roster or merely the largest award.
@@ -80,6 +90,6 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
   const viewerWarmupSelection=ownWarmups.length>1&&selectedMatch&&eligible.has(selectedMatch.id)&&selectedMatch.data().canonicalResult?.revision===selection.revision&&currentSource&&warmupPoints===(selection.win?3:1)?{
     playerId:viewerPlayerId!,matchId:selectedMatch.id,points:warmupPoints,win:selection.win===true,resultRevision:selection.revision,sourceHash:selection.sourceHash,otherWarmupCount:ownWarmups.length-1
   }:null;
-  return {revision,points:rows,officialBattles,mainSettled,showcase,viewerWarmupSelection,...(viewerTreasury?{viewerTreasury}:{})};
+  return {revision,points:rows,officialBattles,mainSettled,standingsSettled,showcase,viewerWarmupSelection,...(viewerTreasury?{viewerTreasury}:{})};
  });
 }

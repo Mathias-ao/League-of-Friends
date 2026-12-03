@@ -21,6 +21,7 @@ import {
   type ResultProcessingActor,
 } from "../../services/resultProcessingActor.js";
 import { canonicalRevision, resultProcessingJobId } from "../results/resultSupport.js";
+import { committedPowerRatingBinding } from "../../engines/powerRatingBinding.js";
 import { bindingDigest } from "../../engines/nativeRecordingIntegration.js";
 
 export interface ProcessPowerRatingsInput {
@@ -341,10 +342,16 @@ export async function processPowerRatings(
         changes.push(() => transaction.update(snapshot.ref, { firstCompletedAt: Timestamp.fromMillis(orderedAt.get(snapshot.id)!) }));
       }
     }
-    if (leagueState.data()?.powerRatingProjection?.generation !== generation) {
-      changes.push(() => transaction.set(leagueStateRef, {
-        powerRatingProjection: { ...provenance, generation, committedAt: now },
-      }, { merge: true }));
+    const playerBindings = Object.fromEntries(rebuilt.projections.map(player=>[
+      player.playerId, committedPowerRatingBinding(generation,player.playerId,player.currentPowerRating,
+        player.ratedMatchCount,player.provisionalRating),
+    ]));
+    const previousProjection=leagueState.data()?.powerRatingProjection;
+    if (previousProjection?.generation!==generation ||
+      bindingDigest(previousProjection.playerBindings??null)!==bindingDigest(playerBindings)) {
+      const powerRatingProjection={...provenance,generation,playerBindings,committedAt:now};
+      changes.push(()=>leagueState.exists?transaction.update(leagueStateRef,{powerRatingProjection}):
+        transaction.set(leagueStateRef,{powerRatingProjection},{merge:true}));
     }
     // Reserve room for the result job, Match, audit and optional idempotency record.
     if (changes.length + (actor.source === "ADMIN" ? 4 : 3) > POWER_RATING_REBUILD_LIMITS.transactionWrites) {

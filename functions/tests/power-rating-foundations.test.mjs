@@ -120,6 +120,10 @@ test('transaction retry rebuilds from the latest profile and a corrected non-tri
   assert.equal(rows.get('players/a').goldBalance,7);
   assert.equal(rows.get(job('m',1)).status,'COMPLETED');
   const generation=rows.get(ledger).powerRatingProjection.generation;
+  const {committedPowerRatingBinding}=await import('../lib/engines/powerRatingBinding.js');
+  const persisted=rows.get('players/a');
+  assert.equal(rows.get(ledger).powerRatingProjection.playerBindings.a,
+    committedPowerRatingBinding(generation,'a',persisted.currentPowerRating,persisted.powerRatingGames,persisted.provisionalRating));
   const previousHistory=rows.get('players/a/ratingHistory/n');
   await processPowerRatings(input,actor,1);
   assert.equal(rows.get(ledger).powerRatingProjection.generation,generation);

@@ -70,9 +70,14 @@ service cloud.firestore {
       }
     }
 
+    // Testimony selections are available only through the participant callable.
+    match /battleReckonings/{document=**} {
+      allow read, write: if false;
+    }
+
     // Rules combine with OR; keep Events on the narrower grant above.
     match /{collectionName}/{document=**} {
-      allow read: if collectionName != 'authLinks' && collectionName != 'events' && isAdmin();
+      allow read: if collectionName != 'authLinks' && collectionName != 'events' && collectionName != 'battleReckonings' && isAdmin();
       allow write: if false;
     }
   }

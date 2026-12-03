@@ -84,7 +84,7 @@ export {rebuildStatisticsOnGameChange,rebuildStatisticsOnMatchChange,rebuildStat
 export {getPlayerSiteDirectory} from "./queries/getPlayerSiteDirectory.js";
 export {enterSeason} from "./commands/seasons/enterSeason.js";
 
-export {reconcileBestWarmupsOnMatch,reconcileSeasonPointsOnGameSource,reconcileSeasonPointsOnPlacementSource} from "./triggers/seasonPoints.js";
+export {reconcileBestWarmupsOnMatch,reconcileSeasonPointsOnGameSource,reconcileSeasonPointsOnPlacementSource,reconcileOperationalGoldOnLegacyAward} from "./triggers/seasonPoints.js";
 
 export {adminConfirmMatchStarters} from "./commands/events/confirmMatchStarters.js";
 export {adminFinalizeMatchSeries} from "./commands/results/finalizeMatchSeries.js";
@@ -121,3 +121,4 @@ export {offerChronicleInvitation,actOnChronicleInvitation,getMyChronicleInvitati
 export {adminManageEvent} from './commands/events/manageEvent.js';
 export {adminManageEventRoster} from './commands/events/manageEventRoster.js';
 export {adminAdjustWarmupPairings} from './commands/events/adjustWarmupPairings.js';
+export {getBattleReckoning,submitBattleReckoning,requestBattleReckoningReview} from './commands/events/battleReckoning.js';

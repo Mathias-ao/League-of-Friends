@@ -1,3 +1,4 @@
+import {operationalMainTerms,ZERO_EVENT_BATTLE_GOLD} from "../../services/operationalEventGold.js";
 import {civilizationSetFromConfig} from '../../domain/civilizationCatalogue.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -142,6 +143,7 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
     const scoringSnapshot = pinnedScoring;
     const goldRewardSnapshot = event.goldRewardSnapshot;
 
+    const players=new Map(emperorSnapshot.docs.map(document=>[document.id,document.data()]));
     plan.matches.forEach((proposedMatch, index) => {
       const matchNumber = index + 1;
       const matchId = `${planId}-M${matchNumber}`;
@@ -171,6 +173,8 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
         }
       }
 
+      const economyTerms=operationalMainTerms({eventId,matchId,format:proposedMatch.format,emperorId:emperorPlayerId,event,league:leagueSnapshot.data(),
+        ids:proposedMatch.participants.map(participant=>participant.playerId),players});
       const matchDocument = {
         seasonId: event.seasonId,
         eventId,
@@ -197,7 +201,8 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
         },
         gameConfigSnapshot: gameConfig,
         scoringSnapshot,
-        goldRewardSnapshot,
+        ...(economyTerms?{eventEconomyTerms:economyTerms}:{}),
+        goldRewardSnapshot:economyTerms?ZERO_EVENT_BATTLE_GOLD:goldRewardSnapshot,
         canonicalResult: null,
         createdBy: actor.playerId,
         createdAt: now,

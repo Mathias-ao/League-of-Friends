@@ -9,6 +9,7 @@ import {PrivateSocialExperience} from './PrivateSocialExperience';
 import {NativeBattleEvidence} from './NativeBattleEvidence';
 import {NativeBattleRecordViewer} from './NativeBattleRecordViewer';
 import {StagingE2eControls,stagingE2eUiEnabled} from './StagingE2eControls';
+import {BattleReckoningPanel} from './BattleReckoning';
 import {BattleOverlay} from './BattleOverlay';
 import {BattleAccomplishments} from './BattleAccomplishments';
 import {BattleOccurrenceConfirm} from './BattleOccurrenceConfirm';
@@ -57,6 +58,10 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
       repository.canConfirmBattleOccurrence?.()&&<BattleOccurrenceConfirm
         key={data.match.matchId} repository={repository} battleId={data.match.matchId}/>}
 
+    {import.meta.env?.VITE_AOF_RECKONING_V1==='enabled'&&!preview&&data.viewer.isParticipant&&
+      data.match.scoringAct==='MAIN'&&data.match.format==='FFA'&&repository.battleReckoning&&
+      <BattleReckoningPanel key={data.match.matchId+'//'+data.viewer.playerId} data={data} repository={repository}
+        onVerdict={data.match.eventId?()=>props.openEvent(data.match.eventId!,'roundoff'):undefined}/> }
     {diagnostics&&selected&&<StagingE2eControls data={data} game={selected}
       repository={repository} role={snapshot.viewer?.role} onUpdated={props.onUpdated}/>}
     {recorded&&<BattleAccomplishments key={recorded.gameId+'/'+recorded.revision+'/'+recorded.sourceHash} game={recorded} data={data} preview={preview}/>}

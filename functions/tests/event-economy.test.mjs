@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  ORGANISER_EVENT_ECONOMY_PROPOSAL as policy, prepareEventEconomyProposal, quoteOrdinaryWarmup,
+  prepareEventEconomyProposal, quoteOrdinaryWarmup,
   proposeOrdinaryWarmupAwards, proposeStreakBreakAwards, proposeEventServiceOrBye,
 } from '../lib/engines/eventEconomy.js';
 import { planEventGoldReconciliation, summarizeEventGold } from '../lib/engines/eventGoldReconciliation.js';
 
+const policy = prepareEventEconomyProposal({
+  contract: 'AOF_EVENT_ECONOMY_PROPOSAL_V1', policyId: 'CONTROLLED_BASELINE', status: 'PROPOSED', cutoff: 100,
+  warmupCompletion: 10, victory: { PUNCHING_UP: 30, EQUAL: 20, PUNCHING_DOWN: 10, NEUTRAL: 20 },
+  streak: [{ minimumWins: 3, gold: 10 }, { minimumWins: 5, gold: 20 }, { minimumWins: 7, gold: 30 }],
+  imperialParticipation: 5, mainService: 20, bye: 10,
+});
 const generation = 'a'.repeat(64);
 const sourceHash = 'b'.repeat(64);
 const rating = (value, provisional = false) => ({ generation, value, provisional });
@@ -37,7 +43,7 @@ test('proposed strength tiers use two exact boundaries and treat both sides of p
   assert.throws(() => prepareEventEconomyProposal({ ...policy, streak: [{ minimumWins: 3, gold: NaN }] }), /Invalid/);
 });
 
-test('persistable terms bind policy, ratings, pairing and Emperor with one-sided participation', () => {
+test('persistable terms bind policy, ratings, pairing and the victory-only Emperor bounty', () => {
   const proposal = structuredClone(policy);
   const a = rating(1400);
   const terms = quote({ a, emperorPlayerId: 'bert', proposal });
@@ -50,6 +56,9 @@ test('persistable terms bind policy, ratings, pairing and Emperor with one-sided
     ['anna', 'WARMUP_COMPLETION', 10], ['anna', 'WARMUP_VICTORY', 30],
     ['anna', 'IMPERIAL_PARTICIPATION', 5], ['bert', 'WARMUP_COMPLETION', 10],
   ]);
+  const losses = proposeOrdinaryWarmupAwards(persisted, duel(terms, 'bert'));
+  assert.ok(losses.every(item => item.component !== 'IMPERIAL_PARTICIPATION'));
+  assert.ok(awards.every(item => item.matchId === result.matchId));
   persisted.players[0].completionGold = 100;
   assert.throws(() => proposeOrdinaryWarmupAwards(persisted, result), /agreed bounty quote/);
   assert.throws(() => proposeOrdinaryWarmupAwards(terms, { ...result, winnerId: 'guest' }), /canonical/);

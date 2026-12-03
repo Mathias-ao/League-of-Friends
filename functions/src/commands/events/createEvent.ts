@@ -1,3 +1,4 @@
+import {releasedEventEconomyBalance} from "../../services/operationalEventGold.js";
 import {validateEventGameSettings,validateEventPlanning} from '../../engines/eventGameSettings.js';
 import {RewardConfigurationError,validateGoldRewardConfiguration} from '../../engines/rewardEngine.js';
 import {maximumCivilizationRoster} from '../../domain/civilizationCatalogue.js';
@@ -216,6 +217,7 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
         placementPolicy:input.placementPolicy??(input.gameConfig.diplomacyEnabled===false ? "ELIMINATION_ORDER":"NONE"),
         emperorPlayerId:null});
     }catch(error){throw new HttpsError("invalid-argument",(error as Error).message);}
+    const economyBalance=releasedEventEconomyBalance(leagueState.activeSeasonId);
     const now = Timestamp.now();
     const event = {
       seasonId: leagueState.activeSeasonId,
@@ -246,6 +248,7 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       gameConfig: input.gameConfig,
       scoringSnapshot,
       goldRewardSnapshot,
+      ...(economyBalance?{eventEconomyBalance:economyBalance}:{}),
       specialMechanics: [],
       replayParticipantBindings,
       createdBy: actor.playerId,

@@ -21,7 +21,7 @@ const pages:{id:Page;label:string;icon:typeof Shield;disabled?:boolean}[]=[
 ];
 export interface ViewProps {
   snapshot:LeagueSnapshot;preview:boolean;busy:boolean;repository:LeagueRepository;
-  openEvent:(id:string)=>void;openMatch:(id:string)=>void;openPlayer:(id:string)=>void;
+  openEvent:(id:string,tab?:EventTab)=>void;openMatch:(id:string)=>void;openPlayer:(id:string)=>void;
   act:(action:()=>Promise<void>,message:string)=>Promise<boolean>;enter:()=>void;navigate:(page:Page)=>void;
   refreshStandings?:()=>void;
 }
@@ -208,12 +208,12 @@ export function App({repository}:{repository:LeagueRepository}){
     }catch(e){setError(errorMessage(e));}
     finally{working.current=false;setBusy(false);}
   };
-  const detail=async(type:'event'|'match'|'player',id:string,openChronicle=false,returnEvent?:EventReturnContext)=>{
+  const detail=async(type:'event'|'match'|'player',id:string,openChronicle=false,returnEvent?:EventReturnContext,eventTab?:EventTab)=>{
     if(!canBrowse||repository.currentAuthUid?.()!==snapshotUid.current){
       if(snapshot.membership==='ACTIVE')requestAnimationFrame(()=>gateRef.current?.scrollIntoView({behavior:'smooth',block:'start'}));
       return;
     }
-    setError('');setDialog({type,id,request:++detailRequest.current,openChronicle,returnEvent});
+    setError('');setDialog({type,id,request:++detailRequest.current,openChronicle,returnEvent,eventTab});
   };
   // Only an explicit Event-dialog link carries return context. Front-page and
   // Ledger entry points remain ordinary, independent Battle selections.
@@ -237,7 +237,7 @@ export function App({repository}:{repository:LeagueRepository}){
     if(snapshot.membership!=='ACTIVE')return;
     if(snapshot.season)void act(()=>repository.enterSeason(snapshot.season!.seasonId),'You have entered the season.');
   };
-  const openEvent=(id:string)=>{void detail('event',id);},openMatch=(id:string)=>{void detail('match',id);},openPlayer=(id:string)=>{void detail('player',id);};
+  const openEvent=(id:string,tab?:EventTab)=>{void detail('event',id,false,undefined,tab);},openMatch=(id:string)=>{void detail('match',id);},openPlayer=(id:string)=>{void detail('player',id);};
   const openHonours=()=>{if(snapshot.viewer)void detail('player',snapshot.viewer.playerId,true);};
   const next=currentLeagueEvent(snapshot);
   const props:ViewProps={snapshot,preview,busy,repository,openEvent,openMatch,openPlayer,act,enter,navigate,

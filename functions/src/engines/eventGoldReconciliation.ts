@@ -1,8 +1,8 @@
-import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, eventGoldSlotKey, type EventGoldComponent,
+import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, eventGoldSlotKey, eventMainBattleGoldSlotKey, eventEliminationGoldSlotKey, type EventGoldComponent,
   type ProposedEventGold } from './eventEconomy.js';
 
 const GOLD_COMPONENTS = ['WARMUP_COMPLETION', 'WARMUP_VICTORY', 'IMPERIAL_PARTICIPATION',
-  'STREAK_BREAK', 'MAIN_SERVICE', 'BYE'] as const;
+  'STREAK_BREAK', 'MAIN_SERVICE', 'BYE', 'MAIN_VICTORY', 'MAIN_IMPERIAL_VICTORY', 'FFA_ELIMINATION'] as const;
 const ORDINARY_COMPONENTS: readonly EventGoldComponent[] = ['WARMUP_COMPLETION', 'WARMUP_VICTORY',
   'IMPERIAL_PARTICIPATION', 'STREAK_BREAK'];
 const identifier = (value: string): boolean => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
@@ -21,6 +21,8 @@ export interface EventGoldLedgerEntry {
   readonly amount: number;
   readonly eventId: string;
   readonly playerId: string;
+  readonly matchId?: string | null;
+  readonly fallenPlayerId?: string | null;
   readonly sourceVersion: number;
   readonly correction: boolean;
   readonly idempotencyKey: string;
@@ -33,18 +35,31 @@ function ordered<T>(items: Map<string, T>): [string, T][] {
   return [...items].sort(([left], [right]) => left === right ? 0 : left < right ? -1 : 1);
 }
 
-function address(key: string, eventId: string, playerId: string, component: EventGoldComponent): string {
+function address(key: string, eventId: string, playerId: string, component: EventGoldComponent,
+  matchId?: string | null, fallenPlayerId?: string | null): string {
   if (!digest(key) || !identifier(eventId) || !identifier(playerId) || !GOLD_COMPONENTS.includes(component) ||
-    (component !== 'STREAK_BREAK' && key !== eventGoldSlotKey(eventId, playerId, component))) {
+    (matchId != null && !identifier(matchId)) || (fallenPlayerId != null && !identifier(fallenPlayerId))) {
     throw new Error('Invalid Event Gold entitlement.');
   }
-  return JSON.stringify([key, eventId, playerId, component]);
+  if (component === 'FFA_ELIMINATION') {
+    if (!matchId || !fallenPlayerId || playerId === fallenPlayerId ||
+      key !== eventEliminationGoldSlotKey(eventId, matchId, fallenPlayerId)) throw new Error('Invalid Event Gold entitlement.');
+  } else if (component === 'MAIN_VICTORY' || component === 'MAIN_IMPERIAL_VICTORY') {
+    if (!matchId || key !== eventMainBattleGoldSlotKey(eventId, matchId, playerId, component)) {
+      throw new Error('Invalid Event Gold entitlement.');
+    }
+  } else if (component !== 'STREAK_BREAK' && key !== eventGoldSlotKey(eventId, playerId, component)) {
+    throw new Error('Invalid Event Gold entitlement.');
+  }
+  if ((fallenPlayerId && component !== 'FFA_ELIMINATION') ||
+    (matchId && (component === 'MAIN_SERVICE' || component === 'BYE'))) throw new Error('Invalid Event Gold entitlement.');
+  return JSON.stringify([key, eventId, playerId, component, matchId ?? null, fallenPlayerId ?? null]);
 }
 
 function committedLedgerDigest(scopeId: string, entries: readonly EventGoldLedgerEntry[]): string {
   const rows = new Map(entries.map(entry => [entry.idempotencyKey, [entry.transactionType, entry.component,
     entry.amount, entry.eventId, entry.playerId, entry.sourceVersion, entry.correction, entry.proposalScopeId,
-    entry.entitlementKey, entry.evidence]]));
+    entry.entitlementKey, entry.evidence, entry.matchId ?? null, entry.fallenPlayerId ?? null]]));
   return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, scopeId, ordered(rows)]);
 }
 
@@ -79,7 +94,7 @@ export function planEventGoldReconciliation(input: {
   const ordinary = new Set<string>();
   const byes = new Set<string>();
   for (const proposal of input.desired) {
-    const key = address(proposal.key, proposal.eventId, proposal.playerId, proposal.component);
+    const key = address(proposal.key, proposal.eventId, proposal.playerId, proposal.component, proposal.matchId, proposal.fallenPlayerId);
     const playerEvent = JSON.stringify([proposal.eventId, proposal.playerId]);
     if (entitlements.has(proposal.key) || !Number.isSafeInteger(proposal.gold) || proposal.gold < 0 || !digest(proposal.evidence)) {
       throw new Error('Duplicate or invalid Event Gold entitlement.');
@@ -104,7 +119,7 @@ export function planEventGoldReconciliation(input: {
   const usedIds = new Set<string>();
   const chronological = [...committed].sort((a, b) => a.sourceVersion - b.sourceVersion);
   for (const entry of chronological) {
-    const key = address(entry.entitlementKey, entry.eventId, entry.playerId, entry.component);
+    const key = address(entry.entitlementKey, entry.eventId, entry.playerId, entry.component, entry.matchId, entry.fallenPlayerId);
     const expectedId = eventEconomyDigest([EVENT_ECONOMY_CONTRACT, scopeId, entry.sourceVersion, key]);
     if (entry.transactionType !== 'EVENT_ECONOMY_PROPOSAL' || entry.proposalScopeId !== scopeId ||
       entry.idempotencyKey !== expectedId || usedIds.has(entry.idempotencyKey) ||
@@ -128,8 +143,9 @@ export function planEventGoldReconciliation(input: {
     const amount = checkedAdd(proposal?.gold ?? 0, -(existing?.amount ?? 0));
     if (amount === 0) return [];
     if (previous?.sourceRevision === sourceRevision) throw new Error('Event Gold ledger is incomplete for the committed revision.');
-    const { eventId, playerId, component } = proposal ?? existing!.entry;
+    const { eventId, playerId, component, matchId, fallenPlayerId } = proposal ?? existing!.entry;
     return [{ transactionType: 'EVENT_ECONOMY_PROPOSAL', component, amount, eventId, playerId,
+      ...(matchId ? {matchId} : {}), ...(fallenPlayerId ? {fallenPlayerId} : {}),
       sourceVersion: sourceRevision, correction: previous !== null,
       idempotencyKey: eventEconomyDigest([EVENT_ECONOMY_CONTRACT, scopeId, sourceRevision, key]),
       proposalScopeId: scopeId, entitlementKey: proposal?.key ?? existing!.entry.entitlementKey,

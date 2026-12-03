@@ -1,3 +1,4 @@
+import {operationalWarmupTerms} from "../../services/operationalEventGold.js";
 import {createHash} from 'node:crypto';
 import {Timestamp,type Transaction} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -163,6 +164,11 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
       tx.get(db.collection('leagueState').doc('singleton')),
       exclusive ? readPendingChallenges(tx,ref) : [],
     ]);
+    const emperorId=league.data()?.currentEmperorPlayerId??null;
+    const economyTerms=exclusive&&ids.length===2&&challenge.option.format==='ONE_V_ONE'?operationalWarmupTerms({
+      eventId,matchId,pairingId:challengeId,emperorId,event:event!,league:league.data(),
+      ids:[ids[0],ids[1]],players:roster.map(row=>row.player),
+    }):null;
     const pairingIds = new Set(ids);
     for (const other of pending) {
       const row = other.data();
@@ -174,9 +180,10 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
       tx.create(reservation.ref,{challengeId,matchId,createdAt:now});
     }
     writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,false,
-      league.data()?.currentEmperorPlayerId??null,[],ids.filter((_,index)=>roster[index].hasSlot),{
+      emperorId,[],ids.filter((_,index)=>roster[index].hasSlot),{
         id:challengeId,mode:challenge.mode,option:challenge.option,participants:challenge.participants,
-        chooserPlayerId:challenge.challengerPlayerId,completionGold:strongerOpponentGold(roster.map(row=>row.player),challenge.participants),
+        chooserPlayerId:challenge.challengerPlayerId,
+        completionGold:economyTerms?0:strongerOpponentGold(roster.map(row=>row.player),challenge.participants),economyTerms,
       });
     tx.update(invite,{acceptedPlayerIds,status:'ACCEPTED',matchId,resolvedAt:now});
     tx.update(ref,{warmupMatchIds:[...(event!.warmupMatchIds??[]),matchId],updatedAt:now});

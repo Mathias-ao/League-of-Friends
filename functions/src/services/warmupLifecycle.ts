@@ -1,3 +1,4 @@
+import {ZERO_EVENT_BATTLE_GOLD,type OperationalTerms} from "./operationalEventGold.js";
 import {createHash} from 'node:crypto';
 import {Timestamp,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -20,7 +21,7 @@ export function drawWarmups(ids:string[],seed:string) {
 }
 /** All reads and scoring-slot checks are the caller's transaction responsibility. */
 export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,ids:string[],matchId:string,now:Timestamp,ai=false,emperorPlayerId:string|null=null,transferIds:string[]=[],extraIds:string[]=[],challenge?:{
-  id:string; mode:WarmupMode; option:WarmupOption; participants:MatchParticipant[]; chooserPlayerId:string; completionGold:number;
+  id:string; mode:WarmupMode; option:WarmupOption; participants:MatchParticipant[]; chooserPlayerId:string; completionGold:number; economyTerms?:OperationalTerms|null;
 }) {
   const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt);
   const gameConfig={...(challenge?.option.gameConfig??event.warmupPolicy.gameConfig),diplomacyEnabled:false};
@@ -36,7 +37,8 @@ export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,
       affectsSeasonStats:!ai,affectsLifetimeStats:!ai,affectsPowerRating:!ai,affectsRelationships:!ai,affectsHumanRecords:!ai},
     seriesRule:{maxGames:1,gamesRequiredToWin:1},gameConfigSnapshot:gameConfig,
     scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
-    aiScoringPolicy:ai?'AOF_AI_WARMUP_PARTICIPATION_V1':null,goldRewardSnapshot:ai?{matchCompletion:0,matchWin:0}:event.goldRewardSnapshot,
+    aiScoringPolicy:ai?'AOF_AI_WARMUP_PARTICIPATION_V1':null,goldRewardSnapshot:ai?{matchCompletion:0,matchWin:0}:challenge?.economyTerms?ZERO_EVENT_BATTLE_GOLD:event.goldRewardSnapshot,
+    ...(challenge?.economyTerms?{eventEconomyTerms:challenge.economyTerms}:{}),
     canonicalResult:null,playOpensAt:window.opensAt,playClosesAt:window.closesAt,timingPolicy:challenge?PLAYER_WARMUP_MODEL:WARMUP_LIFECYCLE_VERSION,
     createdAt:now,updatedAt:now,completedAt:null});
   tx.create(matchRef.collection('games').doc('G1'),{gameNumber:1,status:'READY',players:participants.map(p=>({...p,color:null,civilization:null,position:null})),

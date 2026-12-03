@@ -17,15 +17,6 @@ export interface EventEconomyProposal {
   readonly bye: number;
 }
 
-export const ORGANISER_EVENT_ECONOMY_PROPOSAL: EventEconomyProposal = Object.freeze({
-  contract: EVENT_ECONOMY_CONTRACT,
-  policyId: 'ORGANISER_BASELINE_1', status: 'PROPOSED', cutoff: 100, warmupCompletion: 10,
-  victory: Object.freeze({ PUNCHING_UP: 30, EQUAL: 20, PUNCHING_DOWN: 10, NEUTRAL: 20 }),
-  streak: Object.freeze([Object.freeze({ minimumWins: 3, gold: 10 }),
-    Object.freeze({ minimumWins: 5, gold: 20 }), Object.freeze({ minimumWins: 7, gold: 30 })]),
-  imperialParticipation: 5, mainService: 20, bye: 10,
-});
-
 const id = (value: string): boolean => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
 const hash = (value: string): boolean => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const whole = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
@@ -56,6 +47,17 @@ export interface RatingForBounty {
   readonly generation: string;
   readonly value: number;
   readonly provisional: boolean;
+}
+
+export function classifyEventStrength(player: RatingForBounty | null, opponent: RatingForBounty | null,
+  cutoff: number): StrengthTier {
+  if (!whole(cutoff) || cutoff === 0) throw new Error('Invalid rating cutoff.');
+  if (!player || !opponent) return 'NEUTRAL';
+  const gap = opponent.value - player.value;
+  if (player.generation !== opponent.generation || !ratingNumber(player.value) ||
+    !ratingNumber(opponent.value) || !ratingNumber(gap)) throw new Error('Invalid rating difference or generation.');
+  if (player.provisional || opponent.provisional) return 'NEUTRAL';
+  return gap >= cutoff ? 'PUNCHING_UP' : gap <= -cutoff ? 'PUNCHING_DOWN' : 'EQUAL';
 }
 
 export interface CompetitiveWarmupTerms {
@@ -102,10 +104,7 @@ export function quoteOrdinaryWarmup(input: {
     throw new Error('Warmup quote requires an exact pairing and settled rating generation.');
   }
   const quote = (player: WarmupPlayer, opponent: WarmupPlayer): WarmupBountyQuote => {
-    const gap = player.rating && opponent.rating ? opponent.rating.value - player.rating.value : 0;
-    if (!ratingNumber(gap)) throw new Error('Invalid rating difference.');
-    const tier = !player.rating || !opponent.rating || player.rating.provisional || opponent.rating.provisional ? 'NEUTRAL'
-      : gap >= policy.cutoff ? 'PUNCHING_UP' : gap <= -policy.cutoff ? 'PUNCHING_DOWN' : 'EQUAL';
+    const tier = classifyEventStrength(player.rating, opponent.rating, policy.cutoff);
     const rating = player.rating ? Object.freeze({ generation: ratingGeneration,
       value: player.rating.value, provisional: player.rating.provisional }) : null;
     return Object.freeze({ playerId: player.playerId, rating, tier,
@@ -120,7 +119,7 @@ export function quoteOrdinaryWarmup(input: {
 }
 
 export type EventGoldComponent = 'WARMUP_COMPLETION' | 'WARMUP_VICTORY' | 'IMPERIAL_PARTICIPATION' |
-  'STREAK_BREAK' | 'MAIN_SERVICE' | 'BYE';
+  'STREAK_BREAK' | 'MAIN_SERVICE' | 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY' | 'FFA_ELIMINATION' | 'BYE';
 
 export interface ProposedEventGold {
   readonly key: string;
@@ -129,6 +128,8 @@ export interface ProposedEventGold {
   readonly component: EventGoldComponent;
   readonly gold: number;
   readonly evidence: string;
+  readonly matchId?: string;
+  readonly fallenPlayerId?: string;
 }
 
 export function eventGoldSlotKey(eventId: string, playerId: string,
@@ -136,12 +137,21 @@ export function eventGoldSlotKey(eventId: string, playerId: string,
   return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, eventId, playerId]);
 }
 
+export function eventMainBattleGoldSlotKey(eventId: string, matchId: string, playerId: string,
+  component: 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY'): string {
+  return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, eventId, matchId, playerId]);
+}
+
+export function eventEliminationGoldSlotKey(eventId: string, matchId: string, fallenPlayerId: string): string {
+  return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, 'FFA_ELIMINATION', eventId, matchId, fallenPlayerId]);
+}
+
 function award(eventId: string, playerId: string, component: EventGoldComponent, gold: number, evidence: string,
-  streakIdentity: readonly string[] = []): ProposedEventGold {
+  matchId?: string, streakIdentity: readonly string[] = []): ProposedEventGold {
   const key = component === 'STREAK_BREAK'
     ? eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, ...streakIdentity])
     : eventGoldSlotKey(eventId, playerId, component);
-  return Object.freeze({ key, eventId, playerId, component, gold, evidence });
+  return Object.freeze({ key, eventId, playerId, component, gold, evidence, ...(matchId ? { matchId } : {}) });
 }
 
 export interface CanonicalDuel {
@@ -180,9 +190,14 @@ export function proposeOrdinaryWarmupAwards(terms: CompetitiveWarmupTerms, resul
   validateDuel(result);
   terms = verifyTerms(terms, result);
   const evidence = eventEconomyDigest([terms.digest, result.resultRevision, result.sourceHash]);
-  return terms.players.flatMap(p => [award(result.eventId, p.playerId, 'WARMUP_COMPLETION', p.completionGold, evidence),
-    ...(p.playerId === result.winnerId ? [award(result.eventId, p.playerId, 'WARMUP_VICTORY', p.additionalVictoryGold, evidence)] : []),
-    ...(p.imperialGold ? [award(result.eventId, p.playerId, 'IMPERIAL_PARTICIPATION', p.imperialGold, evidence)] : [])]);
+  return terms.players.flatMap(player => {
+    const { playerId, completionGold, additionalVictoryGold, imperialGold } = player;
+    const completion = award(result.eventId, playerId, 'WARMUP_COMPLETION', completionGold, evidence, result.matchId);
+    if (playerId !== result.winnerId) return [completion];
+    const victory = award(result.eventId, playerId, 'WARMUP_VICTORY', additionalVictoryGold, evidence, result.matchId);
+    return imperialGold ? [completion, victory,
+      award(result.eventId, playerId, 'IMPERIAL_PARTICIPATION', imperialGold, evidence, result.matchId)] : [completion, victory];
+  });
 }
 
 /** Only complete, canonically ordered, source-qualified input is valid here. The
@@ -212,7 +227,7 @@ export function proposeStreakBreakAwards(input: {
     if (!ended || !terms) return [];
     const amount = terms.policy.streak.filter(row => ended.count >= row.minimumWins).at(-1)?.gold ?? 0;
     return amount ? [award(battle.eventId, battle.winnerId, 'STREAK_BREAK', amount,
-      eventEconomyDigest([ended.evidence, witness, terms.digest]), [loser, ended.first])] : [];
+      eventEconomyDigest([ended.evidence, witness, terms.digest]), battle.matchId, [loser, ended.first])] : [];
   });
 }
 
