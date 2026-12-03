@@ -22,6 +22,32 @@ export function releasedEventEconomyBalance(seasonId: string){
   return balance;
 }
 
+function permitsSettlement(seasonId:unknown,fingerprint:string):boolean {
+  if(typeof seasonId!=='string'||seasonId!==process.env.AOF_EVENT_GOLD_SEASON)return false;
+  const approved=(process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS??'').split(',').map(value=>value.trim());
+  return approved.every(value=>/^[a-f0-9]{64}$/.test(value))&&approved.includes(fingerprint);
+}
+
+const legacyGoldComponents=new Set(['MATCH_COMPLETION','MATCH_WIN','WARMUP_CHALLENGE_COMPLETION']);
+const competingWarmupComponents=new Set(['WARMUP_COMPLETION','WARMUP_VICTORY','IMPERIAL_PARTICIPATION','STREAK_BREAK','BYE']);
+
+export function excludeOverlappingLegacyWarmupGold(desired:readonly ProposedEventGold[],legacyRows:readonly DocumentData[],
+  warmupIds:ReadonlySet<string>):ProposedEventGold[]{
+  const entitlements=new Map<string,Map<string,number>>();
+  for(const row of legacyRows){
+    if(row.transactionType!=='MATCH_REWARD'||!legacyGoldComponents.has(row.component)||
+      typeof row.matchId!=='string'||typeof row.playerId!=='string'||
+      (!warmupIds.has(row.matchId)&&row.component!=='WARMUP_CHALLENGE_COMPLETION'))continue;
+    if(typeof row.amount!=='number'||!Number.isFinite(row.amount))throw new Error('Unverifiable historical Warmup Gold.');
+    const rewards=entitlements.get(row.playerId)??new Map<string,number>();
+    const slot=JSON.stringify([row.matchId,row.component]);
+    rewards.set(slot,(rewards.get(slot)??0)+row.amount);
+    entitlements.set(row.playerId,rewards);
+  }
+  return desired.filter(award=>!competingWarmupComponents.has(award.component)||
+    ![...(entitlements.get(award.playerId)?.values()??[])].some(amount=>amount>0));
+}
+
 export const ZERO_EVENT_BATTLE_GOLD={attendance:0,matchCompletion:0,matchWin:0,additionalRewards:{}};
 
 function ratingSnapshot(playerId:string,league:DocumentData|undefined, player:DocumentData|undefined, generation:string):RatingForBounty|null {
@@ -94,7 +120,7 @@ export async function reconcileOperationalEventGold(eventId:string) {
   return db.runTransaction(async tx=>{
     const eventRef=db.collection(collections.events).doc(eventId);
     const event=(await tx.get(eventRef)).data();
-    if(!event?.eventEconomyBalance)return;
+    if(!event?.eventEconomyBalance||!permitsSettlement(event.seasonId,event.eventEconomyBalance.fingerprint))return;
     const balance=verifyEventEconomyBalanceSnapshot(event.eventEconomyBalance);
     const receiptRef=eventRef.collection('economy').doc('settlement');
     const [receipt,matches,ledger]=await Promise.all([
@@ -140,10 +166,17 @@ export async function reconcileOperationalEventGold(eventId:string) {
       }
     }
     if([...historic.values()].some(amount=>amount>0))throw new Error('Legacy Gold cannot share a Battle with the new economy.');
-    if(!previous&&!desired.length&&!committed.length)return;
-    const basis=eventEconomyDigest([balance.fingerprint,[...desired].sort((a,b)=>a.key.localeCompare(b.key))]);
+    const warmupIds=new Set<string>(event.warmupMatchIds??[]);
+    for(const row of matches.docs){
+      if(row.data().scoringSnapshot?.rules?.act==='WARMUP'||row.data().warmupChallenge)warmupIds.add(row.id);
+    }
+    const payable=excludeOverlappingLegacyWarmupGold(desired,ledger.docs.map(doc=>doc.data()),warmupIds);
+    if(!previous&&!payable.length&&!committed.length)return;
+    const basis=eventEconomyDigest([balance.fingerprint,[...payable].sort((a,b)=>a.key.localeCompare(b.key))]);
     const revision=previous?.basis===basis?previous.sourceRevision:(previous?.sourceRevision??0)+1;
-    const plan=planEventGoldReconciliation({scopeId,sourceRevision:revision,previous:previous??null,committed,desired,legacyWarmupEntitlement:'ABSENT'});
+    // The complete Event ledger was checked by player before proposing payable awards.
+    const plan=planEventGoldReconciliation({scopeId,sourceRevision:revision,previous:previous??null,committed,
+      desired:payable,legacyWarmupEntitlement:'ABSENT'});
     if(previous?.basis===basis)return;
     const deltas=new Map<string,number>();
     for(const entry of plan.entries)deltas.set(entry.playerId,(deltas.get(entry.playerId)??0)+entry.amount);
