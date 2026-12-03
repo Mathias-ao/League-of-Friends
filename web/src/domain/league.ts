@@ -19,6 +19,7 @@ export interface EventTreasury {
 export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
   mainSettled?:boolean;
+  standingsSettled?:boolean;
 }
 export interface EventRecord {
   warmupMode?:EventWarmupMode|null;warmupEnabled?:boolean;signupOpensAt?:string|null;warmupClosesAt?:string|null;gameConfig?:GameConfiguration|null;warmupGameConfig?:GameConfiguration|null;materialChange?:{revision:number;fields:string[];changedAt:string|null}|null;

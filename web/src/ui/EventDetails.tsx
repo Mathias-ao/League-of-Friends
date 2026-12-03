@@ -66,7 +66,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
   const total=(row:NonNullable<EventDetail['roundoff']>['points'][number])=>row.warmup+row.main+row.placement+row.emperor;
   const eventPoints=[...(data.roundoff?.points??[])].sort((a,b)=>total(b)-total(a)||a.playerId.localeCompare(b.playerId));
   const byPlayer=(id:string)=>official.flatMap(match=>match.participants).find(player=>player.playerId===id)??snapshot.players.find(player=>player.playerId===id);
-  const finalStandings=eventComplete&&available&&!!data.roundoff?.officialBattles&&mainComplete&&
+  const finalStandings=(data.roundoff?.standingsSettled??eventComplete)&&available&&!!data.roundoff?.officialBattles&&mainComplete&&
     official.filter(current).every(match=>data.roundoff!.officialBattles!.some(row=>row.matchId===match.matchId&&row.pointsState==='COMPLETE'));
   const leaders=finalStandings&&eventPoints.length?eventPoints.filter(row=>Math.abs(total(row)-total(eventPoints[0]))<1e-9)
     .map(row=>byPlayer(row.playerId)?.steamName).filter((name):name is string=>!!name):[];

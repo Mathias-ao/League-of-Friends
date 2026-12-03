@@ -24,7 +24,7 @@ test('Event participation and Battles stay usable while Roundoff is slow/failed;
  const ui=await navigationFixture({app:false});try{
   assert.deepEqual(ui.calls.map(c=>c.kind),['essential']);
   await ui.complete('essential',ui.event);assert.ok(document.querySelector('.event-briefing-layout'));
-  await ui.click('[role="tab"]:nth-child(3)');assert.match(ui.body(),/Loading event roundoff/);
+  await ui.click('[role="tab"]:nth-child(3)');assert.match(ui.body(),/Loading the imperial verdict/);
   assert.equal(document.querySelector('.event-points'),null);
   await ui.fail('roundoff');assert.match(ui.body(),/The Imperial Verdict could not be loaded/);
   await ui.click('[role="tab"]:nth-child(2)');assert.ok(document.querySelector('.event-battle-board'));
@@ -123,7 +123,7 @@ test('repeated same-Event selection coalesces in flight; correction drops old Ro
   assert.equal(ui.calls.filter(c=>c.kind==='essential').length,2);
   await ui.complete('essential',ui.event,1);
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:111,points:[]}});
-  await ui.click('[role="tab"]:nth-child(3)');assert.match(ui.body(),/Loading event roundoff/);
+  await ui.click('[role="tab"]:nth-child(3)');assert.match(ui.body(),/Loading the imperial verdict/);
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:222,points:[]}},1);
   assert.ok(document.querySelector('.event-points'));
  }finally{await ui.close();}
@@ -266,7 +266,7 @@ test('same Event retains Roundoff through correction and Retry, with a fresh sec
   await ui.complete('essential',ui.event,1);
   assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'The Imperial Verdict');
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:111,points:[]}});
-  assert.match(ui.body(),/Loading event roundoff/,'old section cannot complete this generation');
+  assert.match(ui.body(),/Loading the imperial verdict/,'old section cannot complete this generation');
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:222,points:[]}},1);
   await ui.change(s=>({...s,matches:s.matches.map(m=>({...m,result:{revision:3,winningPlayerIds:[]}}))}));
   await ui.fail('essential',Error('Controlled retry'),2);
