@@ -243,3 +243,13 @@
 .event-warmup-note-dialog button:focus-visible{outline:2px solid #70261f;outline-offset:4px}
 @media(max-width:540px){.event-briefing-hero.has-warmup-note{padding-left:86px}.event-briefing-hero .event-warmup-marker{left:10px;width:56px;height:101px}.event-warmup-marker .bookmark-player-name{width:auto;height:auto;font-size:.44rem}.event-warmup-note-dialog .event-warmup-parchment{padding:52px 25px 28px}}
 @media(forced-colors:active){.event-warmup-marker{clip-path:none;border:2px solid ButtonText;background:ButtonFace!important;color:ButtonText!important}}
+
+.event-gateway-featured{border-color:#95764e;background:linear-gradient(120deg,#4c3223,#26201b 70%)}
+.event-gateway .admin-workspace{margin-bottom:20px}
+.event-treasury{margin-top:24px;padding-top:20px;border-top:1px solid var(--event-line)}
+.event-treasury h3{display:flex;align-items:center;gap:8px}
+.event-treasury .event-section-heading>strong{color:#e5c285;white-space:nowrap}
+.event-treasury ul{display:grid;gap:2px;list-style:none;padding:0}
+.event-treasury li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0}
+.event-treasury li span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.event-treasury button{text-align:start}

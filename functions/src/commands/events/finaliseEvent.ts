@@ -7,6 +7,8 @@ import {callableOptions} from '../../config/runtime.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {readEventFinalisation} from '../../services/eventFinalisation.js';
 import {readBattleProtection,revalidateEventAdministrator} from '../../services/eventManagementState.js';
+import {EXCLUSIVE_ORDINARY_WARMUP} from '../../engines/eventWarmupChallenge.js';
+import {readOrdinaryWarmupRelease} from '../../services/ordinaryWarmupReservations.js';
 export const adminFinaliseEvent=onCall(callableOptions,async request=>{
   const actor=await requireAdmin(request),{eventId,expectedRevision}=request.data;
   competitionId(eventId,'Event');
@@ -43,16 +45,26 @@ export const adminResolveUnplayedEventMatch=onCall(callableOptions,async request
     await revalidateEventAdministrator(tx,actor);
     const ref=db.collection('matches').doc(matchId),snap=await tx.get(ref),match=snap.data();
     if(!match?.eventId)throw new HttpsError('not-found','Event Battle not found.');
-    const [event,battle]=await Promise.all([tx.get(db.collection('events').doc(match.eventId)),
-      readBattleProtection(snap,async (query,cap)=>{
-        const rows=await tx.get(query.limit(cap+1));
-        if(rows.size>cap)throw new HttpsError('failed-precondition','This Battle retains history and needs review.');
-        return rows;
-      },new Set(),true)]);
+    const event=await tx.get(db.collection('events').doc(match.eventId));
+    let invitation,release;
+    if(event.data()?.warmupPairingPolicy===EXCLUSIVE_ORDINARY_WARMUP&&match.warmupChallenge&&match.warmupChallenge.mode!=='SPECIAL'){
+      invitation=await tx.get(event.ref.collection('warmupChallenges').doc(match.warmupChallenge.challengeId));
+      const challenge=invitation.data();
+      if(challenge?.pairingPolicy!==EXCLUSIVE_ORDINARY_WARMUP||challenge.matchId!==matchId||challenge.status!=='ACCEPTED')
+        throw new HttpsError('failed-precondition','This Warmup reservation needs review.');
+      release=await readOrdinaryWarmupRelease(tx,event.ref,match.seasonId,challenge.participantIds,invitation.id,matchId);
+    }
+    const battle=await readBattleProtection(snap,async (query,cap)=>{
+      const rows=await tx.get(query.limit(cap+1));
+      if(rows.size>cap)throw new HttpsError('failed-precondition','This Battle retains history and needs review.');
+      return rows;
+    },release?.selectedMatchIds,true);
     if(event.data()?.status==='COMPLETED'||!battle.safe||
       (match.warmupChallenge||match.recordingPolicy)&&confirmUnplayed!==true)
       throw new HttpsError('failed-precondition','Confirm no play, including offline. Battles with play or recording commitments require review.');
     const now=Timestamp.now();
+    release?.release();
+    if(invitation)tx.update(invitation.ref,{status:'CANCELLED',cancelledAt:now});
     for(const game of battle.games.docs)tx.update(game.ref,{status:'CANCELLED',updatedAt:now});
     tx.update(ref,{status:'CANCELLED',resolutionReason:reason.trim(),resolvedBy:actor.playerId,updatedAt:now});
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'EVENT_MATCH_CANCELLED',targetType:'MATCH',targetId:matchId,after:{reason:reason.trim()}});

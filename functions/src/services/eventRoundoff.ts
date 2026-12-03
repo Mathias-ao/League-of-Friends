@@ -4,12 +4,17 @@ import {POINT_UNITS} from '../engines/seasonPoints.js';
 import {selectEventShowcase} from '../engines/eventRoundoffShowcase.js';
 import {collectStatistics} from './statisticsExperienceProjection.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
+import {eventTreasury} from '../engines/eventTreasury.js';
 import {selectBestWarmups,warmupCandidate} from './bestWarmup.js';
 
 type OfficialBattle={matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'};
 export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
  return db.runTransaction(async tx=>{
   const [matches,ledger,dataset,selections]=await Promise.all([tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),collectStatistics({eventId},tx),tx.get(db.collection('events').doc(eventId).collection('warmupSelections'))]);
+  const viewerGold=viewerPlayerId?await tx.get(db.collection('goldLedger')
+    .where('playerId','==',viewerPlayerId).where('eventId','==',eventId)):null;
+  const viewerTreasury=viewerPlayerId&&viewerGold?eventTreasury(viewerGold.docs.map(row=>row.data()),eventId,viewerPlayerId,
+    new Set(matches.docs.map(row=>row.id))):undefined;
   const points=new Map<string,{playerId:string;warmup:number;main:number;placement:number;emperor:number}>(),showcaseMatches=[];
   const eligible=new Set<string>();
   const officialBattles:OfficialBattle[]=[];
@@ -75,6 +80,6 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
   const viewerWarmupSelection=ownWarmups.length>1&&selectedMatch&&eligible.has(selectedMatch.id)&&selectedMatch.data().canonicalResult?.revision===selection.revision&&currentSource&&warmupPoints===(selection.win?3:1)?{
     playerId:viewerPlayerId!,matchId:selectedMatch.id,points:warmupPoints,win:selection.win===true,resultRevision:selection.revision,sourceHash:selection.sourceHash,otherWarmupCount:ownWarmups.length-1
   }:null;
-  return {revision,points:rows,officialBattles,mainSettled,showcase,viewerWarmupSelection};
+  return {revision,points:rows,officialBattles,mainSettled,showcase,viewerWarmupSelection,...(viewerTreasury?{viewerTreasury}:{})};
  });
 }

@@ -15,7 +15,7 @@ test('all six sections and three detail surfaces render representative player da
     React.createElement(PlayersView,props),React.createElement(WarRoomView,props),React.createElement(StatisticsView)
   ];
   for(const node of nodes)assert.ok(renderToStaticMarkup(node).length>100);
-  assert.match(renderToStaticMarkup(React.createElement(EventDialog,{...props,data:await repository.event('E001'),onUpdated:()=>{}})),/The muster/);
+  assert.match(renderToStaticMarkup(React.createElement(EventDialog,{...props,data:await repository.event('E001'),onUpdated:()=>{}})),/The Gathering/);
   assert.match(renderToStaticMarkup(React.createElement(MatchDialog,{...props,data:await repository.match('sample-duel'),onUpdated:()=>{}})),/Dispute result/);
   assert.match(renderToStaticMarkup(React.createElement(ProfileDialog,{...props,data:await repository.player('sample-you')})),/Selected achievements/);
 });

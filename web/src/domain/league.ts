@@ -12,7 +12,11 @@ export class Player {
 /** Optional legacy publication metadata; not an Event-finalisation gate. */
 export interface EventResultsRelease {state:'COLLECTING'|'PREPARING'|'BLOCKED'|'READY'|'RELEASED';revision?:number;publishedAt?:string|null;}
 export interface CountedWarmupNote {playerId:string;matchId:string;points:number;win:boolean;resultRevision:number;sourceHash:string;otherWarmupCount:number;}
-export interface EventRoundoff {viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
+export interface EventTreasury {
+  total:number;
+  entries:{matchId:string;component:'MATCH_COMPLETION'|'MATCH_WIN'|'WARMUP_CHALLENGE_COMPLETION';amount:number}[];
+}
+export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
   mainSettled?:boolean;
 }
@@ -137,7 +141,7 @@ export interface GameRecord {officialWinningPlayerIds?:string[]|null;activeResul
 export interface MatchDetail {match:MatchRecord;games:GameRecord[];viewer:{playerId:string;isParticipant:boolean};}
 export interface EventWarmupInvitation {
   challengeId:string;status:string;challengerName?:string;guestName?:string;challengerPlayerId:string;guestPlayerId:string;deadlineAt:string|null;
-  participantIds?:string[];acceptedPlayerIds?:string[];cancellationPlayerIds?:string[];matchId?:string|null;formatIndex?:number;
+  participantIds?:string[];acceptedPlayerIds?:string[];cancellationPlayerIds?:string[];matchId?:string|null;formatIndex?:number;option?:EventWarmupOption|null;
 }
 export interface EventWarmupDetail {
   configured:boolean;mode?:EventWarmupMode|null;formats?:EventWarmupOption[];challengeOpen?:boolean;eligibleOpponents?:PlayerRecord[];

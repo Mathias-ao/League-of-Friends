@@ -167,7 +167,10 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
   let playerWarmup=null;
   try {
     if(warmupPolicy&&Object.hasOwn(warmupPolicy,'mode'))playerWarmup=resolvePlayerWarmupPolicy(warmupPolicy);
-    else if(warmupPolicy)validateEventGameSettings(warmupPolicy.gameConfig!,'ONE_V_ONE',true);
+    else if(warmupPolicy){
+      if(warmupPolicy.pairingPolicy!==undefined)throw Error('Choose a player Warmup mode for this pairing policy.');
+      validateEventGameSettings(warmupPolicy.gameConfig!,'ONE_V_ONE',true);
+    }
   }catch(error){throw new HttpsError('invalid-argument',(error as Error).message);}
   const eventRef = db.collection(collections.events).doc();
   const leagueStateRef = db.collection(collections.leagueState).doc(leagueStateDocumentId);
@@ -232,6 +235,7 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       warmupClosesAt:timetable.warmupClosesAt===null?null:Timestamp.fromMillis(timetable.warmupClosesAt),
       timezone,timingVersion:timetable.version,timingReferenceAt,timingOverrides:timetable.timingOverrides,revision:1,
       ...(playerWarmup||input.includeWarmup===false?{manualFinalisation:true}:{}),
+      ...(playerWarmup&&warmupPolicy?.pairingPolicy?{warmupPairingPolicy:warmupPolicy.pairingPolicy}:{}),
       warmupPolicy:playerWarmup??(warmupPolicy?{modelVersion:'AOF_WARMUP_LIFECYCLE_V1',gameConfig:{...warmupPolicy.gameConfig,diplomacyEnabled:false},scoringPolicy:'AOF_BEST_WARMUP_V1',guestAcceptanceDeadlineAt:Timestamp.fromMillis(timetable.guestAcceptanceDeadlineAt!)}:null),
       minParticipants,
       maxParticipants,

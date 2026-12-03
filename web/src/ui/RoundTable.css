@@ -1,0 +1,193 @@
+.event-warmup-challenges.round-table {
+  gap: 16px;
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid #816441;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #332319, #1d1513 75%);
+}
+
+.round-table h3, .round-table h4, .round-table p, .round-table-dialog h4 {
+  margin: 0;
+}
+
+.round-table-heading, .round-table-correspondence h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.round-table-heading svg, .round-table-correspondence h4 svg {
+  color: #dec082;
+  flex: none;
+}
+
+.round-table-heading p {
+  margin-block-start: 4px;
+  color: #dfcfb4;
+}
+
+.round-table-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 14px;
+  margin: 0;
+  border: 1px solid #6b5036;
+  border-radius: 22px;
+  background: #261b17;
+  box-shadow: inset 0 0 35px #0f09065c;
+}
+
+.round-table-seats > li {
+  min-width: 0;
+}
+
+.round-table .round-table-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 76px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+  color: #f2e5ce;
+  text-align: center;
+}
+
+.round-table button.round-table-seat {
+  background: #39291f;
+  border: 1px solid #795d40;
+  border-radius: 12px;
+}
+
+.round-table button.round-table-seat:hover {
+  background: #4a3526;
+  border-color: #dec082;
+}
+
+.round-table-banner {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: #e4c591;
+}
+
+.round-table-banner > svg { fill: #644025; }
+.round-table-banner[data-color="1"] > svg { fill: #632d30; }
+.round-table-banner[data-color="2"] > svg { fill: #2e5056; }
+.round-table-banner[data-color="3"] > svg { fill: #4a4b31; }
+
+.round-table-banner .avatar {
+  position: absolute;
+  inset: auto;
+  border: 0;
+  background: transparent;
+  color: #fff0d6;
+  font-size: .73rem;
+}
+
+.round-table-correspondence {
+  display: grid;
+  gap: 10px;
+}
+
+.round-table-letters, .round-table-archive ul, .round-table-responders {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.round-table-letters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 8px;
+}
+
+.round-table .round-table-letters button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 12px;
+  text-align: start;
+  background: #412823;
+  border: 1px solid #936450;
+  border-radius: 6px;
+  color: #fff0d6;
+  overflow-wrap: anywhere;
+}
+
+.round-table-letters button:hover {
+  background: #51332e;
+  border-color: #dec082;
+}
+
+.round-table-letters svg { color: #e4c591; flex: none; }
+.round-table-letters small { display: block; color: #e8cdb5; }
+
+.round-table-archive summary, .round-table-rules summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+}
+
+.round-table-archive li {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 4px 12px;
+  padding-block: 8px;
+  border-block-start: 1px solid #6b5036;
+  overflow-wrap: anywhere;
+}
+
+.round-table-dialog {
+  box-sizing: border-box;
+  width: min(94vw, 560px);
+  max-height: 88dvh;
+  padding: 0;
+  overflow: auto;
+  color: #f2e5ce;
+  background: #2a1c17;
+  border: 1px solid #a68a59;
+  border-radius: 14px;
+  box-shadow: 0 18px 70px #000b;
+}
+
+.round-table-dialog::backdrop { background: #140d0adc; }
+
+.round-table-dialog-body {
+  display: grid;
+  gap: 14px;
+  padding: clamp(14px, 3vw, 24px);
+}
+
+.round-table-dialog-body > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  gap: 8px;
+}
+
+.round-table-dialog-body p { margin: 0; }
+
+.round-table-dialog h4 { font-size: 1.15rem; }
+.round-table-dialog button { min-height: 44px; }
+.round-table-dialog .icon-button { min-width: 44px; }
+.round-table-dialog .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.round-table-dialog .warmup-challenge-form label, .round-table-dialog .warmup-challenge-form select { min-width: 0; }
+.round-table-dialog .warmup-challenge-form button { justify-self: start; grid-column: 1 / -1; }
+.round-table-card-player { display: flex; }
+.round-table-responders li { padding-block-start: 4px; overflow-wrap: anywhere; }
+.round-table-dialog .round-table-rules { grid-column: 1 / -1; }
+.round-table-dialog .announced-game-settings { overflow-wrap: anywhere; }
+
+@media (max-width: 540px) {
+  .round-table-seats { padding: 8px; }
+  .round-table-dialog .warmup-challenge-form { grid-template-columns: minmax(0, 1fr); }
+}

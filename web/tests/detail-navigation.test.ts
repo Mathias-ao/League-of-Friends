@@ -116,7 +116,7 @@ test('in-flight coalescing is bounded, has no completed authority cache, and cle
 test('repeated same-Event selection coalesces in flight; correction drops old Roundoff before the next read',async()=>{
  const ui=await navigationFixture({app:false});try{
   await ui.select('event',ui.eventId);assert.equal(ui.calls.filter(c=>c.kind==='essential').length,1);
-  assert.equal(ui.calls.filter(c=>c.kind==='roundoff').length,0,'Briefing does not overfetch the Roundoff');
+  assert.equal(ui.calls.filter(c=>c.kind==='roundoff').length,0,'Gathering does not overfetch the Roundoff');
   await ui.complete('essential',ui.event);
   await ui.click('[role="tab"]:nth-child(3)');
   await ui.change(s=>({...s,matches:s.matches.map(m=>({...m,result:{revision:2,winningPlayerIds:[]}}))}));
@@ -276,7 +276,7 @@ test('same Event retains Roundoff through correction and Retry, with a fresh sec
   assert.equal(ui.calls.filter(c=>c.kind==='roundoff').length,4,'each current refresh/Retry has a distinct section request');
   await ui.select('event','new-event');
   await ui.complete('essential',{...ui.event,event:{...ui.event.event,eventId:'new-event'}},4);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Briefing');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Gathering');
  }finally{await ui.close();}
 });
 
@@ -285,14 +285,14 @@ test('closing the window and account replacement reset retained tab choices',asy
  const ui=await navigationFixture();try{
   await ui.open();await ui.complete('essential',ui.event);await ui.click('[role="tab"]:nth-child(3)');
   await ui.click('button[aria-label="Close dialog"]');await ui.open();await ui.complete('essential',ui.event,1);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Briefing');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Gathering');
  }finally{await ui.close();}
  const account=await navigationFixture({app:false});try{
   await account.complete('essential',account.event);await account.click('[role="tab"]:nth-child(3)');
   await account.auth('replacement-uid');await account.authorizeSnapshot('replacement-uid');await account.complete('essential',account.event,1);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Briefing');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Gathering');
   await account.auth('firebase-owner');await account.authorizeSnapshot('firebase-owner');await account.complete('essential',account.event,2);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Briefing','returning account starts with a new choice scope');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Gathering','returning account starts with a new choice scope');
  }finally{await account.close();}
 });
 

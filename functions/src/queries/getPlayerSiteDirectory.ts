@@ -8,7 +8,7 @@ import {callableOptions} from '../config/runtime.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 import {iso,playerMap,publicPlayer} from './querySupport.js';
 import type {MatchParticipant} from '../domain/types.js';
-import {PLAYER_WARMUP_MODEL} from '../engines/eventWarmupChallenge.js';
+import {PLAYER_WARMUP_MODEL,matchesAnnouncedWarmupTerms} from '../engines/eventWarmupChallenge.js';
 
 /** Return allowlisted public DTOs, never raw Player documents or private collections. */
 export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
@@ -35,16 +35,17 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   const invitations=await Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
     event.ref.collection("warmupChallenges").where('status','==','PENDING').get():null));
   const now=Date.now();
-  const isPendingInvite=(row:FirebaseFirestore.DocumentData)=>row.status==='PENDING'&&
+  const isPendingInvite=(row:FirebaseFirestore.DocumentData,event:FirebaseFirestore.DocumentData)=>row.status==='PENDING'&&
     (row.modelVersion===PLAYER_WARMUP_MODEL?
+      event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL&&event.warmupEnabled!==false&&matchesAnnouncedWarmupTerms(event.warmupPolicy,row)&&
       row.participantIds?.includes(actor.playerId)&&!row.acceptedPlayerIds?.includes(actor.playerId)&&row.deadlineAt?.toMillis()>now:
       row.guestPlayerId===actor.playerId);
-  hasLeagueHistory=hasLeagueHistory||actor.role==='ADMIN'||matchesDoc.docs.some(m=>(m.data().participants??[]).some((p:any)=>p.playerId===actor.playerId))||invitations.some(rows=>rows?.docs.some(row=>isPendingInvite(row.data())));
+  hasLeagueHistory=hasLeagueHistory||actor.role==='ADMIN'||matchesDoc.docs.some(m=>(m.data().participants??[]).some((p:any)=>p.playerId===actor.playerId))||invitations.some((rows,index)=>rows?.docs.some(row=>isPendingInvite(row.data(),visibleEvents[index].data())));
   const events=await Promise.all(visibleEvents.map(async (doc,index)=>{
     const e=doc.data(),participants=await doc.ref.collection('participants').get();
     const checkIn=checkInWindow(e);
     const own=participants.docs.find(p=>p.id===actor.playerId)?.data();
-    const invite=invitations[index]?.docs.find(row=>isPendingInvite(row.data())&&row.data().modelVersion===PLAYER_WARMUP_MODEL&&e.warmupClosesAt?.toMillis()>now);
+    const invite=invitations[index]?.docs.find(row=>isPendingInvite(row.data(),e)&&row.data().modelVersion===PLAYER_WARMUP_MODEL&&e.warmupClosesAt?.toMillis()>now);
     const pendingWarmupChallenge=invite?{challengeId:invite.id,challengerName:publicPlayer(invite.data().challengerPlayerId,players.get(invite.data().challengerPlayerId)).steamName,
       deadlineAt:iso(invite.data().deadlineAt)}:null;
     return {eventId:doc.id,officialMatchIds:e.officialMatchIds??[],seasonId,title:String(e.title??doc.id),description:String(e.description??''),status:String(e.status),

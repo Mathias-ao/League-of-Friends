@@ -59,10 +59,26 @@ export function SeasonView(props:ViewProps&{onRules:()=>void}){
 }
 export function EventsView(props:ViewProps){
   const {snapshot,openEvent}=props;
-  return <section className="section"><div className="section-heading"><div><span className="eyebrow">SEASON I</span><h1>The campaign</h1></div><span className="muted">One season. Many battlefields.</span></div>{snapshot.viewer?.role==='ADMIN'&&<EmperorCampaignControls {...props}/>}<div className="event-list">
-    {snapshot.events.map((e,i)=><article key={e.eventId} className="panel event-list-card"><span className="event-number">{String(i+1).padStart(2,'0')}</span><Sigil kind="flag" size={32}/><div><span className="eyebrow">{e.status.replaceAll('_',' ')}</span><h2>{e.title}</h2><p>{formatName(e.competitionStyle)}</p><p className="muted"><DateLabel value={e.startsAt}/></p></div><button className="primary" onClick={()=>openEvent(e.eventId)}>View event<ArrowRight size={16}/></button></article>)}
-    {plannedEvents.map((e,i)=><article className="panel event-list-card planned" key={e.id}><span className="event-number">{String(i+2).padStart(2,'0')}</span><Sigil kind={i?'ffa':'team'} size={32}/><div><span className="eyebrow">{e.period} · PLANNED</span><h2>{e.title}</h2><p>{e.format}</p><p className="muted">{e.description}</p></div><span className="quiet-badge">Details to come</span></article>)}
-  </div><p className="footnote">Later event details are provisional. Final dates and rules will be announced with each event.</p></section>;
+  const featured=currentLeagueEvent(snapshot);
+  const eventCard=(event:typeof snapshot.events[number],featured=false)=><article key={event.eventId} className={'panel event-list-card'+(featured?' event-gateway-featured':'')}>
+    <Sigil kind="flag" size={32}/><div><span className="eyebrow">{formatName(event.status)}</span><h2>{event.title}</h2>
+      <p>{formatName(event.competitionStyle)} · <DateLabel value={event.startsAt}/></p></div>
+    <button className="primary" aria-label={'Open Event '+event.title} onClick={()=>openEvent(event.eventId)}>
+      {featured?'Enter Event':'Open Event'}<ArrowRight size={16}/>
+    </button>
+  </article>;
+  return <section className="section event-gateway">
+    <div className="section-heading"><h1>Events</h1></div>
+    {snapshot.viewer?.role==='ADMIN'&&<EmperorCampaignControls {...props}/>}
+    <div className="event-list">
+      {featured&&eventCard(featured,true)}
+      {snapshot.events.filter(event=>event.eventId!==featured?.eventId).map(event=>eventCard(event))}
+      {plannedEvents.map((event,index)=><article className="panel event-list-card planned" key={event.id}>
+        <Sigil kind={index?'ffa':'team'} size={32}/><div><span className="eyebrow">{event.period} · Planned</span>
+          <h2>{event.title}</h2><p>{event.format}</p><p className="muted">{event.description}</p></div>
+      </article>)}
+    </div>
+  </section>;
 }
 export function BattlesView({snapshot,openMatch}:ViewProps){
   const [query,setQuery]=useState(''),[filter,setFilter]=useState('all');

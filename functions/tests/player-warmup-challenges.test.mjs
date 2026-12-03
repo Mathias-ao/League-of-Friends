@@ -6,9 +6,11 @@ import {memoryFirestore} from './support/memory-firestore.mjs';
 import {adminCreateEvent} from '../lib/commands/events/createEvent.js';
 import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
 import {createEventWarmupChallenge,respondToEventWarmupChallenge,cancelEventWarmupBattle} from '../lib/commands/events/playerWarmupChallenges.js';
+import {adminResolveUnplayedEventMatch} from '../lib/commands/events/finaliseEvent.js';
 import {adminManageEvent} from '../lib/commands/events/manageEvent.js';
 import {getEventDetail} from '../lib/queries/getEventDetail.js';
-import {resolvePlayerWarmupPolicy,strongerOpponentGold} from '../lib/engines/eventWarmupChallenge.js';
+import {getPlayerSiteDirectory} from '../lib/queries/getPlayerSiteDirectory.js';
+import {EXCLUSIVE_ORDINARY_WARMUP,resolvePlayerWarmupPolicy,strongerOpponentGold} from '../lib/engines/eventWarmupChallenge.js';
 import {resolveEventTimetable} from '../lib/engines/eventTimetable.js';
 import {eventFinalisationBlockers} from '../lib/engines/eventFinalisation.js';
 import {computeMatchRewards} from '../lib/engines/rewardEngine.js';
@@ -35,7 +37,8 @@ const rated=(currentPowerRating)=>({currentPowerRating,provisionalRating:false,p
 function fixture(policyInput={mode:'RIGID',gameConfig:config}){
   const now=Date.now(), policy=resolvePlayerWarmupPolicy(policyInput);
   const event={seasonId:'s',status:'ACTIVE',startsAt:stamp(now-hour),warmupOpensAt:stamp(now-15*60_000),
-    warmupClosesAt:stamp(now+hour),warmupEnabled:true,warmupPolicy:policy,title:'Campaign',signupRosterVisibility:'VISIBLE',
+    warmupClosesAt:stamp(now+hour),warmupEnabled:true,warmupPolicy:policy,
+    ...(policyInput.pairingPolicy?{warmupPairingPolicy:policyInput.pairingPolicy}:{}),title:'Campaign',signupRosterVisibility:'VISIBLE',
     gameConfig:config,planningConfig,scoringSnapshot,goldRewardSnapshot:{attendance:0,matchCompletion:0,matchWin:0,additionalRewards:{}}};
   const rows=[['events/e',event],['seasons/s',{status:'ACTIVE',startsAt:stamp(now-10*day),endsAt:stamp(now+40*day)}],
     ['leagueState/singleton',{activeSeasonId:'s'}]];
@@ -47,7 +50,7 @@ function fixture(policyInput={mode:'RIGID',gameConfig:config}){
   return {event,now,rows:memoryFirestore(rows)};
 }
 
-const challenge=(requestId,extras={})=>createEventWarmupChallenge.run(req({eventId:'e',requestId,opponentPlayerId:'b',...extras}));
+const challenge=(requestId,extras={},uid='a')=>createEventWarmupChallenge.run(req({eventId:'e',requestId,opponentPlayerId:'b',...extras},uid));
 const respond=(challengeId,uid='b',response='ACCEPT')=>respondToEventWarmupChallenge.run(req({eventId:'e',challengeId,response},uid));
 const cancel=(challengeId,uid='a')=>cancelEventWarmupBattle.run(req({eventId:'e',challengeId,confirmUnplayed:true},uid));
 
@@ -69,13 +72,15 @@ test('Main-only and three configured Warmup modes use the Event creation path',a
   const {rows,now}=fixture();
   for(const [index,warmupPolicy] of [undefined,{mode:'RIGID',gameConfig:config},
     {mode:'SEMI_OPEN',formats:[{label:'Two teams',format:'TWO_V_TWO',gameConfig:config}]},
-    {mode:'SPECIAL',format:'FFA',gameConfig:specialConfig}].entries()){
+    {mode:'SPECIAL',format:'FFA',gameConfig:specialConfig},
+    {mode:'RIGID',gameConfig:config,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP}].entries()){
     const saved=await adminCreateEvent.run(req({requestId:'create-'+index,title:'Campaign '+index,startsAt:new Date(now+5*day).toISOString(),
       includeWarmup:!!warmupPolicy,warmupPolicy,gameConfig:config,planningConfig,competitionStyle:'ONE_V_ONE',
       goldRewardSnapshot:{attendance:0,matchWin:0,matchCompletion:0,additionalRewards:{}}},'admin'));
     const event=rows.get('events/'+saved.eventId);
     assert.equal(event.warmupEnabled,!!warmupPolicy);
     assert.equal(event.warmupPolicy?.mode,warmupPolicy?.mode);
+    assert.equal(event.warmupPairingPolicy,warmupPolicy?.pairingPolicy);
     if(warmupPolicy) assert.equal(event.warmupOpensAt.toMillis(),event.timingReferenceAt.toMillis());
   }
 });
@@ -96,6 +101,24 @@ test('invalid Gold configurations fail before Event creation and valid legacy am
   const result=await adminCreateEvent.run(req({...input,goldRewardSnapshot:valid},'admin'));
   assert.deepEqual(rows.get('events/'+result.eventId).goldRewardSnapshot,
     {attendance:0,...valid,additionalRewards:{}});
+});
+
+test('a pinned draft retains the ordinary pairing policy on edits and duplicate creation requests',async()=>{
+  const {rows,now}=fixture();
+  const draft={requestId:'new-pinned-event',title:'Pinned Campaign',startsAt:new Date(now+5*day).toISOString(),
+    includeWarmup:true,warmupPolicy:{mode:'RIGID',gameConfig:config,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP},
+    gameConfig:config,planningConfig,competitionStyle:'ONE_V_ONE',
+    goldRewardSnapshot:{attendance:0,matchWin:0,matchCompletion:0,additionalRewards:{}}};
+  const {eventId}=await adminCreateEvent.run(req(draft,'admin'));
+  await assert.rejects(()=>adminCreateEvent.run(req(draft,'admin')),error=>error.code==='already-exists');
+  assert.equal([...rows.entries()].filter(([path,event])=>path.startsWith('events/')&&event.title===draft.title).length,1);
+  const changes={description:'A new event description.'};
+  const preview=await adminManageEvent.run(req({eventId,changes},'admin'));
+  assert.equal(preview.current.warmupPolicy.pairingPolicy,EXCLUSIVE_ORDINARY_WARMUP);
+  await adminManageEvent.run(req({eventId,changes,confirm:true,previewToken:preview.previewToken,
+    requestId:'edit-pinned-draft',reason:'Change event description'},'admin'));
+  assert.equal(rows.get('events/'+eventId).warmupPairingPolicy,EXCLUSIVE_ORDINARY_WARMUP);
+  assert.equal(rows.get('events/'+eventId).description,changes.description);
 });
 
 test('mutual invitations support repeated opponents after kickoff and reject nonmembers or duplicate request payloads',async()=>{
@@ -119,10 +142,95 @@ test('mutual invitations support repeated opponents after kickoff and reject non
   assert.equal(rows.get('events/e').warmupMatchIds.length,2);
 });
 
+test('exclusive ordinary agreement reserves all players and withdraws only overlapping ordinary invitations',async()=>{
+  const {rows}=fixture({mode:'RIGID',gameConfig:config,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP});
+  const first=await challenge('first');
+  const overlapA=await challenge('overlap-a',{opponentPlayerId:'a'},'c');
+  const overlapB=await challenge('overlap-b',{opponentPlayerId:'b'},'d');
+  const unrelated=await challenge('unrelated',{opponentPlayerId:'d'},'c');
+  assert.equal(rows.has('events/e/ordinaryWarmupReservations/a'),false);
+  const battle=await respond(first.challengeId);
+  assert.equal(battle.status,'ACCEPTED');
+  assert.deepEqual(['a','b'].map(id=>rows.get('events/e/ordinaryWarmupReservations/'+id).matchId),[battle.matchId,battle.matchId]);
+  for(const [invite,player] of [[overlapA,'a'],[overlapB,'d']]){
+    assert.equal((await respond(invite.challengeId,player)).status,'WITHDRAWN');
+    assert.equal(rows.get('events/e/warmupChallenges/'+invite.challengeId).resolvedBy,undefined);
+    assert.equal(rows.get('events/e/warmupChallenges/'+invite.challengeId).matchId,undefined);
+  }
+  assert.equal(rows.get('events/e/warmupChallenges/'+unrelated.challengeId).status,'PENDING');
+  await assert.rejects(()=>challenge('another',{opponentPlayerId:'a'},'d'),/already has an agreed ordinary Warmup/);
+  const paired=await getEventDetail.run(req({eventId:'e',section:'essential'},'a'));
+  assert.equal(paired.warmup.pairingPolicy,EXCLUSIVE_ORDINARY_WARMUP);
+  assert.equal(paired.warmup.viewerHasOrdinaryWarmup,true);
+  assert.deepEqual(paired.warmup.eligibleOpponents,[]);
+  const unpaired=await getEventDetail.run(req({eventId:'e',section:'essential'},'c'));
+  assert.deepEqual(unpaired.warmup.eligibleOpponents.map(player=>player.playerId),['d']);
+  assert.equal(unpaired.warmup.challenges.find(row=>row.challengeId===overlapA.challengeId).status,'WITHDRAWN');
+  assert.equal(unpaired.warmup.challenges.some(row=>row.challengeId===first.challengeId),false);
+
+  assert.equal((await cancel(first.challengeId)).status,'CANCELLATION_PENDING');
+  rows.set('matches/'+battle.matchId+'/games/G1/recordingIngress/receipt',{state:'PENDING'});
+  await assert.rejects(()=>cancel(first.challengeId,'b'),/recording or result evidence/);
+  assert.equal(rows.get('events/e/ordinaryWarmupReservations/a').matchId,battle.matchId);
+  rows.delete('matches/'+battle.matchId+'/games/G1/recordingIngress/receipt');
+  assert.equal((await cancel(first.challengeId,'b')).status,'CANCELLED');
+  assert.equal(rows.has('events/e/ordinaryWarmupReservations/a'),false);
+  assert.equal(rows.has('events/e/scoringSlots/WARMUP_a'),false);
+  assert.equal(rows.get('matches/'+battle.matchId).status,'CANCELLED');
+  assert.equal((await respond(overlapA.challengeId,'c')).status,'WITHDRAWN');
+  rows.set('events/e/participants/unregistered',{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'NOT_CHECKED'});
+  const replacement=await respond((await challenge('replacement',{opponentPlayerId:'unregistered'})).challengeId,'unregistered');
+  assert.equal(rows.get('events/e/scoringSlots/WARMUP_a').matchId,replacement.matchId);
+  assert.equal(rows.get('events/e').warmupMatchIds.length,2);
+  const adminCancel=confirmUnplayed=>adminResolveUnplayedEventMatch.run(req({matchId:replacement.matchId,
+    reason:'Agreed Battle did not take place',confirmUnplayed},'admin'));
+  await assert.rejects(()=>adminCancel(false),/Confirm no play/);
+  assert.equal(rows.get('events/e/ordinaryWarmupReservations/a').matchId,replacement.matchId);
+  assert.equal((await adminCancel(true)).success,true);
+  assert.equal(rows.has('events/e/ordinaryWarmupReservations/a'),false);
+  assert.equal(rows.get('events/e/warmupChallenges/'+replacement.challengeId).status,'CANCELLED');
+});
+
+test('refusal is private to the sender and refuser, including terminal response retries',async()=>{
+  fixture({mode:'SEMI_OPEN',formats:[{label:'Two teams',format:'TWO_V_TWO',gameConfig:config}],
+    pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP});
+  const {challengeId}=await challenge('teams',{teammatePlayerIds:['c'],otherOpponentPlayerIds:['d']});
+  assert.equal((await respond(challengeId,'c','DECLINE')).status,'DECLINED');
+  assert.equal((await respond(challengeId,'a')).status,'DECLINED');
+  assert.equal((await respond(challengeId,'c')).status,'DECLINED');
+  assert.equal((await respond(challengeId,'b')).status,'WITHDRAWN');
+  const details=await Promise.all(['a','b','c','d','admin'].map(uid=>getEventDetail.run(req({eventId:'e',section:'essential'},uid))));
+  assert.deepEqual(details.map(detail=>detail.warmup.challenges[0]?.status),['DECLINED','WITHDRAWN','DECLINED','WITHDRAWN',undefined]);
+  assert.ok(details.every(detail=>detail.warmup.challenges.every(row=>!Object.hasOwn(row,'resolvedBy'))));
+});
+
+test('ordinary re-pairing preserves Special scoring slots and the immutable Event policy',async()=>{
+  const {rows}=fixture({mode:'SPECIAL',gameConfig:specialConfig,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP});
+  const special=await respond((await challenge('special')).challengeId);
+  assert.equal(rows.get('events/e/scoringSlots/WARMUP_a').matchId,special.matchId);
+  assert.equal(rows.has('events/e/ordinaryWarmupReservations/a'),false);
+
+  const changes={warmupPolicy:{mode:'RIGID',gameConfig:config}};
+  const pre=await adminManageEvent.run(req({eventId:'e',changes},'admin'));
+  await adminManageEvent.run(req({eventId:'e',changes,confirm:true,previewToken:pre.previewToken,requestId:'ordinary',reason:'Publish ordinary Warmup options'},'admin'));
+  assert.equal(rows.get('events/e').warmupPairingPolicy,EXCLUSIVE_ORDINARY_WARMUP);
+  const ordinary=await respond((await challenge('ordinary')).challengeId);
+  assert.equal(rows.get('events/e/ordinaryWarmupReservations/a').matchId,ordinary.matchId);
+  await cancel(ordinary.challengeId);
+  assert.equal((await cancel(ordinary.challengeId,'b')).status,'CANCELLED');
+  assert.equal(rows.get('events/e/scoringSlots/WARMUP_a').matchId,special.matchId);
+
+  fixture();
+  await assert.rejects(()=>adminManageEvent.run(req({eventId:'e',changes:{warmupPolicy:{mode:'RIGID',gameConfig:config,
+    pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP}}},'admin')), /retain their original Warmup pairing policy/);
+});
+
 test('late arrivals can enter; announced edits expire invitations while protecting accepted Battle terms',async()=>{
   const {rows}=fixture();
   const first=await respond((await challenge('first')).challengeId);
   const pending=await challenge('pending',{opponentPlayerId:'c'});
+  const beforeEdit=await getPlayerSiteDirectory.run(req({},'c'));
+  assert.equal(beforeEdit.events[0].pendingWarmupChallenge.challengeId,pending.challengeId);
   const newPolicy={mode:'RIGID',gameConfig:{...config,maps:{pool:['Arena'],selectionMode:'ADMIN'}}};
   const changes={warmupPolicy:newPolicy};
   const pre=await adminManageEvent.run(req({eventId:'e',changes},'admin'));
@@ -131,6 +239,25 @@ test('late arrivals can enter; announced edits expire invitations while protecti
   await adminManageEvent.run(req({eventId:'e',changes,confirm:true,previewToken:pre.previewToken,requestId:'edit',reason:'Publish updated rules'},'admin'));
   assert.equal((await respond(pending.challengeId,'c')).status,'EXPIRED');
   assert.equal(rows.get('matches/'+first.matchId).gameConfigSnapshot.maps.pool[0],'Arabia');
+  const current=await getEventDetail.run(req({eventId:'e',section:'essential'},'a'));
+  assert.equal(current.warmup.formats[0].gameConfig.maps.pool[0],'Arena');
+  assert.deepEqual(current.warmup.challenges.find(row=>row.challengeId===first.challengeId).option,
+    {label:'Warmup',format:'ONE_V_ONE',gameConfig:config});
+  assert.equal(current.warmup.challenges.find(row=>row.challengeId===pending.challengeId).status,'EXPIRED');
+  const pendingPath='events/e/warmupChallenges/'+pending.challengeId;
+  const stale=rows.get(pendingPath);
+  const acceptedPath='events/e/warmupChallenges/'+first.challengeId;
+  rows.set(acceptedPath,{...rows.get(acceptedPath),option:undefined});
+  for (const [option,mode,formatIndex] of [[stale.option,'RIGID',0],[undefined,'RIGID',0],
+    [current.warmup.formats[0],'SEMI_OPEN',0],[current.warmup.formats[0],'RIGID',1]]){
+    rows.set(pendingPath,{...stale,status:'PENDING',option,mode,formatIndex});
+    const detail=await getEventDetail.run(req({eventId:'e',section:'essential'},'a'));
+    assert.equal(detail.warmup.challenges.find(row=>row.challengeId===first.challengeId).option,null);
+    assert.equal(detail.warmup.challenges.find(row=>row.challengeId===pending.challengeId).status,'EXPIRED');
+    await assert.rejects(()=>respond(pending.challengeId,'c'),/invitation expired or its rules changed/);
+    const directory=await getPlayerSiteDirectory.run(req({},'c'));
+    assert.equal(directory.events[0].pendingWarmupChallenge,null);
+  }
   rows.set('events/e/participants/unregistered',{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'NOT_CHECKED'});
   const late=await respond((await challenge('late',{opponentPlayerId:'unregistered'})).challengeId,'unregistered');
   assert.equal(rows.get('matches/'+late.matchId).gameConfigSnapshot.maps.pool[0],'Arena');
