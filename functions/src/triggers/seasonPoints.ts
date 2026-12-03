@@ -1,3 +1,4 @@
+import {reconcileOperationalEventGold} from "../services/operationalEventGold.js";
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from "../services/bestWarmup.js";
 import {reconcileAIWarmupParticipation} from '../services/aiWarmupParticipation.js';
 import {onDocumentUpdated,onDocumentWritten} from "firebase-functions/v2/firestore";
@@ -9,6 +10,7 @@ import {SYSTEM_RESULT_PROCESSING_ACTOR} from "../services/resultProcessingActor.
 async function reconcile(matchId:string,eventId:string) {
   const snapshot=await db.collection(collections.matches).doc(matchId).get(),match=snapshot.data();
   if(match?.warmupScoringPolicy===BEST_WARMUP_POLICY&&match.eventId)await reconcileBestWarmups(match.eventId);
+  if(match?.eventEconomyTerms&&match.eventId)await reconcileOperationalEventGold(match.eventId);
   if(match?.opponentKind==='AI'){await reconcileAIWarmupParticipation(matchId);return;}
   if(match?.status!=="COMPLETED"||match.activeResultDisputeId||!match.canonicalResult||
     match.scoringSnapshot?.rules?.modelVersion!==SEASON_POINTS_VERSION)return;
@@ -16,9 +18,12 @@ async function reconcile(matchId:string,eventId:string) {
 }
 export const reconcileBestWarmupsOnMatch=onDocumentWritten({document:"matches/{matchId}",region:"europe-west1",retry:true},async event=>{
   const before=event.data?.before.data(),after=event.data?.after.data();
-  const relevant=(m:any)=>JSON.stringify([m?.eventId,m?.status,m?.activeResultDisputeId,m?.canonicalResult?.revision,m?.scoringResultRevision]);
+  const relevant=(m:any)=>JSON.stringify([m?.eventId,m?.status,m?.activeResultDisputeId,m?.canonicalResult?.revision,m?.scoringResultRevision,m?.eventEconomyTerms]);
   if(relevant(before)===relevant(after))return;
   for(const id of new Set([before?.eventId,after?.eventId].filter(Boolean)))await reconcileBestWarmups(id);
+  for(const id of new Set([before?.eventEconomyTerms&&before.eventId,after?.eventEconomyTerms&&after.eventId].filter(Boolean))) {
+    await reconcileOperationalEventGold(id);
+  }
 });
 export const reconcileSeasonPointsOnGameSource=onDocumentUpdated({
   document:"matches/{matchId}/games/{gameId}",region:"europe-west1",retry:true,

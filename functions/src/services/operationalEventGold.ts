@@ -1,0 +1,159 @@
+import {Timestamp,type Transaction,type QueryDocumentSnapshot} from 'firebase-admin/firestore';
+import {db} from '../config/firebase.js';
+import {collections} from '../domain/collections.js';
+import {eventEconomyDigest, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup,
+  type CompetitiveWarmupTerms,type ProposedEventGold,type RatingForBounty} from '../engines/eventEconomy.js';
+import {loadEventEconomyBalance, verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
+import {planEventGoldReconciliation,type EventGoldLedgerEntry,type EventGoldRevision} from '../engines/eventGoldReconciliation.js';
+import {mainBattleGoldAwards,mainBattleGoldTerms,type MainBattleGoldTerms} from '../engines/operationalEventGold.js';
+import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
+
+type DocumentData=FirebaseFirestore.DocumentData;
+export type OperationalTerms={kind:'ORDINARY_WARMUP';policyFingerprint:string;agreement:CompetitiveWarmupTerms}
+  |{kind:'MAIN_BATTLE';policyFingerprint:string;agreement:MainBattleGoldTerms};
+
+export function releasedEventEconomyBalance(seasonId: string){
+  // A separately authorized runtime release selects a Season and the exact
+  // validated policy. Existing Events never acquire a policy retroactively.
+  if(process.env.AOF_EVENT_GOLD_SEASON!==seasonId||!process.env.AOF_EVENT_GOLD_FINGERPRINT)return null;
+  const balance=loadEventEconomyBalance();
+  if(balance.fingerprint!==process.env.AOF_EVENT_GOLD_FINGERPRINT)throw new Error('Configured Event economy release fingerprint does not match the balance file.');
+  return balance;
+}
+
+export const ZERO_EVENT_BATTLE_GOLD={attendance:0,matchCompletion:0,matchWin:0,additionalRewards:{}};
+
+function ratingSnapshot(league:DocumentData|undefined, player:DocumentData|undefined, generation:string):RatingForBounty|null {
+  const projection=league?.powerRatingProjection;
+  if(!projection?.generation||!player||!Number.isFinite(player.currentPowerRating)||
+    typeof player.provisionalRating!=='boolean'||player.powerRatingAlgorithmVersion!==projection.powerRatingAlgorithmVersion||
+    player.powerRatingProfileId!==projection.powerRatingProfileId||player.powerRatingProfileVersion!==projection.powerRatingProfileVersion)return null;
+  return {generation,value:player.currentPowerRating,provisional:player.provisionalRating};
+}
+
+function ratingGeneration(league:DocumentData|undefined){
+  return league?.powerRatingProjection?.generation??eventEconomyDigest(['NO_COMMITTED_RATING_GENERATION']);
+}
+
+export function operationalWarmupTerms(input:{
+  eventId:string; matchId:string; pairingId:string; emperorId:string|null; event:DocumentData;
+  league:DocumentData|undefined; ids:[string,string]; players:readonly DocumentData[];
+}):OperationalTerms|null {
+  if(!input.event.eventEconomyBalance)return null;
+  const balance=verifyEventEconomyBalanceSnapshot(input.event.eventEconomyBalance),generation=ratingGeneration(input.league);
+  const players=input.ids.map((playerId,index)=>({playerId,rating:ratingSnapshot(input.league,input.players[index],generation)})) as
+    [{playerId:string;rating:RatingForBounty|null},{playerId:string;rating:RatingForBounty|null}];
+  return {kind:'ORDINARY_WARMUP',policyFingerprint:balance.fingerprint,agreement:quoteOrdinaryWarmup({
+    eventId:input.eventId,matchId:input.matchId,pairingRevision:input.pairingId,ratingGeneration:generation,
+    emperorPlayerId:input.emperorId,players,policy:balance.policy,
+  })};
+}
+
+export function operationalMainTerms(input:{
+  eventId:string; matchId:string; emperorId:string|null; event:DocumentData; league:DocumentData|undefined;
+  ids:string[]; players:ReadonlyMap<string,DocumentData>;
+}):OperationalTerms|null {
+  if(!input.event.eventEconomyBalance)return null;
+  const balance=verifyEventEconomyBalanceSnapshot(input.event.eventEconomyBalance),generation=ratingGeneration(input.league);
+  return {kind:'MAIN_BATTLE',policyFingerprint:balance.fingerprint,agreement:mainBattleGoldTerms({
+    eventId:input.eventId,matchId:input.matchId,emperorPlayerId:input.emperorId,ratingGeneration:generation,balance,
+    players:input.ids.map(playerId=>({playerId,rating:ratingSnapshot(input.league,input.players.get(playerId),generation)})),
+  })};
+}
+
+async function currentGoldAuthority(tx:Transaction,row:QueryDocumentSnapshot,match:DocumentData) {
+  const games=await tx.get(row.ref.collection('games'));
+  const handles=await Promise.all(games.docs.map(async doc=>{
+    const game=doc.data();
+    const hash=game.activeReplayStatisticsId;
+    const source=typeof hash==='string'?(await tx.get(doc.ref.collection('replaySources').doc(hash))).data():null;
+    const authenticSource=source?.state==='READY'&&game.replayStatisticsState==='READY'&&game.activeReplayStatisticsId===source?.sourceHash&&
+      source?.matchId===row.id&&source?.gameId===doc.id?source:null;
+    return {gameId:doc.id,game,outcome:currentBoundGameOutcome(game,match,authenticSource),
+      hash:authenticSource?.sourceHash,playerIds:authenticSource?.playerMapping?.map((p:{playerId:string})=>p.playerId)??[]};
+  }));
+  const winnerIds=currentOfficialBattleWinners(match,handles);
+  if(!winnerIds?.length)return null;
+  const participants:string[]=match.participants.map((p:{playerId:string})=>p.playerId);
+  const admitted=Object.keys(match.canonicalResult.seriesGameRevisions??{[match.canonicalResult.sourceGameId]:match.canonicalResult.revision});
+  const evidence=handles.filter(item=>admitted.includes(item.gameId)&&item.outcome.qualification==='OFFICIAL'&&item.hash&&
+    item.playerIds.length===participants.length&&new Set(item.playerIds).size===participants.length&&
+    item.playerIds.every((id:string)=>participants.includes(id)));
+  return {winnerIds,participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
+    evidence.map(item=>[item.gameId,item.hash]).sort()]),replayHash:evidence[0]?.hash??null,
+    genuineParticipants:evidence.length?participants:[],format:match.format as string};
+}
+
+/** Rebuild the Event's complete desired awards under one transaction. The digest
+ * receipt, immutable ledger rows and existing wallet update together. */
+export async function reconcileOperationalEventGold(eventId:string) {
+  return db.runTransaction(async tx=>{
+    const eventRef=db.collection(collections.events).doc(eventId);
+    const event=(await tx.get(eventRef)).data();
+    if(!event?.eventEconomyBalance)return;
+    const balance=verifyEventEconomyBalanceSnapshot(event.eventEconomyBalance);
+    const receiptRef=eventRef.collection('economy').doc('settlement');
+    const [receipt,matches,ledger]=await Promise.all([
+      tx.get(receiptRef),tx.get(db.collection(collections.matches).where('eventId','==',eventId)),
+      tx.get(db.collection(collections.goldLedger).where('eventId','==',eventId)),
+    ]);
+    const previous=receipt.data() as (EventGoldRevision&{basis:string})|undefined;
+    const eligible=new Map(matches.docs.filter(row=>row.data().eventEconomyTerms).map(row=>[row.id,row]));
+    const desired:ProposedEventGold[]=[];
+    const service=new Map<string,ProposedEventGold>();
+    for(const row of [...eligible.values()].sort((first,second)=>first.id.localeCompare(second.id))) {
+      const match=row.data(),terms=match.eventEconomyTerms as OperationalTerms;
+      if(terms.policyFingerprint!==balance.fingerprint||terms.agreement.eventId!==eventId||terms.agreement.matchId!==row.id){
+        throw new Error('Battle terms are inconsistent with the Event economy policy.');
+      }
+      if(match.status!=='COMPLETED'||!match.canonicalResult||match.activeResultDisputeId||match.replacementMatchId)continue;
+      const isMain=terms.kind==='MAIN_BATTLE';
+      const officialIds=isMain?event.officialMatchIds:event.warmupMatchIds;
+      if(!officialIds?.includes(row.id)||match.seasonId!==event.seasonId)continue;
+      const authority=await currentGoldAuthority(tx,row,match);
+      if(!authority)continue;
+      if(terms.kind==='ORDINARY_WARMUP'){
+        if(!authority.replayHash||authority.participants.length!==2||authority.winnerIds.length!==1)continue;
+        desired.push(...proposeOrdinaryWarmupAwards(terms.agreement,{eventId,matchId:row.id,
+          participants:[authority.participants[0],authority.participants[1]],winnerId:authority.winnerIds[0],
+          resultRevision:match.canonicalResult.revision,sourceHash:authority.replayHash}));
+      } else {
+        const awards=mainBattleGoldAwards(terms.agreement,authority);
+        for(const row of awards.service)if(!service.has(row.playerId))service.set(row.playerId,row);
+        desired.push(...awards.victories);
+      }
+    }
+    desired.push(...service.values());
+    const scopeId=eventEconomyDigest(['EVENT',eventId]);
+    const historic=new Map<string,number>();
+    const committed:EventGoldLedgerEntry[]=[];
+    for(const doc of ledger.docs){
+      const row=doc.data();
+      if(row.proposalScopeId===scopeId){committed.push(row as EventGoldLedgerEntry);continue;}
+      if(eligible.has(row.matchId)&&row.transactionType==='MATCH_REWARD'&&
+        ['MATCH_COMPLETION','MATCH_WIN','WARMUP_CHALLENGE_COMPLETION'].includes(row.component)){
+        historic.set(row.matchId,(historic.get(row.matchId)??0)+Math.abs(Number(row.amount??0)));
+      }
+    }
+    if([...historic.values()].some(amount=>amount>0))throw new Error('Legacy Gold cannot share a Battle with the new economy.');
+    if(!previous&&!desired.length&&!committed.length)return;
+    const basis=eventEconomyDigest([balance.fingerprint,[...desired].sort((a,b)=>a.key.localeCompare(b.key))]);
+    const revision=previous?.basis===basis?previous.sourceRevision:(previous?.sourceRevision??0)+1;
+    const plan=planEventGoldReconciliation({scopeId,sourceRevision:revision,previous:previous??null,committed,desired,legacyWarmupEntitlement:'ABSENT'});
+    if(previous?.basis===basis)return;
+    const deltas=new Map<string,number>();
+    for(const entry of plan.entries)deltas.set(entry.playerId,(deltas.get(entry.playerId)??0)+entry.amount);
+    const wallets=await Promise.all([...deltas].map(async([id,delta])=>{
+      const snapshot=await tx.get(db.collection(collections.players).doc(id));
+      const balance=Number(snapshot.data()?.goldBalance??0)+delta;
+      if(!snapshot.exists||!Number.isFinite(balance)||Math.abs(balance)>Number.MAX_SAFE_INTEGER)throw new Error('Invalid Event Gold wallet.');
+      return {snapshot,balance};
+    }));
+    const now=Timestamp.now();
+    for(const entry of plan.entries)tx.create(db.collection(collections.goldLedger).doc(entry.idempotencyKey),{
+      ...entry,matchId:entry.matchId??null,createdAt:now,
+    });
+    for(const {snapshot,balance} of wallets)tx.update(snapshot.ref,{goldBalance:balance,updatedAt:now});
+    tx.set(receiptRef,{...plan.revision,basis,updatedAt:now});
+  });
+}
