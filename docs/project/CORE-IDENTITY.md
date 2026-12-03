@@ -1,5 +1,7 @@
 # Age of Friends — Core Identity & Philosophy
 
+> **Navigation update (3 December 2026):** Start with [Design Library](../product/README.md) for product routing and [current checkpoint](../product/CHECKPOINT.md) for status. This original identity document remains preserved as a source; later explicit owner decisions supersede older Event/Warmup mechanics. Its later historical sentence about deleting uploaded recordings must not override its explicit original-recording retention requirement. The curated drafts are not new gameplay approval.
+
 Status date: 8 October 2026  
 Purpose: Define the foundational soul, unshakeable design principles, and absolute source of truth for the Age of Friends ecosystem, ensuring product alignment across all stages of development.
 

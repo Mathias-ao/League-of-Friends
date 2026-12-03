@@ -1,5 +1,7 @@
 # Age of Friends — Project Continuity
 
+> **Historical status archive (3 December 2026):** Current development status and next task are in [CHECKPOINT.md](../product/CHECKPOINT.md); product/source routing is in [Design Library](../product/README.md). The original text below is retained unchanged for provenance and inbound links. Its dates, environment, status and next-action statements are historical, not instructions to restart prior work.
+
 > **Current V1 implementation contract — 17 October 2026:** [AOF_SOCIAL_V1_SHARED_1](../../contracts/social-v1/README.md) and the [narrow inference-first amendment](../architecture/social-v1-inference-amendment.md) supersede the older observer-dependent launch sequence and ordinary execution-proof restrictions below. The owner-directed ordinary inference method is decided; detailed predicates, numbers, TERR semantics and new exceptional privileges remain approval-gated. Five automatic sliders, six independently inferred strengthening/weakening tracks, rare contributions, trophies and low-cost stories remain launch scope. The observer is **post-V1**. After the shared-contract PR merges, #123/#124/#125 and pure #126/#127 may proceed in parallel; #128 follows factual/admitted-candidate seams, then the separate INT-V1 PR and #132. Historical research findings and strict Treachery/Forward Castle proof, source authority, stage-3+ independent reciprocity, privacy and corrections remain binding. No deployment, flags or staging E2E restart.
 
 
