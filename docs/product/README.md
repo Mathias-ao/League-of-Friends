@@ -1,6 +1,6 @@
 # Age of Friends — product design & development navigation
 
-Prepared 3 December 2026 by the Design Curator. These are preservation drafts and navigation aids, not new gameplay policy. This documentation candidate is stacked on the accepted #295 source; integration remains subject to Organiser and owner authorization.
+Prepared 3 December 2026 by the Design Curator. These are preservation drafts and navigation aids, not new gameplay policy. The accepted #295 source is integrated; see CHECKPOINT.md. Adoption of these documents does not approve any proposed gameplay rules.
 
 ## Start here
 - [Design Library](design/00-core-identity.md): 14 topic-specific Markdown drafts; read only the relevant feature(s). Core Identity and Warmup retain the user's latest edited wording (with metadata/whitespace normalized); the other drafts are compact adaptations of the conversation, not verbatim exports. Use original conversations and sources for consequential decisions.

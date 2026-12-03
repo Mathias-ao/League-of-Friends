@@ -1,6 +1,6 @@
 # Source index and decision boundaries
 
-Snapshot: 2026-12-03. Repository `Mathias-ao/League-of-Friends`; inspected main `c153f6bacc52ce24a5698d9a250652b7adb7ec72`; source-accepted, unmerged draft PR #295 head `1eb185add1acd0dc066965b28aa068f0614f78d7`. This index is a routing aid, not new policy. The fourteen files are condensed preservation drafts; explicit owner edits to 00 and 03 are retained. The existing original documents and issue history are not deleted or replaced. Source acceptance details and current integration state are in [CHECKPOINT.md](CHECKPOINT.md).
+Snapshot: 2026-12-03. Repository `Mathias-ao/League-of-Friends`; inspected main `c153f6bacc52ce24a5698d9a250652b7adb7ec72`; source-accepted PR #295 head `1eb185add1acd0dc066965b28aa068f0614f78d7`. This index is a routing aid, not new policy. The fourteen files are condensed preservation drafts; explicit owner edits to 00 and 03 are retained. The existing original documents and issue history are not deleted or replaced. Source acceptance details and current integration state are in [CHECKPOINT.md](CHECKPOINT.md).
 
 | ID | Source | Use |
 |---|---|---|
@@ -26,7 +26,7 @@ Snapshot: 2026-12-03. Repository `Mathias-ao/League-of-Friends`; inspected main 
 | S19 | [Accepted balance guide](../design/economy-balance.md), [proposed balance configuration](../../functions/config/economy-balance.json) | #295 proposed values and runtime authorization boundaries; source acceptance only. |
 
 ## Decision watchlist (not an implementation assignment)
-- PR #295 source-accepted and unmerged at this checkpoint: FFA elimination payout, survivorship automation, FFA Imperial qualification and paid handicaps require approved policy/evidence; streak and Bye settlement require qualified authoritative inputs. Do not equate implementation with approved policy or activation.
+- PR #295 source-accepted and integrated (see CHECKPOINT.md): FFA elimination payout, survivorship automation, FFA Imperial qualification and paid handicaps require approved policy/evidence; streak and Bye settlement require qualified authoritative inputs. Do not equate implementation with approved policy or activation.
 - Reconcile ordinary versus special/semi-open Warmup formats and scoring caps only where needed. Special Warmups may not use Round Table mechanics (owner edit).
 - Keep Gold/Power Rating cross-Season persistence, testimony cutoff/dispute procedure, multi-Game elimination settlement and War Room opening/stakes explicitly unresolved unless a later owner decision settles them.
 - FFA ceremony and War Room “Reckonings” naming overlap remains a future clarification, not a blocking rename.

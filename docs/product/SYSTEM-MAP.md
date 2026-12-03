@@ -1,6 +1,6 @@
 # Technical system map — first-pass navigation
 
-Snapshot of tracked paths from merged main `c153f6bacc52ce24a5698d9a250652b7adb7ec72` and accepted #295 head `1eb185add1acd0dc066965b28aa068f0614f78d7` (3 Dec 2026). Paths and tests are navigation aids, not a complete authority or call-graph audit. Inspect actual callers and relevant contracts before editing. #295 is source accepted but unmerged at this snapshot; its added paths below apply only to that candidate until integration. All paths relative to repository root.
+Snapshot of tracked paths from merged main `c153f6bacc52ce24a5698d9a250652b7adb7ec72` and accepted #295 head `1eb185add1acd0dc066965b28aa068f0614f78d7` (3 Dec 2026). Paths and tests are navigation aids, not a complete authority or call-graph audit. Inspect actual callers and relevant contracts before editing. #295 is source accepted and integrated at `d9aa24ff821f69d4a71c5408347d59e124f984c3`; the integrated tree exactly matches the accepted candidate. Its added paths are now part of the development baseline. All paths relative to repository root.
 
 | Feature | Backend starting points | Frontend starting points | Focused existing tests |
 |---|---|---|---|
