@@ -76,7 +76,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
   const heading=useRef<HTMLHeadingElement>(null),previousFocus=useRef<HTMLButtonElement|null>(null);
   const currentOperation=useRef(false),request=useRef<{selection:string;id:string}|null>(null);
   const restoreFocus=useCallback(()=>{
-    if(previousFocus.current?.isConnected)previousFocus.current.focus();
+    if(previousFocus.current?.isConnected&&!previousFocus.current.disabled)previousFocus.current.focus();
     else heading.current?.focus();
   },[]);
 
@@ -169,14 +169,14 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     {activeEvent&&open&&alreadyPaired&&<p>Your ordinary Warmup is already agreed. Its Battle is listed in this Event.</p>}
     {activeEvent&&open&&!alreadyPaired&&data.viewer.signupState==='CONFIRMED'&&!players.length&&<p>No opponents are available to challenge right now.</p>}
     {activeEvent&&!open&&now>=closesAt&&<p>Warmup play has ended. Open your played Battle to submit its recording.</p>}
-    {!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId} openPlayer={(selected,trigger)=>showCard({player:selected},trigger)}/>}
+    {!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId} disabled={pending!==null} openPlayer={(selected,trigger)=>showCard({player:selected},trigger)}/>}
     <section className="round-table-correspondence" aria-labelledby={lettersId}>
       <h4 id={lettersId}><LockKeyhole size={15} aria-hidden="true"/> Your sealed scrolls</h4>
       {!letters.length&&<p>No open correspondence.</p>}
       {!!letters.length&&<ul className="round-table-letters">{letters.map(letter=>{
         const isPending=pendingInvite(letter);
         const needsReply=isPending&&!acceptances(letter).includes(playerId);
-        return <li key={letter.challengeId}><button type="button" aria-haspopup="dialog" onClick={event=>showCard({challengeId:letter.challengeId},event.currentTarget)}>
+        return <li key={letter.challengeId}><button type="button" disabled={pending!==null} aria-haspopup="dialog" onClick={event=>showCard({challengeId:letter.challengeId},event.currentTarget)}>
           <ScrollText size={23} aria-hidden="true"/><span><strong>{correspondenceTitle(letter,playerId)}</strong>
             <small>{isPending?(needsReply?'Awaiting your reply':'Awaiting replies'):'Battle agreed'}</small></span>
         </button></li>;

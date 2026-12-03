@@ -168,3 +168,22 @@ test('FFA correspondence preserves each invited party and does not require teamm
     assert.deepEqual([...document.querySelectorAll('.round-table-responders li')].map(row=>row.textContent),['Baron','You','Captain']);
   } finally {await ctx.close();}
 });
+
+test('dismissing a pending card cannot let its completion close another card',async()=>{
+  let complete=()=>{};
+  const ctx=await mounted({challengeEventWarmup:()=>new Promise<void>(resolve=>{complete=resolve;})});
+  try {
+    const data=event();
+    await ctx.paint(data);
+    await ctx.click(document.querySelector(cardSelector('Baron')));
+    await ctx.click(ctx.button('Seal and send challenge'));
+    await ctx.click(document.querySelector('[aria-label="Close Round Table card"]'));
+    const captain=document.querySelector<HTMLButtonElement>(cardSelector('Captain'))!;
+    assert.equal(captain.disabled,true);
+    assert.equal(document.activeElement,document.querySelector('.round-table h3'));
+    await act(async()=>complete());
+    assert.equal(captain.disabled,false);
+    await ctx.click(captain);
+    assert.match(document.querySelector('dialog[open] h4')!.textContent!,/Captain/);
+  } finally {await ctx.close();}
+});

@@ -11,14 +11,14 @@ export function RoundTableBanner({player}:{player:PlayerRecord}){
   </span>;
 }
 
-export function RoundTableSeats({players,viewerId,openPlayer}:{players:PlayerRecord[];viewerId:string;openPlayer:(player:PlayerRecord,trigger:HTMLButtonElement)=>void}){
+export function RoundTableSeats({players,viewerId,disabled,openPlayer}:{players:PlayerRecord[];viewerId:string;disabled:boolean;openPlayer:(player:PlayerRecord,trigger:HTMLButtonElement)=>void}){
   return <ul className="round-table-seats" aria-label="Round Table seats">
     {players.map(player=>{
       const name=new Player(player).name;
       return <li key={player.playerId}>
         {player.playerId===viewerId
           ?<div className="round-table-seat"><RoundTableBanner player={player}/><strong>{name}</strong><small>Your seat</small></div>
-          :<button type="button" className="round-table-seat" aria-haspopup="dialog" aria-label={`Open player card for ${name}`}
+          :<button type="button" className="round-table-seat" disabled={disabled} aria-haspopup="dialog" aria-label={`Open player card for ${name}`}
               onClick={event=>openPlayer(player,event.currentTarget)}><RoundTableBanner player={player}/><strong>{name}</strong></button>}
       </li>;
     })}
