@@ -29,7 +29,7 @@ test('Event participation and Battles stay usable while Roundoff is slow/failed;
   await ui.fail('roundoff');assert.match(ui.body(),/The Imperial Verdict could not be loaded/);
   await ui.click('[role="tab"]:nth-child(2)');assert.ok(document.querySelector('.event-battle-board'));
   await ui.click('[role="tab"]:nth-child(3)');
-  const retry=[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry event roundoff')!;
+  const retry=[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry the imperial verdict')!;
   await act(async()=>retry.click());assert.equal(ui.calls.filter(c=>c.kind==='essential').length,1);
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:1,points:[]}},1);
   assert.doesNotMatch(ui.body(),/could not be loaded/);assert.ok(document.querySelector('.event-points'));
