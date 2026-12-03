@@ -4,7 +4,7 @@ import {eventLocalInput,type EventTimingField} from '../../../functions/src/engi
 export type EventWarmupMode='RIGID'|'SEMI_OPEN'|'SPECIAL';
 export type EventWarmupFormat=Exclude<MatchFormat,'ASYMMETRIC_TEAM'>;
 export interface EventWarmupOption {label:string;format?:EventWarmupFormat;gameConfig:GameConfiguration;}
-export interface EventWarmupPolicy {mode:EventWarmupMode;gameConfig:GameConfiguration;format?:EventWarmupFormat;formats?:EventWarmupOption[];}
+export interface EventWarmupPolicy {pairingPolicy?:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1';mode:EventWarmupMode;gameConfig:GameConfiguration;format?:EventWarmupFormat;formats?:EventWarmupOption[];}
 export interface EventWarmupChallengeInput {opponentPlayerId:string;formatIndex?:number;teammatePlayerIds?:string[];otherOpponentPlayerIds?:string[];}
 
 export const warmupModeNames:Record<EventWarmupMode,string>={RIGID:'Fixed rules',SEMI_OPEN:'Choose a format together',SPECIAL:'Special scenario'};

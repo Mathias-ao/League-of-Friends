@@ -10,6 +10,7 @@ import {eventDesignPreview,type EventDesignState} from '../data/eventDesignPrevi
 import {lombardia} from '../data/content';
 import {Avatar,DateLabel} from './Primitives';
 import {EventWarmupNote} from './EventWarmupNote';
+import {EventTreasury} from './EventTreasury';
 import {CampaignBriefing} from './CampaignBriefing';
 import {EventRoundoffShowcase} from './EventRoundoffShowcase';
 import {useScheduleClock} from '../hooks/useScheduleClock';
@@ -17,7 +18,7 @@ import {DetailLoadState,type DetailSectionState} from './DetailSection';
 import type {ViewProps} from './App';
 
 type Tab='briefing'|'battles'|'roundoff';
-const tabs:Array<{id:Tab;label:string}>=[{id:'briefing',label:'Briefing'},{id:'battles',label:'Battles'},{id:'roundoff',label:'Roundoff'}];
+const tabs:Array<{id:Tab;label:string}>=[{id:'briefing',label:'Gathering'},{id:'battles',label:'Battles'},{id:'roundoff',label:'Roundoff'}];
 export function hasAvailableRoundoff(data:EventDetail){
   const revision=data.roundoff?.revision;
   const expected=data.event.resultsRelease?.revision;
@@ -102,13 +103,13 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
     <EventLifecycle showClosure={tab==='roundoff'} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
     {tab==='briefing'&&<div className="event-briefing-layout"><div className="event-briefing-main">
       <div className="event-act-sequence">
-        <button className={mainComplete?'is-settled':''} onClick={()=>myMain?openMatch(myMain.matchId):chooseTab('battles')}><span className="event-act-index"><Shield size={19}/></span><div><strong>Main Event</strong><small>{mainComplete?'Main results are in':myMain?ownBattleAction(myMain):mains.length?`${mains.length} ${mains.length===1?'Battle':'Battles'} scheduled`:'Pairings follow check-in'}</small></div><ArrowRight size={17}/></button>
-        {hasWarmup&&<button className={data.warmup?.challengeOpen?'is-actionable':''} onClick={()=>chooseTab('battles')}><span className="event-act-index"><Swords size={19}/></span><div><strong>Warmups</strong><small>{data.warmup?.challengeOpen?'Challenge players':myWarmup?'Open your Warmup Battles':now<Date.parse(warmupOpensAt??'')?<>Opens <DateLabel value={warmupOpensAt}/></>:'See the play window'}</small></div><ArrowRight size={17}/></button>}
+        <button className={mainComplete?'is-settled':''} onClick={()=>myMain?openMatch(myMain.matchId):chooseTab('battles')}><span className="event-act-index"><Shield size={19}/></span><div><strong>Tournament Grounds</strong><small>{mainComplete?'Main results are in':myMain?ownBattleAction(myMain):mains.length?`${mains.length} ${mains.length===1?'Battle':'Battles'} scheduled`:'Pairings follow check-in'}</small></div><ArrowRight size={17}/></button>
+        {hasWarmup&&<button className={data.warmup?.challengeOpen?'is-actionable':''} onClick={()=>chooseTab('battles')}><span className="event-act-index"><Swords size={19}/></span><div><strong>{challengeWarmups?'Round Table':'Warmups'}</strong><small>{data.warmup?.challengeOpen?'Challenge players':myWarmup?'Open your Warmup Battles':now<Date.parse(warmupOpensAt??'')?<>Opens <DateLabel value={warmupOpensAt}/></>:'See the play window'}</small></div><ArrowRight size={17}/></button>}
         <button className={finalStandings?'is-settled':''} onClick={()=>chooseTab('roundoff')}><span className="event-act-index"><BookOpen size={19}/></span><div><strong>Roundoff</strong><small>{finalStandings?'Final standings':available?'Provisional standings':'Results and points'}</small></div><ArrowRight size={17}/></button>
       </div>
       <details className="event-announced-settings"><summary>Announced game settings</summary><h4>Main Event</h4><GameSettingsSummary config={data.event.gameConfig}/>{hasWarmup&&<><h4>Warmups</h4>{data.warmup?.mode==='SEMI_OPEN'?data.warmup.formats?.map((row,index)=><section key={index}><h5>{row.label} · {formatName(row.format)}</h5><GameSettingsSummary config={row.gameConfig}/></section>):<GameSettingsSummary config={data.event.warmupGameConfig}/>}</>}</details>
 
-      <section className="event-muster"><div className="event-section-heading"><h3>The muster</h3><span>{data.signup.confirmedCount} confirmed · {checkedIn} checked in{data.signup.waitingListCount>0&&` · ${data.signup.waitingListCount} waiting`}</span></div>{data.signup.rosterVisible?<div className="event-roster">{(data.signup.confirmed??[]).map(p=><div key={p.playerId}><Avatar player={p}/><strong>{p.steamName}</strong>{p.playerId===data.viewer.playerId&&<small>You</small>}{p.attendanceStatus==='CHECKED_IN'&&<Check size={13} aria-label="Checked in"/>}</div>)}{!data.signup.confirmed?.length&&<p>No banners have been raised yet.</p>}</div>:<p>The roster will be revealed by the Event organizer.</p>}</section>
+      <section className="event-muster"><div className="event-section-heading"><h3>The Gathering</h3><span>{data.signup.confirmedCount} confirmed · {checkedIn} checked in{data.signup.waitingListCount>0&&` · ${data.signup.waitingListCount} waiting`}</span></div>{data.signup.rosterVisible?<div className="event-roster">{(data.signup.confirmed??[]).map(p=><div key={p.playerId}><Avatar player={p}/><strong>{p.steamName}</strong>{p.playerId===data.viewer.playerId&&<small>You</small>}{p.attendanceStatus==='CHECKED_IN'&&<Check size={13} aria-label="Checked in"/>}</div>)}{!data.signup.confirmed?.length&&<p>No banners have been raised yet.</p>}</div>:<p>The roster will be revealed by the Event organizer.</p>}</section>
     </div><aside className="event-player-orders" aria-label="Your Event participation"><span className="eyebrow">YOUR PLACE IN THE EVENT</span><h3>{suspended?phaseLabel:available?'The record is open':mainComplete?'Main results are in':data.viewer.attendanceStatus==='CHECKED_IN'?'Your banner is present':data.viewer.signupState==='WAITING_LIST'?'On the waiting list':data.viewer.rsvp==='YES'?(event.canCheckIn(now)?'Time to check in':checkInClosed?'Check-in has closed':'Your banner is raised'):data.viewer.rsvp==='NO'?'You will not march':'Answer the call'}</h3>
       <p>{suspended?'Your existing Battle records remain available below.':available?'Open the roundoff to see available results and accomplishments.':mainComplete?'See the Main results. Any open Warmups remain playable.':checkInMessage}</p>
       {!inactive&&event.canRsvp(now)&&<div className="event-order-actions"><button className="primary" disabled={actionDisabled||data.viewer.rsvp==='YES'} onClick={()=>void respond('YES')}>{data.viewer.rsvp==='YES'?<><Check size={15}/>Banner raised</>:snapshot.enteredSeason?'Raise your banner':'Enter season first'}</button><button className="text-button" disabled={actionDisabled||data.viewer.rsvp==='NO'} onClick={()=>void respond('NO')}>{data.viewer.rsvp==='YES'?'Withdraw':'Decline'}</button></div>}
@@ -118,7 +119,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
       {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&!preview&&<MainPairingControls data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated}/>}
     </aside></div>}
     {tab==='battles'&&<div className="event-battle-board">
-      {hasWarmup&&<section aria-label="Warmups"><div className="event-section-heading"><h3>Warmups</h3></div>
+      {hasWarmup&&<section aria-label="Warmups">{(!challengeWarmups||preview)&&<div className="event-section-heading"><h3>Warmups</h3></div>}
         <p className="event-window"><Clock3 size={15}/> <DateLabel value={warmupOpensAt}/> – <DateLabel value={data.event.warmupClosesAt}/></p>
         {challengeWarmups&&!preview&&<EventWarmupChallenges data={data} repository={repository} now={now} onUpdated={onUpdated} openMatch={openMatch}/>}
         {!!warmups.length&&<div className="event-pairings">{[...warmups].sort((a,b)=>Number(mine(b)&&current(b))-Number(mine(a)&&current(a))).map(match=>{
@@ -133,7 +134,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
         })}</div>}
         {!warmups.length&&!challengeWarmups&&<p>Pairings will appear here once they are announced.</p>}
       </section>}
-      <section className="event-main-field"><div className="event-section-heading"><h3>Main Event</h3></div>
+      <section className="event-main-field"><div className="event-section-heading"><h3>Tournament Grounds</h3></div>
         {mains.length?mains.map(match=>{
           const winners=battleWinners(match),actionable=mine(match)&&['READY','ACTIVE','AWAITING_CONFIRMATION'].includes(match.status);
           return <article className={'event-main-match '+(actionable?'is-yours':'')} key={match.matchId}>
@@ -163,6 +164,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
         {eventPoints.map(row=><tr key={row.playerId} className={row.playerId===data.viewer.playerId?'is-yours':''}><th scope="row">{byPlayer(row.playerId)?.steamName??'Player'}</th><td>{formatLeaguePoints(row.warmup)}</td><td>{formatLeaguePoints(row.main)}</td><td>{formatLeaguePoints(row.placement)}</td><td>{formatLeaguePoints(row.emperor)}</td><td>{formatLeaguePoints(total(row))}</td></tr>)}{!eventPoints.length&&<tr><td colSpan={6}>No points have settled yet.</td></tr>}</tbody></table></div>
         <EventRoundoffShowcase items={data.roundoff.showcase} matches={official} players={snapshot.players} openMatch={openMatch}/>
       </>:<p>{suspended?'No roundoff is available.':'Points appear here as Battle results settle.'}</p>}
+      {!preview&&<EventTreasury treasury={data.roundoff?.viewerTreasury} ready={!roundoffPending} openMatch={openMatch}/>}
     </section>}
     </div>
     {storyOpen&&<CampaignBriefing event={data.event} onClose={()=>setStoryOpen(false)}/>}

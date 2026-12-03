@@ -10,7 +10,9 @@ export function EventLifecycle({data,repository,busy,act,preview,onUpdated,showC
   const warmup=data.warmup,legacyWarmup=data.warmup?.mode==null,admin=data.viewer.role==='ADMIN',open=['PUBLISHED','ACTIVE'].includes(data.event.status);
   const battleName=(id:string)=>data.matches.find(match=>match.matchId===id)?.participants.map(player=>player.steamName).join(' vs ')||'Battle';
   const perform=async(action:()=>Promise<void>,message:string)=>{if(await act(action,message))onUpdated();};
-  return <section className="event-lifecycle">
+  if(!admin&&(!legacyWarmup||!warmup?.configured&&!warmup?.isGuest&&!warmup?.challenges.some(c=>c.status==='PENDING')))return null;
+  return <section className="event-lifecycle" aria-label={admin?"Emperor's Council":"Warmup arrangements"}>
+    {admin&&<h3>Emperor’s Council</h3>}
     {admin&&<EventAdministration data={data} repository={repository} busy={busy} onUpdated={onUpdated}/>}
     {admin&&data.event.status==='DRAFT'&&<button disabled={busy||!repository.publishEvent} onClick={()=>perform(()=>repository.publishEvent!(data.event.eventId),'Event published.')}>Publish announced Event</button>}
     {legacyWarmup&&warmup?.configured&&<p>Warm-up: {warmup.map} · Each player’s best warm-up result counts once. Guest acceptance closes <DateLabel value={warmup.guestAcceptanceDeadlineAt}/>. Play ends <DateLabel value={data.event.warmupClosesAt}/> in {data.event.timezone??'Europe/Copenhagen'}.</p>}

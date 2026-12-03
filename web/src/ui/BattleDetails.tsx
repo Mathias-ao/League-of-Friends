@@ -47,7 +47,7 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
   const diagnostics=!preview&&snapshot.viewer?.role==='ADMIN'&&stagingE2eUiEnabled()&&
     typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('battleDiagnostics')==='1';
   useEffect(()=>{setGameId(data.games[0]?.gameId??'');setStatisticsOpen(false);},[data.match.matchId]);
-  return <div className="battle-details">
+  return <div className="battle-details" role="region" aria-label="Field of Battle">
     <BattleResultHeading data={data} selected={selected} preview={preview}/>
     {data.games.length>1&&<label className="battle-game-picker">Game<select value={selected?.gameId??''} onChange={event=>{setGameId(event.target.value);props.onSelectGame?.(event.target.value);setStatisticsOpen(false);}}>{data.games.map(game=><option key={game.gameId} value={game.gameId}>Game {game.gameNumber} · {game.status.replaceAll('_',' ')}</option>)}</select></label>}
     <MatchDialog key={data.match.matchId+'/'+selected?.gameId} {...props} compact gameId={selected?.gameId} recordedGame={recorded}/>

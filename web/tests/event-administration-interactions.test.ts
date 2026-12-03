@@ -87,7 +87,7 @@ test('creation keeps independent act settings, explicit overrides and reset-to-a
   await change(field('Location',columns[0]),'Arena');await change(field('Location',columns[1]),'Islands');
   await change(field('Warmups open'),'2099-06-01T20:00');await change(field('Main Event date and time'),'2099-07-10T20:00');
   assert.equal(field('Warmups open').value,'2099-06-01T20:00','kickoff change retains explicit input');
-  await submit();assert.equal(reviews.length,1);assert.deepEqual(reviews[0].gameConfig.maps.pool,['Arena']);assert.deepEqual(reviews[0].warmupGameConfig!.maps.pool,['Islands']);assert.equal(reviews[0].warmupOpensAt,'2099-06-01T18:00:00.000Z');assert.equal(reviews[0].warmupClosesAt,null);
+  await submit();assert.equal(reviews.length,1);assert.deepEqual(reviews[0].gameConfig.maps.pool,['Arena']);assert.deepEqual(reviews[0].warmupGameConfig!.maps.pool,['Islands']);assert.equal(reviews[0].warmupOpensAt,'2099-06-01T18:00:00.000Z');assert.equal(reviews[0].warmupClosesAt,null);assert.equal(reviews[0].warmupPolicy?.pairingPolicy,'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1');
   await click('Reset to automatic',field('Warmups open').parentElement!);await submit();assert.equal(reviews[1].warmupOpensAt,null);
   await change(field('Main Event format'),'FFA');assert.equal(document.querySelector('fieldset')?.textContent?.includes('Team planning')??false,false);
   await change(field('Include warmup?'),'NO');assert.equal([...document.querySelectorAll('summary')].some(s=>s.textContent==='Additional game settings · Warmup'),false);
