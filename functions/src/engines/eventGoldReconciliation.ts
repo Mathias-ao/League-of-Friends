@@ -1,8 +1,8 @@
 import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, eventGoldSlotKey, type EventGoldComponent,
   type ProposedEventGold } from './eventEconomy.js';
 
-const GOLD_COMPONENTS = ['WARMUP_COMPLETION', 'WARMUP_VICTORY', 'IMPERIAL_PARTICIPATION',
-  'STREAK_BREAK', 'MAIN_SERVICE', 'BYE'] as const;
+const GOLD_COMPONENTS: readonly EventGoldComponent[] = ['WARMUP_COMPLETION', 'WARMUP_VICTORY',
+  'IMPERIAL_PARTICIPATION', 'STREAK_BREAK', 'MAIN_SERVICE', 'BYE'];
 const ORDINARY_COMPONENTS: readonly EventGoldComponent[] = ['WARMUP_COMPLETION', 'WARMUP_VICTORY',
   'IMPERIAL_PARTICIPATION', 'STREAK_BREAK'];
 const identifier = (value: string): boolean => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
