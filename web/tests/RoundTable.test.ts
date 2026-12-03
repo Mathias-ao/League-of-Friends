@@ -116,9 +116,15 @@ test('ordinary reservation hides challenge actions and offers confirmed cancella
   const ctx=await mounted({challengeEventWarmup:async()=>{},cancelEventWarmup:async(...args)=>{cancellations.push(args);}});
   try {
     const data=event();
-    Object.assign(data.warmup!,{pairingPolicy:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1',viewerHasOrdinaryWarmup:true});
+    Object.assign(data.warmup!,{pairingPolicy:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1',viewerHasOrdinaryWarmup:false});
     data.warmup!.challenges=[{...invitation('C1','ACCEPTED'),matchId:'M1'}];
     data.matches=[{matchId:'M1',format:'ONE_V_ONE',status:'READY',participants:[archer,baron]}];
+    await ctx.paint(data);
+    await ctx.click(document.querySelector(cardSelector('Baron')));
+    assert.match(document.querySelector('dialog[open]')!.textContent!,/Choosing a stronger opponent can earn extra Gold/);
+    await act(async()=>document.querySelector('dialog[open]')!.dispatchEvent(new window.Event('cancel',{cancelable:true})));
+    assert.equal(document.activeElement,document.querySelector(cardSelector('Baron')));
+    Object.assign(data.warmup!,{viewerHasOrdinaryWarmup:true});
     await ctx.paint(data);
     assert.match(document.body.textContent!,/ordinary Warmup is already agreed/);
     await ctx.click(document.querySelector(cardSelector('Baron')));
