@@ -25,6 +25,7 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
   const previousPolicy=event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL?event.warmupPolicy:null;
   current.warmupPolicy=previousPolicy?{
    mode:previousPolicy.mode,
+   ...(event.warmupPairingPolicy?{pairingPolicy:event.warmupPairingPolicy}:{}),
    ...(previousPolicy.mode==='SEMI_OPEN'?{formats:previousPolicy.formats}:{...previousPolicy.formats[0]}),
   }:null;
   current.waitingListEnabled=event.waitingListEnabled!==false;current.signupRosterVisibility=event.signupRosterVisibility??'VISIBLE';
@@ -34,10 +35,14 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
   });
   let playerPolicy=previousPolicy;
   if(changed.includes('warmupPolicy')){
+   if(proposed.warmupPolicy?.pairingPolicy!==undefined&&proposed.warmupPolicy.pairingPolicy!==event.warmupPairingPolicy)
+    throw new HttpsError('failed-precondition','Existing Events retain their original Warmup pairing policy.');
    try{playerPolicy=resolvePlayerWarmupPolicy(proposed.warmupPolicy??{});}catch(error){throw new HttpsError('invalid-argument',(error as Error).message);}
    if(!previousPolicy&&event.warmupPolicy&&(event.warmupSchedule||state.battles.some(b=>b.match.scoringSnapshot?.rules?.act==='WARMUP')))
     throw new HttpsError('failed-precondition','Existing Warmup pairings retain their original Event model.');
   }
+  if(event.warmupPairingPolicy&&proposed.includeWarmup&&!playerPolicy)
+   throw new HttpsError('failed-precondition','Choose a player Warmup mode for this Event.');
   if(playerPolicy&&changed.includes('warmupGameConfig')&&!changed.includes('warmupPolicy'))
    throw new HttpsError('invalid-argument','Edit the announced Warmup options together.');
   const patch:Record<string,any>={};

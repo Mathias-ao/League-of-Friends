@@ -3,6 +3,7 @@ import {validateEventGameSettings} from './eventGameSettings.js';
 import {DEFAULT_POWER_RATING_CONFIG} from './powerRatingEngine.js';
 
 export const PLAYER_WARMUP_MODEL = 'AOF_PLAYER_WARMUPS_V1';
+export const EXCLUSIVE_ORDINARY_WARMUP = 'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1';
 export const BEST_WARMUP_POLICY = 'AOF_BEST_WARMUP_V1';
 export type WarmupMode = 'RIGID' | 'SEMI_OPEN' | 'SPECIAL';
 const fixedSizes = {ONE_V_ONE: 1, TWO_V_TWO: 2, THREE_V_THREE: 3, FOUR_V_FOUR: 4} as const;
@@ -14,6 +15,7 @@ interface WarmupOptionInput {
 }
 export interface PlayerWarmupPolicyInput extends WarmupOptionInput {
   mode?: WarmupMode;
+  pairingPolicy?: typeof EXCLUSIVE_ORDINARY_WARMUP;
   formats?: WarmupOptionInput[];
 }
 export interface WarmupOption {
@@ -23,7 +25,10 @@ export interface WarmupOption {
 }
 
 export function resolvePlayerWarmupPolicy(input: PlayerWarmupPolicyInput) {
-  const {mode} = input;
+  const {mode, pairingPolicy} = input;
+  if (pairingPolicy !== undefined && pairingPolicy !== EXCLUSIVE_ORDINARY_WARMUP) {
+    throw Error('Unknown Warmup pairing policy.');
+  }
   if (mode !== 'RIGID' && mode !== 'SEMI_OPEN' && mode !== 'SPECIAL') {
     throw Error('Choose a Warmup mode.');
   }
@@ -49,6 +54,25 @@ export function resolvePlayerWarmupPolicy(input: PlayerWarmupPolicyInput) {
     throw Error('Each Warmup option needs a distinct name.');
   }
   return {modelVersion: PLAYER_WARMUP_MODEL, mode, scoringPolicy: BEST_WARMUP_POLICY, gameConfig: formats[0].gameConfig, formats};
+}
+
+export function exclusiveOrdinaryWarmup(event: {
+  warmupPairingPolicy?: unknown;
+  warmupPolicy?: {mode?: unknown};
+}): boolean {
+  return event.warmupPairingPolicy === EXCLUSIVE_ORDINARY_WARMUP &&
+    (event.warmupPolicy?.mode === 'RIGID' || event.warmupPolicy?.mode === 'SEMI_OPEN');
+}
+
+export function projectWarmupChallengeStatus(
+  challenge: {status?: string; pairingPolicy?: unknown; challengerPlayerId?: string; resolvedBy?: string},
+  viewerId: string,
+): string | undefined {
+  if (challenge.pairingPolicy === EXCLUSIVE_ORDINARY_WARMUP && challenge.status === 'DECLINED' &&
+    viewerId !== challenge.challengerPlayerId && viewerId !== challenge.resolvedBy) {
+    return 'WITHDRAWN';
+  }
+  return challenge.status;
 }
 
 export function warmupParticipants(format: WarmupFormat, chooserId: string, opponentId: string,

@@ -57,9 +57,22 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Rules combine with OR; explicitly exclude authLinks from this grant.
+    // Invitations contain private correspondence. Callable read models authorize
+    // individual recipients and omit refusal details from other participants.
+    match /events/{eventId} {
+      allow read: if isAdmin();
+      allow write: if false;
+
+      match /{subcollection}/{document=**} {
+        allow read: if subcollection != 'warmupChallenges'
+          && subcollection != 'ordinaryWarmupReservations' && isAdmin();
+        allow write: if false;
+      }
+    }
+
+    // Rules combine with OR; keep Events on the narrower grant above.
     match /{collectionName}/{document=**} {
-      allow read: if collectionName != 'authLinks' && isAdmin();
+      allow read: if collectionName != 'authLinks' && collectionName != 'events' && isAdmin();
       allow write: if false;
     }
   }
