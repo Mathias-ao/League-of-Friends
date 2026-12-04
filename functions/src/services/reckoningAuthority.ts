@@ -100,7 +100,17 @@ export async function readFinalReckoning(tx: Transaction, event: Data, battle: D
   const cutoffMs = reckoningCutoff(match,true);
   const view = projectStoredReckoning({matchId:battle.id, roster, viewerPlayerId:'', authority, state, opened:!!authority,
     cutoffMs, nowMs});
-  return {view, eliminations:acceptedReckoningEliminations(view,[]), ref, state, cutoffMs};
+  const eliminations=acceptedReckoningEliminations(view,[]);
+  // The sealed record and current Battle stay the single authority. Future
+  // server-side history readers can use this binding without reading raw testimony.
+  const qualifiedHistory=eliminations.map(credit=>{
+    const sealed=state?.sealed?.find((row:Data)=>row.playerId===credit.fallenPlayerId);
+    return {...credit,eventId:match.eventId,seasonId:match.seasonId,officialWinnerIds:authority!.winners,
+      victimSurvival:'FALLEN' as const,qualification:'QUALIFIED' as const,testimonyMethod:'AUTHENTICATED_VICTIM_TESTIMONY_V1' as const,
+      sealedAt:sealed?.sealedAt??null,testimonyRecordId:ref.id,termsDigest:match.eventEconomyTerms.agreement.digest,
+      policyFingerprint:match.eventEconomyTerms.policyFingerprint};
+  });
+  return {view,eliminations,qualifiedHistory,ref,state,cutoffMs};
 }
 
 export async function advanceFinalReckoning(matchId: string, nowMs = Date.now(), queuedRef?: FirebaseFirestore.DocumentReference) {

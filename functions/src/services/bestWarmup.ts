@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {POINT_UNITS} from '../engines/seasonPoints.js';
-import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
+import {currentBoundGameOutcome,currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {BEST_WARMUP_POLICY} from '../engines/eventWarmupChallenge.js';
 
 export {BEST_WARMUP_POLICY};
@@ -22,8 +22,16 @@ export function warmupCandidate(matchId:string,gameId:string,match:any,game:any,
   const reviewedSpecial=match.warmupChallenge?.mode==='SPECIAL'&&!game.recordingResultBinding&&
     ['ADMIN_RESOLVED','ADMIN_CORRECTED'].includes(outcome.source);
   if(!recorded&&!reviewedSpecial)return null;
-  return {matchId,playerIds:match.participants.map((p:any)=>p.playerId),winnerIds:outcome.winnerPlayerIds as string[],
-    revision:match.canonicalResult.revision as number,sourceHash:recorded?hash:`reviewed:${game.canonicalResult.revision}`};
+  const mercenary=match.mercenary as {mercenaryPlayerId:string;formalMatchId:string}|undefined;
+  const playerIds:string[]=match.participants.map((p:{playerId:string})=>p.playerId);
+  const mapped:string[]=Array.isArray(source?.playerMapping)?source.playerMapping.map((p:{playerId:string})=>p.playerId):[];
+  const genuine=recorded&&game.canonicalResult?.revision===match.canonicalResult.revision&&mapped.length===playerIds.length&&
+    new Set(mapped).size===playerIds.length&&mapped.every(id=>playerIds.includes(id))&&
+    currentBoundGameOutcome(game,match,source).qualification==='OFFICIAL';
+  if(mercenary&&!genuine)return null;
+  return {matchId,playerIds,winnerIds:outcome.winnerPlayerIds as string[],genuine,
+    revision:match.canonicalResult.revision as number,sourceHash:(recorded?hash:`reviewed:${game.canonicalResult.revision}`) as string,
+    ...(mercenary?{mercenary}:{})};
 }
 
 export function desiredChallengeGold(match:any,candidate:ReturnType<typeof warmupCandidate>) {
@@ -32,10 +40,17 @@ export function desiredChallengeGold(match:any,candidate:ReturnType<typeof warmu
     challenge.completionGold>0&&challenge.completionGold<=3?challenge.completionGold as number:0;
 }
 
-export function selectBestWarmups(candidates:Array<{matchId:string;playerIds:string[];winnerIds:string[];revision:number;sourceHash:string}>) {
+type Candidate={matchId:string;playerIds:string[];winnerIds:string[];revision:number;sourceHash:string;genuine?:boolean;
+  mercenary?:{mercenaryPlayerId:string;formalMatchId:string}};
+export function selectBestWarmups(candidates:Candidate[]) {
   const selected=new Map<string,{matchId:string;win:boolean;revision:number;sourceHash:string}>();
-  for(const match of [...candidates].sort((a,b)=>a.matchId.localeCompare(b.matchId)))for(const id of match.playerIds) {
+  const byMatch=new Map(candidates.map(candidate=>[candidate.matchId,candidate]));
+  for(const match of [...candidates].sort((a,b)=>Number(!!a.mercenary)-Number(!!b.mercenary)||a.matchId.localeCompare(b.matchId)))for(const id of match.playerIds) {
     const win=match.winnerIds.includes(id),old=selected.get(id);
+    if(match.mercenary?.mercenaryPlayerId===id){
+      const formal=byMatch.get(match.mercenary.formalMatchId);
+      if(!win||!formal?.genuine||formal.mercenary||!formal.playerIds.includes(id)||formal.winnerIds.includes(id))continue;
+    }
     if(!old||win&&!old.win)selected.set(id,{matchId:match.matchId,win,revision:match.revision,sourceHash:match.sourceHash});
   }
   return selected;

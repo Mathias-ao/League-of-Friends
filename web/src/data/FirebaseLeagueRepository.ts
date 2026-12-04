@@ -90,6 +90,9 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   async challengeEventWarmup(eventId:string,requestId:string,selection:import('../domain/eventAdministration').EventWarmupChallengeInput){
     await this.call('createEventWarmupChallenge',{eventId,requestId,...selection});
   }
+  async manageMercenaryWarmup(eventId:string,input:Parameters<NonNullable<LeagueRepository['manageMercenaryWarmup']>>[1]){
+    await this.call('manageMercenaryWarmup',{eventId,...input});
+  }
   async respondEventWarmup(eventId:string,challengeId:string,response:'ACCEPT'|'DECLINE'){
     await this.call('respondToEventWarmupChallenge',{eventId,challengeId,response});
   }

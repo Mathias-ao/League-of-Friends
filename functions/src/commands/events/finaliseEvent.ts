@@ -42,7 +42,8 @@ export const adminResolveUnplayedEventMatch=onCall(callableOptions,async request
       const challenge=invitation.data();
       if(challenge?.pairingPolicy!==EXCLUSIVE_ORDINARY_WARMUP||challenge.matchId!==matchId||challenge.status!=='ACCEPTED')
         throw new HttpsError('failed-precondition','This Warmup reservation needs review.');
-      release=await readOrdinaryWarmupRelease(tx,event.ref,match.seasonId,challenge.participantIds,invitation.id,matchId);
+      release=await readOrdinaryWarmupRelease(tx,event.ref,match.seasonId,
+        challenge.mercenary?[challenge.guestPlayerId]:challenge.participantIds,invitation.id,matchId);
     }
     const battle=await readBattleProtection(snap,async (query,cap)=>{
       const rows=await tx.get(query.limit(cap+1));

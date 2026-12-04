@@ -138,7 +138,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
           const winners=battleWinners(match),state=match.playOpensAt&&Date.parse(match.playOpensAt)>now&&match.status==='READY'?'Opens soon':battleStatus(match);
           const actionable=mine(match)&&['READY','ACTIVE','AWAITING_CONFIRMATION'].includes(match.status);
           return <button className={'event-pairing '+(actionable?'is-yours':'')} data-personal={mine(match)||undefined} key={match.matchId} onClick={()=>openMatch(match.matchId)}>
-            <div className="event-battle-meta"><span>{formatName(match.format)}</span><span>{actionable&&<b>Your Battle · </b>}{state}</span></div>
+            <div className="event-battle-meta"><span>{match.mercenary?'Mercenary · ':''}{formatName(match.format)}</span><span>{actionable&&<b>Your Battle · </b>}{state}</span></div>
             <div className="event-duel-players">{match.aiOpponent&&<span>AI · {match.aiOpponent.difficulty}</span>}{match.participants.map(player=><span key={player.playerId}><Avatar player={player}/><strong>{player.steamName}</strong></span>)}</div>
             {!!winners.length&&<strong className="event-battle-winner">{winners.join(' & ')} won</strong>}
             <span className="event-battle-link">Open Battle<ArrowRight size={15}/></span>

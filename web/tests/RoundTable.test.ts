@@ -56,6 +56,32 @@ async function mounted(repository:Partial<LeagueRepository>={}){
   }};
 }
 
+test('Mercenary offers use private correspondence and consent stays pending Council authorization',async()=>{
+  const actions:Parameters<NonNullable<LeagueRepository['manageMercenaryWarmup']>>[]=[];
+  const ctx=await mounted({manageMercenaryWarmup:async(...args)=>{actions.push(args);}});
+  try{
+    const data=event();
+    Object.assign(data.warmup!,{pairingPolicy:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1',viewerHasOrdinaryWarmup:true,
+      mercenaryOpponents:[baron]});
+    await ctx.paint(data);
+    await ctx.click(document.querySelector(cardSelector('Baron')));
+    await ctx.click(ctx.button('Offer Mercenary service'));
+    assert.equal(actions[0][1].action,'OFFER');
+    assert.equal(actions[0][1].assistedPlayerId,'b');
+    const row={...invitation('Merc','PENDING'),mercenary:true,option:data.warmup!.formats![0],acceptedPlayerIds:['b']};
+    data.warmup!.challenges=[row];
+    await ctx.paint(data);
+    await ctx.click(document.querySelector('.round-table-letters button'));
+    await ctx.click(ctx.button('Consent to Mercenary Match'));
+    assert.deepEqual(actions[1],['E1',{action:'CONSENT',challengeId:'Merc'}]);
+    row.status='AWAITING_AUTHORIZATION';
+    await ctx.paint(data);
+    assert.match(document.body.textContent!,/Awaiting Emperor authorization/);
+    await ctx.click(document.querySelector('.round-table-letters button'));
+    assert.equal(ctx.button('Open Battle'),undefined);
+  }finally{await ctx.close();}
+});
+
 test('Round Table seats open players, propose a complete lineup and preserve the request ID across retries',async()=>{
   const submissions:Parameters<NonNullable<LeagueRepository['challengeEventWarmup']>>[]=[];
   const ctx=await mounted({challengeEventWarmup:async(...args)=>{

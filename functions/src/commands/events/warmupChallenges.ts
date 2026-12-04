@@ -50,7 +50,7 @@ export const respondToWarmupGuest=onCall(callableOptions,async request=>{
   return db.runTransaction(async tx=>{
     const ref=db.collection('events').doc(eventId),inviteRef=ref.collection('warmupChallenges').doc(challengeId);
     const [snap,inviteSnap]=await Promise.all([tx.get(ref),tx.get(inviteRef)]),event=snap.data(),invite=inviteSnap.data(),now=Timestamp.now();
-    if(!event||!invite||invite.guestPlayerId!==actor.playerId)throw new HttpsError('permission-denied','This invitation belongs to another player.');
+    if(!event||!invite||invite.mercenary||invite.guestPlayerId!==actor.playerId)throw new HttpsError('permission-denied','This invitation belongs to another player.');
     if(invite.status==='ACCEPTED')return {success:true,matchId:invite.matchId,alreadyAccepted:true};
     if(!['PUBLISHED','ACTIVE'].includes(event.status)||invite.status!=='PENDING'||!['GUEST_PENDING','ADMIN_REVIEW'].includes(event.warmupSchedule?.status)||now.toMillis()>=invite.deadlineAt.toMillis())throw new HttpsError('failed-precondition','This invitation is closed.');
     const ids=[invite.challengerPlayerId,actor.playerId];
@@ -76,7 +76,7 @@ export const adminReplaceWarmupOpponent=onCall(callableOptions,async request=>{
   if([matchId,withdrawnPlayerId,replacementPlayerId].some(id=>typeof id!=='string'||!id||id.includes('/'))||typeof reason!=='string'||reason.trim().length<8||reason.length>1000)throw new HttpsError('invalid-argument','Choose the unplayed pairing, replacement and reason.');
   return db.runTransaction(async tx=>{
     const oldRef=db.collection('matches').doc(matchId),match=(await tx.get(oldRef)).data();
-    if(match?.opponentKind==='AI'||match?.scoringSnapshot?.rules?.act!=='WARMUP'||match.participants?.length!==2||match.canonicalResult||match.replacementMatchId||!['READY','CANCELLED'].includes(match.status))throw new HttpsError('failed-precondition','Only an unreplaced, unplayed human warm-up can be replaced.');
+    if(match?.mercenary||match?.opponentKind==='AI'||match?.scoringSnapshot?.rules?.act!=='WARMUP'||match.participants?.length!==2||match.canonicalResult||match.replacementMatchId||!['READY','CANCELLED'].includes(match.status))throw new HttpsError('failed-precondition','Only an unreplaced, unplayed ordinary human warm-up can be replaced.');
     const survivor=match.participants.find((p:any)=>p.playerId!==withdrawnPlayerId)?.playerId;
     if(!survivor||!match.participants.some((p:any)=>p.playerId===withdrawnPlayerId)||[survivor,withdrawnPlayerId].includes(replacementPlayerId))throw new HttpsError('invalid-argument','Choose a different replacement opponent.');
     const ref=db.collection('events').doc(match.eventId);

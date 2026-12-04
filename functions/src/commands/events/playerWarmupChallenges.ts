@@ -14,7 +14,7 @@ import {readOrdinaryReservations,readOrdinaryWarmupRelease} from '../../services
 import {warmupWindow} from '../../services/eventTiming.js';
 import {writeWarmup} from '../../services/warmupLifecycle.js';
 
-function openWindow(event: FirebaseFirestore.DocumentData|undefined, now: Timestamp) {
+export function openWindow(event: FirebaseFirestore.DocumentData|undefined, now: Timestamp) {
   if (!event || !['PUBLISHED','ACTIVE'].includes(event.status) || event.warmupEnabled === false ||
     event.warmupPolicy?.modelVersion !== PLAYER_WARMUP_MODEL || event.finalisedAt || event.completedAt) {
     throw new HttpsError('failed-precondition','Challenges require an open Event with player Warmups.');
@@ -26,7 +26,7 @@ function openWindow(event: FirebaseFirestore.DocumentData|undefined, now: Timest
   return window;
 }
 
-async function checkActor(tx: Transaction, actor: AuthenticatedPlayer) {
+export async function checkActor(tx: Transaction, actor: AuthenticatedPlayer) {
   const [link, player] = await Promise.all([
     tx.get(db.collection('authLinks').doc(actor.authUid)),
     tx.get(db.collection('players').doc(actor.playerId)),
@@ -36,7 +36,7 @@ async function checkActor(tx: Transaction, actor: AuthenticatedPlayer) {
   }
 }
 
-async function readRoster(tx: Transaction, ref: FirebaseFirestore.DocumentReference, seasonId: string, ids: string[]) {
+export async function readRoster(tx: Transaction, ref: FirebaseFirestore.DocumentReference, seasonId: string, ids: string[]) {
   return Promise.all(ids.map(async id => {
     const [player, signup, entry, slot] = await Promise.all([
       tx.get(db.collection('players').doc(id)),
@@ -138,7 +138,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
     const ref = db.collection('events').doc(eventId), invite = ref.collection('warmupChallenges').doc(challengeId);
     const [snapshot, invitation] = await Promise.all([tx.get(ref),tx.get(invite),checkActor(tx,actor)]);
     const challenge = invitation.data(), event = snapshot.data();
-    if (challenge?.modelVersion !== PLAYER_WARMUP_MODEL || !challenge.participantIds.includes(actor.playerId)) {
+    if (challenge?.modelVersion !== PLAYER_WARMUP_MODEL || challenge.mercenary || !challenge.participantIds.includes(actor.playerId)) {
       throw new HttpsError('not-found','This invitation is unavailable.');
     }
     if (challenge.status !== 'PENDING') return {challengeId,status:projectWarmupChallengeStatus(challenge,actor.playerId),matchId:challenge.matchId??null};
@@ -219,8 +219,9 @@ export const cancelEventWarmupBattle = onCall<{eventId:string;challengeId:string
     }
     const battle = await tx.get(db.collection('matches').doc(challenge.matchId));
     if (battle.data()?.warmupChallenge?.challengeId !== challengeId) throw new HttpsError('failed-precondition','This Warmup needs review.');
+    const releaseIds = challenge.mercenary ? [challenge.guestPlayerId] : challenge.participantIds;
     const release = challenge.pairingPolicy === EXCLUSIVE_ORDINARY_WARMUP && challenge.mode !== 'SPECIAL'
-      ? await readOrdinaryWarmupRelease(tx,ref,event.data()!.seasonId,challenge.participantIds,challengeId,challenge.matchId) : null;
+      ? await readOrdinaryWarmupRelease(tx,ref,event.data()!.seasonId,releaseIds,challengeId,challenge.matchId) : null;
     const protection = await readBattleProtection(battle,async (query,cap) => {
       const rows = await tx.get(query.limit(cap+1));
       if (rows.size > cap) throw new HttpsError('failed-precondition','This Warmup retains history and needs review.');

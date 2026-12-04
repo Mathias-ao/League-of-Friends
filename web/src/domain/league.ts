@@ -57,7 +57,7 @@ export class LeagueEvent {
     return !e.officialMatchIds?.length&&['PUBLISHED','ACTIVE'].includes(e.status)&&e.viewer?.rsvp==='YES'&&e.viewer.signupState==='CONFIRMED'&&e.viewer.attendanceStatus!=='CHECKED_IN'&&!!e.checkInOpensAt&&Date.parse(e.checkInOpensAt)<=now&&(!e.checkInClosesAt||Date.parse(e.checkInClosesAt)>now);
   }
 }
-export interface MatchRecord {warmupMode?:EventWarmupMode|null;finalReckoning?:boolean;officialWinningPlayerIds?:string[]|null;replacementMatchId?:string|null;warmupScoringPolicy?:string|null;warmupCountedPlayerIds?:string[];processingState?:string|null;
+export interface MatchRecord {warmupMode?:EventWarmupMode|null;mercenary?:boolean;finalReckoning?:boolean;officialWinningPlayerIds?:string[]|null;replacementMatchId?:string|null;warmupScoringPolicy?:string|null;warmupCountedPlayerIds?:string[];processingState?:string|null;
   opponentKind?:string;aiOpponent?:{difficulty:string};aiParticipation?:{state:string};playOpensAt?:string|null;playClosesAt?:string|null;scoringAct?:string|null;scoringRules?:Record<string,unknown>|null;scoringState?:string|null;scoringBreakdown?:Array<{playerId:string;matchCompletion:number;matchWin:number;placement:number;emperor:number;placementState:string}>;matchId:string;eventId?:string|null;seasonId?:string|null;format:string|null;status:string;draftRequired?:boolean;completedAt?:string|null;seriesRule?:{maxGames:number;gamesRequiredToWin:number};participants:(PlayerRecord&{team?:number|null;slot?:number})[];result?:{winningPlayerIds?:string[];revision?:number;winners?:PlayerRecord[]}|null;}
 export interface CivilizationDraftTurnRecord {index:number;playerId:string;team:number|null;slot:number;status:'PENDING'|'COMPLETED';civilization:string|null;}
 export interface CivilizationDraftSelectionRecord {turnIndex:number;playerId:string;team:number|null;civilization:string;}
@@ -144,10 +144,12 @@ export interface RetainedSpecialReview {uploadId:string;sha256:string;submission
 export interface GameRecord {officialWinningPlayerIds?:string[]|null;activeResultDisputeId?:string|null;outcomeQualification?:{state:string;reason?:string|null};timingReviewRequests?:{requiresTimingReview?:boolean;reviewRevision?:string;submissionId:string;submittedBy:PlayerRecord;outcome:Record<string,unknown>|null}[];retainedReview?:{uploadId:string;fileName:string}|null;gameId:string;gameNumber:number;status:string;viewerSubmission?:PendingGameResultClaim|null;confirmationRequests?:PendingGameResultClaim[];players:(PlayerRecord&{team?:number|null;slot?:number;civilization?:string|null})[];draftRequired?:boolean;draft?:CivilizationDraftRecord|null;result:{revision:number;winningPlayerIds:string[]}|null;resultDisputeOpen:boolean;replay?:{placementReason?:string|null;rawStatsState?:string|null;analysisState?:string|null;statisticsId?:string|null;statisticsState?:string|null;statisticsRevision?:number|null;statisticsDelivery?:'LEGACY'|'NATIVE_BOUNDED_V1';nativeSocialRecordAvailable?:boolean;nativePlayerMapping?:Array<{playerId:string;replaySlot:number}>|null};}
 export interface MatchDetail {match:MatchRecord;games:GameRecord[];viewer:{playerId:string;isParticipant:boolean};}
 export interface EventWarmupInvitation {
+  mercenary?:boolean;
   challengeId:string;status:string;challengerName?:string;guestName?:string;challengerPlayerId:string;guestPlayerId:string;deadlineAt:string|null;
   participantIds?:string[];acceptedPlayerIds?:string[];cancellationPlayerIds?:string[];matchId?:string|null;formatIndex?:number;option?:EventWarmupOption|null;
 }
 export interface EventWarmupDetail {
+  mercenaryOpponents?:PlayerRecord[];mercenaryCouncil?:boolean;
   configured:boolean;mode?:EventWarmupMode|null;formats?:EventWarmupOption[];challengeOpen?:boolean;eligibleOpponents?:PlayerRecord[];
   schedule:{status:string;unpairedPlayerId:string|null}|null;aiDifficulty:string|null;map:string|null;guestAcceptanceDeadlineAt:string|null;
   eligibleGuests:PlayerRecord[];replacementGuests?:PlayerRecord[];challenges:EventWarmupInvitation[];isGuest:boolean;
@@ -264,6 +266,8 @@ export interface LeagueRepository {
   resolveUnpairedWarmup?(eventId:string,reason:string):Promise<void>;
   configureWarmups?(eventId:string,map:string,aiDifficulty:string):Promise<void>;
   challengeEventWarmup?(eventId:string,requestId:string,selection:EventWarmupChallengeInput):Promise<void>;
+  manageMercenaryWarmup?(eventId:string,input:{action:'OFFER'|'CONSENT'|'DECLINE'|'AUTHORIZE';requestId?:string;
+    assistedPlayerId?:string;challengeId?:string}):Promise<void>;
   respondEventWarmup?(eventId:string,challengeId:string,response:'ACCEPT'|'DECLINE'):Promise<void>;
   cancelEventWarmup?(eventId:string,challengeId:string):Promise<void>;
   challengeGuest?(eventId:string,guestPlayerId:string):Promise<void>;

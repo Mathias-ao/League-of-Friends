@@ -10,6 +10,10 @@ import {PLAYER_WARMUP_MODEL,type WarmupMode,type WarmupOption} from '../engines/
 import type {MatchParticipant} from '../domain/types.js';
 
 export const WARMUP_LIFECYCLE_VERSION='AOF_WARMUP_LIFECYCLE_V1';
+export interface MercenaryBattleBinding {
+  mercenaryPlayerId:string; assistedPlayerId:string; formalMatchId:string; formalRevision:number; formalSourceHash:string;
+  authorisedBy:string; authorisedAt:Timestamp;
+}
 const hash=(seed:string,id:string)=>createHash('sha256').update(seed+':'+id).digest('hex');
 export function drawWarmups(ids:string[],seed:string) {
   if(new Set(ids).size!==ids.length)throw new Error('Duplicate warm-up player.');
@@ -21,7 +25,8 @@ export function drawWarmups(ids:string[],seed:string) {
 }
 /** All reads and scoring-slot checks are the caller's transaction responsibility. */
 export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,ids:string[],matchId:string,now:Timestamp,ai=false,emperorPlayerId:string|null=null,transferIds:string[]=[],extraIds:string[]=[],challenge?:{
-  id:string; mode:WarmupMode; option:WarmupOption; participants:MatchParticipant[]; chooserPlayerId:string; completionGold:number; economyTerms?:OperationalTerms|null;
+  id:string; mode:WarmupMode; option:WarmupOption; participants:MatchParticipant[]; chooserPlayerId:string;
+  completionGold:number; economyTerms?:OperationalTerms|null; mercenary?:MercenaryBattleBinding;
 }) {
   const window=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt);
   const gameConfig={...(challenge?.option.gameConfig??event.warmupPolicy.gameConfig),
@@ -40,6 +45,7 @@ export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,
     scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:gameConfig.diplomacyEnabled,placementPolicy:'NONE',emperorPlayerId:null}),
     aiScoringPolicy:ai?'AOF_AI_WARMUP_PARTICIPATION_V1':null,goldRewardSnapshot:ai?{matchCompletion:0,matchWin:0}:challenge?.economyTerms?ZERO_EVENT_BATTLE_GOLD:event.goldRewardSnapshot,
     ...(challenge?.economyTerms?{eventEconomyTerms:challenge.economyTerms}:{}),
+    ...(challenge?.mercenary?{mercenary:challenge.mercenary}:{}),
     pairingOrigin:challenge?'PLAYER_AGREEMENT':'ASSIGNED',canonicalResult:null,playOpensAt:window.opensAt,playClosesAt:window.closesAt,
     timingPolicy:challenge?PLAYER_WARMUP_MODEL:WARMUP_LIFECYCLE_VERSION,
     createdAt:now,updatedAt:now,completedAt:null});

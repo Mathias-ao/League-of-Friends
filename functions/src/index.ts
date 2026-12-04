@@ -127,3 +127,4 @@ export {getBattleReckoning,submitBattleReckoning,requestBattleReckoningReview,re
   getBattleReckoningReviews} from './commands/events/battleReckoning.js';
 export {reconcileEventGoldOnReckoning,reconcileEventGoldOnBye} from './triggers/seasonPoints.js';
 export {getWarmupByeReviews,reviewWarmupBye} from './commands/events/reviewWarmupBye.js';
+export {manageMercenaryWarmup} from './commands/events/mercenaryWarmups.js';

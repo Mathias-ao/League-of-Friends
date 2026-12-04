@@ -2,7 +2,8 @@ import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, eventGoldSlotKey, eventMain
   type ProposedEventGold } from './eventEconomy.js';
 
 const GOLD_COMPONENTS = ['WARMUP_COMPLETION', 'WARMUP_VICTORY', 'IMPERIAL_PARTICIPATION',
-  'STREAK_BREAK', 'MAIN_SERVICE', 'BYE', 'MAIN_VICTORY', 'MAIN_IMPERIAL_VICTORY', 'FFA_ELIMINATION', 'FFA_IMPERIAL'] as const;
+  'STREAK_BREAK', 'MAIN_SERVICE', 'BYE', 'MAIN_VICTORY', 'MAIN_IMPERIAL_VICTORY', 'FFA_ELIMINATION', 'FFA_IMPERIAL',
+  'MERCENARY_SERVICE'] as const;
 const ORDINARY_COMPONENTS: readonly EventGoldComponent[] = ['WARMUP_COMPLETION', 'WARMUP_VICTORY',
   'IMPERIAL_PARTICIPATION', 'STREAK_BREAK'];
 const identifier = (value: string): boolean => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
@@ -53,6 +54,7 @@ function address(key: string, eventId: string, playerId: string, component: Even
     throw new Error('Invalid Event Gold entitlement.');
   }
   if ((fallenPlayerId && !elimination) ||
+    (component === 'MERCENARY_SERVICE' && !matchId) ||
     (matchId && (component === 'MAIN_SERVICE' || component === 'BYE'))) throw new Error('Invalid Event Gold entitlement.');
   return JSON.stringify([key, eventId, playerId, component, matchId ?? null, fallenPlayerId ?? null]);
 }
