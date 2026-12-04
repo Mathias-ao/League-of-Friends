@@ -138,9 +138,12 @@ export type OccurrenceComparison='BEFORE'|'AFTER'|'UNKNOWN'|'CONFLICT';
 /** Transitive strict proof, including attested before edges. No total ranking is stored.
  * Inconsistent intervals, cycles and equal boundaries are deliberately not sorted. */
 export function compareOccurrence(a:string,b:string,all:OccurrenceBattle[]):OccurrenceComparison{
- if(a===b)return 'UNKNOWN';
+ return createOccurrenceComparator(all)(a,b);
+}
+
+/** Batch readers reuse the same proof graph for their comparisons. */
+export function createOccurrenceComparator(all:readonly OccurrenceBattle[]){
  const proven=new Map(all.map(x=>[x.battleId,verifiedOccurrence(x)]));
- if(!proven.get(a)||!proven.get(b))return 'UNKNOWN';
  const ids=[...proven.keys()].filter(k=>proven.get(k));
  const edges=new Map(ids.map(k=>[k,new Set<string>()]));
  for(const x of ids)for(const y of ids){
@@ -174,7 +177,6 @@ export function compareOccurrence(a:string,b:string,all:OccurrenceBattle[]):Occu
   }
  };
  for(const id of ids)if(!discovered.has(id))visit(id);
- if(contaminated.has(a)||contaminated.has(b))return 'CONFLICT';
  const reach=(from:string,to:string)=>{
   const seen=new Set<string>(),queue=[from];
   while(queue.length){const head=queue.shift()!;for(const next of edges.get(head)??[]){
@@ -182,8 +184,12 @@ export function compareOccurrence(a:string,b:string,all:OccurrenceBattle[]):Occu
     if(next===to)return true;if(!seen.has(next)){seen.add(next);queue.push(next);}
   }}return false;
  };
- const ab=reach(a,b),ba=reach(b,a);
- return ab&&ba?'CONFLICT':ab?'BEFORE':ba?'AFTER':'UNKNOWN';
+ return (a:string,b:string):OccurrenceComparison=>{
+  if(a===b||!proven.get(a)||!proven.get(b))return 'UNKNOWN';
+  if(contaminated.has(a)||contaminated.has(b))return 'CONFLICT';
+  const ab=reach(a,b),ba=reach(b,a);
+  return ab&&ba?'CONFLICT':ab?'BEFORE':ba?'AFTER':'UNKNOWN';
+ };
 }
 /** First third distinct *official* canonical 1v1 Battle loss only, never an offer.
  * Missing source/result/relative order is not evidence of a non-loss. */

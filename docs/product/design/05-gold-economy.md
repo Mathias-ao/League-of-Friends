@@ -17,7 +17,7 @@ Ordinary 1v1 and team Battles in Warmup and the Main Event count. Paid handicap 
 
 Track each Retainer separately using current canonical Battle outcomes and source-verified chronology. Each Battle contributes one result per Retainer, including a multi-Game Battle. An unresolved result or order cannot prove a consecutive run. Use the configured thresholds once an independently eligible bounty breaks a verified winning streak.
 
-Team bounty distribution, Main Event bounty eligibility and the effect of Season boundaries on streaks remain open. Eligibility to build or end a streak does not determine who receives Gold.
+Winning streaks persist across official Seasons. Eligible breaking victories in Warmup and the Main Event pay the full configured bounty in ordinary 1v1. In team Battles, each eligible victorious teammate earns half the configured bounty for each defeated opponent whose qualifying streak ends. The multiplier is explicitly configured at 0.5. Existing agreed terms govern settlement and corrections. Development and staging results stay outside official chronology.
 
 ## Treasury
 Show earned, settled and unresolved rewards, with an Event-specific breakdown in The Imperial Verdict.

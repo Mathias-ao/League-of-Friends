@@ -63,3 +63,16 @@ test('config-only change affects later quotes and keeps signed historical payout
     sourceHash: 'b'.repeat(64), resultRevision: 2 };
   assert.equal(proposeOrdinaryWarmupAwards(oldTerms, result)[0].gold, first.policy.warmupCompletion);
 });
+
+
+test('team streak multiplier is explicit and preserves whole Gold accounting',()=>{
+  const balance=loadEventEconomyBalance();
+  assert.equal(balance.teamStreakPayoutMultiplier,0.5);
+  const {version,fingerprint,...raw}=balance;
+  assert.throws(()=>prepareEventEconomyBalance({...raw,teamStreakPayoutMultiplier:0.6}),/0.5/);
+  const streak=raw.policy.streak.map((row,index)=>index===0?{...row,gold:row.gold+1}:row);
+  assert.throws(()=>prepareEventEconomyBalance({...raw,policy:{...raw.policy,streak}}),/even whole-Gold/);
+  const legacy={...raw};delete legacy.teamStreakPayoutMultiplier;
+  const legacyBalance=prepareEventEconomyBalance(legacy);
+  assert.equal(verifyEventEconomyBalanceSnapshot(legacyBalance).fingerprint,legacyBalance.fingerprint);
+});

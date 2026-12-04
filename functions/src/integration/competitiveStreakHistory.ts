@@ -1,7 +1,7 @@
 import {eventEconomyDigest,extendVerifiedStreak,proposeVerifiedDuelStreakBreak,type CompetitiveWarmupTerms,
   type ProposedEventGold,type VerifiedStreakRun} from '../engines/eventEconomy.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
-import {compareOccurrence,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
+import {createOccurrenceComparator,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
 
 const formats=new Set(['ONE_V_ONE','TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR','ASYMMETRIC_TEAM']);
 const excludedStates=new Set(['PROPOSED','CANCELLED','VOID','SUPERSEDED']);
@@ -39,7 +39,7 @@ function qualify(battle:OccurrenceBattle){
 
 type QualifiedBattle=NonNullable<ReturnType<typeof qualify>>;
 export type WinningStreakHistory =
-  | {playerId:string;status:'PENDING';reason:'COVERAGE'|'CHRONOLOGY'|'SEASON_BOUNDARY'}
+  | {playerId:string;status:'PENDING';reason:'COVERAGE'|'CHRONOLOGY'}
   | {playerId:string;status:'VERIFIED';current:VerifiedStreakRun|null;breaks:StreakBreak[]};
 
 export interface StreakBreak {
@@ -48,11 +48,12 @@ export interface StreakBreak {
   defeatedPlayerId:string;
   winningPlayerIds:readonly string[];
   run:VerifiedStreakRun;
+  breakingEvidence:string;
 }
 
 /** Pass the complete server-read cohort, including potentially eligible
  * unresolved Battles. Chronology is checked per Retainer so unrelated gaps
- * do not contaminate their history. Season boundaries require a policy. */
+ * do not contaminate their history. The caller supplies all authorized Seasons. */
 export function evaluateCompetitiveStreakHistory(input:{
   battles:readonly OccurrenceBattle[];
   coverage:'COMPLETE'|'PENDING';
@@ -77,13 +78,13 @@ export function evaluateCompetitiveStreakHistory(input:{
   }
   const qualified=new Map(battles.map(b=>[b.battleId,qualify(b)]));
   // A Battle can prove precedence without contributing its result to a streak.
-  const witnesses=[...input.battles];
+  const compareWitnesses=createOccurrenceComparator(input.battles);
   const comparisons=new Map<string,'BEFORE'|'AFTER'|'UNKNOWN'|'CONFLICT'>();
   function compare(a:OccurrenceBattle,b:OccurrenceBattle){
     const key=JSON.stringify([a.battleId,b.battleId]);
     const cached=comparisons.get(key);
     if(cached)return cached;
-    const result=compareOccurrence(a.battleId,b.battleId,witnesses);
+    const result=compareWitnesses(a.battleId,b.battleId);
     comparisons.set(key,result);
     comparisons.set(JSON.stringify([b.battleId,a.battleId]),result==='BEFORE'?'AFTER':result==='AFTER'?'BEFORE':result);
     return result;
@@ -93,9 +94,6 @@ export function evaluateCompetitiveStreakHistory(input:{
   const players:WinningStreakHistory[]=[];
   for(const [playerId,history] of [...roster].sort(([first],[second])=>first.localeCompare(second))){
     if(!complete){players.push({playerId,status:'PENDING',reason:'COVERAGE'});continue;}
-    if(new Set(history.map(b=>b.match.seasonId)).size!==1){
-      players.push({playerId,status:'PENDING',reason:'SEASON_BOUNDARY'});continue;
-    }
     const missing=history.some(b=>!qualified.get(b.battleId));
     const unordered=!missing&&history.some((b,i)=>history.slice(0,i).some(other=>{
       const order=compare(b,other);
@@ -113,7 +111,7 @@ export function evaluateCompetitiveStreakHistory(input:{
         continue;
       }
       if(!current)continue;
-      breaks.push({battleId:battle.battleId,eventId:battle.match.eventId,defeatedPlayerId:playerId,winningPlayerIds:winners,run:current});
+      breaks.push({battleId:battle.battleId,eventId:battle.match.eventId,defeatedPlayerId:playerId,winningPlayerIds:winners,run:current,breakingEvidence:occurrenceEvidence});
       const terms=input.ordinaryWarmupTerms?.get(battle.battleId);
       if(terms&&battle.match.format==='ONE_V_ONE'&&battle.match.scoringSnapshot?.rules?.act==='WARMUP'){
         const proposed=proposeVerifiedDuelStreakBreak(terms,{

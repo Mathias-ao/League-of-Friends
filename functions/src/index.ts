@@ -84,7 +84,9 @@ export {rebuildStatisticsOnGameChange,rebuildStatisticsOnMatchChange,rebuildStat
 export {getPlayerSiteDirectory} from "./queries/getPlayerSiteDirectory.js";
 export {enterSeason} from "./commands/seasons/enterSeason.js";
 
-export {reconcileBestWarmupsOnMatch,reconcileSeasonPointsOnGameSource,reconcileSeasonPointsOnPlacementSource,reconcileOperationalGoldOnLegacyAward} from "./triggers/seasonPoints.js";
+export {reconcileBestWarmupsOnMatch,reconcileSeasonPointsOnGameSource,reconcileSeasonPointsOnPlacementSource,reconcileOperationalGoldOnLegacyAward,
+  reconcileStreakGoldOnOccurrence,reconcileStreakGoldOnPlan,reconcileStreakGoldOnGame,reconcileStreakGoldOnGameClaim,
+  reconcileStreakGoldOnSeason,reconcileStreakGoldOnEvent} from "./triggers/seasonPoints.js";
 
 export {adminConfirmMatchStarters} from "./commands/events/confirmMatchStarters.js";
 export {adminFinalizeMatchSeries} from "./commands/results/finalizeMatchSeries.js";
