@@ -27,6 +27,7 @@ interface MatchDetailInput {
 }
 
 interface MatchDocument {
+  mercenary?:unknown;
   warmupChallenge?:{mode?:string};
   warmupScoringPolicy?:string;
   opponentKind?:string;aiOpponent?:any;aiParticipation?:any;
@@ -254,6 +255,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       matchId,opponentKind:match.opponentKind??"HUMAN",aiOpponent:match.aiOpponent??null,aiParticipation:match.aiParticipation??null,
       warmupScoringPolicy:match.warmupScoringPolicy??null,
       warmupMode:match.warmupChallenge?.mode??null,
+      ...(match.mercenary?{mercenary:true}:{}),
       finalReckoning:match.format==='FFA'&&!!match.eventEconomyTerms?.agreement?.balance?.finalEventRewards&&
         match.seriesRule?.maxGames===1&&match.warmupChallenge?.mode!=='SPECIAL',
       warmupCountedPlayerIds:match.status==='COMPLETED'?warmupSelections.filter(s=>s.data().selected?.matchId===matchId&&s.data().selected?.revision===match.canonicalResult?.revision).map(s=>s.id):[],

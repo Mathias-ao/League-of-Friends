@@ -1,7 +1,7 @@
-import {Timestamp,type Transaction,type QueryDocumentSnapshot} from 'firebase-admin/firestore';
+import {Timestamp,type Transaction,type DocumentSnapshot} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {collections} from '../domain/collections.js';
-import {eventEconomyDigest, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup,
+import {eventEconomyDigest,eventGoldSlotKey, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup,
   type CompetitiveWarmupTerms,type ProposedEventGold,type RatingForBounty} from '../engines/eventEconomy.js';
 import {loadEventEconomyBalance, verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
 import {planEventGoldReconciliation,type EventGoldLedgerEntry,type EventGoldRevision} from '../engines/eventGoldReconciliation.js';
@@ -95,7 +95,7 @@ export function operationalMainTerms(input:{
   })};
 }
 
-async function currentGoldAuthority(tx:Transaction,row:QueryDocumentSnapshot,match:DocumentData) {
+export async function currentGoldAuthority(tx:Transaction,row:DocumentSnapshot,match:DocumentData) {
   const games=await tx.get(row.ref.collection('games'));
   const handles=await Promise.all(games.docs.map(async doc=>{
     const game=doc.data();
@@ -150,9 +150,26 @@ export async function reconcileOperationalEventGold(eventId:string) {
       if(!authority)continue;
       if(terms.kind==='ORDINARY_WARMUP'){
         if(!authority.replayHash||authority.participants.length!==2||authority.winnerIds.length!==1)continue;
-        desired.push(...proposeOrdinaryWarmupAwards(terms.agreement,{eventId,matchId:row.id,
+        const awards=proposeOrdinaryWarmupAwards(terms.agreement,{eventId,matchId:row.id,
           participants:[authority.participants[0],authority.participants[1]],winnerId:authority.winnerIds[0],
-          resultRevision:match.canonicalResult.revision,sourceHash:authority.replayHash}));
+          resultRevision:match.canonicalResult.revision,sourceHash:authority.replayHash});
+        if(!match.mercenary)desired.push(...awards);
+        else{
+          const {mercenaryPlayerId,assistedPlayerId}=match.mercenary;
+          const authorization=(await tx.get(eventRef.collection('warmupChallenges').doc(terms.agreement.pairingRevision))).data();
+          if(!balance.finalEventRewards||mercenaryPlayerId===assistedPlayerId||
+            !authority.participants.includes(mercenaryPlayerId)||!authority.participants.includes(assistedPlayerId)||
+            !authorization?.authorisedAt||authorization.status!=='ACCEPTED'||!authorization.mercenary||
+            authorization.matchId!==row.id||authorization.challengerPlayerId!==mercenaryPlayerId||
+            authorization.guestPlayerId!==assistedPlayerId||authorization.authorisedBy!==match.mercenary.authorisedBy||
+            authorization.economyTerms?.agreement?.digest!==terms.agreement.digest)continue;
+          desired.push(...awards.filter(award=>award.playerId===assistedPlayerId),{
+            key:eventGoldSlotKey(eventId,mercenaryPlayerId,'MERCENARY_SERVICE'),eventId,matchId:row.id,
+            playerId:mercenaryPlayerId,component:'MERCENARY_SERVICE',gold:balance.finalEventRewards.mercenaryService,
+            evidence:eventEconomyDigest([terms.agreement.digest,authority.sourceRevision,authorization.formalMatchId,
+              authorization.authorisedBy,authorization.authorisedAt.toMillis()]),
+          });
+        }
       } else if(terms.agreement.balance.fingerprint!==balance.fingerprint){
         throw new Error('Frozen Battle economy differs from the Event policy.');
       } else if(terms.kind==='MULTIPLAYER_WARMUP'){

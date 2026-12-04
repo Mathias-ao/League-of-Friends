@@ -4,9 +4,9 @@
 
 | State | Verified snapshot |
 |---|---|
-| Integrated gameplay baseline | `0f973536aac00115745d325d3577db001298db71` at the start of final Event development. Verify main and exact PR status separately. |
-| Accepted foundations | [#295](https://github.com/Mathias-ao/League-of-Friends/pull/295), [#297](https://github.com/Mathias-ao/League-of-Friends/pull/297), and [#298](https://github.com/Mathias-ao/League-of-Friends/pull/298) are integrated and independently accepted. |
-| Final Event closeout | [PR #299](https://github.com/Mathias-ao/League-of-Friends/pull/299) records the exact candidate, review, CI and integration disposition. |
+| Integrated gameplay baseline | `c4210a2d039fcd7b6e40dfd3d17b6cced2ccbb3e` at the start of Mercenary closeout. Verify the current exact merge separately. |
+| Accepted foundations | [#295](https://github.com/Mathias-ao/League-of-Friends/pull/295), [#297](https://github.com/Mathias-ao/League-of-Friends/pull/297), [#298](https://github.com/Mathias-ao/League-of-Friends/pull/298), and [#299](https://github.com/Mathias-ao/League-of-Friends/pull/299) are integrated and independently accepted. |
+| Final Event closeout | [Mercenary candidate](https://github.com/Mathias-ao/League-of-Friends/tree/feat/mercenary-event-closeout) covers the approved Council, consent, settlement and historical evidence delta. |
 | Hosted state | Not reverified for this checkpoint; source acceptance does not establish deployment, activation, real Eventarc delivery or owner E2E. EU staging and production remain distinct. |
 | Next scope | Verify the Final Event candidate and coordinate a pinned staging preflight once authorized. |
 
@@ -15,7 +15,6 @@ Validated proposed Gold configuration, prospective ordinary 1v1/Main terms, rati
 
 ## Unfinished requirements — Organiser
 - Official streaks require genuine, current occurrence coverage for the admitted official Seasons. Staging and development Battles stay out of that history.
-- Mercenary authorization, repeat service and pre-completion volunteering need an explicit policy. The approved payment and scoring distinction remain on record.
 - Fixed-team FFA requires a canonical format and genuine survival qualification. Handicap purchases are deferred pending default and swapped-slot known-handicap controls.
 - Private progression hosted acceptance, recording/source qualification, runtime and deployment decisions and owner E2E remain separate.
 - Other design questions remain in relevant feature documents and the Source Index. No new gameplay is assigned by this checkpoint.

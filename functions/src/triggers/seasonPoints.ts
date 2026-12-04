@@ -25,7 +25,7 @@ async function reconcile(matchId:string,eventId:string) {
 }
 export const reconcileBestWarmupsOnMatch=onDocumentWritten({document:"matches/{matchId}",region:"europe-west1",retry:true},async event=>{
   const before=event.data?.before.data(),after=event.data?.after.data();
-  const relevant=(m:any)=>JSON.stringify([m?.eventId,m?.status,m?.activeResultDisputeId,m?.canonicalResult?.revision,m?.scoringResultRevision,m?.eventEconomyTerms]);
+  const relevant=(m:any)=>JSON.stringify([m?.eventId,m?.status,m?.activeResultDisputeId,m?.canonicalResult?.revision,m?.scoringResultRevision,m?.eventEconomyTerms,m?.mercenary]);
   if(relevant(before)!==relevant(after)){
     await advanceFinalReckoning(event.params.matchId);
     for(const id of new Set([before?.eventId,after?.eventId].filter(Boolean))){

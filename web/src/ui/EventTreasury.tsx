@@ -15,6 +15,7 @@ const labels:Record<Treasury['entries'][number]['component'],string>={
   BYE:'Bye compensation',
   FFA_ELIMINATION:'Elimination bounty',
   FFA_IMPERIAL:'FFA Imperial Bounty',
+  MERCENARY_SERVICE:'Mercenary service',
 };
 
 export function EventTreasury({treasury,ready,openMatch}:{treasury?:Treasury;ready:boolean;openMatch?:(matchId:string)=>void}){

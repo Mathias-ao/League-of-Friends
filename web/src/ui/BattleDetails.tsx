@@ -27,7 +27,7 @@ export function BattleResultHeading({data,selected,preview=false}:{data:MatchDet
   return <header className={'battle-detail-header'+(winners.length?' has-official-result':'')}>
     <div aria-live="polite" aria-atomic="true">
       <span className="eyebrow">{winners.length?(battleWinners?.length?'OFFICIAL BATTLE RESULT':`OFFICIAL GAME ${selected?.gameNumber??1} RESULT`):
-        match.scoringAct==='WARMUP'?'WARMUP':match.scoringAct==='MAIN'?'MAIN EVENT':'FIELD OF BATTLE'}</span>
+        match.mercenary?'MERCENARY MATCH':match.scoringAct==='WARMUP'?'WARMUP':match.scoringAct==='MAIN'?'MAIN EVENT':'FIELD OF BATTLE'}</span>
       <h3>{winners.length?`${winners.join(' and ')} ${winners.length===1?'wins':'win'}`:formatName(match.format)}</h3>
       {pendingPoints&&<p className="battle-points-pending">Season points are being calculated.</p>}
     </div>

@@ -8,6 +8,8 @@ Gold represents payment for service to the Empire, rewards for competitive achie
 ## Earning Gold
 Warmup participation/victory, relative-skill bounties, streak-breaking, Imperial Bounties, Main Event Imperial Service and victory, FFA elimination and eligible Bye compensation.
 
+An authorized Mercenary earns the configured service payment for a genuine completed Battle. The assisted Retainer receives applicable ordinary Warmup Gold. The Mercenary’s ordinary rewards remain attached to their formal Warmup. Any eligible streak bounty remains independent.
+
 ## Core rules
 Gold persists across official Seasons. Main Event Service pays once per Event for genuine participation. Main Event victory pays each eligible winner per canonical Battle. In ordinary Battles, the Imperial Bounty is for defeating the Emperor or their opposing team. In FFA, the separate Imperial Bounty belongs exclusively to the Emperor's qualified personal eliminator and can stack with the ordinary elimination bounty, regardless of the eliminator's official result. One fallen Retainer supports at most one qualified elimination. Competitive, streak and Imperial Bounties can stack when independently eligible.
 

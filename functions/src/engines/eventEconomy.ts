@@ -123,7 +123,8 @@ export function quoteOrdinaryWarmup(input: {
 }
 
 export type EventGoldComponent = 'WARMUP_COMPLETION' | 'WARMUP_VICTORY' | 'IMPERIAL_PARTICIPATION' |
-  'STREAK_BREAK' | 'MAIN_SERVICE' | 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY' | 'FFA_ELIMINATION' | 'FFA_IMPERIAL' | 'BYE';
+  'STREAK_BREAK' | 'MAIN_SERVICE' | 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY' | 'FFA_ELIMINATION' | 'FFA_IMPERIAL' | 'BYE' |
+  'MERCENARY_SERVICE';
 
 export interface ProposedEventGold {
   readonly key: string;
