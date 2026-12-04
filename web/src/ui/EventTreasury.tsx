@@ -24,6 +24,6 @@ export function EventTreasury({treasury,ready,openMatch}:{treasury?:Treasury;rea
     {treasury.entries.length?<ul>{treasury.entries.map(entry=><li key={JSON.stringify([entry.matchId,entry.component])}>
       {openMatch&&entry.matchId?<button className="text-button" onClick={()=>openMatch(entry.matchId!)}>{labels[entry.component]}</button>:labels[entry.component]}
       <span>{entry.amount.toLocaleString(undefined,{signDisplay:'exceptZero'})} Gold</span>
-    </li>)}</ul>:<p>You haven’t earned Gold in this Event.</p>}
+    </li>)}</ul>:<p>No Gold has settled for you yet.</p>}
   </section>;
 }

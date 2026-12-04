@@ -21,7 +21,7 @@ Post-Battle FFA and FFA Diplomacy ceremony under the current development vision.
 **Phase III — The Grand Reveal:** Illuminate the table; reveal thematic connections from credited eliminators to fallen Retainers. Dim and cross out eliminated shields; crown official winners. Crowns and fallen status may coexist in Diplomacy. Shield interaction reveals recognition and associated bounties. Do not imply chronological order without evidence. Distinguish disputed/missing attribution from accepted credit.
 
 ## The Imperial Verdict
-Replace player-facing Roundoff across formats. Contains Honours of the Evening, The Season Campaign, Battles of the Evening and Statistics, and The Treasury. Available without unnecessarily waiting for secondary calculations; pending information stays provisional. Routine conclusion should be automatic.
+Replace player-facing Roundoff across formats. Contains Honours of the Evening, The Season Campaign, Battles of the Evening and Statistics, and The Treasury. Available without unnecessarily waiting for secondary calculations; pending information stays provisional. Routine conclusion is automatic once the existing Event authority and settlement checklist clear. Testimony and unresolved streak awards can stay pending independently of that checklist.
 
 ## Boundaries
 Elimination testimony does not determine official winners or Season Points. The Reckoning is not a social assessment or replacement for the Chronicle; no premature reveal or automatic interpretation as betrayal, Cruelty or Hostility.

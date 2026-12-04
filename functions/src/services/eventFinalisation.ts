@@ -1,4 +1,4 @@
-import {type Transaction,type DocumentReference} from 'firebase-admin/firestore';
+import {Timestamp,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {eventFinalisationBlockers} from '../engines/eventFinalisation.js';
 import {selectBestWarmups,BEST_WARMUP_POLICY,warmupCandidate,desiredChallengeGold,CHALLENGE_GOLD_COMPONENT} from './bestWarmup.js';
@@ -39,4 +39,39 @@ export async function readEventFinalisation(ref:DocumentReference,event:any,tx?:
     }
   }
   return {canFinalise:!blockers.length,blockers,notices:matches.docs.filter((m:any)=>m.data().scoringState==='PLACEMENTS_PENDING').map((m:any)=>({matchId:m.id,message:'FFA placement evidence is pending. Closure awards no unverified placement points; later qualified evidence can still reconcile them.'})),finalisedAt:event.finalisedAt?.toDate().toISOString()??null,revision:event.finalisationRevision??0};
+}
+
+
+// Shared by the administrative and scheduler paths after the same authority
+// checks. A scheduler close has no administrator identity.
+export async function writeEventConclusion(tx:Transaction,ref:DocumentReference,event:FirebaseFirestore.DocumentData,playerId:string|null){
+  const eventId=ref.id,revision=event.finalisationRevision??0;
+  const [battleRows,league]=await Promise.all([
+    tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leagueState').doc('singleton')),
+  ]);
+  const now=Timestamp.now();
+  tx.update(ref,{status:'COMPLETED',featured:false,completedAt:now,finalisedAt:now,finalisedBy:playerId,...(playerId===null?{finalisationMode:'AUTOMATIC'}:{}),finalisationRevision:revision+1,updatedAt:now});
+  if(league.data()?.featuredEventId===eventId)tx.update(league.ref,{featuredEventId:null,updatedAt:now});
+  tx.set(db.collection('activity').doc('EVENT_COMPLETED_'+eventId),{
+    schemaVersion:'EVENT_ACTIVITY_V1',type:'EVENT_COMPLETED',eventId,seasonId:event.seasonId??null,
+    playerIds:[...new Set(battleRows.docs.flatMap(row=>(row.data().participants??[]).map((player:{playerId:string})=>player.playerId)))],
+    matchIds:battleRows.docs.map(row=>row.id),occurredAt:now,createdAt:now,updatedAt:now,
+  });
+}
+
+
+export async function concludeReadyEvent(eventId:string){
+  const seasonId=process.env.AOF_EVENT_AUTOMATIC_VERDICT_SEASON;
+  if(!seasonId)return false;
+  return db.runTransaction(async tx=>{
+    const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
+    if(!event||event.seasonId!==seasonId||event.manualFinalisation!==true||
+      !['PUBLISHED','ACTIVE'].includes(event.status))return false;
+    if(event.warmupEnabled!==false&&!(event.warmupClosesAt instanceof Timestamp))return false;
+    if(event.warmupClosesAt?.toMillis()>Date.now())return false;
+    const readiness=await readEventFinalisation(ref,event,tx);
+    if(!readiness.canFinalise)return false;
+    await writeEventConclusion(tx,ref,event,null);
+    return true;
+  });
 }

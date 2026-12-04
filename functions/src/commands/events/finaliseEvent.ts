@@ -5,7 +5,7 @@ import {requireAdmin} from '../../auth/authorization.js';
 import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import {writeAdminAudit} from '../../services/audit.js';
-import {readEventFinalisation} from '../../services/eventFinalisation.js';
+import {readEventFinalisation,writeEventConclusion} from '../../services/eventFinalisation.js';
 import {readBattleProtection,revalidateEventAdministrator} from '../../services/eventManagementState.js';
 import {EXCLUSIVE_ORDINARY_WARMUP} from '../../engines/eventWarmupChallenge.js';
 import {readOrdinaryWarmupRelease} from '../../services/ordinaryWarmupReservations.js';
@@ -22,17 +22,7 @@ export const adminFinaliseEvent=onCall(callableOptions,async request=>{
     if(revision!==expectedRevision)throw new HttpsError('aborted','The Event changed; reload before closing it.');
     const readiness=await readEventFinalisation(ref,event,tx);
     if(!readiness.canFinalise)throw new HttpsError('failed-precondition','Resolve the Event checklist before finalising.',readiness.blockers);
-    const [battleRows,league]=await Promise.all([
-      tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leagueState').doc('singleton')),
-    ]);
-    const now=Timestamp.now();
-    tx.update(ref,{status:'COMPLETED',featured:false,completedAt:now,finalisedAt:now,finalisedBy:actor.playerId,finalisationRevision:revision+1,updatedAt:now});
-    if(league.data()?.featuredEventId===eventId)tx.update(league.ref,{featuredEventId:null,updatedAt:now});
-    tx.set(db.collection('activity').doc('EVENT_COMPLETED_'+eventId),{
-      schemaVersion:'EVENT_ACTIVITY_V1',type:'EVENT_COMPLETED',eventId,seasonId:event.seasonId??null,
-      playerIds:[...new Set(battleRows.docs.flatMap(row=>(row.data().participants??[]).map((player:{playerId:string})=>player.playerId)))],
-      matchIds:battleRows.docs.map(row=>row.id),occurredAt:now,createdAt:now,updatedAt:now,
-    });
+    await writeEventConclusion(tx,ref,event,actor.playerId);
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'EVENT_FINALISED',targetType:'EVENT',targetId:eventId,after:{revision:revision+1}});
     return {success:true,revision:revision+1};
   });
