@@ -11,6 +11,14 @@ Warmup participation/victory, relative-skill bounties, streak-breaking, Imperial
 ## Core rules
 Main Event should stand out economically. Imperial Bounties are strictly victory-only; merely fighting or eliminating the Emperor does not qualify. Imperial Service rewards genuine participation, not registration alone. FFA credit is personal; a Retainer may receive several independently attributed eliminations, with at most one entitlement per fallen Retainer in the proposed initial model. Competitive, streak and Imperial Bounties can stack if independently eligible. Streaks follow canonical Battle chronology, not upload order.
 
+## Winning-streak eligibility
+
+Ordinary 1v1 and team Battles in Warmup and the Main Event count. Paid handicap and Mercenary Battles can establish, extend and break a streak. FFA and FFA Diplomacy leave existing streaks unchanged.
+
+Track each Retainer separately using current canonical Battle outcomes and source-verified chronology. Each Battle contributes one result per Retainer, including a multi-Game Battle. An unresolved result or order cannot prove a consecutive run. Use the configured thresholds once an independently eligible bounty breaks a verified winning streak.
+
+Team bounty distribution, Main Event bounty eligibility and the effect of Season boundaries on streaks remain open. Eligibility to build or end a streak does not determine who receives Gold.
+
 ## Treasury
 Show earned, settled and unresolved rewards, with an Event-specific breakdown in The Imperial Verdict.
 

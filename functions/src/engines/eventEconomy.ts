@@ -200,6 +200,30 @@ export function proposeOrdinaryWarmupAwards(terms: CompetitiveWarmupTerms, resul
   });
 }
 
+export type VerifiedStreakRun = Readonly<{first:string;count:number;evidence:string}>;
+
+export function extendVerifiedStreak(previous:VerifiedStreakRun|undefined,matchId:string,resultRevision:number,sourceHash:string):VerifiedStreakRun {
+  return {
+    first:previous?.first??matchId,
+    count:(previous?.count??0)+1,
+    evidence:eventEconomyDigest([previous?.evidence??null,matchId,resultRevision,sourceHash]),
+  };
+}
+
+/** The caller supplies the source-current run ended by this canonical duel. */
+export function proposeVerifiedDuelStreakBreak(terms:CompetitiveWarmupTerms,result:CanonicalDuel,ended:VerifiedStreakRun,
+  breakerEvidence:string):ProposedEventGold|null {
+  validateDuel(result);
+  terms=verifyTerms(terms,result);
+  if(!id(ended.first)||!whole(ended.count)||ended.count===0||!hash(ended.evidence)||!hash(breakerEvidence)){
+    throw new Error('Expected a verified winning run and breaking Battle.');
+  }
+  const amount=terms.policy.streak.filter(row=>ended.count>=row.minimumWins).at(-1)?.gold??0;
+  const loser=result.participants.find(playerId=>playerId!==result.winnerId)!;
+  return amount?award(result.eventId,result.winnerId,'STREAK_BREAK',amount,
+    eventEconomyDigest([ended.evidence,breakerEvidence,terms.digest]),result.matchId,[loser,ended.first]):null;
+}
+
 /** Only complete, canonically ordered, source-qualified input is valid here. The
  * server owns cohort boundaries and gameplay eligibility; this accepts neither
  * a partial history nor chronology inferred from upload arrival. */
@@ -208,7 +232,7 @@ export function proposeStreakBreakAwards(input: {
   readonly battles: readonly (CanonicalDuel & { readonly order: number; readonly terms: CompetitiveWarmupTerms | null })[];
 }): ProposedEventGold[] {
   if (input.coverage !== 'COMPLETE') throw new Error('Streak settlement requires complete canonical history.');
-  const roster = new Map<string, { first: string; count: number; evidence: string }>();
+  const roster = new Map<string, VerifiedStreakRun>();
   const seen = new Set<string>();
   let priorOrder = -1;
   return [...input.battles].sort((a, b) => a.order - b.order).flatMap(battle => {
@@ -218,16 +242,17 @@ export function proposeStreakBreakAwards(input: {
     }
     priorOrder = battle.order;
     seen.add(battle.matchId);
-    const terms = battle.terms ? verifyTerms(battle.terms, battle) : null;
     const loser = battle.participants.find(p => p !== battle.winnerId)!;
-    const ended = roster.get(loser), extended = roster.get(battle.winnerId);
-    const witness = eventEconomyDigest([extended?.evidence ?? null, battle.matchId, battle.resultRevision, battle.sourceHash]);
+    const ended = roster.get(loser);
+    const extended = extendVerifiedStreak(roster.get(battle.winnerId),battle.matchId,battle.resultRevision,battle.sourceHash);
     roster.delete(loser);
-    roster.set(battle.winnerId, { first: extended?.first ?? battle.matchId, count: (extended?.count ?? 0) + 1, evidence: witness });
-    if (!ended || !terms) return [];
-    const amount = terms.policy.streak.filter(row => ended.count >= row.minimumWins).at(-1)?.gold ?? 0;
-    return amount ? [award(battle.eventId, battle.winnerId, 'STREAK_BREAK', amount,
-      eventEconomyDigest([ended.evidence, witness, terms.digest]), battle.matchId, [loser, ended.first])] : [];
+    roster.set(battle.winnerId,extended);
+    if(!ended||!battle.terms){
+      if(battle.terms)verifyTerms(battle.terms,battle);
+      return [];
+    }
+    const proposed=proposeVerifiedDuelStreakBreak(battle.terms,battle,ended,extended.evidence);
+    return proposed?[proposed]:[];
   });
 }
 
