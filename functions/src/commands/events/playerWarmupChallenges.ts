@@ -1,4 +1,4 @@
-import {operationalWarmupTerms} from "../../services/operationalEventGold.js";
+import {operationalMainTerms,operationalWarmupTerms} from "../../services/operationalEventGold.js";
 import {createHash} from 'node:crypto';
 import {Timestamp,type Transaction} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -104,6 +104,9 @@ export const createEventWarmupChallenge = onCall<ChallengeInput>(callableOptions
     const now = Timestamp.now(), event = snapshot.data(), window = openWindow(event,now);
     const option = event!.warmupPolicy.formats[formatIndex] as WarmupOption|undefined;
     if (!option) throw new HttpsError('invalid-argument','Choose an announced format.');
+    if(option.gameConfig.diplomacyEnabled && !event!.eventEconomyBalance?.finalEventRewards){
+      throw new HttpsError('failed-precondition','FFA Diplomacy requires the authorized Final Event policy.');
+    }
     let participants: MatchParticipant[];
     try {participants = warmupParticipants(option.format,actor.playerId,opponentPlayerId,teammates,others);}
     catch (error) {throw new HttpsError('invalid-argument',(error as Error).message);}
@@ -119,7 +122,7 @@ export const createEventWarmupChallenge = onCall<ChallengeInput>(callableOptions
     }
     tx.create(invite,{
       modelVersion:PLAYER_WARMUP_MODEL,status:'PENDING',digest,challengerPlayerId:actor.playerId,guestPlayerId:opponentPlayerId,
-      participantIds,participants,acceptedPlayerIds:[actor.playerId],formatIndex,option,
+      participantIds,participants,acceptedPlayerIds:[actor.playerId],acceptedAtByPlayer:{[actor.playerId]:now},formatIndex,option,
       ...(pairingPolicy?{pairingPolicy}:{}),mode:event!.warmupPolicy.mode,deadlineAt:window.closesAt,createdAt:now,
     });
     return {challengeId,status:'PENDING',matchId:null};
@@ -155,8 +158,10 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
     const reservations = exclusive ? await readOrdinaryReservations(tx,ref,ids) : [];
     requireFreeOrdinaryReservations(reservations);
     const acceptedPlayerIds = [...new Set<string>([...challenge.acceptedPlayerIds,actor.playerId])];
+    const acceptedAtByPlayer = {...challenge.acceptedAtByPlayer,
+      [actor.playerId]:challenge.acceptedAtByPlayer?.[actor.playerId]??now};
     if (acceptedPlayerIds.length < ids.length) {
-      tx.update(invite,{acceptedPlayerIds});
+      tx.update(invite,{acceptedPlayerIds,acceptedAtByPlayer});
       return {challengeId,status:'PENDING',matchId:null};
     }
     const matchId = ref.id+'-W-'+challengeId;
@@ -165,10 +170,14 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
       exclusive ? readPendingChallenges(tx,ref) : [],
     ]);
     const emperorId=league.data()?.currentEmperorPlayerId??null;
-    const economyTerms=exclusive&&ids.length===2&&challenge.option.format==='ONE_V_ONE'?operationalWarmupTerms({
-      eventId,matchId,pairingId:challengeId,emperorId,event:event!,league:league.data(),
-      ids:[ids[0],ids[1]],players:roster.map(row=>row.player),
-    }):null;
+    if(challenge.option.gameConfig.diplomacyEnabled && !event!.eventEconomyBalance?.finalEventRewards){
+      throw new HttpsError('failed-precondition','FFA Diplomacy requires the authorized Final Event policy.');
+    }
+    const economyTerms = !exclusive ? null : challenge.option.format === 'ONE_V_ONE'
+      ? operationalWarmupTerms({eventId,matchId,pairingId:challengeId,emperorId,event:event!,league:league.data(),
+        ids:[ids[0],ids[1]],players:roster.map(row=>row.player)})
+      : operationalMainTerms({eventId,matchId,format:challenge.option.format,emperorId,event:event!,league:league.data(),
+        ids,players:new Map(ids.map((id,index)=>[id,roster[index].player]))},'MULTIPLAYER_WARMUP');
     const pairingIds = new Set(ids);
     for (const other of pending) {
       const row = other.data();
@@ -183,9 +192,10 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
       emperorId,[],ids.filter((_,index)=>roster[index].hasSlot),{
         id:challengeId,mode:challenge.mode,option:challenge.option,participants:challenge.participants,
         chooserPlayerId:challenge.challengerPlayerId,
-        completionGold:economyTerms?0:strongerOpponentGold(roster.map(row=>row.player),challenge.participants),economyTerms,
+        completionGold:economyTerms||event!.eventEconomyBalance?.finalEventRewards&&challenge.mode==='SPECIAL'
+          ? 0 : strongerOpponentGold(roster.map(row=>row.player),challenge.participants),economyTerms,
       });
-    tx.update(invite,{acceptedPlayerIds,status:'ACCEPTED',matchId,resolvedAt:now});
+    tx.update(invite,{acceptedPlayerIds,acceptedAtByPlayer,status:'ACCEPTED',matchId,resolvedAt:now});
     tx.update(ref,{warmupMatchIds:[...(event!.warmupMatchIds??[]),matchId],updatedAt:now});
     return {challengeId,status:'ACCEPTED',matchId};
   });

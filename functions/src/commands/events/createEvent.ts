@@ -218,6 +218,10 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
         emperorPlayerId:null});
     }catch(error){throw new HttpsError("invalid-argument",(error as Error).message);}
     const economyBalance=releasedEventEconomyBalance(leagueState.activeSeasonId);
+    if ((input.gameConfig.diplomacyEnabled === true || playerWarmup?.formats.some(option=>option.gameConfig.diplomacyEnabled)) &&
+        !economyBalance?.finalEventRewards) {
+      throw new HttpsError('failed-precondition','FFA Diplomacy requires the authorized Final Event policy.');
+    }
     const now = Timestamp.now();
     const event = {
       seasonId: leagueState.activeSeasonId,

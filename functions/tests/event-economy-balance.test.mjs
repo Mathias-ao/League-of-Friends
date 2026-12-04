@@ -61,7 +61,26 @@ test('config-only change affects later quotes and keeps signed historical payout
   assert.equal(newTerms.players[0].completionGold, revised.policy.warmupCompletion);
   const result = { eventId: 'event', matchId: 'battle', participants: ['a', 'b'], winnerId: 'a',
     sourceHash: 'b'.repeat(64), resultRevision: 2 };
-  assert.equal(proposeOrdinaryWarmupAwards(oldTerms, result)[0].gold, first.policy.warmupCompletion);
+  const paid = proposeOrdinaryWarmupAwards(oldTerms, result).filter(row => row.component === 'WARMUP_COMPLETION');
+  assert.deepEqual(paid.map(row => [row.playerId, row.gold]), [['a', 10], ['b', 5]]);
+});
+
+test('final Event balance keeps the accepted historical policy fingerprint reproducible', () => {
+  const historic = raw();
+  historic.policy.policyId = 'ORGANISER_BASELINE_2';
+  historic.policy.warmupCompletion = 10;
+  delete historic.policy.warmupVictoryCompletion;
+  historic.policy.imperialParticipation = 5;
+  historic.mainVictory = 40;
+  delete historic.finalEventRewards;
+  assert.equal(prepareEventEconomyBalance(historic).fingerprint,
+    '2ce3ad5715324fff5767ebfc6e7cb5d22f509476afd2597cd2f7819f9a3a9df8');
+  const invalid = raw();
+  invalid.policy.warmupVictoryCompletion = 4;
+  assert.throws(() => prepareEventEconomyBalance(invalid), /Invalid/);
+  invalid.policy.warmupVictoryCompletion = 10;
+  invalid.finalEventRewards.ffaImperial = -1;
+  assert.throws(() => prepareEventEconomyBalance(invalid), /whole number/);
 });
 
 

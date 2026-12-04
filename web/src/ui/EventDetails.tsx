@@ -11,6 +11,8 @@ import {lombardia} from '../data/content';
 import {Avatar,DateLabel} from './Primitives';
 import {EventWarmupNote} from './EventWarmupNote';
 import {EventTreasury} from './EventTreasury';
+import {ReckoningStatistics} from './ReckoningStatistics';
+import {WarmupByeReviews} from './WarmupByeReviews';
 import {CampaignBriefing} from './CampaignBriefing';
 import {EventRoundoffShowcase} from './EventRoundoffShowcase';
 import {useScheduleClock} from '../hooks/useScheduleClock';
@@ -174,8 +176,14 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
         <div className="event-points-scroll"><table className="event-points"><caption>Points earned in this Event</caption><thead><tr><th scope="col">Player</th><th scope="col">Warmup</th><th scope="col">Main</th><th scope="col">Placement</th><th scope="col">Emperor</th><th scope="col">Total</th></tr></thead><tbody>
         {eventPoints.map(row=><tr key={row.playerId} className={row.playerId===data.viewer.playerId?'is-yours':''}><th scope="row">{byPlayer(row.playerId)?.steamName??'Player'}</th><td>{formatLeaguePoints(row.warmup)}</td><td>{formatLeaguePoints(row.main)}</td><td>{formatLeaguePoints(row.placement)}</td><td>{formatLeaguePoints(row.emperor)}</td><td>{formatLeaguePoints(total(row))}</td></tr>)}{!eventPoints.length&&<tr><td colSpan={6}>No points have settled yet.</td></tr>}</tbody></table></div>
         <EventRoundoffShowcase items={data.roundoff.showcase} matches={official} players={snapshot.players} openMatch={openMatch}/>
+        {data.roundoff.reckoning&&<ReckoningStatistics battles={data.roundoff.reckoning} openBattle={openMatch}
+          names={new Map(snapshot.players.map(player=>[player.playerId,player.steamName]))}/>}
       </>:<p>{suspended?'The Imperial Verdict is unavailable.':'Points appear here as Battle results settle.'}</p>}
       {!preview&&<EventTreasury treasury={data.roundoff?.viewerTreasury} ready={!roundoffPending} openMatch={openMatch}/>}
+      {!preview&&data.viewer.role==='ADMIN'&&data.event.finalEventEconomy&&data.event.warmupEnabled!==false&&
+        data.event.warmupClosesAt&&Date.parse(data.event.warmupClosesAt)<=now&&repository.warmupByeReviews&&repository.reviewWarmupBye&&
+        <WarmupByeReviews key={data.event.eventId+'/'+repository.currentAuthUid?.()} eventId={data.event.eventId}
+          repository={repository} playerName={id=>byPlayer(id)?.steamName??'Retainer'} onUpdated={onUpdated}/>}
     </section>}
     </div>
     {storyOpen&&<CampaignBriefing event={data.event} onClose={()=>setStoryOpen(false)}/>}

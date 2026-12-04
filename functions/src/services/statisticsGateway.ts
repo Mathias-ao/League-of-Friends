@@ -70,12 +70,15 @@ function decode(body:string,ok:boolean):StatisticsDataset {
   }
   if(!ok||Object.keys(envelope).length!==1||!Object.hasOwn(envelope,'result'))throw unavailable();
   const result=envelope.result;
-  if(!result||typeof result!=='object'||Array.isArray(result)||Object.keys(result).length!==3||
+  if(!result||typeof result!=='object'||Array.isArray(result)||
+    Object.keys(result).some(key=>!['version','games','unavailableGames','reckoning'].includes(key))||
     result.version!==EXPERIENCE_VERSION||!Array.isArray(result.games)||
-    !Number.isSafeInteger(result.unavailableGames)||result.unavailableGames<0)throw unavailable();
+    !Number.isSafeInteger(result.unavailableGames)||result.unavailableGames<0||
+    Object.hasOwn(result,'reckoning')&&!Array.isArray(result.reckoning))throw unavailable();
   // Keep all existing Game DTOs intact; source qualification belongs to the
   // unchanged target reader. Only its public top-level contract is accepted.
-  return {version:result.version,games:result.games,unavailableGames:result.unavailableGames};
+  return {version:result.version,games:result.games,unavailableGames:result.unavailableGames,
+    ...(result.reckoning ? {reckoning:result.reckoning} : {})};
 }
 
 /** AOF_STATS_FIXED_GATEWAY_STAGING_V1. One fixed callable, no retries or local collector.

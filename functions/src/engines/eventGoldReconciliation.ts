@@ -2,7 +2,7 @@ import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, eventGoldSlotKey, eventMain
   type ProposedEventGold } from './eventEconomy.js';
 
 const GOLD_COMPONENTS = ['WARMUP_COMPLETION', 'WARMUP_VICTORY', 'IMPERIAL_PARTICIPATION',
-  'STREAK_BREAK', 'MAIN_SERVICE', 'BYE', 'MAIN_VICTORY', 'MAIN_IMPERIAL_VICTORY', 'FFA_ELIMINATION'] as const;
+  'STREAK_BREAK', 'MAIN_SERVICE', 'BYE', 'MAIN_VICTORY', 'MAIN_IMPERIAL_VICTORY', 'FFA_ELIMINATION', 'FFA_IMPERIAL'] as const;
 const ORDINARY_COMPONENTS: readonly EventGoldComponent[] = ['WARMUP_COMPLETION', 'WARMUP_VICTORY',
   'IMPERIAL_PARTICIPATION', 'STREAK_BREAK'];
 const identifier = (value: string): boolean => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
@@ -41,9 +41,10 @@ function address(key: string, eventId: string, playerId: string, component: Even
     (matchId != null && !identifier(matchId)) || (fallenPlayerId != null && !identifier(fallenPlayerId))) {
     throw new Error('Invalid Event Gold entitlement.');
   }
-  if (component === 'FFA_ELIMINATION') {
+  const elimination = component === 'FFA_ELIMINATION' || component === 'FFA_IMPERIAL';
+  if (elimination) {
     if (!matchId || !fallenPlayerId || playerId === fallenPlayerId ||
-      key !== eventEliminationGoldSlotKey(eventId, matchId, fallenPlayerId)) throw new Error('Invalid Event Gold entitlement.');
+      key !== eventEliminationGoldSlotKey(eventId, matchId, fallenPlayerId, component)) throw new Error('Invalid Event Gold entitlement.');
   } else if (component === 'MAIN_VICTORY' || component === 'MAIN_IMPERIAL_VICTORY') {
     if (!matchId || key !== eventMainBattleGoldSlotKey(eventId, matchId, playerId, component)) {
       throw new Error('Invalid Event Gold entitlement.');
@@ -51,7 +52,7 @@ function address(key: string, eventId: string, playerId: string, component: Even
   } else if (component !== 'STREAK_BREAK' && key !== eventGoldSlotKey(eventId, playerId, component)) {
     throw new Error('Invalid Event Gold entitlement.');
   }
-  if ((fallenPlayerId && component !== 'FFA_ELIMINATION') ||
+  if ((fallenPlayerId && !elimination) ||
     (matchId && (component === 'MAIN_SERVICE' || component === 'BYE'))) throw new Error('Invalid Event Gold entitlement.');
   return JSON.stringify([key, eventId, playerId, component, matchId ?? null, fallenPlayerId ?? null]);
 }

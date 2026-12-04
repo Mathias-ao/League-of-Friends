@@ -21,6 +21,7 @@ interface EventDetailInput {
 
 interface EventDocument {
   currentMatchPlanId?:string;
+  eventEconomyBalance?:{finalEventRewards?:unknown};
   timezone?:string;warmupPolicy?:any;warmupPairingPolicy?:string;warmupSchedule?:any;finalisationRevision?:number;
   seasonId?: string | null;
   title?: string;
@@ -213,6 +214,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     generatedAt: new Date().toISOString(),
     event: {
       eventId,
+      ...(event.eventEconomyBalance?.finalEventRewards?{finalEventEconomy:true}:{}),
       ...eventPublication(event),
       timezone:event.timezone??"Europe/Copenhagen",
       seasonId: event.seasonId ?? null,

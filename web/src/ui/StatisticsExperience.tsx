@@ -13,6 +13,8 @@ import {parseHostedSocialProgression,REPUTATION_TRACKS,RELATIONSHIP_TRACKS,
   type HostedSocialProgression,type PrivateSocialTrack} from '../domain/hostedSocialProgression';
 import {Avatar,Sigil} from './Primitives';
 import {DetailLoadState,type DetailSectionState} from './DetailSection';
+import {useStatistics} from './StatisticsDashboardLegacy';
+import {ReckoningStatistics} from './ReckoningStatistics';
 import type {ViewProps} from './App';
 
 const sliderTermTooltips:Record<string,[string,string]>={
@@ -301,6 +303,15 @@ function HostedSocialProfile(props:ViewProps&{data:Pick<PlayerProfile,'player'>}
 }
 
 type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean};
+function PlayerMilitaryStatistics({repository,seasonId,playerId,players,openMatch}:{
+  repository:LeagueRepository;seasonId:string;playerId:string;players:PlayerRecord[];openMatch:(id:string)=>void;
+}) {
+  const {dataset,error,retry}=useStatistics(repository,{seasonId});
+  if(!dataset)return <DetailLoadState label="Military Statistics" error={error} retry={retry}/>;
+  const battles=dataset.reckoning?.filter(battle=>battle.participants.some(player=>player.playerId===playerId))??[];
+  return battles.length?<ReckoningStatistics battles={battles} playerId={playerId} openBattle={openMatch}
+    names={new Map(players.map(player=>[player.playerId,player.steamName]))}/>:<p>No eligible Reckoning Battles this Season.</p>;
+}
 function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPlayer:PlayerRecord}){
   const {data,snapshot,preview,openMatch}=props;
   const profilePlayer=data?.player??props.summaryPlayer;
@@ -308,6 +319,7 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
   useEffect(()=>{if(props.openChronicleOnLoad)setChronicleOpen(true);},[props.openChronicleOnLoad]);
   const battleRail=useRef<HTMLDivElement>(null);
   const [visibleBattles,setVisibleBattles]=useState(12);
+  const [militaryOpen,setMilitaryOpen]=useState(false);
   const [ownerRead,setOwnerRead]=useState<{owner:string;data:LivePersonalityEvidence}|null>(null);
   const [readStatus,setReadStatus]=useState<'LOADING'|'UNAVAILABLE'|'NOT_OWNER'|'CURRENT'>('UNAVAILABLE');
   const [personalityRetry,setPersonalityRetry]=useState(0);
@@ -421,6 +433,12 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
         </div>
         {battles.length>visibleBattles&&<button type="button" onClick={()=>setVisibleBattles(n=>n+12)}>Show more Battles ({visibleBattles} of {battles.length} shown)</button>}
       </section>
+    {!preview&&import.meta.env?.VITE_AOF_RECKONING_V1==='enabled'&&snapshot.season?.seasonId&&
+      <details onToggle={event=>setMilitaryOpen(event.currentTarget.open)}>
+        <summary>Military Statistics</summary>
+        {militaryOpen&&<PlayerMilitaryStatistics repository={props.repository} seasonId={snapshot.season.seasonId}
+          playerId={ownerId} players={snapshot.players} openMatch={openMatch}/>}
+      </details>}
     {chronicleOpen&&!data&&<section aria-label="Chronicle profile"><DetailLoadState label="Chronicle profile details" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/><button onClick={()=>setChronicleOpen(false)}>Close Chronicle</button></section>}
     {chronicleOpen&&data&&<PlayerChronicleBook repository={props.repository} snapshot={snapshot} sourceProfile={data} initialPagePlayerId={profilePlayer.playerId} onClose={()=>setChronicleOpen(false)}/>}
   </section>;

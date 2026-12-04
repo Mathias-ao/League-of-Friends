@@ -4,18 +4,19 @@
 
 | State | Verified snapshot |
 |---|---|
-| Integrated gameplay baseline | `8f30311bc1f61e19e78b2bbefbee458b524fd280` (merge of accepted #297 on the #295 foundation). Verify current main before work. |
-| Accepted foundations | [PR #295](https://github.com/Mathias-ao/League-of-Friends/pull/295) and [PR #297](https://github.com/Mathias-ao/League-of-Friends/pull/297) passed independent source review and all mandatory workflows. Both are integrated. |
-| Event closeout | [PR #298](https://github.com/Mathias-ao/League-of-Friends/pull/298) records the current candidate revision, independent review, CI and integration disposition. |
+| Integrated gameplay baseline | `0f973536aac00115745d325d3577db001298db71` at the start of final Event development. Verify main and exact PR status separately. |
+| Accepted foundations | [#295](https://github.com/Mathias-ao/League-of-Friends/pull/295), [#297](https://github.com/Mathias-ao/League-of-Friends/pull/297), and [#298](https://github.com/Mathias-ao/League-of-Friends/pull/298) are integrated and independently accepted. |
+| Final Event closeout | [PR #299](https://github.com/Mathias-ao/League-of-Friends/pull/299) records the exact candidate, review, CI and integration disposition. |
 | Hosted state | Not reverified for this checkpoint; source acceptance does not establish deployment, activation, real Eventarc delivery or owner E2E. EU staging and production remain distinct. |
-| Next scope | Review the bounded Event closeout candidate and coordinate staging once authorized. Evaluate efficiency through ordinary delivery. |
+| Next scope | Verify the Final Event candidate and coordinate a pinned staging preflight once authorized. |
 
 ## Accepted scope, not launch readiness
 Validated proposed Gold configuration, prospective ordinary 1v1/Main terms, rating binding, signed ledger reconciliation, private FFA testimony and reveal, and Imperial Verdict/Treasury. Sol's last focused real Firestore emulator reproduced both settlement orders, signed withdrawal/restoration, duplicate deliveries and unaffected awards. Prior roster and runtime authorization findings were accepted. Preserve this exact source and its independent evidence.
 
 ## Unfinished requirements — Organiser
-- Cross-Season streak settlement and automatic Verdict closeout are in the Event release candidate. Official occurrence coverage and release authorization are required for hosted acceptance. Bye eligibility remains open.
-- FFA elimination payout, survivor automation, FFA Imperial qualification, and paid handicaps require approved policy/evidence. Proposed balance activation is separate.
+- Official streaks require genuine, current occurrence coverage for the admitted official Seasons. Staging and development Battles stay out of that history.
+- Mercenary authorization, repeat service and pre-completion volunteering need an explicit policy. The approved payment and scoring distinction remain on record.
+- Fixed-team FFA requires a canonical format and genuine survival qualification. Handicap purchases are deferred pending default and swapped-slot known-handicap controls.
 - Private progression hosted acceptance, recording/source qualification, runtime and deployment decisions and owner E2E remain separate.
 - Other design questions remain in relevant feature documents and the Source Index. No new gameplay is assigned by this checkpoint.
 

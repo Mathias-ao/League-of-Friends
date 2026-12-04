@@ -1,54 +1,21 @@
-import {createHash} from 'node:crypto';
-import {Timestamp, type DocumentSnapshot, type Transaction} from 'firebase-admin/firestore';
+import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError, onCall} from 'firebase-functions/v2/https';
-import {requireLeaguePlayer, type AuthenticatedPlayer} from '../../auth/authorization.js';
+import {requireAdmin, requireLeaguePlayer, type AuthenticatedPlayer} from '../../auth/authorization.js';
 import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import {collections} from '../../domain/collections.js';
-import {contradictsReckoningAuthority,projectReckoning, readReckoningTestimony, type ReckoningAuthority, type ReckoningTestimony,
+import {acceptedReckoningEliminations,contradictsReckoningAuthority, readReckoningTestimony, type ReckoningTestimony,
   type SealedTestimony} from '../../engines/battleReckoning.js';
-import {currentBoundGameOutcome, currentOfficialBattleWinners} from '../../engines/recordingMatchFacts.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {hasCurrentDurableRecordingOriginal,hasCurrentPublishedRecording} from '../../services/recordingIngress.js';
-
-const digest = (fields:unknown[]) => createHash('sha256').update(JSON.stringify(fields)).digest('hex');
-
-async function authorityFor(tx:Transaction, snapshot:DocumentSnapshot):Promise<ReckoningAuthority|null> {
-  const match = snapshot.data()!;
-  if (match.status !== 'COMPLETED' || !match.canonicalResult || match.activeResultDisputeId) return null;
-  const games = await tx.get(snapshot.ref.collection('games'));
-  const currentGames = await Promise.all(games.docs.map(async doc => {
-    const game = doc.data();
-    const boundHash = game.recordingResultBinding?.sourceHash;
-    let source = null;
-    if (typeof boundHash === 'string' && boundHash === game.activeReplayStatisticsId) {
-      const row = (await tx.get(doc.ref.collection('replaySources').doc(boundHash))).data();
-      if (row?.matchId === snapshot.id && row.gameId === doc.id) source = row;
-    }
-    return {gameId:doc.id, game, outcome:currentBoundGameOutcome(game,match,source)};
-  }));
-  const winners = currentOfficialBattleWinners(match,currentGames);
-  if (!winners) return null;
-  // A result establishes winners. Absence of a resign command and the order of
-  // a placement list do not establish which players were standing at the end.
-  return {
-    revision: digest([snapshot.id,match.canonicalResult.revision,winners,currentGames.map(({gameId,game,outcome}) =>
-      [gameId,game.canonicalResult?.revision,game.activeReplayStatisticsId,outcome.qualification])]),
-    winners, standingPlayerIds:[], fallenPlayerIds:[],
-  };
-}
-
-function cutoffFor(match:FirebaseFirestore.DocumentData) {
-  const hours = match.reckoningPolicy?.cutoffHours;
-  const completed = match.firstCompletedAt ?? match.completedAt;
-  // Applicability is pinned by proposed release policy on the Battle. An
-  // unconfigured cutoff leaves collection open without gating the Verdict.
-  if (!Number.isSafeInteger(hours) || hours <= 0 || hours > 24 * 30 || !(completed instanceof Timestamp)) return null;
-  return completed.toMillis() + hours * 3_600_000;
-}
+import {hasFinalReckoningPolicy,isFfaReckoningFormat,projectStoredReckoning,readReckoningAuthority,reckoningCutoff,
+  readFinalReckoning,reckoningDocument} from '../../services/reckoningAuthority.js';
+import {revalidateEventAdministrator} from '../../services/eventManagementState.js';
+import {eliminationGoldAwards,type MainBattleGoldTerms} from '../../engines/operationalEventGold.js';
 
 async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
-  {type:'SUBMIT'; input:unknown}|{type:'DISPUTE'; fallenPlayerId:string}) {
+  {type:'SUBMIT'; input:unknown}|{type:'DISPUTE'; fallenPlayerId:string}|
+  {type:'RESOLVE'; fallenPlayerId:string; authorityRevision:string; decision:'UPHOLD'|'REJECT'; reason:string}) {
   const ref = db.collection(collections.matches).doc(matchId);
   return db.runTransaction(async tx => {
     const [battle, link, player] = await Promise.all([
@@ -60,31 +27,38 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
       throw new HttpsError('permission-denied','Your league access has changed.');
     }
     const match = battle.data();
-    const roster = Array.isArray(match?.participants) ? match.participants.map(row => row?.playerId) : [];
-    if (!match || match.format !== 'FFA' || match.scoringSnapshot?.rules?.act !== 'MAIN' ||
+    const roster: string[] = Array.isArray(match?.participants) ? match.participants.map(row => row?.playerId) : [];
+    if (!match || !isFfaReckoningFormat(match.format) ||
         typeof match.eventId !== 'string' || typeof match.seasonId !== 'string' || roster.length < 3 || roster.length > 8 ||
         roster.some(id => typeof id !== 'string' || !id) || new Set(roster).size !== roster.length ||
-        !roster.includes(actor.playerId) || ['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(match.status) ||
+        action?.type !== 'RESOLVE' && !roster.includes(actor.playerId) || ['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(match.status) ||
         match.replacementMatchId || match.supersededAt || match.supersededByMatchIds?.length) {
       throw new HttpsError('not-found','The Reckoning is unavailable for this Battle.');
     }
     const eventRef = db.collection(collections.events).doc(match.eventId);
-    const ceremonyRef = db.collection('battleReckonings').doc(digest([matchId,match.eventId,match.seasonId,[...roster].sort()]));
-    const [event, ceremony, authority, originalReceived] = await Promise.all([
-      tx.get(eventRef),tx.get(ceremonyRef),authorityFor(tx,battle),hasCurrentDurableRecordingOriginal(ref,match,tx),
-    ]);
-    if (!event.exists || !['PUBLISHED','ACTIVE','COMPLETED'].includes(event.data()?.status)) {
+    const event = (await tx.get(eventRef)).data();
+    if (!event || !['PUBLISHED','ACTIVE','COMPLETED'].includes(event.status)) {
       throw new HttpsError('failed-precondition','The Event is unavailable.');
     }
+    const finalRules = hasFinalReckoningPolicy(event,matchId,match);
+    if (!finalRules && (event.eventEconomyBalance?.finalEventRewards || match.format !== 'FFA' ||
+      match.scoringSnapshot?.rules?.act !== 'MAIN' || action?.type === 'RESOLVE')) {
+      throw new HttpsError('not-found','The Reckoning is unavailable for this Battle.');
+    }
+    const ceremonyRef = reckoningDocument(matchId,match,roster);
+    const [ceremony, authority, originalReceived] = await Promise.all([
+      tx.get(ceremonyRef),readReckoningAuthority(tx,battle,finalRules),hasCurrentDurableRecordingOriginal(ref,match,tx),
+    ]);
     const state = ceremony.data();
     const now = Timestamp.now();
     const opened = !match.activeResultDisputeId && ['READY','ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(match.status) &&
       (!!authority || originalReceived || await hasCurrentPublishedRecording(ref,tx));
-    const cutoff = state?.cutoffAt instanceof Timestamp ? state.cutoffAt.toMillis() : authority ? cutoffFor(match) : null;
+    const cutoff = state?.cutoffAt instanceof Timestamp ? state.cutoffAt.toMillis() : authority ? reckoningCutoff(match,finalRules) : null;
     const sealed:SealedTestimony[] = state?.sealed ?? [];
     const disputedPlayerIds:string[] = state?.disputedPlayerIds ?? [];
-    const projection = () => projectReckoning({
-      matchId, roster, viewerPlayerId:actor.playerId, authority, sealed, disputedPlayerIds, opened, revealed:!!state?.revealedAt,
+    const reviewResolutions: FirebaseFirestore.DocumentData[] = state?.reviewResolutions ?? [];
+    const projection = () => projectStoredReckoning({
+      matchId, roster, viewerPlayerId:actor.playerId, authority, state:{...state,sealed,disputedPlayerIds,reviewResolutions}, opened,
       cutoffMs:cutoff, nowMs:now.toMillis(),
     });
     let view = projection();
@@ -98,17 +72,34 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
         const winner = authority?.winners.includes(actor.playerId) ?? null;
         const survival = authority?.standingPlayerIds.includes(actor.playerId) ? 'STANDING' :
           authority?.fallenPlayerIds.includes(actor.playerId) ? 'FALLEN' : 'UNKNOWN';
-        if (contradictsReckoningAuthority(choice,winner,survival)) {
+        if (contradictsReckoningAuthority(choice,winner,survival,authority?.freeForAllRule)) {
           throw new HttpsError('failed-precondition','That testimony conflicts with the current Battle evidence.');
         }
-        sealed.push({playerId:actor.playerId,testimony:choice});
+        sealed.push({playerId:actor.playerId,testimony:choice,...(finalRules?{sealedAt:now,authUid:actor.authUid}:{})});
         changed = true;
         view = projection();
       }
     }
+    if (action?.type === 'RESOLVE') {
+      const row = view.participants.find(participant => participant.playerId === action.fallenPlayerId);
+      if (player.data()?.role !== 'ADMIN' || roster.includes(actor.playerId) ||
+          actor.playerId === match.eventEconomyTerms?.agreement?.emperorPlayerId ||
+          view.phase !== 'REVEALED' || view.revision !== action.authorityRevision ||
+          !disputedPlayerIds.includes(action.fallenPlayerId) || row?.testimony?.kind !== 'ELIMINATED_BY') {
+        throw new HttpsError('failed-precondition','Current attribution requires an impartial authorized reviewer.');
+      }
+      if (reviewResolutions.some(resolution => resolution.fallenPlayerId === row.playerId &&
+          resolution.authorityRevision === action.authorityRevision)) {
+        throw new HttpsError('failed-precondition','This claim has already been resolved under the current authority.');
+      }
+      reviewResolutions.push({fallenPlayerId:row.playerId, authorityRevision:action.authorityRevision,
+        reviewerPlayerId:actor.playerId, decision:action.decision, reason:action.reason, reviewedAt:now});
+      changed = true;
+      view = projection();
+    }
     if (action?.type === 'DISPUTE') {
       const row = view.participants.find(participant => participant.playerId === action.fallenPlayerId);
-      if (view.phase !== 'REVEALED' || row?.testimony?.kind !== 'ELIMINATED_BY' ||
+      if (view.phase !== 'REVEALED' || row?.testimony?.kind !== 'ELIMINATED_BY' || row.attribution === 'REJECTED' ||
           row.playerId !== actor.playerId && row.testimony.eliminatorPlayerId !== actor.playerId) {
         throw new HttpsError('failed-precondition','Only a Retainer named in the revealed claim can request review.');
       }
@@ -121,11 +112,17 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
     const revealNow = !state?.revealedAt && view.phase === 'REVEALED';
     if (changed || revealNow || cutoff !== null && !state?.cutoffAt) {
       tx.set(ceremonyRef,{
-        matchId, sealed, disputedPlayerIds, cutoffAt:cutoff === null ? null : Timestamp.fromMillis(cutoff),
+        matchId, sealed, disputedPlayerIds, reviewResolutions, cutoffAt:cutoff === null ? null : Timestamp.fromMillis(cutoff),
+        ...(finalRules ? {eventId:match.eventId,pendingRevealAt:cutoff !== null && view.phase !== 'REVEALED' ? Timestamp.fromMillis(cutoff) : null} : {}),
         revealedAt:state?.revealedAt ?? (revealNow ? now : null),
-      });
+      },{merge:true});
     }
-    return view;
+    if (!finalRules || view.phase !== 'REVEALED' || !authority || !match.eventEconomyTerms?.agreement?.balance) return view;
+    const terms=match.eventEconomyTerms.agreement as MainBattleGoldTerms;
+    const awards=eliminationGoldAwards(terms,{format:match.format,winnerIds:authority.winners,sourceRevision:authority.revision,
+      rosterIds:roster,genuineParticipants:roster,reckoningRevision:authority.revision},acceptedReckoningEliminations(view,[]));
+    return {...view,participants:view.participants.map(row=>row.attribution==='CREDITED'?
+      {...row,gold:awards.filter(award=>award.fallenPlayerId===row.playerId).reduce((total,award)=>total+award.gold,0)}:row)};
   });
 }
 
@@ -156,4 +153,39 @@ export const requestBattleReckoningReview = onCall<{matchId:string;fallenPlayerI
   competitionId(request.data?.matchId,'Battle');
   competitionId(request.data?.fallenPlayerId,'Retainer');
   return reckoning(actor,request.data.matchId,{type:'DISPUTE',fallenPlayerId:request.data.fallenPlayerId});
+});
+
+export const resolveBattleReckoningReview = onCall<{
+  matchId:string; fallenPlayerId:string; authorityRevision:string; decision:'UPHOLD'|'REJECT'; reason:string;
+}>(callableOptions,async request => {
+  const actor = await requireAdmin(request);
+  if (process.env.AOF_RECKONING_V1 !== 'enabled') throw new HttpsError('failed-precondition','The Reckoning is unavailable.');
+  const {matchId,fallenPlayerId,authorityRevision,decision,reason} = request.data;
+  competitionId(matchId,'Battle');
+  competitionId(fallenPlayerId,'Retainer');
+  if (!/^[a-f0-9]{64}$/.test(authorityRevision) || !['UPHOLD','REJECT'].includes(decision) ||
+      typeof reason !== 'string' || reason.trim().length < 8 || reason.length > 1000) {
+    throw new HttpsError('invalid-argument','Provide the current attribution, decision and review reason.');
+  }
+  await reckoning(actor,matchId,{type:'RESOLVE',fallenPlayerId,authorityRevision,decision,reason:reason.trim()});
+  return {resolved:true};
+});
+
+export const getBattleReckoningReviews = onCall<{matchId:string}>(callableOptions,async request=>{
+  const actor = await requireAdmin(request);
+  if (process.env.AOF_RECKONING_V1 !== 'enabled') throw new HttpsError('failed-precondition','The Reckoning is unavailable.');
+  const {matchId} = request.data;
+  competitionId(matchId,'Battle');
+  return db.runTransaction(async tx=>{
+    await revalidateEventAdministrator(tx,actor);
+    const battle=await tx.get(db.collection(collections.matches).doc(matchId)),match=battle.data();
+    if (!match || typeof match.eventId!=='string') return {claims:[]};
+    if (match.participants?.some((player:{playerId:string})=>player.playerId===actor.playerId) ||
+        match.eventEconomyTerms?.agreement?.emperorPlayerId===actor.playerId) return {claims:[]};
+    const event=(await tx.get(db.collection(collections.events).doc(match.eventId))).data();
+    const ceremony=event&&await readFinalReckoning(tx,event,battle);
+    if (!ceremony || ceremony.view.phase!=='REVEALED' || !ceremony.view.revision) return {claims:[]};
+    return {claims:ceremony.view.participants.flatMap(row=>row.attributionDisputed&&row.testimony?.eliminatorPlayerId?
+      [{fallenPlayerId:row.playerId,eliminatorPlayerId:row.testimony.eliminatorPlayerId,authorityRevision:ceremony.view.revision!}]:[])};
+  });
 });

@@ -10,6 +10,7 @@ export interface EventEconomyProposal {
   readonly status: 'PROPOSED';
   readonly cutoff: number;
   readonly warmupCompletion: number;
+  readonly warmupVictoryCompletion?: number;
   readonly victory: Readonly<Record<StrengthTier, number>>;
   readonly streak: readonly Readonly<{ minimumWins: number; gold: number }>[];
   readonly imperialParticipation: number;
@@ -26,11 +27,13 @@ export const eventEconomyDigest = (values: unknown[]): string =>
 
 export function prepareEventEconomyProposal(input: EventEconomyProposal): EventEconomyProposal {
   const { contract, policyId, status, cutoff, warmupCompletion, victory, streak,
-    imperialParticipation, mainService, bye } = input;
+    imperialParticipation, mainService, bye, warmupVictoryCompletion } = input;
   if (contract !== EVENT_ECONOMY_CONTRACT || status !== 'PROPOSED' || !id(policyId) || !whole(cutoff) || cutoff === 0 ||
     !victory || !Array.isArray(streak) ||
     ![warmupCompletion, victory.PUNCHING_UP, victory.EQUAL, victory.PUNCHING_DOWN, victory.NEUTRAL,
       imperialParticipation, mainService, bye].every(whole) ||
+    (warmupVictoryCompletion !== undefined &&
+      (!whole(warmupVictoryCompletion) || warmupVictoryCompletion < warmupCompletion)) ||
     victory.PUNCHING_UP < victory.EQUAL || victory.EQUAL < victory.PUNCHING_DOWN || victory.NEUTRAL !== victory.EQUAL ||
     streak.some((row, i) => !row || !whole(row.minimumWins) || row.minimumWins === 0 || !whole(row.gold) ||
       (i > 0 && (row.minimumWins <= streak[i - 1].minimumWins || row.gold < streak[i - 1].gold)))) {
@@ -40,7 +43,8 @@ export function prepareEventEconomyProposal(input: EventEconomyProposal): EventE
     victory: Object.freeze({ PUNCHING_UP: victory.PUNCHING_UP, EQUAL: victory.EQUAL,
       PUNCHING_DOWN: victory.PUNCHING_DOWN, NEUTRAL: victory.NEUTRAL }),
     streak: Object.freeze(streak.map(row => Object.freeze({ minimumWins: row.minimumWins, gold: row.gold }))),
-    imperialParticipation, mainService, bye });
+    imperialParticipation, mainService, bye,
+    ...(warmupVictoryCompletion === undefined ? {} : { warmupVictoryCompletion }) });
 }
 
 export interface RatingForBounty {
@@ -119,7 +123,7 @@ export function quoteOrdinaryWarmup(input: {
 }
 
 export type EventGoldComponent = 'WARMUP_COMPLETION' | 'WARMUP_VICTORY' | 'IMPERIAL_PARTICIPATION' |
-  'STREAK_BREAK' | 'MAIN_SERVICE' | 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY' | 'FFA_ELIMINATION' | 'BYE';
+  'STREAK_BREAK' | 'MAIN_SERVICE' | 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY' | 'FFA_ELIMINATION' | 'FFA_IMPERIAL' | 'BYE';
 
 export interface ProposedEventGold {
   readonly key: string;
@@ -142,8 +146,9 @@ export function eventMainBattleGoldSlotKey(eventId: string, matchId: string, pla
   return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, eventId, matchId, playerId]);
 }
 
-export function eventEliminationGoldSlotKey(eventId: string, matchId: string, fallenPlayerId: string): string {
-  return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, 'FFA_ELIMINATION', eventId, matchId, fallenPlayerId]);
+export function eventEliminationGoldSlotKey(eventId: string, matchId: string, fallenPlayerId: string,
+  component: 'FFA_ELIMINATION' | 'FFA_IMPERIAL' = 'FFA_ELIMINATION'): string {
+  return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, eventId, matchId, fallenPlayerId]);
 }
 
 function award(eventId: string, playerId: string, component: EventGoldComponent, gold: number, evidence: string,
@@ -192,8 +197,10 @@ export function proposeOrdinaryWarmupAwards(terms: CompetitiveWarmupTerms, resul
   const evidence = eventEconomyDigest([terms.digest, result.resultRevision, result.sourceHash]);
   return terms.players.flatMap(player => {
     const { playerId, completionGold, additionalVictoryGold, imperialGold } = player;
-    const completion = award(result.eventId, playerId, 'WARMUP_COMPLETION', completionGold, evidence, result.matchId);
-    if (playerId !== result.winnerId) return [completion];
+    const won = playerId === result.winnerId;
+    const participation = won ? terms.policy.warmupVictoryCompletion ?? completionGold : completionGold;
+    const completion = award(result.eventId, playerId, 'WARMUP_COMPLETION', participation, evidence, result.matchId);
+    if (!won) return [completion];
     const victory = award(result.eventId, playerId, 'WARMUP_VICTORY', additionalVictoryGold, evidence, result.matchId);
     return imperialGold ? [completion, victory,
       award(result.eventId, playerId, 'IMPERIAL_PARTICIPATION', imperialGold, evidence, result.matchId)] : [completion, victory];

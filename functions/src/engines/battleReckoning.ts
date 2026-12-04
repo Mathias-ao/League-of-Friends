@@ -11,6 +11,8 @@ export type ReckoningAuthority = Readonly<{
   winners: readonly string[];
   standingPlayerIds: readonly string[];
   fallenPlayerIds: readonly string[];
+  /** Launch free-for-all requires standing winners and no standing nonwinners. */
+  freeForAllRule?: true;
 }>;
 
 type Participant = {
@@ -20,7 +22,7 @@ type Participant = {
   officialWinner: boolean|null;
   survival: 'STANDING'|'FALLEN'|'UNKNOWN';
   testimony?: ReckoningTestimony;
-  attribution?: 'PENDING'|'REVIEW'|'CREDITED';
+  attribution?: 'PENDING'|'REVIEW'|'CREDITED'|'REJECTED';
   attributionDisputed?: boolean;
   gold?: number;
 };
@@ -46,16 +48,17 @@ export function readReckoningTestimony(input: unknown, viewer: string, roster: r
   return eliminatorPlayerId == null ? {kind} : null;
 }
 
-export function contradictsReckoningAuthority(choice: ReckoningTestimony, winner: boolean|null, survival: Participant['survival']) {
+export function contradictsReckoningAuthority(choice: ReckoningTestimony, winner: boolean|null, survival: Participant['survival'],
+  freeForAllRule = false) {
   switch (choice.kind) {
     case 'SURVIVED':
-      return survival === 'FALLEN';
+      return survival === 'FALLEN' || freeForAllRule && winner === false;
     case 'STANDING_DEFEAT':
-      return winner === true || survival === 'FALLEN';
+      return freeForAllRule || winner === true || survival === 'FALLEN';
     case 'ELIMINATED_BY':
     case 'RESIGNED':
     case 'DISCONNECTED':
-      return survival === 'STANDING';
+      return survival === 'STANDING' || freeForAllRule && winner === true;
     default:
       return false;
   }
@@ -68,6 +71,7 @@ export function projectReckoning(input: {
   authority: ReckoningAuthority|null;
   sealed: readonly SealedTestimony[];
   disputedPlayerIds?: readonly string[];
+  rejectedPlayerIds?: readonly string[];
   opened: boolean;
   revealed: boolean;
   cutoffMs: number|null;
@@ -102,11 +106,13 @@ export function projectReckoning(input: {
       const testimony = submitted.get(player.playerId);
       if (!testimony) return player.readiness === 'PENDING' ? {...player, attribution:'PENDING'} : player;
       const disputed = input.disputedPlayerIds?.includes(player.playerId) ?? false;
-      const review = disputed || testimony.kind === 'ELIMINATED_BY' ||
-        contradictsReckoningAuthority(testimony,player.officialWinner,player.survival);
+      const rejected = input.rejectedPlayerIds?.includes(player.playerId) ?? false;
+      const conflict = contradictsReckoningAuthority(testimony,player.officialWinner,player.survival,input.authority?.freeForAllRule);
+      const credit = !!input.authority?.freeForAllRule && !rejected && !disputed && !conflict && testimony.kind === 'ELIMINATED_BY';
+      const review = disputed || conflict || testimony.kind === 'ELIMINATED_BY' && !credit;
       return {
-        ...player, testimony,
-        ...(review ? {attribution:'REVIEW' as const} : {}),
+        ...player, testimony, ...(credit ? {survival:'FALLEN' as const} : {}),
+        ...(rejected ? {attribution:'REJECTED' as const} : review ? {attribution:'REVIEW' as const} : credit ? {attribution:'CREDITED' as const} : {}),
         ...(disputed ? {attributionDisputed:true} : {}),
       };
     }),
@@ -127,17 +133,20 @@ export function acceptedReckoningEliminations(
   const participants = new Set(view.participants.map(player => player.playerId));
   return view.participants.flatMap(player => {
     const testimony = player.testimony;
-    if (player.attributionDisputed || player.survival !== 'FALLEN' || testimony?.kind !== 'ELIMINATED_BY') return [];
+    if (player.attributionDisputed || player.attribution === 'REJECTED' || player.survival !== 'FALLEN' ||
+        testimony?.kind !== 'ELIMINATED_BY') return [];
     const candidates = verified.filter(fact => fact.authorityRevision === view.revision &&
       fact.fallenPlayerId === player.playerId && /^[a-f0-9]{64}$/.test(fact.evidenceId));
     const eliminator = testimony.eliminatorPlayerId;
-    if (!eliminator || eliminator === player.playerId || !participants.has(eliminator) || !candidates.length ||
+    const victimTestimony = player.attribution === 'CREDITED';
+    if (!eliminator || eliminator === player.playerId || !participants.has(eliminator) || !victimTestimony && !candidates.length ||
         candidates.some(fact => fact.eliminatorPlayerId !== eliminator)) return [];
     return [{
       matchId: view.matchId, fallenPlayerId: player.playerId, eliminatorPlayerId: eliminator,
       authorityRevision: view.revision!,
       evidenceId: createHash('sha256').update(JSON.stringify([
         view.matchId, view.revision, player.playerId, eliminator,
+        ...(victimTestimony ? ['AUTHENTICATED_VICTIM_TESTIMONY_V1'] : []),
         [...new Set(candidates.map(fact => fact.evidenceId))].sort(),
       ])).digest('hex'),
     }];

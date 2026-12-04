@@ -90,6 +90,7 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
   const viewerWarmupSelection=ownWarmups.length>1&&selectedMatch&&eligible.has(selectedMatch.id)&&selectedMatch.data().canonicalResult?.revision===selection.revision&&currentSource&&warmupPoints===(selection.win?3:1)?{
     playerId:viewerPlayerId!,matchId:selectedMatch.id,points:warmupPoints,win:selection.win===true,resultRevision:selection.revision,sourceHash:selection.sourceHash,otherWarmupCount:ownWarmups.length-1
   }:null;
-  return {revision,points:rows,officialBattles,mainSettled,standingsSettled,showcase,viewerWarmupSelection,...(viewerTreasury?{viewerTreasury}:{})};
+  return {revision,points:rows,officialBattles,mainSettled,standingsSettled,showcase,viewerWarmupSelection,
+    ...(dataset.reckoning?{reckoning:dataset.reckoning}:{}),...(viewerTreasury?{viewerTreasury}:{})};
  });
 }

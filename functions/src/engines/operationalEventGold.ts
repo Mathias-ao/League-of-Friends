@@ -1,5 +1,6 @@
 import {
-  classifyEventStrength, eventEconomyDigest, eventEliminationGoldSlotKey, eventMainBattleGoldSlotKey, proposeEventServiceOrBye,
+  classifyEventStrength, eventEconomyDigest, eventEliminationGoldSlotKey, eventGoldSlotKey,
+  eventMainBattleGoldSlotKey, proposeEventServiceOrBye,
   type ProposedEventGold, type RatingForBounty,
 } from './eventEconomy.js';
 import {verifyEventEconomyBalanceSnapshot, type EventEconomyBalance} from './eventEconomyBalance.js';
@@ -84,6 +85,38 @@ export function mainBattleGoldAwards(terms: MainBattleGoldTerms, authority: Main
   return {service,victories};
 }
 
+export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority,
+  roster: readonly {playerId: string; team: number | null}[]): ProposedEventGold[] {
+  const checked = assertMainBattleGoldAgreement(terms, authority.rosterIds, authority.format);
+  const { balance, eventId, matchId, emperorPlayerId } = checked;
+  const winners = new Set(authority.winnerIds);
+  const genuine = new Set(authority.genuineParticipants);
+  if (!balance.finalEventRewards || checked.format === 'ONE_V_ONE' ||
+      genuine.size !== roster.length || roster.some(player => !genuine.has(player.playerId)) ||
+      !winners.size || winners.size >= roster.length || winners.size !== authority.winnerIds.length ||
+      [...winners].some(id => !genuine.has(id)) || !/^[a-f0-9]{64}$/.test(authority.sourceRevision)) {
+    throw new Error('Multiplayer Warmup Gold requires frozen terms and genuine canonical participation.');
+  }
+  const ffa = ['FFA', 'FFA_DIPLOMACY'].includes(checked.format);
+  const emperorTeam = roster.find(player => player.playerId === emperorPlayerId)?.team;
+  const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision]);
+  return roster.flatMap(({playerId, team}) => {
+    const awarded = (component: 'WARMUP_COMPLETION' | 'WARMUP_VICTORY' | 'IMPERIAL_PARTICIPATION', gold: number) => ({
+      key: eventGoldSlotKey(eventId, playerId, component), eventId, matchId, playerId, component, gold, evidence,
+    });
+    const won = winners.has(playerId);
+    const gold = won ? balance.policy.warmupVictoryCompletion! : balance.policy.warmupCompletion;
+    const awards = [awarded('WARMUP_COMPLETION', gold)];
+    if (won) {
+      awards.push(awarded('WARMUP_VICTORY', balance.finalEventRewards!.multiplayerWarmupVictory));
+      if (!ffa && emperorTeam != null && team != null && team !== emperorTeam && !winners.has(emperorPlayerId!)) {
+        awards.push(awarded('IMPERIAL_PARTICIPATION', balance.policy.imperialParticipation));
+      }
+    }
+    return awards;
+  });
+}
+
 /** The Reckoning supplies qualified attribution. Lack of a qualified credit
  * produces no entitlement and can retract a previous correction. */
 export function eliminationGoldAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority, credits: readonly ConfirmedElimination[]): ProposedEventGold[] {
@@ -94,7 +127,7 @@ export function eliminationGoldAwards(terms: MainBattleGoldTerms, authority: Mai
   const players=new Map(checked.players.map(player=>[player.playerId,player]));
   const fallen=new Set<string>();
   const {eventId,matchId,balance}=checked;
-  return credits.map(credit=>{
+  return credits.flatMap(credit=>{
     const victim=players.get(credit.fallenPlayerId),eliminator=players.get(credit.eliminatorPlayerId);
     if(credit.matchId!==matchId||credit.authorityRevision!==authority.reckoningRevision||!credit.authorityRevision||
       !/^[a-f0-9]{64}$/.test(credit.evidenceId)||!victim||!eliminator||
@@ -102,8 +135,13 @@ export function eliminationGoldAwards(terms: MainBattleGoldTerms, authority: Mai
       victim.playerId===eliminator.playerId||fallen.has(victim.playerId))throw new Error('Invalid or conflicting elimination credit.');
     fallen.add(victim.playerId);
     const tier=classifyEventStrength(eliminator.rating,victim.rating,balance.policy.cutoff);
-    return {key:eventEliminationGoldSlotKey(eventId,matchId,victim.playerId),eventId,matchId,playerId:eliminator.playerId,
-      fallenPlayerId:victim.playerId,component:'FFA_ELIMINATION',gold:balance.elimination[tier],
-      evidence:eventEconomyDigest([checked.digest,authority.sourceRevision,credit.authorityRevision,credit.evidenceId,victim.playerId,eliminator.playerId])};
+    const evidence = eventEconomyDigest([checked.digest,authority.sourceRevision,credit.authorityRevision,credit.evidenceId,
+      victim.playerId,eliminator.playerId]);
+    const award = (component: 'FFA_ELIMINATION' | 'FFA_IMPERIAL', gold: number) => ({
+      key:eventEliminationGoldSlotKey(eventId,matchId,victim.playerId,component),eventId,matchId,playerId:eliminator.playerId,
+      fallenPlayerId:victim.playerId,component,gold,evidence,
+    });
+    const imperial = victim.playerId === checked.emperorPlayerId ? balance.finalEventRewards?.ffaImperial : undefined;
+    return [award('FFA_ELIMINATION',balance.elimination[tier]), ...(imperial ? [award('FFA_IMPERIAL',imperial)] : [])];
   });
 }

@@ -22,7 +22,8 @@ export function validateEventGameSettings(config:GameConfiguration,style:string,
   config.maps.pool.some(value=>typeof value!=='string'||!value.trim()||value.length>80)||
   config.maps.selectionMode!=='UNRESTRICTED'&&!config.maps.pool.length)throw Error('Choose valid announced Locations and map selection.');
  if(!config.victory||typeof config.victory.conquest!=='boolean'||typeof config.victory.wonder!=='boolean'||typeof config.victory.relic!=='boolean')throw Error('Choose a supported victory condition.');
- if(config.diplomacyEnabled!==false)throw Error('Use the existing fixed-side Event format without diplomacy.');
+ if(config.diplomacyEnabled!==false&&(style!=='FFA'||config.diplomacyEnabled!==true||warmup))
+   throw Error('Diplomacy requires an announced Free-for-all format.');
  if(!config.civilizations||!['DRAFT','UNRESTRICTED','RANDOM','ALLOWED_LIST','BANNED_LIST','TEAM_THEME','CUSTOM'].includes(config.civilizations.mode))throw Error('Unsupported civilization configuration.');
  if(warmup&&(config.maps.pool.length!==1||config.civilizations.mode!=='UNRESTRICTED'||!config.victory.conquest||config.victory.wonder||config.victory.relic||config.victory.customRuleCode))throw Error('Human warmups require one map, unrestricted civilizations and conquest victory.');
  if(!config.additionalSettings||typeof config.additionalSettings!=='object'||Array.isArray(config.additionalSettings))throw Error('Invalid additional game settings.');
