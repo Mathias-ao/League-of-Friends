@@ -269,6 +269,22 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   requestBattleReckoningReview(matchId:string,fallenPlayerId:string){
     return this.call<import('../domain/battleReckoning').BattleReckoning>('requestBattleReckoningReview',{matchId,fallenPlayerId});
   }
+  warmupByeReviews(eventId:string){
+    return this.call<{reviews:import('../domain/league').WarmupByeReview[]}>('getWarmupByeReviews',{eventId});
+  }
+  reviewWarmupBye(eventId:string,review:import('../domain/league').WarmupByeReview,decision:'CONFIRM'|'WITHDRAW',reason:string){
+    return this.call('reviewWarmupBye',{eventId,playerId:review.playerId,challengeId:review.challengeId,
+      expectedRevision:review.revision,decision,reason});
+  }
+  battleReckoningReviews(matchId:string){
+    return this.call<{claims:import('../domain/battleReckoning').ReckoningReviewClaim[]}>('getBattleReckoningReviews',{matchId});
+  }
+  resolveBattleReckoningReview(matchId:string,claim:import('../domain/battleReckoning').ReckoningReviewClaim,
+    decision:'UPHOLD'|'REJECT',reason:string){
+    return this.call<{resolved:boolean}>('resolveBattleReckoningReview',{
+      matchId,fallenPlayerId:claim.fallenPlayerId,authorityRevision:claim.authorityRevision,decision,reason,
+    });
+  }
   battleReckoning(matchId:string){
     return this.call<import('../domain/battleReckoning').BattleReckoning>('getBattleReckoning',{matchId});
   }

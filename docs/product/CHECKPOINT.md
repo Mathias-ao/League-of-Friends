@@ -6,7 +6,7 @@
 |---|---|
 | Integrated gameplay baseline | `0f973536aac00115745d325d3577db001298db71` at the start of final Event development. Verify main and exact PR status separately. |
 | Accepted foundations | [#295](https://github.com/Mathias-ao/League-of-Friends/pull/295), [#297](https://github.com/Mathias-ao/League-of-Friends/pull/297), and [#298](https://github.com/Mathias-ao/League-of-Friends/pull/298) are integrated and independently accepted. |
-| Final Event closeout | [Candidate branch](https://github.com/Mathias-ao/League-of-Friends/tree/feat/final-event-journey). Use its pull request for exact review, CI and integration disposition. |
+| Final Event closeout | [PR #299](https://github.com/Mathias-ao/League-of-Friends/pull/299) records the exact candidate, review, CI and integration disposition. |
 | Hosted state | Not reverified for this checkpoint; source acceptance does not establish deployment, activation, real Eventarc delivery or owner E2E. EU staging and production remain distinct. |
 | Next scope | Verify the Final Event candidate and coordinate a pinned staging preflight once authorized. |
 

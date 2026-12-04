@@ -11,9 +11,15 @@ export const isFfaReckoningFormat = (format: unknown) => format === 'FFA' || for
 export function hasFinalReckoningPolicy(event: Data, battleId: string, match: Data) {
   const act = match.scoringSnapshot?.rules?.act;
   const ids = act === 'MAIN' ? event.officialMatchIds : act === 'WARMUP' ? event.warmupMatchIds : null;
-  return !!event.eventEconomyBalance?.finalEventRewards && event.seasonId === match.seasonId &&
+  const terms=match.eventEconomyTerms;
+  return !!event.eventEconomyBalance?.finalEventRewards && !!terms?.agreement?.balance?.finalEventRewards &&
+    terms.policyFingerprint===event.eventEconomyBalance.fingerprint &&
+    terms.agreement.balance.fingerprint===terms.policyFingerprint &&
+    terms.agreement.matchId===battleId && terms.agreement.eventId===match.eventId &&
+    terms.agreement.format===match.format && event.seasonId === match.seasonId &&
     isFfaReckoningFormat(match.format) && match.seriesRule?.maxGames === 1 && match.seriesRule?.gamesRequiredToWin === 1 &&
     match.warmupChallenge?.mode !== 'SPECIAL' && Array.isArray(ids) && ids.includes(battleId) &&
+    Array.isArray(match.participants) && match.participants.every((player: Data) => player?.team == null) &&
     !match.replacementMatchId && !match.supersededAt && !match.supersededByMatchIds?.length;
 }
 
@@ -71,12 +77,13 @@ export function projectStoredReckoning(input: {
   opened: boolean; state?: Data; cutoffMs: number | null; nowMs: number;
 }) {
   const {state, ...view} = input;
-  const upheld = (state?.reviewResolutions ?? []).filter((row: Data) =>
-    row.authorityRevision === input.authority?.revision && row.decision === 'UPHOLD');
+  const resolved: Data[] = (state?.reviewResolutions ?? []).filter((row: Data) =>
+    row.authorityRevision === input.authority?.revision);
   const disputedPlayerIds = (state?.disputedPlayerIds ?? []).filter((id: string) =>
-    !upheld.some((row: Data) => row.fallenPlayerId === id));
+    !resolved.some(row => row.fallenPlayerId === id));
   return projectReckoning({
     ...view, sealed: state?.sealed ?? [], disputedPlayerIds, revealed: !!state?.revealedAt,
+    rejectedPlayerIds:resolved.filter(row=>row.decision==='REJECT').map(row=>row.fallenPlayerId),
   });
 }
 
@@ -140,7 +147,7 @@ export async function collectReckoningStatistics(battles: readonly DocumentSnaps
     const revealed = view.phase === 'REVEALED';
     const complete = revealed && view.participants.every(player =>
       player.survival === 'STANDING' || (player.testimony != null && !player.attributionDisputed &&
-        player.attribution !== 'REVIEW' && player.testimony.kind !== 'UNATTRIBUTED'));
+        player.attribution !== 'REVIEW' && player.attribution !== 'REJECTED' && player.testimony.kind !== 'UNATTRIBUTED'));
     rows.push({matchId:battle.id, coverage:complete ? 'COMPLETE' : revealed ? 'PARTIAL' : 'PENDING',
       method:'RECKONING_VICTIM_TESTIMONY_V1', eliminations,
       participants:view.participants.map(({playerId,survival}) => ({playerId, survival}))});

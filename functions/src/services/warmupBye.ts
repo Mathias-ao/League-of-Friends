@@ -1,10 +1,15 @@
 import {Timestamp, type QueryDocumentSnapshot} from 'firebase-admin/firestore';
 import {eventEconomyDigest, proposeEventServiceOrBye} from '../engines/eventEconomy.js';
 import type {EventEconomyBalance} from '../engines/eventEconomyBalance.js';
-import {exclusiveOrdinaryWarmup} from '../engines/eventWarmupChallenge.js';
+import {exclusiveOrdinaryWarmup,PLAYER_WARMUP_MODEL} from '../engines/eventWarmupChallenge.js';
 import {warmupWindow} from './eventTiming.js';
 
 type Data = FirebaseFirestore.DocumentData;
+export function hasWillingByeEvidence(challenge: Data | undefined, playerId: string) {
+  return challenge?.modelVersion===PLAYER_WARMUP_MODEL && challenge.mode!=='SPECIAL' &&
+    challenge.acceptedPlayerIds?.includes(playerId) && !challenge.cancellationPlayerIds?.includes(playerId) &&
+    !(challenge.resolvedBy===playerId && ['DECLINED','CANCELLED'].includes(challenge.status));
+}
 export function eligibleByeWindow(event: Data, nowMs: number) {
   return event.warmupEnabled !== false && exclusiveOrdinaryWarmup(event) &&
     ['PUBLISHED','ACTIVE','COMPLETED'].includes(event.status) && event.startsAt instanceof Timestamp &&

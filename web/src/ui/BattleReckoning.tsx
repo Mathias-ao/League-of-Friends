@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {Crown,ScrollText} from 'lucide-react';
-import type {BattleReckoning,BattleTestimony,TestimonyKind} from '../domain/battleReckoning';
+import type {BattleReckoning,BattleTestimony,ReckoningReviewClaim,TestimonyKind} from '../domain/battleReckoning';
 import {Player,type LeagueRepository,type MatchDetail} from '../domain/league';
 import {RoundTableBanner,RoundTableDialog} from './RoundTableSeats';
 import './RoundTable.css';
@@ -38,7 +38,7 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
   const name=(id:string)=>roster.find(player=>player.playerId===id)?.steamName??'Retainer';
   const detail=selected&&evidence.get(selected);
   const open=(playerId:string,button:HTMLButtonElement)=>{opener.current=button;setSelected(playerId);};
-  const canReview=detail&&detail.testimony?.kind==='ELIMINATED_BY'&&!detail.attributionDisputed&&
+  const canReview=detail&&detail.testimony?.kind==='ELIMINATED_BY'&&!detail.attributionDisputed&&detail.attribution!=='REJECTED'&&
     (detail.playerId===view.viewerPlayerId||detail.testimony.eliminatorPlayerId===view.viewerPlayerId);
   const seal=(testimony:BattleTestimony)=>{setSelected(null);onSubmit(testimony);};
   return <section className="reckoning" aria-label="The Reckoning">
@@ -86,14 +86,16 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
         <p>{detail&&detail.officialWinner===true?'Official victory':detail&&detail.officialWinner===false?'Official defeat':'Official result pending'}</p>
         <p>{detail&&detail.survival==='FALLEN'?'Fallen':detail&&detail.survival==='STANDING'?'Remained standing':'Survival or elimination unverified'}</p>
         {detail&&detail.attribution==='CREDITED'&&detail.testimony?.eliminatorPlayerId
-          ?<p>Elimination credited to {name(detail.testimony.eliminatorPlayerId)}{typeof detail.gold==='number'&&` · ${detail.gold} Gold`}</p>
-          :detail&&detail.attribution&&<p>{detail.attribution==='REVIEW'?'Elimination attribution under review':'Elimination attribution pending'}</p>}
+          ?<p>Elimination credited to {name(detail.testimony.eliminatorPlayerId)}{typeof detail.gold==='number'&&` · ${detail.gold} Gold eligible`}</p>
+          :detail&&detail.attribution&&<p>{detail.attribution==='REJECTED'?'Elimination attribution rejected':
+            detail.attribution==='REVIEW'?'Elimination attribution under review':'Elimination attribution pending'}</p>}
         {canReview&&onReview&&selected&&<button type="button" className="text-button" disabled={busy}
           onClick={()=>onReview(selected)}>Request attribution review</button>}
       </div>:view.canSubmit&&selected===view.viewerPlayerId?
         <form className="reckoning-cards" onSubmit={event=>{event.preventDefault();seal({kind:choice});}}>
           <label>What happened?<select value={choice} onChange={event=>setChoice(event.target.value as TestimonyKind)}>
-            {alternatives.map(kind=><option key={kind} value={kind}>{testimonyLabels[kind]}</option>)}
+            {alternatives.filter(kind=>!data.match.finalReckoning||kind!=='STANDING_DEFEAT'&&kind!=='SURVIVED')
+              .map(kind=><option key={kind} value={kind}>{testimonyLabels[kind]}</option>)}
           </select></label>
           <button type="submit" className="primary" disabled={busy}>Seal your testimony</button>
         </form>:view.canSubmit&&<div className="reckoning-cards">
@@ -102,6 +104,34 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
         </div>}
     </RoundTableDialog>}
   </section>;
+}
+
+export function BattleReckoningReview({data,repository,onUpdated}:{
+  data:MatchDetail; repository:LeagueRepository; onUpdated:()=>void;
+}) {
+  const [claims,setClaims]=useState<ReckoningReviewClaim[]|null>(null);
+  const [claim,setClaim]=useState<ReckoningReviewClaim|null>(null);
+  const [reason,setReason]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const name=(id:string)=>data.match.participants.find(player=>player.playerId===id)?.steamName??'Retainer';
+  const perform=async(action:()=>Promise<void>)=>{
+    setBusy(true);setError('');
+    try {await action();}
+    catch(failure){setError(failure instanceof Error?failure.message:'The review could not be saved.');}
+    finally{setBusy(false);}
+  };
+  const read=async()=>setClaims((await repository.battleReckoningReviews!(data.match.matchId)).claims);
+  return <details className="draft-admin"><summary>Exceptional Reckoning review</summary>
+    <button type="button" disabled={busy} onClick={()=>void perform(read)}>Check disputed attributions</button>
+    {claims?.length===0&&<p>No claims are available to you for independent review.</p>}
+    {claims?.map(row=><button key={row.fallenPlayerId} type="button" disabled={busy} onClick={()=>setClaim(row)}>
+      {name(row.eliminatorPlayerId)} · {name(row.fallenPlayerId)}</button>)}
+    {claim&&<div><label>Review reason<textarea value={reason} onChange={event=>setReason(event.target.value)} maxLength={1000}/></label>
+      {(['UPHOLD','REJECT'] as const).map(decision=><button key={decision} type="button" disabled={busy||reason.trim().length<8}
+        onClick={()=>void perform(async()=>{await repository.resolveBattleReckoningReview!(data.match.matchId,claim,decision,reason);
+          setClaim(null);setReason('');await read();onUpdated();})}>
+        {decision==='UPHOLD'?'Uphold attribution':'Reject attribution'}</button>)}</div>}
+    {error&&<p role="alert">{error}</p>}
+  </details>;
 }
 
 export function BattleReckoningPanel({data,repository,onVerdict}:{

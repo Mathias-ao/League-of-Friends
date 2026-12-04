@@ -98,5 +98,10 @@ export const reconcileStreakGoldOnSeason=streakDependency('seasons/{seasonId}');
 export const reconcileStreakGoldOnEvent=onDocumentWritten({document:'events/{eventId}',region:'europe-west1',retry:true},async event=>{
   const binding=(row:any)=>JSON.stringify([row?.seasonId,row?.warmupMatchIds,row?.officialMatchIds,row?.approvedMatchPlanId,
     row?.matchPlanStatus,row?.eventEconomyBalance]);
-  if(binding(event.data?.before.data())!==binding(event.data?.after.data()))await reconcileOperationalStreakGold();
+  const before=event.data?.before.data(),after=event.data?.after.data();
+  if(binding(before)!==binding(after))await reconcileOperationalStreakGold();
+  const bye=(row:any)=>JSON.stringify([row?.status,row?.warmupEnabled,row?.warmupClosesAt,row?.warmupMatchIds,row?.eventEconomyBalance]);
+  if((before?.eventEconomyBalance?.finalEventRewards||after?.eventEconomyBalance?.finalEventRewards)&&bye(before)!==bye(after)){
+    await reconcileOperationalEventGold(event.params.eventId);
+  }
 });

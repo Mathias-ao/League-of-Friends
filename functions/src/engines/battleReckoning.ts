@@ -22,7 +22,7 @@ type Participant = {
   officialWinner: boolean|null;
   survival: 'STANDING'|'FALLEN'|'UNKNOWN';
   testimony?: ReckoningTestimony;
-  attribution?: 'PENDING'|'REVIEW'|'CREDITED';
+  attribution?: 'PENDING'|'REVIEW'|'CREDITED'|'REJECTED';
   attributionDisputed?: boolean;
   gold?: number;
 };
@@ -71,6 +71,7 @@ export function projectReckoning(input: {
   authority: ReckoningAuthority|null;
   sealed: readonly SealedTestimony[];
   disputedPlayerIds?: readonly string[];
+  rejectedPlayerIds?: readonly string[];
   opened: boolean;
   revealed: boolean;
   cutoffMs: number|null;
@@ -105,12 +106,13 @@ export function projectReckoning(input: {
       const testimony = submitted.get(player.playerId);
       if (!testimony) return player.readiness === 'PENDING' ? {...player, attribution:'PENDING'} : player;
       const disputed = input.disputedPlayerIds?.includes(player.playerId) ?? false;
+      const rejected = input.rejectedPlayerIds?.includes(player.playerId) ?? false;
       const conflict = contradictsReckoningAuthority(testimony,player.officialWinner,player.survival,input.authority?.freeForAllRule);
-      const credit = !!input.authority?.freeForAllRule && !disputed && !conflict && testimony.kind === 'ELIMINATED_BY';
+      const credit = !!input.authority?.freeForAllRule && !rejected && !disputed && !conflict && testimony.kind === 'ELIMINATED_BY';
       const review = disputed || conflict || testimony.kind === 'ELIMINATED_BY' && !credit;
       return {
         ...player, testimony, ...(credit ? {survival:'FALLEN' as const} : {}),
-        ...(review ? {attribution:'REVIEW' as const} : credit ? {attribution:'CREDITED' as const} : {}),
+        ...(rejected ? {attribution:'REJECTED' as const} : review ? {attribution:'REVIEW' as const} : credit ? {attribution:'CREDITED' as const} : {}),
         ...(disputed ? {attributionDisputed:true} : {}),
       };
     }),
@@ -131,7 +133,8 @@ export function acceptedReckoningEliminations(
   const participants = new Set(view.participants.map(player => player.playerId));
   return view.participants.flatMap(player => {
     const testimony = player.testimony;
-    if (player.attributionDisputed || player.survival !== 'FALLEN' || testimony?.kind !== 'ELIMINATED_BY') return [];
+    if (player.attributionDisputed || player.attribution === 'REJECTED' || player.survival !== 'FALLEN' ||
+        testimony?.kind !== 'ELIMINATED_BY') return [];
     const candidates = verified.filter(fact => fact.authorityRevision === view.revision &&
       fact.fallenPlayerId === player.playerId && /^[a-f0-9]{64}$/.test(fact.evidenceId));
     const eliminator = testimony.eliminatorPlayerId;

@@ -22,7 +22,9 @@ export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelect
   mainSettled?:boolean;
   standingsSettled?:boolean;
 }
+export interface WarmupByeReview {playerId:string;challengeId:string;revision:number;confirmed:boolean;}
 export interface EventRecord {
+  finalEventEconomy?:boolean;
   warmupMode?:EventWarmupMode|null;warmupEnabled?:boolean;signupOpensAt?:string|null;warmupClosesAt?:string|null;gameConfig?:GameConfiguration|null;warmupGameConfig?:GameConfiguration|null;materialChange?:{revision:number;fields:string[];changedAt:string|null}|null;
   officialMatchIds?:string[];
   pendingWarmupChallenge?:{challengeId:string;challengerName:string;deadlineAt:string|null}|null;
@@ -229,6 +231,11 @@ export function currentLeagueEvent(snapshot:Pick<LeagueSnapshot,'viewer'|'events
 export function canBrowseLeague(snapshot:Pick<LeagueSnapshot,'membership'|'enteredSeason'|'hasLeagueHistory'>){return snapshot.membership==='ACTIVE'&&(snapshot.enteredSeason||snapshot.hasLeagueHistory);}
 export interface LeagueRepository {
   requestBattleReckoningReview?(matchId:string,fallenPlayerId:string):Promise<import('./battleReckoning').BattleReckoning>;
+  warmupByeReviews?(eventId:string):Promise<{reviews:WarmupByeReview[]}>;
+  reviewWarmupBye?(eventId:string,review:WarmupByeReview,decision:'CONFIRM'|'WITHDRAW',reason:string):Promise<unknown>;
+  battleReckoningReviews?(matchId:string):Promise<{claims:import('./battleReckoning').ReckoningReviewClaim[]}>;
+  resolveBattleReckoningReview?(matchId:string,claim:import('./battleReckoning').ReckoningReviewClaim,
+    decision:'UPHOLD'|'REJECT',reason:string):Promise<{resolved:boolean}>;
   battleReckoning?(matchId:string):Promise<import('./battleReckoning').BattleReckoning>;
   submitBattleReckoning?(matchId:string,testimony:import('./battleReckoning').BattleTestimony):Promise<import('./battleReckoning').BattleReckoning>;
   seasonSetup?():Promise<import('./seasonAdministration').SeasonAdministrationData>;

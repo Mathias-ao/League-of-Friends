@@ -173,7 +173,8 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     {activeEvent&&open&&!alreadyPaired&&data.viewer.signupState==='CONFIRMED'&&!players.length&&<p>No opponents are available to challenge right now.</p>}
     {activeEvent&&!open&&now>=closesAt&&<p>Warmup play has ended. Open your played Battle to submit its recording.</p>}
     {special?<ul aria-label="Special Warmup participants">{players.map(selected=><li key={selected.playerId}>
-      <button type="button" disabled={pending!==null} onClick={event=>showCard({player:selected},event.currentTarget)}>
+      <button type="button" disabled={pending!==null} aria-label={`Open player card for ${selected.steamName}`}
+        onClick={event=>showCard({player:selected},event.currentTarget)}>
         {selected.steamName}</button></li>)}</ul>:!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId}
       disabled={pending!==null} openPlayer={(selected,trigger)=>showCard({player:selected},trigger)}/>}
     <section className="round-table-correspondence" aria-labelledby={lettersId}>
@@ -205,7 +206,9 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
         </details>
         <PlayerChoices label="Team up with" selected={allowedTeammates} maximum={extraPerSide} onChange={setTeammates} players={eligibleTeammates}/>
         <PlayerChoices label="Other opponents" selected={allowedOpponents} maximum={format==='FFA'?6:extraPerSide} onChange={setOpponents} players={eligibleOtherOpponents}/>
-        {!special&&format==='ONE_V_ONE'&&<small>Relative victory bounties depend on the agreed opponent.</small>}
+        {!special&&format==='ONE_V_ONE'&&<small>{data.event.finalEventEconomy
+          ? 'Defeating a stronger opponent can earn a larger Gold bounty.'
+          : 'Choosing a stronger opponent can earn extra Gold after completed play.'}</small>}
         <button className="primary" disabled={!canIssue||pending!==null} type="submit">Seal and send challenge</button>
       </form>:<p>{open?'This player is unavailable for a new challenge.':'Challenges are closed.'}</p>}
       {liveFeedback}

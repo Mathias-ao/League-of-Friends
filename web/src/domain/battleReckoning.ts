@@ -14,8 +14,13 @@ export interface BattleReckoning {
     officialWinner:boolean|null;
     survival:'STANDING'|'FALLEN'|'UNKNOWN';
     testimony?:BattleTestimony;
-    attribution?:'PENDING'|'REVIEW'|'CREDITED';
+    attribution?:'PENDING'|'REVIEW'|'CREDITED'|'REJECTED';
     gold?:number;
     attributionDisputed?:boolean;
   }[];
+}
+export interface ReckoningReviewClaim {
+  fallenPlayerId:string;
+  eliminatorPlayerId:string;
+  authorityRevision:string;
 }

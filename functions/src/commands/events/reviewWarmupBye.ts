@@ -4,11 +4,10 @@ import {requireAdmin} from '../../auth/authorization.js';
 import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import {verifyEventEconomyBalanceSnapshot} from '../../engines/eventEconomyBalance.js';
-import {PLAYER_WARMUP_MODEL} from '../../engines/eventWarmupChallenge.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {revalidateEventAdministrator} from '../../services/eventManagementState.js';
-import {eligibleByeWindow,hasOrdinaryWarmupOpportunity} from '../../services/warmupBye.js';
+import {eligibleByeWindow,hasOrdinaryWarmupOpportunity,hasWillingByeEvidence} from '../../services/warmupBye.js';
 
 export const reviewWarmupBye = onCall<{
   eventId:string; playerId:string; challengeId:string; expectedRevision:number; decision:'CONFIRM'|'WITHDRAW'; reason:string;
@@ -39,10 +38,7 @@ export const reviewWarmupBye = onCall<{
         tx.get(db.collection('matches').where('eventId','==',eventId)),
       ]);
       const challenge=challengeSnapshot.data();
-      const willing=challenge?.modelVersion===PLAYER_WARMUP_MODEL && challenge.mode!=='SPECIAL' &&
-        challenge.acceptedPlayerIds?.includes(playerId) && !challenge.cancellationPlayerIds?.includes(playerId) &&
-        !(challenge.resolvedBy===playerId && ['DECLINED','CANCELLED'].includes(challenge.status));
-      if (!eligibleByeWindow(event,Date.now()) || !willing || signup.data()?.rsvp!=='YES' ||
+      if (!eligibleByeWindow(event,Date.now()) || !hasWillingByeEvidence(challenge,playerId) || signup.data()?.rsvp!=='YES' ||
           signup.data()?.signupState!=='CONFIRMED' || entry.data()?.status!=='ENTERED' ||
           player.data()?.membershipStatus!=='ACTIVE' || hasOrdinaryWarmupOpportunity(event,matches.docs,playerId)) {
         throw new HttpsError('failed-precondition','The record does not support a willing Retainer without a replacement Warmup.');
@@ -57,5 +53,33 @@ export const reviewWarmupBye = onCall<{
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'WARMUP_BYE_REVIEWED',
       targetType:'EVENT',targetId:eventId,after:{playerId,challengeId,revision,status,reason:reason.trim()}});
     return {revision,status};
+  });
+});
+
+export const getWarmupByeReviews = onCall<{eventId:string}>(callableOptions,async request=>{
+  const actor=await requireAdmin(request);
+  const {eventId}=request.data;
+  competitionId(eventId,'Event');
+  return db.runTransaction(async tx=>{
+    await revalidateEventAdministrator(tx,actor);
+    const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
+    if (!event?.eventEconomyBalance?.finalEventRewards || !eligibleByeWindow(event,Date.now())) return {reviews:[]};
+    const [signups,attempts,receipts,matches]=await Promise.all([
+      tx.get(ref.collection('participants')),tx.get(ref.collection('warmupChallenges')),
+      tx.get(ref.collection('warmupByes')),tx.get(db.collection('matches').where('eventId','==',eventId)),
+    ]);
+    const byPlayer=new Map(receipts.docs.map(row=>[row.id,row.data()]));
+    const reviews=signups.docs.flatMap(row=>{
+      if (row.id===actor.playerId) return [];
+      const current=byPlayer.get(row.id);
+      if (current?.status==='VERIFIED_NO_REPLACEMENT') return [{
+        playerId:row.id,challengeId:current.challengeId as string,revision:current.revision as number,confirmed:true,
+      }];
+      if (row.data().rsvp!=='YES' || row.data().signupState!=='CONFIRMED' ||
+          hasOrdinaryWarmupOpportunity(event,matches.docs,row.id)) return [];
+      const attempted=attempts.docs.find(attempt=>hasWillingByeEvidence(attempt.data(),row.id));
+      return attempted?[{playerId:row.id,challengeId:attempted.id,revision:(current?.revision??0) as number,confirmed:false}]:[];
+    });
+    return {reviews};
   });
 });

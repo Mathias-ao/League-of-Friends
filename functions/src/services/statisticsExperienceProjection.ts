@@ -105,14 +105,14 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
       games.push({...experience,...base,...manifest,sourceMeasurementsEligible,players:experience.players.map(p=>({...p,name:names.get(p.playerId)??p.playerId,team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:roster.find(r=>r.playerId===p.playerId)?.civilization??null}))});
     }
   }
-  for(const c of checkpoints){const fresh=await c.ref.get();if(!fresh.exists||token(fresh.data(),c.kind)!==c.token)throw new HttpsError('aborted','Statistics inputs changed during loading; retry for a coherent revision.');}
-  for(const q of queries){const fresh=await q.ref.get();if(queryIds(fresh.docs)!==q.ids)throw new HttpsError('aborted','Statistics scope changed during loading; retry for a coherent revision.');}
   const reckoning=process.env.AOF_RECKONING_V1==='enabled'
     ? transaction ? await collectReckoningStatistics(snapshots,transaction,!!scope.seasonId)
       : await db.runTransaction(async tx=>collectReckoningStatistics(scope.matchId
         ? [await tx.get(db.collection('matches').doc(scope.matchId))]
         : (await tx.get(query)).docs,tx,!!scope.seasonId))
     : [];
+  for(const c of checkpoints){const fresh=await c.ref.get();if(!fresh.exists||token(fresh.data(),c.kind)!==c.token)throw new HttpsError('aborted','Statistics inputs changed during loading; retry for a coherent revision.');}
+  for(const q of queries){const fresh=await q.ref.get();if(queryIds(fresh.docs)!==q.ids)throw new HttpsError('aborted','Statistics scope changed during loading; retry for a coherent revision.');}
   return {version:EXPERIENCE_VERSION,games,unavailableGames,...(reckoning.length?{reckoning}:{})};
 }
 

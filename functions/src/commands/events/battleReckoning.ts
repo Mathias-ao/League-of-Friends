@@ -4,12 +4,14 @@ import {requireAdmin, requireLeaguePlayer, type AuthenticatedPlayer} from '../..
 import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import {collections} from '../../domain/collections.js';
-import {contradictsReckoningAuthority, readReckoningTestimony, type ReckoningTestimony,
+import {acceptedReckoningEliminations,contradictsReckoningAuthority, readReckoningTestimony, type ReckoningTestimony,
   type SealedTestimony} from '../../engines/battleReckoning.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {hasCurrentDurableRecordingOriginal,hasCurrentPublishedRecording} from '../../services/recordingIngress.js';
 import {hasFinalReckoningPolicy,isFfaReckoningFormat,projectStoredReckoning,readReckoningAuthority,reckoningCutoff,
-  reckoningDocument} from '../../services/reckoningAuthority.js';
+  readFinalReckoning,reckoningDocument} from '../../services/reckoningAuthority.js';
+import {revalidateEventAdministrator} from '../../services/eventManagementState.js';
+import {eliminationGoldAwards,type MainBattleGoldTerms} from '../../engines/operationalEventGold.js';
 
 async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
   {type:'SUBMIT'; input:unknown}|{type:'DISPUTE'; fallenPlayerId:string}|
@@ -97,7 +99,7 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
     }
     if (action?.type === 'DISPUTE') {
       const row = view.participants.find(participant => participant.playerId === action.fallenPlayerId);
-      if (view.phase !== 'REVEALED' || row?.testimony?.kind !== 'ELIMINATED_BY' ||
+      if (view.phase !== 'REVEALED' || row?.testimony?.kind !== 'ELIMINATED_BY' || row.attribution === 'REJECTED' ||
           row.playerId !== actor.playerId && row.testimony.eliminatorPlayerId !== actor.playerId) {
         throw new HttpsError('failed-precondition','Only a Retainer named in the revealed claim can request review.');
       }
@@ -115,7 +117,12 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
         revealedAt:state?.revealedAt ?? (revealNow ? now : null),
       },{merge:true});
     }
-    return view;
+    if (!finalRules || view.phase !== 'REVEALED' || !authority || !match.eventEconomyTerms?.agreement?.balance) return view;
+    const terms=match.eventEconomyTerms.agreement as MainBattleGoldTerms;
+    const awards=eliminationGoldAwards(terms,{format:match.format,winnerIds:authority.winners,sourceRevision:authority.revision,
+      rosterIds:roster,genuineParticipants:roster,reckoningRevision:authority.revision},acceptedReckoningEliminations(view,[]));
+    return {...view,participants:view.participants.map(row=>row.attribution==='CREDITED'?
+      {...row,gold:awards.filter(award=>award.fallenPlayerId===row.playerId).reduce((total,award)=>total+award.gold,0)}:row)};
   });
 }
 
@@ -162,4 +169,23 @@ export const resolveBattleReckoningReview = onCall<{
   }
   await reckoning(actor,matchId,{type:'RESOLVE',fallenPlayerId,authorityRevision,decision,reason:reason.trim()});
   return {resolved:true};
+});
+
+export const getBattleReckoningReviews = onCall<{matchId:string}>(callableOptions,async request=>{
+  const actor = await requireAdmin(request);
+  if (process.env.AOF_RECKONING_V1 !== 'enabled') throw new HttpsError('failed-precondition','The Reckoning is unavailable.');
+  const {matchId} = request.data;
+  competitionId(matchId,'Battle');
+  return db.runTransaction(async tx=>{
+    await revalidateEventAdministrator(tx,actor);
+    const battle=await tx.get(db.collection(collections.matches).doc(matchId)),match=battle.data();
+    if (!match || typeof match.eventId!=='string') return {claims:[]};
+    if (match.participants?.some((player:{playerId:string})=>player.playerId===actor.playerId) ||
+        match.eventEconomyTerms?.agreement?.emperorPlayerId===actor.playerId) return {claims:[]};
+    const event=(await tx.get(db.collection(collections.events).doc(match.eventId))).data();
+    const ceremony=event&&await readFinalReckoning(tx,event,battle);
+    if (!ceremony || ceremony.view.phase!=='REVEALED' || !ceremony.view.revision) return {claims:[]};
+    return {claims:ceremony.view.participants.flatMap(row=>row.attributionDisputed&&row.testimony?.eliminatorPlayerId?
+      [{fallenPlayerId:row.playerId,eliminatorPlayerId:row.testimony.eliminatorPlayerId,authorityRevision:ceremony.view.revision!}]:[])};
+  });
 });
