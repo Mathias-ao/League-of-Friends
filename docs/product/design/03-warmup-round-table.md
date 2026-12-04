@@ -58,7 +58,7 @@ Warmup participation is independent of Main Event check-in.
 
 Warmup Gold rewards include the proposed relative-skill bounty system, with separate streak and Imperial Bounties.
 
-The Gold Economy document owns reward mechanics.
+The [Gold Economy design](05-gold-economy.md#winning-streak-eligibility) defines which Warmup Battles count toward individual streaks and which payout rules remain open.
 
 ## Handicap vision
 
