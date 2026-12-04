@@ -2,16 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {evaluateCompetitiveStreakHistory as evaluate} from '../lib/integration/competitiveStreakHistory.js';
 import {occurrenceSourceBinding,BATTLE_OCCURRENCE_VERSION} from '../lib/integration/battleOccurrence.js';
+import {normalizeOutcome,winningPlayerIds} from '../lib/engines/resultEngine.js';
 import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {quoteOrdinaryWarmup} from '../lib/engines/eventEconomy.js';
 import {planEventGoldReconciliation} from '../lib/engines/eventGoldReconciliation.js';
 
 function battle(id,index,winningIds,options={}){
-  const {main=false,team=false,seasonId='season',revision=1}=options;
+  const {main=false,team=false,seasonId='season',revision=1,normalized=team}=options;
   const ids=team?['a','mate','b','peer']:['a','b'];
   const players=ids.map((playerId,i)=>({playerId,team:i<(team?2:1)?1:2}));
-  const result={type:team?'TEAM_WIN':'PLAYER_WIN',source:'RECORDING_VERIFIED',sourceGameId:'G1',revision,
-    winningPlayerIds:winningIds,losingPlayerIds:ids.filter(p=>!winningIds.includes(p))};
+  const format=team?'TWO_V_TWO':'ONE_V_ONE';
+  const outcome=normalized?normalizeOutcome(format,players,{winnerTeam:players.find(p=>p.playerId===winningIds[0]).team}):
+    {type:'PLAYER_WIN',winnerPlayerId:winningIds[0]};
+  const result={...outcome,source:'RECORDING_VERIFIED',sourceGameId:'G1',revision,
+    winningPlayerIds:winningPlayerIds(outcome,players),losingPlayerIds:ids.filter(p=>!winningIds.includes(p))};
   const sourceHash=String(index+1).padStart(64,'0');
   const match={eventId:'event-'+id,seasonId,format:team?'TWO_V_TWO':'ONE_V_ONE',participants:players,status:'COMPLETED',
     scoringSnapshot:{rules:{act:main?'MAIN':'WARMUP'}},matchNumber:main?1:0,sourceMatchPlanId:main?'plan':null,
@@ -34,7 +38,7 @@ const terms=b=>quoteOrdinaryWarmup({eventId:b.match.eventId,matchId:b.battleId,p
   policy:loadEventEconomyBalance().policy});
 
 test('team and solo Main/Warmup count individually while FFA and diplomacy do not interrupt',()=>{
-  const warmup=battle('warmup',1,['a']);
+  const warmup=battle('warmup',1,['a'],{normalized:true});
   warmup.match.paidHandicap={beneficiary:'a'};
   const main=battle('main',2,['a','mate'],{main:true,team:true});
   const mercenary=battle('mercenary',3,['a'],{main:false});
@@ -44,7 +48,7 @@ test('team and solo Main/Warmup count individually while FFA and diplomacy do no
   const diplomacy=battle('diplomacy',5,['b']);
   diplomacy.match.format='FFA';
   diplomacy.match.gameConfigSnapshot={diplomacyEnabled:true};
-  const breaker=battle('breaker',6,['b']);
+  const breaker=battle('breaker',6,['b'],{normalized:true});
   const rows=[breaker,diplomacy,ffa,mercenary,main,warmup];
   const result=evaluate({battles:rows,coverage:'COMPLETE',ordinaryWarmupTerms:new Map([['breaker',terms(breaker)]])});
   assert.equal(player(result,'a').current,null);
@@ -85,4 +89,46 @@ test('stale or unresolved evidence prevents proposed Gold and correction retires
   assert.deepEqual(planEventGoldReconciliation({...scope,sourceRevision:2,previous:retired.revision,
     committed:[...earned.entries,...retired.entries],desired:[]}).entries,[]);
   assert.equal(player(collect([...before,battle('other-season',5,['a'],{seasonId:'later'})]),'a').reason,'SEASON_BOUNDARY');
+});
+
+
+const edge=target=>({battleId:target.battleId,sourceBinding:target.occurrence.sourceBinding,revision:target.occurrence.revision});
+function ffaWitness(id,index){
+  const row=battle(id,index,['b'],{main:true});
+  row.match.format='FFA';
+  row.occurrence.sourceBinding=occurrenceSourceBinding(row);
+  return row;
+}
+const shareBounds=(...rows)=>{
+  for(const row of rows)row.occurrence.bounds=[{gameId:'G1',notBeforeMs:100,notAfterMs:140}];
+};
+
+test('excluded FFA can prove precedence without supplying a streak result',()=>{
+  const first=battle('first',1,['a']),ffa=ffaWitness('ffa',2),second=battle('second',3,['a']);
+  shareBounds(first,ffa,second);
+  first.occurrence.precedes=[edge(ffa)];
+  ffa.occurrence.precedes=[edge(second)];
+  const result=evaluate({battles:[second,ffa,first],coverage:'COMPLETE'});
+  assert.equal(player(result,'a').current.count,2);
+  assert.deepEqual(player(result,'a').breaks,[]);
+});
+
+test('excluded FFA cannot hide a relevant canonical cycle or invalidate an unrelated one',()=>{
+  const prior=[1,2,3].map(i=>battle('win'+i,i,['a'],{normalized:true}));
+  const breaker=battle('breaker',4,['b'],{normalized:true});
+  const ffa=ffaWitness('ffa',5);
+  shareBounds(prior[0],ffa);
+  prior[0].occurrence.precedes=[edge(ffa)];
+  ffa.occurrence.precedes=[edge(prior[0])];
+  const input={battles:[...prior,breaker,ffa],coverage:'COMPLETE',ordinaryWarmupTerms:new Map([['breaker',terms(breaker)]])};
+  assert.equal(player(evaluate(input),'a').reason,'CHRONOLOGY');
+  assert.deepEqual(evaluate(input).proposedGold,[]);
+  prior[0].occurrence.precedes=[];
+  const other=ffaWitness('unrelated-ffa',6);
+  shareBounds(ffa,other);
+  ffa.occurrence.precedes=[edge(other)];
+  other.occurrence.precedes=[edge(ffa)];
+  const resolved=evaluate({...input,battles:[...input.battles,other]});
+  assert.equal(player(resolved,'a').breaks[0].run.count,3);
+  assert.equal(resolved.proposedGold[0].gold,10);
 });

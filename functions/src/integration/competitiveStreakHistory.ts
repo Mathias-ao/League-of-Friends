@@ -21,12 +21,20 @@ function qualify(battle:OccurrenceBattle){
   const winners=currentOfficialBattleWinners(match,battle.games.map(({gameId,game,source})=>({
     gameId,game,outcome:currentBoundGameOutcome(game,match,source&&{state:'READY',sourceHash:source.sourceHash}),
   })));
-  const revision=match.canonicalResult?.revision;
-  if(!winners||!Number.isSafeInteger(revision)||revision<1)return null;
+  const result=match.canonicalResult;
+  const revision=result?.revision;
+  const sourceHash=battle.games.find(row=>row.gameId===result?.sourceGameId)?.source?.sourceHash;
+  if(!winners||!sourceHash||!Number.isSafeInteger(revision)||revision<1)return null;
   const participants:string[]=match.participants.map((player:{playerId:string})=>player.playerId).sort();
   if(match.format==='ONE_V_ONE'&&(participants.length!==2||winners.length!==1))return null;
-  if(match.canonicalResult.type!==(match.format==='ONE_V_ONE'?'PLAYER_WIN':'TEAM_WIN'))return null;
-  return {battle,participants,winners,revision,sourceHash:eventEconomyDigest([occurrence])};
+  if(result.type==='TEAM_WIN'){
+    if(!Number.isInteger(result.winnerTeam))return null;
+    const teamWinners=match.participants.filter((player:{team:number})=>player.team===result.winnerTeam)
+      .map((player:{playerId:string})=>player.playerId).sort();
+    if(teamWinners.length!==winners.length||teamWinners.some((playerId:string,i:number)=>playerId!==winners[i]))return null;
+  }else if(match.format!=='ONE_V_ONE'||result.type!=='PLAYER_WIN'||
+    (result.winnerPlayerId!=null&&result.winnerPlayerId!==winners[0]))return null;
+  return {battle,participants,winners,revision,sourceHash,occurrenceEvidence:eventEconomyDigest([occurrence])};
 }
 
 type QualifiedBattle=NonNullable<ReturnType<typeof qualify>>;
@@ -52,7 +60,7 @@ export function evaluateCompetitiveStreakHistory(input:{
 }):{players:WinningStreakHistory[];proposedGold:ProposedEventGold[]}{
   const battles=input.battles.filter(eligible);
   const roster=new Map<string,OccurrenceBattle[]>();
-  let complete=input.coverage==='COMPLETE'&&new Set(battles.map(b=>b.battleId)).size===battles.length;
+  let complete=input.coverage==='COMPLETE'&&new Set(input.battles.map(b=>b.battleId)).size===input.battles.length;
   for(const battle of battles){
     const participants=battle.match.participants;
     if(!Array.isArray(participants)||participants.length<2||
@@ -68,7 +76,8 @@ export function evaluateCompetitiveStreakHistory(input:{
     }
   }
   const qualified=new Map(battles.map(b=>[b.battleId,qualify(b)]));
-  const witnesses=battles.filter(b=>qualified.get(b.battleId));
+  // A Battle can prove precedence without contributing its result to a streak.
+  const witnesses=[...input.battles];
   const comparisons=new Map<string,'BEFORE'|'AFTER'|'UNKNOWN'|'CONFLICT'>();
   function compare(a:OccurrenceBattle,b:OccurrenceBattle){
     const key=JSON.stringify([a.battleId,b.battleId]);
@@ -98,9 +107,9 @@ export function evaluateCompetitiveStreakHistory(input:{
       .map(b=>qualified.get(b.battleId) as QualifiedBattle);
     const breaks:StreakBreak[]=[];
     let current:VerifiedStreakRun|undefined;
-    for(const {battle,participants,winners,revision,sourceHash} of ordered){
+    for(const {battle,participants,winners,revision,sourceHash,occurrenceEvidence} of ordered){
       if(winners.includes(playerId)){
-        current=extendVerifiedStreak(current,battle.battleId,revision,sourceHash);
+        current=extendVerifiedStreak(current,battle.battleId,revision,occurrenceEvidence);
         continue;
       }
       if(!current)continue;
@@ -110,7 +119,7 @@ export function evaluateCompetitiveStreakHistory(input:{
         const proposed=proposeVerifiedDuelStreakBreak(terms,{
           eventId:battle.match.eventId,matchId:battle.battleId,participants:[participants[0],participants[1]],
           winnerId:winners[0],resultRevision:revision,sourceHash,
-        },current,sourceHash);
+        },current,occurrenceEvidence);
         if(proposed)proposedGold.push(proposed);
       }
       current=undefined;
