@@ -77,6 +77,7 @@ export async function reconcileOperationalStreakGold(){
       battles.push(input);
     }
     const history=evaluateCompetitiveStreakHistory({battles,coverage:'COMPLETE'});
+    if(history.coverage!=='COMPLETE')return;
     const proposals=new Map<string,ProposedEventGold[]>();
     const policyScopes=new Set(previous?.policyScopes??[]);
     for(const player of history.players){

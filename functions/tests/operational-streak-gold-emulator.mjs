@@ -48,7 +48,8 @@ async function seed(id,seasonId,index,winningIds,main=false,revision=1){
    sourceBinding,bounds:[{gameId,notBeforeMs:index*100+10,notAfterMs:index*100+80}],precedes:[],proof:{kind:'ADMIN_REVIEWED'}});
  return {claim,claimData};
 }
-await seed('excluded',other,1,['c','d']);
+await seed('excluded-a',other,0,['a','b']);
+await seed('excluded-b',other,1,['a','b']);
 const earliest=await seed('earliest',first,2,['a','b']);
 await seed('middle',first,3,['a','b']);
 await seed('latest',second,4,['a','b']);
@@ -87,6 +88,22 @@ assert.equal(byEvent.get('later-breaker-event'),20);
 assert.deepEqual(await Promise.all(['c','d'].map(wallet)),[10,10]);
 console.log('Cross-Season team payouts, source withdrawal, restoration and the atomic payout move passed.');
 
+
+const receipt=db.doc('leagueState/OFFICIAL_COMPETITION_STREAK_GOLD_V1');
+const beforeIncomplete=(await receipt.get()).data();
+const priorEntries=(await payouts()).size;
+await db.doc('events/unproven-roster-event').set({seasonId:third,warmupMatchIds:['unproven-roster']});
+await db.doc('matches/unproven-roster').set({eventId:'unproven-roster-event',seasonId:third,format:'ONE_V_ONE',
+ status:'READY',scoringSnapshot:{rules:{act:'WARMUP'}},participants:[]});
+await reconcileStreakGoldOnOccurrence.run({});
+assert.deepEqual((await receipt.get()).data(),beforeIncomplete);
+assert.equal((await payouts()).size,priorEntries);
+assert.deepEqual(await Promise.all(['c','d'].map(wallet)),[10,10]);
+await seed('unproven-roster',third,7,['c','d']);
+await reconcileStreakGoldOnOccurrence.run({});
+assert.equal((await payouts()).size,priorEntries);
+assert.deepEqual(await Promise.all(['c','d'].map(wallet)),[10,10]);
+console.log('Incomplete roster coverage preserves the receipt, ledger and wallets through recovery.');
 
 const conclusion=db.doc('events/breaker-event'),breaker=db.doc('matches/breaker');
 await conclusion.update({status:'ACTIVE',manualFinalisation:true,warmupEnabled:false,startsAt:Timestamp.fromMillis(10)});

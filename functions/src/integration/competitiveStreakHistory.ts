@@ -58,7 +58,7 @@ export function evaluateCompetitiveStreakHistory(input:{
   battles:readonly OccurrenceBattle[];
   coverage:'COMPLETE'|'PENDING';
   ordinaryWarmupTerms?:ReadonlyMap<string,CompetitiveWarmupTerms>;
-}):{players:WinningStreakHistory[];proposedGold:ProposedEventGold[]}{
+}):{coverage:'COMPLETE'|'PENDING';players:WinningStreakHistory[];proposedGold:ProposedEventGold[]}{
   const battles=input.battles.filter(eligible);
   const roster=new Map<string,OccurrenceBattle[]>();
   let complete=input.coverage==='COMPLETE'&&new Set(input.battles.map(b=>b.battleId)).size===input.battles.length;
@@ -124,5 +124,5 @@ export function evaluateCompetitiveStreakHistory(input:{
     }
     players.push({playerId,status:'VERIFIED',current:current??null,breaks});
   }
-  return {players,proposedGold};
+  return {coverage:complete?'COMPLETE':'PENDING',players,proposedGold};
 }
