@@ -27,7 +27,7 @@ export function assertBattleOccurrenceEnabled(env:NodeJS.ProcessEnv){
 
 /** Transaction-only source check. Reading the current GUID claim prevents an
  * otherwise plausible but remapped or withdrawn original from authorizing time. */
-async function currentBattle(tx:any,battleId:string):Promise<OccurrenceBattle>{
+export async function readCurrentBattleOccurrenceInputs(tx:any,battleId:string):Promise<OccurrenceBattle>{
  const mr=db.doc('matches/'+battleId),m=(await tx.get(mr)).data();
  if(!m||!id(m.eventId)||!id(m.seasonId))throw wrong();
  const er=db.doc('events/'+m.eventId),event=(await tx.get(er)).data();
@@ -114,7 +114,7 @@ export async function attestBattleOccurrence(input:{actor:Actor;request:Request}
   throw new HttpsError('invalid-argument','Only a canonical Battle, opaque current binding and bounded Game windows may be submitted.');
  return db.runTransaction(async tx=>{
   await verifyActor(tx,actor);
-  const b=await currentBattle(tx,r.battleId),mr=db.doc('matches/'+r.battleId);
+  const b=await readCurrentBattleOccurrenceInputs(tx,r.battleId),mr=db.doc('matches/'+r.battleId);
   if(!b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))throw new HttpsError('permission-denied','Only a Battle participant may attest its occurrence.');
   // Client echoes only an opaque, owner-authorized current revision digest,
   // never a raw replay hash/path. This rejects an old participant play-window
@@ -205,7 +205,7 @@ export async function reviewBattleOccurrence(input:{actor:Actor;request:Request&
    throw new HttpsError('invalid-argument','Reviewed evidence, exact revision and reason are required.');
  return db.runTransaction(async tx=>{
   await verifyActor(tx,actor);
-  const b=await currentBattle(tx,r.battleId),mr=db.doc('matches/'+r.battleId);
+  const b=await readCurrentBattleOccurrenceInputs(tx,r.battleId),mr=db.doc('matches/'+r.battleId);
   const binding=occurrenceSourceBinding(b)!;
   if(binding!==r.expectedSourceBinding)throw wrong();
   if(b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))
@@ -224,7 +224,7 @@ export async function reviewBattleOccurrence(input:{actor:Actor;request:Request&
   // approved TARGET, including its approval revision. Never trust a name-only
   // edge or keep using an edge through correction of either Battle.
   for(const edge of edges){
-    const target=await currentBattle(tx,edge.battleId);
+    const target=await readCurrentBattleOccurrenceInputs(tx,edge.battleId);
     target.occurrence=(await tx.get(db.doc('matches/'+edge.battleId+'/occurrence/current'))).data();
     const proof=verifiedOccurrence(target);
     if(!proof||proof.binding!==edge.sourceBinding||proof.revision!==edge.revision||
@@ -250,7 +250,7 @@ export async function readMyBattleOccurrence(input:{actor:Actor;request:{battleI
   throw new HttpsError('invalid-argument','Only one canonical Battle identifier is accepted.');
  return db.runTransaction(async tx=>{
   await verifyActor(tx,actor);
-  const b=await currentBattle(tx,r.battleId);
+  const b=await readCurrentBattleOccurrenceInputs(tx,r.battleId);
   if(!b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))
    throw new HttpsError('permission-denied','This Battle belongs to another player.');
   const current=(await tx.get(db.doc('matches/'+r.battleId+'/occurrence/current'))).data();
@@ -303,7 +303,7 @@ export async function readBattleOccurrenceForAdminReview(input:{actor:Actor;requ
   throw new HttpsError('invalid-argument','Only a canonical Battle identifier is accepted.');
  return db.runTransaction(async tx=>{
   await verifyActor(tx,actor);
-  const b=await currentBattle(tx,r.battleId);
+  const b=await readCurrentBattleOccurrenceInputs(tx,r.battleId);
   if(b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))
    throw new HttpsError('permission-denied','A Battle participant cannot review their own occurrence.');
   const current=(await tx.get(db.doc('matches/'+r.battleId+'/occurrence/current'))).data();

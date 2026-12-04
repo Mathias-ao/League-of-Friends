@@ -1,3 +1,4 @@
+import {reconcileOperationalStreakGold} from '../services/operationalStreakGold.js';
 import {reconcileOperationalEventGold} from "../services/operationalEventGold.js";
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from "../services/bestWarmup.js";
 import {reconcileAIWarmupParticipation} from '../services/aiWarmupParticipation.js';
@@ -16,15 +17,21 @@ async function reconcile(matchId:string,eventId:string) {
     await processMatchRewards({matchId,requestId:"SOURCE_"+eventId},SYSTEM_RESULT_PROCESSING_ACTOR);
   }
   if(match?.eventId)await reconcileOperationalEventGold(match.eventId);
+  await reconcileOperationalStreakGold();
 }
 export const reconcileBestWarmupsOnMatch=onDocumentWritten({document:"matches/{matchId}",region:"europe-west1",retry:true},async event=>{
   const before=event.data?.before.data(),after=event.data?.after.data();
   const relevant=(m:any)=>JSON.stringify([m?.eventId,m?.status,m?.activeResultDisputeId,m?.canonicalResult?.revision,m?.scoringResultRevision,m?.eventEconomyTerms]);
-  if(relevant(before)===relevant(after))return;
-  for(const id of new Set([before?.eventId,after?.eventId].filter(Boolean))){
-    await reconcileBestWarmups(id);
-    await reconcileOperationalEventGold(id);
+  if(relevant(before)!==relevant(after)){
+    for(const id of new Set([before?.eventId,after?.eventId].filter(Boolean))){
+      await reconcileBestWarmups(id);
+      await reconcileOperationalEventGold(id);
+    }
   }
+  const streak=(match:any)=>JSON.stringify([relevant(match),match?.canonicalResult,match?.participants,match?.seasonId,
+    match?.format,match?.opponentKind,match?.replacementMatchId,match?.scoringSnapshot?.rules?.act,
+    match?.sourceMatchPlanId,match?.matchNumber,match?.warmupChallenge?.mode,match?.gameConfigSnapshot?.diplomacyEnabled,match?.seriesRule]);
+  if(streak(before)!==streak(after))await reconcileOperationalStreakGold();
 });
 export const reconcileSeasonPointsOnGameSource=onDocumentUpdated({
   document:"matches/{matchId}/games/{gameId}",region:"europe-west1",retry:true,
@@ -40,7 +47,10 @@ export const reconcileSeasonPointsOnPlacementSource=onDocumentWritten({
   document:"matches/{matchId}/games/{gameId}/replaySources/{sourceId}",region:"europe-west1",retry:true,
 },async event=>{
   const before=event.data?.before.data(),after=event.data?.after.data();
-  if(JSON.stringify([before?.qualifiedFFAPlacements,before?.playerMapping,before?.opponentMapping])===JSON.stringify([after?.qualifiedFFAPlacements,after?.playerMapping,after?.opponentMapping])&&before?.state===after?.state)return;
+  if(JSON.stringify([before?.qualifiedFFAPlacements,before?.playerMapping,before?.opponentMapping])===JSON.stringify([after?.qualifiedFFAPlacements,after?.playerMapping,after?.opponentMapping])&&before?.state===after?.state){
+    if(JSON.stringify(before)!==JSON.stringify(after))await reconcileOperationalStreakGold();
+    return;
+  }
   await reconcile(event.params.matchId,event.id);
 });
 
@@ -55,4 +65,20 @@ export const reconcileOperationalGoldOnLegacyAward=onDocumentWritten({
   const ids=new Set(rows.filter(row=>row?.transactionType==='MATCH_REWARD'&&
     legacyComponents.includes(row.component)&&typeof row.eventId==='string').map(row=>row!.eventId as string));
   for(const id of ids)await reconcileOperationalEventGold(id);
+  if(ids.size)await reconcileOperationalStreakGold();
+});
+
+
+// The streak receipt and ledger live outside these input paths.
+const streakDependency=(document:string)=>onDocumentWritten({document,region:'europe-west1',retry:true},
+  async ()=>{await reconcileOperationalStreakGold();});
+export const reconcileStreakGoldOnOccurrence=streakDependency('matches/{matchId}/occurrence/current');
+export const reconcileStreakGoldOnPlan=streakDependency('events/{eventId}/matchPlans/{planId}');
+export const reconcileStreakGoldOnGame=streakDependency('matches/{matchId}/games/{gameId}');
+export const reconcileStreakGoldOnGameClaim=streakDependency('recordingGameClaims/{claimId}');
+export const reconcileStreakGoldOnSeason=streakDependency('seasons/{seasonId}');
+export const reconcileStreakGoldOnEvent=onDocumentWritten({document:'events/{eventId}',region:'europe-west1',retry:true},async event=>{
+  const binding=(row:any)=>JSON.stringify([row?.seasonId,row?.warmupMatchIds,row?.officialMatchIds,row?.approvedMatchPlanId,
+    row?.matchPlanStatus,row?.eventEconomyBalance]);
+  if(binding(event.data?.before.data())!==binding(event.data?.after.data()))await reconcileOperationalStreakGold();
 });

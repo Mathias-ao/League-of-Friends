@@ -224,6 +224,26 @@ export function proposeVerifiedDuelStreakBreak(terms:CompetitiveWarmupTerms,resu
     eventEconomyDigest([ended.evidence,breakerEvidence,terms.digest]),result.matchId,[loser,ended.first]):null;
 }
 
+/** Price one ended individual streak under the breaking Event's frozen policy.
+ * The accepted duel key stays stable. Team keys add the eligible recipient. */
+export function priceCanonicalStreakBreak(input:{
+  eventId:string; matchId:string; defeatedPlayerId:string; winningPlayerIds:readonly string[];
+  run:VerifiedStreakRun; breakingEvidence:string; policy:EventEconomyProposal; teamMultiplier?:0.5;
+}):ProposedEventGold[]{
+  const {eventId,matchId,defeatedPlayerId,winningPlayerIds,run,breakingEvidence,teamMultiplier}=input;
+  if(![eventId,matchId,defeatedPlayerId,run.first,...winningPlayerIds].every(id)||
+    !winningPlayerIds.length||winningPlayerIds.includes(defeatedPlayerId)||
+    new Set(winningPlayerIds).size!==winningPlayerIds.length||!whole(run.count)||run.count===0||
+    !hash(run.evidence)||!hash(breakingEvidence)||(teamMultiplier!==undefined&&teamMultiplier!==0.5)||
+    (teamMultiplier===undefined&&winningPlayerIds.length!==1))throw new Error('Invalid canonical streak break.');
+  const policy=prepareEventEconomyProposal(input.policy);
+  const gold=(policy.streak.filter(row=>run.count>=row.minimumWins).at(-1)?.gold??0)*(teamMultiplier??1);
+  if(!whole(gold))throw new Error('Canonical streak break must pay whole Gold.');
+  const proof=eventEconomyDigest([run.evidence,breakingEvidence,policy,teamMultiplier??1]);
+  return gold?winningPlayerIds.map(winner=>award(eventId,winner,'STREAK_BREAK',gold,proof,matchId,
+    teamMultiplier===undefined?[defeatedPlayerId,run.first]:[defeatedPlayerId,run.first,winner])):[];
+}
+
 /** Only complete, canonically ordered, source-qualified input is valid here. The
  * server owns cohort boundaries and gameplay eligibility; this accepts neither
  * a partial history nor chronology inferred from upload arrival. */

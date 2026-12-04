@@ -2,7 +2,7 @@
   "$comment": "Prospective amounts in whole Gold. Main victory and Main Imperial victory are owner-specified. The other numbers are controlled-development baselines awaiting policy approval. Handicap keys are lobby percentages and are price placeholders.",
   "policy": {
     "contract": "AOF_EVENT_ECONOMY_PROPOSAL_V1",
-    "policyId": "ORGANISER_BASELINE_1",
+    "policyId": "ORGANISER_BASELINE_2",
     "status": "PROPOSED",
     "cutoff": 100,
     "warmupCompletion": 10,
@@ -16,6 +16,7 @@
     "mainService": 20,
     "bye": 10
   },
+  "teamStreakPayoutMultiplier": 0.5,
   "mainVictory": 40,
   "mainImperialVictory": 10,
   "elimination": { "PUNCHING_UP": 20, "EQUAL": 15, "PUNCHING_DOWN": 10, "NEUTRAL": 15 },

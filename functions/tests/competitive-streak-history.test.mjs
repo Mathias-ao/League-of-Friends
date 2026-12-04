@@ -88,7 +88,7 @@ test('stale or unresolved evidence prevents proposed Gold and correction retires
   assert.deepEqual(retired.entries.map(row=>row.amount),[-10]);
   assert.deepEqual(planEventGoldReconciliation({...scope,sourceRevision:2,previous:retired.revision,
     committed:[...earned.entries,...retired.entries],desired:[]}).entries,[]);
-  assert.equal(player(collect([...before,battle('other-season',5,['a'],{seasonId:'later'})]),'a').reason,'SEASON_BOUNDARY');
+  assert.equal(player(collect([...before,battle('other-season',5,['a'],{seasonId:'later'})]),'a').breaks[0].run.count,3);
 });
 
 

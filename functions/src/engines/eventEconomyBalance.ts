@@ -9,6 +9,7 @@ export interface EventEconomyBalance {
   readonly version: string;
   readonly fingerprint: string;
   readonly policy: EventEconomyProposal;
+  readonly teamStreakPayoutMultiplier?: 0.5;
   readonly mainVictory: number;
   readonly mainImperialVictory: number;
   readonly elimination: Readonly<Record<StrengthTier, number>>;
@@ -49,7 +50,7 @@ function rewards(value: unknown, label: string): Readonly<Record<StrengthTier, n
 }
 
 export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance {
-  const raw = record(input, balanceFields, 'Economy balance', ['$comment']);
+  const raw = record(input, balanceFields, 'Economy balance', ['$comment','teamStreakPayoutMultiplier']);
   if (Object.hasOwn(raw, '$comment') && typeof raw.$comment !== 'string') throw new Error('Economy balance comment must be text.');
   const proposal = record(raw.policy, ['contract', 'policyId', 'status', 'cutoff', 'warmupCompletion', 'victory',
     'streak', 'imperialParticipation', 'mainService', 'bye'], 'Economy policy');
@@ -76,7 +77,12 @@ export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance 
     throw new Error('Handicap price placeholders must be positive and increase with the setting.');
   }
 
+  const multiplier=raw.teamStreakPayoutMultiplier;
+  if(Object.hasOwn(raw,'teamStreakPayoutMultiplier')&&(multiplier!==0.5||streak.some(row=>row.gold%2!==0))){
+    throw new Error('Team streak payout requires a multiplier of 0.5 and even whole-Gold streak rewards.');
+  }
   const balance = { version: policy.policyId, policy,
+    ...(multiplier===0.5?{teamStreakPayoutMultiplier:0.5 as const}:{}),
     mainVictory: amount(raw.mainVictory, 'Main Event victory'),
     mainImperialVictory: amount(raw.mainImperialVictory, 'Main Event imperial victory'),
     elimination: rewards(raw.elimination, 'Elimination bounty'), handicapPrices };
@@ -84,7 +90,7 @@ export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance 
 }
 
 export function verifyEventEconomyBalanceSnapshot(snapshot: unknown): EventEconomyBalance {
-  const raw = record(snapshot, [...balanceFields, 'version', 'fingerprint'], 'Economy balance snapshot');
+  const raw = record(snapshot, [...balanceFields, 'version', 'fingerprint'], 'Economy balance snapshot',['teamStreakPayoutMultiplier']);
   const { version, fingerprint, ...values } = raw;
   const balance = prepareEventEconomyBalance(values);
   if (balance.version !== version || balance.fingerprint !== fingerprint) {
