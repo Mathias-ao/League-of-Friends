@@ -17,6 +17,7 @@ export interface EventTreasury {
   entries:import('../../../functions/src/engines/eventTreasury').TreasuryEntry[];
 }
 export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
+  reckoning?:import('../../../functions/src/engines/reckoningStatistics').ReckoningBattleStatistics[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
   mainSettled?:boolean;
   standingsSettled?:boolean;
@@ -54,7 +55,7 @@ export class LeagueEvent {
     return !e.officialMatchIds?.length&&['PUBLISHED','ACTIVE'].includes(e.status)&&e.viewer?.rsvp==='YES'&&e.viewer.signupState==='CONFIRMED'&&e.viewer.attendanceStatus!=='CHECKED_IN'&&!!e.checkInOpensAt&&Date.parse(e.checkInOpensAt)<=now&&(!e.checkInClosesAt||Date.parse(e.checkInClosesAt)>now);
   }
 }
-export interface MatchRecord {warmupMode?:EventWarmupMode|null;officialWinningPlayerIds?:string[]|null;replacementMatchId?:string|null;warmupScoringPolicy?:string|null;warmupCountedPlayerIds?:string[];processingState?:string|null;
+export interface MatchRecord {warmupMode?:EventWarmupMode|null;finalReckoning?:boolean;officialWinningPlayerIds?:string[]|null;replacementMatchId?:string|null;warmupScoringPolicy?:string|null;warmupCountedPlayerIds?:string[];processingState?:string|null;
   opponentKind?:string;aiOpponent?:{difficulty:string};aiParticipation?:{state:string};playOpensAt?:string|null;playClosesAt?:string|null;scoringAct?:string|null;scoringRules?:Record<string,unknown>|null;scoringState?:string|null;scoringBreakdown?:Array<{playerId:string;matchCompletion:number;matchWin:number;placement:number;emperor:number;placementState:string}>;matchId:string;eventId?:string|null;seasonId?:string|null;format:string|null;status:string;draftRequired?:boolean;completedAt?:string|null;seriesRule?:{maxGames:number;gamesRequiredToWin:number};participants:(PlayerRecord&{team?:number|null;slot?:number})[];result?:{winningPlayerIds?:string[];revision?:number;winners?:PlayerRecord[]}|null;}
 export interface CivilizationDraftTurnRecord {index:number;playerId:string;team:number|null;slot:number;status:'PENDING'|'COMPLETED';civilization:string|null;}
 export interface CivilizationDraftSelectionRecord {turnIndex:number;playerId:string;team:number|null;civilization:string;}

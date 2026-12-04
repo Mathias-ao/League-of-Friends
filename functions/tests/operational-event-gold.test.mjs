@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {EVENT_ECONOMY_CONTRACT, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup} from '../lib/engines/eventEconomy.js';
-import {prepareEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
-import {mainBattleGoldTerms, mainBattleGoldAwards, eliminationGoldAwards} from '../lib/engines/operationalEventGold.js';
+import {loadEventEconomyBalance, prepareEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
+import {mainBattleGoldTerms, mainBattleGoldAwards, multiplayerWarmupAwards, eliminationGoldAwards} from '../lib/engines/operationalEventGold.js';
 import {committedPowerRatingBinding} from '../lib/engines/powerRatingBinding.js';
 import {excludeOverlappingLegacyWarmupGold,operationalWarmupTerms} from '../lib/services/operationalEventGold.js';
 import {planEventGoldReconciliation} from '../lib/engines/eventGoldReconciliation.js';
@@ -22,6 +22,23 @@ const terms=(opts={})=>mainBattleGoldTerms({eventId:'E1',matchId:'B1',format:'TW
 const authority=(opts={})=>({winnerIds:['anna','ida'],sourceRevision,format:'TWO_V_TWO',rosterIds:players.map(p=>p.playerId),genuineParticipants:players.map(p=>p.playerId),...opts});
 const plan=(sourceRevision,desired,previous=null,committed=[])=>planEventGoldReconciliation({scopeId:'E1',
   sourceRevision,desired,previous,committed,legacyWarmupEntitlement:'ABSENT'});
+
+test('ordinary team and FFA Warmups use fixed victory pay, with the team Imperial bounty only', () => {
+  const balance = loadEventEconomyBalance();
+  const roster = [{playerId:'anna',team:1},{playerId:'erik',team:2},{playerId:'ida',team:1},{playerId:'freja',team:2}];
+  const team = multiplayerWarmupAwards(terms({balance}), authority(), roster);
+  assert.deepEqual(team.filter(row => row.component === 'WARMUP_COMPLETION').map(row => row.gold), [10, 5, 10, 5]);
+  assert.deepEqual(team.filter(row => row.component === 'WARMUP_VICTORY').map(row => row.gold), [20, 20]);
+  assert.deepEqual(team.filter(row => row.component === 'IMPERIAL_PARTICIPATION').map(row => row.playerId), ['anna', 'ida']);
+  const ffa = multiplayerWarmupAwards(terms({balance,format:'FFA'}), authority({format:'FFA',winnerIds:['anna']}),
+    roster.map(player => ({...player,team:null})));
+  assert.deepEqual(ffa.filter(row => row.component !== 'WARMUP_COMPLETION').map(row => [row.component, row.gold]),
+    [['WARMUP_VICTORY', 20]]);
+  const paid = plan(1, team);
+  const correction = plan(2, multiplayerWarmupAwards(terms({balance}), authority({winnerIds:['erik','freja']}), roster),
+    paid.revision, paid.entries);
+  assert.equal(correction.entries.filter(row => row.component === 'IMPERIAL_PARTICIPATION').reduce((n,row)=>n+row.amount,0), -20);
+});
 
 test('Main service requires genuine play, team victory pays each winner, and the defeated Emperor adds a separate bounty',()=>{
   const {service,victories}=mainBattleGoldAwards(terms(),authority({genuineParticipants:['anna','erik']}));

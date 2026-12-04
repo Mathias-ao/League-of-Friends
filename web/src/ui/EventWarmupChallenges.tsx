@@ -160,10 +160,11 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
   };
   const liveFeedback=<>{pending&&<p role="status">{pending}</p>}{error&&<p role="alert">{error}</p>}</>;
 
-  return <section className="event-warmup-challenges round-table" aria-labelledby={tableId}>
+  const special=warmup.mode==='SPECIAL';
+  return <section className={'event-warmup-challenges '+(special?'special-warmup':'round-table')} aria-labelledby={tableId}>
     <header className="round-table-heading">
       <Swords size={24} aria-hidden="true"/>
-      <div><h3 id={tableId} tabIndex={-1} ref={heading}>Round Table</h3>
+      <div><h3 id={tableId} tabIndex={-1} ref={heading}>{special?'Special Warmup':'Round Table'}</h3>
         <p><strong>{warmupModeNames[warmup.mode]}</strong> · {modeDescription[warmup.mode]}</p></div>
     </header>
     {activeEvent&&!open&&now<startsAt&&<p>Challenges open <DateLabel value={data.event.warmupOpensAt}/>.</p>}
@@ -171,7 +172,10 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     {activeEvent&&open&&alreadyPaired&&<p>Your ordinary Warmup is already agreed. Its Battle is listed in this Event.</p>}
     {activeEvent&&open&&!alreadyPaired&&data.viewer.signupState==='CONFIRMED'&&!players.length&&<p>No opponents are available to challenge right now.</p>}
     {activeEvent&&!open&&now>=closesAt&&<p>Warmup play has ended. Open your played Battle to submit its recording.</p>}
-    {!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId} disabled={pending!==null} openPlayer={(selected,trigger)=>showCard({player:selected},trigger)}/>}
+    {special?<ul aria-label="Special Warmup participants">{players.map(selected=><li key={selected.playerId}>
+      <button type="button" disabled={pending!==null} onClick={event=>showCard({player:selected},event.currentTarget)}>
+        {selected.steamName}</button></li>)}</ul>:!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId}
+      disabled={pending!==null} openPlayer={(selected,trigger)=>showCard({player:selected},trigger)}/>}
     <section className="round-table-correspondence" aria-labelledby={lettersId}>
       <h4 id={lettersId}><LockKeyhole size={15} aria-hidden="true"/> Your sealed scrolls</h4>
       {!letters.length&&<p>No open correspondence.</p>}
@@ -201,7 +205,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
         </details>
         <PlayerChoices label="Team up with" selected={allowedTeammates} maximum={extraPerSide} onChange={setTeammates} players={eligibleTeammates}/>
         <PlayerChoices label="Other opponents" selected={allowedOpponents} maximum={format==='FFA'?6:extraPerSide} onChange={setOpponents} players={eligibleOtherOpponents}/>
-        <small>Choosing a stronger opponent can earn extra Gold after completed play.</small>
+        {!special&&format==='ONE_V_ONE'&&<small>Relative victory bounties depend on the agreed opponent.</small>}
         <button className="primary" disabled={!canIssue||pending!==null} type="submit">Seal and send challenge</button>
       </form>:<p>{open?'This player is unavailable for a new challenge.':'Challenges are closed.'}</p>}
       {liveFeedback}

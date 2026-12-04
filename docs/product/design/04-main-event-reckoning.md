@@ -9,16 +9,18 @@ The Main Event is the principal competitive occasion and should feel more signif
 The Emperor establishes format, victory rules, civilization restrictions and relevant team arrangements. Attendance, reviewable matchmaking, drafting and Battle Orders prepare the actual competitive roster. Official results derive from authoritative recording and result evidence, with exceptional review where required.
 
 ## FFA elimination
-FFA and FFA Diplomacy introduce personal elimination recognition independently of official victory. An eliminated Retainer may identify the opponent primarily responsible. A player may eliminate several opponents without winning. Official victory, survival and elimination responsibility are separate facts: a coalition winner may have been eliminated earlier, and a defeated Retainer may remain standing when another victory condition ends play.
+Ordinary FFA and FFA Diplomacy Warmups and Main Event Battles recognize personal eliminations independently of victory. The victim's authenticated attribution is sufficient when actual participation and canonical result are established and the attribution is undisputed and consistent with authoritative evidence. Decisive pressure leading to resignation may qualify. Unrelated resignation, disconnect and uncertain attribution create no eliminator entitlement.
+
+The launch scope is single-Game FFA Battles. Eliminated players cannot win ordinary FFA or FFA Diplomacy. In supported fixed-team FFA, a fallen player may win through surviving teammates. Standing nonwinners contradict the AoF rules and require review. The Emperor's qualified opposing eliminator earns the separate FFA Imperial Bounty even in defeat.
 
 ## The Reckoning
-Post-Battle FFA and FFA Diplomacy ceremony under the current development vision.
+Sealed testimony and upload processing progress independently. Reveal automatically once required testimony is ready or 24 hours after first authoritative completion, once current official authority is available. The cutoff leaves missing attribution unresolved. Either named party can request review. Corrections can suspend or withdraw the credit. An impartial authorized reviewer must resolve a dispute involving the Emperor's personal entitlement.
 
-**Phase I — The Retainers Assemble:** Participants appear around the Round Table. Selecting another Retainer opens a floating testimony card. Include honest alternatives for survival, remaining standing despite defeat, voluntary resignation, technical failure and uncertain attribution. Verified surviving victors should not need unnecessary votes.
+**Phase I — The Retainers Assemble:** Participants appear around the Round Table. Selecting another Retainer opens a floating testimony card. Include honest alternatives for voluntary resignation, technical failure and uncertain attribution. Verified surviving victors are automatically ready.
 
 **Phase II — Sealed Testimony:** The table dims and a floating sealed scroll acknowledges submission. Participants see readiness progress, not others' choices.
 
-**Phase III — The Grand Reveal:** Illuminate the table; reveal thematic connections from credited eliminators to fallen Retainers. Dim and cross out eliminated shields; crown official winners. Crowns and fallen status may coexist in Diplomacy. Shield interaction reveals recognition and associated bounties. Do not imply chronological order without evidence. Distinguish disputed/missing attribution from accepted credit.
+**Phase III — The Grand Reveal:** Illuminate the table; reveal thematic connections from credited eliminators to fallen Retainers. Dim and cross out eliminated shields; crown official winners. Crowns and fallen status may coexist in supported fixed-team FFA. Shields show recognition and associated bounties. Display connections without implying an unverified elimination order. Distinguish disputed or missing attribution from accepted credit.
 
 ## The Imperial Verdict
 Replace player-facing Roundoff across formats. Contains Honours of the Evening, The Season Campaign, Battles of the Evening and Statistics, and The Treasury. Available without unnecessarily waiting for secondary calculations; pending information stays provisional. Routine conclusion is automatic once the existing Event authority and settlement checklist clear. Testimony and unresolved streak awards can stay pending independently of that checklist.
@@ -26,8 +28,8 @@ Replace player-facing Roundoff across formats. Contains Honours of the Evening, 
 ## Boundaries
 Elimination testimony does not determine official winners or Season Points. The Reckoning is not a social assessment or replacement for the Chronicle; no premature reveal or automatic interpretation as betrayal, Cruelty or Hostility.
 
-## Unresolved
-FFA Imperial Bounty qualification, disputed attribution, testimony cutoff, multi-Game elimination settlement; actual reliable survivorship evidence and payout activation remain gated in PR #295.
+## Evidence and release
+Retain one revision-bound qualified attribution per fallen Retainer for Gold, Military Statistics and later historical interpretation. Keep testimony provenance separate from verified recording facts. Fixed-team and Diplomacy capabilities require their respective authoritative format support. Release activation and hosted verification are separate.
 
 ## Sources
 S04, S05, S06 in [source index](../SOURCE-INDEX.md).

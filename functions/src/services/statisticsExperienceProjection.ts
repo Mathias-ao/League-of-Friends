@@ -9,6 +9,7 @@ import {activeNativeStatisticsSource,NATIVE_SHARED_DELIVERY} from '../engines/ac
 import {EXPERIENCE_VERSION,StatisticsExperience,statisticsBindingKey,projectStatistics,type GameStatistics,type ProjectionMetadata,type StatisticsScope,type StatisticsDataset} from '../engines/statisticsExperience.js';
 import {SEASON_SHOWCASE_VERSION,augmentSeasonShowcase} from '../engines/seasonShowcaseProjection.js';
 import {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
+import {collectReckoningStatistics} from './reckoningAuthority.js';
 export {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
 
 const stable=(value:any):any=>Array.isArray(value)?value.map(stable):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,stable(value[k])])):value;
@@ -106,7 +107,13 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
   }
   for(const c of checkpoints){const fresh=await c.ref.get();if(!fresh.exists||token(fresh.data(),c.kind)!==c.token)throw new HttpsError('aborted','Statistics inputs changed during loading; retry for a coherent revision.');}
   for(const q of queries){const fresh=await q.ref.get();if(queryIds(fresh.docs)!==q.ids)throw new HttpsError('aborted','Statistics scope changed during loading; retry for a coherent revision.');}
-  return {version:EXPERIENCE_VERSION,games,unavailableGames};
+  const reckoning=process.env.AOF_RECKONING_V1==='enabled'
+    ? transaction ? await collectReckoningStatistics(snapshots,transaction,!!scope.seasonId)
+      : await db.runTransaction(async tx=>collectReckoningStatistics(scope.matchId
+        ? [await tx.get(db.collection('matches').doc(scope.matchId))]
+        : (await tx.get(query)).docs,tx,!!scope.seasonId))
+    : [];
+  return {version:EXPERIENCE_VERSION,games,unavailableGames,...(reckoning.length?{reckoning}:{})};
 }
 
 /** A transaction-wide rebuild is intentional for a small private league.

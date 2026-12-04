@@ -56,9 +56,13 @@ Warmup participation is independent of Main Event check-in.
 
 ## Competitive incentives
 
-Warmup Gold rewards include the proposed relative-skill bounty system, with separate streak and Imperial Bounties.
+Ordinary Warmups pay participation by outcome. An ordinary 1v1 victory uses the individual skill tier and multiplayer victory uses a fixed bounty. Applicable streak and Imperial rewards settle independently. Special Warmups retain their configured rewards and distinct mechanics.
 
-The [Gold Economy design](05-gold-economy.md#winning-streak-eligibility) defines which Warmup Battles count toward individual streaks and which payout rules remain open.
+A willing, available Retainer who involuntarily loses their ordinary opportunity can receive one Bye after replacement options are exhausted. Withdrawal, refusal, disabled Warmups or an otherwise completed ordinary Warmup disqualify the Bye.
+
+Authorized completed Mercenary service earns the service payment while the assisted Retainer retains applicable ordinary rewards. A Mercenary who lost their ordinary Warmup may improve the existing best-Warmup result through an eligible victory within the existing scoring cap. An ordinary victor cannot increase their points through another victory. Streak rewards remain independent.
+
+The [Gold Economy design](05-gold-economy.md#winning-streak-eligibility) defines which Battles count toward individual streaks.
 
 ## Handicap vision
 
@@ -76,10 +80,7 @@ Do not turn roster adjustment into unrestricted opponent rerolling or create rew
 
 ## Unresolved or deferred
 
-- Exact Gold treatment of Mercenary Matches and Special Warmups.
-- Advanced team and FFA Warmup bounty policies.
 - Verified native handicap qualification and purchase prices.
-- Full reconciliation of older 1v1-only constraints with permitted Semi-open game modes.
 
 ## Sources
 

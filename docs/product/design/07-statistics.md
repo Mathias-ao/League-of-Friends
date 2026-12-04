@@ -16,6 +16,9 @@ Battle views offer detailed statistics with clear Game selection. Preserve later
 ## Truth and comparability
 Distinguish observed data, deterministic reconstruction, bounded inference and league interpretation. Requested units are not necessarily trained; placement is not completion. Missing evidence is not zero. Respect comparability, sample size and opportunity. Show partial coverage rather than suppressing unrelated valid data.
 
+### Free-for-all Military Statistics
+Share the Reckoning's qualified attribution and correction authority with Gold. Show confirmed eliminations, eliminations per sufficiently reviewed Battle, most eliminations in a Battle, times eliminated, survival rate over established survival and head-to-head elimination history. Show availability and denominators in Battle, Event, Player and Season views. Pending or disputed testimony supplies no positive claim or measured zero. Attribute testimony evidence to the Reckoning rather than to recording combat measurements.
+
 ## Boundaries
 Statistics do not independently define Reputation, Relationships, Personality or permanent honours. Avoid arbitrary MVP or overall performance scores without approved methodology.
 

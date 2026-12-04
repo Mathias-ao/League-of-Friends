@@ -45,6 +45,12 @@ jobs:
           --project demo-aof-native-trigger
           --only firestore,storage,functions
           "node functions/tests/native-ready-trigger-emulator.mjs"
+      - name: Verify Event Gold and Reckoning corrections in isolated Firestore
+        run: >-
+          npx --yes firebase-tools@14 emulators:exec
+          --project demo-aof-native-player
+          --only firestore
+          "node --test functions/tests/final-event-reckoning-emulator.mjs functions/tests/operational-event-gold-emulator.mjs functions/tests/operational-streak-gold-emulator.mjs functions/tests/battle-reckoning-emulator.mjs"
       - name: Retain local emulator logs on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -2,8 +2,10 @@ import {useEffect,useRef,useState} from 'react';
 import {X} from 'lucide-react';
 import {CATEGORIES,formatTime,type Category,type GameStatistics,type PlayerMeasurement} from '../domain/statistics';
 import {BATTLE_CATEGORY_HELP,battleMetricsFor,battleMeasurement,type BattleMetricDefinition} from '../domain/battleStatistics';
+import {ReckoningStatistics} from './ReckoningStatistics';
+import type {ReckoningBattleStatistics} from '../../../functions/src/engines/reckoningStatistics';
 
-export function BattleStatistics({game,viewerId,preview,provisional,openPlayer}:{game:GameStatistics;viewerId?:string;preview:boolean;provisional:boolean;openPlayer:(id:string)=>void}){
+export function BattleStatistics({game,viewerId,preview,provisional,openPlayer,reckoning}:{game:GameStatistics;viewerId?:string;preview:boolean;provisional:boolean;openPlayer:(id:string)=>void;reckoning?:ReckoningBattleStatistics[]}){
   const [category,setCategory]=useState<Category>('Opening');
   const [inspect,setInspect]=useState<{player:PlayerMeasurement;metric:BattleMetricDefinition}|null>(null);
   const evidence=useRef<HTMLElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
@@ -19,6 +21,8 @@ export function BattleStatistics({game,viewerId,preview,provisional,openPlayer}:
       <p className="battle-ledger-intro">{BATTLE_CATEGORY_HELP[category]}</p>
       <div className="sx-table-scroll" tabIndex={0} aria-label={`${category} player comparison`}><table className="sx-table battle-ledger-table"><thead><tr><th scope="col">Statistic</th>{players.map(player=><th scope="col" key={player.playerId} className={player.playerId===viewerId?'battle-ledger-you':''}><button onClick={()=>openPlayer(player.playerId)}>{player.name}</button><small>{player.playerId===viewerId?'YOU · ':''}{player.team!=null?`Side ${player.team}`:'The field'}{player.civilization?` · ${player.civilization}`:''}</small></th>)}</tr></thead><tbody>{metrics.map(metric=><tr key={metric.id} data-metric={metric.id}><th scope="row">{metric.label}<small>{metric.battleHint}</small></th>{players.map(player=>{const measure=battleMeasurement(game,player,metric);return <td key={player.playerId}><button className="sx-value-button" aria-label={`${player.name}, ${metric.label}: ${measure.display}. View evidence.`} onClick={event=>{trigger.current=event.currentTarget;setInspect({player,metric});}}>{measure.display}</button></td>;})}</tr>)}</tbody></table></div>
     </section>
+    {category==='Military'&&reckoning&&<ReckoningStatistics battles={reckoning}
+      names={new Map(players.map(player=>[player.playerId,player.name]))}/>}
     {inspect&&<section ref={evidence} tabIndex={-1} className="battle-ledger-evidence" aria-label="Statistic evidence"><header><h3>{inspect.player.name} · {inspect.metric.label}</h3><button aria-label="Close evidence" onClick={close}><X size={18}/></button></header><p><strong>{battleMeasurement(game,inspect.player,inspect.metric).display}</strong> · {inspect.metric.battleHint}</p>{battleMeasurement(game,inspect.player,inspect.metric).display==='—'&&<p>{battleMeasurement(game,inspect.player,inspect.metric).unavailable}</p>}<p className="battle-ledger-source">{game.matchId} / {game.gameId} · revision {game.revision} · {provisional?'Provisional':'Accepted'}<br/>Source model: {inspect.player.models[inspect.metric.id]??'Unavailable'}<br/>Recording: {game.sourceHash??'Unavailable'}</p><MetricEpisodes game={game} player={inspect.player} metric={inspect.metric}/></section>}
   </div>;
 }

@@ -5,13 +5,16 @@ import {eventEconomyDigest, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup,
   type CompetitiveWarmupTerms,type ProposedEventGold,type RatingForBounty} from '../engines/eventEconomy.js';
 import {loadEventEconomyBalance, verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
 import {planEventGoldReconciliation,type EventGoldLedgerEntry,type EventGoldRevision} from '../engines/eventGoldReconciliation.js';
-import {mainBattleGoldAwards,mainBattleGoldTerms,type MainBattleGoldTerms} from '../engines/operationalEventGold.js';
+import {eliminationGoldAwards,mainBattleGoldAwards,mainBattleGoldTerms,multiplayerWarmupAwards,
+  type MainBattleGoldTerms} from '../engines/operationalEventGold.js';
 import {committedPowerRatingBinding} from '../engines/powerRatingBinding.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
+import {readFinalReckoning} from './reckoningAuthority.js';
+import {reviewedByeAwards} from './warmupBye.js';
 
 type DocumentData=FirebaseFirestore.DocumentData;
 export type OperationalTerms={kind:'ORDINARY_WARMUP';policyFingerprint:string;agreement:CompetitiveWarmupTerms}
-  |{kind:'MAIN_BATTLE';policyFingerprint:string;agreement:MainBattleGoldTerms};
+  |{kind:'MAIN_BATTLE'|'MULTIPLAYER_WARMUP';policyFingerprint:string;agreement:MainBattleGoldTerms};
 
 export function releasedEventEconomyBalance(seasonId: string){
   // A separately authorized runtime release selects a Season and the exact
@@ -68,7 +71,7 @@ function ratingGeneration(league:DocumentData|undefined){
 export function operationalWarmupTerms(input:{
   eventId:string; matchId:string; pairingId:string; emperorId:string|null; event:DocumentData;
   league:DocumentData|undefined; ids:[string,string]; players:readonly DocumentData[];
-}):OperationalTerms|null {
+}):Extract<OperationalTerms,{kind:'ORDINARY_WARMUP'}>|null {
   if(!input.event.eventEconomyBalance)return null;
   const balance=verifyEventEconomyBalanceSnapshot(input.event.eventEconomyBalance),generation=ratingGeneration(input.league);
   const players=input.ids.map((playerId,index)=>({playerId,rating:ratingSnapshot(playerId,input.league,input.players[index],generation)})) as
@@ -82,10 +85,11 @@ export function operationalWarmupTerms(input:{
 export function operationalMainTerms(input:{
   eventId:string; matchId:string; format:string; emperorId:string|null; event:DocumentData; league:DocumentData|undefined;
   ids:string[]; players:ReadonlyMap<string,DocumentData>;
-}):OperationalTerms|null {
+},kind:'MAIN_BATTLE'|'MULTIPLAYER_WARMUP'='MAIN_BATTLE'):OperationalTerms|null {
   if(!input.event.eventEconomyBalance)return null;
   const balance=verifyEventEconomyBalanceSnapshot(input.event.eventEconomyBalance),generation=ratingGeneration(input.league);
-  return {kind:'MAIN_BATTLE',policyFingerprint:balance.fingerprint,agreement:mainBattleGoldTerms({
+  if(kind==='MULTIPLAYER_WARMUP'&&!balance.finalEventRewards)return null;
+  return {kind,policyFingerprint:balance.fingerprint,agreement:mainBattleGoldTerms({
     eventId:input.eventId,matchId:input.matchId,format:input.format,emperorPlayerId:input.emperorId,ratingGeneration:generation,balance,
     players:input.ids.map(playerId=>({playerId,rating:ratingSnapshot(playerId,input.league,input.players.get(playerId),generation)})),
   })};
@@ -124,9 +128,10 @@ export async function reconcileOperationalEventGold(eventId:string) {
     if(!event?.eventEconomyBalance||!permitsSettlement(event.seasonId,event.eventEconomyBalance.fingerprint))return;
     const balance=verifyEventEconomyBalanceSnapshot(event.eventEconomyBalance);
     const receiptRef=eventRef.collection('economy').doc('settlement');
-    const [receipt,matches,ledger]=await Promise.all([
+    const [receipt,matches,ledger,byes]=await Promise.all([
       tx.get(receiptRef),tx.get(db.collection(collections.matches).where('eventId','==',eventId)),
       tx.get(db.collection(collections.goldLedger).where('eventId','==',eventId)),
+      balance.finalEventRewards?tx.get(eventRef.collection('warmupByes')):null,
     ]);
     const previous=receipt.data() as (EventGoldRevision&{basis:string})|undefined;
     const eligible=new Map(matches.docs.filter(row=>row.data().eventEconomyTerms).map(row=>[row.id,row]));
@@ -148,13 +153,26 @@ export async function reconcileOperationalEventGold(eventId:string) {
         desired.push(...proposeOrdinaryWarmupAwards(terms.agreement,{eventId,matchId:row.id,
           participants:[authority.participants[0],authority.participants[1]],winnerId:authority.winnerIds[0],
           resultRevision:match.canonicalResult.revision,sourceHash:authority.replayHash}));
+      } else if(terms.agreement.balance.fingerprint!==balance.fingerprint){
+        throw new Error('Frozen Battle economy differs from the Event policy.');
+      } else if(terms.kind==='MULTIPLAYER_WARMUP'){
+        if(!authority.replayHash)continue;
+        desired.push(...multiplayerWarmupAwards(terms.agreement,authority,match.participants));
       } else {
         const awards=mainBattleGoldAwards(terms.agreement,authority);
         for(const row of awards.service)if(!service.has(row.playerId))service.set(row.playerId,row);
         desired.push(...awards.victories);
       }
+      if(terms.kind!=='ORDINARY_WARMUP'&&balance.finalEventRewards&&authority.genuineParticipants.length){
+        const ceremony=await readFinalReckoning(tx,event,row);
+        if(ceremony?.eliminations.length){
+          desired.push(...eliminationGoldAwards(terms.agreement,{...authority,
+            reckoningRevision:ceremony.view.revision!},ceremony.eliminations));
+        }
+      }
     }
     desired.push(...service.values());
+    if(byes)desired.push(...reviewedByeAwards(eventId,event,balance,matches.docs,byes.docs,Date.now()));
     const scopeId=eventEconomyDigest(['EVENT',eventId]);
     const historic=new Map<string,number>();
     const committed:EventGoldLedgerEntry[]=[];

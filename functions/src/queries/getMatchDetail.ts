@@ -32,6 +32,7 @@ interface MatchDocument {
   opponentKind?:string;aiOpponent?:any;aiParticipation?:any;
   seasonId?: string | null;
   scoringSnapshot?:{rules?:Record<string,unknown>};
+  eventEconomyTerms?:{agreement?:{balance?:{finalEventRewards?:unknown}}};
   scoringState?:string;
   scoringResultRevision?:number;
   scoringBreakdown?:unknown[];
@@ -253,6 +254,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       matchId,opponentKind:match.opponentKind??"HUMAN",aiOpponent:match.aiOpponent??null,aiParticipation:match.aiParticipation??null,
       warmupScoringPolicy:match.warmupScoringPolicy??null,
       warmupMode:match.warmupChallenge?.mode??null,
+      finalReckoning:match.format==='FFA'&&!!match.eventEconomyTerms?.agreement?.balance?.finalEventRewards&&
+        match.seriesRule?.maxGames===1&&match.warmupChallenge?.mode!=='SPECIAL',
       warmupCountedPlayerIds:match.status==='COMPLETED'?warmupSelections.filter(s=>s.data().selected?.matchId===matchId&&s.data().selected?.revision===match.canonicalResult?.revision).map(s=>s.id):[],
       seasonId: match.seasonId ?? null,
       eventId: match.eventId ?? null,

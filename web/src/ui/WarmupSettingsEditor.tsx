@@ -16,9 +16,13 @@ function FormatField({value,onChange}:{value:EventWarmupFormat|undefined;onChang
   </select></label>;
 }
 
-function WarmupGameFields({config,onChange,special=false}:{config:GameConfiguration;onChange:(config:GameConfiguration)=>void;special?:boolean}){
+function WarmupGameFields({config,onChange,special=false,ffa=false}:{config:GameConfiguration;onChange:(config:GameConfiguration)=>void;special?:boolean;ffa?:boolean}){
   const victory=config.victory.customRuleCode?'SPECIAL':config.victory.wonder||config.victory.relic?'STANDARD':'CONQUEST';
   return <>
+    {!special&&ffa&&import.meta.env?.VITE_AOF_RECKONING_V1==='enabled'&&<label>
+      <input type="checkbox" checked={config.diplomacyEnabled===true}
+        onChange={event=>onChange({...config,diplomacyEnabled:event.target.checked})}/>Allow diplomacy
+    </label>}
     {special?<><label>Scenario or custom map<input required maxLength={80} value={config.maps.pool[0]??''}
       onChange={event=>onChange({...config,maps:{selectionMode:'ADMIN',pool:[event.target.value]}})}/></label>
       <label>How to win<input required maxLength={80} value={config.victory.customRuleCode??''}
@@ -31,7 +35,7 @@ function WarmupGameFields({config,onChange,special=false}:{config:GameConfigurat
 }
 
 export function newWarmupPolicy(mode:EventWarmupMode,previous?:EventWarmupPolicy|null):EventWarmupPolicy {
-  const previousGame=previous?.mode==='SPECIAL'?defaultEventGame():previous?.gameConfig??defaultEventGame();
+  const previousGame={...(previous?.mode==='SPECIAL'?defaultEventGame():previous?.gameConfig??defaultEventGame()),diplomacyEnabled:false};
   if(mode==='SPECIAL')return {mode,format:'ONE_V_ONE',gameConfig:{...defaultEventGame(),maps:{pool:[],selectionMode:'ADMIN'},
     additionalSettings:{mapStyle:'CUSTOM'},victory:{conquest:false,wonder:false,relic:false,customRuleCode:''}}};
   if(mode==='SEMI_OPEN')return {mode,gameConfig:previousGame,formats:[{label:'',format:'ONE_V_ONE',gameConfig:previousGame}]};
@@ -49,14 +53,18 @@ export function WarmupSettingsEditor({policy,onChange}:{policy:EventWarmupPolicy
     {policy.mode==='SEMI_OPEN'?<>
       {options.map((option,index)=><fieldset key={index}><legend>{option.label||'Permitted format'}</legend>
         <label>Format name<input required maxLength={80} value={option.label} onChange={event=>updateOptions(options.map((row,i)=>i===index?{...row,label:event.target.value}:row))}/></label>
-        <FormatField value={option.format} onChange={format=>updateOptions(options.map((row,i)=>i===index?{...row,format}:row))}/>
-        <WarmupGameFields config={option.gameConfig} onChange={gameConfig=>updateOptions(options.map((row,i)=>i===index?{...row,gameConfig}:row))}/>
+        <FormatField value={option.format} onChange={format=>updateOptions(options.map((row,i)=>i===index?
+          {...row,format,gameConfig:{...row.gameConfig,diplomacyEnabled:format==='FFA'&&row.gameConfig.diplomacyEnabled===true}}:row))}/>
+        <WarmupGameFields config={option.gameConfig} ffa={option.format==='FFA'}
+          onChange={gameConfig=>updateOptions(options.map((row,i)=>i===index?{...row,gameConfig}:row))}/>
         {options.length>1&&<button type="button" onClick={()=>updateOptions(options.filter((_,i)=>i!==index))}>Remove this format</button>}
       </fieldset>)}
       <button type="button" onClick={()=>updateOptions([...options,{format:'ONE_V_ONE',label:'',gameConfig:defaultEventGame()}])}>Add a permitted format</button>
     </>:<>
-      <FormatField value={policy.format} onChange={format=>onChange({...policy,format})}/>
-      <WarmupGameFields config={policy.gameConfig} onChange={gameConfig=>onChange({...policy,gameConfig})} special={policy.mode==='SPECIAL'}/>
+      <FormatField value={policy.format} onChange={format=>onChange({...policy,format,
+        gameConfig:{...policy.gameConfig,diplomacyEnabled:format==='FFA'&&policy.gameConfig.diplomacyEnabled===true}})}/>
+      <WarmupGameFields config={policy.gameConfig} ffa={policy.format==='FFA'}
+        onChange={gameConfig=>onChange({...policy,gameConfig})} special={policy.mode==='SPECIAL'}/>
     </>}
   </>;
 }

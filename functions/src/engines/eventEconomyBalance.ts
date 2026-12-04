@@ -3,6 +3,7 @@ import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, prepareEventEconomyProposal
   type EventEconomyProposal, type StrengthTier } from './eventEconomy.js';
 
 const balanceFields = ['policy', 'mainVictory', 'mainImperialVictory', 'elimination', 'handicapPrices'];
+const optionalBalanceFields = ['teamStreakPayoutMultiplier', 'finalEventRewards'];
 const tiers = ['PUNCHING_UP', 'EQUAL', 'PUNCHING_DOWN', 'NEUTRAL'];
 
 export interface EventEconomyBalance {
@@ -10,6 +11,7 @@ export interface EventEconomyBalance {
   readonly fingerprint: string;
   readonly policy: EventEconomyProposal;
   readonly teamStreakPayoutMultiplier?: 0.5;
+  readonly finalEventRewards?: Readonly<{ multiplayerWarmupVictory: number; mercenaryService: number; ffaImperial: number }>;
   readonly mainVictory: number;
   readonly mainImperialVictory: number;
   readonly elimination: Readonly<Record<StrengthTier, number>>;
@@ -50,10 +52,10 @@ function rewards(value: unknown, label: string): Readonly<Record<StrengthTier, n
 }
 
 export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance {
-  const raw = record(input, balanceFields, 'Economy balance', ['$comment','teamStreakPayoutMultiplier']);
+  const raw = record(input, balanceFields, 'Economy balance', ['$comment', ...optionalBalanceFields]);
   if (Object.hasOwn(raw, '$comment') && typeof raw.$comment !== 'string') throw new Error('Economy balance comment must be text.');
   const proposal = record(raw.policy, ['contract', 'policyId', 'status', 'cutoff', 'warmupCompletion', 'victory',
-    'streak', 'imperialParticipation', 'mainService', 'bye'], 'Economy policy');
+    'streak', 'imperialParticipation', 'mainService', 'bye'], 'Economy policy', ['warmupVictoryCompletion']);
   if (proposal.contract !== EVENT_ECONOMY_CONTRACT || proposal.status !== 'PROPOSED' ||
     typeof proposal.policyId !== 'string' || !Array.isArray(proposal.streak)) {
     throw new Error('Expected a versioned proposed Event economy policy.');
@@ -69,6 +71,8 @@ export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance 
     victory: rewards(proposal.victory, 'Warmup victory'),
     streak, imperialParticipation: amount(proposal.imperialParticipation, 'Warmup imperial victory'),
     mainService: amount(proposal.mainService, 'Main Event service'), bye: amount(proposal.bye, 'Bye compensation'),
+    ...(Object.hasOwn(proposal, 'warmupVictoryCompletion')
+      ? { warmupVictoryCompletion: amount(proposal.warmupVictoryCompletion, 'Warmup winner participation') } : {}),
   });
   const prices = record(raw.handicapPrices, ['110', '120'], 'Handicap prices');
   const handicapPrices = Object.freeze({ '110': amount(prices['110'], '110% handicap price'),
@@ -81,16 +85,27 @@ export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance 
   if(Object.hasOwn(raw,'teamStreakPayoutMultiplier')&&(multiplier!==0.5||streak.some(row=>row.gold%2!==0))){
     throw new Error('Team streak payout requires a multiplier of 0.5 and even whole-Gold streak rewards.');
   }
+  const finalRewards = Object.hasOwn(raw, 'finalEventRewards') ? record(raw.finalEventRewards,
+    ['multiplayerWarmupVictory', 'mercenaryService', 'ffaImperial'], 'Final Event rewards') : null;
+  if ((policy.warmupVictoryCompletion !== undefined) !== !!finalRewards) {
+    throw new Error('Final Event rewards require both Warmup participation amounts.');
+  }
+  const finalEventRewards = finalRewards ? Object.freeze({
+    multiplayerWarmupVictory: amount(finalRewards.multiplayerWarmupVictory, 'Multiplayer Warmup victory'),
+    mercenaryService: amount(finalRewards.mercenaryService, 'Mercenary service'),
+    ffaImperial: amount(finalRewards.ffaImperial, 'FFA Imperial bounty'),
+  }) : null;
   const balance = { version: policy.policyId, policy,
     ...(multiplier===0.5?{teamStreakPayoutMultiplier:0.5 as const}:{}),
     mainVictory: amount(raw.mainVictory, 'Main Event victory'),
     mainImperialVictory: amount(raw.mainImperialVictory, 'Main Event imperial victory'),
-    elimination: rewards(raw.elimination, 'Elimination bounty'), handicapPrices };
+    elimination: rewards(raw.elimination, 'Elimination bounty'), handicapPrices,
+    ...(finalEventRewards ? { finalEventRewards } : {}) };
   return Object.freeze({ ...balance, fingerprint: eventEconomyDigest([balance]) });
 }
 
 export function verifyEventEconomyBalanceSnapshot(snapshot: unknown): EventEconomyBalance {
-  const raw = record(snapshot, [...balanceFields, 'version', 'fingerprint'], 'Economy balance snapshot',['teamStreakPayoutMultiplier']);
+  const raw = record(snapshot, [...balanceFields, 'version', 'fingerprint'], 'Economy balance snapshot', optionalBalanceFields);
   const { version, fingerprint, ...values } = raw;
   const balance = prepareEventEconomyBalance(values);
   if (balance.version !== version || balance.fingerprint !== fingerprint) {

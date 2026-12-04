@@ -23,11 +23,11 @@ Snapshot: 2026-12-03. Repository `Mathias-ao/League-of-Friends`; inspected main 
 | S16 | [#220](https://github.com/Mathias-ao/League-of-Friends/issues/220) | Earlier War Room vision; do not restore obsolete points. |
 | S17 | [#232](https://github.com/Mathias-ao/League-of-Friends/issues/232) | Later restriction: no new positive legacy points; challenges/stakes and separate honours. |
 | S18 | [#252](https://github.com/Mathias-ao/League-of-Friends/issues/252) | Responsiveness reference cited by #282; not separately inspected in this pass. |
-| S19 | [Accepted balance guide](../design/economy-balance.md), [proposed balance configuration](../../functions/config/economy-balance.json) | #295 proposed values and runtime authorization boundaries; source acceptance only. |
+| S19 | [Balance guide](../design/economy-balance.md), [balance configuration](../../functions/config/economy-balance.json) | The Final Event Design supersedes the #295 numerical proposal. Runtime authorization is separate. |
 
 ## Decision watchlist (not an implementation assignment)
-- PR #295 source-accepted and integrated (see CHECKPOINT.md): FFA elimination payout, survivorship automation, FFA Imperial qualification and paid handicaps require approved policy/evidence; streak and Bye settlement require qualified authoritative inputs. Do not equate implementation with approved policy or activation.
+- The final approved Event rules replace earlier Gold and Reckoning proposals in the active Design Library. Paid handicaps still require controlled, genuine recording evidence.
 - Reconcile ordinary versus special/semi-open Warmup formats and scoring caps only where needed. Special Warmups may not use Round Table mechanics (owner edit).
-- Keep Gold/Power Rating cross-Season persistence, testimony cutoff/dispute procedure, multi-Game elimination settlement and War Room opening/stakes explicitly unresolved unless a later owner decision settles them.
+- Gold and winning streaks persist across official Seasons. The 24-hour testimony cutoff and single-Game FFA launch scope are approved. Power Rating across Seasons and War Room opening/stakes remain separate.
 - FFA ceremony and War Room “Reckonings” naming overlap remains a future clarification, not a blocking rename.
 - The Core Identity owner edit removed the specific Knight sentence; retain neutral Retainer terminology without reintroducing a new unlock rule.

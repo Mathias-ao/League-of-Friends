@@ -8,6 +8,7 @@ import {collections} from "../domain/collections.js";
 import {SEASON_POINTS_VERSION} from "../engines/seasonPoints.js";
 import {processMatchRewards} from "../commands/processing/processMatchRewards.js";
 import {SYSTEM_RESULT_PROCESSING_ACTOR} from "../services/resultProcessingActor.js";
+import {advanceFinalReckoning} from '../services/reckoningAuthority.js';
 async function reconcile(matchId:string,eventId:string) {
   const snapshot=await db.collection(collections.matches).doc(matchId).get(),match=snapshot.data();
   if(match?.warmupScoringPolicy===BEST_WARMUP_POLICY&&match.eventId)await reconcileBestWarmups(match.eventId);
@@ -16,13 +17,17 @@ async function reconcile(matchId:string,eventId:string) {
     match.scoringSnapshot?.rules?.modelVersion===SEASON_POINTS_VERSION){
     await processMatchRewards({matchId,requestId:"SOURCE_"+eventId},SYSTEM_RESULT_PROCESSING_ACTOR);
   }
-  if(match?.eventId)await reconcileOperationalEventGold(match.eventId);
+  if(match?.eventId){
+    await advanceFinalReckoning(matchId);
+    await reconcileOperationalEventGold(match.eventId);
+  }
   await reconcileOperationalStreakGold();
 }
 export const reconcileBestWarmupsOnMatch=onDocumentWritten({document:"matches/{matchId}",region:"europe-west1",retry:true},async event=>{
   const before=event.data?.before.data(),after=event.data?.after.data();
   const relevant=(m:any)=>JSON.stringify([m?.eventId,m?.status,m?.activeResultDisputeId,m?.canonicalResult?.revision,m?.scoringResultRevision,m?.eventEconomyTerms]);
   if(relevant(before)!==relevant(after)){
+    await advanceFinalReckoning(event.params.matchId);
     for(const id of new Set([before?.eventId,after?.eventId].filter(Boolean))){
       await reconcileBestWarmups(id);
       await reconcileOperationalEventGold(id);
@@ -33,6 +38,19 @@ export const reconcileBestWarmupsOnMatch=onDocumentWritten({document:"matches/{m
     match?.sourceMatchPlanId,match?.matchNumber,match?.warmupChallenge?.mode,match?.gameConfigSnapshot?.diplomacyEnabled,match?.seriesRule]);
   if(streak(before)!==streak(after))await reconcileOperationalStreakGold();
 });
+
+export const reconcileEventGoldOnReckoning=onDocumentWritten({
+  document:'battleReckonings/{ceremonyId}',region:'europe-west1',retry:true,
+},async event=>{
+  if(process.env.AOF_RECKONING_V1!=='enabled')return;
+  const rows=[event.data?.before.data(),event.data?.after.data()];
+  const ids=new Set(rows.flatMap(row=>typeof row?.eventId==='string'?[row.eventId]:[]));
+  for(const id of ids)await reconcileOperationalEventGold(id);
+});
+
+export const reconcileEventGoldOnBye=onDocumentWritten({
+  document:'events/{eventId}/warmupByes/{playerId}',region:'europe-west1',retry:true,
+},async event=>{await reconcileOperationalEventGold(event.params.eventId);});
 export const reconcileSeasonPointsOnGameSource=onDocumentUpdated({
   document:"matches/{matchId}/games/{gameId}",region:"europe-west1",retry:true,
 },async event=>{

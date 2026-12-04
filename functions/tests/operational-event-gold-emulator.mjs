@@ -92,9 +92,9 @@ async function recordedDuel(matchId,opponent,extra,status){
 const ordinary=await recordedDuel(warmupId,loser,{eventEconomyTerms:warmupTerms},'COMPLETED');
 const special=await recordedDuel(specialId,emperor,{warmupScoringPolicy:BEST_WARMUP_POLICY,scoringResultRevision:1,
   warmupChallenge:{mode:'SPECIAL',chooserPlayerId:winner,challengeId:'legacy-special',completionGold:3}},'READY');
-const matchDelivery=(before,after)=>reconcileBestWarmupsOnMatch.run({data:{before,after}});
+const matchDelivery=(before,after)=>reconcileBestWarmupsOnMatch.run({params:{matchId:after.id},data:{before,after}});
 await matchDelivery({data:()=>undefined},await ordinary.match.get());
-const ordinaryGold=balance.policy.warmupCompletion+balance.policy.victory.NEUTRAL;
+const ordinaryGold=balance.policy.warmupVictoryCompletion+balance.policy.victory.NEUTRAL;
 assert.equal(await wallet(winner),afterMain(winner)+ordinaryGold);
 
 const beforeSpecial=await special.match.get();

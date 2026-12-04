@@ -1,6 +1,6 @@
 const legacyComponents=['MATCH_COMPLETION','MATCH_WIN','WARMUP_CHALLENGE_COMPLETION'] as const;
 const eventComponents=['WARMUP_COMPLETION','WARMUP_VICTORY','IMPERIAL_PARTICIPATION','STREAK_BREAK',
-  'MAIN_SERVICE','MAIN_VICTORY','MAIN_IMPERIAL_VICTORY','BYE','FFA_ELIMINATION'] as const;
+  'MAIN_SERVICE','MAIN_VICTORY','MAIN_IMPERIAL_VICTORY','BYE','FFA_ELIMINATION','FFA_IMPERIAL'] as const;
 const rewardComponents=[...legacyComponents,...eventComponents];
 type RewardComponent=(typeof rewardComponents)[number];
 export type TreasuryEntry={matchId:string|null;component:RewardComponent;amount:number};

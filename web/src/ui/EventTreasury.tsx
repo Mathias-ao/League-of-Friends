@@ -14,6 +14,7 @@ const labels:Record<Treasury['entries'][number]['component'],string>={
   MAIN_IMPERIAL_VICTORY:'Main Event Imperial Bounty',
   BYE:'Bye compensation',
   FFA_ELIMINATION:'Elimination bounty',
+  FFA_IMPERIAL:'FFA Imperial Bounty',
 };
 
 export function EventTreasury({treasury,ready,openMatch}:{treasury?:Treasury;ready:boolean;openMatch?:(matchId:string)=>void}){

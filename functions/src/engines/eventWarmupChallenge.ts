@@ -48,6 +48,7 @@ export function resolvePlayerWarmupPolicy(input: PlayerWarmupPolicyInput) {
       throw Error('Choose a playable Warmup configuration. Civilization drafts are available for the Main Event.');
     }
     validateEventGameSettings(gameConfig, format === 'THREE_V_THREE' || format === 'FOUR_V_FOUR' ? 'BIG_TEAM' : format);
+    if (mode === 'SPECIAL' && gameConfig.diplomacyEnabled) throw Error('Use the individually announced Special Warmup rules.');
     if (mode === 'SPECIAL' && !gameConfig.maps.pool.length) throw Error('Name the custom map or scenario.');
     return {label, format, gameConfig};
   });

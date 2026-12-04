@@ -10,7 +10,7 @@ import {EVENT_TIMING_FIELDS,resolveEventTimetable} from '../../engines/eventTime
 import {validateEventGameSettings,validateEventPlanning} from '../../engines/eventGameSettings.js';
 import {matchPlayWindow} from '../../services/eventTiming.js';
 import {writeAdminAudit} from '../../services/audit.js';
-import {PLAYER_WARMUP_MODEL,resolvePlayerWarmupPolicy} from '../../engines/eventWarmupChallenge.js';
+import {PLAYER_WARMUP_MODEL,resolvePlayerWarmupPolicy,type WarmupOption} from '../../engines/eventWarmupChallenge.js';
 const keys=['title','description','artworkUrl','startsAt','endsAt','timezone','includeWarmup',...EVENT_TIMING_FIELDS,'competitionStyle','planningConfig','gameConfig','warmupGameConfig','warmupPolicy','minParticipants','maxParticipants','waitingListEnabled','signupRosterVisibility'] as const;
 const json=(value:unknown)=>JSON.stringify(value);
 const iso=(value:any)=>value instanceof Timestamp?value.toDate().toISOString():value??null;
@@ -88,6 +88,8 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    if(proposed.includeWarmup&&!playerPolicy&&(changed.includes('warmupGameConfig')||changed.includes('includeWarmup')))validateEventGameSettings(proposed.warmupGameConfig,'ONE_V_ONE',true);
   }catch(error){throw new HttpsError('invalid-argument',(error as Error).message);}
   if(changed.includes('gameConfig')&&proposed.gameConfig.diplomacyEnabled!==event.gameConfig?.diplomacyEnabled)throw new HttpsError('failed-precondition','This edit cannot change the approved scoring/diplomacy policy.');
+  if(playerPolicy?.formats?.some((option:WarmupOption)=>option.gameConfig.diplomacyEnabled)&&!event.eventEconomyBalance?.finalEventRewards)
+    throw new HttpsError('failed-precondition','FFA Diplomacy requires the authorized Final Event policy.');
   if(proposed.includeWarmup&&changed.includes('warmupGameConfig')&&!playerPolicy){patch.warmupPolicy={...(patch.warmupPolicy??event.warmupPolicy),gameConfig:proposed.warmupGameConfig};}
   if(proposed.includeWarmup&&changed.includes('warmupPolicy')){patch.warmupPolicy=playerPolicy;patch.manualFinalisation=true;}
   delete patch.warmupGameConfig;

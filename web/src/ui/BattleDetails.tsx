@@ -59,7 +59,8 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
         key={data.match.matchId} repository={repository} battleId={data.match.matchId}/>}
 
     {import.meta.env?.VITE_AOF_RECKONING_V1==='enabled'&&!preview&&data.viewer.isParticipant&&
-      data.match.scoringAct==='MAIN'&&data.match.format==='FFA'&&repository.battleReckoning&&
+      (data.match.finalReckoning||data.match.scoringAct==='MAIN'&&data.match.format==='FFA')&&
+      data.games.length===1&&repository.battleReckoning&&
       <BattleReckoningPanel key={data.match.matchId+'//'+data.viewer.playerId} data={data} repository={repository}
         onVerdict={data.match.eventId?()=>props.openEvent(data.match.eventId!,'roundoff'):undefined}/> }
     {diagnostics&&selected&&<StagingE2eControls data={data} game={selected}
@@ -68,7 +69,7 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
     <footer className="battle-statistics-entry"><div><span className="eyebrow">THE BATTLE LEDGER</span><p>{state.error?'Statistics could not be read.':!state.dataset?'Reading the recording statistics…':recorded?(recorded.eligible&&!selected?.resultDisputeOpen&&selected?.result?'Compare the players and follow the Game clock.':'Provisional measurements · result qualification pending.'):'Statistics appear after the recording is processed.'}</p></div><div><button className="battle-refresh" aria-label="Refresh Battle statistics" onClick={state.retry}><RefreshCw size={15}/></button><button className="primary" onClick={()=>setStatisticsOpen(true)}><BarChart3 size={16}/>Open Battle Ledger</button></div></footer>
     {statisticsOpen&&<BattleOverlay title={`Battle Ledger · Game ${selected?.gameNumber??1}`} wide onClose={()=>setStatisticsOpen(false)}><div className="battle-details battle-full-statistics">
       {state.error?<div role="alert"><p>{state.error}</p><button onClick={state.retry}>Retry reading statistics</button></div>:!state.dataset?<p role="status">Reading the battle ledger…</p>:recorded?<>
-        <BattleStatistics key={recorded.gameId+'/'+recorded.revision+'/'+recorded.sourceHash} game={recorded} preview={preview} provisional={!recorded.eligible||!!selected?.resultDisputeOpen||!selected?.result} viewerId={snapshot.viewer?.playerId} openPlayer={openPlayer}/>
+        <BattleStatistics key={recorded.gameId+'/'+recorded.revision+'/'+recorded.sourceHash} game={recorded} preview={preview} provisional={!recorded.eligible||!!selected?.resultDisputeOpen||!selected?.result} viewerId={snapshot.viewer?.playerId} openPlayer={openPlayer} reckoning={state.dataset.reckoning}/>
         {import.meta.env?.VITE_AOF_INT_V1_PRIVATE_READS==='source-v1'&&
           isolatedStagingProject(import.meta.env)&&!preview&&data.viewer.isParticipant&&snapshot.viewer&&
           selected?.replay?.statisticsDelivery==='NATIVE_BOUNDED_V1'&&!selected.resultDisputeOpen&&

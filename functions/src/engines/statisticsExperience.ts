@@ -82,7 +82,10 @@ export interface GameStatistics {
   sourceMeasurementsEligible?:boolean;
 }
 export interface StatisticsScope {seasonId?:string;eventId?:string;matchId?:string;}
-export interface StatisticsDataset {version:string;games:GameStatistics[];unavailableGames:number;}
+export interface StatisticsDataset {
+  version:string;games:GameStatistics[];unavailableGames:number;
+  reckoning?:import('./reckoningStatistics.js').ReckoningBattleStatistics[];
+}
 export interface ProjectionMetadata extends Omit<GameStatistics,'version'|'durationMs'|'players'|'episodes'|'evidenceTruncated'|'warnings'> {
   roster:{playerId:string;steamName?:string;team?:number|null;civilization?:string|null}[];
   mapping:{replaySlot:number;playerId:string}[];
