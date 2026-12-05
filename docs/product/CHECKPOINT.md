@@ -4,14 +4,32 @@
 
 | State | Verified snapshot |
 |---|---|
-| Integrated gameplay baseline | `546df98c899e4464e88c7b12bba1b1c03f9138b8` at the start of the mutual-consent correction. Verify the current exact merge separately. |
-| Accepted foundations | [#295](https://github.com/Mathias-ao/League-of-Friends/pull/295), [#297](https://github.com/Mathias-ao/League-of-Friends/pull/297), [#298](https://github.com/Mathias-ao/League-of-Friends/pull/298), and [#299](https://github.com/Mathias-ao/League-of-Friends/pull/299) are integrated and independently accepted. |
-| Final Event closeout | [#300](https://github.com/Mathias-ao/League-of-Friends/pull/300) is integrated. The owner correction makes mutual Round Table consent the Mercenary Battle agreement. |
-| Hosted state | Not reverified for this checkpoint; source acceptance does not establish deployment, activation, real Eventarc delivery or owner E2E. EU staging and production remain distinct. |
-| Next scope | Verify the Final Event candidate and coordinate a pinned staging preflight once authorized. |
+| Integrated release source | [#301](https://github.com/Mathias-ao/League-of-Friends/pull/301) merged at `c0e786c94f11bde5218517126c6a17209d3770d9`, tree `bc7c1afb3a796ed8f26838b58bfd4d26a0c2b95e`. This remains the deployment pin after any documentation-only commit. |
+| Accepted foundations | [#295](https://github.com/Mathias-ao/League-of-Friends/pull/295), [#297](https://github.com/Mathias-ao/League-of-Friends/pull/297), [#298](https://github.com/Mathias-ao/League-of-Friends/pull/298), [#299](https://github.com/Mathias-ao/League-of-Friends/pull/299) and [#300](https://github.com/Mathias-ao/League-of-Friends/pull/300). |
+| Player journey | Mutual Round Table consent establishes an eligible Mercenary Battle immediately. The assisted Retainer can confirm a legacy request still awaiting Council approval under its original terms. |
+| Source acceptance | Sol recorded SOURCE PASS on #301 at `b1ecd303b64f0903b78c67e35ba28b033eed443e`. The integrated tree is identical. [All nine exact-head CI workflows passed](https://github.com/Mathias-ao/League-of-Friends/commit/b1ecd303b64f0903b78c67e35ba28b033eed443e/checks). |
+| Artifact acceptance | Website and Functions packages were built and locally verified. Sol independently confirmed the merge tree, CI, Firestore rules hash and balance fingerprint. Byte-level review of the two ZIPs and adjacent rollout and rollback evidence awaits file access in the Sol integration coordinator chat (`6b070d37-3768-83eb-9f2b-e037a8a58a69`). |
+| Hosted status | Read-only preflight completed for `age-of-friends-staging-eu` in `europe-west1`. The candidate is undeployed. Hosted technical verification and owner E2E are pending. |
 
-## Accepted scope, not launch readiness
-Validated proposed Gold configuration, prospective ordinary 1v1/Main terms, rating binding, signed ledger reconciliation, private FFA testimony and reveal, and Imperial Verdict/Treasury. Sol's last focused real Firestore emulator reproduced both settlement orders, signed withdrawal/restoration, duplicate deliveries and unaffected awards. Prior roster and runtime authorization findings were accepted. Preserve this exact source and its independent evidence.
+## Pinned staging artifacts
+
+In the local ChatGPT project workspace, open `aof-v1-eu-prepared/final-event-candidate/`. Read `release-manifest.json` for hashes and endpoint selection, `EU-staging-handoff.md` for rollout and rollback, and `eu-rollback-pins.json` for live pins.
+
+| File or policy | SHA-256 or fingerprint |
+|---|---|
+| `website-c0e786c94f11.zip` | `d200656a1977c981a3fb682b116e579ed88b3d631394c54d70c07ed54baeb90d` |
+| `functions-c0e786c94f11.zip` | `47adbbdb789b37f74f653842e9427490436588007224dbde91720dfb3d521806` |
+| `firestore.rules` | `ddbf68c12d88dfbce824e348d3d1a4cba18dfaeac31103b37c5b5086d8bdd617` |
+| `FINAL_EVENT_1` | `2fe94e792ee822c28406f2fa43e08ec9752f345e675db1aa5b1de35f0c060afc` |
+| `sol-review-c0e786c94f11.zip` | `c11fbb775e1fc68e695bd0368bc8a79a2e1b371b5e2a31cb750fde014ba4881a` |
+
+## Next assignment — staging and Event acceptance
+
+1. Obtain authorization to share the bundle in the private Sol review chat and finish the artifact review. Reuse accepted source and CI evidence.
+2. Obtain explicit EU staging authorization for the pinned website, selected Functions, exact Firestore rules and required destination-scoped invoker bindings for eight new callables and nine Eventarc destinations. Publish the privacy rules before exposing private correspondence and sealed Reckoning testimony. Reuse the live receipt trigger, CloudEvent transport and qualified worker `aof-replay-worker-eu-00007-5bz`. Hosting rollback version `7c12361e2735643f` and all 99 live Functions source generations were verified retrievable.
+3. Obtain explicit authorization for isolated staging fixtures and scope, including the exact native upload canary Game, the `FINAL_EVENT_1` policy and settlement fingerprint, the explicit streak Season cohort, Reckoning and automatic Imperial Verdict. Broaden intake to server-eligible Games and add the existing scheduler only after an authorized canary passes and runtime readiness is confirmed. The scheduler is currently absent. Follow the [Final Hosted Event acceptance plan](../design/event-journey-stage-one.md#final-hosted-event-acceptance).
+
+Deployment, IAM changes, hosted writes and activation require explicit authorization. This checkpoint grants no production authorization.
 
 ## Unfinished requirements — Organiser
 - Official streaks require genuine, current occurrence coverage for the admitted official Seasons. Staging and development Battles stay out of that history.
