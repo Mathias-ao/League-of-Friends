@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readQualifiedEventEvidence} from '../lib/integration/eventEvidence.js';
+import {quoteOrdinaryWarmup} from '../lib/engines/eventEconomy.js';
+import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 
 function fixture(){
   const time=number=>({toMillis:()=>number});
@@ -29,8 +31,8 @@ function fixture(){
   const tx={get:async target=>target.collectionRef?
     {docs:[...store.keys()].filter(path=>path.startsWith(target.path+'/')&&
       path.split('/').length===target.path.split('/').length+1).map(path=>snapshot(ref(path)))}:snapshot(target)};
-  const read=(owner='a')=>readQualifiedEventEvidence(tx,[snapshot(ref('matches/battle'))],owner,
-    {occurrenceEnabled:false,reckoningEnabled:false});
+  const read=(owner='a',occurrenceEnabled=false)=>readQualifiedEventEvidence(tx,[snapshot(ref('matches/battle'))],
+    owner,{occurrenceEnabled,reckoningEnabled:false});
   return {read,match,event,invitation,game,source};
 }
 
@@ -68,4 +70,18 @@ test('completed voluntary Mercenary assistance gives only helper-to-beneficiary 
   const rows=await f.read();
   assert.deepEqual(rows.map(({kind,actorPlayerId,targetPlayerId,significance})=>
     [kind,actorPlayerId,targetPlayerId,significance]),[['MERCENARY_ASSISTANCE','a','b',1]]);
+});
+
+test('only the initiative rises to moderate on a valid pre-encounter stronger-opponent quote',async()=>{
+  const f=fixture(),balance=loadEventEconomyBalance(),generation='b'.repeat(64);
+  f.event.eventEconomyBalance=balance;
+  const agreement=quoteOrdinaryWarmup({eventId:'event',matchId:'battle',pairingRevision:'choice',
+    policy:balance.policy,ratingGeneration:generation,emperorPlayerId:null,players:[
+      {playerId:'a',rating:{generation,value:1200,provisional:false}},
+      {playerId:'b',rating:{generation,value:1200+balance.policy.cutoff,provisional:false}},
+    ]});
+  f.match.eventEconomyTerms={kind:'ORDINARY_WARMUP',policyFingerprint:balance.fingerprint,agreement};
+  assert.deepEqual((await f.read('a',true)).map(row=>row.significance),[1,0.5]);
+  f.match.eventEconomyTerms.agreement={...agreement,digest:'tampered'};
+  assert.deepEqual((await f.read('a',true)).map(row=>row.significance),[0.5,0.5]);
 });

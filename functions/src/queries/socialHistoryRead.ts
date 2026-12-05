@@ -116,7 +116,7 @@ function linkedEventStatus(event:any,season:any,match:any,matchId:string):string
  * completed Match, or Event finalization. Shadow contributions are restricted
  * to historically ordered OFFICIAL Games and never published as official state.
  */
-export async function readSocialHistory(ownerPlayerId:string){
+export async function readSocialHistory(ownerPlayerId:string,ownerAuthUid?:string){
   const started=Date.now();
   const assertBudget=()=>{
     if(Date.now()-started>CHRONICLE_QUERY_LIMITS.deadlineBudgetMs)
@@ -291,9 +291,13 @@ export async function readSocialHistory(ownerPlayerId:string){
   const reckoningEnabled=process.env.AOF_RECKONING_V1==='enabled';
   const completedPairIds=new Set(chapters.filter(ch=>ch.battleOutcome?.qualification==='OFFICIAL'&&
     ch.review.participants.some((p:any)=>p.leaguePlayerId===ownerPlayerId)).map(ch=>ch.battleId));
-  const eventEvidence=occurrenceEnabled&&completedPairIds.size?await db.runTransaction(async tx=>{
+  const eventEvidence=ownerAuthUid&&occurrenceEnabled&&completedPairIds.size?await db.runTransaction(async tx=>{
+    const [player,link]=await tx.getAll(db.doc('players/'+ownerPlayerId),db.doc('authLinks/'+ownerAuthUid));
+    if(player.data()?.membershipStatus!=='ACTIVE'||link.data()?.playerId!==ownerPlayerId)
+      throw new HttpsError('permission-denied','Active linked membership is required.');
     const candidates=matches.filter(doc=>completedPairIds.has(doc.id)).map(doc=>doc.ref);
-    return readQualifiedEventEvidence(tx,await tx.getAll(...candidates),ownerPlayerId,{occurrenceEnabled,reckoningEnabled});
+    return readQualifiedEventEvidence(tx,await tx.getAll(...candidates),ownerPlayerId,
+      {occurrenceEnabled,reckoningEnabled,numericalContext:false});
   },{readOnly:true}):[];
   // Optimistic revision fence covers the entire Match population, current
   // selected sources, Event/Season admission and correction/dispute state.

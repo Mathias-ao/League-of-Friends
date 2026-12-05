@@ -2,7 +2,9 @@ import {HttpsError} from 'firebase-functions/v2/https';
 import type {DocumentSnapshot, Transaction} from 'firebase-admin/firestore';
 import {readCurrentBattleOccurrenceInputs} from '../commands/results/battleOccurrence.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
-import {proposeOrdinaryWarmupAwards} from '../engines/eventEconomy.js';
+import {classifyEventStrength,proposeOrdinaryWarmupAwards} from '../engines/eventEconomy.js';
+import {verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
+import {assertMainBattleGoldAgreement} from '../engines/operationalEventGold.js';
 import {PLAYER_WARMUP_MODEL} from '../engines/eventWarmupChallenge.js';
 import {currentGoldAuthority} from '../services/operationalEventGold.js';
 import {readFinalReckoning} from '../services/reckoningAuthority.js';
@@ -30,7 +32,7 @@ const exactIds = (value: unknown, expected: readonly string[]) =>
  * transactional authority fence. Return only owner-pair facts safe for output. */
 export async function readQualifiedEventEvidence(
   tx: Transaction, matches: readonly DocumentSnapshot[], owner: string,
-  options: {occurrenceEnabled: boolean; reckoningEnabled: boolean},
+  options: {occurrenceEnabled: boolean; reckoningEnabled: boolean; numericalContext?: boolean},
 ): Promise<QualifiedEventEvidence[]> {
   const rows: QualifiedEventEvidence[] = [];
   const challenges: Array<{row: QualifiedEventEvidence; choiceAt: number; stronger: boolean}> = [];
@@ -126,14 +128,22 @@ export async function readQualifiedEventEvidence(
     add('VOLUNTARY_ACCEPTANCE', opponent, actor, revision);
     if (!choice) continue;
     let stronger = false;
-    if (terms?.kind === 'ORDINARY_WARMUP' && roster.length === 2 && authority.winnerIds.length === 1 &&
-        terms.agreement?.pairingRevision === choiceId) {
+    if (options.numericalContext !== false && terms?.agreement?.eventId === match.eventId &&
+        terms?.agreement?.matchId === snapshot.id && terms?.policyFingerprint === event.eventEconomyBalance?.fingerprint) {
       try {
-        proposeOrdinaryWarmupAwards(terms.agreement, {eventId: match.eventId, matchId: snapshot.id,
-          participants: [actor, opponent], winnerId: authority.winnerIds[0], resultRevision: match.canonicalResult.revision,
-          sourceHash: authority.replayHash});
-        stronger = terms.agreement.players.some((quote: FirebaseFirestore.DocumentData) =>
-          quote.playerId === actor && quote.tier === 'PUNCHING_UP');
+        if (terms.kind === 'ORDINARY_WARMUP' && roster.length === 2 && authority.winnerIds.length === 1 &&
+            terms.agreement.pairingRevision === choiceId) {
+          proposeOrdinaryWarmupAwards(terms.agreement, {eventId: match.eventId, matchId: snapshot.id,
+            participants: [actor, opponent], winnerId: authority.winnerIds[0], resultRevision: match.canonicalResult.revision,
+            sourceHash: authority.replayHash});
+          stronger = terms.agreement.players.some((quote: FirebaseFirestore.DocumentData) =>
+            quote.playerId === actor && quote.tier === 'PUNCHING_UP');
+        } else if (terms.kind === 'MULTIPLAYER_WARMUP') {
+          const checked = assertMainBattleGoldAgreement(terms.agreement, roster, match.format);
+          const rating = (id: string) => checked.players.find(player => player.playerId === id)?.rating ?? null;
+          stronger = checked.balance.fingerprint === terms.policyFingerprint &&
+            classifyEventStrength(rating(actor), rating(opponent), checked.balance.policy.cutoff) === 'PUNCHING_UP';
+        }
       } catch {
         // A missing or unverified historical rating cannot elevate the challenge.
       }
@@ -141,7 +151,7 @@ export async function readQualifiedEventEvidence(
     challenges.push({row: choice, choiceAt: created, stronger});
   }
   if (!options.occurrenceEnabled) return rows;
-  const streakAuthorization = authorizedCompetitiveStreakScope();
+  const streakAuthorization = options.numericalContext === false ? null : authorizedCompetitiveStreakScope();
   const db = matches[0]?.ref.firestore;
   let cohort: Promise<DocumentSnapshot[]> | undefined;
   for (const challenge of challenges) {
@@ -161,13 +171,27 @@ export async function readQualifiedEventEvidence(
     if (challenge.stronger || row.repeatedChallenge) { row.significance = 1; continue; }
     if (!streakAuthorization || !db) continue;
     const current = await occurrence(inputById.get(row.battleId)!);
-    const balance = current?.event?.eventEconomyBalance;
-    if (!current || !balance || !streakAuthorization.scopes.has(current.match.seasonId + ':' + balance.fingerprint)) continue;
-    const minimum = balance.policy?.streak?.[0]?.minimumWins;
-    if (!Number.isSafeInteger(minimum) || minimum < 1) continue;
-    cohort ??= Promise.all(streakAuthorization.seasons.map(season =>
-      tx.get(db.collection('matches').where('seasonId', '==', season).limit(257))))
-      .then(pages => pages.some(page => page.size >= 257) ? [] : pages.flatMap(page => page.docs));
+    const storedBalance = current?.event?.eventEconomyBalance;
+    if (!current || !storedBalance ||
+        !streakAuthorization.scopes.has(current.match.seasonId + ':' + storedBalance.fingerprint)) continue;
+    let minimum: number | undefined;
+    try { minimum = verifyEventEconomyBalanceSnapshot(storedBalance).policy.streak[0]?.minimumWins; }
+    catch { continue; }
+    if (!minimum) continue;
+    cohort ??= Promise.all(streakAuthorization.seasons.map(season => Promise.all([
+      read(db.collection('seasons').doc(season)),
+      tx.get(db.collection('events').where('seasonId', '==', season).limit(257)),
+      tx.get(db.collection('matches').where('seasonId', '==', season).limit(257)),
+    ]))).then(pages => {
+      if (pages.some(([season, events, matches]) => !season.exists || events.size >= 257 || matches.size >= 257)) return [];
+      const matches = pages.flatMap(([, , matches]) => matches.docs);
+      const byId = new Map(matches.map(row => [row.id, row.data()]));
+      return pages.every(([, events]) => events.docs.every(row => {
+        const event = row.data();
+        return [event.officialMatchIds ?? [], event.warmupMatchIds ?? []].every(ids =>
+          Array.isArray(ids) && ids.every(id => byId.get(id)?.eventId === row.id));
+      })) ? matches : [];
+    });
     const relevant = (await cohort).filter(snapshot => snapshot.id !== row.battleId && (() => {
       const match = snapshot.data()!;
       return match.participants?.some((player: FirebaseFirestore.DocumentData) => player.playerId === row.targetPlayerId) &&

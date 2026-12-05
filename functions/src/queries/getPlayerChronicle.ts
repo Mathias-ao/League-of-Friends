@@ -62,5 +62,5 @@ export function playerChronicleResponse(result:any,ownerPlayerId:string){
 /** Player-facing Chronicle read; wire behavior remains unchanged. */
 export const getPlayerChronicle=onCall({...callableOptions,timeoutSeconds:120},async request=>{
   const actor=await requireLeaguePlayer(request);
-  return playerChronicleResponse(await readSocialHistory(actor.playerId),actor.playerId);
+  return playerChronicleResponse(await readSocialHistory(actor.playerId,actor.authUid),actor.playerId);
 });

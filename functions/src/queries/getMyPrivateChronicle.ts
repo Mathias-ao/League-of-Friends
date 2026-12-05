@@ -19,7 +19,7 @@ export async function readMyPrivateChronicle(input:{db:any;actor:{playerId:strin
     return bindingDigest([p.data(),l.data()]);
   };
   const before=await input.db.runTransaction(access);
-  const result=await (input.readFactual??readSocialHistory)(input.actor.playerId);
+  const result=await (input.readFactual??readSocialHistory)(input.actor.playerId,input.actor.authUid);
   if(result.chronicle.ownerPlayerId!==input.actor.playerId)throw new HttpsError('data-loss','Chronicle owner mismatch.');
   const response=playerChronicleResponse(result,input.actor.playerId);
   await input.db.runTransaction(async(tx:any)=>{
