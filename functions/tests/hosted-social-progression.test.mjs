@@ -329,12 +329,24 @@ test('hosted evaluator orders warmup + MAIN from one subject scope, not unrelate
  assert.equal(x.relationships[0].tracks.RIVALRY.outgoing.stage,1);
  assert.equal(x.relationships[0].tracks.RIVALRY.outgoing.sourceQualifiedBattles,2);
  assert.equal(x.relationships[0].tracks.RIVALRY.incoming.stage,null);
+ const other=x.relationships[0].otherPlayerId;
+ const first=rows[0].chapter;
+ const eventContributions=[{battleId:first.battleId,eventId:first.eventId,gameId:first.gameId,
+   sourceAuthority:first.sourceAuthority,actorPlayerId:other,targetPlayerId:x.ownerPlayerId,
+   track:'RIVALRY',significance:0.5,evidenceRevision:'consent-and-result'}];
+ const enriched=project(rows,{occurrenceBattles:occurrences,actualOccurrenceEnabled:true,eventContributions});
+ assert.equal(enriched.relationships[0].tracks.RIVALRY.incoming.upBank,0.5);
+ assert.deepEqual(enriched.relationships[0].tracks.RIVALRY.outgoing,x.relationships[0].tracks.RIVALRY.outgoing);
+ const corrected=project(rows,{occurrenceBattles:occurrences,actualOccurrenceEnabled:true,
+   eventContributions:[{...eventContributions[0],sourceAuthority:'superseded'}]});
+ assert.equal(corrected.relationships[0].tracks.RIVALRY.incoming.upBank,null);
  // Sol 6060246964 red repro: approved sidecars must not be consumed after
  // occurrence capture/consumption is OFF; the legacy warmup stays Pending.
  rows[0].chapter.order=null;
- const off=project(rows,{occurrenceBattles:occurrences,actualOccurrenceEnabled:false});
+ const off=project(rows,{occurrenceBattles:occurrences,actualOccurrenceEnabled:false,eventContributions});
  assert.equal(off.relationships[0].tracks.RIVALRY.outgoing.stage,null,
    'default-OFF must ignore retained actual-order sidecars');
+ assert.equal(off.relationships[0].tracks.RIVALRY.incoming.upBank,null);
  occurrences[1].occurrence.bounds[0]={...occurrences[1].occurrence.bounds[0],
    notBeforeMs:3500,notAfterMs:4800}; // overlapping first interval
  const blocked=project(rows,{occurrenceBattles:occurrences,actualOccurrenceEnabled:true});

@@ -2,7 +2,7 @@
  * External private-read approval is never a trusted PUBLIC history approval. */
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {evaluateHistory,type HistoricalChapter,
-  type CalibratedSocialHistoryRules} from '../engines/socialV1History/history.js';
+  type CalibratedSocialHistoryRules,type HistoricalEventContribution} from '../engines/socialV1History/history.js';
 import type {Subject} from '../domain/socialV1.js';
 import type {bindSourceGrades} from './privateProgression.js';
 import {projectSharedSocialSourceEvidence} from './socialEvidenceV1.js';
@@ -67,7 +67,8 @@ export function fixedHostedOpportunity(bound:Bound,statistics:Bag,subject:Subjec
 export function projectHostedSocialProgression(input:{owner:string;inputs:Bound[];chapters:HistoricalChapter[];
   calibration:CalibratedSocialHistoryRules;pendingSources:HostedPendingSource[];coverage:Bag;inputRevision:string;policyRevision:string;
   opportunity:(bound:Bound,subject:Subject,claimId:string)=>boolean;
-  occurrenceBattles?:OccurrenceBattle[];actualOccurrenceEnabled?:boolean}){
+  occurrenceBattles?:OccurrenceBattle[];actualOccurrenceEnabled?:boolean;
+  eventContributions?:HistoricalEventContribution[]}){
   const {owner,inputs,chapters,calibration}=input;
   if(calibration.policy.status!=='PROPOSED'||calibration.policy.approvalRef!==null||
     bindingDigest(calibration)!==bindingDigest(HOSTED_POLICY_SPEC.calibration))throw new Error('HOSTED_SOCIAL_PRIVATE_CALIBRATION_REQUIRED');
@@ -91,6 +92,12 @@ export function projectHostedSocialProgression(input:{owner:string;inputs:Bound[
   }));
   const effectIds=new Set(effects.map(e=>e.claim.claimId));
   const actorWitnesses=inputs.flatMap(b=>b.actorWitnesses).filter(w=>effectIds.has(w.claimId));
+  const eventSubject=(e:HistoricalEventContribution):Subject=>({system:'RELATIONSHIP',track:e.track,
+    fromPlayerId:e.actorPlayerId,toPlayerId:e.targetPlayerId});
+  const sameChapter=(c:HistoricalChapter,e:HistoricalEventContribution)=>
+    c.battleId===e.battleId&&c.gameId===e.gameId&&c.eventId===e.eventId&&c.sourceAuthority===e.sourceAuthority&&c.state==='READY';
+  const eventContributions=input.actualOccurrenceEnabled===true&&input.occurrenceBattles?
+    (input.eventContributions??[]).filter(e=>relevant(eventSubject(e),owner)&&chapters.some(c=>sameChapter(c,e))):[];
   // #139 is the sole allocator. Run it independently for each factual
   // Reputation subject or unordered directed pair+track dependency. An
   // unrelated unorderable Battle must not veto a different subject's proof,
@@ -105,7 +112,9 @@ export function projectHostedSocialProgression(input:{owner:string;inputs:Bound[
     const selected=effects.filter(e=>group(e.claim.subject)===group(subject));
     const eligible=selected.filter(e=>!seasonId||chapters.some(c=>
       c.seasonId===seasonId&&c.battleId===e.battleId&&c.gameId===e.gameId));
-    const ids=[...new Set(eligible.map(e=>e.battleId))];
+    const events=eventContributions.filter(e=>group(eventSubject(e))===group(subject)&&
+      (!seasonId||chapters.some(c=>sameChapter(c,e)&&c.seasonId===seasonId)));
+    const ids=[...new Set([...eligible,...events].map(e=>e.battleId))];
     const relevantChapters=chapters.filter(c=>ids.includes(c.battleId)&&(!seasonId||c.seasonId===seasonId));
     const resolved=input.actualOccurrenceEnabled===true&&input.occurrenceBattles?
       deriveScopedOccurrenceOrders(input.occurrenceBattles,ids):[];
@@ -123,14 +132,17 @@ export function projectHostedSocialProgression(input:{owner:string;inputs:Bound[
     });
     const qualified=new Set(allocated.map(e=>e.claim.claimId));
     const history=publicEffectsBlocked(evaluateHistory({chapters:actualChapters,effects:allocated,
-      actorWitnesses:actorWitnesses.filter(w=>qualified.has(w.claimId)),calibration,
+      actorWitnesses:actorWitnesses.filter(w=>qualified.has(w.claimId)),calibration,eventContributions:events,
       trustedApprovals:[],treachery:[],acknowledgments:[]}));
     cache.set(cacheKey,history);return history;
   };
   const find=(history:ReturnType<typeof evaluateHistory>,subject:Subject)=>
     history.projections.find(p=>subjectKey(p.subject)===subjectKey(subject));
   const summary=(subject:Subject,deeds:typeof evidence.deeds,history:ReturnType<typeof evaluateHistory>,seasonId?:string):HostedTrack=>{
-    const accepted=deeds.filter(d=>d.decision==='SOURCE_ADMITTED'),unsupported=['CRUELTY','HOSTILITY'].includes(subject.track);
+    const accepted=[...deeds.filter(d=>d.decision==='SOURCE_ADMITTED'),
+      ...eventContributions.filter(e=>subjectKey(eventSubject(e))===subjectKey(subject)&&
+        (!seasonId||chapters.some(c=>sameChapter(c,e)&&c.seasonId===seasonId)))];
+    const unsupported=['CRUELTY','HOSTILITY'].includes(subject.track);
     const affectedSeasons=withheldSubjects.get(subjectKey(subject));
     const affectedSources=input.pendingSources.filter(s=>
       (!seasonId||s.seasonId===null||s.seasonId===seasonId)&&(!s.rosterPlayerIds||

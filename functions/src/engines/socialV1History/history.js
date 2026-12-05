@@ -73,10 +73,12 @@ function recordReceipt(e,kind,requested,allocated,stage,revision,inputDigest,con
  reasonCodes:kind==='MOVEMENT'&&!allocated?['BUDGET_EXHAUSTED']:[]};
 }
 /** Evaluate the full current authoritative history. An approved policy requires a trusted external approval registry. */
-export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treachery=[],acknowledgments=[],calibration,trustedApprovals=[]}={}){
+export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventContributions=[],treachery=[],acknowledgments=[],calibration,trustedApprovals=[]}={}){
  const cfg=validateCalibration(calibration),active=select(chapters),publishable=trusted(cfg.policy,trustedApprovals);
+ ensure(!publishable||eventContributions.length===0,'EVENT_CONTRIBUTIONS_PRIVATE_ONLY');
  const unique=a=>[...new Map(a.map(v=>[encode(v),v])).values()].sort((a,b)=>encode(a).localeCompare(encode(b)));
  const inputDigest=hash({chapters:unique([...active.values()]),effects:unique(effects),actorWitnesses:unique(actorWitnesses),
+ ...(eventContributions.length?{eventContributions:unique(eventContributions)}:{}),
  treachery:unique(treachery),acknowledgments:unique(acknowledgments),calibration});
  const revision=hash([VERSION,inputDigest]),states=new Map(),pending=new Map(),barriers=new Map(),verifiedPrefixes=new Set(),credits=new Map(),ack=new Set();
  const receipts=[],audit=[],claims=[],extras=[],consumption=[];
@@ -121,6 +123,46 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treach
  const ownProof=[prev.reciprocityProof,e.own?e:null].filter(Boolean).sort((a,b)=>cmp(a.at,b.at))[0]??null;
  byGroup.set(e.group,{...winner,reciprocityProof:ownProof});}
  const movements=[...byGroup.values()];
+ // Completion is one Event contribution per directed Battle/track. Recording
+ // episodes still carry their own identities and actor-witness credits.
+ const encounterKey=(battleId,subject)=>encode([battleId,key(subject)]);
+ const recordingMovements=new Map();
+ for(const e of movements){
+  if(e.subject.system!=='RELATIONSHIP'||e.claim.effect!=='STRENGTHEN')continue;
+  const k=encounterKey(e.row.battleId,e.subject),items=recordingMovements.get(k)??[];
+  items.push(e);recordingMovements.set(k,items);
+ }
+ const eventMovements=new Map();
+ for(const row of unique(eventContributions)){
+  const {track,actorPlayerId,targetPlayerId,significance,evidenceRevision}=row;
+  ensure(['RIVALRY','BOND'].includes(track)&&actorPlayerId&&targetPlayerId&&actorPlayerId!==targetPlayerId&&
+   [0.5,1].includes(significance)&&evidenceRevision,'INVALID_EVENT_CONTRIBUTION');
+  const ch=source(row);if(!ch)continue;
+  const subject={system:'RELATIONSHIP',track,fromPlayerId:actorPlayerId,toPlayerId:targetPlayerId};
+  const rule=cfg.rules[track==='RIVALRY'?'E2E_PAIR_CONTEST':'E2E_DIRECTED_HELP'];
+  ensure(rule?.system==='RELATIONSHIP'&&rule.track===track&&rule.effect==='STRENGTHEN'&&
+   positive(rule.bands.ORDINARY),'EVENT_ORDINARY_RULE_REQUIRED');
+  const units=rule.bands.ORDINARY*significance,k=encounterKey(row.battleId,subject);
+  const overlap=(recordingMovements.get(k)??[]).reduce((strongest,e)=>
+   !strongest||e.units>strongest.units?e:strongest,null);
+  if(overlap&&overlap.units>=units)continue;
+  const previous=eventMovements.get(k);
+  if(previous&&previous.units>=units)continue;
+  // An admitted Event experience completes after the latest required Game.
+  // Its authority wrapper is checked above and its order comes from that Game.
+  const historicalPosition={order:ch.order?'ORDERED':'UNKNOWN',leagueOrderKey:ch.order?.key,
+   recordingAtMs:Number.MAX_SAFE_INTEGER,operationOrdinal:0};
+  const at=position(ch,historicalPosition);
+  if(!at){pend(subject,'ORDER_UNAVAILABLE',unknownAt(ch));continue;}
+  eventMovements.set(k,{kind:'MOVE',subject,row,ch,at,units,
+   claim:{claimId:'event-'+hash([k,evidenceRevision]),effect:'STRENGTHEN'},replacement:overlap});
+ }
+ for(const e of eventMovements.values()){
+  if(e.replacement){
+   // Preserve the strongest recording episode's original moment and witness.
+   e.replacement.units=e.units;
+  }else movements.push(e);
+ }
  for(const row of treachery){const s={system:'RELATIONSHIP',track:'HOSTILITY',fromPlayerId:row.victimPlayerId,toPlayerId:row.responsiblePlayerId};
  const ch=source(row);if(!ch)continue;const at=position(ch,row.historicalPosition);if(!at){pend(s,'TREACHERY_ORDER_UNKNOWN',unknownAt(ch));continue;}
  const required=['effectiveMutualAlliance','unilateralRupture','orderedHostility','kingLoss','responsibility','associatedIncident','eligibleModeAndIdentity'];

@@ -324,6 +324,35 @@ function ordinaryBattleLedger(group,first,ownerName,counterpartName){
   };
 }
 
+/** Event facts belong to the pair's recorded Battle. Keep revealed victim
+ * attribution distinct from observed Battle action and private reflection.
+ */
+export function writeEventExperience({facts,chronologyQualified,ownerPlayerId,counterpartPlayerId,ownerName,counterpartName}){
+  if(!facts?.length)return null;
+  const names={[ownerPlayerId]:ownerName,[counterpartPlayerId]:counterpartName};
+  const sentences=[];
+  for(const actorId of [ownerPlayerId,counterpartPlayerId].sort()){
+    const actor=names[actorId],otherId=actorId===ownerPlayerId?counterpartPlayerId:ownerPlayerId;
+    const other=names[otherId];
+    const directed=(kind,from=actorId)=>facts.filter(fact=>fact.kind===kind&&fact.actorPlayerId===from);
+    const initiatives=directed('CHALLENGE_INITIATIVE');
+    if(initiatives.length){
+      const repeated=chronologyQualified&&initiatives.some(fact=>fact.repeatedChallenge===true);
+      const challenge=actor+(repeated?' challenged '+other+' again after an earlier Event':' challenged '+other);
+      sentences.push(challenge+(directed('VOLUNTARY_ACCEPTANCE',otherId).length
+        ?'. '+other+' accepted, and the contest was played.'
+        :', and the contest was played.'));
+    }else if(directed('VOLUNTARY_ACCEPTANCE').length&&!directed('CHALLENGE_INITIATIVE',otherId).length){
+      sentences.push(actor+' accepted the contest with '+other+', and the two completed it.');
+    }
+    if(directed('MERCENARY_ASSISTANCE').length)
+      sentences.push(actor+' completed a Mercenary Battle in service to '+other+'.');
+    if(directed('RECKONING_ELIMINATION').length)
+      sentences.push('In the revealed Reckoning, '+other+' credited '+actor+' with their elimination.');
+  }
+  return sentences.length?sentences.join(' '):null;
+}
+
 export function writeBattleNarrative({group,first=false,ownerName,counterpartName,context,names={}}={}){
   const visible=rows(group?.beats).filter(beat=>beat?.kind!=='DECLARATION_KNOWLEDGE_INTERRUPTED');
   const narrativeContext={

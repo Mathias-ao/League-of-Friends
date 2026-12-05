@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {chronicleSceneId} from '../domain/socialV1.js';
-import {buildPriorNarrativeContext,writeBattleNarrative} from './playerChronicleNarrative.js';
+import {buildPriorNarrativeContext,writeBattleNarrative,writeEventExperience} from './playerChronicleNarrative.js';
 
 /** Deterministic player Chronicle projection from the source-qualified social shadow read model.
  * This is a read-only writer. It never awards points or upgrades shadow stages to official state.
@@ -119,6 +119,11 @@ function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerI
   const sourceEventIds=unique(ordered.flatMap(beat=>rows(beat.sourceEventIds)));
   const marks=contributionMarks(history,group.battleId,ownerPlayerId,counterpartPlayerId);
   const narrative=writeBattleNarrative({group:{...group,beats:ordered},first,ownerName,counterpartName,context,names});
+  const eventExperience=writeEventExperience({
+    facts:group.eventEvidence,chronologyQualified:group.chronologyQualified,
+    ownerPlayerId,counterpartPlayerId,ownerName,counterpartName,
+  });
+  const paragraphs=eventExperience?[...narrative.paragraphs,eventExperience]:narrative.paragraphs;
   // Canonical SHARED_1 identity is immutable across Game, source, prose and revisions.
   const sceneId=chronicleSceneId(group.battleId,ownerPlayerId,counterpartPlayerId);
   const legacyEntryId=PLAYER_CHRONICLE_ENTRY_ID_VERSION+':'+ownerPlayerId+':'+counterpartPlayerId+':'+group.battleId+':'+(sourceBeatIds.join(',')||'exposure');
@@ -133,7 +138,7 @@ function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerI
     // Prior history is not used to write a quiet factual ledger line. A
     // correction to another Battle must not revise unrelated ordinary prose.
     priorOnlyContext:narrative.rubric==='BATTLE LEDGER'?null:context,
-    rendered:{rubric:narrative.rubric,title:narrative.title,paragraphs:narrative.paragraphs}
+    rendered:{rubric:narrative.rubric,title:narrative.title,paragraphs}
   })).digest('hex');
   return {
     // Preserve old identifiers for deployed browser new-ink caches and references.
@@ -151,7 +156,7 @@ function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerI
     playedAtMs:group.playedAtMs,
     rubric:narrative.rubric,
     title:narrative.title,
-    paragraphs:narrative.paragraphs,
+    paragraphs,
     storyTier:narrative.storyTier,
     sourceBeatIds,
     sourceEventIds,
@@ -163,7 +168,7 @@ function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerI
   };
 }
 
-export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,names={}}={}){
+export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,names={},eventEvidence=[]}={}){
   if(!text(ownerPlayerId))throw Error('chronicle_owner_required');
   if(!rec(history)||history.modelVersion!=='AOF_SOCIAL_HISTORY_V1')
     return {modelVersion:PLAYER_CHRONICLE_VERSION,ownerPlayerId,status:'UNAVAILABLE',pages:[],reputation:null,reason:'social_history_unavailable'};
@@ -215,6 +220,17 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
       if(chapter.sourceRevision&&!group.sourceLineage.some(x=>x.gameIdentity===chapter.gameIdentity))group.sourceLineage.push({gameIdentity:chapter.gameIdentity,sourceRevision:chapter.sourceRevision});
       page.groups.set(beat.battleId,group);
     }
+  }
+
+  // Event evidence enriches an existing source-current pair scene. A stored
+  // agreement by itself cannot create a new page or a second Battle entry.
+  for(const fact of rows(eventEvidence)){
+    if(!text(fact?.actorPlayerId)||!text(fact?.targetPlayerId)||fact.actorPlayerId===fact.targetPlayerId)continue;
+    const counterpart=fact.actorPlayerId===ownerPlayerId?fact.targetPlayerId:
+      fact.targetPlayerId===ownerPlayerId?fact.actorPlayerId:null;
+    const group=pageGroups.get(counterpart)?.groups.get(fact.battleId);
+    if(!group||!text(group.eventId)||fact.eventId!==group.eventId)continue;
+    (group.eventEvidence??=[]).push(fact);
   }
 
   const pages=[];

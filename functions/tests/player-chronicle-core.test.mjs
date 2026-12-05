@@ -25,6 +25,27 @@ const contribution=(battleId,gameIdentity,track,actorLeagueId='a',counterpartLea
   battleId,gameIdentity,track,actorLeagueId,counterpartLeagueId,family,units:1
 });
 const prose=result=>result.pages[0].entries.at(-1).paragraphs.join(' ');
+test('completed Event facts enrich only an existing owner-pair Battle and withdraw on correction',()=>{
+  const chapters=[chapter('battle-1/g1','battle-1',1),chapter('battle-1/g2','battle-1',2)];
+  const input={ownerPlayerId:'a',chapters,history:history(),names:{a:'D’Karius',b:'Ragnar',c:'Steve'}};
+  const fact={battleId:'battle-1',eventId:'event-1',actorPlayerId:'a',targetPlayerId:'b',
+    kind:'CHALLENGE_INITIATIVE',significance:0.5,repeatedChallenge:false,sourceRevision:'result-1'};
+  const old=projectPlayerChronicle(input);
+  const enriched=projectPlayerChronicle({...input,eventEvidence:[fact,
+    {...fact,actorPlayerId:'b',targetPlayerId:'a',kind:'VOLUNTARY_ACCEPTANCE'},
+    {...fact,kind:'RECKONING_ELIMINATION'},
+    {...fact,kind:'MERCENARY_ASSISTANCE',targetPlayerId:'c'},
+    {...fact,kind:'MERCENARY_ASSISTANCE',eventId:'different-event'},
+    {...fact,kind:'MERCENARY_ASSISTANCE',battleId:'missing-battle'}]});
+  const before=old.pages[0].entries[0],after=enriched.pages[0].entries[0];
+  assert.equal(enriched.pages[0].entries.length,1);
+  assert.equal(after.sceneId,before.sceneId);
+  assert.notDeepEqual(after.paragraphs,before.paragraphs);
+  assert.match(prose(enriched),/D’Karius challenged Ragnar\. Ragnar accepted/);
+  assert.match(prose(enriched),/revealed Reckoning, Ragnar credited D’Karius/);
+  assert.doesNotMatch(prose(enriched),/Mercenary|Steve|result-1/);
+  assert.deepEqual(projectPlayerChronicle({...input,eventEvidence:[]}),old);
+});
 const assertPlayerFacing=text=>{
   assert.doesNotMatch(text,/\b\d{1,2}:\d{2}\b/,'Chronicle prose must not expose replay timestamps');
   assert.doesNotMatch(text,/\bqualified\b|source event|coverage|rule version|engine state/i,'Chronicle prose must not sound like an audit log');
