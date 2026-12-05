@@ -1,31 +1,601 @@
-# 10 — Relationships
+# 10 — Age of Friends: Relationships & Shared History
+## Authoritative V1 Product Design Specification
 
-*Design Library · Edition 0.2 · Working draft*
+**Status:** Owner-approved product design  
+**Date:** 5 December 2026  
+**Scope:** Rivalry, Hostility, Bond, directional progression, Event and recording evidence, exceptional history, Chronicle interpretation, revelation and War Room qualification  
+**Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
-## Purpose
-Evolving gameplay history between Retainers; repeated competition, cooperation and exceptional turning points. No presumed real-world feelings or intentions.
+This specification replaces the earlier Relationship preservation draft and conflicting product proposals. It consolidates the approved foundations and the December Relationship design exercise, including the owner's final direction on selective progression and unilateral, incident-triggered Internecine Strife. Numerical parameters are initial V1 calibration, subject to genuine gameplay validation. Candidate source-method anchors are not approved evidence methods or proof of implementation readiness. Existing source authority, correction, privacy, chronology and runtime protections remain binding.
 
-## Three independent tracks
-**Rivalry:** meaningful directed contest, challenge, resistance and counterplay.
+This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
 
-**Hostility:** significant directed antagonism, invasive pressure, asymmetric treatment or exceptional conflict. Ordinary pressure is not automatically Hostility.
+---
 
-**Bond:** meaningful cooperation, assistance, protection and support; sharing a team is insufficient.
+## 1. Purpose and creative identity
 
-## Direction and reciprocity
-Direction matters beneath pair presentation. Ordinary level-three-and-above requires independently qualified evidence from both directions. Tracks coexist; no forced zero-sum trade-off.
+Relationships describe the meaningful gameplay history between individual Retainers in Age of Empires II: Definitive Edition.
 
-## Development and cooling
-Primarily event-driven rather than calendar-driven. Qualified non-engagement may cool adversarial tracks; genuine cooperation may build Bond and reduce Hostility; antagonism against an established Bond may be especially significant. Dormancy preserves historical peaks and Chronicle history.
+Rivalry answers who has become a significant opponent; Hostility records distinctive directed antagonism; Bond records demonstrated fellowship. These describe league history, not presumed real-world feelings, moral character or motives.
 
-## Exceptional turning points
-Treachery has strict evidence and victim-judgment requirements. Qualified unilateral escalation does not establish mutual hostility/Feud. Preserve detailed exceptional-event contracts.
+The system should make future encounters more meaningful through genuine competitive history, mutual resistance, cooperation, reconciliation and exceptional turning points. Its principal measure of success is whether recreational players recognise why a particular relationship has developed.
 
-## Experienced relationships
-Chronicle perspectives may meaningfully clarify qualified Rivalry versus Hostility or both, without inventing conduct, another player's intentions or reciprocity. The approved source-bound interaction policy controls exact effects. Silence/decline never penalizes ordinary progression.
+A weaker Retainer must be able to establish meaningful Rivalry without winning. Unsuccessful substantive assistance can be meaningful. Ordinary economic raiding, exploiting tactical weaknesses, eliminating opponents and playing assigned team roles are legitimate gameplay, not automatic evidence of personal antagonism.
 
-## Veil and boundaries
-Develop under the veil until authorized revelation. Remain competitively neutral unless a specific interaction is separately approved. No direct conversion into Reputation, Season Points, Gold or unfair advantage.
+**A Battle provides an opportunity for development, not an entitlement to progression.** Unestablished relationships are valid outcomes even after many Seasons and repeated encounters. Do not prescribe a distribution, quotas, attendance bonuses or guaranteed stage attainment. Rivalry should generally be the most accessible track, Hostility relatively rare, and Bond dependent on demonstrated help. Stage III should be meaningful and attainable; stage IV should be a distinction rather than an expectation.
 
-## Sources
-S08, S12, S13, S14 in [source index](../SOURCE-INDEX.md).
+Play the game. Build your history. Let Age of Friends remember.
+
+---
+
+## 2. System boundaries
+
+| System | Purpose |
+|---|---|
+| Personality | Recurring strategic and behavioural tendencies |
+| Earned identity | Established military and economic traditions |
+| Reputation | Permanent career renown from qualifying deeds |
+| Relationships | Meaningful directed history between Retainers |
+| Chronicle | Historical preservation and interpretation |
+| Achievements and honours | Specific earned accomplishments |
+| Statistics | Measured and inferred gameplay evidence |
+| Power Rating | Competitive strength |
+| Gold | Economic rewards and purchasing power |
+| Season Points | Campaign competition |
+| War Room | Separately designed opportunities arising from shared history |
+
+Reuse common incident evidence, not awarded points, labels or scores from other systems. Relationships do not automatically generate Reputation, Gold, Season Points, War Room Points, Power Rating changes, Personality progression or honours. No combined score, overall social leaderboard or competitive advantage is introduced.
+
+### Superseded designs
+
+- Blended or zero-sum Enemy/Friend/Rivalry scores, combined numeric pair stages and automatic mirroring.
+- Calendar decay, inactivity penalties and arbitrary minimum Battle/Event counts unrelated to qualified evidence.
+- Automatic Relationship credit from ordinary results, team assignment, shared targets, attendance or command volume.
+- Ordinary numerical progression to Internecine Strife, and any mandatory mutual legendary standing for that exceptional designation.
+- Earlier synthetic shadow/pilot thresholds and blanket Treachery cap bypasses as production defaults.
+
+Retain SOC-001–088, REL-V1-EVID-01–06 and REL-V1-CAL-01–17, as amended by the approved inference-first policy and subsequent explicit owner decisions. SOC-089 remains deferred. Historical documents remain the authority for detailed safeguards not expressly superseded here.
+
+---
+
+## 3. Final Relationship tracks and stages
+
+Three independent directional tracks constitute V1. Each unordered pair has six independently evaluated directions (A→B and B→A for each track).
+
+| Stage | Rivalry | Hostility | Bond |
+|---|---|---|---|
+| 0 | Unestablished | Unestablished | Unestablished |
+| I | Friction | Grudge | Goodwill |
+| II | Competing | Bad Blood | Fellowship |
+| III | Rivalry | Enmity | Bond |
+| IV | Nemesis | Vendetta | Trusted Companion |
+| V | — | Internecine Strife (secret, exceptional only) | — |
+
+Rivalry recognises directed competition, deliberate challenge, resistance and counterplay. Hostility recognises significant person-specific antagonistic conduct or qualified personal experience; ordinary warfare alone is insufficient. Bond recognises directed protection, assistance, support and voluntary service.
+
+The tracks may coexist, strengthen and weaken independently. Rivalry and Bond may be strong simultaneously; prior Bond may coexist with emerging Hostility. No track creates an automatic opposing effect on another.
+
+Early stages may be unilateral. Every ordinary advancement to stage III or IV requires its independently configured historical reciprocity gate. Equal current directional stages are not required. Strict Treachery is an exceptional Hostility transition, not reciprocal evidence.
+
+---
+
+## 4. Shared evidence and measurement principles
+
+### 4.1 Canonical evidence
+
+Use existing accepted original recording and Statistics sources, authoritative Event interactions, historical Power Rating and result context, and qualified source-linked Chronicle judgments.
+
+One recording represents one Game. One league Battle is exactly one authoritative Match across all its Games; one Event may contain several Battles. Preserve stable Game/Battle/Event identity, Retainer mapping, applicable mode/alignment, lineage, source and authority revisions, and qualified historical chronology. Duplicate POVs, uploads, retries, correlated detectors and corrections do not create new deeds.
+
+All genuine eligible Event Battles, including non-scoring and helper Warmups, may qualify independently of Season Points. Exclude ineligible participants, invalid mappings and unsupported sources under existing authority rules.
+
+### 4.2 Evidence semantics
+
+| Evidence class | Meaning |
+|---|---|
+| Observed | Original recorded command, request, measurement or authoritative Event interaction |
+| Bounded inference | Reviewed, calibrated source-backed interpretation of meaningful conduct |
+| Confirmed outcome | Independently established result or completed service |
+| Personal testimony | Attributed source-linked experience or qualified Reckoning statement |
+| Pending / Unconfigured | Required authority, coverage, ordering, context or approved method unavailable |
+
+Ordinary qualification is inference-first. An isolated command, detector label, shared result, proximity or command frequency is insufficient. Relevant behaviour, attribution and context must combine under a reviewed family method with adequate coverage and negative controls. Correlated observations of one command set are not independent corroboration.
+
+Meaningful attempted conduct can qualify without proof of a successful outcome. Do not turn recorded requests into confirmed completed production, surviving army strength, delivered resources, damage, completed construction, rescued units or motives. Strict accomplishments and exceptional proof remain strictly qualified.
+
+### 4.3 Shared incident representation
+
+Reuse the existing Pair Social Evidence, Episode Context and SHARED_1 contract and their stable incident/claim/contribution identities. Map narrower detectors into three shared source families: directed raids/pressure, contest/counterplay, and defensive assistance/reinforcement. Preserve original refs, actor, counterpart/beneficiary, time interval, applicable opportunity, independent context and revisions.
+
+A source incident may independently qualify several effects, including Reputation and Relationship effects. Multiple correlated observations, outcomes or context facets enrich one directional track effect rather than multiplying it. A technical engagement containing multiple players is not all-to-all interaction.
+
+### 4.4 Context and missing evidence
+
+Use applicable civilization opportunities, map geometry, format, role, alignment, duration and prior history. Use the existing relative-strength classification and accepted historical streaks; do not introduce new ratings. Freeze required context at the relevant historical encounter or episode entry, never using later outcomes to manufacture earlier vulnerability.
+
+A lower rating is not battlefield helplessness. A large army request is not an army on the field. A flank opponent is not evidence of personal targeting merely because they are nearby.
+
+Pending evidence is not zero or opposite conduct. Complete qualified evidence failing a predicate is Not Qualified. Defer only dependent outcomes when chronology is incomplete. Preserve independent confirmed history.
+
+### 4.5 Corrections
+
+Use current canonical authority and the existing deterministic historical evaluator. Source withdrawal, replacement, result correction, remapping, chronology change and valid judgment correction rebuild affected claims, allocations, reciprocity, transitions, peaks, Chronicle and dependent eligibility. Do not append duplicates or preserve invalid entitlements. Retain private audit of superseded evidence. Missing required proof never becomes an inferred strict fact.
+
+---
+
+## 5. Qualifying families
+
+| ID | Meaning | Effect |
+|---|---|---|
+| R1 | Deliberate contest | Rivalry strengthening |
+| R2 | Directed competition and counterplay | Rivalry strengthening |
+| R3 | Attributed FFA elimination | Minor Rivalry strengthening |
+| R4 | Competitive de-escalation | Rivalry weakening |
+| H1 | Distinctive directed antagonism | Hostility strengthening |
+| H2 | Source-qualified experienced antagonism | Bounded author-directed Hostility interpretation |
+| H3 | Reconciliation | Hostility weakening |
+| B1 | Protective intervention | Bond strengthening |
+| B2 | Material assistance | Bond strengthening |
+| B3 | Completed Mercenary service | Bond strengthening |
+| B4 | Serious antagonism against an established Bond | Bond weakening |
+| EX1 | Strict Treachery | Exceptional Hostility transition |
+
+These are product meanings, not a requirement for twelve new detectors or a replacement of stable technical family identifiers. Admit source-specific methods separately.
+
+---
+
+## 6. Rivalry qualification
+
+### 6.1 R1 — Deliberate contest
+
+The Round Table supplies meaningful voluntary choices that assigned opponents cannot establish.
+
+| Completed qualified choice | Direction | Units |
+|---|---|---:|
+| Deliberately initiated ordinary contest | Initiator→counterpart | 0.5 |
+| Voluntary acceptance and completion | Acceptor→initiator | 0.5 |
+| Context-qualified initiative | Initiator→counterpart | 1 |
+
+A context-qualified initiative is a completed deliberate challenge against stronger opposition under the existing applicable rating classification, against a counterpart on a qualifying winning streak, or a genuine renewal of a completed deliberate challenge from an earlier Event. Modifiers do not stack. For initial calibration, one prior completed deliberate challenge in an earlier Event suffices for renewal; three consecutive accepted applicable wins is the initial streak anchor, subject to existing streak semantics and historical availability.
+
+Require a genuine completed eligible Battle, actor-specific agreement and appropriate historical context. Initiation, agreement, completion and result are one experience, not four awards. A refusal, cancellation, administrative withdrawal, unfulfilled invitation or mere assignment earns nothing. A missing rating or streak cannot support elevation. Winning is not required.
+
+### 6.2 R2 — Directed competition and counterplay
+
+Qualify substantive individually attributable competition against a specific opponent, including meaningful offensive pressure, contest for important positions, active defensive resistance or independently supported counterplay. Use directed engagement, pressure response, return pressure, relevant original actions and applicable territorial/competitive context. A losing defender can qualify without counterattack or confirmed kills.
+
+Ordinary grade is 1. Limited but meaningful competition may qualify at 0.5; particularly substantial exchanges, independently supported demanding opposition or sustained active counterplay may qualify at 2; rare strongly corroborated combinations of independent demanding circumstances may qualify at 3. Genuine exchange generally outranks one-sided domination. Ordinary one-sided substantive competition may still qualify without manufactured reciprocity.
+
+Counter-unit requests, target commands, reactive movement, shared engagement membership and resource competition alone are contextual candidates, not qualifying conduct. A meaningful attributed contest may arise in an assigned Battle; the assignment itself is not a deed. Neither repeated defeats nor a long Game alone proves meaningful competition.
+
+### 6.3 R3 — Attributed elimination
+
+Accepted FFA Reckoning elimination attribution earns 0.5 eliminator→victim Rivalry. It creates no automatic reverse effect, Hostility, Treachery or reciprocity. Deduplicate against the same recording-derived elimination episode and retain the stronger qualified contribution.
+
+### 6.4 R4 — Competitive de-escalation
+
+Qualify only independently supported rivalry-specific de-escalation: meaningful directed assistance with separately evidenced de-escalation of the particular competitive situation (normally 0.5), or rare source-linked reflection recognising subsiding competition with relevant qualifying conduct (0.5 or 1). Do not automatically weaken Rivalry from cooperation, Hostility cooling, repeated defeat, non-contact, refused invitations or inactivity.
+
+An explicit qualified acknowledgment of superior skill opens the protected stage-III regression gate as specified in section 13; it does not itself award weakening.
+
+---
+
+## 7. Hostility qualification
+
+### 7.1 H1 — Distinctive directed antagonism
+
+Cruelty Reputation recognises an actor's punishing warfare over their career. Hostility concerns the distinctive history of directed antagonism towards a specific Retainer. Neither award implies the other.
+
+Require BOTH:
+1. Substantive attributable antagonistic conduct (e.g. economic pressure, invasive strategic commitment linked to substantive pressure, harassment, other significant directed hostile conduct).
+2. At least one strongly supported distinguishing circumstance beyond ordinary competitive warfare against that opponent.
+
+| Distinguishing context | Positive qualification direction | Nearest negative |
+|---|---|---|
+| Invasive persistence | Especially sustained or genuinely renewed substantive invasion of a specific home economy, with context distinguishing it from a routine campaign | Normal opening rush or repeated routine raids |
+| Continuing vulnerability | Renewed invasive pressure after independently established continuing disadvantage at episode entry | Lower-rated opponent or eventual defeat alone |
+| Disproportionate focus | Sustained concentration against one counterpart despite meaningful relevant alternative opponents | Nearest opposing flank, compulsory target, distant theoretical opponent |
+| Historical personal conflict | New independently distinctive antagonistic conduct continuing a qualified history | Prior Hostility or repeated ordinary duels alone |
+| Relationship breach | Serious antagonism in the context of an established Bond or verified effective cooperation | Ordinary opposition to a former ally or alliance withdrawal alone |
+
+These facets are not additive deeds. The historical-context route must never become a self-reinforcing loop: existing Hostility cannot make an otherwise ordinary action qualify. No automatic Hostility from routine aggression, economic raids, victories, FFA elimination, Event challenge choices, Gold, Reputation or defensive success.
+
+Ordinary qualified H1 earns 1; unusually substantial directed conduct or additional independent distinguishing circumstances may earn 2; exceptionally well-corroborated ordinary incidents may earn 3. Do not demand strict execution proof for ordinary inference. Do not treat high command volume, multiple detector labels or tactical success as higher significance by themselves.
+
+### 7.2 Candidate context measurements
+
+Reuse Reputation's reviewed vulnerability methods, directed pressure episodes, attribution coverage, map presence/Enemy Progress, pressure/return-pressure links and compatible pre-entry proxies. Initial candidate review anchors for the concentration route:
+
+| Measurement | Candidate anchor (not an admitted source method) |
+|---|---|
+| Distinct qualifying directed pressure episodes | At least 2 |
+| Share of attributable directed pressure toward the counterpart | At least 70% |
+| Attribution coverage | At least 80% |
+| Relevant meaningful alternative opponents | At least 1 independently supported |
+
+Prefer attributable episode duration or commitment to raw command counts. Evaluate meaningful alternatives in applicable spatial, alignment, temporal and tactical context; nominal roster size is insufficient. Unknown alternatives or inadequate attribution leave that route unavailable. Other independently qualified routes remain possible.
+
+Continuing vulnerability must be supported independently before the relevant renewed conduct. Use named bounded proxies, sustained preceding pressure or independently supported multiple threats, not final results or current rating alone. A forward BUILD request may support invasive commitment; it is not completed construction or a special Forward Castle accomplishment.
+
+### 7.3 H2 — Experienced antagonism
+
+A rare optional Chronicle judgment may qualify 0.5 author→counterpart Hostility when the source already establishes meaningful distinctive antagonistic context experienced by the author. A victim may thereby establish unilateral experienced Hostility without claiming that the victim performed hostile military action.
+
+This is the total significance of the experience-based effect from the incident, not an additive bonus on a stronger qualified effect in that direction. Never fabricate reciprocity, the counterpart's intentions or new objective conduct. See section 14.
+
+### 7.4 H3 — Reconciliation
+
+Meaningful assistance directed by a Retainer toward a counterpart can independently weaken the helper's existing directed Hostility and strengthen the helper's Bond. Use beneficiary-specific assistance, relevant need and established prior Hostility; qualify each effect separately. Completed voluntary service may qualify reconciliation under this predicate, not as a standalone automatic Event score.
+
+Minor, ordinary or significant reconciliation earns 0.5, 1 or 2 weakening units respectively, according to independently supported materiality and context. A qualified reflection can clarify an actual conciliatory deed, not replace it. Receipt of help never weakens the recipient's Hostility automatically. Do not require a separate apology or reconciliation button.
+
+---
+
+## 8. Bond qualification
+
+### 8.1 B1 — Protective intervention
+
+Require independently attributable helper conduct, an identified actual beneficiary, preceding threat or meaningful need and substantive directed assistance. Use existing defensive-assistance and reinforcement families and applicable pressure context.
+
+Ordinary qualifying assistance earns 1; limited but meaningful assistance may earn 0.5; substantial protection during sustained pressure or multiple threats may earn 2; rare strongly corroborated combinations of demanding circumstances and substantial intervention may earn 3. Success is not required.
+
+Formal alliance is not a universal product requirement; qualify non-allied assistance where independently supported. Do not invent effective alliance. Several beneficiaries may qualify separately only where actual recipient-specific assistance is established. Shared teams, common targets, ordinary self-defence, nearby armies, victories and receiving help do not qualify reverse or automatic Bond.
+
+### 8.2 B2 — Material assistance
+
+Meaningful material commitment or assistance toward an identified beneficiary is a valid product concept (0.5/1/2/3 using the same significance framework). Require reviewed evidence of actor, recipient, relevant need and substantive assistance. Resource requests, tribute, repair commands and expenditure may corroborate context but do not alone prove receipt, successful repair, benefit or sacrifice. Unsupported standalone routes remain unavailable. V1 does not depend on comprehensive delivery or opportunity-cost reconstruction.
+
+### 8.3 B3 — Completed Mercenary service
+
+After the helper's genuine formal Warmup, a voluntary mutually agreed Mercenary Battle genuinely completed for an eligible beneficiary earns 1 helper→beneficiary Bond.
+
+Consume existing service eligibility, consent, frozen terms, canonical completion and correction authority. Retain the existing participation caps and mutual-consent process; do not add Council approval, extra payment conditions or another interaction. No automatic reverse credit. Gold, result and Warmup upgrade have no influence on significance.
+
+### 8.4 B4 — Serious antagonism
+
+Independently qualified serious antagonism against a Retainer with an established directed Bond may weaken that actor's Bond (1 or 2; exceptionally serious independently qualified breach may earn 3). The context may include current allies or opponents. An ongoing effective cooperative relationship can increase significance.
+
+Ordinary competition, changing alliance declarations, being betrayed without own qualifying antagonistic conduct, absence of cooperation, different team assignment and inactivity do not automatically weaken Bond. No automatic reverse weakening or cross-track transfer.
+
+---
+
+## 9. Significance and Event integration
+
+### 9.1 Initial significance grades
+
+| Grade | Units |
+|---|---:|
+| Minor | 0.5 |
+| Ordinary | 1 |
+| Significant | 2 |
+| Exceptional ordinary | 3 |
+
+Use the family-specific grades above; ordinary substantive recording-derived conduct normally earns 1. Use 2 for especially meaningful context-supported conduct and 3 sparingly. A grade is total significance, not an additive stack of facets. Exceptional ordinary contributions remain ordinary progression under caps and reciprocity, not strict stage jumps.
+
+Rivalry weakening is limited to 0.5 or 1; Hostility weakening to 0.5/1/2; Bond weakening to 1/2/3 under its serious-antagonism predicate. Do not add a Battle-wide bonus or civilization, outcome, payment or Reputation multiplier.
+
+### 9.2 One history, not separate Event progression
+
+The Round Table supplies choices; the battlefield supplies conduct and context; Reckoning supplies qualified attribution; Chronicle supplies rare interpretation. Map them into the same source-linked incident ledger and historical evaluator.
+
+At most one new Event-derived strengthening contribution per canonical Battle, pair, track and direction. Where Event and recording evidence describe the same meaningful episode, use the stronger qualified effect, not their sum. Distinct independent recording-derived episodes remain eligible under ordinary allowances. Keep all source history and allocate eligible progression chronologically. Event choice, service and elimination testimony alone cannot establish higher-stage reciprocity. No standalone Event-derived Hostility strengthening.
+
+Preserve current Event/Gold/Power Rating/Statistics authority and all completion and correction rules established by PRs #299–301 and subsequent accepted work.
+
+### 9.3 Initial Event allowances
+
+| Track | Strengthening | Weakening |
+|---|---:|---:|
+| Rivalry | 3 | 1 |
+| Hostility | 3 | 3 |
+| Bond | 3 | 3 |
+
+Scope each allowance independently to Event × unordered pair × track × direction. Separate strengthening and weakening capacity. Preserve qualified capped deeds and independent reciprocity where eligible, without deferred credit or unlimited rematch farming. Do not introduce daily caps.
+
+---
+
+## 10. Ordinary progression and historical reciprocity
+
+### 10.1 Upward boundaries (initial calibration)
+
+These are additional credited strengthening units required from the previous completed stage, after counterbalancing unfinished weakening.
+
+| Transition | Rivalry | Hostility | Bond |
+|---|---:|---:|---:|
+| 0 → I | 1 | 1 | 1 |
+| I → II | 2 | 2 | 2 |
+| II → III | 4 | 5 | 4 |
+| III → IV | 10 | 12 | 10 |
+| Total from 0 to IV | 17 | 20 | 17 |
+
+No ordinary IV→V transition. These totals assume no weakening or exceptional jumps and sufficient reciprocity. Do not use a single net lifetime score to determine stages. A sufficiently significant early deed may cross multiple early boundaries; no arbitrary additional minimum Battle/Event count or special stage-III episode is required.
+
+### 10.2 Historical independent reciprocity
+
+| Ordinary destination stage | Rivalry | Hostility | Bond |
+|---|---:|---:|---:|
+| I / II | 0 | 0 | 0 |
+| III | 3 | 2 | 3 |
+| IV | 6 | 5 | 6 |
+
+Counts are the minimum qualified historical Event reciprocity credits in EACH direction. At most one credit per Event × pair × track × direction, anchored to the earliest reliably ordered qualifying deed. Independent credits can originate in different Events and satisfy multiple gates. Higher ordinary stages cannot bypass lower gates. A direction can advance while the counterpart's numerical stage is lower, if both independent historical credit requirements are met.
+
+Eligible: own independently attributable substantive competitive action or active resistance for Rivalry; own independently qualifying distinctive antagonistic action for Hostility; own independently qualifying directed assistance for Bond. Reciprocity must satisfy its own predicate, independent of allocated units. Capped or Treachery-displaced qualifying ordinary deeds may still establish credits.
+
+Ineligible alone: Event challenge/acceptance/completed service, Reckoning attribution, victim status, received assistance, testimony, team assignment, shared outcome or copied actor evidence. Chronicle-based reciprocity requires explicit relevant Relationship meaning and independently qualifying own conduct by the respondent in the SAME linked Battle. No exceptional Treachery credit or mirror is created.
+
+Preserve valid historical credits through ordinary regression and dormancy. Re-anchor/remove on source correction. Delayed reciprocity unlocks a pending eligible ordinary transition at the later reliable historical moment, not retroactively before the gate was met.
+
+---
+
+## 11. Historical evaluator and regression
+
+### 11.1 Shared transition semantics
+
+Preserve the single approved historical evaluator and SOC-007–008, 020–029, 042–057. Qualify, deduplicate, allocate Event capacity, independently resolve reciprocity, and replay at actual historical positions. Do not use upload/arrival order.
+
+Maintain current stage, unfinished strengthening/weakening, qualified reciprocity, valid peaks, stage crossings, dormancy, exceptional incidents and source-linked revisions independently by direction and track.
+
+New ordinary strengthening offsets unfinished weakening first; new ordinary weakening offsets unfinished strengthening first. Remaining eligible units progress toward the respective boundary. Completed transitions are not undone merely by netting. Preserve surplus after valid crossings, including while a higher gate prevents advancement, and allow multiple valid crossings within an Event. Do not revive capped contributions, fabricate points for exceptional transitions or erase valid historical peaks during ordinary regression.
+
+At the highest ordinarily attainable stage (IV for all tracks; also applicable while exceptional Hostility V is current), do not accumulate unlimited NEW ordinary strengthening reserve. Qualifying strengthening may offset unfinished weakening and retain independent historical evidence/reciprocity. Preserve legitimate surplus already earned, including surplus from a completed boundary crossing. Excess new units without a reachable ordinary upward boundary create no reserve or future credit. The precise terminal receipt/state handling must respect existing allocation and audit contracts; verify that this safeguard does not erase legitimate surplus. Stage-zero weakening cannot manufacture negative standing or debt.
+
+### 11.2 Downward boundaries (initial calibration)
+
+| Transition | Rivalry | Hostility | Bond |
+|---|---:|---:|---:|
+| I → 0 | 2 | 1 | 2 |
+| II → I | 3 | 2 | 3 |
+| III → II | 4 (protected gate) | 2 | 4 |
+| IV → III | 5 | 3 | 5 |
+| V → IV | — | 4 | — |
+
+Use the same Hostility regression framework for ordinary and exceptional standing. No mandatory extra reconciliation penalty for exceptional origin. Chronologically later qualified weakening can occur in the same Event as Treachery under its separate allowance. Earlier help cannot retroactively cool a later exceptional incident.
+
+Example: stage-III Hostility with 1 unfinished strengthening receives 2 qualified weakening units; one offsets strengthening and one advances toward the 2-unit downward boundary. Another qualifying weakening unit completes III→II. Later strengthening must satisfy the upward requirement anew.
+
+### 11.3 Corrections and ordering
+
+Preserve valid historical stage crossings and peaks even if later reversed. Corrections can invalidate an original crossing or peak. Narrowly defer unresolved order-dependent allocation, context, stage and eligibility decisions; retain independent verified evidence and outcomes. Do not invent ties or use historical display fallback as current authorization.
+
+---
+
+## 12. Dormancy
+
+Dormancy is an event-driven status for nonzero Rivalry/Hostility standings, not a stage reduction or deletion. Initial anchor: two separate eligible Events with adequately covered meaningful opposed opportunity but qualified non-contact in the relevant direction/track. Non-contact must be source-qualified; missing evidence, inactive players, mere team assignment and absence of qualifying progression do not prove it.
+
+Reactivate on renewed independently qualified track-relevant engagement (competition for Rivalry; qualifying antagonistic engagement for Hostility). Ordinary competition does not automatically reactivate Hostility. Bond has no ordinary dormancy or weakening due to absent cooperation.
+
+No calendar-driven decay, inactivity scheduler, half-life or loss of valid reciprocity/history. Dormancy alone does not invalidate established stage or War Room access. Exact opportunity, non-contact and reactivation predicates require source-method qualification.
+
+---
+
+## 13. Protected Rivalry regression
+
+Once a direction has established stage III Rivalry, ordinary weakening may accumulate but cannot regress it below III until the existing acknowledged skill-hierarchy gate is independently qualified. Regression IV→III remains possible under ordinary rules.
+
+One Retainer's explicit, attributable, source-linked acknowledgment of the other's superior skill is sufficient to open the applicable pair gate; no matching acknowledgment is required. Results, rating differences, repeated defeats and inferred concessions are insufficient. Opening the gate is not weakening, and does not fabricate movement in either direction.
+
+Preserve valid recognition historically unless corrected; later rating changes do not automatically relock it. Acknowledging a superior opponent and continuing a meaningful Rivalry are compatible. Correction of invalid original establishment is not ordinary regression and remains possible.
+
+---
+
+## 14. Experienced Relationships and Chronicle reflection
+
+### 14.1 Bounded interpretation
+
+Use the existing rare optional Chronicle service, not a routine post-Battle survey. Permit qualified experience to genuinely clarify the author's directed Rivalry, Hostility or both. Preserve the default automatic source-supported interpretation when no response is provided. No subjective zero-sum conversion.
+
+| Structured meaning | Permitted effect |
+|---|---|
+| Worthy contest | Qualify/clarify author's Rivalry on independently supported competitive conduct, within R2 grades and overlap rules |
+| Experienced antagonism | H2 minor 0.5 author→counterpart Hostility with independently supported distinctive context |
+| Both | Independently qualified appropriate effects |
+| Uncertain / decline / silence | No additional effect or penalty |
+
+The H2 victim perspective may qualify early unilateral progression without own hostile conduct; it cannot supply ordinary reciprocity. Separate perspectives may disagree. Never override the other author's perspective, manufacture an execution fact, erase default source-supported conduct because of a subjective choice, or infer the actor's intentions. Free text is non-scoring. Preserve the rare source-qualified assistance and skill acknowledgment opportunities and strict Treachery judgment.
+
+### 14.2 Rarity, source binding and correction
+
+Use one durable invitation slot per respondent per canonical Battle, with three subsequently eligible Battles of ordinary cooldown as the established initial selection rule. Routine 1v1 normally produces none. Preserve separate exceptional Treachery eligibility, exact source and incident revisions, authority and privacy fences, immutable binding submissions, compatible structured choices, and no replacement prompt on retry or source supersession.
+
+Preserve SOC-060–088 and existing hosted invitation transaction protections. Unanswered/declined/private pending judgments do not penalize or block automatic ordinary progression. Genuine original error or material original misunderstanding requires an impartial uninvolved authorized review, reopening the original author's submission; changed opinion alone is insufficient. Apply late qualified or corrected judgments at the original linked incident position, retaining true audit dates. Reevaluate pending choices when evidence arrives. Never treat a free-text assertion as proof.
+
+### 14.3 Chronicle editorial treatment
+
+Concise factual Battle history is the default. Prioritize actual credited meaningful movement, first qualified reciprocity, stage crossings, rare qualified public judgments, exceptional incidents and reconciliation. Preserve source evidence even when capped; do not invent credited movement or repeatedly highlight routine activity. One source-linked incident may support several independently qualified effects without becoming several repetitive passages.
+
+Use restrained historical language distinguishing observed fact, inference and attributed experience. Never claim a rescue, completed structure, emotional state, intention or wrongdoing not established by its source. Strict Treachery and Internecine Strife are major source-linked historical entries.
+
+---
+
+## 15. Exceptional Treachery and Internecine Strife
+
+### 15.1 Strict Treachery
+
+Preserve the existing strict proof contract: effective mutual alliance, ordered attributable unilateral rupture, separately qualified hostile aftermath, confirmed victim king loss, attributable responsibility and qualified association/mode/mapping/provenance, plus the actual victim's binding explicit judgment of betrayal. Mere former-ally elimination is insufficient. Accepted Reckoning evidence may support responsibility only under the strict resolver. Ordinary inference cannot fill missing strict proof.
+
+An unanswered Treachery invitation remains pending indefinitely and private. Fair-game judgment does not trigger the exception. Ordinary independently qualified conduct remains unaffected. No reverse Hostility, automatic Bond effect, Reputation or reciprocity follows from the exceptional classification alone.
+
+### 15.2 Exceptional transition
+
+| Victim→responsible former ally Hostility immediately before incident | Standing immediately after qualification |
+|---|---|
+| 0, I or II | III — Enmity |
+| III | IV — Vendetta |
+| IV | V — Internecine Strife |
+| V | V |
+
+Apply the guaranteed stage effect at the actual historical incident position when all prerequisites qualify. Retain distinct incidents, valid peaks, and normal later weakening. No invented ordinary progression units.
+
+### 15.3 Capacity consumption (initial calibration)
+
+Each distinct qualified Treachery claims 2 ordinary strengthening capacity units from the affected directional Hostility Event allowance of 3. This claim is not a score award. Preserve SOC-012–019: allocate exceptional claims first in qualified historical order, then ordinary strengthening in qualified order from remaining capacity; replay credited effects at actual historical moments. Consumption is cap-bounded with no debt or future carry-forward. Preserve all requested claims and evidence, including displaced units, for audit; correction rebuilds original allocations. Even an incident with no remaining capacity retains its guaranteed exceptional stage effect. Separate later weakening allowance remains available.
+
+Example: 2 ordinary units requested and one Treachery claim of 2 in the same scope allocate 1 ordinary and 2 exceptional consumption; displaced 1 is not carried forward.
+
+### 15.4 Secret legendary Hostility
+
+Internecine Strife is a secret fifth directional Hostility stage triggered only by a major independently qualified exceptional incident when the affected direction is already stage IV. Strict Treachery is the only initial V1 trigger. Other exceptional contracts require separate approval.
+
+No ordinary points threshold, legendary reciprocity minimum or mutual legendary standing is required. It may be unilateral. It is not automatically a mutual Feud. A major source-linked Chronicle entry records the turning point, subject to authorized revelation; qualification does not depend on successful prose rendering.
+
+No advertised progress bar, checklist, additional economic reward or competitive advantage encourages pursuit. Later ordinary reconciliation can regress V→IV under the initial 4-unit threshold; the valid incident and peak remain in history. A new qualifying exceptional incident at current IV can restore V; ordinary strengthening cannot do so.
+
+---
+
+## 16. Context and format qualification
+
+| Context | V1 treatment |
+|---|---|
+| Standard land 1v1 | Principal contest and pressure qualification target; ordinary raiding is not automatically Hostility |
+| Open/closed land maps | Reuse reviewed spatial and opportunity methods; calibrate differences |
+| Fixed teams | Require pair attribution and relevant flank/pocket/beneficiary context |
+| Locked FFA | Require attributable opponents, meaningful alternatives where needed and qualified elimination authority |
+| FFA Diplomacy | Require applicable dynamic alignment and strict proof where relevant; do not assume alliance from shared targets |
+| Water/hybrid/Nomad/custom scenarios | Admit only reviewed compatible source-specific methods |
+| Handicap Battles | Preserve historical rating/handicap context; do not assume actual application without appropriate authority |
+| Completed Round Table/Mercenary interactions | Use existing eligible canonical service and contest authority independent of unsupported recording-derived routes |
+
+Do not normalize via player personality, raw military quantity or APM. A weaker defender, slower civilization, shorter Battle or unsuccessful helper may still have meaningful conduct. Missing relevant opportunity does not count against players. No comprehensive replay simulator is required.
+
+---
+
+## 17. Player presentation and revelation
+
+### 17.1 Two presentation layers
+
+After authorized revelation, show a simple qualitative pair description plus both independently verified directional stages for each track. Equal stages are not necessary for mutual involvement. Preserve one-sided, mutual but uneven and mutual interpretations. Never calculate a shared numeric pair stage.
+
+Illustrative descriptions: one-sided contest, storied rivalry, rivals in arms, trusted companions, enduring grievance, fellowship strained by conflict. Descriptions must be deterministic and grounded in verified standing/history. Use Feud only when both current Hostility directions reach III or above and the applicable independent stage-III reciprocal history is established. A unilateral exceptional escalation cannot establish it.
+
+Show valid historical peak distinctly from current stage where appropriate. Dormancy is a status. Pending current verification shows only a labelled last verified historical standing if available; never a false verified zero. Internal units, qualification counters and optimization targets are not normal player-facing elements.
+
+### 17.2 The veil
+
+Relationships develop beneath the veil until authorized revelation. Preserve private Chronicle leaves and bookmarks identifying people rather than hidden standing. Do not leak stages, qualifying thresholds, reciprocity, hidden advancement or unrevealed War Room eligibility via API projections, labels, prompts, tooltips, notifications or narrative.
+
+Preserve the approved resolved judgment publication contract, including explicit attribution and exact **Not Qualified — No Relationship Effect** label with neutral source-supported explanation. Pending/unanswered choices and raw notes remain private; resolved choices are independently projected without exposing pending siblings or private audit. Publication eligibility does not itself bypass authorized revelation or authorize publication of hidden relationship progression. Apply existing source-specific privacy/consent policies; SOC-089 public correction history remains deferred.
+
+---
+
+## 18. War Room qualification interface
+
+Consume a trusted, read-only qualification projection from the existing evaluator, not a separate scorer.
+
+Supply: independently verified current directional stages, applicable dormancy, independent historical reciprocity gates, valid peaks and transitions, strict exceptional incidents and legendary standing, verification/authority revision and authorized revelation/access scope.
+
+Preserve established stage-III Rivalry or Hostility as the basis for adversarial War Room qualification. Directional exceptional severity is not a mutual Feud. A peak alone does not establish a current qualifying stage. Bond may inform separately approved opportunities; no automatic privilege is created here.
+
+Detailed War Room entry persistence, challenge-specific directional/mutual eligibility, stakes, honour contests, Gold, awards and revelation timing belong to its own approved design. Do not silently change existing access authority.
+
+Preserve SOC-030–041: pending current qualification blocks new dependent actions, while previously valid fully activated challenges may continue under mere uncertainty. Definitive corrections disproving eligibility at original activation invalidate dependent active/completed challenge outcomes and points, with audited rankings/title corrections, closed-Season handling and neutral notices. Preserve valid Battles, independent League Points and factual Chronicle history. Physical-prize remedies require human review; no automatic reclamation, transfer or settlement. Unaffected verified eligibility remains independent.
+
+---
+
+## 19. Representative gameplay sequences
+
+Examples assume qualified chronological evidence and the initial calibration; they are not source-method acceptance fixtures.
+
+| Scenario | Expected Relationship result |
+|---|---|
+| Weaker A repeatedly challenges B and loses; four Events credit A→B 2,2,2,1 and B→A 1,2,2,2 with at least three independent qualifying reciprocity Events in each direction | Both reach Rivalry III; no win required for A |
+| A repeatedly chooses B; seven units A→B but no sufficient reciprocal actor conduct; B has 1.5 units | A remains II with 4 unfinished strengthening; B I with 0.5; no fabricated mutual stage |
+| Established rivals repeatedly protect each other | Bond may develop alongside Rivalry; no automatic competitive weakening |
+| Ruthless cavalry player raids many opponents under ordinary tactical circumstances | Cruelty may develop independently; no automatic Hostility |
+| A persistently directs independently distinctive invasive pressure at B, who competes but does not reciprocate antagonism | A may reach Hostility II with surplus; B's source-qualified grievance may earn 0.5 Hostility without reciprocity |
+| A voluntarily completes eligible Mercenary service for B after own formal Warmup | A→B Bond +1; separate qualified reconciliation may weaken A→B Hostility; no reverse award or Gold modifier |
+| B→A Hostility 0; strictly qualified Treachery by A; later B independently undertakes two 2-unit reconciliatory interventions, no opposing unfinished progress | B→A jumps III, later regresses II then I; valid peak III and incident remain |
+| B→A already IV when A commits another strictly qualified Treachery | B→A Internecine Strife, even if A→B is unestablished; no mutual Feud implied |
+| Twenty eligible shared Battles with only routine or non-attributable interactions | A track may remain unestablished; no forced progress |
+| Same Battle produces Round Table choice and stronger recording-derived contest for the same episode | Credit the stronger qualified effect, not both; preserve independent episodes under cap |
+| Years of valid ordinary conduct at IV | Do not accumulate an unlimited new strengthening reserve; preserve historical deeds and legitimate prior surplus |
+
+---
+
+## 20. Statistics and implementation dependency requirements
+
+Reuse existing source families, shared social contract and sole historical evaluator. Do not introduce separate Event progression, additional rating, replay simulation, routine surveys, morality classification, new Gold rules or another social-history database.
+
+| Area | Required treatment |
+|---|---|
+| Existing Event evidence | Read canonical completed choice, historical context, Mercenary service and accepted Reckoning attribution with corrections |
+| Contest and pressure | Qualify existing directed raid, engagement, resistance and counterplay methods on genuine evidence |
+| Hostility context | Review persistence, specific target, vulnerability, historical conflict, alternatives and relationship breach predicates; adopt only bounded supported methods |
+| Assistance | Review beneficiary-specific defence/reinforcement and need; support unsuccessful meaningful commitments |
+| Spatial and commitment context | Reuse Map Presence, Enemy Progress and verified cost/request context; no alternate geometry or invented live army state |
+| Reciprocity and evaluator | Preserve independent credit anchors, caps, partial chronology, surplus, exceptional capacity and deterministic corrections |
+| Chronicle | Reuse existing invitation, source-linked interpretation, privacy and editorial paths |
+| War Room | Consume verified qualification and revision authority without duplicate scoring |
+| Strict exceptions | Keep full Treachery and other proof-bound requirements; unqualified features remain unavailable |
+
+Initial priority is authoritative Event evidence, directed competition/resistance, meaningful protective assistance and independently distinctive invasive pressure. Broaden concentration/vulnerability and other format methods where genuine evidence supports them. Unsupported material-delivery, repair, sacrifice and strict accomplishment routes remain pending/unconfigured, not inferred facts.
+
+The implementation Organiser must resolve versioned policy/configuration admission, source-family predicates, coverage/alternative controls, historical migration/replay behavior, exact terminal surplus handling and compatible projections. The approved product catalogue does not establish that a detector is qualified or that current staging implements the behavior.
+
+---
+
+## 21. Calibration and acceptance
+
+### 21.1 Initial progression calibration
+
+Sections 6–15 define the initial V1 grades, caps, incremental thresholds, reciprocal Event-credit counts, regression, dormancy and exceptional-consumption parameters. They are starting values for owner E2E, not evidence of achieved balance. The streak, persistence/concentration and opposed non-contact anchors require applicable source/format review. No target distribution or guaranteed advancement by attendance.
+
+### 21.2 Evidence acceptance
+
+Use authentic reviewed examples and nearest negative/adversarial controls per admitted family. Verify actor/counterpart attribution, applicable mode and opportunity, sufficient coverage, pre-entry context, distinctness, reliable order, missing-evidence states and correction reproducibility. Correlated observations are not independent corroboration. Ordinary inference does not require successful execution; strict proof cannot be replaced by inference.
+
+### 21.3 Progression acceptance
+
+- Weaker players can establish Rivalry through meaningful resistance and challenges without victory.
+- Routine play, ordinary raiding, team assignment and co-targeting do not generate universal Relationships.
+- Repeated opponents can remain unestablished; Hostility is distinctive and relatively rare; history cannot bootstrap ordinary aggression into Hostility.
+- Actual directed assistance can qualify Bond even when unsuccessful; receiving it does not mirror effects.
+- Event-only choices, service and testimony cannot satisfy higher-stage reciprocity.
+- Asymmetric stages, delayed reciprocity, same-Event caps, separate weakening, legitimate surplus, multiple crossings, stage-III Rivalry protection and terminal reserve guard remain correct.
+- Treachery priority consumption, chronological later reconciliation, exceptional unilateral III/IV/V transitions and no ordinary legendary advancement are preserved.
+- Dormancy does not erase history; valid peaks persist; source corrections remove invalid dependent outcomes.
+- Pending eligibility, private judgments and the veil remain protected; no new competitive or financial entitlement appears.
+
+### 21.4 Experience acceptance
+
+Owner E2E should assess whether specific standings match recollection of genuine Battles, not whether all tracks fill evenly. Investigate bias from skill, civilization, map, role, duration or opponent availability. Stage III should be relevant to ordinary participation where meaningful history exists; IV should remain distinguished. Adjust qualification before merely raising thresholds if routine conduct is causing saturation. Test mature relationships for realistic reconciliation without unbounded strengthening reserves.
+
+Genuine gameplay and calibrated negative controls are required before activation; no requirement to perfect theoretical balancing before E2E.
+
+---
+
+## 22. Deferred features and implementation clarifications
+
+Explicitly deferred: comprehensive replay-engine observation/simulation, unsupported strict accomplishments or resource delivery, new exceptional triggers beyond Treachery, SOC-089 public correction-history expansion, extra routine player interactions, combined numeric pair stages, universal distribution quotas, additional War Room mechanics and rewards.
+
+Clarify before implementation freeze: exact source-specific qualification methods and authentic corpus review; context/proxy coverage and thresholds; precise episode independence and Event/recording overlap binding; non-contact/reactivation evidence; terminal receipt and surplus handling; versioned historical migration and correction acceptance; final authorized presentation copy and integration with the approved Chronicle and War Room designs.
+
+These are implementation and calibration requirements, not permission to reopen settled gameplay principles or expand surrounding systems.
+
+---
+
+## 23. Existing development references
+
+- [Design Library source index](../SOURCE-INDEX.md), especially S08, S12, S13, S14.
+- [Relationship V1 approved baseline](../../architecture/relationship-v1-approved-baseline-2026-10-13.md) — SOC-058–088, REL-V1-EVID-01–06, REL-V1-CAL-01–17.
+- [Social and Relationship decisions SOC-001–057](../../architecture/social-relationship-decisions-001-057.md).
+- [Ordinary inference amendment](../../architecture/social-v1-inference-amendment.md).
+- [Shared Social V1 contract](../../../contracts/social-v1/README.md).
+- [Three Military Social Families](../../architecture/fixed-alignment-military-social-families-v1.md).
+- [Contextual Social Deeds V1](../../architecture/contextual-social-deeds-v1.md).
+- [Experienced Rivalry versus Hostility — issue #195](https://github.com/Mathias-ao/League-of-Friends/issues/195).
+- [Event economy and Reckoning #299](https://github.com/Mathias-ao/League-of-Friends/pull/299), [Mercenary journey #300](https://github.com/Mathias-ao/League-of-Friends/pull/300), [mutual-consent correction #301](https://github.com/Mathias-ao/League-of-Friends/pull/301).
+- [Personality & Earned Identity](08-personality.md) and [Reputation & Earned Renown](09-reputation.md).
+
+---
+
+## 24. Final approved concept
+
+Relationships are independent directional histories, selectively developing through meaningful competition, distinctive antagonism and demonstrated fellowship. They can coexist, reconcile, regress and endure through inactivity. Deliberate Event choices, battlefield evidence, Reckoning and rare Chronicle reflections enrich one historical evaluator.
+
+Ordinary higher stages require independent reciprocal history; exceptional Treachery may produce unilateral severity. Internecine Strife is a hidden incident-triggered legendary turning point, not an ordinary numerical destination or mutuality requirement.
+
+The player experience should be simple: genuine participation creates meaningful history, the Chronicle remembers it, and authorized revelation enables the War Room to draw on it. The system should feel personally recognisable without reading minds, requiring perfect simulation, forcing every relationship to progress or encouraging optimization of hidden scores.
+
+Product design is approved. Source qualification, numerical validation, technical integration, independent review, runtime authorization and owner E2E acceptance remain separate.
