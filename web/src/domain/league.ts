@@ -149,7 +149,7 @@ export interface EventWarmupInvitation {
   participantIds?:string[];acceptedPlayerIds?:string[];cancellationPlayerIds?:string[];matchId?:string|null;formatIndex?:number;option?:EventWarmupOption|null;
 }
 export interface EventWarmupDetail {
-  mercenaryOpponents?:PlayerRecord[];mercenaryCouncil?:boolean;
+  mercenaryOpponents?:PlayerRecord[];
   configured:boolean;mode?:EventWarmupMode|null;formats?:EventWarmupOption[];challengeOpen?:boolean;eligibleOpponents?:PlayerRecord[];
   schedule:{status:string;unpairedPlayerId:string|null}|null;aiDifficulty:string|null;map:string|null;guestAcceptanceDeadlineAt:string|null;
   eligibleGuests:PlayerRecord[];replacementGuests?:PlayerRecord[];challenges:EventWarmupInvitation[];isGuest:boolean;
@@ -266,7 +266,7 @@ export interface LeagueRepository {
   resolveUnpairedWarmup?(eventId:string,reason:string):Promise<void>;
   configureWarmups?(eventId:string,map:string,aiDifficulty:string):Promise<void>;
   challengeEventWarmup?(eventId:string,requestId:string,selection:EventWarmupChallengeInput):Promise<void>;
-  manageMercenaryWarmup?(eventId:string,input:{action:'OFFER'|'CONSENT'|'DECLINE'|'AUTHORIZE';requestId?:string;
+  manageMercenaryWarmup?(eventId:string,input:{action:'OFFER'|'CONSENT'|'DECLINE';requestId?:string;
     assistedPlayerId?:string;challengeId?:string}):Promise<void>;
   respondEventWarmup?(eventId:string,challengeId:string,response:'ACCEPT'|'DECLINE'):Promise<void>;
   cancelEventWarmup?(eventId:string,challengeId:string):Promise<void>;

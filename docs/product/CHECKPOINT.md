@@ -1,12 +1,12 @@
 # Current development checkpoint — Organiser-owned
 
-**Snapshot: 2026-12-04.** Verify current main, task and exact accepted head before new edits. Maintain this short record at each real checkpoint; use the [release issue #218](https://github.com/Mathias-ao/League-of-Friends/issues/218) and active approved work order for decisions. Do not duplicate status in the feature drafts.
+**Snapshot: 2026-12-05.** Verify current main, task and exact accepted head before new edits. Maintain this short record at each real checkpoint; use the [release issue #218](https://github.com/Mathias-ao/League-of-Friends/issues/218) and active approved work order for decisions. Do not duplicate status in the feature drafts.
 
 | State | Verified snapshot |
 |---|---|
-| Integrated gameplay baseline | `c4210a2d039fcd7b6e40dfd3d17b6cced2ccbb3e` at the start of Mercenary closeout. Verify the current exact merge separately. |
+| Integrated gameplay baseline | `546df98c899e4464e88c7b12bba1b1c03f9138b8` at the start of the mutual-consent correction. Verify the current exact merge separately. |
 | Accepted foundations | [#295](https://github.com/Mathias-ao/League-of-Friends/pull/295), [#297](https://github.com/Mathias-ao/League-of-Friends/pull/297), [#298](https://github.com/Mathias-ao/League-of-Friends/pull/298), and [#299](https://github.com/Mathias-ao/League-of-Friends/pull/299) are integrated and independently accepted. |
-| Final Event closeout | [Mercenary candidate](https://github.com/Mathias-ao/League-of-Friends/tree/feat/mercenary-event-closeout) covers the approved Council, consent, settlement and historical evidence delta. |
+| Final Event closeout | [#300](https://github.com/Mathias-ao/League-of-Friends/pull/300) is integrated. The owner correction makes mutual Round Table consent the Mercenary Battle agreement. |
 | Hosted state | Not reverified for this checkpoint; source acceptance does not establish deployment, activation, real Eventarc delivery or owner E2E. EU staging and production remain distinct. |
 | Next scope | Verify the Final Event candidate and coordinate a pinned staging preflight once authorized. |
 

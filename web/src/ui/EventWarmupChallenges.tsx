@@ -102,10 +102,9 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
   const visibleInvitations=warmup.challenges.filter(invite=>participants(invite).includes(playerId));
   const pendingInvite=(invite:EventWarmupInvitation)=>invite.status==='PENDING'&&activeEvent&&
     !(now>=Date.parse(invite.deadlineAt??data.event.warmupClosesAt??''));
-  const awaitingCouncil=(invite:EventWarmupInvitation)=>invite.mercenary&&invite.status==='AWAITING_AUTHORIZATION'&&open;
   const readyInvite=(invite:EventWarmupInvitation)=>invite.status==='ACCEPTED'&&
     data.matches.some(match=>match.matchId===invite.matchId&&match.status==='READY');
-  const letters=visibleInvitations.filter(invite=>pendingInvite(invite)||awaitingCouncil(invite)||readyInvite(invite));
+  const letters=visibleInvitations.filter(invite=>pendingInvite(invite)||readyInvite(invite));
   const closedLetters=visibleInvitations.filter(invite=>Object.hasOwn(privateOutcomes,invite.status)||
     (invite.status==='PENDING'&&!pendingInvite(invite)));
 
@@ -156,11 +155,10 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     void run('Sending Mercenary offer…',async()=>{
       await repository.manageMercenaryWarmup!(data.event.eventId,{action:'OFFER',assistedPlayerId:opponent,requestId:id});
       request.current=null;
-    },'Mercenary offer sent. Both Retainers must consent before the Emperor can authorize it.');
+    },'Mercenary offer sent. The Battle opens when the other Retainer accepts.');
   };
 
   const waiting=!!invite&&pendingInvite(invite),ready=!!invite&&readyInvite(invite);
-  const inCouncil=!!invite&&awaitingCouncil(invite);
   const agreedOption=invite?.option;
   const acceptedIds=invite?acceptances(invite):[];
   const cancelIsMine=invite?.cancellationPlayerIds?.includes(playerId);
@@ -172,7 +170,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     if(invite.mercenary&&repository.manageMercenaryWarmup){
       void run('Saving Mercenary response…',()=>repository.manageMercenaryWarmup!(data.event.eventId,{
         action:response==='ACCEPT'?'CONSENT':'DECLINE',challengeId:invite.challengeId,
-      }),response==='ACCEPT'?'Consent recorded. The Emperor can now authorize this Battle.':'Mercenary offer closed.');
+      }),response==='ACCEPT'?'Mercenary response recorded. Check your scrolls for the Battle.':'Mercenary offer closed.');
       return;
     }
     if(!repository.respondEventWarmup)return;
@@ -208,8 +206,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
         const needsReply=isPending&&!acceptances(letter).includes(playerId);
         return <li key={letter.challengeId}><button type="button" disabled={pending!==null} aria-haspopup="dialog" onClick={event=>showCard({challengeId:letter.challengeId},event.currentTarget)}>
           <ScrollText size={23} aria-hidden="true"/><span><strong>{correspondenceTitle(letter,playerId)}</strong>
-            <small>{isPending?(needsReply?'Awaiting your reply':'Awaiting replies'):
-              awaitingCouncil(letter)?'Awaiting Emperor authorization':'Battle agreed'}</small></span>
+            <small>{isPending?(needsReply?'Awaiting your reply':'Awaiting replies'):'Battle agreed'}</small></span>
         </button></li>;
       })}</ul>}
       {!!closedLetters.length&&<details className="round-table-archive"><summary>Past correspondence</summary>
@@ -239,13 +236,12 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
       {liveFeedback}
     </RoundTableDialog>}
     {card&&'challengeId' in card&&<RoundTableDialog title={invite?correspondenceTitle(invite,playerId):'Warmup correspondence'} onClose={()=>setCard(null)} returnFocus={restoreFocus}>
-      {invite&&(waiting||inCouncil||ready)?<>
+      {invite&&(waiting||ready)?<>
         {agreedOption?<details className="round-table-rules">
           <summary>{agreedOption.label} · {formatName(agreedOption.format)}</summary>
           <GameSettingsSummary config={agreedOption.gameConfig}/>
         </details>:<p>{ready?'Open Battle to see the agreed settings.':'The proposed settings are unavailable.'}</p>}
         {waiting&&<p>{acceptedIds.length} of {participants(invite).length} accepted · Reply by <DateLabel value={invite.deadlineAt}/></p>}
-        {inCouncil&&<p>Both Retainers consented. The Battle opens after the Emperor authorizes it.</p>}
         {waiting&&participants(invite).length>2&&<ul className="round-table-responders" aria-label="Players invited">
           {participants(invite).map(id=><li key={id}>{id===playerId?'You':id===invite.challengerPlayerId?invite.challengerName:id===invite.guestPlayerId?invite.guestName:seats.find(row=>row.playerId===id)?.steamName??'Invited player'}</li>)}
         </ul>}
@@ -254,7 +250,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
             {invite.mercenary?'Consent to Mercenary Match':'Accept challenge'}</button>
           <button type="button" disabled={pending!==null} onClick={()=>respond('DECLINE')}>Decline privately</button>
         </div>}
-        {(inCouncil||waiting&&invite.challengerPlayerId===playerId)&&
+        {waiting&&invite.challengerPlayerId===playerId&&
           (invite.mercenary?repository.manageMercenaryWarmup:repository.respondEventWarmup)&&<button type="button" className="text-button" disabled={pending!==null}
           onClick={()=>respond('DECLINE',true)}>Withdraw challenge</button>}
         {ready&&invite.matchId&&<button type="button" className="primary" onClick={()=>{setCard(null);openMatch(invite.matchId!);}}>Open Battle</button>}

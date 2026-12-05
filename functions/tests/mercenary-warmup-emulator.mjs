@@ -10,6 +10,7 @@ import {getEventDetail} from '../lib/queries/getEventDetail.js';
 import {reconcileBestWarmupsOnMatch,reconcileSeasonPointsOnGameSource} from '../lib/triggers/seasonPoints.js';
 import {readEventRoundoff} from '../lib/services/eventRoundoff.js';
 import {queueResultProcessingJob} from '../lib/commands/results/resultSupport.js';
+import {operationalWarmupTerms,reconcileOperationalEventGold} from '../lib/services/operationalEventGold.js';
 
 assert.equal(process.env.GCLOUD_PROJECT,'demo-aof-native-player');
 assert.match(process.env.FIRESTORE_EMULATOR_HOST??'',/^127\.0\.0\.1:[0-9]+$/);
@@ -59,20 +60,20 @@ async function complete(matchId,hash,winner,loser,winnerTeam){
 }
 const formalRecord=await complete(formal.matchId,'1'.repeat(64),rival,helper,2);
 const refused=await offer(helper,assisted,'refused');
-await assert.rejects(merc(emperor,'AUTHORIZE',{challengeId:refused.challengeId}),error=>error.code==='failed-precondition');
+await assert.rejects(merc(emperor,'AUTHORIZE',{challengeId:refused.challengeId}),error=>error.code==='invalid-argument');
 await merc(assisted,'DECLINE',{challengeId:refused.challengeId});
 const agreed=await offer(helper,assisted,'agreed');
 assert.equal((await offer(helper,assisted,'agreed')).challengeId,agreed.challengeId);
 await assert.rejects(call(respondToEventWarmupChallenge,assisted,{challengeId:agreed.challengeId,response:'ACCEPT'}),
   error=>error.code==='not-found');
-await merc(assisted,'CONSENT',{challengeId:agreed.challengeId});
-assert.ok((await detail(assisted)).warmup.challenges.some(row=>row.challengeId===agreed.challengeId&&row.status==='AWAITING_AUTHORIZATION'));
-assert.ok((await detail(emperor)).warmup.challenges.some(row=>row.challengeId===agreed.challengeId));
-assert.ok(!(await detail(admin)).warmup.challenges.some(row=>row.challengeId===agreed.challengeId));
-await assert.rejects(merc(admin,'AUTHORIZE',{challengeId:agreed.challengeId}),error=>error.code==='permission-denied');
+await assert.rejects(merc(admin,'CONSENT',{challengeId:agreed.challengeId}),error=>error.code==='not-found');
+await assert.rejects(merc(helper,'CONSENT',{challengeId:agreed.challengeId}),error=>error.code==='permission-denied');
+assert.ok(!(await detail(emperor)).warmup.challenges.some(row=>row.challengeId===agreed.challengeId));
 const [authorised,retry]=await Promise.all([
-  merc(emperor,'AUTHORIZE',{challengeId:agreed.challengeId}),merc(emperor,'AUTHORIZE',{challengeId:agreed.challengeId}),
+  merc(assisted,'CONSENT',{challengeId:agreed.challengeId}),merc(assisted,'CONSENT',{challengeId:agreed.challengeId}),
 ]);
+assert.equal(authorised.status,'ACCEPTED');
+assert.ok((await detail(assisted)).warmup.challenges.some(row=>row.challengeId===agreed.challengeId&&row.matchId===authorised.matchId));
 assert.equal(authorised.matchId,retry.matchId);
 await assert.rejects(offer(helper,other,'duplicate'),error=>error.code==='failed-precondition');
 await assert.rejects(offer(rival,assisted,'duplicate-assisted'),error=>error.code==='failed-precondition');
@@ -86,7 +87,8 @@ assert.ok(treasury.entries.some(entry=>entry.matchId===authorised.matchId&&entry
 assert.equal(treasury.entries.filter(entry=>entry.matchId===authorised.matchId).length,1);
 const correspondence=(await event.collection('warmupChallenges').doc(agreed.challengeId).get()).data();
 assert.ok(correspondence.acceptedAtByPlayer[helper]&&correspondence.acceptedAtByPlayer[assisted]);
-assert.equal(correspondence.authorisedBy,emperor);
+assert.ok(correspondence.agreedAt instanceof Timestamp);
+assert.equal(correspondence.authorisedBy,undefined);
 assert.equal((await match.get()).data().mercenary.formalMatchId,formal.matchId);
 assert.equal((await match.get()).data().eventEconomyTerms.agreement.digest,correspondence.economyTerms.agreement.digest);
 await assert.rejects(call(cancelEventWarmupBattle,helper,{challengeId:agreed.challengeId,confirmUnplayed:true}),
@@ -120,8 +122,15 @@ await reconcileSeasonPointsOnPlacementSource.run({id:'mercenary-restored',params
 assert.deepEqual(await Promise.all([wallet(helper),wallet(assisted)]),[40,30]);
 
 const toCancel=await offer(rival,other,'cancel');
-await merc(other,'CONSENT',{challengeId:toCancel.challengeId});
-const unplayed=await merc(emperor,'AUTHORIZE',{challengeId:toCancel.challengeId});
+const legacyRef=event.collection('warmupChallenges').doc(toCancel.challengeId);
+const frozenLegacy=operationalWarmupTerms({eventId,matchId:eventId+'-W-'+toCancel.challengeId,pairingId:toCancel.challengeId,
+  emperorId:emperor,event:(await event.get()).data(),ids:[rival,other],players:[]});
+await legacyRef.update({status:'AWAITING_AUTHORIZATION',acceptedAtByPlayer:{[rival]:Timestamp.now(),[other]:Timestamp.now()},
+  acceptedPlayerIds:[rival,other],economyTerms:frozenLegacy});
+assert.ok((await detail(other)).warmup.challenges.some(row=>row.challengeId===toCancel.challengeId&&row.status==='PENDING'&&
+  !row.acceptedPlayerIds.includes(other)));
+const unplayed=await merc(other,'CONSENT',{challengeId:toCancel.challengeId});
+assert.equal((await db.doc('matches/'+unplayed.matchId).get()).data().eventEconomyTerms.agreement.digest,frozenLegacy.agreement.digest);
 await call(cancelEventWarmupBattle,rival,{challengeId:toCancel.challengeId,confirmUnplayed:true});
 const cancelled=await call(cancelEventWarmupBattle,other,{challengeId:toCancel.challengeId,confirmUnplayed:true});
 assert.equal(cancelled.status,'CANCELLED');
@@ -130,4 +139,12 @@ assert.equal((await event.collection('ordinaryWarmupReservations').doc(other).ge
 assert.equal((await event.collection('ordinaryWarmupReservations').doc(rival).get()).data().matchId,formal.matchId);
 assert.equal(await wallet(other),0);
 await assert.rejects(offer(rival,emperor,'cancel-does-not-reset'),error=>error.code==='failed-precondition');
-console.log('Mercenary Council, consent, cap, signed Gold, points and Treasury passed.');
+// Existing accepted Council records remain valid accounting inputs.
+const legacyAccepted=event.collection('warmupChallenges').doc(agreed.challengeId);
+const currentMatch=(await match.get()).data().mercenary;
+const {agreedAt,...formalBinding}=currentMatch;
+await match.update({mercenary:{...formalBinding,authorisedAt:agreedAt,authorisedBy:emperor}});
+await legacyAccepted.update({agreedAt:null,authorisedAt:agreedAt,authorisedBy:emperor});
+await reconcileOperationalEventGold(eventId);
+assert.deepEqual(await Promise.all([wallet(helper),wallet(assisted)]),[40,30]);
+console.log('Mercenary mutual consent, cap, signed Gold, points and Treasury passed.');

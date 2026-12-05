@@ -56,7 +56,7 @@ async function mounted(repository:Partial<LeagueRepository>={}){
   }};
 }
 
-test('Mercenary offers use private correspondence and consent stays pending Council authorization',async()=>{
+test('Mercenary offers use private correspondence and mutual consent opens the Battle',async()=>{
   const actions:Parameters<NonNullable<LeagueRepository['manageMercenaryWarmup']>>[]=[];
   const ctx=await mounted({manageMercenaryWarmup:async(...args)=>{actions.push(args);}});
   try{
@@ -74,11 +74,13 @@ test('Mercenary offers use private correspondence and consent stays pending Coun
     await ctx.click(document.querySelector('.round-table-letters button'));
     await ctx.click(ctx.button('Consent to Mercenary Match'));
     assert.deepEqual(actions[1],['E1',{action:'CONSENT',challengeId:'Merc'}]);
-    row.status='AWAITING_AUTHORIZATION';
+    Object.assign(row,{status:'ACCEPTED',matchId:'M-MERC'});
+    data.matches=[{matchId:'M-MERC',format:'ONE_V_ONE',status:'READY',participants:[archer,baron]}];
     await ctx.paint(data);
-    assert.match(document.body.textContent!,/Awaiting Emperor authorization/);
+    assert.match(document.body.textContent!,/Battle agreed/);
     await ctx.click(document.querySelector('.round-table-letters button'));
-    assert.equal(ctx.button('Open Battle'),undefined);
+    await ctx.click(ctx.button('Open Battle'));
+    assert.deepEqual(ctx.openMatches,['M-MERC']);
   }finally{await ctx.close();}
 });
 
