@@ -37,6 +37,10 @@ Deployment, IAM changes, hosted writes and activation require explicit authoriza
 - Private progression hosted acceptance, recording/source qualification, runtime and deployment decisions and owner E2E remain separate.
 - Other design questions remain in relevant feature documents and the Source Index. No new gameplay is assigned by this checkpoint.
 
+## Living History candidate
+
+The approved Event evidence rules are recorded in [Relationships](design/10-relationships.md) and [Chronicle](design/11-chronicle.md). The [owner E2E plan](../design/living-history-e2e.md) covers accepted source methods, the private reflection gates and the War Room veil. Track exact-head CI and Sol 6 acceptance on the Living History pull request. Hosted verification and owner gameplay acceptance require separate authorization. The Event rollout continues under its existing deployment pin.
+
 ## Routing
 [Design Library and feature routing](README.md) · [System Map](SYSTEM-MAP.md) · [Source Index](SOURCE-INDEX.md) · [Efficiency work order](EFFICIENCY-WORK-ORDER.md).
 

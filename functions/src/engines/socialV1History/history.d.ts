@@ -15,6 +15,12 @@ export interface AdmittedEffect {
   claim: Claim;
   battleId: string; gameId: string; eventId: string; sourceAuthority: string;
 }
+/** Server-qualified Event evidence for the existing private preview only. */
+export interface HistoricalEventContribution {
+  battleId: string; gameId: string; eventId: string; sourceAuthority: string;
+  actorPlayerId: string; targetPlayerId: string; track: 'RIVALRY' | 'BOND';
+  significance: 0.5 | 1; evidenceRevision: string;
+}
 export interface ActorConductWitness {
   claimId: string; incidentId: string; battleId: string; actorPlayerId: string;
   qualification: 'QUALIFIED' | 'PENDING' | 'NOT_QUALIFIED';
@@ -83,6 +89,7 @@ export interface HistoricalResult {
 export declare function validateCalibration(c: CalibratedSocialHistoryRules): CalibratedSocialHistoryRules;
 export declare function evaluateHistory(input: {
   chapters?: HistoricalChapter[]; effects?: AdmittedEffect[]; actorWitnesses?: ActorConductWitness[];
+  eventContributions?: HistoricalEventContribution[];
   treachery?: StrictTreacheryInput[]; acknowledgments?: ExplicitSkillAcknowledgment[];
   calibration: CalibratedSocialHistoryRules;
   /** Must be supplied from an external, server-trusted approval registry. */

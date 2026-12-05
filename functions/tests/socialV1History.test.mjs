@@ -31,6 +31,45 @@ function run(cs,ee,{policy=approved,calibration=cal(policy),...extra}={}){
  trustedApprovals:[approved],...extra});}
 function get(r,s){return r.projections.find(p=>JSON.stringify(p.subject)===JSON.stringify(s));}
 function receipts(r,kind){return r.receipts.filter(q=>q.kind===kind);}
+function eventCredit(c,options={}){
+ return {battleId:c.battleId,gameId:c.gameId,eventId:c.eventId,sourceAuthority:c.sourceAuthority,
+  actorPlayerId:'a',targetPlayerId:'b',track:'RIVALRY',significance:0.5,evidenceRevision:h(c.battleId),...options};
+}
+function eventCalibration(){
+ const config=cal(proposed);
+ for(const [id,track] of [['E2E_PAIR_CONTEST','RIVALRY'],['E2E_DIRECTED_HELP','BOND']])
+  config.rules[id]={system:'RELATIONSHIP',track,effect:'STRENGTHEN',bands:{ORDINARY:2}};
+ return config;
+}
+test('Event completion retains the strongest directional Battle credit without minting reciprocity',()=>{
+ const a=ch(1),b=ch(2),c=ch(3),d=ch(4),config=eventCalibration();
+ const r=run([a,b,c,d],[],{calibration:config,eventContributions:[
+  eventCredit(a),eventCredit(a,{significance:1}),eventCredit(b,{significance:1}),
+  eventCredit(c,{significance:1}),eventCredit(d,{significance:1}),
+  eventCredit(a,{track:'BOND',significance:1}),
+ ]});
+ assert.equal(get(r,rel('RIVALRY')).stage,2);
+ assert.equal(get(r,rel('RIVALRY')).upBank,3);
+ assert.equal(get(r,rel('RIVALRY')).reciprocityEvents,0);
+ assert.equal(get(r,rel('RIVALRY','b','a')),undefined);
+ assert.equal(get(r,rel('BOND')).stage,1);
+ assert.deepEqual(r.receipts,[]);
+});
+test('overlapping Event completion preserves independent recording episodes and actor proof',()=>{
+ const c=ch(1),recording=[fx(c,rel('RIVALRY'),1,{pol:proposed,reciprocity:true}),fx(c,rel('RIVALRY'),2,{pol:proposed})];
+ const config=eventCalibration(),base=run([c],recording,{calibration:config});
+ const merged=run([c],recording,{calibration:config,eventContributions:[eventCredit(c,{significance:1})]});
+ assert.deepEqual(merged.projections,base.projections);
+ assert.equal(get(merged,rel('RIVALRY')).reciprocityEvents,1);
+});
+test('Event strengthening fails closed on unknown order, correction and public calibration',()=>{
+ const c=ch(1),config=eventCalibration(),credit=eventCredit(c);
+ const pending=run([{...c,order:null}],[],{calibration:config,eventContributions:[credit]});
+ assert.equal(get(pending,rel('RIVALRY')).status,'PENDING');
+ const withdrawn=run([c,{...c,state:'WITHDRAWN',revision:2}],[],{calibration:config,eventContributions:[credit]});
+ assert.deepEqual(withdrawn.projections,[]);
+ assert.throws(()=>run([c],[],{eventContributions:[credit]}),/EVENT_CONTRIBUTIONS_PRIVATE_ONLY/);
+});
 function treachery(c,n,override={}){return {incidentId:'treachery-'+n,incidentRevision:h('treachery-'+n),qualifierVersion:'strict-qualified',
  victimPlayerId:'a',responsiblePlayerId:'b',battleId:c.battleId,gameId:c.gameId,eventId:c.eventId,sourceAuthority:c.sourceAuthority,
  strictProofRef:{kind:'STRICT_PROOF',id:'strict',revision:'v1',digest:h('strict')},

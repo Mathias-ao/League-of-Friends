@@ -5,7 +5,7 @@ import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {digest} from '../engines/nativeRecordingIntegration.js';
-import type {HistoricalChapter} from '../engines/socialV1History/history.js';
+import type {HistoricalChapter,HistoricalEventContribution} from '../engines/socialV1History/history.js';
 import {bindSourceGrades} from '../integration/privateProgression.js';
 import {hostedBinderCalibration} from '../integration/hostedSocialPolicy.js';
 import {loadEuTestSocialPolicy} from '../integration/euTestSocialPolicy.js';
@@ -13,6 +13,7 @@ import {projectHostedSocialProgression,fixedHostedOpportunity,type HostedPending
 import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
 import {battleOccurrenceEvidenceEnabled} from '../integration/battleOccurrence.js';
 import {callVerifiedWorker} from '../services/nativeRecordingValidation.js';
+import {readQualifiedEventEvidence} from '../integration/eventEvidence.js';
 
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0]&{
   /** Isolated server-test boundary, never callable input. */
@@ -85,17 +86,38 @@ export async function readMyHostedSocialProgression(input:Input){
         schedule,loaded.game.gameNumber,binder));context.set(source.authorityRevision,{loaded,witnesses:raw.gradeWitnesses});}
       catch{throw new HttpsError('data-loss','Private social source method or actor binding did not match.');}
     }
-    const response=projectHostedSocialProgression({owner:input.actor.playerId,inputs:bound,chapters,
-      occurrenceBattles:battleOccurrenceEvidenceEnabled(input.env)?current.occurrenceBattles:undefined,
-      actualOccurrenceEnabled:battleOccurrenceEvidenceEnabled(input.env),
+    const actualOccurrenceEnabled=battleOccurrenceEvidenceEnabled(input.env);
+    let eventContributions:HistoricalEventContribution[]=[];
+    // The existing private policy and source fence remain mandatory. Resolve
+    // private consent and testimony in that same read-only transaction.
+    await current.revalidate(async tx=>{
+      await policy.revalidate(tx);
+      if(!actualOccurrenceEnabled)return;
+      const byId=new Map(current.occurrenceBattles.map(b=>[b.battleId,b]));
+      const completed=current.occurrenceBattles.filter(b=>b.match.status==='COMPLETED');
+      const matches=await Promise.all(completed.map(b=>tx.get(input.db.doc('matches/'+b.battleId))));
+      const evidence=await readQualifiedEventEvidence(tx,matches,input.actor.playerId,{
+        occurrenceEnabled:true,reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'});
+      eventContributions=evidence.flatMap(row=>{
+        const battle=byId.get(row.battleId);
+        const latest=battle?.games.reduce<typeof battle.games[number]|undefined>((last,game)=>
+          !last||last.game.gameNumber<game.game.gameNumber?game:last,undefined);
+        const chapter=chapters.find(c=>c.battleId===row.battleId&&c.gameId===latest?.gameId&&c.eventId===row.eventId);
+        if(!chapter)return [];
+        return [{battleId:row.battleId,eventId:row.eventId,gameId:chapter.gameId,sourceAuthority:chapter.sourceAuthority,
+          actorPlayerId:row.actorPlayerId,targetPlayerId:row.targetPlayerId,
+          track:row.kind==='MERCENARY_ASSISTANCE'?'BOND':'RIVALRY',significance:row.significance,evidenceRevision:row.sourceRevision}];
+      });
+    });
+    check();
+    const response=projectHostedSocialProgression({owner:input.actor.playerId,inputs:bound,chapters,eventContributions,
+      occurrenceBattles:actualOccurrenceEnabled?current.occurrenceBattles:undefined,
+      actualOccurrenceEnabled,
       calibration:policy.calibration,pendingSources,
       coverage:{...current.coverage,pendingSources:pendingSources.length},inputRevision:current.inputDigest,policyRevision:policy.revision,
       opportunity:(b,s,claim)=>{const {loaded,witnesses}=context.get(b.source.authorityRevision)!;
         return fixedHostedOpportunity(b,loaded.statistics,s,loaded.match.format,claim,witnesses);}});
     check();
-    // One read-only transaction is the linearization point for approval and
-    // the entire source, membership and schedule dependency witness.
-    await current.revalidate(tx=>policy.revalidate(tx));
     check();return {...response,policyVersion:policy.resource.spec.id};
   };
   try{return await Promise.race([work(),budget]);}

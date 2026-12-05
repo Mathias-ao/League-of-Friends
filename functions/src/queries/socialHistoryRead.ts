@@ -10,6 +10,8 @@ import {activeNativeStatisticsSource,NATIVE_SHARED_DELIVERY} from '../engines/ac
 import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
 import {nativeSocialInput} from '../engines/nativeSocialInput.js';
 import {battleGameManifest} from '../engines/battleGameManifest.js';
+import {battleOccurrenceEvidenceEnabled} from '../integration/battleOccurrence.js';
+import {readQualifiedEventEvidence} from '../integration/eventEvidence.js';
 
 // Bounded Firestore query pages, not a 100-Battle lifetime ceiling. All pages
 // are re-enumerated after source reads to catch inserted/removed Matches.
@@ -285,6 +287,14 @@ export async function readSocialHistory(ownerPlayerId:string){
     for(const chapter of chapters.slice(matchChapterStart))chapter.battleOutcome=battleOutcome;
     if(admittedInMatch&&match.at===null)chronologyPending++;
   }
+  const occurrenceEnabled=battleOccurrenceEvidenceEnabled(process.env);
+  const reckoningEnabled=process.env.AOF_RECKONING_V1==='enabled';
+  const completedPairIds=new Set(chapters.filter(ch=>ch.battleOutcome?.qualification==='OFFICIAL'&&
+    ch.review.participants.some((p:any)=>p.leaguePlayerId===ownerPlayerId)).map(ch=>ch.battleId));
+  const eventEvidence=occurrenceEnabled&&completedPairIds.size?await db.runTransaction(async tx=>{
+    const candidates=matches.filter(doc=>completedPairIds.has(doc.id)).map(doc=>doc.ref);
+    return readQualifiedEventEvidence(tx,await tx.getAll(...candidates),ownerPlayerId,{occurrenceEnabled,reckoningEnabled});
+  },{readOnly:true}):[];
   // Optimistic revision fence covers the entire Match population, current
   // selected sources, Event/Season admission and correction/dispute state.
   for(let index=0;index<checkpoints.length;index+=50){
@@ -309,7 +319,7 @@ export async function readSocialHistory(ownerPlayerId:string){
   assertBudget();
   const history=rebuildSocialHistory(chapters.filter(ch=>
     ch.resultStatus==='OFFICIAL'&&ch.chronologyQualified));
-  const chronicle=projectPlayerChronicle({ownerPlayerId,chapters,history,names});
+  const chronicle=projectPlayerChronicle({ownerPlayerId,chapters,history,names,eventEvidence});
   assertBudget();
   return {success:true,
     status:excluded.length||chronologyPending||manifestPendingBattles?'PARTIAL':'AVAILABLE',
