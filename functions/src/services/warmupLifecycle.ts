@@ -12,7 +12,7 @@ import type {MatchParticipant} from '../domain/types.js';
 export const WARMUP_LIFECYCLE_VERSION='AOF_WARMUP_LIFECYCLE_V1';
 export interface MercenaryBattleBinding {
   mercenaryPlayerId:string; assistedPlayerId:string; formalMatchId:string; formalRevision:number; formalSourceHash:string;
-  authorisedBy:string; authorisedAt:Timestamp;
+  agreedAt:Timestamp;
 }
 const hash=(seed:string,id:string)=>createHash('sha256').update(seed+':'+id).digest('hex');
 export function drawWarmups(ids:string[],seed:string) {

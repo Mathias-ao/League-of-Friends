@@ -116,8 +116,6 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   const playerWarmups=event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL;
   const mercenaryEnabled=!!event.eventEconomyBalance?.finalEventRewards&&exclusiveOrdinaryWarmup(event)&&
     event.warmupPolicy.formats?.some((option:{format:string})=>option.format==='ONE_V_ONE');
-  const emperor=mercenaryEnabled&&(challenges.docs.some(d=>d.data().mercenary===true&&d.data().status==='AWAITING_AUTHORIZATION')||
-    actor.role==='ADMIN')?(await db.doc('leagueState/singleton').get()).data()?.currentEmperorPlayerId===actor.playerId:false;
   const playWindow=playerWarmups?warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,(eventSnapshot.data()!).warmupClosesAt):null;
   const now=Date.now();
   const challengeOpen=!!playWindow&&['PUBLISHED','ACTIVE'].includes(event.status??'')&&now>=playWindow.opensAt.toMillis()&&now<playWindow.closesAt.toMillis();
@@ -130,8 +128,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   const viewerHasOrdinaryWarmup=ordinaryReserved.has(actor.playerId);
   const invites=challenges.docs
     .filter(d=>d.data().guestPlayerId===actor.playerId||d.data().challengerPlayerId===actor.playerId||
-     d.data().participantIds?.includes(actor.playerId)||actor.role==='ADMIN'&&d.data().pairingPolicy!==EXCLUSIVE_ORDINARY_WARMUP||
-     emperor&&d.data().mercenary===true&&d.data().status==='AWAITING_AUTHORIZATION')
+     d.data().participantIds?.includes(actor.playerId)||actor.role==='ADMIN'&&d.data().pairingPolicy!==EXCLUSIVE_ORDINARY_WARMUP)
     .map(d=>{
       const challenge=d.data();
       const {challengerPlayerId,guestPlayerId,status,participantIds,acceptedPlayerIds,cancellationPlayerIds,deadlineAt,matchId,formatIndex,option}=challenge;
@@ -139,8 +136,8 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       const playerChallenge=challenge.modelVersion===PLAYER_WARMUP_MODEL;
       const expired=playerChallenge&&['PENDING','AWAITING_AUTHORIZATION'].includes(status)&&
         (now>=(deadlineAt?.toMillis?.()??0)||!challengeOpen||!matchesAnnouncedWarmupTerms(event.warmupPolicy,challenge));
-      return {challengeId:d.id,challengerPlayerId,guestPlayerId,status:expired?'EXPIRED':projectWarmupChallengeStatus(challenge,actor.playerId),
-        participantIds:participantIds??[],acceptedPlayerIds:acceptedPlayerIds??[],cancellationPlayerIds:cancellationPlayerIds??[],
+      return {challengeId:d.id,challengerPlayerId,guestPlayerId,status:expired?'EXPIRED':status==='AWAITING_AUTHORIZATION'&&challenge.mercenary?'PENDING':projectWarmupChallengeStatus(challenge,actor.playerId),
+        participantIds:participantIds??[],acceptedPlayerIds:status==='AWAITING_AUTHORIZATION'&&challenge.mercenary?[challengerPlayerId]:acceptedPlayerIds??[],cancellationPlayerIds:cancellationPlayerIds??[],
         matchId:matchId??null,formatIndex:formatIndex??0,...(challenge.mercenary?{mercenary:true}:{}),
         option:playerChallenge&&typeof option?.label==='string'&&typeof option.format==='string'&&option.gameConfig?{label:option.label,format:option.format,gameConfig:option.gameConfig}:null,
         challengerName:name(challengerPlayerId),guestName:name(guestPlayerId),deadlineAt:iso(deadlineAt)};
@@ -206,7 +203,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       };
     });
   const mercenaryUsed=new Set<string>(challenges.docs.flatMap(d=>{
-    const row=d.data();return row.mercenary&&row.authorisedAt ? row.participantIds : [];
+    const row=d.data();return row.mercenary&&(row.agreedAt||row.authorisedAt) ? row.participantIds : [];
   }));
   const viewerHasFormalResult=mercenaryEnabled&&matches.some(match=>!match.mercenary&&match.scoringAct==='WARMUP'&&
     match.opponentKind!=='AI'&&match.officialWinningPlayerIds?.length&&match.participants.some(player=>player.playerId===actor.playerId));
@@ -253,7 +250,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     },
     warmup:{configured:!!event.warmupPolicy,pairingPolicy:versionedPairing?EXCLUSIVE_ORDINARY_WARMUP:null,viewerHasOrdinaryWarmup,mode:playerWarmups?event.warmupPolicy.mode:null,
       formats:playerWarmups?event.warmupPolicy.formats:[],challengeOpen,eligibleOpponents,
-      ...(mercenaryEnabled?{mercenaryOpponents,mercenaryCouncil:emperor}:{}),
+      ...(mercenaryEnabled?{mercenaryOpponents}:{}),
       schedule:event.warmupSchedule?{status:event.warmupSchedule.status,unpairedPlayerId:event.warmupSchedule.unpairedPlayerId??null}:null,aiDifficulty:event.warmupPolicy?.aiDifficulty??null,map:event.warmupPolicy?.gameConfig?.maps?.pool?.[0]??null,guestAcceptanceDeadlineAt:iso(event.warmupPolicy?.guestAcceptanceDeadlineAt),challenges:invites,eligibleGuests:eligibleGuestIds.map(id=>publicPlayer(id,players.get(id))),replacementGuests:actor.role==='ADMIN'?playersSnapshot.docs.filter(d=>d.data().membershipStatus==='ACTIVE').map(d=>publicPlayer(d.id,players.get(d.id))):[],isGuest:guests.docs.some(d=>d.id===actor.playerId)},
     pairingPlan:plan?{planId:event.currentMatchPlanId,status:plan.status,pairingMode:plan.planningConfig?.pairingMode??"ELO_BALANCED",sittingOutPlayerIds:plan.sittingOutPlayerIds??[],matches:(plan.matches??[]).map((m:any)=>({...m,participants:m.participants.map((p:any)=>({...p,...publicPlayer(p.playerId,players.get(p.playerId))}))}))}:null,
     finalisation,

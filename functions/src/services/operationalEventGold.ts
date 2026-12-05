@@ -157,17 +157,24 @@ export async function reconcileOperationalEventGold(eventId:string) {
         else{
           const {mercenaryPlayerId,assistedPlayerId}=match.mercenary;
           const authorization=(await tx.get(eventRef.collection('warmupChallenges').doc(terms.agreement.pairingRevision))).data();
+          const agreedAt=authorization?.agreedAt;
+          const agreementProof=agreedAt instanceof Timestamp
+            ? match.mercenary.agreedAt instanceof Timestamp&&agreedAt.isEqual(match.mercenary.agreedAt)&&
+              [mercenaryPlayerId,assistedPlayerId].every(id=>authorization?.acceptedAtByPlayer?.[id] instanceof Timestamp)
+              ? ['MUTUAL_CONSENT',agreedAt.toMillis()] : null
+            : authorization?.authorisedAt instanceof Timestamp&&authorization.authorisedBy===match.mercenary.authorisedBy
+              ? [authorization.authorisedBy,authorization.authorisedAt.toMillis()] : null;
           if(!balance.finalEventRewards||mercenaryPlayerId===assistedPlayerId||
             !authority.participants.includes(mercenaryPlayerId)||!authority.participants.includes(assistedPlayerId)||
-            !authorization?.authorisedAt||authorization.status!=='ACCEPTED'||!authorization.mercenary||
+            !agreementProof||authorization?.status!=='ACCEPTED'||!authorization.mercenary||
             authorization.matchId!==row.id||authorization.challengerPlayerId!==mercenaryPlayerId||
-            authorization.guestPlayerId!==assistedPlayerId||authorization.authorisedBy!==match.mercenary.authorisedBy||
+            authorization.guestPlayerId!==assistedPlayerId||
             authorization.economyTerms?.agreement?.digest!==terms.agreement.digest)continue;
           desired.push(...awards.filter(award=>award.playerId===assistedPlayerId),{
             key:eventGoldSlotKey(eventId,mercenaryPlayerId,'MERCENARY_SERVICE'),eventId,matchId:row.id,
             playerId:mercenaryPlayerId,component:'MERCENARY_SERVICE',gold:balance.finalEventRewards.mercenaryService,
             evidence:eventEconomyDigest([terms.agreement.digest,authority.sourceRevision,authorization.formalMatchId,
-              authorization.authorisedBy,authorization.authorisedAt.toMillis()]),
+              ...agreementProof]),
           });
         }
       } else if(terms.agreement.balance.fingerprint!==balance.fingerprint){

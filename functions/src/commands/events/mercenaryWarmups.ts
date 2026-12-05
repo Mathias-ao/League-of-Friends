@@ -32,17 +32,17 @@ async function formalWarmup(tx:Transaction,eventRef:DocumentReference,event:Data
 }
 
 const offers=(ref:DocumentReference)=>ref.collection('warmupChallenges').where('mercenary','==',true);
-function authorizationUsed(rows: readonly FirebaseFirestore.QueryDocumentSnapshot[],ids:readonly string[]) {
-  return rows.some(row=>row.data().authorisedAt instanceof Timestamp&&row.data().participantIds?.some((id:string)=>ids.includes(id)));
+function mercenaryMatchUsed(rows: readonly FirebaseFirestore.QueryDocumentSnapshot[],ids:readonly string[]) {
+  return rows.some(row=>(row.data().agreedAt instanceof Timestamp||row.data().authorisedAt instanceof Timestamp)&&row.data().participantIds?.some((id:string)=>ids.includes(id)));
 }
 
 export const manageMercenaryWarmup=onCall<{
-  eventId:string;action:'OFFER'|'CONSENT'|'DECLINE'|'AUTHORIZE';assistedPlayerId?:string;requestId?:string;challengeId?:string;
+  eventId:string;action:'OFFER'|'CONSENT'|'DECLINE';assistedPlayerId?:string;requestId?:string;challengeId?:string;
 }>(callableOptions,async request=>{
   const actor=await requireLeaguePlayer(request);
   const {eventId,action,assistedPlayerId,requestId,challengeId}=request.data;
   competitionId(eventId,'Event');
-  if(!['OFFER','CONSENT','DECLINE','AUTHORIZE'].includes(action))throw new HttpsError('invalid-argument','Choose a Mercenary action.');
+  if(!['OFFER','CONSENT','DECLINE'].includes(action))throw new HttpsError('invalid-argument','Choose a Mercenary action.');
   if(action==='OFFER'){
     competitionId(assistedPlayerId,'assisted Retainer');competitionId(requestId,'request');
     if(assistedPlayerId===actor.playerId)throw new HttpsError('invalid-argument','Choose another Retainer.');
@@ -55,21 +55,19 @@ export const manageMercenaryWarmup=onCall<{
       tx.get(ref),tx.get(invitation),tx.get(db.doc('leagueState/singleton')),checkActor(tx,actor),
     ]);
     const event=snapshot.data(),row=prior.data(),emperor=league.data()?.currentEmperorPlayerId;
-    if(action==='AUTHORIZE'&&actor.playerId!==emperor)throw new HttpsError('permission-denied','The current Emperor authorizes Mercenary Matches.');
     if(action==='OFFER'&&row){
       if(!row.mercenary||row.challengerPlayerId!==actor.playerId||row.guestPlayerId!==assistedPlayerId)
         throw new HttpsError('already-exists','This request already has different terms.');
       return {challengeId:id,status:row.status,matchId:row.matchId??null};
     }
     if(action!=='OFFER'){
-      if(!row?.mercenary||action!=='AUTHORIZE'&&!row.participantIds.includes(actor.playerId))
+      if(!row?.mercenary||!row.participantIds.includes(actor.playerId))
         throw new HttpsError('not-found','This Mercenary offer is unavailable.');
       if(action==='DECLINE'&&['PENDING','AWAITING_AUTHORIZATION'].includes(row.status)){
         tx.update(invitation,{status:'DECLINED',resolvedAt:Timestamp.now(),resolvedBy:actor.playerId});
         return {challengeId:id,status:'DECLINED',matchId:null};
       }
-      if(['ACCEPTED','CANCELLED','DECLINED','WITHDRAWN'].includes(row.status)||
-          action==='CONSENT'&&row.status==='AWAITING_AUTHORIZATION'){
+      if(['ACCEPTED','CANCELLED','DECLINED','WITHDRAWN'].includes(row.status)){
         return {challengeId:id,status:row.status,matchId:row.matchId??null};
       }
     }
@@ -82,8 +80,8 @@ export const manageMercenaryWarmup=onCall<{
     const [roster,reservations,related]=await Promise.all([
       readRoster(tx,ref,event.seasonId,ids),readOrdinaryReservations(tx,ref,ids),tx.get(offers(ref)),
     ]);
-    if(authorizationUsed(related.docs,ids)||reservations[1].exists||roster[1].hasSlot){
-      throw new HttpsError('failed-precondition','A Retainer already has a Warmup or has used their Mercenary authorization.');
+    if(mercenaryMatchUsed(related.docs,ids)||reservations[1].exists||roster[1].hasSlot){
+      throw new HttpsError('failed-precondition','A Retainer already has a Warmup or has used their Mercenary Battle allowance.');
     }
     const formal=await formalWarmup(tx,ref,event,ids[0],reservations[0].data());
     if(!formal||row&&row.formalMatchId!==formal.formalMatchId){
@@ -103,28 +101,23 @@ export const manageMercenaryWarmup=onCall<{
       return {challengeId:id,status:'PENDING',matchId:null};
     }
     const matchId=eventId+'-W-'+id;
-    if(action==='CONSENT'){
-      if(row!.status!=='PENDING'||ids[1]!==actor.playerId)throw new HttpsError('permission-denied','The assisted Retainer must consent.');
-      const economyTerms=operationalWarmupTerms({eventId,matchId,pairingId:id,emperorId:emperor??null,event,league:league.data(),
+    if(action!=='CONSENT'||ids[1]!==actor.playerId||!['PENDING','AWAITING_AUTHORIZATION'].includes(row!.status)||
+      !(row!.acceptedAtByPlayer?.[ids[0]] instanceof Timestamp)){
+      throw new HttpsError('permission-denied','The assisted Retainer must consent to the volunteer’s offer.');
+    }
+    const acceptedAtByPlayer={...row!.acceptedAtByPlayer,[ids[1]]:row!.acceptedAtByPlayer[ids[1]]??now};
+    const economyTerms=row!.status==='AWAITING_AUTHORIZATION'?row!.economyTerms as OperationalTerms|undefined:
+      operationalWarmupTerms({eventId,matchId,pairingId:id,emperorId:emperor??null,event,league:league.data(),
         ids,players:roster.map(entry=>entry.player)});
-      if(!economyTerms)throw unavailable();
-      tx.update(invitation,{status:'AWAITING_AUTHORIZATION',acceptedPlayerIds:ids,
-        acceptedAtByPlayer:{...row!.acceptedAtByPlayer,[ids[1]]:now},economyTerms});
-      return {challengeId:id,status:'AWAITING_AUTHORIZATION',matchId:null};
-    }
-    if(row!.status!=='AWAITING_AUTHORIZATION'||!ids.every(playerId=>row!.acceptedAtByPlayer?.[playerId] instanceof Timestamp)){
-      throw new HttpsError('failed-precondition','Both Retainers must consent before the Emperor can authorize play.');
-    }
-    const economyTerms=row!.economyTerms as OperationalTerms|undefined;
     if(economyTerms?.kind!=='ORDINARY_WARMUP'||economyTerms.policyFingerprint!==event.eventEconomyBalance.fingerprint||
       economyTerms.agreement.matchId!==matchId||economyTerms.agreement.pairingRevision!==id)
       throw new HttpsError('failed-precondition','The agreed Mercenary reward terms need to be renewed.');
-    const mercenary={...formal,mercenaryPlayerId:ids[0],assistedPlayerId:ids[1],authorisedBy:actor.playerId,authorisedAt:now};
+    const mercenary={...formal,mercenaryPlayerId:ids[0],assistedPlayerId:ids[1],agreedAt:now};
     tx.create(reservations[1].ref,{challengeId:id,matchId,createdAt:now});
-    writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,false,emperor,[],[ids[0]],{
+    writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,false,economyTerms.agreement.emperorPlayerId,[],[ids[0]],{
       id,mode:row!.mode,option:row!.option,participants:row!.participants,chooserPlayerId:ids[1],completionGold:0,economyTerms,mercenary,
     });
-    tx.update(invitation,{status:'ACCEPTED',matchId,authorisedBy:actor.playerId,authorisedAt:now,resolvedAt:now});
+    tx.update(invitation,{status:'ACCEPTED',matchId,acceptedPlayerIds:ids,acceptedAtByPlayer,economyTerms,agreedAt:now,resolvedAt:now});
     for(const other of related.docs){
       const competing=other.data();
       if(other.id!==id&&['PENDING','AWAITING_AUTHORIZATION'].includes(competing.status)&&

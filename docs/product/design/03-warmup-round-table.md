@@ -60,11 +60,11 @@ Ordinary Warmups pay participation by outcome. An ordinary 1v1 victory uses the 
 
 A willing, available Retainer who involuntarily loses their ordinary opportunity can receive one Bye after replacement options are exhausted. Withdrawal, refusal, disabled Warmups or an otherwise completed ordinary Warmup disqualify the Bye.
 
-After a genuine formal Warmup is complete, the Retainer may offer Mercenary service to a Retainer without an ordinary pairing. The offer uses the Event’s announced 1v1 Warmup settings. Both Retainers consent through private Round Table correspondence. The Emperor authorizes play through the Council. Each Retainer can be part of at most one authorized Mercenary Battle per Event, including an authorization later cancelled before play. Refusing an offer does not use this allowance.
+After a genuine formal Warmup is complete, the Retainer may offer Mercenary service to a Retainer without an ordinary pairing. The offer uses the Event’s announced 1v1 Warmup settings. Mutual consent through private Round Table correspondence establishes the Battle automatically. Each Retainer can be part of at most one agreed Mercenary Battle per Event, including a Battle later cancelled before play. Refusing an offer does not use this allowance.
 
 Completed service earns the fixed payment while the assisted Retainer retains applicable ordinary rewards. A Mercenary who lost their formal Warmup may improve the existing best-Warmup result through an eligible victory within the existing scoring cap. A formal victor keeps their original result. If the formal result is corrected, reassess the points against the corrected result. Streak rewards remain independent.
 
-The existing invitation retains the parties, agreed settings, consent and authorization. The Battle binds the formal result evidence, frozen reward terms and actual encounter. Refusal and cancellation are administrative history.
+The existing invitation retains the parties, agreed settings, consent and agreement. The Battle binds the formal result evidence, frozen reward terms and actual encounter. Refusal and cancellation are administrative history.
 
 The [Gold Economy design](05-gold-economy.md#winning-streak-eligibility) defines which Battles count toward individual streaks.
 
