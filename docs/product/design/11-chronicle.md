@@ -1,24 +1,498 @@
-# 11 — Chronicle
+# 11 — Age of Friends: The Living Chronicle
+## Authoritative V1 Product Design Specification
 
-*Design Library · Edition 0.2 · Working draft*
+**Status:** Owner-approved product design  
+**Date:** 6 December 2026  
+**Scope:** Retainer admission and First Inscription, personal Chronicle book, historical composition, Event and pair history, player reflections, exceptional judgments, merit recognition, publication and cross-system integration  
+**Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
-## Purpose
-Living historical memory: meaningful stories of Battles, achievements and evolving relationships. An illuminated manuscript, not a dashboard or activity feed.
+This specification replaces the earlier Chronicle preservation draft and conflicting Chronicle product proposals. It consolidates the owner-approved Living Chronicle design, including the final decisions on the First Inscription, team-Battle coherence, optional merit testimony, Event-wide invitation limits without cooldowns, and High Treason. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding unless explicitly superseded below. Literary examples are illustrative, not claims about actual players or approved gameplay measurements. Numerical merit/source-method thresholds and technical integration require validation. This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
 
-## Personal book
-Authenticated player's personal book; Personal Leaf for authoritative earned-achievement collection and selected records; relationship leaves for individual histories; unwritten leaves for undeveloped histories. Bookmarks identify people, not relationship state.
+---
 
-## Historical writing
-One pair × canonical Battle is the normal historical unit; Games and incidents can contribute. Quiet shared Battles deserve restrained factual entries; significant qualified developments justify richer writing. Distinguish Battle facts, pre-Battle history, current authorized relationship state. Never project current state backwards. Repetition language requires independent prior Battles.
+## 1. Purpose and creative identity
 
-## Player perspectives
-Rare optional source-linked invitations; meaningfully enrich story and clarify Rivalry/Hostility. Different players can remember an encounter differently. Author-attributed accounts cannot prove other intentions, unobserved actions or mutual feelings. No routine survey or penalty for silence/decline.
+Statistics describe what a Retainer accomplished; Personality describes how they tend to wage war; Reputation describes what they become renowned for; Relationships describe what has developed between Retainers. The Chronicle tells the history through which they became those things.
 
-## Visual identity
-Parchment, restrained ornament, epigraphs, bookmarks, subtle ink reveals only for newly seen history; reduced motion and privacy.
+The approved direction is the **Living Chronicle**: the factual discipline of historical annals, personal continuity and contrasting fortunes, with the grandeur of a heroic saga reserved for truly exceptional events.
 
-## Boundaries
-Not a public accusation mechanism, automatic award engine, statistics transcript or official-result substitute. FFA Reckoning is separate; Imperial Verdict must not become a competing Chronicle.
+Every eligible Battle may become history. Not every Battle deserves a story, and not every story requires a victory. A weaker player who repeatedly loses, resists, helps others and occasionally reverses their fortunes should have a manuscript as engaging as that of the strongest player.
 
-## Sources
-S08, S13, S14, S15 in [source index](../SOURCE-INDEX.md).
+The Chronicle is an illuminated personal manuscript, not a dashboard, activity feed, post-match questionnaire, score or competitive ranking. It should evoke a thoughtful imperial chronicler: accessible medieval character, restrained third-person narration, precise attribution, warmth and occasional dry humour about circumstances rather than ridicule of players. Avoid generic fantasy filler, invented emotions, moral verdicts and perpetual heroic exaggeration.
+
+V1 uses deterministic reusable literary structures, not runtime LLM generation, bespoke writing for each Battle or a manually maintained narrative catalogue for each Event.
+
+---
+
+## 2. System boundaries and explicit supersessions
+
+| System | Chronicle consumes | Chronicle contributes |
+|---|---|---|
+| Statistics | Qualified observations, coverage, comparisons | Historical presentation; no new measurements from opinions |
+| Personality | Qualified measured tendencies and earned traditions, when authorized | Separate self-declared First Inscription, not measured progression |
+| Reputation | Independently qualified career deeds and authorized standing | Attributed contextual testimony about deeds; no direct renown units |
+| Relationships | Directed deeds, prior encounters, authorized official states | Structured source-linked interpretations and exceptional victim judgments under existing evaluator rules |
+| Achievements, awards and honours | Qualified entitlements, milestones, records and dated succession | Optional independent merit corroboration, not an entitlement |
+| Event / Round Table / Mercenary | Canonical identity, actual participation, choices, agreed service and outcomes | Coherent historical account; no new scoring, consent or Gold authority |
+| Reckoning | Accepted FFA elimination attribution and result revisions | Personal meaning distinct from official attribution; no duplicate adjudication |
+| War Room | Authorized revelation and existing eligibility contracts | Qualified historical incident context for separately approved challenges |
+| Hero News / Imperial Verdict | Event theme and official conclusions respectively | Complementary personal history; no competing official result |
+
+### Superseded designs
+
+- Replace the three-subsequently-eligible-Battle ordinary invitation cooldown in [10 — Relationships](10-relationships.md) §14.2 and earlier invitation selector/test assumptions. No time/Battle cooldown applies; §10 below governs Event-wide selection. Preserve exact authority, binding, correction and privacy protections.
+- Normally retain one invitation per respondent per Battle; distinct strict exceptional judgments may exceptionally share a Battle, within the absolute Event limit. Do not retain a hard one-per-Battle constraint that would prevent those approved judgments.
+- Extend strict Treachery with High Treason as a specialization, not a new independent scoring route. Preserve Relationship §15 mechanics.
+- [08 — Personality](08-personality.md) remains gameplay-measured. The approved First Inscription introduces separate declared preferences, not initial measured values, earned traditions or progression.
+- For Aggression and Defence distinctions, optional contextual corroboration is the approved policy. Supersede any draft test-only compulsory peer acknowledgment requirement (e.g. #217); preserve the fixed V1 honours catalogue and independent qualification. No new award or numerical threshold is approved here.
+- Preserve SOC-060–088 (and applicable earlier SOC decisions), with only the explicit invitation selection and exceptional classification amendments above. SOC-089 public correction-history expansion remains deferred.
+
+These are binding cross-system product amendments, not authorization to edit other specifications or code in this documentation assignment.
+
+---
+
+## 3. First Inscription and admission
+
+### 3.1 Journey
+
+On first admission to AoF, after account creation and valid league membership, present the Retainer with their personal Chronicle and the mandatory one-time **Retainer's First Inscription**. The book remains locked until completion. Complete this ceremonial onboarding before proceeding to normal league exploration and entering the current Season. Essential account controls, sign-out, accessibility and recovery remain available. Save incomplete progress so a Retainer can resume without restarting.
+
+Require one answer to each prompt; uncertainty or no settled preference is a valid answer. No recurring questionnaire on later Season admission. Existing members without an inscription require an appropriate one-time onboarding path that preserves their existing history; never fabricate a historical admission answer or reset valid gameplay.
+
+### 3.2 Initial questionnaire catalogue
+
+Use six short structured prompts. Wording and grammatical realization may be polished during testing without changing the meanings.
+
+| Prompt | Initial answer meanings |
+|---|---|
+| When a new campaign begins, where do your priorities lie? | Prosperity first; balanced preparation; military initiative; depends on circumstances |
+| When opportunity presents itself beyond your settlements, how do you proceed? | Secure existing holdings; advance on favourable opportunity; early/daring commitment; no settled approach |
+| When choosing your forces, what appeals to you most? | Familiar proven armies; adapt familiar foundation; experiment with armies/strategies; no particular preference |
+| How do you prefer to establish your domain? | Concentrated defensible heartland; gradual expansion; distributed settlements/new resources; depends on battlefield |
+| How acquainted are you with the art of war? | Still learning; experienced but learning; experienced commander; let deeds answer |
+| What draws you most to the field? | Prosperous domain; worthy opposition; fellowship; unusual encounters; enjoyment among friends; no settled preference |
+
+The first four map to the declared Prosperous–Militarist, Cautious–Daring, Traditionalist–Innovator and Settler–Expansionist dimensions respectively. The last two enrich the introductory narrative only. Do not expose mechanical mappings or scores during onboarding. An uncertain answer is not a measured midpoint.
+
+### 3.3 Declared versus measured identity
+
+The selected model is **declared Personality**, separate from measured Personality. Store the original versioned self-description and compose the Personal Leaf's opening passage deterministically. Treat it as a dated, attributed declaration, not a proven trait, skill rating or editable strategy setting.
+
+Example: “Upon admission to the Empire, Aldric professed a preference for prosperity, secure settlements and familiar armies. Of the field, he spoke most fondly of fellowship. What follows shall be written by his deeds.”
+
+The original inscription is retained historically. Do not repeatedly solicit changed answers or rewrite the declaration when measured tendencies evolve. Genuine data-error corrections follow appropriate authority; no ordinary re-roll.
+
+Measured Personality and earned identity continue to develop independently under 08. The inscription gives no progression, rating, Reputation, Relationship, tradition, honour, Gold, Season Points or War Room eligibility. No measured-slider disclosure before authorized revelation. Later, with sufficiently mature qualified evidence and authorized access, the Personal Leaf may contrast declared preferences with actual tendencies, or note their consistency. No automatic moral inference or judgment of inconsistency.
+
+---
+
+## 4. Shared evidence and historical measurement principles
+
+### 4.1 Canonical evidence
+
+The normal independent historical unit is one authenticated owner × counterpart × canonical Battle entry. A Battle may contain several Games; each may contain several recorded incidents. Duplicate POVs, uploads and revisions do not multiply entries or independent encounters.
+
+Use the current accepted Event/Match/plan/Game chronology, original source revisions, Retainer and slot mappings, authority, mode, association, coverage and existing admission gates. Never use upload or response arrival order as gameplay chronology. Retain the first shared eligible Battle even where no personal interaction is established. Every eligible shared Battle has a restrained factual ledger entry, including quiet Battles; repeated co-presence alone does not warrant expanded narrative or Relationship effects.
+
+### 4.2 Claim discipline
+
+| Claim class | Permitted language |
+|---|---|
+| Observed fact | What the admitted source actually establishes |
+| Bounded inference | Qualified inferred pressure, engagement, commitment or spatial context, with honest language |
+| Confirmed outcome | Current accepted result, attribution, verified execution or entitlement within its exact scope |
+| Attributed testimony | What the identified author recalls, recognizes or judges; not omniscient fact |
+| Historical comparison | Earlier independently qualified facts, applicable scope and genuine chronological order |
+
+Recorded requests are not completed production, building construction, executed combat, damage or successful rescue. Tribute orders are not delivery; movement near an ally is not assistance. Declared stance is not effective alliance; reciprocal declarations alone are not trust. Common-target participation does not prove a conspiracy, coordinated success or material help. A verified winner does not prove victory method. Accepted elimination attribution does not necessarily establish a literal killing blow. Suppress declaration-knowledge-interrupted details from prose under the existing source policy.
+
+Missing evidence is not zero, innocence, guilt or evidence of the opposite tendency. Unknown alignments, effects or responsibility remain unknown. Do not use prose or testimony to fill missing objective proof.
+
+### 4.3 Historical time scopes
+
+- **Before the Battle:** independent earlier qualified history only.
+- **Within the Battle:** applicable source-current facts, alignment, incidents and accepted outcomes.
+- **Current authorized standing:** official current state for epigraph/current context only; historical milestones may be separately annotated at their actual historical dates after authorized revelation.
+
+Never project present standing, rating or interpretation backwards. Preserve historical declarations and real testimony dates. A late binding judgment applies to its original incident only through the authoritative evaluator, not by falsifying its submission date.
+
+---
+
+## 5. Narrative composition
+
+### 5.1 Editorial significance
+
+| Category | Normal treatment |
+|---|---|
+| Ordinary | One restrained factual sentence |
+| Noteworthy | One to three sentences about an actual notable circumstance |
+| Historical development | Two to four sentences, usually one historical callback |
+| Turning point | Distinctive but restrained treatment of a truly exceptional event; sufficient space for essential facts and judgment |
+
+These categories govern editorial presentation, not scores, awards or progression. Ordinary entries should dominate naturally; no quotas or random selection.
+
+Filter claims for authorization **before** selection. Prioritize exceptional incidents, genuine reversal/contradiction, first meaningful interaction/development, substantive directed competition/pressure/assistance, deliberate choice and ordinary facts, in that general order. After revelation, authorized meaningful credited movement, first reciprocity and stage crossings may contribute. Do not use hidden scores, thresholds or progression to select pre-revelation prose, length or decoration.
+
+Use one principal narrative family and normally one supporting detail or callback; retain all distinct essential facts within the same entry. Attributed reflection is attached separately to its own incident. Capped genuine conduct remains narratable without implying credited progression. Do not repeat several facets of the same deed as separate achievements.
+
+### 5.2 Initial narrative families
+
+Each family requires the applicable current source/authority and opportunity gates; examples are not new evidence admission methods. “Prior” means independent earlier canonical Battle, not another Game/POV.
+
+| ID | Family and minimum narrative predicate | Nearest misleading alternative to exclude |
+|---|---|---|
+| N01 | First shared Battle; first meaningful direct interaction only when separately established | Co-presence = direct relationship |
+| N02 | Completed deliberate challenge/choice of opponent | Unplayed, cancelled or refused invitation |
+| N03 | Qualified stronger opposition, streak context or verified voluntary disadvantage, correctly scoped at the time | Assumed skill, applied handicap or helplessness |
+| N04 | Substantial attributable active resistance, even in defeat | Duration, passive survival or being targeted |
+| N05 | Directed contest and independently established counterplay | Assigning both sides the same actor evidence |
+| N06 | Renewed deliberately chosen contest after earlier completed choice | Mere roster coincidence |
+| N07 | Unequal fortunes / accepted qualifying repeated competitive results | Team outcomes treated as personal duels |
+| N08 | Actual reversal, first relevant victory or broken qualifying streak | Unsupported comeback within a Game |
+| N09 | Substantive directed economic pressure | Inferred kills, destruction or automatic Hostility |
+| N10 | Renewed pressure with independent prior vulnerability/context | Ordinary repeated raid automatically exceptional |
+| N11 | Distinctive concentration against a specific Retainer with relevant alternatives and coverage | Roster size alone, normal flank or routine 1v1 focus |
+| N12 | Accepted attributable Reckoning elimination | Self-asserted or unverified king killing |
+| N13 | Attributable directed protective intervention with actual beneficiary and earlier threat/need | Shared team, nearby forces or presumed rescue |
+| N14 | Completed voluntary mutually agreed Mercenary service after the helper's genuine formal Warmup | Unfulfilled offer, payment alone or cancelled service |
+| N15 | Former competition followed by genuinely directed help | Changing team assignment alone |
+| N16 | Earlier cooperation followed by independently distinctive antagonism | Ordinary former-ally opposition automatically a breach |
+| N17 | Directed help after earlier antagonism | Automatic forgiveness, reconciliation or reverse weakening |
+| N18 | Strict rupture, hostile aftermath, king loss, responsibility and binding victim judgment | Stance change or ordinary elimination labeled Treachery |
+
+N18 includes the High Treason specialization. Factual source-qualified stance declarations, reciprocal declarations, common-target participation, material requests, ordinary withdrawal and subsequent attributable opposition remain available as bounded supporting templates under existing source rules. No unsupported effect or intent.
+
+Contextual modifiers include qualified underdog victory, winning streak, historical military commitment/variation, forward placement, relevant independently qualified achievement, first assistance or reciprocity, and authorized historical milestone. None establishes a new mechanical contribution. Defer spectacular escapes, actual conversion, completed destruction or rescue unless independently proven.
+
+### 5.3 Shared Battle and Event thread
+
+Each pair entry draws on shared canonical Battle context: actual Event title, Battle phase, format, admitted participants, alignment per relevant Game/incident, and accepted result. Reuse this common framing without creating duplicate mechanical records or a new authoritative Event chronicle.
+
+| Circumstance | Treatment |
+|---|---|
+| Fixed 4v4 or other team format | Identify actual fellow combatants and opposing hosts; attribute victory/defeat to the side |
+| Direct interaction in team play | Describe only attributable actor→counterpart conduct |
+| Multiple Games | Synthesize one pair-Battle account; respect changed alignments and outcomes, do not flatten them |
+| No significant directed deed | Concise shared team-Battle history |
+| Dynamic diplomacy | Describe only qualified effective alignment at relevant historical moment; distinguish from requests |
+| FFA / Regicide | Appropriate contest/king-survival framing without assuming cooperation or responsibility |
+
+For the planned Lombardi 4v4, if eight admitted Retainers actually fought beneath two banners, that shared phrase, Event title and accepted outcome unify the individual leaves. Example for a teammate: “At Lombardi, Edmund fought beneath the same banner as Aldric. When substantial pressure was directed towards Aldric's settlements, Edmund committed aid to their defence. Their banner ultimately prevailed.” Example for an opposing Retainer without direct interaction: “William fought beneath the opposing banner at Lombardi, where Aldric's side prevailed.” Both are hypothetical.
+
+Reusable format grammar (1v1 contest; 2v2 companies; 3v3 hosts; 4v4 two banners; FFA field of competing Retainers; Mercenary service; Regicide contest for survival of kings) must follow actual admitted facts, not planned format alone. An existing optional owner-authored Event introduction/title can provide atmosphere; do not require new per-Event maintenance. Hero News may manually tell the larger thematic story, separate from the automated Chronicle and Imperial Verdict. News does not become mechanical evidence or authorize stronger historical claims.
+
+---
+
+## 6. Historical memory and literary variation
+
+Derive compact historical context from the existing authority and read model: first shared Battle, first qualified interaction by family/direction, prior accepted competitive results/streaks, completed chosen contests, actual directed competition/assistance/antagonism, exceptional incidents, authorized milestones and previously used narrative families. Do not introduce a second history ledger.
+
+Repetition language requires relevant earlier independent Battles. Mutual quarrel requires prior independently reciprocity-eligible hostile actions from both directions; do not infer mutual hostility from one victim. Career renown-style callbacks require at least two prior distinct Battles of the relevant visible deeds; do not select actor framing arbitrarily in symmetric contests. Before revelation refer to visible history only.
+
+Use deterministic variant selection stable for unchanged facts, authority and prose version. Avoid recent identical openings where alternatives exist; avoid consecutive unchanged callbacks and repeated generic flourishes. Initial editorial calibration estimates: three to five variants per principal family (roughly 60–80 total), 20–30 callbacks, 15–20 contrasts/closings, 20–30 epigraphs, 10–12 reusable marginal motifs. First/third/fifth/tenth applicable streak points are candidate literary anchors, not scoring or additional invitation triggers. Avoid an identical opening within the last five entries where a meaningful alternative exists. These are calibration guides, not quotas, and never suppress a genuine new fact. Safe factual fallback when richer composition lacks evidence.
+
+Illustrative longitudinal arc (not a required distribution): first opposition → chosen stronger opponent → third eligible loss and possible reflection → active resistance → first same-side encounter → actual directed help → first relevant victory → voluntary service in another's aid → serious antagonism contrasting earlier cooperation → strict rupture and attributed judgment → later directed help → renewed contest. Many ordinary entries between these occasions. Later reconciliation does not erase historical betrayal. No guaranteed relationship stage follows merely from the passage of time.
+
+---
+
+## 7. Event history integration
+
+### 7.1 Round Table and Mercenary service
+
+Consume completed deliberate choices, accepted actual results, contemporaneously qualified rating comparisons, winning streaks, verified applied disadvantage and service completion. Never infer a played contest from a challenge offer, acceptance, cancellation or refusal. Purchasing a handicap alone does not establish actual applied disadvantage or a deed.
+
+Retain the approved Mercenary contract: genuine own formal Warmup first, voluntary mutual consent, frozen terms, authoritative assisted Battle, reservation/caps, and completion. Preserve existing Gold and participation protections; prior legitimate Council records remain valid accounting inputs. Narrative, gratitude and decline of reflection do not change payment or rewards.
+
+Repeated deliberate contests, third qualifying defeat, unexpected service by a recurring opponent and unusually meaningful assistance are valuable contexts. Ordinary warmups and routine team assistance do not trigger questions merely by occurring.
+
+### 7.2 Main Events, FFA and Reckoning
+
+Use accepted FFA elimination attribution and official outcomes once, including relevant repeated personal eliminations, reversals, qualifying sole victory and actual Emperor participation. Preserve directional attribution and independent qualification; do not call a coalition victory a sole victory, or a sole victory necessarily unaided.
+
+Use qualified effective cooperation, distinct targeted pressure, temporary alignment, former cooperation followed by antagonism and strict betrayal where actually established. A common target is not an alliance or Bond by itself. Accepted Reckoning attribution may support strict king-loss responsibility only through the existing strict resolver.
+
+Reckoning remains the authority for official FFA elimination testimony, result, bounty and associated scoring. Do not ask again who eliminated a player or who deserves Gold. A Chronicle reflection is optional personal interpretation of a linked incident, not another Reckoning or a way to amend official results. Preserve applicable existing Reckoning testimony cutoffs; Chronicle late judgment rules do not extend them.
+
+---
+
+## 8. Player reflection catalogue
+
+Seven literary question types, one shared structured invitation service. High Treason specializes the Treachery judgment rather than duplicating it. Merit types may require a narrow explicit extension of the existing structured contract; no parallel questionnaire or new score engine. First Inscription is separate from historical reflections.
+
+All questions require actual current source-linked context, correct respondent and relevant incident. Use natural non-leading copy; describe what is established and invite the author's perspective. Include uncertain, defer and decline options; compatible choices where approved. Preserve the existing source-supported automatic interpretation independently of response.
+
+| ID / literary title | Narrow trigger and respondent | Permitted answer meaning and destination |
+|---|---|---|
+| Q01 — The Measure of an Opponent | Third consecutive qualifying independent Battle defeat against the same counterpart, actual defeated Retainer; do not repeat for every further loss in the same uninterrupted streak | Explicit superior-skill acknowledgment opens protected Rivalry regression gate; equal / may surpass / uncertain are literary only, not weakening |
+| Q02 — A Deed of Fellowship | Substantial independently attributed assistance/service under demanding need or significant historical contrast; actual beneficiary; no routine team or service survey | Particularly important help, welcome/unexpected fellowship, ordinary/practical cooperation, uncertain; historical testimony and qualified assistance clarification, possible relevant merit corroboration |
+| Q03 — The Nature of the Contest | Significant independently supported situated competitive or distinctive antagonistic conduct experienced by respondent; historical contrast may enrich context but not substitute for evidence | Worthy contest, experienced personal antagonism, both, ordinary course, uncertain; R2/H2 only under applicable independent gates |
+| Q04 — The Broken Alliance | Complete strict objective Treachery prerequisites apart from judgment; actual victim | Fair game or explicit betrayal, mutually exclusive; withhold judgment; exceptional transition only on qualified binding betrayal |
+| Q05 — The Weight of Opposition | Exceptionally demanding independently attributed military pressure/participation meeting narrow merit-candidate predicate; independently affected opponent | Exceptional/formidable opposition, noteworthy, ordinary, uncertain; attributed historical recognition and optional Aggression corroboration, not automatic Hostility/Cruelty |
+| Q06 — The Strength of Resistance | Exceptional independently attributed resistance or defensive intervention with appropriate opportunity/threat; actual opposing attacker or beneficiary with relevant independent perspective | Exceptional defence, noteworthy resistance/help, ordinary, uncertain; optional Defence corroboration, not proof of executed effect |
+| Q07 — The Fallen Crown | Q04 objective prerequisites plus historically recognized participating Emperor as actual victim | Fair game or explicit judgment of High Treason, mutually exclusive; withhold judgment; same strict exceptional effect once |
+
+Q01 applies to genuine applicable same-counterpart competitive losses, not every Game in a series, team defeat against every opposing Retainer, or merely lower rating. Third-loss selector precision against existing canonical outcomes is an implementation/calibration requirement.
+
+Q02 may describe protective intervention in 4v4, exceptional Mercenary service, help from a recurring opponent, assistance after antagonism or FFA cooperation. The actual assistance must qualify independently. Q03 may describe a significant breach of prior fellowship or distinct FFA concentration without alleging intention, conspiracy or strict Treachery.
+
+Sample prompts: “Thrice has victory eluded you against Edmund. Do you still reckon yourself his equal, or has he demonstrated the greater command of the field?” “How would you have the assistance he offered you that day remembered?” “How do you regard the nature of the encounter?” “How considerable was the opposition he presented to you that day?” “How would you regard the defence he mounted?” “Was this the accepted course of the contest, or a betrayal of the alliance that preceded it?”
+
+Merit wording must not suggest a medal will be granted or require endorsement of an accusation. Ask a single meaningful question, not several unrelated prompts bundled into a form.
+
+---
+
+## 9. Cross-system interpretation and honour recognition
+
+### 9.1 Relationship effects
+
+Preserve the independent directed tracks, source-supported default progression, overlap rules, reciprocity, regression, caps and single historical evaluator of 10.
+
+- Q01: one independently qualified explicit skill-superiority acknowledgment is sufficient for the applicable pair gate protecting stage III Rivalry; no reciprocal answer required. Opening the gate is not weakening, and later rating changes do not relock it. Actual regression requires separately qualifying weakening.
+- Q02: corroborates an independently qualified assistance interpretation only. No standalone gratitude units, reverse Bond, reverse Hostility weakening or automatic reciprocity. Ordinary appraisal cannot erase the helper's established deed.
+- Q03 worthy contest: qualify/clarify author's Rivalry on independently supported own competitive conduct, within R2 grades/overlap. Experienced antagonism: H2 total 0.5 author→counterpart Hostility when distinctive source context is independently supported; not additive to stronger same-incident effect in that direction. Both may qualify independently; neither cancels the other track.
+- Chronicle-based ordinary reciprocity requires explicit relevant Relationship meaning plus independently qualifying own conduct by the respondent in the SAME linked Battle. Testimony, victim status, received aid and attributed elimination alone do not supply reciprocity.
+- Serious independently qualifying antagonism may weaken the actor's established Bond under B4; being betrayed does not automatically weaken the victim's Bond. Directed help may independently reconcile the helper's Hostility under H3; receiving help does not.
+- Q04/Q07: only the binding actual victim judgment combined with full strict proof activates the exceptional effect in §11. Fair game has no exceptional effect; independently qualified ordinary competition remains possible.
+- Uncertain, silence, decline and free-text notes carry no automatic progression or penalty. Two authors may remember the same incident differently. Neither overrides the other.
+
+### 9.2 Reputation and Personality
+
+Gallantry may share evidence of formidable opposition or determined resistance; Cruelty may share independently qualified pressure context; Chivalry may share protective intervention or completed service. Reflections enrich the historical interpretation of these actual deeds, not direct renown units or proof of a moral intention. Maintain the independent permanent career tracks and admission rules of [09 — Reputation](09-reputation.md). The First Inscription is the only declared-identity input; ordinary reflections do not change measured Personality.
+
+### 9.3 Achievements, awards and honours
+
+Retain the approved fixed V1 catalogue and independently authoritative award evaluator. The Chronicle remembers genuinely earned achievements, record/PB milestones, distinctions, epithet status, trophy possession and valid dated succession. Selection of narrative, Event spotlight or player appreciation does not create an entitlement. Preserve established distinctions between upgradable, transferable, revocable and permanent recognition.
+
+| Selected V1 honour | Reflection contribution |
+|---|---|
+| Fast Castle trophy, Wonder trophy | None required; existing independent qualification and transfer rules |
+| the Unbroken, Master of the Three Schools | None required; independent entitlement rules |
+| FFA sole-victory, Boomer, Explorer, Gold distinctions | None required; independent category-specific evidence |
+| Aggression distinction | Q05 optional independent opponent corroboration |
+| Defence distinction | Q06 or relevant Q02 optional independent opponent/beneficiary corroboration |
+
+Approve optional contextual acknowledgment, not universal compulsory peer approval. The source-qualified deed must satisfy its own rare merit predicate; the author must have relevant independent experience. No self-award, popularity poll, blanket veto or auto-medal from positive testimony. A particular claim of having been independently recognized requires the corresponding testimony; a claim of successful material effect requires separate objective proof. Silence/refusal/ordinary appraisal does not block otherwise independently qualified merit or erase conduct. Where effect proof is unavailable the stronger claim remains Pending/unsupported. Do not use player recollection to supply literal damage, rescue, resource receipt, exploration or victory method.
+
+The earlier draft #217 test adapter's compulsory acknowledgment assumption is superseded; exact Aggression/Defence method, threshold, scope and calibration remain outstanding. Preserve the existing 37 achievement families/148 tier calibration positions, 26 record definitions and selected ten honours without expanding them. No new award threshold or production grant is approved here.
+
+---
+
+## 10. Invitation selection, submission and correction
+
+### 10.1 Final rarity policy
+
+The independent scope is respondent × complete canonical Event, including formal Warmups, Mercenary Battles and Main Event; relevant Reckoning context belongs to that same Event. **No ordinary cooldown.** Narrow consistent qualification, not waiting periods or random suppression, creates rarity.
+
+| Rule | Approved policy |
+|---|---|
+| Typical Event | Zero or one invitation |
+| Particularly eventful Event | Two only for independently compelling circumstances |
+| Extraordinary Event | Three only for extraordinary circumstances |
+| Absolute maximum | Three invitations per Retainer per entire Event |
+| Per-Battle | Normally one; multiple distinct strict exceptional judgments permitted when necessary, still inside Event cap |
+| First Inscription | Separate one-time mandatory admission; not counted |
+| Declined/expired/withdrawn/retried invitations | Do not replenish a consumed slot or issue a replacement |
+| Ordinary qualification | Deterministic, narrow, evidence-linked; no probability, cooldown or hidden-stage proximity |
+
+Evaluate candidates consistently as authoritative evidence becomes available. Deduplicate overlapping representations of one incident and reuse a structured response where its explicit meaning actually satisfies multiple independent contracts. No duplicate question for a Treachery/High Treason label, merit and Relationship interpretation of the same deed, or Reckoning facts already obtained. Distinct relevant meanings must not be inferred from unrelated answers.
+
+### 10.2 Priority and timing
+
+Selection priority:
+
+1. High Treason and strict Treachery binding victim judgments.
+2. Exceptional military merit and extraordinary fellowship.
+3. Major historical development, distinctive personal conflict or historical contradiction.
+4. Other narrowly qualified meaningful reflection, including superior skill.
+
+Use stable deterministic precedence within a class, based on qualifying significance and canonical incident order/identity rather than upload order. Normally select ordinary offers after relevant Event history has settled, not exhaust the allowance during Warmups. A second offer must have its own compelling basis; a third is reserved for extraordinary circumstances. There is no target fill rate and no random suppression of otherwise identical qualification. Separate factual capture from invitation admission.
+
+The absolute cap takes precedence if more than three strict incidents qualify for the same respondent: retain all source-linked factual incidents and uninvited candidates, prioritize exceptional judgments, and do not invent a judgment or issue a fourth question, including through another Event's allowance. An unasked strict incident stays unadjudicated. Distinct same-Battle exceptional judgments are allowed only within the cap. No ordinary cap reset upon correction.
+
+Implementations must explicitly demonstrate deterministic handling of late recordings, pending qualifications and corrected/reopened Events: preserve consumed slots and immutable bindings, prioritize available strict cases before discretionary invitations, and do not silently discard late evidence or bypass the cap. Exact closure/settlement timing, deterministic within-priority tie details and reservation strategy are technical design/calibration responsibilities, not permission to change rarity policy. A late qualifying incident cannot displace an already issued binding invitation by inventing a replacement slot.
+
+### 10.3 Interaction and transaction safeguards
+
+Use a quiet feather/reflection affordance at the incident and the existing optional authorized plum dispatch for an offered/deferred invitation. Present contextual factual wording, structured choices, then separate review and explicit binding confirmation. Explain attribution, applicable publication/consent and genuine-error correction before save. Do not advertise mechanical outcomes or pressure the player to optimize scores.
+
+Permit “Not now”, “Leave unwritten” and uncertainty. Optional raw notes remain private and non-scoring; no inference from free text. Multiple compatible choices resolve independently; contradictory betrayed/fair-game choices are prohibited. No compulsory historical questionnaire or interruption during play. Unanswered strict offers remain pending indefinitely and private; decline/silence is not a fair-game judgment.
+
+Retain exact source, incident, respondent, counterpart, authority/policy revision and applicable active Season binding, authenticated owner transaction protections, immutable submission and stable slot identity. Prevent duplicate issuance/submission on retry, concurrent requests, stale state, source supersession, account/Season changes or reconnect. No additional invitation for an already consumed slot. Bind correction to original author and original incident.
+
+Genuine original error or material original misunderstanding requires impartial uninvolved authorized review and original-author resubmission; later changed opinion is insufficient. Apply late qualified or corrected judgments at the original incident position with real submission/audit dates. Reevaluate pending choices when new evidence arrives. Preserve all independent automatic progression and official Event decisions.
+
+---
+
+## 11. Betrayal, Treachery and High Treason
+
+### 11.1 Four historical distinctions
+
+| Circumstance | Chronicle and mechanical treatment |
+|---|---|
+| Ordinary diplomatic change | Factual qualified history; no automatic hostility or question |
+| Significant breach of fellowship / experienced betrayal | Q03 where independent distinctive context qualifies; attributed personal experience, R2/H2 and B4 only under their own respective conditions |
+| Strict Treachery | Complete strict proof and actual victim's binding judgment; exceptional Hostility transition |
+| High Treason | Strict Treachery against the historically recognized participating Emperor; distinctive designation and same exceptional transition |
+
+A player may experience betrayal without king loss. The Chronicle may capture that perspective through Q03, but it is not formal Treachery. Ordinary former-ally opposition, alliances ending, and attacking or defeating the Emperor legitimately are not High Treason.
+
+### 11.2 Strict prerequisites
+
+Preserve full EX1: independently established effective mutual alliance, ordered attributable unilateral rupture, separately qualifying hostile aftermath, confirmed victim king loss, attributable responsibility, applicable association/mode/mapping/provenance/order, and the actual victim's explicit binding judgment of betrayal. Accepted Reckoning testimony supports responsibility only under the strict resolver. No ordinary inference or accusation fills missing strict evidence.
+
+For **High Treason**, establish in addition that the actual victim was the recognized Emperor at the historical Battle time and genuinely participated. Use the same proof rigor: turning on an effective ally and responsibility for loss of the Imperial king. Do not introduce an arbitrary destruction count, Cruelty stage or administrative discretion. The Emperor answers as actual victim, not as administrator judging unrelated Retainers. Offer Q07 instead of Q04 for that incident.
+
+Example: “Was this the accepted course of the contest, or an act of High Treason against the Crown?” Fair game, explicit High Treason, or withhold judgment. Fair game gives no exceptional effect. No answer is pending, not guilt or acquittal. No automatic judgment from the Emperor's role.
+
+### 11.3 Mechanical continuity
+
+| Victim→former ally Hostility immediately before qualifying incident | Result |
+|---|---|
+| 0, I or II | III — Enmity |
+| III | IV — Vendetta |
+| IV | V — Internecine Strife |
+| V | V |
+
+High Treason inherits this exact strict Treachery stage effect once, at the incident's historical position. Each distinct incident claims 2 units of ordinary strengthening capacity against the affected directional Hostility Event allowance of 3, under Relationship initial calibration; this is capacity consumption, not added score. Allocate exceptional claims first in qualified chronological order, then ordinary within remaining capacity, no debt; replay at actual historical positions. The guaranteed stage transition is not lost when remaining ordinary capacity is zero. Preserve separate later qualified weakening and valid historical peaks. Internecine Strife is unilateral, secret, incident-triggered from current IV; no ordinary threshold or automatic mutual Feud. A later valid regression may reduce current stage without erasing the valid historical incident. Source correction may invalidate original incident or peak.
+
+No automatic reverse Hostility, Bond effect, Reputation, reciprocity, extra multiplier, Season Points/Gold punishment, award or epithet. Do not incentivize pursuit. Potential War Room significance is reserved for its separately approved design; no special challenge, stake or reward granted here.
+
+### 11.4 Historical treatment
+
+Use an appropriately restrained source-linked turning point and distinct authorized motif (Broken Alliance / Fallen Crown). Before revelation, narrate only authorized facts and publication-permitted attributed judgment, not hidden stage, peak or eligibility. Do not imply irreversible hatred, disgrace, intention or mutual feelings. Once authorized, the historically dated annotation may record the exceptional designation and attribution: “Having broken his alliance with the Emperor, Edmund was established as responsible for the loss of the Imperial king. The Emperor subsequently judged the incident an act of High Treason.”
+
+A later independently qualified protective deed may contrast with earlier treason; never infer pardon or forgiveness. Qualification is independent of successful rendering.
+
+---
+
+## 12. Manuscript and player experience
+
+### 12.1 Personal book and navigation
+
+One authenticated owner-bound book. Own Player profile opens the Personal Leaf; another Retainer's profile opens their bookmark within the authenticated owner's book, never their private book. The Personal Leaf contains name, authorized portrait/identity, original First Inscription, authoritative earned-achievement collection, valid dated honour history and private record/PB ledger where approved. Display at most three explicitly selected showcased record codes; permit selection/removal, no automatic promotion of arbitrary records. Preserve actual achievement, upgrade, revocation and trophy transfer semantics. Correct invalid values/entitlements, preserve valid dated succession.
+
+Bookmarks represent people, not current standing. Derive rail from authorized current league directory independent of Relationship state; deterministic muted colours with collision resolution, self dark archive ribbon. Individual leaf: counterpart name, epigraph, continuous oldest-to-newest Battle narrative, Event/date grouping where useful, marginal imagery and linked attributed reflections. No dashboard strips or score bars in book. A quiet unwritten leaf means no available written account, not zero hidden progression. Indicate actual partial coverage where applicable without revealing hidden exclusions.
+
+### 12.2 Visual identity
+
+Parchment, restrained medieval ornament, readable one-column manuscript, decorated initials/medallions and braided marginal spine where appropriate. Reusable motifs for first account, contest, challenge, resistance, pressure, aid, service, Reckoning, reversal, reflection, rupture and Imperial crown. No ornamental claim beyond authorized facts; flames cannot imply destruction without proof.
+
+Before revelation, epigraph and motifs derive from visible history alone. After revelation, official authorized current standing may supply deterministic prose epigraph, subtle low-saturation marginal accents; mixed histories remain neutral, dormancy expressed without invented feelings. Do not print secret Internecine Strife as an epigraph label or recolour names/bookmarks/headings to signal hidden progression. Prose remains primary, and authorized state is not projected backwards.
+
+Desktop: manuscript modal/panel, stable bookmark navigation and comfortable reading column. Mobile: horizontal bookmark strip or accessible person selector, no required horizontal page-turn gesture, single readable column. Keyboard navigation, focus management, semantic controls, contrast, reduced motion and responsive scrolling are mandatory.
+
+### 12.3 New ink and dispatches
+
+First opening treats already existing history as old ink; later unseen stable entry IDs may receive subtle ink reveal. Seen identity is owner/pair scoped, not prose version or regenerated text. Corrections do not manufacture new-entry celebration; reduced motion disables ink/scroll animation. Use existing dispatches only: optional plum for offered/deferred authorized reflection, gold for genuinely new valid honour, existing authorized relationship notifications after official qualifying standing as applicable. Preserve established masthead priority/maximum two flags plus More, source corrections retract without celebration. No new notification centre, hidden stage teaser or extra rewards.
+
+---
+
+## 13. The veil, publication and security
+
+Authorization filters precede selection, significance, variants, epigraph, motifs, dispatches and API/cache projection. Two histories with identical authorized visible facts but different concealed progression must produce identical pre-revelation observable output (including question selection, length, prominence, bookmark order and notification behavior). Internal scores, shadows, hidden stages/peaks, eligibility and threshold proximity must not leak indirectly.
+
+Retain separate applicable authorization for earned identity/achievements and measured Personality, Reputation and Relationship revelation. Reputation's authorized reveal is permanent under its approved policy. Exact cross-player reveal scope and War Room opening remain governed by their own approved designs, not expanded here.
+
+| Reflection state | Publication |
+|---|---|
+| Offered/unanswered/declined | Private; no publicly inferred meaning |
+| Submitted but pending qualification | Private to author and authorized reviewers |
+| Resolved qualified judgment | Explicitly attributed league-visible only under applicable consent, source-specific privacy and revelation authority |
+| Resolved not-qualified judgment | Same applicable authorization; exact “Not Qualified — No Relationship Effect” label for Relationship judgments, neutral supported explanation; no restricted evidence |
+| Raw private notes, audit, internal exclusion details | Private/authorized review only |
+
+Resolve compatible choices individually without exposing pending siblings. Publication permission alone does not reveal hidden progression; no public accusation mechanism. Retain SOC-060–088 and defer SOC-089 public correction-history expansion. Distinction testimony uses appropriate consent and independent privacy policy; never publish raw notes or imply an award grant.
+
+Preserve owner-bound authenticated getPlayerChronicle (no arbitrary target book identity) and restricted getSocialHistory reviewer authority. Sanitize private DTOs: no audit/shadow marks, internal scores, evidence identifiers, hidden exclusions or other-player private notes. Account changes, source revisions, authority changes and consent invalidation fence stale responses and cached drafts. No expanded public data access or runtime activation.
+
+---
+
+## 14. Implementation dependency requirements
+
+Reuse existing source authority, the approved single historical evaluator and Chronicle read-model foundations (AOF_PLAYER_CHRONICLE_V1/V2, AOF_SOCIAL_INCIDENTS_V1 / AOF_SOCIAL_HISTORY_V1 as applicable). Conceptual requirements are not a mandate for a new database, parser, service or architectural migration.
+
+| Dependency | Required outcome |
+|---|---|
+| Event, Battle, Game, rating and results | Current qualified canonical identity/order, actual teams, accepted results and historical comparisons |
+| Round Table / Mercenary | Reuse completed genuine choices/service and approved terms/caps, actual handicap proof |
+| Reckoning | Reuse accepted attribution and exact result/incident revisions; strict resolver for king-loss proof |
+| Statistics / source methods | Admitted directed competition, resistance, pressure, assistance and context with coverage; broader unsupported methods remain Pending |
+| Relationships | Existing evaluator for interpretation, capacity, reciprocity, exceptional transitions and correction; revised invitation policy |
+| Personality | Separate declaration and measured state; authorized mature comparison |
+| Honours | Independent entitlement and optional merit-corroboration contract; no compulsory peer approval |
+| Revelation / War Room | Existing authorized projection and validated historical context, no invented eligibility |
+| Chronicle | Stable owner/pair/Battle identity, versioned factual claims, source-bound reflection, deterministic composition, owner-scoped seen state |
+
+Conceptually maintain stable pair-Battle ID independent of prose version, Event/date/order, authority revision, source-current claims, visible historical context, narrative family/significance, variant version, motif and associated judgments/coverage. Reuse prior storage/projections where possible. Exact schema and integration architecture belong to Organiser.
+
+Source correction, withdrawal, mapping or chronology changes must rebuild affected historical context and downstream callbacks, results/streaks, qualifying judgments, exceptional transitions and award references. Recompose only affected history and legitimate dependents. Preserve stable IDs/seen state where identity remains the same; correct pair identities when mapping changes. Duplicate source/POV cannot duplicate scene or credit. Preserve valid evidence when an unrelated claim is Pending. Keep private audit and real dates; stale invitation response cannot attach to a different source incident. No deployment, data backfill, public grant or feature activation from this document.
+
+---
+
+## 15. Calibration and acceptance
+
+### 15.1 Final product policy versus calibration
+
+The owner approves the narrative concept, questionnaire structure and separate declaration, seven question types, deterministic narrow qualification and no cooldown, absolute Event maximum, optional merit corroboration, strict High Treason specialization, manuscript structure, source truth, publication and cross-system boundaries. These are not open alternatives.
+
+Outstanding calibration/implementation: exact rare merit thresholds and qualified positive/nearest-negative methods; broader effective alliance, vulnerability, alternative target and defensive/assistance proof; exact selector/source-binding and Event settlement integration under §10; current source/read-model readiness, genuine replay validation, narrative wording/variant balance, motifs/epigraphs, accessible onboarding/reading UX, and authorized cross-player revelation scope under the other approved designs. No invented measurements or new scoring values. Owner E2E testing evaluates experiential fit; do not tune toward an arbitrary question frequency quota or change independent Relationship/Reputation/award thresholds merely to create stories.
+
+### 15.2 Historical and literary acceptance
+
+- CHR-A01: five eligible quiet pair Battles produce five restrained stable entries. Multiple Games/POVs of a Battle produce one pair entry. Distinguish first overlap from first actual interaction.
+- CHR-A02: same 4v4 produces coherent shared Event context on all relevant leaves; actual allies/enemies and team outcomes are clear; no fabricated individual duel, assistance or reciprocal progression. Multi-Game alignment changes remain accurate.
+- CHR-A03: genuine prior independent family/direction supports repetition or reversal; correction and chronology changes rebuild only affected context. Missing evidence is not zero. Never project current state into earlier facts.
+- CHR-A04: truthful request/inference/confirmed outcome wording; no invented damage, rescue, tribute delivery, intent, alliance or king kill.
+- CHR-A05: a lower-rated frequent loser can have meaningful resistance and assistance stories. Ordinary entries remain concise and distinct important incidents remain visible; deterministic variants/fallback and stable IDs. Review genuine 20- and 50-Battle histories for repetition, coherent chronology, understandable prose and meaningful contrasts.
+- CHR-A06: Event theme/title and shared Battle context work without runtime AI or manually maintained per-Event templates. Hero News, Reckoning and Imperial Verdict remain distinct.
+
+### 15.3 Invitation, judgment and integration acceptance
+
+- CHR-Q01: exactly one completed mandatory First Inscription per Retainer, resumed draft, uncertainty answers, unlocked book and normal journey; no Season re-question or measured progression, fabricated historical date or lost existing history.
+- CHR-Q02: identical qualifying circumstances produce deterministic candidates without cooldown/random suppression; routine 1v1/team/FFA and ordinary service do not trigger automatically. Across Warmups, Mercenary and Main Event the per-respondent maximum remains three. Normal zero/one, independently compelling second and extraordinary third are enforced.
+- CHR-Q03: strict cases outrank discretionary candidates, including when a Main Event follows Warmups. Multiple distinct strict incidents in one Battle are permitted within cap; fourth strict case retains facts and pending unadjudicated status, never an extra question. Late evidence, correction, duplicate retries and decline cannot mint fresh slots.
+- CHR-Q04: actual respondent, canonical incident and revision fences; explicit review then binding confirmation, compatible choices, mutual exclusion for contradictory verdicts, uncertainty/defer/decline/silence no penalty. Stale source, account/Season change, concurrent submission and authorized correction tested.
+- CHR-Q05: Q01 opens gate without weakness; Q02 no reverse Bond or automatic reconciliation; Q03 H2 is non-additive, only qualified own conduct + relevant meaning supplies reciprocity, both interpretations independent. Disagreement and silence preserve ordinary facts/progression.
+- CHR-Q06: extreme aggression/defence and nearest ordinary negatives; independent relevant witness, optional merit corroboration, no self-award or compulsory peer endorsement. Missing objective effect never becomes proved via testimony. Qualified award remains possible without answer; no false award or duplicate deed. Reuse relevant Q02 without double questioning.
+- CHR-Q07: Reckoning facts not solicited twice. Completed chosen contest/service and accepted elimination used without inventing gold, rewards or reverse effects.
+- CHR-Q08: full strict objective prerequisites and actual victim binding judgment; fair-game/no-response/ordinary rupture/ordinary emperor defeat/missing alignment or attribution produce no exception. High Treason requires historical Emperor victim and one effect per incident; no administrative override.
+- CHR-Q09: strict unilateral III/IV/V transitions and capacity, no mutual Feud or automatic reverse effects; later qualified reconciliation preserves valid incident/peak; invalid source correction retracts them. Late qualified judgment at original incident position, true audit date retained.
+
+### 15.4 Privacy and presentation acceptance
+
+- CHR-V01: metamorphic test, same authorized visible facts with different hidden states yield identical pre-revelation content, selection, length, ornaments, questions, bookmark order, notifications and cache/API-visible fields.
+- CHR-V02: owner-only book paths, appropriate public/consent/revelation authorization, resolved attribution and exact not-qualified label, raw notes/pending sibling isolation, no private reviewer/audit leak or hidden current/peak state.
+- CHR-V03: authorized revelation adds applicable current epigraph/historical annotations without falsely rewriting past facts; no hidden stage hint, correction celebration or retroactive claim of testimony.
+- CHR-U01: directory/bookmark stability, self-leaf collection with actual entitlement semantics and up to three explicit showcased records; unwritten/partial history honest; no auto-award or auto-promote.
+- CHR-U02: continuous readable chronology, first opening old ink, later unseen stable entries only, correction no new-entry effect; keyboard/focus, mobile navigation, accessibility and reduced motion.
+- CHR-U03: existing dispatch limits/priority, optional reflection experience and binding disclosure; no routine questionnaire, no mid-play interruption or second notification centre.
+
+Evidence acceptance requires genuine admitted recordings and actual Event interactions with positive and nearest-negative examples, duplicates, partial/withdrawn/corrected sources, valid authorization and owner E2E. Controlled fixtures establish specific invariants, not proof of authentic source-method completeness. Explicitly report each unsupported feature or Pending method rather than claiming readiness from this design.
+
+---
+
+## 16. Deferred features and implementation clarifications
+
+Defer runtime AI story generation, bespoke per-Event manual Chronicle writing, replay-engine simulation, unsupported effect/receipt claims, extra routine question families, expanded award catalogue, new High Treason penalties/rewards, new War Room eligibility mechanics and SOC-089 public correction history. Keep any future extension separately authorized.
+
+Implementation planning may stage work around reliable book/canonical context, shared deterministic narratives, source-linked reflections, exceptional integration and authorized revelation, reusing existing components. This is a dependency suggestion, not a prescribed release sequence. No parallel scoring engine, separate question database, new manual approval system, deployment or implementation assignment is authorized.
+
+---
+
+## 17. Existing development references
+
+- [08 — Personality & Earned Identity](08-personality.md), [09 — Reputation](09-reputation.md), [10 — Relationships & Shared History](10-relationships.md), [12 — War Room](12-war-room.md) — independent design boundaries; express supersessions in §2 govern conflicting Chronicle-specific policy.
+- [Player Chronicle Book V1](../../architecture/player-chronicle-book-v1.md) — owner book, read projections, narrative/history and privacy foundations.
+- [Relationship V1 approved baseline](../../architecture/relationship-v1-approved-baseline-2026-10-13.md), [SOC-001–057](../../architecture/social-relationship-decisions-001-057.md).
+- [Integrated semantic decisions](../../project/AOF-V1-INTEGRATED-SEMANTIC-DECISIONS-2026-10-28.md), [award registry](../../design/awards-records-v2-registry.json), [#218](https://github.com/Mathias-ao/League-of-Friends/issues/218), [#193](https://github.com/Mathias-ao/League-of-Friends/pull/193), [#217](https://github.com/Mathias-ao/League-of-Friends/pull/217) — frozen honours selections and historical test-only evidence; optional testimony amendment above supersedes compulsory draft assumption.
+- [#195](https://github.com/Mathias-ao/League-of-Friends/issues/195), [#215](https://github.com/Mathias-ao/League-of-Friends/pull/215), [#236](https://github.com/Mathias-ao/League-of-Friends/issues/236), [#278](https://github.com/Mathias-ao/League-of-Friends/pull/278) — experiential interpretation, quiet ledger, dispatches, authority and correction protections; old cooldown superseded.
+- [#299](https://github.com/Mathias-ao/League-of-Friends/pull/299), [#300](https://github.com/Mathias-ao/League-of-Friends/pull/300), [#301](https://github.com/Mathias-ao/League-of-Friends/pull/301) — Event economy/Reckoning/FFA and completed voluntary mutual-consent Mercenary service.
+- [Design Library source index](../SOURCE-INDEX.md), particularly S08, S09, S12–S15. Historical snapshots do not establish current deployment or implementation readiness.
+
+---
+
+## 18. Final approved concept
+
+A Retainer first describes who they believe themselves to be. Their Battles establish what they actually do. The Chronicle remembers their encounters, determined resistance, fellowship, reversals, earned recognition and rare betrayals, using attributed personal interpretation where it genuinely matters. Team Battles belong to one coherent Event while retaining independent histories. The majority of Battles write their own history without asking anything. When the veil is lifted, authorized accumulated history can become tangible in the War Room.
+
+The Living Chronicle is the historical connective tissue of AoF, not a second authority over its systems. Its strength is a credible human story drawn from genuine play, precise evidence and rare meaningful testimony.
