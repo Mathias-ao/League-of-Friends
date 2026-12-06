@@ -1,10 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Recorded Events statistics V1 source overlay on canonical-statistics-v1.schema.json",
-  "description": "Applied by the shared projector to the unchanged legacy schema. Changes provenance only; existing statistical definitions remain unchanged.",
+  "description": "Applied by the shared projector to the unchanged legacy schema. Existing public statistical definitions remain unchanged.",
   "properties": {
     "statisticsSchemaVersion": {"const": "1.2.0"},
     "statisticsProjectionVersion": {"const": "AOF_RECORDED_EVENTS_STATISTICS_V1"},
+    "sharedEconomicEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "windowMs", "observedUntilMs", "participants"],
+      "properties": {
+        "version": {"const": "AOF_SHARED_ECONOMIC_EVIDENCE_V1"},
+        "windowMs": {"const": 1800000},
+        "observedUntilMs": {"type": "integer", "minimum": 0},
+        "participants": {"type": "array", "items": {"type": "object"}}
+      }
+    },
     "source": {
       "type": "object",
       "additionalProperties": false,

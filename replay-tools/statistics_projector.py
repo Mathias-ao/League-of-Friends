@@ -14,6 +14,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from analysis_dataset import build_analysis_dataset, validate_analysis_dataset
 from build_order_classifier import classify_build_orders
 from economy_statistics_v5 import project_economy_statistics
+from shared_economic_evidence import project_shared_economic_evidence
 from engagement_statistics import project_engagement_statistics
 from execution_statistics_v2 import project_execution_statistics
 from skirmish_detector import detect_skirmishes
@@ -330,6 +331,12 @@ def project_statistics_from_analysis(
         execution_statistics=execution_statistics, action_events=spatial_action_events,
     )
     mark_stage("pairEpisodeContextMs")
+    if event_native:
+        # Internal optional layer. Existing Statistics definitions and legacy
+        # artifact shape remain unchanged.
+        result["sharedEconomicEvidence"] = project_shared_economic_evidence(
+            manifest, body, catalog, initial_objects, map_presence_statistics,
+        )
     schema = read_json(STATISTICS_SCHEMA)
     if event_native:
         # The small overlay retains every existing statistics section/constraint.
