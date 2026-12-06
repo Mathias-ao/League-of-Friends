@@ -19,6 +19,10 @@ Distinguish observed data, deterministic reconstruction, bounded inference and l
 ### Free-for-all Military Statistics
 Share the Reckoning's qualified attribution and correction authority with Gold. Show confirmed eliminations, eliminations per sufficiently reviewed Battle, most eliminations in a Battle, times eliminated, survival rate over established survival and head-to-head elimination history. Show availability and denominators in Battle, Event, Player and Season views. Pending or disputed testimony supplies no positive claim or measured zero. Attribute testimony evidence to the Reckoning rather than to recording combat measurements.
 
+## Shared Living History evidence
+
+Extend the existing Statistics producer only where an approved route needs a missing measurement. Reuse attributed pressure, contest/counterplay and directed assistance. Preserve actor, Game/Battle, observation versus inference, coverage, comparability, window and source revision through correction. The Seal of Prosperity and The Gilded Dominion share bounded queue, placement, settlement and commitment evidence as specified in [Achievements §15](14-achievements-awards-honours.md#15-other-high-distinctions). The Gilded Dominion uses determined Statistics, with no actual trade-income reconstruction. Imperial Compass has no obtainable V1 route.
+
 ## Boundaries
 Statistics do not independently define Reputation, Relationships, Personality or permanent honours. Avoid arbitrary MVP or overall performance scores without approved methodology.
 

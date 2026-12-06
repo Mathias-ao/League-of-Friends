@@ -6,7 +6,7 @@
 **Scope:** Permanent revelation, Relationship-qualified challenges, Trophy Races, Gold expenditure, legendary Relationship transitions and recognition, Battle arrangements, historical integrity, and iconostasis-inspired War Room presentation  
 **Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
-This specification replaces the Edition 0.2 War Room working draft. It consolidates the December design workshop and subsequent explicit owner decisions. It preserves applicable earlier approved foundations, identifies narrowly affected cross-system contracts, and distinguishes owner-set policy from recommended initial defaults and still-unconfirmed decisions. Numerical candidates and proposed evidence methods are not proof of implementation readiness.
+This specification carries the final approved Living War Room V1 policy. Routine initial calibration and unqualified source methods remain subject to technical validation. The design grants no runtime or deployment authorization.
 
 This document does not authorize implementation, deployment, runtime activation, economic grants, changes to hosted data, or edits to other design documents. The Organiser must reconcile affected companion specifications before implementing the integrated design.
 
@@ -75,7 +75,7 @@ Apply authorization before all reads, narrative selection, visual signals, notif
 
 After opening, Retainers can access their authorized revealed identity and pair history. Preserve separate private Chronicle leaves, raw notes, pending responses and source-specific consent. Internecine Strife remains secret/restricted; never disclose it through a public line, label or availability badge. An invitation may reveal only the terms necessary for informed voluntary participation under an approved projection, not the underlying private judgment.
 
-**Recommended access policy requiring final integrated confirmation:** all authenticated Retainers may see approved profile summaries (Personality tendencies, Reputation stages, selected portrait, equipped recognition and current trophy possession); full directed pair Relationships are visible only to the two Retainers concerned, with narrower exceptional/privacy restrictions; personal detailed evidence, judgments and opportunity eligibility remain appropriately restricted. Do not infer public or third-party access from artistic design. Until confirmed, apply least privilege and do not render unapproved cross-pair webs.
+After permanent authorized opening, all authenticated league Retainers may see approved Personality and Reputation profile summaries. Full directional Relationships are visible only to the concerned pair. Chronicle books stay owner-private. Secret legendary Hostility, testimony, detailed evidence and hidden qualification remain restricted. Apply this across reads, caching, notices, invitations, narrative and visual connections.
 
 ## 4. Frozen Relationship terminology and qualification authority
 
@@ -97,27 +97,27 @@ Use a trusted read-only projection of current independently verified directional
 
 ## 5. Challenge catalogue and Gold expenditure
 
-All fees in the following table are whole Gold. The owner explicitly set the first nine challenge prices, including the later change to both rivals paying for the Trial of Supremacy. The final two legendary prices are proposals, not owner-set values.
+The table gives the approved initial whole-Gold fees and supported challenge formats.
 
 | Challenge | Qualification summary | Native gameplay | Fee and payer |
 |---|---|---|---|
 | The Upset | Issuer Rivalry III+; established stronger counterpart | 1v1 | 50 issuer; opponent free |
 | Formal Duel | Issuer Rivalry III+ | 1v1 | 60 issuer; opponent free |
 | Grievance | Issuer directed Hostility III+ | 1v1 | 60 issuer; opponent free |
-| Feud | Both current Hostility III+ and independent mutual Feud gate | Recommended best-of-three 1v1 | 100 issuer; opponent free |
+| Feud | Both current Hostility III+ and independent mutual Feud gate | Best-of-three 1v1 | 100 issuer; opponent free |
 | Trial of Supremacy | Reciprocal Nemesis IV or higher, independently qualified | Best-of-three 1v1 | 100 each |
-| Brothers in Arms | Qualifying companions at Fealty III+ | 2v2, 3v3 or 4v4 | 100 each qualifying companion; recommended free supporting participants |
-| Against the Odds | Reciprocal Shield Brother IV or higher | 2v3 | 150 each of the two companions; recommended free opposing participants |
+| Brothers in Arms | Qualifying companions at Fealty III+ | 2v2, 3v3 or 4v4 | 100 each qualifying companion; free supporting participants |
+| Against the Odds | Reciprocal Shield Brother IV or higher | 2v3 | 150 each of the two companions; free opposing participants |
 | Fast Castle Race | No Relationship requirement | Comparable advancement timing contest | 200 initiator; 100 each other entrant |
 | Wonder Race | No Relationship requirement | Native individual Wonder Race | 200 initiator; 100 each other entrant |
-| The Last Contest | Reciprocal Archrival V | Proposed single decisive 1v1 | Proposed 150 each; confirmation outstanding |
-| Battle to the Death | Current verified Internecine Strife V in issuer's direction | Proposed single decisive 1v1 | Proposed 150 issuer, opponent free; confirmation outstanding |
+| The Last Contest | Reciprocal Archrival V | Single decisive 1v1 | 150 each |
+| Battle to the Death | Current verified Internecine Strife V in issuer's direction | Single decisive 1v1 | 150 issuer; opponent free |
 
-A plus sign in the table means current stage at or above the specified minimum, subject to the particular independent predicate. The two legendary final contests require explicit approval of their remaining material terms before enabling them.
+A plus sign means current stage at or above the specified minimum, subject to the independent challenge predicate and runtime authorization.
 
 Fees buy an opportunity, not an honour, result, Relationship, handicap advantage or entitlement. No wagers, transferable purse, winner refund, routine War Room participation/victory Gold or generic War Room Points. Keep War Room handicap balancing separate from the paid Warmup handicap mechanism. Ordinary Events remain the source of campaign Points and principal Gold earnings. No new automatic Gold award for a stage crossing or legendary result.
 
-The exclusion of ordinary War Room Gold rewards and Season Points is the retained design baseline; the specific treatment of streak-breaking bounty payments outside Events should be confirmed in the common economy contract (recommended: no War Room bounty, but qualifying streaks still change).
+War Room contests award no Season Points or Gold bounties, including streak-breaking Gold. Eligible warfare still changes streaks. Both Trophy Races are excluded from competitive streaks.
 
 ## 6. Ordinary Relationship-qualified contests
 
@@ -125,7 +125,7 @@ The exclusion of ordinary War Room Gold rewards and Season Points is the retaine
 
 A verified stage-III-or-higher direction with applicable reciprocity permits a Formal Duel against that specific counterpart. Identical current levels are not necessary. Agree map, eligible civilization choices and supported victory conditions; decide by authoritative ordinary warfare result.
 
-The Upset is an underdog's deliberate attempt to prevail against a stronger established rival. Reuse the existing established relative-strength classification (initial cutoff candidate 100 rating points; provisional/missing ratings do not prove stronger opposition). Freeze relevant strength at activation. Do not introduce a new strength metric. Recommended simplification: no compulsory count of prior defeats beyond established Rivalry; this replaces the earlier two-defeat proposal if confirmed. Prior defeats may enrich the historical framing.
+The Upset uses applicable Rivalry and established stronger opposition through the existing relative-strength classification. Freeze relevant qualification at activation. Previous defeats can inform historical framing, with no minimum required.
 
 Victory or defeat is recorded; no automatic Relationship units or dedicated new honour. Meaningful genuine conduct can independently qualify. An underdog can establish Rivalry without having previously won.
 
@@ -133,15 +133,15 @@ Victory or defeat is recorded; no automatic Relationship units or dedicated new 
 
 A Grievance is a directed personal challenge arising from current independently qualified Enmity or higher, including legitimate exceptional Treachery, High Treason or Internecine Strife. It does not require the counterpart to hold Hostility. A Feud requires both current directions at least III and independent stage-III reciprocal history. An exceptional unilateral stage jump never supplies missing reciprocal conduct.
 
-Recommended distinction: single 1v1 Grievance versus best-of-three Feud; a Feud records the result of a substantial mutual contest in a prominent shared head-to-head historical record, not another league ranking. A single contest has one challenge identity and one fee settlement. Earlier optional fixed-team Grievance variant is not required for initial V1.
+Grievance is single 1v1. Feud is best-of-three 1v1 with a durable head-to-head victory record and one challenge identity and fee settlement.
 
-The owner wants greater historical or Relationship significance for a Feud than a Grievance. Recommended V1 treatment is a durable Feud victory record and Chronicle remembrance without automatic Hostility bonus or new ordinary medal. A distinct Feud achievement or exceptional effect is not yet approved. Do not incentivize manufactured antagonism. Winning does not erase grievances, and losing does not intensify them automatically.
+Remember Feud in the Chronicle. A Feud gives no additional medal or automatic Hostility bonus. Independent ordinary gameplay effects still qualify under their own rules.
 
 ### 6.3 Bond — Brothers in Arms
 
 Brothers in Arms enables two, three or four established companions to fight together in 2v2, 3v3 or 4v4 warfare against consenting Retainers. Each qualifying companion pays 100 Gold. Opposition may participate without any qualifying Bond. Their independently eligible Statistics, competitive career, Relationship and other Living History effects remain available.
 
-Recommended group qualification: every pair of formally participating companions has current Fealty III+ in at least one independently qualified direction with the applicable reciprocity gate; a group of two requires one qualifying pair, three requires three, four requires six. Equal directions are not necessary. No new group score or transitive Bond. A qualified smaller fellowship may enlist ordinary supporting allies to fill an equal-sided team; only qualifying companions purchase the undertaking, subject to final confirmation of the free-support rule.
+Every pair among formally participating companions must qualify at Fealty III+ in at least one independently qualified direction with applicable reciprocity. Supporting allies and opponents are free. Only formally qualifying companions pay. All participants remain eligible for their independent gameplay effects.
 
 The purpose extends beyond the initiating fellowship. Two opponents with an established Feud may deliberately agree to fight alongside each other against a fellowship. Genuine beneficiary-specific assistance can independently qualify Bond and H3 reconciliation, weakening the helper's directed Hostility. Receiving help, team assignment, agreement, winning together and fee payment do not alone qualify reverse effects. The Feud ceases to be current if either required direction regresses below III; its history remains. Former enemies may eventually become Shield Brothers through genuinely earned development.
 
@@ -165,11 +165,11 @@ Offer a dedicated **Judgment of Supremacy** Chronicle reflection to both Retaine
 | Exceptionally close, independently supported competition with neither Retainer establishing convincing overall superiority; both reaffirm the Rivalry | Exceptional Archrival V in both directions |
 | Ordinary, uncertain or incomplete result | No unsupported exceptional transition |
 
-The exceptional conclusion is an intentional extension of the existing protected stage-III regression policy, which otherwise requires acknowledgment plus ordinary weakening. Preserve ordinary R4 and SOC-057 outside this specific contract. Recommended conclusion destination: Competing II, retaining qualified historical peaks and reciprocity, without immediately reopening from stale unfinished strengthening. **Final confirmation outstanding:** whether the decisive victor's regression follows the qualified result directly or requires their own explicit conclusion; exact binding answer semantics, surplus/cap treatment and evidence for decisive versus extraordinarily close Trials. Do not activate automatic regression or escalation before these are resolved. Neither ordinary defeats nor a superior-skill acknowledgment alone outside this contract can force regression.
+Qualified decisive superiority concludes the victor's direction to Competing II without another answer. The defeated Retainer's direction concludes only on explicit acknowledgment and settlement. Clear stale unfinished strengthening for each concluded direction and preserve valid peaks and reciprocity. Reciprocal Archrival requires independently qualified extraordinary parity and both reaffirmations. Outside this exception, ordinary protected regression and source requirements remain.
 
 A close Trial may independently strengthen ordinary Rivalry or counterbalance unfinished weakening within existing limits. No automatic ordinary units for acceptance, victory or multiple Games. Archrival is exclusively exceptional, requiring both current qualified directions and extraordinary evidence plus mutual reaffirmation, not another accumulated-unit threshold. A single ordinary or ambiguous Trial should leave Nemesis unchanged unless independent ordinary effects qualify.
 
-Reconcile the dedicated reflection with Q01/Q03 and the approved Chronicle invitation policy: one contextual question per Retainer per completed Trial, deduplicate overlapping skill acknowledgment/competitive reflection, preserve strict exceptional judgment priorities and privacy. No general relaxation of ordinary Event question budgets. Exact binding of standalone War Room allowances requires the Organiser.
+Offer one dedicated Judgment of Supremacy reflection per Retainer after each valid completed Trial. Deduplicate overlapping skill or contest reflection, preserve strict exceptional priority and apply the same three-per-respondent maximum to the standalone occasion.
 
 ### 7.2 Internecine Strife
 
@@ -185,7 +185,7 @@ Use supported native Random Map warfare, locked teams, comparable standard condi
 
 The owner explicitly permits native handicap scaling where needed. Recommend strength-informed settings with sufficient difficulty to preserve genuine numerical adversity, agreed and frozen before play. The challenge is not a paid Warmup handicap purchase. Do not treat native handicap labels as proof of actual application; require reliable participant-bound source evidence. Avoid arranging three extremely weak opponents as an easy route to legendary Bond. Exact imbalance and handicap calibration, comparable rating treatment and meaningful participation methods require validation.
 
-A genuine independently qualified victory establishes Blood Sworn in both directions for the two companions; defeat has no automatic Bond penalty. The deed, rather than a mandatory Chronicle affirmation, is the proposed proof route. Recognize the extraordinary shared accomplishment in both Chronicles and through the legendary recognition family in §8. Supporting opponents remain eligible for ordinary independent effects.
+A genuine independently qualified victory establishes Blood Sworn in both directions for the two companions; defeat has no automatic Bond penalty. The qualified deed supplies the transition without mandatory Chronicle reflection. Recognize the extraordinary shared accomplishment in both Chronicles and through the legendary recognition family in §8. Supporting opponents remain eligible for ordinary independent effects.
 
 ### 7.4 Legendary persistence and regression
 
@@ -197,11 +197,11 @@ The owner expressly expanded recognition for legendary Relationships. The follow
 
 ### 8.1 The Last Contest — The Unrivalled
 
-Reciprocal current Archrival V qualifies the final contest between extraordinary rivals. Both must consent. Recommended single decisive 1v1 and 150 Gold each; fee and final format require confirmation.
+Reciprocal current Archrival V qualifies The Last Contest. Both must consent to one decisive 1v1 Game and pay 150 Gold each.
 
-The owner approved **The Unrivalled** as the victor's epithet. It recognizes victory over a legendary rival, not universal superiority or an undefeated Season. Proposed permanent earned entitlement subject to correct original qualification; subsequent ordinary defeat does not revoke it. Preserve voluntary equip rules and existing account identity. Record the specific defeated rival and qualifying Battle as provenance, even though the epithet itself is not personalized.
+The owner approved **The Unrivalled** as the victor's epithet. It recognizes victory over a legendary rival, not universal superiority or an undefeated Season. A lifetime earned entitlement subject to valid original qualification; subsequent ordinary defeat does not revoke it. Preserve voluntary equip rules and existing account identity. Record the specific defeated rival and qualifying Battle as provenance, even though the epithet itself is not personalized.
 
-The Last Contest closes a significant historical chapter. Do not assume it automatically erases both Relationship directions. Confirm the concluding reflection and any exceptional directional transition before implementation. Recommend limiting entitlement-bearing final contests to one per qualifying historical chapter rather than repeatedly farming a persistent Archrival; no ordinary challenge cooldowns or seasonal quotas.
+The Last Contest closes one qualifying historical chapter. Both legendary final contests allow one entitlement-bearing final contest per qualifying historical chapter and an optional concluding reflection. Preserve Relationships and durable history. Use deterministic chapter identity and consumption.
 
 ### 8.2 Battle to the Death — [Retainer name]-Slayer
 
@@ -209,20 +209,20 @@ A Retainer with current qualified Internecine Strife may issue a final Battle to
 
 The owner approved the central concept: the victor earns a personalized **[defeated Retainer name]-Slayer** epithet; the defeated Retainer must adopt a different league display name while retaining League Points.
 
-Recommended implementation-facing product contract:
+Approved product contract:
 - Explicit informed mutual agreement to the name consequence before activation; no compulsory acceptance, loss of name for refusal, expiry or no-show, or real-world name/account change.
-- Proposed single decisive 1v1, no handicap, 150 Gold from issuer; final fee, format and other material terms require confirmation.
+- One decisive 1v1 Game. The issuer alone pays 150 Gold.
 - The loser retains the stable internal player/account identity, earned League Points, Gold after legitimate expenditure, Power Rating subject to ordinary result treatment, Statistics, Personality, Reputation, Relationships, earned portraits, honours and Chronicle. Do not create a replacement account or erase career history.
 - Freeze the defeated Retainer's historical display name at the qualifying contest. Preserve historical name snapshots and a stable alias association. Retired persona names should not be reassigned to another Retainer. Preserve privacy and ordinary identity/content moderation.
 - Grant the personalized epithet only after authoritative valid competition and applicable name-retirement settlement; permit voluntary equip. Store a stable source-bound entitlement, not an editable free-text title. Do not generate repeated slayer entitlements from the same historical chapter.
 - No automatic Relationship erasure; final chapter remains remembered. Establish a precise historical chapter/consumption rule before enabling repeat legendary finals.
 - If eligibility or result is disproved, suspend affected entitlement/name-retirement effects and provide an auditable, neutral remedy. Do not force cascading identity changes without a reviewed correction procedure and the affected Retainer's participation. Preserve valid original history and account continuity.
 
-Exact alias retirement/rename deadline, consent UX, entitlement timing and restoration/remedy rules remain integration/confirmation requirements. Never penalize a Retainer for technical failure, uncertain evidence or refusal.
+Bind explicit advance persona-retirement consent, stable account and aliases, and reviewed neutral remedies. Rename timing and recovery are implementation details. Refusal, expiry, no-show and technical uncertainty carry no name consequence.
 
 ### 8.3 Blood Sworn — legendary High Distinction
 
-Both companions in a qualifying Against the Odds victory receive prestigious recognition. Recommended public name and type: **The Blood Sworn**, a lifetime High Distinction distinct from current Blood Sworn stage, subject to confirmation of the final recognition label/type. Preserve original qualifying Battle and both recipients. A later legitimate Bond regression does not erase the historical accomplishment; a correction disproving original qualification does affect the entitlement.
+Each companion in a qualified Against the Odds victory earns The Blood Sworn lifetime High Distinction independently of subsequent current standing. Preserve the original qualifying Battle and correct entitlements if original qualification is disproved.
 
 No additional ordinary challenge medals, generic War Room titles or medal witness exceptions. The new legendary recognition routes use their own qualified contest and Relationship evidence, not the eight warfare-medal endorsement path. Reuse the common recognition registry and profile/nameplate rules.
 
@@ -278,7 +278,7 @@ War Room warfare is genuine competitive gameplay, distinct from an Event Warmup 
 | Eight warfare medals | Excluded — Main Event exclusive | Excluded |
 | Legendary rewards | Only specific approved contracts | Not applicable |
 | Season Points | No | No |
-| Ordinary Gold rewards | No (specific streak bounty treatment to confirm) | No |
+| Ordinary Gold rewards | No, including streak-breaking bounties | No |
 | Legacy War Room Points / wagers | No | No |
 
 Use existing Power Rating authority, not a second rating. Uneven-team and applied handicap treatment for Against the Odds requires a validated applicable rating method before enabling affected competitive effects. Do not assume ordinary equal-team calculation is appropriate. Preserve Battle-based Gold winning-streak chronology and Game-based Unbroken distinction: a series is one Battle, not three separate streak increments; independently eligible decided Games apply to The Unbroken under its own policy.
@@ -313,7 +313,7 @@ A time limit passing does not prove a Battle was unplayed. Protect genuine in-fl
 
 Use existing persistent Gold Treasury and versioned economy terms. The owner-set prices in §5 are initial V1 values intended to preserve Event focus; balance remains adjustable after testing. No new currency, wager escrow/purse engine or participant-to-participant Gold transfer.
 
-Recommended settlement model (technical and policy edge cases require confirmation):
+Approved settlement rules:
 - Reserve the initiating fee at invitation; reserve each other liable entrant's fee on explicit acceptance/join. Use available rather than gross balance; protect against double spending with Warmup purchases and concurrent challenges.
 - Decline, unaccepted expiry or verified cancellation before genuine play releases applicable reservations. No punitive forfeiture for refusal or no-show.
 - Spend agreed participation fees once genuine competition begins under authoritative evidence; not merely because scheduled time passes. No winning refund or withdrawal loophole after legitimate play. Technical restarts of the same authorized challenge cannot charge again. Incomplete/invalid/disputed evidence requires hold and review, not assumed completion or penalty.
@@ -341,7 +341,7 @@ The Record of Deeds is the factual personal record of authorized War Room activi
 
 The Chronicle remains the independently approved selective literary history. Connect opportunities to relevant authorized actual history. Prioritize exceptional transitions, remarkable underdog victories, great Feuds/Trials, genuine reconciliation, Blood Sworn accomplishments, trophy succession and legendary finals. Do not publish every administrative action or imply feelings/motives from labels. Keep Battle versus Game terminology accurate. Preserve historical date of deed and actual later qualification/recognition date.
 
-The Trial of Supremacy has its dedicated post-series reflection; a concluding reflection for legendary final contests is a proposed extension requiring exact selection/meaning confirmation. No routine post-challenge questionnaire or fresh budget from every Game. Preserve independent mandatory warfare-medal endorsements only in their approved Main Event context. Preserve existing Chronicle Event limits (normally zero or one invitation, two for compelling circumstances, absolute three for extraordinary circumstances), strict exceptional judgment priority, voluntary answers, privacy and source-linked confirmation. Standalone War Room question allowance must be explicitly reconciled.
+One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Use the same maximum of three invitations per respondent across the occasion, including dedicated Judgment of Supremacy and strict exceptional priority. A legendary final contest may have an optional concluding reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
 
 The Reckoning is exclusively the existing FFA ceremony. Use Formal Contests, Grievances, Feuds, Shared Endeavours, Trials of Honour, The Last Contest, Battle to the Death and Record of Deeds for this chamber.
 
@@ -429,13 +429,13 @@ Demonstrate current verified versus pending qualification, unaccepted versus act
 
 **Settled owner policy:** Living War Room permanently opened by authorization no earlier than Event II, expected Event III–IV; official Events remain primary; frozen fifteen stage labels and ordinary independent progression; Gold as principal scarcity; nine explicitly priced ordinary/culminating challenges and Race payer structure; no additional wagers; reciprocal Nemesis and both pay for Trial; meaningful directional Trial conclusion and close exceptional escalation to Archrival; 2–4 bonded companions and emergent reconciliation opportunities; 2v3 Against the Odds, handicap scaling permitted and legendary Blood Sworn escalation; legendary achievement/recognition direction; final legendary rival/enemy contests, The Unrivalled and personalized Slayer with defeated persona renamed while League Points retained; same civilization Fast Castle Race, free civilization Wonder Race; economic Race exclusion from rating/streak/Unbroken; independently eligible War Room warfare contributes to the listed systems; no general War Room leaderboard or restoration of legacy points; proposed-date arrangements; red iconostasis-inspired hall, central Emperor, flanking two rows, trophy holders underneath, Players tab morph.
 
-**Retained baseline / bounded recommended policy awaiting confirmation where material:** exact cross-player visibility matrix; no ordinary Event Gold or Season Points from War Room (specific streak-break bounty treatment); Upset removal of prior-defeat minimum; best-of-three Feud and its historical record rather than a new ordinary achievement; all-pairs larger fellowship eligibility and free non-qualifying support/opposition; Trial decisive victor automatic versus confirmed conclusion, Competing II destination and exceptional surplus/cap handling; mandatory dual affirmation conditions for Archrival and later legendary eligibility; Blood Sworn reward final label/type and whether any reflection is needed; Last Contest and Battle to the Death exact fee, single-Game format, concluding reflection, entitlement permanence/chapter consumption and name-retirement/correction remedy. These proposals are not falsely represented as separate explicit owner approvals. Confirm remaining material policy before affected activation.
+**Integrated decisions:** access, challenge formats, fees and reward exclusions, Trial and legendary transitions, final-contest entitlements and persona continuity are fixed in the relevant sections. Remaining implementation work includes stable historical chapter identity, genuine qualification for decisive/parity and uneven-team routes, and reviewed neutral correction.
 
 **Initial calibration:** owner-set Gold prices subject to E2E balance; operational scheduling defaults; team-strength/handicap difficulty; legendary downward thresholds; Race capacity, treaty/window, comparable settings, ties and invalid endings; decisive/parity evidence sensitivity; UI arrangement and motion. No artificial activity quotas or guaranteed legendary outcomes.
 
 **Implementation/source requirements:** authoritative standalone occasion and cap binding; genuine source admission and uneven-team/handicap rating treatment; canonical occurrence/recording and late-source protection; Treasury reservations, spend/release and correction policy; authorized reveal and restricted invitation projections; exceptional historical evaluator, structured reflection integration and recognition registry; stable historical alias and neutral remedy; responsive visual implementation and owner balance surface. No new runtime feature may be enabled merely because its product name or initial parameter is approved.
 
-**Explicit companion-document reconciliation:** update the affected contracts in [10 — Relationships](10-relationships.md) (labels, stage V Rivalry/Bond, special Trial conclusion and group qualification), [11 — Chronicle](11-chronicle.md) (Trial and legendary contexts, invitation selection and privacy), [14 — Achievements, Awards & Honours](14-achievements-awards-honours.md) (narrow legendary recognition extension and Unbroken War Room warfare eligibility), [05 — Gold Economy](05-gold-economy.md), [06 — Power Rating](06-power-rating.md), [08 — Personality](08-personality.md) and [09 — Reputation](09-reputation.md) (applicable warfare/revelation/profile integration). Preserve unrelated approved policies. This documentation assignment replaces only this file; companion amendments and implementation belong to the separate integrated Organiser assignment.
+**Companion contracts:** use [Relationships](10-relationships.md), [Chronicle](11-chronicle.md), [Achievements](14-achievements-awards-honours.md), [Gold Economy](05-gold-economy.md), [Power Rating](06-power-rating.md), [Personality](08-personality.md) and [Reputation](09-reputation.md) for shared rules and acceptance.
 
 ## 20. Existing development references
 

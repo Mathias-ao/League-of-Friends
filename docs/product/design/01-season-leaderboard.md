@@ -20,7 +20,7 @@ Records, personal bests, achievements, distinctions, epithets and trophies are d
 Season I: The Fiefdom of Bad Neighbors. “Good fences make good neighbors. Castles make better ones.” Future campaigns can have different historical themes and artwork.
 
 ## Unresolved
-Cross-Season persistence of Gold and Power Rating; Season transition and final recognition details where not approved; future achievement expansion.
+Gold, Power Rating, official winning streaks, career recognition and authorized revelation persist across official Seasons. Season Points and Season recognition keep their own scopes. Development and staging history is excluded from official career progression. Unspecified Season-transition details remain separate.
 
 ## Sources
 See [source index](../SOURCE-INDEX.md): S01, S00, S08, S09.

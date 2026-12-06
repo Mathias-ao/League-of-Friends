@@ -6,7 +6,7 @@
 **Scope:** Retainer admission and First Inscription, personal Chronicle book, historical composition, Event and pair history, player reflections, exceptional judgments, merit recognition, publication and cross-system integration  
 **Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
-This specification replaces the earlier Chronicle preservation draft and conflicting Chronicle product proposals. It consolidates the owner-approved Living Chronicle design, including the final decisions on the First Inscription, team-Battle coherence, optional merit testimony, Event-wide invitation limits without cooldowns, and High Treason. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding unless explicitly superseded below. Literary examples are illustrative, not claims about actual players or approved gameplay measurements. Numerical merit/source-method thresholds and technical integration require validation. This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
+This specification replaces the earlier Chronicle preservation draft and conflicting Chronicle product proposals. It consolidates the owner-approved Living Chronicle design, including the final decisions on the First Inscription, team-Battle coherence, structured merit testimony, Event-wide invitation limits without cooldowns, and High Treason. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding unless explicitly superseded below. Literary examples are illustrative, not claims about actual players or approved gameplay measurements. Numerical merit/source-method thresholds and technical integration require validation. This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
 
 ---
 
@@ -44,7 +44,7 @@ V1 uses deterministic reusable literary structures, not runtime LLM generation, 
 - Normally retain one invitation per respondent per Battle; distinct strict exceptional judgments may exceptionally share a Battle, within the absolute Event limit. Do not retain a hard one-per-Battle constraint that would prevent those approved judgments.
 - Extend strict Treachery with High Treason as a specialization, not a new independent scoring route. Preserve Relationship §15 mechanics.
 - [08 — Personality](08-personality.md) remains gameplay-measured. The approved First Inscription introduces separate declared preferences, not initial measured values, earned traditions or progression.
-- For Aggression and Defence distinctions, optional contextual corroboration is the approved policy. Supersede any draft test-only compulsory peer acknowledgment requirement (e.g. #217); preserve the fixed V1 honours catalogue and independent qualification. No new award or numerical threshold is approved here.
+- The eight Main Event warfare medals require individualized exceptional merit and independent endorsements under [14 — Achievements, Awards & Honours](14-achievements-awards-honours.md#13-chronicle-invitations-and-endorsements). Optional merits and personal interpretations remain available for other independently qualified history.
 - Preserve SOC-060–088 (and applicable earlier SOC decisions), with only the explicit invitation selection and exceptional classification amendments above. SOC-089 public correction-history expansion remains deferred.
 
 These are binding cross-system product amendments, not authorization to edit other specifications or code in this documentation assignment.
@@ -227,8 +227,8 @@ All questions require actual current source-linked context, correct respondent a
 | Q02 — A Deed of Fellowship | Substantial independently attributed assistance/service under demanding need or significant historical contrast; actual beneficiary; no routine team or service survey | Particularly important help, welcome/unexpected fellowship, ordinary/practical cooperation, uncertain; historical testimony and qualified assistance clarification, possible relevant merit corroboration |
 | Q03 — The Nature of the Contest | Significant independently supported situated competitive or distinctive antagonistic conduct experienced by respondent; historical contrast may enrich context but not substitute for evidence | Worthy contest, experienced personal antagonism, both, ordinary course, uncertain; R2/H2 only under applicable independent gates |
 | Q04 — The Broken Alliance | Complete strict objective Treachery prerequisites apart from judgment; actual victim | Fair game or explicit betrayal, mutually exclusive; withhold judgment; exceptional transition only on qualified binding betrayal |
-| Q05 — The Weight of Opposition | Exceptionally demanding independently attributed military pressure/participation meeting narrow merit-candidate predicate; independently affected opponent | Exceptional/formidable opposition, noteworthy, ordinary, uncertain; attributed historical recognition and optional Aggression corroboration, not automatic Hostility/Cruelty |
-| Q06 — The Strength of Resistance | Exceptional independently attributed resistance or defensive intervention with appropriate opportunity/threat; actual opposing attacker or beneficiary with relevant independent perspective | Exceptional defence, noteworthy resistance/help, ordinary, uncertain; optional Defence corroboration, not proof of executed effect |
+| Q05 — The Weight of Opposition | Exceptionally demanding independently attributed military pressure/participation meeting narrow merit-candidate predicate; independently affected opponent | Exceptional/formidable opposition, noteworthy, ordinary, uncertain; attributed historical recognition and qualified warfare-medal endorsement where applicable, not automatic Hostility/Cruelty |
+| Q06 — The Strength of Resistance | Exceptional independently attributed resistance or defensive intervention with appropriate opportunity/threat; actual opposing attacker or beneficiary with relevant independent perspective | Exceptional defence, noteworthy resistance/help, ordinary, uncertain; qualified warfare-medal endorsement where applicable, not proof of executed effect |
 | Q07 — The Fallen Crown | Q04 objective prerequisites plus historically recognized participating Emperor as actual victim | Fair game or explicit judgment of High Treason, mutually exclusive; withhold judgment; same strict exceptional effect once |
 
 Q01 applies to genuine applicable same-counterpart competitive losses, not every Game in a series, team defeat against every opposing Retainer, or merely lower rating. Third-loss selector precision against existing canonical outcomes is an implementation/calibration requirement.
@@ -261,19 +261,7 @@ Gallantry may share evidence of formidable opposition or determined resistance; 
 
 ### 9.3 Achievements, awards and honours
 
-Retain the approved fixed V1 catalogue and independently authoritative award evaluator. The Chronicle remembers genuinely earned achievements, record/PB milestones, distinctions, epithet status, trophy possession and valid dated succession. Selection of narrative, Event spotlight or player appreciation does not create an entitlement. Preserve established distinctions between upgradable, transferable, revocable and permanent recognition.
-
-| Selected V1 honour | Reflection contribution |
-|---|---|
-| Fast Castle trophy, Wonder trophy | None required; existing independent qualification and transfer rules |
-| the Unbroken, Master of the Three Schools | None required; independent entitlement rules |
-| FFA sole-victory, Boomer, Explorer, Gold distinctions | None required; independent category-specific evidence |
-| Aggression distinction | Q05 optional independent opponent corroboration |
-| Defence distinction | Q06 or relevant Q02 optional independent opponent/beneficiary corroboration |
-
-Approve optional contextual acknowledgment, not universal compulsory peer approval. The source-qualified deed must satisfy its own rare merit predicate; the author must have relevant independent experience. No self-award, popularity poll, blanket veto or auto-medal from positive testimony. A particular claim of having been independently recognized requires the corresponding testimony; a claim of successful material effect requires separate objective proof. Silence/refusal/ordinary appraisal does not block otherwise independently qualified merit or erase conduct. Where effect proof is unavailable the stronger claim remains Pending/unsupported. Do not use player recollection to supply literal damage, rescue, resource receipt, exploration or victory method.
-
-The earlier draft #217 test adapter's compulsory acknowledgment assumption is superseded; exact Aggression/Defence method, threshold, scope and calibration remain outstanding. Preserve the existing 37 achievement families/148 tier calibration positions, 26 record definitions and selected ten honours without expanding them. No new award threshold or production grant is approved here.
+Remember valid recognition and succession under the [sixteen-honour catalogue and three legendary recognition families](14-achievements-awards-honours.md). For the eight Main Event warfare medals, require a qualified Statistics deed, player-specific exceptional merit, eligible independent witnesses, source-linked questions and sufficient binding endorsements before independent entitlement. Reuse Q02, Q05 and Q06 where they supply the required meaning. Keep other independently qualified recognition free of this compulsory process. Testimony does not prove objective effect or generate its own entitlement. Preserve the difference between qualification, award date and historical occurrence.
 
 ---
 
@@ -281,7 +269,7 @@ The earlier draft #217 test adapter's compulsory acknowledgment assumption is su
 
 ### 10.1 Final rarity policy
 
-The independent scope is respondent × complete canonical Event, including formal Warmups, Mercenary Battles and Main Event; relevant Reckoning context belongs to that same Event. **No ordinary cooldown.** Narrow consistent qualification, not waiting periods or random suppression, creates rarity.
+The independent scope is respondent × complete canonical Event, including formal Warmups, Mercenary Battles and Main Event. Reckoning belongs to that same Event. A standalone War Room challenge forms one equivalent occasion, including a multi-Game series, without becoming an ordinary scoring Event. **No ordinary cooldown.** Narrow consistent qualification, not waiting periods or random suppression, creates rarity.
 
 | Rule | Approved policy |
 |---|---|
@@ -296,12 +284,14 @@ The independent scope is respondent × complete canonical Event, including forma
 
 Evaluate candidates consistently as authoritative evidence becomes available. Deduplicate overlapping representations of one incident and reuse a structured response where its explicit meaning actually satisfies multiple independent contracts. No duplicate question for a Treachery/High Treason label, merit and Relationship interpretation of the same deed, or Reckoning facts already obtained. Distinct relevant meanings must not be inferred from unrelated answers.
 
+Offer dedicated Judgment of Supremacy to both Retainers after a valid Trial, subject to strict exceptional priority and the same occasion cap. Reuse compatible structured questions without duplication. A legendary final contest may have an optional concluding reflection. Answers stay private. The qualified decisive victor's transition derives from the result, while the defeated direction requires its explicit binding acknowledgment and settlement.
+
 ### 10.2 Priority and timing
 
 Selection priority:
 
 1. High Treason and strict Treachery binding victim judgments.
-2. Exceptional military merit and extraordinary fellowship.
+2. Required warfare-medal witnesses and dedicated Judgment of Supremacy candidates before discretionary reflection.
 3. Major historical development, distinctive personal conflict or historical contradiction.
 4. Other narrowly qualified meaningful reflection, including superior skill.
 
@@ -349,7 +339,7 @@ Example: “Was this the accepted course of the contest, or an act of High Treas
 | Victim→former ally Hostility immediately before qualifying incident | Result |
 |---|---|
 | 0, I or II | III — Enmity |
-| III | IV — Vendetta |
+| III | IV — Blood Feud |
 | IV | V — Internecine Strife |
 | V | V |
 
@@ -391,7 +381,7 @@ First opening treats already existing history as old ink; later unseen stable en
 
 Authorization filters precede selection, significance, variants, epigraph, motifs, dispatches and API/cache projection. Two histories with identical authorized visible facts but different concealed progression must produce identical pre-revelation observable output (including question selection, length, prominence, bookmark order and notification behavior). Internal scores, shadows, hidden stages/peaks, eligibility and threshold proximity must not leak indirectly.
 
-Retain separate applicable authorization for earned identity/achievements and measured Personality, Reputation and Relationship revelation. Reputation's authorized reveal is permanent under its approved policy. Exact cross-player reveal scope and War Room opening remain governed by their own approved designs, not expanded here.
+Retain separate applicable authorization for earned identity/achievements and measured Personality, Reputation and Relationship revelation. Reputation's authorized reveal is permanent under its approved policy. Authorized profile summaries are available to league Retainers after opening. Full directional Relationships are restricted to the concerned pair. Chronicle books stay owner-private, with narrower protection for secret legendary Hostility and testimony.
 
 | Reflection state | Publication |
 |---|---|
@@ -419,7 +409,7 @@ Reuse existing source authority, the approved single historical evaluator and Ch
 | Statistics / source methods | Admitted directed competition, resistance, pressure, assistance and context with coverage; broader unsupported methods remain Pending |
 | Relationships | Existing evaluator for interpretation, capacity, reciprocity, exceptional transitions and correction; revised invitation policy |
 | Personality | Separate declaration and measured state; authorized mature comparison |
-| Honours | Independent entitlement and optional merit-corroboration contract; no compulsory peer approval |
+| Honours | Independent entitlement and mandatory source-bound witnesses for the eight Main Event warfare medals. Other qualified merit reflection stays optional. |
 | Revelation / War Room | Existing authorized projection and validated historical context, no invented eligibility |
 | Chronicle | Stable owner/pair/Battle identity, versioned factual claims, source-bound reflection, deterministic composition, owner-scoped seen state |
 
@@ -453,7 +443,7 @@ Outstanding calibration/implementation: exact rare merit thresholds and qualifie
 - CHR-Q03: strict cases outrank discretionary candidates, including when a Main Event follows Warmups. Multiple distinct strict incidents in one Battle are permitted within cap; fourth strict case retains facts and pending unadjudicated status, never an extra question. Late evidence, correction, duplicate retries and decline cannot mint fresh slots.
 - CHR-Q04: actual respondent, canonical incident and revision fences; explicit review then binding confirmation, compatible choices, mutual exclusion for contradictory verdicts, uncertainty/defer/decline/silence no penalty. Stale source, account/Season change, concurrent submission and authorized correction tested.
 - CHR-Q05: Q01 opens gate without weakness; Q02 no reverse Bond or automatic reconciliation; Q03 H2 is non-additive, only qualified own conduct + relevant meaning supplies reciprocity, both interpretations independent. Disagreement and silence preserve ordinary facts/progression.
-- CHR-Q06: extreme aggression/defence and nearest ordinary negatives; independent relevant witness, optional merit corroboration, no self-award or compulsory peer endorsement. Missing objective effect never becomes proved via testimony. Qualified award remains possible without answer; no false award or duplicate deed. Reuse relevant Q02 without double questioning.
+- CHR-Q06: Verify objective deed and exceptional merit, eligible witnesses, supported-format endorsements, required beneficiary acknowledgment and one correction-aware entitlement. Cover refusal, pending evidence, insufficient or duplicate endorsements and the nearest ordinary negative. Other recognition remains independently qualified.
 - CHR-Q07: Reckoning facts not solicited twice. Completed chosen contest/service and accepted elimination used without inventing gold, rewards or reverse effects.
 - CHR-Q08: full strict objective prerequisites and actual victim binding judgment; fair-game/no-response/ordinary rupture/ordinary emperor defeat/missing alignment or attribution produce no exception. High Treason requires historical Emperor victim and one effect per incident; no administrative override.
 - CHR-Q09: strict unilateral III/IV/V transitions and capacity, no mutual Feud or automatic reverse effects; later qualified reconciliation preserves valid incident/peak; invalid source correction retracts them. Late qualified judgment at original incident position, true audit date retained.

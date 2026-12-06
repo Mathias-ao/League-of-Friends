@@ -1,16 +1,47 @@
-# Repository efficiency — adoption and remaining CI assignment
+# AoF V1 — implementation work order
 
-## Entry gate
-The accepted source checkpoint is recorded in [CHECKPOINT.md](CHECKPOINT.md). PR #295 has been integrated with its exact accepted tree preserved; #296 adopts the documentation workflow separately. The owner directed practical adoption and evaluation during ordinary work, rather than a separate efficiency-validation exercise. Required technical review, checks and release gates still apply. No deployment, IAM, hosted data writes, destructive cleanup, history rewrite, or gameplay changes.
+The [owner-approved Living History specifications](README.md#feature-routing) and companion documents govern the product. Optimize total model usage over elapsed time. One root implementer works sequentially and owns integration and corrections. Reuse accepted code, genuine evidence and applicable CI. Engage Sol independently for consequential changed seams and the exact integrated head. Preserve source, security, correction and runtime requirements. This consolidation records the next implementation assignment for later dispatch.
 
-## 1. Make context smaller (documentation adoption)
-- Import the Design Library, source index and System Map at one stable path (suggest `docs/product/`). Keep the original sources and links. Review actual owner edits and label draft/proposal/unresolved content; do not promote the package to policy by merging it.
-- Use the compact CHECKPOINT.md as the sole current-status entry point; retain historical content and anchor links in CURRENT-STATE.md and PROJECT-CONTINUITY.md. Record accepted source SHA, deployed state (verified separately), active work order and genuine blockers. Preserve old versions and inbound links. No broad file relocation until dependency/link checks.
-- Amend AGENTS.md as described below, in place; preserve authorization, canonical source truth, correction/privacy, and exact-head release obligations. Confirm current release issue rather than assuming #218 is permanently current.
-- Organiser uses one issue with design deltas, linked relevant documents and acceptance. Codex reads AGENTS + task + 1–3 relevant design references + affected System Map row; additional historical documents only when required. Sol reviews changed risks; no duplicate project-wide onboarding.
+## Confirmed architecture
 
-### Agent instructions (effective on integration of #296)
-Add a lightweight lane for presentation/copy-only changes that do not change authority, rules, privacy or shared contracts. One implementer, focused verification, mandatory CI and any required reviewer remain. Lane A standard functional correction: focused tests, independent review proportional to risk and repository requirements. Lane B systemic/critical: maintain independent review and exact-head required integration. Mixed changes assess by subsystem. Treat accepted implementations as a baseline; inspect affected dependencies, do not repeat broad historical audits without concrete evidence. Use verified direct review signaling or honest GitHub handoff; do not claim independent acceptance without it. Retain two-failed-corrections escalation and existing concise handback. Update milestone pointer only with verified owner/Organiser authority. Remove connectivity pilot only when its completion is evidenced.
+| Concern | Decision |
+|---|---|
+| Canonical authority | Reuse current recording admission, canonical Game and Match/Battle, official result, Event/standalone occasion, historical Power Rating and occurrence/chronology. Bind revisions and distinguish source observation, inference, official result and attributed testimony. |
+| Shared evidence | Extend existing Statistics and gameplay producers for directed pressure, counterplay, assistance and bounded economic/settlement measures. Preserve units, opportunity, comparable contexts, original identities and correction. Avoid another parser, replay simulator or generic score. |
+| Progression | Evolve the existing Personality projection to four approved dimensions and independent earned traditions. Use one historical social evaluator for permanent Reputation and directional Relationships, with track-specific policies and qualification. |
+| Recognition | Keep Statistics deed detection, exceptional merit, eligible witnesses and entitlements separate. Reuse stable registry and entitlement identities. Keep independent recognition branches independent of Relationship standing and payment. |
+| Chronicle | Reuse the Battle narrative and structured judgment service. Owner-private First Inscription, witness allocation, Trial, strict judgments and correction use their approved scopes. |
+| War Room | Consume source-current qualification through authorized revelation. Reuse correspondence, canonical Battle lifecycle, recording, result and Treasury. Preserve the originally valid activated contract during mere later uncertainty. |
+| Balance | Extend the existing economy configuration and validation patterns to one versioned owner-facing Balance & Customisation surface. Keep agreed terms and revision binding. Apply changes prospectively unless retrospective authority is explicit. |
+
+## Draft #303 disposition
+
+Preserve [draft #303](https://github.com/Mathias-ao/League-of-Friends/pull/303) at `4f64ec8df8916008f8667ef0c1399cdc5b32eac0`. All nine associated [exact-head CI workflows](https://github.com/Mathias-ao/League-of-Friends/commit/4f64ec8df8916008f8667ef0c1399cdc5b32eac0/checks) passed. Independent acceptance remains outstanding. Port only reviewed, compatible hunks onto current main.
+
+| Draft seam | Carry forward | Adapt before integration |
+|---|---|---|
+| `eventEvidence.ts`, `operationalStreakGold.ts` | Read current completed consent, Mercenary service, revealed accepted Reckoning and frozen historical context. Retain roster, source revision and complete-cohort checks and nearest negatives. | Separate authoritative evidence from private pilot policy and settlement. Historical initiative uses the approved three-win anchor, pre-encounter order and same-direction prior challenge, with nonstacking modifiers. Do not copy bounty thresholds into Rivalry. Preserve precise episode overlap and correction. |
+| `socialV1History/history.js`, `hostedSocialProgression.ts`, hosted query | Retain direction, one Event strengthening per Battle/pair/track/direction, ordinary actor-witness reciprocity, compatible overlap and read-only tests. | Private preview remains gated. Adapt to approved versioned Reputation/Relationship calibration, official chronology and Event-equivalent slots, directed weakening/surplus/reciprocity and exceptional transitions. Enforce final disclosure in DTOs. Treat dedupe as same-episode binding, preserving distinct episodes. |
+| `socialHistoryRead.ts`, `playerChronicleCore.js`, narrative and read callables | Retain one owner/pair/Battle scene, current-source/reveal checks, linked-account fence, neutral attribution and correction regression cases. | Keep evidence factual and testimony attributed. Replace the old per-Battle cooldown assumption with respondent × complete occasion allocation, under strict priority and required medal endorsements. Add dedicated Trial judgment and preserve owner-private books and concealed outputs. The draft E2E plan is an input to revise. |
+
+## Sequential delivery
+
+1. **Consolidation and shared evidence.** Close the product baseline here. Implement the bounded slice below first, then add only specific shared evidence required by the next consumer.
+2. **Personality and earned identities.** Adapt the current projection to four dimensions, Battle-weighted comparable opportunity, and separate military/economic traditions. Preserve the veil and keep declaration separate from measured history.
+3. **Reputation and Relationships.** Extend the common incident evidence and historical allocator for approved permanent tracks, directed Event effects, reciprocity, correction, cooling and exceptional capacity. Preserve evidence-local Pending states for unavailable source methods.
+4. **Chronicle and recognition.** Implement First Inscription, private narrative and occasion allowance, then the independent recognition chain. Gate eight Main Event warfare medals on qualified Statistics, exceptional merit and cross-team endorsements. Apply Last Standard canonical Battle wins, same-window Seal of Prosperity and Gilded Dominion §15 checks, and keep Imperial Compass unobtainable. Positive source routes need authentic examples and nearest negatives.
+5. **Living War Room.** Consume current verified eligibility, apply permanent authorized revelation, reuse lifecycle and Treasury, then deliver ordinary, Race and individually qualified legendary routes. Preserve distinction between War Room warfare and Race eligibility, and protect all hidden data.
+6. **Integrated acceptance and staging.** Use required exact-head CI and independent Sol acceptance, genuine supported sources, isolated staging approval and final owner E2E. Keep unsupported routes Pending or deferred and keep the already pinned Final Event release separate.
+
+### First bounded Lane B order — shared economic evidence
+
+**Goal.** Establish one source-current, read-only standard-start land Game evidence slice for the Personality economy/settlement and Seal of Prosperity consumers. Reuse the existing Statistics producer, retained original artifacts, source binding and historical Game/Battle mapping. Produce qualified starting Villager and TC context, cancellation-aware plausible net Villager requests by 30:00, distinct additional TC sites, civilization-aware nominal housing capacity, and distinct qualifying remote economic clusters. Keep measure identity, coverage, comparability and reasoned Pending per missing measure. No award, slider, profile exposure, runtime policy or hosted writes in this increment.
+
+**Owner and boundary.** One root Codex owns the existing recording/Statistics producer and its server evidence adapter and focused tests. Reuse prior accepted queue and placement evidence after checking applicability to this window. If a necessary authentic observable is absent, mark it Pending and record the precise missing witness. Reserve other producers, social and UI modules for later increments. Do not add Trade Cart, Market or deposit influence gates in this slice.
+
+**Acceptance.** Use one available qualifying genuine original and nearest genuine misleading case where evidence supports them. Add controlled regressions only for missing coverage, cancelled or impossible late queues, duplicate placements/home-anchor and civilization opportunity, current source replacement/withdrawal, and multiple Games or POVs sharing one Battle. Verify current source and clock binding, no entitlement and no premature disclosure. Run affected existing checks and obtain independent Sol review on the evidence/correction boundary and exact head. Report which measures are genuinely qualified and which remain Pending.
+
+## Separate CI follow-up (historical evidence)
 
 ## 2. CI deduplication (separate bounded PR)
 Evidence from 3 Dec: backend-ci.yml, player-website.yml and sol1b-v1-acceptance.yml all run backend builds/tests. Player website and Sol acceptance both run web build/tests. Sol acceptance overlaps dedicated INT-C2B and Chronicle emulator scenarios; their environments/coverage may differ. Recent PR head `1eb185ad`: ten successful workflows, ~54 combined workflow-duration minutes, longest ~17 minutes. Prior head six minutes earlier ~58 combined minutes. These are rounded workflow elapsed durations, not billed runner minutes or Codex credits.
@@ -41,7 +72,5 @@ First narrow candidate: prove deterministic lockfile install and consolidate gen
 Inventory merged branches and obsolete open PRs, historical workflows, duplicate docs, fixtures, unused assets. Keep genuine recordings, immutable source/qualification evidence, contracts and historical acceptance. No deletions/closures without owner approval; do not make a repo-wide refactor or introduce new infrastructure. Modularize large files only as needed by future scoped changes.
 
 ## Acceptance and handback
-- One small documentation PR and one scoped CI PR if needed; no extra worker fleet or exhaustive design investigation.
-- No gameplay policy changes; original documents recoverable and links verified. Design map checked against actual source paths.
-- Use the new routing in ordinary UI and economic assignments; observe actual resource consumption and quality without commissioning separate demonstration tasks. Report remaining unique CI coverage in the CI assignment.
-- Retain mandatory checks and independent acceptance of critical changes. Report precise PR heads, scope, focused/full relevant CI, blockers and next action. No claim of hosted acceptance.
+
+Report exact head, scope, reusable evidence, focused and required CI, independent acceptance and the next material dependency. Keep product approval, code verification, genuine-source qualification, hosted acceptance and owner E2E distinct. Evaluate efficiency through ordinary delivery.

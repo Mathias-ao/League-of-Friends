@@ -19,8 +19,9 @@ Freeze applicable bounty terms through authoritative agreed pairing or roster sn
 ## Boundaries
 Do not replace Season standings or use unqualified results as established strength. Do not silently replace an explicitly approved Season-rank-based mechanic with rating-based matchmaking.
 
-## Unresolved
-Cross-Season persistence and additional format-specific policies not already established.
+## Official career and War Room eligibility
+
+Power Rating persists across official Seasons. Development and staging history are excluded from official career progression. Qualified War Room warfare uses the existing rating and canonical Battle outcome. Trophy Races are excluded from rating, streaks and The Unbroken. Uneven teams and applied handicaps require a validated applicable rating method and participant-bound native evidence before affected competitive effects can qualify. Keep ordinary Event and War Room scoring eligibility mutually exclusive.
 
 ## Sources
 S04, S05, S06 in [source index](../SOURCE-INDEX.md). Technical eligibility and implementation remain in existing contracts.

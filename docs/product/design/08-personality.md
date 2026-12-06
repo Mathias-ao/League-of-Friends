@@ -977,7 +977,7 @@ Identity discovery and Personality revelation are separate.
 | Earned identity collection | Available | Available |
 | Personality measurements | Develop privately | Continue developing |
 | Personality sliders | Concealed | Revealed |
-| Detailed Personality interpretation | Concealed | Available |
+| Detailed Personality interpretation | Concealed | Owner-private |
 
 Retainers should experience tangible identity development before the War Room opens.
 
@@ -993,7 +993,7 @@ War Room revelation must respect authoritative access and opening rules.
 
 This specification does not independently authorize global public access to another Retainer's private Personality history.
 
-Reconcile cross-player visibility with the final War Room and shared Living History designs.
+After the authorized Grand Opening, authenticated league Retainers can see approved Personality profile summaries. The opening persists across official Seasons. Detailed private evidence stays restricted. The First Inscription records declared identity and supplies no measured Personality or earned-identity credit. Independently eligible War Room warfare or Race evidence may qualify under the same applicable source and opportunity rules.
 
 ---
 

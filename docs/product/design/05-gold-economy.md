@@ -13,6 +13,12 @@ An authorized Mercenary earns the configured service payment for a genuine compl
 ## Core rules
 Gold persists across official Seasons. Main Event Service pays once per Event for genuine participation. Main Event victory pays each eligible winner per canonical Battle. In ordinary Battles, the Imperial Bounty is for defeating the Emperor or their opposing team. In FFA, the separate Imperial Bounty belongs exclusively to the Emperor's qualified personal eliminator and can stack with the ordinary elimination bounty, regardless of the eliminator's official result. One fallen Retainer supports at most one qualified elimination. Competitive, streak and Imperial Bounties can stack when independently eligible.
 
+## Living War Room Treasury
+
+Use the existing Treasury and versioned fees from [12 — War Room](12-war-room.md). Reserve the issuer's fee when issuing and other payable fees on explicit consent. Spend once on authoritative genuine commencement. Release applicable reservations on verified refusal, expiry or cancellation before genuine play. Protect late, offline, in-flight, partial-series and disputed cases. Reconcile invalid settlement idempotently with an audit trail and neutral review, without automatic debt, punitive forfeiture or added penalties.
+
+Eligible War Room warfare can change winning streaks. War Room warfare and Trophy Races pay no ordinary Event Gold, Imperial Bounties, streak-breaking Gold or Season Points. Neither Race changes streaks. Retain the existing Event awards and permitted stacking for qualifying Event Battles. No War Room wagers or participant-to-participant purse.
+
 ## Winning-streak eligibility
 
 Ordinary 1v1 and team Battles in Warmup and the Main Event count. Paid handicap and Mercenary Battles can establish, extend and break a streak. FFA and FFA Diplomacy leave existing streaks unchanged.
@@ -28,7 +34,7 @@ Show earned, settled and unresolved rewards, with an Event-specific breakdown in
 The [editable balance](../../../functions/config/economy-balance.json) governs approved amounts. The [balance guide](../../design/economy-balance.md) explains versioning and validation. Ordinary Warmup participation pays by outcome. Ordinary 1v1 adds a relative victory bounty, and team and FFA Warmups add a fixed victory bounty. FFA elimination uses frozen individual skill tiers. Changes apply prospectively. Previously agreed terms govern historical settlement and corrections.
 
 ## Future spending
-Expensive native Warmup handicaps, wagers, War Room challenges, opportunities for accolades and trophies. Placeholder handicap prices: 110% = 150; 120% = 300. Neither approved active option. No Main Event paid handicaps; require genuine evidence of correct player and applied handicap.
+Native Warmup handicap purchases remain deferred. Placeholder handicap prices: 110% = 150; 120% = 300. Neither approved active option. No Main Event paid handicaps; require genuine evidence of correct player and applied handicap.
 
 ## Integrity
 No duplicate rewards, farming or conflicting entitlements. Preserve historical accounting; signed reconciliation, withdrawal, restoration and deterministic recalculation. Unverified rewards remain Pending.

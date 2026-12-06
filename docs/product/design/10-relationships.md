@@ -67,9 +67,9 @@ Three independent directional tracks constitute V1. Each unordered pair has six 
 | 0 | Unestablished | Unestablished | Unestablished |
 | I | Friction | Grudge | Goodwill |
 | II | Competing | Bad Blood | Fellowship |
-| III | Rivalry | Enmity | Bond |
-| IV | Nemesis | Vendetta | Trusted Companion |
-| V | — | Internecine Strife (secret, exceptional only) | — |
+| III | Rivalry | Enmity | Fealty |
+| IV | Nemesis | Blood Feud | Shield Brother |
+| V | Archrival | Internecine Strife (secret) | Blood Sworn |
 
 Rivalry recognises directed competition, deliberate challenge, resistance and counterplay. Hostility recognises significant person-specific antagonistic conduct or qualified personal experience; ordinary warfare alone is insufficient. Bond recognises directed protection, assistance, support and voluntary service.
 
@@ -397,7 +397,7 @@ The H2 victim perspective may qualify early unilateral progression without own h
 
 ### 14.2 Rarity, source binding and correction
 
-Use one durable invitation slot per respondent per canonical Battle, with three subsequently eligible Battles of ordinary cooldown as the established initial selection rule. Routine 1v1 normally produces none. Preserve separate exceptional Treachery eligibility, exact source and incident revisions, authority and privacy fences, immutable binding submissions, compatible structured choices, and no replacement prompt on retry or source supersession.
+Apply the Chronicle allowance per respondent per complete Event or standalone War Room occasion. Normally allow one invitation per Battle, with distinct strict exceptional judgments within the absolute occasion cap of three. No ordinary cooldown. Preserve exact incident/source revisions, authority, privacy, immutable binding, compatible structured choices and no replacement prompt on retry or source supersession.
 
 Preserve SOC-060–088 and existing hosted invitation transaction protections. Unanswered/declined/private pending judgments do not penalize or block automatic ordinary progression. Genuine original error or material original misunderstanding requires an impartial uninvolved authorized review, reopening the original author's submission; changed opinion alone is insufficient. Apply late qualified or corrected judgments at the original linked incident position, retaining true audit dates. Reevaluate pending choices when evidence arrives. Never treat a free-text assertion as proof.
 
@@ -422,7 +422,7 @@ An unanswered Treachery invitation remains pending indefinitely and private. Fai
 | Victim→responsible former ally Hostility immediately before incident | Standing immediately after qualification |
 |---|---|
 | 0, I or II | III — Enmity |
-| III | IV — Vendetta |
+| III | IV — Blood Feud |
 | IV | V — Internecine Strife |
 | V | V |
 
@@ -478,6 +478,12 @@ Relationships develop beneath the veil until authorized revelation. Preserve pri
 Preserve the approved resolved judgment publication contract, including explicit attribution and exact **Not Qualified — No Relationship Effect** label with neutral source-supported explanation. Pending/unanswered choices and raw notes remain private; resolved choices are independently projected without exposing pending siblings or private audit. Publication eligibility does not itself bypass authorized revelation or authorize publication of hidden relationship progression. Apply existing source-specific privacy/consent policies; SOC-089 public correction history remains deferred.
 
 ---
+
+### Legendary transitions and scope
+
+Stage V is exclusively exceptional. Qualified decisive Trial superiority concludes the victor's direction to Competing II. The defeated Retainer's direction concludes only on explicit acknowledgment and settlement. Clear stale unfinished strengthening for each concluded direction and retain valid peaks and reciprocity. Extraordinary parity requires independently qualified evidence and both reaffirmations for reciprocal Archrival. Qualified Against the Odds victory establishes reciprocal Blood Sworn without mandatory reflection. High Treason specializes strict Treachery and uses the same exceptional qualification and Hostility transition once. The existing historical evaluator owns these effects.
+
+After permanent authorized revelation, full directional history is visible only to the concerned pair, with narrower restrictions for secret legendary Hostility and testimony. Brothers in Arms requires all pairs of formally qualifying companions. Supporting allies and opponents may participate freely and qualify for their independent gameplay effects. See [12 — War Room](12-war-room.md) for challenge authority.
 
 ## 18. War Room qualification interface
 

@@ -1,12 +1,13 @@
 # Age of Friends — product design & development navigation
 
-Prepared 3 December 2026 by the Design Curator. These are preservation drafts and navigation aids, not new gameplay policy. The accepted #295 source is integrated; see CHECKPOINT.md. Adoption of these documents does not approve any proposed gameplay rules.
+The six Living History feature specifications are owner-approved. The 6 December integrated decisions are reconciled in those specifications and their companion documents. Recognition Edition 1.2 governs the final four High Distinctions.
 
 ## Start here
-- [Design Library](design/00-core-identity.md): 14 topic-specific Markdown drafts; read only the relevant feature(s). Core Identity and Warmup retain the user's latest edited wording (with metadata/whitespace normalized); the other drafts are compact adaptations of the conversation, not verbatim exports. Use original conversations and sources for consequential decisions.
-- [Source Index](SOURCE-INDEX.md): provenance, supersession notes and unresolved decisions; open detailed sources only as needed.
-- [System Map](SYSTEM-MAP.md): verified starting paths on the accepted source checkpoint, not a complete architecture audit.
-- [Efficiency Work Order](EFFICIENCY-WORK-ORDER.md): bounded adoption and CI follow-up for Organiser and Codex.
+
+- [Checkpoint](CHECKPOINT.md) records the current baseline, pending gates and separate Event deployment pin.
+- [Delivery work order](EFFICIENCY-WORK-ORDER.md) gives the architecture, dependency sequence, draft #303 reuse and first Lane B increment.
+- [Source Index](SOURCE-INDEX.md) distinguishes current product authority from historical proposals, implementation and genuine-source evidence.
+- [System Map](SYSTEM-MAP.md) routes to existing code and checks.
 
 ## Feature routing
 | Document | Open for |
@@ -23,8 +24,9 @@ Prepared 3 December 2026 by the Design Curator. These are preservation drafts an
 | [09 Reputation](design/09-reputation.md) | Deeds and independent tracks |
 | [10 Relationships](design/10-relationships.md) | Direction, reciprocity, cooling |
 | [11 Chronicle](design/11-chronicle.md) | History, perspective, Personal Leaf |
-| [12 War Room](design/12-war-room.md) | Veil and future challenge design |
+| [12 War Room](design/12-war-room.md) | Grand Opening, qualification, challenges and fee lifecycle |
 | [13 UI/UX](design/13-ui-ux.md) | Shared interaction and visual identity |
+| [14 Achievements, Awards & Honours](design/14-achievements-awards-honours.md) | Final catalogue, witness rules and qualification |
 
 ## Authority and maintenance
 Latest explicit owner decisions govern product design. Existing detailed contracts govern precise approved mechanics. Configuration controls numerical values; this package's proposal snapshots are not a second numeric authority. Code describes current implementation, not automatic design approval. Deployment, activation and owner E2E are distinct. A contradiction or unsupported rule remains unresolved, not silently harmonized.
