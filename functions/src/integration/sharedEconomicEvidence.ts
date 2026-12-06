@@ -6,12 +6,14 @@ import {loadMyCurrentSocialSource} from '../queries/getMySocialExperience.js';
 const VERSION='AOF_SHARED_ECONOMIC_EVIDENCE_V1';
 const WINDOW_MS=1_800_000;
 const fields=['startingVillagers','startingTownCenter','plausibleNetVillagerRequests',
-  'additionalTownCenterSites','nominalAdditionalHousingCapacity','remoteEconomicClusters'] as const;
+  'additionalTownCenterSites','nominalAdditionalHousingCapacity','remoteEconomicClusters',
+  'homeEconomicClusters','uniqueEconomicPlacements'] as const;
 type Field=typeof fields[number];
 type Value=number|{x:number;y:number};
 type Measure={status:'PENDING';value:null;reason:string;sourceEventIds:[]}
   |{status:'QUALIFIED';value:Value;reason:null;sourceEventIds:string[]};
 type Bound=Awaited<ReturnType<typeof loadMyCurrentSocialSource>>;
+export type BoundEconomicSource=Pick<Bound,'source'|'statistics'|'statisticsArtifact'|'match'|'game'>;
 const pending=(reason:string):Measure=>({status:'PENDING',value:null,reason,sourceEventIds:[]});
 const count=(value:unknown):value is number=>Number.isSafeInteger(value)&&Number(value)>=0;
 const validId=(id:unknown):id is string=>typeof id==='string'&&id.length>0&&id.length<=200;
@@ -35,7 +37,7 @@ function measure(field:Field,raw:any,width:number,height:number):Measure{
 /** Call only with verified, current source input. A reviewed context proof,
  * when supplied, must already have been authorized by the caller's existing
  * source-classification policy. Neither argument comes from client input. */
-export function projectSharedEconomicEvidence(bound:Bound,owner:string,reviewed?:ReviewedContextProof){
+export function projectSharedEconomicEvidence(bound:BoundEconomicSource,owner:string,reviewed?:ReviewedContextProof){
   const {source,statistics}=bound;
   const slot=source.roster.find(row=>row.playerId===owner)?.replaySlot;
   if(!slot)throw new HttpsError('permission-denied','Game participant required.');

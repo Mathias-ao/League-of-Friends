@@ -115,3 +115,17 @@ class SharedEconomicEvidenceTests(unittest.TestCase):
         self.assertEqual(output["startingVillagers"]["value"], 3)
         self.assertEqual(output["startingTownCenter"]["value"], {"x": 20, "y": 20})
         self.assertEqual(output["nominalAdditionalHousingCapacity"]["status"], "PENDING")
+
+    def test_settlement_uses_matching_cluster_rules_and_unique_placements(self):
+        rows = [build("home-a", 68, 20, 20), build("home-repeat", 68, 20, 20),
+                build("home-b", 68, 23, 20), build("home-separate", 68, 6, 20),
+                build("remote-a", 109, 52, 50), build("remote-b", 68, 58, 50),
+                build("remote-separate", 68, 90, 90), build("house", 70, 32, 32),
+                build("farm", 50, 20, 25), build("late", 68, 21, 21, WINDOW_MS + 1)]
+        output = project(builds=rows, villagers=1)
+        self.assertEqual(output["uniqueEconomicPlacements"]["value"], 6)
+        self.assertEqual(output["homeEconomicClusters"]["value"], 2)
+        self.assertEqual(output["remoteEconomicClusters"]["value"], 2)
+        self.assertNotIn("late", output["uniqueEconomicPlacements"]["sourceEventIds"])
+        self.assertEqual(project(builds=rows, home=False)["uniqueEconomicPlacements"]["value"], 6)
+        self.assertEqual(project(builds=rows, home=False)["homeEconomicClusters"]["status"], "PENDING")

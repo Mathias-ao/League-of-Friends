@@ -2,17 +2,45 @@ import {practicalPolicyApproval} from '../engines/personalityV1/practicalPolicy.
 import type {BattleFeature,SourceSnapshot} from '../domain/socialV1.js';
 import {validateSharedRecord} from '../domain/socialV1Validation.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
-import {PERSONALITY_AXES,projectPersonalityPreview,type AuthorizedGame,type GameContext,type PersonalityCalibration}
+import {PERSONALITY_AXES,SETTLEMENT_FEATURE_VERSION,projectPersonalityPreview,
+  type AuthorizedGame,type GameContext,type PersonalityCalibration,type SettlementEvidence}
   from '../engines/personalityV1/personalityV1.js';
 import {toPrivateShared1Personality} from '../engines/personalityV1/shared1Adapter.js';
 import type {SocialScheduleOrder} from './socialScheduleOrder.js';
 import {nativeContestedCommandEvidence} from '../engines/nativeStatisticsDetail.js';
+import {qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
+import {projectSharedEconomicEvidence,type BoundEconomicSource} from './sharedEconomicEvidence.js';
 
 type Bag=Record<string,any>;
 export interface PersonalityHistoryBattle {
   battleId:string;gameIds:string[];
   unusedGameIds?:string[];gameManifestComplete?:boolean;
-  sources:Array<{source:SourceSnapshot;statistics:Bag;match:Bag;game:Bag}>;
+  sources:Array<{source:SourceSnapshot;statistics:Bag;match:Bag;game:Bag;
+    statisticsArtifact?:BoundEconomicSource['statisticsArtifact']}>;
+}
+
+function settlementEvidence(item:PersonalityHistoryBattle['sources'][number],owner:string):SettlementEvidence{
+  if(!item.statisticsArtifact)return {status:'PENDING',reason:'STATISTICS_REVISION_UNVERIFIED'};
+  const {comparability,measures}=projectSharedEconomicEvidence({...item,statisticsArtifact:item.statisticsArtifact},owner);
+  if(comparability?.format!=='ONE_V_ONE'||!comparability.mapId||!comparability.gameBuild||
+    !comparability.civilizationOpportunityKey)
+    return {status:'PENDING',reason:'STANDARD_LAND_SETTLEMENT_OPPORTUNITY_UNVERIFIED'};
+  const {startingTownCenter,homeEconomicClusters,remoteEconomicClusters,uniqueEconomicPlacements}=measures;
+  for(const measure of [startingTownCenter,homeEconomicClusters,remoteEconomicClusters,uniqueEconomicPlacements]){
+    if(measure.status==='PENDING')return {status:'PENDING',reason:measure.reason};
+  }
+  const {value:home}=homeEconomicClusters,{value:remote}=remoteEconomicClusters,
+    {value:placements}=uniqueEconomicPlacements;
+  if(typeof home!=='number'||typeof remote!=='number'||typeof placements!=='number'||home+remote>placements)
+    return {status:'PENDING',reason:'SETTLEMENT_SITE_MEMBERSHIP_UNVERIFIED'};
+  if(placements<6)return {status:'PENDING',reason:'INSUFFICIENT_UNIQUE_ECONOMIC_PLACEMENTS'};
+  // Remote-only development leaves no evidence of an established home
+  // economy. It cannot distinguish voluntary expansion from relocation.
+  if(home===0)return {status:'PENDING',reason:'HOME_DEVELOPMENT_OR_RELOCATION_UNVERIFIED'};
+  return {status:'QUALIFIED',home,remote,
+    opportunityKey:JSON.stringify([SETTLEMENT_FEATURE_VERSION,comparability]),
+    sourceEventIds:[...new Set([startingTownCenter,homeEconomicClusters,remoteEconomicClusters,uniqueEconomicPlacements]
+      .flatMap(measure=>measure.sourceEventIds))]};
 }
 /** No episode-complete claim from a mere numeric count or empty array. The
  * hydrated player arrays must be present in the immutable verified artifact and
@@ -40,7 +68,8 @@ export type AdmittedPersonalityContext=(input:PersonalityHistoryBattle['sources'
 export function projectPrivatePersonalityHistory(ownerPlayerId:string,battles:PersonalityHistoryBattle[],
   inputDigest:string,contextAdmission?:AdmittedPersonalityContext,
   calibration:PersonalityCalibration|null=null,
-  scheduleOrders:readonly SocialScheduleOrder[]=[],automaticCommandEvidence=false){
+  scheduleOrders:readonly SocialScheduleOrder[]=[],automaticCommandEvidence=false,
+  settlementMethod?:typeof SETTLEMENT_FEATURE_VERSION){
   const games:AuthorizedGame[]=[],pending:BattleFeature[]=[];
   const schedules=new Map<string,SocialScheduleOrder>();
   for(const order of scheduleOrders){
@@ -97,7 +126,8 @@ export function projectPrivatePersonalityHistory(ownerPlayerId:string,battles:Pe
           historicalOrder:allScheduled?{event:scheduled[index]!.event,battle:scheduled[index]!.battle,
             game:scheduled[index]!.game,
             revision:schedules.get(JSON.stringify([battle.battleId,item.source.gameId]))!.revision}:undefined,
-          context:contexts[index]!,statistics:participant});
+          context:contexts[index]!,statistics:participant,
+          ...(settlementMethod?{settlement:settlementEvidence(item,ownerPlayerId)}:{})});
       });
     }else if(battle.sources.length){
       const digest=bindingDigest([battle.battleId,battle.gameIds,battle.sources.map(s=>s.source)]);
@@ -128,4 +158,17 @@ export function projectPrivatePersonalityHistory(ownerPlayerId:string,battles:Pe
   return {publication:candidate.publication,battleFeatures,personalityProfile,
     contextAdmission:contextAdmission?'SOURCE_QUALIFIED' as const:'PENDING' as const,
     calibration:practicalPolicyApproval(calibration)?'APPROVED' as const:calibration?'PROPOSED' as const:'UNCONFIGURED' as const};
+}
+
+/** Separate internal read model until the authorized V1 presentation exists. */
+export function projectPrivateSettlerExpansionistHistory(ownerPlayerId:string,battles:PersonalityHistoryBattle[],
+  inputDigest:string,scheduleOrders:readonly SocialScheduleOrder[]=[]){
+  const candidate=projectPrivatePersonalityHistory(ownerPlayerId,battles,inputDigest,
+    item=>qualifyPracticalBuild(item,ownerPlayerId).context,null,scheduleOrders,false,SETTLEMENT_FEATURE_VERSION);
+  return {method:SETTLEMENT_FEATURE_VERSION,battles:candidate.battleFeatures.filter(row=>row.featureId==='COMPACT_EXPANSIVE')
+    .map(row=>({battleId:row.battleId,inputDigest:row.inputDigest,
+      score:row.numerator===null?null:100*row.numerator/(row.denominator!),
+      status:row.numerator===null?'PENDING' as const:'QUALIFIED' as const,
+      reasons:row.coverage.missing.filter(reason=>reason!=='CONTEXT_NORMALIZATION_ANCHOR_UNAVAILABLE'),
+      evidenceRefs:row.evidenceRefs}))};
 }

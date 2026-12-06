@@ -168,7 +168,8 @@ def project_shared_economic_evidence(manifest, body, catalog, initial_objects, m
         ) else _pending("INITIAL_TOWN_CENTER_ANCHOR_UNVERIFIED")
         counts = {key: _pending("OBSERVED_CLOCK_OR_BODY_INCOMPLETE") for key in
                   ("plausibleNetVillagerRequests", "additionalTownCenterSites",
-                   "nominalAdditionalHousingCapacity", "remoteEconomicClusters")}
+                   "nominalAdditionalHousingCapacity", "remoteEconomicClusters",
+                   "homeEconomicClusters", "uniqueEconomicPlacements")}
         if timed:
             unresolved = command_gaps is None or command_gaps.get("all", WINDOW_MS + 1) <= WINDOW_MS
             build_gap = unresolved or command_gaps.get("placement", WINDOW_MS + 1) <= WINDOW_MS
@@ -186,12 +187,16 @@ def project_shared_economic_evidence(manifest, body, catalog, initial_objects, m
             else:
                 town_sites = _sites(build, catalog, width, height,
                                     lambda raw: True if _is_town_center(catalog, raw) else None)
-                remote = _sites(build, catalog, width, height,
-                                lambda raw: kind if (kind := _expansion_building_kind(catalog, raw))
-                                in REMOTE_KINDS else None)
+                economy_sites = _sites(build, catalog, width, height,
+                                       lambda raw: kind if (kind := _expansion_building_kind(catalog, raw))
+                                       in REMOTE_KINDS else None)
+                counts["uniqueEconomicPlacements"] = (
+                    _pending("ECONOMIC_PLACEMENT_COVERAGE") if economy_sites is None else
+                    _qualified(len(economy_sites), [e for site in economy_sites.values() for _, e in site]))
                 if home is None or not anchor_id:
                     counts["additionalTownCenterSites"] = _pending("INITIAL_TOWN_CENTER_ANCHOR_UNVERIFIED")
                     counts["remoteEconomicClusters"] = _pending("INITIAL_TOWN_CENTER_ANCHOR_UNVERIFIED")
+                    counts["homeEconomicClusters"] = _pending("INITIAL_TOWN_CENTER_ANCHOR_UNVERIFIED")
                 else:
                     if town_sites is None:
                         counts["additionalTownCenterSites"] = _pending("TOWN_CENTER_PLACEMENT_COVERAGE")
@@ -199,15 +204,20 @@ def project_shared_economic_evidence(manifest, body, catalog, initial_objects, m
                         town_sites.pop(home, None)
                         counts["additionalTownCenterSites"] = _qualified(
                             len(town_sites), [anchor_id, *(e for site in town_sites.values() for _, e in site)])
-                    if remote is None:
+                    if economy_sites is None:
                         counts["remoteEconomicClusters"] = _pending("ECONOMIC_PLACEMENT_COVERAGE")
+                        counts["homeEconomicClusters"] = _pending("ECONOMIC_PLACEMENT_COVERAGE")
                     else:
                         radius = round(EXPANSION_HOME_RADIUS_MAP_FRACTION * min(width, height), 2)
-                        positions = [point for point in remote if math.dist(home, point) >= radius]
-                        locations = [{"x": x, "y": y} for x, y in positions]
-                        clusters = _cluster_indices(locations, EXPANSION_CLUSTER_LINK_TILES)
-                        counts["remoteEconomicClusters"] = _qualified(
-                            len(clusters), [anchor_id, *(e for p in positions for _, e in remote[p])])
+                        inside, outside = [], []
+                        for point in economy_sites:
+                            (inside if math.dist(home, point) < radius else outside).append(point)
+                        for key, positions in (("homeEconomicClusters", inside), ("remoteEconomicClusters", outside)):
+                            clusters = _cluster_indices([{"x": x, "y": y} for x, y in positions],
+                                                        EXPANSION_CLUSTER_LINK_TILES)
+                            counts[key] = _qualified(len(clusters), [
+                                anchor_id, *(e for p in positions for _, e in economy_sites[p]),
+                            ])
 
                 def capacity(raw):
                     if civ == CIV_POLES and raw == FOLWARK_BUILDING_ID:
