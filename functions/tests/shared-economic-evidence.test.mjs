@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {projectSharedEconomicEvidence,readCurrentSharedEconomicEvidence} from '../lib/integration/sharedEconomicEvidence.js';
+import {projectPrivatePersonalityHistory,projectPrivateSettlerExpansionistHistory} from '../lib/integration/personalityHistory.js';
+import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
+import {readSettlerExpansionistHistory} from '../lib/integration/readSettlerExpansionistHistory.js';
 import {ready} from './support/private-history-fixture.mjs';
 
 function fixture(){
@@ -77,4 +80,78 @@ test('private reader aborts if the verified active source is withdrawn while loa
   assert.equal(previous.measures.startingTownCenter.reason,'PRODUCER_LAYER_UNAVAILABLE');
   f.onDownload(()=>{f.rows.get(f.sourcePath).state='WITHDRAWN';});
   await assert.rejects(readCurrentSharedEconomicEvidence(input),error=>error.code==='aborted');
+});
+
+function settlementGame(id,number,home,remote,placements=6){
+  const {bound}=fixture();
+  bound.game.id=bound.source.gameId=id;
+  bound.game.gameNumber=number;
+  bound.source.gameGuid=id+'-guid';
+  bound.source.sourceHash=bound.statistics.source.replaySha256=
+    bound.statistics.matchFacts.source.replaySha256=String(number).repeat(64);
+  bound.match.firstCompletedAt={toMillis:()=>1000+number};
+  const facts=bound.statistics.matchFacts;
+  facts.headerFieldCandidates['de.mod']='';
+  for(const [key,value] of Object.entries({gameTypeId:0,rated:true,multiplayer:true,
+    lockTeams:true,allTechnologies:false,treatyLength:0}))
+    facts.rules[key]={status:'DECODED',value};
+  for(const participant of bound.statistics.participants)participant.playerId=participant.replaySlot;
+  const measures=bound.statistics.sharedEconomicEvidence.participants[0].measures;
+  for(const [key,value] of Object.entries({homeEconomicClusters:home,remoteEconomicClusters:remote,
+    uniqueEconomicPlacements:placements}))measures[key]={status:'QUALIFIED',value,reason:null,sourceEventIds:[key]};
+  measures.plausibleNetVillagerRequests={status:'PENDING',value:null,reason:'QUEUE_COMMAND_COVERAGE'};
+  return bound;
+}
+
+const battle=(...sources)=>({battleId:'battle',gameIds:['g1','g2'],sources});
+const project=(...sources)=>projectPrivateSettlerExpansionistHistory('owner',[battle(...sources)],'test').battles[0];
+
+test('one Battle averages the symmetric Game scores with Villager evidence Pending',()=>{
+  const a=settlementGame('g1',1,1,1),b=settlementGame('g2',2,2,0);
+  assert.equal(project(a,b).score,25);
+  const legacy=projectPrivatePersonalityHistory('owner',[battle(a,b)],'test',
+    game=>qualifyPracticalBuild(game,'owner').context);
+  assert.equal(legacy.battleFeatures.find(row=>row.featureId==='COMPACT_EXPANSIVE').numerator,null);
+});
+
+test('missing Game, insufficient unique placements and unverified relocation each hold the Battle Pending',()=>{
+  const a=settlementGame('g1',1,1,1);
+  assert.equal(project(a).status,'PENDING');
+  for(const [b,reason] of [[settlementGame('g2',2,2,2,5),'INSUFFICIENT_UNIQUE_ECONOMIC_PLACEMENTS'],
+    [settlementGame('g2',2,0,2),'HOME_DEVELOPMENT_OR_RELOCATION_UNVERIFIED']]){
+    const result=project(a,b);
+    assert.equal(result.score,null);
+    assert.ok(result.reasons.includes(reason),JSON.stringify(result));
+  }
+});
+
+test('current revision recomputes or retracts the Battle and older evidence never supplies a fallback',()=>{
+  const a=settlementGame('g1',1,1,1),b=settlementGame('g2',2,1,3);
+  const original=project(a,b);
+  assert.equal(original.score,62.5);
+  b.source.statisticsRevision++;
+  b.statistics.sharedEconomicEvidence.participants[0].measures.remoteEconomicClusters.value=0;
+  const corrected=project(a,b);
+  assert.equal(corrected.score,25);
+  assert.notEqual(corrected.inputDigest,original.inputDigest);
+  b.statisticsArtifact.generation='8';
+  assert.equal(project(a,b).score,null);
+  b.statisticsArtifact.generation='5';
+  delete b.statistics.sharedEconomicEvidence.participants[0].measures.homeEconomicClusters;
+  assert.equal(project(a,b).score,null);
+});
+
+test('a different exact civ opportunity in a required Game holds the Battle Pending',()=>{
+  const a=settlementGame('g1',1,1,1),b=settlementGame('g2',2,1,3);
+  b.statistics.matchFacts.players[0].civilization.rawId=7;
+  b.statistics.sharedEconomicEvidence.participants[0].civilizationRawId=7;
+  assert.equal(project(a,b).score,null);
+});
+
+test('the internal history read uses the authenticated current-source correction fence',async()=>{
+  const f=await ready();
+  const current=await readSettlerExpansionistHistory(f.input);
+  assert.equal(current.battles[0].score,null);
+  f.onDownload(()=>{f.rows.get(f.sourcePath).state='WITHDRAWN';});
+  await assert.rejects(readSettlerExpansionistHistory(f.input),error=>error.code==='aborted');
 });

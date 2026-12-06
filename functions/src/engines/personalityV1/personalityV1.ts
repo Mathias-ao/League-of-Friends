@@ -10,6 +10,7 @@ import {evaluatePlaystyleProfile, type PlaystyleRuleSet} from '../playstyleEngin
  * not import an unmerged PR; its caller must verify these server-resolved identities.
  */
 export const PERSONALITY_FEATURE_VERSION = 'AOF_PERSONALITY_FEATURES_V1' as const;
+export const SETTLEMENT_FEATURE_VERSION = 'AOF_SETTLER_EXPANSIONIST_30M_V1' as const;
 export const PERSONALITY_AXES = {
   BOOMER_AGGRESSOR: ['Boomer', 'Aggressor'],
   CAUTIOUS_BOLD: ['Cautious', 'Bold'],
@@ -55,6 +56,10 @@ export interface GameContext {
   /** FFA hostile episodes cannot be inferred from static initial diplomacy. */
   dynamicDiplomacyQualified: boolean;
 }
+export type SettlementEvidence =
+  | {status:'PENDING';reason:string}
+  | {status:'QUALIFIED';opportunityKey:string;home:number;remote:number;sourceEventIds:string[]};
+
 export interface AuthorizedGame {
   /** Server-derived identity, never a recording file name. */
   battleId: string;
@@ -81,6 +86,8 @@ export interface AuthorizedGame {
   context: GameContext | null;
   /** The already-qualified participant row from Canonical Statistics V1. */
   statistics: unknown;
+  /** Server-side opt-in for the approved symmetric settlement formula. */
+  settlement?: SettlementEvidence;
 }
 export interface Feature {
   axis: PersonalityAxis;
@@ -357,6 +364,13 @@ export function measurePersonalityGame(game: AuthorizedGame, config: Personality
     feature('COMPACT_EXPANSIVE','EXPANSION_PLACEMENT',sites!,sites!+home!,
       list(zones.zones).flatMap(z => ids(list(z.buildings))),[String(mp.modelVersion ?? '')])
     : missing('COMPACT_EXPANSIVE','EXPANSION_PLACEMENT',approved&&supported?(!uniqueSites?'DISTINCT_REMOTE_SITE_EVIDENCE_UNVERIFIED':!expansionReviewed?'EXPANSION_SITE_OPPORTUNITY_UNREVIEWED':sites!+home!<6?'INSUFFICIENT_EXPANSION_PLACEMENT_UNITS':'EXPANSION_ZONES_OR_HOME_ANCHOR_UNAVAILABLE'):'EXPANSION_ZONES_OR_HOME_ANCHOR_UNAVAILABLE');
+  if(game.settlement){
+    const settlement=game.settlement;
+    result.COMPACT_EXPANSIVE=settlement.status==='QUALIFIED'?
+      feature('COMPACT_EXPANSIVE','EXPANSION_PLACEMENT',settlement.remote,settlement.home+settlement.remote,
+        settlement.sourceEventIds,[SETTLEMENT_FEATURE_VERSION]):
+      missing('COMPACT_EXPANSIVE','EXPANSION_PLACEMENT',settlement.reason);
+  }
   return {battleId:game.battleId,gameId:game.gameId,gameNumber:game.gameNumber,playerId:game.playerId,
     sourceHash:game.sourceHash,authorityRevision:game.authorityRevision,sourceAuthority:game.sourceAuthority,
     contextKey:keyOf(c),eligible:true,features:result};
@@ -429,15 +443,21 @@ export function buildPersonalityBattles(games: AuthorizedGame[], config: Persona
       const comparable=sameExactContext || anchors.every(x => !!x && !!bounds &&
         x.comparisonGroup===comparisonGroup &&
         x.lower===bounds.lower && x.upper===bounds.upper);
+      const settlement=axis==='COMPACT_EXPANSIVE'&&parts.some(x=>x.settlement!==undefined);
+      const sharedOpportunity=parts[0].settlement;
+      const settlementComparable=!settlement||(sharedOpportunity?.status==='QUALIFIED'&&parts.every(x=>
+        x.settlement?.status==='QUALIFIED'&&x.settlement.opportunityKey===sharedOpportunity.opportunityKey));
       const okay=observations.every((x,i) => x.eligible &&
         personalityComparisonGroup(parts[i].context,axis)===comparisonGroup) &&
-        values.every(x => x.fraction !== null) && comparable;
+        values.every(x => x.fraction !== null) && comparable && settlementComparable;
       const reasons = new Set<string>();
       if(!observations.every(x=>x.eligible))reasons.add('SOURCE_CONTEXT_RESULT_OR_MAPPING_UNQUALIFIED');
       if(!observations.every((x,i)=>
         personalityComparisonGroup(parts[i].context,axis)===comparisonGroup))
         reasons.add('INCOMPATIBLE_FORMAT_START_OR_MAP_OPPORTUNITY');
       if(!comparable)reasons.add('INCOMPATIBLE_AXIS_CALIBRATION');
+      if(settlement&&!settlementComparable&&values.every(x=>x.fraction!==null))
+        reasons.add('INCOMPATIBLE_SETTLEMENT_MEASUREMENT_OPPORTUNITY');
       for(const value of values)
         if(value.fraction===null)reasons.add(value.reason??'MISSING_AXIS_OPPORTUNITY');
       features[axis]=okay ? feature(axis,values[0].semantic,
@@ -457,7 +477,7 @@ export function buildPersonalityBattles(games: AuthorizedGame[], config: Persona
       sourceRevision:digest(parts.map(x => [x.gameId,x.gameNumber,x.playedAtMs,
         x.historicalOrder??null,x.context,
         x.sourceHash,x.sourceAuthority,x.mappingDigest,x.authorityRevision,
-        x.sourceStatus,x.outcome,x.admitted])),
+        x.sourceStatus,x.outcome,x.admitted,...(x.settlement?[SETTLEMENT_FEATURE_VERSION,x.settlement]:[])])),
       gameIds:parts.map(x => x.gameId),features});
   }
   return result.sort((a,b)=>{
