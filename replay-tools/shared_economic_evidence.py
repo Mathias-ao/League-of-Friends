@@ -57,24 +57,29 @@ def _timed_rows(rows, slot):
     return list(selected.values())
 
 
-def _plausible_villagers(rows, catalog, civ, initial_producer):
+def _plausible_villagers(rows, research, catalog, civ, initial_producer):
     if civ is None:
         return _pending("CIVILIZATION_UNVERIFIED")
-    if rows is None:
+    if rows is None or research is None:
         return _pending("QUEUE_CLOCK_OR_IDENTITY_UNVERIFIED")
     duration = _villager_train_ms(civ, catalog)
     if not any("villager" in unit.get("roleKeys", []) and type(unit.get("trainTime")) in (float, int)
                and unit["trainTime"] > 0 for unit in catalog["units"].values()):
         return _pending("VILLAGER_TRAINING_TIME_UNAVAILABLE")
-    queues = defaultdict(deque)
-    credited = 0
-    evidence = []
+    villager_rows, other_work = [], list(research)
     for row in rows:
         unit = row.get("unitId")
         if type(unit) is not int or str(unit) not in catalog["units"]:
             return _pending("UNCLASSIFIED_PRODUCTION_COMMAND")
-        if "villager" not in _roles(catalog, "units", unit):
-            continue
+        if "villager" in _roles(catalog, "units", unit):
+            villager_rows.append(row)
+        elif row.get("signedAmount") != 0:
+            other_work.append(row)
+    queues = defaultdict(deque)
+    credited = 0
+    evidence = []
+    requested_producers = set()
+    for row in villager_rows:
         producers = row.get("producerObjectIds") or []
         amount = row.get("signedAmount")
         if (len(producers) != 1 or type(producers[0]) is not int or producers[0] < 0
@@ -101,6 +106,15 @@ def _plausible_villagers(rows, catalog, civ, initial_producer):
                 queue.append((queue[-1] if queue else at) + duration)
         if amount:
             evidence.append(row["sourceEventId"])
+            requested_producers.add(producer)
+    if requested_producers:
+        for row in other_work:
+            producers = row.get("producerObjectIds") or []
+            if (not producers or any(type(p) is not int or p < 0 for p in producers)
+                    or not requested_producers.isdisjoint(producers)):
+                # The command stream does not reliably establish the duration
+                # or remaining time of competing Town Center work.
+                return _pending("COMPETING_TOWN_CENTER_WORKLOAD_UNVERIFIED")
     credited += sum(end <= WINDOW_MS for queue in queues.values() for end in queue)
     return _qualified(credited, evidence)
 
@@ -123,7 +137,7 @@ def _sites(rows, catalog, width, height, condition):
     return sites
 
 
-def project_shared_economic_evidence(manifest, body, catalog, initial_objects, map_presence):
+def project_shared_economic_evidence(manifest, body, catalog, initial_objects, map_presence, command_gaps):
     bounds = (manifest.get("initialState") or {}).get("map") or {}
     width, height = bounds.get("width"), bounds.get("height")
     timed = body.get("bodyParseComplete") is True and body.get("durationMs", 0) >= WINDOW_MS
@@ -156,10 +170,16 @@ def project_shared_economic_evidence(manifest, body, catalog, initial_objects, m
                   ("plausibleNetVillagerRequests", "additionalTownCenterSites",
                    "nominalAdditionalHousingCapacity", "remoteEconomicClusters")}
         if timed:
-            build = _timed_rows(body["buildEvents"], slot)
-            production = _timed_rows(body["productionEvents"], slot)
-            counts["plausibleNetVillagerRequests"] = _plausible_villagers(
-                production, catalog, civ, tc.get("objectInstanceId"))
+            unresolved = command_gaps is None or command_gaps.get("all", WINDOW_MS + 1) <= WINDOW_MS
+            build_gap = unresolved or command_gaps.get("placement", WINDOW_MS + 1) <= WINDOW_MS
+            queue_gap = unresolved or command_gaps.get("queue", WINDOW_MS + 1) <= WINDOW_MS
+            build = None if build_gap else _timed_rows(body["buildEvents"], slot)
+            if queue_gap:
+                counts["plausibleNetVillagerRequests"] = _pending("QUEUE_COMMAND_COVERAGE")
+            else:
+                counts["plausibleNetVillagerRequests"] = _plausible_villagers(
+                    _timed_rows(body["productionEvents"], slot), _timed_rows(body["researchEvents"], slot),
+                    catalog, civ, tc.get("objectInstanceId"))
             if not dims:
                 counts.update({key: _pending("PLACEMENT_MAP_BOUNDS_UNVERIFIED") for key in counts
                                if key != "plausibleNetVillagerRequests"})

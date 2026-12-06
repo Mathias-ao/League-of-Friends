@@ -335,7 +335,7 @@ def project_statistics_from_analysis(
         # Internal optional layer. Existing Statistics definitions and legacy
         # artifact shape remain unchanged.
         result["sharedEconomicEvidence"] = project_shared_economic_evidence(
-            manifest, body, catalog, initial_objects, map_presence_statistics,
+            manifest, body, catalog, initial_objects, map_presence_statistics, analysis.get("economicCommandGaps"),
         )
     schema = read_json(STATISTICS_SCHEMA)
     if event_native:

@@ -222,6 +222,7 @@ def build_analysis_dataset(directory: Path, *, validate: bool = True) -> dict[st
             "basis": "initial parser-fact terrain tile elevation in canonical tile order",
         },
         "actionEvents": action_events,
+        "economicCommandGaps": projector.economic_command_gaps,
         "cameraEvents": camera_events,
         "coverage": coverage,
         "summary": {
