@@ -1,6 +1,6 @@
 # Technical system map — first-pass navigation
 
-Snapshot of tracked paths from merged main `c153f6bacc52ce24a5698d9a250652b7adb7ec72` and accepted #295 head `1eb185add1acd0dc066965b28aa068f0614f78d7` (3 Dec 2026). Paths and tests are navigation aids, not a complete authority or call-graph audit. Inspect actual callers and relevant contracts before editing. #295 is source accepted and integrated at `d9aa24ff821f69d4a71c5408347d59e124f984c3`; the integrated tree exactly matches the accepted candidate. Its added paths are now part of the development baseline. All paths relative to repository root.
+Use the paths below from the accepted implementation baseline. The [current checkpoint](CHECKPOINT.md) and [delivery work order](EFFICIENCY-WORK-ORDER.md) identify current product authority and bounded adaptation. Existing code and test listings do not indicate that the approved V1 mechanics are implemented.
 
 | Feature | Backend starting points | Frontend starting points | Focused existing tests |
 |---|---|---|---|
@@ -17,6 +17,10 @@ Snapshot of tracked paths from merged main `c153f6bacc52ce24a5698d9a250652b7adb7
 | Chronicle | `functions/src/engines/playerChronicle{Core,Narrative,Storylets}.js`; `functions/src/queries/{getPlayerChronicle,getMyPrivateChronicle,chronicleInteractionService}.ts`; `functions/src/engines/{chronicleRareSelector,chronicleHostedSkill}.ts` | `web/src/ui/{PlayerChronicleBook,PrivateChronicleInteractions}.tsx`; `web/src/domain/{chronicleReadHistory,privateChronicleInteractions}.ts` | `functions/tests/player-chronicle-core.test.mjs`, `player-chronicle-ledger-e1.test.mjs`, `chronicle-v1e-auth-emulator.mjs`, `chronicle-v1e-interaction-policy.test.mjs`; `web/tests/private-chronicle-interactions.test.ts` |
 | War Room | `functions/src/queries/getWarRoom.ts`; `functions/src/commands/challenges/{createWarRoomChallenge,respondToWarRoomChallenge,warRoomMutationGate}.ts`; `functions/src/commands/processing/processMatchRewards.ts` | `web/src/ui/WarRoom.tsx`; `web/src/domain/warRoom.ts` | `functions/tests/war-room-safe-access.test.mjs`, `war-room-legacy-reward-fence.test.mjs`; `web/tests/war-room.test.ts` |
 | Navigation / notices | `functions/src/queries/getEventDetail.ts` and relevant authorized query | `web/src/ui/{App,Views}.tsx`; `web/src/ui/detailNavigation.ts`; `web/src/domain/{frontPageNotices,frontPageNoticeExtras}.ts`; shared `web/src/data/FirebaseLeagueRepository.ts` | `web/tests/detail-navigation.test.ts`, `event-plaque.test.ts`, `event-details.test.ts` |
+
+**Recognition:** start from the existing [award and record registry](../design/awards-records-v2-registry.json), current Statistics reads and the Chronicle judgment seam above. Keep qualification and entitlement independent. Pair shared producer changes with the source and correction tests of the affected measurement.
+
+**Chronology and balance:** reuse `functions/src/integration/battleOccurrence.ts`, `socialScheduleOrder.ts` and current canonical result readers. Extend `functions/config/economy-balance.json` and its validator patterns for a common versioned owner surface. The shared reader must preserve Pending and private evidence boundaries.
 
 ## Accepted #295 candidate additions
 

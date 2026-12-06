@@ -100,9 +100,9 @@ Trophies represent current competitive possession rather than permanent holder e
 
 Stable internal identity: AR2_TROPHY_SWIFT_ASCENT. Public name Fast Castle Trophy, not Swift Ascent or Castle Crown.
 
-Require qualified comparable standard-start Castle Age timing, **17:00 or faster in-game clock**, sufficient Season competition maturity and fastest eligible comparable performance. The 17:00 threshold is owner-approved. Maturity candidate (not approved production default): seven days, five independent eligible Battles and four eligible competing Retainers.
+Require qualified comparable standard-start Castle Age timing, **17:00 or faster in-game clock**, sufficient Season competition maturity and fastest eligible comparable performance. The 17:00 threshold is owner-approved. Approved initial maturity is seven days, five independent eligible Battles and four eligible competing Retainers.
 
-An early record may remain provisional before maturity; earlier eligible performance may claim on maturity, not backdated. A strictly faster qualified performance transfers possession immediately. Exact ties retain incumbent; no-incumbent exact tie recommended unclaimed until strictly superior performance, pending confirmation.
+An early record may remain provisional before maturity; earlier eligible performance may claim on maturity, not backdated. A strictly faster qualified performance transfers possession immediately. Exact ties retain incumbent; an exact tie without an incumbent stays unclaimed until strictly superior performance.
 
 Preserve honest projected timing semantics (research request plus qualified research duration; historical standard candidate 160 seconds); validate duration, cancellation, Game opportunity and start comparability. Research request alone is not completed advancement. Trophy eligibility is independent of Expert or Elite Fast Castle achievements and classifier scores. Do not silently mix Nomad/unusual starts with comparable standard starts.
 
@@ -119,7 +119,7 @@ Rank by number of personal verified Wonder-victory Games descending, then total 
 | Qualified allied Wonder victory | 1 |
 | Victory in a sanctioned Wonder Race | 3 additional |
 
-Use integer half-point units. Credits are additive; each canonical Game counted once for the victory count. Zero personal verified Wonder victories cannot possess. Strictly superior challenger transfers possession; exact equality retains incumbent; initial exact tie rule requires confirmation. Completed construction, victory method, Wonder ownership, allied credit and sanctioned race result require qualified evidence. BUILD request or ordinary official winner does not prove Wonder victory. Wonder Race is not merely fastest construction.
+Use integer half-point units. Credits are additive; each canonical Game counted once for the victory count. Zero personal verified Wonder victories cannot possess. Strictly superior challenger transfers possession; exact equality retains incumbent; an exact tie without an incumbent stays unclaimed until strictly superior performance. Completed construction, victory method, Wonder ownership, allied credit and sanctioned race result require qualified evidence. BUILD request or ordinary official winner does not prove Wonder victory. Wonder Race is not merely fastest construction.
 
 ## 8. Epithets
 
@@ -254,7 +254,7 @@ Issue questions only after statistical and contextual qualification. First estab
 
 ### 13.1 Team format requirements
 
-Initial recommended configurable combinations:
+Approved initial endorsement combinations:
 
 | Format | Required recognition |
 |---|---|
@@ -264,7 +264,7 @@ Initial recommended configurable combinations:
 
 Additional endorsements may satisfy these requirements; minimum cross-team combination remains mandatory. Guardian’s Star of Salvation additionally requires actual beneficiary among endorsing allies. Opposing endorsements must concern directly experienced qualifying warfare.
 
-Ordinary 1v1 and unallied FFA warfare-medal exceptions remain reserved pending explicit format policy approval; do not manufacture allies or silently lower requirements. Two directly affected opponents is a historical FFA candidate, not an approved exception.
+Ordinary 1v1 and unallied FFA warfare medals stay Pending until independently justified witness policy is approved; do not manufacture allies or silently lower requirements. Two directly affected opponents is a historical FFA candidate, not an approved exception.
 
 ### 13.2 Question design
 
@@ -415,7 +415,9 @@ Recognition must not leak concealed Personality, Reputation or Relationship prog
 
 Retain Fast Castle contests and Wonder Races as dedicated honour opportunities. Ordinary eligible Games remain able to challenge trophy possession. Official sanctioned Wonder Race win contributes three additional Wonder points. Other War Room contests may provide legitimate ordinary achievements through independent predicates.
 
-Eight warfare medals remain Main Event-exclusive unless explicitly changed. No challenge acceptance, Gold expenditure or Reckoning result automatically grants honour. War Room specification owns formats, scheduling, stakes, invitations and access.
+Eight warfare medals remain Main Event-exclusive. Qualified non-FFA War Room warfare Games can count for The Unbroken. Both Trophy Races are excluded from The Unbroken, rating and streaks. No challenge acceptance, Gold expenditure or Reckoning result automatically grants honour. War Room specification owns formats, scheduling, stakes, invitations and access.
+
+Three separate legendary War Room recognition families use their own qualified contest and original-source authority without warfare endorsements. The Last Contest awards the lifetime epithet The Unrivalled. Battle to the Death awards the lifetime personalized Slayer epithet after valid persona retirement settlement. Qualified Against the Odds gives each companion The Blood Sworn lifetime High Distinction. The final contests consume one entitlement-bearing opportunity per qualifying historical chapter. Preserve stable identity, voluntary equip, valid original qualification and correction under [12 — War Room](12-war-room.md).
 
 ## 20. Season persistence and historical corrections
 
@@ -474,11 +476,11 @@ Retainer understands why an achievement was earned and what next rank represents
 
 **Settled:** frozen sixteen-honour catalogue, achievement hierarchy and difficulty philosophy, lifetime versus Season recognition, Fast Castle 17:00 threshold, Wonder points, Unbroken remembrance, eight warfare medal meanings, Main Event exclusivity, reliable Statistics → player-specific Chronicle → mandatory independent endorsement → entitlement sequence, cross-team recognition principle, question limits, independent non-warfare recognition and owner-facing common balance surface. Final four identities and availability: The Last Standard included, The Seal of Prosperity included subject to source validation, The Imperial Compass deferred, The Gilded Dominion included subject to source validation, multiplayer Main Event only with compulsory qualified commercial development through Trade Cart requests and an own Market placement, independently substantial non-Trade-Cart gold commitments and scaled gold infrastructure influence. Section 15 supersedes the earlier provisional four concepts; numerical values are initial calibration.
 
-**Outstanding calibration/confirmation:** initial 148 rank thresholds; medal-specific incident thresholds and contextual comparison sensitivity; Fast Castle maturity; no-incumbent trophy ties; initial endorsement combinations and unsupported-format exception policy; The Last Standard grade thresholds; The Seal of Prosperity and The Gilded Dominion initial composite thresholds; deferred Imperial Compass model validation; Gilded Dominion qualified same-window queue, placement, deposit-influence and non-Trade-Cart commitment projections (no trade-income reconstruction). Proposed values are not approved production defaults. Sovereign’s Summit defeat eligibility and Holy Cross actual relic-victory requirement are the consolidated predicate choices in this workshop. The single-king stricter route is an initial calibration design, not permission to bypass proof.
+**Remaining technical qualification and calibration:** source coverage and authentic positive/nearest-negative evidence, the initial 148 rank thresholds, medal incident thresholds, the stricter single-king route, and unsupported-format witness authority. The four final High Distinction decisions in §15 are settled. Their approved numerical values are initial E2E calibration. The Imperial Compass remains deferred.
 
 **Implementation requirements:** authentic source qualification for each enabled route; shared incident evidence producer; stable new medal IDs and artwork; invitation allocation, settlement, source/revision binding and correction integration; owner-editable configuration validation and presentation; registry and documentation reconciliation. No runtime grant until independently qualified and separately authorized. Preserve reserved identities, do not implement a new replay simulation engine or disproportionate infrastructure solely for the four final distinctions.
 
-**Explicit supersession:** former ten-honour freeze in issue #218 and historical registry launch selection is superseded by this owner-frozen catalogue. In [11 — Chronicle](11-chronicle.md), optional ordinary merit corroboration remains valid, but the optional endorsement rule for warfare medals and corresponding Q02/Q05/Q06 and CHR-Q06 assumptions are superseded by sections 10–14 of this specification. Preserve question service, limits, strict exceptional judgment priority, privacy, source truth and all unrelated social/economic policies. Technical integration must reconcile those affected contracts without creating another parser or questionnaire.
+**Supersession:** the October ten-honour freeze in #218 and the historical registry are retained as development evidence. Use the current catalogue and §§10–14 for mandatory warfare endorsement. Ordinary merit corroboration remains optional in [11 — Chronicle](11-chronicle.md).
 
 ## 24. Existing development references
 

@@ -26,5 +26,7 @@ Round Table: preliminary competition; FFA Reckoning: elimination testimony and o
 ## Accessibility and development
 Desktop/mobile, readable contrast, touch and keyboard, focus and reduced motion. Do not rely solely on colour or animation. Reuse established components and patterns; no unnecessary global redesign.
 
+After the authorized Grand Opening, the Players tab becomes the Living War Room. Use authorized server projections and prevent unrevealed data from leaking through caching, narrative, notifications or relationship connections. Follow the [visibility and hall specification](12-war-room.md).
+
 ## Sources
 S00, S02, S03, S04, S15, S18 in [source index](../SOURCE-INDEX.md).

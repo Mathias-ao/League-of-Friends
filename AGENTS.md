@@ -16,6 +16,10 @@ Start with the active work order, [current checkpoint](docs/product/CHECKPOINT.m
 
 Codex should handle routine technical feedback without asking the owner or Organiser to relay every message. Use a confirmed direct Codex↔Sol mechanism **only if it is actually configured and verified**. Otherwise use the GitHub PR review request and comment/thread workflow as the durable coordination record. **A GitHub comment or review request does not by itself prove that the existing Sol chat has been notified or run.** Report that distinction and any missing dispatch connection; never impersonate Sol or describe Codex subagent review as independent Sol acceptance.
 
+## Delivery efficiency
+
+Optimize total model usage over elapsed time. One root implementer owns sequential increments, integration, corrections and delivery by default. Add bounded delegation only when separately authorized and likely to reduce total model usage or address a material quality risk. Reuse accepted code, source evidence and green checks where the covered behavior is unchanged. Keep proportionate independent Sol acceptance for consequential changes, mandatory CI and all release gates.
+
 ## Scope and review rules
 
 Choose the smallest safe delivery lane before editing; mixed work inherits the higher assurance for affected boundaries, not a blanket re-audit:

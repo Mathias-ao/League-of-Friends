@@ -58,6 +58,8 @@ AoF should continue developing through actual play, E2E testing, balancing and n
 
 Its identity should guide improvements, not prevent them.
 
+First Inscription is a one-time declaration, separate from measured Personality and earned identity. Follow the [Chronicle](11-chronicle.md) for owner-private manuscripts and [War Room](12-war-room.md) for permanent authorized revelation.
+
 ## Source authority
 
 Existing CORE-IDENTITY.md, subsequent explicit owner decisions and feature-specific approved contracts. Later confirmed decisions supersede conflicting historical descriptions.

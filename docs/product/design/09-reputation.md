@@ -675,7 +675,7 @@ Do not expose protected progression through visible Reputation stages, progress 
 
 Existing independently authorized Statistics, Accomplishments and honours remain available under their own rules.
 
-When the approved War Room revelation occurs, accumulated Reputation becomes visible through the Retainer profile under the applicable access policy.
+After the authorized Grand Opening, authenticated league Retainers may see approved Reputation profile summaries. Revelation persists across official Seasons. Detailed evidence, private judgments and unrevealed stages remain protected.
 
 Revelation is permanent. Do not repeatedly conceal previously revealed Reputation.
 
@@ -721,7 +721,7 @@ The Relationship system retains its own progression, directionality, context, ca
 
 ## 18. War Room integration
 
-Reputation contributes to the accumulated historical identity revealed through the War Room.
+Qualified War Room gameplay can contribute eligible deeds under the same career-track rules. One standalone challenge counts as one equivalent Event occasion wherever an allowance applies. A series does not create multiple Battle or allowance occasions. Use the shared versioned Balance & Customisation configuration without altering evidence admission or revelation.
 
 Initial V1 Reputation does not automatically grant competitive advantages, military handicaps, Gold bonuses, Season Points, access restrictions, challenge eligibility, trophies or formal distinctions.
 

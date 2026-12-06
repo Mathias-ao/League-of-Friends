@@ -20,5 +20,7 @@ Recording upload is the normal post-Game action. Statistics, official results an
 ## Boundaries
 Events organize participation and competition; Gold, Personality, Reputation and Relationships own their progression rules. Special Warmups may require a separate journey (see 03).
 
+An authoritative Battle belongs to one scoring Event or one standalone War Room challenge. The latter is equivalent only for historical allowance scope. Keep existing Event scoring, Gold settlement, Mercenary and Reckoning rules.
+
 ## Sources
 S02, S03, S04, S05 in [source index](../SOURCE-INDEX.md).
