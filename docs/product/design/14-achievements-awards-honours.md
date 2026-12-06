@@ -2,7 +2,7 @@
 ## Authoritative V1 Product Design Specification
 
 **Status:** Owner-approved product design  
-**Edition:** 1.1 — final four High Distinctions amendment  
+**Edition:** 1.2 — final Gilded Dominion qualification correction  
 **Date:** 6 December 2026  
 **Scope:** Accomplishments, achievements, commendations, distinctions, personal bests, competitive records, High Distinctions, trophies, epithets, Chronicle merit evaluation, presentation and balancing  
 **Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
@@ -57,7 +57,7 @@ Reuse common qualified evidence. Do not derive recognition automatically from Pe
 | Other exceptional performances | The Last Standard |
 | Other exceptional performances | The Seal of Prosperity |
 | Other exceptional performances | The Imperial Compass (reserved; deferred) |
-| Other exceptional performances | The Gilded Dominion (conditional) |
+| Other exceptional performances | The Gilded Dominion (source validation required) |
 
 The eight warfare medals replace generic Aggression and Defence. Heart of the Realm supersedes Star of the Unbroken Line. Sixteen selected honours in total; no additional V1 honours are authorized.
 
@@ -342,17 +342,17 @@ One lifetime medal, no upgrades; Chronicle remembrance of the original qualified
 
 ### 15.4 The Gilded Dominion — formerly Gold
 
-**Meaning:** Exceptional command of strategic gold infrastructure, productive commerce and gold-based investment.
+**Meaning:** Exceptional command of strategic gold infrastructure, deliberate commercial development and independently substantial gold-based investment.
 
-Exclusive to official multiplayer Main Events. Exclude 1v1 and Warmups. Eligible 2v2, 3v3 and 4v4 fixed teams; FFA formats require independently verified legitimate productive trading opportunity. Victory is not required.
+Exclusive to official multiplayer Main Events. Exclude 1v1 and Warmups. Eligible 2v2, 3v3 and 4v4 fixed teams; FFA formats require a legitimate trading opportunity that can be qualified from existing determined Statistics and authoritative gameplay context. Victory is not required.
 
 Require all of the following within one Game by 45:00 in-game:
 
 - Deposit-weighted gold infrastructure influence of at least 150% of an equal individual share: 150 / original eligible player count, expressed as a percentage.
-- At least one distinct remote gold-associated economic site.
-- At least 1,000 verified native gold earned through productive Trade Cart commerce.
-- At least 20% of combined verified mining, Trade Cart and relic gold income originating from Trade Cart commerce.
-- At least 4,000 qualified gold-denominated resource commitments.
+- At least two distinct remote gold-associated economic sites.
+- At least 25 qualified net Trade Cart production requests, cancellation-aware and within plausible production opportunity.
+- At least one distinct own Market placement site.
+- At least 4,000 qualified gold-denominated resource commitments, excluding Trade Cart commitments.
 
 | Format | Required influence |
 |---|---:|
@@ -360,17 +360,19 @@ Require all of the following within one Game by 45:00 in-game:
 | 3v3 | 25% |
 | 4v4 | 18.75% |
 
-Use a qualified deposit-weighted denominator including eligible unclaimed deposits; account for map geometry and comparable opportunities. Prevent duplicate infrastructure influence and exploitation through placements around allied starting deposits. Do not treat shared deposit influence as multiple full deposit credits.
+Use a qualified deposit-weighted denominator including eligible unclaimed deposits; account for map geometry and comparable opportunities. Prevent duplicate infrastructure influence and exploitation through placements around allied starting deposits. Do not treat shared deposit influence as multiple full deposit credits. Remote sites must be distinct and gold-associated under the qualified shared economic placement clustering methodology.
 
-For the trade fraction, exclude starting resources, tribute transfers and market exchanges. Require independently qualified Trade Cart route receipts and the compatible verified mining/trade/relic denominator. Trade Cart requests, market activity and movement commands do not prove productive commerce. Do not use Trade Cogs or other income sources to substitute for the initial Trade Cart route.
+Commercial development means a substantive, source-qualified commitment to establishing a trade economy, not measured trade profitability or confirmed completed journeys. Use net Trade Cart requests, deduplicated and cancellation-aware, with plausible production opportunity and sufficient time within the same window; reject last-minute mass queues that cannot plausibly be produced. Require the independent own Market placement gate. Where existing qualified evidence supports it, Trade Cart commands towards eligible allied Markets may corroborate context but are not an additional compulsory predicate. A placement is not completed construction, and a production request is not a trained or surviving unit.
 
-Reuse existing Resource Commitment, Gold Infrastructure Influence and remote economic settlement projections with a consistent 45-minute window. Gold-denominated commitments are cancellation-aware, appropriately priced nominal orders, not actual expenditure or acquired resources. Market exchange volume, tribute requests and duplicate orders must not inflate commitment. Infrastructure influence does not establish actual mining or persistent territorial ownership. Native AoE2 gold is entirely separate from AoF Treasury Gold.
+Reuse existing Resource Commitment, Gold Infrastructure Influence, Trade Cart queue, Market placement and remote economic settlement projections with a consistent 45-minute window. Gold-denominated commitments are cancellation-aware, appropriately priced nominal orders, not actual expenditure or acquired resources. Exclude Trade Cart costs from the 4,000 threshold so commercial development and other gold-based investment qualify independently. Market exchange volume, tribute requests and duplicate orders must not inflate commitment. Infrastructure influence does not establish actual mining or persistent territorial ownership. Native AoE2 gold is entirely separate from AoF Treasury Gold.
 
-One lifetime medal, no upgrade grades; Chronicle remembrance of the original qualified strategic economic accomplishment using evidence-honest language.
+Actual Trade Cart receipts, trade-income proportions, mining totals and new economic reconstruction are not required. Do not infer them from determined Statistics. Trade Cogs do not substitute for the initial Trade Cart route.
 
-**Examples:** In 4v4, meeting the 18.75% influence threshold plus remote site, 1,000 verified trade gold, 20% verified trade fraction and 4,000 qualified commitments by 45 minutes qualifies even in defeat. Gold control without trade, Trade Cart queues without receipts, strong trade without qualifying territorial expansion, high commitments alone and Treasury Gold spending do not qualify. A 1v1 or Warmup cannot qualify even if all numerical requirements are met.
+One lifetime medal, no upgrade grades; Chronicle remembrance of the original qualified strategic economic development using evidence-honest language. No Chronicle merit assessment, questions or endorsements.
 
-**V1 status:** Conditional inclusion. Entitlement remains disabled until verified Trade Cart income and the applicable gold-income denominator, as well as the other compulsory measurements, are reliably obtainable. Defer activation beyond V1 if qualification requires disproportionate technical development. Do not weaken the trade requirement or build a new replay simulation engine solely for the medal.
+**Examples:** In 4v4, 21% qualified influence, two remote gold-associated sites, 28 qualified net Trade Cart requests, an own Market site and 4,800 qualified non-Trade-Cart gold commitments by 45 minutes qualify even in defeat. Gold control with eight carts, 40 carts without sufficient territorial influence, or 26 carts and qualifying territory but only 2,500 non-Trade-Cart gold commitments do not qualify. Cancelled or implausible queues, repeated placements, allied-start inflation and Treasury Gold spending do not qualify. A 1v1 or Warmup cannot qualify even if all numerical requirements are met.
+
+**V1 status:** Included following authentic source validation and E2E calibration. Keep the entitlement disabled wherever compulsory determined-Statistics evidence is unsupported. Reuse shared projections with modest extensions; do not develop a new replay simulation engine or actual income reconstruction solely for this award. The earlier conditional trade-income requirements are superseded by this owner-approved commercial-development composite.
 
 ### 15.5 Shared entitlement and remembrance
 
@@ -393,7 +395,7 @@ Use shared incident producers, not separate medal-specific recording parsers.
 | The Last Standard | Canonical FFA Battle and authoritative result | Sole individual victory, distinct Battle count, correction |
 | The Seal of Prosperity | Personality economy/settlement evidence, Villager queues and placements | Plausible 30-minute composite and civilization-aware housing |
 | The Imperial Compass | Scout commands, map geometry and command coverage | Deferred: validated conservative personal exploration, not commands or shared vision |
-| The Gilded Dominion | Gold commitments, deposit influence and expansion clusters | Conditional: qualified 45-minute projections, scaled denominator, verified Trade Cart receipts and compatible earned-income denominator |
+| The Gilded Dominion | Gold commitments, deposit influence, expansion clusters, Trade Cart requests and Market placements | Qualified 45-minute projections, scaled deposit denominator, distinct remote sites, plausible net Trade Cart queues, own Market site and non-Trade-Cart gold commitment; actual income not required |
 
 Every incident preserves canonical Game/Battle identity, participant mapping, relevant actors, source provenance, applicable clock interval, qualification method and revision. Table describes dependencies, not verified present-day source availability. New source methods require authentic positive and nearest-negative recording examples. Do not require complete replay simulation merely to implement source-honest conduct routes. Where essential source method unavailable, affected route remains Pending or disabled. Independently supported recognition continues.
 
@@ -449,7 +451,7 @@ Numerical adjustment cannot bypass mandatory source verification, actor attribut
 - REC-A06: The Last Standard counts sole individual victories once per canonical FFA Battle; test grade boundaries, coalition exclusion and correction.
 - REC-A07: The Seal of Prosperity requires all same-window economic gates, cancellation-aware plausible queues, deduplication and civilization opportunity; military participation does not disqualify.
 - REC-A08: The Imperial Compass remains unobtainable in V1; command coverage and shared vision cannot grant it.
-- REC-A09: The Gilded Dominion rejects 1v1/Warmups, missing receipts or denominator, cart requests alone, allied-start inflation and Treasury Gold. Test player-count scaling, all five same-window gates and conditional disabled state.
+- REC-A09: The Gilded Dominion rejects 1v1/Warmups, missing compulsory determined evidence, cancelled or implausible cart queues, duplicate or allied-start influence inflation, cart requests alone and Treasury Gold. Test player-count scaling, all five same-window gates, exclusion of Trade Cart costs from the 4,000 commitment threshold, and unsupported-route disabled state. Actual trade receipts and income proportions are not qualification requirements.
 - REC-A10: All four use independent evidence qualification and Chronicle remembrance without mandatory questions or warfare endorsements; no duplicate or unsupported entitlement.
 
 ### 22.2 Source acceptance
@@ -470,9 +472,9 @@ Retainer understands why an achievement was earned and what next rank represents
 
 ## 23. Final product policy versus outstanding calibration and implementation
 
-**Settled:** frozen sixteen-honour catalogue, achievement hierarchy and difficulty philosophy, lifetime versus Season recognition, Fast Castle 17:00 threshold, Wonder points, Unbroken remembrance, eight warfare medal meanings, Main Event exclusivity, reliable Statistics → player-specific Chronicle → mandatory independent endorsement → entitlement sequence, cross-team recognition principle, question limits, independent non-warfare recognition and owner-facing common balance surface. Final four identities and availability: The Last Standard included, The Seal of Prosperity included subject to source validation, The Imperial Compass deferred, The Gilded Dominion conditional multiplayer Main Event only with compulsory productive Trade Cart commerce. Section 15 supersedes the earlier provisional four concepts; numerical values are initial calibration.
+**Settled:** frozen sixteen-honour catalogue, achievement hierarchy and difficulty philosophy, lifetime versus Season recognition, Fast Castle 17:00 threshold, Wonder points, Unbroken remembrance, eight warfare medal meanings, Main Event exclusivity, reliable Statistics → player-specific Chronicle → mandatory independent endorsement → entitlement sequence, cross-team recognition principle, question limits, independent non-warfare recognition and owner-facing common balance surface. Final four identities and availability: The Last Standard included, The Seal of Prosperity included subject to source validation, The Imperial Compass deferred, The Gilded Dominion included subject to source validation, multiplayer Main Event only with compulsory qualified commercial development through Trade Cart requests and an own Market placement, independently substantial non-Trade-Cart gold commitments and scaled gold infrastructure influence. Section 15 supersedes the earlier provisional four concepts; numerical values are initial calibration.
 
-**Outstanding calibration/confirmation:** initial 148 rank thresholds; medal-specific incident thresholds and contextual comparison sensitivity; Fast Castle maturity; no-incumbent trophy ties; initial endorsement combinations and unsupported-format exception policy; The Last Standard grade thresholds; The Seal of Prosperity and The Gilded Dominion initial composite thresholds; deferred Imperial Compass model validation; Gilded Dominion trade-receipt and compatible income-denominator qualification. Proposed values are not approved production defaults. Sovereign’s Summit defeat eligibility and Holy Cross actual relic-victory requirement are the consolidated predicate choices in this workshop. The single-king stricter route is an initial calibration design, not permission to bypass proof.
+**Outstanding calibration/confirmation:** initial 148 rank thresholds; medal-specific incident thresholds and contextual comparison sensitivity; Fast Castle maturity; no-incumbent trophy ties; initial endorsement combinations and unsupported-format exception policy; The Last Standard grade thresholds; The Seal of Prosperity and The Gilded Dominion initial composite thresholds; deferred Imperial Compass model validation; Gilded Dominion qualified same-window queue, placement, deposit-influence and non-Trade-Cart commitment projections (no trade-income reconstruction). Proposed values are not approved production defaults. Sovereign’s Summit defeat eligibility and Holy Cross actual relic-victory requirement are the consolidated predicate choices in this workshop. The single-king stricter route is an initial calibration design, not permission to bypass proof.
 
 **Implementation requirements:** authentic source qualification for each enabled route; shared incident evidence producer; stable new medal IDs and artwork; invitation allocation, settlement, source/revision binding and correction integration; owner-editable configuration validation and presentation; registry and documentation reconciliation. No runtime grant until independently qualified and separately authorized. Preserve reserved identities, do not implement a new replay simulation engine or disproportionate infrastructure solely for the four final distinctions.
 
