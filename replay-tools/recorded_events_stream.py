@@ -447,6 +447,7 @@ def load_analysis(path: Path, metadata: dict) -> dict:
             "recordingHeader": header["recordingHeader"], "recordingHeaderSource": {"recordedEventsSha256": metadata["sha256"], "section": "header.recordingHeader"},
             "postgameEvents": postgame, "body": body, "fundamentals": fundamentals(body), "initialObjects": objects,
             "actionEvents": actions, "cameraEvents": [],
+            "economicCommandGaps": projector.economic_command_gaps,
             # Existing models did not receive elevations. Enabling them is a separately versioned correction.
             "terrainElevation": {"width": manifest["initialState"]["map"]["width"], "height": manifest["initialState"]["map"]["height"], "values": [],
                                  "basis": "initial parser-fact terrain tile elevation in canonical tile order"},

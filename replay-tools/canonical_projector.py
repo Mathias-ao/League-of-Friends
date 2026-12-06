@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from typing import Any
 
 PROJECTOR_VERSION = "AOF_COMPACT_PROJECTOR_V2"
+PRODUCTION_COMMANDS = ("QUEUE", "DE_QUEUE", "MULTIQUEUE", "MAKE")
 
 
 class CompactProjector:
@@ -22,6 +23,7 @@ class CompactProjector:
         self.keys = defaultdict(Counter)
         self.duration = 0
         self.complete = True
+        self.economic_command_gaps: dict[str, int] = {}
         self.events = {key: [] for key in ('buildEvents', 'wallEvents', 'productionEvents', 'researchEvents',
                        'marketEvents', 'tributeEvents', 'diplomacyEvents', 'flareEvents', 'resignations')}
 
@@ -41,6 +43,18 @@ class CompactProjector:
         if event['decode']['status'] == 'unknown_action':
             self.unknown[str(event.get('sourceActionCode'))] += 1
         actor = event.get('actorPlayerId')
+        # Record gaps before dropping commands without a known participant.
+        # Partial decoding alone does not erase the fields retained below.
+        scope = None
+        if name == 'ERROR' or event['decode']['status'] == 'unknown_action':
+            scope = 'all'
+        elif actor not in self.slots or event['decode']['status'] == 'failed':
+            if name == 'BUILD':
+                scope = 'placement'
+            elif name == 'RESEARCH' or name in PRODUCTION_COMMANDS:
+                scope = 'queue'
+        if scope is not None:
+            self.economic_command_gaps.setdefault(scope, event['timestampMs'])
         if actor not in self.slots:
             return
         at = event['timestampMs']
@@ -66,7 +80,7 @@ class CompactProjector:
         elif name == 'WALL':
             add('wallEvents', buildingId=p.get('building_id'), builderObjectIds=ids,
                 x=pos.get('x'), y=pos.get('y'), xEnd=end.get('x'), yEnd=end.get('y'))
-        elif name in ('QUEUE', 'DE_QUEUE', 'MULTIQUEUE', 'MAKE'):
+        elif name in PRODUCTION_COMMANDS:
             amount = p.get('amount') if type(p.get('amount')) is int else None
             raw_layout = p.get('_rawLayout') or {}
             producer_building_type = None
