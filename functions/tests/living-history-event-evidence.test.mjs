@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readQualifiedEventEvidence} from '../lib/integration/eventEvidence.js';
 import {projectSocialEventProgression} from '../lib/integration/socialEventProgression.js';
+import {BATTLE_OCCURRENCE_VERSION,occurrenceSourceBinding} from '../lib/integration/battleOccurrence.js';
 import {quoteOrdinaryWarmup} from '../lib/engines/eventEconomy.js';
 import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 
@@ -103,10 +104,34 @@ test('admitted Event deeds require all canonical Games and remain Pending withou
   const game={gameNumber:1,gameId:'G1'};
   const current={battles:[{battleId:'battle',gameIds:['G1','G2'],gameManifestComplete:true,sources:[{source,game}]}],
     occurrenceBattles:[{battleId:'battle',match:f.match,event:f.event,planId:null,plan:null,games:[{game,gameId:'G1'}]}]};
-  assert.deepEqual(projectSocialEventProgression(current,deeds)[0].missingBattles,['battle']);
+  assert.deepEqual(projectSocialEventProgression('a',current,deeds,true)[0].missingBattles,['battle']);
   current.battles[0].gameIds=['G1'];
-  const history=projectSocialEventProgression(current,deeds)[0].history;
+  const history=projectSocialEventProgression('a',current,deeds,true)[0].history;
   assert.equal(history.projections.length,2);
   assert.ok(history.projections.every(row=>row.currentStage===null&&row.pendingReasons.includes('ORDER_UNAVAILABLE')));
   assert.deepEqual(history.receipts,[]);
+});
+
+test('Mercenary Reputation is owner-private and approved occurrence cannot bypass its runtime gate',()=>{
+  const f=fixture(),hash=f.source.sourceHash;
+  const game={...f.game,gameNumber:1};
+  const match={...f.match,seriesRule:{maxGames:1,gamesRequiredToWin:1},scoringSnapshot:{rules:{act:'WARMUP'}}};
+  const battle={battleId:'battle',match,event:f.event,planId:null,plan:null,games:[{game,gameId:'G1',
+    source:{sourceHash:hash,gameGuid:'original',mappingDigest:'exact',provenanceDigest:hash,publicationAtMs:1000}}]};
+  const binding=occurrenceSourceBinding(battle);
+  assert.ok(binding);
+  battle.occurrence={version:BATTLE_OCCURRENCE_VERSION,status:'APPROVED',battleId:'battle',sourceBinding:binding,
+    revision:1,proof:{kind:'ADMIN_REVIEWED'},precedes:[],bounds:[{gameId:'G1',notBeforeMs:200,notAfterMs:500}]};
+  const source={battleId:'battle',gameId:'G1',eventId:'event',seasonId:'season',gameGuid:'original',
+    authorityRevision:hash,statisticsRevision:1,outcome:{qualification:'OFFICIAL'}};
+  const current={battles:[{battleId:'battle',gameIds:['G1'],gameManifestComplete:true,sources:[{source,game}]}],
+    occurrenceBattles:[battle]};
+  const deeds=[{kind:'MERCENARY_ASSISTANCE',battleId:'battle',eventId:'event',actorPlayerId:'a',
+    targetPlayerId:'b',sourceRevision:hash,significance:1,repeatedChallenge:false}];
+  const read=(owner,enabled)=>projectSocialEventProgression(owner,current,deeds,enabled)
+    .flatMap(row=>row.history.projections);
+  assert.deepEqual(read('b',true).map(row=>[row.subject.track,row.currentStage]),[['BOND',1]]);
+  assert.equal(read('a',true).find(row=>row.subject.track==='CHIVALRY').careerUnits,1);
+  assert.deepEqual(read('c',true),[]);
+  assert.equal(read('b',false)[0].currentStage,null);
 });

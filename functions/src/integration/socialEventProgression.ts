@@ -8,26 +8,28 @@ import {SOCIAL_EVENT_CALIBRATION} from './socialEventCalibration.js';
 type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
 
-export function projectSocialEventProgression(current:Pick<Current,'battles'|'occurrenceBattles'>,
-  deeds:readonly QualifiedEventEvidence[]){
+export function projectSocialEventProgression(owner:string,current:Pick<Current,'battles'|'occurrenceBattles'>,
+  deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean){
   const battles=new Map(current.battles.map(battle=>[battle.battleId,battle]));
   const histories=new Map<string,QualifiedEventEvidence[]>();
   const group=(id:string,deed:QualifiedEventEvidence)=>JSON.stringify([id,...(id==='G1'||id==='CH2'?
     [deed.actorPlayerId]:[deed.actorPlayerId,deed.targetPlayerId].sort())]);
   function add(rule:string,deed:QualifiedEventEvidence){
+    if((rule==='G1'||rule==='CH2')&&deed.actorPlayerId!==owner)return;
     const key=group(rule,deed);
     const entries=histories.get(key)??[];
     entries.push(deed);
     histories.set(key,entries);
   }
   for(const deed of deeds){
+    if(deed.actorPlayerId!==owner&&deed.targetPlayerId!==owner)continue;
     if(deed.kind==='MERCENARY_ASSISTANCE'){add('B3',deed);add('CH2',deed);}
     else if(deed.kind==='RECKONING_ELIMINATION')add('R1',deed);
     else {add('R1',deed);if(deed.gallantry)add('G1',deed);}
   }
   return [...histories].map(([key,rows])=>{
     const scope=[...new Set(rows.map(row=>row.battleId))];
-    const orders=deriveScopedOccurrenceOrders(current.occurrenceBattles,scope);
+    const orders=occurrenceEnabled?deriveScopedOccurrenceOrders(current.occurrenceBattles,scope):[];
     const byGame=new Map(orders.map(row=>[JSON.stringify([row.battleId,row.gameId]),row.order]));
     const known=new Map<string,HistoricalChapter>();
     for(const id of scope){
@@ -70,5 +72,5 @@ export async function readMySocialEventProgression(input:Input){
     facts=await readQualifiedEventEvidence(tx,matches,input.actor.playerId,{
       occurrenceEnabled:actual,reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'});
   });
-  return projectSocialEventProgression(current,facts);
+  return projectSocialEventProgression(input.actor.playerId,current,facts,actual);
 }
