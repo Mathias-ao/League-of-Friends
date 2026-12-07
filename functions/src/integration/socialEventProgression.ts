@@ -106,18 +106,18 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
         ['R',e.battleId,subject.fromPlayerId,subject.toPlayerId]);
       effectBuckets.set(bucket,[...(effectBuckets.get(bucket)??[]),row]);
     }
-    // Event deed and recording evidence of the same Battle episode (same
-    // Battle, directed pair or opponent) credit once at the stronger grade. The
-    // earliest recorded episode joins the Event deed's overlap key; further
-    // independent recorded episodes stay eligible under the shared caps.
-    const eventKeys=(bucket:string)=>{
+    // Nothing in the source links an Event deed to a specific recorded episode
+    // (spec 10 s22 leaves the overlap binding open), so no contributionKey is
+    // ever aliased. Where an Event deed already exists for the same Battle and
+    // directed pair or opponent, those recorded claims fail closed as
+    // EVENT_OVERLAP_UNRESOLVED and the Event deed is credited exactly as #308.
+    const hasEventDeed=(bucket:string)=>{
       const [kind,battleId,a,b]=JSON.parse(bucket) as string[];
-      return [...new Set(contributions.filter(c=>c.battleId===battleId&&(kind==='G'?
-        c.ruleId==='G1'&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b)).map(c=>c.contributionKey))];
+      return contributions.some(c=>c.battleId===battleId&&(kind==='G'?
+        c.ruleId==='G1'&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b));
     };
     for(const [bucket,items] of effectBuckets){
-      const joined=eventKeys(bucket);
-      if(joined.length>1){
+      if(hasEventDeed(bucket)){
         for(const row of items)withheld.push({battleId:row.effect.battleId,gameId:row.effect.gameId,
           claimId:row.effect.claim.claimId,track:row.effect.claim.subject.track as 'RIVALRY'|'GALLANTRY',
           reason:'EVENT_OVERLAP_UNRESOLVED'});
@@ -128,14 +128,13 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
         return (p.recordingAtMs??Infinity)-(q.recordingAtMs??Infinity)||(p.operationOrdinal??Infinity)-(q.operationOrdinal??Infinity)||
           x.effect.claim.claimId.localeCompare(y.effect.claim.claimId);
       });
-      ordered.forEach((row,index)=>{
+      for(const row of ordered){
         const e=row.effect,order=byGame.get(JSON.stringify([e.battleId,e.gameId]))??null;
         const position={...e.claim.historicalPosition,leagueOrderKey:order?.key??null,
           order:order?'ORDERED' as const:'UNKNOWN' as const};
         effects.push({...e,claim:{...e.claim,historicalPosition:position,
-          ...(index===0&&joined.length===1?{contributionKey:joined[0]}:{}),
-          claimRevision:bindingDigest([e.claim.claimRevision,order?.key??null,index===0?joined[0]??null:null])}});
-      });
+          claimRevision:bindingDigest([e.claim.claimRevision,order?.key??null])}});
+      }
     }
     const kept=new Set(effects.map(e=>e.claim.claimId));
     const actorWitnesses:ActorConductWitness[]=(recording?.actorWitnesses??[]).filter(w=>kept.has(w.claimId));
