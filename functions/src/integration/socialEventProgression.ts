@@ -1,15 +1,22 @@
 import {battleOccurrenceEvidenceEnabled} from './battleOccurrence.js';
 import {deriveScopedOccurrenceOrders} from './socialScheduleOrder.js';
 import {collectMyCurrentBattleHistory} from '../queries/getMyPersonalityHistory.js';
-import {evaluateHistory,type HistoricalChapter,type HistoricalEventContribution} from '../engines/socialV1History/history.js';
+import {evaluateHistory,type ActorConductWitness,type AdmittedEffect,type HistoricalChapter,type HistoricalEventContribution} from '../engines/socialV1History/history.js';
+import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {readQualifiedEventEvidence,type QualifiedEventEvidence} from './eventEvidence.js';
 import {SOCIAL_EVENT_CALIBRATION} from './socialEventCalibration.js';
+import type {RecordingCompetitionEvidence,RecordingEffect,WithheldRecordingClaim} from './recordingCompetition.js';
 
 type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
 
+export type RecordingWithheld=WithheldRecordingClaim|{battleId:string;gameId:string;claimId:string;
+  track:'RIVALRY'|'GALLANTRY';reason:'SOURCE_NOT_CURRENT'|'ORDER_DEPENDENCY_UNAVAILABLE'|'EVENT_OVERLAP_UNRESOLVED'};
+
+/** `recording` is optional, source-bound and owner-private. Without it the
+ * projection is exactly the accepted Event-only evaluator input. */
 export function projectSocialEventProgression(owner:string,current:Pick<Current,'battles'|'occurrenceBattles'>,
-  deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean){
+  deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence){
   const battles=new Map(current.battles.map(battle=>[battle.battleId,battle]));
   const histories=new Map<string,QualifiedEventEvidence[]>();
   const group=(id:string,deed:QualifiedEventEvidence)=>JSON.stringify([id,...(id==='G1'||id==='CH2'?
@@ -27,12 +34,26 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
     else if(deed.kind==='RECKONING_ELIMINATION')add('R1',deed);
     else {add('R1',deed);if(deed.gallantry)add('G1',deed);}
   }
-  return [...histories].map(([key,rows])=>{
-    const scope=[...new Set(rows.map(row=>row.battleId))];
+  // Recording-derived R2/G2 enter the same Rivalry pair or owner Gallantry
+  // group as their Event deeds, so one evaluator applies one cap and one order.
+  const recorded=new Map<string,RecordingEffect[]>();
+  for(const row of recording?.effects??[]){
+    const s=row.effect.claim.subject;
+    if(s.system==='REPUTATION'?s.playerId!==owner:s.fromPlayerId!==owner&&s.toPlayerId!==owner)continue;
+    const key=s.system==='REPUTATION'?JSON.stringify(['G1',s.playerId]):JSON.stringify(['R1',...[s.fromPlayerId,s.toPlayerId].sort()]);
+    recorded.set(key,[...(recorded.get(key)??[]),row]);
+  }
+  const keys=[...histories.keys(),...[...recorded.keys()].filter(key=>!histories.has(key))];
+  return keys.map(key=>{
+    const rows=histories.get(key)??[],recordedRows=recorded.get(key)??[];
+    const family=JSON.parse(key)[0] as string;
+    const occurrenceIds=new Set(current.occurrenceBattles.map(b=>b.battleId));
+    const recordedScope=[...new Set(recordedRows.map(row=>row.effect.battleId))].filter(id=>occurrenceIds.has(id));
+    const scope=[...new Set([...rows.map(row=>row.battleId),...recordedScope])];
     const orders=occurrenceEnabled?deriveScopedOccurrenceOrders(current.occurrenceBattles,scope):[];
     const byGame=new Map(orders.map(row=>[JSON.stringify([row.battleId,row.gameId]),row.order]));
     const known=new Map<string,HistoricalChapter>();
-    for(const id of scope){
+    for(const id of [...new Set(rows.map(row=>row.battleId))]){
       const battle=battles.get(id);
       if(!battle?.gameManifestComplete||!battle.gameIds.length||battle.sources.length!==battle.gameIds.length||
         new Set(battle.sources.map(item=>item.source.gameId)).size!==battle.gameIds.length||
@@ -47,16 +68,82 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
     const contributions:HistoricalEventContribution[]=rows.flatMap(row=>{
       const chapter=known.get(row.battleId);
       if(!chapter||chapter.eventId!==row.eventId)return [];
-      const family=JSON.parse(key)[0] as string;
       const ruleId=family==='R1'&&row.kind==='RECKONING_ELIMINATION'?'R3':family;
       return [{battleId:row.battleId,eventId:row.eventId,gameId:chapter.gameId,sourceAuthority:chapter.sourceAuthority,
         actorPlayerId:row.actorPlayerId,targetPlayerId:row.targetPlayerId,evidenceRevision:row.sourceRevision,
         ruleId,significanceBandId:String(ruleId==='G1'?row.gallantry:row.significance),
         contributionKey:JSON.stringify(['EVENT',row.kind,row.actorPlayerId,row.targetPlayerId])}];
     });
-    const history=evaluateHistory({chapters:[...known.values()],eventContributions:contributions,
+    // Recording chapters bind each current READY Game of a complete Battle. An
+    // official result is not required for source-derived conduct, and a Game
+    // that is withdrawn, replaced or not in the current manifest has no chapter.
+    const chapters=new Map([...known.values()].map(chapter=>[JSON.stringify([chapter.battleId,chapter.gameId]),chapter]));
+    const withheld:RecordingWithheld[]=[...(recording?.withheld??[])];
+    const effects:AdmittedEffect[]=[],effectBuckets=new Map<string,RecordingEffect[]>();
+    const gameChapter=(battleId:string,gameId:string):HistoricalChapter|null=>{
+      const battle=battles.get(battleId);
+      if(!battle?.gameManifestComplete||!battle.gameIds.length||battle.sources.length!==battle.gameIds.length||
+        new Set(battle.sources.map(item=>item.source.gameId)).size!==battle.gameIds.length||
+        battle.sources.some(item=>!battle.gameIds.includes(item.source.gameId)||item.source.battleId!==battleId||
+          item.source.eventId!==battle.sources[0].source.eventId))return null;
+      const s=battle.sources.find(item=>item.source.gameId===gameId)?.source;
+      return s?{battleId,matchId:battleId,gameId,gameGuid:s.gameGuid,eventId:s.eventId,seasonId:s.seasonId,
+        sourceAuthority:s.authorityRevision,revision:s.statisticsRevision,state:'READY',
+        order:byGame.get(JSON.stringify([battleId,gameId]))??null}:null;
+    };
+    for(const row of recordedRows){
+      const e=row.effect,track=e.claim.subject.track as 'RIVALRY'|'GALLANTRY';
+      const base={battleId:e.battleId,gameId:e.gameId,claimId:e.claim.claimId,track};
+      const chapter=gameChapter(e.battleId,e.gameId);
+      if(!chapter||chapter.sourceAuthority!==e.sourceAuthority||chapter.eventId!==e.eventId){
+        withheld.push({...base,reason:'SOURCE_NOT_CURRENT'});continue;}
+      if(!occurrenceIds.has(e.battleId)&&occurrenceEnabled){withheld.push({...base,reason:'ORDER_DEPENDENCY_UNAVAILABLE'});continue;}
+      const existing=chapters.get(JSON.stringify([e.battleId,e.gameId]));
+      if(existing&&bindingDigest(existing)!==bindingDigest(chapter)){withheld.push({...base,reason:'SOURCE_NOT_CURRENT'});continue;}
+      chapters.set(JSON.stringify([e.battleId,e.gameId]),chapter);
+      const subject=e.claim.subject;
+      const bucket=JSON.stringify(subject.system==='REPUTATION'?['G',e.battleId,row.counterpartPlayerId]:
+        ['R',e.battleId,subject.fromPlayerId,subject.toPlayerId]);
+      effectBuckets.set(bucket,[...(effectBuckets.get(bucket)??[]),row]);
+    }
+    // Event deed and recording evidence of the same Battle episode (same
+    // Battle, directed pair or opponent) credit once at the stronger grade. The
+    // earliest recorded episode joins the Event deed's overlap key; further
+    // independent recorded episodes stay eligible under the shared caps.
+    const eventKeys=(bucket:string)=>{
+      const [kind,battleId,a,b]=JSON.parse(bucket) as string[];
+      return [...new Set(contributions.filter(c=>c.battleId===battleId&&(kind==='G'?
+        c.ruleId==='G1'&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b)).map(c=>c.contributionKey))];
+    };
+    for(const [bucket,items] of effectBuckets){
+      const joined=eventKeys(bucket);
+      if(joined.length>1){
+        for(const row of items)withheld.push({battleId:row.effect.battleId,gameId:row.effect.gameId,
+          claimId:row.effect.claim.claimId,track:row.effect.claim.subject.track as 'RIVALRY'|'GALLANTRY',
+          reason:'EVENT_OVERLAP_UNRESOLVED'});
+        continue;
+      }
+      const ordered=[...items].sort((x,y)=>{
+        const p=x.effect.claim.historicalPosition,q=y.effect.claim.historicalPosition;
+        return (p.recordingAtMs??Infinity)-(q.recordingAtMs??Infinity)||(p.operationOrdinal??Infinity)-(q.operationOrdinal??Infinity)||
+          x.effect.claim.claimId.localeCompare(y.effect.claim.claimId);
+      });
+      ordered.forEach((row,index)=>{
+        const e=row.effect,order=byGame.get(JSON.stringify([e.battleId,e.gameId]))??null;
+        const position={...e.claim.historicalPosition,leagueOrderKey:order?.key??null,
+          order:order?'ORDERED' as const:'UNKNOWN' as const};
+        effects.push({...e,claim:{...e.claim,historicalPosition:position,
+          ...(index===0&&joined.length===1?{contributionKey:joined[0]}:{}),
+          claimRevision:bindingDigest([e.claim.claimRevision,order?.key??null,index===0?joined[0]??null:null])}});
+      });
+    }
+    const kept=new Set(effects.map(e=>e.claim.claimId));
+    const actorWitnesses:ActorConductWitness[]=(recording?.actorWitnesses??[]).filter(w=>kept.has(w.claimId));
+    const history=evaluateHistory({chapters:[...chapters.values()],eventContributions:contributions,effects,actorWitnesses,
       calibration:SOCIAL_EVENT_CALIBRATION});
-    return {history,missingBattles:scope.filter(id=>!known.has(id))};
+    const covered=new Set([...rows.map(row=>row.battleId)]);
+    return {history,withheldRecording:withheld.sort((a,b)=>a.claimId.localeCompare(b.claimId)),
+      missingBattles:scope.filter(id=>covered.has(id)&&!known.has(id))};
   });
 }
 
