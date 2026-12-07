@@ -83,6 +83,20 @@ test('longitudinal Personality keeps full precision, maturity, variability and t
     'CONTEXT_LIMITED');
 });
 
+test('only authoritative chronology inside the comparable cohort can determine the recent median',()=>{
+  const view=(rows)=>personalitySeries('SETTLER_EXPANSIONIST',rows,true,config,(a,b)=>a.at-b.at);
+  const row=(at,value,context='A')=>({at,value,context});
+  const first=row(2,0),second=row(2,100),other=row(2,60,'B');
+  const ambiguous=[row(1,50),first,other,second,row(3,20),row(4,80)];
+  for(const rows of [ambiguous,[ambiguous[0],second,other,first,...ambiguous.slice(4)]]){
+    assert.equal(view(rows).status,'DEVELOPING');
+    assert.equal(view(rows).value,null);
+  }
+  const inside=[row(0,0),row(1,10),row(2,50),row(2,100),row(3,80)];
+  assert.equal(view(inside).value,57.5);
+  assert.equal(view([...inside,row(2,40,'B'),row(2,90,'B')]).value,57.5);
+});
+
 test('profile keeps the closed veil server-side and fences selection and authoritative opening',async()=>{
   const f=await ready(),input={...f.input,env:{...f.input.env,AOF_LIVING_HISTORY_PERSONALITY:'v1'}};
   await assert.rejects(readMyLivingHistory(input),error=>error.code==='failed-precondition');

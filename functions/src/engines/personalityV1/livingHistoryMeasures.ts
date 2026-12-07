@@ -120,17 +120,26 @@ export function aggregateRequired(values:readonly Observation[]):Observation{
 }
 
 export type CohortMeasurement={context:string;value:number};
-export function personalitySeries(axis:LivingAxis,rows:readonly CohortMeasurement[],presentationGate:boolean,
-  c:LivingHistoryConfig){
-  const groups=new Map<string,number[]>();
-  for(const {context,value} of rows){
-    const group=groups.get(context)??[];
-    group.push(value);
-    groups.set(context,group);
+export function recentWindowIsAmbiguous<T>(chronological:readonly T[],window:number,
+  compare:(left:T,right:T)=>number){
+  const boundary=chronological.length-window;
+  return boundary>0&&compare(chronological[boundary-1],chronological[boundary])===0;
+}
+
+export function personalitySeries<T extends CohortMeasurement>(axis:LivingAxis,rows:readonly T[],presentationGate:boolean,
+  c:LivingHistoryConfig,compare?:((left:T,right:T)=>number)){
+  const groups=new Map<string,T[]>();
+  for(const row of rows){
+    const group=groups.get(row.context)??[];
+    group.push(row);
+    groups.set(row.context,group);
   }
-  const selected=[...groups].sort(([ak,a],[bk,b])=>b.length-a.length||ak.localeCompare(bk))[0]?.[1]??[];
+  const cohort=[...groups].sort(([ak,a],[bk,b])=>b.length-a.length||ak.localeCompare(bk))[0]?.[1]??[];
+  if(compare)cohort.sort(compare);
+  const ambiguous=compare&&recentWindowIsAmbiguous(cohort,c.recentPersonalityBattles,compare);
+  const selected=cohort.map(row=>row.value);
   const n=selected.length;
-  const status=presentationGate&&n>=c.minimumComparableBattles?'READY':
+  const status=presentationGate&&!ambiguous&&n>=c.minimumComparableBattles?'READY':
     groups.size>1&&n<c.minimumComparableBattles?'CONTEXT_LIMITED':'DEVELOPING';
   const value=status==='READY'?c.careerWeight*percentile(selected,.5)+(1-c.careerWeight)*
     percentile(selected.slice(-c.recentPersonalityBattles),.5):null;

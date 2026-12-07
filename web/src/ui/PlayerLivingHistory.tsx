@@ -34,8 +34,15 @@ export function PlayerLivingHistory({repository,ownerId}:{repository:LeagueRepos
   useEffect(()=>{
     const reset=()=>{attempt.current++;setRead(null);setError(false);setPending(false);setOpen(false);};
     reset();
-    void load();
-    const unsubscribe=repository.onAuthChange(()=>{reset();void load();});
+    let uid=repository.currentAuthUid?.();
+    if(uid!==null)void load();
+    const unsubscribe=repository.onAuthChange(()=>{
+      const current=repository.currentAuthUid?.();
+      if(current!==undefined&&current===uid)return;
+      uid=current;
+      reset();
+      if(uid!==null)void load();
+    });
     return()=>{attempt.current++;unsubscribe();};
   },[repository,ownerId]);
   if(!repository.myLivingHistory)return null;

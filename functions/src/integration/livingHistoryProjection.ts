@@ -3,7 +3,7 @@ import {qualifyPracticalBuild} from '../engines/personalityV1/buildQualification
 import {buildPersonalityBattles} from '../engines/personalityV1/personalityV1.js';
 import {qualifyPersonalityGameUnlock} from '../engines/personalityV1/gameUnlock.js';
 import type {LivingHistoryConfig} from '../engines/personalityV1/livingHistoryConfig.js';
-import {aggregateRequired,identitySeries,livingAxes,pending,personalitySeries,traditions}
+import {aggregateRequired,identitySeries,livingAxes,pending,personalitySeries,recentWindowIsAmbiguous,traditions}
   from '../engines/personalityV1/livingHistoryMeasures.js';
 import {aggregateAxis,livingGameMeasurements,type LivingSourceProof} from './livingHistoryEvidence.js';
 import {preparePersonalityHistoryGames,type PersonalityHistoryBattle} from './personalityHistory.js';
@@ -50,9 +50,8 @@ export function projectLivingHistory(owner:string,battles:PersonalityHistoryBatt
       {playedAtMs:first.event,historicalOrder:{event:first.event,battle:first.battle}}:null;
     return {chronology,measured:null};
   }).sort((a,b)=>a.chronology&&b.chronology?compareChronology(a.chronology,b.chronology):Number(!!a.chronology)-Number(!!b.chronology));
-  const boundary=recentOrder.length-config.affinityBattles;
   const affinityOrder=recentOrder.every(row=>row.chronology)&&
-    (boundary<=0||compareChronology(recentOrder[boundary-1].chronology!,recentOrder[boundary].chronology!)!==0);
+    !recentWindowIsAmbiguous(recentOrder,config.affinityBattles,(left,right)=>compareChronology(left.chronology!,right.chronology!));
   const progress=traditions.map(tradition=>{
     const values=recentOrder.map(row=>row.measured?
       aggregateRequired(row.measured.measures.map(game=>game.marks[tradition])):pending);
@@ -66,9 +65,7 @@ export function projectLivingHistory(owner:string,battles:PersonalityHistoryBatt
       const {context,observation}=aggregateAxis(battle.measures.map(game=>game.axes[axis]));
       return observation.status==='QUALIFIED'?[{context,value:observation.value,battle}]:[];
     });
-    const orderAmbiguous=rows.some((row,index)=>row.context===rows[index-1]?.context&&
-      compareChronology(row.battle,rows[index-1].battle)===0);
-    return personalitySeries(axis,rows,minimum&&!orderAmbiguous,config);
+    return personalitySeries(axis,rows,minimum,config,(left,right)=>compareChronology(left.battle,right.battle));
   });
   return {sliders,progress,completeBattles:complete.length,eligibleGames:unlock.eligibleGames};
 }
