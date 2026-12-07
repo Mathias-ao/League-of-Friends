@@ -12,7 +12,7 @@ const scopeId='OFFICIAL_COMPETITION_STREAK_GOLD_V1';
 const competitionId=/^[A-Za-z0-9_-]{1,200}$/;
 const fingerprint=/^[a-f0-9]{64}$/;
 
-function authorization(){
+export function authorizedCompetitiveStreakScope(){
   const project=process.env.GCLOUD_PROJECT;
   const seasons=(process.env.AOF_EVENT_STREAK_SEASONS??'').split(',').map(value=>value.trim());
   if(!project||project!==process.env.AOF_EVENT_STREAK_PROJECT||
@@ -38,7 +38,7 @@ type Receipt=EventGoldRevision&{basis:string;seasons:string[];policyScopes:strin
  * in one Event and create its replacement in another without a partial wallet
  * update. No input is selected from a different Firebase project. */
 export async function reconcileOperationalStreakGold(){
-  const approved=authorization();
+  const approved=authorizedCompetitiveStreakScope();
   if(!approved)return;
   return db.runTransaction(async tx=>{
     const ref=db.doc('leagueState/'+scopeId);

@@ -23,8 +23,11 @@ export function validateCalibration(c){
  ensure(c&&typeof c.version==='string'&&c.version&&c.policy&&['PROPOSED','APPROVED'].includes(c.policy.status),'CALIBRATION_REQUIRED');
  for(const [system,names] of Object.entries(TRACKS))for(const track of names){
   const t=c.stages?.[system]?.[track],budget=system==='REPUTATION'?c.budgets?.reputationBattle?.[track]:c.budgets?.relationshipEvent?.[track];
-  ensure(t&&Array.isArray(t.up)&&t.up.length&&Array.isArray(t.down)&&t.up.length===t.down.length&&
+  const extraDown=system==='RELATIONSHIP'&&track==='HOSTILITY'&&c.budgets?.reputationEvent?1:0;
+  ensure(t&&Array.isArray(t.up)&&t.up.length&&Array.isArray(t.down)&&t.up.length+extraDown===t.down.length&&
    t.up.every(positive)&&t.down.every(positive)&&budget&&nonnegative(budget.STRENGTHEN)&&nonnegative(budget.WEAKEN),'CALIBRATION_'+track);
+  if(c.budgets?.reputationEvent&&system==='REPUTATION')
+   ensure(positive(c.budgets.reputationEvent[track])&&budget.WEAKEN===0,'PERMANENT_REPUTATION_'+track);
   if(system==='RELATIONSHIP'){
    ensure(t.up.length>=3&&t.up.every((v,i)=>i===0||v>t.up[i-1]),'BOUNDARIES_'+track);
    for(let n=3;n<=t.up.length;n++)ensure(Number.isSafeInteger(t.reciprocity?.[n])&&t.reciprocity[n]>=1&&
@@ -32,7 +35,7 @@ export function validateCalibration(c){
   }
  }
  ensure(c.treachery&&nonnegative(c.treachery.consumptionUnits)&&Number.isSafeInteger(c.treachery.maximumStage)&&
-  c.treachery.maximumStage>=3&&c.treachery.maximumStage<=c.stages.RELATIONSHIP.HOSTILITY.up.length,'TREACHERY_CALIBRATION');
+  c.treachery.maximumStage>=3&&c.treachery.maximumStage<=c.stages.RELATIONSHIP.HOSTILITY.down.length,'TREACHERY_CALIBRATION');
  for(const [id,r] of Object.entries(c.rules??{}))ensure(id&&TRACKS[r.system]?.includes(r.track)&&['STRENGTHEN','WEAKEN'].includes(r.effect)&&
   r.bands&&Object.values(r.bands).length&&Object.values(r.bands).every(positive),'RULE_'+id);
  return c;
@@ -46,6 +49,7 @@ function select(chapters){const map=new Map();for(const c of chapters){
  const prior=guids.get(c.gameGuid);ensure(!prior||prior===gameKey(c),'DUPLICATE_POV_GAME');guids.set(c.gameGuid,gameKey(c));
  }return map;}
 function subjectState(subject){return {subject,stage:0,peak:0,upBank:0,downBank:0,transitions:[],status:'VERIFIED',
+ careerUnits:subject.system==='REPUTATION'?0:null,
  currentStage:0,lastVerifiedHistoricalStage:0,pendingReasons:[]};}
 function canUp(s,t,credits){const level=s.stage+1;if(level>t.up.length)return false;if(s.subject.system==='REPUTATION'||level<3)return true;
  const minimum=t.reciprocity[level];return (credits.get(key(s.subject))?.size??0)>=minimum&&
@@ -58,10 +62,16 @@ function cross(s,t,credits,at,ack){
  s.downBank=Math.max(0,s.downBank-t.down[s.stage-1]);s.stage--;s.transitions.push({kind:'DOWN',stage:s.stage,at});}
  s.lastVerifiedHistoricalStage=s.stage;
 }
-function movement(s,n,direction,t,credits,at,ack){
- if(direction==='STRENGTHEN'){const offset=Math.min(n,s.downBank);s.downBank-=offset;s.upBank+=n-offset;}
- else {const offset=Math.min(n,s.upBank);s.upBank-=offset;s.downBank+=n-offset;}
+function movement(s,n,direction,t,credits,at,ack,approved){
+ const directed=s.subject.system==='RELATIONSHIP';
+ if(direction==='STRENGTHEN'){
+  if(!directed)s.careerUnits+=n;
+  const offset=Math.min(n,s.downBank);s.downBank-=offset;
+  if(!approved||!directed||s.stage<t.up.length)s.upBank+=n-offset;
+ }else {const offset=Math.min(n,s.upBank);s.upBank-=offset;
+  if(!approved||!directed||s.stage>0)s.downBank+=n-offset;}
  cross(s,t,credits,at,ack);
+ if(approved&&directed&&s.stage===0)s.downBank=0;
 }
 function recordReceipt(e,kind,requested,allocated,stage,revision,inputDigest,config,budgetKey=null,reciprocityKey=null){
  const claim=e.claim, signed=kind==='MOVEMENT'?(claim.effect==='STRENGTHEN'?allocated:-allocated):null;
@@ -73,10 +83,13 @@ function recordReceipt(e,kind,requested,allocated,stage,revision,inputDigest,con
  reasonCodes:kind==='MOVEMENT'&&!allocated?['BUDGET_EXHAUSTED']:[]};
 }
 /** Evaluate the full current authoritative history. An approved policy requires a trusted external approval registry. */
-export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treachery=[],acknowledgments=[],calibration,trustedApprovals=[]}={}){
+export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventContributions=[],treachery=[],acknowledgments=[],calibration,trustedApprovals=[]}={}){
  const cfg=validateCalibration(calibration),active=select(chapters),publishable=trusted(cfg.policy,trustedApprovals);
+ const approved=!!cfg.budgets.reputationEvent;
+ ensure((!approved||!publishable)&&(!eventContributions.length||approved),'EVENT_CONTRIBUTIONS_PRIVATE_ONLY');
  const unique=a=>[...new Map(a.map(v=>[encode(v),v])).values()].sort((a,b)=>encode(a).localeCompare(encode(b)));
  const inputDigest=hash({chapters:unique([...active.values()]),effects:unique(effects),actorWitnesses:unique(actorWitnesses),
+ ...(eventContributions.length?{eventContributions:unique(eventContributions)}:{}),
  treachery:unique(treachery),acknowledgments:unique(acknowledgments),calibration});
  const revision=hash([VERSION,inputDigest]),states=new Map(),pending=new Map(),barriers=new Map(),verifiedPrefixes=new Set(),credits=new Map(),ack=new Set();
  const receipts=[],audit=[],claims=[],extras=[],consumption=[];
@@ -101,7 +114,7 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treach
  if(c.decision!=='QUALIFIED'){audit.push({claimId:c.claimId,reason:'NOT_ADMITTED'});continue;}
  if(c.policy.policyVersion!==cfg.policy.policyVersion||c.policy.configurationVersion!==cfg.policy.configurationVersion||
  c.policy.status!==cfg.policy.status||c.policy.approvalRef!==cfg.policy.approvalRef){pend(s,'POLICY_MISMATCH',unknownAt(ch));continue;}
- const rule=cfg.rules[c.ruleId];if(!rule||rule.system!==s.system||rule.track!==s.track||rule.effect!==c.effect||
+ const rule=cfg.rules[c.ruleId];if(!rule||rule.eventDerived||rule.system!==s.system||rule.track!==s.track||rule.effect!==c.effect||
  !positive(rule.bands[c.significanceBandId])){pend(s,'UNCONFIGURED_EFFECT',unknownAt(ch));continue;}
  const at=position(ch,c.historicalPosition);if(!at){
   pend(s,'ORDER_UNAVAILABLE',unknownAt(ch));
@@ -115,6 +128,26 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treach
  w.actorPlayerId===s.fromPlayerId&&refKey(ref)===refKey(w.ref)));
  claims.push({kind:'MOVE',claim:c,row,ch,at,units:rule.bands[c.significanceBandId],own,
  group:encode([row.battleId,c.contributionKey,key(s),c.effect]),subject:s});}
+ const eventByBattle=new Map();
+ for(const row of unique(eventContributions)){
+  const rule=cfg.rules[row.ruleId],ch=source(row);
+  ensure(rule?.eventDerived&&rule.effect==='STRENGTHEN'&&positive(rule.bands[row.significanceBandId])&&
+   row.actorPlayerId&&row.targetPlayerId&&row.actorPlayerId!==row.targetPlayerId&&row.contributionKey&&
+   /^[a-f0-9]{64}$/.test(row.evidenceRevision),'INVALID_EVENT_CONTRIBUTION');
+  if(!ch)continue;
+  const subject=rule.system==='REPUTATION'?{system:rule.system,track:rule.track,playerId:row.actorPlayerId}:
+   {system:rule.system,track:rule.track,fromPlayerId:row.actorPlayerId,toPlayerId:row.targetPlayerId};
+  const at=position(ch,{order:'ORDERED',leagueOrderKey:ch.order?.key,
+   recordingAtMs:Number.MAX_SAFE_INTEGER,operationOrdinal:0});
+  if(!at){pend(subject,'ORDER_UNAVAILABLE',unknownAt(ch));continue;}
+  const move={kind:'MOVE',claim:{claimId:'event-'+hash(row),effect:rule.effect},row,ch,at,subject,
+   units:rule.bands[row.significanceBandId],own:false,
+   group:encode([row.battleId,row.contributionKey,key(subject),rule.effect]),
+   contest:rule.voluntaryContest?encode([row.eventId,row.actorPlayerId,row.targetPlayerId]):null};
+  const k=encode([row.battleId,key(subject)]),past=eventByBattle.get(k);
+  if(!past||move.units>past.units)eventByBattle.set(k,move);
+ }
+ claims.push(...eventByBattle.values());
  const byGroup=new Map();for(const e of claims){const prev=byGroup.get(e.group);
  if(!prev){byGroup.set(e.group,{...e,reciprocityProof:e.own?e:null});continue;}
  const winner=e.units>prev.units||(e.units===prev.units&&cmp(e.at,prev.at)<0)?e:prev;
@@ -142,7 +175,7 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treach
  if(seenCredits.has(recipKey))continue;seenCredits.add(recipKey);
  extras.push({kind:'RECIP',subject:e.subject,row:e.row,claim:e.claim,ch:e.ch,at:e.at,recipKey});}
  // Event allocation reserves all Treachery claims ahead of ordinary Hostility strengthening.
- const spent=new Map();const budgetKey=e=>e.subject.system==='REPUTATION'
+ const spent=new Map(),eventSpent=new Map(),voluntaryContests=new Set();const budgetKey=e=>e.subject.system==='REPUTATION'
  ?encode(['REPUTATION',e.row.battleId,e.subject.playerId,e.subject.track,e.claim.effect])
  :encode(['RELATIONSHIP',e.row.eventId,pair(e.subject),e.subject.track,e.subject.fromPlayerId,e.subject.toPlayerId,e.claim.effect]);
  for(const x of extras.filter(e=>e.kind==='TREACHERY').sort((a,b)=>cmp(a.at,b.at))){
@@ -153,7 +186,14 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treach
  allocatedUnits:n,unappliedUnits:cfg.treachery.consumptionUnits-n});}
  for(const e of movements.sort((a,b)=>cmp(a.at,b.at))){const k=budgetKey(e),budget=e.subject.system==='REPUTATION'
  ?cfg.budgets.reputationBattle[e.subject.track]:cfg.budgets.relationshipEvent[e.subject.track];
- const used=spent.get(k)??0;e.budgetKey=k;e.allocated=Math.max(0,Math.min(e.units,budget[e.claim.effect]-used));spent.set(k,used+e.allocated);}
+ const used=spent.get(k)??0;
+ const eventKey=encode([e.row.eventId,key(e.subject)]);
+ const inEvent=eventSpent.get(eventKey)??0;
+ const eventCap=approved&&e.subject.system==='REPUTATION'?cfg.budgets.reputationEvent[e.subject.track]:Infinity;
+ const repeated=e.contest&&voluntaryContests.has(e.contest);
+ if(e.contest)voluntaryContests.add(e.contest);
+ e.budgetKey=k;e.allocated=repeated?0:Math.max(0,Math.min(e.units,budget[e.claim.effect]-used,eventCap-inEvent));
+ spent.set(k,used+e.allocated);eventSpent.set(eventKey,inEvent+e.allocated);}
 // Own-episode movement and reciprocity are atomic, not an invented tie.
  // Otherwise, kind/lexical sorting never resolves consequential same-instant order.
  const timelineItems=[...movements,...extras];
@@ -182,7 +222,7 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treach
  if(publishable)receipts.push(recordReceipt(e,'RECIPROCITY',null,null,null,revision,inputDigest,cfg,null,e.recipKey));
  for(const dir of [k,reverse(e.subject)]){const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP[other.subject.track],credits,e.at,ack);}
  }else if(e.kind==='MOVE'){
- if(e.allocated)movement(s,e.allocated,e.claim.effect,t,credits,e.at,ack);
+ if(e.allocated)movement(s,e.allocated,e.claim.effect,t,credits,e.at,ack,approved);
  if(publishable)receipts.push(recordReceipt(e,'MOVEMENT',e.units,e.allocated,s.stage,revision,inputDigest,cfg,e.budgetKey));
  }else if(e.kind==='ACK'){
  ack.add(pair(e.subject));for(const dir of [key(e.subject),reverse(e.subject)]){
@@ -200,7 +240,7 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],treach
  subject:e.subject,effect:'STRENGTHEN',historicalPosition:e.row.historicalPosition}};
  receipts.push(recordReceipt(synthetic,'EXCEPTIONAL_STAGE',null,null,s.stage,revision,inputDigest,cfg));}
  }}
- const projections=[...states].map(([k,s])=>({...s,currentStage:pending.has(k)?null:s.stage,
+ const projections=[...states].map(([k,{careerUnits,...s}])=>({...s,...(approved?{careerUnits}:{}),currentStage:pending.has(k)?null:s.stage,
  lastVerifiedHistoricalStage:pending.has(k)&&!verifiedPrefixes.has(k)?null:s.stage,status:pending.has(k)?'PENDING':'VERIFIED',
  pendingReasons:[...(pending.get(k)??[])],reciprocityEvents:s.subject.system==='RELATIONSHIP'?(credits.get(k)?.size??0):null}))
  .sort((a,b)=>key(a.subject).localeCompare(key(b.subject)));

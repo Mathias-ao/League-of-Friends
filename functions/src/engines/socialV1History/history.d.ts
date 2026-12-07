@@ -15,6 +15,14 @@ export interface AdmittedEffect {
   claim: Claim;
   battleId: string; gameId: string; eventId: string; sourceAuthority: string;
 }
+/** Server-derived Event deed. Never a source of independent actor conduct. */
+export interface HistoricalEventContribution {
+  battleId: string; gameId: string; eventId: string; sourceAuthority: string;
+  actorPlayerId: string; targetPlayerId: string; evidenceRevision: string;
+  ruleId: string; significanceBandId: string;
+  /** Common incident key only where the server independently verifies overlap. */
+  contributionKey: string;
+}
 export interface ActorConductWitness {
   claimId: string; incidentId: string; battleId: string; actorPlayerId: string;
   qualification: 'QUALIFIED' | 'PENDING' | 'NOT_QUALIFIED';
@@ -37,12 +45,15 @@ export interface CalibratedSocialHistoryRules {
   };
   budgets: {
     reputationBattle: Record<'GALLANTRY' | 'CRUELTY' | 'CHIVALRY', Record<Polarity, number>>;
+    reputationEvent?: Record<'GALLANTRY' | 'CRUELTY' | 'CHIVALRY', number>;
     relationshipEvent: Record<'RIVALRY' | 'HOSTILITY' | 'BOND', Record<Polarity, number>>;
   };
   rules: Record<string, {
     system: Subject['system']; track: string; effect: Polarity;
     /** Explicit significance-band -> units, no inherited/default numerical mapping. */
     bands: Record<string, number>;
+    voluntaryContest?: boolean;
+    eventDerived?: boolean;
   }>;
   treachery: {consumptionUnits: number; maximumStage: number};
 }
@@ -67,6 +78,7 @@ export interface HistoricalProjection {
   subject: Subject; stage: number; peak: number; upBank: number; downBank: number;
   currentStage: number | null; lastVerifiedHistoricalStage: number | null;
   status: 'VERIFIED' | 'PENDING'; pendingReasons: string[];
+  careerUnits?: number | null;
   transitions: Array<{kind: 'UP' | 'DOWN' | 'EXCEPTIONAL_UP'; stage: number; at: number[]}>;
   reciprocityEvents: number | null;
 }
@@ -83,6 +95,7 @@ export interface HistoricalResult {
 export declare function validateCalibration(c: CalibratedSocialHistoryRules): CalibratedSocialHistoryRules;
 export declare function evaluateHistory(input: {
   chapters?: HistoricalChapter[]; effects?: AdmittedEffect[]; actorWitnesses?: ActorConductWitness[];
+  eventContributions?: HistoricalEventContribution[];
   treachery?: StrictTreacheryInput[]; acknowledgments?: ExplicitSkillAcknowledgment[];
   calibration: CalibratedSocialHistoryRules;
   /** Must be supplied from an external, server-trusted approval registry. */
