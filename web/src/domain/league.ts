@@ -305,6 +305,8 @@ export interface LeagueRepository {
   checkMyChronicleMoments?():Promise<{offered:boolean;reason?:string}>;
   actOnChronicleInvitation?(input:import('./privateChronicleInteractions').ChronicleInvitationAction):Promise<{success:true;revision:number;state:string;idempotent:boolean}>;
   myPersonalityHistory?():Promise<import('./privateHistory').PrivatePersonalityHistory>;
+  myLivingHistory?():Promise<import('./livingHistory').LivingHistory>;
+  selectEarnedIdentity?(identityId:string):Promise<import('./livingHistory').LivingHistory>;
   /** Owner-private live profile: the actual Firebase adapter authorizes this
    * capability from staging configuration; never a caller-provided player ID. */
   canReadMyPersonalityHistory?():boolean;

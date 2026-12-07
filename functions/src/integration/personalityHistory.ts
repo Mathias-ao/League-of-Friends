@@ -9,6 +9,7 @@ import {toPrivateShared1Personality} from '../engines/personalityV1/shared1Adapt
 import type {SocialScheduleOrder} from './socialScheduleOrder.js';
 import {nativeContestedCommandEvidence} from '../engines/nativeStatisticsDetail.js';
 import {qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
+import type {ReviewedContextProof} from '../engines/personalityV1/contextAdmission.js';
 import {projectSharedEconomicEvidence,type BoundEconomicSource} from './sharedEconomicEvidence.js';
 
 type Bag=Record<string,any>;
@@ -19,9 +20,10 @@ export interface PersonalityHistoryBattle {
     statisticsArtifact?:BoundEconomicSource['statisticsArtifact']}>;
 }
 
-function settlementEvidence(item:PersonalityHistoryBattle['sources'][number],owner:string):SettlementEvidence{
+export function settlementEvidence(item:PersonalityHistoryBattle['sources'][number],owner:string,
+  reviewed?:ReviewedContextProof,minimumPlacements=6):SettlementEvidence{
   if(!item.statisticsArtifact)return {status:'PENDING',reason:'STATISTICS_REVISION_UNVERIFIED'};
-  const {comparability,measures}=projectSharedEconomicEvidence({...item,statisticsArtifact:item.statisticsArtifact},owner);
+  const {comparability,measures}=projectSharedEconomicEvidence({...item,statisticsArtifact:item.statisticsArtifact},owner,reviewed);
   if(comparability?.format!=='ONE_V_ONE'||!comparability.mapId||!comparability.gameBuild||
     !comparability.civilizationOpportunityKey)
     return {status:'PENDING',reason:'STANDARD_LAND_SETTLEMENT_OPPORTUNITY_UNVERIFIED'};
@@ -33,7 +35,7 @@ function settlementEvidence(item:PersonalityHistoryBattle['sources'][number],own
     {value:placements}=uniqueEconomicPlacements;
   if(typeof home!=='number'||typeof remote!=='number'||typeof placements!=='number'||home+remote>placements)
     return {status:'PENDING',reason:'SETTLEMENT_SITE_MEMBERSHIP_UNVERIFIED'};
-  if(placements<6)return {status:'PENDING',reason:'INSUFFICIENT_UNIQUE_ECONOMIC_PLACEMENTS'};
+  if(placements<minimumPlacements)return {status:'PENDING',reason:'INSUFFICIENT_UNIQUE_ECONOMIC_PLACEMENTS'};
   // Remote-only development leaves no evidence of an established home
   // economy. It cannot distinguish voluntary expansion from relocation.
   if(home===0)return {status:'PENDING',reason:'HOME_DEVELOPMENT_OR_RELOCATION_UNVERIFIED'};
@@ -65,8 +67,8 @@ function verifiedCommandChronology(statistics:Bag,participant:Bag,replaySlot:num
  * player. No context classifier or numerical policy is installed in INT-B. */
 export type AdmittedPersonalityContext=(input:PersonalityHistoryBattle['sources'][number])=>GameContext|null;
 
-export function projectPrivatePersonalityHistory(ownerPlayerId:string,battles:PersonalityHistoryBattle[],
-  inputDigest:string,contextAdmission?:AdmittedPersonalityContext,
+export function preparePersonalityHistoryGames(ownerPlayerId:string,battles:PersonalityHistoryBattle[],
+  contextAdmission?:AdmittedPersonalityContext,
   calibration:PersonalityCalibration|null=null,
   scheduleOrders:readonly SocialScheduleOrder[]=[],automaticCommandEvidence=false,
   settlementMethod?:typeof SETTLEMENT_FEATURE_VERSION){
@@ -147,6 +149,16 @@ export function projectPrivatePersonalityHistory(ownerPlayerId:string,battles:Pe
       }));
     }
   }
+  return {games,pending};
+}
+
+export function projectPrivatePersonalityHistory(ownerPlayerId:string,battles:PersonalityHistoryBattle[],
+  inputDigest:string,contextAdmission?:AdmittedPersonalityContext,
+  calibration:PersonalityCalibration|null=null,
+  scheduleOrders:readonly SocialScheduleOrder[]=[],automaticCommandEvidence=false,
+  settlementMethod?:typeof SETTLEMENT_FEATURE_VERSION){
+  const {games,pending}=preparePersonalityHistoryGames(ownerPlayerId,battles,contextAdmission,calibration,
+    scheduleOrders,automaticCommandEvidence,settlementMethod);
   // Accepted #137 engine + converter. There are deliberately no numeric defaults.
   const preview=projectPersonalityPreview(ownerPlayerId,games,calibration);
   const candidate=toPrivateShared1Personality(preview,calibration,

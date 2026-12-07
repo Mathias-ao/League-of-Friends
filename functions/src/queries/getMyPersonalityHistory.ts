@@ -246,6 +246,8 @@ export async function readMyPersonalityHistory(input:Parameters<typeof collectMy
   return response;
 }
 export const getMyPersonalityHistory=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},async request=>{
+  if(process.env.AOF_LIVING_HISTORY_PERSONALITY==='v1')
+    throw new HttpsError('failed-precondition','The previous Personality preview is unavailable.');
   const actor=await requireLeaguePlayer(request),project=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
   return readMyPersonalityHistory({db,bucket:getStorage().bucket(process.env.REPLAY_BUCKET||project+'.appspot.com'),actor,
     request:request.data,env:process.env});

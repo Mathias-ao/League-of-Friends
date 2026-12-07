@@ -223,6 +223,12 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     return this.call<import('../domain/privateHistory').PrivatePersonalityHistory>('getMyPersonalityHistory');
   }
   canReadMyPersonalityHistory(){return privateHistoryEnabled(import.meta.env);}
+  myLivingHistory(){
+    return this.call<import('../domain/livingHistory').LivingHistory>('getMyLivingHistory',{});
+  }
+  selectEarnedIdentity(identityId:string){
+    return this.call<import('../domain/livingHistory').LivingHistory>('selectMyEarnedIdentity',{identityId});
+  }
   currentAuthUid(){return this.auth.currentUser?.uid??null;}
   canReadMyHonoursPreview(){return privateHonoursPreviewEnabled(import.meta.env);}
   myHonoursPreview(){

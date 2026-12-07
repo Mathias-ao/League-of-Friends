@@ -1,6 +1,8 @@
 import {PrivateProgression} from './PrivateProgression';
 import {privateProgressionEnabled} from '../domain/privateProgression';
 import {PrivatePersonalityHistory} from './PrivatePersonalityHistory';
+import {PlayerLivingHistory} from './PlayerLivingHistory';
+import {livingHistoryEnabled} from '../domain/livingHistory';
 import {PrivateGameplayPreview} from './PrivateGameplayPreview';
 import {gameplayCandidatesEnabled,gameplayPreviewEnabled} from '../domain/gameplayPreview';
 import {privateHistoryEnabled} from '../domain/privateHistory';
@@ -443,11 +445,15 @@ export function MatchDialog({data,snapshot,busy,repository,act,onUpdated,gameId,
 }
 export function ProfileDialog({data,snapshot,preview,repository}:ViewProps&{data:PlayerProfile}){
   const [scope,setScope]=useState('season'),own=data.player.playerId===snapshot.viewer?.playerId;
+  const living=own&&!preview&&livingHistoryEnabled(import.meta.env);
   const stats=scope==='season'?data.activeSeason?.competition:data.lifetime.competition;
   const values:[string,string|number|null|undefined][]=[['Played',stats?.matchesPlayed],['Won',stats?.matchesWon],['Lost',stats?.matchesLost],['Win rate',stats&&stats.matchesPlayed>0?Math.round(stats.matchesWon/stats.matchesPlayed*100)+'%':null]];
-  return <><div className="profile-overview"><div className="profile-portrait"><Avatar player={data.player} large/><span className="eyebrow">NEWCOMER</span></div><div><span className="eyebrow">PERSISTENT LEAGUE IDENTITY</span><h3>{data.player.steamName}</h3><p>Your banner outlives a single season.</p><span className="quiet-badge">Military identity awaiting qualified evidence</span></div></div>
+  return <><div className="profile-overview"><div className="profile-portrait"><Avatar player={data.player} large/>{!living&&<span className="eyebrow">NEWCOMER</span>}</div><div><span className="eyebrow">PERSISTENT LEAGUE IDENTITY</span><h3>{data.player.steamName}</h3>{living?
+    <PlayerLivingHistory repository={repository} ownerId={data.player.playerId}/>:
+    <><p>Your banner outlives a single season.</p><span className="quiet-badge">Military identity awaiting qualified evidence</span></>}</div></div>
     <div className="section-heading"><h3>Battle record{preview?' · Sample':''}</h3><select aria-label="Player record scope" value={scope} onChange={e=>setScope(e.target.value)}><option value="season">This season</option><option value="lifetime">Lifetime</option></select></div><div className="profile-record">{values.map(([label,value])=><div key={label}><strong>{value??'—'}</strong><span>{label}</span></div>)}</div>
-    {own&&!preview&&privateHistoryEnabled(import.meta.env)&&snapshot.viewer&&<PrivatePersonalityHistory repository={repository} ownerId={snapshot.viewer.playerId}/>}
+    {own&&!preview&&!living&&snapshot.viewer&&privateHistoryEnabled(import.meta.env)&&
+      <PrivatePersonalityHistory repository={repository} ownerId={snapshot.viewer.playerId}/>}
     {own&&!preview&&privateHonoursPreviewEnabled(import.meta.env)&&snapshot.viewer&&<PrivateHonoursPreview repository={repository} ownerId={snapshot.viewer.playerId}/>}
     {own&&!preview&&privateProgressionEnabled(import.meta.env)&&snapshot.viewer&&<PrivateProgression repository={repository} ownerId={snapshot.viewer.playerId}/>}
     {own&&!preview&&(gameplayCandidatesEnabled(import.meta.env)||gameplayPreviewEnabled(import.meta.env))&&snapshot.viewer&&<PrivateGameplayPreview repository={repository} sourceCandidates={gameplayCandidatesEnabled(import.meta.env)} ownerId={snapshot.viewer.playerId}/>}
