@@ -1,6 +1,12 @@
 # AoF V1 — implementation work order
 
-The [owner-approved Living History specifications](README.md#feature-routing) and companion documents govern the product. Optimize total model usage over elapsed time. One root implementer works sequentially and owns integration and corrections. Reuse accepted code, genuine evidence and applicable CI. Engage Sol independently for consequential changed seams and the exact integrated head. Preserve source, security, correction and runtime requirements. This consolidation records the next implementation assignment for later dispatch.
+The [owner-approved Living History specifications](README.md#feature-routing) and companion documents govern the product. Optimize total model usage over elapsed time. One root implementer works sequentially and owns integration and corrections. Reuse accepted code, genuine evidence and applicable CI. Engage Sol or the Organiser-designated independent reviewer for consequential changed seams and the exact integrated head. Preserve source, security, correction and runtime requirements. This consolidation records the next implementation assignment for later dispatch.
+
+## Model-independent delivery workflow
+
+Owner-approved 7 December 2026: Codex and Claude Code are alternative root implementers, not concurrent writers. Sol and separately initialized Claude Reviewer sessions are alternative designated independent technical reviewers under [AGENTS.md](../../AGENTS.md). Use one reviewer per consequential increment; prefer cross-model review when available without adding redundant gates. The reviewer examines the exact PR head/base and affected source/design contracts, does not author the fix, and records findings and verdict in GitHub. Mandatory CI and independent release acceptance remain unchanged. The owner retains policy, deployment, runtime and E2E authority.
+
+The [implementation preparation library](preparation/README.md) is the common persistent input source. Specialists prepare ahead only as assigned, publish completed inputs, and reconcile outstanding assumptions after implementation. Organiser work orders reference current main, relevant design and preparation cases; implementers consume the package, reuse accepted code and tests, and record deviations. Update the existing checkpoint and preparation status when accepted work changes dependencies. No duplicate policy library, broad onboarding or competing evaluator. Use the existing PR record for review dispatch/results; do not assume GitHub starts a local reviewer session.
 
 ## Confirmed architecture
 
@@ -31,7 +37,7 @@ Preserve [draft #303](https://github.com/Mathias-ao/League-of-Friends/pull/303) 
 3. **Reputation and Relationships.** Extend the common incident evidence and historical allocator for approved permanent tracks, directed Event effects, reciprocity, correction, cooling and exceptional capacity. Preserve evidence-local Pending states for unavailable source methods.
 4. **Chronicle and recognition.** Implement First Inscription, private narrative and occasion allowance, then the independent recognition chain. Gate eight Main Event warfare medals on qualified Statistics, exceptional merit and cross-team endorsements. Apply Last Standard canonical Battle wins, same-window Seal of Prosperity and Gilded Dominion §15 checks, and keep Imperial Compass unobtainable. Positive source routes need authentic examples and nearest negatives.
 5. **Living War Room.** Consume current verified eligibility, apply permanent authorized revelation, reuse lifecycle and Treasury, then deliver ordinary, Race and individually qualified legendary routes. Preserve distinction between War Room warfare and Race eligibility, and protect all hidden data.
-6. **Integrated acceptance and staging.** Use required exact-head CI and independent Sol acceptance, genuine supported sources, isolated staging approval and final owner E2E. Keep unsupported routes Pending or deferred and keep the already pinned Final Event release separate.
+6. **Integrated acceptance and staging.** Use required exact-head CI and independent technical acceptance, genuine supported sources, isolated staging approval and final owner E2E. Keep unsupported routes Pending or deferred and keep the already pinned Final Event release separate.
 
 ### First bounded Lane B order — shared economic evidence
 
@@ -39,7 +45,7 @@ Preserve [draft #303](https://github.com/Mathias-ao/League-of-Friends/pull/303) 
 
 **Owner and boundary.** One root Codex owns the existing recording/Statistics producer and its server evidence adapter and focused tests. Reuse prior accepted queue and placement evidence after checking applicability to this window. If a necessary authentic observable is absent, mark it Pending and record the precise missing witness. Reserve other producers, social and UI modules for later increments. Do not add Trade Cart, Market or deposit influence gates in this slice.
 
-**Acceptance.** Use one available qualifying genuine original and nearest genuine misleading case where evidence supports them. Add controlled regressions only for missing coverage, cancelled or impossible late queues, duplicate placements/home-anchor and civilization opportunity, current source replacement/withdrawal, and multiple Games or POVs sharing one Battle. Verify current source and clock binding, no entitlement and no premature disclosure. Run affected existing checks and obtain independent Sol review on the evidence/correction boundary and exact head. Report which measures are genuinely qualified and which remain Pending.
+**Acceptance.** Use one available qualifying genuine original and nearest genuine misleading case where evidence supports them. Add controlled regressions only for missing coverage, cancelled or impossible late queues, duplicate placements/home-anchor and civilization opportunity, current source replacement/withdrawal, and multiple Games or POVs sharing one Battle. Verify current source and clock binding, no entitlement and no premature disclosure. Run affected existing checks and obtain independent technical review on the evidence/correction boundary and exact head. Report which measures are genuinely qualified and which remain Pending.
 
 ## Separate CI follow-up (historical evidence)
 

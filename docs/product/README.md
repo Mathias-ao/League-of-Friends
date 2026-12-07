@@ -32,7 +32,7 @@ The six Living History feature specifications are owner-approved. The 6 December
 ## Authority and maintenance
 Latest explicit owner decisions govern product design. Existing detailed contracts govern precise approved mechanics. Configuration controls numerical values; this package's proposal snapshots are not a second numeric authority. Code describes current implementation, not automatic design approval. Deployment, activation and owner E2E are distinct. A contradiction or unsupported rule remains unresolved, not silently harmonized.
 
-Maintain one current design home per decision and use links instead of duplicated detail. After a design change, update that feature document only and any genuinely affected references. No new management document for ordinary edits. The Curator preserves/refines design, Organiser issues scoped tasks, Codex implements, Sol reviews consequential risks.
+Maintain one current design home per decision and use links instead of duplicated detail. After a design change, update that feature document only and any genuinely affected references. No new management document for ordinary edits. The Curator preserves/refines design, Organiser issues scoped tasks, the assigned Codex or Claude Code worker implements, the designated independent reviewer reviews consequential risks.
 
 ## Current checkpoint
 See [CHECKPOINT.md](CHECKPOINT.md), maintained by the Organiser. It records source acceptance, integration and separate hosted gates. Do not treat older status documents as current.
