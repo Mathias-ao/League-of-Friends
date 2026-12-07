@@ -5,7 +5,7 @@ Status: preparation, not product authority. Snapshot: 7 December 2026. For Organ
 | Package | Status | Authority | Inputs |
 |---|---|---|---|
 | P01 Reputation and Relationships | Completed preparation; partially implemented, private only | [09](../design/09-reputation.md), [10](../design/10-relationships.md), [12](../design/12-war-room.md) for challenges; preserved SHARED_1 and SOC contracts | [Calculations, decisions and assumptions](01-reputation-relationships.md); [normalized acceptance cases](01-acceptance.md); [machine-readable fixtures](01-fixtures.json) |
-| E2E specialist — comprehensive V1 programme | Coordination pending; newer completed programme not verified in repository or accessible project files | Design Library and current checkpoint; separate Organiser acceptance assignment | See E2E coordination below. Do not repeat specialist preparation. |
+| E2E specialist — comprehensive V1 programme | Completed preparation; all cases NOT_RUN | Design Library and current checkpoint; separate Organiser acceptance assignment | [Master programme and launch gates](e2e/README.md); [case catalogue](e2e/catalogue.md); [case register](e2e/case-register.json); [fixture inputs](e2e/fixtures.json) |
 
 ## Baseline and delta
 
@@ -28,7 +28,7 @@ Verified main at f7e018b0f94c626e58409ee9dc5cbfb62e9fd681 when this package was 
 
 ## E2E coordination
 
-The E2E Preparation Specialist owns the newer comprehensive programme (genuine two-player manual play, retained original recordings, automated multiplayer scenarios, isolated fictional mature histories, security/corrections and clean launch). Friends must not be recruited before launch. The Organiser should route the specialist to publish that programme in its own documentation-only PR, then add a single link in the E2E row above with its baseline/status and fixture map. No claim of direct inter-chat dispatch or completed programme retrieval. The [older #303 E2E plan](https://github.com/Mathias-ao/League-of-Friends/blob/4f64ec8df8916008f8667ef0c1399cdc5b32eac0/docs/design/living-history-e2e.md) is a historical reference only (pre-consolidation cooldown and pilot semantics are superseded); do not adopt it as current acceptance authority. No duplicate programme is created here.
+The E2E Preparation Specialist's [master programme](e2e/README.md) is now included in this shared documentation preparation branch. It preserves the three-Battle owner baseline, fifteen retained original references, eight-Retainer fictional league, evidence-class coverage register, security and correction cases, and clean launch gates. Friends must not be recruited before launch. The [case catalogue](e2e/catalogue.md) and [machine-readable register](e2e/case-register.json) preserve stable case IDs; [fixture inputs](e2e/fixtures.json) are preparation-only and cannot establish genuine source qualification. Reuse P01 feature-specific oracles and existing tests for detailed evaluator cases. The [older #303 E2E plan](https://github.com/Mathias-ao/League-of-Friends/blob/4f64ec8df8916008f8667ef0c1399cdc5b32eac0/docs/design/living-history-e2e.md) is historical only (pre-consolidation cooldown and pilot semantics superseded). No testing, runtime, hosted changes, deployment or direct inter-chat dispatch claimed.
 
 ## Maintenance
 
