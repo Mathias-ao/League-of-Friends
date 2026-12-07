@@ -8,6 +8,7 @@ The six Living History feature specifications are owner-approved. The 6 December
 - [Delivery work order](EFFICIENCY-WORK-ORDER.md) gives the architecture, dependency sequence, draft #303 reuse and first Lane B increment.
 - [Source Index](SOURCE-INDEX.md) distinguishes current product authority from historical proposals, implementation and genuine-source evidence.
 - [System Map](SYSTEM-MAP.md) routes to existing code and checks.
+- [Implementation preparation library](preparation/README.md) provides model-independent calculation, fixture and acceptance inputs; not product authority.
 
 ## Feature routing
 | Document | Open for |
