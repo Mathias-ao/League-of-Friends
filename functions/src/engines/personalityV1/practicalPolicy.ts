@@ -8,6 +8,7 @@ import {PRACTICAL_POLICY as SPEC,PRACTICAL_POLICY_SHA256} from './practicalPolic
 import {loadEuTestAuthority,euTestSourceReview,euTestCostReviewQualified} from '../../integration/euTestAuthority.js';
 import {AUTOMATIC_PROGRESSION_SHA256,automaticProgressionEnabled,currentProgressionEvidence} from '../../integration/automaticProgressionAuthority.js';
 import {qualifyPracticalBuild} from './buildQualification.js';
+import type {LivingSourceProof} from '../../integration/livingHistoryEvidence.js';
 
 const SHA=/^[a-f0-9]{64}$/;
 const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=500;
@@ -25,6 +26,7 @@ export type PracticalSourceReview={
   commandAttribution?:{referenceId:string;version:'AOF_RAID_V3_ENGAGEMENT_V4_ATTRIBUTION_1'};
   militaryFamilies?:{opportunityKey:string;families:string[];referenceId:string};
   expansionSites?:{referenceId:string;version:'AOF_MAP_PRESENCE_V8_DISTINCT_SITES_1';catalogSha256:string;catalogVersion:string;product:'AOE2_DE'};
+  livingMilitaryOpportunity?:LivingSourceProof['militaryOpportunity'];
 };
 export type PracticalSourceReviews=Readonly<Record<string,PracticalSourceReview>>;
 const approvals=new WeakMap<PersonalityCalibration,PolicyRef>();
@@ -122,13 +124,10 @@ export async function loadPracticalPersonalityRuntime(db:any,env:NodeJS.ProcessE
     const policy:PolicyRef={policyVersion:authority.resource.spec.id,configurationVersion:SPEC.configurationVersion,
       status:'APPROVED',approvalRef:authority.approvalRef};
     const revision=automatic?bindingDigest([authority.revision,AUTOMATIC_PROGRESSION_SHA256]):authority.revision;
-    return {...authority,revision,automatic,policy,createPolicy:(owner:string,sources:readonly ContextSourceInput[])=>{
-      const reviews:Record<string,PracticalSourceReview>={};
-      if(automatic)return buildPracticalPersonalityPolicy(owner,sources,reviews,policy,authority.processorRevision);
-      for(const input of sources){
+    const reviewSource=(input:ContextSourceInput)=>{
         const evidence=input as ContextSourceInput&{producerRevision?:string;sourceAttestationRevision?:string};
         const review=euTestSourceReview(authority,input.source,evidence.producerRevision,evidence.sourceAttestationRevision);
-        if(!review)continue;
+        if(!review)return null;
         // Trusted exact-source producer selection/override and observed-positive
         // coverage are separate prerequisites; zero unpriced counts is not proof.
         const accepted=structuredClone(review);
@@ -136,7 +135,14 @@ export async function loadPracticalPersonalityRuntime(db:any,env:NodeJS.ProcessE
         // The reviewed producer identity is shared. Bind the unchanged local
         // evaluator copy to this owner's separately fenced current snapshot.
         accepted.sourceFingerprint=practicalSourceFingerprint(input);
-        reviews[input.source.sourceHash]=accepted;
+        return accepted as PracticalSourceReview;
+    };
+    return {...authority,revision,automatic,policy,reviewSource,createPolicy:(owner:string,sources:readonly ContextSourceInput[])=>{
+      const reviews:Record<string,PracticalSourceReview>={};
+      if(automatic)return buildPracticalPersonalityPolicy(owner,sources,reviews,policy,authority.processorRevision);
+      for(const input of sources){
+        const accepted=reviewSource(input);
+        if(accepted)reviews[input.source.sourceHash]=accepted;
       }
       return buildPracticalPersonalityPolicy(owner,sources,reviews,policy);
     }};
@@ -157,6 +163,14 @@ export async function loadPracticalPersonalityRuntime(db:any,env:NodeJS.ProcessE
   return {sourceReviews:record.sourceReviews as PracticalSourceReviews,revision,automatic:false,
     policy:{policyVersion:SPEC.policyVersion,configurationVersion:SPEC.configurationVersion,approvalRef:SPEC.approvalRef},
     resource:{sha256:PRACTICAL_POLICY_SHA256},
+    reviewSource:(input:ContextSourceInput)=>{
+      const review=record.sourceReviews[input.source.sourceHash];
+      if(!review||review.sourceFingerprint!==practicalSourceFingerprint(input))return null;
+      // The old record binds its catalogue reference but does not attest
+      // the actual producer selection and observed positive request coverage.
+      const {costCatalog:_unattested,...context}=review;
+      return context as PracticalSourceReview;
+    },
     createPolicy:(owner:string,sources:readonly ContextSourceInput[])=>createPracticalPersonalityPolicy(owner,sources,record.sourceReviews),
     revalidate:async(tx:any)=>{if(token(await tx.get(ref))!==revision)
       throw new HttpsError('aborted','Private Personality runtime approval changed. Refresh.');}};

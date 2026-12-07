@@ -51,8 +51,12 @@ class CompactProjector:
         elif actor not in self.slots or event['decode']['status'] == 'failed':
             if name == 'BUILD':
                 scope = 'placement'
+            elif name == 'WALL':
+                scope = 'wall'
             elif name == 'RESEARCH' or name in PRODUCTION_COMMANDS:
                 scope = 'queue'
+                if name in PRODUCTION_COMMANDS:
+                    self.economic_command_gaps.setdefault('production', event['timestampMs'])
         if scope is not None:
             self.economic_command_gaps.setdefault(scope, event['timestampMs'])
         if actor not in self.slots:

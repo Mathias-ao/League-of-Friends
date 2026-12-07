@@ -1,0 +1,69 @@
+import {useEffect,useRef,useState} from 'react';
+import type {LeagueRepository} from '../domain/league';
+import type {LivingHistory} from '../domain/livingHistory';
+
+const affinity={DORMANT:'Dormant',OCCASIONAL:'Occasional',PRACTISED:'Practised',FAVOURED:'Favoured'} as const;
+const maturity={DEVELOPING:'Developing',EARLY_TENDENCY:'Early tendency',EMERGING:'Emerging',
+  ESTABLISHED:'Established',MATURE:'Mature'} as const;
+const axisIds=['PROSPEROUS_MILITARIST','CAUTIOUS_DARING','TRADITIONALIST_INNOVATOR','SETTLER_EXPANSIONIST'];
+
+export function PlayerLivingHistory({repository,ownerId}:{repository:LeagueRepository;ownerId:string}){
+  const attempt=useRef(0);
+  const [read,setRead]=useState<{owner:string;value:LivingHistory}|null>(null);
+  const [pending,setPending]=useState(false),[error,setError]=useState(false),[open,setOpen]=useState(false);
+  const history=read?.owner===ownerId?read.value:null;
+  async function load(identityId?:string){
+    const operation=identityId===undefined?repository.myLivingHistory?.bind(repository):
+      repository.selectEarnedIdentity?.bind(repository,identityId);
+    if(!operation)return;
+    const token=++attempt.current;
+    setPending(true);
+    setError(false);
+    try{
+      const value=await operation();
+      if(token!==attempt.current)return;
+      if(value.version!=='AOF_LIVING_HISTORY_PLAYER_V1'||value.ownerPlayerId!==ownerId)
+        throw Error('Living History owner changed');
+      setRead({owner:ownerId,value});
+    }catch{
+      if(token===attempt.current){setRead(null);setError(true);}
+    }finally{
+      if(token===attempt.current)setPending(false);
+    }
+  }
+  useEffect(()=>{
+    const reset=()=>{attempt.current++;setRead(null);setError(false);setPending(false);setOpen(false);};
+    reset();
+    void load();
+    const unsubscribe=repository.onAuthChange(()=>{reset();void load();});
+    return()=>{attempt.current++;unsubscribe();};
+  },[repository,ownerId]);
+  if(!repository.myLivingHistory)return null;
+  const selected=history?.identities.find(identity=>identity.id===history.selectedIdentityId);
+  const sliders=history?.personality.status==='REVEALED'?history.personality.sliders:null;
+  const showSliders=sliders?.length===axisIds.length&&axisIds.every(id=>sliders.some(slider=>slider.axis===id));
+  return <section aria-label="Living History">
+    <h3>{selected?.name??'Retainer'}</h3>
+    {pending&&<p role="status">Reading Living History…</p>}
+    {error&&<p role="alert">Living History is unavailable. <button onClick={()=>void load()}>Retry</button></p>}
+    {history&&<><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>Identity collection</button>
+      {open&&<ul>{history.identities.map(identity=><li key={identity.id}>
+        <button type="button" aria-pressed={history.selectedIdentityId===identity.id}
+          disabled={pending||!repository.selectEarnedIdentity||history.selectedIdentityId===identity.id}
+          onClick={()=>void load(identity.id)}>{identity.name}</button>
+        {identity.affinityBand&&<span> {affinity[identity.affinityBand]}</span>}
+      </li>)}</ul>}</>}
+    {showSliders&&<div aria-label="Personality"><h4>Personality</h4>
+      {sliders.map(slider=>{
+        const label=slider.labels.join(' ↔ ');
+        const score=slider.status==='READY'&&typeof slider.value==='number'&&
+          Number.isFinite(slider.value)&&slider.value>=0&&slider.value<=100?slider.value:null;
+        return <div key={slider.axis}><strong>{label}</strong>
+          {score===null?<p>{slider.status==='CONTEXT_LIMITED'?'Context limited':'Developing'}</p>:
+            <p><meter min={0} max={100} value={score} aria-label={label}/>{' '}
+              {score.toFixed(1)} / 100 · {maturity[slider.maturity]}{slider.variable?' · Variable':''}</p>}
+        </div>;
+      })}
+    </div>}
+  </section>;
+}

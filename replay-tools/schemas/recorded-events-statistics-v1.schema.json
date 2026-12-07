@@ -5,6 +5,17 @@
   "properties": {
     "statisticsSchemaVersion": {"const": "1.2.0"},
     "statisticsProjectionVersion": {"const": "AOF_RECORDED_EVENTS_STATISTICS_V1"},
+    "livingHistoryEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "observedUntilMs", "catalogSha256", "participants"],
+      "properties": {
+        "version": {"const": "AOF_LIVING_HISTORY_STATISTICS_V1"},
+        "observedUntilMs": {"type": "integer", "minimum": 0},
+        "catalogSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "participants": {"type": "array", "items": {"type": "object"}}
+      }
+    },
     "sharedEconomicEvidence": {
       "type": "object",
       "additionalProperties": false,

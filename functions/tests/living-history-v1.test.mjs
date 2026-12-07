@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {LIVING_HISTORY_BALANCE as config,LIVING_HISTORY_BALANCE_DIGEST,validateLivingHistoryConfig}
+  from '../lib/engines/personalityV1/livingHistoryConfig.js';
+import {aggregateRequired,economyMark,identitySeries,measured,militaryMarks,pending,personalitySeries,
+  prosperousMilitarist,traditionalistInnovator} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
+import {livingMilitaryUnit} from '../lib/engines/personalityV1/livingMilitaryTaxonomy.js';
+import {readMyLivingHistory} from '../lib/queries/getMyLivingHistory.js';
+import {ready} from './support/private-history-fixture.mjs';
+
+const request=(id,quantity,interval=0)=>({unit:livingMilitaryUnit(185872,'AOF_ENTITY_CATALOG_V1_2',id),
+  quantity,interval,by30:interval<3});
+const catalogue='AOF_ENTITY_CATALOG_V1_2';
+const scores=values=>values.map(value=>({context:'STANDARD',value}));
+test('configuration is strictly versioned, bounded, and independent from authority',()=>{
+  assert.equal(config.earlyCommitmentWeight,.7);
+  assert.throws(()=>validateLivingHistoryConfig({...config,extra:true}),/BALANCE_INVALID/);
+  assert.throws(()=>validateLivingHistoryConfig({...config,earlyShareBounds:[.5,.1]}),/BALANCE_INVALID/);
+  assert.throws(()=>validateLivingHistoryConfig({...config,minimumProfileGames:2}),/BALANCE_INVALID/);
+  assert.ok(Object.isFrozen(config.military.INFANTRY));
+});
+
+test('Prosperous–Militarist uses approved separate weighted share curves',()=>{
+  assert.equal(prosperousMilitarist(.5,.1,config),70);
+  assert.ok(Math.abs(prosperousMilitarist(.1,.6,config)-30)<1e-10);
+  assert.ok(Math.abs(prosperousMilitarist(.3,.3,config)-47)<1e-10);
+});
+
+test('Innovator requires an adjacent compatible opportunity and includes unchosen families',()=>{
+  const rows=[request(74,15),request(4,15,1)];
+  const whole=['INFANTRY','FOOT_ARCHERS','MELEE_CAVALRY'];
+  const opportunity={whole,intervals:{0:whole,1:whole}};
+  const result=traditionalistInnovator(rows,opportunity,2,config);
+  assert.ok(Math.abs(result.value-100*(.6*Math.log(2)/Math.log(3)+.4))<1e-10);
+  assert.equal(traditionalistInnovator(rows,{whole,intervals:{0:whole,1:whole.slice(0,2)}},2,config).status,'PENDING');
+  assert.equal(traditionalistInnovator([rows[0],{...rows[1],interval:2}],{whole,intervals:{0:whole,2:whole}},3,config).status,'PENDING');
+});
+
+test('military thresholds use distinct normalized commitments and explicit Unique overlap',()=>{
+  const a=militaryMarks([request(38,40),request(359,60),request(125,4)],null,config);
+  assert.equal(a.CAVALRY.value,1);
+  assert.equal(a.LEVIED.value,0);
+  assert.equal(a.MONKS.value,.5);
+  assert.equal(a.ELEPHANTS.status,'PENDING');
+  const b=militaryMarks([request(11,20),request(74,30)],['MOUNTED_ARCHERS','INFANTRY','UNIQUE','MONKS'],config);
+  assert.equal(b.MOUNTED_ARCHERS.value,1);
+  assert.equal(b.UNIQUE.value,1);
+  assert.equal(b.MONKS.value,0);
+  assert.equal(b.CAVALRY.status,'UNAVAILABLE');
+  assert.equal(livingMilitaryUnit(185872,catalogue,1746).tradition,'SIEGE');
+  assert.equal(livingMilitaryUnit(185872,catalogue,21),null);
+  assert.equal(livingMilitaryUnit(188329,catalogue,38),null);
+});
+
+test('Economy keeps unsupported Town Centre evidence independent of consolidation',()=>{
+  assert.equal(economyMark(50,null,6,.45,config).value,1);
+  assert.equal(economyMark(48,2,5,.7,config).value,1);
+  assert.equal(economyMark(48,null,6,.7,config).status,'PENDING');
+  assert.equal(economyMark(38,0,6,.7,config).value,.5);
+  assert.equal(economyMark(34,null,9,.7,config).value,0);
+});
+
+test('one continuous lifetime grants prior tiers while the fixed recent Battle window preserves missing evidence',()=>{
+  assert.equal(aggregateRequired([measured(1),measured(.5)]).value,.75);
+  assert.equal(aggregateRequired([measured(1),pending]).status,'PENDING');
+  const result=identitySeries('CAVALRY',[...Array(10).fill(measured(1)),...Array(8).fill(measured(0))],config);
+  assert.deepEqual(result.identities.map(row=>row.id),['CAVALRY_1','CAVALRY_2']);
+  assert.equal(result.affinityBand,'DORMANT');
+  assert.equal(identitySeries('CAVALRY',[...Array(8).fill(measured(1)),...Array(8).fill(pending)],config).affinity,null);
+  assert.equal(identitySeries('CAVALRY',Array(9).fill(measured(1/3)),config).identities[0].id,'CAVALRY_1');
+  assert.deepEqual(identitySeries('CAVALRY',[measured(1),measured(1),pending],config).identities,[]);
+});
+
+test('longitudinal Personality keeps full precision, maturity, variability and the technical gate',()=>{
+  const values=scores([0,5,50,80,100]);
+  const result=personalitySeries('SETTLER_EXPANSIONIST',values,true,config);
+  assert.equal(result.value,57.5);
+  assert.equal(result.maturity,'EMERGING');
+  assert.equal(result.tendency,'MIXED');
+  assert.equal(result.variable,true);
+  assert.equal(personalitySeries('SETTLER_EXPANSIONIST',values,false,config).value,null);
+  assert.equal(personalitySeries('SETTLER_EXPANSIONIST',[{context:'A',value:1},{context:'B',value:90}],true,config).status,
+    'CONTEXT_LIMITED');
+});
+
+test('profile keeps the closed veil server-side and fences selection and authoritative opening',async()=>{
+  const f=await ready(),input={...f.input,env:{...f.input.env,AOF_LIVING_HISTORY_PERSONALITY:'v1'}};
+  await assert.rejects(readMyLivingHistory(input),error=>error.code==='failed-precondition');
+  const path='privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1';
+  f.rows.set(path,{version:'AOF_LIVING_HISTORY_RUNTIME_V1',project:input.env.GCLOUD_PROJECT,
+    status:'APPROVED',authorizationRef:'owner-release-review-306',revision:1,configuration:config,
+    configurationDigest:LIVING_HISTORY_BALANCE_DIGEST});
+  const transaction=f.db.runTransaction;
+  f.db.runTransaction=fn=>transaction(tx=>fn({...tx,set:(target,data)=>f.rows.set(target.path,data)}));
+  const state='leagueState/singleton',selection='players/p1/private/earnedIdentity';
+  f.rows.set(state,{warRoom:{status:'OPEN'}});
+  f.rows.set(selection,{selectedIdentityId:'ARCHERS_1'});
+  const before=await readMyLivingHistory(input);
+  assert.deepEqual(before.personality,{status:'VEILED'});
+  assert.equal(before.selectedIdentityId,'RETAINER');
+  assert.deepEqual(before.identities.map(row=>row.id),['RETAINER']);
+  await assert.rejects(readMyLivingHistory(input,'ARCHERS_1'),error=>error.code==='failed-precondition');
+  await readMyLivingHistory(input,'RETAINER');
+  assert.equal(f.rows.get(selection).selectedIdentityId,'RETAINER');
+  f.rows.set(state,{personalityRevelation:{version:'AOF_WAR_ROOM_GRAND_OPENING_V1',status:'AUTHORIZED_OPEN',
+    revision:1,authorizationRef:'authorized-grand-opening',openedAt:{toMillis:()=>1000}}});
+  const opened=await readMyLivingHistory(input);
+  assert.equal(opened.personality.status,'REVEALED');
+  assert.equal(opened.personality.sliders.length,4);
+  assert.ok(opened.personality.sliders.every(axis=>axis.value===null));
+  f.onDownload(()=>f.rows.delete(state));
+  await assert.rejects(readMyLivingHistory(input),error=>error.code==='aborted');
+});

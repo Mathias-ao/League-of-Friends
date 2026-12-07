@@ -15,6 +15,7 @@ from analysis_dataset import build_analysis_dataset, validate_analysis_dataset
 from build_order_classifier import classify_build_orders
 from economy_statistics_v5 import project_economy_statistics
 from shared_economic_evidence import project_shared_economic_evidence
+from living_history_statistics import project_living_history_statistics
 from engagement_statistics import project_engagement_statistics
 from execution_statistics_v2 import project_execution_statistics
 from skirmish_detector import detect_skirmishes
@@ -85,7 +86,8 @@ def project_statistics_from_analysis(
     # untouched analysis manifest, retaining the exact raw DE values.
     manifest = statistics_team_context(analysis["manifest"])
     registry = build_registry()
-    catalog = read_json(catalog_path or select_entity_catalog(manifest))
+    selected_catalog = catalog_path or select_entity_catalog(manifest)
+    catalog = read_json(selected_catalog)
     slots = {p["playerId"] for p in manifest["participants"]}
     mark_stage("analysisValidationAndCatalogMs")
 
@@ -337,6 +339,10 @@ def project_statistics_from_analysis(
         result["sharedEconomicEvidence"] = project_shared_economic_evidence(
             manifest, body, catalog, initial_objects, map_presence_statistics, analysis.get("economicCommandGaps"),
         )
+        result["livingHistoryEvidence"] = project_living_history_statistics(
+            manifest, body, catalog, map_presence_statistics, analysis.get("economicCommandGaps"),
+        )
+        result["livingHistoryEvidence"]["catalogSha256"] = sha256(selected_catalog)
     schema = read_json(STATISTICS_SCHEMA)
     if event_native:
         # The small overlay retains every existing statistics section/constraint.
