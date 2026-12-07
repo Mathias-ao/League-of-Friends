@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 import {evaluateHistory,validateCalibration,VERSION} from '../lib/engines/socialV1History/history.js';
+import {SOCIAL_EVENT_CALIBRATION as v1} from '../lib/integration/socialEventCalibration.js';
 const h=x=>createHash('sha256').update(x).digest('hex'), A=h('source'), B=h('other');
 const approved={policyVersion:'test-policy',configurationVersion:'test-config',status:'APPROVED',approvalRef:'SYNTHETIC-ONLY'};
 const proposed={...approved,status:'PROPOSED',approvalRef:null};
@@ -31,6 +32,68 @@ function run(cs,ee,{policy=approved,calibration=cal(policy),...extra}={}){
  trustedApprovals:[approved],...extra});}
 function get(r,s){return r.projections.find(p=>JSON.stringify(p.subject)===JSON.stringify(s));}
 function receipts(r,kind){return r.receipts.filter(q=>q.kind===kind);}
+function eventMove(c,ruleId,amount,actor='a',target='b',contributionKey=ruleId){
+ return {battleId:c.battleId,gameId:c.gameId,eventId:c.eventId,sourceAuthority:c.sourceAuthority,
+  actorPlayerId:actor,targetPlayerId:target,evidenceRevision:h(c.battleId+ruleId+actor),
+  ruleId,significanceBandId:String(amount),contributionKey};
+}
+function approvedMove(c,subject,index,ruleId,amount,options={}){
+ const result=fx(c,subject,index,{pol:v1.policy,strength:String(amount),...options});
+ result.row.claim.ruleId=ruleId;
+ return result;
+}
+const runV1=(ch,ee,extra={})=>run(ch,ee,{calibration:v1,trustedApprovals:[],...extra});
+
+test('approved Reputation replays the specialist’s 3-per-Battle and 5-per-Event calculation',()=>{
+ const [a,b,c]=[1,2,3].map(n=>ch(n,{event:1,eventOrder:1}));
+ const s=rep('GALLANTRY');
+ const choices=[eventMove(a,'G1',1),eventMove(b,'G1',2)];
+ const counterplay=approvedMove(a,s,1,'G2',2);
+ const later=approvedMove(c,s,3,'G2',3);
+ const before=runV1([a,b,c],[counterplay,later],{eventContributions:choices});
+ assert.equal(get(before,s).careerUnits,5);
+ // A repeat voluntary choice does not consume any Event capacity.
+ assert.equal(get(runV1([a,b],[],{eventContributions:choices}),s).careerUnits,1);
+ const corrected=runV1([a,b,c],[later],{eventContributions:[choices[0],{...choices[1],targetPlayerId:'c'}]});
+ assert.equal(get(corrected,s).careerUnits,5);
+ assert.deepEqual(get(corrected,s).transitions.at(-1).at.slice(0,2),[1,3]);
+ assert.deepEqual(corrected.receipts,[]);
+});
+
+test('delayed independent reciprocity crosses at the later Event and terminal surplus stays bounded',()=>{
+ const chapters=Array.from({length:8},(_,i)=>ch(i+1));
+ const s=rel('RIVALRY'),other=rel('RIVALRY','b','a');
+ const deeds=chapters.slice(0,7).map((c,i)=>approvedMove(c,s,i===6?18:2*i+1,'R2',3,{reciprocity:true}));
+ deeds.push(...chapters.slice(1,7).map((c,i)=>approvedMove(c,other,2*i+4,'R2',1,{reciprocity:true})));
+ const r=runV1(chapters,deeds);
+ assert.equal(get(r,s).stage,4);
+ assert.equal(get(r,s).transitions.find(row=>row.stage===3).at[0],4);
+ assert.equal(get(r,s).upBank,1);
+ const cooling=approvedMove(chapters[7],s,30,'R4',1,{effect:'WEAKEN'});
+ assert.equal(get(runV1(chapters,[...deeds,cooling]),s).upBank,0);
+});
+
+test('Event deeds deduplicate only a proven common incident and never produce reciprocity',()=>{
+ const c=ch(1),s=rel('RIVALRY');
+ const event=eventMove(c,'R1',.5);
+ const own=approvedMove(c,s,1,'R2',1,{contributionKey:'R1',reciprocity:true});
+ const separate=approvedMove(c,s,2,'R2',1,{contributionKey:'separate'});
+ const overlap=runV1([c],[own,separate],{eventContributions:[event,event]});
+ assert.equal(get(overlap,s).upBank,1);
+ assert.equal(get(overlap,s).reciprocityEvents,1);
+ const independent=runV1([c],[separate],{eventContributions:[event,event]});
+ assert.equal(get(independent,s).upBank,.5);
+ assert.equal(get(independent,s).reciprocityEvents,0);
+ const reverse=runV1([c],[],{eventContributions:[event,eventMove(c,'R1',.5,'b','a')]});
+ assert.equal(get(reverse,s).upBank,.5);
+ assert.equal(get(reverse,rel('RIVALRY','b','a')).upBank,.5);
+});
+test('testimony advances Hostility without creating actor reciprocity',()=>{
+ const c=ch(1),s=rel('HOSTILITY');
+ const result=runV1([c],[approvedMove(c,s,1,'H2',.5,{reciprocity:true})]);
+ assert.equal(get(result,s).upBank,.5);
+ assert.equal(get(result,s).reciprocityEvents,0);
+});
 function treachery(c,n,override={}){return {incidentId:'treachery-'+n,incidentRevision:h('treachery-'+n),qualifierVersion:'strict-qualified',
  victimPlayerId:'a',responsiblePlayerId:'b',battleId:c.battleId,gameId:c.gameId,eventId:c.eventId,sourceAuthority:c.sourceAuthority,
  strictProofRef:{kind:'STRICT_PROOF',id:'strict',revision:'v1',digest:h('strict')},
