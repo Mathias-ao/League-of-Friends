@@ -124,7 +124,7 @@ Exceptional restricted access per specific contract; Emperor status no blanket p
 
 ## Release gates and clean launch
 
-P0 critical (privacy, production contamination, unauthorized admin, lost originals) absolute blocker. P1 major (upload, duplicate Gold, incorrect winner, corrupted progression) blocks affected active capability. P2 material (context presentation or optional workflow) resolve or explicitly gate; P3 minor cosmetic track. Organiser and Sol adjudicate; specialist cannot waive product policy. Do not equate PENDING with PASS.
+P0 critical (privacy, production contamination, unauthorized admin, lost originals) absolute blocker. P1 major (upload, duplicate Gold, incorrect winner, corrupted progression) blocks affected active capability. P2 material (context presentation or optional workflow) resolve or explicitly gate; P3 minor cosmetic track. Organiser and designated independent reviewer adjudicate; specialist cannot waive product policy. Do not equate PENDING with PASS.
 
 Launch checklist (document evidence for each; separate owner authorization):
 - Release: final exact source independently accepted, required CI green, artifacts match source/config, separate runtime activation approval, verified rollback.
@@ -153,6 +153,6 @@ Official Event I observe real registration/upload/settlement with social veil; E
 
 ## Register and handback
 
-Catalogue rows preserve stable IDs and expected results, default NOT_RUN. For each executed case use result record template in fixtures.json: authority, exact commit, environment, E class, fixture IDs, policy revision, expected/observed, status, evidence/defect. For hosted cases add served web/Functions, worker image/fingerprint, runtime policy and exact Season/Event/Battle/Game/source/outcome revisions. Do not embed private testimony, raw recordings or secrets in shared reports. E2E-P01 manual owner/Codex; P02 recordings Codex; P03 multiplayer Codex; P04 mature fixtures Codex; P05 security/correction Codex+Sol; P06 coverage/evidence Codex+Sol; P07 launch dossier Organiser; P08 risk/deferred register Organiser+Sol. Organiser coordinates one delivery workflow.
+Catalogue rows preserve stable IDs and expected results, default NOT_RUN. For each executed case use result record template in fixtures.json: authority, exact commit, environment, E class, fixture IDs, policy revision, expected/observed, status, evidence/defect. For hosted cases add served web/Functions, worker image/fingerprint, runtime policy and exact Season/Event/Battle/Game/source/outcome revisions. Do not embed private testimony, raw recordings or secrets in shared reports. E2E-P01 manual owner/assigned implementer; P02 recordings assigned implementer; P03 multiplayer assigned implementer; P04 mature fixtures assigned implementer; P05 security/correction implementer + independent reviewer; P06 coverage/evidence implementer + independent reviewer; P07 launch dossier Organiser; P08 risk/deferred register Organiser + independent reviewer. Organiser coordinates one delivery workflow.
 
 Preparation decisions (not product changes): three manual Battles baseline, optional M04–05, eight fictional Retainers, career sizes and severity classification. Recording binaries/hashes not inspected by preparer, no executed test, hosted state unverified. Companion feature acceptance still required; no policy waivers. 
