@@ -54,12 +54,13 @@ function subjectState(subject){return {subject,stage:0,peak:0,upBank:0,downBank:
 function canUp(s,t,credits){const level=s.stage+1;if(level>t.up.length)return false;if(s.subject.system==='REPUTATION'||level<3)return true;
  const minimum=t.reciprocity[level];return (credits.get(key(s.subject))?.size??0)>=minimum&&
  (credits.get(reverse(s.subject))?.size??0)>=minimum;}
-function cross(s,t,credits,at,ack){
+function cross(s,t,credits,at,ack,approved){
  while(s.stage<t.up.length&&s.upBank+1e-9>=t.up[s.stage]&&canUp(s,t,credits)){
  s.upBank=Math.max(0,s.upBank-t.up[s.stage]);s.stage++;s.peak=Math.max(s.peak,s.stage);s.transitions.push({kind:'UP',stage:s.stage,at});}
  while(s.stage>0&&s.downBank+1e-9>=t.down[s.stage-1]){
  if(s.subject.system==='RELATIONSHIP'&&s.subject.track==='RIVALRY'&&s.stage===3&&!ack.has(pair(s.subject)))break;
  s.downBank=Math.max(0,s.downBank-t.down[s.stage-1]);s.stage--;s.transitions.push({kind:'DOWN',stage:s.stage,at});}
+ if(approved&&s.subject.system==='RELATIONSHIP'&&s.stage===0)s.downBank=0;
  s.lastVerifiedHistoricalStage=s.stage;
 }
 function movement(s,n,direction,t,credits,at,ack,approved){
@@ -70,8 +71,7 @@ function movement(s,n,direction,t,credits,at,ack,approved){
   if(!approved||!directed||s.stage<t.up.length)s.upBank+=n-offset;
  }else {const offset=Math.min(n,s.upBank);s.upBank-=offset;
   if(!approved||!directed||s.stage>0)s.downBank+=n-offset;}
- cross(s,t,credits,at,ack);
- if(approved&&directed&&s.stage===0)s.downBank=0;
+ cross(s,t,credits,at,ack,approved);
 }
 function recordReceipt(e,kind,requested,allocated,stage,revision,inputDigest,config,budgetKey=null,reciprocityKey=null){
  const claim=e.claim, signed=kind==='MOVEMENT'?(claim.effect==='STRENGTHEN'?allocated:-allocated):null;
@@ -116,13 +116,14 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
  c.policy.status!==cfg.policy.status||c.policy.approvalRef!==cfg.policy.approvalRef){pend(s,'POLICY_MISMATCH',unknownAt(ch));continue;}
  const rule=cfg.rules[c.ruleId];if(!rule||rule.eventDerived||rule.system!==s.system||rule.track!==s.track||rule.effect!==c.effect||
  !positive(rule.bands[c.significanceBandId])){pend(s,'UNCONFIGURED_EFFECT',unknownAt(ch));continue;}
+ const mayReciprocate=s.system==='RELATIONSHIP'&&c.effect==='STRENGTHEN'&&(!approved||rule.reciprocityEligible===true);
  const at=position(ch,c.historicalPosition);if(!at){
   pend(s,'ORDER_UNAVAILABLE',unknownAt(ch));
-  if(s.system==='RELATIONSHIP'&&c.effect==='STRENGTHEN'&&c.reciprocity?.decision!=='INELIGIBLE')
+  if(mayReciprocate&&c.reciprocity?.decision!=='INELIGIBLE')
    pend({...s,fromPlayerId:s.toPlayerId,toPlayerId:s.fromPlayerId},'RECIPROCITY_ORDER_UNAVAILABLE',unknownAt(ch));
   continue;}
  const old=observed.get(c.claimId);if(old&&encode(old)!==encode(row))throw Error('CONFLICTING_CLAIM_ID');observed.set(c.claimId,row);
- const own=c.effect==='STRENGTHEN'&&c.reciprocity?.decision==='ELIGIBLE'&&s.system==='RELATIONSHIP'&&
+ const own=mayReciprocate&&c.reciprocity?.decision==='ELIGIBLE'&&
  c.reciprocity.independentActorRefs?.some(ref=>actorWitnesses.some(w=>w.qualification==='QUALIFIED'&&
  w.claimId===c.claimId&&w.incidentId===c.incidentId&&w.battleId===row.battleId&&
  w.actorPlayerId===s.fromPlayerId&&refKey(ref)===refKey(w.ref)));
@@ -220,13 +221,13 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
  if(e.kind==='RECIP'){
  const k=key(e.subject),set=credits.get(k)??new Set();set.add(e.row.eventId);credits.set(k,set);
  if(publishable)receipts.push(recordReceipt(e,'RECIPROCITY',null,null,null,revision,inputDigest,cfg,null,e.recipKey));
- for(const dir of [k,reverse(e.subject)]){const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP[other.subject.track],credits,e.at,ack);}
+ for(const dir of [k,reverse(e.subject)]){const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP[other.subject.track],credits,e.at,ack,approved);}
  }else if(e.kind==='MOVE'){
  if(e.allocated)movement(s,e.allocated,e.claim.effect,t,credits,e.at,ack,approved);
  if(publishable)receipts.push(recordReceipt(e,'MOVEMENT',e.units,e.allocated,s.stage,revision,inputDigest,cfg,e.budgetKey));
  }else if(e.kind==='ACK'){
  ack.add(pair(e.subject));for(const dir of [key(e.subject),reverse(e.subject)]){
- const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP.RIVALRY,credits,e.at,ack);}
+ const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP.RIVALRY,credits,e.at,ack,approved);}
  }else if(e.kind==='TREACHERY'){
  const after=s.stage<3?3:Math.min(cfg.treachery.maximumStage,s.stage+1);
  if(after>s.stage&&s.downBank>0){

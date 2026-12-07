@@ -7,8 +7,8 @@ const repCap={STRENGTHEN:3,WEAKEN:0};
 const relCap={STRENGTHEN:3,WEAKEN:3};
 const eventRule=(system:'REPUTATION'|'RELATIONSHIP',track:string,bands:Record<string,number>,voluntaryContest=false)=>
   ({system,track,bands,effect:'STRENGTHEN' as const,eventDerived:true,voluntaryContest});
-const admitted=(system:'REPUTATION'|'RELATIONSHIP',track:string,effect:'STRENGTHEN'|'WEAKEN',units:number[])=>
-  ({system,track,effect,bands:Object.fromEntries(units.map(n=>[String(n),n]))});
+const admitted=(system:'REPUTATION'|'RELATIONSHIP',track:string,effect:'STRENGTHEN'|'WEAKEN',units:number[],
+  reciprocityEligible=false)=>({system,track,effect,reciprocityEligible,bands:Object.fromEntries(units.map(n=>[String(n),n]))});
 export const SOCIAL_EVENT_CALIBRATION=validateCalibration({
   version,policy:{policyVersion:'AOF_LIVING_HISTORY_SOCIAL_V1',configurationVersion:version,
     status:'APPROVED',approvalRef:'docs/product/design/09-reputation.md + docs/product/design/10-relationships.md'},
@@ -28,13 +28,13 @@ export const SOCIAL_EVENT_CALIBRATION=validateCalibration({
     C1:admitted('REPUTATION','CRUELTY','STRENGTHEN',[1,2]),
     C2:admitted('REPUTATION','CRUELTY','STRENGTHEN',[2,3]),
     CH1:admitted('REPUTATION','CHIVALRY','STRENGTHEN',[1,2,3]),
-    R2:admitted('RELATIONSHIP','RIVALRY','STRENGTHEN',[.5,1,2,3]),
+    R2:admitted('RELATIONSHIP','RIVALRY','STRENGTHEN',[.5,1,2,3],true),
     R4:admitted('RELATIONSHIP','RIVALRY','WEAKEN',[.5,1]),
-    H1:admitted('RELATIONSHIP','HOSTILITY','STRENGTHEN',[1,2,3]),
+    H1:admitted('RELATIONSHIP','HOSTILITY','STRENGTHEN',[1,2,3],true),
     H2:admitted('RELATIONSHIP','HOSTILITY','STRENGTHEN',[.5]),
     H3:admitted('RELATIONSHIP','HOSTILITY','WEAKEN',[.5,1,2]),
-    B1:admitted('RELATIONSHIP','BOND','STRENGTHEN',[.5,1,2,3]),
-    B2:admitted('RELATIONSHIP','BOND','STRENGTHEN',[.5,1,2,3]),
+    B1:admitted('RELATIONSHIP','BOND','STRENGTHEN',[.5,1,2,3],true),
+    B2:admitted('RELATIONSHIP','BOND','STRENGTHEN',[.5,1,2,3],true),
     B4:admitted('RELATIONSHIP','BOND','WEAKEN',[1,2,3]),
   },
   treachery:{consumptionUnits:2,maximumStage:5},

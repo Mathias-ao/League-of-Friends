@@ -88,6 +88,12 @@ test('Event deeds deduplicate only a proven common incident and never produce re
  assert.equal(get(reverse,s).upBank,.5);
  assert.equal(get(reverse,rel('RIVALRY','b','a')).upBank,.5);
 });
+test('testimony advances Hostility without creating actor reciprocity',()=>{
+ const c=ch(1),s=rel('HOSTILITY');
+ const result=runV1([c],[approvedMove(c,s,1,'H2',.5,{reciprocity:true})]);
+ assert.equal(get(result,s).upBank,.5);
+ assert.equal(get(result,s).reciprocityEvents,0);
+});
 function treachery(c,n,override={}){return {incidentId:'treachery-'+n,incidentRevision:h('treachery-'+n),qualifierVersion:'strict-qualified',
  victimPlayerId:'a',responsiblePlayerId:'b',battleId:c.battleId,gameId:c.gameId,eventId:c.eventId,sourceAuthority:c.sourceAuthority,
  strictProofRef:{kind:'STRICT_PROOF',id:'strict',revision:'v1',digest:h('strict')},

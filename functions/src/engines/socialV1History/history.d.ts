@@ -54,6 +54,7 @@ export interface CalibratedSocialHistoryRules {
     bands: Record<string, number>;
     voluntaryContest?: boolean;
     eventDerived?: boolean;
+    reciprocityEligible?: boolean;
   }>;
   treachery: {consumptionUnits: number; maximumStage: number};
 }
