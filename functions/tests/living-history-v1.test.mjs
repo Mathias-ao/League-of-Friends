@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {LIVING_HISTORY_BALANCE as config,LIVING_HISTORY_BALANCE_DIGEST,validateLivingHistoryConfig}
   from '../lib/engines/personalityV1/livingHistoryConfig.js';
 import {aggregateRequired,economyMark,identitySeries,measured,militaryMarks,pending,personalitySeries,
-  prosperousMilitarist,traditionalistInnovator} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
+  prosperousMilitarist,recentWindowIsAmbiguous,traditionalistInnovator} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
 import {livingMilitaryUnit} from '../lib/engines/personalityV1/livingMilitaryTaxonomy.js';
 import {readMyLivingHistory} from '../lib/queries/getMyLivingHistory.js';
 import {ready} from './support/private-history-fixture.mjs';
@@ -95,6 +95,22 @@ test('only authoritative chronology inside the comparable cohort can determine t
   const inside=[row(0,0),row(1,10),row(2,50),row(2,100),row(3,80)];
   assert.equal(view(inside).value,57.5);
   assert.equal(view([...inside,row(2,40,'B'),row(2,90,'B')]).value,57.5);
+});
+
+test('a same-clock completion cannot be ordered by neighboring scheduled plan slots',()=>{
+  const point=(at,value,slot=null)=>({at,value,slot,context:'A'});
+  const compare=(a,b)=>a.at-b.at||(a.slot!==null&&b.slot!==null?a.slot-b.slot:0);
+  const first=point(10,10),last=point(30,80);
+  const scheduled1=point(20,0,1),scheduled2=point(20,100,2),unscheduled=point(20,50);
+  for(const middle of [[scheduled1,scheduled2,unscheduled],[unscheduled,scheduled2,scheduled1]]){
+    const rows=[first,...middle,last];
+    assert.equal(personalitySeries('SETTLER_EXPANSIONIST',rows,true,config,compare).value,null);
+    const affinityOrder=[...rows,...[40,50,60,70,80].map(at=>point(at,100))].sort(compare);
+    assert.equal(recentWindowIsAmbiguous(affinityOrder,config.affinityBattles,compare),true);
+  }
+  const ordered=[first,scheduled1,scheduled2,point(20,50,3),last];
+  assert.equal(recentWindowIsAmbiguous(ordered,config.recentPersonalityBattles,compare),false);
+  assert.notEqual(personalitySeries('SETTLER_EXPANSIONIST',ordered,true,config,compare).value,null);
 });
 
 test('profile keeps the closed veil server-side and fences selection and authoritative opening',async()=>{

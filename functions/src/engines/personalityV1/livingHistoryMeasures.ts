@@ -123,7 +123,12 @@ export type CohortMeasurement={context:string;value:number};
 export function recentWindowIsAmbiguous<T>(chronological:readonly T[],window:number,
   compare:(left:T,right:T)=>number){
   const boundary=chronological.length-window;
-  return boundary>0&&compare(chronological[boundary-1],chronological[boundary])===0;
+  if(boundary<=0)return false;
+  const recent=chronological.slice(boundary);
+  // Schedule slots can order two Battles even when a third Battle with the
+  // same timestamp is unordered relative to both. The cutoff is known only
+  // when each excluded Battle is strictly earlier than every included one.
+  return chronological.slice(0,boundary).some(earlier=>recent.some(later=>compare(earlier,later)>=0));
 }
 
 export function personalitySeries<T extends CohortMeasurement>(axis:LivingAxis,rows:readonly T[],presentationGate:boolean,
