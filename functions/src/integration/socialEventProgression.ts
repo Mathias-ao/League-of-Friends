@@ -13,6 +13,9 @@ type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
 export type RecordingWithheld=WithheldRecordingClaim|{battleId:string;gameId:string;claimId:string;
   track:RecordingTrack;reason:'SOURCE_NOT_CURRENT'|'ORDER_DEPENDENCY_UNAVAILABLE'|'EVENT_OVERLAP_UNRESOLVED'};
 
+/** Reputation rule group per track: Cruelty C1 has no Event-derived deed, so it is recording-only. */
+const repRule=(track:string)=>track==='CHIVALRY'?'CH2':track==='CRUELTY'?'C1':'G1';
+
 /** `recording` is optional, source-bound and owner-private. Without it the
  * projection is exactly the accepted Event-only evaluator input. */
 export function projectSocialEventProgression(owner:string,current:Pick<Current,'battles'|'occurrenceBattles'>,
@@ -34,7 +37,7 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
     else if(deed.kind==='RECKONING_ELIMINATION')add('R1',deed);
     else {add('R1',deed);if(deed.gallantry)add('G1',deed);}
   }
-  // Recording-derived R2/G2/B1/CH1 enter the same Rivalry or Bond pair, or owner
+  // Recording-derived R2/G2/B1/CH1/C1 enter the same Rivalry or Bond pair, or owner
   // Gallantry or Chivalry group, as their Event deeds, so one evaluator applies
   // one cap and one order. Protection joins the Mercenary-service groups (B3, CH2).
   const pairKey=(id:string,a:string,b:string)=>JSON.stringify([id,...[a,b].sort()]);
@@ -42,7 +45,7 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
   for(const row of recording?.effects??[]){
     const s=row.effect.claim.subject;
     if(s.system==='REPUTATION'?s.playerId!==owner:s.fromPlayerId!==owner&&s.toPlayerId!==owner)continue;
-    const key=s.system==='REPUTATION'?JSON.stringify([s.track==='CHIVALRY'?'CH2':'G1',s.playerId]):
+    const key=s.system==='REPUTATION'?JSON.stringify([repRule(s.track),s.playerId]):
       pairKey(s.track==='BOND'?'B3':'R1',s.fromPlayerId,s.toPlayerId);
     recorded.set(key,[...(recorded.get(key)??[]),row]);
   }
@@ -105,7 +108,7 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
       if(existing&&bindingDigest(existing)!==bindingDigest(chapter)){withheld.push({...base,reason:'SOURCE_NOT_CURRENT'});continue;}
       chapters.set(JSON.stringify([e.battleId,e.gameId]),chapter);
       const subject=e.claim.subject;
-      const bucket=JSON.stringify(subject.system==='REPUTATION'?[subject.track==='CHIVALRY'?'CH2':'G1',e.battleId,row.counterpartPlayerId]:
+      const bucket=JSON.stringify(subject.system==='REPUTATION'?[repRule(subject.track),e.battleId,row.counterpartPlayerId]:
         [subject.track==='BOND'?'B3':'R1',e.battleId,subject.fromPlayerId,subject.toPlayerId]);
       effectBuckets.set(bucket,[...(effectBuckets.get(bucket)??[]),row]);
     }
@@ -116,7 +119,7 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
     // EVENT_OVERLAP_UNRESOLVED and the Event deed is credited exactly as #308.
     const hasEventDeed=(bucket:string)=>{
       const [kind,battleId,a,b]=JSON.parse(bucket) as string[];
-      const career=kind==='G1'||kind==='CH2';
+      const career=kind==='G1'||kind==='CH2'||kind==='C1';
       return contributions.some(c=>c.battleId===battleId&&(career?
         c.ruleId===kind&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b));
     };

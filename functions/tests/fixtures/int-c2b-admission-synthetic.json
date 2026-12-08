@@ -70,15 +70,15 @@
       ]
     },
     "CRUELTY": {
-      "methodVersion": "AOF_SV1E_PREENTRY_DISADVANTAGE_PRESSURE_PENDING_1",
-      "ruleId": "E2E_PREEXISTING_VULNERABILITY_PRESSURE",
-      "familyId": "PREEXISTING_VULNERABILITY_PRESSURE",
+      "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1",
+      "ruleId": "E2E_SUBSTANTIVE_ECONOMIC_PRESSURE",
+      "familyId": "SUBSTANTIVE_ECONOMIC_PRESSURE",
       "sourceMethodVersion": "AOF_SOCIAL_SOURCE_EPISODE_COMMANDS_1",
       "metricIds": [
         "AOF_ORIGINAL_ECONOMIC_PRESSURE_REQUEST_COUNT_V1"
       ],
       "independentContext": [
-        "INDEPENDENT_PREENTRY_TARGET_DISADVANTAGE_UNAVAILABLE"
+        "AOF_RAID_DETECTION_V3_SUBSTANTIVE_ECONOMIC_EPISODE"
       ]
     },
     "HOSTILITY": {
@@ -289,9 +289,9 @@
           "track": "CRUELTY",
           "system": "REPUTATION",
           "sourceMethodVersion": "AOF_SOCIAL_SOURCE_EPISODE_COMMANDS_1",
-          "methodVersion": "AOF_SV1E_PREENTRY_DISADVANTAGE_PRESSURE_PENDING_1",
-          "familyId": "PREEXISTING_VULNERABILITY_PRESSURE",
-          "pilotRuleId": "E2E_PREEXISTING_VULNERABILITY_PRESSURE",
+          "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1",
+          "familyId": "SUBSTANTIVE_ECONOMIC_PRESSURE",
+          "pilotRuleId": "E2E_SUBSTANTIVE_ECONOMIC_PRESSURE",
           "actorReplayPlayerId": 1,
           "counterpartReplayPlayerId": 2,
           "decision": "PENDING",
@@ -373,5 +373,5 @@
   "limitations": [
     "SYNTHETIC_TEST_ONLY"
   ],
-  "projectionRevision": "46e2083d87ac1bd88abc07e7acaf4ec25d158bfcc992a9787fbb71fb9bb48aaf"
+  "projectionRevision": "a7e2e5ec5066373ae5eaa05b69e361afd5a61fe1f777e845ab053c62b11a39f0"
 }

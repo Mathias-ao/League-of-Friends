@@ -35,7 +35,7 @@ test('owner view carries only the owner\'s own subjects, relative to the owner, 
   assert.deepEqual(beneficiary.rows.map(r=>[r.track,r.direction,r.otherPlayerId]),[['BOND','INCOMING','p1'],['RIVALRY','INCOMING','p1']]);
   assert.ok(beneficiary.rows.every(r=>r.careerUnits===null));
   const outsider=view('p9',inputs);assert.deepEqual(outsider.rows,[]);
-  assert.deepEqual(helper.pendingTracks.map(t=>t.track),['CRUELTY','HOSTILITY']);
+  assert.deepEqual(helper.pendingTracks.map(t=>t.track),['HOSTILITY']);
 });
 
 test('the view discloses no thresholds, reciprocity, eligibility, receipts or source identities',()=>{
@@ -119,7 +119,7 @@ test('under controlled EU authority, a source that cannot derive is Unavailable 
   assert.equal(response.ownerPlayerId,'p1');assert.equal(response.publicationAllowed,false);
   assert.equal(response.coverage.complete,false);assert.equal(response.coverage.pendingSources,1);
   assert.ok(response.rows.every(r=>r.progression!=='PRIVATE_PREVIEW'&&r.stage===null));
-  assert.deepEqual(response.pendingTracks.map(t=>t.track),['CRUELTY','HOSTILITY']);
+  assert.deepEqual(response.pendingTracks.map(t=>t.track),['HOSTILITY']);
   // Another Retainer never reads this owner's history through the same function: the actor is fixed.
   assert.ok(response.rows.every(r=>r.otherPlayerId!=='p1'));
   // A withdrawn source is incomplete coverage, not a quiet zero.

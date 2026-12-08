@@ -17,17 +17,22 @@ export function raw(){
     admission:JSON.parse(readFileSync(new URL('../fixtures/int-c2b-admission-synthetic.json',import.meta.url)))}};
 }
 /** One current READY Game: the worker's single admitted p1->p2 contest episode. */
-export function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gallantry=false,protective=false}={}){
+export function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gallantry=false,protective=false,cruelty=false}={}){
   const {f,output}=raw();
-  if(protective){
-    // Disclosed synthetic envelope: admit the Bond and Chivalry lanes of the same single
-    // episode (helper p1 -> beneficiary p2). Genuine admission is the Python authentic suite.
+  if(protective||cruelty){
+    // Disclosed synthetic envelope: admit the Bond and Chivalry lanes (helper p1 -> beneficiary p2)
+    // and/or the Cruelty C1 lane (p1's substantive economic pressure against p2) of the same single
+    // episode. Genuine admission is the Python authentic suite.
     const doc=output.admission,episode=doc.episodes[0];
     const rival=episode.perTrackGrades.find(g=>g.track==='RIVALRY');
-    for(const g of episode.perTrackGrades.filter(x=>x.track==='BOND'||x.track==='CHIVALRY'))
+    for(const g of episode.perTrackGrades.filter(x=>protective&&(x.track==='BOND'||x.track==='CHIVALRY')))
       Object.assign(g,{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
         materialMeaning:rival.materialMeaning,missingEvidence:[],
         corroboration:[{kind:'PREENTRY_RECIPIENT_THREAT',sourceDetectorId:'test-detector',sourceEventIds:[...rival.sourceEventIds]}]});
+    for(const g of episode.perTrackGrades.filter(x=>cruelty&&x.track==='CRUELTY'))
+      Object.assign(g,{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
+        materialMeaning:rival.materialMeaning,missingEvidence:[],sourceEventIds:[...rival.sourceEventIds],
+        corroboration:[{kind:'RAID_V3_ECONOMIC_PRESSURE',sourceDetectorId:'test-raid',sourceEventIds:[...rival.sourceEventIds]}]});
     episode.eligibleSourceMethods=episode.perTrackGrades.filter(g=>g.decision==='SOURCE_ADMITTED').map(g=>g.methodVersion);
     doc.sourceAdmittedCount=episode.eligibleSourceMethods.length;
     doc.projectionRevision=bindingDigest([doc.version,doc.policy,doc.producerProjectionRevision,doc.episodes]);

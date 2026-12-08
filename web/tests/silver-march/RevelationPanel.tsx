@@ -52,7 +52,7 @@ export function RevelationPanel({visible}:{visible:Revealed}){
         <span className="sm-row-track">{trackTitle[e.track]}</span>
         <span className="sm-stage-name">{reputationStage[e.stage]}<small>Presentation-only · beyond the eight-Game reader</small></span></li>)}
       <li className="sm-row" data-progression="PENDING"><span className="sm-row-track">Cruelty</span>
-        <span className="sm-honest">Not yet measured</span></li>
+        <span className="sm-honest">Not shown in this preview</span></li>
     </ul>
     <h3>Relationships</h3>
     {!directed.length&&!extension.some(e=>e.direction)&&<p className="sm-honest">No bonds or rivalries are recognised yet.</p>}

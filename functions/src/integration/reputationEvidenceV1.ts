@@ -17,8 +17,8 @@ export const REPUTATION_V1_RULE_PROPOSAL=Object.freeze({
   methods:{
     GALLANTRY:{method:'AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1',
       meaning:'Original actor-owned offense after an independently earlier opponent challenge; not proven courtesy, victory or damage.'},
-    CRUELTY:{method:'AOF_SV1E_PREENTRY_DISADVANTAGE_PRESSURE_PENDING_1',
-      meaning:'Oppressive directed tactic needs an independently approved source method; an ordinary raid, tower request or later loss is insufficient.'},
+    CRUELTY:{method:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1',
+      meaning:'C1 only: a substantive attacker-owned economic-pressure episode against the exact opponent; not prior vulnerability (C2), damage, Villager loss or an isolated or brief contact.'},
     CHIVALRY:{method:'AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1',
       meaning:'Original helper-owned protective participation toward a recipient under separately prior third-party pressure; not a completed rescue.'},
   },
@@ -87,7 +87,6 @@ export function projectReputationEvidence(evidence:SharedSocialSourceEvidence):R
       throw new Error('REPUTATION_EVIDENCE_TRACK_METHOD_MISMATCH');
     const eligible=specific.filter(d=>d.decision==='SOURCE_ADMITTED');
     const withheld=specific.filter(d=>d.decision==='PENDING');
-    if(track==='CRUELTY'&&eligible.length)throw new Error('REPUTATION_EVIDENCE_CRUELTY_UNAPPROVED');
     const bySeason:ReputationTrackEvidence['bySeason']={};
     for(const season of [...new Set(specific.map(d=>d.seasonId))].sort()){
       bySeason[season]=tally(eligible.filter(d=>d.seasonId===season));
@@ -95,7 +94,7 @@ export function projectReputationEvidence(evidence:SharedSocialSourceEvidence):R
     const missing=new Set(withheld.flatMap(d=>d.missingEvidence));
     missing.add('NUMERICAL_GRADING_AND_WEAKENING_NOT_OWNER_APPROVED');
     if(!eligible.length)missing.add(specific.length?'NO_ADMITTED_SOURCE_METHOD':'NO_VERIFIED_TRACK_EPISODE');
-    if(track==='CRUELTY')missing.add('OPPRESSIVE_TACTIC_SOURCE_METHOD_PENDING');
+    if(track==='CRUELTY')missing.add('C2_PRIOR_VULNERABILITY_SOURCE_METHOD_PENDING');
     tracks[track]={track,readiness:eligible.length?'SOURCE_QUALIFIED':'PENDING_SOURCE_METHOD',
       currentGrade:eligible.length?'ORDINARY':null,career:tally(eligible),bySeason,
       pendingReasons:[...missing].sort(),eligibleDeeds:eligible.map(asRef),

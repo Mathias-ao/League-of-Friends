@@ -306,15 +306,64 @@ class PilotGradeAdmissionTests(unittest.TestCase):
                 altered["episodes"][0]["perTrackGrades"][0]["gradeBandId"]="SUBSTANTIAL"
             self.assertTrue(list(SCHEMA_VALIDATOR.iter_errors(altered)),modify)
 
-    def test_standalone_weakening_victim_disadvantage_and_selective_hostility_are_pending(self):
+    def test_standalone_weakening_and_selective_hostility_are_pending_and_c1_needs_pressure_events(self):
         b,stats,events=synthetic()
         out=run(b,stats,events)
-        self.assertIn("INDEPENDENT_PREENTRY_VICTIM_DISADVANTAGE_NOT_AVAILABLE",
-                      lane(out,"CRUELTY")["missingEvidence"])
+        # The default synthetic Game has one pressure request and one target command: not C1.
+        self.assertEqual(lane(out,"CRUELTY")["decision"],"PENDING")
+        self.assertIn("OPPONENT_RAID_V3_WITH_TWO_OWN_EVENTS_MISSING",lane(out,"CRUELTY")["missingEvidence"])
         self.assertIn("EFFECTIVE_RUPTURE_OR_SELECTIVE_CROSS_GAME_ANTAGONISM_UNAVAILABLE",
                       lane(out,"HOSTILITY")["missingEvidence"])
         self.assertEqual([g["track"] for g in out["episodes"][0]["perTrackGrades"]],
                          ["RIVALRY","BOND","CHIVALRY","GALLANTRY","CRUELTY","HOSTILITY"])
+
+
+def c1_game(*, ended=16000, strong=3, zone=3, locked=True, both_pressure=True, economic_targets=0):
+    """Synthetic C1 Game: two own economic-pressure commands plus one attacker-owned Raid V3 episode."""
+    b,stats,events=synthetic(locked=locked)
+    if both_pressure:
+        stats["pairSocialEvidence"]["deeds"][0]["facets"][1]["kind"]="ECONOMY_PRESSURE"
+    ep=next(p for p in stats["participants"] if p["playerId"]==1)["military"]["engagements"]["raidEvidence"]["initiatedEpisodes"][0]
+    ep.update(endedAtMs=ended,strongCommandCount=strong,insideEconomicZoneCommandCount=zone,
+              economicTargetCommandCount=economic_targets,commandCount=3)
+    return b,stats,events
+
+
+class SubstantiveEconomicPressureC1Tests(unittest.TestCase):
+    """Design 09 section 8.1: one meaningful raid qualifies; prior vulnerability is C2 and absent here."""
+    def test_one_substantive_raid_is_ordinary_cruelty_without_vulnerability_victory_or_losses(self):
+        out=run(*c1_game())
+        g=lane(out,"CRUELTY")
+        self.assertEqual(g["decision"],"SOURCE_ADMITTED")
+        self.assertEqual(g["gradeBandId"],"ORDINARY")
+        self.assertEqual(g["methodVersion"],"AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1")
+        self.assertEqual(g["familyId"],"SUBSTANTIVE_ECONOMIC_PRESSURE")
+        self.assertEqual(g["sourceCoverage"],"LIMITED")
+        self.assertEqual([c["kind"] for c in g["corroboration"]],["RAID_V3_ECONOMIC_PRESSURE"])
+        self.assertEqual((g["actorReplayPlayerId"],g["counterpartReplayPlayerId"]),(1,2))
+        self.assertGreaterEqual(len(g["sourceEventIds"]),2)
+
+    def test_nearest_negatives_each_withhold_only_cruelty(self):
+        cases={"isolated strong command":({"strong":1},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
+               "brief contact":({"ended":12000},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
+               "no economic zone or unit":({"zone":0},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
+               "only one pressure request":({"both_pressure":False},"OPPONENT_RAID_V3_WITH_TWO_OWN_EVENTS_MISSING"),
+               "dynamic diplomacy":({"locked":False},"PAIR_OPPOSITION_NOT_FIXED_OR_EFFECTIVE_DIPLOMACY_UNPROVEN")}
+        for name,(kw,reason) in cases.items():
+            with self.subTest(name):
+                g=lane(run(*c1_game(**kw)),"CRUELTY")
+                self.assertEqual(g["decision"],"PENDING")
+                self.assertIn(reason,g["missingEvidence"])
+                self.assertIsNone(g["gradeBandId"])
+
+    def test_direct_economic_target_without_zone_commands_still_qualifies(self):
+        self.assertEqual(lane(run(*c1_game(zone=0,economic_targets=2)),"CRUELTY")["decision"],"SOURCE_ADMITTED")
+
+    def test_raid_must_be_attacker_owned_and_name_the_counterpart(self):
+        b,stats,events=c1_game()
+        ep=next(p for p in stats["participants"] if p["playerId"]==1)["military"]["engagements"]["raidEvidence"]["initiatedEpisodes"][0]
+        ep["victimPlayerId"]=3
+        self.assertEqual(lane(run(b,stats,events),"CRUELTY")["decision"],"PENDING")
 
 
 class AuthenticSourceAdmissionTests(unittest.TestCase):
@@ -464,6 +513,54 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         # unaligned opponent contest or challenged offense.
                         self.assertEqual(sum(1 for _,g in positives
                             if g["track"] in ("RIVALRY","GALLANTRY")),0)
+                    # C1 substantive economic pressure (design 09 section 8.1): genuine positives
+                    # cite an attacker-owned, substantive Raid V3 episode against the exact
+                    # counterpart; withholding every raid removes all of them; degrading only the
+                    # positive's own episode to a brief single-command contact is the nearest negative.
+                    self.assertFalse(any(x["decision"]=="SOURCE_ADMITTED" and x["track"]=="CRUELTY"
+                        for g in no_raid["episodes"] for x in g["perTrackGrades"]))
+                    cruelty=[(grp,g) for grp,g in positives if g["track"]=="CRUELTY"]
+                    def initiated(statistics):
+                        return [(p["playerId"],r) for p in statistics["participants"]
+                                for r in ((((p.get("military") or {}).get("engagements") or {})
+                                    .get("raidEvidence") or {}).get("initiatedEpisodes") or [])]
+                    by_id={(pid,r["raidId"]):r for pid,r in initiated(stats)}
+                    pairs=set()
+                    for group,positive in cruelty:
+                        pair=(group["actorReplayPlayerId"],group["counterpartReplayPlayerId"])
+                        self.assertNotIn(pair,pairs,"one C1 deed per Game and directed pair")
+                        pairs.add(pair)
+                        self.assertEqual(positive["methodVersion"],"AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1")
+                        self.assertEqual({e["kind"] for e in positive["corroboration"]},{"RAID_V3_ECONOMIC_PRESSURE"})
+                        for evidence in positive["corroboration"]:
+                            episode=by_id[(pair[0],evidence["sourceDetectorId"])]
+                            self.assertEqual(episode["victimPlayerId"],pair[1])
+                            self.assertGreaterEqual(episode["strongCommandCount"],2)
+                            self.assertGreaterEqual(episode["endedAtMs"]-episode["startedAtMs"],5000)
+                        brief=deepcopy(stats)
+                        for pid,r in initiated(brief):
+                            if (pid,r["victimPlayerId"])==pair:
+                                r.update(strongCommandCount=1,endedAtMs=r["startedAtMs"])
+                        control=admit_contextual_source_grades(
+                            statistics=brief,context=ctx,source_measurements=metrics,
+                            action_events=original,game_scope=scope)
+                        SCHEMA_VALIDATOR.validate(control)
+                        matched={g["sourceCandidateId"]:g for g in control["episodes"]}[group["sourceCandidateId"]]
+                        self.assertEqual(matched["sourceEventIds"],group["sourceEventIds"])
+                        lane_=next(x for x in matched["perTrackGrades"] if x["track"]=="CRUELTY")
+                        self.assertEqual(lane_["decision"],"PENDING")
+                        self.assertIn("ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE",lane_["missingEvidence"])
+                    # Genuine detector episodes that are NOT substantive stay unadmitted as C1.
+                    cited={(pid,e["sourceDetectorId"]) for pid,_ in [(0,0)] for g_,x in cruelty for e in x["corroboration"]
+                           for pid in [g_["actorReplayPlayerId"]]}
+                    thin=[(pid,r) for pid,r in initiated(stats) if r["strongCommandCount"]<2
+                          or r["endedAtMs"]-r["startedAtMs"]<5000]
+                    self.assertFalse([k for k in thin if (k[0],k[1]["raidId"]) in cited])
+                    if fmt=="FFA":
+                        self.assertEqual(len(cruelty),0,"dynamic diplomacy is not fixed opposition")
+                    print("AUTHENTIC_SOC_V1E_C1 "+json.dumps({"recording":fmt,
+                        "raidEpisodes":len(initiated(stats)),"nonSubstantiveEpisodes":len(thin),
+                        "c1SourceAdmitted":len(cruelty)},sort_keys=True),flush=True)
                     print("AUTHENTIC_SOC_V1E_NEAREST_NEGATIVE "+json.dumps({
                         "recording":fmt,"originalGroups":len(out["episodes"]),
                         "sameSourceGroups":len(no_raid["episodes"]),

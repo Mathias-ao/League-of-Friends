@@ -9,7 +9,7 @@ import type {projectSocialEventProgression} from './socialEventProgression.js';
 
 export const LIVING_HISTORY_VIEW_VERSION='AOF_LIVING_HISTORY_OWNER_VIEW_1' as const;
 type Groups=ReturnType<typeof projectSocialEventProgression>;
-export type LivingHistoryTrack='GALLANTRY'|'CHIVALRY'|'RIVALRY'|'BOND';
+export type LivingHistoryTrack='GALLANTRY'|'CHIVALRY'|'CRUELTY'|'RIVALRY'|'BOND';
 export interface LivingHistoryRow {
   readonly track:LivingHistoryTrack;
   /** Relationship rows only, relative to the owner; the other Retainer is named, never their history. */
@@ -25,9 +25,9 @@ export interface LivingHistoryView {
     readonly currentSources:number;readonly pendingSources:number};
   readonly rows:readonly LivingHistoryRow[];
   /** Tracks with no supported source method yet: Pending, not zero. */
-  readonly pendingTracks:readonly {readonly track:'CRUELTY'|'HOSTILITY';readonly reasonCodes:readonly ['NOT_YET_MEASURED']}[];
+  readonly pendingTracks:readonly {readonly track:'HOSTILITY';readonly reasonCodes:readonly ['NOT_YET_MEASURED']}[];
 }
-const TRACKS=new Set<string>(['GALLANTRY','CHIVALRY','RIVALRY','BOND']);
+const TRACKS=new Set<string>(['GALLANTRY','CHIVALRY','CRUELTY','RIVALRY','BOND']);
 const owned=(s:Subject,owner:string)=>s.system==='REPUTATION'?s.playerId===owner:s.fromPlayerId===owner||s.toPlayerId===owner;
 
 export function projectLivingHistoryView(input:{owner:string;groups:Groups;pendingSources:readonly HostedPendingSource[];
@@ -65,5 +65,5 @@ export function projectLivingHistoryView(input:{owner:string;groups:Groups;pendi
     (a.direction??'').localeCompare(b.direction??''));
   return {version:LIVING_HISTORY_VIEW_VERSION,ownerPlayerId:owner,publicationAllowed:false,
     coverage:{complete:pendingSources.length===0,...input.coverage,pendingSources:pendingSources.length},
-    rows,pendingTracks:[{track:'CRUELTY',reasonCodes:['NOT_YET_MEASURED']},{track:'HOSTILITY',reasonCodes:['NOT_YET_MEASURED']}]};
+    rows,pendingTracks:[{track:'HOSTILITY',reasonCodes:['NOT_YET_MEASURED']}]};
 }

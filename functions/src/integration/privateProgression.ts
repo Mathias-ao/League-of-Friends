@@ -25,7 +25,7 @@ const known:Record<string,[string,string,string,string]>={
  BOND:['RELATIONSHIP','AOF_SV1E_THREAT_LINKED_DIRECTED_HELP_1','DIRECTED_HELP','E2E_DIRECTED_HELP'],
  CHIVALRY:['REPUTATION','AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1','NOTEWORTHY_DIRECTED_PROTECTION','E2E_NOTEWORTHY_DIRECTED_PROTECTION'],
  GALLANTRY:['REPUTATION','AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1','DARING_OFFENSE','E2E_DARING_OFFENSE'],
- CRUELTY:['REPUTATION','AOF_SV1E_PREENTRY_DISADVANTAGE_PRESSURE_PENDING_1','PREEXISTING_VULNERABILITY_PRESSURE','E2E_PREEXISTING_VULNERABILITY_PRESSURE'],
+ CRUELTY:['REPUTATION','AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1','SUBSTANTIVE_ECONOMIC_PRESSURE','E2E_SUBSTANTIVE_ECONOMIC_PRESSURE'],
  HOSTILITY:['RELATIONSHIP','AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1','DISTINCT_RUPTURE_ANTAGONISM','E2E_DISTINCT_RUPTURE_ANTAGONISM']};
 export function bindSourceGrades(raw:Bag,source:SourceSnapshot,statistics:Bag,processorRevision:string,schedule:SocialScheduleOrder|undefined,gameNumber:number,calibration:CalibratedSocialHistoryRules){
  if(!same(Object.keys(raw).sort(),['admission','compatibility','gradeWitnesses','inputModel','version'])||raw.version!=='AOF_SOCIAL_E2E_WORKER_1'||
@@ -73,7 +73,7 @@ export function bindSourceGrades(raw:Bag,source:SourceSnapshot,statistics:Bag,pr
    const own=g.sourceEventIds.map((id:string)=>{const w=witnesses.get(id);if(!w||w.actorReplaySlot!==e.actorReplayPlayerId)fail();return w!;});
    for(const proof of g.corroboration)for(const id of proof.sourceEventIds)if(!witnesses.has(id))fail();
    const admitted=g.decision==='SOURCE_ADMITTED';
-   if(admitted&&(g.track==='CRUELTY'||g.track==='HOSTILITY'||own.length<2||new Set(g.sourceEventIds).size!==own.length||
+   if(admitted&&(g.track==='HOSTILITY'||own.length<2||new Set(g.sourceEventIds).size!==own.length||
     own.some((w:Bag)=>w.operationOrdinal===null||w.action===null||['STOP','DE_STOP','CANCEL','DE_CANCEL'].includes(w.action))||!g.corroboration.length||
     g.gradeBandId!=='ORDINARY'||g.methodCoverage!=='ADMITTED'||g.sourceCoverage!=='LIMITED'||g.missingEvidence.length||
     c.firstSourceMoment.order!=='ORDERED'))fail();

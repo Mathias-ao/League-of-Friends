@@ -63,8 +63,10 @@ test('another actor and a source-poor axis cannot suppress independently justifi
  assert.equal(x.tracks.GALLANTRY.career.sourceQualifiedBattles,0);
  assert.equal(x.tracks.CRUELTY.readiness,'PENDING_SOURCE_METHOD');
 });
-test('not yet approved method cannot turn arbitrary Cruelty positive into a grade',()=>{
- assert.throws(()=>view([record('CRUELTY','b1','g1','s1')]),/CRUELTY_UNAPPROVED/);
+test('Cruelty C1 is source-qualified, C2 stays pending, and a wrong envelope is still refused',()=>{
+ const c1=view([record('CRUELTY','b1','g1','s1')]).tracks.CRUELTY;
+ assert.equal(c1.readiness,'SOURCE_QUALIFIED','C1 substantive economic pressure is a source-qualified method');
+ assert.ok(c1.pendingReasons.includes('C2_PRIOR_VULNERABILITY_SOURCE_METHOD_PENDING'),'C2 remains pending');
  assert.throws(()=>projectReputationEvidence({version:'WRONG'}),/SHARED_SOURCE_REQUIRED/);
 });
 
