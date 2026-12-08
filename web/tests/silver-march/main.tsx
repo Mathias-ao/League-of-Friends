@@ -1,0 +1,83 @@
+/** Silver March Retainer preview. Local Vite-only witness: fictional Retainers, no Firebase,
+ *  no hosted data, no administrative bypass, never part of `npm run build`. The real profile
+ *  surface (ProfileDialogWithIdentity + PlayerLivingHistory) is mounted unchanged; only the
+ *  repository behind it is a fixture. */
+import React,{useEffect,useMemo,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
+import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
+import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
+import type {LivingHistory} from '../../src/domain/livingHistory';
+import '@fontsource/cinzel/500';
+import '@fontsource/cinzel/600';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '../../src/styles.css';
+import '../../src/aof-seal.css';
+import '../../src/stone-shell.css';
+import '../../src/stone-content.css';
+import '../../src/player-profile-refinement.css';
+import '../../src/relationship-chronicle.css';
+import '../../src/ruby-scrollbar.css';
+import {data,retainerByKey,visibleTo,type RevelationState,type Visible} from './model';
+import {RevelationPanel,Provenance as ProvenanceNote} from './RevelationPanel';
+import './silver-march.css';
+
+const params=new URLSearchParams(location.search);
+
+async function build(visible:Visible){
+  const base=new PreviewLeagueRepository();
+  await base.signIn();await base.requestMembership('Silver March','','K7M4Q9');await base.enterSeason();
+  const snapshot:LeagueSnapshot=await base.load();
+  const record=(r:{playerId:string;name:string;rating:number}):PlayerRecord=>({playerId:r.playerId,steamName:r.name,leagueAlias:r.name,
+    role:r.playerId==='silver-aldric'?'ADMIN':'PLAYER',currentPowerRating:r.rating,provisionalRating:r.playerId==='silver-hugh',leaguePoints:0,wins:0,losses:0});
+  const players=data.retainers.map(record);
+  const viewer=players.find(p=>p.playerId===visible.playerId)!;
+  const mine:LeagueSnapshot={...snapshot,viewer,players,emperor:players[0],standings:[],events:[],matches:[]};
+  let selected=visible.selectedIdentityId;
+  const history=():LivingHistory=>({version:'AOF_LIVING_HISTORY_PLAYER_V1',ownerPlayerId:visible.playerId,selectedIdentityId:selected,
+    identities:visible.identities,
+    personality:visible.revealed?{status:'REVEALED',sliders:visible.sliders as never}:{status:'VEILED'}});
+  const repository=Object.assign(base,{
+    load:async()=>structuredClone(mine),
+    currentAuthUid:()=>'silver-march-'+visible.playerId,
+    myLivingHistory:async()=>history(),
+    selectEarnedIdentity:async(id:string)=>{if(visible.identities.some(i=>i.id===id))selected=id;return history();}});
+  const profile:PlayerProfile={player:viewer,lifetime:{competition:null,recordsHeld:[]},
+    activeSeason:{leaguePoints:0,competition:{matchesPlayed:visible.career.battles,matchesWon:0,matchesLost:0},recordsHeld:[]},
+    achievements:visible.achievements,opponents:[],teammates:[]};
+  return {repository,snapshot:mine,profile};
+}
+
+function Preview(){
+  const [key,setKey]=useState(params.get('retainer')?.toUpperCase()??'E');
+  const [state,setState]=useState<RevelationState>(params.get('state')==='post'?'post':'pre');
+  const retainer=retainerByKey(key);
+  const visible=useMemo(()=>visibleTo(retainer,state),[retainer,state]);
+  const [ready,setReady]=useState<Awaited<ReturnType<typeof build>>|null>(null);
+  useEffect(()=>{let live=true;setReady(null);void build(visible).then(r=>{if(live)setReady(r);});return()=>{live=false;};},[visible]);
+  useEffect(()=>{const u=new URL(location.href);u.searchParams.set('retainer',key);u.searchParams.set('state',state);history.replaceState(null,'',u);},[key,state]);
+  const noop=()=>{};
+  return <div className="sm-page">
+    <header className="sm-banner" role="note"><strong>THE SILVER MARCH · FICTIONAL RETAINER PREVIEW</strong>
+      <span>Local witness only. Fictional league, no friends, no hosted service, no deployment or runtime activation. Not owner experience acceptance.</span></header>
+    <nav className="sm-controls" aria-label="Preview controls">
+      <div role="group" aria-label="Retainer">{data.retainers.map(r=>
+        <button key={r.key} type="button" aria-pressed={r.key===key} onClick={()=>setKey(r.key)}>{r.name}<small>{r.career.id} · {r.career.battles} Battles</small></button>)}</div>
+      <div role="group" aria-label="Grand Opening">
+        <button type="button" aria-pressed={state==='pre'} onClick={()=>setState('pre')}>Before the Grand Opening</button>
+        <button type="button" aria-pressed={state==='post'} onClick={()=>setState('post')}>After authorized (fictional) revelation</button></div>
+    </nav>
+    <ProvenanceNote visible={visible} state={state}/>
+    <main className="sm-stage">
+      <section className="modal sm-profile" aria-label="Retainer profile">
+        {ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false} repository={ready.repository}
+          openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop} navigate={noop}
+          data={ready.profile} summaryPlayer={ready.profile.player}/>:<p role="status">Preparing the fictional Retainer…</p>}
+      </section>
+      {visible.revealed&&<RevelationPanel visible={visible}/>}
+    </main>
+  </div>;
+}
+createRoot(document.getElementById('root')!).render(<Preview/>);

@@ -1,0 +1,1066 @@
+{
+ "version": "AOF_SILVER_MARCH_PREVIEW_1",
+ "provenanceKinds": {
+  "REAL_EVALUATOR_SYNTHETIC_HISTORY": "Accepted evaluator over disclosed synthetic post-binding history; proves semantics, not genuine source admission",
+  "PRESENTATION_ONLY": "Hand-authored fictional fixture; no evaluator produced it"
+ },
+ "noGenuineParticipantsRelabelled": true,
+ "retainers": [
+  {
+   "key": "A",
+   "playerId": "silver-aldric",
+   "name": "Emperor Aldric",
+   "rating": 1200,
+   "gold": 1000,
+   "career": {
+    "id": "C4",
+    "name": "Mature Empire",
+    "battles": 30
+   },
+   "evaluatedGames": 8,
+   "view": {
+    "coverage": {
+     "complete": true
+    },
+    "rows": [
+     {
+      "track": "BOND",
+      "direction": "OUTGOING",
+      "otherPlayerId": "silver-duncan",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     },
+     {
+      "track": "CHIVALRY",
+      "direction": null,
+      "otherPlayerId": null,
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 1,
+      "reasonCodes": []
+     },
+     {
+      "track": "RIVALRY",
+      "direction": "OUTGOING",
+      "otherPlayerId": "silver-duncan",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     }
+    ],
+    "pendingTracks": [
+     {
+      "track": "CRUELTY"
+     },
+     {
+      "track": "HOSTILITY"
+     }
+    ]
+   },
+   "presentationOnly": [
+    {
+     "track": "GALLANTRY",
+     "direction": null,
+     "otherPlayerId": null,
+     "stage": 4
+    },
+    {
+     "track": "RIVALRY",
+     "direction": "OUTGOING",
+     "otherPlayerId": "silver-duncan",
+     "stage": 3
+    }
+   ],
+   "identities": [
+    {
+     "id": "RETAINER",
+     "name": "Retainer",
+     "affinityBand": null
+    },
+    {
+     "id": "GOLD_CAVALRY_1",
+     "name": "Knight",
+     "affinityBand": "PRACTISED"
+    },
+    {
+     "id": "GOLD_CAVALRY_2",
+     "name": "Cavalier",
+     "affinityBand": "FAVOURED"
+    },
+    {
+     "id": "GOLD_CAVALRY_3",
+     "name": "Paladin",
+     "affinityBand": "FAVOURED"
+    },
+    {
+     "id": "INFANTRY_1",
+     "name": "Footman",
+     "affinityBand": "PRACTISED"
+    },
+    {
+     "id": "INFANTRY_2",
+     "name": "Man-at-Arms",
+     "affinityBand": "OCCASIONAL"
+    },
+    {
+     "id": "ECONOMY_1",
+     "name": "Settler",
+     "affinityBand": "PRACTISED"
+    },
+    {
+     "id": "ECONOMY_2",
+     "name": "Guildsman",
+     "affinityBand": "OCCASIONAL"
+    }
+   ],
+   "selectedIdentityId": "GOLD_CAVALRY_3",
+   "sliders": [
+    {
+     "axis": "PROSPEROUS_MILITARIST",
+     "labels": [
+      "Prosperous",
+      "Militarist"
+     ],
+     "status": "READY",
+     "value": 83,
+     "maturity": "MATURE",
+     "tendency": "STRONG_RIGHT",
+     "comparableBattles": 29,
+     "variable": false
+    },
+    {
+     "axis": "CAUTIOUS_DARING",
+     "labels": [
+      "Cautious",
+      "Daring"
+     ],
+     "status": "READY",
+     "value": 66,
+     "maturity": "MATURE",
+     "tendency": "LEANING_RIGHT",
+     "comparableBattles": 27,
+     "variable": false
+    },
+    {
+     "axis": "TRADITIONALIST_INNOVATOR",
+     "labels": [
+      "Traditionalist",
+      "Innovator"
+     ],
+     "status": "READY",
+     "value": 35,
+     "maturity": "ESTABLISHED",
+     "tendency": "LEANING_LEFT",
+     "comparableBattles": 24,
+     "variable": false
+    },
+    {
+     "axis": "SETTLER_EXPANSIONIST",
+     "labels": [
+      "Settler",
+      "Expansionist"
+     ],
+     "status": "READY",
+     "value": 70.5,
+     "maturity": "MATURE",
+     "tendency": "LEANING_RIGHT",
+     "comparableBattles": 28,
+     "variable": true
+    }
+   ],
+   "achievements": [
+    {
+     "awardId": "sm-a-1",
+     "name": "First Rivalry",
+     "description": "Established a recurring contest across recorded Battles."
+    },
+    {
+     "awardId": "sm-a-2",
+     "name": "Field Companion",
+     "description": "Recorded repeated qualified cooperative participation."
+    }
+   ],
+   "provenance": {
+    "relationshipsAndReputation": "REAL_EVALUATOR_SYNTHETIC_HISTORY",
+    "identity": "PRESENTATION_ONLY",
+    "personality": "PRESENTATION_ONLY",
+    "accomplishments": "PRESENTATION_ONLY"
+   }
+  },
+  {
+   "key": "B",
+   "playerId": "silver-baldwin",
+   "name": "Baldwin",
+   "rating": 1000,
+   "gold": 500,
+   "career": {
+    "id": "C1",
+    "name": "First Campaigns",
+    "battles": 3
+   },
+   "evaluatedGames": 3,
+   "view": {
+    "coverage": {
+     "complete": true
+    },
+    "rows": [
+     {
+      "track": "BOND",
+      "direction": "OUTGOING",
+      "otherPlayerId": "silver-cedric",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     },
+     {
+      "track": "CHIVALRY",
+      "direction": null,
+      "otherPlayerId": null,
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 0,
+      "reasonCodes": []
+     },
+     {
+      "track": "RIVALRY",
+      "direction": "OUTGOING",
+      "otherPlayerId": "silver-cedric",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     }
+    ],
+    "pendingTracks": [
+     {
+      "track": "CRUELTY"
+     },
+     {
+      "track": "HOSTILITY"
+     }
+    ]
+   },
+   "presentationOnly": [],
+   "identities": [
+    {
+     "id": "RETAINER",
+     "name": "Retainer",
+     "affinityBand": null
+    },
+    {
+     "id": "INFANTRY_1",
+     "name": "Footman",
+     "affinityBand": "OCCASIONAL"
+    }
+   ],
+   "selectedIdentityId": "RETAINER",
+   "sliders": [
+    {
+     "axis": "PROSPEROUS_MILITARIST",
+     "labels": [
+      "Prosperous",
+      "Militarist"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    },
+    {
+     "axis": "CAUTIOUS_DARING",
+     "labels": [
+      "Cautious",
+      "Daring"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    },
+    {
+     "axis": "TRADITIONALIST_INNOVATOR",
+     "labels": [
+      "Traditionalist",
+      "Innovator"
+     ],
+     "status": "CONTEXT_LIMITED",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 1,
+     "variable": false
+    },
+    {
+     "axis": "SETTLER_EXPANSIONIST",
+     "labels": [
+      "Settler",
+      "Expansionist"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    }
+   ],
+   "achievements": [
+    {
+     "awardId": "sm-b-1",
+     "name": "First Rivalry",
+     "description": "Challenged a superior opponent in a recorded Battle."
+    }
+   ],
+   "provenance": {
+    "relationshipsAndReputation": "REAL_EVALUATOR_SYNTHETIC_HISTORY",
+    "identity": "PRESENTATION_ONLY",
+    "personality": "PRESENTATION_ONLY",
+    "accomplishments": "PRESENTATION_ONLY"
+   }
+  },
+  {
+   "key": "C",
+   "playerId": "silver-cedric",
+   "name": "Cedric",
+   "rating": 1400,
+   "gold": 800,
+   "career": {
+    "id": "C2",
+    "name": "Emerging Empire",
+    "battles": 8
+   },
+   "evaluatedGames": 2,
+   "view": {
+    "coverage": {
+     "complete": false
+    },
+    "rows": [
+     {
+      "track": "BOND",
+      "direction": "INCOMING",
+      "otherPlayerId": "silver-baldwin",
+      "progression": "PENDING",
+      "stage": null,
+      "reasonCodes": [
+       "SOURCE_EVIDENCE_INCOMPLETE"
+      ]
+     },
+     {
+      "track": "RIVALRY",
+      "direction": "INCOMING",
+      "otherPlayerId": "silver-baldwin",
+      "progression": "PENDING",
+      "stage": null,
+      "reasonCodes": [
+       "SOURCE_EVIDENCE_INCOMPLETE"
+      ]
+     }
+    ],
+    "pendingTracks": [
+     {
+      "track": "CRUELTY"
+     },
+     {
+      "track": "HOSTILITY"
+     }
+    ]
+   },
+   "presentationOnly": [],
+   "identities": [
+    {
+     "id": "RETAINER",
+     "name": "Retainer",
+     "affinityBand": null
+    },
+    {
+     "id": "LEVIED_FORCES_1",
+     "name": "Conscript",
+     "affinityBand": "PRACTISED"
+    },
+    {
+     "id": "ARCHERS_1",
+     "name": "Bowman",
+     "affinityBand": "OCCASIONAL"
+    }
+   ],
+   "selectedIdentityId": "LEVIED_FORCES_1",
+   "sliders": [
+    {
+     "axis": "PROSPEROUS_MILITARIST",
+     "labels": [
+      "Prosperous",
+      "Militarist"
+     ],
+     "status": "READY",
+     "value": 38.5,
+     "maturity": "EARLY_TENDENCY",
+     "tendency": "LEANING_LEFT",
+     "comparableBattles": 5,
+     "variable": false
+    },
+    {
+     "axis": "CAUTIOUS_DARING",
+     "labels": [
+      "Cautious",
+      "Daring"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    },
+    {
+     "axis": "TRADITIONALIST_INNOVATOR",
+     "labels": [
+      "Traditionalist",
+      "Innovator"
+     ],
+     "status": "READY",
+     "value": 61,
+     "maturity": "EARLY_TENDENCY",
+     "tendency": "LEANING_RIGHT",
+     "comparableBattles": 5,
+     "variable": false
+    },
+    {
+     "axis": "SETTLER_EXPANSIONIST",
+     "labels": [
+      "Settler",
+      "Expansionist"
+     ],
+     "status": "CONTEXT_LIMITED",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 1,
+     "variable": false
+    }
+   ],
+   "achievements": [],
+   "provenance": {
+    "relationshipsAndReputation": "REAL_EVALUATOR_SYNTHETIC_HISTORY",
+    "identity": "PRESENTATION_ONLY",
+    "personality": "PRESENTATION_ONLY",
+    "accomplishments": "PRESENTATION_ONLY"
+   }
+  },
+  {
+   "key": "D",
+   "playerId": "silver-duncan",
+   "name": "Duncan",
+   "rating": 1100,
+   "gold": 600,
+   "career": {
+    "id": "C3",
+    "name": "Established Empire",
+    "battles": 16
+   },
+   "evaluatedGames": 8,
+   "view": {
+    "coverage": {
+     "complete": true
+    },
+    "rows": [
+     {
+      "track": "BOND",
+      "direction": "INCOMING",
+      "otherPlayerId": "silver-aldric",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     },
+     {
+      "track": "RIVALRY",
+      "direction": "INCOMING",
+      "otherPlayerId": "silver-aldric",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     }
+    ],
+    "pendingTracks": [
+     {
+      "track": "CRUELTY"
+     },
+     {
+      "track": "HOSTILITY"
+     }
+    ]
+   },
+   "presentationOnly": [],
+   "identities": [
+    {
+     "id": "RETAINER",
+     "name": "Retainer",
+     "affinityBand": null
+    },
+    {
+     "id": "GOLD_CAVALRY_1",
+     "name": "Knight",
+     "affinityBand": "FAVOURED"
+    },
+    {
+     "id": "GOLD_CAVALRY_2",
+     "name": "Cavalier",
+     "affinityBand": "PRACTISED"
+    },
+    {
+     "id": "INFANTRY_1",
+     "name": "Footman",
+     "affinityBand": "DORMANT"
+    }
+   ],
+   "selectedIdentityId": "GOLD_CAVALRY_2",
+   "sliders": [
+    {
+     "axis": "PROSPEROUS_MILITARIST",
+     "labels": [
+      "Prosperous",
+      "Militarist"
+     ],
+     "status": "READY",
+     "value": 72,
+     "maturity": "ESTABLISHED",
+     "tendency": "LEANING_RIGHT",
+     "comparableBattles": 14,
+     "variable": false
+    },
+    {
+     "axis": "CAUTIOUS_DARING",
+     "labels": [
+      "Cautious",
+      "Daring"
+     ],
+     "status": "READY",
+     "value": 55.5,
+     "maturity": "EMERGING",
+     "tendency": "MIXED",
+     "comparableBattles": 11,
+     "variable": false
+    },
+    {
+     "axis": "TRADITIONALIST_INNOVATOR",
+     "labels": [
+      "Traditionalist",
+      "Innovator"
+     ],
+     "status": "READY",
+     "value": 31,
+     "maturity": "ESTABLISHED",
+     "tendency": "LEANING_LEFT",
+     "comparableBattles": 14,
+     "variable": true
+    },
+    {
+     "axis": "SETTLER_EXPANSIONIST",
+     "labels": [
+      "Settler",
+      "Expansionist"
+     ],
+     "status": "READY",
+     "value": 64,
+     "maturity": "EMERGING",
+     "tendency": "LEANING_RIGHT",
+     "comparableBattles": 10,
+     "variable": false
+    }
+   ],
+   "achievements": [
+    {
+     "awardId": "sm-d-1",
+     "name": "First Rivalry",
+     "description": "Established a recurring contest across recorded Battles."
+    }
+   ],
+   "provenance": {
+    "relationshipsAndReputation": "REAL_EVALUATOR_SYNTHETIC_HISTORY",
+    "identity": "PRESENTATION_ONLY",
+    "personality": "PRESENTATION_ONLY",
+    "accomplishments": "PRESENTATION_ONLY"
+   }
+  },
+  {
+   "key": "E",
+   "playerId": "silver-edmund",
+   "name": "Edmund",
+   "rating": 1000,
+   "gold": 1000,
+   "career": {
+    "id": "C3",
+    "name": "Established Empire",
+    "battles": 16
+   },
+   "evaluatedGames": 6,
+   "view": {
+    "coverage": {
+     "complete": true
+    },
+    "rows": [
+     {
+      "track": "BOND",
+      "direction": "OUTGOING",
+      "otherPlayerId": "silver-frederic",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     },
+     {
+      "track": "CHIVALRY",
+      "direction": null,
+      "otherPlayerId": null,
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 1,
+      "reasonCodes": []
+     },
+     {
+      "track": "RIVALRY",
+      "direction": "OUTGOING",
+      "otherPlayerId": "silver-frederic",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     }
+    ],
+    "pendingTracks": [
+     {
+      "track": "CRUELTY"
+     },
+     {
+      "track": "HOSTILITY"
+     }
+    ]
+   },
+   "presentationOnly": [],
+   "identities": [
+    {
+     "id": "RETAINER",
+     "name": "Retainer",
+     "affinityBand": null
+    },
+    {
+     "id": "MONKS_1",
+     "name": "Friar",
+     "affinityBand": "PRACTISED"
+    },
+    {
+     "id": "MONKS_2",
+     "name": "Monk",
+     "affinityBand": "FAVOURED"
+    },
+    {
+     "id": "ECONOMY_1",
+     "name": "Settler",
+     "affinityBand": "OCCASIONAL"
+    }
+   ],
+   "selectedIdentityId": "MONKS_2",
+   "sliders": [
+    {
+     "axis": "PROSPEROUS_MILITARIST",
+     "labels": [
+      "Prosperous",
+      "Militarist"
+     ],
+     "status": "READY",
+     "value": 44,
+     "maturity": "ESTABLISHED",
+     "tendency": "MIXED",
+     "comparableBattles": 15,
+     "variable": false
+    },
+    {
+     "axis": "CAUTIOUS_DARING",
+     "labels": [
+      "Cautious",
+      "Daring"
+     ],
+     "status": "READY",
+     "value": 28,
+     "maturity": "ESTABLISHED",
+     "tendency": "LEANING_LEFT",
+     "comparableBattles": 15,
+     "variable": false
+    },
+    {
+     "axis": "TRADITIONALIST_INNOVATOR",
+     "labels": [
+      "Traditionalist",
+      "Innovator"
+     ],
+     "status": "READY",
+     "value": 49.5,
+     "maturity": "EMERGING",
+     "tendency": "MIXED",
+     "comparableBattles": 12,
+     "variable": false
+    },
+    {
+     "axis": "SETTLER_EXPANSIONIST",
+     "labels": [
+      "Settler",
+      "Expansionist"
+     ],
+     "status": "READY",
+     "value": 22,
+     "maturity": "EMERGING",
+     "tendency": "LEANING_LEFT",
+     "comparableBattles": 12,
+     "variable": false
+    }
+   ],
+   "achievements": [
+    {
+     "awardId": "sm-e-1",
+     "name": "Field Companion",
+     "description": "Recorded repeated qualified cooperative participation."
+    }
+   ],
+   "provenance": {
+    "relationshipsAndReputation": "REAL_EVALUATOR_SYNTHETIC_HISTORY",
+    "identity": "PRESENTATION_ONLY",
+    "personality": "PRESENTATION_ONLY",
+    "accomplishments": "PRESENTATION_ONLY"
+   }
+  },
+  {
+   "key": "F",
+   "playerId": "silver-frederic",
+   "name": "Frederic",
+   "rating": 900,
+   "gold": 300,
+   "career": {
+    "id": "C2",
+    "name": "Emerging Empire",
+    "battles": 8
+   },
+   "evaluatedGames": 6,
+   "view": {
+    "coverage": {
+     "complete": true
+    },
+    "rows": [
+     {
+      "track": "BOND",
+      "direction": "INCOMING",
+      "otherPlayerId": "silver-edmund",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     },
+     {
+      "track": "RIVALRY",
+      "direction": "INCOMING",
+      "otherPlayerId": "silver-edmund",
+      "progression": "PRIVATE_PREVIEW",
+      "stage": 2,
+      "reasonCodes": []
+     }
+    ],
+    "pendingTracks": [
+     {
+      "track": "CRUELTY"
+     },
+     {
+      "track": "HOSTILITY"
+     }
+    ]
+   },
+   "presentationOnly": [],
+   "identities": [
+    {
+     "id": "RETAINER",
+     "name": "Retainer",
+     "affinityBand": null
+    },
+    {
+     "id": "CAMELS_1",
+     "name": "Camel Rider",
+     "affinityBand": "PRACTISED"
+    }
+   ],
+   "selectedIdentityId": "CAMELS_1",
+   "sliders": [
+    {
+     "axis": "PROSPEROUS_MILITARIST",
+     "labels": [
+      "Prosperous",
+      "Militarist"
+     ],
+     "status": "READY",
+     "value": 58,
+     "maturity": "EARLY_TENDENCY",
+     "tendency": "LEANING_RIGHT",
+     "comparableBattles": 6,
+     "variable": false
+    },
+    {
+     "axis": "CAUTIOUS_DARING",
+     "labels": [
+      "Cautious",
+      "Daring"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    },
+    {
+     "axis": "TRADITIONALIST_INNOVATOR",
+     "labels": [
+      "Traditionalist",
+      "Innovator"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    },
+    {
+     "axis": "SETTLER_EXPANSIONIST",
+     "labels": [
+      "Settler",
+      "Expansionist"
+     ],
+     "status": "READY",
+     "value": 47,
+     "maturity": "EARLY_TENDENCY",
+     "tendency": "MIXED",
+     "comparableBattles": 6,
+     "variable": false
+    }
+   ],
+   "achievements": [],
+   "provenance": {
+    "relationshipsAndReputation": "REAL_EVALUATOR_SYNTHETIC_HISTORY",
+    "identity": "PRESENTATION_ONLY",
+    "personality": "PRESENTATION_ONLY",
+    "accomplishments": "PRESENTATION_ONLY"
+   }
+  },
+  {
+   "key": "G",
+   "playerId": "silver-geoffrey",
+   "name": "Geoffrey",
+   "rating": 1250,
+   "gold": 49,
+   "career": {
+    "id": "C2",
+    "name": "Emerging Empire",
+    "battles": 8
+   },
+   "evaluatedGames": 4,
+   "view": {
+    "coverage": {
+     "complete": false
+    },
+    "rows": [
+     {
+      "track": "BOND",
+      "direction": "OUTGOING",
+      "otherPlayerId": "silver-baldwin",
+      "progression": "UNAVAILABLE",
+      "stage": null,
+      "reasonCodes": [
+       "WORKER_TRANSPORT_UNAVAILABLE"
+      ]
+     },
+     {
+      "track": "CHIVALRY",
+      "direction": null,
+      "otherPlayerId": null,
+      "progression": "UNAVAILABLE",
+      "stage": null,
+      "reasonCodes": [
+       "WORKER_TRANSPORT_UNAVAILABLE"
+      ]
+     },
+     {
+      "track": "RIVALRY",
+      "direction": "OUTGOING",
+      "otherPlayerId": "silver-baldwin",
+      "progression": "UNAVAILABLE",
+      "stage": null,
+      "reasonCodes": [
+       "WORKER_TRANSPORT_UNAVAILABLE"
+      ]
+     }
+    ],
+    "pendingTracks": [
+     {
+      "track": "CRUELTY"
+     },
+     {
+      "track": "HOSTILITY"
+     }
+    ]
+   },
+   "presentationOnly": [],
+   "identities": [
+    {
+     "id": "RETAINER",
+     "name": "Retainer",
+     "affinityBand": null
+    },
+    {
+     "id": "SIEGE_1",
+     "name": "Sapper",
+     "affinityBand": "OCCASIONAL"
+    }
+   ],
+   "selectedIdentityId": "RETAINER",
+   "sliders": [
+    {
+     "axis": "PROSPEROUS_MILITARIST",
+     "labels": [
+      "Prosperous",
+      "Militarist"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    },
+    {
+     "axis": "CAUTIOUS_DARING",
+     "labels": [
+      "Cautious",
+      "Daring"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    },
+    {
+     "axis": "TRADITIONALIST_INNOVATOR",
+     "labels": [
+      "Traditionalist",
+      "Innovator"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 2,
+     "variable": false
+    },
+    {
+     "axis": "SETTLER_EXPANSIONIST",
+     "labels": [
+      "Settler",
+      "Expansionist"
+     ],
+     "status": "CONTEXT_LIMITED",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 1,
+     "variable": false
+    }
+   ],
+   "achievements": [],
+   "provenance": {
+    "relationshipsAndReputation": "REAL_EVALUATOR_SYNTHETIC_HISTORY",
+    "identity": "PRESENTATION_ONLY",
+    "personality": "PRESENTATION_ONLY",
+    "accomplishments": "PRESENTATION_ONLY"
+   }
+  },
+  {
+   "key": "H",
+   "playerId": "silver-hugh",
+   "name": "Hugh",
+   "rating": 1000,
+   "gold": 0,
+   "career": {
+    "id": "C0",
+    "name": "New Empire",
+    "battles": 0
+   },
+   "evaluatedGames": 0,
+   "view": null,
+   "presentationOnly": [],
+   "identities": [
+    {
+     "id": "RETAINER",
+     "name": "Retainer",
+     "affinityBand": null
+    }
+   ],
+   "selectedIdentityId": "RETAINER",
+   "sliders": [
+    {
+     "axis": "PROSPEROUS_MILITARIST",
+     "labels": [
+      "Prosperous",
+      "Militarist"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 0,
+     "variable": false
+    },
+    {
+     "axis": "CAUTIOUS_DARING",
+     "labels": [
+      "Cautious",
+      "Daring"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 0,
+     "variable": false
+    },
+    {
+     "axis": "TRADITIONALIST_INNOVATOR",
+     "labels": [
+      "Traditionalist",
+      "Innovator"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 0,
+     "variable": false
+    },
+    {
+     "axis": "SETTLER_EXPANSIONIST",
+     "labels": [
+      "Settler",
+      "Expansionist"
+     ],
+     "status": "DEVELOPING",
+     "value": null,
+     "maturity": "DEVELOPING",
+     "tendency": null,
+     "comparableBattles": 0,
+     "variable": false
+    }
+   ],
+   "achievements": [],
+   "provenance": {
+    "relationshipsAndReputation": "PRESENTATION_ONLY",
+    "identity": "PRESENTATION_ONLY",
+    "personality": "PRESENTATION_ONLY",
+    "accomplishments": "PRESENTATION_ONLY"
+   }
+  }
+ ]
+}
