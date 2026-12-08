@@ -28,6 +28,7 @@ The six Living History feature specifications are owner-approved. The 6 December
 | [12 War Room](design/12-war-room.md) | Grand Opening, qualification, challenges and fee lifecycle |
 | [13 UI/UX](design/13-ui-ux.md) | Shared interaction and visual identity |
 | [14 Achievements, Awards & Honours](design/14-achievements-awards-honours.md) | Final catalogue, witness rules and qualification |
+| [14 Recognition & Ceremonial Identity — creative companion](design/14-recognition-ceremonial-identity.md) | Owner-approved artwork direction, mastery shields, imperial medallions, trophies, shared ceremony and experiential acceptance; no functional policy change |
 
 ## Authority and maintenance
 Latest explicit owner decisions govern product design. Existing detailed contracts govern precise approved mechanics. Configuration controls numerical values; this package's proposal snapshots are not a second numeric authority. Code describes current implementation, not automatic design approval. Deployment, activation and owner E2E are distinct. A contradiction or unsupported rule remains unresolved, not silently harmonized.
