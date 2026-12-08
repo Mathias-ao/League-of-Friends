@@ -911,17 +911,17 @@ Do not automatically inherit numerical authorization from general Statistics ava
 
 ## 18. Player profile and interaction
 
-The Player tab of the website is the primary home of Personality and earned identity.
+The pre-opening Players gallery is the primary home of earned identity; after authorized opening, the Living War Room replaces that navigation destination and provides access to revealed Retainer profiles. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md).
 
 Do not introduce a separate main navigation tab.
 
 ### 18.1 Principal profile elements
 
 - Selected Retainer portrait and earned identity.
-- Four independent Personality sliders.
+- Four independent, read-only Personality sliders after authorized revelation only.
 - Access to the identity collection.
 
-The portrait and four sliders constitute the principal visual expression of Personality.
+The selected portrait, name and earned identity dominate the warm wood and aged-gold personal profile. After revelation, Personality occupies approximately 40% of the combined Personality/Reputation composition and Reputation 60%. Before revelation, Personality, Reputation and Relationships are absent, including empty placeholders and progression teasers.
 
 The eleven traditions do not need to occupy permanent space on the profile.
 
