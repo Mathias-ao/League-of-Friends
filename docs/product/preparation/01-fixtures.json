@@ -1,0 +1,998 @@
+{
+  "schema": "AOF_PREPARATION_P01_FIXTURES_1",
+  "status": "DOCUMENTATION_ONLY_SYNTHETIC_ORACLES",
+  "authority": [
+    "../design/09-reputation.md",
+    "../design/10-relationships.md"
+  ],
+  "baseline": "f7e018b0f94c626e58409ee9dc5cbfb62e9fd681",
+  "notes": [
+    "Not a runtime configuration or a repository test-runner schema. Adapt at the existing source-qualified evaluator boundary.",
+    "States are [stage,upBank,downBank]; counts are [A-to-B,B-to-A]. All ordinary movement inputs are already cap-allocated except allocation fixtures.",
+    "Source-qualified, historically ordered distinct deeds assumed unless expressly testing pending, overlap or corrections. No genuine recording proof."
+  ],
+  "approved": {
+    "reputation": {
+      "tracks": [
+        "GALLANTRY",
+        "CRUELTY",
+        "CHIVALRY"
+      ],
+      "grades": [
+        1,
+        2,
+        3
+      ],
+      "thresholds": [
+        4,
+        10,
+        22,
+        42,
+        70
+      ],
+      "increments": [
+        4,
+        6,
+        12,
+        20,
+        28
+      ],
+      "maxStage": 5,
+      "careerMax": null,
+      "deedMax": 3,
+      "battleCap": 3,
+      "eventCap": 5,
+      "voluntaryContestLimitPerOpponentEvent": 1,
+      "regression": false,
+      "seasonReset": false
+    },
+    "relationship": {
+      "ordinaryMaxStage": 4,
+      "legendaryStage": 5,
+      "grades": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "RIVALRY": {
+        "up": [
+          1,
+          2,
+          4,
+          10
+        ],
+        "down": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "reciprocity": {
+          "3": 3,
+          "4": 6
+        },
+        "strengthenCap": 3,
+        "weakenCap": 1,
+        "protectedRegressionStage": 3
+      },
+      "HOSTILITY": {
+        "up": [
+          1,
+          2,
+          5,
+          12
+        ],
+        "down": [
+          1,
+          2,
+          2,
+          3,
+          4
+        ],
+        "reciprocity": {
+          "3": 2,
+          "4": 5
+        },
+        "strengthenCap": 3,
+        "weakenCap": 3
+      },
+      "BOND": {
+        "up": [
+          1,
+          2,
+          4,
+          10
+        ],
+        "down": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "reciprocity": {
+          "3": 3,
+          "4": 6
+        },
+        "strengthenCap": 3,
+        "weakenCap": 3
+      },
+      "eventContributionLimitPerBattleDirectionTrack": 1,
+      "reciprocityLimitPerEventDirectionTrack": 1,
+      "streakWins": 3,
+      "renewalPriorEvents": 1,
+      "dormancyNonContactEvents": 2,
+      "treacheryConsumption": 2,
+      "calendarDecay": false,
+      "carryForwardCappedUnits": false
+    },
+    "familyGrades": {
+      "G1": [
+        1,
+        2
+      ],
+      "G2": [
+        1,
+        2,
+        3
+      ],
+      "C1": [
+        1,
+        2
+      ],
+      "C2": [
+        2,
+        3
+      ],
+      "CH1": [
+        1,
+        2,
+        3
+      ],
+      "CH2": [
+        1
+      ],
+      "R1": [
+        0.5,
+        1
+      ],
+      "R2": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "R3": [
+        0.5
+      ],
+      "R4": [
+        0.5,
+        1
+      ],
+      "H1": [
+        1,
+        2,
+        3
+      ],
+      "H2": [
+        0.5
+      ],
+      "H3": [
+        0.5,
+        1,
+        2
+      ],
+      "B1": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "B2": [
+        0.5,
+        1,
+        2,
+        3
+      ],
+      "B3": [
+        1
+      ],
+      "B4": [
+        1,
+        2,
+        3
+      ]
+    },
+    "weakeningFamilies": [
+      "R4",
+      "H3",
+      "B4"
+    ]
+  },
+  "candidate": {
+    "priorThreatMs": 90000,
+    "sustainedPressureMs": 60000,
+    "renewedSeparationMs": 120000,
+    "concentrationMin": 0.7,
+    "coverageMin": 0.8,
+    "episodesMin": 2,
+    "meaningfulAlternativesMin": 1,
+    "admitted": false
+  },
+  "reputationThresholds": [
+    {
+      "caseId": "REP-01",
+      "prior": 3,
+      "credit": 1,
+      "expected": {
+        "total": 4,
+        "stage": 1
+      }
+    },
+    {
+      "caseId": "REP-02",
+      "prior": 9,
+      "credit": 1,
+      "expected": {
+        "total": 10,
+        "stage": 2
+      }
+    },
+    {
+      "caseId": "REP-02",
+      "prior": 21,
+      "credit": 1,
+      "expected": {
+        "total": 22,
+        "stage": 3
+      }
+    },
+    {
+      "caseId": "REP-02",
+      "prior": 41,
+      "credit": 1,
+      "expected": {
+        "total": 42,
+        "stage": 4
+      }
+    },
+    {
+      "caseId": "REP-02",
+      "prior": 69,
+      "credit": 1,
+      "expected": {
+        "total": 70,
+        "stage": 5
+      }
+    },
+    {
+      "caseId": "REP-03",
+      "prior": 70,
+      "credit": 3,
+      "expected": {
+        "total": 73,
+        "stage": 5
+      }
+    }
+  ],
+  "reputationAllocations": [
+    {
+      "caseId": "REP-04",
+      "deeds": [
+        {
+          "id": "d1",
+          "battle": "b1",
+          "event": "e1",
+          "grade": 2
+        },
+        {
+          "id": "d2",
+          "battle": "b1",
+          "event": "e1",
+          "grade": 2
+        }
+      ],
+      "expectedCredits": [
+        2,
+        1
+      ]
+    },
+    {
+      "caseId": "REP-05",
+      "deeds": [
+        {
+          "id": "d1",
+          "battle": "b1",
+          "event": "e1",
+          "grade": 3
+        },
+        {
+          "id": "d2",
+          "battle": "b2",
+          "event": "e1",
+          "grade": 3
+        },
+        {
+          "id": "d3",
+          "battle": "b3",
+          "event": "e1",
+          "grade": 3
+        }
+      ],
+      "expectedCredits": [
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "caseId": "REP-16",
+      "prior": 8,
+      "deeds": [
+        {
+          "id": "d1",
+          "battle": "b1",
+          "event": "e1",
+          "family": "G1",
+          "grade": 1
+        },
+        {
+          "id": "d2",
+          "battle": "b1",
+          "event": "e1",
+          "family": "G2",
+          "grade": 2
+        },
+        {
+          "id": "d3",
+          "battle": "b2",
+          "event": "e1",
+          "family": "G1",
+          "grade": 2
+        },
+        {
+          "id": "d4",
+          "battle": "b3",
+          "event": "e1",
+          "family": "G2",
+          "grade": 3
+        }
+      ],
+      "expectedCredits": [
+        1,
+        2,
+        2,
+        0
+      ],
+      "expectedTotal": 13,
+      "expectedStage": 2,
+      "correction": {
+        "withdraw": [
+          "d2"
+        ],
+        "expectedCredits": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "expectedTotal": 13,
+        "expectedStage": 2
+      }
+    }
+  ],
+  "relationshipMovements": [
+    {
+      "caseId": "REL-01",
+      "track": "RIVALRY",
+      "initial": [
+        0,
+        0,
+        0
+      ],
+      "effect": "STRENGTHEN",
+      "units": 0.5,
+      "reciprocity": [
+        0,
+        0
+      ],
+      "acknowledged": false,
+      "expected": [
+        0,
+        0.5,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-02",
+      "track": "RIVALRY",
+      "initial": [
+        0,
+        0.5,
+        0
+      ],
+      "effect": "STRENGTHEN",
+      "units": 0.5,
+      "reciprocity": [
+        0,
+        0
+      ],
+      "acknowledged": false,
+      "expected": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-03",
+      "track": "BOND",
+      "initial": [
+        0,
+        0,
+        0
+      ],
+      "effect": "STRENGTHEN",
+      "units": 3,
+      "reciprocity": [
+        1,
+        0
+      ],
+      "acknowledged": false,
+      "expected": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-04",
+      "track": "RIVALRY",
+      "initial": [
+        2,
+        3,
+        0
+      ],
+      "effect": "STRENGTHEN",
+      "units": 2,
+      "reciprocity": [
+        3,
+        2
+      ],
+      "acknowledged": false,
+      "expected": [
+        2,
+        5,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-05",
+      "track": "RIVALRY",
+      "initial": [
+        2,
+        5,
+        0
+      ],
+      "effect": "RECIPROCITY",
+      "units": 0,
+      "reciprocity": [
+        3,
+        3
+      ],
+      "acknowledged": false,
+      "expected": [
+        3,
+        1,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-06",
+      "track": "HOSTILITY",
+      "initial": [
+        2,
+        4,
+        0
+      ],
+      "effect": "STRENGTHEN",
+      "units": 1,
+      "reciprocity": [
+        2,
+        2
+      ],
+      "acknowledged": false,
+      "expected": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-07",
+      "track": "RIVALRY",
+      "initial": [
+        3,
+        9,
+        0
+      ],
+      "effect": "STRENGTHEN",
+      "units": 3,
+      "reciprocity": [
+        6,
+        6
+      ],
+      "acknowledged": false,
+      "expected": [
+        4,
+        2,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-08",
+      "track": "RIVALRY",
+      "initial": [
+        4,
+        2,
+        0
+      ],
+      "effect": "STRENGTHEN",
+      "units": 3,
+      "reciprocity": [
+        6,
+        6
+      ],
+      "acknowledged": false,
+      "expected": [
+        4,
+        2,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-09",
+      "track": "HOSTILITY",
+      "initial": [
+        3,
+        1,
+        0
+      ],
+      "effect": "WEAKEN",
+      "units": 2,
+      "reciprocity": [
+        2,
+        2
+      ],
+      "acknowledged": false,
+      "expected": [
+        3,
+        0,
+        1
+      ]
+    },
+    {
+      "caseId": "REL-10",
+      "track": "HOSTILITY",
+      "initial": [
+        3,
+        0,
+        1
+      ],
+      "effect": "WEAKEN",
+      "units": 1,
+      "reciprocity": [
+        2,
+        2
+      ],
+      "acknowledged": false,
+      "expected": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-11",
+      "track": "RIVALRY",
+      "initial": [
+        3,
+        0,
+        3
+      ],
+      "effect": "WEAKEN",
+      "units": 1,
+      "reciprocity": [
+        3,
+        3
+      ],
+      "acknowledged": false,
+      "expected": [
+        3,
+        0,
+        4
+      ]
+    },
+    {
+      "caseId": "REL-12",
+      "track": "RIVALRY",
+      "initial": [
+        3,
+        0,
+        4
+      ],
+      "effect": "ACKNOWLEDGMENT",
+      "units": 0,
+      "reciprocity": [
+        3,
+        3
+      ],
+      "acknowledged": true,
+      "expected": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-13",
+      "track": "BOND",
+      "initial": [
+        0,
+        0,
+        0
+      ],
+      "effect": "WEAKEN",
+      "units": 3,
+      "reciprocity": [
+        0,
+        0
+      ],
+      "acknowledged": false,
+      "expected": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "caseId": "REL-14",
+      "track": "BOND",
+      "initial": [
+        4,
+        0,
+        0
+      ],
+      "effect": "STRENGTHEN",
+      "units": 3,
+      "reciprocity": [
+        6,
+        6
+      ],
+      "acknowledged": false,
+      "expected": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "caseId": "EX-10",
+      "track": "HOSTILITY",
+      "initial": [
+        5,
+        0,
+        3
+      ],
+      "effect": "WEAKEN",
+      "units": 1,
+      "reciprocity": [
+        0,
+        0
+      ],
+      "acknowledged": false,
+      "expected": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "caseId": "TERMINAL-OFFSET",
+      "track": "RIVALRY",
+      "initial": [
+        4,
+        0,
+        1
+      ],
+      "effect": "STRENGTHEN",
+      "units": 3,
+      "reciprocity": [
+        6,
+        6
+      ],
+      "acknowledged": false,
+      "expected": [
+        4,
+        0,
+        0
+      ]
+    }
+  ],
+  "relationshipSequences": [
+    {
+      "caseId": "REL-15",
+      "track": "RIVALRY",
+      "eventCredits": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "independentActorCredits": [
+        0,
+        0
+      ],
+      "expected": [
+        2,
+        1,
+        0
+      ]
+    },
+    {
+      "caseId": "ASYMMETRIC-RIVALRY",
+      "track": "RIVALRY",
+      "events": [
+        {
+          "A": 2,
+          "B": 1
+        },
+        {
+          "A": 2,
+          "B": 2
+        },
+        {
+          "A": 2,
+          "B": 2
+        },
+        {
+          "A": 1,
+          "B": 2
+        }
+      ],
+      "independentCreditEachDirectionEachEvent": true,
+      "expectedStages": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "caseId": "DELAYED-RECIPROCITY",
+      "track": "RIVALRY",
+      "initialA": [
+        2,
+        4,
+        0
+      ],
+      "initialB": [
+        2,
+        0,
+        0
+      ],
+      "initialCredits": [
+        4,
+        2
+      ],
+      "newBMovement": 1,
+      "newBCredit": 1,
+      "expectedA": [
+        3,
+        0,
+        0
+      ],
+      "expectedB": [
+        2,
+        1,
+        0
+      ],
+      "expectedCredits": [
+        4,
+        3
+      ]
+    },
+    {
+      "caseId": "DIR-07",
+      "track": "RIVALRY",
+      "sameEventRequested": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "expectedAllocated": [
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "caseId": "DIR-08",
+      "track": "BOND",
+      "sameEventRequestedByDirection": [
+        3,
+        3
+      ],
+      "expectedAllocated": [
+        3,
+        3
+      ]
+    },
+    {
+      "caseId": "DIR-09",
+      "track": "HOSTILITY",
+      "sameEventRequestedStrengthen": 3,
+      "sameEventRequestedWeaken": 3,
+      "expectedAllocatedStrengthen": 3,
+      "expectedAllocatedWeaken": 3
+    }
+  ],
+  "treachery": {
+    "stageMap": [
+      3,
+      3,
+      3,
+      4,
+      5,
+      5
+    ],
+    "consumptionFixtures": [
+      {
+        "incidents": 0,
+        "reserved": 0,
+        "ordinaryCapacity": 3
+      },
+      {
+        "incidents": 1,
+        "reserved": 2,
+        "ordinaryCapacity": 1
+      },
+      {
+        "incidents": 2,
+        "reserved": 3,
+        "ordinaryCapacity": 0
+      },
+      {
+        "incidents": 3,
+        "reserved": 3,
+        "ordinaryCapacity": 0
+      }
+    ],
+    "cases": [
+      {
+        "caseId": "EX-06",
+        "initial": 0,
+        "strictIncidents": 3,
+        "sameEvent": true,
+        "expectedStages": [
+          3,
+          4,
+          5
+        ],
+        "expectedConsumption": [
+          2,
+          1,
+          0
+        ]
+      },
+      {
+        "caseId": "EX-08",
+        "initial": 0,
+        "ordinaryRequested": 2,
+        "strictIncidents": 1,
+        "sameEvent": true,
+        "ordinaryBeforeStrict": true,
+        "expectedOrdinaryAllocated": 1,
+        "expectedStages": [
+          1,
+          3
+        ],
+        "correction": {
+          "withdrawStrict": true,
+          "expectedOrdinaryAllocated": 2,
+          "expectedStage": 1,
+          "expectedUpBank": 1
+        }
+      }
+    ]
+  },
+  "sourceCandidates": {
+    "priorThreat": [
+      {
+        "deltaMs": 89000,
+        "expected": "WITHIN"
+      },
+      {
+        "deltaMs": 90000,
+        "expected": "WITHIN"
+      },
+      {
+        "deltaMs": 91000,
+        "expected": "OUTSIDE"
+      },
+      {
+        "deltaMs": -1,
+        "expected": "NOT_PRIOR"
+      },
+      {
+        "deltaMs": 0,
+        "orderKnown": false,
+        "expected": "PENDING_IF_CONSEQUENTIAL"
+      }
+    ],
+    "concentration": [
+      {
+        "observed": 1000,
+        "attributed": 800,
+        "target": 560,
+        "episodes": 2,
+        "alternatives": 1,
+        "expected": "PASS_CONTEXT_ONLY"
+      },
+      {
+        "observed": 1000,
+        "attributed": 800,
+        "target": 559,
+        "episodes": 2,
+        "alternatives": 1,
+        "expected": "FAIL"
+      },
+      {
+        "observed": 1000,
+        "attributed": 799,
+        "target": 600,
+        "episodes": 2,
+        "alternatives": 1,
+        "expected": "INSUFFICIENT_COVERAGE"
+      },
+      {
+        "observed": 1000,
+        "attributed": 1000,
+        "target": 900,
+        "episodes": 2,
+        "alternatives": 0,
+        "expected": "FAIL"
+      },
+      {
+        "observed": 1000,
+        "attributed": 1000,
+        "target": 900,
+        "episodes": 1,
+        "alternatives": 1,
+        "expected": "FAIL"
+      },
+      {
+        "observed": 1000,
+        "attributed": 0,
+        "target": 0,
+        "episodes": 2,
+        "alternatives": 1,
+        "expected": "UNAVAILABLE"
+      }
+    ]
+  }
+}

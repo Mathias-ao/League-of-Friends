@@ -1,0 +1,734 @@
+{
+  "status": "PREPARATION_ONLY_NOT_RUN",
+  "officialCareerEligible": false,
+  "environment": "isolated emulator only for fictional data; hosted tests separately authorized",
+  "manual": {
+    "players": [
+      "A",
+      "B"
+    ],
+    "minimumNewBattles": 3,
+    "events": [
+      {
+        "id": "M01",
+        "event": "I",
+        "type": "semi-open warmup",
+        "format": "standard land 1v1"
+      },
+      {
+        "id": "M02",
+        "event": "I",
+        "type": "main",
+        "format": "standard land 1v1"
+      },
+      {
+        "id": "M03",
+        "event": "II",
+        "type": "main; warmup disabled",
+        "format": "standard land 1v1"
+      }
+    ],
+    "optional": [
+      "M04",
+      "M05"
+    ],
+    "ownerSurpriseConstraint": true
+  },
+  "league": {
+    "name": "The Silver March",
+    "retainers": [
+      {
+        "id": "A",
+        "name": "Emperor Aldric",
+        "rating": 1200,
+        "gold": 1000,
+        "provisional": false,
+        "role": "administrator/competitor"
+      },
+      {
+        "id": "B",
+        "name": "Baldwin",
+        "rating": 1000,
+        "gold": 500,
+        "provisional": false,
+        "role": "underdog/challenger"
+      },
+      {
+        "id": "C",
+        "name": "Cedric",
+        "rating": 1400,
+        "gold": 800,
+        "provisional": false,
+        "role": "superior opponent"
+      },
+      {
+        "id": "D",
+        "name": "Duncan",
+        "rating": 1100,
+        "gold": 600,
+        "provisional": false,
+        "role": "reciprocal rival"
+      },
+      {
+        "id": "E",
+        "name": "Edmund",
+        "rating": 1000,
+        "gold": 1000,
+        "provisional": false,
+        "role": "established ally"
+      },
+      {
+        "id": "F",
+        "name": "Frederic",
+        "rating": 900,
+        "gold": 300,
+        "provisional": false,
+        "role": "assistance beneficiary"
+      },
+      {
+        "id": "G",
+        "name": "Geoffrey",
+        "rating": 1250,
+        "gold": 49,
+        "provisional": false,
+        "role": "insufficient funds"
+      },
+      {
+        "id": "H",
+        "name": "Hugh",
+        "rating": 1000,
+        "gold": 0,
+        "provisional": true,
+        "role": "new provisional"
+      }
+    ],
+    "authorizationIdentities": [
+      "outsider",
+      "signed-out client",
+      "suspended Retainer",
+      "wrong linked Retainer"
+    ],
+    "formats": {
+      "2v2": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "C",
+          "D"
+        ]
+      ],
+      "3v3": [
+        [
+          "A",
+          "B",
+          "C"
+        ],
+        [
+          "D",
+          "E",
+          "F"
+        ]
+      ],
+      "4v4": [
+        [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        [
+          "E",
+          "F",
+          "G",
+          "H"
+        ]
+      ],
+      "ordinary FFA": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "FFA Diplomacy": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "2v3": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "C",
+          "D",
+          "E"
+        ]
+      ]
+    },
+    "careers": [
+      {
+        "id": "C0",
+        "name": "New Empire",
+        "battles": 0,
+        "guaranteedProgression": false
+      },
+      {
+        "id": "C1",
+        "name": "First Campaigns",
+        "battles": 3,
+        "guaranteedProgression": false
+      },
+      {
+        "id": "C2",
+        "name": "Emerging Careers",
+        "battles": 8,
+        "guaranteedProgression": false
+      },
+      {
+        "id": "C3",
+        "name": "Established Retainers",
+        "battles": 16,
+        "guaranteedProgression": false
+      },
+      {
+        "id": "C4",
+        "name": "Mature Empire",
+        "battles": 30,
+        "guaranteedProgression": false
+      },
+      {
+        "id": "C5",
+        "name": "Legendary Careers",
+        "battles": 60,
+        "guaranteedProgression": false
+      }
+    ],
+    "fixtureModes": [
+      "derived synthetic canonical histories through real evaluators",
+      "presentation-only authorized read models"
+    ]
+  },
+  "recordings": [
+    {
+      "fixtureId": "REC-FILE-001",
+      "originalFilename": "1v1.aoe2record",
+      "path": "replay-fixtures/1v1.aoe2record",
+      "purpose": "ordinary duel baseline",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-002",
+      "originalFilename": "1v1_1.aoe2record",
+      "path": "replay-fixtures/1v1_1.aoe2record",
+      "purpose": "alternative duel/source comparison",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-003",
+      "originalFilename": "1v1_2.aoe2record",
+      "path": "replay-fixtures/1v1_2.aoe2record",
+      "purpose": "alternative duel or duplicate POV investigation",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-004",
+      "originalFilename": "2v2.aoe2record",
+      "path": "replay-fixtures/2v2.aoe2record",
+      "purpose": "fixed-team identity and assistance",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-005",
+      "originalFilename": "3v3.aoe2record",
+      "path": "replay-fixtures/3v3.aoe2record",
+      "purpose": "team aggregation and attribution",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-006",
+      "originalFilename": "4v4.aoe2record",
+      "path": "replay-fixtures/4v4.aoe2record",
+      "purpose": "eight-player processing and participation",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-007",
+      "originalFilename": "FFA_diplo.aoe2record",
+      "path": "replay-fixtures/FFA_diplo.aoe2record",
+      "purpose": "dynamic diplomacy and result authority",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-008",
+      "originalFilename": "Multiple-team.aoe2record",
+      "path": "replay-fixtures/Multiple-team.aoe2record",
+      "purpose": "multiple-team topology",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-009",
+      "originalFilename": "nomad.aoe2record",
+      "path": "replay-fixtures/nomad.aoe2record",
+      "purpose": "nonstandard start exclusions",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-010",
+      "originalFilename": "water.aoe2record",
+      "path": "replay-fixtures/water.aoe2record",
+      "purpose": "naval context/exclusions",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-011",
+      "originalFilename": "aof-test-game-1.aoe2record",
+      "path": "replay-fixtures/aof-test-game-1.aoe2record",
+      "purpose": "AoF regression",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-012",
+      "originalFilename": "aof-test-game-2.aoe2record",
+      "path": "replay-fixtures/aof-test-game-2.aoe2record",
+      "purpose": "AoF regression",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-013",
+      "originalFilename": "aof-test-game-3.aoe2record",
+      "path": "replay-fixtures/aof-test-game-3.aoe2record",
+      "purpose": "AoF regression",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-014",
+      "originalFilename": "townbell-ffa-save68.aoe2record",
+      "path": "replay-fixtures/townbell-ffa-save68.aoe2record",
+      "purpose": "FFA and version-specific parser evidence",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    },
+    {
+      "fixtureId": "REC-FILE-015",
+      "originalFilename": "upstream-duel-save66.6.aoe2record",
+      "path": "replay-fixtures/upstream-duel-save66.6.aoe2record",
+      "purpose": "duel and version-specific parser evidence",
+      "sha256": null,
+      "gameBuild": null,
+      "saveVersion": null,
+      "format": null,
+      "canonicalEncounterId": null,
+      "participantSlots": [],
+      "knownOutcome": null,
+      "qualifiedMeasurements": [],
+      "unsupportedMeasurements": [],
+      "sourceRevision": null,
+      "officialCareerEligible": false
+    }
+  ],
+  "oracles": {
+    "personality": {
+      "scores": [
+        20,
+        40,
+        60,
+        80,
+        100
+      ],
+      "careerMedian": 60,
+      "recentMedian": 80,
+      "final": 65,
+      "multiGameScores": [
+        20,
+        80
+      ],
+      "multiGameExpected": 50,
+      "traditionThresholds": [
+        3,
+        10,
+        25
+      ]
+    },
+    "reputation": {
+      "thresholds": [
+        4,
+        10,
+        22,
+        42,
+        70
+      ],
+      "grade": [
+        1,
+        2,
+        3
+      ],
+      "deedCap": 3,
+      "battleCap": 3,
+      "eventCap": 5,
+      "correction": {
+        "before": 42,
+        "after": 41,
+        "expectedStage": 3
+      }
+    },
+    "relationships": {
+      "transitions": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          4,
+          5,
+          4
+        ],
+        [
+          10,
+          12,
+          10
+        ]
+      ],
+      "trackOrder": [
+        "Rivalry",
+        "Hostility",
+        "Bond"
+      ],
+      "reciprocityEachDirection": {
+        "III": [
+          3,
+          2,
+          3
+        ],
+        "IV": [
+          6,
+          5,
+          6
+        ]
+      },
+      "rivalryExample": {
+        "AtoB": [
+          2,
+          2,
+          2,
+          1
+        ],
+        "BtoA": [
+          1,
+          2,
+          2,
+          2
+        ],
+        "minIndependentEventsEachDirection": 3,
+        "expectedStage": 3
+      }
+    },
+    "warRoom": {
+      "initialGold": 500,
+      "feeExamples": [
+        50,
+        100,
+        150,
+        200
+      ],
+      "example100": {
+        "initial": [
+          500,
+          0,
+          0
+        ],
+        "reserved": [
+          400,
+          100,
+          0
+        ],
+        "spent": [
+          400,
+          0,
+          100
+        ],
+        "released": [
+          500,
+          0,
+          0
+        ]
+      },
+      "amountOrder": [
+        "available",
+        "reserved",
+        "spent"
+      ],
+      "challenges": [
+        {
+          "name": "The Upset",
+          "eligibility": "Issuer Rivalry III+; established stronger counterpart; no prior defeat minimum",
+          "issuerFee": 50,
+          "payers": "issuer only",
+          "format": "1v1"
+        },
+        {
+          "name": "Formal Duel",
+          "eligibility": "Issuer Rivalry III+",
+          "issuerFee": 60,
+          "payers": "issuer only",
+          "format": "1v1"
+        },
+        {
+          "name": "Grievance",
+          "eligibility": "Issuer directed Hostility III+",
+          "issuerFee": 60,
+          "payers": "issuer only",
+          "format": "1v1"
+        },
+        {
+          "name": "Feud",
+          "eligibility": "Both Hostility III+ and independent mutual Feud gate",
+          "issuerFee": 100,
+          "payers": "issuer only",
+          "format": "best-of-three 1v1"
+        },
+        {
+          "name": "Trial of Supremacy",
+          "eligibility": "Reciprocal Nemesis IV+ independently qualified",
+          "issuerFee": 100,
+          "payers": "each",
+          "format": "best-of-three 1v1"
+        },
+        {
+          "name": "Brothers in Arms",
+          "eligibility": "All qualifying companion pairs at Fealty III+",
+          "issuerFee": 100,
+          "payers": "each qualifying companion; supporting participants free",
+          "format": "2v2/3v3/4v4"
+        },
+        {
+          "name": "Against the Odds",
+          "eligibility": "Reciprocal Shield Brother IV+",
+          "issuerFee": 150,
+          "payers": "each of two companions; opponents free",
+          "format": "2v3"
+        },
+        {
+          "name": "Fast Castle Race",
+          "eligibility": "No Relationship gate; comparable advancement timing",
+          "issuerFee": 200,
+          "payers": "issuer 200; each other entrant 100",
+          "format": "race"
+        },
+        {
+          "name": "Wonder Race",
+          "eligibility": "No Relationship gate; native individual Wonder Race",
+          "issuerFee": 200,
+          "payers": "issuer 200; each other entrant 100",
+          "format": "race"
+        },
+        {
+          "name": "The Last Contest",
+          "eligibility": "Reciprocal Archrival V",
+          "issuerFee": 150,
+          "payers": "each",
+          "format": "single decisive 1v1"
+        },
+        {
+          "name": "Battle to the Death",
+          "eligibility": "Current verified Internecine Strife V in issuer direction",
+          "issuerFee": 150,
+          "payers": "issuer only",
+          "format": "single decisive 1v1"
+        }
+      ]
+    },
+    "gilded": {
+      "deadlineGameMinutes": 45,
+      "minRemoteGoldSites": 2,
+      "minNetTradeCartRequests": 25,
+      "minOwnMarketSites": 1,
+      "minNonCartGoldCommitment": 4000,
+      "influenceNumerator": 150,
+      "eligiblePlayerCounts": [
+        4,
+        6,
+        8
+      ],
+      "influenceThresholdPercent": [
+        37.5,
+        25,
+        18.75
+      ],
+      "mainOnly": true,
+      "requiresActualTradeIncome": false
+    },
+    "seal": {
+      "deadlineGameMinutes": 30,
+      "minStartingPlusQualifiedNetVillagerEstimate": 85,
+      "minAdditionalTCSites": 2,
+      "minApplicableHousingCapacity": 50,
+      "minRemoteClusters": 3
+    }
+  },
+  "resultTemplate": {
+    "caseId": "HIS-09",
+    "designAuthority": "10-relationships.md",
+    "candidateCommit": null,
+    "environment": "isolated-emulator",
+    "evidenceClass": "E3",
+    "fixtureIds": [
+      "REL-RECIPROCITY-III"
+    ],
+    "policyRevision": null,
+    "expected": "Protected stage reevaluated",
+    "observed": null,
+    "status": "NOT_RUN",
+    "evidenceReferences": [],
+    "defectReference": null,
+    "hostedPins": null
+  }
+}

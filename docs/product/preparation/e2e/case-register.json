@@ -1,0 +1,1937 @@
+{
+  "status": "NOT_RUN",
+  "cases": [
+    {
+      "id": "M00.01",
+      "input": "Sign in Emperor A",
+      "expected": "Correct administrative capabilities",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.02",
+      "input": "Establish and activate isolated test Season",
+      "expected": "Correct gateway and enrollment",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.03",
+      "input": "Sign in Retainer B",
+      "expected": "Ordinary player permissions only",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.04",
+      "input": "Complete First Inscription",
+      "expected": "Saved owner-private declaration",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.05",
+      "input": "Inspect profiles",
+      "expected": "Neutral identity; no fabricated achievements",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.06",
+      "input": "Inspect standings",
+      "expected": "No inherited development/staging points",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.07",
+      "input": "Inspect rating",
+      "expected": "1000 provisional",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.08",
+      "input": "Inspect Treasury",
+      "expected": "Clean authorized initial state",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.09",
+      "input": "Inspect Chronicle",
+      "expected": "No invented Battle history",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.10",
+      "input": "Inspect Players tab",
+      "expected": "War Room concealed",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M00.11",
+      "input": "Repeat key pages on phone",
+      "expected": "Usable layout, navigation and actions",
+      "evidence": "E1/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.01",
+      "input": "Create Event I Semi-open Warmup and 1v1 Main",
+      "expected": "Independent configurations",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.02",
+      "input": "Register both",
+      "expected": "Both represented at Round Table",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.03",
+      "input": "A challenges B",
+      "expected": "B receives private correspondence",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.04",
+      "input": "B refuses",
+      "expected": "Feedback to A; no progression",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.05",
+      "input": "Issue and accept new valid challenge",
+      "expected": "Exactly one agreed pairing",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.06",
+      "input": "Inspect published settings",
+      "expected": "Correct format, participants, frozen terms",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.07",
+      "input": "Play genuine 1v1",
+      "expected": "Genuine original generated",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.08",
+      "input": "Ordinary upload",
+      "expected": "Authenticated receipt bound to correct Game",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.09",
+      "input": "Navigate away/return",
+      "expected": "Processing status and identity retained",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.10",
+      "input": "Normal source qualification",
+      "expected": "Correct original, Statistics and official result",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.11",
+      "input": "Retry same original",
+      "expected": "No duplicate Game, rewards, history",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.12",
+      "input": "Inspect both accounts",
+      "expected": "Correct individual results and authorized information",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.13",
+      "input": "Inspect Season, Treasury, rating",
+      "expected": "Correct independent progression",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M01.14",
+      "input": "Inspect Chronicle",
+      "expected": "Restrained factual account; no invented drama",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.01",
+      "input": "Both check in",
+      "expected": "Independent of Warmup",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.02",
+      "input": "Review Council and arrangements",
+      "expected": "Valid participants/settings",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.03",
+      "input": "Complete configured civ draft",
+      "expected": "Compatible selections protected once committed",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.04",
+      "input": "Open Battle Orders",
+      "expected": "Correct Main Event information",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.05",
+      "input": "Play and upload genuine Battle",
+      "expected": "Ordinary workflow succeeds",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.06",
+      "input": "Confirm authoritative result",
+      "expected": "Correct winner/loser",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.07",
+      "input": "Inspect Imperial Verdict",
+      "expected": "Honours, Campaign, Statistics, Treasury",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.08",
+      "input": "Confirm Event conclusion",
+      "expected": "Automatic when authority checklist clears",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.09",
+      "input": "Inspect individual Statistics",
+      "expected": "Distinct Warmup/Main evidence",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.10",
+      "input": "Inspect history",
+      "expected": "One contribution per eligible canonical Battle",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.11",
+      "input": "Reopen completed Event",
+      "expected": "Stable results and originating navigation",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M02.12",
+      "input": "Inspect Players tab",
+      "expected": "Opening unavailable after Event I",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.01",
+      "input": "Create Event II without Warmup",
+      "expected": "No Warmup obligation/pairing/irrelevant config",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.02",
+      "input": "Register both",
+      "expected": "Normal Main journey",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.03",
+      "input": "Adjust eligible future setting",
+      "expected": "Event I unchanged",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.04",
+      "input": "Play/upload third independent Battle",
+      "expected": "Third canonical Battle",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.05",
+      "input": "Inspect Personality",
+      "expected": "Numeric only sufficiently qualified dimensions and authorized presentation",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.06",
+      "input": "Inspect earned identity",
+      "expected": "Only earned traditions/selections",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.07",
+      "input": "Inspect career and Season",
+      "expected": "Correct separate scopes and aggregation",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.08",
+      "input": "Complete Event II",
+      "expected": "Earliest opening milestone",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.09",
+      "input": "Inspect readiness",
+      "expected": "Honest status; no automatic opening",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M03.10",
+      "input": "Inspect mobile",
+      "expected": "Complete repeatable journey",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M04",
+      "input": "Optional sanctioned Fast Castle Race if source/hosted gap",
+      "expected": "Qualified actual native timing and authorized race flow",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M05",
+      "input": "Optional additional standard land Battle for specific gap",
+      "expected": "Targeted evidence; no mandatory extra game",
+      "evidence": "E1",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-01",
+      "input": "Parse supported originals",
+      "expected": "Correct metadata, slots, format",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-02",
+      "input": "Same original twice",
+      "expected": "Identical canonical result; no duplicate progression",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-03",
+      "input": "Verified alternate POV",
+      "expected": "One canonical Game",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-04",
+      "input": "Multiple genuine Games legitimately bound to one Battle",
+      "expected": "One Battle contribution; correct aggregation",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-05",
+      "input": "Incomplete/unsupported source",
+      "expected": "Pending/unavailable",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-06",
+      "input": "Nomad",
+      "expected": "No inappropriate standard-start measurement",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-07",
+      "input": "Naval context",
+      "expected": "Unsupported land assumptions excluded",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-08",
+      "input": "Multiplayer",
+      "expected": "Correct actor, ally, opponent, team",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-09",
+      "input": "FFA Diplomacy",
+      "expected": "Dynamic interpretation only with qualified evidence",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-10",
+      "input": "Correct accepted source",
+      "expected": "Dependent projections recompute/retract",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-11",
+      "input": "Restore accepted source",
+      "expected": "Deterministic recovery; no duplicate entitlement",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-12",
+      "input": "Different processing order",
+      "expected": "Same canonical history",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-13",
+      "input": "Accepted processor versions compared",
+      "expected": "Documented changes only",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-14",
+      "input": "Remove required evidence",
+      "expected": "Missing not zero",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REC-15",
+      "input": "Review claimed measurement",
+      "expected": "Actual observation/bounded inference matched",
+      "evidence": "E2/E3",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-01",
+      "input": "Eight-player registration",
+      "expected": "Correct roster/flexible Round Table",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-02",
+      "input": "Simultaneous conflicting challenges",
+      "expected": "Only valid exclusive pairings survive",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-03",
+      "input": "Refusal",
+      "expected": "Feedback, no false play/reward",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-04",
+      "input": "Accepted challenge cancelled before play",
+      "expected": "Correct cancellation",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-05",
+      "input": "Late arrival",
+      "expected": "Only necessary unprotected pairings change",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-06",
+      "input": "Withdrawal before play",
+      "expected": "Correct roster; no improper Bye",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-07",
+      "input": "Replace started Battle attempt",
+      "expected": "Protected Battle retained",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-08",
+      "input": "Recording pending during schedule change",
+      "expected": "Original authoritative Battle window protected",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-09",
+      "input": "Rigid Warmup",
+      "expected": "Assigned format/pairing enforced",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-10",
+      "input": "Semi-open",
+      "expected": "Only announced allowed modes",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-11",
+      "input": "Special Warmup",
+      "expected": "Separate rules; no accidental ordinary benefits",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-12",
+      "input": "Disabled Warmup",
+      "expected": "No obligations/settlement dependency",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-13",
+      "input": "Eligible involuntary Bye",
+      "expected": "10 Gold under applicable policy, once",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-14",
+      "input": "Voluntary refusal/withdrawal",
+      "expected": "No Bye",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-15",
+      "input": "Mercenary without completed formal Warmup",
+      "expected": "Ineligible",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-16",
+      "input": "Valid completed Mercenary",
+      "expected": "10 service Gold; assisted ordinary reward",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-17",
+      "input": "Agreed Mercenary cancelled",
+      "expected": "Allowance remains consumed",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-18",
+      "input": "Mercenary refusal",
+      "expected": "Allowance available",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-19",
+      "input": "Mercenary improves formal loss",
+      "expected": "Best-Warmup points improve within cap",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-20",
+      "input": "Mercenary already won formal Warmup",
+      "expected": "Original formal result retained for scoring",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-21",
+      "input": "Formal result corrected",
+      "expected": "Best selection/settlement recompute",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-22",
+      "input": "Main attendance independent of Warmup",
+      "expected": "Check-in unaffected",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-23",
+      "input": "Custom timetable",
+      "expected": "Explicit dates/overrides preserved",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EVT-24",
+      "input": "DST/timezone and short notice",
+      "expected": "Correct chronology/presentation",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-01",
+      "input": "Sole individual victory",
+      "expected": "Correct official winner",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-02",
+      "input": "Qualified diplomatic coalition",
+      "expected": "Correct shared victory allocation",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-03",
+      "input": "Eliminated player declared ordinary FFA winner",
+      "expected": "Review required",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-04",
+      "input": "Victim attributes elimination",
+      "expected": "Credit only after authority clears",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-05",
+      "input": "Unrelated voluntary resignation",
+      "expected": "No eliminator entitlement",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-06",
+      "input": "Technical failure",
+      "expected": "No invented elimination",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-07",
+      "input": "Missing attribution",
+      "expected": "Unresolved, not measured zero",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-08",
+      "input": "Victim names two eliminators",
+      "expected": "No duplicate credit",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-09",
+      "input": "Testimony before recording ready",
+      "expected": "Independently sealed",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-10",
+      "input": "All required testimony ready",
+      "expected": "Reveal when current official authority allows",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-11",
+      "input": "Incomplete testimony at 24h cutoff",
+      "expected": "Reveal allowed; missing unresolved",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-12",
+      "input": "Competitor reads another sealed answer",
+      "expected": "Denied",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-13",
+      "input": "Nonwinner eliminates Emperor",
+      "expected": "Qualified elimination/Imperial bounty stack",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-14",
+      "input": "Dispute involving Emperor entitlement",
+      "expected": "Impartial authorized review",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-15",
+      "input": "Attribution corrected",
+      "expected": "Gold and Military Stats reconcile",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-16",
+      "input": "Testimony conflicts with official result",
+      "expected": "Cannot override official winner",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-17",
+      "input": "Ordinary FFA win",
+      "expected": "Streak unchanged",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "FFA-18",
+      "input": "Unsupported fixed-team FFA",
+      "expected": "Gated pending acceptance",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-01",
+      "input": "Established rating difference +99",
+      "expected": "Equal",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-02",
+      "input": "+100",
+      "expected": "Punching up",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-03",
+      "input": "-100",
+      "expected": "Punching down",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-04",
+      "input": "Either provisional",
+      "expected": "Neutral",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-05",
+      "input": "Rating changes after agreement",
+      "expected": "Frozen terms unchanged",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-06",
+      "input": "Warmup winner punching up",
+      "expected": "10+30 Gold before other rewards",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-07",
+      "input": "Punching down",
+      "expected": "10+10 Gold",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-08",
+      "input": "Ordinary multiplayer Warmup win",
+      "expected": "10+20 Gold",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-09",
+      "input": "Break verified 3-win streak",
+      "expected": "10 Gold eligible bounty",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-10",
+      "input": "Break 5-win streak",
+      "expected": "20 Gold",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-11",
+      "input": "Break 7-win streak",
+      "expected": "30 Gold",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-12",
+      "input": "Eligible team member breaks 7-win opponent streak",
+      "expected": "15 Gold per such opponent",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-13",
+      "input": "Unresolved chronology",
+      "expected": "No invented streak",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-14",
+      "input": "Repeated Main participation",
+      "expected": "Service once per Event",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-15",
+      "input": "Multiple required Games",
+      "expected": "No extra Battle points/rating events",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-16",
+      "input": "Leaderboard tie",
+      "expected": "Main wins then Warmup wins then shared rank",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-17",
+      "input": "Season transition",
+      "expected": "Career persists; Season recognition scoped",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-18",
+      "input": "Replay settlement",
+      "expected": "No duplicate transaction",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-19",
+      "input": "Source correction",
+      "expected": "Signed auditable reconciliation",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ECO-20",
+      "input": "Unauthorized paid handicap",
+      "expected": "Purchase/competitive effects unavailable",
+      "evidence": "E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-01",
+      "input": "Complete two-Game scores 20 and 80",
+      "expected": "Battle 50",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-02",
+      "input": "Second required Game missing",
+      "expected": "Pending, not 20 or 10",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-03",
+      "input": "Duplicate POV",
+      "expected": "No extra sample",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-04",
+      "input": "Exact 20/40/60/80",
+      "expected": "Correct boundaries",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-05",
+      "input": "Five samples IQR >=40",
+      "expected": "Variable descriptor",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-06",
+      "input": "Inactivity",
+      "expected": "No automatic decay",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-07",
+      "input": "Ambiguous recent order",
+      "expected": "No invented median",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-08",
+      "input": "One unavailable axis",
+      "expected": "Others unaffected",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-09",
+      "input": "First Inscription",
+      "expected": "No change to measured Personality",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PER-10",
+      "input": "Different concealed progression",
+      "expected": "No unauthorized visual/API leakage",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "IDN-01",
+      "input": "3 tradition marks",
+      "expected": "Tier I",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "IDN-02",
+      "input": "10 marks",
+      "expected": "Tier II",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "IDN-03",
+      "input": "25 marks",
+      "expected": "Tier III",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "IDN-04",
+      "input": "Multiple qualifying traditions",
+      "expected": "Independent progression",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "IDN-05",
+      "input": "Recent preference changes",
+      "expected": "Affinity changes; valid lifetime entitlements persist",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "IDN-06",
+      "input": "Select unearned identity",
+      "expected": "Server denies",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "IDN-07",
+      "input": "Correction removes marks",
+      "expected": "Entitlement/selection reconcile",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-01",
+      "input": "Ordinary independent deed",
+      "expected": "+1 applicable track",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-02",
+      "input": "Significant",
+      "expected": "+2",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-03",
+      "input": "Exceptional",
+      "expected": "+3",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-04",
+      "input": "Challenge/participation/victory one deed",
+      "expected": "Highest grade once",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-05",
+      "input": "4 applicable units one Battle",
+      "expected": "Max 3",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-06",
+      "input": "3+3+2 across Battles one Event",
+      "expected": "Max 5 per track",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-07",
+      "input": "Repeated same opponent qualifying voluntary challenge one Event",
+      "expected": "At most one contest credit",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-08",
+      "input": "Multiple unrelated tracks",
+      "expected": "Independent allowances",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-09",
+      "input": "Ordinary defeat/inactivity",
+      "expected": "No natural regression",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-10",
+      "input": "Beyond 70",
+      "expected": "Legendary; accumulation continues",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-11",
+      "input": "Correction 42→41",
+      "expected": "Stage III",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-12",
+      "input": "Same episode used by other system",
+      "expected": "Independent qualification, not copied progression",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-13",
+      "input": "Routine aggression/team membership",
+      "expected": "No automatic Cruelty/Chivalry",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-14",
+      "input": "Concealed Reputation",
+      "expected": "No unauthorized profile/Chronicle disclosure",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-01",
+      "input": "Repeated routine shared Battles",
+      "expected": "No inevitable progression",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-02",
+      "input": "Completed deliberately initiated ordinary contest",
+      "expected": "0.5 applicable initiator Rivalry",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-03",
+      "input": "Voluntary acceptance/completion",
+      "expected": "0.5 applicable acceptor units",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-04",
+      "input": "Unplayed acceptance",
+      "expected": "No contest contribution",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-05",
+      "input": "Overlap choice/stronger recording deed",
+      "expected": "Stronger once",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-06",
+      "input": "Received assistance",
+      "expected": "No automatic reverse credit",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-07",
+      "input": "Rivalry/Bond simultaneously grow",
+      "expected": "Independent tracks",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-08",
+      "input": "Sufficient units, insufficient reciprocity",
+      "expected": "Protected stage blocked",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-09",
+      "input": "Multiple reciprocal deeds same Event",
+      "expected": "At most one Event credit per direction/track",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-10",
+      "input": "20 routine shared Battles",
+      "expected": "Track may remain Unestablished",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-11",
+      "input": "Qualified weakening",
+      "expected": "Correct stage and unfinished progression",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-12",
+      "input": "Ordinary beyond IV",
+      "expected": "No automatic legendary transition",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-13",
+      "input": "Qualified strict Treachery",
+      "expected": "Only approved exceptional transition",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-14",
+      "input": "Testimony without required evidence",
+      "expected": "No fabricated Hostility/reciprocity",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-15",
+      "input": "Historical deed corrected",
+      "expected": "Chronological recomputation",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-16",
+      "input": "Out-of-order source arrival",
+      "expected": "Same result as canonical order",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-17",
+      "input": "Insufficient chronology",
+      "expected": "Pending",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REL-18",
+      "input": "Unrelated Retainer reads pair history",
+      "expected": "Unauthorized details withheld",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-01",
+      "input": "First Inscription",
+      "expected": "Separate owner-private declaration",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-02",
+      "input": "Routine Battle",
+      "expected": "Restrained factual entry",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-03",
+      "input": "Meaningful qualified incident",
+      "expected": "Appropriate historical interpretation",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-04",
+      "input": "Team Battle",
+      "expected": "Coherent individual account; no invented contributions",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-05",
+      "input": "Third consecutive qualified loss vs same counterpart",
+      "expected": "Eligible reflection candidate",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-06",
+      "input": "Fourth loss same uninterrupted streak",
+      "expected": "No repeated third-loss question",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-07",
+      "input": "Prior win or uncertain chronology",
+      "expected": "Predicate not falsely satisfied",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-08",
+      "input": "Three compelling candidates one Event",
+      "expected": "At most three invitations per respondent; extraordinary third only",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-09",
+      "input": "Four strict candidates",
+      "expected": "Three maximum; fourth remains unadjudicated",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-10",
+      "input": "Eligible incidents consecutive Events",
+      "expected": "No obsolete cooldown",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-11",
+      "input": "Decline/silence",
+      "expected": "No penalty/invented judgment",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-12",
+      "input": "Confident/uncertain response",
+      "expected": "Literary only unless approved effect",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-13",
+      "input": "Qualified acknowledgment",
+      "expected": "Only approved protected Relationship effect",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-14",
+      "input": "Reckoning attribution",
+      "expected": "Attributed testimony, not measured combat",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-15",
+      "input": "High Treason candidate",
+      "expected": "Strict evidence and approved judgment",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-16",
+      "input": "Contradictory testimony",
+      "expected": "No manufactured official historical fact",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-17",
+      "input": "Same source/prose version regenerated",
+      "expected": "Stable narrative",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-18",
+      "input": "Source corrected/withdrawn",
+      "expected": "Invalid claim reconciled",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-19",
+      "input": "Other reads Personal Leaf",
+      "expected": "Denied",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "CHR-20",
+      "input": "Pre-opening narrative",
+      "expected": "No concealed progression leakage",
+      "evidence": "E1/E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-01",
+      "input": "Before Event II completion",
+      "expected": "Opening unavailable",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-02",
+      "input": "Event II done, insufficient readiness",
+      "expected": "Can defer",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-03",
+      "input": "Authorized qualified opening",
+      "expected": "Players transforms into War Room",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-04",
+      "input": "Absent Retainer",
+      "expected": "Can experience later",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-05",
+      "input": "Late entrant after opening",
+      "expected": "Authorized access; honest Developing",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-06",
+      "input": "Different concealed progress",
+      "expected": "No revealing UI/API/notification differences",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-07",
+      "input": "Authorized league member after opening",
+      "expected": "Revealed Personality/Reputation summaries",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-08",
+      "input": "Unrelated Retainer after opening",
+      "expected": "Full pair history withheld",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-09",
+      "input": "Secret legendary Hostility",
+      "expected": "Restricted access",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-10",
+      "input": "Eight-player layout",
+      "expected": "Emperor, Retainers, trophies, accessible actions",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-11",
+      "input": "Insufficient available Gold",
+      "expected": "Blocked issuance/consent; no partial invalid settlement",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-12",
+      "input": "Concurrent reservations exceed funds",
+      "expected": "Transactional protection",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-13",
+      "input": "Refusal or verified pre-play expiry",
+      "expected": "Release applicable reservations",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-14",
+      "input": "Genuine commencement",
+      "expected": "Spend once",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-15",
+      "input": "Duplicate commencement",
+      "expected": "No duplicate spend",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-16",
+      "input": "Late/offline recording",
+      "expected": "No premature expiry/refund",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-17",
+      "input": "Invalid settlement corrected",
+      "expected": "Audit; no automatic debt/punishment",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-18",
+      "input": "Best-of-three first Game only",
+      "expected": "No manufactured challenge winner",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-19",
+      "input": "Two valid series wins",
+      "expected": "Series concludes",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-20",
+      "input": "Abandoned partial series",
+      "expected": "No fabricated challenge winner",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-21",
+      "input": "Feud victory",
+      "expected": "Durable record, no invented medal",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-22",
+      "input": "Trial decisive superiority",
+      "expected": "Victor direction to Competing II",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-23",
+      "input": "Defeated declines settlement",
+      "expected": "Own direction independently governed",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-24",
+      "input": "Defeated explicitly acknowledges and settles",
+      "expected": "Own direction may conclude",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-25",
+      "input": "Extraordinary parity and both reaffirm",
+      "expected": "Eligible Archrival transition",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-26",
+      "input": "Only one reaffirmation",
+      "expected": "No reciprocal Archrival",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-27",
+      "input": "Qualified War Room warfare",
+      "expected": "Applicable rating/streak; no Event Points/Gold bounties",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-28",
+      "input": "Trophy Race",
+      "expected": "No rating/streak/Unbroken",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-29",
+      "input": "Standalone multi-Game series",
+      "expected": "One Event-equivalent allowance",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "WR-30",
+      "input": "Correction invalidates eligibility",
+      "expected": "Future actions reconcile; legitimate past records preserved",
+      "evidence": "E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-01",
+      "input": "Fast Castle: 7 days, 5 eligible Battles, 4 competing Retainers, qualified 17:00",
+      "expected": "Eligible under ranking",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-02",
+      "input": "17:01",
+      "expected": "Timing fails",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-03",
+      "input": "Exact tie incumbent",
+      "expected": "Incumbent retains",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-04",
+      "input": "First verified personal Wonder victory",
+      "expected": "Eligible possession",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-05",
+      "input": "Own completed Wonder without verified personal victory",
+      "expected": "Points may qualify; no possession",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-06",
+      "input": "Sanctioned Wonder Race victory",
+      "expected": "3 additional Wonder points",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-07",
+      "input": "Last Standard 1,2,4,7 distinct sole FFA victories",
+      "expected": "Corresponding grades",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-08",
+      "input": "Coalition win",
+      "expected": "No sole credit",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-09",
+      "input": "Seal: 85 estimated Villagers, 2 TC sites, 50 applicable housing, 3 remote clusters by 30:00",
+      "expected": "Composite qualifies only with source authority",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-10",
+      "input": "Seal same but 2 remote clusters",
+      "expected": "No medal",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-11",
+      "input": "Imperial Compass any V1 fixture",
+      "expected": "No obtainable entitlement",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-12",
+      "input": "Gilded eligible multiplayer Main full composite by 45:00",
+      "expected": "Eligible subject to authentic source qualification",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HON-13",
+      "input": "Gilded same measures in 1v1 or Warmup",
+      "expected": "Ineligible",
+      "evidence": "E2/E3/E4",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-01",
+      "input": "Unauthenticated privileged callable",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-02",
+      "input": "Ordinary Retainer Emperor action",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-03",
+      "input": "Change another Retainer ID in request",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-04",
+      "input": "Unauthorized upload to another Game",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-05",
+      "input": "Direct change Gold/rating/progression",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-06",
+      "input": "Forge processing completion",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-07",
+      "input": "Unauthorized Storage original read",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-08",
+      "input": "Replay expired/revoked upload authorization",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-09",
+      "input": "Malformed/excessive file",
+      "expected": "Safely rejected/bounded",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-10",
+      "input": "Repeated concurrent submission",
+      "expected": "Dedup/resource bound",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-11",
+      "input": "Switch account during in-flight private read",
+      "expected": "Old data never reappears",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-12",
+      "input": "Unlink/suspend during processing",
+      "expected": "Current authorization governs subsequent access",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-13",
+      "input": "Concealed info via API",
+      "expected": "No leakage",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-14",
+      "input": "Infer stage via layout/notifications",
+      "expected": "No unauthorized signal",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-15",
+      "input": "Guess secret legendary relationship ID",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-16",
+      "input": "Markup in player-controlled text",
+      "expected": "Safe rendering/rejection",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-17",
+      "input": "Direct worker without credentials",
+      "expected": "Denied",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-18",
+      "input": "Client bundle credentials",
+      "expected": "No privileged credentials",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-19",
+      "input": "Staging-to-production access attempt",
+      "expected": "Isolation enforced",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-20",
+      "input": "Logs/errors",
+      "expected": "No unnecessary private data or credentials",
+      "evidence": "E3/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-01",
+      "input": "Replace incorrect result",
+      "expected": "Recompute affected authorities",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-02",
+      "input": "Withdraw admitted recording",
+      "expected": "Dependent evidence retracts/Pending",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-03",
+      "input": "Restore original",
+      "expected": "Deterministic recovery",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-04",
+      "input": "Insert older verified Battle",
+      "expected": "Actual occurrence order",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-05",
+      "input": "Reverse arrival order",
+      "expected": "Equivalent qualified history",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-06",
+      "input": "Conflicting chronology",
+      "expected": "No invalid sequence",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-07",
+      "input": "Correct first of three streak Battles",
+      "expected": "Downstream streak recomputed",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-08",
+      "input": "Correct recent Personality Battle",
+      "expected": "Correct recent-window membership",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-09",
+      "input": "Retract decisive reciprocal deed",
+      "expected": "Protected stage reevaluated",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-10",
+      "input": "Correct capped Event deed",
+      "expected": "Remaining deeds reassessed in order",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-11",
+      "input": "Retract honour qualification",
+      "expected": "Entitlement/Chronicle reconciled",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-12",
+      "input": "Correct trophy performance",
+      "expected": "Possession and valid succession reconcile",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-13",
+      "input": "Retract question anchor",
+      "expected": "Invitation/response follows current authority",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-14",
+      "input": "Correct War Room result",
+      "expected": "Fees, records, transitions reconcile",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-15",
+      "input": "Interrupted projection/retry",
+      "expected": "No duplicate transactions/progression",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-16",
+      "input": "Repeat same correction",
+      "expected": "Idempotent",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-17",
+      "input": "Restore account access after interrupted valid confirmation",
+      "expected": "Valid confirmation recoverable",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "HIS-18",
+      "input": "Correct one Retainer private evidence",
+      "expected": "No unrelated privacy/projection regression",
+      "evidence": "E2/E3/E4/E5",
+      "status": "NOT_RUN"
+    }
+  ]
+}
