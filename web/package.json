@@ -10,6 +10,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
+    "preview:silver-march": "vite --config vite.silver-march.config.ts",
     "test": "node --import ./tests/register-assets.mjs --import tsx --test tests/*.test.ts"
   },
   "dependencies": {

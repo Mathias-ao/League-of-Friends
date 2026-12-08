@@ -1,0 +1,22 @@
+/* Preview chrome only. The profile itself uses the shipped stone/ruby stylesheets unchanged. */
+.sm-page{min-height:100vh;padding:0 0 48px;background:#15110f;color:#e9dcc2}
+.sm-banner{display:flex;flex-direction:column;gap:2px;padding:10px 20px;background:#3b0f12;border-bottom:1px solid #8c6a2f;font:600 .78rem Inter,sans-serif;letter-spacing:.06em}
+.sm-banner span{font-weight:400;letter-spacing:0;opacity:.85}
+.sm-controls{display:flex;flex-wrap:wrap;gap:14px 28px;padding:14px 20px;border-bottom:1px solid #4a3d28}
+.sm-controls [role=group]{display:flex;flex-wrap:wrap;gap:8px}
+.sm-controls button{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:6px 12px;font:500 .85rem Inter,sans-serif;background:#241d17;color:#e9dcc2;border:1px solid #5e594e;cursor:pointer}
+.sm-controls button small{font-size:.68rem;opacity:.7}
+.sm-controls button[aria-pressed=true]{background:#5a1a1d;border-color:#c9a14a}
+.sm-provenance{margin:12px 20px;padding:10px 14px;border:1px dashed #8c6a2f;font:400 .8rem Inter,sans-serif;background:#1d1713}
+.sm-provenance ul{margin:6px 0 0;padding-left:18px}.sm-provenance em{color:#e3c27a;font-style:normal}
+.sm-stage{display:flex;flex-direction:column;gap:20px;padding:0 20px;max-width:1100px;margin:0 auto}
+.sm-profile{position:static;max-height:none;margin:0;width:100%;max-width:none;overflow:visible;transform:none}
+.sm-revelation{padding:18px;border:1px solid #8c6a2f;background:#1d1713}
+.sm-preview-tag{font:600 .68rem Inter,sans-serif;letter-spacing:.08em;color:#c9a14a;margin:0 0 8px}
+.sm-revelation h3{font-family:Cinzel,serif;margin:14px 0 6px}
+.sm-revelation ul{list-style:none;margin:0;padding:0}
+.sm-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #35291d}
+.sm-row-track{display:flex;flex-direction:column;font-weight:600}.sm-row-track small,.sm-stage-name small{font-weight:400;font-size:.72rem;opacity:.75}
+.sm-stage-name{display:flex;flex-direction:column;align-items:flex-end;font-family:Cinzel,serif;color:#e3c27a}
+.sm-honest{font:italic 400 .85rem Inter,sans-serif;opacity:.85;text-align:right}
+.sm-extension{background:rgba(201,161,74,.06)}
