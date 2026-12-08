@@ -5,13 +5,13 @@ import {evaluateHistory,type ActorConductWitness,type AdmittedEffect,type Histor
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {readQualifiedEventEvidence,type QualifiedEventEvidence} from './eventEvidence.js';
 import {SOCIAL_EVENT_CALIBRATION} from './socialEventCalibration.js';
-import type {RecordingCompetitionEvidence,RecordingEffect,WithheldRecordingClaim} from './recordingCompetition.js';
+import type {RecordingCompetitionEvidence,RecordingEffect,RecordingTrack,WithheldRecordingClaim} from './recordingCompetition.js';
 
 type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
 
 export type RecordingWithheld=WithheldRecordingClaim|{battleId:string;gameId:string;claimId:string;
-  track:'RIVALRY'|'GALLANTRY';reason:'SOURCE_NOT_CURRENT'|'ORDER_DEPENDENCY_UNAVAILABLE'|'EVENT_OVERLAP_UNRESOLVED'};
+  track:RecordingTrack;reason:'SOURCE_NOT_CURRENT'|'ORDER_DEPENDENCY_UNAVAILABLE'|'EVENT_OVERLAP_UNRESOLVED'};
 
 /** `recording` is optional, source-bound and owner-private. Without it the
  * projection is exactly the accepted Event-only evaluator input. */
@@ -34,13 +34,16 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
     else if(deed.kind==='RECKONING_ELIMINATION')add('R1',deed);
     else {add('R1',deed);if(deed.gallantry)add('G1',deed);}
   }
-  // Recording-derived R2/G2 enter the same Rivalry pair or owner Gallantry
-  // group as their Event deeds, so one evaluator applies one cap and one order.
+  // Recording-derived R2/G2/B1/CH1 enter the same Rivalry or Bond pair, or owner
+  // Gallantry or Chivalry group, as their Event deeds, so one evaluator applies
+  // one cap and one order. Protection joins the Mercenary-service groups (B3, CH2).
+  const pairKey=(id:string,a:string,b:string)=>JSON.stringify([id,...[a,b].sort()]);
   const recorded=new Map<string,RecordingEffect[]>();
   for(const row of recording?.effects??[]){
     const s=row.effect.claim.subject;
     if(s.system==='REPUTATION'?s.playerId!==owner:s.fromPlayerId!==owner&&s.toPlayerId!==owner)continue;
-    const key=s.system==='REPUTATION'?JSON.stringify(['G1',s.playerId]):JSON.stringify(['R1',...[s.fromPlayerId,s.toPlayerId].sort()]);
+    const key=s.system==='REPUTATION'?JSON.stringify([s.track==='CHIVALRY'?'CH2':'G1',s.playerId]):
+      pairKey(s.track==='BOND'?'B3':'R1',s.fromPlayerId,s.toPlayerId);
     recorded.set(key,[...(recorded.get(key)??[]),row]);
   }
   const keys=[...histories.keys(),...[...recorded.keys()].filter(key=>!histories.has(key))];
@@ -92,7 +95,7 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
         order:byGame.get(JSON.stringify([battleId,gameId]))??null}:null;
     };
     for(const row of recordedRows){
-      const e=row.effect,track=e.claim.subject.track as 'RIVALRY'|'GALLANTRY';
+      const e=row.effect,track=e.claim.subject.track as RecordingTrack;
       const base={battleId:e.battleId,gameId:e.gameId,claimId:e.claim.claimId,track};
       const chapter=gameChapter(e.battleId,e.gameId);
       if(!chapter||chapter.sourceAuthority!==e.sourceAuthority||chapter.eventId!==e.eventId){
@@ -102,24 +105,25 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
       if(existing&&bindingDigest(existing)!==bindingDigest(chapter)){withheld.push({...base,reason:'SOURCE_NOT_CURRENT'});continue;}
       chapters.set(JSON.stringify([e.battleId,e.gameId]),chapter);
       const subject=e.claim.subject;
-      const bucket=JSON.stringify(subject.system==='REPUTATION'?['G',e.battleId,row.counterpartPlayerId]:
-        ['R',e.battleId,subject.fromPlayerId,subject.toPlayerId]);
+      const bucket=JSON.stringify(subject.system==='REPUTATION'?[subject.track==='CHIVALRY'?'CH2':'G1',e.battleId,row.counterpartPlayerId]:
+        [subject.track==='BOND'?'B3':'R1',e.battleId,subject.fromPlayerId,subject.toPlayerId]);
       effectBuckets.set(bucket,[...(effectBuckets.get(bucket)??[]),row]);
     }
     // Nothing in the source links an Event deed to a specific recorded episode
     // (spec 10 s22 leaves the overlap binding open), so no contributionKey is
     // ever aliased. Where an Event deed already exists for the same Battle and
-    // directed pair or opponent, those recorded claims fail closed as
+    // directed pair, opponent or beneficiary, those recorded claims fail closed as
     // EVENT_OVERLAP_UNRESOLVED and the Event deed is credited exactly as #308.
     const hasEventDeed=(bucket:string)=>{
       const [kind,battleId,a,b]=JSON.parse(bucket) as string[];
-      return contributions.some(c=>c.battleId===battleId&&(kind==='G'?
-        c.ruleId==='G1'&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b));
+      const career=kind==='G1'||kind==='CH2';
+      return contributions.some(c=>c.battleId===battleId&&(career?
+        c.ruleId===kind&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b));
     };
     for(const [bucket,items] of effectBuckets){
       if(hasEventDeed(bucket)){
         for(const row of items)withheld.push({battleId:row.effect.battleId,gameId:row.effect.gameId,
-          claimId:row.effect.claim.claimId,track:row.effect.claim.subject.track as 'RIVALRY'|'GALLANTRY',
+          claimId:row.effect.claim.claimId,track:row.effect.claim.subject.track as RecordingTrack,
           reason:'EVENT_OVERLAP_UNRESOLVED'});
         continue;
       }

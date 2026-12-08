@@ -426,6 +426,39 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         negative_lane=next(x for x in matched["perTrackGrades"]
                                            if x["track"]=="GALLANTRY")
                         self.assertEqual(negative_lane["decision"],"PENDING")
+                    # Bond and Chivalry need an independent third-party threat to the
+                    # exact beneficiary. Withholding every raid removes both; removing
+                    # only the raids against this positive's beneficiary is the nearest
+                    # negative: same source events, same helper, different recipient.
+                    self.assertFalse(any(x["decision"]=="SOURCE_ADMITTED" and
+                        x["track"] in ("BOND","CHIVALRY")
+                        for g in no_raid["episodes"] for x in g["perTrackGrades"]))
+                    protective=[(grp,g) for grp,g in positives if g["track"] in ("BOND","CHIVALRY")]
+                    for group, positive in protective:
+                        beneficiary=group["counterpartReplayPlayerId"]
+                        other=deepcopy(stats)
+                        for player in other["participants"]:
+                            military=(player.get("military") or {}).get("engagements") or {}
+                            raids=(military.get("raidEvidence") or {}).get("initiatedEpisodes")
+                            if raids:
+                                military["raidEvidence"]["initiatedEpisodes"]=[
+                                    r for r in raids if r["victimPlayerId"]!=beneficiary]
+                        control=admit_contextual_source_grades(
+                            statistics=other,context=ctx,source_measurements=metrics,
+                            action_events=original,game_scope=scope)
+                        SCHEMA_VALIDATOR.validate(control)
+                        matched={g["sourceCandidateId"]:g for g in control["episodes"]}[
+                            group["sourceCandidateId"]]
+                        self.assertEqual(matched["sourceEventIds"],group["sourceEventIds"])
+                        lane_=next(x for x in matched["perTrackGrades"] if x["track"]==positive["track"])
+                        self.assertEqual(lane_["decision"],"PENDING")
+                        self.assertIn("INDEPENDENT_PREENTRY_THIRD_PARTY_RECIPIENT_THREAT_MISSING",
+                                      lane_["missingEvidence"])
+                        self.assertNotEqual(group["actorReplayPlayerId"],beneficiary)
+                    if fmt in ("1v1","FFA"):
+                        # No third party exists in 1v1, and FFA diplomacy is dynamic:
+                        # neither may become directed protection.
+                        self.assertEqual(len(protective),0)
                     if fmt=="FFA":
                         # Unproven dynamic diplomacy is Pending, never an
                         # unaligned opponent contest or challenged offense.
