@@ -11,6 +11,7 @@ from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from social_v1_source_grades import (
+    _substantive,
     admit_contextual_source_grades, pilot_policy, METHODS, VERSION,
 )
 from social_v1_metric_grade_candidates import prepare_social_metric_grade_candidates
@@ -319,13 +320,16 @@ class PilotGradeAdmissionTests(unittest.TestCase):
 
 
 def c1_game(*, ended=16000, strong=3, zone=3, locked=True, both_pressure=True, economic_targets=0):
+    # ended/zone/economic_targets describe the STRONG commands (last strong time, strong economic commands).
     """Synthetic C1 Game: two own economic-pressure commands plus one attacker-owned Raid V3 episode."""
     b,stats,events=synthetic(locked=locked)
     if both_pressure:
         stats["pairSocialEvidence"]["deeds"][0]["facets"][1]["kind"]="ECONOMY_PRESSURE"
     ep=next(p for p in stats["participants"] if p["playerId"]==1)["military"]["engagements"]["raidEvidence"]["initiatedEpisodes"][0]
     ep.update(endedAtMs=ended,strongCommandCount=strong,insideEconomicZoneCommandCount=zone,
-              economicTargetCommandCount=economic_targets,commandCount=3)
+              economicTargetCommandCount=economic_targets,commandCount=3,
+              strongFirstAtMs=ep["startedAtMs"],strongLastAtMs=ended,
+              strongEconomicCommandCount=zone+economic_targets)
     return b,stats,events
 
 
@@ -358,6 +362,20 @@ class SubstantiveEconomicPressureC1Tests(unittest.TestCase):
 
     def test_direct_economic_target_without_zone_commands_still_qualifies(self):
         self.assertEqual(lane(run(*c1_game(zone=0,economic_targets=2)),"CRUELTY")["decision"],"SOURCE_ADMITTED")
+
+    def test_supporting_commands_cannot_supply_economic_character_or_span(self):
+        # Built by the real detector episode builder: two simultaneous non-economic strong commands,
+        # then one lone SUPPORTING economic-zone command 6 s later. The envelope looks material
+        # (span 6000, zone 1) but the strong commands are one non-economic moment.
+        from raid_detector import _episode_from_observations
+        def obs(at,strength,seed):
+            return {"atMs":at,"strength":strength,"economicSeed":seed,"economicTargetType":None,
+                    "action":"ORDER","victimResolutionMethod":"X","sourceEventId":f"e{at}{strength}"}
+        ep=_episode_from_observations(1,2,[obs(1000,"strong",None),obs(1000,"strong",None),obs(7000,"supporting",{"k":1})])
+        self.assertEqual((ep["strongCommandCount"],ep["insideEconomicZoneCommandCount"],ep["endedAtMs"]-ep["startedAtMs"]),(2,1,6000))
+        self.assertFalse(_substantive(ep))
+        good=_episode_from_observations(1,2,[obs(1000,"strong",{"k":1}),obs(7000,"strong",None)])
+        self.assertTrue(_substantive(good))
 
     def test_raid_must_be_attacker_owned_and_name_the_counterpart(self):
         b,stats,events=c1_game()
@@ -536,11 +554,12 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                             episode=by_id[(pair[0],evidence["sourceDetectorId"])]
                             self.assertEqual(episode["victimPlayerId"],pair[1])
                             self.assertGreaterEqual(episode["strongCommandCount"],2)
-                            self.assertGreaterEqual(episode["endedAtMs"]-episode["startedAtMs"],5000)
+                            self.assertGreaterEqual(episode["strongLastAtMs"]-episode["strongFirstAtMs"],5000)
+                            self.assertGreaterEqual(episode["strongEconomicCommandCount"],1)
                         brief=deepcopy(stats)
                         for pid,r in initiated(brief):
                             if (pid,r["victimPlayerId"])==pair:
-                                r.update(strongCommandCount=1,endedAtMs=r["startedAtMs"])
+                                r.update(strongCommandCount=1,strongLastAtMs=r["strongFirstAtMs"])
                         control=admit_contextual_source_grades(
                             statistics=brief,context=ctx,source_measurements=metrics,
                             action_events=original,game_scope=scope)
@@ -553,8 +572,7 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                     # Genuine detector episodes that are NOT substantive stay unadmitted as C1.
                     cited={(pid,e["sourceDetectorId"]) for pid,_ in [(0,0)] for g_,x in cruelty for e in x["corroboration"]
                            for pid in [g_["actorReplayPlayerId"]]}
-                    thin=[(pid,r) for pid,r in initiated(stats) if r["strongCommandCount"]<2
-                          or r["endedAtMs"]-r["startedAtMs"]<5000]
+                    thin=[(pid,r) for pid,r in initiated(stats) if not _substantive(r)]
                     self.assertFalse([k for k in thin if (k[0],k[1]["raidId"]) in cited])
                     if fmt=="FFA":
                         self.assertEqual(len(cruelty),0,"dynamic diplomacy is not fixed opposition")

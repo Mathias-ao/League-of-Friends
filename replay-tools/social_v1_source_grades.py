@@ -191,12 +191,17 @@ def _economic_pressure_episode(statistics, attacker, victim, raid_id):
 
 
 def _substantive(raid):
-    start, end = raid.get("startedAtMs"), raid.get("endedAtMs")
-    return (type(start) is int and type(end) is int and
+    """Materiality from the STRONG commands only, never the episode envelope.
+
+    Supporting commands (and the 60 s episode chaining) must not supply the
+    economic character or the span: a strong burst in one moment followed by a
+    lone supporting command is incidental contact.
+    """
+    first, last = raid.get("strongFirstAtMs"), raid.get("strongLastAtMs")
+    return (type(first) is int and type(last) is int and
             (raid.get("strongCommandCount") or 0) >= C1_MIN_STRONG_COMMANDS and
-            ((raid.get("insideEconomicZoneCommandCount") or 0) >= 1 or
-             (raid.get("economicTargetCommandCount") or 0) >= 1) and
-            end - start >= C1_MIN_EPISODE_SPAN_MS)
+            (raid.get("strongEconomicCommandCount") or 0) >= 1 and
+            last - first >= C1_MIN_EPISODE_SPAN_MS)
 
 
 def _source_attestation(group, context, originals):

@@ -116,12 +116,13 @@ const read=async(id=owner)=>{
  const {response:common,attestationsCurrent:commonCurrent}=await readControlledEuHostedHistory(collectedInput,derived,readMyCommonSocialHistory,
   {AOF_BATTLE_OCCURRENCE_V1:'source-v1'});
  assert.equal(common.ownerPlayerId,id);assert.equal(common.publicationAllowed,false);
- assert.ok(common.rows.every(r=>r.otherPlayerId!==id&&(r.track==='GALLANTRY'||r.track==='CHIVALRY'?r.direction===null:r.direction!==null)),
+ assert.ok(common.rows.every(r=>r.otherPlayerId!==id&&(['GALLANTRY','CHIVALRY','CRUELTY'].includes(r.track)?r.direction===null:r.direction!==null)),
   'rows are relative to the owner and never mirror another Retainer');
  assert.ok(!JSON.stringify(common).match(/reciprocity|threshold|downBank|receipt|claimId|sourceHash|authority/i),'private mechanics stay out of the view');
  if(commonCurrent&&attestationsCurrent){
   // Same genuine evidence and fixed-opportunity predicate as the hosted pilot: the same subjects carry movement.
-  const live=new Set(common.rows.filter(r=>r.progression==='PRIVATE_PREVIEW').map(r=>[r.track,r.direction,r.otherPlayerId].join('|')));
+  // The pinned hosted numeric preview deliberately withholds Cruelty C1; the common reader may carry it.
+  const live=new Set(common.rows.filter(r=>r.progression==='PRIVATE_PREVIEW'&&r.track!=='CRUELTY').map(r=>[r.track,r.direction,r.otherPlayerId].join('|')));
   const hosted=new Set([
    ...['GALLANTRY','CHIVALRY'].filter(t=>euControlled.reputation[t].career.progression==='PRIVATE_PREVIEW').map(t=>[t,null,null].join('|')),
    ...euControlled.relationships.flatMap(pair=>['RIVALRY','BOND'].flatMap(t=>[['outgoing','OUTGOING',pair.otherPlayerId],['incoming','INCOMING',pair.otherPlayerId]]

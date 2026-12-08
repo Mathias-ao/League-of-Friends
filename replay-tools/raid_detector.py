@@ -397,6 +397,11 @@ def _episode_from_observations(
         "commandCount": len(observations),
         "strongCommandCount": len(strong),
         "supportingCommandCount": len(observations) - len(strong),
+        "strongFirstAtMs": first_strong_at,
+        "strongLastAtMs": max(item["atMs"] for item in strong),
+        "strongEconomicCommandCount": sum(
+            item.get("economicSeed") is not None or item.get("economicTargetType") is not None
+            for item in strong),
         "insideEconomicZoneCommandCount": sum(item.get("economicSeed") is not None for item in observations),
         "economicTargetCommandCount": len(economic_targets),
         "economicTargetTypes": sorted(set(economic_targets)),
