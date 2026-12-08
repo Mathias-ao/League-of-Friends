@@ -25,6 +25,7 @@ The six Living History feature specifications are owner-approved. The 6 December
 | [09 Reputation](design/09-reputation.md) | Deeds and independent tracks |
 | [10 Relationships](design/10-relationships.md) | Direction, reciprocity, cooling |
 | [11 Chronicle](design/11-chronicle.md) | History, perspective, Personal Leaf |
+| [11a Chronicle — literary & artistic identity](design/11a-chronicle-creative.md) | Owner-approved creative companion, shared artwork, delegated execution and experience acceptance |
 | [12 War Room](design/12-war-room.md) | Grand Opening, qualification, challenges and fee lifecycle |
 | [13 UI/UX](design/13-ui-ux.md) | Shared interaction and visual identity |
 | [14 Achievements, Awards & Honours](design/14-achievements-awards-honours.md) | Final catalogue, witness rules and qualification |
