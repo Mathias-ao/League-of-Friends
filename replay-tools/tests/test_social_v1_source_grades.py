@@ -412,6 +412,25 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         self.assertEqual(negative_lane["decision"],"PENDING")
                         self.assertIn("OPPONENT_RAID_V3_WITH_TWO_OWN_EVENTS_MISSING",
                                       negative_lane["missingEvidence"])
+                    # Gallantry needs the same independent raid challenge: its nearest
+                    # negative keeps the identical source events and withholds only it.
+                    self.assertFalse(any(x["decision"]=="SOURCE_ADMITTED" and
+                        x["track"] in ("RIVALRY","GALLANTRY")
+                        for g in no_raid["episodes"] for x in g["perTrackGrades"]))
+                    for original_group, positive in positives:
+                        if positive["track"] != "GALLANTRY":
+                            continue
+                        matched=negative_by_id[original_group["sourceCandidateId"]]
+                        self.assertEqual(matched["sourceEventIds"],
+                                         original_group["sourceEventIds"])
+                        negative_lane=next(x for x in matched["perTrackGrades"]
+                                           if x["track"]=="GALLANTRY")
+                        self.assertEqual(negative_lane["decision"],"PENDING")
+                    if fmt=="FFA":
+                        # Unproven dynamic diplomacy is Pending, never an
+                        # unaligned opponent contest or challenged offense.
+                        self.assertEqual(sum(1 for _,g in positives
+                            if g["track"] in ("RIVALRY","GALLANTRY")),0)
                     print("AUTHENTIC_SOC_V1E_NEAREST_NEGATIVE "+json.dumps({
                         "recording":fmt,"originalGroups":len(out["episodes"]),
                         "sameSourceGroups":len(no_raid["episodes"]),
