@@ -1,13 +1,16 @@
 /**
- * Recording-derived directed competition and counterplay for the approved
- * Living History evaluator (Reputation G2, Relationships R2).
+ * Recording-derived directed competition, counterplay and protection for the
+ * approved Living History evaluator (Reputation G2 and CH1, Relationships R2
+ * and B1).
  *
  * This is a binding layer, not a method, scorer or allocator. Inputs are the
  * unchanged output of bindSourceGrades() for current authenticated READY Games.
- * Only the two admitted competition routes are carried forward:
+ * Only the four admitted routes are carried forward:
  *   RIVALRY   AOF_SV1E_PAIR_RAID_ENGAGEMENT_CONTEST_1  -> R2
  *   GALLANTRY AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1    -> G2
- * Both are ORDINARY (1 unit) only. Cruelty, Hostility, defensive assistance,
+ *   BOND      AOF_SV1E_THREAT_LINKED_DIRECTED_HELP_1   -> B1 (helper -> beneficiary)
+ *   CHIVALRY  AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1  -> CH1 (helper's own career)
+ * All are ORDINARY (1 unit) only. Cruelty, Hostility, B2 material assistance,
  * weakening and every other pilot lane are neither read nor converted here.
  * The sole historical evaluator still owns caps, reciprocity and order.
  */
@@ -24,7 +27,12 @@ export const RECORDING_COMPETITION_ROUTES=Object.freeze({
     methodVersion:'AOF_SV1E_PAIR_RAID_ENGAGEMENT_CONTEST_1',ruleId:'R2'}),
   GALLANTRY:Object.freeze({system:'REPUTATION' as const,pilotRuleId:'E2E_DARING_OFFENSE',
     methodVersion:'AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1',ruleId:'G2'}),
+  BOND:Object.freeze({system:'RELATIONSHIP' as const,pilotRuleId:'E2E_DIRECTED_HELP',
+    methodVersion:'AOF_SV1E_THREAT_LINKED_DIRECTED_HELP_1',ruleId:'B1'}),
+  CHIVALRY:Object.freeze({system:'REPUTATION' as const,pilotRuleId:'E2E_NOTEWORTHY_DIRECTED_PROTECTION',
+    methodVersion:'AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1',ruleId:'CH1'}),
 });
+export type RecordingTrack=keyof typeof RECORDING_COMPETITION_ROUTES;
 const ORDINARY_BAND='1';
 
 type Bound=ReturnType<typeof bindSourceGrades>;
@@ -35,11 +43,12 @@ export type RecordingOpportunity=(bound:Bound,subject:Subject,claimId:string)=>b
 export type WithheldRecordingReason='OPPORTUNITY_UNVERIFIED'|'SOURCE_EVIDENCE_NOT_ADMITTED';
 export interface WithheldRecordingClaim {
   readonly battleId:string;readonly gameId:string;readonly claimId:string;
-  readonly track:'RIVALRY'|'GALLANTRY';readonly reason:WithheldRecordingReason;
+  readonly track:RecordingTrack;readonly reason:WithheldRecordingReason;
 }
 export interface RecordingEffect {
   readonly effect:AdmittedEffect;
-  /** Source-bound opposing Retainer. Gallantry's Claim names only its owner. */
+  /** Source-bound other Retainer: the opponent, or the protected beneficiary.
+   * Reputation Claims (Gallantry, Chivalry) name only their owner. */
   readonly counterpartPlayerId:string;
 }
 export interface RecordingCompetitionEvidence {
@@ -51,8 +60,9 @@ export interface RecordingCompetitionEvidence {
 function fail():never{throw new Error('RECORDING_COMPETITION_BINDING_MISMATCH');}
 const ownerRelevant=(s:Subject,owner:string)=>s.system==='REPUTATION'?s.playerId===owner:
   s.fromPlayerId===owner||s.toPlayerId===owner;
-// Gallantry is the owner's own career renown. A counterpart's Reputation is
-// never read into this owner's private projection.
+// Gallantry and Chivalry are the owner's own career. A counterpart's Reputation
+// is never read into this owner's private projection. Bond is helper -> beneficiary
+// and is read for either participant, never mirrored.
 
 export function bindRecordingCompetition(input:{
   owner:string;inputs:readonly Bound[];calibration:CalibratedSocialHistoryRules;opportunity:RecordingOpportunity;
@@ -72,15 +82,15 @@ export function bindRecordingCompetition(input:{
   for(const bound of ownerInputs){
     for(const effect of bound.effects){
       const old=effect.claim,track=old.subject.track;
-      if(track!=='RIVALRY'&&track!=='GALLANTRY')continue;
-      const route=RECORDING_COMPETITION_ROUTES[track];
+      if(!Object.hasOwn(RECORDING_COMPETITION_ROUTES,track))continue;
+      const route=RECORDING_COMPETITION_ROUTES[track as RecordingTrack];
       if(old.decision!=='QUALIFIED'||!ownerRelevant(old.subject,owner))continue;
       const card=bound.cards.find(c=>c.claimId===old.claimId);
       if(old.subject.system!==route.system||old.ruleId!==route.pilotRuleId||old.effect!=='STRENGTHEN'||
         old.significanceBandId!=='ORDINARY'||card?.methodVersion!==route.methodVersion||
         effect.battleId!==bound.source.battleId||effect.gameId!==bound.source.gameId||
         effect.eventId!==bound.source.eventId||effect.sourceAuthority!==bound.source.authorityRevision)fail();
-      const base={battleId:effect.battleId,gameId:effect.gameId,claimId:old.claimId,track};
+      const base={battleId:effect.battleId,gameId:effect.gameId,claimId:old.claimId,track:track as RecordingTrack};
       if(card.decision!=='SOURCE_ADMITTED'||card.gradeBandId!=='ORDINARY'||!admitted.has(old.claimId)){
         withheld.push({...base,reason:'SOURCE_EVIDENCE_NOT_ADMITTED'});continue;
       }

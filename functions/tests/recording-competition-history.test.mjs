@@ -1,4 +1,4 @@
-/** Recording-derived competition (R2/G2) binding into the accepted #308 evaluator.
+/** Recording-derived competition and protection (R2/G2/B1/CH1) binding into the accepted #308 evaluator.
  * Post-binding fixtures are the disclosed synthetic INT-C2A/C2B envelopes: they
  * prove history semantics only. Source-method admission on genuine recordings
  * is proved by replay-tools AuthenticSourceAdmissionTests (opt-in, hash-pinned). */
@@ -20,8 +20,21 @@ function raw(){
     admission:JSON.parse(readFileSync(new URL('./fixtures/int-c2b-admission-synthetic.json',import.meta.url)))}};
 }
 /** One current READY Game: the worker's single admitted p1->p2 contest episode. */
-function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gallantry=false}={}){
+function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gallantry=false,protective=false}={}){
   const {f,output}=raw();
+  if(protective){
+    // Disclosed synthetic envelope: admit the Bond and Chivalry lanes of the same single
+    // episode (helper p1 -> beneficiary p2). Genuine admission is the Python authentic suite.
+    const doc=output.admission,episode=doc.episodes[0];
+    const rival=episode.perTrackGrades.find(g=>g.track==='RIVALRY');
+    for(const g of episode.perTrackGrades.filter(x=>x.track==='BOND'||x.track==='CHIVALRY'))
+      Object.assign(g,{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
+        materialMeaning:rival.materialMeaning,missingEvidence:[],
+        corroboration:[{kind:'PREENTRY_RECIPIENT_THREAT',sourceDetectorId:'test-detector',sourceEventIds:[...rival.sourceEventIds]}]});
+    episode.eligibleSourceMethods=episode.perTrackGrades.filter(g=>g.decision==='SOURCE_ADMITTED').map(g=>g.methodVersion);
+    doc.sourceAdmittedCount=episode.eligibleSourceMethods.length;
+    doc.projectionRevision=bindingDigest([doc.version,doc.policy,doc.producerProjectionRevision,doc.episodes]);
+  }
   const r=bindSourceGrades(output,f.input.snapshot,f.input.statistics,output.compatibility.legacy.processorRevision,
     {order:{event:index,battle:index,game:1,key:'order-'+index}},1,binder());
   const change={battleId:battle,matchId:battle,gameId:'g'+index,gameGuid:'guid-'+index,eventId:event,seasonId:season,
@@ -106,7 +119,7 @@ test('only competition routes cross the boundary; Pending cards, other lanes and
   for(const e of pending.effects)e.claim.decision='PENDING';
   assert.equal(bind([pending]).effects.length,0);
   const other=bound(2);other.effects.forEach(e=>{e.claim.subject={...e.claim.subject,track:'BOND'};});
-  assert.equal(bind([other]).effects.length,0,'Bond/defensive assistance remains outside this increment');
+  assert.throws(()=>bind([other]),/BINDING_MISMATCH/,'a Bond label cannot carry the Rivalry rule');
   assert.equal(bind([bound(3)],()=>true,'p9').effects.length,0,'a non-participant owner receives nothing');
   const foreign=bound(4);
   assert.equal(bind([foreign],()=>true,'p2').effects.length,1,'the counterpart sees the same directed claim, not a reversed one');
@@ -237,4 +250,97 @@ test('unknown historical order keeps only the affected subject Pending; Event-on
     {version:RECORDING_COMPETITION_VERSION,effects:[],actorWitnesses:[],withheld:[]});
   assert.deepEqual(empty.map(g=>g.history),base.map(g=>g.history));
   assert.deepEqual(empty.map(g=>g.missingBattles),base.map(g=>g.missingBattles));
+});
+
+// ---- B1 Bond and CH1 Chivalry: helper -> beneficiary protection ---------------
+const mercenary=(battle,event,actor='p1',target='p2')=>({kind:'MERCENARY_ASSISTANCE',battleId:battle,eventId:event,
+  actorPlayerId:actor,targetPlayerId:target,sourceRevision:'c'.repeat(64),significance:1,repeatedChallenge:false});
+const only=(rows,track)=>rows.flatMap(g=>g.history.projections).filter(p=>p.subject.track===track);
+
+test('admitted protection becomes approved B1 and CH1, helper-attributed and never mirrored',()=>{
+  const row=bound(1,{protective:true}),x=bind([row]);
+  const byRule=Object.fromEntries(x.effects.map(e=>[e.effect.claim.ruleId,e]));
+  assert.deepEqual(Object.keys(byRule).sort(),['B1','CH1','R2']);
+  for(const id of ['B1','CH1']){
+    const {claim}=byRule[id].effect;
+    assert.equal(claim.significanceBandId,'1');assert.equal(claim.effect,'STRENGTHEN');
+    assert.deepEqual(claim.policy,approved().policy);assert.equal(byRule[id].counterpartPlayerId,'p2');
+  }
+  assert.deepEqual(byRule.B1.effect.claim.subject,{system:'RELATIONSHIP',track:'BOND',fromPlayerId:'p1',toPlayerId:'p2'});
+  assert.deepEqual(byRule.CH1.effect.claim.subject,{system:'REPUTATION',track:'CHIVALRY',playerId:'p1'});
+  // Own independent conduct of the helper is witnessed for the Relationship claim only.
+  const witnessed=new Set(x.actorWitnesses.map(w=>w.claimId));
+  assert.ok(witnessed.has(byRule.B1.effect.claim.claimId));assert.ok(!witnessed.has(byRule.CH1.effect.claim.claimId));
+  const result=project([row]);
+  const bond=directed(result,'p1','p2','BOND'),chivalry=career(result,'CHIVALRY');
+  assert.equal(bond.currentStage,1);assert.equal(bond.upBank,0);
+  assert.equal(chivalry.careerUnits,1);
+  assert.equal(directed(result,'p2','p1','BOND'),undefined,'no fabricated reverse Bond');
+  // The beneficiary sees the directed helper->beneficiary Bond but never the helper's Chivalry.
+  const theirs=bindRecordingCompetition({owner:'p2',inputs:[row],calibration:approved(),opportunity:()=>true});
+  assert.deepEqual(theirs.effects.map(e=>e.effect.claim.ruleId).sort(),['B1','R2']);
+  assert.equal(theirs.effects.find(e=>e.effect.claim.ruleId==='B1').effect.claim.subject.fromPlayerId,'p1');
+  assert.deepEqual(project([row]),result,'repeated reads cannot accumulate credit');
+});
+
+test('Pending Bond and Chivalry lanes, wrong methods and absent opportunity add nothing',()=>{
+  const row=bound(1,{protective:true});
+  const w=bind([row],()=>false).withheld.filter(x=>x.track==='BOND'||x.track==='CHIVALRY');
+  assert.deepEqual(w.map(x=>x.reason),['OPPORTUNITY_UNVERIFIED','OPPORTUNITY_UNVERIFIED']);
+  const plain=bound(2);
+  assert.deepEqual(bind([plain]).effects.map(e=>e.effect.claim.ruleId),['R2'],'Pending Bond/Chivalry lanes stay Pending');
+  const wrongMethod=bound(4,{protective:true});
+  wrongMethod.cards.find(c=>c.track==='BOND').methodVersion='AOF_SV1E_PAIR_RAID_ENGAGEMENT_CONTEST_1';
+  assert.throws(()=>bind([wrongMethod]),/BINDING_MISMATCH|UNBOUND_CARD/);
+  const wrongBand=bound(5,{protective:true});
+  wrongBand.effects.find(e=>e.claim.subject.track==='CHIVALRY').claim.significanceBandId='SUBSTANTIAL';
+  assert.throws(()=>bind([wrongBand]),/BINDING_MISMATCH/);
+  assert.equal(bind([bound(6,{protective:true})],()=>true,'p9').effects.length,0,'a non-participant owner receives nothing');
+});
+
+test('shared caps, chronology and reciprocity apply to Bond and Chivalry through the one evaluator',()=>{
+  const four=[1,2,3,4].map(i=>bound(i,{battle:'b'+i,event:'e1',protective:true}));
+  const bond=directed(project(four),'p1','p2','BOND');
+  assert.equal(bond.currentStage,2);assert.equal(bond.upBank,0,'Bond Event cap is 3 credited units');
+  // Chivalry Battle cap is 3 across every Game of one Battle.
+  const games=Array.from({length:6},(_,i)=>bound(i+1,{battle:'same',event:'e1',protective:true}));
+  assert.equal(career(project(games),'CHIVALRY').careerUnits,3);
+  // Nine Bond credits from the helper alone cannot reach the reciprocal stage III gate.
+  const rows=Array.from({length:9},(_,i)=>bound(i+1,{battle:'b'+(i+1),event:'e'+(Math.floor(i/3)+1),protective:true}));
+  const p=directed(project(rows),'p1','p2','BOND');
+  assert.equal(p.currentStage,2);assert.equal(p.upBank,6);
+  assert.equal(directed(project(rows),'p2','p1','BOND'),undefined);
+  // Unknown order withholds only the affected subjects.
+  const pending=directed(project([bound(1,{protective:true})],{enabled:false}),'p1','p2','BOND');
+  assert.equal(pending.status,'PENDING');assert.ok(pending.pendingReasons.includes('ORDER_UNAVAILABLE'));
+});
+
+test('correction, withdrawal and replacement rebuild Bond and Chivalry without stale credit',()=>{
+  const row=bound(1,{protective:true}),inputs=[row],current=world(inputs);
+  assert.equal(directed(project(inputs,{current}),'p1','p2','BOND').currentStage,1);
+  const replaced=world(inputs);replaced.battles[0].sources[0].source.authorityRevision=bindingDigest('replacement');
+  const after=project(inputs,{current:replaced});
+  assert.equal(directed(after,'p1','p2','BOND'),undefined);assert.equal(career(after,'CHIVALRY'),undefined);
+  assert.ok(after[0].withheldRecording.filter(w=>w.track==='BOND'||w.track==='CHIVALRY').every(w=>w.reason==='SOURCE_NOT_CURRENT'));
+  assert.equal(career(project(inputs,{current}),'CHIVALRY').careerUnits,1,'restoring the source restores exactly one credit');
+});
+
+test('Mercenary Event service and recorded protection of the same Battle fail closed; Event credit is unchanged',()=>{
+  const row=bound(1,{battle:'b1',event:'e1',protective:true});
+  const deed=mercenary('b1','e1');
+  const eventOnly=project([row],{official:true,deeds:[deed],opportunity:()=>false});
+  assert.equal(directed(eventOnly,'p1','p2','BOND').currentStage,1,'the Mercenary Event deed credits Bond on its own');
+  assert.equal(career(eventOnly,'CHIVALRY').careerUnits,1);
+  const both=project([row],{official:true,deeds:[deed]});
+  const strip=r=>only(r,'BOND').concat(only(r,'CHIVALRY'));
+  assert.deepEqual(strip(both),strip(eventOnly));
+  assert.deepEqual(both.flatMap(g=>g.withheldRecording).filter(w=>w.track==='BOND'||w.track==='CHIVALRY')
+    .map(w=>w.reason),['EVENT_OVERLAP_UNRESOLVED','EVENT_OVERLAP_UNRESOLVED']);
+  // Another Battle, or the reverse helper direction, has no Event deed and credits independently.
+  const elsewhere=bound(2,{battle:'b2',event:'e1',protective:true});
+  const mixed=project([row,elsewhere],{official:true,deeds:[deed]});
+  assert.equal(only(mixed,'CHIVALRY')[0].careerUnits,2);
+  const reverse=project([row],{official:true,deeds:[mercenary('b1','e1','p2','p1')]});
+  assert.equal(directed(reverse,'p1','p2','BOND').currentStage,1,'a p2->p1 Event deed does not suppress p1->p2 protection');
+  assert.equal(career(reverse,'CHIVALRY').careerUnits,1);
 });
