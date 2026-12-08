@@ -643,11 +643,11 @@ Where only higher-grade context is unavailable, an independently qualified lower
 
 ### 14.1 Retainer profile
 
-Reputation occupies a distinct section of the Player profile alongside the existing portrait and Personality presentation.
+After authorized revelation, Reputation occupies approximately 60% of the combined Personality/Reputation composition in the warm wood and aged-gold personal profile accessed through the Living War Room. Before revelation, Reputation and its placeholders are absent. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md).
 
 Display three independent Reputation insignia: Gallantry, Cruelty and Chivalry.
 
-Use the common recognised stage vocabulary. Insignia should develop progressively through medieval ornamentation and established visual language.
+Use the common recognised stage vocabulary. Adopt carved heraldic reliefs with authentic aged metalwork: Gallantry — upright sword and laurels; Cruelty — clenched iron gauntlet; Chivalry — clasped armoured hands. Retain the central symbol throughout each track; express increased standing through craftsmanship, engraving, depth and ornamentation. Keep these distinct from achievement shields, medallions, trophies and epithets.
 
 Reputation is visually distinct from Personality's continuous behavioural sliders.
 

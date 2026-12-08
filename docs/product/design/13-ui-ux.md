@@ -26,7 +26,7 @@ Round Table: preliminary competition; FFA Reckoning: elimination testimony and o
 ## Accessibility and development
 Desktop/mobile, readable contrast, touch and keyboard, focus and reduced motion. Do not rely solely on colour or animation. Reuse established components and patterns; no unnecessary global redesign.
 
-After the authorized Grand Opening, the Players tab becomes the Living War Room. Use authorized server projections and prevent unrevealed data from leaking through caching, narrative, notifications or relationship connections. Follow the [visibility and hall specification](12-war-room.md).
+Before the Grand Opening, the Players tab is the warm wood and aged-gold Retainer Gallery. After the authorized Grand Opening, it becomes the deep imperial red Living War Room: a continuous iconostasis-inspired composition with the Emperor central, one vertical Retainer column on each side, trophy holders underneath and a reserved rare central ceremonial area. Revealed Retainer profiles accessed from the War Room retain the personal warm wood and gold treatment. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md). Use authorized server projections and prevent unrevealed data from leaking through caching, narrative, notifications or relationship connections. Follow the [visibility and hall specification](12-war-room.md).
 
 ## Sources
 S00, S02, S03, S04, S15, S18 in [source index](../SOURCE-INDEX.md).
