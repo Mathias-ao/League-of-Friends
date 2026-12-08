@@ -1,0 +1,68 @@
+/** Internal owner-private Living History read: the accepted Event deeds (#308)
+ * and recording-derived R2/G2/B1/CH1 (#309, #311) through the one historical
+ * evaluator. Deliberately NOT an exported callable: concealed progression stays
+ * behind the Grand Opening veil. A future authorized preview or Retainer surface
+ * must wrap this function; no administrative bypass exists here.
+ * Gates, source derivation and the final fence reuse the EU private reader. */
+import {HttpsError} from 'firebase-functions/v2/https';
+import {isolatedStagingProject} from '../config/stagingProject.js';
+import {hostedBinderCalibration} from '../integration/hostedSocialPolicy.js';
+import {loadEuTestSocialPolicy} from '../integration/euTestSocialPolicy.js';
+import {fixedHostedOpportunity} from '../integration/hostedSocialProgression.js';
+import {deriveHostedSources,type Derive} from '../integration/hostedSourceDerivation.js';
+import {bindRecordingCompetition} from '../integration/recordingCompetition.js';
+import {readQualifiedEventEvidence,type QualifiedEventEvidence} from '../integration/eventEvidence.js';
+import {projectSocialEventProgression} from '../integration/socialEventProgression.js';
+import {SOCIAL_EVENT_CALIBRATION} from '../integration/socialEventCalibration.js';
+import {battleOccurrenceEvidenceEnabled} from '../integration/battleOccurrence.js';
+import {projectLivingHistoryView} from '../integration/livingHistoryView.js';
+import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
+
+type Input=Parameters<typeof collectMyCurrentBattleHistory>[0]&{
+  /** Isolated server-test boundary, never callable input. */
+  derive?:Derive;
+};
+/** Same complete-read Game budget as the EU private reader: every own Game is derived. */
+export const COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES=8;
+
+export async function readMyCommonSocialHistory(input:Input){
+  if(!input.request||typeof input.request!=='object'||Array.isArray(input.request)||Object.keys(input.request).length)
+    throw new HttpsError('invalid-argument','Private history reads accept no owner, policy, source or cursor arguments.');
+  if(!isolatedStagingProject(input.env,false))
+    throw new HttpsError('failed-precondition','Private history requires the exact EU project and region.');
+  const controller=new AbortController(),expired=()=>new HttpsError('deadline-exceeded','Private history read timed out. Retry.');
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const budget=new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(expired());},100_000);});
+  const check=()=>{if(controller.signal.aborted)throw expired();};
+  const owner=input.actor.playerId;
+  const work=async()=>{
+    const policy=await loadEuTestSocialPolicy(input.db,input.env);check();
+    const current=await collectMyCurrentBattleHistory({...input,maxOwnGames:COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES,
+      includeScheduleOrder:true,includeLegacyEnrichment:true});check();
+    const {bound,pendingSources,context}=await deriveHostedSources({db:input.db,bucket:input.bucket,env:input.env,current,
+      policy,binder:hostedBinderCalibration(policy.calibration),derive:input.derive,signal:controller.signal,check});
+    // Only the existing fixed locked-team opposition and third-party-threat predicate qualifies;
+    // FFA, diplomacy and dynamic alignment stay withheld as OPPORTUNITY_UNVERIFIED.
+    const recording=bindRecordingCompetition({owner,inputs:bound,calibration:SOCIAL_EVENT_CALIBRATION,
+      opportunity:(b,subject,claim)=>{const known=context.get(b.source.authorityRevision);
+        return !!known&&fixedHostedOpportunity(b,known.loaded.statistics,subject,known.loaded.match.format,claim,known.witnesses);}});
+    check();
+    const actual=battleOccurrenceEvidenceEnabled(input.env);
+    let facts:QualifiedEventEvidence[]=[];
+    // Event consent and testimony join the one transaction that fences the whole
+    // source, membership, schedule and policy dependency witness.
+    await current.revalidate(async tx=>{
+      const completed=current.occurrenceBattles.filter(b=>b.match.status==='COMPLETED');
+      const matches=await Promise.all(completed.map(b=>tx.get(input.db.doc('matches/'+b.battleId))));
+      facts=await readQualifiedEventEvidence(tx,matches,owner,{occurrenceEnabled:actual,
+        reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'});
+      await policy.revalidate(tx);
+    });
+    check();
+    return projectLivingHistoryView({owner,groups:projectSocialEventProgression(owner,current,facts,actual,recording),
+      pendingSources,coverage:{ownBattles:current.coverage.ownBattles,ownGames:current.coverage.ownGames,
+        currentSources:current.coverage.currentSources}});
+  };
+  try{return await Promise.race([work(),budget]);}
+  finally{clearTimeout(timer);controller.abort();}
+}
