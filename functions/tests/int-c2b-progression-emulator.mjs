@@ -16,6 +16,7 @@ import {digest,bindingDigest} from '../lib/engines/nativeRecordingIntegration.js
 import {requireLeaguePlayer} from '../lib/auth/authorization.js';
 import {callVerifiedWorker} from '../lib/services/nativeRecordingValidation.js';
 import {readMyHostedSocialProgression,getMyHostedSocialProgression} from '../lib/queries/getMyHostedSocialProgression.js';
+import {readMyCommonSocialHistory} from '../lib/queries/getMyCommonSocialHistory.js';
 import {HOSTED_POLICY_SHA256} from '../lib/integration/hostedSocialPolicy.js';
 import {projectControlledHostedHistory} from './support/hosted-social-projection-fixture.mjs';
 import {readControlledEuHostedHistory} from './support/eu-test-hosted-consumer-fixture.mjs';
@@ -79,7 +80,7 @@ const methodCases=spawnSync('python',['replay-tools/tests/hosted_social_source_c
 assert.equal(methodCases.status,0,'Retained original method positive/controlled-ablation checks failed; private output withheld');
 const genuineMethodCases=JSON.parse(methodCases.stdout);assert.equal(genuineMethodCases.genuineRetainedCases,3);
 const hostedEnv=()=>({GCLOUD_PROJECT:'age-of-friends-staging-eu',GOOGLE_CLOUD_PROJECT:'age-of-friends-staging-eu',FUNCTION_REGION:'europe-west1',AOF_HOSTED_SOCIAL_PRIVATE:'v1a'});
-const projectedByOwner=new Map();
+const projectedByOwner=new Map(),commonByOwner=new Map();
 const read=async(id=owner)=>{
  const actor=await requireLeaguePlayer({auth:{uid:id}}),derived=new Map();
  const result=await readMySocialProgression({db,bucket,actor,request:{},env:process.env,derive:async payload=>{
@@ -110,10 +111,32 @@ const read=async(id=owner)=>{
    ...euControlled.relationships.flatMap(p=>Object.values(p.tracks).flatMap(t=>[t.outgoing,t.incoming]))];
   assert.ok(tracks.some(t=>t.progression==='UNAVAILABLE'&&t.stage===null&&t.upBank===null));
  }
+ // Common owner-private historical read (Event + recording-derived R2/G2/B1/CH1 through the one
+ // approved evaluator) over the same genuine sources, controlled EU authority and worker transport.
+ const {response:common,attestationsCurrent:commonCurrent}=await readControlledEuHostedHistory(collectedInput,derived,readMyCommonSocialHistory,
+  {AOF_BATTLE_OCCURRENCE_V1:'source-v1'});
+ assert.equal(common.ownerPlayerId,id);assert.equal(common.publicationAllowed,false);
+ assert.ok(common.rows.every(r=>r.otherPlayerId!==id&&(r.track==='GALLANTRY'||r.track==='CHIVALRY'?r.direction===null:r.direction!==null)),
+  'rows are relative to the owner and never mirror another Retainer');
+ assert.ok(!JSON.stringify(common).match(/reciprocity|threshold|downBank|receipt|claimId|sourceHash|authority/i),'private mechanics stay out of the view');
+ if(commonCurrent&&attestationsCurrent){
+  // Same genuine evidence and fixed-opportunity predicate as the hosted pilot: the same subjects carry movement.
+  const live=new Set(common.rows.filter(r=>r.progression==='PRIVATE_PREVIEW').map(r=>[r.track,r.direction,r.otherPlayerId].join('|')));
+  const hosted=new Set([
+   ...['GALLANTRY','CHIVALRY'].filter(t=>euControlled.reputation[t].career.progression==='PRIVATE_PREVIEW').map(t=>[t,null,null].join('|')),
+   ...euControlled.relationships.flatMap(pair=>['RIVALRY','BOND'].flatMap(t=>[['outgoing','OUTGOING',pair.otherPlayerId],['incoming','INCOMING',pair.otherPlayerId]]
+    .filter(([d])=>pair.tracks[t][d].progression==='PRIVATE_PREVIEW').map(([,D,o])=>[t,D,o].join('|'))))]);
+  assert.deepEqual([...live].sort(),[...hosted].sort(),'common and hosted readers agree on which genuine subjects have qualified movement');
+ }
+ commonByOwner.set(id,common);
  projectedByOwner.set(id,projected);return result;
 };
 const first=await read();console.log(JSON.stringify({phase:'private-owner-history',cards:first.cards.length,projections:first.history.projections.length}));assert.equal(first.coverage.currentSources,4);assert.equal(first.coverage.ownBattles,3);
-const firstProjected=projectedByOwner.get(owner);
+const firstProjected=projectedByOwner.get(owner),firstCommon=commonByOwner.get(owner);
+assert.equal(firstCommon.coverage.currentSources,4);assert.equal(firstCommon.coverage.complete,true);
+assert.ok(firstCommon.rows.some(r=>r.track==='RIVALRY'&&r.direction==='OUTGOING'&&r.progression==='PRIVATE_PREVIEW'&&r.stage!==null),
+ 'Genuine recorded Rivalry reaches the approved evaluator through the common reader');
+assert.deepEqual(firstCommon.pendingTracks.map(t=>t.track),['CRUELTY','HOSTILITY']);
 assert.ok(firstProjected.relationships.some(p=>p.tracks.RIVALRY.outgoing.upBank!==null));
 assert.ok(firstProjected.relationships.every(p=>p.tracks.HOSTILITY.outgoing.stage===null&&p.tracks.HOSTILITY.incoming.stage===null));
 assert.equal(firstProjected.reputation.CRUELTY.career.stage,null);
@@ -129,6 +152,8 @@ try{
  await Promise.all(unavailableRefs.map(ref=>ref.update({state:'WITHDRAWN'})));
  await read();const unavailable=projectedByOwner.get(owner);
  assert.equal(unavailable.coverage.complete,false);assert.equal(unavailable.coverage.currentSources,0);
+ const commonGone=commonByOwner.get(owner);
+ assert.equal(commonGone.coverage.currentSources,0);assert.deepEqual(commonGone.rows,[],'withdrawn originals leave no stale recorded credit');
  assert.deepEqual(unavailable.relationships,[]);
  const rendered=spawnSync(process.execPath,['--import','./tests/register-assets.mjs','--import','tsx',
   'tests/render-hosted-social.mjs','--incomplete'],{cwd:resolve('web'),input:JSON.stringify(unavailable),

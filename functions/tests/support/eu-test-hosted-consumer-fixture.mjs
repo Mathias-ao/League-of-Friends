@@ -8,11 +8,12 @@ import {readMyHostedSocialProgression} from '../../lib/queries/getMyHostedSocial
 import {EU_TEST_R,euEnv,installAuthority,attest} from './eu-test-authority-fixture.mjs';
 
 const sharedAuthorities=new WeakMap();
-export async function readControlledEuHostedHistory(input,derived){
+/** `reader` selects the EU private consumer under the same controlled authority and transport. */
+export async function readControlledEuHostedHistory(input,derived,reader=readMyHostedSocialProgression,extraEnv={}){
  assert.equal(input.env.FUNCTIONS_EMULATOR,'true');assert.match(input.env.GCLOUD_PROJECT,/^demo-/);
  const env=euEnv({AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_HISTORY:'battle-v1',
   AOF_ACTIVE_NATIVE_PLAYER_READS:'1',AOF_ACTIVE_NATIVE_SOCIAL_READS:'1',
-  AOF_NATIVE_REPLAY_PROCESSOR_REVISION:input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION});
+  AOF_NATIVE_REPLAY_PROCESSOR_REVISION:input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION,...extraEnv});
  let rows=sharedAuthorities.get(input.db);
  if(!rows){rows=new Map();installAuthority(rows,EU_TEST_R,env);sharedAuthorities.set(input.db,rows);}
  const current=await collectMyCurrentBattleHistory({...input,maxOwnGames:8,includeScheduleOrder:true});
@@ -28,7 +29,7 @@ export async function readControlledEuHostedHistory(input,derived){
  const db={doc:path=>rows.has(path)?{path,get:async()=>snap(path)}:input.db.doc(path),
   collection:(...args)=>input.db.collection(...args),
   runTransaction:fn=>input.db.runTransaction(tx=>fn({get:ref=>rows.has(ref.path)?Promise.resolve(snap(ref.path)):tx.get(ref)}))};
- const response=await readMyHostedSocialProgression({...input,db,env,derive:async payload=>{
+ const response=await reader({...input,db,env,derive:async payload=>{
   const raw=derived.get(payload.snapshot.authorityRevision);
   if(!raw)throw Error('CONTROLLED_MISSING_DERIVATION');return raw;
  }});
