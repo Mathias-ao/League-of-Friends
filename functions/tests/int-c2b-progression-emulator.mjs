@@ -137,7 +137,7 @@ const firstProjected=projectedByOwner.get(owner),firstCommon=commonByOwner.get(o
 assert.equal(firstCommon.coverage.currentSources,4);assert.equal(firstCommon.coverage.complete,true);
 assert.ok(firstCommon.rows.some(r=>r.track==='RIVALRY'&&r.direction==='OUTGOING'&&r.progression==='PRIVATE_PREVIEW'&&r.stage!==null),
  'Genuine recorded Rivalry reaches the approved evaluator through the common reader');
-assert.deepEqual(firstCommon.pendingTracks.map(t=>t.track),['CRUELTY','HOSTILITY']);
+assert.deepEqual(firstCommon.pendingTracks.map(t=>t.track),['HOSTILITY']);
 assert.ok(firstProjected.relationships.some(p=>p.tracks.RIVALRY.outgoing.upBank!==null));
 assert.ok(firstProjected.relationships.every(p=>p.tracks.HOSTILITY.outgoing.stage===null&&p.tracks.HOSTILITY.incoming.stage===null));
 assert.equal(firstProjected.reputation.CRUELTY.career.stage,null);
@@ -193,7 +193,7 @@ for(const track of ['GALLANTRY','CHIVALRY'])assert.ok([...projectedByOwner.value
 assert.ok([...projectedByOwner.values()].some(h=>h.relationships.some(p=>p.tracks.BOND.outgoing.progression==='PRIVATE_PREVIEW')),
  'Genuine recipient-specific Bond must pass the pure proposed-policy evaluator');
 for(const track of ['RIVALRY','BOND','CHIVALRY','GALLANTRY'])assert.ok(allTrackCounts[track]>0,'Authentic source-backed '+track+' required');
-assert.equal(allTrackCounts.CRUELTY,undefined);assert.equal(allTrackCounts.HOSTILITY,undefined);
+assert.equal(allTrackCounts.HOSTILITY,undefined);// Cruelty C1 may now be source-admitted from genuine Raid V3 pressure; its hosted numeric preview stays withheld.
 const ffa=await read(fixtures[4].roster[0].playerId);assert.ok(ffa.cards.every(c=>c.decision==='PENDING'));assert.equal(ffa.history.projections.length,0);assert.ok(ffa.cards.length>0||ffa.pendingSources.length===1,'Unqualified FFA method must remain explicitly Pending');
 const quiet=projectedByOwner.get(fixtures[4].roster[0].playerId);
 if(quiet.coverage.currentSources){assert.ok(quiet.relationships.length,'A quiet current source retains factual pairs');
