@@ -5,6 +5,7 @@ Status: preparation, not product authority. Snapshot: 7 December 2026. For Organ
 | Package | Status | Authority | Inputs |
 |---|---|---|---|
 | P01 Reputation and Relationships | Completed preparation; partially implemented, private only | [09](../design/09-reputation.md), [10](../design/10-relationships.md), [12](../design/12-war-room.md) for challenges; preserved SHARED_1 and SOC contracts | [Calculations, decisions and assumptions](01-reputation-relationships.md); [normalized acceptance cases](01-acceptance.md); [machine-readable fixtures](01-fixtures.json) |
+| P02 Opening mastery and hidden Three Schools | Prepared design inputs; all cases NOT_RUN; source qualification outstanding | [14](../design/14-achievements-awards-honours.md), [14a](../design/14a-opening-mastery.md), [07](../design/07-statistics.md) | [Source seams, calculations, acceptance cases and registry reconciliation](02-opening-mastery.md) |
 | E2E specialist — comprehensive V1 programme | Completed preparation; all cases NOT_RUN | Design Library and current checkpoint; separate Organiser acceptance assignment | [Master programme and launch gates](e2e/README.md); [case catalogue](e2e/catalogue.md); [case register](e2e/case-register.json); [fixture inputs](e2e/fixtures.json) |
 
 ## Baseline and delta
