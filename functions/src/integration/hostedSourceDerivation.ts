@@ -16,7 +16,10 @@ export type Derive=(payload:Record<string,any>,signal:AbortSignal)=>Promise<Reco
 
 export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.ProcessEnv;current:Current;
   policy:{sourceQualified:(source:any,producerRevision:unknown,sourceAttestationRevision:unknown)=>boolean};
-  binder:CalibratedSocialHistoryRules;derive?:Derive;signal:AbortSignal;check:()=>void}){
+  binder:CalibratedSocialHistoryRules;derive?:Derive;signal:AbortSignal;check:()=>void;
+  /** Optional, default behaviour-preserving (serial, no deadline). Sources not started by the deadline
+   *  stay Pending for the affected subjects; they are never silently omitted or zero. */
+  concurrency?:number;inFlightByteCap?:number;deadlineAtMs?:number}){
   const {current,policy,binder,check,signal}=input;
   const bound:ReturnType<typeof bindSourceGrades>[]=[],chapters:HistoricalChapter[]=[];
   const pendingSources:HostedPendingSource[]=[];
@@ -44,11 +47,23 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
     }catch{throw new HttpsError('data-loss','Private social source integrity verification failed.');}
     check();return {metadata:meta,base64:bytes.toString('base64')};
   };
-  for(const loaded of current.loaded){
+  /** Per-source unit: independent, order-preserving and side-effect free until assembled below, so the
+   *  result is identical whether units run serially or concurrently. */
+  type Unit={chapter:HistoricalChapter;bound:ReturnType<typeof bindSourceGrades>;pending?:HostedPendingSource;
+    context?:{loaded:Current['loaded'][number];witnesses:Record<string,any>[]}};
+  const unavailable=(source:any,reason?:HostedPendingSource['reason']):Unit['pending']&{}=>
+    ({seasonId:source.seasonId,rosterPlayerIds:source.roster.map((p:any)=>p.playerId),...(reason?{reason}:{})});
+  const unit=async(loaded:Current['loaded'][number]):Promise<Unit>=>{
     const source=loaded.source,schedule=current.scheduleOrders.find(s=>s.battleId===source.battleId&&s.gameId===source.gameId);
-    chapters.push({battleId:source.battleId,matchId:source.matchId,gameId:source.gameId,gameGuid:source.gameGuid,
+    const chapter:HistoricalChapter={battleId:source.battleId,matchId:source.matchId,gameId:source.gameId,gameGuid:source.gameGuid,
       eventId:source.eventId,seasonId:source.seasonId,sourceAuthority:source.authorityRevision,
-      revision:source.statisticsRevision,state:'READY',order:schedule?.order??null});
+      revision:source.statisticsRevision,state:'READY',order:schedule?.order??null};
+    // A verified READY source remains a factual pair even if derivation is
+    // temporarily unavailable or over budget. Empty cards are never numerical evidence.
+    const empty=(reason?:HostedPendingSource['reason']):Unit=>({chapter,pending:unavailable(source,reason),
+      bound:{source,sourceMethodRevision:digest(Buffer.from('UNAVAILABLE:'+source.authorityRevision)),
+        cards:[],effects:[],inferences:[],actorWitnesses:[]}});
+    if(input.deadlineAtMs!==undefined&&Date.now()>input.deadlineAtMs)return empty();
     const payload={snapshot:source,events:await artifact(loaded.recordedEvents),statisticsArtifact:await artifact(loaded.statisticsArtifact),
       historicalOrder:{leagueOrderKey:null,gameNumber:loaded.game.gameNumber,order:'UNKNOWN'}};
     if(Buffer.byteLength(JSON.stringify(payload))>40*1024*1024)
@@ -60,17 +75,34 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
       raw=await (input.derive??((p,s)=>callVerifiedWorker(input.env.REPLAY_WORKER_URL!,
         '/social-hosted-grade-v1',p,{signal:s})))(payload,signal);
     }catch{
-      check();pendingSources.push({seasonId:source.seasonId,rosterPlayerIds:source.roster.map(p=>p.playerId),
-        reason:sourceQualified?'WORKER_TRANSPORT_UNAVAILABLE':'SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE'});
-      // A verified READY source remains a factual pair even if derivation is
-      // temporarily unavailable. Empty cards are never numerical evidence.
-      bound.push({source,sourceMethodRevision:digest(Buffer.from('UNAVAILABLE:'+source.authorityRevision)),
-        cards:[],effects:[],inferences:[],actorWitnesses:[]});continue;
+      check();
+      return empty(sourceQualified?'WORKER_TRANSPORT_UNAVAILABLE':'SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE');
     }
     check();
-    try{bound.push(bindSourceGrades(raw,source,loaded.statistics,input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'',
-      schedule,loaded.game.gameNumber,binder));context.set(source.authorityRevision,{loaded,witnesses:raw.gradeWitnesses});}
+    try{return {chapter,bound:bindSourceGrades(raw,source,loaded.statistics,input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'',
+      schedule,loaded.game.gameNumber,binder),context:{loaded,witnesses:raw.gradeWitnesses}};}
     catch{throw new HttpsError('data-loss','Private social source method or actor binding did not match.');}
+  };
+  // Memory-bounded concurrency: in-flight compressed artifact bytes (each held roughly three times as base64 and JSON) never exceed the cap (one unit
+  // always runs), so a mature career cannot hold several large sources at once. Results keep source order.
+  const weight=(l:Current['loaded'][number])=>(l.recordedEvents?.bytes??0)+(l.statisticsArtifact?.bytes??0);
+  const cap=input.inFlightByteCap??0,results:Unit[]=new Array(current.loaded.length);
+  let next=0,inFlight=0,running=0;
+  const worker=async()=>{
+    for(;;){
+      const index=next;if(index>=current.loaded.length)return;
+      const w=weight(current.loaded[index]);
+      if(running>0&&inFlight+w>cap){await new Promise(r=>setTimeout(r,5));check();continue;}
+      next++;running++;inFlight+=w;
+      try{results[index]=await unit(current.loaded[index]);}finally{running--;inFlight-=w;}
+    }
+  };
+  const lanes=Math.max(1,Math.min(input.concurrency??1,current.loaded.length||1));
+  await Promise.all(Array.from({length:lanes},()=>worker()));
+  for(const r of results){
+    chapters.push(r.chapter);bound.push(r.bound);
+    if(r.pending)pendingSources.push(r.pending);
+    if(r.context)context.set(r.bound.source.authorityRevision,r.context);
   }
   return {bound,chapters,pendingSources,context};
 }
