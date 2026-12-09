@@ -356,6 +356,8 @@ test('a source-qualified Cruelty C1 never reaches the pinned hosted numeric prev
   assert.ok(row.r.effects.some(e=>e.claim.subject.track==='CRUELTY'&&e.claim.decision==='QUALIFIED'),'the binder admits C1');
   const out=project([row],{owner:'p1'});
   const text=JSON.stringify(out);
+  const cr=out.reputation.CRUELTY.career;
+  assert.deepEqual([cr.readiness,cr.progression,cr.sourceQualifiedBattles,cr.stage],['PENDING_SOURCE_METHOD','PENDING',0,null],'hosted Cruelty row stays fully Pending (web DTO contract)');
   assert.ok(!/E2E_SUBSTANTIVE_ECONOMIC_PRESSURE/.test(text.replace(/"cards"[\s\S]*$/,'')),'no Cruelty numeric effect in the hosted preview');
   assert.ok(out.reputation?.CRUELTY?.status!=='PRIVATE_PREVIEW'||out.reputation.CRUELTY.stage===null);
 });

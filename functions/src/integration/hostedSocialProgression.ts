@@ -145,7 +145,9 @@ export function projectHostedSocialProgression(input:{owner:string;inputs:Bound[
       sourceQualifiedBattles:new Set(accepted.map(d=>d.battleId)).size,
       sourceQualifiedGames:new Set(accepted.map(d=>d.battleId+'\u0000'+d.gameId)).size,
       sourceQualifiedEvents:new Set(accepted.map(d=>d.eventId)).size,stage:null,upBank:null};
-    if(unsupported){row.reasonCodes=['NOT_YET_MEASURED'];return row;}
+    if(unsupported){ // pinned hosted numeric preview withholds Cruelty (C1 is read only by the common reader)
+      Object.assign(row,{readiness:'PENDING_SOURCE_METHOD',sourceQualifiedBattles:0,sourceQualifiedGames:0,sourceQualifiedEvents:0});
+      row.reasonCodes=['NOT_YET_MEASURED'];return row;}
     if(incomplete){
       const unavailable=affectedSources.flatMap(s=>s.reason?[s.reason]:[]);
       row.reasonCodes=unavailable.length?[...new Set(unavailable)]:['SOURCE_EVIDENCE_INCOMPLETE'];
