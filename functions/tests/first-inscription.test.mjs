@@ -58,6 +58,8 @@ test('the opening passage is deterministic, attributed, pronoun-free and never a
   assert.match(composeOpeningPassage('Name',full(3)),/professed no settled preference\./);
   assert.throws(()=>composeOpeningPassage('Name',{priorities:'PROSPERITY_FIRST'}),/INCOMPLETE/);
   assert.equal(inscriptionName('  <b>Al\u0000dric</b>\n  II '),'bAldric/b II','markup characters and controls are stripped');
+  assert.equal(inscriptionName('A‮B​C'),'ABC','bidi overrides and zero-width characters are stripped');
+  assert.equal(inscriptionName('\u{1F600}'.repeat(70)),'\u{1F600}'.repeat(64),'sliced by code point, never inside a surrogate pair');
   assert.equal(inscriptionName(''),'The Retainer');assert.equal(inscriptionName('x'.repeat(200)).length,64);
 });
 
@@ -108,7 +110,9 @@ test('completion is one-time, deterministic, immutable and idempotent; it grants
   const done=await call(completeMyFirstInscription,{expectedRevision:rev});
   assert.equal(done.status,'COMPLETED');assert.equal(done.bookLocked,false);assert.equal(done.revision,7);
   assert.equal(done.declaration.openingPassage,composeOpeningPassage('Aldric',full(0)));
-  assert.equal(done.declaration.declared.kind,'DECLARED');assert.equal(done.declaration.inscribedAtMs,Date.parse('2026-12-10T10:00:00Z'));
+  assert.ok(!('declared' in done.declaration),'declared leanings are never returned to the client');
+  assert.ok(!/FIRST_POLE|SECOND_POLE|UNSETTLED|"leaning"|sourceDigest/.test(JSON.stringify(done)));
+  assert.equal(records.get('players/p1/chronicleInscription/current').declaration.declared.kind,'DECLARED');assert.equal(done.declaration.inscribedAtMs,Date.parse('2026-12-10T10:00:00Z'));
   const stored=records.get('players/p1/chronicleInscription/current');
   assert.equal(stored.declaration.nameAtInscription,'Aldric');
   // Idempotent: completing again returns the stored inscription without rewriting; saving is refused.

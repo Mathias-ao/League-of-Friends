@@ -32,7 +32,8 @@ async function access(tx:any,input:Input){
     throw new HttpsError('permission-denied','Active linked membership is required.');
   return p.data() as Bag;
 }
-/** Owner-facing state. The book stays locked until completion; prompt wording is returned, mappings never. */
+/** Owner-facing state. The book stays locked until completion; prompt wording is returned. Mappings and the
+ * declared leanings never are (design 11 section 3.2); they stay server-side until authorised revelation. */
 function present(doc:Bag|undefined){
   const answers:Answers=doc?.answers??{};
   const status:'NOT_STARTED'|'IN_PROGRESS'|'COMPLETED'=doc?.status==='COMPLETED'?'COMPLETED':doc?'IN_PROGRESS':'NOT_STARTED';
@@ -40,7 +41,7 @@ function present(doc:Bag|undefined){
     prompts:firstInscriptionCatalogue(),
     answered:FIRST_INSCRIPTION_PROMPT_IDS.filter(id=>answers[id]).map(id=>({promptId:id,answerId:answers[id]!})),
     remaining:unanswered(answers),
-    declaration:status==='COMPLETED'?{openingPassage:doc!.declaration.openingPassage,declared:doc!.declaration.declared,
+    declaration:status==='COMPLETED'?{openingPassage:doc!.declaration.openingPassage,
       inscribedAtMs:doc!.completedAt.toMillis?doc!.completedAt.toMillis():new Date(doc!.completedAt).getTime()}:null};
 }
 

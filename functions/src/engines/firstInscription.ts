@@ -77,7 +77,7 @@ export function declaredPersonality(answers:Answers){
 const list=(items:string[])=>items.length<=1?items.join(''):items.slice(0,-1).join(', ')+' and '+items.at(-1);
 /** Printable, bounded display name: no control characters, no markup significance, 1..64 characters. */
 export function inscriptionName(raw:unknown){
-  const name=typeof raw==='string'?raw.replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,64):'';
+  const name=typeof raw==='string'?Array.from(raw.replace(/[\p{Cc}\p{Cf}<>]/gu,'').replace(/\s+/g,' ').trim()).slice(0,64).join(''):'';
   return name||'The Retainer';
 }
 /** Deterministic opening passage. Pronoun-free (no pronouns are known), attributed and dated by the caller,
