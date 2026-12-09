@@ -2,10 +2,10 @@
 ## Owner-approved creative companion
 
 **Status:** Owner-approved; accepted by the Organiser for documentation handover  
-**Authority:** [Achievements, Awards & Honours — Recognition Edition 1.3 (terminology only; Edition 1.2 qualification unchanged)](14-achievements-awards-honours.md) and [War Room §8, legendary recognition](12-war-room.md#8-legendary-endgame-and-recognition)  
+**Authority:** [Commendations, Distinctions & Honours — Recognition Edition 1.3 (terminology only; Edition 1.2 qualification unchanged)](14-achievements-awards-honours.md) and [War Room §8, legendary recognition](12-war-room.md#8-legendary-endgame-and-recognition)  
 **Scope:** Artwork, presentation and ceremonial player experience. Documentation only; not an artwork commission or implementation authorization.
 
-The functional specification remains unchanged. This companion governs creative direction, not qualification, numerical calibration, entitlement, reward, progression, catalogue, access or activation policy. Existing functional and privacy authorities remain binding.
+The frozen functional qualification policy remains unchanged; the 9 December 2026 terminology amendment aligns category labels without altering artistic requirements. This companion governs creative direction, not qualification, numerical calibration, entitlement, reward, progression, catalogue, access or activation policy. Existing functional and privacy authorities remain binding.
 
 ## 1. Approved artistic requirements
 
