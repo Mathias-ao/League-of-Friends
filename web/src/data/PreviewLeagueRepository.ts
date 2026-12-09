@@ -3,7 +3,7 @@ import {eventDesignPreview,type EventDesignState} from './eventDesignPreview';
 import {lombardia} from './content';
 import {illustrativeGame} from './statisticsFixtures';
 import {previewRelationshipData} from './relationshipPreview';
-import {FIRST_INSCRIPTION_VERSION,firstInscriptionCatalogue,FIRST_INSCRIPTION_PROMPT_IDS,withAnswer,validAnswer,isComplete,unanswered,composeOpeningPassage,type Answers,type PromptId} from '../../../functions/src/engines/firstInscription';
+import {FIRST_INSCRIPTION_VERSION,firstInscriptionCatalogue,FIRST_INSCRIPTION_PROMPT_IDS,withAnswer,validAnswer,isComplete,unanswered,composeOpeningPassage,type Answers,type PromptId} from '../../../functions/src/engines/firstInscriptionCatalogue';
 import type {FirstInscriptionState} from '../domain/firstInscription';
 import {EXPERIENCE_VERSION,type StatisticsScope,type StatisticsDataset} from '../domain/statistics';
 /** Explicitly illustrative and memory-only. Never mutates real league data. */
@@ -50,6 +50,7 @@ export class PreviewLeagueRepository implements LeagueRepository {
       answered:FIRST_INSCRIPTION_PROMPT_IDS.filter(id=>i.answers[id]).map(id=>({promptId:id,answerId:i.answers[id]!})),
       remaining:unanswered(i.answers),declaration:i.completedAt!==null?{openingPassage:i.passage!,inscribedAtMs:i.completedAt}:null};
   }
+  firstInscriptionAvailable(){return this.inscriptionPreview;}
   async firstInscription(){
     if(!this.inscriptionPreview||this.state.membership!=='ACTIVE')return null;
     return this.inscriptionView();

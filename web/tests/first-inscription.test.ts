@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React,{act} from 'react';
 import {JSDOM} from 'jsdom';
-import {ceremonyRequired,nextStep,previousStep,resumeIndex,sealReady,answerFor,type FirstInscriptionState} from '../src/domain/firstInscription';
+import {inscriptionApplies,ceremonyRequired,nextStep,previousStep,resumeIndex,sealReady,answerFor,type FirstInscriptionState} from '../src/domain/firstInscription';
 import {FirstInscriptionCeremony} from '../src/ui/FirstInscription';
 import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
 
@@ -111,4 +111,17 @@ test('an existing member who cannot yet browse is not offered the Chronicle befo
     await click(button(/Seal the inscription/));
     assert.ok(!button(/Open your Chronicle/));assert.match(document.body.textContent!,/Enter the season to open your Chronicle/);
   }finally{await act(async()=>root.unmount());}
+});
+
+test('a build without the feature never applies the ceremony, so no overlay is painted for any member',async()=>{
+  const repository=await previewRepository(),off=new PreviewLeagueRepository({firstInscription:false});
+  assert.equal(inscriptionApplies(repository,'ACTIVE',false),true);
+  assert.equal(inscriptionApplies(repository,'ACTIVE',true),false,'not while loading');
+  assert.equal(inscriptionApplies(repository,'UNLINKED',false),false);
+  assert.equal(inscriptionApplies(off,'ACTIVE',false),false,'feature off: synchronously inapplicable');
+  assert.equal(inscriptionApplies({firstInscription:async()=>null},'ACTIVE',false),false,'a repository without the capability read never applies');
+  const {readFileSync}=await import('node:fs');
+  const firebase=readFileSync(new URL('../src/data/FirebaseLeagueRepository.ts',import.meta.url),'utf8');
+  assert.match(firebase,/firstInscriptionAvailable\(\)\{return this\.inscriptionEnabled\(\);\}/);
+  assert.match(firebase,/inscriptionEnabled\(\)\{return import\.meta\.env\.VITE_AOF_FIRST_INSCRIPTION==='enabled';\}/);
 });

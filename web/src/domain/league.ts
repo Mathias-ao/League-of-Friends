@@ -301,6 +301,9 @@ export interface LeagueRepository {
   confirmBattleOccurrence?(battleId:string,expectedSourceBinding:string,
     bounds:import('./battleOccurrence').BattleOccurrenceBound[]):Promise<{status:'PENDING'|'APPROVED';revision:number;idempotent?:boolean}>;
   /** First Inscription ceremony (design 11 section 3). Absent or resolving null means the feature is off. */
+  /** Synchronous: true only when this build is pointed at an isolated ceremony environment. Gate-off builds never render
+   * any ceremony or waiting overlay. */
+  firstInscriptionAvailable?():boolean;
   firstInscription?():Promise<import('./firstInscription').FirstInscriptionState|null>;
   saveFirstInscriptionAnswer?(promptId:string,answerId:string,expectedRevision:number):Promise<import('./firstInscription').FirstInscriptionState>;
   completeFirstInscription?(expectedRevision:number):Promise<import('./firstInscription').FirstInscriptionState>;

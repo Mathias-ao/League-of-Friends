@@ -8,6 +8,10 @@ export interface FirstInscriptionState{
 }
 /** The ceremony is shown only when the server reports an incomplete inscription; null means the feature is off. */
 export const ceremonyRequired=(state:FirstInscriptionState|null|undefined)=>!!state&&state.status!=='COMPLETED';
+/** Whether the ceremony machinery applies at all: a synchronous capability read, so a build without the feature never
+ * paints a blocking overlay, not even for one frame. */
+export const inscriptionApplies=(repository:{firstInscriptionAvailable?():boolean;firstInscription?:unknown},membership:string,loading:boolean)=>
+  !loading&&membership==='ACTIVE'&&repository.firstInscriptionAvailable?.()===true&&typeof repository.firstInscription==='function';
 export const answerFor=(state:FirstInscriptionState,promptId:string)=>state.answered.find(a=>a.promptId===promptId)?.answerId??null;
 /** First unanswered prompt, or the last prompt once every prompt is answered, so resuming lands where the Retainer left off. */
 export function resumeIndex(state:FirstInscriptionState){

@@ -20,7 +20,7 @@ const pages:{id:Page;label:string;icon:typeof Shield;disabled?:boolean}[]=[
   {id:'statistics',label:'Statistics',icon:ChartNoAxesCombined}
 ];
 import {FirstInscriptionCeremony} from './FirstInscription';
-import {ceremonyRequired,type FirstInscriptionState} from '../domain/firstInscription';
+import {ceremonyRequired,inscriptionApplies,type FirstInscriptionState} from '../domain/firstInscription';
 export interface ViewProps {
   snapshot:LeagueSnapshot;preview:boolean;busy:boolean;repository:LeagueRepository;
   openEvent:(id:string,tab?:EventTab)=>void;openMatch:(id:string)=>void;openPlayer:(id:string)=>void;
@@ -48,16 +48,16 @@ export function App({repository}:{repository:LeagueRepository}){
   const leagueEntryVisible=loading||snapshot.membership!=='ACTIVE';
   // First Inscription (design 11 section 3.1): inert and absent unless the repository reports an incomplete inscription.
   const [inscription,setInscription]=useState<FirstInscriptionState|null>(null),[inscriptionChecked,setInscriptionChecked]=useState(false),[inscriptionRetry,setInscriptionRetry]=useState(0),[inscriptionError,setInscriptionError]=useState('');
-  const inscriptionApplies=!loading&&snapshot.membership==='ACTIVE'&&!!repository.firstInscription;
+  const applies=inscriptionApplies(repository,snapshot.membership,loading);
   useEffect(()=>{
     setInscription(null);setInscriptionError('');
-    if(!inscriptionApplies){setInscriptionChecked(true);return;}
+    if(!applies){setInscriptionChecked(true);return;}
     let live=true;setInscriptionChecked(false);
     repository.firstInscription!().then(state=>{if(live){setInscription(state);setInscriptionChecked(true);}})
       .catch(()=>{if(live){setInscriptionError('The Chronicle could not be reached. Your league access and history are safe.');setInscriptionChecked(true);}});
     return ()=>{live=false;};
-  },[inscriptionApplies,snapshot.viewer?.playerId,repository,inscriptionRetry]);
-  const ceremonyVisible=!leagueEntryVisible&&(inscriptionApplies&&(!inscriptionChecked||!!inscriptionError||ceremonyRequired(inscription)));
+  },[applies,snapshot.viewer?.playerId,repository,inscriptionRetry]);
+  const ceremonyVisible=!leagueEntryVisible&&(applies&&(!inscriptionChecked||!!inscriptionError||ceremonyRequired(inscription)));
   const blocking=leagueEntryVisible||ceremonyVisible;
   const showSeasonGate=!loading&&snapshot.membership==='ACTIVE'&&!canBrowse;
   const reportError=useCallback((message:string)=>{

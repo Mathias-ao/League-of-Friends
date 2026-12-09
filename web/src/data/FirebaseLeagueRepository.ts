@@ -207,6 +207,7 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   }
   /** Disabled unless this build is explicitly pointed at an isolated test environment; the server gate is independent. */
   private inscriptionEnabled(){return import.meta.env.VITE_AOF_FIRST_INSCRIPTION==='enabled';}
+  firstInscriptionAvailable(){return this.inscriptionEnabled();}
   async firstInscription(){
     if(!this.inscriptionEnabled())return null;
     try{return await this.call<import('../domain/firstInscription').FirstInscriptionState>('getMyFirstInscription',{});}
