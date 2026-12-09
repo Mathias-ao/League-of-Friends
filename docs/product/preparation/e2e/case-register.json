@@ -1932,6 +1932,48 @@
       "expected": "No unrelated privacy/projection regression",
       "evidence": "E2/E3/E4/E5",
       "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-C1-01",
+      "input": "Short but destructive economic raid: many strong commands inside under 45 s against Villagers or economic buildings",
+      "expected": "Not C1 under the current ordinary threshold; no deed, honest Pending reason; future independently qualified shorter route remains possible and is not excluded",
+      "evidence": "E2/E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-C1-02",
+      "input": "Low-command aggression: fewer than 4 strong commands, long contact",
+      "expected": "Not C1; command volume alone never decides significance",
+      "evidence": "E2/E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-C1-03",
+      "input": "Repeated unsuccessful economic harassment: >=4 strong commands spanning >=45 s with no kills, no damage proof and no victory",
+      "expected": "Ordinary C1 qualifies; outcome and success are not consulted; one deed per Game and directed pair",
+      "evidence": "E2/E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-C1-04",
+      "input": "Boundary: exactly 4 strong commands over exactly 45 s, with one strong economic command; and 44.9 s",
+      "expected": "Exactly the boundary qualifies; just below does not",
+      "evidence": "E2/E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-C1-05",
+      "input": "Civilization, army composition and player-skill bias review over the genuine recordings available (cavalry, infantry, archer, siege, low and high command rate)",
+      "expected": "No qualifying route depends on a civilization, unit class or command rate; documented findings, not a final balance claim",
+      "evidence": "E2/E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "REP-C1-06",
+      "input": "Long-term differentiation: simulated multi-Battle careers under the approved thresholds (stage needs 4 units, Battle cap 3) for sustained, occasional and non-raiding Retainers",
+      "expected": "Sustained harassers differentiate from ordinary aggressors over several Battles; Cruelty stays distinct from ordinary aggression and from military superiority",
+      "evidence": "E2/E3/E4/E5; E2/E1 for genuine predicates",
+      "status": "NOT_RUN"
     }
   ]
 }
