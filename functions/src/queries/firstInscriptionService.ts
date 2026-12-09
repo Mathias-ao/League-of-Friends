@@ -1,0 +1,93 @@
+/** Owner-private First Inscription service (design 11 section 3). Internal and unexported as a callable:
+ * the declaration is stored once, resumably, under the owner's own player document and never alters
+ * gameplay, progression, measured Personality or eligibility. Every function is fenced on active linked
+ * membership inside its own transaction, accepts no player argument and never reads another Retainer. */
+import {HttpsError} from 'firebase-functions/v2/https';
+import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
+import {FIRST_INSCRIPTION_VERSION,firstInscriptionCatalogue,validAnswer,withAnswer,unanswered,isComplete,
+  composeOpeningPassage,declaredPersonality,inscriptionName,FIRST_INSCRIPTION_PROMPT_IDS,
+  type Answers,type PromptId} from '../engines/firstInscription.js';
+
+type Bag=Record<string,any>;
+type Input={db:any;actor:{playerId:string;authUid:string};request:unknown;env:NodeJS.ProcessEnv;now?:()=>Date};
+const inscriptionPath=(playerId:string)=>'players/'+playerId+'/chronicleInscription/current';
+
+export function assertFirstInscriptionEnabled(env:NodeJS.ProcessEnv){
+  if(env.AOF_FIRST_INSCRIPTION_V1!=='enabled')throw new HttpsError('failed-precondition','The First Inscription is disabled.');
+}
+function closed(request:unknown,fields:readonly string[]):Bag{
+  if(!request||typeof request!=='object'||Array.isArray(request))throw new HttpsError('invalid-argument','A request object is required.');
+  const keys=Object.keys(request as Bag);
+  if(keys.some(k=>!fields.includes(k))||fields.some(k=>!keys.includes(k)))
+    throw new HttpsError('invalid-argument','Only '+(fields.join(', ')||'no fields')+' are accepted; no player or identity argument.');
+  return request as Bag;
+}
+const revisionOf=(value:unknown)=>{
+  if(!Number.isSafeInteger(value)||(value as number)<0)throw new HttpsError('invalid-argument','expectedRevision must be a non-negative integer.');
+  return value as number;
+};
+async function access(tx:any,input:Input){
+  const [p,l]=await Promise.all([tx.get(input.db.doc('players/'+input.actor.playerId)),tx.get(input.db.doc('authLinks/'+input.actor.authUid))]);
+  if(p.data()?.membershipStatus!=='ACTIVE'||l.data()?.playerId!==input.actor.playerId)
+    throw new HttpsError('permission-denied','Active linked membership is required.');
+  return p.data() as Bag;
+}
+/** Owner-facing state. The book stays locked until completion; prompt wording is returned, mappings never. */
+function present(doc:Bag|undefined){
+  const answers:Answers=doc?.answers??{};
+  const status:'NOT_STARTED'|'IN_PROGRESS'|'COMPLETED'=doc?.status==='COMPLETED'?'COMPLETED':doc?'IN_PROGRESS':'NOT_STARTED';
+  return {version:FIRST_INSCRIPTION_VERSION,status,revision:doc?.revision??0,bookLocked:status!=='COMPLETED',
+    prompts:firstInscriptionCatalogue(),
+    answered:FIRST_INSCRIPTION_PROMPT_IDS.filter(id=>answers[id]).map(id=>({promptId:id,answerId:answers[id]!})),
+    remaining:unanswered(answers),
+    declaration:status==='COMPLETED'?{openingPassage:doc!.declaration.openingPassage,declared:doc!.declaration.declared,
+      inscribedAtMs:doc!.completedAt.toMillis?doc!.completedAt.toMillis():new Date(doc!.completedAt).getTime()}:null};
+}
+
+export async function readMyFirstInscription(input:Input){
+  assertFirstInscriptionEnabled(input.env);closed(input.request,[]);
+  return input.db.runTransaction(async(tx:any)=>{
+    await access(tx,input);
+    return present((await tx.get(input.db.doc(inscriptionPath(input.actor.playerId)))).data());
+  });
+}
+
+/** Save or change one answer before completion. Revision-fenced so two devices resume, never overwrite. */
+export async function saveMyFirstInscriptionAnswer(input:Input){
+  assertFirstInscriptionEnabled(input.env);
+  const r=closed(input.request,['promptId','answerId','expectedRevision']);
+  if(!validAnswer(r.promptId,r.answerId))throw new HttpsError('invalid-argument','Unknown prompt or answer.');
+  const expected=revisionOf(r.expectedRevision);
+  return input.db.runTransaction(async(tx:any)=>{
+    await access(tx,input);
+    const ref=input.db.doc(inscriptionPath(input.actor.playerId)),doc=(await tx.get(ref)).data();
+    if(doc?.status==='COMPLETED')throw new HttpsError('failed-precondition','The First Inscription is already complete and cannot be rewritten.');
+    if((doc?.revision??0)!==expected)throw new HttpsError('aborted','The inscription changed on another device. Reload to resume.');
+    const now=(input.now??(()=>new Date()))();
+    const next:Bag={version:FIRST_INSCRIPTION_VERSION,status:'IN_PROGRESS',revision:expected+1,
+      answers:withAnswer(doc?.answers??{},r.promptId as PromptId,r.answerId),createdAt:doc?.createdAt??now,updatedAt:now};
+    tx.set(ref,next);
+    return present(next);
+  });
+}
+
+/** One-time completion: all six answers, the declaration composed deterministically and stored dated and
+ * attributed. Completing again returns the stored inscription unchanged (idempotent); it is never rewritten. */
+export async function completeMyFirstInscription(input:Input){
+  assertFirstInscriptionEnabled(input.env);
+  const r=closed(input.request,['expectedRevision']),expected=revisionOf(r.expectedRevision);
+  return input.db.runTransaction(async(tx:any)=>{
+    const player=await access(tx,input);
+    const ref=input.db.doc(inscriptionPath(input.actor.playerId)),doc=(await tx.get(ref)).data();
+    if(doc?.status==='COMPLETED')return present(doc);
+    if((doc?.revision??0)!==expected)throw new HttpsError('aborted','The inscription changed on another device. Reload to resume.');
+    const answers:Answers=doc?.answers??{};
+    if(!isComplete(answers))throw new HttpsError('failed-precondition','Every prompt needs one answer; uncertainty is a valid answer.');
+    const now=(input.now??(()=>new Date()))(),name=inscriptionName(player.steamName);
+    const declaration={nameAtInscription:name,openingPassage:composeOpeningPassage(name,answers),declared:declaredPersonality(answers),
+      sourceDigest:bindingDigest([FIRST_INSCRIPTION_VERSION,answers,name])};
+    const next:Bag={...doc,status:'COMPLETED',revision:expected+1,completedAt:now,updatedAt:now,declaration};
+    tx.set(ref,next);
+    return present(next);
+  });
+}
