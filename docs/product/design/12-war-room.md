@@ -34,7 +34,7 @@ History determines opportunity. Gold makes commitment meaningful. Mutual consent
 | Reputation | Independent career renown |
 | Relationships | Independent directed Rivalry, Hostility and Bond |
 | Chronicle | Source-linked interpretation, private reflection and selective historical remembrance |
-| Achievements, Awards & Honours | Independent recognition predicates, trophy succession and explicitly authorized legendary recognition |
+| Commendations, Distinctions & Honours | Independent recognition predicates, trophy succession and explicitly authorized legendary recognition |
 | War Room | Authorized revelation, qualification, consent, paid challenge contracts, Battle arrangement and factual challenge records |
 
 The War Room consumes authoritative outputs; it does not implement a competing social scorer, rating, record book, award engine, questionnaire engine, general-purpose currency or Event system.
@@ -65,7 +65,7 @@ Provide an appropriate readiness assessment: qualified source coverage, canonica
 3. **The Company They Keep:** discover meaningful authorized directional Relationships, their independent tracks and historical context; distinguish current standing, historical peak, dormancy and pending verification.
 4. **The Unfinished Business:** discover genuine qualified challenges, trophy holders, possible Honour opportunities and relevant Chronicle history. The Retainer may act, explore or leave without obligation.
 
-The shared opening authorizes permanent revelation; each Retainer can complete or revisit the personal experience on their own time. Absentees are not penalized. Later entrants may access the opened chamber, discover whatever is genuinely available and see honest Developing, Unestablished or Pending states. Earned portraits, achievements and previously authorized records remain discoverable before opening. Do not grant artificial maturity or unlock hidden progression through portrait selection.
+The shared opening authorizes permanent revelation; each Retainer can complete or revisit the personal experience on their own time. Absentees are not penalized. Later entrants may access the opened chamber, discover whatever is genuinely available and see honest Developing, Unestablished or Pending states. Earned portraits, Distinctions and previously authorized records remain discoverable before opening. Do not grant artificial maturity or unlock hidden progression through portrait selection.
 
 No reset of revelation, Gold, legitimate historical peaks or lifetime recognition at a Season boundary. Subsequent Convocations may be lightweight occasions for announcement, recognition and sanctioned opportunities; no mandatory recurring ceremony, new event-scoring programme or free entry override is established.
 
@@ -193,7 +193,7 @@ Legendary current standing can evolve independently by direction. Retain the his
 
 ## 8. Legendary endgame and recognition
 
-The owner expressly expanded recognition for legendary Relationships. The following three families are the only new legendary recognition routes contemplated by this specification. They amend the prior frozen catalogue in [14 — Achievements, Awards & Honours](14-achievements-awards-honours.md); do not broaden other awards or relax the Main Event exclusivity of its eight warfare medals.
+The owner expressly expanded recognition for legendary Relationships. The following three families are the only new legendary recognition routes contemplated by this specification. They amend the prior frozen catalogue in [14 — Commendations, Distinctions & Honours](14-achievements-awards-honours.md); do not broaden other awards or relax the Main Event exclusivity of its eight warfare medals.
 
 ### 8.1 The Last Contest — The Unrivalled
 
@@ -259,7 +259,7 @@ The three-point sanctioned win bonus is owner-approved. Components remain indepe
 
 ### 9.3 Race integrity
 
-No new trophy, purchased trophy possession, arbitrary record replacement, or mandatory current-holder participation. Both Races are explicitly excluded from Power Rating, Gold winning streaks and The Unbroken. Eligible Statistics, achievements, trophies, earned identity and other independently qualified history remain possible under applicable context methods. Do not convert an economic race into a warfare result merely to reuse a scoring path.
+No new trophy, purchased trophy possession, arbitrary record replacement, or mandatory current-holder participation. Both Races are explicitly excluded from Power Rating, Gold winning streaks and The Unbroken. Eligible Statistics, Distinctions, trophies, earned identity and other independently qualified history remain possible under applicable context methods. Do not convert an economic race into a warfare result merely to reuse a scoring path.
 
 ## 10. Battle and cross-system eligibility
 
@@ -274,14 +274,14 @@ War Room warfare is genuine competitive gameplay, distinct from an Event Warmup 
 | Personality / earned identity | Independently qualified | Independently qualified where applicable |
 | Reputation / Relationships | Independently qualified | Independently qualified where applicable |
 | Chronicle | Eligible history | Eligible history |
-| Ordinary achievements / records / trophies | Independent qualification | Independent qualification |
+| Ordinary Distinctions / records / trophies | Independent qualification | Independent qualification |
 | Eight warfare medals | Excluded — Main Event exclusive | Excluded |
 | Legendary rewards | Only specific approved contracts | Not applicable |
 | Season Points | No | No |
 | Ordinary Gold rewards | No, including streak-breaking bounties | No |
 | Legacy War Room Points / wagers | No | No |
 
-Use existing Power Rating authority, not a second rating. Uneven-team and applied handicap treatment for Against the Odds requires a validated applicable rating method before enabling affected competitive effects. Do not assume ordinary equal-team calculation is appropriate. Preserve Battle-based Gold winning-streak chronology and Game-based Unbroken distinction: a series is one Battle, not three separate streak increments; independently eligible decided Games apply to The Unbroken under its own policy.
+Use existing Power Rating authority, not a second rating. Uneven-team and applied handicap treatment for Against the Odds requires a validated applicable rating method before enabling affected competitive effects. Do not assume ordinary equal-team calculation is appropriate. Preserve Battle-based Gold winning-streak chronology and Game-based Unbroken epithet: a series is one Battle, not three separate streak increments; independently eligible decided Games apply to The Unbroken under its own policy.
 
 All real participants, including free supporters and opponents, are eligible for independent effects when their actual conduct and format qualify. No automatic Relationship points for an invitation, acceptance, cost, team assignment, result or challenge completion. Preserve existing source-specific requirements and ordinary progression caps. Bind standalone War Room occasions into the existing Event-scoped contribution/reciprocity and Chronicle allowance model without multiplying allowances by Games, replays or overlapping challenges. The precise binding is an implementation dependency; it must not create an alternate progression engine or silently manufacture Event credits.
 
@@ -382,7 +382,7 @@ Exact artwork, layout breakpoints, stable ordering, panel behavior and line rend
 
 ## 16. Season continuity and balancing
 
-Gold and revealed history persist across official Seasons. Lifetime recognition retains its own independent entitlement rules. Current Relationship standing and eligibility can evolve; valid historical peaks remain. Season trophy possession and The Unbroken follow their own Season-specific rules and archive historical achievements. No automatic closure or fresh revelation.
+Gold and revealed history persist across official Seasons. Lifetime recognition retains its own independent entitlement rules. Current Relationship standing and eligibility can evolve; valid historical peaks remain. Season trophy possession and The Unbroken follow their own Season-specific rules and archive historical recognition. No automatic closure or fresh revelation.
 
 The owner expects few high-quality War Room Battles, particularly after the early opening. Example economy under prospective ordinary Event configuration: one lost Warmup plus genuine Main Event service yields 25 Gold before other bounties; winning both against equal opposition yields about 100 Gold before additional bonuses. After two to four Events, a developing player may afford one smaller challenge while a prosperous player must still make a deliberate choice about a 200-Gold Race. These are illustrative estimates, not guaranteed balances or active economy promises.
 
@@ -395,7 +395,7 @@ Maintain one common owner-facing AoF Balance & Customisation surface alongside t
 | Personality / Reputation | Authorized permanent revelation, profile summaries and format-specific evidence |
 | Relationships | Frozen labels, stage-V exception paths, directional Trial conclusion, current qualification projection and correction-aware historical evaluation |
 | Chronicle | Four-act connections, dedicated Trial reflection, legendary remembrance, optional final reflections, source-linked question allocation/privacy |
-| Achievements & Honours | Existing trophies and sanctioned bonus, three legendary recognition families, nameplate and lifetime entitlement rules |
+| Distinctions & Honours | Existing trophies and sanctioned bonus, three legendary recognition families, nameplate and lifetime entitlement rules |
 | Gold Economy / Treasury | Owner-set fees, multi-payer reservation/spend/release and audited correction, no wagers |
 | Power Rating / competitive career | Eligible warfare, uneven-team/handicap validation, streak chronology and Unbroken eligibility; Race exclusions |
 | Event / Battle / recording | Reused correspondence, consent, date negotiation, stable canonical Match/Game identity, occurrence/playing window and genuine source submission |
@@ -410,7 +410,7 @@ Reuse accepted components and shared authorities. No new broad replay simulator,
 ### 18.1 Product and player experience
 
 - WAR-A01: No War Room opening before Event II; Emperor authorization, readiness and permanent access; absentee and newcomer experiences work without fabricated maturity.
-- WAR-A02: Before opening the Players tab and earned identity/achievements remain usable; after opening it morphs into the red imperial hall with central Emperor, one vertical Retainer column on each side, actual current trophy holders and a reserved quiet/rare central ceremonial area below them. Profile access remains intact; no protected placeholders appear before opening.
+- WAR-A02: Before opening the Players tab and earned identity/Distinctions remain usable; after opening it morphs into the red imperial hall with central Emperor, one vertical Retainer column on each side, actual current trophy holders and a reserved quiet/rare central ceremonial area below them. Profile access remains intact; no protected placeholders appear before opening.
 - WAR-A03: Each challenge has the correct current directional or reciprocal qualification, payer and fee. No hidden eligibility leakage, no new generic War Room Points, wagers, ordinary Event Gold or Season Points.
 - WAR-A04: A weaker established rival can issue an Upset without winning previously; unilateral Grievance cannot be mislabeled mutual Feud. A legitimate reciprocal Feud has a factual personal record.
 - WAR-A05: Two to four qualified companions can fight together; other Retainers can develop genuine independent history, including H3 reconciliation. No automatic Bond merely for alliance, acceptance, victory or payment.
@@ -428,7 +428,7 @@ Demonstrate current verified versus pending qualification, unaccepted versus act
 
 ## 19. Final product policy versus outstanding decisions, calibration and implementation
 
-**Settled owner policy:** Living War Room permanently opened by authorization no earlier than Event II, expected Event III–IV; official Events remain primary; frozen fifteen stage labels and ordinary independent progression; Gold as principal scarcity; nine explicitly priced ordinary/culminating challenges and Race payer structure; no additional wagers; reciprocal Nemesis and both pay for Trial; meaningful directional Trial conclusion and close exceptional escalation to Archrival; 2–4 bonded companions and emergent reconciliation opportunities; 2v3 Against the Odds, handicap scaling permitted and legendary Blood Sworn escalation; legendary achievement/recognition direction; final legendary rival/enemy contests, The Unrivalled and personalized Slayer with defeated persona renamed while League Points retained; same civilization Fast Castle Race, free civilization Wonder Race; economic Race exclusion from rating/streak/Unbroken; independently eligible War Room warfare contributes to the listed systems; no general War Room leaderboard or restoration of legacy points; proposed-date arrangements; red iconostasis-inspired hall, central Emperor, one vertical Retainer column on each side populated downward, trophy holders underneath, rare central ceremonial area, warm wood Players gallery and retained warm wood revealed profiles, Players tab morph.
+**Settled owner policy:** Living War Room permanently opened by authorization no earlier than Event II, expected Event III–IV; official Events remain primary; frozen fifteen stage labels and ordinary independent progression; Gold as principal scarcity; nine explicitly priced ordinary/culminating challenges and Race payer structure; no additional wagers; reciprocal Nemesis and both pay for Trial; meaningful directional Trial conclusion and close exceptional escalation to Archrival; 2–4 bonded companions and emergent reconciliation opportunities; 2v3 Against the Odds, handicap scaling permitted and legendary Blood Sworn escalation; legendary recognition direction; final legendary rival/enemy contests, The Unrivalled and personalized Slayer with defeated persona renamed while League Points retained; same civilization Fast Castle Race, free civilization Wonder Race; economic Race exclusion from rating/streak/Unbroken; independently eligible War Room warfare contributes to the listed systems; no general War Room leaderboard or restoration of legacy points; proposed-date arrangements; red iconostasis-inspired hall, central Emperor, one vertical Retainer column on each side populated downward, trophy holders underneath, rare central ceremonial area, warm wood Players gallery and retained warm wood revealed profiles, Players tab morph.
 
 **Integrated decisions:** access, challenge formats, fees and reward exclusions, Trial and legendary transitions, final-contest entitlements and persona continuity are fixed in the relevant sections. Remaining implementation work includes stable historical chapter identity, genuine qualification for decisive/parity and uneven-team routes, and reviewed neutral correction.
 
@@ -436,12 +436,12 @@ Demonstrate current verified versus pending qualification, unaccepted versus act
 
 **Implementation/source requirements:** authoritative standalone occasion and cap binding; genuine source admission and uneven-team/handicap rating treatment; canonical occurrence/recording and late-source protection; Treasury reservations, spend/release and correction policy; authorized reveal and restricted invitation projections; exceptional historical evaluator, structured reflection integration and recognition registry; stable historical alias and neutral remedy; responsive visual implementation and owner balance surface. No new runtime feature may be enabled merely because its product name or initial parameter is approved.
 
-**Companion contracts:** use [Relationships](10-relationships.md), [Chronicle](11-chronicle.md), [Achievements](14-achievements-awards-honours.md), [Gold Economy](05-gold-economy.md), [Power Rating](06-power-rating.md), [Personality](08-personality.md) and [Reputation](09-reputation.md) for shared rules and acceptance.
+**Companion contracts:** use [Relationships](10-relationships.md), [Chronicle](11-chronicle.md), [Recognition](14-achievements-awards-honours.md), [Gold Economy](05-gold-economy.md), [Power Rating](06-power-rating.md), [Personality](08-personality.md) and [Reputation](09-reputation.md) for shared rules and acceptance.
 
 ## 20. Existing development references
 
 - [Core identity](00-core-identity.md), [Main Event, The Reckoning & Imperial Verdict](04-main-event-reckoning.md), [Gold Economy](05-gold-economy.md), [Power Rating](06-power-rating.md), [Statistics](07-statistics.md).
-- [Personality](08-personality.md), [Reputation](09-reputation.md), [Relationships](10-relationships.md), [Chronicle](11-chronicle.md), [Achievements, Awards & Honours](14-achievements-awards-honours.md).
+- [Personality](08-personality.md), [Reputation](09-reputation.md), [Relationships](10-relationships.md), [Chronicle](11-chronicle.md), [Commendations, Distinctions & Honours](14-achievements-awards-honours.md).
 - [SOC-001–057](../../architecture/social-relationship-decisions-001-057.md), particularly SOC-030–041, SOC-050–053 and SOC-057; [Relationship V1 approved baseline](../../architecture/relationship-v1-approved-baseline-2026-10-13.md).
 - [Issue #220](https://github.com/Mathias-ao/League-of-Friends/issues/220) — earlier War Room vision and historical technical context; not blanket future policy.
 - [Issue #232](https://github.com/Mathias-ao/League-of-Friends/issues/232) — fail-closed legacy reward restriction.
