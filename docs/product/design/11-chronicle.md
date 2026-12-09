@@ -32,7 +32,7 @@ V1 uses deterministic reusable literary structures, not runtime LLM generation, 
 | Personality | Qualified measured tendencies and earned traditions, when authorized | Separate self-declared First Inscription, not measured progression |
 | Reputation | Independently qualified career deeds and authorized standing | Attributed contextual testimony about deeds; no direct renown units |
 | Relationships | Directed deeds, prior encounters, authorized official states | Structured source-linked interpretations and exceptional victim judgments under existing evaluator rules |
-| Achievements, awards and honours | Qualified entitlements, milestones, records and dated succession | Optional independent merit corroboration, not an entitlement |
+| Commendations, Distinctions and honours | Qualified entitlements, milestones, records and dated succession | Optional independent merit corroboration, not an entitlement |
 | Event / Round Table / Mercenary | Canonical identity, actual participation, choices, agreed service and outcomes | Coherent historical account; no new scoring, consent or Gold authority |
 | Reckoning | Accepted FFA elimination attribution and result revisions | Personal meaning distinct from official attribution; no duplicate adjudication |
 | War Room | Authorized revelation and existing eligibility contracts | Qualified historical incident context for separately approved challenges |
@@ -44,7 +44,7 @@ V1 uses deterministic reusable literary structures, not runtime LLM generation, 
 - Normally retain one invitation per respondent per Battle; distinct strict exceptional judgments may exceptionally share a Battle, within the absolute Event limit. Do not retain a hard one-per-Battle constraint that would prevent those approved judgments.
 - Extend strict Treachery with High Treason as a specialization, not a new independent scoring route. Preserve Relationship §15 mechanics.
 - [08 — Personality](08-personality.md) remains gameplay-measured. The approved First Inscription introduces separate declared preferences, not initial measured values, earned traditions or progression.
-- The eight Main Event warfare medals require individualized exceptional merit and independent endorsements under [14 — Achievements, Awards & Honours](14-achievements-awards-honours.md#13-chronicle-invitations-and-endorsements). Optional merits and personal interpretations remain available for other independently qualified history.
+- The eight Main Event warfare medals require individualized exceptional merit and independent endorsements under [14 — Commendations, Distinctions & Honours](14-achievements-awards-honours.md#13-chronicle-invitations-and-endorsements). Optional merits and personal interpretations remain available for other independently qualified history.
 - Preserve SOC-060–088 (and applicable earlier SOC decisions), with only the explicit invitation selection and exceptional classification amendments above. SOC-089 public correction-history expansion remains deferred.
 
 These are binding cross-system product amendments, not authorization to edit other specifications or code in this documentation assignment.
@@ -133,7 +133,7 @@ These categories govern editorial presentation, not scores, awards or progressio
 
 Filter claims for authorization **before** selection. Prioritize exceptional incidents, genuine reversal/contradiction, first meaningful interaction/development, substantive directed competition/pressure/assistance, deliberate choice and ordinary facts, in that general order. After revelation, authorized meaningful credited movement, first reciprocity and stage crossings may contribute. Do not use hidden scores, thresholds or progression to select pre-revelation prose, length or decoration.
 
-Use one principal narrative family and normally one supporting detail or callback; retain all distinct essential facts within the same entry. Attributed reflection is attached separately to its own incident. Capped genuine conduct remains narratable without implying credited progression. Do not repeat several facets of the same deed as separate achievements.
+Use one principal narrative family and normally one supporting detail or callback; retain all distinct essential facts within the same entry. Attributed reflection is attached separately to its own incident. Capped genuine conduct remains narratable without implying credited progression. Do not repeat several facets of the same deed as separate earned recognitions.
 
 ### 5.2 Initial narrative families
 
@@ -162,7 +162,7 @@ Each family requires the applicable current source/authority and opportunity gat
 
 N18 includes the High Treason specialization. Factual source-qualified stance declarations, reciprocal declarations, common-target participation, material requests, ordinary withdrawal and subsequent attributable opposition remain available as bounded supporting templates under existing source rules. No unsupported effect or intent.
 
-Contextual modifiers include qualified underdog victory, winning streak, historical military commitment/variation, forward placement, relevant independently qualified achievement, first assistance or reciprocity, and authorized historical milestone. None establishes a new mechanical contribution. Defer spectacular escapes, actual conversion, completed destruction or rescue unless independently proven.
+Contextual modifiers include qualified underdog victory, winning streak, historical military commitment/variation, forward placement, relevant independently qualified Distinction, first assistance or reciprocity, and authorized historical milestone. None establishes a new mechanical contribution. Defer spectacular escapes, actual conversion, completed destruction or rescue unless independently proven.
 
 ### 5.3 Shared Battle and Event thread
 
@@ -259,7 +259,9 @@ Preserve the independent directed tracks, source-supported default progression, 
 
 Gallantry may share evidence of formidable opposition or determined resistance; Cruelty may share independently qualified pressure context; Chivalry may share protective intervention or completed service. Reflections enrich the historical interpretation of these actual deeds, not direct renown units or proof of a moral intention. Maintain the independent permanent career tracks and admission rules of [09 — Reputation](09-reputation.md). The First Inscription is the only declared-identity input; ordinary reflections do not change measured Personality.
 
-### 9.3 Achievements, awards and honours
+<a id="93-achievements-awards-and-honours"></a>
+
+### 9.3 Commendations, Distinctions and honours
 
 Remember valid recognition and succession under the [sixteen-honour catalogue and three legendary recognition families](14-achievements-awards-honours.md). For the eight Main Event warfare medals, require a qualified Statistics deed, player-specific exceptional merit, eligible independent witnesses, source-linked questions and sufficient binding endorsements before independent entitlement. Reuse Q02, Q05 and Q06 where they supply the required meaning. Keep other independently qualified recognition free of this compulsory process. Testimony does not prove objective effect or generate its own entitlement. Preserve the difference between qualification, award date and historical occurrence.
 
@@ -359,7 +361,7 @@ A later independently qualified protective deed may contrast with earlier treaso
 
 ### 12.1 Personal book and navigation
 
-One authenticated owner-bound book. Own Player profile opens the Personal Leaf; another Retainer's profile opens their bookmark within the authenticated owner's book, never their private book. The Personal Leaf contains name, authorized portrait/identity, original First Inscription, authoritative earned-achievement collection, valid dated honour history and private record/PB ledger where approved. Display at most three explicitly selected showcased record codes; permit selection/removal, no automatic promotion of arbitrary records. Preserve actual achievement, upgrade, revocation and trophy transfer semantics. Correct invalid values/entitlements, preserve valid dated succession.
+One authenticated owner-bound book. Own Player profile opens the Personal Leaf; another Retainer's profile opens their bookmark within the authenticated owner's book, never their private book. The Personal Leaf contains name, authorized portrait/identity, original First Inscription, authoritative earned Distinction collection, valid dated honour history and private record/PB ledger where approved. Display at most three explicitly selected showcased record codes; permit selection/removal, no automatic promotion of arbitrary records. Preserve actual Distinction, upgrade, revocation and trophy transfer semantics. Correct invalid values/entitlements, preserve valid dated succession.
 
 Bookmarks represent people, not current standing. Derive rail from authorized current league directory independent of Relationship state; deterministic muted colours with collision resolution, self dark archive ribbon. Individual leaf: counterpart name, epigraph, continuous oldest-to-newest Battle narrative, Event/date grouping where useful, marginal imagery and linked attributed reflections. No dashboard strips or score bars in book. A quiet unwritten leaf means no available written account, not zero hidden progression. Indicate actual partial coverage where applicable without revealing hidden exclusions.
 
@@ -381,7 +383,7 @@ First opening treats already existing history as old ink; later unseen stable en
 
 Authorization filters precede selection, significance, variants, epigraph, motifs, dispatches and API/cache projection. Two histories with identical authorized visible facts but different concealed progression must produce identical pre-revelation observable output (including question selection, length, prominence, bookmark order and notification behavior). Internal scores, shadows, hidden stages/peaks, eligibility and threshold proximity must not leak indirectly.
 
-Retain separate applicable authorization for earned identity/achievements and measured Personality, Reputation and Relationship revelation. Reputation's authorized reveal is permanent under its approved policy. Authorized profile summaries are available to league Retainers after opening. Full directional Relationships are restricted to the concerned pair. Chronicle books stay owner-private, with narrower protection for secret legendary Hostility and testimony.
+Retain separate applicable authorization for earned identity/Distinctions and measured Personality, Reputation and Relationship revelation. Reputation's authorized reveal is permanent under its approved policy. Authorized profile summaries are available to league Retainers after opening. Full directional Relationships are restricted to the concerned pair. Chronicle books stay owner-private, with narrower protection for secret legendary Hostility and testimony.
 
 | Reflection state | Publication |
 |---|---|
@@ -391,7 +393,7 @@ Retain separate applicable authorization for earned identity/achievements and me
 | Resolved not-qualified judgment | Same applicable authorization; exact “Not Qualified — No Relationship Effect” label for Relationship judgments, neutral supported explanation; no restricted evidence |
 | Raw private notes, audit, internal exclusion details | Private/authorized review only |
 
-Resolve compatible choices individually without exposing pending siblings. Publication permission alone does not reveal hidden progression; no public accusation mechanism. Retain SOC-060–088 and defer SOC-089 public correction-history expansion. Distinction testimony uses appropriate consent and independent privacy policy; never publish raw notes or imply an award grant.
+Resolve compatible choices individually without exposing pending siblings. Publication permission alone does not reveal hidden progression; no public accusation mechanism. Retain SOC-060–088 and defer SOC-089 public correction-history expansion. High Distinction testimony uses appropriate consent and independent privacy policy; never publish raw notes or imply an award grant.
 
 Preserve owner-bound authenticated getPlayerChronicle (no arbitrary target book identity) and restricted getSocialHistory reviewer authority. Sanitize private DTOs: no audit/shadow marks, internal scores, evidence identifiers, hidden exclusions or other-player private notes. Account changes, source revisions, authority changes and consent invalidation fence stale responses and cached drafts. No expanded public data access or runtime activation.
 
