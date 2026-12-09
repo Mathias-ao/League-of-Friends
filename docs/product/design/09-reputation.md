@@ -18,7 +18,7 @@ Reputation describes what a Retainer becomes renowned for through meaningful dee
 
 It should create recognisable medieval identities through genuine Age of Empires II: Definitive Edition gameplay and participation in AoF's social and competitive experiences. The principal measure of success is whether ordinary recreational players recognise themselves and their fellow Retainers in their accumulated Reputation.
 
-Reputation is not a competitive skill rating, a moral assessment of the player, a secondary achievement catalogue, a spendable currency, a measure of activity alone or a compulsory gameplay objective.
+Reputation is not a competitive skill rating, a moral assessment of the player, a secondary Distinction catalogue, a spendable currency, a measure of activity alone or a compulsory gameplay objective.
 
 Retainers should develop Reputation naturally through participation in AoF rather than deliberately performing repetitive actions to maximise progression. Winning is not a prerequisite for recognition: losing Retainers may perform more noteworthy deeds than victorious Retainers.
 
@@ -33,7 +33,7 @@ Retainers should develop Reputation naturally through participation in AoF rathe
 | Reputation | Renown earned through qualifying deeds |
 | Relationships | Meaningful history between individual Retainers |
 | Chronicle | Historical preservation and interpretation |
-| Achievements and honours | Specific earned accomplishments, distinctions and trophies |
+| Recognition and honours | Independent Commendations, Distinctions, High Distinctions and trophies |
 | Statistics | Measured and inferred gameplay evidence |
 | Power Rating | Competitive strength |
 | Gold | Economic rewards and purchasing power |
@@ -134,7 +134,7 @@ Recorded commands do not independently establish completed construction, success
 
 Ordinary Reputation may qualify through reviewed bounded inference. Proof of successful execution is not universally required when the deed concerns meaningful attempted conduct.
 
-Confirmed accomplishments and exceptional proof-bound mechanics retain their existing stronger evidence requirements. Do not silently relax strict Treachery, Forward Castle or other independently proof-gated accomplishments.
+Confirmed Commendations and exceptional proof-bound mechanics retain their existing stronger evidence requirements. Do not silently relax strict Treachery, Forward Castle or other independently proof-gated recognitions.
 
 ### 5.4 Shared deed evidence
 
@@ -593,7 +593,7 @@ Where a qualifying contribution exceeds the remaining allowance, credit only the
 
 Do not introduce synthetic progression from unresolved ordering; defer only dependent effects.
 
-A challenge and its related achievement or battlefield conduct must not receive duplicated same-track credit for substantially the same competitive accomplishment.
+A challenge and its related recognition or battlefield conduct must not receive duplicated same-track credit for substantially the same competitive accomplishment.
 
 A distinct independently qualifying battlefield episode may receive additional credit where it is not merely another representation of the challenge deed.
 
@@ -647,7 +647,7 @@ After authorized revelation, Reputation occupies approximately 60% of the combin
 
 Display three independent Reputation insignia: Gallantry, Cruelty and Chivalry.
 
-Use the common recognised stage vocabulary. Adopt carved heraldic reliefs with authentic aged metalwork: Gallantry — upright sword and laurels; Cruelty — clenched iron gauntlet; Chivalry — clasped armoured hands. Retain the central symbol throughout each track; express increased standing through craftsmanship, engraving, depth and ornamentation. Keep these distinct from achievement shields, medallions, trophies and epithets.
+Use the common recognised stage vocabulary. Adopt carved heraldic reliefs with authentic aged metalwork: Gallantry — upright sword and laurels; Cruelty — clenched iron gauntlet; Chivalry — clasped armoured hands. Retain the central symbol throughout each track; express increased standing through craftsmanship, engraving, depth and ornamentation. Keep these distinct from Distinction shields, medallions, trophies and epithets.
 
 Reputation is visually distinct from Personality's continuous behavioural sliders.
 
@@ -655,9 +655,9 @@ Do not present exact numerical units or precise progress towards the next stage.
 
 ### 14.2 Recognition boundaries
 
-Reputation stages are personal historical standing. They do not replace existing epithets, trophies, distinctions or achievements.
+Reputation stages are personal historical standing. They do not replace existing epithets, trophies, High Distinctions or Distinctions.
 
-Do not introduce fifteen separate automatic player titles. Preserve the established honours and accomplishments catalogues. A stage transition does not automatically award a formal honour.
+Do not introduce fifteen separate automatic player titles. Preserve the established honours and Commendation catalogues. A stage transition does not automatically award a formal honour.
 
 ### 14.3 Insufficient evidence
 
@@ -673,7 +673,7 @@ Before the War Room opens, Reputation develops silently.
 
 Do not expose protected progression through visible Reputation stages, progress indicators, post-Battle progression notifications, Event rewards, Statistics summaries, Gold transactions, premature Chronicle milestone disclosure or other indirect public or private progression surfaces.
 
-Existing independently authorized Statistics, Accomplishments and honours remain available under their own rules.
+Existing independently authorized Statistics, Commendations and honours remain available under their own rules.
 
 After the authorized Grand Opening, authenticated league Retainers may see approved Reputation profile summaries. Revelation persists across official Seasons. Detailed evidence, private judgments and unrevealed stages remain protected.
 
@@ -723,7 +723,7 @@ The Relationship system retains its own progression, directionality, context, ca
 
 Qualified War Room gameplay can contribute eligible deeds under the same career-track rules. One standalone challenge counts as one equivalent Event occasion wherever an allowance applies. A series does not create multiple Battle or allowance occasions. Use the shared versioned Balance & Customisation configuration without altering evidence admission or revelation.
 
-Initial V1 Reputation does not automatically grant competitive advantages, military handicaps, Gold bonuses, Season Points, access restrictions, challenge eligibility, trophies or formal distinctions.
+Initial V1 Reputation does not automatically grant competitive advantages, military handicaps, Gold bonuses, Season Points, access restrictions, challenge eligibility, trophies or formal Distinctions.
 
 Future Reputation-qualified opportunities require explicit approval through the War Room design.
 
@@ -748,7 +748,7 @@ Reuse and extend existing foundations rather than redesigning surrounding system
 | Chronicle | Consume eligible historical deeds and milestones |
 | War Room | Reveal and use Reputation only under approved policy |
 
-Do not require a new replay simulation engine, continuous army or economic state reconstruction, new competitive rating calculations, separate scoring models for every civilization, additional post-Battle surveys, new reward currencies, replacement achievement catalogues or a second independent historical progression engine.
+Do not require a new replay simulation engine, continuous army or economic state reconstruction, new competitive rating calculations, separate scoring models for every civilization, additional post-Battle surveys, new reward currencies, replacement Distinction catalogues or a second independent historical progression engine.
 
 Unsupported source routes may remain unavailable without blocking unrelated supported Reputation functionality.
 
