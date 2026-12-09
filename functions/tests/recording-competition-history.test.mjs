@@ -262,3 +262,58 @@ test('Mercenary Event service and recorded protection of the same Battle fail cl
   assert.equal(directed(reverse,'p1','p2','BOND').currentStage,1,'a p2->p1 Event deed does not suppress p1->p2 protection');
   assert.equal(career(reverse,'CHIVALRY').careerUnits,1);
 });
+
+test('admitted substantive economic pressure becomes approved C1, the attacker\'s own career, never mirrored',()=>{
+  const row=bound(1,{cruelty:true}),x=bind([row]);
+  assert.deepEqual(x.effects.map(e=>e.effect.claim.ruleId).sort(),['C1','R2']);
+  const c1=x.effects.find(e=>e.effect.claim.ruleId==='C1');
+  assert.deepEqual(c1.effect.claim.subject,{system:'REPUTATION',track:'CRUELTY',playerId:'p1'});
+  assert.equal(c1.effect.claim.significanceBandId,'1');assert.equal(c1.effect.claim.effect,'STRENGTHEN');
+  assert.deepEqual(c1.effect.claim.policy,approved().policy);assert.equal(c1.counterpartPlayerId,'p2');
+  const witnessed=new Set(x.actorWitnesses.map(w=>w.claimId));
+  assert.ok(!witnessed.has(c1.effect.claim.claimId),'Reputation credit needs no reciprocity witness');
+  const result=project([row]);
+  assert.equal(career(result,'CRUELTY').careerUnits,1);assert.equal(career(result,'CRUELTY').currentStage,0);
+  // The victim never receives the attacker's Cruelty, and an outsider receives nothing.
+  assert.deepEqual(bindRecordingCompetition({owner:'p2',inputs:[row],calibration:approved(),opportunity:()=>true})
+    .effects.map(e=>e.effect.claim.ruleId),['R2']);
+  assert.equal(bind([row],()=>true,'p9').effects.length,0);
+  assert.deepEqual(project([row]),result,'repeated reads cannot accumulate credit');
+});
+
+test('Pending Cruelty lanes, wrong methods and absent opportunity add nothing',()=>{
+  const row=bound(1,{cruelty:true});
+  assert.deepEqual(bind([row],()=>false).withheld.filter(w=>w.track==='CRUELTY').map(w=>w.reason),['OPPORTUNITY_UNVERIFIED']);
+  assert.deepEqual(bind([bound(2)]).effects.map(e=>e.effect.claim.ruleId),['R2'],'a Pending Cruelty lane stays Pending');
+  const wrongMethod=bound(4,{cruelty:true});
+  wrongMethod.cards.find(c=>c.track==='CRUELTY').methodVersion='AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1';
+  assert.throws(()=>bind([wrongMethod]),/BINDING_MISMATCH|UNBOUND_CARD/);
+  const wrongBand=bound(5,{cruelty:true});
+  wrongBand.effects.find(e=>e.claim.subject.track==='CRUELTY').claim.significanceBandId='SUBSTANTIAL';
+  assert.throws(()=>bind([wrongBand]),/BINDING_MISMATCH/);
+});
+
+test('Cruelty caps, chronology and correction go through the one evaluator; C1 never needs an Event deed',()=>{
+  // Battle cap 3 across every Game of one Battle; Event cap 5 across Battles of one Event.
+  const games=Array.from({length:6},(_,i)=>bound(i+1,{battle:'same',event:'e1',cruelty:true}));
+  assert.equal(career(project(games),'CRUELTY').careerUnits,3);
+  const across=Array.from({length:8},(_,i)=>bound(i+1,{battle:'b'+(i+1),event:'e1',cruelty:true}));
+  assert.equal(career(project(across),'CRUELTY').careerUnits,5);
+  const separate=Array.from({length:8},(_,i)=>bound(i+1,{battle:'b'+(i+1),event:'e'+(i+1),cruelty:true}));
+  assert.equal(career(project(separate),'CRUELTY').careerUnits,8);
+  assert.equal(career(project(separate),'CRUELTY').currentStage,1);
+  // Cruelty is independent of Gallantry: the same raid never adds Gallantry or Chivalry.
+  assert.equal(career(project([bound(1,{cruelty:true})]),'GALLANTRY'),undefined);
+  assert.equal(career(project([bound(1,{cruelty:true})]),'CHIVALRY'),undefined);
+  // Unknown order withholds only the affected subject.
+  const pending=career(project([bound(1,{cruelty:true})],{enabled:false}),'CRUELTY');
+  assert.equal(pending.status,'PENDING');assert.ok(pending.pendingReasons.includes('ORDER_UNAVAILABLE'));
+  // Correction, replacement and withdrawal leave no stale credit; restoring restores exactly one.
+  const row=bound(1,{cruelty:true}),inputs=[row],current=world(inputs);
+  assert.equal(career(project(inputs,{current}),'CRUELTY').careerUnits,1);
+  const replaced=world(inputs);replaced.battles[0].sources[0].source.authorityRevision=bindingDigest('replacement');
+  const after=project(inputs,{current:replaced});
+  assert.equal(career(after,'CRUELTY'),undefined);
+  assert.ok(after[0].withheldRecording.filter(w=>w.track==='CRUELTY').every(w=>w.reason==='SOURCE_NOT_CURRENT'));
+  assert.equal(career(project(inputs,{current}),'CRUELTY').careerUnits,1);
+});

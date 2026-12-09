@@ -10,7 +10,7 @@ const spec={
   BOND:'AOF_SV1E_THREAT_LINKED_DIRECTED_HELP_1',
   CHIVALRY:'AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1',
   GALLANTRY:'AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1',
-  CRUELTY:'AOF_SV1E_PREENTRY_DISADVANTAGE_PRESSURE_PENDING_1',
+  CRUELTY:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1',
   HOSTILITY:'AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1',
 };
 function bound({battle='b1',game='g1',guid='guid1',season='s1',
@@ -108,10 +108,10 @@ test('source actor/counterpart and exact original references are non-negotiable'
     assert.throws(()=>project(bad),/SOCIAL_EVIDENCE_/);
   }
 });
-test('ordinary raids never become source-admitted Cruelty or Hostility',()=>{
+test('ordinary raids never become source-admitted Hostility; Cruelty C1 needs the same source qualification',()=>{
+  assert.throws(()=>project(bound({track:'HOSTILITY'})),/UNAPPROVED_OR_UNSOURCED_TRACK_GRADE/);
+  assert.equal(project(bound({track:'CRUELTY'})).deeds[0].decision,'SOURCE_ADMITTED');
   for(const track of ['CRUELTY','HOSTILITY']){
-    const a=bound({track});
-    assert.throws(()=>project(a),/UNAPPROVED_OR_UNSOURCED_TRACK_GRADE/);
     const pending=bound({track,qualified:false});
     const out=project(pending);
     assert.equal(out.deeds[0].decision,'PENDING');

@@ -61,13 +61,15 @@ METHODS = {
         "independentContext": ["OWN_DIRECTED_RAID_AND_ENGAGEMENT",
                                "PREENTRY_TARGET_TO_ACTOR_RAID_CHALLENGE"],
     },
+    # C1 only (design 09 section 8.1): ordinary substantive economic-directed pressure.
+    # C2 (independently established prior vulnerability) is NOT represented here.
     "CRUELTY": {
-        "methodVersion": "AOF_SV1E_PREENTRY_DISADVANTAGE_PRESSURE_PENDING_1",
-        "ruleId": "E2E_PREEXISTING_VULNERABILITY_PRESSURE",
-        "familyId": "PREEXISTING_VULNERABILITY_PRESSURE",
+        "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1",
+        "ruleId": "E2E_SUBSTANTIVE_ECONOMIC_PRESSURE",
+        "familyId": "SUBSTANTIVE_ECONOMIC_PRESSURE",
         "sourceMethodVersion": SOURCE_METHOD,
         "metricIds": [SOURCE_METRICS["DIRECTED_PRESSURE_REQUEST"]],
-        "independentContext": ["INDEPENDENT_PREENTRY_TARGET_DISADVANTAGE_UNAVAILABLE"],
+        "independentContext": ["AOF_RAID_DETECTION_V3_SUBSTANTIVE_ECONOMIC_EPISODE"],
     },
     "HOSTILITY": {
         "methodVersion": "AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1",
@@ -79,6 +81,11 @@ METHODS = {
         "independentContext": ["AUTHENTIC_HISTORICAL_SELECTIVITY_OR_EFFECTIVE_RUPTURE_UNAVAILABLE"],
     },
 }
+# C1 materiality (pilot constants, not policy; owner calibration pending). A strong command is
+# direct targeting of an economic unit or an attack-move/attack-ground into the victim's local
+# economic zone. One command, or commands within one moment, is an isolated or brief contact.
+C1_MIN_STRONG_COMMANDS = 2
+C1_MIN_EPISODE_SPAN_MS = 5000
 # Do not accept arbitrary client rules, method aliases, or reduced source floors.
 def pilot_policy(*, min_original_commands=2, max_preentry_ms=90000):
     if type(min_original_commands) is not int or not 2 <= min_original_commands <= 20:
@@ -167,6 +174,34 @@ def _original_threats(*, statistics, originals, attacker, beneficiary, before, p
                                   "victimReplayPlayerId": beneficiary,
                                   "firstAtMs": start})
     return sorted(found, key=lambda x: (x["firstAtMs"], x["raidId"]))
+
+
+def _economic_pressure_episode(statistics, attacker, victim, raid_id):
+    """The attacker-owned Raid V3 episode that a linked detector names, if any."""
+    for player in statistics.get("participants") or []:
+        if player.get("playerId") != attacker:
+            continue
+        military = ((player.get("military") or {}).get("engagements") or {})
+        for raid in ((military.get("raidEvidence") or {}).get("initiatedEpisodes") or []):
+            if (raid.get("raidId") == raid_id and raid.get("attackerPlayerId") == attacker
+                    and raid.get("victimPlayerId") == victim
+                    and raid.get("modelVersion", military.get("modelVersion")) in (None, "AOF_RAID_DETECTION_V3")):
+                return raid
+    return None
+
+
+def _substantive(raid):
+    """Materiality from the STRONG commands only, never the episode envelope.
+
+    Supporting commands (and the 60 s episode chaining) must not supply the
+    economic character or the span: a strong burst in one moment followed by a
+    lone supporting command is incidental contact.
+    """
+    first, last = raid.get("strongFirstAtMs"), raid.get("strongLastAtMs")
+    return (type(first) is int and type(last) is int and
+            (raid.get("strongCommandCount") or 0) >= C1_MIN_STRONG_COMMANDS and
+            (raid.get("strongEconomicCommandCount") or 0) >= 1 and
+            last - first >= C1_MIN_EPISODE_SPAN_MS)
 
 
 def _source_attestation(group, context, originals):
@@ -303,7 +338,29 @@ def _grade(track, *, group, statistics, context, originals, policy):
         if track == "CHIVALRY" and len(relevant) < max(3, policy["minOriginalCommands"]):
             missing.append("NOTEWORTHY_HELP_NEEDS_THREE_OWN_ACTIONS")
     elif track == "CRUELTY":
-        missing.append("INDEPENDENT_PREENTRY_VICTIM_DISADVANTAGE_NOT_AVAILABLE")
+        # C1 only. Fixed opposition, the actor's own economic-pressure requests and an
+        # attacker-owned Raid V3 episode that is substantive (not an isolated or brief contact).
+        # No prior vulnerability, victory, damage or Villager loss is required or claimed.
+        if relation != "FIXED_OPPONENTS":
+            missing.append("PAIR_OPPOSITION_NOT_FIXED_OR_EFFECTIVE_DIPLOMACY_UNPROVEN")
+        linked = [r for r in group["linkedRaidDetectorCandidates"]
+                  if r["attackerReplayPlayerId"] == actor and r["victimReplayPlayerId"] == other
+                  and len(set(r["sharedOriginalEventIds"]) & relevant) >= 2
+                  and r["modelVersion"] == "AOF_RAID_DETECTION_V3"]
+        if not linked:
+            missing.append("OPPONENT_RAID_V3_WITH_TWO_OWN_EVENTS_MISSING")
+        else:
+            substantive = []
+            for r in linked:
+                episode = _economic_pressure_episode(statistics, actor, other, r["raidId"])
+                if episode is not None and _substantive(episode):
+                    substantive.append(r)
+            if not substantive:
+                missing.append("ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE")
+            else:
+                evidence.extend({"kind": "RAID_V3_ECONOMIC_PRESSURE", "sourceDetectorId": r["raidId"],
+                                 "sourceEventIds": sorted(set(r["sharedOriginalEventIds"]) & relevant)}
+                                for r in substantive)
     elif track == "HOSTILITY":
         missing.append("EFFECTIVE_RUPTURE_OR_SELECTIVE_CROSS_GAME_ANTAGONISM_UNAVAILABLE")
     return {
@@ -350,6 +407,7 @@ def admit_contextual_source_grades(*, statistics, context, source_measurements,
     # within the same Game+actor→counterpart+track, not merely de-duplicate
     # row representations *inside* one component.
     consumed_detector = {}
+    scored = []
     for group in canonical["candidateEpisodeGroups"]:
         # Fail closed for any source method revisions outside the known neutral
         # source grammar. This module adds separate admitted conduct methods.
@@ -357,9 +415,32 @@ def admit_contextual_source_grades(*, statistics, context, source_measurements,
                group["coverage"]["tier"] == "LIMITED" and
                group["grade"]["decision"] == "PENDING",
                "SOURCE_GRAMMAR_MISMATCH_OR_UPSTREAM_ADMISSION")
-        grades = [_grade(track, group=group, statistics=statistics, context=context,
-                         originals=originals, policy=p)
-                  for track in ("RIVALRY", "BOND", "CHIVALRY", "GALLANTRY", "CRUELTY", "HOSTILITY")]
+        scored.append((group, [_grade(track, group=group, statistics=statistics, context=context,
+                                      originals=originals, policy=p)
+                               for track in ("RIVALRY", "BOND", "CHIVALRY", "GALLANTRY", "CRUELTY", "HOSTILITY")]))
+    # A continuous economic campaign is one C1 deed per Game and directed pair, however many
+    # detector boundaries, phases or components it spans (design 09 section 8.1). Renewed
+    # pressure is a different, significant grade and out of scope: keep the earliest.
+    campaign = {}
+    for group, grades in scored:
+        for grade in grades:
+            if grade["track"] == "CRUELTY" and grade["decision"] == "SOURCE_ADMITTED":
+                pos = group["firstSourceMoment"]
+                rank = (pos["recordingAtMs"], -1 if pos["operationOrdinal"] is None else pos["operationOrdinal"],
+                        group["candidateId"])
+                pair = (group["actorReplayPlayerId"], group["counterpartReplayPlayerId"])
+                if pair not in campaign or rank < campaign[pair][0]:
+                    campaign[pair] = (rank, grade)
+    for group, grades in scored:
+        for grade in grades:
+            pair = (group["actorReplayPlayerId"], group["counterpartReplayPlayerId"])
+            if (grade["track"] == "CRUELTY" and grade["decision"] == "SOURCE_ADMITTED"
+                    and campaign[pair][1] is not grade):
+                grade.update(
+                    decision="PENDING", gradeBandId=None, methodCoverage="PENDING", materialMeaning=None,
+                    missingEvidence=["CONTINUOUS_CAMPAIGN_ALREADY_ADMITTED_FOR_PAIR_AND_GAME"],
+                    reasonCodes=["CRUELTY_CAMPAIGN_ANTIMULTIPLICATION"])
+    for group, grades in scored:
         for grade in grades:
             if grade["decision"] != "SOURCE_ADMITTED":
                 continue
@@ -428,7 +509,7 @@ def admit_contextual_source_grades(*, statistics, context, source_measurements,
             "SOURCE_COMMAND_COMMITMENT_NOT_OBSERVED_EXECUTION_OR_DAMAGE",
             "ORDINARY_PILOT_GRADE_NOT_FINAL_NUMERICAL_CALIBRATION",
             "NO_SEASON_AGGREGATE_SOURCE_ADMISSION",
-            "PENDING_UNSUPPORTED_CHALLENGE_VULNERABILITY_RUPTURE_WEAKENING",
+            "PENDING_UNSUPPORTED_C2_VULNERABILITY_HOSTILITY_RUPTURE_WEAKENING",
             "HISTORICAL_GAME_ORDER_AND_CORRECTION_OWNED_BY_SOL",
             "NO_CANONICAL_CLAIMS_SCORE_PROJECTION_OR_PUBLICATION",
         ],

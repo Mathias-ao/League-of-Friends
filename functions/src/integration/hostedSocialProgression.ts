@@ -77,6 +77,9 @@ export function projectHostedSocialProgression(input:{owner:string;inputs:Bound[
   const withheldSubjects=new Map<string,Set<string>>();
   const effects=inputs.flatMap(bound=>bound.effects.filter(effect=>{
     const c=effect.claim;if(c.decision!=='QUALIFIED')return false;
+    // Cruelty C1 is source-qualified for the common historical reader only: the pinned hosted
+    // numeric preview policy carries no C1 rule, so it stays unsupported here (never a throw).
+    if(c.subject.track==='CRUELTY')return false;
     const rule=calibration.rules[c.ruleId],method=HOSTED_POLICY_SPEC.admittedMethodByRule[c.ruleId];
     const card=bound.cards.find(ca=>ca.claimId===c.claimId);
     if(!rule||!method||card?.methodVersion!==method||rule.system!==c.subject.system||rule.track!==c.subject.track||
@@ -142,7 +145,9 @@ export function projectHostedSocialProgression(input:{owner:string;inputs:Bound[
       sourceQualifiedBattles:new Set(accepted.map(d=>d.battleId)).size,
       sourceQualifiedGames:new Set(accepted.map(d=>d.battleId+'\u0000'+d.gameId)).size,
       sourceQualifiedEvents:new Set(accepted.map(d=>d.eventId)).size,stage:null,upBank:null};
-    if(unsupported){row.reasonCodes=['NOT_YET_MEASURED'];return row;}
+    if(unsupported){ // pinned hosted numeric preview withholds Cruelty (C1 is read only by the common reader)
+      Object.assign(row,{readiness:'PENDING_SOURCE_METHOD',sourceQualifiedBattles:0,sourceQualifiedGames:0,sourceQualifiedEvents:0});
+      row.reasonCodes=['NOT_YET_MEASURED'];return row;}
     if(incomplete){
       const unavailable=affectedSources.flatMap(s=>s.reason?[s.reason]:[]);
       row.reasonCodes=unavailable.length?[...new Set(unavailable)]:['SOURCE_EVIDENCE_INCOMPLETE'];

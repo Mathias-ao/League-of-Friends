@@ -24,8 +24,17 @@ function raw(){
     admission:JSON.parse(readFileSync(new URL('./fixtures/int-c2b-admission-synthetic.json',import.meta.url)))};
   return {f,output};
 }
-function bound(index=1,{battle='b'+index,event='e'+index,season='s1'}={}){
+function bound(index=1,{battle='b'+index,event='e'+index,season='s1',cruelty=false}={}){
   const {f,output}=raw(),order={event:index,battle:index,game:1,key:'order-'+index};
+  if(cruelty){
+    const doc=output.admission,episode=doc.episodes[0],rival=episode.perTrackGrades.find(g=>g.track==='RIVALRY');
+    Object.assign(episode.perTrackGrades.find(g=>g.track==='CRUELTY'),{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
+      materialMeaning:rival.materialMeaning,missingEvidence:[],sourceEventIds:[...rival.sourceEventIds],
+      corroboration:[{kind:'RAID_V3_ECONOMIC_PRESSURE',sourceDetectorId:'test-raid',sourceEventIds:[...rival.sourceEventIds]}]});
+    episode.eligibleSourceMethods=episode.perTrackGrades.filter(g=>g.decision==='SOURCE_ADMITTED').map(g=>g.methodVersion);
+    doc.sourceAdmittedCount=episode.eligibleSourceMethods.length;
+    doc.projectionRevision=bindingDigest([doc.version,doc.policy,doc.producerProjectionRevision,doc.episodes]);
+  }
   const r=bindSourceGrades(output,f.input.snapshot,f.input.statistics,output.compatibility.legacy.processorRevision,
     {order},1,hostedBinderCalibration(cal()));
   const change={battleId:battle,matchId:battle,gameId:'g'+index,gameGuid:'guid-'+index,eventId:event,seasonId:season,
@@ -57,7 +66,7 @@ test('immutable four-rule spec stays internally PROPOSED; diagnostic rows cannot
   assert.equal(Object.keys(cal().rules).length,4);assert.ok(Object.isFrozen(HOSTED_POLICY_SPEC.calibration.rules));
   const binder=hostedBinderCalibration(cal());assert.equal(Object.keys(binder.rules).length,6);
   assert.deepEqual(binder.rules.E2E_DISTINCT_RUPTURE_ANTAGONISM.bands,{});
-  assert.deepEqual(binder.rules.E2E_PREEXISTING_VULNERABILITY_PRESSURE.bands,{});
+  assert.deepEqual(binder.rules.E2E_SUBSTANTIVE_ECONOMIC_PRESSURE.bands,{ORDINARY:1});
   assert.deepEqual(Object.values(cal().rules).map(r=>r.bands),Array(4).fill({ORDINARY:1}));
 });
 
@@ -340,4 +349,15 @@ test('hosted evaluator orders warmup + MAIN from one subject scope, not unrelate
  const blocked=project(rows,{occurrenceBattles:occurrences,actualOccurrenceEnabled:true});
  assert.equal(blocked.relationships[0].tracks.RIVALRY.outgoing.stage,null);
  assert.ok(blocked.relationships[0].tracks.RIVALRY.outgoing.reasonCodes.includes('HISTORICAL_ORDER_PENDING'));
+});
+
+test('a source-qualified Cruelty C1 never reaches the pinned hosted numeric preview: it is withheld, not a throw',()=>{
+  const row=bound(1,{cruelty:true});
+  assert.ok(row.r.effects.some(e=>e.claim.subject.track==='CRUELTY'&&e.claim.decision==='QUALIFIED'),'the binder admits C1');
+  const out=project([row],{owner:'p1'});
+  const text=JSON.stringify(out);
+  const cr=out.reputation.CRUELTY.career;
+  assert.deepEqual([cr.readiness,cr.progression,cr.sourceQualifiedBattles,cr.stage],['PENDING_SOURCE_METHOD','PENDING',0,null],'hosted Cruelty row stays fully Pending (web DTO contract)');
+  assert.ok(!/E2E_SUBSTANTIVE_ECONOMIC_PRESSURE/.test(text.replace(/"cards"[\s\S]*$/,'')),'no Cruelty numeric effect in the hosted preview');
+  assert.ok(out.reputation?.CRUELTY?.status!=='PRIVATE_PREVIEW'||out.reputation.CRUELTY.stage===null);
 });

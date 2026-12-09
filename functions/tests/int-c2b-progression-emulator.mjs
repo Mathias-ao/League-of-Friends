@@ -116,12 +116,13 @@ const read=async(id=owner)=>{
  const {response:common,attestationsCurrent:commonCurrent}=await readControlledEuHostedHistory(collectedInput,derived,readMyCommonSocialHistory,
   {AOF_BATTLE_OCCURRENCE_V1:'source-v1'});
  assert.equal(common.ownerPlayerId,id);assert.equal(common.publicationAllowed,false);
- assert.ok(common.rows.every(r=>r.otherPlayerId!==id&&(r.track==='GALLANTRY'||r.track==='CHIVALRY'?r.direction===null:r.direction!==null)),
+ assert.ok(common.rows.every(r=>r.otherPlayerId!==id&&(['GALLANTRY','CHIVALRY','CRUELTY'].includes(r.track)?r.direction===null:r.direction!==null)),
   'rows are relative to the owner and never mirror another Retainer');
  assert.ok(!JSON.stringify(common).match(/reciprocity|threshold|downBank|receipt|claimId|sourceHash|authority/i),'private mechanics stay out of the view');
  if(commonCurrent&&attestationsCurrent){
   // Same genuine evidence and fixed-opportunity predicate as the hosted pilot: the same subjects carry movement.
-  const live=new Set(common.rows.filter(r=>r.progression==='PRIVATE_PREVIEW').map(r=>[r.track,r.direction,r.otherPlayerId].join('|')));
+  // The pinned hosted numeric preview deliberately withholds Cruelty C1; the common reader may carry it.
+  const live=new Set(common.rows.filter(r=>r.progression==='PRIVATE_PREVIEW'&&r.track!=='CRUELTY').map(r=>[r.track,r.direction,r.otherPlayerId].join('|')));
   const hosted=new Set([
    ...['GALLANTRY','CHIVALRY'].filter(t=>euControlled.reputation[t].career.progression==='PRIVATE_PREVIEW').map(t=>[t,null,null].join('|')),
    ...euControlled.relationships.flatMap(pair=>['RIVALRY','BOND'].flatMap(t=>[['outgoing','OUTGOING',pair.otherPlayerId],['incoming','INCOMING',pair.otherPlayerId]]
@@ -136,7 +137,7 @@ const firstProjected=projectedByOwner.get(owner),firstCommon=commonByOwner.get(o
 assert.equal(firstCommon.coverage.currentSources,4);assert.equal(firstCommon.coverage.complete,true);
 assert.ok(firstCommon.rows.some(r=>r.track==='RIVALRY'&&r.direction==='OUTGOING'&&r.progression==='PRIVATE_PREVIEW'&&r.stage!==null),
  'Genuine recorded Rivalry reaches the approved evaluator through the common reader');
-assert.deepEqual(firstCommon.pendingTracks.map(t=>t.track),['CRUELTY','HOSTILITY']);
+assert.deepEqual(firstCommon.pendingTracks.map(t=>t.track),['HOSTILITY']);
 assert.ok(firstProjected.relationships.some(p=>p.tracks.RIVALRY.outgoing.upBank!==null));
 assert.ok(firstProjected.relationships.every(p=>p.tracks.HOSTILITY.outgoing.stage===null&&p.tracks.HOSTILITY.incoming.stage===null));
 assert.equal(firstProjected.reputation.CRUELTY.career.stage,null);
@@ -192,7 +193,7 @@ for(const track of ['GALLANTRY','CHIVALRY'])assert.ok([...projectedByOwner.value
 assert.ok([...projectedByOwner.values()].some(h=>h.relationships.some(p=>p.tracks.BOND.outgoing.progression==='PRIVATE_PREVIEW')),
  'Genuine recipient-specific Bond must pass the pure proposed-policy evaluator');
 for(const track of ['RIVALRY','BOND','CHIVALRY','GALLANTRY'])assert.ok(allTrackCounts[track]>0,'Authentic source-backed '+track+' required');
-assert.equal(allTrackCounts.CRUELTY,undefined);assert.equal(allTrackCounts.HOSTILITY,undefined);
+assert.equal(allTrackCounts.HOSTILITY,undefined);// Cruelty C1 may now be source-admitted from genuine Raid V3 pressure; its hosted numeric preview stays withheld.
 const ffa=await read(fixtures[4].roster[0].playerId);assert.ok(ffa.cards.every(c=>c.decision==='PENDING'));assert.equal(ffa.history.projections.length,0);assert.ok(ffa.cards.length>0||ffa.pendingSources.length===1,'Unqualified FFA method must remain explicitly Pending');
 const quiet=projectedByOwner.get(fixtures[4].roster[0].playerId);
 if(quiet.coverage.currentSources){assert.ok(quiet.relationships.length,'A quiet current source retains factual pairs');
