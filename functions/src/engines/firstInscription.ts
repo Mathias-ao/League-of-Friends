@@ -80,7 +80,8 @@ export function inscriptionName(raw:unknown){
   const name=typeof raw==='string'?Array.from(raw.replace(/[\p{Cc}\p{Cf}<>]/gu,'').replace(/\s+/g,' ').trim()).slice(0,64).join(''):'';
   return name||'The Retainer';
 }
-/** Deterministic opening passage. Pronoun-free (no pronouns are known), attributed and dated by the caller,
+/** Deterministic opening passage, worded for the moment of inscription (an existing member may inscribe long after
+ * admission, so no answer is attributed to an earlier admission). Pronoun-free (no pronouns are known), attributed and dated by the caller,
  * and never a trait claim: "professed" and "declared" only. Same inputs, same text, forever. */
 export function composeOpeningPassage(rawName:unknown,answers:Answers){
   if(!isComplete(answers))throw new Error('FIRST_INSCRIPTION_INCOMPLETE');
@@ -88,8 +89,8 @@ export function composeOpeningPassage(rawName:unknown,answers:Answers){
   const settled=(['priorities','beyondSettlements','forces','domain'] as PromptId[]).map(pick);
   const sure=settled.filter(a=>!a.uncertain).map(a=>a.phrase),unsure=settled.filter(a=>a.uncertain).map(a=>a.phrase);
   const parts:string[]=[];
-  parts.push(sure.length?'Upon admission to the Empire, '+name+' professed a preference for '+list(sure)+'.':
-    'Upon admission to the Empire, '+name+' professed no settled preference.');
+  parts.push(sure.length?'At the First Inscription, '+name+' professed a preference for '+list(sure)+'.':
+    'At the First Inscription, '+name+' professed no settled preference.');
   if(sure.length&&unsure.length)parts.push('Of '+list(unsure)+', '+name+' professed no settled preference.');
   const learned=pick('acquaintance'),draw=pick('draw');
   parts.push('Of the art of war, '+name+' declared: '+learned.phrase+'.');

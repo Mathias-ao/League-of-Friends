@@ -6,6 +6,7 @@ import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {readSocialHistory} from './socialHistoryRead.js';
 import {playerChronicleResponse} from './getPlayerChronicle.js';
 import {assertIntBEnabled} from './getMyPersonalityHistory.js';
+import {assertBookUnlocked,readInscriptionLeaf} from './firstInscriptionService.js';
 
 export async function readMyPrivateChronicle(input:{db:any;actor:{playerId:string;authUid:string};
   request:Record<string,never>;env:NodeJS.ProcessEnv;readFactual?:typeof readSocialHistory}){
@@ -19,13 +20,15 @@ export async function readMyPrivateChronicle(input:{db:any;actor:{playerId:strin
     return bindingDigest([p.data(),l.data()]);
   };
   const before=await input.db.runTransaction(access);
+  await assertBookUnlocked(input);
   const result=await (input.readFactual??readSocialHistory)(input.actor.playerId);
   if(result.chronicle.ownerPlayerId!==input.actor.playerId)throw new HttpsError('data-loss','Chronicle owner mismatch.');
   const response=playerChronicleResponse(result,input.actor.playerId);
   await input.db.runTransaction(async(tx:any)=>{
     if(await access(tx)!==before)throw new HttpsError('aborted','Chronicle access changed during the read.');
   });
-  return response;
+  const firstInscription=await readInscriptionLeaf(input);
+  return firstInscription?{...response,firstInscription}:response;
 }
 export const getMyPrivateChronicle=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},async request=>{
   const actor=await requireLeaguePlayer(request);

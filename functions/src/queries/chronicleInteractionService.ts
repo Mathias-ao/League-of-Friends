@@ -1,5 +1,6 @@
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
+import {assertBookUnlocked} from './firstInscriptionService.js';
 import {requireAdmin,requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
@@ -763,16 +764,17 @@ export async function reviewChronicleCorrection(input:Input,r:Bag){
  });
 }
 
+const unlocked=async(actor:Actor)=>{await assertBookUnlocked({db,actor,env:process.env});return actor;};
 const envInput=(actor:Actor)=>({db,actor,env:process.env,
  bucket:getStorage().bucket(process.env.REPLAY_BUCKET||
    (process.env.GCLOUD_PROJECT||'')+'.appspot.com')});
 export const offerChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
- async request=>offerMyChronicleInvitation(envInput(await requireLeaguePlayer(request)),request.data));
+ async request=>offerMyChronicleInvitation(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
 export const actOnChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
- async request=>actOnMyChronicleInvitation(envInput(await requireLeaguePlayer(request)),request.data));
+ async request=>actOnMyChronicleInvitation(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
 export const getMyChronicleInvitations=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
- async request=>readMyChronicleInvitations(envInput(await requireLeaguePlayer(request)),request.data));
+ async request=>readMyChronicleInvitations(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
 export const getMyChronicleSubmission=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
- async request=>readMyChronicleSubmission(envInput(await requireLeaguePlayer(request)),request.data));
+ async request=>readMyChronicleSubmission(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
 export const adminReviewChronicleCorrection=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
  async request=>reviewChronicleCorrection(envInput(await requireAdmin(request)),request.data));
