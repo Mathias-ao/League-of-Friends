@@ -11,6 +11,7 @@ import './aof-seal.css';
 import './stone-shell.css';
 import './season-gate.css';
 import './league-entry.css';
+import './first-inscription.css';
 import './stone-content.css';
 import './emperors-favor.css';
 import './statistics-experience.css';

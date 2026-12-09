@@ -75,6 +75,21 @@ await call(completeMyFirstInscription,'existing',{expectedRevision:e.revision});
 assert.deepEqual((await db.collection('players').doc(pid('existing')).collection('stats').doc('career').get()).data(),{battles:12});
 assert.deepEqual(Object.keys((await db.collection('players').doc(pid('existing')).get()).data()).sort(),['membershipStatus','role','steamName']);
 
+// Season-entry enforcement: an un-inscribed Retainer cannot newly enter a Season; an inscribed one can; a participant who
+// had already entered keeps access and history; with the gate off nothing changes.
+const {enterSeason}=await import('../lib/commands/seasons/enterSeason.js');
+const {Timestamp}=await import('firebase-admin/firestore');
+await db.collection('seasons').doc('inscription-season').set({status:'ACTIVE',endsAt:Timestamp.fromMillis(Date.now()+86400000)});
+await db.collection('seasons').doc('inscription-season').collection('participants').doc(pid('admin')).set({playerId:pid('admin'),status:'ENTERED'});
+const enter=role=>enterSeason.run({auth:{uid:pid(role)},data:{seasonId:'inscription-season'}});
+await assert.rejects(enter('b'),x=>x.code==='failed-precondition'&&x.message==='FIRST_INSCRIPTION_REQUIRED');
+assert.equal((await db.collection('seasons').doc('inscription-season').collection('participants').doc(pid('b')).get()).exists,false,'a refused entry writes nothing');
+assert.equal((await enter('a')).status,'ENTERED');
+assert.equal((await enter('admin')).status,'ENTERED','an existing participant is not re-checked');
+process.env.AOF_FIRST_INSCRIPTION_V1='disabled';
+assert.equal((await enter('b')).status,'ENTERED','gate off: season entry is unchanged');
+process.env.AOF_FIRST_INSCRIPTION_V1='enabled';
+
 // Direct SDK/REST access: no client, owner or administrator can read or write the stored declaration.
 const endpoint='http://'+host+'/v1/projects/'+project+'/databases/(default)/documents/';
 const base64=value=>Buffer.from(JSON.stringify(value)).toString('base64url');

@@ -143,7 +143,7 @@ function recordValue(record:{value?:number|null;unit?:string}){
   return `${record.value}${record.unit?` ${record.unit}`:''}`;
 }
 
-function SelfPage({profile,freshAwards}:{profile:PlayerProfile;freshAwards:Set<string>}){
+function SelfPage({profile,freshAwards,inscription}:{profile:PlayerProfile;freshAwards:Set<string>;inscription?:{openingPassage:string;inscribedAtMs:number}|null}){
   const achievements=profile.achievementCollection??profile.achievements;
   const records=profile.chronicleShowcase?.selectedRecords??[];
   return <section className="chronicle-self-page" aria-label="Personal Chronicle page">
@@ -152,6 +152,10 @@ function SelfPage({profile,freshAwards}:{profile:PlayerProfile;freshAwards:Set<s
       <h2>{profile.player.steamName}</h2>
       <p>Honours and records kept apart from the relationship leaves of the Chronicle.</p>
     </header>
+    {inscription&&<section className="chronicle-first-inscription" aria-label="The First Inscription">
+      <span className="eyebrow">THE FIRST INSCRIPTION · {compactDate(inscription.inscribedAtMs).toUpperCase()}</span>
+      <blockquote><p>{inscription.openingPassage}</p></blockquote>
+    </section>}
     <div className="chronicle-self-grid">
       <section className="chronicle-honours">
         <div className="chronicle-section-heading"><Medal size={18}/><div><span className="eyebrow">ACHIEVEMENTS</span><h3>Honours entered in the book</h3></div></div>
@@ -266,6 +270,15 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
     return ()=>{active=false;};
   },[repository,ownerId]);
 
+  const [inscriptionLeaf,setInscriptionLeaf]=useState<{openingPassage:string;inscribedAtMs:number}|null>(null);
+  useEffect(()=>{
+    setInscriptionLeaf(null);
+    if(!ownerId||!repository.firstInscription)return;
+    let active=true;
+    repository.firstInscription().then(state=>{if(active&&state?.declaration)setInscriptionLeaf(state.declaration);}).catch(()=>{});
+    return ()=>{active=false;};
+  },[repository,ownerId]);
+
   const selectedPlayer=players.find(player=>player.playerId===selectedPlayerId)??players[0]??null;
   const isSelf=selectedPlayer?.playerId===ownerId;
   const page=!isSelf&&selectedPlayer?chronicleRead?.chronicle.pages.find(candidate=>candidate.counterpartPlayerId===selectedPlayer.playerId)??null:null;
@@ -317,7 +330,7 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
         {pageLoading?<div className="chronicle-loading" role="status"><BookOpen size={30}/><p>Opening the record…</p></div>
           :pageError?<div className="chronicle-loading" role="alert"><p>{pageError}</p></div>
           :ownerProfile&&selectedPlayer?(isSelf
-            ?<><SelfPage profile={ownerProfile} freshAwards={freshAwardIds}/>{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions repository={repository} ownerId={ownerId}
+            ?<><SelfPage profile={ownerProfile} freshAwards={freshAwardIds} inscription={inscriptionLeaf}/>{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions repository={repository} ownerId={ownerId}
               hosted={hostedPrivateChronicleEnabled(import.meta.env)}
               counterpartNames={Object.fromEntries(players.map(p=>[p.playerId,p.steamName]))}/>}{(gameplayCandidatesEnabled(import.meta.env)||gameplayPreviewEnabled(import.meta.env))&&<PrivateGameplayPreview repository={repository} sourceCandidates={gameplayCandidatesEnabled(import.meta.env)} ownerId={ownerId}/>}</>
             :<RelationshipPage owner={ownerProfile.player} counterpart={selectedPlayer} page={page} official={official} snapshot={snapshot} partial={chronicleRead?.status==='PARTIAL'} freshEntryIds={freshEntryIds}/>)

@@ -18,7 +18,7 @@ const full=(i=0)=>Object.fromEntries(FIRST_INSCRIPTION_PROMPT_IDS.map(id=>[id,pi
 test('the catalogue has six prompts, an uncertain answer for each, and exposes no mapping',()=>{
   assert.equal(FIRST_INSCRIPTION_PROMPTS.length,6);
   for(const p of FIRST_INSCRIPTION_PROMPTS)assert.ok(p.answers.some(a=>a.uncertain),p.id+' offers a valid uncertain answer');
-  assert.equal(FIRST_INSCRIPTION_PROMPTS.filter(p=>p.axis).length,4,'the first four map to declared dimensions; the last two enrich the narrative only');
+  assert.equal(declaredPersonality(full(0)).axes.length,4,'the first four map to declared dimensions; the last two enrich the narrative only');
   const wire=JSON.stringify(firstInscriptionCatalogue());
   for(const hidden of ['leaning','FIRST_POLE','SECOND_POLE','axis','PROSPEROUS_MILITARIST','phrase'])assert.ok(!wire.includes(hidden),hidden+' never reaches the client');
 });
@@ -50,8 +50,8 @@ test('the opening passage is deterministic, attributed, pronoun-free and never a
   const text=composeOpeningPassage('Aldric',{priorities:'PROSPERITY_FIRST',beyondSettlements:'SECURE_EXISTING_HOLDINGS',forces:'FAMILIAR_PROVEN_ARMIES',
     domain:'DEPENDS_ON_BATTLEFIELD',acquaintance:'LET_DEEDS_ANSWER',draw:'FELLOWSHIP'});
   assert.equal(text,'At the First Inscription, Aldric professed a preference for prosperity, secure settlements and familiar armies. '+
-    'Of the founding of a domain, Aldric professed no settled preference. Of the art of war, Aldric declared: content to let deeds answer. '+
-    'Of the field, Aldric spoke most fondly of fellowship. What follows shall be written by deeds.');
+    'Of the founding of a domain, Aldric professed no settled preference. Of the art of war, Aldric professed to be content to let deeds answer. '+
+    'Of the field, Aldric spoke most fondly of fellowship. What follows shall be written by your deeds.');
   assert.equal(composeOpeningPassage('Aldric',full(0)),composeOpeningPassage('Aldric',{...full(0)}),'same inputs, same text');
   const everything=[0,1,2,3].flatMap(i=>FIRST_INSCRIPTION_PROMPT_IDS.map(id=>composeOpeningPassage('Name',{...full(0),[id]:pick(id,Math.min(i,first(id).length-1))})));
   for(const t of everything)assert.ok(!/\b(he|she|his|her|him|they|their|them)\b/i.test(t),'no pronoun is assumed');
@@ -154,4 +154,15 @@ test('the book lock is inert when the gate is off, locks every Chronicle read un
   assert.deepEqual(Object.keys(projected).sort(),['inscribedAtMs','openingPassage']);
   assert.ok(!JSON.stringify(projected).match(/leaning|POLE|UNSETTLED|"answers"|sourceDigest/));
   assert.equal(records.get('chronicleInscriptions/p1').status,'COMPLETED');
+});
+
+test('the web-importable catalogue module carries no mechanical mapping and nothing in web imports the server mapping',async()=>{
+  const {readFileSync,readdirSync,statSync}=await import('node:fs');
+  const catalogue=readFileSync(new URL('../src/engines/firstInscriptionCatalogue.ts',import.meta.url),'utf8');
+  assert.ok(!/FIRST_POLE|SECOND_POLE|PROSPEROUS_MILITARIST|CAUTIOUS_DARING|TRADITIONALIST_INNOVATOR|SETTLER_EXPANSIONIST|leaning|axis/i.test(catalogue),
+    'the leaning table and axis names live only in the server module');
+  const walk=dir=>readdirSync(dir).flatMap(n=>{const p=dir+'/'+n;return statSync(p).isDirectory()?walk(p):[p];});
+  const web=new URL('../../web/src',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1');
+  for(const file of walk(web).filter(f=>/\.(ts|tsx)$/.test(f)))
+    assert.ok(!/engines\/firstInscription['"]/.test(readFileSync(file,'utf8')),file+' must import the catalogue module, never the server mapping');
 });

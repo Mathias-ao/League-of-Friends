@@ -3,6 +3,8 @@ import {eventDesignPreview,type EventDesignState} from './eventDesignPreview';
 import {lombardia} from './content';
 import {illustrativeGame} from './statisticsFixtures';
 import {previewRelationshipData} from './relationshipPreview';
+import {FIRST_INSCRIPTION_VERSION,firstInscriptionCatalogue,FIRST_INSCRIPTION_PROMPT_IDS,withAnswer,validAnswer,isComplete,unanswered,composeOpeningPassage,type Answers,type PromptId} from '../../../functions/src/engines/firstInscriptionCatalogue';
+import type {FirstInscriptionState} from '../domain/firstInscription';
 import {EXPERIENCE_VERSION,type StatisticsScope,type StatisticsDataset} from '../domain/statistics';
 /** Explicitly illustrative and memory-only. Never mutates real league data. */
 export class PreviewLeagueRepository implements LeagueRepository {
@@ -26,7 +28,8 @@ export class PreviewLeagueRepository implements LeagueRepository {
     ],players:[],matches:[],
     events:[{eventId:'E001',seasonId:'S001',title:lombardia.display.title,description:lombardia.story.homepageTeaser,status:'PUBLISHED',startsAt:null,maxParticipants:8,confirmedCount:5,waitingListCount:0,competitionStyle:'BIG_TEAM',viewer:{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'}}]
   };
-  constructor(){
+  constructor(options:{firstInscription?:boolean}={}){
+    this.inscriptionPreview=options.firstInscription??import.meta.env?.VITE_AOF_FIRST_INSCRIPTION==='preview';
     const mainDate=Date.now()+60*60000;
     Object.assign(this.state.events[0],{startsAt:new Date(mainDate).toISOString(),warmupOpensAt:new Date(mainDate-7*86400000).toISOString(),checkInOpensAt:new Date(mainDate-75*60000).toISOString(),checkInClosesAt:new Date(mainDate).toISOString()});
     this.state.players=[...this.state.standings,...(this.state.emperor?[this.state.emperor]:[]),{playerId:'sample-halvar',steamName:'Halvar'},{playerId:'sample-ulrik',steamName:'Ulrik'}];
@@ -36,6 +39,36 @@ export class PreviewLeagueRepository implements LeagueRepository {
     ];
     this.state.events.push({eventId:'preview-campaign',seasonId:'S001',title:'Lombardia · illustrative campaign',status:'COMPLETED',startsAt:'2026-09-10T18:00:00Z',confirmedCount:4,maxParticipants:4,competitionStyle:'TWO_V_TWO',viewer:{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'CHECKED_IN'}});
     for(let index=0;index<8;index++)this.state.matches.push({matchId:`preview-battle-${index+1}`,seasonId:'S001',eventId:'preview-campaign',format:'TWO_V_TWO',status:'COMPLETED',completedAt:`2026-09-${String(10+index).padStart(2,'0')}T18:00:00Z`,participants:[this.state.players[0],this.state.players[1],this.state.players[2],this.state.emperor!].map((p,i)=>({...p,team:i<2?1:2,slot:i+1})),result:{winningPlayerIds:index%2?['sample-baguette','sample-you']:['sample-ragnar','sample-steve'],revision:1}});
+  }
+  /** Local walkthrough only: the real engine composes the passage; nothing persists beyond this visit. Off unless the
+   * isolated preview build sets VITE_AOF_FIRST_INSCRIPTION=preview. */
+  private inscriptionPreview:boolean;
+  private inscription:{answers:Answers;revision:number;completedAt:number|null;passage:string|null}={answers:{},revision:0,completedAt:null,passage:null};
+  private inscriptionView():FirstInscriptionState{
+    const i=this.inscription,status=i.completedAt!==null?'COMPLETED':i.revision?'IN_PROGRESS':'NOT_STARTED';
+    return {version:FIRST_INSCRIPTION_VERSION,status,revision:i.revision,bookLocked:status!=='COMPLETED',prompts:firstInscriptionCatalogue(),
+      answered:FIRST_INSCRIPTION_PROMPT_IDS.filter(id=>i.answers[id]).map(id=>({promptId:id,answerId:i.answers[id]!})),
+      remaining:unanswered(i.answers),declaration:i.completedAt!==null?{openingPassage:i.passage!,inscribedAtMs:i.completedAt}:null};
+  }
+  firstInscriptionAvailable(){return this.inscriptionPreview;}
+  async firstInscription(){
+    if(!this.inscriptionPreview||this.state.membership!=='ACTIVE')return null;
+    return this.inscriptionView();
+  }
+  async saveFirstInscriptionAnswer(promptId:string,answerId:string,expectedRevision:number){
+    if(this.inscription.completedAt!==null)throw new Error('The First Inscription is already complete.');
+    if(this.inscription.revision!==expectedRevision)throw new Error('The inscription changed in another window. Reload to resume.');
+    if(!validAnswer(promptId,answerId))throw new Error('Unknown prompt or answer.');
+    this.inscription={...this.inscription,answers:withAnswer(this.inscription.answers,promptId as PromptId,answerId),revision:expectedRevision+1};
+    return this.inscriptionView();
+  }
+  async completeFirstInscription(expectedRevision:number){
+    if(this.inscription.completedAt!==null)return this.inscriptionView();
+    if(this.inscription.revision!==expectedRevision)throw new Error('The inscription changed in another window. Reload to resume.');
+    if(!isComplete(this.inscription.answers))throw new Error('Every prompt needs one answer; uncertainty is a valid answer.');
+    this.inscription={...this.inscription,revision:expectedRevision+1,completedAt:Date.now(),
+      passage:composeOpeningPassage(this.state.viewer?.steamName,this.inscription.answers)};
+    return this.inscriptionView();
   }
   async load(){return structuredClone(this.state);}
   async signIn(){  this.state.membership='UNLINKED';  this.state.viewer=null;  this.listeners.forEach(fn=>fn());}
