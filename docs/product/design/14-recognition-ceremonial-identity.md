@@ -2,7 +2,7 @@
 ## Owner-approved creative companion
 
 **Status:** Owner-approved; accepted by the Organiser for documentation handover  
-**Authority:** [Achievements, Awards & Honours — Recognition Edition 1.2](14-achievements-awards-honours.md) and [War Room §8, legendary recognition](12-war-room.md#8-legendary-endgame-and-recognition)  
+**Authority:** [Achievements, Awards & Honours — Recognition Edition 1.3 (terminology only; Edition 1.2 qualification unchanged)](14-achievements-awards-honours.md) and [War Room §8, legendary recognition](12-war-room.md#8-legendary-endgame-and-recognition)  
 **Scope:** Artwork, presentation and ceremonial player experience. Documentation only; not an artwork commission or implementation authorization.
 
 The functional specification remains unchanged. This companion governs creative direction, not qualification, numerical calibration, entitlement, reward, progression, catalogue, access or activation policy. Existing functional and privacy authorities remain binding.
@@ -15,16 +15,16 @@ Use medieval craftsmanship as the principal artistic language: engraved metalwor
 
 Preserve suitable established assets. Avoid conventional video-game rarity colours, excessive decoration, fantasy effects and visual competition with the Emperor's ceremonial identity. Recognition represents meaningful earned accomplishments, not completionism.
 
-Keep distinct physical forms: existing engraved heraldic emblems and plaques for immediate accomplishments, evolving shields for achievement families, imperial seals and medallions for High Distinctions, actual trophies for current competitive possession, elegant inscriptions for epithets and engraved record presentation for independently qualified records.
+Keep distinct physical forms: existing engraved heraldic emblems and plaques for Battle and Event Commendations, evolving shields for Distinction families, imperial seals and medallions for High Distinctions, actual trophies for current competitive possession, elegant inscriptions for epithets and engraved record presentation for independently qualified records.
 
 ### 1.2 The progression of mastery (owner decision 2)
 
-Every achievement family retains one recognisable central heraldic symbol across four evolving ranks, so a Retainer recognises Drush, Fast Castle or Gold Control regardless of rank.
+Every Distinction family retains one recognisable central heraldic symbol across four evolving ranks, so a Retainer recognises Drush, Fast Castle or Gold Control regardless of rank.
 
 | Rank | Approved artistic treatment | Recognition category |
 |---|---|---|
-| Initiate | Honest, modest bronze shield with clear engraved symbol | Commendation |
-| Practiced | Silver construction and refined border | Commendation |
+| Initiate | Honest, modest bronze shield with clear engraved symbol | Distinction |
+| Practiced | Silver construction and refined border | Distinction |
 | Expert | Gilded silver with restrained heraldic ornamentation | Distinction |
 | Elite | Imperial gold shield with rich enamel and complete heraldic ornamentation | Distinction |
 
@@ -46,9 +46,9 @@ Provide detailed ceremonial artwork and matching compact profile emblems. Displa
 
 The decorated Retainer, not the collection, is the central identity. Preserve the selected portrait as the principal visual expression. An elegant, voluntarily equipped epithet accompanies the authoritative Retainer name without replacing it; legendary inscriptions remain typographic, not extra medals.
 
-Respect the functional nameplate limits: one voluntarily equipped active epithet, one voluntarily selected currently possessed trophy, one voluntarily selected earned High Distinction. No automatic equip. Remove invalidated or lost current entitlements from applicable slots. Ordinary Commendations and Distinctions remain in the achievement collection.
+Respect the functional nameplate limits: one voluntarily equipped active epithet, one voluntarily selected currently possessed trophy, one voluntarily selected earned High Distinction. No automatic equip. Remove invalidated or lost current entitlements from applicable slots. All four ranks of Distinctions remain in the Distinction collection; Battle and Event Commendations remain associated with their originating occasion.
 
-Provide a dedicated collection of earned achievements and High Distinctions; historical career narration belongs exclusively to the Chronicle. Preserve the Chronicle Personal Leaf's approved collection and private ledger semantics. Avoid public completion percentages, medal leaderboards and walls of locked awards. Distinguish unavailable/deferred concepts from available but unearned recognition; owner inspection of requirements may use a secondary catalogue surface subject to existing access rules.
+Provide a dedicated collection of earned Distinctions and High Distinctions; historical career narration belongs exclusively to the Chronicle. Preserve the Chronicle Personal Leaf's approved collection and private ledger semantics. Avoid public completion percentages, medal leaderboards and walls of locked awards. Distinguish unavailable/deferred concepts from available but unearned recognition; owner inspection of requirements may use a secondary catalogue surface subject to existing access rules.
 
 ## 2. Approved ceremonial player experience (owner decisions 4 and 8)
 
@@ -56,17 +56,17 @@ Recognition intensity corresponds to the significance of the accomplishment: ord
 
 | Occasion | Presentation |
 |---|---|
-| Ordinary Commendations | Restrained personal imperial decree/dispatch |
+| Initiate and Practiced Distinctions | Restrained personal imperial decree/dispatch |
 | Expert and Elite Distinctions | Refined upgraded shield reveal and personal recognition |
 | High Distinctions | Formal bestowal combining the imperial decree, concise factual account of the deed and presentation of the earned object |
 | Trophy transfers | Shared announcement of new possession and restrained emphasis on the current holder |
 | Legendary recognition | Personalized formal bestowal and historical remembrance |
 
-Reuse existing sealed correspondence and masthead dispatches; no separate notification centre, mandatory sound, full-screen interruption or repeated celebration at login. Ordinary achievements retain their dignity. Corrections and withdrawals receive neutral factual notices, not ceremonies. A historical entitlement imported on first read is not a new bestowal. Do not equate opening or dismissing a reveal with granting or equipping an honour.
+Reuse existing sealed correspondence and masthead dispatches; no separate notification centre, mandatory sound, full-screen interruption or repeated celebration at login. Ordinary Distinctions retain their dignity. Corrections and withdrawals receive neutral factual notices, not ceremonies. A historical entitlement imported on first read is not a new bestowal. Do not equate opening or dismissing a reveal with granting or equipping an honour.
 
 ### Imperial Verdict
 
-Preserve the approved four-part conclusion: Honours of the Evening, The Season Campaign, Battles of the Evening and Statistics, The Treasury. Retain the existing accomplishment catalogue, applicable artwork, selection and ranking. Give newly qualified exceptional honours appropriate ceremonial prominence without replacing ordinary Event accomplishments or consuming their approved selection quota. An evening without a new High Distinction still feels complete and meaningful.
+Preserve the approved four-part conclusion: Honours of the Evening, The Season Campaign, Battles of the Evening and Statistics, The Treasury. Retain the existing Commendation catalogue, applicable artwork, selection and ranking. Give newly qualified exceptional honours appropriate ceremonial prominence without replacing ordinary Event Commendations or consuming their approved selection quota. An evening without a new High Distinction still feels complete and meaningful.
 
 Do not delay conclusion for pending medal qualification. Later valid grants receive their appropriate dispatch and historical attribution, preserving both the deed date and the later bestowal date. Authorized Event presentation may reflect valid later recognition without pretending it was granted earlier. Never expose a nomination, endorsement counts, private testimony or concealed progression. A medal is not a replacement for the official result or Reckoning.
 
@@ -76,7 +76,7 @@ Preserve the approved red, iconostasis-inspired hall: Emperor central and most p
 
 ### Chronicle and correspondence
 
-Use illuminated heraldry, not a second achievement dashboard, to commemorate legitimately earned recognition. Keep historical prose primary and support it with selected heraldic motifs, imperial seals and medallion imagery at appropriate occasions. Ordinary historical entries retain readability and restraint; exceptional deeds and honours can receive greater ceremonial richness. Preserve existing bookmark banners, people-based bookmark semantics and owner-private book/Personal Leaf. Do not require personalized illustrations or introduce a new narrative authority.
+Use illuminated heraldry, not a second recognition dashboard, to commemorate legitimately earned recognition. Keep historical prose primary and support it with selected heraldic motifs, imperial seals and medallion imagery at appropriate occasions. Ordinary historical entries retain readability and restraint; exceptional deeds and honours can receive greater ceremonial richness. Preserve existing bookmark banners, people-based bookmark semantics and owner-private book/Personal Leaf. Do not require personalized illustrations or introduce a new narrative authority.
 
 Correspondence uses the existing parchment/imperial seal language, with a formal decree and earned object for rare bestowals. Authoritative evidence determines the account of the deed; wording, ornaments, layout and notification timing cannot disclose concealed Personality, Reputation, Relationships, private witnesses or unrevealed legendary Hostility.
 
@@ -88,7 +88,7 @@ Use one artwork identity and consistent emblem across all authorized surfaces; r
 |---|---|
 | [00 Core Identity](00-core-identity.md) and [13 UI/UX](13-ui-ux.md) | Common imperial palette, heraldry, plaques, typography, textures and correspondence |
 | [02 Events](02-events.md), [03 Warmup](03-warmup-round-table.md), [04 Main Event](04-main-event-reckoning.md) | Existing Event presentation, dispatches and Imperial Verdict; recognition does not change Event/qualification authority |
-| [07 Statistics](07-statistics.md) and [14 Recognition](14-achievements-awards-honours.md) | Existing accomplishment emblems, Record Book plaques, stable identities and independently earned awards |
+| [07 Statistics](07-statistics.md) and [14 Recognition](14-achievements-awards-honours.md) | Existing Commendation emblems, Record Book plaques, stable identities and independently earned awards |
 | [08 Personality](08-personality.md), [09 Reputation](09-reputation.md), [10 Relationships](10-relationships.md) | Portrait selection and distinct existing crests; recognition must neither replace them nor signal concealed progression |
 | [11 Chronicle](11-chronicle.md) | Illuminated heraldry, personal history, bookmark navigation, authorized motifs and independent private testimony; coordinate any separate Chronicle creative companion through the Curator |
 | [12 War Room](12-war-room.md) | Red hall composition, trophy holder display and separately approved legendary recognition |
@@ -97,12 +97,12 @@ Functional authority and source qualification remain with the corresponding feat
 
 ## 4. Artwork production requirements (future bounded assignment)
 
-Review existing rendered artwork before replacing any established asset. Repository inspection identified 16 compact engraved-gold accomplishment silhouettes, existing Event showcase and profile treatments, portrait and Reputation assets, plaques/textures and masthead correspondence. The previous review did not constitute a complete rendered browser or raster-artwork comparison. The private ten-honour test preview is not the final catalogue or evidence of live activation.
+Review existing rendered artwork before replacing any established asset. Repository inspection identified 16 compact engraved-gold Commendation silhouettes, existing Event showcase and profile treatments, portrait and Reputation assets, plaques/textures and masthead correspondence. The previous review did not constitute a complete rendered browser or raster-artwork comparison. The private ten-honour test preview is not the final catalogue or evidence of live activation.
 
 | Asset family | Required programme |
 |---|---|
-| Accomplishments | Preserve existing applicable emblem artwork and catalogue mappings |
-| Achievement family symbols | 37 mappings; reuse appropriate established symbols before commissioning new ones |
+| Commendations | Preserve existing applicable emblem artwork and catalogue mappings |
+| Distinction family symbols | 37 mappings; reuse appropriate established symbols before commissioning new ones |
 | Rank frames | Four reusable shield treatments; preserve applicable advanced-branch ornament |
 | Warfare High Distinctions | Eight individual medallion/seal designs |
 | Other High Distinctions | The Last Standard (four grades), The Seal of Prosperity, The Gilded Dominion |
@@ -146,13 +146,13 @@ Use the existing [Silver March fictional Retainers](../preparation/e2e/fixtures.
 
 | Case | Illustrative presentation | Acceptance |
 |---|---|---|
-| ART-A01 | Hugh earns first bronze Commendation | Small but satisfying recognition; retained symbol legible; no wall of locked awards |
-| ART-A02 | Baldwin has modest achievement collection and earns Heart of the Realm | Same medal and formal bestowal as any other qualified recipient; Retainer identity remains central |
+| ART-A01 | Hugh earns first bronze Initiate Distinction | Small but satisfying recognition; retained symbol legible; no wall of locked awards |
+| ART-A02 | Baldwin has modest Distinction collection and earns Heart of the Realm | Same medal and formal bestowal as any other qualified recipient; Retainer identity remains central |
 | ART-A03 | Cedric has Elite mastery, Master of the Three Schools and current Fast Castle Trophy | Distinct shield, inscription and trophy, correct voluntary equipped slots |
 | ART-A04 | Edmund has The Seal of Prosperity and The Gilded Dominion and currently holds Wonder Trophy | Distinct economic identity; no Treasury Gold confusion, no unsupported source claims |
 | ART-A05 | Duncan earns The Unrivalled | Legendary typographic title and formal remembrance, no extra medal |
 | ART-A06 | A trophy transfers between two valid holders | One current possession; former holder retains valid dated history, no replica or stale active emblem |
-| ART-A07 | Normal Imperial Verdict; no new High Distinction | Existing accomplishment showcase and conclusion still meaningful; no artificial ceremony |
+| ART-A07 | Normal Imperial Verdict; no new High Distinction | Existing Commendation showcase and conclusion still meaningful; no artificial ceremony |
 | ART-A08 | Later-qualified warfare medal after the Verdict | Verdict not blocked; one valid formal bestowal, deed and grant dates distinct; no pending nominations or testimony |
 | ART-A09 | Grade upgrade, unavailable concept or invalidated entitlement | One evolving insignia; reserved Imperial Compass unobtainable; neutral correction, stale emblem removed |
 | ART-A10 | Same visible facts, different hidden progression before/after authorized revelation | Identical unauthorized output including motifs, prominence, correspondence and nameplates; no private data leak |
@@ -163,4 +163,4 @@ Verify rendered existing assets before replacing them and compare new designs wi
 
 ## 7. Closeout and boundaries
 
-All eight foundational owner decisions are settled. This companion preserves the approved creative direction and the Organiser's acceptance of its handover. The functional Recognition Edition 1.2, three legendary War Room recognition families, catalogue, qualification, progression, numerical calibration, rewards, access and correction rules remain unchanged. No artwork or presentation state establishes an entitlement. No software implementation, artwork commission, deployment or activation is authorized.
+All eight foundational owner decisions are settled. This companion preserves the approved creative direction and the Organiser's acceptance of its handover. The functional Recognition Edition 1.3 (terminology only; Edition 1.2 qualification unchanged), three legendary War Room recognition families, catalogue, qualification, progression, numerical calibration, rewards, access and correction rules remain unchanged. No artwork or presentation state establishes an entitlement. No software implementation, artwork commission, deployment or activation is authorized.
