@@ -3,7 +3,7 @@
 *Design Library · Edition 0.2 · Working draft*
 
 ## Purpose
-A Season is a sustained campaign in which Retainers compete for glory, accumulate achievements and establish their place in the Empire's history. Individual Events should feel distinct while contributing to a coherent seasonal experience.
+A Season is a sustained campaign in which Retainers compete for glory, earn Distinctions and establish their place in the Empire's history. Individual Events should feel distinct while contributing to a coherent seasonal experience.
 
 ## Season progression
 Players join the league, enter a Season and register for individual Events separately. The Season leaderboard represents competitive achievement through Season Points, not estimated skill, accumulated wealth or social progression. The landing page communicates the current campaign, standings, upcoming Events and significant developments.
@@ -13,8 +13,10 @@ Established V1: Warmup participation 1 point, victory +2; Main Event participati
 
 Rank by Season Points, Main Event wins, Warmup wins, then shared rank. Power Rating is not a tiebreaker. Late entrants earn ordinary points, not catch-up awards.
 
-## Honours and achievements
-Records, personal bests, achievements, distinctions, epithets and trophies are distinct. A record is not automatically an achievement or trophy. Transferable competitive trophies can change possession during the Season; previous legitimate holders retain historical recognition. Preserve the selected V1 catalogue and consult the authoritative award registry for qualification, not a new generic prestige system.
+<a id="honours-and-achievements"></a>
+
+## Honours and Distinctions
+Records and personal bests are independent of Commendations, Distinctions, High Distinctions, epithets and trophies. A record is not automatically a Distinction or trophy. Transferable competitive trophies can change possession during the Season; previous legitimate holders retain historical recognition. Preserve the selected V1 catalogue and consult the authoritative award registry for qualification, not a new generic prestige system.
 
 ## Season identity
 Season I: The Fiefdom of Bad Neighbors. “Good fences make good neighbors. Castles make better ones.” Future campaigns can have different historical themes and artwork.
