@@ -319,7 +319,7 @@ class PilotGradeAdmissionTests(unittest.TestCase):
                          ["RIVALRY","BOND","CHIVALRY","GALLANTRY","CRUELTY","HOSTILITY"])
 
 
-def c1_game(*, ended=16000, strong=3, zone=3, locked=True, both_pressure=True, economic_targets=0):
+def c1_game(*, ended=60000, strong=4, zone=3, locked=True, both_pressure=True, economic_targets=0):
     # ended/zone/economic_targets describe the STRONG commands (last strong time, strong economic commands).
     """Synthetic C1 Game: two own economic-pressure commands plus one attacker-owned Raid V3 episode."""
     b,stats,events=synthetic(locked=locked)
@@ -340,7 +340,7 @@ class SubstantiveEconomicPressureC1Tests(unittest.TestCase):
         g=lane(out,"CRUELTY")
         self.assertEqual(g["decision"],"SOURCE_ADMITTED")
         self.assertEqual(g["gradeBandId"],"ORDINARY")
-        self.assertEqual(g["methodVersion"],"AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1")
+        self.assertEqual(g["methodVersion"],"AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2")
         self.assertEqual(g["familyId"],"SUBSTANTIVE_ECONOMIC_PRESSURE")
         self.assertEqual(g["sourceCoverage"],"LIMITED")
         self.assertEqual([c["kind"] for c in g["corroboration"]],["RAID_V3_ECONOMIC_PRESSURE"])
@@ -350,6 +350,9 @@ class SubstantiveEconomicPressureC1Tests(unittest.TestCase):
     def test_nearest_negatives_each_withhold_only_cruelty(self):
         cases={"isolated strong command":({"strong":1},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
                "brief contact":({"ended":12000},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
+               "short but destructive raid (many commands, 20 s)":({"strong":30,"ended":30000},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
+               "low-command long contact (3 strong, 90 s)":({"strong":3,"ended":100000},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
+               "just below the 45 s span":({"ended":54999},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
                "no economic zone or unit":({"zone":0},"ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE"),
                "only one pressure request":({"both_pressure":False},"OPPONENT_RAID_V3_WITH_TWO_OWN_EVENTS_MISSING"),
                "dynamic diplomacy":({"locked":False},"PAIR_OPPOSITION_NOT_FIXED_OR_EFFECTIVE_DIPLOMACY_UNPROVEN")}
@@ -360,21 +363,29 @@ class SubstantiveEconomicPressureC1Tests(unittest.TestCase):
                 self.assertIn(reason,g["missingEvidence"])
                 self.assertIsNone(g["gradeBandId"])
 
+    def test_threshold_is_four_strong_commands_over_45_seconds_independent_of_volume_or_outcome(self):
+        # Owner-approved pilot: exactly the boundary qualifies; more commands add no significance.
+        for kw in ({"strong":4,"ended":55000},{"strong":4,"ended":55001},{"strong":60,"ended":300000}):
+            g=lane(run(*c1_game(**kw)),"CRUELTY")
+            self.assertEqual((g["decision"],g["gradeBandId"]),("SOURCE_ADMITTED","ORDINARY"),str(kw))
+        # No victory, loss or damage field is consulted: an unsuccessful but sustained raid qualifies.
+        self.assertEqual(METHODS["CRUELTY"]["methodVersion"],"AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2")
+
     def test_direct_economic_target_without_zone_commands_still_qualifies(self):
         self.assertEqual(lane(run(*c1_game(zone=0,economic_targets=2)),"CRUELTY")["decision"],"SOURCE_ADMITTED")
 
     def test_supporting_commands_cannot_supply_economic_character_or_span(self):
-        # Built by the real detector episode builder: two simultaneous non-economic strong commands,
-        # then one lone SUPPORTING economic-zone command 6 s later. The envelope looks material
-        # (span 6000, zone 1) but the strong commands are one non-economic moment.
+        # Built by the real detector episode builder: four simultaneous non-economic strong commands,
+        # then one lone SUPPORTING economic-zone command 60 s later. The envelope looks material
+        # (span 60000, zone 1) but the strong commands are one non-economic moment.
         from raid_detector import _episode_from_observations
         def obs(at,strength,seed):
             return {"atMs":at,"strength":strength,"economicSeed":seed,"economicTargetType":None,
                     "action":"ORDER","victimResolutionMethod":"X","sourceEventId":f"e{at}{strength}"}
-        ep=_episode_from_observations(1,2,[obs(1000,"strong",None),obs(1000,"strong",None),obs(7000,"supporting",{"k":1})])
-        self.assertEqual((ep["strongCommandCount"],ep["insideEconomicZoneCommandCount"],ep["endedAtMs"]-ep["startedAtMs"]),(2,1,6000))
+        ep=_episode_from_observations(1,2,[obs(1000,"strong",None)]*4+[obs(61000,"supporting",{"k":1})])
+        self.assertEqual((ep["strongCommandCount"],ep["insideEconomicZoneCommandCount"],ep["endedAtMs"]-ep["startedAtMs"]),(4,1,60000))
         self.assertFalse(_substantive(ep))
-        good=_episode_from_observations(1,2,[obs(1000,"strong",{"k":1}),obs(7000,"strong",None)])
+        good=_episode_from_observations(1,2,[obs(1000,"strong",{"k":1}),obs(20000,"strong",None),obs(30000,"strong",None),obs(46000,"strong",None)])
         self.assertTrue(_substantive(good))
 
     def test_raid_must_be_attacker_owned_and_name_the_counterpart(self):
@@ -548,13 +559,13 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         pair=(group["actorReplayPlayerId"],group["counterpartReplayPlayerId"])
                         self.assertNotIn(pair,pairs,"one C1 deed per Game and directed pair")
                         pairs.add(pair)
-                        self.assertEqual(positive["methodVersion"],"AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1")
+                        self.assertEqual(positive["methodVersion"],"AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2")
                         self.assertEqual({e["kind"] for e in positive["corroboration"]},{"RAID_V3_ECONOMIC_PRESSURE"})
                         for evidence in positive["corroboration"]:
                             episode=by_id[(pair[0],evidence["sourceDetectorId"])]
                             self.assertEqual(episode["victimPlayerId"],pair[1])
-                            self.assertGreaterEqual(episode["strongCommandCount"],2)
-                            self.assertGreaterEqual(episode["strongLastAtMs"]-episode["strongFirstAtMs"],5000)
+                            self.assertGreaterEqual(episode["strongCommandCount"],4)
+                            self.assertGreaterEqual(episode["strongLastAtMs"]-episode["strongFirstAtMs"],45000)
                             self.assertGreaterEqual(episode["strongEconomicCommandCount"],1)
                         brief=deepcopy(stats)
                         for pid,r in initiated(brief):

@@ -17,7 +17,7 @@ export const REPUTATION_V1_RULE_PROPOSAL=Object.freeze({
   methods:{
     GALLANTRY:{method:'AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1',
       meaning:'Original actor-owned offense after an independently earlier opponent challenge; not proven courtesy, victory or damage.'},
-    CRUELTY:{method:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1',
+    CRUELTY:{method:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2',
       meaning:'C1 only: a substantive attacker-owned economic-pressure episode against the exact opponent; not prior vulnerability (C2), damage, Villager loss or an isolated or brief contact.'},
     CHIVALRY:{method:'AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1',
       meaning:'Original helper-owned protective participation toward a recipient under separately prior third-party pressure; not a completed rescue.'},
