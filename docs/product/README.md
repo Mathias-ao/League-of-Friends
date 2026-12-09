@@ -1,6 +1,6 @@
 # Age of Friends — product design & development navigation
 
-The six Living History feature specifications are owner-approved. The 6 December integrated decisions are reconciled in those specifications and their companion documents. Recognition Edition 1.2 governs the final four High Distinctions.
+The six Living History feature specifications are owner-approved. The 6 December integrated decisions are reconciled in those specifications and their companion documents. Recognition Edition 1.3 governs the player-facing recognition vocabulary; Edition 1.2 qualification for the final four High Distinctions is unchanged.
 
 ## Start here
 
@@ -27,7 +27,7 @@ The six Living History feature specifications are owner-approved. The 6 December
 | [11 Chronicle](design/11-chronicle.md) | History, perspective, Personal Leaf |
 | [12 War Room](design/12-war-room.md) | Grand Opening, qualification, challenges and fee lifecycle |
 | [13 UI/UX](design/13-ui-ux.md) | Shared interaction and visual identity |
-| [14 Achievements, Awards & Honours](design/14-achievements-awards-honours.md) | Final catalogue, witness rules and qualification |
+| [14 Commendations, Distinctions & Honours](design/14-achievements-awards-honours.md) | Final catalogue, witness rules and qualification |
 
 ## Creative companions
 
