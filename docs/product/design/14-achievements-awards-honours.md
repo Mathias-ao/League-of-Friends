@@ -2,7 +2,7 @@
 ## Authoritative V1 Product Design Specification
 
 **Status:** Owner-approved product design  
-**Edition:** 1.3 — owner-approved recognition terminology only (Edition 1.2 qualification unchanged)  
+**Edition:** 1.4 — owner-approved opening mastery and hidden Three Schools (Edition 1.3 vocabulary retained)  
 **Date:** 9 December 2026  
 **Scope:** Commendations, Distinctions, personal bests, competitive records, High Distinctions, trophies, epithets, Chronicle merit evaluation, presentation and balancing; sobriquets deferred  
 **Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
@@ -40,17 +40,18 @@ Reuse common qualified evidence. Do not derive recognition automatically from Pe
 | Term | Player-facing meaning |
 |---|---|
 | Commendation | Noteworthy performance in a Battle or Event; formerly Game/Battle/Event accomplishment or accolade. |
-| Distinction | Career mastery family with four ranks: Initiate, Practiced, Expert and Elite. All four ranks are Distinctions. |
+| Distinction | Career mastery recognition; 38 progressive families with four ranks (Initiate, Practiced, Expert, Elite), plus three hidden single-stage School Distinctions. All four ranks are Distinctions. |
 | High Distinction | Special medal for an exceptional deed, eligible for the voluntarily selected nameplate slot. |
 | Trophy | Competitive honour governed by its existing possession and succession rules. |
 | Epithet | Earned title of distinction, voluntarily displayed according to its existing entitlement and lifecycle. |
 | Sobriquet | Earned nickname; reserved for a later design decision, not a V1 entitlement or implementation commitment. |
 
-Honours is the collective thematic term. Records and personal bests retain their independent statistical meaning. Retire Accomplishment, Accolade and Achievement as formal player-facing recognition category labels; do not use Commendation for lower mastery ranks. Ordinary-language uses of accomplishment, achievement or distinction are not new categories. Older contracts, registry keys, code identifiers, persisted data, asset mappings and historical records may retain legacy terminology; interpret them by this explicit mapping without renaming stable identities, changing grants or migrating data. This terminology-only edition supersedes conflicting category labels in older documents, including Recognition Edition 1.2, while preserving all qualification, catalogue, rank, art, reward, correction, access and release policies. See [creative companion](14-recognition-ceremonial-identity.md) for unchanged visual direction.
+Honours is the collective thematic term. Records and personal bests retain their independent statistical meaning. Retire Accomplishment, Accolade and Achievement as formal player-facing recognition category labels; do not use Commendation for lower mastery ranks. Ordinary-language uses of accomplishment, achievement or distinction are not new categories. Older contracts, registry keys, code identifiers, persisted data, asset mappings and historical records may retain legacy terminology; interpret them by this explicit mapping without renaming stable identities, changing grants or migrating data. Edition 1.3 supersedes conflicting legacy category labels. Edition 1.4 changes only the expressly approved opening mastery framework, Boom family, three single-stage School Distinctions, related epithet dependency and secret discovery policy; all other qualification, catalogue, art, reward, correction, access and release policies are preserved. See [creative companion](14-recognition-ceremonial-identity.md) for unchanged visual direction.
 
 ## 3. Frozen V1 catalogue
 
-- 37 Distinction families and 148 rank positions.
+- 38 progressive Distinction families and 152 rank positions (all original 37 retained plus Boom).
+- Three hidden single-stage lifetime School Distinctions: The Club, The Sword and Bow, The Plough. Not progressive ranks or High Distinctions.
 - 26 competitive records and 11 comparability classes.
 - 64 ranked Battle and Event Commendations.
 - Two trophies: Fast Castle Trophy and Wonder Trophy.
@@ -72,7 +73,7 @@ Honours is the collective thematic term. Records and personal bests retain their
 | Other exceptional performances | The Imperial Compass (reserved; deferred) |
 | Other exceptional performances | The Gilded Dominion (source validation required) |
 
-The eight warfare medals replace generic Aggression and Defence. Heart of the Realm supersedes Star of the Unbroken Line. Sixteen selected honours in total; no additional V1 honours are authorized.
+The eight warfare medals replace generic Aggression and Defence. Heart of the Realm supersedes Star of the Unbroken Line. Sixteen selected core honours (two trophies, two epithets and twelve High Distinctions) remain unchanged, plus the separately approved three legendary War Room recognition families. The only new ordinary Distinctions authorized by Edition 1.4 are Boom and the three single-stage Schools.
 
 The Distinction and record definitions remain in [the recognition registry](../../design/awards-records-v2-registry.json). Do not duplicate or replace that registry. Its existing achievement/accomplishment identifiers and historical labels map to Distinctions/Commendations respectively; all stable IDs remain unchanged. Version applicable policy changes, preserve stable identities and retain superseded concepts as reserved historical designs. Registry reconciliation and new identities/artwork are implementation work, not authorization to modify runtime configuration now.
 
@@ -95,9 +96,13 @@ Initial development priorities remain:
 - Wave A: Relic Touch, Gold Control, Walls, Town Center Count, Military Investment at 20, Raids Performed, Fish Trapper.
 - Wave B: Drush, Archer Rush, Scout Rush, Fast Castle, Fish Boom, Farms at 20, Scout Enemy, Defensive Assists.
 
-All 37 families remain. Numerical requirements are configurable and calibrated against genuine AoF gameplay. No unapproved historical sandbox threshold becomes an approved production default merely through reuse. One evolving badge per family; preserve applicable artwork and at most one advanced branch ribbon. All four ranks of Distinctions appear in the Distinction collection, not the High Distinction nameplate slot. Battle and Event Commendations remain associated with their qualifying Battle or Event. Missing evidence is not zero progress.
+All original 37 families remain; Boom is the 38th progressive family. Numerical requirements are configurable and calibrated against genuine AoF gameplay. No unapproved historical sandbox threshold becomes an approved production default merely through reuse. One evolving badge per family; preserve applicable artwork and at most one advanced branch ribbon. All four ranks of Distinctions appear in the Distinction collection, not the High Distinction nameplate slot. The three single-stage Schools appear only after valid earned discovery, subject to §8.2 and the opening mastery companion. Battle and Event Commendations remain associated with their qualifying Battle or Event. Missing evidence is not zero progress.
 
 <a id="5-game-and-event-accomplishments"></a>
+
+### 4.1 Opening mastery and the Three Schools
+
+The owner-approved [Progression of Mastery functional companion](14a-opening-mastery.md) defines eight opening archetypes, their complete same-Game rank predicates, initial numerical calibration and source qualification. Fast Castle is military exploitation of early Castle advancement; Boom is dedicated economic mastery, including Fast Castle Boom. Fast Castle Trophy remains the independent speed competition. Preserve advanced variations within families, specialized Distinctions and all competitive records. Expert/Elite reflect demanding strategic execution with approximately 1500 ranked Elo as an Elite execution reference, never eligibility or Power Rating. Three independent single-stage Schools are hidden discovery rewards between Expert and Elite difficulty; see §8.2. The companion supersedes earlier Drush Flush-only Elite and Fast Castle Boom-only Elite Fast Castle policies. No automatic conversion of historical entitlements.
 
 ## 5. Battle and Event Commendations
 
@@ -150,12 +155,15 @@ Upon earning the epithet create one evolving Chronicle commemoration recording t
 
 ### 8.2 Master of the Three Schools
 
-Stable identity AR2_EPITHET_THREE_SCHOOLS. Require all three valid Elite components:
-- Elite Drush, including the independently qualified Drush Flush branch (disciplined three Dark Age militia, Loom, macro and Feudal follow-through within one Game).
-- Elite Scout Rush or Elite Archer Rush.
-- Elite Fast Castle Boom, including two distinct post-Castle additional Town Center BUILD sites within one Game; placement does not establish completion.
+Stable identity AR2_EPITHET_THREE_SCHOOLS. Require all three valid, independently earned single-stage lifetime School Distinctions:
 
-Each component must satisfy its own complete same-Game predicate. Components may be earned in different Games and Seasons. Epithet remains valid while its underlying Elite Distinctions remain valid. Weaker later gameplay does not revoke it.
+- **The Club** — early Militia warfare.
+- **The Sword and Bow** — military development through a complete infantry, cavalry or ranged route.
+- **The Plough** — agricultural prosperity through economic expansion, farming and economic technologies.
+
+Each School must qualify completely within one canonical Game according to the [binding predicates and initial calibration tables](14a-opening-mastery.md#4-the-hidden-three-schools-binding-meaning-candidate-values). Multiple Schools and progressive Distinctions may qualify independently in the same Game. Schools can be earned across Games and Seasons. All three are needed for the lifetime epithet; no Elite opening rank is required. Voluntary equip and correction remain binding; weaker subsequent play does not revoke. Do not silently convert old Elite components or historical entitlements.
+
+**Hidden discovery:** neither unearned School identities nor the unearned epithet/prerequisite checklist, counters, hints, locked assets, pending eligibility or associated player-facing data are disclosed. Earned Schools are shown individually under ordinary authorized recognition rules; the title and its three earned prerequisites are revealed only once the final valid School qualifies. Internal authorized owner/admin review remains possible. Refer to the companion for exact secrecy, presentation, correction and registry boundaries.
 
 ## 9. Shared recognition evidence
 
@@ -454,7 +462,7 @@ Provide one coherent owner-facing **AoF Balance & Customisation** document along
 | Trophies | Timing requirements, maturity, approved point values |
 | Epithets | Display names, applicable qualification values |
 
-Group all 37 families' four ranks together. Display names independent of stable internal IDs. No application-code changes for routine numerical balancing or naming. Validated versioned configuration; unsupported source methods cannot be enabled by permissive settings. Changes prospective by default; deliberate retrospective development recalibration only under explicit authority. Several underlying validated modules acceptable if owner has one coherent maintainable balancing surface.
+Group all 38 progressive families' four ranks together; configure the three single-stage Schools separately in the authorized owner balancing surface without exposing them to players before earned discovery. Display names independent of stable internal IDs. No application-code changes for routine numerical balancing or naming. Validated versioned configuration; unsupported source methods cannot be enabled by permissive settings. Changes prospective by default; deliberate retrospective development recalibration only under explicit authority. Several underlying validated modules acceptable if owner has one coherent maintainable balancing surface.
 
 Numerical adjustment cannot bypass mandatory source verification, actor attribution, Game eligibility or independent endorsements.
 
@@ -489,11 +497,13 @@ Test insufficient endorsements, ordinary responses, uncertainty, refusal, late r
 
 Retainer understands why a Distinction was earned and what next rank represents. Trophy transfer feels competitive and meaningful. Warfare medal feels like exceptional occasion, not routine post-match reward. Owner can tune initial difficulty and requirements without redesign.
 
+Additional opening/School acceptance: use [opening mastery preparation](../preparation/02-opening-mastery.md) for all same-Game gates, strategic branches, hidden discovery, no rating gate, independent entitlement and correction, source-positive/nearest-negative and Plough/Elite Boom ordering cases. All cases remain NOT_RUN until assigned.
+
 ## 23. Final product policy versus outstanding calibration and implementation
 
-**Settled:** frozen sixteen-honour catalogue, Distinction hierarchy and difficulty philosophy, lifetime versus Season recognition, Fast Castle 17:00 threshold, Wonder points, Unbroken remembrance, eight warfare medal meanings, Main Event exclusivity, reliable Statistics → player-specific Chronicle → mandatory independent endorsement → entitlement sequence, cross-team recognition principle, question limits, independent non-warfare recognition and owner-facing common balance surface. Final four identities and availability: The Last Standard included, The Seal of Prosperity included subject to source validation, The Imperial Compass deferred, The Gilded Dominion included subject to source validation, multiplayer Main Event only with compulsory qualified commercial development through Trade Cart requests and an own Market placement, independently substantial non-Trade-Cart gold commitments and scaled gold infrastructure influence. Section 15 supersedes the earlier provisional four concepts; numerical values are initial calibration.
+**Settled:** frozen sixteen-core-honour catalogue, 38 progressive Distinction families/152 rank positions and three hidden single-stage Schools, revised Three Schools epithet dependency, Distinction hierarchy and difficulty philosophy, lifetime versus Season recognition, Fast Castle 17:00 threshold, Wonder points, Unbroken remembrance, eight warfare medal meanings, Main Event exclusivity, reliable Statistics → player-specific Chronicle → mandatory independent endorsement → entitlement sequence, cross-team recognition principle, question limits, independent non-warfare recognition and owner-facing common balance surface. Final four identities and availability: The Last Standard included, The Seal of Prosperity included subject to source validation, The Imperial Compass deferred, The Gilded Dominion included subject to source validation, multiplayer Main Event only with compulsory qualified commercial development through Trade Cart requests and an own Market placement, independently substantial non-Trade-Cart gold commitments and scaled gold infrastructure influence. Section 15 supersedes the earlier provisional four concepts; numerical values are initial calibration.
 
-**Remaining technical qualification and calibration:** source coverage and authentic positive/nearest-negative evidence, the initial 148 rank thresholds, medal incident thresholds, the stricter single-king route, and unsupported-format witness authority. The four final High Distinction decisions in §15 are settled. Their approved numerical values are initial E2E calibration. The Imperial Compass remains deferred.
+**Remaining technical qualification and calibration:** source coverage and authentic positive/nearest-negative evidence, the initial 152 rank thresholds and three single-stage School predicates, medal incident thresholds, the stricter single-king route, and unsupported-format witness authority. The four final High Distinction decisions in §15 are settled. Their approved numerical values are initial E2E calibration. The Imperial Compass remains deferred.
 
 **Implementation requirements:** authentic source qualification for each enabled route; shared incident evidence producer; stable new medal IDs and artwork; invitation allocation, settlement, source/revision binding and correction integration; owner-editable configuration validation and presentation; registry and documentation reconciliation. No runtime grant until independently qualified and separately authorized. Preserve reserved identities, do not implement a new replay simulation engine or disproportionate infrastructure solely for the four final distinctions.
 
