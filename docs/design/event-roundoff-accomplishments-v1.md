@@ -1,5 +1,7 @@
 # Event roundoff accomplishments V1
 
+> **Current terminology (9 December 2026):** The owner-approved [Recognition Edition 1.3](../product/design/14-achievements-awards-honours.md#21-binding-recognition-vocabulary--9-december-2026) calls these Battle/Event performances **Commendations**. Existing accomplishment keys, code paths, rank/tier labels, 64 definitions, selection and evidence requirements are unchanged. Former achievement families are four-ranked Distinctions; no Commendation grants a Distinction merely by being selected. The legacy title and technical names below are retained for continuity.
+
 Approved product direction: 8 October 2026. Policy thresholds are deliberate V1 estimates; calibrate from the real league corpus later without rewriting measurement semantics. The source of truth is `functions/src/engines/eventRoundoffCatalogue.ts`.
 
 The roundoff targets **4–5 eligible accomplishments**, in ascending rank order. Higher-ranked eligible accomplishments take precedence over player/category diversity. Only the strongest qualifying tier in each family appears. Related alternatives share a family: Castle/Imperial ages, workforce totals/checkpoints, military queues/checkpoint investment, and Castle/forward placements. One historical accomplishment of each kind can appear; a historical record and its underlying metric cannot double-count the same family. Numerical ties share one card and credit every holder. Sparse evidence yields fewer cards; never fabricate filler.
