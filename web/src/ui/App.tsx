@@ -19,6 +19,8 @@ const pages:{id:Page;label:string;icon:typeof Shield;disabled?:boolean}[]=[
   {id:'war-room',label:'War Room',icon:Shield},
   {id:'statistics',label:'Statistics',icon:ChartNoAxesCombined}
 ];
+import {FirstInscriptionCeremony} from './FirstInscription';
+import {ceremonyRequired,type FirstInscriptionState} from '../domain/firstInscription';
 export interface ViewProps {
   snapshot:LeagueSnapshot;preview:boolean;busy:boolean;repository:LeagueRepository;
   openEvent:(id:string,tab?:EventTab)=>void;openMatch:(id:string)=>void;openPlayer:(id:string)=>void;
@@ -44,6 +46,19 @@ export function App({repository}:{repository:LeagueRepository}){
   const accessResolved=useRef(false),previousCanBrowse=useRef(false);
   const preview=repository.mode==='preview',busy=actionBusy,canBrowse=canBrowseLeague(snapshot);
   const leagueEntryVisible=loading||snapshot.membership!=='ACTIVE';
+  // First Inscription (design 11 section 3.1): inert and absent unless the repository reports an incomplete inscription.
+  const [inscription,setInscription]=useState<FirstInscriptionState|null>(null),[inscriptionChecked,setInscriptionChecked]=useState(false),[inscriptionRetry,setInscriptionRetry]=useState(0),[inscriptionError,setInscriptionError]=useState('');
+  const inscriptionApplies=!loading&&snapshot.membership==='ACTIVE'&&!!repository.firstInscription;
+  useEffect(()=>{
+    setInscription(null);setInscriptionError('');
+    if(!inscriptionApplies){setInscriptionChecked(true);return;}
+    let live=true;setInscriptionChecked(false);
+    repository.firstInscription!().then(state=>{if(live){setInscription(state);setInscriptionChecked(true);}})
+      .catch(()=>{if(live){setInscriptionError('The Chronicle could not be reached. Your league access and history are safe.');setInscriptionChecked(true);}});
+    return ()=>{live=false;};
+  },[inscriptionApplies,snapshot.viewer?.playerId,repository,inscriptionRetry]);
+  const ceremonyVisible=!leagueEntryVisible&&(inscriptionApplies&&(!inscriptionChecked||!!inscriptionError||ceremonyRequired(inscription)));
+  const blocking=leagueEntryVisible||ceremonyVisible;
   const showSeasonGate=!loading&&snapshot.membership==='ACTIVE'&&!canBrowse;
   const reportError=useCallback((message:string)=>{
     setError(message);
@@ -278,6 +293,17 @@ export function App({repository}:{repository:LeagueRepository}){
       </div></div>}
     </div>
     {leagueEntryVisible&&<LeagueEntryGate snapshot={snapshot} loading={loading} preview={preview} busy={busy} repository={repository} act={act} error={error} bootstrapAborted={bootstrapAborted} retry={()=>void refresh()}/>}
+    {ceremonyVisible&&(inscription&&ceremonyRequired(inscription)&&snapshot.viewer?
+      <FirstInscriptionCeremony key={snapshot.viewer.playerId} repository={repository} initial={inscription} viewerName={snapshot.viewer.steamName} hasHistory={snapshot.hasLeagueHistory} canOpenChronicle={canBrowse}
+        signOut={()=>void act(()=>repository.signOut(),'Signed out.')}
+        onFinished={(done,openChronicle)=>{setInscription(done);if(openChronicle&&snapshot.viewer)void detail('player',snapshot.viewer.playerId,true);}}/>:
+      <div className="league-entry-overlay"><section className="league-entry-slab" role="dialog" aria-modal="true" aria-labelledby="inscription-wait-title">
+        <AofSeal variant="full" tone="ceremonial" size={72}/>
+        <h1 id="inscription-wait-title">{inscriptionError?'The book will not open':'Opening the Chronicle…'}</h1>
+        {inscriptionError&&<><p className="league-entry-lead">{inscriptionError}</p><div className="league-entry-actions">
+          <button className="league-entry-primary" onClick={()=>setInscriptionRetry(n=>n+1)}>Try again</button>
+          <button className="league-entry-secondary" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}>Sign out</button></div></>}
+      </section></div>)}
     {notice&&<div className="toast" role="status"><Check size={17}/>{notice}</div>}
     {busy&&<div className="working" role="status"><LoaderCircle size={16} className="spin"/>Working…</div>}
     {dialog&&'id' in dialog?<DetailDialog key={dialog.type+':'+dialog.id} {...props} actionError={visibleDetailActionError} authUid={snapshotUid.current} selection={dialog} requests={detailReads.current} openMatchFromEvent={dialog.type==='event'?(id,tab)=>openMatchFromEvent(dialog,id,tab):undefined} onClose={()=>closeDetail(dialog)}/>:dialog&&<Modal key={dialog.type} title={title} wide={['favor-admin','favors','season-admin'].includes(dialog.type)} onClose={()=>{detailRequest.current++;setDialog(null);setError('');}}>

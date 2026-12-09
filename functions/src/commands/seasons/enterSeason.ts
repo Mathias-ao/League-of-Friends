@@ -4,6 +4,7 @@ import {requireLeaguePlayer} from '../../auth/authorization.js';
 import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import {collections} from '../../domain/collections.js';
+import {assertInscribedForSeasonEntry} from '../../queries/firstInscriptionService.js';
 
 export const enterSeason=onCall<{seasonId:string}>(callableOptions,async request=>{
   const actor=await requireLeaguePlayer(request);
@@ -18,6 +19,7 @@ export const enterSeason=onCall<{seasonId:string}>(callableOptions,async request
     if(!['UPCOMING','ACTIVE'].includes(season.status))throw new HttpsError('failed-precondition','Season entry is not open.');
     if(season.endsAt instanceof Timestamp&&season.endsAt.toMillis()<Date.now())throw new HttpsError('failed-precondition','This season has ended.');
     if(participantDoc.data()?.status==='ENTERED')return;
+    await assertInscribedForSeasonEntry(transaction,db,actor.playerId,process.env);
     const now=Timestamp.now();
     transaction.set(participantRef,{playerId:actor.playerId,seasonId,status:'ENTERED',enteredAt:now,updatedAt:now});
   });

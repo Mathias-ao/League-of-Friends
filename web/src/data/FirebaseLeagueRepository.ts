@@ -205,6 +205,23 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     return this.call<{status:'PENDING'|'APPROVED';revision:number;idempotent?:boolean}>(
       'confirmBattleOccurrence',{battleId,expectedSourceBinding,bounds});
   }
+  /** Disabled unless this build is explicitly pointed at an isolated test environment; the server gate is independent. */
+  private inscriptionEnabled(){return import.meta.env.VITE_AOF_FIRST_INSCRIPTION==='enabled';}
+  async firstInscription(){
+    if(!this.inscriptionEnabled())return null;
+    try{return await this.call<import('../domain/firstInscription').FirstInscriptionState>('getMyFirstInscription',{});}
+    catch(reason){
+      const code=(reason as {code?:string})?.code??'';
+      if(code.endsWith('failed-precondition')||code.endsWith('not-found'))return null;
+      throw reason;
+    }
+  }
+  saveFirstInscriptionAnswer(promptId:string,answerId:string,expectedRevision:number){
+    return this.call<import('../domain/firstInscription').FirstInscriptionState>('saveMyFirstInscriptionAnswer',{promptId,answerId,expectedRevision});
+  }
+  completeFirstInscription(expectedRevision:number){
+    return this.call<import('../domain/firstInscription').FirstInscriptionState>('completeMyFirstInscription',{expectedRevision});
+  }
   myPrivateChronicle(){return this.call<PlayerChronicleResponse>('getMyPrivateChronicle');}
   myChronicleInvitations(){return this.call<import('../domain/privateChronicleInteractions').PrivateChronicleInvitations>('getMyChronicleInvitations',{});}
   checkMyChronicleMoments(){

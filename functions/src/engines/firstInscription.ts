@@ -21,13 +21,13 @@ export const FIRST_INSCRIPTION_PROMPTS:readonly PromptDef[]=Object.freeze([
     {id:'DEPENDS_ON_CIRCUMSTANCES',label:'It depends on circumstances',phrase:'priorities',leaning:'UNSETTLED',uncertain:true}]},
   {id:'beyondSettlements',axis:'CAUTIOUS_DARING',text:'When opportunity presents itself beyond your settlements, how do you proceed?',answers:[
     {id:'SECURE_EXISTING_HOLDINGS',label:'Secure existing holdings',phrase:'secure settlements',leaning:'FIRST_POLE'},
-    {id:'ADVANCE_ON_FAVOURABLE_OPPORTUNITY',label:'Advance on favourable opportunity',phrase:'advance upon favourable opportunity',leaning:'BALANCED'},
+    {id:'ADVANCE_ON_FAVOURABLE_OPPORTUNITY',label:'Advance on favourable opportunity',phrase:'advancing upon favourable opportunity',leaning:'BALANCED'},
     {id:'EARLY_DARING_COMMITMENT',label:'Commit early and boldly',phrase:'early and daring commitment',leaning:'SECOND_POLE'},
     {id:'NO_SETTLED_APPROACH',label:'No settled approach',phrase:'the pursuit of opportunity',leaning:'UNSETTLED',uncertain:true}]},
   {id:'forces',axis:'TRADITIONALIST_INNOVATOR',text:'When choosing your forces, what appeals to you most?',answers:[
     {id:'FAMILIAR_PROVEN_ARMIES',label:'Familiar, proven armies',phrase:'familiar armies',leaning:'FIRST_POLE'},
     {id:'ADAPT_FAMILIAR_FOUNDATION',label:'Adapt a familiar foundation',phrase:'adapting familiar armies',leaning:'BALANCED'},
-    {id:'EXPERIMENT',label:'Experiment with armies and strategies',phrase:'experiment with new armies and strategies',leaning:'SECOND_POLE'},
+    {id:'EXPERIMENT',label:'Experiment with armies and strategies',phrase:'experimenting with new armies and strategies',leaning:'SECOND_POLE'},
     {id:'NO_PARTICULAR_PREFERENCE',label:'No particular preference',phrase:'the choice of forces',leaning:'UNSETTLED',uncertain:true}]},
   {id:'domain',axis:'SETTLER_EXPANSIONIST',text:'How do you prefer to establish your domain?',answers:[
     {id:'CONCENTRATED_HEARTLAND',label:'A concentrated, defensible heartland',phrase:'a concentrated heartland',leaning:'FIRST_POLE'},
@@ -93,9 +93,9 @@ export function composeOpeningPassage(rawName:unknown,answers:Answers){
     'At the First Inscription, '+name+' professed no settled preference.');
   if(sure.length&&unsure.length)parts.push('Of '+list(unsure)+', '+name+' professed no settled preference.');
   const learned=pick('acquaintance'),draw=pick('draw');
-  parts.push('Of the art of war, '+name+' declared: '+learned.phrase+'.');
+  parts.push('Of the art of war, '+name+' professed to be '+learned.phrase+'.');
   parts.push(draw.uncertain?'Of the field, '+name+' named no settled preference.':
     'Of the field, '+name+' spoke most fondly of '+draw.phrase+'.');
-  parts.push('What follows shall be written by deeds.');
+  parts.push('What follows shall be written by your deeds.');
   return parts.join(' ');
 }

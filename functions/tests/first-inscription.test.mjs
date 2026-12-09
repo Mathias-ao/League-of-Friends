@@ -50,8 +50,8 @@ test('the opening passage is deterministic, attributed, pronoun-free and never a
   const text=composeOpeningPassage('Aldric',{priorities:'PROSPERITY_FIRST',beyondSettlements:'SECURE_EXISTING_HOLDINGS',forces:'FAMILIAR_PROVEN_ARMIES',
     domain:'DEPENDS_ON_BATTLEFIELD',acquaintance:'LET_DEEDS_ANSWER',draw:'FELLOWSHIP'});
   assert.equal(text,'At the First Inscription, Aldric professed a preference for prosperity, secure settlements and familiar armies. '+
-    'Of the founding of a domain, Aldric professed no settled preference. Of the art of war, Aldric declared: content to let deeds answer. '+
-    'Of the field, Aldric spoke most fondly of fellowship. What follows shall be written by deeds.');
+    'Of the founding of a domain, Aldric professed no settled preference. Of the art of war, Aldric professed to be content to let deeds answer. '+
+    'Of the field, Aldric spoke most fondly of fellowship. What follows shall be written by your deeds.');
   assert.equal(composeOpeningPassage('Aldric',full(0)),composeOpeningPassage('Aldric',{...full(0)}),'same inputs, same text');
   const everything=[0,1,2,3].flatMap(i=>FIRST_INSCRIPTION_PROMPT_IDS.map(id=>composeOpeningPassage('Name',{...full(0),[id]:pick(id,Math.min(i,first(id).length-1))})));
   for(const t of everything)assert.ok(!/\b(he|she|his|her|him|they|their|them)\b/i.test(t),'no pronoun is assumed');

@@ -116,3 +116,12 @@ export async function readInscriptionLeaf(input:{db:any;actor:{playerId:string};
   const at=doc.completedAt;
   return {openingPassage:doc.declaration.openingPassage as string,inscribedAtMs:at.toMillis?at.toMillis():new Date(at).getTime()};
 }
+
+/** Season-entry enforcement (design 11 section 3.1): inside the caller's own transaction, a Retainer who has not yet
+ * completed the First Inscription cannot newly enter a Season. Inert with the gate off; an existing ENTERED
+ * participant is never re-checked here, so existing history and access are preserved. Read-only. */
+export async function assertInscribedForSeasonEntry(tx:any,db:any,playerId:string,env:NodeJS.ProcessEnv){
+  if(!firstInscriptionEnabled(env))return;
+  const doc=(await tx.get(db.doc(inscriptionPath(playerId)))).data();
+  if(doc?.status!=='COMPLETED')throw new HttpsError('failed-precondition','FIRST_INSCRIPTION_REQUIRED');
+}

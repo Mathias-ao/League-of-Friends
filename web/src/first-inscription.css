@@ -1,0 +1,42 @@
+/* First Inscription ceremony: reuses the league-entry stone/parchment slab. Ink and rubric follow design 11a. */
+.inscription-slab{width:min(720px,100%);text-align:center}
+.inscription-slab h1,.inscription-slab h2{outline:none}
+.inscription-slab h2{margin:14px 0 18px;font-size:clamp(1.25rem,3.4vw,1.75rem);line-height:1.35;letter-spacing:.04em;color:#5d4a33;text-shadow:0 1px rgba(255,250,232,.7)}
+.inscription-preserved{margin-top:12px;font-style:italic}
+.inscription-progress{display:flex;justify-content:center;gap:9px;margin:12px 0 4px}
+.inscription-progress span{width:9px;height:9px;border-radius:50%;border:1px solid rgba(91,69,45,.55);background:rgba(255,248,224,.35)}
+.inscription-progress .answered{background:#8a6f43}
+.inscription-progress .current{background:#893f35;border-color:#893f35;box-shadow:0 0 0 3px rgba(137,63,53,.18)}
+.inscription-fieldset{border:0;margin:0;padding:0;min-width:0}
+.inscription-fieldset legend{display:block;width:100%;padding:0}
+.inscription-answers{display:grid;gap:10px;margin:6px auto 0;max-width:560px;text-align:left}
+.inscription-answer{display:flex;align-items:center;gap:14px;min-height:54px;padding:12px 18px;cursor:pointer;
+  border:1px solid rgba(91,69,45,.5);background:linear-gradient(180deg,rgba(255,250,232,.5),rgba(226,208,170,.45));
+  color:#4b3a26;font:1.08rem/1.5 Georgia,'Times New Roman',serif;box-shadow:inset 0 1px rgba(255,255,240,.6),0 1px 2px rgba(60,42,24,.18)}
+.inscription-answer:hover{border-color:#893f35}
+.inscription-answer input{appearance:none;flex:0 0 18px;width:18px;min-width:18px;height:18px;min-height:18px;padding:0;margin:0;box-sizing:border-box;border-radius:50%;border:2px solid #7a6240;background:rgba(255,250,232,.7);display:grid;place-content:center}
+.inscription-answer input:checked{border-color:#893f35}
+.inscription-answer input:checked::after{content:'';width:8px;height:8px;border-radius:50%;background:#893f35}
+.inscription-answer:has(input:focus-visible){outline:3px solid #893f35;outline-offset:2px}
+.inscription-answer.selected{border-color:#893f35;background:linear-gradient(180deg,rgba(255,250,232,.8),rgba(233,214,172,.7));box-shadow:inset 0 0 0 1px rgba(137,63,53,.35)}
+.inscription-actions .inscription-leave{background:none;border:0;padding:8px;color:#6b5a43;font:italic .95rem Georgia,serif;text-decoration:underline;cursor:pointer}
+.inscription-actions .inscription-leave:hover{color:#893f35}
+.inscription-status{min-height:22px;margin-top:10px;color:#6b5a43;font:italic .9rem Georgia,serif;display:flex;justify-content:center;align-items:center;gap:6px}
+.inscription-error{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px auto 0;padding:10px 14px;max-width:560px;border:1px solid #893f35;background:rgba(137,63,53,.1);color:#5b2820;font:1rem Georgia,serif}
+.inscription-error button{border:1px solid #893f35;padding:6px 12px;color:#893f35;font:.85rem var(--serif);letter-spacing:.06em;text-transform:uppercase}
+.inscription-review+.league-entry-lead{margin-top:18px}
+.inscription-review{list-style:none;margin:6px auto 0;padding:0;max-width:600px;text-align:left;display:grid;gap:12px}
+.inscription-review li{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding-bottom:10px;border-bottom:1px solid rgba(91,69,45,.28)}
+.inscription-review span{grid-column:1;color:#716451;font:italic .92rem Georgia,serif}
+.inscription-review strong{grid-column:1;color:#4b3a26;font:600 1.05rem Georgia,serif}
+.inscription-review button{grid-column:2;grid-row:1/3;align-self:center;border:1px solid rgba(91,69,45,.5);padding:6px 12px;color:#6b5436;font:.8rem var(--serif);letter-spacing:.08em;text-transform:uppercase}
+.inscription-passage{margin:22px auto 8px;max-width:600px;padding:0 6px;text-align:left}
+.inscription-passage p{margin:0;color:#3f2d1d;font:1.2rem/1.85 Georgia,'Times New Roman',serif}
+.inscription-passage p:first-letter{float:left;margin:6px 10px 0 0;color:#893f35;font:500 3.6rem/.9 Cinzel,serif}
+@media (max-width:520px){.inscription-answer{padding:10px 12px}.inscription-review li{grid-template-columns:1fr}.inscription-review button{grid-column:1;grid-row:auto;justify-self:start}}
+@media (prefers-reduced-motion:no-preference){.inscription-slab{animation:inscription-rise .5s ease-out both}@keyframes inscription-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
+.chronicle-first-inscription{margin:18px auto 6px;max-width:640px;padding:18px 22px;text-align:center;border:1px solid rgba(105,69,36,.35);background:linear-gradient(180deg,rgba(255,248,226,.45),rgba(232,214,176,.35))}
+.chronicle-first-inscription .eyebrow{color:#893f35;font:600 .65rem Cinzel,serif;letter-spacing:.15em}
+.chronicle-first-inscription blockquote{margin:12px 0 0;text-align:left}
+.chronicle-first-inscription p{margin:0;color:#3f2d1d;font:1.12rem/1.85 Georgia,'Times New Roman',serif}
+.chronicle-first-inscription p:first-letter{float:left;margin:6px 8px 0 0;color:#893f35;font:500 3.2rem/.9 Cinzel,serif}
