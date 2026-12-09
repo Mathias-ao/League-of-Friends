@@ -10,7 +10,7 @@
  *   GALLANTRY AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1    -> G2
  *   BOND      AOF_SV1E_THREAT_LINKED_DIRECTED_HELP_1   -> B1 (helper -> beneficiary)
  *   CHIVALRY  AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1  -> CH1 (helper's own career)
- *   CRUELTY   AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1 -> C1 (the attacker's own career)
+ *   CRUELTY   AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2 -> C1 (the attacker's own career)
  * All are ORDINARY (1 unit) only. C2, Hostility, B2 material assistance,
  * weakening and every other pilot lane are neither read nor converted here.
  * The sole historical evaluator still owns caps, reciprocity and order.
@@ -33,7 +33,7 @@ export const RECORDING_COMPETITION_ROUTES=Object.freeze({
   CHIVALRY:Object.freeze({system:'REPUTATION' as const,pilotRuleId:'E2E_NOTEWORTHY_DIRECTED_PROTECTION',
     methodVersion:'AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1',ruleId:'CH1'}),
   CRUELTY:Object.freeze({system:'REPUTATION' as const,pilotRuleId:'E2E_SUBSTANTIVE_ECONOMIC_PRESSURE',
-    methodVersion:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1',ruleId:'C1'}),
+    methodVersion:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2',ruleId:'C1'}),
 });
 export type RecordingTrack=keyof typeof RECORDING_COMPETITION_ROUTES;
 const ORDINARY_BAND='1';

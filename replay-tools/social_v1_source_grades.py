@@ -64,7 +64,7 @@ METHODS = {
     # C1 only (design 09 section 8.1): ordinary substantive economic-directed pressure.
     # C2 (independently established prior vulnerability) is NOT represented here.
     "CRUELTY": {
-        "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1",
+        "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2",
         "ruleId": "E2E_SUBSTANTIVE_ECONOMIC_PRESSURE",
         "familyId": "SUBSTANTIVE_ECONOMIC_PRESSURE",
         "sourceMethodVersion": SOURCE_METHOD,
@@ -84,8 +84,8 @@ METHODS = {
 # C1 materiality (pilot constants, not policy; owner calibration pending). A strong command is
 # direct targeting of an economic unit or an attack-move/attack-ground into the victim's local
 # economic zone. One command, or commands within one moment, is an isolated or brief contact.
-C1_MIN_STRONG_COMMANDS = 2
-C1_MIN_EPISODE_SPAN_MS = 5000
+C1_MIN_STRONG_COMMANDS = 4
+C1_MIN_EPISODE_SPAN_MS = 45000
 # Do not accept arbitrary client rules, method aliases, or reduced source floors.
 def pilot_policy(*, min_original_commands=2, max_preentry_ms=90000):
     if type(min_original_commands) is not int or not 2 <= min_original_commands <= 20:

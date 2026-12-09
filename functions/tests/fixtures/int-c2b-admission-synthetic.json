@@ -70,7 +70,7 @@
       ]
     },
     "CRUELTY": {
-      "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1",
+      "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2",
       "ruleId": "E2E_SUBSTANTIVE_ECONOMIC_PRESSURE",
       "familyId": "SUBSTANTIVE_ECONOMIC_PRESSURE",
       "sourceMethodVersion": "AOF_SOCIAL_SOURCE_EPISODE_COMMANDS_1",
@@ -289,7 +289,7 @@
           "track": "CRUELTY",
           "system": "REPUTATION",
           "sourceMethodVersion": "AOF_SOCIAL_SOURCE_EPISODE_COMMANDS_1",
-          "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1",
+          "methodVersion": "AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2",
           "familyId": "SUBSTANTIVE_ECONOMIC_PRESSURE",
           "pilotRuleId": "E2E_SUBSTANTIVE_ECONOMIC_PRESSURE",
           "actorReplayPlayerId": 1,
@@ -373,5 +373,5 @@
   "limitations": [
     "SYNTHETIC_TEST_ONLY"
   ],
-  "projectionRevision": "a7e2e5ec5066373ae5eaa05b69e361afd5a61fe1f777e845ab053c62b11a39f0"
+  "projectionRevision": "aed33d55269f49fc0de54e49dd7af4e30cce4f08db082f925877980f7e6ba69c"
 }

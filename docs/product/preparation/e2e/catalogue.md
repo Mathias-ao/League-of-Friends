@@ -390,6 +390,20 @@ Evidence: E2/E3/E4/E5.
 | HIS-17 | Restore account access after interrupted valid confirmation | Valid confirmation recoverable |
 | HIS-18 | Correct one Retainer private evidence | No unrelated privacy/projection regression |
 
+
+## Cruelty C1 calibration cases (owner-approved 4 strong commands over 45 s pilot)
+
+Evidence: E2/E3/E4/E5; E2/E1 for genuine predicates. Added after the owner assessed the supplied calibration figures and gameplay logic (not the underlying recordings or detector implementation); the limited genuine corpus does not establish final balance.
+
+| ID | Action / input | Expected outcome |
+|---|---|---|
+| REP-C1-01 | Short but destructive economic raid: many strong commands inside under 45 s against Villagers or economic buildings | Not C1 under the current ordinary threshold; no deed, honest Pending reason; future independently qualified shorter route remains possible and is not excluded |
+| REP-C1-02 | Low-command aggression: fewer than 4 strong commands, long contact | Not C1; command volume alone never decides significance |
+| REP-C1-03 | Repeated unsuccessful economic harassment: >=4 strong commands spanning >=45 s with no kills, no damage proof and no victory | Ordinary C1 qualifies; outcome and success are not consulted; one deed per Game and directed pair |
+| REP-C1-04 | Boundary: exactly 4 strong commands over exactly 45 s, with one strong economic command; and 44.9 s | Exactly the boundary qualifies; just below does not |
+| REP-C1-05 | Civilization, army composition and player-skill bias review over the genuine recordings available (cavalry, infantry, archer, siege, low and high command rate) | No qualifying route depends on a civilization, unit class or command rate; documented findings, not a final balance claim |
+| REP-C1-06 | Long-term differentiation: simulated multi-Battle careers under the approved thresholds (stage needs 4 units, Battle cap 3) for sustained, occasional and non-raiding Retainers | Sustained harassers differentiate from ordinary aggressors over several Battles; Cruelty stays distinct from ordinary aggression and from military superiority |
+
 ## Catalogue-wide expansions (not substitute for feature specialist inputs)
 
 For each of eleven War Room challenges in fixtures.json run eligible, nearest negative, corrected eligibility, insufficient funds, refusal, cancellation, completion and correction. The Upset no obsolete prior-defeat minimum; Brothers in Arms all participating qualifying pairs, free supporting allies/opponents. Series uses two valid wins; no fabricated winner. For each active recognition in Spec 14 run positive/nearest negative, duplicate and correction, with required actual source and merit witnesses (2v2 one ally and one opponent; 3v3 two allies/one opponent or one ally/two opponents; 4v4 two allies/two opponents or three allies/one opponent, where applicable). Test exact boundary and one-fail variants of Gilded/Seal composites and trophy tie without incumbent. No medal based merely on agreement. For genuine qualification run actual reviewed source, not seeded projection. Scope exact predicates with the Implementation Preparation Specialist library and existing accepted tests.
