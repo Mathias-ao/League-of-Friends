@@ -16,20 +16,26 @@ import {projectSocialEventProgression} from '../integration/socialEventProgressi
 import {SOCIAL_EVENT_CALIBRATION} from '../integration/socialEventCalibration.js';
 import {battleOccurrenceEvidenceEnabled} from '../integration/battleOccurrence.js';
 import {projectLivingHistoryView} from '../integration/livingHistoryView.js';
-import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
+import {collectMyCurrentBattleHistory,INT_B_LIMITS} from './getMyPersonalityHistory.js';
 
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0]&{
   /** Isolated server-test boundary, never callable input. */
   derive?:Derive;
 };
-/** Same complete-read Game budget as the EU private reader: every own Game is derived. */
-export const COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES=8;
+/** Mature-career complete read: the collector's own ceiling (64 own Games, 256 Battles). Beyond it the read
+ *  still fails closed (resource-exhausted) rather than returning a partial career as complete. */
+export const COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES=INT_B_LIMITS.maxOwnGames;
+/** Derivation lanes share a compressed-byte cap, and sources not started by the derivation deadline stay
+ *  Pending for the affected subjects (honest partial coverage), leaving the rest of the 100 s budget for
+ *  evaluation and the final source fence. */
+export const COMMON_SOCIAL_HISTORY_DERIVATION={concurrency:3,inFlightByteCap:24*1024*1024,deadlineMs:70_000};
 
 export async function readMyCommonSocialHistory(input:Input){
   if(!input.request||typeof input.request!=='object'||Array.isArray(input.request)||Object.keys(input.request).length)
     throw new HttpsError('invalid-argument','Private history reads accept no owner, policy, source or cursor arguments.');
   if(!isolatedStagingProject(input.env,false))
     throw new HttpsError('failed-precondition','Private history requires the exact EU project and region.');
+  const started=Date.now();
   const controller=new AbortController(),expired=()=>new HttpsError('deadline-exceeded','Private history read timed out. Retry.');
   let timer:ReturnType<typeof setTimeout>|undefined;
   const budget=new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(expired());},100_000);});
@@ -40,6 +46,8 @@ export async function readMyCommonSocialHistory(input:Input){
     const current=await collectMyCurrentBattleHistory({...input,maxOwnGames:COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES,
       includeScheduleOrder:true,includeLegacyEnrichment:true});check();
     const {bound,pendingSources,context}=await deriveHostedSources({db:input.db,bucket:input.bucket,env:input.env,current,
+      concurrency:COMMON_SOCIAL_HISTORY_DERIVATION.concurrency,inFlightByteCap:COMMON_SOCIAL_HISTORY_DERIVATION.inFlightByteCap,
+      deadlineAtMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.deadlineMs,
       policy,binder:hostedBinderCalibration(policy.calibration),derive:input.derive,signal:controller.signal,check});
     // Only the existing fixed locked-team opposition and third-party-threat predicate qualifies;
     // FFA, diplomacy and dynamic alignment stay withheld as OPPORTUNITY_UNVERIFIED.
