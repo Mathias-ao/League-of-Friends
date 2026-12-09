@@ -2,6 +2,10 @@
 
 Sol independent review for #190/#205/#206/#204, parent #122; final acceptance #132. Updated for the binding **31 October 2026** release/design-freeze instruction and 29 October correction; reverified against main **`1b5711006e70ff0e13b219cd11bbc82a37605706`**. **Needs fixes; V1 is not accepted.** This is a synthesis of the actual worker submissions and independently reproduced implementation behavior, not a replacement worker report or new scoring policy.
 
+## 9 December 2026 — binding recognition terminology
+
+The owner-approved [Recognition Edition 1.3, §2.1](../product/design/14-achievements-awards-honours.md#21-binding-recognition-vocabulary--9-december-2026) supersedes legacy player-facing recognition labels throughout this historical report: Battle/Event accomplishments or accolades are **Commendations**; all 37 mastery families are **Distinctions**, each with Initiate, Practiced, Expert and Elite ranks. **High Distinctions** remain special nameplate-eligible medals; trophies are competitive honours; epithets are earned titles of distinction. **Sobriquets** (earned nicknames) are deferred. Edition 1.2 qualification and the later War Room recognition rules remain unchanged. Preserve historical text, stable identifiers and existing evidence contracts; no migration, runtime grant, new family or deployment is authorized.
+
 ## 6 December 2026 — owner-approved final four High Distinctions amendment
 
 The current product authority for these four recognition concepts is [14 — Achievements, Awards & Honours, edition 1.2, §15](../product/design/14-achievements-awards-honours.md#15-other-high-distinctions). The later owner-frozen catalogue and other approved Living History specifications supersede the October ten-honour testing freeze where they conflict. The October implementation review below is retained as historical evidence, not current product policy or current release certification. This bounded amendment does not alter any other honour, legendary War Room recognition, achievement, trophy, epithet, social mechanic or runtime authorization.

@@ -1,5 +1,7 @@
 # Age of Friends — Achievements 2.0 and Records Contract (DESIGN ONLY)
 
+> **Current terminology (9 December 2026):** [Recognition Edition 1.3](../product/design/14-achievements-awards-honours.md#21-binding-recognition-vocabulary--9-december-2026) governs player-facing vocabulary. Legacy achievement families are **Distinctions** at all four ranks (Initiate, Practiced, Expert, Elite); legacy Battle/Event accomplishments/accolades are **Commendations**; exceptional medals are **High Distinctions**. Trophies remain competitive honours and epithets earned titles of distinction. Sobriquets are deferred. The historic contract, registry IDs and source definitions below are retained; later authoritative functional decisions still supersede earlier undecided proposals. No qualification, numeric threshold or runtime change is implied.
+
 **Work order:** #157 · **Owner authority:** #129 decisions 24–25 October 2026 · **Verified main base:** `e453d40c147ad488f3bfd369e54eba82b29c43b5`
 
 **Machine-readable canonical candidate register:** [`awards-records-v2-registry.json`](awards-records-v2-registry.json). All **37 achievement families**, **26 deduplicated owner-suggested Record Book definitions**, **six new investigations**, source paths/models, evidence classes, units, clocks, comparability profiles and open approvals are there. This document is the interpretation and implementation contract; neither file is a Firestore definition, a live achievement engine input nor an instruction to deploy.

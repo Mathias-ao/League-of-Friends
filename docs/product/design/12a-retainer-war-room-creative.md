@@ -22,7 +22,7 @@ Prioritize genuine medieval craftsmanship over decorative gaming interfaces.
 
 Adopt the Retainer Gallery composition. The selected Retainer's portrait, name and earned identity dominate the view. Other Retainers remain accessible through a restrained portrait navigation rail.
 
-Provide access to earned identity selection, achievements, recognition, Statistics and the private Chronicle without allowing supporting information to overwhelm the principal composition.
+Provide access to earned identity selection, Distinctions, recognition, Statistics and the private Chronicle without allowing supporting information to overwhelm the principal composition.
 
 Remove redundant headings, excessive borders, explanatory panels and competing information blocks.
 
@@ -50,7 +50,7 @@ Approved symbolic direction:
 
 Maintain a recognizable central symbol throughout each track's progression. Express increasing standing through craftsmanship, engraving, depth and ornamentation.
 
-Distinguish Reputation visually from achievement shields, High Distinction medallions, trophies and epithets.
+Distinguish Reputation visually from Distinction shields, High Distinction medallions, trophies and epithets.
 
 Coordinate with [Recognition and Ceremonial Identity](14-recognition-ceremonial-identity.md). Exact artwork execution remains delegated. No new recognition entitlements or progression mechanics.
 
@@ -68,7 +68,7 @@ Immediately beneath the Emperor, display the Fast Castle and Wonder trophies, th
 
 Beneath the trophies, reserve a central ceremonial area for rare and genuinely significant honours, deeds and authorized historical developments.
 
-This area may grow in importance as the Empire develops. It is not a routine activity feed, additional achievement catalogue or independent history engine.
+This area may grow in importance as the Empire develops. It is not a routine activity feed, additional Distinction catalogue or independent history engine.
 
 ### Retainer wings
 

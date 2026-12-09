@@ -37,7 +37,7 @@ Play the game. Build your history. Let Age of Friends remember.
 | Reputation | Permanent career renown from qualifying deeds |
 | Relationships | Meaningful directed history between Retainers |
 | Chronicle | Historical preservation and interpretation |
-| Achievements and honours | Specific earned accomplishments |
+| Recognition and honours | Independently earned recognition |
 | Statistics | Measured and inferred gameplay evidence |
 | Power Rating | Competitive strength |
 | Gold | Economic rewards and purchasing power |

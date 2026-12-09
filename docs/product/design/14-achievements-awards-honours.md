@@ -1,10 +1,10 @@
-# 14 — Age of Friends: Achievements, Awards & Honours
+# 14 — Age of Friends: Commendations, Distinctions & Honours
 ## Authoritative V1 Product Design Specification
 
 **Status:** Owner-approved product design  
-**Edition:** 1.2 — final Gilded Dominion qualification correction  
-**Date:** 6 December 2026  
-**Scope:** Accomplishments, achievements, commendations, distinctions, personal bests, competitive records, High Distinctions, trophies, epithets, Chronicle merit evaluation, presentation and balancing  
+**Edition:** 1.3 — owner-approved recognition terminology only (Edition 1.2 qualification unchanged)  
+**Date:** 9 December 2026  
+**Scope:** Commendations, Distinctions, personal bests, competitive records, High Distinctions, trophies, epithets, Chronicle merit evaluation, presentation and balancing; sobriquets deferred  
 **Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
 This specification consolidates the latest owner decisions and supersedes conflicting historical recognition proposals, including the former ten-honour catalogue freeze and the optional endorsement policy for exceptional military medals. The revised catalogue is frozen. Outstanding numerical calibration, source-method qualification and technical integration do not authorize catalogue expansion or changes to the established recognition philosophy. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding. This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
@@ -15,15 +15,15 @@ This specification consolidates the latest owner decisions and supersedes confli
 
 Recognition celebrates what Retainers accomplish, master and undertake throughout their AoF careers. It provides meaningful opportunities for every skill level while preserving the prestige of genuine expertise and extraordinary warfare.
 
-Recognition emerges from genuine gameplay, not attendance, popularity or a secondary competitive rating. An experienced Retainer may possess numerous achievements without ever earning a military High Distinction. A developing Retainer may earn the same prestigious medal through one extraordinary deed recognized by comrades and adversaries. The exceptional honour must have an exceptional story behind it.
+Recognition emerges from genuine gameplay, not attendance, popularity or a secondary competitive rating. An experienced Retainer may possess numerous Distinctions without ever earning a military High Distinction. A developing Retainer may earn the same prestigious medal through one extraordinary deed recognized by comrades and adversaries. The exceptional honour must have an exceptional story behind it.
 
 ## 2. System boundaries
 
 | System | Responsibility |
 |---|---|
 | Statistics | Reliable measurement and qualified gameplay evidence |
-| Accomplishments | Immediate Game and Event highlights |
-| Achievements | Personal milestones and mastery |
+| Commendations | Immediate Battle and Event highlights (qualified per-Game performances within Battles) |
+| Distinctions | Personal milestones and mastery across four ranks |
 | Personal bests | Individual performance extremes |
 | Competitive records | Comparable competitive performance extremes |
 | Personality | Measured tendencies and earned traditions |
@@ -33,13 +33,26 @@ Recognition emerges from genuine gameplay, not attendance, popularity or a secon
 | Honours | Authoritative recognition entitlements |
 | War Room | Deliberate competitive opportunities |
 
-Reuse common qualified evidence. Do not derive recognition automatically from Personality identities, Reputation scores, Relationship stages, accomplishment selection or narrative prominence. Recognition does not automatically grant Gold, Season Points, Power Rating changes or social progression.
+Reuse common qualified evidence. Do not derive recognition automatically from Personality identities, Reputation scores, Relationship stages, Commendation selection or narrative prominence. Recognition does not automatically grant Gold, Season Points, Power Rating changes or social progression.
+
+### 2.1 Binding recognition vocabulary — 9 December 2026
+
+| Term | Player-facing meaning |
+|---|---|
+| Commendation | Noteworthy performance in a Battle or Event; formerly Game/Battle/Event accomplishment or accolade. |
+| Distinction | Career mastery family with four ranks: Initiate, Practiced, Expert and Elite. All four ranks are Distinctions. |
+| High Distinction | Special medal for an exceptional deed, eligible for the voluntarily selected nameplate slot. |
+| Trophy | Competitive honour governed by its existing possession and succession rules. |
+| Epithet | Earned title of distinction, voluntarily displayed according to its existing entitlement and lifecycle. |
+| Sobriquet | Earned nickname; reserved for a later design decision, not a V1 entitlement or implementation commitment. |
+
+Honours is the collective thematic term. Records and personal bests retain their independent statistical meaning. Retire Accomplishment, Accolade and Achievement as formal player-facing recognition category labels; do not use Commendation for lower mastery ranks. Ordinary-language uses of accomplishment, achievement or distinction are not new categories. Older contracts, registry keys, code identifiers, persisted data, asset mappings and historical records may retain legacy terminology; interpret them by this explicit mapping without renaming stable identities, changing grants or migrating data. This terminology-only edition supersedes conflicting category labels in older documents, including Recognition Edition 1.2, while preserving all qualification, catalogue, rank, art, reward, correction, access and release policies. See [creative companion](14-recognition-ceremonial-identity.md) for unchanged visual direction.
 
 ## 3. Frozen V1 catalogue
 
-- 37 achievement families and 148 rank positions.
+- 37 Distinction families and 148 rank positions.
 - 26 competitive records and 11 comparability classes.
-- 64 ranked Game and Event accomplishments.
+- 64 ranked Battle and Event Commendations.
 - Two trophies: Fast Castle Trophy and Wonder Trophy.
 - Two epithets: The Unbroken and Master of the Three Schools.
 - Twelve High Distinctions:
@@ -61,14 +74,16 @@ Reuse common qualified evidence. Do not derive recognition automatically from Pe
 
 The eight warfare medals replace generic Aggression and Defence. Heart of the Realm supersedes Star of the Unbroken Line. Sixteen selected honours in total; no additional V1 honours are authorized.
 
-The achievement and record definitions remain in [the recognition registry](../../design/awards-records-v2-registry.json). Do not duplicate or replace that registry. Version applicable policy changes, preserve stable identities and retain superseded concepts as reserved historical designs. Registry reconciliation and new identities/artwork are implementation work, not authorization to modify runtime configuration now.
+The Distinction and record definitions remain in [the recognition registry](../../design/awards-records-v2-registry.json). Do not duplicate or replace that registry. Its existing achievement/accomplishment identifiers and historical labels map to Distinctions/Commendations respectively; all stable IDs remain unchanged. Version applicable policy changes, preserve stable identities and retain superseded concepts as reserved historical designs. Registry reconciliation and new identities/artwork are implementation work, not authorization to modify runtime configuration now.
 
-## 4. Achievement progression
+<a id="4-achievement-progression"></a>
+
+## 4. Distinction progression
 
 | Rank | Classification | Meaning |
 |---|---|---|
-| I — Initiate | Commendation | Genuine improvement and meaningful demonstrated ability |
-| II — Practiced | Commendation | A substantial milestone of established competence |
+| I — Initiate | Distinction | Genuine improvement and meaningful demonstrated ability |
+| II — Practiced | Distinction | A substantial milestone of established competence |
 | III — Expert | Distinction | Difficult performance demonstrating genuine expertise |
 | IV — Elite | Distinction | Exceptional mastery deserving considerable respect |
 
@@ -80,17 +95,19 @@ Initial development priorities remain:
 - Wave A: Relic Touch, Gold Control, Walls, Town Center Count, Military Investment at 20, Raids Performed, Fish Trapper.
 - Wave B: Drush, Archer Rush, Scout Rush, Fast Castle, Fish Boom, Farms at 20, Scout Enemy, Defensive Assists.
 
-All 37 families remain. Numerical requirements are configurable and calibrated against genuine AoF gameplay. No unapproved historical sandbox threshold becomes an approved production default merely through reuse. One evolving badge per family; preserve applicable artwork and at most one advanced branch ribbon. Commendations and ordinary Distinctions appear in the achievement collection, not the High Distinction nameplate slot. Missing evidence is not zero progress.
+All 37 families remain. Numerical requirements are configurable and calibrated against genuine AoF gameplay. No unapproved historical sandbox threshold becomes an approved production default merely through reuse. One evolving badge per family; preserve applicable artwork and at most one advanced branch ribbon. All four ranks of Distinctions appear in the Distinction collection, not the High Distinction nameplate slot. Battle and Event Commendations remain associated with their qualifying Battle or Event. Missing evidence is not zero progress.
 
-## 5. Game and Event accomplishments
+<a id="5-game-and-event-accomplishments"></a>
 
-Preserve the 64-ranked catalogue, artwork, stable identities, rank and family selection principles. Display up to four qualified accomplishments for each selected Game within its canonical parent Battle, and four to five meaningful Event Roundoff selections where supported. No filler. Non-victory source-qualified accomplishments may be eligible while the result is pending; victory claims require authoritative results. Accomplishment selection creates no other entitlement or social progression. Preserve correct Game selection, source revision ownership, result-dependent qualification and applicable opportunity disclosure. Separate Event meta-achievement remains deferred.
+## 5. Battle and Event Commendations
+
+Preserve the 64-ranked catalogue, artwork, stable identities, rank and family selection principles. Display up to four qualified Commendations for each selected Game within its canonical parent Battle, and four to five meaningful Event Roundoff selections where supported. No filler. Non-victory source-qualified Commendations may be eligible while the result is pending; victory claims require authoritative results. Commendation selection creates no other entitlement or social progression. Preserve correct Game selection, source revision ownership, result-dependent qualification and applicable opportunity disclosure. Separate Event meta-Distinction remains deferred.
 
 ## 6. Personal bests and competitive records
 
 Personal bests describe a Retainer's best qualified comparable performance; competitive records describe the best qualified performance within an explicitly defined Season or League cohort. Use the existing 26 definitions and 11 comparability classes.
 
-Preserve the private owner-only personal best ledger in the Chronicle, complete qualified Record Book, exactly three featured record plaques per each of the five Statistics categories, shared competitive record possession for exact qualified ties and up to three voluntarily showcased record codes. Featured selections remain calibration. A record or PB does not automatically grant an achievement or trophy. Season and League scopes remain independent. Corrections rebuild affected extrema and valid historical succession.
+Preserve the private owner-only personal best ledger in the Chronicle, complete qualified Record Book, exactly three featured record plaques per each of the five Statistics categories, shared competitive record possession for exact qualified ties and up to three voluntarily showcased record codes. Featured selections remain calibration. A record or PB does not automatically grant a Distinction or trophy. Season and League scopes remain independent. Corrections rebuild affected extrema and valid historical succession.
 
 ## 7. Competitive trophies
 
@@ -104,7 +121,7 @@ Require qualified comparable standard-start Castle Age timing, **17:00 or faster
 
 An early record may remain provisional before maturity; earlier eligible performance may claim on maturity, not backdated. A strictly faster qualified performance transfers possession immediately. Exact ties retain incumbent; an exact tie without an incumbent stays unclaimed until strictly superior performance.
 
-Preserve honest projected timing semantics (research request plus qualified research duration; historical standard candidate 160 seconds); validate duration, cancellation, Game opportunity and start comparability. Research request alone is not completed advancement. Trophy eligibility is independent of Expert or Elite Fast Castle achievements and classifier scores. Do not silently mix Nomad/unusual starts with comparable standard starts.
+Preserve honest projected timing semantics (research request plus qualified research duration; historical standard candidate 160 seconds); validate duration, cancellation, Game opportunity and start comparability. Research request alone is not completed advancement. Trophy eligibility is independent of Expert or Elite Fast Castle Distinctions and classifier scores. Do not silently mix Nomad/unusual starts with comparable standard starts.
 
 ### 7.2 Wonder Trophy
 
@@ -123,7 +140,7 @@ Use integer half-point units. Credits are additive; each canonical Game counted 
 
 ## 8. Epithets
 
-Epithets are voluntarily equipped titles; never replace authoritative account identity.
+Epithets are earned titles of distinction, voluntarily equipped; never replace authoritative account identity. Sobriquets (earned nicknames) are a deferred separate concept and do not alter any existing epithet.
 
 ### 8.1 The Unbroken
 
@@ -138,7 +155,7 @@ Stable identity AR2_EPITHET_THREE_SCHOOLS. Require all three valid Elite compone
 - Elite Scout Rush or Elite Archer Rush.
 - Elite Fast Castle Boom, including two distinct post-Castle additional Town Center BUILD sites within one Game; placement does not establish completion.
 
-Each component must satisfy its own complete same-Game predicate. Components may be earned in different Games and Seasons. Epithet remains valid while its underlying Elite achievements remain valid. Weaker later gameplay does not revoke it.
+Each component must satisfy its own complete same-Game predicate. Components may be earned in different Games and Seasons. Epithet remains valid while its underlying Elite Distinctions remain valid. Weaker later gameplay does not revoke it.
 
 ## 9. Shared recognition evidence
 
@@ -401,9 +418,9 @@ Every incident preserves canonical Game/Battle identity, participant mapping, re
 
 ## 17. Player profile and nameplate
 
-Player profile presents achievement and honour collections alongside Personality and authorized identity. Preserve existing approved artwork wherever semantically applicable.
+Player profile presents Distinction and honour collections alongside Personality and authorized identity. Preserve existing approved artwork wherever semantically applicable.
 
-Nameplate: one voluntarily equipped active epithet, one voluntarily selected currently possessed trophy, one voluntarily selected earned High Distinction. Ordinary commendations/distinctions remain in achievement collection. No automatic equip of new title/medal. Automatically remove invalidated or lost current entitlement from applicable slot. New warfare artwork must have stable identity association and distinct visual character; artwork production is outstanding implementation/design work.
+Nameplate: one voluntarily equipped active epithet, one voluntarily selected currently possessed trophy, one voluntarily selected earned High Distinction. Ordinary Distinctions remain in the Distinction collection; Commendations remain associated with their qualifying Battle or Event. No automatic equip of new title/medal. Automatically remove invalidated or lost current entitlement from applicable slot. New warfare artwork must have stable identity association and distinct visual character; artwork production is outstanding implementation/design work.
 
 ## 18. Chronicle remembrance and revelation
 
@@ -413,7 +430,7 @@ Recognition must not leak concealed Personality, Reputation or Relationship prog
 
 ## 19. War Room integration
 
-Retain Fast Castle contests and Wonder Races as dedicated honour opportunities. Ordinary eligible Games remain able to challenge trophy possession. Official sanctioned Wonder Race win contributes three additional Wonder points. Other War Room contests may provide legitimate ordinary achievements through independent predicates.
+Retain Fast Castle contests and Wonder Races as dedicated honour opportunities. Ordinary eligible Games remain able to challenge trophy possession. Official sanctioned Wonder Race win contributes three additional Wonder points. Other War Room contests may provide legitimate ordinary Distinctions through independent predicates.
 
 Eight warfare medals remain Main Event-exclusive. Qualified non-FFA War Room warfare Games can count for The Unbroken. Both Trophy Races are excluded from The Unbroken, rating and streaks. No challenge acceptance, Gold expenditure or Reckoning result automatically grants honour. War Room specification owns formats, scheduling, stakes, invitations and access.
 
@@ -432,7 +449,7 @@ Provide one coherent owner-facing **AoF Balance & Customisation** document along
 | Area | Editable parameters |
 |---|---|
 | Gold Economy | Existing rewards, prices, bounties, multipliers |
-| Achievements | Names, descriptions, four rank requirements, supported applicability |
+| Distinctions | Names, descriptions, four rank requirements, supported applicability |
 | High Distinctions | Deed thresholds, contextual sensitivity, witness counts, grades |
 | Trophies | Timing requirements, maturity, approved point values |
 | Epithets | Display names, applicable qualification values |
@@ -470,11 +487,11 @@ Test insufficient endorsements, ordinary responses, uncertainty, refusal, late r
 
 ### 22.4 Experience acceptance
 
-Retainer understands why an achievement was earned and what next rank represents. Trophy transfer feels competitive and meaningful. Warfare medal feels like exceptional occasion, not routine post-match reward. Owner can tune initial difficulty and requirements without redesign.
+Retainer understands why a Distinction was earned and what next rank represents. Trophy transfer feels competitive and meaningful. Warfare medal feels like exceptional occasion, not routine post-match reward. Owner can tune initial difficulty and requirements without redesign.
 
 ## 23. Final product policy versus outstanding calibration and implementation
 
-**Settled:** frozen sixteen-honour catalogue, achievement hierarchy and difficulty philosophy, lifetime versus Season recognition, Fast Castle 17:00 threshold, Wonder points, Unbroken remembrance, eight warfare medal meanings, Main Event exclusivity, reliable Statistics → player-specific Chronicle → mandatory independent endorsement → entitlement sequence, cross-team recognition principle, question limits, independent non-warfare recognition and owner-facing common balance surface. Final four identities and availability: The Last Standard included, The Seal of Prosperity included subject to source validation, The Imperial Compass deferred, The Gilded Dominion included subject to source validation, multiplayer Main Event only with compulsory qualified commercial development through Trade Cart requests and an own Market placement, independently substantial non-Trade-Cart gold commitments and scaled gold infrastructure influence. Section 15 supersedes the earlier provisional four concepts; numerical values are initial calibration.
+**Settled:** frozen sixteen-honour catalogue, Distinction hierarchy and difficulty philosophy, lifetime versus Season recognition, Fast Castle 17:00 threshold, Wonder points, Unbroken remembrance, eight warfare medal meanings, Main Event exclusivity, reliable Statistics → player-specific Chronicle → mandatory independent endorsement → entitlement sequence, cross-team recognition principle, question limits, independent non-warfare recognition and owner-facing common balance surface. Final four identities and availability: The Last Standard included, The Seal of Prosperity included subject to source validation, The Imperial Compass deferred, The Gilded Dominion included subject to source validation, multiplayer Main Event only with compulsory qualified commercial development through Trade Cart requests and an own Market placement, independently substantial non-Trade-Cart gold commitments and scaled gold infrastructure influence. Section 15 supersedes the earlier provisional four concepts; numerical values are initial calibration.
 
 **Remaining technical qualification and calibration:** source coverage and authentic positive/nearest-negative evidence, the initial 148 rank thresholds, medal incident thresholds, the stricter single-king route, and unsupported-format witness authority. The four final High Distinction decisions in §15 are settled. Their approved numerical values are initial E2E calibration. The Imperial Compass remains deferred.
 
@@ -496,7 +513,7 @@ Later explicit owner decisions supersede conflicting historical proposals. Exist
 
 ## 25. Final approved concept
 
-AoF recognizes development through Commendations, expertise through Distinctions, exceptional deeds through High Distinctions, competitive superiority through trophies and distinctive accomplishments through epithets.
+AoF recognizes noteworthy Battle and Event performances through Commendations, development and expertise through four-ranked Distinctions, exceptional deeds through High Distinctions, competitive superiority through trophies and titles of distinction through epithets. Sobriquets are deferred.
 
 Statistics establishes the deed. The Chronicle establishes whether circumstances and individual contribution merit exceptional evaluation. Fellow Retainers independently acknowledge extraordinary warfare. Honours grants the corresponding valid entitlement.
 

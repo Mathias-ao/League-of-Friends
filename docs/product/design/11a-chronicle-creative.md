@@ -7,7 +7,7 @@
 **Scope:** Literary identity, manuscript composition, artistic requirements, shared visual coordination, outstanding asset production and experiential acceptance.  
 **Delivery authority:** Separate Organiser assignment. This document does not commission artwork or authorize implementation, deployment or hosted changes.
 
-All six owner decisions are consolidated here. This companion governs creative direction, not qualification, progression, catalogue, source authority, invitation selection or publication. Read the current functional specifications, including [Recognition Edition 1.2](14-achievements-awards-honours.md) and [War Room](12-war-room.md); do not revive the superseded generic Aggression/Defence or optional warfare-medal endorsement proposals.
+All six owner decisions are consolidated here. This companion governs creative direction, not qualification, progression, catalogue, source authority, invitation selection or publication. Read the current functional specifications, including [Recognition Edition 1.3 (terminology only)](14-achievements-awards-honours.md) and [War Room](12-war-room.md); do not revive the superseded generic Aggression/Defence or optional warfare-medal endorsement proposals.
 
 ---
 
@@ -20,7 +20,7 @@ All six owner decisions are consolidated here. This companion governs creative d
 | ART-01 — Voice | B: the observant Imperial Chronicler, learned, dignified, impartial, attentive to actual historical continuity |
 | ART-02 — Tradition | A: illuminated historical chronicle; retain bookmark banners; support with selected heraldic elements from B and scholarly restraint from C; no personalized Battle illustrations |
 | ART-03 — Emotional centre | B: nostalgia for shared history; C provides Imperial immersion and belonging; A provides moments of personal distinction |
-| ART-04 — Physical character | B: living personal manuscript; A's ceremonial richness for achievements, awards, special deeds and High Honours; C's restraint and readability for ordinary history |
+| ART-04 — Physical character | B: living personal manuscript; A's ceremonial richness for Distinctions, honours, special deeds and High Honours; C's restraint and readability for ordinary history |
 | ART-05 — Illumination | B: reusable symbolic illustrations for particular generic historical circumstances, with a limited selection of larger illuminations from C |
 | ART-06 — Humour | B: occasional dry wit, with carefully selected instances of C's more playful Chronicler |
 
@@ -68,7 +68,7 @@ Use warm readable parchment, book typography, illuminated initials, restrained o
 
 The book should feel precious but used. Avoid excessive weathering, heavy backgrounds, unreadable blackletter, modern esports cards, generic fantasy effects or ornament that overwhelms a mature reading column.
 
-Use the richness of Imperial illumination selectively for achievements, awards, special deeds and High Honours. Respect the shared prestige hierarchy: lesser achievements receive proportionate framing; the most distinguished honours deserve the finest illumination. A historical turning point is not necessarily an award. Use distinct symbolic treatments rather than presenting a betrayal as a collectible reward.
+Use the richness of Imperial illumination selectively for Distinctions, honours, special deeds and High Honours. Respect the shared prestige hierarchy: lower-ranked Distinctions receive proportionate framing; the most distinguished honours deserve the finest illumination. A historical turning point is not necessarily an award. Use distinct symbolic treatments rather than presenting a betrayal as a collectible reward.
 
 ### 2.2 First Inscription and Personal Leaf
 
@@ -76,7 +76,7 @@ The First Inscription is a ceremonial frontispiece introducing the Retainer's pe
 
 A suitable closing invitation is: “What follows shall be written by your deeds.”
 
-Keep the original declaration historically distinct from measured Personality. The Personal Leaf develops through authorized portrait/identity, actual earned achievements and honours, dated succession, approved records and mature measured interpretation where authorized. Retain the up-to-three explicitly selected showcased record limit; do not auto-promote. The recognition collection should feel like a ceremonial collection, not a conventional gaming achievement grid.
+Keep the original declaration historically distinct from measured Personality. The Personal Leaf develops through authorized portrait/identity, actual earned Distinctions and honours, dated succession, approved records and mature measured interpretation where authorized. Retain the up-to-three explicitly selected showcased record limit; do not auto-promote. The recognition collection should feel like a ceremonial collection, not a conventional gaming achievement grid.
 
 ### 2.3 Individual leaves and transitions
 
@@ -108,7 +108,7 @@ One Empire, distinct artifacts. Reuse applicable approved art, identity keys, ma
 |---|---|---|
 | [Core identity](00-core-identity.md), [Shared UI/UX](13-ui-ux.md) | Medieval historical craftsmanship, Imperial plaques, heraldry, portraits, parchment, sealed correspondence, restrained ceremonial recognition | Chronicle is intimate written history, not another global redesign, notification centre or official-result interface |
 | [Personality & earned identity](08-personality.md) | Reuse the Retainer's authorized selected portrait and legitimately unlocked identity; preserve identity continuity | Bookmark banners identify people independently of standing; no inferred Personality class from declarations or hidden sliders, no new portrait unlocks |
-| [Achievements, Awards & Honours](14-achievements-awards-honours.md) | Reuse stable recognition identities and applicable approved artwork across Chronicle, profiles, nameplates, Verdict and War Room; coordinate with the recognition creative companion through the Design Library navigation | Medieval engraved metalwork, aged enamel, heraldic relief, Imperial seals and material character; reserve greater Byzantine-inspired splendour for prestigious honours. Achievement family retains its central heraldic symbol across the four ranks; modest bronze Initiate, refined silver Practiced, gilded silver Expert and the approved highest-rank treatment in recognition companion. Do not redesign or duplicate medals/trophies, equip titles automatically or change catalogue/entitlement. Chronicle frames the existing artwork through illuminated heraldry and appropriate ceremonial richness |
+| [Commendations, Distinctions & Honours](14-achievements-awards-honours.md) | Reuse stable recognition identities and applicable approved artwork across Chronicle, profiles, nameplates, Verdict and War Room; coordinate with the recognition creative companion through the Design Library navigation | Medieval engraved metalwork, aged enamel, heraldic relief, Imperial seals and material character; reserve greater Byzantine-inspired splendour for prestigious honours. Distinction family retains its central heraldic symbol across the four ranks; modest bronze Initiate, refined silver Practiced, gilded silver Expert and the approved highest-rank treatment in recognition companion. Do not redesign or duplicate medals/trophies, equip titles automatically or change catalogue/entitlement. Chronicle frames the existing artwork through illuminated heraldry and appropriate ceremonial richness |
 | [Round Table](03-warmup-round-table.md) and [Shared UI/UX](13-ui-ux.md) | Heraldic shields, parchment, mail/scroll, artifact-style floating cards, seals, thematic dispatches and clear functional actions | Round Table correspondence is an actionable challenge/service arrangement. Chronicle feather/reflection is an optional historical judgment with existing review/confirmation and publication semantics; do not confuse the two or expose private correspondence |
 | [Main Event, Reckoning & Imperial Verdict](04-main-event-reckoning.md) | Actual Event theme, recognized honours, Imperial plaques, seals and ceremony | Reckoning owns elimination attribution; Imperial Verdict owns official Event conclusion, honours, campaign standings, Battles/Statistics and Treasury. Chronicle is personal memory, not duplicate result adjudication or official Event proclamation; Hero News remains owner-authored thematic context, not evidence |
 | [Living War Room](12-war-room.md) | Reuse portraits, trophy/medal art, heraldry, Imperial red, gold/brass and parchment action/correspondence conventions | Preserve red iconostasis-inspired chamber, Emperor central, one vertical Retainer column on each side populated downward, current trophy holders immediately below and a quiet/rare central ceremonial area beneath the trophies. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md). War Room is revelation and special opportunities, not a substitute manuscript. Keep Chronicle links owner-bound; no added stage signalling, opportunity teasers or altered legendary recognition |
@@ -224,7 +224,7 @@ Composition: original declaration retained, separately authorized mature measure
 
 Example mature comparison: “His later campaigns had come to include forward strategic commitments more frequently than the account he offered upon entering the Empire might have suggested.” Requires adequate comparable measured evidence and authorized revelation.
 
-Example recognition: The Last Standard, if independently entitled under Recognition Edition 1.2; use the authoritative medal and dated historical occasion. A sole official victory alone is not a claim that every applicable qualification predicate has been met. No placeholder art presented as a production award.
+Example recognition: The Last Standard, if independently entitled under Recognition Edition 1.3 (terminology only); use the authoritative medal and dated historical occasion. A sole official victory alone is not a claim that every applicable qualification predicate has been met. No placeholder art presented as a production award.
 
 ---
 
@@ -238,7 +238,7 @@ Use the existing [Silver March E2E preparation programme](../preparation/e2e/REA
 | CHR-CRE-02 | Early Battles / C1–C2 | Concise ordinary entries, recognizable recurring encounters, restrained wit; weaker Retainers treated with dignity; no routine decorative inflation |
 | CHR-CRE-03 | Shared Event and fellowship / C2–C3 | Coherent actual 4v4 banners and team results across leaves; directed aid only where qualified; testimony visually and semantically separate |
 | CHR-CRE-04 | Mature history / C3–C5 | Full continuous eligible ledger, genuine callbacks/reversals and contradictory conduct; read 20- and 50-entry sequences for repetitive openings, jokes, closures and excessive grandeur; no guaranteed stages from career length |
-| CHR-CRE-05 | Recognition | Same authoritative art and identities as profile/Verdict/War Room; achievements proportionate to rank; High Honours genuinely ceremonial; actual entitlement, succession and selected record semantics; no unearned preview |
+| CHR-CRE-05 | Recognition | Same authoritative art and identities as profile/Verdict/War Room; Distinctions proportionate to rank; High Distinctions genuinely ceremonial; actual entitlement, succession and selected record semantics; no unearned preview |
 | CHR-CRE-06 | Betrayal / High Treason | Solemn source-linked treatment and explicitly attributed binding judgment; ordinary diplomacy and legitimate Emperor defeat not portrayed as treason; later aid does not erase the incident |
 | CHR-CRE-07 | Veil and private book | Identical visible history with different concealed state gives identical prose, epigraph, motif, prominence, animation, bookmark and question presentation; preserve owner-only book and narrower testimony/secret incident restrictions; no hidden hints even after unrelated revelation |
 | CHR-CRE-08 | Long-form usability | Stable banner identity, clear chronology, readable contrast and text at desktop/mobile sizes, accessible keyboard/focus/touch and reduced motion; no compulsory page turns; rich art does not obstruct reading |
