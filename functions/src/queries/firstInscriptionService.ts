@@ -10,7 +10,11 @@ import {FIRST_INSCRIPTION_VERSION,firstInscriptionCatalogue,validAnswer,withAnsw
 
 type Bag=Record<string,any>;
 type Input={db:any;actor:{playerId:string;authUid:string};request:unknown;env:NodeJS.ProcessEnv;now?:()=>Date};
-const inscriptionPath=(playerId:string)=>'players/'+playerId+'/chronicleInscription/current';
+/** Top-level and server-only: firestore.rules deny every client read and write, administrators included, so the
+ * answers, mechanical leanings and digest are never readable through the SDK. Callables are the only door. */
+export const FIRST_INSCRIPTION_COLLECTION='chronicleInscriptions';
+const inscriptionPath=(playerId:string)=>FIRST_INSCRIPTION_COLLECTION+'/'+playerId;
+export const firstInscriptionEnabled=(env:NodeJS.ProcessEnv)=>env.AOF_FIRST_INSCRIPTION_V1==='enabled';
 
 export function assertFirstInscriptionEnabled(env:NodeJS.ProcessEnv){
   if(env.AOF_FIRST_INSCRIPTION_V1!=='enabled')throw new HttpsError('failed-precondition','The First Inscription is disabled.');
@@ -91,4 +95,24 @@ export async function completeMyFirstInscription(input:Input){
     tx.set(ref,next);
     return present(next);
   });
+}
+
+const ownDoc=(input:{db:any;actor:{playerId:string}})=>input.db.runTransaction(async(tx:any)=>
+  (await tx.get(input.db.doc(inscriptionPath(input.actor.playerId)))).data());
+
+/** Book lock (design 11 section 3.1). With the gate off nothing changes. With it on, the private book and every
+ * player-facing Chronicle read or submission stays locked until the First Inscription is complete. Reads only
+ * the owner's own document; never throws for a missing inscription other than the locked error. */
+export async function assertBookUnlocked(input:{db:any;actor:{playerId:string};env:NodeJS.ProcessEnv}){
+  if(!firstInscriptionEnabled(input.env))return;
+  const doc=await ownDoc(input);
+  if(doc?.status!=='COMPLETED')throw new HttpsError('failed-precondition','FIRST_INSCRIPTION_REQUIRED');
+}
+/** The only inscription fields the Personal Leaf may show before authorised revelation: attributed passage and date. */
+export async function readInscriptionLeaf(input:{db:any;actor:{playerId:string};env:NodeJS.ProcessEnv}){
+  if(!firstInscriptionEnabled(input.env))return null;
+  const doc=await ownDoc(input);
+  if(doc?.status!=='COMPLETED')return null;
+  const at=doc.completedAt;
+  return {openingPassage:doc.declaration.openingPassage as string,inscribedAtMs:at.toMillis?at.toMillis():new Date(at).getTime()};
 }

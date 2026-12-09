@@ -49,7 +49,7 @@ test('declared Personality is attributed self-description: uncertainty is never 
 test('the opening passage is deterministic, attributed, pronoun-free and never a trait claim',()=>{
   const text=composeOpeningPassage('Aldric',{priorities:'PROSPERITY_FIRST',beyondSettlements:'SECURE_EXISTING_HOLDINGS',forces:'FAMILIAR_PROVEN_ARMIES',
     domain:'DEPENDS_ON_BATTLEFIELD',acquaintance:'LET_DEEDS_ANSWER',draw:'FELLOWSHIP'});
-  assert.equal(text,'Upon admission to the Empire, Aldric professed a preference for prosperity, secure settlements and familiar armies. '+
+  assert.equal(text,'At the First Inscription, Aldric professed a preference for prosperity, secure settlements and familiar armies. '+
     'Of the founding of a domain, Aldric professed no settled preference. Of the art of war, Aldric declared: content to let deeds answer. '+
     'Of the field, Aldric spoke most fondly of fellowship. What follows shall be written by deeds.');
   assert.equal(composeOpeningPassage('Aldric',full(0)),composeOpeningPassage('Aldric',{...full(0)}),'same inputs, same text');
@@ -74,10 +74,10 @@ async function context(){
   return {records,call,db,actor};
 }
 
-test('disabled by default, no callable is exported, and no player or identity argument is accepted',async()=>{
+test('disabled by default, only the three owner callables are exported, and no player or identity argument is accepted',async()=>{
   const {call}=await context();
   await assert.rejects(call(readMyFirstInscription,{},{env:{}}),e=>e.code==='failed-precondition');
-  for(const name of Object.keys(functionsIndex))assert.ok(!/inscription/i.test(name),'not exported: '+name);
+  assert.deepEqual(Object.keys(functionsIndex).filter(n=>/inscription/i.test(n)).sort(),['completeMyFirstInscription','getMyFirstInscription','saveMyFirstInscriptionAnswer'],'only the three owner callables are exported');
   await assert.rejects(call(readMyFirstInscription,{playerId:'p2'}),e=>e.code==='invalid-argument');
   await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'priorities',answerId:'PROSPERITY_FIRST',expectedRevision:0,playerId:'p2'}),e=>e.code==='invalid-argument');
   await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'priorities',answerId:'FELLOWSHIP',expectedRevision:0}),e=>e.code==='invalid-argument');
@@ -98,8 +98,8 @@ test('progress is saved, resumable across devices, revision-fenced, and the book
   assert.equal(changed.answered.length,1);assert.equal(changed.revision,2);
   // Incomplete answers cannot complete.
   await assert.rejects(call(completeMyFirstInscription,{expectedRevision:2}),e=>e.code==='failed-precondition');
-  assert.equal(records.get('players/p1/chronicleInscription/current').status,'IN_PROGRESS');
-  assert.equal(records.has('players/p2/chronicleInscription/current'),false,'another Retainer is untouched');
+  assert.equal(records.get('chronicleInscriptions/p1').status,'IN_PROGRESS');
+  assert.equal(records.has('chronicleInscriptions/p2'),false,'another Retainer is untouched');
 });
 
 test('completion is one-time, deterministic, immutable and idempotent; it grants nothing else',async()=>{
@@ -112,16 +112,16 @@ test('completion is one-time, deterministic, immutable and idempotent; it grants
   assert.equal(done.declaration.openingPassage,composeOpeningPassage('Aldric',full(0)));
   assert.ok(!('declared' in done.declaration),'declared leanings are never returned to the client');
   assert.ok(!/FIRST_POLE|SECOND_POLE|UNSETTLED|"leaning"|sourceDigest/.test(JSON.stringify(done)));
-  assert.equal(records.get('players/p1/chronicleInscription/current').declaration.declared.kind,'DECLARED');assert.equal(done.declaration.inscribedAtMs,Date.parse('2026-12-10T10:00:00Z'));
-  const stored=records.get('players/p1/chronicleInscription/current');
+  assert.equal(records.get('chronicleInscriptions/p1').declaration.declared.kind,'DECLARED');assert.equal(done.declaration.inscribedAtMs,Date.parse('2026-12-10T10:00:00Z'));
+  const stored=records.get('chronicleInscriptions/p1');
   assert.equal(stored.declaration.nameAtInscription,'Aldric');
   // Idempotent: completing again returns the stored inscription without rewriting; saving is refused.
   const again=await call(completeMyFirstInscription,{expectedRevision:rev});
-  assert.deepEqual(again,done);assert.equal(records.get('players/p1/chronicleInscription/current'),stored);
+  assert.deepEqual(again,done);assert.equal(records.get('chronicleInscriptions/p1'),stored);
   await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'draw',answerId:'FELLOWSHIP',expectedRevision:7}),e=>e.code==='failed-precondition');
   // The declaration touches no progression, rating, Personality or eligibility state anywhere.
   const written=[...records.keys()].filter(k=>k.includes('p1')&&!k.startsWith('authLinks'));
-  assert.deepEqual(written.sort(),['players/p1','players/p1/chronicleInscription/current']);
+  assert.deepEqual(written.sort(),['chronicleInscriptions/p1','players/p1']);
   assert.equal(records.get('players/p1').steamName,'Aldric');assert.deepEqual(Object.keys(records.get('players/p1')).sort(),['membershipStatus','steamName']);
   assert.equal(done.version,FIRST_INSCRIPTION_VERSION);
 });
@@ -131,6 +131,27 @@ test('an existing member without an inscription starts from NOT_STARTED; nothing
   records.set('players/p1/stats/career',{battles:12});
   const state=await call(readMyFirstInscription,{});
   assert.equal(state.status,'NOT_STARTED');assert.equal(state.declaration,null);
-  assert.equal(records.has('players/p1/chronicleInscription/current'),false,'reading never invents an admission answer');
+  assert.equal(records.has('chronicleInscriptions/p1'),false,'reading never invents an admission answer');
   assert.deepEqual(records.get('players/p1/stats/career'),{battles:12},'existing gameplay history is preserved');
+});
+
+test('the book lock is inert when the gate is off, locks every Chronicle read until completion, and the Leaf shows only passage and date',async()=>{
+  const {call,records,db,actor}=await context();
+  const {assertBookUnlocked,readInscriptionLeaf}=await import('../lib/queries/firstInscriptionService.js');
+  const {readMyPrivateChronicle}=await import('../lib/queries/getMyPrivateChronicle.js');
+  await assertBookUnlocked({db,actor,env:{}});assert.equal(await readInscriptionLeaf({db,actor,env:{}}),null,'gate off: no change');
+  await assert.rejects(assertBookUnlocked({db,actor,env}),e=>e.code==='failed-precondition'&&e.message==='FIRST_INSCRIPTION_REQUIRED');
+  const gated={...env,AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_HISTORY:'battle-v1',GCLOUD_PROJECT:'demo-aof-native-player',FUNCTIONS_EMULATOR:'true'};
+  await assert.rejects(readMyPrivateChronicle({db,actor,request:{},env:gated,readFactual:async()=>{throw new Error('must not read history while locked')}}),
+    e=>e.message==='FIRST_INSCRIPTION_REQUIRED');
+  let rev=0;
+  for(const id of FIRST_INSCRIPTION_PROMPT_IDS)rev=(await call(saveMyFirstInscriptionAnswer,{promptId:id,answerId:pick(id,0),expectedRevision:rev})).revision;
+  await assert.rejects(assertBookUnlocked({db,actor,env}),e=>e.message==='FIRST_INSCRIPTION_REQUIRED','answers alone do not unlock');
+  await call(completeMyFirstInscription,{expectedRevision:rev});
+  await assertBookUnlocked({db,actor,env});
+  const {readInscriptionLeaf:leaf}=await import('../lib/queries/firstInscriptionService.js');
+  const projected=await leaf({db,actor,env});
+  assert.deepEqual(Object.keys(projected).sort(),['inscribedAtMs','openingPassage']);
+  assert.ok(!JSON.stringify(projected).match(/leaning|POLE|UNSETTLED|"answers"|sourceDigest/));
+  assert.equal(records.get('chronicleInscriptions/p1').status,'COMPLETED');
 });

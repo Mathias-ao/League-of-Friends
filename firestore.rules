@@ -75,9 +75,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // First Inscription answers and declared leanings are server-only: no client or administrator read.
+    match /chronicleInscriptions/{document=**} {
+      allow read, write: if false;
+    }
+
     // Rules combine with OR; keep Events on the narrower grant above.
     match /{collectionName}/{document=**} {
-      allow read: if collectionName != 'authLinks' && collectionName != 'events' && collectionName != 'battleReckonings' && isAdmin();
+      allow read: if collectionName != 'authLinks' && collectionName != 'events' && collectionName != 'battleReckonings' && collectionName != 'chronicleInscriptions' && isAdmin();
       allow write: if false;
     }
   }
