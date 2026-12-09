@@ -66,7 +66,7 @@ export const bind=(inputs,opportunity=()=>true,owner='p1')=>
   bindRecordingCompetition({owner,inputs,calibration:approved(),opportunity});
 export const ts=n=>({toMillis:()=>n});
 /** Current authoritative world: per Event an approved plan with ordered Battle slots (legacy schedule order). */
-export function world(inputs,{official=false}={}){
+export function world(inputs,{official=false,format}={}){
   const byBattle=new Map(),events=new Map();
   for(const r of inputs){
     const s=r.source,list=byBattle.get(s.battleId)??[];list.push(s);byBattle.set(s.battleId,list);
@@ -78,7 +78,7 @@ export function world(inputs,{official=false}={}){
       game:{gameNumber:k+1,gameId:source.gameId}}))}));
   const occurrenceBattles=[...byBattle].map(([battleId,items])=>{
     const eventId=items[0].eventId,order=events.get(eventId);
-    return {battleId,match:{eventId,seasonId:items[0].seasonId,sourceMatchPlanId:'plan-'+eventId,matchNumber:order.indexOf(battleId)+1},
+    return {battleId,match:{...(format?{format}:{}),eventId,seasonId:items[0].seasonId,sourceMatchPlanId:'plan-'+eventId,matchNumber:order.indexOf(battleId)+1},
       event:{seasonId:items[0].seasonId,startsAt:ts(1000*(eventIds.indexOf(eventId)+1)),approvedMatchPlanId:'plan-'+eventId,
         matchPlanStatus:'APPROVED',officialMatchIds:order,warmupMatchIds:[]},
       planId:'plan-'+eventId,plan:{status:'APPROVED',officialMatchIds:order,matches:order.map(()=>({}))},

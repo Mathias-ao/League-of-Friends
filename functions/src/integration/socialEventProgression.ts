@@ -112,19 +112,39 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
         [subject.track==='BOND'?'B3':'R1',e.battleId,subject.fromPlayerId,subject.toPlayerId]);
       effectBuckets.set(bucket,[...(effectBuckets.get(bucket)??[]),row]);
     }
-    // Nothing in the source links an Event deed to a specific recorded episode
-    // (spec 10 s22 leaves the overlap binding open), so no contributionKey is
-    // ever aliased. Where an Event deed already exists for the same Battle and
-    // directed pair, opponent or beneficiary, those recorded claims fail closed as
-    // EVENT_OVERLAP_UNRESOLVED and the Event deed is credited exactly as #308.
-    const hasEventDeed=(bucket:string)=>{
+    // No Event deed carries a recorded-episode identity (spec 10 s22), so independence is
+    // established per Event deed kind by what that deed attests, never assumed, and anything
+    // not demonstrably independent fails closed as EVENT_OVERLAP_UNRESOLVED (the Event deed
+    // is always credited exactly as #308):
+    //  - R1 challenge/acceptance attests a deliberate contest choice, not battlefield
+    //    conduct: a recorded R2 (own source-bound conduct) is independent of it.
+    //  - B3/CH2 Mercenary service attests an agreed service. Recorded B1/CH1 protection
+    //    (its own threat-linked third-party assistance) is independent only in a team
+    //    Battle of at least three players: the 1v1 Mercenary Battle has no third party,
+    //    so there the recorded claims stay withheld.
+    //  - R3 Reckoning attribution, G1 (same-track Gallantry, spec 09 s12.4) and anything
+    //    else cannot be shown independent of a recorded claim without a source-bound link.
+    const teamBattle=(battleId:string)=>{
+      const format=current.occurrenceBattles.find(b=>b.battleId===battleId)?.match?.format;
+      return ['TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR'].includes(format);
+    };
+    const eventKinds=(bucket:string)=>{
       const [kind,battleId,a,b]=JSON.parse(bucket) as string[];
       const career=kind==='G1'||kind==='CH2'||kind==='C1';
-      return contributions.some(c=>c.battleId===battleId&&(career?
-        c.ruleId===kind&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b));
+      return contributions.filter(c=>c.battleId===battleId&&(career?
+        c.ruleId===kind&&c.targetPlayerId===a:c.actorPlayerId===a&&c.targetPlayerId===b))
+        .map(c=>(JSON.parse(c.contributionKey) as string[])[1]);
+    };
+    const independentOfEvent=(bucket:string)=>{
+      const kinds=eventKinds(bucket);
+      if(!kinds.length)return true;
+      const [kind,battleId]=JSON.parse(bucket) as string[];
+      if(kind==='R1')return kinds.every(k=>k==='CHALLENGE_INITIATIVE'||k==='VOLUNTARY_ACCEPTANCE');
+      if(kind==='B3'||kind==='CH2')return kinds.every(k=>k==='MERCENARY_ASSISTANCE')&&teamBattle(battleId);
+      return false;
     };
     for(const [bucket,items] of effectBuckets){
-      if(hasEventDeed(bucket)){
+      if(!independentOfEvent(bucket)){
         for(const row of items)withheld.push({battleId:row.effect.battleId,gameId:row.effect.gameId,
           claimId:row.effect.claim.claimId,track:row.effect.claim.subject.track as RecordingTrack,
           reason:'EVENT_OVERLAP_UNRESOLVED'});

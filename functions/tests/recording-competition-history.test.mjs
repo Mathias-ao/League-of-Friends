@@ -69,38 +69,43 @@ const gallantryDeed=(battle,event,band=1)=>({...initiative(battle,event,1),galla
 const projections=r=>r.flatMap(g=>g.history.projections);
 const withheldReasons=r=>r.flatMap(g=>g.withheldRecording.map(w=>[w.battleId,w.reason]));
 
-// Nothing in the source links an Event deed to one recorded episode (spec 10 s22 is
-// unresolved), so overlap fails closed: the Event deed is credited exactly as #308 and
-// the recorded claims of that Battle and directed pair are withheld, never aliased.
-test('Event deed and recording in the same Battle: Event credit is exactly the Event-only result',()=>{
+// No Event deed carries a recorded-episode identity (spec 10 s22), so independence is shown per
+// Event deed kind by what it attests, and anything not demonstrably independent fails closed:
+// the Event deed is always credited exactly as #308.
+test('R3 Reckoning attribution and a recording in the same Battle: Event credit unchanged, recording withheld',()=>{
   const row=bound(1,{battle:'b1',event:'e1'});
-  for(const deed of [initiative('b1','e1',1),initiative('b1','e1',0.5),elimination('b1','e1')]){
-    const eventOnly=project([row],{official:true,deeds:[deed],current:world([row],{official:true}),opportunity:()=>false});
-    const both=project([row],{official:true,deeds:[deed]});
-    assert.deepEqual(projections(both),projections(eventOnly),deed.kind+' credit is unchanged by an overlapping recording');
-    assert.deepEqual(withheldReasons(both),[['b1','EVENT_OVERLAP_UNRESOLVED']]);
-  }
-  // The reviewer's probe: elimination (R3, 0.5) keeps its full Event credit.
-  const e=directed(project([row],{official:true,deeds:[elimination('b1','e1')]}),'p1','p2');
+  const deed=elimination('b1','e1');
+  const eventOnly=project([row],{official:true,deeds:[deed],current:world([row],{official:true}),opportunity:()=>false});
+  const both=project([row],{official:true,deeds:[deed]});
+  assert.deepEqual(projections(both),projections(eventOnly),'Reckoning credit is unchanged by an overlapping recording');
+  assert.deepEqual(withheldReasons(both),[['b1','EVENT_OVERLAP_UNRESOLVED']]);
+  const e=directed(both,'p1','p2');
   assert.equal(e.currentStage,0);assert.equal(e.upBank,0.5);
-});
-
-test('one Event deed with N recordings never changes the Event-only result; other Battles still credit',()=>{
   const rows=[1,2,3].map(i=>bound(i,{battle:'b1',event:'e1'}));
-  const deed=initiative('b1','e1',1);
-  const eventOnly=project(rows,{official:true,deeds:[deed],opportunity:()=>false});
   const many=project(rows,{official:true,deeds:[deed]});
   assert.deepEqual(projections(many),projections(eventOnly));
   assert.equal(withheldReasons(many).length,3);
-  // The Event deed matching a later (not earliest) episode behaves identically: no episode is picked.
-  const reversed=project([...rows].reverse(),{official:true,deeds:[deed]});
-  assert.deepEqual(projections(reversed),projections(eventOnly));
-  // A recording in a different Battle has no Event deed and credits independently.
-  const other=bound(4,{battle:'b2',event:'e1'});
-  const mixed=project([...rows,other],{official:true,deeds:[deed]});
-  const credited=directed(mixed,'p1','p2'),base=directed(eventOnly,'p1','p2');
-  assert.ok(credited.currentStage*100+credited.upBank>base.currentStage*100+base.upBank,'independent Battle adds credit');
-  assert.deepEqual(withheldReasons(mixed).map(w=>w[0]).sort(),['b1','b1','b1']);
+  assert.deepEqual(projections(project([...rows].reverse(),{official:true,deeds:[deed]})),projections(eventOnly));
+});
+
+test('R1 deliberate contest and independently qualified R2 conduct both contribute under the shared caps',()=>{
+  const row=bound(1,{battle:'b1',event:'e1'});
+  for(const deed of [initiative('b1','e1',1),initiative('b1','e1',0.5)]){
+    const eventOnly=project([row],{official:true,deeds:[deed],opportunity:()=>false});
+    const both=project([row],{official:true,deeds:[deed]});
+    assert.deepEqual(withheldReasons(both),[],deed.kind+': the recorded claim is not withheld');
+    const base=directed(eventOnly,'p1','p2'),next=directed(both,'p1','p2');
+    assert.ok(next.currentStage*100+next.upBank>base.currentStage*100+base.upBank,'recorded conduct adds its own credit');
+    // Event credit is exactly the Event-only result when the recording is removed again.
+    assert.deepEqual(projections(project([],{official:true,deeds:[deed],current:world([row],{official:true})})),projections(eventOnly));
+  }
+  // The Event and Battle allowances still cap the combined credit.
+  const units=r=>{const x=directed(r,'p1','p2');return x.currentStage*100+x.upBank;};
+  const withN=n=>project(Array.from({length:n},(_,i)=>bound(i+1,{battle:'b1',event:'e1'})),{official:true,deeds:[initiative('b1','e1',1)]});
+  assert.ok(units(withN(2))>units(withN(1)),'a second distinct recorded episode still adds credit');
+  assert.equal(units(withN(3)),units(withN(2)),'the shared Battle/Event allowance caps the combined credit');
+  assert.equal(units(withN(6)),units(withN(2)));
+  assert.deepEqual(withheldReasons(withN(6)),[]);
 });
 
 test('Gallantry G1 Event deed and G2 recording overlap fail closed in both orders',()=>{
@@ -243,17 +248,27 @@ test('correction, withdrawal and replacement rebuild Bond and Chivalry without s
   assert.equal(career(project(inputs,{current}),'CHIVALRY').careerUnits,1,'restoring the source restores exactly one credit');
 });
 
-test('Mercenary Event service and recorded protection of the same Battle fail closed; Event credit is unchanged',()=>{
+test('Mercenary service and recorded protection: coexist only in a team Battle; 1v1 or unknown format fails closed',()=>{
   const row=bound(1,{battle:'b1',event:'e1',protective:true});
   const deed=mercenary('b1','e1');
   const eventOnly=project([row],{official:true,deeds:[deed],opportunity:()=>false});
   assert.equal(directed(eventOnly,'p1','p2','BOND').currentStage,1,'the Mercenary Event deed credits Bond on its own');
   assert.equal(career(eventOnly,'CHIVALRY').careerUnits,1);
-  const both=project([row],{official:true,deeds:[deed]});
   const strip=r=>only(r,'BOND').concat(only(r,'CHIVALRY'));
-  assert.deepEqual(strip(both),strip(eventOnly));
-  assert.deepEqual(both.flatMap(g=>g.withheldRecording).filter(w=>w.track==='BOND'||w.track==='CHIVALRY')
-    .map(w=>w.reason),['EVENT_OVERLAP_UNRESOLVED','EVENT_OVERLAP_UNRESOLVED']);
+  const failedClosed=r=>r.flatMap(g=>g.withheldRecording).filter(w=>w.track==='BOND'||w.track==='CHIVALRY').map(w=>w.reason);
+  for(const format of [undefined,'ONE_V_ONE','FFA']){
+    const both=project([row],{official:true,deeds:[deed],current:world([row],{official:true,format})});
+    assert.deepEqual(strip(both),strip(eventOnly),String(format)+': Event credit unchanged');
+    assert.deepEqual(failedClosed(both),['EVENT_OVERLAP_UNRESOLVED','EVENT_OVERLAP_UNRESOLVED'],String(format)+': fails closed');
+  }
+  // Team Battle: the independently qualified, threat-linked recorded protection adds its own credit.
+  for(const format of ['TWO_V_TWO','FOUR_V_FOUR']){
+    const both=project([row],{official:true,deeds:[deed],current:world([row],{official:true,format})});
+    assert.deepEqual(failedClosed(both),[],format+': not withheld');
+    assert.ok(career(both,'CHIVALRY').careerUnits>career(eventOnly,'CHIVALRY').careerUnits);
+    const b=directed(both,'p1','p2','BOND'),e=directed(eventOnly,'p1','p2','BOND');
+    assert.ok(b.currentStage*100+b.upBank>e.currentStage*100+e.upBank);
+  }
   // Another Battle, or the reverse helper direction, has no Event deed and credits independently.
   const elsewhere=bound(2,{battle:'b2',event:'e1',protective:true});
   const mixed=project([row,elsewhere],{official:true,deeds:[deed]});
