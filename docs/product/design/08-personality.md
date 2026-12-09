@@ -37,7 +37,7 @@ The V1 objective is a credible, enjoyable and practical system, not theoreticall
 | Reputation | Recognition arising from qualifying deeds and conduct |
 | Relationships | Meaningful history between individual Retainers |
 | Chronicle | Authored historical interpretation of genuine gameplay |
-| Achievements | Earned distinctions, honours and trophies |
+| Recognition | Independently earned Distinctions, High Distinctions, trophies and epithets |
 | Statistics | Measured gameplay evidence |
 | Power Rating | Competitive strength |
 | Gold | Economic rewards and purchasing power |
@@ -45,7 +45,7 @@ The V1 objective is a credible, enjoyable and practical system, not theoreticall
 
 Personality and identity progression may reuse Statistics evidence shared with other systems, but qualification and interpretation remain independent.
 
-Personality does not derive directly from victory, Power Rating, Season Points, Gold, Reputation, Relationships or Achievements.
+Personality does not derive directly from victory, Power Rating, Season Points, Gold, Reputation, Relationships or recognition.
 
 ### Superseded designs
 
@@ -505,7 +505,7 @@ Personality does not decay simply because a Retainer stops playing.
 
 Preserve the existing minimum technical presentation gate of three accepted original Games and three complete canonical Battles, with at least two comparable Battles per numerical dimension.
 
-These maturity bands describe evidence quantity, not achievement levels or statistical certainty.
+These maturity bands describe evidence quantity, not Distinction ranks or statistical certainty.
 
 ### 10.4 Tendency bands
 
@@ -961,7 +961,7 @@ Avoid generic fantasy, conventional esports styling and unnecessary cosmetic com
 
 Personal equipment is deferred.
 
-Distinctions, honours and trophies remain within Achievements.
+Distinctions, High Distinctions, trophies and epithets remain within the separate recognition collection under [14 — Recognition](14-achievements-awards-honours.md).
 
 ---
 
@@ -1151,7 +1151,7 @@ Historical identities remain available while recent affinities evolve.
 
 Earned portraits become available naturally before the War Room opens. The deeper Personality remains beneath the veil until authorized revelation.
 
-Reputation, Relationships, Chronicle and Achievements retain their distinct purposes.
+Reputation, Relationships, Chronicle and recognition retain their distinct purposes.
 
 The result should be an atmospheric, recognisable and evolving personal identity within Age of Friends.
 
