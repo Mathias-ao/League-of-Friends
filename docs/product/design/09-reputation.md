@@ -134,7 +134,7 @@ Recorded commands do not independently establish completed construction, success
 
 Ordinary Reputation may qualify through reviewed bounded inference. Proof of successful execution is not universally required when the deed concerns meaningful attempted conduct.
 
-Confirmed Commendations and exceptional proof-bound mechanics retain their existing stronger evidence requirements. Do not silently relax strict Treachery, Forward Castle or other independently proof-gated recognitions.
+Confirmed recognitions and exceptional proof-bound mechanics retain their existing stronger evidence requirements. Do not silently relax strict Treachery, Forward Castle or other independently proof-gated recognitions.
 
 ### 5.4 Shared deed evidence
 
@@ -723,7 +723,7 @@ The Relationship system retains its own progression, directionality, context, ca
 
 Qualified War Room gameplay can contribute eligible deeds under the same career-track rules. One standalone challenge counts as one equivalent Event occasion wherever an allowance applies. A series does not create multiple Battle or allowance occasions. Use the shared versioned Balance & Customisation configuration without altering evidence admission or revelation.
 
-Initial V1 Reputation does not automatically grant competitive advantages, military handicaps, Gold bonuses, Season Points, access restrictions, challenge eligibility, trophies or formal Distinctions.
+Initial V1 Reputation does not automatically grant competitive advantages, military handicaps, Gold bonuses, Season Points, access restrictions, challenge eligibility, trophies or formal recognition.
 
 Future Reputation-qualified opportunities require explicit approval through the War Room design.
 
