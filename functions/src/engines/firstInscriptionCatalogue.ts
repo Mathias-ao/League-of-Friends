@@ -3,7 +3,7 @@
  * declared-Personality mapping lives only in firstInscription.ts (server). Pure: no storage, authority or Personality input.
  * An uncertain answer is never a midpoint, and nothing here grants progression, rating, Reputation,
  * Relationship, tradition, honour, Gold, Season Points or War Room eligibility. */
-export const FIRST_INSCRIPTION_VERSION='AOF_FIRST_INSCRIPTION_V1';
+export const FIRST_INSCRIPTION_VERSION='AOF_FIRST_INSCRIPTION_V2';
 
 export type PromptId='priorities'|'beyondSettlements'|'forces'|'domain'|'acquaintance'|'draw';
 interface AnswerDef{readonly id:string;readonly label:string;readonly phrase:string;readonly uncertain?:boolean}
@@ -18,30 +18,30 @@ export const FIRST_INSCRIPTION_PROMPTS:readonly PromptDef[]=Object.freeze([
     {id:'DEPENDS_ON_CIRCUMSTANCES',label:'It depends on circumstances',phrase:'priorities',uncertain:true}]},
   {id:'beyondSettlements',text:'When opportunity presents itself beyond your settlements, how do you proceed?',answers:[
     {id:'SECURE_EXISTING_HOLDINGS',label:'Secure existing holdings',phrase:'secure settlements'},
-    {id:'ADVANCE_ON_FAVOURABLE_OPPORTUNITY',label:'Advance on favourable opportunity',phrase:'advancing upon favourable opportunity'},
-    {id:'EARLY_DARING_COMMITMENT',label:'Commit early and boldly',phrase:'early and daring commitment'},
+    {id:'ADVANCE_ON_FAVOURABLE_OPPORTUNITY',label:'Wait for a good opening, then advance',phrase:'advancing upon favourable opportunity'},
+    {id:'EARLY_DARING_COMMITMENT',label:'Strike out early and accept the risk',phrase:'early and daring commitment'},
     {id:'NO_SETTLED_APPROACH',label:'No settled approach',phrase:'the pursuit of opportunity',uncertain:true}]},
   {id:'forces',text:'When choosing your forces, what appeals to you most?',answers:[
-    {id:'FAMILIAR_PROVEN_ARMIES',label:'Familiar, proven armies',phrase:'familiar armies'},
-    {id:'ADAPT_FAMILIAR_FOUNDATION',label:'Adapt a familiar foundation',phrase:'adapting familiar armies'},
-    {id:'EXPERIMENT',label:'Experiment with armies and strategies',phrase:'experimenting with new armies and strategies'},
+    {id:'FAMILIAR_PROVEN_ARMIES',label:'Rely on armies I know well',phrase:'familiar armies'},
+    {id:'ADAPT_FAMILIAR_FOUNDATION',label:'Keep a trusted core and vary the rest',phrase:'adapting familiar armies'},
+    {id:'EXPERIMENT',label:'Try new armies and untested strategies',phrase:'experimenting with new armies and strategies'},
     {id:'NO_PARTICULAR_PREFERENCE',label:'No particular preference',phrase:'the choice of forces',uncertain:true}]},
   {id:'domain',text:'How do you prefer to establish your domain?',answers:[
-    {id:'CONCENTRATED_HEARTLAND',label:'A concentrated, defensible heartland',phrase:'a concentrated heartland'},
-    {id:'GRADUAL_EXPANSION',label:'Gradual expansion',phrase:'gradual expansion'},
-    {id:'DISTRIBUTED_SETTLEMENTS',label:'Distributed settlements and new resources',phrase:'distributed settlements'},
+    {id:'CONCENTRATED_HEARTLAND',label:'Hold one compact, defensible heartland',phrase:'a concentrated heartland'},
+    {id:'GRADUAL_EXPANSION',label:'Spread outward from home, step by step',phrase:'gradual expansion'},
+    {id:'DISTRIBUTED_SETTLEMENTS',label:'Scatter settlements widely to claim new resources',phrase:'distributed settlements'},
     {id:'DEPENDS_ON_BATTLEFIELD',label:'It depends on the battlefield',phrase:'the founding of a domain',uncertain:true}]},
   {id:'acquaintance',text:'How acquainted are you with the art of war?',answers:[
-    {id:'STILL_LEARNING',label:'Still learning',phrase:'still learning'},
-    {id:'EXPERIENCED_BUT_LEARNING',label:'Experienced but learning',phrase:'experienced yet still learning'},
-    {id:'EXPERIENCED_COMMANDER',label:'An experienced commander',phrase:'an experienced commander'},
+    {id:'STILL_LEARNING',label:'A newcomer, still learning',phrase:'still learning'},
+    {id:'EXPERIENCED_BUT_LEARNING',label:'Seasoned, but not yet a master',phrase:'experienced yet still learning'},
+    {id:'EXPERIENCED_COMMANDER',label:'A veteran, confident in command',phrase:'an experienced commander'},
     {id:'LET_DEEDS_ANSWER',label:'Let deeds answer',phrase:'content to let deeds answer',uncertain:true}]},
   {id:'draw',text:'What draws you most to the field?',answers:[
     {id:'PROSPEROUS_DOMAIN',label:'A prosperous domain',phrase:'a prosperous domain'},
     {id:'WORTHY_OPPOSITION',label:'Worthy opposition',phrase:'worthy opposition'},
-    {id:'FELLOWSHIP',label:'Fellowship',phrase:'fellowship'},
+    {id:'FELLOWSHIP',label:'The bond between comrades-in-arms',phrase:'fellowship'},
     {id:'UNUSUAL_ENCOUNTERS',label:'Unusual encounters',phrase:'unusual encounters'},
-    {id:'ENJOYMENT_AMONG_FRIENDS',label:'Enjoyment among friends',phrase:'the enjoyment of friends'},
+    {id:'ENJOYMENT_AMONG_FRIENDS',label:'A merry time with friends, win or lose',phrase:'the enjoyment of friends'},
     {id:'NO_SETTLED_PREFERENCE',label:'No settled preference',phrase:'the field',uncertain:true}]}]);
 
 export type Answers=Partial<Record<PromptId,string>>;
