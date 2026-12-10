@@ -19,12 +19,33 @@ import '../../src/stone-shell.css';
 import '../../src/stone-content.css';
 import '../../src/player-profile-refinement.css';
 import '../../src/relationship-chronicle.css';
+import '../../src/first-inscription.css';
+import '../../src/personal-leaf.css';
 import '../../src/ruby-scrollbar.css';
 import {data,retainerByKey,visibleTo,type RevelationState,type Visible} from './model';
 import {RevelationPanel,Provenance as ProvenanceNote} from './RevelationPanel';
 import './silver-march.css';
+import {composeOpeningPassage,firstInscriptionCatalogue,type Answers} from '../../../functions/src/engines/firstInscriptionCatalogue';
+import type {PlayerChronicleResponse} from '../../src/domain/league';
 
 const params=new URLSearchParams(location.search);
+
+/** Presentation-only Personal Leaf material. */
+const DATES=[Date.UTC(2026,2,14),Date.UTC(2026,4,9),Date.UTC(2026,8,5),Date.UTC(2026,10,21)];
+const RECORDS:Record<string,{code:string;value:number;unit:string}[]>={A:[{code:'FASTEST_CASTLE_AGE',value:1012,unit:'seconds'},
+  {code:'MOST_RELICS',value:5,unit:'relics'},{code:'LONGEST_DEFENCE',value:2710,unit:'seconds'},{code:'MOST_UNITS_TRAINED',value:412,unit:'units'}],
+  B:[{code:'FASTEST_FEUDAL_AGE',value:598,unit:'seconds'}]};
+function openingPage(name:string,seed:number){
+  const answers=Object.fromEntries(firstInscriptionCatalogue().map((prompt,i)=>[prompt.id,prompt.answers[(seed+i)%prompt.answers.length].id])) as Answers;
+  return {openingPassage:composeOpeningPassage(name,answers),inscribedAtMs:Date.UTC(2026,2,1)};
+}
+function chronicleOf(key:string,playerId:string,name:string):PlayerChronicleResponse{
+  const written=data.chronicles[key] as PlayerChronicleResponse|undefined;
+  const empty={success:true as const,status:'AVAILABLE' as const,names:{[playerId]:name},
+    chronicle:{modelVersion:'AOF_PLAYER_CHRONICLE_V2',ownerPlayerId:playerId,status:'AVAILABLE' as const,pages:[]},
+    coverage:{completedBattles:0,readableAcceptedGames:0,excludedGames:0,opportunityCompleteness:'UNKNOWN'}} as unknown as PlayerChronicleResponse;
+  return structuredClone(written??empty);
+}
 
 async function build(visible:Visible){
   const base=new PreviewLeagueRepository();
@@ -34,19 +55,23 @@ async function build(visible:Visible){
     role:r.playerId==='silver-aldric'?'ADMIN':'PLAYER',currentPowerRating:r.rating,provisionalRating:r.playerId==='silver-hugh',leaguePoints:0,wins:0,losses:0});
   const players=data.retainers.map(record);
   const viewer=players.find(p=>p.playerId===visible.playerId)!;
-  const mine:LeagueSnapshot={...snapshot,viewer,players,emperor:players[0],standings:[],events:[],matches:[]};
+  const mine:LeagueSnapshot={...snapshot,viewer,players,emperor:players[0],standings:[],matches:[],
+    events:data.events.map(event=>({...snapshot.events[0],...event,status:'COMPLETED'}))};
   let selected=visible.selectedIdentityId;
   const history=():LivingHistory=>({version:'AOF_LIVING_HISTORY_PLAYER_V1',ownerPlayerId:visible.playerId,selectedIdentityId:selected,
     identities:visible.identities,
     personality:visible.revealed?{status:'REVEALED',sliders:visible.sliders as never}:{status:'VEILED'}});
   const repository=Object.assign(base,{
     load:async()=>structuredClone(mine),
+    playerChronicle:async()=>chronicleOf(visible.key,visible.playerId,viewer.steamName),
+    firstInscription:async()=>({declaration:openingPage(viewer.steamName,visible.key.charCodeAt(0))}),
+    setShowcasedRecords:async(codes:string[])=>({codes}),
     currentAuthUid:()=>'silver-march-'+visible.playerId,
     myLivingHistory:async()=>history(),
     selectEarnedIdentity:async(id:string)=>{if(visible.identities.some(i=>i.id===id))selected=id;return history();}});
-  const profile:PlayerProfile={player:viewer,lifetime:{competition:null,recordsHeld:[]},
+  const profile:PlayerProfile={player:viewer,lifetime:{competition:null,recordsHeld:RECORDS[visible.key]??[]},chronicleShowcase:{selectedRecords:[]},
     activeSeason:{leaguePoints:0,competition:{matchesPlayed:visible.career.battles,matchesWon:0,matchesLost:0},recordsHeld:[]},
-    achievements:visible.achievements,opponents:[],teammates:[]};
+    achievements:visible.achievements.map((award,i)=>({...award,firstAwardedAt:new Date(DATES[i%DATES.length]).toISOString()})),opponents:[],teammates:[]};
   return {repository,snapshot:mine,profile};
 }
 

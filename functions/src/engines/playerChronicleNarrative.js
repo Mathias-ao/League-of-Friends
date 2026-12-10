@@ -110,7 +110,7 @@ function episodeSentence(beat){
         : 'In the same engagement, '+beat.actorName+' and '+beat.targetName+' both took part against the same opponent. Whether by design or circumstance, the page does not say.';
     case 'MATERIAL_AID_ORDER': {
       const amount=resources(beat);
-      return beat.actorName+' put'+(amount?' '+amount:'')+' into an aid order for '+beat.targetName+'. The command is in the ledger; delivery itself is not claimed.';
+      return beat.actorName+(amount?' put '+amount+' into':' gave')+' an aid order for '+beat.targetName+'. The command is in the ledger; delivery itself is not claimed.';
     }
     case 'OFFENSIVE_ATTEMPT_AFTER_WITHDRAWAL': {
       const timing=beat.association==='IMMEDIATE'?'Soon after':'Later';

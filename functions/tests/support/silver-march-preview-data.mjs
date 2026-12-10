@@ -11,6 +11,7 @@
 import {bound,bind,world} from './recording-history-fixture.mjs';
 import {projectSocialEventProgression} from '../../lib/integration/socialEventProgression.js';
 import {projectLivingHistoryView} from '../../lib/integration/livingHistoryView.js';
+import {silverMarchChronicles,SILVER_MARCH_EVENTS} from './silver-march-chronicle.mjs';
 
 export const SILVER_MARCH_PREVIEW_VERSION='AOF_SILVER_MARCH_PREVIEW_1';
 const MAX=8;
@@ -81,6 +82,8 @@ export function buildSilverMarchPreviewData(){
     provenanceKinds:{REAL_EVALUATOR_SYNTHETIC_HISTORY:'Accepted evaluator over disclosed synthetic post-binding history; proves semantics, not genuine source admission',
       PRESENTATION_ONLY:'Hand-authored fictional fixture; no evaluator produced it'},
     noGenuineParticipantsRelabelled:true,
+    events:Object.entries(SILVER_MARCH_EVENTS).map(([eventId,event])=>({eventId,title:event.title})),
+    chronicles:silverMarchChronicles(ids,Object.fromEntries(people.map(([key,name])=>[ids[key],name]))),
     retainers:people.map(([key,name,rating,gold,career,careerName,battles])=>{
       const s=spec[key],e=s.eval?evaluated(s.eval):null;
       return {key,playerId:ids[key],name,rating,gold,career:{id:career,name:careerName,battles},

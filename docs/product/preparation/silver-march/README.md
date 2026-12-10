@@ -13,6 +13,10 @@ Open `http://127.0.0.1:5191/tests/silver-march-preview.html?retainer=E&state=pre
 
 Regenerate the data (needs `npm run build --prefix functions`): `node functions/tests/support/write-silver-march-data.mjs`. A test fails if the committed `web/tests/silver-march/data.generated.json` differs from the accepted evaluator's output.
 
+## Walking through the Chronicle
+
+Open **Chronicle** on the profile. The three books to compare: **Hugh** (`retainer=H`, new: Personal Leaf with the First Inscription, every other leaf unwritten), **Baldwin** (`B`, developing: three Battles against Cedric, ending in a first answer to a run of losses) and **Aldric** (`A`, mature: a long contest with Duncan, fellowship with Edmund, and one grave turn with Geoffrey). The books are the same before and after the Grand Opening. Their Battles are hand-authored; the accounts are written by the accepted writer with no social history. Opening passages, honour dates and records are presentation-only. Reflective invitations are not demonstrated here.
+
 ## What is real, synthetic and presentation-only
 
 | Section | Provenance |

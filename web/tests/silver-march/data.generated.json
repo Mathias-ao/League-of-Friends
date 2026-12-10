@@ -5,6 +5,535 @@
   "PRESENTATION_ONLY": "Hand-authored fictional fixture; no evaluator produced it"
  },
  "noGenuineParticipantsRelabelled": true,
+ "events": [
+  {
+   "eventId": "sm-thaw",
+   "title": "The Thaw Muster"
+  },
+  {
+   "eventId": "sm-fords",
+   "title": "The Contest of the Fords"
+  },
+  {
+   "eventId": "sm-harvest",
+   "title": "The Harvest War"
+  },
+  {
+   "eventId": "sm-frost",
+   "title": "The Frost Reckoning"
+  }
+ ],
+ "chronicles": {
+  "A": {
+   "success": true,
+   "status": "AVAILABLE",
+   "chronicle": {
+    "modelVersion": "AOF_PLAYER_CHRONICLE_V2",
+    "ownerPlayerId": "silver-aldric",
+    "status": "AVAILABLE",
+    "pages": [
+     {
+      "pairId": "silver-aldric|silver-duncan",
+      "counterpartPlayerId": "silver-duncan",
+      "entries": [
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-duncan:sm-a-01:exposure",
+        "sceneId": "1b47024b78aae0984e099ad6550b27bdd8aa3b23badaf92e515c96162406b278",
+        "sceneRevision": "524e9e251c1d95e83d4d515b9d7cb045f3d46b1c5e8f7ff57a91a0a2bae758bd",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-duncan"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-01",
+        "eventId": "sm-thaw",
+        "seasonId": "sm-season",
+        "playedAtMs": 1773450000000,
+        "rubric": "BATTLE LEDGER",
+        "title": "First recorded Battle",
+        "paragraphs": [
+         "Their first recorded league Battle placed Emperor Aldric and Duncan on opposing sides, and the side of Duncan prevailed."
+        ],
+        "significance": "ORDINARY",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-duncan:sm-a-03:exposure",
+        "sceneId": "55be4dcdb3e2d7632f18e6038ac8111b3c7f58e35581455e790e0b942f751c91",
+        "sceneRevision": "b7cfa03ab635ae491dc40a09cd90f382073705821c59710fc4f84b1696d18c48",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-duncan"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-03",
+        "eventId": "sm-thaw",
+        "seasonId": "sm-season",
+        "playedAtMs": 1773457200000,
+        "rubric": "BATTLE LEDGER",
+        "title": "Recorded league Battle",
+        "paragraphs": [
+         "Emperor Aldric and Duncan appeared on opposing sides in a league Battle, and the side of Duncan prevailed."
+        ],
+        "significance": "ORDINARY",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-duncan:sm-a-04:exposure",
+        "sceneId": "d239fd0903dce2e035c423ec7ecaf985b8aee55897f8ae9841efb9c924afa8dd",
+        "sceneRevision": "c31dec332148af583d28655e9e89f5a3e63d5bd80b924e5990562448bef1564f",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-duncan"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-04",
+        "eventId": "sm-fords",
+        "seasonId": "sm-season",
+        "playedAtMs": 1778288400000,
+        "rubric": "FORTUNES OF CONTEST",
+        "title": "A run of victories",
+        "paragraphs": [
+         "In a league Battle, Emperor Aldric and Duncan stood beneath opposing banners, and the side of Duncan prevailed. The side of Duncan had now prevailed for a third successive recorded time against that of Emperor Aldric."
+        ],
+        "significance": "DEVELOPMENT",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-duncan:sm-a-06:exposure",
+        "sceneId": "13db5357327c27a64bff5fbb86687445a25e5475d0a8da9413676427b10b347b",
+        "sceneRevision": "809968343f09184ac2e52cd3fe1ac615fc8813c86aa0ca2f05a89fd7d276cb7e",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-aldric"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-06",
+        "eventId": "sm-fords",
+        "seasonId": "sm-season",
+        "playedAtMs": 1778295600000,
+        "rubric": "FORTUNES OF CONTEST",
+        "title": "A run of victories ended",
+        "paragraphs": [
+         "A league Battle set Emperor Aldric and Duncan on opposing sides, and the side of Emperor Aldric prevailed. With it, the side of Emperor Aldric ended a run of three successive victories for the side of Duncan in their recorded opposed Battles."
+        ],
+        "significance": "DEVELOPMENT",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-duncan:sm-a-08:exposure",
+        "sceneId": "85f2a626b6824b04d87168a521da9ace3cb149bdfdbb9186a15778613a83891f",
+        "sceneRevision": "f52f7486c4e3b8a85eeaa81dd68ff28f24032c702bfa46634cb7c85e918e38e2",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-aldric"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-08",
+        "eventId": "sm-harvest",
+        "seasonId": "sm-season",
+        "playedAtMs": 1788570000000,
+        "rubric": "BATTLE LEDGER",
+        "title": "Recorded league Battle",
+        "paragraphs": [
+         "In a league Battle, Emperor Aldric and Duncan stood beneath opposing banners, and the side of Emperor Aldric prevailed."
+        ],
+        "significance": "ORDINARY",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-duncan:sm-a-10:exposure",
+        "sceneId": "6d0320b1ed4c4a17ae5ac8086553c2bdeebc623614f8b194c718f444dfba6b6b",
+        "sceneRevision": "4c1221767b2c235be68f1877e4d966d5a4f8f62ea4f6022a3e51919995c99627",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-aldric"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-10",
+        "eventId": "sm-harvest",
+        "seasonId": "sm-season",
+        "playedAtMs": 1788577200000,
+        "rubric": "FORTUNES OF CONTEST",
+        "title": "A run of victories",
+        "paragraphs": [
+         "Emperor Aldric and Duncan appeared on opposing sides in a league Battle, and the side of Emperor Aldric prevailed. It was the third successive time the side of Emperor Aldric had prevailed in their recorded opposed Battles."
+        ],
+        "significance": "DEVELOPMENT",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-duncan:sm-a-12:exposure",
+        "sceneId": "bde8f3952dfb7a4fe2ea80d3e444af311e58ae9944c2bf1a76e98f9577136a05",
+        "sceneRevision": "a97ac94d3f46c7ceb2d84292befc0aa8a26eaa1f1703524aec94461ffe1890ef",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-duncan"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-12",
+        "eventId": "sm-frost",
+        "seasonId": "sm-season",
+        "playedAtMs": 1795222800000,
+        "rubric": "FORTUNES OF CONTEST",
+        "title": "A run of victories ended",
+        "paragraphs": [
+         "Emperor Aldric took the field in a league Battle with Duncan arrayed on the opposing side, and the side of Duncan prevailed. There a run of three successive victories for the side of Emperor Aldric over that of Duncan in their recorded contests came to its end."
+        ],
+        "significance": "DEVELOPMENT",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-duncan:sm-a-14:exposure",
+        "sceneId": "2ddb006037b503838208dd4c63505011ff9ca88ba19999d2ac9526f423ecd97b",
+        "sceneRevision": "ff50b6a0fce18265dd70a82782fd717c8d9c76b457db1983995162c2cae872d9",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-aldric"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-14",
+        "eventId": "sm-frost",
+        "seasonId": "sm-season",
+        "playedAtMs": 1795230000000,
+        "rubric": "BATTLE LEDGER",
+        "title": "Recorded league Battle",
+        "paragraphs": [
+         "Emperor Aldric and Duncan appeared on opposing sides in a league Battle, and the side of Emperor Aldric prevailed."
+        ],
+        "significance": "ORDINARY",
+        "alignment": "OPPOSED"
+       }
+      ]
+     },
+     {
+      "pairId": "silver-aldric|silver-edmund",
+      "counterpartPlayerId": "silver-edmund",
+      "entries": [
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-edmund:sm-a-02:exposure",
+        "sceneId": "f9033f9633ac71f192af2911fc7e756be2d2c8ea6452c00bfa5e10884b55fc86",
+        "sceneRevision": "99e0291335c8fc16d28ff847cdc89b6243053f586e4b4a30b61748542fc6e408",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-aldric",
+          "silver-edmund"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-02",
+        "eventId": "sm-thaw",
+        "seasonId": "sm-season",
+        "playedAtMs": 1773453600000,
+        "rubric": "BATTLE LEDGER",
+        "title": "First recorded Battle",
+        "paragraphs": [
+         "Their first recorded league Battle placed Emperor Aldric and Edmund on the same team, and their side prevailed."
+        ],
+        "significance": "ORDINARY",
+        "alignment": "TOGETHER"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-edmund:sm-a-05:sm-a-05aid",
+        "sceneId": "8272c9b69fc4bc42372dc525687ab3575fe71b20dbdc361c12c3145a6c09d3b9",
+        "sceneRevision": "523daa5e202391fe3065bc95cc075388132cdbae9ae69db1f1917c729a466eaf",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-aldric",
+          "silver-edmund"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-05",
+        "eventId": "sm-fords",
+        "seasonId": "sm-season",
+        "playedAtMs": 1778292000000,
+        "rubric": "MATERIAL AID",
+        "title": "Aid across the page",
+        "paragraphs": [
+         "Edmund put 500 food, 200 gold into an aid order for Emperor Aldric. The command is in the ledger; delivery itself is not claimed."
+        ],
+        "significance": "NOTEWORTHY",
+        "alignment": "TOGETHER"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-edmund:sm-a-09:sm-a-09def",
+        "sceneId": "7198fbbc0a735a9aec6e0f66769e7fae81b794ed29c6c77dc63aa26834d843da",
+        "sceneRevision": "91ffee2ed9a3f507eb3392a8b2f8a1ca55303c0498892769c02ec32dd4284879",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": []
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-09",
+        "eventId": "sm-harvest",
+        "seasonId": "sm-season",
+        "playedAtMs": 1788573600000,
+        "rubric": "SUPPORT RECORDED",
+        "title": "A hand in the defence",
+        "paragraphs": [
+         "When the fighting gathered around Edmund, Emperor Aldric joined the defensive episode beside them. Whether it changed the outcome is not written here."
+        ],
+        "significance": "NOTEWORTHY",
+        "alignment": "TOGETHER"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-edmund:sm-a-13:exposure",
+        "sceneId": "c1fdf35d48bd9938a459103c35e761720a803a368cb518b3e7df717654a30d5e",
+        "sceneRevision": "af348cce308e9930e4d3e3254d027ee64cfa302b96ec04d3183bebb478a21d59",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-aldric"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-13",
+        "eventId": "sm-frost",
+        "seasonId": "sm-season",
+        "playedAtMs": 1795226400000,
+        "rubric": "BATTLE LEDGER",
+        "title": "Recorded league Battle",
+        "paragraphs": [
+         "A league Battle set Emperor Aldric and Edmund on opposing sides, and the side of Emperor Aldric prevailed."
+        ],
+        "significance": "ORDINARY",
+        "alignment": "OPPOSED"
+       }
+      ]
+     },
+     {
+      "pairId": "silver-aldric|silver-geoffrey",
+      "counterpartPlayerId": "silver-geoffrey",
+      "entries": [
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-geoffrey:sm-a-07:exposure",
+        "sceneId": "06b63321041e9f7d97ed62d9aea6e5f3867ef8b9717cc3a9e9326463ffa1c641",
+        "sceneRevision": "a44db2e14244639abe25a33bd33db4b10472519d1ae15c921e8c8f1312a392ec",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-aldric"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-07",
+        "eventId": "sm-fords",
+        "seasonId": "sm-season",
+        "playedAtMs": 1778299200000,
+        "rubric": "BATTLE LEDGER",
+        "title": "First recorded Battle",
+        "paragraphs": [
+         "Their first recorded league Battle placed Emperor Aldric and Geoffrey in an open-diplomacy contest, and Emperor Aldric was numbered among the victors."
+        ],
+        "significance": "ORDINARY",
+        "alignment": null
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-aldric:silver-geoffrey:sm-a-11:sm-a-11ally1,sm-a-11ally2,sm-a-11mutual,sm-a-11turn,sm-a-11crown",
+        "sceneId": "734325c7d5b05169d35dac57af29d5310b0f0d1396a32d3d2473955376ab3811",
+        "sceneRevision": "65c1621f08fe30d82ce26e56957d2e0c79dce76b9abb38ad01838c6faffad8a5",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-geoffrey"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-a-11",
+        "eventId": "sm-harvest",
+        "seasonId": "sm-season",
+        "playedAtMs": 1788580800000,
+        "rubric": "KING-LOSS RULE",
+        "title": "A crown entered the quarrel",
+        "paragraphs": [
+         "The alliance had broken. What followed left Geoffrey recorded as responsible for the loss of Emperor Aldric's king. During the same Battle, Geoffrey also withdrew the ally declaration toward Emperor Aldric."
+        ],
+        "significance": "TURNING",
+        "alignment": null
+       }
+      ]
+     }
+    ],
+    "policy": {
+     "proseUsesQualifiedSocialEvidence": true,
+     "coPresenceCreatesOnlyFirstRecord": false
+    }
+   },
+   "names": {
+    "silver-aldric": "Emperor Aldric",
+    "silver-duncan": "Duncan",
+    "silver-edmund": "Edmund",
+    "silver-geoffrey": "Geoffrey"
+   },
+   "coverage": {
+    "completedBattles": 14,
+    "scannedBattles": 14,
+    "scannedGames": 14,
+    "unresolvedOutcomeGames": 0,
+    "chronologyPendingBattles": 0,
+    "readableAcceptedGames": 14,
+    "excludedGames": 0,
+    "opportunityCompleteness": "UNKNOWN"
+   }
+  },
+  "B": {
+   "success": true,
+   "status": "AVAILABLE",
+   "chronicle": {
+    "modelVersion": "AOF_PLAYER_CHRONICLE_V2",
+    "ownerPlayerId": "silver-baldwin",
+    "status": "AVAILABLE",
+    "pages": [
+     {
+      "pairId": "silver-baldwin|silver-cedric",
+      "counterpartPlayerId": "silver-cedric",
+      "entries": [
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-baldwin:silver-cedric:sm-b-01:exposure",
+        "sceneId": "0fee469ad08b3aff0003e169acc501b4cf884bfbea71bd5121aaa89033b0bb41",
+        "sceneRevision": "b613276ddb4992fd4cef046c94300f87956c0a325158b1a488bdd26bcba6f537",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-cedric"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-b-01",
+        "eventId": "sm-harvest",
+        "seasonId": "sm-season",
+        "playedAtMs": 1788570000000,
+        "rubric": "BATTLE LEDGER",
+        "title": "First recorded Battle",
+        "paragraphs": [
+         "Their first recorded league Battle placed Baldwin and Cedric on opposing sides, and the side of Cedric prevailed."
+        ],
+        "significance": "ORDINARY",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-baldwin:silver-cedric:sm-b-02:exposure",
+        "sceneId": "23076bac21eee992407d908b3a8ba4f4f12077328d5c70922a6104eaff8ad750",
+        "sceneRevision": "29da5da176efbd22f04d92ea359eb8c5b034caacaf1091fb4227eb2ce42bf299",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-cedric"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-b-02",
+        "eventId": "sm-harvest",
+        "seasonId": "sm-season",
+        "playedAtMs": 1788573600000,
+        "rubric": "BATTLE LEDGER",
+        "title": "Recorded league Battle",
+        "paragraphs": [
+         "A league Battle set Baldwin and Cedric on opposing sides, and the side of Cedric prevailed."
+        ],
+        "significance": "ORDINARY",
+        "alignment": "OPPOSED"
+       },
+       {
+        "entryId": "AOF_PLAYER_CHRONICLE_V1:silver-baldwin:silver-cedric:sm-b-03:exposure",
+        "sceneId": "ba4c5bccff728c3ddeae2a631602d21f661a4aa71f68b007458a05fa8fd68ab2",
+        "sceneRevision": "94d00775b8ae8df609c54744c654fd0b7e724379717eff741da87bc5810c6e36",
+        "result": {
+         "qualification": "OFFICIAL",
+         "resultRevision": 1,
+         "winningPlayerIds": [
+          "silver-baldwin"
+         ]
+        },
+        "resultStatus": "OFFICIAL",
+        "chronologyStatus": "QUALIFIED",
+        "battleId": "sm-b-03",
+        "eventId": "sm-frost",
+        "seasonId": "sm-season",
+        "playedAtMs": 1795222800000,
+        "rubric": "FORTUNES OF CONTEST",
+        "title": "A run of victories ended",
+        "paragraphs": [
+         "Baldwin took the field in a league Battle with Cedric arrayed on the opposing side, and the side of Baldwin prevailed. In the record until then stood a run of two successive victories for the side of Cedric; this time the side of Baldwin prevailed."
+        ],
+        "significance": "DEVELOPMENT",
+        "alignment": "OPPOSED"
+       }
+      ]
+     }
+    ],
+    "policy": {
+     "proseUsesQualifiedSocialEvidence": true,
+     "coPresenceCreatesOnlyFirstRecord": false
+    }
+   },
+   "names": {
+    "silver-baldwin": "Baldwin",
+    "silver-cedric": "Cedric"
+   },
+   "coverage": {
+    "completedBattles": 3,
+    "scannedBattles": 3,
+    "scannedGames": 3,
+    "unresolvedOutcomeGames": 0,
+    "chronologyPendingBattles": 0,
+    "readableAcceptedGames": 3,
+    "excludedGames": 0,
+    "opportunityCompleteness": "UNKNOWN"
+   }
+  }
+ },
  "retainers": [
   {
    "key": "A",
