@@ -1,7 +1,6 @@
 import {useState} from 'react';
 import {Medal,ScrollText} from 'lucide-react';
-import type {AchievementSummary,LeagueRecordSummary,LeagueRepository,PlayerProfile} from '../domain/league';
-import {Avatar} from './Primitives';
+import {Player,type AchievementSummary,type LeagueRecordSummary,type LeagueRepository,type PlayerProfile} from '../domain/league';
 
 const LIMIT=3;
 const date=(value:string|number)=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(value));
@@ -43,7 +42,8 @@ export function PersonalLeaf({repository,profile,freshAwards,inscription}:{
   const awards=dated(profile.achievementCollection??profile.achievements);
   return <section className="chronicle-self-page" aria-label="Personal Chronicle page">
     <header className="chronicle-title chronicle-self-title">
-      <div className="personal-leaf-portrait"><Avatar player={profile.player} large/></div>
+      {/* The shared initials portrait, written here so the book keeps free of image imports. */}
+      <div className="personal-leaf-portrait"><span className="avatar large" aria-hidden="true">{new Player(profile.player).initials}</span></div>
       <span className="eyebrow">PERSONAL LEAF</span>
       <h2>{profile.player.steamName}</h2>
     </header>

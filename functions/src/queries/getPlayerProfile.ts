@@ -111,6 +111,12 @@ interface RecordDocument {
   holders?: Array<{ playerId?: string; value?: number; matchId?: string; gameId?: string }>;
 }
 
+/** What other Retainers may see: at most three chosen awards, without the history of a past revocation. */
+export function showcasedAwards<T extends {awardId:string;reactivatedAt?:unknown}>(awards:T[],showcasedAwardIds:string[]){
+  const chosen=showcasedAwardIds.slice(0,3);
+  return awards.filter(award=>chosen.includes(award.awardId)).map(({reactivatedAt:_private,...award})=>award);
+}
+
 function competitionStats(data: CompetitionStatsDocument | null) {
   if (!data) return null;
   return {
@@ -333,10 +339,8 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     },
     activeSeason: season,
     // Never expose another player's full achievement collection.
-    achievements: activeAchievements.filter(achievement =>
-      ((player as Player & {showcasedAwardIds?: string[]}).showcasedAwardIds ?? [])
-        .slice(0, 3).includes(achievement.awardId),
-    ),
+    achievements: showcasedAwards(activeAchievements,
+      (player as Player & {showcasedAwardIds?: string[]}).showcasedAwardIds ?? []),
     ...(playerId === actor.playerId ? {
       achievementCollection: activeAchievements,
       chronicleShowcase: { selectedRecords: chronicleSelectedRecords },

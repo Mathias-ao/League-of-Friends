@@ -36,3 +36,11 @@ test('a fourth, repeated, malformed or unheld record changes nothing',async()=>{
 test('the callable requires authentication',async()=>{
   await assert.rejects(setMyShowcasedRecords.run({data:{codes:[]},rawRequest:{}}),e=>e.code==='unauthenticated');
 });
+
+test('awards shown to other Retainers are the three chosen, without any restoration history',async()=>{
+  const {showcasedAwards}=await import('../lib/queries/getPlayerProfile.js');
+  const awards=['1','2','3','4'].map(awardId=>({awardId,name:'n'+awardId,reactivatedAt:'2026-01-01T00:00:00Z'}));
+  const shown=showcasedAwards(awards,['2','3','4','1']);
+  assert.deepEqual(shown,[{awardId:'2',name:'n2'},{awardId:'3',name:'n3'},{awardId:'4',name:'n4'}]);
+  assert.equal(awards[0].reactivatedAt,'2026-01-01T00:00:00Z','the owner collection keeps the date');
+});
