@@ -25,11 +25,11 @@ import {HOSTED_SKILL_METHOD,HOSTED_SKILL_POLICY_VERSION,hostedSkillEnvironment,
  * command/request scalar). No ordinary Relationship credits or public prose.
  */
 export const CHRONICLE_INTERACTION_VERSION='AOF_CHRONICLE_INTERACTIONS_V1E';
-export const CHRONICLE_COOLDOWN_ELIGIBLE_BATTLES=3;
+export const CHRONICLE_EVENT_INVITATION_CAP=3;
 const TEST_METHODS=['emulator-reviewed-assistance','emulator-reviewed-grievance',
   'emulator-reviewed-third-loss','emulator-reviewed-treachery'];
 const FAMILY_ORDER:JudgmentFamily[]=['TREACHERY_VICTIM','SKILL_ACKNOWLEDGMENT','ASSISTANCE','SITUATED_GRIEVANCE'];
-const TEST_POLICY:PolicyRef={policyVersion:'CHRON_V1E_TEST',configurationVersion:'three-eligible-battles',
+const TEST_POLICY:PolicyRef={policyVersion:'CHRON_V1E_TEST',configurationVersion:'event-occasion-cap',
   status:'APPROVED',approvalRef:'EMULATOR_ONLY_NOT_PRODUCTION_APPROVAL'};
 const CHOICES:Record<JudgmentFamily,readonly string[]>={
   ASSISTANCE:['ACKNOWLEDGED_HELP','NOT_PERSONALLY_MEANINGFUL','UNDECIDED'],
@@ -192,9 +192,7 @@ async function cohort(input:Input,mode:ChronicleMode='emulator'){
       hostedLossRevision,ref,reviewSnapshots:reviews.docs,
       candidates,sources:b.sources});
   }
-  // Fatigue eligibility derives from source-current canonical Battle
-  // participation BEFORE rarity selection. Ordinary wins/losses and
-  // independently eligible Battles across opponents advance cooldown.
+  // Offer precedence follows source-current canonical Battle order, never upload order.
   const hostedEligible:string[]|null=mode==='hosted'?
     orderedHostedSkillBattles(seasonBattles,input.actor.playerId):null;
   if(mode==='hosted'&&hostedEligible)for(const item of items){
@@ -219,19 +217,29 @@ const select=(item:ChronicleItem,actorId:string,
    policy:mode==='hosted'?hostedPolicy?.selection??null:testPolicy(),existingSlots:[]})
    .find(c=>c.respondentPlayerId===actorId)??null;
 
-/** Read complete owner eligibility order, not number of Games, query order or
- * wall-clock cooldown. The three *next eligible Battles* are suppressed.
- * Sequence and per-player marker are protected by an optimistic transaction
- * revision fence below; a late earlier Battle causes re-evaluation. */
-export function chronicleEligibleCooldown(eligibleBattleIds:readonly string[],targetId:string,lastOfferedBattleId:string|null){
- if(!id(targetId)||!Array.isArray(eligibleBattleIds)||!eligibleBattleIds.every(id)||
-    new Set(eligibleBattleIds).size!==eligibleBattleIds.length)throw fail('Chronicle eligible-Battle sequence is ambiguous.');
- const current=eligibleBattleIds.indexOf(targetId),last=lastOfferedBattleId?eligibleBattleIds.indexOf(lastOfferedBattleId):-1;
- if(current<0||lastOfferedBattleId&&last<0||last>=current)
-   throw fail('Chronicle eligibility history is incomplete or reordered.');
- if(last>=0&&current-last<=CHRONICLE_COOLDOWN_ELIGIBLE_BATTLES)
-   throw fail('Chronicle invitations are cooling down across eligible Battles.');
- return current;
+/** Design 11 §10.1: one occasion is the respondent in one canonical Event, with no cooldown between
+ * occasions. No admitted method can show that a second discretionary question is independently
+ * compelling, so only a strict victim judgment may go beyond the first, and never beyond three.
+ * Every issued slot counts, whatever became of it. */
+export function chronicleOccasionAllows(consumed:number,family:JudgmentFamily){
+ if(!Number.isSafeInteger(consumed)||consumed<0)throw fail('Chronicle invitation history is ambiguous.');
+ return consumed<(family==='TREACHERY_VICTIM'?CHRONICLE_EVENT_INVITATION_CAP:1);
+}
+const occasionOf=(match:Bag):string=>{
+ if(!id(match.eventId))throw fail('The Chronicle occasion for this Battle is unknown.');
+ return match.eventId;
+};
+/** The durable ledger survives corrections that remove a Battle from current history; reading the
+ * slots themselves also counts any issued before the ledger existed. */
+async function consumedInOccasion(get:(ref:any)=>Promise<any>,input:Input,items:ChronicleItem[],
+ marker:Bag|null,eventId:string){
+ const ledger=marker?.occasions?.[eventId];
+ const consumed=new Set<string>(Array.isArray(ledger)?ledger:[]);
+ for(const item of items){
+   if(item.match.eventId!==eventId||consumed.has(item.battleId))continue;
+   if((await get(input.db.doc(slotPath(item.battleId,input.actor.playerId)))).exists)consumed.add(item.battleId);
+ }
+ return [...consumed].sort();
 }
 async function actorInTransaction(tx:any,input:Input){
  const [p,l]=await Promise.all([tx.get(input.db.doc('players/'+input.actor.playerId)),
@@ -369,20 +377,15 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
  if(mode==='hosted'){
    if(current.hostedPending.length||!current.hostedEligible)
      return {offered:false,reason:'SOURCE_CURRENT_TOTAL_ORDER_PENDING'};
-   // The respondent-wide eligible Battle order precedes rare review.
-   // A routine Battle consumes one cooldown position, not zero or per-Game.
+   // The client selects NO Battle. The earliest admissible turning point whose Event still has
+   // room is server chosen.
    eligible=current.hostedEligible;
-   const last=markerBefore?.data()?.lastOfferedBattleId??null;
-   if(last!==null&&!eligible.includes(last))
-     return {offered:false,reason:'COOLDOWN_HISTORY_CHANGED'};
-   // The client selects NO Battle. The first admissible third-loss turning
-   // point after the durable consumed-slot/cooldown fence is server chosen.
-   const candidates=current.items.filter(x=>!!select(x,input.actor.playerId,mode,current.hostedPolicy))
+   const candidates=current.items.filter(x=>eligible.includes(x.battleId)&&!!select(x,input.actor.playerId,mode,current.hostedPolicy))
      .sort((a,b)=>eligible.indexOf(a.battleId)-eligible.indexOf(b.battleId));
-   item=candidates.find(x=>{
-     const pos=eligible.indexOf(x.battleId),prev=last?eligible.indexOf(last):-1;
-     return pos>=0&&(prev<0||pos-prev>CHRONICLE_COOLDOWN_ELIGIBLE_BATTLES);
-   });
+   for(const candidate of candidates){
+     const used=await consumedInOccasion(ref=>ref.get(),input,current.items,markerBefore?.data()??null,occasionOf(candidate.match));
+     if(chronicleOccasionAllows(used.length,select(candidate,input.actor.playerId,mode,current.hostedPolicy)!.family)){item=candidate;break;}
+   }
    if(!item)return {offered:false,reason:'NO_RARE_SOURCE_QUALIFIED_TURNING_POINT'};
  }else{
    item=current.items.find(x=>x.battleId===r.battleId);
@@ -420,7 +423,9 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
      if(currentToken(marker.data()??null)!==currentToken(markerBefore?.data()??null))throw stale();
      await verifyHostedHistoryGuard(tx,hostedGuard!);
    }
-   chronicleEligibleCooldown(eligible,targetId,marker.data()?.lastOfferedBattleId??null);
+   const eventId=occasionOf(item.match);
+   const used=await consumedInOccasion(ref=>tx.get(ref),input,current.items,marker.data()??null,eventId);
+   if(!chronicleOccasionAllows(used.length,proposed.family))throw fail('This Event has no further Chronicle invitation to give.');
    await verifyCurrent(tx,input,{battleId:targetId,scheduleRevisions:item.scheduleRevisions,
      hosted:mode==='hosted',occurrenceToken:item.occurrenceToken},savedSources);
    if(currentToken((await tx.get(item.ref)).data())!==currentToken(item.match))throw stale();
@@ -443,8 +448,9 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
        reviewedDigest:currentToken(review.data()),proposalDigest,approvalRef:appliedPolicy.approvalRef},
      createdAt:new Date(),testOnly:mode==='emulator'};
    tx.create(slotRef,slot);
-   tx.set(markerRef,{lastOfferedBattleId:targetId,
-     lastEligibleIndex:eligible.indexOf(targetId),lastOfferRevision:opRevision}, {merge:true});
+   // Writing the one respondent marker serialises concurrent offers within an Event.
+   tx.set(markerRef,{occasions:{...(marker.data()?.occasions??{}),[eventId]:[...used,targetId].sort()},
+     lastOfferRevision:opRevision}, {merge:true});
    tx.create(slotRef.collection('audit').doc('offered'),{kind:'OFFER',revision:1,at:new Date(),
      actorPlayerId:input.actor.playerId,sourceAuthority:proposed.sourceAuthority,offerDigest:opRevision});
    return {created:true,slot};

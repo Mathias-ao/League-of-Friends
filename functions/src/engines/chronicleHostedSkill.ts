@@ -58,7 +58,7 @@ export function readHostedSkillPolicy(env:NodeJS.ProcessEnv,raw:unknown):HostedS
 }
 /** Fail closed if any involved human Battle has unproved actual chronology,
  * even when its upload and approved schedule happen to sort consistently.
- * Used for first-anchor and for the three eligible-Battle cooldown.
+ * Used for first-anchor selection and canonical offer precedence.
  */
 export function currentSeasonChronicleBattles(battles:readonly OccurrenceBattle[],seasonId:string):OccurrenceBattle[]{
  return validId(seasonId)?battles.filter(b=>b.match?.seasonId===seasonId):[];

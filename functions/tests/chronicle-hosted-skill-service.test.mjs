@@ -32,7 +32,7 @@ const plainClone=v=>Array.isArray(v)?v.map(plainClone):v&&typeof v==='object'?
     Object.fromEntries(Object.entries(v).map(([k,x])=>[k,plainClone(x)])):v;
 const auth=(uid,data)=>({auth:{uid},data});
 
-async function setup({earlySecond=false}={}){
+async function setup({earlySecond=false,oneEvent=false}={}){
  const initial=fixture();await initial.run();
  const base=initial.rows.get(initial.sourcePath);
  assert.equal(base.state,'READY');
@@ -52,13 +52,14 @@ async function setup({earlySecond=false}={}){
  const ids=Array.from({length:7},(_,i)=>'b'+(i+1));
  const event={status:'ACTIVE',seasonId:'s',officialMatchIds:[],warmupMatchIds:ids};
  records.set('events/e',event);
+ records.set('events/f',{...event});
  const battles=[];
  for(let i=1;i<=7;i++){
   const battleId='b'+i,opponent=i<=3?'p1':i===4&&!earlySecond?'p1':'p3';
   const roster=[{playerId:opponent,team:1},{playerId:'p2',team:2}];
   const win=i===4&&!earlySecond?'p2':opponent;
   const match={status:'COMPLETED',format:'ONE_V_ONE',opponentKind:'HUMAN',
-    participants:roster,seasonId:'s',eventId:'e',matchNumber:0,
+    participants:roster,seasonId:'s',eventId:oneEvent||i<=3?'e':'f',matchNumber:0,
     scoringSnapshot:{rules:{act:'WARMUP'}},seriesRule:{maxGames:1,gamesRequiredToWin:1}};
   const original=Buffer.from('controlled immutable native original '+battleId);
   const sourceHash=digest(original),guid='controlled-hosted-original-guid-'+battleId;
@@ -187,13 +188,13 @@ async function setup({earlySecond=false}={}){
   restore:()=>{for(const [k,v] of Object.entries(prior))if(v===undefined)delete process.env[k];else process.env[k]=v;}};
 }
 
-test('SERVICE: after b3, routine b4/b5/b6 advance eligible fatigue and b7 is offerable',async()=>{
+test('SERVICE: b7 belongs to a later Event and is offerable',async()=>{
  const f=await setup();
  try{
   const first=await f.offer();assert.equal(first.offered,true);
   assert.equal(first.invitation.battleId,'b3');
   const second=await f.offer();
-  assert.equal(second.offered,true,'fourth eligible Battle b7 must pass after three routine Battles');
+  assert.equal(second.offered,true,'a new Event is a new occasion');
   assert.equal(second.invitation.battleId,'b7');
  }finally{f.restore();}
 });
@@ -247,17 +248,36 @@ test('SERVICE: active Season changes between response guard reads and aborts con
  }finally{f.restore();}
 });
 
-test('SERVICE: third eligible Battle after prior offer cannot pass rarity even when independently reviewed',async()=>{
+test('SERVICE: no cooldown: a turning point in the next Event is offered however soon it follows',async()=>{
  const f=await setup({earlySecond:true});
  try{
-  const first=await f.offer();assert.equal(first.offered,true);
-  assert.equal(first.invitation.battleId,'b3');
+  assert.equal((await f.offer()).invitation.battleId,'b3');
   const second=await f.offer();
-  assert.equal(second.offered,false,'b6 is only third independent Battle after b3');
-  assert.equal(f.rows.get('players/p2/chronicleRareControls/v1').lastOfferedBattleId,'b3');
+  assert.equal(second.invitation.battleId,'b6','only the third Battle after b3');
+  assert.deepEqual(f.rows.get('players/p2/chronicleRareControls/v1').occasions,{e:['b3'],f:['b6']});
  }finally{f.restore();}
 });
-test('SERVICE: incomplete historical occurrence and unresolved prior-Season fatigue do not create new slots',async()=>{
+test('SERVICE: one Event yields one discretionary question, and a declined or unledgered slot still counts',async()=>{
+ const f=await setup({oneEvent:true});
+ try{
+  const first=await f.offer();assert.equal(first.invitation.battleId,'b3');
+  await actOnChronicleInvitation.run(auth('owner',{battleId:'b3',requestId:'decline',expectedRevision:1,
+    opportunityRevision:first.invitation.opportunityRevision,action:'DECLINE'}));
+  assert.equal((await f.offer()).offered,false);
+  f.rows.delete('players/p2/chronicleRareControls/v1');
+  assert.equal((await f.offer()).offered,false,'the slot itself still counts');
+  assert.equal([...f.rows.keys()].some(k=>k.startsWith('matches/b7/socialV1InvitationSlots')),false);
+ }finally{f.restore();}
+});
+test('SERVICE: the durable ledger holds the occasion even when the earlier slot is no longer in current history',async()=>{
+ const f=await setup({oneEvent:true});
+ try{
+  f.rows.set('players/p2/chronicleRareControls/v1',{occasions:{e:['withdrawn-battle']}});
+  assert.equal((await f.offer()).offered,false);
+  assert.equal([...f.rows.keys()].some(k=>k.includes('socialV1InvitationSlots')),false);
+ }finally{f.restore();}
+});
+test('SERVICE: incomplete historical occurrence does not create new slots',async()=>{
  const f=await setup();
  try{
   f.rows.delete('matches/b4/occurrence/current');
@@ -265,14 +285,6 @@ test('SERVICE: incomplete historical occurrence and unresolved prior-Season fati
   assert.equal(uncertain.offered,false);
   assert.equal(f.rows.has('players/p2/chronicleRareControls/v1'),false);
  }finally{f.restore();}
- const g=await setup();
- try{
-  g.rows.set('players/p2/chronicleRareControls/v1',{lastOfferedBattleId:'old-season-battle'});
-  const stopped=await g.offer();
-  assert.equal(stopped.offered,false);
-  assert.equal(stopped.reason,'COOLDOWN_HISTORY_CHANGED');
-  assert.equal([...g.rows.keys()].some(k=>k.includes('socialV1InvitationSlots')),false);
- }finally{g.restore();}
 });
 test('SERVICE: replaced still-APPROVED policy cannot supplant the original policy pin',async()=>{
  const f=await setup();

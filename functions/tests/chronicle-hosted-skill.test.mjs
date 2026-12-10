@@ -4,7 +4,7 @@ import {bindingDigest} from '../lib/engines/nativeRecordingIntegration.js';
 import {BATTLE_OCCURRENCE_VERSION,occurrenceSourceBinding,qualifyThreeBattleLosses}
   from '../lib/integration/battleOccurrence.js';
 import {selectRareChronicleProposals} from '../lib/engines/chronicleRareSelector.js';
-import {chronicleEligibleCooldown,chronicleInteractionMode,assertChronicleInteractionEmulator,reviewedChronicleMomentCurrent}
+import {chronicleInteractionMode,assertChronicleInteractionEmulator,reviewedChronicleMomentCurrent}
   from '../lib/queries/chronicleInteractionService.js';
 import {HOSTED_SKILL_METHOD,HOSTED_SKILL_POLICY_VERSION,
   hostedSkillEnvironment,readHostedSkillPolicy,orderedHostedSkillBattles,currentSeasonChronicleBattles,qualifiedHostedSkillMoment}
@@ -184,15 +184,6 @@ test('owner-reviewed rarity is independent of three losses; stale, routine or fa
    reviewDocId:'review-skill-B',policy:policy(),respondent:'B',
    sourceAuthority:hex(12)}),null);
 });
-test('cooldown counts eligible independent Battles, never individual Games, and no arbitrary later anchor is selected',()=>{
- const ids=['first','second','third','ordinary4','ordinary5','ordinary6','eligible7'];
- assert.equal(chronicleEligibleCooldown(ids,'third',null),2);
- for(const id of ['ordinary4','ordinary5','ordinary6'])
-  assert.throws(()=>chronicleEligibleCooldown(ids,id,'third'),/cooling down/);
- assert.equal(chronicleEligibleCooldown(ids,'eligible7','third'),6);
- assert.throws(()=>chronicleEligibleCooldown(ids,'third','eligible7'),/reordered/);
-});
-
 test('current Season history excludes earlier Seasons and preserves eligible warmups',()=>{
  const [a,b,c]=trilogy();
  const prior=make('prior-season',{seed:17,interval:[100,800]});
