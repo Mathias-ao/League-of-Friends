@@ -53,7 +53,9 @@ class ConformanceTests(unittest.TestCase):
         body = self.adapter['payload']['body']
         self.assertEqual([e['amount'] for e in body['productionEvents']], [5, -2, 0, None])
         self.assertEqual([e['requestedAmountPositive'] for e in body['productionEvents']], [5, 0, 0, None])
-        self.assertEqual(body['productionEvents'][0]['producerObjectIds'], [100, 101])
+        self.assertEqual([e['producerObjectIds'] for e in body['productionEvents'][:3]],
+                         [[], [100, 101], [100, 101]])
+        self.assertIn('DE_QUEUE_PRODUCER_LAYOUT_UNVERIFIED', self.events[1]['decode']['parserWarningCodes'])
         self.assertEqual(self.events[5]['payload']['_rawLayout']['selectedBuildingIdsRaw'], [100, 101])
         self.assertEqual(self.events[6]['position']['x'], 0)
         self.assertEqual(self.events[6]['position']['y'], 1.25)

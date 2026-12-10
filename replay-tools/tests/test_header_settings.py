@@ -26,7 +26,7 @@ class HeaderSettingsTests(unittest.TestCase):
         self.assertIsNone(build_settings({"de": {}, "lobby": {}}, [])["lockTeams"])
 
     def test_normalization_change_has_new_revision(self):
-        self.assertEqual(NORMALIZER_VERSION, "AOF_CANONICAL_NORMALIZER_V1_2")
+        self.assertEqual(NORMALIZER_VERSION, "AOF_CANONICAL_NORMALIZER_V1_3")
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ from canonical_run import stage_run, seal_local, seal_local_fast, compatibility
 
 ADAPTER_SCHEMA_VERSION = "LOF_MGZ_FAST_ADAPTER_V4"
 CANONICAL_SCHEMA_VERSION = SCHEMA_VERSION
-NORMALIZER_VERSION = "AOF_CANONICAL_NORMALIZER_V1_2"
+NORMALIZER_VERSION = "AOF_CANONICAL_NORMALIZER_V1_3"
 EXPORTER_VERSION = "AOF_CANONICAL_EXTRACTOR_V1"
 ENTITY_DATA_VERSION = "RAW_AOE2_IDS_V1"
 PARSER_DISTRIBUTION = "mgz-fast"
@@ -333,6 +333,19 @@ def canonical_action_event(
     if target_player is None:
         target_player = integer(action_data.get("player_id_to"))
 
+    layout = command_layout(raw_operation, action_name)
+    if action_name == "DE_QUEUE":
+        selected = layout.get("selectedCountRaw") if layout["layout"] == "de_71094" else None
+        # After the queue header, genuine frames contain one extra 32-bit
+        # word before the selected IDs. Its value has no producer semantics.
+        selection = raw_operation[24:-4]
+        if type(selected) is int and selected >= 0 and len(selection) == 4 * (selected + 1):
+            producers = list(struct.unpack_from(f"<{selected}I", selection, 4))
+        else:
+            producers = []
+            decode["parserWarningCodes"].append("DE_QUEUE_PRODUCER_LAYOUT_UNVERIFIED")
+        action_data = {**action_data, "object_ids": producers}
+
     object_ids = [
         value for value in (integer(item) for item in (action_data.get("object_ids") or [])) if value is not None
     ]
@@ -345,7 +358,7 @@ def canonical_action_event(
     payload = json_safe(action_data, retain_binary=retain_raw)
     if retain_raw:
         payload["_rawOperationBase64"] = base64.b64encode(raw_operation).decode("ascii")
-    payload["_rawLayout"] = json_safe(command_layout(raw_operation, action_name), retain_binary=retain_raw)
+    payload["_rawLayout"] = json_safe(layout, retain_binary=retain_raw)
     return {
         "eventId": f"op-{ordinal:09d}",
         "layer": "parser_fact",

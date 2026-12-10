@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import io
 from pathlib import Path
+import struct
 import sys
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ import parse_replay
 from analysis_dataset import build_analysis_dataset
 from canonical_io import json_bytes, semantic_diff
 from fixture_support import export_fixture, header, controlled_body
+from recorded_events import EVENT_COLUMNS
 from recorded_events_stream import (extract_recorded_events, read_records, load_analysis,
     project_recorded_events, StreamValidator, EventStreamWriter, write_statistics, _json_bound)
 from statistics_projector import project_statistics_from_analysis
@@ -83,9 +85,63 @@ class EventStreamTests(unittest.TestCase):
         self.assertEqual([r for r in records if r[0] == "tile"][3], ["tile", 3, -1, 2])
         self.assertEqual(self.native["terrainElevation"]["values"], [])
         self.assertEqual(self.native["body"]["productionEvents"][0]["producerBuildingTypeId"], 109)
-        self.assertEqual([v["signedAmount"] for v in self.native["body"]["productionEvents"][:3]], [5, -2, 0])
+        production = self.native["body"]["productionEvents"]
+        self.assertEqual([v["signedAmount"] for v in production[:3]], [5, -2, 0])
+        self.assertEqual([v["producerObjectIds"] for v in production[:3]], [[], [100, 101], [100, 101]])
+        self.assertEqual(self.native["body"]["researchEvents"][0]["producerObjectIds"], [100])
+        self.assertEqual(records[0][1]["extraction"]["normalizerVersion"], parse_replay.NORMALIZER_VERSION)
+        queue_event = next(dict(zip(EVENT_COLUMNS, r[2])) for r in records
+                           if r[0] == "event" and r[1] == 1)
+        self.assertIn("DE_QUEUE_PRODUCER_LAYOUT_UNVERIFIED", queue_event["warningCodes"])
         self.assertNotIn(b"Base64", gzip.decompress(self.path.read_bytes()))
         self.assertNotIn(b"advanced to the", gzip.decompress(self.path.read_bytes()))
+
+    def test_original_queue_and_research_frames(self):
+        fixtures = Path(__file__).resolve().parents[2] / "replay-fixtures"
+        witnesses = (
+            ("4v4.aoe2record", 2969546, "DE_QUEUE", 4, [37875], 83, 1),
+            ("4v4.aoe2record", 3281981, "RESEARCH", 4, [37875], 213, None),
+            ("aof-test-game-2.aoe2record", 3921472, "DE_QUEUE", 2, [11302, 2164, 11066], 83, 5),
+            ("1v1.aoe2record", 1732245, "DE_QUEUE", 2, [4652], 93, 1),
+        )
+        for filename, offset, name, actor, instances, entity, amount in witnesses:
+            with self.subTest(filename=filename, offset=offset):
+                source = fixtures / filename
+                with source.open("rb") as handle:
+                    handle.seek(offset)
+                    operation, (action, data), start, end, raw, _ = next(
+                        parse_replay.frames(handle, source.stat().st_size))
+                self.assertEqual(operation, "ACTION")
+                for retain_raw in (True, False):
+                    event = parse_replay.canonical_action_event(
+                        ordinal=0, elapsed_ms=0, op_start=start, op_end=end, action_type=action,
+                        action_data=data, raw_operation=raw, retain_raw=retain_raw)
+                    self.assertEqual(event["sourceActionName"], name)
+                    self.assertEqual(event["actorPlayerId"], actor)
+                    self.assertEqual(event["entity"]["rawId"], entity)
+                    self.assertEqual(event["objectInstanceIds"], instances)
+                    self.assertEqual(event["payload"]["object_ids"], instances)
+                    self.assertEqual(event["payload"].get("amount"), amount)
+
+    def test_unverified_queue_envelope_does_not_inherit_upstream_ids(self):
+        from mgz.fast.enums import Action
+
+        # A length mismatch selects the upstream legacy fallback. Its signed
+        # amount is still decoded, but this envelope has no qualified selection.
+        data = struct.pack("<b2xb1xhbxI", 1, 1, 83, -2, 37875)
+        raw = struct.pack("<IIB", 1, len(data) + 1, Action.DE_QUEUE.value) + data + struct.pack("<I", 1)
+        operation, (action, decoded), start, end, frame, _ = next(
+            parse_replay.frames(io.BytesIO(raw), len(raw)))
+        self.assertEqual(operation, "ACTION")
+        self.assertEqual(decoded["object_ids"], [37875])
+        event = parse_replay.canonical_action_event(
+            ordinal=0, elapsed_ms=0, op_start=start, op_end=end, action_type=action,
+            action_data=decoded, raw_operation=frame, retain_raw=False)
+        self.assertEqual(event["payload"]["_rawLayout"]["layout"], "legacy_or_unverified")
+        self.assertEqual(event["payload"]["amount"], -2)
+        self.assertEqual(event["payload"]["object_ids"], [])
+        self.assertEqual(event["objectInstanceIds"], [])
+        self.assertIn("DE_QUEUE_PRODUCER_LAYOUT_UNVERIFIED", event["decode"]["parserWarningCodes"])
 
     def test_rejects_chronology_structure_completeness_and_retention_corruption(self):
         original = list(read_records(self.path, self.metadata))
