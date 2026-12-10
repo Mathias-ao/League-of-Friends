@@ -1,3 +1,4 @@
+import {PersonalLeaf} from './PersonalLeaf';
 import {PrivateProgression} from './PrivateProgression';
 import {PrivateChronicleInteractions} from './PrivateChronicleInteractions';
 import {privateChronicleInteractionsEnabled,hostedPrivateChronicleEnabled} from '../domain/privateChronicleInteractions';
@@ -11,7 +12,7 @@ import {PrivateGameplayPreview} from './PrivateGameplayPreview';
 import {gameplayCandidatesEnabled,gameplayPreviewEnabled} from '../domain/gameplayPreview';
 import {privateHistoryEnabled} from '../domain/privateHistory';
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
-import {BookOpen,Medal,ScrollText,Trophy,X} from 'lucide-react';
+import {BookOpen,ScrollText,X} from 'lucide-react';
 import type {
   LeagueRepository,LeagueSnapshot,PlayerChronicleBookEntry,PlayerChronicleBookPage,
   PlayerProfile,PlayerRecord,PlayerRelationshipSummary,PlayerChronicleResponse
@@ -128,47 +129,6 @@ function battleLabel(entry:PlayerChronicleBookEntry,snapshot:LeagueSnapshot){
   if(event?.title)return event.title;
   const match=snapshot.matches.find(candidate=>candidate.matchId===entry.battleId);
   return match?.format?`${formatName(match.format)} Battle`:'League Battle';
-}
-
-function recordLabel(code:string){
-  return code.toLowerCase().split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
-}
-
-function recordValue(record:{value?:number|null;unit?:string}){
-  if(record.value==null)return 'Held';
-  if(record.unit==='seconds'){
-    const seconds=Math.round(record.value),minutes=Math.floor(seconds/60);
-    return `${minutes}:${String(seconds%60).padStart(2,'0')}`;
-  }
-  return `${record.value}${record.unit?` ${record.unit}`:''}`;
-}
-
-function SelfPage({profile,freshAwards,inscription}:{profile:PlayerProfile;freshAwards:Set<string>;inscription?:{openingPassage:string;inscribedAtMs:number}|null}){
-  const achievements=profile.achievementCollection??profile.achievements;
-  const records=profile.chronicleShowcase?.selectedRecords??[];
-  return <section className="chronicle-self-page" aria-label="Personal Chronicle page">
-    <header className="chronicle-title chronicle-self-title">
-      <span className="eyebrow">PERSONAL LEAF</span>
-      <h2>{profile.player.steamName}</h2>
-      <p>Honours and records kept apart from the relationship leaves of the Chronicle.</p>
-    </header>
-    {inscription&&<section className="chronicle-first-inscription" aria-label="The First Inscription">
-      <span className="eyebrow">THE FIRST INSCRIPTION · {compactDate(inscription.inscribedAtMs).toUpperCase()}</span>
-      <blockquote><p>{inscription.openingPassage}</p></blockquote>
-    </section>}
-    <div className="chronicle-self-grid">
-      <section className="chronicle-honours">
-        <div className="chronicle-section-heading"><Medal size={18}/><div><span className="eyebrow">ACHIEVEMENTS</span><h3>Honours entered in the book</h3></div></div>
-        {achievements.length?<ol>{achievements.map(achievement=><li key={achievement.awardId}>
-          <Trophy size={15}/><div><strong>{achievement.name}</strong>{freshAwards.has(achievement.awardId)&&<span className="chronicle-new-honour">NEW</span>}{achievement.description&&<p>{achievement.description}</p>}{achievement.firstAwardedAt&&<time>{new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(achievement.firstAwardedAt))}</time>}</div>
-        </li>)}</ol>:<p className="chronicle-reserved-copy">No achievements have yet been entered on this leaf. Ordinary Battles still contribute qualified statistics, selected-Game highlights and factual history where current evidence permits.</p>}
-      </section>
-      <section className="chronicle-selected-records">
-        <div className="chronicle-section-heading"><ScrollText size={18}/><div><span className="eyebrow">SELECTED RECORDS</span><h3>Marks worth keeping close</h3></div></div>
-        {records.length?<ol>{records.map(record=><li key={record.code}><strong>{recordLabel(record.code)}</strong><span>{recordValue(record)}</span></li>)}</ol>:<p className="chronicle-reserved-copy">No personal records have been selected for this leaf. Supported Game observations remain in the Statistics Hall without automatically granting an honour.</p>}
-      </section>
-    </div>
-  </section>;
 }
 
 function RelationshipPage({owner,counterpart,page,official,snapshot,partial,freshEntryIds}:{
@@ -330,7 +290,7 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
         {pageLoading?<div className="chronicle-loading" role="status"><BookOpen size={30}/><p>Opening the record…</p></div>
           :pageError?<div className="chronicle-loading" role="alert"><p>{pageError}</p></div>
           :ownerProfile&&selectedPlayer?(isSelf
-            ?<><SelfPage profile={ownerProfile} freshAwards={freshAwardIds} inscription={inscriptionLeaf}/>{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions repository={repository} ownerId={ownerId}
+            ?<><PersonalLeaf key={ownerId} repository={repository} profile={ownerProfile} freshAwards={freshAwardIds} inscription={inscriptionLeaf}/>{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions repository={repository} ownerId={ownerId}
               hosted={hostedPrivateChronicleEnabled(import.meta.env)}
               counterpartNames={Object.fromEntries(players.map(p=>[p.playerId,p.steamName]))}/>}{(gameplayCandidatesEnabled(import.meta.env)||gameplayPreviewEnabled(import.meta.env))&&<PrivateGameplayPreview repository={repository} sourceCandidates={gameplayCandidatesEnabled(import.meta.env)} ownerId={ownerId}/>}</>
             :<RelationshipPage owner={ownerProfile.player} counterpart={selectedPlayer} page={page} official={official} snapshot={snapshot} partial={chronicleRead?.status==='PARTIAL'} freshEntryIds={freshEntryIds}/>)

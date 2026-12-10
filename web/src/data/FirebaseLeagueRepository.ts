@@ -269,6 +269,7 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     return this.call<import('../domain/gameplayPreview').PrivateGameplayCandidates>('getMyGameplayCandidates');
   }
   playerChronicle(){return this.call<PlayerChronicleResponse>('getPlayerChronicle');}
+  setShowcasedRecords(codes:string[]){return this.call<{codes:string[]}>('setMyShowcasedRecords',{codes});}
   socialHistory(){return this.call<SocialHistoryResponse>('getSocialHistory');}
   replayStatistics(matchId:string,gameId:string){return this.call<ReplayStatisticsResult>('getReplayStatistics',{matchId,gameId});}
   activeNativeBattleDetail(query:ActiveNativeDetailRequest){return this.call<ActiveNativeDetailResult>('getActiveNativeBattleDetail',query);}

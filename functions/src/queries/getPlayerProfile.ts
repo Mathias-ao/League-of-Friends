@@ -93,6 +93,7 @@ interface PairRelationshipDocument {
 
 interface AchievementDocument {
   achievementId?: string;
+  reactivatedAt?: Timestamp | null;
   name?: string;
   description?: string;
   scope?: string;
@@ -108,6 +109,12 @@ interface RecordDocument {
   unit?: string;
   value?: number | null;
   holders?: Array<{ playerId?: string; value?: number; matchId?: string; gameId?: string }>;
+}
+
+/** What other Retainers may see: at most three chosen awards, without the history of a past revocation. */
+export function showcasedAwards<T extends {awardId:string;reactivatedAt?:unknown}>(awards:T[],showcasedAwardIds:string[]){
+  const chosen=showcasedAwardIds.slice(0,3);
+  return awards.filter(award=>chosen.includes(award.awardId)).map(({reactivatedAt:_private,...award})=>award);
 }
 
 function competitionStats(data: CompetitionStatsDocument | null) {
@@ -295,6 +302,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       scope: achievement.scope ?? null,
       seasonId: achievement.seasonId ?? null,
       firstAwardedAt: iso(achievement.firstAwardedAt),
+      reactivatedAt: iso(achievement.reactivatedAt),
       evaluation: achievement.evaluation ?? {},
     }));
 
@@ -331,10 +339,8 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     },
     activeSeason: season,
     // Never expose another player's full achievement collection.
-    achievements: activeAchievements.filter(achievement =>
-      ((player as Player & {showcasedAwardIds?: string[]}).showcasedAwardIds ?? [])
-        .slice(0, 3).includes(achievement.awardId),
-    ),
+    achievements: showcasedAwards(activeAchievements,
+      (player as Player & {showcasedAwardIds?: string[]}).showcasedAwardIds ?? []),
     ...(playerId === actor.playerId ? {
       achievementCollection: activeAchievements,
       chronicleShowcase: { selectedRecords: chronicleSelectedRecords },
