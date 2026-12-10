@@ -93,6 +93,7 @@ interface PairRelationshipDocument {
 
 interface AchievementDocument {
   achievementId?: string;
+  reactivatedAt?: Timestamp | null;
   name?: string;
   description?: string;
   scope?: string;
@@ -295,6 +296,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       scope: achievement.scope ?? null,
       seasonId: achievement.seasonId ?? null,
       firstAwardedAt: iso(achievement.firstAwardedAt),
+      reactivatedAt: iso(achievement.reactivatedAt),
       evaluation: achievement.evaluation ?? {},
     }));
 

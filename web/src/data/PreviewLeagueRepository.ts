@@ -207,6 +207,11 @@ export class PreviewLeagueRepository implements LeagueRepository {
     if(!m)throw new Error('Battle not found.');
     return structuredClone({match:m,viewer:{playerId:this.state.viewer?.playerId??'',isParticipant:m.participants.some(p=>p.playerId===this.state.viewer?.playerId)},games:[{gameId:'sample-game-1',gameNumber:1,status:m.status,players:m.participants.map(p=>({...p,civilization:null})),result:m.result?{revision:m.result.revision??1,winningPlayerIds:m.result.winningPlayerIds??[]}:null,resultDisputeOpen:m.status==='DISPUTED'}]});
   }
+  private showcased:string[]=[];
+  async setShowcasedRecords(codes:string[]){
+    if(codes.length>3||new Set(codes).size!==codes.length)throw new Error('Choose at most three different records.');
+    this.showcased=[...codes];return {codes:[...codes]};
+  }
   async player(id:string):Promise<PlayerProfile>{
     const p=this.state.players.find(p=>p.playerId===id);if(!p)throw new Error('Player not found.');
     const social=previewRelationshipData(id,this.state.players,this.state.matches);
@@ -215,8 +220,9 @@ export class PreviewLeagueRepository implements LeagueRepository {
       {awardId:'preview-award-1',achievementId:'FIRST_BLOODLESS_FEUD',name:'First Rivalry',description:'Established a recurring contest across recorded Battles.'},
       {awardId:'preview-award-2',achievementId:'FIELD_COMPANION',name:'Field Companion',description:'Recorded repeated qualified cooperative participation.'}
     ]:[];
-    const records=isOwner?[{code:'FASTEST_CASTLE_AGE',direction:'LOW',unit:'seconds',value:1002,holders:[{playerId:id,value:1002,matchId:'preview-battle-4'}]}]:[];
-    return {player:p,lifetime:{competition:null,recordsHeld:records},activeSeason:{leaguePoints:p.leaguePoints??0,competition:{matchesPlayed:(p.wins??0)+(p.losses??0),matchesWon:p.wins??0,matchesLost:p.losses??0},recordsHeld:records},achievements,achievementCollection:isOwner?achievements:undefined,chronicleShowcase:isOwner?{selectedRecords:records}:undefined,opponents:social.opponents,teammates:social.teammates,relationships:social.relationships};
+    const records=isOwner?([['FASTEST_CASTLE_AGE','LOW','seconds',1002],['FASTEST_FEUDAL_AGE','LOW','seconds',601],['HIGHEST_PEAK_60S_APM','HIGH','APM',118],['MOST_MARKET_TRADES','HIGH','trades',34]] as const)
+      .map(([code,direction,unit,value])=>({code,direction,unit,value,holders:[{playerId:id,value,matchId:'preview-battle-4'}]})):[];
+    return {player:p,lifetime:{competition:null,recordsHeld:records},activeSeason:{leaguePoints:p.leaguePoints??0,competition:{matchesPlayed:(p.wins??0)+(p.losses??0),matchesWon:p.wins??0,matchesLost:p.losses??0},recordsHeld:records},achievements,achievementCollection:isOwner?achievements:undefined,chronicleShowcase:isOwner?{selectedRecords:this.showcased.flatMap(code=>records.find(record=>record.code===code)??[])}:undefined,opponents:social.opponents,teammates:social.teammates,relationships:social.relationships};
   }
   async dispute(id:string,gameId:string,category:string,reason:string){
     const m=this.state.matches.find(m=>m.matchId===id);
