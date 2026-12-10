@@ -316,6 +316,7 @@ export interface LeagueRepository {
   myPersonalityHistory?():Promise<import('./privateHistory').PrivatePersonalityHistory>;
   myLivingHistory?():Promise<import('./livingHistory').LivingHistory>;
   selectEarnedIdentity?(identityId:string):Promise<import('./livingHistory').LivingHistory>;
+  myRetainerStanding?():Promise<import('./retainerStanding').RetainerStanding>;
   /** Owner-private live profile: the actual Firebase adapter authorizes this
    * capability from staging configuration; never a caller-provided player ID. */
   canReadMyPersonalityHistory?():boolean;

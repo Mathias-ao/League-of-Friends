@@ -1,5 +1,7 @@
 import {PlayerLivingHistory} from './PlayerLivingHistory';
 import {livingHistoryEnabled} from '../domain/livingHistory';
+import {retainerRevelationEnabled} from '../domain/retainerStanding';
+import {RevealedRetainer} from './RevealedRetainer';
 import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
 import {PrivateHonoursPreview} from './PrivateHonoursPreview';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
@@ -363,6 +365,8 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
   // The one exception is the explicitly flagged owner-only pilot read used for private verification.
   const privatePilot=!preview&&viewerId===ownerId&&snapshot.membership==='ACTIVE'&&
     props.repository.canReadMyPersonalityHistory?.()===true&&!!props.repository.currentAuthUid?.();
+  // After the Grand Opening the owner's own profile carries the revealed composition.
+  const revealed=living&&snapshot.revelation?.open===true&&retainerRevelationEnabled(import.meta.env);
   const seasonStats=data?.activeSeason?.competition??null;
   const winRate=seasonStats&&seasonStats.matchesPlayed>0?Math.round(seasonStats.matchesWon/seasonStats.matchesPlayed*100)+'%':'—';
   const sharedWithViewer=!!viewerId&&viewerId!==profilePlayer.playerId;
@@ -377,7 +381,7 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
   return <section className="player-profile-experience">
     <section className="profile-hero">
       <div className="profile-portrait-card"><div className="profile-portrait-frame"><Avatar player={profilePlayer} large/></div><strong className="profile-player-name">{profilePlayer.steamName}</strong></div>
-      <div className="profile-identity-copy retainer-identity">{living?<PlayerLivingHistory repository={props.repository} ownerId={ownerId}/>:<h3>Retainer</h3>}</div>
+      <div className="profile-identity-copy retainer-identity">{living?<PlayerLivingHistory repository={props.repository} ownerId={ownerId} identityOnly={revealed}/>:<h3>Retainer</h3>}</div>
       <div className="profile-hero-record" aria-label="Current season record"><div className="profile-record-primary"><div><strong>{seasonStats?.matchesWon??'—'}</strong><span>Won</span></div><div><strong>{seasonStats?.matchesLost??'—'}</strong><span>Lost</span></div><div><strong>{winRate}</strong><span>Win rate</span></div></div></div>
     </section>
 
@@ -385,8 +389,9 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
 
     <section aria-label="Player records">{data?<ProfileDeedsBar data={data} preview={preview}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
 
-      {privatePilot&&<PlayerIdentityExperience data={{player:profilePlayer}} preview={preview} sharedHistory={sharedHistory} identityOverride={identity}/>}
-      {!privatePilot&&sharedWithViewer&&<SharedHistory summary={sharedHistory}/>}
+      {revealed&&<RevealedRetainer repository={props.repository} ownerId={ownerId} players={snapshot.players}/>}
+      {!revealed&&privatePilot&&<PlayerIdentityExperience data={{player:profilePlayer}} preview={preview} sharedHistory={sharedHistory} identityOverride={identity}/>}
+      {!revealed&&!privatePilot&&sharedWithViewer&&<SharedHistory summary={sharedHistory}/>}
       {readStatus==='UNAVAILABLE'&&!preview&&viewerId===ownerId&&snapshot.membership==='ACTIVE'&&
         props.repository.canReadMyPersonalityHistory?.()===true&&props.repository.currentAuthUid?.()&&
         <button type="button" onClick={()=>setPersonalityRetry(n=>n+1)}>Retry private Personality</button>}

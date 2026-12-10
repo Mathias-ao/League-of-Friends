@@ -1,0 +1,90 @@
+import {useEffect,useRef,useState} from 'react';
+import {Player,type LeagueRepository,type PlayerRecord} from '../domain/league';
+import type {LivingHistory} from '../domain/livingHistory';
+import {relationshipStages,reputationStages,trackTitle,type RetainerStanding,type Standing} from '../domain/retainerStanding';
+import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
+
+const maturity={DEVELOPING:'Developing',EARLY_TENDENCY:'Early tendency',EMERGING:'Emerging',ESTABLISHED:'Established',MATURE:'Mature'} as const;
+
+/** One owner-bound read with its own error and retry; an account change drops what was read. */
+function useOwnerRead<T extends {ownerPlayerId:string}>(repository:LeagueRepository,ownerId:string,read:(()=>Promise<T>)|undefined){
+  const [state,setState]=useState<{owner:string;value:T|null;error:boolean}>({owner:ownerId,value:null,error:false});
+  const attempt=useRef(0);
+  const load=async()=>{
+    const token=++attempt.current,uid=repository.currentAuthUid?.();
+    setState({owner:ownerId,value:null,error:false});
+    try{
+      if(!read||uid===null)throw Error('Unavailable');
+      const value=await read();
+      if(token!==attempt.current||repository.currentAuthUid?.()!==uid)return;
+      if(value.ownerPlayerId!==ownerId)throw Error('Owner changed');
+      setState({owner:ownerId,value,error:false});
+    }catch{if(token===attempt.current)setState({owner:ownerId,value:null,error:true});}
+  };
+  useEffect(()=>{
+    let uid=repository.currentAuthUid?.();
+    void load();
+    const stop=repository.onAuthChange(()=>{
+      const next=repository.currentAuthUid?.();
+      if(next===uid&&next!==undefined)return;
+      uid=next;attempt.current++;setState({owner:ownerId,value:null,error:next===null});
+    });
+    return()=>{attempt.current++;stop();};
+  },[repository,ownerId]);
+  return {value:state.owner===ownerId?state.value:null,error:state.owner===ownerId&&state.error,retry:load};
+}
+
+function Unread({error,retry,label}:{error:boolean;retry:()=>void;label:string}){
+  return error?<p role="alert" className="revealed-note">{label} is unavailable. <button type="button" onClick={()=>void retry()}>Retry</button></p>
+    :<p role="status" className="revealed-note">Reading {label}…</p>;
+}
+
+const standingText=(standing:Standing,names:string[])=>
+  standing.state==='ESTABLISHED'?names[standing.stage!]:standing.state==='UNESTABLISHED'?names[0]
+    :standing.state==='PENDING'?'Developing':'Unavailable';
+
+/** The revealed Retainer (design 12a §3): Personality about 40%, Reputation about 60%, then the
+ * relationships this Retainer is one half of. The server decides what exists; nothing is derived here. */
+export function RevealedRetainer({repository,ownerId,players}:{repository:LeagueRepository;ownerId:string;players:PlayerRecord[]}){
+  const personality=useOwnerRead<LivingHistory>(repository,ownerId,repository.myLivingHistory?.bind(repository));
+  const standing=useOwnerRead<RetainerStanding>(repository,ownerId,repository.myRetainerStanding?.bind(repository));
+  const sliders=personality.value?.personality.status==='REVEALED'?personality.value.personality.sliders:null;
+  const nameOf=(id:string)=>{const found=players.find(player=>player.playerId===id);return found?new Player(found).name:'A Retainer';};
+  const pairs=[...new Set(standing.value?.relationships.map(row=>row.otherPlayerId))]
+    .sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
+  return <section className="revealed-retainer" aria-label="Revealed Retainer">
+    <section className="revealed-personality" aria-label="Personality"><h3>Personality</h3>
+      {!personality.value?<Unread {...personality} label="Personality"/>:!sliders?<p className="revealed-note">Unavailable.</p>:
+        sliders.map(slider=>{
+          const value=slider.status==='READY'&&typeof slider.value==='number'&&slider.value>=0&&slider.value<=100?slider.value:null;
+          const label=slider.labels.join(' to ');
+          return <div className="revealed-axis" key={slider.axis}>
+            <div className="revealed-poles"><span>{slider.labels[0]}</span><span>{slider.labels[1]}</span></div>
+            {value===null?<div className="revealed-track empty" aria-hidden="true"/>
+              :<div className="revealed-track" role="img" aria-label={`${label}: ${value<40?'toward '+slider.labels[0]:value>60?'toward '+slider.labels[1]:'balanced'}`}><i style={{left:value+'%'}}/></div>}
+            <small>{value===null?(slider.status==='CONTEXT_LIMITED'?'Context limited':'Developing')
+              :maturity[slider.maturity]+(slider.variable?' · Variable':'')}</small>
+          </div>;
+        })}
+    </section>
+    <section className="revealed-reputation" aria-label="Reputation"><h3>Reputation</h3>
+      {!standing.value?<Unread {...standing} label="Reputation"/>:
+        <div className="revealed-reliefs">{standing.value.reputation.map(row=>{
+          const text=standingText(row,reputationStages);
+          return <figure key={row.track}>
+            <ReputationRelief track={row.track.toLowerCase() as ReliefTrack}
+              stage={row.state==='ESTABLISHED'||row.state==='UNESTABLISHED'?row.stage??0:null} label={`${trackTitle[row.track]}: ${text}`}/>
+            <figcaption><strong>{trackTitle[row.track]}</strong><span>{text}</span></figcaption>
+          </figure>;
+        })}</div>}
+    </section>
+    {standing.value&&<section className="revealed-relationships" aria-label="Relationships"><h3>The company you keep</h3>
+      {!standing.value.complete&&<p role="status" className="revealed-note">Some records are not yet readable.</p>}
+      {!pairs.length?<p className="revealed-note">{standing.value.complete?'No rivalry or bond is yet established.':'Developing.'}</p>:
+        <ul>{pairs.map(other=><li key={other}><strong>{nameOf(other)}</strong>
+          <dl>{standing.value!.relationships.filter(row=>row.otherPlayerId===other).map(row=><div key={row.track+row.direction}>
+            <dt>{trackTitle[row.track]} · {row.direction==='OUTGOING'?'yours toward '+nameOf(other):nameOf(other)+'’s toward you'}</dt>
+            <dd>{standingText(row,relationshipStages[row.track])}</dd></div>)}</dl></li>)}</ul>}
+    </section>}
+  </section>;
+}

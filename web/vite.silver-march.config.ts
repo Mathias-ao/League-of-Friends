@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react';
 import {defineConfig} from 'vite';
 
 Object.assign(process.env,{VITE_USE_EMULATORS:'true',VITE_FIREBASE_PROJECT_ID:'demo-silver-march',
-  VITE_AOF_LIVING_HISTORY_PERSONALITY:'v1'});
+  VITE_AOF_LIVING_HISTORY_PERSONALITY:'v1',VITE_AOF_RETAINER_REVELATION:'v1'});
 
 export default defineConfig({
   plugins:[react()],
