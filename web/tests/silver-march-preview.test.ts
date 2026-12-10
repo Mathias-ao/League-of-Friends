@@ -54,3 +54,15 @@ test('the harness is fixture-only: no Firebase repository, no network client, no
       assert.ok(!text.includes(banned),relative(web,file)+' must not use '+banned);
   }
 });
+
+test('the preview holds a new, a developing and a mature book, written from visible history alone',()=>{
+  type Book={chronicle:{pages:{entries:{significance:string}[]}[]}};
+  const books=data.chronicles as Record<string,Book>;
+  assert.equal(books.H,undefined,'the new Retainer has nothing written yet');
+  const entries=(key:string)=>books[key].chronicle.pages.flatMap(page=>page.entries);
+  assert.equal(entries('B').length,3);
+  for(const significance of ['ORDINARY','NOTEWORTHY','DEVELOPMENT','TURNING'])
+    assert.ok(entries('A').some(entry=>entry.significance===significance),significance);
+  const text=JSON.stringify(books).toLowerCase();
+  for(const secret of ['reciprocity','careerunits','threshold','stage','relationshipmarks','reputationmarks'])assert.ok(!text.includes(secret),secret);
+});

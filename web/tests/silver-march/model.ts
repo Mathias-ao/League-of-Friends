@@ -14,7 +14,9 @@ export interface Retainer {key:string;playerId:string;name:string;rating:number;
   identities:{id:string;name:string;affinityBand:'DORMANT'|'OCCASIONAL'|'PRACTISED'|'FAVOURED'|null}[];
   selectedIdentityId:string;sliders:unknown[];achievements:{awardId:string;name:string;description:string}[];
   provenance:Record<string,Provenance>}
-export const data=generated as unknown as {version:string;retainers:Retainer[];provenanceKinds:Record<string,string>};
+export const data=generated as unknown as {version:string;retainers:Retainer[];provenanceKinds:Record<string,string>;
+  /** Fictional league history: the same before and after revelation, and absent for a Retainer with no Battles. */
+  events:{eventId:string;title:string}[];chronicles:Record<string,unknown>};
 export const retainerByKey=(key:string)=>data.retainers.find(r=>r.key===key)??data.retainers[0];
 export const nameOf=(playerId:string|null)=>data.retainers.find(r=>r.playerId===playerId)?.name??'Unknown Retainer';
 
