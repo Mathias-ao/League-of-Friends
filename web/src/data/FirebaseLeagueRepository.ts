@@ -247,6 +247,11 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   selectEarnedIdentity(identityId:string){
     return this.call<import('../domain/livingHistory').LivingHistory>('selectMyEarnedIdentity',{identityId});
   }
+  async myRetainerStanding(){
+    await this.ready;
+    return (await httpsCallable<Record<string,never>,import('../domain/retainerStanding').RetainerStanding>(
+      this.functions,'getMyRetainerStanding',{timeout:125_000})({})).data;
+  }
   currentAuthUid(){return this.auth.currentUser?.uid??null;}
   canReadMyHonoursPreview(){return privateHonoursPreviewEnabled(import.meta.env);}
   myHonoursPreview(){

@@ -47,7 +47,7 @@ async function mount(data:WarRoomData,opts:{id?:string|null;repo?:any}={}){
 test('War Room route exists for league browsing, without opening a gated challenge',()=>{
   const appSource=readFileSync(new URL('../src/ui/App.tsx',import.meta.url),'utf8');
   assert.match(appSource,/id:'war-room',label:'War Room'/);
-  assert.match(appSource,/page==='war-room'\?<WarRoomView/);
+  assert.match(appSource,/shownPage==='war-room'\?\(opened\?<LivingWarRoom \{\.\.\.props\}\/>:<WarRoomView/);
   const d=fake();
   assert.equal(mayIssueWarChallenge(d),false);
   d.status='OPEN';d.viewer.canChallenge=true;d.viewer.qualifiedRivals=[player('B','Bob')];

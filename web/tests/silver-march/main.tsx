@@ -7,6 +7,8 @@ import {createRoot} from 'react-dom/client';
 import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
 import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
 import {RetainerGallery} from '../../src/ui/RetainerGallery';
+import {LivingWarRoom} from '../../src/ui/LivingWarRoom';
+import '../../src/war-room.css';
 import type {LeagueRepository} from '../../src/domain/league';
 import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
 import type {LivingHistory} from '../../src/domain/livingHistory';
@@ -27,7 +29,8 @@ import '../../src/statistics-experience.css';
 import '../../src/retainer.css';
 import '../../src/ruby-scrollbar.css';
 import {data,retainerByKey,visibleTo,type RevelationState,type Visible} from './model';
-import {RevelationPanel,Provenance as ProvenanceNote} from './RevelationPanel';
+import {Provenance as ProvenanceNote} from './RevelationPanel';
+import {projectRetainerStanding} from '../../../functions/src/domain/retainerStanding';
 import './silver-march.css';
 import {composeOpeningPassage,firstInscriptionCatalogue,type Answers} from '../../../functions/src/engines/firstInscriptionCatalogue';
 import type {PlayerChronicleResponse} from '../../src/domain/league';
@@ -59,12 +62,24 @@ async function build(visible:Visible){
     role:r.playerId==='silver-aldric'?'ADMIN':'PLAYER',currentPowerRating:r.rating,provisionalRating:r.playerId==='silver-hugh',leaguePoints:0,wins:0,losses:0});
   const players=data.retainers.map(record);
   const viewer=players.find(p=>p.playerId===visible.playerId)!;
-  const mine:LeagueSnapshot={...snapshot,viewer,players,emperor:players[0],standings:[],matches:[],
+  const mine:LeagueSnapshot={...snapshot,revelation:{open:visible.revealed,openedAt:null},viewer,players,emperor:players[0],standings:[],matches:[],
     events:data.events.map(event=>({...snapshot.events[0],...event,status:'COMPLETED'}))};
   let selected=visible.selectedIdentityId;
   const history=():LivingHistory=>({version:'AOF_LIVING_HISTORY_PLAYER_V1',ownerPlayerId:visible.playerId,selectedIdentityId:selected,
     identities:visible.identities,
     personality:visible.revealed?{status:'REVEALED',sliders:visible.sliders as never}:{status:'VEILED'}});
+  // Evaluator rows pass through the production disclosure projection; presentation-only stages top them up.
+  const standing=()=>{
+    if(!visible.revealed)throw Error('Veiled');
+    const rows=[...(visible.view?.rows??[])] as never as Parameters<typeof projectRetainerStanding>[0]['rows'][number][];
+    const same=(a:{track:string;direction:unknown;otherPlayerId:unknown},b:{track:string;direction:unknown;otherPlayerId:unknown})=>
+      a.track===b.track&&a.direction===b.direction&&a.otherPlayerId===b.otherPlayerId;
+    for(const extra of visible.presentationOnly)for(let i=rows.length-1;i>=0;i--)if(same(rows[i],extra))rows.splice(i,1);
+    for(const extra of visible.presentationOnly)rows.unshift({track:extra.track,direction:extra.direction,
+      otherPlayerId:extra.otherPlayerId,progression:'PRIVATE_PREVIEW',stage:extra.stage} as never);
+    return projectRetainerStanding({ownerPlayerId:visible.playerId,rows,
+      coverage:{complete:visible.view?.coverage.complete??true} as never});
+  };
   const repository=Object.assign(base,{
     load:async()=>structuredClone(mine),
     playerChronicle:async()=>chronicleOf(visible.key,visible.playerId,viewer.steamName),
@@ -72,7 +87,8 @@ async function build(visible:Visible){
     setShowcasedRecords:async(codes:string[])=>({codes}),
     currentAuthUid:()=>'silver-march-'+visible.playerId,
     myLivingHistory:async()=>history(),
-    selectEarnedIdentity:async(id:string)=>{if(visible.identities.some(i=>i.id===id))selected=id;return history();}});
+    selectEarnedIdentity:async(id:string)=>{if(visible.identities.some(i=>i.id===id))selected=id;return history();},
+    myRetainerStanding:async()=>standing()});
   const profile:PlayerProfile={player:viewer,lifetime:{competition:null,recordsHeld:RECORDS[visible.key]??[]},chronicleShowcase:{selectedRecords:[]},
     activeSeason:{leaguePoints:0,competition:{matchesPlayed:visible.career.battles,matchesWon:0,matchesLost:0},recordsHeld:[]},
     achievements:visible.achievements.map((award,i)=>({...award,firstAwardedAt:new Date(DATES[i%DATES.length]).toISOString()})),opponents:[],teammates:[]};
@@ -103,15 +119,16 @@ function Preview(){
     </nav>
     <ProvenanceNote visible={visible} state={state}/>
     <main className="sm-stage">
-      {ready&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
+      {ready&&!visible.revealed&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
         openPlayer={id=>{const found=data.retainers.find(r=>r.playerId===id);if(found)setKey(found.key);
           document.querySelector('.sm-profile')?.scrollIntoView();}}/>}
+      {ready&&visible.revealed&&<LivingWarRoom key={'war'+key} snapshot={ready.snapshot} repository={ready.repository}
+        openMatch={noop} openPlayer={id=>{const found=data.retainers.find(r=>r.playerId===id);if(found)setKey(found.key);}}/>}
       <section className="modal sm-profile" aria-label="Retainer profile">
         {ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false} repository={ready.repository}
           openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop} navigate={noop}
           data={ready.profile} summaryPlayer={ready.profile.player}/>:<p role="status">Preparing the fictional Retainer…</p>}
       </section>
-      {visible.revealed&&<RevelationPanel visible={visible}/>}
     </main>
   </div>;
 }

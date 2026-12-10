@@ -1,0 +1,36 @@
+/** What a Retainer may see of their own standing after the Grand Opening: a verified stage or an honest
+ * reason there is none. Banks, career units, thresholds, reason codes and Hostility never leave here. */
+// Structural input: this module is shared with the web build and must not pull in server code.
+interface Row {track:string;direction:'OUTGOING'|'INCOMING'|null;otherPlayerId:string|null;
+  progression:'PRIVATE_PREVIEW'|'PENDING'|'UNAVAILABLE';stage:number|null}
+
+export const RETAINER_STANDING_VERSION='AOF_RETAINER_STANDING_V1' as const;
+export type StandingState='ESTABLISHED'|'UNESTABLISHED'|'PENDING'|'UNAVAILABLE';
+export interface Standing {state:StandingState;stage:number|null}
+export type ReputationTrack='GALLANTRY'|'CRUELTY'|'CHIVALRY';
+export type RelationshipTrack='RIVALRY'|'BOND';
+export interface RetainerStanding {
+  version:typeof RETAINER_STANDING_VERSION;ownerPlayerId:string;
+  /** False while any source is unread: nothing absent may then be read as "none". */
+  complete:boolean;
+  reputation:Array<Standing&{track:ReputationTrack}>;
+  relationships:Array<Standing&{track:RelationshipTrack;direction:'OUTGOING'|'INCOMING';otherPlayerId:string}>;
+}
+
+function standing(row:Row|undefined,complete:boolean):Standing{
+  if(!row)return {state:complete?'UNESTABLISHED':'PENDING',stage:null};
+  if(row.progression!=='PRIVATE_PREVIEW')return {state:row.progression,stage:null};
+  const stage=row.stage;
+  if(stage===0)return {state:'UNESTABLISHED',stage:0};
+  return typeof stage==='number'&&Number.isSafeInteger(stage)&&stage>0&&stage<=5?
+    {state:'ESTABLISHED',stage}:{state:'PENDING',stage:null};
+}
+
+export function projectRetainerStanding(view:{ownerPlayerId:string;rows:readonly Row[];coverage:{complete:boolean}}):RetainerStanding{
+  const complete=view.coverage.complete;
+  return {version:RETAINER_STANDING_VERSION,ownerPlayerId:view.ownerPlayerId,complete,
+    reputation:(['GALLANTRY','CRUELTY','CHIVALRY'] as const).map(track=>
+      ({track,...standing(view.rows.find(row=>row.track===track&&row.direction===null),complete)})),
+    relationships:view.rows.flatMap(row=>(row.track==='RIVALRY'||row.track==='BOND')&&row.direction&&row.otherPlayerId?
+      [{track:row.track,direction:row.direction,otherPlayerId:row.otherPlayerId,...standing(row,complete)}]:[])};
+}

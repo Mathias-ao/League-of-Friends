@@ -12,3 +12,11 @@ export function grandOpening(reveal:any,now=Date.now()):{open:boolean;openedAt:s
     positive(reveal.revision)&&reference(reveal.authorizationRef)&&positive(at)&&at<=now;
   return {open,openedAt:open?new Date(at).toISOString():null};
 }
+
+/** Legacy season rivalry rows follow concealed progression, so before the Grand Opening nothing derived
+ * from them may differ: the rivals, the pair that opened the season room, or challenge availability.
+ * The season room's own open/closed state predates this veil and is left as it is. */
+export function veiledWarRoom<T extends object>(warRoom:T,opened:boolean){
+  return opened?warRoom:{...warRoom,openedByRivalryId:null,canChallenge:false,
+    qualifiedRivals:[],viewerRivalries:[],pendingIncomingChallenge:null};
+}

@@ -6,7 +6,7 @@ import { requireLeaguePlayer } from "../auth/authorization.js";
 import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
-import { grandOpening } from "../domain/grandOpening.js";
+import { grandOpening, veiledWarRoom } from "../domain/grandOpening.js";
 import {maskUnavailableSeasonAwards,rankSeasonStandings} from "../engines/seasonPoints.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {readStatisticsGateway} from "../services/statisticsGateway.js";
@@ -341,7 +341,7 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     emperor,
     leaderboard,
     activity,
-    warRoom: {
+    warRoom: veiledWarRoom({
       visible: warRoomOpen,
       status: warRoomOpen ? "OPEN" : "CLOSED",
       openedAt: iso(season.warRoom?.openedAt),
@@ -350,6 +350,6 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
       qualifiedRivals,
       viewerRivalries,
       pendingIncomingChallenge: warRoomOpen ? pendingIncomingChallenge : null,
-    },
+    }, grandOpening((leagueState as { personalityRevelation?: unknown }).personalityRevelation).open),
   };
 });
