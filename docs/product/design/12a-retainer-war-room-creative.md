@@ -6,7 +6,7 @@
 **Functional authority:** Frozen AoF V1 Design Library.  
 **Scope:** Presentation, composition, artistic identity and player experience. Documentation only.
 
-The owner reviewed the Silver March experience and approved these refinements. They supersede conflicting earlier composition proposals without changing approved gameplay mechanics, catalogues, qualification, consent, privacy or permanent revelation.
+The owner reviewed the Silver March experience and approved these refinements. Following the integrated #338–339 walkthrough, the owner accepted the functional framework but found the artistic execution insufficient. The approved **Imperial Portrait Architecture** amendment in §11 governs the next artistic execution; where composition or delivery details differ, §11 takes precedence. They supersede conflicting earlier composition proposals without changing approved gameplay mechanics, catalogues, qualification, consent, privacy or permanent revelation.
 
 ## 1. Shared artistic identity
 
@@ -147,3 +147,149 @@ Presentation fixtures do not establish gameplay qualification or genuine source 
 Coordinate subsequent visual execution through the Organiser and Design Curator, using the [existing E2E programme](../preparation/e2e/README.md) and milestone readiness process.
 
 This handoff does not authorize software implementation, complete artwork commissioning, runtime activation or deployment.
+
+
+## 11. Imperial Portrait Architecture — owner-approved execution amendment (10 December 2026)
+
+**Status:** Approved artistic execution direction.  
+**Functional authority:** Existing V1 Design Library.  
+**Scope:** Retainer Gallery, revealed Retainer profile and Living War Room.
+
+The owner accepts the integrated functional framework but considers the current artistic execution insufficient. The Design Curator's Imperial Portrait Architecture proposal is approved. This targeted amendment preserves §§1–10 except where the more specific execution requirements below supersede them.
+
+### 11.1 Preserve AoF's established identity
+
+Retain the existing marble and sandstone architectural foundation, typography, heraldry and shared interface conventions.
+
+Introduce warm walnut, aged gold and imperial crimson as materials within this architecture rather than replacing the established AoF visual identity.
+
+Express medieval craftsmanship through architectural depth, carved mouldings, pilasters, arches, cornices, recessed portraits and restrained gilding.
+
+Avoid flat coloured panels, repetitive artificial wood textures, excessive borders and generic medieval fantasy styling.
+
+### 11.2 Retainer Gallery
+
+Develop a distinguished portrait alcove composition.
+
+- Large selected Retainer portrait as the principal visual element.
+- Name, earned identity and authorized equipped recognition beside the portrait.
+- Warm wood recesses and aged-gold framing within the established sandstone architecture.
+- Restrained portrait navigation rail.
+- Supporting records, Statistics, collection and Chronicle access visually subordinate.
+- Complete concealment of Personality, Reputation and Relationships before authorized revelation.
+
+Use available space deliberately rather than centrally stacking a small portrait within an oversized panel.
+
+### 11.3 Revealed Retainer profile
+
+Preserve the Gallery's personal architectural identity after revelation.
+
+Maintain approximately 40/60 horizontal allocation between Personality and Reputation on suitable desktop displays.
+
+The portrait, name and earned identity remain dominant.
+
+Integrate the four read-only Personality sliders and three Reputation reliefs without creating competing dashboards.
+
+Preserve approved Reputation symbolism:
+
+- Gallantry: upright sword and laurels.
+- Cruelty: clenched iron gauntlet.
+- Chivalry: clasped armoured hands.
+
+Coordinate relief craftsmanship with established AoF recognition artwork.
+
+### 11.4 Living War Room
+
+Create one continuous iconostasis-inspired imperial monument.
+
+The composition comprises exactly three principal architectural columns:
+
+- Left vertical Retainer wing.
+- Dominant central ceremonial axis.
+- Right vertical Retainer wing.
+
+Unify the composition through shared cornices, pilasters, mouldings, portrait alcoves and architectural alignments.
+
+Use imperial crimson as the dominant interior material, supported by aged gold and established AoF stonework.
+
+#### Central axis
+
+Position the Emperor prominently at the upper centre, not vertically centred against the full roster.
+
+Use substantially larger portrait proportions, with approximately twice the linear portrait size of ordinary Retainers as the initial composition reference.
+
+Directly beneath the Emperor, integrate the Fast Castle and Wonder trophies, actual current holders and qualified records.
+
+Below the trophies, reserve the Deeds of Renown ceremonial space for genuinely rare and authorized historical significance.
+
+An understated or empty ceremonial area is preferable to manufactured activity.
+
+#### Retainer wings
+
+Maintain one vertical column on either side.
+
+Allow the columns to populate downward as the league expands, retaining recognizable portrait proportions and stable placement.
+
+Avoid ranking-based arrangements, fictional empty Retainer frames and unnecessary repositioning of established members.
+
+#### Relationships and interaction
+
+The chamber remains uncluttered at rest.
+
+Reveal authorized directional Relationship connections upon relevant selection.
+
+Present shared history, available challenges, fees and correspondence through floating parchment panels or responsive drawers.
+
+Remove the permanently occupying fourth parchment column from the principal hall composition.
+
+Preserve all authorization, privacy, consent and revelation requirements.
+
+### 11.5 Separate composition from artwork production
+
+Stage A — Architectural composition:
+
+- Establish hierarchy, proportions, spacing and continuous architectural structure.
+- Demonstrate small, established and expanded rosters.
+- Demonstrate quiet and occupied ceremonial states.
+- Demonstrate selected Relationship interactions.
+- Reuse existing AoF artwork and neutral placeholders where necessary.
+
+Obtain owner experience approval of the rendered composition before substantial new artwork production.
+
+Stage B — Representative artwork:
+
+- Retainer portrait and frame specimens.
+- Reputation reliefs.
+- Trophy artwork.
+- Reusable architectural ornaments.
+- Selected ceremonial recognition treatments.
+
+Expand the artwork library only after the representative standard is accepted.
+
+### 11.6 Acceptance principles
+
+The Retainer Gallery should feel personal and distinguished.
+
+The revealed profile should communicate individual identity without overwhelming the Retainer.
+
+The Living War Room should feel monumental, imperial and architecturally unified.
+
+The Emperor must be unmistakably central, with trophies and rare historical significance integrated beneath him.
+
+The experience must remain recognizable as AoF.
+
+Use the isolated Silver March environment for representative assessment. Preserve all existing functional rules, source authority, privacy protections and surprise-launch requirements.
+
+### 11.7 Delivery boundaries
+
+Preserve the existing functional framework and accepted implementation.
+
+Coordinate the subsequent bounded artistic assignment through the Organiser.
+
+Do not reopen gameplay design, commission the complete artwork library or introduce a global interface redesign.
+
+The approved direction is not yet acceptance of a finished rendered interface.
+
+Keep artistic refinement proportionate to the central objective of the next comprehensive launch-intended Firebase E2E.
+
+This handoff does not authorize implementation, deployment or runtime activation.
