@@ -347,7 +347,8 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
       openedAt: iso(season.warRoom?.openedAt),
       openedByRivalryId: season.warRoom?.openedByRivalryId ?? null,
       canChallenge: warRoomOpen && qualifiedRivals.length > 0,
-      qualifiedRivals,
+      // Legacy season rivalry rows stay sealed until the Grand Opening.
+      qualifiedRivals: warRoomOpen && grandOpening((leagueState as { personalityRevelation?: unknown }).personalityRevelation).open ? qualifiedRivals : [],
       viewerRivalries,
       pendingIncomingChallenge: warRoomOpen ? pendingIncomingChallenge : null,
     },

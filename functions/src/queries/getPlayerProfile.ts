@@ -163,6 +163,21 @@ function publicRelationshipTrack(track: RelationshipTrackDocument | undefined) {
   };
 }
 
+/** The veil on the legacy pair documents (design 12 §3.2): another Retainer's pairs are never returned,
+ * and the owner gets shared Battle facts without any track, stage or peak. Revealed standing has its
+ * own authorized read. */
+export function veiledPairs<T extends { chronicle: object[] }>(pairs: T[], ownProfile: boolean) {
+  if (!ownProfile) return [];
+  const sealed = publicRelationshipTrack(undefined);
+  return pairs.map((pair) => ({
+    ...pair,
+    relationshipEngineVersion: null,
+    relationshipRulesConfigured: false,
+    tracks: { rivalry: sealed, hostility: sealed, bond: sealed },
+    chronicle: pair.chronicle.map((entry) => ({ ...entry, tracksTouched: [] })),
+  }));
+}
+
 export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, async (request) => {
   const actor = await requireLeaguePlayer(request);
   const playerId = request.data.playerId?.trim() || actor.playerId;
@@ -347,6 +362,6 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     } : {}),
     opponents: relationships(opponentsSnapshot),
     teammates: relationships(teammatesSnapshot),
-    relationships: pairRelationships,
+    relationships: veiledPairs(pairRelationships, actor.playerId === playerId),
   };
 });
