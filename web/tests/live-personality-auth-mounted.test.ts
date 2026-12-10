@@ -139,7 +139,7 @@ test('actual logout immediately clears a successful owner read, without restarti
     assert.match(app.body(),/4 independently measured Battles/);
     await app.emit(null);
     assert.doesNotMatch(app.body(),/4 independently measured Battles/);
-    assert.match(app.body(),/Source-qualified Personality pending/);
+    assert.doesNotMatch(app.body(),/Personality|Reputation/i);
     assert.equal(app.calls(),1);
   }finally{await app.close();}
 });
@@ -175,7 +175,7 @@ test('delayed response after logout or changed owner is discarded even if the pr
     assert.equal(app.calls(),2);
     await app.complete(1,'other',4);
     assert.doesNotMatch(app.body(),/4 independently measured Battles/);
-    assert.match(app.body(),/private Personality of another player is not available here/);
+    assert.doesNotMatch(app.body(),/Personality|Reputation/i);
   }finally{await app.close();}
 });
 
@@ -201,13 +201,13 @@ test('live private read capability is default-off for nonenabled repositories an
   try{
     await app.render();
     assert.equal(app.calls(),0);
-    assert.match(app.body(),/Source-qualified Personality pending/);
+    assert.doesNotMatch(app.body(),/Personality|Reputation/i);
   }finally{await app.close();}
   const outsider=mounted();
   try{
     await outsider.render('other','owner');
     assert.equal(outsider.calls(),0);
-    assert.match(outsider.body(),/private Personality of another player is not available here/);
+    assert.doesNotMatch(outsider.body(),/Personality|Reputation/i);
   }finally{await outsider.close();}
 });
 

@@ -1,3 +1,6 @@
+import {PlayerLivingHistory} from './PlayerLivingHistory';
+import {livingHistoryEnabled} from '../domain/livingHistory';
+import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
 import {PrivateHonoursPreview} from './PrivateHonoursPreview';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import {useEffect,useRef,useState} from 'react';
@@ -114,26 +117,10 @@ function reputationRankStage(intensity:number|null,preview:boolean){
   return 1;
 }
 
-function crueltyArtworkLevel(intensity:number|null,preview:boolean){
-  // Visual preview only. Final Cruelty point thresholds remain intentionally unconfigured.
-  if(!preview||intensity==null||intensity<=0)return 0;
-  if(intensity>=80)return 5;
-  if(intensity>=60)return 4;
-  if(intensity>=40)return 3;
-  if(intensity>=20)return 2;
-  return 1;
-}
-
-function ReputationEmblem({id}:{id:ReputationEssenceId}){
-  if(id==='gallantry')return <svg className="reputation-emblem gallantry-emblem" viewBox="0 0 100 100" aria-hidden="true"><path className="emblem-line" d="M31 20c7-7 12-10 19-10s12 3 19 10M36 23c2 8 7 12 14 12s12-4 14-12"/><path className="emblem-fill" d="M37 36c-8 4-11 11-8 18 2 4 6 6 10 6-6 5-5 13 1 17 4 3 8 2 11-1 3 3 8 4 12 1 6-4 7-12 1-17 5 0 9-2 11-6 3-7 0-14-8-18-6-3-24-3-30 0Z"/><path className="emblem-line" d="M44 59c-1 8-2 14-5 21M56 59c1 8 2 14 5 21M45 46c3 2 7 2 10 0"/><circle cx="44" cy="48" r="1.5"/><circle cx="56" cy="48" r="1.5"/></svg>;
-  if(id==='chivalry')return <svg className="reputation-emblem chivalry-emblem" viewBox="0 0 100 100" aria-hidden="true"><circle className="emblem-ring" cx="50" cy="50" r="37"/><path className="emblem-fill" d="M45 14h10l-2 22 15-16 8 8-18 14 24-2v12l-24-2 18 14-8 8-15-16 2 24H45l2-24-15 16-8-8 18-14-24 2V40l24 2-18-14 8-8 15 16-2-22Z"/><circle className="emblem-ring inner" cx="50" cy="50" r="27"/></svg>;
-  return null;
-}
-
 type SharedHistorySummary={playerName:string;allied:number|null;opposed:number|null};
 
 function SharedHistory({summary}:{summary:SharedHistorySummary}){
-  return <div className="profile-shared-history"><span className="eyebrow">SHARED HISTORY</span><div className="shared-history-numbers"><div className="tooltip-target tooltip-above" tabIndex={0} data-tooltip={`Battles where you and ${summary.playerName} fought on the same side.`}><strong>{summary.allied??'—'}</strong><span>Allies</span></div><div className="tooltip-target tooltip-above" tabIndex={0} data-tooltip={`Battles where you and ${summary.playerName} fought on opposing sides.`}><strong>{summary.opposed??'—'}</strong><span>Enemies</span></div></div></div>;
+  return <div className="profile-shared-history"><span className="eyebrow">SHARED HISTORY</span><div className="shared-history-numbers"><div className="tooltip-target tooltip-above" tabIndex={0} data-tooltip={`Battles where you and ${summary.playerName} fought on the same side.`}><strong>{summary.allied??'—'}</strong><span>Together</span></div><div className="tooltip-target tooltip-above" tabIndex={0} data-tooltip={`Battles where you and ${summary.playerName} fought on opposing sides.`}><strong>{summary.opposed??'—'}</strong><span>Opposed</span></div></div></div>;
 }
 
 function ReputationPanel({identity,preview,sharedHistory}:{identity:PlayerIdentityPresentation;preview:boolean;sharedHistory:SharedHistorySummary}){
@@ -141,10 +128,9 @@ function ReputationPanel({identity,preview,sharedHistory}:{identity:PlayerIdenti
     const value=identity.reputation.essences.find(item=>item.id===definition.id);
     const intensity=value?.intensity??null;
     const stage=reputationRankStage(intensity,preview);
-    const crueltyLevel=definition.id==='cruelty'?crueltyArtworkLevel(intensity,preview):null;
     const points=value?.careerPoints==null?'Points pending':`${value.careerPoints} career points${value.seasonPoints==null?'':` · +${value.seasonPoints} this season`}`;
-    const stageText=definition.id==='cruelty'?`Cruelty level ${crueltyLevel}`:(stage===0?'Unformed insignia':`Illustrative insignia stage ${stage}`);
-    return <article className={`reputation-crest reputation-${definition.id} rank-${stage}${crueltyLevel==null?'':` cruelty-level-${crueltyLevel}`}`} key={definition.id}><div className="crest-frame tooltip-target tooltip-below" tabIndex={0} data-tooltip={`${stageText}. ${points}.`} aria-label={`${definition.label}: ${stageText}. ${points}`}>{definition.id==='cruelty'?<img className="cruelty-artwork" src={`/Player-portraits/Cruelty-${crueltyLevel}.png`} alt={`Cruelty level ${crueltyLevel} insignia`}/>:<><span className="crest-rank-ornaments" aria-hidden="true"><i/><i/><i/><i/></span><ReputationEmblem id={definition.id}/></>}</div><strong className="crest-label tooltip-target tooltip-above" tabIndex={0} data-tooltip={definition.meaning}>{definition.label}</strong><span className="crest-points">{value?.careerPoints==null?'—':value.careerPoints+' pts'}</span></article>;
+    const stageText=stage===0?'Unformed insignia':`Illustrative insignia stage ${stage}`;
+    return <article className={`reputation-crest reputation-${definition.id} rank-${stage}`} key={definition.id}><div className="crest-frame tooltip-target tooltip-below" tabIndex={0} data-tooltip={`${stageText}. ${points}.`}><ReputationRelief track={definition.id as ReliefTrack} stage={stage} label={`${definition.label}: ${stageText}. ${points}`}/></div><strong>{definition.label}</strong></article>;
   })}</div><SharedHistory summary={sharedHistory}/></section>;
 }
 
@@ -372,13 +358,17 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
   },[props.repository,preview,viewerId,ownerId,personalityRetry]);
   const identity=playerIdentity({player:profilePlayer},preview,
     ownerRead?.owner===ownerId&&viewerId===ownerId?ownerRead.data:null,readStatus);
+  const living=!preview&&viewerId===ownerId&&livingHistoryEnabled(import.meta.env);
+  // Before the Grand Opening the profile carries nothing of Personality, Reputation or Relationships (design 12a §2).
+  // The one exception is the explicitly flagged owner-only pilot read used for private verification.
+  const privatePilot=!preview&&viewerId===ownerId&&snapshot.membership==='ACTIVE'&&
+    props.repository.canReadMyPersonalityHistory?.()===true&&!!props.repository.currentAuthUid?.();
   const seasonStats=data?.activeSeason?.competition??null;
   const winRate=seasonStats&&seasonStats.matchesPlayed>0?Math.round(seasonStats.matchesWon/seasonStats.matchesPlayed*100)+'%':'—';
   const sharedWithViewer=!!viewerId&&viewerId!==profilePlayer.playerId;
   const alliedCount=data&&sharedWithViewer?(data.teammates.find(item=>item.player.playerId===viewerId)?.matchesTogether??0):null;
   const opposedCount=data&&sharedWithViewer?(data.opponents.find(item=>item.player.playerId===viewerId)?.matchesTogether??0):null;
   const sharedHistory:SharedHistorySummary={playerName:profilePlayer.steamName,allied:alliedCount,opposed:opposedCount};
-  const titleLabel=identity.reputation.archetype==='Freeholder'?'Novitiate':identity.reputation.archetype;
   const battles=snapshot.matches.filter(match=>match.participants.some(participant=>participant.playerId===profilePlayer.playerId)).sort((left,right)=>{
     const leftEvent=snapshot.events.find(event=>event.eventId===left.eventId),rightEvent=snapshot.events.find(event=>event.eventId===right.eventId);
     return (right.completedAt??rightEvent?.startsAt??'').localeCompare(left.completedAt??leftEvent?.startsAt??'');
@@ -387,7 +377,7 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
   return <section className="player-profile-experience">
     <section className="profile-hero">
       <div className="profile-portrait-card"><div className="profile-portrait-frame"><Avatar player={profilePlayer} large/></div><strong className="profile-player-name">{profilePlayer.steamName}</strong></div>
-      <div className="profile-identity-copy"><span className="eyebrow">CURRENT TITLE</span><div className="profile-title-slot tooltip-target tooltip-below" tabIndex={0} data-tooltip="This slot becomes the player's reputation title as their league identity develops."><strong>{titleLabel}</strong>{titleLabel==='Novitiate'&&<small>Identity still being forged</small>}</div></div>
+      <div className="profile-identity-copy retainer-identity">{living?<PlayerLivingHistory repository={props.repository} ownerId={ownerId}/>:<h3>Retainer</h3>}</div>
       <div className="profile-hero-record" aria-label="Current season record"><div className="profile-record-primary"><div><strong>{seasonStats?.matchesWon??'—'}</strong><span>Won</span></div><div><strong>{seasonStats?.matchesLost??'—'}</strong><span>Lost</span></div><div><strong>{winRate}</strong><span>Win rate</span></div></div></div>
     </section>
 
@@ -395,7 +385,8 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
 
     <section aria-label="Player records">{data?<ProfileDeedsBar data={data} preview={preview}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
 
-      <PlayerIdentityExperience data={{player:profilePlayer}} preview={preview} sharedHistory={sharedHistory} identityOverride={identity}/>
+      {privatePilot&&<PlayerIdentityExperience data={{player:profilePlayer}} preview={preview} sharedHistory={sharedHistory} identityOverride={identity}/>}
+      {!privatePilot&&sharedWithViewer&&<SharedHistory summary={sharedHistory}/>}
       {readStatus==='UNAVAILABLE'&&!preview&&viewerId===ownerId&&snapshot.membership==='ACTIVE'&&
         props.repository.canReadMyPersonalityHistory?.()===true&&props.repository.currentAuthUid?.()&&
         <button type="button" onClick={()=>setPersonalityRetry(n=>n+1)}>Retry private Personality</button>}

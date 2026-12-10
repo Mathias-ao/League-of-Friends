@@ -5,6 +5,7 @@ import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {leagueStateDocumentId} from '../domain/collections.js';
+import {grandOpening} from '../domain/grandOpening.js';
 import type {LivingHistoryPlayer} from '../domain/livingHistoryPlayer.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {validateLivingHistoryConfig} from '../engines/personalityV1/livingHistoryConfig.js';
@@ -38,9 +39,7 @@ async function loadRuntime({db,env}:Pick<Input,'db'|'env'>){
   try{config=validateLivingHistoryConfig(data.configuration);}catch{throw unavailable();}
   if(bindingDigest(config)!==data.configurationDigest)throw unavailable();
   const reveal=opening.data()?.personalityRevelation;
-  const revealed=reveal?.version==='AOF_WAR_ROOM_GRAND_OPENING_V1'&&reveal.status==='AUTHORIZED_OPEN'&&
-    revision(reveal.revision)&&ref(reveal.authorizationRef)&&revision(reveal.openedAt?.toMillis?.())&&
-    reveal.openedAt.toMillis()<=Date.now();
+  const revealed=grandOpening(reveal).open;
   const pinned=await loadPracticalPersonalityRuntime(db,env);
   const token=bindingDigest([data,reveal??null,reveal?.openedAt?.toMillis?.()??null]);
   return {config,revealed,pinned,revalidate:async(tx:any)=>{
