@@ -334,8 +334,8 @@ def canonical_action_event(
         target_player = integer(action_data.get("player_id_to"))
 
     layout = command_layout(raw_operation, action_name)
-    if action_name == "DE_QUEUE" and layout["layout"] == "de_71094":
-        selected = layout.get("selectedCountRaw")
+    if action_name == "DE_QUEUE":
+        selected = layout.get("selectedCountRaw") if layout["layout"] == "de_71094" else None
         # After the queue header, genuine frames contain one extra 32-bit
         # word before the selected IDs. Its value has no producer semantics.
         selection = raw_operation[24:-4]
