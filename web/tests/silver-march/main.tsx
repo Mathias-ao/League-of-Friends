@@ -7,6 +7,8 @@ import {createRoot} from 'react-dom/client';
 import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
 import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
 import {RetainerGallery} from '../../src/ui/RetainerGallery';
+import {LivingWarRoom} from '../../src/ui/LivingWarRoom';
+import '../../src/war-room.css';
 import type {LeagueRepository} from '../../src/domain/league';
 import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
 import type {LivingHistory} from '../../src/domain/livingHistory';
@@ -117,9 +119,11 @@ function Preview(){
     </nav>
     <ProvenanceNote visible={visible} state={state}/>
     <main className="sm-stage">
-      {ready&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
+      {ready&&!visible.revealed&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
         openPlayer={id=>{const found=data.retainers.find(r=>r.playerId===id);if(found)setKey(found.key);
           document.querySelector('.sm-profile')?.scrollIntoView();}}/>}
+      {ready&&visible.revealed&&<LivingWarRoom key={'war'+key} snapshot={ready.snapshot} repository={ready.repository}
+        openMatch={noop} openPlayer={id=>{const found=data.retainers.find(r=>r.playerId===id);if(found)setKey(found.key);}}/>}
       <section className="modal sm-profile" aria-label="Retainer profile">
         {ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false} repository={ready.repository}
           openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop} navigate={noop}

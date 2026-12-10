@@ -7,7 +7,7 @@ import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
 const maturity={DEVELOPING:'Developing',EARLY_TENDENCY:'Early tendency',EMERGING:'Emerging',ESTABLISHED:'Established',MATURE:'Mature'} as const;
 
 /** One owner-bound read with its own error and retry; an account change drops what was read. */
-function useOwnerRead<T extends {ownerPlayerId:string}>(repository:LeagueRepository,ownerId:string,read:(()=>Promise<T>)|undefined){
+export function useOwnerRead<T extends {ownerPlayerId:string}>(repository:LeagueRepository,ownerId:string,read:(()=>Promise<T>)|undefined){
   const [state,setState]=useState<{owner:string;value:T|null;error:boolean}>({owner:ownerId,value:null,error:false});
   const attempt=useRef(0);
   const load=async()=>{
@@ -34,18 +34,20 @@ function useOwnerRead<T extends {ownerPlayerId:string}>(repository:LeagueReposit
   return {value:state.owner===ownerId?state.value:null,error:state.owner===ownerId&&state.error,retry:load};
 }
 
-function Unread({error,retry,label}:{error:boolean;retry:()=>void;label:string}){
+export function Unread({error,retry,label}:{error:boolean;retry:()=>void;label:string}){
   return error?<p role="alert" className="revealed-note">{label} is unavailable. <button type="button" onClick={()=>void retry()}>Retry</button></p>
     :<p role="status" className="revealed-note">Reading {label}…</p>;
 }
 
-const standingText=(standing:Standing,names:string[])=>
+export const standingText=(standing:Standing,names:string[])=>
   standing.state==='ESTABLISHED'?names[standing.stage!]:standing.state==='UNESTABLISHED'?names[0]
     :standing.state==='PENDING'?'Developing':'Unavailable';
 
 /** The revealed Retainer (design 12a §3): Personality about 40%, Reputation about 60%, then the
  * relationships this Retainer is one half of. The server decides what exists; nothing is derived here. */
-export function RevealedRetainer({repository,ownerId,players}:{repository:LeagueRepository;ownerId:string;players:PlayerRecord[]}){
+export function RevealedRetainer({repository,ownerId,players,part}:{repository:LeagueRepository;ownerId:string;players:PlayerRecord[];
+  /** The Grand Opening shows one half at a time. */
+  part?:'nature'|'company'}){
   const personality=useOwnerRead<LivingHistory>(repository,ownerId,repository.myLivingHistory?.bind(repository));
   const standing=useOwnerRead<RetainerStanding>(repository,ownerId,repository.myRetainerStanding?.bind(repository));
   const sliders=personality.value?.personality.status==='REVEALED'?personality.value.personality.sliders:null;
@@ -53,7 +55,7 @@ export function RevealedRetainer({repository,ownerId,players}:{repository:League
   const pairs=[...new Set(standing.value?.relationships.map(row=>row.otherPlayerId))]
     .sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
   return <section className="revealed-retainer" aria-label="Revealed Retainer">
-    <section className="revealed-personality" aria-label="Personality"><h3>Personality</h3>
+    {part!=='company'&&<><section className="revealed-personality" aria-label="Personality"><h3>Personality</h3>
       {!personality.value?<Unread {...personality} label="Personality"/>:!sliders?<p className="revealed-note">Unavailable.</p>:
         sliders.map(slider=>{
           const value=slider.status==='READY'&&typeof slider.value==='number'&&slider.value>=0&&slider.value<=100?slider.value:null;
@@ -77,8 +79,9 @@ export function RevealedRetainer({repository,ownerId,players}:{repository:League
             <figcaption><strong>{trackTitle[row.track]}</strong><span>{text}</span></figcaption>
           </figure>;
         })}</div>}
-    </section>
-    {standing.value&&<section className="revealed-relationships" aria-label="Relationships"><h3>The company you keep</h3>
+    </section></>}
+    {part==='company'&&!standing.value&&<section><Unread {...standing} label="Relationships"/></section>}
+    {part!=='nature'&&standing.value&&<section className="revealed-relationships" aria-label="Relationships"><h3>The company you keep</h3>
       {!standing.value.complete&&<p role="status" className="revealed-note">Some records are not yet readable.</p>}
       {!pairs.length?<p className="revealed-note">{standing.value.complete?'No rivalry or bond is yet established.':'Developing.'}</p>:
         <ul>{pairs.map(other=><li key={other}><strong>{nameOf(other)}</strong>

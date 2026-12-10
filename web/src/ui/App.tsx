@@ -6,6 +6,8 @@ import {Avatar,Modal,Sigil} from './Primitives';
 import {AofSeal} from './AofSeal';
 import {FrontPageNotifications} from './FrontPageNotifications';
 import {SeasonView,EventsView,BattlesView,PlayersView,WarRoomView} from './Views';
+import {LivingWarRoom} from './LivingWarRoom';
+import {grandOpened} from '../domain/retainerStanding';
 import {SeasonStatisticsView} from './StatisticsExperience';
 import {DetailDialog} from './DetailDialog';
 import {accessCurrent,detailRequests,detailRevision,type DetailSelection,type EventReturnContext,type EventTab} from './detailNavigation';
@@ -259,7 +261,9 @@ export function App({repository}:{repository:LeagueRepository}){
     refreshStandings:()=>{if(!working.current)void refresh();}};
   // Dialog state must not rebuild a hundreds-row archive beneath the modal.
   // Captured handlers depend on these same public/auth inputs and mutable refs.
-  const pageContent=useMemo(()=>page==='events'?<EventsView {...props}/>:page==='battles'?<BattlesView {...props}/>:page==='players'?<PlayersView {...props}/>:page==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:page==='war-room'?<WarRoomView {...props}/>:<SeasonView {...props} onRules={()=>setDialog({type:'rules'})}/>,[snapshot,page,preview,busy,repository]);
+  // At the Grand Opening the Players destination becomes the Living War Room (design 12 §15).
+  const opened=grandOpened(snapshot,import.meta.env),shownPage:Page=opened&&page==='players'?'war-room':page;
+  const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView {...props}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(opened?<LivingWarRoom {...props}/>:<WarRoomView {...props}/>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})}/>,[snapshot,page,preview,busy,repository]);
   const title=dialog?.type==='rules'?'The rules of the campaign':dialog?.type==='story'?'The War for Lombardia':dialog?.type==='account'?'Your league identity':dialog?.type==='favor-admin'?"Issue Emperor's Favors":dialog?.type==='season-admin'?'Season administration':dialog?.type==='favors'?dialog.data.batchName:'';
   const showContent=sectionOpen||showSeasonGate||(!leagueEntryVisible&&!!error);
   const visibleDetailActionError=dialog&&'id' in dialog&&detailActionError?.request===dialog.request&&
@@ -278,9 +282,9 @@ export function App({repository}:{repository:LeagueRepository}){
         <Hero onStory={()=>setDialog({type:'story'})} onEvent={()=>next?openEvent(next.eventId):setDialog({type:'story'})}/>
       </div>
       <nav ref={navRef} className="main-nav stone-nav" aria-label="League navigation">
-        {pages.map(({id,label,disabled})=>disabled?
+        {pages.filter(p=>!opened||p.id!=='players').map(({id,label,disabled})=>disabled?
           <span key={id} className="nav-item nav-disabled war-room-tab" aria-disabled="true" title="War Room sealed"><Lock size={15} strokeWidth={1.3}/><span>{label}</span></span>:
-          <a key={id} className={'nav-item '+(!canBrowse?'nav-gated ':'')+(sectionOpen&&page===id?'active':'')} href={'#'+id} aria-current={sectionOpen&&page===id?'page':undefined} aria-disabled={!canBrowse||undefined} title={!canBrowse?'Enter the current season to unlock the league':undefined} onClick={e=>{e.preventDefault();openSection(id);}}><span>{label}</span></a>)}
+          <a key={id} className={'nav-item '+(!canBrowse?'nav-gated ':'')+(sectionOpen&&shownPage===id?'active':'')} href={'#'+id} aria-current={sectionOpen&&shownPage===id?'page':undefined} aria-disabled={!canBrowse||undefined} title={!canBrowse?'Enter the current season to unlock the league':undefined} onClick={e=>{e.preventDefault();openSection(id);}}><span>{label}</span></a>)}
       </nav>
       {showContent&&<div className="content-region"><div className="content-shell">
         <main id="main-content" tabIndex={-1}>
