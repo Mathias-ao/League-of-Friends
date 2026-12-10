@@ -41,6 +41,7 @@ import './front-page-notifications.css';
 import './ruby-scrollbar.css';
 import './battle-details.css';
 import './war-room.css';
+import './retainer.css';
 import {App} from './ui/App';
 import {PreviewLeagueRepository} from './data/PreviewLeagueRepository';
 import type {LeagueRepository} from './domain/league';

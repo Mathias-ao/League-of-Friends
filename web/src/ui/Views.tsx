@@ -2,6 +2,7 @@ import {PrivateProgression} from './PrivateProgression';
 import {privateProgressionEnabled} from '../domain/privateProgression';
 import {PrivatePersonalityHistory} from './PrivatePersonalityHistory';
 import {PlayerLivingHistory} from './PlayerLivingHistory';
+import {RetainerGallery} from './RetainerGallery';
 import {livingHistoryEnabled} from '../domain/livingHistory';
 import {PrivateGameplayPreview} from './PrivateGameplayPreview';
 import {gameplayCandidatesEnabled,gameplayPreviewEnabled} from '../domain/gameplayPreview';
@@ -89,11 +90,8 @@ export function BattlesView({snapshot,openMatch}:ViewProps){
     {!matches.length?(query||filter!=='all'?<Empty title="No matching battles" icon="duel">Try another player or change the filter.</Empty>:<div className="empty aof-record-empty"><AofSeal variant="simple" tone="faint" size={118}/><h3>The battlefield is quiet</h3><p>Your approved warm-up and main-event matches will appear here after check-in and match-plan approval.</p></div>):matches.map(m=><button className="battle-row" key={m.matchId} onClick={()=>openMatch(m.matchId)}><Sigil kind={m.format==='ONE_V_ONE'?'duel':'team'}/><span><span className="eyebrow">{formatName(m.format)} · {m.status.replaceAll('_',' ')}</span><strong>{m.participants.map(p=>p.steamName).join(' · ')}</strong><small>{m.matchId}{m.completedAt&&<> · <DateLabel value={m.completedAt}/></>}</small></span><ArrowRight size={18}/></button>)}
   </div></section>;
 }
-export function PlayersView({snapshot,openPlayer}:ViewProps){
-  const [query,setQuery]=useState('');const players=snapshot.players.filter(p=>p.steamName.toLowerCase().includes(query.toLowerCase()));
-  return <section className="section"><div className="section-heading"><div><span className="eyebrow">THE LEAGUE ROSTER</span><h1>The people behind the banners</h1></div><label className="search"><Search size={18}/><input aria-label="Search players" placeholder="Find a player…" value={query} onChange={e=>setQuery(e.target.value)}/></label></div><div className="player-grid">
-    {players.map((p,i)=><button className={'portrait-card banner-'+i%4} key={p.playerId} onClick={()=>openPlayer(p.playerId)}><div className="portrait-door"><Shield size={72} strokeWidth={.6}/><Avatar player={p} large/><span className="door-line"/></div><div className="portrait-caption"><span className="eyebrow">LEAGUE MEMBER</span><h2>{p.steamName}</h2><span className="profile-hint">Open profile<ArrowRight size={14}/></span></div></button>)}
-  </div>{!players.length&&<Empty title="No players found">Try another name.</Empty>}<p className="footnote">Portraits begin as a newcomer identity. Earned military identities will follow validated match evidence.</p></section>;
+export function PlayersView({snapshot,repository,openPlayer}:ViewProps){
+  return <RetainerGallery snapshot={snapshot} repository={repository} openPlayer={openPlayer}/>;
 }
 export {WarRoomView} from './WarRoom';
 export function StatisticsView(){

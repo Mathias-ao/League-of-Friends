@@ -50,7 +50,7 @@ export async function navigationFixture({app=true,kind='event',split=true,scale=
  const click=async selector=>{const button=document.querySelector(selector);assert.ok(button,selector);await act(async()=>button.click());};
  return {root,repository,calls,event,match,profile,eventId,matchId,owner,dom,loads:()=>loads,
   snapshot:()=>snapshot,body:()=>document.body.textContent,render,
-  async open(){await click(kind==='event'?'.event-list-card button':kind==='match'?'.battle-row':'.portrait-card');},click,
+  async open(){await click(kind==='event'?'.event-list-card button':kind==='match'?'.battle-row':'.retainer-open');},click,
   async select(type,id=selection.id){selection={type,id,request:selection.request+1};await render();},
   async complete(kind,value,index=0){const call=calls.filter(c=>c.kind===kind)[index];assert.ok(call,kind+' request');await act(async()=>call.resolve(value));},
   async fail(kind,error=new Error('Controlled offline failure'),index=0){const call=calls.filter(c=>c.kind===kind)[index];assert.ok(call,kind+' request');await act(async()=>call.reject(error));},

@@ -6,6 +6,8 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
 import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
+import {RetainerGallery} from '../../src/ui/RetainerGallery';
+import type {LeagueRepository} from '../../src/domain/league';
 import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
 import type {LivingHistory} from '../../src/domain/livingHistory';
 import '@fontsource/cinzel/500';
@@ -21,6 +23,8 @@ import '../../src/player-profile-refinement.css';
 import '../../src/relationship-chronicle.css';
 import '../../src/first-inscription.css';
 import '../../src/personal-leaf.css';
+import '../../src/statistics-experience.css';
+import '../../src/retainer.css';
 import '../../src/ruby-scrollbar.css';
 import {data,retainerByKey,visibleTo,type RevelationState,type Visible} from './model';
 import {RevelationPanel,Provenance as ProvenanceNote} from './RevelationPanel';
@@ -72,7 +76,10 @@ async function build(visible:Visible){
   const profile:PlayerProfile={player:viewer,lifetime:{competition:null,recordsHeld:RECORDS[visible.key]??[]},chronicleShowcase:{selectedRecords:[]},
     activeSeason:{leaguePoints:0,competition:{matchesPlayed:visible.career.battles,matchesWon:0,matchesLost:0},recordsHeld:[]},
     achievements:visible.achievements.map((award,i)=>({...award,firstAwardedAt:new Date(DATES[i%DATES.length]).toISOString()})),opponents:[],teammates:[]};
-  return {repository,snapshot:mine,profile};
+  // The gallery reads identity only from a live repository.
+  const gallery={mode:'live',myLivingHistory:async()=>history(),selectEarnedIdentity:repository.selectEarnedIdentity,
+    currentAuthUid:repository.currentAuthUid,onAuthChange:()=>()=>{}} as unknown as LeagueRepository;
+  return {repository,gallery,snapshot:mine,profile};
 }
 
 function Preview(){
@@ -96,6 +103,9 @@ function Preview(){
     </nav>
     <ProvenanceNote visible={visible} state={state}/>
     <main className="sm-stage">
+      {ready&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
+        openPlayer={id=>{const found=data.retainers.find(r=>r.playerId===id);if(found)setKey(found.key);
+          document.querySelector('.sm-profile')?.scrollIntoView();}}/>}
       <section className="modal sm-profile" aria-label="Retainer profile">
         {ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false} repository={ready.repository}
           openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop} navigate={noop}

@@ -7,7 +7,7 @@ const maturity={DEVELOPING:'Developing',EARLY_TENDENCY:'Early tendency',EMERGING
   ESTABLISHED:'Established',MATURE:'Mature'} as const;
 const axisIds=['PROSPEROUS_MILITARIST','CAUTIOUS_DARING','TRADITIONALIST_INNOVATOR','SETTLER_EXPANSIONIST'];
 
-export function PlayerLivingHistory({repository,ownerId}:{repository:LeagueRepository;ownerId:string}){
+export function PlayerLivingHistory({repository,ownerId,identityOnly=false}:{repository:LeagueRepository;ownerId:string;identityOnly?:boolean}){
   const attempt=useRef(0);
   const [read,setRead]=useState<{owner:string;value:LivingHistory}|null>(null);
   const [pending,setPending]=useState(false),[error,setError]=useState(false),[open,setOpen]=useState(false);
@@ -47,7 +47,8 @@ export function PlayerLivingHistory({repository,ownerId}:{repository:LeagueRepos
   },[repository,ownerId]);
   if(!repository.myLivingHistory)return null;
   const selected=history?.identities.find(identity=>identity.id===history.selectedIdentityId);
-  const sliders=history?.personality.status==='REVEALED'?history.personality.sliders:null;
+  // The gallery holds identity alone, whatever has been revealed.
+  const sliders=!identityOnly&&history?.personality.status==='REVEALED'?history.personality.sliders:null;
   const showSliders=sliders?.length===axisIds.length&&axisIds.every(id=>sliders.some(slider=>slider.axis===id));
   return <section aria-label="Living History">
     <h3>{selected?.name??'Retainer'}</h3>
