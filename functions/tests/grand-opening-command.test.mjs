@@ -10,12 +10,13 @@ const env={AOF_GRAND_OPENING_V1:'v1',GCLOUD_PROJECT:'demo-opening',FUNCTIONS_EMU
 const actor={authUid:'uid-e',playerId:'E'};
 const approval={version:'AOF_RETAINER_DISCLOSURE_V1',status:'APPROVED',projectId:'demo-opening',decisionRef:'owner-decision-1',
   summaries:'ACTIVE_LEAGUE_MEMBERS',relationships:'CONCERNED_PAIR'};
-const event=id=>['events/'+id,{status:'COMPLETED',finalisedAt:Timestamp.fromMillis(1000),finalisationRevision:1}];
+const event=id=>['events/'+id,{seasonId:'S1',status:'COMPLETED',finalisedAt:Timestamp.fromMillis(1000),finalisationRevision:1}];
 const battle=(id,eventId,extra={})=>[
   ['matches/'+id,{eventId,status:'COMPLETED',resultRevision:1,...extra}],
   ['matches/'+id+'/games/g1',{activeReplayStatisticsId:'r1'}],
   ['matches/'+id+'/games/g1/replaySources/r1',{state:'READY'}]];
-const ready=[['leagueState/singleton',{activeSeasonId:'S1'}],event('e1'),event('e2'),...battle('m1','e1'),...battle('m2','e2'),
+const league={activeSeasonId:'S1',currentEmperorPlayerId:'E'};
+const ready=[['leagueState/singleton',league],['players/E',{membershipStatus:'ACTIVE',role:'ADMIN'}],event('e1'),event('e2'),...battle('m1','e1'),...battle('m2','e2'),
   ['privatePilotApprovals/AOF_RETAINER_DISCLOSURE_V1',approval],
   ['authLinks/uid-p',{playerId:'P'}],['players/P',{membershipStatus:'ACTIVE',role:'PLAYER'}]];
 const context={db,env,challengesAvailable:true};
@@ -59,7 +60,16 @@ test('disabled, hosted-production, non-Emperor and withdrawn-record requests are
     await assert.rejects(openGrandWarRoom({db,env:bad,challengesAvailable:true},actor,confirm('x')),e=>e.code==='failed-precondition');
   await assert.rejects(adminOpenWarRoom.run({auth:{uid:'uid-p'},data:confirm('x')}),e=>e.code==='permission-denied');
   await assert.rejects(adminOpenWarRoom.run({data:confirm('x')}),e=>e.code==='unauthenticated');
-  memoryFirestore([['leagueState/singleton',{personalityRevelation:{status:'REVOKED'}}],...ready.slice(1)]);
+  for(const override of [['players/E',{membershipStatus:'ACTIVE',role:'PLAYER'}],['leagueState/singleton',{...league,currentEmperorPlayerId:'X'}]]){
+    const store=memoryFirestore([...ready,override]);
+    await assert.rejects(openGrandWarRoom(context,actor,confirm('x')),e=>e.code==='permission-denied');
+    assert.equal(store.get('grandOpenings/v1'),undefined);
+  }
+  // A dispute raised after readiness was reviewed unsettles the Event.
+  const disputed=memoryFirestore(ready),before=await readGrandOpeningReadiness(context,{});
+  disputed.set('matches/m2',{...disputed.get('matches/m2'),activeResultDisputeId:'d1'});
+  await assert.rejects(openGrandWarRoom(context,actor,confirm(before.revision)),e=>e.code==='aborted');
+  memoryFirestore([...ready,['leagueState/singleton',{...league,personalityRevelation:{status:'REVOKED'}}]]);
   const {revision}=await readGrandOpeningReadiness(context,{});
   await assert.rejects(openGrandWarRoom(context,actor,confirm(revision)),e=>e.code==='failed-precondition');
 });

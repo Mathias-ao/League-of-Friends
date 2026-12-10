@@ -6,6 +6,7 @@ import {DISCLOSURE_APPROVAL_PATH,disclosureApproved} from '../domain/disclosureA
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 
 export const REQUIRED_SETTLED_EVENTS=2;
+const [approvalCollection,approvalId]=DISCLOSURE_APPROVAL_PATH.split('/');
 export type OpeningBlocker='OFFICIAL_EVENT_II_NOT_SETTLED'|'NO_CURRENT_SOURCE_COVERAGE'|
   'DISCLOSURE_AUTHORITY_UNAVAILABLE'|'CHALLENGE_CAPABILITY_UNAVAILABLE';
 export interface OpeningReadiness {
@@ -13,17 +14,22 @@ export interface OpeningReadiness {
   coverage:{settledEvents:number;battles:number;games:number;gamesWithCurrentSource:number};
 }
 
-const human=(match:any)=>match.status==='COMPLETED'&&match.opponentKind!=='AI'&&!match.activeResultDisputeId;
+const human=(match:any)=>match.status==='COMPLETED'&&match.opponentKind!=='AI';
 const main=(match:any)=>match.scoringSnapshot?.rules?.act!=='WARMUP';
 
 export async function readOpeningReadiness(input:{db:any;projectId:string;challengesAvailable:boolean;
   read:(target:any)=>Promise<any>;now?:number}):Promise<OpeningReadiness>{
   const {db,read}=input;
+  const season=(await read(db.collection('leagueState').doc('singleton'))).data()?.activeSeasonId;
+  // Only the active Season's concluded Events are official; earlier or test Seasons never count.
   const events=(await read(db.collection('events').where('status','==','COMPLETED'))).docs
-    .filter((event:any)=>event.data().finalisedAt instanceof Timestamp);
+    .filter((event:any)=>typeof season==='string'&&event.data().seasonId===season&&event.data().finalisedAt instanceof Timestamp);
   const settled:Array<[string,number]>=[],battles:Array<[string,unknown]>=[],games:Array<[string,string,string|null]>=[];
   for(const event of [...events].sort((a:any,b:any)=>a.id.localeCompare(b.id))){
-    const matches=(await read(db.collection('matches').where('eventId','==',event.id))).docs.filter((match:any)=>human(match.data()));
+    const all=(await read(db.collection('matches').where('eventId','==',event.id))).docs;
+    // A reopened result dispute unsettles the whole Event.
+    if(all.some((match:any)=>match.data().activeResultDisputeId))continue;
+    const matches=all.filter((match:any)=>human(match.data()));
     // An Event with no settled human Main Battle is not an official Event for this gate.
     if(!matches.some((match:any)=>main(match.data())))continue;
     settled.push([event.id,Number(event.data().finalisationRevision??0)]);
@@ -32,12 +38,12 @@ export async function readOpeningReadiness(input:{db:any;projectId:string;challe
       for(const game of (await read(db.collection('matches').doc(match.id).collection('games'))).docs){
         const sourceId=game.data().activeReplayStatisticsId;
         const source=typeof sourceId==='string'&&sourceId?
-          (await read(db.doc(`matches/${match.id}/games/${game.id}/replaySources/${sourceId}`))).data():null;
+          (await read(db.collection('matches').doc(match.id).collection('games').doc(game.id).collection('replaySources').doc(sourceId))).data():null;
         games.push([match.id,game.id,source?.state==='READY'?sourceId:null]);
       }
     }
   }
-  const approval=(await read(db.doc(DISCLOSURE_APPROVAL_PATH))).data();
+  const approval=(await read(db.collection(approvalCollection).doc(approvalId))).data();
   const disclosure=disclosureApproved(approval,input.projectId,input.now);
   const gamesWithCurrentSource=games.filter(game=>game[2]!==null).length;
   const blockers:OpeningBlocker[]=[];

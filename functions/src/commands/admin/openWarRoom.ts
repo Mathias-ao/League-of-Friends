@@ -25,7 +25,7 @@ function project(env:NodeJS.ProcessEnv){
 }
 const keys=(data:unknown,expected:string[])=>!!data&&typeof data==='object'&&!Array.isArray(data)&&
   Object.keys(data).sort().join()===[...expected].sort().join();
-const stateRef=(database:any)=>database.doc('leagueState/'+leagueStateDocumentId);
+const stateRef=(database:any)=>database.collection('leagueState').doc(leagueStateDocumentId);
 
 export async function readGrandOpeningReadiness(context:Context,data:unknown){
   const projectId=project(context.env);
@@ -42,6 +42,10 @@ export async function openGrandWarRoom(context:Context,actor:Actor,data:any){
     throw new HttpsError('invalid-argument','Confirm the opening against the readiness you reviewed.');
   return context.db.runTransaction(async(tx:any)=>{
     const ref=stateRef(context.db),current=(await tx.get(ref)).data();
+    // The reigning Emperor only, re-read here so a revoked role cannot complete an opening.
+    const player=(await tx.get(context.db.collection('players').doc(actor.playerId))).data();
+    if(player?.role!=='ADMIN'||player.membershipStatus!=='ACTIVE'||current?.currentEmperorPlayerId!==actor.playerId)
+      throw new HttpsError('permission-denied','Only the reigning Emperor may open the War Room.');
     const existing=current?.personalityRevelation;
     const already=grandOpening(existing);
     // Permanent: a repeated command reports the one opening and changes nothing.
@@ -58,7 +62,7 @@ export async function openGrandWarRoom(context:Context,actor:Actor,data:any){
     const record={version:GRAND_OPENING_VERSION,status:'AUTHORIZED_OPEN',revision:1,
       authorizationRef:'grand-opening:'+readiness.revision,openedAt};
     tx.set(ref,{personalityRevelation:record},{merge:true});
-    tx.create(context.db.doc('grandOpenings/v1'),{...record,authorizedByPlayerId:actor.playerId,coverage:readiness.coverage});
+    tx.create(context.db.collection('grandOpenings').doc('v1'),{...record,authorizedByPlayerId:actor.playerId,coverage:readiness.coverage});
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'OPEN_WAR_ROOM',
       targetType:'leagueState',targetId:leagueStateDocumentId,after:{authorizationRef:record.authorizationRef}});
     return {open:true,openedAt:openedAt.toDate().toISOString(),alreadyOpen:false};
