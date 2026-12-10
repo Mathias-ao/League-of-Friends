@@ -2,10 +2,10 @@
 ## Owner-approved creative companion
 
 **Status:** Owner-approved; accepted by the Organiser for documentation handover  
-**Authority:** [Commendations, Distinctions & Honours — Recognition Edition 1.3 (terminology only; Edition 1.2 qualification unchanged)](14-achievements-awards-honours.md) and [War Room §8, legendary recognition](12-war-room.md#8-legendary-endgame-and-recognition)  
+**Authority:** [Commendations, Distinctions & Honours — Recognition Edition 1.4](14-achievements-awards-honours.md) and [War Room §8, legendary recognition](12-war-room.md#8-legendary-endgame-and-recognition)  
 **Scope:** Artwork, presentation and ceremonial player experience. Documentation only; not an artwork commission or implementation authorization.
 
-The frozen functional qualification policy remains unchanged; the 9 December 2026 terminology amendment aligns category labels without altering artistic requirements. This companion governs creative direction, not qualification, numerical calibration, entitlement, reward, progression, catalogue, access or activation policy. Existing functional and privacy authorities remain binding.
+Edition 1.4 adds only the approved opening and School design; the existing artistic language and unrelated qualification remain unchanged. This companion governs creative direction, not qualification, numerical calibration, entitlement, reward, progression, catalogue, access or activation policy. Existing functional and privacy authorities remain binding.
 
 ## 1. Approved artistic requirements
 
@@ -102,8 +102,9 @@ Review existing rendered artwork before replacing any established asset. Reposit
 | Asset family | Required programme |
 |---|---|
 | Commendations | Preserve existing applicable emblem artwork and catalogue mappings |
-| Distinction family symbols | 37 mappings; reuse appropriate established symbols before commissioning new ones |
+| Distinction family symbols | 38 progressive-family mappings (including Boom); reuse appropriate established symbols before commissioning new ones |
 | Rank frames | Four reusable shield treatments; preserve applicable advanced-branch ornament |
+| Hidden School Distinctions | Three standalone gilded-silver heraldic shields, with distinct club, sword-and-bow and plough central symbols; not ranked frames or medals |
 | Warfare High Distinctions | Eight individual medallion/seal designs |
 | Other High Distinctions | The Last Standard (four grades), The Seal of Prosperity, The Gilded Dominion |
 | Legendary High Distinction | The Blood Sworn |
@@ -148,7 +149,7 @@ Use the existing [Silver March fictional Retainers](../preparation/e2e/fixtures.
 |---|---|---|
 | ART-A01 | Hugh earns first bronze Initiate Distinction | Small but satisfying recognition; retained symbol legible; no wall of locked awards |
 | ART-A02 | Baldwin has modest Distinction collection and earns Heart of the Realm | Same medal and formal bestowal as any other qualified recipient; Retainer identity remains central |
-| ART-A03 | Cedric has Elite mastery, Master of the Three Schools and current Fast Castle Trophy | Distinct shield, inscription and trophy, correct voluntary equipped slots |
+| ART-A03 | Cedric has three valid earned School Distinctions, Master of the Three Schools and current Fast Castle Trophy | Distinct shield, inscription and trophy, correct voluntary equipped slots |
 | ART-A04 | Edmund has The Seal of Prosperity and The Gilded Dominion and currently holds Wonder Trophy | Distinct economic identity; no Treasury Gold confusion, no unsupported source claims |
 | ART-A05 | Duncan earns The Unrivalled | Legendary typographic title and formal remembrance, no extra medal |
 | ART-A06 | A trophy transfers between two valid holders | One current possession; former holder retains valid dated history, no replica or stale active emblem |
@@ -163,4 +164,12 @@ Verify rendered existing assets before replacing them and compare new designs wi
 
 ## 7. Closeout and boundaries
 
-All eight foundational owner decisions are settled. This companion preserves the approved creative direction and the Organiser's acceptance of its handover. The functional Recognition Edition 1.3 (terminology only; Edition 1.2 qualification unchanged), three legendary War Room recognition families, catalogue, qualification, progression, numerical calibration, rewards, access and correction rules remain unchanged. No artwork or presentation state establishes an entitlement. No software implementation, artwork commission, deployment or activation is authorized.
+### Hidden discovery and opening variations (Edition 1.4)
+
+The [opening and School functional companion](14a-opening-mastery.md) governs the new predicates. Retain one evolving shield per progressive family, show the earned qualifying variation in authorized detail and historical remembrance without separate collectibles. Boom has its own recognizable economic symbol; Fast Castle retains its existing stable visual identity and expresses military exploitation. Trophies remain separate.
+
+The three single-stage Schools share a distinctive gilded-silver heraldic treatment: a club, sword and bow together, and a plough. Their ornamentation signals prestige between Expert and Elite without adopting a fifth rank, Elite frame or High Distinction medal. No nameplate medal slot. Exact compositions delegated; do not commission art here. Before earned discovery, no locked art, hidden slots, catalogue totals implying omissions, progress or hints. Earned Schools receive dignified ordinary personal correspondence and authorized collection/Chronicle presentation, without revealing the others or an unearned title. On earning all three, reveal the rare epithet and earned prerequisites in personal correspondence; keep voluntary nameplate equipment and authorized visibility. Do not treat it as a High Distinction bestowal.
+
+Add ART-A13: compare otherwise identical pre-discovery players with different internal School candidates; no observable hidden content or asset/data leak. Earn one School: only that earned identity appears; earn third: title revealed and voluntarily equipable; correction removes invalid entitlement without celebration or new hints. ART-A14: compare Boom/Fast Castle shields, route detail and Fast Castle Trophy; preserve distinct silhouettes/meaning, no duplicate shield per variant. Both NOT_RUN.
+
+All eight foundational owner decisions are settled. This companion preserves the approved creative direction and the Organiser's acceptance of its handover. Edition 1.4 expressly changes opening progression, adds Boom and the three hidden Schools and replaces the Three Schools epithet dependency. Unrelated catalogue, qualification, rewards, access and correction policies and the three legendary War Room recognition families remain unchanged. No artwork or presentation state establishes an entitlement. No software implementation, artwork commission, deployment or activation is authorized.

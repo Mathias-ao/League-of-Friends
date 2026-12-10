@@ -1,6 +1,6 @@
 # Age of Friends — product design & development navigation
 
-The six Living History feature specifications are owner-approved. The 6 December integrated decisions are reconciled in those specifications and their companion documents. Recognition Edition 1.3 governs the player-facing recognition vocabulary; Edition 1.2 qualification for the final four High Distinctions is unchanged.
+The six Living History feature specifications are owner-approved. The 6 December integrated decisions are reconciled in those specifications and their companion documents. Recognition Edition 1.4 governs the approved opening mastery framework and hidden Three Schools; Edition 1.3 vocabulary and Edition 1.2 qualification for the final four High Distinctions are retained.
 
 ## Start here
 
@@ -28,6 +28,7 @@ The six Living History feature specifications are owner-approved. The 6 December
 | [12 War Room](design/12-war-room.md) | Grand Opening, qualification, challenges and fee lifecycle |
 | [13 UI/UX](design/13-ui-ux.md) | Shared interaction and visual identity |
 | [14 Commendations, Distinctions & Honours](design/14-achievements-awards-honours.md) | Final catalogue, witness rules and qualification |
+| [14a Progression of Mastery](design/14a-opening-mastery.md) | Eight opening rank tables, Boom and hidden School predicates; candidate calibration and source gates |
 
 ## Creative companions
 
