@@ -7,7 +7,7 @@ import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
 const maturity={DEVELOPING:'Developing',EARLY_TENDENCY:'Early tendency',EMERGING:'Emerging',ESTABLISHED:'Established',MATURE:'Mature'} as const;
 
 /** One owner-bound read with its own error and retry; an account change drops what was read. */
-export function useOwnerRead<T extends {ownerPlayerId:string}>(repository:LeagueRepository,ownerId:string,read:(()=>Promise<T>)|undefined){
+export function useOwnerRead<T extends {ownerPlayerId:string}>(repository:LeagueRepository,ownerId:string,read:(()=>Promise<T>)|undefined,enabled=true){
   const [state,setState]=useState<{owner:string;value:T|null;error:boolean}>({owner:ownerId,value:null,error:false});
   const attempt=useRef(0);
   const load=async()=>{
@@ -22,6 +22,7 @@ export function useOwnerRead<T extends {ownerPlayerId:string}>(repository:League
     }catch{if(token===attempt.current)setState({owner:ownerId,value:null,error:true});}
   };
   useEffect(()=>{
+    if(!enabled)return;
     let uid=repository.currentAuthUid?.();
     void load();
     const stop=repository.onAuthChange(()=>{
@@ -45,11 +46,15 @@ export const standingText=(standing:Standing,names:string[])=>
 
 /** The revealed Retainer (design 12a §3): Personality about 40%, Reputation about 60%, then the
  * relationships this Retainer is one half of. The server decides what exists; nothing is derived here. */
-export function RevealedRetainer({repository,ownerId,players,part}:{repository:LeagueRepository;ownerId:string;players:PlayerRecord[];
+export type StandingRead=ReturnType<typeof useOwnerRead<RetainerStanding>>;
+export function RevealedRetainer({repository,ownerId,players,part,shared}:{repository:LeagueRepository;ownerId:string;players:PlayerRecord[];
+  /** A standing already being read by the surrounding room; the derivation is heavy. */
+  shared?:StandingRead;
   /** The Grand Opening shows one half at a time. */
   part?:'nature'|'company'}){
   const personality=useOwnerRead<LivingHistory>(repository,ownerId,repository.myLivingHistory?.bind(repository));
-  const standing=useOwnerRead<RetainerStanding>(repository,ownerId,repository.myRetainerStanding?.bind(repository));
+  const mine=useOwnerRead<RetainerStanding>(repository,ownerId,repository.myRetainerStanding?.bind(repository),!shared);
+  const standing=shared??mine;
   const sliders=personality.value?.personality.status==='REVEALED'?personality.value.personality.sliders:null;
   const nameOf=(id:string)=>{const found=players.find(player=>player.playerId===id);return found?new Player(found).name:'A Retainer';};
   const pairs=[...new Set(standing.value?.relationships.map(row=>row.otherPlayerId))]

@@ -54,7 +54,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch}:{
       </div>
     </section>
     <div id="war-challenges"><WarRoomView snapshot={snapshot} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/></div>
-    {ceremony&&<GrandOpening repository={repository} ownerId={viewerId} players={snapshot.players} onClose={close}
+    {ceremony&&<GrandOpening repository={repository} ownerId={viewerId} players={snapshot.players} standing={standing} onClose={close}
       onChallenges={()=>{close();requestAnimationFrame(()=>document.getElementById('war-challenges')?.scrollIntoView());}}/>}
   </>;
 }

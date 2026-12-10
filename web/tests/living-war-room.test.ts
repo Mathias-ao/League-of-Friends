@@ -29,8 +29,9 @@ test('four acts, then a Living War Room that shows only the viewer\'s own half o
   const standing:RetainerStanding={version:'AOF_RETAINER_STANDING_V1',ownerPlayerId:'b',complete:true,
     reputation:[{track:'GALLANTRY',state:'ESTABLISHED',stage:2}],
     relationships:[{track:'BOND',direction:'INCOMING',otherPlayerId:'a',state:'ESTABLISHED',stage:3}]};
+  let reads=0;
   const repository={mode:'live',onAuthChange:()=>()=>{},currentAuthUid:()=>'u',
-    myRetainerStanding:async()=>standing,myLivingHistory:async()=>{throw Error('unread');}} as unknown as LeagueRepository;
+    myRetainerStanding:async()=>{reads++;return standing;},myLivingHistory:async()=>{throw Error('unread');}} as unknown as LeagueRepository;
   const root=createRoot(dom.window.document.getElementById('app')!),document=dom.window.document;
   await act(async()=>root.render(React.createElement(LivingWarRoom,{snapshot,repository,openPlayer:()=>{},openMatch:()=>{}})));
   const button=(label:string)=>[...document.querySelectorAll('button')].find(b=>b.textContent===label)!;
@@ -47,5 +48,6 @@ test('four acts, then a Living War Room that shows only the viewer\'s own half o
   const panel=document.querySelector('.war-parchment')!.textContent!;
   assert.match(panel,/Bond · theirs toward youFealty/);
   assert.doesNotMatch(panel,/Gallantry|Recognised/);
+  assert.equal(reads,1,'the room and the ceremony share one standing read');
   await act(async()=>root.unmount());dom.window.close();
 });

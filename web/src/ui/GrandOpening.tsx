@@ -1,14 +1,14 @@
 import {useState} from 'react';
 import type {LeagueRepository,PlayerRecord} from '../domain/league';
 import {Modal} from './Primitives';
-import {RevealedRetainer} from './RevealedRetainer';
+import {RevealedRetainer,type StandingRead} from './RevealedRetainer';
 
 const ACTS=['The Opening of the Doors','The Nature of the Retainer','The Company They Keep','Unfinished Business'];
 
 /** The four-act revelation (design 12 §3.1). It only presents what is already authorized and may be
  * revisited at any time; closing it changes nothing. */
-export function GrandOpening({repository,ownerId,players,onClose,onChallenges}:{
-  repository:LeagueRepository;ownerId:string;players:PlayerRecord[];onClose:()=>void;onChallenges:()=>void;
+export function GrandOpening({repository,ownerId,players,standing,onClose,onChallenges}:{
+  repository:LeagueRepository;ownerId:string;players:PlayerRecord[];standing:StandingRead;onClose:()=>void;onChallenges:()=>void;
 }){
   const [act,setAct]=useState(0);
   return <Modal title={ACTS[act]} onClose={onClose} wide className="grand-opening">
@@ -18,7 +18,7 @@ export function GrandOpening({repository,ownerId,players,onClose,onChallenges}:{
         <p>The doors of the War Room stand open.</p>
         <p>What your Battles have made of you may now be seen. It was always yours; it is only newly spoken.</p></div>}
       {(act===1||act===2)&&<RevealedRetainer repository={repository} ownerId={ownerId} players={players}
-        part={act===1?'nature':'company'}/>}
+        part={act===1?'nature':'company'} shared={standing}/>}
       {act===3&&<div className="grand-opening-doors">
         <p>Some matters are not yet settled.</p>
         <p>Challenges open to you, and those already issued, wait in the War Room. Your Chronicle keeps what came before.</p>
