@@ -138,6 +138,7 @@ export async function readSocialHistory(ownerPlayerId:string){
   const gameSets:Array<{ref:any;ids:string}>=[];
   const gameIds=(docs:any[])=>JSON.stringify(docs.map(d=>d.id).sort());
   const duplicateSources=new Set<string>(),duplicateGuids=new Set<string>();
+  const playEvidence=new Set<string>();
   let order=0,unresolvedOutcomes=0,chronologyPending=0,manifestPendingBattles=0;
   for(const match of ordered){
     assertBudget();
@@ -157,6 +158,9 @@ export async function readSocialHistory(ownerPlayerId:string){
     }
     const gameQuery=match.doc.ref.collection('games'),games=await gameQuery.get();
     gameSets.push({ref:gameQuery,ids:gameIds(games.docs)});
+    // A Game that has left READY, or holds a recording or result, was played even if the Match is unfinished.
+    if(games.docs.some((doc:any)=>{const g=doc.data();return g.activeReplayStatisticsId||g.canonicalResult||
+      g.activeResultDisputeId||typeof g.status==='string'&&g.status!=='READY';}))playEvidence.add(match.doc.id);
     const orderedGames=games.docs.map((doc:any)=>({doc,data:doc.data()}));
     scannedGames+=orderedGames.length;
     if(scannedGames>CHRONICLE_QUERY_LIMITS.maxGames)
@@ -311,8 +315,9 @@ export async function readSocialHistory(ownerPlayerId:string){
     ch.resultStatus==='OFFICIAL'&&ch.chronologyQualified));
   // Every Battle that was played, admitted or not, so the Chronicle claims no run across one it cannot read.
   const playedBattles=matches.map(doc=>({doc,data:doc.data()}))
-    .filter(({data})=>data.opponentKind!=='AI'&&(data.status==='COMPLETED'||data.status==='DISPUTED'||
-      data.activeResultDisputeId||matchOrder(data)!==null))
+    .filter(({doc,data})=>data.opponentKind!=='AI'&&(data.status==='COMPLETED'||data.status==='DISPUTED'||
+      data.status==='AWAITING_CONFIRMATION'||data.activeResultDisputeId||matchOrder(data)!==null)||
+      data.opponentKind!=='AI'&&playEvidence.has(doc.id))
     .map(({doc,data})=>({battleId:doc.id,playedAtMs:matchOrder(data),
       playerIds:Array.isArray(data.participants)?data.participants.map((p:any)=>p?.playerId):null}));
   const chronicle=projectPlayerChronicle({ownerPlayerId,chapters,history,names,playedBattles});

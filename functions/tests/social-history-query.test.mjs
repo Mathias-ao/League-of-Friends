@@ -554,3 +554,30 @@ test('the history read marks a completed Battle without a recording as a gap in 
   add('m2',2000,'a',false);
   assert.doesNotMatch((await last()).paragraphs[0],/recorded/i);
 });
+
+test('an unfinished Match interrupts contest history only when there is evidence it was played',async()=>{
+  reset();
+  const statistics=JSON.parse(bytes.toString());statistics.matchFacts.players[1].lobbyTeamIdRaw=2;
+  bytes=Buffer.from(JSON.stringify(statistics));
+  const template=records.get('matches/m/games/g/replaySources/r1');
+  records.delete('matches/m');records.delete('matches/m/games/g');records.delete('matches/m/games/g/replaySources/r1');
+  const participants=[{playerId:'a'},{playerId:'b'}];
+  for(const [id,at,winner] of [['m1',1000,'b'],['m3',3000,'a']]){
+    const result={revision:1,source:'PLAYER_CONFIRMED',type:'PLAYER_WIN',winningPlayerIds:[winner],losingPlayerIds:[winner==='a'?'b':'a']};
+    records.set('matches/'+id,{status:'COMPLETED',completedAt:{toMillis:()=>at},participants,canonicalResult:result});
+    records.set('matches/'+id+'/games/g',{gameNumber:1,status:'COMPLETED',players:participants,canonicalResult:result,activeReplayStatisticsId:'r-'+id});
+    records.set('matches/'+id+'/games/g/replaySources/r-'+id,{...template,
+      statistics:{path:'stats.json',sha256:createHash('sha256').update(bytes).digest('hex')}});
+  }
+  const claimed=async()=>/recorded/i.test((await getPlayerChronicle.run(request)).chronicle.pages[0].entries
+    .find(e=>e.battleId==='m3').paragraphs[0]);
+  const open=(status,gameStatus)=>{
+    records.set('matches/n',{status,participants});
+    records.set('matches/n/games/g',{gameNumber:1,status:gameStatus,players:participants});
+  };
+  assert.equal(await claimed(),true);
+  for(const status of ['READY','ACTIVE']){open(status,'READY');assert.equal(await claimed(),true,status+' is only scheduled');}
+  open('AWAITING_CONFIRMATION','READY');assert.equal(await claimed(),false,'awaiting confirmation was played');
+  open('ACTIVE','AWAITING_CONFIRMATION');assert.equal(await claimed(),false,'a series with a played Game');
+  open('ACTIVE','COMPLETED');assert.equal(await claimed(),false);
+});
