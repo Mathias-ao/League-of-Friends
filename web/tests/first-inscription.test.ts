@@ -125,3 +125,25 @@ test('a build without the feature never applies the ceremony, so no overlay is p
   assert.match(firebase,/firstInscriptionAvailable\(\)\{return this\.inscriptionEnabled\(\);\}/);
   assert.match(firebase,/inscriptionEnabled\(\)\{return import\.meta\.env\.VITE_AOF_FIRST_INSCRIPTION==='enabled';\}/);
 });
+
+test('choosing while a save is in flight keeps the controls enabled and focused, and the latest choice is saved',async()=>{
+  const repository=await previewRepository(),initial=(await repository.firstInscription())!;
+  const save=repository.saveFirstInscriptionAnswer.bind(repository);let release=()=>{};let held=true;
+  repository.saveFirstInscriptionAnswer=async(p,a,r)=>{if(held){held=false;await new Promise<void>(done=>{release=done;});}return save(p,a,r);};
+  const {root}=await setup();
+  try{
+    await act(async()=>root.render(React.createElement(FirstInscriptionCeremony,{repository,initial,viewerName:'Aldric',hasHistory:false,canOpenChronicle:false,signOut:()=>{},onFinished:()=>{}})));
+    await click(button(/Begin the inscription/));
+    const radios=[...document.querySelectorAll('.inscription-answer input')] as HTMLInputElement[];
+    radios[0].focus();await choose(0);
+    assert.equal(document.querySelector('fieldset')!.getAttribute('aria-busy'),'true');
+    assert.equal(document.querySelector('fieldset')!.hasAttribute('disabled'),false,'a disabled fieldset would drop keyboard focus');
+    radios[1].focus();await choose(1);
+    assert.equal(radios[1].checked,true);assert.equal((button(/Next question/) as HTMLButtonElement).disabled,true);
+    await act(async()=>release());await act(async()=>{});
+    const state=(await repository.firstInscription())!;
+    assert.equal(answerFor(state,state.prompts[0].id),state.prompts[0].answers[1].id);
+    assert.equal(document.activeElement,radios[1],'focus stays on the chosen answer');
+    assert.equal((button(/Next question/) as HTMLButtonElement).disabled,false);
+  }finally{await act(async()=>root.unmount());}
+});

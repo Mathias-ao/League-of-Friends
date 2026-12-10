@@ -16,27 +16,36 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
   signOut:()=>void;onFinished:(state:FirstInscriptionState,openChronicle:boolean)=>void}){
   const [state,setState]=useState(initial),[step,setStep]=useState<CeremonyStep>({kind:'welcome'});
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[stale,setStale]=useState(false);
-  const headingRef=useRef<HTMLHeadingElement>(null);
+  // The latest choice made while a save is in flight. Controls stay enabled so keyboard focus is never dropped.
+  const [queued,setQueued]=useState<{promptId:string;answerId:string}|null>(null);
+  const headingRef=useRef<HTMLHeadingElement>(null),errorRef=useRef<HTMLDivElement>(null);
   const stepKey=step.kind==='prompt'?'prompt-'+step.index:step.kind;
   useEffect(()=>{headingRef.current?.focus();},[stepKey]);
+  // A failed seal disables then re-enables its button; move focus to the explanation instead of losing it.
+  useEffect(()=>{if(error&&step.kind==='seal')errorRef.current?.focus();},[error,step.kind]);
   const run=async(work:()=>Promise<FirstInscriptionState|null>,after?:(next:FirstInscriptionState)=>void)=>{
     setBusy(true);setError('');
     try{const next=await work();if(next){setState(next);setStale(false);after?.(next);}}
-    catch(reason){setError(message(reason));setStale(staleCode(reason));}
+    catch(reason){setQueued(null);setError(message(reason));setStale(staleCode(reason));}
     finally{setBusy(false);}
   };
   const reload=()=>void run(async()=>await repository.firstInscription!(),next=>{
     if(next.status==='COMPLETED')setStep({kind:'done'});});
   const choose=(promptId:string,answerId:string)=>{
-    if(busy||answerFor(state,promptId)===answerId)return;
+    if(busy){setQueued({promptId,answerId});return;}
+    if(answerFor(state,promptId)===answerId)return;
     void run(()=>repository.saveFirstInscriptionAnswer!(promptId,answerId,state.revision));
   };
+  useEffect(()=>{
+    if(busy||!queued)return;
+    setQueued(null);choose(queued.promptId,queued.answerId);
+  },[busy,queued]);
   const seal=()=>void run(()=>repository.completeFirstInscription!(state.revision),()=>setStep({kind:'done'}));
   const total=state.prompts.length,resumed=state.answered.length>0;
   const actions=(children:React.ReactNode)=><div className="league-entry-actions inscription-actions">{children}</div>;
   const leave=<button type="button" className="inscription-leave" onClick={signOut}>Leave for now · your answers are kept</button>;
   const status=<div className="inscription-status" role="status" aria-live="polite">{busy?<><LoaderCircle size={14} className="spin"/>Writing…</>:''}</div>;
-  const problem=error&&<div className="inscription-error" role="alert"><span>{error}</span>
+  const problem=error&&<div className="inscription-error" role="alert" ref={errorRef} tabIndex={-1}><span>{error}</span>
     {stale?<button type="button" onClick={reload}>Reload and resume</button>:<button type="button" onClick={()=>setError('')}>Dismiss</button>}</div>;
 
   let body:React.ReactNode;
@@ -52,11 +61,11 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
         <Feather size={18}/>{resumed?'Resume the inscription':'Begin the inscription'}</button>{leave}</>)}
     </>;
   }else if(step.kind==='prompt'){
-    const prompt=state.prompts[step.index],selected=answerFor(state,prompt.id);
+    const prompt=state.prompts[step.index],selected=queued?.promptId===prompt.id?queued.answerId:answerFor(state,prompt.id);
     body=<>
       <span className="eyebrow">QUESTION {step.index+1} OF {total}</span>
       <div className="inscription-progress" aria-hidden="true">{state.prompts.map((p,i)=><span key={p.id} className={i===step.index?'current':answerFor(state,p.id)?'answered':''}/>)}</div>
-      <fieldset className="inscription-fieldset" disabled={busy}>
+      <fieldset className="inscription-fieldset" aria-busy={busy}>
         <legend><h2 ref={headingRef} tabIndex={-1} id="inscription-title">{prompt.text}</h2></legend>
         <div className="inscription-answers" role="radiogroup" aria-labelledby="inscription-title">
           {prompt.answers.map(answer=><label key={answer.id} className={'inscription-answer'+(selected===answer.id?' selected':'')}>
@@ -66,7 +75,7 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
       </fieldset>
       {status}{problem}
       {actions(<>
-        <button type="button" className="league-entry-primary" disabled={!selected||busy} onClick={()=>setStep(nextStep(state,step))}>{step.index+1<total?'Next question':'Review the inscription'}</button>
+        <button type="button" className="league-entry-primary" disabled={!selected||busy||!!queued} onClick={()=>setStep(nextStep(state,step))}>{step.index+1<total?'Next question':'Review the inscription'}</button>
         <button type="button" className="league-entry-secondary" disabled={busy} onClick={()=>setStep(previousStep(state,step))}>Back</button>{leave}</>)}
     </>;
   }else if(step.kind==='seal'){

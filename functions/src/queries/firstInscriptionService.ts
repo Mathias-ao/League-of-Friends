@@ -91,7 +91,8 @@ export async function completeMyFirstInscription(input:Input){
     const now=(input.now??(()=>new Date()))(),name=inscriptionName(player.steamName);
     const declaration={nameAtInscription:name,openingPassage:composeOpeningPassage(name,answers),declared:declaredPersonality(answers),
       sourceDigest:bindingDigest([FIRST_INSCRIPTION_VERSION,answers,name])};
-    const next:Bag={...doc,status:'COMPLETED',revision:expected+1,completedAt:now,updatedAt:now,declaration};
+    // The stored version is the one whose composition produced this passage, not the one a draft was begun under.
+    const next:Bag={...doc,version:FIRST_INSCRIPTION_VERSION,status:'COMPLETED',revision:expected+1,completedAt:now,updatedAt:now,declaration};
     tx.set(ref,next);
     return present(next);
   });

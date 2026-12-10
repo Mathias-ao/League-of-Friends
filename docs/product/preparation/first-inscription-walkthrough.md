@@ -28,4 +28,6 @@ Open <http://127.0.0.1:5193/>. The config forces the design-preview repository a
 
 **Please record** on the PR: what reads as ceremonial versus form-filling, any wording to polish (wording is polishable within 11 section 3.2 without changing meanings), and any missing experiential element. Material deviations from the approved direction go to the owner through the existing milestone process.
 
-**Before any runtime activation** (recorded from independent review of #327; none is resolved by this walkthrough): version bump of `FIRST_INSCRIPTION_VERSION`; browser verification of keyboard focus in the disabled fieldset; sign-out in the waiting state and the account-controls clause of design 11 section 3.1; cause of the one transient Functions-suite failure burst; paired flag enablement only in an isolated environment; confirmation of the book-lock scope. Both flags stay off everywhere else.
+**Owner outcome (10 December 2026).** Approved, subject to two minor visual refinements (league-identity note styling; more distinct answer labels). Design Curator assessment not yet recorded.
+
+**Before any runtime activation:** cause of the one transient Functions-suite failure burst; paired flag enablement only in an isolated environment; confirmation of the account-controls clause (design 11 section 3.1) and of the book-lock scope. Both flags stay off everywhere else.
