@@ -292,39 +292,89 @@ function storyIdentity(beats,first,context){
   return {rubric:first?'FIRST RECORD':'RECORDED BATTLE',title:first?'First recorded meeting':'Another shared Battle',primary:null};
 }
 
+/** Quiet-Battle wording. Every variant states the same fact; only the construction differs.
+ * Selection depends on this pair and Battle alone, so a correction elsewhere never rewords the entry. */
+export const CHRONICLE_LEDGER_PROSE_VERSION='AOF_CHRONICLE_LEDGER_L2';
+const LEDGER_VARIANTS={
+  OPPOSED:[
+    (a,b)=>a+' and '+b+' appeared on opposing sides in a league Battle',
+    (a,b)=>'In a league Battle, '+a+' and '+b+' stood beneath opposing banners',
+    (a,b)=>a+' took the field in a league Battle with '+b+' arrayed on the opposing side',
+    (a,b)=>'A league Battle set '+a+' and '+b+' on opposing sides',
+  ],
+  LOCKED_TEAMMATES:[
+    (a,b)=>a+' and '+b+' appeared on the same team in a league Battle',
+    (a,b)=>'In a league Battle, '+a+' and '+b+' stood beneath the same banner',
+    (a,b)=>a+' took the field in a league Battle alongside '+b,
+    (a,b)=>'A league Battle placed '+a+' and '+b+' on the same side',
+  ],
+  OPEN_DIPLOMACY:[
+    (a,b)=>a+' and '+b+' appeared in the same open-diplomacy league Battle',
+    (a,b)=>'In an open-diplomacy league Battle, '+a+' and '+b+' both took the field',
+    (a,b)=>'An open-diplomacy league Battle drew both '+a+' and '+b+' to the field',
+  ],
+  UNKNOWN:[
+    (a,b)=>a+' and '+b+' appeared in the same league Battle',
+    (a,b)=>'In a league Battle, '+a+' and '+b+' both took the field',
+    (a,b)=>'A league Battle drew both '+a+' and '+b+' to the field',
+  ],
+};
+function stableIndex(value,length){
+  let hash=2166136261;
+  for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
+  return (hash>>>0)%length;
+}
+
+/** The official Battle result, attributed to sides only where the alignment supports it. */
+function officialOutcome(group,relation,ownerId,counterpartId,ownerName,counterpartName){
+  const winners=group?.result?.winningPlayerIds;
+  if(group?.result?.qualification!=='OFFICIAL'||!Array.isArray(winners)||!winners.length||!ownerId||!counterpartId)return '';
+  const own=winners.includes(ownerId),other=winners.includes(counterpartId);
+  if(relation==='OPPOSED')
+    return own===other?'':', and the side of '+(own?ownerName:counterpartName)+' prevailed';
+  if(relation==='LOCKED_TEAMMATES')
+    return own!==other?'':own?', and their side prevailed':', and their side was defeated';
+  if(own&&other)return ', and both were numbered among the victors';
+  if(own||other)return ', and '+(own?ownerName:counterpartName)+' was numbered among the victors';
+  return ', and neither was numbered among the victors';
+}
+
 /** A canonical league Battle can be source-accepted without a social deed.
- * Log its actual pair exposure, never invent a technical combat episode, outcome
+ * Log its actual pair exposure and official result, never invent a technical combat episode
  * or inferred interaction merely to fill an otherwise quiet historical page.
  */
-function ordinaryBattleLedger(group,first,ownerName,counterpartName){
-  const relation=group?.firstExposure?.context;
+function ordinaryBattleLedger(group,first,ownerName,counterpartName,ownerId,counterpartId){
+  // Alignment can differ between the Games of one Battle; it must not be flattened to the first.
+  const contexts=[...new Set(rows(group?.contexts).filter(Boolean))];
+  const mixed=contexts.length>1;
+  const relation=mixed?'MIXED':contexts[0]??group?.firstExposure?.context;
   const pair=ownerName+' and '+counterpartName;
   const firstRecorded=first===true&&group?.chronologyQualified===true;
   let phrase;
-  if(relation==='OPPOSED')
-    phrase=firstRecorded?'Their first recorded league Battle placed '+pair+' on opposing sides':
-      pair+' appeared on opposing sides in a league Battle';
-  else if(relation==='LOCKED_TEAMMATES')
-    phrase=firstRecorded?'Their first recorded league Battle placed '+pair+' on the same team':
-      pair+' appeared on the same team in a league Battle';
-  else if(relation==='OPEN_DIPLOMACY')
-    phrase=firstRecorded?'Their first recorded league Battle placed '+pair+' in an open-diplomacy contest':
-      pair+' appeared in the same open-diplomacy league Battle';
-  else
-    phrase=firstRecorded?'Their first recorded league Battle included '+pair:
-      pair+' appeared in the same league Battle';
+  if(firstRecorded){
+    phrase=relation==='OPPOSED'?'Their first recorded league Battle placed '+pair+' on opposing sides':
+      relation==='LOCKED_TEAMMATES'?'Their first recorded league Battle placed '+pair+' on the same team':
+      relation==='OPEN_DIPLOMACY'?'Their first recorded league Battle placed '+pair+' in an open-diplomacy contest':
+      'Their first recorded league Battle included '+pair;
+  }else{
+    const variants=LEDGER_VARIANTS[relation]??LEDGER_VARIANTS.UNKNOWN;
+    const seed=[CHRONICLE_LEDGER_PROSE_VERSION,group?.battleId,...[ownerId??ownerName,counterpartId??counterpartName].sort()].join('|');
+    phrase=variants[stableIndex(seed,variants.length)](ownerName,counterpartName);
+  }
+  if(mixed)phrase+=', their alignment differing between its Games';
   // Unknown or disputed *aggregate* result never prevents accepted exposure,
   // and a Game winner cannot be elevated into a league-Battle winner.
   const pending=group?.result?.qualification!=='OFFICIAL';
   return {
     rubric:'BATTLE LEDGER',
     title:firstRecorded?'First recorded Battle':'Recorded league Battle',
-    paragraphs:[phrase+(pending?'; the official result is pending.':'.')],
+    paragraphs:[phrase+(pending?'; the official result is pending.':
+      officialOutcome(group,relation,ownerId,counterpartId,ownerName,counterpartName)+'.')],
     storyTier:'ORDINARY_LEDGER',
   };
 }
 
-export function writeBattleNarrative({group,first=false,ownerName,counterpartName,context,names={}}={}){
+export function writeBattleNarrative({group,first=false,ownerName,counterpartName,context,names={},ownerPlayerId,counterpartPlayerId}={}){
   const visible=rows(group?.beats).filter(beat=>beat?.kind!=='DECLARATION_KNOWLEDGE_INTERRUPTED');
   const narrativeContext={
     priorFamilyCounts:context?.familyCounts??{},
@@ -333,7 +383,7 @@ export function writeBattleNarrative({group,first=false,ownerName,counterpartNam
     priorRelationshipActors:context?.relationshipActors??{},
     priorReputationEvidence:context?.reputation??{},
   };
-  const ordinary=()=>({...ordinaryBattleLedger(group,first,ownerName,counterpartName),narrativeContext});
+  const ordinary=()=>({...ordinaryBattleLedger(group,first,ownerName,counterpartName,ownerPlayerId,counterpartPlayerId),narrativeContext});
   // Unknown/unsupported source kinds are not evidence of an interaction.
   // They must not prevent an otherwise accepted league Battle's ledger line.
   if(!visible.some(beat=>narrativeFamily(beat)))return ordinary();

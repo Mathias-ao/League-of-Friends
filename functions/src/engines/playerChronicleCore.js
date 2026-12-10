@@ -118,7 +118,7 @@ function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerI
   const sourceBeatIds=unique(ordered.map(beat=>beat.id));
   const sourceEventIds=unique(ordered.flatMap(beat=>rows(beat.sourceEventIds)));
   const marks=contributionMarks(history,group.battleId,ownerPlayerId,counterpartPlayerId);
-  const narrative=writeBattleNarrative({group:{...group,beats:ordered},first,ownerName,counterpartName,context,names});
+  const narrative=writeBattleNarrative({group:{...group,beats:ordered},first,ownerName,counterpartName,context,names,ownerPlayerId,counterpartPlayerId});
   // Canonical SHARED_1 identity is immutable across Game, source, prose and revisions.
   const sceneId=chronicleSceneId(group.battleId,ownerPlayerId,counterpartPlayerId);
   const legacyEntryId=PLAYER_CHRONICLE_ENTRY_ID_VERSION+':'+ownerPlayerId+':'+counterpartPlayerId+':'+group.battleId+':'+(sourceBeatIds.join(',')||'exposure');
@@ -193,6 +193,7 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
       if(!page.firstExposure||exposure.chapterOrder<page.firstExposure.chapterOrder)page.firstExposure=exposure;
       const group=page.groups.get(exposure.battleId)??{battleId:exposure.battleId,eventId:exposure.eventId,seasonId:exposure.seasonId,playedAtMs:exposure.playedAtMs,order:exposure.chapterOrder,beats:[],firstExposure:exposure,result:null,resultStatus:'UNRESOLVED',chronologyQualified:true,sourceLineage:[]};
       if(exposure.chapterOrder<group.order){group.order=exposure.chapterOrder;group.firstExposure=exposure;}
+      (group.contexts??=[]).push(exposure.context);
       if(group.playedAtMs==null&&exposure.playedAtMs!=null)group.playedAtMs=exposure.playedAtMs;
       // Match-authoritative aggregate outcome; never read a single Game winner
       // as the winner of a multi-Game league Battle.
