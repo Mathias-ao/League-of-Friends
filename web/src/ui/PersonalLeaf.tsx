@@ -67,7 +67,7 @@ export function PersonalLeaf({repository,profile,freshAwards,inscription}:{
           :<p className="chronicle-reserved-copy">No record has been chosen for this leaf.</p>}
         {held.length?<>
           <h4 className="personal-leaf-ledger-title">Records you presently hold</h4>
-          <p className="personal-leaf-note">Only you see this list. Choose up to three to keep on your leaf.</p>
+          <p className="personal-leaf-note">Only you see this list.{canChoose?' Choose up to three to keep on your leaf.':''}</p>
           <ul className="personal-leaf-ledger">{held.map(record=>{
             const on=shownCodes.includes(record.code),label=recordLabel(record.code);
             return <li key={record.code}><span>{label} · {recordValue(record)}</span>

@@ -185,7 +185,7 @@ export class PreviewLeagueRepository implements LeagueRepository {
           pairId:page.pairId,counterpartPlayerId:page.counterpartPlayerId,
           entries:page.entries.map(entry=>({
             entryId:entry.entryId,battleId:entry.battleId,eventId:entry.eventId,seasonId:entry.seasonId,playedAtMs:entry.playedAtMs,
-            rubric:entry.rubric,title:entry.title,paragraphs:entry.paragraphs
+            rubric:entry.rubric,title:entry.title,paragraphs:entry.paragraphs,significance:entry.significance,alignment:entry.alignment
           }))
         })),
         policy:{proseUsesQualifiedSocialEvidence:true,coPresenceCreatesOnlyFirstRecord:true}

@@ -269,7 +269,9 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     return this.call<import('../domain/gameplayPreview').PrivateGameplayCandidates>('getMyGameplayCandidates');
   }
   playerChronicle(){return this.call<PlayerChronicleResponse>('getPlayerChronicle');}
-  setShowcasedRecords(codes:string[]){return this.call<{codes:string[]}>('setMyShowcasedRecords',{codes});}
+  // Absent unless explicitly enabled, so the Personal Leaf offers no control for a disabled callable.
+  setShowcasedRecords=import.meta.env?.VITE_AOF_SHOWCASED_RECORDS==='enabled'
+    ?(codes:string[])=>this.call<{codes:string[]}>('setMyShowcasedRecords',{codes}):undefined;
   socialHistory(){return this.call<SocialHistoryResponse>('getSocialHistory');}
   replayStatistics(matchId:string,gameId:string){return this.call<ReplayStatisticsResult>('getReplayStatistics',{matchId,gameId});}
   activeNativeBattleDetail(query:ActiveNativeDetailRequest){return this.call<ActiveNativeDetailResult>('getActiveNativeBattleDetail',query);}

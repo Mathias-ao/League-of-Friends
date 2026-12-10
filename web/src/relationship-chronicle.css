@@ -33,7 +33,7 @@
   100%{clip-path:inset(0 0 0 0);transform:translateY(0);opacity:1}
 }
 
-.chronicle-bookmarks{position:sticky;z-index:16;top:10px;display:flex;align-items:flex-start;gap:.38rem;width:max-content;max-width:calc(100% - 100px);margin:0 74px -84px clamp(30px,5vw,58px);padding:.1rem .25rem .7rem;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(96,61,31,.45) transparent}
+.chronicle-bookmarks{position:relative;z-index:16;display:flex;align-items:flex-start;gap:.38rem;width:max-content;max-width:calc(100% - 100px);margin:0 74px -84px clamp(30px,5vw,58px);padding:.1rem .25rem .7rem;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(96,61,31,.45) transparent}
 .chronicle-bookmarks::-webkit-scrollbar{height:4px}.chronicle-bookmarks::-webkit-scrollbar-thumb{background:rgba(96,61,31,.45)}
 .chronicle-bookmark{--bookmark-a:#76513a;--bookmark-b:#432c20;position:relative;flex:0 0 clamp(55px,6.4vw,73px);height:82px;padding:.5rem .28rem 1rem;border:0;clip-path:polygon(0 0,100% 0,100% 86%,50% 100%,0 86%);color:#f0dfbd;background:
   repeating-linear-gradient(94deg,rgba(255,255,255,.025) 0 1px,transparent 1px 5px),
@@ -105,7 +105,9 @@
 .chronicle-entry h4{margin:.18rem 0 .34rem;color:var(--chronicle-ink);font:700 1.11rem/1.25 var(--chronicle-book-hand);letter-spacing:.009em;text-shadow:0 .3px rgba(31,19,10,.16)}
 .chronicle-entry p{max-width:39rem;margin:0;color:#302116;font:400 1.01rem/1.68 var(--chronicle-book-hand);letter-spacing:.001em;text-shadow:0 .18px rgba(32,19,10,.08)}
 .chronicle-entry p+p{margin-top:.55rem}
-.chronicle-entry:first-child p:first-of-type::first-letter{float:left;margin:.035em .09em -.05em 0;color:#2e1d12;font:700 2.42em/.8 var(--chronicle-book-hand)}
+.chronicle-entry:first-child p:first-of-type::first-letter,
+.chronicle-entry.significance-development p:first-of-type::first-letter,
+.chronicle-entry.significance-turning p:first-of-type::first-letter{float:left;margin:.035em .09em -.05em 0;color:#2e1d12;font:700 2.42em/.8 var(--chronicle-book-hand)}
 .chronicle-entry-signature{display:flex;justify-content:flex-end;align-items:baseline;gap:.38rem;flex-wrap:wrap;margin-top:.48rem;color:#684c31;font:italic .7rem/1.35 var(--chronicle-book-hand);letter-spacing:.015em}
 .chronicle-entry-signature:before{content:"—";color:#7f5a37}
 .chronicle-entry-signature span{font-weight:600}.chronicle-entry-signature time{white-space:nowrap}
@@ -170,12 +172,12 @@
   .relationship-chronicle-dialog{width:calc(100vw - 14px);max-height:calc(100vh - 14px)}
   .chronicle-close{top:8px;margin:9px 12px -49px 0;width:38px;height:38px}
   .chronicle-scroll-stage{padding:15px 5px 22px}
-  .chronicle-bookmarks{top:7px;max-width:calc(100% - 72px);margin-left:18px;margin-right:56px;margin-bottom:-72px;gap:.26rem}
-  .chronicle-bookmark{flex-basis:48px;height:70px}.chronicle-bookmark.active{height:83px}
-  .bookmark-monogram{width:24px;height:24px;font-size:.58rem}.bookmark-player-name{font-size:0;width:0;height:0;overflow:hidden}
-  .chronicle-parchment{min-height:calc(100vh - 44px);padding:6rem 1.2rem 2.2rem}
-  .chronicle-seal{right:1rem;top:1.65rem;width:44px;height:44px}
-  .chronicle-book-owner{right:4.3rem;top:2.25rem;font-size:.62rem}
+  .chronicle-bookmarks{max-width:calc(100% - 72px);margin-left:18px;margin-right:56px;margin-bottom:-72px;gap:.26rem}
+  .chronicle-bookmark{flex-basis:54px;height:70px}.chronicle-bookmark.active{height:83px}
+  .bookmark-monogram{width:24px;height:24px;font-size:.58rem}.bookmark-player-name{font-size:.4rem;letter-spacing:0}
+  .chronicle-parchment{min-height:calc(100vh - 44px);padding:8.6rem 1.2rem 2.2rem}
+  .chronicle-seal{right:1rem;top:5.1rem;width:44px;height:44px}
+  .chronicle-book-owner{right:4.3rem;top:6.2rem;font-size:.62rem}
   .chronicle-title{padding:0 2.7rem .9rem 0;text-align:left}
   .chronicle-title h2{font-size:1.55rem}.chronicle-title p{font-size:.84rem}
   .chronicle-epigraph{margin-left:0!important;text-align:left;font-size:.9rem!important}
@@ -198,3 +200,19 @@
 @media(prefers-reduced-motion:reduce){
   .chronicle-scroll-stage,.chronicle-bookmark,.chronicle-entry.is-new .chronicle-entry-card,.chronicle-entry.is-new .chronicle-entry-card:before{animation:none;transition:none}
 }
+
+/* Chapters and the editorial hierarchy: ordinary history stays plain, rarer history is given room. */
+.chronicle-chapter{margin:1.4rem 0 .5rem;color:var(--chronicle-rubric);font:600 .74rem Cinzel,serif;letter-spacing:.14em;text-align:center;text-transform:uppercase}
+.chronicle-entry:first-child .chronicle-chapter{margin-top:.2rem}
+.chronicle-chapter:before,.chronicle-chapter:after{content:"\2767";margin:0 .6rem;color:#8a6a32;font-size:.9rem}
+.chronicle-entry-body{position:relative}
+.chronicle-quiet-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.chronicle-entry.significance-ordinary{padding:.3rem 0 .8rem}
+.chronicle-entry.significance-ordinary .chronicle-entry-card:after{display:none}
+.chronicle-entry.significance-ordinary .chronicle-spine-marker{transform:scale(.62);opacity:.75}
+.chronicle-entry.significance-development h4{color:var(--chronicle-rubric)}
+.chronicle-entry.significance-turning .chronicle-entry-card{margin:.6rem 0;padding:1.1rem 1rem;border-top:3px double #8a6a32;border-bottom:3px double #8a6a32;background:rgba(122,43,34,.05)}
+.chronicle-entry.significance-turning h4{text-align:center;color:var(--chronicle-rubric);font-size:1.3rem}
+.chronicle-marginal-note{margin:.3rem 0 0!important;color:#6e5639!important;font:italic .78rem/1.5 var(--chronicle-book-hand)!important}
+.chronicle-return{display:block;margin:2rem auto 0;min-height:36px;padding:.3rem 1rem;border:0;border-bottom:1px solid rgba(105,69,36,.4);background:transparent;color:#5c4028;font:italic .82rem var(--chronicle-book-hand);cursor:pointer}
+.chronicle-return:focus-visible{outline:2px solid #7a2b22;outline-offset:2px}

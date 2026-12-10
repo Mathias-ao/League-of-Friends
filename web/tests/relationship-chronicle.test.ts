@@ -60,6 +60,8 @@ test('Chronicle is one viewer-owned book and profile entry points select the mat
     assert.ok(epigraph.length>10);
     assert.doesNotMatch(epigraph,/\b(rivalry|hostility|bond|tension|grudge|feud|fellowship|comrades|trusted allies|oathbound|internecine strife)\b/i);
     assert.ok(document.querySelector('.chronicle-manuscript'),'relationship history uses one manuscript reading column');
+    assert.ok(document.querySelector('.chronicle-chapter'),'the reading column opens with a chapter heading');
+    assert.equal(document.querySelectorAll('.chronicle-bookmark[tabindex="0"]').length,1,'the bookmarks are one tab stop');
     assert.ok(document.querySelector('.chronicle-manuscript-spine'),'the reading column carries an adorned spine');
     const relationshipPage=document.querySelector('.chronicle-relationship-page');
     assert.ok(relationshipPage);

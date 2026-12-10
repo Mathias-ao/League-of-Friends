@@ -1,4 +1,5 @@
 import {PersonalLeaf} from './PersonalLeaf';
+import {chapterHeadings,leafEpigraph} from '../domain/chronicleManuscript';
 import {PrivateProgression} from './PrivateProgression';
 import {PrivateChronicleInteractions} from './PrivateChronicleInteractions';
 import {privateChronicleInteractionsEnabled,hostedPrivateChronicleEnabled} from '../domain/privateChronicleInteractions';
@@ -11,7 +12,7 @@ import {livingHistoryEnabled} from '../domain/livingHistory';
 import {PrivateGameplayPreview} from './PrivateGameplayPreview';
 import {gameplayCandidatesEnabled,gameplayPreviewEnabled} from '../domain/gameplayPreview';
 import {privateHistoryEnabled} from '../domain/privateHistory';
-import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {useEffect,useMemo,useRef,useState,type CSSProperties,type KeyboardEvent} from 'react';
 import {BookOpen,ScrollText,X} from 'lucide-react';
 import type {
   LeagueRepository,LeagueSnapshot,PlayerChronicleBookEntry,PlayerChronicleBookPage,
@@ -137,26 +138,33 @@ function RelationshipPage({owner,counterpart,page,official,snapshot,partial,fres
 }){
   const entries=page?.entries??[];
   const flavor=relationshipFlavor(official);
+  const headings=chapterHeadings(entries,eventId=>snapshot.events.find(event=>event.eventId===eventId)?.title);
   return <section className={`chronicle-relationship-page flavor-${flavor}`} aria-label={`Chronicle with ${counterpart.steamName}`}>
     <header className="chronicle-title">
       <span className="eyebrow">RELATIONSHIP CHRONICLE</span>
       <h2>{owner.steamName} <span>&amp;</span> {counterpart.steamName}</h2>
-      <p className="chronicle-epigraph">{relationshipEpigraph(official)}</p>
+      <p className="chronicle-epigraph">{leafEpigraph(entries)}</p>
     </header>
     {entries.length?<div className="chronicle-manuscript">
       <ManuscriptSpine/>
-      <ol className="chronicle-entries">{entries.map((entry,index)=><li className={`chronicle-entry${freshEntryIds.has(chronicleEntryKey(entry))?' is-new':''}`} key={chronicleEntryKey(entry)}>
-        <ChronicleSpineMarker kind={markerForEntry(entry)}/>
-        <article className="chronicle-entry-card">
-          <h4>{entry.title}</h4>
-          {entry.resultStatus==='UNRESOLVED'&&<p className="chronicle-coverage-note">Battle result pending.</p>}
-          {entry.chronologyStatus==='UNRESOLVED'&&<p className="chronicle-coverage-note">Historical order unresolved.</p>}
-          {entry.paragraphs.map((paragraph,paragraphIndex)=><p key={paragraphIndex}>{paragraph}</p>)}
-          <footer className="chronicle-entry-signature"><span>{battleLabel(entry,snapshot)}</span><time>{compactDate(entry.playedAtMs)}</time></footer>
-        </article>
-      </li>)}</ol>
-    </div>:<div className="chronicle-empty-leaf"><BookOpen size={28}/><h3>This leaf remains unwritten.</h3><p>No source-current pair Battle history is available between {owner.steamName} and {counterpart.steamName} on this leaf. An ordinary Battle can receive a brief factual entry without a special social event. This bookmark remains for their history.</p></div>}
-    {partial&&<footer className="chronicle-coverage-note">Some accepted Battles could not be read into the current evidence ledger. This Chronicle does not interpret those gaps as silence or non-interaction.</footer>}
+      <ol className="chronicle-entries">{entries.map((entry,index)=>{
+        const significance=entry.significance??'NOTEWORTHY';
+        return <li className={`chronicle-entry significance-${significance.toLowerCase()}${freshEntryIds.has(chronicleEntryKey(entry))?' is-new':''}`} key={chronicleEntryKey(entry)}>
+          {headings[index]&&<h3 className="chronicle-chapter">{headings[index]}</h3>}
+          <div className="chronicle-entry-body">
+            <ChronicleSpineMarker kind={markerForEntry(entry)}/>
+            <article className="chronicle-entry-card">
+              <h4 className={significance==='ORDINARY'?'chronicle-quiet-title':undefined}>{entry.title}</h4>
+              {entry.paragraphs.map((paragraph,paragraphIndex)=><p key={paragraphIndex}>{paragraph}</p>)}
+              {entry.resultStatus==='UNRESOLVED'&&<p className="chronicle-marginal-note">Battle result pending.</p>}
+              {entry.chronologyStatus==='UNRESOLVED'&&<p className="chronicle-marginal-note">Historical order unresolved.</p>}
+              <footer className="chronicle-entry-signature"><span>{battleLabel(entry,snapshot)}</span><time>{compactDate(entry.playedAtMs)}</time></footer>
+            </article>
+          </div>
+        </li>;
+      })}</ol>
+    </div>:<div className="chronicle-empty-leaf"><BookOpen size={28}/><h3>This leaf remains unwritten.</h3><p>Even an ordinary Battle can receive a brief factual entry once its recording has been read. This bookmark is kept for {counterpart.steamName}.</p></div>}
+    {partial&&<footer className="chronicle-coverage-note">Some Battles are not yet written into this Chronicle. Their absence here says nothing of what passed.</footer>}
   </section>;
 }
 
@@ -272,14 +280,28 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
     }catch{setFreshEntryIds(new Set());}
   },[ownerId,page?.counterpartPlayerId,entrySignature]);
 
+  const railRef=useRef<HTMLElement>(null);
+  const moveAlongRail=(event:KeyboardEvent)=>{
+    const bookmarks=[...railRef.current!.querySelectorAll<HTMLButtonElement>('.chronicle-bookmark')];
+    const at=bookmarks.indexOf(event.target as HTMLButtonElement);
+    const to=event.key==='ArrowRight'?at+1:event.key==='ArrowLeft'?at-1:event.key==='Home'?0:event.key==='End'?bookmarks.length-1:null;
+    if(at<0||to===null)return;
+    event.preventDefault();
+    bookmarks[(to+bookmarks.length)%bookmarks.length].focus();
+  };
+  const toBookmarks=()=>{
+    const active=railRef.current?.querySelector<HTMLButtonElement>('.chronicle-bookmark.active');
+    active?.focus();active?.scrollIntoView?.({block:'nearest',inline:'center'});
+  };
+
   return <dialog ref={dialogRef} className="relationship-chronicle-dialog" aria-labelledby="player-chronicle-title" onCancel={event=>{event.preventDefault();onClose();}} onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
     <button type="button" className="chronicle-close" aria-label="Close Chronicle" onClick={onClose}><X size={23}/></button>
     <div className="chronicle-scroll-stage">
-      <nav className="chronicle-bookmarks" aria-label="Chronicle pages">{players.map(player=>{
+      <nav ref={railRef} onKeyDown={moveAlongRail} className="chronicle-bookmarks" aria-label="Chronicle pages">{players.map(player=>{
         const self=player.playerId===ownerId,active=player.playerId===selectedPlayer?.playerId;
         const tone=bookmarkTones.get(player.playerId);
         const style=!self&&tone?({'--bookmark-a':tone.a,'--bookmark-b':tone.b} as CSSProperties):undefined;
-        return <button type="button" aria-pressed={active} style={style} className={`chronicle-bookmark ${self?'bookmark-self':'bookmark-player'}${active?' active':''}`} onClick={()=>setSelectedPlayerId(player.playerId)} title={self?'Open your personal Chronicle leaf':`Open your Chronicle with ${player.steamName}`} key={player.playerId}>
+        return <button type="button" tabIndex={active?0:-1} aria-pressed={active} style={style} className={`chronicle-bookmark ${self?'bookmark-self':'bookmark-player'}${active?' active':''}`} onClick={()=>setSelectedPlayerId(player.playerId)} title={self?'Open your personal Chronicle leaf':`Open your Chronicle with ${player.steamName}`} key={player.playerId}>
           <span className="bookmark-monogram" aria-hidden="true">{monogram(player.steamName)}</span>
           <span className="bookmark-player-name">{self?'My record':player.steamName}</span>
         </button>;
@@ -295,6 +317,7 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
               counterpartNames={Object.fromEntries(players.map(p=>[p.playerId,p.steamName]))}/>}{(gameplayCandidatesEnabled(import.meta.env)||gameplayPreviewEnabled(import.meta.env))&&<PrivateGameplayPreview repository={repository} sourceCandidates={gameplayCandidatesEnabled(import.meta.env)} ownerId={ownerId}/>}</>
             :<RelationshipPage owner={ownerProfile.player} counterpart={selectedPlayer} page={page} official={official} snapshot={snapshot} partial={chronicleRead?.status==='PARTIAL'} freshEntryIds={freshEntryIds}/>)
           :<div className="chronicle-loading"><p>The Chronicle has no page to show.</p></div>}
+        {!pageLoading&&!pageError&&<button type="button" className="chronicle-return" onClick={toBookmarks}>Return to the bookmarks</button>}
       </article>
     </div>
   </dialog>;

@@ -114,6 +114,12 @@ function contributionMarks(history,battleId,ownerPlayerId,counterpartPlayerId){
   return {relationship,reputation};
 }
 
+/** Stated only when every Game of the Battle shows the same known side relationship. */
+function alignmentOf(group){
+  const contexts=[...new Set(group.contexts??[])];
+  return contexts.length!==1?null:contexts[0]==='OPPOSED'?'OPPOSED':contexts[0]==='LOCKED_TEAMMATES'?'TOGETHER':null;
+}
+
 function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerId,counterpartPlayerId,context,names,fortune){
   const ordered=[...group.beats].sort(beatCompare);
   const sourceBeatIds=unique(ordered.map(beat=>beat.id));
@@ -154,6 +160,10 @@ function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerI
     title:narrative.title,
     paragraphs:narrative.paragraphs,
     storyTier:narrative.storyTier,
+    // Editorial presentation only (design 11 §5.1): it follows from the visible account, never from hidden standing.
+    significance:narrative.storyTier==='EXTRAORDINARY_CHAPTER'?'TURNING':
+      narrative.storyTier==='DEVELOPING_HISTORY'?'DEVELOPMENT':narrative.rubric==='BATTLE LEDGER'?'ORDINARY':'NOTEWORTHY',
+    alignment:alignmentOf(group),
     sourceBeatIds,
     sourceEventIds,
     evidenceKinds:unique(ordered.map(beat=>beat.kind)),

@@ -177,6 +177,7 @@ export interface PlayerChronicleEntry {
   entryId:string;battleId:string;eventId:string|null;seasonId:string|null;playedAtMs:number|null;
   rubric:string;title:string;paragraphs:string[];sourceBeatIds:string[];sourceEventIds:string[];evidenceKinds:string[];
   relationshipMarks:ChronicleContributionMark[];reputationMarks:ChronicleContributionMark[];exposureContext:string|null;
+  significance?:PlayerChronicleBookEntry['significance'];alignment?:PlayerChronicleBookEntry['alignment'];
 }
 export interface PlayerChronicleRelationshipPage {
   pairId:string;counterpartPlayerId:string;
@@ -194,6 +195,7 @@ export interface PlayerChronicleBookEntry {
   result?:import('../../../functions/src/domain/socialV1').Outcome;
   entryId:string;battleId:string;eventId:string|null;seasonId:string|null;playedAtMs:number|null;
   rubric:string;title:string;paragraphs:string[];
+  significance?:'ORDINARY'|'NOTEWORTHY'|'DEVELOPMENT'|'TURNING';alignment?:'OPPOSED'|'TOGETHER'|null;
 }
 export interface PlayerChronicleBookPage {pairId:string;counterpartPlayerId:string;entries:PlayerChronicleBookEntry[];}
 export interface PlayerChronicleBookProjection {
