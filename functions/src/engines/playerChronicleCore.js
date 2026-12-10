@@ -1,3 +1,4 @@
+import {chronicleFortune} from './playerChronicleFortunes.js';
 import {createHash} from 'node:crypto';
 import {chronicleSceneId} from '../domain/socialV1.js';
 import {buildPriorNarrativeContext,writeBattleNarrative} from './playerChronicleNarrative.js';
@@ -113,12 +114,12 @@ function contributionMarks(history,battleId,ownerPlayerId,counterpartPlayerId){
   return {relationship,reputation};
 }
 
-function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerId,counterpartPlayerId,context,names){
+function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerId,counterpartPlayerId,context,names,fortune){
   const ordered=[...group.beats].sort(beatCompare);
   const sourceBeatIds=unique(ordered.map(beat=>beat.id));
   const sourceEventIds=unique(ordered.flatMap(beat=>rows(beat.sourceEventIds)));
   const marks=contributionMarks(history,group.battleId,ownerPlayerId,counterpartPlayerId);
-  const narrative=writeBattleNarrative({group:{...group,beats:ordered},first,ownerName,counterpartName,context,names,ownerPlayerId,counterpartPlayerId});
+  const narrative=writeBattleNarrative({group:{...group,beats:ordered},first,ownerName,counterpartName,context,names,ownerPlayerId,counterpartPlayerId,fortune});
   // Canonical SHARED_1 identity is immutable across Game, source, prose and revisions.
   const sceneId=chronicleSceneId(group.battleId,ownerPlayerId,counterpartPlayerId);
   const legacyEntryId=PLAYER_CHRONICLE_ENTRY_ID_VERSION+':'+ownerPlayerId+':'+counterpartPlayerId+':'+group.battleId+':'+(sourceBeatIds.join(',')||'exposure');
@@ -225,10 +226,14 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
     const groups=[...page.groups.values()].sort((a,b)=>a.order-b.order||String(a.battleId).localeCompare(String(b.battleId)));
     const ownerName=names[ownerPlayerId]??ownerPlayerId,counterpartName=names[counterpartPlayerId]??counterpartPlayerId;
     const entries=[],priorGroups=[];
+    // One unplaced Battle could fall anywhere in the sequence, so no run or first can then be claimed.
+    const chronologyComplete=groups.every(g=>g.chronologyQualified);
     for(let index=0;index<groups.length;index++){
       const group=groups[index];
       const context=group.chronologyQualified?buildPriorNarrativeContext({group,priorGroups:priorGroups.filter(g=>g.chronologyQualified),history,ownerPlayerId,counterpartPlayerId,orderByGame}):null;
-      const entry=composeEntry(group,index===0&&group.chronologyQualified,ownerName,counterpartName,history,ownerPlayerId,counterpartPlayerId,context,names);
+      const fortune=chronicleFortune({group,priorGroups,chronologyComplete,ownerPlayerId,counterpartPlayerId,
+        names:{[ownerPlayerId]:ownerName,[counterpartPlayerId]:counterpartName}});
+      const entry=composeEntry(group,index===0&&group.chronologyQualified,ownerName,counterpartName,history,ownerPlayerId,counterpartPlayerId,context,names,fortune);
       // Every accepted source-current pair×Battle belongs in the ledger.
       // An ordinary quiet Battle is one concise factual line, not silence
       // and not a fabricated social episode. Multiple Games share this group.

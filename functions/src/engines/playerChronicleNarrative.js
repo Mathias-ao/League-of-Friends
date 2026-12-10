@@ -375,7 +375,7 @@ function ordinaryBattleLedger(group,first,ownerName,counterpartName,ownerId,coun
   };
 }
 
-export function writeBattleNarrative({group,first=false,ownerName,counterpartName,context,names={},ownerPlayerId,counterpartPlayerId}={}){
+export function writeBattleNarrative({group,first=false,ownerName,counterpartName,context,names={},ownerPlayerId,counterpartPlayerId,fortune=null}={}){
   const visible=rows(group?.beats).filter(beat=>beat?.kind!=='DECLARATION_KNOWLEDGE_INTERRUPTED');
   const narrativeContext={
     priorFamilyCounts:context?.familyCounts??{},
@@ -384,7 +384,12 @@ export function writeBattleNarrative({group,first=false,ownerName,counterpartNam
     priorRelationshipActors:context?.relationshipActors??{},
     priorReputationEvidence:context?.reputation??{},
   };
-  const ordinary=()=>({...ordinaryBattleLedger(group,first,ownerName,counterpartName,ownerPlayerId,counterpartPlayerId),narrativeContext});
+  const ordinary=()=>{
+    const ledger=ordinaryBattleLedger(group,first,ownerName,counterpartName,ownerPlayerId,counterpartPlayerId);
+    // A quiet Battle whose result changes or marks the course of a contest is no longer ordinary.
+    return fortune?{rubric:fortune.rubric,title:fortune.title,paragraphs:[ledger.paragraphs[0]+' '+fortune.sentence],
+      storyTier:'DEVELOPING_HISTORY',narrativeContext}:{...ledger,narrativeContext};
+  };
   // Unknown/unsupported source kinds are not evidence of an interaction.
   // They must not prevent an otherwise accepted league Battle's ledger line.
   if(!visible.some(beat=>narrativeFamily(beat)))return ordinary();
@@ -427,10 +432,10 @@ export function writeBattleNarrative({group,first=false,ownerName,counterpartNam
   return {
     rubric:identity.rubric,
     title:authored.title,
-    paragraphs:[authored.sentences.filter(Boolean).slice(0,5).join(' ')],
+    paragraphs:[[...authored.sentences.filter(Boolean).slice(0,fortune?4:5),...(fortune?[fortune.sentence]:[])].join(' ')],
     // Classification is editorial, not a new source method or recognition grant.
     storyTier:identity.primary?.kind==='QUALIFIED_KING_LOSS_TREACHERY'?'EXTRAORDINARY_CHAPTER':
-      pattern?'DEVELOPING_HISTORY':'ORDINARY_LEDGER',
+      pattern||fortune?'DEVELOPING_HISTORY':'ORDINARY_LEDGER',
     narrativeContext,
   };
 }
