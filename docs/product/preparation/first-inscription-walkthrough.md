@@ -30,4 +30,4 @@ Open <http://127.0.0.1:5193/>. The config forces the design-preview repository a
 
 **Owner outcome (10 December 2026).** Approved, subject to two minor visual refinements (league-identity note styling; more distinct answer labels). Design Curator assessment not yet recorded.
 
-**Before any runtime activation:** cause of the one transient Functions-suite failure burst; paired flag enablement only in an isolated environment; confirmation of the account-controls clause (design 11 section 3.1) and of the book-lock scope. Both flags stay off everywhere else.
+**Before any runtime activation:** cause of the one transient Functions-suite failure burst; paired flag enablement only in an isolated environment. Both flags stay off everywhere else. Confirmed on 10 December 2026: sign-out satisfies the account-controls clause (design 11 section 3.1) and the book-lock scope is intended.
