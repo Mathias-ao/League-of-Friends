@@ -122,7 +122,9 @@ def validate_analysis_dataset(dataset: dict[str, Any]) -> None:
             raise ValueError("Analysis dataset must not contain raw operation payload bytes")
 
 
-def build_analysis_dataset(directory: Path, *, validate: bool = True) -> dict[str, Any]:
+def build_analysis_dataset(
+    directory: Path, *, validate: bool = True, include_terrain_grid: bool = False,
+) -> dict[str, Any]:
     directory = directory.resolve()
     manifest = read_json(directory / "canonical-replay.json")
     run = read_json(directory / "extraction-manifest.json")
@@ -166,14 +168,22 @@ def build_analysis_dataset(directory: Path, *, validate: bool = True) -> dict[st
     ]
     map_data = (manifest.get("initialState") or {}).get("map") or {}
     terrain_store = (manifest.get("initialState") or {}).get("terrainStore")
-    terrain_values = (
-        [
-            (event.get("payload") or {}).get("elevation")
-            for event in iter_store(directory, terrain_store)
-        ]
-        if isinstance(terrain_store, dict)
-        else []
-    )
+    terrain_values = []
+    terrain_grid = None
+    if isinstance(terrain_store, dict):
+        for event in iter_store(directory, terrain_store):
+            terrain_values.append((event.get("payload") or {}).get("elevation"))
+    if include_terrain_grid:
+        # The canonical manifest stores tile records under initialState.map.
+        grid_store = map_data.get("terrainStore")
+        if isinstance(grid_store, dict):
+            tiles = []
+            for index, event in enumerate(iter_store(directory, grid_store)):
+                if event.get("operationOrdinal") != index:
+                    raise ValueError("Terrain order mismatch")
+                payload = event.get("payload") or {}
+                tiles.append((payload.get("terrainRaw"), payload.get("elevation")))
+            terrain_grid = {"width": map_data.get("width"), "height": map_data.get("height"), "tiles": tiles}
     manifest_context = {
         "schemaVersion": manifest.get("schemaVersion"),
         "source": {"gameBuild": (manifest.get("source") or {}).get("gameBuild")},
@@ -233,6 +243,8 @@ def build_analysis_dataset(directory: Path, *, validate: bool = True) -> dict[st
             "rawOperationBytesCopied": False,
         },
     }
+    if include_terrain_grid:
+        result["terrainGrid"] = terrain_grid
     validate_analysis_dataset(result)
     return result
 
