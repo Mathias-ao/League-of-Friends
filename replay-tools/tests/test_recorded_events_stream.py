@@ -83,9 +83,40 @@ class EventStreamTests(unittest.TestCase):
         self.assertEqual([r for r in records if r[0] == "tile"][3], ["tile", 3, -1, 2])
         self.assertEqual(self.native["terrainElevation"]["values"], [])
         self.assertEqual(self.native["body"]["productionEvents"][0]["producerBuildingTypeId"], 109)
-        self.assertEqual([v["signedAmount"] for v in self.native["body"]["productionEvents"][:3]], [5, -2, 0])
+        production = self.native["body"]["productionEvents"]
+        self.assertEqual([v["signedAmount"] for v in production[:3]], [5, -2, 0])
+        self.assertEqual([v["producerObjectIds"] for v in production[:3]], [[], [100, 101], [100, 101]])
+        self.assertEqual(self.native["body"]["researchEvents"][0]["producerObjectIds"], [100])
+        self.assertEqual(records[0][1]["extraction"]["normalizerVersion"], parse_replay.NORMALIZER_VERSION)
         self.assertNotIn(b"Base64", gzip.decompress(self.path.read_bytes()))
         self.assertNotIn(b"advanced to the", gzip.decompress(self.path.read_bytes()))
+
+    def test_original_queue_and_research_frames(self):
+        fixtures = Path(__file__).resolve().parents[2] / "replay-fixtures"
+        witnesses = (
+            ("4v4.aoe2record", 2969546, "DE_QUEUE", 4, [37875], 83, 1),
+            ("4v4.aoe2record", 3281981, "RESEARCH", 4, [37875], 213, None),
+            ("aof-test-game-2.aoe2record", 3921472, "DE_QUEUE", 2, [11302, 2164, 11066], 83, 5),
+            ("1v1.aoe2record", 1732245, "DE_QUEUE", 2, [4652], 93, 1),
+        )
+        for filename, offset, name, actor, instances, entity, amount in witnesses:
+            with self.subTest(filename=filename, offset=offset):
+                source = fixtures / filename
+                with source.open("rb") as handle:
+                    handle.seek(offset)
+                    operation, (action, data), start, end, raw, _ = next(
+                        parse_replay.frames(handle, source.stat().st_size))
+                self.assertEqual(operation, "ACTION")
+                for retain_raw in (True, False):
+                    event = parse_replay.canonical_action_event(
+                        ordinal=0, elapsed_ms=0, op_start=start, op_end=end, action_type=action,
+                        action_data=data, raw_operation=raw, retain_raw=retain_raw)
+                    self.assertEqual(event["sourceActionName"], name)
+                    self.assertEqual(event["actorPlayerId"], actor)
+                    self.assertEqual(event["entity"]["rawId"], entity)
+                    self.assertEqual(event["objectInstanceIds"], instances)
+                    self.assertEqual(event["payload"]["object_ids"], instances)
+                    self.assertEqual(event["payload"].get("amount"), amount)
 
     def test_rejects_chronology_structure_completeness_and_retention_corruption(self):
         original = list(read_records(self.path, self.metadata))

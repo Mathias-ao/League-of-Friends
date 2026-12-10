@@ -18,7 +18,7 @@ def action(code, actor, payload, sequence=1):
 
 def queue(amount, *, actor=1, producers=(100, 101), unit=83, extra=b''):
     data = struct.pack('<h4xhhh', len(producers), 109, unit, amount)
-    data += struct.pack(f'<{len(producers)}I', *producers) + extra
+    data += struct.pack(f'<I{len(producers)}I', 1, *producers) + extra
     return action(Action.DE_QUEUE.value, actor, data)
 
 

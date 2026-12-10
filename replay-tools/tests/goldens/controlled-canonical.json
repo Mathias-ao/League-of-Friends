@@ -49,7 +49,7 @@
     },
     {
       "actorPlayerId": 1,
-      "byteLength": 38,
+      "byteLength": 42,
       "byteOffset": 40,
       "byteOffsetDomain": "original_file",
       "clock": {
@@ -60,11 +60,12 @@
       "decode": {
         "knownByteCount": null,
         "parserWarningCodes": [
-          "UPSTREAM_BYTE_COVERAGE_UNINSTRUMENTED"
+          "UPSTREAM_BYTE_COVERAGE_UNINSTRUMENTED",
+          "DE_QUEUE_PRODUCER_LAYOUT_UNVERIFIED"
         ],
         "status": "partial",
         "unknownByteCount": null,
-        "unknownBytesBase64": "AQAAABoAAACBARYAAgAAAAAAbQBTAAUAZAAAAGUAAADerQEAAAA="
+        "unknownBytesBase64": "AQAAAB4AAACBARoAAgAAAAAAbQBTAAUAAQAAAGQAAABlAAAA3q0BAAAA"
       },
       "dependsOnEventIds": [],
       "endPosition": null,
@@ -89,27 +90,21 @@
         "sourceEventIds": []
       },
       "layer": "parser_fact",
-      "objectInstanceIds": [
-        100,
-        101
-      ],
+      "objectInstanceIds": [],
       "operationOrdinal": 1,
       "payload": {
         "_rawLayout": {
           "amountRaw": 5,
           "buildingTypeIdRaw": 109,
           "layout": "de_71094",
-          "payloadLengthRaw": 22,
+          "payloadLengthRaw": 26,
           "playerIdRaw": 1,
           "selectedCountRaw": 2,
           "unitIdRaw": 83
         },
-        "_rawOperationBase64": "AQAAABoAAACBARYAAgAAAAAAbQBTAAUAZAAAAGUAAADerQEAAAA=",
+        "_rawOperationBase64": "AQAAAB4AAACBARoAAgAAAAAAbQBTAAUAAQAAAGQAAABlAAAA3q0BAAAA",
         "amount": 5,
-        "object_ids": [
-          100,
-          101
-        ],
+        "object_ids": [],
         "player_id": 1,
         "sequence": 1,
         "unit_id": 83
@@ -124,8 +119,8 @@
     },
     {
       "actorPlayerId": 1,
-      "byteLength": 36,
-      "byteOffset": 78,
+      "byteLength": 40,
+      "byteOffset": 82,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -139,7 +134,7 @@
         ],
         "status": "partial",
         "unknownByteCount": null,
-        "unknownBytesBase64": "AQAAABgAAACBARQAAgAAAAAAbQBTAP7/ZAAAAGUAAAABAAAA"
+        "unknownBytesBase64": "AQAAABwAAACBARgAAgAAAAAAbQBTAP7/AQAAAGQAAABlAAAAAQAAAA=="
       },
       "dependsOnEventIds": [],
       "endPosition": null,
@@ -174,12 +169,12 @@
           "amountRaw": -2,
           "buildingTypeIdRaw": 109,
           "layout": "de_71094",
-          "payloadLengthRaw": 20,
+          "payloadLengthRaw": 24,
           "playerIdRaw": 1,
           "selectedCountRaw": 2,
           "unitIdRaw": 83
         },
-        "_rawOperationBase64": "AQAAABgAAACBARQAAgAAAAAAbQBTAP7/ZAAAAGUAAAABAAAA",
+        "_rawOperationBase64": "AQAAABwAAACBARgAAgAAAAAAbQBTAP7/AQAAAGQAAABlAAAAAQAAAA==",
         "amount": -2,
         "object_ids": [
           100,
@@ -199,8 +194,8 @@
     },
     {
       "actorPlayerId": 1,
-      "byteLength": 36,
-      "byteOffset": 114,
+      "byteLength": 40,
+      "byteOffset": 122,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -214,7 +209,7 @@
         ],
         "status": "partial",
         "unknownByteCount": null,
-        "unknownBytesBase64": "AQAAABgAAACBARQAAgAAAAAAbQBTAAAAZAAAAGUAAAABAAAA"
+        "unknownBytesBase64": "AQAAABwAAACBARgAAgAAAAAAbQBTAAAAAQAAAGQAAABlAAAAAQAAAA=="
       },
       "dependsOnEventIds": [],
       "endPosition": null,
@@ -249,12 +244,12 @@
           "amountRaw": 0,
           "buildingTypeIdRaw": 109,
           "layout": "de_71094",
-          "payloadLengthRaw": 20,
+          "payloadLengthRaw": 24,
           "playerIdRaw": 1,
           "selectedCountRaw": 2,
           "unitIdRaw": 83
         },
-        "_rawOperationBase64": "AQAAABgAAACBARQAAgAAAAAAbQBTAAAAZAAAAGUAAAABAAAA",
+        "_rawOperationBase64": "AQAAABwAAACBARgAAgAAAAAAbQBTAAAAAQAAAGQAAABlAAAAAQAAAA==",
         "amount": 0,
         "object_ids": [
           100,
@@ -275,7 +270,7 @@
     {
       "actorPlayerId": 1,
       "byteLength": 26,
-      "byteOffset": 150,
+      "byteOffset": 162,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -339,7 +334,7 @@
     {
       "actorPlayerId": 1,
       "byteLength": 37,
-      "byteOffset": 176,
+      "byteOffset": 188,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -414,7 +409,7 @@
     {
       "actorPlayerId": 1,
       "byteLength": 48,
-      "byteOffset": 213,
+      "byteOffset": 225,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -494,7 +489,7 @@
     {
       "actorPlayerId": 1,
       "byteLength": 29,
-      "byteOffset": 261,
+      "byteOffset": 273,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -554,7 +549,7 @@
     {
       "actorPlayerId": 2,
       "byteLength": 29,
-      "byteOffset": 290,
+      "byteOffset": 302,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -614,7 +609,7 @@
     {
       "actorPlayerId": 1,
       "byteLength": 29,
-      "byteOffset": 319,
+      "byteOffset": 331,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -674,7 +669,7 @@
     {
       "actorPlayerId": 1,
       "byteLength": 34,
-      "byteOffset": 348,
+      "byteOffset": 360,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -738,7 +733,7 @@
     {
       "actorPlayerId": null,
       "byteLength": 19,
-      "byteOffset": 382,
+      "byteOffset": 394,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -789,7 +784,7 @@
     {
       "actorPlayerId": 1,
       "byteLength": 19,
-      "byteOffset": 401,
+      "byteOffset": 413,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -842,7 +837,7 @@
     {
       "actorPlayerId": 1,
       "byteLength": 16,
-      "byteOffset": 420,
+      "byteOffset": 432,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -894,7 +889,7 @@
     {
       "actorPlayerId": null,
       "byteLength": 153,
-      "byteOffset": 436,
+      "byteOffset": 448,
       "byteOffsetDomain": "original_file",
       "clock": {
         "restoreOffsetMs": null,
@@ -1115,7 +1110,7 @@
     "completionStatus": "unknown",
     "durationMs": 100,
     "guid": "fixture-guid",
-    "matchId": "replay:b0211f083280b672d371074ba093dcf3631a250543272e97a48ccbfb170711c3",
+    "matchId": "replay:437fd240f87c1016095a61a76bec9744bdc5a03f9c1b4a326305ffd08a0afc93",
     "privacy": {
       "containsChat": true,
       "containsPlayerNames": true,
@@ -1211,7 +1206,7 @@
     }
   ],
   "schemaVersion": "1.1.0",
-  "sourceSha256": "b0211f083280b672d371074ba093dcf3631a250543272e97a48ccbfb170711c3",
+  "sourceSha256": "437fd240f87c1016095a61a76bec9744bdc5a03f9c1b4a326305ffd08a0afc93",
   "terrain": [
     {
       "actorPlayerId": null,
