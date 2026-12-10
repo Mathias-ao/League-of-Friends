@@ -27,6 +27,15 @@ test('alignment that changed between Games is not flattened into one side',()=>{
   assert.doesNotMatch(line,/opposing|same team|same banner|side of/);
 });
 
+test('a known alignment beside an unproven one claims neither a side nor a difference',()=>{
+  for(const known of ['OPPOSED','LOCKED_TEAMMATES'])for(const contexts of [[known,'UNKNOWN'],['UNKNOWN',known]])
+    for(const first of [false,true]){
+      const line=write({contexts},first);
+      assert.doesNotMatch(line,/differing|opposing|same team|same banner|same side|alongside|side of/);
+      assert.match(line,/Aldric was numbered among the victors\.$/);
+    }
+});
+
 test('quiet entries vary between Battles and never between readings of one Battle',()=>{
   const lines=Array.from({length:24},(_,i)=>write({battleId:'battle-'+i}));
   assert.deepEqual(lines,Array.from({length:24},(_,i)=>write({battleId:'battle-'+i})));

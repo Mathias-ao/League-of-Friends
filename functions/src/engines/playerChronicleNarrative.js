@@ -345,9 +345,10 @@ function officialOutcome(group,relation,ownerId,counterpartId,ownerName,counterp
  */
 function ordinaryBattleLedger(group,first,ownerName,counterpartName,ownerId,counterpartId){
   // Alignment can differ between the Games of one Battle; it must not be flattened to the first.
+  // Only two different *known* alignments differ. An unproven one supports no claim either way.
   const contexts=[...new Set(rows(group?.contexts).filter(Boolean))];
-  const mixed=contexts.length>1;
-  const relation=mixed?'MIXED':contexts[0]??group?.firstExposure?.context;
+  const mixed=contexts.filter(context=>context!=='UNKNOWN').length>1;
+  const relation=mixed?'MIXED':contexts.length>1?'UNKNOWN':contexts[0]??group?.firstExposure?.context;
   const pair=ownerName+' and '+counterpartName;
   const firstRecorded=first===true&&group?.chronologyQualified===true;
   let phrase;
