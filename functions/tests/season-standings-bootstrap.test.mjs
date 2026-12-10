@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {Timestamp} from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {memoryFirestore} from './support/memory-firestore.mjs';
@@ -163,4 +164,22 @@ test('official manual results appear ahead of point processing, and access stays
   await assert.rejects(read('unlinked'),e=>e.code==='permission-denied');
   db.set('players/a',{...db.get('players/a'),membershipStatus:'INACTIVE'});
   await assert.rejects(read(),e=>e.code==='failed-precondition');
+});
+
+test('before the Grand Opening, legacy War Room entries neither appear nor displace other activity',async()=>{
+  const entry=(db,id,type,at)=>db.set('activity/'+id,{type,playerIds:['a','b'],occurredAt:Timestamp.fromMillis(at)});
+  const feed=async(busy,opened=false)=>{
+    const db=setup();
+    for(let i=0;i<14;i++)entry(db,'m'+String(i).padStart(2,'0'),'MATCH_RESULT',1000+i);
+    if(busy)for(const [i,type] of ['WAR_ROOM_CHALLENGE','WAR_ROOM_CHALLENGE_ACCEPTED','WAR_ROOM_CHALLENGE_DECLINED'].entries())
+      entry(db,'w'+i,type,2000+i);
+    if(opened)db.set('leagueState/singleton',{...db.get('leagueState/singleton'),personalityRevelation:{
+      version:'AOF_WAR_ROOM_GRAND_OPENING_V1',status:'AUTHORIZED_OPEN',revision:1,authorizationRef:'emperor-1',
+      openedAt:Timestamp.fromMillis(500)}});
+    return (await read()).activity;
+  };
+  const sealed=await feed(true);
+  assert.equal(sealed.length,12);
+  assert.deepEqual(sealed,await feed(false));
+  assert.equal((await feed(true,true)).filter(row=>row.type.startsWith('WAR_ROOM_')).length,3);
 });
