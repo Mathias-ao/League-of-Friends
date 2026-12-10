@@ -9,7 +9,8 @@ import {grandOpening} from '../lib/domain/grandOpening.js';
 const env={AOF_GRAND_OPENING_V1:'v1',GCLOUD_PROJECT:'demo-opening',FUNCTIONS_EMULATOR:'true'};
 const actor={authUid:'uid-e',playerId:'E'};
 const approval={version:'AOF_RETAINER_DISCLOSURE_V1',status:'APPROVED',projectId:'demo-opening',decisionRef:'owner-decision-1',
-  summaries:'ACTIVE_LEAGUE_MEMBERS',relationships:'CONCERNED_PAIR'};
+  summaries:'ACTIVE_LEAGUE_MEMBERS',relationships:'CONCERNED_PAIR',named:'authority-1'};
+const authorities=[async()=>({names:{named:'authority-1'}})];
 const event=id=>['events/'+id,{seasonId:'S1',status:'COMPLETED',finalisedAt:Timestamp.fromMillis(1000),finalisationRevision:1}];
 const battle=(id,eventId,extra={})=>[
   ['matches/'+id,{eventId,status:'COMPLETED',resultRevision:1,...extra}],
@@ -19,7 +20,7 @@ const league={activeSeasonId:'S1',currentEmperorPlayerId:'E'};
 const ready=[['leagueState/singleton',league],['players/E',{membershipStatus:'ACTIVE',role:'ADMIN'}],event('e1'),event('e2'),...battle('m1','e1'),...battle('m2','e2'),
   ['privatePilotApprovals/AOF_RETAINER_DISCLOSURE_V1',approval],
   ['authLinks/uid-p',{playerId:'P'}],['players/P',{membershipStatus:'ACTIVE',role:'PLAYER'}]];
-const context={db,env,challengesAvailable:true};
+const context={db,env,challengesAvailable:true,authorities};
 const confirm=revision=>({confirm:'OPEN_THE_WAR_ROOM',readinessRevision:revision});
 
 test('readiness counts settlement and sources and names each missing gate without opening anything',async()=>{
@@ -28,8 +29,11 @@ test('readiness counts settlement and sources and names each missing gate withou
   assert.deepEqual([ok.open,ok.blockers],[false,[]]);
   assert.deepEqual(ok.coverage,{settledEvents:2,battles:2,games:2,gamesWithCurrentSource:2});
   assert.deepEqual([...store.keys()],before);
+  // A bare, stale or unloadable authority never satisfies readiness.
+  for(const load of [async()=>({names:{named:'authority-2'}}),async()=>null])
+    assert.deepEqual((await readGrandOpeningReadiness({...context,authorities:[load]},{})).blockers,['DISCLOSURE_AUTHORITY_UNAVAILABLE']);
   // Today's real gate: War Room challenges are paused, so readiness is blocked.
-  assert.deepEqual((await readGrandOpeningReadiness({db,env},{})).blockers,['CHALLENGE_CAPABILITY_UNAVAILABLE']);
+  assert.deepEqual((await readGrandOpeningReadiness({db,env,authorities},{})).blockers,['CHALLENGE_CAPABILITY_UNAVAILABLE']);
   memoryFirestore([ready[0],event('e1'),...battle('m1','e1'),event('e2'),...battle('m2','e2',{opponentKind:'AI'}),
     ['privatePilotApprovals/AOF_RETAINER_DISCLOSURE_V1',{...approval,summaries:'PUBLIC'}]]);
   assert.deepEqual((await readGrandOpeningReadiness(context,{})).blockers,
@@ -42,7 +46,7 @@ test('only a current, unblocked, explicitly confirmed readiness opens, once and 
   for(const bad of [{},{confirm:'yes',readinessRevision:revision},{...confirm(revision),playerId:'x'}])
     await assert.rejects(openGrandWarRoom(context,actor,bad),e=>e.code==='invalid-argument');
   await assert.rejects(openGrandWarRoom(context,actor,confirm('stale')),e=>e.code==='aborted');
-  await assert.rejects(openGrandWarRoom({db,env},actor,confirm((await readGrandOpeningReadiness({db,env},{})).revision)),
+  await assert.rejects(openGrandWarRoom({db,env,authorities},actor,confirm((await readGrandOpeningReadiness({db,env,authorities},{})).revision)),
     e=>e.code==='failed-precondition');
   assert.equal(store.get('leagueState/singleton').personalityRevelation,undefined);
   const first=await openGrandWarRoom(context,actor,confirm(revision));

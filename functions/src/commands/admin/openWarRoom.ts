@@ -9,6 +9,7 @@ import {isolatedStagingProject} from '../../config/stagingProject.js';
 import {leagueStateDocumentId} from '../../domain/collections.js';
 import {GRAND_OPENING_VERSION,grandOpening} from '../../domain/grandOpening.js';
 import {writeAdminAudit} from '../../services/audit.js';
+import {loadPersonalityAuthority,loadSocialAuthority,type LoadAuthority} from '../../services/disclosureAuthorities.js';
 import {readOpeningReadiness} from '../../services/grandOpeningReadiness.js';
 import {warRoomMutationsApproved} from '../challenges/warRoomMutationGate.js';
 
@@ -16,7 +17,9 @@ export const OPENING_CONFIRMATION='OPEN_THE_WAR_ROOM';
 type Actor={authUid:string;playerId:string};
 type Context={db:any;env:NodeJS.ProcessEnv;
   /** Isolated server-test boundary, never callable input. */
-  challengesAvailable?:boolean};
+  challengesAvailable?:boolean;authorities?:LoadAuthority[]};
+const live=(context:Context)=>Promise.all((context.authorities??[loadSocialAuthority,loadPersonalityAuthority])
+  .map(load=>load(context.db,context.env)));
 
 function project(env:NodeJS.ProcessEnv){
   const id=env.AOF_GRAND_OPENING_V1==='v1'?isolatedStagingProject(env):null;
@@ -32,7 +35,8 @@ export async function readGrandOpeningReadiness(context:Context,data:unknown){
   if(!keys(data,[]))throw new HttpsError('invalid-argument','Readiness takes no arguments.');
   const opening=grandOpening((await stateRef(context.db).get()).data()?.personalityRevelation);
   const readiness=await readOpeningReadiness({db:context.db,projectId,
-    challengesAvailable:context.challengesAvailable??warRoomMutationsApproved(),read:target=>target.get()});
+    challengesAvailable:context.challengesAvailable??warRoomMutationsApproved(),read:target=>target.get(),
+    authorities:await live(context)});
   return {...opening,...readiness};
 }
 
@@ -52,8 +56,10 @@ export async function openGrandWarRoom(context:Context,actor:Actor,data:any){
     if(already.open)return {open:true,openedAt:already.openedAt,alreadyOpen:true};
     // A record that exists but no longer authorizes was withdrawn or damaged; it is not overwritten here.
     if(existing!=null)throw new HttpsError('failed-precondition','An earlier opening record needs review.');
-    const readiness=await readOpeningReadiness({db:context.db,projectId,
+    const authorities=await live(context);
+    const readiness=await readOpeningReadiness({db:context.db,projectId,authorities,
       challengesAvailable:context.challengesAvailable??warRoomMutationsApproved(),read:target=>tx.get(target)});
+    for(const authority of authorities)await authority?.revalidate?.(tx);
     if(readiness.revision!==data.readinessRevision)
       throw new HttpsError('aborted','Readiness changed since you reviewed it. Review it again.');
     if(readiness.blockers.length)

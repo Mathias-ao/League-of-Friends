@@ -8,11 +8,10 @@ import {readRetainerSummary} from '../lib/queries/getRetainerSummary.js';
 const env={AOF_RETAINER_DISCLOSURE_V1:'v1',GCLOUD_PROJECT:'age-of-friends-staging-eu',FUNCTION_REGION:'europe-west1'};
 const path='privatePilotApprovals/AOF_RETAINER_DISCLOSURE_V1';
 const approval={version:'AOF_RETAINER_DISCLOSURE_V1',status:'APPROVED',projectId:'age-of-friends-staging-eu',decisionRef:'owner-1',
-  summaries:'ACTIVE_LEAGUE_MEMBERS',relationships:'CONCERNED_PAIR',socialPolicyRevision:'social-1',personalityConfigurationDigest:'config-1'};
+  summaries:'ACTIVE_LEAGUE_MEMBERS',relationships:'CONCERNED_PAIR',socialPolicyRevision:'social-1',personalityConfigurationDigest:'config-1',personalityRuntimeRevision:'runtime-1'};
 const opened={personalityRevelation:{version:'AOF_WAR_ROOM_GRAND_OPENING_V1',status:'AUTHORIZED_OPEN',revision:1,
   authorizationRef:'emperor-1',openedAt:Timestamp.fromMillis(500)}};
 const world=(league=opened,extra=[])=>memoryFirestore([['leagueState/singleton',league],[path,approval],
-  ['privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1',{configurationDigest:'config-1'}],
   ...['a','b'].flatMap(id=>[['players/'+id,{membershipStatus:'ACTIVE'}],['authLinks/uid-'+id,{playerId:id}]]),...extra]);
 const history=async()=>({ownerPlayerId:'b',coverage:{complete:true},rows:[
   {track:'GALLANTRY',direction:null,otherPlayerId:null,progression:'PRIVATE_PREVIEW',stage:2,bank:7},
@@ -20,9 +19,12 @@ const history=async()=>({ownerPlayerId:'b',coverage:{complete:true},rows:[
   {track:'HOSTILITY',direction:'OUTGOING',otherPlayerId:'a',progression:'PRIVATE_PREVIEW',stage:4}]});
 const living=async()=>({ownerPlayerId:'b',selectedIdentityId:'EAGLE_1',
   identities:[{id:'RETAINER',name:'Retainer'},{id:'EAGLE_1',name:'Eagle',affinityBand:'FAVOURED'}],
-  personality:{status:'REVEALED',sliders:[{axis:'CAUTIOUS_DARING',value:0.4}]}});
+  personality:{status:'REVEALED',sliders:[{axis:'CAUTIOUS_DARING',labels:['Cautious','Daring'],
+    status:'READY',value:0.4,maturity:'EMERGING',tendency:'MIXED',comparableBattles:9,variable:false,later:'secret'}]}});
+const social=async()=>({names:{socialPolicyRevision:'social-1'}});
+const personality=(runtime='runtime-1')=>async()=>({names:{personalityConfigurationDigest:'config-1',personalityRuntimeRevision:runtime}});
 const read=(summary,over={})=>readRetainerSummary({db,bucket:{},env,actor:{authUid:'uid-a',playerId:'a'},
-  request:{playerId:'b',summary},history,living,socialRevision:async()=>'social-1',...over});
+  request:{playerId:'b',summary},history,living,socialAuthority:social,personalityAuthority:personality(),...over});
 const closed=e=>e.code==='failed-precondition';
 
 test('after the opening another member receives summaries only, never the pair or hidden tracks',async()=>{
@@ -32,7 +34,7 @@ test('after the opening another member receives summaries only, never the pair o
     [['GALLANTRY','ESTABLISHED',2],['CRUELTY','UNESTABLISHED',null],['CHIVALRY','UNESTABLISHED',null]]);
   assert.doesNotMatch(JSON.stringify(reputation),/RIVALRY|HOSTILITY|bank|relationships/);
   assert.deepEqual((await read('IDENTITY')).identity,{id:'EAGLE_1',name:'Eagle'});
-  assert.equal((await read('PERSONALITY')).sliders.length,1);
+  assert.deepEqual(Object.keys((await read('PERSONALITY')).sliders[0]),['axis','labels','status','value','maturity','variable']);
 });
 
 test('before the opening only the earned identity is readable',async()=>{
@@ -44,7 +46,9 @@ test('before the opening only the earned identity is readable',async()=>{
 test('flag, approval, named authority and membership each close the read, including during it',async()=>{
   world();
   await assert.rejects(read('REPUTATION',{env:{...env,AOF_RETAINER_DISCLOSURE_V1:undefined}}),closed);
-  await assert.rejects(read('REPUTATION',{socialRevision:async()=>'social-2'}),closed);
+  await assert.rejects(read('REPUTATION',{socialAuthority:async()=>({names:{socialPolicyRevision:'social-2'}})}),closed);
+  await assert.rejects(read('PERSONALITY',{personalityAuthority:personality('runtime-2')}),closed);
+  await assert.rejects(read('IDENTITY',{personalityAuthority:async()=>null}),closed);
   await assert.rejects(readRetainerSummary({db,env,actor:{authUid:'uid-a',playerId:'a'},request:{playerId:'b'}}),
     e=>e.code==='invalid-argument');
   for(const override of [[path,{...approval,status:'REVOKED'}],[path,{...approval,personalityConfigurationDigest:undefined}],

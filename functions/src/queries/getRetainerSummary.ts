@@ -12,7 +12,7 @@ import {leagueStateDocumentId} from '../domain/collections.js';
 import {DISCLOSURE_APPROVAL_PATH,disclosureApproved} from '../domain/disclosureApproval.js';
 import {grandOpening} from '../domain/grandOpening.js';
 import {projectRetainerStanding} from '../domain/retainerStanding.js';
-import {loadEuTestSocialPolicy} from '../integration/euTestSocialPolicy.js';
+import {loadPersonalityAuthority,loadSocialAuthority,namesAuthority,type LoadAuthority} from '../services/disclosureAuthorities.js';
 import {readMyCommonSocialHistory} from './getMyCommonSocialHistory.js';
 import {readMyLivingHistory} from './getMyLivingHistory.js';
 
@@ -22,7 +22,7 @@ type Kind=typeof KINDS[number];
 type Input={db:any;bucket:any;env:NodeJS.ProcessEnv;actor:{authUid:string;playerId:string};request:any;
   /** Isolated server-test boundaries, never callable input. */
   history?:typeof readMyCommonSocialHistory;living?:typeof readMyLivingHistory;
-  socialRevision?:(db:any,env:NodeJS.ProcessEnv)=>Promise<string>};
+  socialAuthority?:LoadAuthority;personalityAuthority?:LoadAuthority};
 
 const sealed=()=>new HttpsError('failed-precondition','That Retainer summary is not open.');
 const doc=(database:any,path:string)=>{const [collection,id]=path.split('/');return database.collection(collection).doc(id);};
@@ -37,10 +37,9 @@ export async function readRetainerSummary(input:Input){
   const kind=request.summary as Kind,playerId=request.playerId as string;
 
   const authority=async()=>{
-    const [approvalRow,leagueRow,personalityRow,viewerRow,targetRow]=await Promise.all([
+    const [approvalRow,leagueRow,viewerRow,targetRow]=await Promise.all([
       doc(input.db,DISCLOSURE_APPROVAL_PATH).get(),
       input.db.collection('leagueState').doc(leagueStateDocumentId).get(),
-      doc(input.db,'privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1').get(),
       input.db.collection('players').doc(input.actor.playerId).get(),
       input.db.collection('players').doc(playerId).get()]);
     const approval=approvalRow.data(),reveal=leagueRow.data()?.personalityRevelation;
@@ -49,12 +48,10 @@ export async function readRetainerSummary(input:Input){
     // Earned identity is discoverable before the opening; Personality and Reputation are not.
     if(kind!=='IDENTITY'&&!grandOpening(reveal).open)throw sealed();
     // The approval publishes only the authority it names; a changed policy or calibration closes the read.
-    const named=kind==='REPUTATION'?approval.socialPolicyRevision:approval.personalityConfigurationDigest;
-    const live=kind==='REPUTATION'?
-      await (input.socialRevision??(async(d,e)=>(await loadEuTestSocialPolicy(d,e)).revision))(input.db,input.env):
-      personalityRow.data()?.configurationDigest;
-    if(typeof named!=='string'||!named||named!==live)throw sealed();
-    return JSON.stringify([approval.decisionRef,named,kind==='IDENTITY'?null:[reveal.revision,reveal.authorizationRef]]);
+    const live=await (kind==='REPUTATION'?input.socialAuthority??loadSocialAuthority:
+      input.personalityAuthority??loadPersonalityAuthority)(input.db,input.env);
+    if(!namesAuthority(approval,live))throw sealed();
+    return JSON.stringify([approval.decisionRef,live!.names,kind==='IDENTITY'?null:[reveal.revision,reveal.authorizationRef]]);
   };
 
   const before=await authority();
@@ -76,7 +73,10 @@ export async function readRetainerSummary(input:Input){
         const chosen=view.identities.find(identity=>identity.id===view.selectedIdentityId);
         result=chosen?{...base,state:'AVAILABLE',identity:{id:chosen.id,name:chosen.name}}:{...base,state:'PENDING'};
       }else result=view.personality.status==='REVEALED'?
-        {...base,state:'AVAILABLE',sliders:view.personality.sliders}:{...base,state:'PENDING'};
+        {...base,state:'AVAILABLE',
+        // Explicit fields: evidence counts and anything the engine adds later stay private.
+        sliders:view.personality.sliders.map(({axis,labels,status,value,maturity,variable})=>
+          ({axis,labels,status,value,maturity,variable}))}:{...base,state:'PENDING'};
     }
   }
   if(await authority()!==before)throw sealed();
