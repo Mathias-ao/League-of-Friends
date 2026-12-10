@@ -4,6 +4,7 @@ import { requireLeaguePlayer } from "../auth/authorization.js";
 import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
+import { grandOpening } from "../domain/grandOpening.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 
 interface SeasonDocument {
@@ -59,6 +60,16 @@ export const getWarRoom = onCall(callableOptions, async (request) => {
     viewerChallenges: [],
   };
   if (!activeSeasonId) return { ...empty, visible: false };
+
+  // Before the Grand Opening the season room, its dates and every legacy invitation are sealed: each
+  // exists only where rivalry had qualified. Stored records and settled Battles are untouched.
+  if (!grandOpening(state.data()?.personalityRevelation).open) {
+    const named = await db.collection(collections.seasons).doc(activeSeasonId).get();
+    return {
+      ...empty,
+      activeSeason: { seasonId: activeSeasonId, name: named.data()?.name ?? activeSeasonId, openedAt: null, engineVersion: null },
+    };
+  }
 
   // Challenge history is private to its two participants. Do not return the
   // previous season-wide challenges collection to every active member.

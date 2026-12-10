@@ -120,15 +120,24 @@ function eventSummary(eventId: string, event: EventDocument) {
   };
 }
 
+/** The newest dozen entries the viewer may see. Legacy War Room invitations exist only where rivalry had
+ * qualified, so before the Grand Opening they are dropped before the limit rather than leaving gaps. */
+async function recentActivity(opened: boolean) {
+  for (let size = 12; ; size *= 4) {
+    const page = (await db.collection(collections.activity).orderBy("occurredAt", "desc").limit(size).get()).docs;
+    const visible = opened ? page : page.filter((document) => !String(document.data().type).startsWith("WAR_ROOM_"));
+    if (visible.length >= 12 || page.length < size) return visible.slice(0, 12);
+  }
+}
+
 export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
   const enteredAt = performance.now();
   if (request.data != null && (typeof request.data !== "object" || Array.isArray(request.data) || Object.keys(request.data).length > 0))
     return readStatisticsGateway(request, enteredAt);
   const actor = await requireLeaguePlayer(request);
-  const [leagueStateSnapshot, playersSnapshot, activitySnapshot] = await Promise.all([
+  const [leagueStateSnapshot, playersSnapshot] = await Promise.all([
     db.collection(collections.leagueState).doc(leagueStateDocumentId).get(),
     db.collection(collections.players).get(),
-    db.collection(collections.activity).orderBy("occurredAt", "desc").limit(12).get(),
   ]);
 
   const players = playerMap(playersSnapshot);
@@ -140,7 +149,9 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     .find(([, player]) => player.role === "ADMIN" && player.membershipStatus === "ACTIVE")?.[0] ?? null;
   const currentEmperorPlayerId = leagueState.currentEmperorPlayerId ?? fallbackEmperorPlayerId;
 
-  const activity = activitySnapshot.docs.map((document) => {
+  const activityDocuments = await recentActivity(
+    grandOpening((leagueState as { personalityRevelation?: unknown }).personalityRevelation).open);
+  const activity = activityDocuments.map((document) => {
     const data = document.data() as ActivityDocument;
     const playerIds = Array.isArray(data.playerIds) ? data.playerIds : [];
     const winningPlayerIds = Array.isArray(data.winningPlayerIds) ? data.winningPlayerIds : [];

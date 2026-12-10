@@ -6,6 +6,7 @@ import {gzipSync} from 'node:zlib';
 import {statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
 import {ACTIVE_NATIVE_SOURCE_VERSION} from '../lib/engines/activeNativeStatisticsSource.js';
 process.env.GCLOUD_PROJECT='social-query-test';
+process.env.AOF_SOCIAL_HISTORY_REVIEW='v1';
 const {db}=await import('../lib/config/firebase.js');
 const {getStorage}=await import('firebase-admin/storage');
 const {getSocialHistory}=await import('../lib/queries/getSocialHistory.js');
@@ -57,6 +58,11 @@ test('history callable authenticates, verifies sources, and returns mapped bound
  assert.equal(r.chronicle.pages[0].counterpartPlayerId,'b');assert.equal(r.chronicle.pages[0].entries.length,1);
  assert.match(r.chronicle.pages[0].entries[0].paragraphs[0],/official duel/);assert.equal(r.chronicle.policy.relationshipAndReputationStagesAreShadow,true);
  assert.deepEqual([...records.entries()].map(([k,v])=>[k,JSON.stringify(v)]),before);
+});
+test('the shadow ledger is unreadable unless review is explicitly enabled',async()=>{
+ reset();delete process.env.AOF_SOCIAL_HISTORY_REVIEW;
+ try{await assert.rejects(getSocialHistory.run(request),e=>e.code==='failed-precondition');}
+ finally{process.env.AOF_SOCIAL_HISTORY_REVIEW='v1';}
 });
 test('player Chronicle callable is viewer-owned and exposes prose plus neutral coverage, not shadow internals',async()=>{
  reset();

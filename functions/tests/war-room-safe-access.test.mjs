@@ -17,6 +17,8 @@ const players = [
   ["players/B",{membershipStatus:"ACTIVE",role:"PLAYER",steamName:"Bob"}],
   ["players/C",{membershipStatus:"ACTIVE",role:"PLAYER",steamName:"Cara"}],
 ];
+const opening={version:"AOF_WAR_ROOM_GRAND_OPENING_V1",status:"AUTHORIZED_OPEN",revision:1,
+  authorizationRef:"emperor-1",openedAt:Timestamp.fromMillis(500)};
 const openData = [
   ...players,
   ["leagueState/singleton",{activeSeasonId:seasonId}],
@@ -30,8 +32,20 @@ const openData = [
   ["challenges/WAR_S0_A_B",{seasonId:"S0",challengerPlayerId:"A",challengedPlayerId:"B",status:"COMPLETED"}],
 ];
 
+const revealed=openData.map(([path,value])=>path==="leagueState/singleton"?[path,{...value,personalityRevelation:opening}]:[path,value]);
+
+test("Before the Grand Opening, different concealed histories give identical War Room reads and keep their records",async()=>{
+  const read=async data=>{const db=memoryFirestore(data),before=[...db.keys()];
+    const out=await getWarRoom.run(as("uid-a"));assert.deepEqual([...db.keys()],before);return {...out,generatedAt:null};};
+  const quiet=[...players,["leagueState/singleton",{activeSeasonId:seasonId}],["seasons/S1",{name:"Season One",warRoom:{status:"CLOSED"}}]];
+  const busy=await read(openData);
+  assert.deepEqual(busy,await read(quiet));
+  assert.equal(busy.status,"CLOSED");
+  assert.deepEqual(busy.viewerChallenges,[]);
+});
+
 test("War Room history is participant-private; legacy qualification and standings never unlock",async()=>{
-  memoryFirestore(openData);
+  memoryFirestore(revealed);
   const a=await getWarRoom.run(as("uid-a"));
   assert.equal(a.schemaVersion,"WAR_ROOM_V1");
   assert.equal(a.status,"PENDING_SOURCE");
@@ -70,7 +84,7 @@ test("Neither old QUALIFIED row nor OPEN season enables create/accept/decline; n
 });
 
 test("Closed season retains only the viewer's original challenge history, not a new permission",async()=>{
-  memoryFirestore(openData.map(([path,value])=>path==="seasons/S1"
+  memoryFirestore(revealed.map(([path,value])=>path==="seasons/S1"
     ?[path,{name:"Season One",warRoom:{status:"CLOSED"}}]:[path,value]));
   const result=await getWarRoom.run(as("uid-b"));
   assert.equal(result.status,"CLOSED");
@@ -85,7 +99,7 @@ test("A later invitation retains the archived completed Battle, once per revisio
   const archived={...current,status:"COMPLETED",challengeRevision:1,matchId:"M-original",
     createdAt:Timestamp.fromMillis(1000),completedAt:Timestamp.fromMillis(2000),
     archivedAt:Timestamp.fromMillis(3000),winningPlayerIds:["A"]};
-  const initial=openData.filter(([path])=>path!=="challenges/"+challengeId).concat([
+  const initial=revealed.filter(([path])=>path!=="challenges/"+challengeId).concat([
     ["challenges/"+challengeId,current],
     ["challenges/"+challengeId+"/history/R1",archived],
     // Current revision must not be repeated as an archived record.
