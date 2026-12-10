@@ -532,3 +532,25 @@ test('Chronicle unused-terminal, series and required Game population corrections
   await assert.rejects(getPlayerChronicle.run(request),e=>e.code==='aborted');
  }
 });
+
+test('the history read marks a completed Battle without a recording as a gap in a contest',async()=>{
+  reset();
+  const statistics=JSON.parse(bytes.toString());statistics.matchFacts.players[1].lobbyTeamIdRaw=2;
+  bytes=Buffer.from(JSON.stringify(statistics));
+  const template=records.get('matches/m/games/g/replaySources/r1');
+  records.delete('matches/m');records.delete('matches/m/games/g');records.delete('matches/m/games/g/replaySources/r1');
+  const participants=[{playerId:'a'},{playerId:'b'}];
+  const add=(id,at,winner,recording=true)=>{
+    const result={revision:1,source:'PLAYER_CONFIRMED',type:'PLAYER_WIN',winningPlayerIds:[winner],losingPlayerIds:[winner==='a'?'b':'a']};
+    records.set('matches/'+id,{status:'COMPLETED',completedAt:{toMillis:()=>at},participants,canonicalResult:result});
+    records.set('matches/'+id+'/games/g',{gameNumber:1,status:'COMPLETED',players:participants,canonicalResult:result,
+      activeReplayStatisticsId:recording?'r-'+id:null});
+    if(recording)records.set('matches/'+id+'/games/g/replaySources/r-'+id,{...template,
+      statistics:{path:'stats.json',sha256:createHash('sha256').update(bytes).digest('hex')}});
+  };
+  add('m1',1000,'b');add('m3',3000,'a');
+  const last=async()=>(await getPlayerChronicle.run(request)).chronicle.pages[0].entries.at(-1);
+  assert.match((await last()).paragraphs[0],/recorded/i);
+  add('m2',2000,'a',false);
+  assert.doesNotMatch((await last()).paragraphs[0],/recorded/i);
+});

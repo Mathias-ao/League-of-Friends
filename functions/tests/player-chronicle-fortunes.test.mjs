@@ -70,3 +70,23 @@ test('through the projection, a corrected earlier result withdraws the developme
   assert.notEqual(after[2].sceneRevision,before[2].sceneRevision);
   assert.equal(after[1].rubric,'FORTUNES OF CONTEST','the corrected history now makes this the first victory');
 });
+
+test('a played shared Battle with no accepted recording interrupts the run where it fell',async()=>{
+  const {projectPlayerChronicle}=await import('../lib/engines/playerChronicleCore.js');
+  const chapter=(n,winner)=>({accepted:true,battleId:'x'+n,gameIdentity:'x'+n+'/g',order:n,chronologyQualified:true,
+    sourceRevision:'r',playedAtMs:n*10,battleOutcome:{qualification:'OFFICIAL',resultRevision:1,winningPlayerIds:[winner]},
+    review:{status:'REVIEW_AVAILABLE',chronicle:[],exposure:[{pairPlayerIds:[1,2],context:'OPPOSED'}],
+      participants:[{playerId:1,leaguePlayerId:'a'},{playerId:2,leaguePlayerId:'w'}]}});
+  const read=(chapters,playedBattles)=>projectPlayerChronicle({ownerPlayerId:'a',names,chapters,playedBattles,
+    history:{modelVersion:'AOF_SOCIAL_HISTORY_V1',pairs:[],contributions:[],profiles:[]}}).pages[0].entries.map(e=>e.rubric);
+  const missing=(playedAtMs,playerIds=['a','w'])=>[{battleId:'gone',playedAtMs,playerIds}];
+  const wins=[chapter(1,'a'),chapter(3,'a'),chapter(4,'a')];
+  assert.equal(read(wins,[])[2],'FORTUNES OF CONTEST');
+  assert.deepEqual(read(wins,missing(20)),['BATTLE LEDGER','BATTLE LEDGER','BATTLE LEDGER']);
+  const reversal=[chapter(1,'w'),chapter(3,'a')];
+  assert.equal(read(reversal,missing(5))[1],'BATTLE LEDGER','cannot call it a first victory');
+  assert.equal(read(reversal,missing(99))[1],'FORTUNES OF CONTEST','a later gap changes nothing earlier');
+  assert.equal(read(reversal,missing(5,['a','z']))[1],'FORTUNES OF CONTEST','another pair\'s Battle is no gap');
+  assert.equal(read(reversal,missing(null))[1],'BATTLE LEDGER','an unplaced Battle could fall anywhere');
+  assert.equal(read(reversal,missing(5,null))[1],'BATTLE LEDGER','an unknown roster could include them');
+});

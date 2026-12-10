@@ -4,6 +4,7 @@ export interface PlayerChronicleProjectionInput {
   ownerPlayerId?: string;
   chapters?: unknown[];
   history?: unknown;
+  playedBattles?:Array<{battleId:string;playedAtMs:number|null;playerIds:string[]|null}>;
   names?: Record<string,string>;
 }
 

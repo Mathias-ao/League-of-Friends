@@ -164,7 +164,7 @@ function composeEntry(group,first,ownerName,counterpartName,history,ownerPlayerI
   };
 }
 
-export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,names={}}={}){
+export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,names={},playedBattles=[]}={}){
   if(!text(ownerPlayerId))throw Error('chronicle_owner_required');
   if(!rec(history)||history.modelVersion!=='AOF_SOCIAL_HISTORY_V1')
     return {modelVersion:PLAYER_CHRONICLE_VERSION,ownerPlayerId,status:'UNAVAILABLE',pages:[],reputation:null,reason:'social_history_unavailable'};
@@ -227,11 +227,16 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
     const ownerName=names[ownerPlayerId]??ownerPlayerId,counterpartName=names[counterpartPlayerId]??counterpartPlayerId;
     const entries=[],priorGroups=[];
     // One unplaced Battle could fall anywhere in the sequence, so no run or first can then be claimed.
-    const chronologyComplete=groups.every(g=>g.chronologyQualified);
+    // A shared Battle that was played but has no accepted chapter is an unknown result at its place.
+    const unrecorded=rows(playedBattles).filter(b=>!page.groups.has(b?.battleId)&&
+      (b?.playerIds==null||b.playerIds.includes(ownerPlayerId)&&b.playerIds.includes(counterpartPlayerId)));
+    const chronologyComplete=groups.every(g=>g.chronologyQualified)&&unrecorded.every(b=>integer(b.playedAtMs));
     for(let index=0;index<groups.length;index++){
       const group=groups[index];
       const context=group.chronologyQualified?buildPriorNarrativeContext({group,priorGroups:priorGroups.filter(g=>g.chronologyQualified),history,ownerPlayerId,counterpartPlayerId,orderByGame}):null;
-      const fortune=chronicleFortune({group,priorGroups,chronologyComplete,ownerPlayerId,counterpartPlayerId,
+      const earlier=[...priorGroups,...unrecorded.filter(b=>b.playedAtMs<=group.playedAtMs).map(b=>({playedAtMs:b.playedAtMs,contexts:['UNKNOWN']}))]
+        .sort((a,b)=>a.playedAtMs-b.playedAtMs);
+      const fortune=chronicleFortune({group,priorGroups:earlier,chronologyComplete,ownerPlayerId,counterpartPlayerId,
         names:{[ownerPlayerId]:ownerName,[counterpartPlayerId]:counterpartName}});
       const entry=composeEntry(group,index===0&&group.chronologyQualified,ownerName,counterpartName,history,ownerPlayerId,counterpartPlayerId,context,names,fortune);
       // Every accepted source-current pair×Battle belongs in the ledger.

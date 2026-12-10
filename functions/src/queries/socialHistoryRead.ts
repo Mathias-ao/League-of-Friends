@@ -309,7 +309,13 @@ export async function readSocialHistory(ownerPlayerId:string){
   assertBudget();
   const history=rebuildSocialHistory(chapters.filter(ch=>
     ch.resultStatus==='OFFICIAL'&&ch.chronologyQualified));
-  const chronicle=projectPlayerChronicle({ownerPlayerId,chapters,history,names});
+  // Every Battle that was played, admitted or not, so the Chronicle claims no run across one it cannot read.
+  const playedBattles=matches.map(doc=>({doc,data:doc.data()}))
+    .filter(({data})=>data.opponentKind!=='AI'&&(data.status==='COMPLETED'||data.status==='DISPUTED'||
+      data.activeResultDisputeId||matchOrder(data)!==null))
+    .map(({doc,data})=>({battleId:doc.id,playedAtMs:matchOrder(data),
+      playerIds:Array.isArray(data.participants)?data.participants.map((p:any)=>p?.playerId):null}));
+  const chronicle=projectPlayerChronicle({ownerPlayerId,chapters,history,names,playedBattles});
   assertBudget();
   return {success:true,
     status:excluded.length||chronologyPending||manifestPendingBattles?'PARTIAL':'AVAILABLE',
