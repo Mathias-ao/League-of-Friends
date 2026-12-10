@@ -27,6 +27,8 @@ function publicChronicleProjection(chronicle:any){
         rubric:entry.rubric,
         title:entry.title,
         paragraphs:entry.paragraphs,
+        significance:entry.significance??'ORDINARY',
+        alignment:entry.alignment??null,
       })),
     })),
     policy:{

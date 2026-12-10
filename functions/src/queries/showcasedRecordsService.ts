@@ -7,6 +7,11 @@ import {assertBookUnlocked} from './firstInscriptionService.js';
 
 export const SHOWCASED_RECORD_LIMIT=3;
 
+/** Default off: choosing records stays unexposed until the owner authorizes it. */
+export function assertShowcasedRecordsEnabled(env:NodeJS.ProcessEnv){
+  if(env.AOF_SHOWCASED_RECORDS_V1!=='enabled')throw new HttpsError('failed-precondition','Record selection is disabled.');
+}
+
 function selection(request:unknown):string[]{
   const codes=(request as {codes?:unknown}|null)?.codes;
   if(!request||typeof request!=='object'||Object.keys(request).some(key=>key!=='codes')||!Array.isArray(codes)||
@@ -19,6 +24,7 @@ function selection(request:unknown):string[]{
 /** The owner's explicit choice of records for their Personal Leaf (design 11 §12). It replaces the whole
  * selection, accepts only records the owner currently holds, and grants or ranks nothing. */
 export async function selectShowcasedRecords(input:{db:any;actor:{playerId:string};env:NodeJS.ProcessEnv;request:unknown}){
+  assertShowcasedRecordsEnabled(input.env);
   const codes=selection(input.request);
   await assertBookUnlocked(input);
   await input.db.runTransaction(async(transaction:any)=>{

@@ -15,7 +15,8 @@ function store(){
     }};
   return {db,writes};
 }
-const choose=(db,request,env={})=>selectShowcasedRecords({db,actor:{playerId:'me'},env,request});
+const ON={AOF_SHOWCASED_RECORDS_V1:'enabled'};
+const choose=(db,request,env=ON)=>selectShowcasedRecords({db,actor:{playerId:'me'},env,request});
 
 test('the owner selects up to three held records and may remove them all',async()=>{
   const {db,writes}=store();
@@ -43,4 +44,12 @@ test('awards shown to other Retainers are the three chosen, without any restorat
   const shown=showcasedAwards(awards,['2','3','4','1']);
   assert.deepEqual(shown,[{awardId:'2',name:'n2'},{awardId:'3',name:'n3'},{awardId:'4',name:'n4'}]);
   assert.equal(awards[0].reactivatedAt,'2026-01-01T00:00:00Z','the owner collection keeps the date');
+});
+
+test('selection is off unless the server flag is exactly enabled, and then nothing is read or written',async()=>{
+  const {db,writes}=store();
+  db.runTransaction=()=>assert.fail('a disabled selection must not touch storage');
+  for(const env of [{},{AOF_SHOWCASED_RECORDS_V1:'true'},{AOF_SHOWCASED_RECORDS_V1:'1'}])
+    await assert.rejects(choose(db,{codes:['A']},env),e=>e.code==='failed-precondition');
+  assert.deepEqual(writes,[]);
 });

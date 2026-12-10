@@ -90,3 +90,14 @@ test('a played shared Battle with no accepted recording interrupts the run where
   assert.equal(read(reversal,missing(null))[1],'BATTLE LEDGER','an unplaced Battle could fall anywhere');
   assert.equal(read(reversal,missing(5,null))[1],'BATTLE LEDGER','an unknown roster could include them');
 });
+
+test('entries carry an editorial significance and the side relationship only when it is known',async()=>{
+  const {projectPlayerChronicle}=await import('../lib/engines/playerChronicleCore.js');
+  const chapter=(n,winner,context='OPPOSED')=>({accepted:true,battleId:'x'+n,gameIdentity:'x'+n+'/g',order:n,chronologyQualified:true,
+    sourceRevision:'r',playedAtMs:n,battleOutcome:{qualification:'OFFICIAL',resultRevision:1,winningPlayerIds:[winner]},
+    review:{status:'REVIEW_AVAILABLE',chronicle:[],exposure:[{pairPlayerIds:[1,2],context}],
+      participants:[{playerId:1,leaguePlayerId:'a'},{playerId:2,leaguePlayerId:'w'}]}});
+  const entries=projectPlayerChronicle({ownerPlayerId:'a',names,chapters:[chapter(1,'w'),chapter(2,'a'),chapter(3,'a','UNKNOWN')],
+    history:{modelVersion:'AOF_SOCIAL_HISTORY_V1',pairs:[],contributions:[],profiles:[]}}).pages[0].entries;
+  assert.deepEqual(entries.map(e=>[e.significance,e.alignment]),[['ORDINARY','OPPOSED'],['DEVELOPMENT','OPPOSED'],['ORDINARY',null]]);
+});
