@@ -1,11 +1,11 @@
 # Implementation preparation library
 
-Status: preparation, not product authority. Snapshot: 7 December 2026. For Organiser, Codex, Claude Code and independent acceptance. Read [AGENTS.md](../../../AGENTS.md), [Design Library](../README.md), [Source Index](../SOURCE-INDEX.md), [Checkpoint](../CHECKPOINT.md), [work order](../EFFICIENCY-WORK-ORDER.md) and affected contracts first. Do not copy proposal values into runtime without reconciling current versioned calibration and source admission. No activation, deployment or new product decisions are authorized here.
+Status: preparation, not product authority. Snapshot: 10 December 2026. For Organiser, Codex, Claude Code and independent acceptance. Read [AGENTS.md](../../../AGENTS.md), [Design Library](../README.md), [Source Index](../SOURCE-INDEX.md), [Checkpoint](../CHECKPOINT.md), [work order](../EFFICIENCY-WORK-ORDER.md) and affected contracts first. Do not copy proposal values into runtime without reconciling current versioned calibration and source admission. No activation, deployment or new product decisions are authorized here.
 
 | Package | Status | Authority | Inputs |
 |---|---|---|---|
 | P01 Reputation and Relationships | Completed preparation; partially implemented, private only | [09](../design/09-reputation.md), [10](../design/10-relationships.md), [12](../design/12-war-room.md) for challenges; preserved SHARED_1 and SOC contracts | [Calculations, decisions and assumptions](01-reputation-relationships.md); [normalized acceptance cases](01-acceptance.md); [machine-readable fixtures](01-fixtures.json) |
-| P02 Opening mastery and hidden Three Schools | Prepared design inputs; all cases NOT_RUN; source qualification outstanding | [14](../design/14-achievements-awards-honours.md), [14a](../design/14a-opening-mastery.md), [07](../design/07-statistics.md) | [Source seams, calculations, acceptance cases and registry reconciliation](02-opening-mastery.md) |
+| P02 Opening mastery and hidden Three Schools | Integrated design preparation (#324); prepared cases NOT_RUN; OM-S01 investigated but Pending | [14](../design/14-achievements-awards-honours.md), [14a](../design/14a-opening-mastery.md), [07](../design/07-statistics.md) | [Source seams, calculations, acceptance cases and registry reconciliation](02-opening-mastery.md); [OM-S01 producer evidence and correction](02a-om-s01-town-centre-producer-evidence.md) |
 | E2E specialist — comprehensive V1 programme | Completed preparation; all cases NOT_RUN | Design Library and current checkpoint; separate Organiser acceptance assignment | [Master programme and launch gates](e2e/README.md); [case catalogue](e2e/catalogue.md); [case register](e2e/case-register.json); [fixture inputs](e2e/fixtures.json) |
 
 ## Baseline and delta
@@ -23,7 +23,7 @@ Verified main at f7e018b0f94c626e58409ee9dc5cbfb62e9fd681 when this package was 
 | [#314](https://github.com/Mathias-ao/League-of-Friends/pull/314)–[#316](https://github.com/Mathias-ao/League-of-Friends/pull/316) | Owner-approved creative companions and consolidated direction (main 68311737343d673f49a9eebd81978dffb7ae4b4e). | Design authority; no UI implementation implied. |
 | [Hostility H1 investigation](hostility-h1-investigation.md) | Route-by-route feasibility, genuine candidate results, negative controls and missing evidence; Hostility stays Pending. | Evidence, not policy; no method developed. |
 | [Cruelty C1 calibration](cruelty-c1-calibration.md) | Pilot threshold comparison over the four genuine recordings with actually admitted counts. | Evidence, not policy; no constant changed. |
-| Cruelty C1 (#317) | Narrow ordinary C1 `AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_1` through the #309 binding layer; authentic nearest negatives; hosted numeric preview still withholds Cruelty. | C2, +2 pressure, Hostility, weakening pending. |
+| Cruelty C1 (#317) | Narrow ordinary C1 through #309; #322 superseded pilot with `AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2` (four strong commands spanning 45s, owner-approved initial threshold). Authentic nearest negatives; hosted numeric preview still withholds Cruelty. | C2, +2 pressure, Hostility, weakening pending. |
 | [#309](https://github.com/Mathias-ao/League-of-Friends/pull/309) | Accepted head c0a4a978fe21a85263b9175d2f350743ecd18a1b; merge c42c227217ef15e6f8684a610b84d8d6dfce01cc. R2/G2 ordinary-only binding, fixed locked-team opposition, correction/order; Event/recording overlap fails closed. 11 history tests, 14 authentic tests and the full Functions suite green; Claude Reviewer 1 accepted. | No runtime reader. Source-bound Event/recording deed independence is outstanding before Relationships experience acceptance. FFA/diplomacy Pending; one genuine G2 positive (4v4), none in retained 1v1/2v2. |
 
 ### P01 consumption map
@@ -33,6 +33,11 @@ Verified main at f7e018b0f94c626e58409ee9dc5cbfb62e9fd681 when this package was 
 - **Next bounded source work:** C1/C2 economic pressure and vulnerability; H1 distinctive context; broader R2/G2 and higher grades; qualified R4/H3/B4 weakening and B2 only with reliable assistance. Reuse admitted methods and authentic nearest negatives, never infer execution from requests.
 - **Later integration:** strict EX1 authority, exceptional transitions, dormancy, qualified judgments, acknowledgement, Chronicle and War Room access/revelation, corrections and actual owner E2E. Existing math is not authorization for these routes.
 - **Technical assumptions:** see P01 section 7 (overlap chronology, candidate windows, repeated G1 selection, terminal/exceptional receipts, pre-Treachery bank convention, concentration denominator and source coverage). Reconcile against #308; do not reopen decisions already settled by accepted implementation.
+
+## Subsequent accepted preparation and implementation
+
+- #324 integrated Edition 1.4 and P02. #333 corrected producer IDs and added the [OM-S01 evidence report](02a-om-s01-town-centre-producer-evidence.md); source admission and scheduler remain Pending. Re-extraction required under normalizer V1_3; no bulk reprocessing. Retained originals first, private calibration only for justified gaps.
+- #325–329 First Inscription integrated; local owner approval subject to refinements, not hosted acceptance. #330–332 and #334–336 Chronicle accounts, fortunes, Personal Leaf, manuscript, occasion accounting and isolated walkthrough integrated. [Silver March guide](silver-march/README.md). See checkpoint for outstanding gates. No synthetic fixtures admitted as genuine history.
 
 ## E2E coordination
 
