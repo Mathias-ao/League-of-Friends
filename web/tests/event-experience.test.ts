@@ -92,3 +92,41 @@ test('scheduled warm-ups keep details readable while play orders and uploads awa
   assert.equal((document.querySelector('input[type=file]') as HTMLInputElement).disabled,false);
  }finally{Date.now=clock;await close();}
 });
+
+test('the Imperial Verdict keeps its four parts and primary results across roundoff states',async()=>{
+ const {root,repository,props,close}=await setup();
+ const detail=await repository.event('E001');
+ const source=(await repository.match('sample-duel')).match;
+ const winner=source.participants[0];
+ const battle={...source,matchId:'official-main',scoringAct:'MAIN' as const,status:'COMPLETED',officialWinningPlayerIds:[winner.playerId]};
+ const event={...detail.event,status:'COMPLETED',resultsRelease:{state:'RELEASED' as const,revision:7}};
+ const roundoff={revision:7,mainSettled:true,standingsSettled:true,showcase:[],
+  points:[{playerId:winner.playerId,warmup:0,main:5,placement:0,emperor:0}],
+  officialBattles:[{matchId:battle.matchId,act:'MAIN',winningPlayerIds:[winner.playerId],pointsState:'COMPLETE' as const}],
+  viewerTreasury:{total:42,entries:[]}};
+ const linked:string[]=[];
+ const render=(revision:number,status:'loading'|'ready')=>act(async()=>root.render(React.createElement(EventDetails,{
+   ...props,data:{...detail,event,matches:[battle],roundoff:{...roundoff,revision}},
+   selectedTab:'roundoff',roundoffState:{status,retry:()=>{}},openMatch:(id:string)=>linked.push(id)
+ })));
+ const parts=()=>[...document.querySelectorAll('.event-roundoff > section')].map(section=>section.querySelector('h3')?.textContent?.trim());
+ const expected=['Honours of the Evening','The Season Campaign','Battles of the Evening and Statistics','Treasury'];
+ try{
+  await render(7,'loading');
+  assert.deepEqual(parts(),expected);
+  assert.match(document.querySelector('.event-roundoff')!.textContent!,/The Event Treasury is pending/);
+  assert.doesNotMatch(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|wins the Event/);
+  const primary=document.querySelector<HTMLButtonElement>('.event-official-results button')!;
+  assert.match(primary.textContent!,/won · Main Event/);
+  await act(async()=>primary.click());
+  assert.deepEqual(linked,[battle.matchId]);
+  await render(6,'ready');
+  assert.doesNotMatch(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|wins the Event/);
+  await render(7,'ready');
+  assert.deepEqual(parts(),expected);
+  assert.match(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|Final standings/);
+  assert.match(document.querySelector('.event-roundoff > section:nth-child(2)')!.textContent!,/Points earned in this Event/);
+  assert.match(document.querySelector('.event-roundoff > section:nth-child(3)')!.textContent!,/won · Main Event/);
+  assert.match(document.querySelector('.event-roundoff > section:nth-child(4)')!.textContent!,/42 Gold/);
+ }finally{await close();}
+});
