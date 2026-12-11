@@ -26,7 +26,7 @@ const neutral={id:'RETAINER',name:'Retainer',affinityBand:null};
 
 /** Separate versioned authorization and global opening. A season's old
  * War Room field, a frontend flag, or a request payload cannot lift the veil. */
-async function loadRuntime({db,env}:Pick<Input,'db'|'env'>){
+export async function loadLivingHistoryRuntime({db,env}:Pick<Input,'db'|'env'>){
   if(env.AOF_LIVING_HISTORY_PERSONALITY!=='v1'||!isolatedStagingProject(env))throw unavailable();
   const project=env.GCLOUD_PROJECT||env.GOOGLE_CLOUD_PROJECT;
   if(!project||[env.GCLOUD_PROJECT,env.GOOGLE_CLOUD_PROJECT].some(value=>value&&value!==project))throw unavailable();
@@ -53,7 +53,7 @@ async function loadRuntime({db,env}:Pick<Input,'db'|'env'>){
 /** Owner-scoped current projection, with selection admitted in the same fence
  * as membership, required Games, artifact revisions, configuration and veil. */
 export async function readMyLivingHistory(input:Input,selectId?:string):Promise<LivingHistoryPlayer>{
-  const runtime=await loadRuntime(input);
+  const runtime=await loadLivingHistoryRuntime(input);
   const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true,includeLegacyEnrichment:false});
   const proofs=new Map<string,LivingSourceProof>();
   for(const item of current.loaded){

@@ -25,20 +25,27 @@ export function duelProject(env:NodeJS.ProcessEnv){
   return project;
 }
 
-/** Capability only: reveals nothing about any Retainer. */
-export async function readDuelApproval(context:DuelContext,read:(ref:any)=>Promise<any>){
-  const project=duelProject(context.env);
-  const [league,approvalRow]=await Promise.all([
-    read(context.db.collection('leagueState').doc(leagueStateDocumentId)),
-    read(context.db.collection('privatePilotApprovals').doc(DUEL_APPROVAL_ID))]);
-  const approval=approvalRow.data();
-  const live=await (context.socialAuthority??loadSocialAuthority)(context.db,context.env);
+const approves=(approval:any,project:string,live:Awaited<ReturnType<LoadAuthority>>)=>{
   const ref=approval?.decisionRef;
-  if(!grandOpening(league.data()?.personalityRevelation).open||approval?.version!==DUEL_APPROVAL_ID||
-    approval.status!=='APPROVED'||approval.projectId!==project||approval.kind!=='FORMAL_DUEL'||
-    typeof ref!=='string'||!ref.trim()||/(PLACEHOLDER|PENDING|TODO|CODE[_ -]?ONLY)/i.test(ref)||
-    !namesAuthority(approval,live))throw closed();
-  return {decisionRef:ref,socialPolicyRevision:live!.names.socialPolicyRevision,leagueState:league.data(),live:live!};
+  return approval?.version===DUEL_APPROVAL_ID&&approval.status==='APPROVED'&&approval.projectId===project&&
+    approval.kind==='FORMAL_DUEL'&&typeof ref==='string'&&ref.trim().length>0&&
+    !/(PLACEHOLDER|PENDING|TODO|CODE[_ -]?ONLY)/i.test(ref)&&namesAuthority(approval,live);
+};
+/** Whether Duels could operate once the War Room is open; reveals nothing about any Retainer. */
+export async function readDuelCapability(context:DuelContext,read:(ref:any)=>Promise<any>){
+  const project=context.env.AOF_WAR_ROOM_DUEL_V1==='v1'?isolatedStagingProject(context.env,false):null;
+  if(!project)return null;
+  const approval=(await read(context.db.collection('privatePilotApprovals').doc(DUEL_APPROVAL_ID))).data();
+  const live=await (context.socialAuthority??loadSocialAuthority)(context.db,context.env);
+  return approves(approval,project,live)?{decisionRef:approval.decisionRef as string,
+    socialPolicyRevision:live!.names.socialPolicyRevision,live:live!}:null;
+}
+export async function readDuelApproval(context:DuelContext,read:(ref:any)=>Promise<any>){
+  duelProject(context.env);
+  const [league,capability]=await Promise.all([
+    read(context.db.collection('leagueState').doc(leagueStateDocumentId)),readDuelCapability(context,read)]);
+  if(!capability||!grandOpening(league.data()?.personalityRevelation).open)throw closed();
+  return capability;
 }
 
 /** Runs `commit` only when the issuer's current directed Rivalry is verified at III or higher; stage III

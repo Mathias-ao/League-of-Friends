@@ -37,21 +37,23 @@ export async function readRetainerSummary(input:Input){
   const kind=request.summary as Kind,playerId=request.playerId as string;
 
   const authority=async()=>{
-    const [approvalRow,leagueRow,viewerRow,targetRow]=await Promise.all([
+    const [approvalRow,leagueRow,viewerRow,targetRow,viewerLink,targetLinks]=await Promise.all([
       doc(input.db,DISCLOSURE_APPROVAL_PATH).get(),
       input.db.collection('leagueState').doc(leagueStateDocumentId).get(),
       input.db.collection('players').doc(input.actor.playerId).get(),
-      input.db.collection('players').doc(playerId).get()]);
+      input.db.collection('players').doc(playerId).get(),
+      input.db.collection('authLinks').doc(input.actor.authUid).get(),
+      input.db.collection('authLinks').where('playerId','==',playerId).get()]);
     const approval=approvalRow.data(),reveal=leagueRow.data()?.personalityRevelation;
     if(!disclosureApproved(approval,project)||viewerRow.data()?.membershipStatus!=='ACTIVE'||
-      targetRow.data()?.membershipStatus!=='ACTIVE')throw sealed();
+      targetRow.data()?.membershipStatus!=='ACTIVE'||viewerLink.data()?.playerId!==input.actor.playerId)throw sealed();
     // Earned identity is discoverable before the opening; Personality and Reputation are not.
     if(kind!=='IDENTITY'&&!grandOpening(reveal).open)throw sealed();
     // The approval publishes only the authority it names; a changed policy or calibration closes the read.
     const live=await (kind==='REPUTATION'?input.socialAuthority??loadSocialAuthority:
       input.personalityAuthority??loadPersonalityAuthority)(input.db,input.env);
     if(!namesAuthority(approval,live))throw sealed();
-    return JSON.stringify([approval.decisionRef,live!.names,kind==='IDENTITY'?null:[reveal.revision,reveal.authorizationRef]]);
+    return JSON.stringify([approval.decisionRef,live!.names,targetLinks.docs.map((row:any)=>row.id),kind==='IDENTITY'?null:[reveal.revision,reveal.authorizationRef]]);
   };
 
   const before=await authority();

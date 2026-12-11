@@ -6,7 +6,7 @@ import { requireLeaguePlayer } from "../auth/authorization.js";
 import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
-import { grandOpening, veiledWarRoom } from "../domain/grandOpening.js";
+import { grandOpening, SEALED_WAR_ROOM } from "../domain/grandOpening.js";
 import {maskUnavailableSeasonAwards,rankSeasonStandings} from "../engines/seasonPoints.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {readStatisticsGateway} from "../services/statisticsGateway.js";
@@ -120,12 +120,12 @@ function eventSummary(eventId: string, event: EventDocument) {
   };
 }
 
-/** The newest dozen entries the viewer may see. Legacy War Room invitations exist only where rivalry had
- * qualified, so before the Grand Opening they are dropped before the limit rather than leaving gaps. */
-async function recentActivity(opened: boolean) {
+/** The newest dozen entries. Legacy War Room invitations came from superseded rivalry scores and were
+ * private correspondence, so they are always dropped, before the limit, rather than leaving gaps. */
+async function recentActivity() {
   for (let size = 12; ; size *= 4) {
     const page = (await db.collection(collections.activity).orderBy("occurredAt", "desc").limit(size).get()).docs;
-    const visible = opened ? page : page.filter((document) => !String(document.data().type).startsWith("WAR_ROOM_"));
+    const visible = page.filter((document) => !String(document.data().type).startsWith("WAR_ROOM_"));
     if (visible.length >= 12 || page.length < size) return visible.slice(0, 12);
   }
 }
@@ -149,8 +149,7 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     .find(([, player]) => player.role === "ADMIN" && player.membershipStatus === "ACTIVE")?.[0] ?? null;
   const currentEmperorPlayerId = leagueState.currentEmperorPlayerId ?? fallbackEmperorPlayerId;
 
-  const activityDocuments = await recentActivity(
-    grandOpening((leagueState as { personalityRevelation?: unknown }).personalityRevelation).open);
+  const activityDocuments = await recentActivity();
   const activity = activityDocuments.map((document) => {
     const data = document.data() as ActivityDocument;
     const playerIds = Array.isArray(data.playerIds) ? data.playerIds : [];
@@ -199,12 +198,10 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
   }
 
   const seasonRef = db.collection(collections.seasons).doc(activeSeasonId);
-  const [seasonSnapshot, eventsSnapshot, standingsSnapshot, rivalriesSnapshot, challengesSnapshot, scoringMatchesSnapshot, pointLedgerSnapshot] = await Promise.all([
+  const [seasonSnapshot, eventsSnapshot, standingsSnapshot, scoringMatchesSnapshot, pointLedgerSnapshot] = await Promise.all([
     seasonRef.get(),
     db.collection(collections.events).where("seasonId", "==", activeSeasonId).get(),
     seasonRef.collection("standings").get(),
-    seasonRef.collection("rivalries").get(),
-    db.collection(collections.challenges).where("seasonId", "==", activeSeasonId).get(),
     db.collection(collections.matches).where("seasonId","==",activeSeasonId).get(),
     db.collection(collections.leaguePointLedger).where("seasonId","==",activeSeasonId).get(),
   ]);
@@ -297,40 +294,6 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
   const leaderboard=rankSeasonStandings(orderedStandings
     .filter(standing=>standing.playerId!==currentEmperorPlayerId));
 
-  const viewerRivalries = rivalriesSnapshot.docs
-    .map((document) => ({ pairId: document.id, ...document.data() as RivalryDocument }))
-    .filter((rivalry) => rivalry.playerOneId === actor.playerId || rivalry.playerTwoId === actor.playerId)
-    .map((rivalry) => {
-      const rivalPlayerId = rivalry.playerOneId === actor.playerId
-        ? rivalry.playerTwoId!
-        : rivalry.playerOneId!;
-      return {
-        pairId: rivalry.pairId,
-        rival: publicPlayer(rivalPlayerId, players.get(rivalPlayerId)),
-        encounters: Number(rivalry.encounters ?? 0),
-        rivalryScore: Number(rivalry.rivalryScore ?? 0),
-        status: rivalry.status ?? "EMERGING",
-      };
-    })
-    .sort((left, right) => right.rivalryScore - left.rivalryScore || left.pairId.localeCompare(right.pairId));
-
-  const qualifiedRivals = viewerRivalries.filter((rivalry) => rivalry.status === "QUALIFIED");
-  const warRoomOpen = season.warRoom?.status === "OPEN";
-  const pendingIncomingChallengeDocument = challengesSnapshot.docs
-    .map((document) => ({ challengeId: document.id, data: document.data() as ChallengeDocument }))
-    .find(({ data }) => data.status === "PENDING" && data.challengedPlayerId === actor.playerId) ?? null;
-  const pendingIncomingChallenge = pendingIncomingChallengeDocument ? {
-    challengeId: pendingIncomingChallengeDocument.challengeId,
-    challengeRevision: Number(pendingIncomingChallengeDocument.data.challengeRevision ?? 1),
-    challenger: publicPlayer(
-      pendingIncomingChallengeDocument.data.challengerPlayerId ?? "UNKNOWN",
-      players.get(pendingIncomingChallengeDocument.data.challengerPlayerId ?? ""),
-    ),
-    sourceRivalryId: pendingIncomingChallengeDocument.data.sourceRivalryId ?? null,
-    matchId: pendingIncomingChallengeDocument.data.matchId ?? null,
-    createdAt: iso(pendingIncomingChallengeDocument.data.createdAt),
-  } : null;
-
   return {
     schemaVersion: "LEAGUE_BOOTSTRAP_V1",
     revelation: grandOpening((leagueState as { personalityRevelation?: unknown }).personalityRevelation),
@@ -352,15 +315,6 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     emperor,
     leaderboard,
     activity,
-    warRoom: veiledWarRoom({
-      visible: warRoomOpen,
-      status: warRoomOpen ? "OPEN" : "CLOSED",
-      openedAt: iso(season.warRoom?.openedAt),
-      openedByRivalryId: season.warRoom?.openedByRivalryId ?? null,
-      canChallenge: warRoomOpen && qualifiedRivals.length > 0,
-      qualifiedRivals,
-      viewerRivalries,
-      pendingIncomingChallenge: warRoomOpen ? pendingIncomingChallenge : null,
-    }, grandOpening((leagueState as { personalityRevelation?: unknown }).personalityRevelation).open),
+    warRoom: SEALED_WAR_ROOM,
   };
 });
