@@ -13,6 +13,7 @@ import '../../src/war-room.css';
 import type {LeagueRepository} from '../../src/domain/league';
 import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
 import type {LivingHistory} from '../../src/domain/livingHistory';
+import {closedWarRoom} from '../../src/domain/warRoom';
 import '@fontsource/cinzel/500';
 import '@fontsource/cinzel/600';
 import '@fontsource/inter/400.css';
@@ -91,6 +92,7 @@ async function build(visible:Visible,roster:Roster,showOccupied:boolean){
     if(showOccupied&&visible.key==='D')extras.push(
       {track:'BOND',direction:'OUTGOING',otherPlayerId:'silver-baldwin',stage:2},
       {track:'RIVALRY',direction:'INCOMING',otherPlayerId:'silver-baldwin',stage:3},
+      {track:'RIVALRY',direction:'OUTGOING',otherPlayerId:'silver-baldwin',stage:3},
     );
     for(const extra of extras)for(let i=rows.length-1;i>=0;i--)if(same(rows[i],extra))rows.splice(i,1);
     for(const extra of extras)rows.unshift({track:extra.track,direction:extra.direction,
@@ -107,6 +109,28 @@ async function build(visible:Visible,roster:Roster,showOccupied:boolean){
     myLivingHistory:async()=>history(),
     selectEarnedIdentity:async(id:string)=>{if(visible.identities.some(i=>i.id===id))selected=id;return history();},
     myRetainerStanding:async()=>standing()});
+  // An isolated presentation witness for a separately authorized pair. All writes stay in this visit.
+  const opponent=showOccupied&&visible.key==='D'?players.find(player=>player.playerId==='silver-baldwin'):undefined;
+  if(opponent&&mine.season){
+    const ledger=closedWarRoom(viewer.playerId,{seasonId:mine.season.seasonId,name:mine.season.name});
+    ledger.status='OPEN';
+    ledger.qualification={status:'VERIFIED',canIssueChallenges:true,canRespond:false};
+    ledger.viewer.canChallenge=true;
+    ledger.viewer.qualifiedRivals=[opponent];
+    Object.assign(repository,{
+      warRoom:async()=>structuredClone(ledger),
+      createWarRoomChallenge:async(id:string)=>{
+        if(id!==opponent.playerId||!ledger.viewer.canChallenge)throw new Error('No current fictional invitation is available.');
+        ledger.viewer.canChallenge=false;
+        ledger.viewer.qualifiedRivals=[];
+        ledger.viewerChallenges=[{
+          challengeId:'silver-march-duncan-baldwin',challengeRevision:1,pairId:'silver-baldwin-silver-duncan',
+          challenger:viewer,challenged:opponent,status:'PENDING',matchId:null,winners:[],
+          createdAt:new Date().toISOString(),respondedAt:null,completedAt:null,eligibilityReview:'VERIFIED',canRespond:false,
+        }];
+      },
+    });
+  }
   const profile:PlayerProfile={player:viewer,lifetime:{competition:null,recordsHeld:RECORDS[visible.key]??[]},chronicleShowcase:{selectedRecords:[]},
     activeSeason:{leaguePoints:0,competition:{matchesPlayed:visible.career.battles,matchesWon:0,matchesLost:0},recordsHeld:[]},
     achievements:visible.achievements.map((award,i)=>({...award,firstAwardedAt:new Date(DATES[i%DATES.length]).toISOString()})),opponents:[],teammates:[]};
@@ -162,7 +186,7 @@ function Preview(){
       </div>}
     </nav>
     <ProvenanceNote visible={visible} state={state}/>
-    {visible.revealed&&deeds&&key==='D'&&<p className="sm-provenance">Fictional two-way relationship witness: Duncan and Baldwin.</p>}
+    {visible.revealed&&deeds&&key==='D'&&<p className="sm-provenance">Fictional relationship and challenge witness: Duncan and Baldwin. An invitation stays in this preview.</p>}
     <main className="sm-stage">
       {ready&&!visible.revealed&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
         openPlayer={openProfile}/>}

@@ -58,6 +58,11 @@ test('four acts, then a Living War Room that shows only the viewer\'s own half o
   assert.equal(document.querySelector('.war-parchment'),null);
   assert.equal(document.activeElement,chosen);
   assert.equal(document.querySelector('#war-challenges'),null);
+  await act(async()=>chosen.click());
+  await act(async()=>button('View challenges').click());
+  assert.match(document.querySelector('dialog.war-ledger-drawer[open] .modal-heading')!.textContent!,/Challenges with Aldric/);
+  await act(async()=>document.querySelector<HTMLButtonElement>('.war-ledger-drawer button[aria-label="Close dialog"]')!.click());
+  assert.ok(document.querySelector('.war-parchment'),'closing the pair ledger returns to the same selection');
   await act(async()=>button('Challenge ledger').click());
   assert.ok(document.querySelector('dialog.war-ledger-drawer[open] #war-challenges'));
   await act(async()=>document.querySelector<HTMLButtonElement>('.war-ledger-drawer button[aria-label="Close dialog"]')!.click());

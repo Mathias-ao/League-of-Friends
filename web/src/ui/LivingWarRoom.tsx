@@ -1,5 +1,5 @@
 import {useEffect,useId,useRef,useState,type RefObject} from 'react';
-import {ArrowDown,ArrowDownLeft,ArrowUpRight,Castle,Trophy,X} from 'lucide-react';
+import {ArrowDown,ArrowDownLeft,ArrowRight,ArrowUpRight,Castle,Swords,Trophy,X} from 'lucide-react';
 import {Player,type LeagueRepository,type LeagueSnapshot,type PlayerRecord} from '../domain/league';
 import {relationshipStages,trackTitle,type RetainerStanding} from '../domain/retainerStanding';
 import seal from '../assets/brand/seal/aof-seal-mark.png';
@@ -7,7 +7,7 @@ import {GrandOpening} from './GrandOpening';
 import {standingText,Unread,useOwnerRead} from './RevealedRetainer';
 import {RetainerPortrait} from './RetainerPortrait';
 import {Modal} from './Primitives';
-import {WarRoomView} from './WarRoom';
+import {WarRoomView,type ChallengeCounterpart} from './WarRoom';
 
 const nameOf=(player:PlayerRecord)=>new Player(player).name;
 const seenKey=(id:string)=>'aof-grand-opening-seen:'+id;
@@ -81,14 +81,19 @@ function Connections({hall,viewerId,selectedId,rows}:{
       const middleX=(x1+x2)/2;
       const bridge=emperor?emperor.width/2+12:0;
       const bridgeY=emperor?emperor.bottom+18+spread*.45:0;
+      const bridgeStart=emperor?emperor.x-side*bridge:0;
+      const bridgeEnd=emperor?emperor.x+side*bridge:0;
+      const curve=12;
       const crossesEmperor=emperor&&Math.min(start.x,end.x)<emperor.x-emperor.width/2
         &&Math.max(start.x,end.x)>emperor.x+emperor.width/2;
       // Route round the principal portrait. The arrow remains visible at its destination.
       const path=aligned
         ? 'M'+x1+' '+y1+' C'+(x1+side*54)+' '+y1+' '+(x2+side*54)+' '+y2+' '+x2+' '+y2
         : crossesEmperor
-          ? 'M'+x1+' '+y1+' Q'+(emperor.x-side*bridge)+' '+y1+' '+(emperor.x-side*bridge)+' '+bridgeY
-            +' H'+(emperor.x+side*bridge)+' Q'+(emperor.x+side*bridge)+' '+y2+' '+x2+' '+y2
+          ? 'M'+x1+' '+y1+' Q'+bridgeStart+' '+y1+' '+bridgeStart+' '+(bridgeY-Math.sign(bridgeY-y1)*curve)
+            +' Q'+bridgeStart+' '+bridgeY+' '+(bridgeStart+side*curve)+' '+bridgeY
+            +' H'+(bridgeEnd-side*curve)+' Q'+bridgeEnd+' '+bridgeY+' '+bridgeEnd+' '+(bridgeY+Math.sign(y2-bridgeY)*curve)
+            +' Q'+bridgeEnd+' '+y2+' '+x2+' '+y2
           : 'M'+x1+' '+y1+' C'+middleX+' '+y1+' '+middleX+' '+y2+' '+x2+' '+y2;
       return <path key={index} d={path} className={'war-connector '+row.track.toLowerCase()} markerEnd={'url(#'+marker+index+')'}/>;
     })}
@@ -103,7 +108,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
   const viewerId=snapshot.viewer!.playerId;
   const standing=useOwnerRead<RetainerStanding>(repository,viewerId,repository.myRetainerStanding?.bind(repository));
   const [selectedId,setSelectedId]=useState<string|null>(null);
-  const [ledgerOpen,setLedgerOpen]=useState(false);
+  const [ledger,setLedger]=useState<{counterpart?:ChallengeCounterpart}|null>(null);
   const [ceremony,setCeremony]=useState(()=>!seen(viewerId));
   const hall=useRef<HTMLDivElement>(null);
   const panelTitle=useRef<HTMLHeadingElement>(null);
@@ -119,18 +124,19 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
   const dismiss=()=>{setSelectedId(null);selectedButton.current?.focus();};
   useEffect(()=>{if(selectedId)panelTitle.current?.focus({preventScroll:true});},[selectedId]);
   // The drawer mounts the existing ledger and its authorization predicates.
-  const showLedger=()=>setLedgerOpen(true);
-  const closeLedger=()=>setLedgerOpen(false);
+  const showLedger=()=>setLedger({});
+  const closeLedger=()=>setLedger(null);
   const retainer=(player:PlayerRecord,central=false)=><button type="button" key={player.playerId}
     className={'war-retainer'+(central?' war-emperor':'')} aria-pressed={player.playerId===selectedId}
     aria-expanded={player.playerId===selectedId} aria-controls={player.playerId===selectedId?panelId:undefined}
-    data-retainer={player.playerId}
+    data-retainer={player.playerId} data-connection-origin={connections.length>0&&player.playerId===viewerId?'true':undefined}
     onClick={event=>{
       selectedButton.current=event.currentTarget;
       if(player.playerId===selectedId)dismiss();else setSelectedId(player.playerId);
     }}>
     <RetainerPortrait player={player}/>
     <span className="war-name">{nameOf(player)}</span>
+    {player.playerId===viewerId&&<span className="war-you">You</span>}
     {central&&!/\bemperor\b/i.test(nameOf(player))&&<small>Emperor</small>}
   </button>;
   const wing=(side:number)=><div className="war-column">
@@ -141,16 +147,17 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
       <header className="war-cornice">
         <img src={seal} alt="" aria-hidden="true"/>
         <h1>The War Room</h1>
+        <p id={panelId+'-guide'} className="war-guide">Select a Retainer to read your relationship and see available challenges.</p>
         <button type="button" className="text-button" onClick={()=>setCeremony(true)}>Revisit the Grand Opening</button>
       </header>
-      <div className="war-table" ref={hall}>
+      <div className="war-table" ref={hall} role="group" aria-label="Retainer portraits" aria-describedby={panelId+'-guide'}>
         {wing(0)}
         <div className="war-centre">
           {emperor&&retainer(emperor,true)}
           <div className="war-trophies" aria-label="Imperial trophies">{trophyNames.map((name,index)=>{
             const Icon=index===0?Castle:Trophy;
             const awarded=ceremonial?.trophies?.[name];
-            return <div key={name}>
+            return <div key={name} className={awarded?'war-trophy-awarded':undefined}>
               <Icon size={28} strokeWidth={1.35} aria-hidden="true"/>
               <h2>{name}</h2>
               {awarded?<><strong>{awarded.holder}</strong><small>{awarded.record}</small></>
@@ -172,29 +179,34 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
           onClick={showLedger}>Challenge ledger<ArrowDown size={14}/></button>
       </footer>
       {selected&&<aside id={panelId} className="war-parchment" aria-labelledby={panelId+'-name'}
+        data-side={selected!==emperor&&wingOf(selected.playerId)===1?'left':'right'}
         onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();dismiss();}}}>
-        <header><h2 id={panelId+'-name'} tabIndex={-1} ref={panelTitle}>{nameOf(selected)}</h2>
+        <header><div><h2 id={panelId+'-name'} tabIndex={-1} ref={panelTitle}>{nameOf(selected)}</h2>
+          {selected.playerId!==viewerId&&<p>Your relationship</p>}</div>
           <button type="button" className="war-parchment-close" aria-label="Close shared history" onClick={dismiss}><X size={20}/></button></header>
         {selected.playerId===viewerId?<p>This is you.</p>
           :!standing.value?<Unread {...standing} label="your shared history"/>
           :!rows.length?<p>{standing.value.complete?'No rivalry or bond is yet established between you.':'Developing.'}</p>
           :<dl>{rows.map(row=>{
             const Direction=row.direction==='OUTGOING'?ArrowUpRight:ArrowDownLeft;
-            return <div key={row.track+row.direction}>
+            return <div key={row.track+row.direction} className={'war-relationship '+row.track.toLowerCase()}>
               <dt><Direction size={16} aria-hidden="true"/>{trackTitle[row.track]} · {row.direction==='OUTGOING'?'yours toward them':'theirs toward you'}</dt>
               <dd>{standingText(row,relationshipStages[row.track])}</dd>
             </div>;
           })}</dl>}
         <footer>
+          {selected.playerId!==viewerId&&<button type="button" className="war-pair-action" aria-haspopup="dialog"
+            onClick={()=>setLedger({counterpart:{playerId:selected.playerId,name:nameOf(selected)}})}>
+            <Swords size={16} aria-hidden="true"/>View challenges<ArrowRight size={15} aria-hidden="true"/>
+          </button>}
           <button type="button" className="text-button" onClick={()=>openPlayer(selected.playerId)}>Open record</button>
-          <button type="button" className="text-button" aria-haspopup="dialog"
-            onClick={()=>{dismiss();showLedger();}}>Challenge ledger</button>
         </footer>
       </aside>}
     </section>
-    {ledgerOpen&&<Modal title="Challenge ledger" wide className="war-ledger-drawer" onClose={closeLedger}>
+    {ledger&&<Modal title={ledger.counterpart?'Challenges with '+ledger.counterpart.name:'Challenge ledger'}
+      wide className="war-ledger-drawer" onClose={closeLedger}>
       <div id="war-challenges">
-        <WarRoomView snapshot={snapshot} repository={repository}
+        <WarRoomView snapshot={snapshot} repository={repository} counterpart={ledger.counterpart}
           openPlayer={id=>{closeLedger();openPlayer(id);}} openMatch={id=>{closeLedger();openMatch(id);}}/>
       </div>
     </Modal>}

@@ -4,7 +4,7 @@ import React,{act} from 'react';
 import {JSDOM} from 'jsdom';
 import {createRoot} from 'react-dom/client';
 import {readFileSync} from 'node:fs';
-import {WarRoomView} from '../src/ui/WarRoom';
+import {WarRoomView,type ChallengeCounterpart} from '../src/ui/WarRoom';
 import {closedWarRoom,mayAnswerWarChallenge,mayIssueWarChallenge,type WarRoomData,type WarRoomChallenge} from '../src/domain/warRoom';
 import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
 
@@ -24,7 +24,7 @@ const challenge=(status='PENDING',override:Partial<WarRoomChallenge>={}):WarRoom
 function fake(id='A'):WarRoomData{
   return closedWarRoom(id,season);
 }
-async function mount(data:WarRoomData,opts:{id?:string|null;repo?:any}={}){
+async function mount(data:WarRoomData,opts:{id?:string|null;repo?:any;counterpart?:ChallengeCounterpart}={}){
   const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost/#war-room'});
   Object.assign(globalThis,{window:dom.window,document:dom.window.document,
     HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
@@ -32,7 +32,7 @@ async function mount(data:WarRoomData,opts:{id?:string|null;repo?:any}={}){
   const opened:string[]=[];
   const calls:string[]=[];
   const repo=opts.repo??{warRoom:async()=>data,onAuthChange:()=>()=>{}};
-  const props={snapshot:snapshot(opts.id===undefined?'A':opts.id),repository:repo,
+  const props={snapshot:snapshot(opts.id===undefined?'A':opts.id),repository:repo,counterpart:opts.counterpart,
     openMatch:(id:string)=>opened.push(id),openPlayer:(id:string)=>calls.push(id)};
   await act(async()=>{root.render(React.createElement(WarRoomView,props));await Promise.resolve();});
   async function click(label:string){
@@ -103,6 +103,36 @@ test('incoming invitation actions require individual server permission; accepted
     assert.match(document.body.textContent!,/Battle accepted/);
     await ui.click('View Battle');
     assert.deepEqual(ui.opened,['M1']);
+  }finally{await ui.close();}
+});
+test('selected Retainer shows only that pair and only still-authorized actions',async()=>{
+  const data=fake(),bob=player('B','Bob'),cara=player('C','Cara');
+  data.status='OPEN';
+  data.qualification={status:'VERIFIED',canIssueChallenges:true,canRespond:true};
+  data.viewer.canChallenge=true;
+  data.viewer.qualifiedRivals=[cara,bob];
+  data.viewerChallenges=[
+    challenge('COMPLETED',{challenged:cara,challengeId:'WAR_S1_A_C',matchId:'MC'}),
+    challenge('COMPLETED',{matchId:'MB'}),
+    challenge('PENDING',{challenger:cara,challenged:player('A','Alice'),challengeId:'WAR_S1_C_A',
+      eligibilityReview:'VERIFIED',canRespond:true}),
+  ];
+  const sent:string[]=[];
+  const repo={warRoom:async()=>structuredClone(data),onAuthChange:()=>()=>{},
+    createWarRoomChallenge:async(id:string)=>{sent.push(id);data.viewer.qualifiedRivals=[cara];},
+    respondWarRoomChallenge:async()=>{throw new Error('Unrelated invite cannot be answered here');}};
+  const ui=await mount(data,{repo,counterpart:{playerId:'B',name:'Bob'}});
+  try{
+    assert.doesNotMatch(document.body.textContent!,/Cara/);
+    assert.equal(document.querySelectorAll('.war-entry').length,1);
+    assert.equal(document.querySelectorAll('.war-rival').length,1);
+    assert.equal([...document.querySelectorAll('button')].some(b=>b.textContent==='Accept'),false);
+    await ui.click('View Battle');
+    assert.deepEqual(ui.opened,['MB']);
+    await ui.click('Issue challenge');
+    assert.deepEqual(sent,['B']);
+    assert.match(document.body.textContent!,/No current challenge permission/);
+    assert.doesNotMatch(document.body.textContent!,/Issue challenge|Cara/);
   }finally{await ui.close();}
 });
 test('source correction keeps accepted Battle visible, blocks fresh response and hides unverified points',async()=>{
