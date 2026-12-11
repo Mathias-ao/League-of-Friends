@@ -7,6 +7,7 @@ import { callableOptions } from "../../config/runtime.js";
 import { collections } from "../../domain/collections.js";
 import { NATIVE_RECORDING_POLICY } from "../../engines/nativePlayerUpload.js";
 
+import {participantIdsOrThrow} from '../../domain/matchParticipants.js';
 interface RespondToWarRoomChallengeInput {
   challengeId: string;
   response: "ACCEPT" | "DECLINE";
@@ -115,6 +116,7 @@ export const respondToWarRoomChallenge = onCall<RespondToWarRoomChallengeInput>(
 
       if (!existingMatchSnapshot.exists) {
         transaction.create(matchRef, {
+          participantIds: participantIdsOrThrow(participants),
           seasonId: challenge.seasonId,
           eventId: null,
           recordingPolicy:NATIVE_RECORDING_POLICY,

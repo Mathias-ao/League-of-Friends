@@ -11,6 +11,7 @@ import {reserveIdempotencyKey} from '../../services/idempotency.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {refreshMainBattleGoldTerms} from '../../services/refreshMainBattleGoldTerms.js';
 import {readBattleProtection,revalidateEventAdministrator} from '../../services/eventManagementState.js';
+import {participantIdsOrThrow} from '../../domain/matchParticipants.js';
 interface Input {requestId: string; matchId: string; starterPlayerIds: string[]; reason: string;confirmUnplayed?:boolean;}
 /** Record the actual roster before play; retain all scoring reservations, including no-shows. */
 export const adminConfirmMatchStarters = onCall<Input>(callableOptions, async request => {
@@ -46,7 +47,7 @@ export const adminConfirmMatchStarters = onCall<Input>(callableOptions, async re
     const economyTerms=await refreshMainBattleGoldTerms(transaction,matchId,match,participants,format);
     await reserveIdempotencyKey(transaction, requestId, 'adminConfirmMatchStarters', actor.authUid);
     const now = Timestamp.now();
-    transaction.update(matchRef, {participants, ...economyTerms, format, teamSizes: format === 'FFA' ? null : [1,2].map(team => participants.filter(p => p.team === team).length), plannedParticipants: match.plannedParticipants ?? roster, startersConfirmedBy: actor.playerId, updatedAt: now});
+    transaction.update(matchRef, {participants, participantIds: participantIdsOrThrow(participants), ...economyTerms, format, teamSizes: format === 'FFA' ? null : [1,2].map(team => participants.filter(p => p.team === team).length), plannedParticipants: match.plannedParticipants ?? roster, startersConfirmedBy: actor.playerId, updatedAt: now});
     games.docs.forEach((g, i) => {
       transaction.update(g.ref, {players: participants.map(p => g.data().players.find((old: MatchParticipant) => old.playerId === p.playerId) ?? {...p, color: null, civilization: null, civilizationSelection: 'UNKNOWN', position: null}), updatedAt: now});
       if (rebuiltDrafts[i]) transaction.set(matchRef.collection('civilizationDrafts').doc(g.id), {matchId, gameId: g.id, participantIds: starterPlayerIds, ...rebuiltDrafts[i], createdBy: actor.playerId, createdAt: now, updatedAt: now, completedAt: null});
