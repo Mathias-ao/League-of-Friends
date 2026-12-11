@@ -42,12 +42,25 @@ test('four acts, then a Living War Room that shows only the viewer\'s own half o
   await act(async()=>button('Enter the War Room').click());
   assert.equal(document.querySelector('.grand-opening'),null);
   assert.ok(button('Revisit the Grand Opening'),'revelation stays revisitable');
-  const columns=[...document.querySelectorAll('.war-column')].map(c=>[...c.querySelectorAll('button')].map(b=>b.textContent));
-  assert.deepEqual(columns.map(c=>c.map(t=>t!.replace(/^[A-Z](?=[A-Z])/,''))),[['Aldric','Brida'],['Duncan']]);
-  await act(async()=>document.querySelector<HTMLButtonElement>('.war-column button')!.click());
+  const columns=[...document.querySelectorAll('.war-column')].map(c=>[...c.querySelectorAll('.war-name')].map(b=>b.textContent));
+  assert.deepEqual(columns,[['Brida'],['Aldric','Duncan']]);
+  assert.equal(document.querySelector('.war-table')?.children.length,3,'there are three architectural bays at rest');
+  assert.equal(document.querySelector('.war-parchment'),null,'no permanent relationship panel');
+  assert.equal(document.querySelectorAll('.war-trophies strong').length,0,'production has no fabricated trophy holders');
+  const chosen=document.querySelector<HTMLButtonElement>('[data-retainer="a"]')!;
+  await act(async()=>chosen.click());
   const panel=document.querySelector('.war-parchment')!.textContent!;
   assert.match(panel,/Bond · theirs toward youFealty/);
   assert.doesNotMatch(panel,/Gallantry|Recognised/);
   assert.equal(reads,1,'the room and the ceremony share one standing read');
+  await act(async()=>document.querySelector('button[aria-label="Close shared history"]')!.dispatchEvent(
+    new dom.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
+  assert.equal(document.querySelector('.war-parchment'),null);
+  assert.equal(document.activeElement,chosen);
+  assert.equal(document.querySelector('#war-challenges'),null);
+  await act(async()=>button('Challenge ledger').click());
+  assert.ok(document.querySelector('dialog.war-ledger-drawer[open] #war-challenges'));
+  await act(async()=>document.querySelector<HTMLButtonElement>('.war-ledger-drawer button[aria-label="Close dialog"]')!.click());
+  assert.equal(document.querySelector('#war-challenges'),null);
   await act(async()=>root.unmount());dom.window.close();
 });

@@ -7,7 +7,7 @@ import {createRoot} from 'react-dom/client';
 import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
 import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
 import {RetainerGallery} from '../../src/ui/RetainerGallery';
-import {LivingWarRoom} from '../../src/ui/LivingWarRoom';
+import {LivingWarRoom,type CeremonialDisplay} from '../../src/ui/LivingWarRoom';
 import '../../src/war-room.css';
 import type {LeagueRepository} from '../../src/domain/league';
 import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
@@ -54,13 +54,25 @@ function chronicleOf(key:string,playerId:string,name:string):PlayerChronicleResp
   return structuredClone(written??empty);
 }
 
-async function build(visible:Visible){
+const rosterOptions=['Small','Established','Expanded'] as const;
+type Roster=typeof rosterOptions[number];
+const occupied: CeremonialDisplay={
+  trophies:{'Fast Castle':{holder:'Emperor Aldric',record:'16:52'},Wonder:{holder:'Duncan',record:'The Long Siege'}},
+  deed:{title:'The Relief of the Eastern March',description:'The Silver March remembers the company that held the ford.'},
+};
+const additionalRetainers=[
+  ['silver-ives','Ives'],['silver-matilda','Matilda'],['silver-owen','Owen'],['silver-robert','Robert'],
+] as const;
+
+async function build(visible:Visible,roster:Roster){
   const base=new PreviewLeagueRepository();
   await base.signIn();await base.requestMembership('Silver March','','K7M4Q9');await base.enterSeason();
   const snapshot:LeagueSnapshot=await base.load();
   const record=(r:{playerId:string;name:string;rating:number}):PlayerRecord=>({playerId:r.playerId,steamName:r.name,leagueAlias:r.name,
     role:r.playerId==='silver-aldric'?'ADMIN':'PLAYER',currentPowerRating:r.rating,provisionalRating:r.playerId==='silver-hugh',leaguePoints:0,wins:0,losses:0});
-  const players=data.retainers.map(record);
+  const players=data.retainers.filter(r=>roster!=='Small'||
+    [data.retainers[0].playerId,visible.playerId,'silver-duncan','silver-baldwin'].includes(r.playerId)).map(record);
+  if(roster==='Expanded')players.push(...additionalRetainers.map(([playerId,name])=>record({playerId,name,rating:1000})));
   const viewer=players.find(p=>p.playerId===visible.playerId)!;
   const mine:LeagueSnapshot={...snapshot,revelation:{open:visible.revealed,openedAt:null},viewer,players,emperor:players[0],standings:[],matches:[],
     events:data.events.map(event=>({...snapshot.events[0],...event,status:'COMPLETED'}))};
@@ -101,11 +113,20 @@ async function build(visible:Visible){
 function Preview(){
   const [key,setKey]=useState(params.get('retainer')?.toUpperCase()??'E');
   const [state,setState]=useState<RevelationState>(params.get('state')==='post'?'post':'pre');
+  const [roster,setRoster]=useState<Roster>(()=>rosterOptions.find(option=>option.toLowerCase()===params.get('roster'))??'Established');
+  const [deeds,setDeeds]=useState(params.get('deeds')==='occupied');
   const retainer=retainerByKey(key);
   const visible=useMemo(()=>visibleTo(retainer,state),[retainer,state]);
   const [ready,setReady]=useState<Awaited<ReturnType<typeof build>>|null>(null);
-  useEffect(()=>{let live=true;setReady(null);void build(visible).then(r=>{if(live)setReady(r);});return()=>{live=false;};},[visible]);
-  useEffect(()=>{const u=new URL(location.href);u.searchParams.set('retainer',key);u.searchParams.set('state',state);history.replaceState(null,'',u);},[key,state]);
+  useEffect(()=>{let live=true;setReady(null);void build(visible,roster).then(r=>{if(live)setReady(r);});return()=>{live=false;};},[visible,roster]);
+  useEffect(()=>{
+    const url=new URL(location.href);
+    url.searchParams.set('retainer',key);
+    url.searchParams.set('state',state);
+    url.searchParams.set('roster',roster.toLowerCase());
+    url.searchParams.set('deeds',deeds?'occupied':'quiet');
+    history.replaceState(null,'',url);
+  },[key,state,roster,deeds]);
   const noop=()=>{};
   return <div className="sm-page">
     <header className="sm-banner" role="note"><strong>THE SILVER MARCH · FICTIONAL RETAINER PREVIEW</strong>
@@ -116,6 +137,12 @@ function Preview(){
       <div role="group" aria-label="Grand Opening">
         <button type="button" aria-pressed={state==='pre'} onClick={()=>setState('pre')}>Before the Grand Opening</button>
         <button type="button" aria-pressed={state==='post'} onClick={()=>setState('post')}>After authorized (fictional) revelation</button></div>
+      <div role="group" aria-label="Roster size">{rosterOptions.map(option=>
+        <button key={option} type="button" aria-pressed={roster===option} onClick={()=>setRoster(option)}>{option} roster</button>)}</div>
+      {visible.revealed&&<div role="group" aria-label="Fictional ceremonial state">
+        <button type="button" aria-pressed={!deeds} onClick={()=>setDeeds(false)}>Quiet ceremony</button>
+        <button type="button" aria-pressed={deeds} onClick={()=>setDeeds(true)}>Occupied ceremony (fictional)</button>
+      </div>}
     </nav>
     <ProvenanceNote visible={visible} state={state}/>
     <main className="sm-stage">
@@ -123,7 +150,12 @@ function Preview(){
         openPlayer={id=>{const found=data.retainers.find(r=>r.playerId===id);if(found)setKey(found.key);
           document.querySelector('.sm-profile')?.scrollIntoView();}}/>}
       {ready&&visible.revealed&&<LivingWarRoom key={'war'+key} snapshot={ready.snapshot} repository={ready.repository}
-        openMatch={noop} openPlayer={id=>{const found=data.retainers.find(r=>r.playerId===id);if(found)setKey(found.key);}}/>}
+        ceremonial={deeds?occupied:undefined} openMatch={noop}
+        openPlayer={id=>{
+          const found=data.retainers.find(r=>r.playerId===id);
+          if(found)setKey(found.key);
+          document.querySelector('.sm-profile')?.scrollIntoView();
+        }}/>}
       <section className="modal sm-profile" aria-label="Retainer profile">
         {ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false} repository={ready.repository}
           openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop} navigate={noop}

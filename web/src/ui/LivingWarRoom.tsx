@@ -1,60 +1,191 @@
-import {useState} from 'react';
+import {useEffect,useId,useRef,useState,type RefObject} from 'react';
+import {ArrowDown,ArrowDownLeft,ArrowUpRight,Castle,Trophy,X} from 'lucide-react';
 import {Player,type LeagueRepository,type LeagueSnapshot,type PlayerRecord} from '../domain/league';
 import {relationshipStages,trackTitle,type RetainerStanding} from '../domain/retainerStanding';
+import seal from '../assets/brand/seal/aof-seal-mark.png';
 import {GrandOpening} from './GrandOpening';
 import {standingText,Unread,useOwnerRead} from './RevealedRetainer';
+import {RetainerPortrait} from './RetainerPortrait';
+import {Modal} from './Primitives';
 import {WarRoomView} from './WarRoom';
 
 const nameOf=(player:PlayerRecord)=>new Player(player).name;
 const seenKey=(id:string)=>'aof-grand-opening-seen:'+id;
 // Whether the ceremony has been watched is a per-browser convenience, never authority.
 const seen=(id:string)=>{try{return localStorage.getItem(seenKey(id))==='1';}catch{return false;}};
+const trophyNames=['Fast Castle','Wonder'] as const;
 
-/** The Living War Room (design 12 §15): the Emperor at the centre, one column of Retainers each side in
- * name order, and the chosen Retainer's panel with only the viewer's own half of any history. */
-export function LivingWarRoom({snapshot,repository,openPlayer,openMatch}:{
+type Relationship=RetainerStanding['relationships'][number];
+
+/** Optional display content has no effect on access, selection, or eligibility. */
+export type CeremonialDisplay={
+  trophies?:Partial<Record<typeof trophyNames[number],{holder:string;record:string}>>;
+  deed?:{title:string;description:string};
+};
+
+function wingOf(id:string){
+  // A fixed wing per identity, independent of arrivals, results and standing.
+  let hash=0x811c9dc5;
+  for(let i=0;i<id.length;i++)hash=Math.imul(hash^id.charCodeAt(i),0x01000193);
+  return ((hash>>>8)^hash)&1;
+}
+
+function Connections({hall,viewerId,selectedId,rows}:{
+  hall:RefObject<HTMLDivElement|null>;viewerId:string;selectedId:string;rows:Relationship[];
+}){
+  const marker=useId();
+  const [points,setPoints]=useState<{from:number[];to:number[];width:number;height:number}|null>(null);
+  useEffect(()=>{
+    const room=hall.current;
+    if(!room)return;
+    const plate=(id:string)=>[...room.querySelectorAll<HTMLButtonElement>('[data-retainer]')]
+      .find(button=>button.dataset.retainer===id)?.querySelector('.portrait-alcove');
+    const from=plate(viewerId),to=plate(selectedId);
+    if(!from||!to)return;
+    const measure=()=>{
+      const frame=room.getBoundingClientRect();
+      const f=from.getBoundingClientRect(),t=to.getBoundingClientRect();
+      const center=(r:DOMRect)=>[r.left+r.width/2-frame.left,r.top+r.height/2-frame.top];
+      setPoints({from:center(f),to:center(t),width:frame.width,height:frame.height});
+    };
+    measure();
+    const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure);
+    observer?.observe(room);
+    observer?.observe(from);
+    observer?.observe(to);
+    window.addEventListener('resize',measure);
+    return()=>{observer?.disconnect();window.removeEventListener('resize',measure);};
+  },[hall,viewerId,selectedId]);
+  if(!points||!points.width||!points.height)return null;
+  const {from,to,width,height}=points;
+  return <svg className="war-connections" viewBox={'0 0 '+width+' '+height} aria-hidden="true">
+    <defs>{rows.map((row,index)=><marker key={index} id={marker+index} markerWidth="7" markerHeight="7"
+      refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 0L6 3L1 6Z" className={'war-connector-tip '+row.track.toLowerCase()}/>
+    </marker>)}</defs>
+    {rows.map((row,index)=>{
+      const [x1,y1]=row.direction==='OUTGOING'?from:to;
+      const [x2,y2]=row.direction==='OUTGOING'?to:from;
+      const dx=x2-x1;
+      const midY=(y1+y2)/2+(index-(rows.length-1)/2)*30;
+      const crossWing=Math.abs(dx)>=12;
+      const detour=x1<width/2?68:-68;
+      const midX=(x1+x2)/2+(crossWing?0:detour);
+      const horizontal=crossWing?dx*.16:0;
+      const vertical=crossWing?0:Math.sign(y2-y1)*28;
+      const lead=crossWing?dx*.24:detour;
+      // The midpoint tangent points along the connection so the arrow stays directional.
+      const path='M'+x1+' '+y1+' C'+(x1+lead)+' '+y1+' '+(midX-horizontal)+' '+(midY-vertical)+' '+midX+' '+midY
+        +' C'+(midX+horizontal)+' '+(midY+vertical)+' '+(x2+(crossWing?-lead:detour))+' '+y2+' '+x2+' '+y2;
+      return <path key={index} d={path} className={'war-connector '+row.track.toLowerCase()} markerMid={'url(#'+marker+index+')'}/>;
+    })}
+  </svg>;
+}
+
+/** Relationships shown here come from the same owner-bound read as the accepted chamber. */
+export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremonial}:{
   snapshot:LeagueSnapshot;repository:LeagueRepository;openPlayer:(id:string)=>void;openMatch:(id:string)=>void;
+  ceremonial?:CeremonialDisplay;
 }){
   const viewerId=snapshot.viewer!.playerId;
   const standing=useOwnerRead<RetainerStanding>(repository,viewerId,repository.myRetainerStanding?.bind(repository));
   const [selectedId,setSelectedId]=useState<string|null>(null);
+  const [ledgerOpen,setLedgerOpen]=useState(false);
   const [ceremony,setCeremony]=useState(()=>!seen(viewerId));
+  const hall=useRef<HTMLDivElement>(null);
+  const panelTitle=useRef<HTMLHeadingElement>(null);
+  const selectedButton=useRef<HTMLButtonElement|null>(null);
+  const panelId=useId();
   const emperor=snapshot.players.find(player=>player.playerId===snapshot.emperor?.playerId);
   const others=snapshot.players.filter(player=>player!==emperor)
     .sort((a,b)=>nameOf(a).localeCompare(nameOf(b))||a.playerId.localeCompare(b.playerId));
-  const split=Math.ceil(others.length/2);
   const selected=snapshot.players.find(player=>player.playerId===selectedId);
   const rows=standing.value?.relationships.filter(row=>row.otherPlayerId===selectedId)??[];
+  const connections=rows.filter(row=>row.state==='ESTABLISHED');
   const close=()=>{setCeremony(false);try{localStorage.setItem(seenKey(viewerId),'1');}catch{/* revisitable anyway */}};
+  const dismiss=()=>{setSelectedId(null);selectedButton.current?.focus();};
+  useEffect(()=>{if(selectedId)panelTitle.current?.focus({preventScroll:true});},[selectedId]);
+  // The drawer mounts the existing ledger and its authorization predicates.
+  const showLedger=()=>setLedgerOpen(true);
+  const closeLedger=()=>setLedgerOpen(false);
   const retainer=(player:PlayerRecord,central=false)=><button type="button" key={player.playerId}
     className={'war-retainer'+(central?' war-emperor':'')} aria-pressed={player.playerId===selectedId}
-    onClick={()=>setSelectedId(player.playerId)}>
-    <span className="retainer-portrait" aria-hidden="true">{new Player(player).initials}</span>
-    <span>{nameOf(player)}</span>{central&&<small>Emperor</small>}</button>;
+    aria-expanded={player.playerId===selectedId} aria-controls={player.playerId===selectedId?panelId:undefined}
+    data-retainer={player.playerId}
+    onClick={event=>{
+      selectedButton.current=event.currentTarget;
+      if(player.playerId===selectedId)dismiss();else setSelectedId(player.playerId);
+    }}>
+    <RetainerPortrait player={player}/>
+    <span className="war-name">{nameOf(player)}</span>
+    {central&&!/\bemperor\b/i.test(nameOf(player))&&<small>Emperor</small>}
+  </button>;
+  const wing=(side:number)=><div className="war-column">
+    {others.filter(player=>wingOf(player.playerId)===side).map(player=>retainer(player))}
+  </div>;
   return <>
     <section className="living-war-room" aria-label="Living War Room">
-      <header><h1>The War Room</h1>
-        <button type="button" className="text-button" onClick={()=>setCeremony(true)}>Revisit the Grand Opening</button></header>
-      <div className="war-table">
-        <div className="war-column">{others.slice(0,split).map(player=>retainer(player))}</div>
-        <div className="war-centre">{emperor&&retainer(emperor,true)}</div>
-        <div className="war-column">{others.slice(split).map(player=>retainer(player))}</div>
-        <aside className="war-parchment" aria-live="polite">
-          {!selected?<p>Choose a Retainer.</p>:<>
-            <h2>{nameOf(selected)}</h2>
-            {selected.playerId===viewerId?<p>This is you.</p>
-              :!standing.value?<Unread {...standing} label="your shared history"/>
-              :!rows.length?<p>{standing.value.complete?'No rivalry or bond is yet established between you.':'Developing.'}</p>
-              :<dl>{rows.map(row=><div key={row.track+row.direction}>
-                <dt>{trackTitle[row.track]} · {row.direction==='OUTGOING'?'yours toward them':'theirs toward you'}</dt>
-                <dd>{standingText(row,relationshipStages[row.track])}</dd></div>)}</dl>}
-            <button type="button" className="text-button" onClick={()=>openPlayer(selected.playerId)}>Open record</button>
-          </>}
-        </aside>
+      <header className="war-cornice">
+        <img src={seal} alt="" aria-hidden="true"/>
+        <h1>The War Room</h1>
+        <button type="button" className="text-button" onClick={()=>setCeremony(true)}>Revisit the Grand Opening</button>
+      </header>
+      <div className="war-table" ref={hall}>
+        {wing(0)}
+        <div className="war-centre">
+          {emperor&&retainer(emperor,true)}
+          <div className="war-trophies" aria-label="Imperial trophies">{trophyNames.map((name,index)=>{
+            const Icon=index===0?Castle:Trophy;
+            const awarded=ceremonial?.trophies?.[name];
+            return <div key={name}>
+              <Icon size={28} strokeWidth={1.35} aria-hidden="true"/>
+              <h2>{name}</h2>
+              {awarded?<><strong>{awarded.holder}</strong><small>{awarded.record}</small></>
+                :<small>Awaiting a verified holder</small>}
+            </div>;
+          })}</div>
+          <section className="war-deeds" aria-labelledby={panelId+'-deeds'}>
+            <h2 id={panelId+'-deeds'}>Deeds of Renown</h2>
+            {ceremonial?.deed?<div className="war-deed"><strong>{ceremonial.deed.title}</strong><p>{ceremonial.deed.description}</p></div>
+              :<p>Awaiting a verified deed</p>}
+          </section>
+        </div>
+        {wing(1)}
+        {selected&&connections.length>0&&<Connections key={viewerId+':'+selected.playerId}
+          hall={hall} viewerId={viewerId} selectedId={selected.playerId} rows={connections}/>}
       </div>
+      <footer className="war-foot">
+        <button type="button" className="text-button" aria-haspopup="dialog"
+          onClick={showLedger}>Challenge ledger<ArrowDown size={14}/></button>
+      </footer>
+      {selected&&<aside id={panelId} className="war-parchment" aria-labelledby={panelId+'-name'}
+        onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();dismiss();}}}>
+        <header><h2 id={panelId+'-name'} tabIndex={-1} ref={panelTitle}>{nameOf(selected)}</h2>
+          <button type="button" className="war-parchment-close" aria-label="Close shared history" onClick={dismiss}><X size={20}/></button></header>
+        {selected.playerId===viewerId?<p>This is you.</p>
+          :!standing.value?<Unread {...standing} label="your shared history"/>
+          :!rows.length?<p>{standing.value.complete?'No rivalry or bond is yet established between you.':'Developing.'}</p>
+          :<dl>{rows.map(row=>{
+            const Direction=row.direction==='OUTGOING'?ArrowUpRight:ArrowDownLeft;
+            return <div key={row.track+row.direction}>
+              <dt><Direction size={16} aria-hidden="true"/>{trackTitle[row.track]} · {row.direction==='OUTGOING'?'yours toward them':'theirs toward you'}</dt>
+              <dd>{standingText(row,relationshipStages[row.track])}</dd>
+            </div>;
+          })}</dl>}
+        <footer>
+          <button type="button" className="text-button" onClick={()=>openPlayer(selected.playerId)}>Open record</button>
+          <button type="button" className="text-button" aria-haspopup="dialog"
+            onClick={()=>{dismiss();showLedger();}}>Challenge ledger</button>
+        </footer>
+      </aside>}
     </section>
-    <div id="war-challenges"><WarRoomView snapshot={snapshot} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/></div>
+    {ledgerOpen&&<Modal title="Challenge ledger" wide className="war-ledger-drawer" onClose={closeLedger}>
+      <div id="war-challenges">
+        <WarRoomView snapshot={snapshot} repository={repository}
+          openPlayer={id=>{closeLedger();openPlayer(id);}} openMatch={id=>{closeLedger();openMatch(id);}}/>
+      </div>
+    </Modal>}
     {ceremony&&<GrandOpening repository={repository} ownerId={viewerId} players={snapshot.players} standing={standing} onClose={close}
-      onChallenges={()=>{close();requestAnimationFrame(()=>document.getElementById('war-challenges')?.scrollIntoView());}}/>}
+      onChallenges={()=>{close();showLedger();}}/>}
   </>;
 }
