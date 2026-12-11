@@ -12,6 +12,7 @@ import {duelProject,withDuelQualification,type DuelContext} from './duelEligibil
 import {readBattleProtection} from './eventManagementState.js';
 import {NATIVE_RECORDING_POLICY} from '../engines/nativePlayerUpload.js';
 
+import {participantIdsOrThrow} from '../domain/matchParticipants.js';
 export type DuelActor={authUid:string;playerId:string};
 const CONTRACTS='warRoomContracts',LOCKS='warRoomPairLocks';
 const fail=(message:string)=>new HttpsError('failed-precondition',message);
@@ -113,7 +114,7 @@ function createBattle(tx:any,context:{db:any},contractId:string,contract:any,sea
   tx.create(matchRef,{seasonId,eventId:null,recordingPolicy:NATIVE_RECORDING_POLICY,warRoomContractId:contractId,
     context:{type:'WAR_ROOM',affectsLeaguePoints:false,affectsWarRoomPoints:false,affectsGold:false,
       affectsSeasonStats:true,affectsLifetimeStats:true,affectsPowerRating:true},
-    format:'ONE_V_ONE',teamSizes:[1,1],participants,balanceEstimate:null,status:'READY',
+    format:'ONE_V_ONE',teamSizes:[1,1],participants,participantIds:participantIdsOrThrow(participants),balanceEstimate:null,status:'READY',
     seriesRule:{maxGames:1,gamesRequiredToWin:1},gameConfigSnapshot:config,
     scoringSnapshot:{profileId:FORMAL_DUEL_VERSION,profileVersion:1,rules:{}},
     goldRewardSnapshot:{attendance:0,matchCompletion:0,matchWin:0,additionalRewards:{}},
