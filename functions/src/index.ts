@@ -137,3 +137,4 @@ export {getRetainerSummary} from './queries/getRetainerSummary.js';
 export {warRoomIssueDuel,warRoomAnswerDuel,getMyWarRoomDuels,adminInvalidateWarRoomDuel,adminReviewHeldWarRoomDuel,
   settleWarRoomDuelOnMatch,settleWarRoomDuelOnGame} from './commands/challenges/formalDuel.js';
 export {getMyHighDistinctions} from './queries/getMyHighDistinctions.js';
+export {getMyUnbroken} from './queries/getMyUnbroken.js';
