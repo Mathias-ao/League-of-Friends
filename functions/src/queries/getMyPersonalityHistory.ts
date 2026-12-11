@@ -83,6 +83,9 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     // qualifying play. Keep them in the authority token so a transition or
     // correction is fenced, without letting them veto earlier evidence.
     if(['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.status))continue;
+    // A standalone Formal Duel has no Event, so no canonical occurrence can be proven for it yet. Kept
+    // in it would unorder every other Battle's history; until it has its own binding its evidence waits.
+    if(m.eventId==null&&typeof m.warRoomContractId==='string')continue;
     const query=matchDoc.ref.collection('games').orderBy('__name__').limit(maxOwnGames+1);
     const games=await read(query);
     gameSets.push({ref:query,token:gamesToken(games.docs)});

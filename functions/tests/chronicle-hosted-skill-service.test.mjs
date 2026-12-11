@@ -357,3 +357,16 @@ test('SERVICE: active Season changes during cohort Battle iteration cannot repla
   assert.equal(f.rows.has('players/p2/chronicleRareControls/v1'),false);
  }finally{f.restore();}
 });
+
+test('SERVICE: a completed standalone Formal Duel does not unorder the history around it',async()=>{
+ const f=await setup();
+ try{
+  const roster=[{playerId:'p1',team:1},{playerId:'p2',team:2}];
+  const result={revision:1,type:'PLAYER_WIN',source:'PLAYER_CONFIRMED',winningPlayerIds:['p1'],losingPlayerIds:['p2']};
+  f.rows.set('matches/duel',{status:'COMPLETED',format:'ONE_V_ONE',participants:roster,seasonId:'s',eventId:null,
+    warRoomContractId:'DUEL_1',scoringSnapshot:{rules:{}},canonicalResult:result});
+  f.rows.set('matches/duel/games/G1',{gameNumber:1,status:'COMPLETED',players:roster,canonicalResult:result});
+  assert.equal((await f.offer()).invitation.battleId,'b3');
+  assert.equal((await f.offer()).invitation.battleId,'b7');
+ }finally{f.restore();}
+});
