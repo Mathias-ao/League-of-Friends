@@ -403,9 +403,10 @@ def _coverage(header, body):
                          {"code": "RELATION_STATE_UNQUALIFIED", "message": "Lobby teams and directed commands do not establish effective mutual alliances."}]}
 
 
-def load_analysis(path: Path, metadata: dict) -> dict:
-    """Single pass: retain model-required actions/objects, not a second dataset."""
+def load_analysis(path: Path, metadata: dict, *, include_terrain_grid: bool = False) -> dict:
+    """Single pass with opt-in initial terrain for static geometry consumers."""
     objects, actions, postgame = [], [], []
+    tiles = [] if include_terrain_grid else None
     header = None
     for record in read_records(path, metadata):
         kind = record[0]
@@ -418,6 +419,8 @@ def load_analysis(path: Path, metadata: dict) -> dict:
             objects.append(_compact_initial_object({"eventId": f"initial-object-{record[1]:08d}",
                 "operationOrdinal": record[1], "position": values.pop("position"), "entity": values.pop("entity"),
                 "objectInstanceIds": [values["instanceId"]] if values["instanceId"] is not None else [], "payload": values}))
+        elif kind == "tile" and tiles is not None:
+            tiles.append((record[2], record[3]))
         elif kind == "sync":
             # Same state changes as CompactProjector.consume for a SYNC event,
             # without allocating a 17-field transient event for every clock tick.
@@ -441,7 +444,7 @@ def load_analysis(path: Path, metadata: dict) -> dict:
     source = {"replaySha256": header["source"]["sha256"], "recordedEventsSha256": metadata["sha256"],
               "recordedEventsVersion": VERSION, "extractionRunId": header["extraction"]["revision"],
               "parserVersion": header["extraction"]["parserVersion"]}
-    return {"schemaVersion": ANALYSIS_SCHEMA_VERSION, "datasetVersion": ANALYSIS_DATASET_VERSION,
+    result = {"schemaVersion": ANALYSIS_SCHEMA_VERSION, "datasetVersion": ANALYSIS_DATASET_VERSION,
             "source": source, "manifest": manifest,
             "canonicalVersions": {"normalizerVersion": header["extraction"]["normalizerVersion"]},
             "recordingHeader": header["recordingHeader"], "recordingHeaderSource": {"recordedEventsSha256": metadata["sha256"], "section": "header.recordingHeader"},
@@ -452,6 +455,10 @@ def load_analysis(path: Path, metadata: dict) -> dict:
             "terrainElevation": {"width": manifest["initialState"]["map"]["width"], "height": manifest["initialState"]["map"]["height"], "values": [],
                                  "basis": "initial parser-fact terrain tile elevation in canonical tile order"},
             "coverage": _coverage(header, body)}
+    if tiles is not None:
+        bounds = manifest["initialState"]["map"]
+        result["terrainGrid"] = {"width": bounds["width"], "height": bounds["height"], "tiles": tiles}
+    return result
 
 
 def project_recorded_events(path: Path, metadata: dict, *, direct_shared: bool = False):
