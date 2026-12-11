@@ -1,4 +1,4 @@
-import {contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
+import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {assertBookUnlocked} from './firstInscriptionService.js';
@@ -278,14 +278,14 @@ async function captureHostedHistoryGuard(input:Input,current:Awaited<ReturnType<
  if(matchRows.size>256)throw fail('Complete Chronicle Battle history exceeds the read bound.');
  const queries:Array<{ref:any;token:string}>=[{
    ref:matchQuery,token:currentToken(matchRows.docs.map((d:any)=>[d.id,d.data()]))}];
- const refs=new Map<string,{ref:any;token:string}>();
- const add=async(ref:any,decisionToken?:string)=>{
+ const refs=new Map<string,{ref:any;token:string;project?:(data:any)=>unknown}>();
+ const add=async(ref:any,decisionToken?:string,project?:(data:any)=>unknown)=>{
    if(refs.has(ref.path))return;
-   const snap=await ref.get(),observedToken=currentToken(snap.data()??null);
+   const snap=await ref.get(),data=snap.data()??null,observedToken=currentToken(project?project(data):data);
    // A later guard read may verify the cohort's decision-authorizing
    // authority; it must never replace that original policy/Season token.
    if(decisionToken!==undefined&&observedToken!==decisionToken)throw stale();
-   refs.set(ref.path,{ref,token:decisionToken??observedToken});
+   refs.set(ref.path,{ref,token:decisionToken??observedToken,project});
  };
  if(current.activeSeasonRef){
    const fresh=await current.activeSeasonRef.get();
@@ -295,7 +295,8 @@ async function captureHostedHistoryGuard(input:Input,current:Awaited<ReturnType<
  for(const b of current.collected.occurrenceBattles){
    const mr=input.db.doc('matches/'+b.battleId);
    await add(mr);await add(mr.collection('occurrence').doc('current'));
-   await add(input.db.doc(standaloneBattle(b.match)?'warRoomContracts/'+b.match.warRoomContractId:'events/'+b.match.eventId));
+   if(standaloneBattle(b.match))await add(input.db.doc('warRoomContracts/'+b.match.warRoomContractId),undefined,contractIdentity);
+   else await add(input.db.doc('events/'+b.match.eventId));
    await add(input.db.doc('seasons/'+b.match.seasonId));
    if(b.planId)await add(input.db.doc('events/'+b.match.eventId+'/matchPlans/'+b.planId));
    const reviewQuery=mr.collection('chronicleRareReviewedMoments').orderBy('__name__').limit(30);
@@ -324,7 +325,10 @@ async function verifyHostedHistoryGuard(tx:any,guard:Awaited<ReturnType<typeof c
    const snap=await tx.get(q.ref);
    if(currentToken(snap.docs.map((d:any)=>[d.id,d.data()]))!==q.token)throw stale();
  }
- for(const d of guard.refs)if(currentToken((await tx.get(d.ref)).data()??null)!==d.token)throw stale();
+ for(const d of guard.refs){
+   const data=(await tx.get(d.ref)).data()??null;
+   if(currentToken(d.project?d.project(data):data)!==d.token)throw stale();
+ }
 }
 async function verifyCurrent(tx:any,input:Input,selected:Bag,sourceRows:any[]){
  const mr=input.db.doc('matches/'+selected.battleId);
