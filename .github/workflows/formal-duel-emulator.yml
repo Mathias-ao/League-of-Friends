@@ -32,3 +32,6 @@ jobs:
       - name: Duel lifecycle over the real evaluator and authenticated callables
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/formal-duel-emulator.mjs"
+      - name: The Unbroken over the real occurrence authority
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/unbroken-emulator.mjs"
