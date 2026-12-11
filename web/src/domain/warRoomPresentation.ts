@@ -1,5 +1,6 @@
 import {canBrowseLeague,type LeagueRepository,type LeagueSnapshot} from './league';
 import {recognitionEnabled} from './recognition';
+import {retainerSummaryEnabled} from './retainerSummary';
 import {grandOpened,retainerRevelationEnabled,type RetainerStanding} from './retainerStanding';
 import {warRoomDuelEnabled} from './warRoomDuel';
 
@@ -34,6 +35,12 @@ export function mayManageGrandOpening(snapshot:LeagueSnapshot,repository:LeagueR
 
 export function mayReadRecognition(snapshot:LeagueSnapshot,repository:LeagueRepository,uid:string|null|undefined,ownerId:string,env:Environment){
   return liveViewer(snapshot,repository,uid)&&canBrowseLeague(snapshot)&&snapshot.viewer?.playerId===ownerId&&recognitionEnabled(env);
+}
+
+export function mayReadRetainerSummary(snapshot:LeagueSnapshot,repository:LeagueRepository,uid:string|null|undefined,
+  playerId:string,env:Environment){
+  return liveViewer(snapshot,repository,uid)&&canBrowseLeague(snapshot)&&retainerSummaryEnabled(env)&&
+    snapshot.viewer?.playerId!==playerId&&snapshot.players.some(player=>player.playerId===playerId);
 }
 
 /** Project only server-disclosed directions incident to this viewer. Missing rows do not establish another pair. */

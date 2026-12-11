@@ -4,13 +4,21 @@ import {summaryKinds,type RetainerSummary,type SummaryKind} from '../domain/reta
 import {standingText} from './RevealedRetainer';
 import {useServerRead} from './useServerRead';
 
+type SummaryReader=Pick<LeagueRepository,'retainerSummary'>;
 const title:Record<SummaryKind,string>={IDENTITY:'Earned identity',PERSONALITY:'Personality',REPUTATION:'Reputation'};
 
-function One({repository,playerId,kind}:{repository:LeagueRepository;playerId:string;kind:SummaryKind}){
-  const read=useServerRead(repository.retainerSummary?(()=>repository.retainerSummary!(playerId,kind)):undefined);
-  const value:RetainerSummary|null=read.value;
+function One({repository,playerId,kind}:{repository:SummaryReader;playerId:string;kind:SummaryKind}){
+  const read=useServerRead<RetainerSummary|'sealed'>(repository.retainerSummary?async()=>{
+    try{return await repository.retainerSummary!(playerId,kind);}
+    catch(error){
+      const reason=error as {code?:string;message?:string}|null;
+      if(reason?.code==='functions/failed-precondition'&&reason.message==='That Retainer summary is not open.')return 'sealed';
+      throw error;
+    }
+  }:undefined);
+  const value=read.value;
   return <section aria-label={title[kind]}><h4>{title[kind]}</h4>
-    {read.error?<p role="alert">Not open to you yet. <button type="button" onClick={()=>void read.retry()}>Retry</button></p>
+    {read.error||value==='sealed'?<p role="alert">{value==='sealed'?'Not open to you yet.':'Summary unavailable.'} <button type="button" disabled={read.loading} onClick={()=>void read.retry()}>Retry</button></p>
       :!value?<p role="status">Reading…</p>
       :value.state==='PENDING'?<p>Developing.</p>
       :'identity' in value?<p>{value.identity.name}</p>
@@ -23,8 +31,8 @@ function One({repository,playerId,kind}:{repository:LeagueRepository;playerId:st
 
 /** What one Retainer may see of another. Each summary reads on its own, so a sealed or slow one never hides
  * the rest; before the opening only the earned identity is asked for. */
-export function RetainerSummaryPanel({repository,playerId,opened}:{repository:LeagueRepository;playerId:string;opened:boolean}){
-  return <div className="retainer-summary" aria-label="Retainer summary">
+export function RetainerSummaryPanel({repository,playerId,opened}:{repository:SummaryReader;playerId:string;opened:boolean}){
+  return <div className={opened?'retainer-summary revealed-retainer':'retainer-summary'} aria-label="Retainer summary">
     {summaryKinds(opened).map(kind=><One key={playerId+kind} repository={repository} playerId={playerId} kind={kind}/>)}
   </div>;
 }

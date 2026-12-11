@@ -290,7 +290,7 @@ function HostedSocialProfile(props:ViewProps&{data:Pick<PlayerProfile,'player'>}
   </section>;
 }
 
-type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean;managedChronicle?:boolean;authUid?:string|null};
+type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean;managedChronicle?:boolean;authUid?:string|null;retainerSummary?:React.ReactNode};
 function PlayerMilitaryStatistics({repository,seasonId,playerId,players,openMatch}:{
   repository:LeagueRepository;seasonId:string;playerId:string;players:PlayerRecord[];openMatch:(id:string)=>void;
 }) {
@@ -387,6 +387,7 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
 
     {!props.managedChronicle&&<div className="profile-chronicle-action"><button type="button" className="profile-chronicle-trigger" onClick={()=>setChronicleOpen(true)}><BookOpen size={16}/>Chronicle</button></div>}
 
+    {props.retainerSummary}
     <section aria-label="Player records">{data?<ProfileDeedsBar data={data} preview={preview}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
 
       {revealed&&<RevealedRetainer repository={props.repository} ownerId={ownerId} players={snapshot.players}/>}

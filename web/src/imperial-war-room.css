@@ -344,3 +344,12 @@
 .ico-window-challenge .war-room-duels li {padding:.5rem}
 .ico-window-challenge .war-room-duels .ico-invitation-paper {list-style:none;padding:1rem}
 .ico-thread[data-stage="5"] .ico-thread-strand {stroke-width:3.4;filter:drop-shadow(0 0 4px var(--thread))}
+
+.retainer-summary>section:first-child {grid-column:1/-1}
+.retainer-summary>section:empty {display:none}
+.retainer-summary>section h4 {margin-top:0;font:600 1rem Cinzel,serif}
+.retainer-summary>section ul {padding-inline-start:1.1rem}
+.ico-window-challenge button.ico-primary {
+  background:#733246;color:#fff0f3;border:1px solid #b48696;box-shadow:none;padding:.48rem .7rem;min-height:44px;
+}
+.ico-window-challenge button.ico-primary:hover:not(:disabled) {background:#562431;color:#fff0f3}

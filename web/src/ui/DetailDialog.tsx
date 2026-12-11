@@ -5,7 +5,9 @@ import {MatchDialogWithStatistics,ProfileDialogWithIdentity} from './StatisticsE
 import {EventDetails} from './EventDetails';
 import {DetailLoadState} from './DetailSection';
 import {accessCurrent,detailRevision,summaryPlayer,type DetailRequests,type DetailSelection,type EventTab} from './detailNavigation';
-import {mayReadImperialRoom} from '../domain/warRoomPresentation';
+import {mayReadImperialRoom,mayReadRetainerSummary} from '../domain/warRoomPresentation';
+import {grandOpened} from '../domain/retainerStanding';
+import {RetainerSummaryPanel} from './RetainerSummaryPanel';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import {RelationshipSlide} from './WarRoomRelationships';
 import {startSeasonStandingsRefresh} from './seasonStandingsRefresh';
@@ -18,6 +20,8 @@ type Loaded={type:'event';data:EventDetail}|{type:'match';data:MatchDetail}|{typ
 export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab)=>void}){
   const {selection,repository,snapshot,requests}=props;
   const uid=props.authUid;
+  const summaryAccess=useRef({snapshot,repository,uid});
+  summaryAccess.current={snapshot,repository,uid};
   const [slide,setSlide]=useState(selection.room?.slide??'profile');
   const actionBusy=useRef(props.busy);
   actionBusy.current=props.busy;
@@ -131,6 +135,22 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
   if(room&&slide==='chronicle'&&loaded?.type==='player')
     return <PlayerChronicleBook repository={repository} snapshot={snapshot} sourceProfile={loaded.data}
       authUid={uid} initialPagePlayerId={loaded.data.player.playerId} onClose={props.onClose}/>;
+  const summaryOwner=snapshot.viewer?.playerId, summarySeason=snapshot.season?.seasonId;
+  const summaryOpened=grandOpened(snapshot,import.meta.env);
+  const canReadSummary=()=>{const access=summaryAccess.current;return access.repository===repository&&access.uid===uid&&
+    access.snapshot.viewer?.playerId===summaryOwner&&access.snapshot.season?.seasonId===summarySeason&&
+    grandOpened(access.snapshot,import.meta.env)===summaryOpened&&
+    mayReadRetainerSummary(access.snapshot,repository,uid,selection.id,import.meta.env);};
+  const retainerSummary=!hidden&&selection.type==='player'&&repository.retainerSummary&&canReadSummary()?
+    <RetainerSummaryPanel opened={summaryOpened} playerId={selection.id}
+      key={JSON.stringify([uid,summaryOwner,summarySeason,selection.id,summaryOpened])}
+      repository={{retainerSummary:async(id,kind)=>{
+        if(id!==selection.id||!canReadSummary())throw Error('Access changed.');
+        const value=await repository.retainerSummary!(id,kind);
+        if(!canReadSummary()||value.version!=='AOF_RETAINER_SUMMARY_V1'||value.playerId!==id||value.summary!==kind)
+          throw Error('Retainer summary changed.');
+        return value;
+      }}}/>:room&&relationship?<p className="ico-source-state">Authorized Retainer summary pending.</p>:undefined;
   const modalClass=room?'ico-window ico-window-profile'+(accent?' ico-accent-'+accent:''):
     selection.type==='event'?'event-modal':selection.type==='match'?'battle-modal':'';
   return <Modal title={title} wide className={modalClass} onClose={props.onClose}>
@@ -149,8 +169,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
       selection.type==='player'&&(player||loaded?.type==='player')?<div className={room?'ico-player-profile':undefined}><ProfileDialogWithIdentity key={revision} {...props} managedChronicle={!!room}
         data={loaded?.type==='player'?loaded.data:undefined} summaryPlayer={player??undefined}
         recordsState={{status:loaded?'ready':current?.error?'error':'loading',error:current?.error,retry:retryRead}}
-        openChronicleOnLoad={selection.openChronicle}/>
-        {room&&relationship&&<p className="ico-source-state">Authorized Retainer summary pending.</p>}</div>:
+        openChronicleOnLoad={selection.openChronicle} retainerSummary={retainerSummary}/></div>:
       loaded?.type==='event'?<EventDetails {...props} openMatch={openMatch} data={split?{...loaded.data,roundoff:section?.data}:loaded.data} onUpdated={updated}
         selectedTab={choice?.tab??'briefing'} onSelectTab={selectTab}
         roundoffState={split?{status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,

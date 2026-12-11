@@ -67,7 +67,7 @@ export function WarRoomDuels({repository,viewerId,players,opponentId,sharedRead,
         <label>Victory <select value={terms.victory} onChange={event=>setTerms({...terms,victory:event.target.value as DuelTerms['victory']})}>
           <option value="CONQUEST">Conquest</option><option value="STANDARD">Standard</option></select></label>
         <label>Proposed time <input type="datetime-local" value={time} onChange={event=>setTime(event.target.value)}/></label>
-        <button type="submit" className="primary" disabled={busy||!repository.issueWarRoomDuel||read.value.availableGold<read.value.fee}>{contextual?'Throw the Gauntlet':'Issue challenge'}</button>
+        <button type="submit" className={contextual?'primary ico-primary':'primary'} disabled={busy||!repository.issueWarRoomDuel||read.value.availableGold<read.value.fee}>{contextual?'Throw the Gauntlet':'Issue challenge'}</button>
         {read.value.availableGold<read.value.fee&&<small role="status">You have {read.value.availableGold} Gold available.</small>}
       </form>}
       {contextual&&<h3>{contractId?'Invitation and history':'Challenge history'}</h3>}

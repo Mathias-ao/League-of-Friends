@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import React,{act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {JSDOM} from 'jsdom';
-import {disclosedPairs,mayManageGrandOpening,mayReadImperialRoom,mayReadRecognition,mayUseFormalDuels} from '../src/domain/warRoomPresentation';
+import {disclosedPairs,mayManageGrandOpening,mayReadImperialRoom,mayReadRecognition,mayReadRetainerSummary,mayUseFormalDuels} from '../src/domain/warRoomPresentation';
 import type {LeagueRepository,LeagueSnapshot} from '../src/domain/league';
 import type {RetainerStanding} from '../src/domain/retainerStanding';
 import type {DuelRow} from '../src/domain/warRoomDuel';
 import {WarRoomDuels} from '../src/ui/WarRoomDuels';
 
 const env={VITE_USE_EMULATORS:'true',VITE_FIREBASE_PROJECT_ID:'demo-war-room',
-  VITE_AOF_RETAINER_REVELATION:'v1',VITE_AOF_WAR_ROOM_DUEL:'v1',VITE_AOF_RECOGNITION_V1:'v1'};
-const snapshot={membership:'ACTIVE',enteredSeason:true,viewer:{playerId:'owner',role:'ADMIN'},
-  emperor:{playerId:'owner'},revelation:{open:true}} as LeagueSnapshot;
+  VITE_AOF_RETAINER_REVELATION:'v1',VITE_AOF_WAR_ROOM_DUEL:'v1',VITE_AOF_RECOGNITION_V1:'v1',VITE_AOF_RETAINER_DISCLOSURE:'v1'};
 const players=[{playerId:'owner',steamName:'Owner'},{playerId:'a',steamName:'Aldric'},{playerId:'b',steamName:'Brida'}];
+const snapshot={players,membership:'ACTIVE',enteredSeason:true,viewer:{playerId:'owner',role:'ADMIN'},
+  emperor:{playerId:'owner'},revelation:{open:true}} as LeagueSnapshot;
 
 test('the room requires the accepted build, current authenticated member and actual opening',()=>{
   let actor='current';
@@ -30,9 +30,15 @@ test('the room requires the accepted build, current authenticated member and act
   assert.equal(mayReadRecognition(snapshot,repo,'current','owner',env),true);
   assert.equal(mayManageGrandOpening(snapshot,repo,'current',env),true);
   assert.equal(mayManageGrandOpening({...snapshot,emperor:null},repo,'current',env),false);
+  assert.equal(mayReadRetainerSummary(snapshot,repo,'current','a',env),true);
+  assert.equal(mayReadRetainerSummary({...snapshot,revelation:undefined},repo,'current','a',env),true);
+  assert.equal(mayReadRetainerSummary(snapshot,repo,'current','owner',env),false);
+  assert.equal(mayReadRetainerSummary(snapshot,repo,'current','other',env),false);
+  assert.equal(mayReadRetainerSummary(snapshot,repo,'current','a',{...env,VITE_AOF_RETAINER_DISCLOSURE:undefined}),false);
   actor='replacement';
   assert.equal(mayReadImperialRoom(snapshot,repo,'current',env),false);
   assert.equal(mayReadRecognition(snapshot,repo,'current','owner',env),false);
+  assert.equal(mayReadRetainerSummary(snapshot,repo,'current','a',env),false);
   assert.equal(mayManageGrandOpening(snapshot,repo,'current',env),false);
 });
 
