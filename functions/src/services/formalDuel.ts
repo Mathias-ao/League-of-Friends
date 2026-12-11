@@ -381,15 +381,20 @@ export async function readMyFormalDuels(context:{db:any},actor:DuelActor){
     field=>context.db.collection(CONTRACTS).where(field,'==',actor.playerId).get()));
   for(const row of held.flatMap((result:any)=>result.docs))
     if(row.data().feeReview==='SHORTFALL')await reconcileFormalDuel(context,row.id);
-  const [wallet,issued,received]=await Promise.all([player(context,actor.playerId).get(),
+  const [wallet,issued,received,admins]=await Promise.all([player(context,actor.playerId).get(),
     context.db.collection(CONTRACTS).where('issuerPlayerId','==',actor.playerId).get(),
-    context.db.collection(CONTRACTS).where('opponentPlayerId','==',actor.playerId).get()]);
+    context.db.collection(CONTRACTS).where('opponentPlayerId','==',actor.playerId).get(),
+    context.db.collection('players').where('role','==','ADMIN').get()]);
+  const reviewers=admins.docs.filter((row:any)=>row.data().membershipStatus==='ACTIVE').map((row:any)=>row.id);
   return {version:FORMAL_DUEL_VERSION,fee:FORMAL_DUEL_FEE,availableGold:availableGold(wallet.data()??{}),
     duels:[...issued.docs,...received.docs].map((row:any)=>{
       const c=row.data();
       return {contractId:row.id,revision:c.revision,status:c.status,issuerPlayerId:c.issuerPlayerId,
         opponentPlayerId:c.opponentPlayerId,terms:c.terms,offeredTimes:c.offeredTimes,agreedAtMs:c.agreedAtMs,
         rescheduleBy:c.rescheduleBy,cancelBy:c.cancelBy,fee:c.fee,reservation:c.reservation,feeReview:c.feeReview??null,completeByMs:c.completeByMs??null,matchId:c.matchId,
-        outcome:c.outcome,expiresAtMs:c.expiresAtMs};
+        outcome:c.outcome,expiresAtMs:c.expiresAtMs,
+        // Review and invalidation need an administrator who is neither Retainer; the Emperor never judges
+        // their own Duel. Without one a held Duel stays held, and says so, rather than being decided by a party.
+        independentReviewer:reviewers.some((id:string)=>id!==c.issuerPlayerId&&id!==c.opponentPlayerId)};
     })};
 }
