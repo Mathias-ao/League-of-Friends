@@ -317,6 +317,16 @@ export interface LeagueRepository {
   myLivingHistory?():Promise<import('./livingHistory').LivingHistory>;
   selectEarnedIdentity?(identityId:string):Promise<import('./livingHistory').LivingHistory>;
   myRetainerStanding?():Promise<import('./retainerStanding').RetainerStanding>;
+  /** Formal Duels (default off). Every state, fee and turn is the server's; the client only asks and answers. */
+  myWarRoomDuels?():Promise<import('./warRoomDuel').DuelsRead>;
+  issueWarRoomDuel?(input:import('./warRoomDuel').DuelIssue):Promise<{contractId:string;status:string}>;
+  answerWarRoomDuel?(contractId:string,revision:number,answer:import('./warRoomDuel').DuelAnswer):Promise<{contractId:string;status:string}>;
+  /** Emperor only: readiness, then opening against the exact readiness reviewed and the Events confirmed. */
+  adminGrandOpeningReadiness?():Promise<import('./grandOpeningAdmin').OpeningReadiness>;
+  adminOpenWarRoom?(readinessRevision:string,officialEventIds:string[]):Promise<{open:true;alreadyOpen:boolean}>;
+  /** Owner-private recognition (default off). */
+  myHighDistinctions?():Promise<import('./recognition').HighDistinctions>;
+  myUnbroken?():Promise<import('./recognition').Unbroken>;
   /** Owner-private live profile: the actual Firebase adapter authorizes this
    * capability from staging configuration; never a caller-provided player ID. */
   canReadMyPersonalityHistory?():boolean;
