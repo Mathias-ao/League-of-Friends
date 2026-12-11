@@ -56,6 +56,8 @@ test('flag, approval, named authority and membership each close the read, includ
     world(opened,[override]);
     await assert.rejects(read('IDENTITY'),closed,JSON.stringify(override));
   }
+  world();
+  await assert.rejects(read('IDENTITY',{actor:{authUid:'uid-b',playerId:'a'}}),closed);
   const store=world();
   await assert.rejects(read('REPUTATION',{history:async()=>{store.set(path,{...approval,status:'REVOKED'});return history();}}),closed);
 });

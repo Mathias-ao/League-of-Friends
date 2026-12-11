@@ -1,0 +1,37 @@
+name: Formal Duel emulator
+on:
+  pull_request:
+    paths:
+      - 'functions/**'
+      - 'firestore.rules'
+      - '.github/workflows/formal-duel-emulator.yml'
+permissions:
+  contents: read
+jobs:
+  formal-duel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-aof-duel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Functions
+        run: |
+          npm ci --prefix functions
+          npm run build --prefix functions
+      - name: Duel lifecycle over the real evaluator and authenticated callables
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/formal-duel-emulator.mjs"
+      - name: The Unbroken over the real occurrence authority
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/unbroken-emulator.mjs"

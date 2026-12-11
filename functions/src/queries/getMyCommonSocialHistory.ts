@@ -21,6 +21,8 @@ import {collectMyCurrentBattleHistory,INT_B_LIMITS} from './getMyPersonalityHist
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0]&{
   /** Isolated server-test boundary, never callable input. */
   derive?:Derive;
+  /** Server-only: acts on the view inside a transaction that re-reads every source it came from. */
+  admit?:(tx:any,view:ReturnType<typeof projectLivingHistoryView>)=>Promise<void>;
 };
 /** Mature-career complete read: the collector's own ceiling (64 own Games, 256 Battles). Beyond it the read
  *  still fails closed (resource-exhausted) rather than returning a partial career as complete. */
@@ -67,9 +69,23 @@ export async function readMyCommonSocialHistory(input:Input){
       await policy.revalidate(tx);
     });
     check();
-    return projectLivingHistoryView({owner,groups:projectSocialEventProgression(owner,current,facts,actual,recording),
+    const view=projectLivingHistoryView({owner,groups:projectSocialEventProgression(owner,current,facts,actual,recording),
       pendingSources,coverage:{ownBattles:current.coverage.ownBattles,ownGames:current.coverage.ownGames,
         currentSources:current.coverage.currentSources}});
+    const admit=input.admit;
+    if(admit){
+      const witness=JSON.stringify(facts);
+      await current.revalidate(async tx=>{
+        const completed=current.occurrenceBattles.filter(b=>b.match.status==='COMPLETED');
+        const matches=await Promise.all(completed.map(b=>tx.get(input.db.doc('matches/'+b.battleId))));
+        if(JSON.stringify(await readQualifiedEventEvidence(tx,matches,owner,{occurrenceEnabled:actual,
+          reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'}))!==witness)
+          throw new HttpsError('aborted','Private history changed during this request. Retry.');
+        await policy.revalidate(tx);
+        await admit(tx,view);
+      });
+    }
+    return view;
   };
   try{return await Promise.race([work(),budget]);}
   finally{clearTimeout(timer);controller.abort();}

@@ -10,7 +10,7 @@ import {callableOptions} from '../../config/runtime.js';
 import {requireLeaguePlayer,requireAdmin} from '../../auth/authorization.js';
 import {bindingDigest} from '../../engines/nativeRecordingIntegration.js';
 import {BATTLE_OCCURRENCE_VERSION,canonicalOccurrenceGames,occurrenceSourceBinding,
- verifiedOccurrence,sourceBoundReadyReceiptMillis,battleOccurrenceEvidenceEnabled,type OccurrenceBattle,type GameBounds,type ReviewedPrecedence} from '../../integration/battleOccurrence.js';
+ verifiedOccurrence,standaloneBattle,sourceBoundReadyReceiptMillis,battleOccurrenceEvidenceEnabled,type OccurrenceBattle,type GameBounds,type ReviewedPrecedence} from '../../integration/battleOccurrence.js';
 
 type Bag=Record<string,any>;
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,200}$/.test(v);
@@ -29,10 +29,12 @@ export function assertBattleOccurrenceEnabled(env:NodeJS.ProcessEnv){
  * otherwise plausible but remapped or withdrawn original from authorizing time. */
 export async function readCurrentBattleOccurrenceInputs(tx:any,battleId:string):Promise<OccurrenceBattle>{
  const mr=db.doc('matches/'+battleId),m=(await tx.get(mr)).data();
- if(!m||!id(m.eventId)||!id(m.seasonId))throw wrong();
- const er=db.doc('events/'+m.eventId),event=(await tx.get(er)).data();
- const planId=id(event?.approvedMatchPlanId)?event.approvedMatchPlanId:null;
- const plan=planId?(await tx.get(er.collection('matchPlans').doc(planId))).data()??null:null;
+ const standalone=standaloneBattle(m);
+ if(!m||!id(m.seasonId)||!standalone&&!id(m.eventId))throw wrong();
+ const er=standalone?null:db.doc('events/'+m.eventId),event=er?(await tx.get(er)).data():null;
+ const contract=standalone?(await tx.get(db.doc('warRoomContracts/'+m.warRoomContractId))).data()??null:null;
+ const planId=id(event?.approvedMatchPlanId)?event!.approvedMatchPlanId:null;
+ const plan=planId?(await tx.get(er!.collection('matchPlans').doc(planId))).data()??null:null;
  const gs=await tx.get(mr.collection('games').orderBy('__name__').limit(9));
  if(gs.docs.length>8||!gs.docs.length)throw wrong();
  const games=[];
@@ -69,7 +71,7 @@ export async function readCurrentBattleOccurrenceInputs(tx:any,battleId:string):
   }
   games.push({gameId:row.id,game,source});
  }
- const out:OccurrenceBattle={battleId,match:m,event:event??null,plan,planId,games};
+ const out:OccurrenceBattle={battleId,match:m,event:event??null,plan,planId,games,...(standalone?{contract}:{})};
  if(!canonicalOccurrenceGames(out)||!occurrenceSourceBinding(out))throw wrong();
  return out;
 }

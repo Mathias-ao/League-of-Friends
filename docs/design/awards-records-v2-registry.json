@@ -78,6 +78,30 @@
     },
     "componentIdsAreLiveAwardIds": false
   },
+  "seasonCampaignEpithets": [
+    {
+      "id": "AR2_EPITHET_UNBROKEN",
+      "name": "The Unbroken",
+      "designReference": "docs/product/design/14-achievements-awards-honours.md#81-the-unbroken",
+      "grammaticalForm": "POST_NOMINAL",
+      "permanentEquippable": false,
+      "newCatalogueEntry": false,
+      "scope": "SEASON",
+      "predicate": "AT_LEAST_4_OFFICIALLY_DECIDED_NON_FFA_GAME_WINS AND NO_NON_FFA_GAME_DEFEAT_IN_SEASON",
+      "ignored": ["FFA", "AI opponents", "special Warmup challenges", "Trophy Races"],
+      "includes": ["Main Event Games", "Warmup Games", "qualified non-FFA War Room Games"],
+      "firstDefeat": "REVOKES_ACTIVE_ELIGIBILITY_FOR_THE_SEASON",
+      "unresolvedOutcomes": "PREVENT_UNDEFEATED_CLAIM",
+      "chronicleCommemoration": {
+        "cardinality": "ONE_EVOLVING_PER_SEASON",
+        "updates": "VERIFIED_STREAK_AS_IT_DEVELOPS",
+        "atDefeatOrSeasonEnd": "PRESERVE_FINAL_VALID_STREAK_AND_HISTORICAL_REMEMBRANCE",
+        "orderAuthority": "BATTLE_OCCURRENCE_PROVEN_ORDER"
+      },
+      "independentOf": "BATTLE_BASED_GOLD_WINNING_STREAK",
+      "correction": "derived on read from current evidence; source, result and chronology corrections rebuild it"
+    }
+  ],
   "achievementFamilies": [
     {
       "id": "AR2_ACH_DRUSH",

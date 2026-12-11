@@ -144,7 +144,9 @@ export async function readSocialHistory(ownerPlayerId:string){
     assertBudget();
     const data=match.data;
     let eventBlock:string|null=null;
-    if(data.eventId!=null||data.seasonId!=null){
+    // A War Room Duel is a Season Battle with no Event by design; it is remembered like any other.
+    const standaloneDuel=data.eventId==null&&typeof data.warRoomContractId==='string';
+    if(!standaloneDuel&&(data.eventId!=null||data.seasonId!=null)){
       if(typeof data.eventId!=='string'||typeof data.seasonId!=='string'){
         eventBlock='event_season_eligibility_unverified';
       }else{

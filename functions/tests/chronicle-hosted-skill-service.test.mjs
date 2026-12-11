@@ -9,6 +9,9 @@ import {getStorage} from 'firebase-admin/storage';
 import {db} from '../lib/config/firebase.js';
 import {fixture} from './support/native-ready-fixture.mjs';
 import {memoryFirestore} from './support/memory-firestore.mjs';
+import {attest,authorityRecords,euEnv,EU_TEST_R} from './support/eu-test-authority-fixture.mjs';
+import {probeRevelationCoverage} from '../lib/services/openingCoverage.js';
+import {collectMyCurrentBattleHistory} from '../lib/queries/getMyPersonalityHistory.js';
 import {bindingDigest,digest} from '../lib/engines/nativeRecordingIntegration.js';
 import {statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
 import {occurrenceSourceBinding,qualifyThreeBattleLosses,BATTLE_OCCURRENCE_VERSION,
@@ -32,7 +35,7 @@ const plainClone=v=>Array.isArray(v)?v.map(plainClone):v&&typeof v==='object'?
     Object.fromEntries(Object.entries(v).map(([k,x])=>[k,plainClone(x)])):v;
 const auth=(uid,data)=>({auth:{uid},data});
 
-async function setup({earlySecond=false,oneEvent=false}={}){
+async function setup({earlySecond=false,oneEvent=false,duelThird=false}={}){
  const initial=fixture();await initial.run();
  const base=initial.rows.get(initial.sourcePath);
  assert.equal(base.state,'READY');
@@ -61,6 +64,10 @@ async function setup({earlySecond=false,oneEvent=false}={}){
   const match={status:'COMPLETED',format:'ONE_V_ONE',opponentKind:'HUMAN',
     participants:roster,seasonId:'s',eventId:oneEvent||i<=3?'e':'f',matchNumber:0,
     scoringSnapshot:{rules:{act:'WARMUP'}},seriesRule:{maxGames:1,gamesRequiredToWin:1}};
+  // The third loss can instead be a War Room Battle: no Event, named by its contract.
+  const duel=duelThird&&i===3;
+  if(duel){Object.assign(match,{eventId:null,warRoomContractId:'DUEL_3',scoringSnapshot:{rules:{}}});
+    records.set('warRoomContracts/DUEL_3',{matchId:battleId,issuerPlayerId:'p2',opponentPlayerId:opponent});}
   const original=Buffer.from('controlled immutable native original '+battleId);
   const sourceHash=digest(original),guid='controlled-hosted-original-guid-'+battleId;
   const raw=plainClone(originalStatistics);
@@ -103,7 +110,8 @@ async function setup({earlySecond=false,oneEvent=false}={}){
       {kind:'ORIGINAL',digest:source.originalRecording.sha256,generation:String(source.originalRecording.generation)}],
       source.processorRevision]),
     publicationAtMs:sourceBoundReadyReceiptMillis(source,battleId,'g',sourceHash)};
-  const occurrenceBattle={battleId,match,event,planId:null,plan:null,
+  const occurrenceBattle={battleId,match,event:duel?null:event,planId:null,plan:null,
+    ...(duel?{contract:records.get('warRoomContracts/DUEL_3')}:{}),
     games:[{gameId:'g',game,source:sourceForOccurrence}],occurrence:null};
   const sourceBinding=occurrenceSourceBinding(occurrenceBattle);
   assert.ok(sourceBinding,'test source must satisfy actual canonical official Battle contract '+battleId);
@@ -355,5 +363,58 @@ test('SERVICE: active Season changes during cohort Battle iteration cannot repla
   await assert.rejects(f.offer());
   assert.equal(f.injected(),1,'mutation must happen after Season selection, before guard capture');
   assert.equal(f.rows.has('players/p2/chronicleRareControls/v1'),false);
+ }finally{f.restore();}
+});
+
+test('SERVICE: an unproven standalone Formal Duel does not unorder unrelated history',async()=>{
+ const f=await setup();
+ try{
+  const roster=[{playerId:'p1',team:1},{playerId:'p2',team:2}];
+  const result={revision:1,type:'PLAYER_WIN',source:'PLAYER_CONFIRMED',winningPlayerIds:['p1'],losingPlayerIds:['p2']};
+  f.rows.set('matches/duel',{status:'COMPLETED',format:'ONE_V_ONE',participants:roster,seasonId:'s',eventId:null,
+    warRoomContractId:'DUEL_1',scoringSnapshot:{rules:{}},canonicalResult:result});
+  f.rows.set('matches/duel/games/G1',{gameNumber:1,status:'COMPLETED',players:roster,canonicalResult:result});
+  // It is an unknown defeat against p1, so that pair waits; the history against p3 is untouched.
+  assert.equal((await f.offer()).invitation.battleId,'b7');
+  assert.equal((await f.offer()).offered,false);
+ }finally{f.restore();}
+});
+
+test('SERVICE: a proven War Room Battle can be the third loss and is its own single occasion',async()=>{
+ const f=await setup({duelThird:true,oneEvent:true});
+ try{
+  const first=await f.offer();
+  assert.equal(first.invitation.battleId,'b3');
+  // The Event's one question is still available: the Duel did not consume it.
+  assert.equal((await f.offer()).invitation.battleId,'b7');
+  // Later contract correspondence is not part of the Battle's source.
+  f.rows.set('warRoomContracts/DUEL_3',{...f.rows.get('warRoomContracts/DUEL_3'),status:'RESOLVED',revision:4});
+  assert.equal((await f.submit(first.invitation)).success,true);
+ }finally{f.restore();}
+});
+
+test('SERVICE: the opening probe reads every active Retainer through the real collector and says why it could not',async()=>{
+ const f=await setup();
+ try{
+  const env=euEnv({...inputEnv,AOF_NATIVE_REPLAY_PROCESSOR_REVISION:process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION});
+  const input={db,bucket:getStorage().bucket(),env};
+  const {policy:approval,runtime}=authorityRecords(EU_TEST_R,env);
+  f.rows.set(EU_TEST_R.policyPath,approval);f.rows.set(EU_TEST_R.runtimePath,runtime);
+  // p3 has no account link and the administrator has no Battles.
+  const unlinked=await probeRevelationCoverage(input);
+  assert.deepEqual([unlinked.qualifiedGames,unlinked.pendingGames,unlinked.unreadableRetainers,unlinked.diagnostics.retainers],
+    [0,7,1,4]);
+  assert.deepEqual(unlinked.diagnostics.failures,{AMBIGUOUS_IDENTITY:1});
+  f.rows.set('authLinks/third',{playerId:'p3'});
+  const current=await collectMyCurrentBattleHistory({...input,actor:{authUid:'owner',playerId:'p2'},request:{},
+    maxOwnGames:64,includeScheduleOrder:true,includeLegacyEnrichment:true});
+  for(const item of current.loaded)runtime.sourceReviews[item.source.sourceHash]=
+    attest(item.source,env,{},item.sourceAttestationRevision);
+  f.rows.set(EU_TEST_R.runtimePath,runtime);
+  const attested=await probeRevelationCoverage(input);
+  assert.deepEqual([attested.qualifiedGames,attested.pendingGames,attested.unreadableRetainers],[7,0,0]);
+  assert.equal(Object.values(attested.qualifiedByEvent).reduce((sum,n)=>sum+n,0),7,'coverage is attributed to Events');
+  const late=await probeRevelationCoverage({...input,budgetMs:0});
+  assert.deepEqual([late.unreadableRetainers,late.diagnostics.failures],[4,{TIME_BUDGET_EXHAUSTED:4}]);
  }finally{f.restore();}
 });

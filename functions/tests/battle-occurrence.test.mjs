@@ -197,8 +197,9 @@ test('a missing possibly earlier loss prevents third-loss claims; unrelated play
  different.games[0].game.players=[{playerId:'B',team:1},{playerId:'C',team:2}];
  assert.equal(qualifyThreeBattleLosses([a,b,c,different],'B').length,1);
  // Official source-verified win with no placement cannot be a previous loss.
+ // An unplaced win against the same counterpart could sit inside the run, so it keeps the claim closed.
  const nonLoss=make('won-unplaced',{warmup:true,seed:7,win:'B'});
- assert.equal(qualifyThreeBattleLosses([a,b,c,nonLoss],'B').length,1);
+ assert.equal(qualifyThreeBattleLosses([a,b,c,nonLoss],'B').length,0);
  assert.equal(qualifyThreeBattleLosses([a,b,c,a],'B').length,0,
   'same canonical Battle cannot count as independent evidence');
  const duplicate=make('dup-guid',{warmup:true,seed:8,interval:[9000,10000]});
@@ -296,4 +297,23 @@ test('Sol 6060246964: an A→B path through a material X↔Y↔Z cycle is not hi
  X.occurrence.precedes=[edge(X,B)];A.occurrence.precedes=[edge(A,Y)];
  assert.equal(qualifyThreeBattleLosses([F,A,B,X,Y,Z],'B').length,0,
   'a first-third loss may not use a corrupted intermediary order');
+});
+
+test('only the third CONSECUTIVE loss to the same counterpart qualifies; a win ends the run',()=>{
+ const loss=(id,n)=>make(id,{warmup:true,seed:n,interval:[n*1000,n*1000+500]});
+ const win=(id,n)=>make(id,{warmup:true,seed:n,win:'B',interval:[n*1000,n*1000+500]});
+ const [l1,l2,l3,l4]=[1,2,4,5].map(n=>loss('l'+n,n));
+ const w=win('w',3);
+ // L L W L: the third loss is not consecutive with the first two.
+ assert.equal(qualifyThreeBattleLosses([l1,l2,w,l3],'B').length,0);
+ // L L L: the third; a fourth loss in the same uninterrupted run is not another.
+ const [a1,a2,a3]=[1,2,3].map(n=>loss('r'+n,n));
+ const run=qualifyThreeBattleLosses([a1,a2,a3,loss('r6',6)],'B');
+ assert.deepEqual(run.map(r=>r.anchorBattleId),['r3']);
+ // L W L L L: the win began a new run, whose third loss qualifies on its own.
+ const next=qualifyThreeBattleLosses([l1,win('w2',2),loss('l3b',3),l3,l4],'B');
+ assert.deepEqual(next.map(r=>[r.anchorBattleId,r.witnessBattleIds.join()]),[['l5','l3b,l4,l5']]);
+ // A win later than the anchor leaves the proof in place but a correction of it is bound.
+ assert.notEqual(qualifyThreeBattleLosses([a1,a2,a3,win('w3',9)],'B')[0].revision,
+  qualifyThreeBattleLosses([a1,a2,a3],'B')[0].revision);
 });

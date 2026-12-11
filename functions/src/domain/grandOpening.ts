@@ -13,9 +13,7 @@ export function grandOpening(reveal:any,now=Date.now()):{open:boolean;openedAt:s
   return {open,openedAt:open?new Date(at).toISOString():null};
 }
 
-/** The legacy season War Room follows rivalry qualification, so before the Grand Opening the whole
- * block is one constant: no history, however it differs, can be told apart. Nothing stored changes. */
-export function veiledWarRoom<T extends object>(warRoom:T,opened:boolean){
-  return opened?warRoom:{visible:false,status:'CLOSED',openedAt:null,openedByRivalryId:null,canChallenge:false,
-    qualifiedRivals:[],viewerRivalries:[],pendingIncomingChallenge:null};
-}
+/** The legacy season War Room was driven by rivalry scores, which are superseded: it stays this one
+ * constant before and after the opening. Opening is carried by `revelation`, not by this block. */
+export const SEALED_WAR_ROOM=Object.freeze({visible:false,status:'CLOSED',openedAt:null,openedByRivalryId:null,
+  canChallenge:false,qualifiedRivals:[],viewerRivalries:[],pendingIncomingChallenge:null});

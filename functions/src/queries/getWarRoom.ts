@@ -142,12 +142,13 @@ export const getWarRoom = onCall(callableOptions, async (request) => {
   // leaderboard may be represented as verified in this release slice.
   return {
     ...empty,
-    status: season.warRoom?.status === "OPEN" ? "PENDING_SOURCE" : "CLOSED",
+    // The legacy season status and dates came from rivalry scores; they are not revived by the opening.
+    status: "PENDING_SOURCE",
     activeSeason: {
       seasonId: activeSeasonId,
       name: season.name ?? activeSeasonId,
-      openedAt: iso(season.warRoom?.openedAt),
-      engineVersion: season.warRoom?.engineVersion ?? null,
+      openedAt: null,
+      engineVersion: null,
     },
     challenges: viewerChallenges,
     viewerChallenges,

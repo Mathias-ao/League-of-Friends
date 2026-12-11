@@ -87,7 +87,8 @@ test("Closed season retains only the viewer's original challenge history, not a 
   memoryFirestore(revealed.map(([path,value])=>path==="seasons/S1"
     ?[path,{name:"Season One",warRoom:{status:"CLOSED"}}]:[path,value]));
   const result=await getWarRoom.run(as("uid-b"));
-  assert.equal(result.status,"CLOSED");
+  // The legacy season status is not authority either way; an opened War Room stays honestly pending.
+  assert.equal(result.status,"PENDING_SOURCE");
   assert.equal(result.viewerChallenges.length,1);
   assert.equal(result.viewerChallenges[0].challengeId,challengeId);
   assert.equal(result.viewer.canChallenge,false);

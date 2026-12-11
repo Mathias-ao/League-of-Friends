@@ -4,7 +4,7 @@
  */
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {canonicalOccurrenceGames,compareOccurrence,occurrenceSourceBinding,
-  qualifyThreeBattleLosses,verifiedOccurrence,battleOccurrenceEvidenceEnabled,type OccurrenceBattle} from '../integration/battleOccurrence.js';
+  qualifyThreeBattleLosses,standaloneBattle,verifiedOccurrence,battleOccurrenceEvidenceEnabled,type OccurrenceBattle} from '../integration/battleOccurrence.js';
 import type {ApprovedRareSelectionPolicy,ReviewedTurningPoint} from './chronicleRareSelector.js';
 
 export const HOSTED_SKILL_METHOD='official-third-loss-skill-v1' as const;
@@ -69,7 +69,10 @@ export function orderedHostedSkillBattles(battles:readonly OccurrenceBattle[],re
  eligibleBattleIds?:readonly string[]):string[]|null{
  const own=battles.filter(b=>b.match?.status==='COMPLETED'&&
    b.match?.participants?.some((p:Bag)=>p.playerId===respondent)&&
-   b.match?.opponentKind!=='AI'&&!b.match?.replacementMatchId);
+   b.match?.opponentKind!=='AI'&&!b.match?.replacementMatchId&&
+   // A War Room Battle still awaiting its occurrence cannot be an anchor and does not hold back
+   // other history; the three-loss proof still treats it as an unknown against that opponent.
+   !(standaloneBattle(b.match)&&!verifiedOccurrence(b)));
  const relevant=eligibleBattleIds===undefined?own:
    own.filter(b=>eligibleBattleIds.includes(b.battleId));
  if(eligibleBattleIds!==undefined&&(!eligibleBattleIds.every(validId)||
