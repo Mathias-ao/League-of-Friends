@@ -314,11 +314,21 @@ export async function reviewHeldDuel(context:{db:any},actor:DuelActor,data:any){
       throw new HttpsError('permission-denied','An uninvolved administrator must review this.');
     if(contract.revision!==data.revision)throw stale();
     if(contract.status!=='ARRANGED')throw fail('Only a held, unproven Duel needs this review.');
+    const matchRef=context.db.collection(collections.matches).doc(contract.matchId);
+    const match=(await tx.get(matchRef)).data();
+    const games=(await tx.get(matchRef.collection('games'))).docs.map((game:any)=>game.data());
+    const evidence=[match,...games].some((row:any)=>row?.canonicalResult||row?.activeResultDisputeId||row?.activeReplayStatisticsId);
+    // Held means there is a result or recording to judge, or the deadline and grace have passed. Only
+    // evidence can show it was played.
+    if(!evidence&&(data.played||!(Date.now()>contract.completeByMs+LATE_UPLOAD_GRACE_MS)))
+      throw fail('Nothing here is held for review.');
     const wallet=data.played?null:(await tx.get(player(context,contract.issuerPlayerId))).data();
     const now=Timestamp.now();
     if(data.played)record(tx,context,next(contract,{playReviewed:true,status:'IN_PLAY'},now),contractId,'PLAY_CONFIRMED',actor.playerId,now);
     else{
       release(tx,context,contract,wallet,now);unlock(tx,context,contract);
+      // The Battle goes with it, so it cannot later be played or hold back anyone's history.
+      tx.update(matchRef,{status:'CANCELLED',updatedAt:now});
       record(tx,context,next(contract,{status:'CANCELLED',reservation:'RELEASED'},now),contractId,'REVIEWED_UNPLAYED',actor.playerId,now);
     }
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'REVIEW_HELD_FORMAL_DUEL',

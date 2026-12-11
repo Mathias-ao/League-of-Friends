@@ -237,3 +237,14 @@ test('a date must fall within the completion window, and only an untouched lapse
   assert.equal((await close(2)).status,'EXPIRED');
   assert.deepEqual(wallet(duel.store),[100,0]);
 });
+
+test('review refuses an untouched Duel inside its window, and an unplayed ruling closes the Battle',async()=>{
+  const {store,id,accepted:{matchId}}=await arranged();
+  for(const played of [true,false])
+    await assert.rejects(reviewHeldDuel({db},actor('e'),ruling(id,{played,revision:2})),closed);
+  store.set('warRoomContracts/'+id,{...contract(store,id),completeByMs:Date.now()-8*86_400_000});
+  await assert.rejects(reviewHeldDuel({db},actor('e'),ruling(id,{played:true,revision:2})),closed);
+  assert.equal((await reviewHeldDuel({db},actor('e'),ruling(id,{played:false,revision:2}))).status,'CANCELLED');
+  assert.equal(store.get('matches/'+matchId).status,'CANCELLED');
+  assert.deepEqual(wallet(store),[100,0]);
+});
