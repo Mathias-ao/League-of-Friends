@@ -202,7 +202,6 @@ dialog.modal .player-profile-experience .profile-hero{padding-inline-end:64px}
 .war-cornice h1{color:var(--war-lettering);text-shadow:var(--war-lettering-shadow)}
 .war-guide{max-width:40ch;margin:.2rem 0 0;color:var(--war-lettering-muted);font:.94rem/1.45 Georgia,serif}
 .war-cornice .text-button,.war-foot .text-button{color:var(--war-lettering-muted);font-size:.76rem;min-height:40px;text-underline-offset:.2em}
-.war-cornice .text-button:hover,.war-foot .text-button:hover{color:#ffd1d5;text-decoration:underline}
 .war-table{
   position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);
   align-items:stretch;padding-inline:clamp(6px,1.5vw,16px);
@@ -302,8 +301,10 @@ dialog.modal .player-profile-experience .profile-hero{padding-inline-end:64px}
 }
 .war-pair-action:hover{background:var(--war-action-hover)}
 .war-parchment-close{display:grid;place-items:center;min-width:44px;border:0;background:transparent;color:inherit;cursor:pointer}
-.retainer-gallery button:focus-visible,.living-war-room button:focus-visible,.player-profile-experience .retainer-identity button:focus-visible{outline:2px solid #f2e7d2;outline-offset:3px}
+.retainer-gallery button:focus-visible,.player-profile-experience .retainer-identity button:focus-visible{outline:2px solid #f2e7d2;outline-offset:3px}
 .retainer-gallery .retainer-banner:focus-visible{outline-color:#534632}
+:is(.living-war-room,.war-ledger-drawer,.grand-opening) .text-button:hover:not(:disabled){color:#ffd1d5;text-decoration:underline}
+:is(.living-war-room,.war-ledger-drawer,.grand-opening) :focus-visible{outline:2px solid #ffc0c9;outline-offset:3px}
 .modal.war-ledger-drawer{
   position:fixed;inset:0 0 0 auto;margin:0;width:min(760px,88vw);height:100dvh;max-height:100dvh;
   border-color:#50515a;
@@ -380,4 +381,5 @@ dialog.modal .player-profile-experience .profile-hero{padding-inline-end:64px}
   }
   .living-war-room :is(.war-cornice h1,.war-guide,.war-parchment h2,.text-button),
   :is(.war-ledger-drawer,.grand-opening) .modal-heading h2{color:CanvasText;text-shadow:none}
+  :is(.living-war-room,.war-ledger-drawer,.grand-opening) :focus-visible{outline-color:Highlight}
 }
