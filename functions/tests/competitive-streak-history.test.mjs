@@ -170,9 +170,13 @@ test('a later War Room Battle, unplayed or unproven, leaves earned breaks and th
   const before=player(evaluate({battles:history,coverage:'COMPLETE'}),'a').breaks;
   const duel=warRoomBattle('four',4,['b']);
   duel.occurrence=null;
+  duel.match.createdAt={toMillis:()=>1000};
   for(const status of ['READY','COMPLETED']){
     duel.match.status=status;
     assert.deepEqual(player(evaluate({battles:[...history,duel],coverage:'COMPLETE'}),'a').breaks,before);
   }
   assert.equal(before.length,1);
+  // Arranged before the break ended, it may have broken the run first: nothing is claimed.
+  duel.match.createdAt={toMillis:()=>1};
+  assert.deepEqual(player(evaluate({battles:[...history,duel],coverage:'COMPLETE'}),'a').breaks,[]);
 });
