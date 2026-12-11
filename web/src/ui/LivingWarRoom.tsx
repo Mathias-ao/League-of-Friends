@@ -30,54 +30,67 @@ function wingOf(id:string){
   return ((hash>>>8)^hash)&1;
 }
 
+type PortraitBounds={x:number;y:number;width:number;bottom:number};
+
 function Connections({hall,viewerId,selectedId,rows}:{
   hall:RefObject<HTMLDivElement|null>;viewerId:string;selectedId:string;rows:Relationship[];
 }){
   const marker=useId();
-  const [points,setPoints]=useState<{from:number[];to:number[];width:number;height:number}|null>(null);
+  const [points,setPoints]=useState<{from:PortraitBounds;to:PortraitBounds;emperor:PortraitBounds|null;width:number;height:number}|null>(null);
   useEffect(()=>{
     const room=hall.current;
     if(!room)return;
     const plate=(id:string)=>[...room.querySelectorAll<HTMLButtonElement>('[data-retainer]')]
       .find(button=>button.dataset.retainer===id)?.querySelector('.portrait-alcove');
-    const from=plate(viewerId),to=plate(selectedId);
+    const from=plate(viewerId),to=plate(selectedId),emperor=room.querySelector('.war-emperor');
     if(!from||!to)return;
     const measure=()=>{
       const frame=room.getBoundingClientRect();
-      const f=from.getBoundingClientRect(),t=to.getBoundingClientRect();
-      const center=(r:DOMRect)=>[r.left+r.width/2-frame.left,r.top+r.height/2-frame.top];
-      setPoints({from:center(f),to:center(t),width:frame.width,height:frame.height});
+      const bounds=(element:Element)=>{
+        const rect=element.getBoundingClientRect();
+        return {x:rect.left+rect.width/2-frame.left,y:rect.top+rect.height/2-frame.top,
+          width:rect.width,bottom:rect.bottom-frame.top};
+      };
+      setPoints({from:bounds(from),to:bounds(to),emperor:emperor?bounds(emperor):null,width:frame.width,height:frame.height});
     };
     measure();
     const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure);
     observer?.observe(room);
     observer?.observe(from);
     observer?.observe(to);
+    if(emperor)observer?.observe(emperor);
     window.addEventListener('resize',measure);
     return()=>{observer?.disconnect();window.removeEventListener('resize',measure);};
   },[hall,viewerId,selectedId]);
   if(!points||!points.width||!points.height)return null;
-  const {from,to,width,height}=points;
+  const {from,to,emperor,width,height}=points;
   return <svg className="war-connections" viewBox={'0 0 '+width+' '+height} aria-hidden="true">
     <defs>{rows.map((row,index)=><marker key={index} id={marker+index} markerWidth="7" markerHeight="7"
       refX="5" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M1 0L6 3L1 6Z" className={'war-connector-tip '+row.track.toLowerCase()}/>
     </marker>)}</defs>
     {rows.map((row,index)=>{
-      const [x1,y1]=row.direction==='OUTGOING'?from:to;
-      const [x2,y2]=row.direction==='OUTGOING'?to:from;
-      const dx=x2-x1;
-      const midY=(y1+y2)/2+(index-(rows.length-1)/2)*30;
-      const crossWing=Math.abs(dx)>=12;
-      const detour=x1<width/2?68:-68;
-      const midX=(x1+x2)/2+(crossWing?0:detour);
-      const horizontal=crossWing?dx*.16:0;
-      const vertical=crossWing?0:Math.sign(y2-y1)*28;
-      const lead=crossWing?dx*.24:detour;
-      // The midpoint tangent points along the connection so the arrow stays directional.
-      const path='M'+x1+' '+y1+' C'+(x1+lead)+' '+y1+' '+(midX-horizontal)+' '+(midY-vertical)+' '+midX+' '+midY
-        +' C'+(midX+horizontal)+' '+(midY+vertical)+' '+(x2+(crossWing?-lead:detour))+' '+y2+' '+x2+' '+y2;
-      return <path key={index} d={path} className={'war-connector '+row.track.toLowerCase()} markerMid={'url(#'+marker+index+')'}/>;
+      const [start,end]=row.direction==='OUTGOING'?[from,to]:[to,from];
+      const dx=end.x-start.x;
+      const aligned=Math.abs(dx)<12;
+      const side=aligned?(start.x<width/2?1:-1):Math.sign(dx);
+      const spread=(index-(rows.length-1)/2)*16;
+      const x1=start.x+side*(start.width/2+5);
+      const x2=end.x+(aligned?side:-side)*(end.width/2+8);
+      const y1=start.y+spread,y2=end.y+spread;
+      const middleX=(x1+x2)/2;
+      const bridge=emperor?emperor.width/2+12:0;
+      const bridgeY=emperor?emperor.bottom+18+spread*.45:0;
+      const crossesEmperor=emperor&&Math.min(start.x,end.x)<emperor.x-emperor.width/2
+        &&Math.max(start.x,end.x)>emperor.x+emperor.width/2;
+      // Route round the principal portrait. The arrow remains visible at its destination.
+      const path=aligned
+        ? 'M'+x1+' '+y1+' C'+(x1+side*54)+' '+y1+' '+(x2+side*54)+' '+y2+' '+x2+' '+y2
+        : crossesEmperor
+          ? 'M'+x1+' '+y1+' Q'+(emperor.x-side*bridge)+' '+y1+' '+(emperor.x-side*bridge)+' '+bridgeY
+            +' H'+(emperor.x+side*bridge)+' Q'+(emperor.x+side*bridge)+' '+y2+' '+x2+' '+y2
+          : 'M'+x1+' '+y1+' C'+middleX+' '+y1+' '+middleX+' '+y2+' '+x2+' '+y2;
+      return <path key={index} d={path} className={'war-connector '+row.track.toLowerCase()} markerEnd={'url(#'+marker+index+')'}/>;
     })}
   </svg>;
 }
@@ -151,7 +164,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
           </section>
         </div>
         {wing(1)}
-        {selected&&connections.length>0&&<Connections key={viewerId+':'+selected.playerId}
+        {selected&&connections.length>0&&<Connections key={viewerId+':'+selected.playerId+':'+emperor?.playerId}
           hall={hall} viewerId={viewerId} selectedId={selected.playerId} rows={connections}/>}
       </div>
       <footer className="war-foot">

@@ -81,8 +81,9 @@
 .retainer-empty{padding:1.2rem;text-align:center;font-style:italic}
 
 /* The personal profile extends the same recess. Its record is a small line beside the sitter. */
+.player-profile-experience{grid-template-columns:minmax(0,1fr)}
 .player-profile-experience .profile-hero{
-  position:relative;grid-template-columns:minmax(110px,.56fr) minmax(0,1.44fr);
+  grid-template-columns:minmax(110px,.56fr) minmax(0,1.44fr);
   grid-template-rows:auto auto 1fr;align-items:start;gap:.25rem clamp(.8rem,4vw,3.2rem);
   padding:clamp(1rem,3vw,2.2rem);background:var(--portrait-walnut);border-block:7px solid #8b6947;
   border-inline:1px solid #917050;box-shadow:inset 0 2px #b3976e,inset 0 13px 30px #110a08ab;text-align:start;
@@ -108,6 +109,13 @@
 .player-profile-experience .profile-record-primary>div{padding:.49rem .12rem;border-color:#ad85513a}
 .player-profile-experience .profile-record-primary strong{color:#dfc596;font-size:1.05rem}
 .player-profile-experience .profile-record-primary span{color:#cdbb9c;text-align:center}
+
+/* Keep the real profile dialog's close button distinct from the walnut and clear of long names. */
+dialog.modal:has(.player-profile-experience) .modal-heading{position:sticky}
+dialog.modal:has(.player-profile-experience) .modal-heading .icon-button{color:#f5ddb1;border-color:#bf9768;background:#2e1d17}
+dialog.modal:has(.player-profile-experience) .modal-heading .icon-button:hover,
+dialog.modal:has(.player-profile-experience) .modal-heading .icon-button:focus-visible{color:#fff1d2;background:#573b2b}
+dialog.modal .player-profile-experience .profile-hero{padding-inline-end:64px}
 
 /* The four axes and three cast reliefs share one walnut surface and a single ledger line. */
 .revealed-retainer{
@@ -197,7 +205,7 @@
 .war-emperor small{color:#d4ad80;font-size:.64rem;letter-spacing:.07em}
 .living-war-room .war-retainer[aria-pressed="true"] .portrait-alcove{box-shadow:0 0 0 2px #edc483,0 0 22px #ddb06e55}
 .war-trophies{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;padding:.7rem 0;
+  margin-block-start:1.35rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;padding:.7rem 0;
   border-block:1px solid #c1905875;background:linear-gradient(180deg,#210d0e83,#471a1970);
   box-shadow:inset 0 2px 7px #16090abd;
 }
@@ -256,7 +264,7 @@
   .retainer-name{font-size:clamp(1.15rem,4.8vw,1.8rem)}
   .retainer-rail{justify-content:flex-start}
   .retainer-gallery .retainer-banner{flex-basis:68px}
-  .player-profile-experience .profile-hero{grid-template-columns:minmax(74px,.68fr) minmax(0,1.32fr);padding:.8rem}
+  .player-profile-experience .profile-hero{position:relative;grid-template-columns:minmax(74px,.68fr) minmax(0,1.32fr);padding:.8rem}
   .player-profile-experience .profile-player-name{font-size:clamp(1.12rem,4.7vw,1.75rem)}
   .revealed-retainer{grid-template-columns:minmax(0,1fr)}
   .revealed-personality{border-inline:0;border-bottom:1px solid #b7996266}

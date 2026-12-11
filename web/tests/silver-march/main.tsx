@@ -8,6 +8,7 @@ import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
 import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
 import {RetainerGallery} from '../../src/ui/RetainerGallery';
 import {LivingWarRoom,type CeremonialDisplay} from '../../src/ui/LivingWarRoom';
+import {Modal} from '../../src/ui/Primitives';
 import '../../src/war-room.css';
 import type {LeagueRepository} from '../../src/domain/league';
 import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
@@ -64,7 +65,7 @@ const additionalRetainers=[
   ['silver-ives','Ives'],['silver-matilda','Matilda'],['silver-owen','Owen'],['silver-robert','Robert'],
 ] as const;
 
-async function build(visible:Visible,roster:Roster){
+async function build(visible:Visible,roster:Roster,showOccupied:boolean){
   const base=new PreviewLeagueRepository();
   await base.signIn();await base.requestMembership('Silver March','','K7M4Q9');await base.enterSeason();
   const snapshot:LeagueSnapshot=await base.load();
@@ -86,8 +87,13 @@ async function build(visible:Visible,roster:Roster){
     const rows=[...(visible.view?.rows??[])] as never as Parameters<typeof projectRetainerStanding>[0]['rows'][number][];
     const same=(a:{track:string;direction:unknown;otherPlayerId:unknown},b:{track:string;direction:unknown;otherPlayerId:unknown})=>
       a.track===b.track&&a.direction===b.direction&&a.otherPlayerId===b.otherPlayerId;
-    for(const extra of visible.presentationOnly)for(let i=rows.length-1;i>=0;i--)if(same(rows[i],extra))rows.splice(i,1);
-    for(const extra of visible.presentationOnly)rows.unshift({track:extra.track,direction:extra.direction,
+    const extras=[...visible.presentationOnly];
+    if(showOccupied&&visible.key==='D')extras.push(
+      {track:'BOND',direction:'OUTGOING',otherPlayerId:'silver-baldwin',stage:2},
+      {track:'RIVALRY',direction:'INCOMING',otherPlayerId:'silver-baldwin',stage:3},
+    );
+    for(const extra of extras)for(let i=rows.length-1;i>=0;i--)if(same(rows[i],extra))rows.splice(i,1);
+    for(const extra of extras)rows.unshift({track:extra.track,direction:extra.direction,
       otherPlayerId:extra.otherPlayerId,progression:'PRIVATE_PREVIEW',stage:extra.stage} as never);
     return projectRetainerStanding({ownerPlayerId:visible.playerId,rows,
       coverage:{complete:visible.view?.coverage.complete??true} as never});
@@ -115,10 +121,11 @@ function Preview(){
   const [state,setState]=useState<RevelationState>(params.get('state')==='post'?'post':'pre');
   const [roster,setRoster]=useState<Roster>(()=>rosterOptions.find(option=>option.toLowerCase()===params.get('roster'))??'Established');
   const [deeds,setDeeds]=useState(params.get('deeds')==='occupied');
+  const [profileDialog,setProfileDialog]=useState(false);
   const retainer=retainerByKey(key);
   const visible=useMemo(()=>visibleTo(retainer,state),[retainer,state]);
   const [ready,setReady]=useState<Awaited<ReturnType<typeof build>>|null>(null);
-  useEffect(()=>{let live=true;setReady(null);void build(visible,roster).then(r=>{if(live)setReady(r);});return()=>{live=false;};},[visible,roster]);
+  useEffect(()=>{let live=true;setReady(null);void build(visible,roster,deeds).then(r=>{if(live)setReady(r);});return()=>{live=false;};},[visible,roster,deeds]);
   useEffect(()=>{
     const url=new URL(location.href);
     url.searchParams.set('retainer',key);
@@ -128,6 +135,16 @@ function Preview(){
     history.replaceState(null,'',url);
   },[key,state,roster,deeds]);
   const noop=()=>{};
+  const openProfile=(id:string)=>{
+    const found=data.retainers.find(r=>r.playerId===id);
+    if(!found)return;
+    setKey(found.key);
+    setProfileDialog(true);
+  };
+  const profile=ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false}
+    repository={ready.repository} openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop}
+    navigate={noop} data={ready.profile} summaryPlayer={ready.profile.player}/>
+    :<p role="status">Preparing the fictional Retainer…</p>;
   return <div className="sm-page">
     <header className="sm-banner" role="note"><strong>THE SILVER MARCH · FICTIONAL RETAINER PREVIEW</strong>
       <span>Local witness only. Fictional league, no friends, no hosted service, no deployment or runtime activation. Not owner experience acceptance.</span></header>
@@ -145,22 +162,14 @@ function Preview(){
       </div>}
     </nav>
     <ProvenanceNote visible={visible} state={state}/>
+    {visible.revealed&&deeds&&key==='D'&&<p className="sm-provenance">Fictional two-way relationship witness: Duncan and Baldwin.</p>}
     <main className="sm-stage">
       {ready&&!visible.revealed&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
-        openPlayer={id=>{const found=data.retainers.find(r=>r.playerId===id);if(found)setKey(found.key);
-          document.querySelector('.sm-profile')?.scrollIntoView();}}/>}
+        openPlayer={openProfile}/>}
       {ready&&visible.revealed&&<LivingWarRoom key={'war'+key} snapshot={ready.snapshot} repository={ready.repository}
-        ceremonial={deeds?occupied:undefined} openMatch={noop}
-        openPlayer={id=>{
-          const found=data.retainers.find(r=>r.playerId===id);
-          if(found)setKey(found.key);
-          document.querySelector('.sm-profile')?.scrollIntoView();
-        }}/>}
-      <section className="modal sm-profile" aria-label="Retainer profile">
-        {ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false} repository={ready.repository}
-          openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop} navigate={noop}
-          data={ready.profile} summaryPlayer={ready.profile.player}/>:<p role="status">Preparing the fictional Retainer…</p>}
-      </section>
+        ceremonial={deeds?occupied:undefined} openMatch={noop} openPlayer={openProfile}/>}
+      {profileDialog?<Modal title="Retainer profile" wide onClose={()=>setProfileDialog(false)}>{profile}</Modal>
+        :<section className="modal sm-profile" aria-label="Retainer profile">{profile}</section>}
     </main>
   </div>;
 }
