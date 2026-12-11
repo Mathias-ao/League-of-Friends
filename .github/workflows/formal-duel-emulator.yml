@@ -38,3 +38,6 @@ jobs:
       - name: Match participant index, pagination, correction and audit
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/participant-index-emulator.mjs"
+      - name: Participant index backfill, concurrent correction and coverage fencing
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/participant-index-backfill-emulator.mjs"
