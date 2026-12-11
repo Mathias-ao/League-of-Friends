@@ -150,3 +150,42 @@ test('an unanswered invitation expires and releases; only its two parties can re
   assert.equal((await readMyFormalDuels({db},actor('c'))).duels.length,0);
   assert.doesNotMatch(JSON.stringify(await readMyFormalDuels({db},actor('b'))),/Qualification|social-1/);
 });
+
+test('the active cap counts both Retainers',async()=>{
+  const times=[later(2)];
+  const busy=n=>['warRoomContracts/x'+n,{issuerPlayerId:'c',opponentPlayerId:'b',status:'ARRANGED'}];
+  world(100,[busy(1),busy(2)]);
+  const {contractId}=await issueFormalDuel(context(),actor('a'),offer('request-1','b',times));
+  await assert.rejects(answerFormalDuel(context(),actor('b'),{contractId,revision:1,action:'ACCEPT',time:times[0]}),closed);
+});
+
+test('a lapsed invitation frees its Gold and pair when either Retainer returns',async()=>{
+  const store=world();
+  const {contractId}=await issueFormalDuel(context(),actor('a'),offer());
+  store.set('warRoomContracts/'+contractId,{...contract(store,contractId),expiresAtMs:Date.now()-1});
+  assert.equal((await issueFormalDuel(context(),actor('a'),offer('request-2'))).status,'INVITED');
+  assert.equal(contract(store,contractId).status,'EXPIRED');
+  assert.deepEqual(wallet(store),[100,60]);
+});
+
+test('a no-contest releases an unplayed Duel, and a final correction to no winner clears the old one',async()=>{
+  const unplayed=await arranged(),game='matches/'+unplayed.accepted.matchId+'/games/G1';
+  unplayed.store.set(game,{...unplayed.store.get(game),status:'NO_CONTEST'});
+  assert.equal(await reconcileFormalDuel({db},unplayed.id),'CANCELLED');
+  assert.deepEqual(wallet(unplayed.store),[100,0]);
+
+  const {store,id,accepted:{matchId}}=await arranged();
+  play(store,matchId);
+  await reconcileFormalDuel({db},id);
+  store.set('matches/'+matchId,{...store.get('matches/'+matchId),canonicalResult:{winningPlayerIds:[],revision:2}});
+  assert.equal(await reconcileFormalDuel({db},id),'RESOLVED');
+  assert.equal(contract(store,id).outcome,null);
+  assert.deepEqual(wallet(store),[40,0]);
+});
+
+test('invalidating an unplayed Duel cancels its Battle',async()=>{
+  const {store,id,accepted}=await arranged();
+  await invalidateFormalDuel({db},actor('e'),{contractId:id,reason:'Activation source was withdrawn'});
+  assert.equal(store.get('matches/'+accepted.matchId).status,'CANCELLED');
+  assert.deepEqual(wallet(store),[100,0]);
+});

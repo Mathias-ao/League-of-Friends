@@ -45,6 +45,22 @@ const release=(tx:any,context:{db:any},contract:any,wallet:any,now:Timestamp)=>
 const unlock=(tx:any,context:{db:any},contract:any)=>
   tx.delete(context.db.collection(LOCKS).doc(duelPairId(contract.issuerPlayerId,contract.opponentPlayerId)));
 
+/** Lapsed invitations release their reservation and pair lock as soon as either Retainer returns. */
+async function expireLapsed(context:{db:any},playerIds:string[]){
+  const lapsed=(c:any)=>['INVITED','COUNTERED'].includes(c?.status)&&c.expiresAtMs<=Date.now();
+  const rows=await Promise.all(playerIds.flatMap(playerId=>['issuerPlayerId','opponentPlayerId'].map(
+    field=>context.db.collection(CONTRACTS).where(field,'==',playerId).get())));
+  for(const contractId of new Set(rows.flatMap((result:any)=>result.docs.filter((d:any)=>lapsed(d.data())).map((d:any)=>d.id as string)))){
+    await context.db.runTransaction(async(tx:any)=>{
+      const contract=(await tx.get(contractRef(context,contractId))).data();
+      if(!lapsed(contract))return;
+      const wallet=(await tx.get(player(context,contract.issuerPlayerId))).data(),now=Timestamp.now();
+      release(tx,context,contract,wallet,now);unlock(tx,context,contract);
+      record(tx,context,next(contract,{status:'EXPIRED',reservation:'RELEASED'},now),contractId,'EXPIRED',null,now);
+    });
+  }
+}
+
 export async function issueFormalDuel(context:DuelContext,actor:DuelActor,data:any){
   duelProject(context.env);
   const opponentId=data?.opponentPlayerId,terms=duelTerms(data?.terms),times=proposedTimes(data?.times,Date.now());
@@ -57,6 +73,7 @@ export async function issueFormalDuel(context:DuelContext,actor:DuelActor,data:a
     if(existing.opponentPlayerId!==opponentId)throw new HttpsError('already-exists','That request was already used.');
     return {contractId,revision:existing.revision,status:existing.status};
   }
+  await expireLapsed(context,[actor.playerId,opponentId]);
   return withDuelQualification(context,actor.playerId,opponentId,async(tx,qualification)=>{
     const lockRef=context.db.collection(LOCKS).doc(duelPairId(actor.playerId,opponentId));
     const [wallet,opponent,lock,mine,prior]=await Promise.all([activeMember(tx,context,actor),
@@ -176,18 +193,21 @@ export async function answerFormalDuel(context:DuelContext,actor:DuelActor,data:
     }
     if(!myTurn)throw fail('There is nothing for you to accept.');
     if(!qualification)throw stale();
-    const [league,wallet,opponent,mineOpen,theirsOpen]=await Promise.all([
+    const parties=[contract.issuerPlayerId,contract.opponentPlayerId];
+    const [league,wallet,opponent,...open]=await Promise.all([
       tx.get(context.db.collection('leagueState').doc(leagueStateDocumentId)),
       tx.get(player(context,contract.issuerPlayerId)),tx.get(player(context,contract.opponentPlayerId)),
-      tx.get(context.db.collection(CONTRACTS).where('issuerPlayerId','==',contract.issuerPlayerId)),
-      tx.get(context.db.collection(CONTRACTS).where('opponentPlayerId','==',contract.issuerPlayerId))]);
+      ...parties.flatMap(party=>['issuerPlayerId','opponentPlayerId'].map(
+        field=>tx.get(context.db.collection(CONTRACTS).where(field,'==',party))))]);
     const seasonId=league.data()?.activeSeasonId;
     if(!id(seasonId))throw fail('There is no active Season.');
     if([wallet,opponent].some((p:any)=>p.data()?.membershipStatus!=='ACTIVE'))throw fail('A participant is no longer active.');
     // The reservation is already held; a later correction may still have taken the Gold behind it.
     if(availableGold(wallet.data())<0)throw fail('The issuer no longer has the reserved Gold.');
-    if([...mineOpen.docs,...theirsOpen.docs].filter((d:any)=>['ARRANGED','IN_PLAY'].includes(d.data().status)).length>=MAX_ACTIVE_PER_RETAINER)
-      throw fail('The issuer already has the most active challenges allowed.');
+    const active=(index:number)=>[...open[index*2].docs,...open[index*2+1].docs]
+      .filter((d:any)=>['ARRANGED','IN_PLAY'].includes(d.data().status)).length;
+    if(parties.some((_,index)=>active(index)>=MAX_ACTIVE_PER_RETAINER))
+      throw fail('One of you already has the most active challenges allowed.');
     const matchId=createBattle(tx,context,contractId,contract,seasonId,time,now);
     return done(next(contract,{status:'ARRANGED',agreedAtMs:time,matchId,activatedQualification:qualification},now),'ACCEPTED');
   };
@@ -216,12 +236,25 @@ export async function reconcileFormalDuel(context:{db:any},contractId:string){
     }));
     // A result with no winner (no contest, remake) is not an outcome and does not by itself prove play.
     const official=match.status==='COMPLETED'&&match.canonicalResult?.winningPlayerIds?.length===1&&!match.activeResultDisputeId;
-    if(contract.status==='ARRANGED'&&!official&&!sources.some(Boolean))return null;
+    // A settled result without a winner (no contest, remake) ends the Duel; a dispute only holds it.
+    const voided=!official&&!match.activeResultDisputeId&&!games.docs.some((g:any)=>g.data().activeResultDisputeId)&&
+      (match.status==='COMPLETED'&&!!match.canonicalResult||
+        games.docs.length>0&&games.docs.every((g:any)=>['NO_CONTEST','REMAKE'].includes(g.data().status)));
+    const played=official||sources.some(Boolean);
+    if(contract.status==='ARRANGED'&&!played){
+      if(!voided)return null;
+      const wallet=(await tx.get(player(context,contract.issuerPlayerId))).data(),now=Timestamp.now();
+      release(tx,context,contract,wallet,now);unlock(tx,context,contract);
+      if(match.status!=='COMPLETED')tx.update(matchRef,{status:'CANCELLED',updatedAt:now});
+      record(tx,context,next(contract,{status:'CANCELLED',reservation:'RELEASED',rescheduleBy:null,cancelBy:null},now),
+        contractId,'VOIDED',null,now);
+      return 'CANCELLED';
+    }
     const outcome=official?{winningPlayerIds:match.canonicalResult.winningPlayerIds,
       resultRevision:match.canonicalResult.revision??1}:null;
     // Once resolved, a dispute leaves the recorded outcome in place until the corrected result arrives.
-    const status:DuelStatus=outcome||contract.status==='RESOLVED'?'RESOLVED':'IN_PLAY';
-    const kept=outcome??contract.outcome;
+    const status:DuelStatus=outcome||voided||contract.status==='RESOLVED'?'RESOLVED':'IN_PLAY';
+    const kept=voided?null:outcome??contract.outcome;
     const charge=contract.reservation==='HELD';
     if(!charge&&status===contract.status&&JSON.stringify(kept)===JSON.stringify(contract.outcome))return status;
     const wallet=charge?(await tx.get(player(context,contract.issuerPlayerId))).data():null;
@@ -254,6 +287,10 @@ export async function invalidateFormalDuel(context:{db:any},actor:DuelActor,data
     if(!['ARRANGED','IN_PLAY','RESOLVED'].includes(contract.status))throw fail('Only an activated challenge can be invalidated.');
     const wallet=(await tx.get(player(context,contract.issuerPlayerId))).data();
     const now=Timestamp.now(),spent=contract.reservation==='SPENT';
+    // An untouched Battle goes with the contract; anything played or pending is left alone.
+    const matchRef=context.db.collection(collections.matches).doc(contract.matchId);
+    const untouched=(await readBattleProtection(await tx.get(matchRef),(query,cap)=>tx.get(query.limit(cap+1)))).safe;
+    if(untouched)tx.update(matchRef,{status:'CANCELLED',updatedAt:now});
     if(spent){
       tx.create(context.db.collection(collections.goldLedger).doc(contractId+'_FEE_REVERSAL'),
         {playerId:contract.issuerPlayerId,amount:contract.fee,transactionType:'WAR_ROOM_FEE_REVERSAL',component:'FORMAL_DUEL',
@@ -271,6 +308,7 @@ export async function invalidateFormalDuel(context:{db:any},actor:DuelActor,data
 
 /** Only the two participants ever read a contract; invitations and refusals are private correspondence. */
 export async function readMyFormalDuels(context:{db:any},actor:DuelActor){
+  await expireLapsed(context,[actor.playerId]);
   const [wallet,issued,received]=await Promise.all([player(context,actor.playerId).get(),
     context.db.collection(CONTRACTS).where('issuerPlayerId','==',actor.playerId).get(),
     context.db.collection(CONTRACTS).where('opponentPlayerId','==',actor.playerId).get()]);
