@@ -136,3 +136,4 @@ export {adminGetGrandOpeningReadiness,adminOpenWarRoom} from './commands/admin/o
 export {getRetainerSummary} from './queries/getRetainerSummary.js';
 export {warRoomIssueDuel,warRoomAnswerDuel,getMyWarRoomDuels,adminInvalidateWarRoomDuel,
   settleWarRoomDuelOnMatch,settleWarRoomDuelOnGame} from './commands/challenges/formalDuel.js';
+export {getMyHighDistinctions} from './queries/getMyHighDistinctions.js';
