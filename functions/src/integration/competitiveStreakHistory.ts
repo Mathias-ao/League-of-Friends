@@ -40,7 +40,8 @@ function qualify(battle:OccurrenceBattle){
 type QualifiedBattle=NonNullable<ReturnType<typeof qualify>>;
 export type WinningStreakHistory =
   | {playerId:string;status:'PENDING';reason:'COVERAGE'|'CHRONOLOGY'}
-  | {playerId:string;status:'VERIFIED';current:VerifiedStreakRun|null;breaks:StreakBreak[]};
+  /** `unprovenBattleIds`: played War Room Battles awaiting proof. The current run is then unknown. */
+  | {playerId:string;status:'VERIFIED';current:VerifiedStreakRun|null;breaks:StreakBreak[];unprovenBattleIds?:string[]};
 
 export interface StreakBreak {
   battleId:string;
@@ -59,7 +60,12 @@ export function evaluateCompetitiveStreakHistory(input:{
   coverage:'COMPLETE'|'PENDING';
   ordinaryWarmupTerms?:ReadonlyMap<string,CompetitiveWarmupTerms>;
 }):{coverage:'COMPLETE'|'PENDING';players:WinningStreakHistory[];proposedGold:ProposedEventGold[]}{
-  const battles=input.battles.filter(eligible);
+  // An unproven War Room Battle never rewrites proven history: a Duel arranged or recorded later must not
+  // take back Gold already earned. It is named as unproven and joins the chain once its occurrence is proven.
+  const candidates=input.battles.filter(eligible);
+  const unproven=new Set(candidates.filter(b=>standaloneBattle(b.match)&&!qualify(b)));
+  const played=[...unproven].filter(b=>b.match.status!=='READY'||b.match.canonicalResult||b.games.some(g=>g.source));
+  const battles=candidates.filter(b=>!unproven.has(b));
   const roster=new Map<string,OccurrenceBattle[]>();
   let complete=input.coverage==='COMPLETE'&&new Set(input.battles.map(b=>b.battleId)).size===input.battles.length;
   for(const battle of battles){
@@ -75,6 +81,11 @@ export function evaluateCompetitiveStreakHistory(input:{
       history.push(battle);
       roster.set(playerId,history);
     }
+  }
+  const waiting=new Map<string,string[]>();
+  for(const battle of played)for(const {playerId} of battle.match.participants??[]){
+    waiting.set(playerId,[...(waiting.get(playerId)??[]),battle.battleId]);
+    if(!roster.has(playerId))roster.set(playerId,[]);
   }
   const qualified=new Map(battles.map(b=>[b.battleId,qualify(b)]));
   // A Battle can prove precedence without contributing its result to a streak.
@@ -122,7 +133,9 @@ export function evaluateCompetitiveStreakHistory(input:{
       }
       current=undefined;
     }
-    players.push({playerId,status:'VERIFIED',current:current??null,breaks});
+    const unprovenBattleIds=waiting.get(playerId);
+    players.push({playerId,status:'VERIFIED',current:unprovenBattleIds?null:current??null,breaks,
+      ...(unprovenBattleIds?{unprovenBattleIds}:{})});
   }
   return {coverage:complete?'COMPLETE':'PENDING',players,proposedGold};
 }

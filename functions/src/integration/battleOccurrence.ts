@@ -33,6 +33,9 @@ const equal=(a:any,b:any)=>bindingDigest(a)===bindingDigest(b);
 /** A War Room Battle belongs to no Event; its challenge is its one equivalent occasion. */
 export const standaloneBattle=(m:any):boolean=>!!m&&m.eventId==null&&id(m.warRoomContractId);
 export const occasionId=(m:any):any=>standaloneBattle(m)?m.warRoomContractId:m?.eventId;
+/** The only part of a contract that bears on its Battle's source; correspondence, fee and status do not. */
+export const contractIdentity=(contract:Bag|null|undefined)=>contract?{matchId:contract.matchId??null,
+ issuerPlayerId:contract.issuerPlayerId??null,opponentPlayerId:contract.opponentPlayerId??null}:null;
 /** Identity only. A later invalidated contract still leaves a genuine Battle with its own history. */
 export function contractNamesBattle(battleId:string,m:Bag,contract:Bag|null|undefined):boolean{
  return standaloneBattle(m)&&contract?.matchId===battleId&&Array.isArray(m.participants)&&m.participants.length===2&&

@@ -1,4 +1,4 @@
-import {contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
+import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -80,8 +80,9 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
       claim.data()?.sourceHash!==g.activeReplayStatisticsId))throw fail();
     // Producer review identity excludes the requesting player/auth-link. The
     // existing owner-specific token remains the read/correction/privacy fence.
-    const sourceAttestationRevision=bindingDigest([m,g,event,season,source,claim.data(),...(enrichment?[enrichment.revision]:[])]);
-    const inputs=[...docs,...more,claim].map(s=>({path:s.ref.path,data:s.data()??null}));
+    const sourceAttestationRevision=bindingDigest([m,g,standalone?contractIdentity(event):event,season,source,claim.data(),...(enrichment?[enrichment.revision]:[])]);
+    const inputs=[...docs,...more,claim].map(s=>({path:s.ref.path,
+      data:standalone&&s===more[0]?contractIdentity(s.data()):s.data()??null}));
     return {m,g,event,season,source,guid,sourceAttestationRevision,enrichment,
       humanRosterVerified:verifiedLegacyHumanRoster(m,g,source.playerMapping,players),
       token:bindingDigest(enrichment?[inputs,enrichment.revision]:inputs)};

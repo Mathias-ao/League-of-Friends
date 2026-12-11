@@ -155,11 +155,24 @@ test('a proven War Room Battle extends and breaks streaks without an Event or a 
 test('a War Room Battle without proof or with another contract is Pending; a corrected result needs new proof',()=>{
   const unproven=warRoomBattle('two',2,['a']);
   unproven.occurrence=null;
-  assert.equal(player(evaluate({battles:[unproven],coverage:'COMPLETE'}),'a').status,'PENDING');
+  const waiting=run=>[run.current,run.unprovenBattleIds];
+  assert.deepEqual(waiting(player(evaluate({battles:[unproven],coverage:'COMPLETE'}),'a')),[null,['two']]);
   const foreign=warRoomBattle('two',2,['a']);
   foreign.contract={...foreign.contract,matchId:'other'};
   assert.equal(occurrenceSourceBinding(foreign),null);
   const corrected=warRoomBattle('two',2,['a']);
   corrected.match.canonicalResult.revision=2;
-  assert.equal(player(evaluate({battles:[corrected],coverage:'COMPLETE'}),'a').status,'PENDING');
+  assert.deepEqual(waiting(player(evaluate({battles:[corrected],coverage:'COMPLETE'}),'a')),[null,['two']]);
+});
+
+test('a later War Room Battle, unplayed or unproven, leaves earned breaks and their Gold in place',()=>{
+  const history=[battle('one',1,['a']),battle('two',2,['a']),battle('three',3,['b'])];
+  const before=player(evaluate({battles:history,coverage:'COMPLETE'}),'a').breaks;
+  const duel=warRoomBattle('four',4,['b']);
+  duel.occurrence=null;
+  for(const status of ['READY','COMPLETED']){
+    duel.match.status=status;
+    assert.deepEqual(player(evaluate({battles:[...history,duel],coverage:'COMPLETE'}),'a').breaks,before);
+  }
+  assert.equal(before.length,1);
 });
