@@ -30,6 +30,11 @@ export function proposedTimes(value:unknown,now:number):number[]|null{
   return [...value as number[]].sort((a,b)=>a-b);
 }
 
+/** Design 12 §11.2 testing defaults: thirty days to play, one mutually agreed extension of up to thirty
+ * more, then a week for a late recording before either Retainer may close an untouched Battle alone. */
+export const COMPLETION_WINDOW_MS=30*24*3600_000;
+export const EXTENSION_MS=30*24*3600_000;
+export const LATE_UPLOAD_GRACE_MS=7*24*3600_000;
 export const duelPairId=(a:string,b:string)=>[a,b].sort().join('__');
 /** Gold already promised to open challenges is not available to anything else. */
 export const availableGold=(player:{goldBalance?:unknown;goldReserved?:unknown})=>
