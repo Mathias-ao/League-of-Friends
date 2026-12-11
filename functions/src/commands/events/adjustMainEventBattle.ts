@@ -13,6 +13,7 @@ import {competitionId} from '../../services/competitionInput.js';
 import {refreshMainBattleGoldTerms} from '../../services/refreshMainBattleGoldTerms.js';
 import {readBattleProtection,revalidateEventAdministrator} from '../../services/eventManagementState.js';
 
+import {participantIdsOrThrow} from '../../domain/matchParticipants.js';
 interface Input {
   eventId:string;
   matchId:string;
@@ -73,7 +74,7 @@ export const adminAdjustMainEventBattle=onCall<Input>(callableOptions,async requ
       matchId,gameId:game.id,gameNumber:game.data().gameNumber,participants:roster,
       civilizationConfiguration:config.civilizations,civilizationSet:civilizationSetFromConfig(config),
     }):null);
-    tx.update(matchRef,{participants:roster,plannedParticipants:roster,...economyTerms,
+    tx.update(matchRef,{participants:roster,participantIds:participantIdsOrThrow(roster),plannedParticipants:roster,...economyTerms,
       originalApprovedParticipants:match.originalApprovedParticipants??match.plannedParticipants??participants,
       balanceEstimate:null,attendanceRevision:Number(match.attendanceRevision??0)+1,updatedAt:now});
     protectedBattle.games.docs.forEach((game,index)=>{
