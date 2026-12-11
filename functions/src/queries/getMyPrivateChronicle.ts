@@ -32,6 +32,12 @@ export async function readMyPrivateChronicle(input:{db:any;actor:{playerId:strin
   });
   const firstInscription=await readInscriptionLeaf(input);
   const unbroken=await (input.readUnbroken??readUnbrokenRemembrance)(input.db,input.actor.playerId,input.env);
+  // Authorization is re-established after every optional read, so nothing read while membership, the account link
+  // or the book lock changed can leave in a response.
+  await input.db.runTransaction(async(tx:any)=>{
+    if(await access(tx)!==before)throw new HttpsError('aborted','Chronicle access changed during the read.');
+  });
+  await assertBookUnlocked(input);
   return {...response,...(firstInscription?{firstInscription}:{}),...(unbroken?{unbroken}:{})};
 }
 export const getMyPrivateChronicle=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},async request=>{
