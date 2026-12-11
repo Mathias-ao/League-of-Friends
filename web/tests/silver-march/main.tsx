@@ -221,7 +221,7 @@ function Preview(){
     setKey(found.key);
     setProfileDialog(true);
   };
-  const renderProfile=(player:PlayerRecord)=>{
+  const renderProfile=(player:PlayerRecord,openChronicleOnLoad=false)=>{
     if(!ready)return <p role="status">Preparing the fictional Retainer…</p>;
     const own=player.playerId===ready.snapshot.viewer?.playerId;
     const sample=data.retainers.find(retainer=>retainer.playerId===player.playerId);
@@ -233,7 +233,7 @@ function Preview(){
           player,lifetime:{competition:null},activeSeason:null,
           achievements:(subject?.achievements??[]).map((award,i)=>({...award,firstAwardedAt:new Date(DATES[i%DATES.length]).toISOString()})),
           opponents:[],teammates:[],
-        }} summaryPlayer={player} openChronicleOnLoad={params.get('chronicle')==='1'}/>
+        }} summaryPlayer={player} openChronicleOnLoad={openChronicleOnLoad}/>
       {subject?.revealed&&<PublishedRetainerSummary subject={subject}/>}
     </div>;
   };
@@ -249,7 +249,7 @@ function Preview(){
       ['MATERIAL AID','SUPPORT RECORDED'].includes(entry.rubric)).slice(0,6)
       .map(entry=>({title:entry.title,text:entry.paragraphs.join(' ')}));
   };
-  const profile=ready?renderProfile(ready.profile.player):null;
+  const profile=ready?renderProfile(ready.profile.player,params.get('chronicle')==='1'):null;
   return <div className="sm-page">
     <header className="sm-banner" role="note"><strong>THE SILVER MARCH · FICTIONAL RETAINER PREVIEW</strong>
       <span>Local witness only. Fictional league, no friends, no hosted service, no deployment or runtime activation. Not owner experience acceptance.</span></header>

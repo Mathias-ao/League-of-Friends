@@ -7,6 +7,8 @@ export const tracks=['bond','rivalry','hostility'] as const;
 export type Track=typeof tracks[number];
 export const trackName={bond:'Bond',rivalry:'Rivalry',hostility:'Hostility'};
 const emblems={bond:Shield,rivalry:Swords,hostility:Skull};
+// Design 10 §3: the four public milestones can be read before attainment.
+// The preview has no disclosed legendary milestone records.
 const stages={
   bond:[
     ['Goodwill','A Retainer has offered meaningful help.'],

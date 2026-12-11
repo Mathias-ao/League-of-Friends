@@ -26,7 +26,7 @@ const dateOf=(value:string|null)=>{
 };
 const includesPlayer=(row:WarRoomChallenge,id:string)=>row.challenger.playerId===id||row.challenged.playerId===id;
 
-// The isolated fixture exercises the approved Formal Duel presentation using the existing War Room permissions.
+// Design 12 §5, mirrored in the Formal Duel contract on main. The preview does not spend Gold.
 const formalDuelFee=60;
 type WindowView=
   |{type:'profile';id:string;slide:'profile'|'relationship';track?:Track}
