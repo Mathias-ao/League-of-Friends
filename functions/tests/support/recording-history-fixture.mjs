@@ -17,8 +17,15 @@ export function raw(){
     admission:JSON.parse(readFileSync(new URL('../fixtures/int-c2b-admission-synthetic.json',import.meta.url)))}};
 }
 /** One current READY Game: the worker's single admitted p1->p2 contest episode. */
-export function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gallantry=false,protective=false,cruelty=false}={}){
-  const {f,output}=raw();
+const swapPlayers=v=>JSON.parse(JSON.stringify(v).replaceAll('"p1"','"@@"').replaceAll('"p2"','"p1"').replaceAll('"@@"','"p2"'));
+/** `reverse` mirrors the whole disclosed envelope, so the same conduct is p2's toward p1. */
+export function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gallantry=false,protective=false,cruelty=false,reverse=false}={}){
+  let {f,output}=raw();
+  if(reverse){
+    f={...f,input:swapPlayers(f.input)};output=swapPlayers(output);
+    const doc=output.admission;
+    doc.projectionRevision=bindingDigest([doc.version,doc.policy,doc.producerProjectionRevision,doc.episodes]);
+  }
   if(protective||cruelty){
     // Disclosed synthetic envelope: admit the Bond and Chivalry lanes (helper p1 -> beneficiary p2)
     // and/or the Cruelty C1 lane (p1's substantive economic pressure against p2) of the same single
