@@ -1,3 +1,4 @@
+import {contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -47,20 +48,22 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
     const roster=g.players.map((p:Bag)=>p.playerId);
     if(roster.length<2||roster.length>8||new Set(roster).size!==roster.length||
       roster.some((v:any)=>!id(v)||!m.participants.some((p:Bag)=>p.playerId===v))||
-      !id(m.eventId)||!id(m.seasonId)||!Number.isSafeInteger(g.gameNumber)||g.gameNumber<1||
+      !(standaloneBattle(m)||id(m.eventId))||!id(m.seasonId)||!Number.isSafeInteger(g.gameNumber)||g.gameNumber<1||
       !/^[a-f0-9]{64}$/.test(g.activeReplayStatisticsId??''))throw fail();
-    const more=await Promise.all([db.doc('events/'+m.eventId),db.doc('seasons/'+m.seasonId),
+    const standalone=standaloneBattle(m);
+    const more=await Promise.all([db.doc(standalone?'warRoomContracts/'+m.warRoomContractId:'events/'+m.eventId),db.doc('seasons/'+m.seasonId),
       gr.collection('replaySources').doc(g.activeReplayStatisticsId),
       ...roster.map((p:string)=>db.doc('players/'+p))].map(ref=>tx.get(ref)));
     const [event,season,source,...players]=more.map(s=>s.data());
-    if(more.some(s=>!s.exists)||event.seasonId!==m.seasonId)throw fail();
-    const lists=[event.officialMatchIds,event.warmupMatchIds];
+    // For a standalone Battle `event` is its contract: it proves identity, not an Event lifecycle.
+    if(more.some(s=>!s.exists)||(standalone?!contractNamesBattle(r.matchId,m,event):event.seasonId!==m.seasonId))throw fail();
+    const lists=standalone?[[r.matchId]]:[event.officialMatchIds,event.warmupMatchIds];
     if(lists.every(v=>v===undefined)||lists.some(v=>v!==undefined&&(!Array.isArray(v)||
       v.some((x:any)=>!id(x))||new Set(v).size!==v.length))||
       lists.filter(v=>v?.includes(r.matchId)).length!==1||m.replacementMatchId!=null||
       !['READY','ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(m.status)||
       !['READY','ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(g.status)||
-      !['PUBLISHED','ACTIVE','COMPLETED','POSTPONED'].includes(event.status)||
+      !standalone&&!['PUBLISHED','ACTIVE','COMPLETED','POSTPONED'].includes(event.status)||
       !['UPCOMING','ACTIVE','COMPLETED','ARCHIVED'].includes(season.status)||
       m.opponentKind==='AI'||g.aiOpponent||m.activeResultDisputeId||g.activeResultDisputeId||
       source?.state!=='READY'||source.sourceHash!==g.activeReplayStatisticsId)throw fail();
@@ -98,13 +101,13 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
     bindingDigest(statistics.matchFacts)!==bindingDigest(s.matchFacts))
     throw new HttpsError('data-loss','Retained recording provenance does not match the verified artifact.');
   const source:SourceSnapshot={contract:SOCIAL_V1_CONTRACT,authorityRevision:before.token,
-    battleId:r.matchId,matchId:r.matchId,gameId:r.gameId,eventId:before.m.eventId,seasonId:before.m.seasonId,
+    battleId:r.matchId,matchId:r.matchId,gameId:r.gameId,eventId:occasionId(before.m),seasonId:before.m.seasonId,
     gameGuid:before.guid,sourceHash:sourceId,statisticsRevision:g.replayStatisticsRevision,
     artifactRefs:[{kind:'STATISTICS',digest:s.statistics.sha256,generation:String(s.statistics.generation)},
       {kind:'RECORDED_EVENTS',digest:s.recordedEvents.sha256,generation:String(s.recordedEvents.generation)},
       {kind:'ORIGINAL',digest:s.originalRecording.sha256,generation:String(s.originalRecording.generation)}],
     mappingDigest:bindingDigest(s.playerMapping),
-    eventAdmissionDigest:bindingDigest({matchId:r.matchId,event:before.event,season:before.season}),
+    eventAdmissionDigest:bindingDigest({matchId:r.matchId,event:standaloneBattle(before.m)?{occasion:occasionId(before.m)}:before.event,season:before.season}),
     outcome:official.qualification==='OFFICIAL'?{qualification:'OFFICIAL',resultRevision:official.resultRevision,
       winningPlayerIds:official.winnerPlayerIds}:{qualification:'UNRESOLVED',resultRevision:null,winningPlayerIds:null},
     roster:s.playerMapping.map((p:Bag)=>({replaySlot:p.replaySlot,playerId:p.playerId,

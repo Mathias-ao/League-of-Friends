@@ -32,7 +32,7 @@ const plainClone=v=>Array.isArray(v)?v.map(plainClone):v&&typeof v==='object'?
     Object.fromEntries(Object.entries(v).map(([k,x])=>[k,plainClone(x)])):v;
 const auth=(uid,data)=>({auth:{uid},data});
 
-async function setup({earlySecond=false,oneEvent=false}={}){
+async function setup({earlySecond=false,oneEvent=false,duelThird=false}={}){
  const initial=fixture();await initial.run();
  const base=initial.rows.get(initial.sourcePath);
  assert.equal(base.state,'READY');
@@ -61,6 +61,10 @@ async function setup({earlySecond=false,oneEvent=false}={}){
   const match={status:'COMPLETED',format:'ONE_V_ONE',opponentKind:'HUMAN',
     participants:roster,seasonId:'s',eventId:oneEvent||i<=3?'e':'f',matchNumber:0,
     scoringSnapshot:{rules:{act:'WARMUP'}},seriesRule:{maxGames:1,gamesRequiredToWin:1}};
+  // The third loss can instead be a War Room Battle: no Event, named by its contract.
+  const duel=duelThird&&i===3;
+  if(duel){Object.assign(match,{eventId:null,warRoomContractId:'DUEL_3',scoringSnapshot:{rules:{}}});
+    records.set('warRoomContracts/DUEL_3',{matchId:battleId,issuerPlayerId:'p2',opponentPlayerId:opponent});}
   const original=Buffer.from('controlled immutable native original '+battleId);
   const sourceHash=digest(original),guid='controlled-hosted-original-guid-'+battleId;
   const raw=plainClone(originalStatistics);
@@ -103,7 +107,8 @@ async function setup({earlySecond=false,oneEvent=false}={}){
       {kind:'ORIGINAL',digest:source.originalRecording.sha256,generation:String(source.originalRecording.generation)}],
       source.processorRevision]),
     publicationAtMs:sourceBoundReadyReceiptMillis(source,battleId,'g',sourceHash)};
-  const occurrenceBattle={battleId,match,event,planId:null,plan:null,
+  const occurrenceBattle={battleId,match,event:duel?null:event,planId:null,plan:null,
+    ...(duel?{contract:records.get('warRoomContracts/DUEL_3')}:{}),
     games:[{gameId:'g',game,source:sourceForOccurrence}],occurrence:null};
   const sourceBinding=occurrenceSourceBinding(occurrenceBattle);
   assert.ok(sourceBinding,'test source must satisfy actual canonical official Battle contract '+battleId);
@@ -358,7 +363,7 @@ test('SERVICE: active Season changes during cohort Battle iteration cannot repla
  }finally{f.restore();}
 });
 
-test('SERVICE: a completed standalone Formal Duel does not unorder the history around it',async()=>{
+test('SERVICE: an unproven standalone Formal Duel does not unorder unrelated history',async()=>{
  const f=await setup();
  try{
   const roster=[{playerId:'p1',team:1},{playerId:'p2',team:2}];
@@ -366,7 +371,19 @@ test('SERVICE: a completed standalone Formal Duel does not unorder the history a
   f.rows.set('matches/duel',{status:'COMPLETED',format:'ONE_V_ONE',participants:roster,seasonId:'s',eventId:null,
     warRoomContractId:'DUEL_1',scoringSnapshot:{rules:{}},canonicalResult:result});
   f.rows.set('matches/duel/games/G1',{gameNumber:1,status:'COMPLETED',players:roster,canonicalResult:result});
-  assert.equal((await f.offer()).invitation.battleId,'b3');
+  // It is an unknown defeat against p1, so that pair waits; the history against p3 is untouched.
   assert.equal((await f.offer()).invitation.battleId,'b7');
+  assert.equal((await f.offer()).offered,false);
+ }finally{f.restore();}
+});
+
+test('SERVICE: a proven War Room Battle can be the third loss and is its own single occasion',async()=>{
+ const f=await setup({duelThird:true,oneEvent:true});
+ try{
+  const first=await f.offer();
+  assert.equal(first.invitation.battleId,'b3');
+  // The Event's one question is still available: the Duel did not consume it.
+  assert.equal((await f.offer()).invitation.battleId,'b7');
+  assert.equal((await f.submit(first.invitation)).success,true);
  }finally{f.restore();}
 });

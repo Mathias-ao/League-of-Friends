@@ -1,7 +1,7 @@
 import {eventEconomyDigest,extendVerifiedStreak,proposeVerifiedDuelStreakBreak,type CompetitiveWarmupTerms,
   type ProposedEventGold,type VerifiedStreakRun} from '../engines/eventEconomy.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
-import {createOccurrenceComparator,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
+import {createOccurrenceComparator,standaloneBattle,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
 
 const formats=new Set(['ONE_V_ONE','TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR','ASYMMETRIC_TEAM']);
 const excludedStates=new Set(['PROPOSED','CANCELLED','VOID','SUPERSEDED']);
@@ -9,7 +9,7 @@ const excludedStates=new Set(['PROPOSED','CANCELLED','VOID','SUPERSEDED']);
 function eligible(battle:OccurrenceBattle){
   const match=battle.match;
   const act=match.scoringSnapshot?.rules?.act;
-  return formats.has(match.format)&&(act==='WARMUP'||act==='MAIN')&&match.opponentKind!=='AI'&&
+  return formats.has(match.format)&&(act==='WARMUP'||act==='MAIN'||standaloneBattle(match))&&match.opponentKind!=='AI'&&
     match.gameConfigSnapshot?.diplomacyEnabled!==true&&match.warmupChallenge?.mode!=='SPECIAL'&&
     !excludedStates.has(match.status)&&!match.replacementMatchId;
 }
