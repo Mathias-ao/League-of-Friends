@@ -1,8 +1,9 @@
 /** The live authorities a disclosure approval has to name, read once here so the opening readiness and
  * the summary read can never disagree. An authority that cannot be loaded is simply unavailable. */
 import {HttpsError} from 'firebase-functions/v2/https';
-import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practicalPolicy.js';
 import {loadEuTestSocialPolicy} from '../integration/euTestSocialPolicy.js';
+import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
+import {loadLivingHistoryRuntime} from '../queries/getMyLivingHistory.js';
 
 export interface LiveAuthority {names:Record<string,string>;revalidate?:(tx:any)=>Promise<void>}
 export type LoadAuthority=(db:any,env:NodeJS.ProcessEnv)=>Promise<LiveAuthority|null>;
@@ -14,16 +15,11 @@ export const loadSocialAuthority:LoadAuthority=async(db,env)=>{
   catch(error){return absent(error);}
 };
 export const loadPersonalityAuthority:LoadAuthority=async(db,env)=>{
-  try{
-    const ref=db.collection('privatePilotApprovals').doc('AOF_LIVING_HISTORY_PERSONALITY_V1');
-    const digest=(await ref.get()).data()?.configurationDigest;
-    if(typeof digest!=='string'||!digest)return null;
-    const practical=await loadPracticalPersonalityRuntime(db,env);
-    return {names:{personalityConfigurationDigest:digest,personalityRuntimeRevision:practical?.revision??'NONE'},
-      revalidate:async tx=>{await practical?.revalidate(tx);
-        if((await tx.get(ref)).data()?.configurationDigest!==digest)
-          throw new HttpsError('aborted','Personality authority changed. Retry.');}};
-  }catch(error){return absent(error);}
+  // The same loader the profile uses: flag, project, approval status, authorization and configuration.
+  try{const runtime=await loadLivingHistoryRuntime({db,env});
+    return {names:{personalityConfigurationDigest:bindingDigest(runtime.config),
+      personalityRuntimeRevision:runtime.pinned?.revision??'NONE'},revalidate:runtime.revalidate};}
+  catch(error){return absent(error);}
 };
 export const namesAuthority=(approval:any,live:LiveAuthority|null)=>
   !!live&&Object.entries(live.names).every(([key,value])=>!!value&&approval?.[key]===value);

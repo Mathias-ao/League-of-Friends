@@ -166,7 +166,7 @@ test('official manual results appear ahead of point processing, and access stays
   await assert.rejects(read(),e=>e.code==='failed-precondition');
 });
 
-test('before the Grand Opening, legacy War Room entries neither appear nor displace other activity',async()=>{
+test('legacy War Room entries neither appear nor displace other activity, before or after the opening',async()=>{
   const entry=(db,id,type,at)=>db.set('activity/'+id,{type,playerIds:['a','b'],occurredAt:Timestamp.fromMillis(at)});
   const feed=async(busy,opened=false)=>{
     const db=setup();
@@ -181,5 +181,5 @@ test('before the Grand Opening, legacy War Room entries neither appear nor displ
   const sealed=await feed(true);
   assert.equal(sealed.length,12);
   assert.deepEqual(sealed,await feed(false));
-  assert.equal((await feed(true,true)).filter(row=>row.type.startsWith('WAR_ROOM_')).length,3);
+  assert.deepEqual(await feed(true,true),sealed);
 });

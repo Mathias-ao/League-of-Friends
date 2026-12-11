@@ -16,15 +16,9 @@ test('no track, stage or peak leaves the profile read, and another Retainer\'s p
   assert.equal(own[0].relationshipRulesConfigured,false);
 });
 
-const {veiledWarRoom}=await import('../lib/domain/grandOpening.js');
+const {SEALED_WAR_ROOM}=await import('../lib/domain/grandOpening.js');
 
-test('before the opening the whole War Room block is identical for any history',()=>{
-  const rival={pairId:'a:b',rivalryScore:40,encounters:9,status:'QUALIFIED'};
-  const qualified={visible:true,status:'OPEN',openedAt:'2026-01-01T00:00:00.000Z',openedByRivalryId:'a:b',canChallenge:true,
-    qualifiedRivals:[rival],viewerRivalries:[rival],pendingIncomingChallenge:{sourceRivalryId:'a:b'}};
-  const quiet={visible:false,status:'CLOSED',openedAt:null,openedByRivalryId:null,canChallenge:false,
-    qualifiedRivals:[],viewerRivalries:[],pendingIncomingChallenge:null};
-  assert.deepEqual(veiledWarRoom(qualified,false),veiledWarRoom(quiet,false));
-  assert.deepEqual(veiledWarRoom(qualified,false),quiet);
-  assert.deepEqual(veiledWarRoom(qualified,true),qualified);
+test('the legacy War Room block carries no rivalry-derived state at all',()=>{
+  assert.deepEqual({...SEALED_WAR_ROOM},{visible:false,status:'CLOSED',openedAt:null,openedByRivalryId:null,
+    canChallenge:false,qualifiedRivals:[],viewerRivalries:[],pendingIncomingChallenge:null});
 });
