@@ -6,6 +6,8 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
 import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
+import {PlayerChronicleBook} from '../../src/ui/PlayerChronicleBook';
+import {ReputationRelief,type ReliefTrack} from '../../src/ui/ReputationRelief';
 import {RetainerGallery} from '../../src/ui/RetainerGallery';
 import type {CeremonialDisplay} from '../../src/ui/LivingWarRoom';
 import {Modal} from '../../src/ui/Primitives';
@@ -30,7 +32,7 @@ import '../../src/personal-leaf.css';
 import '../../src/statistics-experience.css';
 import '../../src/retainer.css';
 import '../../src/ruby-scrollbar.css';
-import {data,retainerByKey,visibleTo,type RevelationState,type Visible} from './model';
+import {data,retainerByKey,reputationStage,visibleTo,type RevelationState,type Visible} from './model';
 import {Provenance as ProvenanceNote} from './RevelationPanel';
 import {projectRetainerStanding} from '../../../functions/src/domain/retainerStanding';
 import './silver-march.css';
@@ -45,6 +47,37 @@ const DATES=[Date.UTC(2026,2,14),Date.UTC(2026,4,9),Date.UTC(2026,8,5),Date.UTC(
 const RECORDS:Record<string,{code:string;value:number;unit:string}[]>={A:[{code:'FASTEST_CASTLE_AGE',value:1012,unit:'seconds'},
   {code:'MOST_RELICS',value:5,unit:'relics'},{code:'LONGEST_DEFENCE',value:2710,unit:'seconds'},{code:'MOST_UNITS_TRAINED',value:412,unit:'units'}],
   B:[{code:'FASTEST_FEUDAL_AGE',value:598,unit:'seconds'}]};
+const reliefs=[['GALLANTRY','Gallantry'],['CRUELTY','Cruelty'],['CHIVALRY','Chivalry']] as const;
+type PublishedSlider={axis:string;labels:[string,string];status:string;value:number|null;maturity:string;variable?:boolean};
+
+function PublishedRetainerSummary({subject}:{subject:Extract<Visible,{revealed:true}>}){
+  const reputation=[...subject.presentationOnly,...(subject.view?.rows??[])];
+  return <section className="revealed-retainer ico-published-standing" aria-label="Published Retainer summary">
+    <section className="revealed-personality" aria-label="Personality"><h3>Personality</h3>
+      {(subject.sliders as PublishedSlider[]).map(slider=>{
+        const value=slider.status==='READY'&&typeof slider.value==='number'&&slider.value>=0&&slider.value<=100?slider.value:null;
+        return <div key={slider.axis} className="revealed-axis">
+          <div className="revealed-poles"><span>{slider.labels[0]}</span><span>{slider.labels[1]}</span></div>
+          {value===null?<div className="revealed-track empty" aria-hidden="true"/>:
+            <div className="revealed-track" role="img" aria-label={slider.labels.join(' to ')+': '+(value<40?'leans '+slider.labels[0]:value>60?'leans '+slider.labels[1]:'balanced')}>
+              <i style={{left:value+'%'}}/>
+            </div>}
+          <small>{value===null?'Developing':slider.maturity.toLowerCase().replaceAll('_',' ')+(slider.variable?' · Variable':'')}</small>
+        </div>;
+      })}
+    </section>
+    <section className="revealed-reputation" aria-label="Reputation"><h3>Reputation</h3>
+      <div className="revealed-reliefs">{reliefs.map(([kind,name])=>{
+        const stage=reputation.find(row=>row.track===kind&&row.direction===null&&row.otherPlayerId===null)?.stage??null;
+        const label=stage===null?'Unavailable':reputationStage[stage];
+        return <figure key={kind}>
+          <ReputationRelief track={kind.toLowerCase() as ReliefTrack} stage={stage} label={name+': '+label}/>
+          <figcaption><strong>{name}</strong><span>{label}</span></figcaption>
+        </figure>;
+      })}</div>
+    </section>
+  </section>;
+}
 function openingPage(name:string,seed:number){
   const answers=Object.fromEntries(firstInscriptionCatalogue().map((prompt,i)=>[prompt.id,prompt.answers[(seed+i)%prompt.answers.length].id])) as Answers;
   return {openingPassage:composeOpeningPassage(name,answers),inscribedAtMs:Date.UTC(2026,2,1)};
@@ -91,7 +124,7 @@ async function build(visible:Visible,roster:Roster,showOccupied:boolean){
       a.track===b.track&&a.direction===b.direction&&a.otherPlayerId===b.otherPlayerId;
     const extras=[...visible.presentationOnly];
     if(showOccupied&&visible.key==='D')extras.push(
-      {track:'BOND',direction:'OUTGOING',otherPlayerId:'silver-baldwin',stage:2},
+      {track:'BOND',direction:'OUTGOING',otherPlayerId:'silver-baldwin',stage:3},
       {track:'RIVALRY',direction:'INCOMING',otherPlayerId:'silver-baldwin',stage:3},
       {track:'RIVALRY',direction:'OUTGOING',otherPlayerId:'silver-baldwin',stage:3},
     );
@@ -126,9 +159,11 @@ async function build(visible:Visible,roster:Roster,showOccupied:boolean){
       eligibilityReview:'VERIFIED',canRespond:false,...fields,
     });
     const cedric=players.find(player=>player.playerId==='silver-cedric');
+    const edmund=players.find(player=>player.playerId==='silver-edmund');
     const geoffrey=players.find(player=>player.playerId==='silver-geoffrey');
     ledger.viewerChallenges=[
       ...(cedric?[makeChallenge('silver-march-cedric-invitation',cedric,viewer,{canRespond:true})]:[]),
+      ...(edmund?[makeChallenge('silver-march-edmund-invitation',edmund,viewer,{canRespond:true})]:[]),
       makeChallenge('silver-march-aldric-upcoming',viewer,players[0],{status:'ACCEPTED',respondedAt:new Date(DATES[3]).toISOString()}),
       ...(geoffrey?[makeChallenge('silver-march-geoffrey-past',geoffrey,viewer,{
         status:'COMPLETED',createdAt:new Date(DATES[1]).toISOString(),completedAt:new Date(DATES[2]).toISOString(),
@@ -186,13 +221,34 @@ function Preview(){
     setKey(found.key);
     setProfileDialog(true);
   };
-  const renderProfile=(player:PlayerRecord)=>ready?<ProfileDialogWithIdentity key={player.playerId+state}
-    snapshot={ready.snapshot} preview={false} busy={false}
-    repository={ready.repository} openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop}
-    navigate={noop} data={player.playerId===ready.snapshot.viewer?.playerId?ready.profile:{
-      player,lifetime:{competition:null},activeSeason:null,achievements:[],opponents:[],teammates:[],
-    }} summaryPlayer={player} openChronicleOnLoad={params.get('chronicle')==='1'}/>
-    :<p role="status">Preparing the fictional Retainer…</p>;
+  const renderProfile=(player:PlayerRecord)=>{
+    if(!ready)return <p role="status">Preparing the fictional Retainer…</p>;
+    const own=player.playerId===ready.snapshot.viewer?.playerId;
+    const sample=data.retainers.find(retainer=>retainer.playerId===player.playerId);
+    const subject=!own&&sample?visibleTo(sample,state):null;
+    return <div className={subject?.revealed?'ico-public-profile':undefined}>
+      <ProfileDialogWithIdentity key={player.playerId+state} snapshot={ready.snapshot} preview={false} busy={false}
+        repository={ready.repository} openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop}
+        navigate={noop} data={own?ready.profile:{
+          player,lifetime:{competition:null},activeSeason:null,
+          achievements:(subject?.achievements??[]).map((award,i)=>({...award,firstAwardedAt:new Date(DATES[i%DATES.length]).toISOString()})),
+          opponents:[],teammates:[],
+        }} summaryPlayer={player} openChronicleOnLoad={params.get('chronicle')==='1'}/>
+      {subject?.revealed&&<PublishedRetainerSummary subject={subject}/>}
+    </div>;
+  };
+  const sharedAccounts=(retainerId:string)=>{
+    if(!ready)return [];
+    if(deeds&&key==='D'&&retainerId==='silver-baldwin')return [
+      {title:'The contest was answered',text:'Duncan pressed Baldwin’s position in the first contest. Baldwin answered with deliberate counterplay in a later Battle.'},
+      {title:'The ford held',text:'Baldwin reinforced Duncan at the ford in the Silver March. Duncan later repaid the help when Baldwin’s line needed support.'},
+    ];
+    const book=chronicleOf(key,ready.profile.player.playerId,ready.profile.player.steamName);
+    const page=book.chronicle?.pages.find(entry=>entry.counterpartPlayerId===retainerId);
+    return (page?.entries??[]).filter(entry=>entry.chronologyStatus==='QUALIFIED'&&
+      ['MATERIAL AID','SUPPORT RECORDED'].includes(entry.rubric)).slice(0,6)
+      .map(entry=>({title:entry.title,text:entry.paragraphs.join(' ')}));
+  };
   const profile=ready?renderProfile(ready.profile.player):null;
   return <div className="sm-page">
     <header className="sm-banner" role="note"><strong>THE SILVER MARCH · FICTIONAL RETAINER PREVIEW</strong>
@@ -216,7 +272,9 @@ function Preview(){
         openPlayer={openProfile}/>}
       {ready&&visible.revealed&&!(params.get('profile')==='dialog'&&profileDialog)&&<WarRoomFrontPage
         key={'war'+key+roster+deeds} snapshot={ready.snapshot} repository={ready.repository}
-        ceremonial={deeds?occupied:undefined} renderProfile={renderProfile}/>}
+        ceremonial={deeds?occupied:undefined} renderProfile={renderProfile} sharedAccounts={sharedAccounts}
+        renderChronicle={onClose=><PlayerChronicleBook repository={ready.repository} snapshot={ready.snapshot}
+          sourceProfile={ready.profile} initialPagePlayerId={ready.profile.player.playerId} onClose={onClose}/>}/>}
       {profileDialog?<Modal title="Retainer profile" wide onClose={()=>setProfileDialog(false)}>{profile}</Modal>
         :!visible.revealed&&<section className="modal sm-profile" aria-label="Retainer profile">{profile}</section>}
     </main>
