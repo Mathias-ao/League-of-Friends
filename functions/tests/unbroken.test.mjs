@@ -58,3 +58,22 @@ test('the Chronicle remembrance reuses the commemoration authority, keys one ent
   const failed=await readUnbrokenRemembrance(db,'a',on,async()=>{throw Error('unreadable');});
   assert.deepEqual([failed.state,failed.remembrances],['PENDING',[]],'an unreadable campaign is Pending, not an error');
 });
+
+test('an unresolved Season makes the remembrance Pending; a read that never settles cannot hold the Chronicle',async()=>{
+  const on={AOF_UNBROKEN_V1:'v1'};
+  const settled=async()=>({commemorations:[{seasonId:'S1',active:false,commemoration:{streak:5,status:'ENDED_BY_DEFEAT'}}],unresolvedSeasonIds:[]});
+  const unresolved=async()=>({commemorations:[],unresolvedSeasonIds:['S2']});
+  assert.equal((await readUnbrokenRemembrance(db,'a',on,settled)).state,'AVAILABLE');
+  const pending=await readUnbrokenRemembrance(db,'a',on,unresolved);
+  assert.deepEqual([pending.state,pending.remembrances],['PENDING',[]],'four wins and an unplaced defeat is never silently empty');
+  const mixed=await readUnbrokenRemembrance(db,'a',on,async()=>({...(await settled()),unresolvedSeasonIds:['S2']}));
+  assert.deepEqual([mixed.state,mixed.remembrances.length],['PENDING',1],'settled Seasons stay visible beside a Pending one');
+  const started=Date.now();
+  const stuck=await readUnbrokenRemembrance(db,'a',on,()=>new Promise(()=>{}),50);
+  assert.equal(stuck.state,'PENDING');assert.ok(Date.now()-started<2000);
+});
+
+test('the real owner read lists Seasons it cannot settle, which is what keeps the remembrance honest',async()=>{
+  assert.deepEqual((await run([series,duel,battle('loss',[game('b')])])).unresolvedSeasonIds,['S1'],'PENDING_ORDER is unresolved');
+  assert.deepEqual((await run([series,duel],{order:['series','duel']})).unresolvedSeasonIds,[]);
+});
