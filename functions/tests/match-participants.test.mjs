@@ -68,18 +68,65 @@ test('the audit is default off and refuses unknown options and oversized pages',
   await assert.rejects(auditMatchParticipantIndex(db,env,{after:'../x'}),e=>e.code==='invalid-argument');
 });
 
-test('no source file writes a Match roster without maintaining its index',()=>{
+/** Every `.create/.set/.update(` call in a source text whose argument list (balanced, string-aware) carries a
+ * `participants` property but no `participantIds` one. Receiver-agnostic, so tx/transaction/batch/ref.update and
+ * merge variants are all seen. */
+function rosterWritesWithoutIndex(source){
+  const found=[];
+  for(const call of source.matchAll(/\.(?:create|set|update)\(/g)){
+    let depth=1,i=call.index+call[0].length,quote=null;
+    const start=i;
+    for(;i<source.length&&depth>0;i++){
+      const c=source[i];
+      if(quote){if(c==='\\')i++;else if(c===quote)quote=null;continue;}
+      if(c==='"'||c==="'"||c==='`')quote=c;
+      else if(c==='('||c==='{'||c==='[')depth++;
+      else if(c===')'||c==='}'||c===']')depth--;
+    }
+    const args=source.slice(start,i).replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g,'""');
+    if(/(?<![.\w])participants\s*(?=[:,}])/.test(args)&&!/participantIds\s*:/.test(args))found.push(args.slice(0,60));
+  }
+  return found;
+}
+test('the guard sees every write variant (each fixture must be flagged, the indexed forms must not)',()=>{
+  for(const variant of [
+    "tx.set(matchRef,{participants},{merge:true});",
+    "tx.create(battleRef,{participants});",
+    "batch.create(ref,{seasonId:1,participants:roster});",
+    "matchRef.update({participants:next});",
+    "match.ref.update({participants:next});",
+    "transaction.update(matchRef,{"+"x:'"+'y'.repeat(1200)+"',participants:next});",
+  ])assert.equal(rosterWritesWithoutIndex(variant).length,1,variant.slice(0,50));
+  for(const fine of [
+    "tx.create(matchRef,{participants,participantIds:participantIdsOrThrow(participants)});",
+    "tx.update(game.ref,{players:match.participants});",
+    "tx.set(ref,{label:'participants: none'});",
+  ])assert.deepEqual(rosterWritesWithoutIndex(fine),[],fine);
+});
+
+// Files that write a `participants` property to something other than a Match document, with the reason.
+const NOT_MATCH_WRITERS={
+  'commands/events/playerWarmupChallenges.ts':'warm-up challenge invitations and reservations',
+  'commands/events/mercenaryWarmups.ts':'mercenary warm-up invitations',
+};
+const WRITERS=['commands/challenges/respondToWarRoomChallenge.ts','commands/events/approveMatchPlan.ts',
+  'commands/events/createEventWarmups.ts','commands/events/adjustMainEventBattle.ts','commands/events/confirmMatchStarters.ts',
+  'services/warmupLifecycle.ts','services/formalDuel.ts'];
+
+test('no source file writes a Match roster without maintaining its index; the seven writers are the explicit set',()=>{
+  const root=new URL('../src',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1');
   const files=[];
   const walk=dir=>{for(const name of readdirSync(dir)){const path=join(dir,name);
     if(statSync(path).isDirectory())walk(path);else if(path.endsWith('.ts'))files.push(path);}};
-  walk(new URL('../src',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
+  walk(root);
   const offenders=[];
   for(const file of files){
+    const relative=file.slice(root.length+1).replaceAll('\\','/');
     const source=readFileSync(file,'utf8');
-    for(const call of source.matchAll(/(?:tx|transaction)\.(?:create|update)\((matchRef|matchDocumentRef)\s*,\s*\{([^]{0,900})/g)){
-      if(/[{,\s]participants\s*[,:]/.test(call[2])&&!/participantIds\s*:/.test(call[2]))offenders.push(file);
-    }
-    if(/transaction\.create\(matchRef,\s*matchDocument\)/.test(source)&&!/participantIds:\s*participantIdsOrThrow/.test(source))offenders.push(file);
+    if(rosterWritesWithoutIndex(source).length&&!NOT_MATCH_WRITERS[relative])offenders.push(relative);
   }
-  assert.deepEqual([...new Set(offenders)],[]);
+  assert.deepEqual(offenders,[],'a write with participants and no participantIds, outside the reviewed non-Match writers');
+  for(const writer of WRITERS)assert.match(readFileSync(join(root,writer),'utf8'),/participantIds\s*[:=]?\s*[^;\n]*participantIdsOrThrow|participantIdsOrThrow/,writer);
+  // The approved plan writer builds its Match document in a variable; the index must be in that document.
+  assert.match(readFileSync(join(root,'commands/events/approveMatchPlan.ts'),'utf8'),/participantIds:\s*participantIdsOrThrow\(proposedMatch\.participants\)/);
 });
