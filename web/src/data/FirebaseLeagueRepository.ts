@@ -258,6 +258,11 @@ export class FirebaseLeagueRepository implements LeagueRepository {
       this.functions,'getMyRetainerStanding',{timeout:125_000})({})).data;
   }
   currentAuthUid(){return this.auth.currentUser?.uid??null;}
+  async retainerSummary(playerId:string,summary:import('../domain/retainerSummary').SummaryKind){
+    await this.ready;
+    return (await httpsCallable<unknown,import('../domain/retainerSummary').RetainerSummary>(
+      this.functions,'getRetainerSummary',{timeout:125_000})({playerId,summary})).data;
+  }
   myWarRoomDuels(){return this.call<import('../domain/warRoomDuel').DuelsRead>('getMyWarRoomDuels');}
   issueWarRoomDuel(input:import('../domain/warRoomDuel').DuelIssue){
     return this.timed<{contractId:string;status:string}>('warRoomIssueDuel',input);
