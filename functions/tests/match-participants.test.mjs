@@ -68,7 +68,10 @@ test('the audit is default off and refuses unknown options and oversized pages',
   await assert.rejects(auditMatchParticipantIndex(db,env,{after:'../x'}),e=>e.code==='invalid-argument');
 });
 
-/** Every `.create/.set/.update(` call in a source text whose argument list (balanced, string-aware) carries a
+/** LIMIT: this is a guard against the direct patterns, not a proof. It does not see indirect documents
+ * (`const doc={participants}; tx.set(ref,doc)`), spread patches, `data.participants=`, or `'participants'` path
+ * strings; the seven writers and the audit, not this scan, are the completeness mechanism.
+ * Every `.create/.set/.update(` call in a source text whose argument list (balanced, string-aware) carries a
  * `participants` property but no `participantIds` one. Receiver-agnostic, so tx/transaction/batch/ref.update and
  * merge variants are all seen. */
 function rosterWritesWithoutIndex(source){
@@ -83,8 +86,10 @@ function rosterWritesWithoutIndex(source){
       else if(c==='('||c==='{'||c==='[')depth++;
       else if(c===')'||c==='}'||c===']')depth--;
     }
-    const args=source.slice(start,i).replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g,'""');
-    if(/(?<![.\w])participants\s*(?=[:,}])/.test(args)&&!/participantIds\s*:/.test(args))found.push(args.slice(0,60));
+    const raw=source.slice(start,i);
+    const quotedKey=/["'`]participants["'`]\s*:/.test(raw)&&!/participantIds\s*:/.test(raw);
+    const args=raw.replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g,'""');
+    if(quotedKey||/(?<![.\w])participants\s*(?=[:,}])/.test(args)&&!/participantIds\s*:/.test(args))found.push(raw.slice(0,60));
   }
   return found;
 }
@@ -95,6 +100,7 @@ test('the guard sees every write variant (each fixture must be flagged, the inde
     "batch.create(ref,{seasonId:1,participants:roster});",
     "matchRef.update({participants:next});",
     "match.ref.update({participants:next});",
+    "tx.update(matchRef,{'participants':next});",
     "transaction.update(matchRef,{"+"x:'"+'y'.repeat(1200)+"',participants:next});",
   ])assert.equal(rosterWritesWithoutIndex(variant).length,1,variant.slice(0,50));
   for(const fine of [
