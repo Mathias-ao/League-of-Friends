@@ -253,6 +253,25 @@ export class FirebaseLeagueRepository implements LeagueRepository {
       this.functions,'getMyRetainerStanding',{timeout:125_000})({})).data;
   }
   currentAuthUid(){return this.auth.currentUser?.uid??null;}
+  myWarRoomDuels(){return this.call<import('../domain/warRoomDuel').DuelsRead>('getMyWarRoomDuels');}
+  issueWarRoomDuel(input:import('../domain/warRoomDuel').DuelIssue){
+    return this.call<{contractId:string;status:string}>('warRoomIssueDuel',input);
+  }
+  answerWarRoomDuel(contractId:string,revision:number,answer:import('../domain/warRoomDuel').DuelAnswer){
+    return this.call<{contractId:string;status:string}>('warRoomAnswerDuel',{contractId,revision,...answer});
+  }
+  async adminGrandOpeningReadiness(){
+    await this.ready;
+    return (await httpsCallable<Record<string,never>,import('../domain/grandOpeningAdmin').OpeningReadiness>(
+      this.functions,'adminGetGrandOpeningReadiness',{timeout:545_000})({})).data;
+  }
+  async adminOpenWarRoom(readinessRevision:string,officialEventIds:string[]){
+    await this.ready;
+    return (await httpsCallable<unknown,{open:true;alreadyOpen:boolean}>(this.functions,'adminOpenWarRoom',{timeout:545_000})(
+      {confirm:'OPEN_THE_WAR_ROOM',readinessRevision,officialEventIds})).data;
+  }
+  myHighDistinctions(){return this.call<import('../domain/recognition').HighDistinctions>('getMyHighDistinctions');}
+  myUnbroken(){return this.call<import('../domain/recognition').Unbroken>('getMyUnbroken');}
   canReadMyHonoursPreview(){return privateHonoursPreviewEnabled(import.meta.env);}
   myHonoursPreview(){
     if(!this.canReadMyHonoursPreview())throw new Error('Private honours preview is disabled for this Firebase project.');
