@@ -11,9 +11,17 @@ const [approvalCollection,approvalId]=DISCLOSURE_APPROVAL_PATH.split('/');
 export type OpeningBlocker='OFFICIAL_EVENT_II_NOT_SETTLED'|'NO_QUALIFIED_SOURCE_COVERAGE'|'REVELATION_READS_DISABLED'|
   'REVELATION_READ_FAILED'|'DISCLOSURE_AUTHORITY_UNAVAILABLE'|'CHALLENGE_CAPABILITY_UNAVAILABLE';
 /** What actually reading every Retainer's history proved. Counts only. */
-export interface CoverageProbe {qualifiedGames:number;pendingGames:number;unreadableRetainers:number}
+export interface CoverageProbe {qualifiedGames:number;pendingGames:number;unreadableRetainers:number;
+  /** Qualified Games per Event, so coverage can be judged for the Events the Emperor confirms. */
+  qualifiedByEvent:Record<string,number>}
+/** Why and how slowly the probe ran: for the Emperor, never part of the reviewed revision. */
+export interface ProbeDiagnostics {retainers:number;durationMs:number;failures:Record<string,number>}
 export interface OpeningReadiness {
   revision:string;blockers:OpeningBlocker[];
+  /** The Events counted toward Event II. The model has no test marker, so the Emperor confirms them. */
+  countedEventIds:string[];
+  /** Qualified Games inside each counted Event: coverage elsewhere (e.g. a test Event) counts for nothing. */
+  eventCoverage:Array<{eventId:string;qualifiedGames:number}>;
   coverage:{settledEvents:number;battles:number;games:number;gamesWithCurrentSource:number}&CoverageProbe;
 }
 
@@ -53,11 +61,12 @@ export async function readOpeningReadiness(input:{db:any;projectId:string;challe
   const blockers:OpeningBlocker[]=[];
   if(settled.length<REQUIRED_SETTLED_EVENTS)blockers.push('OFFICIAL_EVENT_II_NOT_SETTLED');
   // A READY artifact is not coverage; only sources the current policy admits count.
-  if(!input.probe.qualifiedGames)blockers.push('NO_QUALIFIED_SOURCE_COVERAGE');
+  const eventCoverage=settled.map(([eventId])=>({eventId,qualifiedGames:input.probe.qualifiedByEvent?.[eventId]??0}));
+  if(!eventCoverage.some(row=>row.qualifiedGames>0))blockers.push('NO_QUALIFIED_SOURCE_COVERAGE');
   if(!input.revelationEnabled)blockers.push('REVELATION_READS_DISABLED');
   if(input.probe.unreadableRetainers)blockers.push('REVELATION_READ_FAILED');
   if(!disclosure)blockers.push('DISCLOSURE_AUTHORITY_UNAVAILABLE');
   if(!input.challengesAvailable)blockers.push('CHALLENGE_CAPABILITY_UNAVAILABLE');
-  return {revision:bindingDigest([settled,battles,games,disclosure?[approval.decisionRef,input.authorities.map(live=>live!.names)]:null,input.challengesAvailable,input.probe,input.revelationEnabled]),blockers,
+  return {revision:bindingDigest([settled,battles,games,disclosure?[approval.decisionRef,input.authorities.map(live=>live!.names)]:null,input.challengesAvailable,input.probe,input.revelationEnabled]),blockers,countedEventIds:settled.map(([eventId])=>eventId),eventCoverage,
     coverage:{settledEvents:settled.length,battles:battles.length,games:games.length,gamesWithCurrentSource,...input.probe}};
 }
