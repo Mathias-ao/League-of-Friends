@@ -15,9 +15,10 @@ export async function probeRevelationCoverage(input:{db:any;bucket:any;env:NodeJ
   const members=(await db.collection('players').where('membershipStatus','==','ACTIVE').get()).docs;
   const failures:Record<string,number>={};
   const failed=(reason:string)=>{failures[reason]=(failures[reason]??0)+1;};
-  const qualified=new Set<string>(),seen=new Set<string>();
+  const qualified=new Set<string>(),seen=new Set<string>(),byEvent=new Map<string,Set<string>>();
   let unreadable=0;
-  const report=()=>({qualifiedGames:qualified.size,pendingGames:seen.size-qualified.size,unreadableRetainers:unreadable,
+  const report=()=>({qualifiedGames:qualified.size,
+    qualifiedByEvent:Object.fromEntries([...byEvent].map(([eventId,games])=>[eventId,games.size])),pendingGames:seen.size-qualified.size,unreadableRetainers:unreadable,
     diagnostics:{retainers:members.length,durationMs:Date.now()-started,failures}});
   const policy=await loadEuTestSocialPolicy(db,env).catch(()=>null);
   if(!policy){unreadable=members.length;failed('SOCIAL_POLICY_UNAVAILABLE');return report();}
@@ -29,7 +30,10 @@ export async function probeRevelationCoverage(input:{db:any;bucket:any;env:NodeJ
     for(const loaded of current.loaded as any[]){
       const key=loaded.source.battleId+'/'+loaded.source.gameId;
       seen.add(key);
-      if(policy.sourceQualified(loaded.source,loaded.producerRevision,loaded.sourceAttestationRevision))qualified.add(key);
+      if(policy.sourceQualified(loaded.source,loaded.producerRevision,loaded.sourceAttestationRevision)){
+        qualified.add(key);
+        if(typeof loaded.source.eventId==='string')byEvent.set(loaded.source.eventId,(byEvent.get(loaded.source.eventId)??new Set()).add(key));
+      }
     }
   };
   const queue=members.map((member:any)=>member.id as string);

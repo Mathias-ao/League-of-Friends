@@ -413,6 +413,7 @@ test('SERVICE: the opening probe reads every active Retainer through the real co
   f.rows.set(EU_TEST_R.runtimePath,runtime);
   const attested=await probeRevelationCoverage(input);
   assert.deepEqual([attested.qualifiedGames,attested.pendingGames,attested.unreadableRetainers],[7,0,0]);
+  assert.equal(Object.values(attested.qualifiedByEvent).reduce((sum,n)=>sum+n,0),7,'coverage is attributed to Events');
   const late=await probeRevelationCoverage({...input,budgetMs:0});
   assert.deepEqual([late.unreadableRetainers,late.diagnostics.failures],[4,{TIME_BUDGET_EXHAUSTED:4}]);
  }finally{f.restore();}

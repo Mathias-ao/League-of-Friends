@@ -22,7 +22,7 @@ const ready=[['leagueState/singleton',league],['players/E',{membershipStatus:'AC
   event('e1','S0'),event('e2'),...battle('m1','e1'),...battle('m2','e2'),
   ['privatePilotApprovals/AOF_RETAINER_DISCLOSURE_V1',approval],
   ['authLinks/uid-p',{playerId:'P'}],['players/P',{membershipStatus:'ACTIVE',role:'PLAYER'}]];
-const probe=async()=>({qualifiedGames:2,pendingGames:0,unreadableRetainers:0});
+const probe=async()=>({qualifiedGames:2,pendingGames:0,unreadableRetainers:0,qualifiedByEvent:{e1:1,e2:1}});
 const context={db,env,challengesAvailable:true,authorities,probe};
 const confirm=revision=>({confirm:'OPEN_THE_WAR_ROOM',officialEventIds:['e1','e2'],readinessRevision:revision});
 
@@ -31,10 +31,11 @@ test('readiness counts settlement and sources and names each missing gate withou
   const ok=await readGrandOpeningReadiness(context,{});
   assert.deepEqual([ok.open,ok.blockers],[false,[]]);
   assert.deepEqual(ok.coverage,{settledEvents:2,battles:2,games:2,gamesWithCurrentSource:2,
-    qualifiedGames:2,pendingGames:0,unreadableRetainers:0});
+    qualifiedGames:2,pendingGames:0,unreadableRetainers:0,qualifiedByEvent:{e1:1,e2:1}});
+  assert.deepEqual(ok.eventCoverage,[{eventId:'e1',qualifiedGames:1},{eventId:'e2',qualifiedGames:1}]);
   // READY artifacts that the policy does not admit, failed reads and disabled reveal reads all block.
   assert.deepEqual((await readGrandOpeningReadiness({...context,env:{...env,AOF_RETAINER_REVELATION_V1:undefined},
-    probe:async()=>({qualifiedGames:0,pendingGames:2,unreadableRetainers:1})},{})).blockers,
+    probe:async()=>({qualifiedGames:0,pendingGames:2,unreadableRetainers:1,qualifiedByEvent:{}})},{})).blockers,
     ['NO_QUALIFIED_SOURCE_COVERAGE','REVELATION_READS_DISABLED','REVELATION_READ_FAILED']);
   assert.deepEqual([...store.keys()],before);
   // A bare, stale or unloadable authority never satisfies readiness.
@@ -89,4 +90,18 @@ test('disabled, hosted-production, non-Emperor and withdrawn-record requests are
   memoryFirestore([...ready,['leagueState/singleton',{...league,personalityRevelation:{status:'REVOKED'}}]]);
   const {revision}=await readGrandOpeningReadiness(context,{});
   await assert.rejects(openGrandWarRoom(context,actor,confirm(revision)),e=>e.code==='failed-precondition');
+});
+
+test('coverage elsewhere counts for nothing: every confirmed Event needs its own qualified sources',async()=>{
+  memoryFirestore(ready);
+  // Qualified history exists, but only in an Event that is not one of those counted.
+  const elsewhere=async()=>({qualifiedGames:5,pendingGames:0,unreadableRetainers:0,qualifiedByEvent:{test:5}});
+  const none={...context,probe:elsewhere};
+  assert.deepEqual((await readGrandOpeningReadiness(none,{})).blockers,['NO_QUALIFIED_SOURCE_COVERAGE']);
+  // One counted Event covered, the other not: readiness passes, but confirming the bare Event is refused.
+  const partial={...context,probe:async()=>({qualifiedGames:1,pendingGames:1,unreadableRetainers:0,qualifiedByEvent:{e1:1}})};
+  const shown=await readGrandOpeningReadiness(partial,{});
+  assert.deepEqual(shown.blockers,[]);
+  await assert.rejects(openGrandWarRoom(partial,{authUid:'uid-e',playerId:'E'},confirm(shown.revision)),
+    e=>e.code==='failed-precondition'&&/qualified source coverage/.test(e.message));
 });

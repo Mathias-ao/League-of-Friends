@@ -89,6 +89,10 @@ export async function openGrandWarRoom(context:Context,actor:Actor,data:any){
     if(officialEventIds.length<REQUIRED_SETTLED_EVENTS||
       officialEventIds.some((eventId:string)=>!readiness.countedEventIds.includes(eventId)))
       throw new HttpsError('failed-precondition','Confirm at least two genuine settled Events from the readiness list.');
+    // Source coverage must belong to the Events confirmed, not to any other history.
+    const covered=new Set(readiness.eventCoverage.filter(row=>row.qualifiedGames>0).map(row=>row.eventId));
+    if(officialEventIds.some((eventId:string)=>!covered.has(eventId)))
+      throw new HttpsError('failed-precondition','Every confirmed Event needs qualified source coverage.');
     const openedAt=Timestamp.now();
     const record={version:GRAND_OPENING_VERSION,status:'AUTHORIZED_OPEN',revision:1,
       authorizationRef:'grand-opening:'+readiness.revision,openedAt};
