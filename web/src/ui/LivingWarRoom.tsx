@@ -43,8 +43,8 @@ function wingOf(id:string){
 
 type PortraitBounds={x:number;y:number;width:number;bottom:number};
 
-function Connections({hall,viewerId,selectedId,rows}:{
-  hall:RefObject<HTMLDivElement|null>;viewerId:string;selectedId:string;rows:Relationship[];
+function Connections({hall,viewerId,selectedId,rows,direct}:{
+  hall:RefObject<HTMLDivElement|null>;viewerId:string;selectedId:string;rows:Relationship[];direct:boolean;
 }){
   const marker=useId();
   const [points,setPoints]=useState<{from:PortraitBounds;to:PortraitBounds;emperor:PortraitBounds|null;width:number;height:number}|null>(null);
@@ -90,6 +90,12 @@ function Connections({hall,viewerId,selectedId,rows}:{
       const x2=end.x+(aligned?side:-side)*(end.width/2+8);
       const y1=start.y+spread,y2=end.y+spread;
       const middleX=(x1+x2)/2;
+      if(direct){
+        const path=aligned
+          ? 'M'+x1+' '+y1+' Q'+(middleX+side*22)+' '+((y1+y2)/2)+' '+x2+' '+y2
+          : 'M'+x1+' '+y1+' L'+x2+' '+y2;
+        return <path key={index} d={path} className={'war-connector '+row.track.toLowerCase()} markerEnd={'url(#'+marker+index+')'}/>;
+      }
       const bridge=emperor?emperor.width/2+12:0;
       const bridgeY=emperor?emperor.bottom+18+spread*.45:0;
       const bridgeStart=emperor?emperor.x-side*bridge:0;
@@ -156,7 +162,8 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
     {others.filter(player=>wingOf(player.playerId)===side).map(player=>retainer(player))}
   </div>;
   return <>
-    <section className={'living-war-room'+(frontPage?' war-front-page':'')} aria-label="Living War Room">
+    <section className={'living-war-room'+(frontPage?' war-front-page':'')} aria-label="Living War Room"
+      data-threads-active={frontPage&&connections.length>0?'true':undefined}>
       <header className="war-cornice">
         <img src={seal} alt="" aria-hidden="true"/>
         <h1>The War Room</h1>
@@ -198,7 +205,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
         </div>
         {wing(1)}
         {selected&&connections.length>0&&<Connections key={viewerId+':'+selected.playerId+':'+emperor?.playerId}
-          hall={hall} viewerId={viewerId} selectedId={selected.playerId} rows={connections}/>}
+          hall={hall} viewerId={viewerId} selectedId={selected.playerId} rows={connections} direct={!!frontPage}/>}
       </div>
       {frontPage?frontPage.invitations:<footer className="war-foot">
         <button type="button" className="text-button" aria-haspopup="dialog"

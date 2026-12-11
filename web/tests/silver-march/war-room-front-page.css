@@ -19,6 +19,16 @@
   box-shadow:2px 0 4px #0e080d,inset 0 2px #62646c;
 }
 .war-front-page .war-retainer .portrait-alcove-inset {background:radial-gradient(ellipse at 50% 15%,#27232d,#121117 63%,#08080c)}
+.war-front-page[data-threads-active] .war-table {
+  background:radial-gradient(ellipse at 50% 7%,#3a1c26,#271622 44%,#17121b 88%);
+}
+.war-front-page[data-threads-active] :is(.war-table,.war-centre)::before,
+.war-front-page[data-threads-active] :is(.war-table,.war-centre)::after {opacity:.55}
+.war-front-page[data-threads-active] :is(.war-trophies,.war-deeds,.wr-board):not(:focus-within) {opacity:.53}
+.war-front-page[data-threads-active] .war-retainer:not([aria-pressed="true"],[data-connection-origin],:hover,:focus-visible) {
+  opacity:.34;z-index:1;
+}
+.war-front-page[data-threads-active] .war-connections {z-index:2}
 .war-front-controls {
   display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem 1rem;
   padding:.55rem clamp(.8rem,2.4vw,1.6rem);background:#131218;
