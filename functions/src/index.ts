@@ -134,6 +134,7 @@ export {getWarmupByeReviews,reviewWarmupBye} from './commands/events/reviewWarmu
 export {manageMercenaryWarmup} from './commands/events/mercenaryWarmups.js';
 export {adminGetGrandOpeningReadiness,adminOpenWarRoom} from './commands/admin/openWarRoom.js';
 export {getRetainerSummary} from './queries/getRetainerSummary.js';
-export {warRoomIssueDuel,warRoomAnswerDuel,getMyWarRoomDuels,adminInvalidateWarRoomDuel,
+export {warRoomIssueDuel,warRoomAnswerDuel,getMyWarRoomDuels,adminInvalidateWarRoomDuel,adminReviewHeldWarRoomDuel,
   settleWarRoomDuelOnMatch,settleWarRoomDuelOnGame} from './commands/challenges/formalDuel.js';
 export {getMyHighDistinctions} from './queries/getMyHighDistinctions.js';
+export {getMyUnbroken} from './queries/getMyUnbroken.js';

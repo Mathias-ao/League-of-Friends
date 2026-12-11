@@ -1,7 +1,8 @@
 import {eventEconomyDigest,extendVerifiedStreak,proposeVerifiedDuelStreakBreak,type CompetitiveWarmupTerms,
   type ProposedEventGold,type VerifiedStreakRun} from '../engines/eventEconomy.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
-import {createOccurrenceComparator,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
+import {scheduleTimestampMillis} from './socialScheduleOrder.js';
+import {createOccurrenceComparator,standaloneBattle,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
 
 const formats=new Set(['ONE_V_ONE','TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR','ASYMMETRIC_TEAM']);
 const excludedStates=new Set(['PROPOSED','CANCELLED','VOID','SUPERSEDED']);
@@ -9,7 +10,7 @@ const excludedStates=new Set(['PROPOSED','CANCELLED','VOID','SUPERSEDED']);
 function eligible(battle:OccurrenceBattle){
   const match=battle.match;
   const act=match.scoringSnapshot?.rules?.act;
-  return formats.has(match.format)&&(act==='WARMUP'||act==='MAIN')&&match.opponentKind!=='AI'&&
+  return formats.has(match.format)&&(act==='WARMUP'||act==='MAIN'||standaloneBattle(match))&&match.opponentKind!=='AI'&&
     match.gameConfigSnapshot?.diplomacyEnabled!==true&&match.warmupChallenge?.mode!=='SPECIAL'&&
     !excludedStates.has(match.status)&&!match.replacementMatchId;
 }
@@ -40,7 +41,8 @@ function qualify(battle:OccurrenceBattle){
 type QualifiedBattle=NonNullable<ReturnType<typeof qualify>>;
 export type WinningStreakHistory =
   | {playerId:string;status:'PENDING';reason:'COVERAGE'|'CHRONOLOGY'}
-  | {playerId:string;status:'VERIFIED';current:VerifiedStreakRun|null;breaks:StreakBreak[]};
+  /** `unprovenBattleIds`: played War Room Battles awaiting proof. The current run is then unknown. */
+  | {playerId:string;status:'VERIFIED';current:VerifiedStreakRun|null;breaks:StreakBreak[];unprovenBattleIds?:string[]};
 
 export interface StreakBreak {
   battleId:string;
@@ -59,7 +61,13 @@ export function evaluateCompetitiveStreakHistory(input:{
   coverage:'COMPLETE'|'PENDING';
   ordinaryWarmupTerms?:ReadonlyMap<string,CompetitiveWarmupTerms>;
 }):{coverage:'COMPLETE'|'PENDING';players:WinningStreakHistory[];proposedGold:ProposedEventGold[]}{
-  const battles=input.battles.filter(eligible);
+  // An unproven War Room Battle is left out of the chain, so one arranged later takes back no Gold. It may
+  // however have broken a run itself, so no break ending after it was arranged is claimed until it is proven.
+  // That holds before it is played too: a bounty is delayed, never paid and then withdrawn.
+  const candidates=input.battles.filter(eligible);
+  const unproven=new Set(candidates.filter(b=>standaloneBattle(b.match)&&!qualify(b)));
+  const played=[...unproven].filter(b=>b.match.status!=='READY'||b.match.canonicalResult||b.games.some(g=>g.source));
+  const battles=candidates.filter(b=>!unproven.has(b));
   const roster=new Map<string,OccurrenceBattle[]>();
   let complete=input.coverage==='COMPLETE'&&new Set(input.battles.map(b=>b.battleId)).size===input.battles.length;
   for(const battle of battles){
@@ -75,6 +83,18 @@ export function evaluateCompetitiveStreakHistory(input:{
       history.push(battle);
       roster.set(playerId,history);
     }
+  }
+  const waiting=new Map<string,string[]>();
+  for(const battle of played)for(const {playerId} of battle.match.participants??[]){
+    waiting.set(playerId,[...(waiting.get(playerId)??[]),battle.battleId]);
+    if(!roster.has(playerId))roster.set(playerId,[]);
+  }
+  const arrangedAt=new Map<string,number>();
+  for(const battle of unproven){
+    if(excludedStates.has(battle.match.status))continue;
+    const created=scheduleTimestampMillis(battle.match.createdAt)??-Infinity;
+    for(const {playerId} of battle.match.participants??[])
+      arrangedAt.set(playerId,Math.min(created,arrangedAt.get(playerId)??Infinity));
   }
   const qualified=new Map(battles.map(b=>[b.battleId,qualify(b)]));
   // A Battle can prove precedence without contributing its result to a streak.
@@ -111,6 +131,7 @@ export function evaluateCompetitiveStreakHistory(input:{
         continue;
       }
       if(!current)continue;
+      if(verifiedOccurrence(battle)!.endMs>=(arrangedAt.get(playerId)??Infinity)){current=undefined;continue;}
       breaks.push({battleId:battle.battleId,eventId:battle.match.eventId,defeatedPlayerId:playerId,winningPlayerIds:winners,run:current,breakingEvidence:occurrenceEvidence});
       const terms=input.ordinaryWarmupTerms?.get(battle.battleId);
       if(terms&&battle.match.format==='ONE_V_ONE'&&battle.match.scoringSnapshot?.rules?.act==='WARMUP'){
@@ -122,7 +143,9 @@ export function evaluateCompetitiveStreakHistory(input:{
       }
       current=undefined;
     }
-    players.push({playerId,status:'VERIFIED',current:current??null,breaks});
+    const unprovenBattleIds=waiting.get(playerId);
+    players.push({playerId,status:'VERIFIED',current:unprovenBattleIds?null:current??null,breaks,
+      ...(unprovenBattleIds?{unprovenBattleIds}:{})});
   }
   return {coverage:complete?'COMPLETE':'PENDING',players,proposedGold};
 }

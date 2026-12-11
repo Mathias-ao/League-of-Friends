@@ -1,3 +1,4 @@
+import {standaloneBattle} from '../integration/battleOccurrence.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
 import {readCurrentBattleOccurrenceInputs} from '../commands/results/battleOccurrence.js';
@@ -66,7 +67,8 @@ export async function reconcileOperationalStreakGold(){
       // Preserve a possibly eligible roster as unresolved if its evidence fails
       // qualification. FFA can contribute current precedence evidence only.
       let input:OccurrenceBattle={battleId,match,event,plan:null,planId:null,games:[]};
-      if(event&&match.status==='COMPLETED'){
+      // A War Room Battle moves streaks without an Event; with none it can pay no bounty below.
+      if((event||standaloneBattle(match))&&match.status==='COMPLETED'){
         try{
           input=await readCurrentBattleOccurrenceInputs(tx,battleId);
           input.occurrence=(await tx.get(db.doc('matches/'+battleId+'/occurrence/current'))).data()??null;
