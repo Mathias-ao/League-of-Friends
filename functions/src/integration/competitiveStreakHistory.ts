@@ -1,6 +1,7 @@
 import {eventEconomyDigest,extendVerifiedStreak,proposeVerifiedDuelStreakBreak,type CompetitiveWarmupTerms,
   type ProposedEventGold,type VerifiedStreakRun} from '../engines/eventEconomy.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
+import {scheduleTimestampMillis} from './socialScheduleOrder.js';
 import {createOccurrenceComparator,standaloneBattle,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
 
 const formats=new Set(['ONE_V_ONE','TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR','ASYMMETRIC_TEAM']);
@@ -60,8 +61,9 @@ export function evaluateCompetitiveStreakHistory(input:{
   coverage:'COMPLETE'|'PENDING';
   ordinaryWarmupTerms?:ReadonlyMap<string,CompetitiveWarmupTerms>;
 }):{coverage:'COMPLETE'|'PENDING';players:WinningStreakHistory[];proposedGold:ProposedEventGold[]}{
-  // An unproven War Room Battle never rewrites proven history: a Duel arranged or recorded later must not
-  // take back Gold already earned. It is named as unproven and joins the chain once its occurrence is proven.
+  // An unproven War Room Battle is left out of the chain, so one arranged later takes back no Gold. It may
+  // however have broken a run itself, so no break ending after it was arranged is claimed until it is proven.
+  // That holds before it is played too: a bounty is delayed, never paid and then withdrawn.
   const candidates=input.battles.filter(eligible);
   const unproven=new Set(candidates.filter(b=>standaloneBattle(b.match)&&!qualify(b)));
   const played=[...unproven].filter(b=>b.match.status!=='READY'||b.match.canonicalResult||b.games.some(g=>g.source));
@@ -86,6 +88,13 @@ export function evaluateCompetitiveStreakHistory(input:{
   for(const battle of played)for(const {playerId} of battle.match.participants??[]){
     waiting.set(playerId,[...(waiting.get(playerId)??[]),battle.battleId]);
     if(!roster.has(playerId))roster.set(playerId,[]);
+  }
+  const arrangedAt=new Map<string,number>();
+  for(const battle of unproven){
+    if(excludedStates.has(battle.match.status))continue;
+    const created=scheduleTimestampMillis(battle.match.createdAt)??-Infinity;
+    for(const {playerId} of battle.match.participants??[])
+      arrangedAt.set(playerId,Math.min(created,arrangedAt.get(playerId)??Infinity));
   }
   const qualified=new Map(battles.map(b=>[b.battleId,qualify(b)]));
   // A Battle can prove precedence without contributing its result to a streak.
@@ -122,6 +131,7 @@ export function evaluateCompetitiveStreakHistory(input:{
         continue;
       }
       if(!current)continue;
+      if(verifiedOccurrence(battle)!.endMs>=(arrangedAt.get(playerId)??Infinity)){current=undefined;continue;}
       breaks.push({battleId:battle.battleId,eventId:battle.match.eventId,defeatedPlayerId:playerId,winningPlayerIds:winners,run:current,breakingEvidence:occurrenceEvidence});
       const terms=input.ordinaryWarmupTerms?.get(battle.battleId);
       if(terms&&battle.match.format==='ONE_V_ONE'&&battle.match.scoringSnapshot?.rules?.act==='WARMUP'){
