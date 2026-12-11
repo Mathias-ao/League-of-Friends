@@ -8,8 +8,7 @@ import {useOwnerRead} from '../../src/ui/RevealedRetainer';
 import {ReputationRelief} from '../../src/ui/ReputationRelief';
 import {ImperialIconostasis} from './war-room-iconostasis';
 import {fictionalPairs,pairFor,playerName,rankPairs,RelationshipList,RelationshipRegister,RelationshipSlide,
-  type PublicPair,type SharedAccount,type Track} from './war-room-relationships';
-import './war-room-front-page.css';
+  type VisiblePair,type SharedAccount,type Track} from './war-room-relationships';
 
 const rowKey=(row:WarRoomChallenge)=>row.challengeEntryId??row.challengeId+':'+row.challengeRevision;
 const current=(row:WarRoomChallenge)=>row.historyState!=='ARCHIVED'&&
@@ -31,7 +30,7 @@ const formalDuelFee=60;
 type WindowView=
   |{type:'profile';id:string;slide:'profile'|'relationship';track?:Track}
   |{type:'challenge';id:string;record?:string}
-  |{type:'relationship';pair:PublicPair;fromRegister?:boolean}
+  |{type:'relationship';pair:VisiblePair;fromRegister?:boolean}
   |{type:'register'}
   |{type:'chronicle'};
 
@@ -152,7 +151,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
     })}
   </div>;
   const boardRows=boardView==='upcoming'?upcoming:past;
-  const showRelationship=(pair:PublicPair,fromRegister=false)=>open({type:'relationship',pair,fromRegister});
+  const showRelationship=(pair:VisiblePair,fromRegister=false)=>open({type:'relationship',pair,fromRegister});
 
   function challengeContents(target:PlayerRecord,record?:string){
     const row=rows.find(item=>rowKey(item)===record)??(!record?invitations.find(item=>includesPlayer(item,target.playerId)):undefined);

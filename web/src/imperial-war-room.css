@@ -1,4 +1,4 @@
-/* Silver March only. One carved screen, with its working surfaces cut into the same plinth. */
+/* The Imperial War Room. One carved screen, with its working surfaces cut into the same plinth. */
 .ico-room {
   --ico-black:#111016;
   --ico-stone:
@@ -27,6 +27,9 @@
 .ico-cornice::after,.ico-screen::after {
   content:"";position:absolute;inset:auto 0 0;height:9px;background:var(--ico-bevel);pointer-events:none;z-index:4;
 }
+.ico-leading-control {grid-column:1;align-self:center}
+.ico-room .ico-source-state,.ico-window .ico-source-state {font-size:.76rem;color:#c7acba}
+.ico-plinth h3 {color:#ebc0cf;font:600 .85rem Cinzel,serif;margin:.45rem 0}
 .ico-title {grid-column:2;text-align:center;padding:0 .4rem}
 .ico-title img {width:35px;height:35px;object-fit:contain;filter:grayscale(1);opacity:.73}
 .ico-title h1 {
@@ -317,7 +320,8 @@
 }
 @media(max-width:440px){
   .ico-cornice {grid-template-columns:1fr;min-height:92px;text-align:center;padding:.65rem .5rem 1rem}
-  .ico-title,.ico-gauntlets {grid-column:1}
+  .ico-title,.ico-gauntlets,.ico-leading-control {grid-column:1}
+  .ico-leading-control {order:1;justify-self:center}
   .ico-gauntlets {justify-content:center}
   .ico-gauntlet {min-width:47px;font-size:.65rem}
   .ico-cornice h1 {font-size:1.52rem}
@@ -332,3 +336,11 @@
   .ico-room button:focus-visible,.ico-window :is(button,input,select):focus-visible {outline-color:Highlight}
   .ico-thread-strand,.ico-thread-knot {stroke:LinkText}
 }
+
+.ico-window-challenge .war-room-duels form {display:grid;gap:.62rem;padding:.7rem;border:1px solid var(--frame-accent)}
+.ico-window-challenge .war-room-duels form label {display:grid;gap:.24rem;color:#ddc8d2}
+.ico-window-challenge .war-room-duels :is(input,select) {max-width:100%;min-height:41px}
+.ico-window-challenge .war-room-duels ul {padding-inline-start:1.15rem}
+.ico-window-challenge .war-room-duels li {padding:.5rem}
+.ico-window-challenge .war-room-duels .ico-invitation-paper {list-style:none;padding:1rem}
+.ico-thread[data-stage="5"] .ico-thread-strand {stroke-width:3.4;filter:drop-shadow(0 0 4px var(--thread))}

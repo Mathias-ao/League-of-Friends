@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import {Medal,ScrollText} from 'lucide-react';
 import {Player,type AchievementSummary,type LeagueRecordSummary,type LeagueRepository,type PlayerProfile} from '../domain/league';
 
@@ -19,8 +19,9 @@ function recordValue(record:LeagueRecordSummary){
 const dated=(awards:AchievementSummary[])=>[...awards].sort((a,b)=>
   (a.firstAwardedAt??'9999').localeCompare(b.firstAwardedAt??'9999')||a.awardId.localeCompare(b.awardId));
 
-export function PersonalLeaf({repository,profile,freshAwards,inscription}:{
+export function PersonalLeaf({repository,profile,freshAwards,inscription,recognition}:{
   repository:LeagueRepository;profile:PlayerProfile;freshAwards:Set<string>;
+  recognition?:ReactNode;
   inscription?:{openingPassage:string;inscribedAtMs:number}|null;
 }){
   const held=profile.lifetime?.recordsHeld??[];
@@ -85,5 +86,6 @@ export function PersonalLeaf({repository,profile,freshAwards,inscription}:{
         {error&&<p className="personal-leaf-error" role="alert">{error}</p>}
       </section>
     </div>
+    {recognition}
   </section>;
 }
