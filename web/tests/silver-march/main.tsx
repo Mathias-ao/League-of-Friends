@@ -121,7 +121,7 @@ function Preview(){
   const [state,setState]=useState<RevelationState>(params.get('state')==='post'?'post':'pre');
   const [roster,setRoster]=useState<Roster>(()=>rosterOptions.find(option=>option.toLowerCase()===params.get('roster'))??'Established');
   const [deeds,setDeeds]=useState(params.get('deeds')==='occupied');
-  const [profileDialog,setProfileDialog]=useState(false);
+  const [profileDialog,setProfileDialog]=useState(params.get('profile')==='dialog');
   const retainer=retainerByKey(key);
   const visible=useMemo(()=>visibleTo(retainer,state),[retainer,state]);
   const [ready,setReady]=useState<Awaited<ReturnType<typeof build>>|null>(null);
@@ -143,7 +143,7 @@ function Preview(){
   };
   const profile=ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false}
     repository={ready.repository} openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop}
-    navigate={noop} data={ready.profile} summaryPlayer={ready.profile.player}/>
+    navigate={noop} data={ready.profile} summaryPlayer={ready.profile.player} openChronicleOnLoad={params.get('chronicle')==='1'}/>
     :<p role="status">Preparing the fictional Retainer…</p>;
   return <div className="sm-page">
     <header className="sm-banner" role="note"><strong>THE SILVER MARCH · FICTIONAL RETAINER PREVIEW</strong>
@@ -166,7 +166,7 @@ function Preview(){
     <main className="sm-stage">
       {ready&&!visible.revealed&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
         openPlayer={openProfile}/>}
-      {ready&&visible.revealed&&<LivingWarRoom key={'war'+key} snapshot={ready.snapshot} repository={ready.repository}
+      {ready&&visible.revealed&&!(params.get('profile')==='dialog'&&profileDialog)&&<LivingWarRoom key={'war'+key} snapshot={ready.snapshot} repository={ready.repository}
         ceremonial={deeds?occupied:undefined} openMatch={noop} openPlayer={openProfile}/>}
       {profileDialog?<Modal title="Retainer profile" wide onClose={()=>setProfileDialog(false)}>{profile}</Modal>
         :<section className="modal sm-profile" aria-label="Retainer profile">{profile}</section>}
