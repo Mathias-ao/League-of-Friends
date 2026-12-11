@@ -23,3 +23,20 @@ A read may use the indexed query only when a coverage record `{version, auditRev
 
 ## Index definitions
 `where('participantIds','array-contains',id).orderBy('__name__')` is validated on the emulator for pagination and completeness. The emulator does not enforce composite indexes; whether production needs a composite beyond the automatic single-field array index is **unverified until a hosted dry run** and no `firestore.indexes.json` change is made now.
+
+## Measured: current complete collector (emulator, 11 December; `functions/tests/support/history-read-measure.mjs`)
+Real `collectMyCurrentBattleHistory`, one Game per Battle, Games without recordings (so no Storage retrieval, evidence projection or revalidation of sources is represented), Firestore emulator on one developer machine. Latency is emulator latency; hosted latency will be higher and must be re-measured at the hosted gate.
+
+| own Battles (Games) | unrelated Battles | outcome | ms | Firestore calls | docs read |
+|---|---|---|---|---|---|
+| 8 | 0 | OK | 882 | 72 | 86 |
+| 32 | 0 | OK | 2872 | 264 | 326 |
+| 64 | 0 | OK | 5728 | 522 | 646 |
+| 65 | 0 | resource-exhausted (own-Game cap, no truncation) | 4880 | 453 | 516 |
+| 32 | 200 | OK | 2993 | 270 | 726 |
+| 32 | 300 | resource-exhausted (256 league-wide cap) | 79 | 7 | 322 |
+| 64 | 1000 | resource-exhausted (256 league-wide cap) | 99 | 7 | 322 |
+| 128 | 0 | resource-exhausted | 5262 | 454 | 579 |
+| 512 | 0 | resource-exhausted | 83 | 7 | 322 |
+
+Reading: about 10 documents and 8 calls per own Battle (the Game query, Event, Season and occurrence checkpoints, then revalidation), roughly 90 ms per Battle on the emulator, linear in own Battles. Unrelated Battles add 2 documents each (the scan is repeated for revalidation) and fail outright above 256 league-wide, before any own work. Linear extrapolation to 512 own Games is about 5,100 documents and 46 s on the emulator **before** Storage downloads (one per Game), evidence projection and hosted latency; the existing 100 s per-read budget is therefore the likely binding limit for a mature career even after the caps are lifted, which supports measuring bounded reusable per-Battle summaries at the hosted gate rather than assuming the caps alone are the obstacle. The 65, 128 and 512 rows refuse explicitly; nothing is truncated.
