@@ -210,11 +210,13 @@ export function createOccurrenceComparator(all:readonly OccurrenceBattle[]){
   return ab&&ba?'CONFLICT':ab?'BEFORE':ba?'AFTER':'UNKNOWN';
  };
 }
-/** First third distinct *official* canonical 1v1 Battle loss only, never an offer.
- * Missing source/result/relative order is not evidence of a non-loss. */
+/** The third *consecutive* distinct official canonical 1v1 Battle loss to the same counterpart (design 11
+ * Q01), never an offer. A verified win against that counterpart ends a run; the next loss starts a new one,
+ * and a further loss in an uninterrupted run is not another third. Missing source/result/relative order is
+ * not evidence of a non-loss, and an unplaced win could sit inside a run, so it also keeps the claim closed. */
 export function qualifyThreeBattleLosses(battles:OccurrenceBattle[],respondentPlayerId:string){
- type Loss={battleId:string;opponentPlayerId:string;sourceBinding:string;gameKeys:string[];occurrenceDigest:string};
- const losses:Loss[]=[],possible=new Map<string,Set<string>>();
+  type Loss={battleId:string;opponentPlayerId:string;sourceBinding:string;gameKeys:string[];occurrenceDigest:string};
+ const losses:Loss[]=[],wins:Loss[]=[],possible=new Map<string,Set<string>>();
  // Caller must supply a complete authenticated current cohort. A repeated
  // Battle or GUID in respondent-relevant 1v1 evidence cannot become another
  // independent loss. Duplicates wholly outside the respondent's cohort cannot
@@ -248,11 +250,12 @@ export function qualifyThreeBattleLosses(battles:OccurrenceBattle[],respondentPl
     currentOfficialGameOutcome(needed[0].game,b.match).winnerPlayerIds:
     b.match.canonicalResult?.winningPlayerIds;
   if(!Array.isArray(winners)||winners.length!==1){uncertain();continue;}
-  // Verified non-loss does not require a historical position; it cannot be a
-  // predecessor loss regardless of when this Battle occurred.
-  if(winners[0]===respondentPlayerId)continue;
   const occ=verifiedOccurrence(b);
   if(!occ){uncertain();continue;}
+  const row={battleId:b.battleId,opponentPlayerId:opponent,sourceBinding:binding,
+    gameKeys:needed.map(g=>g.gameId+':'+g.source!.sourceHash+':'+g.source!.gameGuid),
+    occurrenceDigest:bindingDigest([occ.binding,occ.revision,occ.bounds,occ.precedes])};
+  if(winners[0]===respondentPlayerId){wins.push(row);continue;}
   if(winners[0]===opponent)losses.push({battleId:b.battleId,opponentPlayerId:opponent,
     sourceBinding:binding,gameKeys:needed.map(g=>g.gameId+':'+g.source!.sourceHash+':'+g.source!.gameGuid),
     occurrenceDigest:bindingDigest([occ.binding,occ.revision,occ.bounds,occ.precedes])});
@@ -260,33 +263,39 @@ export function qualifyThreeBattleLosses(battles:OccurrenceBattle[],respondentPl
  const results:Array<{respondentPlayerId:string;opponentPlayerId:string;anchorBattleId:string;
   witnessBattleIds:string[];qualification:'THIRD_LOSS_SOURCE_QUALIFIED';revision:string}>=[];
  for(const opponent of new Set(losses.map(l=>l.opponentPlayerId))){
-  const candidates=losses.filter(l=>l.opponentPlayerId===opponent);
-  if(candidates.length<3)continue;
-  // A third-loss anchor needs exactly two demonstrably earlier losses.
-  // Later losses need only be AFTER that anchor, not ordered relative to
-  // one another. This does not invent a total history when two later
-  // Battles overlap. Unknown possible earlier losses stay fail-closed.
-  for(const anchor of candidates){
+  const mine=losses.filter(l=>l.opponentPlayerId===opponent),contests=[...mine,...wins.filter(w=>w.opponentPlayerId===opponent)];
+  if(mine.length<3||(possible.get(opponent)?.size??0)>0)continue;
+  // An anchor is a loss that ends exactly three uninterrupted losses. Everything before it must be placed
+  // in a total order; later Battles need only be AFTER it, so overlapping later ones invent no history.
+  for(const anchor of mine){
    const before:Loss[]=[],after:Loss[]=[];
    let unresolved=false;
-   for(const other of candidates){
+   for(const other of contests){
     if(other.battleId===anchor.battleId)continue;
     const relation=compareOccurrence(other.battleId,anchor.battleId,battles);
     if(relation==='BEFORE')before.push(other);
     else if(relation==='AFTER')after.push(other);
     else unresolved=true;
    }
-   if(unresolved||before.length!==2||(possible.get(opponent)?.size??0)>0)continue;
-   const first=compareOccurrence(before[0].battleId,before[1].battleId,battles);
-   if(first!=='BEFORE'&&first!=='AFTER')continue;
-   const trio=first==='BEFORE'?[before[0],before[1],anchor]:
-     [before[1],before[0],anchor];
-   // Bind the first-three proof and the source-current *later* witnesses
-   // which certify that this is the FIRST eligible third loss.
+   if(unresolved||before.length<2)continue;
+   for(let i=0;i<before.length&&!unresolved;i++)for(let j=0;j<i;j++){
+    const order=compareOccurrence(before[i].battleId,before[j].battleId,battles);
+    if(order!=='BEFORE'&&order!=='AFTER'){unresolved=true;break;}
+   }
+   if(unresolved)continue;
+   const ordered=before.sort((a,b)=>compareOccurrence(a.battleId,b.battleId,battles)==='BEFORE'?-1:1);
+   const lost=new Set(mine.map(l=>l.battleId));
+   let run=1;
+   for(let i=ordered.length-1;i>=0&&lost.has(ordered[i].battleId);i--)run++;
+   if(run!==3)continue;
+   const trio=[...ordered.slice(-2),anchor];
+   const ending=ordered[ordered.length-3];
+   // Bind the run, the win that began it, and the Battles after it, so a later correction is noticed.
    results.push({respondentPlayerId,opponentPlayerId:opponent,anchorBattleId:anchor.battleId,
     witnessBattleIds:trio.map(l=>l.battleId),qualification:'THIRD_LOSS_SOURCE_QUALIFIED',
     revision:bindingDigest([BATTLE_OCCURRENCE_VERSION,respondentPlayerId,opponent,
       trio.map(l=>[l.battleId,l.sourceBinding,l.gameKeys,l.occurrenceDigest]),
+      ending?[ending.battleId,ending.sourceBinding,ending.occurrenceDigest]:null,
       after.map(l=>[l.battleId,l.sourceBinding,l.occurrenceDigest]).sort((a,b)=>a[0].localeCompare(b[0]))])});
   }
  }
