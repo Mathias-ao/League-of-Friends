@@ -248,3 +248,13 @@ test('review refuses an untouched Duel inside its window, and an unplayed ruling
   assert.equal(store.get('matches/'+matchId).status,'CANCELLED');
   assert.deepEqual(wallet(store),[100,0]);
 });
+
+test('an unplayed ruling releases the fee but leaves a completed Battle and its result alone',async()=>{
+  const {store,id,accepted:{matchId}}=await arranged();
+  play(store,matchId);
+  store.set('matches/'+matchId,{...store.get('matches/'+matchId),canonicalResult:{winningPlayerIds:['b'],revision:1,source:'ADMIN_RESOLVED'}});
+  const before=store.get('matches/'+matchId);
+  assert.equal((await reviewHeldDuel({db},actor('e'),ruling(id,{played:false,revision:2}))).status,'CANCELLED');
+  assert.deepEqual(store.get('matches/'+matchId),before);
+  assert.deepEqual(wallet(store),[100,0]);
+});
