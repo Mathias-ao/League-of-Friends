@@ -9,6 +9,7 @@ import {NATIVE_RECORDING_POLICY} from '../engines/nativePlayerUpload.js';
 import {PLAYER_WARMUP_MODEL,type WarmupMode,type WarmupOption} from '../engines/eventWarmupChallenge.js';
 import type {MatchParticipant} from '../domain/types.js';
 
+import {participantIdsOrThrow} from '../domain/matchParticipants.js';
 export const WARMUP_LIFECYCLE_VERSION='AOF_WARMUP_LIFECYCLE_V1';
 export interface MercenaryBattleBinding {
   mercenaryPlayerId:string; assistedPlayerId:string; formalMatchId:string; formalRevision:number; formalSourceHash:string;
@@ -34,7 +35,7 @@ export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,
   const participants=challenge?.participants??ids.map((playerId,i)=>({playerId,slot:i+1,team:i+1}));
   const aiOpponent=ai?{kind:'AI',opponentId:'AI_OPPONENT',label:'AI',difficulty:event.warmupPolicy.aiDifficulty,qualification:'CONFIGURATION_PENDING'}:null;
   const matchRef=db.collection('matches').doc(matchId);
-  tx.create(matchRef,{seasonId:event.seasonId,eventId:eventRef.id,matchNumber:0,format:challenge?.option.format??'ONE_V_ONE',status:'READY',participants,
+  tx.create(matchRef,{seasonId:event.seasonId,eventId:eventRef.id,matchNumber:0,format:challenge?.option.format??'ONE_V_ONE',status:'READY',participants,participantIds:participantIdsOrThrow(participants),
     ...(!ai?{recordingPolicy:NATIVE_RECORDING_POLICY}:{}),
     ...(challenge?{warmupChallenge:{challengeId:challenge.id,mode:challenge.mode,label:challenge.option.label,chooserPlayerId:challenge.chooserPlayerId,completionGold:challenge.completionGold}}:{}),
     warmupScoringPolicy:!ai&&event.warmupPolicy?.scoringPolicy==='AOF_BEST_WARMUP_V1'?'AOF_BEST_WARMUP_V1':null,
