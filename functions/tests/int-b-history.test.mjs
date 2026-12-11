@@ -117,6 +117,34 @@ test('private Chronicle reuses factual allowlist, rejects caller target and fenc
  const input={db:f.db,actor:f.input.actor,env,request:{},readFactual:factual};
  const read=await readMyPrivateChronicle(input);assert.equal(read.chronicle.ownerPlayerId,'p1');
  assert.ok(!JSON.stringify(read).includes('never'));assert.ok(!('outsider' in read.names));
+ assert.ok(!('unbroken' in read),'no remembrance leaf while the feature is off');
+ const remembered=await readMyPrivateChronicle({...input,readUnbroken:async()=>({state:'AVAILABLE',remembrances:[{id:'AR2_EPITHET_UNBROKEN:S1',seasonId:'S1',streak:5,status:'ENDED_BY_DEFEAT',active:false}]})});
+ assert.equal(remembered.unbroken.remembrances[0].streak,5);
  await assert.rejects(readMyPrivateChronicle({...input,request:{playerId:'p2'}}),e=>e.code==='invalid-argument');
  await assert.rejects(readMyPrivateChronicle({...input,readFactual:async owner=>{const r=await factual(owner);f.rows.get('authLinks/owner').playerId='p2';return r;}}),e=>e.code==='permission-denied');
+});
+
+test('authorization is re-checked after the optional reads: a link or membership change during the remembrance fails closed, also on the timeout path',async()=>{
+ const f=await ready();
+ const factual=async owner=>({success:true,status:'AVAILABLE',names:{[owner]:'Owner'},coverage:{},chronicle:{ownerPlayerId:owner,pages:[]}});
+ const input={db:f.db,actor:f.input.actor,env,request:{},readFactual:factual};
+ const settled=async()=>({version:'v',state:'AVAILABLE',remembrances:[]});
+ const link=f.rows.get('authLinks/owner'),player=f.rows.get('players/p1');
+ const link0=link.playerId,status0=player.membershipStatus;
+ try{
+  link.playerId='p2';
+  await assert.rejects(readMyPrivateChronicle({...input,readFactual:async o=>{link.playerId=link0;return factual(o);},
+    readUnbroken:async()=>{link.playerId='p2';return settled();}}),e=>e.code==='permission-denied','link changed while the remembrance was read');
+  link.playerId=link0;
+  await assert.rejects(readMyPrivateChronicle({...input,readUnbroken:async()=>{player.membershipStatus='SUSPENDED';return settled();}}),
+    e=>e.code==='permission-denied','membership revoked while the remembrance was read');
+  player.membershipStatus=status0;
+  // The budgeted path: the read never settles, access changes meanwhile, and the response is still refused.
+  const {readUnbrokenRemembrance}=await import('../lib/queries/getMyUnbroken.js');
+  const timers=setTimeout(()=>{player.membershipStatus='SUSPENDED';},5);
+  await assert.rejects(readMyPrivateChronicle({...input,env:{...env,AOF_UNBROKEN_V1:'v1'},
+    readUnbroken:(d,p,e)=>readUnbrokenRemembrance(d,p,e,()=>new Promise(()=>{}),40)}),e=>e.code==='permission-denied');
+  clearTimeout(timers);player.membershipStatus=status0;
+  assert.equal((await readMyPrivateChronicle({...input,readUnbroken:settled})).unbroken.state,'AVAILABLE','unchanged access still reads');
+ }finally{link.playerId=link0;player.membershipStatus=status0;}
 });

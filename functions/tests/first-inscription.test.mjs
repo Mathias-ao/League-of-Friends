@@ -154,6 +154,15 @@ test('the book lock is inert when the gate is off, locks every Chronicle read un
   assert.deepEqual(Object.keys(projected).sort(),['inscribedAtMs','openingPassage']);
   assert.ok(!JSON.stringify(projected).match(/leaning|POLE|UNSETTLED|"answers"|sourceDigest/));
   assert.equal(records.get('chronicleInscriptions/p1').status,'COMPLETED');
+  // The book lock is re-applied after the optional reads: relocking during the remembrance read yields no response.
+  const factual=async owner=>({success:true,status:'AVAILABLE',names:{[owner]:'Owner'},coverage:{},chronicle:{ownerPlayerId:owner,pages:[]}});
+  const {readMyPrivateChronicle:readBook}=await import('../lib/queries/getMyPrivateChronicle.js');
+  const gatedEnv={...env,AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_HISTORY:'battle-v1',GCLOUD_PROJECT:'demo-aof-native-player',FUNCTIONS_EMULATOR:'true'};
+  const original=records.get('chronicleInscriptions/p1');
+  await assert.rejects(readBook({db,actor,request:{},env:gatedEnv,readFactual:factual,
+    readUnbroken:async()=>{records.set('chronicleInscriptions/p1',{...original,status:'IN_PROGRESS'});return {version:'v',state:'AVAILABLE',remembrances:[]};}}),
+    e=>e.message==='FIRST_INSCRIPTION_REQUIRED');
+  records.set('chronicleInscriptions/p1',original);
 });
 
 test('the web-importable catalogue module carries no mechanical mapping and nothing in web imports the server mapping',async()=>{
