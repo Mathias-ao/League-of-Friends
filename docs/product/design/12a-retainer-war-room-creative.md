@@ -6,7 +6,7 @@
 **Functional authority:** Frozen AoF V1 Design Library.  
 **Scope:** Presentation, composition, artistic identity and player experience. Documentation only.
 
-The owner reviewed the Silver March experience and approved these refinements. Following the integrated #338–339 walkthrough, the owner accepted the functional framework but found the artistic execution insufficient. The approved **Imperial Portrait Architecture** amendment in §11 governs the next artistic execution; where composition or delivery details differ, §11 takes precedence. They supersede conflicting earlier composition proposals without changing approved gameplay mechanics, catalogues, qualification, consent, privacy or permanent revelation.
+The owner reviewed the Silver March experience and approved these refinements. Following the integrated #338–339 walkthrough, the owner accepted the functional framework but found the artistic execution insufficient. The approved **Imperial Portrait Architecture** amendment in §11 governs the next artistic execution; where composition or delivery details differ, §11 takes precedence. The 11 December owner-directed War Room redesign is consolidated in [War Room §15](12-war-room.md#15-war-room-visual-identity-and-complete-player-experience), which governs composition and interaction wherever earlier wording differs. These refinements supersede conflicting earlier composition proposals without changing approved gameplay mechanics, catalogues, qualification, consent, privacy or permanent revelation.
 
 ## 1. Shared artistic identity
 
@@ -82,11 +82,11 @@ Do not arrange Retainers according to concealed progression or competitive ranki
 
 The chamber should remain majestic and uncluttered at rest.
 
-Show all relationships authorized for the viewer when All is selected. Individual tracks can be toggled. Hover, focus or select a Retainer to emphasize their threads and fade the others. Simple curves pass behind portrait plates. Use distinct colour and line treatments, directional markers, milestone flourishes and accessible textual alternatives.
+Show the authorized league-wide network, not only the selected Retainer or the viewer's own pairs, when All is selected, subject to the public-summary boundary in War Room §15.3. Individual tracks can be toggled. Hover, focus or select a Retainer to emphasize their threads and fade the others. Simple curves pass behind portrait plates. Use distinct colour and line treatments, directional markers, milestone flourishes and accessible textual alternatives.
 
-Show only the authenticated viewer's authorized shared history. Preserve all restrictions on private testimony, third-party Relationships and secret legendary Hostility.
+Show only authorized shared history: full directional details to the concerned pair; specifically authorized summary only for third parties. Preserve all restrictions on private testimony, third-party Relationships and secret legendary Hostility.
 
-The portrait, established seals and Challenge button open separate destinations. Seals appear from level three and open directly to the Relationship slide. Other Retainers’ Relationship slides are available from the profile even before establishment. The viewer’s own portrait opens the full profile without a challenge action.
+The portrait and name open the complete floating profile, established seals at the lower-right portrait corner open its Relationship slide, and the Challenge button beneath the portrait opens the separate Challenge window. Seals appear from level three and open directly to the Relationship slide. Other Retainers’ Relationship slides are available from the profile even before establishment. The viewer’s own portrait opens the full profile without a challenge action.
 
 ## 6. Rare central recognition
 
@@ -180,7 +180,7 @@ Use available space deliberately rather than centrally stacking a small portrait
 
 ### 11.3 Revealed Retainer profile
 
-Preserve the Gallery's personal architectural identity after revelation.
+Preserve the Gallery's personal portrait interior after revelation; the surrounding War Room profile architecture inherits the viewer-relative disclosed relationship colour specified in War Room §15.3.
 
 Maintain approximately 40/60 horizontal allocation between Personality and Reputation on suitable desktop displays.
 
@@ -208,7 +208,7 @@ The composition comprises exactly three principal architectural columns:
 
 Unify the composition through shared cornices, pilasters, mouldings, portrait alcoves and architectural alignments.
 
-Carve the screen from dark, hard-edged obsidian. Use red for competition and correspondence, with a restrained ominous glow in the stone lettering. Gold belongs to honours and awards.
+Retain the existing black stone/marble and red AoF theme. Dark obsidian, restrained red lettering and gold reserved for recognition remain the artistic direction; composition and interaction precede final texture, colour and ornament refinement.
 
 #### Central axis
 
@@ -232,15 +232,15 @@ Avoid ranking-based arrangements, fictional empty Retainer frames and unnecessar
 
 The chamber remains uncluttered at rest.
 
-The iconostasis is the interface. All shows the viewer’s authorized directional relationships. Toggle Bonds, Rivalries and Hostility independently where sources permit. Hover, focus or select a Retainer to emphasize their threads. Show simultaneous connections through different colours, line styles and milestone flourishes. Keep curves simple and pass them behind portrait windows.
+The iconostasis is the interface. All shows the authorized league-wide network, including third-party connections only within the specifically approved public summary. Full directional history remains concerned-pair-only; unavailable wider projections must not be fabricated. Toggle Bonds, Rivalries and Hostility independently where sources permit. Hover, focus or select a Retainer to emphasize their threads. Show simultaneous connections through different colours, line styles and milestone flourishes. Keep curves simple and pass them behind portrait windows.
 
-Each Retainer has a portrait and name, seals for relationships from level three, and a separate Challenge button. Keep the viewer’s own profile available and omit their Challenge button. Open one generously sized floating portrait or challenge at a time. Closing returns the viewer to their position, selection and thread settings.
+Each Retainer has a portrait and name that open the full profile, seals for authorized relationships from level three at the lower-right portrait corner, and a separate Challenge button beneath the portrait. Apply red for Rivalry, black for Hostility, blue for Bond and sandstone for neutral/unestablished to portrait niche and surrounding profile architecture without recolouring the portrait artwork. Preserve simultaneous tracks; exact mixed-colour precedence remains delegated. Keep the viewer’s own profile available and omit their Challenge button. Open one generously sized floating portrait or challenge at a time. Closing returns the viewer to their position, selection and thread settings.
 
-The floating Profile and Relationship slides share the Retainer’s portrait architecture. Show the two portraits, track emblems, all four public milestones with meaning and authorized qualifying shared history. The fifth milestone appears only on actual authorized discovery. The Relationship slide remains available without an established relationship.
+The floating Profile and Relationship slides share the Retainer’s portrait architecture. Show the two portraits at the top with applicable crossed swords (Rivalry), shield (Bond) and skull (Hostility) emblems between them. Below, show three rows with all four public milestones, approved artwork, titles and descriptive meaning, including unattained milestones; stage IV appears final. Place authorized qualifying shared history beneath these rows. No hint, placeholder or fifth milestone appears before actual authorized discovery; preserve the narrower secrecy rules for legendary Hostility. The Relationship slide remains available without an established relationship.
 
-Show challenge format, terms, applicable Gold cost and history in the separate window. Issue with **Throw the Gauntlet**. Place one gauntlet for each incoming invitation on the header’s right. It selects the challenger and opens parchment correspondence for the approved response. Once answered, retain the record in the Challenge Board. A new gauntlet may land once and respects reduced motion.
+Show applicable challenge types, format, terms and Gold cost in the separate window with shared challenge history at the bottom, including in the incoming response state. Issue with **Throw the Gauntlet**. Place one gauntlet for each pending incoming invitation on the black marble header’s right, with the challenger's name beneath. It highlights the challenger and opens the dedicated floating Challenge window for the approved response. Once answered, retain the record in the Challenge Board. A new gauntlet may land once and respects reduced motion.
 
-Set the Challenge Board beneath the left wing and Forged Relationships beneath the right. Feature up to five distinct pairs with every disclosed established track. Order by their highest public milestone, then the most recent authorized meaningful development. The floating register filters by relationship type, Retainer and the viewer’s own relationships. A shared record is Pending until its approved source is available.
+Set the Challenge Board beneath the left wing and Forged Relationships beneath the right, integrated into the hall. Selecting a featured pair opens authorized progression details; Explore all relationships opens the floating register. Feature up to five distinct pairs with every disclosed established track. Order by their highest public milestone, then the most recent authorized meaningful development. The floating register filters by relationship type, Retainer and the viewer’s own relationships. A shared record is Pending until its approved source is available.
 
 Preserve all authorization, privacy, consent and revelation requirements.
 
@@ -251,7 +251,7 @@ Stage A — Architectural composition:
 - Establish hierarchy, proportions, spacing and continuous architectural structure.
 - Demonstrate small, established and expanded rosters.
 - Demonstrate quiet and occupied ceremonial states.
-- Demonstrate the authorized thread network, profile and Relationship slides, incoming parchment invitations, Challenge Board and Forged Relationships.
+- Demonstrate the authorized all-pair network, simultaneous tracks, profile and Relationship slides, multiple incoming gauntlets and separate Challenge window, Challenge Board and Forged Relationships in new, developing and mature league states.
 - Reuse existing AoF artwork and neutral placeholders where necessary.
 
 Obtain owner experience approval of the rendered composition before substantial new artwork production.
