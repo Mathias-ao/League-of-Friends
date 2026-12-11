@@ -327,8 +327,9 @@ export async function reviewHeldDuel(context:{db:any},actor:DuelActor,data:any){
     if(data.played)record(tx,context,next(contract,{playReviewed:true,status:'IN_PLAY'},now),contractId,'PLAY_CONFIRMED',actor.playerId,now);
     else{
       release(tx,context,contract,wallet,now);unlock(tx,context,contract);
-      // The Battle goes with it, so it cannot later be played or hold back anyone's history.
-      tx.update(matchRef,{status:'CANCELLED',updatedAt:now});
+      // The Battle goes with it, so it cannot later be played or hold back anyone's history. A completed
+      // Battle keeps its official result and what that result already did.
+      if(match.status!=='COMPLETED')tx.update(matchRef,{status:'CANCELLED',updatedAt:now});
       record(tx,context,next(contract,{status:'CANCELLED',reservation:'RELEASED'},now),contractId,'REVIEWED_UNPLAYED',actor.playerId,now);
     }
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'REVIEW_HELD_FORMAL_DUEL',
