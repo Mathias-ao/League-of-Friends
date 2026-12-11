@@ -132,3 +132,5 @@ export {getBattleReckoning,submitBattleReckoning,requestBattleReckoningReview,re
 export {reconcileEventGoldOnReckoning,reconcileEventGoldOnBye} from './triggers/seasonPoints.js';
 export {getWarmupByeReviews,reviewWarmupBye} from './commands/events/reviewWarmupBye.js';
 export {manageMercenaryWarmup} from './commands/events/mercenaryWarmups.js';
+export {adminGetGrandOpeningReadiness,adminOpenWarRoom} from './commands/admin/openWarRoom.js';
+export {getRetainerSummary} from './queries/getRetainerSummary.js';

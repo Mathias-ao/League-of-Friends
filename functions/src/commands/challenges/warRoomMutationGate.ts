@@ -15,3 +15,8 @@ export function assertWarRoomMutationsApproved(): void {
     "War Room invitations and responses are paused pending verified Relationship eligibility and historical correction support.",
   );
 }
+
+/** Readiness reads this; it becomes true only when the guard above is genuinely replaced. */
+export function warRoomMutationsApproved(): boolean {
+  try { assertWarRoomMutationsApproved(); return true; } catch { return false; }
+}
