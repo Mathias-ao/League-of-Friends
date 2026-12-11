@@ -317,6 +317,8 @@ export interface LeagueRepository {
   myLivingHistory?():Promise<import('./livingHistory').LivingHistory>;
   selectEarnedIdentity?(identityId:string):Promise<import('./livingHistory').LivingHistory>;
   myRetainerStanding?():Promise<import('./retainerStanding').RetainerStanding>;
+  /** One allowlisted summary of another Retainer, under the disclosure approval (default off). */
+  retainerSummary?(playerId:string,summary:import('./retainerSummary').SummaryKind):Promise<import('./retainerSummary').RetainerSummary>;
   /** Formal Duels (default off). Every state, fee and turn is the server's; the client only asks and answers. */
   myWarRoomDuels?():Promise<import('./warRoomDuel').DuelsRead>;
   issueWarRoomDuel?(input:import('./warRoomDuel').DuelIssue):Promise<{contractId:string;status:string}>;
