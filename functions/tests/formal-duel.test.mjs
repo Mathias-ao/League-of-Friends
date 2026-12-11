@@ -258,3 +258,15 @@ test('an unplayed ruling releases the fee but leaves a completed Battle and its 
   assert.deepEqual(store.get('matches/'+matchId),before);
   assert.deepEqual(wallet(store),[100,0]);
 });
+
+test('a Duel says whether anyone independent of its Retainers could review it; a party never can',async()=>{
+  const {store,id}=await arranged();
+  const seen=async who=>(await readMyFormalDuels({db},actor(who))).duels.find(d=>d.contractId===id).independentReviewer;
+  assert.equal(await seen('a'),true,'the uninvolved administrator can');
+  // The only administrator becomes the opponent: nobody else may judge, and the Duel reports that.
+  store.set('players/b',{...store.get('players/b'),role:'ADMIN'});
+  store.set('players/e',{...store.get('players/e'),role:'PLAYER'});
+  assert.equal(await seen('a'),false);
+  await assert.rejects(reviewHeldDuel({db},actor('b'),ruling(id,{played:true,revision:2})),e=>e.code==='permission-denied');
+  await assert.rejects(invalidateFormalDuel({db},actor('b'),ruling(id)),e=>e.code==='permission-denied');
+});
