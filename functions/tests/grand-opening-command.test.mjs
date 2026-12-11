@@ -24,7 +24,7 @@ const ready=[['leagueState/singleton',league],['players/E',{membershipStatus:'AC
   ['authLinks/uid-p',{playerId:'P'}],['players/P',{membershipStatus:'ACTIVE',role:'PLAYER'}]];
 const probe=async()=>({qualifiedGames:2,pendingGames:0,unreadableRetainers:0});
 const context={db,env,challengesAvailable:true,authorities,probe};
-const confirm=revision=>({confirm:'OPEN_THE_WAR_ROOM',readinessRevision:revision});
+const confirm=revision=>({confirm:'OPEN_THE_WAR_ROOM',officialEventIds:['e1','e2'],readinessRevision:revision});
 
 test('readiness counts settlement and sources and names each missing gate without opening anything',async()=>{
   const store=memoryFirestore(ready),before=[...store.keys()];
@@ -57,6 +57,11 @@ test('only a current, unblocked, explicitly confirmed readiness opens, once and 
   await assert.rejects(openGrandWarRoom({db,env,authorities,probe},actor,confirm((await readGrandOpeningReadiness({db,env,authorities,probe},{})).revision)),
     e=>e.code==='failed-precondition');
   assert.equal(store.get('leagueState/singleton').personalityRevelation,undefined);
+  // A test Event is left out by not naming it; fewer than two genuine ones, or an uncounted id, refuses.
+  assert.deepEqual((await readGrandOpeningReadiness(context,{})).countedEventIds,['e1','e2']);
+  for(const officialEventIds of [['e1'],['e1','other']])
+    await assert.rejects(openGrandWarRoom(context,actor,{...confirm(revision),officialEventIds}),
+      e=>e.code==='failed-precondition');
   const first=await openGrandWarRoom(context,actor,confirm(revision));
   const record=store.get('leagueState/singleton').personalityRevelation;
   assert.equal(grandOpening(record).open,true);
