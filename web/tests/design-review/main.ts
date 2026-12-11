@@ -7,7 +7,7 @@ const scenarios:Record<string,{path:string;guide:string}>={
   quiet:{path:silverMarch('retainer=A&state=post&roster=small&deeds=quiet'),guide:'Enter the War Room if the Grand Opening appears. The small chamber uses pending trophy and deed states.'},
   occupied:{path:silverMarch('retainer=A&state=post&roster=established&deeds=occupied'),guide:'Enter the War Room if prompted. The trophy holders and deed in this case are fictional.'},
   expanded:{path:silverMarch('retainer=A&state=post&roster=expanded&deeds=occupied'),guide:'Compare the expanded wings and their stable portrait positions.'},
-  relationship:{path:silverMarch('retainer=D&state=post&roster=established&deeds=occupied'),guide:'Enter the War Room if prompted, then select Baldwin. Switch to Phone to try the parchment drawer.'},
+  relationship:{path:silverMarch('retainer=D&state=post&roster=established&deeds=occupied'),guide:'Select Baldwin for the floating profile and relationship threads. Open Cedric’s invitation from Your invitations, or switch the Challenge Board between Upcoming and Past.'},
   'chronicle-new':{path:silverMarch('retainer=H&state=pre&chronicle=1'),guide:'Hugh’s Personal Leaf shows the new Retainer’s opening inscription.'},
   'chronicle-developing':{path:silverMarch('retainer=B&state=pre&chronicle=1'),guide:'Use the bookmarks to inspect Baldwin’s emerging Battle history.'},
   'chronicle-mature':{path:silverMarch('retainer=A&state=pre&chronicle=1'),guide:'Use the bookmarks to compare Aldric’s Personal Leaf, chronicle accounts and relationships across the book.'},
@@ -22,7 +22,7 @@ const standalone=document.querySelector<HTMLAnchorElement>('#open-scenario')!;
 const guide=document.querySelector<HTMLParagraphElement>('#scenario-guide')!;
 const incoming=new URLSearchParams(location.search);
 const requested=incoming.get('scenario');
-scenario.value=requested&&Object.hasOwn(scenarios,requested)?requested:'gallery';
+scenario.value=requested&&Object.hasOwn(scenarios,requested)?requested:'relationship';
 viewport.value=incoming.get('view')==='phone'?'phone':'desktop';
 
 function update(){

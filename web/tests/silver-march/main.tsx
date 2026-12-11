@@ -7,13 +7,13 @@ import {createRoot} from 'react-dom/client';
 import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
 import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
 import {RetainerGallery} from '../../src/ui/RetainerGallery';
-import {LivingWarRoom,type CeremonialDisplay} from '../../src/ui/LivingWarRoom';
+import type {CeremonialDisplay} from '../../src/ui/LivingWarRoom';
 import {Modal} from '../../src/ui/Primitives';
 import '../../src/war-room.css';
 import type {LeagueRepository} from '../../src/domain/league';
 import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
 import type {LivingHistory} from '../../src/domain/livingHistory';
-import {closedWarRoom} from '../../src/domain/warRoom';
+import {closedWarRoom,mayAnswerWarChallenge,type WarRoomChallenge} from '../../src/domain/warRoom';
 import '@fontsource/cinzel/500';
 import '@fontsource/cinzel/600';
 import '@fontsource/inter/400.css';
@@ -34,6 +34,7 @@ import {data,retainerByKey,visibleTo,type RevelationState,type Visible} from './
 import {Provenance as ProvenanceNote} from './RevelationPanel';
 import {projectRetainerStanding} from '../../../functions/src/domain/retainerStanding';
 import './silver-march.css';
+import {WarRoomFrontPage} from './war-room-front-page';
 import {composeOpeningPassage,firstInscriptionCatalogue,type Answers} from '../../../functions/src/engines/firstInscriptionCatalogue';
 import type {PlayerChronicleResponse} from '../../src/domain/league';
 
@@ -109,25 +110,45 @@ async function build(visible:Visible,roster:Roster,showOccupied:boolean){
     myLivingHistory:async()=>history(),
     selectEarnedIdentity:async(id:string)=>{if(visible.identities.some(i=>i.id===id))selected=id;return history();},
     myRetainerStanding:async()=>standing()});
-  // An isolated presentation witness for a separately authorized pair. All writes stay in this visit.
+  // Independent fictional issue, response and history witnesses. All writes stay in this visit.
   const opponent=showOccupied&&visible.key==='D'?players.find(player=>player.playerId==='silver-baldwin'):undefined;
   if(opponent&&mine.season){
     const ledger=closedWarRoom(viewer.playerId,{seasonId:mine.season.seasonId,name:mine.season.name});
     ledger.status='OPEN';
-    ledger.qualification={status:'VERIFIED',canIssueChallenges:true,canRespond:false};
+    ledger.qualification={status:'VERIFIED',canIssueChallenges:true,canRespond:true};
     ledger.viewer.canChallenge=true;
     ledger.viewer.qualifiedRivals=[opponent];
+    const makeChallenge=(id:string,challenger:PlayerRecord,challenged:PlayerRecord,
+      fields:Partial<WarRoomChallenge>={}):WarRoomChallenge=>({
+      challengeId:id,challengeRevision:1,pairId:[challenger.playerId,challenged.playerId].sort().join('-'),
+      challenger,challenged,status:'PENDING',matchId:null,winners:[],
+      createdAt:new Date(DATES[3]).toISOString(),respondedAt:null,completedAt:null,
+      eligibilityReview:'VERIFIED',canRespond:false,...fields,
+    });
+    const cedric=players.find(player=>player.playerId==='silver-cedric');
+    const geoffrey=players.find(player=>player.playerId==='silver-geoffrey');
+    ledger.viewerChallenges=[
+      ...(cedric?[makeChallenge('silver-march-cedric-invitation',cedric,viewer,{canRespond:true})]:[]),
+      makeChallenge('silver-march-aldric-upcoming',viewer,players[0],{status:'ACCEPTED',respondedAt:new Date(DATES[3]).toISOString()}),
+      ...(geoffrey?[makeChallenge('silver-march-geoffrey-past',geoffrey,viewer,{
+        status:'COMPLETED',createdAt:new Date(DATES[1]).toISOString(),completedAt:new Date(DATES[2]).toISOString(),
+      })]:[]),
+    ];
     Object.assign(repository,{
       warRoom:async()=>structuredClone(ledger),
       createWarRoomChallenge:async(id:string)=>{
         if(id!==opponent.playerId||!ledger.viewer.canChallenge)throw new Error('No current fictional invitation is available.');
         ledger.viewer.canChallenge=false;
         ledger.viewer.qualifiedRivals=[];
-        ledger.viewerChallenges=[{
-          challengeId:'silver-march-duncan-baldwin',challengeRevision:1,pairId:'silver-baldwin-silver-duncan',
-          challenger:viewer,challenged:opponent,status:'PENDING',matchId:null,winners:[],
-          createdAt:new Date().toISOString(),respondedAt:null,completedAt:null,eligibilityReview:'VERIFIED',canRespond:false,
-        }];
+        ledger.viewerChallenges.unshift(makeChallenge('silver-march-duncan-baldwin',viewer,opponent,
+          {createdAt:new Date().toISOString()}));
+      },
+      respondWarRoomChallenge:async(id:string,response:'ACCEPT'|'DECLINE')=>{
+        const row=ledger.viewerChallenges.find(challenge=>challenge.challengeId===id);
+        if(!row||!mayAnswerWarChallenge(ledger,row))throw new Error('No current fictional reply is available.');
+        row.status=response==='ACCEPT'?'ACCEPTED':'DECLINED';
+        row.respondedAt=new Date().toISOString();
+        row.canRespond=false;
       },
     });
   }
@@ -165,10 +186,14 @@ function Preview(){
     setKey(found.key);
     setProfileDialog(true);
   };
-  const profile=ready?<ProfileDialogWithIdentity key={key+state} snapshot={ready.snapshot} preview={false} busy={false}
+  const renderProfile=(player:PlayerRecord)=>ready?<ProfileDialogWithIdentity key={player.playerId+state}
+    snapshot={ready.snapshot} preview={false} busy={false}
     repository={ready.repository} openEvent={noop} openMatch={noop} openPlayer={noop} act={async()=>false} enter={noop}
-    navigate={noop} data={ready.profile} summaryPlayer={ready.profile.player} openChronicleOnLoad={params.get('chronicle')==='1'}/>
+    navigate={noop} data={player.playerId===ready.snapshot.viewer?.playerId?ready.profile:{
+      player,lifetime:{competition:null},activeSeason:null,achievements:[],opponents:[],teammates:[],
+    }} summaryPlayer={player} openChronicleOnLoad={params.get('chronicle')==='1'}/>
     :<p role="status">Preparing the fictional Retainer…</p>;
+  const profile=ready?renderProfile(ready.profile.player):null;
   return <div className="sm-page">
     <header className="sm-banner" role="note"><strong>THE SILVER MARCH · FICTIONAL RETAINER PREVIEW</strong>
       <span>Local witness only. Fictional league, no friends, no hosted service, no deployment or runtime activation. Not owner experience acceptance.</span></header>
@@ -186,14 +211,14 @@ function Preview(){
       </div>}
     </nav>
     <ProvenanceNote visible={visible} state={state}/>
-    {visible.revealed&&deeds&&key==='D'&&<p className="sm-provenance">Fictional relationship and challenge witness: Duncan and Baldwin. An invitation stays in this preview.</p>}
     <main className="sm-stage">
       {ready&&!visible.revealed&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
         openPlayer={openProfile}/>}
-      {ready&&visible.revealed&&!(params.get('profile')==='dialog'&&profileDialog)&&<LivingWarRoom key={'war'+key} snapshot={ready.snapshot} repository={ready.repository}
-        ceremonial={deeds?occupied:undefined} openMatch={noop} openPlayer={openProfile}/>}
+      {ready&&visible.revealed&&!(params.get('profile')==='dialog'&&profileDialog)&&<WarRoomFrontPage
+        key={'war'+key+roster+deeds} snapshot={ready.snapshot} repository={ready.repository}
+        ceremonial={deeds?occupied:undefined} renderProfile={renderProfile}/>}
       {profileDialog?<Modal title="Retainer profile" wide onClose={()=>setProfileDialog(false)}>{profile}</Modal>
-        :<section className="modal sm-profile" aria-label="Retainer profile">{profile}</section>}
+        :!visible.revealed&&<section className="modal sm-profile" aria-label="Retainer profile">{profile}</section>}
     </main>
   </div>;
 }

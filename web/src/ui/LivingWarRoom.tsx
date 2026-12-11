@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState,type RefObject} from 'react';
+import {useEffect,useId,useRef,useState,type ReactNode,type RefObject} from 'react';
 import {ArrowDown,ArrowDownLeft,ArrowRight,ArrowUpRight,Castle,Swords,Trophy,X} from 'lucide-react';
 import {Player,type LeagueRepository,type LeagueSnapshot,type PlayerRecord} from '../domain/league';
 import {relationshipStages,trackTitle,type RetainerStanding} from '../domain/retainerStanding';
@@ -14,8 +14,19 @@ const seenKey=(id:string)=>'aof-grand-opening-seen:'+id;
 // Whether the ceremony has been watched is a per-browser convenience, never authority.
 const seen=(id:string)=>{try{return localStorage.getItem(seenKey(id))==='1';}catch{return false;}};
 const trophyNames=['Fast Castle','Wonder'] as const;
+const threadTracks=['RIVALRY','BOND'] as const;
 
 type Relationship=RetainerStanding['relationships'][number];
+
+/** Optional composition used only by the isolated design review. */
+export interface WarRoomFrontPage {
+  startInRoom:boolean;
+  board:ReactNode;
+  invitations:ReactNode;
+  invitationLink:ReactNode;
+  showBoard:()=>void;
+  renderPlayer:(player:PlayerRecord)=>ReactNode;
+}
 
 /** Optional display content has no effect on access, selection, or eligibility. */
 export type CeremonialDisplay={
@@ -101,15 +112,17 @@ function Connections({hall,viewerId,selectedId,rows}:{
 }
 
 /** Relationships shown here come from the same owner-bound read as the accepted chamber. */
-export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremonial}:{
+export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremonial,frontPage}:{
   snapshot:LeagueSnapshot;repository:LeagueRepository;openPlayer:(id:string)=>void;openMatch:(id:string)=>void;
   ceremonial?:CeremonialDisplay;
+  frontPage?:WarRoomFrontPage;
 }){
   const viewerId=snapshot.viewer!.playerId;
   const standing=useOwnerRead<RetainerStanding>(repository,viewerId,repository.myRetainerStanding?.bind(repository));
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [ledger,setLedger]=useState<{counterpart?:ChallengeCounterpart}|null>(null);
-  const [ceremony,setCeremony]=useState(()=>!seen(viewerId));
+  const [ceremony,setCeremony]=useState(()=>!frontPage?.startInRoom&&!seen(viewerId));
+  const [threads,setThreads]=useState<ReadonlySet<Relationship['track']>>(()=>new Set(threadTracks));
   const hall=useRef<HTMLDivElement>(null);
   const panelTitle=useRef<HTMLHeadingElement>(null);
   const selectedButton=useRef<HTMLButtonElement|null>(null);
@@ -119,7 +132,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
     .sort((a,b)=>nameOf(a).localeCompare(nameOf(b))||a.playerId.localeCompare(b.playerId));
   const selected=snapshot.players.find(player=>player.playerId===selectedId);
   const rows=standing.value?.relationships.filter(row=>row.otherPlayerId===selectedId)??[];
-  const connections=rows.filter(row=>row.state==='ESTABLISHED');
+  const connections=rows.filter(row=>row.state==='ESTABLISHED'&&(!frontPage||threads.has(row.track)));
   const close=()=>{setCeremony(false);try{localStorage.setItem(seenKey(viewerId),'1');}catch{/* revisitable anyway */}};
   const dismiss=()=>{setSelectedId(null);selectedButton.current?.focus();};
   useEffect(()=>{if(selectedId)panelTitle.current?.focus({preventScroll:true});},[selectedId]);
@@ -143,13 +156,25 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
     {others.filter(player=>wingOf(player.playerId)===side).map(player=>retainer(player))}
   </div>;
   return <>
-    <section className="living-war-room" aria-label="Living War Room">
+    <section className={'living-war-room'+(frontPage?' war-front-page':'')} aria-label="Living War Room">
       <header className="war-cornice">
         <img src={seal} alt="" aria-hidden="true"/>
         <h1>The War Room</h1>
         <p id={panelId+'-guide'} className="war-guide">Select a Retainer to read your relationship and see available challenges.</p>
         <button type="button" className="text-button" onClick={()=>setCeremony(true)}>Revisit the Grand Opening</button>
       </header>
+      {frontPage&&<div className="war-front-controls">
+        <div className="war-thread-filters" role="group" aria-label="Relationship threads">
+          <span>Threads</span>
+          {threadTracks.map(track=><button type="button" key={track} data-track={track.toLowerCase()}
+            aria-pressed={threads.has(track)} onClick={()=>setThreads(active=>{
+              const next=new Set(active);
+              if(next.has(track))next.delete(track);else next.add(track);
+              return next;
+            })}>{trackTitle[track]}</button>)}
+        </div>
+        {frontPage.invitationLink}
+      </div>}
       <div className="war-table" ref={hall} role="group" aria-label="Retainer portraits" aria-describedby={panelId+'-guide'}>
         {wing(0)}
         <div className="war-centre">
@@ -164,6 +189,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
                 :<small>Awaiting a verified holder</small>}
             </div>;
           })}</div>
+          {frontPage?.board}
           <section className="war-deeds" aria-labelledby={panelId+'-deeds'}>
             <h2 id={panelId+'-deeds'}>Deeds of Renown</h2>
             {ceremonial?.deed?<div className="war-deed"><strong>{ceremonial.deed.title}</strong><p>{ceremonial.deed.description}</p></div>
@@ -174,16 +200,18 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
         {selected&&connections.length>0&&<Connections key={viewerId+':'+selected.playerId+':'+emperor?.playerId}
           hall={hall} viewerId={viewerId} selectedId={selected.playerId} rows={connections}/>}
       </div>
-      <footer className="war-foot">
+      {frontPage?frontPage.invitations:<footer className="war-foot">
         <button type="button" className="text-button" aria-haspopup="dialog"
           onClick={showLedger}>Challenge ledger<ArrowDown size={14}/></button>
-      </footer>
+      </footer>}
       {selected&&<aside id={panelId} className="war-parchment" aria-labelledby={panelId+'-name'}
+        role={frontPage?'dialog':undefined}
         data-side={selected!==emperor&&wingOf(selected.playerId)===1?'left':'right'}
         onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();dismiss();}}}>
-        <header><div><h2 id={panelId+'-name'} tabIndex={-1} ref={panelTitle}>{nameOf(selected)}</h2>
+        <header>{frontPage&&<RetainerPortrait player={selected}/>}
+          <div><h2 id={panelId+'-name'} tabIndex={-1} ref={panelTitle}>{nameOf(selected)}</h2>
           {selected.playerId!==viewerId&&<p>Your relationship</p>}</div>
-          <button type="button" className="war-parchment-close" aria-label="Close shared history" onClick={dismiss}><X size={20}/></button></header>
+          <button type="button" className="war-parchment-close" aria-label={frontPage?'Close player window':'Close shared history'} onClick={dismiss}><X size={20}/></button></header>
         {selected.playerId===viewerId?<p>This is you.</p>
           :!standing.value?<Unread {...standing} label="your shared history"/>
           :!rows.length?<p>{standing.value.complete?'No rivalry or bond is yet established between you.':'Developing.'}</p>
@@ -194,13 +222,13 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
               <dd>{standingText(row,relationshipStages[row.track])}</dd>
             </div>;
           })}</dl>}
-        <footer>
+        {frontPage?frontPage.renderPlayer(selected):<footer>
           {selected.playerId!==viewerId&&<button type="button" className="war-pair-action" aria-haspopup="dialog"
             onClick={()=>setLedger({counterpart:{playerId:selected.playerId,name:nameOf(selected)}})}>
             <Swords size={16} aria-hidden="true"/>View challenges<ArrowRight size={15} aria-hidden="true"/>
           </button>}
           <button type="button" className="text-button" onClick={()=>openPlayer(selected.playerId)}>Open record</button>
-        </footer>
+        </footer>}
       </aside>}
     </section>
     {ledger&&<Modal title={ledger.counterpart?'Challenges with '+ledger.counterpart.name:'Challenge ledger'}
@@ -211,6 +239,6 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
       </div>
     </Modal>}
     {ceremony&&<GrandOpening repository={repository} ownerId={viewerId} players={snapshot.players} standing={standing} onClose={close}
-      onChallenges={()=>{close();showLedger();}}/>}
+      onChallenges={()=>{close();if(frontPage)requestAnimationFrame(frontPage.showBoard);else showLedger();}}/>}
   </>;
 }
