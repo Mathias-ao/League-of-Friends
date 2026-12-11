@@ -12,3 +12,6 @@
 .personal-leaf-ledger button:focus-visible{outline:2px solid #7a2b22;outline-offset:2px}
 .personal-leaf-error{margin:.4rem 0 0;color:#8a1f17;font:.88rem/1.5 var(--chronicle-book-hand)}
 .chronicle-selected-records .personal-leaf-ledger li span{color:var(--chronicle-ink);font:.9rem/1.4 var(--chronicle-book-hand);white-space:normal}
+
+.personal-leaf-remembrance{margin-top:1.55rem}
+.personal-leaf-remembrance .chronicle-reserved-copy{margin:.65rem 0 0}
