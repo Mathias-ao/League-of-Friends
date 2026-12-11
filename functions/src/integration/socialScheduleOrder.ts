@@ -1,6 +1,6 @@
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import type {HistoricalChapter} from '../engines/socialV1History/history.js';
-import {compareOccurrence,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
+import {compareOccurrence,occasionId,standaloneBattle,verifiedOccurrence,type OccurrenceBattle} from './battleOccurrence.js';
 
 type Bag=Record<string,any>;
 export const SOCIAL_SCHEDULE_ORDER_VERSION='AOF_SOCIAL_SCHEDULE_ORDER_1';
@@ -47,7 +47,7 @@ export function deriveSocialScheduleOrders(battles:ScheduleBattle[]):SocialSched
    eventSchedulePeers:start===null?[]:[...starts.get(start)!].sort()};
   return b.games.map(g=>{
    const revision=bindingDigest([evidence,b.battleId,g.gameId]),reasons=[...new Set(issues)].sort();
-   return {version:SOCIAL_SCHEDULE_ORDER_VERSION,battleId:b.battleId,gameId:g.gameId,eventId:m.eventId,seasonId:m.seasonId,
+   return {version:SOCIAL_SCHEDULE_ORDER_VERSION,battleId:b.battleId,gameId:g.gameId,eventId:occasionId(m),seasonId:m.seasonId,
     status:reasons.length?'PENDING' as const:'ORDERED' as const,reasons,revision,
     basis:'APPROVED_EVENT_SCHEDULE_AND_PLAN_GAME_NUMBER' as const,
     order:reasons.length?null:{event:start!,battle:m.matchNumber,game:g.game.gameNumber,key:'chapter-'+revision}};
@@ -73,7 +73,8 @@ export function deriveScopedOccurrenceOrders(
  if(required.some(id=>!byId.has(id)))throw new Error('OCCURRENCE_DEPENDENCY_OUTSIDE_COMPLETE_COHORT');
  const selected=required.map(id=>byId.get(id)!);
  if(!selected.length)return [];
- const legacy=selected.every(b=>b.match.scoringSnapshot?.rules?.act!=='WARMUP'&&!b.occurrence);
+ // A standalone Battle has no schedule slot: only actual occurrence can place it.
+ const legacy=selected.every(b=>b.match.scoringSnapshot?.rules?.act!=='WARMUP'&&!standaloneBattle(b.match)&&!b.occurrence);
  if(legacy)return deriveSocialScheduleOrders(selected);
  const proof=new Map(selected.map(b=>[b.battleId,verifiedOccurrence(b)]));
  const pending=new Set<string>(selected.filter(b=>!proof.get(b.battleId)).map(b=>b.battleId));
@@ -99,7 +100,7 @@ export function deriveScopedOccurrenceOrders(
    const revision=bindingDigest([SOCIAL_OCCURRENCE_ORDER_VERSION,b.battleId,g.gameId,
      v??null,witness,reason,selected.map(s=>s.battleId).sort()]);
    return {version:SOCIAL_OCCURRENCE_ORDER_VERSION,battleId:b.battleId,gameId:g.gameId,
-    eventId:b.match.eventId,seasonId:b.match.seasonId,status:complete?'ORDERED' as const:'PENDING' as const,
+    eventId:occasionId(b.match),seasonId:b.match.seasonId,status:complete?'ORDERED' as const:'PENDING' as const,
     reasons:reason,revision,basis:'SOURCE_VERIFIED_ACTUAL_BATTLE_PARTIAL_ORDER' as const,
     order:complete?{event:ranks.get(b.battleId)!,battle:1,game:g.game.gameNumber,
       key:'actual-'+bindingDigest([b.battleId,v!.binding,v!.revision,witness])}:null};

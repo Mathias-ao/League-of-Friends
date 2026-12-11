@@ -1,3 +1,4 @@
+import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {assertBookUnlocked} from './firstInscriptionService.js';
@@ -143,7 +144,9 @@ async function cohort(input:Input,mode:ChronicleMode='emulator'){
     currentSeasonChronicleBattles(collected.occurrenceBattles,currentSeasonId):[];
   const seasonBattleIds=new Set(seasonBattles.map(b=>b.battleId));
   const hostedPending=mode==='hosted'?
-    collected.pending.filter(p=>seasonBattleIds.has(p.battleId)):[];
+    // An unproven War Room Battle is judged per pair by the loss proof, not as a Season-wide gap.
+    collected.pending.filter(p=>seasonBattleIds.has(p.battleId)&&
+      !seasonBattles.some(b=>b.battleId===p.battleId&&standaloneBattle(b.match)&&!verifiedOccurrence(b))):[];
   const hostedLosses=mode==='hosted'?qualifyThreeBattleLosses(seasonBattles,input.actor.playerId):[];
   const items:ChronicleItem[]=[];
   for(const b of collected.battles){
@@ -226,8 +229,9 @@ export function chronicleOccasionAllows(consumed:number,family:JudgmentFamily){
  return consumed<(family==='TREACHERY_VICTIM'?CHRONICLE_EVENT_INVITATION_CAP:1);
 }
 const occasionOf=(match:Bag):string=>{
- if(!id(match.eventId))throw fail('The Chronicle occasion for this Battle is unknown.');
- return match.eventId;
+ const occasion=occasionId(match);
+ if(!id(occasion))throw fail('The Chronicle occasion for this Battle is unknown.');
+ return occasion;
 };
 /** The durable ledger survives corrections that remove a Battle from current history; reading the
  * slots themselves also counts any issued before the ledger existed. */
@@ -236,7 +240,7 @@ async function consumedInOccasion(get:(ref:any)=>Promise<any>,input:Input,items:
  const ledger=marker?.occasions?.[eventId];
  const consumed=new Set<string>(Array.isArray(ledger)?ledger:[]);
  for(const item of items){
-   if(item.match.eventId!==eventId||consumed.has(item.battleId))continue;
+   if(occasionId(item.match)!==eventId||consumed.has(item.battleId))continue;
    if((await get(input.db.doc(slotPath(item.battleId,input.actor.playerId)))).exists)consumed.add(item.battleId);
  }
  return [...consumed].sort();
@@ -274,14 +278,14 @@ async function captureHostedHistoryGuard(input:Input,current:Awaited<ReturnType<
  if(matchRows.size>256)throw fail('Complete Chronicle Battle history exceeds the read bound.');
  const queries:Array<{ref:any;token:string}>=[{
    ref:matchQuery,token:currentToken(matchRows.docs.map((d:any)=>[d.id,d.data()]))}];
- const refs=new Map<string,{ref:any;token:string}>();
- const add=async(ref:any,decisionToken?:string)=>{
+ const refs=new Map<string,{ref:any;token:string;project?:(data:any)=>unknown}>();
+ const add=async(ref:any,decisionToken?:string,project?:(data:any)=>unknown)=>{
    if(refs.has(ref.path))return;
-   const snap=await ref.get(),observedToken=currentToken(snap.data()??null);
+   const snap=await ref.get(),data=snap.data()??null,observedToken=currentToken(project?project(data):data);
    // A later guard read may verify the cohort's decision-authorizing
    // authority; it must never replace that original policy/Season token.
    if(decisionToken!==undefined&&observedToken!==decisionToken)throw stale();
-   refs.set(ref.path,{ref,token:decisionToken??observedToken});
+   refs.set(ref.path,{ref,token:decisionToken??observedToken,project});
  };
  if(current.activeSeasonRef){
    const fresh=await current.activeSeasonRef.get();
@@ -291,7 +295,8 @@ async function captureHostedHistoryGuard(input:Input,current:Awaited<ReturnType<
  for(const b of current.collected.occurrenceBattles){
    const mr=input.db.doc('matches/'+b.battleId);
    await add(mr);await add(mr.collection('occurrence').doc('current'));
-   await add(input.db.doc('events/'+b.match.eventId));
+   if(standaloneBattle(b.match))await add(input.db.doc('warRoomContracts/'+b.match.warRoomContractId),undefined,contractIdentity);
+   else await add(input.db.doc('events/'+b.match.eventId));
    await add(input.db.doc('seasons/'+b.match.seasonId));
    if(b.planId)await add(input.db.doc('events/'+b.match.eventId+'/matchPlans/'+b.planId));
    const reviewQuery=mr.collection('chronicleRareReviewedMoments').orderBy('__name__').limit(30);
@@ -320,18 +325,23 @@ async function verifyHostedHistoryGuard(tx:any,guard:Awaited<ReturnType<typeof c
    const snap=await tx.get(q.ref);
    if(currentToken(snap.docs.map((d:any)=>[d.id,d.data()]))!==q.token)throw stale();
  }
- for(const d of guard.refs)if(currentToken((await tx.get(d.ref)).data()??null)!==d.token)throw stale();
+ for(const d of guard.refs){
+   const data=(await tx.get(d.ref)).data()??null;
+   if(currentToken(d.project?d.project(data):data)!==d.token)throw stale();
+ }
 }
 async function verifyCurrent(tx:any,input:Input,selected:Bag,sourceRows:any[]){
  const mr=input.db.doc('matches/'+selected.battleId);
  const ms=await tx.get(mr),match=ms.data();
  if(!match?.participants?.some((p:Bag)=>p.playerId===input.actor.playerId)||
     match.activeResultDisputeId||match.replacementMatchId||match.opponentKind==='AI')throw stale();
- const event=await tx.get(input.db.doc('events/'+match.eventId));
+ const standalone=standaloneBattle(match);
+ const event=await tx.get(input.db.doc(standalone?'warRoomContracts/'+match.warRoomContractId:'events/'+match.eventId));
  const season=await tx.get(input.db.doc('seasons/'+match.seasonId));
- if(event.data()?.seasonId!==match.seasonId||!['ACTIVE','COMPLETED','POSTPONED','PUBLISHED'].includes(event.data()?.status)||
-    !['UPCOMING','ACTIVE','COMPLETED','ARCHIVED'].includes(season.data()?.status)||
-    [event.data()?.officialMatchIds,event.data()?.warmupMatchIds].filter((a:any)=>Array.isArray(a)&&a.includes(selected.battleId)).length!==1)
+ if(!['UPCOMING','ACTIVE','COMPLETED','ARCHIVED'].includes(season.data()?.status)||
+    (standalone?!contractNamesBattle(selected.battleId,match,event.data()):
+     event.data()?.seasonId!==match.seasonId||!['ACTIVE','COMPLETED','POSTPONED','PUBLISHED'].includes(event.data()?.status)||
+     [event.data()?.officialMatchIds,event.data()?.warmupMatchIds].filter((a:any)=>Array.isArray(a)&&a.includes(selected.battleId)).length!==1))
    throw stale();
  // All selected Battle Games, not just the selected Game: a new second Game,
  // withdrawal, remap, authoritative result or changed GUID must revoke eligibility.

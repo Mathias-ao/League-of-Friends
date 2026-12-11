@@ -1,3 +1,4 @@
+import {standaloneBattle} from './battleOccurrence.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import type {DocumentSnapshot, Transaction} from 'firebase-admin/firestore';
 import {readCurrentBattleOccurrenceInputs} from '../commands/results/battleOccurrence.js';
@@ -217,7 +218,7 @@ export async function readQualifiedEventEvidence(
       return match.participants?.some((player: FirebaseFirestore.DocumentData) => player.playerId === row.targetPlayerId) &&
         competitionFormats.has(match.format) && !inactive.has(match.status) && match.opponentKind !== 'AI' &&
         !match.replacementMatchId && match.warmupChallenge?.mode !== 'SPECIAL' && !match.gameConfigSnapshot?.diplomacyEnabled &&
-        ['WARMUP', 'MAIN'].includes(match.scoringSnapshot?.rules?.act);
+        (['WARMUP', 'MAIN'].includes(match.scoringSnapshot?.rules?.act) || standaloneBattle(match));
     })());
     const prior: OccurrenceBattle[] = [];
     let known = true;

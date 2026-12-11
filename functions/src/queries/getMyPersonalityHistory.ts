@@ -1,3 +1,4 @@
+import {standaloneBattle} from '../integration/battleOccurrence.js';
 import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practicalPolicy.js';
 import {PRACTICAL_POLICY,PRACTICAL_POLICY_SHA256} from '../engines/personalityV1/practicalPolicyResource.js';
 import {deriveSocialScheduleOrders,scheduleTimestampMillis,type ScheduleBattle} from '../integration/socialScheduleOrder.js';
@@ -83,9 +84,6 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     // qualifying play. Keep them in the authority token so a transition or
     // correction is fenced, without letting them veto earlier evidence.
     if(['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.status))continue;
-    // A standalone Formal Duel has no Event, so no canonical occurrence can be proven for it yet. Kept
-    // in it would unorder every other Battle's history; until it has its own binding its evidence waits.
-    if(m.eventId==null&&typeof m.warRoomContractId==='string')continue;
     const query=matchDoc.ref.collection('games').orderBy('__name__').limit(maxOwnGames+1);
     const games=await read(query);
     gameSets.push({ref:query,token:gamesToken(games.docs)});
@@ -117,12 +115,15 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     for(const [collection,id] of [['events',m.eventId],['seasons',m.seasonId]])
       if(validId(id)){const snap=await checkpoint(db.doc(collection+'/'+id),input.includeScheduleOrder&&collection==='events'?
         data=>bindingDigest([data,scheduleTimestampMillis(data?.startsAt)]):bindingDigest);if(collection==='events')event=snap.data()??null;}
+    const contract=standaloneBattle(m)?(await checkpoint(db.doc('warRoomContracts/'+m.warRoomContractId),
+      // Only identity bears on history; later contract correspondence must not abort a read.
+      data=>bindingDigest([data?.matchId??null,data?.issuerPlayerId??null,data?.opponentPlayerId??null]))).data()??null:undefined;
     if(input.includeScheduleOrder){
       const planId=validId(event?.approvedMatchPlanId)?event!.approvedMatchPlanId:null;
       const plan=planId&&validId(m.eventId)?(await checkpoint(db.doc('events/'+m.eventId+'/matchPlans/'+planId))).data()??null:null;
       const occurrence=(await checkpoint(matchDoc.ref.collection('occurrence').doc('current'))).data()??null;
       schedules.push({battleId:matchDoc.id,match:m,event,planId,plan,games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data()}))});
-      occurrences.push({battleId:matchDoc.id,match:m,event,planId,plan,occurrence,
+      occurrences.push({battleId:matchDoc.id,match:m,event,planId,plan,occurrence,...(contract===undefined?{}:{contract}),
         games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data(),source:null}))});
     }
     const sourcePublications=new Map<string,number|null>();

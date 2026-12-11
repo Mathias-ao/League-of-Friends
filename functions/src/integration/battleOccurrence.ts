@@ -19,6 +19,8 @@ export type OccurrenceGame={gameId:string;game:Bag;source?:{
 export interface OccurrenceBattle {
  battleId:string;match:Bag;event:Bag|null;plan:Bag|null;planId:string|null;
  games:OccurrenceGame[];occurrence?:Bag|null;
+ /** The War Room contract that names a standalone Battle; it stands where an Event Battle has its Event. */
+ contract?:Bag|null;
 }
 export type GameBounds={gameId:string;notBeforeMs:number;notAfterMs:number};
 export type ReviewedPrecedence={battleId:string;sourceBinding:string;revision:number};
@@ -28,6 +30,17 @@ const id=(v:any):v is string=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,200}$/.test
 const ms=(v:any)=>Number.isSafeInteger(v)&&v>0;
 const sorted=(a:string[])=>[...a].sort();
 const equal=(a:any,b:any)=>bindingDigest(a)===bindingDigest(b);
+/** A War Room Battle belongs to no Event; its challenge is its one equivalent occasion. */
+export const standaloneBattle=(m:any):boolean=>!!m&&m.eventId==null&&id(m.warRoomContractId);
+export const occasionId=(m:any):any=>standaloneBattle(m)?m.warRoomContractId:m?.eventId;
+/** The only part of a contract that bears on its Battle's source; correspondence, fee and status do not. */
+export const contractIdentity=(contract:Bag|null|undefined)=>contract?{matchId:contract.matchId??null,
+ issuerPlayerId:contract.issuerPlayerId??null,opponentPlayerId:contract.opponentPlayerId??null}:null;
+/** Identity only. A later invalidated contract still leaves a genuine Battle with its own history. */
+export function contractNamesBattle(battleId:string,m:Bag,contract:Bag|null|undefined):boolean{
+ return standaloneBattle(m)&&contract?.matchId===battleId&&Array.isArray(m.participants)&&m.participants.length===2&&
+  equal(sorted(m.participants.map((p:Bag)=>p.playerId)),sorted([contract!.issuerPlayerId,contract!.opponentPlayerId]));
+}
 /** Only a trusted immutable READY source's own server-created receipt
  * qualifies as an upper bound for play. Ordinary AUTO writes uploadedAt on
  * the READY source; reviewed native publication writes publication.publishedAt.
@@ -53,7 +66,9 @@ export function sourceBoundReadyReceiptMillis(source:Bag|null|undefined,
 const list=(v:any)=>Array.isArray(v)&&v.every(id)&&new Set(v).size===v.length;
 export function canonicalOccurrenceGames(b:OccurrenceBattle):OccurrenceGame[]|null{
  const m=b.match,e=b.event;
- if(!id(b.battleId)||!m||!e||!id(m.eventId)||!id(m.seasonId)||e.seasonId!==m.seasonId||
+ const standalone=standaloneBattle(m);
+ if(!id(b.battleId)||!m||!id(m.seasonId)||
+  (standalone?!contractNamesBattle(b.battleId,m,b.contract):!e||!id(m.eventId)||e.seasonId!==m.seasonId)||
   m.opponentKind==='AI'||m.replacementMatchId||m.activeResultDisputeId||m.status!=='COMPLETED'||
   !Array.isArray(m.participants)||m.participants.length<2||m.participants.length>8||
   m.participants.some((p:Bag)=>!id(p?.playerId))||
@@ -62,16 +77,18 @@ export function canonicalOccurrenceGames(b:OccurrenceBattle):OccurrenceGame[]|nu
  // An Event may legitimately have warmups before any MAIN plan has been
  // approved, or MAINs before optional warmups exist. Missing *other-class*
  // registration is an empty list, not a fabricated plan requirement.
- if(!list(e.officialMatchIds??[])||!list(e.warmupMatchIds??[]))return null;
- const membership=[e.officialMatchIds??[],e.warmupMatchIds??[]]
+ if(!standalone){
+ if(!list(e!.officialMatchIds??[])||!list(e!.warmupMatchIds??[]))return null;
+ const membership=[e!.officialMatchIds??[],e!.warmupMatchIds??[]]
   .filter((a:any)=>a.includes(b.battleId));
- if(membership.length!==1||Boolean(e.warmupMatchIds?.includes(b.battleId))!==isWarmup)return null;
- if(!isWarmup&&(m.sourceMatchPlanId!==b.planId||e.approvedMatchPlanId!==b.planId||
-  e.matchPlanStatus!=='APPROVED'||b.plan?.status!=='APPROVED'||
-  !list(b.plan?.officialMatchIds)||!equal(e.officialMatchIds,b.plan.officialMatchIds)||
-  !Array.isArray(b.plan?.matches)||b.plan.matches.length!==b.plan.officialMatchIds.length||
+ if(membership.length!==1||Boolean(e!.warmupMatchIds?.includes(b.battleId))!==isWarmup)return null;
+ if(!isWarmup&&(m.sourceMatchPlanId!==b.planId||e!.approvedMatchPlanId!==b.planId||
+  e!.matchPlanStatus!=='APPROVED'||b.plan?.status!=='APPROVED'||
+  !list(b.plan?.officialMatchIds)||!equal(e!.officialMatchIds,b.plan!.officialMatchIds)||
+  !Array.isArray(b.plan?.matches)||b.plan!.matches.length!==b.plan!.officialMatchIds.length||
   !Number.isSafeInteger(m.matchNumber)||m.matchNumber<1||
-  b.plan.officialMatchIds[m.matchNumber-1]!==b.battleId))return null;
+  b.plan!.officialMatchIds[m.matchNumber-1]!==b.battleId))return null;
+ }
  if(!Array.isArray(b.games)||!b.games.length||new Set(b.games.map(g=>g.gameId)).size!==b.games.length)return null;
  const manifest=battleGameManifest(m,b.games.map(g=>({...g.game,gameId:g.gameId} as any)));
  if(!manifest.gameManifestComplete)return null;
@@ -106,7 +123,9 @@ export function occurrenceSourceBinding(b:OccurrenceBattle):string|null{
   b.planId,b.event?.approvedMatchPlanId??null,
   needed.map(g=>[g.gameId,g.game.gameNumber,g.game.canonicalResult,g.game.players,
     g.source!.sourceHash,g.source!.gameGuid,g.source!.mappingDigest,g.source!.provenanceDigest,
-    g.source!.publicationAtMs])]);
+    g.source!.publicationAtMs]),
+  // Appended only when present, so existing Event approvals keep their binding.
+  ...(standaloneBattle(b.match)?[b.match.warRoomContractId]:[])]);
 }
 /** Presence, approval and binding all fail closed. A receipt is only an upper bound;
  * the stored lower bound must have been independently attested/reviewed. */
