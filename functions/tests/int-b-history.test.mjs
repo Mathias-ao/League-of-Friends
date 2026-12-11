@@ -117,6 +117,9 @@ test('private Chronicle reuses factual allowlist, rejects caller target and fenc
  const input={db:f.db,actor:f.input.actor,env,request:{},readFactual:factual};
  const read=await readMyPrivateChronicle(input);assert.equal(read.chronicle.ownerPlayerId,'p1');
  assert.ok(!JSON.stringify(read).includes('never'));assert.ok(!('outsider' in read.names));
+ assert.ok(!('unbroken' in read),'no remembrance leaf while the feature is off');
+ const remembered=await readMyPrivateChronicle({...input,readUnbroken:async()=>({state:'AVAILABLE',remembrances:[{id:'AR2_EPITHET_UNBROKEN:S1',seasonId:'S1',streak:5,status:'ENDED_BY_DEFEAT',active:false}]})});
+ assert.equal(remembered.unbroken.remembrances[0].streak,5);
  await assert.rejects(readMyPrivateChronicle({...input,request:{playerId:'p2'}}),e=>e.code==='invalid-argument');
  await assert.rejects(readMyPrivateChronicle({...input,readFactual:async owner=>{const r=await factual(owner);f.rows.get('authLinks/owner').playerId='p2';return r;}}),e=>e.code==='permission-denied');
 });

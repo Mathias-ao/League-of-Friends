@@ -7,9 +7,12 @@ import {readSocialHistory} from './socialHistoryRead.js';
 import {playerChronicleResponse} from './getPlayerChronicle.js';
 import {assertIntBEnabled} from './getMyPersonalityHistory.js';
 import {assertBookUnlocked,readInscriptionLeaf} from './firstInscriptionService.js';
+import {readUnbrokenRemembrance} from './getMyUnbroken.js';
 
 export async function readMyPrivateChronicle(input:{db:any;actor:{playerId:string;authUid:string};
-  request:Record<string,never>;env:NodeJS.ProcessEnv;readFactual?:typeof readSocialHistory}){
+  request:Record<string,never>;env:NodeJS.ProcessEnv;readFactual?:typeof readSocialHistory;
+  /** Isolated server-test boundary, never callable input. */
+  readUnbroken?:typeof readUnbrokenRemembrance}){
   assertIntBEnabled(input.env);
   if(!input.request||typeof input.request!=='object'||Array.isArray(input.request)||Object.keys(input.request).length)
     throw new HttpsError('invalid-argument','Private Chronicle accepts no target player or source.');
@@ -28,7 +31,8 @@ export async function readMyPrivateChronicle(input:{db:any;actor:{playerId:strin
     if(await access(tx)!==before)throw new HttpsError('aborted','Chronicle access changed during the read.');
   });
   const firstInscription=await readInscriptionLeaf(input);
-  return firstInscription?{...response,firstInscription}:response;
+  const unbroken=await (input.readUnbroken??readUnbrokenRemembrance)(input.db,input.actor.playerId,input.env);
+  return {...response,...(firstInscription?{firstInscription}:{}),...(unbroken?{unbroken}:{})};
 }
 export const getMyPrivateChronicle=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},async request=>{
   const actor=await requireLeaguePlayer(request);

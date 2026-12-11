@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {db} from '../lib/config/firebase.js';
-import {readMyUnbroken} from '../lib/queries/getMyUnbroken.js';
+import {readMyUnbroken,readUnbrokenRemembrance} from '../lib/queries/getMyUnbroken.js';
 
 const players=['a','b'].map((playerId,i)=>({playerId,team:i+1}));
 const game=(winner,over={})=>({players,status:'COMPLETED',canonicalResult:{type:'PLAYER_WIN',source:'PLAYER_CONFIRMED',revision:1,
@@ -44,4 +44,17 @@ test('a concluded Season keeps its undefeated commemoration; unresolved Games bl
   assert.deepEqual(await read([series,duel,battle('open',[game('a',{activeResultDisputeId:'d1'})])]),['PENDING',4,1,null,null]);
   assert.deepEqual(await read([series,duel,battle('unplayed',[{players,status:'READY'}],{status:'READY'})]),['EARNED',4,0,4,'DEVELOPING']);
   await assert.rejects(readMyUnbroken(db,'a',{}),e=>e.code==='failed-precondition');
+});
+
+test('the Chronicle remembrance reuses the commemoration authority, keys one entry per Season and never fails the book',async()=>{
+  const campaigns=[{seasonId:'S1',active:false,commemoration:{streak:5,status:'ENDED_BY_DEFEAT'}},
+    {seasonId:'S2',active:true,commemoration:{streak:4,status:'DEVELOPING'}},{seasonId:'S0',active:false,commemoration:null}];
+  const read=async()=>({commemorations:campaigns});
+  assert.equal(await readUnbrokenRemembrance(db,'a',{},read),null,'default off');
+  const on={AOF_UNBROKEN_V1:'v1'};
+  const remembrance=await readUnbrokenRemembrance(db,'a',on,read);
+  assert.deepEqual(remembrance.remembrances.map(r=>[r.id,r.streak,r.status,r.active]),
+    [['AR2_EPITHET_UNBROKEN:S1',5,'ENDED_BY_DEFEAT',false],['AR2_EPITHET_UNBROKEN:S2',4,'DEVELOPING',true]]);
+  const failed=await readUnbrokenRemembrance(db,'a',on,async()=>{throw Error('unreadable');});
+  assert.deepEqual([failed.state,failed.remembrances],['PENDING',[]],'an unreadable campaign is Pending, not an error');
 });

@@ -103,6 +103,25 @@ async function readSeason(database:any,playerId:string,seasonId:string,seasonSta
       status:defeated?'ENDED_BY_DEFEAT':concluded?'CONCLUDED_UNDEFEATED':'DEVELOPING'}:null};
 }
 
+export const UNBROKEN_REMEMBRANCE_VERSION='AOF_UNBROKEN_REMEMBRANCE_V1' as const;
+/** The Chronicle's remembrance of The Unbroken (design 14 §8.1): the same commemoration authority as the owner read,
+ * one stable entry per Season (`AR2_EPITHET_UNBROKEN:<seasonId>`), keeping the final valid streak after a defeat or
+ * the Season's end. It is never a catalogue entry or a second award. A read that cannot complete reports PENDING and
+ * never fails the Chronicle; null when the feature is off. */
+export async function readUnbrokenRemembrance(database:any,playerId:string,env:NodeJS.ProcessEnv,
+  read:typeof readMyUnbroken=readMyUnbroken){
+  if(env.AOF_UNBROKEN_V1!=='v1')return null;
+  try{
+    const unbroken=await read(database,playerId,env);
+    return {version:UNBROKEN_REMEMBRANCE_VERSION,state:'AVAILABLE' as const,
+      remembrances:unbroken.commemorations.filter((campaign:any)=>campaign.commemoration).map((campaign:any)=>({
+        id:UNBROKEN_ID+':'+campaign.seasonId,seasonId:campaign.seasonId,streak:campaign.commemoration.streak as number|null,
+        status:campaign.commemoration.status as string,active:campaign.active as boolean}))};
+  }catch{
+    return {version:UNBROKEN_REMEMBRANCE_VERSION,state:'PENDING' as const,remembrances:[]};
+  }
+}
+
 export const getMyUnbroken=onCall(callableOptions,async request=>{
   const actor=await requireLeaguePlayer(request);
   return readMyUnbroken(db,actor.playerId,process.env);
