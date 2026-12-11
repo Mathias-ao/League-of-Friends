@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
-import {availableGold,duelPairId,duelTerms,FORMAL_DUEL_FEE,FORMAL_DUEL_VERSION,MAX_ACTIVE_PER_RETAINER,
+import {availableGold,COMPLETION_WINDOW_MS,duelPairId,duelTerms,EXTENSION_MS,LATE_UPLOAD_GRACE_MS,FORMAL_DUEL_FEE,FORMAL_DUEL_VERSION,MAX_ACTIVE_PER_RETAINER,
   MAX_PENDING_OUTGOING,OPEN_DUEL_STATES,proposedTimes,RESPONSE_WINDOW_MS,type DuelStatus} from '../domain/formalDuel.js';
 import {writeAdminAudit} from './audit.js';
 import {duelProject,withDuelQualification,type DuelContext} from './duelEligibility.js';
@@ -173,26 +173,33 @@ export async function answerFormalDuel(context:DuelContext,actor:DuelActor,data:
     }
     if(action==='CANCEL'){
       if(contract.status!=='ARRANGED')throw fail('Only an arranged, unplayed Duel can be cancelled.');
-      if(!contract.cancelBy)return done(next(contract,{cancelBy:actor.playerId},now),'CANCEL_PROPOSED');
-      if(contract.cancelBy===actor.playerId)throw fail('The other Retainer has to agree.');
+      const lapsed=now.toMillis()>contract.completeByMs+LATE_UPLOAD_GRACE_MS;
+      if(!lapsed&&!contract.cancelBy)return done(next(contract,{cancelBy:actor.playerId},now),'CANCEL_PROPOSED');
+      if(!lapsed&&contract.cancelBy===actor.playerId)throw fail('The other Retainer has to agree.');
       const matchRef=context.db.collection(collections.matches).doc(contract.matchId);
       const protection=await readBattleProtection(await tx.get(matchRef),(query,cap)=>tx.get(query.limit(cap+1)));
       if(!protection.safe)throw fail('There is evidence of play or a pending recording; this Duel stays held for review.');
       const wallet=(await tx.get(player(context,contract.issuerPlayerId))).data();
       release(tx,context,contract,wallet,now);unlock(tx,context,contract);
       tx.update(matchRef,{status:'CANCELLED',updatedAt:now});
-      return done(next(contract,{status:'CANCELLED',reservation:'RELEASED'},now),'CANCELLED');
+      const status:DuelStatus=lapsed?'EXPIRED':'CANCELLED';
+      return done(next(contract,{status,reservation:'RELEASED'},now),status);
     }
     // ACCEPT
     const time=data.time;
     if(!contract.offeredTimes.includes(time)||time<=now.toMillis())throw invalid('Choose one of the offered times.');
     if(contract.status==='ARRANGED'){
       if(!contract.rescheduleBy||contract.rescheduleBy===actor.playerId)throw fail('There is no new date for you to accept.');
+      const latest=contract.firstCompleteByMs+EXTENSION_MS;
+      if(time>latest)throw invalid('That date is beyond the one extension a Duel allows.');
       tx.update(context.db.collection(collections.matches).doc(contract.matchId),{scheduledAt:Timestamp.fromMillis(time),updatedAt:now});
-      return done(next(contract,{agreedAtMs:time,rescheduleBy:null},now),'RESCHEDULED');
+      return done(next(contract,{agreedAtMs:time,rescheduleBy:null,
+        completeByMs:Math.max(contract.completeByMs,Math.min(time+24*3600_000,latest))},now),'RESCHEDULED');
     }
     if(!myTurn)throw fail('There is nothing for you to accept.');
     if(!qualification)throw stale();
+    const completeByMs=now.toMillis()+COMPLETION_WINDOW_MS;
+    if(time>completeByMs)throw invalid('Choose a time within the thirty days a Duel has to be played.');
     const parties=[contract.issuerPlayerId,contract.opponentPlayerId];
     const [league,wallet,opponent,...open]=await Promise.all([
       tx.get(context.db.collection('leagueState').doc(leagueStateDocumentId)),
@@ -209,7 +216,8 @@ export async function answerFormalDuel(context:DuelContext,actor:DuelActor,data:
     if(parties.some((_,index)=>active(index)>=MAX_ACTIVE_PER_RETAINER))
       throw fail('One of you already has the most active challenges allowed.');
     const matchId=createBattle(tx,context,contractId,contract,seasonId,time,now);
-    return done(next(contract,{status:'ARRANGED',agreedAtMs:time,matchId,activatedQualification:qualification},now),'ACCEPTED');
+    return done(next(contract,{status:'ARRANGED',agreedAtMs:time,matchId,completeByMs,firstCompleteByMs:completeByMs,
+      activatedQualification:qualification},now),'ACCEPTED');
   };
 
   // Only activation needs current standing; every other action works on the contract alone.
@@ -232,7 +240,12 @@ export async function reconcileFormalDuel(context:{db:any},contractId:string){
       const sourceId=game.data().activeReplayStatisticsId;
       if(!id(sourceId))return false;
       const source=(await tx.get(game.ref.collection('replaySources').doc(sourceId))).data();
-      return source?.state==='READY'&&source.matchId===matchRef.id&&source.gameId===game.id&&source.sourceHash===sourceId;
+      // An accepted upload alone is not play: the recording must be this Battle's, between these two,
+      // with a completely read body and elapsed game time. The map label is not a qualified fact.
+      return source?.state==='READY'&&source.matchId===matchRef.id&&source.gameId===game.id&&source.sourceHash===sourceId&&
+        source.matchFacts?.game?.bodyParseComplete===true&&source.matchFacts.game.observedDurationMs>0&&
+        Array.isArray(source.playerMapping)&&source.playerMapping.map((p:any)=>p.playerId).sort().join()===
+          [contract.issuerPlayerId,contract.opponentPlayerId].sort().join();
     }));
     // A result with no winner (no contest, remake) is not an outcome and does not by itself prove play.
     const official=match.status==='COMPLETED'&&match.canonicalResult?.winningPlayerIds?.length===1&&!match.activeResultDisputeId;
@@ -240,7 +253,9 @@ export async function reconcileFormalDuel(context:{db:any},contractId:string){
     const voided=!official&&!match.activeResultDisputeId&&!games.docs.some((g:any)=>g.data().activeResultDisputeId)&&
       (match.status==='COMPLETED'&&!!match.canonicalResult||
         games.docs.length>0&&games.docs.every((g:any)=>['NO_CONTEST','REMAKE'].includes(g.data().status)));
-    const played=official||sources.some(Boolean);
+    // Both Retainers confirming a result shows they played; an administrator's ruling alone does not.
+    const played=sources.some(Boolean)||official&&match.canonicalResult.source==='PLAYER_CONFIRMED'||
+      contract.playReviewed===true;
     if(contract.status==='ARRANGED'&&!played){
       if(!voided)return null;
       const wallet=(await tx.get(player(context,contract.issuerPlayerId))).data(),now=Timestamp.now();
@@ -255,9 +270,14 @@ export async function reconcileFormalDuel(context:{db:any},contractId:string){
     // Once resolved, a dispute leaves the recorded outcome in place until the corrected result arrives.
     const status:DuelStatus=outcome||voided||contract.status==='RESOLVED'?'RESOLVED':'IN_PLAY';
     const kept=voided?null:outcome??contract.outcome;
-    const charge=contract.reservation==='HELD';
-    if(!charge&&status===contract.status&&JSON.stringify(kept)===JSON.stringify(contract.outcome))return status;
-    const wallet=charge?(await tx.get(player(context,contract.issuerPlayerId))).data():null;
+    const due=contract.reservation==='HELD';
+    const wallet=due?(await tx.get(player(context,contract.issuerPlayerId))).data():null;
+    // A correction may have taken the Gold behind the reservation. The fee then stays reserved and
+    // under review rather than becoming a debt; play and result stand.
+    const charge=due&&Number(wallet.goldBalance??0)>=contract.fee;
+    const feeReview=due&&!charge?'SHORTFALL':null;
+    if(!charge&&status===contract.status&&feeReview===(contract.feeReview??null)&&
+      JSON.stringify(kept)===JSON.stringify(contract.outcome))return status;
     const now=Timestamp.now();
     if(charge){
       tx.create(context.db.collection(collections.goldLedger).doc(contractId+'_FEE'),
@@ -267,22 +287,58 @@ export async function reconcileFormalDuel(context:{db:any},contractId:string){
         goldReserved:Math.max(0,Number(wallet.goldReserved??0)-contract.fee),updatedAt:now});
     }
     if(status==='RESOLVED'&&contract.status!=='RESOLVED')unlock(tx,context,contract);
-    record(tx,context,next(contract,{status,reservation:charge?'SPENT':contract.reservation,outcome:kept,
+    record(tx,context,next(contract,{status,reservation:charge?'SPENT':contract.reservation,feeReview,outcome:kept,
       rescheduleBy:null,cancelBy:null},now),contractId,status==='RESOLVED'?'RESULT':'COMMENCED',null,now);
     return status;
   });
 }
 
+/** Both administrator rulings need a written reason and the evidence inspected. */
+function reviewed(data:any){
+  const contractId=data?.contractId,reason=data?.reason,evidenceRefs=data?.evidenceRefs;
+  if(!id(contractId)||typeof reason!=='string'||reason.trim().length<20||reason.length>1000||!Array.isArray(evidenceRefs)||
+    evidenceRefs.length<1||evidenceRefs.length>12||evidenceRefs.some((v:any)=>typeof v!=='string'||v.length<16||v.length>256))
+    throw invalid('Name the challenge, the reason and the evidence you reviewed.');
+  return {contractId,reason:reason.trim() as string,evidenceRefs:evidenceRefs as string[]};
+}
+
+/** The review a held Duel waits for when its Battle has a result or a deadline passed but nothing
+ * automatic proves whether it was played. */
+export async function reviewHeldDuel(context:{db:any},actor:DuelActor,data:any){
+  const {contractId,reason,evidenceRefs}=reviewed(data);
+  if(typeof data.played!=='boolean'||!Number.isSafeInteger(data.revision))throw invalid('State the revision read and whether it was played.');
+  await context.db.runTransaction(async(tx:any)=>{
+    const member=await activeMember(tx,context,actor);
+    const contract=(await tx.get(contractRef(context,contractId))).data();
+    if(member.role!=='ADMIN'||!contract||isParty(contract,actor.playerId))
+      throw new HttpsError('permission-denied','An uninvolved administrator must review this.');
+    if(contract.revision!==data.revision)throw stale();
+    if(contract.status!=='ARRANGED')throw fail('Only a held, unproven Duel needs this review.');
+    const wallet=data.played?null:(await tx.get(player(context,contract.issuerPlayerId))).data();
+    const now=Timestamp.now();
+    if(data.played)record(tx,context,next(contract,{playReviewed:true,status:'IN_PLAY'},now),contractId,'PLAY_CONFIRMED',actor.playerId,now);
+    else{
+      release(tx,context,contract,wallet,now);unlock(tx,context,contract);
+      record(tx,context,next(contract,{status:'CANCELLED',reservation:'RELEASED'},now),contractId,'REVIEWED_UNPLAYED',actor.playerId,now);
+    }
+    writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'REVIEW_HELD_FORMAL_DUEL',
+      targetType:CONTRACTS,targetId:contractId,reason,after:{evidenceRefs,played:data.played}});
+  });
+  // Charges, or holds a shortfall, through the one settlement path.
+  const status=data.played?await reconcileFormalDuel(context,contractId):'CANCELLED';
+  return {contractId,status};
+}
+
 /** Definitive proof that activation lacked authority (§13): the contract and its fee are reversed; the
  * genuine Battle, its official result and independent effects are left alone. */
 export async function invalidateFormalDuel(context:{db:any},actor:DuelActor,data:any){
-  const contractId=data?.contractId,reason=data?.reason;
-  if(!id(contractId)||typeof reason!=='string'||!reason.trim()||reason.length>500)throw invalid('Name the challenge and the proof.');
+  const {contractId,reason,evidenceRefs}=reviewed(data);
   return context.db.runTransaction(async(tx:any)=>{
     const member=await activeMember(tx,context,actor);
     if(member.role!=='ADMIN')throw new HttpsError('permission-denied','Administrator authority is required.');
     const contract=(await tx.get(contractRef(context,contractId))).data();
     if(!contract)throw new HttpsError('not-found','Challenge not found.');
+    if(isParty(contract,actor.playerId))throw new HttpsError('permission-denied','A participant cannot judge their own challenge.');
     if(contract.status==='INVALIDATED')return {contractId,status:contract.status};
     if(!['ARRANGED','IN_PLAY','RESOLVED'].includes(contract.status))throw fail('Only an activated challenge can be invalidated.');
     const wallet=(await tx.get(player(context,contract.issuerPlayerId))).data();
@@ -301,7 +357,7 @@ export async function invalidateFormalDuel(context:{db:any},actor:DuelActor,data
     record(tx,context,next(contract,{status:'INVALIDATED',reservation:spent?'REVERSED':'RELEASED'},now),
       contractId,'INVALIDATED',actor.playerId,now);
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'INVALIDATE_FORMAL_DUEL',
-      targetType:CONTRACTS,targetId:contractId,reason:reason.trim()});
+      targetType:CONTRACTS,targetId:contractId,reason,after:{evidenceRefs}});
     return {contractId,status:'INVALIDATED'};
   });
 }
@@ -309,6 +365,11 @@ export async function invalidateFormalDuel(context:{db:any},actor:DuelActor,data
 /** Only the two participants ever read a contract; invitations and refusals are private correspondence. */
 export async function readMyFormalDuels(context:{db:any},actor:DuelActor){
   await expireLapsed(context,[actor.playerId]);
+  // A fee held for shortfall settles once the Gold is there again.
+  const held=await Promise.all(['issuerPlayerId','opponentPlayerId'].map(
+    field=>context.db.collection(CONTRACTS).where(field,'==',actor.playerId).get()));
+  for(const row of held.flatMap((result:any)=>result.docs))
+    if(row.data().feeReview==='SHORTFALL')await reconcileFormalDuel(context,row.id);
   const [wallet,issued,received]=await Promise.all([player(context,actor.playerId).get(),
     context.db.collection(CONTRACTS).where('issuerPlayerId','==',actor.playerId).get(),
     context.db.collection(CONTRACTS).where('opponentPlayerId','==',actor.playerId).get()]);
@@ -317,7 +378,7 @@ export async function readMyFormalDuels(context:{db:any},actor:DuelActor){
       const c=row.data();
       return {contractId:row.id,revision:c.revision,status:c.status,issuerPlayerId:c.issuerPlayerId,
         opponentPlayerId:c.opponentPlayerId,terms:c.terms,offeredTimes:c.offeredTimes,agreedAtMs:c.agreedAtMs,
-        rescheduleBy:c.rescheduleBy,cancelBy:c.cancelBy,fee:c.fee,reservation:c.reservation,matchId:c.matchId,
+        rescheduleBy:c.rescheduleBy,cancelBy:c.cancelBy,fee:c.fee,reservation:c.reservation,feeReview:c.feeReview??null,completeByMs:c.completeByMs??null,matchId:c.matchId,
         outcome:c.outcome,expiresAtMs:c.expiresAtMs};
     })};
 }

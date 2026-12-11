@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {db} from '../lib/config/firebase.js';
-import {answerFormalDuel,invalidateFormalDuel,issueFormalDuel,readMyFormalDuels,reconcileFormalDuel}
+import {answerFormalDuel,invalidateFormalDuel,issueFormalDuel,readMyFormalDuels,reconcileFormalDuel,reviewHeldDuel}
   from '../lib/services/formalDuel.js';
 
 const env={AOF_WAR_ROOM_DUEL_V1:'v1',GCLOUD_PROJECT:'age-of-friends-staging-eu',FUNCTION_REGION:'europe-west1'};
@@ -40,7 +40,14 @@ async function arranged(gold=100){
   return {store,id:issued.contractId,accepted};
 }
 const play=(store,matchId,winner='b',revision=1)=>store.set('matches/'+matchId,{...store.get('matches/'+matchId),
-  status:'COMPLETED',canonicalResult:{winningPlayerIds:[winner],revision}});
+  status:'COMPLETED',canonicalResult:{winningPlayerIds:[winner],revision,source:'PLAYER_CONFIRMED'}});
+const recording=(store,matchId,facts={bodyParseComplete:true,observedDurationMs:900000})=>{
+  store.set('matches/'+matchId+'/games/G1',{...store.get('matches/'+matchId+'/games/G1'),activeReplayStatisticsId:'hash1'});
+  store.set('matches/'+matchId+'/games/G1/replaySources/hash1',{state:'READY',matchId,gameId:'G1',sourceHash:'hash1',
+    matchFacts:{game:facts},playerMapping:[{playerId:'a'},{playerId:'b'}]});
+};
+const ruling=(contractId,extra={})=>({contractId,reason:'Reviewed the retained activation evidence in full',
+  evidenceRefs:['issue-218-evidence-ref'],...extra});
 
 test('only a current verified directed Rivalry III under a named approval may issue; nothing else is reserved',async()=>{
   for(const [name,over,data] of [
@@ -98,8 +105,9 @@ test('counter-proposal needs renewed consent, standing is rechecked at activatio
 test('the fee is spent once on genuine commencement, survives disputes and follows result corrections',async()=>{
   const {store,id,accepted:{matchId}}=await arranged();
   assert.equal(await reconcileFormalDuel({db},id),null,'a date proves nothing');
-  store.set('matches/'+matchId+'/games/G1',{...store.get('matches/'+matchId+'/games/G1'),activeReplayStatisticsId:'hash1'});
-  store.set('matches/'+matchId+'/games/G1/replaySources/hash1',{state:'READY',matchId,gameId:'G1',sourceHash:'hash1'});
+  recording(store,matchId,{bodyParseComplete:true,observedDurationMs:0});
+  assert.equal(await reconcileFormalDuel({db},id),null,'an accepted upload with no game time is not play');
+  recording(store,matchId);
   assert.equal(await reconcileFormalDuel({db},id),'IN_PLAY');
   assert.equal(await reconcileFormalDuel({db},id),'IN_PLAY');
   assert.deepEqual(wallet(store),[40,0]);
@@ -130,7 +138,7 @@ test('cancellation needs both Retainers and no sign of play; invalidation revers
   const played=await arranged();
   play(played.store,played.accepted.matchId);
   await reconcileFormalDuel({db},played.id);
-  const proof={contractId:played.id,reason:'Activation source was withdrawn as invalid'};
+  const proof=ruling(played.id);
   await assert.rejects(invalidateFormalDuel({db},actor('a'),proof),e=>e.code==='permission-denied');
   await invalidateFormalDuel({db},actor('e'),proof);
   await invalidateFormalDuel({db},actor('e'),proof);
@@ -177,7 +185,7 @@ test('a no-contest releases an unplayed Duel, and a final correction to no winne
   const {store,id,accepted:{matchId}}=await arranged();
   play(store,matchId);
   await reconcileFormalDuel({db},id);
-  store.set('matches/'+matchId,{...store.get('matches/'+matchId),canonicalResult:{winningPlayerIds:[],revision:2}});
+  store.set('matches/'+matchId,{...store.get('matches/'+matchId),canonicalResult:{winningPlayerIds:[],revision:2,source:'ADMIN_CORRECTED'}});
   assert.equal(await reconcileFormalDuel({db},id),'RESOLVED');
   assert.equal(contract(store,id).outcome,null);
   assert.deepEqual(wallet(store),[40,0]);
@@ -185,7 +193,47 @@ test('a no-contest releases an unplayed Duel, and a final correction to no winne
 
 test('invalidating an unplayed Duel cancels its Battle',async()=>{
   const {store,id,accepted}=await arranged();
-  await invalidateFormalDuel({db},actor('e'),{contractId:id,reason:'Activation source was withdrawn'});
+  await invalidateFormalDuel({db},actor('e'),ruling(id));
   assert.equal(store.get('matches/'+accepted.matchId).status,'CANCELLED');
   assert.deepEqual(wallet(store),[100,0]);
+});
+
+test('a ruling without play holds the fee until an uninvolved administrator reviews it',async()=>{
+  const {store,id,accepted:{matchId}}=await arranged();
+  play(store,matchId);
+  store.set('matches/'+matchId,{...store.get('matches/'+matchId),canonicalResult:{winningPlayerIds:['b'],revision:1,source:'ADMIN_RESOLVED'}});
+  assert.equal(await reconcileFormalDuel({db},id),null);
+  assert.deepEqual(wallet(store),[100,60]);
+  await assert.rejects(reviewHeldDuel({db},actor('a'),ruling(id,{played:true,revision:2})),e=>e.code==='permission-denied');
+  await assert.rejects(reviewHeldDuel({db},actor('e'),{...ruling(id,{played:true,revision:2}),evidenceRefs:[]}),
+    e=>e.code==='invalid-argument');
+  assert.equal((await reviewHeldDuel({db},actor('e'),ruling(id,{played:true,revision:2}))).status,'RESOLVED');
+  assert.deepEqual(wallet(store),[40,0]);
+});
+
+test('a corrected wallet never goes into debt: the fee stays reserved and settles once',async()=>{
+  const {store,id,accepted:{matchId}}=await arranged();
+  store.set('players/a',{...store.get('players/a'),goldBalance:20});
+  play(store,matchId);
+  assert.equal(await reconcileFormalDuel({db},id),'RESOLVED');
+  assert.deepEqual([...wallet(store),contract(store,id).feeReview],[20,60,'SHORTFALL']);
+  store.set('players/a',{...store.get('players/a'),goldBalance:75});
+  await readMyFormalDuels({db},actor('a'));
+  await readMyFormalDuels({db},actor('a'));
+  assert.deepEqual([...wallet(store),contract(store,id).feeReview],[15,0,null]);
+});
+
+test('a date must fall within the completion window, and only an untouched lapsed Duel closes alone',async()=>{
+  const store=world(),late=[later(45)];
+  const {contractId}=await issueFormalDuel(context(),actor('a'),offer('request-1','b',late));
+  await assert.rejects(answerFormalDuel(context(),actor('b'),{contractId,revision:1,action:'ACCEPT',time:late[0]}),
+    e=>e.code==='invalid-argument');
+  const duel=await arranged();
+  const close=revision=>answerFormalDuel(context(),actor('b'),{contractId:duel.id,revision,action:'CANCEL'});
+  duel.store.set('warRoomContracts/'+duel.id,{...contract(duel.store,duel.id),completeByMs:Date.now()-8*86_400_000});
+  duel.store.set('matches/'+duel.accepted.matchId+'/games/G1/recordingIngress/u1',{state:'RECEIVED'});
+  await assert.rejects(close(2),closed);
+  duel.store.delete('matches/'+duel.accepted.matchId+'/games/G1/recordingIngress/u1');
+  assert.equal((await close(2)).status,'EXPIRED');
+  assert.deepEqual(wallet(duel.store),[100,0]);
 });
