@@ -6,7 +6,8 @@ import {Avatar,Modal,Sigil} from './Primitives';
 import {AofSeal} from './AofSeal';
 import {FrontPageNotifications} from './FrontPageNotifications';
 import {SeasonView,EventsView,BattlesView,PlayersView,WarRoomView} from './Views';
-import {LivingWarRoom} from './LivingWarRoom';
+import {ImperialOpeningControls,ImperialWarRoom} from './ImperialWarRoom';
+import {mayReadImperialRoom} from '../domain/warRoomPresentation';
 import {grandOpened} from '../domain/retainerStanding';
 import {SeasonStatisticsView} from './StatisticsExperience';
 import {DetailDialog} from './DetailDialog';
@@ -225,12 +226,12 @@ export function App({repository}:{repository:LeagueRepository}){
     }catch(e){setError(errorMessage(e));}
     finally{working.current=false;setBusy(false);}
   };
-  const detail=async(type:'event'|'match'|'player',id:string,openChronicle=false,returnEvent?:EventReturnContext,eventTab?:EventTab)=>{
+  const detail=async(type:'event'|'match'|'player',id:string,openChronicle=false,returnEvent?:EventReturnContext,eventTab?:EventTab,room?:DetailSelection['room'])=>{
     if(!canBrowse||repository.currentAuthUid?.()!==snapshotUid.current){
       if(snapshot.membership==='ACTIVE')requestAnimationFrame(()=>gateRef.current?.scrollIntoView({behavior:'smooth',block:'start'}));
       return;
     }
-    setError('');setDialog({type,id,request:++detailRequest.current,openChronicle,returnEvent,eventTab});
+    setError('');setDialog({type,id,request:++detailRequest.current,openChronicle,returnEvent,eventTab,room});
   };
   // Only an explicit Event-dialog link carries return context. Front-page and
   // Ledger entry points remain ordinary, independent Battle selections.
@@ -263,7 +264,10 @@ export function App({repository}:{repository:LeagueRepository}){
   // Captured handlers depend on these same public/auth inputs and mutable refs.
   // At the Grand Opening the Players destination becomes the Living War Room (design 12 §15).
   const opened=grandOpened(snapshot,import.meta.env),shownPage:Page=opened&&page==='players'?'war-room':page;
-  const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView {...props}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(opened?<LivingWarRoom {...props}/>:<WarRoomView {...props}/>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})}/>,[snapshot,page,preview,busy,repository]);
+  const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView {...props}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(mayReadImperialRoom(snapshot,repository,snapshotUid.current,import.meta.env)?<ImperialWarRoom
+    key={JSON.stringify([snapshotUid.current,snapshot.viewer?.playerId,snapshot.season?.seasonId])} {...props} authUid={snapshotUid.current}
+    openProfile={(id,context,pair)=>void detail('player',id,false,undefined,undefined,{...context,pair})}/>:<>
+    <WarRoomView {...props}/><ImperialOpeningControls {...props} authUid={snapshotUid.current} onOpened={()=>void refresh()}/></>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})}/>,[snapshot,page,preview,busy,repository]);
   const title=dialog?.type==='rules'?'The rules of the campaign':dialog?.type==='story'?'The War for Lombardia':dialog?.type==='account'?'Your league identity':dialog?.type==='favor-admin'?"Issue Emperor's Favors":dialog?.type==='season-admin'?'Season administration':dialog?.type==='favors'?dialog.data.batchName:'';
   const showContent=sectionOpen||showSeasonGate||(!leagueEntryVisible&&!!error);
   const visibleDetailActionError=dialog&&'id' in dialog&&detailActionError?.request===dialog.request&&
@@ -311,7 +315,7 @@ export function App({repository}:{repository:LeagueRepository}){
       </section></div>)}
     {notice&&<div className="toast" role="status"><Check size={17}/>{notice}</div>}
     {busy&&<div className="working" role="status"><LoaderCircle size={16} className="spin"/>Working…</div>}
-    {dialog&&'id' in dialog?<DetailDialog key={dialog.type+':'+dialog.id} {...props} actionError={visibleDetailActionError} authUid={snapshotUid.current} selection={dialog} requests={detailReads.current} openMatchFromEvent={dialog.type==='event'?(id,tab)=>openMatchFromEvent(dialog,id,tab):undefined} onClose={()=>closeDetail(dialog)}/>:dialog&&<Modal key={dialog.type} title={title} wide={['favor-admin','favors','season-admin'].includes(dialog.type)} onClose={()=>{detailRequest.current++;setDialog(null);setError('');}}>
+    {dialog&&'id' in dialog?<DetailDialog key={dialog.type+':'+dialog.id+(dialog.room?':'+dialog.request:'')} {...props} actionError={visibleDetailActionError} authUid={snapshotUid.current} selection={dialog} requests={detailReads.current} openMatchFromEvent={dialog.type==='event'?(id,tab)=>openMatchFromEvent(dialog,id,tab):undefined} onClose={()=>closeDetail(dialog)}/>:dialog&&<Modal key={dialog.type} title={title} wide={['favor-admin','favors','season-admin'].includes(dialog.type)} onClose={()=>{detailRequest.current++;setDialog(null);setError('');}}>
       {error&&<div className="alert" role="alert">{error}</div>}
       {dialog.type==='rules'?<Rules/>:dialog.type==='story'?<article className="story"><span className="eyebrow">EVENT I · LOMBARDIA</span>{lombardia.story.brief.map(p=><p key={p}>{p}</p>)}<div className="story-facts"><span>4v4</span><span>Lombardia</span><span>Standard Victory</span></div></article>:
        dialog.type==='account'?<><div className="account-heading">{snapshot.viewer&&<Avatar player={snapshot.viewer} large/>}<div><h3>{snapshot.viewer?.steamName}</h3><p>{snapshot.membership==='ACTIVE'?'League member':snapshot.membership.toLowerCase()}</p></div></div><p>Your league identity persists between seasons.</p><div className="stack">{snapshot.membership==='ACTIVE'&&<button className="primary" onClick={()=>snapshot.viewer&&openPlayer(snapshot.viewer.playerId)}>View profile</button>}{snapshot.viewer?.role==='ADMIN'&&<button className="primary" onClick={()=>setDialog({type:'favor-admin'})}>Issue Emperor's Favors</button>}{snapshot.membership==='ACTIVE'&&snapshot.viewer?.role==='ADMIN'&&!preview&&<button className="primary" onClick={()=>setDialog({type:'season-admin'})}>Season administration</button>}<button className="text-button" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}><LogOut size={16}/>Sign out</button></div></>:

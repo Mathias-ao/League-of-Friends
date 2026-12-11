@@ -290,7 +290,7 @@ function HostedSocialProfile(props:ViewProps&{data:Pick<PlayerProfile,'player'>}
   </section>;
 }
 
-type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean};
+type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean;managedChronicle?:boolean;authUid?:string|null;retainerSummary?:React.ReactNode};
 function PlayerMilitaryStatistics({repository,seasonId,playerId,players,openMatch}:{
   repository:LeagueRepository;seasonId:string;playerId:string;players:PlayerRecord[];openMatch:(id:string)=>void;
 }) {
@@ -385,8 +385,9 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
       <div className="profile-hero-record" aria-label="Current season record"><div className="profile-record-primary"><div><strong>{seasonStats?.matchesWon??'—'}</strong><span>Won</span></div><div><strong>{seasonStats?.matchesLost??'—'}</strong><span>Lost</span></div><div><strong>{winRate}</strong><span>Win rate</span></div></div></div>
     </section>
 
-    <div className="profile-chronicle-action"><button type="button" className="profile-chronicle-trigger" onClick={()=>setChronicleOpen(true)}><BookOpen size={16}/>Chronicle</button></div>
+    {!props.managedChronicle&&<div className="profile-chronicle-action"><button type="button" className="profile-chronicle-trigger" onClick={()=>setChronicleOpen(true)}><BookOpen size={16}/>Chronicle</button></div>}
 
+    {props.retainerSummary}
     <section aria-label="Player records">{data?<ProfileDeedsBar data={data} preview={preview}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
 
       {revealed&&<RevealedRetainer repository={props.repository} ownerId={ownerId} players={snapshot.players}/>}
@@ -436,7 +437,7 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
           playerId={ownerId} players={snapshot.players} openMatch={openMatch}/>}
       </details>}
     {chronicleOpen&&!data&&<section aria-label="Chronicle profile"><DetailLoadState label="Chronicle profile details" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/><button onClick={()=>setChronicleOpen(false)}>Close Chronicle</button></section>}
-    {chronicleOpen&&data&&<PlayerChronicleBook repository={props.repository} snapshot={snapshot} sourceProfile={data} initialPagePlayerId={profilePlayer.playerId} onClose={()=>setChronicleOpen(false)}/>}
+    {chronicleOpen&&data&&<PlayerChronicleBook repository={props.repository} snapshot={snapshot} sourceProfile={data} authUid={props.authUid} initialPagePlayerId={profilePlayer.playerId} onClose={()=>setChronicleOpen(false)}/>}
   </section>;
 }
 

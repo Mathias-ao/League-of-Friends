@@ -3,11 +3,14 @@ import {ArrowRight,Check,Flag,Lock,RefreshCcw,Shield,Swords,Users,X} from 'lucid
 import {canBrowseLeague,type LeagueRepository,type LeagueSnapshot} from '../domain/league';
 import {mayAnswerWarChallenge,mayIssueWarChallenge,type WarRoomChallenge,type WarRoomData,type WarRoomPlayer} from '../domain/warRoom';
 
+export interface ChallengeCounterpart {playerId:string;name:string}
+
 export interface WarRoomViewProps {
   snapshot: LeagueSnapshot;
   repository: LeagueRepository;
   openMatch: (id:string)=>void;
   openPlayer: (id:string)=>void;
+  counterpart?: ChallengeCounterpart;
 }
 function humanDate(value:string|null){
   if(!value)return 'Date pending';
@@ -31,7 +34,7 @@ function readableError(error:unknown){
   return error instanceof Error?error.message:'The War Room is unavailable. Try again.';
 }
 
-export function WarRoomView({snapshot,repository,openMatch,openPlayer}:WarRoomViewProps){
+export function WarRoomView({snapshot,repository,openMatch,openPlayer,counterpart}:WarRoomViewProps){
   const viewerId=snapshot.viewer?.playerId??null;
   const seasonId=snapshot.season?.seasonId??null;
   const key=[viewerId??'',seasonId??''].join(':');
@@ -69,7 +72,11 @@ export function WarRoomView({snapshot,repository,openMatch,openPlayer}:WarRoomVi
   },[repository,key,refreshTick]);
 
   const data=read?.key===key?read.value:null;
-  const currentChallenges=data?.viewerChallenges??[];
+  const counterpartId=counterpart?.playerId;
+  const currentChallenges=(data?.viewerChallenges??[]).filter(row=>!counterpartId||
+    (row.challenger.playerId===viewerId&&row.challenged.playerId===counterpartId)||
+    (row.challenged.playerId===viewerId&&row.challenger.playerId===counterpartId));
+  const qualifiedRivals=(data?.viewer.qualifiedRivals??[]).filter(player=>!counterpartId||player.playerId===counterpartId);
   const openInvitation=(challenge:WarRoomChallenge)=>challenge.status==='PENDING'&&
     challenge.historyState!=='ARCHIVED'&&
     (challenge.currentChallengeRevision??challenge.challengeRevision)===challenge.challengeRevision;
@@ -89,7 +96,7 @@ export function WarRoomView({snapshot,repository,openMatch,openPlayer}:WarRoomVi
     finally{setWorking(false);}
   }
   const send=(opponent:WarRoomPlayer)=>{
-    if(!data||!canIssue||!data.viewer.qualifiedRivals.some(p=>p.playerId===opponent.playerId))return;
+    if(!data||!canIssue||!qualifiedRivals.some(p=>p.playerId===opponent.playerId))return;
     void perform(()=>repository.createWarRoomChallenge!(opponent.playerId),'Invitation submitted for source-current review.');
   };
   const answer=(challenge:WarRoomChallenge,response:'ACCEPT'|'DECLINE')=>{
@@ -130,11 +137,12 @@ export function WarRoomView({snapshot,repository,openMatch,openPlayer}:WarRoomVi
     </article>;
   };
 
-  return <section className="section war-room war-v1" aria-label="War Room">
-    <div className="war-heading"><span className="eyebrow">THE PRIVATE CHAMBER · SEASON CHALLENGES</span>
+  return <section className={'section war-room war-v1'+(counterpart?' war-v1-pair':'')}
+    aria-label={counterpart?'Challenges with '+counterpart.name:'War Room'}>
+    {!counterpart&&<div className="war-heading"><span className="eyebrow">THE PRIVATE CHAMBER · SEASON CHALLENGES</span>
       <Swords size={36} strokeWidth={1}/><h1>The War Room</h1>
       <p>Rival histories. Contested banners. Battles earned on the field.</p>
-    </div>
+    </div>}
     <div className="war-v1-state panel">
       <div><span className="eyebrow">THE CHAMBER</span>
         <h2>{loading?'Reading the campaign records':!data?'Records unavailable':
@@ -144,7 +152,8 @@ export function WarRoomView({snapshot,repository,openMatch,openPlayer}:WarRoomVi
         <p>{loading?'Checking your current Season and challenge history…':
           error||(!data?'The challenge ledger is not available.':
           !data.activeSeason?'A new Season has not yet been announced.':
-          state==='OPEN'?'Reckonings require verified reciprocal pair history; honour challenges have separate access rules. Neither path is authorized by an unverified invitation.':
+          state==='OPEN'?(counterpart?'Current invitations and verified challenge options for this Retainer.':
+            'Reckonings require verified reciprocal pair history; honour challenges have separate access rules. Neither path is authorized by an unverified invitation.'):
           state==='PENDING_SOURCE'?'Current Relationship proof is still under review. Previous challenges remain part of the historical ledger.':
           'War Room contests are not active in this Season. Existing accepted Battles remain historical facts.')}</p>
       </div>
@@ -155,38 +164,42 @@ export function WarRoomView({snapshot,repository,openMatch,openPlayer}:WarRoomVi
     {notice&&<p className="war-notice" role="status">{notice}</p>}
     {loading&&<p className="war-loading" role="status">Verifying the War Room ledger…</p>}
     {data&&<div className="war-v1-content">
-      <div className="war-v1-summary" aria-label="Your challenge summary">
+      {!counterpart&&<div className="war-v1-summary" aria-label="Your challenge summary">
         <div><Shield size={20}/><span className="eyebrow">ELIGIBILITY</span><strong>{data.status==='CLOSED'?'Closed':data.qualification.status!=='VERIFIED'?'Source pending':canIssue?'Qualified':'No eligible challenge'}</strong></div>
         <div><Flag size={20}/><span className="eyebrow">INVITATIONS RECEIVED</span><strong>{incoming.length}</strong></div>
         <div><Swords size={20}/><span className="eyebrow">CHALLENGE HISTORY</span><strong>{currentChallenges.length}</strong></div>
-      </div>
+      </div>}
       <div className="war-v1-grid">
         <section className="panel war-v1-panel" aria-labelledby="war-rivals-title">
-          <div className="war-panel-header"><span className="eyebrow">I · QUALIFIED ENCOUNTERS</span><h2 id="war-rivals-title">Your rivals</h2></div>
-          {canIssue&&data.viewer.qualifiedRivals.length? <div className="war-rivals">
-            {data.viewer.qualifiedRivals.map(opponent=><article key={opponent.playerId} className="war-rival"><button className="war-player-link" onClick={()=>openPlayer(opponent.playerId)}>{opponent.steamName}</button>
+          <div className="war-panel-header">{!counterpart&&<span className="eyebrow">I · QUALIFIED ENCOUNTERS</span>}
+            <h2 id="war-rivals-title">{counterpart?'Challenge options':'Your rivals'}</h2></div>
+          {canIssue&&qualifiedRivals.length? <div className="war-rivals">
+            {qualifiedRivals.map(opponent=><article key={opponent.playerId} className="war-rival"><button className="war-player-link" onClick={()=>openPlayer(opponent.playerId)}>{opponent.steamName}</button>
               <button className="primary" disabled={working} onClick={()=>send(opponent)}>Issue challenge<ArrowRight size={15}/></button></article>)}
           </div>:<div className="war-empty"><Lock size={22}/><h3>No current challenge permission</h3>
-            <p>Reckonings require independently verified reciprocal Rivalry or Hostility at stage three or above. Honour challenges have separate eligibility still under review. Neither is unlocked by unresolved evidence.</p></div>}
+            <p>{counterpart?'A challenge with this Retainer is currently unavailable.':
+              'Reckonings require independently verified reciprocal Rivalry or Hostility at stage three or above. Honour challenges have separate eligibility still under review. Neither is unlocked by unresolved evidence.'}</p></div>}
         </section>
         <section className="panel war-v1-panel" aria-labelledby="war-invites-title">
-          <div className="war-panel-header"><span className="eyebrow">II · CHALLENGE NOTICES</span><h2 id="war-invites-title">Invitations</h2></div>
-          {!incoming.length&&!outgoing.length?<div className="war-empty"><Users size={22}/><h3>No open invitations</h3><p>Any challenge you receive or send will appear here, with its current response state.</p></div>:
+          <div className="war-panel-header">{!counterpart&&<span className="eyebrow">II · CHALLENGE NOTICES</span>}<h2 id="war-invites-title">Invitations</h2></div>
+          {!incoming.length&&!outgoing.length?<div className="war-empty">
+            {counterpart?<p>No open invitations.</p>:<><Users size={22}/><h3>No open invitations</h3>
+              <p>Any challenge you receive or send will appear here, with its current response state.</p></>}</div>:
           <div className="war-entries">{incoming.map(renderChallenge)}{outgoing.map(renderChallenge)}</div>}
         </section>
       </div>
       <section className="panel war-v1-panel" aria-labelledby="war-history-title">
-        <div className="war-panel-header"><span className="eyebrow">III · THE RECORD</span><h2 id="war-history-title">Challenge history</h2></div>
+        <div className="war-panel-header">{!counterpart&&<span className="eyebrow">III · THE RECORD</span>}<h2 id="war-history-title">Challenge history</h2></div>
         {past.length?<div className="war-entries">{past.map(renderChallenge)}</div>:
-          <div className="war-empty"><h3>No past challenge notices</h3>
-            <p>Declined invitations, accepted Battles and corrected qualifications remain traceable here.</p></div>}
+          <div className="war-empty">{counterpart?<p>No previous challenges.</p>:<><h3>No past challenge notices</h3>
+            <p>Declined invitations, accepted Battles and corrected qualifications remain traceable here.</p></>}</div>}
       </section>
-      <section className="panel war-v1-panel" aria-labelledby="war-record-title">
+      {!counterpart&&<section className="panel war-v1-panel" aria-labelledby="war-record-title">
         <div className="war-panel-header"><span className="eyebrow">IV · A SEPARATE CAMPAIGN</span><h2 id="war-record-title">Record of challenges</h2></div>
         <p>{linkedBattles} distinct {linkedBattles===1?'Battle link':'Battle links'} retained · {archivedInvitations} archived {archivedInvitations===1?'invitation':'invitations'}.</p>
         <p className="war-fineprint">This is a private factual ledger of invitations and their original Battles, not a competition score. Correcting challenge eligibility never erases an independently valid Battle.</p>
         <p className="war-fineprint">Reckonings and honour challenges need separately approved eligibility, meaningful stakes and correction rules before competitive rewards can be shown. No challenge rewards are active here.</p>
-      </section>
+      </section>}
     </div>}
   </section>;
 }

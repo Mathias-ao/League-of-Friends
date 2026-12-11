@@ -4,7 +4,7 @@ import {useServerRead} from './useServerRead';
 
 /** The owner's own recognition (design 14): The Last Standard and The Unbroken. Each reads on its own,
  * so one slow or failed read never hides the other; what is not decided is shown as Developing. */
-export function RecognitionShelf({repository}:{repository:LeagueRepository}){
+export function RecognitionShelf({repository}:{repository:Pick<LeagueRepository,'myHighDistinctions'|'myUnbroken'>}){
   const standards=useServerRead(repository.myHighDistinctions?.bind(repository));
   const unbroken=useServerRead(repository.myUnbroken?.bind(repository));
   const standard=standards.value?.distinctions.find(item=>item.id==='AR2_HIGH_LAST_STANDARD')??standards.value?.distinctions[0];

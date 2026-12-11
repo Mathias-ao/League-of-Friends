@@ -19,9 +19,11 @@ test('each summary reads alone: a sealed one stays local, pending reads Developi
   const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost/'});
   Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
   const asked:string[]=[];
+  let failTransport=false;
   const repository={retainerSummary:async(playerId:string,kind:string)=>{
     asked.push(playerId+':'+kind);
-    if(kind==='PERSONALITY')throw Error('sealed');
+    if(kind==='PERSONALITY')throw failTransport?Object.assign(Error('Timeout'),{code:'functions/deadline-exceeded'}):
+      Object.assign(Error('That Retainer summary is not open.'),{code:'functions/failed-precondition'});
     if(kind==='REPUTATION')return {version:'v',playerId,summary:kind,state:'PENDING'};
     return {version:'v',playerId,summary:kind,state:'AVAILABLE',identity:{id:'i',name:'The Steadfast'}};
   }} as unknown as LeagueRepository;
@@ -32,6 +34,10 @@ test('each summary reads alone: a sealed one stays local, pending reads Developi
   assert.match(text,/Not open to you yet\. Retry/);
   assert.match(text,/Reputation.*Developing/);
   assert.doesNotMatch(text,/Rivalry|Bond|Chronicle/);
+  failTransport=true;
+  const retry=dom.window.document.querySelector<HTMLButtonElement>('[role=alert] button')!;
+  await act(async()=>retry.click());
+  assert.match(dom.window.document.body.textContent!,/Summary unavailable\. Retry/);
   await act(async()=>root.render(React.createElement(RetainerSummaryPanel,{repository,playerId:'q',opened:false})));
   assert.deepEqual(asked.filter(a=>a.startsWith('q:')),['q:IDENTITY'],'nothing sealed is requested before the opening');
   await act(async()=>root.unmount());dom.window.close();

@@ -1,4 +1,6 @@
 import {PersonalLeaf} from './PersonalLeaf';
+import {RecognitionShelf} from './RecognitionShelf';
+import {mayReadRecognition} from '../domain/warRoomPresentation';
 import {chapterHeadings,leafEpigraph} from '../domain/chronicleManuscript';
 import {PrivateProgression} from './PrivateProgression';
 import {PrivateChronicleInteractions} from './PrivateChronicleInteractions';
@@ -25,6 +27,7 @@ interface PlayerChronicleBookProps {
   snapshot:LeagueSnapshot;
   sourceProfile:PlayerProfile;
   initialPagePlayerId:string;
+  authUid?:string|null;
   onClose:()=>void;
 }
 
@@ -168,9 +171,18 @@ function RelationshipPage({owner,counterpart,page,official,snapshot,partial,fres
   </section>;
 }
 
-export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPagePlayerId,onClose}:PlayerChronicleBookProps){
+export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPagePlayerId,onClose,authUid}:PlayerChronicleBookProps){
   const dialogRef=useRef<HTMLDialogElement>(null);
   const ownerId=snapshot.viewer?.playerId??'';
+  const access=useRef({snapshot,authUid});
+  access.current={snapshot,authUid};
+  const mayRead=()=>access.current.authUid===authUid&&mayReadRecognition(access.current.snapshot,repository,authUid,ownerId,import.meta.env);
+  const ownerRead=<T,>(read:(()=>Promise<T>)|undefined)=>read?async()=>{
+    if(!mayRead())throw Error('Access changed.');
+    const result=await read.call(repository);
+    if(!mayRead())throw Error('Access changed.');
+    return result;
+  }:undefined;
   const [ownerProfile,setOwnerProfile]=useState<PlayerProfile|null>(sourceProfile.player.playerId===ownerId?sourceProfile:null);
   const [chronicleState,setChronicleRead]=useState<PlayerChronicleResponse|null>(null);
   const chronicleRead=chronicleState?.chronicle.ownerPlayerId===ownerId?chronicleState:null;
@@ -312,7 +324,10 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
         {pageLoading?<div className="chronicle-loading" role="status"><BookOpen size={30}/><p>Opening the record…</p></div>
           :pageError?<div className="chronicle-loading" role="alert"><p>{pageError}</p></div>
           :ownerProfile&&selectedPlayer?(isSelf
-            ?<><PersonalLeaf key={ownerId} repository={repository} profile={ownerProfile} freshAwards={freshAwardIds} inscription={inscriptionLeaf}/>{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions repository={repository} ownerId={ownerId}
+            ?<><PersonalLeaf key={ownerId} repository={repository} profile={ownerProfile} freshAwards={freshAwardIds} inscription={inscriptionLeaf}
+              recognition={mayRead()&&<RecognitionShelf key={authUid} repository={{
+                myHighDistinctions:ownerRead(repository.myHighDistinctions),myUnbroken:ownerRead(repository.myUnbroken),
+              }}/>}/>{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions repository={repository} ownerId={ownerId}
               hosted={hostedPrivateChronicleEnabled(import.meta.env)}
               counterpartNames={Object.fromEntries(players.map(p=>[p.playerId,p.steamName]))}/>}{(gameplayCandidatesEnabled(import.meta.env)||gameplayPreviewEnabled(import.meta.env))&&<PrivateGameplayPreview repository={repository} sourceCandidates={gameplayCandidatesEnabled(import.meta.env)} ownerId={ownerId}/>}</>
             :<RelationshipPage owner={ownerProfile.player} counterpart={selectedPlayer} page={page} official={official} snapshot={snapshot} partial={chronicleRead?.status==='PARTIAL'} freshEntryIds={freshEntryIds}/>)

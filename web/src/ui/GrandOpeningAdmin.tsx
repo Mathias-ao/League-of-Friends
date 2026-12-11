@@ -7,7 +7,7 @@ const MIN_EVENTS=2;
 /** The reigning Emperor's readiness and opening (design 12 §3). Reading every Retainer's history is slow, so
  * nothing runs until asked; the opening is sent only against the exact readiness shown, with the counted
  * Events the Emperor confirms as genuine. Nothing here opens by itself. */
-export function GrandOpeningAdmin({repository}:{repository:LeagueRepository}){
+export function GrandOpeningAdmin({repository}:{repository:Pick<LeagueRepository,'adminGrandOpeningReadiness'|'adminOpenWarRoom'>}){
   const [readiness,setReadiness]=useState<OpeningReadiness|null>(null);
   const [chosen,setChosen]=useState<string[]>([]);
   const [busy,setBusy]=useState<'reading'|'opening'|null>(null);

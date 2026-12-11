@@ -32,11 +32,11 @@ The six Living History feature specifications are owner-approved. The 6 December
 
 ## Creative companions
 
-- [Retainer Identity & Living War Room](design/12a-retainer-war-room-creative.md) — owner-approved gallery, revealed profile, Reputation insignia, vertical War Room wings and central ceremonial hierarchy.
+- [Retainer Identity & Living War Room](design/12a-retainer-war-room-creative.md) — owner-approved gallery, revealed profile, Reputation insignia, two-column obsidian War Room wings and central ceremonial hierarchy.
 - [Chronicle Literary & Artistic Identity](design/11a-chronicle-creative.md) — owner-approved literary voice, illuminated manuscript and creative acceptance.
 - [Recognition and Ceremonial Identity](design/14-recognition-ceremonial-identity.md) — owner-approved shared artwork, mastery, honours and ceremonies.
 
-These companions govern artistic execution without changing the frozen gameplay policies. The Retainer/War Room companion supersedes earlier two-row hall compositions.
+These companions govern artistic execution without changing the frozen gameplay policies. The Retainer/War Room companion governs the current iconostasis, portrait wings and floating interactions.
 
 ## Authority and maintenance
 Latest explicit owner decisions govern product design. Existing detailed contracts govern precise approved mechanics. Configuration controls numerical values; this package's proposal snapshots are not a second numeric authority. Code describes current implementation, not automatic design approval. Deployment, activation and owner E2E are distinct. A contradiction or unsupported rule remains unresolved, not silently harmonized.

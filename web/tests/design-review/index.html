@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AoF Design Review</title>
+  <link rel="icon" href="/favicon.svg">
+</head>
+<body>
+  <header class="review-header">
+    <div>
+      <h1>AoF Design Review</h1>
+      <p>Fictional data · local review only</p>
+    </div>
+    <p class="revision">Revision <code id="review-revision">Unpackaged preview</code><span id="review-worktree"></span></p>
+  </header>
+  <main>
+    <nav class="review-controls" aria-label="Review controls">
+      <label>Scenario
+        <select id="scenario">
+          <optgroup label="Imperial Portrait Architecture">
+            <option value="gallery">Retainer Gallery · before revelation</option>
+            <option value="profile">Revealed Retainer profile</option>
+            <option value="quiet">War Room · small roster, quiet ceremony</option>
+            <option value="occupied">War Room · established roster, occupied ceremony</option>
+            <option value="expanded">War Room · expanded roster</option>
+            <option value="relationship">War Room · imperial iconostasis</option>
+          </optgroup>
+          <optgroup label="Chronicle">
+            <option value="chronicle-new">Hugh · new Chronicle</option>
+            <option value="chronicle-developing">Baldwin · developing Chronicle</option>
+            <option value="chronicle-mature">Aldric · mature Chronicle</option>
+          </optgroup>
+          <optgroup label="First Inscription">
+            <option value="inscription">First Inscription ceremony</option>
+          </optgroup>
+        </select>
+      </label>
+      <label>Viewport
+        <select id="viewport"><option value="desktop">Desktop</option><option value="phone">Phone · 390 px</option></select>
+      </label>
+      <a id="open-scenario" target="_blank" rel="noopener">Open scenario in its own tab</a>
+    </nav>
+    <p id="scenario-guide" aria-live="polite"></p>
+    <div id="preview-frame">
+      <iframe id="preview" title="AoF fictional review scenario"></iframe>
+    </div>
+    <noscript>Enable JavaScript to run the interactive preview. Use Screenshots.html in the offline package to review without it.</noscript>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

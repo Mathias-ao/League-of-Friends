@@ -5,6 +5,11 @@ import {MatchDialogWithStatistics,ProfileDialogWithIdentity} from './StatisticsE
 import {EventDetails} from './EventDetails';
 import {DetailLoadState} from './DetailSection';
 import {accessCurrent,detailRevision,summaryPlayer,type DetailRequests,type DetailSelection,type EventTab} from './detailNavigation';
+import {mayReadImperialRoom,mayReadRetainerSummary} from '../domain/warRoomPresentation';
+import {grandOpened} from '../domain/retainerStanding';
+import {RetainerSummaryPanel} from './RetainerSummaryPanel';
+import {PlayerChronicleBook} from './PlayerChronicleBook';
+import {RelationshipSlide} from './WarRoomRelationships';
 import {startSeasonStandingsRefresh} from './seasonStandingsRefresh';
 import type {ViewProps} from './App';
 
@@ -15,6 +20,9 @@ type Loaded={type:'event';data:EventDetail}|{type:'match';data:MatchDetail}|{typ
 export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab)=>void}){
   const {selection,repository,snapshot,requests}=props;
   const uid=props.authUid;
+  const summaryAccess=useRef({snapshot,repository,uid});
+  summaryAccess.current={snapshot,repository,uid};
+  const [slide,setSlide]=useState(selection.room?.slide??'profile');
   const actionBusy=useRef(props.busy);
   actionBusy.current=props.busy;
   const choiceIdentity=JSON.stringify([uid,snapshot.viewer?.playerId,selection.type,selection.id]);
@@ -109,7 +117,8 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
   const event=snapshot.events.find(event=>event.eventId===selection.id);
   const match=snapshot.matches.find(match=>match.matchId===selection.id);
   const section=roundoff.key===roundoffKey?roundoff:null;
-  const hidden=!allowed||current?.denied||section?.denied;
+  const hidden=!allowed||current?.denied||section?.denied||
+    (!!selection.room&&!mayReadImperialRoom(snapshot,repository,uid,import.meta.env));
   const title=hidden?'League details':selection.type==='event'?(loaded?.type==='event'?loaded.data.event.title:event?.title)??'Event details':
     selection.type==='player'?(loaded?.type==='player'?loaded.data.player.steamName:player?.steamName)??'Player profile':'Field of Battle';
   const openMatch=(id:string)=>{
@@ -118,15 +127,49 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
   };
   const retryRead=()=>setRetry(n=>n+1);
   const updated=()=>setRetry(n=>n+1);
-  return <Modal title={title} wide className={selection.type==='event'?'event-modal':selection.type==='match'?'battle-modal':''} onClose={props.onClose}>
+  const room=!hidden&&selection.type==='player'?selection.room:undefined;
+  const roomPlayer=loaded?.type==='player'?loaded.data.player:player;
+  const relationship=room&&roomPlayer&&snapshot.viewer&&roomPlayer.playerId!==snapshot.viewer.playerId;
+  const accent=room?.track??[...(room?.pair?.marks??[])].sort((a,b)=>
+    Number(b.direction==='OUTGOING')-Number(a.direction==='OUTGOING')||b.stage-a.stage)[0]?.track;
+  if(room&&slide==='chronicle'&&loaded?.type==='player')
+    return <PlayerChronicleBook repository={repository} snapshot={snapshot} sourceProfile={loaded.data}
+      authUid={uid} initialPagePlayerId={loaded.data.player.playerId} onClose={props.onClose}/>;
+  const summaryOwner=snapshot.viewer?.playerId, summarySeason=snapshot.season?.seasonId;
+  const summaryOpened=grandOpened(snapshot,import.meta.env);
+  const canReadSummary=()=>{const access=summaryAccess.current;return access.repository===repository&&access.uid===uid&&
+    access.snapshot.viewer?.playerId===summaryOwner&&access.snapshot.season?.seasonId===summarySeason&&
+    grandOpened(access.snapshot,import.meta.env)===summaryOpened&&
+    mayReadRetainerSummary(access.snapshot,repository,uid,selection.id,import.meta.env);};
+  const retainerSummary=!hidden&&selection.type==='player'&&repository.retainerSummary&&canReadSummary()?
+    <RetainerSummaryPanel opened={summaryOpened} playerId={selection.id}
+      key={JSON.stringify([uid,summaryOwner,summarySeason,selection.id,summaryOpened])}
+      repository={{retainerSummary:async(id,kind)=>{
+        if(id!==selection.id||!canReadSummary())throw Error('Access changed.');
+        const value=await repository.retainerSummary!(id,kind);
+        if(!canReadSummary()||value.version!=='AOF_RETAINER_SUMMARY_V1'||value.playerId!==id||value.summary!==kind)
+          throw Error('Retainer summary changed.');
+        return value;
+      }}}/>:room&&relationship?<p className="ico-source-state">Authorized Retainer summary pending.</p>:undefined;
+  const modalClass=room?'ico-window ico-window-profile'+(accent?' ico-accent-'+accent:''):
+    selection.type==='event'?'event-modal':selection.type==='match'?'battle-modal':'';
+  return <Modal title={title} wide className={modalClass} onClose={props.onClose}>
+    {room&&<nav className="ico-switch ico-slide-switch" aria-label="Retainer portrait views">
+      <button type="button" aria-pressed={slide==='profile'} onClick={()=>setSlide('profile')}>Profile</button>
+      {relationship&&<button type="button" aria-pressed={slide==='relationship'} onClick={()=>setSlide('relationship')}>Relationship</button>}
+      <button type="button" aria-pressed={slide==='chronicle'} onClick={()=>setSlide('chronicle')}>Chronicle</button>
+    </nav>}
     {!hidden&&props.actionError&&<div className="alert" role="alert">{props.actionError}
       {props.refreshStandings&&<button type="button" disabled={props.busy} onClick={props.refreshStandings}>Refresh league state</button>}
     </div>}
     {hidden?<DetailLoadState label="League details" error={current?.error??'Access changed. Reopen the current selection.'} retry={retryRead}/>:
-      selection.type==='player'&&(player||loaded?.type==='player')?<ProfileDialogWithIdentity key={revision} {...props}
+      room&&slide==='chronicle'?<DetailLoadState label="Chronicle profile details" error={current?.error} retry={retryRead}/>:
+      room&&slide==='relationship'&&relationship?<RelationshipSlide left={snapshot.viewer!} right={roomPlayer!}
+        pair={room.pair} initialTrack={room.track} viewerId={snapshot.viewer!.playerId} sharedAccounts={[]} accountsPending hostilityPending standingPending={room.standingPending}/>:
+      selection.type==='player'&&(player||loaded?.type==='player')?<div className={room?'ico-player-profile':undefined}><ProfileDialogWithIdentity key={revision} {...props} managedChronicle={!!room}
         data={loaded?.type==='player'?loaded.data:undefined} summaryPlayer={player??undefined}
         recordsState={{status:loaded?'ready':current?.error?'error':'loading',error:current?.error,retry:retryRead}}
-        openChronicleOnLoad={selection.openChronicle}/>:
+        openChronicleOnLoad={selection.openChronicle} retainerSummary={retainerSummary}/></div>:
       loaded?.type==='event'?<EventDetails {...props} openMatch={openMatch} data={split?{...loaded.data,roundoff:section?.data}:loaded.data} onUpdated={updated}
         selectedTab={choice?.tab??'briefing'} onSelectTab={selectTab}
         roundoffState={split?{status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,
