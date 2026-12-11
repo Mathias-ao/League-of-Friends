@@ -384,6 +384,8 @@ test('SERVICE: a proven War Room Battle can be the third loss and is its own sin
   assert.equal(first.invitation.battleId,'b3');
   // The Event's one question is still available: the Duel did not consume it.
   assert.equal((await f.offer()).invitation.battleId,'b7');
+  // Later contract correspondence is not part of the Battle's source.
+  f.rows.set('warRoomContracts/DUEL_3',{...f.rows.get('warRoomContracts/DUEL_3'),status:'RESOLVED',revision:4});
   assert.equal((await f.submit(first.invitation)).success,true);
  }finally{f.restore();}
 });
