@@ -59,12 +59,10 @@ assert.deepEqual(await read(),['ENDED',4,4,'ENDED_BY_DEFEAT'],'earned, then ende
 
 // The same Games, the defeat third: the fourth win never completes an undefeated run.
 await prove5(['w1','w2','loss','w3','w4']);
-const early=await read();
-assert.notEqual(early[0],'EARNED');assert.ok((early[2]??0)<4,'a defeat before the fourth win keeps it unearned');
+assert.deepEqual(await read(),['ENDED',4,null,null],'a defeat before the fourth win ends it unearned, with no streak to commemorate');
 
-// One Battle without proof among proven ones leaves the order unknown rather than invented.
-await db.doc('matches/w2/occurrence/current').delete();
-await prove5(['w1','w3','loss','w4']);
-const partial=await read();
-assert.equal(partial[2],null,'an unproven Battle never invents a streak');
+// Four wins proven in order but the defeat unproven: it cannot be placed, so nothing is claimed either way.
+await prove5(['w1','w2','w3','w4']);
+await db.doc('matches/loss/occurrence/current').delete();
+assert.deepEqual(await read(),['PENDING_ORDER',4,null,null],'an unproven Battle never invents a streak');
 console.log('unbroken emulator: real occurrence order proven');
