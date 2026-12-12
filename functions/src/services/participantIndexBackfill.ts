@@ -13,8 +13,9 @@ const id=(value:unknown):value is string=>typeof value==='string'&&/^[A-Za-z0-9_
 export interface BackfillHooks{
   /** Isolated test boundary: runs after the page is planned and before each write transaction. */
   beforeWrite?:(matchId:string)=>Promise<void>;
-  /** Records the admin audit entry inside the page's own transaction (apply only). */
-  audit?:(tx:any,summary:Record<string,unknown>)=>void;
+  /** Records the admin audit entry for one write inside that write's own transaction: the write and its audit
+   * commit together or not at all, so an interrupted page leaves no unaudited change. */
+  audit?:(tx:any,entry:{matchId:string;before:unknown;after:string[]})=>void;
 }
 
 export async function backfillMatchParticipantIndex(database:any,env:NodeJS.ProcessEnv,request:unknown,hooks:BackfillHooks={}){
@@ -46,6 +47,7 @@ export async function backfillMatchParticipantIndex(database:any,env:NodeJS.Proc
       const ids=canonicalParticipantIds(current?.participants);
       if(!ids)return 'UNINDEXABLE' as const;
       tx.update(doc.ref,{participantIds:ids});
+      hooks.audit?.(tx,{matchId:doc.id,before:current?.participantIds??null,after:ids});
       return 'WRITTEN' as const;
     });
     if(outcome==='WRITTEN')counts.written++;
@@ -54,6 +56,5 @@ export async function backfillMatchParticipantIndex(database:any,env:NodeJS.Proc
   }
   const done=page.docs.length<(pageSize as number);
   const nextCursor=done?null:page.docs.at(-1)!.id;
-  if(apply&&hooks.audit)await database.runTransaction(async(tx:any)=>hooks.audit!(tx,{version:BACKFILL_VERSION,counts,after:body.after??null,nextCursor}));
   return {version:BACKFILL_VERSION,mode:apply?'APPLY' as const:'DRY_RUN' as const,scanned:page.docs.length,counts,planned,unindexable,nextCursor,done};
 }
