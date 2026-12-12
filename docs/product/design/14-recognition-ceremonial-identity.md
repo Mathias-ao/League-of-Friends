@@ -72,7 +72,7 @@ Do not delay conclusion for pending medal qualification. Later valid grants rece
 
 ### War Room
 
-Preserve the approved red, iconostasis-inspired hall: Emperor central and most prominent, Retainers in one vertical column on each side populated downward, current trophy holders immediately beneath, and a reserved rare central ceremonial area below the trophies. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md); use only existing qualified recognition and authorized history. Use consistent trophy object, current holder portrait/name and qualified performance in the trophy positions. Retainer frames display restrained, authorized equipped recognition rather than entire collections. Current possession and prior possession are distinct. Opening and subsequent visits must respect the existing revelation boundary and reduced-motion requirements; no invented holder or concealed signal.
+Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md) for the black stone and imperial red hall. Two portrait columns in each Retainer wing flank the Emperor, with the current trophy holders directly beneath the Emperor and Deeds of Renown below the trophies. Use only existing qualified recognition and authorized history. Use consistent trophy object, current holder portrait/name and qualified performance in the trophy positions. Retainer frames display restrained, authorized equipped recognition rather than entire collections. Current possession and prior possession are distinct. Opening and subsequent visits must respect the existing revelation boundary and reduced-motion requirements; no invented holder or concealed signal.
 
 ### Chronicle and correspondence
 

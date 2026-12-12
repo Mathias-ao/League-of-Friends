@@ -208,7 +208,7 @@ The composition comprises exactly three principal architectural columns:
 
 Unify the composition through shared cornices, pilasters, mouldings, portrait alcoves and architectural alignments.
 
-Retain the existing black stone/marble and red AoF theme. Dark obsidian, restrained red lettering and gold reserved for recognition remain the artistic direction; composition and interaction precede final texture, colour and ornament refinement.
+Retain the black stone and imperial red AoF identity. Carve the screen from dark, hard-edged obsidian. Use red for competition and correspondence, with a restrained ominous glow in the stone lettering. Reserve gold for earned recognition. Establish composition and interaction before refining final textures, colours and ornament.
 
 #### Central axis
 

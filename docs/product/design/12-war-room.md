@@ -2,7 +2,7 @@
 ## Authoritative V1 Product Design Specification
 
 **Status:** Owner-approved product direction and decisions; bounded unresolved decisions, calibration and source qualification identified below  
-**Date:** 6 December 2026; owner-approved presentation revision 11 December 2026  
+**Date:** 6 December 2026; owner-approved presentation revision 11 December 2026\
 **Scope:** Permanent revelation, Relationship-qualified challenges, Trophy Races, Gold expenditure, legendary Relationship transitions and recognition, Battle arrangements, historical integrity, and iconostasis-inspired War Room presentation  
 **Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
