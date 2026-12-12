@@ -21,6 +21,8 @@ The implementer owns routine technical corrections. Use direct implementer↔rev
 
 Optimize total model usage over elapsed time. One root implementer owns sequential increments, integration, corrections and delivery by default. Add bounded delegation only when separately authorized and likely to reduce total model usage or address a material quality risk. Reuse accepted code, source evidence and green checks where the covered behavior is unchanged. Keep proportionate independent reviewer acceptance for consequential changes, mandatory CI and all release gates.
 
+Owner-approved 10 December 2026 ([release issue #218 amendment](https://github.com/Mathias-ao/League-of-Friends/issues/218#issuecomment-7594531878)): Codex and Claude Code may concurrently implement separately scoped, disjoint Organiser-authorized increments, one root per increment, separate worktrees/branches/sessions and explicit file reservations. No concurrent writes to shared seams; request ownership before touching them. Organiser coordinates dependencies and integration order and may authorize or explicitly delegate routine merges after independent exact-head/applicable-base acceptance for consequential work, mandatory green CI, clean integration and revalidation of affected changes. Mandatory protections and owner authority over material policy, artistic direction, hosted activation, deployment and E2E remain intact. [Chronicle delegation](https://github.com/Mathias-ao/League-of-Friends/issues/218#issuecomment-7596329036) is bounded to assigned increments; no self-approval.
+
 ## Scope and review rules
 
 Choose the smallest safe delivery lane before editing; mixed work inherits the higher assurance for affected boundaries, not a blanket re-audit:
