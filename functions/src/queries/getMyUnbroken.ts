@@ -50,7 +50,9 @@ export async function readMyUnbroken(database:any,playerId:string,env:NodeJS.Pro
   campaigns.sort((a,b)=>a.seasonId.localeCompare(b.seasonId));
   return {id:UNBROKEN_ID,name:'The Unbroken',required:UNBROKEN_WINS,
     current:campaigns.find(campaign=>campaign.active)??null,
-    commemorations:campaigns.filter(campaign=>campaign.commemoration)};
+    commemorations:campaigns.filter(campaign=>campaign.commemoration),
+    // Seasons whose campaign cannot yet be settled; a commemoration may exist for none of them.
+    unresolvedSeasonIds:campaigns.filter(campaign=>campaign.state==='PENDING'||campaign.state==='PENDING_ORDER').map(campaign=>campaign.seasonId as string)};
 }
 
 async function readSeason(database:any,playerId:string,seasonId:string,seasonStatus:string,active:boolean,order:Ordering){
@@ -101,6 +103,30 @@ async function readSeason(database:any,playerId:string,seasonId:string,seasonSta
     commemoration:kept||state==='EARNED'&&!pending?{
       streak:defeated?streak:wins,
       status:defeated?'ENDED_BY_DEFEAT':concluded?'CONCLUDED_UNDEFEATED':'DEVELOPING'}:null};
+}
+
+export const UNBROKEN_REMEMBRANCE_VERSION='AOF_UNBROKEN_REMEMBRANCE_V1' as const;
+/** The Chronicle's remembrance of The Unbroken (design 14 §8.1): the same commemoration authority as the owner read,
+ * one stable entry per Season (`AR2_EPITHET_UNBROKEN:<seasonId>`), keeping the final valid streak after a defeat or
+ * the Season's end. It is never a catalogue entry or a second award. A read that cannot complete reports PENDING and
+ * never fails the Chronicle; null when the feature is off. */
+export const REMEMBRANCE_BUDGET_MS=15_000;
+export async function readUnbrokenRemembrance(database:any,playerId:string,env:NodeJS.ProcessEnv,
+  read:typeof readMyUnbroken=readMyUnbroken,budgetMs=REMEMBRANCE_BUDGET_MS){
+  if(env.AOF_UNBROKEN_V1!=='v1')return null;
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{
+    // The Chronicle never waits on this read beyond its budget; an expired or failed read is Pending.
+    const unbroken=await Promise.race([read(database,playerId,env),
+      new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('REMEMBRANCE_BUDGET')),budgetMs);})]);
+    return {version:UNBROKEN_REMEMBRANCE_VERSION,
+      state:(unbroken.unresolvedSeasonIds?.length?'PENDING':'AVAILABLE') as 'AVAILABLE'|'PENDING',
+      remembrances:unbroken.commemorations.filter((campaign:any)=>campaign.commemoration).map((campaign:any)=>({
+        id:UNBROKEN_ID+':'+campaign.seasonId,seasonId:campaign.seasonId,streak:campaign.commemoration.streak as number|null,
+        status:campaign.commemoration.status as string,active:campaign.active as boolean}))};
+  }catch{
+    return {version:UNBROKEN_REMEMBRANCE_VERSION,state:'PENDING' as const,remembrances:[]};
+  }finally{clearTimeout(timer);}
 }
 
 export const getMyUnbroken=onCall(callableOptions,async request=>{
