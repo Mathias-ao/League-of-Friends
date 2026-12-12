@@ -2,6 +2,8 @@
 
 Prepared 7 December 2026. Documentation/test inputs only. All cases remain NOT_RUN here; no runtime, testing activation, hosted changes, deployment or merge authorized. The owner wants the launch to be a surprise: no friends participate before launch; only two genuine manual players are realistically available. No real friends' accounts, linking, invitations or notifications in tests.
 
+Before any hosted execution, read the [Stage E readiness and release checklist](stage-e-readiness.md).
+
 ## Authority and coordination
 
 [Design Library](../../README.md), [checkpoint](../../CHECKPOINT.md), [work order](../../EFFICIENCY-WORK-ORDER.md), [system map](../../SYSTEM-MAP.md), [AGENTS](../../../../AGENTS.md). Specifications 00–14 and applicable approved contracts govern; this is not a new product specification or numeric authority. Coordinate through Organiser; the assigned Codex or Claude Code implementer owns implementation and execution, the designated independent reviewer (Sol or Claude Reviewer) owns technical acceptance, owner player acceptance and deployment/activation authorization. Reuse Implementation Preparation Specialist's feature-specific inputs, qualification catalogues and numerical oracles; do not duplicate evaluator/architecture or existing accepted tests. Use this package for integrated acceptance and link feature-specific cases to the register.
