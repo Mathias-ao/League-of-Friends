@@ -95,7 +95,9 @@ async function readSeason(database:any,playerId:string,seasonId:string,seasonSta
     if(total)streak=ids.sort((a,b)=>compare(a,b)==='BEFORE'?-1:1).flatMap(id=>battles.get(id)!).indexOf('L');
   }
   const concluded=!active&&['COMPLETED','ARCHIVED'].includes(seasonStatus);
-  const state=defeated?(streak===null&&wins>=UNBROKEN_WINS?'PENDING_ORDER':'ENDED'):pending?'PENDING':wins>=UNBROKEN_WINS?'EARNED':'DEVELOPING';
+  // After a defeat the campaign is settled only when the streak is proven, or when even every unresolved Game
+  // counted as an earlier victory could not reach the requirement.
+  const state=defeated?(streak===null&&wins+pending>=UNBROKEN_WINS?'PENDING_ORDER':'ENDED'):pending?'PENDING':wins>=UNBROKEN_WINS?'EARNED':'DEVELOPING';
   const kept=typeof streak==='number'&&streak>=UNBROKEN_WINS;
   return {seasonId,active,state,wins,pendingGames:pending,
     // Active eligibility: four wins, no defeat, nothing unresolved. A defeat revokes it for the Season.
