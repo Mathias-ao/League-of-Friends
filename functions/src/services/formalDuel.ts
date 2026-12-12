@@ -13,7 +13,6 @@ import {readBattleProtection} from './eventManagementState.js';
 import {NATIVE_RECORDING_POLICY} from '../engines/nativePlayerUpload.js';
 
 import {participantIdsOrThrow} from '../domain/matchParticipants.js';
-import {countCreatedMatches} from './ownMatchDiscovery.js';
 export type DuelActor={authUid:string;playerId:string};
 const CONTRACTS='warRoomContracts',LOCKS='warRoomPairLocks';
 const fail=(message:string)=>new HttpsError('failed-precondition',message);
@@ -112,7 +111,6 @@ function createBattle(tx:any,context:{db:any},contractId:string,contract:any,sea
   const matchRef=context.db.collection(collections.matches).doc(contractId+'-M1');
   const participants=[{playerId:contract.issuerPlayerId,team:1,slot:1},{playerId:contract.opponentPlayerId,team:2,slot:2}];
   const config=gameConfig(contract.terms);
-  countCreatedMatches(context.db,tx,1);
   tx.create(matchRef,{seasonId,eventId:null,recordingPolicy:NATIVE_RECORDING_POLICY,warRoomContractId:contractId,
     context:{type:'WAR_ROOM',affectsLeaguePoints:false,affectsWarRoomPoints:false,affectsGold:false,
       affectsSeasonStats:true,affectsLifetimeStats:true,affectsPowerRating:true},

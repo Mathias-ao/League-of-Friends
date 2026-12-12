@@ -25,7 +25,7 @@ export function memoryFirestore(initial=[]) {
     createTime:created.get(path),updateTime:revisions.get(path)});
   const query=(path,filters=[],order=null,cap=null,start=null)=>{
     let docs=[...records.keys()].filter(key=>key.startsWith(path+"/")&&key.split("/").length===path.split("/").length+1).map(snapshot);
-    for(const [field,operator,value] of filters){assert.ok(operator==="=="||operator==="array-contains");docs=docs.filter(doc=>operator==="=="?doc.data()?.[field]===value:doc.data()?.[field]?.includes(value));}
+    for(const [field,operator,value] of filters){assert.equal(operator,"==");docs=docs.filter(doc=>doc.data()?.[field]===value);}
     if(order?.[0]==="__name__")docs.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
     else if(order)docs.sort((a,b)=>{const x=a.data()[order[0]],y=b.data()[order[0]];return (x?.toMillis?.()??x)-(y?.toMillis?.()??y);});
     if(order?.[1]==="desc")docs.reverse();if(start)docs=docs.filter(doc=>order?.[1]==="desc"?doc.id<start.id:doc.id>start.id);if(cap!=null)docs=docs.slice(0,cap);
@@ -38,9 +38,6 @@ export function memoryFirestore(initial=[]) {
       orderBy:(field,direction)=>ref(path,true,filters,[field,direction],cap,start),
       limit:value=>ref(path,true,filters,order,value,start),
       startAfter:cursor=>ref(path,true,filters,order,cap,cursor),
-      select:()=>ref(path,true,filters,order,cap,start),
-      count:()=>({isCollection:false,path,get:async()=>({data:()=>({count:query(path,filters).size})}),
-        read:map=>({data:()=>({count:[...map.keys()].filter(key=>key.startsWith(path+"/")&&key.split("/").length===path.split("/").length+1).length})})}),
       create:async data=>{assert.equal(records.has(path),false);records.set(path,data);},
       set:async(data,options)=>records.set(path,options?.merge?{...records.get(path),...data}:data),
       update:async data=>{assert.equal(records.has(path),true);records.set(path,{...records.get(path),...data});},
@@ -49,7 +46,7 @@ export function memoryFirestore(initial=[]) {
   Object.defineProperty(db,"collection",{configurable:true,value:path=>ref(path,true)});
   Object.defineProperty(db,"runTransaction",{configurable:true,value:async callback=>{
     const staged=new Map(records);let wrote=false;
-    const tx={delete:reference=>{wrote=true;staged.delete(reference.path);},get:async reference=>{assert.equal(wrote,false,"Firestore reads must precede all writes");return reference.read?reference.read(staged):reference.isCollection?query(reference.path,reference.filters,reference.order,reference.cap,reference.start):snapshot(reference.path);},
+    const tx={delete:reference=>{wrote=true;staged.delete(reference.path);},get:async reference=>{assert.equal(wrote,false,"Firestore reads must precede all writes");return reference.isCollection?query(reference.path,reference.filters,reference.order,reference.cap,reference.start):snapshot(reference.path);},
       create:(reference,data)=>{assert.equal(staged.has(reference.path),false,"create requires a new document");wrote=true;staged.set(reference.path,data);},
       set:(reference,data,options)=>{wrote=true;staged.set(reference.path,options?.merge?{...staged.get(reference.path),...data}:data);},
       update:(reference,data)=>{assert.equal(staged.has(reference.path),true,"update requires an existing document");wrote=true;staged.set(reference.path,{...staged.get(reference.path),...data});}};

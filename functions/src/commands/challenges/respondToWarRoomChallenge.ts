@@ -8,7 +8,6 @@ import { collections } from "../../domain/collections.js";
 import { NATIVE_RECORDING_POLICY } from "../../engines/nativePlayerUpload.js";
 
 import {participantIdsOrThrow} from '../../domain/matchParticipants.js';
-import {countCreatedMatches} from '../../services/ownMatchDiscovery.js';
 interface RespondToWarRoomChallengeInput {
   challengeId: string;
   response: "ACCEPT" | "DECLINE";
@@ -116,7 +115,6 @@ export const respondToWarRoomChallenge = onCall<RespondToWarRoomChallengeInput>(
       const gameConfig = defaultWarRoomGameConfig();
 
       if (!existingMatchSnapshot.exists) {
-        countCreatedMatches(db,transaction,1);
         transaction.create(matchRef, {
           participantIds: participantIdsOrThrow(participants),
           seasonId: challenge.seasonId,

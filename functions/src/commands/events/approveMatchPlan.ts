@@ -23,7 +23,6 @@ import { reserveIdempotencyKey } from "../../services/idempotency.js";
 import { NATIVE_RECORDING_POLICY } from "../../engines/nativePlayerUpload.js";
 
 import {participantIdsOrThrow} from '../../domain/matchParticipants.js';
-import {countCreatedMatches} from '../../services/ownMatchDiscovery.js';
 interface ApproveMatchPlanInput {
   requestId: string;
   eventId: string;
@@ -243,7 +242,6 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
         });
       }
       transaction.create(matchRef, matchDocument);
-      countCreatedMatches(db,transaction,1);
       transaction.create(gameRef, gameDocument);
       if (civilizationDraft) {
         transaction.create(draftRef, {

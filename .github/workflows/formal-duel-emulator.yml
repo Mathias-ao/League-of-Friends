@@ -41,6 +41,6 @@ jobs:
       - name: Participant index backfill, concurrent correction and coverage fencing
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/participant-index-backfill-emulator.mjs"
-      - name: Owner-scoped Match discovery, synchronous fence and fallback
+      - name: Owner-scoped Match discovery from authoritative rosters
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/own-match-discovery-emulator.mjs"
