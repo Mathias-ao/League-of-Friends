@@ -1,6 +1,6 @@
 import {useState,type ReactNode} from 'react';
 import {Medal,ScrollText} from 'lucide-react';
-import {Player,type AchievementSummary,type LeagueRecordSummary,type LeagueRepository,type PlayerProfile} from '../domain/league';
+import {Player,type AchievementSummary,type LeagueRecordSummary,type LeagueRepository,type LeagueSnapshot,type PlayerChronicleResponse,type PlayerProfile} from '../domain/league';
 
 const LIMIT=3;
 const date=(value:string|number)=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(value));
@@ -19,9 +19,33 @@ function recordValue(record:LeagueRecordSummary){
 const dated=(awards:AchievementSummary[])=>[...awards].sort((a,b)=>
   (a.firstAwardedAt??'9999').localeCompare(b.firstAwardedAt??'9999')||a.awardId.localeCompare(b.awardId));
 
-export function PersonalLeaf({repository,profile,freshAwards,inscription,recognition}:{
+type Remembrance=NonNullable<PlayerChronicleResponse['unbroken']>;
+type Season=LeagueSnapshot['season'];
+
+function UnbrokenRemembrance({read,season}:{read:Remembrance;season?:Season}){
+  if(read.version!=='AOF_UNBROKEN_REMEMBRANCE_V1'||(read.state!=='PENDING'&&read.state!=='AVAILABLE'))return null;
+  if(!read.remembrances.length&&read.state==='AVAILABLE')return null;
+  return <section className="chronicle-honours personal-leaf-remembrance" aria-label="The Unbroken remembrance">
+    <div className="chronicle-section-heading"><ScrollText size={18} aria-hidden="true"/><h3>The Unbroken</h3></div>
+    {read.remembrances.length>0&&<ol>{read.remembrances.map(campaign=>{
+      const state=campaign.status==='ENDED_BY_DEFEAT'?'before a defeat':
+        campaign.status==='CONCLUDED_UNDEFEATED'?'as the Season concluded':
+          campaign.status==='DEVELOPING'?'so far':null;
+      const text=state&&campaign.streak!==null&&Number.isSafeInteger(campaign.streak)&&campaign.streak>0?
+        'Unbroken for '+campaign.streak+' Games '+state+'.':'The verified streak is pending.';
+      return <li key={campaign.id}><span className="personal-leaf-seal" aria-hidden="true"/><div>
+        <strong>{season?.seasonId===campaign.seasonId?season.name:campaign.seasonId}</strong>
+        <p>{text}</p>
+      </div></li>;
+    })}</ol>}
+    {read.state==='PENDING'&&<p className="chronicle-reserved-copy" role="status">Campaign history is pending.</p>}
+  </section>;
+}
+
+export function PersonalLeaf({repository,profile,freshAwards,inscription,recognition,remembrance,season}:{
   repository:LeagueRepository;profile:PlayerProfile;freshAwards:Set<string>;
   recognition?:ReactNode;
+  remembrance?:Remembrance;season?:Season;
   inscription?:{openingPassage:string;inscribedAtMs:number}|null;
 }){
   const held=profile.lifetime?.recordsHeld??[];
@@ -86,6 +110,7 @@ export function PersonalLeaf({repository,profile,freshAwards,inscription,recogni
         {error&&<p className="personal-leaf-error" role="alert">{error}</p>}
       </section>
     </div>
+    {remembrance&&<UnbrokenRemembrance read={remembrance} season={season}/>}
     {recognition}
   </section>;
 }

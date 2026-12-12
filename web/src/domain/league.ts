@@ -206,6 +206,8 @@ export interface PlayerChronicleBookProjection {
 export interface PlayerChronicleResponse {
   success:true;status:'AVAILABLE'|'PARTIAL';chronicle:PlayerChronicleBookProjection;names:Record<string,string>;
   coverage:{completedBattles:number;readableAcceptedGames:number;excludedGames:number;opportunityCompleteness:boolean};
+  /** The Unbroken's remembrance, present only while the feature is on: one entry per Season with its final valid streak.*/
+  unbroken?:{version:string;state:'AVAILABLE'|'PENDING';remembrances:Array<{id:string;seasonId:string;streak:number|null;status:string;active:boolean}>};
 }
 export interface SocialHistoryResponse {
   success:true;status:'AVAILABLE'|'PARTIAL';chronicle:PlayerChronicleProjection;names:Record<string,string>;

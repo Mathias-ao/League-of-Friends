@@ -20,7 +20,7 @@ import type {
   LeagueRepository,LeagueSnapshot,PlayerChronicleBookEntry,PlayerChronicleBookPage,
   PlayerProfile,PlayerRecord,PlayerRelationshipSummary,PlayerChronicleResponse
 } from '../domain/league';
-import {formatName} from '../domain/league';
+import {canBrowseLeague,formatName} from '../domain/league';
 
 interface PlayerChronicleBookProps {
   repository:LeagueRepository;
@@ -184,8 +184,10 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
     return result;
   }:undefined;
   const [ownerProfile,setOwnerProfile]=useState<PlayerProfile|null>(sourceProfile.player.playerId===ownerId?sourceProfile:null);
-  const [chronicleState,setChronicleRead]=useState<PlayerChronicleResponse|null>(null);
-  const chronicleRead=chronicleState?.chronicle.ownerPlayerId===ownerId?chronicleState:null;
+  const [chronicleState,setChronicleRead]=useState<{
+    history:PlayerChronicleResponse;privateAccess?:{repository:LeagueRepository;uid:string};
+  }|null>(null);
+  const chronicleRead=chronicleState?.history.chronicle.ownerPlayerId===ownerId?chronicleState.history:null;
   const [selectedPlayerId,setSelectedPlayerId]=useState(initialPagePlayerId||ownerId);
   const [freshEntryIds,setFreshEntryIds]=useState<Set<string>>(()=>new Set());
   const [freshAwardIds,setFreshAwardIds]=useState<Set<string>>(()=>new Set());
@@ -239,16 +241,23 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
 
   useEffect(()=>{
     if(!ownerId){setChronicleError('The Chronicle needs a signed-in player.');setChronicleLoading(false);return;}
-    if(!repository.playerChronicle){setChronicleError('The Chronicle read surface is unavailable.');setChronicleLoading(false);return;}
+    const privateRead=privateHistoryEnabled(import.meta.env)&&repository.myPrivateChronicle;
+    const read=privateRead||repository.playerChronicle;
+    if(!read){setChronicleError('The Chronicle read surface is unavailable.');setChronicleLoading(false);return;}
     let active=true;
     setChronicleRead(null);setChronicleLoading(true);setChronicleError('');
-    const read=privateHistoryEnabled(import.meta.env)&&repository.myPrivateChronicle
-      ?()=>repository.myPrivateChronicle!():()=>repository.playerChronicle!();
-    read().then(history=>{if(active){if(history.chronicle.ownerPlayerId!==ownerId)throw new Error('Chronicle owner changed. Reopen your book.');setChronicleRead(history);}}).catch(reason=>{
+    const privateSession=privateRead&&repository.mode==='live'&&authUid&&repository.currentAuthUid?.()===authUid?authUid:null;
+    read.call(repository).then(history=>{
+      if(!active||(privateSession&&repository.currentAuthUid?.()!==privateSession))return;
+      if(history.chronicle.ownerPlayerId!==ownerId)throw new Error('Chronicle owner changed. Reopen your book.');
+      const privateAccess=privateSession?
+        {repository,uid:privateSession}:undefined;
+      setChronicleRead({history,privateAccess});
+    }).catch(reason=>{
       if(active)setChronicleError(reason instanceof Error?reason.message:'The relationship Chronicle could not be read.');
     }).finally(()=>{if(active)setChronicleLoading(false);});
     return ()=>{active=false;};
-  },[repository,ownerId]);
+  },[repository,ownerId,authUid]);
 
   const [inscriptionLeaf,setInscriptionLeaf]=useState<{openingPassage:string;inscribedAtMs:number}|null>(null);
   useEffect(()=>{
@@ -261,6 +270,9 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
 
   const selectedPlayer=players.find(player=>player.playerId===selectedPlayerId)??players[0]??null;
   const isSelf=selectedPlayer?.playerId===ownerId;
+  const remembrance=isSelf&&canBrowseLeague(snapshot)&&authUid&&repository.currentAuthUid?.()===authUid&&
+    chronicleState?.privateAccess?.repository===repository&&chronicleState.privateAccess.uid===authUid?
+    chronicleRead?.unbroken:undefined;
   const page=!isSelf&&selectedPlayer?chronicleRead?.chronicle.pages.find(candidate=>candidate.counterpartPlayerId===selectedPlayer.playerId)??null:null;
   const official=!isSelf&&selectedPlayer&&ownerProfile
     ? ownerProfile.relationships?.find(relationship=>relationship.otherPlayer.playerId===selectedPlayer.playerId)??null
@@ -324,7 +336,7 @@ export function PlayerChronicleBook({repository,snapshot,sourceProfile,initialPa
         {pageLoading?<div className="chronicle-loading" role="status"><BookOpen size={30}/><p>Opening the record…</p></div>
           :pageError?<div className="chronicle-loading" role="alert"><p>{pageError}</p></div>
           :ownerProfile&&selectedPlayer?(isSelf
-            ?<><PersonalLeaf key={ownerId} repository={repository} profile={ownerProfile} freshAwards={freshAwardIds} inscription={inscriptionLeaf}
+            ?<><PersonalLeaf key={ownerId} repository={repository} profile={ownerProfile} freshAwards={freshAwardIds} inscription={inscriptionLeaf} remembrance={remembrance} season={snapshot.season}
               recognition={mayRead()&&<RecognitionShelf key={authUid} repository={{
                 myHighDistinctions:ownerRead(repository.myHighDistinctions),myUnbroken:ownerRead(repository.myUnbroken),
               }}/>}/>{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions repository={repository} ownerId={ownerId}

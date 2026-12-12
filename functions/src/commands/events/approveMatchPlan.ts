@@ -22,6 +22,7 @@ import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
 import { NATIVE_RECORDING_POLICY } from "../../engines/nativePlayerUpload.js";
 
+import {participantIdsOrThrow} from '../../domain/matchParticipants.js';
 interface ApproveMatchPlanInput {
   requestId: string;
   eventId: string;
@@ -193,6 +194,7 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
         format: proposedMatch.format,
         teamSizes: proposedMatch.teamSizes ?? null,
         participants: proposedMatch.participants,
+        participantIds: participantIdsOrThrow(proposedMatch.participants),
         balanceEstimate: proposedMatch.balanceEstimate ?? null,
         status: "READY" as const,
         seriesRule: {

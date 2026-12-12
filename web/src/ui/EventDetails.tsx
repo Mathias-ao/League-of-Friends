@@ -62,14 +62,17 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
   const checkedIn=(data.signup.confirmed??[]).filter(p=>p.attendanceStatus==='CHECKED_IN').length;
   const available=hasAvailableRoundoff(data);
   const roundoffPending=!preview&&!!props.roundoffState&&props.roundoffState.status!=='ready';
+  const roundoff=available&&!roundoffPending?data.roundoff:undefined;
   const eventComplete=data.event.status==='COMPLETED';
-  const mainComplete=data.roundoff?.mainSettled??(mains.some(match=>battleWinners(match).length>0)&&
+  const mainComplete=roundoff?.mainSettled??(mains.some(match=>battleWinners(match).length>0)&&
     mains.every(match=>!current(match)||battleWinners(match).length>0));
   const total=(row:NonNullable<EventDetail['roundoff']>['points'][number])=>row.warmup+row.main+row.placement+row.emperor;
-  const eventPoints=[...(data.roundoff?.points??[])].sort((a,b)=>total(b)-total(a)||a.playerId.localeCompare(b.playerId));
+  const eventPoints=[...(roundoff?.points??[])].sort((a,b)=>total(b)-total(a)||a.playerId.localeCompare(b.playerId));
   const byPlayer=(id:string)=>official.flatMap(match=>match.participants).find(player=>player.playerId===id)??snapshot.players.find(player=>player.playerId===id);
-  const finalStandings=(data.roundoff?.standingsSettled??eventComplete)&&available&&!!data.roundoff?.officialBattles&&mainComplete&&
-    official.filter(current).every(match=>data.roundoff!.officialBattles!.some(row=>row.matchId===match.matchId&&row.pointsState==='COMPLETE'));
+  const officialPoints=roundoff?.officialBattles;
+  const finalStandings=(roundoff?.standingsSettled??eventComplete)&&!!officialPoints&&mainComplete&&
+    official.filter(current).every(match=>officialPoints.some(row=>row.matchId===match.matchId&&row.pointsState==='COMPLETE'));
+  const decidedBattles=official.filter(match=>battleWinners(match).length>0);
   const leaders=finalStandings&&eventPoints.length?eventPoints.filter(row=>Math.abs(total(row)-total(eventPoints[0]))<1e-9)
     .map(row=>byPlayer(row.playerId)?.steamName).filter((name):name is string=>!!name):[];
   const suspended=data.event.status==='CANCELLED'||data.event.status==='POSTPONED';
@@ -161,25 +164,39 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
         }):<p>Main Battle pairings follow check-in.</p>}
       </section>
     </div>}
-    {tab==='roundoff'&&<section className={'event-roundoff '+(available?'is-released':'')}>
-      <div className="event-section-heading"><h3>The Season Campaign</h3></div>
-      <p>{suspended?phaseLabel:finalStandings?'Final standings':'Provisional standings'}</p>
-      {leaders.length===1&&<h4 className="event-battle-winner">{leaders[0]} wins the Event</h4>}
-      {leaders.length>1&&<h4 className="event-battle-winner">{leaders.join(' and ')} finish level on points</h4>}
-      {mainComplete&&!finalStandings&&<p>Main results are in. Overall standings remain provisional until the Event is settled.</p>}
-      {official.some(match=>battleWinners(match).length>0)&&<section aria-label="Battles of the Evening and Statistics"><h4>Battles of the Evening and Statistics</h4><ul className="event-official-results" aria-label="Official Battle results">
-        {official.filter(match=>battleWinners(match).length>0).map(match=>{
-          const points=data.roundoff?.officialBattles?.find(row=>row.matchId===match.matchId)?.pointsState;
-          return <li key={match.matchId}><button className="text-button" onClick={()=>openMatch(match.matchId)}>{battleWinners(match).join(' & ')} won · {isMainEventMatch(match)?'Main Event':'Warmup'}</button>{points==='PENDING'&&<small>Points pending</small>}{points==='PLACEMENTS_PENDING'&&<small>Placement points pending</small>}</li>;
-        })}</ul></section>}
-      {!preview&&props.roundoffState&&props.roundoffState.status!=='ready'?<DetailLoadState label="The Imperial Verdict" error={props.roundoffState.error} retry={props.roundoffState.retry}/>:available&&data.roundoff?<>
-        <div className="event-points-scroll"><table className="event-points"><caption>Points earned in this Event</caption><thead><tr><th scope="col">Player</th><th scope="col">Warmup</th><th scope="col">Main</th><th scope="col">Placement</th><th scope="col">Emperor</th><th scope="col">Total</th></tr></thead><tbody>
-        {eventPoints.map(row=><tr key={row.playerId} className={row.playerId===data.viewer.playerId?'is-yours':''}><th scope="row">{byPlayer(row.playerId)?.steamName??'Player'}</th><td>{formatLeaguePoints(row.warmup)}</td><td>{formatLeaguePoints(row.main)}</td><td>{formatLeaguePoints(row.placement)}</td><td>{formatLeaguePoints(row.emperor)}</td><td>{formatLeaguePoints(total(row))}</td></tr>)}{!eventPoints.length&&<tr><td colSpan={6}>No points have settled yet.</td></tr>}</tbody></table></div>
-        <EventRoundoffShowcase items={data.roundoff.showcase} matches={official} players={snapshot.players} openMatch={openMatch}/>
-        {data.roundoff.reckoning&&<ReckoningStatistics battles={data.roundoff.reckoning} openBattle={openMatch}
+    {tab==='roundoff'&&<section className={'event-roundoff '+(roundoff?'is-released':'')}>
+      <EventRoundoffShowcase items={roundoff?.showcase} matches={official} players={snapshot.players} openMatch={openMatch}/>
+      <section aria-labelledby={tabId+'-campaign'}>
+        <div className="event-section-heading"><h3 id={tabId+'-campaign'}>The Season Campaign</h3></div>
+        <p>{suspended?phaseLabel:finalStandings?'Final standings':'Provisional standings'}</p>
+        {leaders.length===1&&<h4 className="event-battle-winner">{leaders[0]} wins the Event</h4>}
+        {leaders.length>1&&<h4 className="event-battle-winner">{leaders.join(' and ')} finish level on points</h4>}
+        {mainComplete&&!finalStandings&&<p>Main results are in. Overall standings remain provisional until the Event is settled.</p>}
+        {roundoffPending&&props.roundoffState?<DetailLoadState label="The Imperial Verdict" error={props.roundoffState.error} retry={props.roundoffState.retry}/>:
+          roundoff?<div className="event-points-scroll"><table className="event-points"><caption>Points earned in this Event</caption>
+            <thead><tr><th scope="col">Player</th><th scope="col">Warmup</th><th scope="col">Main</th><th scope="col">Placement</th><th scope="col">Emperor</th><th scope="col">Total</th></tr></thead>
+            <tbody>{eventPoints.map(row=><tr key={row.playerId} className={row.playerId===data.viewer.playerId?'is-yours':''}>
+              <th scope="row">{byPlayer(row.playerId)?.steamName??'Player'}</th><td>{formatLeaguePoints(row.warmup)}</td><td>{formatLeaguePoints(row.main)}</td><td>{formatLeaguePoints(row.placement)}</td><td>{formatLeaguePoints(row.emperor)}</td><td>{formatLeaguePoints(total(row))}</td>
+            </tr>)}{!eventPoints.length&&<tr><td colSpan={6}>No points have settled yet.</td></tr>}</tbody>
+          </table></div>:<p>{suspended?'The Imperial Verdict is unavailable.':'Points appear here as Battle results settle.'}</p>}
+      </section>
+      <section aria-labelledby={tabId+'-results'}>
+        <div className="event-section-heading"><h3 id={tabId+'-results'}>Battles of the Evening and Statistics</h3></div>
+        {decidedBattles.length?<ul className="event-official-results" aria-label="Official Battle results">
+          {decidedBattles.map(match=>{
+            const points=officialPoints?.find(row=>row.matchId===match.matchId)?.pointsState;
+            return <li key={match.matchId}><button className="text-button" onClick={()=>openMatch(match.matchId)}>{battleWinners(match).join(' & ')} won · {isMainEventMatch(match)?'Main Event':'Warmup'}</button>
+              {points==='PENDING'&&<small>Points pending</small>}{points==='PLACEMENTS_PENDING'&&<small>Placement points pending</small>}</li>;
+          })}
+        </ul>:<p>No official Battle result is available yet.</p>}
+        {roundoff?.reckoning&&<ReckoningStatistics battles={roundoff.reckoning} openBattle={openMatch}
           names={new Map(snapshot.players.map(player=>[player.playerId,player.steamName]))}/>}
-      </>:<p>{suspended?'The Imperial Verdict is unavailable.':'Points appear here as Battle results settle.'}</p>}
-      {!preview&&<EventTreasury treasury={data.roundoff?.viewerTreasury} ready={!roundoffPending} openMatch={openMatch}/>}
+      </section>
+      {!preview&&(roundoff?.viewerTreasury?<EventTreasury treasury={roundoff.viewerTreasury} ready openMatch={openMatch}/>:
+        <section className="event-treasury" aria-label="Your Event Treasury">
+          <div className="event-section-heading"><h3>Treasury</h3></div>
+          <p>{roundoff||suspended?'The Event Treasury is unavailable.':'The Event Treasury is pending.'}</p>
+        </section>)}
       {!preview&&data.viewer.role==='ADMIN'&&data.event.finalEventEconomy&&data.event.warmupEnabled!==false&&
         data.event.warmupClosesAt&&Date.parse(data.event.warmupClosesAt)<=now&&repository.warmupByeReviews&&repository.reviewWarmupBye&&
         <WarmupByeReviews key={data.event.eventId+'/'+repository.currentAuthUid?.()} eventId={data.event.eventId}
