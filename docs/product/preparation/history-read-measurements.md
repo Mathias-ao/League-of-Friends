@@ -3,12 +3,17 @@
 Engineering input, not product authority and not an accepted architecture. No limit, flag or runtime changes.
 
 ## Method
-`functions/tests/support/history-read-measure.mjs`, Firestore and Storage emulators, one machine, one run per cell. One
+`functions/tests/support/history-read-measure-full.mjs`, Firestore and Storage emulators, one machine, one run per cell. One
 Game per Battle; every source is a clone of the synthetic publication fixture. A throwaway copy of `lib/` has the
 limits raised; the product keeps them. **Not represented:** hosted latency, genuine artifact sizes, series Battles,
 memory limits of the deployed function. Treat times as relative.
 
-## Current code (full `readMyPersonalityHistory`)
+## Current limits (unchanged)
+64 own Games and 256 Battles per read, 512 KB response, 100 s read budget, 120 s callable timeout. The league-wide scan
+also stops at 256 Matches by default (1,000 under `complete-scan`). Every size above 64 Games is refused by the product
+today; the rows below come from the raised-limit copy.
+
+## Current code, limits raised (full `readMyPersonalityHistory`)
 | Own Games | Full read | of which one set-wide revalidation | Docs read | Downloads | Response |
 |---|---|---|---|---|---|
 | 64 | 34 s | 6.7 s | 4,618 | 64 | 293 KB |
@@ -30,7 +35,9 @@ memory limits of the deployed function. Treat times as relative.
 4. Evidence projection is not a principal cost (about 43 ms at 64 Games in the earlier collector-only measurement).
 5. All decoded statistics are held in memory together, so memory grows with Games times genuine artifact size.
 
-## Prototypes (throwaway copy only)
+## Prototypes (throwaway copy only; timing only)
+These variants were measured for time, reads and memory. They check that every source is returned, **not** response
+parity or that fencing still aborts on a concurrent change. They are not evidence of correctness.
 | Variant | 64 | 256 |
 |---|---|---|
 | Current | 34 s | 133 s |
