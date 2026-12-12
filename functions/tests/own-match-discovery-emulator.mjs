@@ -43,4 +43,7 @@ await assert.rejects(current.revalidate(async()=>{}),e=>e.code==='aborted');
 current=await collect();
 await db.doc('matches/own').update({participants:roster('b','c')});
 await assert.rejects(current.revalidate(async()=>{}),e=>e.code==='aborted','removed from an own Match');
+// The existing Battle limit holds for own Battles under discovery.
+const many=db.batch();for(let i=0;i<256;i++)many.set(db.doc('matches/cap'+String(i).padStart(3,'0')),body(['a','e'],{status:'CANCELLED'}));await many.commit();
+await assert.rejects(collect(),e=>e.code==='resource-exhausted'&&/Battle limit/.test(e.message));
 console.log('own match discovery emulator: roster completeness, bound and owner-scoped token proven');

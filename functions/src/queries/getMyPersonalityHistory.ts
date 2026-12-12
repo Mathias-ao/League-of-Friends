@@ -56,7 +56,12 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
   async function matches(tx?:any){
     // Owner-scoped discovery (default off): only the player's own Matches are returned, so the change token below
     // binds their data alone and unrelated League growth neither aborts the read nor counts against it.
-    if(mode)return discoverOwnMatches(db,actor.playerId,target=>read(target,tx));
+    if(mode){
+      const found=await discoverOwnMatches(db,actor.playerId,target=>read(target,tx));
+      // The existing Battle limit still applies, now to the player's own Battles.
+      if(found.length>INT_B_LIMITS.maxMatches)throw new HttpsError('resource-exhausted','Private history exceeds the complete-read Battle limit.');
+      return found;
+    }
     const docs:any[]=[];let last:any=null;
     do{
       let q=db.collection('matches').orderBy('__name__').limit(INT_B_LIMITS.pageSize);
