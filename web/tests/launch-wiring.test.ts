@@ -127,5 +127,10 @@ test('a blocked readiness names its blockers and cannot be opened; recognition r
   assert.match(text,/Developing: some Games are not yet decided/);
   assert.match(text,/s1: Unbroken for 5 Games before a defeat/);
   assert.equal(unbrokenText(unbroken.current as never,4),'Developing: some Games are not yet decided.');
+  const defeated={...unbroken,current:{...unbroken.current,state:'PENDING_ORDER',wins:3}};
+  const defeatedRepository={...mixed,myUnbroken:async()=>defeated} as unknown as LeagueRepository;
+  await act(async()=>shelf.root.render(React.createElement(RecognitionShelf,{key:'defeated',repository:defeatedRepository})));
+  assert.ok(shelf.document.body.textContent!.includes('This Season’s campaign ended in defeat. Earlier qualification is pending.'));
+  assert.doesNotMatch(shelf.document.body.textContent!,/Developing/);
   await act(async()=>shelf.root.unmount());shelf.dom.window.close();dom.window.close();
 });

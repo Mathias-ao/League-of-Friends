@@ -24,6 +24,7 @@ export function unbrokenText(campaign:UnbrokenCampaign,required:number){
     case'DEVELOPING':return `${campaign.wins} of ${required} Games won, none lost.`;
     case'ENDED':return campaign.commemoration?.streak?`Unbroken for ${campaign.commemoration.streak} Games before a defeat.`
       :'A Game was lost this Season.';
+    case'PENDING_ORDER':return 'This Season’s campaign ended in defeat. Earlier qualification is pending.';
     default:return 'Developing: some Games are not yet decided.';
   }
 }
