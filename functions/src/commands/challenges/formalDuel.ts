@@ -23,11 +23,11 @@ export const adminReviewHeldWarRoomDuel=onCall(callableOptions,async request=>
 
 // Settlement follows the canonical Battle and its recordings. It stays on for existing contracts even if
 // new challenges are switched off, so reservations are never stranded.
-export const settleWarRoomDuelOnMatch=onDocumentWritten({document:'matches/{matchId}',retry:true},async event=>{
+export const settleWarRoomDuelOnMatch=onDocumentWritten({document:'matches/{matchId}',region:'europe-west1',retry:true},async event=>{
   const contractId=event.data?.after.data()?.warRoomContractId;
   if(typeof contractId==='string')await reconcileFormalDuel({db},contractId);
 });
-export const settleWarRoomDuelOnGame=onDocumentWritten({document:'matches/{matchId}/games/{gameId}',retry:true},async event=>{
+export const settleWarRoomDuelOnGame=onDocumentWritten({document:'matches/{matchId}/games/{gameId}',region:'europe-west1',retry:true},async event=>{
   const contractId=(await db.collection('matches').doc(event.params.matchId).get()).data()?.warRoomContractId;
   if(typeof contractId==='string')await reconcileFormalDuel({db},contractId);
 });

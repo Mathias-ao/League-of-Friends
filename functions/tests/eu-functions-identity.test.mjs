@@ -41,6 +41,7 @@ test('EU discovery binds every exported Firebase v2 endpoint, not only callables
     assert.equal(endpoint.platform,'gcfv2',endpoint.name+' must be a v2 endpoint');
     assert.equal(endpoint.serviceAccountEmail,EU_FUNCTIONS_SERVICE_ACCOUNT,
       endpoint.name+' must not inherit the Editor-capable default identity');
+    assert.deepEqual(endpoint.region,['europe-west1'],endpoint.name+' must deploy to the EU Functions region');
   }
 });
 
