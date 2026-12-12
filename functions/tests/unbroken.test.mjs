@@ -77,3 +77,16 @@ test('the real owner read lists Seasons it cannot settle, which is what keeps th
   assert.deepEqual((await run([series,duel,battle('loss',[game('b')])])).unresolvedSeasonIds,['S1'],'PENDING_ORDER is unresolved');
   assert.deepEqual((await run([series,duel],{order:['series','duel']})).unresolvedSeasonIds,[]);
 });
+
+test('after a defeat, an unresolved Game that could complete four earlier wins keeps the campaign Pending',async()=>{
+  const open=battle('open',[game('a',{activeResultDisputeId:'d1'})]),loss=battle('loss',[game('b')]);
+  const three=await run([series,loss,open]);
+  assert.deepEqual([three.current.state,three.current.eligible,three.current.commemoration,three.unresolvedSeasonIds],
+    ['PENDING_ORDER',false,null,['S1']]);
+  // Even counted as an earlier victory it could not reach four: conclusively unearned.
+  const one=battle('one',[game('a')]);
+  const two=await run([one,loss,open]);
+  assert.deepEqual([two.current.state,two.unresolvedSeasonIds],['ENDED',[]]);
+  // No unresolved Game: a settled defeat stays settled.
+  assert.deepEqual((await run([series,loss])).unresolvedSeasonIds,[]);
+});
