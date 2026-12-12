@@ -39,6 +39,11 @@ test('missing or empty remembrance shows no ornament, and Pending preserves sett
   for(const payload of [undefined,{...available,remembrances:[]},{...available,version:'unknown'}]){
     assert.equal(personalLeaf(payload).querySelector('.personal-leaf-remembrance'),null);
   }
+  const unresolved=personalLeaf({...available,state:'PENDING',remembrances:[]});
+  const unresolvedSection=unresolved.querySelector('.personal-leaf-remembrance')!;
+  assert.match(unresolvedSection.querySelector('[role=status]')!.textContent!,/Campaign history is pending/);
+  assert.equal(unresolvedSection.querySelectorAll('li').length,0);
+
   const pending=personalLeaf({...available,state:'PENDING',remembrances:[
     available.remembrances[0],{...available.remembrances[1],streak:null}
   ]});
