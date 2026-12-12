@@ -32,8 +32,13 @@ const defaults={
   minimumIntervalRequests:10, transitionMultiplier:2, variabilityIqr:40,
   strongFocusQuantityFraction:.75, tierMarks:[3,10,25], affinityBattles:8,
   minimumAffinityOpportunities:3, favouredMinimumUse:2, military,
-  // [Villagers, additional TCs, eligible placements, maximum military, mark].
-  economy:[[45,2,4,1.25,1],[50,0,6,.5,1],[35,1,4,1.25,.5]],
+  // Rows are maps, not tuples: the approval record holds this configuration and
+  // Firestore rejects an array directly inside an array.
+  economy:[
+    {villagers:45,additionalTownCentres:2,eligiblePlacements:4,maximumMilitaryShare:1.25,mark:1},
+    {villagers:50,additionalTownCentres:0,eligiblePlacements:6,maximumMilitaryShare:.5,mark:1},
+    {villagers:35,additionalTownCentres:1,eligiblePlacements:4,maximumMilitaryShare:1.25,mark:.5},
+  ],
   meaningfulEconomyPlacementAlternative:6,
 };
 export type LivingHistoryConfig=typeof defaults;
@@ -73,9 +78,9 @@ export function validateLivingHistoryConfig(value:unknown):LivingHistoryConfig{
     !keysMatch(c.military,military)||!Object.values(c.military).every(rule=>Array.isArray(rule)&&
       rule.length===4&&integer(rule[0])&&integer(rule[1])&&rule[0]<=rule[1]&&
       within(rule[2],.01,1)&&within(rule[3],rule[2],1))||
-    !Array.isArray(c.economy)||c.economy.length!==3||!c.economy.every((rule,i)=>Array.isArray(rule)&&
-      rule.length===5&&integer(rule[0])&&integer(rule[1],0)&&integer(rule[2])&&
-      within(rule[3],0,10)&&rule[4]===(i===2?.5:1)))return invalid();
+    !Array.isArray(c.economy)||c.economy.length!==3||!c.economy.every((rule,i)=>keysMatch(rule,defaults.economy[0])&&
+      integer(rule.villagers)&&integer(rule.additionalTownCentres,0)&&integer(rule.eligiblePlacements)&&
+      within(rule.maximumMilitaryShare,0,10)&&rule.mark===(i===2?.5:1)))return invalid();
   return freeze(structuredClone(c));
 }
 export const LIVING_HISTORY_BALANCE=validateLivingHistoryConfig(defaults);
