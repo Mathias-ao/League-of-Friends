@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {db} from '../lib/config/firebase.js';
 import {participantIdsOrThrow} from '../lib/domain/matchParticipants.js';
-import {countCreatedMatches,discoverOwnMatches,indexFenceHolds} from '../lib/services/ownMatchDiscovery.js';
+import {countCreatedMatches,discoverOwnMatches,discoveryMode,indexFenceHolds} from '../lib/services/ownMatchDiscovery.js';
 import {recordMatchIndexCoverage,COVERAGE_CONFIRMATION,COVERAGE_PATH,driftPath} from '../lib/services/participantIndexCoverage.js';
 import {collectMyCurrentBattleHistory} from '../lib/queries/getMyPersonalityHistory.js';
 
@@ -20,6 +20,7 @@ const certify=async()=>{const result=await recordMatchIndexCoverage(db,{AOF_PART
   // Certify "later" than any marker left by an earlier scenario.
   {now:()=>Date.now()+60_000});assert.equal(result.recorded,true,JSON.stringify(result));};
 
+assert.equal(discoveryMode({AOF_PARTICIPANT_HISTORY_DISCOVERY:'indexed'}),null,'indexed cannot be configured');
 await create('m1',['a','b']);await create('m2',['a','c']);await create('m3',['b','c']);
 
 // No coverage: the indexed mode is just the complete scan.

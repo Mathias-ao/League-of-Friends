@@ -16,10 +16,10 @@ import {COVERAGE_PATH,DRIFT_PATHS,FENCE_PATH,coverageCurrent} from './participan
 export const DISCOVERY_SCAN_MAX=1000;
 const PAGE=200;
 export type DiscoveryMode='complete-scan'|'indexed';
-export const discoveryMode=(env:NodeJS.ProcessEnv):DiscoveryMode|null=>{
-  const value=env.AOF_PARTICIPANT_HISTORY_DISCOVERY;
-  return value==='complete-scan'||value==='indexed'?value:null;
-};
+/** Only the complete scan can be configured. 'indexed' is not authorized (it can miss an out-of-band roster edit)
+ * and stays reachable from tests alone until coverage is proven synchronous, bypass writes included. */
+export const discoveryMode=(env:NodeJS.ProcessEnv):DiscoveryMode|null=>
+  env.AOF_PARTICIPANT_HISTORY_DISCOVERY==='complete-scan'?'complete-scan':null;
 const ref=(database:any,path:string)=>{const [collection,document]=path.split('/');return database.collection(collection).doc(document);};
 
 /** For every writer that creates Matches: counted in the same transaction as the create. */
