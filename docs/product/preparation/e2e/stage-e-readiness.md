@@ -4,13 +4,13 @@ Prepared 12 December 2026 from source main `1509d11c`, by offline reading of the
 
 ## Verdict
 
-**NO-GO for the first owner E2E.** Source is integrated; the hosted state is unverified and no current release authority covers it.
+**NO-GO for the first owner E2E.** The hosted state is unverified, no current release authority covers it, and main has one release defect: `settleWarRoomDuelOnMatch` and `settleWarRoomDuelOnGame` set no region, so they would deploy to `us-central1` and run on every Match and Game write even with the Duel off. [#372](https://github.com/Mathias-ao/League-of-Friends/pull/372) fixes it; the release commit must include it.
 
 | Fact | Basis |
 |---|---|
 | Target is `age-of-friends-staging-eu`, `europe-west1`, with `(default)` Firestore | [#264](https://github.com/Mathias-ao/League-of-Friends/issues/264) |
 | Old `age-of-friends-staging` and production `league-of-friends-cc274` stay untouched | #264, `.firebaserc` |
-| Owner authorized deploying `429932a3` to EU staging on 29 November | [record](https://github.com/Mathias-ao/League-of-Friends/issues/218#issuecomment-7253629895) |
+| Owner authorized deploying `429932a3` to EU staging on 29 November | [record](https://github.com/Mathias-ao/League-of-Friends/issues/264#issuecomment-7253629895); it says accounts, a Season and Events already existed there |
 | No completion, recording acceptance or hosted pass for that release was found on #218 or #264 | search of both |
 | Main is 284 commits past `429932a3`: `firestore.rules`, `replay-tools` and Functions changed; `firestore.indexes.json` did not | git diff |
 | That authorization names that commit. It does not cover a later one | the record itself |
@@ -39,7 +39,7 @@ One source commit for all of them. Record each privately; publish only redacted 
 - [ ] Worker image built from `replay-tools/Dockerfile.staging`; image digest and processor fingerprint (64 hex).
 - [ ] Functions build (`npm run build` in `functions/`), `AOF_DEPLOY_GIT_SHA` equal to the commit.
 - [ ] `firestore.rules`, `firestore.indexes.json`, `storage.rules`.
-- [ ] Website built in staging mode, `VITE_AOF_COMMIT_SHA` equal to the commit, checked with `node scripts/verify-staging-web-env.mjs web/.env.staging.local`.
+- [ ] Website built in staging mode, `VITE_AOF_COMMIT_SHA` equal to the commit, checked with `node scripts/verify-staging-web-env.mjs web/.env.staging.local`. The check needs the `AOF_STAGING_APPROVED_WEB_APP_ID` environment pin and an explicit `VITE_AOF_STAGING_E2E`; add `--for-manual-e2e` when that is `true`.
 - [ ] Operator manifest from `scripts/manual-e2e-preflight.mjs`. It records attestations only and proves nothing about the cloud.
 
 ## 3. Runtime configuration
@@ -48,6 +48,7 @@ Everything is off when unset. Set only what O3 names.
 
 ### Always required
 
+- Every command passes `--project`: without it the `.firebaserc` default, `league-of-freinds`, is targeted.
 - Project variables exactly `age-of-friends-staging-eu`, region `europe-west1`, no emulator variables.
 - Functions identity `aof-functions-eu@…`, never the default compute identity.
 - Secrets `REPLAY_WORKER_AUTH_TOKEN` and `EMPERORS_FAVOR_HMAC_KEY`.
@@ -77,20 +78,20 @@ Everything is off when unset. Set only what O3 names.
 |---|---|
 | First Inscription (M00.04) | `AOF_FIRST_INSCRIPTION_V1=enabled`, `VITE_AOF_FIRST_INSCRIPTION=enabled` |
 | Owner-private history and Personality (M03.05) | `AOF_INT_V1_PRIVATE_READS=source-v1`, `AOF_INT_V1_PRIVATE_HISTORY=battle-v1`, matching `VITE_` settings, `AOF_EU_TEST_PROGRESSION=v1` with its approved records |
-| Living History Personality | `AOF_LIVING_HISTORY_PERSONALITY=v1` plus its own approval record, not covered by the 29 November authorization |
-| Battle chronology | `AOF_BATTLE_OCCURRENCE_V1=source-v1` |
-| Private Chronicle interaction | `AOF_CHRONICLE_PRIVATE_INTERACTIONS=source-v1` plus its policy record and hash |
+| Living History Personality | `AOF_LIVING_HISTORY_PERSONALITY=v1`, `VITE_AOF_LIVING_HISTORY_PERSONALITY=v1`, plus its own approval record, not covered by the 29 November authorization |
+| Battle chronology | `AOF_BATTLE_OCCURRENCE_V1=source-v1`, `VITE_AOF_BATTLE_OCCURRENCE_V1=source-v1` |
+| Private Chronicle interaction | `AOF_CHRONICLE_PRIVATE_INTERACTIONS=source-v1`, `VITE_AOF_CHRONICLE_PRIVATE_INTERACTIONS=source-v1`, the policy record and `AOF_CHRONICLE_PRIVATE_POLICY_SHA256` |
 
 ### Keep off for the first E2E
 
-Grand Opening, Retainer disclosure, War Room Duel, Last Standard, Unbroken, showcased records, social history review, participant index audit, backfill and discovery. The programme expects the War Room to stay concealed (M00.10, M02.12).
+Statistics gateway (`AOF_STATISTICS_GATEWAY`, `VITE_AOF_STATISTICS_GATEWAY`) unless O3 names it; its paired settings are in the [265 manifest](../../../testing/eu-staging-265-unsigned-manifest.md). Grand Opening, Retainer disclosure, War Room Duel, Last Standard, Unbroken, showcased records, social history review, participant index audit, backfill and discovery. The programme expects the War Room to stay concealed (M00.10, M02.12).
 
 ## 4. Isolation, access and source integrity
 
 - [ ] Every command names the staging project explicitly. No `default` or `production` alias.
 - [ ] Database and bucket location verified as `europe-west1`. Auth and Hosting are not EU-resident (#264).
 - [ ] Worker private: no anonymous invoke; workload identity plus application token.
-- [ ] No project-wide IAM grant. The 29 November authorization allowed 13 trigger invoker bindings; source now has 22 Firestore trigger definitions, so re-derive the list from the built artifact and authorize the exact set.
+- [ ] No project-wide IAM grant. The 29 November authorization allowed 13 trigger invoker bindings; the built source now exports 26 Firestore triggers (23 written, 2 updated, 1 created), so re-derive the list from the built artifact and authorize the exact set.
 - [ ] First administrator: `bootstrapEmulatorAdmin` is emulator-only. State how the hosted Emperor account and `authLinks` record are provisioned. Player B joins with an Emperor's Favor and `adminSetMembershipStatus`.
 - [ ] Signed-out, unlinked, inactive, other-owner and wrong-Game requests are refused.
 - [ ] Only genuine recordings through the ordinary upload. No operator upload, edited document or relabelled participant.
