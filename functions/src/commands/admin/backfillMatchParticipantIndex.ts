@@ -8,15 +8,15 @@ import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {backfillMatchParticipantIndex} from '../../services/participantIndexBackfill.js';
-import {DRIFT_PATH,driftOf,recordMatchIndexCoverage} from '../../services/participantIndexCoverage.js';
+import {driftPath,driftOf,recordMatchIndexCoverage} from '../../services/participantIndexCoverage.js';
 
 const heavy={...callableOptions,timeoutSeconds:300,memory:'512MiB' as const};
 
 export const adminBackfillMatchParticipantIndex=onCall(heavy,async request=>{
   const actor=await requireAdmin(request);
   return backfillMatchParticipantIndex(db,process.env,request.data??{},{
-    audit:(tx,summary)=>writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'BACKFILL_MATCH_PARTICIPANT_INDEX',
-      targetType:'matches',targetId:'participantIds',after:summary})});
+    audit:(tx,entry)=>writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'BACKFILL_MATCH_PARTICIPANT_INDEX',
+      targetType:'match',targetId:entry.matchId,before:{participantIds:entry.before},after:{participantIds:entry.after}})});
 });
 
 export const adminRecordMatchIndexCoverage=onCall(heavy,async request=>{
@@ -31,5 +31,7 @@ export const flagMatchIndexDrift=onDocumentWritten({document:'matches/{matchId}'
   if(process.env.AOF_PARTICIPANT_INDEX_BACKFILL!=='v1')return;
   const state=driftOf(event.data?.after.exists?event.data.after.data():null);
   if(!state)return;
-  await db.doc(DRIFT_PATH).set({lastDriftAtMs:Date.now(),matchId:event.params.matchId,state,recordedAt:Timestamp.now()});
+  // One of several shards, so a burst of unindexed writes does not contend on one document. Never skipped:
+  // a later drift must stay newer than any scan that started before it.
+  await db.doc(driftPath(event.params.matchId)).set({lastDriftAtMs:Date.now(),matchId:event.params.matchId,state,recordedAt:Timestamp.now()});
 });

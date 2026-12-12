@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import {db} from '../lib/config/firebase.js';
 import {canonicalParticipantIds,classifyParticipantIndex,participantIdsOrThrow} from '../lib/domain/matchParticipants.js';
 import {backfillMatchParticipantIndex,BACKFILL_CONFIRMATION} from '../lib/services/participantIndexBackfill.js';
-import {coverageCurrent,recordMatchIndexCoverage,COVERAGE_CONFIRMATION,COVERAGE_PATH,DRIFT_PATH} from '../lib/services/participantIndexCoverage.js';
+import {coverageCurrent,recordMatchIndexCoverage,COVERAGE_CONFIRMATION,COVERAGE_PATH,DRIFT_PATHS,driftPath} from '../lib/services/participantIndexCoverage.js';
 
 assert.match(process.env.GCLOUD_PROJECT??'',/^demo-/);
 assert.match(process.env.FIRESTORE_EMULATOR_HOST??'',/^(127\.0\.0\.1|localhost):[0-9]+$/);
 const env={AOF_PARTICIPANT_INDEX_BACKFILL:'v1'};
+const drifts=async()=>(await Promise.all(DRIFT_PATHS.map(path=>db.doc(path).get()))).map(row=>row.data());
 const roster=(...ids)=>ids.map((playerId,i)=>({playerId,team:i+1,slot:i+1}));
 const apply=(after=null,hooks={})=>backfillMatchParticipantIndex(db,env,{apply:true,confirm:BACKFILL_CONFIRMATION,pageSize:40,after},hooks);
 const sweep=async hooks=>{let after=null;const total={written:0,unindexable:0,alreadyCorrect:0,changedSincePlanned:0};
@@ -56,12 +57,12 @@ for(let i=0;i<3;i++)await db.doc('matches/odd'+i).delete();
 const certified=await recordMatchIndexCoverage(db,env,{confirm:COVERAGE_CONFIRMATION});
 assert.deepEqual([certified.recorded,certified.revision,certified.scanned],[true,1,170]);
 const coverage=(await db.doc(COVERAGE_PATH).get()).data();
-assert.equal(coverageCurrent(coverage,(await db.doc(DRIFT_PATH).get()).data()),true);
+assert.equal(coverageCurrent(coverage,await drifts()),true);
 
 // A later write that bypasses the index leaves a drift marker that revokes the coverage.
 await db.doc('matches/rogue').set({seasonId:'S1',participants:roster('a','z')});
-await db.doc(DRIFT_PATH).set({lastDriftAtMs:Date.now()+1000,matchId:'rogue',state:'MISSING'});
-assert.equal(coverageCurrent(coverage,(await db.doc(DRIFT_PATH).get()).data()),false);
+await db.doc(driftPath('rogue')).set({lastDriftAtMs:Date.now()+1000,matchId:'rogue',state:'MISSING'});
+assert.equal(coverageCurrent(coverage,await drifts()),false);
 assert.equal(classifyParticipantIndex((await db.doc('matches/rogue').get()).data()),'MISSING');
 
 // The indexed query now returns every own Battle for 'a' (59 legacy + 20 new; legacy0005 moved away), with no omissions.

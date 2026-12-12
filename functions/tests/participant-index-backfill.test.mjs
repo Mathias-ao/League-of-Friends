@@ -4,7 +4,7 @@ import {memoryFirestore} from './support/memory-firestore.mjs';
 import {db} from '../lib/config/firebase.js';
 import {classifyParticipantIndex} from '../lib/domain/matchParticipants.js';
 import {backfillMatchParticipantIndex,BACKFILL_CONFIRMATION} from '../lib/services/participantIndexBackfill.js';
-import {coverageCurrent,driftOf,recordMatchIndexCoverage,COVERAGE_CONFIRMATION,COVERAGE_VERSION,DRIFT_MARGIN_MS} from '../lib/services/participantIndexCoverage.js';
+import {coverageCurrent,driftOf,driftPath,DRIFT_PATHS,recordMatchIndexCoverage,COVERAGE_CONFIRMATION,COVERAGE_VERSION,DRIFT_MARGIN_MS} from '../lib/services/participantIndexCoverage.js';
 
 const roster=(...ids)=>ids.map((playerId,i)=>({playerId,team:i+1,slot:i+1}));
 const env={AOF_PARTICIPANT_INDEX_BACKFILL:'v1'};
@@ -44,12 +44,12 @@ test('apply writes only participantIds, is idempotent, paginates and never guess
   const audits=[];
   const total={written:0,unindexable:0,alreadyCorrect:0};let after=null;
   for(;;){
-    const page=await backfillMatchParticipantIndex(db,env,{apply:true,confirm:BACKFILL_CONFIRMATION,pageSize:2,after},{audit:(tx,summary)=>audits.push(summary)});
+    const page=await backfillMatchParticipantIndex(db,env,{apply:true,confirm:BACKFILL_CONFIRMATION,pageSize:2,after},{audit:(tx,entry)=>audits.push(entry.matchId)});
     for(const key of Object.keys(total))total[key]+=page.counts[key];
     if(page.done)break;after=page.nextCursor;
   }
   assert.deepEqual(total,{written:3,unindexable:1,alreadyCorrect:1});
-  assert.ok(audits.length>=2,'one audit entry per applied page');
+  assert.deepEqual(audits.sort(),['m2','m3','m4'],'one audit entry per written Match, in that write');
   assert.deepEqual(await data('m2'),{participants:roster('b','a'),seasonId:'S1',participantIds:['a','b']},'only participantIds was added');
   assert.deepEqual((await data('m3')).participantIds,['a','c']);assert.deepEqual((await data('m4')).participantIds,['a','c']);
   assert.equal((await data('m5')).participantIds,undefined,'an unindexable roster is left alone');
@@ -96,7 +96,7 @@ test('coverage is recorded only from a complete clean scan, versioned, and revok
 test('a write that bypasses the index during the scan is refused, not certified',async()=>{
   seed([['a1',{participants:roster('a','b'),participantIds:['a','b']}]]);
   const result=await recordMatchIndexCoverage(db,env,{confirm:COVERAGE_CONFIRMATION},{now:()=>5_000_000,
-    afterScan:async()=>{await db.collection('matchIndexCoverage').doc('drift').set({lastDriftAtMs:5_000_100,matchId:'x',state:'MISSING'});}});
+    afterScan:async()=>{await db.collection('matchIndexCoverage').doc('drift-3').set({lastDriftAtMs:5_000_100,matchId:'x',state:'MISSING'});}});
   assert.deepEqual([result.recorded,result.reason],[false,'DRIFT_DURING_SCAN']);
   assert.equal((await db.collection('matchIndexCoverage').doc('current').get()).exists,false);
 });
@@ -107,4 +107,30 @@ test('the drift trigger decision: a Match without a correct index revokes, a cor
   assert.equal(driftOf({participants:roster('a','b')}),'MISSING');
   assert.equal(driftOf({participants:roster('a','b'),participantIds:['a']}),'STALE');
   assert.equal(driftOf({participants:[]}),'NO_PARTICIPANTS');
+});
+
+test('an interrupted page leaves no unaudited write, and a failed audit leaves the Match unwritten',async()=>{
+  fixture();
+  const audits=[];
+  await assert.rejects(backfillMatchParticipantIndex(db,env,{apply:true,confirm:BACKFILL_CONFIRMATION},{
+    beforeWrite:async id=>{if(id==='m4')throw Error('interrupted');},audit:(tx,entry)=>audits.push(entry.matchId)}),/interrupted/);
+  assert.deepEqual(audits,['m2','m3'],'every write made before the interruption has its entry');
+  assert.equal((await data('m4')).participantIds,'a,c');
+  fixture();
+  await assert.rejects(backfillMatchParticipantIndex(db,env,{apply:true,confirm:BACKFILL_CONFIRMATION},{
+    audit:()=>{throw Error('audit unavailable');}}),/audit unavailable/);
+  assert.equal((await data('m2')).participantIds,undefined,'no audit, no write');
+});
+
+test('drift is sharded and every shard can revoke; an unreadable marker revokes',()=>{
+  assert.equal(DRIFT_PATHS.length,8);
+  assert.ok(DRIFT_PATHS.includes(driftPath('m1')));
+  assert.ok(new Set(Array.from({length:64},(_,i)=>driftPath('match'+i))).size>1,'writes spread across shards');
+  const record={version:COVERAGE_VERSION,status:'COMPLETE',scanStartedAtMs:1_000_000};
+  for(let n=0;n<8;n++){
+    const shards=Array.from({length:8},()=>undefined);shards[n]={lastDriftAtMs:1_000_001};
+    assert.equal(coverageCurrent(record,shards),false,'shard '+n);
+  }
+  assert.equal(coverageCurrent(record,[{}]),false);
+  assert.equal(coverageCurrent(record,Array.from({length:8},()=>undefined)),true);
 });
