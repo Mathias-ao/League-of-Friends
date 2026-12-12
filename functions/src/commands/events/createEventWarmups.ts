@@ -12,6 +12,7 @@ import {warmupWindow} from "../../services/eventTiming.js";
 import {NATIVE_RECORDING_POLICY} from "../../engines/nativePlayerUpload.js";
 import {PLAYER_WARMUP_MODEL} from "../../engines/eventWarmupChallenge.js";
 import {participantIdsOrThrow} from '../../domain/matchParticipants.js';
+import {countCreatedMatches} from '../../services/ownMatchDiscovery.js';
 interface Input {requestId:string;eventId:string;pairs:Array<[string,string]>;gameConfig:GameConfiguration;}
 /** Designated pre-event pairings do not require main-evening attendance check-in. */
 export const adminCreateEventWarmups=onCall<Input>(callableOptions,async request=>{
@@ -58,6 +59,7 @@ export const adminCreateEventWarmups=onCall<Input>(callableOptions,async request
       const matchRef=db.collection(collections.matches).doc(matchId);
       const participants=pair.map((playerId,index)=>({playerId,slot:index+1,team:index+1}));
       const scoringSnapshot=seasonScoringSnapshot({act:"WARMUP",diplomacyEnabled:false,placementPolicy:"NONE",emperorPlayerId:null});
+      countCreatedMatches(db,transaction,1);
       transaction.create(matchRef,{
         seasonId:event.seasonId,eventId:input.eventId,matchNumber:index+1,format:"ONE_V_ONE",participants,participantIds:participantIdsOrThrow(participants),status:"READY",
         recordingPolicy:NATIVE_RECORDING_POLICY,
