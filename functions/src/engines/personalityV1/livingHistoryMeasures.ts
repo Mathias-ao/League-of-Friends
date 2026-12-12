@@ -102,7 +102,8 @@ export function militaryMarks(rows:readonly MilitaryRequest[],opportunities:read
 
 export function economyMark(villagers:number,additionalTcs:number|null,placements:number,commitment:number,c:LivingHistoryConfig){
   let unresolved=false, best=0;
-  for(const [requiredVillagers,requiredTcs,requiredPlacements,cap,mark] of c.economy){
+  for(const {villagers:requiredVillagers,additionalTownCentres:requiredTcs,eligiblePlacements:requiredPlacements,
+    maximumMilitaryShare:cap,mark} of c.economy){
     if(villagers<requiredVillagers||placements<requiredPlacements||commitment>cap)continue;
     if(requiredTcs===0||(mark===.5&&placements>=c.meaningfulEconomyPlacementAlternative)||
       additionalTcs!==null&&additionalTcs>=requiredTcs){
