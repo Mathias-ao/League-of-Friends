@@ -122,16 +122,33 @@ try{
  assert.equal(digest(retained),digest(bytes));
  // Background processing can legitimately advance the authority between reads.
  // Wait for this exact result's processing before testing an identical retry.
- for(let attempt=0;;attempt++){
+ // Two separate bounds, so a failure says which one happened. Delivery: the emulator hands Firestore events to
+ // functions one at a time and cold-starts a worker per function, so the queued job trigger can be tens of seconds
+ // away (50 s observed on Windows) with nothing wrong in the pipeline. Processing: once claimed, 30 s as before.
+ for(let started=Date.now(),claimedAt=null;;){
   const [battle,jobs]=await Promise.all([db.doc('matches/'+matchId).get(),db.collection('processingJobs').where('matchId','==',matchId).get()]);
-  if(jobs.docs.some(row=>{
-   const job=row.data();
-   return job.resultRevision===battle.data()?.canonicalResult?.revision&&job.status==='COMPLETED'&&
-     job.automation?.status==='COMPLETED'&&job.completedSteps?.includes('ACTIVITY');
-  }))break;
-  assert.ok(attempt<119,'The genuine warmup result and activity must finish');
+  const job=jobs.docs.map(row=>row.data()).find(row=>row.resultRevision===battle.data()?.canonicalResult?.revision);
+  if(job?.status==='COMPLETED'&&job.automation?.status==='COMPLETED'&&job.completedSteps?.includes('ACTIVITY'))break;
+  if(job?.automation?.startedAt)claimedAt??=Date.now();
+  const state=JSON.stringify({status:job?.status,automation:job?.automation?.status,pending:job?.pendingSteps,error:job?.lastError});
+  if(claimedAt===null)assert.ok(Date.now()-started<180000,'The result job trigger was never delivered: '+state);
+  else assert.ok(Date.now()-claimedAt<30000,'The genuine warmup result and activity must finish: '+state);
   await new Promise(resolve=>setTimeout(resolve,250));
  }
+ // A second processing run of the finished result must do nothing: the job is not claimed again, and no ledger or
+ // activity document or Gold balance changes. Contents are compared, not only ids.
+ const settlement=async()=>{
+  const [job]=(await db.collection('processingJobs').where('matchId','==',matchId).get()).docs;
+  const rows=await Promise.all(['goldLedger','leaguePointLedger','warRoomPointLedger','activity'].map(async name=>
+   [name,(await db.collection(name).orderBy('__name__').get()).docs.map(doc=>[doc.id,doc.data()])]));
+  const balances=(await db.collection('players').orderBy('__name__').get()).docs.map(doc=>[doc.id,doc.data().goldBalance]);
+  return {job:job.data(),rows:Object.fromEntries(rows),balances};
+ };
+ const settled=await settlement();
+ assert.equal(settled.job.automation.attempts,1,'The finished job was claimed exactly once');
+ const retry=await call('adminRetryResultProcessing',{matchId,reason:'Local check of a duplicate processing run'});
+ assert.equal(retry.success,true);assert.deepEqual(retry.pendingSteps,[]);
+ assert.deepEqual(await settlement(),settled,'A duplicate run cannot claim the job or change ledgers, activity or balances');
  Object.assign(process.env,{AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_HISTORY:'battle-v1',
   AOF_SOCIAL_E2E_PRIVATE_PROGRESS:'pilot-v1',AOF_PERSONALITY_PRIVATE_E2E:'source-proposed-v1'});
  const progression=await handler(getMySocialProgression,{});
@@ -185,7 +202,7 @@ try{
   genuineRecordings:1,sourceSha256:digest(bytes),actualAuthUsers:4,adminAndAttendanceCallableHttp:true,nativeHandlerWithVerifiedAuthToken:true,
   nativeCallableHttp:false,managedSeasonEventWarmupAndMainBattle:true,sourceWindowUnmodified:true,mainAttendanceIndependent:true,warmupCompletionKeepsEventOpen:true,
   sourceDefaultOff:true,outsiderDenied:true,retainedOriginalVerified:true,recordingVerifiedOfficialOutcome:true,eligibleStatisticsSameSource:true,realWorkerSourceAdmitted:true,originalSlot2RivalryAdmitted:true,originalSlot1PendingPreserved:true,
-  privateRetryStable:true,reusedCompletedRecordingReceipt:true,transientReadRetries,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
+  duplicateProcessingSettlesNothing:true,settlementEntries:Object.fromEntries(Object.entries(settled.rows).map(([name,docs])=>[name,docs.length])),privateRetryStable:true,reusedCompletedRecordingReceipt:true,transientReadRetries,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
   policyWrites:false,hostedWrites:false,officialProgressionReceipts:0};
  await mkdir('.replay-lab/coordinated-native',{recursive:true});await writeFile('.replay-lab/coordinated-native/report.json',JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report));
