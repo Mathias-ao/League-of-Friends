@@ -1,0 +1,116 @@
+import type { GameStatistics, PlayerMeasurement } from './statistics';
+export type Mark = {
+  start: number;
+  end: number;
+  title: string;
+  detail: string;
+  lane: 'Economy' | 'Military' | 'Warfare';
+  kind: string;
+};
+export const ages = ['Dark', 'Feudal', 'Castle', 'Imperial'];
+export function progression(p: PlayerMeasurement, duration: number) {
+  if (
+    !ages.slice(1).some((a) => {
+      const t = p.values[a.toLowerCase()];
+      return t != null && t > 0 && t <= duration;
+    })
+  )
+    return [];
+  const times = ages.map((name, i) => (i ? p.values[name.toLowerCase()] : 0));
+  return times.flatMap((start, i) => {
+    if (start == null || !Number.isFinite(start) || start < 0 || start >= duration) return [];
+    const end =
+      times.slice(i + 1).find((t) => t != null && Number.isFinite(t) && t >= 0 && t <= duration) ?? duration;
+    if (end <= start || times.slice(0, i).some((t) => t != null && t >= start)) return [];
+    return [{ start, end, name: ages[i], uncertain: i < 3 && times[i + 1] !== end }];
+  });
+}
+export function milestones(g: GameStatistics, p: PlayerMeasurement) {
+  const marks: Mark[] = [];
+  function add(
+    start: number | null,
+    title: string,
+    lane: Mark['lane'],
+    kind: string,
+    detail: string,
+    end = start,
+  ) {
+    if (start == null || !Number.isFinite(start) || start < 0 || start > g.durationMs) return;
+    marks.push({
+      start,
+      end: Math.min(g.durationMs, Math.max(start, end ?? start)),
+      title,
+      lane,
+      kind,
+      detail: lane === 'Warfare' ? detail : p.name + ' · ' + detail,
+    });
+  }
+  const v = p.values;
+  const first = (p as PlayerMeasurement & { seasonText?: Record<string, string> }).seasonText?.firstMilitaryUnit;
+  add(v.firstMilitary, first || 'First military unit', 'Military', 'unit', 'First queue request');
+  add(v.firstCastle, 'Castle', 'Military', 'castle', 'Placement request');
+  add(v.secondTC, 'Additional Town Center', 'Economy', 'tc', 'Placement request');
+  add(v.firstLumberCamp, 'Lumber Camp', 'Economy', 'wood', 'Placement request');
+  add(v.firstMiningCamp, 'Mining Camp', 'Economy', 'mine', 'Placement request');
+  add(v.loom, 'Loom', 'Economy', 'tech', 'Research request');
+  add(v.horseCollar, 'Horse Collar', 'Economy', 'tech', 'Research request');
+  for (const d of p.details ?? [])
+    if (
+      (d.category === 'Economy' || d.category === 'Military') &&
+      d.value === 'Research request' &&
+      !marks.some((m) => m.title === d.label && m.start === d.atMs)
+    )
+      add(d.atMs, d.label, d.category, 'tech', d.value);
+  const names = (ids: string[]) =>
+    ids.map((id) => g.players.find((q) => q.playerId === id)?.name ?? '—').join(' + ');
+  for (const e of g.episodes)
+    if (e.kind !== 'age' && (e.actors.includes(p.playerId) || e.targets.includes(p.playerId)))
+      add(
+        e.atMs,
+        e.label,
+        'Warfare',
+        e.kind,
+        'Inferred · ' + names(e.actors) + (e.targets.length ? ' → ' + names(e.targets) : ''),
+        e.endMs,
+      );
+  return marks.sort((a, b) => a.start - b.start);
+}
+export const plots = {
+  activity: ['Engagements', 'Cumulative inferred skirmishes and Great Battles in retained episodes'],
+  raids: ['Raids', 'Cumulative inferred raids initiated in retained episodes'],
+  army: ['Military investment', 'Estimated net military queue cost at 10, 15 and 20 minutes'],
+  villagers: ['Villager queues', 'Starting Villagers plus net requests at 10 and 20 minutes'],
+} as const;
+export type Plot = keyof typeof plots;
+export type Point = { t: number; v: number };
+export function series(g: GameStatistics, p: PlayerMeasurement, mode: Plot): Point[] {
+  if (mode === 'army' || mode === 'villagers')
+    return (mode === 'army' ? [10, 15, 20] : [10, 20]).flatMap((min) => {
+      const t = min * 60000,
+        v = p.values[mode + min];
+      return t <= g.durationMs && v != null && Number.isFinite(v) ? [{ t, v }] : [];
+    });
+  const events = g.episodes
+    .filter(
+      (e) =>
+        (mode === 'raids' ? e.kind === 'raid' : ['skirmish', 'greatBattle'].includes(e.kind)) &&
+        e.actors.includes(p.playerId) &&
+        e.atMs >= 0 &&
+        e.atMs <= g.durationMs,
+    )
+    .sort((a, b) => a.atMs - b.atMs);
+  if (!events.length) return [];
+  const end = g.evidenceTruncated
+    ? Math.min(g.durationMs, Math.max(...g.episodes.map((e) => e.atMs)))
+    : g.durationMs;
+  return [{ t: 0, v: 0 }, ...events.map((e, i) => ({ t: e.atMs, v: i + 1 })), { t: end, v: events.length }];
+}
+export function cluster(marks: Mark[], gap: number) {
+  const groups: Mark[][] = [];
+  for (const m of marks) {
+    const last = groups.at(-1);
+    if (last && m.start - last[0].start < gap) last.push(m);
+    else groups.push([m]);
+  }
+  return groups;
+}

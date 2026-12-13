@@ -1,0 +1,547 @@
+.battle-overlay.wide:has(.battle-ledger) {
+  width: 1180px;
+  background: #1a1716 url(/textures/blackpaper-texture.jpg);
+  border-color: #887965;
+}
+.battle-overlay:has(.battle-ledger) > header {
+  background: linear-gradient(110deg, #c1aa89cd, #e6d6bcde, #ac9779dc), url(/textures/silver-texture.jpg);
+  padding: 11px 20px;
+}
+.battle-overlay:has(.battle-ledger) > header :is(h2, button) {
+  color: #35261f;
+}
+.battle-overlay:has(.battle-ledger) > .battle-overlay-body {
+  padding: 10px 24px 28px;
+}
+.battle-full-statistics .battle-ledger.sx-panel {
+  font:
+    13px Inter,
+    sans-serif;
+  line-height: 1.45;
+  color: #eadfcd;
+  background: #191615ba;
+  border: 0;
+  padding: 0;
+  --sx-line: #52483e;
+  --sx-surface: #211f1c;
+  --sx-muted: #c6bbab;
+  --sx-ink: #ede4d9;
+  font-variant-numeric: tabular-nums;
+}
+.battle-ledger .sx-notice {
+  margin: 0 0 8px;
+  color: #c5bbaa;
+}
+.battle-ledger .sx-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 0;
+  border: 1px solid #736556;
+}
+.battle-ledger .sx-tabs button {
+  min-width: 0;
+  background: #292622;
+  color: #e3daca;
+  font:
+    600 14px Cinzel,
+    serif;
+  padding: 12px 0;
+  border: 0;
+  box-shadow: none;
+}
+.battle-ledger .sx-tabs button:is(:hover, [aria-pressed='true']) {
+  background: linear-gradient(#804444, #552527);
+  color: white;
+  box-shadow: inset 0 0 0 1px #b18f7e;
+}
+.bl-p0 {
+  --tone: #88d6eb;
+  --deep: #25526b;
+  color: var(--tone);
+}
+.bl-p1 {
+  --tone: #ff9c81;
+  --deep: #843e32;
+  color: var(--tone);
+}
+.bl-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  padding: 8px;
+}
+.bl-forces {
+  display: grid;
+  grid-template-columns: 1fr 110px 1fr;
+  align-items: center;
+  padding: 20px 4%;
+  min-height: 145px;
+  background:
+    linear-gradient(90deg, #0c212df5, #10243592 35%, #241c1755, #40181699 65%, #341512f5),
+    linear-gradient(0deg, #181616ad, transparent),
+    url(/artwork/event-lombardia.png) center 46% / cover;
+  border-bottom: 1px solid #978571;
+  text-shadow: 0 1px 5px #000;
+}
+.bl-side {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bl-side > div {
+  min-width: 0;
+}
+.bl-side.bl-p1 {
+  grid-column: 3;
+  grid-row: 1;
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.bl-shield {
+  clip-path: polygon(0 6%, 50% 0, 100% 6%, 96% 64%, 84% 81%, 50% 100%, 16% 81%, 4% 64%);
+  width: 73px;
+  height: 89px;
+  background: linear-gradient(130deg, #ffffff33, transparent 45%, #0004 46%), var(--deep);
+  display: grid;
+  place-items: center;
+  position: relative;
+  font: 600 38px Cinzel;
+  color: #fff4de;
+  flex-shrink: 0;
+}
+.bl-shield:after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px solid #ebd8b8;
+  border-radius: 4px 4px 50% 50%;
+}
+.bl-side button {
+  font: 600 clamp(18px, 2vw, 29px) Cinzel;
+  color: #fff7e8;
+  padding: 0;
+  text-shadow: inherit;
+}
+.bl-side small {
+  display: block;
+  color: var(--tone);
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 4px 0;
+}
+.bl-side span {
+  color: white;
+}
+.bl-versus {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  justify-items: center;
+  color: white;
+  font-size: 12px;
+}
+.bl-versus b {
+  font: 600 22px Cinzel;
+}
+.battle-ledger h3 {
+  font: 600 19px Cinzel;
+  color: #e9dfcf;
+  margin: 16px 0 10px;
+}
+.battle-ledger .bl-course.sx-timeline {
+  margin: 0;
+  padding: 0 16px 16px;
+  background: linear-gradient(#24221ff0, #181717fa);
+  border: 1px solid #50443c;
+  display: block;
+}
+.bl-tools,
+.bl-graphhead,
+.bl-scrub,
+.bl-key {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bl-tools {
+  justify-content: space-between;
+}
+.bl-tools button,
+.bl-picked button,
+.battle-ledger select {
+  padding: 6px 12px;
+  border: 1px solid #695c4e;
+  background: #302c29;
+  color: #f1e7d8;
+  font: 500 13px Inter;
+  max-width: 100%;
+  width: auto;
+  min-height: 32px;
+}
+.bl-tools button:disabled {
+  opacity: 0.5;
+}
+.bl-frame {
+  margin: 0 4px 0 105px;
+  position: relative;
+  background-image: linear-gradient(90deg, #f3e5d51c 1px, transparent 1px);
+  border-right: 1px solid #ffffff20;
+  cursor: crosshair;
+}
+.bl-axis {
+  height: 25px;
+  position: relative;
+  font-size: 11px;
+  color: #c8bba9;
+  padding-top: 4px;
+}
+.bl-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.bl-axis span:first-child {
+  transform: none;
+}
+.bl-axis span:last-child {
+  transform: translateX(-100%);
+}
+.bl-track {
+  position: relative;
+  margin: 4px 0 8px;
+}
+.bl-track strong,
+.bl-row small,
+.bl-chart small {
+  position: absolute;
+  right: calc(100% + 10px);
+  width: 94px;
+  text-align: right;
+  top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bl-row small,
+.bl-chart small {
+  color: #c5bcaf;
+  font-size: 11px;
+}
+.bl-ages,
+.bl-row {
+  position: relative;
+  height: 27px;
+  border-bottom: 1px solid #ffffff0f;
+}
+.bl-ages button {
+  background: linear-gradient(#fff1, transparent), var(--deep);
+  position: absolute;
+  height: 25px;
+  font: 500 12px Inter;
+  color: white;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0;
+  border-left: 1px solid var(--tone);
+}
+.bl-ages button:nth-child(odd) {
+  background: color-mix(in srgb, var(--deep) 72%, #151518);
+}
+.bl-row i {
+  position: absolute;
+  background: var(--tone);
+  opacity: 0.6;
+  height: 10px;
+  top: 9px;
+}
+.bl-row i.raid {
+  background: #e78349;
+}
+.bl-row .bl-mark {
+  display: grid;
+  place-items: center;
+  background: #282726;
+  color: var(--tone);
+  border: 1px solid var(--deep);
+  border-radius: 4px;
+  position: absolute;
+  transform: translateX(-50%);
+  height: 23px;
+  width: 23px;
+  top: 2px;
+  padding: 0;
+  z-index: 1;
+}
+.bl-row .bl-mark.raid {
+  color: #ffac73;
+}
+.bl-mark sup {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  background: #e8d8bc;
+  color: #221c18;
+  font-size: 10px;
+  border-radius: 50%;
+  padding: 0 3px;
+}
+.bl-mark:is(:hover, .chosen, :focus-visible) {
+  outline: 2px solid white;
+  z-index: 3;
+}
+.bl-graphhead {
+  margin: 12px 0;
+  background: #211e1b;
+  position: relative;
+  z-index: 2;
+}
+.bl-chart {
+  height: 105px;
+  background: repeating-linear-gradient(#ffffff15 0 1px, transparent 1px 25%);
+  position: relative;
+  border-bottom: 1px solid #ffffff33;
+}
+.bl-chart svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+}
+.bl-chart > span {
+  display: block;
+  text-align: center;
+  padding: 30px;
+}
+.bl-cursor,
+.bl-interval {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: #fff2;
+}
+.bl-cursor {
+  width: 1px;
+  background: #f8eaca99;
+}
+.bl-card,
+.bl-picked {
+  background: #e8dbc4;
+  color: #30241d;
+  padding: 10px 14px;
+  box-shadow: 0 4px 18px #0008;
+  font-size: 12px;
+}
+.bl-card {
+  position: absolute;
+  top: 44%;
+  z-index: 5;
+  pointer-events: none;
+  width: min(220px, 100%);
+  overflow-wrap: anywhere;
+}
+.bl-scrub input {
+  flex: 1;
+  accent-color: #e0c8ab;
+  min-width: 0;
+  width: auto;
+}
+.bl-scrub output {
+  font-size: 15px;
+}
+.bl-course p,
+.bl-key {
+  color: #c6bcad;
+  font-size: 12px;
+  margin: 8px 0;
+}
+.bl-key {
+  gap: 6px;
+}
+.bl-course > select {
+  width: 100%;
+}
+.bl-honours .battle-accomplishments .event-accomplishment-emblem {
+  width: 60px;
+  height: 60px;
+}
+.battle-ledger .battle-ledger-table :is(th, td) {
+  background: #26221e;
+  border-color: #51493f;
+}
+.battle-ledger .battle-ledger-table td:nth-child(2) button {
+  color: #88d6eb;
+}
+.battle-ledger .battle-ledger-table td:nth-child(3) button {
+  color: #ff9c81;
+}
+@media (max-width: 700px) {
+  .battle-overlay:has(.battle-ledger) > .battle-overlay-body {
+    padding: 8px;
+  }
+  .battle-ledger .sx-tabs button {
+    font: 500 clamp(9px, 2.7vw, 13px) Inter;
+    padding: 10px 0;
+  }
+  .bl-forces {
+    padding: 10px 4px;
+    grid-template-columns: 1fr 54px 1fr;
+  }
+  .bl-side,
+  .bl-side.bl-p1 {
+    display: block;
+    text-align: center;
+    font-size: 11px;
+  }
+  .bl-side button {
+    font-size: 14px;
+  }
+  .bl-side small {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+  .bl-shield {
+    margin: 0 auto 6px;
+    width: 38px;
+    height: 45px;
+    font-size: 18px;
+  }
+  .bl-versus b {
+    font-size: 14px;
+  }
+  .battle-ledger .bl-course.sx-timeline {
+    padding: 6px;
+  }
+  .battle-ledger h3 {
+    font-size: 14px;
+  }
+  .bl-tools {
+    gap: 2px;
+  }
+  .bl-tools button {
+    padding: 5px 8px;
+  }
+  .bl-frame {
+    margin-left: 64px;
+  }
+  .bl-track strong,
+  .bl-row small,
+  .bl-chart small {
+    width: 62px;
+    right: calc(100% + 4px);
+    font-size: 10px;
+  }
+  .bl-graphhead {
+    margin-left: -62px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .bl-graphhead select {
+    width: 100%;
+  }
+  .bl-row {
+    height: 32px;
+  }
+  .bl-ages button {
+    font-size: 10px;
+  }
+  .battle-ledger select {
+    padding: 5px;
+    font-size: 12px;
+  }
+  .bl-key {
+    font-size: 10px;
+  }
+  .battle-ledger .battle-ledger-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .battle-details .battle-ledger .battle-ledger-table th:first-child {
+    width: 44%;
+    min-width: 0;
+  }
+  .battle-ledger .battle-ledger-table :is(th, td, button) {
+    min-width: 0;
+    padding: 5px;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+  }
+}
+.bl-sigil {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.bl-honours .battle-accomplishments li > button {
+  flex-direction: column;
+  text-align: center;
+  background: radial-gradient(ellipse at top, var(--enamel), #201711 75%);
+  --metal: #e2b080;
+  --shadow-metal: #704024;
+  --enamel: #554339;
+}
+.bl-honours .battle-accomplishments li > button[data-tier='EXCEPTIONAL'] {
+  --metal: #d1dfed;
+  --shadow-metal: #657681;
+  --enamel: #24405a;
+}
+.bl-honours .battle-accomplishments li > button:is([data-tier='EXTRAORDINARY'], [data-tier='SPECIAL']) {
+  --metal: #ffdc81;
+  --shadow-metal: #986530;
+  --enamel: #74231d;
+}
+.bl-honours .decoration {
+  width: 110px;
+}
+.bl-honours .battle-accomplishments > .eyebrow {
+  font: 600 17px Cinzel;
+  color: #eadac0;
+}
+.bl-honours .battle-accomplishments strong {
+  font-size: 15px;
+  color: #ffe7c8;
+}
+.bl-honours .battle-accomplishments small {
+  font-size: 13px;
+}
+.bl-honours .battle-accomplishments em {
+  font-size: 11px;
+}
+.bl-ages .bl-unknown {
+  color: #d7cabc;
+  background: repeating-linear-gradient(45deg, #393532, #393532 4px, #302d29 4px, #302d29 8px);
+}
+.bl-card {
+  top: auto;
+}
+@media (max-width: 700px) {
+  .bl-sigil {
+    width: 17px;
+    height: 17px;
+  }
+  .bl-side select {
+    max-width: 100%;
+  }
+  .bl-honours .battle-accomplishments > .eyebrow {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 700px) {
+  .bl-honours .battle-accomplishments ol {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  }
+  .bl-honours .battle-accomplishments li > button {
+    overflow-wrap: anywhere;
+    padding: 10px 6px;
+  }
+}
