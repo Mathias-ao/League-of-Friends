@@ -55,10 +55,23 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const first=released.roundoff!.showcase![0];
   assert.ok(!document.querySelector('.medals')!.textContent!.includes(first.detail));
   const medal=document.querySelector<HTMLButtonElement>('.medal-action')!;
-  const enter=new dom.window.MouseEvent('pointerover',{bubbles:true});
-  Object.defineProperty(enter,'pointerType',{value:'mouse'});
-  await act(async()=>{medal.dispatchEvent(enter);});
-  assert.ok(document.querySelector('[role=tooltip]')!.textContent!.includes(first.detail));
+  const fifth=document.querySelectorAll<HTMLButtonElement>('.medal-action')[4];
+  const boundary=(target:HTMLElement,type:string,relatedTarget:HTMLElement|null)=>{
+    const event=new dom.window.MouseEvent(type,{bubbles:true,relatedTarget});
+    if(type.startsWith('pointer'))Object.defineProperty(event,'pointerType',{value:'mouse'});
+    target.dispatchEvent(event);
+  };
+  await act(async()=>boundary(fifth,'pointerover',null));
+  assert.ok(document.querySelector('[role=tooltip]')!.textContent!.includes(released.roundoff!.showcase![4].detail));
+  // A direct sweep delivers pointer transitions before compatibility mouse events.
+  await act(async()=>{
+    boundary(fifth,'pointerout',medal);
+    boundary(medal,'pointerover',fifth);
+    boundary(fifth,'mouseout',medal);
+    boundary(medal,'mouseover',fifth);
+  });
+  assert.ok(document.querySelector('[role=tooltip]')?.textContent?.includes(first.detail),
+    'moving straight from medal five to medal one keeps the new evidence visible');
   assert.equal(visited.length,0);
   await act(async()=>{document.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));});
   assert.equal(document.querySelector('[role=tooltip]'),null);

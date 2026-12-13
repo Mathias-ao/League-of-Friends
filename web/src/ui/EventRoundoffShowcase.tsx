@@ -40,7 +40,7 @@ export function EventRoundoffShowcase({items,matches,players,openMatch}:{items?:
       const explain=()=>{setPreview(undefined);choose(row.id);};
       const rect=preview?.id===row.id&&!chosen?preview.anchor.getBoundingClientRect():null;
       return <li key={row.id} data-tier={row.tier}
-        onMouseLeave={()=>setPreview(undefined)}>
+        onPointerLeave={()=>setPreview(undefined)}>
         <button className="medal-action" data-tier={row.tier}
           aria-label={[row.title,recipients(row),tiers[row.tier],source?'Open Battle Statistics':'View evidence'].join(' · ')}
           aria-describedby={rect?tipId:undefined}
