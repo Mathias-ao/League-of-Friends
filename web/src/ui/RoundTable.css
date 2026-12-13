@@ -117,45 +117,7 @@
   font-size: .73rem;
 }
 
-.round-table-correspondence {
-  display: grid;
-  gap: 10px;
-}
-
-.round-table-letters, .round-table-archive ul, .round-table-responders {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.round-table-letters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
-  gap: 8px;
-}
-
-.round-table .round-table-letters button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 50px;
-  padding: 8px 12px;
-  text-align: start;
-  background: #412823;
-  border: 1px solid #936450;
-  border-radius: 6px;
-  color: #fff0d6;
-  overflow-wrap: anywhere;
-}
-
-.round-table-letters button:hover {
-  background: #51332e;
-  border-color: #dec082;
-}
-
-.round-table-letters svg { color: #e4c591; flex: none; }
-.round-table-letters small { display: block; color: #e8cdb5; }
+.round-table-letters,.round-table-archive,.round-table-responders {list-style:none;padding:0;margin:0}
 
 .round-table-archive summary, .round-table-rules summary {
   cursor: pointer;

@@ -174,7 +174,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
         selectedTab={choice?.tab??'briefing'} onSelectTab={selectTab}
         roundoffState={split?{status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,
           request:()=>setRequestedRoundoff(key),retry:()=>setRoundoffRetry(n=>n+1)}:undefined}/>:
-      loaded?.type==='match'?<MatchDialogWithStatistics key={selection.id} {...props} data={loaded.data} onUpdated={updated}
+      loaded?.type==='match'?<MatchDialogWithStatistics openLedger={selection.returnEvent?.tab==='roundoff'} key={selection.id} {...props} data={loaded.data} onUpdated={updated}
         selectedGameId={choice?.gameId} onSelectGame={selectGame}/>:
       <div className="detail-selection-summary" data-detail-shell={selection.type}>
         {selection.type==='event'&&event&&<header><h3>{event.title}</h3><p><DateLabel value={event.startsAt}/></p><span>{event.status.replaceAll('_',' ')}</span></header>}

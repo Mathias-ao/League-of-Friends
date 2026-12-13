@@ -1,0 +1,56 @@
+.field-rules{display:flex;gap:24px;padding-top:18px;border-top:1px solid var(--event-line);margin-top:20px}
+.field-rules section{flex:1;min-width:0;font-size:.82rem;overflow-wrap:anywhere}
+.field-rules section+section{padding-inline-start:24px;border-left:1px solid var(--event-line)}
+.field-rules h4{font:600 1rem var(--serif);color:#e8c486;margin:0 0 10px}
+.compact-rules{display:grid;gap:6px;color:#d4c6ac;margin-bottom:12px}
+.compact-rules span{display:flex;align-items:baseline;gap:9px}
+.compact-rules svg{align-self:flex-start;flex:none;color:#b99761;margin-top:3px}
+.formation{display:grid;grid-template-columns:1fr;align-items:center;gap:12px;margin:20px auto}
+.formation.opposed{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.field-side{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-self:start}
+.opposed .field-side{border-top:1px solid #7998b6;padding:14px 0}
+.opposed .field-side:nth-child(2){grid-column:3;border-color:#ad6554}
+.field-seat{display:grid;justify-items:center;gap:5px;max-width:100%;overflow-wrap:anywhere;font-size:.81rem;text-align:center}
+.formation:not(.compact) .field-seat{flex:1 1 72px}
+.field-seat .round-table-banner svg,.field-seat .empty-seat{width:clamp(48px,6vw,78px);height:auto}
+.field-seat .empty-seat{color:#c3a47088;fill:#33261999;stroke-width:1;stroke-dasharray:3 1}
+.field-device{grid-row:1;display:grid;place-items:center;justify-self:center;width:clamp(48px,7vw,82px);aspect-ratio:1;border:3px double #c69b58aa;border-radius:50%;background:radial-gradient(#623b22,#1a120c);color:#f2cb87;box-shadow:0 0 22px #b2833820}
+.opposed .field-device{grid-column:2}
+.field-device svg{width:56%;height:auto;stroke-width:1.55}
+.monument{display:grid;justify-items:center}
+.monument svg:first-child{width:35%;margin-bottom:-4px}
+.event-details .field-circle{position:relative;width:min(100%,440px);aspect-ratio:1;margin:16px auto;container-type:inline-size}
+.field-circle::before{content:'';position:absolute;inset:11%;border:1px dashed #b58e50;border-radius:50%;background:radial-gradient(#9c683035,transparent 71%)}
+.field-circle>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%}
+.field-circle .field-seat svg{width:clamp(34px,14cqi,64px)}
+.field-circle .field-seat strong{font-size:clamp(.65rem,3cqi,.84rem);max-width:21cqi;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.event-details .bouts-heading{margin:18px 0 10px;padding-top:16px;border-top:1px solid var(--event-line)}
+.event-details .bouts .event-pairing{padding:12px 16px;gap:6px}
+.formation.compact{width:100%;gap:5px;margin:6px 0}
+.compact .field-side{border:0;padding:0}
+.compact .field-seat svg{width:42px}
+.event-details .compact .round-table-banner .avatar{font-size:.72rem}
+.compact .field-device{border:0;background:none;box-shadow:none;width:36px}
+.bouts .event-battle-winner{text-align:center;margin:0}
+.table-composition{position:relative;width:min(100%,540px);margin:auto;min-width:0}
+.table-composition .round-table-correspondence{position:absolute;right:0;bottom:0;display:flex;align-items:end;gap:4px;padding:0;border:0}
+.table-composition .round-table-letters{display:flex;flex-direction:column;max-height:100px;overflow:auto;gap:4px;padding:2px}
+.table-composition .round-table-letters button,.table-composition .archive-trigger{position:relative;display:grid;place-items:center;padding:0;width:44px;min-height:44px;border-radius:50%;background:#291e15;border:1px solid #987343;color:#dbc299}
+.table-composition .round-table-letters button.unread{background:#56281d;border-color:#d6a757}
+.table-composition .unread:after{content:'';position:absolute;right:0;top:0;width:11px;height:11px;background:#bc3a26;border:1px solid #ffd79a;border-radius:50%}
+.table-composition .round-table-letters button:hover,.table-composition .archive-trigger:hover{border-color:#ffe0a2}
+.letter-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.table-composition:has(.round-table-correspondence):not(:has(.table-orbit)){padding-bottom:54px}
+@media(max-width:600px){
+ .field-rules{gap:12px}
+ .field-rules section{font-size:.74rem}
+ .field-rules section+section{padding-inline-start:12px}
+ .formation{gap:4px}
+ .field-side{gap:5px}
+ .formation:not(.compact) .field-seat{flex-basis:42px;font-size:.73rem}
+ .field-seat .round-table-banner svg,.field-seat .empty-seat{width:42px}
+ .event-details .field-seat .round-table-banner .avatar{font-size:.72rem}
+ .table-composition .round-table-correspondence{flex-direction:column-reverse}
+ .table-composition .round-table-letters{max-height:50px}
+ .table-composition:has(.archive-trigger):has(.round-table-letters){padding-bottom:46px}
+}

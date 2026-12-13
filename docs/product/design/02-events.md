@@ -6,11 +6,13 @@
 Events are the central shared competitive experiences of Age of Friends. Each Event should feel like a distinct campaign with its own setting, purpose, rules and conclusion.
 
 ## Player journey
-The Event opens on **Call to Arms**. Players raise a banner to register and use **Draw Steel** to confirm Main Event attendance. The button gives the opening time in advance. Withdrawal remains secondary. Show confirmed banners, the viewer’s readiness and checked-in players only within roster visibility.
+The Event opens on **Call to Arms**. Players raise a banner to register and use **Draw Steel** to confirm Main Event attendance. The button gives the opening time in advance. Withdrawal remains secondary. Show confirmed banners, the viewer’s readiness and checked-in players only within roster visibility. Below the banners and participation action, show essential announced game settings in compact Warmup and Main Event columns. Omit Warmup when disabled. Keep timing and formats in the header and avoid a settings dropdown.
 
 **War Effort** keeps Warmup (when enabled), Main Event and Scouts’ Report available in parallel. Main Event highlights the viewer’s next applicable Battle with heraldry, sides, announced settings and Enter Field of Battle. Scouts’ Report covers both competitions, official outcomes and available processing status. Show completion blockers to the Emperor from the existing checklist. Return from the Field of Battle to the originating Event view.
 
-**Imperial Verdict** presents Event standings, the viewer’s Season Campaign, reward details and Glory and Infamy. Preserve provisional states, shared places and corrected results. See [ceremonial identity](14-recognition-ceremonial-identity.md#imperial-verdict).
+Before assignment, show empty opposing heraldic seats for 1v1 through 4v4. Free-for-all seats encircle the emblem individually. Show capacity only where known, never an inferred draw. Use crossed swords for standard play, a crown for Regicide and a monument on a hill for King of the Hill. Use announced rules only. Populate each published Battle independently, never from a proposed plan, roster order or private suggestion.
+
+**Imperial Verdict** presents Event standings with contextual Gold, the viewer’s Season Campaign, Battles of the Evening, Battlefield Commendations and qualifying Glory and Infamy. Preserve provisional states, shared places and corrected results. See [ceremonial identity](14-recognition-ceremonial-identity.md#imperial-verdict).
 
 Eligible FFA Warmup and Main Event Battles introduce The Reckoning after play. Recording upload and sealed testimony may progress in parallel.
 

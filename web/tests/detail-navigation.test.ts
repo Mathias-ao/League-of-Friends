@@ -25,14 +25,14 @@ test('Event participation and Battles stay usable while Roundoff is slow/failed;
   assert.deepEqual(ui.calls.map(c=>c.kind),['essential']);
   await ui.complete('essential',ui.event);assert.ok(document.querySelector('.event-muster'));
   await ui.click('[role="tab"]:nth-child(3)');assert.match(ui.body(),/Loading the imperial verdict/);
-  assert.equal(document.querySelector('.event-points'),null);
+  assert.equal(document.querySelector('.season-gain[data-available=true]'),null);
   await ui.fail('roundoff');assert.match(ui.body(),/The Imperial Verdict could not be loaded/);
   await ui.click('[role="tab"]:nth-child(2)');assert.ok(document.querySelector('.event-battle-board'));
   await ui.click('[role="tab"]:nth-child(3)');
   const retry=[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry the imperial verdict')!;
   await act(async()=>retry.click());assert.equal(ui.calls.filter(c=>c.kind==='essential').length,1);
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:1,points:[]}},1);
-  assert.doesNotMatch(ui.body(),/could not be loaded/);assert.ok(document.querySelector('.event-points'));
+  assert.doesNotMatch(ui.body(),/could not be loaded/);assert.ok(document.querySelector('.season-gain[data-available=true]'));
  }finally{await ui.close();}
 });
 
@@ -125,7 +125,7 @@ test('repeated same-Event selection coalesces in flight; correction drops old Ro
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:111,points:[]}});
   await ui.click('[role="tab"]:nth-child(3)');assert.match(ui.body(),/Loading the imperial verdict/);
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:222,points:[]}},1);
-  assert.ok(document.querySelector('.event-points'));
+  assert.ok(document.querySelector('.season-gain[data-available=true]'));
  }finally{await ui.close();}
 });
 
@@ -344,5 +344,23 @@ test('actual App Event-origin Battle does not restore a dialog after account rep
   await ui.click('[role="tab"]:nth-child(2)');await ui.click('.event-battle-board .event-pairing');
   await ui.auth('new-account');await ui.complete('match',ui.match);
   assert.equal(document.querySelector('dialog'),null);
+ }finally{await ui.close();}
+});
+
+test('Imperial Verdict opens the existing Battle Ledger directly and returns to the Verdict',async()=>{
+ const ui=await navigationFixture({summaryStatus:'READY'});try{
+  const match={...ui.match.match,eventId:ui.eventId,scoringAct:'MAIN',status:'COMPLETED',officialWinningPlayerIds:[ui.match.match.participants[0].playerId]};
+  const event={...ui.event,matches:[match]};
+  await ui.open();await ui.complete('essential',event);
+  await ui.click('[role="tab"]:nth-child(3)');
+  assert.equal(ui.calls.filter(c=>c.kind==='statistics').length,0);
+  await ui.click('.event-official-results button');
+  await ui.complete('match',{...ui.match,match});
+  assert.ok(document.querySelector('.battle-overlay[open] .battle-full-statistics'));
+  await ui.click('.battle-overlay header button');
+  assert.equal(document.querySelector('.battle-overlay'),null);
+  await ui.click('button[aria-label="Close dialog"]');
+  await ui.complete('essential',event,1);
+  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,'Imperial Verdict');
  }finally{await ui.close();}
 });

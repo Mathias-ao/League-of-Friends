@@ -8,7 +8,7 @@ export function BattleOverlay({title,children,onClose,wide=false}:{title:string;
     dialog.showModal();
     return ()=>{if(dialog.open)dialog.close();previous?.focus();};
   },[]);
-  return <dialog ref={ref} className={'battle-overlay '+(wide?'wide':'')} aria-labelledby={id} onCancel={event=>{event.preventDefault();onClose();}} onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
+  return <dialog ref={ref} className={'battle-overlay '+(wide?'wide':'')} aria-labelledby={id} onCancel={event=>{event.preventDefault();event.stopPropagation();onClose();}} onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
     <header><h2 id={id}>{title}</h2><button aria-label={`Close ${title}`} onClick={onClose}><X size={20}/></button></header>
     <div className="battle-overlay-body">{children}</div>
   </dialog>;

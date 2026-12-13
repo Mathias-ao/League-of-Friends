@@ -473,7 +473,7 @@ Show valid historical peak distinctly from current stage where appropriate. Dorm
 
 ### 17.2 The veil
 
-Relationships develop beneath the veil until authorized revelation. Preserve private Chronicle leaves and bookmarks identifying people rather than hidden standing. Do not leak stages, qualifying thresholds, reciprocity, hidden advancement or unrevealed War Room eligibility via API projections, labels, prompts, tooltips, notifications or narrative.
+Relationships develop beneath the veil until authorized revelation. The sole [Imperial Verdict teaser exception](12-war-room.md#32-access-and-veil) allows an authorized, generic announcement for a newly qualifying directed escalation to Tier III or above. Only the server can qualify and release that display. It confers no right to read Relationship history or reveal the pair. Preserve private Chronicle leaves and bookmarks identifying people rather than hidden standing. Do not leak stages, qualifying thresholds, reciprocity, hidden advancement or unrevealed War Room eligibility via API projections, labels, prompts, tooltips, notifications or narrative.
 
 Preserve the approved resolved judgment publication contract, including explicit attribution and exact **Not Qualified — No Relationship Effect** label with neutral source-supported explanation. Pending/unanswered choices and raw notes remain private; resolved choices are independently projected without exposing pending siblings or private audit. Publication eligibility does not itself bypass authorized revelation or authorize publication of hidden relationship progression. Apply existing source-specific privacy/consent policies; SOC-089 public correction history remains deferred.
 

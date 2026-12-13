@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {JSDOM} from 'jsdom';
+import {EventTreasury} from '../src/ui/EventTreasury';
+import {Formation} from '../src/ui/EventField';
+import {Gallery} from '../src/ui/ImperialVerdict';
+import {defaultEventGame} from '../src/domain/eventAdministration';
+import type {MatchRecord} from '../src/domain/league';
+
+function formation(format:string,mode:string|null=null,match?:MatchRecord){
+ const gameConfig=defaultEventGame();
+ gameConfig.victory.customRuleCode=mode;
+ const event={eventId:'spring',title:'Spring',startsAt:null,status:'PUBLISHED',competitionStyle:format,maxParticipants:8,gameConfig};
+ return new JSDOM(renderToStaticMarkup(React.createElement(Formation,{event,viewer:'p',match}))).window.document;
+}
+test('fixed team formats show only configured vacancies before assignment',()=>{
+ for(const [i,format] of ['ONE_V_ONE','TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR'].entries()){
+   const doc=formation(format);
+   assert.deepEqual([...doc.querySelectorAll('.field-side')].map(side=>side.querySelectorAll('.empty-seat').length),[i+1,i+1]);
+   assert.equal(doc.querySelectorAll('.round-table-banner').length,0);
+   assert.ok(doc.querySelector('.lucide-swords'));
+ }
+ assert.ok(formation('ONE_V_ONE','REGICIDE').querySelector('.lucide-crown'));
+ assert.ok(formation('FOUR_V_FOUR','KING_OF_THE_HILL').querySelector('.monument'));
+ assert.equal(formation('BIG_TEAM').querySelectorAll('.empty-seat').length,0);
+});
+
+test('FFA capacity gives way to published individuals without alliances',()=>{
+ assert.equal(formation('FFA').querySelectorAll('.empty-seat').length,8);
+ const participants=['Archer','Baron','Captain'].map(steamName=>({steamName,playerId:steamName,team:1}));
+ const doc=formation('FFA',null,{matchId:'m',format:'FFA',status:'READY',participants});
+ assert.equal(doc.querySelectorAll('.field-circle .round-table-banner').length,3);
+ assert.equal(doc.querySelectorAll('.empty-seat,.field-side').length,0);
+});
+
+test('unavailable gallery, confirmed absence and a minimal sealed proclamation remain distinct',()=>{
+ assert.match(renderToStaticMarkup(React.createElement(Gallery)),/unavailable/);
+ assert.equal(renderToStaticMarkup(React.createElement(Gallery,{entries:[]})),'');
+ const entry={art:'seal' as const,recipient:'Archer',other:'Baron',type:'Hostility',tier:4,evidence:'private source'};
+ const html=renderToStaticMarkup(React.createElement(Gallery,{entries:[entry]}));
+ assert.match(html,/The deeds of Archer have set something greater in motion/);
+ assert.doesNotMatch(html,/Baron|Hostility|tier|private source|relationship|direction/i);
+});
+
+test('Gold never infers punching up from challenge completion or victory amounts',()=>{
+ const treasury={total:22,entries:[
+   {component:'WARMUP_CHALLENGE_COMPLETION' as const,matchId:'a',amount:2},
+   {component:'WARMUP_VICTORY' as const,matchId:'b',amount:20}
+ ]};
+ const render=(illustratedPunchUp?:string)=>renderToStaticMarkup(React.createElement(EventTreasury,{treasury,ready:true,illustratedPunchUp}));
+ assert.match(render(),/Warmup challenge completion/);
+ assert.doesNotMatch(render(),/punching up/);
+ assert.doesNotMatch(render('a'),/punching up/);
+ assert.match(render('b'),/Warmup victory · punching up/);
+});

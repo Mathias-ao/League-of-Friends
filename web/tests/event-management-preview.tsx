@@ -21,7 +21,7 @@ import '../src/stone-content.css';
 import '../src/event-details.css';
 import '../src/admin-release.css';
 
-const states=['create','journey','duel','registration','no-prelude','underway','provisional','verdict','edit','preview','roster','pairing','pairing-odd','pairing-noop','no-warmup'] as const;
+const states=['create','journey','duel','registration','no-prelude','underway','provisional','verdict','single','empty','unavailable','ffa','regicide','hill','pairs','edit','preview','roster','pairing','pairing-odd','pairing-noop','no-warmup'] as const;
 const requested=new URLSearchParams(location.search).get('state');
 const state=states.find(value=>value===requested)??'create';
 const now=Date.now(),zone='Europe/Copenhagen';
@@ -123,6 +123,6 @@ function Fixture(){
  </main>;
 }
 const root=createRoot(document.getElementById('root')!);
-if(['journey','duel','registration','no-prelude','underway','provisional','verdict'].includes(state)){
+if(['journey','duel','registration','no-prelude','underway','provisional','verdict','single','empty','unavailable','ffa','regicide','hill','pairs'].includes(state)){
   import('./event-journey-fixture').then(({journey})=>journey(state).then(view=>root.render(view)));
 }else root.render(<Fixture/>);

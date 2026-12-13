@@ -129,10 +129,15 @@ test('readable refusal and withdrawal feedback stays within the viewer’s corre
     ];
     await ctx.paint(data);
     assert.equal(document.querySelector(cardSelector('Captain')),null);
+    await ctx.click(document.querySelector('.archive-trigger'));
     assert.match(document.body.textContent!,/Challenge declined/);
     assert.match(document.body.textContent!,/Challenge withdrawn/);
     assert.doesNotMatch(document.body.textContent!,/Third-party/);
+    await ctx.click(document.querySelector('[aria-label="Close Round Table card"]'));
+    assert.ok(document.querySelector('.round-table-letters .unread'));
     await ctx.click(document.querySelector('.round-table-letters button'));
+    assert.equal(document.querySelector('.round-table-letters .unread'),null);
+    assert.deepEqual(replies,[],'opening a scroll never responds on the viewer’s behalf');
     await ctx.click(ctx.button('Decline privately'));
     assert.deepEqual(replies,[['E1','C1','DECLINE']]);
     assert.equal(document.querySelector('dialog[open]'),null);
@@ -232,13 +237,13 @@ test('accepted scroll shows frozen Arabia terms after Arena is announced and sta
     data.warmup!.challenges=[accepted,pending];
     data.matches=[{matchId:'M1',format:'ONE_V_ONE',status:'READY',participants:[archer,baron]}];
     await ctx.paint(data);
-    await ctx.click(document.querySelector('.round-table-letters li:first-child button'));
+    await ctx.click(document.querySelector('.round-table-letters button[title$="Battle agreed"]'));
     let card=document.querySelector('dialog[open]')!;
     assert.match(card.textContent!,/Arabia duel/);
     assert.doesNotMatch(card.textContent!,/Arena/);
     assert.equal(card.querySelector('dd')?.textContent?.split(' · ')[0],'Arabia');
     await ctx.click(card.querySelector('[aria-label="Close Round Table card"]'));
-    await ctx.click(document.querySelector('.round-table-letters li:last-child button'));
+    await ctx.click(document.querySelector('.round-table-letters button[title$="Awaiting your reply"]'));
     assert.equal(ctx.button('Accept challenge')?.disabled,false);
 
     data.warmup!.challenges=[{...accepted,option:null},{...pending,status:'EXPIRED'}];

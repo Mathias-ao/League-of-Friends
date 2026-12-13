@@ -93,7 +93,7 @@ test('scheduled warm-ups keep details readable while play orders and uploads awa
  }finally{Date.now=clock;await close();}
 });
 
-test('the Imperial Verdict keeps its four parts and primary results across roundoff states',async()=>{
+test('the Imperial Verdict preserves Battle access and withholds stale rewards',async()=>{
  const {root,repository,props,close}=await setup();
  const detail=await repository.event('E001');
  const source=(await repository.match('sample-duel')).match;
@@ -110,14 +110,14 @@ test('the Imperial Verdict keeps its four parts and primary results across round
    selectedTab:'roundoff',roundoffState:{status,retry:()=>{}},openMatch:(id:string)=>linked.push(id)
  })));
  const parts=()=>[...document.querySelectorAll('.event-roundoff > section')].map(section=>section.querySelector('h3')?.textContent?.trim());
- const expected=['Event standings','The Season Campaign','Treasury','Glory and Infamy'];
+ const expected=['Event standings','The Season Campaign','Battles of the Evening','Battlefield Commendations','Glory and Infamy'];
  try{
   await render(7,'loading');
-  assert.deepEqual(parts(),expected);
-  assert.match(document.querySelector('.event-roundoff')!.textContent!,/The Event Treasury is pending/);
+  assert.deepEqual(parts(),expected.slice(0,-1));
+  assert.match(document.querySelector('.event-roundoff')!.textContent!,/Event Gold pending/);
   assert.doesNotMatch(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|wins the Event/);
   const primary=document.querySelector<HTMLButtonElement>('.event-official-results button')!;
-  assert.match(primary.textContent!,/won · Main Event/);
+  assert.match(primary.textContent!,/Main Event.*won/);
   await act(async()=>primary.click());
   assert.deepEqual(linked,[battle.matchId]);
   await render(6,'ready');
@@ -125,8 +125,8 @@ test('the Imperial Verdict keeps its four parts and primary results across round
   await render(7,'ready');
   assert.deepEqual(parts(),expected);
   assert.match(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|Final standings/);
-  assert.match(document.querySelector('.event-roundoff > section:nth-child(2)')!.textContent!,/Points earned in this Event/);
-  assert.match(document.querySelector('.event-roundoff > details')!.textContent!,/won · Main Event/);
-  assert.match(document.querySelector('.event-roundoff > section:nth-child(4)')!.textContent!,/42 Gold/);
+  assert.match(document.querySelector('.event-roundoff > section:nth-child(2)')!.textContent!,/Points breakdown/);
+  assert.match(document.querySelector('.evening')!.textContent!,/Main Event.*won/);
+  assert.match(document.querySelector('.victory')!.textContent!,/42 Gold/);
  }finally{await close();}
 });
