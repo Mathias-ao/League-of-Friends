@@ -35,7 +35,7 @@ export function BattleResultHeading({data,selected,preview=false}:{data:MatchDet
   </header>;
 }
 
-export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>void;selectedGameId?:string;onSelectGame?:(id:string|undefined)=>void}){
+export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>void;openLedger?:boolean;selectedGameId?:string;onSelectGame?:(id:string|undefined)=>void}){
   const {data,repository,preview,snapshot,openPlayer}=props;
   const [gameId,setGameId]=useState(data.games[0]?.gameId??''),[statisticsOpen,setStatisticsOpen]=useState(false);
   const selected=data.games.find(game=>game.gameId===(props.selectedGameId??gameId))??data.games[0];
@@ -47,7 +47,7 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
   const recorded=state.dataset?.games.find(game=>game.gameId===selected?.gameId);
   const diagnostics=!preview&&snapshot.viewer?.role==='ADMIN'&&stagingE2eUiEnabled()&&
     typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('battleDiagnostics')==='1';
-  useEffect(()=>{setGameId(data.games[0]?.gameId??'');setStatisticsOpen(false);},[data.match.matchId]);
+  useEffect(()=>{setGameId(data.games[0]?.gameId??'');setStatisticsOpen(!!props.openLedger);},[data.match.matchId,props.openLedger]);
   return <div className="battle-details" role="region" aria-label="Field of Battle">
     <BattleResultHeading data={data} selected={selected} preview={preview}/>
     {data.games.length>1&&<label className="battle-game-picker">Game<select value={selected?.gameId??''} onChange={event=>{setGameId(event.target.value);props.onSelectGame?.(event.target.value);setStatisticsOpen(false);}}>{data.games.map(game=><option key={game.gameId} value={game.gameId}>Game {game.gameNumber} · {game.status.replaceAll('_',' ')}</option>)}</select></label>}

@@ -72,7 +72,9 @@ No reset of revelation, Gold, legitimate historical peaks or lifetime recognitio
 
 ### 3.2 Access and veil
 
-Apply authorization before all reads, narrative selection, visual signals, notification construction and challenge eligibility projection. Pre-opening outputs must not differ merely because concealed progression differs. This includes tile position, connection colour, badges, opportunity counts, tooltip wording, invitation availability, cached/API fields and Chronicle decoration.
+**Narrow Imperial Verdict exception approved by the owner.** Only a new directed escalation to Tier III or above during the Event may authorize a sealed proclamation for the qualifying Retainer. Before opening, the server must release only the authorized display name and generic announcement, using the same symbolic art and wording across qualifying cases. Collapse multiple cases for that Retainer into one. Suppress the counterpart, type, direction, exact tier, evidence and progression in text, ordering, identifiers, metadata, accessible names and navigation. No new Relationship reads, client-side qualification, pair links or other pre-opening signals. Correct or withdraw invalidated announcements. Without an authorized projection the exception stays inactive.
+
+Outside this specific announcement, apply authorization before all reads, narrative selection, visual signals, notification construction and challenge eligibility projection. Pre-opening outputs must not differ merely because concealed progression differs. This includes tile position, connection colour, badges, opportunity counts, tooltip wording, invitation availability, cached/API fields and Chronicle decoration.
 
 After opening, Retainers can access their authorized revealed identity and pair history. Preserve separate private Chronicle leaves, raw notes, pending responses and source-specific consent. Internecine Strife remains secret/restricted; never disclose it through a public line, label or availability badge. An invitation may reveal only the terms necessary for informed voluntary participation under an approved projection, not the underlying private judgment.
 

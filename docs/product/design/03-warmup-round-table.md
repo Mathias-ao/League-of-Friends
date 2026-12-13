@@ -14,7 +14,9 @@ It must not become a burdensome obligation or overshadow the Main Event.
 
 The Round Table is the central Warmup interaction.
 
-Seat raised banners around a circular wooden table viewed from above. Each shield opens a floating card. Label open seats, locked-in pairings and completed play (Done), with visible links between agreed participants. Reserve Closed for the closed window when there is no Battle. Continue to offer eligible Mercenary actions through the card. Show incoming challenges as sealed correspondence.
+Seat raised banners around a circular wooden table viewed from above. Each shield opens a floating card. Label open seats, locked-in pairings and completed play (Done), with visible links between agreed participants. Reserve Closed for the closed window when there is no Battle. Continue to offer eligible Mercenary actions through the card. Integrate correspondence as clickable sealed mail at the lower right of the table. Mark unseen incoming requests, open the existing floating response cards and retain past correspondence. A local seen mark lasts for the open Event only. Opening a letter never accepts or declines it.
+
+**Signed Warmup Bouts** follows the table. Show current agreed Battles with opposing heraldry, format, status and direct Battle access. Preserve individual free-for-all identities, Mercenary and AI labels. Proposals and invitations alone do not count as signed bouts. Retain history in Scouts’ Report.
 
 A hidden roster stays hidden. Challenge candidates supplied for that case do not confirm registration. Only visible Battles can establish public pairing links. Never infer a pairing from an unanswered letter.
 

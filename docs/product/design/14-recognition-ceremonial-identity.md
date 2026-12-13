@@ -66,13 +66,26 @@ Reuse existing sealed correspondence and masthead dispatches; no separate notifi
 
 ### Imperial Verdict
 
-Lead with a heraldic podium for the first three Event Points places and compact rows for the rest. Share places on equal points and adapt to small fields. Keep Event Gold secondary. The Season Campaign highlights the viewer’s earned points and, when authorized, before-and-after Season standings. Keep points, Treasury and Battle evidence accessible.
+The Imperial Verdict announces, the Chronicle immortalises and the War Room reveals.
 
-**Glory and Infamy** presents genuinely earned Event achievements with artwork, title and recipient when available. Finish with the compact Event Commendations bar. Preserve the catalogue, emblems, recipient selection, evidence and ranking. Do not mix statistical commendations with achievement grants or expose concealed progression.
-
-The current Event projection supplies the viewer’s Treasury and statistical commendations. Per-player Gold for others, historical rank snapshots and Event-scoped achievement grants require separate authorized projections. Omit unavailable values and never reconstruct them from current profiles.
+1. **Event standings.** Lead with an architectural podium and player shields. Preserve equal places, including ties at third, and rank the remaining players compactly. Laurel wreaths belong to confirmed victors only. Season Points dominate. Authorized Event Gold opens a contextual [breakdown](05-gold-economy.md#treasury).
+2. **The Season Campaign.** Lead with the viewer’s earned points. Show total Season Points and leaderboard positions before and after the Event, places gained or lost and an accessible breakdown when supported. Keep provisional outcomes explicit.
+3. **Battles of the Evening.** Compact participant and outcome rows open the existing Battle Ledger. Preserve pending and disputed states and access to Reckoning evidence.
+4. **Battlefield Commendations.** Give the recognizable emblem roughly two thirds of each collectible decoration. Bronze or iron marks Notable, silver marks Exceptional and gilding marks Extraordinary. Preserve existing Special distinctions, catalogue, recipients, selection and ranking. Only title, recipients and distinction accompany the artwork. A floating card holds the qualification, statistical evidence and source Battles.
+5. **Glory and Infamy.** Exhibit newly earned Achievements, Awards and Distinctions with their distinctive artwork, authorized significant Reputation developments and only [approved sealed announcements](12-war-room.md#32-access-and-veil). Use illuminated art, a title and a brief proclamation. One entry can stand alone. Exclude ordinary or previous progression, Personality, routine statistics and private Chronicle material. Omit the gallery for confirmed empty results. Treat unavailable evidence separately.
 
 Do not delay conclusion for pending medal qualification. Later valid grants receive their appropriate dispatch and historical attribution, preserving both the deed date and the later bestowal date. Authorized Event presentation may reflect valid later recognition without pretending it was granted earlier. Never expose a nomination, endorsement counts, private testimony or concealed progression. A medal is not a replacement for the official result or Reckoning.
+
+#### Outstanding server projections for the Organiser and Claude
+
+Keep the existing Event response and viewer-only Treasury until separate authorization and implementation. Every future projection needs Event, Season, viewer, correction and revision binding, with explicit pending, unavailable and confirmed-empty semantics. Invalidation must retract stale results.
+
+- **Season movement** needs the viewer’s authoritative before and after total points and rank for this Event, using the same ordered ledger, tie policy and corrected Season history. Never subtract Event points from today's leaderboard.
+- **Other Retainers’ Gold** needs explicit audience permission, per-player settled Event totals and applicable reconciled component amounts with permitted Battle references. Exclude account balances and unrelated ledger entries.
+- **Recognition and Reputation** need an audience-filtered, deduplicated Event delta. The authority must establish first grant or significant progression, authorize the recipient, art key, title and short proclamation, and exclude reactivations of old awards and reversed evidence. Do not query profiles or infer significance from counters.
+- **Sealed announcements** require the dedicated minimized server output and suppression rules in §3.2 of the War Room design. The browser never receives directed stages, qualification evidence or counterpart identity for this purpose.
+- **Gallery completeness** must cover all authorized categories before declaring no qualifying developments. Missing sources are not a negative result. Fictional previews exercise these states separately from live data.
+
 
 ### War Room
 

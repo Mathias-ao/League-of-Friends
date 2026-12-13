@@ -1,5 +1,5 @@
 import {useCallback,useId,useRef,useState} from 'react';
-import {LockKeyhole,ScrollText,Swords} from 'lucide-react';
+import {Archive,Mail,MailOpen,Swords} from 'lucide-react';
 import {formatName,isWarmupMatch,Player,type EventDetail,type EventWarmupInvitation,type EventWarmupDetail,type LeagueRepository,type PlayerRecord} from '../domain/league';
 import {warmupFormatSizes,warmupModeNames,type EventWarmupChallengeInput,type EventWarmupMode} from '../domain/eventAdministration';
 import {DateLabel} from './Primitives';
@@ -9,6 +9,7 @@ import './RoundTable.css';
 
 type Props={
   data:EventDetail;
+  seenLetters?:Set<string>;
   repository:LeagueRepository;
   now:number;
   onUpdated:()=>void;
@@ -60,20 +61,22 @@ type RoundTableWarmup=EventWarmupDetail&{
   viewerHasOrdinaryWarmup?:boolean;
 };
 
-type OpenCard={player:PlayerRecord}|{challengeId:string};
+type OpenCard={player:PlayerRecord}|{challengeId:string}|{archive:true};
 
 export function EventWarmupChallenges(props:Props){
   return <RoundTable key={props.data.event.eventId+'/'+props.data.viewer.playerId} {...props}/>;
 }
 
-function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
+function RoundTable({data,repository,now,onUpdated,openMatch,seenLetters}:Props){
+  const localSeen=useRef(new Set<string>());
+  const seen=seenLetters??localSeen.current;
   const [card,setCard]=useState<OpenCard|null>(null);
   const [formatIndex,setFormatIndex]=useState(0);
   const [teammates,setTeammates]=useState<string[]>([]),[opponents,setOpponents]=useState<string[]>([]);
   const [pending,setPending]=useState<string|null>(null),[error,setError]=useState<string|null>(null);
   const [feedback,setFeedback]=useState<string|null>(null);
   const [confirmCancel,setConfirmCancel]=useState(false);
-  const tableId=useId(),lettersId=useId();
+  const tableId=useId();
   const heading=useRef<HTMLHeadingElement>(null),previousFocus=useRef<HTMLButtonElement|null>(null);
   const currentOperation=useRef(false),request=useRef<{selection:string;id:string}|null>(null);
   const restoreFocus=useCallback(()=>{
@@ -104,7 +107,9 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     !(now>=Date.parse(invite.deadlineAt??data.event.warmupClosesAt??''));
   const readyInvite=(invite:EventWarmupInvitation)=>invite.status==='ACCEPTED'&&
     data.matches.some(match=>match.matchId===invite.matchId&&match.status==='READY');
-  const letters=visibleInvitations.filter(invite=>pendingInvite(invite)||readyInvite(invite));
+  const needsReply=(letter:EventWarmupInvitation)=>pendingInvite(letter)&&!acceptances(letter).includes(playerId);
+  const letters=visibleInvitations.filter(invite=>pendingInvite(invite)||readyInvite(invite))
+    .sort((a,b)=>Number(needsReply(b))-Number(needsReply(a)));
   const closedLetters=visibleInvitations.filter(invite=>Object.hasOwn(privateOutcomes,invite.status)||
     (invite.status==='PENDING'&&!pendingInvite(invite)));
 
@@ -195,34 +200,41 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     {activeEvent&&open&&!alreadyPaired&&data.viewer.signupState==='CONFIRMED'&&!players.length&&<p>No opponents are available to challenge right now.</p>}
     {activeEvent&&!open&&now>=closesAt&&<p>Warmup play has ended. Open your played Battle to submit its recording.</p>}
     {!special&&!data.signup.rosterVisible&&<p>Roster hidden · challenge candidates may appear without a confirmed place.</p>}
+    <div className="table-composition">
     {special?<ul aria-label="Special Warmup participants">{players.map(selected=><li key={selected.playerId}>
       <button type="button" disabled={pending!==null} aria-label={`Open player card for ${selected.steamName}`}
         onClick={event=>showCard({player:selected},event.currentTarget)}>
         {selected.steamName}</button></li>)}</ul>:!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId} open={open} reserved={alreadyPaired}
       matches={visibleGames}
       disabled={pending!==null} openPlayer={(selected,trigger)=>showCard({player:selected},trigger)}/>}
-    <section className="round-table-correspondence" aria-labelledby={lettersId}>
-      <h4 id={lettersId}><LockKeyhole size={15} aria-hidden="true"/> Your sealed scrolls</h4>
-      {!letters.length&&<p>No open correspondence.</p>}
-      {!!letters.length&&<ul className="round-table-letters">{letters.map(letter=>{
+    {(!!letters.length||!!closedLetters.length)&&<div className="round-table-correspondence" role="group" aria-label="Warmup correspondence">
+      {!!letters.length&&<ul className="round-table-letters" aria-label={letters.length+' active letters'}>{letters.map(letter=>{
         const isPending=pendingInvite(letter);
-        const needsReply=isPending&&!acceptances(letter).includes(playerId);
-        return <li key={letter.challengeId}><button type="button" disabled={pending!==null} aria-haspopup="dialog" onClick={event=>showCard({challengeId:letter.challengeId},event.currentTarget)}>
-          <ScrollText size={23} aria-hidden="true"/><span><strong>{correspondenceTitle(letter,playerId)}</strong>
-            <small>{isPending?(needsReply?'Awaiting your reply':'Awaiting replies'):'Battle agreed'}</small></span>
+        const incoming=needsReply(letter);
+        const key=JSON.stringify([data.event.eventId,playerId,letter.challengeId,letter.status,letter.acceptedPlayerIds,letter.cancellationPlayerIds]);
+        const unread=incoming&&!seen.has(key);
+        const title=correspondenceTitle(letter,playerId)+' · '+(isPending?(incoming?'Awaiting your reply':'Awaiting replies'):'Battle agreed');
+        return <li key={letter.challengeId}><button type="button" disabled={pending!==null} aria-haspopup="dialog"
+          title={title} className={unread?'unread':''} onClick={event=>{
+            seen.add(key);showCard({challengeId:letter.challengeId},event.currentTarget);
+          }}>
+          {unread?<Mail size={22}/>:<MailOpen size={22}/>}<span className="letter-caption">{unread?'Unread · ':''}{title}</span>
         </button></li>;
       })}</ul>}
-      {!!closedLetters.length&&<details className="round-table-archive"><summary>Past correspondence</summary>
-        <ul>{closedLetters.map(letter=><li key={letter.challengeId}><strong>{privateOutcomes[letter.status]??'Challenge expired'}</strong>
-          <span>{letter.challengerName??'Player'} → {letter.guestName??'Player'}</span></li>)}</ul>
-      </details>}
-    </section>
+      {!!closedLetters.length&&<button type="button" className="archive-trigger" title="Past correspondence" aria-label="Past correspondence"
+        aria-haspopup="dialog" disabled={pending!==null} onClick={event=>showCard({archive:true},event.currentTarget)}><Archive size={19}/></button>}
+    </div>}
+    </div>
+    {card&&'archive' in card&&<RoundTableDialog title="Past correspondence" onClose={()=>setCard(null)} returnFocus={restoreFocus}>
+      <ul className="round-table-archive">{closedLetters.map(letter=><li key={letter.challengeId}><strong>{privateOutcomes[letter.status]??'Challenge expired'}</strong>
+        <span>{letter.challengerName??'Player'} → {letter.guestName??'Player'}</span></li>)}</ul>
+    </RoundTableDialog>}
     {feedback&&<p role="status">{feedback}</p>}
     {!card&&liveFeedback}
     {player&&<RoundTableDialog title={new Player(player).name} onClose={()=>setCard(null)} returnFocus={restoreFocus}>
       <div className="round-table-card-player"><RoundTableBanner player={player}/></div>
       {opponent===playerId?<p>Your seat · {visibleGames.filter(m=>m.participants.some(p=>p.playerId===playerId)).map(m=>
-        <button key={m.matchId} className="text-button" onClick={()=>openMatch(m.matchId)}>Open {m.mercenary?'Mercenary':'Warmup'} Battle</button>)} See your sealed scrolls for correspondence.</p>:canChallenge?<form className="warmup-challenge-form" onSubmit={event=>{event.preventDefault();issue();}}>
+        <button key={m.matchId} className="text-button" onClick={()=>openMatch(m.matchId)}>Open {m.mercenary?'Mercenary':'Warmup'} Battle</button>)} Look for correspondence beside the table.</p>:canChallenge?<form className="warmup-challenge-form" onSubmit={event=>{event.preventDefault();issue();}}>
         {warmup.mode==='SEMI_OPEN'&&<label>Proposed format<select value={formatIndex} onChange={event=>{
           setFormatIndex(Number(event.target.value));setTeammates([]);setOpponents([]);
         }}>{options.map((option,i)=><option key={i} value={i}>{option.label} · {formatName(option.format)}</option>)}</select></label>}

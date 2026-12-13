@@ -28,7 +28,7 @@ Track each Retainer separately using current canonical Battle outcomes and sourc
 Winning streaks persist across official Seasons. Eligible breaking victories in Warmup and the Main Event pay the full configured bounty in ordinary 1v1. In team Battles, each eligible victorious teammate earns half the configured bounty for each defeated opponent whose qualifying streak ends. The multiplier is explicitly configured at 0.5. Existing agreed terms govern settlement and corrections. Development and staging results stay outside official chronology.
 
 ## Treasury
-Show earned, settled and unresolved rewards, with an Event-specific breakdown in The Imperial Verdict.
+Show earned, settled and unresolved rewards according to their respective authorities. In the Imperial Verdict, put authorized Event Gold below points and open the compact breakdown on hover, click or tap. Show only applicable reconciled components, including Warmup and Main Event rewards, streak breaking, punching up and Emperor bonuses. Distinguish facing the Emperor from defeating the Emperor. Never reconstruct rewards from wins, player ratings or current balances. No separate Treasury section in the Verdict.
 
 ## Balancing
 The [editable balance](../../../functions/config/economy-balance.json) governs approved amounts. The [balance guide](../../design/economy-balance.md) explains versioning and validation. Ordinary Warmup participation pays by outcome. Ordinary 1v1 adds a relative victory bounty, and team and FFA Warmups add a fixed victory bounty. FFA elimination uses frozen individual skill tiers. Changes apply prospectively. Previously agreed terms govern historical settlement and corrections.
