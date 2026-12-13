@@ -37,7 +37,7 @@ function battleWinners(match:MatchRecord){
   return match.result?.winners?.map(player=>player.steamName)??
     match.participants.filter(player=>match.result?.winningPlayerIds?.includes(player.playerId)).map(player=>player.steamName);
 }
-export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>void;roundoffState?:DetailSectionState;selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
+export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:string;onUpdated:()=>void;roundoffState?:DetailSectionState;selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
   const {snapshot,repository,busy,act,enter,onUpdated,openMatch,preview}=props;
   const [localTab,setTab]=useState<EventTab>('briefing'),[designState,setDesignState]=useState<EventDesignState>('current');
   const choice=props.selectedTab??localTab;
@@ -45,6 +45,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
   const tabId=useId();
   const [council,setCouncil]=useState(false);
   const crown=useRef<HTMLButtonElement>(null);
+  const revealCouncilError=useCallback((node:HTMLDivElement|null)=>{node?.scrollIntoView?.({block:'nearest'});},[]);
   const restoreCrown=useCallback(()=>crown.current?.focus(),[]);
   const [storyOpen,setStoryOpen]=useState(false);
   useEffect(()=>{setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);},[props.data.event.eventId]);
@@ -157,6 +158,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;onUpdated:()=>voi
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
     {admin&&council&&<RoundTableDialog council title="Emperor’s Council" onClose={()=>setCouncil(false)} returnFocus={restoreCrown}>
+      {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
       <EventLifecycle showClosure data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
       {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated}/>}
       {!preview&&data.viewer.role==='ADMIN'&&data.event.finalEventEconomy&&data.event.warmupEnabled!==false&&

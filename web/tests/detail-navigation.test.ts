@@ -189,6 +189,23 @@ test('actual App Event action failure is visible inside its modal and clears on 
  }finally{await ui.close();}
 });
 
+test('actual App shows failed finalisation inside the open Emperor’s Council',async()=>{
+ const ui=await navigationFixture();try{
+  const event=readyEvent(ui);
+  event.viewer.role='ADMIN';
+  event.finalisation={canFinalise:true,revision:1,blockers:[],finalisedAt:null};
+  ui.repository.finaliseEvent=async()=>{throw Error('COUNCIL_FINALISE_FAILURE');};
+  await ui.open();await ui.complete('essential',event);
+  await ui.click('button[aria-label="Emperor’s Council"]');
+  const council=document.querySelector<HTMLDialogElement>('dialog.event-council[open]')!;
+  const checklist=[...council.querySelectorAll('summary')].find(s=>s.textContent==='Emperor’s Event checklist')!;
+  await act(async()=>checklist.click());
+  await actionButton('Finalise Event');
+  assert.ok(council.open);
+  assert.match(council.querySelector('[role="alert"]')?.textContent??'',/COUNCIL_FINALISE_FAILURE/);
+ }finally{await ui.close();}
+});
+
 test('actual App shared Battle action path retains visible error and retry recovery',async()=>{
  // Pre-play summaries avoid the existing completed-Battle notification reads;
  // resolve the actual selected Battle RPC, rather than a background notice RPC.
