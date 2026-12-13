@@ -14,7 +14,9 @@ It must not become a burdensome obligation or overshadow the Main Event.
 
 The Round Table is the central Warmup interaction.
 
-Retainers are represented by heraldic shields around a dynamically sized table.
+Seat raised banners around a circular wooden table viewed from above. Each shield opens a floating card. Label open seats, locked-in pairings and completed play (Done), with visible links between agreed participants. Reserve Closed for the closed window when there is no Battle. Continue to offer eligible Mercenary actions through the card. Show incoming challenges as sealed correspondence.
+
+A hidden roster stays hidden. Challenge candidates supplied for that case do not confirm registration. Only visible Battles can establish public pairing links. Never infer a pairing from an unanswered letter.
 
 The table accommodates late arrivals and cancellations without losing its visual coherence.
 

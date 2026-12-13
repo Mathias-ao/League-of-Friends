@@ -12,6 +12,8 @@ Restrained historical/martial presentation: heraldic shields and banners, Event-
 Reuse artifact-style floating cards, scrolls and dialogues instead of permanent panels for every action. Clear acceptance/refusal/completion/pending/error feedback. Round Table is central to ordinary Warmup and FFA Reckoning; Special Warmups may need a different experience.
 
 ## Responsiveness
+Use one compact Event title with Main Event time, format icons and a scroll for the Campaign Briefing. Only the Emperor sees the crown that opens the floating Council. Keep management and closure tools inside it. The primary tabs are Call to Arms, War Effort and Imperial Verdict. Prioritise legible names, heraldry, points and a single contextual participation action on desktop and phone.
+
 Open Event/Battle/Player immediately with available summary; progressively load secondary data. Do not block a view on one pending statistic or progression system. Return from Battle to originating Event context where practical.
 
 ## Administration

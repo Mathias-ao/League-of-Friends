@@ -66,7 +66,11 @@ Reuse existing sealed correspondence and masthead dispatches; no separate notifi
 
 ### Imperial Verdict
 
-Preserve the approved four-part conclusion: Honours of the Evening, The Season Campaign, Battles of the Evening and Statistics, The Treasury. Retain the existing Commendation catalogue, applicable artwork, selection and ranking. Give newly qualified exceptional honours appropriate ceremonial prominence without replacing ordinary Event Commendations or consuming their approved selection quota. An evening without a new High Distinction still feels complete and meaningful.
+Lead with a heraldic podium for the first three Event Points places and compact rows for the rest. Share places on equal points and adapt to small fields. Keep Event Gold secondary. The Season Campaign highlights the viewer’s earned points and, when authorized, before-and-after Season standings. Keep points, Treasury and Battle evidence accessible.
+
+**Glory and Infamy** presents genuinely earned Event achievements with artwork, title and recipient when available. Finish with the compact Event Commendations bar. Preserve the catalogue, emblems, recipient selection, evidence and ranking. Do not mix statistical commendations with achievement grants or expose concealed progression.
+
+The current Event projection supplies the viewer’s Treasury and statistical commendations. Per-player Gold for others, historical rank snapshots and Event-scoped achievement grants require separate authorized projections. Omit unavailable values and never reconstruct them from current profiles.
 
 Do not delay conclusion for pending medal qualification. Later valid grants receive their appropriate dispatch and historical attribution, preserving both the deed date and the later bestowal date. Authorized Event presentation may reflect valid later recognition without pretending it was granted earlier. Never expose a nomination, endorsement counts, private testimony or concealed progression. A medal is not a replacement for the official result or Reckoning.
 

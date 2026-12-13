@@ -1,0 +1,114 @@
+.event-details .event-briefing-hero {
+  display:grid;grid-template-columns:1fr auto;align-items:center;
+  gap:8px;padding:10px clamp(12px,3vw,32px);
+}
+.event-details .event-hero-facts {flex-direction:row;padding:0;gap:6px 20px;max-width:none}
+.event-hero-facts svg,.event-icons svg,.event-details-tabs [aria-selected=true] svg {color:#ebc583}
+.event-icons {display:flex}
+.event-icons button {
+  display:grid;place-items:center;position:relative;
+  margin:0;padding:0;width:44px;height:44px;background:transparent;border:0;box-shadow:none;
+}
+.event-icons b {position:absolute;right:0;top:0;background:#863823;padding:1px 5px;border-radius:50%;color:white}
+.event-details .event-details-tabs button {padding:8px 3px;line-height:1.35}
+.event-details .event-muster {margin:0 auto;max-width:820px}
+.muster-flags {display:grid;grid-template-columns:repeat(4,1fr);justify-content:center;gap:24px 8px;padding:24px 0 32px}
+.muster-flags:has(>:last-child:nth-child(-n+3)) {display:flex;flex-wrap:wrap;gap:6%}
+.muster-flags>div,.battle-sides>div>div {display:grid;justify-items:center;align-content:start;min-width:0;overflow-wrap:anywhere;text-align:center;gap:4px}
+.muster-flags>div {flex:0 1 26%;font-size:.92rem}
+.muster-flags .round-table-banner svg,.podium .round-table-banner svg,.battle-sides .round-table-banner svg {
+  width:clamp(54px,9vw,88px);height:auto;filter:drop-shadow(0 6px 4px #0f0906);
+}
+.event-details .round-table-banner .avatar {font-size:clamp(.85rem,2vw,1.22rem);box-shadow:none}
+.muster-flags small {display:flex;align-items:center;gap:4px;color:#d4be9b}
+.muster-flags [data-state=present] small {color:#b6d59c}
+.muster-flags [data-state=ready] {color:#ffd588}
+.muster-flags [data-state=ready] svg {filter:drop-shadow(0 0 9px #f4b65b88)}
+.muster-flags [data-state=lowered] {color:#bfac91;align-content:end}
+.event-muster .event-player-orders {display:flex;align-items:center;padding:12px;gap:16px;border-top:1px solid #73532c;background:none;box-shadow:none;border-width:1px 0 0}
+.event-muster .event-player-orders .primary,.event-main-match .primary {margin:0;flex:1;min-height:48px;justify-content:center;width:100%;flex-wrap:wrap;white-space:normal}
+.muster-deadline {text-align:center;font-size:.78rem}
+.event-details .war-fields {display:flex;justify-content:center;gap:6px;margin-bottom:20px}
+.war-fields button {border:1px solid #86684766;color:#dbc098;background:transparent;padding:8px 16px;min-height:44px}
+.war-fields [aria-pressed=true] {background:#453120;border-color:#bc955b;color:#ffdfaa}
+.event-details .event-warmup-challenges.round-table {padding:10px 0 18px;border:0;background:radial-gradient(ellipse,#35221788,transparent 70%)}
+.round-table-correspondence {border-top:1px solid #8e734b70;padding-top:16px}
+.event-battle-board .event-pairings {margin-top:16px}
+.event-battle-board .event-pairing {display:grid;gap:10px;border-radius:8px;overflow-wrap:anywhere}
+.event-battle-board .event-battle-meta {font-size:.76rem;letter-spacing:0}
+.event-battle-board .event-main-match {text-align:center;border-radius:10px;background:radial-gradient(ellipse at top,#45311e,#231914)}
+.battle-sides {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(44%,280px),1fr));gap:16px;margin:20px 0}
+.battle-sides>div {display:flex;flex-wrap:wrap;justify-content:center;gap:16px;padding:12px 0;border-top:2px solid #9aafbf}
+.battle-sides>div:nth-child(even) {border-color:#c9806c}
+.event-alert {color:#ffb09c}
+.round-table-dialog.event-council {width:min(94vw,980px)}
+.event-council .event-lifecycle>h3 {display:none}
+.event-roundoff .victory,.campaign-gain {text-align:center}
+.event-roundoff .victory h3 {font-size:1.5rem;margin:0}
+.podium {display:flex;align-items:end;justify-content:center;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:18px auto;max-width:730px}
+.podium li {--metal:#c6a575;display:flex;align-items:center;min-width:0}
+.podium .medallist {flex-direction:column;flex:0 1 31%;max-width:220px;color:var(--metal)}
+.medallist[data-rank="1"] {--metal:#f3c874}
+.medallist[data-rank="2"] {--metal:#c1ceda}
+.medallist[data-rank="3"] {--metal:#d69972}
+.podium:has(>li:nth-child(3)) .medallist:nth-child(2) {order:-1}
+.medallist>div {width:100%;padding:10px 3px;display:grid;align-content:start;border:1px solid var(--metal);border-top-width:5px;border-radius:6px 6px 0 0;background:linear-gradient(#493421,#261b13);min-height:134px;overflow-wrap:anywhere}
+.medallist[data-rank="1"]>div {min-height:184px}
+.medallist[data-rank="2"]>div {min-height:158px}
+.medallist b,.campaign-gain strong {font:600 1.6rem var(--serif)}
+.podium strong,.podium span {color:#fae3ba}
+.podium small {font-size:.72rem;color:#c4ae8b}
+.runner {flex-basis:100%;border-bottom:1px solid var(--event-line);gap:10px}
+.runner>div {display:flex;align-items:center;flex:1;gap:12px;font-size:.83rem}
+.runner strong {margin-right:auto;overflow-wrap:anywhere}
+.podium .runner .round-table-banner svg {width:36px}
+.podium .runner .round-table-banner .avatar {font-size:.65rem}
+.campaign-gain {padding:14px;background:linear-gradient(90deg,transparent,#34251c,transparent)}
+.campaign-gain strong {display:block;color:#ffda90;font-size:2rem}
+.event-roundoff summary {cursor:pointer;color:#dfc292;padding:12px 0}
+.event-roundoff .event-showcase-value {font:500 .82rem/1.5 var(--serif)}
+.event-roundoff .event-showcase-players {font-size:.8rem;color:#ebd5ac}
+@media(max-width:600px){
+  .event-details .event-details-tabs button {flex-direction:column;gap:4px;font-size:.74rem}
+  .event-details .event-tab-panel {padding:16px 12px}
+  .event-details .war-fields button {font-size:.75rem;padding:6px}
+  .muster-flags {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .muster-flags>div {font-size:.78rem}
+  .event-details .event-hero-facts {gap:6px 12px;font-size:.7rem}
+  .medallist>div {font-size:.8rem}
+  .event-details .round-table-seat .avatar {font-size:.64rem}
+  .event-muster .event-player-orders {padding:10px 0}
+}
+
+.podium:has(.medallist:nth-child(4)) .medallist {flex-basis:22%;min-width:68px}
+.podium:has(.medallist:nth-child(5)) .medallist {flex-basis:135px}
+@media(max-width:420px) {
+  .podium:has(.medallist:nth-child(4)) .medallist {flex-basis:46%}
+  .event-details .event-briefing-hero.has-warmup-note {padding-left:76px}
+  .event-briefing-hero.has-warmup-note .event-icons {flex-direction:column}
+}
+.event-details .event-council .event-lifecycle {margin:0;padding:0;border:0}
+.event-council .round-table-dialog-body {gap:12px}
+.event-details .event-council .event-lifecycle>h3 {display:none}
+.event-details .event-briefing-hero.has-warmup-note {padding-left:92px;min-height:114px}
+.event-details .event-briefing-hero>.event-warmup-marker {left:12px}
+.event-details .event-briefing-hero>[role=status] {grid-column:1/-1}
+.event-details .event-battle-board .event-window {font-size:.77rem;margin-bottom:4px}
+.event-details .round-table-heading p {font-size:.8rem}
+.event-details .event-battle-board .round-table {gap:10px}
+.event-details .event-battle-board .table-orbit {width:min(100%,480px);margin:14px auto}
+.event-details .round-table-seat strong {max-width:100%;font-size:clamp(.65rem,2.7cqi,.86rem)}
+.event-details .round-table-seat {min-height:44px}
+.event-details .event-battle-board .round-table-letters button:has(.lucide-scroll-text) {border-inline-start:4px solid #984336}
+.event-details .event-muster .muster-deadline:empty {display:none}
+.event-main-match .primary {margin-top:12px}
+
+.event-details .event-main-match h3 {font-size:clamp(1.2rem,3vw,1.7rem);margin:0 0 4px}
+.event-details .event-main-match>span {font-size:.84rem;color:#dbbf8b}
+.event-details .event-main-match .primary {font-size:.9rem}
+.event-details .muster-flags [data-state=present] .round-table-banner {color:#b6d59c}
+.event-details .muster-flags [data-state=ready] .round-table-banner {color:#ffd588}
+.event-details .round-table-banner[data-color="0"]>svg {fill:#7f4e2c}
+.event-details .round-table-banner[data-color="1"]>svg {fill:#813d40}
+.event-details .round-table-banner[data-color="2"]>svg {fill:#395565}
+.event-details .round-table-banner[data-color="3"]>svg {fill:#4e603b}

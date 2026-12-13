@@ -256,3 +256,20 @@ test('accepted scroll shows frozen Arabia terms after Arena is announced and sta
     assert.deepEqual(ctx.openMatches,['M1']);
   } finally {await ctx.close();}
 });
+
+test('Round Table links live pairings and ignores cancelled and proposed Battles',async()=>{
+  const ctx=await mounted({});
+  try{
+    const data=event();
+    const match={matchId:'live',status:'READY',scoringAct:'WARMUP',format:'ONE_V_ONE',participants:[archer,baron]};
+    data.matches=[match,{...match,matchId:'other',participants:[captain,duke],status:'CANCELLED'},
+      {...match,matchId:'draft',participants:[captain,duke],status:'PROPOSED'}];
+    await ctx.paint(data);
+    assert.equal(document.querySelectorAll('.table-bonds path').length,1);
+    assert.equal(document.querySelectorAll('[data-state="Locked in"]').length,2);
+    assert.equal(document.querySelectorAll('[data-state="Open"]').length,2);
+    await ctx.paint({...data,matches:[{...match,status:'COMPLETED'}]});
+    assert.equal(document.querySelectorAll('.table-bonds path').length,0);
+    assert.equal(document.querySelectorAll('[data-state="Done"]').length,2);
+  }finally{await ctx.close();}
+});

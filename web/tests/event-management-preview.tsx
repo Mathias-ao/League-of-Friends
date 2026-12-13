@@ -21,7 +21,7 @@ import '../src/stone-content.css';
 import '../src/event-details.css';
 import '../src/admin-release.css';
 
-const states=['create','edit','preview','roster','pairing','pairing-odd','pairing-noop','no-warmup'] as const;
+const states=['create','journey','duel','registration','no-prelude','underway','provisional','verdict','edit','preview','roster','pairing','pairing-odd','pairing-noop','no-warmup'] as const;
 const requested=new URLSearchParams(location.search).get('state');
 const state=states.find(value=>value===requested)??'create';
 const now=Date.now(),zone='Europe/Copenhagen';
@@ -122,4 +122,7 @@ function Fixture(){
   <div ref={host}>{state==='create'||state==='no-warmup'?<details className="admin-workspace" open><summary>Emperor · prepare a new Event</summary>{review?<section className="admin-confirmation"><h4>Local review witness</h4><p>{review.title} · {review.includeWarmup?'Warmup included':'No warmup'}</p><GameSettingsSummary config={review.gameConfig}/>{review.includeWarmup&&<GameSettingsSummary config={review.warmupGameConfig}/>}<button onClick={()=>setReview(null)}>Back to details</button><p>This review wrapper is local; creation command acceptance is tested separately.</p></section>:<EventEditor busy={false} onReview={async values=>setReview(values)}/>}</details>:<EventAdministration data={data} repository={repository} busy={false} onUpdated={()=>setNotice('Simulated local refresh requested; protected fixture history remains unchanged.')}/>}</div>
  </main>;
 }
-createRoot(document.getElementById('root')!).render(<Fixture/>);
+const root=createRoot(document.getElementById('root')!);
+if(['journey','duel','registration','no-prelude','underway','provisional','verdict'].includes(state)){
+  import('./event-journey-fixture').then(({journey})=>journey(state).then(view=>root.render(view)));
+}else root.render(<Fixture/>);
