@@ -26,12 +26,12 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
   const actionBusy=useRef(props.busy);
   actionBusy.current=props.busy;
   const choiceIdentity=JSON.stringify([uid,snapshot.viewer?.playerId,selection.type,selection.id]);
-  const [choiceState,setChoice]=useState<{identity:string;gameId?:string;tab?:'briefing'|'battles'|'roundoff'}>({identity:choiceIdentity,tab:selection.eventTab});
+  const [choiceState,setChoice]=useState<{identity:string;gameId?:string;tab?:EventTab}>({identity:choiceIdentity,tab:selection.eventTab});
   const choice=choiceState.identity===choiceIdentity?choiceState:null;
   useEffect(()=>{setChoice(previous=>previous.identity===choiceIdentity?previous:{identity:choiceIdentity,tab:selection.eventTab});},[choiceIdentity,selection.eventTab]);
   const selectGame=useCallback((gameId:string|undefined)=>setChoice(previous=>({
     ...(previous.identity===choiceIdentity?previous:{identity:choiceIdentity}),gameId})),[choiceIdentity]);
-  const selectTab=useCallback((tab:'briefing'|'battles'|'roundoff')=>setChoice(previous=>({
+  const selectTab=useCallback((tab:EventTab)=>setChoice(previous=>({
     ...(previous.identity===choiceIdentity?previous:{identity:choiceIdentity}),tab})),[choiceIdentity]);
   const [retry,setRetry]=useState(0);
   const [roundoffRetry,setRoundoffRetry]=useState(0);

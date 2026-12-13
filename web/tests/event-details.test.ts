@@ -23,13 +23,14 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const preparing=eventDesignPreview(original,snapshot,'preparing');
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:preparing})));
   assert.equal(document.querySelector('.event-design-controls'),null,'live data cannot select synthetic states');
-  await click('.event-act-sequence button:first-child');
-  assert.equal(document.activeElement?.getAttribute('aria-label'),'Tournament Grounds');
+  await click('[role=tab]:nth-child(2)');
+  assert.equal(document.querySelector('.war-fields [aria-pressed=true]')?.textContent,'Warmup');
   assert.equal(document.querySelectorAll('.event-pairing').length,4);
   assert.equal(document.querySelectorAll('.event-pairing[data-personal]').length,1);
-  assert.equal(document.querySelectorAll('.event-main-match').length,1);
+  assert.equal(document.querySelector('.event-main-match'),null);
   await click('.event-pairing[data-personal]');assert.equal(visited.pop(),'E001-design-W1');
-  await click('.event-main-match button');assert.equal(visited.pop(),'E001-design-M1');
+  await click('.war-fields button:nth-child(2)');
+  await click('.event-pairing');assert.equal(visited.pop(),'E001-design-M1');
   await click('[role="tab"]:nth-child(3)');
   assert.equal(document.querySelector('.event-points'),null,'completed play alone does not invent roundoff data');
   assert.match(document.querySelector('.event-roundoff')!.textContent!,/Points appear here as Battle results settle/);
@@ -38,6 +39,9 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const released=eventDesignPreview(original,snapshot,'released');
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:released})));
   assert.equal(document.querySelectorAll('.event-points tbody tr').length,8);
+  assert.deepEqual([...document.querySelectorAll('.podium li')].map(li=>li.getAttribute('data-rank')),['1','1','3','3','5','5','7','7']);
+  assert.equal(document.querySelectorAll('.podium .medallist').length,4,'shared third place stays on the podium');
+  assert.equal(document.querySelectorAll('.podium .lucide-crown').length,0,'provisional leaders have no crowns');
   assert.equal(document.querySelector('.event-points tr.is-yours td:last-child')?.textContent,'11');
   assert.equal(document.querySelectorAll('.event-showcase-grid article').length,5);
   assert.equal(document.querySelector('.event-roundoff-happenings'),null);
@@ -73,7 +77,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   await click('[role="tab"]:nth-child(1)');
   const briefingTab=document.querySelector('[role="tab"]') as HTMLButtonElement;
   await act(async()=>briefingTab.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
-  assert.match(document.querySelector('[role="tab"][aria-selected=true]')?.textContent??'',/^Battles/);
+  assert.match(document.querySelector('[role="tab"][aria-selected=true]')?.textContent??'',/^War Effort/);
   assert.equal(document.activeElement,document.querySelector('[role="tab"]:nth-child(2)'));
 
   const observer={...preparing,viewer:{...preparing.viewer,playerId:'unrelated-player'}};
@@ -81,6 +85,16 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   await click('[role="tab"]:nth-child(1)');
   assert.equal(document.querySelector('.event-personal-battles'),null,'an observer is never assigned another player’s duel');
   assert.equal(aggregateFetches,0);
+  const main=eventDesignPreview(original,snapshot,'main');
+  const disabled={...main,event:{...main.event,warmupEnabled:false},matches:main.matches.filter(m=>m.scoringAct==='MAIN')};
+  await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:disabled})));
+  await click('[role=tab]:nth-child(2)');
+  assert.equal(document.querySelectorAll('.war-fields button').length,2);
+  assert.match(document.querySelector('.event-main-match')!.textContent!,/Enter Field of Battle/);
+  await click('.event-main-match button');
+  assert.equal(visited.pop(),'E001-design-M1');
+  await click('.war-fields button:last-child');
+  assert.equal(document.querySelectorAll('.event-pairing').length,1);
  }finally{await act(async()=>root.unmount());dom.window.close();}
 });
 
@@ -107,10 +121,10 @@ test('participation actions continue through the existing service and refresh th
  const props={repository:repo,snapshot,preview:true,busy:false,openEvent:()=>{},openMatch:()=>{},openPlayer:()=>{},act:async(action:()=>Promise<unknown>)=>{await action();return true;},enter:()=>{},navigate:()=>{},onUpdated:()=>{updates++;}};
  try{
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:await repo.event('E001')})));
-  await act(async()=>{(document.querySelector('.event-order-actions .primary') as HTMLButtonElement).click();});
+  await act(async()=>{(document.querySelector('.event-player-orders .primary') as HTMLButtonElement).click();});
   assert.equal((await repo.event('E001')).viewer.rsvp,'YES');assert.equal(updates,1);
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,snapshot:await repo.load(),data:await repo.event('E001')})));
-  await act(async()=>{(document.querySelector('.event-order-actions .text-button') as HTMLButtonElement).click();});
+  await act(async()=>{(document.querySelector('.event-player-orders .text-button') as HTMLButtonElement).click();});
   assert.equal((await repo.event('E001')).viewer.rsvp,'NO');assert.equal(updates,2);
  }finally{await act(async()=>root.unmount());dom.window.close();}
 });

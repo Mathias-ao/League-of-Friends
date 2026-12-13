@@ -44,13 +44,13 @@ test('check-in saves through the repository, refreshes the viewer and updates th
  const refreshedProps={...props,snapshot:await repository.load(),preview:true,onUpdated:()=>{updates++;}};
  try{
   await act(async()=>root.render(React.createElement(EventDetails,{...refreshedProps,data:await repository.event('E001')})));
-  const checkIn=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes('Check in now'))!;assert.ok(checkIn);
+  const checkIn=[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Draw Steel'&&!b.disabled)!;assert.ok(checkIn);
   await act(async()=>checkIn.click());
   assert.equal(updates,1);const detail=await repository.event('E001');assert.equal(detail.viewer.attendanceStatus,'CHECKED_IN');
   await act(async()=>root.render(React.createElement(EventDetails,{...refreshedProps,data:detail})));
   assert.match(document.querySelector('.event-player-orders')?.textContent??'',/Your banner is present/);
   assert.match(document.querySelector('.event-muster .event-section-heading')?.textContent??'',/1 checked in/);
-  assert.ok(![...document.querySelectorAll('button')].some(b=>b.textContent?.includes('Check in now')));
+  assert.ok(![...document.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Draw Steel'&&!b.disabled));
  }finally{await close();}
 });
 
@@ -58,7 +58,7 @@ test('a mounted Event follows its check-in boundaries and a failed request leave
  const {dom,root,repository,props,close}=await setup();const clock=Date.now,base=clock();let updates=0,error='';
  await repository.rsvp('E001','YES');const detail=await repository.event('E001');
  const scheduled={...detail,event:{...detail.event,checkInOpensAt:new Date(base+60000).toISOString(),checkInClosesAt:new Date(base+120000).toISOString()}};
- const checkIn=()=>[...document.querySelectorAll('button')].find(b=>b.textContent?.includes('Check in now'));
+ const checkIn=()=>[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='Draw Steel'&&!b.disabled);
  repository.checkIn=async()=>{throw new Error('Check-in has closed.');};
  const scheduledProps={...props,onUpdated:()=>{updates++;},act:async(action:()=>Promise<unknown>)=>{try{await action();return true;}catch(e){error=(e as Error).message;return false;}}};
  try{
@@ -110,7 +110,7 @@ test('the Imperial Verdict keeps its four parts and primary results across round
    selectedTab:'roundoff',roundoffState:{status,retry:()=>{}},openMatch:(id:string)=>linked.push(id)
  })));
  const parts=()=>[...document.querySelectorAll('.event-roundoff > section')].map(section=>section.querySelector('h3')?.textContent?.trim());
- const expected=['Honours of the Evening','The Season Campaign','Battles of the Evening and Statistics','Treasury'];
+ const expected=['Event standings','The Season Campaign','Treasury','Glory and Infamy'];
  try{
   await render(7,'loading');
   assert.deepEqual(parts(),expected);
@@ -126,7 +126,7 @@ test('the Imperial Verdict keeps its four parts and primary results across round
   assert.deepEqual(parts(),expected);
   assert.match(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|Final standings/);
   assert.match(document.querySelector('.event-roundoff > section:nth-child(2)')!.textContent!,/Points earned in this Event/);
-  assert.match(document.querySelector('.event-roundoff > section:nth-child(3)')!.textContent!,/won · Main Event/);
+  assert.match(document.querySelector('.event-roundoff > details')!.textContent!,/won · Main Event/);
   assert.match(document.querySelector('.event-roundoff > section:nth-child(4)')!.textContent!,/42 Gold/);
  }finally{await close();}
 });

@@ -1,6 +1,6 @@
 import {useCallback,useId,useRef,useState} from 'react';
 import {LockKeyhole,ScrollText,Swords} from 'lucide-react';
-import {formatName,Player,type EventDetail,type EventWarmupInvitation,type EventWarmupDetail,type LeagueRepository,type PlayerRecord} from '../domain/league';
+import {formatName,isWarmupMatch,Player,type EventDetail,type EventWarmupInvitation,type EventWarmupDetail,type LeagueRepository,type PlayerRecord} from '../domain/league';
 import {warmupFormatSizes,warmupModeNames,type EventWarmupChallengeInput,type EventWarmupMode} from '../domain/eventAdministration';
 import {DateLabel} from './Primitives';
 import {GameSettingsSummary} from './GameSettingsEditor';
@@ -182,6 +182,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
   const liveFeedback=<>{pending&&<p role="status">{pending}</p>}{error&&<p role="alert">{error}</p>}</>;
 
   const special=warmup.mode==='SPECIAL';
+  const visibleGames=data.matches.filter(m=>isWarmupMatch(m)&&!m.replacementMatchId&&!['PROPOSED','CANCELLED','SUPERSEDED','VOID'].includes(m.status));
   return <section className={'event-warmup-challenges '+(special?'special-warmup':'round-table')} aria-labelledby={tableId}>
     <header className="round-table-heading">
       <Swords size={24} aria-hidden="true"/>
@@ -193,10 +194,12 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     {activeEvent&&open&&alreadyPaired&&<p>Your ordinary Warmup is already agreed. Its Battle is listed in this Event.</p>}
     {activeEvent&&open&&!alreadyPaired&&data.viewer.signupState==='CONFIRMED'&&!players.length&&<p>No opponents are available to challenge right now.</p>}
     {activeEvent&&!open&&now>=closesAt&&<p>Warmup play has ended. Open your played Battle to submit its recording.</p>}
+    {!special&&!data.signup.rosterVisible&&<p>Roster hidden · challenge candidates may appear without a confirmed place.</p>}
     {special?<ul aria-label="Special Warmup participants">{players.map(selected=><li key={selected.playerId}>
       <button type="button" disabled={pending!==null} aria-label={`Open player card for ${selected.steamName}`}
         onClick={event=>showCard({player:selected},event.currentTarget)}>
-        {selected.steamName}</button></li>)}</ul>:!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId}
+        {selected.steamName}</button></li>)}</ul>:!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId} open={open} reserved={alreadyPaired}
+      matches={visibleGames}
       disabled={pending!==null} openPlayer={(selected,trigger)=>showCard({player:selected},trigger)}/>}
     <section className="round-table-correspondence" aria-labelledby={lettersId}>
       <h4 id={lettersId}><LockKeyhole size={15} aria-hidden="true"/> Your sealed scrolls</h4>
@@ -218,7 +221,8 @@ function RoundTable({data,repository,now,onUpdated,openMatch}:Props){
     {!card&&liveFeedback}
     {player&&<RoundTableDialog title={new Player(player).name} onClose={()=>setCard(null)} returnFocus={restoreFocus}>
       <div className="round-table-card-player"><RoundTableBanner player={player}/></div>
-      {canChallenge?<form className="warmup-challenge-form" onSubmit={event=>{event.preventDefault();issue();}}>
+      {opponent===playerId?<p>Your seat · {visibleGames.filter(m=>m.participants.some(p=>p.playerId===playerId)).map(m=>
+        <button key={m.matchId} className="text-button" onClick={()=>openMatch(m.matchId)}>Open {m.mercenary?'Mercenary':'Warmup'} Battle</button>)} See your sealed scrolls for correspondence.</p>:canChallenge?<form className="warmup-challenge-form" onSubmit={event=>{event.preventDefault();issue();}}>
         {warmup.mode==='SEMI_OPEN'&&<label>Proposed format<select value={formatIndex} onChange={event=>{
           setFormatIndex(Number(event.target.value));setTeammates([]);setOpponents([]);
         }}>{options.map((option,i)=><option key={i} value={i}>{option.label} · {formatName(option.format)}</option>)}</select></label>}

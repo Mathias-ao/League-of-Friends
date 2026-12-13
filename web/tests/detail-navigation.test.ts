@@ -10,7 +10,7 @@ test('actual App opens every selected detail before any remote resolution, witho
    await ui.open();assert.ok(document.querySelector('dialog[open]'),'immediate '+kind+' shell');
    assert.equal(document.querySelector('.working'),null);assert.equal(ui.loads(),1);
    assert.ok(ui.calls.length>0);assert.match(ui.body(),/Loading/);
-   assert.equal(document.querySelector('.event-order-actions'),null,'no summary-derived action authority');
+   assert.equal(document.querySelector('.event-player-orders'),null,'no summary-derived action authority');
    await ui.click('button[aria-label="Close dialog"]');assert.equal(document.querySelector('dialog'),null);
    if(kind==='event')await ui.complete('essential',ui.event);
    if(kind==='match')await ui.complete('match',ui.match);
@@ -23,7 +23,7 @@ test('actual App opens every selected detail before any remote resolution, witho
 test('Event participation and Battles stay usable while Roundoff is slow/failed; Retry is local',async()=>{
  const ui=await navigationFixture({app:false});try{
   assert.deepEqual(ui.calls.map(c=>c.kind),['essential']);
-  await ui.complete('essential',ui.event);assert.ok(document.querySelector('.event-briefing-layout'));
+  await ui.complete('essential',ui.event);assert.ok(document.querySelector('.event-muster'));
   await ui.click('[role="tab"]:nth-child(3)');assert.match(ui.body(),/Loading the imperial verdict/);
   assert.equal(document.querySelector('.event-points'),null);
   await ui.fail('roundoff');assert.match(ui.body(),/The Imperial Verdict could not be loaded/);
@@ -42,7 +42,7 @@ test('returning focus refreshes the Event without hiding actions or reading a cl
   await ui.complete('essential',ui.event);
   await act(async()=>window.dispatchEvent(new window.Event('focus')));
   assert.equal(ui.calls.filter(call=>call.kind==='essential').length,2);
-  assert.ok(document.querySelector('.event-briefing-layout'));
+  assert.ok(document.querySelector('.event-muster'));
   assert.equal(document.querySelector('.detail-selection-summary'),null);
   const revised={...ui.event,event:{...ui.event.event,title:'Updated by another player'}};
   await ui.complete('essential',revised,1);
@@ -57,7 +57,7 @@ test('older repositories retain one full Event call and local failed-detail retr
   assert.match(ui.body(),/Event participation and Battles could not be loaded/);
   const retry=[...document.querySelectorAll('button')].find(b=>b.textContent?.startsWith('Retry event participation'))!;
   await act(async()=>retry.click());await ui.complete('full-event',ui.event,1);
-  assert.ok(document.querySelector('.event-briefing-layout'));
+  assert.ok(document.querySelector('.event-muster'));
  }finally{await ui.close();}
 });
 
@@ -147,7 +147,7 @@ test('actual App back navigation and account replacement fence pending detail re
   await ui.open();await act(async()=>window.dispatchEvent(new window.PopStateEvent('popstate')));
   assert.ok(!document.querySelector('dialog'));await ui.complete('essential',ui.event);
   assert.ok(!document.querySelector('dialog'));await ui.open();await ui.auth('new-account');
-  await ui.complete('essential',ui.event,1);assert.ok(!document.querySelector('.event-briefing-layout'));
+  await ui.complete('essential',ui.event,1);assert.ok(!document.querySelector('.event-muster'));
  }finally{await ui.close();}
 });
 
@@ -168,7 +168,7 @@ test('profile carousel is bounded and includes only the selected player’s actu
 test('same-UID linked-player mismatch cannot grant action authority from another viewer',async()=>{
  const ui=await navigationFixture({app:false});try{
   await ui.complete('essential',{...ui.event,viewer:{...ui.event.viewer,playerId:'another-linked-player'}});
-  assert.ok(!document.querySelector('.event-briefing-layout'));assert.match(ui.body(),/league identity changed/);
+  assert.ok(!document.querySelector('.event-muster'));assert.match(ui.body(),/league identity changed/);
  }finally{await ui.close();}
 });
 
@@ -180,12 +180,29 @@ async function actionButton(text:string){const button=[...document.querySelector
 test('actual App Event action failure is visible inside its modal and clears on successful recovery',async()=>{
  const ui=await navigationFixture();try{
   ui.repository.rsvp=async()=>{throw Error('EVENT_ACTION_FAILURE');};
-  await ui.open();await ui.complete('essential',readyEvent(ui));await actionButton('Raise your banner');
+  await ui.open();await ui.complete('essential',readyEvent(ui));await actionButton('Raise Banner');
   assert.match(document.querySelector('dialog [role="alert"]')!.textContent!,/EVENT_ACTION_FAILURE/);
-  ui.repository.rsvp=async()=>{};await actionButton('Raise your banner');
+  ui.repository.rsvp=async()=>{};await actionButton('Raise Banner');
   assert.doesNotMatch(document.querySelector('dialog')!.textContent!,/EVENT_ACTION_FAILURE/);
   assert.equal(ui.calls.filter(c=>c.kind==='essential').length,2,'successful command revalidates loaded authority');
-  await ui.complete('essential',readyEvent(ui),1);assert.ok(document.querySelector('.event-briefing-layout'));
+  await ui.complete('essential',readyEvent(ui),1);assert.ok(document.querySelector('.event-muster'));
+ }finally{await ui.close();}
+});
+
+test('actual App shows failed finalisation inside the open Emperor’s Council',async()=>{
+ const ui=await navigationFixture();try{
+  const event=readyEvent(ui);
+  event.viewer.role='ADMIN';
+  event.finalisation={canFinalise:true,revision:1,blockers:[],finalisedAt:null};
+  ui.repository.finaliseEvent=async()=>{throw Error('COUNCIL_FINALISE_FAILURE');};
+  await ui.open();await ui.complete('essential',event);
+  await ui.click('button[aria-label="Emperor’s Council"]');
+  const council=document.querySelector<HTMLDialogElement>('dialog.event-council[open]')!;
+  const checklist=[...council.querySelectorAll('summary')].find(s=>s.textContent==='Emperor’s Event checklist')!;
+  await act(async()=>checklist.click());
+  await actionButton('Finalise Event');
+  assert.ok(council.open);
+  assert.match(council.querySelector('[role="alert"]')?.textContent??'',/COUNCIL_FINALISE_FAILURE/);
  }finally{await ui.close();}
 });
 
@@ -208,7 +225,7 @@ test('late action failure cannot appear in a replacement selection or another ac
  for(const change of ['selection','account']){
   const ui=await navigationFixture();try{
    let reject!:(error:Error)=>void;ui.repository.rsvp=()=>new Promise((_resolve,no)=>{reject=no;});
-   await ui.open();await ui.complete('essential',readyEvent(ui));await actionButton('Raise your banner');
+   await ui.open();await ui.complete('essential',readyEvent(ui));await actionButton('Raise Banner');
    await ui.click('button[aria-label="Close dialog"]');
    if(change==='selection'){await ui.open();await ui.complete('essential',readyEvent(ui),1);}
    else await ui.auth('replacement-uid');
@@ -225,7 +242,7 @@ test('successful action with exhausted revision-refresh retry recovers inside th
   const load=ui.repository.load.bind(ui.repository);
   await ui.open();await ui.complete('essential',readyEvent(ui));
   ui.repository.load=async()=>{throw Object.assign(Error('Controlled revision race'),{code:'functions/aborted'});};
-  await actionButton('Raise your banner');
+  await actionButton('Raise Banner');
   await act(async()=>{t.mock.timers.tick(1000);});await act(async()=>{t.mock.timers.tick(2000);});
   assert.match(document.querySelector('dialog [role="alert"]')!.textContent!,/league changed while loading/);
   assert.doesNotMatch(ui.body(),/Sign in with Steam/);assert.equal(commands,1);
@@ -264,7 +281,7 @@ test('same Event retains Roundoff through correction and Retry, with a fresh sec
   await ui.change(s=>({...s,matches:s.matches.map(m=>({...m,result:{revision:2,winningPlayerIds:[]}}))}));
   assert.ok(!document.querySelector('.event-details'));
   await ui.complete('essential',ui.event,1);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'The Imperial Verdict');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Imperial Verdict');
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:111,points:[]}});
   assert.match(ui.body(),/Loading the imperial verdict/,'old section cannot complete this generation');
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:222,points:[]}},1);
@@ -272,11 +289,11 @@ test('same Event retains Roundoff through correction and Retry, with a fresh sec
   await ui.fail('essential',Error('Controlled retry'),2);
   const retry=[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry event participation and battles')!;
   await act(async()=>retry.click());await ui.complete('essential',ui.event,3);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'The Imperial Verdict');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Imperial Verdict');
   assert.equal(ui.calls.filter(c=>c.kind==='roundoff').length,4,'each current refresh/Retry has a distinct section request');
   await ui.select('event','new-event');
   await ui.complete('essential',{...ui.event,event:{...ui.event.event,eventId:'new-event'}},4);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Gathering');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Call to Arms');
  }finally{await ui.close();}
 });
 
@@ -285,14 +302,14 @@ test('closing the window and account replacement reset retained tab choices',asy
  const ui=await navigationFixture();try{
   await ui.open();await ui.complete('essential',ui.event);await ui.click('[role="tab"]:nth-child(3)');
   await ui.click('button[aria-label="Close dialog"]');await ui.open();await ui.complete('essential',ui.event,1);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Gathering');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Call to Arms');
  }finally{await ui.close();}
  const account=await navigationFixture({app:false});try{
   await account.complete('essential',account.event);await account.click('[role="tab"]:nth-child(3)');
   await account.auth('replacement-uid');await account.authorizeSnapshot('replacement-uid');await account.complete('essential',account.event,1);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Gathering');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Call to Arms');
   await account.auth('firebase-owner');await account.authorizeSnapshot('firebase-owner');await account.complete('essential',account.event,2);
-  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Gathering','returning account starts with a new choice scope');
+  assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Call to Arms','returning account starts with a new choice scope');
  }finally{await account.close();}
 });
 
@@ -302,6 +319,7 @@ test('actual App returns from an Event Battle to the original Event and selected
   const event={...ui.event,matches:[{...ui.match.match,eventId:ui.eventId,scoringAct:'WARMUP',status:'READY'}]};
   await ui.open();await ui.complete('essential',event);
   await ui.click('[role="tab"]:nth-child(2)');
+  await ui.click('.war-fields button:last-child');
   await ui.click('.event-battle-board .event-pairing');
   assert.equal(document.querySelector('#dialog-title')?.textContent,'Field of Battle');
   assert.equal(ui.calls.filter(c=>c.kind==='match').at(-1)?.id,ui.matchId);
@@ -313,6 +331,7 @@ test('actual App returns from an Event Battle to the original Event and selected
   assert.equal(document.querySelector('#dialog-title')?.textContent,event.event.title,'late Battle response cannot replace Event');
   await ui.complete('essential',event,1);
   assert.ok(document.querySelector('.event-battle-board'));
+  assert.equal(document.querySelector('.war-fields [aria-pressed=true]')?.textContent,'Scouts’ Report');
   assert.equal(document.querySelector('[role="tab"]:nth-child(2)')?.getAttribute('aria-selected'),'true');
   await ui.click('button[aria-label="Close dialog"]');assert.equal(document.querySelector('dialog'),null);
  }finally{await ui.close();}

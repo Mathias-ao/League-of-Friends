@@ -35,8 +35,11 @@ test('late result review names the claimed winners and requires recording-backed
 test('main teams can be formed once everyone checks in; missing check-in requires an Emperor force draw',()=>{
  const now=Date.now();
  const data:any={...base.data,event:{eventId:'e',title:'Test Event',status:'ACTIVE',competitionStyle:'BIG_TEAM',startsAt:new Date(now-1000).toISOString(),checkInClosesAt:new Date(now-1000).toISOString()},viewer:{playerId:'admin',role:'ADMIN',rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'CHECKED_IN'},signup:{confirmedCount:2,waitingListCount:0,rosterVisible:true,confirmed:[{playerId:'p',steamName:'P',attendanceStatus:'CHECKED_IN'},{playerId:'q',steamName:'Q',attendanceStatus:'CHECKED_IN'}]},matches:[{matchId:'w',status:'READY',scoringAct:'WARMUP',format:'ONE_V_ONE',participants:[]}]};
- const props:any={...base,data,snapshot:{viewer:{playerId:'admin',role:'ADMIN'},membership:'ACTIVE',enteredSeason:true,events:[]},enter:()=>{},openMatch:()=>{}};
- const button=(d:any)=>[...new JSDOM(renderToStaticMarkup(React.createElement(EventDetails,{...props,data:d}))).window.document.querySelectorAll('button')].find(b=>b.textContent==='Draw main Battles');
+ const props:any={...base,data,snapshot:{viewer:{playerId:'admin',role:'ADMIN'},membership:'ACTIVE',enteredSeason:true,events:[],players:[]},enter:()=>{},openMatch:()=>{}};
+ const closed=renderToStaticMarkup(React.createElement(EventDetails,props));
+ assert.match(closed,/aria-label="Emperor’s Council"/);
+ assert.doesNotMatch(closed,/Draw main Battles/);
+ const button=(d:any)=>[...new JSDOM(renderToStaticMarkup(React.createElement(MainPairingControls,{...props,data:d}))).window.document.querySelectorAll('button')].find(b=>b.textContent==='Draw main Battles');
  assert.equal(button(data)?.disabled,false);
  assert.equal(button({...data,event:{...data.event,checkInClosesAt:new Date(now+60000).toISOString()}})?.disabled,false);
  assert.equal(button({...data,signup:{...data.signup,confirmedCount:3},event:{...data.event,checkInClosesAt:new Date(now+60000).toISOString()}})?.disabled,true);

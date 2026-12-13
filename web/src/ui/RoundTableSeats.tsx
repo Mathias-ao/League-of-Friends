@@ -1,7 +1,7 @@
 import {useEffect,useId,useRef,type ReactNode} from 'react';
-import {Shield,X} from 'lucide-react';
+import {Shield,Swords,X} from 'lucide-react';
 import {Avatar} from './Primitives';
-import {Player,type PlayerRecord} from '../domain/league';
+import {Player,type MatchRecord,type PlayerRecord} from '../domain/league';
 
 export function RoundTableBanner({player}:{player:PlayerRecord}){
   let color=0;
@@ -11,34 +11,57 @@ export function RoundTableBanner({player}:{player:PlayerRecord}){
   </span>;
 }
 
-export function RoundTableSeats({players,viewerId,disabled,openPlayer}:{players:PlayerRecord[];viewerId:string;disabled:boolean;openPlayer:(player:PlayerRecord,trigger:HTMLButtonElement)=>void}){
-  return <ul className="round-table-seats" aria-label="Round Table seats">
-    {players.map(player=>{
-      const name=new Player(player).name;
-      return <li key={player.playerId}>
-        {player.playerId===viewerId
-          ?<div className="round-table-seat"><RoundTableBanner player={player}/><strong>{name}</strong><small>Your seat</small></div>
-          :<button type="button" className="round-table-seat" disabled={disabled} aria-haspopup="dialog" aria-label={`Open player card for ${name}`}
-              onClick={event=>openPlayer(player,event.currentTarget)}><RoundTableBanner player={player}/><strong>{name}</strong></button>}
-      </li>;
-    })}
-  </ul>;
+export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,open,reserved}:{
+  players:PlayerRecord[];viewerId:string;disabled:boolean;matches:MatchRecord[];open:boolean;reserved:boolean;
+  openPlayer:(player:PlayerRecord,trigger:HTMLButtonElement)=>void
+}){
+  const seats=players.map((player,i)=>{
+    const angle=i*2*Math.PI/players.length+(players.length===2?Math.PI/2:0);
+    const games=matches.filter(m=>m.participants.some(p=>p.playerId===player.playerId));
+    const locked=games.some(m=>m.status!=='COMPLETED')||(!games.length&&player.playerId===viewerId&&reserved);
+    const status=locked?'Locked in':games.length?'Done':open?'Open':'Closed';
+    return {player,status,x:50+40*Math.sin(angle),y:50-40*Math.cos(angle)};
+  });
+  return <div className="table-scroll">
+    <div className="table-orbit" style={{minWidth:Math.max(260,players.length*32)}}>
+      <div className="table-oak"><Swords aria-hidden="true"/></div>
+      <svg className="table-bonds" viewBox="0 0 100 100" aria-hidden="true">
+        {matches.filter(m=>m.status!=='COMPLETED').map(m=>{
+          const group=seats.filter(s=>m.participants.some(p=>p.playerId===s.player.playerId));
+          if(group.length<2)return null;
+          const [a,b]=group;
+          return group.length===2?<path key={m.matchId} d={`M${a.x} ${a.y} Q${50+(a.y-b.y)*.35} ${50+(b.x-a.x)*.35} ${b.x} ${b.y}`}/>:
+            <polygon key={m.matchId} points={group.map(s=>s.x+','+s.y).join(' ')}/>;
+        })}
+      </svg>
+      <ul className="round-table-seats" aria-label="Round Table seats">
+        {seats.map(({player,x,y,status})=>{
+          const name=new Player(player).name;
+          const label=<><RoundTableBanner player={player}/><strong title={name}>{player.playerId===viewerId?'You':name}</strong><small>{status}</small></>;
+          return <li key={player.playerId} style={{left:x+'%',top:y+'%'}} data-state={status}>
+            <button type="button" className="round-table-seat" disabled={disabled} aria-haspopup="dialog" aria-label={`Open player card for ${name}`} aria-description={status}
+                onClick={event=>openPlayer(player,event.currentTarget)}>{label}</button>
+          </li>;
+        })}
+      </ul>
+    </div>
+  </div>;
 }
 
-export function RoundTableDialog({title,children,onClose,returnFocus}:{title:string;children:ReactNode;onClose:()=>void;returnFocus:()=>void}){
+export function RoundTableDialog({title,children,onClose,returnFocus,council=false}:{council?:boolean;title:string;children:ReactNode;onClose:()=>void;returnFocus:()=>void}){
   const ref=useRef<HTMLDialogElement>(null),id=useId();
   useEffect(()=>{
     const dialog=ref.current!;
     dialog.showModal();
     return ()=>{dialog.close();returnFocus();};
   },[returnFocus]);
-  return <dialog ref={ref} className="round-table-dialog" aria-labelledby={id}
-    onCancel={event=>{event.preventDefault();onClose();}}
+  return <dialog ref={ref} className={council?"round-table-dialog event-council":"round-table-dialog"} aria-labelledby={id}
+    onCancel={event=>{event.stopPropagation();event.preventDefault();onClose();}}
     onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
     <div className="round-table-dialog-body">
       <header>
         <h4 id={id}>{title}</h4>
-        <button type="button" className="icon-button" aria-label="Close Round Table card" onClick={onClose}><X size={20}/></button>
+        <button type="button" className="icon-button" aria-label={council?"Close Council":"Close Round Table card"} onClick={onClose}><X size={20}/></button>
       </header>
       {children}
     </div>
