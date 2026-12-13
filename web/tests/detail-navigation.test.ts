@@ -347,14 +347,21 @@ test('actual App Event-origin Battle does not restore a dialog after account rep
  }finally{await ui.close();}
 });
 
-test('Imperial Verdict opens the existing Battle Ledger directly and returns to the Verdict',async()=>{
+for(const trigger of ['.event-official-results button','.medal-action'])test(trigger+' opens the Battle Ledger directly and returns to the Imperial Verdict',async()=>{
  const ui=await navigationFixture({summaryStatus:'READY'});try{
   const match={...ui.match.match,eventId:ui.eventId,scoringAct:'MAIN',status:'COMPLETED',officialWinningPlayerIds:[ui.match.match.participants[0].playerId]};
   const event={...ui.event,matches:[match]};
   await ui.open();await ui.complete('essential',event);
   await ui.click('[role="tab"]:nth-child(3)');
   assert.equal(ui.calls.filter(c=>c.kind==='statistics').length,0);
-  await ui.click('.event-official-results button');
+  if(trigger==='.medal-action'){
+    await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:1,points:[],showcase:[{
+      id:'test',title:'Commendation',playerIds:[match.participants[0].playerId],tier:'NOTABLE',emblem:'crown',
+      value:'12',detail:'Qualifying evidence',sources:[{role:'HISTORY',matchId:'earlier'},{role:'EVENT',matchId:match.matchId}]
+    }]}});
+  }
+  await ui.click(trigger);
+  assert.equal(ui.calls.filter(c=>c.kind==='match').at(-1)?.id,match.matchId);
   await ui.complete('match',{...ui.match,match});
   assert.ok(document.querySelector('.battle-overlay[open] .battle-full-statistics'));
   await ui.click('.battle-overlay header button');

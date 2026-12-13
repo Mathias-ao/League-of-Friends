@@ -64,17 +64,22 @@
 .event-official-results li span+span{text-align:right}
 .event-official-results small{display:block}
 .medals,.illuminations>div{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:0;padding:0;list-style:none}
-.medals li{flex:1 1 150px;max-width:220px;min-width:0}
+.medals li{position:relative;flex:1 1 150px;max-width:220px;min-width:0}
 [data-tier]{--metal:#e2b080;--shadow-metal:#704024;--enamel:#554339}
 [data-tier=EXCEPTIONAL]{--metal:#d1dfed;--shadow-metal:#657681;--enamel:#24405a}
 [data-tier=EXTRAORDINARY],[data-tier=SPECIAL]{--metal:#ffdc81;--shadow-metal:#986530;--enamel:#74231d}
 [data-tier=SPECIAL]{--enamel:#53315c}
-.medals button{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;overflow-wrap:anywhere;padding:0 8px 14px;gap:5px;border:1px solid var(--shadow-metal);color:#f5e1bc;background:radial-gradient(ellipse at top,var(--enamel),#201711 75%);box-shadow:inset 0 0 0 4px #18110e,inset 0 0 0 5px #e6cd9722}
-.medals button:hover{border-color:var(--metal);filter:brightness(1.12)}
+.medals .medal-action{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;overflow-wrap:anywhere;padding:0 8px 14px;gap:5px;border:1px solid var(--shadow-metal);color:#f5e1bc;background:radial-gradient(ellipse at top,var(--enamel),#201711 75%);box-shadow:inset 0 0 0 4px #18110e,inset 0 0 0 5px #e6cd9722}
+.medals .medal-action:hover{border-color:var(--metal);filter:brightness(1.12)}
 .decoration{width:100%;max-width:196px;filter:drop-shadow(0 5px 5px #0009)}
 .medals strong,.illuminations strong{font:600 .92rem/1.35 var(--serif);text-wrap:balance}
 .medals span{font-size:.8rem}
 .medals small{color:var(--metal);font-size:.67rem;text-transform:uppercase;letter-spacing:.07em;margin-top:auto}
+.medal-info{position:absolute;right:1px;top:1px;width:40px;height:40px;display:grid;place-items:center;background:transparent;border:none;color:var(--metal);padding:0}
+.medals button:focus-visible{outline:2px solid #fff2cc;outline-offset:-4px}
+.medal-tip{position:fixed;z-index:12;width:min(320px,calc(100vw - 16px));padding:14px 16px;background:#281d13;border:1px solid var(--metal);box-shadow:0 8px 26px #000b;color:#f5e1bc;overflow-wrap:anywhere;text-align:left}
+.medal-tip strong{color:var(--metal)}
+.medal-tip p{font-size:.87rem;line-height:1.45;margin:6px 0 0}
 .medal-evidence{text-align:center}
 .medal-evidence .decoration{display:block;max-width:130px;margin:0 auto 12px}
 .medal-evidence strong{color:var(--metal)}
