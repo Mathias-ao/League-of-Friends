@@ -86,6 +86,20 @@ test('known DE duel and team outcomes qualify from normal resignations and termi
   }
   assert.equal(deriveRecordingOutcome(...Object.values(recording(corpus[0]))).outcome.winnerTeam,2);
 });
+test('build 188329 qualifies a genuine 1v1 original and no other shape or version',()=>{
+  const [f]=JSON.parse(readFileSync(new URL('./fixtures/recording-outcomes-188329.json',import.meta.url),'utf8'));
+  const {match,game,source}=recording(f),result=deriveRecordingOutcome(match,game,source);
+  assert.equal(source.matchFacts.headerFieldCandidates['de.build'],188329);
+  assert.equal(result.state,'VERIFIED',result.reason);
+  // The recorded resignation is replay slot 1, so the other starter's side wins.
+  assert.equal(result.outcome.winnerTeam,game.players.find(p=>p.playerId==='p2').team);
+  for(const change of [v=>v.source.matchFacts.headerFieldCandidates['de.build']=188330,v=>v.source.matchFacts.game.recordingVersion.save_version=68]) {
+    const v=recording(f);change(v);assert.match(deriveRecordingOutcome(v.match,v.game,v.source).reason,/version needs outcome validation/);
+  }
+  const team=recording(corpus.find(x=>x.players.length===4));
+  team.source.matchFacts.headerFieldCandidates['de.build']=188329;team.source.matchFacts.game.recordingVersion.save_version=68.9;
+  assert.match(deriveRecordingOutcome(team.match,team.game,team.source).reason,/version needs outcome validation/);
+});
 test('incomplete, disconnected, restored, unknown-rule, mismatched and fixed-FFA recordings require review',()=>{
   for(const change of [v=>v.source.matchFacts.game.bodyParseComplete=false,v=>v.source.matchFacts.result.resignationEvidence[0].disconnected=true,v=>v.source.matchFacts.result.postgameEvidence=[],v=>v.source.matchFacts.headerFieldCandidates['map.restore_time']=1,v=>v.source.matchFacts.game.recordingVersion.save_version=99,v=>v.source.playerMapping[1].playerId='p1',v=>v.source.matchFacts.players[1].lobbyTeamIdRaw=2,v=>v.match.format='FFA',v=>v.game.gameConfigSnapshot={...config,maps:{pool:['Unknown'],selectionMode:'ADMIN'}}]) {
     const v=recording();change(v);assert.equal(deriveRecordingOutcome(v.match,v.game,v.source).state,'PENDING_ADMIN_REVIEW');

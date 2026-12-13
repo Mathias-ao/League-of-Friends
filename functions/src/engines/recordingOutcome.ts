@@ -21,7 +21,9 @@ export function deriveRecordingOutcome(match:any,game:any,source:any) {
     mapping.some((p:any)=>!players.some((q:any)=>q.playerId===p.playerId)||!roster.some((q:any)=>q.playerId===p.replaySlot)))return pending('Every approved starter must map uniquely to the recording.');
   if(match.format==='FFA')return pending('Fixed FFA winner and elimination order await a known-result recording test.');
   const h=facts.headerFieldCandidates??{},save=facts.game?.recordingVersion?.save_version;
-  if(!((save===68&&h['de.build']===180059)||(save===68.9&&h['de.build']===185872)))return pending('This recording version needs outcome validation.');
+  // Build 188329 is validated on 1v1 originals only; its team Games stay with the Emperor.
+  const build=h['de.build'],validated=(save===68&&build===180059)||(save===68.9&&(build===185872||(build===188329&&players.length===2)));
+  if(!validated)return pending('This recording version needs outcome validation.');
   if(h['map.restore_time']!==0||facts.rules?.lockTeams?.value!==true||match.gameConfigSnapshot?.diplomacyEnabled===true)return pending('Restored or diplomatic Games require outcome review.');
   const config=game.gameConfigSnapshot??match.gameConfigSnapshot;
   if(!config?.victory||config.victory.customRuleCode||config.victory.conquest!==true||

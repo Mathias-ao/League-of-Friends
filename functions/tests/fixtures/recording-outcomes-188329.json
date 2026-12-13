@@ -1,0 +1,232 @@
+[
+  {
+    "filename": "T90Official_CC.aoe2record",
+    "sourceHash": "e7e05bb7a3ad984a616af4e79abb7774b9a201975cf4f437ce0634ebed65b7ee",
+    "players": [
+      {
+        "replaySlot": 1,
+        "name": "T90Official",
+        "teamId": 2,
+        "civilizationId": 32
+      },
+      {
+        "replaySlot": 2,
+        "name": "CC",
+        "teamId": 3,
+        "civilizationId": 4
+      }
+    ],
+    "matchFacts": {
+      "source": {
+        "replaySha256": "e7e05bb7a3ad984a616af4e79abb7774b9a201975cf4f437ce0634ebed65b7ee"
+      },
+      "game": {
+        "guid": "b88cdef1-fd4e-1340-b1d6-9be7a9c28549",
+        "observedDurationMs": 1918579,
+        "bodyParseComplete": true,
+        "resignationCommandCount": 1,
+        "recordingVersion": {
+          "save_version": 68.9
+        }
+      },
+      "headerFieldCandidates": {
+        "de.build": 188329,
+        "de.timestamp": 1795092725,
+        "de.guid": "b88cdef1-fd4e-1340-b1d6-9be7a9c28549",
+        "de.rms_map_id": 9,
+        "de.rms_filename": null,
+        "de.rms_mod_id": null,
+        "de.difficulty_id": 0,
+        "de.population_limit": 200,
+        "de.speed": 1.690000057220459,
+        "de.rated": true,
+        "de.victory_type_id": 1,
+        "de.starting_resources_id": 0,
+        "de.starting_age_id": 0,
+        "de.ending_age_id": 3,
+        "de.treaty_length": 0,
+        "de.team_together": true,
+        "de.lock_teams": true,
+        "de.multiplayer": true,
+        "de.all_technologies": false,
+        "de.mod": "",
+        "de.visibility_id": 0,
+        "de.animals_enabled": true,
+        "de.lock_speed": true,
+        "de.cheats": false,
+        "de.record_game": true,
+        "de.shared_exploration": true,
+        "de.team_positions": true,
+        "de.predators_enabled": true,
+        "de.turbo_enabled": false,
+        "de.hidden_civs": false,
+        "de.dlc_ids": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "lobby.map_size": 0,
+        "lobby.population": 0,
+        "lobby.game_type_id": 0,
+        "lobby.reveal_map_id": 0,
+        "lobby.seed": 0,
+        "lobby.lock_teams": false,
+        "scenario.map_id": 0,
+        "scenario.difficulty_id": 0,
+        "metadata.speed": 1.690000057220459,
+        "metadata.owner_id": 2,
+        "map.dimension": 120,
+        "map.restore_time": 0,
+        "map.all_visible": false
+      },
+      "rules": {
+        "mapId": {
+          "value": 9
+        },
+        "rmsFilename": {
+          "value": null
+        },
+        "rmsModId": {
+          "value": null
+        },
+        "difficultyId": {
+          "value": 0
+        },
+        "mapSize": {
+          "value": 0
+        },
+        "population": {
+          "value": 200
+        },
+        "gameTypeId": {
+          "value": 0
+        },
+        "revealMapId": {
+          "value": 0
+        },
+        "seed": {
+          "value": 0
+        },
+        "lockTeams": {
+          "value": true
+        },
+        "speed": {
+          "value": 1.690000057220459
+        },
+        "rated": {
+          "value": true
+        },
+        "victoryTypeId": {
+          "value": 1
+        },
+        "startingResourcesId": {
+          "value": 0
+        },
+        "startingAgeId": {
+          "value": 0
+        },
+        "endingAgeId": {
+          "value": 3
+        },
+        "treatyLength": {
+          "value": 0
+        },
+        "teamTogether": {
+          "value": true
+        },
+        "multiplayer": {
+          "value": true
+        },
+        "allTechnologies": {
+          "value": false
+        },
+        "initialDiplomacyRaw": {
+          "value": {
+            "1": [
+              0,
+              1,
+              4
+            ],
+            "2": [
+              0,
+              4,
+              1
+            ]
+          }
+        }
+      },
+      "players": [
+        {
+          "playerId": 1,
+          "lobbyTeamIdRaw": 2,
+          "civilization": {
+            "rawId": 32
+          }
+        },
+        {
+          "playerId": 2,
+          "lobbyTeamIdRaw": 3,
+          "civilization": {
+            "rawId": 4
+          }
+        }
+      ],
+      "diplomacy": {
+        "commandTimelines": {}
+      },
+      "result": {
+        "resignationEvidence": [
+          {
+            "replaySlot": 1,
+            "atMs": 1918579,
+            "sourceEventId": "OP290164",
+            "operationOrdinal": 290164,
+            "commandLayout": "de_legacy_resign_v1",
+            "disconnected": false
+          }
+        ],
+        "postgameEvidence": [
+          {
+            "sourceEventId": "OP290165",
+            "timestampMs": 1918579,
+            "operationOrdinal": 290165,
+            "decoded": {
+              "leaderboards": [
+                {
+                  "id": 3,
+                  "players": [
+                    {
+                      "number": 0,
+                      "rank": 88,
+                      "rating": 2524
+                    },
+                    {
+                      "number": 1,
+                      "rank": 24,
+                      "rating": 2796
+                    }
+                  ]
+                }
+              ],
+              "world_time": 1918579
+            }
+          }
+        ]
+      }
+    }
+  }
+]
