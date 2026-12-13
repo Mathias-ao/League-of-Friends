@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
+import {EventTreasury} from '../src/ui/EventTreasury';
 import {Formation} from '../src/ui/EventField';
 import {Gallery} from '../src/ui/ImperialVerdict';
 import {defaultEventGame} from '../src/domain/eventAdministration';
@@ -41,4 +42,16 @@ test('unavailable gallery, confirmed absence and a minimal sealed proclamation r
  const html=renderToStaticMarkup(React.createElement(Gallery,{entries:[entry]}));
  assert.match(html,/The deeds of Archer have set something greater in motion/);
  assert.doesNotMatch(html,/Baron|Hostility|tier|private source|relationship|direction/i);
+});
+
+test('Gold never infers punching up from challenge completion or victory amounts',()=>{
+ const treasury={total:22,entries:[
+   {component:'WARMUP_CHALLENGE_COMPLETION' as const,matchId:'a',amount:2},
+   {component:'WARMUP_VICTORY' as const,matchId:'b',amount:20}
+ ]};
+ const render=(illustratedPunchUp?:string)=>renderToStaticMarkup(React.createElement(EventTreasury,{treasury,ready:true,illustratedPunchUp}));
+ assert.match(render(),/Warmup challenge completion/);
+ assert.doesNotMatch(render(),/punching up/);
+ assert.doesNotMatch(render('a'),/punching up/);
+ assert.match(render('b'),/Warmup victory · punching up/);
 });

@@ -54,7 +54,7 @@ export async function journey(state:string){
    if(state!=='unavailable'){
      const gold:EventTreasury={total:85,entries:[
        {component:'WARMUP_COMPLETION',amount:10,matchId:data.matches[0].matchId},
-       {component:'WARMUP_CHALLENGE_COMPLETION',amount:5,matchId:data.matches[0].matchId},
+       {component:'WARMUP_VICTORY',amount:5,matchId:data.matches[0].matchId},
        {component:'STREAK_BREAK',amount:10,matchId:data.matches[0].matchId},
        {component:'MAIN_VICTORY',amount:40,matchId:data.matches.at(-1)!.matchId},
        {component:'MAIN_IMPERIAL_VICTORY',amount:20,matchId:data.matches.at(-1)!.matchId}
@@ -65,7 +65,7 @@ export async function journey(state:string){
        {art:'mercy',title:'An act of chivalry',recipient:'Ragnar',proclamation:'Even in victory, Ragnar offered a hand to the fallen.'},
        {art:'seal',recipient:'Steve'}
      ];
-     illustration={gallery:state==='empty'?[]:state==='single'?gallery.slice(2):gallery,
+     illustration={viewerPunchUpMatchId:data.matches[0].matchId,gallery:state==='empty'?[]:state==='single'?gallery.slice(2):gallery,
        campaign:{before:{points:23,rank:5},after:{points:34,rank:3}},
        rewards:new Map(roster.slice(1).map(player=>[player.playerId,{total:10,entries:[{component:'MAIN_SERVICE',amount:10,matchId:null}]}]))};
      if(final){

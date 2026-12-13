@@ -17,6 +17,7 @@ type Standing={rank:number;points:number};
 type Development={art:'seal';recipient:string}|{art:'standard'|'mercy';recipient:string;title:string;proclamation:string};
 // Illustration slots for the isolated visual fixture only. No fallback to profiles or hidden history.
 export interface VerdictIllustration {
+  viewerPunchUpMatchId?:string;
   campaign?:{before:Standing;after:Standing};
   gallery?:readonly Development[];
   rewards?:ReadonlyMap<string,Rewards>;
@@ -33,10 +34,10 @@ export function Gallery({entries}:{entries?:readonly Development[]}){
   </section>;
 }
 
-function Reward({treasury,openMatch}:{treasury:Rewards;openMatch:(id:string)=>void}){
+function Reward({treasury,openMatch,illustratedPunchUp}:{illustratedPunchUp?:string;treasury:Rewards;openMatch:(id:string)=>void}){
   const [open,setOpen]=useState(false);
   const [hover,setHover]=useState<{left:number;top:number;bottom:number}|null>(null);
-  const panel=<EventTreasury treasury={treasury} ready openMatch={openMatch}/>;
+  const panel=<EventTreasury illustratedPunchUp={illustratedPunchUp} treasury={treasury} ready openMatch={openMatch}/>;
   return <div className="verdict-gold" onPointerLeave={()=>setHover(null)}>
     <button aria-haspopup="dialog" onClick={()=>{setHover(null);setOpen(true);}}
       onPointerEnter={e=>{
@@ -87,7 +88,7 @@ export function ImperialVerdict({roundoff,rows,viewer,players,final,status,leade
           <div className="plinth">
             <b>#{rank}</b><strong>{name(row.playerId)}{own?' · You':''}</strong>
             <span>{formatLeaguePoints(total(row))} <small>pts</small></span>
-            {treasury&&<Reward treasury={treasury} openMatch={openMatch}/>}
+            {treasury&&<Reward illustratedPunchUp={own?illustration?.viewerPunchUpMatchId:undefined} treasury={treasury} openMatch={openMatch}/>}
           </div>
         </li>;
       })}</ol>
