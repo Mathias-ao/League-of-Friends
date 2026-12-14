@@ -1086,23 +1086,56 @@
   text-align: center;
   color: #482718;
 }
-.bl-totals [role='group'] {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 3px;
+.bl-totals h4 {
+  margin: 0 0 12px;
+  font: 600 16px Cinzel;
+  font-variant-numeric: tabular-nums;
 }
-.bl-totals button {
+.bl-panels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 8px;
+}
+.bl-panels figure {
+  margin: 0;
+  padding: 0 10px;
+  min-width: 0;
+  border-left: 1px solid #86592c61;
+  container-type: inline-size;
+}
+.bl-panels figure:first-child {
+  border: 0;
+}
+.bl-panels figcaption {
   font: 600 13px Cinzel;
-  background: #e6c79c;
-  color: #482517;
-  box-shadow: inset 0 0 0 1px #996637;
-  padding: 7px 16px;
+  color: #5f2d18;
+  cursor: help;
 }
-.bl-totals button:is(:hover, [aria-pressed='true']) {
-  background: #622e22;
-  color: #ffe9ba;
-  box-shadow: inset 0 0 0 2px #c49351;
+.bl-totals small {
+  display: block;
+  min-height: 18px;
+  font-size: 11px;
+}
+@container (max-width:350px) {
+  .bl-columns:has(> div:nth-child(5)) span,
+  .bl-columns:has(> div:nth-child(3)) span {
+    writing-mode: vertical-rl;
+    margin: auto;
+    max-height: 100px;
+    font-size: 11px;
+  }
+  .bl-columns:has(> div:nth-child(5)) b {
+    font-size: 11px;
+  }
+}
+@media (max-width: 960px) {
+  .bl-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .bl-panels figure:nth-child(odd) {
+    border: 0;
+  }
 }
 .bl-columns {
   display: flex;
@@ -1197,18 +1230,23 @@
   .bl-columns span {
     font-size: 10px;
   }
-  .bl-columns:has(> div:nth-child(5)) span {
-    writing-mode: vertical-rl;
-    margin: auto;
-    max-height: 120px;
+  .bl-panels figure {
+    padding: 0 3px;
   }
-  .bl-totals [role='group'] {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .bl-totals button {
+  .bl-panels figcaption {
     font-size: 11px;
-    padding: 7px 2px;
+  }
+  .bl-panels .bl-columns > div > div {
+    height: 78px;
+  }
+  .bl-panels .bl-columns:has(> div:nth-child(7)) b {
+    font-size: 9px;
+  }
+  .bl-panels:has(.bl-columns > div:nth-child(7)) {
+    grid-template-columns: 1fr;
+  }
+  .bl-panels:has(.bl-columns > div:nth-child(7)) figure {
+    border: 0;
   }
   .bl-record .bl-entry svg {
     width: 21px;

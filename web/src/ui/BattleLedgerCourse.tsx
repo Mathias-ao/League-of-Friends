@@ -1,7 +1,7 @@
 import { battleMetricsFor } from '../domain/battleStatistics';
 import { orderFor, TradeLine, bannerStyle } from './BattleLedgerMuster';
 import { leaders, totalHints, numerals, battleGroups, totals, type Total } from '../domain/battleLedger';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { memo, useState, useRef, useEffect, useMemo } from 'react';
 import { AgeShield, Best, Miniature } from './BattleLedgerArt';
 import { formatTime as clock, type GameStatistics, type PlayerMeasurement } from '../domain/statistics';
 import { progression, cluster, milestones, type Mark } from '../domain/battleLedger';
@@ -25,7 +25,6 @@ export function BattleLedgerCourse({
   declarations?: import('../domain/ledgerDiplomacy').Declarations;
 }) {
   const duration = game.durationMs;
-  const [choice, setChoice] = useState<Total>('villagerRequests');
   const ids = JSON.stringify(players.map((p) => p.playerId));
 
   const crowns = useMemo(
@@ -374,50 +373,45 @@ export function BattleLedgerCourse({
         </div>
       )}
 
-      <GameTotals players={players} choice={choice} set={setChoice} />
+      <GameTotals players={players} />
     </section>
   );
 }
 
-function GameTotals({
-  players,
-  choice,
-  set,
-}: {
-  players: PlayerMeasurement[];
-  choice: Total;
-  set: (id: Total) => void;
-}) {
-  const rows = players.map((p) => {
-    const v = p.values[choice];
-    return { p, value: v != null && Number.isFinite(v) && v >= 0 ? v : null };
-  });
-  const max = Math.max(1, ...rows.map((r) => r.value ?? 0));
+const GameTotals = memo(function GameTotals({ players }: { players: PlayerMeasurement[] }) {
   return (
     <section className="bl-totals" aria-label="Game totals">
-      <div role="group" aria-label="Game totals">
-        {(Object.keys(totals) as Total[]).map((id) => (
-          <button key={id} title={totalHints[id]} aria-pressed={id === choice} onClick={() => set(id)}>
-            {totals[id]}
-          </button>
-        ))}
+      <h4>Game totals</h4>
+      <div className="bl-panels">
+        {(Object.keys(totals) as Total[]).map((id) => {
+          const rows = players.map((p) => {
+            const v = p.values[id];
+            return { p, value: v != null && Number.isFinite(v) && v >= 0 ? v : null };
+          });
+          const max = Math.max(1, ...rows.map((r) => r.value ?? 0));
+          return (
+            <figure key={id} title={totalHints[id]}>
+              <figcaption>{totals[id]}</figcaption>
+              <div className="bl-columns">
+                {rows.map(({ p, value }) => (
+                  <div
+                    key={p.playerId}
+                    style={bannerStyle(p)}
+                    title={p.name + ' · ' + totals[id] + ' · ' + (value ?? '—')}
+                  >
+                    <div>
+                      <b>{value ?? '—'}</b>
+                      <i style={{ height: (100 * (value ?? 0)) / max + '%' }} />
+                    </div>
+                    <span>{p.name}</span>
+                  </div>
+                ))}
+              </div>
+            </figure>
+          );
+        })}
       </div>
-      <div className="bl-columns" aria-live="polite">
-        {rows.map(({ p, value }) => (
-          <div
-            key={p.playerId}
-            style={bannerStyle(p)}
-            title={p.name + ' · ' + totals[choice] + ' · ' + (value ?? '—')}
-          >
-            <div>
-              <b>{value ?? '—'}</b>
-              <i style={{ height: (100 * (value ?? 0)) / max + '%' }} />
-            </div>
-            <span>{p.name}</span>
-          </div>
-        ))}
-      </div>
-      <small>Game totals · {totalHints[choice]}</small>
+      <small>Villagers and Military count queue requests</small>
     </section>
   );
-}
+});
