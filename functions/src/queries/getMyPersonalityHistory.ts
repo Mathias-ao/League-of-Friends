@@ -22,6 +22,7 @@ import {privatePersonalityE2EEnabled,privatePersonalityPolicy,
 import {loadMyCurrentSocialSource,assertIntV1PrivateReadEnabled} from './getMySocialExperience.js';
 import {legacyProgressionControl,legacyProgressionScope} from '../services/legacyProgressionEnrichment.js';
 import {discoverOwnMatches,discoveryMode} from '../services/ownMatchDiscovery.js';
+import {progressionExcludedSources} from '../integration/progressionSourceExclusion.js';
 
 type Bag=Record<string,any>;
 export const INT_B_LIMITS=Object.freeze({pageSize:64,maxMatches:256,maxOwnGames:64,maxResponseBytes:512*1024,budgetMs:100_000});
@@ -40,6 +41,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
   assertIntBEnabled(env);
   if(!input.request||Array.isArray(input.request)||typeof input.request!=='object'||Object.keys(input.request).length)
     throw new HttpsError('invalid-argument','Private history accepts no player, source, policy or cursor arguments.');
+  const excludedSources=progressionExcludedSources(env);
   const maxOwnGames=input.maxOwnGames??INT_B_LIMITS.maxOwnGames;
   if(!Number.isSafeInteger(maxOwnGames)||maxOwnGames<1||maxOwnGames>INT_B_LIMITS.maxOwnGames)throw new Error('Invalid internal history budget');
   const started=Date.now();
@@ -86,6 +88,10 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
   const schedules:ScheduleBattle[]=[];
   const occurrences:OccurrenceBattle[]=[];
   const battles:PersonalityHistoryBattle[]=[],pending:Array<{battleId:string;gameId:string|null;reason:string}>=[];
+  // Battles with an excluded recording keep their results and Event deeds (read
+  // elsewhere) but contribute no recording measurement to any progression consumer.
+  const progressionExcludedBattles:PersonalityHistoryBattle[]=[],excludedLoaded:typeof loaded=[];
+  let excludedGames=0;
   const seenSources=new Set<string>(),seenGuids=new Set<string>();let count=0;
   const gamesToken=(docs:any[])=>bindingDigest(docs.map(d=>[d.id,d.data()]));
   for(const matchDoc of own(initialMatches)){
@@ -178,23 +184,30 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
           publicationAtMs:sourcePublications.get(row.gameId)??null};
       }
     }
+    if(battle.sources.some(item=>excludedSources.has(item.source.sourceHash))){
+      const items=loaded.filter(item=>battle.sources.includes(item));
+      for(const item of items)loaded.splice(loaded.indexOf(item),1);
+      for(let i=pending.length-1;i>=0;i--)if(pending[i].battleId===matchDoc.id)pending.splice(i,1);
+      excludedLoaded.push(...items);progressionExcludedBattles.push(battle);
+      excludedGames+=games.docs.length;continue;
+    }
     battles.push(battle);
   }
   const inputDigest=bindingDigest([actor.playerId,accessToken,initialToken,gameSets.map(q=>q.token),
-    [...checkpoints].map(([path,p])=>[path,p.token]),loaded.map(s=>s.source)]);
+    [...checkpoints].map(([path,p])=>[path,p.token]),loaded.map(s=>s.source),excludedLoaded.map(s=>s.source)]);
   // One read-only transaction fences the entire enumerated current set, including
   // insertions/deletions, all pending-source authorities, access and loaded sources.
   const revalidate=async(additionalCheck?:(tx:any)=>Promise<void>)=>{await db.runTransaction(async(tx:any)=>{
     if(await access(tx)!==accessToken||matchToken(await matches(tx))!==initialToken)throw changed();
     for(const q of gameSets)if(gamesToken((await read(q.ref,tx)).docs)!==q.token)throw changed();
     for(const p of checkpoints.values())if(p.tokenOf((await read(p.ref,tx)).data()??null)!==p.token)throw changed();
-    for(const s of loaded)await s.revalidate(tx);
+    for(const s of [...loaded,...excludedLoaded])await s.revalidate(tx);
     await additionalCheck?.(tx);
     budget();
   });};
   await revalidate();
-  return {battles,loaded,pending,inputDigest,occurrenceBattles:input.includeScheduleOrder?occurrences:[],
-    scheduleOrders:input.includeScheduleOrder?deriveSocialScheduleOrders(schedules):[],coverage:{completeEnumeration:true as const,scannedLeagueBattles:initialMatches.length,ownBattles:battles.length,ownGames:count,currentSources:loaded.length,measuredIndependentBattles:0 as const},revalidate};
+  return {battles,loaded,pending,inputDigest,progressionExcludedBattles,occurrenceBattles:input.includeScheduleOrder?occurrences:[],
+    scheduleOrders:input.includeScheduleOrder?deriveSocialScheduleOrders(schedules):[],coverage:{completeEnumeration:true as const,scannedLeagueBattles:initialMatches.length,ownBattles:battles.length,ownGames:count-excludedGames,currentSources:loaded.length,measuredIndependentBattles:0 as const},revalidate};
 }
 /** Existing INT-B wire contract; C1 reuses collection/fencing, not profile values. */
 export async function readMyPersonalityHistory(input:Parameters<typeof collectMyCurrentBattleHistory>[0] & {
