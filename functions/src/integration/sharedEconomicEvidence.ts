@@ -2,6 +2,7 @@ import {HttpsError} from 'firebase-functions/v2/https';
 import {admitPersonalityContext,type ReviewedContextProof} from '../engines/personalityV1/contextAdmission.js';
 import {qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
 import {loadMyCurrentSocialSource} from '../queries/getMySocialExperience.js';
+import {assertProgressionSource} from './progressionSourceExclusion.js';
 
 const VERSION='AOF_SHARED_ECONOMIC_EVIDENCE_V1';
 const WINDOW_MS=1_800_000;
@@ -89,6 +90,7 @@ export async function readCurrentSharedEconomicEvidence(
   input:Parameters<typeof loadMyCurrentSocialSource>[0], reviewed?:ReviewedContextProof,
 ){
   const bound=await loadMyCurrentSocialSource(input);
+  assertProgressionSource(input.env,bound.source.sourceHash);
   const result=projectSharedEconomicEvidence(bound,input.actor.playerId,reviewed);
   await bound.revalidate();
   return result;

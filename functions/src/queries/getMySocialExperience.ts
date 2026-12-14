@@ -13,6 +13,7 @@ import {loadActiveNativeEvidence} from './activeNativeEvidenceRead.js';
 import {readSelectedLegacyProgression,verifiedLegacyHumanRoster} from '../services/legacyProgressionEnrichment.js';
 import {readImmutable} from '../services/nativeReadyPublication.js';
 import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
+import {assertProgressionSource} from '../integration/progressionSourceExclusion.js';
 
 type Bag=Record<string,any>;
 export interface MySocialExperienceRequest{matchId:string;gameId:string}
@@ -132,6 +133,7 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
 /** Existing INT-A wire response is unchanged; INT-B reuses the same verified load. */
 export async function readMySocialExperience(input:Parameters<typeof loadMyCurrentSocialSource>[0]){
   const loaded=await loadMyCurrentSocialSource(input);
+  assertProgressionSource(input.env,loaded.source.sourceHash);
   return privateSourceExperience(input.actor.playerId,loaded.source);
 }
 

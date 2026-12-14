@@ -18,9 +18,14 @@ const repRule=(track:string)=>track==='CHIVALRY'?'CH2':track==='CRUELTY'?'C1':'G
 
 /** `recording` is optional, source-bound and owner-private. Without it the
  * projection is exactly the accepted Event-only evaluator input. */
-export function projectSocialEventProgression(owner:string,current:Pick<Current,'battles'|'occurrenceBattles'>,
+export function projectSocialEventProgression(owner:string,
+  current:Pick<Current,'battles'|'occurrenceBattles'>&Partial<Pick<Current,'progressionExcludedBattles'>>,
   deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence){
   const battles=new Map(current.battles.map(battle=>[battle.battleId,battle]));
+  // A genuine Event deed in a Battle whose recording is excluded from progression
+  // still binds to that Battle's current source authority; no recording effect does.
+  const deedBattles=new Map([...current.battles,...(current.progressionExcludedBattles??[])]
+    .map(battle=>[battle.battleId,battle]));
   const histories=new Map<string,QualifiedEventEvidence[]>();
   const group=(id:string,deed:QualifiedEventEvidence)=>JSON.stringify([id,...(id==='G1'||id==='CH2'?
     [deed.actorPlayerId]:[deed.actorPlayerId,deed.targetPlayerId].sort())]);
@@ -60,7 +65,7 @@ export function projectSocialEventProgression(owner:string,current:Pick<Current,
     const byGame=new Map(orders.map(row=>[JSON.stringify([row.battleId,row.gameId]),row.order]));
     const known=new Map<string,HistoricalChapter>();
     for(const id of [...new Set(rows.map(row=>row.battleId))]){
-      const battle=battles.get(id);
+      const battle=deedBattles.get(id);
       if(!battle?.gameManifestComplete||!battle.gameIds.length||battle.sources.length!==battle.gameIds.length||
         new Set(battle.sources.map(item=>item.source.gameId)).size!==battle.gameIds.length||
         battle.sources.some(item=>!battle.gameIds.includes(item.source.gameId)||item.source.outcome.qualification!=='OFFICIAL'))continue;
