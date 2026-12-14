@@ -2,7 +2,8 @@ import { BattleLedgerCourse } from './BattleLedgerCourse';
 import { BattleAccomplishments } from './BattleAccomplishments';
 import type { MatchDetail } from '../domain/league';
 import { FAMILY_LABELS } from '../domain/statistics';
-import { Swords } from 'lucide-react';
+import { rosterGroups } from '../domain/battleLedger';
+import { Maximize, Minimize, Swords } from 'lucide-react';
 import './BattleLedger.css';
 
 import { useEffect, useRef, useState } from 'react';
@@ -73,7 +74,18 @@ export function BattleStatistics({
           ].includes(m.id),
         )
     : battleMetricsFor(category, game);
-  const teams = [...new Set(roster.map((p) => p.team))];
+  const groups = rosterGroups(roster);
+  const [expanded, expand] = useState(false);
+  const format: Record<string, string> = {
+    ONE_V_ONE: '1v1',
+    TWO_V_TWO: '2v2',
+    THREE_V_THREE: '3v3',
+    FOUR_V_FOUR: '4v4',
+    ASYMMETRIC_TEAM: 'Teams',
+  };
+  const teamLabel = (t: number | null) =>
+    t == null ? (game.format === 'FFA' ? 'Free-for-all' : 'Unassigned') : 'Team ' + t;
+  const allies = first?.team != null && first.team === second?.team;
   const great = game.episodes
     .filter((e) => e.kind === 'greatBattle' && e.endMs > e.atMs)
     .sort((a, b) => b.endMs - b.atMs - (a.endMs - a.atMs))[0];
@@ -87,6 +99,7 @@ export function BattleStatistics({
   return (
     <div
       className="sx-panel battle-ledger"
+      data-expanded={expanded}
       data-aof-match-id={game.matchId}
       data-aof-game-id={game.gameId}
       data-aof-source={game.sourceHash}
@@ -94,9 +107,23 @@ export function BattleStatistics({
       data-aof-preview={String(preview)}
     >
       <div className="sx-notice">
-        {preview && <strong>Illustrative preview · </strong>}
-        {provisional ? 'Provisional recording · result pending or under review.' : 'Accepted recording.'} · Missing
-        evidence appears as —
+        <span>
+          {preview ? 'Illustrative preview · ' : ''}
+          {provisional
+            ? 'Provisional recording · result pending or under review.'
+            : preview
+              ? 'Fictional recording'
+              : 'Accepted recording.'}{' '}
+          · — Unavailable
+        </span>
+        <button
+          aria-pressed={expanded}
+          aria-label={expanded ? 'Restore ledger' : 'Expand ledger'}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? <Minimize size={15} /> : <Maximize size={15} />}
+          {expanded ? 'Restore' : 'Expand'}
+        </button>
       </div>
       <nav className="sx-tabs" aria-label="Statistics categories">
         {tabs.map((item) => (
@@ -113,16 +140,26 @@ export function BattleStatistics({
         ))}
       </nav>
       {roster.length > 2 && (
-        <div className="bl-roster">
-          {teams.map((t) => (
-            <div key={String(t)}>
-              <b>{t == null ? 'Field' : 'Side ' + t}</b>{' '}
-              {roster
-                .filter((p) => p.team === t)
-                .map((p) => p.name + (wins?.includes(p.playerId) ? ' · Winner' : ''))
-                .join(' / ')}
-            </div>
-          ))}
+        <div className="bl-roster" role="list" aria-label="Battle roster">
+          {groups.map(({ team, members }, n) => {
+            const victory = team != null && members.every((p) => wins?.includes(p.playerId));
+            return (
+              <div key={String(team)} role="listitem" data-banner={n % 4}>
+                <b>
+                  {teamLabel(team)}
+                  {victory ? ' · Victory' : ''}
+                </b>
+                <div>
+                  {members.map((p) => (
+                    <span key={p.playerId} data-slot={players.indexOf(p)}>
+                      {p.name}
+                      {!victory && wins?.includes(p.playerId) ? ' · Winner' : ''}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
       <section className="bl-forces" aria-label="The Opposing Forces">
@@ -141,10 +178,14 @@ export function BattleStatistics({
                     setInspect(null);
                   }}
                 >
-                  {roster.map((q) => (
-                    <option key={q.playerId} disabled={q === players[1 - i]} value={q.playerId}>
-                      {q.name}
-                    </option>
+                  {groups.map(({ team, members }) => (
+                    <optgroup key={String(team)} label={teamLabel(team)}>
+                      {members.map((q) => (
+                        <option key={q.playerId} disabled={q === players[1 - i]} value={q.playerId}>
+                          {q.name}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               ) : (
@@ -152,6 +193,7 @@ export function BattleStatistics({
               )}
               <small>
                 {p.civilization && <Sigil name={p.civilization} />}
+                {roster.length > 2 && p.team != null ? teamLabel(p.team) + ' · ' : ''}
                 {wins?.includes(p.playerId) ? 'Victory · ' : ''}
                 {p.civilization || '—'}
               </small>
@@ -162,7 +204,8 @@ export function BattleStatistics({
         <div className="bl-versus">
           <Swords size={26} />
           <b>{game.durationMs > 0 ? formatTime(game.durationMs) : '—'}</b>
-          {game.format}
+          {format[game.format] ?? game.format}
+          {allies && <small>Allies</small>}
         </div>
       </section>
       <BattleLedgerCourse game={game} players={players} />
@@ -202,7 +245,7 @@ export function BattleStatistics({
                     <button onClick={() => openPlayer(player.playerId)}>{player.name}</button>
                     <small>
                       {player.playerId === viewerId ? 'YOU · ' : ''}
-                      {player.team != null ? `Side ${player.team}` : 'The field'}
+                      {teamLabel(player.team)}
                       {player.civilization ? ` · ${player.civilization}` : ''}
                     </small>
                   </th>

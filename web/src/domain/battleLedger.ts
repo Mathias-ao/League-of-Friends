@@ -52,7 +52,7 @@ export function milestones(g: GameStatistics, p: PlayerMeasurement) {
   add(v.secondTC, 'Additional Town Center', 'Economy', 'tc', 'Placement request');
   add(v.firstLumberCamp, 'Lumber Camp', 'Economy', 'wood', 'Placement request');
   add(v.firstMiningCamp, 'Mining Camp', 'Economy', 'mine', 'Placement request');
-  add(v.loom, 'Loom', 'Economy', 'tech', 'Research request');
+  add(v.loom, 'Loom', 'Economy', 'loom', 'Research request');
   add(v.horseCollar, 'Horse Collar', 'Economy', 'tech', 'Research request');
   for (const d of p.details ?? [])
     if (
@@ -105,12 +105,48 @@ export function series(g: GameStatistics, p: PlayerMeasurement, mode: Plot): Poi
     : g.durationMs;
   return [{ t: 0, v: 0 }, ...events.map((e, i) => ({ t: e.atMs, v: i + 1 })), { t: end, v: events.length }];
 }
-export function cluster(marks: Mark[], gap: number) {
+// Keep a Great Battle at its own clock position, including when nearby marks
+// need to share its button. Clip only the display anchor of spanning episodes.
+export function cluster(marks: Mark[], gap: number, start = 0) {
   const groups: Mark[][] = [];
+  const at = (m: Mark) => Math.max(start, m.start);
   for (const m of marks) {
     const last = groups.at(-1);
-    if (last && m.start - last[0].start < gap) last.push(m);
-    else groups.push([m]);
+    if (!last || at(m) - at(last[0]) >= gap) {
+      groups.push([m]);
+      continue;
+    }
+    if (m.kind === 'greatBattle' && last[0].kind !== 'greatBattle') last.unshift(m);
+    else last.push(m);
   }
   return groups;
+}
+// Prefer a comparison with two measured series. A duel often has identical
+// participation in every engagement, in which case show queue costs first.
+export function preferredPlot(game: GameStatistics, players: PlayerMeasurement[]): Plot {
+  const options: Plot[] = ['activity', 'army', 'villagers', 'raids'];
+  const available = options.map((mode) => ({ mode, rows: players.map((p) => series(game, p, mode)) }));
+  const both = available.filter(
+    ({ rows }) => rows.length === 2 && rows[0].some((a) => rows[1].some((b) => a.t === b.t)),
+  );
+  return (
+    (
+      both.find(({ mode, rows }) =>
+        mode === 'activity' || mode === 'raids'
+          ? JSON.stringify(rows[0]) !== JSON.stringify(rows[1])
+          : rows[0].some((a) => rows[1].some((b) => b.t === a.t && b.v !== a.v)),
+      ) ??
+      both[0] ??
+      available.find(({ rows }) => rows.some((r) => r.length))
+    )?.mode ?? 'activity'
+  );
+}
+export function rosterGroups(roster: PlayerMeasurement[]) {
+  const teams = [...new Set(roster.map((p) => p.team))];
+  return teams.map((team) => ({ team, members: roster.filter((p) => p.team === team) }));
+}
+export function initialTime(game: GameStatistics, players: PlayerMeasurement[], mode: Plot) {
+  if (mode === 'activity' || mode === 'raids') return game.durationMs;
+  const [a = [], b = []] = players.map((p) => series(game, p, mode));
+  return a.filter((q) => b.some((r) => q.t === r.t)).at(-1)?.t ?? a.at(-1)?.t ?? b.at(-1)?.t ?? game.durationMs;
 }

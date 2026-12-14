@@ -1,40 +1,36 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { Axe, Church, Pickaxe, Castle, Swords, Flame, Shield, Scroll, Handshake, Wheat } from 'lucide-react';
+import { Miniature } from './BattleLedgerArt';
 import { formatTime as clock, type GameStatistics, type PlayerMeasurement } from '../domain/statistics';
-import { plots, progression, series, cluster, milestones, type Mark, type Plot } from '../domain/battleLedger';
+import {
+  initialTime,
+  preferredPlot,
+  plots,
+  progression,
+  series,
+  cluster,
+  milestones,
+  type Mark,
+  type Plot,
+} from '../domain/battleLedger';
 
-const icons: Record<string, typeof Axe> = {
-  wood: Axe,
-  mine: Pickaxe,
-  tc: Church,
-  castle: Castle,
-  unit: Shield,
-  raid: Flame,
-  assist: Handshake,
-  cooperation: Handshake,
-  tech: Scroll,
-};
 const span = (m: Mark) => clock(m.start) + (m.end > m.start ? ' – ' + clock(m.end) : '');
 export function BattleLedgerCourse({ game, players }: { game: GameStatistics; players: PlayerMeasurement[] }) {
   const duration = game.durationMs;
+  const ids = JSON.stringify(players.map((p) => p.playerId));
+  const suggested = useMemo(() => preferredPlot(game, players), [game, ids]);
   const [cardTop, place] = useState(0);
   function reveal(group: Mark[], el: HTMLElement) {
     place(el.getBoundingClientRect().bottom - (frame.current?.getBoundingClientRect().top ?? 0) + 4);
     show(group);
   }
   const [zoom, setZoom] = useState(1),
-    [time, setTime] = useState(0),
+    [time, setTime] = useState(() => initialTime(game, players, suggested)),
     [hover, setHover] = useState<number>();
   const [start, setStart] = useState(0);
   const [selected, select] = useState<Mark>(),
     [card, show] = useState<Mark[]>();
-  const [plot, change] = useState<Plot>(
-    game.episodes.some((e) => e.kind === 'raid')
-      ? 'raids'
-      : game.episodes.some((e) => ['greatBattle', 'skirmish'].includes(e.kind))
-        ? 'activity'
-        : 'army',
-  );
+  const [pickedPlot, change] = useState<Plot>();
+  const plot = pickedPlot ?? suggested;
   const frame = useRef<HTMLDivElement>(null),
     [width, resize] = useState(700);
   useEffect(() => {
@@ -43,7 +39,6 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
     observer.observe(frame.current);
     return () => observer.disconnect();
   }, []);
-  const ids = JSON.stringify(players.map((p) => p.playerId));
   const tracks = useMemo(
     () => players.map((p) => ({ p, marks: milestones(game, p), points: series(game, p, plot) })),
     [game, ids, plot],
@@ -109,7 +104,9 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
           <button disabled={zoom === 1} aria-label="Zoom out" onClick={() => focus(time, zoom / 2)}>
             −
           </button>
-          <button onClick={() => focus(time, 1)}>{zoom}×</button>
+          <button title="Show full battle" aria-label="Show full battle" onClick={() => focus(time, 1)}>
+            {zoom}×
+          </button>
           <button disabled={zoom >= 32} aria-label="Zoom in" onClick={() => focus(time, zoom * 2)}>
             +
           </button>
@@ -120,7 +117,8 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
         ref={frame}
         style={{ backgroundSize: 100 / ticks + '% 100%' }}
         onPointerMove={(e) => {
-          if (e.pointerType === 'mouse') setHover(pointer(e.clientX));
+          if (e.pointerType === 'mouse')
+            setHover((e.target as Element).closest('.bl-graphhead') ? undefined : pointer(e.clientX));
         }}
         onPointerLeave={() => {
           setHover(undefined);
@@ -137,7 +135,7 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
         {axis}
         {tracks.map(({ p, marks }, i) => (
           <div className={'bl-track bl-p' + i} key={p.playerId}>
-            <strong>{p.name}</strong>
+            <strong title={p.name}>{p.name}</strong>
             <div className="bl-ages">
               {progression(p, duration).map((age) => {
                 const label =
@@ -150,11 +148,34 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
                       className={age.uncertain ? 'bl-unknown' : ''}
                       title={label}
                       aria-label={label}
-                      onClick={() => focus(age.start)}
+                      onClick={(e) => {
+                        focus(age.start);
+                        select(undefined);
+                        reveal(
+                          [
+                            {
+                              start: age.start,
+                              end: age.start,
+                              title: age.name + ' Age',
+                              detail:
+                                p.name +
+                                ' · ' +
+                                (age.start ? 'Estimated advancement' : 'Inferred starting age') +
+                                (age.uncertain ? ' · Next advancement unknown' : ''),
+                              kind: 'age',
+                              lane: 'Economy',
+                            },
+                          ],
+                          e.currentTarget,
+                        );
+                      }}
+                      onMouseLeave={() => show(undefined)}
+                      onBlur={() => show(undefined)}
                       style={{ left: pos(Math.max(start, age.start)), width: w + '%' }}
                     >
-                      {w * width > 5200 ? age.name : age.name[0]}
-                      {w * width > 11800 && age.start > 0 ? ' ≈ ' + clock(age.start) : ''}
+                      {w * width > 3050 && <Miniature kind={age.name} />}
+                      {w * width > 9350 ? age.name : w * width > 3050 ? '' : age.name[0]}
+                      {w * width > 15700 && age.start > 0 ? ' ≈ ' + clock(age.start) : ''}
                       {age.uncertain ? ' ?' : ''}
                     </button>
                   )
@@ -180,15 +201,14 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
                         />
                       ),
                   )}
-                  {cluster(row, (windowMs * 29) / width).map((group, j) => {
-                    const m = group[0],
-                      Icon = icons[m.kind] ?? Swords;
+                  {cluster(row, (windowMs * 42) / width, start).map((group, j) => {
+                    const m = group[0];
                     const idx = active ? group.findIndex((a) => JSON.stringify(a) === JSON.stringify(active)) : -1;
                     return (
                       <button
                         key={j}
                         className={'bl-mark ' + m.kind + (idx >= 0 ? ' chosen' : '')}
-                        style={{ left: 'clamp(10px,' + pos(m.start) + ',100% - 10px)' }}
+                        style={{ left: pos(Math.max(start, m.start)) }}
                         aria-label={group.map((a) => span(a) + ' ' + a.title + ' ' + a.detail).join(', ')}
                         onMouseEnter={(e) => reveal(group, e.currentTarget)}
                         onMouseLeave={() => show(undefined)}
@@ -200,7 +220,7 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
                           reveal([next], e.currentTarget);
                         }}
                       >
-                        <Icon size={14} />
+                        <Miniature kind={m.kind} />
                         {group.length > 1 && <sup>{group.length}</sup>}
                       </button>
                     );
@@ -211,7 +231,15 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
           </div>
         ))}
         <div className="bl-graphhead">
-          <select aria-label="Compare measurement" value={plot} onChange={(e) => change(e.target.value as Plot)}>
+          <span className="bl-graph-title">Compare</span>
+          <select
+            aria-label="Compare measurement"
+            value={plot}
+            onChange={(e) => {
+              change(e.target.value as Plot);
+              setHover(undefined);
+            }}
+          >
             {Object.entries(plots).map(([id, [label]]) => (
               <option key={id} value={id}>
                 {label}
@@ -251,7 +279,12 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
               className={'bl-p' + i}
               viewBox="0 0 1000 100"
               preserveAspectRatio="none"
-              aria-label={p.name + ' ' + plots[plot][0]}
+              aria-label={
+                p.name +
+                ' ' +
+                plots[plot][0] +
+                (!step ? ' ' + points.map((q) => clock(q.t) + ' · ' + q.v).join(', ') : '')
+              }
             >
               {step && points.length > 0 && (
                 <path
@@ -274,9 +307,15 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
                   .map((q) => (
                     <rect
                       key={q.t}
-                      x={x(q.t) * 10 + (i ? 1 : -14)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setHover(undefined);
+                        setTime(q.t);
+                        select(undefined);
+                      }}
+                      x={Math.min(963, Math.max(0, x(q.t) * 10 - 18.5)) + (i ? 19 : 0)}
                       y={Math.min(y(0), y(q.v), 99)}
-                      width="13"
+                      width="18"
                       height={Math.max(1, Math.abs(y(q.v) - y(0)))}
                       fill="currentColor"
                     >
@@ -298,7 +337,17 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
             }}
           />
         )}
-        {cursor >= start && cursor <= end && <div className="bl-cursor" style={{ left: pos(cursor) }} />}
+        {cursor >= start && cursor <= end && (
+          <div className="bl-cursor" style={{ left: pos(cursor) }}>
+            <time
+              style={{
+                transform: x(cursor) < 10 ? 'none' : x(cursor) > 90 ? 'translateX(-100%)' : 'translateX(-50%)',
+              }}
+            >
+              {clock(cursor)}
+            </time>
+          </div>
+        )}
         {card && (
           <div
             role="tooltip"
@@ -318,14 +367,21 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
           </div>
         )}
       </div>
-      <div className="bl-scrub">
+      <div className="bl-scrub" title="Seek across the full Game">
         <output>{clock(cursor)}</output>
         <input
           aria-label="Game time"
           type="range"
           min={0}
           max={duration}
-          step={1000}
+          step="1"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              focus(Math.max(0, Math.min(duration, time + (e.key === 'ArrowRight' ? 1000 : -1000))));
+              select(undefined);
+            }
+          }}
           aria-valuetext={clock(time)}
           value={time}
           onChange={(e) => {
@@ -335,11 +391,26 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
         />
       </div>
       <p>
-        {plots[plot][1]} · A dash means unavailable {game.evidenceTruncated && ' · First 600 episodes only'}
+        {plots[plot][1]} {game.evidenceTruncated && ' · First 600 episodes only'}
       </p>
       <div className="bl-key">
-        <Wheat size={15} /> Research & placement requests <Shield size={14} /> Queue <Flame size={15} /> Raid{' '}
-        <Swords size={15} /> Engagement · ≈ Estimated age · ? Next age unknown
+        {Object.entries({
+          tech: 'Research',
+          tc: 'Placement',
+          unit: 'Queue',
+          raid: 'Raid',
+          skirmish: 'Skirmish',
+          greatBattle: 'Great Battle',
+          assist: 'Allied action',
+        }).map(([kind, label]) =>
+          kind === 'assist' && !all.some((m) => m.kind === 'assist' || m.kind === 'cooperation') ? null : (
+            <span key={kind}>
+              <Miniature kind={kind} />
+              {label}
+            </span>
+          ),
+        )}
+        <span>≈ Estimated age · ? Next age unknown</span>
       </div>
       <select
         aria-label="Inspect milestone"

@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { series, progression, milestones, cluster } from '../src/domain/battleLedger';
+import {
+  preferredPlot,
+  initialTime,
+  rosterGroups,
+  series,
+  progression,
+  milestones,
+  cluster,
+} from '../src/domain/battleLedger';
 import type { GameStatistics, PlayerMeasurement } from '../src/domain/statistics';
 const player = {
   playerId: 'a',
@@ -52,4 +60,66 @@ test('raid graph counts actors only and stops at retained coverage', () => {
   };
   assert.deepEqual(series(partial, player, 'raids').at(-1), { t: 100, v: 1 });
   assert.deepEqual(series(partial, { ...player, playerId: 'b' }, 'raids'), []);
+});
+test('team lists preserve all eight identities without inferring alliances for FFA', () => {
+  for (const [size, count] of [
+    [4, 2],
+    [6, 2],
+    [8, 2],
+    [8, 4],
+    [8, 0],
+  ]) {
+    const players = Array.from({ length: size }, (_, i) => ({
+      ...player,
+      playerId: String(i),
+      team: count ? (i % count) + 1 : null,
+    }));
+    const groups = rosterGroups(players);
+    assert.equal(groups.length, count || 1);
+    for (const g of groups)
+      assert.deepEqual(
+        g.members,
+        players.filter((p) => p.team === g.team),
+      );
+    if (!count) assert.equal(groups[0].team, null);
+  }
+});
+test('initial graph prefers a common queue checkpoint over identical engagement histories', () => {
+  const b = { ...player, playerId: 'b', values: { army10: 21, army15: 40 } };
+  const g = {
+    ...game,
+    episodes: [
+      {
+        id: 'one',
+        kind: 'skirmish' as const,
+        atMs: 110,
+        endMs: 220,
+        actors: ['a', 'b'],
+        targets: [],
+        label: 'Skirmish',
+      },
+    ],
+  };
+  assert.equal(preferredPlot(g, [player, b]), 'army');
+  assert.equal(initialTime(g, [player, b], 'army'), 600000);
+  assert.equal(
+    preferredPlot(
+      { ...g, episodes: [...g.episodes, { ...g.episodes[0], id: 'two', actors: ['a'], atMs: 300, endMs: 340 }] },
+      [player, b],
+    ),
+    'activity',
+  );
+});
+test('Great Battle retains its timestamp and a single selectable cluster through zoom', () => {
+  const m = milestones(game, player)[0];
+  const marks = [
+    { ...m, start: 50 },
+    { ...m, start: 80, kind: 'greatBattle' },
+    { ...m, start: 100 },
+  ];
+  const groups = cluster(marks, 40);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0][0].start, 80);
+  assert.equal(cluster(marks, 10).length, 3);
+  assert.equal(cluster(marks, 10, 100).length, 1);
 });

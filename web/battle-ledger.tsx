@@ -44,15 +44,31 @@ import { illustrativeGame } from './src/data/statisticsFixtures';
 import { BattleStatistics } from './src/ui/BattleStatistics';
 import { BattleOverlay } from './src/ui/BattleOverlay';
 import type { MatchDetail, MatchRecord, PlayerRecord } from './src/domain/league';
-const scenarios = ['Duel', 'Teams', 'FFA', 'Long Battle', 'Partial evidence'];
+const scenarios = [
+  'Duel · 1v1',
+  '2v2',
+  'FFA · 8 players',
+  'Long Battle',
+  'Partial evidence',
+  '3v3',
+  '4v4',
+  '2v2v2v2',
+];
 function example(i: number) {
-  const participants = ['Arden', 'Rowan', 'Isolde', 'Edric']
-    .slice(0, i === 1 || i === 2 ? 4 : 2)
-    .map((steamName, n) => ({ steamName, playerId: 'p' + n, team: i === 1 ? (n % 2) + 1 : n + 1 }));
+  const size = [2, 4, 8, 2, 2, 6, 8, 8][i];
+  const participants = ['Arden', 'Rowan', 'Isolde', 'Edric', 'Magnus', 'Hilda', 'Leofric', 'Bran']
+    .slice(0, size)
+    .map((steamName, n) => ({
+      steamName,
+      playerId: 'p' + n,
+      team: i === 2 ? n + 1 : 1 + (n % (i === 7 ? 4 : 2)),
+    }));
   const match = {
     participants,
     matchId: 'ledger-review',
-    format: i === 1 ? '2v2' : i === 2 ? 'FFA' : '1v1',
+    format: ['ONE_V_ONE', 'TWO_V_TWO', 'FFA', 'ONE_V_ONE', 'ONE_V_ONE', 'THREE_V_THREE', 'FOUR_V_FOUR', '2v2v2v2'][
+      i
+    ],
     status: 'COMPLETED',
     eventId: 'review',
   } as MatchRecord;
@@ -80,13 +96,17 @@ function example(i: number) {
         endMs: atMs + (great ? 96000 : 28000),
         label: great ? 'Great Battle' : 'Skirmish',
         kind: great ? 'greatBattle' : 'skirmish',
-        actors: game.players.map((p) => p.playerId),
+        actors: game.players
+          .filter((p, n) => size === 2 || great || n === k % size || n === (k + 1) % size)
+          .map((p) => p.playerId),
         targets: [],
       });
     }
     for (const p of game.players) {
       p.values.greatBattles = 1;
-      p.values.skirmishes = i === 3 ? 94 : 8;
+      p.values.skirmishes = game.episodes.filter(
+        (e) => e.kind === 'skirmish' && e.actors.includes(p.playerId),
+      ).length;
     }
     if (i === 3)
       for (let k = 0; k < 6; k++)
@@ -121,8 +141,8 @@ function Review() {
   return open ? (
     <BattleOverlay wide title="Battle Ledger · Game 1" onClose={() => toggle(false)}>
       <div className="battle-details battle-full-statistics">
-        <label>
-          Fictional preview{' '}
+        <label className="bl-sample">
+          Preview{' '}
           <select value={i} onChange={(e) => set(+e.target.value)}>
             {scenarios.map((s, n) => (
               <option value={n} key={s}>
