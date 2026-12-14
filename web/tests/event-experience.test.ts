@@ -48,6 +48,8 @@ test('check-in saves through the repository, refreshes the viewer and updates th
   await act(async()=>checkIn.click());
   assert.equal(updates,1);const detail=await repository.event('E001');assert.equal(detail.viewer.attendanceStatus,'CHECKED_IN');
   await act(async()=>root.render(React.createElement(EventDetails,{...refreshedProps,data:detail})));
+  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'The Reckoning','a successful Draw Steel leads to The Reckoning');
+  await act(async()=>(document.querySelector('[role=tab]') as HTMLButtonElement).click());
   assert.match(document.querySelector('.event-player-orders')?.textContent??'',/Your banner is present/);
   assert.match(document.querySelector('.event-muster .event-section-heading')?.textContent??'',/1 checked in/);
   assert.ok(![...document.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Draw Steel'&&!b.disabled));

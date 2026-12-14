@@ -26,15 +26,16 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:preparing})));
   assert.equal(document.querySelector('.event-design-controls'),null,'live data cannot select synthetic states');
   await click('[role=tab]:nth-child(2)');
-  assert.equal(document.querySelector('.war-fields [aria-pressed=true]')?.textContent,'Warmup');
+  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'Warmup');
   assert.equal(document.querySelectorAll('.event-pairing').length,4);
   assert.equal(document.querySelectorAll('.event-pairing[data-personal]').length,1);
   assert.equal(document.querySelectorAll('.bouts .round-table-banner').length,8);
   assert.equal(document.querySelector('.event-main-match'),null);
   await click('.event-pairing[data-personal]');assert.equal(visited.pop(),'E001-design-W1');
-  await click('.war-fields button:nth-child(2)');
+  await click('[role=tab]:nth-child(3)');
+  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'The Reckoning');
   await click('.event-main-match button');assert.equal(visited.pop(),'E001-design-M1');
-  await click('[role="tab"]:nth-child(3)');
+  await click('[role="tab"]:last-child');
   assert.equal(document.querySelector('.season-gain[data-available=true]'),null,'completed play alone does not invent roundoff data');
   assert.match(document.querySelector('.event-roundoff')!.textContent!,/Points appear here as Battle results settle/);
   assert.equal(aggregateFetches,0,'opening Event details never eagerly loads cumulative Event statistics');
@@ -110,7 +111,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   await click('[role="tab"]:nth-child(1)');
   const briefingTab=document.querySelector('[role="tab"]') as HTMLButtonElement;
   await act(async()=>briefingTab.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})));
-  assert.match(document.querySelector('[role="tab"][aria-selected=true]')?.textContent??'',/^War Effort/);
+  assert.match(document.querySelector('[role="tab"][aria-selected=true]')?.textContent??'',/^Warmup/);
   assert.equal(document.activeElement,document.querySelector('[role="tab"]:nth-child(2)'));
 
   const observer={...preparing,viewer:{...preparing.viewer,playerId:'unrelated-player'}};
@@ -124,12 +125,12 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const disabled={...main,event:{...main.event,warmupEnabled:false},matches:main.matches.filter(m=>m.scoringAct==='MAIN')};
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:disabled})));
   assert.equal(document.querySelectorAll('.field-rules section').length,1);
+  assert.deepEqual([...document.querySelectorAll('[role=tab]')].map(tab=>tab.textContent),['Call to Arms','The Reckoning','Scouts’ Report','Imperial Verdict'],'Warmup is omitted when not configured');
   await click('[role=tab]:nth-child(2)');
-  assert.equal(document.querySelectorAll('.war-fields button').length,2);
   assert.match(document.querySelector('.event-main-match')!.textContent!,/Enter Field of Battle/);
   await click('.event-main-match button');
   assert.equal(visited.pop(),'E001-design-M1');
-  await click('.war-fields button:last-child');
+  await click('[role=tab]:nth-last-child(2)');
   assert.equal(document.querySelectorAll('.event-pairing').length,1);
  }finally{await act(async()=>root.unmount());dom.window.close();}
 });

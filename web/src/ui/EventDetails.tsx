@@ -3,7 +3,7 @@ import {MainPairingControls} from './EmperorControls';
 import {EventLifecycle} from './EventLifecycle';
 import {EventWarmupChallenges} from './EventWarmupChallenges';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
-import {ArrowRight,ScrollText,Check,Clock3,Crown,Shield,Swords,Trophy} from 'lucide-react';
+import {ArrowRight,ScrollText,Check,Clock3,Crown,Eye,Lock,Shield,Swords,Trophy} from 'lucide-react';
 import {LeagueEvent,LeagueService,formatName,isLombardia,isMainEventMatch,isWarmupMatch,type EventDetail,type MatchRecord} from '../domain/league';
 import {ImperialVerdict,total,type VerdictIllustration} from './ImperialVerdict';
 import {eventDesignPreview,type EventDesignState} from '../data/eventDesignPreview';
@@ -18,8 +18,12 @@ import {useScheduleClock} from '../hooks/useScheduleClock';
 import {DetailLoadState,type DetailSectionState} from './DetailSection';
 import type {ViewProps} from './App';
 
-type Tab='briefing'|'battles'|'roundoff';
-const tabs:Array<{id:Tab;label:string}>=[{id:'briefing',label:'Call to Arms'},{id:'battles',label:'War Effort'},{id:'roundoff',label:'Imperial Verdict'}];
+type TabState='upcoming'|'available'|'active'|'complete'|'locked';
+type Phase='registration'|'warmup'|'checkin'|'underway'|'concluded';
+const phaseOrder:Phase[]=['registration','warmup','checkin','underway','concluded'];
+const tabPhases:Record<EventTab,Phase[]>={briefing:['registration'],battles:['warmup'],main:['checkin','underway'],scouts:[],roundoff:['concluded']};
+const tabLabels:Record<EventTab,string>={briefing:'Call to Arms',battles:'Warmup',main:'The Reckoning',scouts:'Scouts’ Report',roundoff:'Imperial Verdict'};
+const stateWords:Record<TabState,string>={upcoming:'upcoming',available:'available',active:'current phase',complete:'completed',locked:'sealed'};
 export function hasAvailableRoundoff(data:EventDetail){
   const revision=data.roundoff?.revision;
   const expected=data.event.resultsRelease?.revision;
@@ -38,7 +42,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
   const {snapshot,repository,busy,act,enter,onUpdated,openMatch,preview}=props;
   const [localTab,setTab]=useState<EventTab>('briefing'),[designState,setDesignState]=useState<EventDesignState>('current');
   const choice=props.selectedTab??localTab;
-  const tab=choice==='main'||choice==='scouts'?'battles':choice;
+  const tab:EventTab=choice==='battles'&&props.data.event.warmupEnabled===false?'main':choice;
   const tabId=useId();
   const [council,setCouncil]=useState(false);
   const crown=useRef<HTMLButtonElement>(null);
@@ -59,7 +63,6 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
   const priorities=['ACTIVE','READY','SCHEDULED'];
   const next=mains.filter(m=>mine(m)&&current(m)&&priorities.includes(m.status))
     .sort((a,b)=>priorities.indexOf(a.status)-priorities.indexOf(b.status)||(Date.parse(a.playOpensAt??'')||0)-(Date.parse(b.playOpensAt??'')||0))[0];
-  const field=choice==='battles'&&!hasWarmup?'main':choice;
   const admin=!preview&&data.viewer.role==='ADMIN';
   const checkedIn=(data.signup.confirmed??[]).filter(p=>p.attendanceStatus==='CHECKED_IN').length;
   const available=hasAvailableRoundoff(data);
@@ -85,9 +88,13 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
   const respond=async(value:'YES'|'NO')=>{
     if(snapshot.membership!=='ACTIVE'||value==='YES'&&!snapshot.enteredSeason){enter();return;}
     const fresh={...snapshot,events:[...snapshot.events.filter(e=>e.eventId!==event.id),{...data.event,viewer:data.viewer}]};
-    if(await act(()=>new LeagueService(repository).rsvp(fresh,event.id,value),'Your event response has been saved.'))onUpdated();
+    if(await act(()=>new LeagueService(repository).rsvp(fresh,event.id,value),'Your event response has been saved.')){
+      onUpdated();
+      // Late registration during the Warmup leads straight to the Round Table.
+      if(value==='YES'&&phase==='warmup'&&tab==='briefing')chooseTab('battles');
+    }
   };
-  const checkIn=async()=>{if(await act(()=>repository.checkIn(event.id),'You are checked in.'))onUpdated();};
+  const checkIn=async()=>{if(await act(()=>repository.checkIn(event.id),'You are checked in.')){onUpdated();chooseTab('main');}};
   const phaseLabel=eventComplete?'Event completed':data.event.status==='CANCELLED'?'Event cancelled':data.event.status==='POSTPONED'?'Event postponed':data.event.status==='DRAFT'?'Event draft':data.event.status==='ACTIVE'?'Campaign underway':'The call to arms';
   const artwork=data.event.artworkUrl||(isLombardia(data.event)?'/artwork/event-lombardia.png':null);
   const warmupOpensAt=data.event.warmupOpensAt||(data.event.startsAt&&Number.isFinite(Date.parse(data.event.startsAt))?new Date(Date.parse(data.event.startsAt)-7*86400000).toISOString():null);
@@ -98,7 +105,32 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
   const ready=event.canCheckIn(now);
   const registrationAhead=data.event.signupOpensAt&&Date.parse(data.event.signupOpensAt)>now;
   const formations=[...new Set(data.warmup?.formats?.map(row=>formatName(row.format)))].join(' / ');
-  const chooseTab=(next:EventTab)=>{setTab(next);props.onSelectTab?.(next);if(next==='roundoff')props.roundoffState?.request?.();};
+  // Presentation of the existing schedule and Battle states only; participation
+  // authority stays with canRsvp/canCheckIn and the server actions.
+  const at=(value:string|null|undefined)=>value&&Number.isFinite(Date.parse(value))?Date.parse(value):null;
+  const started=eventComplete||(at(data.event.startsAt)??Infinity)<=now;
+  const open=!suspended&&['PUBLISHED','ACTIVE'].includes(data.event.status);
+  const phase:Phase|null=eventComplete?'concluded':!open?null:started||mains.some(current)?'underway':
+    (at(data.event.checkInOpensAt)??Infinity)<=now&&!checkInClosed?'checkin':
+    hasWarmup&&(at(warmupOpensAt)??Infinity)<=now&&(at(data.event.warmupClosesAt)??Infinity)>now?'warmup':'registration';
+  const verdictSealed=!started;
+  const tabs:EventTab[]=hasWarmup?['briefing','battles','main','scouts','roundoff']:['briefing','main','scouts','roundoff'];
+  const tabState=(id:EventTab):TabState=>{
+    if(id==='roundoff'&&verdictSealed)return 'locked';
+    if(phase&&tabPhases[id].includes(phase))return 'active';
+    if(id==='scouts')return official.length?'available':'upcoming';
+    if(id==='roundoff')return 'available';
+    const reached=phase?phaseOrder.indexOf(phase):-1;
+    return tabPhases[id].every(p=>phaseOrder.indexOf(p)<reached)?'complete':id==='briefing'?'available':'upcoming';
+  };
+  const chooseTab=(next:EventTab)=>{setTab(next);props.onSelectTab?.(next);if(next==='roundoff'&&!verdictSealed)props.roundoffState?.request?.();};
+  const lateRegistration=!inactive&&!registered&&!waiting&&event.canRsvp(now);
+  type NextStep={label:string;icon:'banner'|'table'|'steel'|'verdict';run:()=>void;acting:boolean};
+  const nextStep:NextStep|null=lateRegistration?(tab!=='briefing'?{label:snapshot.enteredSeason?'Raise Banner':'Enter season first',icon:'banner',run:()=>void respond('YES'),acting:true}:null):
+    ready&&!inactive?(tab!=='briefing'?{label:'Draw Steel',icon:'steel',run:()=>void checkIn(),acting:true}:null):
+    phase==='warmup'&&registered&&tab!=='battles'?{label:'Join the Round Table',icon:'table',run:()=>chooseTab('battles'),acting:false}:
+    phase==='underway'&&next&&tab!=='main'?{label:'Enter the Field of Battle',icon:'steel',run:()=>openMatch(next.matchId),acting:false}:
+    phase==='concluded'&&tab!=='roundoff'?{label:'Witness the Imperial Verdict',icon:'verdict',run:()=>chooseTab('roundoff'),acting:false}:null;
   const config=data.event.gameConfig;
   const victory=victoryName(config);
   const cards=(matches:MatchRecord[],bouts=false)=><div className={'event-pairings'+(bouts?' bouts':'')}>{matches.map(match=>{
@@ -130,7 +162,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
     if(e.key==='ArrowRight')next=(index+1)%tabs.length;
     else if(e.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;
     else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;
-    e.preventDefault();chooseTab(tabs[next].id);document.getElementById(`${tabId}-${tabs[next].id}`)?.focus();
+    e.preventDefault();chooseTab(tabs[next]);document.getElementById(`${tabId}-${tabs[next]}`)?.focus();
   };
   return <div className="event-details">
     {preview&&<div className="event-design-controls"><span>Illustrative Event states</span><label>Preview state<select value={designState} onChange={e=>{const state=e.target.value as EventDesignState;setDesignState(state);(repository as typeof repository&{setEventDesignState?:(id:string,state:EventDesignState)=>void}).setEventDesignState?.(data.event.eventId,state);chooseTab('briefing');}}><option value="current">Current preview data</option><option value="pairings">Warm-up pairings</option><option value="main">Main Battle ready</option><option value="preparing">Record being prepared</option><option value="released">Available verdict</option><option value="counted">Counted extra warm-up</option></select></label></div>}
@@ -149,9 +181,14 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
       {countedWarmup&&<EventWarmupNote key={data.event.eventId+'/'+data.viewer.playerId} note={countedWarmup} event={data.event} matches={official} openMatch={openMatch}/>}
     </header>
     <nav className="event-details-tabs" role="tablist" aria-label="Event details">
-      {tabs.map((item,i)=><button key={item.id} id={`${tabId}-${item.id}`} role="tab" aria-selected={tab===item.id} aria-controls={`${tabId}-panel`} tabIndex={tab===item.id?0:-1} onClick={()=>chooseTab(item.id)} onKeyDown={e=>tabKey(e,i)}>{item.id==='briefing'?<Shield size={18}/>:item.id==='battles'?<Swords size={18}/>:<Trophy size={18}/>}{item.label}</button>)}
+      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
+        {id==='briefing'?<Shield size={18}/>:id==='battles'?<ScrollText size={18}/>:id==='main'?<Swords size={18}/>:id==='scouts'?<Eye size={18}/>:state==='locked'?<Lock size={18}/>:<Trophy size={18}/>}
+        <span className="event-tab-label">{tabLabels[id]}</span><i className="event-phase-mark" aria-hidden="true"/></button>;})}
     </nav>
+    {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{stateWords[tabState(id)]}</span>)}
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
+    {nextStep&&<div className="event-next-step"><button className="primary" disabled={nextStep.acting&&actionDisabled} onClick={nextStep.run}>
+      {nextStep.icon==='steel'?<Swords size={18}/>:nextStep.icon==='verdict'?<Trophy size={18}/>:nextStep.icon==='table'?<ScrollText size={18}/>:<Shield size={18}/>}{nextStep.label}<ArrowRight size={16}/></button></div>}
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
     {admin&&council&&<RoundTableDialog council title="Emperor’s Council" onClose={()=>setCouncil(false)} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
@@ -188,20 +225,15 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
       {!inactive&&<p className="muster-deadline">{registered&&data.event.checkInClosesAt&&!present&&!checkInClosed?<>Draw Steel by <DateLabel value={data.event.checkInClosesAt}/></>:!registered&&event.canRsvp(now)&&data.event.signupDeadlineAt?<>Registration closes <DateLabel value={data.event.signupDeadlineAt}/></>:null}</p>}
       <EventRules data={data}/>
     </section>}
-    {tab==='battles'&&<div className="event-battle-board">
-      <nav className="war-fields" aria-label="War Effort">
-        {hasWarmup&&<button aria-pressed={field==='battles'} onClick={()=>chooseTab('battles')}>Warmup</button>}
-        <button aria-pressed={field==='main'} onClick={()=>chooseTab('main')}>Main Event</button>
-        <button aria-pressed={field==='scouts'} onClick={()=>chooseTab('scouts')}>Scouts’ Report</button>
-      </nav>
-      {field==='battles'&&<section aria-label="Warmup">
+    {(tab==='battles'||tab==='main'||tab==='scouts')&&<div className="event-battle-board">
+      {tab==='battles'&&<section aria-label="Warmup">
         <p className="event-window"><Clock3 size={15}/> <DateLabel value={warmupOpensAt}/> – <DateLabel value={data.event.warmupClosesAt}/></p>
         {challengeWarmups&&!preview&&<EventWarmupChallenges seenLetters={seenLetters.current} data={data} repository={repository} now={now} onUpdated={onUpdated} openMatch={openMatch}/>}
         <h3 className="bouts-heading">Signed Warmup Bouts</h3>
         {cards(warmups.filter(current).sort((a,b)=>Number(mine(b))-Number(mine(a))),true)}
         {!warmups.some(current)&&<p>No signed bouts yet.</p>}
       </section>}
-      {field==='main'&&<section aria-label="Main Event">
+      {tab==='main'&&<section aria-label="The Reckoning">
         {!mains.some(current)&&!inactive&&<article className="event-main-match awaiting">
           <h3>Awaiting formation</h3>
           <Formation event={data.event} viewer={data.viewer.playerId}/>
@@ -220,7 +252,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
         {cards(mains.filter(m=>!current(m)))}
         {inactive&&!mains.length&&<p>No Main Battles.</p>}
       </section>}
-      {field==='scouts'&&<section aria-label="Scouts’ Report">
+      {tab==='scouts'&&<section aria-label="Scouts’ Report">
         <div className="event-section-heading"><h3>Battles completed</h3>
           <span>{official.filter(m=>current(m)&&m.status==='COMPLETED').length} of {official.filter(current).length}</span></div>
         {admin&&data.finalisation?.blockers.filter(b=>!official.some(m=>m.matchId===b.matchId)).map((b,i)=><p className="event-alert" key={i}>{b.message}</p>)}
@@ -228,7 +260,9 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
         {!official.length&&<p>No Battles announced yet.</p>}
       </section>}
     </div>}
-    {tab==='roundoff'&&<ImperialVerdict key={data.event.eventId+'/'+data.viewer.playerId+'/'+roundoff?.revision}
+    {tab==='roundoff'&&verdictSealed&&<section className="verdict-sealed" aria-label="Imperial Verdict sealed">
+      <span className="imperial-seal" aria-hidden="true"><Crown size={34}/></span><p>Glory is yet to be earned.</p></section>}
+    {tab==='roundoff'&&!verdictSealed&&<ImperialVerdict key={data.event.eventId+'/'+data.viewer.playerId+'/'+roundoff?.revision}
       roundoff={roundoff} rows={eventPoints} viewer={data.viewer.playerId} players={identities} final={finalStandings}
       status={suspended?phaseLabel:finalStandings?'Final standings':'Provisional standings'} suspended={suspended}
       leaders={leaders} battles={decidedBattles} winners={battleWinners} openMatch={openMatch}

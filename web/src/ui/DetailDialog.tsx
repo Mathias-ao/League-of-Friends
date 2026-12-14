@@ -152,7 +152,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
         return value;
       }}}/>:room&&relationship?<p className="ico-source-state">Authorized Retainer summary pending.</p>:undefined;
   const modalClass=room?'ico-window ico-window-profile'+(accent?' ico-accent-'+accent:''):
-    selection.type==='event'?'event-modal':selection.type==='match'?'battle-modal':'';
+    selection.type==='event'?'event-modal event-frame':selection.type==='match'?'battle-modal'+(selection.returnEvent?' event-frame':''):'';
   return <Modal title={title} wide className={modalClass} onClose={props.onClose}>
     {room&&<nav className="ico-switch ico-slide-switch" aria-label="Retainer portrait views">
       <button type="button" aria-pressed={slide==='profile'} onClick={()=>setSlide('profile')}>Profile</button>
