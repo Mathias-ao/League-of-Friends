@@ -3,7 +3,7 @@ import {isolatedStagingProject} from '../domain/stagingProject';
 import {BarChart3,RefreshCw} from 'lucide-react';
 import {formatName,type MatchDetail} from '../domain/league';
 import {MatchDialog} from './Views';
-import {BattleTimeline,useStatistics} from './StatisticsDashboardLegacy';
+import {useStatistics} from './StatisticsDashboardLegacy';
 import {BattleStatistics} from './BattleStatistics';
 import {PrivateSocialExperience} from './PrivateSocialExperience';
 import {NativeBattleEvidence} from './NativeBattleEvidence';
@@ -72,14 +72,13 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
     <footer className="battle-statistics-entry"><div><span className="eyebrow">THE BATTLE LEDGER</span><p>{state.error?'Statistics could not be read.':!state.dataset?'Reading the recording statistics…':recorded?(recorded.eligible&&!selected?.resultDisputeOpen&&selected?.result?'Compare the players and follow the Game clock.':'Provisional measurements · result qualification pending.'):'Statistics appear after the recording is processed.'}</p></div><div><button className="battle-refresh" aria-label="Refresh Battle statistics" onClick={state.retry}><RefreshCw size={15}/></button><button className="primary" onClick={()=>setStatisticsOpen(true)}><BarChart3 size={16}/>Open Battle Ledger</button></div></footer>
     {statisticsOpen&&<BattleOverlay title={`Battle Ledger · Game ${selected?.gameNumber??1}`} wide onClose={()=>setStatisticsOpen(false)}><div className="battle-details battle-full-statistics">
       {state.error?<div role="alert"><p>{state.error}</p><button onClick={state.retry}>Retry reading statistics</button></div>:!state.dataset?<p role="status">Reading the battle ledger…</p>:recorded?<>
-        <BattleStatistics key={recorded.gameId+'/'+recorded.revision+'/'+recorded.sourceHash} game={recorded} preview={preview} provisional={!recorded.eligible||!!selected?.resultDisputeOpen||!selected?.result} viewerId={snapshot.viewer?.playerId} openPlayer={openPlayer} reckoning={state.dataset.reckoning}/>
+        <BattleStatistics repository={repository} data={data} key={recorded.gameId+'/'+recorded.revision+'/'+recorded.sourceHash} game={recorded} preview={preview} provisional={!recorded.eligible||!!selected?.resultDisputeOpen||!selected?.result} viewerId={snapshot.viewer?.playerId} openPlayer={openPlayer} reckoning={state.dataset.reckoning}/>
         {import.meta.env?.VITE_AOF_INT_V1_PRIVATE_READS==='source-v1'&&
           isolatedStagingProject(import.meta.env)&&!preview&&data.viewer.isParticipant&&snapshot.viewer&&
           selected?.replay?.statisticsDelivery==='NATIVE_BOUNDED_V1'&&!selected.resultDisputeOpen&&
           selected.players.some(player=>player.playerId===snapshot.viewer!.playerId)&&<PrivateSocialExperience
             repository={repository} matchId={data.match.matchId} gameId={selected.gameId}
             viewerId={snapshot.viewer.playerId} sourceHash={recorded.sourceHash} revision={recorded.revision}/>}
-        <section className="battle-full-timeline" aria-label="Battle timeline"><BattleTimeline game={recorded}/></section>
         {diagnostics&&!selected?.resultDisputeOpen&&selected?.replay?.statisticsDelivery==='NATIVE_BOUNDED_V1'&&selected.replay.nativePlayerMapping?.length&&<NativeBattleEvidence
           key={data.match.matchId+':'+selected.gameId+':'+selected.replay.statisticsRevision}
           repository={repository} matchId={data.match.matchId} gameId={selected.gameId}

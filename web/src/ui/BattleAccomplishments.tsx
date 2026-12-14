@@ -1,3 +1,4 @@
+import {Decoration} from './VerdictArt'
 import {useState} from 'react';
 import {selectBattleShowcase,type EventShowcaseItem} from '../domain/eventRoundoffShowcase';
 import type {GameStatistics} from '../domain/statistics';
@@ -5,7 +6,7 @@ import type {MatchDetail} from '../domain/league';
 import {AccomplishmentEmblem} from './AccomplishmentEmblem';
 import {BattleOverlay} from './BattleOverlay';
 
-export function BattleAccomplishments({game,data,preview}:{game:GameStatistics;data:MatchDetail;preview:boolean}){
+export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:boolean;game:GameStatistics;data:MatchDetail;preview:boolean}){
   const record=data.games.find(row=>row.gameId===game.gameId),roster=record?.players??[];
   const items=record?selectBattleShowcase({game,match:{...data.match,participants:roster},illustrative:preview,
     pendingResultSource:{gameStatus:record.status,resultPending:!record.result,resultDisputeOpen:record.resultDisputeOpen,
@@ -26,12 +27,12 @@ export function BattleAccomplishments({game,data,preview}:{game:GameStatistics;d
     record.replay?.statisticsState,record.replay?.statisticsId,record.replay?.statisticsRevision,
     data.viewer.playerId,data.viewer.isParticipant,preview,game.eligible,game.exclusionReason,
     data.match.status,record.status,record.gameNumber,record.result?.revision,items]);
-  return <BattleAccomplishmentCards key={binding} game={game} items={items} gameNumber={record.gameNumber}/>;
+  return <BattleAccomplishmentCards ledger={ledger} key={binding} game={game} items={items} gameNumber={record.gameNumber}/>;
 }
 
-function BattleAccomplishmentCards({game,items,gameNumber}:{game:GameStatistics;items:EventShowcaseItem[];gameNumber:number}){
+function BattleAccomplishmentCards({game,items,gameNumber,ledger}:{ledger:boolean;game:GameStatistics;items:EventShowcaseItem[];gameNumber:number}){
   const [evidence,setEvidence]=useState<EventShowcaseItem|null>(null);
-  return <section className="battle-accomplishments" aria-label={`Battle highlights · Game ${gameNumber}`}><span className="eyebrow">BATTLE HIGHLIGHTS · GAME {gameNumber}</span><ol>{items.map(item=><li key={item.id}><button onClick={()=>setEvidence(item)} aria-label={`View evidence for ${item.title}`}><AccomplishmentEmblem kind={item.emblem}/><span><strong>{item.title}</strong><b>{item.value}</b><small>{item.playerIds.map(id=>game.players.find(player=>player.playerId===id)?.name??id).join(' · ')}</small><em>{item.tier.toLowerCase()}</em></span></button></li>)}</ol>
+  return <section className="battle-accomplishments" aria-label={`${ledger?'Battlefield Commendations':'Battle highlights'} · Game ${gameNumber}`}><span className="eyebrow">{ledger?'BATTLEFIELD COMMENDATIONS':'BATTLE HIGHLIGHTS'} · GAME {gameNumber}</span><ol>{items.map(item=><li key={item.id}><button data-tier={ledger?item.tier:undefined} onClick={()=>setEvidence(item)} aria-label={`View evidence for ${item.title}`}>{ledger?<Decoration item={item}/>:<AccomplishmentEmblem kind={item.emblem}/>}<span><strong>{item.title}</strong><b>{item.value}</b><small>{item.playerIds.map(id=>game.players.find(player=>player.playerId===id)?.name??id).join(' · ')}</small><em>{item.tier.toLowerCase()}</em></span></button></li>)}</ol>
     {evidence&&<BattleOverlay title={evidence.title} onClose={()=>setEvidence(null)}><p>{evidence.detail}</p><p>{evidence.playerIds.map(id=>game.players.find(player=>player.playerId===id)?.name??id).join(' · ')} · {evidence.value}</p><small>Game {gameNumber} · Recording revision {game.revision}</small></BattleOverlay>}
   </section>;
 }
