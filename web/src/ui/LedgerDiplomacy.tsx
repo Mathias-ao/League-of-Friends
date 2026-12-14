@@ -6,6 +6,7 @@ import type { GameStatistics } from '../domain/statistics';
 export function LedgerDiplomacy({
   repository,
   record,
+  viewerId,
   game,
   enabled,
   sample,
@@ -13,6 +14,7 @@ export function LedgerDiplomacy({
 }: {
   repository?: LeagueRepository;
   record?: GameRecord;
+  viewerId?: string;
   game: GameStatistics;
   enabled: boolean;
   sample?: Declarations;
@@ -24,12 +26,12 @@ export function LedgerDiplomacy({
   useEffect(() => () => active.current?.abort(), []);
   const history = sample ?? rows;
   const load = async () => {
-    if (!repository || !record || state === 'loading') return;
+    if (!repository || !record || !viewerId || state === 'loading') return;
     const controller = new AbortController();
     active.current = controller;
     set('loading');
     try {
-      const result = await readDeclarations(repository, game, record, controller.signal);
+      const result = await readDeclarations(repository, game, record, controller.signal, viewerId);
       if (!controller.signal.aborted) {
         setRows(result);
         set('ready');

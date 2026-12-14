@@ -127,6 +127,10 @@ export function BattleStatistics({
         game.gameId,
         game.revision,
         game.sourceHash,
+        game.bindingKey,
+        record?.status,
+        record?.officialWinningPlayerIds,
+        record?.result?.winningPlayerIds,
         record?.result?.revision,
         !!mayRead,
         preview,
@@ -268,6 +272,7 @@ export function BattleStatistics({
       <div hidden={!overview} className="bl-course-wrap">
         <LedgerDiplomacy
           key={binding}
+          viewerId={viewerId}
           enabled={diplomacy}
           sample={preview ? diplomacySample : undefined}
           game={game}

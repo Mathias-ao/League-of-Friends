@@ -125,6 +125,7 @@ test('rank retained positive named unit queue rows only', () => {
 import { example as audit } from '../src/data/recordingReviewExamples/ffa';
 import { declarations, readDeclarations } from '../src/domain/ledgerDiplomacy';
 import type { LeagueRepository, GameRecord } from '../src/domain/league';
+import { statisticsBindingKey } from '../src/domain/statistics';
 import { createHash } from 'node:crypto';
 const mapping = Array.from({ length: 8 }, (_, n) => ({ replaySlot: n + 1, playerId: 'p' + (n + 1) }));
 const ffa = {
@@ -134,7 +135,8 @@ const ffa = {
   eligible: true,
   format: 'FFA',
   revision: 2,
-  sourceHash: 'a'.repeat(64),
+  sourceHash: audit.source.replaySha256,
+  bindingKey: statisticsBindingKey({ sourceHash: audit.source.replaySha256, mapping, roster: mapping }),
   durationMs: audit.recordingMatchFacts.game.observedDurationMs,
   players: mapping.map((m) => ({ ...player, playerId: m.playerId, name: m.playerId })),
 };
@@ -150,100 +152,156 @@ test('audited FFA places all 143 orders on their declaring player with no effect
   );
   assert.throws(() => declarations({ ...ffa, durationMs: 60000 }, audit.diplomacyReview, mapping, audit.source));
 });
-test('native declarations verify all fragments and reject remapping, dispute or a damaged digest', async () => {
-  const record = {
-    gameId: 'g',
-    result: { revision: 1 },
-    replay: {
-      statisticsState: 'READY',
-      statisticsId: ffa.sourceHash,
-      statisticsRevision: 2,
-      statisticsDelivery: 'NATIVE_BOUNDED_V1',
-      nativeSocialRecordAvailable: true,
-      nativePlayerMapping: mapping,
-    },
-  } as GameRecord;
-  const bytes = Buffer.from(JSON.stringify(audit.diplomacyReview));
-  const sha = createHash('sha256').update(bytes).digest('hex');
-  const base = {
-    matchId: 'm',
-    gameId: 'g',
-    success: true,
-    state: 'READY',
-    delivery: 'NATIVE_BOUNDED_V1',
-    statisticsId: ffa.sourceHash,
-    reviewRevision: 'c'.repeat(64),
-    artifactSha256: 'b'.repeat(64),
-    version: 'AOF_NATIVE_BATTLE_RECORD_READER_V1',
-  };
-  let fault = '';
-  const repository = {
-    activeNativeBattleRecord: async ({
-      mode,
-      offset = 0,
-      section,
-    }: {
-      mode: string;
-      offset?: number;
-      section?: string;
-    }) => {
-      if (mode === 'overview')
-        return { ...base, mode, source: audit.source, diplomacy: { status: 'REVIEW_AVAILABLE' } };
-      const end = Math.min(bytes.length, offset + 32768);
-      return {
-        ...base,
-        mode,
-        section,
-        offset,
-        totalBytes: bytes.length,
-        chunkBase64: bytes.subarray(offset, end).toString('base64'),
-        contentSha256: fault === 'digest' ? '0'.repeat(64) : sha,
-        reviewRevision: fault === 'remap' ? 'd'.repeat(64) : base.reviewRevision,
-        complete: end === bytes.length,
-        nextOffset: end === bytes.length ? null : end,
-      };
-    },
-  } as unknown as LeagueRepository;
-  const read = (r = record) => readDeclarations(repository, ffa, r, new AbortController().signal);
-  assert.equal((await read()).size, 8);
-  await assert.rejects(read({ ...record, resultDisputeOpen: true }));
-  fault = 'remap';
-  await assert.rejects(read());
-  fault = 'digest';
-  await assert.rejects(read());
-});
-test('legacy FFA uses the supplied canonical player to replay slot mapping', async () => {
-  const record = {
-    gameId: 'g',
-    result: { revision: 1 },
-    replay: {
-      statisticsState: 'READY',
-      statisticsId: ffa.sourceHash,
-      statisticsRevision: 2,
-      statisticsDelivery: 'LEGACY',
-    },
-  } as GameRecord;
-  const repository = {
-    replayStatistics: async () => ({
-      success: true,
-      matchId: 'm',
-      gameId: 'g',
-      statisticsId: ffa.sourceHash,
-      statistics: {
-        matchFacts: {
-          source: audit.source,
-          players: mapping.map((m) => ({ playerId: m.replaySlot, replaySlot: 9 - m.replaySlot })),
+const swapped = mapping.map((m, i) => ({ ...m, playerId: mapping[7 - i].playerId }));
+for (const delivery of ['LEGACY', 'NATIVE_BOUNDED_V1'] as const) {
+  test(
+    delivery + ' binds diplomacy to the displayed result, statistics revision, viewer and mapping',
+    async () => {
+      const native = delivery === 'NATIVE_BOUNDED_V1';
+      const record = {
+        gameId: 'g',
+        status: 'COMPLETED',
+        resultDisputeOpen: false,
+        players: ffa.players,
+        officialWinningPlayerIds: ['p1'],
+        result: { revision: 7, winningPlayerIds: ['p1'] },
+        replay: {
+          statisticsState: 'READY',
+          statisticsId: ffa.sourceHash,
+          statisticsRevision: 2,
+          statisticsDelivery: delivery,
+          nativeSocialRecordAvailable: native,
+          nativePlayerMapping: native ? mapping : null,
         },
-      },
-      diplomacyReview: audit.diplomacyReview,
-      playerMapping: mapping,
-    }),
-  } as unknown as LeagueRepository;
-  const result = await readDeclarations(repository, ffa, record, new AbortController().signal);
-  assert.equal(result.get('p4')![0].start, 33864);
-  assert.match(result.get('p4')![0].detail, /p4 → p8/);
-});
+      } as unknown as GameRecord;
+      let fault = '';
+      const officialOutcome = () => ({
+        qualification: fault === 'unresolved' ? 'UNRESOLVED' : 'OFFICIAL',
+        resultRevision: fault === 'result' ? 8 : 7,
+        winnerPlayerIds: ['p1'],
+      });
+      const controller = new AbortController();
+      const bytes = Buffer.from(JSON.stringify(audit.diplomacyReview));
+      const sha = createHash('sha256').update(bytes).digest('hex');
+      const base = {
+        matchId: 'm',
+        gameId: 'g',
+        success: true,
+        state: 'READY',
+        delivery: 'NATIVE_BOUNDED_V1',
+        statisticsId: ffa.sourceHash,
+        reviewRevision: 'c'.repeat(64),
+        artifactSha256: 'b'.repeat(64),
+        version: 'AOF_NATIVE_BATTLE_RECORD_READER_V1',
+      };
+      let refreshes = 0;
+      const repository = {
+        match: async () => {
+          refreshes++;
+          if (fault === 'abort') controller.abort();
+          return {
+            viewer: { isParticipant: true, playerId: fault === 'viewer' ? 'p2' : 'p1' },
+            match: { matchId: 'm', format: 'FFA', status: 'COMPLETED', scoringRules: { diplomacyEnabled: true } },
+            games: [
+              {
+                ...record,
+                resultDisputeOpen: fault === 'dispute',
+                result: { ...record.result, revision: fault === 'lateResult' ? 8 : 7 },
+                replay: {
+                  ...record.replay,
+                  statisticsRevision: fault === 'statistics' ? 3 : 2,
+                  nativePlayerMapping: fault === 'mapping' ? swapped : record.replay?.nativePlayerMapping,
+                },
+              },
+            ],
+          };
+        },
+        replayStatistics: async () => {
+          if (native) throw new Error('unexpected legacy read');
+          return {
+            success: true,
+            officialOutcome: officialOutcome(),
+            matchId: 'm',
+            gameId: 'g',
+            statisticsId: ffa.sourceHash,
+            statistics: {
+              matchFacts: {
+                source: audit.source,
+                players: mapping.map((m) => ({ playerId: m.replaySlot, replaySlot: 9 - m.replaySlot })),
+              },
+            },
+            diplomacyReview: audit.diplomacyReview,
+            playerMapping: fault === 'mapping' ? swapped : mapping,
+          };
+        },
 
+        activeNativeBattleRecord: async ({
+          mode,
+          offset = 0,
+          section,
+        }: {
+          mode: string;
+          offset?: number;
+          section?: string;
+        }) => {
+          if (mode === 'overview')
+            return {
+              ...base,
+              mode,
+              officialOutcome: officialOutcome(),
+              source: audit.source,
+              diplomacy: { status: 'REVIEW_AVAILABLE' },
+            };
+          const end = Math.min(bytes.length, offset + 32768);
+          return {
+            ...base,
+            mode,
+            section,
+            offset,
+            totalBytes: bytes.length,
+            chunkBase64: bytes.subarray(offset, end).toString('base64'),
+            contentSha256: fault === 'digest' ? '0'.repeat(64) : sha,
+            reviewRevision: fault === 'remap' ? 'd'.repeat(64) : base.reviewRevision,
+            complete: end === bytes.length,
+            nextOffset: end === bytes.length ? null : end,
+          };
+        },
+      } as unknown as LeagueRepository;
+
+      const read = (r = record, g = ffa) => readDeclarations(repository, g, r, controller.signal, 'p1');
+      const result = await read();
+      assert.equal(result.size, 8);
+      assert.equal(refreshes, 1);
+      if (!native) {
+        assert.equal(result.get('p4')![0].start, 33864);
+        assert.match(result.get('p4')![0].detail, /p4 → p8/);
+      }
+      await assert.rejects(read({ ...record, resultDisputeOpen: true }));
+      await assert.rejects(read(record, { ...ffa, bindingKey: '' }));
+      await assert.rejects(
+        read(record, {
+          ...ffa,
+          bindingKey: statisticsBindingKey({ sourceHash: ffa.sourceHash, mapping: swapped, roster: mapping }),
+        }),
+      );
+      fault = 'result';
+      await assert.rejects(read(), /Unverified declaration history/);
+      assert.equal(refreshes, 1, 'reject the changed official reply before refreshing');
+      for (fault of [
+        'unresolved',
+        'statistics',
+        'mapping',
+        'lateResult',
+        'dispute',
+        'viewer',
+        ...(native ? ['remap', 'digest'] : []),
+        'abort',
+      ]) {
+        await assert.rejects(read(), /Unverified declaration history/, fault);
+      }
+    },
+  );
+}
 test('crowns follow recorded direction, ties and valid game time across the roster', () => {
   const g = {
     ...game,
