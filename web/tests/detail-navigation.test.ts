@@ -117,6 +117,21 @@ test('in-flight coalescing is bounded, has no completed authority cache, and cle
  void d;
 });
 
+test('a sealed Imperial Verdict is never read, and is read once it unseals while open',async()=>{
+ const ui=await navigationFixture({app:false});try{
+  const future={...ui.event,event:{...ui.event.event,status:'PUBLISHED',startsAt:new Date(Date.now()+86400000).toISOString()}};
+  await ui.complete('essential',future);
+  await ui.click(verdictTab);
+  assert.ok(document.querySelector('.verdict-sealed'));
+  assert.equal(ui.calls.filter(c=>c.kind==='roundoff').length,0,'no Roundoff read behind the seal');
+  await act(async()=>window.dispatchEvent(new window.Event('focus')));
+  await ui.complete('essential',started(ui.event),1);
+  assert.equal(document.querySelector('.verdict-sealed'),null);
+  assert.equal(ui.calls.filter(c=>c.kind==='roundoff').length,1,'unsealing while open requests the Verdict');
+  assert.match(ui.body(),/Loading the imperial verdict/);
+ }finally{await ui.close();}
+});
+
 test('repeated same-Event selection coalesces in flight; correction drops old Roundoff before the next read',async()=>{
  const ui=await navigationFixture({app:false});try{
   await ui.select('event',ui.eventId);assert.equal(ui.calls.filter(c=>c.kind==='essential').length,1);
@@ -282,14 +297,14 @@ test('same Battle preserves selected Game through correction and failed-read Ret
 test('same Event retains Roundoff through correction and Retry, with a fresh section; new Event resets choice',async()=>{
  const ui=await navigationFixture({app:false});try{
   await ui.complete('essential',started(ui.event));await ui.click(verdictTab);
-  await ui.change(s=>({...s,matches:s.matches.map(m=>({...m,result:{revision:2,winningPlayerIds:[]}}))}));
+  await ui.change(s=>({...s,events:s.events.map(e=>({...e,startsAt:'2026-01-01T17:00:00Z'})),matches:s.matches.map(m=>({...m,result:{revision:2,winningPlayerIds:[]}}))}));
   assert.ok(!document.querySelector('.event-details'));
   await ui.complete('essential',started(ui.event),1);
   assert.equal(document.querySelector('[role="tab"][aria-selected="true"]')!.textContent,'Imperial Verdict');
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:111,points:[]}});
   assert.match(ui.body(),/Loading the imperial verdict/,'old section cannot complete this generation');
   await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:222,points:[]}},1);
-  await ui.change(s=>({...s,matches:s.matches.map(m=>({...m,result:{revision:3,winningPlayerIds:[]}}))}));
+  await ui.change(s=>({...s,events:s.events.map(e=>({...e,startsAt:'2026-01-01T17:00:00Z'})),matches:s.matches.map(m=>({...m,result:{revision:3,winningPlayerIds:[]}}))}));
   await ui.fail('essential',Error('Controlled retry'),2);
   const retry=[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry event participation and battles')!;
   await act(async()=>retry.click());await ui.complete('essential',started(ui.event),3);

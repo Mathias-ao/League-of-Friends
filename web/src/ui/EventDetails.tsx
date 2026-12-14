@@ -24,6 +24,11 @@ const phaseOrder:Phase[]=['registration','warmup','checkin','underway','conclude
 const tabPhases:Record<EventTab,Phase[]>={briefing:['registration'],battles:['warmup'],main:['checkin','underway'],scouts:[],roundoff:['concluded']};
 const tabLabels:Record<EventTab,string>={briefing:'Call to Arms',battles:'Warmup',main:'The Reckoning',scouts:'Scouts’ Report',roundoff:'Imperial Verdict'};
 const stateWords:Record<TabState,string>={upcoming:'upcoming',available:'available',active:'current phase',complete:'completed',locked:'sealed'};
+/** The Imperial Verdict is sealed until the Event officially starts (or completes). */
+export function verdictIsSealed(event:Pick<EventDetail['event'],'status'|'startsAt'>,now=Date.now()){
+  const start=event.startsAt&&Number.isFinite(Date.parse(event.startsAt))?Date.parse(event.startsAt):Infinity;
+  return event.status!=='COMPLETED'&&start>now;
+}
 export function hasAvailableRoundoff(data:EventDetail){
   const revision=data.roundoff?.revision;
   const expected=data.event.resultsRelease?.revision;
@@ -91,7 +96,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
     if(await act(()=>new LeagueService(repository).rsvp(fresh,event.id,value),'Your event response has been saved.')){
       onUpdated();
       // Late registration during the Warmup leads straight to the Round Table.
-      if(value==='YES'&&phase==='warmup'&&tab==='briefing')chooseTab('battles');
+      if(value==='YES'&&phase==='warmup')chooseTab('battles');
     }
   };
   const checkIn=async()=>{if(await act(()=>repository.checkIn(event.id),'You are checked in.')){onUpdated();chooseTab('main');}};
@@ -108,7 +113,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
   // Presentation of the existing schedule and Battle states only; participation
   // authority stays with canRsvp/canCheckIn and the server actions.
   const at=(value:string|null|undefined)=>value&&Number.isFinite(Date.parse(value))?Date.parse(value):null;
-  const started=eventComplete||(at(data.event.startsAt)??Infinity)<=now;
+  const started=!verdictIsSealed(data.event,now);
   const open=!suspended&&['PUBLISHED','ACTIVE'].includes(data.event.status);
   const phase:Phase|null=eventComplete?'concluded':!open?null:started||mains.some(current)?'underway':
     (at(data.event.checkInOpensAt)??Infinity)<=now&&!checkInClosed?'checkin':
@@ -123,7 +128,10 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
     const reached=phase?phaseOrder.indexOf(phase):-1;
     return tabPhases[id].every(p=>phaseOrder.indexOf(p)<reached)?'complete':id==='briefing'?'available':'upcoming';
   };
-  const chooseTab=(next:EventTab)=>{setTab(next);props.onSelectTab?.(next);if(next==='roundoff'&&!verdictSealed)props.roundoffState?.request?.();};
+  const chooseTab=(next:EventTab)=>{setTab(next);props.onSelectTab?.(next);};
+  // Unsealing while the Verdict tab is open requests it then, never earlier.
+  const requestRoundoff=props.roundoffState?.request;
+  useEffect(()=>{if(tab==='roundoff'&&!verdictSealed)requestRoundoff?.();},[tab,verdictSealed]);// eslint-disable-line react-hooks/exhaustive-deps
   const lateRegistration=!inactive&&!registered&&!waiting&&event.canRsvp(now);
   type NextStep={label:string;icon:'banner'|'table'|'steel'|'verdict';run:()=>void;acting:boolean};
   const nextStep:NextStep|null=lateRegistration?(tab!=='briefing'?{label:snapshot.enteredSeason?'Raise Banner':'Enter season first',icon:'banner',run:()=>void respond('YES'),acting:true}:null):
