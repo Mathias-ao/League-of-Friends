@@ -48,13 +48,39 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   assert.equal(document.querySelectorAll('.podium .lucide-crown').length,0,'provisional leaders have no crowns');
   assert.equal(document.querySelector('.event-points tr.is-yours td:last-child')?.textContent,'11');
   await click('.battle-overlay header button');
-  assert.equal(document.querySelectorAll('.medals button').length,5);
+  assert.equal(document.querySelectorAll('.medals .medal-action').length,5);
   assert.equal(document.querySelectorAll('.medals .event-accomplishment-emblem').length,5);
   const ranks=released.roundoff!.showcase!.map(item=>item.rank);assert.deepEqual(ranks,[...ranks].sort((a,b)=>a-b));
   assert.equal(document.querySelector('.medals .event-accomplishment-emblem')?.getAttribute('data-emblem'),'crown');
   const first=released.roundoff!.showcase![0];
   assert.ok(!document.querySelector('.medals')!.textContent!.includes(first.detail));
-  await click('.medals button');
+  const medal=document.querySelector<HTMLButtonElement>('.medal-action')!;
+  const fifth=document.querySelectorAll<HTMLButtonElement>('.medal-action')[4];
+  const boundary=(target:HTMLElement,type:string,relatedTarget:HTMLElement|null)=>{
+    const event=new dom.window.MouseEvent(type,{bubbles:true,relatedTarget});
+    if(type.startsWith('pointer'))Object.defineProperty(event,'pointerType',{value:'mouse'});
+    target.dispatchEvent(event);
+  };
+  await act(async()=>boundary(fifth,'pointerover',null));
+  assert.ok(document.querySelector('[role=tooltip]')!.textContent!.includes(released.roundoff!.showcase![4].detail));
+  // A direct sweep delivers pointer transitions before compatibility mouse events.
+  await act(async()=>{
+    boundary(fifth,'pointerout',medal);
+    boundary(medal,'pointerover',fifth);
+    boundary(fifth,'mouseout',medal);
+    boundary(medal,'mouseover',fifth);
+  });
+  assert.ok(document.querySelector('[role=tooltip]')?.textContent?.includes(first.detail),
+    'moving straight from medal five to medal one keeps the new evidence visible');
+  assert.equal(visited.length,0);
+  await act(async()=>{document.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));});
+  assert.equal(document.querySelector('[role=tooltip]'),null);
+  await act(async()=>medal.focus());
+  assert.ok(document.getElementById(medal.getAttribute('aria-describedby')!)!.textContent!.includes(first.value));
+  await click('.medal-action');
+  assert.equal(visited.pop(),'E001-design-W1');
+  assert.equal(document.querySelector('.medal-evidence'),null);
+  await click('.medal-info');
   assert.ok(document.querySelector('.medal-evidence')!.textContent!.includes(first.value));
   assert.ok(document.querySelector('.medal-evidence')!.textContent!.includes(first.detail));
   await click('.medal-evidence button');assert.equal(visited.pop(),'E001-design-W1');
