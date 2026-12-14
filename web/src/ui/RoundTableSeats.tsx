@@ -1,11 +1,11 @@
+import {bannerIndex} from '../domain/bannerColour';
 import {useEffect,useId,useRef,type ReactNode} from 'react';
 import {Shield,Swords,X} from 'lucide-react';
 import {Avatar} from './Primitives';
 import {Player,type MatchRecord,type PlayerRecord} from '../domain/league';
 
 export function RoundTableBanner({player}:{player:PlayerRecord}){
-  let color=0;
-  for(const character of player.playerId)color=(color+character.charCodeAt(0))%4;
+  const color=bannerIndex(player.playerId);
   return <span className="round-table-banner" data-color={color} aria-hidden="true">
     <Shield size={42} strokeWidth={1.2}/><Avatar player={player}/>
   </span>;

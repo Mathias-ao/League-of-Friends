@@ -1,3 +1,5 @@
+import { TradeLine, bannerStyle } from './BattleLedgerMuster';
+import { numerals, battleGroups, totals, type Total } from '../domain/battleLedger';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Miniature } from './BattleLedgerArt';
 import { formatTime as clock, type GameStatistics, type PlayerMeasurement } from '../domain/statistics';
@@ -14,7 +16,23 @@ import {
 } from '../domain/battleLedger';
 
 const span = (m: Mark) => clock(m.start) + (m.end > m.start ? ' – ' + clock(m.end) : '');
-export function BattleLedgerCourse({ game, players }: { game: GameStatistics; players: PlayerMeasurement[] }) {
+export function BattleLedgerCourse({
+  game,
+  players,
+  grouped,
+  ffa,
+  diplomacy,
+  visible,
+  declarations,
+}: {
+  game: GameStatistics;
+  players: PlayerMeasurement[];
+  grouped: boolean;
+  ffa: boolean;
+  diplomacy: boolean;
+  visible: boolean;
+  declarations?: import('../domain/ledgerDiplomacy').Declarations;
+}) {
   const duration = game.durationMs;
   const ids = JSON.stringify(players.map((p) => p.playerId));
   const suggested = useMemo(() => preferredPlot(game, players), [game, ids]);
@@ -29,8 +47,10 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
   const [start, setStart] = useState(0);
   const [selected, select] = useState<Mark>(),
     [card, show] = useState<Mark[]>();
-  const [pickedPlot, change] = useState<Plot>();
-  const plot = pickedPlot ?? suggested;
+  const [pickedPlot, change] = useState<Plot | Total>();
+  const choice = pickedPlot ?? suggested;
+  const whole = choice in totals;
+  const plot = whole ? suggested : (choice as Plot);
   const frame = useRef<HTMLDivElement>(null),
     [width, resize] = useState(700);
   useEffect(() => {
@@ -38,7 +58,7 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
     const observer = new ResizeObserver(([entry]) => resize(entry.contentRect.width));
     observer.observe(frame.current);
     return () => observer.disconnect();
-  }, []);
+  }, [visible]);
   const tracks = useMemo(
     () => players.map((p) => ({ p, marks: milestones(game, p), points: series(game, p, plot) })),
     [game, ids, plot],
@@ -47,17 +67,33 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
     show(undefined);
     select(undefined);
   }, [ids]);
+  const lanes = useMemo(
+    () =>
+      battleGroups(players, grouped).map(({ team, members }) => {
+        const relevant = tracks
+          .filter((t) => members.includes(t.p))
+          .flatMap((t) => t.marks.filter((m) => !(grouped || ffa) || m.lane === 'Warfare'));
+        if (diplomacy && declarations)
+          for (const p of members) relevant.push(...(declarations.get(p.playerId) ?? []));
+        const marks = [...new Map(relevant.map((m) => [JSON.stringify(m), m] as const)).values()].sort(
+          (a, b) => a.start - b.start,
+        );
+        return { team, members, marks };
+      }),
+    [grouped, ffa, tracks, diplomacy, declarations],
+  );
   const all = useMemo(
     () =>
-      [...new Map(tracks.flatMap((t) => t.marks.map((m) => [JSON.stringify(m), m] as const))).values()].sort(
+      [...new Map(lanes.flatMap((t) => t.marks.map((m) => [JSON.stringify(m), m] as const))).values()].sort(
         (a, b) => a.start - b.start,
       ),
-    [tracks],
+    [lanes],
   );
   const active = useMemo(
     () => selected && all.find((m) => JSON.stringify(m) === JSON.stringify(selected)),
     [all, selected],
   );
+  if (!visible) return null;
   if (!Number.isFinite(duration) || duration <= 0) return <p>Game clock unavailable.</p>;
   const windowMs = duration / zoom,
     end = start + windowMs,
@@ -113,7 +149,7 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
         </div>
       </div>
       <div
-        className="bl-frame"
+        className={'bl-frame' + (whole || players.length > 2 ? ' bl-with-bars' : '')}
         ref={frame}
         style={{ backgroundSize: 100 / ticks + '% 100%' }}
         onPointerMove={(e) => {
@@ -133,61 +169,81 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
         }}
       >
         {axis}
-        {tracks.map(({ p, marks }, i) => (
-          <div className={'bl-track bl-p' + i} key={p.playerId}>
-            <strong title={p.name}>{p.name}</strong>
-            <div className="bl-ages">
-              {progression(p, duration).map((age) => {
-                const label =
-                  age.name + ' · ≈ ' + clock(age.start) + (age.uncertain ? ' · next age unavailable' : '');
-                const w = x(Math.min(end, age.end)) - x(Math.max(start, age.start));
-                return (
-                  w > 0 && (
-                    <button
-                      key={age.name}
-                      className={age.uncertain ? 'bl-unknown' : ''}
-                      title={label}
-                      aria-label={label}
-                      onClick={(e) => {
-                        focus(age.start);
-                        select(undefined);
-                        reveal(
-                          [
-                            {
-                              start: age.start,
-                              end: age.start,
-                              title: age.name + ' Age',
-                              detail:
-                                p.name +
-                                ' · ' +
-                                (age.start ? 'Estimated advancement' : 'Inferred starting age') +
-                                (age.uncertain ? ' · Next advancement unknown' : ''),
-                              kind: 'age',
-                              lane: 'Economy',
-                            },
-                          ],
-                          e.currentTarget,
-                        );
-                      }}
-                      onMouseLeave={() => show(undefined)}
-                      onBlur={() => show(undefined)}
-                      style={{ left: pos(Math.max(start, age.start)), width: w + '%' }}
-                    >
-                      {w * width > 3050 && <Miniature kind={age.name} />}
-                      {w * width > 9350 ? age.name : w * width > 3050 ? '' : age.name[0]}
-                      {w * width > 15700 && age.start > 0 ? ' ≈ ' + clock(age.start) : ''}
-                      {age.uncertain ? ' ?' : ''}
-                    </button>
-                  )
-                );
-              })}
-              {!progression(p, duration).length && 'Age progression unavailable'}
-            </div>
-            {(['Economy', 'Military', 'Warfare'] as const).map((lane) => {
+        {lanes.map(({ team, members, marks }) => (
+          <div
+            className={'bl-track ' + (grouped || ffa ? 'bl-stacked' : '')}
+            key={members[0].playerId}
+            style={bannerStyle(members[0])}
+          >
+            {grouped && <div className="bl-team-name">{team == null ? 'Unassigned' : 'Team ' + team}</div>}
+            {members.map((p) => (
+              <div key={p.playerId} className="bl-age-player" style={bannerStyle(p)}>
+                <strong title={p.name}>{p.name}</strong>
+                <div className="bl-ages">
+                  {progression(p, duration).map((age) => {
+                    const label =
+                      numerals[age.name] +
+                      ' · ' +
+                      age.name +
+                      ' · ≈ ' +
+                      clock(age.start) +
+                      (age.uncertain ? ' · next age unavailable' : '');
+                    const w = x(Math.min(end, age.end)) - x(Math.max(start, age.start));
+                    return (
+                      w > 0 && (
+                        <button
+                          key={age.name}
+                          className={age.uncertain ? 'bl-unknown' : ''}
+                          title={label}
+                          aria-label={label}
+                          onClick={(e) => {
+                            focus(age.start);
+                            select(undefined);
+                            reveal(
+                              [
+                                {
+                                  start: age.start,
+                                  end: age.start,
+                                  title: age.name + ' Age',
+                                  detail:
+                                    p.name +
+                                    ' · ' +
+                                    (age.start ? 'Estimated advancement' : 'Inferred starting age') +
+                                    (age.uncertain ? ' · Next advancement unknown' : ''),
+                                  kind: 'age',
+                                  lane: 'Economy',
+                                },
+                              ],
+                              e.currentTarget,
+                            );
+                          }}
+                          onMouseLeave={() => show(undefined)}
+                          onBlur={() => show(undefined)}
+                          style={{ left: pos(Math.max(start, age.start)), width: w + '%' }}
+                        >
+                          <span className="bl-roman">{numerals[age.name]}</span>
+                          {w * width > 14200 ? age.name : ''}
+                          {w * width > 8700 && age.start > 0 ? ' ≈ ' + clock(age.start) : ''}
+                          {age.uncertain ? ' ?' : ''}
+                        </button>
+                      )
+                    );
+                  })}
+                  {!progression(p, duration).length && 'Age progression unavailable'}
+                </div>
+              </div>
+            ))}
+            {(grouped || ffa
+              ? diplomacy && declarations
+                ? ['Warfare', 'Diplomacy']
+                : ['Warfare']
+              : ['Economy', 'Military', 'Warfare']
+            ).map((lane) => {
               const row = marks.filter((m) => m.lane === lane && m.start <= end && m.end >= start);
               return (
                 <div key={lane} className="bl-row">
                   <small>{lane}</small>
+                  {!row.length && <span className="bl-empty-lane">—</span>}
                   {row.map(
                     (m, j) =>
                       m.end > m.start && (
@@ -220,7 +276,13 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
                           reveal([next], e.currentTarget);
                         }}
                       >
-                        <Miniature kind={m.kind} />
+                        {m.lane === 'Diplomacy' ? (
+                          <span className="bl-order">
+                            {m.kind === 'ALLY' ? 'A' : m.kind === 'ENEMY' ? 'E' : m.kind === 'NEUTRAL' ? 'N' : '?'}
+                          </span>
+                        ) : (
+                          <Miniature kind={m.kind} />
+                        )}
                         {group.length > 1 && <sup>{group.length}</sup>}
                       </button>
                     );
@@ -228,15 +290,22 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
                 </div>
               );
             })}
+            {grouped && team != null && <TradeLine members={members} />}
+            {diplomacy && !declarations && (
+              <div className="bl-trade">
+                <small>Diplomacy</small>
+                <span>—</span>
+              </div>
+            )}
           </div>
         ))}
         <div className="bl-graphhead">
           <span className="bl-graph-title">Compare</span>
           <select
             aria-label="Compare measurement"
-            value={plot}
+            value={choice}
             onChange={(e) => {
-              change(e.target.value as Plot);
+              change(e.target.value as Plot | Total);
               setHover(undefined);
             }}
           >
@@ -245,89 +314,105 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
                 {label}
               </option>
             ))}
+            <optgroup label="Game totals">
+              {Object.entries(totals).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label} · full Game
+                </option>
+              ))}
+            </optgroup>
           </select>
-          {tracks.map(({ p, points }, i) => {
-            const point = step
-              ? points.filter((q) => q.t <= cursor).at(-1)
-              : points
-                  .filter((q) => Math.abs(q.t - cursor) < windowMs * Math.max(0.015, 10 / width))
-                  .sort((a, b) => Math.abs(a.t - cursor) - Math.abs(b.t - cursor))[0];
-            return (
-              <span key={p.playerId} className={'bl-p' + i}>
-                {p.name}{' '}
-                <b>
-                  {point && (!step || cursor <= points.at(-1)!.t)
-                    ? point.v + (step ? '' : ' @ ' + clock(point.t))
-                    : '—'}
-                </b>
-              </span>
-            );
-          })}
+          {!whole &&
+            players.length <= 2 &&
+            tracks.map(({ p, points }, i) => {
+              const point = step
+                ? points.filter((q) => q.t <= cursor).at(-1)
+                : points
+                    .filter((q) => Math.abs(q.t - cursor) < windowMs * Math.max(0.015, 10 / width))
+                    .sort((a, b) => Math.abs(a.t - cursor) - Math.abs(b.t - cursor))[0];
+              return (
+                <span key={p.playerId} className={'bl-p' + i} style={bannerStyle(p)}>
+                  {p.name}{' '}
+                  <b>
+                    {point && (!step || cursor <= points.at(-1)!.t)
+                      ? point.v + (step ? '' : ' @ ' + clock(point.t))
+                      : '—'}
+                  </b>
+                </span>
+              );
+            })}
         </div>
-        <div className="bl-chart">
-          <small>{scale}</small>
-          <small style={{ top: 'auto', bottom: 0 }}>{floor}</small>
-          {tracks.every((t) => !t.points.length) && <span>Measurement unavailable</span>}
-          {!step &&
-            values.length > 0 &&
-            tracks.every((t) => !t.points.some((q) => q.t >= start && q.t <= end)) && (
-              <span>No checkpoints in view</span>
-            )}
-          {tracks.map(({ points, p }, i) => (
-            <svg
-              key={p.playerId}
-              className={'bl-p' + i}
-              viewBox="0 0 1000 100"
-              preserveAspectRatio="none"
-              aria-label={
-                p.name +
-                ' ' +
-                plots[plot][0] +
-                (!step ? ' ' + points.map((q) => clock(q.t) + ' · ' + q.v).join(', ') : '')
-              }
-            >
-              {step && points.length > 0 && (
-                <path
-                  d={
-                    'M' +
-                    x(0) * 10 +
-                    ' 100' +
-                    points.map((q) => ' H' + x(q.t) * 10 + ' V' + (100 - (100 * q.v) / scale)).join('')
-                  }
-                  strokeDasharray={i ? '6 4' : undefined}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  vectorEffect="non-scaling-stroke"
-                />
-              )}
+        {whole || players.length > 2 ? (
+          <RosterBars tracks={tracks} mode={choice} cursor={cursor} windowMs={windowMs} width={width} />
+        ) : (
+          <>
+            <div className="bl-chart">
+              <small>{scale}</small>
+              <small style={{ top: 'auto', bottom: 0 }}>{floor}</small>
+              {tracks.every((t) => !t.points.length) && <span>Measurement unavailable</span>}
               {!step &&
-                points
-                  .filter((q) => q.t >= start && q.t <= end)
-                  .map((q) => (
-                    <rect
-                      key={q.t}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setHover(undefined);
-                        setTime(q.t);
-                        select(undefined);
-                      }}
-                      x={Math.min(963, Math.max(0, x(q.t) * 10 - 18.5)) + (i ? 19 : 0)}
-                      y={Math.min(y(0), y(q.v), 99)}
-                      width="18"
-                      height={Math.max(1, Math.abs(y(q.v) - y(0)))}
-                      fill="currentColor"
-                    >
-                      <title>
-                        {clock(q.t)} · {q.v}
-                      </title>
-                    </rect>
-                  ))}
-            </svg>
-          ))}
-        </div>
-        {axis}
+                values.length > 0 &&
+                tracks.every((t) => !t.points.some((q) => q.t >= start && q.t <= end)) && (
+                  <span>No checkpoints in view</span>
+                )}
+              {tracks.map(({ points, p }, i) => (
+                <svg
+                  key={p.playerId}
+                  className={'bl-p' + i}
+                  style={bannerStyle(p)}
+                  viewBox="0 0 1000 100"
+                  preserveAspectRatio="none"
+                  aria-label={
+                    p.name +
+                    ' ' +
+                    plots[plot][0] +
+                    (!step ? ' ' + points.map((q) => clock(q.t) + ' · ' + q.v).join(', ') : '')
+                  }
+                >
+                  {step && points.length > 0 && (
+                    <path
+                      d={
+                        'M' +
+                        x(0) * 10 +
+                        ' 100' +
+                        points.map((q) => ' H' + x(q.t) * 10 + ' V' + (100 - (100 * q.v) / scale)).join('')
+                      }
+                      strokeDasharray={i ? '6 4' : undefined}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )}
+                  {!step &&
+                    points
+                      .filter((q) => q.t >= start && q.t <= end)
+                      .map((q) => (
+                        <rect
+                          key={q.t}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setHover(undefined);
+                            setTime(q.t);
+                            select(undefined);
+                          }}
+                          x={Math.min(963, Math.max(0, x(q.t) * 10 - 18.5)) + (i ? 19 : 0)}
+                          y={Math.min(y(0), y(q.v), 99)}
+                          width="18"
+                          height={Math.max(1, Math.abs(y(q.v) - y(0)))}
+                          fill="currentColor"
+                        >
+                          <title>
+                            {clock(q.t)} · {q.v}
+                          </title>
+                        </rect>
+                      ))}
+                </svg>
+              ))}
+            </div>
+            {axis}
+          </>
+        )}
         {active && active.end > active.start && active.end >= start && active.start <= end && (
           <div
             className="bl-interval"
@@ -391,13 +476,13 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
         />
       </div>
       <p>
-        {plots[plot][1]} {game.evidenceTruncated && ' · First 600 episodes only'}
+        {whole ? 'Full Game totals · independent of the selected time' : plots[plot][1]}{' '}
+        {game.evidenceTruncated && ' · First 600 episodes only'}
       </p>
       <div className="bl-key">
+        {diplomacy && declarations && <span>A · Ally　E · Enemy　N · Neutral</span>}
         {Object.entries({
-          tech: 'Research',
-          tc: 'Placement',
-          unit: 'Queue',
+          ...(!grouped && !ffa ? { tech: 'Research', tc: 'Placement', unit: 'Queue' } : {}),
           raid: 'Raid',
           skirmish: 'Skirmish',
           greatBattle: 'Great Battle',
@@ -448,5 +533,51 @@ export function BattleLedgerCourse({ game, players }: { game: GameStatistics; pl
         </div>
       )}
     </section>
+  );
+}
+function RosterBars({
+  tracks,
+  mode,
+  cursor,
+  windowMs,
+  width,
+}: {
+  tracks: { p: PlayerMeasurement; points: { t: number; v: number }[] }[];
+  mode: Total | Plot;
+  cursor: number;
+  windowMs: number;
+  width: number;
+}) {
+  const rows = tracks.map(({ p, points }) => {
+    const point =
+      mode === 'villagers'
+        ? points.find((q) => Math.abs(q.t - cursor) < windowMs * Math.max(0.015, 10 / width))
+        : cursor <= (points.at(-1)?.t ?? -1)
+          ? points.filter((q) => q.t <= cursor).at(-1)
+          : undefined;
+    const raw = mode in totals ? p.values[mode] : point?.v;
+    return {
+      p,
+      value: raw != null && Number.isFinite(raw) ? raw : null,
+      stamp: mode === 'villagers' && point ? ' @ ' + clock(point.t) : '',
+    };
+  });
+  const max = Math.max(1, ...rows.map((r) => r.value ?? 0));
+  return (
+    <div className="bl-bars" onPointerMove={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+      <b>{mode in totals ? 'Full Game' : clock(cursor)}</b>
+      {rows.map(({ p, value, stamp }) => (
+        <div key={p.playerId} style={bannerStyle(p)}>
+          <span>{p.name}</span>
+          <div>
+            <i style={{ width: Math.max(0, ((value ?? 0) / max) * 100) + '%' }} />
+          </div>
+          <b>
+            {value ?? '—'}
+            {stamp}
+          </b>
+        </div>
+      ))}
+    </div>
   );
 }

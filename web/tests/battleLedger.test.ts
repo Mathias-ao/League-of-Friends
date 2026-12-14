@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   preferredPlot,
+  battleGroups,
+  teamTrade,
+  topQueues,
   initialTime,
   rosterGroups,
   series,
@@ -14,9 +17,9 @@ const player = {
   playerId: 'a',
   name: 'A',
   values: {
-    army10: 0,
-    army15: null,
-    army20: 55,
+    villagers10: 0,
+    villagers15: null,
+    villagers20: 55,
     feudal: 520000,
     castle: null,
     imperial: null,
@@ -27,8 +30,8 @@ const player = {
 } as unknown as PlayerMeasurement;
 const game = { durationMs: 1100000, players: [player], episodes: [] } as unknown as GameStatistics;
 test('queue checkpoints preserve zero and omit absent and future samples', () => {
-  assert.deepEqual(series(game, player, 'army'), [{ t: 600000, v: 0 }]);
-  assert.deepEqual(series(game, player, 'villagers'), []);
+  assert.deepEqual(series(game, player, 'villagers'), [{ t: 600000, v: 0 }]);
+  assert.deepEqual(series({ ...game, durationMs: 599999 }, player, 'villagers'), []);
   assert.deepEqual(series(game, player, 'raids'), []);
 });
 test('unavailable progression is not a full Dark Age and unknown continuation is marked', () => {
@@ -85,7 +88,7 @@ test('team lists preserve all eight identities without inferring alliances for F
   }
 });
 test('initial graph prefers a common queue checkpoint over identical engagement histories', () => {
-  const b = { ...player, playerId: 'b', values: { army10: 21, army15: 40 } };
+  const b = { ...player, playerId: 'b', values: { villagers10: 21, villagers15: 40 } };
   const g = {
     ...game,
     episodes: [
@@ -100,8 +103,8 @@ test('initial graph prefers a common queue checkpoint over identical engagement 
       },
     ],
   };
-  assert.equal(preferredPlot(g, [player, b]), 'army');
-  assert.equal(initialTime(g, [player, b], 'army'), 600000);
+  assert.equal(preferredPlot(g, [player, b]), 'villagers');
+  assert.equal(initialTime(g, [player, b], 'villagers'), 600000);
   assert.equal(
     preferredPlot(
       { ...g, episodes: [...g.episodes, { ...g.episodes[0], id: 'two', actors: ['a'], atMs: 300, endMs: 340 }] },
@@ -122,4 +125,163 @@ test('Great Battle retains its timestamp and a single selectable cluster through
   assert.equal(groups[0][0].start, 80);
   assert.equal(cluster(marks, 10).length, 3);
   assert.equal(cluster(marks, 10, 100).length, 1);
+});
+test('FFA remains individual while four teams each get one shared track', () => {
+  const players = Array.from({ length: 8 }, (_, i) => ({ ...player, team: (i % 4) + 1, playerId: String(i) }));
+  assert.deepEqual(
+    battleGroups(players, true).map((g) => g.members.map((p) => p.playerId)),
+    [
+      ['0', '4'],
+      ['1', '5'],
+      ['2', '6'],
+      ['3', '7'],
+    ],
+  );
+  assert.equal(
+    battleGroups(
+      players.map((p) => ({ ...p, team: null })),
+      true,
+    ).length,
+    8,
+  );
+  assert.equal(battleGroups(players, false).length, 8);
+});
+test('trade totals require evidence for every member, including zero', () => {
+  const p = { ...player, values: { marketSales: 0 } };
+  assert.equal(teamTrade([p, player], 'marketSales'), null);
+  assert.equal(teamTrade([p, { ...player, values: { marketSales: 4 } }], 'marketSales'), 4);
+});
+test('rank retained positive named unit queue rows only', () => {
+  const details = ['Scout', 'Archer', 'Knight', 'Unit unknown', 'Pikeman'].map((label, i) => ({
+    label,
+    category: 'Military' as const,
+    atMs: null,
+    value: i + 1 + ' queue requests',
+  }));
+  assert.deepEqual(
+    topQueues({ ...player, details }).map((d) => d.name),
+    ['Pikeman', 'Knight', 'Archer'],
+  );
+  assert.deepEqual(topQueues(player), []);
+});
+import { example as audit } from '../src/data/recordingReviewExamples/ffa';
+import { declarations, readDeclarations } from '../src/domain/ledgerDiplomacy';
+import type { LeagueRepository, GameRecord } from '../src/domain/league';
+import { createHash } from 'node:crypto';
+const mapping = Array.from({ length: 8 }, (_, n) => ({ replaySlot: n + 1, playerId: 'p' + (n + 1) }));
+const ffa = {
+  ...game,
+  gameId: 'g',
+  matchId: 'm',
+  eligible: true,
+  format: 'FFA',
+  revision: 2,
+  sourceHash: 'a'.repeat(64),
+  durationMs: audit.recordingMatchFacts.game.observedDurationMs,
+  players: mapping.map((m) => ({ ...player, playerId: m.playerId, name: m.playerId })),
+};
+test('audited FFA places all 143 orders on their declaring player with no effective stance claim', () => {
+  const rows = declarations(ffa, audit.diplomacyReview, mapping, audit.source);
+  assert.equal([...rows.values()].flat().length, 143);
+  assert.equal(rows.get('p5')![0].start, 33864);
+  assert.equal(rows.get('p5')![0].title, 'Ally declaration');
+  assert.match(rows.get('p5')![0].detail, /p5 → p1/);
+  assert.throws(() => declarations(ffa, audit.diplomacyReview, mapping.slice(1), audit.source));
+  assert.throws(() =>
+    declarations(ffa, audit.diplomacyReview, mapping, { ...audit.source, replaySha256: '0'.repeat(64) }),
+  );
+  assert.throws(() => declarations({ ...ffa, durationMs: 60000 }, audit.diplomacyReview, mapping, audit.source));
+});
+test('native declarations verify all fragments and reject remapping, dispute or a damaged digest', async () => {
+  const record = {
+    gameId: 'g',
+    result: { revision: 1 },
+    replay: {
+      statisticsState: 'READY',
+      statisticsId: ffa.sourceHash,
+      statisticsRevision: 2,
+      statisticsDelivery: 'NATIVE_BOUNDED_V1',
+      nativeSocialRecordAvailable: true,
+      nativePlayerMapping: mapping,
+    },
+  } as GameRecord;
+  const bytes = Buffer.from(JSON.stringify(audit.diplomacyReview));
+  const sha = createHash('sha256').update(bytes).digest('hex');
+  const base = {
+    matchId: 'm',
+    gameId: 'g',
+    success: true,
+    state: 'READY',
+    delivery: 'NATIVE_BOUNDED_V1',
+    statisticsId: ffa.sourceHash,
+    reviewRevision: 'c'.repeat(64),
+    artifactSha256: 'b'.repeat(64),
+    version: 'AOF_NATIVE_BATTLE_RECORD_READER_V1',
+  };
+  let fault = '';
+  const repository = {
+    activeNativeBattleRecord: async ({
+      mode,
+      offset = 0,
+      section,
+    }: {
+      mode: string;
+      offset?: number;
+      section?: string;
+    }) => {
+      if (mode === 'overview')
+        return { ...base, mode, source: audit.source, diplomacy: { status: 'REVIEW_AVAILABLE' } };
+      const end = Math.min(bytes.length, offset + 32768);
+      return {
+        ...base,
+        mode,
+        section,
+        offset,
+        totalBytes: bytes.length,
+        chunkBase64: bytes.subarray(offset, end).toString('base64'),
+        contentSha256: fault === 'digest' ? '0'.repeat(64) : sha,
+        reviewRevision: fault === 'remap' ? 'd'.repeat(64) : base.reviewRevision,
+        complete: end === bytes.length,
+        nextOffset: end === bytes.length ? null : end,
+      };
+    },
+  } as unknown as LeagueRepository;
+  const read = (r = record) => readDeclarations(repository, ffa, r, new AbortController().signal);
+  assert.equal((await read()).size, 8);
+  await assert.rejects(read({ ...record, resultDisputeOpen: true }));
+  fault = 'remap';
+  await assert.rejects(read());
+  fault = 'digest';
+  await assert.rejects(read());
+});
+test('legacy FFA uses the supplied canonical player to replay slot mapping', async () => {
+  const record = {
+    gameId: 'g',
+    result: { revision: 1 },
+    replay: {
+      statisticsState: 'READY',
+      statisticsId: ffa.sourceHash,
+      statisticsRevision: 2,
+      statisticsDelivery: 'LEGACY',
+    },
+  } as GameRecord;
+  const repository = {
+    replayStatistics: async () => ({
+      success: true,
+      matchId: 'm',
+      gameId: 'g',
+      statisticsId: ffa.sourceHash,
+      statistics: {
+        matchFacts: {
+          source: audit.source,
+          players: mapping.map((m) => ({ playerId: m.replaySlot, replaySlot: 9 - m.replaySlot })),
+        },
+      },
+      diplomacyReview: audit.diplomacyReview,
+      playerMapping: mapping,
+    }),
+  } as unknown as LeagueRepository;
+  const result = await readDeclarations(repository, ffa, record, new AbortController().signal);
+  assert.equal(result.get('p4')![0].start, 33864);
+  assert.match(result.get('p4')![0].detail, /p4 → p8/);
 });

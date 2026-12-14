@@ -1,3 +1,7 @@
+import { LedgerDiplomacy } from './LedgerDiplomacy';
+import type { Declarations } from '../domain/ledgerDiplomacy';
+import type { LeagueRepository } from '../domain/league';
+import { Field, Shield, bannerStyle, battlefield, resultFor, MusterTables } from './BattleLedgerMuster';
 import { BattleLedgerCourse } from './BattleLedgerCourse';
 import { BattleAccomplishments } from './BattleAccomplishments';
 import type { MatchDetail } from '../domain/league';
@@ -20,6 +24,8 @@ import type { ReckoningBattleStatistics } from '../../../functions/src/engines/r
 
 const tabs = ['Overview', 'Military', 'Economy', 'Opening', 'Execution'] as const;
 export function BattleStatistics({
+  repository,
+  diplomacySample,
   data,
   game,
   viewerId,
@@ -28,6 +34,8 @@ export function BattleStatistics({
   openPlayer,
   reckoning,
 }: {
+  repository?: LeagueRepository;
+  diplomacySample?: Declarations;
   data?: MatchDetail;
   game: GameStatistics;
   viewerId?: string;
@@ -53,27 +61,19 @@ export function BattleStatistics({
     roster.find((p) => p.team !== first.team) ??
     roster[1];
   const players = [first, second].filter(Boolean);
+  const [individual, setIndividual] = useState(false);
+  const ffa = game.format === 'FFA';
+  const multi = roster.length > 2 || ffa;
+  const full = multi && !individual;
+  const shown = full ? roster : players;
+  const teams = !ffa && roster.some((p) => p.team != null && roster.some((q) => p !== q && p.team === q.team));
   const record = data?.games.find((g) => g.gameId === game.gameId);
-  const wins =
+  const official =
     !provisional && data?.match.status !== 'DISPUTED' && !record?.resultDisputeOpen
       ? (record?.officialWinningPlayerIds ?? (preview ? record?.result?.winningPlayerIds : null))
       : null;
-  const metrics = overview
-    ? (['Opening', 'Military', 'Economy'] as const)
-        .flatMap((c) => battleMetricsFor(c, game))
-        .filter((m) =>
-          [
-            'feudal',
-            'castle',
-            'imperial',
-            'unitRequests',
-            'villagerRequests',
-            'militaryCommitment',
-            'raidsOut',
-            'farmsPlaced',
-          ].includes(m.id),
-        )
-    : battleMetricsFor(category, game);
+  const wins = official?.every((id: string) => roster.some((p) => p.playerId === id)) ? official : null;
+  const metrics = overview ? [] : battleMetricsFor(category, game);
   const groups = rosterGroups(roster);
   const [expanded, expand] = useState(false);
   const format: Record<string, string> = {
@@ -86,6 +86,39 @@ export function BattleStatistics({
   const teamLabel = (t: number | null) =>
     t == null ? (game.format === 'FFA' ? 'Free-for-all' : 'Unassigned') : 'Team ' + t;
   const allies = first?.team != null && first.team === second?.team;
+  const diplomacy = ffa && data?.match.scoringRules?.diplomacyEnabled === true;
+  const replay = record?.replay;
+  const mayRead =
+    diplomacy &&
+    !preview &&
+    !provisional &&
+    game.eligible &&
+    data?.viewer.isParticipant &&
+    viewerId === data.viewer.playerId &&
+    data.match.matchId === game.matchId &&
+    data.match.status !== 'DISPUTED' &&
+    record?.players.some((p) => p.playerId === viewerId) &&
+    record.result &&
+    !record.resultDisputeOpen &&
+    replay?.statisticsState === 'READY' &&
+    replay.statisticsId === game.sourceHash &&
+    replay.statisticsRevision === game.revision &&
+    (replay.statisticsDelivery === 'LEGACY' ||
+      (replay.nativeSocialRecordAvailable === true && !!replay.nativePlayerMapping?.length));
+  const binding = diplomacy
+    ? JSON.stringify([
+        viewerId,
+        game.matchId,
+        game.gameId,
+        game.revision,
+        game.sourceHash,
+        record?.result?.revision,
+        !!mayRead,
+        preview,
+        replay?.statisticsDelivery,
+        replay?.nativePlayerMapping,
+      ])
+    : 'standard';
   const great = game.episodes
     .filter((e) => e.kind === 'greatBattle' && e.endMs > e.atMs)
     .sort((a, b) => b.endMs - b.atMs - (a.endMs - a.atMs))[0];
@@ -108,11 +141,13 @@ export function BattleStatistics({
     >
       <div className="sx-notice">
         <span>
-          {preview ? 'Illustrative preview · ' : ''}
+          {preview ? (diplomacySample ? 'Audited FFA · ' : 'Illustrative preview · ') : ''}
           {provisional
             ? 'Provisional recording · result pending or under review.'
             : preview
-              ? 'Fictional recording'
+              ? diplomacySample
+                ? 'Anonymised declarations only'
+                : 'Fictional recording'
               : 'Accepted recording.'}{' '}
           · — Unavailable
         </span>
@@ -139,149 +174,198 @@ export function BattleStatistics({
           </button>
         ))}
       </nav>
-      {roster.length > 2 && (
-        <div className="bl-roster" role="list" aria-label="Battle roster">
-          {groups.map(({ team, members }, n) => {
-            const victory = team != null && members.every((p) => wins?.includes(p.playerId));
-            return (
-              <div key={String(team)} role="listitem" data-banner={n % 4}>
-                <b>
-                  {teamLabel(team)}
-                  {victory ? ' · Victory' : ''}
-                </b>
-                <div>
-                  {members.map((p) => (
-                    <span key={p.playerId} data-slot={players.indexOf(p)}>
-                      {p.name}
-                      {!victory && wins?.includes(p.playerId) ? ' · Winner' : ''}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+      {multi && (
+        <div className="bl-view">
+          <strong>
+            {format[game.format] ?? game.format} · {game.durationMs > 0 ? formatTime(game.durationMs) : '—'}
+          </strong>
+          <button
+            aria-pressed={full}
+            onClick={() => {
+              setIndividual(false);
+              setInspect(null);
+            }}
+          >
+            {teams ? 'All teams' : 'All players'}
+          </button>
+          <button
+            aria-pressed={individual}
+            onClick={() => {
+              setIndividual(true);
+              setInspect(null);
+            }}
+          >
+            Compare two
+          </button>
         </div>
       )}
-      <section className="bl-forces" aria-label="The Opposing Forces">
-        {players.map((p, i) => (
-          <div key={p.playerId} className={'bl-side bl-p' + i}>
-            <div className="bl-shield" aria-hidden="true">
-              {p.name[0]}
-            </div>
-            <div>
-              {roster.length > 2 ? (
-                <select
-                  aria-label={'Retainer ' + (i + 1)}
-                  value={p.playerId}
-                  onChange={(e) => {
-                    pick(players.map((q, j) => (i === j ? e.target.value : q.playerId)));
-                    setInspect(null);
-                  }}
-                >
-                  {groups.map(({ team, members }) => (
-                    <optgroup key={String(team)} label={teamLabel(team)}>
-                      {members.map((q) => (
-                        <option key={q.playerId} disabled={q === players[1 - i]} value={q.playerId}>
-                          {q.name}
-                        </option>
-                      ))}
-                    </optgroup>
+      {full
+        ? overview && <Field players={roster} wins={wins} openPlayer={openPlayer} />
+        : (overview || multi) && (
+            <section className="bl-forces" aria-label="The Opposing Forces" style={battlefield(players)}>
+              {players.map((p, i) => (
+                <div key={p.playerId} style={bannerStyle(p)} className={'bl-side bl-p' + i}>
+                  <Shield p={p} wins={wins} />
+                  <div>
+                    {roster.length > 2 ? (
+                      <select
+                        aria-label={'Retainer ' + (i + 1)}
+                        value={p.playerId}
+                        onChange={(e) => {
+                          pick(players.map((q, j) => (i === j ? e.target.value : q.playerId)));
+                          setInspect(null);
+                        }}
+                      >
+                        {groups.map(({ team, members }) => (
+                          <optgroup key={String(team)} label={teamLabel(team)}>
+                            {members.map((q) => (
+                              <option key={q.playerId} disabled={q === players[1 - i]} value={q.playerId}>
+                                {q.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    ) : (
+                      <button onClick={() => openPlayer(p.playerId)}>{p.name}</button>
+                    )}
+                    <small>
+                      {p.civilization && <Sigil name={p.civilization} />}
+                      {roster.length > 2 && p.team != null ? teamLabel(p.team) + ' · ' : ''}
+
+                      {p.civilization || '—'}
+                    </small>
+                    <span>{p.opening || '—'}</span>
+                    {resultFor(p, wins) && (
+                      <em className="bl-result" data-outcome={resultFor(p, wins)}>
+                        {resultFor(p, wins)}
+                      </em>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <div className="bl-versus">
+                <Swords size={26} />
+                <b>{game.durationMs > 0 ? formatTime(game.durationMs) : '—'}</b>
+                {format[game.format] ?? game.format}
+                {allies && <small>Allies</small>}
+              </div>
+            </section>
+          )}
+      <div hidden={!overview} className="bl-course-wrap">
+        <LedgerDiplomacy
+          key={binding}
+          enabled={diplomacy}
+          sample={preview ? diplomacySample : undefined}
+          game={game}
+          repository={mayRead ? repository : undefined}
+          record={record}
+        >
+          {(rows) => (
+            <BattleLedgerCourse
+              visible={overview}
+              game={game}
+              players={shown}
+              grouped={full && teams}
+              ffa={ffa}
+              diplomacy={diplomacy}
+              declarations={rows}
+            />
+          )}
+        </LedgerDiplomacy>
+      </div>
+      {overview ? (
+        <MusterTables
+          game={game}
+          players={shown}
+          inspect={(e, player, metric) => {
+            trigger.current = e.currentTarget;
+            setInspect({ player, metric });
+          }}
+        />
+      ) : (
+        <section aria-label={`${category} statistics`}>
+          <p className="battle-ledger-intro">{BATTLE_CATEGORY_HELP[category]}</p>
+          <div className="sx-table-scroll" tabIndex={0} aria-label={`${category} player comparison`}>
+            <table className={'sx-table battle-ledger-table' + (full ? ' bl-wide' : '')}>
+              <thead>
+                <tr>
+                  <th scope="col">Statistic</th>
+                  {shown.map((player) => (
+                    <th
+                      scope="col"
+                      key={player.playerId}
+                      style={{ ...bannerStyle(player), borderTop: '3px solid var(--tone)' }}
+                      className={player.playerId === viewerId ? 'battle-ledger-you' : ''}
+                    >
+                      <button onClick={() => openPlayer(player.playerId)}>{player.name}</button>
+                      <small>
+                        {player.playerId === viewerId ? 'YOU · ' : ''}
+                        {teamLabel(player.team)}
+                        {player.civilization ? ` · ${player.civilization}` : ''}
+                      </small>
+                    </th>
                   ))}
-                </select>
-              ) : (
-                <button onClick={() => openPlayer(p.playerId)}>{p.name}</button>
-              )}
-              <small>
-                {p.civilization && <Sigil name={p.civilization} />}
-                {roster.length > 2 && p.team != null ? teamLabel(p.team) + ' · ' : ''}
-                {wins?.includes(p.playerId) ? 'Victory · ' : ''}
-                {p.civilization || '—'}
-              </small>
-              <span>{p.opening || '—'}</span>
-            </div>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.map((metric) => (
+                  <tr key={metric.id} data-metric={metric.id}>
+                    <th scope="row">
+                      {metric.label}
+                      <small>{metric.battleHint}</small>
+                    </th>
+                    {shown.map((player) => {
+                      const measure = battleMeasurement(game, player, metric);
+                      return (
+                        <td key={player.playerId} style={bannerStyle(player)}>
+                          <button
+                            className="sx-value-button"
+                            aria-label={`${player.name}, ${metric.label}: ${measure.display}. View evidence.`}
+                            onClick={(event) => {
+                              trigger.current = event.currentTarget;
+                              setInspect({ player, metric });
+                            }}
+                          >
+                            {measure.display}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ))}
-        <div className="bl-versus">
-          <Swords size={26} />
-          <b>{game.durationMs > 0 ? formatTime(game.durationMs) : '—'}</b>
-          {format[game.format] ?? game.format}
-          {allies && <small>Allies</small>}
-        </div>
-      </section>
-      <BattleLedgerCourse game={game} players={players} />
-      {category === 'Military' && (
-        <section>
-          <h3>Military queue composition</h3>
-          {players.map((p, i) => (
-            <p key={p.playerId} className={'bl-p' + i}>
-              {p.name} ·{' '}
-              {p.composition
-                ? Object.entries(p.composition)
-                    .filter(([, n]) => n > 0)
-                    .map(([k, n]) => (FAMILY_LABELS[k] ?? k) + ' ' + n)
-                    .join(' · ') || '—'
-                : '—'}
-            </p>
-          ))}
+          {category === 'Military' && (
+            <div className="sx-table-scroll">
+              <table className="sx-table bl-composition">
+                <caption>Military queue composition</caption>
+                <thead>
+                  <tr>
+                    <th>Family</th>
+                    {shown.map((p) => (
+                      <th key={p.playerId}>{p.name}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...new Set(shown.flatMap((p) => Object.keys(p.composition ?? {})))]
+                    .filter((k) => shown.some((p) => (p.composition?.[k] ?? 0) > 0))
+                    .map((k) => (
+                      <tr key={k}>
+                        <th scope="row">{FAMILY_LABELS[k] ?? k}</th>
+                        {shown.map((p) => (
+                          <td key={p.playerId}>{p.composition?.[k] ?? '—'}</td>
+                        ))}
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
-      <section aria-label={`${category} statistics`}>
-        {overview ? (
-          <h3>Battle at a Glance</h3>
-        ) : (
-          <p className="battle-ledger-intro">{BATTLE_CATEGORY_HELP[category]}</p>
-        )}
-        <div className="sx-table-scroll" tabIndex={0} aria-label={`${category} player comparison`}>
-          <table className="sx-table battle-ledger-table">
-            <thead>
-              <tr>
-                <th scope="col">Statistic</th>
-                {players.map((player) => (
-                  <th
-                    scope="col"
-                    key={player.playerId}
-                    className={player.playerId === viewerId ? 'battle-ledger-you' : ''}
-                  >
-                    <button onClick={() => openPlayer(player.playerId)}>{player.name}</button>
-                    <small>
-                      {player.playerId === viewerId ? 'YOU · ' : ''}
-                      {teamLabel(player.team)}
-                      {player.civilization ? ` · ${player.civilization}` : ''}
-                    </small>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {metrics.map((metric) => (
-                <tr key={metric.id} data-metric={metric.id}>
-                  <th scope="row">
-                    {metric.label}
-                    <small>{metric.battleHint}</small>
-                  </th>
-                  {players.map((player) => {
-                    const measure = battleMeasurement(game, player, metric);
-                    return (
-                      <td key={player.playerId}>
-                        <button
-                          className="sx-value-button"
-                          aria-label={`${player.name}, ${metric.label}: ${measure.display}. View evidence.`}
-                          onClick={(event) => {
-                            trigger.current = event.currentTarget;
-                            setInspect({ player, metric });
-                          }}
-                        >
-                          {measure.display}
-                        </button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
       {overview && great && (
         <section className="bl-highlight">
           <h3>Battle Highlights</h3>Great Battle · {formatTime(great.atMs)} – {formatTime(great.endMs)} · Inferred
@@ -300,7 +384,7 @@ export function BattleStatistics({
       {category === 'Military' && reckoning && (
         <ReckoningStatistics
           battles={reckoning}
-          names={new Map(players.map((player) => [player.playerId, player.name]))}
+          names={new Map(roster.map((player) => [player.playerId, player.name]))}
         />
       )}
       {inspect && (

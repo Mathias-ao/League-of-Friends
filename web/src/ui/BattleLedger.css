@@ -68,56 +68,17 @@
   --deep: #883b2a;
   color: var(--tone);
 }
-.bl-roster {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
-  color: #f3dfbf;
-  background: linear-gradient(180deg, #493425, #31231b);
-  border-block: 3px double #957355;
+.bl-forces,
+.bl-muster {
+  background: url(/artwork/event-lombardia.png) center 46% / cover;
 }
-.bl-roster > [role='listitem'] {
-  text-align: center;
-  min-width: 0;
-  padding: 7px;
-  border-inline-start: 1px solid #977a5e88;
-}
-.bl-roster b {
-  font: 600 14px Cinzel;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.bl-roster b:before {
+.bl-forces:before,
+.bl-muster:before {
   content: '';
-  width: 14px;
-  height: 18px;
-  background: var(--flag, #426c87);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
-}
-.bl-roster [data-banner='1'] {
-  --flag: #b7553f;
-}
-.bl-roster [data-banner='2'] {
-  --flag: #74926b;
-}
-.bl-roster [data-banner='3'] {
-  --flag: #a981b2;
-}
-.bl-roster [role='listitem'] > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 3px 14px;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.bl-roster [data-slot='0'] {
-  color: #b4defc;
-  text-decoration: underline;
-}
-.bl-roster [data-slot='1'] {
-  color: #ffbda7;
-  text-decoration: underline;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, #1409059e, transparent), var(--field);
 }
 .bl-forces {
   display: grid;
@@ -125,10 +86,8 @@
   align-items: center;
   padding: 12px 4%;
   min-height: 125px;
-  background:
-    linear-gradient(90deg, #0c212df5, #10243592 35%, #241c1755, #40181699 65%, #341512f5),
-    linear-gradient(0deg, #181616ad, transparent),
-    url(/artwork/event-lombardia.png) center 46% / cover;
+  position: relative;
+  isolation: isolate;
   border-bottom: 1px solid #978571;
   text-shadow: 0 1px 5px #000;
 }
@@ -239,11 +198,8 @@
   display: block;
   margin: 0;
 }
-.bl-course .bl-p0 {
-  --tone: #1d4867;
-}
-.bl-course .bl-p1 {
-  --tone: #862e21;
+.bl-course :is(.bl-track, .bl-age-player, .bl-p0, .bl-p1) {
+  color: var(--deep);
 }
 .bl-tools,
 .bl-graphhead,
@@ -408,7 +364,7 @@
 }
 .bl-row i {
   position: absolute;
-  background: var(--tone);
+  background: var(--deep);
   opacity: 0.72;
   height: 8px;
   top: 15px;
@@ -644,24 +600,8 @@
   .bl-ages .bl-art {
     width: 23px;
   }
-  .bl-roster {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .bl-roster > div:only-child {
-    grid-column: 1/-1;
-  }
-  .bl-roster [role='listitem'] > div {
-    font-size: 11px;
-    gap: 2px 8px;
-  }
-  .bl-roster b {
-    font-size: 12px;
-  }
   .bl-axis {
     font-size: 10px;
-  }
-  .bl-roster > [role='listitem'] {
-    padding: 4px;
   }
   .battle-ledger .sx-notice button {
     font-size: 10px;
@@ -672,11 +612,8 @@
   background: #26221e;
   border-color: #51493f;
 }
-.battle-ledger .battle-ledger-table td:nth-child(2) button {
-  color: #88d6eb;
-}
-.battle-ledger .battle-ledger-table td:nth-child(3) button {
-  color: #ff9c81;
+.battle-ledger .battle-ledger-table td button {
+  color: var(--tone);
 }
 @media (max-width: 700px) {
   .battle-overlay:has(.battle-ledger) > .battle-overlay-body {
@@ -841,5 +778,468 @@
   .bl-honours .battle-accomplishments li > button {
     overflow-wrap: anywhere;
     padding: 10px 6px;
+  }
+}
+.bl-device {
+  width: 74px;
+  isolation: isolate;
+  position: relative;
+  flex: none;
+  margin: 6px 8px;
+  aspect-ratio: 73/89;
+}
+.bl-device .bl-shield {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(130deg, #ffffff32, transparent 45%, #0003 46%), var(--deep);
+}
+.bl-device[data-outcome='Victory'] {
+  filter: drop-shadow(0 0 4px #ffdb82) drop-shadow(0 0 10px #ffae3455);
+}
+.bl-device[data-outcome='Victory'] .bl-shield:after {
+  border-color: #ffe8a4;
+}
+.bl-device[data-outcome='Victory'] .victor-laurel {
+  position: absolute;
+  width: 175%;
+  height: auto;
+  color: #ffdc81;
+  top: -16%;
+  left: -37%;
+  filter: drop-shadow(1px 2px 1px #351409);
+}
+.bl-device[data-outcome='Defeat'] {
+  opacity: 0.64;
+  filter: saturate(0.38);
+  transform: rotate(6deg);
+}
+.bl-device[data-outcome='Defeat'] .bl-shield {
+  clip-path: polygon(
+    0 6%,
+    42% 0,
+    48% 11%,
+    58% 1%,
+    100% 6%,
+    96% 32%,
+    86% 37%,
+    96% 44%,
+    96% 64%,
+    84% 81%,
+    50% 100%,
+    16% 81%,
+    4% 64%
+  );
+}
+.bl-device[data-outcome='Defeat'] > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bl-side .bl-result,
+.bl-company em {
+  display: block;
+  color: #ddcfc1;
+  letter-spacing: 2px;
+  font: 600 14px Cinzel;
+  margin-top: 3px;
+}
+.bl-side .bl-result[data-outcome='Victory'],
+.bl-company button:has([data-outcome='Victory']) em {
+  color: #ffdc8a;
+  text-shadow:
+    0 1px 5px #341501,
+    0 0 8px #fcbd5266;
+}
+.bl-view,
+.bl-declarations {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  color: #f7e3ca;
+  background: #312119;
+  flex-wrap: wrap;
+}
+.bl-view strong {
+  margin-right: auto;
+  font: 600 14px Cinzel;
+}
+.bl-view button,
+.bl-declarations button {
+  padding: 6px 10px;
+  border: 1px solid #8e6e52;
+  background: #493123;
+  color: #f5e4ce;
+  font-size: 12px;
+}
+.bl-view button[aria-pressed='true'] {
+  background: #802f28;
+  box-shadow: inset 0 0 0 2px #c1977366;
+}
+.bl-muster {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+}
+.bl-muster > div {
+  flex: 1;
+  min-width: 0;
+  border-left: 1px solid #f9d4a84d;
+  text-align: center;
+  padding: 7px 0;
+}
+.bl-muster h4 {
+  font: 600 15px Cinzel;
+  margin: 0;
+  color: #fce7c7;
+}
+.bl-company {
+  display: flex;
+  justify-content: center;
+}
+.bl-company button {
+  min-width: 0;
+  flex: 1;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 4px 2px;
+  color: #fff4df;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  text-shadow: 0 1px 4px #170e09;
+}
+.bl-company b {
+  font: 600 15px Cinzel;
+}
+.bl-company small {
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  color: var(--tone);
+}
+.bl-company em {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.bl-company .bl-device {
+  width: 44px;
+  margin: 9px auto 4px;
+}
+.bl-company .bl-shield {
+  font-size: 23px;
+}
+.bl-age-player {
+  position: relative;
+}
+.bl-roman {
+  font: 600 18px Cinzel;
+  color: #fff0d3;
+  text-shadow: 0 1px 2px #260d07;
+  letter-spacing: -0.7px;
+}
+.bl-team-name {
+  font: 600 13px Cinzel;
+  text-align: center;
+  letter-spacing: 1px;
+  border-bottom: 1px solid #845f36;
+  color: #492819;
+  background: #ead4af;
+  padding: 3px;
+}
+.bl-stacked .bl-ages {
+  height: 31px;
+  line-height: 30px;
+}
+.bl-stacked .bl-ages button {
+  height: 30px;
+}
+.bl-trade {
+  display: flex;
+  position: relative;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  align-items: center;
+  font-size: 11px;
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--rule);
+  background: #ecd7b6;
+  color: #482f1d;
+  cursor: default;
+}
+.bl-trade small {
+  position: absolute;
+  right: calc(100% + 13px);
+  font-size: 12px;
+}
+.bl-trade b {
+  font-size: 13px;
+}
+.bl-trade span:first-of-type {
+  font: 600 11px Cinzel;
+}
+.bl-empty-lane {
+  display: block;
+  line-height: 34px;
+  text-align: center;
+  color: #643c22;
+}
+.bl-stacked .bl-row .bl-mark.skirmish {
+  border-bottom: 2px solid var(--deep);
+}
+.bl-order {
+  background: #e5c597;
+  border-radius: 50%;
+  border: 2px solid #502b1e;
+  height: 24px;
+  width: 24px;
+  line-height: 20px;
+  font: bold 16px Georgia;
+  color: #372416;
+}
+.ALLY .bl-order {
+  background: #3d5c3b;
+  color: white;
+}
+.ENEMY .bl-order {
+  background: #903e2b;
+  color: white;
+}
+.bl-bars {
+  position: relative;
+  z-index: 2;
+  background: #efdbb9;
+  padding: 5px 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 24px;
+  color: #482917;
+  border-block: 1px solid var(--rule);
+  cursor: default;
+}
+.bl-bars > b {
+  grid-column: 1/-1;
+  text-align: center;
+  font: 600 12px Cinzel;
+}
+.bl-bars > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.bl-bars span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bl-bars i {
+  display: block;
+  background: var(--deep);
+  height: 10px;
+}
+.bl-bars > div > div {
+  background: #885b3b22;
+}
+.bl-register > p {
+  color: #d8c6b3;
+  font-size: 12px;
+}
+.bl-register > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 10px;
+}
+.battle-ledger .bl-record.battle-ledger-table {
+  min-width: 0;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.bl-record caption,
+.bl-composition caption {
+  background: var(--deep, #5d4332);
+  color: white;
+  padding: 8px;
+  font: 600 15px Cinzel;
+  overflow-wrap: anywhere;
+}
+.battle-details .battle-ledger .bl-record.battle-ledger-table th:first-child {
+  min-width: 0;
+  max-width: none;
+  position: static;
+  width: auto;
+  text-align: left;
+  font-weight: 400;
+}
+.battle-ledger .bl-record.battle-ledger-table :is(td, th) {
+  padding: 4px 10px;
+  border-bottom: 1px solid #584533;
+}
+.bl-record td {
+  text-align: right;
+}
+.battle-ledger .bl-record .sx-value-button {
+  padding: 2px;
+  text-align: right;
+}
+.bl-record th[colspan] {
+  color: var(--tone);
+  font: 600 12px Cinzel;
+}
+.bl-composition {
+  width: 100%;
+  margin-top: 16px;
+}
+.battle-ledger .battle-ledger-table.bl-wide {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+}
+.battle-ledger .bl-wide thead th {
+  min-width: 110px;
+}
+.battle-ledger .bl-wide th:first-child {
+  width: 190px;
+}
+@media (max-width: 850px) {
+  .bl-muster {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bl-muster > div {
+    border-bottom: 1px solid #d5b89466;
+  }
+  .bl-muster.individuals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .bl-company {
+    flex-wrap: wrap;
+  }
+  .bl-company button {
+    min-width: 45%;
+    font-size: 10px;
+  }
+  .bl-company small {
+    font-size: 8px;
+  }
+  .bl-company b {
+    font-size: 12px;
+  }
+  .bl-company .bl-device {
+    width: 34px;
+  }
+  .bl-company .bl-shield {
+    font-size: 17px;
+  }
+}
+@media (max-width: 700px) {
+  .bl-device {
+    width: 42px;
+    margin: 4px auto 7px;
+  }
+  .bl-roman {
+    font-size: 13px;
+  }
+  .bl-trade {
+    gap: 4px 10px;
+    font-size: 10px;
+  }
+  .bl-trade small {
+    right: calc(100% + 4px);
+    font-size: 10px;
+  }
+  .bl-view {
+    gap: 5px;
+    padding: 5px;
+  }
+  .bl-view button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .bl-view strong {
+    font-size: 11px;
+  }
+  .bl-bars {
+    grid-template-columns: 1fr;
+    margin-left: -60px;
+    font-size: 11px;
+  }
+  .bl-register > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .battle-ledger .bl-record.battle-ledger-table :is(th, td) {
+    padding: 4px;
+    font-size: 11px;
+  }
+  .bl-record caption {
+    font-size: 12px;
+  }
+  .bl-side .bl-result {
+    font-size: 12px;
+  }
+  .battle-ledger .bl-wide thead th {
+    min-width: 95px;
+  }
+  .battle-details .battle-ledger .battle-ledger-table.bl-wide th:first-child {
+    width: 115px;
+    max-width: 115px;
+  }
+}
+.bl-course .bl-age-player strong {
+  right: calc(100% + 20px);
+}
+.bl-trade small,
+.bl-row small {
+  right: calc(100% + 20px);
+}
+.bl-track .bl-row .bl-mark {
+  color: var(--deep);
+}
+.bl-record .sx-value-button {
+  min-height: 0;
+}
+.bl-register > div {
+  align-items: start;
+}
+@media (max-width: 700px) {
+  .bl-frame,
+  .battle-ledger .bl-course .bl-frame {
+    margin: 0 15px 0 78px;
+  }
+  .bl-graphhead {
+    margin-left: -77px;
+  }
+  .bl-scrub {
+    margin: 0 8px 0 71px;
+  }
+  .bl-age-player strong,
+  .bl-row small,
+  .bl-trade small {
+    width: 63px;
+    font-size: 10px;
+    right: calc(100% + 16px);
+  }
+  .bl-course .bl-age-player strong {
+    right: calc(100% + 16px);
+  }
+  .bl-ages button {
+    padding: 0 1px;
+  }
+  .bl-trade small {
+    text-align: right;
+  }
+  .bl-bars {
+    margin-left: -76px;
+  }
+  .bl-track .bl-row .bl-mark {
+    width: 30px;
+  }
+  .bl-mark sup {
+    right: -2px;
   }
 }

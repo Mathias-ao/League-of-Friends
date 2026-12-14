@@ -1,3 +1,5 @@
+import { declarations } from './src/domain/ledgerDiplomacy';
+import { example as audit } from './src/data/recordingReviewExamples/ffa';
 import '@fontsource/cinzel/500';
 import '@fontsource/cinzel/600';
 import '@fontsource/inter/400.css';
@@ -53,27 +55,49 @@ const scenarios = [
   '3v3',
   '4v4',
   '2v2v2v2',
+  'FFA · Diplomacy',
 ];
 function example(i: number) {
-  const size = [2, 4, 8, 2, 2, 6, 8, 8][i];
+  const size = [2, 4, 8, 2, 2, 6, 8, 8, 8][i];
   const participants = ['Arden', 'Rowan', 'Isolde', 'Edric', 'Magnus', 'Hilda', 'Leofric', 'Bran']
     .slice(0, size)
     .map((steamName, n) => ({
       steamName,
-      playerId: 'p' + n,
-      team: i === 2 ? n + 1 : 1 + (n % (i === 7 ? 4 : 2)),
+      playerId: 'p' + [2, 1, 0, 3, 5, 6, 7, 4][n],
+      team: i === 2 || i === 8 ? n + 1 : 1 + (n % (i === 7 ? 4 : 2)),
     }));
   const match = {
     participants,
     matchId: 'ledger-review',
-    format: ['ONE_V_ONE', 'TWO_V_TWO', 'FFA', 'ONE_V_ONE', 'ONE_V_ONE', 'THREE_V_THREE', 'FOUR_V_FOUR', '2v2v2v2'][
-      i
-    ],
+    format: [
+      'ONE_V_ONE',
+      'TWO_V_TWO',
+      'FFA',
+      'ONE_V_ONE',
+      'ONE_V_ONE',
+      'THREE_V_THREE',
+      'FOUR_V_FOUR',
+      '2v2v2v2',
+      'FFA',
+    ][i],
+    scoringRules: { diplomacyEnabled: i === 8 },
     status: 'COMPLETED',
     eventId: 'review',
   } as MatchRecord;
   const game = illustrativeGame(match, 0, participants as unknown as PlayerRecord[]);
-  if (i === 2) game.players.forEach((p) => (p.team = null));
+  if (i === 2 || i === 8) game.players.forEach((p) => (p.team = null));
+  game.players.forEach((p, n) => {
+    const units =
+      n % 2 ? ['Crossbowman', 'Pikeman', 'Knight', 'Mangonel'] : ['Knight', 'Pikeman', 'Crossbowman', 'Mangonel'];
+    units.forEach((label, k) =>
+      p.details.push({
+        label,
+        category: 'Military',
+        atMs: null,
+        value: (p.values.unitRequests! * [0.6, 0.2, 0.1, 0.1][k]).toFixed(0) + ' queue requests',
+      }),
+    );
+  });
   if (i === 3) game.durationMs = 9200000;
   if (i === 4) {
     game.players[1] = {
@@ -118,6 +142,37 @@ function example(i: number) {
         });
   }
   game.episodes.sort((a, b) => a.atMs - b.atMs);
+  // Dedicated audit scene. No fictional outcome, economy, age, or combat
+  // is attached to these genuine recorded declarations.
+  if (i === 8) {
+    game.eligible = false;
+    game.durationMs = audit.recordingMatchFacts.game.observedDurationMs;
+    game.episodes = [];
+    game.players = game.players.map((p, n) => ({
+      playerId: p.playerId,
+      name: 'Player ' + (n + 1),
+      team: null,
+      opening: null,
+      civilization: null,
+      mainUnit: null,
+      values: {},
+      unavailable: {},
+      models: {},
+      details: [],
+      byAge: {},
+      responseTimes: [],
+      composition: null,
+    }));
+  }
+  const sample =
+    i === 8
+      ? declarations(
+          game,
+          audit.diplomacyReview,
+          game.players.map((p, n) => ({ replaySlot: n + 1, playerId: p.playerId })),
+          audit.source,
+        )
+      : undefined;
   const data = {
     match,
     games: [
@@ -126,18 +181,19 @@ function example(i: number) {
         gameNumber: 1,
         players: participants,
         status: 'COMPLETED',
-        result: { winningPlayerIds: participants.filter((p) => p.team === 1).map((p) => p.playerId) },
+        result:
+          i === 8 ? null : { winningPlayerIds: participants.filter((p) => p.team === 1).map((p) => p.playerId) },
       },
     ],
-    viewer: { playerId: 'p0', isParticipant: true },
+    viewer: { playerId: 'p2', isParticipant: true },
   } as unknown as MatchDetail;
-  return { game, data };
+  return { game, data, sample };
 }
 const samples = scenarios.map((_, i) => example(i));
 function Review() {
   const [i, set] = useState(0),
     [open, toggle] = useState(true);
-  const { game, data } = samples[i];
+  const { game, data, sample } = samples[i];
   return open ? (
     <BattleOverlay wide title="Battle Ledger · Game 1" onClose={() => toggle(false)}>
       <div className="battle-details battle-full-statistics">
@@ -155,10 +211,16 @@ function Review() {
           key={i}
           game={game}
           data={data}
-          viewerId="p0"
+          diplomacySample={sample}
+          viewerId={sample ? undefined : data.viewer.playerId}
           preview
           provisional={i === 4}
-          openPlayer={(id) => alert('Fictional Retainer · ' + game.players.find((p) => p.playerId === id)?.name)}
+          openPlayer={(id) =>
+            alert(
+              (sample ? 'Anonymised recording · ' : 'Fictional Retainer · ') +
+                game.players.find((p) => p.playerId === id)?.name,
+            )
+          }
         />
       </div>
     </BattleOverlay>

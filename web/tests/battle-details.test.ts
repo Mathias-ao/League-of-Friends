@@ -61,7 +61,7 @@ test('Battle view is compact, opposing players gain recording readings, and stat
   assert.deepEqual([...overlay.querySelectorAll('.sx-tabs button')].map(b=>b.textContent),['Overview','Military','Economy','Opening','Execution']);
   assert.ok(overlay.querySelector('[aria-label="Overview statistics"]'));
   for(const category of ['Opening','Economy','Military','Execution']){
-   await click(category);assert.equal(overlay.querySelectorAll('tbody tr[data-metric]').length,8,category+' has eight selected metrics');
+   await click(category);assert.equal(overlay.querySelector('.sx-timeline'),null);assert.equal(overlay.querySelectorAll('tbody tr[data-metric]').length,8,category+' has eight selected metrics');
   }
   await click('Economy');assert.ok(overlay.querySelector('[aria-label="Economy statistics"]'));
   assert.ok(overlay.querySelector('[data-metric="farmsPlaced"]'),'new Season measurements appear directly');
