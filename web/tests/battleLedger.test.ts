@@ -1,13 +1,12 @@
+import { battleMetricsFor } from '../src/domain/battleStatistics';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  preferredPlot,
+  leaders,
   battleGroups,
   teamTrade,
   topQueues,
-  initialTime,
   rosterGroups,
-  series,
   progression,
   milestones,
   cluster,
@@ -27,13 +26,9 @@ const player = {
     firstCastle: 902000,
   },
   details: [],
+  unavailable: {},
 } as unknown as PlayerMeasurement;
 const game = { durationMs: 1100000, players: [player], episodes: [] } as unknown as GameStatistics;
-test('queue checkpoints preserve zero and omit absent and future samples', () => {
-  assert.deepEqual(series(game, player, 'villagers'), [{ t: 600000, v: 0 }]);
-  assert.deepEqual(series({ ...game, durationMs: 599999 }, player, 'villagers'), []);
-  assert.deepEqual(series(game, player, 'raids'), []);
-});
 test('unavailable progression is not a full Dark Age and unknown continuation is marked', () => {
   assert.deepEqual(progression({ ...player, values: {} }, game.durationMs), []);
   assert.deepEqual(
@@ -52,17 +47,6 @@ test('clustered placements retain both distinct command times and provenance', (
     [901000, 902000],
   );
   for (const mark of groups[0]) assert.match(mark.detail, /Placement request/);
-});
-test('raid graph counts actors only and stops at retained coverage', () => {
-  const partial = {
-    ...game,
-    evidenceTruncated: true,
-    episodes: [
-      { id: 'one', kind: 'raid' as const, atMs: 100, endMs: 200, actors: ['a'], targets: ['b'], label: 'Raid' },
-    ],
-  };
-  assert.deepEqual(series(partial, player, 'raids').at(-1), { t: 100, v: 1 });
-  assert.deepEqual(series(partial, { ...player, playerId: 'b' }, 'raids'), []);
 });
 test('team lists preserve all eight identities without inferring alliances for FFA', () => {
   for (const [size, count] of [
@@ -86,32 +70,6 @@ test('team lists preserve all eight identities without inferring alliances for F
       );
     if (!count) assert.equal(groups[0].team, null);
   }
-});
-test('initial graph prefers a common queue checkpoint over identical engagement histories', () => {
-  const b = { ...player, playerId: 'b', values: { villagers10: 21, villagers15: 40 } };
-  const g = {
-    ...game,
-    episodes: [
-      {
-        id: 'one',
-        kind: 'skirmish' as const,
-        atMs: 110,
-        endMs: 220,
-        actors: ['a', 'b'],
-        targets: [],
-        label: 'Skirmish',
-      },
-    ],
-  };
-  assert.equal(preferredPlot(g, [player, b]), 'villagers');
-  assert.equal(initialTime(g, [player, b], 'villagers'), 600000);
-  assert.equal(
-    preferredPlot(
-      { ...g, episodes: [...g.episodes, { ...g.episodes[0], id: 'two', actors: ['a'], atMs: 300, endMs: 340 }] },
-      [player, b],
-    ),
-    'activity',
-  );
 });
 test('Great Battle retains its timestamp and a single selectable cluster through zoom', () => {
   const m = milestones(game, player)[0];
@@ -284,4 +242,58 @@ test('legacy FFA uses the supplied canonical player to replay slot mapping', asy
   const result = await readDeclarations(repository, ffa, record, new AbortController().signal);
   assert.equal(result.get('p4')![0].start, 33864);
   assert.match(result.get('p4')![0].detail, /p4 → p8/);
+});
+
+test('crowns follow recorded direction, ties and valid game time across the roster', () => {
+  const g = {
+    ...game,
+    players: [
+      player,
+      ...[520000, 540000, null, 1900000].map((feudal, i) => ({
+        ...player,
+        playerId: String(i),
+        values: { feudal, villagers10: i === 2 ? null : i },
+      })),
+    ],
+  };
+  const rank = (id: string) => [
+    ...leaders(
+      g,
+      battleMetricsFor('Opening', g).find((m) => m.id === id)!,
+    ),
+  ];
+  assert.deepEqual(rank('feudal'), ['a', '0']);
+  assert.deepEqual(rank('villagers10'), ['3']);
+  assert.deepEqual(rank('castle'), []);
+  assert.deepEqual(rank('firstMilitaryUnit'), []);
+});
+test('a shorter idle time wins even at zero and absent measurements never tie', () => {
+  const g = {
+    ...game,
+    players: [
+      player,
+      { ...player, playerId: 'b', values: { tcIdle: 0 } },
+      { ...player, playerId: 'c', values: { tcIdle: 1 } },
+    ],
+  };
+  assert.deepEqual(
+    [
+      ...leaders(
+        g,
+        battleMetricsFor('Opening', g).find((m) => m.id === 'tcIdle')!,
+      ),
+    ],
+    ['b'],
+  );
+});
+test('no crown for missing or zero production or raids received', () => {
+  const g = { ...game, players: [player, { ...player, playerId: 'b', values: { unitRequests: 0, raidsIn: 5 } }] };
+  for (const id of ['unitRequests', 'raidsIn'])
+    assert.equal(
+      leaders(
+        g,
+        battleMetricsFor('Military', g).find((m) => m.id === id)!,
+      ).size,
+      0,
+    );
 });

@@ -1,7 +1,9 @@
+import { Best } from './BattleLedgerArt';
+import { leaders } from '../domain/battleLedger';
 import { LedgerDiplomacy } from './LedgerDiplomacy';
 import type { Declarations } from '../domain/ledgerDiplomacy';
 import type { LeagueRepository } from '../domain/league';
-import { Field, Shield, bannerStyle, battlefield, resultFor, MusterTables } from './BattleLedgerMuster';
+import { orderFor, Field, Shield, bannerStyle, battlefield, resultFor, MusterTables } from './BattleLedgerMuster';
 import { BattleLedgerCourse } from './BattleLedgerCourse';
 import { BattleAccomplishments } from './BattleAccomplishments';
 import type { MatchDetail } from '../domain/league';
@@ -13,12 +15,7 @@ import './BattleLedger.css';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { formatTime, type GameStatistics, type PlayerMeasurement } from '../domain/statistics';
-import {
-  BATTLE_CATEGORY_HELP,
-  battleMetricsFor,
-  battleMeasurement,
-  type BattleMetricDefinition,
-} from '../domain/battleStatistics';
+import { battleMetricsFor, battleMeasurement, type BattleMetricDefinition } from '../domain/battleStatistics';
 import { ReckoningStatistics } from './ReckoningStatistics';
 import type { ReckoningBattleStatistics } from '../../../functions/src/engines/reckoningStatistics';
 
@@ -30,6 +27,7 @@ export function BattleStatistics({
   game,
   viewerId,
   preview,
+  previewFallen,
   provisional,
   openPlayer,
   reckoning,
@@ -40,6 +38,7 @@ export function BattleStatistics({
   game: GameStatistics;
   viewerId?: string;
   preview: boolean;
+  previewFallen?: string[];
   provisional: boolean;
   openPlayer: (id: string) => void;
   reckoning?: ReckoningBattleStatistics[];
@@ -73,6 +72,14 @@ export function BattleStatistics({
       ? (record?.officialWinningPlayerIds ?? (preview ? record?.result?.winningPlayerIds : null))
       : null;
   const wins = official?.every((id: string) => roster.some((p) => p.playerId === id)) ? official : null;
+
+  const survival =
+    data?.games.length === 1 && wins?.length
+      ? reckoning?.find((b) => b.matchId === game.matchId && b.coverage !== 'PENDING')
+      : undefined;
+  const fallen = new Set(
+    preview ? previewFallen : survival?.participants.filter((p) => p.survival === 'FALLEN').map((p) => p.playerId),
+  );
   const metrics = overview ? [] : battleMetricsFor(category, game);
   const groups = rosterGroups(roster);
   const [expanded, expand] = useState(false);
@@ -84,7 +91,15 @@ export function BattleStatistics({
     ASYMMETRIC_TEAM: 'Teams',
   };
   const teamLabel = (t: number | null) =>
-    t == null ? (game.format === 'FFA' ? 'Free-for-all' : 'Unassigned') : 'Team ' + t;
+    t == null
+      ? game.format === 'FFA'
+        ? 'Free-for-all'
+        : 'Unassigned'
+      : teams
+        ? orderFor(t).name
+        : ffa
+          ? 'Free-for-all'
+          : 'Side ' + t;
   const allies = first?.team != null && first.team === second?.team;
   const diplomacy = ffa && data?.match.scoringRules?.diplomacyEnabled === true;
   const replay = record?.replay;
@@ -119,9 +134,6 @@ export function BattleStatistics({
         replay?.nativePlayerMapping,
       ])
     : 'standard';
-  const great = game.episodes
-    .filter((e) => e.kind === 'greatBattle' && e.endMs > e.atMs)
-    .sort((a, b) => b.endMs - b.atMs - (a.endMs - a.atMs))[0];
   useEffect(() => {
     if (inspect) evidence.current?.focus();
   }, [inspect]);
@@ -195,17 +207,17 @@ export function BattleStatistics({
               setInspect(null);
             }}
           >
-            Compare two
+            Two Retainers
           </button>
         </div>
       )}
       {full
-        ? overview && <Field players={roster} wins={wins} openPlayer={openPlayer} />
+        ? overview && <Field teams={teams} fallen={fallen} players={roster} wins={wins} openPlayer={openPlayer} />
         : (overview || multi) && (
-            <section className="bl-forces" aria-label="The Opposing Forces" style={battlefield(players)}>
+            <section className="bl-forces" aria-label="The Opposing Forces" style={battlefield(players, teams)}>
               {players.map((p, i) => (
                 <div key={p.playerId} style={bannerStyle(p)} className={'bl-side bl-p' + i}>
-                  <Shield p={p} wins={wins} />
+                  <Shield p={p} broken={teams && fallen.has(p.playerId)} wins={teams ? null : wins} />
                   <div>
                     {roster.length > 2 ? (
                       <select
@@ -238,6 +250,7 @@ export function BattleStatistics({
                     <span>{p.opening || '—'}</span>
                     {resultFor(p, wins) && (
                       <em className="bl-result" data-outcome={resultFor(p, wins)}>
+                        {teams ? 'Team · ' : ''}
                         {resultFor(p, wins)}
                       </em>
                     )}
@@ -274,8 +287,14 @@ export function BattleStatistics({
           )}
         </LedgerDiplomacy>
       </div>
+      {overview && data && (
+        <div className="bl-honours">
+          <BattleAccomplishments ledger game={game} data={data} preview={preview} />
+        </div>
+      )}
       {overview ? (
         <MusterTables
+          teams={teams}
           game={game}
           players={shown}
           inspect={(e, player, metric) => {
@@ -285,7 +304,6 @@ export function BattleStatistics({
         />
       ) : (
         <section aria-label={`${category} statistics`}>
-          <p className="battle-ledger-intro">{BATTLE_CATEGORY_HELP[category]}</p>
           <div className="sx-table-scroll" tabIndex={0} aria-label={`${category} player comparison`}>
             <table className={'sx-table battle-ledger-table' + (full ? ' bl-wide' : '')}>
               <thead>
@@ -309,31 +327,40 @@ export function BattleStatistics({
                 </tr>
               </thead>
               <tbody>
-                {metrics.map((metric) => (
-                  <tr key={metric.id} data-metric={metric.id}>
-                    <th scope="row">
-                      {metric.label}
-                      <small>{metric.battleHint}</small>
-                    </th>
-                    {shown.map((player) => {
-                      const measure = battleMeasurement(game, player, metric);
-                      return (
-                        <td key={player.playerId} style={bannerStyle(player)}>
-                          <button
-                            className="sx-value-button"
-                            aria-label={`${player.name}, ${metric.label}: ${measure.display}. View evidence.`}
-                            onClick={(event) => {
-                              trigger.current = event.currentTarget;
-                              setInspect({ player, metric });
-                            }}
-                          >
-                            {measure.display}
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                {metrics.map((metric) => {
+                  const best = leaders(game, metric);
+                  return (
+                    <tr key={metric.id} data-metric={metric.id}>
+                      <th
+                        scope="row"
+                        tabIndex={0}
+                        title={metric.battleHint}
+                        aria-label={metric.label + '. ' + metric.battleHint}
+                      >
+                        {metric.label}
+                      </th>
+                      {shown.map((player) => {
+                        const measure = battleMeasurement(game, player, metric);
+                        return (
+                          <td key={player.playerId} style={bannerStyle(player)}>
+                            <button
+                              title={metric.battleHint}
+                              className="sx-value-button"
+                              aria-label={`${player.name}, ${metric.label}: ${measure.display} ${best.has(player.playerId) ? 'Best recorded.' : ''} View evidence.`}
+                              onClick={(event) => {
+                                trigger.current = event.currentTarget;
+                                setInspect({ player, metric });
+                              }}
+                            >
+                              {best.has(player.playerId) && <Best />}
+                              {measure.display}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -365,21 +392,6 @@ export function BattleStatistics({
             </div>
           )}
         </section>
-      )}
-      {overview && great && (
-        <section className="bl-highlight">
-          <h3>Battle Highlights</h3>Great Battle · {formatTime(great.atMs)} – {formatTime(great.endMs)} · Inferred
-          from commands by{' '}
-          {game.players
-            .filter((p) => great.actors.includes(p.playerId))
-            .map((p) => p.name)
-            .join(', ')}
-        </section>
-      )}
-      {overview && data && (
-        <div className="bl-honours">
-          <BattleAccomplishments ledger game={game} data={data} preview={preview} />
-        </div>
       )}
       {category === 'Military' && reckoning && (
         <ReckoningStatistics

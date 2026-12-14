@@ -1,3 +1,4 @@
+import { numerals } from '../domain/battleLedger';
 import { memo } from 'react';
 
 // Original miniatures drawn on a common 36-unit grid for the register.
@@ -156,3 +157,101 @@ export const Miniature = memo(function Miniature({ kind }: { kind: string }) {
     </svg>
   );
 });
+export function Best() {
+  return (
+    <svg className="bl-best" viewBox="0 0 22 17" aria-label="Best recorded" role="img">
+      <path fill="#ffc94e" stroke="#57300e" strokeWidth="1.25" d="M1 4L7 8 11 1 15 8 21 4 18 16H4Z" />
+      <path stroke="#965016" d="M4 13H18" />
+      <path fill="#9e281d" d="M11 7l2 3-2 2-2-2Z" />
+    </svg>
+  );
+}
+const contours: Record<string, string> = {
+  Dark: 'M18 5a15 15 0 1 0 .1 0Z',
+  Feudal: 'M18 2Q35 4 30 20L20 37Q18 40 16 37L6 20Q1 4 18 2Z',
+  Castle: 'M3 4Q18 1 33 4V20Q32 29 18 37Q4 29 3 20Z',
+  Imperial: 'M3 3H33L30 12Q24 16 33 18L32 29L18 37L4 29L3 18Q12 16 6 12Z',
+};
+export function AgeShield({ age }: { age: string }) {
+  const d = contours[age];
+  return (
+    <svg className="bl-age-icon" viewBox="0 0 36 40" aria-hidden="true">
+      <path d={d} fill="#17171d" stroke="#29170f" strokeWidth="4" />
+      <path d={d} fill="none" stroke="#e6b964" strokeWidth="1.8" />
+      {age === 'Dark' ? (
+        <path fill="#c18236" d="M6 17Q11 3 26 10L19 12L27 17Q12 12 13 22L8 16Q12 31 28 26Q13 42 6 17" />
+      ) : age === 'Feudal' ? (
+        <path fill="#b52420" d="M15 5H21V11H28V17H21L18 35L15 17H8V11H15Z" />
+      ) : age === 'Castle' ? (
+        <>
+          <path fill="#34346e" d="M5 11H18V34Q4 26 5 20Z" />
+          <path fill="#a02321" d="M31 11H18V34Q32 26 31 20Z" />
+          <path fill="#dea83d" d="M7 10V6H10V8H14V5H22V8H26V6H29V10Z" />
+        </>
+      ) : (
+        <>
+          <path fill="#364b2d" d="M6 5H18V18H9Z" />
+          <path fill="#ac2621" d="M5 19H18V34L6 28Z" />
+          <path fill="#374486" d="M18 19H31L30 28L18 34Z" />
+          <path stroke="#d4ae55" d="M18 4V35M6 19H30M20 30l3-4 3 2 2-5" />
+        </>
+      )}
+      <text
+        x="18"
+        y={age === 'Feudal' ? 23 : 26}
+        textAnchor="middle"
+        fill="#fffdf3"
+        stroke="#130d11"
+        strokeWidth="2.4"
+        paintOrder="stroke"
+        fontFamily="Georgia,serif"
+        fontSize="19"
+        fontWeight="bold"
+      >
+        {numerals[age]}
+      </text>
+    </svg>
+  );
+}
+export function RecordIcon({ name }: { name: string }) {
+  const mounted = /knight|caval|scout|paladin|hussar|cavalier/i.test(name);
+  const ranged = /archer|bow|arbalest/i.test(name);
+  const spear = /pike|spear|halber|skirm/i.test(name);
+  const villager = name === 'villagerRequests';
+  if (name === 'expansions') return <Miniature kind="tc" />;
+  if (!mounted && !ranged && !spear && !villager && name !== 'farmsPlaced') return <Miniature kind="unit" />;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 36 36" stroke={ink} strokeWidth="1.5" strokeLinejoin="round">
+      {name === 'farmsPlaced' ? (
+        <>
+          <path fill="#a56b36" d="M1 24L12 8L34 12L26 33Z" />
+          <path stroke="#ffcd55" strokeWidth="3" d="M6 24L14 12M12 25L19 13M18 27L24 14M24 28L29 15" />
+          <path stroke="#8eb348" strokeWidth="2" d="M5 19L4 9M6 18L10 6M8 16L13 12" />
+        </>
+      ) : (
+        <>
+          <path fill={villager ? '#ca733d' : 'var(--deep)'} d="M3 34L6 22L15 17L22 18L30 23L34 34Z" />
+          <path fill="#df9c64" d="M10 8L22 7L24 16L20 22L12 19Z" />
+          <path fill={villager ? '#824329' : light} d="M8 17Q4 2 16 2Q23 2 26 11H14L14 17Z" />
+          {!villager && <path fill={iron} d="M14 13H25L22 21L15 23Z" />}
+          <path stroke={stone} strokeWidth="3" d="M8 22L22 34" />
+          {mounted && (
+            <>
+              <path fill="#9d5931" d="M11 35L17 23L25 17L26 10L34 19L35 30L30 31L26 25L24 35" />
+              <path stroke={light} d="M19 21L33 26" />
+              <circle cx="29" cy="21" r="1" />
+            </>
+          )}
+          {spear && <path fill={light} d="M15 35L29 10L27 9L35 1L34 13L32 12L18 36Z" />}
+          {ranged && (
+            <>
+              <path stroke="#dfa353" strokeWidth="3" fill="none" d="M9 33Q35 31 32 6" />
+              <path stroke={light} d="M9 33L32 6M12 11L33 32" />
+            </>
+          )}
+          {villager && <path fill={light} d="M18 35L28 10L21 8Q28 3 35 15L31 12L21 35Z" />}
+        </>
+      )}
+    </svg>
+  );
+}

@@ -1,6 +1,8 @@
-import type { CSSProperties, MouseEvent } from 'react';
+import { Bird, Castle, TreePine, Mountain, Sun, Moon, Flame, Anchor } from 'lucide-react';
+import { RecordIcon } from './BattleLedgerArt';
+import type { ReactNode, CSSProperties, MouseEvent } from 'react';
 import { pigment } from '../domain/bannerColour';
-import { battleGroups, topQueues, totals, teamTrade } from '../domain/battleLedger';
+import { battleGroups, topQueues, totals, totalHints, teamTrade } from '../domain/battleLedger';
 import type { PlayerMeasurement, GameStatistics } from '../domain/statistics';
 import { battleMeasurement, battleMetricsFor, type BattleMetricDefinition } from '../domain/battleStatistics';
 import { Laurels } from './VerdictArt';
@@ -9,28 +11,50 @@ export function bannerStyle(p: PlayerMeasurement) {
   const [deep, tone] = pigment(p.playerId);
   return { '--deep': deep, '--tone': tone } as CSSProperties;
 }
-export function battlefield(players: PlayerMeasurement[]) {
-  const stops = players.map(
-    (p, i) =>
-      pigment(p.playerId)[0] +
-      (players.length === 2 ? 'ae' : 'bd') +
-      ' ' +
-      (players.length === 1 ? 50 : (i * 100) / (players.length - 1)) +
-      '%',
-  );
+
+// Presentation names only. Team identity remains the recorded numeric key.
+const orders = [
+  { name: 'Order of the Falcon', deep: '#214862', Icon: Bird },
+  { name: 'Order of the Keep', deep: '#802926', Icon: Castle },
+  { name: 'Order of the Pine', deep: '#225440', Icon: TreePine },
+  { name: 'Order of the Peak', deep: '#573668', Icon: Mountain },
+  { name: 'Order of the Sun', deep: '#885222', Icon: Sun },
+  { name: 'Order of the Moon', deep: '#44466b', Icon: Moon },
+  { name: 'Order of the Flame', deep: '#823c2a', Icon: Flame },
+  { name: 'Order of the Tide', deep: '#21575c', Icon: Anchor },
+];
+export function orderFor(team: number) {
+  return orders[(((team - 1) % orders.length) + orders.length) % orders.length];
+}
+export function battlefield(players: PlayerMeasurement[], teams = false) {
+  const colours = teams
+    ? [...new Set(players.map((p) => (p.team == null ? '#342521' : orderFor(p.team).deep)))]
+    : players.length <= 2
+      ? players.map((p) => pigment(p.playerId)[0])
+      : [];
+  const stops = colours.map((c, i) => c + 'b8 ' + (i * 100) / Math.max(1, colours.length - 1) + '%');
+  const single = (colours[0] ?? '#2c1816') + 'aa';
   return {
     '--field':
-      stops.length > 1 ? 'linear-gradient(90deg,' + stops.join(',') + ')' : 'linear-gradient(#2c1816aa,#2c1816aa)',
+      stops.length > 1
+        ? 'linear-gradient(90deg,' + stops.join(',') + ')'
+        : 'linear-gradient(' + single + ',' + single + ')',
   } as CSSProperties;
 }
 export function resultFor(p: PlayerMeasurement, wins?: string[] | null) {
   return wins?.length ? (wins.includes(p.playerId) ? 'Victory' : 'Defeat') : '';
 }
-export function Shield({ p, wins }: { p: PlayerMeasurement; wins?: string[] | null }) {
-  const result = resultFor(p, wins);
+export function Shield({ p, wins, broken }: { broken?: boolean; p: PlayerMeasurement; wins?: string[] | null }) {
   return (
-    <div className="bl-device" style={bannerStyle(p)} data-outcome={result} aria-hidden="true">
-      <div className="bl-shield">{/^Player [1-8]$/.test(p.name) ? p.name.at(-1) : p.name[0]}</div>
+    <Device result={broken ? 'Defeat' : resultFor(p, wins)} style={bannerStyle(p)}>
+      {/^Player [1-8]$/.test(p.name) ? p.name.at(-1) : p.name[0]}
+    </Device>
+  );
+}
+function Device({ result, style, children }: { result: string; style: CSSProperties; children: ReactNode }) {
+  return (
+    <div className="bl-device" style={style} data-outcome={result} aria-hidden="true">
+      <div className="bl-shield">{children}</div>
       {result === 'Victory' && <Laurels />}
       {result === 'Defeat' && (
         <svg viewBox="0 0 72 88">
@@ -46,34 +70,59 @@ export function Shield({ p, wins }: { p: PlayerMeasurement; wins?: string[] | nu
     </div>
   );
 }
+
+function Standard({ team, result }: { team: number; result: string }) {
+  const { name, deep, Icon } = orderFor(team);
+  return (
+    <header className="bl-standard">
+      <Device result={result} style={{ '--deep': deep } as CSSProperties}>
+        <Icon size="59%" />
+      </Device>
+      <h4>{name}</h4>
+      {result && <em data-outcome={result}>{result}</em>}
+    </header>
+  );
+}
 export function Field({
   players,
+  teams,
+  fallen,
   wins,
   openPlayer,
 }: {
+  teams: boolean;
+  fallen: Set<string>;
   players: PlayerMeasurement[];
   wins?: string[] | null;
   openPlayer: (id: string) => void;
 }) {
-  const groups = battleGroups(players, true);
-  const teams = groups.some((g) => g.members.length > 1);
+  const groups = battleGroups(players, teams);
   return (
     <section
       className={'bl-muster ' + (teams ? '' : 'individuals')}
       aria-label="The Opposing Forces"
-      style={battlefield(players)}
+      style={battlefield(players, teams)}
     >
       {groups.map(({ team, members }) => (
-        <div key={members[0].playerId}>
-          {teams && <h4>{team == null ? 'Unassigned' : 'Team ' + team}</h4>}
+        <div
+          key={members[0].playerId}
+          style={teams && team != null ? ({ '--order': orderFor(team).deep + 'aa' } as CSSProperties) : undefined}
+        >
+          {teams && team != null && (
+            <Standard
+              team={team}
+              result={!wins?.length ? '' : members.some((p) => wins.includes(p.playerId)) ? 'Victory' : 'Defeat'}
+            />
+          )}
           <div className="bl-company">
             {members.map((p) => (
               <button key={p.playerId} onClick={() => openPlayer(p.playerId)} style={bannerStyle(p)}>
-                <Shield p={p} wins={wins} />
+                <Shield p={p} broken={teams && fallen.has(p.playerId)} wins={teams ? null : wins} />
                 <b>{p.name}</b>
                 <small>{p.civilization || '—'}</small>
                 <span>{p.opening || '—'}</span>
-                <em>{resultFor(p, wins)}</em>
+
+                {teams ? fallen.has(p.playerId) && <em>Eliminated</em> : <em>{resultFor(p, wins)}</em>}
               </button>
             ))}
           </div>
@@ -109,9 +158,11 @@ export function TradeLine({ members }: { members: PlayerMeasurement[] }) {
 
 export function MusterTables({
   players,
+  teams,
   game,
   inspect,
 }: {
+  teams: boolean;
   players: PlayerMeasurement[];
   game: GameStatistics;
   inspect: (e: MouseEvent<HTMLButtonElement>, player: PlayerMeasurement, metric: BattleMetricDefinition) => void;
@@ -120,51 +171,57 @@ export function MusterTables({
   const rows = ['villagerRequests', 'farmsPlaced', 'expansions'].map((id) => metrics.find((m) => m.id === id)!);
   return (
     <section aria-label="Overview statistics" className="bl-register">
-      <h3>Retainer records</h3>
-      <p>
-        Top three named military queues in the retained detail. Requests do not confirm training. Expansion zones
-        include remote economic or territorial placements.
-      </p>
       <div>
         {players.map((p) => {
           const units = topQueues(p);
           return (
             <table key={p.playerId} className="battle-ledger-table bl-record" style={bannerStyle(p)}>
               <caption>
-                {p.team != null && players.length > 2 ? 'Team ' + p.team + ' · ' : ''}
+                {teams && p.team != null ? orderFor(p.team).name + ' · ' : ''}
                 {p.name}
               </caption>
-              <tbody>
+
+              <thead>
                 <tr>
-                  <th colSpan={2}>Most queued</th>
+                  <th scope="col" title="Military units queued · top three named queues in retained detail">
+                    Units · {p.values.unitRequests ?? '—'}
+                  </th>
+                  <th scope="col">Eco totals</th>
                 </tr>
-                {units.length ? (
-                  units.map((unit, i) => (
-                    <tr key={i}>
-                      <th scope="row">{unit.name}</th>
-                      <td>{unit.count}</td>
+              </thead>
+              <tbody>
+                {rows.map((m, i) => {
+                  const unit = units[i],
+                    id = m.id as keyof typeof totals;
+                  const display = battleMeasurement(game, p, m).display;
+                  return (
+                    <tr key={id}>
+                      <td title="Military queue requests · retained detail only">
+                        {unit ? (
+                          <div className="bl-entry">
+                            <RecordIcon name={unit.name} />
+                            <span>{unit.name}</span>
+                            <b>{unit.count}</b>
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td>
+                        <button
+                          className="sx-value-button bl-entry"
+                          title={totalHints[id]}
+                          onClick={(e) => inspect(e, p, m)}
+                          aria-label={p.name + ', ' + m.label + ', ' + display + '. View evidence.'}
+                        >
+                          <RecordIcon name={id} />
+                          <span>{totals[id]}</span>
+                          <b>{display}</b>
+                        </button>
+                      </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <th scope="row">Unit detail</th>
-                    <td>—</td>
-                  </tr>
-                )}
-                {rows.map((m) => (
-                  <tr key={m.id}>
-                    <th scope="row">{totals[m.id as keyof typeof totals]}</th>
-                    <td>
-                      <button
-                        className="sx-value-button"
-                        onClick={(e) => inspect(e, p, m)}
-                        aria-label={p.name + ', ' + m.label + '. View evidence.'}
-                      >
-                        {battleMeasurement(game, p, m).display}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           );

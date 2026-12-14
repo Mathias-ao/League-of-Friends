@@ -1,3 +1,4 @@
+import { battleMeasurement, type BattleMetricDefinition } from './battleStatistics';
 import type { GameStatistics, PlayerMeasurement } from './statistics';
 export type Mark = {
   evidenceId?: string;
@@ -79,37 +80,6 @@ export function milestones(g: GameStatistics, p: PlayerMeasurement) {
       );
   return marks.sort((a, b) => a.start - b.start);
 }
-export const plots = {
-  activity: ['Engagements', 'Cumulative inferred skirmishes and Great Battles in retained episodes'],
-  raids: ['Raids', 'Cumulative inferred raids initiated in retained episodes'],
-  villagers: ['Villager queues', 'Starting Villagers plus net requests at 10 and 20 minutes'],
-} as const;
-export type Plot = keyof typeof plots;
-export type Point = { t: number; v: number };
-export function series(g: GameStatistics, p: PlayerMeasurement, mode: Plot): Point[] {
-  if (mode === 'villagers')
-    return [10, 20].flatMap((min) => {
-      const t = min * 60000,
-        v = p.values[mode + min];
-      return t <= g.durationMs && v != null && Number.isFinite(v) ? [{ t, v }] : [];
-    });
-  const events = g.episodes
-    .filter(
-      (e) =>
-        (mode === 'raids' ? e.kind === 'raid' : ['skirmish', 'greatBattle'].includes(e.kind)) &&
-        e.actors.includes(p.playerId) &&
-        e.atMs >= 0 &&
-        e.atMs <= g.durationMs,
-    )
-    .sort((a, b) => a.atMs - b.atMs);
-  if (!events.length) return [];
-  const end = g.evidenceTruncated
-    ? Math.min(g.durationMs, Math.max(...g.episodes.map((e) => e.atMs)))
-    : g.durationMs;
-  return [{ t: 0, v: 0 }, ...events.map((e, i) => ({ t: e.atMs, v: i + 1 })), { t: end, v: events.length }];
-}
-// Keep a Great Battle at its own clock position, including when nearby marks
-// need to share its button. Clip only the display anchor of spanning episodes.
 export function cluster(marks: Mark[], gap: number, start = 0) {
   const groups: Mark[][] = [];
   const at = (m: Mark) => Math.max(start, m.start);
@@ -124,35 +94,9 @@ export function cluster(marks: Mark[], gap: number, start = 0) {
   }
   return groups;
 }
-// Prefer a comparison with two measured series. A duel often has identical
-// participation in every engagement, in which case show Villager checkpoints first.
-export function preferredPlot(game: GameStatistics, players: PlayerMeasurement[]): Plot {
-  const options: Plot[] = ['activity', 'villagers', 'raids'];
-  const available = options.map((mode) => ({ mode, rows: players.map((p) => series(game, p, mode)) }));
-  if (players.length > 2) return available.find(({ rows }) => rows.some((r) => r.length))?.mode ?? 'activity';
-  const both = available.filter(
-    ({ rows }) => rows.length === 2 && rows[0].some((a) => rows[1].some((b) => a.t === b.t)),
-  );
-  return (
-    (
-      both.find(({ mode, rows }) =>
-        mode === 'activity' || mode === 'raids'
-          ? JSON.stringify(rows[0]) !== JSON.stringify(rows[1])
-          : rows[0].some((a) => rows[1].some((b) => b.t === a.t && b.v !== a.v)),
-      ) ??
-      both[0] ??
-      available.find(({ rows }) => rows.some((r) => r.length))
-    )?.mode ?? 'activity'
-  );
-}
 export function rosterGroups(roster: PlayerMeasurement[]) {
   const teams = [...new Set(roster.map((p) => p.team))];
   return teams.map((team) => ({ team, members: roster.filter((p) => p.team === team) }));
-}
-export function initialTime(game: GameStatistics, players: PlayerMeasurement[], mode: Plot) {
-  if (mode === 'activity' || mode === 'raids') return game.durationMs;
-  const [a = [], b = []] = players.map((p) => series(game, p, mode));
-  return a.filter((q) => b.some((r) => q.t === r.t)).at(-1)?.t ?? a.at(-1)?.t ?? b.at(-1)?.t ?? game.durationMs;
 }
 export const numerals: Record<string, string> = { Dark: 'I', Feudal: 'II', Castle: 'III', Imperial: 'IV' };
 export function battleGroups(players: PlayerMeasurement[], grouped: boolean) {
@@ -188,9 +132,35 @@ export function teamTrade(members: PlayerMeasurement[], id: string) {
     : null;
 }
 export const totals = {
-  villagerRequests: 'Villagers queued',
-  farmsPlaced: 'Farm placements',
+  villagerRequests: 'Villagers',
+  farmsPlaced: 'Farms',
   expansions: 'Expansion zones',
-  unitRequests: 'Military queues',
+  unitRequests: 'Military',
 };
 export type Total = keyof typeof totals;
+
+export const totalHints: Record<Total, string> = {
+  villagerRequests: 'Villager queue requests. Completion is unconfirmed.',
+  unitRequests: 'Military queue requests. Completion is unconfirmed.',
+  farmsPlaced: 'Farm placement commands, including repeats.',
+  expansions: 'Clusters of remote economic or territorial placements.',
+};
+// Rank the entire recording, even when only two players are visible.
+export function leaders(game: GameStatistics, metric: BattleMetricDefinition) {
+  const ids = new Set<string>();
+  const direction = metric.leader ?? metric.record;
+  if (!direction || ['raidsIn', 'ecoMilitary20', 'firstMilitaryUnit'].includes(metric.id)) return ids;
+  const age = ages.slice(1).find((a) => a.toLowerCase() === metric.id);
+  let best: number | undefined;
+  for (const p of game.players) {
+    const value = battleMeasurement(game, p, metric).value;
+    if (value == null || (direction === 'max' && value <= 0)) continue;
+    if (age && !progression(p, game.durationMs).some((a) => a.name === age)) continue;
+    if (best === undefined || (direction === 'min' ? value < best : value > best)) {
+      best = value;
+      ids.clear();
+    }
+    if (value === best) ids.add(p.playerId);
+  }
+  return ids;
+}

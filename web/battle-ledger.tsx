@@ -214,6 +214,7 @@ function Review() {
           diplomacySample={sample}
           viewerId={sample ? undefined : data.viewer.playerId}
           preview
+          previewFallen={i === 6 ? [game.players[2].playerId] : undefined}
           provisional={i === 4}
           openPlayer={(id) =>
             alert(
