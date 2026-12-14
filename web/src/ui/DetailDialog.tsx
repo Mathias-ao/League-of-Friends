@@ -2,7 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {canBrowseLeague,formatName,isWarmupMatch,type EventDetail,type EventRoundoff,type MatchDetail,type PlayerProfile} from '../domain/league';
 import {Avatar,DateLabel,Modal} from './Primitives';
 import {MatchDialogWithStatistics,ProfileDialogWithIdentity} from './StatisticsExperience';
-import {EventDetails} from './EventDetails';
+import {EventDetails,verdictIsSealed} from './EventDetails';
 import {DetailLoadState} from './DetailSection';
 import {accessCurrent,detailRevision,summaryPlayer,type DetailRequests,type DetailSelection,type EventTab} from './detailNavigation';
 import {mayReadImperialRoom,mayReadRetainerSummary} from '../domain/warRoomPresentation';
@@ -42,7 +42,10 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
   const [roundoff,setRoundoff]=useState<{key:string;data?:EventRoundoff;error?:string;denied?:boolean}>({key:roundoffKey});
   const split=selection.type==='event'&&!!repository.eventEssential&&!!repository.eventRoundoff;
   const loaded=state.key===key?state.loaded:undefined;
-  const wantsRoundoff=choice?.tab==='roundoff'||requestedRoundoff===key||(loaded?.type==='event'&&
+  // A sealed Verdict is never read; EventDetails requests it when it unseals while open.
+  // Until the Event is loaded the public summary decides, so the Verdict read stays parallel.
+  const sealSource=loaded?.type==='event'?loaded.data.event:snapshot.events.find(item=>item.eventId===selection.id);
+  const wantsRoundoff=choice?.tab==='roundoff'&&!!sealSource&&!verdictIsSealed(sealSource)||requestedRoundoff===key||(loaded?.type==='event'&&
     loaded.data.matches.filter(match=>isWarmupMatch(match)&&match.participants.some(p=>p.playerId===snapshot.viewer?.playerId)).length>1);
   const allowed=canBrowseLeague(snapshot)&&accessCurrent(repository,uid)&&(!repository.currentAuthUid||!!uid||repository.mode==='preview');
   const activeEvent=loaded?.type==='event'&&['PUBLISHED','ACTIVE'].includes(loaded.data.event.status);
@@ -152,7 +155,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
         return value;
       }}}/>:room&&relationship?<p className="ico-source-state">Authorized Retainer summary pending.</p>:undefined;
   const modalClass=room?'ico-window ico-window-profile'+(accent?' ico-accent-'+accent:''):
-    selection.type==='event'?'event-modal':selection.type==='match'?'battle-modal':'';
+    selection.type==='event'?'event-modal event-frame':selection.type==='match'?'battle-modal'+(selection.returnEvent?' event-frame':''):'';
   return <Modal title={title} wide className={modalClass} onClose={props.onClose}>
     {room&&<nav className="ico-switch ico-slide-switch" aria-label="Retainer portrait views">
       <button type="button" aria-pressed={slide==='profile'} onClick={()=>setSlide('profile')}>Profile</button>
