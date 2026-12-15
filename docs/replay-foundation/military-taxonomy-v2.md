@@ -22,13 +22,13 @@ The source is `SiegeEngineers/aoe2techtree` commit `e56728e7`: `data/data.json`
   Trebuchet, dismounted Konnik and melee-mode Ratha.
 
 There are 51 additions. Every other 188329 land-military unit is classified
-except the design questions below. A test e## Version 3: owner decisions
+except the design questions below. A test enforced this in v2.
 
-The owner approved all 14 recommendations in the table below under spec 08 §12. Version 3 (`AOF_LIVING_MILITARY_3`) codes them exactly as recommended, with no alternatives. Every land-military unit of the 188329 catalogue is now classified, and a test enforces this.
+## Version 3: owner decisions
+
+The owner approved all 14 recommendations in the table below under spec 08 §12 (owner instruction of 15 December 2026, relayed to the implementer). Version 3 (`AOF_LIVING_MILITARY_3`) codes them exactly as recommended, with no alternatives. Every land-military unit of the 188329 catalogue is now classified, and a test enforces this.
 
 Traditions, family distinctions and the Unique overlap are unchanged. A classification does not establish availability or qualified production.
-
-nforces this.
 
 ## Former design questions (decided in v3)
 
