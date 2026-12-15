@@ -168,6 +168,7 @@ export function applyGateFoundationCosts(catalog, extract, extractSha256) {
   const check = extract?.catalogueCostCheck;
   if (extract?.schemaVersion !== 'AOF_GATE_FOUNDATION_GAME_DATA_V1' ||
       extract.source?.referenceGameBuild !== catalog.referenceGameBuild ||
+      extract.source?.install?.gameBuild !== catalog.referenceGameBuild ||
       extract.source?.catalogue !== catalog.sourceVersion ||
       !(check?.checked > 0) || check.mismatches?.length !== 0) {
     throw new Error('Gate foundation extract does not match this catalogue');

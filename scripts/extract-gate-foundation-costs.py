@@ -11,12 +11,17 @@ every explicit cost of the pinned build-exact catalogue (units, buildings and
 technologies), which ties it to that build's game data. Costs are taken from the
 data file only; never from names.
 
-Usage: python -I scripts/extract-gate-foundation-costs.py <dat> <catalogue.json> <out.json>
+Build identity is read directly from the same install's game executable, which
+embeds its build string ("<file version> <build> Retail ..."); the extract is
+refused unless that build equals the catalogue's referenceGameBuild.
+
+Usage: python -I scripts/extract-gate-foundation-costs.py <dat> <catalogue.json> <out.json> <AoE2DE_s.exe>
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 
 from genieutils.datfile import DatFile
@@ -38,10 +43,24 @@ def flags(costs) -> list[int]:
     return sorted({c.flag for c in costs if c.type in RESOURCES and c.amount})
 
 
-def main(dat_path: str, catalogue_path: str, out_path: str) -> None:
+def install_build(exe_path: str) -> dict:
+    raw = open(exe_path, "rb").read()
+    found = set(re.findall(rb"(\d+\.\d+\.\d+\.\d+) (\d{6}) Retail [ -~]{0,60}", raw))
+    if len(found) != 1:
+        raise SystemExit(f"expected one embedded build string, found {len(found)}")
+    (version, build), = found
+    text = re.search(re.escape(version + b" " + build) + rb" Retail [ -~]{0,60}", raw).group(0).decode("ascii")
+    return {"executable": "AoE2DE_s.exe", "sha256": hashlib.sha256(raw).hexdigest(),
+            "embeddedBuildString": text, "gameBuild": int(build), "fileVersion": version.decode("ascii")}
+
+
+def main(dat_path: str, catalogue_path: str, out_path: str, exe_path: str) -> None:
     raw = open(dat_path, "rb").read()
     data = DatFile.parse(dat_path)
     catalogue = json.load(open(catalogue_path, encoding="utf-8"))
+    install = install_build(exe_path)
+    if install["gameBuild"] != catalogue["referenceGameBuild"]:
+        raise SystemExit(f"install is build {install['gameBuild']}, catalogue is {catalogue['referenceGameBuild']}")
     gaia = data.civs[0]
     checked, mismatches = 0, []
     for section in ("units", "buildings", "technologies"):
@@ -80,7 +99,8 @@ def main(dat_path: str, catalogue_path: str, out_path: str) -> None:
         "schemaVersion": "AOF_GATE_FOUNDATION_GAME_DATA_V1",
         "source": {"file": "resources/_common/dat/empires2_x2_p1.dat", "sha256": hashlib.sha256(raw).hexdigest(),
                    "datVersion": data.version, "parser": PARSER,
-                   "catalogue": catalogue["sourceVersion"], "referenceGameBuild": catalogue["referenceGameBuild"]},
+                   "catalogue": catalogue["sourceVersion"], "referenceGameBuild": catalogue["referenceGameBuild"],
+                   "install": install},
         "catalogueCostCheck": {"checked": checked, "mismatches": mismatches},
         "foundations": foundations,
     }
@@ -90,4 +110,4 @@ def main(dat_path: str, catalogue_path: str, out_path: str) -> None:
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])

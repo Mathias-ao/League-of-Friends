@@ -220,6 +220,13 @@
     "catalogue": "aoe2techtree@e56728e76b7d08301fba7b18d5f16bc8554c109a+airef@9d75d03a41a81c3b573f44296a93852d5283005a",
     "datVersion": "VER 8.9",
     "file": "resources/_common/dat/empires2_x2_p1.dat",
+    "install": {
+      "embeddedBuildString": "101.103.57257.0 188329 Retail Steam release_13_1_0 - 20261014.01 ADO",
+      "executable": "AoE2DE_s.exe",
+      "fileVersion": "101.103.57257.0",
+      "gameBuild": 188329,
+      "sha256": "1e415af8b7fbbe6aeb4e1eebf888f43e9d9b8b9129df2bd010d0a7a60dc3ca16"
+    },
     "parser": "genieutils-py==0.1.2",
     "referenceGameBuild": 188329,
     "sha256": "d0aefd92428e2215d6f4d9b1d544901e6f171e19183f9e0b88218de5153a337f"

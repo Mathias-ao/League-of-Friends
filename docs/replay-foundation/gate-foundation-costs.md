@@ -15,7 +15,11 @@ The pinned primary tech tree prices one placement orientation of each gate: 487 
   - whether it disappears when built;
   - the gate part it becomes.
 
-Build identity rests on two things: the 603-entry agreement, and the local install's version number 101.103.57257, where 57257 = 188329 − 131072. The second is an inference, not a published mapping.
+**Build identity.** The extract agrees with the pinned 188329 catalogue and comes from the 188329 install:
+
+- The same install's game executable embeds its build string, `101.103.57257.0 188329 Retail Steam release_13_1_0 - 20261014.01 ADO`. The extractor reads it, records the executable's SHA-256, and refuses to run unless the build equals the catalogue's `referenceGameBuild`. The builder repeats that check.
+- The 603-entry agreement alone could not distinguish 188329 from a neighbouring build where only gate costs differ. The embedded build string can.
+- The cross-check was run against the base catalogue before gate pricing was applied.
 
 ## Construction semantics
 

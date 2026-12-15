@@ -13881,7 +13881,7 @@
   },
   "gameDataSource": {
     "path": "replay-tools/entity-catalog/game-data-188329-gate-foundations.json",
-    "sha256": "c64e875aca34c3b25dc35ed9cffa81d6d51ce44e771dcef8c7b8216cd9e9a845",
+    "sha256": "d5879d08ecaaf0a004ecf1c808141faacbcd270a15ac67d2c74e6e5247b80c2c",
     "gameDataSha256": "d0aefd92428e2215d6f4d9b1d544901e6f171e19183f9e0b88218de5153a337f",
     "parser": "genieutils-py==0.1.2",
     "pricedBuildingIds": [

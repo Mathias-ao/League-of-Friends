@@ -46,7 +46,7 @@ test('gate foundation costs apply only from a matching game-data extract to unpr
   const found = { cost: { Stone: 30 }, deductionFlags: [1], sameCostInEveryCivilization: true,
     disappearsWhenBuilt: true, builtPartPlaceable: false };
   const extract = (over = {}) => ({ schemaVersion: 'AOF_GATE_FOUNDATION_GAME_DATA_V1',
-    source: { referenceGameBuild: 188329, catalogue: 'pinned', sha256: 'd', parser: 'p' },
+    source: { referenceGameBuild: 188329, catalogue: 'pinned', sha256: 'd', parser: 'p', install: { gameBuild: 188329 } },
     catalogueCostCheck: { checked: 603, mismatches: [] },
     foundations: { 490: found, 487: { ...found, cost: { Stone: 99 } }, 72: { ...found, cost: { Wood: 1 } } }, ...over });
   const out = applyGateFoundationCosts(catalog(), extract(), 'x');
@@ -58,7 +58,8 @@ test('gate foundation costs apply only from a matching game-data extract to unpr
   for (const bad of [{ catalogueCostCheck: { checked: 603, mismatches: [{ id: 1 }] } },
     { catalogueCostCheck: { checked: 0, mismatches: [] } },
     { source: { referenceGameBuild: 185872, catalogue: 'pinned' } },
-    { source: { referenceGameBuild: 188329, catalogue: 'other' } }]) {
+    { source: { referenceGameBuild: 188329, catalogue: 'other', install: { gameBuild: 188329 } } },
+    { source: { referenceGameBuild: 188329, catalogue: 'pinned', install: { gameBuild: 188330 } } }]) {
     assert.throws(() => applyGateFoundationCosts(catalog(), extract(bad), 'x'));
   }
   for (const field of [{ deductionFlags: [0] }, { sameCostInEveryCivilization: false },
