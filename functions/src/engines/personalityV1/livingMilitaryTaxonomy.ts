@@ -6,7 +6,7 @@ import type {MilitaryFamily,MilitaryUnit} from './livingHistoryMeasures.js';
  * Unknown military IDs and naval commitments invalidate the shared denominator.
  * The Unique tag is explicit, never inferred from regional availability.
  */
-export const LIVING_MILITARY_TAXONOMY='AOF_LIVING_MILITARY_2';
+export const LIVING_MILITARY_TAXONOMY='AOF_LIVING_MILITARY_3';
 const units=new Map<number,MilitaryUnit>();
 function add(tradition:MilitaryUnit['tradition'],family:MilitaryFamily,ids:readonly number[],unique=false){
   for(const id of ids){
@@ -60,6 +60,16 @@ add('MOUNTED_ARCHERS','MOUNTED_RANGED',[1738,1740,1952,2569,2571],true);
 add('CAVALRY','MELEE_CAVALRY',[1944,1946]);
 add('CAVALRY','MELEE_CAVALRY',[1252,1253,1751,1753,1908,1910,1949,1951,2566,2568,2708,2709],true);
 add('ARCHERS','FOOT_ARCHERS',[1968,1970,2562,2564,2579,2581],true);
+// v3: owner-approved spec 08 section 12 decisions for the former design questions
+// (docs/replay-foundation/military-taxonomy-v2.md). Classification alone does not
+// establish availability or qualified production.
+add('CAVALRY','MELEE_CAVALRY',[869,871,1954,1978],true);
+add('CAVALRY','MELEE_CAVALRY',[1570]);
+add('MOUNTED_ARCHERS','MOUNTED_RANGED',[1260,1962,1980],true);
+add('SIEGE','SIEGE',[1263,1923],true);
+add('ARCHERS','GUNPOWDER',[1911],true);
+add('INFANTRY','INFANTRY',[1966],true);
+add('LEVIED','INFANTRY',[2550,2588]);
 
 /** Build-exact V1_2 entity catalogues (file SHA-256). Unit, technology and
  * building IDs are identical between them; only reference costs may differ. */

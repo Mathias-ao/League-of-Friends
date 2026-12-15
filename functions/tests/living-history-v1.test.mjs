@@ -151,13 +151,12 @@ test('profile keeps the closed veil server-side and fences selection and authori
   await assert.rejects(readMyLivingHistory(input),error=>error.code==='aborted');
 });
 
-test('taxonomy v2 classifies every land-military unit of the pinned 188329 catalogue except the documented design questions',async()=>{
+test('taxonomy v3 classifies every land-military unit of the pinned 188329 catalogue',async()=>{
   const {readFileSync}=await import('node:fs');
   const catalogue=JSON.parse(readFileSync(new URL('../../replay-tools/entity-catalog/aoe2de-188329-v2.json',import.meta.url)));
-  const ambiguous=[869,871,1260,1263,1570,1911,1923,1954,1962,1966,1978,1980,2550,2588];
   const missing=Object.entries(catalogue.units).filter(([,u])=>(u.roleKeys??[]).includes('land_military'))
     .map(([id])=>Number(id)).filter(id=>!livingMilitaryUnit(188329,'AOF_ENTITY_CATALOG_V1_2',id));
-  assert.deepEqual(missing.sort((a,b)=>a-b),ambiguous);
+  assert.deepEqual(missing,[]);
   const unit=id=>livingMilitaryUnit(188329,'AOF_ENTITY_CATALOG_V1_2',id);
   // Regional (several civilizations) is never Unique; single-civilization units are.
   assert.deepEqual(unit(2700),{tradition:'MOUNTED_ARCHERS',family:'MOUNTED_RANGED',unique:false});
@@ -167,4 +166,11 @@ test('taxonomy v2 classifies every land-military unit of the pinned 188329 catal
   assert.deepEqual(unit(1738),unit(1759));
   assert.deepEqual(unit(42),unit(331));
   assert.deepEqual(unit(1252),unit(1225));assert.deepEqual(unit(1253),unit(1225));
+  // Owner-approved v3 decisions.
+  const u=(tradition,family,unique)=>({tradition,family,unique});
+  for(const [ids,expected] of [[[869,871,1954,1978],u('CAVALRY','MELEE_CAVALRY',true)],[[1570],u('CAVALRY','MELEE_CAVALRY',false)],
+    [[1260,1962,1980],u('MOUNTED_ARCHERS','MOUNTED_RANGED',true)],[[1263,1923],u('SIEGE','SIEGE',true)],
+    [[1911],u('ARCHERS','GUNPOWDER',true)],[[1966],u('INFANTRY','INFANTRY',true)],[[2550,2588],u('LEVIED','INFANTRY',false)]])
+    for(const id of ids)assert.deepEqual(unit(id),expected,String(id));
+  assert.deepEqual(unit(1260),unit(1231));assert.deepEqual(unit(1911).family,unit(5).family);
 });
