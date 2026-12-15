@@ -13,6 +13,7 @@ import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practica
 import type {LivingSourceProof} from '../integration/livingHistoryEvidence.js';
 import {projectLivingHistory} from '../integration/livingHistoryProjection.js';
 import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
+import {currentProgressionEvidence} from '../integration/automaticProgressionAuthority.js';
 
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
 const policyPath='privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1';
@@ -50,6 +51,17 @@ export async function loadLivingHistoryRuntime({db,env}:Pick<Input,'db'|'env'>){
   }};
 }
 
+/** Automatic progression: no per-recording review. Only a current source of the
+ * exact pinned producer may offer its artifact-bound cost attestation. */
+export function automaticSourceProof(pinned:unknown,
+  item:{source:Parameters<typeof currentProgressionEvidence>[0];producerRevision?:unknown;sourceAttestationRevision?:unknown}):
+  LivingSourceProof|null{
+  const runtime=pinned as {automatic?:unknown;processorRevision?:unknown}|null|undefined;
+  if(runtime?.automatic!==true||typeof runtime.processorRevision!=='string')return null;
+  return currentProgressionEvidence(item.source,item.producerRevision,item.sourceAttestationRevision,
+    runtime.processorRevision)?{automaticCostProducer:true}:null;
+}
+
 /** Owner-scoped current projection, with selection admitted in the same fence
  * as membership, required Games, artifact revisions, configuration and veil. */
 export async function readMyLivingHistory(input:Input,selectId?:string):Promise<LivingHistoryPlayer>{
@@ -58,7 +70,12 @@ export async function readMyLivingHistory(input:Input,selectId?:string):Promise<
   const proofs=new Map<string,LivingSourceProof>();
   for(const item of current.loaded){
     const review=runtime.pinned?.reviewSource(item);
-    if(!review?.completeInterval)continue;
+    if(!review){
+      const proof=automaticSourceProof(runtime.pinned,item);
+      if(proof)proofs.set(item.source.authorityRevision,proof);
+      continue;
+    }
+    if(!review.completeInterval)continue;
     proofs.set(item.source.authorityRevision,{spatial:review.spatial,
       costCatalogSha256:review.costCatalog?.product==='AOE2_DE'&&
         review.costCatalog.gameBuild===review.gameBuild?review.costCatalog.sha256:undefined,

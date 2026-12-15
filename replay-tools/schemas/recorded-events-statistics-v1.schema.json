@@ -13,6 +13,14 @@
         "version": {"const": "AOF_LIVING_HISTORY_STATISTICS_V1"},
         "observedUntilMs": {"type": "integer", "minimum": 0},
         "catalogSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "catalogSelection": {
+          "type": "object", "additionalProperties": false, "required": ["mode", "sourceGameBuild", "sha256"],
+          "properties": {
+            "mode": {"enum": ["BUILD_EXACT", "HISTORICAL_FALLBACK", "EXPLICIT_OVERRIDE"]},
+            "sourceGameBuild": {"type": ["integer", "null"]},
+            "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
         "participants": {"type": "array", "items": {"type": "object"}}
       }
     },

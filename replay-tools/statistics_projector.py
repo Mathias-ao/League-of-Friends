@@ -16,6 +16,7 @@ from build_order_classifier import classify_build_orders
 from economy_statistics_v5 import project_economy_statistics
 from shared_economic_evidence import project_shared_economic_evidence
 from living_history_statistics import project_living_history_statistics
+from cost_attestation import catalogue_selection
 from engagement_statistics import project_engagement_statistics
 from execution_statistics_v2 import project_execution_statistics
 from skirmish_detector import detect_skirmishes
@@ -344,6 +345,10 @@ def project_statistics_from_analysis(
             manifest, body, catalog, map_presence_statistics, analysis.get("economicCommandGaps"),
         )
         result["livingHistoryEvidence"]["catalogSha256"] = sha256(selected_catalog)
+        result["livingHistoryEvidence"]["catalogSelection"] = catalogue_selection(
+            selected_catalog, catalog_path is not None, BUILD_ENTITY_CATALOGS,
+            (manifest.get("source") or {}).get("gameBuild"),
+        )
     schema = read_json(STATISTICS_SCHEMA)
     if event_native:
         # The small overlay retains every existing statistics section/constraint.

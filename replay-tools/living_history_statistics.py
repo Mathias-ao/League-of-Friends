@@ -3,6 +3,7 @@ from collections import Counter
 
 from military_statistics import _broad_military_spend, _is_military_unit, _player_events
 from resource_commitment import project_resource_commitment
+from cost_attestation import project_cost_attestation
 
 VERSION = "AOF_LIVING_HISTORY_STATISTICS_V1"
 EARLY_MS = 1_200_000
@@ -81,6 +82,7 @@ def project_living_history_statistics(manifest, body, catalog, map_presence, gap
         participants.append({"replaySlot": slot, "strategicPlacementCoverage": placements_covered,
                              "requestCoverage": queue_covered, "requestCoverage30": queue_early_covered,
                              "earlyCommitment": costs,
+                             "costAttestation": project_cost_attestation(body, slot, catalog, EARLY_MS, duration),
                              "militaryRequests": [{"unitId": unit, "interval": interval, "by30": by30,
                                                    "quantity": quantity}
                                                   for (unit, interval, by30), quantity in sorted(queue.items())]})
