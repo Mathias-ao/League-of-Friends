@@ -1,11 +1,12 @@
 import type {MilitaryFamily,MilitaryUnit} from './livingHistoryMeasures.js';
 
 /**
- * Explicit conventional subset of the pinned AoE2 DE build-185872 v2 catalogue.
+ * Explicit conventional subset of the pinned AoE2 DE build-185872/188329 v2 catalogues
+ * (identical unit IDs).
  * Unknown military IDs and naval commitments invalidate the shared denominator.
  * The Unique tag is explicit, never inferred from regional availability.
  */
-export const LIVING_MILITARY_TAXONOMY='AOF_LIVING_MILITARY_185872_1';
+export const LIVING_MILITARY_TAXONOMY='AOF_LIVING_MILITARY_2';
 const units=new Map<number,MilitaryUnit>();
 function add(tradition:MilitaryUnit['tradition'],family:MilitaryFamily,ids:readonly number[],unique=false){
   for(const id of ids){
@@ -42,6 +43,23 @@ add('MONKS','MONKS',[125]);
 add('MONKS','MONKS',[775,1811],true);
 add('SIEGE','SIEGE',[36,279,280,331,422,542,548,550,588,1105,1258,1709,1744,1746,1904,1907]);
 add('SIEGE','SIEGE',[1001,1003,1704,1706],true);
+
+// Version 2 additions (spec 08 section 12), reproducible from pinned primary
+// data at aoe2techtree e56728e7: functional class and gold cost select the
+// tradition; the Unique tag requires exactly one civilization holding the unit
+// (regional units held by several civilizations are never Unique). Never-trained
+// forms take their trained form's classification (unpacked Trebuchet, dismounted
+// Konnik, melee-mode Ratha). Genuinely ambiguous units remain unclassified and
+// fail closed until a design decision: see docs/replay-foundation/military-taxonomy-v2.md.
+add('SIEGE','SIEGE',[42,440,1942]);
+add('INFANTRY','INFANTRY',[1901,1903,2552,2554,2703,2704]);
+add('INFANTRY','INFANTRY',[882,1252,1253,1699,1920,1922,1959,1961,1974,2582,2584,2586,2587,
+  2705,2706,2711,2712],true);
+add('MOUNTED_ARCHERS','MOUNTED_RANGED',[2700,2701]);
+add('MOUNTED_ARCHERS','MOUNTED_RANGED',[1738,1740,1952,2569,2571],true);
+add('CAVALRY','MELEE_CAVALRY',[1944,1946]);
+add('CAVALRY','MELEE_CAVALRY',[1751,1753,1908,1910,1949,1951,2566,2568,2708,2709],true);
+add('ARCHERS','FOOT_ARCHERS',[1968,1970,2562,2564,2579,2581],true);
 
 /** Build-exact V1_2 entity catalogues (file SHA-256). Unit, technology and
  * building IDs are identical between them; only reference costs may differ. */

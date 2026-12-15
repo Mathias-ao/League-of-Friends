@@ -150,3 +150,20 @@ test('profile keeps the closed veil server-side and fences selection and authori
   f.onDownload(()=>f.rows.delete(state));
   await assert.rejects(readMyLivingHistory(input),error=>error.code==='aborted');
 });
+
+test('taxonomy v2 classifies every land-military unit of the pinned 188329 catalogue except the documented design questions',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const catalogue=JSON.parse(readFileSync(new URL('../../replay-tools/entity-catalog/aoe2de-188329-v2.json',import.meta.url)));
+  const ambiguous=[869,871,1260,1263,1570,1911,1923,1954,1962,1966,1978,1980,2550,2588];
+  const missing=Object.entries(catalogue.units).filter(([,u])=>(u.roleKeys??[]).includes('land_military'))
+    .map(([id])=>Number(id)).filter(id=>!livingMilitaryUnit(188329,'AOF_ENTITY_CATALOG_V1_2',id));
+  assert.deepEqual(missing.sort((a,b)=>a-b),ambiguous);
+  const unit=id=>livingMilitaryUnit(188329,'AOF_ENTITY_CATALOG_V1_2',id);
+  // Regional (several civilizations) is never Unique; single-civilization units are.
+  assert.deepEqual(unit(2700),{tradition:'MOUNTED_ARCHERS',family:'MOUNTED_RANGED',unique:false});
+  assert.deepEqual(unit(1901),{tradition:'INFANTRY',family:'INFANTRY',unique:false});
+  assert.deepEqual(unit(2708),{tradition:'CAVALRY',family:'MELEE_CAVALRY',unique:true});
+  // Never-trained forms follow the trained form.
+  assert.deepEqual(unit(1738),unit(1759));
+  assert.deepEqual(unit(42),unit(331));
+});
