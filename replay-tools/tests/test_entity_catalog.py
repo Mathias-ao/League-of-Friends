@@ -6,7 +6,9 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from canonical_io import read_json
-from statistics_projector import ENTITY_CATALOG, ENTITY_CATALOG_185872, select_entity_catalog
+from statistics_projector import ENTITY_CATALOG, ENTITY_CATALOG_185872, ENTITY_CATALOG_188329, select_entity_catalog
+import hashlib
+import re
 from military_statistics import _military_class, _unit_cost
 from opening_statistics import _first_military_unit
 from fixture_support import export_fixture, header
@@ -19,9 +21,24 @@ class EntityCatalogTests(unittest.TestCase):
         self.catalog = read_json(ENTITY_CATALOG_185872)
 
     def test_exact_build_selection_and_historical_fallback(self):
-        for build in (None, 180059, 185871, 185873):
+        for build in (None, 180059, 185871, 185873, 188328, 188330, '188329'):
             self.assertEqual(select_entity_catalog({'source': {'gameBuild': build}}), ENTITY_CATALOG)
         self.assertEqual(select_entity_catalog({'source': {'gameBuild': 185872}}), ENTITY_CATALOG_185872)
+        self.assertEqual(select_entity_catalog({'source': {'gameBuild': 188329}}), ENTITY_CATALOG_188329)
+
+    def test_188329_snapshot_is_build_exact_and_bound_to_functions(self):
+        catalog = read_json(ENTITY_CATALOG_188329)
+        self.assertEqual(catalog['schemaVersion'], 'AOF_ENTITY_CATALOG_V1_2')
+        self.assertEqual(catalog['referenceGameBuild'], 188329)
+        self.assertEqual(catalog['source']['commit'], 'e56728e76b7d08301fba7b18d5f16bc8554c109a')
+        # Same object identities as 185872; only reviewed reference costs may differ.
+        for section in ('units', 'technologies', 'buildings'):
+            self.assertEqual(set(catalog[section]), set(self.catalog[section]))
+        # Functions pins each build-exact file hash; a regenerated file must update both.
+        taxonomy = (Path(__file__).resolve().parents[2] / 'functions/src/engines/personalityV1/livingMilitaryTaxonomy.ts').read_text()
+        pins = dict(re.findall(r"(\d{6}):'([0-9a-f]{64})'", taxonomy))
+        for build, path in ((185872, ENTITY_CATALOG_185872), (188329, ENTITY_CATALOG_188329)):
+            self.assertEqual(pins[str(build)], hashlib.sha256(path.read_bytes()).hexdigest())
 
     def test_compact_cache_preserves_build_and_explicit_catalog_override(self):
         fixture_header = header()

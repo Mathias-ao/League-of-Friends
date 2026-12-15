@@ -38,13 +38,14 @@ STATISTICS_SCHEMA_VERSION = "1.1.0"
 STATISTICS_SCHEMA = ROOT / "schemas" / "canonical-statistics-v1.schema.json"
 ENTITY_CATALOG = ROOT / "entity-catalog" / "aoe2techtree-b9d494df6921.json"
 ENTITY_CATALOG_185872 = ROOT / "entity-catalog" / "aoe2de-185872-v2.json"
+ENTITY_CATALOG_188329 = ROOT / "entity-catalog" / "aoe2de-188329-v2.json"
+# Build-exact references only; each snapshot's primary source declares that DE update.
+BUILD_ENTITY_CATALOGS = {185872: ENTITY_CATALOG_185872, 188329: ENTITY_CATALOG_188329}
 
 
 def select_entity_catalog(manifest: dict) -> Path:
-    """Use the updated reference only for its declared build, never extrapolate."""
-    if (manifest.get("source") or {}).get("gameBuild") == 185872:
-        return ENTITY_CATALOG_185872
-    return ENTITY_CATALOG
+    """Use an updated reference only for its declared build, never extrapolate."""
+    return BUILD_ENTITY_CATALOGS.get((manifest.get("source") or {}).get("gameBuild"), ENTITY_CATALOG)
 
 
 def _entity(catalog: dict, kind: str, raw_id: Any) -> dict:

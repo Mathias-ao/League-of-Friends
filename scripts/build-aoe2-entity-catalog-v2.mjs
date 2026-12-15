@@ -8,6 +8,11 @@ import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
 
 export const PRIMARY_COMMIT = '3bb43b1439eef88dfe7fe892d7f7dc41ac9dd76f';
+/** Build-exact primary sources: each commit's index.html declares that DE update. */
+export const PRIMARY_COMMITS = Object.freeze({
+  185872: PRIMARY_COMMIT,
+  188329: 'e56728e76b7d08301fba7b18d5f16bc8554c109a',
+});
 export const AIREF_COMMIT = '9d75d03a41a81c3b573f44296a93852d5283005a';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const clean = value => String(value ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -62,13 +67,15 @@ export function deObjectRows(groups) {
     .map(([id, rows]) => [id, rows[0]]));
 }
 
-export function buildCatalog(data, strings, groups, legacy, hashes = {}, trees = {}) {
+export function buildCatalog(data, strings, groups, legacy, hashes = {}, trees = {}, build = 185872) {
+  const primaryCommit = PRIMARY_COMMITS[build];
+  if (!primaryCommit) throw new Error(`No pinned primary source for build ${build}`);
   const refs = deObjectRows(groups);
   const result = {
     schemaVersion: 'AOF_ENTITY_CATALOG_V1_2',
-    sourceVersion: `aoe2techtree@${PRIMARY_COMMIT}+airef@${AIREF_COMMIT}`,
-    referenceGameBuild: 185872,
-    source: { repository: 'SiegeEngineers/aoe2techtree', commit: PRIMARY_COMMIT,
+    sourceVersion: `aoe2techtree@${primaryCommit}+airef@${AIREF_COMMIT}`,
+    referenceGameBuild: build,
+    source: { repository: 'SiegeEngineers/aoe2techtree', commit: primaryCommit,
       dataPath: 'data/data.json', localePath: 'data/locales/en/strings.json',
       declaredBuildPath: 'index.html', hashes },
     supplementarySource: { repository: 'airef/airef.github.io', commit: AIREF_COMMIT,
@@ -129,7 +136,7 @@ export function buildCatalog(data, strings, groups, legacy, hashes = {}, trees =
       const base = result.units[link.link_id];
       if (!row || !base || row.roleKeys.length || !base.roleKeys.length) continue;
       row.roleKeys = [...base.roleKeys];
-      row.roleSource = { repository: 'SiegeEngineers/aoe2techtree', commit: PRIMARY_COMMIT,
+      row.roleSource = { repository: 'SiegeEngineers/aoe2techtree', commit: primaryCommit,
         path: treePath, baseUnitId: link.link_id, upgradedUnitId: link.node_id,
         method: 'inherit_role_from_primary_upgrade_link' };
     }
@@ -152,8 +159,11 @@ export function buildCatalog(data, strings, groups, legacy, hashes = {}, trees =
 async function main() {
   const { values } = parseArgs({ options: {
     'primary-dir': { type: 'string' }, 'airef-dir': { type: 'string' },
-    out: { type: 'string', default: path.join(ROOT, 'replay-tools/entity-catalog/aoe2de-185872-v2.json') },
+    build: { type: 'string', default: '185872' }, out: { type: 'string' },
   } });
+  const build = Number(values.build), commit = PRIMARY_COMMITS[build];
+  if (!commit) throw new Error(`No pinned primary source for build ${values.build}`);
+  values.out ??= path.join(ROOT, `replay-tools/entity-catalog/aoe2de-${build}-v2.json`);
   async function read(directory, repository, commit, relative) {
     if (directory) {
       // Read the pinned Git object rather than potentially dirty working files.
@@ -167,20 +177,20 @@ async function main() {
   }
   const treePaths = ['data/trees/SAXONS.json', 'data/trees/VARANGIANS.json', 'data/trees/SHU.json'];
   const [dataText, stringsText, indexText, aiText, legacy, ...treeTexts] = await Promise.all([
-    read(values['primary-dir'], 'SiegeEngineers/aoe2techtree', PRIMARY_COMMIT, 'data/data.json'),
-    read(values['primary-dir'], 'SiegeEngineers/aoe2techtree', PRIMARY_COMMIT, 'data/locales/en/strings.json'),
-    read(values['primary-dir'], 'SiegeEngineers/aoe2techtree', PRIMARY_COMMIT, 'index.html'),
+    read(values['primary-dir'], 'SiegeEngineers/aoe2techtree', commit, 'data/data.json'),
+    read(values['primary-dir'], 'SiegeEngineers/aoe2techtree', commit, 'data/locales/en/strings.json'),
+    read(values['primary-dir'], 'SiegeEngineers/aoe2techtree', commit, 'index.html'),
     read(values['airef-dir'], 'airef/airef.github.io', AIREF_COMMIT, 'js/commands.js'),
     fs.readFile(path.join(ROOT, 'replay-tools/entity-catalog/aoe2techtree-b9d494df6921.json'), 'utf8').then(JSON.parse),
-    ...treePaths.map(relative => read(values['primary-dir'], 'SiegeEngineers/aoe2techtree', PRIMARY_COMMIT, relative)),
+    ...treePaths.map(relative => read(values['primary-dir'], 'SiegeEngineers/aoe2techtree', commit, relative)),
   ]);
-  if (!indexText.includes('definitive-edition-update-185872/')) throw new Error('Unexpected primary game build');
+  if (!indexText.includes(`definitive-edition-update-${build}/`)) throw new Error('Unexpected primary game build');
   const context = vm.createContext({ urlPrefix: '..' });
   vm.runInContext(aiText, context, { timeout: 10000 });
   const catalog = buildCatalog(JSON.parse(dataText), JSON.parse(stringsText), context.objectsArray,
     legacy, { data: sha256(dataText), locale: sha256(stringsText), index: sha256(indexText),
       airefData: sha256(aiText), ...Object.fromEntries(treePaths.map((p, i) => [p, sha256(treeTexts[i])])) },
-    Object.fromEntries(treePaths.map((p, i) => [p, JSON.parse(treeTexts[i])])));
+    Object.fromEntries(treePaths.map((p, i) => [p, JSON.parse(treeTexts[i])])), build);
   await fs.writeFile(values.out, JSON.stringify(catalog, null, 2) + '\n');
   console.log(`Wrote ${values.out}: ${Object.keys(catalog.units).length} units, ${Object.keys(catalog.technologies).length} technologies, ${Object.keys(catalog.buildings).length} buildings`);
 }
