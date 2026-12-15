@@ -59,7 +59,7 @@ export function automaticSourceProof(pinned:unknown,
   const runtime=pinned as {automatic?:unknown;processorRevision?:unknown}|null|undefined;
   if(runtime?.automatic!==true||typeof runtime.processorRevision!=='string')return null;
   return currentProgressionEvidence(item.source,item.producerRevision,item.sourceAttestationRevision,
-    runtime.processorRevision)?{automaticCostProducer:true}:null;
+    runtime.processorRevision)?{automaticCostProducer:true,automaticOpportunityProducer:true}:null;
 }
 
 /** Owner-scoped current projection, with selection admitted in the same fence
