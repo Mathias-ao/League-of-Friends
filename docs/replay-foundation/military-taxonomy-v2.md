@@ -1,4 +1,4 @@
-# Living military taxonomy v2 (`AOF_LIVING_MILITARY_2`)
+# Living military taxonomy (`AOF_LIVING_MILITARY_3`; v2 history below)
 
 Version 2 extends the spec 08 §12 identity taxonomy to the land-military units
 of the pinned 188329 catalogue that version 1 omitted. Omitted units make a
@@ -22,9 +22,15 @@ The source is `SiegeEngineers/aoe2techtree` commit `e56728e7`: `data/data.json`
   Trebuchet, dismounted Konnik and melee-mode Ratha.
 
 There are 51 additions. Every other 188329 land-military unit is classified
-except the design questions below. A test enforces this.
+except the design questions below. A test e## Version 3: owner decisions
 
-## Design questions (unclassified, fail closed until decided)
+The owner approved all 14 recommendations in the table below under spec 08 §12. Version 3 (`AOF_LIVING_MILITARY_3`) codes them exactly as recommended, with no alternatives. Every land-military unit of the 188329 catalogue is now classified, and a test enforces this.
+
+Traditions, family distinctions and the Unique overlap are unchanged. A classification does not establish availability or qualified production.
+
+nforces this.
+
+## Former design questions (decided in v3)
 
 Facts are from pinned primary data (aoe2techtree `e56728e7`). The recommendation applies spec 08 §12: function first, then gold cost; Unique only for a single holder civilization. Each recommendation needs an owner decision before it is coded.
 
