@@ -42,3 +42,24 @@ Priced IDs: 488, 490, 491, 665, 666, 673 and 674 at Stone 30; 796, 800 and 804 a
 ## Residual, not verifiable from game data
 
 Placing a gate over existing wall replaces those wall segments. Whether the game refunds any of their cost is runtime behaviour that the data file does not describe. The commitment measure counts requests, so both the wall request and the gate request remain counted, exactly as before this change.
+
+## Redistribution scope
+
+- **Committed:**
+  - the extractor script;
+  - a derived factual extract: object IDs, internal names, base resource amounts, deduction flags, construction links, the cross-check result, and SHA-256 hashes of the data file and executable;
+  - the embedded build string.
+- **Not committed, and must never be:** the game data file, the executable or any other game file or asset. No game bytes, graphics, sounds or text strings beyond the internal object names.
+- **Admission:** approved on release issue #218 as a bounded technical source, restricted to build 188329.
+- **Before release:** an independent reproduction of the extraction, or equivalent provenance verification, is required. The confirmation of permissible redistribution scope is recorded there.
+
+## Reproduce
+
+1. Install `genieutils-py==0.1.2` in an isolated environment.
+2. From an AoE II DE build-188329 install, run the following, where the catalogue is the base 188329 catalogue (`gameDataSource` and the `game_data` costs removed, SHA-256 `7a3b8958…`):
+
+   ```
+   python -I scripts/extract-gate-foundation-costs.py <install>/resources/_common/dat/empires2_x2_p1.dat <base catalogue> <out.json> <install>/AoE2DE_s.exe
+   ```
+
+3. The output must equal the committed extract byte for byte.
