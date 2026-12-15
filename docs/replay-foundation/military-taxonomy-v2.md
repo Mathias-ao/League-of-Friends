@@ -24,19 +24,21 @@ The source is `SiegeEngineers/aoe2techtree` commit `e56728e7`: `data/data.json`
 There are 51 additions. Every other 188329 land-military unit is classified
 except the design questions below. A test enforces this.
 
-## Design questions (unclassified, fail closed)
+## Design questions (unclassified, fail closed until decided)
 
-| Unit(s) | Question |
-|---|---|
-| Magyar Huszar (869, 871) | Light raiding cavalry with a Hussar-like role but a gold cost: Gold Cavalry or Levied Forces? |
-| Elite Kipchak second ID (1260) | Cuman Mercenaries grant with empty primary cost: classify like Kipchak, or exclude as granted? |
-| Flaming Camel (1263) | Petard-class suicide camel: Siege (Siege Elephant precedent) or Camels? |
-| Xolotl Warrior (1570) | Held by no civilization in primary data: exclude? |
-| Grenadier (1911) | Gunpowder foot unit: Archers (Hand Cannoneer precedent)? |
-| Mounted Trebuchet (1923) | Cavalry class with trebuchet function: Siege or Gold Cavalry? |
-| Cao Cao, Liu Bei, Sun Jian (1954, 1966, 1978) | Single hero units: Unique Units only, a primary tradition, or excluded? |
-| War Chariot and Barrage mode (1962, 1980) | Chariot with a ranged barrage mode: Gold Cavalry or Gold Mounted Archers? |
-| Champi Scout, Champi Runner (2550, 2588) | Scouting infantry forms of the regional Champi line: Infantry or Levied Forces? |
+Facts are from pinned primary data (aoe2techtree `e56728e7`). The recommendation applies spec 08 §12: function first, then gold cost; Unique only for a single holder civilization. Each recommendation needs an owner decision before it is coded.
+
+| Unit(s) | Facts | Recommended | Rationale | Alternative |
+|---|---|---|---|---|
+| Magyar Huszar (869, 871) | Cavalry class; Food 35, Gold 45; Magyars only | Gold Cavalry + Unique; melee-cavalry family | Gold-cost melee horse cavalry; the gold cost places it outside the Scout line | Levied Forces, as a Hussar-role equivalent |
+| Elite Kipchak, second ID (1260) | Cavalry-archer class; empty primary cost (Cuman Mercenaries grant); Cumans only | Same as Kipchak: Gold Mounted Archers + Unique | Tradition follows function. The empty cost affects only cost evidence, where it stays unknown | Exclude granted units |
+| Flaming Camel (1263) | Petard class (suicide demolition); Food 75, Gold 30; Tatars only | Siege + Unique; siege family | Petard is Siege; §12 puts function before mount (Siege Elephant precedent) | Camels |
+| Xolotl Warrior (1570) | Cavalry class; Food 60, Gold 75; no civilization holds it | Gold Cavalry, not Unique | Not trainable in ordinary play; classifying by function avoids a spurious Pending in custom settings | Leave unclassified (fails closed) |
+| Grenadier (1911) | Archery-cannon class (same as Hand Cannoneer); range 6; Food 55, Gold 50; Jurchens only | Archers + Unique; gunpowder family | §12 names Hand Cannoneers under Archers; same class and cost pattern | Siege |
+| Mounted Trebuchet (1923) | Cavalry class; range 10; Food 175, Gold 175; Khitans only | Siege + Unique; siege family | Trebuchet function; function takes precedence over the cavalry class | Gold Cavalry |
+| Cao Cao, Sun Jian (1954, 1978); Liu Bei (1966) | Hero units, Food 500 and Gold 500; one civilization each; Cao Cao and Sun Jian are cavalry class, Liu Bei infantry class | Cao Cao, Sun Jian: Gold Cavalry + Unique. Liu Bei: Infantry + Unique | Functional class plus gold; a single holder civilization each | Exclude heroes, given the large one-off cost weight in commitment |
+| War Chariot, Barrage mode (1962, 1980) | Cavalry class; range 6 in both modes; Food 75, Gold 90; Shu only | Gold Mounted Archers + Unique; mounted-ranged family; Barrage follows the trained form | A ranged horse unit, per the Gold Mounted Archers definition | Gold Cavalry |
+| Champi Scout, Champi Runner (2550, 2588) | Infantry class; Food 50, Gold 25; regional (Incas, Mapuche, Muisca, Tupi) | Levied Forces, not Unique; infantry family | The Scout-line equivalent for these civilizations; §12 counts "qualifying equivalents" of Scout Cavalry as Levied; function before the small gold cost | Infantry, by gold cost |
 
 Family note for Traditionalist–Innovator: Fire Lancer is infantry class in the
 primary data and is assigned the Infantry family, not Gunpowder.

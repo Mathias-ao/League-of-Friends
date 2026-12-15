@@ -166,4 +166,5 @@ test('taxonomy v2 classifies every land-military unit of the pinned 188329 catal
   // Never-trained forms follow the trained form.
   assert.deepEqual(unit(1738),unit(1759));
   assert.deepEqual(unit(42),unit(331));
+  assert.deepEqual(unit(1252),unit(1225));assert.deepEqual(unit(1253),unit(1225));
 });
