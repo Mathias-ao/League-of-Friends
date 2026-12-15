@@ -11,7 +11,7 @@ export function ReckoningStatistics({battles,names,playerId,openBattle}:{
   const name=(id:string)=>names.get(id)??'Retainer';
   return <section aria-label="Free-for-all military statistics">
     <h4>Free-for-all Military Statistics</h4>
-    <p>Elimination credit comes from qualified Reckoning testimony. Rates use reviewed Battles or established survival only.</p>
+    <p>Elimination credit comes from qualified elimination testimony. Rates use reviewed Battles or established survival only.</p>
     <div className="sx-table-scroll" tabIndex={0} aria-label="Free-for-all statistics comparison"><table className="sx-table">
       <thead><tr><th scope="col">Retainer</th><th scope="col">Confirmed eliminations</th>
         <th scope="col">Per reviewed Battle</th><th scope="col">Most in a reviewed Battle</th>

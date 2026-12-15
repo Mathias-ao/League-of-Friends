@@ -21,13 +21,13 @@ export function BattleResultHeading({data,selected,preview=false}:{data:MatchDet
   const disputed=match.status==='DISPUTED'||selected?.resultDisputeOpen;
   const battleWinners=match.officialWinningPlayerIds??(preview?match.result?.winningPlayerIds:null);
   const gameWinners=selected?.officialWinningPlayerIds??(preview?selected?.result?.winningPlayerIds:null);
-  const ids=battleWinners??gameWinners;
-  const winners=!disputed&&ids?.length?match.participants.filter(p=>ids.includes(p.playerId)).map(p=>p.steamName):[];
+  const ids=match.status==='COMPLETED'&&battleWinners?.length?battleWinners:selected?.status==='COMPLETED'?gameWinners:null;
+  const winners=!['CANCELLED','SUPERSEDED','VOID'].includes(match.status)&&!disputed&&ids?.length?match.participants.filter(p=>ids.includes(p.playerId)).map(p=>p.steamName):[];
   const pendingPoints=match.scoringState==='PENDING'&&winners.length>0;
   return <header className={'battle-detail-header'+(winners.length?' has-official-result':'')}>
     <div aria-live="polite" aria-atomic="true">
-      <span className="eyebrow">{winners.length?(battleWinners?.length?'OFFICIAL BATTLE RESULT':`OFFICIAL GAME ${selected?.gameNumber??1} RESULT`):
-        match.mercenary?'MERCENARY MATCH':match.scoringAct==='WARMUP'?'WARMUP':match.scoringAct==='MAIN'?'MAIN EVENT':'FIELD OF BATTLE'}</span>
+      <span className="eyebrow">{winners.length?(match.status==='COMPLETED'&&battleWinners?.length?'OFFICIAL BATTLE RESULT':`OFFICIAL GAME ${selected?.gameNumber??1} RESULT`):
+        match.mercenary?'MERCENARY MATCH':match.scoringAct==='WARMUP'?'WARMUP':match.scoringAct==='MAIN'?'MAIN BATTLE':'FIELD OF BATTLE'}</span>
       <h3>{winners.length?`${winners.join(' and ')} ${winners.length===1?'wins':'win'}`:formatName(match.format)}</h3>
       {pendingPoints&&<p className="battle-points-pending">Season points are being calculated.</p>}
     </div>
@@ -42,16 +42,33 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
   useEffect(()=>{
     if(props.selectedGameId!==undefined&&props.selectedGameId!==selected?.gameId)props.onSelectGame?.(selected?.gameId);
   },[props.selectedGameId,selected?.gameId,props.onSelectGame]);
-  const revision=JSON.stringify(data.games.map(game=>[game.gameId,game.status,game.result?.revision,game.resultDisputeOpen,game.replay?.statisticsRevision]));
+  const revision=JSON.stringify(data.games.map(game=>[game.gameId,game.status,game.result?.revision,game.resultDisputeOpen,game.replay?.statisticsRevision,game.replay?.statisticsId,game.replay?.statisticsDelivery,game.replay?.statisticsState]));
   const state=useStatistics(repository,{matchId:data.match.matchId},revision);
-  const recorded=state.dataset?.games.find(game=>game.gameId===selected?.gameId);
+  const candidate=state.dataset?.games.find(game=>game.gameId===selected?.gameId);
+  // Legacy Statistics projects an absent persisted revision as 1. Native
+  // recordings require the explicit revision from Match Detail.
+  const replay=selected?.replay;
+  const expectedRevision=replay?.statisticsDelivery==='LEGACY'&&replay.statisticsRevision===null
+    ?1:replay?.statisticsRevision;
+  const recorded=preview||(
+    replay?.statisticsState==='READY'&&!!replay.statisticsId&&candidate?.sourceHash===replay.statisticsId&&
+    expectedRevision!=null&&candidate?.revision===expectedRevision
+  )?candidate:undefined;
+  const auditMessage=state.error?'Statistics could not be read. Refresh to retry.':
+    !state.dataset?'Reading the recording statistics…':
+    recorded?(recorded.eligible&&!selected?.resultDisputeOpen&&selected?.result?
+      'Compare the players and follow the Game clock.':'Provisional measurements · result qualification pending.'):
+    selected?.replay?.statisticsState==='UNAVAILABLE'?'Recording statistics unavailable.':
+    selected?.replay?.statisticsState==='FAILED'?'Recording processing failed.':
+    selected?.replay?.statisticsState==='READY'?'Audit data unavailable. Refresh to retry.':
+    'Statistics appear after the recording is processed.';
   const diagnostics=!preview&&snapshot.viewer?.role==='ADMIN'&&stagingE2eUiEnabled()&&
     typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('battleDiagnostics')==='1';
   useEffect(()=>{setGameId(data.games[0]?.gameId??'');setStatisticsOpen(!!props.openLedger);},[data.match.matchId,props.openLedger]);
   return <div className="battle-details" role="region" aria-label="Field of Battle">
     <BattleResultHeading data={data} selected={selected} preview={preview}/>
     {data.games.length>1&&<label className="battle-game-picker">Game<select value={selected?.gameId??''} onChange={event=>{setGameId(event.target.value);props.onSelectGame?.(event.target.value);setStatisticsOpen(false);}}>{data.games.map(game=><option key={game.gameId} value={game.gameId}>Game {game.gameNumber} · {game.status.replaceAll('_',' ')}</option>)}</select></label>}
-    <MatchDialog key={data.match.matchId+'/'+selected?.gameId} {...props} compact gameId={selected?.gameId} recordedGame={recorded}/>
+    <MatchDialog key={data.match.matchId+'/'+selected?.gameId} {...props} compact gameId={selected?.gameId} recordedGame={recorded} evidence={state.dataset?.reckoning}/>
     {!preview&&selected&&<BattleResultConfirmation key={data.match.matchId+':'+selected.gameId}
       data={data} game={selected} repository={repository} onUpdated={props.onUpdated}/>}
     {!preview&&data.viewer.isParticipant&&data.match.status==='COMPLETED'&&
@@ -69,9 +86,16 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
     {diagnostics&&selected&&<StagingE2eControls data={data} game={selected}
       repository={repository} role={snapshot.viewer?.role} onUpdated={props.onUpdated}/>}
     {recorded&&<BattleAccomplishments key={recorded.gameId+'/'+recorded.revision+'/'+recorded.sourceHash} game={recorded} data={data} preview={preview}/>}
-    <footer className="battle-statistics-entry"><div><span className="eyebrow">THE BATTLE LEDGER</span><p>{state.error?'Statistics could not be read.':!state.dataset?'Reading the recording statistics…':recorded?(recorded.eligible&&!selected?.resultDisputeOpen&&selected?.result?'Compare the players and follow the Game clock.':'Provisional measurements · result qualification pending.'):'Statistics appear after the recording is processed.'}</p></div><div><button className="battle-refresh" aria-label="Refresh Battle statistics" onClick={state.retry}><RefreshCw size={15}/></button><button className="primary" onClick={()=>setStatisticsOpen(true)}><BarChart3 size={16}/>Open Battle Ledger</button></div></footer>
-    {statisticsOpen&&<BattleOverlay title={`Battle Ledger · Game ${selected?.gameNumber??1}`} wide onClose={()=>setStatisticsOpen(false)}><div className="battle-details battle-full-statistics">
-      {state.error?<div role="alert"><p>{state.error}</p><button onClick={state.retry}>Retry reading statistics</button></div>:!state.dataset?<p role="status">Reading the battle ledger…</p>:recorded?<>
+    <footer className="battle-statistics-entry">
+      <div><span className="eyebrow">WAR AUDIT</span><p role="status">{auditMessage}</p></div>
+      <div>
+        <button className="battle-refresh" aria-label="Refresh Battle statistics" onClick={state.retry}><RefreshCw size={15}/></button>
+        <button className="battle-audit-button" disabled={!recorded||!!state.error} onClick={()=>setStatisticsOpen(true)}>
+          <BarChart3 size={16}/>Open War Audit
+        </button>
+      </div>
+    </footer>
+    {statisticsOpen&&recorded&&state.dataset&&!state.error&&<BattleOverlay title={`War Audit · Game ${selected?.gameNumber??1}`} wide onClose={()=>setStatisticsOpen(false)}><div className="battle-details battle-full-statistics">
         <BattleStatistics repository={repository} data={data} key={recorded.gameId+'/'+recorded.revision+'/'+recorded.sourceHash} game={recorded} preview={preview} provisional={!recorded.eligible||!!selected?.resultDisputeOpen||!selected?.result} viewerId={snapshot.viewer?.playerId} openPlayer={openPlayer} reckoning={state.dataset.reckoning}/>
         {import.meta.env?.VITE_AOF_INT_V1_PRIVATE_READS==='source-v1'&&
           isolatedStagingProject(import.meta.env)&&!preview&&data.viewer.isParticipant&&snapshot.viewer&&
@@ -87,7 +111,6 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
           key={'record:'+data.match.matchId+':'+selected.gameId+':'+selected.replay.statisticsRevision}
           repository={repository} matchId={data.match.matchId} gameId={selected.gameId}
           mapping={selected.replay.nativePlayerMapping} players={selected.players}/> }
-      </>:<p className="sx-empty">This Game has no processed recording yet. Return to the Field of Battle to upload it.</p>}
     </div></BattleOverlay>}
   </div>;
 }

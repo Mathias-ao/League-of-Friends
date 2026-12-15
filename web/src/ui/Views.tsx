@@ -1,3 +1,4 @@
+import {BattleFront} from './BattleFront';
 import {PrivateProgression} from './PrivateProgression';
 import {privateProgressionEnabled} from '../domain/privateProgression';
 import {PrivatePersonalityHistory} from './PrivatePersonalityHistory';
@@ -18,8 +19,8 @@ import {useScheduleClock} from '../hooks/useScheduleClock';
 import {formatLeaguePoints} from "../domain/seasonPoints";
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,BookOpen,Users,Crown,Check,Search,Shield,Upload,X} from 'lucide-react';
-import {isWarmupMatch,isMainEventMatch,LeagueEvent,LeagueService,currentLeagueEvent,formatName,isBattleOpen,isLombardia,type EventDetail,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
+import {ArrowRight,BookOpen,Users,Crown,Check,Search,Shield,Upload} from 'lucide-react';
+import {isMainEventMatch,LeagueEvent,LeagueService,currentLeagueEvent,formatName,isBattleOpen,isLombardia,type EventDetail,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
 import {plannedEvents,lombardia} from '../data/content';
 import {civilizationById,civilizationName} from '../data/civilizations';
 import {Avatar,DateLabel,Empty,Sigil} from './Primitives';
@@ -147,70 +148,6 @@ function CivilizationDraftCard({civilization,selected,selectedBy,canPick,viewerC
   </article>;
 }
 
-function BattleOrdersTeam({team,players,teamGame}:{team:number|null;players:MatchDetail['games'][number]['players'];teamGame:boolean}){
-  return <article className="battle-orders-side">
-    <div className="battle-orders-side-heading">
-      <span className="eyebrow">{teamGame&&team!=null?'TEAM '+team:'BATTLEFIELD'}</span>
-      <strong>{players.length} {players.length===1?'player':'players'}</strong>
-    </div>
-    <div className="battle-orders-player-list">{players.sort((a,b)=>(a.slot??0)-(b.slot??0)).map(player=>{
-      const civ=civilizationById(player.civilization);
-      return <div className="battle-orders-player" key={player.playerId}>
-        <Avatar player={player}/>
-        <div className="battle-orders-player-identity">
-          <strong>{player.steamName}</strong>
-          <span className="battle-orders-civ">{player.civilization?(civ?.name??civilizationName(player.civilization)):'Player choice'}</span>
-          <span className="battle-orders-civ-strength">{player.civilization?(civ?.identity??'Civilization profile pending'):'Choose in Age of Empires II: DE'}</span>
-        </div>
-      </div>;
-    })}</div>
-    {teamGame&&<div className="battle-orders-team-bonuses">
-      <span className="eyebrow">TEAM BONUSES</span>
-      {players.map(player=>{
-        const civ=civilizationById(player.civilization);
-        return civ?.teamBonus?<div className="battle-orders-team-bonus" key={player.playerId}>
-          <strong>{civ.name}</strong><span>{civ.teamBonus}</span>
-        </div>:null;
-      })}
-    </div>}
-  </article>;
-}
-
-function BattleOrdersDialog({data,game,onClose}:{data:MatchDetail;game:MatchDetail['games'][number];onClose:()=>void}){
-  const ref=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{
-    const dialog=ref.current;
-    if(!dialog)return;
-    dialog.showModal();
-    const previous=document.activeElement as HTMLElement|null;
-    return ()=>{if(dialog.open)dialog.close();previous?.focus();};
-  },[]);
-  const teamMap=new Map<number|null,typeof game.players>();
-  for(const player of game.players){const list=teamMap.get(player.team??null)??[];list.push(player);teamMap.set(player.team??null,list);}
-  const teams=[...teamMap.entries()].sort(([a],[b])=>a==null?1:b==null?-1:a-b);
-  const teamGame=teams.some(([team])=>team!=null);
-  const twoTeams=teamGame&&teams.length===2;
-  return <dialog ref={ref} className="battle-orders-dialog" aria-labelledby="battle-orders-title" onCancel={onClose} onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
-    <div className="battle-orders-parchment">
-      <button className="battle-orders-close" aria-label="Close Battle Orders" onClick={onClose}><X size={24}/></button>
-      <header className="battle-orders-heading">
-        <span className="eyebrow">BATTLE ORDERS · GAME {game.gameNumber}</span>
-        <h2 id="battle-orders-title">{game.status==='COMPLETED'?'The Battle orders':game.draftRequired?'The hosts are ready':'Warm-up battle ready'}</h2>
-        <p>{game.draftRequired?'Draft complete. Form the lobby in Age of Empires II: DE exactly as ordered below.':'No Age of Friends civilization draft. Choose civilizations in Age of Empires II: DE and play the Game.'}</p>
-      </header>
-      <div className={'battle-orders-confrontation '+(twoTeams?'two-teams':'multi-team')}>
-        {twoTeams?<><BattleOrdersTeam team={teams[0][0]} players={teams[0][1]} teamGame={teamGame}/><div className="battle-orders-versus" aria-label="versus"><span>VS</span></div><BattleOrdersTeam team={teams[1][0]} players={teams[1][1]} teamGame={teamGame}/></>:teams.map(([team,players])=><BattleOrdersTeam key={String(team)} team={team} players={players} teamGame={teamGame}/>)}
-      </div>
-      <footer className="battle-orders-footer">
-        <span className="battle-orders-rule"/>
-        <strong>Battle orders confirmed</strong>
-        <p>Proceed to AoE2:DE.</p>
-      </footer>
-    </div>
-  </dialog>;
-}
-
-
 function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compact=false,droppedFile,processed=false,admin=false}:{admin?:boolean;processed?:boolean;compact?:boolean;droppedFile?:{gameId:string;file:File}|null;onViewStatistics?:()=>void;data:MatchDetail;game:MatchDetail['games'][number];repository:ViewProps['repository'];onUpdated:()=>void}){
   const inputRef=useRef<HTMLInputElement>(null),uploading=useRef(false),lastReady=useRef<string|null>(null);
   const actionRevision=useRef(0),submittedId=useRef<string|null>(null);
@@ -229,7 +166,8 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
   const playerId=data.viewer.playerId;
   const mayRead=data.viewer.isParticipant||admin;
   const active=receiptActive(receipt);
-  const waiting=sending||checking||active||cancelling;
+  const processing=!ready&&['PROCESSING','QUEUED','PENDING'].includes(game.replay?.statisticsState??'');
+  const waiting=sending||checking||active||cancelling||processing;
   useEffect(()=>{
     if(!mayRead||!repository.recordingUploadStatus)return;
     let mounted=true;
@@ -299,7 +237,7 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
   const progress=sending?'Sending recording…':checking?'Checking for a receipt…':
     receipt&&(active||receipt.gameId===game.gameId)?receiptText(receipt):null;
   const title=ready?game.resultDisputeOpen?'Replace disputed recording':'Replace unresolved recording':'Upload recording';
-  const buttonProgress=canUpload&&waiting?progress:null;
+  const buttonProgress=canUpload&&waiting?progress??(processing?'Processing…':null):null;
   const fileName=(sending||checking||error?selectedRecording?.name:null)??receipt?.fileName??selectedRecording?.name;
   const controls=<div className={compact?'battle-recording-action':'replay-upload-form'}>
     {ready&&(!progress||progress==='Recording processed')&&<span className="battle-recording-ready"><Check size={14}/>Recording processed</span>}
@@ -332,15 +270,13 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
   </section>;
 }
 
-export function MatchDialog({data,snapshot,busy,repository,act,onUpdated,gameId,compact=false,onViewStatistics,recordedGame}:ViewProps&{data:MatchDetail;onUpdated:()=>void;gameId?:string;compact?:boolean;onViewStatistics?:()=>void;recordedGame?:GameStatistics}){
+export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,act,onUpdated,gameId,compact=true,onViewStatistics,recordedGame,evidence}:ViewProps&{evidence?:import('./TeamStandard').SurvivalEvidence;data:MatchDetail;onUpdated:()=>void;gameId?:string;compact?:boolean;onViewStatistics?:()=>void;recordedGame?:GameStatistics}){
   const now=useScheduleClock([data.match.playOpensAt]);
   const playLocked=!!data.match.playOpensAt&&Date.parse(data.match.playOpensAt)>now;
   const [drop,setDrop]=useState<{gameId:string;file:File}|null>(null),[dragging,setDragging]=useState<string|null>(null),[disputeError,setDisputeError]=useState('');
+  const [council,setCouncil]=useState(false);
   const [dispute,setDispute]=useState<string|null>(null),[reason,setReason]=useState(''),[category,setCategory]=useState('WRONG_RESULT');
   const [resetDraft,setResetDraft]=useState<string|null>(null),[resetReason,setResetReason]=useState(''),[rerollDraft,setRerollDraft]=useState(false);
-  const [battleOrdersGameId,setBattleOrdersGameId]=useState<string|null>(null);
-  const completedAtMount=useRef(new Set(data.games.filter(game=>game.draft?.status==='COMPLETED').map(game=>game.gameId)));
-  const announcedCompletions=useRef(new Set<string>());
   const playerName=(playerId:string)=>data.match.participants.find(player=>player.playerId===playerId)?.steamName??playerId;
   const reuseLabel=(value:string)=>({
     RESET_EACH_GAME:'Pool resets each Game',
@@ -350,36 +286,26 @@ export function MatchDialog({data,snapshot,busy,repository,act,onUpdated,gameId,
   } as Record<string,string>)[value]??value.replaceAll('_',' ');
   const liveDraftIds=data.viewer.isParticipant?data.games.filter(game=>(gameId===undefined||game.gameId===gameId)&&game.draft?.status==='ACTIVE').map(game=>game.gameId):[];
   const liveDraftKey=liveDraftIds.join('|');
-  const completedDraftKey=data.games.filter(game=>(gameId===undefined||game.gameId===gameId)&&game.draft?.status==='COMPLETED').map(game=>game.gameId+':'+game.draft!.revision+':'+game.draft!.stateVersion).join('|');
   useEffect(()=>{
     if(!liveDraftKey)return;
     const stops=liveDraftIds.map(gameId=>repository.watchCivilizationDraft(data.match.matchId,gameId,onUpdated));
     return ()=>stops.forEach(stop=>stop());
   },[repository,data.match.matchId,liveDraftKey]);
-  useEffect(()=>{
-    for(const game of data.games.filter(game=>gameId===undefined||game.gameId===gameId)){
-      if(game.draft?.status!=='COMPLETED')continue;
-      if(completedAtMount.current.has(game.gameId)||announcedCompletions.current.has(game.gameId))continue;
-      announcedCompletions.current.add(game.gameId);
-      setBattleOrdersGameId(game.gameId);
-      break;
-    }
-  },[completedDraftKey]);
-  const battleOrdersGame=data.games.find(game=>game.gameId===battleOrdersGameId&&(!game.draftRequired||game.draft?.status==='COMPLETED'))??null;
   return <>{!compact&&<div className="detail-meta"><span className="eyebrow">{formatName(data.match.format)} · {data.match.matchId}</span><span className="quiet-badge">{data.match.status.replaceAll('_',' ')}</span></div>}
     {data.match.scoringRules?.modelVersion==='AOF_SEASON_POINTS_V1'&&<section className={compact?"battle-points":"panel"} aria-label="Season points">
-      <details open={compact?undefined:true}><summary>Match points · {data.match.scoringAct==='WARMUP'?'Warm-up':'Main event'}</summary>
-      <span className="eyebrow">{data.match.scoringAct==='WARMUP'?'ACT I · WARM-UP':'ACT II · MAIN EVENT'} · SEASON POINTS</span>
+      <details open={compact?undefined:true}><summary>Season Points · {data.match.scoringAct==='WARMUP'?'Warm-up':'Main Battle'}</summary>
+      <span className="eyebrow">{data.match.scoringAct==='WARMUP'?'ACT I · WARM-UP':'ACT II · MAIN BATTLE'} · SEASON POINTS</span>
       <p>{data.match.opponentKind==='AI'?'1 for participation; no victory bonus':data.match.scoringAct==='WARMUP'?'1 for participation · +2 for victory':data.match.format==='FFA'&&data.match.scoringRules.diplomacyEnabled?'4 for participation · 6 victory points shared equally by the official winners':'4 for participation · +6 for victory'}{data.match.scoringAct==='MAIN'&&' · +2 for eligible winners against the Emperor'}</p>
       {data.match.format==='FFA'&&data.match.scoringRules.diplomacyEnabled===false&&<p>Second: +2 with at least 3 starters. Third: +1 with at least 5 starters. Placements require verified results.</p>}
       </details>
       {data.match.scoringState==='PLACEMENTS_PENDING'&&<p role="status">Victory and participation points are awarded. Placement points await a verified finishing order.</p>}
       {data.match.scoringState==='DISPUTED'&&<p role="status">These points are excluded from the standings while the result is disputed.</p>}
-      <div className="battle-point-totals">{(data.match.scoringBreakdown??[]).map(row=><div key={row.playerId}><strong>{playerName(row.playerId)}</strong>: <span>{formatLeaguePoints(row.matchCompletion+row.matchWin+row.placement+row.emperor)} points</span><small>Participation {formatLeaguePoints(row.matchCompletion)} · victory {formatLeaguePoints(row.matchWin)}{row.placement>0&&<> · placement {formatLeaguePoints(row.placement)}</>}{row.emperor>0&&<> · Emperor {row.emperor}</>}</small></div>)}</div>
+      {!compact&&<div className="battle-point-totals">{(data.match.scoringBreakdown??[]).map(row=><div key={row.playerId}><strong>{playerName(row.playerId)}</strong>: <span>{formatLeaguePoints(row.matchCompletion+row.matchWin+row.placement+row.emperor)} points</span><small>Participation {formatLeaguePoints(row.matchCompletion)} · victory {formatLeaguePoints(row.matchWin)}{row.placement>0&&<> · placement {formatLeaguePoints(row.placement)}</>}{row.emperor>0&&<> · Emperor {row.emperor}</>}</small></div>)}</div>}
     </section>}
     {data.games.filter(game=>gameId===undefined||game.gameId===gameId).map(game=>{
       const draft=game.draft??null;
-      const finished=['COMPLETED','CANCELLED','VOID'].includes(game.status)||['COMPLETED','CANCELLED'].includes(data.match.status);
+      const processing=['PENDING','PROCESSING','QUEUED'].includes(game.replay?.statisticsState??'');
+      const finished=['COMPLETED','CANCELLED','VOID','SKIPPED'].includes(game.status)||['COMPLETED','CANCELLED','VOID','SUPERSEDED'].includes(data.match.status);
       const currentTurn=draft?.currentTurnIndex!=null?draft.turns[draft.currentTurnIndex]??null:null;
       const draftPanel=game.draftRequired?<section className={'civilization-draft '+(draft?.status==='COMPLETED'?'draft-complete':'')}>
         <div className="draft-heading"><div><span className="eyebrow">{draft?.status==='COMPLETED'?'DRAFT RECORD':'CIVILIZATION MUSTER'}</span><h4>{draft?.status==='COMPLETED'?'Civilizations locked':currentTurn?playerName(currentTurn.playerId)+' chooses next':'Awaiting the draft'}</h4></div>{draft&&<span className="quiet-badge">{draft.selections.length} / {draft.turns.length} CHOSEN</span>}</div>
@@ -395,7 +321,13 @@ export function MatchDialog({data,snapshot,busy,repository,act,onUpdated,gameId,
           })}</div>}
           {draft.status==='ACTIVE'&&<p className={draft.viewerCanPick?'draft-call':'muted'}>{draft.viewerCanPick?'Your turn. Choose one civilization; the choice is final unless an administrator resets the draft.':currentTurn?'Waiting for '+playerName(currentTurn.playerId)+'.':'Waiting for the next turn.'}</p>}
           {draft.status==='COMPLETED'&&<p className="draft-call">The draft record is locked. Battle Orders contain the authoritative teams and civilizations for this Game.</p>}
-          {snapshot.viewer?.role==='ADMIN'&&game.status!=='COMPLETED'&&draft.status!=='COMPLETED'&&<div className="draft-admin">
+        </>}
+      </section>:null;
+      return <article className={'game-panel '+(dragging===game.gameId?'is-dragging':'')} key={game.gameId} onDragOver={event=>{if(!(event.target as Element).closest('dialog')&&compact&&(data.viewer.isParticipant||snapshot.viewer?.role==='ADMIN')&&(!game.result||snapshot.viewer?.role==='ADMIN'&&game.resultDisputeOpen)&&!playLocked&&event.dataTransfer.types.includes('Files')){event.preventDefault();event.dataTransfer.dropEffect='copy';setDragging(game.gameId);}}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDragging(null);}} onDrop={event=>{if((event.target as Element).closest('dialog'))return;event.preventDefault();setDragging(null);if(event.dataTransfer.files.length===1)setDrop({gameId:game.gameId,file:event.dataTransfer.files[0]});else setDrop({gameId:game.gameId,file:new File([],'invalid-drop')});}}><div className="section-heading">{!finished&&<h3>Game {game.gameNumber}</h3>}<div className="battle-result-actions">{(data.viewer.isParticipant||snapshot.viewer?.role==='ADMIN')&&data.match.opponentKind!=='AI'&&game.result&&!game.resultDisputeOpen&&game.status==='COMPLETED'&&<button className="text-button small" onClick={()=>{setDispute(game.gameId);setDisputeError('');setReason('');}}>{data.viewer.isParticipant?'Dispute result':'Open correction review'}</button>}</div></div>
+        <BattleFront data={data} game={game} preview={preview} openPlayer={openPlayer} record={recordedGame} evidence={evidence}/>
+        {compact&&<div className="battle-command-bar"><div><span className="eyebrow">{processing?'RECORDING PROCESSING':finished?'RECORDING':playLocked?'AWAITING THE PLAY WINDOW':draft?.status==='ACTIVE'?'CIVILIZATION DRAFT':'BATTLE ORDERS'}</span><strong>{processing?'Statistics pending':finished?'':playLocked?'The battlefield opens soon':draft?.status==='ACTIVE'?'Gather the civilizations':'Take the field'}</strong><p>{finished||processing?'':playLocked?<>Opens <DateLabel value={data.match.playOpensAt}/>.</>:game.draftRequired?'Use the approved teams and drafted civilizations.':'Choose civilizations in AoE2:DE, then return with the recording.'}</p></div><div className="battle-command-actions">{snapshot.viewer?.role==='ADMIN'&&(data.match.opponentKind!=='AI'||!!game.timingReviewRequests?.length||!!game.replay?.statisticsId)&&<><button className="battle-crown" aria-label="Emperor’s Battle controls" aria-haspopup="dialog" onClick={()=>setCouncil(true)}><Crown size={19}/></button>
+          {council&&<BattleOverlay title="Emperor’s Battle controls" onClose={()=>setCouncil(false)}>
+          {snapshot.viewer?.role==='ADMIN'&&game.status!=='COMPLETED'&&draft&&draft.status!=='COMPLETED'&&<div className="draft-admin">
             <button className="text-button small" onClick={()=>{setResetDraft(resetDraft===game.gameId?null:game.gameId);setResetReason('');setRerollDraft(false);}}>{resetDraft===game.gameId?'Cancel reset':'Reset draft'}</button>
             {resetDraft===game.gameId&&<form className="form draft-reset-form" onSubmit={async e=>{e.preventDefault();if(await act(()=>repository.resetCivilizationDraft(data.match.matchId,game.gameId,resetReason.trim(),rerollDraft),'The civilization muster has been reset.')){setResetDraft(null);setResetReason('');setRerollDraft(false);onUpdated();}}}>
               <label>Reason<textarea required maxLength={1000} value={resetReason} onChange={e=>setResetReason(e.target.value)} placeholder="Why is this draft being reset?"/></label>
@@ -403,42 +335,25 @@ export function MatchDialog({data,snapshot,busy,repository,act,onUpdated,gameId,
               <button className="primary" disabled={busy||!resetReason.trim()}>Confirm reset</button>
             </form>}
           </div>}
-        </>}
-      </section>:null;
-      return <article className={'game-panel '+(dragging===game.gameId?'is-dragging':'')} key={game.gameId} onDragOver={event=>{if(!(event.target as Element).closest('dialog')&&compact&&(data.viewer.isParticipant||snapshot.viewer?.role==='ADMIN')&&(!game.result||snapshot.viewer?.role==='ADMIN'&&game.resultDisputeOpen)&&!playLocked&&event.dataTransfer.types.includes('Files')){event.preventDefault();event.dataTransfer.dropEffect='copy';setDragging(game.gameId);}}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDragging(null);}} onDrop={event=>{if((event.target as Element).closest('dialog'))return;event.preventDefault();setDragging(null);if(event.dataTransfer.files.length===1)setDrop({gameId:game.gameId,file:event.dataTransfer.files[0]});else setDrop({gameId:game.gameId,file:new File([],'invalid-drop')});}}><div className="section-heading"><h3>{finished?'Result':'Game '+game.gameNumber}</h3><div className="battle-result-actions">{!compact&&finished&&(!game.draftRequired||draft?.status==='COMPLETED')&&<button className="text-button small" onClick={()=>setBattleOrdersGameId(game.gameId)}>View orders</button>}{(data.viewer.isParticipant||snapshot.viewer?.role==='ADMIN')&&data.match.opponentKind!=='AI'&&game.result&&!game.resultDisputeOpen&&game.status==='COMPLETED'&&<button className="text-button small" onClick={()=>{setDispute(game.gameId);setDisputeError('');setReason('');}}>{data.viewer.isParticipant?'Dispute result':'Open correction review'}</button>}</div></div>
-        {compact&&<div className="battle-command-bar"><div><span className="eyebrow">{finished?'BATTLE RESULT':playLocked?'AWAITING THE PLAY WINDOW':draft?.status==='ACTIVE'?'CIVILIZATION DRAFT':'BATTLE ORDERS'}</span><strong>{finished?'The record of the field':playLocked?'The battlefield opens soon':draft?.status==='ACTIVE'?'Gather the civilizations':'Take the field'}</strong><p>{finished?'Teams, recording and qualified performances.':playLocked?<>Opens <DateLabel value={data.match.playOpensAt}/>.</>:game.draftRequired?'Use the approved teams and drafted civilizations.':'Choose civilizations in AoE2:DE, then return with the recording.'}</p></div><div className="battle-command-actions">{(!game.draftRequired||draft?.status==='COMPLETED')&&<button className="primary" disabled={playLocked} onClick={()=>setBattleOrdersGameId(game.gameId)}>{finished?'View Battle Orders':'Open Battle Orders'}<ArrowRight size={16}/></button>}<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} compact processed={!!recordedGame&&recordedGame.gameId===game.gameId} droppedFile={drop?.gameId===game.gameId?drop:null}/></div></div>}
-        {!compact&&!finished&&!game.draftRequired&&<div className="battle-orders-issued"><div><span className="eyebrow">{isWarmupMatch(data.match)?'WARM-UP BATTLE ORDERS':'BATTLE ORDERS'}</span><strong>{playLocked?'The play window has not opened.':'The battlefield is ready.'}</strong><p>{playLocked?<>Opens <DateLabel value={data.match.playOpensAt}/>. Agree a time with your opponent during the warm-up window.</>:<>No civilization draft. Choose civilizations in AoE2:DE, play the Game, then return with the recording.</>}{data.match.playClosesAt&&<> Finish play before <DateLabel value={data.match.playClosesAt}/>.</>}</p></div><div className="battle-orders-issued-actions"><button className="primary" disabled={playLocked} onClick={()=>setBattleOrdersGameId(game.gameId)}>Open Battle Orders<ArrowRight size={16}/></button></div></div>}
-        {!compact&&!finished&&draft?.status==='COMPLETED'&&<>
-          <div className="battle-orders-issued">
-            <div><span className="eyebrow">BATTLE ORDERS ISSUED</span><strong>The hosts are ready.</strong><p>Teams and civilizations are locked for this Game.</p></div>
-            <div className="battle-orders-issued-actions">
-              <button className="primary" disabled={playLocked} onClick={()=>setBattleOrdersGameId(game.gameId)}>Open Battle Orders<ArrowRight size={16}/></button>
-              {snapshot.viewer?.role==='ADMIN'&&game.status!=='COMPLETED'&&<button className="text-button small admin-recovery-button" onClick={()=>{setResetDraft(resetDraft===game.gameId?null:game.gameId);setResetReason('');setRerollDraft(false);}}>{resetDraft===game.gameId?'Cancel recovery':'Reset / reroll draft'}</button>}
-            </div>
-          </div>
-          {snapshot.viewer?.role==='ADMIN'&&game.status!=='COMPLETED'&&resetDraft===game.gameId&&<form className="form battle-orders-admin-recovery" onSubmit={async e=>{e.preventDefault();if(await act(()=>repository.resetCivilizationDraft(data.match.matchId,game.gameId,resetReason.trim(),rerollDraft),'The civilization muster has been reset.')){setResetDraft(null);setResetReason('');setRerollDraft(false);setBattleOrdersGameId(null);onUpdated();}}}>
-            <div className="battle-orders-admin-heading"><span className="eyebrow">ADMIN ONLY · DRAFT RECOVERY</span><strong>Reset the completed draft</strong><p>All civilization picks will be cleared. Keep the existing pick order, or explicitly reroll it.</p></div>
-            <label>Reason<textarea required maxLength={1000} value={resetReason} onChange={e=>setResetReason(e.target.value)} placeholder="Why is this draft being reset?"/></label>
-            <label className="draft-reset-check"><input type="checkbox" checked={rerollDraft} onChange={e=>setRerollDraft(e.target.checked)}/>Reroll the draft order</label>
-            <button className="primary" disabled={busy||!resetReason.trim()}>{rerollDraft?'Reset and reroll draft':'Reset draft with same order'}</button>
-          </form>}
-        </>}
         {compact&&draft?.status==='COMPLETED'&&!finished&&snapshot.viewer?.role==='ADMIN'&&<details className="battle-draft-recovery"><summary>Emperor · Draft recovery</summary><form className="form" onSubmit={async event=>{event.preventDefault();if(await act(()=>repository.resetCivilizationDraft(data.match.matchId,game.gameId,resetReason.trim(),rerollDraft),'The civilization muster has been reset.')){setResetReason('');setRerollDraft(false);onUpdated();}}}><label>Reason<textarea required maxLength={1000} value={resetReason} onChange={event=>setResetReason(event.target.value)}/></label><label><input type="checkbox" checked={rerollDraft} onChange={event=>setRerollDraft(event.target.checked)}/>Reroll the draft order</label><button disabled={busy||!resetReason.trim()}>Reset / reroll draft</button></form></details>}
-        {draft?.status==='COMPLETED'?<details className="draft-record-details"><summary><span><strong>View draft record</strong><small>Pick order, draft rules and administrator recovery</small></span><span className="quiet-badge">{draft.selections.length} / {draft.turns.length} CHOSEN</span></summary>{draftPanel}</details>:draftPanel}
-        {draft?.status!=='ACTIVE'&&<div className={'battle-roster '+(new Set(game.players.map(player=>player.team??null)).size===2?'two-sides':'')}>{[...new Set(game.players.map(player=>player.team??null))].map(team=><section className="battle-roster-side" key={String(team)}><span className="eyebrow">{team==null?'THE FIELD':'SIDE '+team}</span><div className="game-players">{game.players.filter(player=>(player.team??null)===team).map(player=><div key={player.playerId}><Avatar player={player}/><span><strong>{player.steamName}</strong><small>{player.civilization?civilizationName(player.civilization):recordedGame?.players.find(row=>row.playerId===player.playerId)?.civilization??'Civilization unavailable'}</small>{recordedGame&&<span className="battle-player-reading"><small><b>Opening</b>{recordedGame.players.find(row=>row.playerId===player.playerId)?.opening??'Unclassified'}</small><small><b>Main unit · most queued</b>{recordedGame.players.find(row=>row.playerId===player.playerId)?.mainUnit??'Unavailable'}</small></span>}</span>{!game.resultDisputeOpen&&(game.officialWinningPlayerIds===undefined?game.result?.winningPlayerIds:game.officialWinningPlayerIds)?.includes(player.playerId)&&<span className="gold battle-winner">Winner</span>}</div>)}</div></section>)}{data.match.opponentKind==='AI'&&<section className="battle-roster-side battle-ai-side"><span className="eyebrow">AI OPPONENT</span><strong>Age of Empires II AI</strong><small>{data.match.aiOpponent?.difficulty??'Announced difficulty'}</small></section>}</div>}<p className={game.resultDisputeOpen?'disputed':'muted'}>{game.resultDisputeOpen?'Result under correction review.':data.match.opponentKind==='AI'&&data.match.status==='COMPLETED'?'AI participation verified':(game.officialWinningPlayerIds===undefined?game.result?.winningPlayerIds:game.officialWinningPlayerIds)?.length?'Official result':draft?.status==='COMPLETED'?'Battle awaiting a qualified result.':'Awaiting a qualified result.'}</p>
-        {dispute===game.gameId&&<BattleOverlay title="Dispute result" onClose={()=>setDispute(null)}>{disputeError&&<p className="alert" role="alert">{disputeError}</p>}<form className="form dispute-form" onSubmit={async e=>{e.preventDefault();setDisputeError('');try{if(await act(()=>repository.dispute(data.match.matchId,game.gameId,category,reason.trim()),'Dispute submitted for review.')){setDispute(null);onUpdated();}else setDisputeError('The dispute could not be submitted. Try again.');}catch(error){setDisputeError(error instanceof Error?error.message:'The dispute could not be submitted.');}}}><label>What needs correcting?<select value={category} onChange={e=>setCategory(e.target.value)}><option value="WRONG_RESULT">Wrong result</option><option value="WRONG_REPLAY">Wrong replay</option><option value="PLAYER_MISMATCH">Player mismatch</option><option value="OTHER">Other</option></select></label><label>Reason<textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label><button className="primary" disabled={busy||!reason.trim()}>Submit dispute</button></form></BattleOverlay>}
         {snapshot.viewer?.role==='ADMIN'&&data.match.opponentKind!=='AI'&&<EmperorBattleControls data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>}
+            {data.match.opponentKind==='AI'&&<AIWarmupReview toolsOnly admin data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>}
+            <LateWarmupReview data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>
+          </BattleOverlay>}</>}<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} compact processed={!!recordedGame&&recordedGame.gameId===game.gameId} droppedFile={drop?.gameId===game.gameId?drop:null}/></div></div>}
+        {draft?.status==='COMPLETED'?<details className="draft-record-details"><summary><span><strong>View draft record</strong><small>Pick order and draft rules</small></span><span className="quiet-badge">{draft.selections.length} / {draft.turns.length} CHOSEN</span></summary>{draftPanel}</details>:draftPanel}
+
+        {dispute===game.gameId&&<BattleOverlay title="Dispute result" onClose={()=>setDispute(null)}>{disputeError&&<p className="alert" role="alert">{disputeError}</p>}<form className="form dispute-form" onSubmit={async e=>{e.preventDefault();setDisputeError('');try{if(await act(()=>repository.dispute(data.match.matchId,game.gameId,category,reason.trim()),'Dispute submitted for review.')){setDispute(null);onUpdated();}else setDisputeError('The dispute could not be submitted. Try again.');}catch(error){setDisputeError(error instanceof Error?error.message:'The dispute could not be submitted.');}}}><label>What needs correcting?<select value={category} onChange={e=>setCategory(e.target.value)}><option value="WRONG_RESULT">Wrong result</option><option value="WRONG_REPLAY">Wrong replay</option><option value="PLAYER_MISMATCH">Player mismatch</option><option value="OTHER">Other</option></select></label><label>Reason<textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label><button className="primary" disabled={busy||!reason.trim()}>Submit dispute</button></form></BattleOverlay>}
+
         {compact&&game.outcomeQualification?.state==='PENDING_ADMIN_REVIEW'&&!game.result&&<p role="status">Emperor review needed: {game.outcomeQualification.reason}</p>}
         {data.match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'&&<p>Only each player’s best warm-up counts in this Event. {data.match.warmupCountedPlayerIds?.length?`This Battle currently counts for ${data.match.participants.filter(player=>data.match.warmupCountedPlayerIds!.includes(player.playerId)).map(player=>player.steamName).join(', ')}.`:'No Event warm-up award currently selects this Battle.'}</p>}
-        <AIWarmupReview data={data} gameId={game.gameId} repository={repository} admin={snapshot.viewer?.role==='ADMIN'} onUpdated={onUpdated}/>
-        <LateWarmupReview data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>
+        <AIWarmupReview data={data} gameId={game.gameId} repository={repository} admin={false} onUpdated={onUpdated}/>
+
         {game.replay?.placementReason&&<p role="status">Finishing order pending: {game.replay.placementReason}</p>}
         {!compact&&<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} onViewStatistics={onViewStatistics}/>}
-        {compact&&data.viewer.isParticipant&&!recordedGame&&game.replay?.statisticsState!=='READY'&&<p className="battle-drop-hint">{playLocked?'Recording upload opens with the play window.':'Drop one .aoe2record anywhere on this battlefield, or use Upload recording.'}</p>}
+        {compact&&!finished&&!processing&&!game.result&&data.viewer.isParticipant&&!recordedGame&&game.replay?.statisticsState!=='READY'&&<p className="battle-drop-hint">{playLocked?'Recording upload opens with the play window.':'Drop one .aoe2record anywhere on this battlefield, or use Upload recording.'}</p>}
       </article>;
     })}
     {!data.games.length&&<Empty title="The Game plan is not ready">Your Games will appear after the match plan is approved.</Empty>}
-    {battleOrdersGame&&<BattleOrdersDialog data={data} game={battleOrdersGame} onClose={()=>setBattleOrdersGameId(null)}/>}
   </>;
 }
 export function ProfileDialog({data,snapshot,preview,repository}:ViewProps&{data:PlayerProfile}){

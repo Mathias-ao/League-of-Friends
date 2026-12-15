@@ -48,7 +48,7 @@ test('check-in saves through the repository, refreshes the viewer and updates th
   await act(async()=>checkIn.click());
   assert.equal(updates,1);const detail=await repository.event('E001');assert.equal(detail.viewer.attendanceStatus,'CHECKED_IN');
   await act(async()=>root.render(React.createElement(EventDetails,{...refreshedProps,data:detail})));
-  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'The Reckoning','a successful Draw Steel leads to The Reckoning');
+  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'Main Battle','a successful Draw Steel leads to Main Battle');
   await act(async()=>(document.querySelector('[role=tab]') as HTMLButtonElement).click());
   assert.match(document.querySelector('.event-player-orders')?.textContent??'',/Your banner is present/);
   assert.match(document.querySelector('.event-muster .event-section-heading')?.textContent??'',/1 checked in/);
@@ -85,17 +85,17 @@ test('scheduled warm-ups keep details readable while play orders and uploads awa
  const detail={...original,match:{...original.match,status:'READY',scoringAct:'WARMUP',playOpensAt:new Date(base+60000).toISOString(),playClosesAt:new Date(base+7*86400000).toISOString()},games:original.games.map(game=>({...game,status:'READY',result:null}))};
  try{
   await act(async()=>root.render(React.createElement(MatchDialog,{...props,data:detail})));
-  assert.match(document.querySelector('.battle-orders-issued')?.textContent??'',/play window has not opened/);
-  assert.equal((document.querySelector('.battle-orders-issued .primary') as HTMLButtonElement).disabled,true);
+  assert.match(document.querySelector('.battle-command-bar')?.textContent??'',/AWAITING THE PLAY WINDOW/);
+  assert.equal((document.querySelector('.battle-upload-button') as HTMLButtonElement).disabled,true);
   assert.equal((document.querySelector('input[type=file]') as HTMLInputElement).disabled,true);
   Date.now=()=>base+60000;
   await act(async()=>window.dispatchEvent(new window.Event('focus')));
-  assert.equal((document.querySelector('.battle-orders-issued .primary') as HTMLButtonElement).disabled,false);
+  assert.equal((document.querySelector('.battle-upload-button') as HTMLButtonElement).disabled,false);
   assert.equal((document.querySelector('input[type=file]') as HTMLInputElement).disabled,false);
  }finally{Date.now=clock;await close();}
 });
 
-test('the Imperial Verdict preserves Battle access and withholds stale rewards',async()=>{
+test('the Imperial Verdict omits the dispatch list and withholds stale rewards',async()=>{
  const {root,repository,props,close}=await setup();
  const detail=await repository.event('E001');
  const source=(await repository.match('sample-duel')).match;
@@ -107,28 +107,31 @@ test('the Imperial Verdict preserves Battle access and withholds stale rewards',
   officialBattles:[{matchId:battle.matchId,act:'MAIN',winningPlayerIds:[winner.playerId],pointsState:'COMPLETE' as const}],
   viewerTreasury:{total:42,entries:[]}};
  const linked:string[]=[];
- const render=(revision:number,status:'loading'|'ready')=>act(async()=>root.render(React.createElement(EventDetails,{
+ const render=(revision:number,status:'loading'|'ready',selectedTab:'roundoff'|'scouts'='roundoff')=>act(async()=>root.render(React.createElement(EventDetails,{
    ...props,data:{...detail,event,matches:[battle],roundoff:{...roundoff,revision}},
-   selectedTab:'roundoff',roundoffState:{status,retry:()=>{}},openMatch:(id:string)=>linked.push(id)
+   selectedTab,roundoffState:{status,retry:()=>{}},openMatch:(id:string)=>linked.push(id)
  })));
  const parts=()=>[...document.querySelectorAll('.event-roundoff > section')].map(section=>section.querySelector('h3')?.textContent?.trim());
- const expected=['Event standings','The Season Campaign','Battles of the Evening','Battlefield Commendations','Glory and Infamy'];
+ const expected=['Event standings','The Season Campaign','Battlefield Commendations'];
  try{
   await render(7,'loading');
-  assert.deepEqual(parts(),expected.slice(0,-1));
+  assert.deepEqual(parts(),expected);
   assert.match(document.querySelector('.event-roundoff')!.textContent!,/Event Gold pending/);
   assert.doesNotMatch(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|wins the Event/);
-  const primary=document.querySelector<HTMLButtonElement>('.event-official-results button')!;
-  assert.match(primary.textContent!,/Main Event.*won/);
-  await act(async()=>primary.click());
-  assert.deepEqual(linked,[battle.matchId]);
+  assert.equal(document.querySelector('.event-official-results'),null);
   await render(6,'ready');
   assert.doesNotMatch(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|wins the Event/);
   await render(7,'ready');
   assert.deepEqual(parts(),expected);
   assert.match(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|Final standings/);
   assert.match(document.querySelector('.event-roundoff > section:nth-child(2)')!.textContent!,/Points breakdown/);
-  assert.match(document.querySelector('.evening')!.textContent!,/Main Event.*won/);
+  assert.equal(document.querySelector('.evening'),null);
   assert.match(document.querySelector('.victory')!.textContent!,/42 Gold/);
+  await render(7,'ready','scouts');
+  assert.match(document.querySelector('.scout-treasury')!.textContent!,/42 Gold/);
+  assert.equal(document.querySelectorAll('.dispatch button').length,1);
+  assert.match(document.querySelector('.dispatch button')!.textContent!,/War Audit/);
+  await render(6,'ready','scouts');
+  assert.doesNotMatch(document.querySelector('.scout-treasury')!.textContent!,/42 Gold/);
  }finally{await close();}
 });

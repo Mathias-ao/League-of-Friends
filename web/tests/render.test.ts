@@ -53,7 +53,9 @@ test('completed draft recovery is visible only to administrators',async()=>{
   const playerSnapshot={...snapshot,viewer:{...snapshot.viewer!,role:'PLAYER' as const}};
   const adminMarkup=renderToStaticMarkup(React.createElement(MatchDialog,{...baseProps,snapshot:adminSnapshot,data:detail}));
   const playerMarkup=renderToStaticMarkup(React.createElement(MatchDialog,{...baseProps,snapshot:playerSnapshot,data:detail}));
-  assert.ok(adminMarkup.includes('Reset / reroll draft'));
+  assert.ok(adminMarkup.includes('battle-crown'));
+  assert.ok(!playerMarkup.includes('battle-crown'));
+  assert.ok(!adminMarkup.includes('Reset / reroll draft'),'closed council does not mount privileged forms');
   assert.ok(!playerMarkup.includes('Reset / reroll draft'));
 });
 

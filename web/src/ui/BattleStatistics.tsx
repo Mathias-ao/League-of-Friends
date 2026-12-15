@@ -483,7 +483,7 @@ function MetricEpisodes({
   );
 }
 // Original miniature devices. Use a letter seal when no device is available.
-function Sigil({ name }: { name: string }) {
+export function Sigil({ name }: { name: string }) {
   const devices: Record<string, string> = {
     FRANKS:
       'M12 2Q5 9 11 15Q6 6 3 12Q2 16 7 17Q5 12 10 16L8 20L12 18L16 20L14 16Q19 12 17 17Q22 16 21 12Q18 6 13 15Q19 9 12 2',

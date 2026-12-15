@@ -41,8 +41,8 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
   const canReview=detail&&detail.testimony?.kind==='ELIMINATED_BY'&&!detail.attributionDisputed&&detail.attribution!=='REJECTED'&&
     (detail.playerId===view.viewerPlayerId||detail.testimony.eliminatorPlayerId===view.viewerPlayerId);
   const seal=(testimony:BattleTestimony)=>{setSelected(null);onSubmit(testimony);};
-  return <section className="reckoning" aria-label="The Reckoning">
-    <h3>The Reckoning</h3>
+  return <section className="reckoning" aria-label="Elimination testimony">
+    <h3>Elimination testimony</h3>
     <div className={'reckoning-table'+(waiting?' is-sealed':'')}>
       <div className="reckoning-board" aria-hidden="true"/>
       {revealed&&<svg className="reckoning-arrows" aria-hidden="true" viewBox="0 0 100 100">
@@ -120,7 +120,7 @@ export function BattleReckoningReview({data,repository,onUpdated}:{
     finally{setBusy(false);}
   };
   const read=async()=>setClaims((await repository.battleReckoningReviews!(data.match.matchId)).claims);
-  return <details className="draft-admin"><summary>Exceptional Reckoning review</summary>
+  return <details className="draft-admin"><summary>Exceptional elimination testimony review</summary>
     <button type="button" disabled={busy} onClick={()=>void perform(read)}>Check disputed attributions</button>
     {claims?.length===0&&<p>No claims are available to you for independent review.</p>}
     {claims?.map(row=><button key={row.fallenPlayerId} type="button" disabled={busy} onClick={()=>setClaim(row)}>
@@ -178,6 +178,6 @@ export function BattleReckoningPanel({data,repository,onVerdict}:{
       if(repository.submitBattleReckoning)void mutate(()=>repository.submitBattleReckoning!(match.matchId,value));
     }} onReview={repository.requestBattleReckoningReview?fallen=>void mutate(()=>repository.requestBattleReckoningReview!(match.matchId,fallen)):undefined}
       onVerdict={onVerdict}/>}
-    {state.error&&<p role="alert">The Reckoning could not be updated. {state.error} <button type="button" onClick={()=>setRetry(value=>value+1)}>Retry</button></p>}
+    {state.error&&<p role="alert">Elimination testimony could not be updated. {state.error} <button type="button" onClick={()=>setRetry(value=>value+1)}>Retry</button></p>}
   </>;
 }

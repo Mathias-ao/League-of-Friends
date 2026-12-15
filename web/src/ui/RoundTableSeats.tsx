@@ -23,15 +23,16 @@ export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,op
     return {player,status,x:50+40*Math.sin(angle),y:50-40*Math.cos(angle)};
   });
   return <div className="table-scroll">
-    <div className="table-orbit" style={{minWidth:Math.max(260,players.length*32)}}>
+    <div className="table-orbit" style={{width:'min(100%,'+Math.min(450,280+players.length*21)+'px)',minWidth:Math.max(246,players.length*34)}}>
       <div className="table-oak"><Swords aria-hidden="true"/></div>
       <svg className="table-bonds" viewBox="0 0 100 100" aria-hidden="true">
-        {matches.filter(m=>m.status!=='COMPLETED').map(m=>{
+        {matches.map(m=>{
           const group=seats.filter(s=>m.participants.some(p=>p.playerId===s.player.playerId));
           if(group.length<2)return null;
           const [a,b]=group;
-          return group.length===2?<path key={m.matchId} d={`M${a.x} ${a.y} Q${50+(a.y-b.y)*.35} ${50+(b.x-a.x)*.35} ${b.x} ${b.y}`}/>:
-            <polygon key={m.matchId} points={group.map(s=>s.x+','+s.y).join(' ')}/>;
+          return <g key={m.matchId} data-done={m.status==='COMPLETED'}>{group.length===2?<path d={`M${a.x} ${a.y} Q${50+(a.y-b.y)*.35} ${50+(b.x-a.x)*.35} ${b.x} ${b.y}`}/>:
+            <polygon key={m.matchId} points={group.map(s=>s.x+','+s.y).join(' ')}/>}
+            {m.status==='COMPLETED'&&<circle cx={50+(a.x-50)*.65} cy={50+(a.y-50)*.65} r="2" fill="#843425"/>}</g>;
         })}
       </svg>
       <ul className="round-table-seats" aria-label="Round Table seats">

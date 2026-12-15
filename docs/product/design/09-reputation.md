@@ -503,7 +503,7 @@ Its separately approved directed Bond significance remains independent.
 
 No additional questionnaires, confirmation screens, service payments or matchmaking interactions are required.
 
-### 11.4 The Reckoning
+### 11.4 FFA elimination testimony
 
 Accepted elimination attribution constitutes corroborating outcome evidence.
 
@@ -519,7 +519,7 @@ A qualified elimination may increase the significance of an independently qualif
 
 Retain the applicable family-specific grade ceilings. Do not manufacture the connection from shared Battle participation alone.
 
-Do not infer elimination order from the Reckoning's graphical connections or testimony submission order.
+Do not infer elimination order from FFA elimination testimony's graphical connections or testimony submission order.
 
 Missing, disputed or corrected attribution must not generate unsupported Reputation.
 
@@ -838,7 +838,7 @@ Consult and preserve applicable accepted safeguards from:
 
 - [Core Identity](00-core-identity.md)
 - [Warmup & Round Table](03-warmup-round-table.md)
-- [Main Event, The Reckoning & The Imperial Verdict](04-main-event-reckoning.md)
+- [Main Event, Main Battle & The Imperial Verdict](04-main-event-reckoning.md)
 - [Gold Economy](05-gold-economy.md)
 - [Power Rating](06-power-rating.md)
 - [Statistics](07-statistics.md)
@@ -864,7 +864,7 @@ Earlier conflicting Reputation thresholds, regression proposals, deed catalogues
 
 A Retainer develops three independent forms of permanent career renown through six meaningful deed families: Gallantry through challenging competition and resistance; Cruelty through ruthless pressure and exploitation of independently established vulnerability; Chivalry through protection and meaningful service.
 
-The Round Table establishes voluntary choices, the battlefield establishes conduct in context, and the Reckoning supplies qualified outcome corroboration. The same genuine history may independently inform Relationships and Chronicle without duplicating qualification or progression.
+The Round Table establishes voluntary choices, the battlefield establishes conduct in context, and FFA elimination testimony supplies qualified outcome corroboration. The same genuine history may independently inform Relationships and Chronicle without duplicating qualification or progression.
 
 Recognition develops silently beneath the veil and is permanently revealed through the authorized War Room experience. Five recognised stages provide long-term identity while underlying valid career deeds continue accumulating.
 

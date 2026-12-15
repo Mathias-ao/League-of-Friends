@@ -53,8 +53,8 @@ test('UI renders four source-current Battle cards when official winner is pendin
   const {game,data}=sourceCase();
   const cards=await ctx.paint(game,data);
   assert.equal(cards.length,4,'single Game has at most four qualified cards');
-  assert.equal(document.querySelector('.battle-accomplishments')?.getAttribute('aria-label'),'Battle highlights · Game 1');
-  assert.match(document.querySelector('.battle-accomplishments .eyebrow')?.textContent??'',/^BATTLE HIGHLIGHTS · GAME 1$/);
+  assert.equal(document.querySelector('.battle-accomplishments')?.getAttribute('aria-label'),'Battlefield Commendations · Game 1');
+  assert.match(document.querySelector('.battle-accomplishments .eyebrow')?.textContent??'',/^BATTLEFIELD COMMENDATIONS · GAME 1$/);
   assert.doesNotMatch(document.querySelector('.battle-accomplishments .eyebrow')?.textContent??'',/DISTINCTIONS/i);
   assert.match(cards[0].textContent??'',/Raiding pressure/);
   assert.ok(cards.every(c=>!/(Emperor defeated|unbeaten|The alliance supplied|Tribute requests)/i.test(c.textContent??'')));
@@ -123,8 +123,8 @@ test('one canonical multi-Game Battle presents highlights for each selected Game
   assert.equal(second.length,4);
   assert.ok(second.every(c=>!(/Raiding pressure/.test(c.textContent??''))),
     'Game 2 does not inherit Game 1 raid episodes');
-  assert.equal(document.querySelector('.battle-accomplishments')?.getAttribute('aria-label'),'Battle highlights · Game 2');
-  assert.match(document.querySelector('.battle-accomplishments .eyebrow')?.textContent??'',/^BATTLE HIGHLIGHTS · GAME 2$/);
+  assert.equal(document.querySelector('.battle-accomplishments')?.getAttribute('aria-label'),'Battlefield Commendations · Game 2');
+  assert.match(document.querySelector('.battle-accomplishments .eyebrow')?.textContent??'',/^BATTLEFIELD COMMENDATIONS · GAME 2$/);
   const back=await ctx.paint(game,data);
   assert.equal(back.length,4);
   assert.match(back.map(x=>x.textContent).join(' '),/Raiding pressure/);

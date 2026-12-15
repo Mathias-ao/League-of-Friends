@@ -42,7 +42,7 @@ export function EventRoundoffShowcase({items,matches,players,openMatch}:{items?:
       return <li key={row.id} data-tier={row.tier}
         onPointerLeave={()=>setPreview(undefined)}>
         <button className="medal-action" data-tier={row.tier}
-          aria-label={[row.title,recipients(row),tiers[row.tier],source?'Open Battle Statistics':'View evidence'].join(' · ')}
+          aria-label={[row.title,recipients(row),tiers[row.tier],source?'Open War Audit':'View evidence'].join(' · ')}
           aria-describedby={rect?tipId:undefined}
           onPointerEnter={e=>{if(e.pointerType==='mouse')setPreview({id:row.id,anchor:e.currentTarget});}}
           onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))setPreview({id:row.id,anchor:e.currentTarget});}}

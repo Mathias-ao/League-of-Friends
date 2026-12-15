@@ -51,7 +51,7 @@ export function Shield({ p, wins, broken }: { broken?: boolean; p: PlayerMeasure
     </Device>
   );
 }
-function Device({ result, style, children }: { result: string; style: CSSProperties; children: ReactNode }) {
+export function Device({ result, style, children }: { result: string; style: CSSProperties; children: ReactNode }) {
   return (
     <div className="bl-device" style={style} data-outcome={result} aria-hidden="true">
       <div className="bl-shield">{children}</div>

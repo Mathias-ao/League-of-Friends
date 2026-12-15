@@ -364,12 +364,12 @@ test('actual App Event-origin Battle does not restore a dialog after account rep
  }finally{await ui.close();}
 });
 
-for(const trigger of ['.event-official-results button','.medal-action'])test(trigger+' opens the Battle Ledger directly and returns to the Imperial Verdict',async()=>{
+for(const trigger of ['.dispatch .event-pairing','.medal-action'])test(trigger+' opens the War Audit directly and returns to its originating tab',async()=>{
  const ui=await navigationFixture({summaryStatus:'READY'});try{
   const match={...ui.match.match,eventId:ui.eventId,scoringAct:'MAIN',status:'COMPLETED',officialWinningPlayerIds:[ui.match.match.participants[0].playerId]};
   const event=started({...ui.event,matches:[match]});
   await ui.open();await ui.complete('essential',event);
-  await ui.click(verdictTab);
+  await ui.click(trigger==='.medal-action'?verdictTab:scoutsTab);
   assert.equal(ui.calls.filter(c=>c.kind==='statistics').length,0);
   if(trigger==='.medal-action'){
     await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:1,points:[],showcase:[{
@@ -379,12 +379,16 @@ for(const trigger of ['.event-official-results button','.medal-action'])test(tri
   }
   await ui.click(trigger);
   assert.equal(ui.calls.filter(c=>c.kind==='match').at(-1)?.id,match.matchId);
-  await ui.complete('match',{...ui.match,match});
+  const dataset=await Object.getPrototypeOf(ui.repository).statisticsExperience({matchId:match.matchId});
+  const game=dataset.games[0];
+  await ui.complete('match',{...ui.match,match,games:[{...ui.match.games[0],gameId:game.gameId,replay:{statisticsState:'READY',statisticsId:game.sourceHash,statisticsRevision:game.revision}}]});
+  assert.equal(document.querySelector('.battle-overlay[open]'),null);
+  await ui.complete('statistics',dataset);
   assert.ok(document.querySelector('.battle-overlay[open] .battle-full-statistics'));
   await ui.click('.battle-overlay header button');
   assert.equal(document.querySelector('.battle-overlay'),null);
   await ui.click('button[aria-label="Close dialog"]');
   await ui.complete('essential',event,1);
-  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,'Imperial Verdict');
+  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,trigger==='.medal-action'?'Imperial Verdict':'Scouts’ Report');
  }finally{await ui.close();}
 });

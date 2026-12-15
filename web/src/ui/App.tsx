@@ -26,7 +26,7 @@ import {FirstInscriptionCeremony} from './FirstInscription';
 import {ceremonyRequired,inscriptionApplies,type FirstInscriptionState} from '../domain/firstInscription';
 export interface ViewProps {
   snapshot:LeagueSnapshot;preview:boolean;busy:boolean;repository:LeagueRepository;
-  openEvent:(id:string,tab?:EventTab)=>void;openMatch:(id:string)=>void;openPlayer:(id:string)=>void;
+  openEvent:(id:string,tab?:EventTab)=>void;openMatch:(id:string,audit?:boolean)=>void;openPlayer:(id:string)=>void;
   act:(action:()=>Promise<void>,message:string)=>Promise<boolean>;enter:()=>void;navigate:(page:Page)=>void;
   refreshStandings?:()=>void;
 }
@@ -235,9 +235,9 @@ export function App({repository}:{repository:LeagueRepository}){
   };
   // Only an explicit Event-dialog link carries return context. Front-page and
   // Ledger entry points remain ordinary, independent Battle selections.
-  const openMatchFromEvent=(origin:DetailSelection,id:string,tab:EventTab)=>{
+  const openMatchFromEvent=(origin:DetailSelection,id:string,tab:EventTab,audit?:boolean)=>{
     if(currentDialog.current!==origin||origin.type!=='event')return;
-    void detail('match',id,false,{id:origin.id,tab,uid:snapshotUid.current,
+    void detail('match',id,false,{id:origin.id,tab,audit,uid:snapshotUid.current,
       playerId:snapshot.viewer?.playerId,seasonId:snapshot.season?.seasonId,epoch:authEpoch.current});
   };
   const closeDetail=(selection:DetailSelection)=>{
@@ -315,7 +315,7 @@ export function App({repository}:{repository:LeagueRepository}){
       </section></div>)}
     {notice&&<div className="toast" role="status"><Check size={17}/>{notice}</div>}
     {busy&&<div className="working" role="status"><LoaderCircle size={16} className="spin"/>Working…</div>}
-    {dialog&&'id' in dialog?<DetailDialog key={dialog.type+':'+dialog.id+(dialog.room?':'+dialog.request:'')} {...props} actionError={visibleDetailActionError} authUid={snapshotUid.current} selection={dialog} requests={detailReads.current} openMatchFromEvent={dialog.type==='event'?(id,tab)=>openMatchFromEvent(dialog,id,tab):undefined} onClose={()=>closeDetail(dialog)}/>:dialog&&<Modal key={dialog.type} title={title} wide={['favor-admin','favors','season-admin'].includes(dialog.type)} onClose={()=>{detailRequest.current++;setDialog(null);setError('');}}>
+    {dialog&&'id' in dialog?<DetailDialog key={dialog.type+':'+dialog.id+(dialog.room?':'+dialog.request:'')} {...props} actionError={visibleDetailActionError} authUid={snapshotUid.current} selection={dialog} requests={detailReads.current} openMatchFromEvent={dialog.type==='event'?(id,tab,audit)=>openMatchFromEvent(dialog,id,tab,audit):undefined} onClose={()=>closeDetail(dialog)}/>:dialog&&<Modal key={dialog.type} title={title} wide={['favor-admin','favors','season-admin'].includes(dialog.type)} onClose={()=>{detailRequest.current++;setDialog(null);setError('');}}>
       {error&&<div className="alert" role="alert">{error}</div>}
       {dialog.type==='rules'?<Rules/>:dialog.type==='story'?<article className="story"><span className="eyebrow">EVENT I · LOMBARDIA</span>{lombardia.story.brief.map(p=><p key={p}>{p}</p>)}<div className="story-facts"><span>4v4</span><span>Lombardia</span><span>Standard Victory</span></div></article>:
        dialog.type==='account'?<><div className="account-heading">{snapshot.viewer&&<Avatar player={snapshot.viewer} large/>}<div><h3>{snapshot.viewer?.steamName}</h3><p>{snapshot.membership==='ACTIVE'?'League member':snapshot.membership.toLowerCase()}</p></div></div><p>Your league identity persists between seasons.</p><div className="stack">{snapshot.membership==='ACTIVE'&&<button className="primary" onClick={()=>snapshot.viewer&&openPlayer(snapshot.viewer.playerId)}>View profile</button>}{snapshot.viewer?.role==='ADMIN'&&<button className="primary" onClick={()=>setDialog({type:'favor-admin'})}>Issue Emperor's Favors</button>}{snapshot.membership==='ACTIVE'&&snapshot.viewer?.role==='ADMIN'&&!preview&&<button className="primary" onClick={()=>setDialog({type:'season-admin'})}>Season administration</button>}<button className="text-button" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}><LogOut size={16}/>Sign out</button></div></>:

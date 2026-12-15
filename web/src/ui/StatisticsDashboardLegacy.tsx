@@ -48,7 +48,7 @@ export function useStatistics(repository:LeagueRepository,scope:StatisticsScope,
 
 function LoadState({dataset,error,retry}:{dataset:StatisticsDataset|null;error:string;retry:()=>void}){
   if(error)return <div className="alert" role="alert"><span>{error}</span><button onClick={retry}>Retry</button></div>;
-  if(!dataset)return <p role="status">Reading the battle ledger…</p>;
+  if(!dataset)return <p role="status">Reading the war audit…</p>;
   return null;
 }
 
