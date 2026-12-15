@@ -62,7 +62,8 @@ The nominal-workload model extends the same request model with one more explicit
 
 Like the nominal Villager train time already in the exact measure, this defines what a qualified request is. It does not claim that real work took that long, or that any Villager was trained.
 
-- **Bounds:** the same per-component construction as above, with competing work included in the single serial queue at its nominal duration. The upper bound is unchanged. They are exact bounds of the model over every admissible assignment. An exhaustive test enumerates every assignment on 3000 random cases.
+- **Bounds:** the same per-component construction as above, with competing work included in the single serial queue at its nominal duration. The upper bound is unchanged and still ignores competing work, so it is sound but can be loose. Both bounds are sound for the model over every admissible assignment; they are not its exact extremes. An exhaustive test enumerates every assignment on 3000 random cases.
+- **Counting rule only:** a recorded research request is charged at its catalogue duration even if it was later cancelled, because cancellation of research is not observable. That is part of the counting rule, not a statement about real Town Centre time or real Villagers.
 - **Pending:**
   - a competing item with no catalogue duration;
   - a cancelled competing unit on a requested TC (the cancelled amount's remaining work is not observable);
