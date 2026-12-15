@@ -42,12 +42,17 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
   useEffect(()=>{
     if(props.selectedGameId!==undefined&&props.selectedGameId!==selected?.gameId)props.onSelectGame?.(selected?.gameId);
   },[props.selectedGameId,selected?.gameId,props.onSelectGame]);
-  const revision=JSON.stringify(data.games.map(game=>[game.gameId,game.status,game.result?.revision,game.resultDisputeOpen,game.replay?.statisticsRevision]));
+  const revision=JSON.stringify(data.games.map(game=>[game.gameId,game.status,game.result?.revision,game.resultDisputeOpen,game.replay?.statisticsRevision,game.replay?.statisticsId,game.replay?.statisticsDelivery,game.replay?.statisticsState]));
   const state=useStatistics(repository,{matchId:data.match.matchId},revision);
   const candidate=state.dataset?.games.find(game=>game.gameId===selected?.gameId);
+  // Legacy Statistics projects an absent persisted revision as 1. Native
+  // recordings require the explicit revision from Match Detail.
+  const replay=selected?.replay;
+  const expectedRevision=replay?.statisticsDelivery==='LEGACY'&&replay.statisticsRevision===null
+    ?1:replay?.statisticsRevision;
   const recorded=preview||(
-    selected?.replay?.statisticsState==='READY'&&candidate?.sourceHash===selected.replay.statisticsId&&
-    candidate?.revision===selected.replay.statisticsRevision
+    replay?.statisticsState==='READY'&&!!replay.statisticsId&&candidate?.sourceHash===replay.statisticsId&&
+    expectedRevision!=null&&candidate?.revision===expectedRevision
   )?candidate:undefined;
   const auditMessage=state.error?'Statistics could not be read. Refresh to retry.':
     !state.dataset?'Reading the recording statistics…':

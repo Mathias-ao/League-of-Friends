@@ -175,6 +175,31 @@ test('War Audit reads single-Game Season values, preserves unknowns and zeroes, 
 });
 
 
+test('War Audit accepts the legacy default revision only for a matching READY legacy source',async()=>{
+ const ctx=await setup();
+ const {data,props,root,repository}=ctx;
+ try{
+  const dataset=await repository.statisticsExperience({matchId:data.match.matchId});
+  const hash='a'.repeat(64);
+  const game=data.games[0];
+  const projected={...dataset.games[0],gameId:game.gameId,sourceHash:hash,revision:1};
+  repository.statisticsExperience=async()=>({...dataset,games:[projected]});
+  const check=async(delivery:'LEGACY'|'NATIVE_BOUNDED_V1',revision:number|null,enabled:boolean,id=hash)=>{
+   game.replay={statisticsState:'READY',statisticsId:id,statisticsRevision:revision,statisticsDelivery:delivery};
+   await act(async()=>root.render(React.createElement(BattleDetails,{...props,preview:false,data})));
+   assert.equal(document.querySelector<HTMLButtonElement>('.battle-audit-button')!.disabled,!enabled);
+  };
+  await check('LEGACY',null,true);
+  await check('LEGACY',null,false,'b'.repeat(64));
+  await check('LEGACY',2,false);
+  await check('NATIVE_BOUNDED_V1',null,false);
+  await check('NATIVE_BOUNDED_V1',1,true);
+  projected.revision=2;
+  await check('LEGACY',null,false);
+  await check('LEGACY',2,true);
+ }finally{await ctx.close();}
+});
+
 test('ordinary War Audit keeps restricted evidence diagnostics out of the player experience',async()=>{
  const ctx=await setup();const {data,props,root,repository,click}=ctx;
  const game=data.games[0];game.replay={
