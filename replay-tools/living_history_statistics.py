@@ -35,6 +35,29 @@ def _queue_covered(rows, catalog, duration):
         row.get("requestedAmountPositive") == max(0, row["signedAmount"]) for row in rows)
 
 
+AGE_EVIDENCE_VERSION = "AOF_AGE_EVIDENCE_V1"
+AGE_EVIDENCE_KINDS = (("productionEvents", "unit", "unitId"), ("researchEvents", "technology", "technologyId"),
+                      ("buildEvents", "building", "buildingId"), ("wallEvents", "building", "buildingId"))
+
+
+def _age_evidence(rows, complete):
+    """Earliest positive request clock per entity. A request can only be issued
+    once its age is reached; Functions maps entities to the civilization's ages
+    using the pinned tree table. Incomplete request coverage is reported, never
+    filled in."""
+    first = {}
+    for key, kind, field in AGE_EVIDENCE_KINDS:
+        for row in rows[key]:
+            if key == "productionEvents" and (type(row.get("signedAmount")) is not int or row["signedAmount"] <= 0):
+                continue
+            clock, raw_id = row.get("atMs"), row.get(field)
+            if type(clock) is int and type(raw_id) is int:
+                first[kind, raw_id] = min(first.get((kind, raw_id), clock), clock)
+    return {"version": AGE_EVIDENCE_VERSION, "complete": complete,
+            "firstRequests": [{"kind": kind, "id": raw_id, "atMs": clock}
+                              for (kind, raw_id), clock in sorted(first.items())]}
+
+
 def project_living_history_statistics(manifest, body, catalog, map_presence, gaps):
     duration = body["durationMs"]
     body_complete = body.get("bodyParseComplete") is True and gaps is not None
@@ -83,6 +106,9 @@ def project_living_history_statistics(manifest, body, catalog, map_presence, gap
                              "requestCoverage": queue_covered, "requestCoverage30": queue_early_covered,
                              "earlyCommitment": costs,
                              "costAttestation": project_cost_attestation(body, slot, catalog, EARLY_MS, duration),
+                             "ageEvidence": _age_evidence(rows, bool(
+                                 queue_covered and all(coverage.values()) and gaps.get("queue") is None
+                                 and gaps.get("placement") is None and gaps.get("wall") is None)),
                              "militaryRequests": [{"unitId": unit, "interval": interval, "by30": by30,
                                                    "quantity": quantity}
                                                   for (unit, interval, by30), quantity in sorted(queue.items())]})

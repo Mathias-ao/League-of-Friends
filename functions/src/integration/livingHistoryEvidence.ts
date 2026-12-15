@@ -1,4 +1,5 @@
 import {admitPersonalityContext,type ReviewedContextProof} from '../engines/personalityV1/contextAdmission.js';
+import {automaticMilitaryOpportunity} from '../engines/personalityV1/militaryOpportunity.js';
 import {PRACTICAL_BUILD_RULES,qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
 import {livingCatalogSha256,livingMilitaryUnit,LIVING_MILITARY_TAXONOMY} from '../engines/personalityV1/livingMilitaryTaxonomy.js';
 import {aggregateRequired,economyMark,measured,militaryCommitment,militaryFamilies,militaryMarks,pending,
@@ -23,7 +24,7 @@ export type LivingSourceProof={
    * progression evidence from the exact pinned producer. It never attests cost
    * by itself: the producer-side attestation in the bound artifact must also
    * reconcile (see attestedCostCoverage). */
-  automaticCostProducer?:boolean;
+  automaticCostProducer?:boolean;automaticOpportunityProducer?:boolean;
   militaryOpportunity?:{
     taxonomy:string;opportunityKey:string;families:FamilyOpportunity;
     traditions:readonly MilitaryTradition[];
@@ -191,7 +192,12 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
   }
   const rows=wholeObserved?militaryRows(layer,build,statistics.entityCatalogVersion):null;
   if(rows){
-    const opportunity=reviewedMilitary(proof?.militaryOpportunity,context!.civilizationOpportunityKey,layer.clock);
+    // A reviewed opportunity takes precedence; otherwise only the current pinned
+    // automatic producer's age evidence may derive the build-exact set.
+    const civilization=statistics.matchFacts?.players?.find((p:any)=>p?.replaySlot===slot)?.civilization?.rawId;
+    const derived=proof?.militaryOpportunity??(proof?.automaticOpportunityProducer===true?
+      automaticMilitaryOpportunity(build,statistics.entityCatalogVersion,civilization,layer.row.ageEvidence,layer.clock)??undefined:undefined);
+    const opportunity=reviewedMilitary(derived,context!.civilizationOpportunityKey,layer.clock);
     if(opportunity?.families)axes.TRADITIONALIST_INNOVATOR.observation=traditionalistInnovator(rows,
       opportunity.families,Math.floor(layer.clock/TEN_MINUTES),c);
     // An observed military request establishes an actual opportunity for its

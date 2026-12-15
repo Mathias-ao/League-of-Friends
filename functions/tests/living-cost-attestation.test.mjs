@@ -97,7 +97,7 @@ test('automatic Prosperous–Militarist qualifies only on the pinned 188329 cata
 
 test('the reader offers the producer proof only for a current source of the exact pinned automatic producer',()=>{
   const runtime={automatic:true,processorRevision:producer};
-  assert.deepEqual(automaticSourceProof(runtime,controlled()),{automaticCostProducer:true});
+  assert.deepEqual(automaticSourceProof(runtime,controlled()),{automaticCostProducer:true,automaticOpportunityProducer:true});
   const cases={
     reviewedMode:[{...runtime,automatic:false},null],
     missingRuntime:[null,null],
