@@ -1,6 +1,8 @@
 """Bounded Villager request evidence (prep 02a follow-up)."""
 from pathlib import Path
 import sys
+import itertools
+import random
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -53,14 +55,83 @@ class VillagerBoundsTests(unittest.TestCase):
 
     def test_cancellation_must_name_one_producer_with_queued_villagers(self):
         b = bounds([vil("a", 0, 3), vil("b", 1000, -2)])
-        self.assertEqual((b["lower"], b["upper"]), (1, 1))
-        self.assertEqual(bounds([vil("a", 0, 1), vil("b", 60_000, -1)])["reason"], "UNMATCHED_VILLAGER_CANCELLATION")
+        self.assertEqual((b["lower"], b["upper"]), (1, 3))
+        self.assertEqual(bounds([vil("a", 0, 1), vil("b", 60_000, -2)])["reason"], "UNMATCHED_VILLAGER_CANCELLATION")
         self.assertEqual(bounds([vil("a", 0, 2, (TC1, TC2)), vil("b", 1000, -1, (TC1, TC2))])["reason"],
                          "UNMATCHED_VILLAGER_CANCELLATION")
 
     def test_non_town_center_producer_is_unsupported(self):
         row = vil("a", 0, 1, (TC2,)); row["producerBuildingTypeId"] = 12
         self.assertEqual(bounds([row])["status"], "PENDING")
+
+
+def exact(rows, research):
+    """Every per-Villager and per-research producer assignment under the event
+    model: FIFO per Town Center in command order, nominal durations, and a
+    cancellation removing that producer's latest unfinished Villagers."""
+    items = sorted([(r["atMs"], i, "v", r) for i, r in enumerate(rows)] +
+                   [(r["atMs"], len(rows) + i, "t", r) for i, r in enumerate(research)], key=lambda x: x[:2])
+    choices = []
+    for _, _, kind, r in items:
+        if kind == "t":
+            choices.append([(p,) for p in r["producerObjectIds"]])
+        elif r["signedAmount"] > 0:
+            choices.append(list(itertools.product(r["producerObjectIds"], repeat=r["signedAmount"])))
+        else:
+            choices.append([tuple(r["producerObjectIds"])])
+    results = []
+    for combo in itertools.product(*choices):
+        tail, done, work, ok = {}, {}, {}, True
+        for (at, _, kind, r), pick in zip(items, combo):
+            if kind == "t":
+                tail[pick[0]] = max(tail.get(pick[0], 0), at) + 25_000
+                work.setdefault(pick[0], []).append(tail[pick[0]])
+            elif r["signedAmount"] > 0:
+                for p in pick:
+                    tail[p] = max(tail.get(p, 0), at) + 25_000
+                    done.setdefault(p, []).append(tail[p])
+            else:
+                p, pend = pick[0], sorted(e for e in done.get(pick[0], []) if e > at)
+                if -r["signedAmount"] > len(pend):
+                    ok = False
+                    break
+                for e in pend[r["signedAmount"]:]:
+                    done[p].remove(e)
+                tail[p] = max([at, *done[p], *work.get(p, [])])
+        if ok:
+            results.append(sum(e <= WINDOW_MS for ends in done.values() for e in ends))
+    return results
+
+
+class VillagerBoundsSoundnessTests(unittest.TestCase):
+    def test_reviewer_counterexample(self):
+        w = WINDOW_MS
+        rows = [vil("a", w - 113_000, 1, (TC1, TC2)), vil("b", w - 109_000, 3, (TC1, TC2)), vil("c", w - 64_000, 1)]
+        b, values = bounds(rows), exact(rows, [])
+        self.assertLessEqual(b["lower"], min(values))
+        self.assertGreaterEqual(b["upper"], max(values))
+
+    def test_bounds_contain_every_assignment_on_random_cases(self):
+        rng, checked = random.Random(260), 0
+        for _ in range(3000):
+            rows, research = [], []
+            for i in range(rng.randint(1, 4)):
+                producers = rng.choice([(TC1,), (TC2,), (TC1, TC2), (TC2, 30), (TC1, TC2, 30)])
+                amount = rng.choice([1, 1, 2, 3, -1])
+                if amount < 0:
+                    producers = producers[:1]
+                rows.append(vil(f"e{i}", WINDOW_MS - rng.randint(0, 200_000), amount, producers))
+            for _ in range(rng.randint(0, 2)):
+                research.append(tech(WINDOW_MS - rng.randint(0, 200_000), rng.choice([(TC1,), (TC2,), (TC1, TC2)])))
+            rows.sort(key=lambda r: r["atMs"])
+            b = bounds(rows, research)
+            values = exact(rows, research)
+            if b["status"] != "QUALIFIED" or not values:
+                continue
+            checked += 1
+            self.assertLessEqual(b["lower"], min(values), (rows, research))
+            self.assertGreaterEqual(b["upper"], max(values), (rows, research))
+        self.assertGreater(checked, 1500)
 
 
 if __name__ == "__main__":

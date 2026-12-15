@@ -132,15 +132,10 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
 
     The command stream does not split one amount across several selected Town
     Centers, and does not show how long competing work held a producer. Two
-    schedules bound every admissible outcome without choosing one:
-    - upper: each Villager goes to the selected producer that frees first, and
-      competing work takes no time;
-    - lower: a command's whole amount goes to its latest-freeing selected
-      producer, and competing research or units occupy every selected requested
-      producer for their full nominal catalogue duration (civilization bonuses
-      only shorten work).
-    Cancellations must name one producer that still holds enough queued
-    Villagers in both schedules. Anything unclassifiable stays Pending."""
+    sound relaxations bound every admissible assignment without choosing one
+    (see the per-bound comments). Competing research and units are charged at
+    their full nominal catalogue duration in the lower bound and ignored in the
+    upper bound. Anything unclassifiable stays Pending."""
     if civ is None:
         return _pending("CIVILIZATION_UNVERIFIED")
     if rows is None or research is None:
@@ -179,40 +174,60 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
     if any(kind == "cancel_work" and not villager_producers.isdisjoint(producers)
            for _, _, kind, producers, _, _ in events):
         return _pending("COMPETING_TOWN_CENTER_WORKLOAD_UNVERIFIED")
-    results = {}
-    for mode in ("upper", "lower"):
-        tail, pending_villagers, work_end = defaultdict(float), defaultdict(list), defaultdict(float)
-        for at, _, kind, producers, amount, extra in events:
-            requested = [p for p in producers if p in villager_producers]
+    # Town Centers linked by any shared Villager command form one component.
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for _, _, kind, producers, _, _ in events:
+        if kind == "villager":
+            for q in producers[1:]:
+                parent[find(q)] = find(producers[0])
+    lower = upper = 0
+    for root in {find(q) for q in villager_producers}:
+        members = {q for q in villager_producers if find(q) == root}
+        mine = [e for e in events if not members.isdisjoint(e[3])]
+        # Upper: pooled list scheduling on len(members) identical producers,
+        # ignoring eligibility, competing work and cancellations. Each relaxation
+        # can only add completions, and earliest-free assignment in arrival order
+        # is optimal for equal-duration jobs with release times.
+        free = [0.0] * len(members)
+        for at, _, kind, _, amount, _ in mine:
+            if kind == "villager" and amount > 0:
+                for _ in range(amount):
+                    i = min(range(len(free)), key=free.__getitem__)
+                    free[i] = max(free[i], at) + villager_ms
+                    upper += free[i] <= WINDOW_MS
+        # Lower: one queue serializing every Villager and every competing item on
+        # any member at full nominal duration. Each real completion is no later
+        # than here (each producer's queue is a subset of this one), and each
+        # cancelled Villager can remove at most one counted completion.
+        tail, counted, cancelled, queued = 0.0, 0, 0, defaultdict(int)
+        for at, _, kind, producers, amount, extra in mine:
             if kind == "work":
-                if not requested or mode == "upper":
-                    continue
                 if extra is None:
                     return _pending("COMPETING_WORK_DURATION_UNAVAILABLE")
-                for p in requested:
-                    tail[p] = max(tail[p], at) + extra * amount
-                    work_end[p] = tail[p]
-                continue
-            if kind != "villager":
-                continue
-            if amount < 0:
-                # The last queued, not yet finished Villagers are removed.
-                p = producers[0]
-                if -amount > sum(end > at for end in pending_villagers[p]):
+                tail = max(tail, at) + extra * amount
+            elif amount > 0:
+                for q in producers:
+                    queued[q] += amount
+                for _ in range(amount):
+                    tail = max(tail, at) + villager_ms
+                    counted += tail <= WINDOW_MS
+            else:
+                if -amount > queued[producers[0]]:
                     return _pending("UNMATCHED_VILLAGER_CANCELLATION")
-                for _ in range(-amount):
-                    pending_villagers[p].remove(max(pending_villagers[p]))
-                tail[p] = max([at, work_end[p], *pending_villagers[p]])
-                continue
-            for _ in range(amount):
-                choose = min if mode == "upper" else max
-                p = choose(producers, key=lambda q: (max(tail[q], at), q))
-                tail[p] = max(tail[p], at) + villager_ms
-                pending_villagers[p].append(tail[p])
-        results[mode] = sum(end <= WINDOW_MS for ends in pending_villagers.values() for end in ends)
+                queued[producers[0]] += amount
+                cancelled -= amount
+        lower += max(0, counted - cancelled)
     ids = [e[5] for e in events if e[2] == "villager" and e[4]]
-    return {"status": "QUALIFIED", "version": BOUNDS_VERSION, "lower": results["lower"],
-            "upper": results["upper"], "reason": None, "sourceEventIds": sorted(set(ids))}
+    return {"status": "QUALIFIED", "version": BOUNDS_VERSION, "lower": lower,
+            "upper": upper, "reason": None, "sourceEventIds": sorted(set(ids))}
 
 
 def _sites(rows, catalog, width, height, condition):
