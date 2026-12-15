@@ -122,20 +122,20 @@ def _plausible_villagers(rows, research, catalog, civ, initial_producer):
 BOUNDS_VERSION = "AOF_VILLAGER_REQUEST_BOUNDS_V1"
 
 
-def _duration_ms(catalog, section, field, raw_id):
-    value = ((catalog.get(section) or {}).get(str(raw_id)) or {}).get(field)
-    return float(value) * 1000 if type(value) in (int, float) and value > 0 else None
-
-
 def _villager_bounds(rows, research, catalog, civ, initial_producer):
-    """Bounds on plausible net Villager requests by 30:00 (prep 02a follow-up).
+    """Bounds on qualified Villager requests by 30:00 (prep 02a follow-up).
+
+    Same nominal-work request model as _plausible_villagers: a request counts
+    when its modeled completion, at the civilization's nominal Villager train
+    time in FIFO order on its producer, falls by 30:00. This is a definition of
+    qualified requests, not a claim about Villagers actually trained.
 
     The command stream does not split one amount across several selected Town
-    Centers, and does not show how long competing work held a producer. Two
-    sound relaxations bound every admissible assignment without choosing one
-    (see the per-bound comments). Competing research and units are charged at
-    their full nominal catalogue duration in the lower bound and ignored in the
-    upper bound. Anything unclassifiable stays Pending."""
+    Centers. The bounds cover every admissible assignment without choosing one.
+    Competing research or units on a requested Town Center have no verified
+    duration, so no duration is assumed for them: they are ignored by the upper
+    bound (which only adds completions) and their whole component contributes
+    0 to the lower bound. Anything unclassifiable stays Pending."""
     if civ is None:
         return _pending("CIVILIZATION_UNVERIFIED")
     if rows is None or research is None:
@@ -159,21 +159,14 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
                 return _pending("UNMATCHED_VILLAGER_CANCELLATION")
             events.append((row["atMs"], order, "villager", sorted(set(producers)), amount, row["sourceEventId"]))
             villager_producers.update(producers)
-        elif amount > 0:
-            duration = _duration_ms(catalog, "units", "trainTime", unit)
-            events.append((row["atMs"], order, "work", sorted(set(producers)), amount, duration))
-        elif amount < 0:
-            events.append((row["atMs"], order, "cancel_work", sorted(set(producers)), amount, None))
+        elif amount:
+            events.append((row["atMs"], order, "work", sorted(set(producers)), amount, None))
     for order, row in enumerate(research):
         producers = row.get("producerObjectIds") or []
         if not producers or any(type(p) is not int or p < 0 for p in producers):
             return _pending("COMPETING_TOWN_CENTER_WORKLOAD_UNVERIFIED")
-        duration = _duration_ms(catalog, "technologies", "researchTime", row.get("technologyId"))
-        events.append((row["atMs"], len(rows) + order, "work", sorted(set(producers)), 1, duration))
+        events.append((row["atMs"], len(rows) + order, "work", sorted(set(producers)), 1, None))
     events.sort(key=lambda e: (e[0], e[1]))
-    if any(kind == "cancel_work" and not villager_producers.isdisjoint(producers)
-           for _, _, kind, producers, _, _ in events):
-        return _pending("COMPETING_TOWN_CENTER_WORKLOAD_UNVERIFIED")
     # Town Centers linked by any shared Villager command form one component.
     parent = {}
 
@@ -188,7 +181,7 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
         if kind == "villager":
             for q in producers[1:]:
                 parent[find(q)] = find(producers[0])
-    lower = upper = 0
+    lower = upper = unsupported = 0
     for root in {find(q) for q in villager_producers}:
         members = {q for q in villager_producers if find(q) == root}
         mine = [e for e in events if not members.isdisjoint(e[3])]
@@ -203,17 +196,16 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
                     i = min(range(len(free)), key=free.__getitem__)
                     free[i] = max(free[i], at) + villager_ms
                     upper += free[i] <= WINDOW_MS
-        # Lower: one queue serializing every Villager and every competing item on
-        # any member at full nominal duration. Each real completion is no later
-        # than here (each producer's queue is a subset of this one), and each
-        # cancelled Villager can remove at most one counted completion.
+        # Lower: one queue serializing every Villager on any member. Each modeled
+        # completion is no later than here (each producer's queue is a subset of
+        # this one), and each cancelled Villager removes at most one counted
+        # completion. With competing work on a member, no duration is assumed
+        # and the component contributes 0.
         tail, counted, cancelled, queued = 0.0, 0, 0, defaultdict(int)
-        for at, _, kind, producers, amount, extra in mine:
-            if kind == "work":
-                if extra is None:
-                    return _pending("COMPETING_WORK_DURATION_UNAVAILABLE")
-                tail = max(tail, at) + extra * amount
-            elif amount > 0:
+        for at, _, kind, producers, amount, _ in mine:
+            if kind != "villager":
+                continue
+            if amount > 0:
                 for q in producers:
                     queued[q] += amount
                 for _ in range(amount):
@@ -224,10 +216,14 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
                     return _pending("UNMATCHED_VILLAGER_CANCELLATION")
                 queued[producers[0]] += amount
                 cancelled -= amount
-        lower += max(0, counted - cancelled)
+        if any(kind != "villager" for _, _, kind, _, _, _ in mine):
+            unsupported += 1
+        else:
+            lower += max(0, counted - cancelled)
     ids = [e[5] for e in events if e[2] == "villager" and e[4]]
     return {"status": "QUALIFIED", "version": BOUNDS_VERSION, "lower": lower,
-            "upper": upper, "reason": None, "sourceEventIds": sorted(set(ids))}
+            "upper": upper, "lowerUnsupportedComponents": unsupported, "reason": None,
+            "sourceEventIds": sorted(set(ids))}
 
 
 def _sites(rows, catalog, width, height, condition):
