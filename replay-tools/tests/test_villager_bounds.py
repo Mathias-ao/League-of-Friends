@@ -38,20 +38,26 @@ class VillagerBoundsTests(unittest.TestCase):
         b = bounds([vil("a", WINDOW_MS - 40_000, 2, (TC1, TC2))])
         self.assertEqual((b["lower"], b["upper"]), (1, 2))
 
-    def test_competing_research_delays_only_the_lower_bound(self):
-        b = bounds([vil("a", WINDOW_MS - 40_000, 1)], [tech(WINDOW_MS - 45_000)])
-        self.assertEqual((b["lower"], b["upper"]), (0, 1))
+    def test_competing_work_assumes_no_duration_and_zeroes_its_component(self):
+        # Research early enough that any nominal duration would finish long before
+        # 30:00 still gives lower 0: no competing-work duration is assumed.
+        b = bounds([vil("a", 0, 3)], [tech(0)])
+        self.assertEqual((b["lower"], b["upper"], b["lowerUnsupportedComponents"]), (0, 3, 1))
+        # A separate component without competing work keeps its own lower bound.
+        b = bounds([vil("a", 0, 3), vil("b", 0, 2, (TC2,))], [tech(0)])
+        self.assertEqual((b["lower"], b["upper"], b["lowerUnsupportedComponents"]), (2, 5, 1))
 
     def test_research_on_other_buildings_is_irrelevant(self):
         b = bounds([vil("a", WINDOW_MS - 40_000, 1)], [tech(WINDOW_MS - 45_000, (99,))])
         self.assertEqual((b["lower"], b["upper"]), (1, 1))
 
-    def test_unknown_competing_duration_or_producer_is_pending(self):
-        self.assertEqual(bounds([vil("a", 0, 1)], [tech(0, tech_id=90)])["status"], "PENDING")
+    def test_competing_work_without_producer_is_pending_and_other_units_zero_the_lower_bound(self):
         self.assertEqual(bounds([vil("a", 0, 1)], [{"atMs": 0, "technologyId": 22, "producerObjectIds": []}])["status"],
                          "PENDING")
-        other = {"sourceEventId": "x", "atMs": 0, "unitId": 5, "signedAmount": 1, "producerObjectIds": [TC1]}
-        self.assertEqual(bounds([vil("a", 0, 1), other])["reason"], "COMPETING_WORK_DURATION_UNAVAILABLE")
+        for amount in (1, -1):
+            other = {"sourceEventId": "x", "atMs": 0, "unitId": 5, "signedAmount": amount, "producerObjectIds": [TC1]}
+            b = bounds([vil("a", 0, 1), other])
+            self.assertEqual((b["status"], b["lower"], b["upper"]), ("QUALIFIED", 0, 1))
 
     def test_cancellation_must_name_one_producer_with_queued_villagers(self):
         b = bounds([vil("a", 0, 3), vil("b", 1000, -2)])

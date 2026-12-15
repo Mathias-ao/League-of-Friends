@@ -1,25 +1,51 @@
 # Villager request bounds (Economy identity mark, spec 08 §14)
 
-Version `AOF_VILLAGER_REQUEST_BOUNDS_V1`. This follows preparation 02a. The thresholds and the 30-minute window are unchanged. The exact `plausibleNetVillagerRequests` measure still takes precedence.
+Version `AOF_VILLAGER_REQUEST_BOUNDS_V1`. This follows preparation 02a. The thresholds (35/45/50) and the 30-minute window are unchanged. The exact `plausibleNetVillagerRequests` measure still takes precedence.
 
-The command stream shows which Town Centres (TCs) a Villager command selected. It shows neither how one amount is split across several selected TCs nor how long competing research or units held a TC. The producer therefore bounds every admissible assignment, and Functions award the mark only when both bounds reach the same mark. `economyMark` is monotone in Villagers.
+## What is measured: a defined nominal-work request model
+
+Spec 08 §14.2 counts **qualified Villager requests**, not Villagers trained. The exact measure and these bounds use the same explicit definition:
+
+> A Villager request is qualified when its **modeled completion** falls by 30:00. The model is FIFO per Town Centre (TC), at the civilization's nominal catalogue Villager train time, with the request's clock as the earliest start.
+
+This is a definition, not a claim about actual production. Nothing here asserts any of the following:
+
+- that commands were accepted;
+- that Villagers were trained, survived or were affordable;
+- population capacity;
+- that nominal durations are the longest real durations.
+
+Where the evidence cannot support a mark under this model, the mark stays Pending.
+
+## Why bounds
+
+The command stream shows which TCs a Villager command selected. It does not show how one amount is split across several selected TCs, so the model's count is unknown within a range. The producer reports bounds on that count over every admissible assignment. Functions award the mark only when both bounds reach the same mark. `economyMark` is monotone in Villagers.
 
 TCs linked by any shared Villager command form one component. Per component:
 
-- **Upper bound: pooled list scheduling.** The component's TCs are treated as identical servers, each Villager goes to the earliest-free one in command order, and competing work, eligibility and cancellations are ignored. Each of these relaxations can only add completions. Earliest-free assignment is optimal for equal-duration jobs with release times.
-- **Lower bound: a single serial queue.** It holds every Villager and every competing item on any member TC at full nominal catalogue duration. For a Villager on TC `p`, the real completion is the maximum over earlier items `i` on `p` of (release of `i` plus the durations from `i` to it). The single queue takes the same maximum over a superset of items. So no real completion is later than its single-queue completion, and each cancelled Villager removes at most one counted completion.
+- **Upper bound: pooled list scheduling.** The component's TCs are treated as identical producers, and each Villager goes to the earliest-free one in command order. Eligibility, competing work and cancellations are ignored. Each of these relaxations can only add completions. Earliest-free assignment is optimal for equal-duration jobs with release times.
+- **Lower bound: a single serial queue of the component's Villagers, minus cancellations.** A modeled completion on any TC is no later than in that queue, because each TC's queue is a subset of it. Each cancelled Villager removes at most one counted completion.
+- **Competing work.** This means research or other units on a member TC. No duration is assumed for it, because its duration is not verified, the same reason the exact measure goes Pending (`COMPETING_TOWN_CENTER_WORKLOAD_UNVERIFIED`).
+  - The upper bound ignores it, which is still a bound.
+  - The component contributes **0** to the lower bound. The result reports how many components this applies to in `lowerUnsupportedComponents`.
 
-**Assumption, not source-verified:** nominal catalogue durations are the longest possible. The pinned primary data lists base train and research times only. Civilization bonuses known to the project shorten work (for example the Persian Town Centre work rate already modelled for Villagers), but no pinned source enumerates every bonus. This assumption is open for review.
+So a mark is awarded only when even the trivially sound lower bound reaches the same mark as the upper bound. In practice:
+
+- a mark of 0 can be awarded when the upper bound is below 35;
+- a positive mark needs enough qualified requests on TCs without competing work.
 
 **Pending:**
+
 - a cancellation exceeding the Villagers queued on its TC;
-- cancelled competing units;
-- unknown competing durations;
+- a competing item without a producer;
 - non-TC producers;
-- incomplete 30-minute coverage.
+- incomplete 30-minute coverage;
+- bounds that straddle a threshold.
 
-**Tests:**
-- `replay-tools/tests/test_villager_bounds.py` checks both bounds against exhaustive enumeration of every per-Villager and per-research assignment on 3000 random cases, plus the reviewer's counterexample.
-- `functions/tests/living-cost-attestation.test.mjs` drives the mark through `livingGameMeasurements`: agreeing bounds are measured, straddling bounds stay Pending, and the exact measure takes precedence.
+## Tests
 
-Not claimed (preparation 02a limits): accepted commands, trained or surviving Villagers, affordability, population capacity.
+- `replay-tools/tests/test_villager_bounds.py` checks both bounds against exhaustive enumeration of every per-Villager and per-research assignment under the model, on 3000 random cases plus the reviewer's counterexample.
+- `functions/tests/living-cost-attestation.test.mjs` drives the mark through `livingGameMeasurements`:
+  - agreeing bounds are measured;
+  - straddling bounds stay Pending;
+  - the exact measure takes precedence.
