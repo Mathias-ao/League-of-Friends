@@ -45,10 +45,9 @@ class CostAttestationTests(unittest.TestCase):
         self.assertEqual(whole["coveredTotal"], early["coveredTotal"] + 175)
         self.assertEqual(whole["unknownCostEntities"], [])
 
-    def test_empty_zero_or_label_only_costs_are_unknown_not_free(self):
+    def test_empty_missing_or_label_only_costs_are_unknown_not_free(self):
         for key, extra in (
             ("productionEvents", row("x", 10, unitId=1260, signedAmount=1, requestedAmountPositive=1)),
-            ("productionEvents", row("x", 10, unitId=1252, signedAmount=1, requestedAmountPositive=1)),
             ("researchEvents", row("x", 10, technologyId=90)),
             ("buildEvents", row("x", 10, buildingId=659)),
             ("buildEvents", row("x", 10, buildingId=999999)),
@@ -57,6 +56,19 @@ class CostAttestationTests(unittest.TestCase):
                 whole = project_cost_attestation(body(**{key: [extra]}), 1, CATALOG, 1_200_000, 2_000_000)["whole"]
                 self.assertEqual(whole["status"], INCOMPLETE)
                 self.assertEqual(whole["unknownCost"], 1)
+
+    def test_explicit_all_zero_cost_is_sourced_free_and_adds_nothing(self):
+        plain = project_cost_attestation(body(), 1, CATALOG, 1_200_000, 2_000_000)["whole"]
+        extra = row("x", 10, unitId=1252, signedAmount=2, requestedAmountPositive=2)
+        whole = project_cost_attestation(body(productionEvents=[extra]), 1, CATALOG, 1_200_000, 2_000_000)["whole"]
+        self.assertEqual(whole["status"], COMPLETE)
+        self.assertEqual((whole["covered"], whole["sourcedFree"], whole["unknownCost"]), (plain["covered"] + 1, 1, 0))
+        self.assertEqual(whole["coveredTotal"], plain["coveredTotal"])
+
+    def test_only_free_requests_are_not_complete(self):
+        only = {"productionEvents": [row("x", 10, unitId=1252, signedAmount=1, requestedAmountPositive=1)],
+                "researchEvents": [], "buildEvents": [], "wallEvents": []}
+        self.assertEqual(project_cost_attestation(only, 1, CATALOG, 1_200_000, 2_000_000)["whole"]["status"], INCOMPLETE)
 
     def test_invalid_identity_clock_or_quantity_is_counted_not_skipped(self):
         for key, extra in (

@@ -7,9 +7,12 @@ actually selected and how, and (2) per observation window, the coverage of every
 positive request that enters the resource-commitment numerator or denominator.
 
 A request is covered only when its entity exists in the selected catalogue with
-an explicit, numeric, positive base cost. Missing entities, empty or zero costs
-(for example label-only gate variants) and invalid identities, clocks or
-quantities are counted as unknown. No free-cost exception is admitted in V1.
+an explicit, non-empty, numeric base cost. A cost whose listed amounts are all
+zero is sourced as free (for example Cartography in primary data) and counted in
+sourcedFree; it still contributes nothing to the total. Missing entities, a
+missing or empty cost (for example Tracking, or label-only gate variants, which
+no pinned source prices) and invalid identities, clocks or quantities are
+counted as unknown. Costs are never inferred from names.
 """
 from __future__ import annotations
 
@@ -51,13 +54,12 @@ def _explicit_cost(catalog: dict[str, Any], section: str, raw_id: Any) -> float 
         return None
     if any(type(value) not in (int, float) or value < 0 for value in raw.values()):
         return None
-    total = float(sum(raw.values()))
-    return total if total > 0 else None
+    return float(sum(raw.values()))
 
 
 def _window(rows_by_kind: dict[str, list[dict[str, Any]]], catalog: dict[str, Any],
             lower: int, upper: int, duration: int) -> dict[str, Any]:
-    counts = {"positiveRequests": 0, "covered": 0, "unknownCost": 0, "invalid": 0}
+    counts = {"positiveRequests": 0, "covered": 0, "sourcedFree": 0, "unknownCost": 0, "invalid": 0}
     by_kind: dict[str, int] = {}
     unknown_entities: set[str] = set()
     total = 0.0
@@ -101,6 +103,8 @@ def _window(rows_by_kind: dict[str, list[dict[str, Any]]], catalog: dict[str, An
                 unknown_entities.add(f"{section}:{raw_id}")
                 continue
             counts["covered"] += 1
+            if cost == 0:
+                counts["sourcedFree"] += 1
             total += cost * multiplier
     complete = (counts["positiveRequests"] > 0 and counts["covered"] == counts["positiveRequests"]
                 and counts["unknownCost"] == 0 and counts["invalid"] == 0 and total > 0)

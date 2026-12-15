@@ -51,6 +51,17 @@ export async function loadLivingHistoryRuntime({db,env}:Pick<Input,'db'|'env'>){
   }};
 }
 
+/** Automatic progression: no per-recording review. Only a current source of the
+ * exact pinned producer may offer its artifact-bound cost attestation. */
+export function automaticSourceProof(pinned:unknown,
+  item:{source:Parameters<typeof currentProgressionEvidence>[0];producerRevision?:unknown;sourceAttestationRevision?:unknown}):
+  LivingSourceProof|null{
+  const runtime=pinned as {automatic?:unknown;processorRevision?:unknown}|null|undefined;
+  if(runtime?.automatic!==true||typeof runtime.processorRevision!=='string')return null;
+  return currentProgressionEvidence(item.source,item.producerRevision,item.sourceAttestationRevision,
+    runtime.processorRevision)?{automaticCostProducer:true}:null;
+}
+
 /** Owner-scoped current projection, with selection admitted in the same fence
  * as membership, required Games, artifact revisions, configuration and veil. */
 export async function readMyLivingHistory(input:Input,selectId?:string):Promise<LivingHistoryPlayer>{
@@ -60,13 +71,8 @@ export async function readMyLivingHistory(input:Input,selectId?:string):Promise<
   for(const item of current.loaded){
     const review=runtime.pinned?.reviewSource(item);
     if(!review){
-      // Automatic progression: no per-recording review. Only the exact pinned
-      // producer's current source may offer its artifact-bound cost attestation.
-      const pinned=runtime.pinned as {automatic?:boolean;processorRevision?:string}|null;
-      const evidence=item as typeof item&{producerRevision?:string;sourceAttestationRevision?:string};
-      if(pinned?.automatic===true&&typeof pinned.processorRevision==='string'&&
-        currentProgressionEvidence(item.source,evidence.producerRevision,evidence.sourceAttestationRevision,pinned.processorRevision))
-        proofs.set(item.source.authorityRevision,{automaticCostProducer:true});
+      const proof=automaticSourceProof(runtime.pinned,item);
+      if(proof)proofs.set(item.source.authorityRevision,proof);
       continue;
     }
     if(!review.completeInterval)continue;
