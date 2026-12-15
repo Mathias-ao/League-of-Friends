@@ -13,6 +13,7 @@ import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practica
 import type {LivingSourceProof} from '../integration/livingHistoryEvidence.js';
 import {projectLivingHistory} from '../integration/livingHistoryProjection.js';
 import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
+import {currentProgressionEvidence} from '../integration/automaticProgressionAuthority.js';
 
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
 const policyPath='privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1';
@@ -58,7 +59,17 @@ export async function readMyLivingHistory(input:Input,selectId?:string):Promise<
   const proofs=new Map<string,LivingSourceProof>();
   for(const item of current.loaded){
     const review=runtime.pinned?.reviewSource(item);
-    if(!review?.completeInterval)continue;
+    if(!review){
+      // Automatic progression: no per-recording review. Only the exact pinned
+      // producer's current source may offer its artifact-bound cost attestation.
+      const pinned=runtime.pinned as {automatic?:boolean;processorRevision?:string}|null;
+      const evidence=item as typeof item&{producerRevision?:string;sourceAttestationRevision?:string};
+      if(pinned?.automatic===true&&typeof pinned.processorRevision==='string'&&
+        currentProgressionEvidence(item.source,evidence.producerRevision,evidence.sourceAttestationRevision,pinned.processorRevision))
+        proofs.set(item.source.authorityRevision,{automaticCostProducer:true});
+      continue;
+    }
+    if(!review.completeInterval)continue;
     proofs.set(item.source.authorityRevision,{spatial:review.spatial,
       costCatalogSha256:review.costCatalog?.product==='AOE2_DE'&&
         review.costCatalog.gameBuild===review.gameBuild?review.costCatalog.sha256:undefined,

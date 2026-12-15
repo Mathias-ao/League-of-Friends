@@ -19,6 +19,11 @@ const commonBuildings=[12,49,79,82,87,101,104,234,235,236,598,1251,1665];
 export type LivingSourceProof={
   spatial?:ReviewedContextProof;
   costCatalogSha256?:string;
+  /** Set only by the server reader when the source is current automatic
+   * progression evidence from the exact pinned producer. It never attests cost
+   * by itself: the producer-side attestation in the bound artifact must also
+   * reconcile (see attestedCostCoverage). */
+  automaticCostProducer?:boolean;
   militaryOpportunity?:{
     taxonomy:string;opportunityKey:string;families:FamilyOpportunity;
     traditions:readonly MilitaryTradition[];
@@ -47,7 +52,28 @@ function layerFor(item:Source,slot:number){
     !Array.isArray(layer.participants)||layer.participants.length!==source.roster.length||
     !source.roster.every(player=>layer.participants.filter((row:any)=>row?.replaySlot===player.replaySlot).length===1))return null;
   return {row:layer.participants.find((row:any)=>row.replaySlot===slot),clock:layer.observedUntilMs,
+    catalogSelection:layer.catalogSelection,
     catalogSha256:layer.catalogSha256};
+}
+
+export const COST_ATTESTATION_VERSION='AOF_COST_ATTESTATION_V1';
+const COMPLETE_COST='COMPLETE_OBSERVED_POSITIVE_REQUEST_COVERAGE';
+function completeWindow(w:any,total:unknown):boolean{
+  return w?.status===COMPLETE_COST&&count(w.positiveRequests)&&w.positiveRequests>0&&
+    w.covered===w.positiveRequests&&w.unknownCost===0&&w.invalid===0&&
+    typeof w.coveredTotal==='number'&&w.coveredTotal>0&&w.coveredTotal===total;
+}
+/** PR #260 / spec 08 §5.4: actual build-exact catalogue selection by the
+ * producer, the pinned catalogue digest, and coverage of every observed positive
+ * request in both windows, reconciled with the measured denominators. */
+export function attestedCostCoverage(layer:{catalogSha256?:unknown;catalogSelection?:any;row:any},
+    build:number|null,catalogVersion:unknown,early:any,whole:any):boolean{
+  const pin=livingCatalogSha256(build),selection=layer.catalogSelection,a=layer.row?.costAttestation;
+  return !!pin&&catalogVersion==='AOF_ENTITY_CATALOG_V1_2'&&layer.catalogSha256===pin&&
+    selection?.mode==='BUILD_EXACT'&&selection.sourceGameBuild===build&&selection.sha256===pin&&
+    completeWindow(a?.early,early?.total)&&
+    completeWindow(a?.whole,whole?.resourcesCommitted?.total)&&
+    a.whole.covered===whole?.coverage?.pricedRequestCommands;
 }
 
 function observedTerminalInterval(item:Source,clock:number){
@@ -152,7 +178,9 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
       build,statistics.matchFacts.map,anchor.value,c.minimumStrategicPlacements);
   }
   const early=layer.row.earlyCommitment,whole=participant?.economy?.resourceCommitment,combat=participant?.military;
-  if(wholeObserved&&livingCatalogSha256(build)!==null&&layer.catalogSha256===livingCatalogSha256(build)&&proof?.costCatalogSha256&&proof.costCatalogSha256===layer.catalogSha256&&
+  const costVerified=proof?.costCatalogSha256?proof.costCatalogSha256===layer.catalogSha256:
+    proof?.automaticCostProducer===true&&attestedCostCoverage(layer,build,statistics.entityCatalogVersion,early,whole);
+  if(wholeObserved&&livingCatalogSha256(build)!==null&&layer.catalogSha256===livingCatalogSha256(build)&&costVerified&&
     layer.clock>=EARLY_MS&&whole?.modelVersion==='AOF_RESOURCE_COMMITMENT_V1'&&
     combat?.modelVersion==='AOF_MILITARY_STATISTICS_V5'&&whole.coverage?.unpricedRequestCommands===0&&
     combat.militarySpend?.unpricedMilitaryCommandAmount===0){
