@@ -1,6 +1,6 @@
 import {admitPersonalityContext,type ReviewedContextProof} from '../engines/personalityV1/contextAdmission.js';
 import {PRACTICAL_BUILD_RULES,qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
-import {livingMilitaryUnit,LIVING_MILITARY_TAXONOMY} from '../engines/personalityV1/livingMilitaryTaxonomy.js';
+import {livingCatalogSha256,livingMilitaryUnit,LIVING_MILITARY_TAXONOMY} from '../engines/personalityV1/livingMilitaryTaxonomy.js';
 import {aggregateRequired,economyMark,measured,militaryCommitment,militaryFamilies,militaryMarks,pending,
   prosperousMilitarist,traditionalistInnovator,type FamilyOpportunity,type MilitaryFamily,type MilitaryRequest,
   type Observation,traditions} from '../engines/personalityV1/livingHistoryMeasures.js';
@@ -10,7 +10,6 @@ import {settlementEvidence} from './personalityHistory.js';
 import {projectSharedEconomicEvidence} from './sharedEconomicEvidence.js';
 
 type Source=PersonalityHistoryBattle['sources'][number];
-const CATALOG_185872='4d6f17ad6872e7ad54ef8aa92a4528f8aa4afeb638f1f63237d6c4605d40b629';
 const EARLY_MS=1_200_000, TEN_MINUTES=600_000, HALF_HOUR=1_800_000;
 const count=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const share=(military:unknown,total:unknown)=>typeof military==='number'&&typeof total==='number'&&
@@ -87,7 +86,8 @@ function strategicPlacements(mp:any,slotCoverage:boolean,build:number|null,bound
 }
 
 function militaryRows(layer:NonNullable<ReturnType<typeof layerFor>>,build:number|null,catalog:unknown,by30=false){
-  if(layer.catalogSha256!==CATALOG_185872||(by30?layer.row.requestCoverage30:layer.row.requestCoverage)!==true||
+  const catalogSha256=livingCatalogSha256(build);
+  if(!catalogSha256||layer.catalogSha256!==catalogSha256||(by30?layer.row.requestCoverage30:layer.row.requestCoverage)!==true||
     !Array.isArray(layer.row.militaryRequests)||layer.row.militaryRequests.length>10000)return null;
   const seen=new Set<string>(),rows:MilitaryRequest[]=[];
   for(const row of layer.row.militaryRequests){
@@ -101,7 +101,7 @@ function militaryRows(layer:NonNullable<ReturnType<typeof layerFor>>,build:numbe
     seen.add(key);
     rows.push({unit,quantity:row.quantity,interval:row.interval,by30:row.by30});
   }
-  return build===185872&&catalog==='AOF_ENTITY_CATALOG_V1_2'?rows:null;
+  return catalog==='AOF_ENTITY_CATALOG_V1_2'?rows:null;
 }
 
 function reviewedMilitary(opportunity:LivingSourceProof['militaryOpportunity'],key:string|null,clock:number){
@@ -146,13 +146,13 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
   const wholeObserved=observedTerminalInterval(item,layer.clock);
   const participant=statistics.participants?.find((row:any)=>row.replaySlot===slot&&row.playerId===slot);
   const anchor=economic.measures.startingTownCenter;
-  if(wholeObserved&&anchor.status==='QUALIFIED'&&(build===185872&&layer.catalogSha256===CATALOG_185872||
+  if(wholeObserved&&anchor.status==='QUALIFIED'&&(livingCatalogSha256(build)!==null&&layer.catalogSha256===livingCatalogSha256(build)||
     PRACTICAL_BUILD_RULES.some(rule=>rule.gameBuild===build))){
     axes.CAUTIOUS_DARING.observation=strategicPlacements(participant?.mapPresence,layer.row.strategicPlacementCoverage===true,
       build,statistics.matchFacts.map,anchor.value,c.minimumStrategicPlacements);
   }
   const early=layer.row.earlyCommitment,whole=participant?.economy?.resourceCommitment,combat=participant?.military;
-  if(wholeObserved&&build===185872&&proof?.costCatalogSha256&&proof.costCatalogSha256===layer.catalogSha256&&
+  if(wholeObserved&&livingCatalogSha256(build)!==null&&layer.catalogSha256===livingCatalogSha256(build)&&proof?.costCatalogSha256&&proof.costCatalogSha256===layer.catalogSha256&&
     layer.clock>=EARLY_MS&&whole?.modelVersion==='AOF_RESOURCE_COMMITMENT_V1'&&
     combat?.modelVersion==='AOF_MILITARY_STATISTICS_V5'&&whole.coverage?.unpricedRequestCommands===0&&
     combat.militarySpend?.unpricedMilitaryCommandAmount===0){

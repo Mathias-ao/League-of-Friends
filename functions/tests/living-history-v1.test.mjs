@@ -4,7 +4,7 @@ import {LIVING_HISTORY_BALANCE as config,LIVING_HISTORY_BALANCE_DIGEST,validateL
   from '../lib/engines/personalityV1/livingHistoryConfig.js';
 import {aggregateRequired,economyMark,identitySeries,measured,militaryMarks,pending,personalitySeries,
   prosperousMilitarist,recentWindowIsAmbiguous,traditionalistInnovator} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
-import {livingMilitaryUnit} from '../lib/engines/personalityV1/livingMilitaryTaxonomy.js';
+import {livingCatalogSha256,livingMilitaryUnit} from '../lib/engines/personalityV1/livingMilitaryTaxonomy.js';
 import {readMyLivingHistory} from '../lib/queries/getMyLivingHistory.js';
 import {ready} from './support/private-history-fixture.mjs';
 
@@ -49,7 +49,16 @@ test('military thresholds use distinct normalized commitments and explicit Uniqu
   assert.equal(b.CAVALRY.status,'UNAVAILABLE');
   assert.equal(livingMilitaryUnit(185872,catalogue,1746).tradition,'SIEGE');
   assert.equal(livingMilitaryUnit(185872,catalogue,21),null);
-  assert.equal(livingMilitaryUnit(188329,catalogue,38),null);
+  // Build-exact: 188329 has its own pinned catalogue with identical unit IDs;
+  // any other build (or catalogue version) stays unavailable.
+  assert.deepEqual(livingMilitaryUnit(188329,catalogue,38),livingMilitaryUnit(185872,catalogue,38));
+  assert.ok(livingMilitaryUnit(188329,catalogue,38));
+  assert.equal(livingMilitaryUnit(180059,catalogue,38),null);
+  assert.equal(livingMilitaryUnit(188329,'AOF_ENTITY_CATALOG_V1_1',38),null);
+  assert.equal(livingMilitaryUnit(null,catalogue,38),null);
+  assert.match(livingCatalogSha256(188329),/^[0-9a-f]{64}$/);
+  assert.notEqual(livingCatalogSha256(188329),livingCatalogSha256(185872));
+  for(const build of [null,180059,188328,188330])assert.equal(livingCatalogSha256(build),null);
 });
 
 test('Economy keeps unsupported Town Centre evidence independent of consolidation',()=>{

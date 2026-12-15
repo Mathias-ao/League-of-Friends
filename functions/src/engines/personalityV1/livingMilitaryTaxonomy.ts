@@ -43,6 +43,15 @@ add('MONKS','MONKS',[775,1811],true);
 add('SIEGE','SIEGE',[36,279,280,331,422,542,548,550,588,1105,1258,1709,1744,1746,1904,1907]);
 add('SIEGE','SIEGE',[1001,1003,1704,1706],true);
 
+/** Build-exact V1_2 entity catalogues (file SHA-256). Unit, technology and
+ * building IDs are identical between them; only reference costs may differ. */
+export const LIVING_CATALOG_SHA256:Readonly<Record<number,string>>=Object.freeze({
+  185872:'4d6f17ad6872e7ad54ef8aa92a4528f8aa4afeb638f1f63237d6c4605d40b629',
+  188329:'7a3b8958a26caead596d4fcd0141abe3afaa24dba0983d9bf9c4b71f3ecff331',
+});
+export function livingCatalogSha256(build:number|null):string|null{
+  return build!==null&&Object.hasOwn(LIVING_CATALOG_SHA256,build)?LIVING_CATALOG_SHA256[build]:null;
+}
 export function livingMilitaryUnit(build:number|null,catalog:unknown,unitId:number){
-  return build===185872&&catalog==='AOF_ENTITY_CATALOG_V1_2'?units.get(unitId)??null:null;
+  return livingCatalogSha256(build)&&catalog==='AOF_ENTITY_CATALOG_V1_2'?units.get(unitId)??null:null;
 }
