@@ -264,7 +264,7 @@ export function SeasonStatisticsView(props:Pick<ViewProps,'snapshot'|'preview'|'
   const games=state.dataset?.games.filter(game=>game.affectsSeason)??[],filtered=games.filter(game=>(format==='all'||game.format===format)&&(context==='all'||game.contextKey===context)),engine=useMemo(()=>new SeasonStatisticsExperience(filtered),[filtered]),rows=engine.aggregate(displayMode),metrics=seasonMetricsFor(category);
   const changeCategory=(next:Category)=>{setCategory(next);setInspect(null);try{localStorage.setItem('aof-statistics-category',next);}catch{/* optional */}},comparisonOptions=[...new Set(games.filter(game=>format==='all'||game.format===format).map(game=>game.contextKey))];
   if(state.error)return <section className="section statistics-experience sx-dashboard"><div className="alert" role="alert"><span>{state.error}</span><button onClick={state.retry}>Retry</button></div></section>;
-  if(!state.dataset)return <section className="section statistics-experience sx-dashboard"><p role="status">Reading the battle ledger…</p></section>;
+  if(!state.dataset)return <section className="section statistics-experience sx-dashboard"><p role="status">Reading the war audit…</p></section>;
   return <section className="section statistics-experience sx-dashboard sx-season-hall-v2 sx-royal-archive"><div className="sx-panel">
     <CategoryRail category={category} onChange={changeCategory}/>
     <div className="sx-toolbar sx-archive-toolbar" role="group" aria-label="Statistics controls">

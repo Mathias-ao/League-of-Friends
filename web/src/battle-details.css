@@ -137,7 +137,7 @@
 .battle-ai-side>small{font-size:.76rem;color:#b8a393}
 @media(max-width:650px){.battle-roster.two-sides::before{display:none}}
 
-/* Battle Ledger follows the Season's statistic-row/player-column comparison. */
+/* War Audit follows the Season's statistic-row/player-column comparison. */
 .battle-ledger-intro{font-size:.78rem;line-height:1.6;color:#c2aaa1;margin:12px 0}
 .battle-ledger-table{width:100%;min-width:550px}
 .battle-details .battle-ledger-table th:first-child{min-width:190px;max-width:240px;position:sticky;left:0;z-index:1}

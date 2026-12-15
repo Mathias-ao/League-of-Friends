@@ -1052,8 +1052,8 @@
 }
 
 .bl-standard .bl-device {
-  margin: 13px auto 6px;
-  width: 62px;
+  margin: 16px auto 8px;
+  width: 90px;
 }
 .bl-standard em {
   font: 600 13px Cinzel;
@@ -1221,7 +1221,7 @@
 }
 @media (max-width: 700px) {
   .bl-standard .bl-device {
-    width: 44px;
+    width: 62px;
   }
   .bl-standard h4 {
     font-size: 12px;

@@ -1,0 +1,207 @@
+/* Shared inscription and the gathering hall */
+.event-details .event-briefing-hero{padding-block:3px}
+.event-details-tabs [aria-selected=true]{box-shadow:inset 0 -3px #edd3a2}
+.event-icons i{position:absolute;right:0;top:2px;background:#426076;border-radius:50%;padding:0 6px}
+.event-details .muster-flags{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 2%;padding:0 0 14px;border-top:6px ridge #866341}
+.event-details .muster-flags>div{flex:0 1 21%;position:relative;padding:14px 3px 28px;isolation:isolate}
+.muster-flags>div:not([data-state=lowered]):before{
+ content:"";position:absolute;inset:0 4%;z-index:-1;background:linear-gradient(90deg,#0006,transparent 15%,#0003 29%,transparent 62%,#0006),#683438 url(/textures/blackpaper-texture.jpg);
+ background-blend-mode:normal,soft-light;border-inline:5px double #c49c64;clip-path:polygon(0 0,100% 0,100% 87%,50% 100%,0 87%)
+}
+.muster-flags>div:nth-child(even):before{background-color:#294253}
+.muster-flags>div:is([data-state=raised],[data-state=ready]):before{filter:grayscale(.52) brightness(.6)}
+.muster-flags [data-state=raised] .round-table-banner{opacity:.64}
+.muster-flags [data-state=present] strong{color:#fff3ce}
+.event-muster .presence{display:flex;align-items:center;gap:6px;color:#bed3ad}
+.event-details .event-player-orders{justify-content:center}
+.event-muster .event-player-orders button.primary{max-width:330px}
+.event-details .event-battle-board .table-orbit{margin:2px auto}
+.event-details .table-oak{
+ inset:16%;border:6px double #a6804f;
+ background:radial-gradient(ellipse at 30% 20%,#ffc56b38,transparent 50%,#190b06a3 77%),repeating-linear-gradient(90deg,#19090180 0 2px,transparent 3px 16.66%),repeating-radial-gradient(ellipse 12% 110% at 33% 34%,#9f60272e 1%,#21130942 3%,transparent 5%),#794628 url(/textures/silver-texture.jpg);
+ background-blend-mode:normal,normal,normal,multiply;
+ box-shadow:inset 0 0 0 7px #42210e,inset 0 0 25px #130703,0 8px #361d0e,0 14px 20px #000b
+}
+.event-details .table-oak svg{color:#341d11;filter:drop-shadow(1px 2px 0 #c19a60)}
+.event-details .table-oak:after{border:3px dotted #b68b53}
+.table-bonds [data-done=true]{stroke:#d9bd90;stroke-dasharray:none}
+.round-table-seats [data-state=Done] .round-table-banner{filter:saturate(.38)}
+.event-details .round-table-seat .round-table-banner{width:clamp(38px,14cqw,65px);height:auto;aspect-ratio:1}
+.event-details .event-battle-board .event-main-match{border-radius:0;border:0;border-block:3px double #785432;background:linear-gradient(90deg,#183655dc,#202a3788 36%,#21191699 50%,#39242b88 64%,#602134dc),url(/textures/blackpaper-texture.jpg);padding:18px}
+.event-main-match .formation.opposed .field-side{background:none}
+.event-main-match .formation.opposed .field-side:nth-child(2){background:none}
+.event-main-match .field-seat:only-child svg{width:clamp(72px,10vw,130px)}
+.event-main-match small{display:block;color:#ecd1a6}
+.event-main-match .primary{max-width:390px}
+.event-battle-board section[aria-label="Scouts’ Report"] .event-pairings{display:block}
+.dispatch{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:1px solid #83684c72}
+.dispatch .event-pairing{width:100%;min-width:0;flex:1}
+.dispatch .event-pairing[data-personal]{border-left:3px solid #b9cdde}
+.event-pairings:not(.bouts) .dispatch .event-pairing{grid-template-columns:1fr 1.5fr 1fr;align-items:center;background:none;border-radius:0;padding:10px}
+.dispatch-flags{display:flex;flex-wrap:wrap;justify-content:center;grid-row:1;grid-column:2}
+.dispatch-flags .round-table-banner svg{width:32px}
+.dispatch-flags .round-table-banner .avatar{font-size:.65rem}
+.dispatch-flags+strong{grid-column:2;grid-row:2;font-size:.82rem;text-align:center}
+.podium li[data-rank="1"]{--capital:52px;--stone:#604224}
+.podium li[data-rank="3"]{--trim:#cf9068;--stone:#462e24}
+.medals .decoration{max-width:115px}
+.battle-accomplishments button .decoration{width:76px;flex:none}
+.battle-accomplishments button:not(:hover,:focus-visible) .measure{display:none}
+
+/* The same field remains behind preparation and adjudication. */
+.battle-details .game-panel:has(.battle-front){padding:0;border:none;background:none}
+.battle-front{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,45%),1fr));align-items:center;gap:10px;
+ background:linear-gradient(90deg,#102439ed,#21171280 49%,#481823ef),url(/artwork/event-lombardia.png) center 48%/cover;
+ border-block:3px double #b19468;padding:24px 12px;text-align:center;color:#f6ead3
+}
+.battle-front[data-duel=true]{grid-template-columns:1fr auto 1fr}
+.battle-front .battle-roster-side{display:flex;flex-wrap:wrap;align-self:stretch;justify-content:center;align-items:start;gap:16px;background:none;border:0;padding:0}
+.battle-front .front-player{flex:1 1 130px;min-width:0;overflow-wrap:anywhere;display:grid;gap:6px;justify-items:center;font-size:.85rem}
+.battle-front .front-player>button{display:grid;justify-items:center;background:transparent;border:0;gap:10px;color:#fff4db;font:600 clamp(.9rem,1.7vw,1.3rem) Cinzel;white-space:normal;overflow-wrap:anywhere;max-width:100%;padding:0}
+.front-player .bl-device{width:clamp(54px,7vw,94px)}
+.front-player .bl-device[data-outcome=Victory]{filter:none}
+.front-player [data-result=Victory]{color:#ffdc81}
+.front-standard{grid-column:1/-1;display:grid;justify-items:center;gap:6px;font:600 1rem Cinzel}
+[data-duel=true]>.front-standard{grid-column:2;grid-row:1}
+.field-note>button{display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.field-note>button:after{content:"⌄";font-size:.72rem}
+.field-note>button svg{width:18px;height:18px}
+.field-note>div{background:#211915e8;padding:8px;line-height:1.55}
+.front-player ul{padding-left:16px;text-align:left}
+.front-points>button{font:600 1.8rem Cinzel;color:#fff4d5}
+.front-points small{font:500 .78rem Inter}
+.battle-front .battle-player-reading{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;color:#e1c8a9}
+.front-orders{background:linear-gradient(100deg,#cfad7fde,#f4e3bfed,#cba87ace),url(/textures/silver-texture.jpg);padding:12px 18px;font:600 .92rem Cinzel;color:#422c19}
+.front-orders .compact-rules{display:flex;flex-wrap:wrap;gap:8px 18px;color:#3f2918;font:500 .82rem/1.5 Inter;margin:6px 0 0}
+.front-orders .compact-rules svg{color:#74451f}
+.battle-details .battle-command-bar{padding:12px;margin:0}
+.battle-command-actions .battle-crown{align-self:end;background:transparent;border:none;color:#dfc795}
+@media(max-width:640px){
+ .event-details .muster-flags>div{flex-basis:31%;font-size:.73rem}
+ .event-details .muster-flags small{font-size:.69rem}
+ .event-pairings:not(.bouts) .dispatch .event-pairing{display:flex;flex-direction:column;gap:5px}
+ .dispatch{flex-wrap:wrap}
+  .battle-front{padding:16px 3px;gap:3px}
+ .battle-front .front-player{font-size:.74rem}
+ .front-standard{font-size:.75rem}
+ .front-points>button{flex-wrap:wrap;font-size:1.3rem}
+ .battle-front .bl-shield{font-size:24px}
+}
+
+
+.event-details-tabs button[data-mark=complete] .event-phase-mark{transform:rotate(45deg);border:solid #a8c09c;border-width:0 2px 2px 0;height:10px;width:5px;background:none}
+.field-note{max-width:100%;font-size:.8rem}
+.field-note>button{padding:3px;background:none;border:none;color:inherit;white-space:normal;overflow-wrap:anywhere;max-width:100%;margin:auto}
+.field-note>div{display:none;border:1px solid #a68b60;color:#f6ead3;font:400 .82rem/1.5 Inter;max-height:180px;overflow:auto}
+.field-note:is([data-pinned],:has(>button:focus-visible))>div{display:block}
+@media(hover:hover){.field-note:hover>div{display:block}}
+.front-orders summary{cursor:pointer}
+.battle-front .front-player>button:hover strong{text-decoration:underline}
+.battle-details .game-panel .section-heading:has(.battle-result-actions:empty):not(:has(h3)){display:none}
+.battle-details .battle-detail-header{padding-block:6px}
+.battle-details .battle-command-bar:has(strong:empty){padding-block:5px}
+.battle-details .battle-command-bar :is(strong,p):empty{display:none}
+.event-details .table-scroll{padding-block:8px}
+.event-details .event-battle-board .table-orbit:has(li:nth-child(11)) .round-table-banner{width:11cqw}
+.event-details .event-battle-board .table-orbit:has(li:nth-child(11)) li{width:15%}
+@media(max-width:600px){
+
+ .field-note>button{flex-wrap:wrap}
+ .field-note{font-size:.74rem}
+ .battle-front .front-points>button{font-size:1.2rem}
+}
+
+/* Preserve a central axis even when the ruby rail is active. */
+.modal.ruby-contained-dialog.event-frame[open]{height:min(1100px,calc(100dvh - 16px));max-height:none}
+.modal:is(.event-modal,.battle-modal) .modal-heading{
+ display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;
+ padding:0 6px;min-height:42px;border-bottom:2px solid #806948
+}
+.modal:is(.event-modal,.battle-modal) .modal-heading h2{
+ grid-column:2;text-align:center;margin:0;font:600 clamp(.91rem,2vw,1.22rem) Cinzel;letter-spacing:.07em;
+}
+.modal:is(.event-modal,.battle-modal) .modal-heading button{grid-column:3;width:44px;height:42px;min-height:42px}
+.modal.event-frame>.modal-body{scrollbar-gutter:stable both-edges}
+@media (hover:hover) and (pointer:fine) and (min-width:700px){
+ .modal.event-frame>.modal-body{margin-inline:24px}
+ .event-frame .ruby-dialog-scroll{width:24px}
+}
+.event-details-tabs button[data-mark=waiting] .event-phase-mark{border:1px solid #bca47d;background:none}
+.event-details-tabs button[data-mark=ready] .event-phase-mark{
+ width:8px;height:8px;transform:rotate(45deg);border:1px solid #e8c691;background:#e8c691;box-shadow:none
+}
+.event-main-match .encounter-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.encounter-actions .event-next-step{margin:0;flex:0 1 auto}
+.event-main-match .encounter-actions .primary{margin:0;min-width:0;width:auto;flex:0 1 auto;padding:10px 18px}
+.event-main-match .event-next-step .primary{background:#21191699;color:#eed8ae;border:1px solid #b99a69;text-shadow:none}
+.formation.opposed .field-side:has(.team-standard){border:none;padding-top:0}
+.team-standard{
+ flex:0 0 100%;display:flex;justify-content:center;align-items:center;gap:14px;
+ font:600 1rem Cinzel;letter-spacing:.05em;color:#f6e5c4;
+ background:linear-gradient(90deg,transparent,var(--deep,#234766) 15% 85%,transparent);
+ border-block:1px solid #ccb28377;min-height:54px
+}
+.team-ensign{
+ display:grid;place-items:center;position:relative;width:clamp(68px,8vw,96px);
+ aspect-ratio:1/1.1;margin:10px 18px;filter:drop-shadow(0 3px 4px #180d09aa)
+}
+.team-cloth,.team-cloth:before{
+ position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 100%,50% 81%,0 100%);
+ background:linear-gradient(115deg,#ba8743,#fff3bf,#b28241)
+}
+.team-cloth{display:grid;place-items:center;color:#ffedbb;padding-bottom:15%}
+.team-cloth:before{
+ content:"";inset:3px 3px 5px;clip-path:inherit;
+ background:linear-gradient(100deg,#0004,#fff2 28%,#0002 60%,#fff1),var(--deep)
+}
+.team-cloth svg{position:relative}
+.team-standard[data-defeated] .team-cloth{
+ filter:grayscale(.8);opacity:.8;
+ clip-path:polygon(0 0,100% 0,100% 94%,84% 78%,82% 95%,55% 78%,42% 86%,46% 60%,26% 89%,0 100%)
+}
+.team-standard .victor-laurel{position:absolute;width:162%;height:auto;color:#ffdc81}
+.battle-roster-side:has(.team-standard) .front-player .bl-device{width:clamp(34px,4.5vw,54px)}
+.battle-roster-side:has(.team-standard) .front-player .bl-shield{font-size:1.15rem}
+.field-side:has(.team-standard) .field-seat .round-table-banner>svg{width:clamp(30px,4vw,50px)}
+.team-standard small{color:#e6d3bc;font:500 .78rem Inter}
+.team-standard[data-victor] small{color:#ffe191}
+.field-seat[data-fallen] .round-table-banner{transform:rotate(6deg);filter:grayscale(.8)}
+.field-seat[data-fallen] .round-table-banner:after{content:'';position:absolute;inset:9% 0;background:#211611;clip-path:polygon(60% 0,47% 25%,58% 30%,38% 53%,53% 59%,31% 100%,45% 60%,31% 54%,51% 31%,40% 26%)}
+.event-details .scout-treasury{border-top:3px double #93734d;padding-top:12px;margin:20px auto}
+.scout-treasury .reward-list{max-width:620px;margin:auto}
+.scout-treasury li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #96704d5c;padding:6px 0}
+.scout-treasury ul{padding:0}
+.scout-treasury li span{color:#e5c88c;white-space:nowrap}
+.verdict .illuminations{padding-block:26px}
+.verdict .illuminations h3{font-size:clamp(1.3rem,2vw,1.8rem)}
+.battle-details :is(.battle-upload-button,.battle-audit-button){
+ display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
+ width:184px;max-width:100%;min-height:44px;padding:9px 10px;color:#ffe8de;
+ border:1px solid #b77c75;background:#612f34;font:500 .8rem Inter
+}
+.battle-details :is(.battle-upload-button,.battle-audit-button):disabled{opacity:.48;cursor:not-allowed}
+.battle-details :is(.battle-upload-button,.battle-audit-button):enabled:hover{background:#79393f}
+.battle-details .battle-command-actions{align-items:flex-end}
+.battle-details .battle-statistics-entry>div:last-child{margin-left:auto}
+@media(max-width:600px){
+ .team-standard{flex-direction:column;gap:3px;font-size:.81rem;padding:5px 0}
+ .team-standard small{font-size:.7rem}
+ .battle-front:has(.team-standard){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .battle-front:has(.team-standard) .front-standard{grid-column:1/-1;grid-row:1;display:flex;justify-content:center}
+ .team-ensign{width:62px;margin:6px 0}
+ .battle-details .battle-command-actions{width:100%}
+ .battle-details .battle-command-bar{flex-direction:column;align-items:stretch}
+ .battle-details .battle-statistics-entry{flex-wrap:wrap}
+}
+
+.battle-details .battle-command-bar{padding-inline:0}
+.event-details-tabs button[data-mark=complete] .event-phase-mark{box-shadow:none}
+@media(max-width:600px){
+ .event-main-match .encounter-actions:has(.event-next-step){display:grid;grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:6px}
+ .event-main-match .encounter-actions:has(.event-next-step) .primary{
+   width:100%;height:100%;font-size:.76rem;line-height:1.25;padding:7px;gap:4px
+ }
+ .encounter-actions .event-next-step{width:100%;height:100%}
+ .encounter-actions:has(.event-next-step) button svg:last-child{display:none}
+}

@@ -1,13 +1,13 @@
 import {useState} from 'react';
-import {ArrowRight,BarChart3,Coins,Crown,ScrollText,Swords} from 'lucide-react';
+import {ArrowRight,Coins,Crown,ScrollText} from 'lucide-react';
 import type {EventRoundoff,EventTreasury as Rewards,MatchRecord,PlayerRecord} from '../domain/league';
-import {isMainEventMatch} from '../domain/league';
+
 import {formatLeaguePoints} from '../domain/seasonPoints';
 import {BattleOverlay} from './BattleOverlay';
 import {RoundTableBanner} from './RoundTableSeats';
 import {EventRoundoffShowcase} from './EventRoundoffShowcase';
 import {EventTreasury} from './EventTreasury';
-import {ReckoningStatistics} from './ReckoningStatistics';
+
 import {Laurels} from './VerdictArt';
 import './ImperialVerdict.css';
 
@@ -23,7 +23,7 @@ export interface VerdictIllustration {
   rewards?:ReadonlyMap<string,Rewards>;
 }
 export function Gallery({entries}:{entries?:readonly Development[]}){
-  if(entries?.length===0)return null;
+  if(!entries?.length)return null;
   return <section className="illuminations">
     <h3>Glory and Infamy</h3>
     {entries?<div>{entries.map((entry,i)=><figure key={i}>
@@ -62,12 +62,12 @@ function Movement({campaign}:{campaign:NonNullable<VerdictIllustration['campaign
   </div>;
 }
 
-export function ImperialVerdict({roundoff,rows,viewer,players,final,status,leaders,battles,winners,openMatch,illustration,pending,suspended}:{
+export function ImperialVerdict({roundoff,rows,viewer,players,final,status,leaders,battles,openMatch,illustration,pending,suspended}:{
   roundoff?:EventRoundoff;rows:Row[];viewer:string;players:Map<string,PlayerRecord>;final:boolean;status:string;
-  leaders:string[];battles:MatchRecord[];winners:(m:MatchRecord)=>string[];openMatch:(id:string)=>void;
+  leaders:string[];battles:MatchRecord[];openMatch:(id:string)=>void;
   illustration?:VerdictIllustration;pending?:React.ReactNode;suspended:boolean;
 }){
-  const [panel,setPanel]=useState<'points'|'reckoning'>();
+  const [panel,setPanel]=useState<'points'>();
   const me=rows.find(row=>row.playerId===viewer);
   const reward=roundoff?.viewerTreasury;
   const name=(id:string)=>players.get(id)?.steamName??'Player';
@@ -113,26 +113,7 @@ export function ImperialVerdict({roundoff,rows,viewer,players,final,status,leade
         </table></div>
       </BattleOverlay>}
     </section>
-    <section className="evening">
-      <h3>Battles of the Evening</h3>
-      {battles.length?<ul className="event-official-results" aria-label="Official Battle results">
-        {battles.map(match=>{
-          const points=roundoff?.officialBattles?.find(row=>row.matchId===match.matchId)?.pointsState;
-          const victors=winners(match);
-          return <li key={match.matchId}><button title="Open Battle Statistics" onClick={()=>openMatch(match.matchId)}>
-            <Swords size={16}/><span><b>{isMainEventMatch(match)?'Main Event':'Warmup'}</b>
-            {match.participants.map(p=>p.steamName).join(' · ')}{match.aiOpponent&&' · AI'}</span>
-            <span>{victors.length?victors.join(' & ')+' won':match.status==='DISPUTED'?'Under review':'Result pending'}
-              {points==='PENDING'&&<small>Points pending</small>}{points==='PLACEMENTS_PENDING'&&<small>Placement points pending</small>}</span>
-            <BarChart3 size={17} aria-label="Battle Statistics"/>
-          </button></li>;
-        })}</ul>:<p>No official Battle result is available yet.</p>}
-      {!!roundoff?.reckoning?.length&&<button className="text-button" onClick={()=>setPanel('reckoning')}>Reckoning Statistics</button>}
-      {panel==='reckoning'&&roundoff?.reckoning&&<BattleOverlay title="Reckoning Statistics" wide onClose={()=>setPanel(undefined)}>
-        <ReckoningStatistics battles={roundoff.reckoning} openBattle={openMatch} names={new Map([...players].map(([id,p])=>[id,p.steamName]))}/>
-      </BattleOverlay>}
-    </section>
-    <EventRoundoffShowcase items={roundoff?.showcase} matches={battles} players={[...players.values()]} openMatch={openMatch}/>
     {pending==null&&<Gallery entries={roundoff?illustration?.gallery:undefined}/>}
+    <EventRoundoffShowcase items={roundoff?.showcase} matches={battles} players={[...players.values()]} openMatch={openMatch}/>
   </section>;
 }

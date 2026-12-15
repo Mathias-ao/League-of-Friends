@@ -1,3 +1,7 @@
+import {EventTreasury} from './EventTreasury';
+import {ReckoningStatistics} from './ReckoningStatistics';
+import {BattleOverlay} from './BattleOverlay';
+import {formatLeaguePoints} from '../domain/seasonPoints';
 import {EventRules,Formation,victoryName} from './EventField';
 import {MainPairingControls} from './EmperorControls';
 import {EventLifecycle} from './EventLifecycle';
@@ -10,6 +14,7 @@ import {eventDesignPreview,type EventDesignState} from '../data/eventDesignPrevi
 import {RoundTableBanner,RoundTableDialog} from './RoundTableSeats';
 import type {EventTab} from './detailNavigation';
 import './EventJourney.css';
+import './Procession.css';
 import {DateLabel} from './Primitives';
 import {EventWarmupNote} from './EventWarmupNote';
 import {WarmupByeReviews} from './WarmupByeReviews';
@@ -22,8 +27,7 @@ type TabState='upcoming'|'available'|'active'|'complete'|'locked';
 type Phase='registration'|'warmup'|'checkin'|'underway'|'concluded';
 const phaseOrder:Phase[]=['registration','warmup','checkin','underway','concluded'];
 const tabPhases:Record<EventTab,Phase[]>={briefing:['registration'],battles:['warmup'],main:['checkin','underway'],scouts:[],roundoff:['concluded']};
-const tabLabels:Record<EventTab,string>={briefing:'Call to Arms',battles:'Warmup',main:'The Reckoning',scouts:'Scouts’ Report',roundoff:'Imperial Verdict'};
-const stateWords:Record<TabState,string>={upcoming:'upcoming',available:'available',active:'current phase',complete:'completed',locked:'sealed'};
+const tabLabels:Record<EventTab,string>={briefing:'Call to Arms',battles:'Warmup',main:'Main Battle',scouts:'Scouts’ Report',roundoff:'Imperial Verdict'};
 /** The Imperial Verdict is sealed until the Event officially starts (or completes). */
 export function verdictIsSealed(event:Pick<EventDetail['event'],'status'|'startsAt'>,now=Date.now()){
   const start=event.startsAt&&Number.isFinite(Date.parse(event.startsAt))?Date.parse(event.startsAt):Infinity;
@@ -34,9 +38,9 @@ export function hasAvailableRoundoff(data:EventDetail){
   const expected=data.event.resultsRelease?.revision;
   return typeof revision==='number'&&Number.isInteger(revision)&&revision>0&&(expected==null||expected===revision);
 }
-const battleStatus=(match:MatchRecord)=>match.replacementMatchId?'Replaced':match.status==='COMPLETED'?'Played':match.status==='READY'?'Ready':match.status==='ACTIVE'?'Underway':match.status==='DISPUTED'?'Under review':match.status==='AWAITING_CONFIRMATION'?'Awaiting result':match.status==='CANCELLED'?'Cancelled':match.status==='VOID'?'Void':match.status==='SUPERSEDED'?'Replaced':'Scheduled';
+const battleStatus=(match:MatchRecord)=>match.replacementMatchId?'Replaced':match.status==='COMPLETED'?'Completed':match.status==='READY'?'Ready':match.status==='ACTIVE'?'Awaiting result':match.status==='DISPUTED'?'Under review':match.status==='AWAITING_CONFIRMATION'?'Awaiting result':match.status==='CANCELLED'?'Cancelled':match.status==='VOID'?'Void':match.status==='SUPERSEDED'?'Replaced':'Scheduled';
 function battleWinners(match:MatchRecord){
-  if(match.status==='DISPUTED')return [];
+  if(match.status!=='COMPLETED'||match.replacementMatchId)return [];
   const ids=match.officialWinningPlayerIds;
   if(ids===null)return [];
   if(ids)return match.participants.filter(player=>ids.includes(player.playerId)).map(player=>player.steamName);
@@ -54,6 +58,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
   const revealCouncilError=useCallback((node:HTMLDivElement|null)=>{node?.scrollIntoView?.({block:'nearest'});},[]);
   const restoreCrown=useCallback(()=>crown.current?.focus(),[]);
   const seenLetters=useRef(new Set<string>());
+  const [eliminations,showEliminations]=useState(false);
   const [storyOpen,setStoryOpen]=useState(false);
   useEffect(()=>{setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);},[props.data.event.eventId]);
   const data=preview?eventDesignPreview(props.data,snapshot,designState):props.data;
@@ -120,13 +125,27 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
     hasWarmup&&(at(warmupOpensAt)??Infinity)<=now&&(at(data.event.warmupClosesAt)??Infinity)>now?'warmup':'registration';
   const verdictSealed=!started;
   const tabs:EventTab[]=hasWarmup?['briefing','battles','main','scouts','roundoff']:['briefing','main','scouts','roundoff'];
+  const outstanding=warmups.some(m=>current(m)&&mine(m)&&m.status!=='COMPLETED');
+  const letter=!inactive&&data.warmup?.challenges.some(c=>c.status==='PENDING'&&
+    c.challengerPlayerId!==data.viewer.playerId&&
+    (c.guestPlayerId===data.viewer.playerId||c.participantIds?.includes(data.viewer.playerId))&&
+    (at(c.deadlineAt??data.event.warmupClosesAt)??Infinity)>now);
+  const attention=(id:EventTab)=>id==='briefing'?ready&&!inactive:id==='battles'?letter||outstanding:id==='main'?!!next:false;
   const tabState=(id:EventTab):TabState=>{
     if(id==='roundoff'&&verdictSealed)return 'locked';
     if(phase&&tabPhases[id].includes(phase))return 'active';
+    if(id==='battles'&&(outstanding||letter))return 'available';
     if(id==='scouts')return official.length?'available':'upcoming';
     if(id==='roundoff')return 'available';
     const reached=phase?phaseOrder.indexOf(phase):-1;
     return tabPhases[id].every(p=>phaseOrder.indexOf(p)<reached)?'complete':id==='briefing'?'available':'upcoming';
+  };
+  const mark=(id:EventTab)=>{
+    if(attention(id))return 'ready';
+    if(id==='briefing'&&present||id==='main'&&mainComplete)return 'complete';
+    if(id==='battles'&&data.warmup?.challengeOpen&&!inactive)return 'ready';
+    const state=tabState(id);
+    return state==='active'||state==='available'?'ready':state==='complete'?'complete':'waiting';
   };
   const chooseTab=(next:EventTab)=>{setTab(next);props.onSelectTab?.(next);};
   // Unsealing while the Verdict tab is open requests it then, never earlier.
@@ -139,11 +158,22 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
     phase==='warmup'&&registered&&tab!=='battles'?{label:'Join the Round Table',icon:'table',run:()=>chooseTab('battles'),acting:false}:
     phase==='underway'&&next&&tab!=='main'?{label:'Enter the Field of Battle',icon:'steel',run:()=>openMatch(next.matchId),acting:false}:
     phase==='concluded'&&tab!=='roundoff'?{label:'Witness the Imperial Verdict',icon:'verdict',run:()=>chooseTab('roundoff'),acting:false}:null;
+  const besideField=tab==='main'&&ready&&!inactive&&!!next;
+  const participation=nextStep&&<div className="event-next-step"><button className="primary" disabled={nextStep.acting&&actionDisabled} onClick={nextStep.run}>
+      {nextStep.icon==='steel'?<Swords size={18}/>:nextStep.icon==='verdict'?<Trophy size={18}/>:nextStep.icon==='table'?<ScrollText size={18}/>:<Shield size={18}/>}{nextStep.label}<ArrowRight size={16}/></button></div>;
   const config=data.event.gameConfig;
   const victory=victoryName(config);
+  const ladder=data.event.seasonId&&snapshot.season?.seasonId===data.event.seasonId?snapshot.standings:[];
+  const comparison=(match:MatchRecord)=>{
+    const rows=ladder.filter(row=>match.participants.some(p=>p.playerId===row.playerId)&&row.leaguePoints!=null&&row.rank!=null);
+    if(rows.length!==2||match.participants.length!==2)return null;
+    return <p className="stakes">{rows.map(row=>'#'+row.rank+' '+row.steamName+' · '+formatLeaguePoints(row.leaguePoints!)+' pts').join('   /   ')} · {formatLeaguePoints(Math.abs(rows[0].leaguePoints!-rows[1].leaguePoints!))} apart</p>;
+  };
   const cards=(matches:MatchRecord[],bouts=false)=><div className={'event-pairings'+(bouts?' bouts':'')}>{matches.map(match=>{
     const winners=current(match)?battleWinners(match):[];
     const state=match.playOpensAt&&Date.parse(match.playOpensAt)>now&&match.status==='READY'?'Opens soon':battleStatus(match);
+    const action=match.status==='COMPLETED'?'View result':match.status==='DISPUTED'?'Review dispute':
+      match.status==='AWAITING_CONFIRMATION'?'Review result':state==='Opens soon'?'View schedule':'Field of Battle';
     const issues=admin?data.finalisation?.blockers.filter(b=>b.matchId===match.matchId):[];
     const note=admin?data.finalisation?.notices?.find(n=>n.matchId===match.matchId):null;
     const points=officialPoints?.find(row=>row.matchId===match.matchId)?.pointsState;
@@ -153,17 +183,21 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
       const team=player.team??player.playerId;
       sides.set(team,[...(sides.get(team)??[]),player.steamName]);
     }
-    return <button className={'event-pairing '+(match===next?'is-yours':'')} data-personal={mine(match)||undefined} key={match.matchId} onClick={()=>openMatch(match.matchId)}>
-      <span className="event-battle-meta"><b>{match.mercenary?'Mercenary':warm?'Warmup':'Main Event'} · {formatName(match.format)}</b>{state}</span>
+    const audit=tab==='scouts'&&!!winners.length;
+    return <div className="dispatch" key={match.matchId}><button className={'event-pairing '+(match===next?'is-yours':'')} data-personal={mine(match)||undefined} key={match.matchId} onClick={()=>audit?openMatch(match.matchId,true):openMatch(match.matchId)}>
+      <span className="event-battle-meta"><b>{match.mercenary?'Mercenary':warm?'Warmup':'Main Battle'} · {formatName(match.format)}</b>{state}</span>
+      {!bouts&&<span className="dispatch-flags">{match.participants.map(p=><RoundTableBanner key={p.playerId} player={p}/>)}</span>}
       {bouts?<Formation event={data.event} viewer={data.viewer.playerId} match={match} compact/>:<strong>{[...sides.values()].map(names=>names.join(' & ')).join(' vs ')}{match.aiOpponent&&' · AI '+match.aiOpponent.difficulty}</strong>}
       {!!winners.length&&<span className="event-battle-winner">{winners.join(' & ')} won</span>}
       {match.processingState==='PENDING'&&<small>Result processing</small>}
+      {bouts&&match.status==='READY'&&<small>{state==='Opens soon'?'Agreed · awaiting play window':'Agreed · submit recording after play'}</small>}
       {match.processingState==='BLOCKED'&&<small>Processing blocked</small>}
       {points&&points!=='COMPLETE'&&<small>{points==='PLACEMENTS_PENDING'?'Placement points pending':'Points pending'}</small>}
       {issues?.map((issue,i)=><small key={i} className="event-alert">Closure blocked · {issue.message}</small>)}
       {note&&<small>{note.message}</small>}
-      <span className="event-battle-link">{match===next?'Your next Battle':mine(match)?'Your Battle':'Open Battle'}<ArrowRight size={15}/></span>
-    </button>;
+      <span className="event-battle-link">{mine(match)?'Your Battle · ':''}{audit?'War Audit':action}<ArrowRight size={15}/></span>
+    </button>
+    {!audit&&!!winners.length&&<button className="text-button" onClick={()=>openMatch(match.matchId,true)}>War Audit</button>}</div>;
   })}</div>;
   const tabKey=(e:React.KeyboardEvent<HTMLButtonElement>,index:number)=>{
     let next=index;
@@ -183,22 +217,21 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
       </div>
       <div className="event-icons">
         <button className="event-campaign-trigger" aria-label="Campaign Briefing" title="Campaign Briefing" onClick={()=>setStoryOpen(true)} aria-haspopup="dialog"><ScrollText size={21}/></button>
-        {admin&&<button ref={crown} aria-label="Emperor’s Council" title="Emperor’s Council" aria-haspopup="dialog" onClick={()=>setCouncil(true)}><Crown size={21}/>{!!data.finalisation?.blockers.length&&<b>{data.finalisation.blockers.length}</b>}</button>}
+        {admin&&<button ref={crown} aria-label="Emperor’s Council" title={data.finalisation?.blockers.length?'Action required · Emperor’s Council':'Emperor’s Council'} aria-haspopup="dialog" onClick={()=>setCouncil(true)}><Crown size={21}/>{!!data.finalisation?.blockers.length&&<b>{data.finalisation.blockers.length}</b>}{!data.finalisation?.blockers.length&&!!data.finalisation?.notices?.length&&<i aria-label="Information">i</i>}</button>}
       </div>
       {roundoffPending&&warmups.filter(mine).length>1&&<DetailLoadState label="Counted warm-up note" error={props.roundoffState?.error} retry={props.roundoffState!.retry}/>}
       {countedWarmup&&<EventWarmupNote key={data.event.eventId+'/'+data.viewer.playerId} note={countedWarmup} event={data.event} matches={official} openMatch={openMatch}/>}
     </header>
     <nav className="event-details-tabs" role="tablist" aria-label="Event details">
-      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
+      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-mark={mark(id)} data-attention={attention(id)||undefined} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
         {id==='briefing'?<Shield size={18}/>:id==='battles'?<ScrollText size={18}/>:id==='main'?<Swords size={18}/>:id==='scouts'?<Eye size={18}/>:state==='locked'?<Lock size={18}/>:<Trophy size={18}/>}
         <span className="event-tab-label">{tabLabels[id]}</span><i className="event-phase-mark" aria-hidden="true"/></button>;})}
     </nav>
-    {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{stateWords[tabState(id)]}</span>)}
+    {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{mark(id)==='ready'?'Ready':mark(id)==='complete'?'Completed':'Not ready'}{tabState(id)==='active'?' · current phase':tabState(id)==='locked'?' · sealed':''}{attention(id)?' · needs attention':''}</span>)}
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
-    {nextStep&&<div className="event-next-step"><button className="primary" disabled={nextStep.acting&&actionDisabled} onClick={nextStep.run}>
-      {nextStep.icon==='steel'?<Swords size={18}/>:nextStep.icon==='verdict'?<Trophy size={18}/>:nextStep.icon==='table'?<ScrollText size={18}/>:<Shield size={18}/>}{nextStep.label}<ArrowRight size={16}/></button></div>}
+    {!besideField&&participation}
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
-    {admin&&council&&<RoundTableDialog council title="Emperor’s Council" onClose={()=>setCouncil(false)} returnFocus={restoreCrown}>
+    {admin&&council&&<RoundTableDialog council title={data.finalisation?.blockers.length?'Action required · Emperor’s Council':'Emperor’s Council'} onClose={()=>setCouncil(false)} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
       <EventLifecycle showClosure data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
       {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated}/>}
@@ -224,7 +257,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
       {!data.signup.rosterVisible&&<p>The roster is hidden.</p>}
       <div className="event-player-orders">
         {!inactive&&ready?<button className="primary" disabled={actionDisabled} onClick={()=>void checkIn()}><Swords size={18}/>Draw Steel</button>:
-          !inactive&&registered?<button className="primary" disabled>{present?'Your banner is present':checkInClosed?'Check-in has closed':data.event.checkInOpensAt&&Date.parse(data.event.checkInOpensAt)>now?<>Draw Steel · <DateLabel value={data.event.checkInOpensAt}/></>:'Banner raised'}</button>:
+          !inactive&&present?<span className="presence"><Check size={16}/>Your banner is present</span>:!inactive&&registered?<button className="primary" disabled>{present?'Your banner is present':checkInClosed?'Check-in has closed':data.event.checkInOpensAt&&Date.parse(data.event.checkInOpensAt)>now?<>Draw Steel · <DateLabel value={data.event.checkInOpensAt}/></>:'Banner raised'}</button>:
           !inactive&&waiting?<p>On the waiting list</p>:
           !inactive&&event.canRsvp(now)?<button className="primary" disabled={actionDisabled} onClick={()=>void respond('YES')}>{snapshot.enteredSeason?'Raise Banner':'Enter season first'}</button>:
           inactive?null:<p>{registrationAhead?<>Registration opens <DateLabel value={data.event.signupOpensAt}/></>:'Registration closed'}</p>}
@@ -241,21 +274,28 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
         {cards(warmups.filter(current).sort((a,b)=>Number(mine(b))-Number(mine(a))),true)}
         {!warmups.some(current)&&<p>No signed bouts yet.</p>}
       </section>}
-      {tab==='main'&&<section aria-label="The Reckoning">
+      {tab==='main'&&<section aria-label="Main Battle">
         {!mains.some(current)&&!inactive&&<article className="event-main-match awaiting">
           <h3>Awaiting formation</h3>
           <Formation event={data.event} viewer={data.viewer.playerId}/>
           <p>{formatName(data.event.competitionStyle)}{data.event.competitionStyle==='FFA'&&data.event.maxParticipants?' · Up to '+data.event.maxParticipants+' players':''}{config&&' · '+(config.maps.pool.join(', ')||'Unrestricted')}{victory&&' · '+victory}</p>
           <small>Pairings follow Draw Steel.</small>
         </article>}
-        {mains.filter(current).sort((a,b)=>Number(b===next)-Number(a===next)).map(match=>
+        {mains.filter(current).sort((a,b)=>Number(b===next)-Number(a===next)||Number(mine(b))-Number(mine(a))).map(match=>
           <article key={match.matchId} className={'event-main-match'+(match===next?' is-yours':'')}>
             <h3>{match===next?'Your next Battle':mine(match)?'Your Battle':'Main Battle'}</h3>
             <span>{battleStatus(match)}{match.playOpensAt&&Date.parse(match.playOpensAt)>now&&<> · Opens <DateLabel value={match.playOpensAt}/></>}</span>
-            <Formation event={data.event} viewer={data.viewer.playerId} match={match}/>
+            <Formation event={data.event} viewer={data.viewer.playerId} match={match} evidence={roundoff?.reckoning}/>
             {!!battleWinners(match).length&&<strong className="event-battle-winner">{battleWinners(match).join(' & ')} won</strong>}
             <p>{formatName(match.format)}{config&&' · '+(config.maps.pool.join(', ')||'Unrestricted')}{victory&&' · '+victory}{match.seriesRule&&' · Best of '+match.seriesRule.maxGames}</p>
-            <button className={match===next?'primary':'text-button'} onClick={()=>openMatch(match.matchId)}>Enter Field of Battle{match.draftRequired&&match.status==='READY'?' · Civilization draft':''}<ArrowRight size={16}/></button>
+            {comparison(match)}
+            {match.processingState==='PENDING'&&<p>Result processing</p>}{match.processingState==='BLOCKED'&&<p>Processing blocked</p>}
+            {match.scoringRules?.modelVersion==='AOF_SEASON_POINTS_V1'&&match.status!=='COMPLETED'&&<small>4 participation points · {match.format==='FFA'&&match.scoringRules.diplomacyEnabled?'6 victory points shared':'6 for victory'}</small>}
+            <div className="encounter-actions">
+            {besideField&&match===next&&participation}
+            <button className={match===next?'primary':'text-button'} onClick={()=>openMatch(match.matchId)}>{match.status==='COMPLETED'?'View result':match.status==='DISPUTED'?'Review dispute':match.status==='AWAITING_CONFIRMATION'?'Review result':'Enter Field of Battle'}{match.draftRequired&&match.status==='READY'?' · Civilization draft':''}<ArrowRight size={16}/></button>
+            {!!battleWinners(match).length&&<button className="text-button" onClick={()=>openMatch(match.matchId,true)}>War Audit</button>}
+            </div>
           </article>)}
         {cards(mains.filter(m=>!current(m)))}
         {inactive&&!mains.length&&<p>No Main Battles.</p>}
@@ -264,7 +304,18 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
         <div className="event-section-heading"><h3>Battles completed</h3>
           <span>{official.filter(m=>current(m)&&m.status==='COMPLETED').length} of {official.filter(current).length}</span></div>
         {admin&&data.finalisation?.blockers.filter(b=>!official.some(m=>m.matchId===b.matchId)).map((b,i)=><p className="event-alert" key={i}>{b.message}</p>)}
-        {cards(official)}
+        {official.some(m=>current(m)&&m.status!=='COMPLETED')&&<><h3>Battles Underway</h3>{cards(official.filter(m=>current(m)&&m.status!=='COMPLETED'))}</>}
+        {official.some(m=>!current(m)||m.status==='COMPLETED')&&<><h3>Dispatches from the Field</h3>{cards(official.filter(m=>!current(m)||m.status==='COMPLETED'))}</>}
+        <section className="scout-treasury">
+          <h3>Treasury Rewards</h3>
+          {roundoff?.viewerTreasury?<EventTreasury ready treasury={roundoff.viewerTreasury}/>:
+            roundoffPending&&!verdictSealed&&props.roundoffState?<DetailLoadState label="Treasury Rewards" error={props.roundoffState.error} retry={props.roundoffState.retry}/>:
+            <p>{verdictSealed?'Rewards appear as results settle.':'Your Event Gold is unavailable.'}</p>}
+        </section>
+        {!!roundoff?.reckoning?.length&&<button className="text-button" onClick={()=>showEliminations(true)}>Elimination statistics</button>}
+        {eliminations&&roundoff?.reckoning&&<BattleOverlay title="Elimination statistics" wide onClose={()=>showEliminations(false)}>
+          <ReckoningStatistics battles={roundoff.reckoning} openBattle={openMatch} names={new Map([...identities].map(([id,p])=>[id,p.steamName]))}/>
+        </BattleOverlay>}
         {!official.length&&<p>No Battles announced yet.</p>}
       </section>}
     </div>}
@@ -273,7 +324,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
     {tab==='roundoff'&&!verdictSealed&&<ImperialVerdict key={data.event.eventId+'/'+data.viewer.playerId+'/'+roundoff?.revision}
       roundoff={roundoff} rows={eventPoints} viewer={data.viewer.playerId} players={identities} final={finalStandings}
       status={suspended?phaseLabel:finalStandings?'Final standings':'Provisional standings'} suspended={suspended}
-      leaders={leaders} battles={decidedBattles} winners={battleWinners} openMatch={openMatch}
+      leaders={leaders} battles={decidedBattles} openMatch={openMatch}
       illustration={import.meta.env?.DEV?props.verdictIllustration:undefined}
       pending={roundoffPending&&props.roundoffState?<DetailLoadState label="The Imperial Verdict" error={props.roundoffState.error} retry={props.roundoffState.retry}/>:undefined}/>}
     </div>

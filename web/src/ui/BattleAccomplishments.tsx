@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {selectBattleShowcase,type EventShowcaseItem} from '../domain/eventRoundoffShowcase';
 import type {GameStatistics} from '../domain/statistics';
 import type {MatchDetail} from '../domain/league';
-import {AccomplishmentEmblem} from './AccomplishmentEmblem';
+
 import {BattleOverlay} from './BattleOverlay';
 
 export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:boolean;game:GameStatistics;data:MatchDetail;preview:boolean}){
@@ -32,7 +32,7 @@ export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:
 
 function BattleAccomplishmentCards({game,items,gameNumber,ledger}:{ledger:boolean;game:GameStatistics;items:EventShowcaseItem[];gameNumber:number}){
   const [evidence,setEvidence]=useState<EventShowcaseItem|null>(null);
-  return <section className="battle-accomplishments" aria-label={`${ledger?'Battlefield Commendations':'Battle highlights'} · Game ${gameNumber}`}><span className="eyebrow">{ledger?'BATTLEFIELD COMMENDATIONS':'BATTLE HIGHLIGHTS'} · GAME {gameNumber}</span><ol>{items.map(item=><li key={item.id}><button data-tier={ledger?item.tier:undefined} onClick={()=>setEvidence(item)} aria-label={`View evidence for ${item.title}`}>{ledger?<Decoration item={item}/>:<AccomplishmentEmblem kind={item.emblem}/>}<span><strong>{item.title}</strong><b>{item.value}</b><small>{item.playerIds.map(id=>game.players.find(player=>player.playerId===id)?.name??id).join(' · ')}</small><em>{item.tier.toLowerCase()}</em></span></button></li>)}</ol>
+  return <section className="battle-accomplishments" data-surface={ledger?'audit':'field'} aria-label={`Battlefield Commendations · Game ${gameNumber}`}><span className="eyebrow">BATTLEFIELD COMMENDATIONS · GAME {gameNumber}</span><ol>{items.map(item=><li key={item.id}><button data-tier={item.tier} title={item.value+' · '+item.detail} onClick={()=>setEvidence(item)} aria-label={`View evidence for ${item.title}`}><Decoration item={item}/><span><strong>{item.title}</strong><b className="measure">{item.value}</b><small>{item.playerIds.map(id=>game.players.find(player=>player.playerId===id)?.name??id).join(' · ')}</small><em>{item.tier.toLowerCase()}</em></span></button></li>)}</ol>
     {evidence&&<BattleOverlay title={evidence.title} onClose={()=>setEvidence(null)}><p>{evidence.detail}</p><p>{evidence.playerIds.map(id=>game.players.find(player=>player.playerId===id)?.name??id).join(' · ')} · {evidence.value}</p><small>Game {gameNumber} · Recording revision {game.revision}</small></BattleOverlay>}
   </section>;
 }

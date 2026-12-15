@@ -17,7 +17,7 @@ const authorityError=(error:unknown)=>['functions/permission-denied','functions/
   .includes((error as {code?:string})?.code??'')||(error as {accessChanged?:boolean})?.accessChanged===true||
   ((error as {code?:string})?.code==='functions/failed-precondition'&&/membership|linked/i.test((error as Error)?.message??''));
 type Loaded={type:'event';data:EventDetail}|{type:'match';data:MatchDetail}|{type:'player';data:PlayerProfile};
-export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab)=>void}){
+export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab,audit?:boolean)=>void}){
   const {selection,repository,snapshot,requests}=props;
   const uid=props.authUid;
   const summaryAccess=useRef({snapshot,repository,uid});
@@ -45,7 +45,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
   // A sealed Verdict is never read; EventDetails requests it when it unseals while open.
   // Until the Event is loaded the public summary decides, so the Verdict read stays parallel.
   const sealSource=loaded?.type==='event'?loaded.data.event:snapshot.events.find(item=>item.eventId===selection.id);
-  const wantsRoundoff=choice?.tab==='roundoff'&&!!sealSource&&!verdictIsSealed(sealSource)||requestedRoundoff===key||(loaded?.type==='event'&&
+  const wantsRoundoff=(choice?.tab==='roundoff'||choice?.tab==='scouts'||choice?.tab==='main'&&loaded?.type==='event'&&loaded.data.matches.some(m=>m.status==='COMPLETED'&&m.participants.length>2))&&!!sealSource&&!verdictIsSealed(sealSource)||requestedRoundoff===key||(loaded?.type==='event'&&
     loaded.data.matches.filter(match=>isWarmupMatch(match)&&match.participants.some(p=>p.playerId===snapshot.viewer?.playerId)).length>1);
   const allowed=canBrowseLeague(snapshot)&&accessCurrent(repository,uid)&&(!repository.currentAuthUid||!!uid||repository.mode==='preview');
   const activeEvent=loaded?.type==='event'&&['PUBLISHED','ACTIVE'].includes(loaded.data.event.status);
@@ -124,8 +124,8 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
     (!!selection.room&&!mayReadImperialRoom(snapshot,repository,uid,import.meta.env));
   const title=hidden?'League details':selection.type==='event'?(loaded?.type==='event'?loaded.data.event.title:event?.title)??'Event details':
     selection.type==='player'?(loaded?.type==='player'?loaded.data.player.steamName:player?.steamName)??'Player profile':'Field of Battle';
-  const openMatch=(id:string)=>{
-    if(selection.type==='event'&&props.openMatchFromEvent)props.openMatchFromEvent(id,choice?.tab??'briefing');
+  const openMatch=(id:string,audit?:boolean)=>{
+    if(selection.type==='event'&&props.openMatchFromEvent)props.openMatchFromEvent(id,choice?.tab??'briefing',audit);
     else props.openMatch(id);
   };
   const retryRead=()=>setRetry(n=>n+1);
@@ -177,7 +177,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
         selectedTab={choice?.tab??'briefing'} onSelectTab={selectTab}
         roundoffState={split?{status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,
           request:()=>setRequestedRoundoff(key),retry:()=>setRoundoffRetry(n=>n+1)}:undefined}/>:
-      loaded?.type==='match'?<MatchDialogWithStatistics openLedger={selection.returnEvent?.tab==='roundoff'} key={selection.id} {...props} data={loaded.data} onUpdated={updated}
+      loaded?.type==='match'?<MatchDialogWithStatistics openLedger={selection.returnEvent?.audit||selection.returnEvent?.tab==='roundoff'} key={selection.id} {...props} data={loaded.data} onUpdated={updated}
         selectedGameId={choice?.gameId} onSelectGame={selectGame}/>:
       <div className="detail-selection-summary" data-detail-shell={selection.type}>
         {selection.type==='event'&&event&&<header><h3>{event.title}</h3><p><DateLabel value={event.startsAt}/></p><span>{event.status.replaceAll('_',' ')}</span></header>}

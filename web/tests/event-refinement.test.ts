@@ -36,7 +36,7 @@ test('FFA capacity gives way to published individuals without alliances',()=>{
 });
 
 test('unavailable gallery, confirmed absence and a minimal sealed proclamation remain distinct',()=>{
- assert.match(renderToStaticMarkup(React.createElement(Gallery)),/unavailable/);
+ assert.equal(renderToStaticMarkup(React.createElement(Gallery)),'');
  assert.equal(renderToStaticMarkup(React.createElement(Gallery,{entries:[]})),'');
  const entry={art:'seal' as const,recipient:'Archer',other:'Baron',type:'Hostility',tier:4,evidence:'private source'};
  const html=renderToStaticMarkup(React.createElement(Gallery,{entries:[entry]}));

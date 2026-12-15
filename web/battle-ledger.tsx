@@ -195,7 +195,7 @@ function Review() {
     [open, toggle] = useState(true);
   const { game, data, sample } = samples[i];
   return open ? (
-    <BattleOverlay wide title="Battle Ledger · Game 1" onClose={() => toggle(false)}>
+    <BattleOverlay wide title="War Audit · Game 1" onClose={() => toggle(false)}>
       <div className="battle-details battle-full-statistics">
         <label className="bl-sample">
           Preview{' '}
@@ -226,7 +226,7 @@ function Review() {
       </div>
     </BattleOverlay>
   ) : (
-    <button onClick={() => toggle(true)}>Open Battle Ledger</button>
+    <button onClick={() => toggle(true)}>Open War Audit</button>
   );
 }
 createRoot(document.getElementById('root')!).render(<Review />);

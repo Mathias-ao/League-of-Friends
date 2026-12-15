@@ -14,9 +14,9 @@ export function Laurels(){
   </svg>;
 }
 
-export function Decoration({item}:{item:EventShowcaseItem}){
+export function Decoration({item}:{item:Pick<EventShowcaseItem,"tier"|"emblem">}){
   const id=useId().replace(/[^a-zA-Z0-9]/g,'');
-  const rich=item.tier!=='NOTABLE',gilt=rich&&item.tier!=='EXCEPTIONAL';
+  const marks={NOTABLE:1,EXCEPTIONAL:2,EXTRAORDINARY:3,SPECIAL:4}[item.tier];
   const metal='url(#metal'+id+')';
   return <svg viewBox="0 0 180 190" aria-hidden="true" className="decoration" data-emblem={item.emblem}>
     <defs>
@@ -24,24 +24,13 @@ export function Decoration({item}:{item:EventShowcaseItem}){
         {['var(--shadow-metal)','var(--metal)','#fff2ce','var(--metal)','var(--shadow-metal)','var(--metal)'].map((stopColor,i)=>
           <stop key={i} offset={i/5} stopColor={stopColor}/>)}
       </linearGradient>
-      <radialGradient id={'enamel'+id}><stop stopColor="var(--enamel)"/><stop offset="1" stopColor="#160f0c"/></radialGradient>
     </defs>
-    <path d="M56 2H124V37L90 63 56 37Z" fill="var(--enamel)" stroke={metal}/>
-    {[64,70,110,116].map(x=><path key={x} d={`M${x} 3v38`} stroke={metal} strokeWidth="2"/>)}
-    <circle cx="90" cy="48" r="10" stroke={metal} strokeWidth="5" fill="none"/>
-    <g transform="translate(90 108)" fill={metal}>
-      {rich&&Array.from({length:gilt?16:8},(_,i)=>
-        <g key={i} transform={`rotate(${i*(gilt?22.5:45)})`}>
-          <path d="M-14-50L-9-67 0-81 9-67 14-50Z" stroke="#432912"/>
-          <path d="M0-78V-51H10Z" fill="#28190e" opacity=".45"/>
-          {gilt&&<circle cy="-69" r="2" fill="#fff0b0"/>}
-        </g>)}
-      <circle r="63" stroke="#221611" strokeWidth="2"/>
-      <circle r="58" fill={'url(#enamel'+id+')'}/>
-      <circle r="47" stroke={metal} strokeWidth="2" fill="none"/>
-      {Array.from({length:40},(_,i)=><path key={i} transform={`rotate(${i*9})`} d={rich?'M0-56l3 4-3 3-3-3Z':'M-1-55h2v5h-2Z'}/>)}
-      <path className="event-accomplishment-emblem" data-emblem={item.emblem} d={ACCOMPLISHMENT_EMBLEMS[item.emblem]??ACCOMPLISHMENT_EMBLEMS.laurel}
-        transform="translate(-32 -32) scale(2)" fillRule="evenodd" stroke="var(--metal)" strokeWidth=".32"/>
+    <g fill={metal}>
+      <path className="event-accomplishment-emblem" data-emblem={item.emblem}
+        d={ACCOMPLISHMENT_EMBLEMS[item.emblem]??ACCOMPLISHMENT_EMBLEMS.laurel}
+        transform="translate(18 9) scale(4.5)" fillRule="evenodd" stroke="var(--metal)" strokeWidth=".2"/>
+      <path d="M12 169H51M129 169H168" stroke={metal} strokeWidth="2"/>
+      {Array.from({length:marks},(_,i)=><path key={i} transform={'translate('+(90+(i-(marks-1)/2)*17)+' 169)'} d="M0-9L6 0 0 9-6 0Z"/>)}
     </g>
   </svg>;
 }

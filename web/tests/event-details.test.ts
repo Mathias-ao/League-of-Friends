@@ -33,7 +33,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   assert.equal(document.querySelector('.event-main-match'),null);
   await click('.event-pairing[data-personal]');assert.equal(visited.pop(),'E001-design-W1');
   await click('[role=tab]:nth-child(3)');
-  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'The Reckoning');
+  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'Main Battle');
   await click('.event-main-match button');assert.equal(visited.pop(),'E001-design-M1');
   await click('[role="tab"]:last-child');
   assert.equal(document.querySelector('.season-gain[data-available=true]'),null,'completed play alone does not invent roundoff data');
@@ -125,7 +125,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const disabled={...main,event:{...main.event,warmupEnabled:false},matches:main.matches.filter(m=>m.scoringAct==='MAIN')};
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:disabled})));
   assert.equal(document.querySelectorAll('.field-rules section').length,1);
-  assert.deepEqual([...document.querySelectorAll('[role=tab]')].map(tab=>tab.textContent),['Call to Arms','The Reckoning','Scouts’ Report','Imperial Verdict'],'Warmup is omitted when not configured');
+  assert.deepEqual([...document.querySelectorAll('[role=tab]')].map(tab=>tab.textContent),['Call to Arms','Main Battle','Scouts’ Report','Imperial Verdict'],'Warmup is omitted when not configured');
   await click('[role=tab]:nth-child(2)');
   assert.match(document.querySelector('.event-main-match')!.textContent!,/Enter Field of Battle/);
   await click('.event-main-match button');

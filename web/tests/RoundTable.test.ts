@@ -274,7 +274,7 @@ test('Round Table links live pairings and ignores cancelled and proposed Battles
     assert.equal(document.querySelectorAll('[data-state="Locked in"]').length,2);
     assert.equal(document.querySelectorAll('[data-state="Open"]').length,2);
     await ctx.paint({...data,matches:[{...match,status:'COMPLETED'}]});
-    assert.equal(document.querySelectorAll('.table-bonds path').length,0);
+    assert.equal(document.querySelectorAll('.table-bonds [data-done=true] circle').length,1);
     assert.equal(document.querySelectorAll('[data-state="Done"]').length,2);
   }finally{await ctx.close();}
 });

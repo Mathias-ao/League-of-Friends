@@ -2,7 +2,7 @@ import type {RetainerProfileContext,VisiblePair} from '../domain/warRoomPresenta
 import type {LeagueRepository,LeagueSnapshot,PlayerRecord} from '../domain/league';
 
 export type EventTab='briefing'|'battles'|'main'|'scouts'|'roundoff';
-export type EventReturnContext={id:string;tab:EventTab;uid:string|null|undefined;playerId:string|undefined;seasonId:string|undefined;epoch:number};
+export type EventReturnContext={audit?:boolean;id:string;tab:EventTab;uid:string|null|undefined;playerId:string|undefined;seasonId:string|undefined;epoch:number};
 export type WarRoomProfileSelection=RetainerProfileContext & {pair?:VisiblePair};
 export type DetailSelection={type:'event'|'match'|'player';id:string;request:number;openChronicle?:boolean;eventTab?:EventTab;returnEvent?:EventReturnContext;room?:WarRoomProfileSelection};
 export function summaryPlayer(snapshot:LeagueSnapshot,id:string):PlayerRecord|null {

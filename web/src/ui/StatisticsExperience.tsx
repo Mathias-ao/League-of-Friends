@@ -298,7 +298,7 @@ function PlayerMilitaryStatistics({repository,seasonId,playerId,players,openMatc
   if(!dataset)return <DetailLoadState label="Military Statistics" error={error} retry={retry}/>;
   const battles=dataset.reckoning?.filter(battle=>battle.participants.some(player=>player.playerId===playerId))??[];
   return battles.length?<ReckoningStatistics battles={battles} playerId={playerId} openBattle={openMatch}
-    names={new Map(players.map(player=>[player.playerId,player.steamName]))}/>:<p>No eligible Reckoning Battles this Season.</p>;
+    names={new Map(players.map(player=>[player.playerId,player.steamName]))}/>:<p>No eligible FFA Battles this Season.</p>;
 }
 function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPlayer:PlayerRecord}){
   const {data,snapshot,preview,openMatch}=props;

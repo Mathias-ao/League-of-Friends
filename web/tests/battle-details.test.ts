@@ -52,8 +52,8 @@ test('Battle view is compact, opposing players gain recording readings, and stat
   assert.equal(document.querySelector('.sx-highlights'),null,'empty highlights reserve no height');
   assert.equal(document.querySelector('.sx-timeline'),null,'timeline does not lengthen the Battle');
   assert.equal(document.querySelector('.br-review'),null,'record review is not a main section');
-  assert.match(document.querySelector('.battle-command-actions')!.textContent!,/View Battle Orders.*Recording processed/);
-  await click('Open Battle Ledger');
+  assert.match(document.querySelector('.battle-command-actions')!.textContent!,/Recording processed/);
+  await click('Open War Audit');
   const overlay=document.querySelector('dialog[open]')!;
   assert.match(overlay.getAttribute('aria-labelledby')!,/./);
   assert.ok(overlay.querySelector('.sx-timeline'));
@@ -69,7 +69,7 @@ test('Battle view is compact, opposing players gain recording readings, and stat
   assert.equal(overlay.querySelector('.br-review'),null,'raw recording review is absent from player statistics');
   await act(async()=>overlay.dispatchEvent(new ctx.dom.window.Event('cancel',{cancelable:true})));
   assert.equal(document.querySelector('dialog[open]'),null);
-  assert.equal(document.activeElement?.textContent,'Open Battle Ledger');
+  assert.equal(document.activeElement?.textContent,'Open War Audit');
  }finally{await ctx.close();}
 });
 
@@ -87,7 +87,7 @@ test('unprocessed Games never borrow another Game’s statistics; recording sele
   assert.equal(document.querySelector('.battle-player-reading'),null);
   assert.equal(document.querySelector('.battle-accomplishments'),null);
   const command=document.querySelector('.battle-command-actions')!;
-  assert.deepEqual([...command.querySelectorAll('button')].map(row=>row.textContent),['Open Battle Orders','Upload recording']);
+  assert.deepEqual([...command.querySelectorAll('button:not(.battle-crown)')].map(row=>row.textContent),['Upload recording']);
   const input=document.querySelector('input[type=file]')!;
   Object.defineProperty(input,'files',{configurable:true,value:[new ctx.dom.window.File(['record'],'chosen.aoe2record')]});
   await act(async()=>input.dispatchEvent(new ctx.dom.window.Event('change',{bubbles:true})));
@@ -98,7 +98,8 @@ test('unprocessed Games never borrow another Game’s statistics; recording sele
   assert.deepEqual(submitted[1],['sample-duel','G2','dropped.aoe2record']);assert.equal(updates,2);
   const invalid=new ctx.dom.window.Event('drop',{bubbles:true,cancelable:true});Object.defineProperty(invalid,'dataTransfer',{value:{files:[new ctx.dom.window.File(['x'],'wrong.txt')]}});
   await act(async()=>panel.dispatchEvent(invalid));assert.equal(submitted.length,2);assert.match(panel.querySelector('[role=alert]')!.textContent!,/non-empty .aoe2record/);
-  await ctx.click('Open Battle Ledger');assert.equal(document.querySelector('dialog[open] .sx-timeline'),null);assert.match(document.querySelector('dialog[open]')!.textContent!,/no processed recording/);
+  const audit=document.querySelector<HTMLButtonElement>('.battle-statistics-entry .battle-audit-button')!;
+  assert.equal(audit.disabled,true);audit.click();assert.equal(document.querySelector('dialog[open]'),null);
  }finally{await ctx.close();}
 });
 
@@ -136,12 +137,15 @@ test('compact recording actions preserve unresolved replacement and Emperor-only
   const admin={...props,snapshot:{...props.snapshot,viewer:{...props.snapshot.viewer!,role:'ADMIN' as const}}};
   await act(async()=>root.render(React.createElement(BattleDetails,{...admin,data})));
   assert.match(document.querySelector('.battle-recording-action')!.textContent!,/Replace disputed recording/);
-  assert.match(document.querySelector('.game-panel')!.textContent!,/Emperor.*Battle controls/);
+  const crown=document.querySelector<HTMLButtonElement>('.battle-crown')!;
+  assert.ok(crown);
+  await act(async()=>crown.click());
+  assert.match(document.querySelector('dialog[open]')!.textContent!,/Emperor.*Battle controls/);
  }finally{await ctx.close();}
 });
 
 
-test('Battle Ledger reads single-Game Season values, preserves unknowns and zeroes, and adapts allied metrics',async()=>{
+test('War Audit reads single-Game Season values, preserves unknowns and zeroes, and adapts allied metrics',async()=>{
  const ctx=await setup();const {root,repository}=ctx;
  const dataset=await repository.statisticsExperience({matchId:'sample-duel'}),game=dataset.games[0];
  const player=game.players[0];player.values.farmsPlaced=0;delete player.values.villagers20;player.unavailable.villagers20='Recording stopped before 20:00.';
@@ -171,7 +175,7 @@ test('Battle Ledger reads single-Game Season values, preserves unknowns and zero
 });
 
 
-test('ordinary Battle Ledger keeps restricted evidence diagnostics out of the player experience',async()=>{
+test('ordinary War Audit keeps restricted evidence diagnostics out of the player experience',async()=>{
  const ctx=await setup();const {data,props,root,repository,click}=ctx;
  const game=data.games[0];game.replay={
    statisticsState:'READY',statisticsId:'a'.repeat(64),statisticsRevision:2,
@@ -190,7 +194,7 @@ test('ordinary Battle Ledger keeps restricted evidence diagnostics out of the pl
  }});
  try{
    await act(async()=>root.render(React.createElement(BattleDetails,{...props,preview:false,data})));
-   await click('Open Battle Ledger');
+   await click('Open War Audit');
    const panel=document.querySelector('[aria-label="Recorded Events Battle detail"]');
    assert.equal(panel,null);
    assert.equal(document.querySelector('.native-record'),null);
@@ -287,5 +291,81 @@ test('native Battle record reports unavailable social evidence rather than zero 
    assert.match(document.body.textContent??'',/Social review unavailable/);
    assert.match(document.body.textContent??'',/No zero-conduct conclusion/);
    assert.equal(document.body.textContent?.includes('0 shadow deeds'),false);
+ }finally{await ctx.close();}
+});
+test('Field binds honours and viewer Gold to the selected official Battle and suppresses both under review',async()=>{
+ const ctx=await setup();
+ const {data,props,root}=ctx;
+ try{
+  props.snapshot.viewer!.role='PLAYER';
+  const player=data.games[0].players[0].playerId;
+  data.viewer.playerId=player;
+  data.viewer.battleGold=[{matchId:data.match.matchId,component:'MAIN_VICTORY',amount:12},{matchId:'other',component:'MAIN_VICTORY',amount:90}];
+  data.games[0].officialWinningPlayerIds=[player];
+  data.match.scoringBreakdown=[{playerId:player,matchCompletion:4,matchWin:6,emperor:0,placement:0,placementState:'COMPLETE'}];
+  const paint=()=>act(async()=>root.render(React.createElement(BattleDetails,{...props,data})));
+  await paint();
+  assert.equal(document.querySelector('.battle-crown'),null);
+  assert.equal(document.querySelectorAll('.battle-front [data-outcome=Victory]').length,1);
+  assert.match(document.querySelector('.battle-front')!.textContent!,/12 Gold/);
+  assert.match(document.querySelector('.front-points')!.textContent!,/10 Season pts/);
+  data.games[0].resultDisputeOpen=true;
+  await paint();
+  assert.equal(document.querySelector('.battle-front [data-outcome=Victory],.front-points'),null);
+  assert.doesNotMatch(document.querySelector('.battle-front')!.textContent!,/12 Gold/);
+ }finally{await ctx.close();}
+});
+
+test('team laurels follow official results, individual cracks require matching reviewed survival',async()=>{
+ const ctx=await setup();
+ try{
+  const {repository,root,props}=ctx;
+  const data=await repository.match('sample-team');
+  const game=data.games[0];
+  const winners=game.players.filter(p=>p.team===game.players[0].team).map(p=>p.playerId);
+  game.officialWinningPlayerIds=winners;
+  const dataset=await repository.statisticsExperience({matchId:data.match.matchId});
+  const evidence={method:'RECKONING_VICTIM_TESTIMONY_V1' as const,matchId:data.match.matchId,coverage:'PARTIAL' as const,
+    eliminations:[],participants:game.players.map((p,i)=>({playerId:p.playerId,survival:i%2?'FALLEN' as const:'STANDING' as const}))};
+  repository.statisticsExperience=async()=>({...dataset,reckoning:[evidence]});
+  const paint=()=>act(async()=>root.render(React.createElement(BattleDetails,{...props,data})));
+  await paint();
+  const sides=document.querySelectorAll('.battle-front .battle-roster-side');
+  assert.equal(sides.length,2);
+  assert.equal(sides[0].querySelectorAll('.team-standard .victor-laurel').length,1);
+  assert.equal(sides[1].querySelectorAll('.victor-laurel').length,0);
+  for(const side of sides){
+    assert.equal(side.querySelectorAll('.front-player .victor-laurel').length,0);
+    assert.deepEqual([...side.querySelectorAll('.bl-device')].map(n=>n.getAttribute('data-outcome')),['','Defeat']);
+  }
+  evidence.matchId='different-battle';
+  await paint();
+  assert.equal(document.querySelectorAll('.battle-front [data-outcome=Defeat]').length,0);
+  game.resultDisputeOpen=true;
+  await paint();
+  assert.equal(document.querySelectorAll('.battle-front .victor-laurel').length,0);
+ }finally{await ctx.close();}
+});
+
+test('processing disables submission and audit, binding remains available through the authorized crown',async()=>{
+ const ctx=await setup();
+ try{
+  const {data,props,repository,root}=ctx;
+  const game=data.games[0];
+  game.status=data.match.status='READY';game.result=null;game.replay={statisticsState:'PENDING'};
+  repository.statisticsExperience=async()=>({version:'preview',unavailableGames:0,games:[]} as any);
+  props.snapshot.viewer!.role='ADMIN';
+  const paint=()=>act(async()=>root.render(React.createElement(BattleDetails,{...props,data})));
+  await paint();
+  for(const selector of ['.battle-upload-button','.battle-audit-button'])assert.equal(document.querySelector<HTMLButtonElement>(selector)?.disabled,true);
+  game.replay={statisticsState:'FAILED'};
+  await paint();
+  assert.equal(document.querySelector<HTMLButtonElement>('.battle-upload-button')?.disabled,false);
+  assert.equal(document.querySelector<HTMLButtonElement>('.battle-audit-button')?.disabled,true);
+  await act(async()=>document.querySelector<HTMLButtonElement>('.battle-crown')!.click());
+  assert.match(document.querySelector('dialog[open]')!.textContent!,/Record verified identity bindings/);
+  props.snapshot.viewer!.role='PLAYER';
+  await paint();
+  assert.equal(document.querySelectorAll('.battle-crown,dialog[open]').length,0);
  }finally{await ctx.close();}
 });

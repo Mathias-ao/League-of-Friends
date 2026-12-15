@@ -47,7 +47,7 @@ The War Room consumes authoritative outputs; it does not implement a competing s
 - Artificial scarcity through seasonal quotas, repeat cooldowns or compulsory intervening encounters. Gold expenditure is the primary scarcity mechanism; genuine consent, duplicate protection, evidence and existing progression safeguards remain binding.
 - Former Relationship display names and absence of legendary Rivalry/Bond: see §4 and §7. Ordinary progression thresholds and independent reciprocity are retained.
 - Earlier blanket exclusion of War Room warfare from Power Rating, winning streaks and The Unbroken; the owner explicitly includes applicable warfare and explicitly excludes both Trophy Races from those three systems.
-- The Reckoning remains the established FFA post-Battle ceremony. War Room contests are named independently.
+- FFA elimination testimony remains the established FFA post-Battle ceremony. War Room contests are named independently.
 - The former single-column hall and selected-pair-only thread composition, summary-only portrait action and separate contextual detail panel are superseded by §15's owner-directed redesign. Gameplay and disclosure authority remain unchanged.
 - The former recognition-catalogue freeze is extended only for the three legendary Relationship reward families in §8. No general expansion or ordinary challenge medals are authorized.
 
@@ -346,7 +346,7 @@ The Chronicle remains the independently approved selective literary history. Con
 
 One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Use the same maximum of three invitations per respondent across the occasion, including dedicated Judgment of Supremacy and strict exceptional priority. A legendary final contest may have an optional concluding reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
 
-The Reckoning is exclusively the existing FFA ceremony. Use Formal Contests, Grievances, Feuds, Shared Endeavours, Trials of Honour, The Last Contest, Battle to the Death and Record of Deeds for this chamber.
+FFA elimination testimony is exclusively the existing FFA ceremony. Use Formal Contests, Grievances, Feuds, Shared Endeavours, Trials of Honour, The Last Contest, Battle to the Death and Record of Deeds for this chamber.
 
 ## 15. War Room visual identity and complete player experience
 
@@ -468,7 +468,7 @@ Demonstrate current verified versus pending qualification, unaccepted versus act
 
 ## 20. Existing development references
 
-- [Core identity](00-core-identity.md), [Main Event, The Reckoning & Imperial Verdict](04-main-event-reckoning.md), [Gold Economy](05-gold-economy.md), [Power Rating](06-power-rating.md), [Statistics](07-statistics.md).
+- [Core identity](00-core-identity.md), [Main Event, Main Battle & Imperial Verdict](04-main-event-reckoning.md), [Gold Economy](05-gold-economy.md), [Power Rating](06-power-rating.md), [Statistics](07-statistics.md).
 - [Personality](08-personality.md), [Reputation](09-reputation.md), [Relationships](10-relationships.md), [Chronicle](11-chronicle.md), [Commendations, Distinctions & Honours](14-achievements-awards-honours.md).
 - [SOC-001–057](../../architecture/social-relationship-decisions-001-057.md), particularly SOC-030–041, SOC-050–053 and SOC-057; [Relationship V1 approved baseline](../../architecture/relationship-v1-approved-baseline-2026-10-13.md).
 - [Issue #220](https://github.com/Mathias-ao/League-of-Friends/issues/220) — earlier War Room vision and historical technical context; not blanket future policy.

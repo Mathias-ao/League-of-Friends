@@ -40,11 +40,11 @@ const registered={rsvp:'YES' as const,signupState:'CONFIRMED' as const,attendanc
 test('primary Event tabs follow the journey and omit an unconfigured Warmup',async()=>{
  const ui=await setup();try{
   await ui.render(scheduled(ui.base,'registration'));
-  assert.deepEqual(tabs().map(t=>t.textContent),['Call to Arms','Warmup','The Reckoning','Scouts’ Report','Imperial Verdict']);
+  assert.deepEqual(tabs().map(t=>t.textContent),['Call to Arms','Warmup','Main Battle','Scouts’ Report','Imperial Verdict']);
   assert.equal(document.querySelector('.war-fields'),null,'War Effort is no longer a parent tab');
   const noWarmup=scheduled(ui.base,'registration');
   await ui.render({...noWarmup,event:{...noWarmup.event,warmupEnabled:false}});
-  assert.deepEqual(tabs().map(t=>t.textContent),['Call to Arms','The Reckoning','Scouts’ Report','Imperial Verdict']);
+  assert.deepEqual(tabs().map(t=>t.textContent),['Call to Arms','Main Battle','Scouts’ Report','Imperial Verdict']);
  }finally{await ui.close();}
 });
 
@@ -69,18 +69,19 @@ test('the Imperial Verdict stays sealed until the Event starts, then opens witho
 test('living navigation separates the current phase from the selected tab',async()=>{
  const ui=await setup();try{
   const expected={
-   registration:{'Call to Arms':'active','Warmup':'upcoming','The Reckoning':'upcoming','Imperial Verdict':'locked'},
-   warmup:{'Call to Arms':'complete','Warmup':'active','The Reckoning':'upcoming','Imperial Verdict':'locked'},
-   checkin:{'Call to Arms':'complete','Warmup':'complete','The Reckoning':'active','Imperial Verdict':'locked'},
-   underway:{'Call to Arms':'complete','Warmup':'complete','The Reckoning':'active','Imperial Verdict':'available'},
-   concluded:{'Call to Arms':'complete','Warmup':'complete','The Reckoning':'complete','Imperial Verdict':'active'},
+   registration:{'Call to Arms':'active','Warmup':'upcoming','Main Battle':'upcoming','Imperial Verdict':'locked'},
+   warmup:{'Call to Arms':'complete','Warmup':'active','Main Battle':'upcoming','Imperial Verdict':'locked'},
+   checkin:{'Call to Arms':'complete','Warmup':'complete','Main Battle':'active','Imperial Verdict':'locked'},
+   underway:{'Call to Arms':'complete','Warmup':'complete','Main Battle':'active','Imperial Verdict':'available'},
+   concluded:{'Call to Arms':'complete','Warmup':'complete','Main Battle':'complete','Imperial Verdict':'active'},
   } as const;
   for(const [phase,marks] of Object.entries(expected)){
    await ui.render(scheduled(ui.base,phase as keyof typeof expected,registered));
    const shown=phases();for(const [label,state] of Object.entries(marks))assert.equal(shown[label],state,phase+' · '+label);
    assert.equal(selected(),'Call to Arms','the phase never moves the selected tab');
    const active=tabs().find(t=>t.dataset.phase==='active')!;
-   assert.equal(document.getElementById(active.getAttribute('aria-describedby')!)?.textContent,'current phase');
+   assert.match(document.getElementById(active.getAttribute('aria-describedby')!)?.textContent??'',/current phase/);
+   assert.ok(tabs().every(t=>['ready','waiting','complete'].includes(t.dataset.mark!)));
   }
  }finally{await ui.close();}
 });
@@ -95,16 +96,16 @@ test('contextual participation actions appear where the player is, without forci
   // Time passing into check-in does not switch tabs; Draw Steel is offered in place.
   await ui.render(scheduled(ui.base,'checkin',registered));
   assert.equal(selected(),'Warmup');assert.equal(nextStep()?.textContent,'Draw Steel');
-  await act(async()=>tab('The Reckoning').click());assert.equal(nextStep()?.textContent,'Draw Steel');
+  await act(async()=>tab('Main Battle').click());assert.equal(nextStep()?.textContent,'Draw Steel');
   await act(async()=>tab('Warmup').click());
   await ui.repository.rsvp('E001','YES');
   await act(async()=>nextStep()!.click());
   assert.equal((await ui.repository.event('E001')).viewer.attendanceStatus,'CHECKED_IN');
-  assert.equal(selected(),'The Reckoning','a successful Draw Steel leads to The Reckoning');
+  assert.equal(selected(),'Main Battle','a successful Draw Steel leads to Main Battle');
   // Underway: the player's next Battle is one action away from other tabs.
   const battle={matchId:'M-next',eventId:'E001',format:'TWO_V_TWO',status:'READY',scoringAct:'MAIN',participants:[{playerId:ui.base.viewer.playerId,steamName:'You',team:1}]} as unknown as MatchRecord;
   await ui.render(scheduled(ui.base,'underway',{...registered,attendanceStatus:'CHECKED_IN'},[battle]));
-  assert.equal(nextStep(),null,'The Reckoning already presents Enter Field of Battle');
+  assert.equal(nextStep(),null,'Main Battle already presents Enter Field of Battle');
   await act(async()=>tab('Call to Arms').click());
   assert.equal(nextStep()?.textContent,'Enter the Field of Battle');
   await act(async()=>nextStep()!.click());assert.deepEqual(ui.opened,['M-next']);
@@ -135,5 +136,27 @@ test('late registration raises the banner from any tab and continues to the Roun
   const closed=scheduled(ui.base,'checkin',{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'});
   await ui.render({...closed,event:{...closed.event,signupDeadlineAt:new Date(Date.now()-60000).toISOString()}});
   assert.equal(nextStep(),null,'the registration deadline still applies');
+ }finally{await ui.close();}
+});
+test('an outstanding signed Warmup stays available alongside Main Battle and Scouts links directly to the audit',async()=>{
+ const ui=await setup();
+ try{
+  const p={playerId:ui.base.viewer.playerId,steamName:'You',team:1};
+  const match:MatchRecord={matchId:'W1',format:'ONE_V_ONE',scoringAct:'WARMUP',status:'READY',participants:[p]};
+  const data=scheduled(ui.base,'underway',registered,[match,{...match,matchId:'M1',scoringAct:'MAIN',status:'COMPLETED',officialWinningPlayerIds:[p.playerId]}]);
+  const opened:unknown[]=[];
+  await ui.render(data,{openMatch:(...args:unknown[])=>opened.push(args)});
+  assert.equal(tab('Warmup').dataset.phase,'available');
+  assert.equal(tab('Warmup').dataset.attention,'true');
+  await act(async()=>tab('Warmup').click());
+  await act(async()=>document.querySelector<HTMLButtonElement>('.bouts .event-pairing')!.click());
+  await act(async()=>tab('Scouts’ Report').click());
+  const report=document.querySelector('[aria-label="Scouts’ Report"]')!;
+  assert.match(report.textContent!,/Treasury Rewards/);
+  assert.doesNotMatch(report.textContent!,/The Season Campaign|View result/);
+  assert.equal(report.querySelectorAll('.dispatch:last-child button').length,2);
+  const audit=[...report.querySelectorAll('button')].find(button=>button.textContent?.includes('War Audit'))!;
+  await act(async()=>audit.click());
+  assert.deepEqual(opened,[['W1'],['M1',true]]);
  }finally{await ui.close();}
 });

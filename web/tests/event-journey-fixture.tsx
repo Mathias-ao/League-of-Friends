@@ -33,7 +33,16 @@ export async function journey(state:string){
  Object.assign(data.viewer,{role:duel?'ADMIN':'PLAYER',...(!settled?{attendanceStatus:'NOT_CHECKED'}:{}),
     ...(register?{signupState:'NONE',rsvp:'NO'}:{})});
  snapshot.viewer!.role=data.viewer.role;
+ data.event.seasonId=snapshot.season?.seasonId;
+ const count=Number(new URLSearchParams(location.search).get('count'));
+ if(count&&count<=16&&count>=2){
+   while(roster.length<count)roster.push({...roster[0],playerId:'extra'+roster.length,steamName:'Guest '+roster.length});
+   roster.splice(count);
+   data.signup.confirmedCount=roster.length;
+   data.event.maxParticipants=count;
+ }
  if(duel)roster.splice(2);
+ if(state==='journey'&&count===8)data.viewer.attendanceStatus='CHECKED_IN';
  if(register)roster.shift();
  if(!settled)roster.forEach((p,i)=>{if(i%2===0)p.attendanceStatus='NOT_CHECKED';});
  Object.assign(data.signup,{rosterVisible:true,confirmedCount:roster.length});
@@ -75,19 +84,28 @@ export async function journey(state:string){
      const levels=['SPECIAL','EXTRAORDINARY','EXCEPTIONAL','NOTABLE','NOTABLE'] as const;
      data.roundoff.showcase?.forEach((item,i)=>{item.tier=levels[i];});
    }
+   const main=data.matches.find(m=>m.scoringAct==='MAIN');
+   if(main&&main.result?.winningPlayerIds){
+     main.officialWinningPlayerIds=main.result.winningPlayerIds;
+     data.roundoff.reckoning=[{matchId:main.matchId,coverage:'PARTIAL',method:'RECKONING_VICTIM_TESTIMONY_V1',eliminations:[],
+       participants:main.participants.map((p,i)=>({playerId:p.playerId,survival:i%4===1?'FALLEN':'STANDING'}))}];
+   }
    Object.assign(data.roundoff,{mainSettled:true,standingsSettled:final,
     officialBattles:data.matches.map(m=>({matchId:m.matchId,act:m.scoringAct,winningPlayerIds:m.result?.winningPlayerIds,pointsState:'COMPLETE'}))});
  }
  data.warmup={configured:true,mode:'RIGID',challengeOpen:!final,formats:[{label:'Duel',format:'ONE_V_ONE',gameConfig:config}],
     eligibleOpponents:register||settled?[]:roster.slice(6),challenges:[],eligibleGuests:[],schedule:null,map:'Arabia',isGuest:false,
     aiDifficulty:null,guestAcceptanceDeadlineAt:null} as EventDetail['warmup'];
- if(state==='journey'){
+ if(state==='journey'&&roster.length>6){
    const sender=roster[6];
    data.warmup!.challenges=[{challengeId:'local-letter',status:'PENDING',challengerPlayerId:sender.playerId,challengerName:sender.steamName,
      guestPlayerId:data.viewer.playerId,guestName:'Arthur',deadlineAt:time(1),option:data.warmup!.formats![0]}];
  }
+ if(state==='journey'&&count===8){
+   data.warmup!.challenges.push({...data.warmup!.challenges[0],challengeId:'second',challengerPlayerId:roster[4].playerId,challengerName:roster[4].steamName});
+ }
  if(duel)Object.assign(data.warmup,{pairingPolicy:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1',viewerHasOrdinaryWarmup:true});
- return <Modal title={data.event.title} wide className="event-modal" onClose={()=>location.assign('?state=create')}>
+ return <Modal title={data.event.title} wide className="event-modal event-frame" onClose={()=>location.assign('?state=create')}>
    <style>{'.illuminations .miniature{background-image:url("'+miniatures+'")}'}</style>
    <EventDetails verdictIllustration={illustration} repository={repository} data={data} snapshot={snapshot} busy={false} act={async()=>false} preview={false}
      onUpdated={()=>{}} openMatch={id=>window.alert('Local Battle fixture · '+id)} navigate={()=>{}} enter={()=>{}} openEvent={()=>{}} openPlayer={()=>{}}/>
