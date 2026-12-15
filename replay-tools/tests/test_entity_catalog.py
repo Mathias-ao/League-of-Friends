@@ -64,6 +64,24 @@ class EntityCatalogTests(unittest.TestCase):
                                       'requestedAmountPositive': 1}], self.catalog)
         self.assertEqual(first['unit']['rawId'], 2700)
 
+    def test_188329_gate_foundations_are_priced_from_game_data_only(self):
+        catalog = read_json(ENTITY_CATALOG_188329)
+        source = catalog['gameDataSource']
+        extract_path = Path(__file__).resolve().parents[1] / 'entity-catalog' / 'game-data-188329-gate-foundations.json'
+        self.assertEqual(source['sha256'], hashlib.sha256(extract_path.read_bytes()).hexdigest())
+        self.assertEqual(source['pricedBuildingIds'], [488, 490, 491, 665, 666, 673, 674, 796, 800, 804])
+        for raw_id, cost in (('490', {'Stone': 30}), ('673', {'Stone': 30}), ('796', {'Wood': 30}), ('804', {'Wood': 30})):
+            row = catalog['buildings'][raw_id]
+            self.assertEqual(row['cost'], cost)
+            self.assertEqual(row['fieldProvenance']['cost'], 'game_data')
+        # Primary-priced orientations keep their pinned source; built gate parts stay unpriced.
+        self.assertNotIn('cost', catalog['buildings']['487']['fieldProvenance'])
+        for raw_id in ('63', '64', '88', '659'):
+            self.assertNotIn('cost', catalog['buildings'][raw_id])
+        extract = read_json(extract_path)
+        self.assertEqual(extract['catalogueCostCheck']['mismatches'], [])
+        self.assertGreater(extract['catalogueCostCheck']['checked'], 600)
+
     def test_upgrade_and_building_ids_resolve_without_inventing_costs(self):
         row = self.catalog['technologies']['100']
         self.assertEqual(row['upgradesUnitId'], 24)

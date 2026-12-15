@@ -156,6 +156,42 @@ export function buildCatalog(data, strings, groups, legacy, hashes = {}, trees =
   return result;
 }
 
+/** Gate foundation costs read from the build's own game data file by
+ * scripts/extract-gate-foundation-costs.py. Applied only to gate rows that the
+ * pinned sources list without a cost, and only when the data file reproduced
+ * every explicit cost of this same base catalogue. Never inferred from names. */
+export const GATE_FOUNDATION_EXTRACTS = Object.freeze({
+  188329: 'replay-tools/entity-catalog/game-data-188329-gate-foundations.json',
+});
+
+export function applyGateFoundationCosts(catalog, extract, extractSha256) {
+  const check = extract?.catalogueCostCheck;
+  if (extract?.schemaVersion !== 'AOF_GATE_FOUNDATION_GAME_DATA_V1' ||
+      extract.source?.referenceGameBuild !== catalog.referenceGameBuild ||
+      extract.source?.catalogue !== catalog.sourceVersion ||
+      !(check?.checked > 0) || check.mismatches?.length !== 0) {
+    throw new Error('Gate foundation extract does not match this catalogue');
+  }
+  const priced = [];
+  for (const [id, row] of Object.entries(catalog.buildings)) {
+    const found = extract.foundations[id];
+    if (row.cost || !row.referenceClass?.startsWith('gate-class ') || !found) continue;
+    const amounts = Object.values(found.cost ?? {});
+    if (!found.sameCostInEveryCivilization || !found.disappearsWhenBuilt || found.builtPartPlaceable ||
+        JSON.stringify(found.deductionFlags) !== '[1]' || !amounts.length ||
+        amounts.some(v => !Number.isInteger(v) || v <= 0)) {
+      throw new Error(`Gate foundation ${id} is not a priced single placement`);
+    }
+    row.cost = { ...found.cost };
+    row.fieldProvenance = { ...row.fieldProvenance, cost: 'game_data' };
+    priced.push(Number(id));
+  }
+  catalog.gameDataSource = { path: GATE_FOUNDATION_EXTRACTS[catalog.referenceGameBuild],
+    sha256: extractSha256, gameDataSha256: extract.source.sha256, parser: extract.source.parser,
+    pricedBuildingIds: priced.sort((a, b) => a - b) };
+  return catalog;
+}
+
 async function main() {
   const { values } = parseArgs({ options: {
     'primary-dir': { type: 'string' }, 'airef-dir': { type: 'string' },
@@ -191,6 +227,10 @@ async function main() {
     legacy, { data: sha256(dataText), locale: sha256(stringsText), index: sha256(indexText),
       airefData: sha256(aiText), ...Object.fromEntries(treePaths.map((p, i) => [p, sha256(treeTexts[i])])) },
     Object.fromEntries(treePaths.map((p, i) => [p, JSON.parse(treeTexts[i])])), build);
+  if (GATE_FOUNDATION_EXTRACTS[build]) {
+    const text = await fs.readFile(path.join(ROOT, GATE_FOUNDATION_EXTRACTS[build]), 'utf8');
+    applyGateFoundationCosts(catalog, JSON.parse(text), sha256(text));
+  }
   await fs.writeFile(values.out, JSON.stringify(catalog, null, 2) + '\n');
   console.log(`Wrote ${values.out}: ${Object.keys(catalog.units).length} units, ${Object.keys(catalog.technologies).length} technologies, ${Object.keys(catalog.buildings).length} buildings`);
 }
