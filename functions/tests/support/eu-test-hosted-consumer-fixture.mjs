@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {collectMyCurrentBattleHistory} from '../../lib/queries/getMyPersonalityHistory.js';
 import {euTestSourceFingerprint} from '../../lib/integration/euTestAuthority.js';
 import {readMyHostedSocialProgression} from '../../lib/queries/getMyHostedSocialProgression.js';
-import {EU_TEST_R,euEnv,installAuthority,attest} from './eu-test-authority-fixture.mjs';
+import {EU_TEST_R,EU_TEST_R_V1,euEnv,installAuthority,attest} from './eu-test-authority-fixture.mjs';
 
 const sharedAuthorities=new WeakMap();
 /** `reader` selects the EU private consumer under the same controlled authority and transport. */
@@ -15,9 +15,11 @@ export async function readControlledEuHostedHistory(input,derived,reader=readMyH
   AOF_ACTIVE_NATIVE_PLAYER_READS:'1',AOF_ACTIVE_NATIVE_SOCIAL_READS:'1',
   AOF_NATIVE_REPLAY_PROCESSOR_REVISION:input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION,...extraEnv});
  let rows=sharedAuthorities.get(input.db);
- if(!rows){rows=new Map();installAuthority(rows,EU_TEST_R,env);sharedAuthorities.set(input.db,rows);}
+ if(!rows){rows=new Map();installAuthority(rows,EU_TEST_R_V1,env);
+  // The #256 pilot preview keeps its own authority; both share one set of source reviews.
+  installAuthority(rows,EU_TEST_R,env,rows.get(EU_TEST_R_V1.runtimePath).sourceReviews);sharedAuthorities.set(input.db,rows);}
  const current=await collectMyCurrentBattleHistory({...input,maxOwnGames:8,includeScheduleOrder:true});
- const reviews=rows.get(EU_TEST_R.runtimePath).sourceReviews;
+ const reviews=rows.get(EU_TEST_R_V1.runtimePath).sourceReviews;
  let attestationsCurrent=true;
  for(const item of current.loaded){
   // ONE shared record per original, never regenerated per requesting owner.

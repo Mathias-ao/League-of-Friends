@@ -9,7 +9,7 @@ import {getStorage} from 'firebase-admin/storage';
 import {db} from '../lib/config/firebase.js';
 import {fixture} from './support/native-ready-fixture.mjs';
 import {memoryFirestore} from './support/memory-firestore.mjs';
-import {attest,authorityRecords,euEnv,EU_TEST_R} from './support/eu-test-authority-fixture.mjs';
+import {attest,authorityRecords,euEnv,EU_TEST_R_V1} from './support/eu-test-authority-fixture.mjs';
 import {probeRevelationCoverage} from '../lib/services/openingCoverage.js';
 import {collectMyCurrentBattleHistory} from '../lib/queries/getMyPersonalityHistory.js';
 import {bindingDigest,digest} from '../lib/engines/nativeRecordingIntegration.js';
@@ -398,8 +398,8 @@ test('SERVICE: the opening probe reads every active Retainer through the real co
  try{
   const env=euEnv({...inputEnv,AOF_NATIVE_REPLAY_PROCESSOR_REVISION:process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION});
   const input={db,bucket:getStorage().bucket(),env};
-  const {policy:approval,runtime}=authorityRecords(EU_TEST_R,env);
-  f.rows.set(EU_TEST_R.policyPath,approval);f.rows.set(EU_TEST_R.runtimePath,runtime);
+  const {policy:approval,runtime}=authorityRecords(EU_TEST_R_V1,env);
+  f.rows.set(EU_TEST_R_V1.policyPath,approval);f.rows.set(EU_TEST_R_V1.runtimePath,runtime);
   // p3 has no account link and the administrator has no Battles.
   const unlinked=await probeRevelationCoverage(input);
   assert.deepEqual([unlinked.qualifiedGames,unlinked.pendingGames,unlinked.unreadableRetainers,unlinked.diagnostics.retainers],
@@ -410,7 +410,7 @@ test('SERVICE: the opening probe reads every active Retainer through the real co
     maxOwnGames:64,includeScheduleOrder:true,includeLegacyEnrichment:true});
   for(const item of current.loaded)runtime.sourceReviews[item.source.sourceHash]=
     attest(item.source,env,{},item.sourceAttestationRevision);
-  f.rows.set(EU_TEST_R.runtimePath,runtime);
+  f.rows.set(EU_TEST_R_V1.runtimePath,runtime);
   const attested=await probeRevelationCoverage(input);
   assert.deepEqual([attested.qualifiedGames,attested.pendingGames,attested.unreadableRetainers],[7,0,0]);
   assert.equal(Object.values(attested.qualifiedByEvent).reduce((sum,n)=>sum+n,0),7,'coverage is attributed to Events');
