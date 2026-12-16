@@ -20,7 +20,17 @@ test('V1 semantics are the approved calibration, pinned by digest, and differ fr
   assert.notEqual(bindingDigest(SOCIAL_EVENT_CALIBRATION),bindingDigest(HOSTED_POLICY_SPEC.calibration));
   assert.notEqual(EU_TEST_R_V1.sha256,EU_TEST_R.sha256);
   assert.notEqual(EU_TEST_R_V1.policyPath,EU_TEST_R.policyPath);
-  assert.deepEqual(SOCIAL_V1_BINDER,hostedBinderCalibration(HOSTED_POLICY_SPEC.calibration));
+  // V1 binder = the pilot's unchanged method rows, except H1 (owner-approved 2026-12-16) is ORDINARY.
+  const pilotBinder=hostedBinderCalibration(HOSTED_POLICY_SPEC.calibration);
+  assert.deepEqual(pilotBinder.rules.E2E_DISTINCT_RUPTURE_ANTAGONISM.bands,{});
+  assert.deepEqual(SOCIAL_V1_BINDER.rules.E2E_DISTINCT_RUPTURE_ANTAGONISM,
+    {system:'RELATIONSHIP',track:'HOSTILITY',effect:'STRENGTHEN',bands:{ORDINARY:1}});
+  const {E2E_DISTINCT_RUPTURE_ANTAGONISM:_v1,...v1Rest}=SOCIAL_V1_BINDER.rules;
+  const {E2E_DISTINCT_RUPTURE_ANTAGONISM:_pilot,...pilotRest}=pilotBinder.rules;
+  assert.deepEqual(v1Rest,pilotRest);
+  assert.deepEqual({...SOCIAL_V1_BINDER,rules:null},{...pilotBinder,rules:null});
+  assert.deepEqual(SOCIAL_V1_SEMANTICS.recordingRoutes.HOSTILITY,
+    {system:'RELATIONSHIP',pilotRuleId:'E2E_DISTINCT_RUPTURE_ANTAGONISM',methodVersion:'AOF_SV1E_INVASIVE_PERSISTENCE_1',ruleId:'H1'});
   for(const key of ['publicPublication','officialWrites','entitlementGrants','production'])
     assert.equal(EU_TEST_R_V1.spec.effects[key],false);
   assert.equal(EU_TEST_R_V1.spec.project,'age-of-friends-staging-eu');

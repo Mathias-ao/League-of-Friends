@@ -11,8 +11,13 @@ import type {CalibratedSocialHistoryRules} from '../engines/socialV1History/hist
 
 const freeze=(v:any):any=>{if(v&&typeof v==='object'&&!Object.isFrozen(v)){Object.values(v).forEach(freeze);Object.freeze(v);}return v;};
 /** Source-binder method admission only (ORDINARY rows). Never used for stages, caps or reciprocity. */
-export const SOCIAL_V1_BINDER:CalibratedSocialHistoryRules=freeze(hostedBinderCalibration(HOSTED_POLICY_SPEC.calibration));
+export const SOCIAL_V1_BINDER:CalibratedSocialHistoryRules=freeze((()=>{
+  const binder=hostedBinderCalibration(HOSTED_POLICY_SPEC.calibration);
+  // H1 invasive persistence, owner-approved initial V1 calibration (2026-12-16): ORDINARY only.
+  binder.rules.E2E_DISTINCT_RUPTURE_ANTAGONISM={system:'RELATIONSHIP',track:'HOSTILITY',effect:'STRENGTHEN',bands:{ORDINARY:1}};
+  return binder;
+})());
 export const SOCIAL_V1_SEMANTICS=freeze({calibration:SOCIAL_EVENT_CALIBRATION,
   recordingRoutes:RECORDING_COMPETITION_ROUTES,binderRules:SOCIAL_V1_BINDER.rules});
-export const SOCIAL_V1_SEMANTICS_SHA256='7ba15cc10ccf92a67023b0794a7cbc114a2c30e87b0b646e6effcedd0b54b49b';
+export const SOCIAL_V1_SEMANTICS_SHA256='7185ec72dc81dfd3fca77b8b03e6eb4f7a674de581435e1f1547030f0a3c5ca0';
 if(bindingDigest(SOCIAL_V1_SEMANTICS)!==SOCIAL_V1_SEMANTICS_SHA256)throw new Error('SOCIAL_V1_SEMANTICS_INTEGRITY');

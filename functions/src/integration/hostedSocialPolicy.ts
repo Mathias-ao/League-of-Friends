@@ -50,5 +50,7 @@ export async function loadHostedSocialPolicy(db:any,env:NodeJS.ProcessEnv){
 export function hostedBinderCalibration(calibration:CalibratedSocialHistoryRules):CalibratedSocialHistoryRules{
   return {...structuredClone(calibration),rules:{...structuredClone(calibration.rules),
     E2E_SUBSTANTIVE_ECONOMIC_PRESSURE:{system:'REPUTATION',track:'CRUELTY',effect:'STRENGTHEN',bands:{ORDINARY:1}},
+    // The #256 pilot preview withholds Hostility (no band): an admitted H1 grade fails that
+    // preview closed. V1 admits H1 through socialV1Semantics.ts.
     E2E_DISTINCT_RUPTURE_ANTAGONISM:{system:'RELATIONSHIP',track:'HOSTILITY',effect:'STRENGTHEN',bands:{}}}};
 }

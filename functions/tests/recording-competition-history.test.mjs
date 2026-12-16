@@ -317,3 +317,52 @@ test('Cruelty caps, chronology and correction go through the one evaluator; C1 n
   assert.ok(after[0].withheldRecording.filter(w=>w.track==='CRUELTY').every(w=>w.reason==='SOURCE_NOT_CURRENT'));
   assert.equal(career(project(inputs,{current}),'CRUELTY').careerUnits,1);
 });
+
+test('admitted H1 invasive persistence becomes approved directed Hostility, attacker -> victim, never mirrored',()=>{
+  const row=bound(1,{cruelty:true,hostility:true}),x=bind([row]);
+  assert.deepEqual(x.effects.map(e=>e.effect.claim.ruleId).sort(),['C1','H1','R2']);
+  const h1=x.effects.find(e=>e.effect.claim.ruleId==='H1');
+  assert.deepEqual(h1.effect.claim.subject,{system:'RELATIONSHIP',track:'HOSTILITY',fromPlayerId:'p1',toPlayerId:'p2'});
+  assert.equal(h1.effect.claim.significanceBandId,'1');assert.equal(h1.effect.claim.effect,'STRENGTHEN');
+  assert.deepEqual(h1.effect.claim.policy,approved().policy);
+  assert.ok(x.actorWitnesses.some(w=>w.claimId===h1.effect.claim.claimId),'own original conduct witnesses reciprocity');
+  const result=project([row]);
+  assert.equal(directed(result,'p1','p2','HOSTILITY').currentStage,1);
+  assert.equal(directed(result,'p2','p1','HOSTILITY'),undefined,'the victim gains no Hostility toward the attacker');
+  // The victim sees the same directed claim, not a reversed one; an outsider sees nothing.
+  const victim=bindRecordingCompetition({owner:'p2',inputs:[row],calibration:approved(),opportunity:()=>true});
+  assert.equal(victim.effects.find(e=>e.effect.claim.ruleId==='H1').effect.claim.subject.fromPlayerId,'p1');
+  assert.equal(bind([row],()=>true,'p9').effects.length,0);
+  assert.deepEqual(project([row]),result,'repeated reads cannot accumulate credit');
+});
+
+test('Cruelty alone never implies Hostility; Pending, wrong method and absent opportunity add nothing',()=>{
+  const cruelty=bind([bound(1,{cruelty:true})]);
+  assert.deepEqual(cruelty.effects.map(e=>e.effect.claim.ruleId).sort(),['C1','R2']);
+  assert.equal(directed(project([bound(1,{cruelty:true})]),'p1','p2','HOSTILITY'),undefined);
+  const row=bound(2,{cruelty:true,hostility:true});
+  assert.deepEqual(bind([row],()=>false).withheld.filter(w=>w.track==='HOSTILITY').map(w=>w.reason),['OPPORTUNITY_UNVERIFIED']);
+  const wrongMethod=bound(3,{cruelty:true,hostility:true});
+  wrongMethod.cards.find(c=>c.track==='HOSTILITY').methodVersion='AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1';
+  assert.throws(()=>bind([wrongMethod]),/BINDING_MISMATCH|UNBOUND_CARD/);
+  const wrongBand=bound(4,{cruelty:true,hostility:true});
+  wrongBand.effects.find(e=>e.claim.subject.track==='HOSTILITY').claim.significanceBandId='SUBSTANTIAL';
+  assert.throws(()=>bind([wrongBand]),/BINDING_MISMATCH/);
+});
+
+test('Hostility caps, stages and correction go through the one evaluator',()=>{
+  // Relationship Event cap 3 strengthening units for one directed pair; stages up [1,2,5,12].
+  const oneEvent=Array.from({length:6},(_,i)=>bound(i+1,{battle:'b'+(i+1),event:'e1',cruelty:true,hostility:true}));
+  // Six Games in one Event: capped at 3 units -> Hostility II (1 + 2), nothing banked.
+  const capped=directed(project(oneEvent),'p1','p2','HOSTILITY');
+  assert.deepEqual([capped.currentStage,capped.upBank],[2,0]);
+  const separate=Array.from({length:4},(_,i)=>bound(i+1,{battle:'b'+(i+1),event:'e'+(i+1),cruelty:true,hostility:true}));
+  const grown=directed(project(separate),'p1','p2','HOSTILITY');
+  assert.deepEqual([grown.currentStage,grown.upBank],[2,1],'four Events: 4 units, one banked toward Hostility III');
+  const row=bound(1,{cruelty:true,hostility:true}),inputs=[row],current=world(inputs);
+  assert.equal(directed(project(inputs,{current}),'p1','p2','HOSTILITY').currentStage,1);
+  const replaced=world(inputs);replaced.battles[0].sources[0].source.authorityRevision=bindingDigest('replacement');
+  const after=project(inputs,{current:replaced});
+  assert.equal(directed(after,'p1','p2','HOSTILITY'),undefined);
+  assert.ok(after[0].withheldRecording.filter(w=>w.track==='HOSTILITY').every(w=>w.reason==='SOURCE_NOT_CURRENT'));
+});

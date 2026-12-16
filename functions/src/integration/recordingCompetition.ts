@@ -1,7 +1,7 @@
 /**
  * Recording-derived directed competition, counterplay and protection for the
- * approved Living History evaluator (Reputation G2 and CH1, Relationships R2
- * and B1).
+ * approved Living History evaluator (Reputation G2, CH1 and C1, Relationships
+ * R2, B1 and H1).
  *
  * This is a binding layer, not a method, scorer or allocator. Inputs are the
  * unchanged output of bindSourceGrades() for current authenticated READY Games.
@@ -11,7 +11,8 @@
  *   BOND      AOF_SV1E_THREAT_LINKED_DIRECTED_HELP_1   -> B1 (helper -> beneficiary)
  *   CHIVALRY  AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1  -> CH1 (helper's own career)
  *   CRUELTY   AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2 -> C1 (the attacker's own career)
- * All are ORDINARY (1 unit) only. C2, Hostility, B2 material assistance,
+ *   HOSTILITY AOF_SV1E_INVASIVE_PERSISTENCE_1         -> H1 (attacker -> victim, invasive persistence)
+ * All are ORDINARY (1 unit) only. C2, other H1 contexts, H2, B2 material assistance,
  * weakening and every other pilot lane are neither read nor converted here.
  * The sole historical evaluator still owns caps, reciprocity and order.
  */
@@ -34,6 +35,8 @@ export const RECORDING_COMPETITION_ROUTES=Object.freeze({
     methodVersion:'AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1',ruleId:'CH1'}),
   CRUELTY:Object.freeze({system:'REPUTATION' as const,pilotRuleId:'E2E_SUBSTANTIVE_ECONOMIC_PRESSURE',
     methodVersion:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2',ruleId:'C1'}),
+  HOSTILITY:Object.freeze({system:'RELATIONSHIP' as const,pilotRuleId:'E2E_DISTINCT_RUPTURE_ANTAGONISM',
+    methodVersion:'AOF_SV1E_INVASIVE_PERSISTENCE_1',ruleId:'H1'}),
 });
 export type RecordingTrack=keyof typeof RECORDING_COMPETITION_ROUTES;
 const ORDINARY_BAND='1';

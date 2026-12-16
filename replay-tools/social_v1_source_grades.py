@@ -71,14 +71,18 @@ METHODS = {
         "metricIds": [SOURCE_METRICS["DIRECTED_PRESSURE_REQUEST"]],
         "independentContext": ["AOF_RAID_DETECTION_V3_SUBSTANTIVE_ECONOMIC_EPISODE"],
     },
+    # H1 invasive persistence only (design 10 section 7.1): a genuinely renewed substantive
+    # invasion of the same home economy by an attacker already credited with C1 against that
+    # victim. Other H1 contexts, higher grades and H2/H3 are NOT represented here.
     "HOSTILITY": {
-        "methodVersion": "AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1",
+        "methodVersion": "AOF_SV1E_INVASIVE_PERSISTENCE_1",
+        # The #141 Hostility-strengthen rule family (design 10: H1 distinctive directed antagonism).
         "ruleId": "E2E_DISTINCT_RUPTURE_ANTAGONISM",
-        "familyId": "DISTINCT_RUPTURE_ANTAGONISM",
+        "familyId": "INVASIVE_PERSISTENCE",
         "sourceMethodVersion": SOURCE_METHOD,
-        "metricIds": [SOURCE_METRICS["DIRECTED_PRESSURE_REQUEST"],
-                      SOURCE_METRICS["DIRECTED_TARGET_COMMAND"]],
-        "independentContext": ["AUTHENTIC_HISTORICAL_SELECTIVITY_OR_EFFECTIVE_RUPTURE_UNAVAILABLE"],
+        "metricIds": [SOURCE_METRICS["DIRECTED_PRESSURE_REQUEST"]],
+        "independentContext": ["AOF_RAID_DETECTION_V3_RENEWED_SUBSTANTIVE_ECONOMIC_EPISODE",
+                               "C1_ADMITTED_FOR_SAME_DIRECTED_PAIR_AND_GAME"],
     },
 }
 # C1 materiality (pilot constants, not policy; owner calibration pending). A strong command is
@@ -86,6 +90,12 @@ METHODS = {
 # economic zone. One command, or commands within one moment, is an isolated or brief contact.
 C1_MIN_STRONG_COMMANDS = 4
 C1_MIN_EPISODE_SPAN_MS = 45000
+# H1 invasive persistence: owner-approved initial V1 calibration (2026-12-16), subject to
+# refinement after owner E2E. Quiet interval: from the last strong command of the earlier
+# substantive pressure to the first strong command of the renewal. Opening guard: the
+# renewal's first strong command is at least 15 minutes into the Game.
+H1_MIN_QUIET_MS = 300000
+H1_OPENING_GUARD_MS = 900000
 # Do not accept arbitrary client rules, method aliases, or reduced source floors.
 def pilot_policy(*, min_original_commands=2, max_preentry_ms=90000):
     if type(min_original_commands) is not int or not 2 <= min_original_commands <= 20:
@@ -202,6 +212,36 @@ def _substantive(raid):
             (raid.get("strongCommandCount") or 0) >= C1_MIN_STRONG_COMMANDS and
             (raid.get("strongEconomicCommandCount") or 0) >= 1 and
             last - first >= C1_MIN_EPISODE_SPAN_MS)
+
+
+def _invasive_renewal(statistics, attacker, victim, episode):
+    """The earlier substantive pressure this episode renews, or the reason it does not.
+
+    Earlier pressure is every substantive attacker-owned Raid V3 episode against the same
+    victim whose strong commands began before this episode's. The quiet interval runs from
+    the latest strong command among them to this episode's first strong command.
+    """
+    start = episode["strongFirstAtMs"]
+    if start < H1_OPENING_GUARD_MS:
+        return "RENEWAL_WITHIN_OPENING_GUARD"
+    earlier = []
+    for player in statistics.get("participants") or []:
+        if player.get("playerId") != attacker:
+            continue
+        military = ((player.get("military") or {}).get("engagements") or {})
+        for raid in ((military.get("raidEvidence") or {}).get("initiatedEpisodes") or []):
+            if (raid.get("attackerPlayerId") == attacker and raid.get("victimPlayerId") == victim
+                    and raid.get("raidId") != episode.get("raidId")
+                    and raid.get("modelVersion", military.get("modelVersion")) in (None, "AOF_RAID_DETECTION_V3")
+                    and _substantive(raid) and raid["strongFirstAtMs"] < start):
+                earlier.append(raid)
+    if not earlier:
+        return "NO_EARLIER_SUBSTANTIVE_PRESSURE_ON_SAME_VICTIM"
+    latest = max(earlier, key=lambda r: (r["strongLastAtMs"], r["raidId"]))
+    if start - latest["strongLastAtMs"] < H1_MIN_QUIET_MS:
+        return "RENEWAL_QUIET_INTERVAL_TOO_SHORT"
+    return {"priorRaidId": latest["raidId"], "renewalAtMs": start,
+            "quietMs": start - latest["strongLastAtMs"]}
 
 
 def _source_attestation(group, context, originals):
@@ -362,7 +402,37 @@ def _grade(track, *, group, statistics, context, originals, policy):
                                  "sourceEventIds": sorted(set(r["sharedOriginalEventIds"]) & relevant)}
                                 for r in substantive)
     elif track == "HOSTILITY":
-        missing.append("EFFECTIVE_RUPTURE_OR_SELECTIVE_CROSS_GAME_ANTAGONISM_UNAVAILABLE")
+        # H1 renewal by this group's substantive episode. The C1 requirement (an admitted C1
+        # deed for the same directed pair and Game) and one H1 per pair are applied afterwards
+        # over the whole Game.
+        if relation != "FIXED_OPPONENTS":
+            missing.append("PAIR_OPPOSITION_NOT_FIXED_OR_EFFECTIVE_DIPLOMACY_UNPROVEN")
+        linked = [r for r in group["linkedRaidDetectorCandidates"]
+                  if r["attackerReplayPlayerId"] == actor and r["victimReplayPlayerId"] == other
+                  and len(set(r["sharedOriginalEventIds"]) & relevant) >= 2
+                  and r["modelVersion"] == "AOF_RAID_DETECTION_V3"]
+        renewals, reasons = [], set()
+        for r in linked:
+            episode = _economic_pressure_episode(statistics, actor, other, r["raidId"])
+            if episode is None or not _substantive(episode):
+                reasons.add("ECONOMIC_PRESSURE_EPISODE_NOT_SUBSTANTIVE")
+                continue
+            renewal = _invasive_renewal(statistics, actor, other, episode)
+            if isinstance(renewal, str):
+                reasons.add(renewal)
+            else:
+                renewals.append((r, renewal))
+        if not linked:
+            missing.append("OPPONENT_RAID_V3_WITH_TWO_OWN_EVENTS_MISSING")
+        elif not renewals:
+            missing.extend(sorted(reasons))
+        else:
+            r, prior = min(renewals, key=lambda x: (x[1]["renewalAtMs"], x[0]["raidId"]))
+            evidence.append({"kind": "RAID_V3_INVASIVE_RENEWAL", "sourceDetectorId": r["raidId"],
+                             "sourceEventIds": sorted(set(r["sharedOriginalEventIds"]) & relevant)})
+            # The earlier pressure is cited by detector only; its commands are not this group's.
+            evidence.append({"kind": "RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE",
+                             "sourceDetectorId": prior["priorRaidId"], "sourceEventIds": []})
     return {
         "track": track, "system": TRACKS[track],
         "sourceMethodVersion": SOURCE_METHOD,
@@ -440,6 +510,34 @@ def admit_contextual_source_grades(*, statistics, context, source_measurements,
                     decision="PENDING", gradeBandId=None, methodCoverage="PENDING", materialMeaning=None,
                     missingEvidence=["CONTINUOUS_CAMPAIGN_ALREADY_ADMITTED_FOR_PAIR_AND_GAME"],
                     reasonCodes=["CRUELTY_CAMPAIGN_ANTIMULTIPLICATION"])
+    # H1 needs the attacker's admitted C1 deed for the same directed pair in this Game, and is
+    # at most one deed per directed pair and Game: keep the earliest renewal.
+    hostility = {}
+    for group, grades in scored:
+        for grade in grades:
+            if grade["track"] != "HOSTILITY" or grade["decision"] != "SOURCE_ADMITTED":
+                continue
+            pair = (group["actorReplayPlayerId"], group["counterpartReplayPlayerId"])
+            if pair not in campaign:
+                grade.update(
+                    decision="PENDING", gradeBandId=None, methodCoverage="PENDING", materialMeaning=None,
+                    missingEvidence=["C1_NOT_ADMITTED_FOR_PAIR_AND_GAME"],
+                    reasonCodes=["SOURCE_METHOD_REQUIREMENTS_UNMET"])
+                continue
+            renewal = next(e for e in grade["corroboration"] if e["kind"] == "RAID_V3_INVASIVE_RENEWAL")
+            episode = _economic_pressure_episode(statistics, pair[0], pair[1], renewal["sourceDetectorId"])
+            rank = (episode["strongFirstAtMs"], renewal["sourceDetectorId"], group["candidateId"])
+            if pair not in hostility or rank < hostility[pair][0]:
+                hostility[pair] = (rank, grade)
+    for group, grades in scored:
+        for grade in grades:
+            pair = (group["actorReplayPlayerId"], group["counterpartReplayPlayerId"])
+            if (grade["track"] == "HOSTILITY" and grade["decision"] == "SOURCE_ADMITTED"
+                    and hostility[pair][1] is not grade):
+                grade.update(
+                    decision="PENDING", gradeBandId=None, methodCoverage="PENDING", materialMeaning=None,
+                    missingEvidence=["H1_ALREADY_ADMITTED_FOR_PAIR_AND_GAME"],
+                    reasonCodes=["HOSTILITY_PAIR_ANTIMULTIPLICATION"])
     for group, grades in scored:
         for grade in grades:
             if grade["decision"] != "SOURCE_ADMITTED":

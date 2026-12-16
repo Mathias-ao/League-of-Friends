@@ -26,7 +26,7 @@ const known:Record<string,[string,string,string,string]>={
  CHIVALRY:['REPUTATION','AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1','NOTEWORTHY_DIRECTED_PROTECTION','E2E_NOTEWORTHY_DIRECTED_PROTECTION'],
  GALLANTRY:['REPUTATION','AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1','DARING_OFFENSE','E2E_DARING_OFFENSE'],
  CRUELTY:['REPUTATION','AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2','SUBSTANTIVE_ECONOMIC_PRESSURE','E2E_SUBSTANTIVE_ECONOMIC_PRESSURE'],
- HOSTILITY:['RELATIONSHIP','AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1','DISTINCT_RUPTURE_ANTAGONISM','E2E_DISTINCT_RUPTURE_ANTAGONISM']};
+ HOSTILITY:['RELATIONSHIP','AOF_SV1E_INVASIVE_PERSISTENCE_1','INVASIVE_PERSISTENCE','E2E_DISTINCT_RUPTURE_ANTAGONISM']};
 export function bindSourceGrades(raw:Bag,source:SourceSnapshot,statistics:Bag,processorRevision:string,schedule:SocialScheduleOrder|undefined,gameNumber:number,calibration:CalibratedSocialHistoryRules){
  if(!same(Object.keys(raw).sort(),['admission','compatibility','gradeWitnesses','inputModel','version'])||raw.version!=='AOF_SOCIAL_E2E_WORKER_1'||
   raw.inputModel!=='AOF_DIRECT_SHARED_EPISODES_V1_EXPERIMENTAL'||!Array.isArray(raw.gradeWitnesses)||raw.gradeWitnesses.length>20000)fail();
@@ -73,7 +73,7 @@ export function bindSourceGrades(raw:Bag,source:SourceSnapshot,statistics:Bag,pr
    const own=g.sourceEventIds.map((id:string)=>{const w=witnesses.get(id);if(!w||w.actorReplaySlot!==e.actorReplayPlayerId)fail();return w!;});
    for(const proof of g.corroboration)for(const id of proof.sourceEventIds)if(!witnesses.has(id))fail();
    const admitted=g.decision==='SOURCE_ADMITTED';
-   if(admitted&&(g.track==='HOSTILITY'||own.length<2||new Set(g.sourceEventIds).size!==own.length||
+   if(admitted&&(own.length<2||new Set(g.sourceEventIds).size!==own.length||
     own.some((w:Bag)=>w.operationOrdinal===null||w.action===null||['STOP','DE_STOP','CANCEL','DE_CANCEL'].includes(w.action))||!g.corroboration.length||
     g.gradeBandId!=='ORDINARY'||g.methodCoverage!=='ADMITTED'||g.sourceCoverage!=='LIMITED'||g.missingEvidence.length||
     c.firstSourceMoment.order!=='ORDERED'))fail();
