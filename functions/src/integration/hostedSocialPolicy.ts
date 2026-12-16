@@ -44,13 +44,11 @@ export async function loadHostedSocialPolicy(db:any,env:NodeJS.ProcessEnv){
       throw new HttpsError('aborted','Private social approval changed. Refresh.');}};
 }
 /** Six structural method rows for the unchanged binder, only four numeric rules
- * for #139. Cruelty C1 is admitted by the binder (ORDINARY) for the common historical
- * reader only; the pinned hosted numeric preview still withholds it, and Hostility
- * keeps empty bands (no numerical effect). */
+ * for #139. Cruelty C1 and Hostility H1 are admitted by the binder (ORDINARY) for the
+ * common historical reader only; the pinned hosted numeric preview still withholds both
+ * as unsupported (never a throw), so the #256 pilot numbers are unchanged. */
 export function hostedBinderCalibration(calibration:CalibratedSocialHistoryRules):CalibratedSocialHistoryRules{
   return {...structuredClone(calibration),rules:{...structuredClone(calibration.rules),
     E2E_SUBSTANTIVE_ECONOMIC_PRESSURE:{system:'REPUTATION',track:'CRUELTY',effect:'STRENGTHEN',bands:{ORDINARY:1}},
-    // The #256 pilot preview withholds Hostility (no band): an admitted H1 grade fails that
-    // preview closed. V1 admits H1 through socialV1Semantics.ts.
-    E2E_DISTINCT_RUPTURE_ANTAGONISM:{system:'RELATIONSHIP',track:'HOSTILITY',effect:'STRENGTHEN',bands:{}}}};
+    E2E_DISTINCT_RUPTURE_ANTAGONISM:{system:'RELATIONSHIP',track:'HOSTILITY',effect:'STRENGTHEN',bands:{ORDINARY:1}}}};
 }

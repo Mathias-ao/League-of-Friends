@@ -25,7 +25,8 @@ export interface LivingHistoryView {
     readonly currentSources:number;readonly pendingSources:number};
   readonly rows:readonly LivingHistoryRow[];
   /** Tracks with no supported source method yet: Pending, not zero. */
-  readonly pendingTracks:readonly {readonly track:'HOSTILITY';readonly reasonCodes:readonly ['NOT_YET_MEASURED']}[];
+  /** Tracks with no measuring method yet. Empty since H1 (#391): all six tracks are measured. */
+  readonly pendingTracks:readonly {readonly track:string;readonly reasonCodes:readonly ['NOT_YET_MEASURED']}[];
 }
 const TRACKS=new Set<string>(['GALLANTRY','CHIVALRY','CRUELTY','RIVALRY','BOND']);
 const owned=(s:Subject,owner:string)=>s.system==='REPUTATION'?s.playerId===owner:s.fromPlayerId===owner||s.toPlayerId===owner;
@@ -65,5 +66,5 @@ export function projectLivingHistoryView(input:{owner:string;groups:Groups;pendi
     (a.direction??'').localeCompare(b.direction??''));
   return {version:LIVING_HISTORY_VIEW_VERSION,ownerPlayerId:owner,publicationAllowed:false,
     coverage:{complete:pendingSources.length===0,...input.coverage,pendingSources:pendingSources.length},
-    rows,pendingTracks:[{track:'HOSTILITY',reasonCodes:['NOT_YET_MEASURED']}]};
+    rows,pendingTracks:[]};
 }

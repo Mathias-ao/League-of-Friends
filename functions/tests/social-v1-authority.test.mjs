@@ -20,14 +20,14 @@ test('V1 semantics are the approved calibration, pinned by digest, and differ fr
   assert.notEqual(bindingDigest(SOCIAL_EVENT_CALIBRATION),bindingDigest(HOSTED_POLICY_SPEC.calibration));
   assert.notEqual(EU_TEST_R_V1.sha256,EU_TEST_R.sha256);
   assert.notEqual(EU_TEST_R_V1.policyPath,EU_TEST_R.policyPath);
-  // V1 binder = the pilot's unchanged method rows, except H1 (owner-approved 2026-12-16) is ORDINARY.
+  // The V1 binder admits H1 (owner-approved 2026-12-16) at ORDINARY. The pilot binder admits the
+  // same method rows (so a genuine H1 never breaks the pilot reader); its pinned numeric spec
+  // has no H1 rule, so the pilot preview withholds it.
   const pilotBinder=hostedBinderCalibration(HOSTED_POLICY_SPEC.calibration);
-  assert.deepEqual(pilotBinder.rules.E2E_DISTINCT_RUPTURE_ANTAGONISM.bands,{});
   assert.deepEqual(SOCIAL_V1_BINDER.rules.E2E_DISTINCT_RUPTURE_ANTAGONISM,
     {system:'RELATIONSHIP',track:'HOSTILITY',effect:'STRENGTHEN',bands:{ORDINARY:1}});
-  const {E2E_DISTINCT_RUPTURE_ANTAGONISM:_v1,...v1Rest}=SOCIAL_V1_BINDER.rules;
-  const {E2E_DISTINCT_RUPTURE_ANTAGONISM:_pilot,...pilotRest}=pilotBinder.rules;
-  assert.deepEqual(v1Rest,pilotRest);
+  assert.deepEqual(SOCIAL_V1_BINDER.rules,pilotBinder.rules);
+  assert.ok(!('E2E_DISTINCT_RUPTURE_ANTAGONISM' in HOSTED_POLICY_SPEC.calibration.rules));
   assert.deepEqual({...SOCIAL_V1_BINDER,rules:null},{...pilotBinder,rules:null});
   assert.deepEqual(SOCIAL_V1_SEMANTICS.recordingRoutes.HOSTILITY,
     {system:'RELATIONSHIP',pilotRuleId:'E2E_DISTINCT_RUPTURE_ANTAGONISM',methodVersion:'AOF_SV1E_INVASIVE_PERSISTENCE_1',ruleId:'H1'});

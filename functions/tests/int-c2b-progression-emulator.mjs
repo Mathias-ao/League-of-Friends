@@ -137,7 +137,7 @@ const firstProjected=projectedByOwner.get(owner),firstCommon=commonByOwner.get(o
 assert.equal(firstCommon.coverage.currentSources,4);assert.equal(firstCommon.coverage.complete,true);
 assert.ok(firstCommon.rows.some(r=>r.track==='RIVALRY'&&r.direction==='OUTGOING'&&r.progression==='PRIVATE_PREVIEW'&&r.stage!==null),
  'Genuine recorded Rivalry reaches the approved evaluator through the common reader');
-assert.deepEqual(firstCommon.pendingTracks.map(t=>t.track),['HOSTILITY']);
+assert.deepEqual(firstCommon.pendingTracks,[]);
 assert.ok(firstProjected.relationships.some(p=>p.tracks.RIVALRY.outgoing.upBank!==null));
 assert.ok(firstProjected.relationships.every(p=>p.tracks.HOSTILITY.outgoing.stage===null&&p.tracks.HOSTILITY.incoming.stage===null));
 assert.equal(firstProjected.reputation.CRUELTY.career.stage,null);

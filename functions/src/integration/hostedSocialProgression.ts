@@ -77,9 +77,10 @@ export function projectHostedSocialProgression(input:{owner:string;inputs:Bound[
   const withheldSubjects=new Map<string,Set<string>>();
   const effects=inputs.flatMap(bound=>bound.effects.filter(effect=>{
     const c=effect.claim;if(c.decision!=='QUALIFIED')return false;
-    // Cruelty C1 is source-qualified for the common historical reader only: the pinned hosted
-    // numeric preview policy carries no C1 rule, so it stays unsupported here (never a throw).
-    if(c.subject.track==='CRUELTY')return false;
+    // Cruelty C1 and Hostility H1 are source-qualified for the common historical reader only:
+    // the pinned hosted numeric preview policy carries no rule for either, so they stay
+    // unsupported here (never a throw).
+    if(c.subject.track==='CRUELTY'||c.subject.track==='HOSTILITY')return false;
     const rule=calibration.rules[c.ruleId],method=HOSTED_POLICY_SPEC.admittedMethodByRule[c.ruleId];
     const card=bound.cards.find(ca=>ca.claimId===c.claimId);
     if(!rule||!method||card?.methodVersion!==method||rule.system!==c.subject.system||rule.track!==c.subject.track||
