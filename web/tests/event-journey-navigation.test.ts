@@ -40,11 +40,11 @@ const registered={rsvp:'YES' as const,signupState:'CONFIRMED' as const,attendanc
 test('primary Event tabs follow the journey and omit an unconfigured Warmup',async()=>{
  const ui=await setup();try{
   await ui.render(scheduled(ui.base,'registration'));
-  assert.deepEqual(tabs().map(t=>t.textContent),['Call to Arms','Warmup','Main Battle','Scouts’ Report','Imperial Verdict']);
+  assert.deepEqual(tabs().map(t=>t.textContent),['Call to Arms','Warmup','Main Battle','Command Post','Imperial Verdict']);
   assert.equal(document.querySelector('.war-fields'),null,'War Effort is no longer a parent tab');
   const noWarmup=scheduled(ui.base,'registration');
   await ui.render({...noWarmup,event:{...noWarmup.event,warmupEnabled:false}});
-  assert.deepEqual(tabs().map(t=>t.textContent),['Call to Arms','Main Battle','Scouts’ Report','Imperial Verdict']);
+  assert.deepEqual(tabs().map(t=>t.textContent),['Call to Arms','Main Battle','Command Post','Imperial Verdict']);
  }finally{await ui.close();}
 });
 
@@ -90,7 +90,7 @@ test('contextual participation actions appear where the player is, without forci
  const ui=await setup();try{
   // Warmup: registered players are invited to the Round Table from any other tab.
   await ui.render(scheduled(ui.base,'warmup',registered));
-  await act(async()=>tab('Scouts’ Report').click());
+  await act(async()=>tab('Command Post').click());
   assert.equal(nextStep()?.textContent,'Join the Round Table');
   await act(async()=>nextStep()!.click());assert.equal(selected(),'Warmup');assert.equal(nextStep(),null);
   // Time passing into check-in does not switch tabs; Draw Steel is offered in place.
@@ -126,7 +126,7 @@ test('late registration raises the banner from any tab and continues to the Roun
   assert.equal((await ui.repository.event('E001')).viewer.rsvp,'YES');
   assert.equal(selected(),'Warmup','the raised banner continues to the Round Table');
   await ui.repository.rsvp('E001','NO');
-  await ui.render(late);await act(async()=>tab('Scouts’ Report').click());
+  await ui.render(late);await act(async()=>tab('Command Post').click());
   assert.equal(nextStep()?.textContent,'Raise Banner');
   await act(async()=>nextStep()!.click());
   assert.equal(selected(),'Warmup','a banner raised from any tab continues to the Round Table');
@@ -150,7 +150,12 @@ test('an outstanding signed Warmup stays available alongside Main Battle and Sco
   assert.equal(tab('Warmup').dataset.attention,'true');
   await act(async()=>tab('Warmup').click());
   await act(async()=>document.querySelector<HTMLButtonElement>('.bouts .event-pairing')!.click());
-  await act(async()=>tab('Scouts’ Report').click());
+  await act(async()=>tab('Command Post').click());
+  assert.ok(document.querySelector('[aria-label="The Council"]'));
+  const book=[...document.querySelectorAll('button')].find(b=>b.textContent?.includes('My Chronicle'))!;
+  await act(async()=>book.click());
+  assert.ok(document.querySelector('dialog.relationship-chronicle-dialog'));
+  await act(async()=>document.querySelector<HTMLButtonElement>('.chronicle-close')!.click());
   const report=document.querySelector('[aria-label="Scouts’ Report"]')!;
   assert.match(report.textContent!,/Treasury Rewards/);
   assert.doesNotMatch(report.textContent!,/The Season Campaign|View result/);

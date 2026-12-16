@@ -125,7 +125,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const disabled={...main,event:{...main.event,warmupEnabled:false},matches:main.matches.filter(m=>m.scoringAct==='MAIN')};
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:disabled})));
   assert.equal(document.querySelectorAll('.field-rules section').length,1);
-  assert.deepEqual([...document.querySelectorAll('[role=tab]')].map(tab=>tab.textContent),['Call to Arms','Main Battle','Scouts’ Report','Imperial Verdict'],'Warmup is omitted when not configured');
+  assert.deepEqual([...document.querySelectorAll('[role=tab]')].map(tab=>tab.textContent),['Call to Arms','Main Battle','Command Post','Imperial Verdict'],'Warmup is omitted when not configured');
   await click('[role=tab]:nth-child(2)');
   assert.match(document.querySelector('.event-main-match')!.textContent!,/Enter Field of Battle/);
   await click('.event-main-match button');
