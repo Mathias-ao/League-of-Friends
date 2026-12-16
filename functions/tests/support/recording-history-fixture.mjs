@@ -43,11 +43,12 @@ export function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gall
         materialMeaning:rival.materialMeaning,missingEvidence:[],sourceEventIds:[...rival.sourceEventIds],
         corroboration:[{kind:'RAID_V3_ECONOMIC_PRESSURE',sourceDetectorId:'test-raid',sourceEventIds:[...rival.sourceEventIds]}]});
     // H1 invasive persistence (p1 renews substantive pressure on p2's economy). Genuine admission,
-    // including the C1 prerequisite, the 300 s quiet interval and 15 min guard, is the Python suite.
+    // including the earlier admitted C1 deed, the 300 s quiet interval and 15 min guard, is the Python suite.
     for(const g of episode.perTrackGrades.filter(x=>hostility&&x.track==='HOSTILITY'))
       Object.assign(g,{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
         materialMeaning:rival.materialMeaning,missingEvidence:[],sourceEventIds:[...rival.sourceEventIds],
         corroboration:[{kind:'RAID_V3_INVASIVE_RENEWAL',sourceDetectorId:'test-renewal',sourceEventIds:[...rival.sourceEventIds]},
+          {kind:'RAID_V3_EARLIER_ADMITTED_C1',sourceDetectorId:'test-prior',sourceEventIds:[]},
           {kind:'RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE',sourceDetectorId:'test-prior',sourceEventIds:[]}]});
     episode.eligibleSourceMethods=episode.perTrackGrades.filter(g=>g.decision==='SOURCE_ADMITTED').map(g=>g.methodVersion);
     doc.sourceAdmittedCount=episode.eligibleSourceMethods.length;

@@ -406,16 +406,40 @@ def h1_game(*, renewal_at=1500000, prior_end=1100000, prior=True, prior_victim=2
     renewal.update(strongFirstAtMs=renewal_at,strongLastAtMs=renewal_at+(renewal["strongLastAtMs"]-renewal["strongFirstAtMs"]))
     if prior:
         earlier=deepcopy(renewal)
+        # Its own commands (outside the synthetic source group), as a genuine earlier raid has.
         earlier.update(raidId="prior-raid",victimPlayerId=prior_victim,strongCommandCount=prior_strong,
-                       strongFirstAtMs=prior_end-prior_span,strongLastAtMs=prior_end)
+                       strongFirstAtMs=prior_end-prior_span,strongLastAtMs=prior_end,
+                       sourceEventIds=["prior-cmd-1","prior-cmd-2"])
         raids.append(earlier)
     return b,stats,events
+
+
+def run_h1(b,stats,events,*,earlier_c1=True):
+    """Grade an h1_game. The synthetic bundle has one source group (the renewal). With
+    earlier_c1, its admitted C1 grade also cites "prior-raid", standing in for the separate,
+    fully fenced C1 deed a second source group earns on the earlier raid in a genuine Game
+    (see AuthenticInvasivePersistenceH1Tests for the real two-group path)."""
+    if not earlier_c1:
+        return run(b,stats,events)
+    import social_v1_source_grades as grades
+    original=grades._grade
+    def with_earlier_c1(track,**kw):
+        g=original(track,**kw)
+        if track=="CRUELTY" and g["decision"]=="SOURCE_ADMITTED":
+            g["corroboration"]=sorted(g["corroboration"]+[{"kind":"RAID_V3_ECONOMIC_PRESSURE",
+                "sourceDetectorId":"prior-raid","sourceEventIds":[]}],key=lambda e:(e["kind"],e["sourceDetectorId"]))
+        return g
+    grades._grade=with_earlier_c1
+    try:
+        return run(b,stats,events)
+    finally:
+        grades._grade=original
 
 
 class InvasivePersistenceH1Tests(unittest.TestCase):
     """Design 10 section 7.1, invasive persistence; owner-approved initial calibration (300 s, 15 min)."""
     def test_renewed_substantive_invasion_after_c1_is_ordinary_hostility(self):
-        out=run(*h1_game())
+        out=run_h1(*h1_game())
         self.assertEqual(lane(out,"CRUELTY")["decision"],"SOURCE_ADMITTED")
         g=lane(out,"HOSTILITY")
         self.assertEqual((g["decision"],g["gradeBandId"]),("SOURCE_ADMITTED","ORDINARY"))
@@ -424,7 +448,9 @@ class InvasivePersistenceH1Tests(unittest.TestCase):
         self.assertEqual(g["pilotRuleId"],"E2E_DISTINCT_RUPTURE_ANTAGONISM")
         self.assertEqual((g["actorReplayPlayerId"],g["counterpartReplayPlayerId"]),(1,2))
         kinds={c["kind"]:c for c in g["corroboration"]}
-        self.assertEqual(set(kinds),{"RAID_V3_INVASIVE_RENEWAL","RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE"})
+        self.assertEqual(set(kinds),{"RAID_V3_INVASIVE_RENEWAL","RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE",
+                                     "RAID_V3_EARLIER_ADMITTED_C1"})
+        self.assertEqual(kinds["RAID_V3_EARLIER_ADMITTED_C1"]["sourceDetectorId"],"prior-raid")
         self.assertEqual(kinds["RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE"]["sourceDetectorId"],"prior-raid")
         self.assertEqual(kinds["RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE"]["sourceEventIds"],[])
         SCHEMA_VALIDATOR.validate(out)
@@ -432,12 +458,12 @@ class InvasivePersistenceH1Tests(unittest.TestCase):
     def test_quiet_interval_and_opening_guard_boundaries(self):
         # Quiet interval: end of earlier pressure (last strong command) to start of the renewal.
         for end,ok in ((1200000,True),(1200001,False)):
-            g=lane(run(*h1_game(renewal_at=1500000,prior_end=end)),"HOSTILITY")
+            g=lane(run_h1(*h1_game(renewal_at=1500000,prior_end=end)),"HOSTILITY")
             self.assertEqual(g["decision"],"SOURCE_ADMITTED" if ok else "PENDING",end)
             if not ok:
                 self.assertIn("RENEWAL_QUIET_INTERVAL_TOO_SHORT",g["missingEvidence"])
         for at,ok in ((900000,True),(899999,False)):
-            g=lane(run(*h1_game(renewal_at=at,prior_end=at-300000)),"HOSTILITY")
+            g=lane(run_h1(*h1_game(renewal_at=at,prior_end=at-300000)),"HOSTILITY")
             self.assertEqual(g["decision"],"SOURCE_ADMITTED" if ok else "PENDING",at)
             if not ok:
                 self.assertIn("RENEWAL_WITHIN_OPENING_GUARD",g["missingEvidence"])
@@ -451,33 +477,40 @@ class InvasivePersistenceH1Tests(unittest.TestCase):
                "dynamic diplomacy":({"locked":False},"PAIR_OPPOSITION_NOT_FIXED_OR_EFFECTIVE_DIPLOMACY_UNPROVEN")}
         for name,(kw,reason) in cases.items():
             with self.subTest(name):
-                g=lane(run(*h1_game(**kw)),"HOSTILITY")
+                g=lane(run_h1(*h1_game(**kw)),"HOSTILITY")
                 self.assertEqual(g["decision"],"PENDING")
                 self.assertIsNone(g["gradeBandId"])
                 self.assertIn(reason,g["missingEvidence"])
         # The single-episode Game still credits C1: Cruelty without Hostility.
-        self.assertEqual(lane(run(*h1_game(prior=False)),"CRUELTY")["decision"],"SOURCE_ADMITTED")
+        self.assertEqual(lane(run_h1(*h1_game(prior=False)),"CRUELTY")["decision"],"SOURCE_ADMITTED")
 
-    def test_h1_requires_the_admitted_c1_deed_for_the_same_pair(self):
-        # Today the C1 checks are a subset of H1's, so this guard is defensive: force C1 Pending
-        # and H1 must not stand alone.
+    def test_the_earlier_pressure_must_itself_be_an_admitted_c1_deed_not_the_renewal(self):
+        # Reviewer case: the pair's only admitted C1 deed IS the renewal, and the earlier pressure
+        # is substantive only in the statistics (never through the C1 fences). That is not H1.
+        out=run_h1(*h1_game(),earlier_c1=False)
+        self.assertEqual(lane(out,"CRUELTY")["decision"],"SOURCE_ADMITTED")
+        g=lane(out,"HOSTILITY")
+        self.assertEqual((g["decision"],g["gradeBandId"]),("PENDING",None))
+        self.assertEqual(g["missingEvidence"],["EARLIER_ADMITTED_C1_DEED_MISSING_FOR_PAIR_AND_GAME"])
+        # A C1 deed on a raid that starts after the renewal is not earlier pressure either.
+        b,stats,events=h1_game()
+        raids=next(p for p in stats["participants"] if p["playerId"]==1)["military"]["engagements"]["raidEvidence"]["initiatedEpisodes"]
+        later=deepcopy(raids[1]);later.update(raidId="later-raid",strongFirstAtMs=1600000,strongLastAtMs=1660000)
+        raids.append(later)
         import social_v1_source_grades as grades
         original=grades._grade
-        def without_c1(track,**kw):
+        def later_c1(track,**kw):
             g=original(track,**kw)
-            if track=="CRUELTY":
-                g.update(decision="PENDING",gradeBandId=None,methodCoverage="PENDING",materialMeaning=None,
-                         missingEvidence=["TEST_C1_WITHHELD"])
+            if track=="CRUELTY" and g["decision"]=="SOURCE_ADMITTED":
+                g["corroboration"]=g["corroboration"]+[{"kind":"RAID_V3_ECONOMIC_PRESSURE",
+                    "sourceDetectorId":"later-raid","sourceEventIds":[]}]
             return g
-        grades._grade=without_c1
+        grades._grade=later_c1
         try:
-            out=run(*h1_game())
+            out=run(b,stats,events)
         finally:
             grades._grade=original
-        self.assertEqual(lane(out,"CRUELTY")["decision"],"PENDING")
-        g=lane(out,"HOSTILITY")
-        self.assertEqual(g["decision"],"PENDING")
-        self.assertEqual(g["missingEvidence"],["C1_NOT_ADMITTED_FOR_PAIR_AND_GAME"])
+        self.assertEqual(lane(out,"HOSTILITY")["missingEvidence"],["EARLIER_ADMITTED_C1_DEED_MISSING_FOR_PAIR_AND_GAME"])
 
     def test_constants_are_the_approved_initial_calibration(self):
         import social_v1_source_grades as grades
@@ -689,6 +722,9 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         cites={e["kind"]:e["sourceDetectorId"] for e in g["corroboration"]}
                         renewal=by_id[(pair[0],cites["RAID_V3_INVASIVE_RENEWAL"])]
                         prior=by_id[(pair[0],cites["RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE"])]
+                        anchor=by_id[(pair[0],cites["RAID_V3_EARLIER_ADMITTED_C1"])]
+                        self.assertNotEqual(anchor["raidId"],renewal["raidId"])
+                        self.assertLess(anchor["strongFirstAtMs"],renewal["strongFirstAtMs"])
                         self.assertTrue(_substantive(renewal) and _substantive(prior))
                         self.assertEqual((renewal["victimPlayerId"],prior["victimPlayerId"]),(pair[1],pair[1]))
                         self.assertGreaterEqual(renewal["strongFirstAtMs"],grades_module.H1_OPENING_GUARD_MS)
@@ -751,6 +787,10 @@ class AuthenticInvasivePersistenceH1Tests(unittest.TestCase):
         raids={r["raidId"]:r for p in stats["participants"] if p["playerId"]==1
                for r in p["military"]["engagements"]["raidEvidence"]["initiatedEpisodes"]}
         renewal,prior=raids[cites["RAID_V3_INVASIVE_RENEWAL"]],raids[cites["RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE"]]
+        # The earlier pressure is itself a fully fenced C1 deed on a different, earlier raid.
+        anchor=raids[cites["RAID_V3_EARLIER_ADMITTED_C1"]]
+        self.assertNotEqual(anchor["raidId"],renewal["raidId"])
+        self.assertLess(anchor["strongFirstAtMs"],renewal["strongFirstAtMs"])
         self.assertGreaterEqual(renewal["strongFirstAtMs"],grades_module.H1_OPENING_GUARD_MS)
         self.assertGreaterEqual(renewal["strongFirstAtMs"]-prior["strongLastAtMs"],grades_module.H1_MIN_QUIET_MS)
         # Nearest negative: the same genuine commands with every earlier substantive pressure on the

@@ -501,6 +501,15 @@ def admit_contextual_source_grades(*, statistics, context, source_measurements,
                 pair = (group["actorReplayPlayerId"], group["counterpartReplayPlayerId"])
                 if pair not in campaign or rank < campaign[pair][0]:
                     campaign[pair] = (rank, grade)
+    # Every raid a fully fenced C1 grade cites (before the one-deed-per-campaign reduction): the
+    # earlier qualifying pressure an H1 renewal must follow.
+    c1_raids = {}
+    for group, grades in scored:
+        for grade in grades:
+            if grade["track"] == "CRUELTY" and grade["decision"] == "SOURCE_ADMITTED":
+                pair = (group["actorReplayPlayerId"], group["counterpartReplayPlayerId"])
+                c1_raids.setdefault(pair, set()).update(
+                    e["sourceDetectorId"] for e in grade["corroboration"] if e["kind"] == "RAID_V3_ECONOMIC_PRESSURE")
     for group, grades in scored:
         for grade in grades:
             pair = (group["actorReplayPlayerId"], group["counterpartReplayPlayerId"])
@@ -510,22 +519,35 @@ def admit_contextual_source_grades(*, statistics, context, source_measurements,
                     decision="PENDING", gradeBandId=None, methodCoverage="PENDING", materialMeaning=None,
                     missingEvidence=["CONTINUOUS_CAMPAIGN_ALREADY_ADMITTED_FOR_PAIR_AND_GAME"],
                     reasonCodes=["CRUELTY_CAMPAIGN_ANTIMULTIPLICATION"])
-    # H1 needs the attacker's admitted C1 deed for the same directed pair in this Game, and is
-    # at most one deed per directed pair and Game: keep the earliest renewal.
+    # H1 renews pressure after an EARLIER admitted C1 deed: a fully fenced C1 grade for the same
+    # directed pair in this Game, on a different raid whose strong commands began before the
+    # renewal's (the quiet interval from the latest earlier substantive pressure, checked in
+    # _invasive_renewal, then also separates it by at least 300 s). At most one H1 per directed
+    # pair and Game: keep the earliest renewal.
     hostility = {}
     for group, grades in scored:
         for grade in grades:
             if grade["track"] != "HOSTILITY" or grade["decision"] != "SOURCE_ADMITTED":
                 continue
             pair = (group["actorReplayPlayerId"], group["counterpartReplayPlayerId"])
-            if pair not in campaign:
-                grade.update(
-                    decision="PENDING", gradeBandId=None, methodCoverage="PENDING", materialMeaning=None,
-                    missingEvidence=["C1_NOT_ADMITTED_FOR_PAIR_AND_GAME"],
-                    reasonCodes=["SOURCE_METHOD_REQUIREMENTS_UNMET"])
-                continue
             renewal = next(e for e in grade["corroboration"] if e["kind"] == "RAID_V3_INVASIVE_RENEWAL")
             episode = _economic_pressure_episode(statistics, pair[0], pair[1], renewal["sourceDetectorId"])
+            earlier_c1 = []
+            for raid_id in c1_raids.get(pair, ()):
+                c1_episode = _economic_pressure_episode(statistics, pair[0], pair[1], raid_id)
+                if (raid_id != renewal["sourceDetectorId"] and c1_episode is not None
+                        and c1_episode["strongFirstAtMs"] < episode["strongFirstAtMs"]):
+                    earlier_c1.append((c1_episode["strongFirstAtMs"], raid_id))
+            anchors = [raid_id for _, raid_id in sorted(earlier_c1)]
+            if not anchors:
+                grade.update(
+                    decision="PENDING", gradeBandId=None, methodCoverage="PENDING", materialMeaning=None,
+                    missingEvidence=["EARLIER_ADMITTED_C1_DEED_MISSING_FOR_PAIR_AND_GAME"],
+                    reasonCodes=["SOURCE_METHOD_REQUIREMENTS_UNMET"])
+                continue
+            grade["corroboration"] = sorted(grade["corroboration"] + [
+                {"kind": "RAID_V3_EARLIER_ADMITTED_C1", "sourceDetectorId": anchors[0], "sourceEventIds": []}],
+                key=lambda e: (e["kind"], e["sourceDetectorId"]))
             rank = (episode["strongFirstAtMs"], renewal["sourceDetectorId"], group["candidateId"])
             if pair not in hostility or rank < hostility[pair][0]:
                 hostility[pair] = (rank, grade)
