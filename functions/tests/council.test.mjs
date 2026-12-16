@@ -40,3 +40,16 @@ test('no hosted access, caller supplied identity, source, paths or effects',()=>
  for(const extra of [{eventId:'../e'},{owner:'b'},{claimId:'c'},{seal:{...read()[0],effect:2}}])
   assert.throws(()=>councilRequest(env,{...input,...extra}));
 });
+
+test('late distinct evidence cannot displace the incident bound to a seal',()=>{
+ const original={...deed,gameId:'game2',claimId:'second'};
+ const before=read(original);
+ const seal=councilState(before).choices[1];
+ const saved=councilState(before,undefined,seal).write;
+ const later=read(deed,original);
+ assert.equal(councilState(later).choices.length,2);
+ assert.equal(councilState(later,saved).state,'SEALED');
+ assert.deepEqual(councilState(later,saved,seal).choices,[seal]);
+ assert.equal(councilState(read(deed),saved).state,'STALE');
+ assert.equal(councilState(read(deed,{...original,authorityRevision:'2'}),saved).state,'STALE');
+});

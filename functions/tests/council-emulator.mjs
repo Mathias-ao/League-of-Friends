@@ -11,13 +11,22 @@ for(const playerId of ['author','other','third','outsider']){
  await db.doc('players/'+playerId).set({membershipStatus:'ACTIVE',role:'PLAYER'});
  await db.doc('authLinks/'+playerId).set({playerId});
 }
-await db.doc('events/'+eventId).set({status:'COMPLETED'});
-await match.set({eventId,status:'COMPLETED',scoringSnapshot:{rules:{act:'MAIN'}},
+const event=db.doc('events/'+eventId);
+await event.set({status:'COMPLETED',seasonId:'season',officialMatchIds:['main']});
+await match.set({eventId,seasonId:'season',status:'COMPLETED',scoringSnapshot:{rules:{act:'MAIN'}},
  participants:['author','other','third'].map(playerId=>({playerId})),
  canonicalResult:{revision:1,source:'ADMIN_RESOLVED',type:'PLAYER_WIN',winningPlayerIds:['other']}});
 const call=(uid,seal)=>myCouncil.run({auth:{uid},data:seal?{eventId,seal}:{eventId}});
 await assert.rejects(call(null),{code:'unauthenticated'});
+const unlisted=db.doc('matches/unlisted');
+await unlisted.set({...(await match.get()).data(),participants:[{playerId:'outsider'},{playerId:'other'}]});
 await assert.rejects(call('outsider'),{code:'failed-precondition'});
+await unlisted.update({activeResultDisputeId:'irrelevant'});
+await event.update({officialMatchIds:['main','missing']});
+await assert.rejects(call('author'),{code:'failed-precondition'});
+await event.update({officialMatchIds:['main'],warmupMatchIds:['main']});
+await assert.rejects(call('author'),{code:'failed-precondition'});
+await event.update({warmupMatchIds:[]});
 const {choices}=await call('author');
 assert.equal(choices.length,2);
 const results=await Promise.allSettled(choices.map(c=>call('author',c)));

@@ -25,14 +25,14 @@ export function opportunities(eventId:string,owner:string,battles:Battle[],deeds
   };
   choices.push(choice('Honourable Conduct',null));
   for(const [track,name] of Object.entries(honours)){
-   const deed=deeds.find(d=>d.eventId===eventId&&d.actorPlayerId===recipient&&d.counterpartPlayerId===owner&&
+   const qualifying=deeds.filter(d=>d.eventId===eventId&&d.actorPlayerId===recipient&&d.counterpartPlayerId===owner&&
     d.track===track&&d.decision==='SOURCE_ADMITTED'&&d.methodCoverage==='ADMITTED'&&d.gradeBandId==='ORDINARY'&&
     basis.some(b=>b.id===d.battleId&&b.players.includes(owner)&&b.players.includes(recipient)));
-   if(deed)choices.push(choice(name,{battleId:deed.battleId,gameId:deed.gameId,claimId:deed.claimId,
+   for(const deed of qualifying)choices.push(choice(name,{battleId:deed.battleId,gameId:deed.gameId,claimId:deed.claimId,
     claimRevision:deed.claimRevision,contributionKey:deed.contributionKey,authorityRevision:deed.authorityRevision}));
   }
  }
- return choices;
+ return [...new Map(choices.map(c=>[c.revision,c])).values()];
 }
 
 // One immutable author/Event honour. No grievance predicate is admitted on this base.
@@ -40,9 +40,17 @@ export function councilState(options:ReturnType<typeof opportunities>,previous:S
  const find=(s:Seal)=>options.find(o=>o.recipient===s.recipient&&o.name===s.name&&o.revision===s.revision);
  if(seal&&(!find(seal)||previous&&previous.revision!==seal.revision))throw invalid();
  const selected=previous??seal;
+ // Keep every qualifying revision for validation. Offer only one choice per recipient and honour.
+ const shown=new Set<string>();
+ const visible=options.filter(o=>{
+  if(selected)return o.revision===selected.revision;
+  const key=JSON.stringify([o.recipient,o.name]);
+  if(shown.has(key))return false;
+  shown.add(key);return true;
+ });
  return {write:!previous&&seal?find(seal):undefined,
   state:selected?find(selected)?'SEALED':'STALE':'OPEN',
-  choices:options.filter(o=>!selected||o.revision===selected.revision).map(({recipient,name,revision})=>({recipient,name,revision}))};
+  choices:visible.map(({recipient,name,revision})=>({recipient,name,revision}))};
 }
 
 export function councilRequest(env:NodeJS.ProcessEnv,data:any){
@@ -66,18 +74,24 @@ export const myCouncil=onCall({...callableOptions,timeoutSeconds:120,memory:'1Gi
  // This transaction also rechecks membership, UID link, roster discovery and source revisions.
  await current.revalidate(async tx=>{
   const event=(await tx.get(db.doc('events/'+eventId))).data();
-  if(!['ACTIVE','PUBLISHED','COMPLETED'].includes(event?.status))throw invalid();
+  if(!event||!['ACTIVE','PUBLISHED','COMPLETED'].includes(event.status)||!event.seasonId||
+     !Array.isArray(event.officialMatchIds)||!event.officialMatchIds.length||
+     new Set(event.officialMatchIds).size!==event.officialMatchIds.length||
+     (event.warmupMatchIds!=null&&!Array.isArray(event.warmupMatchIds)))throw invalid();
   const matches=await tx.get(db.collection('matches').where('eventId','==',eventId));
+  const official=new Set(event.officialMatchIds);
   const battles:Battle[]=[];
   for(const row of matches.docs){
+   if(!official.delete(row.id))continue;
    const m=row.data();
-   if(m.scoringSnapshot?.rules?.act!=='MAIN'||['VOID','CANCELLED','SUPERSEDED','PROPOSED'].includes(m.status))continue;
+   if(m.seasonId!==event.seasonId||event.warmupMatchIds?.includes(row.id)||
+      m.scoringSnapshot?.rules?.act!=='MAIN')throw invalid();
    if(m.replacementMatchId||!(await readCurrentBattleWinners(row,tx))?.length)throw invalid();
    if(m.opponentKind==='AI')continue;
    battles.push({id:row.id,players:m.participants.map((p:{playerId:string})=>p.playerId).sort(),
     result:bindingDigest(m.canonicalResult)});
   }
-  if(!battles.some(b=>b.players.includes(owner)))throw invalid();
+  if(official.size||!battles.some(b=>b.players.includes(owner)))throw invalid();
   const ref=db.doc('privateCouncil/'+bindingDigest([eventId,owner]));
   const previous=(await tx.get(ref)).data();
   const {write,...view}=councilState(opportunities(eventId,owner,battles,deeds),previous,seal);
