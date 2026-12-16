@@ -15,7 +15,7 @@ export function assertPrivateProgressionEnabled(env:NodeJS.ProcessEnv){
  if(env.AOF_SOCIAL_E2E_PRIVATE_PROGRESS!=='pilot-v1'||env.FUNCTIONS_EMULATOR!=='true'||!project?.startsWith('demo-')||
   !['127.0.0.1','localhost','[::1]'].includes(host))throw new HttpsError('failed-precondition','Private progression simulation is disabled.');
 }
-export async function readMySocialProgression(input:Input){
+export async function collectPrivateGrades(input:Input){
  const {env,actor,bucket}=input;assertPrivateProgressionEnabled(env);
  // #166 is deliberately loaded only AFTER an explicit demo-emulator guard.
  const {createSocialE2EPilotCalibration}=await import('../engines/socialV1History/e2ePilotCalibration.js');
@@ -43,6 +43,11 @@ export async function readMySocialProgression(input:Input){
   try{bound.push(bindSourceGrades(raw,source,loaded.statistics,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'',schedule,loaded.game.gameNumber,calibration));}
   catch{throw new HttpsError('data-loss','Source grade response did not match current actor, method and episode authority.');}
  }
+ return {current,bound,chapters,calibration,pending};
+}
+export async function readMySocialProgression(input:Input){
+ const {actor}=input;
+ const {current,bound,chapters,calibration,pending}=await collectPrivateGrades(input);
  const inputDigest=bindingDigest([current.inputDigest,current.scheduleOrders,bound.map(b=>b.sourceMethodRevision),calibration,pending]);
  const response={...simulatePrivateProgression(actor.playerId,bound,chapters,calibration,pending,inputDigest),
   sources:current.loaded.map(s=>s.source),scheduleOrders:current.scheduleOrders,coverage:current.coverage,

@@ -82,7 +82,7 @@ service cloud.firestore {
 
     // Rules combine with OR; keep Events on the narrower grant above.
     match /{collectionName}/{document=**} {
-      allow read: if collectionName != 'authLinks' && collectionName != 'events' && collectionName != 'battleReckonings' && collectionName != 'chronicleInscriptions' && isAdmin();
+      allow read: if collectionName != 'privateCouncil' && collectionName != 'authLinks' && collectionName != 'events' && collectionName != 'battleReckonings' && collectionName != 'chronicleInscriptions' && isAdmin();
       allow write: if false;
     }
   }

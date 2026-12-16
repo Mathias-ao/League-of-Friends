@@ -349,7 +349,7 @@ test('actual App returns from an Event Battle to the original Event and selected
   assert.equal(document.querySelector('#dialog-title')?.textContent,event.event.title,'late Battle response cannot replace Event');
   await ui.complete('essential',event,1);
   assert.ok(document.querySelector('.event-battle-board'));
-  assert.equal(document.querySelector('[role="tab"][aria-selected=true]')?.textContent,'Scouts’ Report');
+  assert.equal(document.querySelector('[role="tab"][aria-selected=true]')?.textContent,'Command Post');
   await ui.click('button[aria-label="Close dialog"]');assert.equal(document.querySelector('dialog'),null);
  }finally{await ui.close();}
 });
@@ -389,6 +389,6 @@ for(const trigger of ['.dispatch .event-pairing','.medal-action'])test(trigger+'
   assert.equal(document.querySelector('.battle-overlay'),null);
   await ui.click('button[aria-label="Close dialog"]');
   await ui.complete('essential',event,1);
-  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,trigger==='.medal-action'?'Imperial Verdict':'Scouts’ Report');
+  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,trigger==='.medal-action'?'Imperial Verdict':'Command Post');
  }finally{await ui.close();}
 });

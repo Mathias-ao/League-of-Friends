@@ -1,0 +1,10 @@
+.command-council{margin:0 0 1.4rem;padding:clamp(12px,2vw,24px);background:linear-gradient(115deg,#182729,#10181e);border:1px solid #927441;border-radius:6px;color:#e5ddcc}
+.command-council header,.command-council button:not(dialog *),.honour-choices{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.command-council header{justify-content:space-between;border-bottom:1px solid #93754488;padding-bottom:.7rem}
+.command-council header h3{margin:0;color:#edd09a;font:600 1.3rem Cinzel,serif}
+.command-council button:not(dialog *),.command-council select:not(dialog *){max-width:100%;height:auto;white-space:normal;background:#172027;color:#f5e1ba;border:1px solid #937544;border-radius:4px;padding:.65rem;cursor:pointer}
+.command-council b,.command-council button:not(dialog *)[aria-pressed=true],.command-council button:not(dialog *):hover{background:#71332b;color:#fff4d8}
+.command-council b{padding:.2rem .4rem}
+.command-council .honour-choices{align-items:stretch;margin:.8rem 0}
+.command-council .honour-choices button{flex:1 1 190px;display:grid;text-align:left;font-size:.88rem}
+.command-council .honour-choices strong{font:600 1rem Cinzel,serif;color:#f4cd87}
