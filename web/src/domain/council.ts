@@ -1,6 +1,6 @@
 export type Choice={recipient:string;name:string;revision:string};
 export type CouncilView={eventId:string;owner:string;state:'OPEN'|'SEALED'|'STALE'|'HELD';pending:boolean;
- detailsAvailable:boolean;expiresAt?:number;choices:Choice[]};
+ detailsAvailable:boolean;universalSeal?:true;expiresAt?:number;choices:Choice[]};
 export function councilEnabled(env:Record<string,string|boolean|undefined>={}){
  return env.VITE_AOF_COUNCIL==='private-e2e-v1'&&env.VITE_FIREBASE_PROJECT_ID==='age-of-friends-staging-eu'&&
   env.VITE_FIREBASE_REGION==='europe-west1'&&env.VITE_USE_EMULATORS!=='true'||
@@ -13,5 +13,5 @@ export function visibleCouncil(view:CouncilView,owner:string,eventId:string,open
  if(allowed)return view;
  const choices=view.choices.filter(c=>c.name===universal);
  return {...view,choices,detailsAvailable:false,pending:false,
-  state:view.state==='SEALED'&&!choices.length?'HELD' as const:view.state};
+  state:(view.state==='SEALED'&&!choices.length||view.state==='STALE'&&!view.universalSeal)?'HELD' as const:view.state};
 }

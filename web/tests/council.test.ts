@@ -19,6 +19,10 @@ test('conditional actions are erased for veiled or expired views and foreign res
   assert.deepEqual(visibleCouncil(view,'a','e',open,at).choices,[choices[0]]);
   const hidden=visibleCouncil({...view,state:'SEALED',choices:[choices[1]]},'a','e',open,at);
   assert.equal(hidden.state,'HELD');assert.deepEqual(hidden.choices,[]);
+  const stale={...view,state:'STALE' as const,choices:[]};
+  assert.equal(visibleCouncil(stale,'a','e',open,at).state,'HELD');
+  assert.equal(visibleCouncil({...stale,universalSeal:true},'a','e',open,at).state,'STALE');
+  assert.equal(visibleCouncil({...view,state:'SEALED',choices:[choices[0]]},'a','e',open,at).state,'SEALED');
  }
  assert.equal(visibleCouncil(view,'a','e',true,1).choices.length,2);
 });

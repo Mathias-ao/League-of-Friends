@@ -127,24 +127,24 @@ export function incoming(owner:string,{bound,qualified}:Pick<Sources,'bound'|'qu
  });
 }
 
-async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.ProcessEnv){
+async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.ProcessEnv,now:()=>number){
  const project=isolatedStagingProject(env,false);
  if(!project||env.AOF_COUNCIL_DISCLOSURE!=='after-opening-v1')return null;
  const [approval,league]=await tx.getAll(db.doc('privateCouncil/disclosure-'+eventId),db.doc('leagueState/'+leagueStateDocumentId));
  const doc=approval.data();
- return disclosureAllowed(doc,project,eventId,owner,grandOpening(league.data()?.personalityRevelation).open)?doc:null;
+ return disclosureAllowed(doc,project,eventId,owner,grandOpening(league.data()?.personalityRevelation,now()).open,now())?doc:null;
 }
 
 // Internal dependency injection for controlled source tests. Never an onCall parameter.
-export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessEnv,collect=collectV1Sources){
+export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessEnv,collect=collectV1Sources,now=()=>Date.now()){
  const {eventId,seal}=input,owner=actor.playerId;
  const ref=db.doc('privateCouncil/'+bindingDigest([eventId,owner]));
  const needsEvidence=input.details||seal&&seal.name!==universal;
  const transact=async(tx:Transaction,sources?:Sources,expected?:string)=>{
   const battles=await roster(tx,actor,eventId);
-  const grant=await permit(tx,eventId,owner,env);
+  const grant=await permit(tx,eventId,owner,env,now);
   const previous=(await tx.get(ref)).data() as Seal|undefined;
-  const base={eventId,owner,detailsAvailable:!!grant,...(grant?{expiresAt:grant.expiresAt.toMillis()}: {})};
+  const base={eventId,owner,detailsAvailable:!!grant,...(previous?.name===universal?{universalSeal:true}:{}),...(grant?{expiresAt:grant.expiresAt.toMillis()}: {})};
   if(sources){
    if(!grant||grant.socialPolicyRevision!==sources.policy.revision||
       bindingDigest([grant,battles])!==expected)throw invalid();
@@ -162,9 +162,11 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
    return {...base,state:'HELD',choices:[],pending};
   }
   const {write,...view}=councilState(options,previous,seal);
+  // A grant can expire during policy I/O or projection, even in a consistent transaction.
+  if(sources&&!(grant!.expiresAt.toMillis()>now()))throw invalid();
   if(write)tx.create(ref,{...write,eventId,author:owner,visibility:'OWNER_ONLY',version:2,testOnly:true});
   if(view.state==='STALE'&&pending&&previous?.name!==universal)return {...base,state:'HELD',choices:[],pending};
-  return {...base,...view,pending};
+  return {...base,...view,pending,...(write?.name===universal?{universalSeal:true}:{})};
  };
  const first=await db.runTransaction(tx=>transact(tx));
  if(!('collect' in first)||!first.collect)return first;
@@ -175,8 +177,15 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
   const sources=await collect({actor,db,env,request:{},
    bucket:getStorage().bucket(env.REPLAY_BUCKET||EU_STAGING_PROJECT+'.appspot.com')},controller,Date.now(),check,first.collect);
   check();
-  let result;
-  await sources.current.revalidate(async tx=>{check();result=await transact(tx,sources,first.witness);});
+  let result,expiresAt=0;
+  await sources.current.revalidate(async tx=>{
+   check();
+   const response=await transact(tx,sources,first.witness);
+   if(!('expiresAt' in response)||!response.expiresAt)throw invalid();
+   expiresAt=response.expiresAt;result=response;
+  });
+  // An acknowledgement may arrive after expiry. Suppress the payload even if a timely write committed.
+  if(!(expiresAt>now()))throw invalid();
   return result;
  }catch{
   if(seal)throw invalid();

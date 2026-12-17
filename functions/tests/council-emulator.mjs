@@ -82,9 +82,11 @@ const collect=async(_input,_controller,_started,_check,ids)=>{
  const rows=[bound(1)];
  return {bound:rows,qualified:id=>bind(rows,()=>qualified,id),pendingSources:[],
   current:{progressionExcludedBattles:[],revalidate:fn=>db.runTransaction(fn)},
-  policy:{revision:'fixture',revalidate:async()=>{}}};
+  policy:{revision:'fixture',revalidate:async()=>{if(expireDuringPolicy)clock=expiresAt;}}};
 };
-const read=(payload={details:true})=>serveCouncil(actor,{eventId:'e1',...payload},env,collect);
+let clock=Date.now(),expireDuringPolicy=false;
+const expiresAt=(await approval.get()).data().expiresAt.toMillis();
+const read=(payload={details:true})=>serveCouncil(actor,{eventId:'e1',...payload},env,collect,()=>clock);
 assert.equal((await read()).choices.length,1);
 assert.equal(calls,0,'approval alone cannot lift the veil');
 await db.doc('leagueState/singleton').set({personalityRevelation:{version:'AOF_WAR_ROOM_GRAND_OPENING_V1',
@@ -97,6 +99,13 @@ const negative=await read();assert.equal(negative.pending,false);assert.equal(ne
 qualified=true;
 const offered=await read();
 const seal=offered.choices.find(c=>c.name==='Worthy Adversary');assert.ok(seal);
+expireDuringPolicy=true;clock=expiresAt-1;
+const late=await read();
+assert.deepEqual(late.choices.map(c=>c.name),['Honourable Conduct']);
+clock=expiresAt-1;
+await assert.rejects(read({seal}));
+expireDuringPolicy=false;clock=Date.now();
+assert.equal((await read()).state,'OPEN','no conditional write after expiry');
 assert.equal((await read({seal})).state,'SEALED');
 assert.equal((await read({seal})).state,'SEALED');
 qualified=false;assert.equal((await read()).state,'STALE');
