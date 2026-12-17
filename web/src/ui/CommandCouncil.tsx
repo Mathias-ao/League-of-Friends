@@ -106,10 +106,9 @@ export function CommandCouncil({repository,snapshot,authUid,data,evidence,previe
   {book&&current()&&<PlayerChronicleBook repository={repository} snapshot={snapshot} authUid={authUid}
     councilLeaf={active?.audience&&<CouncilRecord view={active} matches={mains}/>} initialPagePlayerId={owner} sourceProfile={book} invitationBattles={questions.length?questions:undefined} onClose={()=>setBook(undefined)}/>}
   <CouncilField matches={mains} owner={owner} evidence={evidence} view={active} seal={choice=>void read(choice)}/>
-  {active?.audience&&<CouncilRecord view={active} matches={mains} seal={choice=>void read(choice)}/>}
   <div className="council-note">
    <span role="status">{!eligible?'Declarations are reserved for Main Battle participants after results settle.':
-    !enabled?'Declarations are closed.':active?.audience?(active.choices.some(c=>c.name!=='Reply')?'Choose a shield to speak before the Council.':'The proceedings are recorded.'):saved?<><Stamp size={16}/> Sealed privately · {saved.name} for {name}</>:
+    !enabled?'Declarations are closed.':active?.audience?(active.entries?.length?'Select a scroll-bearing shield to read the proceedings.':active.choices.length?'Choose a shield to speak before the Council.':'The Council is closed.'):saved?<><Stamp size={16}/> Sealed privately · {saved.name} for {name}</>:
     active?.state==='STALE'?'The record changed. Your former seal is set aside.':
     active?.state==='HELD'?'Your private seal is held.':
     active?.state==='OPEN'?'Choose a fellow participant’s shield to honour them.':

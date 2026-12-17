@@ -59,6 +59,12 @@ test('select a shield, choose and confirm once. Teams, FFA and unavailable state
   assert.throws(()=>visibleCouncil(v,'a','e',true,100));
   const entry={author:'a',recipient:'b',name:'Broken Trust',words:'I counted on support.',battleId:'m',slot:'grievance' as const,at:1,corrected:true};
   const entries=[entry,{...entry,author:'b',recipient:'a',slot:'reply' as const,name:'Reply',words:'I understood differently.'}];
+  await render({...v,entries,choices:[]});
+  assert.equal(document.querySelector('.council-record'),null);
+  assert.equal(document.querySelectorAll('.council-dispatch').length,1);
+  await click('.council-seat:enabled');
+  assert.match(document.querySelector('.council-record')!.textContent!,/I understood differently/);
+  assert.equal(document.querySelector('.council-seal'),null);
   for(const owner of ['a','b','c']){
    const html=renderToStaticMarkup(React.createElement(CouncilRecord,{view:{...v,owner,entries},matches:[m]}));
    if(owner==='c')assert.equal(html,'');

@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {Feather,Stamp,Swords} from 'lucide-react';
+import {CouncilRecord} from './CouncilRecord';
+import {Feather,Stamp,Swords,ScrollText} from 'lucide-react';
 import {formatName,type MatchRecord,type PlayerRecord} from '../domain/league';
 import {universal,type Choice,type CouncilView} from '../domain/council';
 import {TeamStandard,teamSurvival,type SurvivalEvidence} from './TeamStandard';
@@ -51,6 +52,8 @@ function Declaration({player,choices,pending,seal,close,audience,battle}:{audien
 export function CouncilField({matches,owner,evidence,view,seal}:{matches:MatchRecord[];owner:string;
  evidence?:SurvivalEvidence;view?:CouncilView;seal:(c:Choice)=>void}){
  const [selected,pick]=useState<string>();
+ const [record,showRecord]=useState(false);
+ const entries=(id:string,match:string)=>view?.entries?.filter(r=>r.battleId===match&&(r.slot==='reply'?r.author:r.recipient)===id)??[];
  const [battle,choose]=useState('');
  const names=new Map(matches.flatMap(m=>m.participants.map(p=>[p.playerId,p.steamName] as const)));
  const options=(id:string,match=battle)=>view?.state==='OPEN'&&id!==owner?
@@ -68,12 +71,14 @@ export function CouncilField({matches,owner,evidence,view,seal}:{matches:MatchRe
    const seat=(p:PlayerRecord)=>{
     const choices=options(p.playerId,m.matchId),marked=choices.some(c=>view?.audience?['Worthy Adversary','Undaunted Spirit'].includes(c.name):c.name!==universal);
     const done=sealed?.recipient===p.playerId||view?.entries?.some(r=>r.author===owner&&r.recipient===p.playerId&&r.battleId===m.matchId&&r.slot!=='reply');
-    const hint=done?'Your sealed choice':marked?'More declarations available':choices.length?'Choose a declaration':'';
-    return <button type="button" key={p.playerId} className="council-seat" disabled={!choices.length}
-     aria-haspopup={choices.length?'dialog':undefined} title={hint||undefined} onClick={()=>{choose(m.matchId);pick(p.playerId);}}>
+    const scroll=entries(p.playerId,m.matchId).length>0;
+    const hint=scroll?'Read Council proceedings for '+p.steamName:done?'Your sealed choice':marked?'More declarations available':choices.length?'Choose a declaration':'';
+    return <button type="button" key={p.playerId} className="council-seat" disabled={!choices.length&&!scroll}
+     aria-haspopup={choices.length||scroll?'dialog':undefined} title={hint||undefined} onClick={()=>{choose(m.matchId);showRecord(scroll);pick(p.playerId);}}>
      <span className="council-arms" data-fallen={fallen?.get(p.playerId)==='FALLEN'||undefined}>
       <RoundTableBanner player={p}/>
-      {done?<Stamp aria-label={hint}/>:marked?<Feather aria-label={hint}/>:null}
+      {scroll&&<ScrollText className="council-dispatch" aria-label={hint}/>}
+      {done?<Stamp aria-label="Your sealed choice"/>:marked?<Feather aria-label={hint}/>:null}
      </span>
      <strong>{p.steamName}</strong>
      {p.playerId===owner&&<small>You</small>}
@@ -93,7 +98,14 @@ export function CouncilField({matches,owner,evidence,view,seal}:{matches:MatchRe
      <div className="council-free">{players.map(seat)}{m.aiOpponent&&<span>AI · {m.aiOpponent.difficulty}</span>}</div>}
    </article>;
   })}</div>
-  {recipient&&options(recipient.playerId).length>0&&<Declaration key={recipient.playerId} player={recipient} audience={view?.audience?.map(id=>names.get(id)??'Retainer').join(', ')}
+  {recipient&&record&&view&&entries(recipient.playerId,battle).length>0&&
+   <BattleOverlay title={'Council · '+recipient.steamName} onClose={()=>pick(undefined)}>
+    <CouncilRecord matches={matches} view={{...view,entries:entries(recipient.playerId,battle)}}
+     seal={c=>{pick(undefined);seal(c);}}/>
+    {!!options(recipient.playerId).length&&<div className="declaration-scroll">
+     <button className="council-seal" onClick={()=>showRecord(false)}>Make a declaration</button></div>}
+   </BattleOverlay>}
+  {recipient&&!record&&options(recipient.playerId).length>0&&<Declaration key={recipient.playerId} player={recipient} audience={view?.audience?.map(id=>names.get(id)??'Retainer').join(', ')}
    battle={'Main Battle '+(matches.findIndex(m=>m.matchId===battle)+1)}
    choices={options(recipient.playerId)} pending={!!view?.pending} seal={c=>{pick(undefined);seal(c);}} close={()=>pick(undefined)}/>}
  </>;

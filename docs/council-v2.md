@@ -48,4 +48,6 @@ Four independently corroborated +2 statements and eight ordinary +1 statements r
 5. For reconciliation check later substantial protection, then silence, helper-only answers and the affected person's own compatible interpretation. Require independently qualified H3 before testing weakening. Recheck the historical peak, unrelated direction and current bank. Compare standings, Gold, Verdict and private question limits before and after the isolated replay.
 6. Owner signs off each positive and nearest negative separately. Missing evidence leaves that method gated. No genuine hosted write or activation is part of this review.
 
-[Desktop](review/council-v2/v2-desktop.png) · [Mobile](review/council-v2/v2-mobile.png) · [Grievance](review/council-v2/v2-card.png) — synthetic views only.
+A small scroll on the recipient’s shield opens only that Battle’s attributed proceedings and any reply. It signals neither praise nor censure. The Verdict action shares the Event header. The crier introduces the warmups from the left.
+
+[Desktop](review/council-v2/v2-desktop.png) · [Proceedings detail](review/council-v2/v2-record.png) · [Mobile](review/council-v2/v2-mobile.png) · [Grievance](review/council-v2/v2-card.png) — synthetic views only.

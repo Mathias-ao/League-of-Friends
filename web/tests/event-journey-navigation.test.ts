@@ -112,6 +112,7 @@ test('contextual participation actions appear where the player is, without forci
   // Concluded: the Verdict is invited, not imposed.
   await ui.render(scheduled(ui.base,'concluded',{...registered,attendanceStatus:'CHECKED_IN'}));
   assert.equal(selected(),'Call to Arms');assert.equal(nextStep()?.textContent,'Witness the Imperial Verdict');
+  assert.ok(nextStep()?.closest('header.event-briefing-hero'));
   await act(async()=>nextStep()!.click());assert.equal(selected(),'Imperial Verdict');
  }finally{await ui.close();}
 });
