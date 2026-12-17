@@ -17,7 +17,8 @@ assert.equal(process.env.GCLOUD_PROJECT,projectId);
  const store=f.getFirestore(initializeApp({projectId},uid));
  f.connectFirestoreEmulator(store,'127.0.0.1',Number(process.env.FIRESTORE_EMULATOR_HOST.split(':')[1]),live?{mockUserToken:{sub:uid}}:{});
  if(live)assert.ok((await f.getDocFromServer(f.doc(store,'players/'+uid))).exists());
- if(uid==='admin')assert.ok((await f.getDocFromServer(f.doc(store,'players/owner'))).exists());
+ // Application administrators have no direct client read of another player's documents.
+ if(uid==='admin')await assert.rejects(f.getDocFromServer(f.doc(store,'players/owner')),{code:'permission-denied'});
  const ref=f.doc(store,'privateCouncil/test');
  for(const req of [()=>f.getDocFromServer(ref),()=>f.getDocsFromServer(f.collection(store,'privateCouncil')),()=>f.setDoc(ref,{author:uid}),()=>f.deleteDoc(ref)])await assert.rejects(req(),{code:'permission-denied'});
  await f.terminate(store);console.log(uid,'4 denied');

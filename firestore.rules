@@ -80,10 +80,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Rules combine with OR; keep Events on the narrower grant above.
+    // Everything else is server-only: no client read, including application administrators.
+    // Private Council proceedings and audiences (privateCouncil), Chronicle invitation slots,
+    // binding judgments and rare-moment reviews (under matches), private player state and
+    // approval records are reached only through authenticated callables. No website feature
+    // reads these paths directly; administrator tooling uses callables or the Admin SDK.
+    // Rules combine with OR, so a new private collection must never inherit an administrator read.
     match /{collectionName}/{document=**} {
-      allow read: if collectionName != 'privateCouncil' && collectionName != 'authLinks' && collectionName != 'events' && collectionName != 'battleReckonings' && collectionName != 'chronicleInscriptions' && isAdmin();
-      allow write: if false;
+      allow read, write: if false;
     }
   }
 }

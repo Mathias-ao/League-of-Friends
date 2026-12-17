@@ -107,7 +107,8 @@ for(const role of ['a','b','admin',null]){
 }
 assert.equal((await request('chronicleInscriptions/'+pid('a'),'a',{method:'DELETE'})).status,403);
 assert.equal((await db.collection('chronicleInscriptions').doc(pid('a')).get()).data().status,'COMPLETED','direct writes changed nothing');
-assert.equal((await request('players/'+pid('a'),'admin')).status,200,'positive control: the administrator can read other collections, so the 403 above is the new rule and not a blanket denial');
+assert.equal((await request('players/'+pid('admin'),'admin')).status,200,'positive control: the administrator is authenticated and keeps its own player read, so the 403 above is the rule and not a blanket denial');
+assert.equal((await request('players/'+pid('a'),'admin')).status,403,'administrators have no direct client read of another player');
 assert.equal((await request('players/'+pid('a'),'a')).status,200,'the owner keeps ordinary access to the player document');
 assert.equal((await request('players/'+pid('a'),'b')).status,403);
 console.log('first inscription emulator: ok');
