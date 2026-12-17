@@ -115,3 +115,50 @@ test('opposed banks, affected meaning, strict Treachery and historical peaks',()
   answer:'SOFTENED',qualifiedLaterDevelopment:true,at:[8,1,0,2,0]});
  assert.equal(h.run().get().stage,2);assert.equal(h.run().get().peak,3);
 });
+
+test('a later seal raises only the total, without moving an earned crossing or rewriting a correction',()=>{
+ const s=season(2);
+ s.conduct(0,'H2','a','b',.5);s.conduct(1,'H2','a','b',.5);
+ const before=s.run().get().transitions;
+ assert.deepEqual(before,[{kind:'UP',stage:1,at:[1,0,0,1,0]}]);
+ const seal=s.speak(1);seal.join='origin1';
+ const joined=s.run();
+ assert.deepEqual(joined.get().transitions,before);assert.equal(joined.get().upBank,.5);
+ assert.deepEqual(joined.audit.filter(x=>x.reason==='TRIAL_ALLOCATION').map(x=>[x.origin,x.allocated,x.at]),[
+  ['INDEPENDENT',.5,[0,0,0,1,0]],['INDEPENDENT',.5,[1,0,0,1,0]],['SPEECH',.5,[1,1,0,1,0]]]);
+ seal.validity='INVALID';
+ assert.deepEqual(s.run().get().transitions,before);assert.equal(s.run().get().upBank,0);
+ seal.validity='CURRENT';s.chapters[1].state='WITHDRAWN';
+ assert.deepEqual(s.run().get().transitions,[{kind:'UP',stage:1,at:seal.position}]);
+ assert.equal(s.run().get().upBank,.5);
+});
+
+test('changing opponents, multi-Game Battle, silence, opposing views and qualified same-direction overlap',()=>{
+ const s=season(20,8);
+ for(let i=0;i<20;i++){
+  if(i%2===0)continue;
+  const target='bcdefgh'[i%7];
+  s.speak(i,'Faithful Companion','a',target);s.speak(i,'Malice',target,'a');
+ }
+ assert.ok(s.run().projections.every(p=>p.stage<3&&p.reciprocityEvents===0));
+ const x=season(10,4);
+ x.chapters.push({...x.chapters[0],gameId:'second',order:{event:0,battle:0,game:1,key:'second'}});
+ x.conduct(0,'B1');x.speak(0,'Faithful Companion').join='origin0';
+ x.conduct(1,'R2','b','a');x.speak(1,'Worthy Adversary').join='origin1';
+ const h=x.run();
+ assert.equal(h.get('BOND').upBank,0);assert.equal(h.get('BOND').stage,1);
+ assert.equal(h.get('RIVALRY').upBank,.5);assert.equal(h.get('RIVALRY').reciprocityEvents,0);
+ assert.equal(h.get('RIVALRY','b').reciprocityEvents,1);
+ assert.equal(h.projections.some(p=>p.subject.system==='REPUTATION'),false);
+});
+test('higher context requires specific independent support and correct attribution',()=>{
+ const s=season(1),r=s.speak(0,'Broken Trust','a','b',true);
+ for(const [name,extra] of [['Malice',{method:'H1',distinctiveAggression:true,independentCruelty:'C1',ordinaryWarfareExcluded:true}],
+  ['Abandonment',{observedRefusal:true,excuseExcluded:true}]]){
+  const statement={...r,name},proof={...r.proof,...extra};
+  assert.ok(objectiveContext(statement,proof));
+  for(const field of Object.keys(extra))assert.equal(objectiveContext(statement,{...proof,[field]:null}),false);
+  for(const field of ['actor','target','eventId','battleId','currentRevision','incidentId'])
+   assert.equal(objectiveContext(statement,{...proof,[field]:null}),false);
+ }
+});

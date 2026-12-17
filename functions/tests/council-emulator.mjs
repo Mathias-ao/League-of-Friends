@@ -170,3 +170,31 @@ assert.deepEqual(evaluated.projections.map(p=>[p.subject.track,p.stage,p.upBank]
 await audience.update({status:'REVOKED'});
 await assert.rejects(call('other'));
 console.log('V2 speech emulator passed');
+
+// V2 late source, immutable first availability and revocation without exposing eligibility.
+withdraw=false;clock=Date.now();
+env.AOF_COUNCIL='speech-v2';
+const early=clock-13*day;
+await db.doc('players/p1').set({membershipStatus:'ACTIVE'});
+await db.doc('authLinks/p1').set({playerId:'p1'});
+await db.doc('events/e1').update({finalisedAt:Timestamp.fromMillis(early)});
+const lateAuthority=db.doc('privateCouncil/audience-e1');
+await lateAuthority.set({version:'COUNCIL_SPEECH_V2',eventId:'e1',status:'APPROVED',decisionRef:'isolated-test',
+ projectId:env.GCLOUD_PROJECT,namedSpeech:true,books:true,links:{p1:'p1',p2:'p2'},seasonId:'s1',endMs:early,
+ startsAt:Timestamp.fromMillis(early),expiresAt:Timestamp.fromMillis(early+30*day),
+ roster:digest([['b1',['p1','p2']]]),firstAvailable:{[digest(['p2','p1','b1','Worthy Adversary'])]:clock}});
+assert.deepEqual((await read()).choices,[]);
+await approval.update({status:'APPROVED',expiresAt:Timestamp.fromMillis(early+20*day)});
+const lateChoice=await read();
+assert.deepEqual(lateChoice.choices.map(c=>c.name),['Worthy Adversary']);
+assert.equal(lateChoice.choices[0].until,early+14*day);
+const lateSeal=pick(lateChoice,'Worthy Adversary');
+clock=early+14*day;
+await assert.rejects(read({seal:lateSeal}));
+clock--;
+assert.equal((await read({seal:lateSeal})).entries.length,1);
+assert.deepEqual((await read({})).entries,[]);
+await approval.update({status:'REVOKED'});
+assert.deepEqual((await read()).entries,[]);
+await assert.rejects(read({seal:lateSeal}));
+console.log('V2 conditional speech boundary passed');

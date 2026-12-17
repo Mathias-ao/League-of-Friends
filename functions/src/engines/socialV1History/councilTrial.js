@@ -41,7 +41,11 @@ export function admitSpeech(trial,claims,hash,key,encode,pend,audit){
   if(track==='RIVALRY'&&!claims.some(c=>c.row.battleId===battleId&&c.claim.ruleId==='R2'&&
     c.subject.fromPlayerId===recipient&&c.subject.toPlayerId===author&&(c.claim.incidentId===origin||c.claim.contributionKey===origin)))continue;
   const same=claims.filter(c=>!c.speech&&c.row.battleId===battleId&&key(c.subject)===subjectKey&&c.claim.effect==='STRENGTHEN');
-  const overlap=same.find(c=>c.claim.incidentId===origin||c.claim.contributionKey===origin);
+  const matched=same.filter(c=>c.claim.incidentId===origin||c.claim.contributionKey===origin);
+  const overlap=matched[0];
+  if(new Set(matched.map(c=>c.group)).size>1){
+   pend(subject,'AMBIGUOUS_SPEECH_JOIN');continue;
+  }
   if(!r.join&&same.length&&grievance){pend(subject,'UNRESOLVED_GRIEVANCE_OVERLAP',r.position);continue;}
   const enhanced=grievance&&r.join&&objectiveContext(r,r.proof);
   const units=grievance?(enhanced?2:1):track==='CHIVALRY'?1:.5;

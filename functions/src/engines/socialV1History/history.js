@@ -171,12 +171,22 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  }
  claims.push(...eventByBattle.values());
  if(councilTrial)admitSpeech(councilTrial,claims,hash,key,encode,pend,audit);
- const byGroup=new Map();for(const e of claims){const prev=byGroup.get(e.group);
+ // V2 testimony may raise an incident's total only from the moment of speech.
+ // Keep the accepted non-speech selector intact, including its independent actor proof.
+ const byGroup=new Map();for(const e of claims){
+ if(e.speech)continue;
+ const prev=byGroup.get(e.group);
  if(!prev){byGroup.set(e.group,{...e,reciprocityProof:e.own?e:null});continue;}
  const winner=e.units>prev.units||(e.units===prev.units&&cmp(e.at,prev.at)<0)?e:prev;
  const ownProof=[prev.reciprocityProof,e.own?e:null].filter(Boolean).sort((a,b)=>cmp(a.at,b.at))[0]??null;
  byGroup.set(e.group,{...winner,reciprocityProof:ownProof});}
  const movements=[...byGroup.values()];
+ if(councilTrial)for(const e of claims.filter(x=>x.speech)){
+  const earlier=byGroup.get(e.group);
+  if(!earlier){movements.push(e);continue;}
+  if(cmp(earlier.at,e.at)>=0){pend(e.subject,'SPEECH_OVERLAP_ORDER',e.at);continue;}
+  movements.push({...e,total:e.units,units:Math.max(0,e.units-earlier.units)});
+ }
  for(const row of treachery){const s={system:'RELATIONSHIP',track:'HOSTILITY',fromPlayerId:row.victimPlayerId,toPlayerId:row.responsiblePlayerId};
  const ch=source(row);if(!ch)continue;const at=position(ch,row.historicalPosition);if(!at){pend(s,'TREACHERY_ORDER_UNKNOWN',unknownAt(ch));continue;}
  const required=['effectiveMutualAlliance','unilateralRupture','orderedHostility','kingLoss','responsibility','associatedIncident','eligibleModeAndIdentity'];
@@ -220,7 +230,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  e.budgetKey=k;e.allocated=repeated?0:Math.max(0,Math.min(e.units,budget[e.claim.effect]-used,eventCap-inEvent));
  if(limit)e.allocated=limit(e,e.allocated);
  if(councilTrial)audit.push({claimId:e.claim.claimId,reason:'TRIAL_ALLOCATION',track:e.subject.track,
-  origin:e.speech?'SPEECH':'INDEPENDENT',units:e.units,allocated:e.allocated});
+  origin:e.speech?'SPEECH':'INDEPENDENT',at:e.at,total:e.total??e.units,units:e.units,allocated:e.allocated});
  spent.set(k,used+e.allocated);eventSpent.set(eventKey,inEvent+e.allocated);}
 // Own-episode movement and reciprocity are atomic, not an invented tie.
  // Otherwise, kind/lexical sorting never resolves consequential same-instant order.

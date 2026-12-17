@@ -54,8 +54,8 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
  const starts=new Map<string,number>();
  const add=(recipient:string,name:string,battleId:string,phrases:string[],available:number,source:unknown=null)=>{
   const closes=deadline(available,end);
-  if(!(end<=available&&available<=time&&time<closes))return;
-  const revision=digest([eventId,owner,recipient,name,battleId,available,a.roster,source]);
+  if(!Number.isSafeInteger(available)||!(end<=available&&available<=time&&time<closes))return;
+  const revision=digest([eventId,owner,recipient,name,battleId,available,a.roster,end,e.seasonId,source]);
   choices.push({recipient,name,battleId,phrases,revision,until:closes});
   sources.set(revision,source);starts.set(revision,available);
  };
@@ -64,7 +64,7 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
   for(const [name,phrases] of accounts){
    const slot=grievances.has(name)?'grievance':'honour';
    if(rows.some(r=>r.id===slotId(eventId,owner,slot))&&!seal)continue;
-   if(!conditional(name))add(recipient,name,b.id,phrases,end);
+   if(!conditional(name))add(recipient,name,b.id,phrases,a.firstNamedAt??end);
    else if(grantEnd){
     const source=options.find(o=>o.recipient===recipient&&o.name===name&&o.incident?.battleId===b.id);
     // First disclosure is attested independently of reads, retries and source revisions.
