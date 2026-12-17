@@ -1,38 +1,16 @@
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,Feather} from 'lucide-react';
+import {BookOpen,RefreshCw,Stamp} from 'lucide-react';
 import type {EventDetail,LeagueRepository,LeagueSnapshot,PlayerProfile} from '../domain/league';
-import {councilEnabled,type Choice,type CouncilView} from '../domain/council';
+import {visibleCouncil,universal,councilEnabled,type Choice,type CouncilView} from '../domain/council';
 import {privateChronicleInteractionsEnabled,hostedPrivateChronicleEnabled} from '../domain/privateChronicleInteractions';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import './CommandCouncil.css';
 
-const meanings:Record<string,string>={
- 'Honourable Conduct':'Their conduct earned my respect, whatever the outcome.',
- 'Worthy Adversary':'They gave me a worthy contest.',
- 'Faithful Companion':'Their help made a difference to me.',
- 'Undaunted Spirit':'They fought back against the odds.'
-};
+import {CouncilField} from './CouncilField';
+import type {SurvivalEvidence} from './TeamStandard';
 
-export function CouncilBallot({view,names,seal}:{view:CouncilView;names:Map<string,string>;seal:(choice:Choice)=>void}){
- const [recipient,choose]=useState(''),[draft,select]=useState<Choice>();
- if(view.state==='STALE')return <p>The record changed. Your former seal is set aside.</p>;
- if(view.state==='SEALED')return <p role="status">Sealed privately · {view.choices[0].name} for {names.get(view.choices[0].recipient)}</p>;
- return <>
-  <p>You may honour one fellow participant. Your seal is private and final.</p>
-  {view.pending&&<p role="status">Statistics are still arriving. Wait and refresh for more choices, or spend your only seal now.</p>}
-  <label>Honour <select value={recipient} onChange={e=>{choose(e.target.value);select(undefined);}}>
-    <option value="">Choose a player</option>
-    {[...new Set(view.choices.map(c=>c.recipient))].map(id=><option key={id} value={id}>{names.get(id)??id}</option>)}
-  </select></label>
-  <div className="honour-choices">{view.choices.filter(c=>c.recipient===recipient).map(c=>
-    <button type="button" key={c.revision} aria-pressed={draft===c} onClick={()=>select(c)}>
-      <strong>{c.name}</strong>{meanings[c.name]}</button>)}</div>
-  {draft&&<button type="button" onClick={()=>seal(draft)}><Feather size={16}/> Seal {draft.name} for {names.get(recipient)}</button>}
- </>;
-}
-
-export function CommandCouncil({repository,snapshot,authUid,data,preview,eligible}:{
- repository:LeagueRepository;snapshot:LeagueSnapshot;authUid?:string|null;data:EventDetail;preview:boolean;eligible:boolean;
+export function CommandCouncil({repository,snapshot,authUid,data,evidence,preview,eligible}:{
+ repository:LeagueRepository;snapshot:LeagueSnapshot;authUid?:string|null;data:EventDetail;preview:boolean;eligible:boolean;evidence?:SurvivalEvidence;
 }){
  const owner=data.viewer.playerId,eventId=data.event.eventId;
  const enabled=eligible&&!preview&&councilEnabled(import.meta.env)&&!!repository.myCouncil;
@@ -44,18 +22,47 @@ export function CommandCouncil({repository,snapshot,authUid,data,preview,eligibl
  const current=()=>!repository.currentAuthUid||repository.currentAuthUid()===authUid;
  const battles=data.matches.filter(m=>!m.replacementMatchId&&!['VOID','CANCELLED','SUPERSEDED','PROPOSED'].includes(m.status)).map(m=>m.matchId);
  const key=JSON.stringify(battles);
+
+ const opened=snapshot.revelation?.open===true;
+ const mains=(data.event.officialMatchIds??[]).flatMap(id=>data.matches.filter(m=>m.matchId===id&&m.scoringAct==='MAIN'&&battles.includes(id)));
+ const [checking,check]=useState(false);
  async function read(seal?:Choice){
-  const n=++token.current;fail(false);setView(undefined);
+  if(!enabled||!current())return;
+  const n=++token.current;
+  const valid=()=>n===token.current&&current()&&!document.hidden;
+  fail(false);setView(undefined);check(false);
   try{
-   const next=await repository.myCouncil!(eventId,seal);
-   if(next.owner!==owner||next.eventId!==eventId)throw Error();
-   if(n===token.current&&current())setView(next);
-  }catch{if(n===token.current)fail(true);}
+   const first=await repository.myCouncil!(eventId,seal);
+   if(!valid())return;
+   const basic=visibleCouncil(first,owner,eventId,opened);
+   setView(basic);
+   if(!seal&&basic.detailsAvailable&&(basic.state==='OPEN'||basic.state==='HELD')){
+    check(true);
+    const full=await repository.myCouncil!(eventId,undefined,true);
+    if(valid())setView(visibleCouncil(full,owner,eventId,opened));
+   }
+  }catch{if(valid())fail(true);}
+  finally{if(valid())check(false);}
  }
  useEffect(()=>{
-  if(enabled&&current())void read();
-  return ()=>{token.current++;};
- },[enabled,repository,key]);
+  if(!enabled)return;
+  const clear=()=>{token.current++;setView(undefined);setBook(undefined);setQuestions([]);check(false);};
+  const restore=()=>{if(document.hidden)clear();else{refresh(r=>r+1);void read();}};
+  const stop=repository.onAuthChange(()=>{if(!current())clear();});
+  document.addEventListener('visibilitychange',restore);
+  window.addEventListener('pagehide',clear);
+  window.addEventListener('pageshow',restore);
+  if(current()&&!document.hidden)void read();
+  return ()=>{token.current++;stop();document.removeEventListener('visibilitychange',restore);
+    window.removeEventListener('pagehide',clear);window.removeEventListener('pageshow',restore);};
+ },[enabled,repository,key,opened,owner,eventId,authUid]);
+ useEffect(()=>{
+  if(!view?.detailsAvailable)return;
+  const timeout=setTimeout(()=>{token.current++;setView(visibleCouncil(view,owner,eventId,false));check(false);
+    if(!document.hidden&&current())void read();},
+    Math.max(0,Math.min(120000,view.expiresAt!-Date.now())));
+  return ()=>clearTimeout(timeout);
+ },[view,owner,eventId]);
  useEffect(()=>{
   let live=true;
   if(book)return;
@@ -77,19 +84,38 @@ export function CommandCouncil({repository,snapshot,authUid,data,preview,eligibl
    setBook(profile);
   }catch{setError(true);}finally{setWaiting(false);}
  }
- const names=new Map(data.matches.flatMap(m=>m.participants.map(p=>[p.playerId,p.steamName] as const)));
+
+ const active=enabled&&current()?view:undefined;
+ const saved=active?.state==='SEALED'?active.choices[0]:undefined;
+ const name=mains.flatMap(m=>m.participants).find(p=>p.playerId===saved?.recipient)?.steamName;
  return <section className="command-council" aria-label="The Council">
-  <header><h3>The Council</h3>
-   <button type="button" disabled={waiting} onClick={()=>void open()}>
-    <BookOpen size={19}/> My Chronicle {questions.length>0&&<b>Question awaiting</b>}
-   </button></header>
+  <div className="council-hall">
+   <img alt="The Emperor convenes the Council beneath the imperial banner" src="/council-hall.png"/>
+   <div className="council-heading">
+    <h3>The Council</h3>
+    <button type="button" className="council-book" disabled={waiting} onClick={()=>void open()}
+      title={questions.length?'An Event question awaits your answer':'Open your personal Chronicle'}>
+      <BookOpen size={25}/><span>My Chronicle</span>{questions.length>0&&<b>Question awaiting</b>}
+    </button>
+   </div>
+  </div>
   {unknown&&<button type="button" onClick={()=>refresh(reload+1)}>Retry question check</button>}
   {error&&<p role="alert">Your Chronicle could not open. Try again.</p>}
   {book&&current()&&<PlayerChronicleBook repository={repository} snapshot={snapshot} authUid={authUid}
     initialPagePlayerId={owner} sourceProfile={book} invitationBattles={questions.length?questions:undefined} onClose={()=>setBook(undefined)}/>}
-  {enabled?<>{failed?<p role="alert">Council unavailable or changed. Refresh to check your seal.</p>:
-    view?<CouncilBallot view={view} names={names} seal={choice=>void read(choice)}/>:<p role="status">Consulting the record…</p>}
-    {(failed||view)&&<button type="button" onClick={()=>void read()}>Refresh Council</button>}</>:
-    <p>{eligible?'Declarations are closed.':'Declarations are reserved for participants after the Main Event.'}</p>}
+  <CouncilField matches={mains} owner={owner} evidence={evidence} view={active} seal={choice=>void read(choice)}/>
+  <div className="council-note">
+   <span role="status">{!eligible?'Declarations are reserved for Main Battle participants after results settle.':
+    !enabled?'Declarations are closed.':saved?<><Stamp size={16}/> Sealed privately · {saved.name} for {name}</>:
+    active?.state==='STALE'?'The record changed. Your former seal is set aside.':
+    active?.state==='HELD'?'Your private seal is held.':
+    active?.state==='OPEN'?'Choose a fellow participant’s shield to honour them.':
+    !failed?'Consulting the record…':''}
+    {active?.state==='OPEN'&&active.choices.some(c=>c.name!==universal)&&' A quill marks additional choices.'}
+    {checking?' Checking Battle records…':active?.pending?' Some records are pending. Refresh later for further choices.':''}
+   </span>
+   {failed&&<span role="alert">Unable to verify the full record. Refresh to check your seal.</span>}
+   {enabled&&(active||failed)&&<button type="button" title="Refresh Council" aria-label="Refresh Council" onClick={()=>void read()}><RefreshCw size={16}/></button>}
+  </div>
  </section>;
 }

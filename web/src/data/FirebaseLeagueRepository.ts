@@ -228,8 +228,8 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   completeFirstInscription(expectedRevision:number){
     return this.call<import('../domain/firstInscription').FirstInscriptionState>('completeMyFirstInscription',{expectedRevision});
   }
-  myCouncil(eventId:string,seal?:import('../domain/council').Choice){
-    return this.timed<import('../domain/council').CouncilView>('myCouncil',seal?{eventId,seal}:{eventId});
+  myCouncil(eventId:string,seal?:import('../domain/council').Choice,details?:boolean){
+    return this.timed<import('../domain/council').CouncilView>('myCouncil',seal?{eventId,seal}:details?{eventId,details:true}:{eventId});
   }
   myPrivateChronicle(){return this.call<PlayerChronicleResponse>('getMyPrivateChronicle');}
   myChronicleInvitations(){return this.call<import('../domain/privateChronicleInteractions').PrivateChronicleInvitations>('getMyChronicleInvitations',{});}

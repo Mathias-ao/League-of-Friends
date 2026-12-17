@@ -6,7 +6,12 @@ import {callableOptions} from '../config/runtime.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {projectSharedSocialSourceEvidence,type SourceQualifiedSocialDeed} from '../integration/socialEvidenceV1.js';
 import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
-import {collectPrivateGrades} from './getMySocialProgression.js';
+import {collectV1Sources} from './getMyCommonSocialHistory.js';
+import {isolatedStagingProject,EU_STAGING_PROJECT} from '../config/stagingProject.js';
+import {grandOpening} from '../domain/grandOpening.js';
+import {leagueStateDocumentId} from '../domain/collections.js';
+import {INT_B_LIMITS} from './getMyPersonalityHistory.js';
+import type {Transaction} from 'firebase-admin/firestore';
 
 const honours={RIVALRY:'Worthy Adversary',BOND:'Faithful Companion',GALLANTRY:'Undaunted Spirit'};
 type Battle={id:string;players:string[];result:string};
@@ -19,8 +24,8 @@ export function opportunities(eventId:string,owner:string,battles:Battle[],deeds
  for(const recipient of [...new Set(battles.flatMap(b=>b.players))].sort()){
   if(recipient===owner)continue;
   const basis=battles.filter(b=>b.players.includes(owner)||b.players.includes(recipient));
-  const choice=(name:string,incident:unknown)=>{
-   const revision=bindingDigest(['council-v1',eventId,owner,recipient,name,basis,incident]);
+  const choice=(name:string,incident:null|{battleId:string;gameId:string;claimId:string;claimRevision:string;contributionKey:string;authorityRevision:string})=>{
+   const revision=bindingDigest(['council-v2',eventId,owner,recipient,name,incident]);
    return {recipient,name,revision,incident};
   };
   choices.push(choice('Honourable Conduct',null));
@@ -28,6 +33,10 @@ export function opportunities(eventId:string,owner:string,battles:Battle[],deeds
    const qualifying=deeds.filter(d=>d.eventId===eventId&&d.actorPlayerId===recipient&&d.counterpartPlayerId===owner&&
     d.track===track&&d.decision==='SOURCE_ADMITTED'&&d.methodCoverage==='ADMITTED'&&d.gradeBandId==='ORDINARY'&&
     basis.some(b=>b.id===d.battleId&&b.players.includes(owner)&&b.players.includes(recipient)));
+   qualifying.sort((a,b)=>(a.historicalOrder?.leagueOrderKey??'').localeCompare(b.historicalOrder?.leagueOrderKey??'')||
+    (a.historicalOrder?.gameNumber??0)-(b.historicalOrder?.gameNumber??0)||
+    (a.originalPosition?.recordingAtMs??0)-(b.originalPosition?.recordingAtMs??0)||
+    a.contributionKey.localeCompare(b.contributionKey)||a.claimId.localeCompare(b.claimId));
    for(const deed of qualifying)choices.push(choice(name,{battleId:deed.battleId,gameId:deed.gameId,claimId:deed.claimId,
     claimRevision:deed.claimRevision,contributionKey:deed.contributionKey,authorityRevision:deed.authorityRevision}));
   }
@@ -53,50 +62,131 @@ export function councilState(options:ReturnType<typeof opportunities>,previous:S
   choices:visible.map(({recipient,name,revision})=>({recipient,name,revision}))};
 }
 
+
+const universal='Honourable Conduct';
+const validId=(id:unknown):id is string=>typeof id==='string'&&/^[-\w]{1,128}$/.test(id);
+type Actor={playerId:string;authUid:string};
+type Request={eventId:string;seal?:Seal;details?:true};
 export function councilRequest(env:NodeJS.ProcessEnv,data:any){
- if(!/^127\.0\.0\.1:\d+$/.test(env.FIREBASE_STORAGE_EMULATOR_HOST??'')||
-    env.AOF_COUNCIL!=='preview-v1'||env.FUNCTIONS_EMULATOR!=='true'||!env.GCLOUD_PROJECT?.startsWith('demo-')||
-    !/^(localhost|127\.0\.0\.1):\d+$/.test(env.FIRESTORE_EMULATOR_HOST??''))throw invalid();
- if(!data||typeof data.eventId!=='string'||!/^[-\w]{1,128}$/.test(data.eventId)||
-   !['eventId','eventId,seal'].includes(Object.keys(data).sort().join(','))||
+ const project=isolatedStagingProject(env);
+ const demo=project?.startsWith('demo-')&&env.AOF_COUNCIL==='preview-v1'&&
+  /^127\.0\.0\.1:\d+$/.test(env.FIREBASE_STORAGE_EMULATOR_HOST??'')&&
+  /^(localhost|127\.0\.0\.1):\d+$/.test(env.FIRESTORE_EMULATOR_HOST??'');
+ if(!demo&&!(project===EU_STAGING_PROJECT&&env.AOF_COUNCIL==='private-e2e-v1'))throw invalid();
+ if(!data||!validId(data.eventId)||!['eventId','eventId,seal','details,eventId'].includes(Object.keys(data).sort().join(','))||
+   ('details' in data&&data.details!==true)||
    ('seal' in data&&(!data.seal||Object.keys(data.seal).sort().join(',')!=='name,recipient,revision'||
      Object.values(data.seal).some(v=>typeof v!=='string'||!v||v.length>256))))throw invalid();
- return data as {eventId:string;seal?:Seal};
+ return data as Request;
+}
+
+// A separate expiring, Event-scoped approval is mandatory even after Grand Opening.
+// Never derive disclosure rights from a grade, the web build, or an administrator role.
+export function disclosureAllowed(doc:any,project:string,eventId:string,owner:string,opened:boolean,now=Date.now()){
+ return opened&&doc?.version==='COUNCIL_DISCLOSURE_V1'&&doc.status==='APPROVED'&&
+  doc.projectId===project&&doc.eventId===eventId&&Array.isArray(doc.readers)&&doc.readers.includes(owner)&&
+  typeof doc.decisionRef==='string'&&!!doc.decisionRef.trim()&&!/pending|placeholder|todo/i.test(doc.decisionRef)&&
+  doc.incomingR2B1G2===true&&typeof doc.socialPolicyRevision==='string'&&!!doc.socialPolicyRevision&&
+  doc.startsAt?.toMillis?.()<=now&&doc.expiresAt?.toMillis?.()>now;
+}
+
+async function roster(tx:Transaction,actor:Actor,eventId:string){
+ const [p,l,e]=await tx.getAll(db.doc('players/'+actor.playerId),db.doc('authLinks/'+actor.authUid),db.doc('events/'+eventId));
+ if(p.data()?.membershipStatus!=='ACTIVE'||l.data()?.playerId!==actor.playerId)throw invalid();
+ const event=e.data(),ids=event?.officialMatchIds;
+ if(!event||!['ACTIVE','PUBLISHED','COMPLETED'].includes(event.status)||!event.seasonId||
+    (event.status!=='COMPLETED'&&!(event.startsAt?.toMillis?.()<=Date.now()))||
+    !Array.isArray(ids)||!ids.length||ids.length>INT_B_LIMITS.maxMatches||!ids.every(validId)||
+    new Set(ids).size!==ids.length||(event.warmupMatchIds!=null&&!Array.isArray(event.warmupMatchIds)))throw invalid();
+ const rows=await tx.getAll(...ids.map(id=>db.doc('matches/'+id)));
+ const battles:Battle[]=[];
+ for(const row of rows){
+  const m=row.data();
+  if(!m||m.eventId!==eventId||m.seasonId!==event.seasonId||event.warmupMatchIds?.includes(row.id)||
+    m.scoringSnapshot?.rules?.act!=='MAIN'||m.replacementMatchId||!(await readCurrentBattleWinners(row,tx))?.length)throw invalid();
+  if(m.opponentKind==='AI')continue;
+  const players=m.participants.map((p:{playerId:string})=>p.playerId).sort();
+  if(!players.every(validId))throw invalid();
+  battles.push({id:row.id,players,result:bindingDigest(m.canonicalResult)});
+ }
+ if(!battles.some(b=>b.players.includes(actor.playerId)))throw invalid();
+ return battles;
+}
+
+type Sources=Awaited<ReturnType<typeof collectV1Sources>>;
+// The common binder applies the same opportunity checks for R2/B1/G2 as Living History.
+// G2 is a Reputation claim, so validate the actor's side only after explicit disclosure approval.
+export function incoming(owner:string,{bound,qualified}:Pick<Sources,'bound'|'qualified'>){
+ const shared=projectSharedSocialSourceEvidence(owner,bound);
+ const allowed=new Map<string,Set<string>>();
+ return shared.deeds.filter(d=>{
+  if(d.counterpartPlayerId!==owner||d.actorPlayerId===owner||!Object.hasOwn(honours,d.track))return false;
+  const subject=d.track==='GALLANTRY'?d.actorPlayerId:owner;
+  if(!allowed.has(subject))allowed.set(subject,new Set(qualified(subject).effects.map(r=>r.effect.claim.claimId)));
+  return allowed.get(subject)!.has(d.claimId);
+ });
+}
+
+async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.ProcessEnv){
+ const project=isolatedStagingProject(env,false);
+ if(!project||env.AOF_COUNCIL_DISCLOSURE!=='after-opening-v1')return null;
+ const [approval,league]=await tx.getAll(db.doc('privateCouncil/disclosure-'+eventId),db.doc('leagueState/'+leagueStateDocumentId));
+ const doc=approval.data();
+ return disclosureAllowed(doc,project,eventId,owner,grandOpening(league.data()?.personalityRevelation).open)?doc:null;
+}
+
+// Internal dependency injection for controlled source tests. Never an onCall parameter.
+export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessEnv,collect=collectV1Sources){
+ const {eventId,seal}=input,owner=actor.playerId;
+ const ref=db.doc('privateCouncil/'+bindingDigest([eventId,owner]));
+ const needsEvidence=input.details||seal&&seal.name!==universal;
+ const transact=async(tx:Transaction,sources?:Sources,expected?:string)=>{
+  const battles=await roster(tx,actor,eventId);
+  const grant=await permit(tx,eventId,owner,env);
+  const previous=(await tx.get(ref)).data() as Seal|undefined;
+  const base={eventId,owner,detailsAvailable:!!grant,...(grant?{expiresAt:grant.expiresAt.toMillis()}: {})};
+  if(sources){
+   if(!grant||grant.socialPolicyRevision!==sources.policy.revision||
+      bindingDigest([grant,battles])!==expected)throw invalid();
+   await sources.policy.revalidate(tx);
+  }
+  if(!sources&&needsEvidence&&grant&&expected===undefined){
+   return {collect:battles.map(b=>b.id),witness:bindingDigest([grant,battles])};
+  }
+  const pending=!!grant&&(!sources||sources.pendingSources.length>0||
+    sources.current.progressionExcludedBattles.length>0||!sources.bound.length);
+  const options=opportunities(eventId,owner,battles,sources?incoming(owner,sources):[]);
+  // Withhold both identity and validity of a conditional seal while the veil is closed.
+  if(previous&&previous.name!==universal&&!sources){
+   if(seal)throw invalid();
+   return {...base,state:'HELD',choices:[],pending};
+  }
+  const {write,...view}=councilState(options,previous,seal);
+  if(write)tx.create(ref,{...write,eventId,author:owner,visibility:'OWNER_ONLY',version:2,testOnly:true});
+  if(view.state==='STALE'&&pending&&previous?.name!==universal)return {...base,state:'HELD',choices:[],pending};
+  return {...base,...view,pending};
+ };
+ const first=await db.runTransaction(tx=>transact(tx));
+ if(!('collect' in first)||!first.collect)return first;
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),90000);
+ const check=()=>{if(controller.signal.aborted)throw invalid();};
+ try{
+  const sources=await collect({actor,db,env,request:{},
+   bucket:getStorage().bucket(env.REPLAY_BUCKET||EU_STAGING_PROJECT+'.appspot.com')},controller,Date.now(),check,first.collect);
+  check();
+  let result;
+  await sources.current.revalidate(async tx=>{check();result=await transact(tx,sources,first.witness);});
+  return result;
+ }catch{
+  if(seal)throw invalid();
+  // Re-authorize even the universal fallback. Never return worker errors or source identifiers.
+  return db.runTransaction(tx=>transact(tx,undefined,'fallback'));
+ }finally{clearTimeout(timer);controller.abort();}
 }
 
 export const myCouncil=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},async request=>{
- const env=process.env,{eventId,seal}=councilRequest(env,request.data);
- const actor=await requireLeaguePlayer(request),owner=actor.playerId;
- const {current,bound,pending}=await collectPrivateGrades({actor,db,env,request:{},
-  bucket:getStorage().bucket(env.REPLAY_BUCKET||env.GCLOUD_PROJECT+'.appspot.com')});
- const {deeds}=projectSharedSocialSourceEvidence(owner,bound.filter(b=>b.source.roster.some(p=>p.playerId===owner)));
- let response;
- // This transaction also rechecks membership, UID link, roster discovery and source revisions.
- await current.revalidate(async tx=>{
-  const event=(await tx.get(db.doc('events/'+eventId))).data();
-  if(!event||!['ACTIVE','PUBLISHED','COMPLETED'].includes(event.status)||!event.seasonId||
-     !Array.isArray(event.officialMatchIds)||!event.officialMatchIds.length||
-     new Set(event.officialMatchIds).size!==event.officialMatchIds.length||
-     (event.warmupMatchIds!=null&&!Array.isArray(event.warmupMatchIds)))throw invalid();
-  const matches=await tx.get(db.collection('matches').where('eventId','==',eventId));
-  const official=new Set(event.officialMatchIds);
-  const battles:Battle[]=[];
-  for(const row of matches.docs){
-   if(!official.delete(row.id))continue;
-   const m=row.data();
-   if(m.seasonId!==event.seasonId||event.warmupMatchIds?.includes(row.id)||
-      m.scoringSnapshot?.rules?.act!=='MAIN')throw invalid();
-   if(m.replacementMatchId||!(await readCurrentBattleWinners(row,tx))?.length)throw invalid();
-   if(m.opponentKind==='AI')continue;
-   battles.push({id:row.id,players:m.participants.map((p:{playerId:string})=>p.playerId).sort(),
-    result:bindingDigest(m.canonicalResult)});
-  }
-  if(official.size||!battles.some(b=>b.players.includes(owner)))throw invalid();
-  const ref=db.doc('privateCouncil/'+bindingDigest([eventId,owner]));
-  const previous=(await tx.get(ref)).data();
-  const {write,...view}=councilState(opportunities(eventId,owner,battles,deeds),previous,seal);
-  if(write)tx.create(ref,{...write,eventId,author:owner,visibility:'OWNER_ONLY',version:1,testOnly:true});
-  response={...view,eventId,owner,pending:pending.some(p=>battles.some(b=>b.id===p.battleId))};
- });
- return response;
+ const input=councilRequest(process.env,request.data);
+ const actor=await requireLeaguePlayer(request);
+ try{return await serveCouncil(actor,input,process.env);}catch{throw invalid();}
 });

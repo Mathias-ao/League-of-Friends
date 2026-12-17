@@ -30,6 +30,26 @@ export const COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES=INT_B_LIMITS.maxOwnGames;
  *  evaluation and the final source fence. */
 export const COMMON_SOCIAL_HISTORY_DERIVATION={concurrency:3,inFlightByteCap:24*1024*1024,deadlineMs:70_000};
 
+/** Server-only V1 source boundary. Council supplies only transaction-verified official IDs.
+ * Nothing returned here is a client response or a progression write. */
+export async function collectV1Sources(input:Input,controller:AbortController,started:number,check:()=>void,
+  officialBattleIds?:readonly string[]){
+    const policy=await loadEuTestSocialPolicyV1(input.db,input.env);check();
+    const current=await collectMyCurrentBattleHistory({...input,officialBattleIds,maxOwnGames:COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES,
+      includeScheduleOrder:true,includeLegacyEnrichment:true});check();
+    const {bound,pendingSources,context}=await deriveHostedSources({db:input.db,bucket:input.bucket,env:input.env,current,
+      concurrency:COMMON_SOCIAL_HISTORY_DERIVATION.concurrency,inFlightByteCap:COMMON_SOCIAL_HISTORY_DERIVATION.inFlightByteCap,
+      deadlineAtMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.deadlineMs,
+      policy,binder:policy.binder,derive:input.derive,signal:controller.signal,check});
+    // Only the existing fixed locked-team opposition and third-party-threat predicate qualifies;
+    // FFA, diplomacy and dynamic alignment stay withheld as OPPORTUNITY_UNVERIFIED.
+    const qualified=(owner:string)=>bindRecordingCompetition({owner,inputs:bound,calibration:policy.calibration,
+      opportunity:(b,subject,claim)=>{const known=context.get(b.source.authorityRevision);
+        return !!known&&fixedHostedOpportunity(b,known.loaded.statistics,subject,known.loaded.match.format,claim,known.witnesses);}});
+    check();
+    return {policy,current,bound,qualified,pendingSources};
+}
+
 export async function readMyCommonSocialHistory(input:Input){
   if(!input.request||typeof input.request!=='object'||Array.isArray(input.request)||Object.keys(input.request).length)
     throw new HttpsError('invalid-argument','Private history reads accept no owner, policy, source or cursor arguments.');
@@ -42,19 +62,8 @@ export async function readMyCommonSocialHistory(input:Input){
   const check=()=>{if(controller.signal.aborted)throw expired();};
   const owner=input.actor.playerId;
   const work=async()=>{
-    const policy=await loadEuTestSocialPolicyV1(input.db,input.env);check();
-    const current=await collectMyCurrentBattleHistory({...input,maxOwnGames:COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES,
-      includeScheduleOrder:true,includeLegacyEnrichment:true});check();
-    const {bound,pendingSources,context}=await deriveHostedSources({db:input.db,bucket:input.bucket,env:input.env,current,
-      concurrency:COMMON_SOCIAL_HISTORY_DERIVATION.concurrency,inFlightByteCap:COMMON_SOCIAL_HISTORY_DERIVATION.inFlightByteCap,
-      deadlineAtMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.deadlineMs,
-      policy,binder:policy.binder,derive:input.derive,signal:controller.signal,check});
-    // Only the existing fixed locked-team opposition and third-party-threat predicate qualifies;
-    // FFA, diplomacy and dynamic alignment stay withheld as OPPORTUNITY_UNVERIFIED.
-    const recording=bindRecordingCompetition({owner,inputs:bound,calibration:policy.calibration,
-      opportunity:(b,subject,claim)=>{const known=context.get(b.source.authorityRevision);
-        return !!known&&fixedHostedOpportunity(b,known.loaded.statistics,subject,known.loaded.match.format,claim,known.witnesses);}});
-    check();
+    const {policy,current,qualified,pendingSources}=await collectV1Sources(input,controller,started,check);
+    const recording=qualified(owner);check();
     const actual=battleOccurrenceEvidenceEnabled(input.env);
     let facts:QualifiedEventEvidence[]=[];
     // Event consent and testimony join the one transaction that fences the whole

@@ -302,9 +302,9 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
         {inactive&&!mains.length&&<p>No Main Battles.</p>}
       </section>}
       {tab==='scouts'&&snapshot.membership==='ACTIVE'&&snapshot.viewer?.playerId===data.viewer.playerId&&
-        <CommandCouncil key={JSON.stringify([event.id,data.viewer.playerId,props.authUid])}
-          repository={repository} snapshot={snapshot} authUid={props.authUid} data={data} preview={preview}
-          eligible={!suspended&&mainComplete&&mains.some(m=>current(m)&&mine(m)&&m.opponentKind!=='AI')}/>}
+        <CommandCouncil key={JSON.stringify([event.id,data.viewer.playerId,props.authUid,snapshot.revelation?.open,data.event.officialMatchIds,data.event.status,data.matches.map(m=>[m.matchId,m.status,m.replacementMatchId,m.officialWinningPlayerIds])])}
+          repository={repository} snapshot={snapshot} authUid={props.authUid} data={data} evidence={roundoff?.reckoning} preview={preview}
+          eligible={!suspended&&!verdictSealed&&data.event.officialMatchIds?.every(id=>mains.some(m=>m.matchId===id&&current(m)&&m.status==='COMPLETED'))===true&&mains.some(m=>data.event.officialMatchIds?.includes(m.matchId)&&mine(m)&&m.opponentKind!=='AI')}/>}
       {tab==='scouts'&&<section aria-label="Scouts’ Report">
         <h3>Scouts’ Report</h3>
         <div className="event-section-heading"><h3>Battles completed</h3>

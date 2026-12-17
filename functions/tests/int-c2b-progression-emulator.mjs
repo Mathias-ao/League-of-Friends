@@ -16,7 +16,8 @@ import {digest,bindingDigest} from '../lib/engines/nativeRecordingIntegration.js
 import {requireLeaguePlayer} from '../lib/auth/authorization.js';
 import {callVerifiedWorker} from '../lib/services/nativeRecordingValidation.js';
 import {readMyHostedSocialProgression,getMyHostedSocialProgression} from '../lib/queries/getMyHostedSocialProgression.js';
-import {readMyCommonSocialHistory} from '../lib/queries/getMyCommonSocialHistory.js';
+import {incoming,opportunities,councilState} from '../lib/queries/myCouncil.js';
+import {readMyCommonSocialHistory,collectV1Sources} from '../lib/queries/getMyCommonSocialHistory.js';
 import {HOSTED_POLICY_SHA256} from '../lib/integration/hostedSocialPolicy.js';
 import {projectControlledHostedHistory} from './support/hosted-social-projection-fixture.mjs';
 import {readControlledEuHostedHistory} from './support/eu-test-hosted-consumer-fixture.mjs';
@@ -81,6 +82,7 @@ assert.equal(methodCases.status,0,'Retained original method positive/controlled-
 const genuineMethodCases=JSON.parse(methodCases.stdout);assert.equal(genuineMethodCases.genuineRetainedCases,3);
 const hostedEnv=()=>({GCLOUD_PROJECT:'age-of-friends-staging-eu',GOOGLE_CLOUD_PROJECT:'age-of-friends-staging-eu',FUNCTION_REGION:'europe-west1',AOF_HOSTED_SOCIAL_PRIVATE:'v1a'});
 const projectedByOwner=new Map(),commonByOwner=new Map();
+let councilChecked=false;
 const read=async(id=owner)=>{
  const actor=await requireLeaguePlayer({auth:{uid:id}}),derived=new Map();
  const result=await readMySocialProgression({db,bucket,actor,request:{},env:process.env,derive:async payload=>{
@@ -115,6 +117,28 @@ const read=async(id=owner)=>{
  // approved evaluator) over the same genuine sources, controlled EU authority and worker transport.
  const {response:common,attestationsCurrent:commonCurrent}=await readControlledEuHostedHistory(collectedInput,derived,readMyCommonSocialHistory,
   {AOF_BATTLE_OCCURRENCE_V1:'source-v1'});
+ // Controlled V1 authorities, pre-existing genuine worker envelopes, private demo only.
+ // Exercise the same bounded collection and transaction fence. No official result is invented.
+ if(id===owner&&!councilChecked){
+  await readControlledEuHostedHistory(collectedInput,derived,async controlled=>{
+   const sources=await collectV1Sources(controlled,new AbortController(),Date.now(),()=>{},battleIds);
+   assert.equal(sources.current.coverage.currentSources,4);
+   assert.ok(sources.bound.some(b=>b.cards.some(c=>c.track==='HOSTILITY'&&c.decision==='SOURCE_ADMITTED')));
+   const names=new Set();
+   for(const b of sources.bound){
+    const players=b.source.roster.map(p=>p.playerId);
+    for(const recipient of players){
+     const deeds=incoming(recipient,{bound:[b],qualified:sources.qualified});
+     const opts=opportunities(eventId,recipient,[{id:b.source.battleId,players}],deeds);
+     for(const c of councilState(opts).choices)names.add(c.name);
+    }
+   }
+   assert.ok(names.has('Worthy Adversary'));
+   assert.ok(!names.has('Malice'));
+   await sources.current.revalidate(async tx=>sources.policy.revalidate(tx));
+   councilChecked=true;
+  });
+ }
  assert.equal(common.ownerPlayerId,id);assert.equal(common.publicationAllowed,false);
  assert.ok(common.rows.every(r=>r.otherPlayerId!==id&&(['GALLANTRY','CHIVALRY','CRUELTY'].includes(r.track)?r.direction===null:r.direction!==null)),
   'rows are relative to the owner and never mirror another Retainer');

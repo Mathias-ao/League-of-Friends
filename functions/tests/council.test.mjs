@@ -32,7 +32,7 @@ test('private seal is idempotent and bound to source revision, no re-vote after 
  assert.throws(()=>councilState(revised,undefined,seal));
  assert.throws(()=>councilState(revised,saved,revised[1]));
 });
-test('no hosted access, caller supplied identity, source, paths or effects',()=>{
+test('no implicit hosted access, caller supplied identity, source, paths or effects',()=>{
  const env={FIREBASE_STORAGE_EMULATOR_HOST:'127.0.0.1:9199',GCLOUD_PROJECT:'demo-test',FUNCTIONS_EMULATOR:'true',FIRESTORE_EMULATOR_HOST:'localhost:8080',AOF_COUNCIL:'preview-v1'};
  const input={eventId:'e'};
  assert.deepEqual(councilRequest(env,input),input);
@@ -52,4 +52,39 @@ test('late distinct evidence cannot displace the incident bound to a seal',()=>{
  assert.deepEqual(councilState(later,saved,seal).choices,[seal]);
  assert.equal(councilState(read(deed),saved).state,'STALE');
  assert.equal(councilState(read(deed,{...original,authorityRevision:'2'}),saved).state,'STALE');
+});
+
+import {incoming,disclosureAllowed} from '../lib/queries/myCouncil.js';
+import {bound,bind} from './support/recording-history-fixture.mjs';
+
+test('Council consumes only V1 admitted and opportunity-qualified incoming R2, B1 and G2',()=>{
+ for(const [options,track] of [[{},'RIVALRY'],[{protective:true},'BOND'],[{gallantry:true},'GALLANTRY'],[{hostility:true},'HOSTILITY']]){
+  const row=bound(1,options);
+  const select=(id,allow)=>incoming(id,{bound:[row],qualified:subject=>bind([row],()=>allow,subject)});
+  assert.deepEqual(select('p1',true),[]);
+  assert.deepEqual(select('p2',false),[]);
+  const actual=select('p2',true);
+  assert.equal(actual.some(d=>d.track===track),track!=='HOSTILITY');
+  assert.ok(actual.every(d=>['RIVALRY','BOND','GALLANTRY'].includes(d.track)&&d.actorPlayerId==='p1'));
+ }
+});
+test('unrelated results cannot invalidate the selected incident, earliest representative is deterministic',()=>{
+ const later={...deed,gameId:'late',historicalOrder:{gameNumber:2}};
+ const early={...deed,historicalOrder:{gameNumber:1}};
+ const a=councilState(read(later,early)).choices;
+ assert.deepEqual(a,councilState(read(early,later)).choices);
+ const previous=councilState(read(early),undefined,a[1]).write;
+ const newOptions=opportunities('e','a',[...battles,{id:'different',players:['b','c'],result:'v3'}],[early]);
+ assert.equal(councilState(newOptions,previous).state,'SEALED');
+});
+test('Council requires separate exact project opt-in and expiring disclosure after opening',()=>{
+ const project='age-of-friends-staging-eu',env={GCLOUD_PROJECT:project,FUNCTION_REGION:'europe-west1',AOF_COUNCIL:'private-e2e-v1'};
+ assert.deepEqual(councilRequest(env,{eventId:'e'}),{eventId:'e'});
+ for(const key of Object.keys(env))assert.throws(()=>councilRequest({...env,[key]:undefined},{eventId:'e'}));
+ assert.throws(()=>councilRequest(env,{eventId:'e',details:true,owner:'a'}));
+ const doc={version:'COUNCIL_DISCLOSURE_V1',status:'APPROVED',decisionRef:'test',projectId:project,eventId:'e',readers:['a'],
+  incomingR2B1G2:true,socialPolicyRevision:'v1',startsAt:{toMillis:()=>1},expiresAt:{toMillis:()=>4}};
+ const check=(patch={},opened=true,at=2)=>disclosureAllowed({...doc,...patch},project,'e','a',opened,at);
+ assert.ok(check());assert.ok(!check({},false));assert.ok(!check({},true,4));
+ for(const patch of [{eventId:'x'},{readers:['b']},{projectId:'prod'},{incomingR2B1G2:false},{status:'REVOKED'}])assert.ok(!check(patch));
 });
