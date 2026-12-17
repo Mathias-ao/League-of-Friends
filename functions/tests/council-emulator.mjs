@@ -115,3 +115,58 @@ assert.equal(closed.state,'HELD');assert.deepEqual(closed.choices,[]);
 assert.equal(closed.detailsAvailable,false);
 await assert.rejects(read({seal}));
 console.log('Council emulator passed');
+
+// Separate speech authority, two Battles and four linked members.
+import {bindingDigest as digest} from '../lib/engines/nativeRecordingIntegration.js';
+import {deadline} from '../lib/queries/councilSpeech.js';
+const day=86400000;
+for(const d of [6,13,15])assert.equal(deadline(d*day,0),Math.min(14,d+7)*day);
+process.env.AOF_COUNCIL='speech-v2';
+const end=Date.now()-day;
+await db.doc('players/author').update({membershipStatus:'ACTIVE'});
+await match.update({activeResultDisputeId:null,participants:['author','other'].map(playerId=>({playerId}))});
+await unlisted.update({activeResultDisputeId:null,participants:['third','outsider'].map(playerId=>({playerId})),
+ 'canonicalResult.winningPlayerIds':['third']});
+await event.update({officialMatchIds:['main','unlisted'],finalisedAt:Timestamp.fromMillis(end)});
+await assert.rejects(call('author'));
+const audience=db.doc('privateCouncil/audience-'+eventId);
+await audience.set({version:'COUNCIL_SPEECH_V2',eventId,status:'APPROVED',decisionRef:'isolated-test',projectId:process.env.GCLOUD_PROJECT,
+ namedSpeech:true,books:true,links:{author:'author',other:'other',third:'third',outsider:'outsider'},seasonId:'season',endMs:end,
+ startsAt:Timestamp.fromMillis(end),expiresAt:Timestamp.fromMillis(end+30*day),
+ roster:digest([['main',['author','other']],['unlisted',['outsider','third']]])});
+const speech=await call('author');
+assert.ok(speech.choices.length&&speech.choices.every(c=>c.recipient==='other'));
+const pick=(v,name)=>{const c=v.choices.find(x=>x.name===name);return {name,recipient:c.recipient,revision:c.revision,words:c.phrases[0]};};
+const claim=pick(speech,'Broken Trust');
+await assert.rejects(call('author',{...claim,recipient:'third'}));
+await assert.rejects(call('author',{...claim,words:'unreviewed'}));
+await assert.rejects(call('author',{...claim,author:'third'}));
+const race=await Promise.allSettled([call('author',claim),call('author',claim)]);
+assert.equal(race.filter(r=>r.status==='fulfilled').length,2);
+await assert.rejects(call('author',pick(speech,'Malice')));
+await call('author',pick(speech,'Faithful Companion'));
+const answer=pick(await call('other'),'Reply');
+await assert.rejects(call('third',answer));
+await assert.rejects(serveCouncil({playerId:'other',authUid:'other'},{eventId,seal:answer},process.env,undefined,()=>end+12*day));
+await call('other',answer);
+await call('other',answer);
+await assert.rejects(call('other',{...answer,words:'I understood our agreement differently.'}));
+assert.ok((await call('other')).choices.some(c=>c.name==='Malice'));
+const witnessed=await call('third');
+assert.equal(witnessed.entries.length,3);
+assert.ok(witnessed.entries.every(r=>!('incident' in r)&&!('revision' in r)&&!('result' in r)));
+await match.update({'canonicalResult.revision':3});
+assert.ok((await call('author')).entries.every(r=>r.corrected));
+assert.equal((await call('author')).choices.length,0);
+// Feed the exact persisted documents to the offline evaluator with a controlled
+// final roster and order. The reply never becomes a movement.
+const {evaluateHistory}=await import('../lib/engines/socialV1History/history.js');
+const {SOCIAL_EVENT_CALIBRATION:calibration}=await import('../lib/integration/socialEventCalibration.js');
+const statements=(await db.collection('privateCouncil').get()).docs.map(d=>d.data()).filter(r=>r.slot)
+ .map(r=>({...r,validity:'CURRENT',position:[1,1,1,r.at,0]}));
+const evaluated=evaluateHistory({calibration,councilTrial:{version:'COUNCIL_SENTIMENT_TRIAL_2',mode:'OFFLINE',complete:true,
+ statements,battles:[{battleId:'main',eventId,seasonId:'season',officialMain:true,end,humans:['author','other']}]}});
+assert.deepEqual(evaluated.projections.map(p=>[p.subject.track,p.stage,p.upBank]),[['BOND',0,.5],['HOSTILITY',1,0]]);
+await audience.update({status:'REVOKED'});
+await assert.rejects(call('other'));
+console.log('V2 speech emulator passed');

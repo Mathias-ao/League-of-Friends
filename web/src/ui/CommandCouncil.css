@@ -47,3 +47,17 @@
  .council-seat strong{font-size:.8rem}
  .council-field button.council-seat{flex-basis:44%}
 }
+
+.main-audits{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.scout-crier{display:flex;align-items:center;gap:12px;border-bottom:1px solid #80613d;background:radial-gradient(ellipse 180px 110px at 220px 70%,#64361755,transparent);margin:12px 0}
+.scout-crier img{width:clamp(84px,22vw,128px);mask-image:linear-gradient(black 74%,transparent);transform:scaleX(-1)}
+.event-details .scout-crier h3{margin:0;color:#edca89;font:600 clamp(17px,2.4vw,25px) Cinzel,Georgia,serif}
+.scout-crier small{display:block;color:#cca975;margin-top:8px;font-size:13px}
+.scout-crier:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#926832,transparent)}
+.council-record{margin:1rem;padding:1rem;border-block:1px solid #926832;overflow-wrap:anywhere}
+.council-record article+article{border-top:1px solid #926832;margin-top:1em;padding-top:1em}
+.council-record p{margin:.5em 0}
+.council-record summary{cursor:pointer;padding:.6em 0}
+.council-record button{display:block;margin:.4em 0;padding:.6em;color:inherit;background:#291a12;border:1px solid #926832}
+.council-record button[aria-pressed=true]{background:#733323}
+.council-record button:disabled{opacity:.5}

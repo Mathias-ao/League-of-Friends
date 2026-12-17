@@ -306,12 +306,16 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
           repository={repository} snapshot={snapshot} authUid={props.authUid} data={data} evidence={roundoff?.reckoning} preview={preview}
           eligible={!suspended&&!verdictSealed&&data.event.officialMatchIds?.every(id=>mains.some(m=>m.matchId===id&&current(m)&&m.status==='COMPLETED'))===true&&mains.some(m=>data.event.officialMatchIds?.includes(m.matchId)&&mine(m)&&m.opponentKind!=='AI')}/>}
       {tab==='scouts'&&<section aria-label="Scouts’ Report">
-        <h3>Scouts’ Report</h3>
-        <div className="event-section-heading"><h3>Battles completed</h3>
-          <span>{official.filter(m=>current(m)&&m.status==='COMPLETED').length} of {official.filter(current).length}</span></div>
+        <div className="main-audits">{mains.filter(m=>current(m)&&battleWinners(m).length).map((m,i)=>
+          <button key={m.matchId} className="text-button" onClick={()=>openMatch(m.matchId,true)}>
+           Main Battle {mains.length>1?i+1:''} · War Audit <ArrowRight size={15}/></button>)}</div>
+        {cards(mains.filter(m=>!current(m)||!battleWinners(m).length))}
+        <div className="scout-crier"><div><h3>Scouts’ Report</h3>
+         <small>{warmups.length?'Warmups · '+warmups.filter(m=>current(m)&&m.status==='COMPLETED').length+' of '+warmups.filter(current).length+' completed':'No warmups for this Event.'}</small>
+        </div><img src="/town-crier.png" alt="" loading="lazy"/></div>
         {admin&&data.finalisation?.blockers.filter(b=>!official.some(m=>m.matchId===b.matchId)).map((b,i)=><p className="event-alert" key={i}>{b.message}</p>)}
-        {official.some(m=>current(m)&&m.status!=='COMPLETED')&&<><h3>Battles Underway</h3>{cards(official.filter(m=>current(m)&&m.status!=='COMPLETED'))}</>}
-        {official.some(m=>!current(m)||m.status==='COMPLETED')&&<><h3>Dispatches from the Field</h3>{cards(official.filter(m=>!current(m)||m.status==='COMPLETED'))}</>}
+        {warmups.some(m=>current(m)&&m.status!=='COMPLETED')&&<><h3>Battles Underway</h3>{cards(warmups.filter(m=>current(m)&&m.status!=='COMPLETED'))}</>}
+        {warmups.some(m=>!current(m)||m.status==='COMPLETED')&&<>{cards(warmups.filter(m=>!current(m)||m.status==='COMPLETED'))}</>}
         <section className="scout-treasury">
           <h3>Treasury Rewards</h3>
           {roundoff?.viewerTreasury?<EventTreasury ready treasury={roundoff.viewerTreasury}/>:

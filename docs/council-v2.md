@@ -1,0 +1,51 @@
+# Council, Chronicle and Living History · 17 December V2 trial
+
+Based on [the owner direction in #394](https://github.com/Mathias-ao/League-of-Friends/blob/dbde5df2fd6c7b9518af8cc9f50203fa5f62e95c/docs/product/design/15-council-chronicle-living-history-integration.md) and [the #393 private baseline](command-post.md). This is a separate implementation increment over d8a5e91. Do not separately apply #392. No migration, hosted publication, opening, new live evaluator policy or score write. No change to Personality, War Room eligibility, Gold, results, Verdict, achievements or the recording worker.
+
+## Authority matrix
+
+| Behaviour | Decision | Implementation boundary |
+|---|---|---|
+| Shared official Main Battle, two independent optional seals, names and immutable testimony | Owner policy | New speech-v2 mode only. Existing private-e2e-v1 and preview-v1 stay separate. Prior confidential records are never copied. |
+| Seven days with fourteen-day outer bound | Owner policy | Server finalisation is first availability for personal speech. First eligible R2/G2 disclosure requires a separately attested stable time. Replies start at grievance seal. Exact end excluded. No late replay resets. |
+| Named proceedings, response and two Event leaves | Owner direction, privacy authorization outstanding | Every current linked Main participant must be authorized. One response per grievance. Fixed first-person phrases constrain abuse. No free text, proof upload or objective allegation. |
+| H1, B1, R2, CH1, C1 and G2 | Existing method contracts | Binder and private source disclosure preserved. No new actor facts from a speaker. |
+| Grievance +1 and unilateral III | Candidate | COUNCIL_SENTIMENT_TRIAL_2 offline only. Four distinct grievance Events plus eight earned units can substitute for III reciprocity. Ordinary IV still needs twenty cumulative and five qualifying conduct Events each way. |
+| Gratitude, recognition, competition | Candidate | +0.5 grateful author to helper, three lifetime per direction. First author to recipient per Season, one recognition Chivalry per recipient/Event and four career. Incoming R2 supports up to 0.5 same-incident Rivalry. Courage has no automatic effect. |
+| Minor, extraordinary and objective effects | Gated | No minor classifier. +2 total requires independent directed corroboration in a controlled trial. No automatic recipient Cruelty, reverse credit, B4 or Treachery. No new hosted source predicate. |
+| Reconciliation and exceptional conflicts | Gated | Simulation requires current affected-author interpretation and qualified later H3/B4. No automatic transition, new hosted prompt or change to question limits. Streaming and cross-Battle participation deferred. |
+
+## Publication and correction contract
+
+Use the existing callable only. Both AOF_COUNCIL and VITE_AOF_COUNCIL need speech-v2, with project and region fences inherited from #393. This document grants no authority to set them. Client reads of privateCouncil remain denied. A server-owned audience-{eventId} record must have COUNCIL_SPEECH_V2, APPROVED, decisionRef, projectId, eventId, seasonId, endMs, namedSpeech and books true, startsAt and expiresAt timestamps, roster digest over ordered Battle IDs and sorted human IDs, and links mapping every participant to their current verified UID. Limit 64 distinct participants per Event. Every read and seal rechecks the full roster, active memberships, links, canonical results and grant. A missing member or changed roster with old speech closes the projection pending explicit review. No forwarding to spectators, news, administrators or notifications. In a duel each participant necessarily identifies the other. The card names the whole audience before permanent confirmation.
+
+Base named words can be authorized independently of opening. Conditional speech also requires current #393 after-opening disclosure, V1 source revalidation and the reader's separate grant. The authority supplies immutable firstAvailable milliseconds keyed by digest of author, recipient, Battle and name. No first-read clock. Conditional transcripts are withheld when the source path cannot be verified. Treat grant and first-availability records as trusted control-plane inputs. No authority writer ships. Revocation denies the next request. Clients clear on account/visibility/Event change and refresh within 60 seconds or earlier expiry. Previously witnessed speech cannot be recalled.
+
+One create-only speech document per author, Event and category. A response uses the original grievance ID, never a new complaint slot. Only the exact original payload can retry. The signed Event, Battle, parties, time, words, decision reference, roster, result and selected source are server-bound. A canonical correction or separately reviewed corrections map keyed by speech ID annotates the historical record. Recording-only corrections require that independent annotation. No allegation is certified. The Event book renders the same words for the parties, plus attributed honour flags for the recipient and collective notice for two or more authors. There is no client book lookup by arbitrary identity. No per-page career scan. Books are accessible through the Event while authorized. A separate archival policy is needed for detached long-term access.
+
+## Rebuild and calibration
+
+The existing evaluateHistory accepts a private complete trial snapshot only. Require externally verified immutable speech documents, CURRENT/INVALID validity, official human rosters, server-resolved incident joins, and positions in the common historical order at actual speech/answer time. Invalidated facts are rebuilt from current sources. Uncertain matches or order pend. Never feed untrusted request fields to this interface. The live reader does not supply trial input. Do not mix per-track partial histories to apply opposing gates. Future ingestion requires an independently accepted complete chronological join and current source correction feed. Preserve legacy peaks and simultaneous III+ as read-only history until explicit migration approval. Rehearse on an isolated full copy, compare dated transitions and require owner disposition before any cutover.
+
+Author testimony has no actor witness. A repeated joined incident across Events is rejected. An unrecorded claim belongs to its original Battle and immutable slot. No client incident ID can be reposted. No detector can establish whether a speaker is retelling an old conversation. Independent B1/CH1 overlaps conservatively suppress duplicate recognition. H2 0.5 and a same-incident grievance 1 resolve to 1 in the affected direction. Correcting exceptional proof alone restores the ordinary 1. The existing Event budgets and counterbalancing apply. Bond and Hostility hold earned banks at II while opposed. Only a qualified fall below III with the affected player's later meaning releases a held promotion then. Strict Treachery against Bond III+ reserves its exceptional consumption and pends for explicit resolution. Never force a Bond loss. The rare selector can exclude already expressed experiences by direction and incident. Current hosted skill acknowledgment remains separate.
+
+Run node --test functions/tests/council-v2.test.mjs after building Functions. The controlled Firestore journey is functions/tests/council-emulator.mjs on an isolated demo only. All scenarios below are synthetic. Each ordinary series repeats the same pair. One Season spans ten Events.
+
+| Events | One-sided +1 each, stage and bank | Reciprocal grievance only | Mutual independent H1 +1 each | Gratitude only | Universal recognition each way |
+|---|---|---|---|---|---|
+| 10 | III + 2 | III each | III | 3 units, II | 1 each |
+| 20 | III + 12 | III each | IV | 3 units, II | 2 each |
+| 50 | III + 42 | III each | IV | 3 units, II | 4 each, I |
+
+Four independently corroborated +2 statements and eight ordinary +1 statements reach III on their fourth and eighth Events respectively. Zero reciprocal credits. Three authors in one Event yield one recognition unit. Silence yields no movements. Preserve the existing bank for testing. A 42-unit surplus may make later reconciliation unusually difficult. Compare an explicit future bank ceiling or a change-of-heart policy before authorizing numbers. Neither is assumed here.
+
+## Owner genuine-play checks before any objective acceptance
+
+1. Reuse an existing authorized original and alternate POV. Privately note the Battle, Game, order, author, other participant, directed acts, timing and plausible competing explanation. Compare original, second POV, replacement and withdrawal. Deduplicate identical incidents. Never publish raw files or identities.
+2. For Broken Trust pair independently evidenced prior commitment, awareness, feasible opportunity and deliberate reversal with an unrecorded voice promise and ordinary alliance change. Only the former may be reviewed as B4. Both can support personal words.
+3. For Abandonment contrast an observed refusal despite a binding commitment and sufficient opportunity against unseen requests, blocked routes, competing defense and mere absence. Require independently established awareness and exclude material excuses.
+4. For Malice compare independently attributed distinctive H1 aggression and qualified C1 context against ordinary raids, FFA focus and tactical pursuit. Record contradictions. Never infer intent or recipient Cruelty from complaints. Reject wrong actor, target, Battle, stale revision and mere damage.
+5. For reconciliation check later substantial protection, then silence, helper-only answers and the affected person's own compatible interpretation. Require independently qualified H3 before testing weakening. Recheck the historical peak, unrelated direction and current bank. Compare standings, Gold, Verdict and private question limits before and after the isolated replay.
+6. Owner signs off each positive and nearest negative separately. Missing evidence leaves that method gated. No genuine hosted write or activation is part of this review.
+
+[Desktop](review/council-v2/v2-desktop.png) · [Mobile](review/council-v2/v2-mobile.png) · [Grievance](review/council-v2/v2-card.png) — synthetic views only.

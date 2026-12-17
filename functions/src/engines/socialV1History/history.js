@@ -1,6 +1,7 @@
 /** Pure Social V1 historical allocator. Consumes SHARED_1 Claim records with server-authenticated chapter wrappers.
  * Synthetic policy values are injected; there are deliberately no numerical defaults or Firestore writes.
  */
+import {admitSpeech,trialGates} from './councilTrial.js';
 import {createHash} from 'node:crypto';
 export const VERSION='AOF_SOCIAL_V1_HISTORY_1';
 const TRACKS={REPUTATION:['GALLANTRY','CRUELTY','CHIVALRY'],RELATIONSHIP:['RIVALRY','HOSTILITY','BOND']};
@@ -52,6 +53,8 @@ function subjectState(subject){return {subject,stage:0,peak:0,upBank:0,downBank:
  careerUnits:subject.system==='REPUTATION'?0:null,
  currentStage:0,lastVerifiedHistoricalStage:0,pendingReasons:[]};}
 function canUp(s,t,credits){const level=s.stage+1;if(level>t.up.length)return false;if(s.subject.system==='REPUTATION'||level<3)return true;
+ if(credits.opposing?.(s.subject)?.stage>=3)return false;
+ if(level===3&&credits.unilateral?.(s.subject))return true;
  const minimum=t.reciprocity[level];return (credits.get(key(s.subject))?.size??0)>=minimum&&
  (credits.get(reverse(s.subject))?.size??0)>=minimum;}
 function cross(s,t,credits,at,ack,approved){
@@ -83,15 +86,17 @@ function recordReceipt(e,kind,requested,allocated,stage,revision,inputDigest,con
  reasonCodes:kind==='MOVEMENT'&&!allocated?['BUDGET_EXHAUSTED']:[]};
 }
 /** Evaluate the full current authoritative history. An approved policy requires a trusted external approval registry. */
-export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventContributions=[],treachery=[],acknowledgments=[],calibration,trustedApprovals=[]}={}){
+export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnesses=[],eventContributions=[],treachery=[],acknowledgments=[],calibration,trustedApprovals=[]}={}){
  const cfg=validateCalibration(calibration),active=select(chapters),publishable=trusted(cfg.policy,trustedApprovals);
  const approved=!!cfg.budgets.reputationEvent;
  ensure((!approved||!publishable)&&(!eventContributions.length||approved),'EVENT_CONTRIBUTIONS_PRIVATE_ONLY');
+ if(councilTrial)ensure(approved&&!publishable&&cfg.version==='AOF_LIVING_HISTORY_SOCIAL_CALIBRATION_V1','PRIVATE_TRIAL_ONLY');
  const unique=a=>[...new Map(a.map(v=>[encode(v),v])).values()].sort((a,b)=>encode(a).localeCompare(encode(b)));
- const inputDigest=hash({chapters:unique([...active.values()]),effects:unique(effects),actorWitnesses:unique(actorWitnesses),
+ const inputDigest=hash({...(councilTrial?{councilTrial:{...councilTrial,statements:unique(councilTrial.statements),battles:unique(councilTrial.battles)}}:{}),chapters:unique([...active.values()]),effects:unique(effects),actorWitnesses:unique(actorWitnesses),
  ...(eventContributions.length?{eventContributions:unique(eventContributions)}:{}),
  treachery:unique(treachery),acknowledgments:unique(acknowledgments),calibration});
  const revision=hash([VERSION,inputDigest]),states=new Map(),pending=new Map(),barriers=new Map(),verifiedPrefixes=new Set(),credits=new Map(),ack=new Set();
+ const limit=councilTrial?trialGates(states,key,credits):null;
  const receipts=[],audit=[],claims=[],extras=[],consumption=[];
  const state=s=>{const k=key(s);if(!states.has(k))states.set(k,subjectState(s));return states.get(k);};
  // Unknown Game-local order blocks only that Game and its dependent successors.
@@ -100,7 +105,15 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
  const pend=(s,reason,at=null)=>{const k=key(s);state(s);const p=pending.get(k)??new Set();p.add(reason);pending.set(k,p);
   const b=at??[-Infinity,-Infinity,-Infinity,-Infinity,-Infinity],old=barriers.get(k);
   if(!old||cmp(b,old)<0)barriers.set(k,b);};
- const blocked=(s,at)=>{const b=barriers.get(key(s));return !!b&&cmp(at,b)>=0;};
+ const blocked=(s,at)=>{
+  const b=barriers.get(key(s));
+  if(b&&cmp(at,b)>=0)return true;
+  if(councilTrial&&['BOND','HOSTILITY'].includes(s.track)){
+   const opposing=barriers.get(key({...s,track:s.track==='BOND'?'HOSTILITY':'BOND'}));
+   if(opposing&&cmp(at,opposing)>=0){pend(s,'OPPOSING_HISTORY_PENDING',at);return true;}
+  }
+  return false;
+ };
  const source=(row)=>{const c=active.get(gameKey(row));return c&&c.state==='READY'&&c.sourceAuthority===row.sourceAuthority&&
  c.battleId===row.battleId&&c.eventId===row.eventId?c:null;};
  const position=(c,p)=>c?.order&&[c.order.event,c.order.battle,c.order.game].every(Number.isSafeInteger)&&
@@ -123,6 +136,14 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
    pend({...s,fromPlayerId:s.toPlayerId,toPlayerId:s.fromPlayerId},'RECIPROCITY_ORDER_UNAVAILABLE',unknownAt(ch));
   continue;}
  const old=observed.get(c.claimId);if(old&&encode(old)!==encode(row))throw Error('CONFLICTING_CLAIM_ID');observed.set(c.claimId,row);
+ if(councilTrial&&['H3','B4'].includes(c.ruleId)){
+  const meaning=councilTrial.interpretations?.find(i=>i.incidentId===c.incidentId&&i.revision===c.claimRevision&&
+   i.battleId===row.battleId&&i.respondent===s.fromPlayerId&&i.counterpart===s.toPlayerId&&i.status==='CURRENT'&&
+   i.answer===(c.ruleId==='H3'?'SOFTENED':'RUPTURE')&&i.qualifiedLaterDevelopment===true);
+  if(!meaning){audit.push({claimId:c.claimId,reason:'NO_AFFECTED_INTERPRETATION'});continue;}
+  if(meaning.at?.length!==5||!meaning.at.every(Number.isSafeInteger)||cmp(meaning.at,at)<=0){pend(s,'ANSWER_ORDER_UNKNOWN',at);continue;}
+  at.splice(0,5,...meaning.at);
+ }
  const own=mayReciprocate&&c.reciprocity?.decision==='ELIGIBLE'&&
  c.reciprocity.independentActorRefs?.some(ref=>actorWitnesses.some(w=>w.qualification==='QUALIFIED'&&
  w.claimId===c.claimId&&w.incidentId===c.incidentId&&w.battleId===row.battleId&&
@@ -149,6 +170,7 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
   if(!past||move.units>past.units)eventByBattle.set(k,move);
  }
  claims.push(...eventByBattle.values());
+ if(councilTrial)admitSpeech(councilTrial,claims,hash,key,encode,pend,audit);
  const byGroup=new Map();for(const e of claims){const prev=byGroup.get(e.group);
  if(!prev){byGroup.set(e.group,{...e,reciprocityProof:e.own?e:null});continue;}
  const winner=e.units>prev.units||(e.units===prev.units&&cmp(e.at,prev.at)<0)?e:prev;
@@ -171,6 +193,8 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
   pend({...s,fromPlayerId:s.toPlayerId,toPlayerId:s.fromPlayerId},'ACK_ORDER_UNKNOWN',unknownAt(ch));continue;}
  if(row.qualification==='QUALIFIED'&&row.acknowledgedSuperiorPlayerId===row.toPlayerId&&row.explicitStructuredJudgmentRef?.kind==='JUDGMENT')
  extras.push({kind:'ACK',subject:s,row,ch,at});}
+ if(councilTrial)for(const e of claims.filter(x=>x.speech?.slot==='grievance'))
+  extras.push({...e,kind:'ANCHOR'});
  const seenCredits=new Set();for(const e of movements.flatMap(m=>m.reciprocityProof?[m.reciprocityProof]:[]).sort((a,b)=>cmp(a.at,b.at))){
  const recipKey=encode([e.ch.eventId,pair(e.subject),e.subject.track,e.subject.fromPlayerId,e.subject.toPlayerId]);
  if(seenCredits.has(recipKey))continue;seenCredits.add(recipKey);
@@ -185,7 +209,7 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
  const n=Math.max(0,Math.min(cap-used,cfg.treachery.consumptionUnits));spent.set(k,used+n);
  consumption.push({incidentId:x.row.incidentId,budgetKey:k,requestedUnits:cfg.treachery.consumptionUnits,
  allocatedUnits:n,unappliedUnits:cfg.treachery.consumptionUnits-n});}
- for(const e of movements.sort((a,b)=>cmp(a.at,b.at))){const k=budgetKey(e),budget=e.subject.system==='REPUTATION'
+ for(const e of movements.sort((a,b)=>cmp(a.at,b.at)||(councilTrial?encode(a).localeCompare(encode(b)):0))){const k=budgetKey(e),budget=e.subject.system==='REPUTATION'
  ?cfg.budgets.reputationBattle[e.subject.track]:cfg.budgets.relationshipEvent[e.subject.track];
  const used=spent.get(k)??0;
  const eventKey=encode([e.row.eventId,key(e.subject)]);
@@ -194,11 +218,19 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
  const repeated=e.contest&&voluntaryContests.has(e.contest);
  if(e.contest)voluntaryContests.add(e.contest);
  e.budgetKey=k;e.allocated=repeated?0:Math.max(0,Math.min(e.units,budget[e.claim.effect]-used,eventCap-inEvent));
+ if(limit)e.allocated=limit(e,e.allocated);
+ if(councilTrial)audit.push({claimId:e.claim.claimId,reason:'TRIAL_ALLOCATION',track:e.subject.track,
+  origin:e.speech?'SPEECH':'INDEPENDENT',units:e.units,allocated:e.allocated});
  spent.set(k,used+e.allocated);eventSpent.set(eventKey,inEvent+e.allocated);}
 // Own-episode movement and reciprocity are atomic, not an invented tie.
  // Otherwise, kind/lexical sorting never resolves consequential same-instant order.
  const timelineItems=[...movements,...extras];
  function dependent(a,b){
+  if(a.speech&&b.speech&&a.subject.track==='CHIVALRY'&&b.subject.track==='CHIVALRY'&&a.row.eventId===b.row.eventId)return false;
+  if(a.kind==='ANCHOR'||b.kind==='ANCHOR')return false;
+  if(councilTrial&&credits.opposing&&a.subject.fromPlayerId&&a.subject.fromPlayerId===b.subject.fromPlayerId&&
+     a.subject.toPlayerId===b.subject.toPlayerId&&a.subject.track!==b.subject.track&&
+     [a.subject.track,b.subject.track].every(t=>['BOND','HOSTILITY'].includes(t)))return true;
   if(a.kind==='RECIP'&&b.kind==='MOVE'&&a.claim.claimId===b.claim.claimId)return false;
   if(b.kind==='RECIP'&&a.kind==='MOVE'&&a.claim.claimId===b.claim.claimId)return false;
   if(key(a.subject)===key(b.subject))return true;
@@ -213,22 +245,31 @@ export function evaluateHistory({chapters=[],effects=[],actorWitnesses=[],eventC
    pend(b.subject,'AMBIGUOUS_SAME_MOMENT',b.at);
   }
  }
- const rank={RECIP:0,MOVE:1,TREACHERY:2,ACK:3};const timeline=timelineItems
+ const rank={ANCHOR:-1,RECIP:0,MOVE:1,TREACHERY:2,ACK:3};const timeline=timelineItems
  .sort((a,b)=>cmp(a.at,b.at)||rank[a.kind]-rank[b.kind]||encode(a).localeCompare(encode(b)));
  for(const e of timeline){const s=state(e.subject);if(blocked(e.subject,e.at))continue;
  verifiedPrefixes.add(key(e.subject));
  const t=cfg.stages[e.subject.system][e.subject.track];
- if(e.kind==='RECIP'){
+ if(e.kind==='ANCHOR'){
+  credits.anchor(e);cross(s,t,credits,e.at,ack,approved);
+ }else if(e.kind==='RECIP'){
  const k=key(e.subject),set=credits.get(k)??new Set();set.add(e.row.eventId);credits.set(k,set);
  if(publishable)receipts.push(recordReceipt(e,'RECIPROCITY',null,null,null,revision,inputDigest,cfg,null,e.recipKey));
  for(const dir of [k,reverse(e.subject)]){const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP[other.subject.track],credits,e.at,ack,approved);}
  }else if(e.kind==='MOVE'){
  if(e.allocated)movement(s,e.allocated,e.claim.effect,t,credits,e.at,ack,approved);
+ if(councilTrial&&e.claim.effect==='WEAKEN'&&s.stage<3){
+  const other=credits.opposing(e.subject);
+  if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP[other.subject.track],credits,e.at,ack,approved);
+ }
  if(publishable)receipts.push(recordReceipt(e,'MOVEMENT',e.units,e.allocated,s.stage,revision,inputDigest,cfg,e.budgetKey));
  }else if(e.kind==='ACK'){
  ack.add(pair(e.subject));for(const dir of [key(e.subject),reverse(e.subject)]){
  const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP.RIVALRY,credits,e.at,ack,approved);}
  }else if(e.kind==='TREACHERY'){
+ if(councilTrial&&credits.opposing(s.subject)?.stage>=3){
+  pend(e.subject,'STRICT_TREACHERY_AWAITING_BOND_RESOLUTION',e.at);continue;
+ }
  const after=s.stage<3?3:Math.min(cfg.treachery.maximumStage,s.stage+1);
  if(after>s.stage&&s.downBank>0){
   // Earlier qualified cooling cannot be silently erased or carried into the

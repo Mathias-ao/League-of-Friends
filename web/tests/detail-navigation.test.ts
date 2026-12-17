@@ -364,7 +364,7 @@ test('actual App Event-origin Battle does not restore a dialog after account rep
  }finally{await ui.close();}
 });
 
-for(const trigger of ['.dispatch .event-pairing','.medal-action'])test(trigger+' opens the War Audit directly and returns to its originating tab',async()=>{
+for(const trigger of ['.main-audits button','.medal-action'])test(trigger+' opens the War Audit directly and returns to its originating tab',async()=>{
  const ui=await navigationFixture({summaryStatus:'READY'});try{
   const match={...ui.match.match,eventId:ui.eventId,scoringAct:'MAIN',status:'COMPLETED',officialWinningPlayerIds:[ui.match.match.participants[0].playerId]};
   const event=started({...ui.event,matches:[match]});

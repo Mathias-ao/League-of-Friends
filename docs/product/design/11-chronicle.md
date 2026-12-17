@@ -488,3 +488,7 @@ Implementation planning may stage work around reliable book/canonical context, s
 A Retainer first describes who they believe themselves to be. Their Battles establish what they actually do. The Chronicle remembers their encounters, determined resistance, fellowship, reversals, earned recognition and rare betrayals, using attributed personal interpretation where it genuinely matters. Team Battles belong to one coherent Event while retaining independent histories. The majority of Battles write their own history without asking anything. When the veil is lifted, authorized accumulated history can become tangible in the War Room.
 
 The Living Chronicle is the historical connective tissue of AoF, not a second authority over its systems. Its strength is a credible human story drawn from genuine play, precise evidence and rare meaningful testimony.
+
+## Council V2 · 17 December 2026 amendment
+
+Named allegations and replies are attributed in both private Event books. Preserve personal words on correction. Never ask again for the same expressed grievance. Reserve questions for independently supported later changes. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.

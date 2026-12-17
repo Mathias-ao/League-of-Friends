@@ -6,6 +6,7 @@ import {privateChronicleInteractionsEnabled,hostedPrivateChronicleEnabled} from 
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import './CommandCouncil.css';
 
+import {CouncilRecord} from './CouncilRecord';
 import {CouncilField} from './CouncilField';
 import type {SurvivalEvidence} from './TeamStandard';
 
@@ -36,6 +37,7 @@ export function CommandCouncil({repository,snapshot,authUid,data,evidence,previe
    if(!valid())return;
    const basic=visibleCouncil(first,owner,eventId,opened);
    setView(basic);
+   if(seal&&basic.audience){void read();return;}
    if(!seal&&basic.detailsAvailable&&(basic.state==='OPEN'||basic.state==='HELD')){
     check(true);
     const full=await repository.myCouncil!(eventId,undefined,true);
@@ -57,10 +59,10 @@ export function CommandCouncil({repository,snapshot,authUid,data,evidence,previe
     window.removeEventListener('pagehide',clear);window.removeEventListener('pageshow',restore);};
  },[enabled,repository,key,opened,owner,eventId,authUid]);
  useEffect(()=>{
-  if(!view?.detailsAvailable)return;
-  const timeout=setTimeout(()=>{token.current++;setView(visibleCouncil(view,owner,eventId,false));check(false);
+  if(!view?.detailsAvailable&&!view?.audience)return;
+  const timeout=setTimeout(()=>{token.current++;setView(undefined);check(false);
     if(!document.hidden&&current())void read();},
-    Math.max(0,Math.min(120000,view.expiresAt!-Date.now())));
+    Math.max(0,Math.min(120000,view.expiresAt!-Date.now(),...view.choices.map(c=>(c.until??Infinity)-Date.now()))));
   return ()=>clearTimeout(timeout);
  },[view,owner,eventId]);
  useEffect(()=>{
@@ -102,16 +104,17 @@ export function CommandCouncil({repository,snapshot,authUid,data,evidence,previe
   {unknown&&<button type="button" onClick={()=>refresh(reload+1)}>Retry question check</button>}
   {error&&<p role="alert">Your Chronicle could not open. Try again.</p>}
   {book&&current()&&<PlayerChronicleBook repository={repository} snapshot={snapshot} authUid={authUid}
-    initialPagePlayerId={owner} sourceProfile={book} invitationBattles={questions.length?questions:undefined} onClose={()=>setBook(undefined)}/>}
+    councilLeaf={active?.audience&&<CouncilRecord view={active} matches={mains}/>} initialPagePlayerId={owner} sourceProfile={book} invitationBattles={questions.length?questions:undefined} onClose={()=>setBook(undefined)}/>}
   <CouncilField matches={mains} owner={owner} evidence={evidence} view={active} seal={choice=>void read(choice)}/>
+  {active?.audience&&<CouncilRecord view={active} matches={mains} seal={choice=>void read(choice)}/>}
   <div className="council-note">
    <span role="status">{!eligible?'Declarations are reserved for Main Battle participants after results settle.':
-    !enabled?'Declarations are closed.':saved?<><Stamp size={16}/> Sealed privately · {saved.name} for {name}</>:
+    !enabled?'Declarations are closed.':active?.audience?(active.choices.some(c=>c.name!=='Reply')?'Choose a shield to speak before the Council.':'The proceedings are recorded.'):saved?<><Stamp size={16}/> Sealed privately · {saved.name} for {name}</>:
     active?.state==='STALE'?'The record changed. Your former seal is set aside.':
     active?.state==='HELD'?'Your private seal is held.':
     active?.state==='OPEN'?'Choose a fellow participant’s shield to honour them.':
     !failed?'Consulting the record…':''}
-    {active?.state==='OPEN'&&active.choices.some(c=>c.name!==universal)&&' A quill marks additional choices.'}
+    {active?.state==='OPEN'&&active.choices.some(c=>active.audience?['Worthy Adversary','Undaunted Spirit'].includes(c.name):c.name!==universal)&&' A quill marks additional choices.'}
     {checking?' Checking Battle records…':active?.pending?' Some records are pending. Refresh later for further choices.':''}
    </span>
    {failed&&<span role="alert">Unable to verify the full record. Refresh to check your seal.</span>}

@@ -873,3 +873,7 @@ The system rewards genuine history, not competitive superiority, artificial grin
 **Product design complete. Ready for coordinated implementation planning after consolidation with the remaining Living History specifications.**
 
 This specification does not authorize implementation, repository changes beyond its documentation placement, deployment, runtime activation or changes to hosted data.
+
+## Council V2 · 17 December 2026 amendment
+
+Trial recognition Chivalry has its own four-unit lifetime limit within existing caps. Allegations confer no recipient Reputation. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.

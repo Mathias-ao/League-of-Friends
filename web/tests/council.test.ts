@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import React,{act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {JSDOM} from 'jsdom';
+import {CouncilRecord} from '../src/ui/CouncilRecord';
+import {renderToStaticMarkup} from 'react-dom/server';
 import {CouncilField} from '../src/ui/CouncilField';
 import {visibleCouncil,councilEnabled,type CouncilView} from '../src/domain/council';
 import type {MatchRecord} from '../src/domain/league';
@@ -49,5 +51,18 @@ test('select a shield, choose and confirm once. Teams, FFA and unavailable state
   assert.equal(document.querySelectorAll('.council-seat:enabled').length,0);
   await render({...view,state:'STALE',choices:[]},{...m,format:'FFA'});
   assert.equal(document.querySelectorAll('.team-standard,.council-seat:enabled,.council-arms>svg').length,0);
+  const v={...view,audience:['a','b'],choices:[{name:'Broken Trust',revision:'r',recipient:'b',phrases:['I counted on support.'],battleId:'m',until:99}]};
+  await render(v);await click('.council-seat:enabled');await click('fieldset button');
+  assert.ok(document.querySelector('.council-seal:disabled'));
+  await click('fieldset:last-of-type button');await click('.council-seal');
+  assert.deepEqual(sealed[1],{name:'Broken Trust',recipient:'b',revision:'r',words:'I counted on support.'});
+  assert.throws(()=>visibleCouncil(v,'a','e',true,100));
+  const entry={author:'a',recipient:'b',name:'Broken Trust',words:'I counted on support.',battleId:'m',slot:'grievance' as const,at:1,corrected:true};
+  const entries=[entry,{...entry,author:'b',recipient:'a',slot:'reply' as const,name:'Reply',words:'I understood differently.'}];
+  for(const owner of ['a','b','c']){
+   const html=renderToStaticMarkup(React.createElement(CouncilRecord,{view:{...v,owner,entries},matches:[m]}));
+   if(owner==='c')assert.equal(html,'');
+   else {assert.match(html,/I counted on support/);assert.match(html,/I understood differently/);assert.match(html,/record corrected/);}
+  }
  }finally{await act(async()=>root.unmount());dom.window.close();}
 });

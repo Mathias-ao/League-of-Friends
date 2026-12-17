@@ -222,3 +222,7 @@ Other technical preparation conventions (not new policy): separate stable incide
 ## 8. Consumption and handover
 
 Use [normalized cases](01-acceptance.md) and [JSON fixtures](01-fixtures.json) at pure source-qualified boundary; adapt only missing regressions to existing tests, not duplicate accepted tests. Use authentic recordings for source predicates and selected integrated chain, separate from synthetic fixtures. Sequence: accepted evaluator/Event regression → #309 independent acceptance → protection → economic pressure/vulnerability/distinctive antagonism → qualified reconciliation and exceptions → Chronicle/War Room projections and owner E2E. Organiser may adjust sequencing. No separate scorer, new questionnaire, runtime deployment or hosted writes. This package was prepared from approved design and targeted repository reads, not execution of repository tests.
+
+## Council V2 · 17 December 2026 amendment
+
+Test ordinary +1 versus corroborated +2 total, no grievance reciprocity, opposing banks and correction. Baseline reciprocity remains binding outside the isolated trial. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.

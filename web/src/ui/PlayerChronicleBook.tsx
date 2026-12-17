@@ -23,6 +23,7 @@ import type {
 import {canBrowseLeague,formatName} from '../domain/league';
 
 interface PlayerChronicleBookProps {
+  councilLeaf?:React.ReactNode;
   invitationBattles?:string[];
   repository:LeagueRepository;
   snapshot:LeagueSnapshot;
@@ -172,7 +173,7 @@ function RelationshipPage({owner,counterpart,page,official,snapshot,partial,fres
   </section>;
 }
 
-export function PlayerChronicleBook({invitationBattles,repository,snapshot,sourceProfile,initialPagePlayerId,onClose,authUid}:PlayerChronicleBookProps){
+export function PlayerChronicleBook({councilLeaf,invitationBattles,repository,snapshot,sourceProfile,initialPagePlayerId,onClose,authUid}:PlayerChronicleBookProps){
   const dialogRef=useRef<HTMLDialogElement>(null);
   const ownerId=snapshot.viewer?.playerId??'';
   const access=useRef({snapshot,authUid});
@@ -340,7 +341,7 @@ export function PlayerChronicleBook({invitationBattles,repository,snapshot,sourc
             ?<><PersonalLeaf key={ownerId} repository={repository} profile={ownerProfile} freshAwards={freshAwardIds} inscription={inscriptionLeaf} remembrance={remembrance} season={snapshot.season}
               recognition={mayRead()&&<RecognitionShelf key={authUid} repository={{
                 myHighDistinctions:ownerRead(repository.myHighDistinctions),myUnbroken:ownerRead(repository.myUnbroken),
-              }}/>}/>{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions invitationBattles={invitationBattles} repository={repository} ownerId={ownerId}
+              }}/>}/>{mayRead()&&councilLeaf}{privateProgressionEnabled(import.meta.env)&&<PrivateProgression repository={repository} ownerId={ownerId}/>}{livingHistoryEnabled(import.meta.env)?<PlayerLivingHistory repository={repository} ownerId={ownerId}/>:privateHistoryEnabled(import.meta.env)&&<PrivatePersonalityHistory repository={repository} ownerId={ownerId}/>}{privateChronicleInteractionsEnabled(import.meta.env)&&<PrivateChronicleInteractions invitationBattles={invitationBattles} repository={repository} ownerId={ownerId}
               hosted={hostedPrivateChronicleEnabled(import.meta.env)}
               counterpartNames={Object.fromEntries(players.map(p=>[p.playerId,p.steamName]))}/>}{(gameplayCandidatesEnabled(import.meta.env)||gameplayPreviewEnabled(import.meta.env))&&<PrivateGameplayPreview repository={repository} sourceCandidates={gameplayCandidatesEnabled(import.meta.env)} ownerId={ownerId}/>}</>
             :<RelationshipPage owner={ownerProfile.player} counterpart={selectedPlayer} page={page} official={official} snapshot={snapshot} partial={chronicleRead?.status==='PARTIAL'} freshEntryIds={freshEntryIds}/>)

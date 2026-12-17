@@ -1,3 +1,4 @@
+import {proceedings} from './councilSpeech.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
@@ -15,7 +16,7 @@ import type {Transaction} from 'firebase-admin/firestore';
 
 const honours={RIVALRY:'Worthy Adversary',BOND:'Faithful Companion',GALLANTRY:'Undaunted Spirit'};
 type Battle={id:string;players:string[];result:string};
-type Seal={recipient:string;name:string;revision:string};
+type Seal={words?:string;recipient:string;name:string;revision:string};
 const invalid=()=>new HttpsError('failed-precondition','The Council has changed. Refresh before sealing.');
 
 export function opportunities(eventId:string,owner:string,battles:Battle[],deeds:readonly SourceQualifiedSocialDeed[]){
@@ -69,13 +70,13 @@ type Actor={playerId:string;authUid:string};
 type Request={eventId:string;seal?:Seal;details?:true};
 export function councilRequest(env:NodeJS.ProcessEnv,data:any){
  const project=isolatedStagingProject(env);
- const demo=project?.startsWith('demo-')&&env.AOF_COUNCIL==='preview-v1'&&
+ const demo=project?.startsWith('demo-')&&['preview-v1','speech-v2'].includes(env.AOF_COUNCIL??'')&&
   /^127\.0\.0\.1:\d+$/.test(env.FIREBASE_STORAGE_EMULATOR_HOST??'')&&
   /^(localhost|127\.0\.0\.1):\d+$/.test(env.FIRESTORE_EMULATOR_HOST??'');
- if(!demo&&!(project===EU_STAGING_PROJECT&&env.AOF_COUNCIL==='private-e2e-v1'))throw invalid();
+ if(!demo&&!(project===EU_STAGING_PROJECT&&['private-e2e-v1','speech-v2'].includes(env.AOF_COUNCIL??'')))throw invalid();
  if(!data||!validId(data.eventId)||!['eventId','eventId,seal','details,eventId'].includes(Object.keys(data).sort().join(','))||
    ('details' in data&&data.details!==true)||
-   ('seal' in data&&(!data.seal||Object.keys(data.seal).sort().join(',')!=='name,recipient,revision'||
+   ('seal' in data&&(!data.seal||Object.keys(data.seal).sort().join(',') !==(env.AOF_COUNCIL==='speech-v2'?'name,recipient,revision,words':'name,recipient,revision')||
      Object.values(data.seal).some(v=>typeof v!=='string'||!v||v.length>256))))throw invalid();
  return data as Request;
 }
@@ -139,7 +140,8 @@ async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.Proc
 export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessEnv,collect=collectV1Sources,now=()=>Date.now()){
  const {eventId,seal}=input,owner=actor.playerId;
  const ref=db.doc('privateCouncil/'+bindingDigest([eventId,owner]));
- const needsEvidence=input.details||seal&&seal.name!==universal;
+ const speech=env.AOF_COUNCIL==='speech-v2';
+ const needsEvidence=input.details||seal&&(speech?['Worthy Adversary','Undaunted Spirit'].includes(seal.name):seal.name!==universal);
  const transact=async(tx:Transaction,sources?:Sources,expected?:string)=>{
   const battles=await roster(tx,actor,eventId);
   const grant=await permit(tx,eventId,owner,env,now);
@@ -151,11 +153,17 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
    await sources.policy.revalidate(tx);
   }
   if(!sources&&needsEvidence&&grant&&expected===undefined){
+   if(speech)await proceedings(tx,eventId,owner,actor.authUid,isolatedStagingProject(env)!,battles,[],undefined,undefined,false,now);
    return {collect:battles.map(b=>b.id),witness:bindingDigest([grant,battles])};
   }
   const pending=!!grant&&(!sources||sources.pendingSources.length>0||
     sources.current.progressionExcludedBattles.length>0||!sources.bound.length);
   const options=opportunities(eventId,owner,battles,sources?incoming(owner,sources):[]);
+  if(speech){
+   if(needsEvidence&&seal&&!sources)throw invalid();
+   return proceedings(tx,eventId,owner,actor.authUid,isolatedStagingProject(env)!,battles,options,seal,
+    grant?.expiresAt.toMillis(),pending,now,!!sources);
+  }
   // Withhold both identity and validity of a conditional seal while the veil is closed.
   if(previous&&previous.name!==universal&&!sources){
    if(seal)throw invalid();
@@ -169,6 +177,7 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
   return {...base,...view,pending,...(write?.name===universal?{universalSeal:true}:{})};
  };
  const first=await db.runTransaction(tx=>transact(tx));
+ if(speech&&'expiresAt' in first&&!(first.expiresAt!>now()))throw invalid();
  if(!('collect' in first)||!first.collect)return first;
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),90000);
@@ -190,7 +199,9 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
  }catch{
   if(seal)throw invalid();
   // Re-authorize even the universal fallback. Never return worker errors or source identifiers.
-  return db.runTransaction(tx=>transact(tx,undefined,'fallback'));
+  const fallback=await db.runTransaction(tx=>transact(tx,undefined,'fallback'));
+  if(speech&&'expiresAt' in fallback&&!(fallback.expiresAt!>now()))throw invalid();
+  return fallback;
  }finally{clearTimeout(timer);controller.abort();}
 }
 

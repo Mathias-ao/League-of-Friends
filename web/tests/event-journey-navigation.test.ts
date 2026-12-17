@@ -159,7 +159,9 @@ test('an outstanding signed Warmup stays available alongside Main Battle and Sco
   const report=document.querySelector('[aria-label="Scouts’ Report"]')!;
   assert.match(report.textContent!,/Treasury Rewards/);
   assert.doesNotMatch(report.textContent!,/The Season Campaign|View result/);
-  assert.equal(report.querySelectorAll('.dispatch:last-child button').length,2);
+  assert.equal(report.querySelectorAll('.dispatch button').length,1);
+  assert.ok(report.querySelector('.scout-crier img'));
+  assert.doesNotMatch(report.querySelector('.dispatch')!.textContent!,/Main Battle/);
   const audit=[...report.querySelectorAll('button')].find(button=>button.textContent?.includes('War Audit'))!;
   await act(async()=>audit.click());
   assert.deepEqual(opened,[['W1'],['M1',true]]);
