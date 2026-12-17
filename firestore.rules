@@ -42,8 +42,11 @@ service cloud.firestore {
       allow read: if isActiveMember() && currentPlayerId() == playerId;
       allow write: if false;
     }
-    match /players/{playerId}/{document=**} {
-      allow read: if isActiveMember() && currentPlayerId() == playerId;
+    // The Chronicle offer ledger (chronicleRareControls) is callable-only, even for its owner:
+    // it is excluded here rather than denied separately, because rules combine with OR.
+    match /players/{playerId}/{subcollection}/{document=**} {
+      allow read: if subcollection != 'chronicleRareControls'
+        && isActiveMember() && currentPlayerId() == playerId;
       allow write: if false;
     }
 

@@ -1,0 +1,10 @@
+rules_version = '2';
+// Privacy-preserving rollback target for the EU staging (default) database: no direct client access.
+// All website reads and writes go through authenticated callables (Admin SDK, not subject to rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

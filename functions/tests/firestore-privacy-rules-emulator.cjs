@@ -24,9 +24,11 @@ const MATRIX={
   'matches/m1/socialV1InvitationSlots/slot-recipient/judgments/v1':[],
   'matches/m1/chronicleRareReviewedMoments/incident-1':[],
   'matches/m1':[],
-  // Private player state: the owner only.
+  // Private player state: the owner only. The Chronicle offer ledger is callable-only, even for
+  // its owner and for an administrator reading their own ledger.
   'players/author/private/earnedIdentity':['author'],
-  'players/author/chronicleRareControls/v1':['author'],
+  'players/author/chronicleRareControls/v1':[],
+  'players/admin/chronicleRareControls/v1':[],
   'players/recipient':['recipient'],
   'players/admin':['admin'],
   // Server-only implementation and approval records.
@@ -48,8 +50,10 @@ const LISTS={
   'matches/m1/socialV1InvitationSlots/slot-recipient/judgments':[],
   'matches/m1/chronicleRareReviewedMoments':[],
   'players/author/private':['author'],
+  'players/author/chronicleRareControls':[],
+  'players/admin/chronicleRareControls':[],
 };
-const GROUPS=['judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private'];
+const GROUPS=['judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private','chronicleRareControls'];
 
 (async()=>{
   const {db}=await import('../lib/config/firebase.js');
