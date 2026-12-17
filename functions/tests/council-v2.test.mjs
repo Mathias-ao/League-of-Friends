@@ -162,3 +162,23 @@ test('higher context requires specific independent support and correct attributi
    assert.equal(objectiveContext(statement,{...proof,[field]:null}),false);
  }
 });
+
+test('an unresolved later join preserves every verified movement before the seal',()=>{
+ const s=season(3);
+ s.conduct(0);
+ const earlier=s.run().get().transitions;
+ s.conduct(1,'H2','a','b',.5);
+ const next=s.conduct(1,'H2','a','b',.5);
+ next.claimId='second';next.contributionKey='other';next.historicalPosition.operationOrdinal=1;
+ const prior=s.run().get();
+ assert.equal(prior.stage,1);assert.equal(prior.upBank,1);
+ const r=s.speak(1);r.join=next.incidentId;
+ for(const pending of [false,true]){
+  r.joinPending=pending;
+  const result=s.run(),h=result.get();
+  assert.equal(h.status,'PENDING');assert.equal(h.lastVerifiedHistoricalStage,1);
+  assert.deepEqual(h.transitions,earlier);assert.equal(h.upBank,prior.upBank);
+  assert.ok(h.pendingReasons.includes(pending?'SPEECH_ORDER_OR_JOIN_PENDING':'AMBIGUOUS_SPEECH_JOIN'));
+  assert.ok(!result.audit.some(row=>row.origin==='SPEECH'));
+ }
+});

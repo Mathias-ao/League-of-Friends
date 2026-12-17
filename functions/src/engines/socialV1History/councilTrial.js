@@ -35,16 +35,17 @@ export function admitSpeech(trial,claims,hash,key,encode,pend,audit){
   const lineage=encode([origin,subjectKey]);
   if(origins.has(lineage)&&origins.get(lineage)!==r.id)throw Error('INCIDENT_REUSED');
   origins.set(lineage,r.id);
-  if(!Array.isArray(r.position)||r.position.length!==5||!r.position.every(Number.isSafeInteger)||r.joinPending){
+  if(!Array.isArray(r.position)||r.position.length!==5||!r.position.every(Number.isSafeInteger)){
    pend(subject,'SPEECH_ORDER_OR_JOIN_PENDING');continue;
   }
+  if(r.joinPending){pend(subject,'SPEECH_ORDER_OR_JOIN_PENDING',r.position);continue;}
   if(track==='RIVALRY'&&!claims.some(c=>c.row.battleId===battleId&&c.claim.ruleId==='R2'&&
     c.subject.fromPlayerId===recipient&&c.subject.toPlayerId===author&&(c.claim.incidentId===origin||c.claim.contributionKey===origin)))continue;
   const same=claims.filter(c=>!c.speech&&c.row.battleId===battleId&&key(c.subject)===subjectKey&&c.claim.effect==='STRENGTHEN');
   const matched=same.filter(c=>c.claim.incidentId===origin||c.claim.contributionKey===origin);
   const overlap=matched[0];
   if(new Set(matched.map(c=>c.group)).size>1){
-   pend(subject,'AMBIGUOUS_SPEECH_JOIN');continue;
+   pend(subject,'AMBIGUOUS_SPEECH_JOIN',r.position);continue;
   }
   if(!r.join&&same.length&&grievance){pend(subject,'UNRESOLVED_GRIEVANCE_OVERLAP',r.position);continue;}
   const enhanced=grievance&&r.join&&objectiveContext(r,r.proof);
