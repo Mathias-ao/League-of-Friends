@@ -27,6 +27,7 @@ export function parseSettings(text){
     const at=line.indexOf('=');
     if(at<1)throw Error('Unreadable settings line.');
     const key=line.slice(0,at).trim();
+    if(!/^[A-Z][A-Z0-9_]*$/.test(key))throw Error('Unreadable settings line.');
     if(key in settings)throw Error('Duplicate setting '+key+'.');
     settings[key]=line.slice(at+1).trim().replace(/^(["'])(.*)\1$/,'$2');
   }
@@ -44,12 +45,23 @@ export function declaredFunctions(exports){
 const environment=service=>new Map((service.spec?.template?.spec?.containers?.[0]?.env??[]).map(entry=>[entry.name,entry]));
 function servingProblems(name,service){
   const status=service.status??{},ready=status.latestReadyRevisionName,problems=[];
+  // Until these match, the status still describes the revision before the latest change to the settings.
+  if(!service.metadata.generation||status.observedGeneration!==service.metadata.generation)
+    problems.push(name+': the latest change is not yet serving');
   if(!status.conditions?.some(c=>c.type==='Ready'&&c.status==='True')||!ready||ready!==status.latestCreatedRevisionName)
     problems.push(name+': the latest revision is not ready');
   const traffic=(status.traffic??[]).filter(t=>t.percent>0);
   if(traffic.length!==1||traffic[0].percent!==100||traffic[0].revisionName!==ready)
     problems.push(name+': the latest revision does not serve 100% of traffic');
   return problems;
+}
+
+/** A parser error quotes its input, which holds every setting value. */
+export function parseServices(text){
+  let services;
+  try{services=JSON.parse(text);}catch{throw Error('Unreadable service list.');}
+  if(!Array.isArray(services)||!services.every(service=>typeof service?.metadata?.name==='string'))throw Error('Unreadable service list.');
+  return services;
 }
 
 export function verifyRelease({settings,declared,services}){
@@ -86,7 +98,7 @@ async function main([settingsFile,servicesFile]){
   const raw=servicesFile?readFileSync(servicesFile,'utf8'):
     execSync(`gcloud run services list --project ${PROJECT} --region ${REGION} --format=json`,{encoding:'utf8',maxBuffer:1<<28});
   const declared=declaredFunctions(await import('../lib/index.js'));
-  const problems=verifyRelease({settings,declared,services:JSON.parse(raw)});
+  const problems=verifyRelease({settings,declared,services:parseServices(raw)});
   if(problems.length){
     console.error('RELEASE NOT VERIFIED: '+problems.length+' problem(s)');
     for(const problem of problems)console.error('- '+problem);

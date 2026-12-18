@@ -13,7 +13,7 @@ Build from the released source. The check is read-only, pinned to `age-of-friend
 - every Function in the build is live, and no other service is
 - every Function carries every prepared setting, and no unprepared `AOF_` setting
 - every declared secret is bound
-- every latest revision is ready and serves 100% of traffic
+- every latest change has taken effect, and its revision is ready and serves 100% of traffic
 - the replay worker carries the same source revision
 
 It does not prove the worker's processor revision. Read that from the built image before shifting traffic.
