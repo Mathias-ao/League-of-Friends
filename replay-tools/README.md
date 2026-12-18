@@ -1,37 +1,24 @@
-# CanonicalReplay extraction and conformance
+# Recording worker and replay tooling
 
-## Direct Recorded Events V1 (Milestones 1–2)
+## Production path
 
-The [native V1 contract](../docs/architecture/recorded-events-v1-contract.md)
-defines the new retained chronology. Direct extraction writes one verified gzip
-JSONL artifact; projection reads only that artifact and its integrity metadata.
-It does not create a canonical archive, retain source bytes or persist Analysis V5.
-The production HTTP worker and Firebase upload remain on their existing path.
+Players upload a recording through `uploadReplay` and `processRecordingUpload` (Functions). The Functions call the private Cloud Run worker, `upload_worker.py` built from `Dockerfile.staging`. The worker:
+1. extracts Recorded Events V1 directly with `native_ingestion.py` and `recorded_events_stream.py`;
+2. projects Statistics with `statistics_projector.py` and `statistics_direct_shared.py`;
+3. returns verified artifacts.
+
+The Functions then publish READY atomically under official result authority. Contract: [Recorded Events V1](../docs/architecture/recorded-events-v1-contract.md).
+
+**Processor revision.** `native_worker_transport.native_processor_revision()` hashes every `*.py` and `*.json` file in this folder, plus `schemas/`, `entity-catalog/` and the pinned `processor-data/townbell-capability-matrix.csv`. It also includes the decoder. **Any change here, including deleting an unused file, changes the revision** that each release pins. Treat every change under `replay-tools/` as high-risk ([AGENTS](../AGENTS.md#risk-classes)).
 
 ```bash
 python replay-tools/recorded_events_stream.py --replay replay.aoe2record --out output/events.jsonl.gz
 python replay-tools/recorded_events_stream.py --events output/events.jsonl.gz --metadata output/events.jsonl.gz.metadata.json --out output/statistics.json
-# Extend an existing PR83 baseline; outputs are local and the directory must be new.
-python replay-tools/benchmark_direct_events.py --replay replay-fixtures/4v4.aoe2record --baseline output/baseline-4v4 --output output/direct-4v4
 ```
 
-See the [acceptance report](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/recorded-events-direct-v1-acceptance.md)
-for full-statistics equivalence, actual memory/time measurements and remaining
-storage, publication, retrieval and recalculation work. Existing statistical
-models intentionally retain their current elevation behavior and unavailable
-initial-resource values. Native provenance is explicitly versioned.
+## Canonical tooling (development and qualification)
 
-## Earlier converter experiment and canonical tooling
-
-**Experimental successor (not wired to production):** [Recorded Events V1 assessment,
-schema and migration gates](../docs/architecture/recorded-events-v1-assessment.md)
-and [four-format measurements](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/recorded-events-benchmark-2026-10-10.md).
-`recorded_events.py` converts sealed canonical observations into one compact gzip
-object and projects current statistics without the replay/archive. Current upload
-and canonical retention remain unchanged; initial resource decoding, memory and
-revision/publication gates still apply.
-
-Read [the milestone audit](../docs/architecture/canonical-v1-conformance-milestone.md) for the verified scope and remaining research. This exporter uses `mgz-fast==1.0.0`, CanonicalReplay **1.1.0** and compatibility adapter **V4**. The original 1.0.0 schema remains under `schemas/`; old canonical bundles lack evidence required by the new conformance profile and are not silently upgraded.
+CanonicalReplay remains the qualification and golden-conformance toolchain. It is not the upload path. Read [the milestone audit](../docs/architecture/canonical-v1-conformance-milestone.md) for the verified scope and remaining research. This exporter uses `mgz-fast==1.0.0`, CanonicalReplay **1.1.0** and compatibility adapter **V4**. The original 1.0.0 schema remains under `schemas/`; old canonical bundles lack evidence required by the new conformance profile and are not silently upgraded.
 
 ```bash
 python -m pip install -r replay-tools/requirements.txt

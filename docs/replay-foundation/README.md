@@ -12,10 +12,13 @@ This directory makes the replay-analysis research available inside the repositor
 | [`../architecture/replay-extraction-contract-v1.md`](../architecture/replay-extraction-contract-v1.md) | Settled AoF extraction-tool requirements derived from the research and current implementation. This controls later extraction implementation. |
 | [`../../replay-tools/README.md`](../../replay-tools/README.md) | Current extractor, replay-free projection and golden conformance instructions. |
 | [`../architecture/canonical-v1-conformance-milestone.md`](../architecture/canonical-v1-conformance-milestone.md) | 13 September implementation audit, verified scope and unresolved semantics. |
-| [`../../README-TEST.md`](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/README-TEST.md) | Historical V3 structural corpus instructions. |
-| [`../../README-MATCH-ANALYSIS-V1_4.md`](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/README-MATCH-ANALYSIS-V1_4.md) | Current analysis-only V1.4 instructions. |
+| [`entity-catalog-185872.md`](entity-catalog-185872.md) | Entity catalogue for DE build 185872. The worker also carries a build-exact 188329 catalogue in `replay-tools/entity-catalog/`. |
+| [`military-taxonomy-v2.md`](military-taxonomy-v2.md), [`military-opportunity.md`](military-opportunity.md) | Living military classifications and opportunity sets for Traditionalist–Innovator. |
+| [`cost-attestation.md`](cost-attestation.md), [`gate-foundation-costs.md`](gate-foundation-costs.md) | Producer cost attestation for Prosperous–Militarist. |
+| [`villager-request-bounds.md`](villager-request-bounds.md) | Bounded Villager request evidence for Economy identity. |
+| [`save-68_9-compatibility.md`](save-68_9-compatibility.md), [`diplomacy-qualification-protocol-v1.md`](diplomacy-qualification-protocol-v1.md), [`military-metric-review-2026-10-06.md`](military-metric-review-2026-10-06.md) | Header compatibility, diplomacy qualification and the October military metric review. |
 
-When these sources differ, follow the repository-wide authority order in [`../project/PROJECT-CONTINUITY.md`](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/project/PROJECT-CONTINUITY.md): latest explicit user decision, current code for implemented behavior, named specialist artifacts, continuity, then old conversations.
+When these sources differ, the [Design Library](../product/README.md) governs product meaning and the contracts govern extraction mechanics; raise any conflict rather than harmonizing it silently.
 
 ## Integrity
 
