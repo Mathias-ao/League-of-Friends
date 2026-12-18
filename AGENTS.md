@@ -21,6 +21,12 @@ The implementer owns routine technical corrections. Use direct implementer↔rev
 
 Optimize total model usage over elapsed time. One root implementer owns sequential increments, integration, corrections and delivery by default. Add bounded delegation only when separately authorized and likely to reduce total model usage or address a material quality risk. Reuse accepted code, source evidence and green checks where the covered behavior is unchanged. Keep proportionate independent reviewer acceptance for consequential changes, mandatory CI and all release gates.
 
+**Parallel work and integration** ([owner-approved, 10 December 2026](https://github.com/Mathias-ao/League-of-Friends/issues/218#issuecomment-7594531878)):
+
+- Codex and Claude Code may implement at the same time only in separate, Organiser-approved increments that do not overlap. Each increment has one root implementer, its own worktree, branch and session, and file reservations recorded before any write. Ask for ownership before touching another reservation or a shared contract. The Organiser owns shared seams and integration order.
+- The Organiser may authorize routine merges, or delegate them explicitly to the implementer, without further owner approval. This requires independent exact-head acceptance for consequential changes, green mandatory CI, clean integration and revalidation of affected changes. Recheck main before merging. Pause for conflicts, a changed acceptance scope or a material policy, architecture or experience decision.
+- No self-approval. Mandatory GitHub protections still apply. This gives no authority for grants, cloud or IAM changes, and weakens no source, privacy, correction or release gate. The owner alone decides material product, gameplay and artistic questions, hosted activation, deployment and E2E acceptance.
+
 ## Scope and review rules
 
 Choose the smallest safe delivery lane before editing; mixed work inherits the higher assurance for affected boundaries, not a blanket re-audit:
