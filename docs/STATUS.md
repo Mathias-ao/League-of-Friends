@@ -1,6 +1,6 @@
 # Status — Age of Friends V1
 
-**Updated 18 December 2026 · main `1886ba3a`.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md) and policy in the [Design Library](product/README.md).
+**Updated 18 December 2026 · main `db514167`.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md), procedures in [OPERATIONS](OPERATIONS.md) and policy in the [Design Library](product/README.md).
 
 ## Phase
 
@@ -37,7 +37,13 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 - **Uploads:** a real hosted recording reaching READY on #398 is not yet proven. The other 162 Functions carry the paused upload setting, so the next full deployment must use the normal settings file.
 - **Security:** reduce the legacy Editor IAM roles (#262).
 - **CI:** one undiagnosed transient failure in `trigger-acceptance` (`mercenary-warmup-emulator.mjs`), and 33 workflows to consolidate.
-- **Consolidation:** CI, dead code, specification rewrites and Firebase cleanup. See the V1 consolidation proposal (PR #402 discussion).
+- **Consolidation remaining:**
+  1. Reduce CI to about 6 workflows and add branch protection.
+  2. Remove dead code (unreachable Functions and website files, development callables in the production export).
+  3. Rewrite specs 08–12, 14 and 15 as current editions, and add the missing requirements: Season transition, backups, data deletion, monitoring.
+  4. Firebase cleanup: 8 composite indexes and 3 collection names no code uses, and `.firebaserc`.
+  5. A batched `replay-tools` cleanup with the next worker release.
+  6. Old branches and stale issues.
 
 ## Owner decisions outstanding
 

@@ -1,6 +1,6 @@
 # Agent instructions — Age of Friends (V1 finish)
 
-Read [STATUS](docs/STATUS.md) first, then the [Design Library routing table](docs/product/README.md). Open only the specification sections and code your task touches. [DEVELOPMENT-HISTORY](docs/DEVELOPMENT-HISTORY.md) explains why things are as they are; git history holds the detail. No broad audits without a concrete risk.
+Read [STATUS](docs/STATUS.md) first, then the [Design Library routing table](docs/product/README.md) and, for code, the [System Map](docs/product/SYSTEM-MAP.md). Open only the specification sections and code your task touches. [DEVELOPMENT-HISTORY](docs/DEVELOPMENT-HISTORY.md) explains why things are as they are; git history holds the detail. No broad audits without a concrete risk.
 
 ## Product invariants (never trade these away)
 
@@ -46,7 +46,7 @@ Delivery states: **CODE VERIFIED → INTEGRATED → STAGING VERIFIED → OWNER A
 
 ## EU staging runbook (standing owner authorization)
 
-The implementer may, without asking each time, deploy an **already-merged, reviewed** commit of `main` to `age-of-friends-staging-eu`. That covers the worker image, Functions and the website, following the [release check](docs/release/eu-functions-release-check.md) and the [rules release note](docs/release/eu-firestore-rules-correction.md):
+The implementer may, without asking each time, deploy an **already-merged, reviewed** commit of `main` to `age-of-friends-staging-eu`. That covers the worker image, Functions and the website, following [OPERATIONS](docs/OPERATIONS.md#release-to-eu-staging):
 - export Firestore first;
 - pause uploads during the release, restore both upload Functions together, and run `verify-release-settings.mjs`;
 - always pass `--project`;

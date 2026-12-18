@@ -1,0 +1,59 @@
+# Operations — environments, setup and releases
+
+Current live state is in [STATUS](STATUS.md). [AGENTS](../AGENTS.md#eu-staging-runbook-standing-owner-authorization) defines who may run each procedure. Production, IAM, rules releases, approval records and `AOF_` activation settings stay with the owner.
+
+## Safety rules
+
+- **Always pass `--project`** to `firebase` and `gcloud`. The `.firebaserc` default alias is **not** the EU project.
+- **Deploy only what you name** (`--only functions:<name>`, `--only hosting`, `--only firestore:rules`). Never run a bare `firebase deploy`.
+- **Build from an exact merged commit** of `main`, and record its SHA and tree with what you deployed.
+- **Read back after every change** and report it on the PR or release issue.
+
+## Environments
+
+| Environment | Project | Notes |
+|---|---|---|
+| EU staging | `age-of-friends-staging-eu` | Firestore `(default)` in `europe-west1`. All Functions are pinned to `europe-west1`. The recording worker runs on private Cloud Run. A separate evidence database is deny-all. |
+| Old US staging | `age-of-friends-staging` | Archived with its original recordings. Do not deploy to it, delete it or migrate from it without the owner. |
+| Production | not yet created | Owner decision. Set it up with the steps below. |
+| Local | `demo-*` IDs | Emulator Suite only. |
+
+## Release to EU staging
+
+1. **Export Firestore** before any change that can write data.
+2. **Pause uploads.** `uploadReplay` and `processRecordingUpload` both read `AOF_NATIVE_PLAYER_UPLOAD`, so deploy both with the paused setting.
+3. **Worker:** build the image from `replay-tools/Dockerfile.staging` and confirm that the image reports the expected processor revision before it takes traffic. Any change under `replay-tools/` changes that revision.
+4. **Functions:** build and deploy from the release commit with the prepared settings file. Website: build with the staging environment, check it with `scripts/verify-staging-web-env.mjs`, then deploy Hosting.
+5. **Restore uploads** by deploying both upload Functions with the normal settings.
+6. **Verify:** run `functions/scripts/verify-release-settings.mjs` with the normal settings file. It must pass; see the [release check](release/eu-functions-release-check.md) for what it covers. Then read back worker identity, Functions source and hosted files.
+
+Firestore rules are released by the owner, or under the owner's explicit authorization, following the [rules release note](release/eu-firestore-rules-correction.md). The only rollback target is [`firestore-rollback-deny-all.rules`](release/firestore-rollback-deny-all.rules). Never restore an earlier ruleset.
+
+## Secrets and settings
+
+- Secret Manager: `REPLAY_WORKER_AUTH_TOKEN` (Functions to worker) and `EMPERORS_FAVOR_HMAC_KEY`.
+- Functions environment: `STEAM_AUTH_ALLOWED_ORIGINS` for any custom website origin; the default Hosting origins are allowed automatically. The `AOF_*` feature settings are off unless set; the release check compares every Function against the prepared settings file.
+- The website's Firebase web configuration lives in `web/.env.*`, which is not committed. The template is `web/.env.staging.example`.
+
+## Setting up a new project (production)
+
+1. **Billing:** use the Blaze plan with a budget and alerts.
+2. **Firestore:** create the `(default)` Standard database in `europe-west1` in production mode. Its location cannot be changed later. Enable point-in-time recovery or scheduled backups; see the backup open item below.
+3. **Storage and recordings:** create Storage in the EU. Client access stays denied by `storage.rules`. Original recordings are kept permanently.
+4. **Sign-in:** players use Steam OpenID, which the `beginSteamSignIn` and `steamAuthCallback` Functions exchange for a Firebase custom token. No Google or email provider is needed in production. The email emulator bootstrap is local only.
+5. **Deploy:**
+   1. rules and indexes;
+   2. the worker on private Cloud Run, with its own service account;
+   3. Functions with dedicated runtime identities and secrets;
+   4. Hosting.
+
+   Run the release check and add the project to `.firebaserc` under an explicit alias.
+6. **First administrator:** the membership flow cannot create an administrator, and `bootstrapEmulatorAdmin` works only in the emulator. A reviewed production bootstrap step is still needed (open item).
+7. **Launch data:** official history starts blank. Development and staging results never carry into official progression (Design 06 and 01).
+
+## Open operational items
+
+- No documented backup or point-in-time recovery policy yet for staging or production.
+- No production first-administrator bootstrap yet.
+- `.firebaserc` names two pre-EU projects (`league-of-freinds`, `league-of-friends-cc274`). Correct it once production exists.
+- Reduce the legacy Editor IAM roles (#262).
