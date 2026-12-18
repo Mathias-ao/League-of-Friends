@@ -1,0 +1,706 @@
+name: Emulator and genuine-recording suites
+
+# Firebase emulator suites and end-to-end checks over pinned genuine recordings.
+# Each job is carried over unchanged from its former workflow; see the PR that consolidated CI.
+on:
+  pull_request:
+    paths:
+      - 'functions/**'
+      - 'web/**'
+      - 'replay-tools/**'
+      - 'contracts/**'
+      - 'scripts/**'
+      - 'firestore.rules'
+      - 'storage.rules'
+      - 'firebase.json'
+      - 'docs/testing/**'
+      - '.github/workflows/emulators.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'functions/**'
+      - 'web/**'
+      - 'replay-tools/**'
+      - 'contracts/**'
+      - 'scripts/**'
+      - 'firestore.rules'
+      - 'storage.rules'
+      - 'firebase.json'
+      - 'docs/testing/**'
+      - '.github/workflows/emulators.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  client-access-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Functions and install the web client SDK
+        run: |
+          npm ci --prefix functions
+          npm run build --prefix functions
+          npm ci --prefix web
+      - name: Direct client access matrix (7 personas, private Council, Chronicle and player state)
+        env:
+          GCLOUD_PROJECT: demo-aof-privacy-rules
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-privacy-rules --only firestore "node functions/tests/firestore-privacy-rules-emulator.cjs"
+      - name: Council collection denials
+        env:
+          GCLOUD_PROJECT: demo-aof-council
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-council --only firestore "node functions/tests/council-rules-emulator.cjs"
+  first-inscription:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-aof-native-player
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Functions
+        run: |
+          npm ci --prefix functions
+          npm run build --prefix functions
+      - name: Concurrent saves, idempotent completion, rules and isolation
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore "node functions/tests/first-inscription-emulator.mjs"
+  formal-duel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-aof-duel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Functions
+        run: |
+          npm ci --prefix functions
+          npm run build --prefix functions
+      - name: Duel lifecycle over the real evaluator and authenticated callables
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/formal-duel-emulator.mjs"
+      - name: The Unbroken over the real occurrence authority
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/unbroken-emulator.mjs"
+      - name: Match participant index, pagination, correction and audit
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/participant-index-emulator.mjs"
+      - name: Participant index backfill, concurrent correction and coverage fencing
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/participant-index-backfill-emulator.mjs"
+      - name: Owner-scoped Match discovery from authoritative rosters
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/own-match-discovery-emulator.mjs"
+  living-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-native-publication-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Functions
+        run: |
+          npm ci --prefix functions
+          npm run build --prefix functions
+      - name: Approval record persistence, consumption, veil and fail-closed behaviour
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-native-publication-test --only firestore "node functions/tests/living-history-emulator.mjs"
+  chronicle-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-aof-native-player
+      REPLAY_BUCKET: demo-aof-native-player.appspot.com
+      REPLAY_WORKER_URL: http://127.0.0.1:18765
+      REPLAY_WORKER_AUTH_TOKEN: ephemeral-chron-local-test
+      AOF_REPLAY_WORKER_AUTH_TOKEN: ephemeral-chron-local-test
+      AOF_REPLAY_WORKER_BIND: 127.0.0.1
+      AOF_REPLAY_WORKER_PORT: '18765'
+      AOF_EXPERIMENTAL_NATIVE_REPLAY_ENDPOINT: '1'
+      AOF_INT_C1_ENDPOINT: '1'
+      AOF_INT_C2A_ENDPOINT: '1'
+      AOF_INT_C2A_ACCEPTANCE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and build unchanged authentic-source engine
+        run: |
+          pip install -r replay-tools/requirements.txt
+          npm ci --prefix functions
+          npm ci --prefix web
+          npm run build --prefix functions
+      - name: Prepare two pinned original recordings
+        run: |
+          mkdir -p "$RUNNER_TEMP/chron-corpus"
+          for fixture in 1v1_t90-deak 1v1_t90-dobb; do
+            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/chron-corpus/"
+            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/chron-corpus/"
+          done
+          echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/chron-corpus" >> "$GITHUB_ENV"
+          echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
+      - name: Authenticated two-Game invitation, privacy, correction and withdrawal
+        run: |
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/chron-worker.log" 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/chronicle-v1e-auth-emulator.mjs"
+  trigger-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      CI: "true"
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java for Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install backend dependencies
+        run: npm --prefix functions install
+      - name: Build backend Functions
+        run: npm --prefix functions run build
+      - name: Syntax-check private-fixture 185872 acceptance runner (no recording in CI)
+        run: node --check functions/tests/native-ready-authentic-emulator.mjs
+      - name: Check actual Functions trigger delivery and revisions
+        run: >
+          npx --yes firebase-tools@14 emulators:exec
+          --project demo-aof-native-trigger
+          --only firestore,storage,functions
+          "node functions/tests/native-ready-trigger-emulator.mjs"
+      - name: Verify Event Gold and Reckoning corrections in isolated Firestore
+        run: >-
+          npx --yes firebase-tools@14 emulators:exec
+          --project demo-aof-native-player
+          --only firestore
+          "node --test functions/tests/final-event-reckoning-emulator.mjs functions/tests/operational-event-gold-emulator.mjs functions/tests/operational-streak-gold-emulator.mjs functions/tests/battle-reckoning-emulator.mjs functions/tests/mercenary-warmup-emulator.mjs"
+      - name: Retain local emulator logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-trigger-emulator-logs
+          path: |
+            firebase-debug.log
+            firestore-debug.log
+            ui-debug.log
+          if-no-files-found: ignore
+  authenticated-callable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: "true"
+      # Explicitly mark this standalone client runner as a local test process.
+      FUNCTIONS_EMULATOR: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Verify staging website project and opt-in refusal without deployment
+        run: |
+          node --check scripts/verify-staging-web-env.mjs
+          node scripts/verify-staging-web-env.mjs --self-test
+      - name: Install and build Functions
+        run: |
+          npm ci --prefix functions --no-audit --no-fund
+          npm run build --prefix functions
+          node --check functions/tests/staging-e2e-auth-http-emulator.mjs
+          node --check functions/tests/coordinated-admin-http-emulator.mjs
+      - name: Verify Auth emulator credentials through actual local callable HTTP
+        run: >
+          npx --yes firebase-tools@14 emulators:exec
+          --project demo-aof-e2e
+          --only auth,firestore,storage,functions
+          "node functions/tests/staging-e2e-auth-http-emulator.mjs && node functions/tests/coordinated-admin-http-emulator.mjs"
+      - name: Retain isolated emulator diagnostics only on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-e2e-auth-http-smoke-diagnostics
+          path: |
+            firebase-debug.log
+            firestore-debug.log
+          if-no-files-found: ignore
+  authentic-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-aof-native-player
+      REPLAY_BUCKET: demo-aof-native-player.appspot.com
+      REPLAY_WORKER_URL: http://127.0.0.1:18765
+      REPLAY_WORKER_AUTH_TOKEN: ephemeral-intb-local-test
+      AOF_REPLAY_WORKER_AUTH_TOKEN: ephemeral-intb-local-test
+      AOF_REPLAY_WORKER_BIND: 127.0.0.1
+      AOF_REPLAY_WORKER_PORT: '18765'
+      AOF_EXPERIMENTAL_NATIVE_REPLAY_ENDPOINT: '1'
+      AOF_INT_C1_ENDPOINT: '1'
+      AOF_INT_C2A_ENDPOINT: '1'
+      AOF_INT_C2A_ACCEPTANCE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build accepted engines and integration
+        run: |
+          pip install -r replay-tools/requirements.txt
+          npm ci --prefix functions
+          npm ci --prefix web
+          npm run build --prefix functions
+      - name: Prepare two pinned authentic originals (controlled fixture identities)
+        run: |
+          mkdir -p "$RUNNER_TEMP/intb-corpus"
+          for fixture in 1v1_t90-deak 1v1_t90-dobb; do
+            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/intb-corpus/"
+            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/intb-corpus/"
+          done
+          echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/intb-corpus" >> "$GITHUB_ENV"
+          echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
+      - name: Authenticated ordinary AUTO to two current Games, corrections, private UI and seen migration
+        run: |
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/intb-worker.log" 2>&1 &
+          intb_worker_pid=$!
+          trap 'kill "$intb_worker_pid" 2>/dev/null || true' EXIT
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/int-b-history-emulator.mjs"
+  genuine-multiuser-progression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-aof-native-player
+      REPLAY_BUCKET: demo-aof-native-player.appspot.com
+      REPLAY_WORKER_URL: http://127.0.0.1:18765
+      REPLAY_WORKER_AUTH_TOKEN: ephemeral-local-intc2b-test
+      AOF_REPLAY_WORKER_AUTH_TOKEN: ephemeral-local-intc2b-test
+      AOF_REPLAY_WORKER_BIND: 127.0.0.1
+      AOF_REPLAY_WORKER_PORT: '18765'
+      AOF_EXPERIMENTAL_NATIVE_REPLAY_ENDPOINT: '1'
+      AOF_SOCIAL_E2E_ENDPOINT: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build accepted engines and integration
+        run: |
+          pip install -r replay-tools/requirements.txt
+          npm ci --prefix functions
+          npm ci --prefix web
+          npm run build --prefix functions
+      - name: Prepare five genuine originals in four formats
+        run: |
+          mkdir -p "$RUNNER_TEMP/c2b-corpus"
+          for fixture in 1v1_t90-deak 1v1_t90-dobb 2v2_arabia 4v4_arabia FFA_7; do
+            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/c2b-corpus/"
+            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/c2b-corpus/"
+          done
+          echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/c2b-corpus" >> "$GITHUB_ENV"
+          echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision;print(native_processor_revision())')" >> "$GITHUB_ENV"
+      - name: Authenticate ordinary AUTO to corrected private #139 simulation
+        run: |
+          printf 'REPLAY_WORKER_AUTH_TOKEN=%s\n' "$REPLAY_WORKER_AUTH_TOKEN" > functions/.secret.local
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/c2b-worker.log" 2>&1 &
+          c2b_worker_pid=$!
+          trap 'kill "$c2b_worker_pid" 2>/dev/null || true; rm -f functions/.secret.local' EXIT
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only auth,functions,firestore,storage "node functions/tests/coordinated-native-journey-emulator.mjs"
+          # A fresh emulator database preserves genuine Game GUID uniqueness:
+          # the accepted corpus progression suite reuses the same original.
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/int-c2b-progression-emulator.mjs"
+      - name: Ordinary native statistics remain equivalent
+        run: |
+          for fixture in 1v1_t90-deak 1v1_t90-dobb 2v2_arabia 4v4_arabia FFA_7; do
+            python replay-tools/verify_native_package.py --source "$AOF_NATIVE_CORPUS/$fixture.aoe2record" --package ".replay-lab/native-player/$fixture" --report ".replay-lab/social-e2e/$fixture-equivalence.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-source-admitted-progression
+          path: |
+            .replay-lab/social-e2e/*report.json
+            .replay-lab/coordinated-native/report.json
+          if-no-files-found: ignore
+          retention-days: 14
+  ordinary-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-aof-native-player
+      AOF_REPLAY_UPLOAD_PERF_TRACE: '1'
+      AOF_REPLAY_WORKER_PERF_TRACE: '1'
+      REPLAY_BUCKET: demo-aof-native-player.appspot.com
+      REPLAY_WORKER_URL: http://127.0.0.1:18765
+      REPLAY_WORKER_AUTH_TOKEN: ephemeral-local-native-player-test
+      AOF_REPLAY_WORKER_AUTH_TOKEN: ephemeral-local-native-player-test
+      AOF_REPLAY_WORKER_PORT: '18765'
+      AOF_EXPERIMENTAL_NATIVE_REPLAY_ENDPOINT: '1'
+      AOF_SOCIAL_EVIDENCE_V1A_ENDPOINT: '1'
+      AOF_SOCIAL_EVIDENCE_V1A_READS: '1'
+      AOF_INT_V1_ACCEPTANCE: '1'
+      AOF_INT_C1_ACCEPTANCE: '1'
+      AOF_INT_C1_ENDPOINT: '1'
+      AOF_INT_C2A_ENDPOINT: '1'
+      AOF_INT_C2A_ACCEPTANCE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing dependencies and build
+        run: |
+          pip install -r replay-tools/requirements.txt
+          npm ci --prefix functions
+          npm ci --prefix web
+          npm run build --prefix functions
+      - name: Prepare pinned authentic recordings and independent TownBell expectations
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-player-corpus"
+          for fixture in 1v1_t90-deak 2v2_arabia 4v4_arabia FFA_7; do
+            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/native-player-corpus/"
+            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/native-player-corpus/"
+          done
+          echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/native-player-corpus" >> "$GITHUB_ENV"
+          echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
+      - name: Prepare authentic canonical social compatibility fixture
+        run: python replay-tools/tests/prepare_social_canonical_fixture.py "$AOF_NATIVE_CORPUS/1v1_t90-deak.aoe2record" .replay-lab/social-canonical.json.gz
+      - name: Ordinary participant upload to READY and existing result lifecycle
+        run: |
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/native-player-worker.log" 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          npx --yes firebase-tools@14 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/native-player-upload-emulator.mjs"
+      - name: Independently verify complete statistical and match-facts equivalence
+        run: |
+          for fixture in 1v1_t90-deak 2v2_arabia 4v4_arabia FFA_7; do
+            python replay-tools/verify_native_package.py --source "$AOF_NATIVE_CORPUS/$fixture.aoe2record" --package ".replay-lab/native-player/$fixture" --report ".replay-lab/native-player/$fixture-equivalence.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ordinary-native-player-acceptance
+          path: |
+            .replay-lab/native-player/report.json
+            .replay-lab/native-player/*-equivalence.json
+          if-no-files-found: ignore
+          retention-days: 14
+  genuine-185872-multiformat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {fixture: 1v1_t90-deak, format: 1v1, expectedPlayers: 2}
+          - {fixture: 2v2_arabia, format: 2v2, expectedPlayers: 4}
+          - {fixture: 4v4_arabia, format: 4v4, expectedPlayers: 8}
+          - {fixture: FFA_7, format: FFA, expectedPlayers: 0}
+    env:
+      CI: "true"
+      REAL_FIXTURE_ID: ${{ matrix.fixture }}
+      REAL_FIXTURE_FORMAT: ${{ matrix.format }}
+      REAL_EXPECTED_PLAYERS: ${{ matrix.expectedPlayers }}
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: "true"
+      FUNCTIONS_EMULATOR: "true"
+      AOF_EXPERIMENTAL_NATIVE_REPLAY_ENDPOINT: "1"
+      AOF_REPLAY_WORKER_AUTH_TOKEN: "ephemeral-demo-native-worker-only-185872"
+      REPLAY_WORKER_AUTH_TOKEN: "ephemeral-demo-native-worker-only-185872"
+      REPLAY_WORKER_URL: "http://127.0.0.1:18765"
+      AOF_REPLAY_WORKER_PORT: "18765"
+      REPLAY_BUCKET: "demo-aof-authentic-ready.appspot.com"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch previously authorized build-185872 fixture corpus
+        uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing pinned replay decoder and backend
+        run: |
+          python -m pip install -r replay-tools/requirements.txt
+          npm --prefix functions ci
+          npm --prefix functions run build
+      - name: Independently check source build and prepare private fixture bindings
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path('.fixture-corpus/replay-fixtures/build-185872')
+          source=root/(os.environ['REAL_FIXTURE_ID']+'.aoe2record')
+          with (root/'townbell_build-185872'/(os.environ['REAL_FIXTURE_ID']+'.json')).open(encoding='utf8') as fh:
+              independent=json.load(fh)
+          assert independent['meta']['game_build']==185872
+          assert independent['meta']['save_version']==68.9
+          assert source.is_file() and 0<source.stat().st_size<32*1024*1024
+          print('Independent TownBell build-185872 identity and file presence verified (no names printed)')
+          PY
+          mkdir -p "$RUNNER_TEMP/native-fixture-probe"
+          python replay-tools/native_ingestion.py \
+            --replay ".fixture-corpus/replay-fixtures/build-185872/$REAL_FIXTURE_ID.aoe2record" \
+            --out "$RUNNER_TEMP/native-fixture-probe/package" \
+            --report "$RUNNER_TEMP/native-fixture-probe/timings.json" >/dev/null
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          probe=json.loads((root/'native-fixture-probe/package/manifest.json').read_text(encoding='utf8'))
+          players=probe['sourcePlayers']
+          expected=int(os.environ['REAL_EXPECTED_PLAYERS'])
+          assert (len(players)==expected if expected else 3<=len(players)<=8)
+          assert len({p['replaySlot'] for p in players})==len(players)
+          source=Path('.fixture-corpus/replay-fixtures/build-185872')/(os.environ['REAL_FIXTURE_ID']+'.aoe2record')
+          source=source.resolve()
+          payload={'path':str(source),'gameBuild':185872,'format':os.environ['REAL_FIXTURE_FORMAT'],
+                   'players':players,'reviewedOfficialWinnerReplaySlot':players[0]['replaySlot']}
+          target=root/('authentic-185872-'+os.environ['REAL_FIXTURE_ID']+'.json')
+          target.write_text(json.dumps(payload),encoding='utf8')
+          with Path(os.environ['GITHUB_ENV']).open('a',encoding='utf8') as fh:
+              fh.write('AOF_NATIVE_READY_REAL_FIXTURE='+str(target)+'\n')
+          print('Real source slot mapping derived without exposing player names; synthetic test outcome independently selected')
+          PY
+      - name: Pin real native worker revision and start authenticated local HTTP worker
+        run: |
+          echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
+          nohup python replay-tools/upload_worker.py > "$RUNNER_TEMP/native-worker.log" 2>&1 &
+          for i in $(seq 1 40); do
+            if curl --fail --silent "http://127.0.0.1:18765/health" >/dev/null; then
+              echo "Local authenticated worker started"; exit 0
+            fi
+            sleep 1
+          done
+          echo "Native worker did not start" >&2
+          exit 1
+      - name: Genuine 185872 upload, reviewed READY, bounded reads and rollback
+        run: >
+          npx --yes firebase-tools@14 emulators:exec
+          --project demo-aof-authentic-ready
+          --only firestore,storage
+          "node functions/tests/native-ready-authentic-emulator.mjs"
+      - name: Retain limited acceptance evidence, never recording or names
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: authentic-185872-reviewed-ready-${{ matrix.fixture }}
+          path: |
+            .replay-lab/authentic-185872-ready/report.json
+          if-no-files-found: ignore
+          retention-days: 14
+  combined-private-read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-aof-native-player
+      REPLAY_BUCKET: demo-aof-native-player.appspot.com
+      REPLAY_WORKER_URL: http://127.0.0.1:18765
+      REPLAY_WORKER_AUTH_TOKEN: ephemeral-aof-v1-combined
+      AOF_REPLAY_WORKER_AUTH_TOKEN: ephemeral-aof-v1-combined
+      AOF_REPLAY_WORKER_BIND: 127.0.0.1
+      AOF_REPLAY_WORKER_PORT: '18765'
+      AOF_EXPERIMENTAL_NATIVE_REPLAY_ENDPOINT: '1'
+      AOF_SOCIAL_E2E_ENDPOINT: '1'
+      AOF_INT_C1_ENDPOINT: '1'
+      AOF_INT_C2A_ENDPOINT: '1'
+      AOF_INT_C2A_ACCEPTANCE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build engines and integration
+        run: |
+          pip install -r replay-tools/requirements.txt
+          npm ci --prefix functions
+          npm ci --prefix web
+          npm run build --prefix functions
+      - name: Five authentic originals across four formats
+        run: |
+          mkdir -p "$RUNNER_TEMP/aof-v1-corpus"
+          for fixture in 1v1_t90-deak 1v1_t90-dobb 2v2_arabia 4v4_arabia FFA_7; do
+            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/aof-v1-corpus/"
+            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/aof-v1-corpus/"
+          done
+          echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/aof-v1-corpus" >> "$GITHUB_ENV"
+          echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
+      - name: Isolated genuine two-Game Chronicle interaction and same-owner four-system read
+        run: |
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/aof-v1-chronicle-worker.log" 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "AOF_V1_COMBINED_PRIVATE_READ=1 node functions/tests/chronicle-v1e-auth-emulator.mjs"
+      - name: Same genuine recorder across two independently approved ordinary Battles
+        run: |
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/aof-v1-personality-worker.log" 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/personality-original-battles-emulator.mjs"
+  t90-personality-cohort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing statistics and Functions dependencies
+        run: |
+          python -m pip install -r replay-tools/requirements.txt
+          npm --prefix functions ci
+          npm --prefix functions run build
+      - name: Check original three T90 recordings and source-qualified social methods
+        run: python replay-tools/t90_original_cohort.py "${RUNNER_TEMP}/t90-source.json"
+      - name: Exercise actual five-axis engine and proposed, non-publishing Reputation history
+        env:
+          AOF_T90_SOURCE_REPORT: ${{ runner.temp }}/t90-source.json
+        run: |
+          node --test functions/tests/personalityV1.test.mjs
+          node --test functions/tests/personality-private-e2e.test.mjs
+          node --test functions/tests/t90-original-cohort.test.mjs

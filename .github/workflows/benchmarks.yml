@@ -1,0 +1,333 @@
+name: Benchmarks and audits
+
+# Performance measurements and research audits over genuine recordings.
+# Not release gates: run manually when a change needs the measurement.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-processing-comparison:
+    name: "Local critical path ${{ matrix.fixture }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        fixture:
+          - 1v1_t90-deak
+          - 1v1_t90-dobb
+          - 1v1_t90-hack
+          - 1v1_t90-resi
+          - 2v2_arabia
+          - 2v2_chaos
+          - 2v2_nomad
+          - 4v4_arabia
+          - FFA_7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read pinned build-185872 source corpus from PR 92
+        uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned parser dependencies
+        run: python -m pip install -r replay-tools/requirements.txt
+      - name: Verify real fixture and independent TownBell metadata
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          name=os.environ["FIXTURE"]
+          root=Path(".fixture-corpus/replay-fixtures/build-185872")
+          replay=root/(name+".aoe2record")
+          townbell=root/"townbell_build-185872"/(name+".json")
+          assert replay.is_file() and replay.stat().st_size>0
+          with townbell.open(encoding="utf-8") as handle:
+              report=json.load(handle)
+          assert report["meta"]["game_build"]==185872
+          assert report["meta"]["save_version"]==68.9
+          print("Verified real current-build pair for", name)
+          PY
+      - name: Existing Python upload worker local path
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          mkdir -p ".replay-lab/upload-profile-$FIXTURE"
+          /usr/bin/time -v -o ".replay-lab/upload-profile-$FIXTURE/existing-resources.txt" \
+            python replay-tools/benchmark_upload_critical_path.py \
+            --mode existing-worker \
+            --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
+            --out ".replay-lab/upload-profile-$FIXTURE/existing.json"
+      - name: Ordinary native worker local path (not browser-to-READY acceptance)
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          /usr/bin/time -v -o ".replay-lab/upload-profile-$FIXTURE/native-resources.txt" \
+            python replay-tools/benchmark_upload_critical_path.py \
+            --mode native-worker \
+            --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
+            --out ".replay-lab/upload-profile-$FIXTURE/native.json"
+      - name: Direct Recorded Events and shared-producer local path
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          /usr/bin/time -v -o ".replay-lab/upload-profile-$FIXTURE/direct-resources.txt" \
+            python replay-tools/benchmark_upload_critical_path.py \
+            --mode direct-events-candidate \
+            --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
+            --out ".replay-lab/upload-profile-$FIXTURE/direct.json"
+      - name: Compare staged timings against goal (informational only)
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=Path(".replay-lab/upload-profile-"+os.environ["FIXTURE"])
+          a=json.loads((d/"existing.json").read_text())
+          b=json.loads((d/"direct.json").read_text())
+          assert a["fixture"]==b["fixture"]
+          assert a["benchmarkVersion"]==b["benchmarkVersion"]
+          assert a["inputBytes"]==b["inputBytes"]
+          print(json.dumps({
+              "fixture":a["fixture"],
+              "existingLocalMs":a["totalMs"],
+              "directLocalMs":b["totalMs"],
+              "existingMaxRssKiB":a["maxRssKiB"],
+              "directMaxRssKiB":b["maxRssKiB"],
+              "under20sLocalOnly":b["totalMs"]<20000,
+              "under30sLocalOnly":b["totalMs"]<30000,
+              "caution":"Local pipeline boundaries differ and omit remote upload-to-READY; thresholds not a production SLA"
+          },indent=2))
+          PY
+      - name: Publish small diagnostics only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upload-critical-path-${{ matrix.fixture }}
+          path: |
+            .replay-lab/upload-profile-${{ matrix.fixture }}/existing.json
+            .replay-lab/upload-profile-${{ matrix.fixture }}/direct.json
+            .replay-lab/upload-profile-${{ matrix.fixture }}/native.json
+            .replay-lab/upload-profile-${{ matrix.fixture }}/existing-resources.txt
+            .replay-lab/upload-profile-${{ matrix.fixture }}/direct-resources.txt
+            .replay-lab/upload-profile-${{ matrix.fixture }}/native-resources.txt
+          if-no-files-found: warn
+          retention-days: 14
+  candidate:
+    name: "Candidate-only ${{ matrix.fixture }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        fixture: [1v1_t90-resi, 2v2_chaos, 4v4_arabia, FFA_7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r replay-tools/requirements.txt
+      - name: Verify current build control
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          name=os.environ["FIXTURE"]
+          root=Path(".fixture-corpus/replay-fixtures/build-185872")
+          assert (root/(name+".aoe2record")).is_file()
+          with (root/"townbell_build-185872"/(name+".json")).open() as f:
+              assert json.load(f)["meta"]["game_build"]==185872
+          PY
+      - name: Run verified direct evidence and full inferred-statistics projection
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          mkdir -p ".replay-lab/fast-candidate-$FIXTURE"
+          /usr/bin/time -v -o ".replay-lab/fast-candidate-$FIXTURE/resources.txt" \
+            python replay-tools/benchmark_upload_critical_path.py \
+            --mode direct-events-candidate \
+            --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
+            --out ".replay-lab/fast-candidate-$FIXTURE/report.json"
+      - name: Verify original and indexed detectors are fully equivalent
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          python replay-tools/verify_action_time_window_parity.py \
+            --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record"
+      - name: Summarize performance target (not a release gate)
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=Path(".replay-lab/fast-candidate-"+os.environ["FIXTURE"])
+          r=json.loads((d/"report.json").read_text())
+          print("candidate_local_seconds",round(r["totalMs"]/1000,2))
+          print("under20s_local",r["totalMs"]<20000)
+          print("under30s_local",r["totalMs"]<30000)
+          print("WARNING: remote upload-to-READY is unmeasured")
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-hotspots-${{ matrix.fixture }}
+          path: |
+            .replay-lab/fast-candidate-${{ matrix.fixture }}/report.json
+            .replay-lab/fast-candidate-${{ matrix.fixture }}/resources.txt
+          if-no-files-found: warn
+          retention-days: 14
+  parity-and-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [1v1_t90-deak, 2v2_chaos, 4v4_arabia, FFA_7]
+    name: "Direct producer ${{ matrix.fixture }}"
+    steps:
+      - uses: actions/checkout@v4
+      # Read the exact current-build fixture revision from PR #92. Do not
+      # inherit that branch's post-processing implementation or legacy moves.
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
+          path: .fixture-corpus
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned replay parser
+        run: python -m pip install -r replay-tools/requirements.txt
+      - name: Verify paired current-build TownBell control
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          python - <<'PY'
+          import os, json
+          from pathlib import Path
+          root=Path(".fixture-corpus/replay-fixtures/build-185872")
+          name=os.environ["FIXTURE"]
+          recording=root/(name+".aoe2record")
+          control=root/"townbell_build-185872"/(name+".json")
+          assert recording.is_file() and control.is_file()
+          with control.open(encoding="utf-8") as file:
+              report=json.load(file)
+          assert report.get("meta",{}).get("game_build")==185872
+          print("Verified paired recording and TownBell report:", name)
+          PY
+      - name: Extract one immutable Recorded Events dataset
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          mkdir -p ".replay-lab/direct-producer-$FIXTURE"
+          python replay-tools/recorded_events_stream.py --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" --out ".replay-lab/direct-producer-$FIXTURE/events.gz"
+      - name: Full projection and streaming serialization baseline
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          /usr/bin/time -v -o ".replay-lab/direct-producer-$FIXTURE/full-resources.txt" python replay-tools/recorded_events_stream.py --events ".replay-lab/direct-producer-$FIXTURE/events.gz" --metadata ".replay-lab/direct-producer-$FIXTURE/events.gz.metadata.json" --out ".replay-lab/direct-producer-$FIXTURE/full.json"
+      - name: Direct shared producer projection and serialization
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          /usr/bin/time -v -o ".replay-lab/direct-producer-$FIXTURE/direct-resources.txt" python replay-tools/recorded_events_stream.py --events ".replay-lab/direct-producer-$FIXTURE/events.gz" --metadata ".replay-lab/direct-producer-$FIXTURE/events.gz.metadata.json" --direct-shared --out ".replay-lab/direct-producer-$FIXTURE/direct.json"
+      - name: Verify all statistics and compare storage
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          /usr/bin/time -v -o ".replay-lab/direct-producer-$FIXTURE/verify-resources.txt" python replay-tools/benchmark_direct_shared_producer.py --full ".replay-lab/direct-producer-$FIXTURE/full.json" --direct ".replay-lab/direct-producer-$FIXTURE/direct.json" --fixture "$FIXTURE" --report ".replay-lab/direct-producer-$FIXTURE/report.json"
+      - name: Upload small reports only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct-producer-${{ matrix.fixture }}
+          path: |
+            .replay-lab/direct-producer-${{ matrix.fixture }}/report.json
+            .replay-lab/direct-producer-${{ matrix.fixture }}/full-resources.txt
+            .replay-lab/direct-producer-${{ matrix.fixture }}/direct-resources.txt
+            .replay-lab/direct-producer-${{ matrix.fixture }}/verify-resources.txt
+          if-no-files-found: warn
+          retention-days: 14
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: replay-tools/requirements.txt
+      - run: python -m pip install -r replay-tools/requirements.txt
+      - name: Inspect retained real-recording context
+        run: >-
+          python replay-tools/social_context_audit.py
+          --manifest replay-lab/fixtures/social-context-audit.json
+          --seal-mode fast
+          --out .replay-lab/ci-social-context-audit.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions --no-audit --no-fund
+      - run: npm run build --prefix functions
+      - name: Audit directed diplomacy chronology and uncertainty
+        run: >-
+          node scripts/audit-recording-diplomacy.mjs
+          .replay-lab/ci-social-context-audit.json
+          .replay-lab/ci-recording-diplomacy-review.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-social-context-audit
+          path: |
+            .replay-lab/ci-social-context-audit.json
+            .replay-lab/ci-recording-diplomacy-review.json
+          if-no-files-found: warn
+  three-battle-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: replay-tools/requirements.txt
+      - run: npm ci --prefix functions
+      - run: npm --prefix functions run build
+      - run: python -m pip install -r replay-tools/requirements.txt
+      - run: npm --prefix replay-lab test
+      - run: >-
+          node replay-lab/three-battle-validation.mjs
+          --manifest replay-lab/fixtures/three-battle-validation.json
+          --out .replay-lab/ci-three-battle-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-battle-statistics-validation
+          path: .replay-lab/ci-three-battle-report.json
+          if-no-files-found: warn

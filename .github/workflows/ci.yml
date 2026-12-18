@@ -1,0 +1,136 @@
+name: CI
+
+# Fast checks on every pull request and on main. Replaces backend-ci, player-website,
+# replay-tools-ci, social-contract-ci, replay-lab-ci, upload-staging-observer and
+# manual-e2e-readiness. Emulator suites are in emulators.yml, the worker in worker.yml.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r replay-tools/requirements.txt
+      - run: npm ci --prefix functions --no-audit --no-fund
+      - name: Type-check
+        run: npm run lint --prefix functions
+      - name: Build
+        run: npm run build --prefix functions
+      - name: Test (including the Python/TypeScript Social contract conformance)
+        env:
+          AOF_SOCIAL_CONFORMANCE_PYTHON: python
+        run: npm test --prefix functions
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions --no-audit --no-fund
+      - run: npm run build --prefix functions
+      - run: npm install --prefix web --no-audit --no-fund
+      - name: Build website
+        run: npm run build --prefix web
+      - name: Test domain and render surfaces
+        run: npm test --prefix web
+      - name: Test callable boundaries
+        run: node scripts/test-player-site-boundaries.mjs
+
+  replay-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r replay-tools/requirements.txt
+      - name: Python worker and tools
+        run: |
+          python -m py_compile replay-tools/*.py
+          python replay-tools/parse_replay.py --help
+          python -m unittest discover -s replay-tools/tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node recording tools
+        run: |
+          node --check scripts/ingest-replay-file.mjs
+          node --check scripts/summarize-replay-output.mjs
+          node --check scripts/smoke-test-replay-analysis.mjs
+          node --check scripts/set-emulator-replay-analysis-profile.mjs
+          node --check scripts/test-replay-corpus.mjs
+          node --check scripts/test-match-analysis-corpus.mjs
+          node --test scripts/test-canonical-artifacts.mjs
+          node --test scripts/test-entity-catalog-v2.mjs
+
+  social-genuine-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r replay-tools/requirements.txt
+      - name: Source-grade positives and adjacent negatives on hash-pinned original recordings
+        env:
+          AOF_SOC_V1E_AUTHENTIC: '1'
+        run: python -m unittest discover -s replay-tools/tests -p test_social_v1_source_grades.py -v
+      - name: Neutral measurements on hash-pinned original recordings
+        env:
+          AOF_SOCIAL_AUTHENTIC_MEASUREMENTS: '1'
+        run: python -m unittest discover -s replay-tools/tests -p test_social_v1_source_measurements.py -v
+      - name: Grade candidates on four hash-pinned original recordings
+        env:
+          AOF_SOCIAL_GRADE_AUTHENTIC: '1'
+        run: python -m unittest discover -s replay-tools/tests -p test_social_v1_metric_grade_candidates.py -v
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Upload staging observer
+        run: |
+          node --check scripts/upload-staging-observer.mjs
+          node --test scripts/upload-staging-observer.test.mjs
+      - name: Manual E2E preflight refuses projects and unset attestations
+        run: |
+          node scripts/manual-e2e-preflight.mjs --self-test
+          node --check scripts/native-ready-emulator-operator.mjs
+          node scripts/native-ready-emulator-operator.mjs --self-test
+          node scripts/manual-e2e-preflight.mjs --template emulator native-assisted > "$RUNNER_TEMP/template.json"
+          if node scripts/manual-e2e-preflight.mjs "$RUNNER_TEMP/template.json"; then
+            echo "ERROR: an unverified readiness template must never pass" >&2
+            exit 1
+          fi
+      - name: Replay lab
+        run: |
+          npm --prefix replay-lab test
+          node --check replay-lab/server.mjs
+          node --check replay-lab/public/app.js
