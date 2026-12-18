@@ -1127,7 +1127,7 @@ Consult and preserve applicable accepted safeguards from:
 - [Core Identity](00-core-identity.md)
 - [Statistics](07-statistics.md)
 - [Source Index](../SOURCE-INDEX.md), particularly S00, S08, S10 and S11.
-- [Original Worker 3 implementation and calibration proposal](../../implementation/player-personality-v1-worker3.md)
+- [Original Worker 3 implementation and calibration proposal](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/implementation/player-personality-v1-worker3.md)
 - [Personality evaluator](../../../functions/src/engines/personalityV1/personalityV1.ts)
 - [Practical policy](../../../functions/src/engines/personalityV1/practicalPolicy.ts)
 - [Practical policy resource](../../../functions/src/engines/personalityV1/practicalPolicyResource.ts)

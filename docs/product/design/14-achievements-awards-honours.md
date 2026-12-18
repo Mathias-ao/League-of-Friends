@@ -512,7 +512,7 @@ Additional opening/School acceptance: use [opening mastery preparation](../prepa
 ## 24. Existing development references
 
 - [Awards and records registry](../../design/awards-records-v2-registry.json)
-- [Integrated semantic decisions](../../project/AOF-V1-INTEGRATED-SEMANTIC-DECISIONS-2026-10-28.md)
+- [Integrated semantic decisions](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/project/AOF-V1-INTEGRATED-SEMANTIC-DECISIONS-2026-10-28.md)
 - [Issue #218](https://github.com/Mathias-ao/League-of-Friends/issues/218) — former catalogue freeze and retained source principles.
 - [PR #193](https://github.com/Mathias-ao/League-of-Friends/pull/193) — historical recognition design and owner corrections.
 - [PR #217](https://github.com/Mathias-ao/League-of-Friends/pull/217) — historical test-only honour foundations.

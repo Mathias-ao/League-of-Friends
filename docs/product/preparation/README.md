@@ -1,6 +1,6 @@
 # Implementation preparation library
 
-Status: preparation, not product authority. Snapshot: 7 December 2026. For Organiser, Codex, Claude Code and independent acceptance. Read [AGENTS.md](../../../AGENTS.md), [Design Library](../README.md), [Source Index](../SOURCE-INDEX.md), [Checkpoint](../CHECKPOINT.md), [work order](../EFFICIENCY-WORK-ORDER.md) and affected contracts first. Do not copy proposal values into runtime without reconciling current versioned calibration and source admission. No activation, deployment or new product decisions are authorized here.
+Status: preparation, not product authority. Snapshot: 7 December 2026. For Organiser, Codex, Claude Code and independent acceptance. Read [AGENTS.md](../../../AGENTS.md), [Design Library](../README.md), [Source Index](../SOURCE-INDEX.md), [Checkpoint](../../STATUS.md), [work order](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/product/EFFICIENCY-WORK-ORDER.md) and affected contracts first. Do not copy proposal values into runtime without reconciling current versioned calibration and source admission. No activation, deployment or new product decisions are authorized here.
 
 | Package | Status | Authority | Inputs |
 |---|---|---|---|
@@ -41,6 +41,6 @@ The E2E Preparation Specialist's [master programme](e2e/README.md) is now includ
 
 ## Maintenance
 
-For each new work order, the implementer reads this index and the applicable package from a verified revision, checks current main, and identifies which prepared cases are reusable or still missing. Specialists maintain outstanding preparation against accepted milestones; the Organiser assigns scope and resolves material discrepancies. See the [model-independent delivery workflow](../EFFICIENCY-WORK-ORDER.md#model-independent-delivery-workflow) and [review rules](../../../AGENTS.md).
+For each new work order, the implementer reads this index and the applicable package from a verified revision, checks current main, and identifies which prepared cases are reusable or still missing. Specialists maintain outstanding preparation against accepted milestones; the Organiser assigns scope and resolves material discrepancies. See the [model-independent delivery workflow](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/product/EFFICIENCY-WORK-ORDER.md#model-independent-delivery-workflow) and [review rules](../../../AGENTS.md).
 
 Use a single package home, link rather than restate product policy, and retain scenario IDs as regression references. Update status after exact-head acceptance; mark source qualification and runtime authorization separately. Future packages belong here only when preparation is complete and the Organiser has assigned scope. This index complements, never supersedes, the Organiser-owned checkpoint.

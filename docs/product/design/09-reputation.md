@@ -846,7 +846,7 @@ Consult and preserve applicable accepted safeguards from:
 - [Source Index](../SOURCE-INDEX.md), particularly S00, S08, S11 and S12.
 - [Ordinary inference amendment](../../architecture/social-v1-inference-amendment.md)
 - [Three military social families](../../architecture/fixed-alignment-military-social-families-v1.md)
-- [Integrated semantic decisions](../../project/AOF-V1-INTEGRATED-SEMANTIC-DECISIONS-2026-10-28.md)
+- [Integrated semantic decisions](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/project/AOF-V1-INTEGRATED-SEMANTIC-DECISIONS-2026-10-28.md)
 - [Shared social V1 contract](../../../contracts/social-v1/)
 - [Existing source-grade methods](../../../replay-tools/social_v1_source_grades.py)
 - [Historical evaluator PR #139](https://github.com/Mathias-ao/League-of-Friends/pull/139)

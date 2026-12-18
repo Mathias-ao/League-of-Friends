@@ -50,4 +50,4 @@ Four independently corroborated +2 statements and eight ordinary +1 statements r
 
 A small scroll on the recipient’s shield opens only that Battle’s attributed proceedings and any reply. It signals neither praise nor censure. The Verdict action shares the Event header. The crier introduces the warmups from the left.
 
-[Desktop](review/council-v2/v2-desktop.png) · [Proceedings detail](review/council-v2/v2-record.png) · [Mobile](review/council-v2/v2-mobile.png) · [Grievance](review/council-v2/v2-card.png) — synthetic views only.
+[Desktop](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/review/council-v2/v2-desktop.png) · [Proceedings detail](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/review/council-v2/v2-record.png) · [Mobile](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/review/council-v2/v2-mobile.png) · [Grievance](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/review/council-v2/v2-card.png) — synthetic views only.

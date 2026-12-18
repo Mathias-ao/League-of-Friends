@@ -1,0 +1,48 @@
+# Status — Age of Friends V1
+
+**Updated 18 December 2026 · main `1886ba3a`.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md) and policy in the [Design Library](product/README.md).
+
+## Phase
+
+The major V1 features are built. The remaining work is consolidation, the owner's genuine hosted E2E, artistic polish, then launch and maintenance.
+
+## Environments
+
+| Environment | Project | State |
+|---|---|---|
+| EU staging | `age-of-friends-staging-eu` (Firestore `(default)`, `europe-west1`) | Release #398 is live: source `e7c490a5`, tree `4f0a2fa8`, processor `1f7c279c…`, all 164 Functions. Council V2 (#396) and the privacy rules (#397, sha256 `9bf8ebfb…`) are live. Uploads were restored on 18 December. |
+| Old US staging | `age-of-friends-staging` (`nam5`) | Archived unchanged. It holds the original four recordings and accounts. |
+| Production | Not yet created | The EU production project and the launch data reset are owner decisions. `.firebaserc` still names pre-EU projects. |
+
+Not yet on staging: the Grand Opening, conditional Council disclosure and Council effects on Living History. The War Room is closed.
+
+## Next step
+
+**Owner's first genuine Warmup upload on EU staging.** Then check READY, qualification, Statistics, Activity and the veil before the Main Battle, followed by the signed-in owner exercise of Council sealing, reply and Chronicle presentation.
+
+## Milestones (player-facing)
+
+| Milestone | Where it stands |
+|---|---|
+| M1 Event journey | The owner accepted the rendered journey at #375 on 13 December, with detailed polish deferred. The hosted genuine journey is next. |
+| M2 Retainer identity | Gallery, veil, revealed Retainer and four-axis Personality are integrated and off until the Grand Opening. Final portrait artwork is missing. |
+| M3 Relationships | Event and recording deeds (R2, G2, B1, CH1, C1) are integrated with a common private read. Hostility, C2, weakening, dormancy and Legendary transitions are Pending. Event/recording overlap fails closed. |
+| M4 Chronicle | First Inscription (owner-approved locally on 10 December), Living Chronicle, Personal Leaf and Council V2 testimony are integrated. Narration of challenges, Mercenary service and Reckoning eliminations is missing (#400). |
+| M5 Living War Room | Grand Opening, Formal Duel and settlement triggers are built and off by default. They await the owner's Grand Opening. |
+| M6 Living League | Not assessed. Needs the hosted E2E across several Events. |
+
+## Open items
+
+- **#400:** Chronicle narration of completed challenges, Mercenary service and Reckoning eliminations. The owner decides whether it is part of V1.
+- **Uploads:** a real hosted recording reaching READY on #398 is not yet proven. The other 162 Functions carry the paused upload setting, so the next full deployment must use the normal settings file.
+- **Security:** reduce the legacy Editor IAM roles (#262).
+- **CI:** one undiagnosed transient failure in `trigger-acceptance` (`mercenary-warmup-emulator.mjs`), and 33 workflows to consolidate.
+- **Consolidation:** CI, dead code, specification rewrites and Firebase cleanup. See the V1 consolidation proposal (PR #402 discussion).
+
+## Owner decisions outstanding
+
+1. Council V2 (spec 15) in V1: its numbers, the one-sided Enmity gate and privacy authorization.
+2. #400 in V1 or later.
+3. The production project, the launch data reset and how one Season ends and the next begins.
+4. The fate of the old US staging project and the unused projects named in `.firebaserc`.
+5. Repository visibility. It is public and contains genuine recordings.

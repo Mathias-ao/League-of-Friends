@@ -12,10 +12,10 @@ This directory makes the replay-analysis research available inside the repositor
 | [`../architecture/replay-extraction-contract-v1.md`](../architecture/replay-extraction-contract-v1.md) | Settled AoF extraction-tool requirements derived from the research and current implementation. This controls later extraction implementation. |
 | [`../../replay-tools/README.md`](../../replay-tools/README.md) | Current extractor, replay-free projection and golden conformance instructions. |
 | [`../architecture/canonical-v1-conformance-milestone.md`](../architecture/canonical-v1-conformance-milestone.md) | 13 September implementation audit, verified scope and unresolved semantics. |
-| [`../../README-TEST.md`](../../README-TEST.md) | Historical V3 structural corpus instructions. |
-| [`../../README-MATCH-ANALYSIS-V1_4.md`](../../README-MATCH-ANALYSIS-V1_4.md) | Current analysis-only V1.4 instructions. |
+| [`../../README-TEST.md`](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/README-TEST.md) | Historical V3 structural corpus instructions. |
+| [`../../README-MATCH-ANALYSIS-V1_4.md`](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/README-MATCH-ANALYSIS-V1_4.md) | Current analysis-only V1.4 instructions. |
 
-When these sources differ, follow the repository-wide authority order in [`../project/PROJECT-CONTINUITY.md`](../project/PROJECT-CONTINUITY.md): latest explicit user decision, current code for implemented behavior, named specialist artifacts, continuity, then old conversations.
+When these sources differ, follow the repository-wide authority order in [`../project/PROJECT-CONTINUITY.md`](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/project/PROJECT-CONTINUITY.md): latest explicit user decision, current code for implemented behavior, named specialist artifacts, continuity, then old conversations.
 
 ## Integrity
 

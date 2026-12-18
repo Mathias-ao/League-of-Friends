@@ -2,8 +2,8 @@
 
 Status: approved product direction and qualification/implementation brief; not an implemented scoring engine.
 Branch: `feat/pair-social-evidence-v1`.
-Foundation: [Pair Social Evidence V1](pair-social-evidence-v1.md).
-Authority: [Core Identity](../project/CORE-IDENTITY.md). This document records Mathias's contextual-deed direction and explicit Treachery escalation decision.
+Foundation: [Pair Social Evidence V1](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/architecture/pair-social-evidence-v1.md).
+Authority: [Core Identity](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/project/CORE-IDENTITY.md). This document records Mathias's contextual-deed direction and explicit Treachery escalation decision.
 
 ## Purpose and boundaries
 
@@ -143,4 +143,4 @@ Inspect representative real ledger chapters and retain qualification failures as
 
 ## First implementation slice
 
-[Pair Episode Context V1](pair-episode-context-v1.md) now implements additive pressure-response annotation, defensive participation linked to exact pressure/clash provenance, and independently ordered return-pressure sequences. It emits no new deeds or points. Later slices and all outcome, activity, standings and scoring gates above remain pending.
+[Pair Episode Context V1](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/architecture/pair-episode-context-v1.md) now implements additive pressure-response annotation, defensive participation linked to exact pressure/clash provenance, and independently ordered return-pressure sequences. It emits no new deeds or points. Later slices and all outcome, activity, standings and scoring gates above remain pending.
