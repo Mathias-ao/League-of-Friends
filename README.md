@@ -54,7 +54,7 @@ python -m pip install -r replay-tools/requirements.txt && python -m unittest dis
 npx firebase-tools@14.27.0 emulators:start --project demo-league-of-friends
 ```
 
-- **Emulator suites:** files such as `functions/tests/*-emulator.mjs` are not unit tests. Run them the way their workflow in `.github/workflows/` does, with the pinned genuine recordings it uses.
+- **Emulator suites:** files such as `functions/tests/*-emulator.mjs` are not unit tests. Run them the way their job in `.github/workflows/emulators.yml` does, with the pinned genuine recordings it uses.
 - **Single tests:** the [System Map](docs/product/SYSTEM-MAP.md#test-entry-points) explains how to run one test on its own.
 - **Website without Firebase configuration:** the site runs as a clearly labelled, memory-only preview. See [web/README.md](web/README.md).
 - **Never commit** service-account keys, `.env` files, private player data or any other secret.

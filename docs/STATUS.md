@@ -36,9 +36,9 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 - **#400:** Chronicle narration of completed challenges, Mercenary service and Reckoning eliminations. The owner decides whether it is part of V1.
 - **Uploads:** a real hosted recording reaching READY on #398 is not yet proven. The other 162 Functions carry the paused upload setting, so the next full deployment must use the normal settings file.
 - **Security:** reduce the legacy Editor IAM roles (#262).
-- **CI:** one undiagnosed transient failure in `trigger-acceptance` (`mercenary-warmup-emulator.mjs`), and 33 workflows to consolidate.
+- **CI:** one undiagnosed transient failure in `trigger-acceptance` (`mercenary-warmup-emulator.mjs`), CI is four workflows: `ci.yml` (every PR), `emulators.yml` and `worker.yml` (path-filtered), and `benchmarks.yml` (manual only).
 - **Consolidation remaining:**
-  1. Reduce CI to about 6 workflows and add branch protection.
+  1. Add branch protection requiring the `CI` and `Emulator and genuine-recording suites` checks (owner setting).
   2. Remove dead code (unreachable Functions and website files, development callables in the production export).
   3. Rewrite specs 08–12, 14 and 15 as current editions, and add the missing requirements: Season transition, backups, data deletion, monitoring.
   4. Firebase cleanup: 8 composite indexes and 3 collection names no code uses, and `.firebaserc`.
