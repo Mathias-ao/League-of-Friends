@@ -24,13 +24,22 @@ function raw(){
     admission:JSON.parse(readFileSync(new URL('./fixtures/int-c2b-admission-synthetic.json',import.meta.url)))};
   return {f,output};
 }
-function bound(index=1,{battle='b'+index,event='e'+index,season='s1',cruelty=false}={}){
+function bound(index=1,{battle='b'+index,event='e'+index,season='s1',cruelty=false,hostility=false}={}){
   const {f,output}=raw(),order={event:index,battle:index,game:1,key:'order-'+index};
   if(cruelty){
     const doc=output.admission,episode=doc.episodes[0],rival=episode.perTrackGrades.find(g=>g.track==='RIVALRY');
     Object.assign(episode.perTrackGrades.find(g=>g.track==='CRUELTY'),{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
       materialMeaning:rival.materialMeaning,missingEvidence:[],sourceEventIds:[...rival.sourceEventIds],
       corroboration:[{kind:'RAID_V3_ECONOMIC_PRESSURE',sourceDetectorId:'test-raid',sourceEventIds:[...rival.sourceEventIds]}]});
+    episode.eligibleSourceMethods=episode.perTrackGrades.filter(g=>g.decision==='SOURCE_ADMITTED').map(g=>g.methodVersion);
+    doc.sourceAdmittedCount=episode.eligibleSourceMethods.length;
+    doc.projectionRevision=bindingDigest([doc.version,doc.policy,doc.producerProjectionRevision,doc.episodes]);
+  }
+  if(hostility){
+    const doc=output.admission,episode=doc.episodes[0],rival=episode.perTrackGrades.find(g=>g.track==='RIVALRY');
+    Object.assign(episode.perTrackGrades.find(g=>g.track==='HOSTILITY'),{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
+      materialMeaning:rival.materialMeaning,missingEvidence:[],sourceEventIds:[...rival.sourceEventIds],
+      corroboration:[{kind:'RAID_V3_INVASIVE_RENEWAL',sourceDetectorId:'test-raid',sourceEventIds:[...rival.sourceEventIds]}]});
     episode.eligibleSourceMethods=episode.perTrackGrades.filter(g=>g.decision==='SOURCE_ADMITTED').map(g=>g.methodVersion);
     doc.sourceAdmittedCount=episode.eligibleSourceMethods.length;
     doc.projectionRevision=bindingDigest([doc.version,doc.policy,doc.producerProjectionRevision,doc.episodes]);
@@ -65,7 +74,9 @@ test('immutable four-rule spec stays internally PROPOSED; diagnostic rows cannot
   assert.equal(HOSTED_POLICY_SPEC.status,'PROPOSED');assert.equal(HOSTED_POLICY_SPEC.calibration.policy.approvalRef,null);
   assert.equal(Object.keys(cal().rules).length,4);assert.ok(Object.isFrozen(HOSTED_POLICY_SPEC.calibration.rules));
   const binder=hostedBinderCalibration(cal());assert.equal(Object.keys(binder.rules).length,6);
-  assert.deepEqual(binder.rules.E2E_DISTINCT_RUPTURE_ANTAGONISM.bands,{});
+  // Binder-only method admission for the common reader; the 4-rule numeric spec has no C1/H1 rule.
+  assert.deepEqual(binder.rules.E2E_DISTINCT_RUPTURE_ANTAGONISM.bands,{ORDINARY:1});
+  assert.ok(!('E2E_DISTINCT_RUPTURE_ANTAGONISM' in cal().rules)&&!('E2E_SUBSTANTIVE_ECONOMIC_PRESSURE' in cal().rules));
   assert.deepEqual(binder.rules.E2E_SUBSTANTIVE_ECONOMIC_PRESSURE.bands,{ORDINARY:1});
   assert.deepEqual(Object.values(cal().rules).map(r=>r.bands),Array(4).fill({ORDINARY:1}));
 });
@@ -360,4 +371,16 @@ test('a source-qualified Cruelty C1 never reaches the pinned hosted numeric prev
   assert.deepEqual([cr.readiness,cr.progression,cr.sourceQualifiedBattles,cr.stage],['PENDING_SOURCE_METHOD','PENDING',0,null],'hosted Cruelty row stays fully Pending (web DTO contract)');
   assert.ok(!/E2E_SUBSTANTIVE_ECONOMIC_PRESSURE/.test(text.replace(/"cards"[\s\S]*$/,'')),'no Cruelty numeric effect in the hosted preview');
   assert.ok(out.reputation?.CRUELTY?.status!=='PRIVATE_PREVIEW'||out.reputation.CRUELTY.stage===null);
+});
+
+test('a source-qualified Hostility H1 never reaches the pinned hosted numeric preview: it is withheld, not a throw',()=>{
+  // A genuine Game with an admitted H1 deed must not make the #256 pilot reader unavailable.
+  const row=bound(1,{hostility:true});
+  assert.ok(row.r.effects.some(e=>e.claim.subject.track==='HOSTILITY'&&e.claim.decision==='QUALIFIED'),'the binder admits H1');
+  const out=project([row],{owner:'p1'});
+  for(const pair of out.relationships)for(const d of ['outgoing','incoming']){
+    const h=pair.tracks.HOSTILITY[d];
+    assert.deepEqual([h.progression,h.stage,h.upBank],['PENDING',null,null],'hosted Hostility stays Pending');
+  }
+  assert.ok(!/E2E_DISTINCT_RUPTURE_ANTAGONISM/.test(JSON.stringify(out).replace(/"cards"[\s\S]*$/,'')),'no Hostility numeric effect in the hosted preview');
 });

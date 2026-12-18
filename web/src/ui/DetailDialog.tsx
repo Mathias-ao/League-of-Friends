@@ -168,7 +168,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
     {hidden?<DetailLoadState label="League details" error={current?.error??'Access changed. Reopen the current selection.'} retry={retryRead}/>:
       room&&slide==='chronicle'?<DetailLoadState label="Chronicle profile details" error={current?.error} retry={retryRead}/>:
       room&&slide==='relationship'&&relationship?<RelationshipSlide left={snapshot.viewer!} right={roomPlayer!}
-        pair={room.pair} initialTrack={room.track} viewerId={snapshot.viewer!.playerId} sharedAccounts={[]} accountsPending hostilityPending standingPending={room.standingPending}/>:
+        pair={room.pair} initialTrack={room.track} viewerId={snapshot.viewer!.playerId} sharedAccounts={[]} accountsPending standingPending={room.standingPending}/>:
       selection.type==='player'&&(player||loaded?.type==='player')?<div className={room?'ico-player-profile':undefined}><ProfileDialogWithIdentity key={revision} {...props} managedChronicle={!!room}
         data={loaded?.type==='player'?loaded.data:undefined} summaryPlayer={player??undefined}
         recordsState={{status:loaded?'ready':current?.error?'error':'loading',error:current?.error,retry:retryRead}}

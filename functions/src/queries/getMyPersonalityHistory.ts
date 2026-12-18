@@ -36,7 +36,7 @@ export function assertIntBEnabled(env:NodeJS.ProcessEnv){
  * persisted ledger. All source admission/artifact verification reuses INT-A. */
 export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;actor:{playerId:string;authUid:string};
   request:Record<string,never>;env:NodeJS.ProcessEnv;maxOwnGames?:number;includeScheduleOrder?:boolean;
-  includeLegacyEnrichment?:boolean}){
+  includeLegacyEnrichment?:boolean;officialBattleIds?:readonly string[]}){
   const {db,bucket,actor,env}=input;
   assertIntBEnabled(env);
   if(!input.request||Array.isArray(input.request)||typeof input.request!=='object'||Object.keys(input.request).length)
@@ -56,6 +56,13 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
   const accessToken=await access();
   const mode=discoveryMode(env);
   async function matches(tx?:any){
+    if(input.officialBattleIds){
+      const ids=[...new Set(input.officialBattleIds)].sort();
+      if(!ids.length||ids.length>INT_B_LIMITS.maxMatches||!ids.every(validId))throw changed();
+      const scoped=await Promise.all(ids.map(id=>read(db.doc('matches/'+id),tx)));
+      if(scoped.some(d=>!d.exists))throw changed();
+      return scoped;
+    }
     // Owner-scoped discovery (default off): only the player's own Matches are returned, so the change token below
     // binds their data alone and unrelated League growth neither aborts the read nor counts against it.
     if(mode){

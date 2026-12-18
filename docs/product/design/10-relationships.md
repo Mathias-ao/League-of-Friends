@@ -605,3 +605,7 @@ Ordinary higher stages require independent reciprocal history; exceptional Treac
 The player experience should be simple: genuine participation creates meaningful history, the Chronicle remembers it, and authorized revelation enables the War Room to draw on it. The system should feel personally recognisable without reading minds, requiring perfect simulation, forcing every relationship to progress or encouraging optimization of hidden scores.
 
 Product design is approved. Source qualification, numerical validation, technical integration, independent review, runtime authorization and owner E2E acceptance remain separate.
+
+## Council V2 · 17 December 2026 amendment
+
+Only the private trial adds an alternative Hostility III gate of four valid grievance Events alongside eight earned units. It grants no actor credits. Ordinary IV, strict exceptional proof and all baseline costs remain. Opposing active Bond and Hostility block new III+ promotions in the same direction. Gratitude alone is capped at three units. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.

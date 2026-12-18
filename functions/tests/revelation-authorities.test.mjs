@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {memoryFirestore} from './support/memory-firestore.mjs';
-import {authorityRecords,euEnv,EU_TEST_D2,EU_TEST_R} from './support/eu-test-authority-fixture.mjs';
+import {authorityRecords,euEnv,EU_TEST_D2,EU_TEST_R_V1} from './support/eu-test-authority-fixture.mjs';
 import {db} from '../lib/config/firebase.js';
 import {LIVING_HISTORY_BALANCE,LIVING_HISTORY_BALANCE_DIGEST} from '../lib/engines/personalityV1/livingHistoryConfig.js';
 import {loadPersonalityAuthority,loadSocialAuthority} from '../lib/services/disclosureAuthorities.js';
@@ -12,7 +12,7 @@ const living={version:'AOF_LIVING_HISTORY_RUNTIME_V1',project:env.GCLOUD_PROJECT
   authorizationRef:'owner-living-1',revision:1,configuration:LIVING_HISTORY_BALANCE,configurationDigest:LIVING_HISTORY_BALANCE_DIGEST};
 function world(override={}){
   const records=[[path,{...living,...override}],['leagueState/singleton',{}]];
-  for(const resource of [EU_TEST_D2,EU_TEST_R]){
+  for(const resource of [EU_TEST_D2,EU_TEST_R_V1]){
     const {policy,runtime}=authorityRecords(resource,env);
     records.push([resource.policyPath,policy],[resource.runtimePath,runtime]);
   }

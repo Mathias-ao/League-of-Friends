@@ -19,15 +19,19 @@ const choices:Record<string,Record<string,string>>={
 type Draft={slotId:string;battleId:string;revision:number;opportunityRevision:string;choiceId:string};
 /** Author-owned response leaf. Choosing drafts a perspective; only a distinct
  * confirmation binds it to the exact invitation/opportunity revision. */
-export function PrivateChronicleInteractions({repository,ownerId,counterpartNames={},hosted=false}:{repository:LeagueRepository;ownerId:string;counterpartNames?:Record<string,string>;hosted?:boolean}){
+export function PrivateChronicleInteractions({invitationBattles,repository,ownerId,counterpartNames={},hosted=false}:{invitationBattles?:string[];repository:LeagueRepository;ownerId:string;counterpartNames?:Record<string,string>;hosted?:boolean}){
   const attempt=useRef(0);
   const [read,setRead]=useState<{owner:string;repository:LeagueRepository;value:PrivateChronicleInvitations}|null>(null);
   const [error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false);
   const [notes,setNotes]=useState<Record<string,string>>({}),[draft,setDraft]=useState<Draft|null>(null);
   useEffect(()=>{
     const clear=()=>{attempt.current++;setRead(null);setError(null);setBusy(false);setNotes({});setDraft(null);};
-    clear();const stop=repository.onAuthChange(clear);return()=>{attempt.current++;stop();};
-  },[repository,ownerId]);
+    clear();
+    const uid=repository.currentAuthUid?.();
+    const stop=repository.onAuthChange(()=>{if(!invitationBattles||!uid||uid!==repository.currentAuthUid?.())clear();});
+    if(invitationBattles&&repository.myChronicleInvitations&&repository.actOnChronicleInvitation)void open();
+    return()=>{attempt.current++;stop();};
+  },[repository,ownerId,invitationBattles]);
   if(!repository.myChronicleInvitations||!repository.actOnChronicleInvitation)return null;
   const valid=(v:PrivateChronicleInvitations)=>v.version==='AOF_CHRONICLE_INTERACTIONS_V1E'&&
     v.visibility==='OWNER_ONLY'&&v.ownerPlayerId===ownerId&&v.testOnly===!hosted&&
@@ -90,8 +94,8 @@ export function PrivateChronicleInteractions({repository,ownerId,counterpartName
       <button type="button" disabled={busy} onClick={()=>void checkForMoments()}>Check for a rare moment</button>}
     {busy&&<p role="status">Checking current Battle evidence…</p>}{error&&<p role="alert">{error}</p>}
     {value&&<div data-aof-chronicle-invitations-owner={ownerId}>
-      {value.invitations.length===0&&<p>No rare moments are awaiting your perspective.</p>}
-      <ul>{value.invitations.map(i=>{
+      {!value.invitations.some(i=>!invitationBattles||invitationBattles.includes(i.battleId))&&<p>No rare moments are awaiting your perspective.</p>}
+      <ul>{value.invitations.filter(i=>!invitationBattles||invitationBattles.includes(i.battleId)).map(i=>{
         const eligible=i.sourceCurrent&&(i.state==='OFFERED'||i.state==='DEFERRED');
         const copy=Object.hasOwn(choices,i.family)?choices[i.family]:undefined;
         const known=typeof questions[i.family]==='string'&&!!copy&&i.choices.every(c=>c==='UNDECIDED'||typeof copy[c]==='string');
@@ -99,7 +103,11 @@ export function PrivateChronicleInteractions({repository,ownerId,counterpartName
           draft.opportunityRevision===i.opportunityRevision?draft.choiceId:null;
         const gameNumber=i.sourceCurrent&&i.context?.status==='CURRENT_GAME_ONLY'?i.context.gameNumber:null;
         const gameContext=gameNumber!==null?`Game ${gameNumber} of this Battle`:'The Game context is Pending';
-        return <li key={i.slotId}>
+        return <li key={i.slotId} tabIndex={-1} ref={node=>{
+          if(node&&invitationBattles&&eligible&&i===value.invitations.find(v=>invitationBattles.includes(v.battleId)&&v.sourceCurrent&&(v.state==='OFFERED'||v.state==='DEFERRED'))&&!node.dataset.visited){
+            node.dataset.visited='true';node.focus();node.scrollIntoView?.({block:'center'});
+          }
+        }}>
           <strong>Your encounter with {counterpartNames[i.counterpartPlayerId]??'this league opponent'}</strong>
           <small> · Battle {i.battleId}</small>
           <p aria-label="Recorded moment context" data-aof-invitation-game={i.sourceCurrent?i.context?.gameId:undefined}>

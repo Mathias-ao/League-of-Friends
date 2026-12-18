@@ -312,6 +312,7 @@ export interface LeagueRepository {
   saveFirstInscriptionAnswer?(promptId:string,answerId:string,expectedRevision:number):Promise<import('./firstInscription').FirstInscriptionState>;
   completeFirstInscription?(expectedRevision:number):Promise<import('./firstInscription').FirstInscriptionState>;
   myPrivateChronicle?():Promise<PlayerChronicleResponse>;
+  myCouncil?(eventId:string,seal?:import('./council').Choice,details?:boolean):Promise<import('./council').CouncilView>;
   myChronicleInvitations?():Promise<import('./privateChronicleInteractions').PrivateChronicleInvitations>;
   checkMyChronicleMoments?():Promise<{offered:boolean;reason?:string}>;
   actOnChronicleInvitation?(input:import('./privateChronicleInteractions').ChronicleInvitationAction):Promise<{success:true;revision:number;state:string;idempotent:boolean}>;

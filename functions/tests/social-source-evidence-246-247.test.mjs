@@ -11,7 +11,7 @@ const spec={
   CHIVALRY:'AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1',
   GALLANTRY:'AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1',
   CRUELTY:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2',
-  HOSTILITY:'AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1',
+  HOSTILITY:'AOF_SV1E_INVASIVE_PERSISTENCE_1',
 };
 function bound({battle='b1',game='g1',guid='guid1',season='s1',
   actor='p1',other='p2',track='RIVALRY',qualified=true,sourceSuffix='1'}={}){
@@ -108,9 +108,12 @@ test('source actor/counterpart and exact original references are non-negotiable'
     assert.throws(()=>project(bad),/SOCIAL_EVIDENCE_/);
   }
 });
-test('ordinary raids never become source-admitted Hostility; Cruelty C1 needs the same source qualification',()=>{
-  assert.throws(()=>project(bound({track:'HOSTILITY'})),/UNAPPROVED_OR_UNSOURCED_TRACK_GRADE/);
+test('Hostility H1 and Cruelty C1 are admitted only under the same source qualification',()=>{
+  assert.equal(project(bound({track:'HOSTILITY'})).deeds[0].decision,'SOURCE_ADMITTED');
   assert.equal(project(bound({track:'CRUELTY'})).deeds[0].decision,'SOURCE_ADMITTED');
+  // A Hostility card naming any other method (e.g. the retired pending placeholder) is unbound.
+  const other=bound({track:'HOSTILITY'});other.cards[0].methodVersion='AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1';
+  assert.throws(()=>project(other));
   for(const track of ['CRUELTY','HOSTILITY']){
     const pending=bound({track,qualified:false});
     const out=project(pending);

@@ -1,7 +1,7 @@
 /** Proves the revelation reads work by reading every active Retainer's current history through the
  * accepted collector and counting only the Games the live social policy admits. Returns counts only. */
 import * as logger from 'firebase-functions/logger';
-import {loadEuTestSocialPolicy} from '../integration/euTestSocialPolicy.js';
+import {loadEuTestSocialPolicyV1} from '../integration/euTestSocialPolicy.js';
 import {collectMyCurrentBattleHistory,INT_B_LIMITS} from '../queries/getMyPersonalityHistory.js';
 import type {CoverageProbe,ProbeDiagnostics} from './grandOpeningReadiness.js';
 
@@ -20,7 +20,7 @@ export async function probeRevelationCoverage(input:{db:any;bucket:any;env:NodeJ
   const report=()=>({qualifiedGames:qualified.size,
     qualifiedByEvent:Object.fromEntries([...byEvent].map(([eventId,games])=>[eventId,games.size])),pendingGames:seen.size-qualified.size,unreadableRetainers:unreadable,
     diagnostics:{retainers:members.length,durationMs:Date.now()-started,failures}});
-  const policy=await loadEuTestSocialPolicy(db,env).catch(()=>null);
+  const policy=await loadEuTestSocialPolicyV1(db,env).catch(()=>null);
   if(!policy){unreadable=members.length;failed('SOCIAL_POLICY_UNAVAILABLE');return report();}
   const probe=async(playerId:string)=>{
     const links=(await db.collection('authLinks').where('playerId','==',playerId).get()).docs;

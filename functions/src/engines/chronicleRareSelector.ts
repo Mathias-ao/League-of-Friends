@@ -133,10 +133,11 @@ function qualified(c:ReviewedTurningPoint,b:CurrentChronicleBattle,policy:Approv
  * separate evidence opportunities. Routine 1v1 has no exceptional methods.
  */
 export function selectRareChronicleProposals({
- battle,candidates,policy,existingSlots=[]
+ battle,candidates,policy,existingSlots=[],grievances=[]
 }:{
  battle:CurrentChronicleBattle;
  candidates:ReadonlyArray<ReviewedTurningPoint>;
+ grievances?:ReadonlyArray<{battleId:string;author:string;recipient:string;incidentId?:string}>;
  policy:ApprovedRareSelectionPolicy|null;
  existingSlots:ReadonlyArray<InvitationSlot>;
 }):ProposedRareSelection[]{
@@ -160,7 +161,9 @@ export function selectRareChronicleProposals({
  }
  const fatigue=new Set(policy.fatiguedPlayerIds),blockedPairs=new Set(policy.blockedPairKeys);
  const rank=(c:ReviewedTurningPoint)=>policy.familyOrder.indexOf(c.family);
- const eligible=candidates.filter(c=>qualified(c,battle,policy,games,players)&&
+ const eligible=candidates.filter(c=>!(c.family==='SITUATED_GRIEVANCE'&&grievances.some(g=>
+   g.battleId===battle.battleId&&g.author===c.respondentPlayerId&&g.recipient===c.counterpartPlayerId&&
+   (!g.incidentId||g.incidentId===c.incidentId)))&&qualified(c,battle,policy,games,players)&&
    !consumed.has(c.respondentPlayerId)&&!fatigue.has(c.respondentPlayerId)&&
    !blockedPairs.has(pairKey(c.respondentPlayerId,c.counterpartPlayerId)));
  // Stable rank independent of Game/upload/POV input order; never score recency

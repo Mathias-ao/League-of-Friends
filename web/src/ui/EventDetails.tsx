@@ -1,3 +1,4 @@
+import {CommandCouncil} from './CommandCouncil';
 import {EventTreasury} from './EventTreasury';
 import {ReckoningStatistics} from './ReckoningStatistics';
 import {BattleOverlay} from './BattleOverlay';
@@ -27,7 +28,7 @@ type TabState='upcoming'|'available'|'active'|'complete'|'locked';
 type Phase='registration'|'warmup'|'checkin'|'underway'|'concluded';
 const phaseOrder:Phase[]=['registration','warmup','checkin','underway','concluded'];
 const tabPhases:Record<EventTab,Phase[]>={briefing:['registration'],battles:['warmup'],main:['checkin','underway'],scouts:[],roundoff:['concluded']};
-const tabLabels:Record<EventTab,string>={briefing:'Call to Arms',battles:'Warmup',main:'Main Battle',scouts:'Scouts’ Report',roundoff:'Imperial Verdict'};
+const tabLabels:Record<EventTab,string>={briefing:'Call to Arms',battles:'Warmup',main:'Main Battle',scouts:'Command Post',roundoff:'Imperial Verdict'};
 /** The Imperial Verdict is sealed until the Event officially starts (or completes). */
 export function verdictIsSealed(event:Pick<EventDetail['event'],'status'|'startsAt'>,now=Date.now()){
   const start=event.startsAt&&Number.isFinite(Date.parse(event.startsAt))?Date.parse(event.startsAt):Infinity;
@@ -47,7 +48,7 @@ function battleWinners(match:MatchRecord){
   return match.result?.winners?.map(player=>player.steamName)??
     match.participants.filter(player=>match.result?.winningPlayerIds?.includes(player.playerId)).map(player=>player.steamName);
 }
-export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:string;verdictIllustration?:VerdictIllustration;onUpdated:()=>void;roundoffState?:DetailSectionState;selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
+export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDetail;actionError?:string;verdictIllustration?:VerdictIllustration;onUpdated:()=>void;roundoffState?:DetailSectionState;selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
   const {snapshot,repository,busy,act,enter,onUpdated,openMatch,preview}=props;
   const [localTab,setTab]=useState<EventTab>('briefing'),[designState,setDesignState]=useState<EventDesignState>('current');
   const choice=props.selectedTab??localTab;
@@ -214,6 +215,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
         <span><Swords size={16}/>Main · {formatName(mains[0]?.format??data.event.competitionStyle)}</span>
         {hasWarmup&&<span><Shield size={15}/>Warmup{formations?' · '+formations:warmups.length?' · '+[...new Set(warmups.map(m=>formatName(m.format)))].join(' / '):''}</span>}
         {data.event.status!=='PUBLISHED'&&<span>{phaseLabel}</span>}
+        {nextStep?.icon==='verdict'&&participation}
       </div>
       <div className="event-icons">
         <button className="event-campaign-trigger" aria-label="Campaign Briefing" title="Campaign Briefing" onClick={()=>setStoryOpen(true)} aria-haspopup="dialog"><ScrollText size={21}/></button>
@@ -229,7 +231,7 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
     </nav>
     {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{mark(id)==='ready'?'Ready':mark(id)==='complete'?'Completed':'Not ready'}{tabState(id)==='active'?' · current phase':tabState(id)==='locked'?' · sealed':''}{attention(id)?' · needs attention':''}</span>)}
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
-    {!besideField&&participation}
+    {!besideField&&nextStep?.icon!=='verdict'&&participation}
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
     {admin&&council&&<RoundTableDialog council title={data.finalisation?.blockers.length?'Action required · Emperor’s Council':'Emperor’s Council'} onClose={()=>setCouncil(false)} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
@@ -300,12 +302,21 @@ export function EventDetails(props:ViewProps&{data:EventDetail;actionError?:stri
         {cards(mains.filter(m=>!current(m)))}
         {inactive&&!mains.length&&<p>No Main Battles.</p>}
       </section>}
+      {tab==='scouts'&&snapshot.membership==='ACTIVE'&&snapshot.viewer?.playerId===data.viewer.playerId&&
+        <CommandCouncil key={JSON.stringify([event.id,data.viewer.playerId,props.authUid,snapshot.revelation?.open,data.event.officialMatchIds,data.event.status,data.matches.map(m=>[m.matchId,m.status,m.replacementMatchId,m.officialWinningPlayerIds])])}
+          repository={repository} snapshot={snapshot} authUid={props.authUid} data={data} evidence={roundoff?.reckoning} preview={preview}
+          eligible={!suspended&&!verdictSealed&&data.event.officialMatchIds?.every(id=>mains.some(m=>m.matchId===id&&current(m)&&m.status==='COMPLETED'))===true&&mains.some(m=>data.event.officialMatchIds?.includes(m.matchId)&&mine(m)&&m.opponentKind!=='AI')}/>}
       {tab==='scouts'&&<section aria-label="Scouts’ Report">
-        <div className="event-section-heading"><h3>Battles completed</h3>
-          <span>{official.filter(m=>current(m)&&m.status==='COMPLETED').length} of {official.filter(current).length}</span></div>
+        <div className="main-audits">{mains.filter(m=>current(m)&&battleWinners(m).length).map((m,i)=>
+          <button key={m.matchId} className="text-button" onClick={()=>openMatch(m.matchId,true)}>
+           Main Battle {mains.length>1?i+1:''} · War Audit <ArrowRight size={15}/></button>)}</div>
+        {cards(mains.filter(m=>!current(m)||!battleWinners(m).length))}
+        <div className="scout-crier"><img src="/town-crier.png" alt="" loading="lazy"/><div><h3>Scouts’ Report</h3>
+         <small>{warmups.length?'Warmups · '+warmups.filter(m=>current(m)&&m.status==='COMPLETED').length+' of '+warmups.filter(current).length+' completed':'No warmups for this Event.'}</small>
+        </div></div>
         {admin&&data.finalisation?.blockers.filter(b=>!official.some(m=>m.matchId===b.matchId)).map((b,i)=><p className="event-alert" key={i}>{b.message}</p>)}
-        {official.some(m=>current(m)&&m.status!=='COMPLETED')&&<><h3>Battles Underway</h3>{cards(official.filter(m=>current(m)&&m.status!=='COMPLETED'))}</>}
-        {official.some(m=>!current(m)||m.status==='COMPLETED')&&<><h3>Dispatches from the Field</h3>{cards(official.filter(m=>!current(m)||m.status==='COMPLETED'))}</>}
+        {warmups.some(m=>current(m)&&m.status!=='COMPLETED')&&<><h3>Battles Underway</h3>{cards(warmups.filter(m=>current(m)&&m.status!=='COMPLETED'))}</>}
+        {warmups.some(m=>!current(m)||m.status==='COMPLETED')&&<>{cards(warmups.filter(m=>!current(m)||m.status==='COMPLETED'))}</>}
         <section className="scout-treasury">
           <h3>Treasury Rewards</h3>
           {roundoff?.viewerTreasury?<EventTreasury ready treasury={roundoff.viewerTreasury}/>:

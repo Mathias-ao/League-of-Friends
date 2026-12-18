@@ -19,7 +19,7 @@ export const SOCIAL_EVIDENCE_TRACKS=Object.freeze({
   CRUELTY:{system:'REPUTATION',method:'AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2'},
   CHIVALRY:{system:'REPUTATION',method:'AOF_SV1E_NOTEWORTHY_THREAT_PROTECTION_1'},
   RIVALRY:{system:'RELATIONSHIP',method:'AOF_SV1E_PAIR_RAID_ENGAGEMENT_CONTEST_1'},
-  HOSTILITY:{system:'RELATIONSHIP',method:'AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1'},
+  HOSTILITY:{system:'RELATIONSHIP',method:'AOF_SV1E_INVASIVE_PERSISTENCE_1'},
   BOND:{system:'RELATIONSHIP',method:'AOF_SV1E_THREAT_LINKED_DIRECTED_HELP_1'},
 } as const satisfies Record<SocialTrack,{system:SocialSystem;method:string}>);
 
@@ -186,7 +186,6 @@ export function projectSharedSocialSourceEvidence(
       const admitted=card.decision==='SOURCE_ADMITTED';
       requireFact(admitted||card.decision==='PENDING','UNRECOGNIZED_METHOD_DECISION');
       requireFact(admitted?
-        track!=='HOSTILITY'&&
         card.methodCoverage==='ADMITTED'&&card.gradeBandId==='ORDINARY'&&
         card.originalSourceEventIds.length>=2&&
         card.originalPosition.order==='ORDERED'&&card.corroboration.length>0&&

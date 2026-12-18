@@ -1,8 +1,8 @@
 /** CONTROLLED in-memory authority/producer assertions. No actual owner
  * approval, immutable producer attestation, cloud records or hosted E2E proof. */
-import {EU_TEST_D2,EU_TEST_R} from '../../lib/integration/euTestPolicyResource.js';
+import {EU_TEST_D2,EU_TEST_R,EU_TEST_R_V1} from '../../lib/integration/euTestPolicyResource.js';
 import {euTestSourceFingerprint} from '../../lib/integration/euTestAuthority.js';
-export {EU_TEST_D2,EU_TEST_R};
+export {EU_TEST_D2,EU_TEST_R,EU_TEST_R_V1};
 export const euEnv=base=>({...base,GCLOUD_PROJECT:'age-of-friends-staging-eu',GOOGLE_CLOUD_PROJECT:'age-of-friends-staging-eu',
   AOF_NATIVE_REPLAY_PROJECT:'age-of-friends-staging-eu',FUNCTION_REGION:'europe-west1',FUNCTIONS_EMULATOR:'false',
   AOF_EU_TEST_PROGRESSION:'v1',AOF_PERSONALITY_PRIVATE_POLICY:'practical-v1',AOF_HOSTED_SOCIAL_PRIVATE:'v1a',

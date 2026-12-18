@@ -78,9 +78,10 @@ test('ordinary 1v1 aggression and absent help do not manufacture Hostility or we
  assert.equal(x.weakeningQualified,false);
  assert.equal(x.ruleStatus,'PROPOSED_UNAPPROVED');
 });
-test('cannot admit Hostility before independent method proof',()=>{
- assert.throws(()=>project([deed('HOSTILITY','p1','p2','b1','e1')]),
-  /HOSTILITY_UNAPPROVED/);
+test('Hostility is directed evidence only through the admitted H1 method; Pending stays Pending',()=>{
+ const admitted=project([deed('HOSTILITY','p1','p2','b1','e1')]);
+ assert.equal(admitted.pairs[0].tracks.HOSTILITY.outbound.sourceQualifiedBattles,1);
+ assert.equal(admitted.pairs[0].tracks.HOSTILITY.inbound.sourceQualifiedBattles,0);
  const pending=project([deed('HOSTILITY','p1','p2','b1','e1',{admitted:false})]);
  assert.equal(pending.pairs[0].tracks.HOSTILITY.status,'PENDING_SOURCE_METHOD');
 });

@@ -15,8 +15,8 @@ export const RELATIONSHIP_V1_RULE_PROPOSAL=Object.freeze({
   methods:{
     RIVALRY:{method:'AOF_SV1E_PAIR_RAID_ENGAGEMENT_CONTEST_1',
       meaning:'Actor-owned, source-targeted competitive raid + independent local encounter, not a win, hostility or reciprocal act.'},
-    HOSTILITY:{method:'AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1',
-      meaning:'Unusually invasive/selective conduct needs independent time/target alternatives or historical effective rupture; ordinary opposition is not Hostility.'},
+    HOSTILITY:{method:'AOF_SV1E_INVASIVE_PERSISTENCE_1',
+      meaning:'H1 invasive persistence: a renewed substantive invasion of the same home economy after a C1 deed and a genuine lull, not routine raiding or Cruelty alone.'},
     BOND:{method:'AOF_SV1E_THREAT_LINKED_DIRECTED_HELP_1',
       meaning:'Actual original helper-to-recipient protective commitment under earlier third-party threat, not sharing a team or enemy.'},
   },
@@ -120,8 +120,6 @@ export function projectRelationshipsEvidence(evidence:SharedSocialSourceEvidence
          (d.actorPlayerId===other&&d.counterpartPlayerId===owner)));
       if(relevant.some(d=>d.methodVersion!==RELATIONSHIP_V1_RULE_PROPOSAL.methods[track].method))
         throw new Error('RELATIONSHIPS_EVIDENCE_TRACK_METHOD_MISMATCH');
-      if(track==='HOSTILITY'&&relevant.some(d=>d.decision==='SOURCE_ADMITTED'))
-        throw new Error('RELATIONSHIPS_EVIDENCE_HOSTILITY_UNAPPROVED');
       const direction=(kind:RelationshipDirection):DirectionalEvidenceRead=>{
         const actor=kind==='OUTGOING'?owner:other;
         const counterpart=kind==='OUTGOING'?other:owner;

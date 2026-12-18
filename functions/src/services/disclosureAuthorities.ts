@@ -1,7 +1,7 @@
 /** The live authorities a disclosure approval has to name, read once here so the opening readiness and
  * the summary read can never disagree. An authority that cannot be loaded is simply unavailable. */
 import {HttpsError} from 'firebase-functions/v2/https';
-import {loadEuTestSocialPolicy} from '../integration/euTestSocialPolicy.js';
+import {loadEuTestSocialPolicyV1} from '../integration/euTestSocialPolicy.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {loadLivingHistoryRuntime} from '../queries/getMyLivingHistory.js';
 
@@ -10,7 +10,7 @@ export type LoadAuthority=(db:any,env:NodeJS.ProcessEnv)=>Promise<LiveAuthority|
 const absent=(error:unknown)=>{if(error instanceof HttpsError)return null;throw error;};
 
 export const loadSocialAuthority:LoadAuthority=async(db,env)=>{
-  try{const policy=await loadEuTestSocialPolicy(db,env);
+  try{const policy=await loadEuTestSocialPolicyV1(db,env);
     return {names:{socialPolicyRevision:policy.revision},revalidate:policy.revalidate};}
   catch(error){return absent(error);}
 };

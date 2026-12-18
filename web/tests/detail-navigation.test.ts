@@ -349,7 +349,7 @@ test('actual App returns from an Event Battle to the original Event and selected
   assert.equal(document.querySelector('#dialog-title')?.textContent,event.event.title,'late Battle response cannot replace Event');
   await ui.complete('essential',event,1);
   assert.ok(document.querySelector('.event-battle-board'));
-  assert.equal(document.querySelector('[role="tab"][aria-selected=true]')?.textContent,'Scouts’ Report');
+  assert.equal(document.querySelector('[role="tab"][aria-selected=true]')?.textContent,'Command Post');
   await ui.click('button[aria-label="Close dialog"]');assert.equal(document.querySelector('dialog'),null);
  }finally{await ui.close();}
 });
@@ -364,7 +364,7 @@ test('actual App Event-origin Battle does not restore a dialog after account rep
  }finally{await ui.close();}
 });
 
-for(const trigger of ['.dispatch .event-pairing','.medal-action'])test(trigger+' opens the War Audit directly and returns to its originating tab',async()=>{
+for(const trigger of ['.main-audits button','.medal-action'])test(trigger+' opens the War Audit directly and returns to its originating tab',async()=>{
  const ui=await navigationFixture({summaryStatus:'READY'});try{
   const match={...ui.match.match,eventId:ui.eventId,scoringAct:'MAIN',status:'COMPLETED',officialWinningPlayerIds:[ui.match.match.participants[0].playerId]};
   const event=started({...ui.event,matches:[match]});
@@ -389,6 +389,6 @@ for(const trigger of ['.dispatch .event-pairing','.medal-action'])test(trigger+'
   assert.equal(document.querySelector('.battle-overlay'),null);
   await ui.click('button[aria-label="Close dialog"]');
   await ui.complete('essential',event,1);
-  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,trigger==='.medal-action'?'Imperial Verdict':'Scouts’ Report');
+  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,trigger==='.medal-action'?'Imperial Verdict':'Command Post');
  }finally{await ui.close();}
 });

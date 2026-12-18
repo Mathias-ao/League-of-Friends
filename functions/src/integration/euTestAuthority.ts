@@ -3,7 +3,7 @@
 import {HttpsError} from 'firebase-functions/v2/https';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
-import {EU_TEST_D2,EU_TEST_R} from './euTestPolicyResource.js';
+import {EU_TEST_D2,EU_TEST_R,EU_TEST_R_V1} from './euTestPolicyResource.js';
 
 export const EU_TEST_FLAG='AOF_EU_TEST_PROGRESSION';
 const sha=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -16,9 +16,9 @@ const revision=(v:any)=>Number.isSafeInteger(v)&&v>=1;
 export function assertEuTestEnabled(env:NodeJS.ProcessEnv){
   if(env[EU_TEST_FLAG]!=='v1'||!isolatedStagingProject(env,false)||!sha(env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION))throw unavailable();
 }
-export async function loadEuTestAuthority(db:any,env:NodeJS.ProcessEnv,kind:'D2'|'R'){
+export async function loadEuTestAuthority(db:any,env:NodeJS.ProcessEnv,kind:'D2'|'R'|'R_V1'){
   assertEuTestEnabled(env);
-  const resource=kind==='D2'?EU_TEST_D2:EU_TEST_R;
+  const resource=kind==='D2'?EU_TEST_D2:kind==='R_V1'?EU_TEST_R_V1:EU_TEST_R;
   const common={resourceId:resource.spec.id,resourceSha256:resource.sha256,status:'APPROVED',
     project:resource.spec.project,region:resource.spec.region,purpose:resource.spec.purpose,visibility:'OWNER_ONLY',
     publicPublicationAllowed:false,officialWritesAllowed:false,entitlementGrantsAllowed:false};

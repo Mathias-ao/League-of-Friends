@@ -25,7 +25,7 @@ async function setup(){
    return {success:true,revision:2,state:input.action,idempotent:false};},
   onAuthChange:(cb:()=>void)=>{auth=cb;return()=>{};}} as unknown as LeagueRepository;
  const root=createRoot(document.getElementById('root')!);
- const render=async(id='owner',hosted=false)=>act(async()=>root.render(React.createElement(PrivateChronicleInteractions,{repository,ownerId:id,hosted,counterpartNames:{other:'Beren'}})));
+ const render=async(id='owner',hosted=false,invitationBattles?:string[])=>act(async()=>root.render(React.createElement(PrivateChronicleInteractions,{repository,ownerId:id,hosted,invitationBattles,counterpartNames:{other:'Beren'}})));
  const click=async(part:string)=>act(async()=>{const btn=[...document.querySelectorAll('button')].find(x=>x.textContent?.includes(part));assert.ok(btn,part);btn.click();});
  return {repository,render,click,set:(v:PrivateChronicleInvitations)=>{data=v;},fail:()=>{fail=true;},calls,auth:()=>auth(),close:async()=>{await act(async()=>root.unmount());dom.window.close();}};
 }
@@ -225,5 +225,19 @@ test('hosted list rejects test-only or non-skill families and never renders fore
    qualification:'PENDING',presentation:'ATTRIBUTED_SPEAKER_NOT_OBJECTIVE_NARRATOR'};
   c.set(v);await c.click('Review my invitations');
   assert.match(document.body.textContent!,/authority changed/);
+ }finally{await c.close();}
+});
+
+test('Command Post opens only the requested Battle invitation without submitting',async()=>{
+ const c=await setup();
+ try{
+  const data=view();
+  data.invitations.unshift({...data.invitations[0],slotId:'different',battleId:'elsewhere'});
+  c.set(data);await c.render('owner',false,['battle-1']);
+  assert.equal(document.querySelectorAll('li').length,1);
+  assert.equal(document.activeElement,document.querySelector('li'));
+  assert.deepEqual(c.calls,[]);
+  await act(async()=>c.auth());
+  assert.equal(document.querySelector('li'),null);
  }finally{await c.close();}
 });

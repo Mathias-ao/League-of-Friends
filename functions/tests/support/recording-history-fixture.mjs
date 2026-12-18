@@ -4,12 +4,14 @@
 import {readFileSync} from 'node:fs';
 import {bindingDigest} from '../../lib/engines/nativeRecordingIntegration.js';
 import {bindSourceGrades} from '../../lib/integration/privateProgression.js';
-import {HOSTED_POLICY_SPEC,hostedBinderCalibration} from '../../lib/integration/hostedSocialPolicy.js';
+import {HOSTED_POLICY_SPEC} from '../../lib/integration/hostedSocialPolicy.js';
+import {SOCIAL_V1_BINDER} from '../../lib/integration/socialV1Semantics.js';
 import {SOCIAL_EVENT_CALIBRATION} from '../../lib/integration/socialEventCalibration.js';
 import {bindRecordingCompetition} from '../../lib/integration/recordingCompetition.js';
 import {projectSocialEventProgression} from '../../lib/integration/socialEventProgression.js';
 
-export const binder=()=>hostedBinderCalibration(structuredClone(HOSTED_POLICY_SPEC.calibration));
+// The V1 source binder (the same rows production binds with, H1 ORDINARY included).
+export const binder=()=>structuredClone(SOCIAL_V1_BINDER);
 export function raw(){
   const f=JSON.parse(readFileSync(new URL('../fixtures/int-c2a-synthetic.json',import.meta.url)));
   return {f,output:{version:'AOF_SOCIAL_E2E_WORKER_1',inputModel:'AOF_DIRECT_SHARED_EPISODES_V1_EXPERIMENTAL',
@@ -19,14 +21,14 @@ export function raw(){
 /** One current READY Game: the worker's single admitted p1->p2 contest episode. */
 const swapPlayers=v=>JSON.parse(JSON.stringify(v).replaceAll('"p1"','"@@"').replaceAll('"p2"','"p1"').replaceAll('"@@"','"p2"'));
 /** `reverse` mirrors the whole disclosed envelope, so the same conduct is p2's toward p1. */
-export function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gallantry=false,protective=false,cruelty=false,reverse=false}={}){
+export function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gallantry=false,protective=false,cruelty=false,hostility=false,reverse=false}={}){
   let {f,output}=raw();
   if(reverse){
     f={...f,input:swapPlayers(f.input)};output=swapPlayers(output);
     const doc=output.admission;
     doc.projectionRevision=bindingDigest([doc.version,doc.policy,doc.producerProjectionRevision,doc.episodes]);
   }
-  if(protective||cruelty){
+  if(protective||cruelty||hostility){
     // Disclosed synthetic envelope: admit the Bond and Chivalry lanes (helper p1 -> beneficiary p2)
     // and/or the Cruelty C1 lane (p1's substantive economic pressure against p2) of the same single
     // episode. Genuine admission is the Python authentic suite.
@@ -40,6 +42,14 @@ export function bound(index=1,{battle='b'+index,event='e'+index,season='s1',gall
       Object.assign(g,{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
         materialMeaning:rival.materialMeaning,missingEvidence:[],sourceEventIds:[...rival.sourceEventIds],
         corroboration:[{kind:'RAID_V3_ECONOMIC_PRESSURE',sourceDetectorId:'test-raid',sourceEventIds:[...rival.sourceEventIds]}]});
+    // H1 invasive persistence (p1 renews substantive pressure on p2's economy). Genuine admission,
+    // including the earlier admitted C1 deed, the 300 s quiet interval and 15 min guard, is the Python suite.
+    for(const g of episode.perTrackGrades.filter(x=>hostility&&x.track==='HOSTILITY'))
+      Object.assign(g,{decision:'SOURCE_ADMITTED',gradeBandId:'ORDINARY',methodCoverage:'ADMITTED',
+        materialMeaning:rival.materialMeaning,missingEvidence:[],sourceEventIds:[...rival.sourceEventIds],
+        corroboration:[{kind:'RAID_V3_INVASIVE_RENEWAL',sourceDetectorId:'test-renewal',sourceEventIds:[...rival.sourceEventIds]},
+          {kind:'RAID_V3_EARLIER_ADMITTED_C1',sourceDetectorId:'test-prior',sourceEventIds:[]},
+          {kind:'RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE',sourceDetectorId:'test-prior',sourceEventIds:[]}]});
     episode.eligibleSourceMethods=episode.perTrackGrades.filter(g=>g.decision==='SOURCE_ADMITTED').map(g=>g.methodVersion);
     doc.sourceAdmittedCount=episode.eligibleSourceMethods.length;
     doc.projectionRevision=bindingDigest([doc.version,doc.policy,doc.producerProjectionRevision,doc.episodes]);

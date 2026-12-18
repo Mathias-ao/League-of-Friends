@@ -188,3 +188,11 @@ test('rare verified 1v1 and FFA respondent directions remain optional and do not
  assert.equal(chosen[0].respondentPlayerId,'c');
  assert.equal(chosen[0].counterpartPlayerId,'d');
 });
+
+test('Council testimony suppresses its own grievance, preserving unrelated turning points',()=>{
+ const candidate=fake({family:'SITUATED_GRIEVANCE',qualifierMethod:'test-only-grievance',situatedConductVerified:true});
+ const grievances=[{battleId:battle.battleId,author:'a',recipient:'b',incidentId:candidate.incidentId}];
+ assert.equal(choose([candidate]).length,1);
+ assert.equal(choose([candidate],{grievances}).length,0);
+ assert.equal(choose([fake()],{grievances}).length,1);
+});

@@ -111,6 +111,7 @@ export {getMyPrivateChronicle} from './queries/getMyPrivateChronicle.js';
 export {setMyShowcasedRecords} from './queries/showcasedRecordsService.js';
 export {getMyFirstInscription,saveMyFirstInscriptionAnswer,completeMyFirstInscription} from './queries/firstInscriptionCallables.js';
 export {getMyGameplayPreview,getMyGameplayCandidates} from './queries/getMyGameplayPreview.js';
+export {myCouncil} from './queries/myCouncil.js';
 export {getMySocialProgression} from './queries/getMySocialProgression.js';
 // Default-off owner-private pilot; requires separately authorized runtime policy.
 export {getMyHostedSocialProgression} from './queries/getMyHostedSocialProgression.js';

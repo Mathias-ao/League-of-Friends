@@ -42,8 +42,11 @@ service cloud.firestore {
       allow read: if isActiveMember() && currentPlayerId() == playerId;
       allow write: if false;
     }
-    match /players/{playerId}/{document=**} {
-      allow read: if isActiveMember() && currentPlayerId() == playerId;
+    // The Chronicle offer ledger (chronicleRareControls) is callable-only, even for its owner:
+    // it is excluded here rather than denied separately, because rules combine with OR.
+    match /players/{playerId}/{subcollection}/{document=**} {
+      allow read: if subcollection != 'chronicleRareControls'
+        && isActiveMember() && currentPlayerId() == playerId;
       allow write: if false;
     }
 
@@ -80,10 +83,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Rules combine with OR; keep Events on the narrower grant above.
+    // Everything else is server-only: no client read, including application administrators.
+    // Private Council proceedings and audiences (privateCouncil), Chronicle invitation slots,
+    // binding judgments and rare-moment reviews (under matches), private player state and
+    // approval records are reached only through authenticated callables. No website feature
+    // reads these paths directly; administrator tooling uses callables or the Admin SDK.
+    // Rules combine with OR, so a new private collection must never inherit an administrator read.
     match /{collectionName}/{document=**} {
-      allow read: if collectionName != 'authLinks' && collectionName != 'events' && collectionName != 'battleReckonings' && collectionName != 'chronicleInscriptions' && isAdmin();
-      allow write: if false;
+      allow read, write: if false;
     }
   }
 }

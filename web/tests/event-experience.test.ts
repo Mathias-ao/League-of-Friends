@@ -129,8 +129,8 @@ test('the Imperial Verdict omits the dispatch list and withholds stale rewards',
   assert.match(document.querySelector('.victory')!.textContent!,/42 Gold/);
   await render(7,'ready','scouts');
   assert.match(document.querySelector('.scout-treasury')!.textContent!,/42 Gold/);
-  assert.equal(document.querySelectorAll('.dispatch button').length,1);
-  assert.match(document.querySelector('.dispatch button')!.textContent!,/War Audit/);
+  assert.equal(document.querySelectorAll('.dispatch button').length,0);
+  assert.match(document.querySelector('.main-audits button')!.textContent!,/War Audit/);
   await render(6,'ready','scouts');
   assert.doesNotMatch(document.querySelector('.scout-treasury')!.textContent!,/42 Gold/);
  }finally{await close();}

@@ -82,16 +82,16 @@
       ]
     },
     "HOSTILITY": {
-      "methodVersion": "AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1",
+      "methodVersion": "AOF_SV1E_INVASIVE_PERSISTENCE_1",
       "ruleId": "E2E_DISTINCT_RUPTURE_ANTAGONISM",
-      "familyId": "DISTINCT_RUPTURE_ANTAGONISM",
+      "familyId": "INVASIVE_PERSISTENCE",
       "sourceMethodVersion": "AOF_SOCIAL_SOURCE_EPISODE_COMMANDS_1",
       "metricIds": [
-        "AOF_ORIGINAL_ECONOMIC_PRESSURE_REQUEST_COUNT_V1",
-        "AOF_ORIGINAL_TARGET_REQUEST_COUNT_V1"
+        "AOF_ORIGINAL_ECONOMIC_PRESSURE_REQUEST_COUNT_V1"
       ],
       "independentContext": [
-        "AUTHENTIC_HISTORICAL_SELECTIVITY_OR_EFFECTIVE_RUPTURE_UNAVAILABLE"
+        "AOF_RAID_DETECTION_V3_RENEWED_SUBSTANTIVE_ECONOMIC_EPISODE",
+        "C1_ADMITTED_FOR_SAME_DIRECTED_PAIR_AND_GAME"
       ]
     }
   },
@@ -322,8 +322,8 @@
           "track": "HOSTILITY",
           "system": "RELATIONSHIP",
           "sourceMethodVersion": "AOF_SOCIAL_SOURCE_EPISODE_COMMANDS_1",
-          "methodVersion": "AOF_SV1E_SELECTIVE_ANTAGONISM_PENDING_1",
-          "familyId": "DISTINCT_RUPTURE_ANTAGONISM",
+          "methodVersion": "AOF_SV1E_INVASIVE_PERSISTENCE_1",
+          "familyId": "INVASIVE_PERSISTENCE",
           "pilotRuleId": "E2E_DISTINCT_RUPTURE_ANTAGONISM",
           "actorReplayPlayerId": 1,
           "counterpartReplayPlayerId": 2,
@@ -373,5 +373,5 @@
   "limitations": [
     "SYNTHETIC_TEST_ONLY"
   ],
-  "projectionRevision": "aed33d55269f49fc0de54e49dd7af4e30cce4f08db082f925877980f7e6ba69c"
+  "projectionRevision": "f396eee6c4037bfa81544b0024eb85d245624346e2aa667fd1d4a0e490027fd7"
 }
