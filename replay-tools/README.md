@@ -86,7 +86,4 @@ The existing corpus commands remain available and now read every verified chunk:
 
 ```bash
 node scripts/test-replay-corpus.mjs replay-fixtures replay-corpus-output
-node scripts/test-match-analysis-corpus.mjs replay-corpus-output match-analysis-output
 ```
-
-The second command normally uses the built `functions/lib/engines/matchAnalysis.js`. For local Node type-stripping verification of the unchanged engine, set `AOF_ANALYSIS_ENGINE=functions/src/engines/matchAnalysis.ts`. The optional analyzer is inferred analysis, not a canonical fact source or result resolver.

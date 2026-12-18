@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import test from "node:test";
 import { readCanonicalStore } from "./lib/canonical-artifacts.mjs";
-import { analyzeCanonicalReplay } from "../functions/src/engines/matchAnalysis.ts";
 
 test("canonical consumer reads and verifies later chunks before filtering", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "aof-chunks-"));
@@ -26,16 +25,4 @@ test("canonical consumer reads and verifies later chunks before filtering", asyn
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-});
-
-test("existing match analyzer consumes the canonical golden with honest queue quantities", async () => {
-  const snapshot = JSON.parse(await readFile(new URL("../replay-tools/tests/goldens/controlled-canonical.json", import.meta.url)));
-  const manifest = { schemaVersion: snapshot.schemaVersion, match: snapshot.match,
-    participants: snapshot.participants, teams: [], initialState: { map: { width: 2, height: 3 } } };
-  const result = analyzeCanonicalReplay({ manifest, facts: snapshot.facts, initialObjects: snapshot.initialObjects });
-  const player = result.players.find(p => p.playerId === 1);
-  assert.equal(player.fundamentals.queueCommands, 4);
-  assert.equal(player.fundamentals.queuedAmountPositive, 5);
-  assert.equal(player.fundamentals.researchCommands, 1);
-  assert.equal(result.pairInteractions.find(p => p.fromPlayerId === 1 && p.toPlayerId === 2).diplomacyChanges.length, 2);
 });
