@@ -1,0 +1,234 @@
+{
+  "catalogueCostCheck": {
+    "checked": 603,
+    "mismatches": []
+  },
+  "foundations": {
+    "1382": {
+      "builtPartId": 1379,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Wood": 20
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 1382,
+      "internalName": "SGTAX",
+      "sameCostInEveryCivilization": true
+    },
+    "1582": {
+      "builtPartId": 1579,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 40
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 1582,
+      "internalName": "CGTAX",
+      "sameCostInEveryCivilization": true
+    },
+    "2682": {
+      "builtPartId": 2679,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 40
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 2682,
+      "internalName": "FGTAX",
+      "sameCostInEveryCivilization": true
+    },
+    "487": {
+      "builtPartId": 64,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 487,
+      "internalName": "GTAX2",
+      "sameCostInEveryCivilization": true
+    },
+    "488": {
+      "builtPartId": 63,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 488,
+      "internalName": "GTAX3",
+      "sameCostInEveryCivilization": true
+    },
+    "490": {
+      "builtPartId": 88,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 490,
+      "internalName": "GTBX2",
+      "sameCostInEveryCivilization": true
+    },
+    "491": {
+      "builtPartId": 88,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 491,
+      "internalName": "GTBX3",
+      "sameCostInEveryCivilization": true
+    },
+    "665": {
+      "builtPartId": 659,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 665,
+      "internalName": "GTCX2",
+      "sameCostInEveryCivilization": true
+    },
+    "666": {
+      "builtPartId": 659,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 666,
+      "internalName": "GTCX3",
+      "sameCostInEveryCivilization": true
+    },
+    "673": {
+      "builtPartId": 667,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 673,
+      "internalName": "GTDX2",
+      "sameCostInEveryCivilization": true
+    },
+    "674": {
+      "builtPartId": 667,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Stone": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 674,
+      "internalName": "GTDX3",
+      "sameCostInEveryCivilization": true
+    },
+    "792": {
+      "builtPartId": 789,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Wood": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 792,
+      "internalName": "PGTAX",
+      "sameCostInEveryCivilization": true
+    },
+    "796": {
+      "builtPartId": 793,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Wood": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 796,
+      "internalName": "PGTBX",
+      "sameCostInEveryCivilization": true
+    },
+    "800": {
+      "builtPartId": 797,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Wood": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 800,
+      "internalName": "PGTCX",
+      "sameCostInEveryCivilization": true
+    },
+    "804": {
+      "builtPartId": 801,
+      "builtPartPlaceable": false,
+      "cost": {
+        "Wood": 30
+      },
+      "deductionFlags": [
+        1
+      ],
+      "disappearsWhenBuilt": true,
+      "id": 804,
+      "internalName": "PGTDX",
+      "sameCostInEveryCivilization": true
+    }
+  },
+  "schemaVersion": "AOF_GATE_FOUNDATION_GAME_DATA_V1",
+  "source": {
+    "catalogue": "aoe2techtree@e56728e76b7d08301fba7b18d5f16bc8554c109a+airef@9d75d03a41a81c3b573f44296a93852d5283005a",
+    "datVersion": "VER 8.9",
+    "file": "resources/_common/dat/empires2_x2_p1.dat",
+    "install": {
+      "embeddedBuildString": "101.103.57257.0 188329 Retail Steam release_13_1_0 - 20261014.01 ADO",
+      "executable": "AoE2DE_s.exe",
+      "fileVersion": "101.103.57257.0",
+      "gameBuild": 188329,
+      "sha256": "1e415af8b7fbbe6aeb4e1eebf888f43e9d9b8b9129df2bd010d0a7a60dc3ca16"
+    },
+    "parser": "genieutils-py==0.1.2",
+    "referenceGameBuild": 188329,
+    "sha256": "d0aefd92428e2215d6f4d9b1d544901e6f171e19183f9e0b88218de5153a337f"
+  }
+}
