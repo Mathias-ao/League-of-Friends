@@ -140,5 +140,45 @@ class VillagerBoundsSoundnessTests(unittest.TestCase):
         self.assertGreater(checked, 1500)
 
 
+
+def nominal(rows, research=()):
+    return _villager_bounds(rows, list(research), CATALOG, 1, TC1, nominal_workload=True)
+
+
+class NominalWorkloadModelTests(unittest.TestCase):
+    def test_competing_work_occupies_its_producer_for_its_nominal_duration(self):
+        b = nominal([vil("a", WINDOW_MS - 40_000, 1)], [tech(WINDOW_MS - 45_000)])
+        self.assertEqual((b["version"], b["lower"], b["upper"]), ("AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1", 0, 1))
+        b = nominal([vil("a", 0, 3)], [tech(0)])
+        self.assertEqual((b["lower"], b["upper"]), (3, 3))
+
+    def test_unknown_duration_or_cancelled_competing_unit_is_pending(self):
+        self.assertEqual(nominal([vil("a", 0, 1)], [tech(0, tech_id=90)])["reason"], "COMPETING_WORK_DURATION_UNAVAILABLE")
+        other = {"sourceEventId": "x", "atMs": 0, "unitId": 4, "signedAmount": -1, "producerObjectIds": [TC1]}
+        self.assertEqual(nominal([vil("a", 0, 1), other])["reason"], "COMPETING_WORK_CANCELLATION_UNVERIFIED")
+
+    def test_nominal_bounds_contain_every_assignment_of_the_model(self):
+        rng, checked = random.Random(261), 0
+        for _ in range(3000):
+            rows, research = [], []
+            for i in range(rng.randint(1, 4)):
+                producers = rng.choice([(TC1,), (TC2,), (TC1, TC2), (TC2, 30), (TC1, TC2, 30)])
+                amount = rng.choice([1, 1, 2, 3, -1])
+                if amount < 0:
+                    producers = producers[:1]
+                rows.append(vil(f"e{i}", WINDOW_MS - rng.randint(0, 200_000), amount, producers))
+            for _ in range(rng.randint(0, 2)):
+                research.append(tech(WINDOW_MS - rng.randint(0, 200_000), rng.choice([(TC1,), (TC2,), (TC1, TC2)])))
+            rows.sort(key=lambda r: r["atMs"])
+            b, values = nominal(rows, research), exact(rows, research)
+            if b["status"] != "QUALIFIED" or not values:
+                continue
+            checked += 1
+            self.assertLessEqual(b["lower"], min(values), (rows, research))
+            self.assertGreaterEqual(b["upper"], max(values), (rows, research))
+            self.assertGreaterEqual(b["lower"], bounds(rows, research)["lower"])
+        self.assertGreater(checked, 1500)
+
+
 if __name__ == "__main__":
     unittest.main()

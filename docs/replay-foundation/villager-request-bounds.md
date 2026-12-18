@@ -49,3 +49,24 @@ So a mark is awarded only when even the trivially sound lower bound reaches the 
   - agreeing bounds are measured;
   - straddling bounds stay Pending;
   - the exact measure takes precedence.
+
+## Proposed: nominal-workload model (`AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1`)
+
+**Draft. It needs owner approval as a definition before it can award marks.**
+
+The conservative bounds above leave the lower bound at 0 wherever a Town Centre also did research. That covers every Game seen so far, so positive Economy marks are practically unreachable.
+
+The nominal-workload model extends the same request model with one more explicit counting rule:
+
+> A competing research or unit request on a TC occupies that TC for its **nominal catalogue duration**, in FIFO order with the Villager requests.
+
+Like the nominal Villager train time already in the exact measure, this defines what a qualified request is. It does not claim that real work took that long, or that any Villager was trained.
+
+- **Bounds:** the same per-component construction as above, with competing work included in the single serial queue at its nominal duration. The upper bound is unchanged and still ignores competing work, so it is sound but can be loose. Both bounds are sound for the model over every admissible assignment; they are not its exact extremes. An exhaustive test enumerates every assignment on 3000 random cases.
+- **Counting rule only:** a recorded research request is charged at its catalogue duration even if it was later cancelled, because cancellation of research is not observable. That is part of the counting rule, not a statement about real Town Centre time or real Villagers.
+- **Pending:**
+  - a competing item with no catalogue duration;
+  - a cancelled competing unit on a requested TC (the cancelled amount's remaining work is not observable);
+  - everything the conservative bounds already leave Pending.
+- **Use:** Functions try the conservative bounds first. Only if they straddle a threshold do they try the nominal-workload bounds. Both bounds of the chosen model must reach the same mark, otherwise Pending. The thresholds are unchanged.
+- **Retained witnesses (nine third-party 188329 recordings):** the Economy mark resolves for 16 of 18 players (14 at 0, 2 at 1). The other 2 recordings are shorter than 30 minutes. The conservative bounds alone give 0 for 14 and Pending for 4.

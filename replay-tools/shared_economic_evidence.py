@@ -120,9 +120,15 @@ def _plausible_villagers(rows, research, catalog, civ, initial_producer):
 
 
 BOUNDS_VERSION = "AOF_VILLAGER_REQUEST_BOUNDS_V1"
+NOMINAL_WORKLOAD_VERSION = "AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1"
 
 
-def _villager_bounds(rows, research, catalog, civ, initial_producer):
+def _duration_ms(catalog, section, field, raw_id):
+    value = ((catalog.get(section) or {}).get(str(raw_id)) or {}).get(field)
+    return float(value) * 1000 if type(value) in (int, float) and value > 0 else None
+
+
+def _villager_bounds(rows, research, catalog, civ, initial_producer, nominal_workload=False):
     """Bounds on qualified Villager requests by 30:00 (prep 02a follow-up).
 
     Same nominal-work request model as _plausible_villagers: a request counts
@@ -135,7 +141,14 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
     Competing research or units on a requested Town Center have no verified
     duration, so no duration is assumed for them: they are ignored by the upper
     bound (which only adds completions) and their whole component contributes
-    0 to the lower bound. Anything unclassifiable stays Pending."""
+    0 to the lower bound. Anything unclassifiable stays Pending.
+
+    With nominal_workload (a separate, explicitly defined model, version
+    NOMINAL_WORKLOAD_VERSION), competing research and units on a requested Town
+    Center are part of the model: each occupies its producer for its nominal
+    catalogue duration, by definition. This is a counting rule for qualified
+    requests, not a claim that actual work took that long. Unknown durations and
+    cancelled competing units stay Pending."""
     if civ is None:
         return _pending("CIVILIZATION_UNVERIFIED")
     if rows is None or research is None:
@@ -159,13 +172,18 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
                 return _pending("UNMATCHED_VILLAGER_CANCELLATION")
             events.append((row["atMs"], order, "villager", sorted(set(producers)), amount, row["sourceEventId"]))
             villager_producers.update(producers)
-        elif amount:
-            events.append((row["atMs"], order, "work", sorted(set(producers)), amount, None))
+        elif amount > 0:
+            duration = _duration_ms(catalog, "units", "trainTime", unit) if nominal_workload else None
+            events.append((row["atMs"], order, "work", sorted(set(producers)), amount, duration))
+        elif amount < 0:
+            events.append((row["atMs"], order, "cancel_work", sorted(set(producers)), amount, None))
     for order, row in enumerate(research):
         producers = row.get("producerObjectIds") or []
         if not producers or any(type(p) is not int or p < 0 for p in producers):
             return _pending("COMPETING_TOWN_CENTER_WORKLOAD_UNVERIFIED")
-        events.append((row["atMs"], len(rows) + order, "work", sorted(set(producers)), 1, None))
+        duration = (_duration_ms(catalog, "technologies", "researchTime", row.get("technologyId"))
+                    if nominal_workload else None)
+        events.append((row["atMs"], len(rows) + order, "work", sorted(set(producers)), 1, duration))
     events.sort(key=lambda e: (e[0], e[1]))
     # Town Centers linked by any shared Villager command form one component.
     parent = {}
@@ -201,8 +219,16 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
         # this one), and each cancelled Villager removes at most one counted
         # completion. With competing work on a member, no duration is assumed
         # and the component contributes 0.
+        competing = any(kind != "villager" for _, _, kind, _, _, _ in mine)
         tail, counted, cancelled, queued = 0.0, 0, 0, defaultdict(int)
-        for at, _, kind, producers, amount, _ in mine:
+        for at, _, kind, producers, amount, extra in mine:
+            if kind == "cancel_work" and nominal_workload:
+                return _pending("COMPETING_WORK_CANCELLATION_UNVERIFIED")
+            if kind == "work" and nominal_workload:
+                if extra is None:
+                    return _pending("COMPETING_WORK_DURATION_UNAVAILABLE")
+                tail = max(tail, at) + extra * amount
+                continue
             if kind != "villager":
                 continue
             if amount > 0:
@@ -216,12 +242,13 @@ def _villager_bounds(rows, research, catalog, civ, initial_producer):
                     return _pending("UNMATCHED_VILLAGER_CANCELLATION")
                 queued[producers[0]] += amount
                 cancelled -= amount
-        if any(kind != "villager" for _, _, kind, _, _, _ in mine):
+        if competing and not nominal_workload:
             unsupported += 1
         else:
             lower += max(0, counted - cancelled)
     ids = [e[5] for e in events if e[2] == "villager" and e[4]]
-    return {"status": "QUALIFIED", "version": BOUNDS_VERSION, "lower": lower,
+    return {"status": "QUALIFIED", "version": NOMINAL_WORKLOAD_VERSION if nominal_workload else BOUNDS_VERSION,
+            "lower": lower,
             "upper": upper, "lowerUnsupportedComponents": unsupported, "reason": None,
             "sourceEventIds": sorted(set(ids))}
 
@@ -277,7 +304,7 @@ def project_shared_economic_evidence(manifest, body, catalog, initial_objects, m
                   ("plausibleNetVillagerRequests", "additionalTownCenterSites",
                    "nominalAdditionalHousingCapacity", "remoteEconomicClusters",
                    "homeEconomicClusters", "uniqueEconomicPlacements")}
-        bounds = _pending("OBSERVED_CLOCK_OR_BODY_INCOMPLETE")
+        bounds = nominal = _pending("OBSERVED_CLOCK_OR_BODY_INCOMPLETE")
         if timed:
             unresolved = command_gaps is None or command_gaps.get("all", WINDOW_MS + 1) <= WINDOW_MS
             build_gap = unresolved or command_gaps.get("placement", WINDOW_MS + 1) <= WINDOW_MS
@@ -285,8 +312,11 @@ def project_shared_economic_evidence(manifest, body, catalog, initial_objects, m
             build = None if build_gap else _timed_rows(body["buildEvents"], slot)
             if queue_gap:
                 counts["plausibleNetVillagerRequests"] = _pending("QUEUE_COMMAND_COVERAGE")
-                bounds = _pending("QUEUE_COMMAND_COVERAGE")
+                bounds = nominal = _pending("QUEUE_COMMAND_COVERAGE")
             else:
+                nominal = _villager_bounds(
+                    _timed_rows(body["productionEvents"], slot), _timed_rows(body["researchEvents"], slot),
+                    catalog, civ, tc.get("objectInstanceId"), nominal_workload=True)
                 bounds = _villager_bounds(
                     _timed_rows(body["productionEvents"], slot), _timed_rows(body["researchEvents"], slot),
                     catalog, civ, tc.get("objectInstanceId"))
@@ -350,6 +380,6 @@ def project_shared_economic_evidence(manifest, body, catalog, initial_objects, m
                         [e for site in housing.values() for _, e in site])
         participants.append({"replaySlot": slot, "civilizationRawId": civ, "measures": {
             "startingVillagers": starting, "startingTownCenter": anchor, **counts,
-        }, "villagerRequestBounds": bounds})
+        }, "villagerRequestBounds": bounds, "villagerRequestNominalWorkloadBounds": nominal})
     return {"version": VERSION, "windowMs": WINDOW_MS, "observedUntilMs": body["durationMs"],
             "participants": participants}
