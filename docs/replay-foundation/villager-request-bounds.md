@@ -50,9 +50,9 @@ So a mark is awarded only when even the trivially sound lower bound reaches the 
   - straddling bounds stay Pending;
   - the exact measure takes precedence.
 
-## Proposed: nominal-workload model (`AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1`)
+## Nominal-workload model (`AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1`)
 
-**Draft. It needs owner approval as a definition before it can award marks.**
+**Approved by the owner for V1 on 16 December 2026** ([decision](https://github.com/Mathias-ao/League-of-Friends/pull/389#issuecomment-7777716769)), with the limitations documented here.
 
 The conservative bounds above leave the lower bound at 0 wherever a Town Centre also did research. That covers every Game seen so far, so positive Economy marks are practically unreachable.
 
