@@ -15,7 +15,7 @@ python replay-tools/recorded_events_stream.py --events output/events.jsonl.gz --
 python replay-tools/benchmark_direct_events.py --replay replay-fixtures/4v4.aoe2record --baseline output/baseline-4v4 --output output/direct-4v4
 ```
 
-See the [acceptance report](../docs/testing/recorded-events-direct-v1-acceptance.md)
+See the [acceptance report](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/recorded-events-direct-v1-acceptance.md)
 for full-statistics equivalence, actual memory/time measurements and remaining
 storage, publication, retrieval and recalculation work. Existing statistical
 models intentionally retain their current elevation behavior and unavailable
@@ -25,7 +25,7 @@ initial-resource values. Native provenance is explicitly versioned.
 
 **Experimental successor (not wired to production):** [Recorded Events V1 assessment,
 schema and migration gates](../docs/architecture/recorded-events-v1-assessment.md)
-and [four-format measurements](../docs/testing/recorded-events-benchmark-2026-10-10.md).
+and [four-format measurements](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/recorded-events-benchmark-2026-10-10.md).
 `recorded_events.py` converts sealed canonical observations into one compact gzip
 object and projects current statistics without the replay/archive. Current upload
 and canonical retention remain unchanged; initial resource decoding, memory and

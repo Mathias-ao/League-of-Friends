@@ -15,7 +15,7 @@ Prepared 12 December 2026 from source main `1509d11c`, by offline reading of the
 | Main is 284 commits past `429932a3`: `firestore.rules`, `replay-tools` and Functions changed; `firestore.indexes.json` did not | git diff |
 | That authorization names that commit. It does not cover a later one | the record itself |
 
-The 15 October manual test stopped at recording upload ([closeout](../../../testing/staging-manual-e2e-closeout-2026-10-15.md)). No successful hosted upload is on record since.
+The 15 October manual test stopped at recording upload ([closeout](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/staging-manual-e2e-closeout-2026-10-15.md)). No successful hosted upload is on record since.
 
 ## 1. Owner decisions, in order
 
@@ -84,7 +84,7 @@ Everything is off when unset. Set only what O3 names.
 
 ### Keep off for the first E2E
 
-Statistics gateway (`AOF_STATISTICS_GATEWAY`, `VITE_AOF_STATISTICS_GATEWAY`) unless O3 names it; its paired settings are in the [265 manifest](../../../testing/eu-staging-265-unsigned-manifest.md). Grand Opening, Retainer disclosure, War Room Duel, Last Standard, Unbroken, showcased records, social history review, participant index audit, backfill and discovery. The programme expects the War Room to stay concealed (M00.10, M02.12).
+Statistics gateway (`AOF_STATISTICS_GATEWAY`, `VITE_AOF_STATISTICS_GATEWAY`) unless O3 names it; its paired settings are in the [265 manifest](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/eu-staging-265-unsigned-manifest.md). Grand Opening, Retainer disclosure, War Room Duel, Last Standard, Unbroken, showcased records, social history review, participant index audit, backfill and discovery. The programme expects the War Room to stay concealed (M00.10, M02.12).
 
 ## 4. Isolation, access and source integrity
 
@@ -148,4 +148,4 @@ Still open before the first E2E and owned elsewhere: Codex's independent final S
 
 ## Older release material
 
-[#256](https://github.com/Mathias-ao/League-of-Friends/pull/256) (unsigned policy package) and [#242](https://github.com/Mathias-ao/League-of-Friends/pull/242) (promotion dossier) predate the EU project. Their stop conditions and evidence capture remain useful; their source pins, target project and approvals do not apply. The unsigned EU matrices [265](../../../testing/eu-staging-265-unsigned-manifest.md), [267](../../../testing/eu-staging-267-unsigned-matrix.md) and [269](../../../testing/eu-test-progression-269-unsigned-matrix.md) remain the detail for project guards and EU test policy resources.
+[#256](https://github.com/Mathias-ao/League-of-Friends/pull/256) (unsigned policy package) and [#242](https://github.com/Mathias-ao/League-of-Friends/pull/242) (promotion dossier) predate the EU project. Their stop conditions and evidence capture remain useful; their source pins, target project and approvals do not apply. The unsigned EU matrices [265](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/eu-staging-265-unsigned-manifest.md), [267](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/eu-staging-267-unsigned-matrix.md) and [269](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/eu-test-progression-269-unsigned-matrix.md) remain the detail for project guards and EU test policy resources.

@@ -4,7 +4,7 @@
 Audited `main`: `c915a9a90572063093743d1fd23d022ea42ee536`. Baseline work:
 [draft PR #83](https://github.com/Mathias-ao/League-of-Friends/pull/83), head
 `cd660d8fa894be2ad790bdf11c4b14af7d7480e7`. Its harness is reused and extended,
-not replaced. See [measurement report](../testing/recorded-events-benchmark-2026-10-10.md).
+not replaced. See [measurement report](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/testing/recorded-events-benchmark-2026-10-10.md).
 
 ## Recommendation
 

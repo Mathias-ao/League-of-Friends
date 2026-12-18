@@ -1,6 +1,6 @@
 # Age of Friends — player website
 
-React + TypeScript client for the existing Firebase league, recovered from the interrupted website build. Read [RECOVERY.md](RECOVERY.md) for provenance and missing artifacts.
+React + TypeScript client for the existing Firebase league, recovered from the interrupted website build. Read [RECOVERY.md](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/web/RECOVERY.md) for provenance and missing artifacts.
 
 ## Run
 
@@ -20,7 +20,7 @@ The original frontend lockfile could not be recovered. Direct versions are pinne
 
 ## Preview and live modes
 
-For the statistics feature branch, follow the [V1 statistics test-run guide](../docs/setup/statistics-v1-test-run.md). It includes the preview Favor, an eight-Game campaign, live-backend requirements and verification steps.
+For the statistics feature branch, follow the [V1 statistics test-run guide](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/setup/statistics-v1-test-run.md). It includes the preview Favor, an eight-Game campaign, live-backend requirements and verification steps.
 
 Without Firebase web configuration the site uses an explicitly labelled, memory-only preview. Sample names, standings and historical battles are illustrative. Signing in selects the example player; season entry, RSVP and a sample result dispute are local to the visit. The sample leaderboard is fixed illustrative content, not a simulated scoring pipeline. Reload resets the preview.
 
