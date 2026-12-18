@@ -1,56 +1,64 @@
-# Agent delivery instructions — Age of Friends
+# Agent instructions — Age of Friends (V1 finish)
 
-Apply these instructions to technical work in this repository. The authoritative active milestone, policy approvals, task ownership and E2E gates are in [release issue #218](https://github.com/Mathias-ao/League-of-Friends/issues/218). Follow its current decisions rather than stale PR descriptions. Preserve accepted player behavior, canonical Game/Battle/Event distinctions, genuine-source admission, auth/privacy and correction semantics.
+Read [STATUS](docs/STATUS.md) first, then the [Design Library routing table](docs/product/README.md). Open only the specification sections and code your task touches. [DEVELOPMENT-HISTORY](docs/DEVELOPMENT-HISTORY.md) explains why things are as they are; git history holds the detail. No broad audits without a concrete risk.
 
-## Bounded context and design authority
+## Product invariants (never trade these away)
 
-Start with the active work order, [current checkpoint](docs/product/CHECKPOINT.md) and [feature routing](docs/product/README.md). Read only affected design documents, [System Map](docs/product/SYSTEM-MAP.md) rows and detailed source contracts needed for the change. Read the current preparation index and consume the applicable package or record its absence; verify its assumptions against binding policy and the accepted implementation. Reuse prepared scenarios for missing regressions rather than reimplement accepted work. Historical reports are evidence, not mandatory onboarding. Preserve accepted exact-head work; reopen only affected dependencies or concrete new findings. Explicit owner decisions and binding contracts outrank preservation drafts. Code and configuration describe implementation, not automatic policy approval. Never infer deployment, activation or E2E acceptance from source review.
+- **Genuine evidence only.** A player-facing claim is never stronger than its authenticated recording, official result or attributed testimony. Unavailable means Pending, never zero or success. No fabricated or relabelled data.
+- **Canonical units.** A Battle is not a Game and not an Event. Several Games or duplicate recordings never multiply history.
+- **Corrections.** Source revision, withdrawal and correction rebuild all derived state deterministically. Missing input for one measure never erases another valid one.
+- **Privacy and revelation.** Owner-private reads stay private. The veil before the Grand Opening, incoming Relationship numerics and Council/Chronicle confidentiality hold until an authorized surface reveals them. Server-only collections stay server-only.
+- **Original recordings are retained.** Never reprocess, relabel or replace them without the owner.
+- **Approved design.** The Design Library is product authority, and `functions/config/` holds the numbers. Do not change intended gameplay, progression, presentation or atmosphere without the owner. Fix clear discrepancies within approved scope.
+- **Responsiveness.** Opening Event, Battle or Player details never waits on all secondary reads. Errors stay local and retryable.
 
-## Delivery responsibilities
+## Roles
 
-- **Owner:** product vision, gameplay policy, material experiential trade-offs, runtime/deployment authorization and milestone/final owner experience acceptance. No delegated technical decision authorizes a material change to intended player behavior, presentation, progression, atmosphere or experience.
-- **Organiser:** establishes bounded scope, player journey, work priority, dependencies and acceptance criteria; maintains the compact checkpoint, player-facing milestone readiness and design/experience oversight; monitors delivery efficiency.
-- **Design Curator:** maintains product design and source navigation, distinguishes approved policy from proposals, preserves future ideas; periodically assesses coherent player-facing milestones against the approved Design Library and original product intentions, identifies missing experiential elements and drift, and recommends bounded corrections. Does not implement gameplay, reopen frozen design without a concrete reason, decide release authorization, substitute for owner experience acceptance or add a per-PR technical review gate.
-- **Implementer (Codex or Claude Code):** owns the **complete approved technical delivery cycle**: reproduce/investigate → smallest scoped implementation → focused and appropriate regression tests → create/update PR → request independent review required by the lane via a **verified** mechanism → address blocking/in-scope feedback → request re-review → return exact-head evidence and remaining blockers.
-- **Independent technical reviewer (Sol or Organiser-designated alternative):** independently examines architecture, integration, source qualification, security/privacy and exact-head CI within the assigned lane. Sol remains available; Claude Reviewer is a separate, fresh-context Claude Code session, with the same technical acceptance duties when designated. The Organiser coordinates shared-file ownership and release readiness; owner retains deployment/runtime and E2E authority.
-- **Implementation and E2E Preparation Specialists:** publish reusable calculations, decision tables, case IDs and test fixtures under the [preparation library](docs/product/preparation/README.md). These are engineering inputs, not product authority or executed acceptance. Keep the index aligned with accepted main; prepare only assigned upcoming work.
+- **Owner:** product vision and policy, material experiential trade-offs, production, cloud and IAM beyond the staging runbook, feature activation and approval records, and owner experience acceptance.
+- **Organiser:** assigns work and priorities, coordinates overlapping files, merges high-risk PRs after review acceptance and keeps `docs/STATUS.md` current at milestones.
+- **Implementer (Codex or Claude Code):** owns the whole cycle. Reproduce, implement the smallest correct change, test, open the PR, obtain review when required, fix findings and merge when allowed.
+- **Independent reviewer (Sol or a fresh Claude session):** only for high-risk changes. A reviewer did not author the change and does not share the implementer's session. A subagent is not independent review.
 
-The implementer owns routine technical corrections. Use direct implementer↔reviewer dispatch only if configured and verified; otherwise the Organiser/owner starts the separate reviewer session with the PR and exact head. GitHub PR comments/reviews are the durable handoff and evidence record, not proof of notification. A reviewer must not have authored the increment, inherit the implementer's private reasoning session, or be a self-review/subagent presented as independent acceptance. Use a separate worktree/session; review source read-only, run focused local checks as necessary, and let the implementer fix findings. Cross-model review is preferred when practical; same-model independent sessions are permitted, not equivalent to independent human review. If the same GitHub account cannot submit formal approval, record the named reviewer, exact head/base, findings, evidence and explicit verdict in a PR comment; this does not replace any mandatory GitHub protection or required approval.
+## Risk classes
 
-## Delivery efficiency
+A change is **high-risk** if it touches any of:
+1. Firestore or Storage rules, auth, privacy, revelation or private-read boundaries;
+2. Season Points, Gold, Power Rating, results or settlement;
+3. genuine-source qualification methods or social/Personality evidence admission;
+4. correction and withdrawal semantics;
+5. anything under `replay-tools/` (it changes the worker's processor revision);
+6. deployment configuration, release settings, IAM or the release scripts.
 
-Optimize total model usage over elapsed time. One root implementer owns sequential increments, integration, corrections and delivery by default. Add bounded delegation only when separately authorized and likely to reduce total model usage or address a material quality risk. Reuse accepted code, source evidence and green checks where the covered behavior is unchanged. Keep proportionate independent reviewer acceptance for consequential changes, mandatory CI and all release gates.
+Everything else is **ordinary**: UI and artistic polish within approved design, copy, docs, tests and refactors with no behaviour change.
 
-## Scope and review rules
+## Merging
 
-Choose the smallest safe delivery lane before editing; mixed work inherits the higher assurance for affected boundaries, not a blanket re-audit:
+- **Ordinary:** the implementer merges its own PR once all triggered CI is green. No reviewer or Organiser step.
+- **High-risk:** the independent reviewer posts **ACCEPTED**, **CHANGES REQUIRED** or **BLOCKED** on the PR for the exact head. The Organiser (or the implementer, if the Organiser delegates) merges on ACCEPTED with green CI. A new head needs re-review of the changed parts only.
+- Never self-approve high-risk work, merge on red or missing checks, skip or weaken a test to get green, or rewrite someone else's branch.
+- Delete the branch after merging. Release pins are tags, not kept branches.
 
-- **Light — documentation / presentation only:** no change to behavior, data authority, visibility, shared contracts, or runtime/security semantics. One implementer, focused checks and applicable UI/accessibility verification; retain mandatory CI and any required reviewer or approval. No additional independent engineering cycle merely because a feature has a complex history. If a risk boundary changes or is uncertain, use Lane A or B.
-- **Lane A — bounded correction:** one implementer, one independent reviewer, minimal correction, focused regressions, suitable existing CI, integrate promptly after acceptance. Avoid unnecessary new policy reviews, broad research or extra workers.
-- **Lane B — systemic change:** new gameplay mechanics, material architecture/security changes or cross-system contracts. Establish dependencies and owner-approved gameplay policy before implementation; integrate in small independently testable increments.
+## Verification
 
-For ordinary review, use one shared PR evidence record: exact head and base, assigned reviewer and independence, affected guarantees, changed seams, focused tests and known limitations. Reviewer records ACCEPTED, CHANGES REQUIRED or BLOCKED with concrete evidence, distinguishing source qualification, synthetic tests and runtime verification. An acceptance is valid only for the reviewed head and applicable base/integration tree; recheck changed seams and mandatory CI after changes. No merge on pending acceptance or failed/missing required checks. The Organiser coordinates integration or delegates it explicitly after verified acceptance; an implementer may not self-approve. Independently challenge substantive risks; reuse trustworthy exact-head CI rather than rerun unrelated green tests. Re-review changed findings and affected dependencies, preserving prior accepted evidence where unchanged. Mandatory repository checks, critical independent acceptance and integrated release gates still apply.
+Use proportionate checks: focused tests for the change, plus the full suite of any package whose shared seams you touched. Changes to rules or privacy need the emulator rules suites. Worker changes need the genuine-corpus suites. Reuse green CI for unchanged code. State plainly what was synthetic, emulator or hosted evidence. Only a hosted, owner-run E2E is owner acceptance.
 
-Do not silently widen Lane A into Lane B. Demonstrate the necessity, impact and narrow recommended decision first.
+Delivery states: **CODE VERIFIED → INTEGRATED → STAGING VERIFIED → OWNER ACCEPTED**. Technical acceptance, design conformity and owner acceptance are separate. None substitutes for another.
 
-Classify review findings as: **(1) blocking correctness/security/integration**, **(2) necessary in-scope correction**, or **(3) optional/unrelated backlog**. Fix (1)/(2); defer (3). After two failed corrections on the same finding, stop the repetitive patch loop, diagnose the disagreement/root cause and agree one decisive test/resolution with the designated reviewer. Never weaken safety, source integrity or correctness to close review.
+## EU staging runbook (standing owner authorization)
 
-Respect the current exclusive file reservations and avoid concurrent edits to shared App/profile/repository/worker files. Open an explicit small ownership request if an unreserved hunk is truly necessary. Implementers may use subagents for bounded investigation and test work, but cross-system/high-risk changes still require independent technical review and approved exact-head CI. **Never self-authorize** gameplay policy, nonapproved source methods, cloud/IAM changes, production or staging activation, runtime policy provisioning, grants or publication.
+The implementer may, without asking each time, deploy an **already-merged, reviewed** commit of `main` to `age-of-friends-staging-eu`. That covers the worker image, Functions and the website, following the [release check](docs/release/eu-functions-release-check.md) and the [rules release note](docs/release/eu-firestore-rules-correction.md):
+- export Firestore first;
+- pause uploads during the release, restore both upload Functions together, and run `verify-release-settings.mjs`;
+- always pass `--project`;
+- read back what you deployed and report it on the PR.
 
-## Player-facing definition of done
+**Not covered:** production; IAM; Firestore or Storage rules not yet released by the owner; creating or changing approval records or `AOF_` activation settings; the Grand Opening; data resets; reprocessing recordings. Those need the owner each time.
 
-Retain **CODE VERIFIED → INTEGRATED → STAGING VERIFIED → OWNER E2E ACCEPTED** as the delivery-state sequence. Separately record (1) technical acceptance by the designated reviewer, (2) design conformity assessed against the approved Design Library by the Organiser/Design Curator at coherent milestones, and (3) owner experience acceptance, explicitly given by the owner for the demonstrated scope. None substitutes for another. A merged PR or emulator test is not proof of a deployed browser experience; an attractive presentation fixture does not establish genuine gameplay behavior. Only actual authorized hosted E2E can satisfy the existing OWNER E2E ACCEPTED gate.
+## Working efficiently
 
-Use the [player-facing milestone map](docs/product/EFFICIENCY-WORK-ORDER.md#player-facing-milestones-and-experience-oversight) and checkpoint for experiential readiness. Trigger Curator assessment and owner walkthrough when a coherent journey is meaningfully demonstrable, not for each technical increment. Curator reports conformity, material drift, missing elements and limitations with exact design references and observed evidence; do not claim conformity of unobserved behavior. Distinguish isolated presentation previews from integrated experience testing and final launch acceptance. Preserve surprise-launch constraints and existing staging/release authorization. No additional routine signoff for internal increments. Escalate a proposed material experiential change before implementing it; fix clear discrepancies within approved scope without reopening settled policy.
-
-Every implementation must preserve evidence provenance, qualified independent opportunities, correction/withdrawal, privacy, honest Developing/Pending states, local errors/retry and perceived responsiveness. In particular, opening Event/Battle/Player details must not be blocked on all secondary reads. The designated release reviewer, coordinated by the Organiser, verifies the pinned web/Functions/worker/config staging preflight before requesting the owner's next E2E.
-
-## Compact assignment and minimal handback
-
-Organiser provides the player-facing objective, approved delta, relevant design/source and System Map links, assurance lane, decisive acceptance scenarios and explicit boundaries in one work order. Escalate unresolved material policy before consequential implementation; routine technical choices remain autonomous. Track real resource savings on comparable tasks, not extra reports.
-
-Reply with: **player journey and scope; PR and exact head; targeted/full CI and independent review outcome; integration/staging status; one remaining blocker or required owner decision**. At meaningful milestone handbacks, the Organiser adds a concise owner-facing delta to the existing checkpoint: what players can actually experience and where, what is missing, material interpretations/compromises or none identified, outstanding owner decisions, design/experience status and the next meaningful hands-on test. Label untested/unavailable experiences honestly. Do not create extra management artifacts or restart completed implementations.
-
-### Review-loop connectivity and handover
-
-Use one active root implementer and one designated independent reviewer for consequential increments. Confirm actual review dispatch and response on a bounded PR before claiming an automatic handoff. The implementer posts the exact-head request; the independent reviewer records findings/verdict on the PR; the implementer resolves necessary changes and requests re-review. If direct signaling is unavailable, the owner starts/resumes the independent reviewer session and passes only the PR/head. Never invent automatic delivery or add a speculative orchestrator. Keep routine feedback in GitHub rather than relaying full transcripts. Preserve prior Sol acceptances as historical evidence.
+- Do one coherent change per PR. Its description is the evidence record: scope, risk class, tests run, limitations and the exact head for high-risk work.
+- Hand back in three lines: what players can now experience and where; PR and CI/review state; one remaining blocker or owner decision.
+- Keep one home per decision. Edit the affected spec or `docs/STATUS.md`. Do not create new status, preparation or report documents.
+- Classify review findings as blocking, in-scope or backlog. Fix the first two and record the third. After two failed attempts on the same finding, stop and agree one decisive test with the reviewer.
+- Escalate to the owner before implementing a material experiential change or filling a policy gap. Routine technical choices are yours.
+- Subagents may investigate and test; they do not replace independent review.

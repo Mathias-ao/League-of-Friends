@@ -1,6 +1,6 @@
 # Source index and decision boundaries
 
-Verified main: `455387fc4d95aab3f93c70a229af9718bff5b5a8`. Use the owner-approved [six Living History specifications](README.md#feature-routing) and the companion documents for current policy. Older sources below retain provenance. The [checkpoint](CHECKPOINT.md) records implementation and release status.
+Verified main: `455387fc4d95aab3f93c70a229af9718bff5b5a8`. Use the owner-approved [six Living History specifications](README.md#feature-routing) and the companion documents for current policy. Older sources below retain provenance. The [checkpoint](../STATUS.md) records implementation and release status.
 
 | ID | Source | Use |
 |---|---|---|

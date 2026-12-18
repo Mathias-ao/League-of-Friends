@@ -1,6 +1,6 @@
 # Technical system map — first-pass navigation
 
-Use the paths below from the accepted implementation baseline. The [current checkpoint](CHECKPOINT.md) and [delivery work order](EFFICIENCY-WORK-ORDER.md) identify current product authority and bounded adaptation. Existing code and test listings do not indicate that the approved V1 mechanics are implemented.
+Use the paths below from the accepted implementation baseline. The [current checkpoint](../STATUS.md) and [delivery work order](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/product/EFFICIENCY-WORK-ORDER.md) identify current product authority and bounded adaptation. Existing code and test listings do not indicate that the approved V1 mechanics are implemented.
 
 | Feature | Backend starting points | Frontend starting points | Focused existing tests |
 |---|---|---|---|
