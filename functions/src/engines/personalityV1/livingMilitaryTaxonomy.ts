@@ -75,7 +75,7 @@ add('LEVIED','INFANTRY',[2550,2588]);
  * building IDs are identical between them; only reference costs may differ. */
 export const LIVING_CATALOG_SHA256:Readonly<Record<number,string>>=Object.freeze({
   185872:'4d6f17ad6872e7ad54ef8aa92a4528f8aa4afeb638f1f63237d6c4605d40b629',
-  188329:'7a3b8958a26caead596d4fcd0141abe3afaa24dba0983d9bf9c4b71f3ecff331',
+  188329:'c4f66aaf19643c78c807b67e46cd3ee5ac7aaac41184c174a1508d412169f2a7',
 });
 export function livingCatalogSha256(build:number|null):string|null{
   return build!==null&&Object.hasOwn(LIVING_CATALOG_SHA256,build)?LIVING_CATALOG_SHA256[build]:null;

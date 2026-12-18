@@ -112,3 +112,32 @@ test('the reader offers the producer proof only for a current source of the exac
     assert.equal(automaticSourceProof(pinned,item),null,name);
   }
 });
+
+test('the Economy mark uses Villager bounds only when both bounds reach the same mark',()=>{
+  const q=(value,id)=>({status:'QUALIFIED',value,reason:null,sourceEventIds:[id]});
+  const economy=(bounds,exact,nominal)=>{
+    const item=controlled(),s=item.statistics;
+    for(const row of s.livingHistoryEvidence.participants)Object.assign(row,{requestCoverage30:true,militaryRequests:[]});
+    const measures=slot=>({uniqueEconomicPlacements:q(6,'place'+slot),additionalTownCenterSites:q(2,'tc'+slot),
+      plausibleNetVillagerRequests:exact===undefined?{status:'PENDING',value:null,reason:'COMPETING_TOWN_CENTER_WORKLOAD_UNVERIFIED',sourceEventIds:[]}:q(exact,'v'+slot)});
+    s.sharedEconomicEvidence={version:'AOF_SHARED_ECONOMIC_EVIDENCE_V1',windowMs:1_800_000,
+      observedUntilMs:s.scope.observedUntilMs,participants:[1,2].map(slot=>({replaySlot:slot,civilizationRawId:slot+1,
+        measures:measures(slot),villagerRequestBounds:bounds&&{status:'QUALIFIED',version:'AOF_VILLAGER_REQUEST_BOUNDS_V1',
+          ...bounds,reason:null,sourceEventIds:['b'+slot]},
+        villagerRequestNominalWorkloadBounds:nominal&&{status:'QUALIFIED',
+          version:'AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1',...nominal,reason:null,sourceEventIds:['n'+slot]}}))};
+    return livingGameMeasurements(item,owner,config,{automaticCostProducer:true}).marks.ECONOMY;
+  };
+  // Approved rows: 45 Villagers with 2 additional TCs -> 1; 35 -> 0.5.
+  assert.deepEqual(economy({lower:46,upper:60}),{status:'QUALIFIED',value:1});
+  assert.deepEqual(economy({lower:36,upper:44}),{status:'QUALIFIED',value:.5});
+  assert.equal(economy({lower:40,upper:60}).status,'PENDING','bounds straddle a threshold');
+  assert.equal(economy(null).status,'PENDING','no bounds and no exact measure');
+  assert.deepEqual(economy({lower:10,upper:20},50),{status:'QUALIFIED',value:1},'exact measure takes precedence');
+  // Nominal-workload model: used only when the conservative bounds straddle.
+  assert.deepEqual(economy({lower:0,upper:60},undefined,{lower:46,upper:60}),{status:'QUALIFIED',value:1});
+  assert.equal(economy({lower:0,upper:60},undefined,{lower:40,upper:60}).status,'PENDING','nominal bounds straddle');
+  assert.deepEqual(economy({lower:0,upper:30},undefined,{lower:46,upper:60}),{status:'QUALIFIED',value:0},
+    'conservative agreement wins');
+  assert.deepEqual(economy(null,undefined,{lower:46,upper:60}),{status:'QUALIFIED',value:1});
+});

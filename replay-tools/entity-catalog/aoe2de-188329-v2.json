@@ -1014,7 +1014,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1022,6 +1023,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 488,
         "deApplicability": 1
+      },
+      "cost": {
+        "Stone": 30
       }
     },
     "490": {
@@ -1039,7 +1043,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1047,6 +1052,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 490,
         "deApplicability": 1
+      },
+      "cost": {
+        "Stone": 30
       }
     },
     "491": {
@@ -1064,7 +1072,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1072,6 +1081,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 491,
         "deApplicability": 1
+      },
+      "cost": {
+        "Stone": 30
       }
     },
     "562": {
@@ -1354,7 +1366,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1362,6 +1375,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 665,
         "deApplicability": 1
+      },
+      "cost": {
+        "Stone": 30
       }
     },
     "666": {
@@ -1379,7 +1395,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1387,6 +1404,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 666,
         "deApplicability": 1
+      },
+      "cost": {
+        "Stone": 30
       }
     },
     "667": {
@@ -1554,7 +1574,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1562,6 +1583,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 673,
         "deApplicability": 1
+      },
+      "cost": {
+        "Stone": 30
       }
     },
     "674": {
@@ -1579,7 +1603,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1587,6 +1612,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 674,
         "deApplicability": 1
+      },
+      "cost": {
+        "Stone": 30
       }
     },
     "789": {
@@ -1779,7 +1807,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1787,6 +1816,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 796,
         "deApplicability": 1
+      },
+      "cost": {
+        "Wood": 30
       }
     },
     "797": {
@@ -1879,7 +1911,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1887,6 +1920,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 800,
         "deApplicability": 1
+      },
+      "cost": {
+        "Wood": 30
       }
     },
     "801": {
@@ -1979,7 +2015,8 @@
         "name": "airef",
         "roleKeys": "airef_de_class",
         "referenceClass": "airef",
-        "referenceLine": "airef"
+        "referenceLine": "airef",
+        "cost": "game_data"
       },
       "airef": {
         "sourceCommit": "9d75d03a41a81c3b573f44296a93852d5283005a",
@@ -1987,6 +2024,9 @@
         "sourceDataPath": "js/commands.js",
         "rawObjectId": 804,
         "deApplicability": 1
+      },
+      "cost": {
+        "Wood": 30
       }
     },
     "1021": {
@@ -13838,5 +13878,23 @@
       },
       "researchTime": 40
     }
+  },
+  "gameDataSource": {
+    "path": "replay-tools/entity-catalog/game-data-188329-gate-foundations.json",
+    "sha256": "d5879d08ecaaf0a004ecf1c808141faacbcd270a15ac67d2c74e6e5247b80c2c",
+    "gameDataSha256": "d0aefd92428e2215d6f4d9b1d544901e6f171e19183f9e0b88218de5153a337f",
+    "parser": "genieutils-py==0.1.2",
+    "pricedBuildingIds": [
+      488,
+      490,
+      491,
+      665,
+      666,
+      673,
+      674,
+      796,
+      800,
+      804
+    ]
   }
 }

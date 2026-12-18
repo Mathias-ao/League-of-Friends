@@ -10,9 +10,11 @@ A request is covered only when its entity exists in the selected catalogue with
 an explicit, non-empty, numeric base cost. A cost whose listed amounts are all
 zero is sourced as free (for example Cartography in primary data) and counted in
 sourcedFree; it still contributes nothing to the total. Missing entities, a
-missing or empty cost (for example Tracking, or label-only gate variants, which
-no pinned source prices) and invalid identities, clocks or quantities are
-counted as unknown. Costs are never inferred from names.
+missing or empty cost (for example Tracking) and invalid identities, clocks or
+quantities are counted as unknown. Gate foundation variants are priced in the
+188329 catalogue from that build's own game data (fieldProvenance cost
+'game_data'; see scripts/extract-gate-foundation-costs.py); in catalogues
+without that extract they stay unknown. Costs are never inferred from names.
 """
 from __future__ import annotations
 

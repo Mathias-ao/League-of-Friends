@@ -75,13 +75,29 @@ export function projectSharedEconomicEvidence(bound:BoundEconomicSource,owner:st
     }
     measures[field]=measure(field,report.measures?.[field],facts.map?.width,facts.map?.height);
   }
+  // Bounded Villager evidence (AOF_VILLAGER_REQUEST_BOUNDS_V1): the same gates as
+  // the exact measure; consumers must reach the same result at both bounds.
+  // The nominal-workload variant (AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1)
+  // is a separately defined counting model under the same gates.
+  const boundsOf=(raw:any,version:string)=>{
+    const ids=raw?.sourceEventIds;
+    return provenance&&report&&context&&count(civ)&&civ!==0&&report.civilizationRawId===civ&&
+      clock&&layer.observedUntilMs>=WINDOW_MS&&facts.game.bodyParseComplete===true&&
+      raw?.status==='QUALIFIED'&&raw.version===version&&raw.reason===null&&
+      count(raw.lower)&&count(raw.upper)&&raw.lower<=raw.upper&&Array.isArray(ids)&&ids.length<=10000&&
+      ids.every(validId)&&new Set(ids).size===ids.length&&(raw.upper===0||ids.length>0)?
+      {lower:raw.lower as number,upper:raw.upper as number,sourceEventIds:[...ids] as string[]}:null;
+  };
+  const villagerRequestBounds=boundsOf(report?.villagerRequestBounds,'AOF_VILLAGER_REQUEST_BOUNDS_V1');
+  const nominalWorkloadBounds=boundsOf(report?.villagerRequestNominalWorkloadBounds,
+    'AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1');
   const comparability=context&&provenance?{startFamily:'STANDARD',mapFamily:'LAND',
     format:basis.behaviorContext!.format,mapId:basis.fields.mapId.value,gameBuild:basis.verifiedGameBuild,
     civilizationOpportunityKey:basis.fields.civilizationOpportunityKey.value}:null;
   return {version:VERSION,windowMs:WINDOW_MS,observedUntilMs:clock&&provenance?layer.observedUntilMs:null,
     comparability,subjectPlayerId:owner,battleId:source.battleId,
     gameId:source.gameId,gameGuid:source.gameGuid,statisticsRevision:source.statisticsRevision,
-    authorityRevision:source.authorityRevision,sourceHash:source.sourceHash,measures};
+    authorityRevision:source.authorityRevision,sourceHash:source.sourceHash,measures,villagerRequestBounds,nominalWorkloadBounds};
 }
 
 /** Internal read entry point, with the same participant and correction fence as

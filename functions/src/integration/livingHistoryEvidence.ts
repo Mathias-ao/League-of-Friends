@@ -207,9 +207,25 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
       (!row.unit.unique||available.includes('UNIQUE')))?available:null,c));
   }
   const {plausibleNetVillagerRequests:v,additionalTownCenterSites:tc,uniqueEconomicPlacements:p}=economic.measures;
-  if(layer.clock>=HALF_HOUR&&count(v.value)&&count(p.value)){
+  const bounds=economic.villagerRequestBounds,nominal=economic.nominalWorkloadBounds;
+  if(layer.clock>=HALF_HOUR&&(count(v.value)||bounds||nominal)&&count(p.value)){
     const earlyRows=militaryRows(layer,build,statistics.entityCatalogVersion,true);
-    if(earlyRows)marks.ECONOMY=economyMark(v.value,count(tc.value)?tc.value:null,p.value,militaryCommitment(earlyRows,c),c);
+    if(earlyRows){
+      const placements=p.value as number,tcs=count(tc.value)?tc.value:null;
+      const mark=(villagers:number)=>economyMark(villagers,tcs,placements,militaryCommitment(earlyRows,c),c);
+      if(count(v.value))marks.ECONOMY=mark(v.value);
+      else{
+        // Every admissible schedule must reach the same mark; otherwise Pending.
+        // The conservative bounds assume no competing-work duration; the
+        // nominal-workload model defines it as the nominal catalogue duration.
+        const agreed=(b:{lower:number;upper:number}|null)=>{
+          if(!b)return null;
+          const low=mark(b.lower),high=mark(b.upper);
+          return low.status===high.status&&low.value===high.value?low:null;
+        };
+        marks.ECONOMY=agreed(bounds)??agreed(nominal)??pending;
+      }
+    }
   }
   return {axes,marks};
 }

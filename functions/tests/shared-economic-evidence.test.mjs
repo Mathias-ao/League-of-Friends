@@ -155,3 +155,24 @@ test('the internal history read uses the authenticated current-source correction
   f.onDownload(()=>{f.rows.get(f.sourcePath).state='WITHDRAWN';});
   await assert.rejects(readSettlerExpansionistHistory(f.input),error=>error.code==='aborted');
 });
+
+test('bounded Villager evidence is validated, subject-bound and fails closed',()=>{
+  const b={status:'QUALIFIED',version:'AOF_VILLAGER_REQUEST_BOUNDS_V1',lower:44,upper:52,reason:null,sourceEventIds:['v1','v2']};
+  const run=(mutate=()=>{})=>{const {bound,proof}=fixture();
+    bound.statistics.sharedEconomicEvidence.participants[0].villagerRequestBounds=structuredClone(b);
+    bound.statistics.sharedEconomicEvidence.participants[1].villagerRequestBounds={...b,sourceEventIds:['other-private']};
+    mutate(bound);return projectSharedEconomicEvidence(bound,'owner',proof).villagerRequestBounds;};
+  assert.deepEqual(run(),{lower:44,upper:52,sourceEventIds:['v1','v2']});
+  const own=bound=>bound.statistics.sharedEconomicEvidence.participants[0].villagerRequestBounds;
+  for(const [name,mutate] of Object.entries({
+    inverted:x=>Object.assign(own(x),{lower:53}),
+    version:x=>Object.assign(own(x),{version:'OTHER'}),
+    pending:x=>Object.assign(own(x),{status:'PENDING'}),
+    fraction:x=>Object.assign(own(x),{upper:52.5}),
+    duplicateIds:x=>Object.assign(own(x),{sourceEventIds:['v1','v1']}),
+    noIds:x=>Object.assign(own(x),{sourceEventIds:[]}),
+    civ:x=>{x.statistics.sharedEconomicEvidence.participants[0].civilizationRawId=5;},
+    shortClock:x=>{x.statistics.sharedEconomicEvidence.observedUntilMs=1_000;},
+    provenance:x=>{x.statisticsArtifact.generation='6';},
+  }))assert.equal(run(mutate),null,name);
+});
