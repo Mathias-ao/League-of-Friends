@@ -85,6 +85,28 @@ jobs:
           node --test scripts/test-canonical-artifacts.mjs
           node --test scripts/test-entity-catalog-v2.mjs
 
+  social-genuine-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r replay-tools/requirements.txt
+      - name: Source-grade positives and adjacent negatives on hash-pinned original recordings
+        env:
+          AOF_SOC_V1E_AUTHENTIC: '1'
+        run: python -m unittest discover -s replay-tools/tests -p test_social_v1_source_grades.py -v
+      - name: Neutral measurements on hash-pinned original recordings
+        env:
+          AOF_SOCIAL_AUTHENTIC_MEASUREMENTS: '1'
+        run: python -m unittest discover -s replay-tools/tests -p test_social_v1_source_measurements.py -v
+      - name: Grade candidates on four hash-pinned original recordings
+        env:
+          AOF_SOCIAL_GRADE_AUTHENTIC: '1'
+        run: python -m unittest discover -s replay-tools/tests -p test_social_v1_metric_grade_candidates.py -v
+
   scripts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
