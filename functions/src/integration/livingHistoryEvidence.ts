@@ -207,9 +207,19 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
       (!row.unit.unique||available.includes('UNIQUE')))?available:null,c));
   }
   const {plausibleNetVillagerRequests:v,additionalTownCenterSites:tc,uniqueEconomicPlacements:p}=economic.measures;
-  if(layer.clock>=HALF_HOUR&&count(v.value)&&count(p.value)){
+  const bounds=economic.villagerRequestBounds;
+  if(layer.clock>=HALF_HOUR&&(count(v.value)||bounds)&&count(p.value)){
     const earlyRows=militaryRows(layer,build,statistics.entityCatalogVersion,true);
-    if(earlyRows)marks.ECONOMY=economyMark(v.value,count(tc.value)?tc.value:null,p.value,militaryCommitment(earlyRows,c),c);
+    if(earlyRows){
+      const placements=p.value as number,tcs=count(tc.value)?tc.value:null;
+      const mark=(villagers:number)=>economyMark(villagers,tcs,placements,militaryCommitment(earlyRows,c),c);
+      if(count(v.value))marks.ECONOMY=mark(v.value);
+      else if(bounds){
+        // Every admissible schedule must reach the same mark; otherwise Pending.
+        const low=mark(bounds.lower),high=mark(bounds.upper);
+        marks.ECONOMY=low.status===high.status&&low.value===high.value?low:pending;
+      }
+    }
   }
   return {axes,marks};
 }
