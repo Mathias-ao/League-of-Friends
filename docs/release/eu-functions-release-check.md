@@ -20,6 +20,6 @@ It does not prove the worker's processor revision. Read that from the built imag
 
 ## Pausing recording uploads
 
-`uploadReplay` receives the original and `processRecordingUpload` processes it. Both read `AOF_NATIVE_PLAYER_UPLOAD`, so pause and restore them together. While paused, run the check with the paused settings file. After restoring, it must pass with the normal file.
+`uploadReplayGzip` or `uploadReplay` receives the original and `processRecordingUpload` processes it. All three read `AOF_NATIVE_PLAYER_UPLOAD`, so pause and restore them together. While paused, run the check with the paused settings file. After restoring, it must pass with the normal file.
 
 Functions that do not read the setting must match too. The check deliberately does not depend on a hand-kept list of consumers.

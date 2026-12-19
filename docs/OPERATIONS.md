@@ -21,10 +21,10 @@ Current live state is in [STATUS](STATUS.md). [AGENTS](../AGENTS.md#eu-staging-r
 ## Release to EU staging
 
 1. **Export Firestore** before any change that can write data.
-2. **Pause uploads.** `uploadReplay` and `processRecordingUpload` both read `AOF_NATIVE_PLAYER_UPLOAD`, so deploy both with the paused setting.
+2. **Pause uploads.** `uploadReplay`, `uploadReplayGzip` and `processRecordingUpload` read `AOF_NATIVE_PLAYER_UPLOAD`, so deploy all three with the paused setting.
 3. **Worker:** build the image from `replay-tools/Dockerfile.staging` and confirm that the image reports the expected processor revision before it takes traffic. Any change under `replay-tools/` changes that revision.
 4. **Functions:** build and deploy from the release commit with the prepared settings file. Website: build with the staging environment, check it with `scripts/verify-staging-web-env.mjs`, then deploy Hosting.
-5. **Restore uploads** by deploying both upload Functions with the normal settings.
+5. **Restore uploads** by deploying all three upload Functions with the normal settings.
 6. **Verify:** run `functions/scripts/verify-release-settings.mjs` with the normal settings file. It must pass; see the [release check](release/eu-functions-release-check.md) for what it covers. Then read back worker identity, Functions source and hosted files.
 
 Firestore rules are released by the owner, or under the owner's explicit authorization, following the [rules release note](release/eu-firestore-rules-correction.md). The only rollback target is [`firestore-rollback-deny-all.rules`](release/firestore-rollback-deny-all.rules). Never restore an earlier ruleset.

@@ -15,7 +15,11 @@ import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import {decodeRecordingReceiptEvent} from '../../services/recordingReceiptEvent.js';
-import { requireLeaguePlayer } from "../../auth/authorization.js";
+import { getAuth } from "firebase-admin/auth";
+import { gunzip } from "node:zlib";
+import { promisify } from "node:util";
+import { onRequest } from "firebase-functions/v2/https";
+import { requireLeaguePlayer, leaguePlayerForVerifiedUid } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
 import { collections } from "../../domain/collections.js";
 import {callableOptions} from "../../config/runtime.js";
@@ -290,19 +294,63 @@ async function readRecordingAuthority(matchId:string,gameId:string,actor:Recordi
   return {match,game,window,existingSource,matchSnapshot,gameRef,sourceRef};
 }
 
+const decompress=promisify(gunzip);
+
+async function decodeReplayGzip(body:Buffer):Promise<Buffer>{
+  if(body?.length && body.length<=MAX_REPLAY_BYTES){
+    try {
+      const bytes=await decompress(body,{maxOutputLength:MAX_REPLAY_BYTES});
+      if(bytes.length)return bytes;
+    } catch { /* Invalid stream, checksum or output limit. */ }
+  }
+  throw new HttpsError('invalid-argument','Expected a gzip recording containing 1 byte to 32 MiB.');
+}
+
+// Only the deferred player route. No processing switches or identity in client metadata.
+// application/gzip keeps the HTTP framework from inflating Content-Encoding before our bound.
+export const uploadReplayGzip=onRequest({...recordingRuntime,cors:true,concurrency:4},async (req,res)=>{
+  const handlerStarted=performance.now(),receivedAt=Date.now();
+  try {
+    if(req.method!=='POST'||req.get('content-type')!=='application/gzip'||req.get('content-encoding'))
+      throw new HttpsError('invalid-argument','Expected a gzip POST.');
+    const token=/^Bearer ([^ ]+)$/i.exec(req.get('authorization')??'')?.[1];
+    const verified=token && await getAuth().verifyIdToken(token).catch(()=>null);
+    if(!verified)throw new HttpsError('unauthenticated','Authentication is required.');
+    const actor=await leaguePlayerForVerifiedUid(verified.uid);
+    if(process.env.AOF_NATIVE_PLAYER_UPLOAD!=='recorded-events-v1')
+      throw new HttpsError('failed-precondition','Recording processing is unavailable for this Battle. Keep the recording and ask the Emperor to check recording service readiness.');
+    let fileName:string;
+    try { fileName=decodeURIComponent(req.get('x-replay-name')??''); }
+    catch { throw new HttpsError('invalid-argument','Invalid recording name.'); }
+    const result=await receiveReplay(actor,{
+      matchId:req.get('x-match-id')??'',gameId:req.get('x-game-id')??'',fileName,
+      processingMode:'AUTO',deferProcessing:true
+    },()=>decodeReplayGzip(req.rawBody),handlerStarted,receivedAt);
+    res.json({result});
+  } catch(error) {
+    const failure=error instanceof HttpsError?error:new HttpsError('internal','Internal error.');
+    res.status(failure.httpErrorCode.status).json({error:failure.toJSON()});
+  }
+});
+
 export const uploadReplay=onCall<UploadReplayInput>(recordingRuntime,async request=>{
   const handlerStarted=performance.now(),receivedAt=Date.now();
-  const actor=await requireLeaguePlayer(request);
+  return receiveReplay(await requireLeaguePlayer(request),request.data,
+    ()=>replayBytes(request.data.replayBase64),handlerStarted,receivedAt);
+});
+
+async function receiveReplay(actor:RecordingActor,data:Omit<UploadReplayInput,'replayBase64'>,
+  decode:()=>Buffer|Promise<Buffer>,handlerStarted:number,receivedAt:number){
   const authenticatedAt=performance.now();
-  const {processingMode,deferProcessing}=request.data;
+  const {processingMode,deferProcessing}=data;
   if(processingMode!==undefined&&!['AUTO','LEGACY','NATIVE_UPLOAD_V1','NATIVE_VALIDATION_V1'].includes(processingMode))
     throw new HttpsError('invalid-argument','Unknown recording processing mode.');
   if(deferProcessing!==undefined&&typeof deferProcessing!=='boolean')
     throw new HttpsError('invalid-argument','Invalid recording receipt request.');
-  const matchId=identifier(request.data.matchId,'matchId'),gameId=identifier(request.data.gameId,'gameId');
-  const fileName=requiredText(request.data.fileName,'fileName',255);
+  const matchId=identifier(data.matchId,'matchId'),gameId=identifier(data.gameId,'gameId');
+  const fileName=requiredText(data.fileName,'fileName',255);
   if(!/\.(aoe2record|mgz)$/i.test(fileName))throw new HttpsError('invalid-argument','Choose an .aoe2record recording.');
-  const bytes=replayBytes(request.data.replayBase64),decodedAt=performance.now(),sourceHash=sha256(bytes);
+  const bytes=await decode(),decodedAt=performance.now(),sourceHash=sha256(bytes);
   const preflight=await readRecordingAuthority(matchId,gameId,actor,sourceHash);
   const {match,game,existingSource}=preflight;
   if(processingMode==='NATIVE_VALIDATION_V1'){
@@ -312,7 +360,7 @@ export const uploadReplay=onCall<UploadReplayInput>(recordingRuntime,async reque
       game.activeReplayStatisticsId===sourceHash&&legacyProgressionScope(process.env,matchId,gameId,sourceHash);
     if(!enriching)await refreshNativePlayerProfiles(game);
     return validateNativeRecording({db,bucket:getStorage().bucket(bucketName()),matchId,gameId,fileName,bytes,actor,receivedAt,
-      worker:()=>callNativeWorker(workerUrl(),fileName,request.data.replayBase64),
+      worker:()=>callNativeWorker(workerUrl(),fileName,bytes.toString('base64')),
       resolveMapping:(game,players)=>enriching?Promise.resolve(retained.playerMapping):resolvePlayerMapping(game,players,false)});
   }
   const requiredNative=requiresNativeRecording(match,game);
@@ -343,7 +391,7 @@ export const uploadReplay=onCall<UploadReplayInput>(recordingRuntime,async reque
     await failRecordingSubmission(db,job.lease,recordingErrorMessage(error));
     throw error;
   }
-});
+}
 
 function recordingErrorMessage(error:unknown):string {
   if(error instanceof HttpsError){

@@ -20,7 +20,10 @@ export function requireAuth(request: CallableRequest<unknown>): string {
 }
 
 export async function requireLeaguePlayer(request: CallableRequest<unknown>): Promise<AuthenticatedPlayer> {
-  const uid = requireAuth(request);
+  return leaguePlayerForVerifiedUid(requireAuth(request));
+}
+
+export async function leaguePlayerForVerifiedUid(uid: string): Promise<AuthenticatedPlayer> {
 
   const authLinkDocument = await db.collection(collections.authLinks).doc(uid).get();
   if (!authLinkDocument.exists) {
