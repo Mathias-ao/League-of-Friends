@@ -15,6 +15,7 @@ import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import {decodeRecordingReceiptEvent} from '../../services/recordingReceiptEvent.js';
+import * as logger from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
@@ -328,6 +329,15 @@ export const uploadReplayGzip=onRequest({...recordingRuntime,cors:true,concurren
     },()=>decodeReplayGzip(req.rawBody),handlerStarted,receivedAt);
     res.json({result});
   } catch(error) {
+    if(!(error instanceof HttpsError)){
+      // SDK errors can carry HTTP request options. Keep only the class, code and stack frames.
+      const code=(error as {code?:unknown}|null)?.code;
+      logger.error('Unhandled uploadReplayGzip error',{
+        name:error instanceof Error?error.name:typeof error,
+        code:typeof code==='number'||typeof code==='string'&&/^[a-z0-9_-]{1,48}$/i.test(code)?code:null,
+        frames:error instanceof Error?error.stack?.split('\n').filter(line=>line.startsWith('    at ')).slice(0,10):[],
+      });
+    }
     const failure=error instanceof HttpsError?error:new HttpsError('internal','Internal error.');
     res.status(failure.httpErrorCode.status).json({error:failure.toJSON()});
   }
