@@ -4,7 +4,8 @@
 
 **Status:** Approved creative direction, not a finished rendered interface.  
 **Functional authority:** Frozen AoF V1 Design Library.  
-**Scope:** Presentation, composition, artistic identity and player experience. Documentation only.
+**Scope:** Presentation, composition, artistic identity and player experience. Documentation only.  
+**Edition:** 1.0 — current edition, 19 December 2026. Personality and Reputation summaries are no longer veiled (the owner's 19 December 2026 vision update in [00](00-core-identity.md)).
 
 The owner reviewed the Silver March experience and approved these refinements. Following the integrated #338–339 walkthrough, the owner accepted the functional framework but found the artistic execution insufficient. The approved **Imperial Portrait Architecture** amendment in §11 governs the next artistic execution; where composition or delivery details differ, §11 takes precedence. The 11 December owner-directed War Room redesign is consolidated in [War Room §15](12-war-room.md#15-war-room-visual-identity-and-complete-player-experience), which governs composition and interaction wherever earlier wording differs. These refinements supersede conflicting earlier composition proposals without changing approved gameplay mechanics, catalogues, qualification, consent, privacy or permanent revelation.
 
@@ -22,13 +23,13 @@ Prioritize genuine medieval craftsmanship over decorative gaming interfaces.
 
 Adopt the Retainer Gallery composition. The selected Retainer's portrait, name and earned identity dominate the view. Other Retainers remain accessible through a restrained portrait navigation rail.
 
-Provide access to earned identity selection, Distinctions, recognition, Statistics and the private Chronicle without allowing supporting information to overwhelm the principal composition.
+Provide access to the selected Retainer's Personality and Reputation summaries (the 40/60 composition of §3), earned identity selection, Distinctions, recognition, Statistics and the private Chronicle without allowing supporting information to overwhelm the principal composition.
 
 Remove redundant headings, excessive borders, explanatory panels and competing information blocks.
 
-Personality, Reputation and Relationships must be entirely absent before authorized revelation, including empty placeholders and concealed progression teasers. Preserve server-side authority; local fictional presentation fixtures are not a production disclosure mechanism.
+Relationships must be entirely absent before authorized revelation, including empty placeholders and concealed progression teasers. Preserve server-side authority; local fictional presentation fixtures are not a production disclosure mechanism.
 
-## 3. Revealed Retainer profile
+## 3. Retainer profile
 
 Retain the personal portrait interior in a generous floating window. In the Living War Room the surrounding frame takes the Retainer’s disclosed relationship colour from the viewer’s perspective. The portrait, name and earned identity remain the principal elements.
 
@@ -133,7 +134,7 @@ Inventory and reuse appropriate shared portrait, heraldic and recognition assets
 Retain the isolated Silver March fictional presentation environment and its prepared career/roster inputs. Use bounded composition studies covering:
 
 - New, developing and mature Retainers; selected identity remains central and supporting details remain accessible but subordinate.
-- Pre-revelation gallery with no protected panels, teasers or state-coded ornaments; revealed personal profile with approximately 40/60 Personality/Reputation hierarchy.
+- Pre-revelation gallery with no Relationship panels, teasers or state-coded ornaments; personal profile with approximately 40/60 Personality/Reputation hierarchy before and after revelation.
 - The three distinct Reputation reliefs at representative verified standing and honest unavailable states, without numerical progress.
 - Different roster sizes including odd counts: two columns per wing on suitable displays, central Emperor and verified trophy holders where sourced.
 - Quiet/empty central ceremonial area and rare authorized recognition/history; no invented significance or publication.
@@ -174,7 +175,7 @@ Develop a distinguished portrait alcove composition.
 - Warm wood recesses and aged-gold framing within the established sandstone architecture.
 - Restrained portrait navigation rail.
 - Supporting records, Statistics, collection and Chronicle access visually subordinate.
-- Complete concealment of Personality, Reputation and Relationships before authorized revelation.
+- Complete concealment of Relationships before authorized revelation; Personality and Reputation summaries visible without exposing detailed evidence.
 
 Use available space deliberately rather than centrally stacking a small portrait within an oversized panel.
 

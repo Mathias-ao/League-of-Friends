@@ -3,10 +3,12 @@
 
 **Status:** Owner-approved product design  
 **Date:** 5 December 2026  
+**Edition:** 1.0 — current edition, 19 December 2026
 **Scope:** Personality, military and economic identity progression, portrait selection, Player profile presentation and revelation  
-**Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
-This specification supersedes the earlier Personality preservation draft and conflicting Personality product proposals. Existing accepted evidence, source authority, correction and runtime safeguards remain in force. Numerical parameters below are approved initial V1 calibration, subject to genuine gameplay validation. This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
+This specification supersedes the earlier Personality preservation draft and conflicting Personality product proposals. Existing accepted evidence, source authority, correction and runtime safeguards remain in force. Numerical parameters below are approved initial V1 calibration, subject to genuine gameplay validation. Since the owner's 19 December 2026 vision update in [00](00-core-identity.md), Personality profile summaries are no longer veiled (§19).
+
+**Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
 ---
 
@@ -911,17 +913,17 @@ Do not automatically inherit numerical authorization from general Statistics ava
 
 ## 18. Player profile and interaction
 
-The pre-opening Players gallery is the primary home of earned identity; after authorized opening, the Living War Room replaces that navigation destination and provides access to revealed Retainer profiles. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md).
+The pre-opening Players gallery is the primary home of earned identity and the Personality summary; after authorized opening, the Living War Room replaces that navigation destination and provides access to revealed Retainer profiles. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md).
 
 Do not introduce a separate main navigation tab.
 
 ### 18.1 Principal profile elements
 
 - Selected Retainer portrait and earned identity.
-- Four independent, read-only Personality sliders after authorized revelation only.
+- Four independent, read-only Personality sliders, visible to every authenticated Retainer.
 - Access to the identity collection.
 
-The selected portrait, name and earned identity dominate the warm wood and aged-gold personal profile. After revelation, Personality occupies approximately 40% of the combined Personality/Reputation composition and Reputation 60%. Before revelation, Personality, Reputation and Relationships are absent, including empty placeholders and progression teasers.
+The selected portrait, name and earned identity dominate the warm wood and aged-gold personal profile. Personality occupies approximately 40% of the combined Personality/Reputation composition and Reputation 60%, before and after the Grand Opening. Relationships are absent until their authorized revelation, including empty placeholders and progression teasers.
 
 The eleven traditions do not need to occupy permanent space on the profile.
 
@@ -935,7 +937,7 @@ The sliders are read-only representations of measured tendencies, not controls t
 
 Display insufficient or context-limited evidence honestly.
 
-After revelation, a dimension may provide a restrained explanation of the observed tendency, evidence maturity and evolution.
+A dimension may provide a restrained explanation of the observed tendency, evidence maturity and evolution.
 
 Do not turn the Player profile into a telemetry dashboard.
 
@@ -965,35 +967,28 @@ Distinctions, High Distinctions, trophies and epithets remain within the separat
 
 ---
 
-## 19. The veil and revelation
+## 19. Visibility and the veil
 
-Identity discovery and Personality revelation are separate.
+Personality is no longer beneath the veil (the owner's 19 December 2026 vision update in [00](00-core-identity.md)). Relationships and the Chronicle remain veiled under their own specifications.
 
-| Feature | Before War Room opening | After authorized opening |
-|---|---|---|
-| Neutral portrait | Available | Available |
-| Earned portrait identities | Gradually unlocked | Available |
-| Identity selection | Available | Available |
-| Earned identity collection | Available | Available |
-| Personality measurements | Develop privately | Continue developing |
-| Personality sliders | Concealed | Revealed |
-| Detailed Personality interpretation | Concealed | Owner-private |
+| Feature | Visibility |
+|---|---|
+| Neutral portrait | Available |
+| Earned portrait identities | Gradually unlocked |
+| Identity selection and earned identity collection | Available |
+| Personality measurements | Develop continuously |
+| Personality sliders (profile summary) | Visible to every authenticated Retainer, before and after the Grand Opening |
+| Detailed Personality interpretation and evidence | Owner-private |
 
 Retainers should experience tangible identity development before the War Room opens.
 
-The opening of the War Room reveals the deeper Personality that has developed through their genuine gameplay.
-
 Conceal undiscovered identity requirements to discourage deliberate farming and preserve natural discovery.
 
-Do not expose concealed Personality through portraits, notifications, APIs, cached data, derived summaries or alternative routes.
+Do not expose detailed private Personality evidence to other Retainers through portraits, notifications, APIs, cached data, derived summaries or alternative routes.
 
-Portraits are independently earned from military and economic traditions and must not indirectly communicate concealed slider values.
+Portraits are independently earned from military and economic traditions and must not stand in for slider values.
 
-War Room revelation must respect authoritative access and opening rules.
-
-This specification does not independently authorize global public access to another Retainer's private Personality history.
-
-After the authorized Grand Opening, authenticated league Retainers can see approved Personality profile summaries. The opening persists across official Seasons. Detailed private evidence stays restricted. The First Inscription records declared identity and supplies no measured Personality or earned-identity credit. Independently eligible War Room warfare or Race evidence may qualify under the same applicable source and opportunity rules.
+The Grand Opening of the War Room ([12](12-war-room.md#3-grand-opening-and-permanent-access)) presents the Retainer's Personality within the ceremonial hall but is no longer what makes it visible. The First Inscription records declared identity and supplies no measured Personality or earned-identity credit. Independently eligible War Room warfare or Race evidence may qualify under the same applicable source and opportunity rules.
 
 ---
 
@@ -1021,7 +1016,7 @@ Reuse existing AoF Statistics and Personality infrastructure wherever appropriat
 | Correction and withdrawal safeguards | Preserve |
 | Existing Personality evaluator | Adapt |
 | Identity entitlement and selection | Required capability |
-| Veil enforcement | Integrate with shared authority |
+| Visibility of summaries versus private evidence | Integrate with shared authority |
 
 Avoid commissioning an entirely new replay-analysis engine.
 
@@ -1083,7 +1078,7 @@ Confirm that:
 - Earned portraits provide satisfying natural discovery.
 - Players retain control over portrait selection.
 - Personality and identity remain independent.
-- Concealed Personality cannot be retrieved before authorized revelation.
+- Other Retainers can retrieve only the approved Personality summary, never the detailed private evidence.
 - Player profile presentation leaves appropriate space for Reputation and Relationships.
 - Progression does not incentivize routine gameplay manipulation.
 
@@ -1114,13 +1109,13 @@ The Organiser should resolve these bounded details without reopening the approve
 5. Exact treatment of structurally unavailable traditions within multi-Game Battles, distinguishing unavailable opportunity from missing evidence and preserving the one-Battle cap.
 6. Denominator treatment for military categories without a V1 identity path, particularly naval warfare. Do not silently omit material military commitments and thereby inflate other traditions.
 7. Deterministic quartile convention and display-rounding details.
-8. Shared revelation and cross-player visibility authority.
+8. Shared cross-player visibility authority for summaries versus private evidence.
 
 These are explicit qualification, calibration or integration details rather than authorization to invent additional gameplay systems.
 
 ---
 
-## 23. Existing development references
+## 23. Sources and detailed contracts
 
 Consult and preserve applicable accepted safeguards from:
 
@@ -1149,14 +1144,10 @@ The same Retainer independently develops eleven military and economic traditions
 
 Historical identities remain available while recent affinities evolve.
 
-Earned portraits become available naturally before the War Room opens. The deeper Personality remains beneath the veil until authorized revelation.
+Earned portraits become available naturally, and the Personality summary is visible to every Retainer from the start.
 
 Reputation, Relationships, Chronicle and recognition retain their distinct purposes.
 
 The result should be an atmospheric, recognisable and evolving personal identity within Age of Friends.
 
 The system rewards genuine history, not competitive superiority, artificial grinding or arbitrary class selection.
-
-**Product design complete. Ready for coordinated implementation planning after consolidation with the remaining Living History specifications.**
-
-This specification does not authorize implementation, repository changes beyond its documentation placement, deployment, runtime activation or changes to hosted data.

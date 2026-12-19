@@ -3,12 +3,14 @@
 
 **Status:** Owner-approved product direction and decisions; bounded unresolved decisions, calibration and source qualification identified below  
 **Date:** 6 December 2026; owner-approved presentation revision 11 December 2026\
+**Edition:** 1.0 — current edition, 19 December 2026
 **Scope:** Permanent revelation, Relationship-qualified challenges, Trophy Races, Gold expenditure, legendary Relationship transitions and recognition, Battle arrangements, historical integrity, and iconostasis-inspired War Room presentation  
-**Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
 This specification carries the final approved Living War Room V1 policy. Routine initial calibration and unqualified source methods remain subject to technical validation. The design grants no runtime or deployment authorization.
 
-This document does not authorize implementation, deployment, runtime activation, economic grants, changes to hosted data, or edits to other design documents. The Organiser must reconcile affected companion specifications before implementing the integrated design.
+Under the owner's 19 December 2026 vision update in [00](00-core-identity.md), the Grand Opening still reveals Relationships and Chronicle-linked history, but no longer Personality or Reputation, which are visible from the start. War Room challenges are among the league features through which players create their own drama.
+
+**Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
 ---
 
@@ -62,7 +64,7 @@ Provide an appropriate readiness assessment: qualified source coverage, canonica
 ### 3.1 Four-act player journey
 
 1. **The Opening of the Doors:** short shared ceremonial introduction to the chamber; the Players tab transforms into the War Room.
-2. **The Nature of the Retainer:** discover authorized Personality tendencies and Reputation; connect to the existing profile rather than award or duplicate earned identities.
+2. **The Nature of the Retainer:** present the Retainer's Personality tendencies and Reputation, already visible, within the ceremonial hall; connect to the existing profile rather than award or duplicate earned identities.
 3. **The Company They Keep:** discover meaningful authorized directional Relationships, their independent tracks and historical context; distinguish current standing, historical peak, dormancy and pending verification.
 4. **The Unfinished Business:** discover genuine qualified challenges, trophy holders, possible Honour opportunities and relevant Chronicle history. The Retainer may act, explore or leave without obligation.
 
@@ -78,7 +80,7 @@ Outside this specific announcement, apply authorization before all reads, narrat
 
 After opening, Retainers can access their authorized revealed identity and pair history. Preserve separate private Chronicle leaves, raw notes, pending responses and source-specific consent. Internecine Strife remains secret/restricted; never disclose it through a public line, label or availability badge. An invitation may reveal only the terms necessary for informed voluntary participation under an approved projection, not the underlying private judgment.
 
-After permanent authorized opening, all authenticated league Retainers may see approved Personality and Reputation profile summaries. Full directional Relationships are visible only to the concerned pair. Chronicle books stay owner-private. Secret legendary Hostility, testimony, detailed evidence and hidden qualification remain restricted. Apply this across reads, caching, notices, invitations, narrative and visual connections.
+All authenticated league Retainers may see approved Personality and Reputation profile summaries before and after the opening. After permanent authorized opening, full directional Relationships are visible only to the concerned pair. Chronicle books stay owner-private. Secret legendary Hostility, testimony, detailed evidence and hidden qualification remain restricted. Apply this across reads, caching, notices, invitations, narrative and visual connections.
 
 ## 4. Frozen Relationship terminology and qualification authority
 
@@ -354,7 +356,7 @@ FFA elimination testimony is exclusively the existing FFA ceremony. Use Formal C
 
 ### 15.1 Navigation transformation
 
-Before opening, the Players tab is a warm brown, crafted wood and aged-gold Retainer Gallery, centred on the selected portrait, name and earned identity, with restrained portrait navigation. Personality, Reputation and Relationships are entirely absent, including empty placeholders and concealed progression teasers. No hidden information is exposed.
+Before opening, the Players tab is a warm brown, crafted wood and aged-gold Retainer Gallery, centred on the selected portrait, name and earned identity, with restrained portrait navigation. The selected Retainer's Personality and Reputation summaries appear in the personal profile. Relationships are entirely absent, including empty placeholders and concealed progression teasers. No hidden information is exposed.
 
 At authorized activation, that same navigation destination becomes **War Room**. Do not retain a competing Players tab. Preserve direct profile access, earned identity, the existing detailed profile, Personality, Reputation, honours, collections and private Chronicle access subject to their own permissions. The Grand Opening may reveal the central axis, portraits, trophies and authorized connections; support reduced motion and do not require a repeated ceremony.
 
@@ -438,7 +440,7 @@ Reuse accepted components and shared authorities. No new broad replay simulator,
 ### 18.1 Product and player experience
 
 - WAR-A01: No War Room opening before Event II; Emperor authorization, readiness and permanent access; absentee and newcomer experiences work without fabricated maturity.
-- WAR-A02: Before opening the Players tab and earned identity/Distinctions remain usable; after opening it morphs into the red imperial hall with central Emperor, two Retainer portrait columns per wing, actual current trophy holders and a reserved quiet/rare central ceremonial area below them. Profile access remains intact; no protected placeholders appear before opening. Demonstrate §15's relationship colours, seals, optional all-authorized network with emphasis, full profile/Relationship slides, separate Gold-aware Challenge window and history, individual gauntlets, left Challenge Board and right Forged Relationships register. Verify third-party projection limits and no fifth-tier teaser across every surface.
+- WAR-A02: Before opening the Players tab and earned identity/Distinctions remain usable; after opening it morphs into the red imperial hall with central Emperor, two Retainer portrait columns per wing, actual current trophy holders and a reserved quiet/rare central ceremonial area below them. Profile access, including Personality and Reputation summaries, remains intact; no Relationship placeholders appear before opening. Demonstrate §15's relationship colours, seals, optional all-authorized network with emphasis, full profile/Relationship slides, separate Gold-aware Challenge window and history, individual gauntlets, left Challenge Board and right Forged Relationships register. Verify third-party projection limits and no fifth-tier teaser across every surface.
 - WAR-A03: Each challenge has the correct current directional or reciprocal qualification, payer and fee. No hidden eligibility leakage, no new generic War Room Points, wagers, ordinary Event Gold or Season Points.
 - WAR-A04: A weaker established rival can issue an Upset without winning previously; unilateral Grievance cannot be mislabeled mutual Feud. A legitimate reciprocal Feud has a factual personal record.
 - WAR-A05: Two to four qualified companions can fight together; other Retainers can develop genuine independent history, including H3 reconciliation. No automatic Bond merely for alliance, acceptance, victory or payment.
@@ -466,7 +468,7 @@ Demonstrate current verified versus pending qualification, unaccepted versus act
 
 **Companion contracts:** use [Relationships](10-relationships.md), [Chronicle](11-chronicle.md), [Recognition](14-achievements-awards-honours.md), [Gold Economy](05-gold-economy.md), [Power Rating](06-power-rating.md), [Personality](08-personality.md) and [Reputation](09-reputation.md) for shared rules and acceptance.
 
-## 20. Existing development references
+## 20. Sources and detailed contracts
 
 - [Core identity](00-core-identity.md), [Main Event, Main Battle & Imperial Verdict](04-main-event-reckoning.md), [Gold Economy](05-gold-economy.md), [Power Rating](06-power-rating.md), [Statistics](07-statistics.md).
 - [Personality](08-personality.md), [Reputation](09-reputation.md), [Relationships](10-relationships.md), [Chronicle](11-chronicle.md), [Commendations, Distinctions & Honours](14-achievements-awards-honours.md).
@@ -479,7 +481,7 @@ Later explicit owner decisions supersede conflicting historical proposals. Prese
 
 ## 21. Final approved concept
 
-The War Room is the living hall of the Empire. The Players gallery becomes a ceremonial red chamber, with the Emperor at its center, the Retainers arrayed around him and the current trophy holders beneath. The histories behind those faces are revealed with care.
+The War Room is the living hall of the Empire. The Players gallery becomes a ceremonial red chamber, with the Emperor at its center, the Retainers arrayed around him and the current trophy holders beneath. The histories between those faces are revealed with care.
 
 Gold earned through Events buys the opportunity to pursue the few contests that matter most. Nemeses can settle their Rivalry or become Archrivals. Shield Brothers can prevail Against the Odds and become Blood Sworn. Former adversaries can find genuine fellowship. The greatest conflicts and contests can leave enduring marks in the history of the Empire.
 

@@ -3,12 +3,14 @@
 
 **Status:** Owner-approved product design  
 **Date:** 5 December 2026  
+**Edition:** 1.0 — current edition, 19 December 2026
 **Scope:** Rivalry, Hostility, Bond, directional progression, Event and recording evidence, exceptional history, Chronicle interpretation, revelation and War Room qualification  
-**Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
 This specification replaces the earlier Relationship preservation draft and conflicting product proposals. It consolidates the approved foundations and the December Relationship design exercise, including the owner's final direction on selective progression and unilateral, incident-triggered Internecine Strife. Numerical parameters are initial V1 calibration, subject to genuine gameplay validation. Candidate source-method anchors are not approved evidence methods or proof of implementation readiness. Existing source authority, correction, privacy, chronology and runtime protections remain binding.
 
-This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
+Relationships remain beneath the veil until authorized revelation (§17.2). Under the owner's 19 December 2026 vision update in [00](00-core-identity.md), player-driven drama through league features carries more weight (§9.4).
+
+**Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
 ---
 
@@ -291,6 +293,20 @@ Preserve current Event/Gold/Power Rating/Statistics authority and all completion
 | Bond | 3 | 3 |
 
 Scope each allowance independently to Event × unordered pair × track × direction. Separate strengthening and weakening capacity. Preserve qualified capped deeds and independent reciprocity where eligible, without deferred credit or unlimited rematch farming. Do not introduce daily caps.
+
+### 9.4 Player-driven drama
+
+**Owner direction (19 December 2026):** players may play the roles they want through league features. Deliberate choices made through those features should weigh more in Rivalry, Hostility and Bond than before. The features are Round Table challenges and refusals, Mercenary service, FFA eliminations and testimony, Council speech, Chronicle judgments including High Treason, and War Room challenges and Formal Duels.
+
+This direction is approved but not yet calibrated. Until the owner approves revised values, the grades in §9.1, the overlap rule in §9.2, the allowances in §9.3 and the Council candidates in [15](15-council-chronicle-living-history-integration.md#4-council-numerical-calibration--revised-v1-test-baseline-new-not-activated) remain the V1 calibration.
+
+The revision decides whether Event choices alone may establish higher-stage reciprocity, or standalone Hostility strengthening, which §9.2 currently forbids. It must keep:
+- direction and attribution;
+- the single historical evaluator;
+- deduplication of the same incident;
+- the reciprocity required for stage IV and above;
+- protection against farming and collusion;
+- declaration-based contributions that stay distinguishable from recording-qualified deeds wherever they are stored or shown.
 
 ---
 
@@ -581,7 +597,7 @@ These are implementation and calibration requirements, not permission to reopen 
 
 ---
 
-## 23. Existing development references
+## 23. Sources and detailed contracts
 
 - [Design Library source index](../SOURCE-INDEX.md), especially S08, S12, S13, S14.
 - [Relationship V1 approved baseline](../../architecture/relationship-v1-approved-baseline-2026-10-13.md) — SOC-058–088, REL-V1-EVID-01–06, REL-V1-CAL-01–17.
@@ -596,6 +612,10 @@ These are implementation and calibration requirements, not permission to reopen 
 
 ---
 
+## 23a. Council V2 trial (17 December 2026)
+
+Only the private trial adds an alternative Hostility III gate of four valid grievance Events alongside eight earned units. It grants no actor credits. Ordinary IV, strict exceptional proof and all baseline costs remain. Opposing active Bond and Hostility block new III+ promotions in the same direction. Gratitude alone is capped at three units. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.
+
 ## 24. Final approved concept
 
 Relationships are independent directional histories, selectively developing through meaningful competition, distinctive antagonism and demonstrated fellowship. They can coexist, reconcile, regress and endure through inactivity. Deliberate Event choices, battlefield evidence, Reckoning and rare Chronicle reflections enrich one historical evaluator.
@@ -603,9 +623,3 @@ Relationships are independent directional histories, selectively developing thro
 Ordinary higher stages require independent reciprocal history; exceptional Treachery may produce unilateral severity. Internecine Strife is a hidden incident-triggered legendary turning point, not an ordinary numerical destination or mutuality requirement.
 
 The player experience should be simple: genuine participation creates meaningful history, the Chronicle remembers it, and authorized revelation enables the War Room to draw on it. The system should feel personally recognisable without reading minds, requiring perfect simulation, forcing every relationship to progress or encouraging optimization of hidden scores.
-
-Product design is approved. Source qualification, numerical validation, technical integration, independent review, runtime authorization and owner E2E acceptance remain separate.
-
-## Council V2 · 17 December 2026 amendment
-
-Only the private trial adds an alternative Hostility III gate of four valid grievance Events alongside eight earned units. It grants no actor credits. Ordinary IV, strict exceptional proof and all baseline costs remain. Opposing active Bond and Hostility block new III+ promotions in the same direction. Gratitude alone is capped at three units. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.

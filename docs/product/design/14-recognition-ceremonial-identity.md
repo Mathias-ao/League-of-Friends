@@ -95,7 +95,7 @@ Follow the [Retainer Identity & Living War Room creative companion](12a-retainer
 
 Use illuminated heraldry, not a second recognition dashboard, to commemorate legitimately earned recognition. Keep historical prose primary and support it with selected heraldic motifs, imperial seals and medallion imagery at appropriate occasions. Ordinary historical entries retain readability and restraint; exceptional deeds and honours can receive greater ceremonial richness. Preserve existing bookmark banners, people-based bookmark semantics and owner-private book/Personal Leaf. Do not require personalized illustrations or introduce a new narrative authority.
 
-Correspondence uses the existing parchment/imperial seal language, with a formal decree and earned object for rare bestowals. Authoritative evidence determines the account of the deed; wording, ornaments, layout and notification timing cannot disclose concealed Personality, Reputation, Relationships, private witnesses or unrevealed legendary Hostility.
+Correspondence uses the existing parchment/imperial seal language, with a formal decree and earned object for rare bestowals. Authoritative evidence determines the account of the deed; wording, ornaments, layout and notification timing cannot disclose concealed Relationships, private witnesses, unrevealed legendary Hostility or the detailed evidence behind Personality and Reputation summaries.
 
 ## 3. Shared visual ownership and coordination
 

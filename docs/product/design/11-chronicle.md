@@ -3,10 +3,12 @@
 
 **Status:** Owner-approved product design  
 **Date:** 6 December 2026  
+**Edition:** 1.0 — current edition, 19 December 2026
 **Scope:** Retainer admission and First Inscription, personal Chronicle book, historical composition, Event and pair history, player reflections, exceptional judgments, merit recognition, publication and cross-system integration  
-**Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
-This specification replaces the earlier Chronicle preservation draft and conflicting Chronicle product proposals. It consolidates the owner-approved Living Chronicle design, including the final decisions on the First Inscription, team-Battle coherence, structured merit testimony, Event-wide invitation limits without cooldowns, and High Treason. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding unless explicitly superseded below. Literary examples are illustrative, not claims about actual players or approved gameplay measurements. Numerical merit/source-method thresholds and technical integration require validation. This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
+This specification replaces the earlier Chronicle preservation draft and conflicting Chronicle product proposals. It consolidates the owner-approved Living Chronicle design, including the final decisions on the First Inscription, team-Battle coherence, structured merit testimony, Event-wide invitation limits without cooldowns, and High Treason. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding unless explicitly superseded below. Literary examples are illustrative, not claims about actual players or approved gameplay measurements. Numerical merit/source-method thresholds and technical integration require validation. Under the owner's 19 December 2026 vision update in [00](00-core-identity.md), the Chronicle stays veiled, and player-driven drama through league features becomes more prominent (§7.3).
+
+**Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
 ---
 
@@ -29,7 +31,7 @@ V1 uses deterministic reusable literary structures, not runtime LLM generation, 
 | System | Chronicle consumes | Chronicle contributes |
 |---|---|---|
 | Statistics | Qualified observations, coverage, comparisons | Historical presentation; no new measurements from opinions |
-| Personality | Qualified measured tendencies and earned traditions, when authorized | Separate self-declared First Inscription, not measured progression |
+| Personality | Qualified measured tendencies (visible summaries) and earned traditions | Separate self-declared First Inscription, not measured progression |
 | Reputation | Independently qualified career deeds and authorized standing | Attributed contextual testimony about deeds; no direct renown units |
 | Relationships | Directed deeds, prior encounters, authorized official states | Structured source-linked interpretations and exceptional victim judgments under existing evaluator rules |
 | Commendations, Distinctions and honours | Qualified entitlements, milestones, records and dated succession | Optional independent merit corroboration, not an entitlement |
@@ -47,7 +49,7 @@ V1 uses deterministic reusable literary structures, not runtime LLM generation, 
 - The eight Main Event warfare medals require individualized exceptional merit and independent endorsements under [14 — Commendations, Distinctions & Honours](14-achievements-awards-honours.md#13-chronicle-invitations-and-endorsements). Optional merits and personal interpretations remain available for other independently qualified history.
 - Preserve SOC-060–088 (and applicable earlier SOC decisions), with only the explicit invitation selection and exceptional classification amendments above. SOC-089 public correction-history expansion remains deferred.
 
-These are binding cross-system product amendments, not authorization to edit other specifications or code in this documentation assignment.
+These are binding cross-system product amendments.
 
 ---
 
@@ -212,6 +214,16 @@ Use accepted FFA elimination attribution and official outcomes once, including r
 Use qualified effective cooperation, distinct targeted pressure, temporary alignment, former cooperation followed by antagonism and strict betrayal where actually established. A common target is not an alliance or Bond by itself. Accepted Reckoning attribution may support strict king-loss responsibility only through the existing strict resolver.
 
 Reckoning remains the authority for official FFA elimination testimony, result, bounty and associated scoring. Do not ask again who eliminated a player or who deserves Gold. A Chronicle reflection is optional personal interpretation of a linked incident, not another Reckoning or a way to amend official results. Preserve applicable existing Reckoning testimony cutoffs; Chronicle late judgment rules do not extend them.
+
+### 7.3 Player-driven drama
+
+**Owner direction (19 December 2026):** player-chosen roles and declared conflicts made through league features should become more prominent entries and narration. The features are challenges, Mercenary service, FFA eliminations, Council speech, Chronicle judgments and War Room challenges.
+
+The Chronicle still narrates only what was genuinely played or declared, with the declaration attributed to its author. It never presents a declaration as an established fact, and it never invents motives. Its rare invitation limits are unchanged.
+
+Open owner decisions:
+- whether narration of completed challenges, Mercenary service and Reckoning eliminations ([#400](https://github.com/Mathias-ao/League-of-Friends/pull/400)) is part of V1;
+- the revised prominence rules.
 
 ---
 
@@ -383,7 +395,7 @@ First opening treats already existing history as old ink; later unseen stable en
 
 Authorization filters precede selection, significance, variants, epigraph, motifs, dispatches and API/cache projection. Two histories with identical authorized visible facts but different concealed progression must produce identical pre-revelation observable output (including question selection, length, prominence, bookmark order and notification behavior). Internal scores, shadows, hidden stages/peaks, eligibility and threshold proximity must not leak indirectly.
 
-Retain separate applicable authorization for earned identity/Distinctions and measured Personality, Reputation and Relationship revelation. Reputation's authorized reveal is permanent under its approved policy. Authorized profile summaries are available to league Retainers after opening. Full directional Relationships are restricted to the concerned pair. Chronicle books stay owner-private, with narrower protection for secret legendary Hostility and testimony.
+Retain separate applicable authorization for earned identity/Distinctions, Personality and Reputation summaries, and Relationship revelation. Personality and Reputation profile summaries are visible to every authenticated Retainer before and after the Grand Opening; their detailed evidence stays protected. Full directional Relationships are restricted to the concerned pair. Chronicle books stay owner-private, with narrower protection for secret legendary Hostility and testimony.
 
 | Reflection state | Publication |
 |---|---|
@@ -471,7 +483,7 @@ Implementation planning may stage work around reliable book/canonical context, s
 
 ---
 
-## 17. Existing development references
+## 17. Sources and detailed contracts
 
 - [08 — Personality & Earned Identity](08-personality.md), [09 — Reputation](09-reputation.md), [10 — Relationships & Shared History](10-relationships.md), [12 — War Room](12-war-room.md) — independent design boundaries; express supersessions in §2 govern conflicting Chronicle-specific policy.
 - [Player Chronicle Book V1](../../architecture/player-chronicle-book-v1.md) — owner book, read projections, narrative/history and privacy foundations.
@@ -483,12 +495,12 @@ Implementation planning may stage work around reliable book/canonical context, s
 
 ---
 
+## 17a. Council V2 trial (17 December 2026)
+
+Named allegations and replies are attributed in both private Event books. Preserve personal words on correction. Never ask again for the same expressed grievance. Reserve questions for independently supported later changes. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.
+
 ## 18. Final approved concept
 
 A Retainer first describes who they believe themselves to be. Their Battles establish what they actually do. The Chronicle remembers their encounters, determined resistance, fellowship, reversals, earned recognition and rare betrayals, using attributed personal interpretation where it genuinely matters. Team Battles belong to one coherent Event while retaining independent histories. The majority of Battles write their own history without asking anything. When the veil is lifted, authorized accumulated history can become tangible in the War Room.
 
 The Living Chronicle is the historical connective tissue of AoF, not a second authority over its systems. Its strength is a credible human story drawn from genuine play, precise evidence and rare meaningful testimony.
-
-## Council V2 · 17 December 2026 amendment
-
-Named allegations and replies are attributed in both private Event books. Preserve personal words on correction. Never ask again for the same expressed grievance. Reserve questions for independently supported later changes. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.
