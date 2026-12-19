@@ -37,6 +37,7 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 - **Uploads:** a real hosted recording reaching READY on #398 is not yet proven. The other 162 Functions carry the paused upload setting, so the next full deployment must use the normal settings file.
 - **Security:** reduce the legacy Editor IAM roles (#262).
 - **CI:** one undiagnosed transient failure in `trigger-acceptance` (`mercenary-warmup-emulator.mjs`). CI is four workflows: `ci.yml` (every PR), `emulators.yml` and `worker.yml` (path-filtered), and `benchmarks.yml` (manual only).
+- **Branch protection (19 December):** the `main protection` ruleset is active with no bypass. `main` cannot be deleted or force-pushed, and every change needs a pull request (no GitHub approval required) with the five `ci.yml` checks green: `functions`, `web`, `replay-tools`, `social-genuine-sources` and `scripts`. The high-risk review rule is still the reviewer's ACCEPTED comment.
 - **Owner vision update (19 December, [00](product/design/00-core-identity.md)):**
   - **Veil:** the veil no longer covers Personality and Reputation. Every authenticated Retainer may see their approved profile summaries before and after the Grand Opening. Relationships and the Chronicle stay veiled.
   - **Player-driven drama:** drama that players create through league features may contribute. It carries more weight in Relationships, the Chronicle and Reputation.
@@ -44,7 +45,7 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
   - **Not done:**
     - The extra weight for player-driven drama is approved as a direction in [09 §11.5](product/design/09-reputation.md#115-player-driven-drama), [10 §9.4](product/design/10-relationships.md#94-player-driven-drama) and [11 §7.3](product/design/11-chronicle.md#73-player-driven-drama), but has no values yet. The owner decides how a role is declared and the revised weights.
 - **Consolidation remaining:**
-  1. Add branch protection requiring the `ci.yml` job checks (owner setting). The path-filtered emulator jobs need an always-reporting gate before they can be required.
+  1. Add an always-reporting gate job that summarises the path-filtered `emulators.yml` and `worker.yml` results, so they can be required too. Branch protection itself is done.
   2. Add the missing requirements: Season transition, backups, data deletion and monitoring. These are owner policy (decision 3). The spec rewrite of 02–04 and 08–15 is done.
   3. Firebase cleanup is done in the repository. Hosted projects keep the old composite indexes until an owner-run index deploy removes them. The `.firebaserc` aliases wait for the owner's decision (see [OPERATIONS](OPERATIONS.md#open-operational-items)).
   4. A batched `replay-tools` cleanup with the next worker release.
