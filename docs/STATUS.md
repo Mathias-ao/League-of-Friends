@@ -40,14 +40,13 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 - **Owner vision update (19 December, [00](product/design/00-core-identity.md)):**
   - **Veil:** the veil no longer covers Personality and Reputation. Every authenticated Retainer may see their approved profile summaries before and after the Grand Opening. Relationships and the Chronicle stay veiled.
   - **Player-driven drama:** drama that players create through league features may contribute. It carries more weight in Relationships, the Chronicle and Reputation.
-  - **Done:** specs 02–04 are current editions with both changes.
+  - **Done:** specs 02–04, and 08–15 with their creative companions, are current editions with both changes.
   - **Not done:**
-    - Specs 08, 09, 12, 12a and 15 still describe the old veil until they are rewritten.
     - The code still conceals Personality and Reputation before the Grand Opening. Lifting that is a high-risk revelation change that needs its own PR and review.
-    - No weights for player-driven drama are set yet. They belong in the rewrites of 09–11.
+    - The extra weight for player-driven drama is approved as a direction in [09 §11.5](product/design/09-reputation.md#115-player-driven-drama), [10 §9.4](product/design/10-relationships.md#94-player-driven-drama) and [11 §7.3](product/design/11-chronicle.md#73-player-driven-drama), but has no values yet. The owner decides how a role is declared and the revised weights.
 - **Consolidation remaining:**
   1. Add branch protection requiring the `ci.yml` job checks (owner setting). The path-filtered emulator jobs need an always-reporting gate before they can be required.
-  2. Rewrite specs 08–12, 14 and 15 as current editions, applying the vision update. Add the missing requirements: Season transition, backups, data deletion and monitoring. Specs 02–04 are done.
+  2. Add the missing requirements: Season transition, backups, data deletion and monitoring. These are owner policy (decision 3). The spec rewrite of 02–04 and 08–15 is done.
   3. Firebase cleanup is done in the repository. Hosted projects keep the old composite indexes until an owner-run index deploy removes them. The `.firebaserc` aliases wait for the owner's decision (see [OPERATIONS](OPERATIONS.md#open-operational-items)).
   4. A batched `replay-tools` cleanup with the next worker release.
   5. Old branches and stale issues.

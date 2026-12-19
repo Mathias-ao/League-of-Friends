@@ -2,12 +2,13 @@
 ## Authoritative V1 Product Design Specification
 
 **Status:** Owner-approved product design  
-**Edition:** 1.4 — owner-approved opening mastery and hidden Three Schools (Edition 1.3 vocabulary retained)  
+**Edition:** 1.5 — current edition, 19 December 2026 (Edition 1.4 opening mastery and hidden Three Schools, Edition 1.3 vocabulary retained)  
 **Date:** 9 December 2026  
 **Scope:** Commendations, Distinctions, personal bests, competitive records, High Distinctions, trophies, epithets, Chronicle merit evaluation, presentation and balancing; sobriquets deferred  
-**Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
-This specification consolidates the latest owner decisions and supersedes conflicting historical recognition proposals, including the former ten-honour catalogue freeze and the optional endorsement policy for exceptional military medals. The revised catalogue is frozen. Outstanding numerical calibration, source-method qualification and technical integration do not authorize catalogue expansion or changes to the established recognition philosophy. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding. This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
+This specification consolidates the latest owner decisions and supersedes conflicting historical recognition proposals, including the former ten-honour catalogue freeze and the optional endorsement policy for exceptional military medals. The revised catalogue is frozen. Outstanding numerical calibration, source-method qualification and technical integration do not authorize catalogue expansion or changes to the established recognition philosophy. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding.
+
+**Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
 ---
 
@@ -434,7 +435,7 @@ Nameplate: one voluntarily equipped active epithet, one voluntarily selected cur
 
 Record genuinely earned recognition, valid upgrades, PB milestones, competitive records, trophy succession and epithet lifecycle. Every warfare medal preserves original qualifying Game and defining deed. Award commemoration conveys significance of actual conduct and independent recognition without exposing private testimony or fabricating objective effects. Preserve historical date of deed and actual date of later qualification.
 
-Recognition must not leak concealed Personality, Reputation or Relationship progression. Chronicle publication/privacy and authorized revelation remain governed by approved Chronicle specification. Corrections are not fresh celebrations.
+Recognition must not leak concealed Relationship progression or the detailed private evidence behind Personality and Reputation summaries. Chronicle publication/privacy and authorized revelation remain governed by approved Chronicle specification. Corrections are not fresh celebrations.
 
 ## 19. War Room integration
 
@@ -509,7 +510,7 @@ Additional opening/School acceptance: use [opening mastery preparation](../prepa
 
 **Supersession:** the October ten-honour freeze in #218 and the historical registry are retained as development evidence. Use the current catalogue and §§10–14 for mandatory warfare endorsement. Ordinary merit corroboration remains optional in [11 — Chronicle](11-chronicle.md).
 
-## 24. Existing development references
+## 24. Sources and detailed contracts
 
 - [Awards and records registry](../../design/awards-records-v2-registry.json)
 - [Integrated semantic decisions](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/project/AOF-V1-INTEGRATED-SEMANTIC-DECISIONS-2026-10-28.md)

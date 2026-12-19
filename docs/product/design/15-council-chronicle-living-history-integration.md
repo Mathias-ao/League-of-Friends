@@ -1,10 +1,15 @@
-# Age of Friends — Council, Chronicle & Living History Integration
+# 15 — Age of Friends: Council, Chronicle & Living History Integration
 
 **Status:** **Revised owner-endorsed direction** following 17 December 2026 review; additional numerical calibration and unilateral-stage gate are **V1 test candidates**, not activated or independently accepted.  
 **Date:** 17 December 2026  
-**Purpose:** One coherent, revised handover for the Organiser and Codex following the integrated Command Post / Council draft (#393, draft head `d8a5e91cd3f4fd043813c027a82b4ff47591663c` at review).  
+**Edition:** 1.0 — current edition, 19 December 2026  
+**Purpose:** The cross-system rules for official Main Battle Council declarations and their effects on the Chronicle, Reputation and Relationships, as revised on 17 December 2026 after the Command Post / Council draft (#393).  
 **Scope:** Official Main Battle Council declarations; first-person, incident-linked grievances; recording-derived evidence; Chronicle interpretations and personal books; Reputation; directional Relationships; authorized Council proceedings; cross-track transitions; and a proposed unilateral Enmity III route.  
-**Excluded:** New Personality inputs, changes to League/Season Points or Gold, a standalone social evaluator, unauthorized Grand Opening/public progression disclosure, merge/deployment/runtime activation, ordinary War Audit redevelopment, future streamed special-Challenge observers, and automatic moral judgment of accused Retainers.
+**Excluded:** New Personality inputs, changes to League/Season Points or Gold, a standalone social evaluator, unauthorized Grand Opening/public progression disclosure, runtime activation, ordinary War Audit redevelopment, future streamed special-Challenge observers, and automatic moral judgment of accused Retainers.
+
+**Vision update (19 December 2026):** under the owner's 19 December 2026 vision update in [00](00-core-identity.md), Personality and Reputation summaries are no longer veiled, and player-driven drama through league features carries more weight. The Council is the main such feature. The candidate values in §4 remain the V1 test baseline until the owner approves revised weights ([09 §11.5](09-reputation.md#115-player-driven-drama), [10 §9.4](10-relationships.md#94-player-driven-drama)).
+
+**Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
 ## 1. Governing owner decisions (17 December 2026)
 
@@ -29,7 +34,7 @@
 | **Chronicle prompts** | Elicit rare, attributable, **author-directional** meaning of historically significant incidents, including major reconciliation and strict victim judgment | Rewrite facts, other player's direction, or immutable Council speech |
 | **Existing historical evaluator** | Merge/resolve qualified contributions, deduplicate incident effects, apply approved caps/reciprocity/chronology/corrections and determine stages | Run a second Council scoring engine or backdate late evidence arrival as if testimony occurred earlier |
 | **Private Chronicle books** | Describe facts, attributable speech and personal change as a restrained history | Claim allegations as independently proven, reveal others' confidential responses, become a Council transaction list |
-| **Command Post / War Room / Verdict** | Present audience-authorized actions, Council proceedings and authorized standings | Implicitly disclose pre-opening hidden Personality/Reputation/Relationship progression |
+| **Command Post / War Room / Verdict** | Present audience-authorized actions, Council proceedings and authorized standings | Implicitly disclose pre-opening hidden Relationship progression, or the evidence behind Personality/Reputation summaries |
 
 **Personality remains measured from gameplay alone.** No Council choice or Chronicle answer modifies Personality. Reputation is primarily independently qualified conduct, with bounded peer recognition; an accusation never awards Cruelty. **Rivalry** is primarily battlefield competition; **Bond** is primarily helping/cooperation plus bounded recipient gratitude; **personally experienced Hostility** is primarily the author's named Council grievance or rare Chronicle judgment. Existing admitted source-qualified H1 actor→target contributions remain valid objective-inference evidence, but must never be narrated as proof of that actor's inner feelings.
 
@@ -160,7 +165,7 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 - **Witnessing:** named author, recipient, statement, linked Event/Battle and speech date become visible **immediately after seal** to the separately authorized Council audience, consistent with the owner's open Council model. Provide an accessible record of proceedings, not a popularity dashboard. Do **not** reveal underlying social eligibility, evidence provenance, hidden standing, structured private Chronicle answers or another player's private books. Publication remains behind an explicit secure disclosure contract; do not turn `privateCouncil` records into generally readable client data.
 - **Right of reply (new non-scoring speech):** permit the named recipient **one optional, brief, attributable response** to a grievance, through an authorized Council mechanism, recorded as a later response in the relevant proceedings and both involved private Chronicles. This is **not** a counter-grievance, forced Chronicle question, retraction, formal adjudication or standalone progression credit; it does not consume Chronicle's rare invitation quota or the recipient's one-grievance allowance. Define a finite, non-coercive response window compatible with the Council expiry/closure rules. The author of the grievance cannot edit the original after a reply. Avoid endless threaded argument or incentive to retaliate.
 - **No take-backs:** legitimate sealed original speech persists historically; source correction can revoke **derived effects** and annotate that a supporting premise became unverified, but does not invent a voluntary withdrawal. Authentication fraud or unlawful content follows narrowly authorized error/abuse correction procedures, not routine personal editing.
-- **Privacy:** recipient knows the named grievance within the permitted Council audience. Before the Grand Opening, no score, hidden Reputation/Relationship, surprise threshold, qualification method, secret Treachery or implicit stage proximity is revealed. All conditional evidence discovery retains current separate expiring disclosure authority, except the **new first-person grievance eligibility itself**, which does not expose a hidden detector finding. After opening, private Chronicle testimony and directed full history remain protected; authorized public Council speech is not permission to read underlying ledgers. Beware small-group identification and unintended push/public news distribution.
+- **Privacy:** recipient knows the named grievance within the permitted Council audience. Before the Grand Opening, no score, Reputation units or thresholds, hidden Relationship, surprise threshold, qualification method, secret Treachery or implicit stage proximity is revealed. All conditional evidence discovery retains current separate expiring disclosure authority, except the **new first-person grievance eligibility itself**, which does not expose a hidden detector finding. After opening, private Chronicle testimony and directed full history remain protected; authorized public Council speech is not permission to read underlying ledgers. Beware small-group identification and unintended push/public news distribution.
 - **No required completion:** no empty grievance slot prompts or attendance penalties. The Council's absence of conflict is a valid, satisfying quiet state. Do not delay the Imperial Verdict for optional participation.
 
 ## 6. Chronicle — recognition, disagreements and changes of heart
@@ -210,9 +215,9 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 - Do not leak future Tier III+ crossing via quill count, tooltip, Chronicle icon, recipient notice or Council metadata; always use permitted **speech and factual context**, never hidden score/threshold.
 - Query/sync design must remain performant as careers grow, and must preserve authorized data freshness. No per-page full-history scans or second mutable ledger of awarded scores.
 
-## 9. Delegated implementation decisions for Codex
+## 9. Delegated implementation decisions
 
-Codex should choose and document defensible designs, using the existing canonical history evaluator and active policy contracts, for:
+The implementer should choose and document defensible designs, using the existing canonical history evaluator and active policy contracts, for:
 
 1. **Advanced Relationship transitions:** exact pending-bank rules for Bond/Hostility cross-track III+, rare Chronicle decisions, original historical timestamps, pre-existing simultaneous III+ states, corrections, strict Treachery exceptions, Rivalry gate preservation and explicit **unilateral Hostility III** alternative. Formalize its 4-distinct-Event V1 trial threshold and avoid inventing reciprocity. Guarantee ordinary IV's mutual hostile-conduct requirements.
 2. **Authorized public Council disclosure:** a minimal authenticated audience projection containing immutable attributed speech and optional non-scoring recipient replies, including revocation, source corrections, current Main Battle participant checks, pre/post-opening behavior and protection of all private Council/source/Chronicle records. Do not simply make `privateCouncil` readable. Explain and test small-league implications.
@@ -255,22 +260,7 @@ Run deterministic longitudinal histories plus genuine source probes. **Synthetic
 
 **Owner real-game testing is specifically required before any proposed objective grievance predicate becomes accepted.** An independent technical reviewer should inspect exact-head CI, source/direction guards, privacy, evaluator compatibility, transcript semantics, edits/immutable speech semantics and correction. No hosted deployment, merge or policy activation is granted by this specification.
 
-## 11. Work order and Codex handback
-
-One coherent Codex/Organiser programme (Codex may stage internally):
-
-1. Reconcile this V2 direction against current #393, authoritative design 09/10/11, P01 and current branch head. Record exact supersessions: subjective grievance route independent of H1, new unilateral III alternative, original IV reciprocity intact, gratitude-only sentiment and optional right of reply. Do not silently alter accepted evaluation policies.
-2. Implement/improve the source-linked Council UX: short first-person grievance context or existing incident selection, secure attributed public speech, recipient right of reply, durable immutable seal, optional honour and grievance, lifecycle/window, and two private Chronicle representations.
-3. Integrate first-person Hostility and bounded gratitude/recognition into the **existing sole historical evaluator** with stable incident/revision IDs, independent evidence classes, caps, and deterministic correction/overlap. Keep public figures separate from hidden scoring.
-4. Define/implement the versioned unilateral Enmity III and opposing Bond–Hostility III+ rules, Chronicle-guided rare reconciliation, historical peak preservation and strict Treachery compatibility. Independently validate unusual/asymmetric states.
-5. Develop and synthetically test independently qualified *objective* higher-grievance predicates and optional stronger reputation/weakening effects; do not substitute such predicates for the minimal first-person grievance. Leave genuinely unsupported paths gated pending owner's real gameplay.
-6. Run 10/20/50-Event simulations and end-to-end Command Post/Chronicle/War Room privacy tests, reconcile the product/architecture specifications, and return representative renderings and evidence for independent review.
-
-**Required handback:** Exact commit/PR head, files changed, updated design 09/10/11 and P01 cross-references, explicit owner-approved versus numeric-candidate matrix, objective-versus-experienced source/effect table, a real and synthetic validation distinction, simulation results (including 4-vs-8-event unilateral examples), one-incident dedup trace, privacy/audience matrix, historical correction and late reply cases, pending-state behavior, implementation of the stated right of reply, exact-head CI, independent review, screenshots and owner genuine-play grievance-predicate test plan.
-
-**Implementation authority:** Owner's instruction to move forward authorizes **preparing the handover and Codex development assignment**, not deployment, live progression activation, opening previously concealed stages, writing real player history or an unreviewed PR merge. Preserve all original accepted release/flag gates. Codex must gate candidate mechanisms pending their specific acceptance, and the Organiser coordinates review.
-
-### Approval and authority ledger
+## 11. Approval and authority
 
 | Item | Status |
 |---|---|
@@ -284,8 +274,8 @@ One coherent Codex/Organiser programme (Codex may stage internally):
 | Chronicle source-linked treatment, rare questions and no duplicate grievance interpretation | **Preserve approved rarity and objective-source safeguards; new editorial implementation required** |
 | Objective higher-grade Broken Trust/Malice/Abandonment, enhanced Cruelty and certain Bond weakening | **Evidence-dependent: Codex methods + owner genuine-play acceptance** |
 | Secure authorized public Council disclosure | **Codex design + independent authorization/privacy review required** |
-| Merge, deploy, Grand Opening, publication or progression flags | **NOT AUTHORIZED by this specification** |
+| Deploy, Grand Opening, publication or progression flags | **Not authorized by this specification** |
 
-### Supersession note
+### Supersession
 
 This **V2** specification supersedes the earlier `AoF-Council-Chronicle-Living-History-Integration-Spec-2026-12-17.md` **only** for new Council-origin sentiment rules, the candidate unilateral Hostility III path, recipient replies and related Chronicle precedence. All other accepted specs, source qualification policies, numerical stage thresholds, independent reciprocity gates, strict Treachery and launch controls remain authoritative unless a clear versioned change receives approval.

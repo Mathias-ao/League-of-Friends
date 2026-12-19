@@ -3,12 +3,14 @@
 
 **Status:** Owner-approved product design  
 **Date:** 5 December 2026  
+**Edition:** 1.0 — current edition, 19 December 2026
 **Scope:** Reputation, battlefield deeds, Event interactions, career progression, recognition and revelation  
-**Implementation authority:** Separate Organiser assignment following consolidation of the Living History designs.
 
 This specification supersedes the earlier Reputation preservation draft and conflicting Reputation product proposals. Existing accepted evidence, source authority, correction, privacy and runtime safeguards remain in force. The numerical progression parameters are approved initial V1 calibration, subject to genuine gameplay validation. Candidate source-method parameters and outstanding qualification requirements are explicitly distinguished from approved product policy.
 
-This document does not authorize implementation, deployment, runtime activation or changes to hosted data.
+Since the owner's 19 December 2026 vision update in [00](00-core-identity.md), Reputation profile summaries are no longer veiled (§15) and player-driven drama through league features carries more weight (§11.5).
+
+**Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
 ---
 
@@ -527,6 +529,20 @@ Retain the existing Reckoning testimony, review, reveal and correction rules, in
 
 Do not introduce moral assessments or additional Reputation questions.
 
+### 11.5 Player-driven drama
+
+**Owner direction (19 December 2026):** players may play the roles they want through league features. Deliberate role-playing deeds can count toward Reputation more than before. Examples are a declared villain or a loyal champion, made through challenges, Mercenary service, FFA eliminations, Council speech and War Room challenges.
+
+This direction is approved but not yet calibrated. Until the owner approves revised values, the effects in §11.1–11.4 and the Council candidates in [15](15-council-chronicle-living-history-integration.md#4-council-numerical-calibration--revised-v1-test-baseline-new-not-activated) remain the V1 calibration.
+
+The design of the revised values must keep these rules:
+- the deed is genuinely played or is the Retainer's own attributed declaration;
+- another Retainer's accusation never awards Cruelty;
+- the three tracks stay independent;
+- repetition and collusion cannot farm standing.
+
+How a Retainer declares a role, which track each role informs, and its caps are open owner decisions.
+
 ---
 
 ## 12. Progression and balancing
@@ -643,7 +659,7 @@ Where only higher-grade context is unavailable, an independently qualified lower
 
 ### 14.1 Retainer profile
 
-After authorized revelation, Reputation occupies approximately 60% of the combined Personality/Reputation composition in the warm wood and aged-gold personal profile accessed through the Living War Room. Before revelation, Reputation and its placeholders are absent. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md).
+Reputation occupies approximately 60% of the combined Personality/Reputation composition in the warm wood and aged-gold personal profile, in the Players gallery before the Grand Opening and in the Living War Room after it. Follow the [Retainer Identity & Living War Room creative companion](12a-retainer-war-room-creative.md).
 
 Display three independent Reputation insignia: Gallantry, Cruelty and Chivalry.
 
@@ -667,19 +683,15 @@ Player-facing explanations should be understandable without exposing technical d
 
 ---
 
-## 15. The veil and revelation
+## 15. Visibility and the veil
 
-Before the War Room opens, Reputation develops silently.
+Reputation is no longer beneath the veil (the owner's 19 December 2026 vision update in [00](00-core-identity.md)). Every authenticated Retainer may see approved Reputation profile summaries (the three insignia at their recognised stage) before and after the Grand Opening. Visibility persists across official Seasons.
 
-Do not expose protected progression through visible Reputation stages, progress indicators, post-Battle progression notifications, Event rewards, Statistics summaries, Gold transactions, premature Chronicle milestone disclosure or other indirect public or private progression surfaces.
+Detailed evidence, private judgments, exact units and progress towards the next stage remain protected (§14.1). Do not expose them through progress indicators, notifications, Event rewards, Statistics summaries, Gold transactions or other indirect surfaces.
 
 Existing independently authorized Statistics, Commendations and honours remain available under their own rules.
 
-After the authorized Grand Opening, authenticated league Retainers may see approved Reputation profile summaries. Revelation persists across official Seasons. Detailed evidence, private judgments and unrevealed stages remain protected.
-
-Revelation is permanent. Do not repeatedly conceal previously revealed Reputation.
-
-Preserve authenticated access, authorization and privacy protections. Shared revelation and cross-player visibility authority are to be resolved in the coordinated Living History implementation plan, not guessed from this presentation policy.
+Preserve authenticated access, authorization and privacy protections. Relationships and the Chronicle remain veiled under their own specifications.
 
 ---
 
@@ -693,7 +705,7 @@ Narrative must distinguish observed facts, bounded inference, confirmed outcomes
 
 Do not invent motives, emotions, successful rescues or military consequences.
 
-Reputation milestone recognition may become an appropriate historical entry when visibility permits.
+Reputation milestone recognition may become an appropriate historical entry.
 
 The Chronicle's detailed selection, narrative, interaction and presentation policies remain within its independently approved specification. The Chronicle does not award Reputation.
 
@@ -746,7 +758,7 @@ Reuse and extend existing foundations rather than redesigning surrounding system
 | Historical social evaluator | Configure permanent Reputation accumulation and approved qualification rules |
 | Relationships | Consume shared evidence independently |
 | Chronicle | Consume eligible historical deeds and milestones |
-| War Room | Reveal and use Reputation only under approved policy |
+| War Room | Present and use Reputation only under approved policy |
 
 Do not require a new replay simulation engine, continuous army or economic state reconstruction, new competitive rating calculations, separate scoring models for every civilization, additional post-Battle surveys, new reward currencies, replacement Distinction catalogues or a second independent historical progression engine.
 
@@ -832,7 +844,7 @@ Preserve reviewed source admission, authentic positive and nearby negative evide
 
 ---
 
-## 21. Existing development references
+## 21. Sources and detailed contracts
 
 Consult and preserve applicable accepted safeguards from:
 
@@ -860,20 +872,16 @@ Earlier conflicting Reputation thresholds, regression proposals, deed catalogues
 
 ---
 
+## 21a. Council V2 trial (17 December 2026)
+
+Trial recognition Chivalry has its own four-unit lifetime limit within existing caps. Allegations confer no recipient Reputation. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.
+
 ## 22. Final approved concept
 
 A Retainer develops three independent forms of permanent career renown through six meaningful deed families: Gallantry through challenging competition and resistance; Cruelty through ruthless pressure and exploitation of independently established vulnerability; Chivalry through protection and meaningful service.
 
 The Round Table establishes voluntary choices, the battlefield establishes conduct in context, and FFA elimination testimony supplies qualified outcome corroboration. The same genuine history may independently inform Relationships and Chronicle without duplicating qualification or progression.
 
-Recognition develops silently beneath the veil and is permanently revealed through the authorized War Room experience. Five recognised stages provide long-term identity while underlying valid career deeds continue accumulating.
+Recognition is visible to every Retainer as it develops, and is celebrated in the authorized War Room experience. Five recognised stages provide long-term identity while underlying valid career deeds continue accumulating.
 
 The system rewards genuine history, not competitive superiority, artificial grinding or arbitrary moral judgement.
-
-**Product design complete. Ready for coordinated implementation planning after consolidation with the remaining Living History specifications.**
-
-This specification does not authorize implementation, repository changes beyond its documentation placement, deployment, runtime activation or changes to hosted data.
-
-## Council V2 · 17 December 2026 amendment
-
-Trial recognition Chivalry has its own four-unit lifetime limit within existing caps. Allegations confer no recipient Reputation. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.
