@@ -1,3 +1,4 @@
+import {checkRecordingVersion,UnsupportedRecordingVersion} from './recordingVersion.js';
 import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../engines/nativePlayerUpload.js';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {readNativePlayerAuthority} from './nativePlayerRecording.js';
@@ -99,7 +100,9 @@ export async function callVerifiedWorker(url:string,route:'/process-native-v1'|'
   if(route==='/process-native-v1'&&(response.status>=500||response.status===429)){
     await response.body?.cancel();throw new HttpsError('unavailable','Recording processing is temporarily unavailable.');
   }
-  if(!response.ok){await response.body?.cancel();throw fail('Native worker rejected the recording; legacy was not invoked.');}
+  if(route==='/process-native-v1'&&response.status===422)
+    checkRecordingVersion(response.status,await response.json().catch(()=>null));
+  if(!response.ok){if(!response.bodyUsed)await response.body?.cancel();throw fail('Native worker rejected the recording; legacy was not invoked.');}
   if(!response.body)throw fail('Missing native worker response.');
   const reader=response.body.getReader(),chunks:Buffer[]=[];let total=0;
   try{while(true){const next=await reader.read();if(next.done)break;total+=next.value.length;
@@ -218,7 +221,8 @@ export async function validateNativeRecording(input:{
     return {...response,timings:trace};
   }catch(error){
     await db.runTransaction(async tx=>{const job=await tx.get(jobRef);
-      if(job.data()?.owner===owner&&job.data()?.state==='PROCESSING')tx.update(jobRef,{state:'FAILED',
+      if(job.data()?.owner===owner&&job.data()?.state==='PROCESSING')tx.update(jobRef,error instanceof UnsupportedRecordingVersion?
+        {state:'PENDING_VERSION',finishedAt:Timestamp.now(),timings:trace}:{state:'FAILED',
         failureCode:'NATIVE_VALIDATION_FAILED',finishedAt:Timestamp.now(),timings:trace});});
     throw error;
   }

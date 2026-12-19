@@ -17,7 +17,7 @@ const authorityDigest=({match,game,window}:RecordingAuthority)=>createHash('sha2
 })).digest('hex');
 export const DEFERRED_RECORDING_INGRESS='AOF_RECORDING_UPLOAD_V1';
 const LEASE_MS=7*60_000;
-type RecordingState='RECEIVING'|'RECEIVED'|'PROCESSING'|'READY'|'FAILED'|'CANCELLED';
+type RecordingState='RECEIVING'|'RECEIVED'|'PROCESSING'|'READY'|'PENDING_VERSION'|'FAILED'|'CANCELLED';
 export type OriginalRecording={path:string;sha256:string;bytes:number;generation:string};
 interface RecordingSubmission {
   modelVersion:typeof DEFERRED_RECORDING_INGRESS;
@@ -141,6 +141,8 @@ export async function beginRecordingSubmission(db:Firestore,input:{
       throw new HttpsError('failed-precondition','Open a correction before replacing an accepted recording.');
     const headData=head.data(),previousRef=headData?receiptRef(db,matchId,headData.gameId,headData.uploadId):null;
     const previous=previousRef?(await tx.get(previousRef)).data() as RecordingSubmission|undefined:undefined;
+    if(previous?.state==='PENDING_VERSION'&&previous.gameId===gameId&&previous.sourceHash===sourceHash)
+      return {receipt:receipt(previousRef!.id,previous,actor),lease:null};
     if(previous&&active(previous)){
       const currentLease=previous.state==='RECEIVED'||!!previous.original||Number(previous.leaseUntil?.toMillis())>Date.now();
       if(currentLease){
@@ -203,6 +205,21 @@ export async function claimRecordingSubmission(db:Firestore,ref:DocumentReferenc
     const expiresAt=now+LEASE_MS;
     tx.update(ref,{state:'PROCESSING',owner,attempts,leaseUntil:Timestamp.fromMillis(expiresAt)});
     return {record:{...record,attempts},lease:{ref,owner,sourceHash:record.sourceHash,expiresAt}};
+  });
+}
+
+/** Terminal for trigger delivery. Only an owner-authorized operation may later
+ * move a retained receipt back to RECEIVED, with a fresh attempt budget. */
+export async function holdRecordingVersion(db:Firestore,lease:RecordingIngressLease,saved?:OriginalRecording){
+  return db.runTransaction(async tx=>{
+    const record=(await tx.get(lease.ref)).data() as RecordingSubmission|undefined;
+    if(record?.state!=='PROCESSING'||record.owner!==lease.owner||record.sourceHash!==lease.sourceHash)return null;
+    const original=record.original??saved;
+    if(!original||original.sha256!==record.sourceHash)throw new HttpsError('data-loss','Missing retained recording.');
+    const held={state:'PENDING_VERSION' as const,owner:null,leaseUntil:null,original,
+      message:"Your recording is saved. This game version isn't supported yet."};
+    tx.update(lease.ref,held);
+    return receipt(lease.ref.id,{...record,...held},record.actor);
   });
 }
 

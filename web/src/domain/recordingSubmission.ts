@@ -5,6 +5,7 @@ export const receiptActive=(receipt:RecordingUploadReceipt|null|undefined)=>
   receipt?.state==='RECEIVING'||receipt?.state==='RECEIVED'||receipt?.state==='PROCESSING';
 export const receiptText=(receipt:RecordingUploadReceipt)=>({
   RECEIVING:'Receiving recording',RECEIVED:'Recording received',PROCESSING:'Processing recording',READY:'Recording processed',
+  PENDING_VERSION:"Pending — recording saved. This game version isn't supported yet.",
   FAILED:'Recording needs attention',CANCELLED:'Recording upload cancelled',
 })[receipt.state];
 
