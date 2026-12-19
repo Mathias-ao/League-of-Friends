@@ -36,13 +36,13 @@ The tone is serious, historical, martial and occasionally understated in its hum
 
 Concealed progression creates anticipation and gives the War Room its distinctive purpose.
 
-Other features must not prematurely reveal protected Personality, Reputation, Relationship or Chronicle information. Exact visibility rules remain governed by their respective approved designs.
+Other features must not prematurely reveal protected Relationship or Chronicle information. Exact visibility rules remain governed by their respective approved designs.
 
 ## Authenticity
 
 Real gameplay creates the story.
 
-Competition and truthful evidence take precedence over manufactured drama. Statistics, inferred behaviour, personal testimony and official results must remain distinguishable.
+Competition and truthful evidence take precedence, manufactured drama through the leagues features may contribute. Statistics, inferred behaviour, personal testimony and official results must remain distinguishable.
 
 Insufficient evidence produces an honest Developing or Pending state.
 
