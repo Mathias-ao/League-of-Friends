@@ -16,8 +16,10 @@ Read [STATUS](docs/STATUS.md) first, then the [Design Library routing table](doc
 
 - **Owner:** product vision and policy, material experiential trade-offs, production, cloud and IAM beyond the staging runbook, feature activation and approval records, and owner experience acceptance.
 - **Organiser:** assigns work and priorities, coordinates overlapping files, merges high-risk PRs after review acceptance and keeps `docs/STATUS.md` current at milestones.
-- **Implementer (Codex or Claude Code):** owns the whole cycle. Reproduce, implement the smallest correct change, test, open the PR, obtain review when required, fix findings and merge when allowed.
-- **Independent reviewer (Sol or a fresh Claude session):** only for high-risk changes. A reviewer did not author the change and does not share the implementer's session. A subagent is not independent review.
+- **Implementer (Codex):** owns the whole cycle for code and specifications. Reproduce, implement the smallest correct change, test, open the PR, obtain review when required, fix findings and merge when allowed.
+- **Release operator and reviewer (Claude Code, local):** runs EU staging releases under the runbook below, records them on the PR and in `docs/STATUS.md`, and independently reviews Codex's high-risk PRs. Releases run in a local session on the owner's computer, which holds the cloud sign-in and private settings; cloud sessions cannot release. When Claude itself writes a change (a release fix, for example), it is the implementer and someone else reviews it.
+- **Independent reviewer:** only for high-risk changes. A reviewer did not author the change and does not share the implementer's session: Claude for Codex's work, and Sol or a fresh Claude session for Claude's own. A subagent is not independent review.
+- **Workspaces:** each agent works in its own clone of this repository on current `main`, one branch per PR. Private settings files stay out of git.
 
 ## Risk classes
 
