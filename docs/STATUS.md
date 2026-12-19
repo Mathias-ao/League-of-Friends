@@ -18,7 +18,7 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 
 ## Next step
 
-**Owner's first genuine Warmup upload on EU staging**, deferred until the owner creates the next Event. Then check READY, qualification, Statistics, Activity and the veil before the Main Battle, followed by the signed-in owner exercise of Council sealing, reply and Chronicle presentation.
+**Processing speed plan tasks 1–3** (below), then the **owner's first genuine Warmup upload on EU staging**, deferred until the owner creates the next Event. Then check READY, qualification, Statistics, Activity and the veil before the Main Battle, followed by the signed-in owner exercise of Council sealing, reply and Chronicle presentation.
 
 ## Milestones (player-facing)
 
@@ -44,12 +44,17 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
   - **Done:** specs 02–04, and 08–15 with their creative companions, are current editions with both changes. The code no longer conceals Personality and Reputation before the Grand Opening: `getRetainerSummary`, `getMyLivingHistory` and `getMyRetainerStanding` serve them from the start, and the own standing carries Relationships only once the opening is authorized. EU staging shows this since release #411.
   - **Not done:**
     - The extra weight for player-driven drama is approved as a direction in [09 §11.5](product/design/09-reputation.md#115-player-driven-drama), [10 §9.4](product/design/10-relationships.md#94-player-driven-drama) and [11 §7.3](product/design/11-chronicle.md#73-player-driven-drama), but has no values yet. The owner decides how a role is declared and the revised weights.
+- **Processing speed plan (owner-approved 19 December).** Uploads take 15 s (1v1) to 42 s (2v2 Chaos) on CI hardware, mostly decoding (6–16 s) and a full re-read for verification (4–9 s); hosted timing is unmeasured. A comparable public analyser takes about 2 s for a full gzip-uploaded 3.7 MB recording. Profile reads re-derive a player's whole history at about 0.5 s per Game and refuse more than 64 Games ([measurements](product/preparation/history-read-measurements.md)). Four Codex tasks, one PR each, with no change to any value players see:
+  1. **Measure decoding** and test faster decoders for byte-identical output (ordinary).
+  2. **Worker release** (high-risk): move the 16 helper modules the worker never imports out of the processor-revision fingerprint, delete the unused `benchmark_direct_events.py`, and add the speed-ups task 1 proves. Waits for task 1.
+  3. **gzip upload without base64** (high-risk): the original's SHA-256 is verified and it is stored byte for byte.
+  4. **Finished profiles stored in Firestore** (high-risk): per-Game summaries and a per-player profile document, stamped with the sources and authority they were built from and rebuilt on any mismatch.
+  - Tasks 1–3 should be live before the first genuine Warmup upload, so evidence starts on the final processor revision. After the worker release the owner updates `AOF_NATIVE_REPLAY_PROCESSOR_REVISION` and re-approves the runtime approval record. A warm, larger Cloud Run worker is an owner cost decision.
 - **Consolidation remaining:**
   1. Add an always-reporting gate job that summarises the path-filtered `emulators.yml` and `worker.yml` results, so they can be required too. Branch protection itself is done.
   2. Add the missing requirements: Season transition, backups, data deletion and monitoring. These are owner policy (decision 3). The spec rewrite of 02–04 and 08–15 is done.
   3. Firebase cleanup is done in the repository. Hosted projects keep the old composite indexes until an owner-run index deploy removes them. The `.firebaserc` aliases wait for the owner's decision (see [OPERATIONS](OPERATIONS.md#open-operational-items)).
-  4. A batched `replay-tools` cleanup with the next worker release.
-  5. Old branches and stale issues.
+  4. Old branches and stale issues. The `replay-tools` cleanup is now task 2 of the processing speed plan.
 
 ## Owner decisions outstanding
 
