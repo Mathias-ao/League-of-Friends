@@ -1,6 +1,6 @@
 # Status — Age of Friends V1
 
-**Updated 19 December 2026 · main `3f928e43`.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md), procedures in [OPERATIONS](OPERATIONS.md) and policy in the [Design Library](product/README.md).
+**Updated 19 December 2026 · consolidation checkpoint.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md), procedures in [OPERATIONS](OPERATIONS.md) and policy in the [Design Library](product/README.md).
 
 ## Phase
 
@@ -18,14 +18,14 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 
 ## Next step
 
-**Owner's first genuine Warmup upload on EU staging.** Then check READY, qualification, Statistics, Activity and the veil before the Main Battle, followed by the signed-in owner exercise of Council sealing, reply and Chronicle presentation.
+**Owner's first genuine Warmup upload on EU staging**, deferred until the owner creates the next Event. Then check READY, qualification, Statistics, Activity and the veil before the Main Battle, followed by the signed-in owner exercise of Council sealing, reply and Chronicle presentation.
 
 ## Milestones (player-facing)
 
 | Milestone | Where it stands |
 |---|---|
 | M1 Event journey | The owner accepted the rendered journey at #375 on 13 December, with detailed polish deferred. The hosted genuine journey is next. |
-| M2 Retainer identity | Gallery, veil, revealed Retainer and four-axis Personality are integrated and off until the Grand Opening. Final portrait artwork is missing. |
+| M2 Retainer identity | Gallery, four-axis Personality and Reputation are integrated. On 19 December the owner confirmed, signed in on EU staging, that profiles show Personality and Reputation before the Grand Opening with Relationships veiled. Their presentation needs further design work (owner, later). Final portrait artwork is missing. |
 | M3 Relationships | Event and recording deeds (R2, G2, B1, CH1, C1) are integrated with a common private read. Hostility, C2, weakening, dormancy and Legendary transitions are Pending. Event/recording overlap fails closed. |
 | M4 Chronicle | First Inscription (owner-approved locally on 10 December), Living Chronicle, Personal Leaf and Council V2 testimony are integrated. Narration of challenges, Mercenary service and Reckoning eliminations is missing (#400). |
 | M5 Living War Room | Grand Opening, Formal Duel and settlement triggers are built and off by default. They await the owner's Grand Opening. |
