@@ -13,7 +13,7 @@ from canonical_projector import CompactProjector
 from fixture_support import export_fixture, header as fixture_header
 from match_facts import compact_header
 from recorded_events_stream import extract_recorded_events, load_analysis
-from water_geometry import _stable_labels, project_water_geometry
+from helpers.water_geometry import _stable_labels, project_water_geometry
 
 
 FIXTURES = Path(__file__).resolve().parents[2] / "replay-fixtures"

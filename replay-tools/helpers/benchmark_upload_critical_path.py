@@ -7,6 +7,11 @@ Run each mode in its own process; never persist complete raw statistics.
 """
 from __future__ import annotations
 
+if __name__ == "__main__" and not __package__:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import argparse
 import base64
 import gzip
@@ -14,7 +19,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import resource
 import tempfile
 import time
 from typing import Any
@@ -163,6 +167,7 @@ def native_worker(path: Path, payload_b64: str) -> dict:
 
 
 def main() -> None:
+    import resource  # Linux CLI metric only
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--replay", type=Path, required=True)
     parser.add_argument("--mode", choices=["existing-worker", "direct-events-candidate", "native-worker"], required=True)

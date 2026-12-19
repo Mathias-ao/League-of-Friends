@@ -1,6 +1,10 @@
 import unittest
+import sys
+from pathlib import Path
 
-from fight_detector import detect_fights
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from helpers.fight_detector import detect_fights
 
 
 def manifest(team_1=1, team_2=2):

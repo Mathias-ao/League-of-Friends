@@ -11,7 +11,7 @@ from canonical_io import read_json, semantic_diff
 import parse_replay
 from statistics_projector import project_statistics
 from statistics_registry import MATRIX_PATH, build_registry
-from statistics_corpus import summarize
+from helpers.statistics_corpus import summarize
 from fixture_support import export_fixture
 
 

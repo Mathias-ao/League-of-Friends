@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from benchmark_upload_critical_path import native_worker
+from helpers.benchmark_upload_critical_path import native_worker
 
 
 class NativeBoundaryTests(unittest.TestCase):

@@ -164,7 +164,7 @@ Run:
 ```bash
 python replay-tools/statistics_registry.py --out eligibility.json
 python replay-tools/statistics_projector.py path/to/canonical --out statistics.json
-python replay-tools/statistics_corpus.py --bundle fixture=path/to/canonical --out corpus.json
+python replay-tools/helpers/statistics_corpus.py --bundle fixture=path/to/canonical --out corpus.json
 ```
 
 The next smallest engineering milestone remains the controlled current-build action protocol. Its objective is to move narrowly proven rows from `needs_controlled_fixture` to a successor eligibility registry without conflating commands with completed game state.

@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fight_detector import detect_fights
+from helpers.fight_detector import detect_fights
 from skirmish_detector import (
     SKIRMISH_COMPATIBILITY_BASIS,
     SKIRMISH_MODEL_VERSION,

@@ -225,6 +225,10 @@ def _fight_elevation_delta(
     participants: dict[int, dict[str, Any]],
     terrain: dict[str, Any],
 ) -> tuple[float | None, int, list[dict[str, Any]]]:
+    # Native analysis deliberately has no elevation samples. Every lookup
+    # would return None, so preserve the unavailable result without rescanning.
+    if terrain.get("values") == []:
+        return None, 0, []
     deltas: list[float] = []
     evidence: list[dict[str, Any]] = []
     player = participants[player_id]

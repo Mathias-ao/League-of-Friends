@@ -6,7 +6,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pair_episode_context import project_pair_episode_context
-from social_context_audit import validate_context, validate_ledger, metric_changes
+from helpers.social_context_audit import validate_context, validate_ledger, metric_changes
 from test_pair_episode_context import arguments, response, returns
 
 

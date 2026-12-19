@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import recording_version
 import hashlib
 import io
 import json
@@ -96,6 +97,7 @@ def process_replay(file_name: str, replay_base64: str, *, timing_sink: dict[str,
         bundle_dir = root / "canonical"
         io_started = time.perf_counter()
         replay_path.write_bytes(replay_bytes)
+        recording_version.require_current(replay_path)
         if timing_sink is not None:
             timing_sink["sourceWriteMs"] = elapsed_ms(io_started)
 
@@ -307,6 +309,9 @@ class Handler(BaseHTTPRequestHandler):
                         pass
                 else:
                     print(json.dumps(record, ensure_ascii=True, sort_keys=True), flush=True)
+        except recording_version.UnsupportedRecordingVersion:
+            self._json(422, {"code": "UNSUPPORTED_RECORDING_VERSION"})
+            diagnostic_failure("UNSUPPORTED_RECORDING_VERSION")
         except (ValueError, RuntimeError, FileExistsError) as error:
             self._json(400, {"error": "replay_rejected", "message": str(error)})
             diagnostic_failure("REPLAY_REJECTED")

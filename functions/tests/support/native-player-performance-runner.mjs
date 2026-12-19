@@ -30,7 +30,7 @@ env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION=execFileSync(python,['-c',
   'import sys;sys.path.insert(0,"replay-tools");from native_worker_transport import native_processor_revision;print(native_processor_revision())'],
 {cwd:root,encoding:'utf8'}).trim();
 const workerLog=await open(resolve(output,series+'-worker.log'),'w');
-const worker=spawn(python,['replay-tools/upload_worker.py'],{cwd:root,env,stdio:['ignore',workerLog.fd,workerLog.fd]});
+const worker=spawn(python,['replay-lab/pinned_regression.py','serve'],{cwd:root,env,stdio:['ignore',workerLog.fd,workerLog.fd]});
 async function runNode(logPath){
   const log=await open(logPath,'w');
   try{await new Promise((accept,reject)=>{

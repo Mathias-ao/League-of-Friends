@@ -84,7 +84,7 @@ class SocialThreeFamilyPreviewTests(unittest.TestCase):
         import json
         import tempfile
         from pathlib import Path
-        from run_social_three_family_e2e import main
+        from helpers.run_social_three_family_e2e import main
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "statistics.json.gz"
             output = Path(tmp) / "social-preview.json"

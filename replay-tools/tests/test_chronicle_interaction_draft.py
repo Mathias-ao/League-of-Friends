@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from chronicle_interaction_draft import project_private_chronicle_interaction as preview, VERSION
+from helpers.chronicle_interaction_draft import project_private_chronicle_interaction as preview, VERSION
 from test_chronicle_moment_design import (show, help_ledger, project, fixture, pressure,
                                          review, TREACHERY_REQUIREMENTS, theme_case)
 

@@ -1,0 +1,75 @@
+"""Release boundary checks, independent from the offline regression harness."""
+import ast
+import base64
+import io
+import json
+from pathlib import Path
+import struct
+import sys
+import unittest
+from unittest.mock import patch
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
+import canonical_stream
+from canonical_io import strict_decoder
+from upload_worker import Handler
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_worker_does_not_import_unfingerprinted_helpers(self):
+        names = {p.stem for p in (TOOLS / "helpers").glob("*.py")} | {"helpers"}
+        for path in TOOLS.glob("*.py"):
+            for node in ast.walk(ast.parse(path.read_bytes())):
+                if isinstance(node, ast.Import):
+                    imports = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    imports = [node.module or ""]
+                else:
+                    continue
+                for name in imports:
+                    self.assertNotIn(name.split(".")[0], names, path.name)
+
+    def test_same_save_different_build_and_older_save_held_on_both_routes(self):
+        for fixture in ("aof-test-game-1", "townbell-ffa-save68"):
+            source = TOOLS.parent / "replay-fixtures" / (fixture + ".aoe2record")
+            original = source.read_bytes()
+            for route in ("/process", "/process-native-v1"):
+                with self.subTest(fixture=fixture, route=route):
+                    self.assertEqual(self.request(route, original),
+                                     [(422, {"code": "UNSUPPORTED_RECORDING_VERSION"})])
+                    self.assertEqual(self.request(route, original[:16])[0][0], 400)
+            self.assertEqual(source.read_bytes(), original)
+
+    @staticmethod
+    def request(route, data):
+        body = json.dumps({"fileName": "input.aoe2record",
+                           "replayBase64": base64.b64encode(data).decode()}).encode()
+        handler = Handler.__new__(Handler)
+        handler.path = route
+        handler.headers = {"authorization": "Bearer test", "content-length": str(len(body))}
+        handler.rfile = io.BytesIO(body)
+        replies = []
+        handler._json = lambda status, result: replies.append((status, result))
+        with patch.dict("os.environ", {"AOF_REPLAY_WORKER_AUTH_TOKEN": "test",
+                                       "AOF_EXPERIMENTAL_NATIVE_REPLAY_ENDPOINT": "1"}, clear=True):
+            handler.do_POST()
+        return replies
+
+    def test_native_framing_keeps_offsets_and_unframed_tails(self):
+        data = struct.pack("<IIIffI", 2, 14, 3, 3.0, 4.0, 15)
+        for suffix in (b"", bytes(32), struct.pack("<III", 2, 2, 0), b"x" * 9):
+            for i in range(len(data) + 1):
+                block = b"abc" + data[:i] + suffix
+                def read(decoder):
+                    stream = io.BytesIO(block)
+                    stream.seek(3)
+                    return list(decoder(stream, len(block)))
+                self.assertEqual(read(canonical_stream.native_frames), read(canonical_stream.frames))
+
+    def test_strict_decoder_reuse(self):
+        decoder = strict_decoder()
+        for row in ('{"key":1,"key":2}', 'NaN', 'Infinity', '-Infinity', '[] []'):
+            with self.assertRaises(ValueError):
+                decoder.decode(row)
+            self.assertEqual(decoder.decode('{"key":3}'), {"key": 3})

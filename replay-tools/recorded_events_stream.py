@@ -10,6 +10,7 @@ from collections import Counter
 from copy import deepcopy
 import gzip
 import hashlib
+import json
 import math
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ import time
 import uuid
 
 from analysis_dataset import ANALYSIS_DATASET_VERSION, ANALYSIS_SCHEMA_VERSION, _compact_action, _compact_initial_object
-from canonical_io import json_bytes, load_json, read_json, sha256
+from canonical_io import json_bytes, read_json, sha256, strict_decoder
 from canonical_projector import CompactProjector
 from canonical_run import code_digest, fundamentals
 from match_facts import compact_header
@@ -201,6 +202,8 @@ class StreamValidator:
 class EventStreamWriter:
     def __init__(self, stream, *, body_offset=None):
         self.stream = stream
+        self.encoder = json.JSONEncoder(ensure_ascii=False, sort_keys=True,
+                                        separators=(",", ":"), allow_nan=False)
         self.validator = StreamValidator()
         self.digest = hashlib.sha256()
         self.bytes = 0
@@ -208,7 +211,7 @@ class EventStreamWriter:
 
     def record(self, value):
         self.validator.consume(value)
-        raw = json_bytes(value)
+        raw = (self.encoder.encode(value) + "\n").encode("utf-8")
         self.bytes += len(raw)
         if len(raw) > MAX_LINE_BYTES or self.bytes > MAX_JSON_BYTES:
             raise ValueError("Event stream exceeds size bounds")
@@ -238,6 +241,7 @@ def read_records(path: Path, metadata: dict):
             not _integer(metadata.get("bytes"), 1) or metadata["bytes"] > MAX_STORED_BYTES or
             not _integer(metadata.get("uncompressedBytes"), 1) or metadata["uncompressedBytes"] > MAX_JSON_BYTES):
         raise ValueError("Invalid event artifact metadata")
+    decoder = strict_decoder()
     validator = StreamValidator()
     raw_hash = hashlib.sha256()
     count = 0
@@ -261,7 +265,7 @@ def read_records(path: Path, metadata: dict):
                 if len(raw) > MAX_LINE_BYTES or count > metadata["uncompressedBytes"] or not raw.endswith(b"\n"):
                     raise ValueError("Invalid event line/size bound")
                 raw_hash.update(raw)
-                record = load_json(raw)
+                record = decoder.decode(raw.decode("utf-8"))
                 validator.consume(record)
                 yield record
     validator.finish()

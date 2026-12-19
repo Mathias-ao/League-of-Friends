@@ -13,7 +13,7 @@ from canonical_io import json_bytes, read_json, semantic_diff
 from fixture_support import controlled_body, export_fixture
 from recorded_events import build_recorded_events, decode_dataset, encode_dataset, to_analysis, validate_recorded_events
 from statistics_projector import project_statistics_from_analysis
-from benchmark_recorded_events import firestore_batches
+from helpers.benchmark_recorded_events import firestore_batches
 
 
 class RecordedEventsTests(unittest.TestCase):

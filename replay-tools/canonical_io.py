@@ -39,16 +39,24 @@ def read_json(path: Path) -> Any:
 
 
 def load_json(content: str | bytes) -> Any:
-    def reject(value: str) -> None:
-        raise ConformanceError(f"Non-finite JSON number: {value}")
-    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
-        out = {}
-        for key, value in items:
-            if key in out:
-                raise ConformanceError(f"Duplicate JSON key: {key}")
-            out[key] = value
-        return out
-    return json.loads(content, parse_constant=reject, object_pairs_hook=pairs)
+    return json.loads(content, parse_constant=_reject_number, object_pairs_hook=_unique_pairs)
+
+
+def _reject_number(value: str) -> None:
+    raise ConformanceError(f"Non-finite JSON number: {value}")
+
+
+def _unique_pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
+    out = {}
+    for key, value in items:
+        if key in out:
+            raise ConformanceError(f"Duplicate JSON key: {key}")
+        out[key] = value
+    return out
+
+
+def strict_decoder() -> json.JSONDecoder:
+    return json.JSONDecoder(parse_constant=_reject_number, object_pairs_hook=_unique_pairs)
 
 
 def sha256(path: Path) -> str:

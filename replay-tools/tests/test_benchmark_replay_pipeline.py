@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from benchmark_replay_pipeline import artifact_sizes, categorized_bytes, run_stage, sha256_file, benchmark
+from helpers.benchmark_replay_pipeline import artifact_sizes, categorized_bytes, run_stage, sha256_file, benchmark
 
 
 class BenchmarkHelpersTests(unittest.TestCase):

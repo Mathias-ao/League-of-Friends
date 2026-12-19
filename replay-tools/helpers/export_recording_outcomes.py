@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-root = Path(__file__).resolve().parent.parent
+root = Path(__file__).resolve().parents[1].parent
 sys.path.insert(0, str(root / "replay-tools"))
 from header_compat import parse
 from canonical_stream import frames, ExactReader, command_layout
