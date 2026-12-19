@@ -305,7 +305,8 @@ The revision decides whether Event choices alone may establish higher-stage reci
 - the single historical evaluator;
 - deduplication of the same incident;
 - the reciprocity required for stage IV and above;
-- protection against farming and collusion.
+- protection against farming and collusion;
+- declaration-based contributions that stay distinguishable from recording-qualified deeds wherever they are stored or shown.
 
 ---
 

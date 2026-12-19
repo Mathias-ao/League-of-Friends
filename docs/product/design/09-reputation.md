@@ -541,6 +541,8 @@ The design of the revised values must keep these rules:
 - the three tracks stay independent;
 - repetition and collusion cannot farm standing.
 
+Declaration-based contributions stay distinguishable from recording-qualified deeds wherever they are stored or shown.
+
 How a Retainer declares a role, which track each role informs, and its caps are open owner decisions.
 
 ---
@@ -818,7 +820,7 @@ Verify representative positive and negative cases for all available families. Co
 - Stage V does not stop underlying accumulation.
 - Missing evidence remains distinguishable from measured non-qualification.
 - Source corrections deterministically rebuild affected history.
-- Protected progression does not leak before revelation.
+- Exact units, next-stage progress and detailed evidence never leak; other Retainers see only the summary insignia.
 
 ### 20.3 Genuine gameplay calibration
 
