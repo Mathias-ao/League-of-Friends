@@ -36,7 +36,7 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 - **#400:** Chronicle narration of completed challenges, Mercenary service and Reckoning eliminations. The owner decides whether it is part of V1.
 - **Uploads:** a real hosted recording reaching READY with processor `1f7c279c…` is not yet proven.
 - **Security:** reduce the legacy Editor IAM roles (#262).
-- **CI:** one undiagnosed transient failure in `trigger-acceptance` (`mercenary-warmup-emulator.mjs`). CI is four workflows: `ci.yml` (every PR), `emulators.yml` and `worker.yml` (path-filtered), and `benchmarks.yml` (manual only).
+- **CI:** the random `trigger-acceptance` failures came with five emulator test files sharing one Firestore emulator at once; they now run one at a time (parallel failed 3 of 10 local runs, one at a time 0 of 10). CI is four workflows: `ci.yml` (every PR), `emulators.yml` and `worker.yml` (path-filtered), and `benchmarks.yml` (manual only).
 - **Branch protection (19 December):** the `main protection` ruleset is active with no bypass. `main` cannot be deleted or force-pushed, and every change needs a pull request (no GitHub approval required) with the five `ci.yml` checks green: `functions`, `web`, `replay-tools`, `social-genuine-sources` and `scripts`. The high-risk review rule is still the reviewer's ACCEPTED comment.
 - **Owner vision update (19 December, [00](product/design/00-core-identity.md)):**
   - **Veil:** the veil no longer covers Personality and Reputation. Every authenticated Retainer may see their approved profile summaries before and after the Grand Opening. Relationships and the Chronicle stay veiled.
