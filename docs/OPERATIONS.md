@@ -6,7 +6,7 @@ Current live state is in [STATUS](STATUS.md). [AGENTS](../AGENTS.md#eu-staging-r
 
 - **Always pass `--project`** to `firebase` and `gcloud`. The `.firebaserc` default alias is **not** the EU project.
 - **Deploy only what you name** (`--only functions:<name>`, `--only hosting`, `--only firestore:rules`). Never run a bare `firebase deploy`.
-- **Build from an exact merged commit** of `main`, and record its SHA and tree with what you deployed.
+- **Build from an exact merged commit** of `main`, and record its SHA and tree with what you deployed. On Windows, extract it with `git -c core.autocrlf=false archive <sha>`: converted line endings change the processor revision and break the Functions at load.
 - **Read back after every change** and report it on the PR or release issue.
 
 ## Environments

@@ -1,6 +1,6 @@
 # Status — Age of Friends V1
 
-**Updated 18 December 2026 · main `db514167`.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md), procedures in [OPERATIONS](OPERATIONS.md) and policy in the [Design Library](product/README.md).
+**Updated 19 December 2026 · main `3f928e43`.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md), procedures in [OPERATIONS](OPERATIONS.md) and policy in the [Design Library](product/README.md).
 
 ## Phase
 
@@ -10,7 +10,7 @@ The major V1 features are built. The remaining work is consolidation, the owner'
 
 | Environment | Project | State |
 |---|---|---|
-| EU staging | `age-of-friends-staging-eu` (Firestore `(default)`, `europe-west1`) | Release #398 is live: source `e7c490a5`, tree `4f0a2fa8`, processor `1f7c279c…`, all 164 Functions. Council V2 (#396) and the privacy rules (#397, sha256 `9bf8ebfb…`) are live. Uploads were restored on 18 December. |
+| EU staging | `age-of-friends-staging-eu` (Firestore `(default)`, `europe-west1`) | Release #411 is live since 19 December: source `3f928e43`, tree `ae4058ff`, processor `1f7c279c…`, all 164 Functions, the worker and the website. Personality and Reputation summaries are visible before the Grand Opening; Relationships stay veiled. Council V2 (#396) and the privacy rules (#397, sha256 `9bf8ebfb…`) are live. Uploads are on, and the release check passes with the normal settings file. |
 | Old US staging | `age-of-friends-staging` (`nam5`) | Archived unchanged. It holds the original four recordings and accounts. |
 | Production | Not yet created | The EU production project and the launch data reset are owner decisions. `.firebaserc` still names pre-EU projects. |
 
@@ -34,13 +34,13 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 ## Open items
 
 - **#400:** Chronicle narration of completed challenges, Mercenary service and Reckoning eliminations. The owner decides whether it is part of V1.
-- **Uploads:** a real hosted recording reaching READY on #398 is not yet proven. The other 162 Functions carry the paused upload setting, so the next full deployment must use the normal settings file.
+- **Uploads:** a real hosted recording reaching READY with processor `1f7c279c…` is not yet proven.
 - **Security:** reduce the legacy Editor IAM roles (#262).
 - **CI:** one undiagnosed transient failure in `trigger-acceptance` (`mercenary-warmup-emulator.mjs`). CI is four workflows: `ci.yml` (every PR), `emulators.yml` and `worker.yml` (path-filtered), and `benchmarks.yml` (manual only).
 - **Owner vision update (19 December, [00](product/design/00-core-identity.md)):**
   - **Veil:** the veil no longer covers Personality and Reputation. Every authenticated Retainer may see their approved profile summaries before and after the Grand Opening. Relationships and the Chronicle stay veiled.
   - **Player-driven drama:** drama that players create through league features may contribute. It carries more weight in Relationships, the Chronicle and Reputation.
-  - **Done:** specs 02–04, and 08–15 with their creative companions, are current editions with both changes. The code no longer conceals Personality and Reputation before the Grand Opening: `getRetainerSummary`, `getMyLivingHistory` and `getMyRetainerStanding` serve them from the start, and the own standing carries Relationships only once the opening is authorized. EU staging shows this after its next release.
+  - **Done:** specs 02–04, and 08–15 with their creative companions, are current editions with both changes. The code no longer conceals Personality and Reputation before the Grand Opening: `getRetainerSummary`, `getMyLivingHistory` and `getMyRetainerStanding` serve them from the start, and the own standing carries Relationships only once the opening is authorized. EU staging shows this since release #411.
   - **Not done:**
     - The extra weight for player-driven drama is approved as a direction in [09 §11.5](product/design/09-reputation.md#115-player-driven-drama), [10 §9.4](product/design/10-relationships.md#94-player-driven-drama) and [11 §7.3](product/design/11-chronicle.md#73-player-driven-drama), but has no values yet. The owner decides how a role is declared and the revised weights.
 - **Consolidation remaining:**
