@@ -1,6 +1,6 @@
 # 03 — Warmup & Round Table
 
-*Age of Friends Design Library · Edition 0.1 · Owner-edited draft*
+*Age of Friends Design Library · Edition 1.0 · Current edition, 19 December 2026*
 
 ## Purpose
 
@@ -22,7 +22,7 @@ A hidden roster stays hidden. Challenge candidates supplied for that case do not
 
 The table accommodates late arrivals and cancellations without losing its visual coherence.
 
-Player interaction uses floating cards and thematic correspondence rather than permanent information panels.
+Player interaction uses floating cards and thematic correspondence rather than permanent information panels. A shield card may open the Retainer’s profile with its approved Personality and Reputation summaries, which are not veiled. Relationship standing stays veiled until its authorized revelation, so the table never colours, orders or links shields by hidden Relationship ([02](02-events.md#retainers-within-the-event)).
 
 ## Matchmaking
 
@@ -46,6 +46,8 @@ Once mutual agreement establishes an exclusive ordinary pairing, conflicting out
 
 The design should feel like correspondence between Retainers rather than filling out a matchmaking form.
 
+Whom a Retainer challenges, accepts or refuses is their own choice and part of the role they play in the league. Completed challenges and refusals are attributed player-driven drama that Relationships, the Chronicle and Reputation may weigh under their own rules ([02](02-events.md#player-driven-drama)). A refusal changes no reward or score. The league never labels a refusal as cowardice or hostility by itself: only a Retainer’s own declaration through a league feature can give it that meaning.
+
 ## Roster flexibility
 
 Late arrivals and cancellations justify adjusting pairings.
@@ -68,6 +70,8 @@ After a genuine formal Warmup is complete, the Retainer may offer Mercenary serv
 
 Completed service earns the fixed payment while the assisted Retainer retains applicable ordinary rewards. A Mercenary who lost their formal Warmup may improve the existing best-Warmup result through an eligible victory within the existing scoring cap. A formal victor keeps their original result. If the formal result is corrected, reassess the points against the corrected result. Streak rewards remain independent.
 
+Offering and accepting Mercenary service is attributed player-driven drama in the same way as a challenge ([02](02-events.md#player-driven-drama)). It does not change the service payment or scoring above.
+
 The existing invitation retains the parties, agreed settings, consent and agreement. The Battle binds the formal result evidence, frozen reward terms and actual encounter. Refusal and cancellation are administrative history.
 
 The [Gold Economy design](05-gold-economy.md#winning-streak-eligibility) defines which Battles count toward individual streaks.
@@ -89,7 +93,8 @@ Do not turn roster adjustment into unrestricted opponent rerolling or create rew
 ## Unresolved or deferred
 
 - Verified native handicap qualification and purchase prices.
+- **No design home yet (owner to confirm):** the implementation has Warmups against the AI with Emperor-verified participation, and Bye awards reviewed by an authorized reviewer other than the recipient. Neither is described in this library. Until the owner approves them, the code is a description of current behaviour, not design authority.
 
 ## Sources
 
-GitHub #281 and PR #294; owner-approved Round Table UX discussions; current economy development work order.
+S02 and S04 in [source index](../SOURCE-INDEX.md) (#281, #294); owner-approved Round Table UX discussions; S05 economy work order; owner vision update of 19 December 2026 in [00](00-core-identity.md).

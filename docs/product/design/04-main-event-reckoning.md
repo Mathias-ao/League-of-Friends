@@ -1,6 +1,6 @@
 # 04 — Main Event, Main Battle & The Imperial Verdict
 
-*Design Library · Edition 0.1 · Working draft*
+*Design Library · Edition 1.0 · Current edition, 19 December 2026*
 
 ## Purpose
 The Main Event is the principal competitive occasion and should feel more significant than Warmup in presentation, achievement and economic opportunity.
@@ -22,14 +22,21 @@ Sealed testimony and upload processing progress independently. Reveal automatica
 
 **Phase III — The Grand Reveal:** Illuminate the table; reveal thematic connections from credited eliminators to fallen Retainers. Dim and cross out eliminated shields; crown official winners. Crowns and fallen status may coexist in supported fixed-team FFA. Shields show recognition and associated bounties. Display connections without implying an unverified elimination order. Distinguish disputed or missing attribution from accepted credit.
 
+## The Council after the Main Battle
+Once official Main results stand, authorized official Main Battle participants may each seal one optional honour and one optional grievance in the **Command Post** ([02](02-events.md#player-journey)). The Council is the Event’s main place for a Retainer to give their own meaning to what happened, such as gratitude, rivalry, betrayal or reconciliation. Its eligibility, timing, witnessing and privacy rules are in [15](15-council-chronicle-living-history-integration.md). Silence is neutral.
+
 ## The Imperial Verdict
 Replace player-facing Roundoff across formats. Follow the [Imperial Verdict composition](14-recognition-ceremonial-identity.md#imperial-verdict). Keep the Battle overview compact and open the existing War Audit for evidence. Event Gold belongs beneath Season Points on the standings, with access to the reward breakdown. Available without unnecessarily waiting for secondary calculations; pending information stays provisional. Routine conclusion is automatic once the existing Event authority and settlement checklist clear. Testimony and unresolved streak awards can stay pending independently of that checklist.
 
 ## Boundaries
-Elimination testimony does not determine official winners or Season Points. Elimination testimony is not a social assessment or replacement for the Chronicle; no premature reveal or automatic interpretation as betrayal, Cruelty or Hostility.
+Elimination testimony does not determine official winners, Season Points or Power Rating.
+
+An accepted elimination and its testimony are attributed player-driven drama. Relationships, the Chronicle and Reputation may give them more weight than ordinary play, under their own rules ([02](02-events.md#player-driven-drama)).
+
+The league never interprets an elimination as betrayal, Cruelty or Hostility by itself. That meaning comes only from a Retainer’s own declaration through a league feature, such as a Council grievance, or from the consuming system’s own qualified evidence rules. Testimony is never revealed early and never presented as a recording fact.
 
 ## Evidence and release
 Retain one revision-bound qualified attribution per fallen Retainer for Gold, Military Statistics and later historical interpretation. Keep testimony provenance separate from verified recording facts. Fixed-team and Diplomacy capabilities require their respective authoritative format support. Release activation and hosted verification are separate.
 
 ## Sources
-S04, S05, S06 in [source index](../SOURCE-INDEX.md).
+S04, S05, S06 in [source index](../SOURCE-INDEX.md); the Command Post composition of #393; owner vision update of 19 December 2026 in [00](00-core-identity.md).
