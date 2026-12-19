@@ -40,7 +40,7 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 - **Consolidation remaining:**
   1. Add branch protection requiring the `ci.yml` job checks (owner setting). The path-filtered emulator jobs need an always-reporting gate before they can be required.
   2. Rewrite specs 08–12, 14 and 15 as current editions, and add the missing requirements: Season transition, backups, data deletion, monitoring.
-  3. Firebase cleanup: 3 collection names no code uses, and `.firebaserc`. The unused composite indexes are gone from `firestore.indexes.json`; a hosted project keeps them until an owner-run index deploy removes them.
+  3. Firebase cleanup is done in the repository. Hosted projects keep the old composite indexes until an owner-run index deploy removes them. The `.firebaserc` aliases wait for the owner's decision (see [OPERATIONS](OPERATIONS.md#open-operational-items)).
   4. A batched `replay-tools` cleanup with the next worker release.
   5. Old branches and stale issues.
 

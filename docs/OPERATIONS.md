@@ -55,5 +55,8 @@ Firestore rules are released by the owner, or under the owner's explicit authori
 
 - No documented backup or point-in-time recovery policy yet for staging or production.
 - No production first-administrator bootstrap yet.
-- `.firebaserc` names two pre-EU projects (`league-of-freinds`, `league-of-friends-cc274`). Correct it once production exists.
+- `.firebaserc` names two pre-EU projects. Both aliases are kept until the owner decides:
+  - `default` → `league-of-freinds`: `scripts/start-emulators.ps1` runs without `--project`, so it uses this alias, and local emulator data is stored under that project ID.
+  - `production` → `league-of-friends-cc274`: no repository workflow uses it, but it may be used by hand.
+  - Every CI and release command passes `--project`, and `manual-e2e-preflight` refuses both IDs.
 - Reduce the legacy Editor IAM roles (#262).
