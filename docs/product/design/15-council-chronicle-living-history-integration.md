@@ -70,7 +70,7 @@ Before any ordinary **promotion into or above III** in one direction, inspect th
 - Crossing the sensitive active-state boundary requires a compatible, rare **private Chronicle interpretation from the affected player**, supported by qualified history. A question alone cannot award weakening or strength; no response means no forced conversion. The existing III/IV independent reciprocity still applies.
 - Preserve historic achievements and dated transitions; a current change may reduce active standing but must not falsify past peaks.
 - Directional asymmetry is legitimate: A→B and B→A may differ. Rivalry can coexist with either.
-- Codex must propose the exact deterministic pending-state, re-evaluation, event timing and existing-history migration semantics; **no silent retroactive stage invalidation**, no independent evaluator or forced response.
+- The implementer must propose the exact deterministic pending-state, re-evaluation, event timing and existing-history migration semantics; **no silent retroactive stage invalidation**, no independent evaluator or forced response.
 
 ### 3.4 New candidate path — unilateral experienced Hostility reaching Enmity III
 
@@ -83,7 +83,7 @@ The **4-event anchor** is proposed to test sustained sentiment, **not an owner-a
 
 **Guardrails:** This does not award reciprocal conduct credit; does not affect the other direction; does not allow Bond III+ to coexist as a newly attained active Hostility III+ under the cross-track gate; does not provide direct IV access. Hostility IV—**Blood Feud**, which implies a relationship involving both sides—retains the existing **20 cumulative units** and **5 independent qualifying hostile-conduct Event credits in each direction**. An III stage unlocked unilaterally does **not** fabricate the formerly missing III conduct credits for a later IV application. Strict Treachery exceptional stage jumps, including its qualified V pathway, retain their separate policy and must be reconciled with the cross-track invariant, not silently overridden.
 
-Preserve pending/earned strengthening and historically accurate transition moments when a gate is unmet; genuine source corrections may retract gate anchors or stages. Codex shall document the precise rule and alternatives after 10/20/50 Event calibration, including the case of simultaneous Bond III+ and strict Treachery. No promotion or numerical leakage before acceptance/authorization.
+Preserve pending/earned strengthening and historically accurate transition moments when a gate is unmet; genuine source corrections may retract gate anchors or stages. The implementer shall document the precise rule and alternatives after 10/20/50 Event calibration, including the case of simultaneous Bond III+ and strict Treachery. No promotion or numerical leakage before acceptance/authorization.
 
 ## 4. Council numerical calibration — revised V1 test baseline (NEW; not activated)
 
@@ -197,9 +197,9 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 | **Abandonment** | Named first-person grievance; ordinary +1 author→recipient experienced Hostility | −Bond or Cruelty only when reliable commitment, awareness, opportunity and failure have independent evidence | Subjective declaration may be available independently; objective effect gated |
 | **Olive Branch** | A declaration/acknowledgment is historical speech; **no automatic weakening solely because words were spoken** | Qualified H3 conciliatory action **plus affected author's compatible meaning** for that direction; possible separate Bond | Evidence+Chronicle-sensitive gate |
 
-**Codex delegation:** Design secure source-linked first-person incident identity (including unrecorded claims), appropriate bounded input, truthful narrative projections and defensible evidence-dependent *objective* grievance predicates. Negative controls must reject ordinary warfare as verified Malice, unproved promises as verified betrayal, missing aid as proved Abandonment, and accepted statements as an independently proven recipient character trait. Keep unsupported higher objective paths gated while allowing the simpler properly authorized personal-sentiment route if its safety/eligibility and progression policy pass review.
+**Implementer delegation:** Design secure source-linked first-person incident identity (including unrecorded claims), appropriate bounded input, truthful narrative projections and defensible evidence-dependent *objective* grievance predicates. Negative controls must reject ordinary warfare as verified Malice, unproved promises as verified betrayal, missing aid as proved Abandonment, and accepted statements as an independently proven recipient character trait. Keep unsupported higher objective paths gated while allowing the simpler properly authorized personal-sentiment route if its safety/eligibility and progression policy pass review.
 
-**Owner-reserved acceptance:** The owner will personally conduct **genuine-play testing of evidence-dependent grievance predicates**, especially attribution, prior commitment, material opportunity and qualified source contradictions. Synthetic/system/security tests remain Codex and independent-review responsibilities, but genuine owner acceptance is required before activating those **objective predicates**. This does not imply a detector is necessary to accept a first-person declaration as speech.
+**Owner-reserved acceptance:** The owner will personally conduct **genuine-play testing of evidence-dependent grievance predicates**, especially attribution, prior commitment, material opportunity and qualified source contradictions. Synthetic/system/security tests remain implementer and independent-review responsibilities, but genuine owner acceptance is required before activating those **objective predicates**. This does not imply a detector is necessary to accept a first-person declaration as speech.
 
 ## 8. Source, audit, privacy and correction invariants
 
@@ -272,8 +272,8 @@ Run deterministic longitudinal histories plus genuine source probes. **Synthetic
 | Gratitude-only +0.5 Bond, max 3 lifetime source units per direction | **New calibration candidate for review/testing; not existing source-method policy** |
 | Optional non-scoring recipient right of reply; mirrored in both private Chronicles | **Design refinement proposed by supplied review, incorporated for implementation** |
 | Chronicle source-linked treatment, rare questions and no duplicate grievance interpretation | **Preserve approved rarity and objective-source safeguards; new editorial implementation required** |
-| Objective higher-grade Broken Trust/Malice/Abandonment, enhanced Cruelty and certain Bond weakening | **Evidence-dependent: Codex methods + owner genuine-play acceptance** |
-| Secure authorized public Council disclosure | **Codex design + independent authorization/privacy review required** |
+| Objective higher-grade Broken Trust/Malice/Abandonment, enhanced Cruelty and certain Bond weakening | **Evidence-dependent: implementer methods + owner genuine-play acceptance** |
+| Secure authorized public Council disclosure | **Implementer design + independent authorization/privacy review required** |
 | Deploy, Grand Opening, publication or progression flags | **Not authorized by this specification** |
 
 ### Supersession
