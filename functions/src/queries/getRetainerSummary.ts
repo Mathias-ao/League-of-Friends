@@ -1,5 +1,5 @@
-/** What one Retainer may see of another (design 12 §3.2): the earned identity, and after the Grand
- * Opening the Personality and Reputation summaries. Relationships, Hostility, Chronicle, testimony and
+/** What one Retainer may see of another (design 12 §3.2): the earned identity and the Personality and
+ * Reputation summaries, before and after the Grand Opening (design 00 §4). Relationships, Hostility, Chronicle, testimony and
  * evidence have no path through here. Default off; requires the explicit disclosure approval, which
  * names the exact authorities it publishes, checked before and after the read. */
 import {getStorage} from 'firebase-admin/storage';
@@ -8,9 +8,7 @@ import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {isolatedStagingProject} from '../config/stagingProject.js';
-import {leagueStateDocumentId} from '../domain/collections.js';
 import {DISCLOSURE_APPROVAL_PATH,disclosureApproved} from '../domain/disclosureApproval.js';
-import {grandOpening} from '../domain/grandOpening.js';
 import {projectRetainerStanding} from '../domain/retainerStanding.js';
 import {loadPersonalityAuthority,loadSocialAuthority,namesAuthority,type LoadAuthority} from '../services/disclosureAuthorities.js';
 import {readMyCommonSocialHistory} from './getMyCommonSocialHistory.js';
@@ -37,23 +35,20 @@ export async function readRetainerSummary(input:Input){
   const kind=request.summary as Kind,playerId=request.playerId as string;
 
   const authority=async()=>{
-    const [approvalRow,leagueRow,viewerRow,targetRow,viewerLink,targetLinks]=await Promise.all([
+    const [approvalRow,viewerRow,targetRow,viewerLink,targetLinks]=await Promise.all([
       doc(input.db,DISCLOSURE_APPROVAL_PATH).get(),
-      input.db.collection('leagueState').doc(leagueStateDocumentId).get(),
       input.db.collection('players').doc(input.actor.playerId).get(),
       input.db.collection('players').doc(playerId).get(),
       input.db.collection('authLinks').doc(input.actor.authUid).get(),
       input.db.collection('authLinks').where('playerId','==',playerId).get()]);
-    const approval=approvalRow.data(),reveal=leagueRow.data()?.personalityRevelation;
+    const approval=approvalRow.data();
     if(!disclosureApproved(approval,project)||viewerRow.data()?.membershipStatus!=='ACTIVE'||
       targetRow.data()?.membershipStatus!=='ACTIVE'||viewerLink.data()?.playerId!==input.actor.playerId)throw sealed();
-    // Earned identity is discoverable before the opening; Personality and Reputation are not.
-    if(kind!=='IDENTITY'&&!grandOpening(reveal).open)throw sealed();
     // The approval publishes only the authority it names; a changed policy or calibration closes the read.
     const live=await (kind==='REPUTATION'?input.socialAuthority??loadSocialAuthority:
       input.personalityAuthority??loadPersonalityAuthority)(input.db,input.env);
     if(!namesAuthority(approval,live))throw sealed();
-    return JSON.stringify([approval.decisionRef,live!.names,targetLinks.docs.map((row:any)=>row.id),kind==='IDENTITY'?null:[reveal.revision,reveal.authorizationRef]]);
+    return JSON.stringify([approval.decisionRef,live!.names,targetLinks.docs.map((row:any)=>row.id)]);
   };
 
   const before=await authority();
@@ -67,7 +62,7 @@ export async function readRetainerSummary(input:Input){
     if(kind==='REPUTATION'){
       const view=await (input.history??readMyCommonSocialHistory)(owner);
       if(view.ownerPlayerId!==playerId)throw sealed();
-      result={...base,state:'AVAILABLE',reputation:projectRetainerStanding(view).reputation};
+      result={...base,state:'AVAILABLE',reputation:projectRetainerStanding(view,false).reputation};
     }else{
       const view=await (input.living??readMyLivingHistory)(owner);
       if(view.ownerPlayerId!==playerId)throw sealed();

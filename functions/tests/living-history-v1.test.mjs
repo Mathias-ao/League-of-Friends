@@ -122,7 +122,7 @@ test('a same-clock completion cannot be ordered by neighboring scheduled plan sl
   assert.notEqual(personalitySeries('SETTLER_EXPANSIONIST',ordered,true,config,compare).value,null);
 });
 
-test('profile keeps the closed veil server-side and fences selection and authoritative opening',async()=>{
+test('profile shows Personality before the opening, unchanged by it, and fences selection and policy',async()=>{
   const f=await ready(),input={...f.input,env:{...f.input.env,AOF_LIVING_HISTORY_PERSONALITY:'v1'}};
   await assert.rejects(readMyLivingHistory(input),error=>error.code==='failed-precondition');
   const path='privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1';
@@ -135,7 +135,9 @@ test('profile keeps the closed veil server-side and fences selection and authori
   f.rows.set(state,{warRoom:{status:'OPEN'}});
   f.rows.set(selection,{selectedIdentityId:'ARCHERS_1'});
   const before=await readMyLivingHistory(input);
-  assert.deepEqual(before.personality,{status:'VEILED'});
+  assert.equal(before.personality.status,'REVEALED','Personality is not veiled (design 00 §4)');
+  assert.equal(before.personality.sliders.length,4);
+  assert.ok(before.personality.sliders.every(axis=>axis.value===null),'no Battles, no values');
   assert.equal(before.selectedIdentityId,'RETAINER');
   assert.deepEqual(before.identities.map(row=>row.id),['RETAINER']);
   await assert.rejects(readMyLivingHistory(input,'ARCHERS_1'),error=>error.code==='failed-precondition');
@@ -144,10 +146,10 @@ test('profile keeps the closed veil server-side and fences selection and authori
   f.rows.set(state,{personalityRevelation:{version:'AOF_WAR_ROOM_GRAND_OPENING_V1',status:'AUTHORIZED_OPEN',
     revision:1,authorizationRef:'authorized-grand-opening',openedAt:{toMillis:()=>1000}}});
   const opened=await readMyLivingHistory(input);
-  assert.equal(opened.personality.status,'REVEALED');
-  assert.equal(opened.personality.sliders.length,4);
-  assert.ok(opened.personality.sliders.every(axis=>axis.value===null));
+  assert.deepEqual(opened.personality,before.personality,'the opening changes nothing here');
   f.onDownload(()=>f.rows.delete(state));
+  assert.deepEqual((await readMyLivingHistory(input)).personality,before.personality,'nor does its withdrawal');
+  f.onDownload(()=>f.rows.delete(path));
   await assert.rejects(readMyLivingHistory(input),error=>error.code==='aborted');
 });
 

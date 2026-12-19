@@ -40,9 +40,8 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 - **Owner vision update (19 December, [00](product/design/00-core-identity.md)):**
   - **Veil:** the veil no longer covers Personality and Reputation. Every authenticated Retainer may see their approved profile summaries before and after the Grand Opening. Relationships and the Chronicle stay veiled.
   - **Player-driven drama:** drama that players create through league features may contribute. It carries more weight in Relationships, the Chronicle and Reputation.
-  - **Done:** specs 02–04, and 08–15 with their creative companions, are current editions with both changes.
+  - **Done:** specs 02–04, and 08–15 with their creative companions, are current editions with both changes. The code no longer conceals Personality and Reputation before the Grand Opening: `getRetainerSummary`, `getMyLivingHistory` and `getMyRetainerStanding` serve them from the start, and the own standing carries Relationships only once the opening is authorized. EU staging shows this after its next release.
   - **Not done:**
-    - The code still conceals Personality and Reputation before the Grand Opening. Lifting that is a high-risk revelation change that needs its own PR and review.
     - The extra weight for player-driven drama is approved as a direction in [09 §11.5](product/design/09-reputation.md#115-player-driven-drama), [10 §9.4](product/design/10-relationships.md#94-player-driven-drama) and [11 §7.3](product/design/11-chronicle.md#73-player-driven-drama), but has no values yet. The owner decides how a role is declared and the revised weights.
 - **Consolidation remaining:**
   1. Add branch protection requiring the `ci.yml` job checks (owner setting). The path-filtered emulator jobs need an always-reporting gate before they can be required.

@@ -16,7 +16,7 @@ const seen=(id:string)=>{try{return localStorage.getItem(seenKey(id))==='1';}cat
 const trophyNames=['Fast Castle','Wonder'] as const;
 const threadTracks=['RIVALRY','BOND'] as const;
 
-type Relationship=RetainerStanding['relationships'][number];
+type Relationship=NonNullable<RetainerStanding['relationships']>[number];
 
 /** Optional composition used only by the isolated design review. */
 export interface WarRoomFrontPage {
@@ -137,7 +137,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
   const others=snapshot.players.filter(player=>player!==emperor)
     .sort((a,b)=>nameOf(a).localeCompare(nameOf(b))||a.playerId.localeCompare(b.playerId));
   const selected=snapshot.players.find(player=>player.playerId===selectedId);
-  const rows=standing.value?.relationships.filter(row=>row.otherPlayerId===selectedId)??[];
+  const rows=standing.value?.relationships?.filter(row=>row.otherPlayerId===selectedId)??[];
   const connections=rows.filter(row=>row.state==='ESTABLISHED'&&(!frontPage||threads.has(row.track)));
   const close=()=>{setCeremony(false);try{localStorage.setItem(seenKey(viewerId),'1');}catch{/* revisitable anyway */}};
   const dismiss=()=>{setSelectedId(null);selectedButton.current?.focus();};

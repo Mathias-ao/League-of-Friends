@@ -47,7 +47,7 @@ export function mayReadRetainerSummary(snapshot:LeagueSnapshot,repository:League
 export function disclosedPairs(standing:RetainerStanding|null,viewerId:string,roster:ReadonlySet<string>):VisiblePair[]{
   if(standing?.version!=='AOF_RETAINER_STANDING_V1'||standing.ownerPlayerId!==viewerId||!roster.has(viewerId))return [];
   const pairs=new Map<string,VisiblePair>();
-  for(const row of standing.relationships){
+  for(const row of standing.relationships??[]){
     if(row.otherPlayerId===viewerId||!roster.has(row.otherPlayerId)||row.state!=='ESTABLISHED'||
       !Number.isInteger(row.stage)||row.stage===null||row.stage<1||row.stage>5||
       (row.track!=='BOND'&&row.track!=='RIVALRY')||(row.direction!=='OUTGOING'&&row.direction!=='INCOMING'))continue;

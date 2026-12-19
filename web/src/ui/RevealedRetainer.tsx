@@ -44,8 +44,9 @@ export const standingText=(standing:Standing,names:string[])=>
   standing.state==='ESTABLISHED'?names[standing.stage!]:standing.state==='UNESTABLISHED'?names[0]
     :standing.state==='PENDING'?'Developing':'Unavailable';
 
-/** The revealed Retainer (design 12a §3): Personality about 40%, Reputation about 60%, then the
- * relationships this Retainer is one half of. The server decides what exists; nothing is derived here. */
+/** The Retainer's own composition (design 12a §3): Personality about 40%, Reputation about 60%, shown
+ * from the start; then, once the Grand Opening has revealed them, the relationships this Retainer is one
+ * half of. The server decides what exists and what is veiled; nothing is derived here. */
 export type StandingRead=ReturnType<typeof useOwnerRead<RetainerStanding>>;
 export function RevealedRetainer({repository,ownerId,players,part,shared}:{repository:LeagueRepository;ownerId:string;players:PlayerRecord[];
   /** A standing already being read by the surrounding room; the derivation is heavy. */
@@ -57,9 +58,10 @@ export function RevealedRetainer({repository,ownerId,players,part,shared}:{repos
   const standing=shared??mine;
   const sliders=personality.value?.personality.status==='REVEALED'?personality.value.personality.sliders:null;
   const nameOf=(id:string)=>{const found=players.find(player=>player.playerId===id);return found?new Player(found).name:'A Retainer';};
-  const pairs=[...new Set(standing.value?.relationships.map(row=>row.otherPlayerId))]
+  const relationships=standing.value?.relationships??null;
+  const pairs=[...new Set(relationships?.map(row=>row.otherPlayerId))]
     .sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
-  return <section className="revealed-retainer" aria-label="Revealed Retainer">
+  return <section className="revealed-retainer" aria-label="Retainer composition">
     {part!=='company'&&<><section className="revealed-personality" aria-label="Personality"><h3>Personality</h3>
       {!personality.value?<Unread {...personality} label="Personality"/>:!sliders?<p className="revealed-note">Unavailable.</p>:
         sliders.map(slider=>{
@@ -86,11 +88,12 @@ export function RevealedRetainer({repository,ownerId,players,part,shared}:{repos
         })}</div>}
     </section></>}
     {part==='company'&&!standing.value&&<section><Unread {...standing} label="Relationships"/></section>}
-    {part!=='nature'&&standing.value&&<section className="revealed-relationships" aria-label="Relationships"><h3>The company you keep</h3>
+    {part==='company'&&standing.value&&!relationships&&<section><p role="status" className="revealed-note">Not yet revealed.</p></section>}
+    {part!=='nature'&&standing.value&&relationships&&<section className="revealed-relationships" aria-label="Relationships"><h3>The company you keep</h3>
       {!standing.value.complete&&<p role="status" className="revealed-note">Some records are not yet readable.</p>}
       {!pairs.length?<p className="revealed-note">{standing.value.complete?'No rivalry or bond is yet established.':'Developing.'}</p>:
         <ul>{pairs.map(other=><li key={other}><strong>{nameOf(other)}</strong>
-          <dl>{standing.value!.relationships.filter(row=>row.otherPlayerId===other).map(row=><div key={row.track+row.direction}>
+          <dl>{relationships.filter(row=>row.otherPlayerId===other).map(row=><div key={row.track+row.direction}>
             <dt>{trackTitle[row.track]} · {row.direction==='OUTGOING'?'yours toward '+nameOf(other):nameOf(other)+'’s toward you'}</dt>
             <dd>{standingText(row,relationshipStages[row.track])}</dd></div>)}</dl></li>)}</ul>}
     </section>}

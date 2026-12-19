@@ -13,5 +13,5 @@ export type RetainerSummary={version:string;playerId:string;summary:SummaryKind}
   |{state:'AVAILABLE';identity:{id:string;name:string}}
   |{state:'AVAILABLE';sliders:Array<{axis:string;labels:string[];status:string;value:number|null;maturity:string;variable:boolean}>}
   |{state:'AVAILABLE';reputation:Array<Standing&{track:string}>});
-/** Personality and Reputation exist only after the opening; Identity is discoverable earlier. */
-export const summaryKinds=(opened:boolean):SummaryKind[]=>opened?['IDENTITY','PERSONALITY','REPUTATION']:['IDENTITY'];
+/** Identity, Personality and Reputation are open to every Retainer before and after the opening (design 00 §4). */
+export const summaryKinds:readonly SummaryKind[]=['IDENTITY','PERSONALITY','REPUTATION'];

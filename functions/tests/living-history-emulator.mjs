@@ -43,22 +43,24 @@ const stored=(await db.doc(path).get()).data();
 assert.deepEqual(stored.configuration,JSON.parse(JSON.stringify(balance)));
 const runtime=await loadLivingHistoryRuntime({db,env});
 assert.deepEqual(runtime.config,balance);
-assert.equal(runtime.revealed,false);
+assert.equal('revealed' in runtime,false,'the runtime carries no veil of its own');
 // The thresholds read back from Firestore still decide the approved economy marks.
 for(const [args,expected] of [[[50,null,6,.45],1],[[48,2,5,.7],1],[[38,0,6,.7],.5],[[34,null,9,.7],0]])
   assert.equal(economyMark(...args,runtime.config).value,expected,String(args));
 assert.equal(economyMark(48,null,6,.7,runtime.config).status,'PENDING');
 
-// Authorized consumption before the opening: owner-only, veiled, nothing unearned.
-const veiled=await readMyLivingHistory(input);
-assert.equal(veiled.ownerPlayerId,'p1');
-assert.deepEqual(veiled.personality,{status:'VEILED'});
-assert.deepEqual(veiled.identities.map(row=>row.id),['RETAINER']);
+// Authorized consumption before the opening: owner-only, Personality shown (design 00 §4), nothing unearned.
+const before=await readMyLivingHistory(input);
+assert.equal(before.ownerPlayerId,'p1');
+assert.equal(before.personality.status,'REVEALED');
+assert.equal(before.personality.sliders.length,4);
+assert.ok(before.personality.sliders.every(axis=>axis.value===null),'no Battles, no values');
+assert.deepEqual(before.identities.map(row=>row.id),['RETAINER']);
 await assert.rejects(readMyLivingHistory(input,'ARCHERS_1'),unavailable);
 await readMyLivingHistory(input,'RETAINER');
-// A legacy War Room field does not lift the veil.
+// League state neither opens nor closes it.
 await db.doc('leagueState/singleton').set({warRoom:{status:'OPEN'}});
-assert.deepEqual((await readMyLivingHistory(input)).personality,{status:'VEILED'});
+assert.deepEqual((await readMyLivingHistory(input)).personality,before.personality);
 
 // Invalid records fail closed.
 for(const [label,record] of Object.entries({
@@ -96,7 +98,6 @@ await assert.rejects(loadLivingHistoryRuntime({db,env:hosted}),unavailable,'stal
 await db.doc(EU_TEST_D2.runtimePath).set(d2Runtime);
 const authorized=await loadLivingHistoryRuntime({db,env:hosted});
 assert.deepEqual(authorized.config,balance);
-assert.equal(authorized.revealed,false);
 assert.ok(authorized.pinned);
 await assert.rejects(loadLivingHistoryRuntime({db,env:{...hosted,AOF_LIVING_HISTORY_PERSONALITY:undefined}}),
   unavailable,'setting off');

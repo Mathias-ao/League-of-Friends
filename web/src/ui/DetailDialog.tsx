@@ -6,7 +6,6 @@ import {EventDetails,verdictIsSealed} from './EventDetails';
 import {DetailLoadState} from './DetailSection';
 import {accessCurrent,detailRevision,summaryPlayer,type DetailRequests,type DetailSelection,type EventTab} from './detailNavigation';
 import {mayReadImperialRoom,mayReadRetainerSummary} from '../domain/warRoomPresentation';
-import {grandOpened} from '../domain/retainerStanding';
 import {RetainerSummaryPanel} from './RetainerSummaryPanel';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import {RelationshipSlide} from './WarRoomRelationships';
@@ -139,14 +138,12 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
     return <PlayerChronicleBook repository={repository} snapshot={snapshot} sourceProfile={loaded.data}
       authUid={uid} initialPagePlayerId={loaded.data.player.playerId} onClose={props.onClose}/>;
   const summaryOwner=snapshot.viewer?.playerId, summarySeason=snapshot.season?.seasonId;
-  const summaryOpened=grandOpened(snapshot,import.meta.env);
   const canReadSummary=()=>{const access=summaryAccess.current;return access.repository===repository&&access.uid===uid&&
     access.snapshot.viewer?.playerId===summaryOwner&&access.snapshot.season?.seasonId===summarySeason&&
-    grandOpened(access.snapshot,import.meta.env)===summaryOpened&&
     mayReadRetainerSummary(access.snapshot,repository,uid,selection.id,import.meta.env);};
   const retainerSummary=!hidden&&selection.type==='player'&&repository.retainerSummary&&canReadSummary()?
-    <RetainerSummaryPanel opened={summaryOpened} playerId={selection.id}
-      key={JSON.stringify([uid,summaryOwner,summarySeason,selection.id,summaryOpened])}
+    <RetainerSummaryPanel playerId={selection.id}
+      key={JSON.stringify([uid,summaryOwner,summarySeason,selection.id])}
       repository={{retainerSummary:async(id,kind)=>{
         if(id!==selection.id||!canReadSummary())throw Error('Access changed.');
         const value=await repository.retainerSummary!(id,kind);
