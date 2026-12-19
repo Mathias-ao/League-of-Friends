@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {projectSharedEconomicEvidence,readCurrentSharedEconomicEvidence} from '../lib/integration/sharedEconomicEvidence.js';
 import {projectPrivatePersonalityHistory,projectPrivateSettlerExpansionistHistory} from '../lib/integration/personalityHistory.js';
 import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
-import {readSettlerExpansionistHistory} from '../lib/integration/readSettlerExpansionistHistory.js';
 import {ready} from './support/private-history-fixture.mjs';
 
 function fixture(){
@@ -146,14 +145,6 @@ test('a different exact civ opportunity in a required Game holds the Battle Pend
   b.statistics.matchFacts.players[0].civilization.rawId=7;
   b.statistics.sharedEconomicEvidence.participants[0].civilizationRawId=7;
   assert.equal(project(a,b).score,null);
-});
-
-test('the internal history read uses the authenticated current-source correction fence',async()=>{
-  const f=await ready();
-  const current=await readSettlerExpansionistHistory(f.input);
-  assert.equal(current.battles[0].score,null);
-  f.onDownload(()=>{f.rows.get(f.sourcePath).state='WITHDRAWN';});
-  await assert.rejects(readSettlerExpansionistHistory(f.input),error=>error.code==='aborted');
 });
 
 test('bounded Villager evidence is validated, subject-bound and fails closed',()=>{

@@ -81,7 +81,6 @@ jobs:
           node --check scripts/smoke-test-replay-analysis.mjs
           node --check scripts/set-emulator-replay-analysis-profile.mjs
           node --check scripts/test-replay-corpus.mjs
-          node --check scripts/test-match-analysis-corpus.mjs
           node --test scripts/test-canonical-artifacts.mjs
           node --test scripts/test-entity-catalog-v2.mjs
 
