@@ -30,16 +30,23 @@ def original_prefix(filename, through_ms):
     slots = {p["replaySlot"] for p in players}
     actions, objects = [], []
     projector = CompactProjector(slots)
-    original_frames = parser.frames
+    original_frames = parser.native_frames
+    cutoff = None
 
     def prefix(handle, end):
+        nonlocal cutoff
         elapsed = 0
         for frame in original_frames(handle, end):
             yield frame
             if frame[0] == "SYNC":
                 elapsed += frame[1][0]
                 if elapsed > through_ms:
+                    cutoff = elapsed
                     break
+        else:
+            # One retained control ends exactly at its requested boundary.
+            if elapsed == through_ms:
+                cutoff = elapsed
 
     class Actions:
         def write(self, row):
@@ -58,10 +65,12 @@ def original_prefix(filename, through_ms):
         def close(self):
             return {}
 
-    with patch.object(parser, "frames", prefix):
+    with patch.object(parser, "native_frames", prefix):
         parser.parse_body(source, players, [], Actions(), [], body_offset=offset,
                           retain_raw=False, collect_summary=False)
     body = projector.finish()
+    if cutoff is None or body["durationMs"] != cutoff:
+        raise AssertionError("Expected extraction to stop at the first sync past the cutoff")
     with patch.object(parser, "JsonlGzipWriter", InitialObjects):
         parser.write_initial_state_stores(header, Path("."))
     digest = parser.file_sha256(source)

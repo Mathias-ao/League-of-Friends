@@ -11,7 +11,7 @@ Both upload routes admit only DE save 68.9, build 188329. For another identified
 
 For supported uploads the Functions then publish READY atomically under official result authority. Contract: [Recorded Events V1](../docs/architecture/recorded-events-v1-contract.md).
 
-**Processor revision.** `native_worker_transport.native_processor_revision()` hashes every `*.py` and `*.json` file in this folder, plus `schemas/`, `entity-catalog/` and the pinned `processor-data/townbell-capability-matrix.csv`. It also includes the decoder. Offline scripts in `helpers/` are outside the fingerprint and must never be imported by worker code that each release pins. Treat every change under `replay-tools/` as high-risk ([AGENTS](../AGENTS.md#risk-classes)).
+**Processor revision.** `native_worker_transport.native_processor_revision()` hashes every `*.py` and `*.json` file in this folder, plus `schemas/`, `entity-catalog/` and the pinned `processor-data/townbell-capability-matrix.csv`. It also includes the decoder. Offline scripts in `helpers/` are outside the fingerprint and must never be imported by worker code. Each release pins this revision. Treat every change under `replay-tools/` as high-risk ([AGENTS](../AGENTS.md#risk-classes)).
 
 ```bash
 python replay-tools/recorded_events_stream.py --replay replay.aoe2record --out output/events.jsonl.gz
