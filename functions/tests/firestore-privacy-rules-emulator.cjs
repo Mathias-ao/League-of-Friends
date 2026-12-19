@@ -38,6 +38,10 @@ const MATRIX={
   'runtimePolicies/chroniclePrivateSkillV1':[],
   'privatePilotApprovals/p1':[],
   'seasons/s1':[],
+  // Retired collection names (no code reads or writes them): the catch-all still denies clients.
+  'stories/st1':[],
+  'titleDefinitions/t1':[],
+  'scoringProfiles/sp1':[],
   // Preserved: live draft for its participants; pre-existing administrator Event reads.
   'matches/m1/civilizationDrafts/g1':['author','recipient'],
   'events/e1':['admin'],
