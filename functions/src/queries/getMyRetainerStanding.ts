@@ -1,5 +1,6 @@
-/** The Retainer surface over the owner-private historical read. The Grand Opening authority is checked
- * before any history is touched and again before anything is returned. Default off; owner only. */
+/** The Retainer surface over the owner-private historical read. Reputation is open from the start; the
+ * Relationships carry only once the Grand Opening authority is open, checked before any history is touched
+ * and again before anything is returned. Default off; owner only. */
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
@@ -23,13 +24,13 @@ export async function readMyRetainerStanding(input:Input){
     throw new HttpsError('invalid-argument','Retainer standing takes no player or policy arguments.');
   const opening=async()=>{
     const reveal=(await input.db.doc('leagueState/'+leagueStateDocumentId).get()).data()?.personalityRevelation;
-    if(!grandOpening(reveal).open)throw sealed();
-    return JSON.stringify([reveal.revision,reveal.authorizationRef]);
+    return grandOpening(reveal).open?JSON.stringify([reveal.revision,reveal.authorizationRef]):null;
   };
   const before=await opening();
   const view=await (input.history??readMyCommonSocialHistory)(input);
+  // An opening or reopening during the read changes what may leave: ask again rather than guess.
   if(view.ownerPlayerId!==input.actor.playerId||await opening()!==before)throw sealed();
-  return projectRetainerStanding(view);
+  return projectRetainerStanding(view,before!==null);
 }
 
 export const getMyRetainerStanding=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},async request=>{

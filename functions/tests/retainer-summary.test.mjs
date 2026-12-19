@@ -37,10 +37,22 @@ test('after the opening another member receives summaries only, never the pair o
   assert.deepEqual(Object.keys((await read('PERSONALITY')).sliders[0]),['axis','labels','status','value','maturity','variable']);
 });
 
-test('before the opening only the earned identity is readable',async()=>{
-  world({});
-  assert.equal((await read('IDENTITY')).state,'AVAILABLE');
-  for(const kind of ['PERSONALITY','REPUTATION'])await assert.rejects(read(kind,{history:assert.fail,living:assert.fail}),closed);
+test('before the opening the same three summaries are readable, and still never the pair (design 00 §4)',async()=>{
+  for(const league of [{},{warRoom:{status:'OPEN'}}]){
+    world(league);
+    const reputation=await read('REPUTATION');
+    assert.deepEqual(reputation.reputation.map(row=>[row.track,row.state,row.stage]),
+      [['GALLANTRY','ESTABLISHED',2],['CRUELTY','UNESTABLISHED',null],['CHIVALRY','UNESTABLISHED',null]]);
+    assert.doesNotMatch(JSON.stringify(reputation),/RIVALRY|HOSTILITY|bank|relationships/);
+    assert.deepEqual((await read('IDENTITY')).identity,{id:'EAGLE_1',name:'Eagle'});
+    const personality=await read('PERSONALITY');
+    assert.deepEqual(Object.keys(personality.sliders[0]),['axis','labels','status','value','maturity','variable']);
+    assert.doesNotMatch(JSON.stringify(personality),/comparableBattles|tendency|secret/);
+  }
+  // An opening during the read neither closes nor widens it.
+  const store=world({});
+  const during=await read('REPUTATION',{history:async()=>{store.set('leagueState/singleton',opened);return history();}});
+  assert.doesNotMatch(JSON.stringify(during),/RIVALRY|relationships/);
 });
 
 test('flag, approval, named authority and membership each close the read, including during it',async()=>{

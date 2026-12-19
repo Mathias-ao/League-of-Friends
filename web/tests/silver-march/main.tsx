@@ -132,7 +132,7 @@ async function build(visible:Visible,roster:Roster,showOccupied:boolean){
     for(const extra of extras)rows.unshift({track:extra.track,direction:extra.direction,
       otherPlayerId:extra.otherPlayerId,progression:'PRIVATE_PREVIEW',stage:extra.stage} as never);
     return projectRetainerStanding({ownerPlayerId:visible.playerId,rows,
-      coverage:{complete:visible.view?.coverage.complete??true} as never});
+      coverage:{complete:visible.view?.coverage.complete??true} as never},true);
   };
   const repository=Object.assign(base,{
     load:async()=>structuredClone(mine),

@@ -361,12 +361,12 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
   const identity=playerIdentity({player:profilePlayer},preview,
     ownerRead?.owner===ownerId&&viewerId===ownerId?ownerRead.data:null,readStatus);
   const living=!preview&&viewerId===ownerId&&livingHistoryEnabled(import.meta.env);
-  // Before the Grand Opening the profile carries nothing of Personality, Reputation or Relationships (design 12a §2).
-  // The one exception is the explicitly flagged owner-only pilot read used for private verification.
+  // The explicitly flagged owner-only pilot read used for private verification, where the composition is off.
   const privatePilot=!preview&&viewerId===ownerId&&snapshot.membership==='ACTIVE'&&
     props.repository.canReadMyPersonalityHistory?.()===true&&!!props.repository.currentAuthUid?.();
-  // After the Grand Opening the owner's own profile carries the revealed composition.
-  const revealed=living&&snapshot.revelation?.open===true&&retainerRevelationEnabled(import.meta.env);
+  // The owner's own profile carries Personality and Reputation from the start; Relationships join it only
+  // when the server has opened them at the Grand Opening (design 00 §4).
+  const revealed=living&&retainerRevelationEnabled(import.meta.env);
   const seasonStats=data?.activeSeason?.competition??null;
   const winRate=seasonStats&&seasonStats.matchesPlayed>0?Math.round(seasonStats.matchesWon/seasonStats.matchesPlayed*100)+'%':'—';
   const sharedWithViewer=!!viewerId&&viewerId!==profilePlayer.playerId;

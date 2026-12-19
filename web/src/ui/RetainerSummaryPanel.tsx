@@ -30,9 +30,9 @@ function One({repository,playerId,kind}:{repository:SummaryReader;playerId:strin
 }
 
 /** What one Retainer may see of another. Each summary reads on its own, so a sealed or slow one never hides
- * the rest; before the opening only the earned identity is asked for. */
-export function RetainerSummaryPanel({repository,playerId,opened}:{repository:SummaryReader;playerId:string;opened:boolean}){
-  return <div className={opened?'retainer-summary revealed-retainer':'retainer-summary'} aria-label="Retainer summary">
-    {summaryKinds(opened).map(kind=><One key={playerId+kind} repository={repository} playerId={playerId} kind={kind}/>)}
+ * the rest. */
+export function RetainerSummaryPanel({repository,playerId}:{repository:SummaryReader;playerId:string}){
+  return <div className="retainer-summary revealed-retainer" aria-label="Retainer summary">
+    {summaryKinds.map(kind=><One key={playerId+kind} repository={repository} playerId={playerId} kind={kind}/>)}
   </div>;
 }

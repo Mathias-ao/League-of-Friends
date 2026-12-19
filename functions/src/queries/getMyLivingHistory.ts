@@ -4,8 +4,6 @@ import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {isolatedStagingProject} from '../config/stagingProject.js';
-import {leagueStateDocumentId} from '../domain/collections.js';
-import {grandOpening} from '../domain/grandOpening.js';
 import type {LivingHistoryPlayer} from '../domain/livingHistoryPlayer.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {validateLivingHistoryConfig} from '../engines/personalityV1/livingHistoryConfig.js';
@@ -17,7 +15,6 @@ import {currentProgressionEvidence} from '../integration/automaticProgressionAut
 
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
 const policyPath='privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1';
-const revelationPath='leagueState/'+leagueStateDocumentId;
 const unavailable=()=>new HttpsError('failed-precondition','Living History is unavailable.');
 const changed=()=>new HttpsError('aborted','Living History changed during this request. Refresh your profile.');
 const ref=(value:unknown):value is string=>typeof value==='string'&&value.length<=500&&
@@ -25,28 +22,23 @@ const ref=(value:unknown):value is string=>typeof value==='string'&&value.length
 const revision=(value:unknown)=>typeof value==='number'&&Number.isSafeInteger(value)&&value>0;
 const neutral={id:'RETAINER',name:'Retainer',affinityBand:null};
 
-/** Separate versioned authorization and global opening. A season's old
- * War Room field, a frontend flag, or a request payload cannot lift the veil. */
+/** Separate versioned authorization. A frontend flag or a request payload cannot open it. Personality is
+ * not veiled by the Grand Opening (design 00 §4); the opening reveals only Relationships and the Chronicle. */
 export async function loadLivingHistoryRuntime({db,env}:Pick<Input,'db'|'env'>){
   if(env.AOF_LIVING_HISTORY_PERSONALITY!=='v1'||!isolatedStagingProject(env))throw unavailable();
   const project=env.GCLOUD_PROJECT||env.GOOGLE_CLOUD_PROJECT;
   if(!project||[env.GCLOUD_PROJECT,env.GOOGLE_CLOUD_PROJECT].some(value=>value&&value!==project))throw unavailable();
-  const policyRef=db.doc(policyPath),openingRef=db.doc(revelationPath);
-  const [authority,opening]=await Promise.all([policyRef.get(),openingRef.get()]);
-  const data=authority.data();
+  const policyRef=db.doc(policyPath);
+  const data=(await policyRef.get()).data();
   if(data?.version!=='AOF_LIVING_HISTORY_RUNTIME_V1'||data.project!==project||
     data.status!=='APPROVED'||!ref(data.authorizationRef)||!revision(data.revision))throw unavailable();
   let config;
   try{config=validateLivingHistoryConfig(data.configuration);}catch{throw unavailable();}
   if(bindingDigest(config)!==data.configurationDigest)throw unavailable();
-  const reveal=opening.data()?.personalityRevelation;
-  const revealed=grandOpening(reveal).open;
   const pinned=await loadPracticalPersonalityRuntime(db,env);
-  const token=bindingDigest([data,reveal??null,reveal?.openedAt?.toMillis?.()??null]);
-  return {config,revealed,pinned,revalidate:async(tx:any)=>{
-    const [current,league]=await Promise.all([tx.get(policyRef),tx.get(openingRef)]);
-    const currentReveal=league.data()?.personalityRevelation;
-    if(bindingDigest([current.data(),currentReveal??null,currentReveal?.openedAt?.toMillis?.()??null])!==token)throw changed();
+  const token=bindingDigest([data]);
+  return {config,pinned,revalidate:async(tx:any)=>{
+    if(bindingDigest([(await tx.get(policyRef)).data()??null])!==token)throw changed();
     await pinned?.revalidate(tx);
   }};
 }
@@ -63,7 +55,7 @@ export function automaticSourceProof(pinned:unknown,
 }
 
 /** Owner-scoped current projection, with selection admitted in the same fence
- * as membership, required Games, artifact revisions, configuration and veil. */
+ * as membership, required Games, artifact revisions and configuration. */
 export async function readMyLivingHistory(input:Input,selectId?:string):Promise<LivingHistoryPlayer>{
   const runtime=await loadLivingHistoryRuntime(input);
   const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true,includeLegacyEnrichment:false});
@@ -100,8 +92,7 @@ export async function readMyLivingHistory(input:Input,selectId?:string):Promise<
   });
   return {version:'AOF_LIVING_HISTORY_PLAYER_V1' as const,ownerPlayerId:owner,
     selectedIdentityId:selected,identities,
-    personality:runtime.revealed?{status:'REVEALED' as const,sliders:projection.sliders}:
-      {status:'VEILED' as const}};
+    personality:{status:'REVEALED' as const,sliders:projection.sliders}};
 }
 
 function requestContext(actor:Input['actor']):Input{

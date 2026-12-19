@@ -7,12 +7,11 @@ import type {LeagueRepository} from '../src/domain/league';
 import {retainerSummaryEnabled,summaryKinds} from '../src/domain/retainerSummary';
 import {RetainerSummaryPanel} from '../src/ui/RetainerSummaryPanel';
 
-test('default off; before the opening only the earned identity is asked for',()=>{
+test('default off; once on, all three summaries are asked for, before and after the opening',()=>{
   const env={VITE_USE_EMULATORS:'true',VITE_FIREBASE_PROJECT_ID:'demo-test'};
   assert.equal(retainerSummaryEnabled(env),false);
   assert.equal(retainerSummaryEnabled({...env,VITE_AOF_RETAINER_DISCLOSURE:'v1'}),true);
-  assert.deepEqual(summaryKinds(false),['IDENTITY']);
-  assert.deepEqual(summaryKinds(true),['IDENTITY','PERSONALITY','REPUTATION']);
+  assert.deepEqual(summaryKinds,['IDENTITY','PERSONALITY','REPUTATION']);
 });
 
 test('each summary reads alone: a sealed one stays local, pending reads Developing, nothing else is shown',async()=>{
@@ -28,7 +27,7 @@ test('each summary reads alone: a sealed one stays local, pending reads Developi
     return {version:'v',playerId,summary:kind,state:'AVAILABLE',identity:{id:'i',name:'The Steadfast'}};
   }} as unknown as LeagueRepository;
   const root=createRoot(dom.window.document.getElementById('app')!);
-  await act(async()=>root.render(React.createElement(RetainerSummaryPanel,{repository,playerId:'p',opened:true})));
+  await act(async()=>root.render(React.createElement(RetainerSummaryPanel,{repository,playerId:'p'})));
   const text=dom.window.document.body.textContent!;
   assert.match(text,/The Steadfast/);
   assert.match(text,/Not open to you yet\. Retry/);
@@ -38,7 +37,8 @@ test('each summary reads alone: a sealed one stays local, pending reads Developi
   const retry=dom.window.document.querySelector<HTMLButtonElement>('[role=alert] button')!;
   await act(async()=>retry.click());
   assert.match(dom.window.document.body.textContent!,/Summary unavailable\. Retry/);
-  await act(async()=>root.render(React.createElement(RetainerSummaryPanel,{repository,playerId:'q',opened:false})));
-  assert.deepEqual(asked.filter(a=>a.startsWith('q:')),['q:IDENTITY'],'nothing sealed is requested before the opening');
+  await act(async()=>root.render(React.createElement(RetainerSummaryPanel,{repository,playerId:'q'})));
+  assert.deepEqual(asked.filter(a=>a.startsWith('q:')).sort(),['q:IDENTITY','q:PERSONALITY','q:REPUTATION']);
+  assert.doesNotMatch(dom.window.document.body.textContent!,/Rivalry|Bond|Chronicle/);
   await act(async()=>root.unmount());dom.window.close();
 });
