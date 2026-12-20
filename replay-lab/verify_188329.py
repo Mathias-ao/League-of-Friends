@@ -5,7 +5,8 @@ python replay-lab/verify_188329.py DUEL.aoe2record TEAM.aoe2record [UNLOCKED.aoe
 Uses canonical framing only for operation boundaries. Read the fields under
 test directly from source bytes and compare the entire ordered observations
 with the independently verified Recorded Events projection. Never infer
-completion or effective alliances. Exit nonzero if any family lacks evidence.
+completion or effective alliances. An unpinned third source is diagnostic only.
+Only DE_QUEUE (129) has positive queue evidence. Other variants fail closed.
 """
 from collections import Counter
 import gzip
@@ -39,6 +40,8 @@ def commands(source, offset):
                 raise ValueError("Incomplete source operation")
             if kind == "SYNC":
                 elapsed += struct.unpack_from("<I", raw, 4)[0]
+            if kind == "ACTION" and raw[8] in (100, 112, 119):
+                raise ValueError(f"Unqualified production variant {raw[8]} at operation {ordinal}")
             if kind != "ACTION" or raw[8] not in (101, 102, 103, 129):
                 continue
             code, actor, length = struct.unpack_from("<Bbh", raw, 8)
@@ -55,7 +58,9 @@ def commands(source, offset):
                 x, y, building = struct.unpack_from("<ffI", raw, 16)
                 result["buildEvents"].append((*common, building, x, y))
             elif struct.unpack_from("<h", raw, 12)[0] == 0:
-                target, mode = struct.unpack_from("<h4xb", raw, 18)
+                embedded, target, floating, mode = struct.unpack_from("<hhfb", raw, 16)
+                if embedded != actor or floating != mode:
+                    raise ValueError("Conflicting encoded diplomacy fields")
                 result["diplomacyEvents"].append((*common, target, mode))
     return result
 
@@ -104,8 +109,14 @@ def verify(source, expected, players):
     if expected == TEAM and (header["de"]["lock_teams"] is not True
                              or Counter(p["teamId"] for p in participants) != {2: 3, 3: 3}):
         raise ValueError("Expected two fixed teams of three")
+    if expected is None and (header["de"]["lock_teams"] is not False or len(participants) < 3):
+        raise ValueError("Expected an unlocked multiplayer diplomacy witness with at least three players")
+    slots = {p["replaySlot"] for p in participants}
     del header
     expected_rows = commands(source, offset)
+    for _, actor, _, target, _ in expected_rows["diplomacyEvents"]:
+        if actor not in slots or target not in slots or actor == target:
+            raise ValueError("Expected directed commands between participants")
     with tempfile.TemporaryDirectory() as tmp:
         package = Path(tmp) / "package"
         manifest = prepare_native_upload(source, package, fast_action_windows=True)
@@ -127,7 +138,8 @@ def verify(source, expected, players):
         if expected and tuple(counts.values()) != {
                 DUEL: (326, 47, 197, 0), TEAM: (1769, 250, 863, 0)}[expected]:
             raise ValueError("Pinned command counts changed")
-        print(json.dumps({"players": len(participants), "verified": counts}), flush=True)
+        print(json.dumps({"sha256": digest, "players": len(participants),
+                          "verified": counts}), flush=True)
         return counts
 
 
@@ -144,3 +156,4 @@ if __name__ == "__main__":
     missing = [key for key in FAMILIES if not total[key]]
     if missing:
         raise SystemExit("Pending genuine evidence for " + ", ".join(missing))
+    raise SystemExit("Diagnostic only. Review and pin the diplomacy witness and counts before qualification.")
