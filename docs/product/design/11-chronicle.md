@@ -217,7 +217,7 @@ Reckoning remains the authority for official FFA elimination testimony, result, 
 
 ### 7.3 Player-driven drama
 
-**Owner direction (19 December 2026):** player-chosen roles and declared conflicts made through league features should become more prominent entries and narration. The features are challenges, Mercenary service, FFA eliminations, Council speech, Chronicle judgments and War Room challenges.
+**Owner direction (19 December 2026):** the roles players play and the conflicts they declare through league features should become more prominent entries and narration. A role is the player's own choice: the league never asks for, records or tracks one, and never labels a player with it. It recognises a role only through the deeds and drama the player creates in league features (owner, 20 December 2026). The features are challenges, Mercenary service, FFA eliminations, Council speech, Chronicle judgments and War Room challenges.
 
 The Chronicle still narrates only what was genuinely played or declared, with the declaration attributed to its author. It never presents a declaration as an established fact, and it never invents motives. Its rare invitation limits are unchanged.
 
