@@ -2,6 +2,30 @@
 
 Where each feature lives in the code and tests on `main`. Product authority is the [Design Library](README.md); live state is in [Status](../STATUS.md). A listed path shows where the code is, not that a mechanic is approved or switched on.
 
+## Target architecture (owner-approved 20 December 2026)
+
+New work moves the code towards four layers. Information flows one way, and each layer has one writer and one rebuild rule.
+
+| Layer | Holds | Written by | Rebuilt when |
+|---|---|---|---|
+| 1. Originals | Each uploaded recording, compressed losslessly so the exact upload can be restored, with the SHA-256 of the original bytes; official results entered by the organiser | Upload Functions, organiser commands | Never changed; only the owner withdraws one |
+| 2. Evidence | Replay facts, one fingerprinted record per Game with the processor revision. Testimony and declarations in separate, labelled records: Warmup Round Table actions, FFA Reckoning testimony, Council testimony, Chronicle answers, challenges and acceptances | Worker (replay facts), league commands (testimony) | A recording is read, a new approved processor revision, testimony given, revised or withdrawn |
+| 3. League meaning | Season Points, Gold, Power Rating, Statistics, Personality, Reputation, Relationships, recognition, Chronicle, War Room eligibility; each result records its evidence fingerprints, processor revision and configuration version | One server-side calculator per system | Its evidence or configuration version changes, for the affected players and Events only |
+| 4. Read models | One stored document per Player profile, Event page, Battle page, Leaderboard and War Room, split into public, owner-private and veiled parts | Server-only read-model builder | A layer-3 result it shows changes |
+
+Rules:
+
+- **One source per fact.** No system re-reads a recording or keeps its own copy of evidence. Duplicate uploads share a fingerprint and count once. Testimony is never presented as a replay fact.
+- **Parameters, not algorithms.** Thresholds, weights, caps, windows and amounts live in versioned files in `functions/config/`, one per system. What counts as a deed, evidence admission, settlement, correction, privacy, revelation and auth stay in code. A configuration version is stored inactive until the owner approves it through the approval record.
+- **Selective, atomic, deterministic rebuilds.** A change rebuilds only what depends on it, prepared beside the live result and switched in one step; a failed rebuild leaves the old result showing and is retryable. Missing input for one measure leaves it Pending without touching others. A Season the owner has closed stays frozen under later rebuilds unless the owner reopens it.
+- **The website reads layer 4** plus the player's own private documents, and never computes league meaning. A page shows its main content from one document; secondary panels load independently with local, retryable errors.
+- **Privacy and the veil are enforced by storage**: private and veiled parts are separate documents closed by the rules until revealed.
+- **Compilation is optional and last**: only if the worker is still well over target after redundant work is removed, and only with byte-identical evidence.
+
+Order of work, one or a few PRs each, every step keeping today's results identical unless the owner approves a change: (1) release #418, #422 and #423 to EU staging, with 188329 qualification (#426) after it; (2) a 188329 test set and moving `replay-fixtures/` to a private repository fetched by CI at a fixed commit, without rewriting history; (3) the evidence layer; (4) configuration extraction, one system per PR; (5) stored league meaning with provenance and a rebuild queue; (6) read models for every page, building on the stored profile (#425); (7) page-speed measurement and fixes on EU staging; (8) the compilation decision; (9) the new-build routine.
+
+Proposed speed targets (the acceptance bar for steps 6 and 7, to be measured on EU staging): a recording upload confirmed within a few seconds; a typical Game read into evidence in under 10 s, with "Recorded, processing" shown at once; league meaning updated within seconds of the evidence; a Player, Event or Battle page's first content well under 1 s regardless of history length.
+
 | Feature | Backend starting points | Frontend starting points | Focused existing tests |
 |---|---|---|---|
 | Season / leaderboard | `functions/src/commands/seasons/{createSeason,activateSeason,enterSeason}.ts`; `functions/src/engines/seasonPoints.ts`; `functions/src/triggers/seasonPoints.ts`; `functions/src/queries/seasonCompetitionRecord.ts` | `web/src/ui/Views.tsx`; `web/src/ui/SeasonAdministration.tsx`; `web/src/domain/seasonPoints.ts`; `web/src/ui/seasonStandingsRefresh.ts` | `functions/tests/season-points{,-integration}.test.mjs`; `season-standings-bootstrap.test.mjs`; `web/tests/season-points.test.ts` |
