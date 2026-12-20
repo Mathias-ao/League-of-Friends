@@ -296,7 +296,7 @@ Scope each allowance independently to Event × unordered pair × track × direct
 
 ### 9.4 Player-driven drama
 
-**Owner direction (19 December 2026):** players may play the roles they want through league features. Deliberate choices made through those features should weigh more in Rivalry, Hostility and Bond than before. The features are Round Table challenges and refusals, Mercenary service, FFA eliminations and testimony, Council speech, Chronicle judgments including High Treason, and War Room challenges and Formal Duels.
+**Owner direction (19 December 2026):** players may play the roles they want through league features. Deliberate choices made through those features should weigh more in Rivalry, Hostility and Bond than before. The features are Round Table challenges and refusals, Mercenary service, FFA eliminations and testimony, Council speech, Chronicle judgments including High Treason, and War Room challenges and Formal Duels. A role is the player's own choice: the league never asks for, records or tracks one, and never labels a player with it. It recognises a role only through the deeds and drama the player creates in league features (owner, 20 December 2026).
 
 This direction is approved but not yet calibrated. Until the owner approves revised values, the grades in §9.1, the overlap rule in §9.2, the allowances in §9.3 and the Council candidates in [15](15-council-chronicle-living-history-integration.md#4-council-numerical-calibration--revised-v1-test-baseline-new-not-activated) remain the V1 calibration.
 
