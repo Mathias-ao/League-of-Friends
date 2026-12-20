@@ -283,6 +283,11 @@ jobs:
           npm run build --prefix functions
           node --check functions/tests/staging-e2e-auth-http-emulator.mjs
           node --check functions/tests/coordinated-admin-http-emulator.mjs
+      - name: Compare gzip and callable receipts against the retained original
+        run: >
+          npx --yes firebase-tools@14.27.0 emulators:exec
+          --project demo-aof-gzip --only auth,firestore,storage
+          "node functions/tests/gzip-upload-emulator.mjs"
       - name: Verify Auth emulator credentials through actual local callable HTTP
         run: >
           npx --yes firebase-tools@14.27.0 emulators:exec

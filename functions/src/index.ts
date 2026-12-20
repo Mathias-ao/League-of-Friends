@@ -37,7 +37,7 @@ export { adminResolveGameResult } from "./commands/results/adminResolveGameResul
 export { disputeCanonicalGameResult } from "./commands/results/disputeCanonicalGameResult.js";
 export { adminResolveCanonicalResultDispute } from "./commands/results/adminResolveCanonicalResultDispute.js";
 export { adminIngestReplayStats } from "./commands/statistics/ingestReplayStats.js";
-export { uploadReplay, processRecordingUpload, getRecordingUpload, cancelRecordingUpload } from "./commands/statistics/uploadReplay.js";
+export { uploadReplay, uploadReplayGzip, processRecordingUpload, getRecordingUpload, cancelRecordingUpload } from "./commands/statistics/uploadReplay.js";
 export {adminPublishNativeReady} from "./commands/statistics/publishNativeReady.js";
 export {adminGetNativeReadyReview} from "./queries/adminGetNativeReadyReview.js";
 export {adminGetStagingE2eReadiness} from "./queries/adminGetStagingE2eReadiness.js";

@@ -1,5 +1,5 @@
 import {privateHonoursPreviewEnabled} from '../domain/privateHonoursPreview';
-import {initializeApp} from 'firebase/app';
+import {FirebaseError,initializeApp} from 'firebase/app';
 import {getAuth,browserLocalPersistence,setPersistence,signInWithCustomToken,signInWithEmailAndPassword,signOut,onAuthStateChanged,connectAuthEmulator} from 'firebase/auth';
 import {getFunctions,httpsCallable,connectFunctionsEmulator} from 'firebase/functions';
 import {connectFirestoreEmulator,doc,getFirestore,onSnapshot} from 'firebase/firestore';
@@ -186,8 +186,34 @@ export class FirebaseLeagueRepository implements LeagueRepository {
       matchId,gameId,fileName:file.name,replayBase64,processingMode,...(deferProcessing?{deferProcessing}:{})
     })).data;
   }
-  uploadReplay(matchId:string,gameId:string,file:File){
-    return this.sendReplay<RecordingUploadReceipt>(matchId,gameId,file,'AUTO',true);
+  async uploadReplay(matchId:string,gameId:string,file:File):Promise<RecordingUploadReceipt>{
+    // Keep older browsers on the callable. Never retry a failed POST on another route.
+    if(typeof CompressionStream==='undefined')
+      return this.sendReplay<RecordingUploadReceipt>(matchId,gameId,file,'AUTO',true);
+    assertRecordingUploadFile(file.name,file.size,'AUTO');
+    await this.ready;
+    const token=await this.auth.currentUser?.getIdToken();
+    if(!token)throw new FirebaseError('functions/unauthenticated','Authentication is required.');
+    const project=this.app.options.projectId,region=this.functions.region;
+    const base=import.meta.env.VITE_USE_EMULATORS==='true'
+      ?'http://127.0.0.1:5001/'+project+'/'+region
+      :'https://'+region+'-'+project+'.cloudfunctions.net';
+    const body=await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    const response=await fetch(base+'/uploadReplayGzip',{
+      method:'POST',body,signal:AbortSignal.timeout(300000),
+      headers:{authorization:'Bearer '+token,'content-type':'application/gzip',
+        'x-match-id':matchId,'x-game-id':gameId,'x-replay-name':encodeURIComponent(file.name)}
+    }).catch(error=>{
+      if(error.name==='TimeoutError')throw new FirebaseError('functions/deadline-exceeded','deadline-exceeded');
+      throw error;
+    });
+    // The existing receipt tracker reconciles ambiguous responses by Firebase error code.
+    const payload=await response.json().catch(()=>null);
+    if(!response.ok||!payload?.result){
+      const code=payload?.error?.status?.toLowerCase().replaceAll('_','-')||'unknown';
+      throw new FirebaseError('functions/'+code,payload?.error?.message||'Internal error.');
+    }
+    return payload.result;
   }
   recordingUploadStatus(matchId:string){
     return this.call<RecordingUploadReceipt|null>('getRecordingUpload',{matchId});
