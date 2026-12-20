@@ -8,7 +8,7 @@
   "recordings": [
     {
       "id": "E1-warmup",
-      "filePath": "../../replay-fixtures/1v1_1.aoe2record",
+      "filePath": "../../.aof-recordings/fixtures/1v1_1.aoe2record",
       "eventId": "E1",
       "act": "WARMUP",
       "bindings": [
@@ -46,7 +46,7 @@
     },
     {
       "id": "E1-main",
-      "filePath": "../../replay-fixtures/aof-test-game-1.aoe2record",
+      "filePath": "../../.aof-recordings/fixtures/aof-test-game-1.aoe2record",
       "eventId": "E1",
       "act": "MAIN",
       "bindings": [
@@ -84,7 +84,7 @@
     },
     {
       "id": "E2-warmup",
-      "filePath": "../../replay-fixtures/aof-test-game-2.aoe2record",
+      "filePath": "../../.aof-recordings/fixtures/aof-test-game-2.aoe2record",
       "eventId": "E2",
       "act": "WARMUP",
       "bindings": [
@@ -122,7 +122,7 @@
     },
     {
       "id": "E2-main",
-      "filePath": "../../replay-fixtures/aof-test-game-3.aoe2record",
+      "filePath": "../../.aof-recordings/fixtures/aof-test-game-3.aoe2record",
       "eventId": "E2",
       "act": "MAIN",
       "bindings": [

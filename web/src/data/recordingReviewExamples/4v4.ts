@@ -1081,7 +1081,7 @@ export const example = {
     "activeStatisticsReplaced": false
   },
   "id": "4v4",
-  "replayPath": "replay-fixtures/4v4.aoe2record",
+  "replayPath": ".aof-recordings/fixtures/4v4.aoe2record",
   "logicalGameGroup": null,
   "canonicalSealMode": "fast",
   "canonicalSealState": "sealed_local_fast",

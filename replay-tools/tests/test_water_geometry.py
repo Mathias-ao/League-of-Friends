@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers.recordings import fixtures as private_fixtures
 import parse_replay as parser
 from analysis_dataset import _compact_action, _compact_initial_object, build_analysis_dataset
 from canonical_projector import CompactProjector
@@ -16,7 +17,7 @@ from recorded_events_stream import extract_recorded_events, load_analysis
 from helpers.water_geometry import _stable_labels, project_water_geometry
 
 
-FIXTURES = Path(__file__).resolve().parents[2] / "replay-fixtures"
+FIXTURES = private_fixtures()
 
 
 def original_prefix(filename, through_ms):

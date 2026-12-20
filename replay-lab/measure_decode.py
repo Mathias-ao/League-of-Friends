@@ -1,7 +1,7 @@
 """Local-only native package benchmark. Run with worker requirements, no server.
 
 python -B replay-lab/measure_decode.py [--profile] [fixture ...]
-Reads the two worker.yml commits from local git. Prints timings and coverage
+Reads the private worker corpus. Prints timings and coverage
 counts only. Compare the baseline against specialized frames, then add
 strict codec reuse, then also skip elevation scans for empty terrain. Temporary originals and packages are removed on context exit.
 """
@@ -16,7 +16,6 @@ import json
 from pathlib import Path
 import pstats
 import struct
-import subprocess
 import sys
 import tempfile
 from time import perf_counter_ns
@@ -30,8 +29,7 @@ import native_ingestion as native
 import parse_replay as parser
 import recorded_events_stream as events
 
-CORPUS = "2d04ec6adbe871d156c108a4351448efeb08f4e6:replay-fixtures/build-185872/"
-CURRENT = "d15efaf41d0ce6a587f283061da38c9d8bd8b4a0:"
+from helpers.recordings import recordings_root
 NAMES = "T90Official_CC 1v1_t90-deak 2v2_arabia 4v4_arabia FFA_7 2v2_chaos".split()
 ARTIFACTS = ("events.jsonl.gz", "statistics.direct.json.gz")
 
@@ -189,8 +187,8 @@ def measure(name, options):
         root = Path(tmp)
         source = root / (name + ".aoe2record")
         current = name == NAMES[0]
-        source.write_bytes(subprocess.check_output(
-            ["git", "cat-file", "blob", (CURRENT if current else CORPUS) + source.name], cwd=ROOT))
+        folder = "current-188329" if current else "regression-185872"
+        source.write_bytes((recordings_root() / folder / source.name).read_bytes())
         with source.open("rb") as handle:
             header = parser.parse_header(handle)
         build = header["de"]["build"]

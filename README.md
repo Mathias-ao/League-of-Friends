@@ -27,7 +27,7 @@ web/                Player website (React, Vite); Firebase Hosting serves web/di
 replay-tools/       Python recording worker (private Cloud Run) and extraction/statistics models
 contracts/          Shared social-evidence contract and runtime schema
 firestore.rules     Firestore security rules (storage.rules denies all client access)
-replay-fixtures/    Genuine recordings and TownBell analyses used by tests
+.aof-recordings/    Genuine recordings and TownBell analyses used by tests
 replay-lab/         Local statistics review tool (development only)
 scripts/            Corpus, ingestion, emulator and release helper scripts
 branding/ seasons/ events/   Player-facing brand, Season and Event content
@@ -35,6 +35,19 @@ docs/               Status, operations, history, Design Library, contracts and s
 ```
 
 ## Develop and test
+
+Genuine recordings and TownBell controls live in the private [aof-recordings](https://github.com/Mathias-ao/aof-recordings) repository. From the project root, use your own read access to match the CI pin in `.github/actions/recordings/action.yml`.
+
+```bash
+git clone git@github.com:Mathias-ao/aof-recordings.git .aof-recordings
+git -C .aof-recordings checkout --detach f4e0613643d8048cae69a5b608b7bac75ae76b43
+python -m pip install -r replay-tools/requirements.txt
+python replay-tools/tests/verify_current_recordings.py
+```
+
+For an existing checkout elsewhere, set `AOF_RECORDINGS_DIR` to its absolute root. Missing originals fail the tests. Fork PRs cannot access the Actions deploy key, so recording-dependent checks need a trusted branch in this repository. Never add originals or keys to this repository. Older public commits retain their original contents.
+
+The primary regression runs every 188329 / 68.9 recording twice and verifies complete native packages. Older originals remain regression evidence only. They do not extend launch support.
 
 Use Node.js 22 and Python 3.12. No production project is committed; local work uses the Emulator Suite with a `demo-` project ID.
 

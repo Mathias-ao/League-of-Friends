@@ -266,7 +266,7 @@ export const example = {
     "activeStatisticsReplaced": false
   },
   "id": "townbell-ffa",
-  "replayPath": "replay-fixtures/townbell-ffa-save68.aoe2record",
+  "replayPath": ".aof-recordings/fixtures/townbell-ffa-save68.aoe2record",
   "logicalGameGroup": null,
   "canonicalSealMode": "fast",
   "canonicalSealState": "sealed_local_fast",

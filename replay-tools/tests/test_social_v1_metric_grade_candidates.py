@@ -10,6 +10,7 @@ import unittest
 from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers.recordings import fixtures as private_fixtures
 from social_v1_metric_grade_candidates import (
     VERSION, prepare_social_metric_grade_candidates as grade,
 )
@@ -20,13 +21,13 @@ ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((ROOT / "contracts/social-v1/metric-grade-candidates-v1.schema.json").read_text())
 Draft202012Validator.check_schema(SCHEMA)
 PINS = {
-    "1v1": ("replay-fixtures/1v1_1.aoe2record",
+    "1v1": ("1v1_1.aoe2record",
             "f00fdda9c14584c3b7f132fe48bf0543d2a0aa7108d9c781e4e4cf72ad70d181"),
-    "2v2": ("replay-fixtures/2v2.aoe2record",
+    "2v2": ("2v2.aoe2record",
             "87447e342f4134e59b5b2cd6fcf6f2e7f1324cbc899d413301b2f3a25cb7baaa"),
-    "4v4": ("replay-fixtures/4v4.aoe2record",
+    "4v4": ("4v4.aoe2record",
             "e415855f5223562820f5a34daf1298455ba5cbd940a4b502f03d2d8a2436a123"),
-    "FFA": ("replay-fixtures/FFA_diplo.aoe2record",
+    "FFA": ("FFA_diplo.aoe2record",
             "ab947d934bbd4fa4e2531f4f8a5014f9b923038a34aa7332d7260eb78fb3fab5"),
 }
 
@@ -331,7 +332,7 @@ class AuthenticRecordedMetricGradeTests(unittest.TestCase):
         from social_v1_context import project_social_v1_context
         for name, (filename, expected) in PINS.items():
             with self.subTest(recording=name):
-                original = ROOT / filename
+                original = private_fixtures() / filename
                 self.assertTrue(original.is_file(), filename)
                 actual = sha256(original.read_bytes()).hexdigest()
                 if expected is None:

@@ -7,6 +7,7 @@ on:
     paths:
       - 'functions/**'
       - 'web/**'
+      - '.github/actions/recordings/**'
       - 'replay-tools/**'
       - 'replay-lab/pinned_regression.py'
       - 'contracts/**'
@@ -21,6 +22,7 @@ on:
     paths:
       - 'functions/**'
       - 'web/**'
+      - '.github/actions/recordings/**'
       - 'replay-tools/**'
       - 'replay-lab/pinned_regression.py'
       - 'contracts/**'
@@ -174,11 +176,9 @@ jobs:
       AOF_INT_C2A_ACCEPTANCE: '1'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
         with:
-          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
-          path: .fixture-corpus
-          persist-credentials: false
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -199,8 +199,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/chron-corpus"
           for fixture in 1v1_t90-deak 1v1_t90-dobb; do
-            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/chron-corpus/"
-            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/chron-corpus/"
+            cp ".aof-recordings/regression-185872/$fixture.aoe2record" "$RUNNER_TEMP/chron-corpus/"
+            cp ".aof-recordings/regression-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/chron-corpus/"
           done
           echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/chron-corpus" >> "$GITHUB_ENV"
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
@@ -268,6 +268,9 @@ jobs:
       FUNCTIONS_EMULATOR: "true"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
+        with:
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -325,11 +328,9 @@ jobs:
       AOF_INT_C2A_ACCEPTANCE: '1'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
         with:
-          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
-          path: .fixture-corpus
-          persist-credentials: false
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -350,8 +351,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/intb-corpus"
           for fixture in 1v1_t90-deak 1v1_t90-dobb; do
-            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/intb-corpus/"
-            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/intb-corpus/"
+            cp ".aof-recordings/regression-185872/$fixture.aoe2record" "$RUNNER_TEMP/intb-corpus/"
+            cp ".aof-recordings/regression-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/intb-corpus/"
           done
           echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/intb-corpus" >> "$GITHUB_ENV"
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
@@ -379,11 +380,9 @@ jobs:
       AOF_SOCIAL_E2E_ENDPOINT: '1'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
         with:
-          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
-          path: .fixture-corpus
-          persist-credentials: false
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -404,8 +403,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/c2b-corpus"
           for fixture in 1v1_t90-deak 1v1_t90-dobb 2v2_arabia 4v4_arabia FFA_7; do
-            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/c2b-corpus/"
-            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/c2b-corpus/"
+            cp ".aof-recordings/regression-185872/$fixture.aoe2record" "$RUNNER_TEMP/c2b-corpus/"
+            cp ".aof-recordings/regression-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/c2b-corpus/"
           done
           echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/c2b-corpus" >> "$GITHUB_ENV"
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision;print(native_processor_revision())')" >> "$GITHUB_ENV"
@@ -458,11 +457,9 @@ jobs:
       AOF_INT_C2A_ACCEPTANCE: '1'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
         with:
-          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
-          path: .fixture-corpus
-          persist-credentials: false
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -483,8 +480,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/native-player-corpus"
           for fixture in 1v1_t90-deak 2v2_arabia 4v4_arabia FFA_7; do
-            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/native-player-corpus/"
-            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/native-player-corpus/"
+            cp ".aof-recordings/regression-185872/$fixture.aoe2record" "$RUNNER_TEMP/native-player-corpus/"
+            cp ".aof-recordings/regression-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/native-player-corpus/"
           done
           echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/native-player-corpus" >> "$GITHUB_ENV"
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
@@ -537,12 +534,9 @@ jobs:
       REPLAY_BUCKET: "demo-aof-authentic-ready.appspot.com"
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch previously authorized build-185872 fixture corpus
-        uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
         with:
-          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
-          path: .fixture-corpus
-          persist-credentials: false
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -563,7 +557,7 @@ jobs:
           python - <<'PY'
           import json,os
           from pathlib import Path
-          root=Path('.fixture-corpus/replay-fixtures/build-185872')
+          root=Path('.aof-recordings/regression-185872')
           source=root/(os.environ['REAL_FIXTURE_ID']+'.aoe2record')
           with (root/'townbell_build-185872'/(os.environ['REAL_FIXTURE_ID']+'.json')).open(encoding='utf8') as fh:
               independent=json.load(fh)
@@ -574,7 +568,7 @@ jobs:
           PY
           mkdir -p "$RUNNER_TEMP/native-fixture-probe"
           python replay-tools/native_ingestion.py \
-            --replay ".fixture-corpus/replay-fixtures/build-185872/$REAL_FIXTURE_ID.aoe2record" \
+            --replay ".aof-recordings/regression-185872/$REAL_FIXTURE_ID.aoe2record" \
             --out "$RUNNER_TEMP/native-fixture-probe/package" \
             --report "$RUNNER_TEMP/native-fixture-probe/timings.json" >/dev/null
           python - <<'PY'
@@ -586,7 +580,7 @@ jobs:
           expected=int(os.environ['REAL_EXPECTED_PLAYERS'])
           assert (len(players)==expected if expected else 3<=len(players)<=8)
           assert len({p['replaySlot'] for p in players})==len(players)
-          source=Path('.fixture-corpus/replay-fixtures/build-185872')/(os.environ['REAL_FIXTURE_ID']+'.aoe2record')
+          source=Path('.aof-recordings/regression-185872')/(os.environ['REAL_FIXTURE_ID']+'.aoe2record')
           source=source.resolve()
           payload={'path':str(source),'gameBuild':185872,'format':os.environ['REAL_FIXTURE_FORMAT'],
                    'players':players,'reviewedOfficialWinnerReplaySlot':players[0]['replaySlot']}
@@ -644,11 +638,9 @@ jobs:
       AOF_INT_C2A_ACCEPTANCE: '1'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
         with:
-          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
-          path: .fixture-corpus
-          persist-credentials: false
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -669,8 +661,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/aof-v1-corpus"
           for fixture in 1v1_t90-deak 1v1_t90-dobb 2v2_arabia 4v4_arabia FFA_7; do
-            cp ".fixture-corpus/replay-fixtures/build-185872/$fixture.aoe2record" "$RUNNER_TEMP/aof-v1-corpus/"
-            cp ".fixture-corpus/replay-fixtures/build-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/aof-v1-corpus/"
+            cp ".aof-recordings/regression-185872/$fixture.aoe2record" "$RUNNER_TEMP/aof-v1-corpus/"
+            cp ".aof-recordings/regression-185872/townbell_build-185872/$fixture.json" "$RUNNER_TEMP/aof-v1-corpus/"
           done
           echo "AOF_NATIVE_CORPUS=$RUNNER_TEMP/aof-v1-corpus" >> "$GITHUB_ENV"
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
@@ -691,6 +683,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
+        with:
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

@@ -12,6 +12,7 @@ from unittest.mock import patch
 from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers.recordings import fixtures as private_fixtures
 import parse_replay
 from analysis_dataset import build_analysis_dataset
 from canonical_io import json_bytes, semantic_diff
@@ -97,7 +98,7 @@ class EventStreamTests(unittest.TestCase):
         self.assertNotIn(b"advanced to the", gzip.decompress(self.path.read_bytes()))
 
     def test_original_queue_and_research_frames(self):
-        fixtures = Path(__file__).resolve().parents[2] / "replay-fixtures"
+        fixtures = private_fixtures()
         witnesses = (
             ("4v4.aoe2record", 2969546, "DE_QUEUE", 4, [37875], 83, 1),
             ("4v4.aoe2record", 3281981, "RESEARCH", 4, [37875], 213, None),

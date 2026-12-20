@@ -483,7 +483,7 @@ export const example = {
     "activeStatisticsReplaced": false
   },
   "id": "paired-duel-pov-1",
-  "replayPath": "replay-fixtures/1v1_1.aoe2record",
+  "replayPath": ".aof-recordings/fixtures/1v1_1.aoe2record",
   "logicalGameGroup": "paired-duel",
   "canonicalSealMode": "fast",
   "canonicalSealState": "sealed_local_fast",

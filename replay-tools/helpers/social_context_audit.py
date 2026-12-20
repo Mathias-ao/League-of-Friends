@@ -6,6 +6,7 @@ if __name__ == "__main__" and not __package__:
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from helpers.recordings import fixtures as private_fixtures
 import argparse
 from collections import Counter, defaultdict
 from copy import deepcopy
@@ -285,8 +286,8 @@ def team_lock_rebuild_comparison(analysis, projection):
 
 
 def audit_recording(entry, seal_mode):
-    replay = (ROOT / entry["path"]).resolve()
-    require(replay.is_relative_to(ROOT / "replay-fixtures"), "Fixture path escapes corpus")
+    replay = (private_fixtures() / Path(entry["path"]).relative_to(".aof-recordings/fixtures")).resolve()
+    require(replay.is_relative_to(private_fixtures()), "Fixture path escapes corpus")
     require(replay.is_file() and replay.suffix == ".aoe2record", "Recording unavailable")
     with tempfile.TemporaryDirectory(prefix="aof-social-audit-") as temporary:
         canonical = Path(temporary) / "canonical"

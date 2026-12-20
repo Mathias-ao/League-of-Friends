@@ -3,7 +3,7 @@
 ## Scope
 
 `AOF_DE_HEADER_COMPAT_V1` in `replay-tools/header_compat.py` restores extraction
-of `replay-fixtures/FFA_diplo.aoe2record` (SHA-256
+of `.aof-recordings/fixtures/FFA_diplo.aoe2record` (SHA-256
 `ab947d934bbd4fa4e2531f4f8a5014f9b923038a34aa7332d7260eb78fb3fab5`),
 DE build 185872, save 68.9, scenario 1.59 and trigger section 5.0.
 This is an ordinary-game regression fixture, not a controlled engine-state test.
@@ -82,7 +82,7 @@ Header compatibility tests run in normal Replay Tools CI. Hash-pinned full
 extraction/conformance and statistical-summary regressions run with:
 
 ```powershell
-$env:AOF_REPLAY_FIXTURE_DIR = "$PWD/replay-fixtures"
+$env:AOF_RECORDINGS_DIR = "$PWD/.aof-recordings"
 python -m unittest discover -s replay-tools/tests -p test_real_replays.py -v
 ```
 

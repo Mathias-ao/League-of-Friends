@@ -39,3 +39,7 @@ web/node_modules/
 web/dist/
 web/test-results/
 .sites-runtime/
+
+# Private recording checkout and originals
+/.aof-recordings/
+*.aoe2record

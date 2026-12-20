@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
+from helpers.recordings import fixtures as private_fixtures
 
 from parse_replay import build_payload
 from analysis_dataset import build_analysis_dataset
@@ -43,7 +44,7 @@ def generate(output: Path):
     indexed = {r["filename"].removesuffix(".aoe2record"): r for r in fixture}
     games = []
     for index, (name, pin, guid, slot, civ, map_id) in enumerate(ORIGINALS, 1):
-        original = REPO / "replay-fixtures" / (name + ".aoe2record")
+        original = private_fixtures() / (name + ".aoe2record")
         insist(original.is_file(), "MISSING_" + name)
         insist(hashlib.sha256(original.read_bytes()).hexdigest() == pin, "SHA_" + name)
         record = indexed[name]

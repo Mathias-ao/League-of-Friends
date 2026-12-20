@@ -63,7 +63,7 @@ First ordinary 1v1: both rating 1000, provisional K=48, expected 0.5 each; winne
 
 ## Retained recording programme
 
-[replay-fixtures](../../../../replay-fixtures/) contains 15 files at preparation. Filename is not proof of distinct canonical encounters or supported evidence; inspect hashes, build/save version, real slots, original generation, result, measurement authority, opportunity and source revision before use. Manifest input in fixtures.json; unknown fields deliberately null. No fabricated hashes or relabeled real participants. Reuse retained source evidence; REC-01–15. Spec 08 recommends approximately 20–30 genuine Battles as initial review corpus; 15 files may contain fewer distinct encounters. This is separate from owner manual minimum; expand corpus only for justified gaps.
+`.aof-recordings/fixtures/` contains 15 files at preparation. Filename is not proof of distinct canonical encounters or supported evidence; inspect hashes, build/save version, real slots, original generation, result, measurement authority, opportunity and source revision before use. Manifest input in fixtures.json; unknown fields deliberately null. No fabricated hashes or relabeled real participants. Reuse retained source evidence; REC-01–15. Spec 08 recommends approximately 20–30 genuine Battles as initial review corpus; 15 files may contain fewer distinct encounters. This is separate from owner manual minimum; expand corpus only for justified gaps.
 
 ## Eight-Retainer fictional league and mature presets
 
