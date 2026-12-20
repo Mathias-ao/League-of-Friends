@@ -7,6 +7,7 @@ from pathlib import Path
 import struct
 import sys
 import unittest
+import zlib
 from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[1]
@@ -40,6 +41,25 @@ class ReleaseTests(unittest.TestCase):
                                      [(422, {"code": "UNSUPPORTED_RECORDING_VERSION"})])
                     self.assertEqual(self.request(route, original[:16])[0][0], 400)
             self.assertEqual(source.read_bytes(), original)
+
+    def test_unrecognized_edition_requires_intact_version_fields_and_body(self):
+        # Synthetic version-boundary tests only. Never feed these to qualification.
+        data = (TOOLS.parent / "replay-fixtures/aof-test-game-1.aoe2record").read_bytes()
+        length, = struct.unpack_from("<I", data)
+        header = zlib.decompress(data[8:length], -15)
+
+        def sample(label, fields=header[8:], body=data[length:]):
+            encoder = zlib.compressobj(wbits=-15)
+            packed = encoder.compress(label + fields) + encoder.flush()
+            return struct.pack("<I", len(packed) + 8) + data[4:8] + packed + body
+
+        for route in ("/process", "/process-native-v1"):
+            for label in (b"VER 9.G\x00", b"VER 10.\x00"):
+                self.assertEqual(self.request(route, sample(label)),
+                                 [(422, {"code": "UNSUPPORTED_RECORDING_VERSION"})])
+                for corrupt in (sample(label, body=b""), sample(label, fields=header[8:12]),
+                                sample(label, fields=bytes(24)), sample(b"garbage\x00")):
+                    self.assertEqual(self.request(route, corrupt)[0][0], 400)
 
     @staticmethod
     def request(route, data):
