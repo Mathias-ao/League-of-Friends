@@ -1,5 +1,5 @@
 # 14a — The Progression of Mastery: openings and the Three Schools
-**Status:** Owner-approved product requirements, 9 December 2026; initial numerical calibration candidates; source qualification outstanding.  
+**Status:** Owner-approved product requirements, 9 December 2026. The numbers in §§2–4 were approved as recognition config version 1 on 20 December 2026 ([14b](14b-attainment-requirements.md)); source qualification outstanding.  
 **Authority:** Companion functional contract to [14 Recognition, Edition 1.4](14-achievements-awards-honours.md), with [07 Statistics](07-statistics.md) and [Recognition and Ceremonial Identity](14-recognition-ceremonial-identity.md). This document is the single home for opening/School predicates. No implementation, grants, artwork commission or deployment authorized.
 
 ## 1. Binding design

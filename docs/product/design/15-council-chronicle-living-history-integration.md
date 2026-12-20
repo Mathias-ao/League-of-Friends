@@ -9,6 +9,14 @@
 
 **Vision update (19 December 2026):** under the owner's 19 December 2026 vision update in [00](00-core-identity.md), Personality and Reputation summaries are no longer veiled, and player-driven drama through league features carries more weight. The Council is the main such feature. The candidate values in §4 remain the V1 test baseline until the owner approves revised weights ([09 §11.5](09-reputation.md#115-player-driven-drama), [10 §9.4](10-relationships.md#94-player-driven-drama)).
 
+**Three-source rule (owner decision, 20 December 2026):** this supersedes conflicting text below, in particular §1.3, §4.3, §5 (eligibility, timing, witnessing and privacy) and §6 (the personal-speech plane).
+
+1. **Recording** shows that an event happened. A recorded event always contributes something, and counts for more when the Council or the Chronicle bolsters it.
+2. **Council** confirms. A grievance can only be lodged when recorded data about the incident opens the option; first-person grievances about unrecorded incidents (for example a voice-chat promise) are no longer offered. The recorded event together with the victim's grievance locks in a betrayal. Council statements are attributed testimony and are **public to the whole league from the start, including before the Grand Opening**. Hidden scores, Relationship stages, qualification methods and private Chronicle answers stay private.
+3. **Chronicle** settles serious allegations such as Treachery ([10 §15.1](10-relationships.md)). Because the Chronicle is veiled, Treachery settles only after the Grand Opening.
+
+An effective alliance is shown by both players setting Ally towards each other and keeping it for at least 10 minutes ([14b §2](14b-attainment-requirements.md)).
+
 **Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
 ## 1. Governing owner decisions (17 December 2026)

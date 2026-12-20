@@ -1,0 +1,194 @@
+# 14b — Attainment requirements: Distinctions, records and Commendations
+
+**Status:** Owner-approved, 20 December 2026, as recognition config version 1.
+**Authority:** Companion to [14 Recognition](14-achievements-awards-honours.md). [14a](14a-opening-mastery.md) remains the home of the opening and School predicates; this document is the home of every other Distinction family's requirements, the record rules and the Commendation bars. It supersedes the registry's PENDING_OWNER_CALIBRATION thresholds and its nine owner open decisions.
+
+## 1. Rules for every honour
+
+**Evidence follows the three-source rule.**
+
+1. **Recording.** It proves what a player commanded: placements, queues, research, stances, tributes. A command counts as done when the game carries on past the time the engine needs to carry it out and nothing cancels it. This is the same convention already used for ages (projected arrival).
+2. **Proof by later use.** A building counts as finished once the recording shows the player using it: training from it, researching in it or garrisoning into it. You cannot do any of these in an unfinished building.
+3. **Council.** It confirms what only a person can know, such as an ally confirming their King was sheltered. It is available only where a Council exists: official Main Events.
+4. **Chronicle.** It settles serious allegations, such as Treachery.
+
+**Names never claim more than the evidence.** “Placements” stays placements and “ordered” stays ordered. A claim of an outcome, such as income earned or a kill, needs one of the proofs above, or it is left out.
+
+**Fair across games.**
+
+- Same conditions only: current build, Normal speed, standard start. Other settings stay Pending, as in 14a §2.
+- Measures that depend on map or team size are scaled or split: relics as a share of the map’s relics, scouting by map size, team measures in team games only.
+- AI opponents, duplicate recordings and replayed Battles add nothing. Each canonical Battle counts once.
+- A family judged on a single Game needs everything in that same Game. A cumulative family counts at most one credit per Battle, with a per-Battle cap.
+
+**Tiers follow 14a’s difficulty targets.** These are about 800–1000 Elo for Initiate, 1000–1200 for Practiced, 1250–1400 for Expert and about 1500 for Elite. They guide difficulty only and never restrict who may qualify. Initiate is never automatic, and Elite never comes from volume alone.
+
+**Every requirement has a nearest miss:** the case that looks close but must not count. It becomes the synthetic negative test.
+
+## 2. Distinction families (38)
+
+Times are in-game minutes. F, C and I are projected Feudal, Castle and Imperial arrival. M is 14a’s substantive military episode, and D is 14a’s Town Center discipline. “Game” means one canonical Game; “Battles” means distinct canonical Battles.
+
+### Openings: adopted from 14a
+
+Drush, Scout Rush, Archer Rush, Tower Rush, Fast Castle, Boom, Water Opening (Naval Rush) and Fish Boom keep the rank tables in 14a §3 unchanged. The variants follow 14a too: Drush Flush or Drush Fast Castle at Elite, and Fast Castle Boom inside Boom. The three hidden Schools keep 14a §4.
+
+### Other openings and specialised strategies
+
+| Family | Proof | Initiate | Practiced | Expert | Elite | Nearest miss |
+| --- | --- | --- | --- | --- | --- | --- |
+| Perfect Dark Age | D through F (cancellation-aware) | F by 12:00, D 85% | F by 11:00, D 90% | F by 10:30, D 94% | F by 10:00, D 97%. Variant “to Feudal”: D 95% continues to F+3:00 | Queued Villagers that the TC could not produce in time |
+| Persian Douche | Persians in the header; a delete command on own starting TC; a TC placement within 20 tiles of an enemy starting TC | Both done by 5:00 | And Villagers trained from the new TC (it was finished) | And the new TC still training at 15:00 | And the Game won | Starting TC deleted with no forward TC, or any other civilisation |
+| Monk–Siege | Monastery and Siege Workshop placed; 3 Monks and 2 siege units queued | C by 22:00; units by C+6:00 | C by 20:00; units by C+5:30 | C by 18:30; units by C+5:00; M by C+8:00 | C by 17:30; units by C+4:30; M by C+7:00 | Monks only, or siege only |
+
+### Economy
+
+| Family | Proof | Initiate | Practiced | Expert | Elite | Nearest miss |
+| --- | --- | --- | --- | --- | --- | --- |
+| Farms at 20 | Distinct Farm sites by 20:00 | 12 | 18 | 25 | 32 | Reseeding the same site |
+| Resources Committed at 20 | Priced, uncancelled requests by 20:00 | 6,000 | 9,000 | 12,000 | 15,000 | Queues cancelled later |
+| Town Center Count | Starting TC plus distinct TC sites by 30:00 | 3 | 4 | 5 | 7 | A TC site retried in the same spot |
+| Fish Trapper | Net Fish Trap requests in a Game | 10 | 20 | 35 | 50 | Traps queued and then removed from the queue |
+| Tribute to Allies | Tribute commands to an effective human ally, after the fee. Cumulative, at most 5,000 per Battle | 1,000 | 5,000 | 15,000 | 40,000 | Tribute to an enemy, an AI or a player who is not a mutual ally |
+| Set Up Trade | Trade units ordered to a market of an effective ally at least 50 tiles away, with repeated orders over the stated time | 10 units over 10 min | 20 over 15 min | 35 over 20 min | Thriving Trade: 50 over 25 min | Trade units queued but never sent to an allied market |
+| Set Up Trade in Diplomacy | As Set Up Trade, in an unlocked-teams Game, while the alliance holds | 10 units over 10 min | 20 over 15 min | 35 over 20 min | 50 over 25 min | A trade partner who is not a mutual ally at the time |
+
+### Map presence
+
+| Family | Proof | Initiate | Practiced | Expert | Elite | Nearest miss |
+| --- | --- | --- | --- | --- | --- | --- |
+| Relic Touch | Distinct relics a Monk was ordered to, as a share of the map’s relics | 20% and at least 1 | 35% and at least 2 | 50% and at least 3 | 70% and at least 4 | The same relic ordered twice |
+| Gold Control | Gold-infrastructure influence against an equal share, in a Game of at least 25 min | 1.3× | 1.6× | 2.0× | 2.5× | Mining camps in a Game under 25 min |
+| Walls | Unique wall tiles ordered in own half by 20:00 | 30 | 60 | 100 | 150 | Walls ordered in enemy territory (counted by Tower Rush instead) |
+| Eco Zones at 30 | Expansion clusters at 30:00, same clustering model | 2 | 3 | 4 | 6 | Clusters only created after 30:00 |
+| Scout Enemy | Starting Scout ordered into an enemy base, by map size class (time for a 2-player map; +15 s per larger class) | 3:00 | 2:30 | 2:00 | 1:45 | Another unit reaches the base first |
+
+### Military
+
+| Family | Proof | Initiate | Practiced | Expert | Elite | Nearest miss |
+| --- | --- | --- | --- | --- | --- | --- |
+| Castle Count | Distinct Castle sites in a Game, each counted once the Game lasts 3:20 past placement | 2 | 3 | 5 | 8 | A Castle placed and cancelled |
+| Military Investment at 20 | Priced military requests by 20:00 | 3,000 | 5,000 | 7,000 | 9,000 | Units queued and cancelled |
+| Raids Performed | Battles with at least 3 qualified raid episodes | 3 Battles | 10 | 25 | 50 | Many raids in one Battle |
+| Forward Castle | A Castle at 65% or more of the way to the enemy, with training from it (it was finished) and M from it | By 25:00 | By 22:00 | By 20:00 | By 18:00 | A Castle placed forward but never used |
+| Defensive Assists | Battles with a qualified assist (fixed teams) | 2 Battles | 6 | 15 | 30 | A teammate merely nearby |
+| Part of Battles % | Share of the team’s engagement episodes the player took part in (team Games) | 40%, at least 6 episodes | 55%, at least 6 | 70%, at least 10 | 85%, at least 12 | A 2-episode Game |
+| Research Spies | Spies/Treason research request, done when the Game lasts past its research time | By 45:00 | By 35:00 | By 30:00 | By 25:00 | Research cancelled or the Game ends first |
+
+### Competition
+
+| Family | Proof | Initiate | Practiced | Expert | Elite | Nearest miss |
+| --- | --- | --- | --- | --- | --- | --- |
+| Win in Under 20 Minutes | Official Game win against humans, with M by the winner | 20:00 | 17:00 | 14:00 | 12:00 | The opponent resigns before any M |
+| Win Diplomacy Game | Official win in an unlocked-teams Game | 4 or more players | 5 or more | 6 or more, with the winning side at most half the players | Last Man Standing: sole winner of 6 or more players | Locked teams |
+
+### Diplomacy
+
+An effective alliance means both players set Ally towards each other and keep it for at least 10 minutes. This is decision 2 of the pre-assessment. Council confirmation is available in Main Events only.
+
+| Family | Proof | Initiate | Practiced | Expert | Elite | Nearest miss |
+| --- | --- | --- | --- | --- | --- | --- |
+| Turn on Ally | Effective alliance, then Enemy set and M against the former ally within 5 min | Recorded betrayal | And the victim’s Council grievance | And the betrayer wins | King Slayer Treachery: the Chronicle settles Treachery | One-sided Ally that was never mutual |
+| Neutral | No effective alliance for the whole Game, with stances known from the start, in a Game of 4 or more players | Neutral for 30 min | Neutral to the end, not defeated | Neutral and won | Neutral and won with 6 or more players | A missing stance record (that is Pending, not Neutral) |
+| House an Allied King | Regicide; the ally orders their King into the host’s building | Recorded order | And confirmed by the King’s owner in Council | And during an enemy offensive on that ally | And the sheltered ally survives to the end | The host’s own King |
+| Successfully Ally N Times | Distinct human counterparts in effective alliances, one per Battle | 3 | 8 | 15 | 25 | Toggling Ally with the same player |
+| Extortion | Tribute received from a non-allied human within 5 min of own M against them. Cumulative, at most 3,000 per Battle | 500 | 2,000 | 5,000 | 12,000 | Tribute from an ally, or with no pressure before it |
+
+### Execution
+
+| Family | Proof | Initiate | Practiced | Expert | Elite | Nearest miss |
+| --- | --- | --- | --- | --- | --- | --- |
+| Town Center Idle at 20 | Projected idle time of the starting TC through 20:00, cancellation-aware | 2:30 | 1:45 | 1:00 | 0:30 | Production blocked by housing counts as idle |
+
+**Every family can now be proven.** The 12 that the registry held back each have a route: proof by later use (Forward Castle, Persian Douche), projected completion (Research Spies), stance commands (diplomacy) or Council confirmation (House an Allied King). Two claims stay out because nothing proves them: trade income and resources actually received. The trade families therefore measure the route, not the gold.
+
+## 3. Records (26)
+
+Records stay as the registry defines them, with three changes: a minimum Game length for volume and rate records, a renamed Map Explored, and fixed rules for Fastest Win. A record compares only Games in the same comparability class, so a water map never beats a land map, for example.
+
+| Tab | Record | Measures | Change |
+| --- | --- | --- | --- |
+| Opening | Fastest Drush Flush | Time of the full 14a Drush Flush route | — |
+| Opening | Fastest Scout Rush | First qualified Stable plus 3 new Scouts | — |
+| Opening | Fastest Archer Rush | First qualified Range plus 3 Archers | — |
+| Opening | Fastest Feudal Age | Projected F | — |
+| Opening | Fastest Castle Age | Projected C | — |
+| Opening | Fastest Imperial Age | Projected I | — |
+| Opening | Fastest Fast Castle Boom | C plus 2 additional TC sites | — |
+| Opening | Fastest Fish Boom | Water-start fishing signature | Water maps only |
+| Economy | Most Farms Placed | Distinct Farm sites | Game of at least 25 min |
+| Economy | Highest Villager Queue Estimate at 20 | V(20:00) | — |
+| Economy | Most Resources Committed at 20 | Priced requests by 20:00 | — |
+| Economy | Most Resources Committed in One Game | Priced requests | Game of at least 25 min |
+| Military | Most Detected Raids Initiated | Raid episodes | Game of at least 15 min |
+| Military | Most Qualified Defensive Assists | Assist episodes, fixed teams | Game of at least 15 min |
+| Military | Most Castle Placement Orders | Distinct Castle sites | — |
+| Military | Most Detected Engagement Battles | Engagement episodes | Game of at least 15 min |
+| Map presence | Earliest Scout Contact | Starting Scout into an enemy base | Split by map size class |
+| Map presence | Most Unique Wall Tile Orders at 20 | Wall tiles by 20:00 | — |
+| Map presence | Ground Covered at 20 | Share of map tiles crossed by own units’ orders by 20:00 | Renamed from Map Explored: commands cannot show fog lifted |
+| Map presence | Most Forward Building Placements | Placements at 65% or more toward the enemy | — |
+| Map presence | Highest Gold Infrastructure Influence | Influence against an equal share | Game of at least 25 min |
+| Map presence | Most Unique Relic Touches | Distinct relics ordered | Share of the map’s relics |
+| Map presence | Most Economic Expansion Zones | Expansion clusters | — |
+| Execution | Highest Average Full-Game APM | Actions per Game minute | Game of at least 15 min |
+| Competition | Longest Official Season Win Streak | Consecutive Battle wins | Counted by Battle, not Game |
+| Competition | Fastest Official Win | Duration of a won Game | One Game, not a series. Excludes FFA. Requires M by the winner against the loser |
+
+**Featured records:** the registry’s 15 provisional candidates (3 per tab) become the featured set: Feudal, Castle and Imperial; Farms, Villagers at 20 and Resources in One Game; Raids, Assists and Engagements; Forward, Gold and Relics; APM, Raid Response and Economy Actions in Skirmishes.
+
+## 4. Commendations (64)
+
+All 64 are already built, in `functions/src/engines/eventRoundoffCatalogue.ts`: 19 measures with three tiers each (Notable, Exceptional, Extraordinary), plus 7 special entries. Their identities, artwork and rank order stay. Four changes make them fair and worth earning:
+
+1. **Higher bars.** Today’s Notable is close to ordinary play. Each tier moves up about one step: the new Notable sits near today’s Exceptional, and Extraordinary sits well above today’s top. A Commendation should mark the best thing a player did that Event, not something most players get.
+2. **Totals become rates, or the best Game.** An Event total rewards Events with more Games. Activity measures are judged per 30 minutes of play, in Games of at least 25 minutes. Building measures (TCs, Castles, forward placements, expansions) are judged on the best single Game.
+3. **Battle cards get their own profile.** A Battle card judges one Game against the same bars.
+4. **At most 2 cards from one category per Event.** Today raids, engagements and queues can fill all five places.
+
+| Commendation | Measure | Today: Notable / Exceptional / Extraordinary | Proposed: Notable / Exceptional / Extraordinary |
+| --- | --- | --- | --- |
+| Gold-field influence (was Gold dominion) | Best Game, influence against an equal share | 1.2 / 1.4 / 1.6× | 1.5 / 1.8 / 2.2× |
+| Raiding campaign | Raid episodes per 30 min | 3.3 / 6.7 / 11.7 | 7 / 12 / 18 |
+| Battle-hardened | Engagement participations per 30 min | 5.3 / 10 / 16.7 | 10 / 17 / 25 |
+| At the defence of allies | Defensive assists per 30 min (team Games) | 1 / 2 / 3.3 | 2 / 3.5 / 5 |
+| A united offensive | Attacks on an ally’s opponent per 30 min | 1 / 2 / 3.3 | 2 / 3.5 / 5 |
+| The alliance supplied (was Tribute requests recorded) | Tribute to effective allies after the fee, Event total | 1,000 / 3,000 / 6,000 | 3,000 / 6,000 / 10,000 |
+| Castle ascent | Projected C, best Game | 17:00 / 15:00 / 13:00 | 16:00 / 14:30 / 13:00 |
+| Imperial ascent | Projected I, best Game | 32:00 / 28:00 / 24:00 | 30:00 / 27:00 / 24:00 |
+| An army taking shape | Military requests by 20:00, best Game | 3,000 / 5,000 / 8,000 | 5,000 / 7,500 / 10,000 |
+| An early workforce | V(20:00), best Game | 45 / 55 / 65 | 55 / 68 / 80 |
+| The granaries | Distinct Farm sites per 30 min | 27 / 47 / 67 | 40 / 60 / 80 |
+| Villager muster | Villager requests per 30 min | 53 / 80 / 107 | 60 / 80 / 100, with D Good or better in that Game |
+| Expanding realm | TCs (starting plus placed), best Game | 6 / 9 / 12 summed over Games | 4 / 6 / 8 in one Game |
+| The military muster | Military requests per 30 min | 67 / 133 / 233 | 130 / 230 / 330 |
+| Castle foundations | Distinct Castle sites, best Game | 3 / 6 / 10 summed over Games | 3 / 5 / 8 in one Game |
+| Beyond the frontier | Forward placements, best Game | 5 / 10 / 16 summed over Games | 6 / 10 / 15 in one Game |
+| A widening domain | Expansion zones, best Game | 5 / 8 / 12 summed over Games | 4 / 6 / 8 in one Game |
+| Under pressure | Median raid response | 12 / 8 / 4 s, at least 3 responses | 8 / 5 / 3 s, at least 5 responses |
+| Relentless command | APM, at least 20 min | 60 / 90 / 120 | 80 / 110 / 150 |
+
+Today’s rate column is today’s Event total divided by 3, assuming about 90 minutes of play per Event. Villager muster rises less than the others because one TC can only produce about 70 Villagers in 30 minutes. It gains a quality gate instead, so queuing alone is not enough.
+
+**The 7 special entries stay as they are:** The Emperor defeated, A league record broken, In the great engagements (two tiers), A Season record broken, An unbeaten campaign and A personal breakthrough. The three record entries need the published-record history passed into the Event read. Today they can never appear, which is an implementation fix, not a design change.
+
+## 5. The registry’s nine open questions
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Thresholds per tier and minimum Game length | The tables above. Volume and rate measures need 15 or 25 minutes as listed. |
+| 2 | Must Elite Drush include the Drush Flush? | No. 14a already allows Drush Flush or Drush Fast Castle at Elite. |
+| 3 | Elite Scout, Archer and Fast Castle Boom requirements | 14a §§3.2, 3.3 and 3.6 already define them. Adopted unchanged. |
+| 4 | Which cohorts compare across civilisations, maps and formats? | Current build only. Civilisations compare within a record class unless a civilisation bonus changes the measure itself (for example extra starting Villagers); those split. Land and water never mix, and team and 1v1 split where the record says so. |
+| 5 | Map Explored at 20 | Renamed Ground Covered at 20 and measured from orders. True fog exploration cannot be proven. |
+| 6 | Fastest Win: by Game or by series? FFA? Collusion? | By Game. FFA is excluded. The winner must show M against the loser, so an early resignation without play does not count. |
+| 7 | House an Allied King and Extortion | Shelter means the ally ordered their King into the host’s building, confirmed in Council for Practiced and above. Extortion keeps its name. Coercion is shown by the receiver’s own military pressure on the payer in the 5 minutes before. |
+| 8 | Which variants get their own names? | Only those already named: Drush Flush, Drush Fast Castle, Fast Castle Boom, Naval Rush, Perfect Dark Age to Feudal, Thriving Trade, King Slayer Treachery and Last Man Standing. Everything else is a numbered rank. |
+| 9 | The 15 featured records | The registry’s 15 provisional candidates, listed under Records. |
+
+## 6. Implementation boundaries
+
+- Until the numbers move into `functions/config/`, this document is their single home. When they do, the config file holds the numbers and this document keeps the meaning.
+- The registry (`docs/design/awards-records-v2-registry.json`) is reconciled with this document as config version 1, with Boom added as family 38. Its stable identities stay.
+- Each new method stays Pending until a genuine current-build recording confirms it; synthetic positive and nearest-miss tests come first.
+- Nothing here activates a grant, a setting or a deployment.
