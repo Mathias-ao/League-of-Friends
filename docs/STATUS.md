@@ -60,7 +60,7 @@ Processing speed plan tasks 2, 3 and 3b are live on EU staging ([release report]
   - **Recognition (14):** 11 of the 12 High Distinctions (only The Last Standard, behind a switch; Imperial Compass is deferred by spec), the 38 Distinction families and 152 ranks, both trophies, Master of the Three Schools and 21 of the 26 records (5 computed). Commendations exist on Battle and Event pages; the full 64-entry catalogue is unconfirmed. **Owner decision (20 December): Recognition is complete at launch.**
   - **Opening Mastery (14a):** the rank tables and hidden Schools (the eight labels exist).
   - **Relationships (10) and Reputation (09):** deed families R4, H2, B2, EX1 and C2; dormancy and stage V are partial.
-  - **War Room (12):** ten of eleven challenges, both Trophy Races, The Last Contest, Battle to the Death and their legendary recognition; Record of Deeds was not found by name.
+  - **War Room (12):** ten of eleven challenges, both Trophy Races, The Last Contest, Battle to the Death and their legendary recognition; Record of Deeds was not found by name. **Owner decision (20 December): the Grand Opening waits for the full challenge catalogue,** including the Trophy Races and the legendary endgame.
   - **Order (proposed, owner to confirm):** the missing features are new layer-3 calculators built after architecture step 5, in this order: Recognition with Opening Mastery; the missing deeds with the drama weights; the War Room content before the Grand Opening; #400 if kept in V1.
 - **Consolidation remaining:**
   1. Add an always-reporting gate job that summarises the path-filtered `emulators.yml` and `worker.yml` results, so they can be required too. Branch protection itself is done.
@@ -76,4 +76,3 @@ Processing speed plan tasks 2, 3 and 3b are live on EU staging ([release report]
 4. The fate of the old US staging project and the unused projects named in `.firebaserc`.
 5. Repository visibility. It is public and contains genuine recordings.
 6. Warmups against the AI and Warmup Byes: implemented but without a design home. Keep them as built or remove them.
-7. Whether the Grand Opening needs the full War Room challenge catalogue, or can open with Formal Duel alone and the rest arriving later.
