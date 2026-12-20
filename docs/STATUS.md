@@ -64,7 +64,7 @@ Processing speed plan tasks 2, 3 and 3b are live on EU staging ([release report]
   - **Opening Mastery (14a):** the rank tables and hidden Schools (the eight labels exist).
   - **Relationships (10) and Reputation (09):** deed families R4, H2, B2, EX1 and C2; dormancy and stage V are partial.
   - **War Room (12):** ten of eleven challenges, both Trophy Races, The Last Contest, Battle to the Death and their legendary recognition; Record of Deeds was not found by name. **Owner decision (20 December): the Grand Opening waits for the full challenge catalogue,** including the Trophy Races and the legendary endgame.
-  - **Order (proposed, owner to confirm):** the missing features are new layer-3 calculators built after architecture step 5, in this order: Recognition with Opening Mastery; the missing deeds with the drama weights; the War Room content before the Grand Opening; #400 if kept in V1.
+  - **Plan:** the missing features are sequenced as tasks E1–E5 (new replay evidence) and F1–F12 (features) in the [System Map](product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026), after architecture steps 3–5. The owner's recordings for E1–E5 are the longest lead time.
 - **Consolidation remaining:**
   1. Add an always-reporting gate job that summarises the path-filtered `emulators.yml` and `worker.yml` results, so they can be required too. Branch protection itself is done.
   2. Add the missing requirements: Season transition, backups, data deletion and monitoring. These are owner policy (decision 3). The spec rewrite of 02–04 and 08–15 is done.
