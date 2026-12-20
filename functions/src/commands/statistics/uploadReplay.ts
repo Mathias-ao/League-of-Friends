@@ -1,5 +1,6 @@
+import {checkRecordingVersion,UnsupportedRecordingVersion} from '../../services/recordingVersion.js';
 import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
-  DEFERRED_RECORDING_INGRESS,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,
+  DEFERRED_RECORDING_INGRESS,holdRecordingVersion,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,
   type RecordingIngressLease} from '../../services/recordingIngress.js';
 import {publishNativePlayerRecording,readNativePlayerAuthority} from '../../services/nativePlayerRecording.js';
 import {assertNativeValidationAllowed,saveNativeArtifact} from '../../engines/nativeRecordingIntegration.js';
@@ -152,7 +153,7 @@ async function callWorker(fileName: string, replayBase64: string): Promise<Worke
     headers["X-Serverless-Authorization"] = `Bearer ${token}`;
   }
   const response = await fetch(target + "/process", {
-    method: "POST",
+    method: "POST",redirect:"error",
     headers,
     body: JSON.stringify({ fileName, replayBase64 }),
     signal:AbortSignal.timeout(240_000),
@@ -164,6 +165,7 @@ async function callWorker(fileName: string, replayBase64: string): Promise<Worke
   } catch {
     throw new HttpsError("internal", "Replay worker returned an invalid response.");
   }
+  checkRecordingVersion(response.status,payload);
   if (!response.ok) {
     const message = (payload as {message?: unknown})?.message;
     throw new HttpsError(
@@ -388,16 +390,20 @@ async function receiveReplay(actor:RecordingActor,data:Omit<UploadReplayInput,'r
   const defer=deferProcessing===true||requiredNative&&!exact&&!isRetainedLegacy;
   const job=await beginRecordingSubmission(db,{matchId,gameId,actor,fileName,sourceHash,receivedAt,mode,deferred:defer,preflight});
   if(!job.lease)return job.receipt;
-  try {
-    if(defer){
-      const original=await saveNativeArtifact(getStorage().bucket(bucketName()),
+  const retainOriginal=()=>saveNativeArtifact(getStorage().bucket(bucketName()),
         ordinaryNative?'native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record':
           'replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/original-recording',bytes,'application/octet-stream');
-      return await attachRecordingOriginal(db,job.lease,actor,original);
-    }
+  try {
+    if(defer)return await attachRecordingOriginal(db,job.lease,actor,await retainOriginal());
     return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,receivedAt,mode,lease:job.lease,
       timings:{handlerStarted,authenticatedAt,decodedAt}});
   } catch(error) {
+    if(error instanceof UnsupportedRecordingVersion){
+      try{
+        const held=await holdRecordingVersion(db,job.lease,await retainOriginal());
+        if(held)return held;
+      }catch(storageError){error=storageError;}
+    }
     await failRecordingSubmission(db,job.lease,recordingErrorMessage(error));
     throw error;
   }
@@ -449,6 +455,10 @@ export async function processReceivedRecording(ref:FirebaseFirestore.DocumentRef
     if(sha256(bytes)!==sourceHash)throw new HttpsError('data-loss','The stored original does not match the recording receipt.');
     return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,mode,lease,receivedAt:record.receivedAt.toMillis()});
   } catch(error) {
+    if(error instanceof UnsupportedRecordingVersion){
+      await holdRecordingVersion(db,lease);
+      return;
+    }
     const retry=record.attempts<3&&(!(error instanceof HttpsError)||
       ['aborted','deadline-exceeded','internal','unavailable','resource-exhausted'].includes(error.code));
     const owned=await failRecordingSubmission(db,lease,recordingErrorMessage(error),retry);

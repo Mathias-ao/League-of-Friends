@@ -1,0 +1,85 @@
+import {Timestamp} from 'firebase-admin/firestore';
+import {currentSpecialReviewOriginal} from '../lib/services/recordingIngress.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getStorage} from 'firebase-admin/storage';
+import {readFileSync} from 'node:fs';
+import {db} from '../lib/config/firebase.js';
+import {memoryFirestore} from './support/memory-firestore.mjs';
+import {uploadReplay,processReceivedRecording,getRecordingUpload} from '../lib/commands/statistics/uploadReplay.js';
+import {callNativeWorker} from '../lib/services/nativeRecordingValidation.js';
+import {UnsupportedRecordingVersion} from '../lib/services/recordingVersion.js';
+
+const code='UNSUPPORTED_RECORDING_VERSION';
+const bytes=readFileSync(new URL('../../replay-fixtures/aof-test-game-1.aoe2record',import.meta.url));
+const auth={uid:'p'},data={matchId:'m',gameId:'g',fileName:'game.aoe2record',replayBase64:bytes.toString('base64')};
+const url='http://127.0.0.1:8080';
+Object.assign(process.env,{GCLOUD_PROJECT:'demo-version',FUNCTIONS_EMULATOR:'true',REPLAY_WORKER_URL:url,REPLAY_WORKER_AUTH_TOKEN:'demo'});
+
+test('native worker accepts only the version signal, and rejects unrelated responses',async()=>{
+ for(const [status,payload,expected] of [[422,{code},true],[422,{message:code},false],[400,{code},false],[503,{code},false]]){
+   await assert.rejects(callNativeWorker(url,data.fileName,data.replayBase64,{fetcher:async()=>Response.json(payload,{status})}),
+     error=>(error instanceof UnsupportedRecordingVersion)===expected);
+ }
+});
+
+for(const mode of ['version','native','corrupt','outage','sync'])test('recording receipt '+mode,async t=>{
+ const records=memoryFirestore([
+  ['players/p',{role:'PLAYER',membershipStatus:'ACTIVE'}],['authLinks/p',{playerId:'p'}],
+  ['matches/m',{status:'ACTIVE',participants:[{playerId:'p'}]}],
+  ['matches/m/games/g',{status:'READY',players:[{playerId:'p'}]}]
+ ]);
+ if(mode==='native'){
+   records.set('matches/m',{...records.get('matches/m'),recordingPolicy:'NATIVE_PLAYER_UPLOAD',
+     warmupChallenge:{mode:'SPECIAL'},playOpensAt:Timestamp.fromMillis(1),playClosesAt:Timestamp.fromMillis(2)});
+   records.set('matches/m/games/g',{status:'READY',players:[{playerId:'p'},{playerId:'q'}]});
+   records.set('players/q',{role:'PLAYER',membershipStatus:'ACTIVE'});
+   Object.assign(process.env,{AOF_NATIVE_PLAYER_UPLOAD_SCOPE:'eligible-games-v1',AOF_NATIVE_PLAYER_UPLOAD:'recorded-events-v1',
+     AOF_NATIVE_REPLAY_PROJECT:'demo-version',AOF_ACTIVE_NATIVE_PLAYER_READS:'1',AOF_ACTIVE_NATIVE_SOCIAL_READS:'1',
+     AOF_NATIVE_REPLAY_PROCESSOR_REVISION:'a'.repeat(64),AOF_REPLAY_UPLOAD_PERF_TRACE:'1'});
+ }
+ const objects=new Map();
+ t.mock.method(getStorage(),'bucket',()=>({file:path=>({
+   save:async b=>objects.set(path,b),getMetadata:async()=>[{generation:'123'}],download:async()=>[objects.get(path)]
+ })}));
+ const worker=t.mock.method(globalThis,'fetch',async()=>Response.json({code:mode==='corrupt'?'CORRUPT':code},
+   {status:mode==='outage'?503:422}));
+ const submit=()=>uploadReplay.run({auth,data:{...data,deferProcessing:mode!=='sync'}});
+ const receipt=await submit();
+ const ref=db.doc('matches/m/games/g/recordingIngress/'+receipt.uploadId);
+ if(mode==='outage')for(let i=0;i<2;i++)await assert.rejects(processReceivedRecording(ref));
+ await processReceivedRecording(ref);
+ const held=['native','version','sync'].includes(mode);
+ const status=await getRecordingUpload.run({auth,data:{matchId:'m'}});
+ assert.equal(status.state,held?'PENDING_VERSION':'FAILED');
+ assert.equal(status.canCancel,false);
+ const record=records.get(ref.path);
+ assert.deepEqual(objects.get(record.original.path),bytes);
+ assert.equal(record.original.sha256,record.sourceHash);
+ assert.equal(records.get('matches/m/games/g').activeReplayStatisticsId,undefined);
+ await processReceivedRecording(ref);
+ if(held)assert.equal((await submit()).uploadId,receipt.uploadId);
+ assert.equal(worker.mock.callCount(),mode==='outage'?3:1);
+ if(mode==='native'){
+   const original=await currentSpecialReviewOriginal(db.collection('matches').doc('m'),'g',records.get('matches/m'),records.get('matches/m/games/g'));
+   assert.deepEqual(original.original,record.original);
+   assert.equal(original.uploadId,receipt.uploadId);
+ }
+ if(mode==='version'){
+   records.set('players/admin',{role:'ADMIN',membershipStatus:'ACTIVE'});
+   records.set('authLinks/admin',{playerId:'admin'});
+   const game=records.get('matches/m/games/g');
+   game.canonicalResult={revision:1};
+   const admin=()=>uploadReplay.run({auth:{uid:'admin'},data:{...data,deferProcessing:true}});
+   await assert.rejects(submit(),/correction dispute/);
+   await assert.rejects(admin(),/correction dispute/);
+   game.activeResultDisputeId='open';
+   await assert.rejects(submit(),/correction dispute/);
+   const next=await admin();
+   assert.notEqual(next.uploadId,receipt.uploadId);
+   assert.equal(next.state,'RECEIVED');
+   assert.equal(records.get(ref.path).state,'PENDING_VERSION');
+   await processReceivedRecording(db.doc('matches/m/games/g/recordingIngress/'+next.uploadId));
+   assert.equal(worker.mock.callCount(),2);
+ }
+});
