@@ -1,3 +1,4 @@
+import {regressionCorpus} from './support/recordings.mjs';
 import {intV1SourceAcceptance} from './int-v1-private-experience-emulator.mjs';
 import {intC1SourceAcceptance} from './int-c1-preview-emulator.mjs';
 import {socialEvidenceAcceptance} from './social-evidence-v1a-emulator.mjs';
@@ -50,7 +51,7 @@ assert.equal(process.env.FUNCTIONS_EMULATOR,'true');
 for(const k of ['FIRESTORE_EMULATOR_HOST','FIREBASE_STORAGE_EMULATOR_HOST'])assert.match(process.env[k]??'',/^127\.0\.0\.1:\d+$/);
 assert.equal(new URL(process.env.REPLAY_WORKER_URL).hostname,'127.0.0.1');
 assert.equal(process.env.REPLAY_BUCKET,project+'.appspot.com');
-const root=resolve(process.env.AOF_NATIVE_CORPUS),out=resolve('.replay-lab/native-player');
+const root=regressionCorpus(),out=resolve('.replay-lab/native-player');
 await mkdir(out,{recursive:true});
 Object.assign(process.env,{AOF_NATIVE_PLAYER_UPLOAD:'recorded-events-v1',AOF_NATIVE_REPLAY_PROJECT:project,AOF_ACTIVE_NATIVE_PLAYER_READS:'1',AOF_ACTIVE_NATIVE_SOCIAL_READS:'1'});
 // Admin validation/publication flags stay OFF. Existing read-only history is enabled locally, never social scoring.
@@ -68,7 +69,7 @@ if(concurrency===2)process.env.AOF_NATIVE_PLAYER_UPLOAD_GAME_ALLOWLIST=cases.map
 await db.doc('players/operator').set({role:'ADMIN',membershipStatus:'ACTIVE'});
 await db.doc('authLinks/operator').set({playerId:'operator'});
 async function runCase([name,format,expected]){
-  const independent=JSON.parse(await readFile(resolve(root,name+'.json'),'utf8'));
+  const independent=JSON.parse(await readFile(resolve(root,'townbell_build-185872',name+'.json'),'utf8'));
   assert.equal(independent.meta.game_build,185872);
   const matchId='player-'+name,gameId='g1',mr=db.doc('matches/'+matchId),gr=mr.collection('games').doc(gameId);
   const original=await readFile(resolve(root,name+'.aoe2record')),sourceHash=digest(original);

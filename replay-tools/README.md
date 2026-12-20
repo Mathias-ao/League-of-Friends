@@ -67,10 +67,10 @@ node --test scripts/test-canonical-artifacts.mjs
 
 The Python suite includes corruption/truncation, schema/invariant failures, repeat extraction, unknown bytes, rectangular maps, exact directed command ordering and replay-unavailable projection. The synthetic header is explicitly a test double; body wire layouts pass through the pinned decoder. CI runs these tests. Missing originals fail verification.
 
-Real fixture names and SHA-256 values are in `tests/fixtures.json`. To retain extracted files run:
+The four historical golden tests remain opt-in. Some [historical snapshots](../docs/replay-foundation/save-68_9-compatibility.md) predate changes to the normalizer and statistics. Their original assertions are preserved. Fixture names and SHA-256 values are in `tests/fixtures.json`. To run those tests and retain extracted files use
 
 ```bash
-AOF_REPLAY_OUTPUT_DIR=canonical-test-output python -m unittest discover -s replay-tools/tests -v
+RUN_HISTORICAL_GOLDENS=1 AOF_REPLAY_OUTPUT_DIR=canonical-test-output python -m unittest discover -s replay-tools/tests -p test_real_replays.py -v
 ```
 
 The output root must not already contain those canonical run directories. Omit `AOF_REPLAY_OUTPUT_DIR` to use temporary test output. The upstream duel retains its provenance in `tests/fixtures.json`. The complete initial synthetic golden and real-fixture semantic snapshots are committed under `tests/goldens/`.

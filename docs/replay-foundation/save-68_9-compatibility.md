@@ -82,6 +82,7 @@ Header compatibility tests run in normal Replay Tools CI. Hash-pinned full
 extraction/conformance and statistical-summary regressions run with:
 
 ```powershell
+$env:RUN_HISTORICAL_GOLDENS = "1"
 $env:AOF_RECORDINGS_DIR = "$PWD/.aof-recordings"
 python -m unittest discover -s replay-tools/tests -p test_real_replays.py -v
 ```

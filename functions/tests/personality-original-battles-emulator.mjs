@@ -4,6 +4,7 @@
  * The existing INT-B stage separately proves these two originals in ONE Battle
  * remain Developing. This stage is a fresh isolated demo emulator instance.
  */
+import {regressionCorpus} from './support/recordings.mjs';
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -29,10 +30,10 @@ const specs=[
   {name:'1v1_t90-dobb',hash:'f4122159245f2374ba90989501869b0f0609f2741144d9723feb6cabba631763',mapId:188,civ:5,slot:2},
   {name:'1v1_t90-deak',hash:'3f2ee71756017332182620ee9f273e249b3fe6bc61222637df26bb7a84d400ef',mapId:9,civ:39,slot:1},
 ];
-const corpus=resolve(process.env.AOF_NATIVE_CORPUS),fixtures=[];
+const corpus=regressionCorpus(),fixtures=[];
 for(const [i,spec] of specs.entries()){
   const bytes=await readFile(resolve(corpus,spec.name+'.aoe2record'));assert.equal(digest(bytes),spec.hash);
-  const meta=JSON.parse(await readFile(resolve(corpus,spec.name+'.json'),'utf8')).meta;
+  const meta=JSON.parse(await readFile(resolve(corpus,'townbell_build-185872',spec.name+'.json'),'utf8')).meta;
   const originalOwner=meta.players.find(p=>p.profile_id===197930);
   assert.equal(originalOwner?.name,'T90Official');assert.equal(originalOwner.number,spec.slot);
   assert.equal(originalOwner.civilization_id,spec.civ);assert.equal(meta.settings.rms_map_id,spec.mapId);

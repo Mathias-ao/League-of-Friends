@@ -1,6 +1,7 @@
 /** Two authentic originals, one isolated controlled two-Game Battle. The shared
  * recorder is mapped consistently; distinct opponents use an explicit fixture
  * alias account. This is NOT a claim of a real historical League series. */
+import {regressionCorpus} from './support/recordings.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -23,10 +24,10 @@ for(const key of ['FIRESTORE_EMULATOR_HOST','FIREBASE_STORAGE_EMULATOR_HOST'])as
 assert.equal(process.env.REPLAY_BUCKET,project+'.appspot.com');assert.equal(new URL(process.env.REPLAY_WORKER_URL).hostname,'127.0.0.1');
 const specifications=[['1v1_t90-deak','3f2ee71756017332182620ee9f273e249b3fe6bc61222637df26bb7a84d400ef'],
  ['1v1_t90-dobb','f4122159245f2374ba90989501869b0f0609f2741144d9723feb6cabba631763']];
-const corpus=resolve(process.env.AOF_NATIVE_CORPUS),fixtures=[];
+const corpus=regressionCorpus(),fixtures=[];
 for(const [name,sha256] of specifications){
  const bytes=await readFile(resolve(corpus,name+'.aoe2record'));assert.equal(digest(bytes),sha256);
- const meta=JSON.parse(await readFile(resolve(corpus,name+'.json'),'utf8')).meta;
+ const meta=JSON.parse(await readFile(resolve(corpus,'townbell_build-185872',name+'.json'),'utf8')).meta;
  assert.equal(meta.game_build,185872);assert.equal(meta.players.length,2);fixtures.push({name,bytes,meta});
 }
 const common=fixtures[0].meta.players.map(p=>p.name).filter(n=>fixtures[1].meta.players.some(p=>p.name===n));

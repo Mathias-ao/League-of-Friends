@@ -86,8 +86,8 @@ def export_default_fixtures():
     out = []
     for filename in FIXTURES:
         path = private_fixtures() / filename
-        if not path.exists():
-            continue
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing {path}. Check AOF_RECORDINGS_DIR before exporting")
         inspected = inspect_recording(path)
         inspected.pop("sourceBytes")
         inspected["players"] = [{k: p[k] for k in ["replaySlot", "name", "teamId", "civilizationId"]}

@@ -3,6 +3,7 @@
  * administration use actual emulator HTTP; dynamic Game rollout gates are
  * process-local to the unchanged native/private callable handlers, after real
  * Auth token verification. This is neither hosted activation nor real history. */
+import {regressionCorpus} from './support/recordings.mjs';
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -29,11 +30,10 @@ assert.match(process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'',/^[a-f0-9]{64}
 for(const key of ['AOF_NATIVE_PLAYER_UPLOAD','AOF_NATIVE_REPLAY_INTEGRATION','AOF_NATIVE_READY_PUBLICATION',
  'AOF_INT_V1_PRIVATE_READS','AOF_INT_V1_PRIVATE_HISTORY','AOF_SOCIAL_E2E_PRIVATE_PROGRESS','AOF_PERSONALITY_PRIVATE_E2E'])
  assert.ok(!process.env[key],key+' must start OFF');
-const corpus=resolve(process.env.AOF_NATIVE_CORPUS),fixture='1v1_t90-deak';
+const corpus=regressionCorpus(),fixture='1v1_t90-deak';
 const bytes=await readFile(resolve(corpus,fixture+'.aoe2record'));
 assert.equal(digest(bytes),'3f2ee71756017332182620ee9f273e249b3fe6bc61222637df26bb7a84d400ef');
-let metadata;try{metadata=JSON.parse(await readFile(resolve(corpus,fixture+'.json'),'utf8'));}
-catch(error){if(error.code!=='ENOENT')throw error;metadata=JSON.parse(await readFile(resolve(corpus,'townbell_build-185872',fixture+'.json'),'utf8'));}
+const metadata=JSON.parse(await readFile(resolve(corpus,'townbell_build-185872',fixture+'.json'),'utf8'));
 assert.equal(metadata.meta.game_build,185872);assert.equal(metadata.meta.players.length,2);
 const users=['admin','p0','p1','outsider'],tokens={},verified={},auth=getAuth();
 const playerId=name=>'coordinated-native-'+name;

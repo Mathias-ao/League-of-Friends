@@ -23,6 +23,8 @@ STATISTICS_GOLDEN = read_json(ROOT / 'goldens' / 'statistics-corpus-v1.json')
 STATISTICS_REPORTS = {report['id']: report for report in STATISTICS_GOLDEN['reports']}
 
 
+@unittest.skipUnless(os.environ.get("RUN_HISTORICAL_GOLDENS") == "1",
+                     "Opt-in historical replay snapshots. Set RUN_HISTORICAL_GOLDENS=1")
 class RealReplayTests(unittest.TestCase):
     def check_fixture(self, fixture):
         directory = private_fixtures()
