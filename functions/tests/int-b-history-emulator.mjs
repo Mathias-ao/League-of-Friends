@@ -60,7 +60,11 @@ for(let i=0;i<fixtures.length;i++){
  const f=fixtures[i];const receipt=await uploadReplay.run({auth:{uid},data:{matchId,gameId:'g'+(i+1),fileName:f.name+'.aoe2record',replayBase64:f.bytes.toString('base64'),processingMode:'AUTO'}});
  assert.equal(receipt.state,'READY');
 }
-const initial=await ownRead();assert.equal(initial.coverage.ownBattles,1);assert.equal(initial.coverage.ownGames,2);assert.equal(initial.coverage.currentSources,2);
+const artifactRead=()=>readMyPersonalityHistory({db,bucket,actor,env:process.env,request:{},maxOwnGames:64});
+const initial=await ownRead();
+assert.deepEqual(initial,await artifactRead());
+assert.ok((await db.doc('finishedProfiles/'+owner).get()).data()?.history);
+assert.equal(initial.coverage.ownBattles,1);assert.equal(initial.coverage.ownGames,2);assert.equal(initial.coverage.currentSources,2);
 assert.equal(initial.personality.battleFeatures.length,5);
 for(const feature of initial.personality.battleFeatures){validateSharedRecord('BattleFeature',feature);assert.equal(feature.evidenceRefs.length,2);assert.equal(feature.numerator,null);}
 assert.ok(initial.personality.personalityProfile.sliders.every(s=>s.status==='DEVELOPING'&&s.value===null));
@@ -71,6 +75,7 @@ assert.deepEqual(await ownRead(),initial);
 // second independent Battle needed for any longitudinal numeric value.
 process.env.AOF_PERSONALITY_PRIVATE_E2E='source-proposed-v1';
 const authenticPersonality=await ownRead();
+assert.deepEqual(authenticPersonality,await artifactRead());
 assert.equal(authenticPersonality.personality.calibration,'PROPOSED');
 assert.equal(authenticPersonality.personality.personalityProfile.policy.status,'PROPOSED');
 assert.equal(authenticPersonality.personality.battleFeatures.length,5);
@@ -110,7 +115,7 @@ assert.equal((await gameplayRead()).legacyPending.claimIds.length,0);
 const winner=game.canonicalResult.winningPlayerIds.includes(owner)?other:owner;
 await adminResolveCanonicalResultDispute.run({auth:{uid:admin},data:{requestId:'intb-resolve',matchId,gameId:'g1',disputeId:'intb-dispute',
  resolution:'CORRECT',reason:'Controlled test only: authoritative revision replacement.',expectedSourceHash:game.activeReplayStatisticsId,winnerTeam:roster.find(p=>p.playerId===winner).team}});
-const corrected=await ownRead();assert.notEqual(corrected.inputDigest,initial.inputDigest);assert.equal(corrected.coverage.currentSources,2);
+const corrected=await ownRead();assert.deepEqual(corrected,await artifactRead());assert.notEqual(corrected.inputDigest,initial.inputDigest);assert.equal(corrected.coverage.currentSources,2);
 assert.equal(corrected.personality.battleFeatures.length,5);
 const correctedGameplay=await gameplayRead();assert.notEqual(correctedGameplay.inputDigest,initialGameplay.inputDigest);
 assert.equal(correctedGameplay.coverage.currentSources,2);assert.deepEqual(correctedGameplay.history.receipts,[]);
@@ -118,7 +123,7 @@ assert.ok(correctedGameplay.episodes.every(g=>correctedGameplay.sources.some(s=>
 const correctedBook=await bookRead(),newEntry=correctedBook.chronicle.pages.find(p=>p.counterpartPlayerId===other)?.entries[0];
 assert.equal(newEntry?.sceneId,oldEntry.sceneId,'Source/result correction never remints pair×Battle identity');
 const sr=gr.collection('replaySources').doc(game.activeReplayStatisticsId),source=(await sr.get()).data();
-await sr.update({state:'WITHDRAWN'});const withdrawn=await ownRead();assert.equal(withdrawn.coverage.currentSources,1);assert.equal(withdrawn.pending.length,1);
+await sr.update({state:'WITHDRAWN'});const withdrawn=await ownRead();assert.deepEqual(withdrawn,await artifactRead());assert.equal(withdrawn.coverage.currentSources,1);assert.equal(withdrawn.pending.length,1);
 const withdrawnGameplay=await gameplayRead();assert.equal(withdrawnGameplay.coverage.currentSources,1);
 assert.ok(withdrawnGameplay.episodes.every(g=>g.binding.source.authorityRevision!==correctedGameplay.sources.find(s=>s.gameId==='g1').authorityRevision));
 await sr.set(source); // isolated fault-injection fixture restore, not a production reactivation API
@@ -128,12 +133,16 @@ await sr.set({...source,playerMapping:mapping,experience:{...source.experience,b
 const remapped=await ownRead();assert.notEqual(remapped.inputDigest,corrected.inputDigest);assert.equal(remapped.personality.battleFeatures.length,5);
 const remappedGameplay=await gameplayRead();assert.notEqual(remappedGameplay.inputDigest,correctedGameplay.inputDigest);
 assert.ok(remappedGameplay.episodes.every(g=>g.candidate.actorReplayPlayerId===g.binding.source.roster.find(p=>p.playerId===owner).replaySlot));await sr.set(source);
+// Force the retained-artifact fallback so the download race is actually exercised.
+await db.doc('finishedProfiles/'+owner).delete();
+await gr.collection('profileEvidence').doc(source.sourceHash).delete();
 const eventRef=db.doc('events/intb-event'),event=(await eventRef.get()).data();
 for(const change of [()=>eventRef.update({status:'CANCELLED'}),()=>db.doc('authLinks/'+uid).update({playerId:other}),
  ()=>mr.collection('games').doc('inserted').set({gameNumber:3,status:'READY',players:roster})]){
  let once=false;
  const raced={file:(...args)=>({download:async()=>{const bytes=await bucket.file(...args).download();if(!once){once=true;await change();}return bytes;}})};
  await assert.rejects(readMyPersonalityHistory({db,bucket:raced,actor,env:process.env,request:{}}));
+ assert.equal(once,true);
  await eventRef.set(event);await db.doc('authLinks/'+uid).set({playerId:owner});await mr.collection('games').doc('inserted').delete();
 }
 const final=await ownRead(),book=await bookRead();

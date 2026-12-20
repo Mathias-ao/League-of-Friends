@@ -1,3 +1,4 @@
+import {finishedProfile} from '../services/finishedProfile.js';
 /** Internal owner-private Living History read: the accepted Event deeds (#308)
  * and recording-derived R2/G2/B1/CH1 (#309, #311) through the one historical
  * evaluator. Deliberately NOT an exported callable: concealed progression stays
@@ -55,6 +56,11 @@ export async function readMyCommonSocialHistory(input:Input){
     throw new HttpsError('invalid-argument','Private history reads accept no owner, policy, source or cursor arguments.');
   if(!isolatedStagingProject(input.env,false))
     throw new HttpsError('failed-precondition','Private history requires the exact EU project and region.');
+  if(input.admit||input.derive||input.officialBattleIds)return buildSocialHistory(input);
+  return finishedProfile(input,'social',profile=>buildSocialHistory({...input,profile}));
+}
+
+async function buildSocialHistory(input:Input){
   const started=Date.now();
   const controller=new AbortController(),expired=()=>new HttpsError('deadline-exceeded','Private history read timed out. Retry.');
   let timer:ReturnType<typeof setTimeout>|undefined;
@@ -76,6 +82,7 @@ export async function readMyCommonSocialHistory(input:Input){
       await policy.revalidate(tx);
     });
     check();
+    if(input.profile&&pendingSources.length)input.profile.complete=false;
     const view=projectLivingHistoryView({owner,groups:projectSocialEventProgression(owner,current,facts,actual,recording),
       pendingSources,coverage:{ownBattles:current.coverage.ownBattles,ownGames:current.coverage.ownGames,
         currentSources:current.coverage.currentSources}});

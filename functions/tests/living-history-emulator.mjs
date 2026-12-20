@@ -16,7 +16,7 @@ const {EU_TEST_D2}=await import('../lib/integration/euTestPolicyResource.js');
 const {EU_STAGING_PROJECT}=await import('../lib/config/stagingProject.js');
 const {ready}=await import('./support/private-history-fixture.mjs');
 
-const hydrate=v=>Array.isArray(v)?v.map(hydrate):v&&typeof v==='object'?
+const hydrate=v=>Buffer.isBuffer(v)?v:Array.isArray(v)?v.map(hydrate):v&&typeof v==='object'?
   typeof v.toMillis==='function'?Timestamp.fromMillis(v.toMillis()):
   Object.fromEntries(Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>[k,hydrate(x)])):v;
 const unavailable=e=>e.code==='failed-precondition';
@@ -52,6 +52,8 @@ assert.equal(economyMark(48,null,6,.7,runtime.config).status,'PENDING');
 // Authorized consumption before the opening: owner-only, Personality shown (design 00 §4), nothing unearned.
 const before=await readMyLivingHistory(input);
 assert.equal(before.ownerPlayerId,'p1');
+assert.ok((await db.doc('finishedProfiles/p1').get()).data()?.living);
+assert.deepEqual(await readMyLivingHistory(input),before);
 assert.equal(before.personality.status,'REVEALED');
 assert.equal(before.personality.sliders.length,4);
 assert.ok(before.personality.sliders.every(axis=>axis.value===null),'no Battles, no values');

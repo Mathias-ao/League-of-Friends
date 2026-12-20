@@ -152,6 +152,10 @@ jobs:
       - name: Approval record persistence, consumption, veil and fail-closed behaviour
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-native-publication-test --only firestore "node functions/tests/living-history-emulator.mjs"
+      - name: Finished profile parity, corrections, withdrawal and concurrent change
+        run: >
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-native-publication-test
+          --only firestore,storage "node functions/tests/support/history-read-measure-full.mjs 1 0 profiles"
   chronicle-auth:
     runs-on: ubuntu-latest
     timeout-minutes: 15

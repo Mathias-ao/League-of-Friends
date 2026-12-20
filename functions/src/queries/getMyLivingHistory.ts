@@ -1,3 +1,4 @@
+import {finishedProfile,ProfileFence} from '../services/finishedProfile.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
@@ -57,6 +58,12 @@ export function automaticSourceProof(pinned:unknown,
 /** Owner-scoped current projection, with selection admitted in the same fence
  * as membership, required Games, artifact revisions and configuration. */
 export async function readMyLivingHistory(input:Input,selectId?:string):Promise<LivingHistoryPlayer>{
+  // Selection is a write. Rebuild under the same career bounds and run the
+  // existing transaction, even if the player already has a finished profile.
+  if(selectId!==undefined)return buildLivingHistory(input.db.getAll?{...input,profile:new ProfileFence()}:input,selectId);
+  return finishedProfile(input,'living',profile=>buildLivingHistory({...input,profile}));
+}
+async function buildLivingHistory(input:Input,selectId?:string):Promise<LivingHistoryPlayer>{
   const runtime=await loadLivingHistoryRuntime(input);
   const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true,includeLegacyEnrichment:false});
   const proofs=new Map<string,LivingSourceProof>();

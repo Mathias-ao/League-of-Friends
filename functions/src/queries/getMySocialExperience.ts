@@ -1,3 +1,5 @@
+import {readProfileEvidence} from '../services/profileEvidence.js';
+import {activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {isolatedStagingProject} from '../config/stagingProject.js';
@@ -30,7 +32,7 @@ export function assertIntV1PrivateReadEnabled(env:NodeJS.ProcessEnv){
 }
 
 export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{playerId:string;authUid:string};
-  request:MySocialExperienceRequest;env:NodeJS.ProcessEnv;includeLegacyEnrichment?:boolean}){
+  request:MySocialExperienceRequest;env:NodeJS.ProcessEnv;includeLegacyEnrichment?:boolean;profileEvidence?:boolean}){
   const {db,bucket,actor,request:r,env}=input;
   assertIntV1PrivateReadEnabled(env);
   if(!r||!id(r.matchId)||!id(r.gameId)||Object.keys(r).some(k=>!['matchId','gameId'].includes(k)))
@@ -91,12 +93,15 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
   const before=await db.runTransaction(snapshot);
   const selected=before.enrichment?.evidence;
   const sourceId=before.g.activeReplayStatisticsId;
-  const loaded=selected?null:await loadActiveNativeEvidence({db,bucket,actor,matchId:r.matchId,gameId:r.gameId,env,allowPending:true});
+  const eligible=input.profileEvidence&&!selected&&env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1'&&
+    activeNativeStatisticsSource(r.matchId,r.gameId,before.m,before.g,sourceId,before.source,true,true);
+  const summary=eligible?readProfileEvidence((await gr.collection('profileEvidence').doc(sourceId).get()).data(),before.source):null;
+  const loaded=selected||summary?null:await loadActiveNativeEvidence({db,bucket,actor,matchId:r.matchId,gameId:r.gameId,env,allowPending:true});
   if(loaded&&(loaded.sourceId!==sourceId||bindingDigest(loaded.source)!==bindingDigest(before.source)))throw stale();
-  const s=selected??loaded!.source,g=before.g,official=currentOfficialGameOutcome(g,before.m);
+  const s=selected??loaded?.source??before.source,g=before.g,official=currentOfficialGameOutcome(g,before.m);
   const statistics=selected?decodeNativeDetailArtifact(await readImmutable(bucket,selected.statistics,48*1024*1024),
     selected.statistics as NativeDetailArtifact,{sourceHash:sourceId,eventsSha256:selected.recordedEvents.sha256,
-      extractionRunId:selected.extractionRevision}):loaded!.statistics;
+      extractionRunId:selected.extractionRevision}):summary??loaded!.statistics;
   if(s.originalRecording.sha256!==sourceId||
     [s.statistics,s.recordedEvents,s.originalRecording].some(a=>
       !/^[a-f0-9]{64}$/.test(a?.sha256??'')||!/^[0-9]+$/.test(String(a?.generation??'')))||

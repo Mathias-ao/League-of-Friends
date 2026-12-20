@@ -1,3 +1,4 @@
+import {profileEvidence} from './profileEvidence.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../engines/nativePlayerUpload.js';
@@ -161,6 +162,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     matchFacts:c.matchFacts,experience,resultQualification:'UNRESOLVED',sourceBytes:original.length,
     timingQualification:initial.match.timingPolicy&&initial.window.closesAt&&(input.receivedAt??Date.now())>=initial.window.closesAt.toMillis()?'ADMIN_REVIEW_REQUIRED':'WITHIN_UPLOAD_WINDOW',
     uploadedBy:actor.playerId,uploadedAt:now};
+  const summary=profileEvidence(source,verified.raw);
   if(Buffer.byteLength(JSON.stringify(source))>850_000)throw fail('Native source exceeds Firestore size budget.');
   mark('nativePublicationMappingAndReadModelMs',stageStarted);
   stageStarted=performance.now();
@@ -181,6 +183,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     if(previousJournalRef&&previousJournal?.data()?.state!=='ACTIVE')throw abort();
     if(previousJournalRef)tx.update(previousJournalRef,{state:'SUPERSEDED',supersededBy:input.candidateId,supersededAt:now});
     tx.create(sr,source);
+    if(summary)tx.set(gr.collection('profileEvidence').doc(source.sourceHash),summary);
     tx.create(pr,{version:NATIVE_PLAYER_UPLOAD,state:'ACTIVE',matchId,gameId,candidateId:input.candidateId,sourceHash,
       artifactSha256:c.statistics.sha256,previousActiveSourceId:fresh.game.activeReplayStatisticsId??null,
       previousStatisticsRevision:Number(fresh.game.replayStatisticsRevision??0),publishedStatisticsRevision:revision,

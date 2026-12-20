@@ -1,3 +1,4 @@
+import {finishedProfile,profileRevision,type ProfileFence} from '../services/finishedProfile.js';
 import {standaloneBattle} from '../integration/battleOccurrence.js';
 import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practicalPolicy.js';
 import {PRACTICAL_POLICY,PRACTICAL_POLICY_SHA256} from '../engines/personalityV1/practicalPolicyResource.js';
@@ -36,14 +37,15 @@ export function assertIntBEnabled(env:NodeJS.ProcessEnv){
  * persisted ledger. All source admission/artifact verification reuses INT-A. */
 export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;actor:{playerId:string;authUid:string};
   request:Record<string,never>;env:NodeJS.ProcessEnv;maxOwnGames?:number;includeScheduleOrder?:boolean;
-  includeLegacyEnrichment?:boolean;officialBattleIds?:readonly string[]}){
+  profile?:ProfileFence;includeLegacyEnrichment?:boolean;officialBattleIds?:readonly string[]}){
   const {db,bucket,actor,env}=input;
   assertIntBEnabled(env);
   if(!input.request||Array.isArray(input.request)||typeof input.request!=='object'||Object.keys(input.request).length)
     throw new HttpsError('invalid-argument','Private history accepts no player, source, policy or cursor arguments.');
   const excludedSources=progressionExcludedSources(env);
-  const maxOwnGames=input.maxOwnGames??INT_B_LIMITS.maxOwnGames;
-  if(!Number.isSafeInteger(maxOwnGames)||maxOwnGames<1||maxOwnGames>INT_B_LIMITS.maxOwnGames)throw new Error('Invalid internal history budget');
+  const profile=input.profile;
+  const maxOwnGames=profile?256:input.maxOwnGames??INT_B_LIMITS.maxOwnGames;
+  if(!Number.isSafeInteger(maxOwnGames)||maxOwnGames<1||maxOwnGames>(profile?256:INT_B_LIMITS.maxOwnGames))throw new Error('Invalid internal history budget');
   const started=Date.now();
   const budget=()=>{if(Date.now()-started>INT_B_LIMITS.budgetMs)throw new HttpsError('resource-exhausted','Complete private-history read exceeded its budget.');};
   const read=async(ref:any,tx?:any)=>{budget();return tx?tx.get(ref):ref.get();};
@@ -91,7 +93,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     d.data()?.participants?.some((p:Bag)=>p.playerId===actor.playerId)?d.data():null]));
   const initialToken=matchToken(initialMatches),checkpoints=new Map<string,{ref:any;token:string;tokenOf:(data:any)=>string}>();
   const checkpoint=async(ref:any,tokenOf:(data:any)=>string=bindingDigest)=>{const snap=await read(ref);checkpoints.set(ref.path,{ref,tokenOf,token:tokenOf(snap.data()??null)});return snap;};
-  const gameSets:Array<{ref:any;token:string}>=[],loaded:Array<Awaited<ReturnType<typeof loadMyCurrentSocialSource>>>=[];
+  const gameSets:Array<{ref:any;path:string;token:string}>=[],loaded:Array<Awaited<ReturnType<typeof loadMyCurrentSocialSource>>>=[];
   const schedules:ScheduleBattle[]=[];
   const occurrences:OccurrenceBattle[]=[];
   const battles:PersonalityHistoryBattle[]=[],pending:Array<{battleId:string;gameId:string|null;reason:string}>=[];
@@ -109,7 +111,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     if(['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.status))continue;
     const query=matchDoc.ref.collection('games').orderBy('__name__').limit(maxOwnGames+1);
     const games=await read(query);
-    gameSets.push({ref:query,token:gamesToken(games.docs)});
+    gameSets.push({ref:query,path:matchDoc.ref.path+'/games',token:gamesToken(games.docs)});
     if(games.docs.length>maxOwnGames)throw new HttpsError('resource-exhausted','A Battle exceeds the complete-read Game limit.');
     // An Emperor-reviewed Special result can count for the Event without
     // claiming replay measurements or turning earned private history pending.
@@ -167,7 +169,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
         pending.push({battleId:matchDoc.id,gameId:gameDoc.id,reason:'NOT_A_GAME_PARTICIPANT'});continue;
       }
       try{
-        const source=await loadMyCurrentSocialSource({db,bucket,actor,env,includeLegacyEnrichment,
+        const source=await loadMyCurrentSocialSource({db,bucket,actor,env,includeLegacyEnrichment,profileEvidence:!!profile,
           request:{matchId:matchDoc.id,gameId:gameDoc.id}});
         if(seenSources.has(source.source.sourceHash)||seenGuids.has(source.source.gameGuid!))
           throw new HttpsError('data-loss','Duplicate recording/GUID across private history.');
@@ -204,12 +206,28 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     [...checkpoints].map(([path,p])=>[path,p.token]),loaded.map(s=>s.source),excludedLoaded.map(s=>s.source)]);
   // One read-only transaction fences the entire enumerated current set, including
   // insertions/deletions, all pending-source authorities, access and loaded sources.
-  const revalidate=async(additionalCheck?:(tx:any)=>Promise<void>)=>{await db.runTransaction(async(tx:any)=>{
-    if(await access(tx)!==accessToken||matchToken(await matches(tx))!==initialToken)throw changed();
-    for(const q of gameSets)if(gamesToken((await read(q.ref,tx)).docs)!==q.token)throw changed();
-    for(const p of checkpoints.values())if(p.tokenOf((await read(p.ref,tx)).data()??null)!==p.token)throw changed();
-    for(const s of [...loaded,...excludedLoaded])await s.revalidate(tx);
+  const revalidate=async(additionalCheck?:(tx:any)=>Promise<void>)=>{await db.runTransaction(async(transaction:any)=>{
+    const tx=profile?.capture(transaction)??transaction;
+    if(await access(tx)!==accessToken)throw changed();
+    const latest=await matches(transaction);
+    if(matchToken(latest)!==initialToken)throw changed();
+    if(profile)profile.matches=latest.map(profileRevision);
+    const checkSets=async(q:typeof gameSets[number])=>{
+      const docs=(await read(q.ref,transaction)).docs;
+      if(gamesToken(docs)!==q.token)throw changed();
+      profile?.games.set(q.path,docs.map(profileRevision));
+    };
+    const batch=async<T>(items:T[],check:(item:T)=>Promise<void>)=>{
+      const size=profile?16:1;
+      for(let i=0;i<items.length;i+=size)await Promise.all(items.slice(i,i+size).map(check));
+    };
+    await batch(gameSets,checkSets);
+    await batch([...checkpoints.values()],async p=>{
+      if(p.tokenOf((await read(p.ref,tx)).data()??null)!==p.token)throw changed();
+    });
+    await batch([...loaded,...excludedLoaded],s=>s.revalidate(tx));
     await additionalCheck?.(tx);
+    if(profile&&pending.length)profile.complete=false;
     budget();
   });};
   await revalidate();
@@ -217,10 +235,16 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     scheduleOrders:input.includeScheduleOrder?deriveSocialScheduleOrders(schedules):[],coverage:{completeEnumeration:true as const,scannedLeagueBattles:initialMatches.length,ownBattles:battles.length,ownGames:count-excludedGames,currentSources:loaded.length,measuredIndependentBattles:0 as const},revalidate};
 }
 /** Existing INT-B wire contract; C1 reuses collection/fencing, not profile values. */
-export async function readMyPersonalityHistory(input:Parameters<typeof collectMyCurrentBattleHistory>[0] & {
+type HistoryInput=Parameters<typeof collectMyCurrentBattleHistory>[0] & {
   /** Isolated emulator-only test injection. Never present in callable data. */
   personalityTaxonomy?:PrivateTaxonomy;
-}){
+};
+export async function readMyPersonalityHistory(input:HistoryInput){
+  assertIntBEnabled(input.env);
+  if(input.personalityTaxonomy||input.officialBattleIds||input.maxOwnGames!==undefined)return buildHistory(input);
+  return finishedProfile(input,'history',profile=>buildHistory({...input,profile}));
+}
+async function buildHistory(input:HistoryInput){
   if(input.personalityTaxonomy && !privatePersonalityE2EEnabled(input.env))
     throw new HttpsError('failed-precondition','Private Personality test policy disabled.');
   // Reuse the authenticated, transaction-fenced approved schedule/plan seam.
@@ -274,7 +298,7 @@ export async function readMyPersonalityHistory(input:Parameters<typeof collectMy
       runtime:runtime?'AUTHORIZED' as const:'DISABLED' as const,runtimeRevision:runtime?.revision??null},
     social:{status:'PENDING' as const,reason:'SOURCE_QUALIFIER_AND_APPROVED_RULES_PENDING'},
     effects:{officialWrites:false as const,receiptPublication:false as const,entitlementGrants:false as const}};
-  if(Buffer.byteLength(JSON.stringify(response))>INT_B_LIMITS.maxResponseBytes)
+  if(Buffer.byteLength(JSON.stringify(response))>(input.profile?2*1024*1024:INT_B_LIMITS.maxResponseBytes))
     throw new HttpsError('resource-exhausted','Private history exceeds its complete-response budget.');
   await current.revalidate(runtime?.revalidate);
   return response;

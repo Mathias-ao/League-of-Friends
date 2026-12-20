@@ -1,3 +1,4 @@
+import {profileEvidence} from './profileEvidence.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -386,6 +387,7 @@ export async function executeNativeReadyPublication(input:{
     throw fail('Native Season and player read-model bindings could not be qualified.');
   const source=publicationSource(start.c,{...request,expectedResultRevision:officialRevision},effectiveGame,effectiveMatch,experience,
     request.candidateId,official,nextRevision,actor);
+  const summary=profileEvidence(source,raw);
   if(Buffer.byteLength(JSON.stringify(source),'utf8')>850_000)
     throw fail('Qualified native READY source exceeds the bounded Firestore document budget.');
   const approvedGame={...effectiveGame,
@@ -455,6 +457,7 @@ export async function executeNativeReadyPublication(input:{
     };
     if(correction)commitNativeCorrection(tx,fresh,request,correction,actor,matchRef,gameRef);
     tx.create(sourceRef,source);
+    if(summary)tx.set(gameRef.collection('profileEvidence').doc(source.sourceHash),summary);
     tx.create(publicationRef,journal);
     tx.update(candidateRef,{state:'PUBLISHED_READY',active:true,
       publishedSourceId:request.sourceHash,publishedAt:now});
