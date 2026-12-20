@@ -1,5 +1,6 @@
 """Run native ingestion and independent reconstruction twice per current original."""
 import hashlib
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -27,7 +28,12 @@ def run(source):
 
 
 def main():
-    sources = sorted((recordings_root() / "current-188329").glob("*.aoe2record"))
+    root = recordings_root()
+    rows = json.loads((root / "MANIFEST.json").read_bytes())["files"]
+    sources = [root / row["path"] for row in rows
+               if row["path"].startswith("current-188329/") and row["path"].endswith(".aoe2record")]
+    if sorted(sources) != sorted((root / "current-188329").glob("*.aoe2record")):
+        raise ValueError("Current recording inventory differs from manifest")
     if not sources:
         raise FileNotFoundError("Missing current-188329 recordings. Check AOF_RECORDINGS_DIR")
     for index, source in enumerate(sources, 1):

@@ -35,12 +35,12 @@
     "buildingPlacements": {
       "completion": "not_observable",
       "scope": "decoded_commands_only",
-      "status": "unsupported_version"
+      "status": "available"
     },
     "directedDiplomacyCommands": {
       "effectiveStance": "insufficient_evidence",
       "scope": "encoded_actor_target_and_mode_only",
-      "status": "unsupported_version"
+      "status": "available"
     },
     "entityNormalization": {
       "reason": "Raw IDs preserved; catalog is not qualified against replay patch/data mods.",
@@ -64,13 +64,13 @@
     },
     "queueRequests": {
       "completion": "not_observable",
-      "scope": "decoded_commands_only",
-      "status": "unsupported_version"
+      "scope": "de_queue_only",
+      "status": "available"
     },
     "researchRequests": {
       "completion": "not_observable",
       "scope": "decoded_commands_only",
-      "status": "unsupported_version"
+      "status": "available"
     }
   },
   "completionStatus": "unknown",

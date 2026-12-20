@@ -49,7 +49,7 @@ Genuine recordings and TownBell controls live in the private [aof-recordings](ht
 
 ```bash
 git clone git@github.com:Mathias-ao/aof-recordings.git .aof-recordings
-git -C .aof-recordings checkout --detach f4e0613643d8048cae69a5b608b7bac75ae76b43
+git -C .aof-recordings checkout --detach d7b66c4bd86c3ec36f71230e3a73685f60da6b82
 python -m pip install -r replay-tools/requirements.txt
 python replay-tools/tests/verify_current_recordings.py
 ```
@@ -67,16 +67,16 @@ node --test scripts/test-canonical-artifacts.mjs
 
 The Python suite includes corruption/truncation, schema/invariant failures, repeat extraction, unknown bytes, rectangular maps, exact directed command ordering and replay-unavailable projection. The synthetic header is explicitly a test double; body wire layouts pass through the pinned decoder. CI runs these tests. Missing originals fail verification.
 
-The four historical golden tests remain opt-in. Some [historical snapshots](../docs/replay-foundation/save-68_9-compatibility.md) predate changes to the normalizer and statistics. Their original assertions are preserved. Fixture names and SHA-256 values are in `tests/fixtures.json`. To run those tests and retain extracted files use
+The current FFA regressions run in ordinary CI. Current manifest entries 4 and 5 are locked eight-player controls. Entry 14 checks the ordered directed requests in an unlocked Nomad game. The historical duel snapshots and their opt-in switch were retired. To repeat these checks locally from the repository root, use the pinned checkout above.
 
 ```bash
-RUN_HISTORICAL_GOLDENS=1 AOF_REPLAY_OUTPUT_DIR=canonical-test-output python -m unittest discover -s replay-tools/tests -p test_real_replays.py -v
+python -m unittest discover -s replay-tools/tests -p test_real_replays.py -v
+python replay-lab/verify_188329.py
 ```
 
-The output root must not already contain those canonical run directories. Omit `AOF_REPLAY_OUTPUT_DIR` to use temporary test output. The upstream duel retains its provenance in `tests/fixtures.json`. The complete initial synthetic golden and real-fixture semantic snapshots are committed under `tests/goldens/`.
+The second command compares the original command bytes against native events and statistics for entries 6, 1, 14 and 15. Scope is limited to DE_QUEUE, research requests, building placements and directed requests. Completion and effective alliance remain unproven.
 
 ```bash
-python replay-tools/helpers/conformance.py output/new-run --compare replay-tools/tests/goldens/townbell-ffa-save68.json
 python replay-tools/helpers/conformance.py output/new-run --write-snapshot candidate-golden.json
 ```
 
@@ -85,7 +85,7 @@ Review candidate changes and declare the parser/schema/model migration before up
 Two recordings of the same Game remain separate evidence sources. Compare a reviewed pair without merging provenance or recorder-local camera/chat evidence:
 
 ```bash
-python replay-tools/helpers/paired_conformance.py output/pov-a/canonical output/pov-b/canonical --compare replay-tools/tests/goldens/user-duel-two-pov.json
+python replay-tools/helpers/paired_conformance.py output/pov-a/canonical output/pov-b/canonical
 ```
 
 Create a privacy-minimized report across several canonical bundles:

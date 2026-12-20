@@ -10,7 +10,7 @@ runs:
     - uses: actions/checkout@v4
       with:
         repository: Mathias-ao/aof-recordings
-        ref: f4e0613643d8048cae69a5b608b7bac75ae76b43
+        ref: d7b66c4bd86c3ec36f71230e3a73685f60da6b82
         path: .aof-recordings
         ssh-key: ${{ inputs.ssh-key }}
         persist-credentials: false

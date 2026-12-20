@@ -7,6 +7,7 @@ on:
       - '.github/actions/recordings/**'
       - 'replay-tools/**'
       - 'replay-lab/compare_native.py'
+      - 'replay-lab/verify_188329.py'
       - '.github/workflows/worker.yml'
   push:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - '.github/actions/recordings/**'
       - 'replay-tools/**'
       - 'replay-lab/compare_native.py'
+      - 'replay-lab/verify_188329.py'
       - '.github/workflows/worker.yml'
   workflow_dispatch:
 
@@ -141,6 +143,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r replay-tools/requirements.txt
+      - run: python replay-lab/verify_188329.py
       - run: python replay-tools/tests/verify_current_recordings.py
   speed-regression:
     runs-on: ubuntu-latest
