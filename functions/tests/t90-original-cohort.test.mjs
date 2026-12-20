@@ -1,5 +1,5 @@
 /** True-original, *private* T90 cross-map/civ Personality and Reputation test.
- * The source producer is replay-tools/t90_original_cohort.py. This deliberately
+ * The source producer is replay-tools/helpers/t90_original_cohort.py. This deliberately
  * supplies isolated test Battle wrappers, NEVER real league authority or scores.
  */
 import test from 'node:test';

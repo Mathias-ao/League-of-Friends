@@ -1,6 +1,11 @@
 """Review real recording context without activating social interpretation."""
 from __future__ import annotations
 
+if __name__ == "__main__" and not __package__:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import argparse
 from collections import Counter, defaultdict
 from copy import deepcopy
@@ -18,7 +23,7 @@ from parse_replay import build_payload
 from statistics_projector import project_statistics_from_analysis
 
 AUDIT_VERSION = "AOF_REAL_SOCIAL_CONTEXT_AUDIT_V1"
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def require(condition, message):

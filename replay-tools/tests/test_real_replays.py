@@ -8,10 +8,10 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from canonical_io import read_json, sha256, semantic_diff
-from conformance import semantic_snapshot
+from helpers.conformance import semantic_snapshot
 from parse_replay import build_payload
-from paired_conformance import paired_snapshot
-from statistics_corpus import summarize
+from helpers.paired_conformance import paired_snapshot
+from helpers.statistics_corpus import summarize
 from statistics_projector import project_statistics
 
 ROOT = Path(__file__).parent

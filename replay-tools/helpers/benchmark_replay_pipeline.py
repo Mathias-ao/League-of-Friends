@@ -5,6 +5,11 @@ canonical conformance. This measures local CLI stages, not browser/network laten
 """
 from __future__ import annotations
 
+if __name__ == "__main__" and not __package__:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import argparse
 import hashlib
 import json
@@ -19,7 +24,7 @@ import threading
 import time
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "replay-tools"
 
 

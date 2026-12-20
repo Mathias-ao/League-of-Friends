@@ -17,7 +17,7 @@ from canonical_io import (ConformanceError, EventWriter, checked_path, iter_stor
                           schema_validator, semantic_diff, validate_bundle, json_bytes)
 from canonical_run import project_bundle
 from canonical_stream import frames
-from paired_conformance import event_signature, stream_summary
+from helpers.paired_conformance import event_signature, stream_summary
 import parse_replay
 from fixture_support import export_fixture, controlled_body, header, PREFIX
 

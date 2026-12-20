@@ -1,6 +1,11 @@
 """Extend PR #83's saved baseline; never repeat extraction just to measure RED."""
 from __future__ import annotations
 
+if __name__ == "__main__" and not __package__:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import argparse
 import gzip
 import hashlib
@@ -8,7 +13,7 @@ from pathlib import Path
 import sys
 import time
 
-from benchmark_replay_pipeline import run_stage, sha256_file, TOOLS
+from helpers.benchmark_replay_pipeline import run_stage, sha256_file, TOOLS
 from canonical_io import json_bytes, read_json
 from recorded_events import decode_dataset
 

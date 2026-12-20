@@ -38,6 +38,7 @@ class WorkerStageTraceTests(unittest.TestCase):
         "source": {"canonicalSchemaVersion": "fake-schema"}, "participants": [],
     })
     @patch.object(upload_worker, "build_payload")
+    @patch("recording_version.require_current", new=lambda path: None)  # synthetic bytes
     def test_same_result_with_and_without_trace(self, parse, project, zip):
         parse.side_effect = self.fake_payload
         encoded = base64.b64encode(b"fake replay").decode("ascii")

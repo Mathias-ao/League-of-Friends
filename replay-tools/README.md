@@ -7,9 +7,11 @@ Players upload a recording through `uploadReplay` and `processRecordingUpload` (
 2. projects Statistics with `statistics_projector.py` and `statistics_direct_shared.py`;
 3. returns verified artifacts.
 
-The Functions then publish READY atomically under official result authority. Contract: [Recorded Events V1](../docs/architecture/recorded-events-v1-contract.md).
+Both upload routes admit only DE save 68.9, build 188329. For another identified version they return HTTP 422 with `{"code":"UNSUPPORTED_RECORDING_VERSION"}`. Functions must retain that original as Pending without publishing statistics. Offline regression uses exact historical originals in isolation. Build admission does not qualify command capabilities.
 
-**Processor revision.** `native_worker_transport.native_processor_revision()` hashes every `*.py` and `*.json` file in this folder, plus `schemas/`, `entity-catalog/` and the pinned `processor-data/townbell-capability-matrix.csv`. It also includes the decoder. **Any change here, including deleting an unused file, changes the revision** that each release pins. Treat every change under `replay-tools/` as high-risk ([AGENTS](../AGENTS.md#risk-classes)).
+For supported uploads the Functions then publish READY atomically under official result authority. Contract: [Recorded Events V1](../docs/architecture/recorded-events-v1-contract.md).
+
+**Processor revision.** `native_worker_transport.native_processor_revision()` hashes every `*.py` and `*.json` file in this folder, plus `schemas/`, `entity-catalog/` and the pinned `processor-data/townbell-capability-matrix.csv`. It also includes the decoder. Offline scripts in `helpers/` are outside the fingerprint and must never be imported by worker code. Each release pins this revision. Treat every change under `replay-tools/` as high-risk ([AGENTS](../AGENTS.md#risk-classes)).
 
 ```bash
 python replay-tools/recorded_events_stream.py --replay replay.aoe2record --out output/events.jsonl.gz
@@ -61,8 +63,8 @@ AOF_REPLAY_FIXTURE_DIR=replay-fixtures AOF_REPLAY_OUTPUT_DIR=canonical-test-outp
 The output root must not already contain those canonical run directories. Omit `AOF_REPLAY_OUTPUT_DIR` to use temporary test output. The reviewed recordings are committed under `replay-fixtures/`: the user-supplied sources are public with owner authorization, and the upstream duel retains its exact upstream provenance in `tests/fixtures.json`. The complete initial synthetic golden and real-fixture semantic snapshots are committed under `tests/goldens/`.
 
 ```bash
-python replay-tools/conformance.py output/new-run --compare replay-tools/tests/goldens/townbell-ffa-save68.json
-python replay-tools/conformance.py output/new-run --write-snapshot candidate-golden.json
+python replay-tools/helpers/conformance.py output/new-run --compare replay-tools/tests/goldens/townbell-ffa-save68.json
+python replay-tools/helpers/conformance.py output/new-run --write-snapshot candidate-golden.json
 ```
 
 Review candidate changes and declare the parser/schema/model migration before updating a golden. The snapshot CLI never silently blesses changes. Whole-store semantic hashes detect changes even when aggregate counts stay the same; the synthetic golden permits field-level JSON Pointer diffs. Raw source bytes are checked separately from decoded semantics.
@@ -70,13 +72,13 @@ Review candidate changes and declare the parser/schema/model migration before up
 Two recordings of the same Game remain separate evidence sources. Compare a reviewed pair without merging provenance or recorder-local camera/chat evidence:
 
 ```bash
-python replay-tools/paired_conformance.py output/pov-a/canonical output/pov-b/canonical --compare replay-tools/tests/goldens/user-duel-two-pov.json
+python replay-tools/helpers/paired_conformance.py output/pov-a/canonical output/pov-b/canonical --compare replay-tools/tests/goldens/user-duel-two-pov.json
 ```
 
 Create a privacy-minimized report across several canonical bundles:
 
 ```bash
-python replay-tools/statistics_corpus.py \
+python replay-tools/helpers/statistics_corpus.py \
   --bundle ffa=output/ffa/canonical \
   --bundle duel=output/duel/canonical \
   --out output/statistics-corpus.json

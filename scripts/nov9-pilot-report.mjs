@@ -106,7 +106,7 @@ export async function runPilotReport(planPath,outputPath,{python=process.env.AOF
   const repositorySources=new Set(JSON.parse(await readFile(resolve(root,'functions/tests/fixtures/recording-outcomes.json'),'utf8')).map(row=>row.sourceHash));
   for(const row of normalized.recordings){
     const bytes=await readFile(row.filePath),hash=createHash('sha256').update(bytes).digest('hex');
-    const {stdout}=await run(python,[resolve(root,'replay-tools/export_recording_outcomes.py'),'--inspect',row.filePath],{maxBuffer:16*1024*1024});
+    const {stdout}=await run(python,[resolve(root,'replay-tools/helpers/export_recording_outcomes.py'),'--inspect',row.filePath],{maxBuffer:16*1024*1024});
     const inspected=JSON.parse(stdout);
     requireThat(inspected.sourceHash===hash&&inspected.sourceBytes===bytes.length,row.id+': source changed during independent byte inspection.');
     requireThat(plan.inputKind!=='OWNER_NEW_RECORDINGS'||!repositorySources.has(hash),row.id+': repository fallback bytes cannot be labeled as new owner recordings.');

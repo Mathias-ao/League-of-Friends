@@ -217,6 +217,8 @@ def measure(name, options):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
+    if hasattr(framing, "native_frames"):
+        cli.error("Run this historical experiment at #417 (9fb1f274). For current trees use compare_native.py.")
     cli.add_argument("fixtures", nargs="*")
     if version("mgz-fast") != "1.0.0":
         cli.error("Install replay-tools/requirements.txt")

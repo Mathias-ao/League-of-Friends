@@ -85,6 +85,34 @@ def frames(handle: BinaryIO, end: int) -> Iterator[tuple[str, Any, int, int, byt
             return
 
 
+def native_frames(handle: BinaryIO, end: int):
+    """Bounded recording snapshot. Preserve absolute offsets and all fallback framing."""
+    pos = handle.tell()
+    handle.seek(0)
+    data = handle.read(end)
+    if len(data) != end:
+        raise EOFError("Recording size changed")
+    source = io.BytesIO(data)
+    sync, camera = Operation.SYNC.value, Operation.VIEWLOCK.value
+    while pos < end:
+        if pos + 12 <= end:
+            code, increment, marker = struct.unpack_from("<III", data, pos)
+            # mgz-fast 1.0.0 peeks at the next opcode. Zero starts a checksum.
+            if code == sync and marker:
+                yield "SYNC", (increment, None, {}), pos, pos + 8, data[pos:pos + 8], None
+                pos += 8
+                continue
+            if code == camera and pos + 16 <= end:
+                xy = struct.unpack_from("<ff", data, pos + 4)
+                yield "VIEWLOCK", xy, pos, pos + 16, data[pos:pos + 16], None
+                pos += 16
+                continue
+        source.seek(pos)
+        frame = next(frames(source, end))
+        yield frame
+        pos = frame[3]
+
+
 def command_layout(raw_operation: bytes, action_name: str) -> dict[str, Any]:
     """Retain fields the DE >=71094 decoder reads then discards.
 

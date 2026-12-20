@@ -7,6 +7,7 @@ returned, with metadata for a future native publication adapter.
 from __future__ import annotations
 
 import base64
+import recording_version
 import hashlib
 from pathlib import Path
 import tempfile
@@ -56,6 +57,7 @@ def process_native_replay(
         root = Path(tmp)
         source_path = root / safe_name
         source_path.write_bytes(recording)
+        recording_version.require_current(source_path)
         target = root / "package"
         timings = timing_sink if timing_sink is not None else {}
         revision = native_processor_revision()

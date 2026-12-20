@@ -64,7 +64,7 @@ jobs:
         run: |
           mkdir -p ".replay-lab/upload-profile-$FIXTURE"
           /usr/bin/time -v -o ".replay-lab/upload-profile-$FIXTURE/existing-resources.txt" \
-            python replay-tools/benchmark_upload_critical_path.py \
+            python replay-lab/pinned_regression.py \
             --mode existing-worker \
             --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
             --out ".replay-lab/upload-profile-$FIXTURE/existing.json"
@@ -73,7 +73,7 @@ jobs:
           FIXTURE: ${{ matrix.fixture }}
         run: |
           /usr/bin/time -v -o ".replay-lab/upload-profile-$FIXTURE/native-resources.txt" \
-            python replay-tools/benchmark_upload_critical_path.py \
+            python replay-lab/pinned_regression.py \
             --mode native-worker \
             --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
             --out ".replay-lab/upload-profile-$FIXTURE/native.json"
@@ -82,7 +82,7 @@ jobs:
           FIXTURE: ${{ matrix.fixture }}
         run: |
           /usr/bin/time -v -o ".replay-lab/upload-profile-$FIXTURE/direct-resources.txt" \
-            python replay-tools/benchmark_upload_critical_path.py \
+            python replay-lab/pinned_regression.py \
             --mode direct-events-candidate \
             --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
             --out ".replay-lab/upload-profile-$FIXTURE/direct.json"
@@ -163,7 +163,7 @@ jobs:
         run: |
           mkdir -p ".replay-lab/fast-candidate-$FIXTURE"
           /usr/bin/time -v -o ".replay-lab/fast-candidate-$FIXTURE/resources.txt" \
-            python replay-tools/benchmark_upload_critical_path.py \
+            python replay-lab/pinned_regression.py \
             --mode direct-events-candidate \
             --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
             --out ".replay-lab/fast-candidate-$FIXTURE/report.json"
@@ -171,7 +171,7 @@ jobs:
         env:
           FIXTURE: ${{ matrix.fixture }}
         run: |
-          python replay-tools/verify_action_time_window_parity.py \
+          python replay-tools/helpers/verify_action_time_window_parity.py \
             --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record"
       - name: Summarize performance target (not a release gate)
         env:
@@ -255,7 +255,7 @@ jobs:
         env:
           FIXTURE: ${{ matrix.fixture }}
         run: |
-          /usr/bin/time -v -o ".replay-lab/direct-producer-$FIXTURE/verify-resources.txt" python replay-tools/benchmark_direct_shared_producer.py --full ".replay-lab/direct-producer-$FIXTURE/full.json" --direct ".replay-lab/direct-producer-$FIXTURE/direct.json" --fixture "$FIXTURE" --report ".replay-lab/direct-producer-$FIXTURE/report.json"
+          /usr/bin/time -v -o ".replay-lab/direct-producer-$FIXTURE/verify-resources.txt" python replay-tools/helpers/benchmark_direct_shared_producer.py --full ".replay-lab/direct-producer-$FIXTURE/full.json" --direct ".replay-lab/direct-producer-$FIXTURE/direct.json" --fixture "$FIXTURE" --report ".replay-lab/direct-producer-$FIXTURE/report.json"
       - name: Upload small reports only
         if: always()
         uses: actions/upload-artifact@v4
@@ -281,7 +281,7 @@ jobs:
       - run: python -m pip install -r replay-tools/requirements.txt
       - name: Inspect retained real-recording context
         run: >-
-          python replay-tools/social_context_audit.py
+          python replay-tools/helpers/social_context_audit.py
           --manifest replay-lab/fixtures/social-context-audit.json
           --seal-mode fast
           --out .replay-lab/ci-social-context-audit.json

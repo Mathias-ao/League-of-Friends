@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 
@@ -148,5 +148,5 @@ def generate(output: Path):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        raise SystemExit("Usage: python replay-tools/t90_original_cohort.py REPORT.json")
+        raise SystemExit("Usage: python replay-tools/helpers/t90_original_cohort.py REPORT.json")
     generate(Path(sys.argv[1]))

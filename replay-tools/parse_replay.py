@@ -19,7 +19,7 @@ from typing import Any, BinaryIO
 from mgz.fast import meta
 from header_compat import parse as parse_header
 from canonical_io import EventWriter, SCHEMA_VERSION, json_bytes
-from canonical_stream import frames, command_layout, ExactReader
+from canonical_stream import frames, native_frames, command_layout, ExactReader
 from canonical_projector import CompactProjector
 from canonical_run import stage_run, seal_local, seal_local_fast, compatibility
 
@@ -459,7 +459,8 @@ def parse_body(
             meta(ExactReader(handle, eof))
             body_offset = handle.tell()
         handle.seek(body_offset)
-        for ordinal, (op_name, payload, begin, end, raw, error) in enumerate(frames(handle, eof)):
+        read_frames = frames if retain_raw else native_frames
+        for ordinal, (op_name, payload, begin, end, raw, error) in enumerate(read_frames(handle, eof)):
             if op_name == "ACTION":
                 action_type, data = payload
                 event = canonical_action_event(ordinal=ordinal, elapsed_ms=elapsed_ms,

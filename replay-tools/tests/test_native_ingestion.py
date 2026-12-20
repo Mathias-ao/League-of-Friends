@@ -78,6 +78,7 @@ class NativeUploadTests(unittest.TestCase):
         self.assertFalse(target.exists())
         self.assertTrue(self.source.exists())
 
+    @patch("recording_version.require_current", new=lambda path: None)  # synthetic bytes
     def test_compressed_transport_never_returns_full_json_or_canonical_bundle(self):
         with patch.object(parse_replay, "preflight_source"), \
                 patch.object(parse_replay, "parse_header", side_effect=self._header):

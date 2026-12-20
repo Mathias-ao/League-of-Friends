@@ -341,7 +341,7 @@ class StatisticsSocialBridgeContract(unittest.TestCase):
         self.assertEqual(result["chronicleFacts"], [])
 
     def test_chronicle_preview_can_flow_to_private_local_interaction_draft(self):
-        from chronicle_interaction_draft import project_private_chronicle_interaction
+        from helpers.chronicle_interaction_draft import project_private_chronicle_interaction
         stats = statistics([{"kind": "DEFENSIVE_PARTICIPATION", "fromPlayerId": 1,
                              "toPlayerId": 2, "sourceEventIds": ["help-a"]}], context_enriched=True)
         result = project_statistics_social_history(chapters=[current(stats)])
