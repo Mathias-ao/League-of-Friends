@@ -10,11 +10,11 @@ import {projectPersonalityPreview,buildPersonalityBattles}
 
 const sha=n=>n.toString(16).padStart(64,'0');
 const read=(name)=>JSON.parse(readFileSync(new URL('../../'+name,import.meta.url),'utf8'));
-const duel=read('replay-tools/tests/goldens/upstream-duel-save66.6.json');
-const ffa=read('replay-tools/tests/goldens/user-ffa-diplo-save68.9.json');
+const corpus=read('functions/tests/fixtures/personality-recording-metadata.json');
+const duel=corpus.byId['upstream-duel-save66.6'];
+const ffa=corpus.byId['user-ffa-diplo-save68.9'];
 const two=JSON.parse(readFileSync(recordingFixture('townbell-analyses/2v2_townbell.json'),'utf8'));
 const four=JSON.parse(readFileSync(recordingFixture('townbell-analyses/4v4_townbell.json'),'utf8'));
-const corpus=read('replay-tools/tests/goldens/statistics-corpus-v1.json');
 const original=(count=2,mode='ONE_V_ONE',attrs={})=>{
   const teams=mode==='TWO_V_TWO'?2:mode==='FOUR_V_FOUR'?4:1;
   const roster=Array.from({length:count},(_,i)=>({playerId:'owner-'+(i+1),replaySlot:i+1,teamId:null}));

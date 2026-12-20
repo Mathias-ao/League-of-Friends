@@ -1,92 +1,64 @@
-"""Hash-pinned full-replay regression."""
-import json
-import os
+"""Full, hash-pinned current FFA regressions. Neither source proves a stance change."""
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import fixtures as private_fixtures
-from canonical_io import read_json, sha256, semantic_diff
+from canonical_io import read_json, semantic_diff, sha256
 from helpers.conformance import semantic_snapshot
-from parse_replay import build_payload
-from helpers.paired_conformance import paired_snapshot
+from helpers.recordings import recordings_root
 from helpers.statistics_corpus import summarize
+from parse_replay import build_payload
 from statistics_projector import project_statistics
 
-ROOT = Path(__file__).parent
-FIXTURE_MANIFEST = read_json(ROOT / 'fixtures.json')
-FIXTURES = FIXTURE_MANIFEST['fixtures']
-PAIRS = FIXTURE_MANIFEST.get('pairedFixtures', [])
-STATISTICS_GOLDEN = read_json(ROOT / 'goldens' / 'statistics-corpus-v1.json')
-STATISTICS_REPORTS = {report['id']: report for report in STATISTICS_GOLDEN['reports']}
+GOLDENS = Path(__file__).with_name("goldens")
 
 
-@unittest.skipUnless(os.environ.get("RUN_HISTORICAL_GOLDENS") == "1",
-                     "Opt-in historical replay snapshots. Set RUN_HISTORICAL_GOLDENS=1")
 class RealReplayTests(unittest.TestCase):
-    def check_fixture(self, fixture):
-        directory = private_fixtures()
-        source = Path(directory) / fixture['fileName']
-        if not source.is_file():
-            self.fail(f"Required real fixture not supplied: {fixture['id']}")
-        self.assertEqual(sha256(source), fixture['sha256'], 'Fixture bytes differ from reviewed source')
+    def check_ffa(self, index, digest):
+        root = recordings_root()
+        current = [row for row in read_json(root / "MANIFEST.json")["files"]
+                   if row["path"].startswith("current-188329/") and row["path"].endswith(".aoe2record")]
+        row = current[index - 1]
+        self.assertEqual(row["sha256"], digest)
+        source = root / row["path"]
+        self.assertEqual(sha256(source), digest)
         with tempfile.TemporaryDirectory() as temporary:
-            output = Path(os.environ.get('AOF_REPLAY_OUTPUT_DIR', temporary)) / fixture['id']
-            output.mkdir(parents=True, exist_ok=True)
-            adapter = build_payload(source, output / 'canonical')  # Includes full schema + byte conformance.
-            (output / 'adapter.json').write_text(json.dumps(adapter) + '\n')
-            snapshot = semantic_snapshot(output / 'canonical')
-            for field, expected in fixture['expected'].items():
-                actual = snapshot['stores']['facts']['recordCount'] if field == 'operationCount' else snapshot[field]
-                self.assertEqual(actual, expected, f"Independent fixture assertion: {field}")
-            golden = read_json(ROOT / 'goldens' / f"{fixture['id']}.json")
-            changes = semantic_diff(golden, snapshot)
-            self.assertEqual(changes, [], json.dumps(changes[:3], indent=2))
-            statistics = summarize(fixture['id'], project_statistics(output / 'canonical', validate=False))
-            self.assertEqual(semantic_diff(STATISTICS_REPORTS[fixture['id']], statistics), [])
+            bundle = Path(temporary) / "canonical"
+            build_payload(source, bundle, seal_mode="full")
+            manifest = read_json(bundle / "canonical-replay.json")
+            self.assertEqual(manifest["source"]["gameBuild"], 188329)
+            self.assertEqual(manifest["source"]["saveVersion"], 68.9)
+            self.assertEqual([p["lobbyTeamId"] for p in manifest["participants"]], [1] * 8)
+            self.assertIs(manifest["match"]["settings"]["lockTeams"], True)
 
-    def test_townbell_ffa(self):
-        self.check_fixture(FIXTURES[0])
+            coverage = read_json(bundle / "coverage-report.json")
+            validation = coverage["validation"]
+            self.assertEqual(coverage["framing"]["status"], "complete")
+            self.assertEqual(validation["artifactIntegrity"], "verified")
+            self.assertEqual(validation["schemaValidation"], "passed")
+            self.assertEqual(validation["sourceSha256"], digest)
+            self.assertEqual(validation["retainedByteCount"], source.stat().st_size)
 
-    def test_upstream_duel(self):
-        self.check_fixture(FIXTURES[1])
+            snapshot = semantic_snapshot(bundle)
+            self.assertEqual(snapshot["stores"]["facts"]["recordCount"], validation["operationCount"])
+            statistics = project_statistics(bundle, validate=False)
+            # Zero commands in both originals. An empty timeline cannot qualify diplomacy.
+            self.assertEqual(snapshot["fundamentals"]["directedDiplomacyCommandTimelines"], {})
+            self.assertEqual(statistics["commandEvidence"]["directedDiplomacyCommands"], {})
+            snapshot["statistics"] = summarize(f"ffa-{index}", statistics)
+            snapshot["capabilities"] = coverage["capabilities"]
+            expected = read_json(GOLDENS / f"ffa-188329-{index}.json")
+            self.assertEqual(semantic_diff(expected, snapshot), [])
+            self.assertEqual(sha256(source), digest)
 
-    def test_new_ffa_diplomacy(self):
-        self.check_fixture(next(f for f in FIXTURES if f['id'] == 'user-ffa-diplo-save68.9'))
+    def test_eight_player_ffa(self):
+        self.check_ffa(4, "085565a380d8d23eb3f80dcc277eb26008c3b9b9b95f5e6078b150b609dc7628")
 
-    def test_two_recorder_duel(self):
-        if not PAIRS:
-            self.fail('No paired replay fixture declared')
-        pair = PAIRS[0]
-        directory = private_fixtures()
-        bundles = []
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            for fixture in pair['recordings']:
-                source = Path(directory) / fixture['fileName']
-                if not source.is_file():
-                    self.fail(f"Required paired fixture not supplied: {fixture['id']}")
-                self.assertEqual(sha256(source), fixture['sha256'])
-                bundle = root / fixture['id'] / 'canonical'
-                adapter = build_payload(source, bundle)
-                body = adapter['payload']['body']
-                manifest = read_json(bundle / 'canonical-replay.json')
-                actual = {'operationCount': sum(body['operationCounts'].values()),
-                          'povPlayerId': manifest['source']['povPlayerId'],
-                          'chatCount': body['chatOperationsTotal']}
-                for field, expected in fixture['expected'].items():
-                    self.assertEqual(actual[field], expected, f"Independent paired assertion: {field}")
-                statistics = summarize(fixture['id'], project_statistics(bundle, validate=False))
-                self.assertEqual(semantic_diff(STATISTICS_REPORTS[fixture['id']], statistics), [])
-                bundles.append(bundle)
-            # build_payload already performs full bundle validation.
-            actual = paired_snapshot(*bundles, validate=False)
-            expected = read_json(ROOT / 'goldens' / f"{pair['id']}.json")
-            changes = semantic_diff(expected, actual)
-            self.assertEqual(changes, [], json.dumps(changes[:3], indent=2))
+    def test_ffa_without_directed_commands(self):
+        self.check_ffa(5, "b15332cf74fc1839b75b93660eb0c3cbd5c1b7fcc4bd333cfee139372d5203fe")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -196,13 +196,13 @@ test('same-Game replacement does not create new independent Battle; stale candid
     configurationVersion:'OTHER_TEST_CONFIG'},fx.policyVersion),/PRIVATE_PREVIEW_INPUT_INVALID/);
 });
 
-test('authentic measurements from retained source goldens are not synthetic Personality labels',()=>{
+test('authentic measurements from retained source metadata are not synthetic Personality labels',()=>{
   for(const c of fx.authenticSourceChecks){
     assert.equal(c.authLeaguePlayerMapping,false);
     assert.equal(c.personalityPoleCalibrated,false);
     const doc=readFileSync(new URL('../../'+c.source,import.meta.url),'utf8');
     if(c.positiveQueueByReplaySlot){
-      const j=JSON.parse(doc);
+      const j=JSON.parse(doc).byId[c.caseId];
       assert.equal(j.playerCount,c.players);
       assert.equal(j.source.sha256,c.sourceHash);
       const bySlot=j.fundamentals.positiveQueueAmountsByPlayerAndRawUnit;
@@ -214,7 +214,7 @@ test('authentic measurements from retained source goldens are not synthetic Pers
       assert.ok(doc.includes(c.sourceCommands.toLocaleString('en-US')));
     }
   }
-  // The real goldens contain raw queue observations, NOT a verified current
+  // The source extracts contain raw queue observations, NOT a verified current
   // Match/player authority record; no synthetic official winner is fabricated.
   assert.equal(fx.classification,'SYNTHETIC_CONTRACT_TEST_INPUTS_ONLY');
 });

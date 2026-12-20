@@ -249,7 +249,7 @@ test('context calibration must be explicit, frozen, in-range; invalid unapproved
   assert.throws(()=>projectPersonalityPreview('playerA',[game()],c),/CALIBRATION_ANCHOR_INVALID/);
 });
 test('saved authentic corpus identifies independent 1v1 and FFA; formats are calibration cases, not fabricated scores',()=>{
-  const path=new URL('../../replay-tools/tests/goldens/statistics-corpus-v1.json',import.meta.url);
+  const path=new URL('./fixtures/personality-recording-metadata.json',import.meta.url);
   const corpus=JSON.parse(readFileSync(path,'utf8'));
   const ids=corpus.reports.map(r=>r.id);
   assert.ok(ids.some(x=>x.includes('duel')));

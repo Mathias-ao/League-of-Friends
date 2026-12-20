@@ -38,7 +38,7 @@
     {
       "caseId": "upstream-duel-save66.6",
       "format": "1v1",
-      "source": "replay-tools/tests/goldens/upstream-duel-save66.6.json",
+      "source": "functions/tests/fixtures/personality-recording-metadata.json",
       "sourceHash": "dc1a630ea33b197703f70fab0386b476d02b5bdd43916ec012f971ef580d3985",
       "players": 2,
       "positiveQueueByReplaySlot": {
@@ -51,7 +51,7 @@
     {
       "caseId": "user-ffa-diplo-save68.9",
       "format": "FFA",
-      "source": "replay-tools/tests/goldens/user-ffa-diplo-save68.9.json",
+      "source": "functions/tests/fixtures/personality-recording-metadata.json",
       "sourceHash": "ab947d934bbd4fa4e2531f4f8a5014f9b923038a34aa7332d7260eb78fb3fab5",
       "players": 8,
       "positiveQueueByReplaySlot": {
