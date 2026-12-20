@@ -10,6 +10,7 @@ import unittest
 from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers.recordings import fixtures as private_fixtures
 from social_v1_source_grades import (
     _substantive,
     admit_contextual_source_grades, pilot_policy, METHODS, VERSION,
@@ -530,7 +531,7 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
         counts={}
         for fmt,(name,pinned) in PINS.items():
             with self.subTest(fmt=fmt):
-                recording=ROOT/name
+                recording=private_fixtures()/name
                 self.assertTrue(recording.is_file())
                 self.assertEqual(sha256(recording.read_bytes()).hexdigest(),pinned)
                 with tempfile.TemporaryDirectory(prefix="aof-v1e-"+fmt) as temp:
@@ -753,7 +754,7 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
 
 class AuthenticInvasivePersistenceH1Tests(unittest.TestCase):
     """Genuine third-party 1v1 recording (hash-pinned): one H1 positive and its nearest negative."""
-    RECORDING=("replay-fixtures/1v1.aoe2record",
+    RECORDING=("1v1.aoe2record",
                "ffcef31b311bf3ec094b47cdef2b449294dec9c51613c53d94c23f7cd481bb8f")
 
     @unittest.skipUnless(os.environ.get("AOF_SOC_V1E_AUTHENTIC")=="1",
@@ -765,7 +766,7 @@ class AuthenticInvasivePersistenceH1Tests(unittest.TestCase):
         from social_v1_context import project_social_v1_context
         import social_v1_source_grades as grades_module
         name,pinned=self.RECORDING
-        recording=ROOT/name
+        recording=private_fixtures()/name
         self.assertEqual(sha256(recording.read_bytes()).hexdigest(),pinned)
         with tempfile.TemporaryDirectory(prefix="aof-h1-") as temp:
             build_payload(recording,canonical_dir=Path(temp)/"canonical",seal_mode="fast")

@@ -7,12 +7,13 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers.recordings import fixtures as private_fixtures
 from mgz.fast import header as upstream
 from canonical_io import semantic_diff
 from header_compat import parse, parse_scenario_68_9, SectionReader
 from parse_replay import json_safe, extract_players, build_settings
 
-FIXTURES = Path(__file__).resolve().parents[2] / 'replay-fixtures'
+FIXTURES = private_fixtures()
 NEW_HASH = 'ab947d934bbd4fa4e2531f4f8a5014f9b923038a34aa7332d7260eb78fb3fab5'
 
 
@@ -20,7 +21,7 @@ class HeaderCompatibilityTests(unittest.TestCase):
     def new_fixture(self):
         path = FIXTURES / 'FFA_diplo.aoe2record'
         if not path.is_file():
-            self.skipTest('New owner-supplied FFA fixture not present')
+            self.fail('New owner-supplied FFA fixture not present')
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), NEW_HASH)
         return path
 
@@ -47,7 +48,7 @@ class HeaderCompatibilityTests(unittest.TestCase):
     def test_existing_headers_and_body_offsets_are_identical(self):
         paths = sorted(p for p in FIXTURES.glob('*.aoe2record') if p.name != 'FFA_diplo.aoe2record')
         if not paths:
-            self.skipTest('Existing real replay corpus not present')
+            self.fail('Existing real replay corpus not present')
         for path in paths:
             with self.subTest(recording=path.name):
                 with path.open('rb') as stream:

@@ -6,6 +6,7 @@ import unittest
 from mgz.fast import meta
 from mgz.fast.header import parse as parse_header
 
+from helpers.recordings import fixtures as private_fixtures
 from canonical_stream import ExactReader, frames
 from map_presence_v6 import (
     MAP_PRESENCE_MODEL_VERSION,
@@ -117,7 +118,7 @@ class MapPresenceV6Tests(unittest.TestCase):
         self.assertIsNone(method)
 
     def test_committed_duel_matches_review_control_scout_command_counts(self):
-        source = Path(__file__).resolve().parents[2] / "replay-fixtures" / "1v1_1.aoe2record"
+        source = private_fixtures() / "1v1_1.aoe2record"
         self.assertTrue(source.is_file())
 
         scout_ids = {1: {3084}, 2: {3086}}

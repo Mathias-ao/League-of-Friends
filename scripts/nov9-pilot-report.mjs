@@ -101,7 +101,9 @@ export function buildPilotReport(plan,inspections){
 export async function runPilotReport(planPath,outputPath,{python=process.env.AOF_PYTHON??'python3'}={}){
   const absolutePlan=resolve(planPath),planBytes=await readFile(absolutePlan),plan=JSON.parse(planBytes.toString('utf8'));
   validatePilotPlan(plan);
-  const normalized={...plan,recordings:plan.recordings.map(row=>({...row,filePath:resolve(dirname(absolutePlan),row.filePath)}))};
+  const normalized={...plan,recordings:plan.recordings.map(row=>({...row,filePath:process.env.AOF_RECORDINGS_DIR && row.filePath.startsWith("../../.aof-recordings/fixtures/")
+    ? resolve(process.env.AOF_RECORDINGS_DIR,row.filePath.slice("../../.aof-recordings/".length))
+    : resolve(dirname(absolutePlan),row.filePath)}))};
   const inspections=[];
   const repositorySources=new Set(JSON.parse(await readFile(resolve(root,'functions/tests/fixtures/recording-outcomes.json'),'utf8')).map(row=>row.sourceHash));
   for(const row of normalized.recordings){

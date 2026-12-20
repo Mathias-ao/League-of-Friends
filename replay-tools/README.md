@@ -45,6 +45,19 @@ Omitting `--canonical-dir` preserves the compact-only administrative/debug call.
 
 ## Tests
 
+Genuine recordings and TownBell controls live in the private [aof-recordings](https://github.com/Mathias-ao/aof-recordings) repository. From the project root, use your own read access to match the CI pin in `.github/actions/recordings/action.yml`.
+
+```bash
+git clone git@github.com:Mathias-ao/aof-recordings.git .aof-recordings
+git -C .aof-recordings checkout --detach f4e0613643d8048cae69a5b608b7bac75ae76b43
+python -m pip install -r replay-tools/requirements.txt
+python replay-tools/tests/verify_current_recordings.py
+```
+
+For an existing checkout elsewhere, set `AOF_RECORDINGS_DIR` to its absolute root. Missing originals fail the tests. Fork PRs cannot access the Actions deploy key, so recording-dependent checks need a trusted branch in this repository. Never add originals or keys to this repository. Older public commits retain their original contents.
+
+The primary regression runs every 188329 / 68.9 recording twice and verifies complete native packages. Older originals remain regression evidence only. They do not extend launch support.
+
 Local verification uses Python 3.12 and Node 24.19.0. The Node test loads the existing TypeScript analysis engine through Node's type stripping.
 
 ```bash
@@ -52,15 +65,15 @@ python -m unittest discover -s replay-tools/tests -v
 node --test scripts/test-canonical-artifacts.mjs
 ```
 
-The Python suite includes corruption/truncation, schema/invariant failures, repeat extraction, unknown bytes, rectangular maps, exact directed command ordering and replay-unavailable projection. The synthetic header is explicitly a test double; body wire layouts pass through the pinned decoder. CI runs these tests. Missing real recordings appear as named skips, never synthetic replacements.
+The Python suite includes corruption/truncation, schema/invariant failures, repeat extraction, unknown bytes, rectangular maps, exact directed command ordering and replay-unavailable projection. The synthetic header is explicitly a test double; body wire layouts pass through the pinned decoder. CI runs these tests. Missing originals fail verification.
 
-Real fixture names and SHA-256 values are in `tests/fixtures.json`. Place them in a local ignored folder and run:
+The four historical golden tests remain opt-in. Some [historical snapshots](../docs/replay-foundation/save-68_9-compatibility.md) predate changes to the normalizer and statistics. Their original assertions are preserved. Fixture names and SHA-256 values are in `tests/fixtures.json`. To run those tests and retain extracted files use
 
 ```bash
-AOF_REPLAY_FIXTURE_DIR=replay-fixtures AOF_REPLAY_OUTPUT_DIR=canonical-test-output python -m unittest discover -s replay-tools/tests -v
+RUN_HISTORICAL_GOLDENS=1 AOF_REPLAY_OUTPUT_DIR=canonical-test-output python -m unittest discover -s replay-tools/tests -p test_real_replays.py -v
 ```
 
-The output root must not already contain those canonical run directories. Omit `AOF_REPLAY_OUTPUT_DIR` to use temporary test output. The reviewed recordings are committed under `replay-fixtures/`: the user-supplied sources are public with owner authorization, and the upstream duel retains its exact upstream provenance in `tests/fixtures.json`. The complete initial synthetic golden and real-fixture semantic snapshots are committed under `tests/goldens/`.
+The output root must not already contain those canonical run directories. Omit `AOF_REPLAY_OUTPUT_DIR` to use temporary test output. The upstream duel retains its provenance in `tests/fixtures.json`. The complete initial synthetic golden and real-fixture semantic snapshots are committed under `tests/goldens/`.
 
 ```bash
 python replay-tools/helpers/conformance.py output/new-run --compare replay-tools/tests/goldens/townbell-ffa-save68.json
@@ -87,5 +100,5 @@ python replay-tools/helpers/statistics_corpus.py \
 The existing corpus commands remain available and now read every verified chunk:
 
 ```bash
-node scripts/test-replay-corpus.mjs replay-fixtures replay-corpus-output
+node scripts/test-replay-corpus.mjs "${AOF_RECORDINGS_DIR:-.aof-recordings}/fixtures" replay-corpus-output
 ```

@@ -216,7 +216,7 @@
     {
       "fixtureId": "REC-FILE-001",
       "originalFilename": "1v1.aoe2record",
-      "path": "replay-fixtures/1v1.aoe2record",
+      "path": ".aof-recordings/fixtures/1v1.aoe2record",
       "purpose": "ordinary duel baseline",
       "sha256": null,
       "gameBuild": null,
@@ -233,7 +233,7 @@
     {
       "fixtureId": "REC-FILE-002",
       "originalFilename": "1v1_1.aoe2record",
-      "path": "replay-fixtures/1v1_1.aoe2record",
+      "path": ".aof-recordings/fixtures/1v1_1.aoe2record",
       "purpose": "alternative duel/source comparison",
       "sha256": null,
       "gameBuild": null,
@@ -250,7 +250,7 @@
     {
       "fixtureId": "REC-FILE-003",
       "originalFilename": "1v1_2.aoe2record",
-      "path": "replay-fixtures/1v1_2.aoe2record",
+      "path": ".aof-recordings/fixtures/1v1_2.aoe2record",
       "purpose": "alternative duel or duplicate POV investigation",
       "sha256": null,
       "gameBuild": null,
@@ -267,7 +267,7 @@
     {
       "fixtureId": "REC-FILE-004",
       "originalFilename": "2v2.aoe2record",
-      "path": "replay-fixtures/2v2.aoe2record",
+      "path": ".aof-recordings/fixtures/2v2.aoe2record",
       "purpose": "fixed-team identity and assistance",
       "sha256": null,
       "gameBuild": null,
@@ -284,7 +284,7 @@
     {
       "fixtureId": "REC-FILE-005",
       "originalFilename": "3v3.aoe2record",
-      "path": "replay-fixtures/3v3.aoe2record",
+      "path": ".aof-recordings/fixtures/3v3.aoe2record",
       "purpose": "team aggregation and attribution",
       "sha256": null,
       "gameBuild": null,
@@ -301,7 +301,7 @@
     {
       "fixtureId": "REC-FILE-006",
       "originalFilename": "4v4.aoe2record",
-      "path": "replay-fixtures/4v4.aoe2record",
+      "path": ".aof-recordings/fixtures/4v4.aoe2record",
       "purpose": "eight-player processing and participation",
       "sha256": null,
       "gameBuild": null,
@@ -318,7 +318,7 @@
     {
       "fixtureId": "REC-FILE-007",
       "originalFilename": "FFA_diplo.aoe2record",
-      "path": "replay-fixtures/FFA_diplo.aoe2record",
+      "path": ".aof-recordings/fixtures/FFA_diplo.aoe2record",
       "purpose": "dynamic diplomacy and result authority",
       "sha256": null,
       "gameBuild": null,
@@ -335,7 +335,7 @@
     {
       "fixtureId": "REC-FILE-008",
       "originalFilename": "Multiple-team.aoe2record",
-      "path": "replay-fixtures/Multiple-team.aoe2record",
+      "path": ".aof-recordings/fixtures/Multiple-team.aoe2record",
       "purpose": "multiple-team topology",
       "sha256": null,
       "gameBuild": null,
@@ -352,7 +352,7 @@
     {
       "fixtureId": "REC-FILE-009",
       "originalFilename": "nomad.aoe2record",
-      "path": "replay-fixtures/nomad.aoe2record",
+      "path": ".aof-recordings/fixtures/nomad.aoe2record",
       "purpose": "nonstandard start exclusions",
       "sha256": null,
       "gameBuild": null,
@@ -369,7 +369,7 @@
     {
       "fixtureId": "REC-FILE-010",
       "originalFilename": "water.aoe2record",
-      "path": "replay-fixtures/water.aoe2record",
+      "path": ".aof-recordings/fixtures/water.aoe2record",
       "purpose": "naval context/exclusions",
       "sha256": null,
       "gameBuild": null,
@@ -386,7 +386,7 @@
     {
       "fixtureId": "REC-FILE-011",
       "originalFilename": "aof-test-game-1.aoe2record",
-      "path": "replay-fixtures/aof-test-game-1.aoe2record",
+      "path": ".aof-recordings/fixtures/aof-test-game-1.aoe2record",
       "purpose": "AoF regression",
       "sha256": null,
       "gameBuild": null,
@@ -403,7 +403,7 @@
     {
       "fixtureId": "REC-FILE-012",
       "originalFilename": "aof-test-game-2.aoe2record",
-      "path": "replay-fixtures/aof-test-game-2.aoe2record",
+      "path": ".aof-recordings/fixtures/aof-test-game-2.aoe2record",
       "purpose": "AoF regression",
       "sha256": null,
       "gameBuild": null,
@@ -420,7 +420,7 @@
     {
       "fixtureId": "REC-FILE-013",
       "originalFilename": "aof-test-game-3.aoe2record",
-      "path": "replay-fixtures/aof-test-game-3.aoe2record",
+      "path": ".aof-recordings/fixtures/aof-test-game-3.aoe2record",
       "purpose": "AoF regression",
       "sha256": null,
       "gameBuild": null,
@@ -437,7 +437,7 @@
     {
       "fixtureId": "REC-FILE-014",
       "originalFilename": "townbell-ffa-save68.aoe2record",
-      "path": "replay-fixtures/townbell-ffa-save68.aoe2record",
+      "path": ".aof-recordings/fixtures/townbell-ffa-save68.aoe2record",
       "purpose": "FFA and version-specific parser evidence",
       "sha256": null,
       "gameBuild": null,
@@ -454,7 +454,7 @@
     {
       "fixtureId": "REC-FILE-015",
       "originalFilename": "upstream-duel-save66.6.aoe2record",
-      "path": "replay-fixtures/upstream-duel-save66.6.aoe2record",
+      "path": ".aof-recordings/fixtures/upstream-duel-save66.6.aoe2record",
       "purpose": "duel and version-specific parser evidence",
       "sha256": null,
       "gameBuild": null,

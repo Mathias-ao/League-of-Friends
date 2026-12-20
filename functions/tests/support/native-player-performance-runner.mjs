@@ -2,6 +2,7 @@
  * Starts only a loopback Python worker and resets only a fixed demo Firestore.
  * Never deploys, configures cloud resources, or changes an external flag.
  */
+import {regressionCorpus} from './recordings.mjs';
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
 import {mkdir,open,readFile,copyFile} from 'node:fs/promises';
@@ -13,7 +14,7 @@ assert.equal(process.env.GCLOUD_PROJECT,project);
 assert.equal(process.env.FUNCTIONS_EMULATOR,'true');
 for(const key of ['FIRESTORE_EMULATOR_HOST','FIREBASE_STORAGE_EMULATOR_HOST'])
   assert.match(process.env[key]??'',/^127\.0\.0\.1:\d+$/);
-assert.ok(process.env.AOF_NATIVE_CORPUS,'Use the pinned authentic corpus prepared by native-player-upload.yml.');
+assert.ok(regressionCorpus(), 'Use the pinned authentic corpus.');
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../..');
 const output=resolve(process.env.AOF_NATIVE_PERF_OUT??resolve(root,'.replay-lab/performance-143'));
 const trials=Number(process.env.AOF_NATIVE_PERF_TRIALS??3);

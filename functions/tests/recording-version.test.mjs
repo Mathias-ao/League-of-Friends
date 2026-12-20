@@ -1,3 +1,4 @@
+import {recordingFixture} from './support/recordings.mjs';
 import {Timestamp} from 'firebase-admin/firestore';
 import {currentSpecialReviewOriginal} from '../lib/services/recordingIngress.js';
 import test from 'node:test';
@@ -11,7 +12,7 @@ import {callNativeWorker} from '../lib/services/nativeRecordingValidation.js';
 import {UnsupportedRecordingVersion} from '../lib/services/recordingVersion.js';
 
 const code='UNSUPPORTED_RECORDING_VERSION';
-const bytes=readFileSync(new URL('../../replay-fixtures/aof-test-game-1.aoe2record',import.meta.url));
+const bytes=readFileSync(recordingFixture('aof-test-game-1.aoe2record'));
 const auth={uid:'p'},data={matchId:'m',gameId:'g',fileName:'game.aoe2record',replayBase64:bytes.toString('base64')};
 const url='http://127.0.0.1:8080';
 Object.assign(process.env,{GCLOUD_PROJECT:'demo-version',FUNCTIONS_EMULATOR:'true',REPLAY_WORKER_URL:url,REPLAY_WORKER_AUTH_TOKEN:'demo'});

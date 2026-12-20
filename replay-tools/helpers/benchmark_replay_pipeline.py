@@ -10,6 +10,7 @@ if __name__ == "__main__" and not __package__:
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from helpers.recordings import fixtures as private_fixtures
 import argparse
 import hashlib
 import json
@@ -281,8 +282,7 @@ def _git_commit() -> str | None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("replay", type=Path, nargs="?",
-                        default=ROOT / "replay-fixtures/4v4.aoe2record")
+    parser.add_argument("replay", type=Path, nargs="?")
     parser.add_argument("--output", type=Path, help="New directory; must not already exist")
     parser.add_argument("--python", default=sys.executable, help="Python with replay-tools requirements")
     parser.add_argument("--seal-mode", choices=("fast", "full"), default="fast")
@@ -292,7 +292,7 @@ def main() -> None:
     if args.projection_rechecks < 0:
         parser.error("--projection-rechecks must be non-negative")
     destination = args.output or Path(tempfile.gettempdir()) / ("aof-replay-benchmark-" + str(time.time_ns()))
-    report = benchmark(args.replay, destination, args.python, args.seal_mode,
+    report = benchmark(args.replay or private_fixtures() / "4v4.aoe2record", destination, args.python, args.seal_mode,
                        args.projection_rechecks, args.archive)
     print(json.dumps({"report": str(destination.resolve() / "benchmark-report.json"),
                       "timings": report["timings"]["stages"],

@@ -22,6 +22,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
+        with:
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -62,6 +65,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
+        with:
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -89,6 +95,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
+        with:
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

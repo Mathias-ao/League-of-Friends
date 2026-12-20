@@ -1,4 +1,4 @@
-"""Opt-in, hash-pinned full-replay regression; missing fixtures are explicit skips."""
+"""Hash-pinned full-replay regression."""
 import json
 import os
 from pathlib import Path
@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from helpers.recordings import fixtures as private_fixtures
 from canonical_io import read_json, sha256, semantic_diff
 from helpers.conformance import semantic_snapshot
 from parse_replay import build_payload
@@ -22,14 +23,14 @@ STATISTICS_GOLDEN = read_json(ROOT / 'goldens' / 'statistics-corpus-v1.json')
 STATISTICS_REPORTS = {report['id']: report for report in STATISTICS_GOLDEN['reports']}
 
 
+@unittest.skipUnless(os.environ.get("RUN_HISTORICAL_GOLDENS") == "1",
+                     "Opt-in historical replay snapshots. Set RUN_HISTORICAL_GOLDENS=1")
 class RealReplayTests(unittest.TestCase):
     def check_fixture(self, fixture):
-        directory = os.environ.get('AOF_REPLAY_FIXTURE_DIR')
-        if not directory:
-            self.skipTest('Set AOF_REPLAY_FIXTURE_DIR to run real replay qualification regressions')
+        directory = private_fixtures()
         source = Path(directory) / fixture['fileName']
         if not source.is_file():
-            self.skipTest(f"Required real fixture not supplied: {fixture['id']}")
+            self.fail(f"Required real fixture not supplied: {fixture['id']}")
         self.assertEqual(sha256(source), fixture['sha256'], 'Fixture bytes differ from reviewed source')
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(os.environ.get('AOF_REPLAY_OUTPUT_DIR', temporary)) / fixture['id']
@@ -57,18 +58,16 @@ class RealReplayTests(unittest.TestCase):
 
     def test_two_recorder_duel(self):
         if not PAIRS:
-            self.skipTest('No paired replay fixture declared')
+            self.fail('No paired replay fixture declared')
         pair = PAIRS[0]
-        directory = os.environ.get('AOF_REPLAY_FIXTURE_DIR')
-        if not directory:
-            self.skipTest('Set AOF_REPLAY_FIXTURE_DIR to run paired replay qualification regression')
+        directory = private_fixtures()
         bundles = []
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for fixture in pair['recordings']:
                 source = Path(directory) / fixture['fileName']
                 if not source.is_file():
-                    self.skipTest(f"Required paired fixture not supplied: {fixture['id']}")
+                    self.fail(f"Required paired fixture not supplied: {fixture['id']}")
                 self.assertEqual(sha256(source), fixture['sha256'])
                 bundle = root / fixture['id'] / 'canonical'
                 adapter = build_payload(source, bundle)

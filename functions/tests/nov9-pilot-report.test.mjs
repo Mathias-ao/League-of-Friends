@@ -9,7 +9,7 @@ function fixture(){
  const inspected=structuredClone(originals);
  const plan={modelVersion:PLAN_VERSION,inputKind:'REPOSITORY_FALLBACK',approvedTestPlayerIds:['test-a','test-b'],recordings:inspected.map((f,i)=>{
   const map='Recorded map '+f.matchFacts.rules.mapId.value;
-  return {id:'recording-'+i,eventId:i<2?'event-one':'event-two',act:i===0||i===3?'MAIN':'WARMUP',filePath:'replay-fixtures/'+f.filename,
+  return {id:'recording-'+i,eventId:i<2?'event-one':'event-two',act:i===0||i===3?'MAIN':'WARMUP',filePath:'.aof-recordings/fixtures/'+f.filename,
    bindings:[{replaySlot:1,playerId:'test-a'},{replaySlot:2,playerId:'test-b'}],
    gameConfig:{maps:{pool:[map],selectionMode:'ADMIN',recordingMapIds:{[map]:f.matchFacts.rules.mapId.value}},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}}};
  })};

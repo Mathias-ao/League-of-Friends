@@ -7,6 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1].parent
 sys.path.insert(0, str(root / "replay-tools"))
+from helpers.recordings import fixtures as private_fixtures
 from header_compat import parse
 from canonical_stream import frames, ExactReader, command_layout
 from mgz.fast import meta
@@ -84,9 +85,9 @@ def export_default_fixtures():
     """Preserve the existing eight-fixture export and its fixture JSON shape."""
     out = []
     for filename in FIXTURES:
-        path = root / "replay-fixtures" / filename
-        if not path.exists():
-            continue
+        path = private_fixtures() / filename
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing {path}. Check AOF_RECORDINGS_DIR before exporting")
         inspected = inspect_recording(path)
         inspected.pop("sourceBytes")
         inspected["players"] = [{k: p[k] for k in ["replaySlot", "name", "teamId", "civilizationId"]}

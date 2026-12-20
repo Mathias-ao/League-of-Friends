@@ -1,16 +1,17 @@
 name: Recording worker
 
-# The worker image and the native pipeline over genuine recordings. Any change under
-# replay-tools/ changes the processor revision, so every such change runs these.
+# The worker image and the native pipeline over genuine recordings. Run even for tests and helpers outside the fingerprint.
 on:
   pull_request:
     paths:
+      - '.github/actions/recordings/**'
       - 'replay-tools/**'
       - 'replay-lab/compare_native.py'
       - '.github/workflows/worker.yml'
   push:
     branches: [main]
     paths:
+      - '.github/actions/recordings/**'
       - 'replay-tools/**'
       - 'replay-lab/compare_native.py'
       - '.github/workflows/worker.yml'
@@ -79,16 +80,13 @@ jobs:
             -e AOF_TEST_BUILT_WORKER_IMAGE=1 -e AOF_EXPECTED_PROCESSOR_REVISION \
             aof-staging-native-worker:ci python -c \
             'import sys, unittest; sys.path.insert(0, "tests"); suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(n) for n in ("test_worker_image_layout", "test_native_ingestion", "test_conformance", "test_hosted_worker_auth")); result=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(not result.wasSuccessful())'
-      - name: Fetch only the owner-authorized exact original regression recording
-        uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
         with:
-          ref: d15efaf41d0ce6a587f283061da38c9d8bd8b4a0
-          path: .worker-regression-fixture
-          persist-credentials: false
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - name: Reprocess exact T90 original through authenticated native and full legacy HTTP paths
         run: |
           docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,nodev \
-            --mount "type=bind,src=$GITHUB_WORKSPACE/.worker-regression-fixture/T90Official_CC.aoe2record,dst=/recording/T90Official_CC.aoe2record,readonly" \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/.aof-recordings/current-188329/T90Official_CC.aoe2record,dst=/recording/T90Official_CC.aoe2record,readonly" \
             aof-staging-native-worker:ci python tests/verify_worker_image_recording.py \
             /recording/T90Official_CC.aoe2record > "$RUNNER_TEMP/worker-image-t90.json"
           cat "$RUNNER_TEMP/worker-image-t90.json"
@@ -131,6 +129,19 @@ jobs:
       - name: Cleanup ephemeral test container
         if: always()
         run: docker rm -f aof-staging-worker-ci || true
+  current-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
+        with:
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r replay-tools/requirements.txt
+      - run: python replay-tools/tests/verify_current_recordings.py
   speed-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 22
@@ -144,6 +155,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: ./.github/actions/recordings
+        with:
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -155,13 +169,11 @@ jobs:
           mkdir "$RUNNER_TEMP/reference"
           git archive 54f88dd7fca7a0e7ee43275e1a0ef103ca970c36 replay-tools contracts/social-v1/shared.schema.json docs/replay-foundation/townbell-capability-matrix.csv | tar -x -C "$RUNNER_TEMP/reference"
           if [[ "$FIXTURE" == T90Official_CC ]]; then
-            blob=d15efaf41d0ce6a587f283061da38c9d8bd8b4a0:T90Official_CC.aoe2record
+            folder=current-188329
           else
-            blob="2d04ec6adbe871d156c108a4351448efeb08f4e6:replay-fixtures/build-185872/$FIXTURE.aoe2record"
+            folder=regression-185872
           fi
-          git fetch --no-tags --depth=1 origin "${blob%%:*}"
-          git cat-file blob "$blob" > "$RUNNER_TEMP/$FIXTURE.aoe2record"
-          python replay-lab/compare_native.py "$RUNNER_TEMP/reference" "$RUNNER_TEMP/$FIXTURE.aoe2record"
+          python replay-lab/compare_native.py "$RUNNER_TEMP/reference" ".aof-recordings/$folder/$FIXTURE.aoe2record"
   native-worker:
     runs-on: ubuntu-latest
     timeout-minutes: 22
@@ -173,12 +185,9 @@ jobs:
     name: "Native worker ${{ matrix.fixture }}"
     steps:
       - uses: actions/checkout@v4
-      - name: Pin real build-185872 replay corpus
-        uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
         with:
-          ref: 2d04ec6adbe871d156c108a4351448efeb08f4e6
-          path: .fixture-corpus
-          persist-credentials: false
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -190,7 +199,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import json, os
-          root=Path(".fixture-corpus/replay-fixtures/build-185872")
+          root=Path(".aof-recordings/regression-185872")
           name=os.environ["FIXTURE"]
           assert (root/(name+".aoe2record")).is_file()
           with (root/"townbell_build-185872"/(name+".json")).open(encoding="utf-8") as f:
@@ -205,7 +214,7 @@ jobs:
           mkdir -p ".replay-lab/native-worker-$FIXTURE"
           /usr/bin/time -v -o ".replay-lab/native-worker-$FIXTURE/resources.txt" \
             python replay-tools/native_ingestion.py \
-              --replay ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
+              --replay ".aof-recordings/regression-185872/$FIXTURE.aoe2record" \
               --out ".replay-lab/native-worker-$FIXTURE/package" \
               --report ".replay-lab/native-worker-$FIXTURE/timings.json"
       - name: Verify complete statistical and social identity from source
@@ -213,7 +222,7 @@ jobs:
           FIXTURE: ${{ matrix.fixture }}
         run: |
           python replay-tools/helpers/verify_native_package.py \
-            --source ".fixture-corpus/replay-fixtures/build-185872/$FIXTURE.aoe2record" \
+            --source ".aof-recordings/regression-185872/$FIXTURE.aoe2record" \
             --package ".replay-lab/native-worker-$FIXTURE/package" \
             --report ".replay-lab/native-worker-$FIXTURE/acceptance.json"
       - name: Upload small reports only, never recording or statistics

@@ -1,3 +1,4 @@
+import {recordingFixture} from './support/recordings.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -29,7 +30,7 @@ const pilot=[
 test('Nov9 genuine original replay manifest: four bytes/hashes/GUIDs are independent and winners match real source slots',async()=>{
   const guids=new Set(),files=new Set();
   for(const item of pilot){
-    const file=resolve(here,'../../replay-fixtures',item.file);
+    const file=recordingFixture(item.file);
     const bytes=await readFile(file);
     assert.equal(createHash('sha256').update(bytes).digest('hex'),item.hash,item.file);
     const evidence=raw.find(row=>row.filename===item.file);

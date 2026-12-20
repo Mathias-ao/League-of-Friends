@@ -266,7 +266,7 @@ export const example = {
     "activeStatisticsReplaced": false
   },
   "id": "ffa",
-  "replayPath": "replay-fixtures/FFA.aoe2record",
+  "replayPath": ".aof-recordings/fixtures/audit/FFA.aoe2record",
   "logicalGameGroup": null,
   "canonicalSealMode": "fast",
   "canonicalSealState": "sealed_local_fast",

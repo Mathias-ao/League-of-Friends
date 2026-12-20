@@ -1,3 +1,4 @@
+import {recordingFixture} from './support/recordings.mjs';
 /** Loopback transport comparison. Use real Firebase Auth, Firestore and Storage
  * emulators, but deliberately no receipt trigger or worker. */
 import assert from 'node:assert/strict';
@@ -58,7 +59,7 @@ try{
   await db.doc('matches/test/games/G1').set({status:'READY',players:[]});
   await refused(small,'PERMISSION_DENIED');
   assert.equal((await db.doc('matches/test/recordingUpload/current').get()).exists,false);
-  const paths=[join('replay-fixtures','aof-test-game-1.aoe2record')];
+  const paths=[recordingFixture('aof-test-game-1.aoe2record')];
   if(process.argv[2]){
     // Warm up both paths with the existing repository fixture.
     for(const name of (await readdir(process.argv[2])).filter(n=>n.endsWith('.aoe2record')).sort())

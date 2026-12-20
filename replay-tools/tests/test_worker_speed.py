@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
+from helpers.recordings import fixtures as private_fixtures
 import canonical_stream
 from canonical_io import strict_decoder
 from upload_worker import Handler
@@ -33,7 +34,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_same_save_different_build_and_older_save_held_on_both_routes(self):
         for fixture in ("aof-test-game-1", "townbell-ffa-save68"):
-            source = TOOLS.parent / "replay-fixtures" / (fixture + ".aoe2record")
+            source = private_fixtures() / (fixture + ".aoe2record")
             original = source.read_bytes()
             for route in ("/process", "/process-native-v1"):
                 with self.subTest(fixture=fixture, route=route):
@@ -44,7 +45,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_unrecognized_edition_requires_intact_version_fields_and_body(self):
         # Synthetic version-boundary tests only. Never feed these to qualification.
-        data = (TOOLS.parent / "replay-fixtures/aof-test-game-1.aoe2record").read_bytes()
+        data = (private_fixtures() / "aof-test-game-1.aoe2record").read_bytes()
         length, = struct.unpack_from("<I", data)
         header = zlib.decompress(data[8:length], -15)
 

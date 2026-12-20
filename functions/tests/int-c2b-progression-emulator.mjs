@@ -1,6 +1,7 @@
 /** Controlled league identities over hash-pinned genuine originals. One shared
  * recorder is kept consistent across formats; the two original 1v1 opponents
  * share an explicitly disclosed test alias. This is not real League history. */
+import {regressionCorpus} from './support/recordings.mjs';
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -29,9 +30,9 @@ for(const k of ['FIRESTORE_EMULATOR_HOST','FIREBASE_STORAGE_EMULATOR_HOST'])asse
 assert.equal(process.env.REPLAY_BUCKET,project+'.appspot.com');assert.equal(new URL(process.env.REPLAY_WORKER_URL).hostname,'127.0.0.1');
 const names=['1v1_t90-deak','1v1_t90-dobb','2v2_arabia','4v4_arabia','FFA_7'],fixtures=[];
 const pins=['3f2ee71756017332182620ee9f273e249b3fe6bc61222637df26bb7a84d400ef','f4122159245f2374ba90989501869b0f0609f2741144d9723feb6cabba631763','b80aec98153eaacb92e14a7759e209d21218858f306551eb5c14b6c432b0ad05','ad3d7716d8e6a52f73997812a281f1e158bd181f482fdafe8d0c5e8617d6d2d7','d86ba4dfafdc430d9c125f75ca20e90dee41e27c5e207edbd5561058e41531b8'];
-const corpus=resolve(process.env.AOF_NATIVE_CORPUS),owner='c2b-owner',other='c2b-opponent-alias',admin='c2b-admin',outsider='c2b-outsider';
+const corpus=regressionCorpus(),owner='c2b-owner',other='c2b-opponent-alias',admin='c2b-admin',outsider='c2b-outsider';
 for(let i=0;i<names.length;i++){
- const name=names[i],bytes=await readFile(resolve(corpus,name+'.aoe2record')),meta=JSON.parse(await readFile(resolve(corpus,name+'.json'),'utf8')).meta;
+ const name=names[i],bytes=await readFile(resolve(corpus,name+'.aoe2record')),meta=JSON.parse(await readFile(resolve(corpus,'townbell_build-185872',name+'.json'),'utf8')).meta;
  assert.equal(meta.game_build,185872);assert.equal(digest(bytes),pins[i]);fixtures.push({name,bytes,meta,index:i});
 }
 const common=fixtures[0].meta.players.find(p=>p.number===1).name;
