@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import fixtures as private_fixtures
+from helpers.recordings import recordings_root
 from social_v1_context import project_social_v1_context, VERSION
 
 SOURCE = {"replaySha256": "a" * 64, "canonicalManifestSha256": "b" * 64,
@@ -287,12 +287,15 @@ class OptionalRealReplayRegression(unittest.TestCase):
     """Uses the original hash-pinned corpus; absent fixtures fail."""
 
     def test_original_real_duel_context(self):
-        path = private_fixtures()
+        root = recordings_root()
         from canonical_io import read_json, sha256
         from parse_replay import build_payload
         from statistics_projector import project_statistics
-        fixture = read_json(Path(__file__).with_name("fixtures.json"))["fixtures"][1]
-        original = Path(path) / fixture["fileName"]
+        fixture = read_json(Path(__file__).with_name("fixtures.json"))["socialContextDuel"]
+        originals = [root / row["path"] for row in read_json(root / "MANIFEST.json")["files"]
+                     if row["sha256"] == fixture["sha256"]]
+        self.assertEqual(len(originals), 1, "Expected one pinned social-context recording")
+        original = originals[0]
         if not original.is_file():
             self.fail("Hash-pinned original replay absent")
         self.assertEqual(sha256(original), fixture["sha256"])
