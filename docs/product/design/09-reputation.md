@@ -531,19 +531,19 @@ Do not introduce moral assessments or additional Reputation questions.
 
 ### 11.5 Player-driven drama
 
-**Owner direction (19 December 2026):** players may play the roles they want through league features. Deliberate role-playing deeds can count toward Reputation more than before. Examples are a declared villain or a loyal champion, made through challenges, Mercenary service, FFA eliminations, Council speech and War Room challenges.
+**Owner direction (19 December 2026):** players may play the roles they want through league features. Deliberate role-playing deeds can count toward Reputation more than before. A player acting as a villain or a loyal champion, for example, does so through challenges, Mercenary service, FFA eliminations, Council speech and War Room challenges. A role is the player's own choice: the league never asks for, records or tracks one, and never labels a player with it. It recognises a role only through the deeds and drama the player creates in league features (owner, 20 December 2026).
 
 This direction is approved but not yet calibrated. Until the owner approves revised values, the effects in §11.1–11.4 and the Council candidates in [15](15-council-chronicle-living-history-integration.md#4-council-numerical-calibration--revised-v1-test-baseline-new-not-activated) remain the V1 calibration.
 
 The design of the revised values must keep these rules:
-- the deed is genuinely played or is the Retainer's own attributed declaration;
+- the deed is genuinely played or is the Retainer's own attributed declaration in a league feature, such as Council speech;
 - another Retainer's accusation never awards Cruelty;
 - the three tracks stay independent;
 - repetition and collusion cannot farm standing.
 
 Declaration-based contributions stay distinguishable from recording-qualified deeds wherever they are stored or shown.
 
-How a Retainer declares a role, which track each role informs, and its caps are open owner decisions.
+Which deeds inform which track, their revised weights and their caps are open owner decisions.
 
 ---
 
