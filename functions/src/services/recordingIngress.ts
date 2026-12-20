@@ -61,7 +61,7 @@ export async function currentSpecialReviewOriginal(matchRef:DocumentReference,ga
   if(head?.gameId!==gameId||typeof head.uploadId!=='string')return null;
   const record=(await read(matchRef.collection('games').doc(gameId).collection('recordingIngress').doc(head.uploadId))).data() as RecordingSubmission|undefined;
   const original=record?.original;
-  if(record?.modelVersion!==DEFERRED_RECORDING_INGRESS||record.state!=='FAILED'||record.mode!=='NATIVE_UPLOAD_V1'||
+  if(record?.modelVersion!==DEFERRED_RECORDING_INGRESS||!['FAILED','PENDING_VERSION'].includes(record.state)||record.mode!=='NATIVE_UPLOAD_V1'||
     record.attempts<1||record.matchId!==matchRef.id||record.gameId!==gameId||!original||
     !/^[a-f0-9]{64}$/.test(record.sourceHash)||record.sourceHash!==original.sha256||
     original.path!==`native-replay-evidence/${matchRef.id}/${gameId}/${record.sourceHash}/source.aoe2record`||
@@ -141,7 +141,9 @@ export async function beginRecordingSubmission(db:Firestore,input:{
       throw new HttpsError('failed-precondition','Open a correction before replacing an accepted recording.');
     const headData=head.data(),previousRef=headData?receiptRef(db,matchId,headData.gameId,headData.uploadId):null;
     const previous=previousRef?(await tx.get(previousRef)).data() as RecordingSubmission|undefined:undefined;
-    if(previous?.state==='PENDING_VERSION'&&previous.gameId===gameId&&previous.sourceHash===sourceHash)
+    // A held player submission must not short-circuit an authorized correction.
+    const correction=actor.role==='ADMIN'&&authority.game.activeResultDisputeId;
+    if(!correction&&previous?.state==='PENDING_VERSION'&&previous.gameId===gameId&&previous.sourceHash===sourceHash)
       return {receipt:receipt(previousRef!.id,previous,actor),lease:null};
     if(previous&&active(previous)){
       const currentLease=previous.state==='RECEIVED'||!!previous.original||Number(previous.leaseUntil?.toMillis())>Date.now();

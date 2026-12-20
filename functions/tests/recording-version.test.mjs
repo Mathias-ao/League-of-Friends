@@ -1,3 +1,5 @@
+import {Timestamp} from 'firebase-admin/firestore';
+import {currentSpecialReviewOriginal} from '../lib/services/recordingIngress.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getStorage} from 'firebase-admin/storage';
@@ -28,7 +30,8 @@ for(const mode of ['version','native','corrupt','outage','sync'])test('recording
   ['matches/m/games/g',{status:'READY',players:[{playerId:'p'}]}]
  ]);
  if(mode==='native'){
-   records.set('matches/m',{...records.get('matches/m'),recordingPolicy:'NATIVE_PLAYER_UPLOAD'});
+   records.set('matches/m',{...records.get('matches/m'),recordingPolicy:'NATIVE_PLAYER_UPLOAD',
+     warmupChallenge:{mode:'SPECIAL'},playOpensAt:Timestamp.fromMillis(1),playClosesAt:Timestamp.fromMillis(2)});
    records.set('matches/m/games/g',{status:'READY',players:[{playerId:'p'},{playerId:'q'}]});
    records.set('players/q',{role:'PLAYER',membershipStatus:'ACTIVE'});
    Object.assign(process.env,{AOF_NATIVE_PLAYER_UPLOAD_SCOPE:'eligible-games-v1',AOF_NATIVE_PLAYER_UPLOAD:'recorded-events-v1',
@@ -57,4 +60,26 @@ for(const mode of ['version','native','corrupt','outage','sync'])test('recording
  await processReceivedRecording(ref);
  if(held)assert.equal((await submit()).uploadId,receipt.uploadId);
  assert.equal(worker.mock.callCount(),mode==='outage'?3:1);
+ if(mode==='native'){
+   const original=await currentSpecialReviewOriginal(db.collection('matches').doc('m'),'g',records.get('matches/m'),records.get('matches/m/games/g'));
+   assert.deepEqual(original.original,record.original);
+   assert.equal(original.uploadId,receipt.uploadId);
+ }
+ if(mode==='version'){
+   records.set('players/admin',{role:'ADMIN',membershipStatus:'ACTIVE'});
+   records.set('authLinks/admin',{playerId:'admin'});
+   const game=records.get('matches/m/games/g');
+   game.canonicalResult={revision:1};
+   const admin=()=>uploadReplay.run({auth:{uid:'admin'},data:{...data,deferProcessing:true}});
+   await assert.rejects(submit(),/correction dispute/);
+   await assert.rejects(admin(),/correction dispute/);
+   game.activeResultDisputeId='open';
+   await assert.rejects(submit(),/correction dispute/);
+   const next=await admin();
+   assert.notEqual(next.uploadId,receipt.uploadId);
+   assert.equal(next.state,'RECEIVED');
+   assert.equal(records.get(ref.path).state,'PENDING_VERSION');
+   await processReceivedRecording(db.doc('matches/m/games/g/recordingIngress/'+next.uploadId));
+   assert.equal(worker.mock.callCount(),2);
+ }
 });
