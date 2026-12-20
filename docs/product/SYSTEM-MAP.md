@@ -22,7 +22,33 @@ Rules:
 - **Privacy and the veil are enforced by storage**: private and veiled parts are separate documents closed by the rules until revealed.
 - **Compilation is optional and last**: only if the worker is still well over target after redundant work is removed, and only with byte-identical evidence.
 
-Order of work, one or a few PRs each, every step keeping today's results identical unless the owner approves a change: (1) release #418, #422 and #423 to EU staging, with 188329 qualification (#426) after it; (2) a 188329 test set and moving `.aof-recordings/fixtures/` to a private repository fetched by CI at a fixed commit, without rewriting history; (3) the evidence layer; (4) configuration extraction, one system per PR; (5) stored league meaning with provenance and a rebuild queue; (6) read models for every page, building on the stored profile (#425); (7) page-speed measurement and fixes on EU staging; (8) the compilation decision; (9) the new-build routine.
+Order of work, one or a few PRs each, every step keeping today's results identical unless the owner approves a change: (1) release #418, #422 and #423 to EU staging (done 20 December), with 188329 qualification (#426) after it; (2) a 188329 test set and moving the genuine recordings to the private `aof-recordings` repository fetched by CI at a fixed commit, without rewriting history (done, #431 and #435); (3) the evidence layer; (4) configuration extraction, one system per PR; (5) stored league meaning with provenance and a rebuild queue; (6) read models for every page, building on the stored profile (#425); (7) page-speed measurement and fixes on EU staging; (8) the compilation decision; (9) the new-build routine. Steps 6 to 9 may run alongside the feature work below; steps 3 to 5 come first.
+
+### Feature work after step 5 (20 December 2026)
+
+The features the [conformance check](../STATUS.md) found missing are new layer-3 calculators. Owner decisions: Recognition is complete at launch; the Grand Opening waits for the full War Room catalogue. Each task is one or a few PRs. **Evidence** tasks change the worker, so each needs a processor revision, owner approval at release, and genuine positive and nearest-negative recordings the owner supplies ([14 §16](design/14-achievements-awards-honours.md#16-statistics-dependency-requirements)). Batch evidence tasks into as few worker releases as practical. A route whose evidence is not yet qualified stays Pending; independently qualified routes still ship.
+
+| Task | What | Depends on | Owner input |
+|---|---|---|---|
+| E1 | Directed diplomacy on 188329 (#426) | Step 2 | Recording: 3+ players, Lock Teams off, a stance change during play |
+| E2 | Recognition evidence producers: defensive response and attacker attribution, contested building campaign, severe need and intervention, king-kill attribution, trade-targeted raids, sustained participation, Wonder and monument state, relic custody, the Seal of Prosperity composite, Trade Cart and own-Market evidence | Step 3 | Recordings of each situation and a near miss: Regicide, relics, a completed Wonder, trade with an own Market, heavy defence |
+| E3 | Opening Mastery evidence: deer pushing, amphibious landing, connected water and multi-pond, forward Dock fishing, multi-TC workload, Pre-Mill continuation | Step 3 | Recordings of each opening done well and nearly |
+| E4 | Trophy Race evidence: comparable Fast Castle timing, Wonder completion | Step 3; shares Wonder evidence with E2 | A Fast Castle race and a Wonder race game |
+| E5 | Deed evidence: R4 de-escalation, H2 experienced antagonism, B2 material assistance (tribute), EX1 Strict Treachery, C2 exploiting vulnerability | Step 3; EX1 needs E1 | Recordings with tribute and with a betrayal under unlocked teams |
+| F1 | Recognition registry and configuration: stable IDs for 38 Distinction families and 152 ranks, the Schools, 64 Commendations and 26 records, owner-editable thresholds | Steps 4 and 5 | None |
+| F2 | The 21 missing competitive records | F1 | None |
+| F3 | Distinctions and ranks, Opening Mastery rank tables and the hidden Three Schools | F1; higher ranks need E3 | None |
+| F4 | The full Commendation catalogue on Battle and Event pages | F1 | None |
+| F5 | The Seal of Prosperity and The Gilded Dominion (The Last Standard and The Unbroken exist) | F1, E2 | None |
+| F6 | The eight warfare medals and Holy Cross, with the Chronicle merit assessment, invitations and endorsements ([14 §§10–14](design/14-achievements-awards-honours.md#10-warfare-high-distinctions--common-qualification-contract)) | F1, E2 | None |
+| F7 | Fast Castle and Wonder Trophies changing hands within a Season; Master of the Three Schools | F3, E4; trophy holding needs F12 | None |
+| F8 | Missing deeds, dormancy and stage V transitions, with the player-driven drama weights | Step 5, E5 | **Decision:** drama weights; Council V2 numbers |
+| F9 | War Room: The Upset, Grievance, Feud, Trial of Supremacy, Brothers in Arms, Against the Odds, both Trophy Races, The Last Contest, Battle to the Death, legendary recognition and the Slayer persona | F8, E4, F7; uneven-team rating method ([06](design/06-power-rating.md)) | Before the Grand Opening |
+| F10 | Chronicle narration of challenges, Mercenary service and eliminations; confirm Record of Deeds | F9 for challenge narration | **Decision:** #400 in V1 |
+| F11 | Final portrait, medal and ceremonial artwork | F1 identities | Artwork |
+| F12 | Season end and transition | Step 5 | **Decision:** Season transition policy |
+
+**Launch path:** steps 3–5, then F1–F7 with E2–E4 (Recognition complete), F12 if a Season must end before launch, and F11. **Grand Opening path:** E1, E5, F8, F9, F10 if kept. Gathering the recordings for E1–E5 is the longest lead time and can start now.
 
 Proposed speed targets (the acceptance bar for steps 6 and 7, to be measured on EU staging): a recording upload confirmed within a few seconds; a typical Game read into evidence in under 10 s, with "Recorded, processing" shown at once; league meaning updated within seconds of the evidence; a Player, Event or Battle page's first content well under 1 s regardless of history length.
 
