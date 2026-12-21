@@ -1,3 +1,4 @@
+import {declare} from './evidenceWriter.js';
 import {declarations} from './evidenceReader.js';
 import {ZERO_EVENT_BATTLE_GOLD,type OperationalTerms} from "./operationalEventGold.js";
 import {createHash} from 'node:crypto';
@@ -94,13 +95,13 @@ export async function advanceEventWarmups(eventId:string,nowMs=Date.now()) {
         tx.get(db.collection('seasons').doc(event.seasonId).collection('participants').doc(playerId))]);
       if(slot.exists)throw new HttpsError('failed-precondition','Unpaired warm-up slot changed; review the schedule.');
       if(signup.data()?.rsvp!=='YES'||signup.data()?.signupState!=='CONFIRMED'||player.data()?.membershipStatus!=='ACTIVE'||member.data()?.status!=='ENTERED') {
-        for(const invite of invites.docs)if(invite.data().status==='PENDING')tx.update(invite.ref,{status:'EXPIRED',resolvedAt:now});
+        for(const invite of invites.docs)if(invite.data().status==='PENDING')declare(tx,db,'roundTable',null,invite.data()).update(invite.ref,{status:'EXPIRED',resolvedAt:now});
         tx.update(ref,{warmupSchedule:{...schedule,status:'ADMIN_REVIEW',reason:'Unpaired player withdrew or became ineligible'},updatedAt:now});return {changed:true};
       }
       // No AI fallback. An unpaired player may invite any active league player
       // until the Event day's warm-up window closes.
       tx.update(ref,{warmupSchedule:{...schedule,status:'ADMIN_REVIEW',reason:'A human opponent is still needed'},updatedAt:now});
-      for(const invite of invites.docs)if(invite.data().status==='PENDING')tx.update(invite.ref,{status:'EXPIRED',resolvedAt:now});
+      for(const invite of invites.docs)if(invite.data().status==='PENDING')declare(tx,db,'roundTable',null,invite.data()).update(invite.ref,{status:'EXPIRED',resolvedAt:now});
       return {changed:true};
     }
     return {changed:false};

@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { assertWarRoomMutationsApproved } from "./warRoomMutationGate.js";
@@ -184,7 +185,7 @@ export const respondToWarRoomChallenge = onCall<RespondToWarRoomChallengeInput>(
       }
     }
 
-    transaction.update(challengeRef, {
+    declare(transaction,db,'challenge',actor.playerId,challenge).update(challengeRef, {
       status: desiredStatus,
       matchId,
       respondedAt: now,

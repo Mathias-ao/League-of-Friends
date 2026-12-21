@@ -1,3 +1,4 @@
+import {declare} from './evidenceWriter.js';
 import {declarations,readEvidence} from './evidenceReader.js';
 /** Formal Duel lifecycle and Treasury (design 12 §§11–13). Contracts and reservations are server-only;
  * Gold leaves a wallet once, through the existing ledger, only on verified commencement. Every command
@@ -34,7 +35,7 @@ async function activeMember(tx:any,context:{db:any},actor:DuelActor){
 
 /** Appends to the contract's own correspondence and audit trail; never to the League activity feed. */
 function record(tx:any,context:{db:any},contract:any,contractId:string,entry:string,actor:string|null,now:Timestamp){
-  tx.set(contractRef(context,contractId),contract);
+  declare(tx,context.db,'duel',actor,undefined,entry).set(contractRef(context,contractId),contract);
   tx.create(contractRef(context,contractId).collection('entries').doc('R'+contract.revision),
     {entry,byPlayerId:actor,status:contract.status,reservation:contract.reservation,at:now,
       agreedAtMs:contract.agreedAtMs??null,offeredTimes:contract.offeredTimes??[]});

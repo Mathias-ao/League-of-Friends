@@ -1,3 +1,4 @@
+import {declare} from '../services/evidenceWriter.js';
 import {declarations} from '../services/evidenceReader.js';
 /** Owner-private First Inscription service (design 11 section 3). Internal and unexported as a callable:
  * the declaration is stored once, resumably, under the owner's own player document and never alters
@@ -72,7 +73,7 @@ export async function saveMyFirstInscriptionAnswer(input:Input){
     const now=(input.now??(()=>new Date()))();
     const next:Bag={version:FIRST_INSCRIPTION_VERSION,status:'IN_PROGRESS',revision:expected+1,
       answers:withAnswer(doc?.answers??{},r.promptId as PromptId,r.answerId),createdAt:doc?.createdAt??now,updatedAt:now};
-    tx.set(ref,next);
+    declare(tx,input.db,'inscription',input.actor.playerId,doc).set(ref,next);
     return present(next);
   });
 }
@@ -94,7 +95,7 @@ export async function completeMyFirstInscription(input:Input){
       sourceDigest:bindingDigest([FIRST_INSCRIPTION_VERSION,answers,name])};
     // The stored version is the one whose composition produced this passage, not the one a draft was begun under.
     const next:Bag={...doc,version:FIRST_INSCRIPTION_VERSION,status:'COMPLETED',revision:expected+1,completedAt:now,updatedAt:now,declaration};
-    tx.set(ref,next);
+    declare(tx,input.db,'inscription',input.actor.playerId,doc).set(ref,next);
     return present(next);
   });
 }

@@ -1,3 +1,4 @@
+import {holdEvidence} from './evidenceWriter.js';
 import {readEvidence} from './evidenceReader.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {Timestamp,type Firestore,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
@@ -222,6 +223,7 @@ export async function holdRecordingVersion(db:Firestore,lease:RecordingIngressLe
     const held={state:'PENDING_VERSION' as const,owner:null,leaseUntil:null,original,
       message:"Your recording is saved. This game version isn't supported yet."};
     tx.update(lease.ref,held);
+    holdEvidence(tx,db,record,original);
     return receipt(lease.ref.id,{...record,...held},record.actor);
   });
 }
@@ -280,5 +282,5 @@ export async function readOwnedRecordingIngress(db:Firestore,tx:Transaction,matc
  if(record.modelVersion===DEFERRED_RECORDING_INGRESS&&!(Number(record.leaseUntil?.toMillis())>Date.now()))
    throw new HttpsError('aborted','Recording processing lease expired.');
  if(record.authorityDigest!==authorityDigest(authority))throw new HttpsError('aborted','Original Battle roster, configuration or playing window changed during analysis. Preserve the original recording and retry its reviewed path.');
- return authority;
+ return {...authority,original:record.original??null};
 }

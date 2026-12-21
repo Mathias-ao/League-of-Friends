@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -53,7 +54,7 @@ export const adminAdjustWarmupPairings=onCall(callableOptions,async request=>{
   }
   const paired=new Set(plan.pairs.flat());
   for(const id of transfer)if(!paired.has(id))tx.delete(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',id)));
-  for(const invite of state.challenges.docs)if(invite.data().status==='PENDING'&&invite.data().challengerPlayerId!==plan.unpairedPlayerId)tx.update(invite.ref,{status:'EXPIRED',resolvedAt:now,resolutionReason:'ROSTER_ADJUSTED'});
+  for(const invite of state.challenges.docs)if(invite.data().status==='PENDING'&&invite.data().challengerPlayerId!==plan.unpairedPlayerId)declare(tx,db,'roundTable',actor.playerId,invite.data()).update(invite.ref,{status:'EXPIRED',resolvedAt:now,resolutionReason:'ROSTER_ADJUSTED'});
   tx.update(ref,{warmupSchedule:{...event.warmupSchedule,adjustmentRevision:Number(event.warmupSchedule.adjustmentRevision??0)+1,rosterIds:state.eligible,status:plan.unpairedPlayerId?(Date.now()<event.warmupPolicy.guestAcceptanceDeadlineAt.toMillis()?'GUEST_PENDING':'ADMIN_REVIEW'):'PAIRED',unpairedPlayerId:plan.unpairedPlayerId,pairs:[...plan.retainedIds,...plan.protectedIds].map(id=>({matchId:id})).concat(newIds.map(id=>({matchId:id}))),adjustedAt:now},warmupMatchIds:[...(event.warmupMatchIds??[]),...newIds],revision:Number(event.revision??0)+1,updatedAt:now});
   const result={...response,success:true,newMatchIds:newIds};
   tx.create(operationRef,{actorUid:actor.authUid,digest,responseJson:JSON.stringify(result),createdAt:now});

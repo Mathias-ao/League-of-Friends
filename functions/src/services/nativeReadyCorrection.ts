@@ -1,3 +1,4 @@
+import {declare} from './evidenceWriter.js';
 import {declarations,gameClaimKey,gameClaimRef,replayRef} from './evidenceReader.js';
 import {activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -110,7 +111,7 @@ export function prepareNativeCorrection(start:Bag,r:NativeReadyPublicationReques
 
 /** All reads/fences belong to the publisher transaction and precede this write-only step.
  * Reuse canonical acceptance/job semantics; never award or reconcile in the publisher. */
-export function commitNativeCorrection(tx:any,fresh:Bag,r:NativeReadyPublicationRequest,plan:Bag,actor:Bag,matchRef:any,gameRef:any){
+export function commitNativeCorrection(db:FirebaseFirestore.Firestore,tx:any,fresh:Bag,r:NativeReadyPublicationRequest,plan:Bag,actor:Bag,matchRef:any,gameRef:any){
   const {refs,oldClaimRef}=fresh.correction,d=fresh.correction.data,now=plan.now;
   const history={revision:r.expectedResultRevision,replacedByRevision:plan.revision,
     correctionCaseId:r.correction!.disputeId,archivedAt:now};
@@ -124,7 +125,7 @@ export function commitNativeCorrection(tx:any,fresh:Bag,r:NativeReadyPublication
     correctionCaseId:r.correction!.disputeId,submissionId:null,submittedBy:null,confirmedBy:null,
     acceptedAt:now,processingJobRef:refs.newJob});
   tx.update(gameRef,{recordingResultBinding:plan.binding});
-  tx.update(refs.dispute,{status:'RESOLVED_CORRECTED',resolution:'CORRECT',resolutionReason:r.reason.trim(),
+  declare(tx,db,'dispute',actor.playerId,d.dispute).update(refs.dispute,{status:'RESOLVED_CORRECTED',resolution:'CORRECT',resolutionReason:r.reason.trim(),
     resolvedBy:actor.playerId,resolvedAt:now,correctedToRevision:plan.revision,correctedOutcome:plan.outcome,updatedAt:now,
     nativePublicationCandidateId:r.candidateId});
   // Same GUID: update its source attribution. Different GUID: release only the

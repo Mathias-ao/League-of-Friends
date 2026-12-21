@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -49,7 +50,7 @@ export const reviewWarmupBye = onCall<{
     }
     const revision=expectedRevision+1;
     const status=decision==='CONFIRM'?'VERIFIED_NO_REPLACEMENT':'WITHDRAWN';
-    tx.set(receipt,{playerId,seasonId:event.seasonId,policyFingerprint:balance.fingerprint,challengeId,status,revision,
+    declare(tx,db,'roundTable',actor.playerId,previous.data(),decision).set(receipt,{playerId,seasonId:event.seasonId,policyFingerprint:balance.fingerprint,challengeId,status,revision,
       reviewedBy:actor.playerId,reviewedAt:Timestamp.now()});
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'WARMUP_BYE_REVIEWED',
       targetType:'EVENT',targetId:eventId,after:{playerId,challengeId,revision,status,reason:reason.trim()}});

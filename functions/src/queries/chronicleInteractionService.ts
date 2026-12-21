@@ -1,3 +1,4 @@
+import {declare} from '../services/evidenceWriter.js';
 import {declarations,gameClaimPath,occurrenceRef,readEvidence,replayPath,replayRef} from '../services/evidenceReader.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
@@ -457,7 +458,7 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
        policyRevision:current.hostedPolicy?.revision??null,deliveryMode:mode,
        reviewedDigest:currentToken(review.data()),proposalDigest,approvalRef:appliedPolicy.approvalRef},
      createdAt:new Date(),testOnly:mode==='emulator'};
-   tx.create(slotRef,slot);
+   declare(tx,input.db,'chronicle',input.actor.playerId).create(slotRef,slot);
    // Writing the one respondent marker serialises concurrent offers within an Event.
    tx.set(markerRef,{occasions:{...(marker.data()?.occasions??{}),[eventId]:[...used,targetId].sort()},
      lastOfferRevision:opRevision}, {merge:true});
@@ -580,7 +581,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
      }
       if(active)return {success:true,revision:slot.revision,state:slot.state,idempotent:true};
      const changed=transitionInvitation(slot,slot.revision,r.opportunityRevision,'WITHDRAWN');
-     tx.set(ref,{...slot,...changed,withdrawnAt:new Date()});
+     declare(tx,input.db,'chronicle',input.actor.playerId,slot).set(ref,{...slot,...changed,withdrawnAt:new Date()});
      tx.create(auditRef,{kind:'SOURCE_WITHDRAWN',requestDigest:bindingDigest(r),
        actorPlayerId:input.actor.playerId,at:new Date(),resultRevision:changed.revision,
        resultState:changed.state});
@@ -613,7 +614,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
      if(slot.state!=='SUBMITTED'||slot.correction?.state==='REQUESTED'||slot.correction?.state==='REOPENED')throw fail('No correction may be requested.');
      const changed={...slot,revision:slot.revision+1,correction:{state:'REQUESTED',
        requestedBy:input.actor.playerId,requestId:r.requestId,privateReason:r.reason.trim()}};
-     tx.set(ref,changed);
+     declare(tx,input.db,'chronicle',input.actor.playerId,slot).set(ref,changed);
      tx.create(auditRef,{kind:'CORRECTION_REQUEST',actorPlayerId:input.actor.playerId,
        requestDigest:bindingDigest(r),resultRevision:changed.revision,resultState:changed.state,
        at:new Date()});
@@ -638,7 +639,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
        sourceAuthority:slot.selected.sourceAuthority,status:'PENDING',
        correction:r.action==='CORRECT'?'AUTHOR_REBOUND':'NONE'};
      if(r.action==='CORRECT')changed.correction={state:'RESOLVED',requestedBy:input.actor.playerId};
-     tx.create(judgmentRef,{...changed.judgment,privateNote:r.privateNote??'',
+     declare(tx,input.db,'chronicle',input.actor.playerId).create(judgmentRef,{...changed.judgment,privateNote:r.privateNote??'',
        at:new Date(),explicitBindingConfirmation:true,requestId:r.requestId,
        provenance:{battleId:r.battleId,gameId:slot.selected.gameId,
          sourceHash:slot.selected.sourceHash},visibility:'AUTHOR_AND_IMPARTIAL_REVIEWER'});
@@ -646,7 +647,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
      changed={...slot,...transitionInvitation(slot,slot.revision,r.opportunityRevision,
        r.action==='DEFER'?'DEFERRED':'DECLINED')};
    }
-   tx.set(ref,changed);
+   declare(tx,input.db,'chronicle',input.actor.playerId,slot).set(ref,changed);
    tx.create(auditRef,{kind:r.action,actorPlayerId:input.actor.playerId,at:new Date(),
      requestDigest:bindingDigest(r),resultRevision:changed.revision,resultState:changed.state,
      bindingVersion:changed.judgment?.version??null});
@@ -771,7 +772,7 @@ export async function reviewChronicleCorrection(input:Input,r:Bag){
    const next={...slot,revision:slot.revision+1,
      correction:{...slot.correction,state:r.decision==='APPROVE'?'REOPENED':'REJECTED',
        reviewerPlayerId:input.actor.playerId,privateReviewReason:r.reason.trim()}};
-   tx.set(ref,next);
+   declare(tx,input.db,'chronicle',input.actor.playerId,slot).set(ref,next);
    tx.create(audit,{kind:'IMPARTIAL_CORRECTION_REVIEW',decision:r.decision,
      actorPlayerId:input.actor.playerId,at:new Date(),resultRevision:next.revision,
      requestDigest:bindingDigest(r)});

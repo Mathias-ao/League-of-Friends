@@ -1,3 +1,4 @@
+import {publishEvidence,restoreEvidence} from './evidenceWriter.js';
 import {evidenceStore,gameClaimKey,gameClaimRef,readEvidence,readImmutable,replayRef} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -77,6 +78,7 @@ export async function rollbackPendingNativePlayerRecording(input:{db:any;actor:A
     if(p.state!=='ACTIVE'||c.state!=='PUBLISHED_READY'||g.activeReplayStatisticsId!==r.sourceHash||g.replayStatisticsRevision!==r.expectedStatisticsRevision||
        !p.claimCreated||claim.data()?.matchId!==r.matchId||claim.data()?.gameId!==r.gameId||claim.data()?.sourceHash!==r.sourceHash)throw abort();
     const now=Timestamp.now(),revision=r.expectedStatisticsRevision+1;
+    restoreEvidence(tx,db,r.matchId,r.gameId,revision,undefined);
     tx.update(gr,{activeReplayStatisticsId:null,replayStatisticsState:'UNAVAILABLE',replayStatisticsRevision:revision,
       replay:{...(g.replay??{}),status:'NONE',sourceHash:null,statisticsId:null,statisticsState:'UNAVAILABLE'},updatedAt:now});
     tx.update(pr,{state:'ROLLED_BACK',rollbackRevision:revision,rolledBackBy:actor.playerId,rolledBackAt:now});
@@ -182,6 +184,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     if(previousJournalRef&&previousJournal?.data()?.state!=='ACTIVE')throw abort();
     if(previousJournalRef)tx.update(previousJournalRef,{state:'SUPERSEDED',supersededBy:input.candidateId,supersededAt:now});
     tx.create(sr,source);
+    publishEvidence(tx,db,source,verified.raw.coverage,processor);
     tx.create(pr,{version:NATIVE_PLAYER_UPLOAD,state:'ACTIVE',matchId,gameId,candidateId:input.candidateId,sourceHash,
       artifactSha256:c.statistics.sha256,previousActiveSourceId:fresh.game.activeReplayStatisticsId??null,
       previousStatisticsRevision:Number(fresh.game.replayStatisticsRevision??0),publishedStatisticsRevision:revision,

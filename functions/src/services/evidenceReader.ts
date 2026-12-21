@@ -125,6 +125,7 @@ function declaration<K extends string>(kind:K, store:string, visibility:Declarat
 export const declarations = {
   result:declaration('RESULT_CLAIM','resultSubmissions','PARTICIPANTS'),
   dispute:declaration('RESULT_DISPUTE','resultDisputes','RESTRICTED'),
+  occurrence:declaration('OCCURRENCE_DECISION','occurrence','RESTRICTED'),
   witness:declaration('OCCURRENCE_ATTESTATION','occurrenceAttestations','RESTRICTED'),
   roundTable:declaration('ROUND_TABLE','warmupChallenges','RESTRICTED'),
   reckoning:declaration('RECKONING','battleReckonings','RESTRICTED'),
@@ -138,7 +139,7 @@ export const declarations = {
 };
 
 export function occurrenceRef(match:DocumentReference) {
-  return match.collection('occurrence').doc('current');
+  return declarations.occurrence.collection(match).doc('current');
 }
 
 export function occurrencePath(matchId:string) {

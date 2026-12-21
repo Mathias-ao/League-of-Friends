@@ -1,3 +1,4 @@
+import {declare} from '../services/evidenceWriter.js';
 import {declarations} from '../services/evidenceReader.js';
 import {proceedings} from './councilSpeech.js';
 import {getStorage} from 'firebase-admin/storage';
@@ -173,7 +174,7 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
   const {write,...view}=councilState(options,previous,seal);
   // A grant can expire during policy I/O or projection, even in a consistent transaction.
   if(sources&&!(grant!.expiresAt.toMillis()>now()))throw invalid();
-  if(write)tx.create(ref,{...write,eventId,author:owner,visibility:'OWNER_ONLY',version:2,testOnly:true});
+  if(write)declare(tx,db,'seal',owner).create(ref,{...write,eventId,author:owner,visibility:'OWNER_ONLY',version:2,testOnly:true});
   if(view.state==='STALE'&&pending&&previous?.name!==universal)return {...base,state:'HELD',choices:[],pending};
   return {...base,...view,pending,...(write?.name===universal?{universalSeal:true}:{})};
  };

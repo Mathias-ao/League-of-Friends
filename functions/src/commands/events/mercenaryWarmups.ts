@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -65,7 +66,7 @@ export const manageMercenaryWarmup=onCall<{
       if(!row?.mercenary||!row.participantIds.includes(actor.playerId))
         throw new HttpsError('not-found','This Mercenary offer is unavailable.');
       if(action==='DECLINE'&&['PENDING','AWAITING_AUTHORIZATION'].includes(row.status)){
-        tx.update(invitation,{status:'DECLINED',resolvedAt:Timestamp.now(),resolvedBy:actor.playerId});
+        declare(tx,db,'roundTable',actor.playerId,row).update(invitation,{status:'DECLINED',resolvedAt:Timestamp.now(),resolvedBy:actor.playerId});
         return {challengeId:id,status:'DECLINED',matchId:null};
       }
       if(['ACCEPTED','CANCELLED','DECLINED','WITHDRAWN'].includes(row.status)){
@@ -94,7 +95,7 @@ export const manageMercenaryWarmup=onCall<{
         return pending.challengerPlayerId===actor.playerId && ['PENDING','AWAITING_AUTHORIZATION'].includes(pending.status) &&
           pending.deadlineAt?.toMillis()>now.toMillis()&&matchesAnnouncedWarmupTerms(event.warmupPolicy,pending);
       }))throw new HttpsError('failed-precondition','Withdraw your open Mercenary offer before sending another.');
-      tx.create(invitation,{mercenary:true,modelVersion:PLAYER_WARMUP_MODEL,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP,
+      declare(tx,db,'roundTable',actor.playerId).create(invitation,{mercenary:true,modelVersion:PLAYER_WARMUP_MODEL,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP,
         challengerPlayerId:ids[0],guestPlayerId:ids[1],participantIds:ids,
         participants:warmupParticipants('ONE_V_ONE',ids[0],ids[1],[],[]),mode:event.warmupPolicy.mode,
         ...formal,formatIndex:format.index,option:format.option,status:'PENDING',acceptedPlayerIds:[ids[0]],
@@ -118,12 +119,12 @@ export const manageMercenaryWarmup=onCall<{
     writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,false,economyTerms.agreement.emperorPlayerId,[],[ids[0]],{
       id,mode:row!.mode,option:row!.option,participants:row!.participants,chooserPlayerId:ids[1],completionGold:0,economyTerms,mercenary,
     });
-    tx.update(invitation,{status:'ACCEPTED',matchId,acceptedPlayerIds:ids,acceptedAtByPlayer,economyTerms,agreedAt:now,resolvedAt:now});
+    declare(tx,db,'roundTable',actor.playerId,row).update(invitation,{status:'ACCEPTED',matchId,acceptedPlayerIds:ids,acceptedAtByPlayer,economyTerms,agreedAt:now,resolvedAt:now});
     for(const other of related.docs){
       const competing=other.data();
       if(other.id!==id&&['PENDING','AWAITING_AUTHORIZATION'].includes(competing.status)&&
         competing.participantIds?.some((playerId:string)=>ids.includes(playerId))){
-        tx.update(other.ref,{status:'WITHDRAWN',resolvedAt:now});
+        declare(tx,db,'roundTable',actor.playerId,competing).update(other.ref,{status:'WITHDRAWN',resolvedAt:now});
       }
     }
     tx.update(ref,{warmupMatchIds:[...(event.warmupMatchIds??[]),matchId],updatedAt:now});

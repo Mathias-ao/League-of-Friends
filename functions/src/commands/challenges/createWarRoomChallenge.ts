@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { assertWarRoomMutationsApproved } from "./warRoomMutationGate.js";
@@ -108,7 +109,7 @@ export const createWarRoomChallenge = onCall<CreateWarRoomChallengeInput>(callab
       );
     }
 
-    transaction.set(challengeRef, {
+    declare(transaction,db,'challenge',actor.playerId,existingChallengeSnapshot.data()).set(challengeRef, {
       challengeRevision,
       seasonId: activeSeasonId,
       pairId,

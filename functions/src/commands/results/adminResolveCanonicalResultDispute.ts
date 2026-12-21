@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations,readEvidence} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -123,7 +124,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
       const now = Timestamp.now();
 
       if (resolution === "UPHOLD") {
-        transaction.update(disputeRef, {
+        declare(transaction,db,'dispute',actor.playerId,dispute).update(disputeRef, {
           status: "RESOLVED_UPHELD",
           resolution: "UPHOLD",
           resolutionReason: reason,
@@ -224,7 +225,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
       });
       if(request.data.expectedSourceHash)transaction.update(gameRef,{recordingResultBinding:{sourceHash:request.data.expectedSourceHash,resolverVersion:'AOF_ADMIN_RECORDING_REVIEW_V1',evidenceToken:null}});
 
-      transaction.update(disputeRef, {
+      declare(transaction,db,'dispute',actor.playerId,dispute).update(disputeRef, {
         status: "RESOLVED_CORRECTED",
         resolution: "CORRECT",
         resolutionReason: reason,
