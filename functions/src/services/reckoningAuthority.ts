@@ -98,7 +98,7 @@ export async function readFinalReckoning(tx: Transaction, event: Data, battle: D
       new Set(roster).size !== roster.length) return null;
   const ref = reckoningDocument(battle.id,match,roster);
   const [authority, document] = await Promise.all([readReckoningAuthority(tx,battle,true),tx.get(ref)]);
-  const state = declarations.reckoning.from(document).payload;
+  const state = (await declarations.reckoning.verified(document,tx)).payload;
   const cutoffMs = reckoningCutoff(match,true);
   const view = projectStoredReckoning({matchId:battle.id, roster, viewerPlayerId:'', authority, state, opened:!!authority,
     cutoffMs, nowMs});

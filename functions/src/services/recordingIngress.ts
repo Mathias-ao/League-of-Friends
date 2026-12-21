@@ -46,6 +46,7 @@ const receiptRef=(db:Firestore,matchId:string,gameId:string,id:string)=>db.colle
 function receipt(id:string,record:RecordingSubmission,actor:RecordingActor){
   const ownsUpload=actor.role==='ADMIN'||actor.authUid===record.actorUid;
   return {success:true,uploadId:id,matchId:record.matchId,gameId:record.gameId,state:record.state,
+    ...(record.state==='PENDING_VERSION'?{status:'UNSUPPORTED_BUILD',availability:'PENDING'}:{}),
     receivedAt:record.receivedAt.toMillis(),...(ownsUpload?{fileName:record.fileName}:{}),canCancel:active(record)&&ownsUpload,
     message:record.message??null};
 }
@@ -220,7 +221,7 @@ export async function holdRecordingVersion(db:Firestore,lease:RecordingIngressLe
     if(record?.state!=='PROCESSING'||record.owner!==lease.owner||record.sourceHash!==lease.sourceHash)return null;
     const original=record.original??saved;
     if(!original||original.sha256!==record.sourceHash)throw new HttpsError('data-loss','Missing retained recording.');
-    const held={state:'PENDING_VERSION' as const,owner:null,leaseUntil:null,original,
+    const held={state:'PENDING_VERSION' as const,status:'UNSUPPORTED_BUILD',owner:null,leaseUntil:null,original,
       message:"Your recording is saved. This game version isn't supported yet."};
     tx.update(lease.ref,held);
     holdEvidence(tx,db,record,original);

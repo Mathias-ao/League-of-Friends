@@ -32,7 +32,7 @@ export function memoryFirestore(initial=[]) {
     return {docs,empty:!docs.length,size:docs.length};
   };
   function ref(path,isCollection=false,filters=[],order=null,cap=null,start=null) {
-    return {path,id:path.split("/").at(-1),isCollection,filters,order,cap,start,
+    return {firestore:db,path,id:path.split("/").at(-1),isCollection,filters,order,cap,start,
       doc:id=>ref(path+"/"+(id??"auto-"+(++nextId))),collection:id=>ref(path+"/"+id,true),
       where:(field,op,value)=>ref(path,true,[...filters,[field,op,value]],order,cap,start),
       orderBy:(field,direction)=>ref(path,true,filters,[field,direction],cap,start),
@@ -65,4 +65,15 @@ export function memoryFirestore(initial=[]) {
     close:async()=>{},
   })});
   return records;
+}
+
+import {declare} from '../../lib/services/evidenceWriter.js';
+export async function seedDeclaration(key,path,payload) {
+  const parts=path.split('/');
+  let ref=db.collection(parts.shift()).doc(parts.shift());
+  while(parts.length)ref=ref.collection(parts.shift()).doc(parts.shift());
+  await db.runTransaction(async tx=>{
+    const prior=(await tx.get(ref)).data();
+    declare(tx,db,key,null,prior,'FIXTURE').set(ref,payload);
+  });
 }

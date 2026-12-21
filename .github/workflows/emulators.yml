@@ -200,7 +200,7 @@ jobs:
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Authenticated two-Game invitation, privacy, correction and withdrawal
         run: |
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/chron-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/chron-worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/chronicle-v1e-auth-emulator.mjs"
@@ -346,7 +346,7 @@ jobs:
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Authenticated ordinary AUTO to two current Games, corrections, private UI and seen migration
         run: |
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/intb-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/intb-worker.log" 2>&1 &
           intb_worker_pid=$!
           trap 'kill "$intb_worker_pid" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/int-b-history-emulator.mjs"
@@ -393,12 +393,15 @@ jobs:
       - name: Authenticate ordinary AUTO to corrected private #139 simulation
         run: |
           printf 'REPLAY_WORKER_AUTH_TOKEN=%s\n' "$REPLAY_WORKER_AUTH_TOKEN" > functions/.secret.local
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/c2b-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/c2b-worker.log" 2>&1 &
           c2b_worker_pid=$!
           trap 'kill "$c2b_worker_pid" 2>/dev/null || true; rm -f functions/.secret.local' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only auth,functions,firestore,storage "node functions/tests/coordinated-native-journey-emulator.mjs"
-          # A fresh emulator database preserves genuine Game GUID uniqueness:
-          # the accepted corpus progression suite reuses the same original.
+          kill "$c2b_worker_pid"
+          wait "$c2b_worker_pid" || true
+          # The separate pinned historical progression cohort uses its own worker.
+          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/c2b-history-worker.log" 2>&1 &
+          c2b_worker_pid=$!
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/int-c2b-progression-emulator.mjs"
       - name: Ordinary native statistics remain equivalent
         run: |
@@ -638,7 +641,7 @@ jobs:
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Isolated genuine two-Game Chronicle interaction and same-owner four-system read
         run: |
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/aof-v1-chronicle-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/aof-v1-chronicle-worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "AOF_V1_COMBINED_PRIVATE_READ=1 node functions/tests/chronicle-v1e-auth-emulator.mjs"

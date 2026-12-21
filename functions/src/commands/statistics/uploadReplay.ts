@@ -1,5 +1,5 @@
 import {publishEvidence} from '../../services/evidenceWriter.js';
-import {readImmutable,replayRef} from '../../services/evidenceReader.js';
+import {readEvidence,readImmutable,replayRef} from '../../services/evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from '../../services/recordingVersion.js';
 import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
   DEFERRED_RECORDING_INGRESS,holdRecordingVersion,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,
@@ -297,6 +297,11 @@ async function readRecordingAuthority(matchId:string,gameId:string,actor:Recordi
     ?(await db.collection(collections.events).doc(match.eventId).get()).data():undefined;
   const window=matchPlayWindow(match,event);
   assertMatchPlayOpened({playOpensAt:window.opensAt});
+  if(existingSource.exists && game.activeReplayStatisticsId===localSourceHash){
+    const checked=await readEvidence(gameRef,localSourceHash);
+    if(!checked.source)throw new HttpsError('failed-precondition','Recording evidence is pending verification.');
+    return {match,game,window,existingSource:checked.snapshot,matchSnapshot,gameRef,sourceRef};
+  }
   return {match,game,window,existingSource,matchSnapshot,gameRef,sourceRef};
 }
 
@@ -536,7 +541,7 @@ async function processRecording(parameters:{
     if (existingSource.exists && existingSource.data()?.state === "READY") {
       await db.runTransaction(async tx=>{
         await readOwnedRecordingIngress(db,tx,matchId,gameId,actor,ingress);
-        const latest=await tx.get(sourceRef);
+        const {snapshot:latest}=await readEvidence(gameRef,localSourceHash,tx);
         if(latest.data()?.state!=='READY')throw new HttpsError('aborted','The earlier recording changed.');
         tx.update(ingress.ref,{state:'READY',finishedAt:Timestamp.now()});
       });
@@ -662,10 +667,10 @@ async function processRecording(parameters:{
         uploadedAt: now,
         replayStatisticsRevision: revision,
       };
-      transaction.create(sourceRef,source);
-      publishEvidence(transaction,db,{...source,originalRecording:original,
-        processorRevision:worker.processorRevision,statistics:{...source.statistics,generation}},
-        worker.statistics.coverage,process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
+      const payload={...source,layer2Revision:revision,originalRecording:original,
+        processorRevision:worker.processorRevision??null,statistics:{...source.statistics,generation}};
+      transaction.create(sourceRef,payload);
+      publishEvidence(transaction,db,payload,worker.statistics.coverage,process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
 
       transaction.update(ingress.ref,{state:"READY",finishedAt:now});
       transaction.update(gameRef, {

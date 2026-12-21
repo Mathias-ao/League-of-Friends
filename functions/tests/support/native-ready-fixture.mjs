@@ -22,7 +22,7 @@ const refs=()=>({skirmishes:[],battles:[],greatBattles:[],allyReinforcementsSent
   cooperativeAttacks:[]});
 const saved=(path,bytes,extra={})=>({path,sha256:digest(bytes),bytes:bytes.length,
   generation:'7',...extra});
-export function fixture(){
+export function fixture({current=true}={}){
  const original=Buffer.from('synthetic immutable Age of Empires native original file');
  const events=Buffer.from('synthetic immutable verified Recorded Events artifact');
  const sourceHash=digest(original),eventsHash=digest(events);
@@ -48,6 +48,11 @@ export function fixture(){
    sharedEpisodeDelivery:{version:NATIVE_DELIVERY,sourceMode:'producer_unique_episodes',
      producerGroups:producerGroups(),sharedEvidence:{},
      playerRefs:mapping.map(m=>({playerId:m.replaySlot,replaySlot:m.replaySlot,groups:refs()}))}};
+ if(current){
+   facts.headerFieldCandidates={'de.build':188329};
+   facts.game.recordingVersion={save_version:68.9};
+   raw.coverage={commands:'available',measure:'insufficient_evidence'};
+ }
  const plain=Buffer.from(JSON.stringify(raw),'utf8'),gzip=gzipSync(plain);
  const base='native-replay-evidence/m/g/'+sourceHash+'/',artifactRevision='d'.repeat(64);
  const originalRecording={...saved(base+'source.aoe2record',original),
@@ -99,7 +104,7 @@ export function fixture(){
    data:()=>structuredClone(rows.get(path)),ref:reference(path)});
  const query=path=>({docs:[...rows.keys()].filter(k=>k.startsWith(path+'/')&&k.split('/').length===path.split('/').length+1).map(snapshot)});
  const collection=path=>({path,isQuery:true,get:async()=>query(path),doc:id=>reference(path+'/'+id)});
- const reference=path=>({path,id:path.split('/').at(-1),get:async()=>snapshot(path),
+ const reference=path=>({get firestore(){return db;},path,id:path.split('/').at(-1),get:async()=>snapshot(path),
    collection:part=>collection(path+'/'+part)});
  const db={
    collection:part=>collection(part),

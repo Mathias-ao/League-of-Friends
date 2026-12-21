@@ -49,7 +49,7 @@ test('source/build/catalog applicability is independent from unpriced==0 and unr
  assert.equal(f.BOOMER_AGGRESSOR.fraction,null);assert.equal(f.BOOMER_AGGRESSOR.reason,'EXACT_SOURCE_COST_CATALOG_UNVERIFIED');
  assert.equal(f.CAUTIOUS_BOLD.fraction,.25);assert.equal(f.COMPACT_EXPANSIVE.fraction,1/3);
  item.statistics.matchFacts.source.gameBuild=188329;
- const old=review(item);old.gameBuild=188329;old.spatial.gameBuild=188329;old.costCatalog.gameBuild=185872;
+ const old=review(item);old.gameBuild=188329;old.spatial.gameBuild=188329;old.costCatalog.gameBuild=185872;old.strategicBuildings.gameBuild=185872;
  const newer=createPracticalPersonalityPolicy(owner,[item],{[item.source.sourceHash]:old});
  f=measurePersonalityGame(game(item,newer),newer.calibration).features;
  assert.equal(f.BOOMER_AGGRESSOR.fraction,null,'known IDs/zero unpriced with old-build catalogue cannot qualify');

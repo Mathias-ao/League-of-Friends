@@ -80,7 +80,7 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
       if(admission.kind==='PENDING'){unavailableGames++;continue;}
       const nativeQualified=admission.kind==='NATIVE';
       const expectedBinding=statisticsBindingKey(statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source));
-      if(hydrate&&(source.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding)){await hydrateProjection(matchSnapshot.id,gameSnapshot.id,match,game,sourceRef,source);source=(await sourceRef.get()).data();}
+      if(hydrate&&(source.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding)){await hydrateProjection(matchSnapshot.id,gameSnapshot.id,match,game,sourceRef,source);source=(await readEvidence(gameSnapshot.ref,sourceId,read)).row;}
       if(source?.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding){unavailableGames++;continue;}
       const metadata=statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source);
       const {mapping:_,roster,...base}=metadata;

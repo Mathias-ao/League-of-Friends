@@ -64,7 +64,7 @@ export const respondToWarRoomChallenge = onCall<RespondToWarRoomChallengeInput>(
 
   const challengeRef = declarations.challenge.collection(db).doc(challengeId);
   const result = await db.runTransaction(async (transaction) => {
-    const challengeSnapshot = await transaction.get(challengeRef);
+    const challengeSnapshot = await declarations.challenge.checked(transaction.get(challengeRef),transaction);
     if (!challengeSnapshot.exists) throw new HttpsError("not-found", "Challenge not found.");
 
     const challenge = challengeSnapshot.data() as ChallengeDocument;

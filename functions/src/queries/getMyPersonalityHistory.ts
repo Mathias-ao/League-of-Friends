@@ -146,7 +146,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     if(input.includeScheduleOrder){
       const planId=validId(event?.approvedMatchPlanId)?event!.approvedMatchPlanId:null;
       const plan=planId&&validId(m.eventId)?(await checkpoint(db.doc('events/'+m.eventId+'/matchPlans/'+planId))).data()??null:null;
-      const occurrence=(await checkpoint(occurrenceRef(matchDoc.ref))).data()??null;
+      const occurrence=(await declarations.occurrence.verified(await checkpoint(occurrenceRef(matchDoc.ref)),checkpoint)).payload??null;
       schedules.push({battleId:matchDoc.id,match:m,event,planId,plan,games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data()}))});
       occurrences.push({battleId:matchDoc.id,match:m,event,planId,plan,occurrence,...(contract===undefined?{}:{contract}),
         games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data(),source:null}))});

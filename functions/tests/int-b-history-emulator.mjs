@@ -1,9 +1,9 @@
 /** Two authentic originals, one isolated controlled two-Game Battle. The shared
  * recorder is mapped consistently; distinct opponents use an explicit fixture
  * alias account. This is NOT a claim of a real historical League series. */
-import {regressionCorpus} from './support/recordings.mjs';
+import {gameKey,replayDigest} from '../lib/services/evidenceReconciliation.js';
+import {currentDuel} from './support/recordings.mjs';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {getStorage} from 'firebase-admin/storage';
@@ -14,7 +14,7 @@ import {getMyPrivateChronicle} from '../lib/queries/getMyPrivateChronicle.js';
 import {getMyGameplayPreview,readMyGameplayPreview,getMyGameplayCandidates,readMyGameplayCandidates} from '../lib/queries/getMyGameplayPreview.js';
 import {disputeCanonicalGameResult} from '../lib/commands/results/disputeCanonicalGameResult.js';
 import {adminResolveCanonicalResultDispute} from '../lib/commands/results/adminResolveCanonicalResultDispute.js';
-import {bindingDigest,digest} from '../lib/engines/nativeRecordingIntegration.js';
+import {bindingDigest} from '../lib/engines/nativeRecordingIntegration.js';
 import {statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
 import {validateSharedRecord} from '../lib/domain/socialV1Validation.js';
 
@@ -22,14 +22,7 @@ const project='demo-aof-native-player';
 assert.equal(process.env.GCLOUD_PROJECT,project);assert.equal(process.env.FUNCTIONS_EMULATOR,'true');
 for(const key of ['FIRESTORE_EMULATOR_HOST','FIREBASE_STORAGE_EMULATOR_HOST'])assert.match(process.env[key]??'',/^127\.0\.0\.1:\d+$/);
 assert.equal(process.env.REPLAY_BUCKET,project+'.appspot.com');assert.equal(new URL(process.env.REPLAY_WORKER_URL).hostname,'127.0.0.1');
-const specifications=[['1v1_t90-deak','3f2ee71756017332182620ee9f273e249b3fe6bc61222637df26bb7a84d400ef'],
- ['1v1_t90-dobb','f4122159245f2374ba90989501869b0f0609f2741144d9723feb6cabba631763']];
-const corpus=regressionCorpus(),fixtures=[];
-for(const [name,sha256] of specifications){
- const bytes=await readFile(resolve(corpus,name+'.aoe2record'));assert.equal(digest(bytes),sha256);
- const meta=JSON.parse(await readFile(resolve(corpus,'townbell_build-185872',name+'.json'),'utf8')).meta;
- assert.equal(meta.game_build,185872);assert.equal(meta.players.length,2);fixtures.push({name,bytes,meta});
-}
+const fixtures=[currentDuel(6),currentDuel(12)];
 const common=fixtures[0].meta.players.map(p=>p.name).filter(n=>fixtures[1].meta.players.some(p=>p.name===n));
 assert.equal(common.length,1,'Keep the actual shared recorder identity; never substitute another source actor.');
 const owner='intb-owner',other='intb-opponent-alias',uid='intb-owner-uid',admin='intb-admin',outsider='intb-outsider';
@@ -125,10 +118,17 @@ assert.ok(withdrawnGameplay.episodes.every(g=>g.binding.source.authorityRevision
 await sr.set(source); // isolated fault-injection fixture restore, not a production reactivation API
 const mapping=source.playerMapping.map((p,i,a)=>({...p,playerId:a[(i+1)%a.length].playerId}));
 const current=(await gr.get()).data(),key=statisticsBindingKey({sourceHash:source.sourceHash,roster:current.players,mapping,opponents:[]});
-await sr.set({...source,playerMapping:mapping,experience:{...source.experience,bindingKey:key}});
-const remapped=await ownRead();assert.notEqual(remapped.inputDigest,corrected.inputDigest);assert.equal(remapped.personality.battleFeatures.length,5);
+const mapped={...source,playerMapping:mapping,experience:{...source.experience,bindingKey:key}};
+await sr.set(mapped);
+assert.equal((await ownRead()).coverage.currentSources,1,'unbound mapping must remain Pending');
+// Swap the complete controlled fixture, then restore both documents together.
+// Production corrections always publish a new immutable revision.
+const revision=db.doc('gameEvidence/'+gameKey(matchId,gr.id)+'/revisions/R'+source.layer2Revision);
+const swapFixture=row=>db.batch().set(sr,row).update(revision,{payloadDigest:replayDigest(row)}).commit();
+await swapFixture(mapped);
+const remapped=await ownRead();assert.equal(remapped.coverage.currentSources,2);assert.notEqual(remapped.inputDigest,corrected.inputDigest);assert.equal(remapped.personality.battleFeatures.length,5);
 const remappedGameplay=await gameplayRead();assert.notEqual(remappedGameplay.inputDigest,correctedGameplay.inputDigest);
-assert.ok(remappedGameplay.episodes.every(g=>g.candidate.actorReplayPlayerId===g.binding.source.roster.find(p=>p.playerId===owner).replaySlot));await sr.set(source);
+assert.ok(remappedGameplay.episodes.every(g=>g.candidate.actorReplayPlayerId===g.binding.source.roster.find(p=>p.playerId===owner).replaySlot));await swapFixture(source);
 const eventRef=db.doc('events/intb-event'),event=(await eventRef.get()).data();
 for(const change of [()=>eventRef.update({status:'CANCELLED'}),()=>db.doc('authLinks/'+uid).update({playerId:other}),
  ()=>mr.collection('games').doc('inserted').set({gameNumber:3,status:'READY',players:roster})]){

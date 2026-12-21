@@ -1,4 +1,4 @@
-import {declarations,gameClaimPath,readEnrichedStatistics,replayRef} from '../services/evidenceReader.js';
+import {declarations,gameClaimPath,readEnrichedStatistics,readEvidence} from '../services/evidenceReader.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {isolatedStagingProject} from '../config/stagingProject.js';
@@ -51,9 +51,12 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
       !(standaloneBattle(m)||id(m.eventId))||!id(m.seasonId)||!Number.isSafeInteger(g.gameNumber)||g.gameNumber<1||
       !/^[a-f0-9]{64}$/.test(g.activeReplayStatisticsId??''))throw fail();
     const standalone=standaloneBattle(m);
-    const more=await Promise.all([db.doc(standalone?declarations.duel.path(m.warRoomContractId):'events/'+m.eventId),db.doc('seasons/'+m.seasonId),
-      replayRef(gr,g.activeReplayStatisticsId),
-      ...roster.map((p:string)=>db.doc('players/'+p))].map(ref=>tx.get(ref)));
+    const evidence=await readEvidence(gr,g.activeReplayStatisticsId,tx);
+    if(evidence.binding?.reason==='CORRUPT_ORIGINAL')
+      throw new HttpsError('data-loss','Retained recording provenance does not match the verified artifact.');
+    const more=await Promise.all([tx.get(db.doc(standalone?declarations.duel.path(m.warRoomContractId):'events/'+m.eventId)),
+      tx.get(db.doc('seasons/'+m.seasonId)),evidence.snapshot,...roster.map((p:string)=>tx.get(db.doc('players/'+p)))]);
+    if(standalone)await declarations.duel.verified(more[0],tx);
     const [event,season,source,...players]=more.map(s=>s.data());
     // For a standalone Battle `event` is its contract: it proves identity, not an Event lifecycle.
     if(more.some(s=>!s.exists)||(standalone?!contractNamesBattle(r.matchId,m,event):event.seasonId!==m.seasonId))throw fail();

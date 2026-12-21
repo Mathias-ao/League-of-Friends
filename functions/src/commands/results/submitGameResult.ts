@@ -45,7 +45,7 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
     const [matchSnapshot, gameSnapshot, existingSubmissionSnapshot] = await Promise.all([
       transaction.get(matchRef),
       transaction.get(gameRef),
-      transaction.get(submissionRef),
+      declarations.result.checked(transaction.get(submissionRef),transaction),
     ]);
 
     if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");

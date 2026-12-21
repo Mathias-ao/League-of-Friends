@@ -36,6 +36,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   const invitations=await Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
     declarations.roundTable.collection(event.ref).where('status','==','PENDING').get():null));
   const now=Date.now();
+  await Promise.all(invitations.flatMap(rows=>rows?.docs.map(d=>declarations.roundTable.verified(d))??[]));
   const isPendingInvite=(row:FirebaseFirestore.DocumentData,event:FirebaseFirestore.DocumentData)=>row.status==='PENDING'&&
     (row.modelVersion===PLAYER_WARMUP_MODEL?
       event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL&&event.warmupEnabled!==false&&matchesAnnouncedWarmupTerms(event.warmupPolicy,row)&&

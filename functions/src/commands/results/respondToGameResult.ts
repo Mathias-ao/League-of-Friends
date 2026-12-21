@@ -51,8 +51,8 @@ export const respondToGameResult = onCall<RespondToGameResultInput>(callableOpti
     const [matchSnapshot, gameSnapshot, submissionSnapshot, existingResponseSnapshot] = await Promise.all([
       transaction.get(matchRef),
       transaction.get(gameRef),
-      transaction.get(submissionRef),
-      transaction.get(responseRef),
+      declarations.result.checked(transaction.get(submissionRef),transaction),
+      declarations.result.checked(transaction.get(responseRef),transaction),
     ]);
 
     if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");

@@ -63,7 +63,7 @@ export const createWarRoomChallenge = onCall<CreateWarRoomChallengeInput>(callab
       transaction.get(seasonRef),
       transaction.get(rivalryRef),
       transaction.get(challengedPlayerRef),
-      transaction.get(challengeRef),
+      declarations.challenge.checked(transaction.get(challengeRef),transaction),
     ]);
 
     if (!seasonSnapshot.exists || (seasonSnapshot.data() as SeasonDocument).warRoom?.status !== "OPEN") {

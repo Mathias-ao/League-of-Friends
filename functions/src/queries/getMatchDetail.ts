@@ -148,6 +148,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     const submissionsSnapshot = canSeePendingResultClaims
       ? await declarations.result.collection(gameSnapshot.ref).get()
       : null;
+    await Promise.all((submissionsSnapshot?.docs??[]).map(d=>declarations.result.verified(d)));
     const submissions = submissionsSnapshot?.docs.map((document) => {
       const data = declarations.result.from(document).payload as SubmissionDocument;
       const submittedBy = data.submittedBy ?? document.id;

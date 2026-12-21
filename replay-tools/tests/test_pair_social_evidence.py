@@ -93,6 +93,23 @@ class PairSocialEvidenceTests(unittest.TestCase):
         self.assertTrue(all(row["durationMeaning"] == "command_evidence_envelope_not_continuous_activity"
                             for row in result["deeds"]))
 
+    def test_simultaneous_deeds_ignore_extraction_revision(self):
+        data = inputs([
+            action("p1", 1, 10000, "DE_ATTACK_MOVE", 50, 50),
+            action("p3", 3, 10000, "DE_ATTACK_MOVE", 50, 50),
+            action("p2", 2, 12000, "MOVE", 51, 50),
+        ], teams=(1, 2, 1))
+        orders = []
+        ids = set()
+        for revision in range(12):
+            data["source"] = dict(SOURCE, canonicalManifestSha256=f"{revision:064x}", extractionRunId=str(revision))
+            deeds = project_pair_social_evidence(**data)["deeds"]
+            self.assertGreaterEqual(len(deeds), 2)
+            ids.add(deeds[0]["deedId"])
+            orders.append([(d["startedAt"], d["pairPlayerIds"], d["sourceEventIds"]) for d in deeds])
+        self.assertEqual(len(ids), 12)
+        self.assertTrue(all(order == orders[0] for order in orders))
+
     def test_local_overlap_is_not_targeted_reciprocity(self):
         result = ledger([
             action("attack", 1, 10000, "DE_ATTACK_MOVE", 50, 50),

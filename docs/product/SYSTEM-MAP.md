@@ -49,13 +49,18 @@ Names below are storage keys and module stems under `functions/src`. A Game live
 | Match `chronicleRareReviewedMoments` | external review input, no production writer found in Functions | `chronicleInteractionService` checks proposed and bound incidents | 2 reviewed context |
 | `challenges` and history, `warRoomContracts` and entries | create/respond War Room commands, `formalDuel` | War Room, Duel lifecycle, rewards, occurrence and history | 2 offers/responses, 3 settlement |
 
-### Proposed layer 2 contract
+### Layer 2 contract
+
+The established Game source and declaration paths hold the only current payloads. Revision records bind those documents by digest and bind replay identity by fingerprint. A missing required revision or a mismatched fingerprint makes the evidence Pending. Reconcile pre-3a documents at read time under their existing authority checks. Never use a retained shadow copy as a fallback.
+
+For a future authorised reset, include the entire gameEvidence and declarationEvidence trees, including subcollections. Reusing an identifier with a retained R1 blocks publication. This cutover performs no reset or hosted deletion. A declaration's actor is the writer of that event. Attribute individual contributions to their authors and order repeated revisions by document creation time.
+
 
 | Boundary | Rule |
 |---|---|
 | Replay | Worker supplies one immutable fact set. Publication binds `{schemaVersion, matchId, gameId, gameGuid, fingerprint, originalSha256, processorRevision, gameBuild, saveVersion, factsRef, coverage, slotMapping, revision}`. Reference one digest- and generation-checked artifact. Bind slot mapping to the Game separately from shared bytes. Keep one active revision per Game. |
 | Identity | `fingerprint = originalSha256 + ":" + processorRevision` using lowercase hex over original bytes and the approved processor revision. Reuse identical inputs. Keep separate viewpoints as sources, resolve GUID claims and count the Game once. |
-| Build policy | One proposed versioned `supportedBuilds` list in `replay-tools/compatibility.json`, initially only DE 188329 / 68.9. Worker and server consume the same data. Dispatch decoder and command semantics by tuple. Fixture evidence, per-measure qualification and runtime approval remain separate gates. |
+| Build policy | One versioned `supportedBuilds` list in `replay-tools/supported-builds.json`, initially only DE 188329 / 68.9. Worker and server consume the same data. Dispatch decoder and command semantics by tuple. Fixture evidence, per-measure qualification and runtime approval remain separate gates. |
 | Pending | Retain original reference, known version and reason. Unsupported or unapproved input stays Pending. Once qualified and approved, the normal authorised rebuild can use the retained original without re-upload. No automatic reprocessing here. |
 | Declarations | League commands write separate `{kind, subject, actor, revision, supersedes, state, visibility, sourceBinding, payload}` records. Kinds cover result claims/disputes, occurrence attestations, Round Table actions, Reckoning testimony/disputes, Council speech/replies, Chronicle answers/inscriptions, challenges and acceptances/declines. Preserve attribution and withdrawal history. |
 | Reader | Extend the existing `activeNativeEvidenceRead` path into one server-only `readEvidence(scope, authority, transaction)` that resolves current bindings, verifies provenance and returns replay observations and labelled declarations separately. Adapt existing stores first, compare parallel writes before switching. Consumers keep fingerprints, never copies. Preserve private and veiled storage boundaries. |

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
-import {memoryFirestore} from './support/memory-firestore.mjs';
+import {memoryFirestore,seedDeclaration} from './support/memory-firestore.mjs';
 import {db} from '../lib/config/firebase.js';
 import {answerFormalDuel,invalidateFormalDuel,issueFormalDuel,readMyFormalDuels,reconcileFormalDuel,reviewHeldDuel}
   from '../lib/services/formalDuel.js';
@@ -150,7 +150,7 @@ test('cancellation needs both Retainers and no sign of play; invalidation revers
 test('an unanswered invitation expires and releases; only its two parties can read it',async()=>{
   const store=world();
   const {contractId}=await issueFormalDuel(context(),actor('a'),offer());
-  store.set('warRoomContracts/'+contractId,{...contract(store,contractId),expiresAtMs:Date.now()-1});
+  await seedDeclaration('duel','warRoomContracts/'+contractId,{...contract(store,contractId),expiresAtMs:Date.now()-1});
   assert.equal((await answerFormalDuel(context(),actor('b'),
     {contractId,revision:1,action:'ACCEPT',time:later(2)})).status,'EXPIRED');
   assert.deepEqual(wallet(store),[100,0]);
@@ -170,7 +170,7 @@ test('the active cap counts both Retainers',async()=>{
 test('a lapsed invitation frees its Gold and pair when either Retainer returns',async()=>{
   const store=world();
   const {contractId}=await issueFormalDuel(context(),actor('a'),offer());
-  store.set('warRoomContracts/'+contractId,{...contract(store,contractId),expiresAtMs:Date.now()-1});
+  await seedDeclaration('duel','warRoomContracts/'+contractId,{...contract(store,contractId),expiresAtMs:Date.now()-1});
   assert.equal((await issueFormalDuel(context(),actor('a'),offer('request-2'))).status,'INVITED');
   assert.equal(contract(store,contractId).status,'EXPIRED');
   assert.deepEqual(wallet(store),[100,60]);
@@ -230,7 +230,7 @@ test('a date must fall within the completion window, and only an untouched lapse
     e=>e.code==='invalid-argument');
   const duel=await arranged();
   const close=revision=>answerFormalDuel(context(),actor('b'),{contractId:duel.id,revision,action:'CANCEL'});
-  duel.store.set('warRoomContracts/'+duel.id,{...contract(duel.store,duel.id),completeByMs:Date.now()-8*86_400_000});
+  await seedDeclaration('duel','warRoomContracts/'+duel.id,{...contract(duel.store,duel.id),completeByMs:Date.now()-8*86_400_000});
   duel.store.set('matches/'+duel.accepted.matchId+'/games/G1/recordingIngress/u1',{state:'RECEIVED'});
   await assert.rejects(close(2),closed);
   duel.store.delete('matches/'+duel.accepted.matchId+'/games/G1/recordingIngress/u1');
@@ -242,7 +242,7 @@ test('review refuses an untouched Duel inside its window, and an unplayed ruling
   const {store,id,accepted:{matchId}}=await arranged();
   for(const played of [true,false])
     await assert.rejects(reviewHeldDuel({db},actor('e'),ruling(id,{played,revision:2})),closed);
-  store.set('warRoomContracts/'+id,{...contract(store,id),completeByMs:Date.now()-8*86_400_000});
+  await seedDeclaration('duel','warRoomContracts/'+id,{...contract(store,id),completeByMs:Date.now()-8*86_400_000});
   await assert.rejects(reviewHeldDuel({db},actor('e'),ruling(id,{played:true,revision:2})),closed);
   assert.equal((await reviewHeldDuel({db},actor('e'),ruling(id,{played:false,revision:2}))).status,'CANCELLED');
   assert.equal(store.get('matches/'+matchId).status,'CANCELLED');

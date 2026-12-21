@@ -218,3 +218,16 @@ test('existing rewards processor reconciles corrected native source once; stale 
  assert.equal((await resolveRecordingResult('m','g',undefined,db)).state,'RESULT_ALREADY_RESOLVED');
  assert.deepEqual([...records].filter(([k])=>/Ledger\//.test(k)),after);
 });
+
+import {joinDeclaration} from '../lib/services/evidenceReconciliation.js';
+import {checkPublication} from './support/assert-publication.mjs';
+test('current native-ready-correction command binds the complete evidence revision',async()=>{
+ const t=correctionFixture({current:true});
+ await t.run();
+ const path=checkPublication(t,8);
+ const record=[...t.rows.values()].find(d=>d.kind==='RESULT_DISPUTE');
+ const decision={...record,...joinDeclaration(record,t.rows.get(t.disputePath))};
+ assert.equal(decision.actor,'admin');
+ assert.equal(decision.payload.status,'RESOLVED_CORRECTED');
+ assert.deepEqual(decision.payload,t.rows.get(t.disputePath));
+});

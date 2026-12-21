@@ -64,7 +64,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
       const [matchSnapshot, gameSnapshot, disputeSnapshot] = await Promise.all([
         transaction.get(matchRef),
         transaction.get(gameRef),
-        transaction.get(disputeRef),
+        declarations.dispute.checked(transaction.get(disputeRef),transaction),
       ]);
 
       if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");

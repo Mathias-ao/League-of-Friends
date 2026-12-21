@@ -39,7 +39,7 @@ export const challengeWarmupGuest=onCall(callableOptions,async request=>{
     if(!event||!['PUBLISHED','ACTIVE'].includes(event.status)||!['GUEST_PENDING','ADMIN_REVIEW'].includes(event.warmupSchedule?.status)||event.warmupSchedule.unpairedPlayerId!==actor.playerId||now.toMillis()>=event.warmupPolicy.guestAcceptanceDeadlineAt.toMillis())throw new HttpsError('failed-precondition','Guest challenges are not open for this player.');
     const [player,member,signup,slot,challenger]=await Promise.all([tx.get(db.collection('players').doc(guestPlayerId)),tx.get(db.collection('seasons').doc(event.seasonId).collection('participants').doc(guestPlayerId)),tx.get(ref.collection('participants').doc(guestPlayerId)),tx.get(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',guestPlayerId))),tx.get(ref.collection('participants').doc(actor.playerId))]);
     if(guestPlayerId===actor.playerId||player.data()?.membershipStatus!=='ACTIVE'||challenger.data()?.rsvp!=='YES'||slot.exists&&event.warmupPolicy.scoringPolicy!=='AOF_BEST_WARMUP_V1')throw new HttpsError('failed-precondition','This guest or challenger is no longer eligible.');
-    const inviteRef=declarations.roundTable.collection(ref).doc(actor.playerId+'_'+guestPlayerId+(event.warmupSchedule.adjustmentRevision?'-R'+event.warmupSchedule.adjustmentRevision:'')),existing=await tx.get(inviteRef);
+    const inviteRef=declarations.roundTable.collection(ref).doc(actor.playerId+'_'+guestPlayerId+(event.warmupSchedule.adjustmentRevision?'-R'+event.warmupSchedule.adjustmentRevision:'')),existing=await declarations.roundTable.checked(tx.get(inviteRef),tx);
     if(existing.exists)return {success:true,challengeId:inviteRef.id,alreadyCreated:true};
     declare(tx,db,'roundTable',actor.playerId).create(inviteRef,{challengerPlayerId:actor.playerId,guestPlayerId,status:'PENDING',createdAt:now,deadlineAt:event.warmupPolicy.guestAcceptanceDeadlineAt});
     return {success:true,challengeId:inviteRef.id};
@@ -51,7 +51,7 @@ export const respondToWarmupGuest=onCall(callableOptions,async request=>{
   if(typeof eventId!=='string'||typeof challengeId!=='string'||challengeId.includes('/')||typeof accept!=='boolean')throw new HttpsError('invalid-argument','Provide a challenge and response.');
   return db.runTransaction(async tx=>{
     const ref=db.collection('events').doc(eventId),inviteRef=declarations.roundTable.collection(ref).doc(challengeId);
-    const [snap,inviteSnap]=await Promise.all([tx.get(ref),tx.get(inviteRef)]),event=snap.data(),invite=inviteSnap.data(),now=Timestamp.now();
+    const [snap,inviteSnap]=await Promise.all([tx.get(ref),declarations.roundTable.checked(tx.get(inviteRef),tx)]),event=snap.data(),invite=inviteSnap.data(),now=Timestamp.now();
     if(!event||!invite||invite.mercenary||invite.guestPlayerId!==actor.playerId)throw new HttpsError('permission-denied','This invitation belongs to another player.');
     if(invite.status==='ACCEPTED')return {success:true,matchId:invite.matchId,alreadyAccepted:true};
     if(!['PUBLISHED','ACTIVE'].includes(event.status)||invite.status!=='PENDING'||!['GUEST_PENDING','ADMIN_REVIEW'].includes(event.warmupSchedule?.status)||now.toMillis()>=invite.deadlineAt.toMillis())throw new HttpsError('failed-precondition','This invitation is closed.');
@@ -60,10 +60,10 @@ export const respondToWarmupGuest=onCall(callableOptions,async request=>{
       Promise.all(ids.map(id=>tx.get(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',id))))),
       Promise.all(ids.map(id=>tx.get(db.collection('seasons').doc(event.seasonId).collection('participants').doc(id)))),
       Promise.all(ids.map(id=>tx.get(db.collection('players').doc(id)))),
-      Promise.all(ids.map(id=>tx.get(ref.collection('participants').doc(id)))),tx.get(declarations.roundTable.collection(ref)),tx.get(db.collection('leagueState').doc('singleton'))]);
+      Promise.all(ids.map(id=>tx.get(ref.collection('participants').doc(id)))),declarations.roundTable.checked(tx.get(declarations.roundTable.collection(ref)),tx),tx.get(db.collection('leagueState').doc('singleton'))]);
     if(!accept){declare(tx,db,'roundTable',actor.playerId,invite).update(inviteRef,{status:'DECLINED',resolvedAt:now});return {success:true};}
     if(event.warmupSchedule.unpairedPlayerId!==ids[0]||slots[0].exists||members[0].data()?.status!=='ENTERED'||players.some(s=>s.data()?.membershipStatus!=='ACTIVE')||signups[0].data()?.rsvp!=='YES'||signups[0].data()?.signupState!=='CONFIRMED'||slots[1].exists&&event.warmupPolicy.scoringPolicy!=='AOF_BEST_WARMUP_V1')throw new HttpsError('failed-precondition','Warm-up eligibility changed.');
-    const guest=ref.collection('warmupGuests').doc(actor.playerId),priorGuest=await tx.get(guest);
+    const guest=ref.collection('warmupGuests').doc(actor.playerId),priorGuest=await declarations.roundTable.checked(tx.get(guest),tx);
     const matchId=eventId+'-GUEST-W'+(event.warmupSchedule.adjustmentRevision?'-R'+event.warmupSchedule.adjustmentRevision:'');writeWarmup(tx,ref,event,ids,matchId,now,false,league.data()?.currentEmperorPlayerId??null,[],slots[1].exists?[actor.playerId]:[]);
     declare(tx,db,'roundTable',actor.playerId,priorGuest.data(),'GUEST').set(guest,{playerId:actor.playerId,matchId,acceptedAt:now});
     for(const row of invites.docs)if(row.data().status==='PENDING')declare(tx,db,'roundTable',actor.playerId,row.data()).update(row.ref,{status:row.id===challengeId?'ACCEPTED':'EXPIRED',resolvedAt:now,...(row.id===challengeId?{matchId}:{})});
@@ -87,7 +87,7 @@ export const adminReplaceWarmupOpponent=onCall(callableOptions,async request=>{
     const event=eventSnap.data(),survivorPlayer=await tx.get(db.collection('players').doc(survivor));
     const bestPolicy=event?.warmupPolicy?.scoringPolicy==='AOF_BEST_WARMUP_V1',ownsSlot=survivorSlot.data()?.matchId===matchId;
     if(!event||!['PUBLISHED','ACTIVE'].includes(event.status)||!event.warmupPolicy||event.warmupPolicy.modelVersion===PLAYER_WARMUP_MODEL||Date.now()>=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt).closesAt.toMillis()||ledger.size||games.docs.some(g=>g.data().canonicalResult||g.data().activeReplayStatisticsId)||!ownsSlot&&!bestPolicy||replacementSlot.exists&&!bestPolicy||player.data()?.membershipStatus!=='ACTIVE'||survivorPlayer.data()?.membershipStatus!=='ACTIVE')throw new HttpsError('failed-precondition','Replacement eligibility or unplayed state changed.');
-    const guest=ref.collection('warmupGuests').doc(replacementPlayerId),priorGuest=await tx.get(guest);
+    const guest=ref.collection('warmupGuests').doc(replacementPlayerId),priorGuest=await declarations.roundTable.checked(tx.get(guest),tx);
     const now=Timestamp.now(),newId=matchId+'-REPLACEMENT';
     writeWarmup(tx,ref,event,[survivor,replacementPlayerId],newId,now,false,match.emperorPlayerIdAtApproval??null,ownsSlot?[survivor]:[],[...(!ownsSlot&&survivorSlot.exists?[survivor]:[]),...(replacementSlot.exists?[replacementPlayerId]:[])]);
     tx.update(oldRef,{status:'CANCELLED',replacementMatchId:newId,resolutionReason:reason.trim(),resolvedBy:actor.playerId,updatedAt:now});
@@ -105,7 +105,7 @@ export const adminResolveUnpairedWarmup=onCall(callableOptions,async request=>{
   await db.runTransaction(async tx=>{
     const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
     if(!event||!['ACTIVE','PUBLISHED'].includes(event.status)||!['GUEST_PENDING','ADMIN_REVIEW'].includes(event.warmupSchedule?.status))throw new HttpsError('failed-precondition','No unresolved unpaired warm-up exists.');
-    const invites=await tx.get(declarations.roundTable.collection(ref)),now=Timestamp.now();
+    const invites=await declarations.roundTable.checked(tx.get(declarations.roundTable.collection(ref)),tx),now=Timestamp.now();
     for(const invite of invites.docs)if(invite.data().status==='PENDING')declare(tx,db,'roundTable',actor.playerId,invite.data()).update(invite.ref,{status:'EXPIRED',resolvedAt:now});
     tx.update(ref,{warmupSchedule:{...event.warmupSchedule,status:'RESOLVED_UNPLAYED',resolutionReason:reason.trim(),resolvedBy:actor.playerId},updatedAt:now});
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'UNPAIRED_WARMUP_RESOLVED',targetType:'EVENT',targetId:eventId,after:{reason:reason.trim()}});
@@ -121,9 +121,9 @@ export const adminAssignUnpairedWarmup=onCall(callableOptions,async request=>{
     const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
     if(!event||!['PUBLISHED','ACTIVE'].includes(event.status)||!['GUEST_PENDING','ADMIN_REVIEW'].includes(event.warmupSchedule?.status)||Date.now()>=warmupWindow(event.startsAt,event.warmupOpensAt,event.timezone,event.warmupClosesAt).closesAt.toMillis())throw new HttpsError('failed-precondition','No open unpaired warm-up exists.');
     const id=event.warmupSchedule.unpairedPlayerId,ids=[id,opponentPlayerId];
-    const [slots,players,signup,member,invites,league]=await Promise.all([Promise.all(ids.map(p=>tx.get(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',p))))),Promise.all(ids.map(p=>tx.get(db.collection('players').doc(p)))),tx.get(ref.collection('participants').doc(id)),tx.get(db.collection('seasons').doc(event.seasonId).collection('participants').doc(id)),tx.get(declarations.roundTable.collection(ref)),tx.get(db.collection('leagueState').doc('singleton'))]);
+    const [slots,players,signup,member,invites,league]=await Promise.all([Promise.all(ids.map(p=>tx.get(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',p))))),Promise.all(ids.map(p=>tx.get(db.collection('players').doc(p)))),tx.get(ref.collection('participants').doc(id)),tx.get(db.collection('seasons').doc(event.seasonId).collection('participants').doc(id)),declarations.roundTable.checked(tx.get(declarations.roundTable.collection(ref)),tx),tx.get(db.collection('leagueState').doc('singleton'))]);
     if(id===opponentPlayerId||slots[0].exists||players.some(p=>p.data()?.membershipStatus!=='ACTIVE')||signup.data()?.rsvp!=='YES'||signup.data()?.signupState!=='CONFIRMED'||member.data()?.status!=='ENTERED'||slots[1].exists&&event.warmupPolicy.scoringPolicy!=='AOF_BEST_WARMUP_V1')throw new HttpsError('failed-precondition','The pairing’s eligibility changed.');
-    const guest=ref.collection('warmupGuests').doc(opponentPlayerId),priorGuest=await tx.get(guest);
+    const guest=ref.collection('warmupGuests').doc(opponentPlayerId),priorGuest=await declarations.roundTable.checked(tx.get(guest),tx);
     const now=Timestamp.now(),matchId=eventId+'-GUEST-W'+(event.warmupSchedule.adjustmentRevision?'-R'+event.warmupSchedule.adjustmentRevision:'');
     writeWarmup(tx,ref,event,ids,matchId,now,false,league.data()?.currentEmperorPlayerId??null,[],slots[1].exists?[opponentPlayerId]:[]);
     for(const invite of invites.docs)if(invite.data().status==='PENDING')declare(tx,db,'roundTable',actor.playerId,invite.data()).update(invite.ref,{status:'EXPIRED',resolvedAt:now});

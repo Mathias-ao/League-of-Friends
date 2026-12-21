@@ -296,3 +296,14 @@ test('a pre-existing same-Battle GUID claim is immutable across native publish, 
  assert.equal((await t.run({request:rollback})).state,'ROLLED_BACK');
  assert.deepEqual(t.rows.get(claimKey),old,'rollback must never remove an older same-Game claim');
 });
+
+import {checkPublication} from './support/assert-publication.mjs';
+test('current native-ready-publication command binds the complete evidence revision',async()=>{
+ const t=fixture({current:true});
+ await t.run();
+ const path=checkPublication(t,1);
+ await t.run({request:{...t.request,operation:'ROLLBACK',expectedActiveSourceHash:t.sourceHash,
+   expectedStatisticsRevision:1,reason:'Withdraw the independently reviewed synthetic trial recording.'}});
+ assert.equal(t.rows.get(path).activeRevision,null);
+ assert.equal(t.rows.get(path+'/revisions/R1').state,'READY');
+});

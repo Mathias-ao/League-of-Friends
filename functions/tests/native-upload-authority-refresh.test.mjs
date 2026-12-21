@@ -1,3 +1,4 @@
+import {build,version} from './support/current-evidence.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
@@ -19,11 +20,11 @@ function fixture(){
   const events={...artifact(Buffer.from(records.map(r=>JSON.stringify(r)+'\n').join('')),'jsonl'),datasetVersion:'AOF_RECORDED_EVENTS_V1'};
   const provenance={replaySha256:sourceHash,recordedEventsSha256:events.sha256,recordedEventsVersion:'AOF_RECORDED_EVENTS_V1',parserVersion:'test'};
   const matchFacts={modelVersion:'AOF_RECORDING_MATCH_FACTS_V1',identityNamespace:'CANONICAL_REPLAY_PLAYER_ID',
-    source:{...provenance,extractionRunId:revision},game:{guid:'controlled-authority-regression'},map:{},rules:{},diplomacy:{},coverage:{},players,
+    source:{...provenance,extractionRunId:revision},headerFieldCandidates:{'de.build':build},game:{guid:'controlled-authority-regression',recordingVersion:version},map:{},rules:{},diplomacy:{},coverage:{},players,
     result:{qualification:'UNRESOLVED',winnerPlayerIds:null,loserPlayerIds:null},policy:{automaticResultSubmissionEnabled:false,
       rewardsEnabled:false,relationshipScoringEnabled:false,reputationScoringEnabled:false,rawFactsVisibleByDefault:false}};
   const groups={skirmishes:[],battles:[],greatBattles:[],defensiveAssistsGiven:[],cooperativeAttacks:[]};
-  const raw={statisticsSchemaVersion:'1.2.0',statisticsProjectionVersion:'AOF_RECORDED_EVENTS_STATISTICS_V1',
+  const raw={coverage:{commands:'available'},statisticsSchemaVersion:'1.2.0',statisticsProjectionVersion:'AOF_RECORDED_EVENTS_STATISTICS_V1',
     source:{...provenance,extractionRunId:revision},matchFacts,
     participants:players.map(p=>({playerId:p.playerId,replaySlot:p.playerId,military:{engagements:{}}})),
     pairSocialEvidence:{modelVersion:'AOF_PAIR_SOCIAL_EVIDENCE_V1',observations:[],incidents:[],identityNamespace:'CANONICAL_REPLAY_PLAYER_ID',gameScope:provenance,playerIds:[1,2]},

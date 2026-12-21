@@ -65,7 +65,7 @@ test('controlled statistics transport carries fenced expected siblings and rejec
   const {match,games}=fixture(),records=new Map([['matches/m',match],['players/a',{steamName:'A'}],['players/b',{steamName:'B'}]]);
   for(const game of games)records.set('matches/m/games/'+game.gameId,game);
   for(const game of games.slice(0,2)){
-    const source={state:'READY',sourceHash:'sha-'+game.gameId,playerMapping:[{replaySlot:1,playerId:'a'},{replaySlot:2,playerId:'b'}]};
+    const source={state:'READY',sourceHash:game.activeReplayStatisticsId,playerMapping:[{replaySlot:1,playerId:'a'},{replaySlot:2,playerId:'b'}]};
     const raw={scope:{observedUntilMs:1800000},participants:[1,2].map(replaySlot=>({playerId:replaySlot,replaySlot}))};
     const metadata=statisticsMetadata('m',game.gameId,match,game,source);
     source.experience=augmentSeasonShowcase(raw,projectStatistics(raw,metadata),metadata);

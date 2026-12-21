@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Timestamp} from 'firebase-admin/firestore';
 import {getStorage} from 'firebase-admin/storage';
-import {memoryFirestore} from './support/memory-firestore.mjs';
+import {memoryFirestore,seedDeclaration} from './support/memory-firestore.mjs';
 import {adminCreateEvent} from '../lib/commands/events/createEvent.js';
 import {adminAdjustMainEventBattle} from '../lib/commands/events/adjustMainEventBattle.js';
 import {adminConfirmMatchStarters} from '../lib/commands/events/confirmMatchStarters.js';
@@ -252,10 +252,10 @@ test('late arrivals can enter; announced edits expire invitations while protecti
   const pendingPath='events/e/warmupChallenges/'+pending.challengeId;
   const stale=rows.get(pendingPath);
   const acceptedPath='events/e/warmupChallenges/'+first.challengeId;
-  rows.set(acceptedPath,{...rows.get(acceptedPath),option:undefined});
+  await seedDeclaration('roundTable',acceptedPath,{...rows.get(acceptedPath),option:undefined});
   for (const [option,mode,formatIndex] of [[stale.option,'RIGID',0],[undefined,'RIGID',0],
     [current.warmup.formats[0],'SEMI_OPEN',0],[current.warmup.formats[0],'RIGID',1]]){
-    rows.set(pendingPath,{...stale,status:'PENDING',option,mode,formatIndex});
+    await seedDeclaration('roundTable',pendingPath,{...stale,status:'PENDING',option,mode,formatIndex});
     const detail=await getEventDetail.run(req({eventId:'e',section:'essential'},'a'));
     assert.equal(detail.warmup.challenges.find(row=>row.challengeId===first.challengeId).option,null);
     assert.equal(detail.warmup.challenges.find(row=>row.challengeId===pending.challengeId).status,'EXPIRED');

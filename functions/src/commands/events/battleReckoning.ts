@@ -51,7 +51,7 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
     const [ceremony, authority, originalReceived] = await Promise.all([
       tx.get(ceremonyRef),readReckoningAuthority(tx,battle,finalRules),hasCurrentDurableRecordingOriginal(ref,match,tx),
     ]);
-    const state = declarations.reckoning.from(ceremony).payload;
+    const state = (await declarations.reckoning.verified(ceremony,tx)).payload;
     const now = Timestamp.now();
     const opened = !match.activeResultDisputeId && ['READY','ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(match.status) &&
       (!!authority || originalReceived || await hasCurrentPublishedRecording(ref,tx));

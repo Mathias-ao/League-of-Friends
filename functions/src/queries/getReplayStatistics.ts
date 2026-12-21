@@ -65,7 +65,7 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
   // during the large Storage transfer or subsequent social interpretation.
   const [freshMatch,freshGame,freshSource]=await Promise.all([
     db.collection(collections.matches).doc(matchId).get(),gameRef.get(),
-    sourceRef.get(),
+    readEvidence(gameRef,statisticsId).then(r=>r.snapshot),
   ]);
   if(!freshMatch.exists||!freshGame.exists||!freshSource.exists||
     freshGame.data()?.activeReplayStatisticsId!==statisticsId||

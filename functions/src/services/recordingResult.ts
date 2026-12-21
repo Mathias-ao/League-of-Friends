@@ -1,4 +1,4 @@
-import {gameClaimKey,gameClaimRef,readEvidence} from './evidenceReader.js';
+import {gameClaimKey,gameClaimRef,readEvidence,readHeldEvidence} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
@@ -15,8 +15,14 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
   return firestore.runTransaction(async tx=>{
     const matchRef=firestore.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
     const [ms,gs]=await Promise.all([tx.get(matchRef),tx.get(gameRef)]),match=ms.data(),game=gs.data();
-    if(!match||!game||!game.activeReplayStatisticsId)return {state:'NO_RECORDING'};
-    const {ref,source}=await readEvidence(gameRef,game.activeReplayStatisticsId,tx);
+    if(!match||!game)return {state:'NO_RECORDING'};
+    if(!game.activeReplayStatisticsId){
+      if(await readHeldEvidence(matchRef,gameRef,tx))return {state:'UNSUPPORTED_BUILD',availability:'PENDING'};
+      return {state:'NO_RECORDING'};
+    }
+    const {ref,source,binding:input}=await readEvidence(gameRef,game.activeReplayStatisticsId,tx);
+    if(!source && input?.state==='PENDING')
+      return {state:input.reason==='UNSUPPORTED_BUILD'?'UNSUPPORTED_BUILD':'PENDING',availability:'PENDING'};
     if(!source||source.state!=='READY'||source.sourceHash!==game.activeReplayStatisticsId||source.matchId!==matchId||source.gameId!==gameId)return {state:'NO_RECORDING'};
     if(review&&review.sourceHash!==source.sourceHash)throw new HttpsError('aborted','The active recording changed. Review it again.');
     // The manually published native source has *already* bound an accepted

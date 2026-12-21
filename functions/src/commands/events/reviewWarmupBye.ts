@@ -26,7 +26,7 @@ export const reviewWarmupBye = onCall<{
     await revalidateEventAdministrator(tx,actor);
     const ref = db.collection('events').doc(eventId);
     const receipt = ref.collection('warmupByes').doc(playerId);
-    const [eventSnapshot,previous] = await Promise.all([tx.get(ref),tx.get(receipt)]);
+    const [eventSnapshot,previous] = await Promise.all([tx.get(ref),declarations.roundTable.checked(tx.get(receipt),tx)]);
     const event=eventSnapshot.data();
     if (!event?.eventEconomyBalance) throw new HttpsError('failed-precondition','This Event has no Bye policy.');
     const balance=verifyEventEconomyBalanceSnapshot(event.eventEconomyBalance);
@@ -35,7 +35,7 @@ export const reviewWarmupBye = onCall<{
     }
     if (decision === 'CONFIRM') {
       const [challengeSnapshot,signup,entry,player,matches] = await Promise.all([
-        tx.get(declarations.roundTable.collection(ref).doc(challengeId)),tx.get(ref.collection('participants').doc(playerId)),
+        declarations.roundTable.checked(tx.get(declarations.roundTable.collection(ref).doc(challengeId)),tx),tx.get(ref.collection('participants').doc(playerId)),
         tx.get(db.doc('seasons/'+event.seasonId+'/participants/'+playerId)),tx.get(db.collection('players').doc(playerId)),
         tx.get(db.collection('matches').where('eventId','==',eventId)),
       ]);
@@ -67,7 +67,7 @@ export const getWarmupByeReviews = onCall<{eventId:string}>(callableOptions,asyn
     const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
     if (!event?.eventEconomyBalance?.finalEventRewards || !eligibleByeWindow(event,Date.now())) return {reviews:[]};
     const [signups,attempts,receipts,matches]=await Promise.all([
-      tx.get(ref.collection('participants')),tx.get(declarations.roundTable.collection(ref)),
+      tx.get(ref.collection('participants')),declarations.roundTable.checked(tx.get(declarations.roundTable.collection(ref)),tx),
       tx.get(ref.collection('warmupByes')),tx.get(db.collection('matches').where('eventId','==',eventId)),
     ]);
     const byPlayer=new Map(receipts.docs.map(row=>[row.id,row.data()]));

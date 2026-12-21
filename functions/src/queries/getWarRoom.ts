@@ -92,6 +92,7 @@ export const getWarRoom = onCall(callableOptions, async (request) => {
     .map(document => [document.id, document]));
 
   const entries = (await Promise.all([...docs.values()].map(async document => {
+    await declarations.challenge.verified(document);
     const current = declarations.challenge.from(document).payload as ChallengeDocument;
     const currentRevision = Number(current.challengeRevision ?? 1);
     const history = await document.ref.collection("history").get();

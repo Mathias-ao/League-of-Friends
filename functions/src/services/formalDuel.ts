@@ -34,8 +34,8 @@ async function activeMember(tx:any,context:{db:any},actor:DuelActor){
 }
 
 /** Appends to the contract's own correspondence and audit trail; never to the League activity feed. */
-function record(tx:any,context:{db:any},contract:any,contractId:string,entry:string,actor:string|null,now:Timestamp){
-  declare(tx,context.db,'duel',actor,undefined,entry).set(contractRef(context,contractId),contract);
+function record(tx:any,context:{db:any},contract:any,contractId:string,entry:string,actor:string|null,now:Timestamp,prior?:any){
+  declare(tx,context.db,'duel',actor,prior,entry).set(contractRef(context,contractId),contract);
   tx.create(contractRef(context,contractId).collection('entries').doc('R'+contract.revision),
     {entry,byPlayerId:actor,status:contract.status,reservation:contract.reservation,at:now,
       agreedAtMs:contract.agreedAtMs??null,offeredTimes:contract.offeredTimes??[]});
@@ -55,11 +55,11 @@ async function expireLapsed(context:{db:any},playerIds:string[]){
     field=>context.db.collection(CONTRACTS).where(field,'==',playerId).get())));
   for(const contractId of new Set(rows.flatMap((result:any)=>result.docs.filter((d:any)=>lapsed(d.data())).map((d:any)=>d.id as string)))){
     await context.db.runTransaction(async(tx:any)=>{
-      const contract=(await tx.get(contractRef(context,contractId))).data();
-      if(!lapsed(contract))return;
+      const contract=(await declarations.duel.read(contractRef(context,contractId),tx)).payload;
+      if(!contract||!lapsed(contract))return;
       const wallet=(await tx.get(player(context,contract.issuerPlayerId))).data(),now=Timestamp.now();
       release(tx,context,contract,wallet,now);unlock(tx,context,contract);
-      record(tx,context,next(contract,{status:'EXPIRED',reservation:'RELEASED'},now),contractId,'EXPIRED',null,now);
+      record(tx,context,next(contract,{status:'EXPIRED',reservation:'RELEASED'},now),contractId,'EXPIRED',null,now,contract);
     });
   }
 }
@@ -71,7 +71,7 @@ export async function issueFormalDuel(context:DuelContext,actor:DuelActor,data:a
     Object.keys(data).sort().join()!=='opponentPlayerId,requestId,terms,times')
     throw invalid('Name one opponent, the terms and up to five future times.');
   const contractId='DUEL_'+createHash('sha256').update(actor.playerId+'\0'+data.requestId).digest('hex').slice(0,32);
-  const existing=(await contractRef(context,contractId).get()).data();
+  const existing=(await declarations.duel.read(contractRef(context,contractId))).payload;
   if(existing){
     if(existing.opponentPlayerId!==opponentId)throw new HttpsError('already-exists','That request was already used.');
     return {contractId,revision:existing.revision,status:existing.status};
@@ -82,8 +82,8 @@ export async function issueFormalDuel(context:DuelContext,actor:DuelActor,data:a
     const [wallet,opponent,lock,mine,prior]=await Promise.all([activeMember(tx,context,actor),
       tx.get(player(context,opponentId)),tx.get(lockRef),
       tx.get(context.db.collection(CONTRACTS).where('issuerPlayerId','==',actor.playerId)),
-      tx.get(contractRef(context,contractId))]);
-    if(prior.exists)return {contractId,revision:prior.data().revision,status:prior.data().status};
+      declarations.duel.checked(tx.get(contractRef(context,contractId)),tx)]);
+    if(prior.exists)return {contractId,revision:prior.data()!.revision,status:prior.data()!.status};
     if(opponent.data()?.membershipStatus!=='ACTIVE')throw fail('That Retainer cannot be challenged.');
     if(lock.exists)throw new HttpsError('already-exists','A challenge between you is already open.');
     const pending=mine.docs.filter((d:any)=>['INVITED','COUNTERED'].includes(d.data().status));
@@ -135,18 +135,18 @@ export async function answerFormalDuel(context:DuelContext,actor:DuelActor,data:
   const action=data?.action as typeof ACTIONS[number],contractId=data?.contractId;
   if(!id(contractId)||!ACTIONS.includes(action)||!Number.isSafeInteger(data.revision))
     throw invalid('Name the challenge, the revision you read and one action.');
-  const seen=(await contractRef(context,contractId).get()).data();
+  const seen=(await declarations.duel.read(contractRef(context,contractId))).payload;
   if(!seen||!isParty(seen,actor.playerId))throw new HttpsError('not-found','Challenge not found.');
 
   const apply=async(tx:any,qualification?:unknown)=>{
     const ref=contractRef(context,contractId);
     const [member,row]=await Promise.all([activeMember(tx,context,actor),tx.get(ref)]);
-    const contract=row.data();
+    const contract=(await declarations.duel.verified(row,tx)).payload;
     if(!member||!contract||contract.revision!==data.revision)throw stale();
     const now=Timestamp.now(),mine=contract.issuerPlayerId===actor.playerId;
     const pending=contract.status==='INVITED'||contract.status==='COUNTERED';
     const myTurn=contract.status==='INVITED'?!mine:contract.status==='COUNTERED'&&mine;
-    const done=(updated:any,entry:string)=>{record(tx,context,updated,contractId,entry,actor.playerId,now);
+    const done=(updated:any,entry:string)=>{record(tx,context,updated,contractId,entry,actor.playerId,now,contract);
       return {contractId,revision:updated.revision,status:updated.status as DuelStatus,matchId:updated.matchId};};
     const end=async(status:DuelStatus,entry:string)=>{
       const wallet=(await tx.get(player(context,contract.issuerPlayerId))).data();
@@ -233,7 +233,7 @@ export async function answerFormalDuel(context:DuelContext,actor:DuelActor,data:
  * a date passing proves nothing, and a disputed result holds the outcome without charging twice. */
 export async function reconcileFormalDuel(context:{db:any},contractId:string){
   return context.db.runTransaction(async(tx:any)=>{
-    const contract=(await tx.get(contractRef(context,contractId))).data();
+    const contract=(await declarations.duel.read(contractRef(context,contractId),tx)).payload;
     if(!contract||!['ARRANGED','IN_PLAY','RESOLVED'].includes(contract.status))return null;
     const matchRef=context.db.collection(collections.matches).doc(contract.matchId);
     const [matchRow,games]=await Promise.all([tx.get(matchRef),tx.get(matchRef.collection('games'))]);
@@ -265,7 +265,7 @@ export async function reconcileFormalDuel(context:{db:any},contractId:string){
       release(tx,context,contract,wallet,now);unlock(tx,context,contract);
       if(match.status!=='COMPLETED')tx.update(matchRef,{status:'CANCELLED',updatedAt:now});
       record(tx,context,next(contract,{status:'CANCELLED',reservation:'RELEASED',rescheduleBy:null,cancelBy:null},now),
-        contractId,'VOIDED',null,now);
+        contractId,'VOIDED',null,now,contract);
       return 'CANCELLED';
     }
     const outcome=official?{winningPlayerIds:match.canonicalResult.winningPlayerIds,
@@ -291,7 +291,7 @@ export async function reconcileFormalDuel(context:{db:any},contractId:string){
     }
     if(status==='RESOLVED'&&contract.status!=='RESOLVED')unlock(tx,context,contract);
     record(tx,context,next(contract,{status,reservation:charge?'SPENT':contract.reservation,feeReview,outcome:kept,
-      rescheduleBy:null,cancelBy:null},now),contractId,status==='RESOLVED'?'RESULT':'COMMENCED',null,now);
+      rescheduleBy:null,cancelBy:null},now),contractId,status==='RESOLVED'?'RESULT':'COMMENCED',null,now,contract);
     return status;
   });
 }
@@ -312,7 +312,7 @@ export async function reviewHeldDuel(context:{db:any},actor:DuelActor,data:any){
   if(typeof data.played!=='boolean'||!Number.isSafeInteger(data.revision))throw invalid('State the revision read and whether it was played.');
   await context.db.runTransaction(async(tx:any)=>{
     const member=await activeMember(tx,context,actor);
-    const contract=(await tx.get(contractRef(context,contractId))).data();
+    const contract=(await declarations.duel.read(contractRef(context,contractId),tx)).payload;
     if(member.role!=='ADMIN'||!contract||isParty(contract,actor.playerId))
       throw new HttpsError('permission-denied','An uninvolved administrator must review this.');
     if(contract.revision!==data.revision)throw stale();
@@ -327,13 +327,13 @@ export async function reviewHeldDuel(context:{db:any},actor:DuelActor,data:any){
       throw fail('Nothing here is held for review.');
     const wallet=data.played?null:(await tx.get(player(context,contract.issuerPlayerId))).data();
     const now=Timestamp.now();
-    if(data.played)record(tx,context,next(contract,{playReviewed:true,status:'IN_PLAY'},now),contractId,'PLAY_CONFIRMED',actor.playerId,now);
+    if(data.played)record(tx,context,next(contract,{playReviewed:true,status:'IN_PLAY'},now),contractId,'PLAY_CONFIRMED',actor.playerId,now,contract);
     else{
       release(tx,context,contract,wallet,now);unlock(tx,context,contract);
       // The Battle goes with it, so it cannot later be played or hold back anyone's history. A completed
       // Battle keeps its official result and what that result already did.
       if(match.status!=='COMPLETED')tx.update(matchRef,{status:'CANCELLED',updatedAt:now});
-      record(tx,context,next(contract,{status:'CANCELLED',reservation:'RELEASED'},now),contractId,'REVIEWED_UNPLAYED',actor.playerId,now);
+      record(tx,context,next(contract,{status:'CANCELLED',reservation:'RELEASED'},now),contractId,'REVIEWED_UNPLAYED',actor.playerId,now,contract);
     }
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'REVIEW_HELD_FORMAL_DUEL',
       targetType:CONTRACTS,targetId:contractId,reason,after:{evidenceRefs,played:data.played}});
@@ -350,7 +350,7 @@ export async function invalidateFormalDuel(context:{db:any},actor:DuelActor,data
   return context.db.runTransaction(async(tx:any)=>{
     const member=await activeMember(tx,context,actor);
     if(member.role!=='ADMIN')throw new HttpsError('permission-denied','Administrator authority is required.');
-    const contract=(await tx.get(contractRef(context,contractId))).data();
+    const contract=(await declarations.duel.read(contractRef(context,contractId),tx)).payload;
     if(!contract)throw new HttpsError('not-found','Challenge not found.');
     if(isParty(contract,actor.playerId))throw new HttpsError('permission-denied','A participant cannot judge their own challenge.');
     if(contract.status==='INVALIDATED')return {contractId,status:contract.status};
@@ -369,7 +369,7 @@ export async function invalidateFormalDuel(context:{db:any},actor:DuelActor,data
     }else release(tx,context,contract,wallet,now);
     if(OPEN_DUEL_STATES.includes(contract.status))unlock(tx,context,contract);
     record(tx,context,next(contract,{status:'INVALIDATED',reservation:spent?'REVERSED':'RELEASED'},now),
-      contractId,'INVALIDATED',actor.playerId,now);
+      contractId,'INVALIDATED',actor.playerId,now,contract);
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'INVALIDATE_FORMAL_DUEL',
       targetType:CONTRACTS,targetId:contractId,reason,after:{evidenceRefs}});
     return {contractId,status:'INVALIDATED'};
@@ -388,6 +388,7 @@ export async function readMyFormalDuels(context:{db:any},actor:DuelActor){
     context.db.collection(CONTRACTS).where('issuerPlayerId','==',actor.playerId).get(),
     context.db.collection(CONTRACTS).where('opponentPlayerId','==',actor.playerId).get(),
     context.db.collection('players').where('role','==','ADMIN').get()]);
+  await Promise.all([...issued.docs,...received.docs].map(row=>declarations.duel.verified(row)));
   const reviewers=admins.docs.filter((row:any)=>row.data().membershipStatus==='ACTIVE').map((row:any)=>row.id);
   return {version:FORMAL_DUEL_VERSION,fee:FORMAL_DUEL_FEE,availableGold:availableGold(wallet.data()??{}),
     duels:[...issued.docs,...received.docs].map((row:any)=>{

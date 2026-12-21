@@ -19,7 +19,7 @@ export async function readEventManagementState(tx:Transaction,eventId:string){
   throw new HttpsError('failed-precondition','This Event is closed. Historical Events cannot be reopened.');
  const [participants,matches,slots,challenges,guests,plans,members,league,season,selections]=await Promise.all([
   query(ref.collection('participants'),100),query(db.collection('matches').where('eventId','==',eventId),100),
-  query(ref.collection('scoringSlots'),200),query(declarations.roundTable.collection(ref),200),query(ref.collection('warmupGuests'),100),
+  query(ref.collection('scoringSlots'),200),declarations.roundTable.checked(query(declarations.roundTable.collection(ref),200),tx),query(ref.collection('warmupGuests'),100),
   query(ref.collection('matchPlans'),100),query(db.collection('seasons').doc(event.seasonId).collection('participants'),100),
   read(db.collection('leagueState').doc('singleton')),read(db.collection('seasons').doc(event.seasonId)),query(ref.collection('warmupSelections'),100)]);
  const playerIds=new Set<string>([...participants.docs.map(p=>p.id),...matches.docs.flatMap(m=>(m.data().participants??[]).map((p:any)=>p.playerId))]);
