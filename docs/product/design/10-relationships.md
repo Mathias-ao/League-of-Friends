@@ -615,6 +615,8 @@ Relationships develop beneath the veil until authorized revelation. The sole [Im
 
 **League announcement (owner decision, 21 December 2026).** When a Nemesis Challenge or a settling Grudge Match is accepted (§10.3), the league receives a message such as "The rivalry between Baldwin and Cedric has escalated to a Nemesis Challenge." Accepting is both players' consent. The message names the pair and the contest only, never stages, scores or evidence. The significant-event route to IV sends no message.
 
+**Stage-gate questions.** Q11 and Q12 may be asked privately before the Grand Opening, as the narrow exception in [11 §13](11-chronicle.md#13-the-veil-publication-and-security) (owner decision, 21 December 2026).
+
 Preserve the approved resolved judgment publication contract, including explicit attribution and exact **Not Qualified — No Relationship Effect** label with neutral source-supported explanation. Pending/unanswered choices and raw notes remain private; resolved choices are independently projected without exposing pending siblings or private audit. Publication eligibility does not itself bypass authorized revelation or authorize publication of hidden relationship progression. Apply existing source-specific privacy/consent policies; SOC-089 public correction history remains deferred.
 
 ---
