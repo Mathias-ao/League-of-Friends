@@ -443,7 +443,9 @@ Retain separate applicable authorization for earned identity/Distinctions, Perso
 | Resolved not-qualified judgment | Same applicable authorization; exact “Not Qualified — No Relationship Effect” label for Relationship judgments, neutral supported explanation; no restricted evidence |
 | Raw private notes, audit, internal exclusion details | Private/authorized review only |
 
-**Before the Grand Opening (owner decision, 21 December 2026):** questions are still asked and answers recorded, so history is complete at the opening. Their effects are computed but stored veiled; the Chronicle text, the stages and the medal results appear at the Grand Opening, in the historical order of the incidents. Two players with the same visible history get the same questions, whatever their hidden standings.
+**Before the Grand Opening (owner decision, 21 December 2026):** questions are still asked and answers recorded, so history is complete at the opening. Their effects are computed but stored veiled; the Chronicle text, the stages and the medal results appear at the Grand Opening, in the historical order of the incidents. Two players with the same visible history get the same questions, whatever their hidden standings, with one exception.
+
+**Q11 and Q12 exception (owner decision, 21 December 2026):** Q11 The Recognition and Q12 The Reckoning depend on hidden standings and are still asked before the Grand Opening. Each question is private to the player answering it. It never names a stage, units, a threshold or how close one is, and never says whether the counterpart was asked or what they answered. No one else sees that it was asked, and its result stays hidden until the Grand Opening. A player may infer that their own Relationship has deepened; the owner accepts this.
 
 Resolve compatible choices individually without exposing pending siblings. Publication permission alone does not reveal hidden progression; no public accusation mechanism. Retain SOC-060–088 and defer SOC-089 public correction-history expansion. High Distinction testimony uses appropriate consent and independent privacy policy; never publish raw notes or imply an award grant.
 
