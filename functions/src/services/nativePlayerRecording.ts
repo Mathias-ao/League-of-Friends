@@ -1,9 +1,10 @@
+import {evidenceStore,gameClaimKey,gameClaimRef,readEvidence,readImmutable,replayRef} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../engines/nativePlayerUpload.js';
 import {bindingDigest,verifyNativePackage,NATIVE_PACKAGE} from '../engines/nativeRecordingIntegration.js';
 import {ACTIVE_NATIVE_SOURCE_VERSION,activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
-import {assertNativePublicationAllowed,checkedCandidate,readImmutable,checkedMapping,type NativeReadyPublicationRequest} from './nativeReadyPublication.js';
+import {assertNativePublicationAllowed,checkedCandidate,checkedMapping,type NativeReadyPublicationRequest} from './nativeReadyPublication.js';
 import {nativeSocialInput} from '../engines/nativeSocialInput.js';
 import {projectStatistics} from '../engines/statisticsExperience.js';
 import {augmentSeasonShowcase} from '../engines/seasonShowcaseProjection.js';
@@ -56,7 +57,7 @@ export async function rollbackPendingNativePlayerRecording(input:{db:any;actor:A
   assertNativePublicationAllowed(env,actor,r);
   if(r.operation!=='ROLLBACK'||r.expectedResultRevision!==0||r.expectedActiveSourceHash!==r.sourceHash)throw fail('Pin an unresolved native first upload for rollback.');
   const mr=db.collection('matches').doc(r.matchId),gr=mr.collection('games').doc(r.gameId);
-  const sr=gr.collection('replaySources').doc(r.sourceHash),pr=gr.collection('nativeReplayPublications').doc(r.candidateId),cr=gr.collection('nativeReplayValidations').doc(r.candidateId);
+  const sr=replayRef(gr,r.sourceHash),pr=evidenceStore(gr,'publication').doc(r.candidateId),cr=evidenceStore(gr,'validation').doc(r.candidateId);
   return db.runTransaction(async(tx:any)=>{
     const [ms,gs,ss,ps,cs,admin,link]=await Promise.all([tx.get(mr),tx.get(gr),tx.get(sr),tx.get(pr),tx.get(cr),
       tx.get(db.collection('players').doc(actor.playerId)),tx.get(db.collection('authLinks').doc(actor.authUid))]);
@@ -70,7 +71,7 @@ export async function rollbackPendingNativePlayerRecording(input:{db:any;actor:A
        s.statistics.sha256!==r.expectedArtifactSha256||p.artifactSha256!==r.expectedArtifactSha256||
        p.previousActiveSourceId!==null||p.publishedStatisticsRevision!==r.expectedStatisticsRevision)
       throw fail('Only a pinned unresolved first upload can be withdrawn; accepted results require correction.');
-    const claimRef=db.collection('recordingGameClaims').doc(p.claimGuidHex),claim=await tx.get(claimRef);
+    const claimRef=gameClaimRef(db,p.claimGuidHex),claim=await tx.get(claimRef);
     if(p.state==='ROLLED_BACK'&&g.activeReplayStatisticsId===null&&g.replayStatisticsRevision===p.rollbackRevision&&c.state==='ROLLED_BACK'&&!claim.exists)
       return {success:true,state:'ROLLED_BACK',alreadyRolledBack:true};
     if(p.state!=='ACTIVE'||c.state!=='PUBLISHED_READY'||g.activeReplayStatisticsId!==r.sourceHash||g.replayStatisticsRevision!==r.expectedStatisticsRevision||
@@ -94,7 +95,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
   const mark=(name:string,start:number)=>{if(timings)timings[name]=performance.now()-start;};
   let stageStarted=performance.now();
   const mr=db.collection('matches').doc(matchId),gr=mr.collection('games').doc(gameId);
-  const sr=gr.collection('replaySources').doc(sourceHash);
+  const sr=replayRef(gr,sourceHash);
   const authority=(tx?:any)=>readNativePlayerAuthority({...input,tx});
   const initial=await authority();
   const processor=assertNativePlayerUploadAllowed(env,matchId,gameId,requiresNativeRecording(initial.match,initial.game));
@@ -110,8 +111,8 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
       const fresh=await authority(tx),s=(await tx.get(sr)).data();
       if(s?.ordinaryUploadVersion!==NATIVE_PLAYER_UPLOAD||
          !activeNativeStatisticsSource(matchId,gameId,fresh.match,fresh.game,sourceHash,s,true,true))throw abort();
-      const journal=await tx.get(gr.collection('nativeReplayPublications').doc(s.nativeValidationCandidateId));
-      const claim=await tx.get(db.collection('recordingGameClaims').doc(Buffer.from(s.matchFacts.game.guid).toString('hex')));
+      const journal=await tx.get(evidenceStore(gr,'publication').doc(s.nativeValidationCandidateId));
+      const claim=await tx.get(gameClaimRef(db,gameClaimKey(s.matchFacts.game.guid,'full')));
       if(journal.data()?.state!=='ACTIVE'||journal.data()?.sourceHash!==sourceHash||
          journal.data()?.publishedStatisticsRevision!==fresh.game.replayStatisticsRevision||
          claim.data()?.matchId!==matchId||claim.data()?.gameId!==gameId||claim.data()?.sourceHash!==sourceHash)throw abort();
@@ -122,11 +123,11 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     return finish(result.revision,result.mapping,true);
   }
   if(!input.candidateId)throw fail('A verified recording candidate is required.');
-  const cr=gr.collection('nativeReplayValidations').doc(input.candidateId);
-  const pr=gr.collection('nativeReplayPublications').doc(input.candidateId);
+  const cr=evidenceStore(gr,'validation').doc(input.candidateId);
+  const pr=evidenceStore(gr,'publication').doc(input.candidateId);
   stageStarted=performance.now();
   const cs=await cr.get(),c=cs.data();
-  if(!cs.exists||c.ordinaryUploadVersion!==NATIVE_PLAYER_UPLOAD||c.validatedBy!==actor.playerId||
+  if(!cs.exists||!c||c.ordinaryUploadVersion!==NATIVE_PLAYER_UPLOAD||c.validatedBy!==actor.playerId||
      c.bindingToken!==initial.token||c.state!=='VALIDATED_NOT_READY')throw abort();
   checkedCandidate(c,{matchId,gameId,sourceHash,candidateId:input.candidateId,expectedArtifactSha256:c.statistics.sha256} as any,processor);
   mark('nativeCandidateReadAndCheckMs',stageStarted);
@@ -149,7 +150,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
   nativeSocialInput(verified.raw,c.playerMapping); // evidence availability only; no social interpretation
   const guid=c.matchFacts.game?.guid;
   if(typeof guid!=='string'||!guid||Buffer.byteLength(guid)>500)throw fail('A recorded Game GUID is required.');
-  const claimRef=db.collection('recordingGameClaims').doc(Buffer.from(guid).toString('hex'));
+  const claimRef=gameClaimRef(db,gameClaimKey(guid,'full'));
   const revision=Number(initial.game.replayStatisticsRevision??0)+1;
   const metadata=statisticsMetadata(matchId,gameId,initial.match,{...initial.game,replayStatisticsRevision:revision},c);
   const experience=augmentSeasonShowcase(verified.experienceInput,projectStatistics(verified.experienceInput,metadata),metadata);
@@ -173,10 +174,10 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     // Pending evidence may be replaced; accepted results were rejected by authority().
     // Retain every source and GUID claim. Only the current pointer contributes.
     const previousId=fresh.game.activeReplayStatisticsId;
-    const previous=previousId?(await tx.get(gr.collection('replaySources').doc(previousId))).data():null;
+    const previous=previousId?(await readEvidence(gr,previousId,tx)).row:null;
     if(previousId&&previous?.state!=='READY')throw abort();
     const previousJournalRef=previous?.ordinaryUploadVersion===NATIVE_PLAYER_UPLOAD
-      ?gr.collection('nativeReplayPublications').doc(previous.nativeValidationCandidateId):null;
+      ?evidenceStore(gr,'publication').doc(previous.nativeValidationCandidateId):null;
     const previousJournal=previousJournalRef?await tx.get(previousJournalRef):null;
     if(previousJournalRef&&previousJournal?.data()?.state!=='ACTIVE')throw abort();
     if(previousJournalRef)tx.update(previousJournalRef,{state:'SUPERSEDED',supersededBy:input.candidateId,supersededAt:now});

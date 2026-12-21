@@ -1,3 +1,4 @@
+import {declarations,gameClaimKey,gameClaimRef,replayRef} from './evidenceReader.js';
 import {activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -14,14 +15,14 @@ const fail=(message:string):never=>{throw new HttpsError('failed-precondition',m
 const token=bindingDigest;
 export const guidKey=(guid:unknown):string=>{
   if(typeof guid!=='string'||!guid||Buffer.byteLength(guid)>500)fail('A bounded recorded Game GUID is required.');
-  return Buffer.from(guid as string).toString('hex');
+  return gameClaimKey(guid as string,'full');
 };
 
 /** Read-only extension to the existing publisher's authority snapshot. No READY writer here. */
 export async function readCorrectionAuthority(db:any,gameRef:any,matchRef:any,r:NativeReadyPublicationRequest,
   c:Bag,get:(ref:any)=>Promise<any>){
-  const refs={dispute:gameRef.collection('resultDisputes').doc(r.correction!.disputeId),
-    oldSource:gameRef.collection('replaySources').doc(r.expectedActiveSourceHash!),
+  const refs={dispute:declarations.dispute.collection(gameRef).doc(r.correction!.disputeId),
+    oldSource:replayRef(gameRef,r.expectedActiveSourceHash!),
     oldJob:db.collection('processingJobs').doc(resultProcessingJobId(r.matchId,r.expectedResultRevision)),
     legacyJob:db.collection('processingJobs').doc('MATCH_RESULT_'+r.matchId),
     newJob:db.collection('processingJobs').doc(resultProcessingJobId(r.matchId,r.expectedResultRevision+1)),
@@ -30,8 +31,8 @@ export async function readCorrectionAuthority(db:any,gameRef:any,matchRef:any,r:
   const entries=await Promise.all(Object.entries(refs).map(async([key,ref])=>[key,(await get(ref)).data()??null]));
   const data=Object.fromEntries(entries);
   const oldGuid=guidKey(data.oldSource?.matchFacts?.game?.guid),newGuid=guidKey(c.matchFacts?.game?.guid);
-  const oldClaimRef=db.collection('recordingGameClaims').doc(oldGuid);
-  const newClaimRef=db.collection('recordingGameClaims').doc(newGuid);
+  const oldClaimRef=gameClaimRef(db,oldGuid);
+  const newClaimRef=gameClaimRef(db,newGuid);
   const [oldClaim,newClaim]=await Promise.all([get(oldClaimRef),get(newClaimRef)]);
   // A query also fences unexpected extra Games created while verification runs.
   const games=await get(matchRef.collection('games'));

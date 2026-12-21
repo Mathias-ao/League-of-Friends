@@ -1,11 +1,10 @@
+import {qualifyReplay,readEvidence,readLegacyArtifact} from './evidenceReader.js';
 import {publicPlayer} from '../queries/querySupport.js';
-import {decodeReplayStatistics} from './replayStatisticsStorage.js';
 import {getStorage} from 'firebase-admin/storage';
 import {Timestamp,type Transaction,type DocumentReference,type Query} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
 import {currentOfficialGameOutcome} from "../engines/recordingMatchFacts.js";
-import {activeNativeStatisticsSource,NATIVE_SHARED_DELIVERY} from '../engines/activeNativeStatisticsSource.js';
 import {EXPERIENCE_VERSION,StatisticsExperience,statisticsBindingKey,projectStatistics,type GameStatistics,type ProjectionMetadata,type StatisticsScope,type StatisticsDataset} from '../engines/statisticsExperience.js';
 import {SEASON_SHOWCASE_VERSION,augmentSeasonShowcase} from '../engines/seasonShowcaseProjection.js';
 import {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
@@ -37,13 +36,8 @@ async function hydrateProjection(matchId:string,gameId:string,match:any,game:any
   if(!source.statistics?.path||!source.statistics?.sha256)return;
   const project=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
   const bucket=process.env.REPLAY_BUCKET||`${project}.appspot.com`;
-  const [bytes]=await getStorage().bucket(bucket).file(source.statistics.path).download();
-  let raw:any;
-  try {
-    raw=decodeReplayStatistics(bytes,source.statistics);
-  } catch {
-    throw new HttpsError('data-loss','Stored statistics failed integrity verification or JSON decoding.');
-  }
+  const raw=await readLegacyArtifact(getStorage().bucket(bucket),source.statistics,false,
+    ()=>new HttpsError('data-loss','Stored statistics failed integrity verification or JSON decoding.'));
   const experience=augmentSeasonShowcase(raw,projectStatistics(raw,metadata),metadata);
   // Immutable source revision: backfill presentation only, never promote another replay.
   await sourceRef.update({experience});
@@ -76,20 +70,15 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
     for(const gameSnapshot of gameSnapshots.docs){
       const game=gameSnapshot.data(),sourceId=game.activeReplayStatisticsId;checkpoint(gameSnapshot.ref,game,'game');
       if(!sourceId){if(game.status==='COMPLETED')unavailableGames++;continue;}
-      const sourceRef=gameSnapshot.ref.collection('replaySources').doc(sourceId),sourceSnapshot=await read(sourceRef);
-      if(!sourceSnapshot.exists||sourceSnapshot.data().state!=='READY'){unavailableGames++;continue;}
-      let source=sourceSnapshot.data();checkpoint(sourceRef,source,'source');
-      // Native validation/storage by itself is never a public statistics source.
-      // All Battle/Event/Season/player read models obey the same active/official
-      // native source gate as the bounded authenticated Battle-detail reader.
-      const nativeLooking=source.nativePublicationVersion!==undefined||
-        source.recordedEvents?.datasetVersion==='AOF_RECORDED_EVENTS_V1'||
-        source.statistics?.projectionDeliveryVersion===NATIVE_SHARED_DELIVERY;
-      const nativeQualified=nativeLooking?activeNativeStatisticsSource(matchSnapshot.id,gameSnapshot.id,
-          match,game,sourceId,source,process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1',true):null;
-      if(nativeLooking&&!nativeQualified){
-        unavailableGames++;continue;
-      }
+      const evidence=await readEvidence(gameSnapshot.ref,sourceId,read);
+      const {ref:sourceRef,snapshot}=evidence;
+      let source=evidence.row;
+      if(!snapshot.exists||source?.state!=='READY'){unavailableGames++;continue;}
+      checkpoint(sourceRef,source,'source');
+      const admission=qualifyReplay(matchSnapshot.id,gameSnapshot.id,match,game,sourceId,source,
+        process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1',true);
+      if(admission.kind==='PENDING'){unavailableGames++;continue;}
+      const nativeQualified=admission.kind==='NATIVE';
       const expectedBinding=statisticsBindingKey(statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source));
       if(hydrate&&(source.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding)){await hydrateProjection(matchSnapshot.id,gameSnapshot.id,match,game,sourceRef,source);source=(await sourceRef.get()).data();}
       if(source?.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding){unavailableGames++;continue;}

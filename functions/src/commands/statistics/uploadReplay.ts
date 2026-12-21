@@ -1,3 +1,4 @@
+import {readImmutable,replayRef} from '../../services/evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from '../../services/recordingVersion.js';
 import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
   DEFERRED_RECORDING_INGRESS,holdRecordingVersion,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,
@@ -33,7 +34,6 @@ import {encodeReplayStatistics, verifiedReplayArtifactSave} from "../../services
 import {validateRecordingMatchFacts, currentOfficialGameOutcome} from "../../engines/recordingMatchFacts.js";
 import {callNativeWorker,validateNativeRecording,nativeUploadDiagnosticTraceId,nativeUploadDiagnosticTimings} from "../../services/nativeRecordingValidation.js";
 import {legacyProgressionScope} from '../../services/legacyProgressionEnrichment.js';
-import {readImmutable} from "../../services/nativeReadyPublication.js";
 import {performance} from 'node:perf_hooks';
 
 const MAX_REPLAY_BYTES = 32 * 1024 * 1024;
@@ -281,7 +281,7 @@ const recordingRuntime={region:'europe-west1',timeoutSeconds:300,memory:'1GiB' a
 async function readRecordingAuthority(matchId:string,gameId:string,actor:RecordingActor,localSourceHash:string){
   const matchRef=db.collection(collections.matches).doc(matchId);
   const gameRef=matchRef.collection('games').doc(gameId);
-  const sourceRef=gameRef.collection('replaySources').doc(localSourceHash);
+  const sourceRef=replayRef(gameRef,localSourceHash);
   const [matchSnapshot,gameSnapshot,existingSource]=await Promise.all([matchRef.get(),gameRef.get(),sourceRef.get()]);
   if(!matchSnapshot.exists||!gameSnapshot.exists)throw new HttpsError('not-found','The Battle or Game was not found.');
   const game=gameSnapshot.data() as GameForReplayUpload,match=matchSnapshot.data()!;

@@ -1,3 +1,4 @@
+import {evidenceStore,gameClaimKey,gameClaimRef,readEvidence,readImmutable,replayRef} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -13,7 +14,7 @@ import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/n
 import {nativeSocialInput} from '../engines/nativeSocialInput.js';
 import {projectSocialIncidents} from '../engines/socialIncidentCore.js';
 import {activeNativeStatisticsSource,ACTIVE_NATIVE_SOURCE_VERSION} from '../engines/activeNativeStatisticsSource.js';
-import {assertNativeValidationAllowed,bindingDigest,digest,NATIVE_VALIDATION,NATIVE_DELIVERY,NATIVE_PACKAGE} from '../engines/nativeRecordingIntegration.js';
+import {assertNativeValidationAllowed,bindingDigest,NATIVE_VALIDATION,NATIVE_DELIVERY,NATIVE_PACKAGE} from '../engines/nativeRecordingIntegration.js';
 
 const SHA=/^[a-f0-9]{64}$/;
 const ID=/^[A-Za-z0-9_-]{1,200}$/;
@@ -135,16 +136,6 @@ function checkedOfficial(game:Bag,match:Bag,request:NativeReadyPublicationReques
   return result;
 }
 
-export async function readImmutable(bucket:any,entry:Bag,maxBytes:number):Promise<Buffer>{
-  if(!revision(entry.bytes)||entry.bytes<1||entry.bytes>maxBytes)throw fail('Native artifact exceeds publication limits.');
-  let bytes:Buffer;
-  try{[bytes]=await bucket.file(entry.path,{generation:String(entry.generation)}).download();}
-  catch{throw new HttpsError('data-loss','Pinned native source artifact could not be read.');}
-  if(bytes.length!==entry.bytes||digest(bytes)!==entry.sha256)
-    throw new HttpsError('data-loss','Pinned native source artifact failed integrity verification.');
-  return bytes;
-}
-
 export function checkedMapping(mapping:Bag[],roster:Bag[],raw:Bag){
   const ids=roster.map(p=>p.playerId),slots=raw.participants?.map((p:Bag)=>p.replaySlot);
   if(ids.length<2||ids.length>8||new Set(ids).size!==ids.length||
@@ -206,9 +197,9 @@ export async function executeNativeReadyPublication(input:{
   }
   const matchRef=db.collection('matches').doc(request.matchId);
   const gameRef=matchRef.collection('games').doc(request.gameId);
-  const candidateRef=gameRef.collection('nativeReplayValidations').doc(request.candidateId);
-  const publicationRef=gameRef.collection('nativeReplayPublications').doc(request.candidateId);
-  const sourceRef=gameRef.collection('replaySources').doc(request.sourceHash);
+  const candidateRef=evidenceStore(gameRef,'validation').doc(request.candidateId);
+  const publicationRef=evidenceStore(gameRef,'publication').doc(request.candidateId);
+  const sourceRef=replayRef(gameRef,request.sourceHash);
   const adminRef=db.collection('players').doc(actor.playerId);
   const linkRef=db.collection('authLinks').doc(actor.authUid);
 
@@ -293,7 +284,7 @@ export async function executeNativeReadyPublication(input:{
            ['originalRecording','recordedEvents','extraction','processorRevision','artifactRevision'].some(key=>snap(active[key])!==snap(fresh.c[key])))
           throw fail('Correction retry no longer matches its immutable history, dispute and processing revision.');
       }else if(journal.correction)throw fail('A correction publication requires its exact correction retry contract.');
-      const claimRef=db.collection('recordingGameClaims').doc(journal.claimGuidHex);
+      const claimRef=gameClaimRef(db,journal.claimGuidHex);
       const claim=await tx.get(claimRef);
       if(!claim.exists||claim.data()?.matchId!==request.matchId||
          claim.data()?.gameId!==request.gameId||
@@ -304,7 +295,7 @@ export async function executeNativeReadyPublication(input:{
            snap(claim.data())!==journal.previousClaimFingerprint)
         throw fail('Global recorded-Game GUID claim no longer matches the active publication.');
       if(journal.previousActiveSourceId){
-        const former=await tx.get(gameRef.collection('replaySources').doc(journal.previousActiveSourceId));
+        const former=(await readEvidence(gameRef,journal.previousActiveSourceId,tx)).snapshot;
         if(!former.exists||(journal.correction&&former.data()?.nativePublicationVersion===ACTIVE_NATIVE_SOURCE_VERSION
           ?snap(former.data()):legacySourceFingerprint(former.data(),request.matchId,request.gameId,
             journal.previousActiveSourceId))!==journal.previousSourceFingerprint)
@@ -324,7 +315,7 @@ export async function executeNativeReadyPublication(input:{
   if(start.game.aiOpponent||start.match.opponentKind==='AI')throw fail('Native AI Game publication is not qualified.');
   let previousSourceFingerprint:string|null=null;
   if(start.game.activeReplayStatisticsId!==null&&start.game.activeReplayStatisticsId!==undefined){
-    const oldRef=gameRef.collection('replaySources').doc(start.game.activeReplayStatisticsId);
+    const oldRef=replayRef(gameRef,start.game.activeReplayStatisticsId);
     const oldSource=await oldRef.get();
     if(!oldSource.exists)throw fail('Previous legacy source is missing.');
     previousSourceFingerprint=correction&&oldSource.data()?.nativePublicationVersion===ACTIVE_NATIVE_SOURCE_VERSION
@@ -400,7 +391,7 @@ export async function executeNativeReadyPublication(input:{
   const guid=start.c.matchFacts.game?.guid;
   if(typeof guid!=='string'||!guid||guid.length>500)
     throw fail('Recorded Game GUID is required to prevent duplicate Battle attribution.');
-  const claimRef=db.collection('recordingGameClaims').doc(Buffer.from(guid).toString('hex').slice(0,1000));
+  const claimRef=gameClaimRef(db,gameClaimKey(guid,'capped'));
   const claim=await claimRef.get();
   if(claim.exists&&(claim.data()?.matchId!==request.matchId||claim.data()?.gameId!==request.gameId))
     throw fail('The recorded Game is already claimed by another Battle.');
@@ -417,7 +408,7 @@ export async function executeNativeReadyPublication(input:{
     else checkedOfficial(fresh.game,fresh.match,request);
     const former=fresh.game.activeReplayStatisticsId;
     if(former){
-      const prior=await tx.get(gameRef.collection('replaySources').doc(former));
+      const prior=(await readEvidence(gameRef,former,tx)).snapshot;
       if(!prior.exists)throw abort();
       try{
         if((correction&&prior.data()?.nativePublicationVersion===ACTIVE_NATIVE_SOURCE_VERSION?snap(prior.data()):
@@ -521,12 +512,12 @@ async function rollbackNativePublication(input:{
     throw fail('Native source or official result has changed; use the correction dispute workflow instead of rollback.');
   checkedOfficialForRollback(start.game,start.match,request);
   if(publication.previousActiveSourceId){
-    const prior=await gameRef.collection('replaySources').doc(publication.previousActiveSourceId).get();
+    const prior=(await readEvidence(gameRef,publication.previousActiveSourceId)).snapshot;
     if(!prior.exists||legacySourceFingerprint(prior.data(),request.matchId,request.gameId,
         publication.previousActiveSourceId)!==publication.previousSourceFingerprint)
       throw fail('The previous legacy recording source changed or is unavailable for rollback.');
   }
-  const claimRef=db.collection('recordingGameClaims').doc(publication.claimGuidHex);
+  const claimRef=gameClaimRef(db,publication.claimGuidHex);
   const claim=await claimRef.get();
   if(!claim.exists||claim.data()?.matchId!==request.matchId||
      claim.data()?.gameId!==request.gameId||
@@ -556,7 +547,7 @@ async function rollbackNativePublication(input:{
        fresh.game.replayStatisticsRevision!==request.expectedStatisticsRevision||
        fresh.publication?.state!=='ACTIVE')throw abort();
     if(publication.previousActiveSourceId){
-      const former=await tx.get(gameRef.collection('replaySources').doc(publication.previousActiveSourceId));
+      const former=(await readEvidence(gameRef,publication.previousActiveSourceId,tx)).snapshot;
       if(!former.exists)throw abort();
       try{
         if(legacySourceFingerprint(former.data(),request.matchId,request.gameId,

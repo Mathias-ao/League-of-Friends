@@ -1,3 +1,4 @@
+import {declarations} from '../../services/evidenceReader.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -38,7 +39,7 @@ export const adminResolveUnplayedEventMatch=onCall(callableOptions,async request
     const event=await tx.get(db.collection('events').doc(match.eventId));
     let invitation,release;
     if(event.data()?.warmupPairingPolicy===EXCLUSIVE_ORDINARY_WARMUP&&match.warmupChallenge&&match.warmupChallenge.mode!=='SPECIAL'){
-      invitation=await tx.get(event.ref.collection('warmupChallenges').doc(match.warmupChallenge.challengeId));
+      invitation=await tx.get(declarations.roundTable.collection(event.ref).doc(match.warmupChallenge.challengeId));
       const challenge=invitation.data();
       if(challenge?.pairingPolicy!==EXCLUSIVE_ORDINARY_WARMUP||challenge.matchId!==matchId||challenge.status!=='ACCEPTED')
         throw new HttpsError('failed-precondition','This Warmup reservation needs review.');

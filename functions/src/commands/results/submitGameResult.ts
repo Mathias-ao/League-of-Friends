@@ -1,3 +1,4 @@
+import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireLeaguePlayer } from "../../auth/authorization.js";
@@ -37,7 +38,7 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
 
   const matchRef = db.collection(collections.matches).doc(matchId);
   const gameRef = matchRef.collection("games").doc(gameId);
-  const submissionRef = gameRef.collection("resultSubmissions").doc(actor.playerId);
+  const submissionRef = declarations.result.collection(gameRef).doc(actor.playerId);
 
   const transactionResult = await db.runTransaction(async (transaction) => {
     const [matchSnapshot, gameSnapshot, existingSubmissionSnapshot] = await Promise.all([

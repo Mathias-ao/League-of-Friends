@@ -1,3 +1,4 @@
+import {declarations,qualifyReplay,readEvidence} from '../services/evidenceReader.js';
 import {matchPlayWindow} from "../services/eventTiming.js";
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -17,7 +18,6 @@ import {
   type CivilizationDraftState,
 } from "../engines/civilizationDraftEngine.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
-import {activeNativeStatisticsSource} from "../engines/activeNativeStatisticsSource.js";
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from "../engines/recordingMatchFacts.js";
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {currentSpecialReviewOriginal} from '../services/recordingIngress.js';
@@ -138,18 +138,18 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     const viewerAvailableCivilizations = draft && viewerGamePlayer
       ? availableCivilizationsForPlayer(draft, actor.playerId, viewerGamePlayer.team)
       : [];
-    const placementSource=game.activeReplayStatisticsId?(await gameSnapshot.ref.collection('replaySources').doc(game.activeReplayStatisticsId).get()).data():null;
+    const placementSource=game.activeReplayStatisticsId?(await readEvidence(gameSnapshot.ref,game.activeReplayStatisticsId)).row:null;
     const outcome=currentBoundGameOutcome(game,match,
       placementSource?.matchId===matchId&&placementSource?.gameId===gameSnapshot.id?placementSource:null);
     gameAuthorities.push({gameId:gameSnapshot.id,game,outcome});
-    const nativeSourceActive=!!game.activeReplayStatisticsId&&!!activeNativeStatisticsSource(
+    const nativeSourceActive=!!game.activeReplayStatisticsId&&qualifyReplay(
       matchId,gameSnapshot.id,match,game,game.activeReplayStatisticsId,placementSource,
-      process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1',true);
+      process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1',true).kind==='NATIVE';
     const submissionsSnapshot = canSeePendingResultClaims
-      ? await gameSnapshot.ref.collection("resultSubmissions").get()
+      ? await declarations.result.collection(gameSnapshot.ref).get()
       : null;
     const submissions = submissionsSnapshot?.docs.map((document) => {
-      const data = document.data() as SubmissionDocument;
+      const data = declarations.result.from(document).payload as SubmissionDocument;
       const submittedBy = data.submittedBy ?? document.id;
       return {
         submissionId: document.id,

@@ -1,10 +1,11 @@
+import {evidenceStore,readNativeArtifact} from '../services/evidenceReader.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {assertNativeValidationAllowed,bindingDigest,NATIVE_VALIDATION} from '../engines/nativeRecordingIntegration.js';
-import {decodeNativeDetailArtifact,selectNativeBattleDetail,type NativeDetailRequest,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
+import {selectNativeBattleDetail,type NativeDetailRequest,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
 
 const SHA=/^[0-9a-f]{64}$/;
 const ID=/^[A-Za-z0-9_-]{1,200}$/;
@@ -38,7 +39,7 @@ export async function readNativeDetailPreview(input:{
   catch{throw precondition('Native evidence preview is disabled or not authorized.');}
   const matchRef=db.collection('matches').doc(request.matchId);
   const gameRef=matchRef.collection('games').doc(request.gameId);
-  const candidateRef=gameRef.collection('nativeReplayValidations').doc(request.candidateId);
+  const candidateRef=evidenceStore(gameRef,'validation').doc(request.candidateId);
   const adminRef=db.collection('players').doc(actor.playerId);
   const linkRef=db.collection('authLinks').doc(actor.authUid);
   const firstCandidate=await candidateRef.get();
@@ -80,18 +81,17 @@ export async function readNativeDetailPreview(input:{
   };
   const initial=await authority();
   if(initial!==c.bindingToken)throw aborted();
-  let bytes:Buffer;
-  try{
-    // Generation-pinned immutable read: never select the latest generation.
-    [bytes]=await bucket.file(metadata.path,{generation:String(metadata.generation)}).download();
-  }catch{throw new HttpsError('data-loss','Native detail evidence could not be read from its pinned generation.');}
   let raw:Bag;
+  const unavailable=()=>new HttpsError('data-loss','Native detail evidence could not be read from its pinned generation.');
   try{
-    raw=decodeNativeDetailArtifact(bytes,metadata,{
+    raw=await readNativeArtifact(bucket,metadata,{
       sourceHash:source,eventsSha256:c.recordedEvents.sha256,
       extractionRunId:c.extraction.revision,
-    });
-  }catch{throw new HttpsError('data-loss','Native detail evidence failed integrity or revision validation.');}
+    },unavailable);
+  }catch(error){
+    if(error instanceof HttpsError)throw error;
+    throw new HttpsError('data-loss','Native detail evidence failed integrity or revision validation.');
+  }
   const secondCandidate=await candidateRef.get();
   if(!secondCandidate.exists||bindingDigest(secondCandidate.data())!==bindingDigest(c)||
     await authority()!==initial)throw aborted();

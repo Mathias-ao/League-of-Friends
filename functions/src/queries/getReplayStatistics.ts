@@ -1,6 +1,6 @@
+import {isNativeEvidence,readEvidence,readLegacyArtifact} from '../services/evidenceReader.js';
 import {projectSocialIncidents} from '../engines/socialIncidentCore.js';
 import {projectRecordingDiplomacyReview} from '../engines/recordingDiplomacyReview.js';
-import {decodeReplayStatistics} from "../services/replayStatisticsStorage.js";
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireLeaguePlayer } from "../auth/authorization.js";
@@ -8,7 +8,6 @@ import { db } from "../config/firebase.js";
 import { collections } from "../domain/collections.js";
 import { callableOptions } from "../config/runtime.js";
 import {currentOfficialGameOutcome} from "../engines/recordingMatchFacts.js";
-import {NATIVE_SHARED_DELIVERY} from "../engines/activeNativeStatisticsSource.js";
 import {bindingDigest} from "../engines/nativeRecordingIntegration.js";
 
 interface Input {
@@ -38,17 +37,14 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
   const statisticsId = gameSnapshot.data()?.activeReplayStatisticsId as string | undefined;
   if (!statisticsId) throw new HttpsError("failed-precondition", "Battle Statistics are not available yet.");
 
-  const sourceSnapshot = await gameRef.collection("replaySources").doc(statisticsId).get();
-  if (!sourceSnapshot.exists || sourceSnapshot.data()?.state !== "READY") {
+  const {snapshot:sourceSnapshot,ref:sourceRef,row:stored}=await readEvidence(gameRef,statisticsId);
+  if (!sourceSnapshot.exists || stored?.state !== "READY") {
     throw new HttpsError("failed-precondition", "The active replay statistics revision is unavailable.");
   }
-  const stored=sourceSnapshot.data();
-  if(stored?.nativePublicationVersion!==undefined||
-     stored?.recordedEvents?.datasetVersion==='AOF_RECORDED_EVENTS_V1'||
-     stored?.statistics?.projectionDeliveryVersion===NATIVE_SHARED_DELIVERY)
+  if(isNativeEvidence(stored))
     throw new HttpsError('failed-precondition','Native Battle evidence requires its versioned bounded reader, not a full legacy JSON response.');
-  const coherenceToken=bindingDigest({match:matchSnapshot.data(),game:gameSnapshot.data(),source:sourceSnapshot.data()});
-  const source = sourceSnapshot.data() as {
+  const coherenceToken=bindingDigest({match:matchSnapshot.data(),game:gameSnapshot.data(),source:stored});
+  const source = stored as {
     playerMapping?: unknown[];
     resultQualification?: string;
     statistics?: { path?: string; sha256?: string; format?: string; compression?: string;
@@ -58,13 +54,8 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
   const expectedHash = source.statistics?.sha256;
   if (!path || !expectedHash) throw new HttpsError("internal", "Statistics artifact metadata is incomplete.");
 
-  const [bytes] = await getStorage().bucket(bucketName()).file(path).download();
-  let statistics: unknown;
-  try {
-    statistics = decodeReplayStatistics(bytes, source.statistics!);
-  } catch {
-    throw new HttpsError("data-loss", "Stored Battle Statistics failed integrity verification or JSON decoding.");
-  }
+  const statistics=await readLegacyArtifact(getStorage().bucket(bucketName()),source.statistics!,false,
+    ()=>new HttpsError("data-loss", "Stored Battle Statistics failed integrity verification or JSON decoding."));
 
   const officialOutcome = currentOfficialGameOutcome(gameSnapshot.data(), matchSnapshot.data());
   const socialIncidents = matchSnapshot.data()?.opponentKind==='AI'?{status:'UNAVAILABLE',reason:'AI warm-ups do not produce player Relationships or Reputation.'}:projectSocialIncidents({ statistics, playerMapping: source.playerMapping ?? [], officialOutcome,
@@ -74,7 +65,7 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
   // during the large Storage transfer or subsequent social interpretation.
   const [freshMatch,freshGame,freshSource]=await Promise.all([
     db.collection(collections.matches).doc(matchId).get(),gameRef.get(),
-    gameRef.collection('replaySources').doc(statisticsId).get(),
+    sourceRef.get(),
   ]);
   if(!freshMatch.exists||!freshGame.exists||!freshSource.exists||
     freshGame.data()?.activeReplayStatisticsId!==statisticsId||

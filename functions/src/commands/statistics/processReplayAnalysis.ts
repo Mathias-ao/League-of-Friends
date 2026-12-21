@@ -1,3 +1,4 @@
+import {evidenceStore} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -98,7 +99,7 @@ export const adminProcessReplayAnalysis = onCall<ProcessReplayAnalysisInput>(cal
     throw new HttpsError("failed-precondition", "Game has no active normalized replay facts. Process replay-derived stats first.");
   }
 
-  const factsRef = gameRef.collection("derivedStats").doc(activeDerivedReplayStatsId);
+  const factsRef = evidenceStore(gameRef,'derived').doc(activeDerivedReplayStatsId);
   const factsSnapshot = await factsRef.get();
   if (!factsSnapshot.exists) {
     throw new HttpsError("failed-precondition", "Game points to missing normalized replay facts.");
@@ -107,7 +108,7 @@ export const adminProcessReplayAnalysis = onCall<ProcessReplayAnalysisInput>(cal
   const profile = await loadAnalysisProfile();
   const analysis = analyzeReplayStats(facts, profile.config);
   const analysisId = `${REPLAY_ANALYSIS_VERSION}_${profile.id}_${activeDerivedReplayStatsId}`;
-  const analysisRef = gameRef.collection("analysisStats").doc(analysisId);
+  const analysisRef = evidenceStore(gameRef,'analysis').doc(analysisId);
 
   const result = await db.runTransaction(async (transaction) => {
     const [currentGameSnapshot, analysisSnapshot] = await Promise.all([

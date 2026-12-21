@@ -1,3 +1,4 @@
+import {readEvidence} from '../services/evidenceReader.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {battleGameManifest} from '../engines/battleGameManifest.js';
 import {resolveSeriesResult} from '../engines/seriesResult.js';
@@ -63,7 +64,7 @@ export async function readSeasonCompetitionRecords(matches:MatchSnapshot[],playe
       if(game.recordingResultBinding||game.canonicalResult?.source==='RECORDING_VERIFIED'){
         const hash=game.recordingResultBinding?.sourceHash;
         if(typeof hash!=='string'||!hash||hash!==game.activeReplayStatisticsId){eligible=false;break;}
-        const source=(await tx.get(snapshot.ref.collection('games').doc(game.gameId).collection('replaySources').doc(hash))).data();
+        const source=(await readEvidence(snapshot.ref.collection('games').doc(game.gameId),hash,tx)).source;
         const ids=Array.isArray(source?.playerMapping)?source.playerMapping.map((p:Bag)=>p.playerId):[];
         if(source?.state!=='READY'||game.replayStatisticsState!=='READY'||
           !Number.isSafeInteger(game.replayStatisticsRevision)||game.replayStatisticsRevision<1||

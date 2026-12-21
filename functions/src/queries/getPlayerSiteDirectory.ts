@@ -1,3 +1,4 @@
+import {declarations} from '../services/evidenceReader.js';
 import {eventPublication} from './eventPublication.js';
 import {matchPlayWindow,checkInWindow} from "../services/eventTiming.js";
 import {Timestamp} from 'firebase-admin/firestore';
@@ -33,7 +34,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   ]);
   const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED'].includes(doc.data().status)||actor.role==='ADMIN'&&doc.data().status==='DRAFT');
   const invitations=await Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
-    event.ref.collection("warmupChallenges").where('status','==','PENDING').get():null));
+    declarations.roundTable.collection(event.ref).where('status','==','PENDING').get():null));
   const now=Date.now();
   const isPendingInvite=(row:FirebaseFirestore.DocumentData,event:FirebaseFirestore.DocumentData)=>row.status==='PENDING'&&
     (row.modelVersion===PLAYER_WARMUP_MODEL?

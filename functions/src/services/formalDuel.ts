@@ -1,3 +1,4 @@
+import {declarations,readEvidence} from './evidenceReader.js';
 /** Formal Duel lifecycle and Treasury (design 12 §§11–13). Contracts and reservations are server-only;
  * Gold leaves a wallet once, through the existing ledger, only on verified commencement. Every command
  * is bound to the contract revision the player saw. Standing is judged only at issue and activation. */
@@ -14,7 +15,7 @@ import {NATIVE_RECORDING_POLICY} from '../engines/nativePlayerUpload.js';
 
 import {participantIdsOrThrow} from '../domain/matchParticipants.js';
 export type DuelActor={authUid:string;playerId:string};
-const CONTRACTS='warRoomContracts',LOCKS='warRoomPairLocks';
+const CONTRACTS=declarations.duel.store,LOCKS='warRoomPairLocks';
 const fail=(message:string)=>new HttpsError('failed-precondition',message);
 const invalid=(message:string)=>new HttpsError('invalid-argument',message);
 const stale=()=>new HttpsError('aborted','This challenge changed since you read it. Refresh.');
@@ -240,7 +241,7 @@ export async function reconcileFormalDuel(context:{db:any},contractId:string){
     const sources=await Promise.all(games.docs.map(async(game:any)=>{
       const sourceId=game.data().activeReplayStatisticsId;
       if(!id(sourceId))return false;
-      const source=(await tx.get(game.ref.collection('replaySources').doc(sourceId))).data();
+      const source=(await readEvidence(game.ref,sourceId,tx)).source;
       // An accepted upload alone is not play: the recording must be this Battle's, between these two,
       // with a completely read body and elapsed game time. The map label is not a qualified fact.
       return source?.state==='READY'&&source.matchId===matchRef.id&&source.gameId===game.id&&source.sourceHash===sourceId&&

@@ -1,3 +1,4 @@
+import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { assertWarRoomMutationsApproved } from "./warRoomMutationGate.js";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -60,7 +61,7 @@ export const respondToWarRoomChallenge = onCall<RespondToWarRoomChallengeInput>(
     throw new HttpsError("invalid-argument", "challengeId and a valid response are required.");
   }
 
-  const challengeRef = db.collection(collections.challenges).doc(challengeId);
+  const challengeRef = declarations.challenge.collection(db).doc(challengeId);
   const result = await db.runTransaction(async (transaction) => {
     const challengeSnapshot = await transaction.get(challengeRef);
     if (!challengeSnapshot.exists) throw new HttpsError("not-found", "Challenge not found.");

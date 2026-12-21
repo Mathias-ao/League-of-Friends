@@ -1,3 +1,4 @@
+import {readEvidence} from './evidenceReader.js';
 import {createHash} from 'node:crypto';
 import {db} from '../config/firebase.js';
 import {POINT_UNITS} from '../engines/seasonPoints.js';
@@ -27,7 +28,7 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
       const needsSource=game.recordingResultBinding||game.canonicalResult?.source==='RECORDING_VERIFIED'||
         match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1';
       const source=needsSource&&typeof hash==='string'?
-        (await tx.get(doc.ref.collection('replaySources').doc(hash))).data():null;
+        (await readEvidence(doc.ref,hash,tx)).source:null;
       const candidate=warmupCandidate(row.id,doc.id,match,game,source);
       if(candidate)warmupCandidates.push(candidate);
       return {gameId:doc.id,game,outcome:currentBoundGameOutcome(game,match,

@@ -1,3 +1,4 @@
+import {replayRef} from '../../services/evidenceReader.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -12,7 +13,7 @@ export const adminVerifyAIWarmup=onCall(callableOptions,async request=>{
   if(typeof matchId!=='string'||typeof sourceHash!=='string'||!/^[0-9a-f]{64}$/.test(sourceHash)||typeof reason!=='string'||reason.trim().length<8||reason.length>1000||request.data.settingsVerified!==true||request.data.playedWithinWindow!==true)throw new HttpsError('invalid-argument','Verify the AI opponent, announced settings and play deadline against the recording; explain the evidence.');
   await db.runTransaction(async tx=>{
     const ref=db.collection('matches').doc(matchId),gameRef=ref.collection('games').doc('G1');
-    const [snap,gameSnap,sourceSnap]=await Promise.all([tx.get(ref),tx.get(gameRef),tx.get(gameRef.collection('replaySources').doc(sourceHash))]);
+    const [snap,gameSnap,sourceSnap]=await Promise.all([tx.get(ref),tx.get(gameRef),tx.get(replayRef(gameRef,sourceHash))]);
     const match=snap.data(),game=gameSnap.data(),source=sourceSnap.data();
     if(match?.opponentKind!=='AI'||['CANCELLED','VOID'].includes(match.status)||match.participants?.length!==1||game?.activeReplayStatisticsId!==sourceHash||source?.state!=='READY'||source.sourceHash!==sourceHash||source.matchId!==matchId||source.gameId!=='G1'||source?.opponentMapping?.length!==1||source.opponentMapping[0].opponentId!==match.aiOpponent?.opponentId||source?.playerMapping?.length!==1||source.playerMapping[0].playerId!==match.participants[0].playerId)throw new HttpsError('failed-precondition','An active, mapped AI warm-up recording is required.');
     const slot=await tx.get(db.collection('events').doc(match.eventId).collection('scoringSlots').doc('WARMUP_'+match.participants[0].playerId));

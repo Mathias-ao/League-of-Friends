@@ -1,3 +1,4 @@
+import {evidenceStore} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -61,7 +62,7 @@ export const adminRebuildReplayPlayerStatistics = onCall<RebuildReplayPlayerStat
         const game = gameSnapshot.data() as GameForReplayAggregates;
         if (game.replayAnalysisState !== "COMPLETE" || !game.activeReplayAnalysisId) continue;
 
-        const analysisSnapshot = await gameSnapshot.ref.collection("analysisStats").doc(game.activeReplayAnalysisId).get();
+        const analysisSnapshot = await evidenceStore(gameSnapshot.ref,'analysis').doc(game.activeReplayAnalysisId).get();
         if (!analysisSnapshot.exists) {
           throw new HttpsError(
             "failed-precondition",

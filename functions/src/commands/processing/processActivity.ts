@@ -1,3 +1,4 @@
+import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import {PLAYER_WARMUP_MODEL} from "../../engines/eventWarmupChallenge.js";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -111,7 +112,7 @@ export async function processActivity(
     let challengeRef: FirebaseFirestore.DocumentReference | null = null;
     let challengeSnapshot: FirebaseFirestore.DocumentSnapshot | null = null;
     if (currentMatch.challengeId) {
-      challengeRef = db.collection(collections.challenges).doc(currentMatch.challengeId);
+      challengeRef = declarations.challenge.collection(db).doc(currentMatch.challengeId);
       challengeSnapshot = await transaction.get(challengeRef);
     }
 

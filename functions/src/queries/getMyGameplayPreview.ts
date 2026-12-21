@@ -1,9 +1,10 @@
+import {readRetainedArtifact} from '../services/evidenceReader.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
-import {bindingDigest,digest} from '../engines/nativeRecordingIntegration.js';
+import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {validateC1Worker,projectC1History} from '../integration/gameplayPreview.js';
 import {C2A_VERSION,validateC2AWorker} from '../integration/gameplayCandidates.js';
 import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
@@ -23,9 +24,7 @@ async function readPreview(input:PreviewInput,candidatesMode:boolean){
       !Number.isSafeInteger(meta.uncompressedBytes)||meta.uncompressedBytes<1||meta.uncompressedBytes>128*1024*1024)
       throw new HttpsError('resource-exhausted','Retained events exceed the bounded private preview budget.');
     let bytes:Buffer;
-    try{[bytes]=await bucket.file(meta.path,{generation:String(meta.generation)}).download();
-      if(bytes.length!==meta.bytes||digest(bytes)!==meta.sha256)throw new Error('digest');
-    }catch{throw new HttpsError('data-loss','Retained original event integrity verification failed.');}
+    try{bytes=await readRetainedArtifact(bucket,meta);}catch{throw new HttpsError('data-loss','Retained original event integrity verification failed.');}
     // Lossless top-level input allowlist for the existing Context/#149 consumers.
     // sharedEpisodeDelivery is a large unrelated Battle detail read model. Keep
     // full verified statistics locally for admission; do not expand or reparse it.

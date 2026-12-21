@@ -1,3 +1,4 @@
+import {declarations} from './evidenceReader.js';
 import {createHash} from 'node:crypto';
 import type {Transaction,Query,DocumentSnapshot,QuerySnapshot,DocumentReference} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -18,7 +19,7 @@ export async function readEventManagementState(tx:Transaction,eventId:string){
   throw new HttpsError('failed-precondition','This Event is closed. Historical Events cannot be reopened.');
  const [participants,matches,slots,challenges,guests,plans,members,league,season,selections]=await Promise.all([
   query(ref.collection('participants'),100),query(db.collection('matches').where('eventId','==',eventId),100),
-  query(ref.collection('scoringSlots'),200),query(ref.collection('warmupChallenges'),200),query(ref.collection('warmupGuests'),100),
+  query(ref.collection('scoringSlots'),200),query(declarations.roundTable.collection(ref),200),query(ref.collection('warmupGuests'),100),
   query(ref.collection('matchPlans'),100),query(db.collection('seasons').doc(event.seasonId).collection('participants'),100),
   read(db.collection('leagueState').doc('singleton')),read(db.collection('seasons').doc(event.seasonId)),query(ref.collection('warmupSelections'),100)]);
  const playerIds=new Set<string>([...participants.docs.map(p=>p.id),...matches.docs.flatMap(m=>(m.data().participants??[]).map((p:any)=>p.playerId))]);
@@ -49,7 +50,7 @@ export async function readBattleProtection(
   const [games,drafts,occurrence,occurrenceHistory,attestations,ledger,gold,warRoom]=await Promise.all([
    query(snapshot.ref.collection('games'),8),query(snapshot.ref.collection('civilizationDrafts'),8),
    query(snapshot.ref.collection('occurrence'),1),query(snapshot.ref.collection('occurrenceRevisions'),100),
-   query(snapshot.ref.collection('occurrenceAttestations'),100),query(db.collection('leaguePointLedger').where('matchId','==',snapshot.id),100),
+   query(declarations.witness.collection(snapshot.ref),100),query(db.collection('leaguePointLedger').where('matchId','==',snapshot.id),100),
    query(db.collection('goldLedger').where('matchId','==',snapshot.id),100),query(db.collection('warRoomPointLedger').where('matchId','==',snapshot.id),100)]);
   if(match.status!=='READY')reasons.push('The Battle is already underway, resolved or under review');
   if(selectedMatchIds.has(snapshot.id))reasons.push('This Battle counts toward Warmup points');

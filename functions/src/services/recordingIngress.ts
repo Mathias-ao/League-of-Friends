@@ -1,3 +1,4 @@
+import {readEvidence} from './evidenceReader.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {Timestamp,type Firestore,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -100,7 +101,7 @@ async function isCurrentRecordingSource(tx:Transaction,matchId:string,gameSnapsh
       game.activeResultDisputeId || typeof hash!=='string' || !/^[a-f0-9]{64}$/.test(hash) ||
       game.replayStatisticsState!=='READY' || !Number.isSafeInteger(game.replayStatisticsRevision) ||
       game.replayStatisticsRevision<1) return false;
-  const source=(await tx.get(gameSnapshot.ref.collection('replaySources').doc(hash))).data();
+  const source=(await readEvidence(gameSnapshot.ref,hash,tx)).source;
   return source?.state==='READY' && source.matchId===matchId && source.gameId===gameSnapshot.id &&
     source.sourceHash===hash && source.replayStatisticsRevision===game.replayStatisticsRevision;
 }

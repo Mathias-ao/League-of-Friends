@@ -1,4 +1,5 @@
-import {decodeReplayStatistics} from '../services/replayStatisticsStorage.js';
+import {gameClaimPath,qualifyReplay,readEvidence,readLegacyArtifact,readNativeArtifact} from '../services/evidenceReader.js';
+import {EvidenceIndex} from '../engines/evidenceIdentity.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
@@ -6,8 +7,6 @@ import {collections} from '../domain/collections.js';
 import {projectSocialIncidents,rebuildSocialHistory} from '../engines/socialIncidentCore.js';
 import {projectPlayerChronicle} from '../engines/playerChronicleCore.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
-import {activeNativeStatisticsSource,NATIVE_SHARED_DELIVERY} from '../engines/activeNativeStatisticsSource.js';
-import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
 import {nativeSocialInput} from '../engines/nativeSocialInput.js';
 import {battleGameManifest} from '../engines/battleGameManifest.js';
 
@@ -137,7 +136,7 @@ export async function readSocialHistory(ownerPlayerId:string){
   const chapters:any[]=[],excluded:any[]=[],names:Record<string,string>={};
   const gameSets:Array<{ref:any;ids:string}>=[];
   const gameIds=(docs:any[])=>JSON.stringify(docs.map(d=>d.id).sort());
-  const duplicateSources=new Set<string>(),duplicateGuids=new Set<string>();
+  const admitted=new EvidenceIndex();
   const playEvidence=new Set<string>();
   let order=0,unresolvedOutcomes=0,chronologyPending=0,manifestPendingBattles=0;
   for(const match of ordered){
@@ -194,8 +193,7 @@ export async function readSocialHistory(ownerPlayerId:string){
          ['REMAKE','NO_CONTEST','DISPUTED'].includes(game.data.status)){
         excluded.push({gameIdentity,reason:'disputed_or_withdrawn_Game'});continue;
       }
-      const sourceRef=game.doc.ref.collection('replaySources').doc(sourceId);
-      const revision=await sourceRef.get(),source=revision.data();
+      const {ref:sourceRef,row:source}=await readEvidence(game.doc.ref,sourceId);
       if(source?.state!=='READY'||!source.statistics?.path||!source.statistics?.sha256){
         excluded.push({gameIdentity,reason:'active_artifact_unavailable'});continue;
       }
@@ -217,17 +215,13 @@ export async function readSocialHistory(ownerPlayerId:string){
          source.sourceHash!=null&&source.sourceHash!==sourceId){
         excluded.push({gameIdentity,reason:'active_recording_roster_or_source_mismatch'});continue;
       }
-      const nativeLooking=source.nativePublicationVersion!==undefined||
-        source.recordedEvents?.datasetVersion==='AOF_RECORDED_EVENTS_V1'||
-        source.statistics?.projectionDeliveryVersion===NATIVE_SHARED_DELIVERY;
-      const native=nativeLooking?activeNativeStatisticsSource(match.doc.id,game.doc.id,
-        data,game.data,sourceId,source,
-        process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1'&&
-        process.env.AOF_ACTIVE_NATIVE_SOCIAL_READS==='1',true):null;
-      if(nativeLooking&&!native){
+      const admission=qualifyReplay(match.doc.id,game.doc.id,data,game.data,sourceId,source,
+        process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1'&&process.env.AOF_ACTIVE_NATIVE_SOCIAL_READS==='1',true);
+      const native=admission.kind==='NATIVE'?admission.native:null;
+      if(admission.kind==='PENDING'){
         excluded.push({gameIdentity,reason:'native_social_history_reader_not_qualified'});continue;
       }
-      if(!nativeLooking&&!['READY','AWAITING_CONFIRMATION','COMPLETED'].includes(game.data.status)){
+      if(!native&&!['READY','AWAITING_CONFIRMATION','COMPLETED'].includes(game.data.status)){
         excluded.push({gameIdentity,reason:'Game_source_not_eligible'});continue;
       }
       // Duplicate Game uploads or POVs cannot manufacture another chapter.
@@ -235,7 +229,7 @@ export async function readSocialHistory(ownerPlayerId:string){
       const sourceKey=(source.sourceHash??sourceId);
       const guid=source.matchFacts?.game?.guid;
       if(native&&typeof guid==='string'&&guid.length>0){
-        const claimRef=db.collection('recordingGameClaims').doc(Buffer.from(guid,'utf8').toString('hex'));
+        const claimRef=db.doc(gameClaimPath(guid));
         const claim=await claimRef.get();
         if(!claim.exists||claim.data()?.matchId!==match.doc.id||
            claim.data()?.gameId!==game.doc.id||claim.data()?.sourceHash!==sourceId){
@@ -243,16 +237,13 @@ export async function readSocialHistory(ownerPlayerId:string){
         }
         checkpoints.push({ref:claimRef,token:token(claim.data()),type:'GUID'});
       }
-      if(duplicateSources.has(sourceKey)||typeof guid==='string'&&guid.length>0&&duplicateGuids.has(guid)){
+      if(admitted.has(sourceKey,guid)){
         excluded.push({gameIdentity,reason:'duplicate_recording_evidence'});continue;
       }
       let statistics:any;
       if(native){
-        let bytes:Buffer;
         try{
-          [bytes]=await getStorage().bucket(bucket).file(native.artifact.path,
-            {generation:String(native.artifact.generation)}).download();
-          const verified=decodeNativeDetailArtifact(bytes,native.artifact as NativeDetailArtifact,{
+          const verified=await readNativeArtifact(getStorage().bucket(bucket),native.artifact,{
             sourceHash:sourceId,eventsSha256:native.eventsSha256,
             extractionRunId:native.extractionRunId,
           });
@@ -261,10 +252,8 @@ export async function readSocialHistory(ownerPlayerId:string){
           throw new HttpsError('data-loss','Active native social evidence failed source, integrity or roster validation.');
         }
       }else{
-        const [bytes]=await getStorage().bucket(bucket).file(source.statistics.path,
-          source.statistics.generation?{generation:String(source.statistics.generation)}:undefined).download();
-        try{statistics=decodeReplayStatistics(bytes,source.statistics);}
-        catch{throw new HttpsError('data-loss','A social source failed statistics decoding or integrity verification.');}
+        statistics=await readLegacyArtifact(getStorage().bucket(bucket),source.statistics,true,
+          ()=>new HttpsError('data-loss','A social source failed statistics decoding or integrity verification.'));
       }
       if(source.sourceHash&&statistics?.source?.replaySha256!==source.sourceHash)
         throw new HttpsError('data-loss','The statistics artifact is not bound to the active source.');
@@ -276,8 +265,7 @@ export async function readSocialHistory(ownerPlayerId:string){
       }
       // A Game is admitted only after integrity, roster mapping, active source,
       // Game identity and current Event admission are all verified.
-      duplicateSources.add(sourceKey);
-      if(typeof guid==='string'&&guid.length>0)duplicateGuids.add(guid);
+      admitted.add(sourceKey,guid);
       admittedInMatch=true;
       if(official.qualification!=='OFFICIAL')unresolvedOutcomes++;
       for(const p of review.participants)if(p.leaguePlayerId)names[p.leaguePlayerId]=p.name;

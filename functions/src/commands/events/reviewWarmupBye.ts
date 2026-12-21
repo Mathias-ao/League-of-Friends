@@ -1,3 +1,4 @@
+import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireAdmin} from '../../auth/authorization.js';
@@ -33,7 +34,7 @@ export const reviewWarmupBye = onCall<{
     }
     if (decision === 'CONFIRM') {
       const [challengeSnapshot,signup,entry,player,matches] = await Promise.all([
-        tx.get(ref.collection('warmupChallenges').doc(challengeId)),tx.get(ref.collection('participants').doc(playerId)),
+        tx.get(declarations.roundTable.collection(ref).doc(challengeId)),tx.get(ref.collection('participants').doc(playerId)),
         tx.get(db.doc('seasons/'+event.seasonId+'/participants/'+playerId)),tx.get(db.collection('players').doc(playerId)),
         tx.get(db.collection('matches').where('eventId','==',eventId)),
       ]);
@@ -65,7 +66,7 @@ export const getWarmupByeReviews = onCall<{eventId:string}>(callableOptions,asyn
     const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
     if (!event?.eventEconomyBalance?.finalEventRewards || !eligibleByeWindow(event,Date.now())) return {reviews:[]};
     const [signups,attempts,receipts,matches]=await Promise.all([
-      tx.get(ref.collection('participants')),tx.get(ref.collection('warmupChallenges')),
+      tx.get(ref.collection('participants')),tx.get(declarations.roundTable.collection(ref)),
       tx.get(ref.collection('warmupByes')),tx.get(db.collection('matches').where('eventId','==',eventId)),
     ]);
     const byPlayer=new Map(receipts.docs.map(row=>[row.id,row.data()]));

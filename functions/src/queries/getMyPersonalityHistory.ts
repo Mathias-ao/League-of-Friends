@@ -1,3 +1,5 @@
+import {declarations,gameClaimPath,occurrenceRef,readEvidence} from '../services/evidenceReader.js';
+import {EvidenceIndex} from '../engines/evidenceIdentity.js';
 import {standaloneBattle} from '../integration/battleOccurrence.js';
 import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practicalPolicy.js';
 import {PRACTICAL_POLICY,PRACTICAL_POLICY_SHA256} from '../engines/personalityV1/practicalPolicyResource.js';
@@ -99,7 +101,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
   // elsewhere) but contribute no recording measurement to any progression consumer.
   const progressionExcludedBattles:PersonalityHistoryBattle[]=[],excludedLoaded:typeof loaded=[];
   let excludedGames=0;
-  const seenSources=new Set<string>(),seenGuids=new Set<string>();let count=0;
+  const admitted=new EvidenceIndex();let count=0;
   const gamesToken=(docs:any[])=>bindingDigest(docs.map(d=>[d.id,d.data()]));
   for(const matchDoc of own(initialMatches)){
     const m=matchDoc.data();
@@ -138,13 +140,13 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     for(const [collection,id] of [['events',m.eventId],['seasons',m.seasonId]])
       if(validId(id)){const snap=await checkpoint(db.doc(collection+'/'+id),input.includeScheduleOrder&&collection==='events'?
         data=>bindingDigest([data,scheduleTimestampMillis(data?.startsAt)]):bindingDigest);if(collection==='events')event=snap.data()??null;}
-    const contract=standaloneBattle(m)?(await checkpoint(db.doc('warRoomContracts/'+m.warRoomContractId),
+    const contract=standaloneBattle(m)?(await checkpoint(db.doc(declarations.duel.path(m.warRoomContractId)),
       // Only identity bears on history; later contract correspondence must not abort a read.
       data=>bindingDigest([data?.matchId??null,data?.issuerPlayerId??null,data?.opponentPlayerId??null]))).data()??null:undefined;
     if(input.includeScheduleOrder){
       const planId=validId(event?.approvedMatchPlanId)?event!.approvedMatchPlanId:null;
       const plan=planId&&validId(m.eventId)?(await checkpoint(db.doc('events/'+m.eventId+'/matchPlans/'+planId))).data()??null:null;
-      const occurrence=(await checkpoint(matchDoc.ref.collection('occurrence').doc('current'))).data()??null;
+      const occurrence=(await checkpoint(occurrenceRef(matchDoc.ref))).data()??null;
       schedules.push({battleId:matchDoc.id,match:m,event,planId,plan,games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data()}))});
       occurrences.push({battleId:matchDoc.id,match:m,event,planId,plan,occurrence,...(contract===undefined?{}:{contract}),
         games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data(),source:null}))});
@@ -158,10 +160,10 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
         legacyProgressionScope(env,matchDoc.id,gameDoc.id,g.activeReplayStatisticsId);
       if(includeLegacyEnrichment)await checkpoint(legacyProgressionControl(gameDoc.ref));
       if(/^[a-f0-9]{64}$/.test(g.activeReplayStatisticsId??'')){
-        const s=await checkpoint(gameDoc.ref.collection('replaySources').doc(g.activeReplayStatisticsId));
+        const {snapshot:s}=await readEvidence(gameDoc.ref,g.activeReplayStatisticsId,checkpoint);
         sourcePublications.set(gameDoc.id,sourceBoundReadyReceiptMillis(s.data(),matchDoc.id,gameDoc.id,g.activeReplayStatisticsId));
         const guid=s.data()?.matchFacts?.game?.guid;
-        if(typeof guid==='string'&&guid&&guid.length<=200)await checkpoint(db.doc('recordingGameClaims/'+Buffer.from(guid).toString('hex')));
+        if(typeof guid==='string'&&guid&&guid.length<=200)await checkpoint(db.doc(gameClaimPath(guid)));
       }
       if(!g.players?.some((p:Bag)=>p.playerId===actor.playerId)){
         pending.push({battleId:matchDoc.id,gameId:gameDoc.id,reason:'NOT_A_GAME_PARTICIPANT'});continue;
@@ -169,9 +171,9 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
       try{
         const source=await loadMyCurrentSocialSource({db,bucket,actor,env,includeLegacyEnrichment,
           request:{matchId:matchDoc.id,gameId:gameDoc.id}});
-        if(seenSources.has(source.source.sourceHash)||seenGuids.has(source.source.gameGuid!))
+        if(admitted.has(source.source.sourceHash,source.source.gameGuid))
           throw new HttpsError('data-loss','Duplicate recording/GUID across private history.');
-        seenSources.add(source.source.sourceHash);seenGuids.add(source.source.gameGuid!);
+        admitted.add(source.source.sourceHash,source.source.gameGuid);
         loaded.push(source);battle.sources.push(source);
       }catch(e){
         if((e as any)?.code!=='failed-precondition')throw e;

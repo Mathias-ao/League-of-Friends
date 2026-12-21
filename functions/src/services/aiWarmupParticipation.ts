@@ -1,3 +1,4 @@
+import {readEvidence} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {POINT_UNITS} from '../engines/seasonPoints.js';
@@ -10,7 +11,7 @@ export async function reconcileAIWarmupParticipation(matchId:string) {
     if(match.participants?.length!==1||!match.eventId||!match.seasonId)return;
     const gameRef=ref.collection('games').doc('G1');
     const game=(await tx.get(gameRef)).data();
-    const source=game?.activeReplayStatisticsId?(await tx.get(gameRef.collection('replaySources').doc(game.activeReplayStatisticsId))).data():null;
+    const source=game?.activeReplayStatisticsId?(await readEvidence(gameRef,game.activeReplayStatisticsId,tx)).source:null;
     const slot=await tx.get(db.collection('events').doc(match.eventId).collection('scoringSlots').doc('WARMUP_'+playerId));
     const entries=await tx.get(db.collection('leaguePointLedger').where('matchId','==',matchId));
     const standingRef=db.collection('seasons').doc(match.seasonId).collection('standings').doc(playerId),standing=(await tx.get(standingRef)).data()??{};

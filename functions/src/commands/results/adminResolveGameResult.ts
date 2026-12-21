@@ -1,3 +1,4 @@
+import {declarations,readEvidence,readImmutable} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -10,7 +11,6 @@ import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
 import { bindingDigest } from "../../engines/nativeRecordingIntegration.js";
 import { currentSpecialReviewOriginal } from "../../services/recordingIngress.js";
-import { readImmutable } from "../../services/nativeReadyPublication.js";
 import { revalidateEventAdministrator } from "../../services/eventManagementState.js";
 import {
   applyCanonicalGameResult,
@@ -47,7 +47,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...ca
 
   const matchRef = db.collection(collections.matches).doc(matchId);
   const gameRef = matchRef.collection("games").doc(gameId);
-  const submissionRef = gameRef.collection("resultSubmissions").doc(submissionId);
+  const submissionRef = declarations.result.collection(gameRef).doc(submissionId);
 
   const transactionResult = await db.runTransaction(async (transaction) => {
     await revalidateEventAdministrator(transaction,actor);
@@ -102,7 +102,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...ca
       }else{
         if(typeof sourceHash!=='string'||!/^[0-9a-f]{64}$/.test(sourceHash)||gameSnapshot.data()?.activeReplayStatisticsId!==sourceHash)
           throw new HttpsError('failed-precondition','The active recording is required for timing review.');
-        const source=(await transaction.get(gameRef.collection('replaySources').doc(sourceHash))).data();
+        const source=(await readEvidence(gameRef,sourceHash,transaction)).row;
         if(source?.state!=='READY'||source.sourceHash!==sourceHash||source.matchId!==matchId||source.gameId!==gameId)
           throw new HttpsError('failed-precondition','The active recording is not ready for timing review.');
         timingReview={sourceHash,playedWithinWindow:true};

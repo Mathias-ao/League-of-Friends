@@ -1,3 +1,4 @@
+import {occurrencePath,readEvidence} from '../services/evidenceReader.js';
 /** The Unbroken (design 14 §8.1): at least four officially decided non-FFA Game victories in a Season and no
  * non-FFA defeat in it. Game-based, so a series counts each decided Game, and independent of the
  * Battle-based Gold winning streak. One evolving campaign per Season is its Chronicle commemoration: it
@@ -27,7 +28,7 @@ const occurrenceOrder=(database:any):Ordering=>async battleIds=>{
     try{
       inputs.push(await database.runTransaction(async(tx:any)=>{
         const input=await readCurrentBattleOccurrenceInputs(tx,battleId);
-        input.occurrence=(await tx.get(database.doc('matches/'+battleId+'/occurrence/current'))).data()??null;
+        input.occurrence=(await tx.get(database.doc(occurrencePath(battleId)))).data()??null;
         return input;
       }));
     }catch(error){
@@ -71,7 +72,7 @@ async function readSeason(database:any,playerId:string,seasonId:string,seasonSta
       if(['NO_CONTEST','REMAKE','CANCELLED','VOID'].includes(data.status)||!data.players?.some((p:any)=>p.playerId===playerId))continue;
       const bound=data.recordingResultBinding?.sourceHash;
       const source=typeof bound==='string'&&bound===data.activeReplayStatisticsId?
-        (await ref.collection('replaySources').doc(bound).get()).data():null;
+        (await readEvidence(ref,bound)).source:null;
       const outcome=currentBoundGameOutcome(data,match,source);
       if(outcome.qualification==='OFFICIAL')
         battles.set(row.id,[...(battles.get(row.id)??[]),outcome.winnerPlayerIds.includes(playerId)?'W':'L']);

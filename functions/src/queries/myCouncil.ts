@@ -1,3 +1,4 @@
+import {declarations} from '../services/evidenceReader.js';
 import {proceedings} from './councilSpeech.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -131,7 +132,7 @@ export function incoming(owner:string,{bound,qualified}:Pick<Sources,'bound'|'qu
 async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.ProcessEnv,now:()=>number){
  const project=isolatedStagingProject(env,false);
  if(!project||env.AOF_COUNCIL_DISCLOSURE!=='after-opening-v1')return null;
- const [approval,league]=await tx.getAll(db.doc('privateCouncil/disclosure-'+eventId),db.doc('leagueState/'+leagueStateDocumentId));
+ const [approval,league]=await tx.getAll(db.doc(declarations.council.path('disclosure-'+eventId)),db.doc('leagueState/'+leagueStateDocumentId));
  const doc=approval.data();
  return disclosureAllowed(doc,project,eventId,owner,grandOpening(league.data()?.personalityRevelation,now()).open,now())?doc:null;
 }
@@ -139,13 +140,13 @@ async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.Proc
 // Internal dependency injection for controlled source tests. Never an onCall parameter.
 export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessEnv,collect=collectV1Sources,now=()=>Date.now()){
  const {eventId,seal}=input,owner=actor.playerId;
- const ref=db.doc('privateCouncil/'+bindingDigest([eventId,owner]));
+ const ref=db.doc(declarations.seal.path(bindingDigest([eventId,owner])));
  const speech=env.AOF_COUNCIL==='speech-v2';
  const needsEvidence=input.details||seal&&(speech?['Worthy Adversary','Undaunted Spirit'].includes(seal.name):seal.name!==universal);
  const transact=async(tx:Transaction,sources?:Sources,expected?:string)=>{
   const battles=await roster(tx,actor,eventId);
   const grant=await permit(tx,eventId,owner,env,now);
-  const previous=(await tx.get(ref)).data() as Seal|undefined;
+  const previous=(await declarations.seal.read(ref,tx)).payload as Seal|undefined;
   const base={eventId,owner,detailsAvailable:!!grant,...(previous?.name===universal?{universalSeal:true}:{}),...(grant?{expiresAt:grant.expiresAt.toMillis()}: {})};
   if(sources){
    if(!grant||grant.socialPolicyRevision!==sources.policy.revision||

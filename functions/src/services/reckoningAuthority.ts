@@ -1,3 +1,4 @@
+import {declarations,readEvidence} from './evidenceReader.js';
 import {Timestamp, type DocumentSnapshot, type Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {eventEconomyDigest} from '../engines/eventEconomy.js';
@@ -24,7 +25,7 @@ export function hasFinalReckoningPolicy(event: Data, battleId: string, match: Da
 }
 
 export function reckoningDocument(matchId: string, match: Data, roster: readonly string[]) {
-  return db.collection('battleReckonings').doc(eventEconomyDigest([matchId, match.eventId, match.seasonId, [...roster].sort()]));
+  return declarations.reckoning.collection(db).doc(eventEconomyDigest([matchId, match.eventId, match.seasonId, [...roster].sort()]));
 }
 
 export async function readReckoningAuthority(tx: Transaction, snapshot: DocumentSnapshot, finalRules: boolean): Promise<ReckoningAuthority | null> {
@@ -37,7 +38,7 @@ export async function readReckoningAuthority(tx: Transaction, snapshot: Document
     const boundHash = game.recordingResultBinding?.sourceHash ?? (finalRules ? game.activeReplayStatisticsId : null);
     let source = null;
     if (typeof boundHash === 'string' && boundHash === game.activeReplayStatisticsId) {
-      const row = (await tx.get(doc.ref.collection('replaySources').doc(boundHash))).data();
+      const row = (await readEvidence(doc.ref,boundHash,tx)).source;
       if (row?.matchId === snapshot.id && row.gameId === doc.id) source = row;
     }
     return {gameId:doc.id, game, source, outcome:currentBoundGameOutcome(game,match,source)};
@@ -96,7 +97,7 @@ export async function readFinalReckoning(tx: Transaction, event: Data, battle: D
       new Set(roster).size !== roster.length) return null;
   const ref = reckoningDocument(battle.id,match,roster);
   const [authority, document] = await Promise.all([readReckoningAuthority(tx,battle,true),tx.get(ref)]);
-  const state = document.data();
+  const state = declarations.reckoning.from(document).payload;
   const cutoffMs = reckoningCutoff(match,true);
   const view = projectStoredReckoning({matchId:battle.id, roster, viewerPlayerId:'', authority, state, opened:!!authority,
     cutoffMs, nowMs});

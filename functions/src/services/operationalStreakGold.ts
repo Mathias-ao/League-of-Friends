@@ -1,3 +1,4 @@
+import {occurrencePath} from './evidenceReader.js';
 import {standaloneBattle} from '../integration/battleOccurrence.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
@@ -71,7 +72,7 @@ export async function reconcileOperationalStreakGold(){
       if((event||standaloneBattle(match))&&match.status==='COMPLETED'){
         try{
           input=await readCurrentBattleOccurrenceInputs(tx,battleId);
-          input.occurrence=(await tx.get(db.doc('matches/'+battleId+'/occurrence/current'))).data()??null;
+          input.occurrence=(await tx.get(db.doc(occurrencePath(battleId)))).data()??null;
         }catch(error){
           if(!(error instanceof HttpsError)||error.code!=='failed-precondition')throw error;
         }

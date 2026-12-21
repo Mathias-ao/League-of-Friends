@@ -1,3 +1,4 @@
+import {evidenceStore} from '../../services/evidenceReader.js';
 import { createHash } from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -77,7 +78,7 @@ export const adminIngestReplayStats = onCall<IngestReplayStatsInput>(callableOpt
 
   const matchRef = db.collection(collections.matches).doc(matchId);
   const gameRef = matchRef.collection("games").doc(gameId);
-  const rawStatsRef = gameRef.collection("rawStats").doc(rawStatsId);
+  const rawStatsRef = evidenceStore(gameRef,'imported').doc(rawStatsId);
 
   const result = await db.runTransaction(async (transaction) => {
     const [matchSnapshot, gameSnapshot, rawStatsSnapshot] = await Promise.all([

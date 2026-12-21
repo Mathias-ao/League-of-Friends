@@ -1,3 +1,4 @@
+import {declarations} from '../services/evidenceReader.js';
 import {eventPublication} from './eventPublication.js';
 import {readEventRoundoff} from "../services/eventRoundoff.js";
 import {readEventFinalisation} from '../services/eventFinalisation.js';
@@ -111,7 +112,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   const event = eventSnapshot.data() as EventDocument;
   if(event.status==='DRAFT'&&actor.role!=='ADMIN')throw new HttpsError("permission-denied","This Event has not been announced.");
   const checkIn=checkInWindow(event);
-  const [challenges,seasonMembers,slots,guests]=await Promise.all([eventRef.collection('warmupChallenges').get(),event.seasonId?db.collection('seasons').doc(event.seasonId).collection('participants').get():Promise.resolve(null),eventRef.collection('scoringSlots').get(),eventRef.collection('warmupGuests').get()]);
+  const [challenges,seasonMembers,slots,guests]=await Promise.all([declarations.roundTable.collection(eventRef).get(),event.seasonId?db.collection('seasons').doc(event.seasonId).collection('participants').get():Promise.resolve(null),eventRef.collection('scoringSlots').get(),eventRef.collection('warmupGuests').get()]);
   const finalisation=actor.role==='ADMIN'?await readEventFinalisation(eventRef,event):null;
   const playerWarmups=event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL;
   const mercenaryEnabled=!!event.eventEconomyBalance?.finalEventRewards&&exclusiveOrdinaryWarmup(event)&&
@@ -130,7 +131,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     .filter(d=>d.data().guestPlayerId===actor.playerId||d.data().challengerPlayerId===actor.playerId||
      d.data().participantIds?.includes(actor.playerId)||actor.role==='ADMIN'&&d.data().pairingPolicy!==EXCLUSIVE_ORDINARY_WARMUP)
     .map(d=>{
-      const challenge=d.data();
+      const challenge=declarations.roundTable.from(d).payload;
       const {challengerPlayerId,guestPlayerId,status,participantIds,acceptedPlayerIds,cancellationPlayerIds,deadlineAt,matchId,formatIndex,option}=challenge;
       const name=(id:string)=>publicPlayer(id,playersSnapshot.docs.find(p=>p.id===id)?.data() as Player|undefined).steamName;
       const playerChallenge=challenge.modelVersion===PLAYER_WARMUP_MODEL;

@@ -1,3 +1,4 @@
+import {readRetainedArtifact} from '../services/evidenceReader.js';
 /** Shared, behaviour-preserving source derivation for the EU private readers.
  * Moved verbatim from the hosted reader so the Living History reader reuses the
  * exact artifact-integrity, attestation, worker and binder fences instead of
@@ -42,9 +43,7 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
       !Number.isSafeInteger(meta.uncompressedBytes)||meta.uncompressedBytes<1||meta.uncompressedBytes>128*1024*1024)
       throw new HttpsError('resource-exhausted','Private social artifact exceeds its read budget.');
     let bytes:Buffer;
-    try{[bytes]=await input.bucket.file(meta.path,{generation:String(meta.generation)}).download();
-      if(bytes.length!==meta.bytes||digest(bytes)!==meta.sha256)throw new Error();
-    }catch{throw new HttpsError('data-loss','Private social source integrity verification failed.');}
+    try{bytes=await readRetainedArtifact(input.bucket,meta);}catch{throw new HttpsError('data-loss','Private social source integrity verification failed.');}
     check();return {metadata:meta,base64:bytes.toString('base64')};
   };
   /** Per-source unit: independent, order-preserving and side-effect free until assembled below, so the

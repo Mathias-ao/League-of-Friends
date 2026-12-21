@@ -1,3 +1,4 @@
+import {declarations,occurrenceRef} from '../services/evidenceReader.js';
 import {standaloneBattle} from './battleOccurrence.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import type {DocumentSnapshot, Transaction} from 'firebase-admin/firestore';
@@ -51,7 +52,7 @@ export async function readQualifiedEventEvidence(
       pending = (async () => {
         try {
           const input = await readCurrentBattleOccurrenceInputs(tx, ref.id);
-          input.occurrence = (await read(ref.collection('occurrence').doc('current'))).data() ?? null;
+          input.occurrence = (await read(occurrenceRef(ref))).data() ?? null;
           return input;
         } catch (error) {
           if (error instanceof HttpsError && error.code === 'failed-precondition') return null;
@@ -98,7 +99,7 @@ export async function readQualifiedEventEvidence(
       }
     }
     if (!warmup || !isId(choiceId)) continue;
-    const invitation = (await read(eventRef.collection('warmupChallenges').doc(choiceId))).data();
+    const invitation = declarations.roundTable.from<any>(await read(declarations.roundTable.collection(eventRef).doc(choiceId))).payload;
     if (invitation?.modelVersion !== PLAYER_WARMUP_MODEL || invitation.status !== 'ACCEPTED' ||
         invitation.matchId !== snapshot.id || !exactIds(invitation.participantIds, roster) ||
         !exactIds(invitation.acceptedPlayerIds, roster) || invitation.option?.format !== match.format) continue;

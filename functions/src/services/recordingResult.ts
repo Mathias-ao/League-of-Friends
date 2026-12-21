@@ -1,3 +1,4 @@
+import {gameClaimKey,gameClaimRef,readEvidence} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
@@ -15,7 +16,7 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
     const matchRef=firestore.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
     const [ms,gs]=await Promise.all([tx.get(matchRef),tx.get(gameRef)]),match=ms.data(),game=gs.data();
     if(!match||!game||!game.activeReplayStatisticsId)return {state:'NO_RECORDING'};
-    const ref=gameRef.collection('replaySources').doc(game.activeReplayStatisticsId),source=(await tx.get(ref)).data();
+    const {ref,source}=await readEvidence(gameRef,game.activeReplayStatisticsId,tx);
     if(!source||source.state!=='READY'||source.sourceHash!==game.activeReplayStatisticsId||source.matchId!==matchId||source.gameId!==gameId)return {state:'NO_RECORDING'};
     if(review&&review.sourceHash!==source.sourceHash)throw new HttpsError('aborted','The active recording changed. Review it again.');
     // The manually published native source has *already* bound an accepted
@@ -51,13 +52,13 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
     const outcome=review?.outcome??qualification.outcome!;
     const guid=source.matchFacts?.game?.guid;
     // One recorded Game may have several perspectives, but cannot score in two Battles.
-    const claimRef=typeof guid==='string'&&guid?firestore.collection('recordingGameClaims').doc(Buffer.from(guid).toString('hex').slice(0,1000)):null;
+    const claimRef=typeof guid==='string'&&guid?gameClaimRef(firestore,gameClaimKey(guid,'capped')):null;
     const claim=claimRef?await tx.get(claimRef):null;
     let reclaimed=false;
     if(claim?.exists&&(claim.data()?.matchId!==matchId||claim.data()?.gameId!==gameId)) {
       const previousMatchRef=firestore.collection('matches').doc(claim.data()!.matchId),previousGameRef=previousMatchRef.collection('games').doc(claim.data()!.gameId);
       const [previousMatch,previousGame]=await Promise.all([tx.get(previousMatchRef),tx.get(previousGameRef)]),oldMatch=previousMatch.data(),oldGame=previousGame.data();
-      const previousSource=typeof oldGame?.activeReplayStatisticsId==='string'?(await tx.get(previousGameRef.collection('replaySources').doc(oldGame.activeReplayStatisticsId))).data():null;
+      const previousSource=typeof oldGame?.activeReplayStatisticsId==='string'?(await readEvidence(previousGameRef,oldGame.activeReplayStatisticsId,tx)).row:null;
       // A wrong-Battle upload may be reused only after the original attribution
       // is withdrawn or a reviewed correction accepts a different recorded Game.
       reclaimed=['CANCELLED','VOID'].includes(oldMatch?.status)||oldGame?.canonicalResult?.source==='ADMIN_CORRECTED'&&previousSource?.state==='READY'&&typeof previousSource.matchFacts?.game?.guid==='string'&&previousSource.matchFacts.game.guid!==guid&&currentOfficialGameOutcome(oldGame,oldMatch).qualification==='OFFICIAL';
