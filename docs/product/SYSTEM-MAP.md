@@ -119,7 +119,7 @@ The features the [conformance check](../STATUS.md) found missing are new layer-3
 
 **Order of work (one task at a time):**
 
-1. Finish what is in flight: E1 (#426) and the stored profile (#425).
+1. Finish what is in flight: E1 (done, #437, live on EU staging 21 December), the stored profile (#425), and **large recordings**: a genuine current-build recording whose direct statistics expand to 151 MB fails the 64 MiB detail limit (found in #443, existing before it). Fix how large statistics are stored or split, without raising limits blindly and without changing results.
 2. Architecture steps 3, 4 and 5.
 3. **Launch path:** F1, F4, F2, then E3 with F3, E2 with F5, E4 with F7, then F13, F14, F12 if a Season must end before launch, F11, and the announcement sound last.
 4. **Grand Opening path:** E5, F8, E2b with F6, F9, then F10 if kept.
