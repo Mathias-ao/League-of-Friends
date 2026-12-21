@@ -1,3 +1,4 @@
+import {selectSupplement} from './evidenceWriter.js';
 import {evidenceStore,gameClaimPath,readImmutable,replayRef} from './evidenceReader.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {automaticProgressionEnabled} from '../integration/automaticProgressionAuthority.js';
@@ -130,6 +131,7 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
   const packageId=start.selection?bindingDigest(start.selection):null;
   if(start.current.selectedPackageId===packageId)return {changed:false,revision:start.current.revision};
   if(start.current.revision!==expectedRevision)throw stale();
+  let coverage:unknown;
   if(start.evidence){
     const e=start.evidence;
     const old=start.legacy.statistics;
@@ -144,6 +146,7 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
     const decoded=decodeNativeDetailArtifact(stats,e.statistics as NativeDetailArtifact,{sourceHash,
       eventsSha256:e.recordedEvents.sha256,extractionRunId:e.extractionRevision});
     if(!same(decoded.matchFacts,e.matchFacts))throw missing();
+    coverage=decoded.coverage;
   }
   return db.runTransaction(async(tx:any)=>{
     const fresh=await snapshot(tx);
@@ -155,6 +158,8 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
     }
     const revision=expectedRevision+1;
     tx.set(controlRef,{revision,selectedPackageId:packageId});
+    selectSupplement(tx,db,{matchId,gameId,sourceHash,revision,selectedPackageId:packageId,
+      selection:start.selection,actor:actor.playerId},start.evidence,coverage,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
     tx.create(gameRef.collection('evidenceEnrichmentAudit').doc(String(revision)),
       {revision,selectedPackageId:packageId,previousPackageId:start.current.selectedPackageId,actorPlayerId:actor.playerId});
     return {changed:true,revision};

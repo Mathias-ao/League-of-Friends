@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations,readEvidence,readImmutable} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
@@ -75,7 +76,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...ca
       const now=Timestamp.now();
       transaction.update(matchRef,{status:'VOID',resolutionReason:reason,resolvedBy:actor.playerId,updatedAt:now});
       transaction.update(gameRef,{status:'VOID',resolutionReason:reason,updatedAt:now});
-      transaction.update(submissionRef,{status:'REJECTED',resolvedBy:actor.playerId,resolutionReason:reason,updatedAt:now});
+      declare(transaction,db,'result',actor.playerId,submission).update(submissionRef,{status:'REJECTED',resolvedBy:actor.playerId,resolutionReason:reason,updatedAt:now});
       writeAdminAudit(transaction,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'WARMUP_TIMING_EVIDENCE_REJECTED',targetType:'GAME',targetId:matchId+'/'+gameId,reason,after:{submissionId,status:'VOID'}});
       return {matchCompleted:false,canonicalResult:null,rejected:true};
     }
@@ -142,7 +143,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...ca
     });
 
     const now = Timestamp.now();
-    transaction.update(submissionRef, {
+    declare(transaction,db,'result',actor.playerId,submission).update(submissionRef, {
       status: "ADMIN_ACCEPTED",
       resolvedBy: actor.playerId,
       resolvedAt: now,

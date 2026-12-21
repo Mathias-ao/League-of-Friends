@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations,gameClaimPath,occurrencePath,occurrenceRef,readEvidence} from '../../services/evidenceReader.js';
 /** Bounded source-only occurrence authority. No source, result or score writes.
  * Participant confirmation is optional; independent opposing confirmation can
@@ -98,10 +99,10 @@ function checkedRevision(current:any){
  if(current!==undefined&&current!==null&&(!Number.isSafeInteger(current.revision)||current.revision<1))
   throw wrong();
 }
-function approval(tx:any,mr:any,current:any,next:Bag){
+function approval(tx:any,mr:any,current:any,next:Bag,actor:Actor){
  checkedRevision(current);
  const currentRef=occurrenceRef(mr),row=up(next,current);
- tx.set(currentRef,row);
+ declare(tx,db,'occurrence',actor.playerId,current).set(currentRef,row);
  tx.create(mr.collection('occurrenceRevisions').doc('R'+row.revision),row);
  return row;
 }
@@ -187,10 +188,10 @@ export async function attestBattleOccurrence(input:{actor:Actor;request:Request}
     status:approved?'APPROVED':'PENDING',bounds,precedes:[],
     proof:approved?{kind:'MUTUAL_PARTICIPANTS',participants:[actor.playerId,partner!.playerId].sort(),
       witnessUids:[actor.authUid,partner!.authUid].sort(),sourceRevision:binding}:null,updatedAt:now};
-  tx.set(attestationsRef.doc(actor.playerId),{version:BATTLE_OCCURRENCE_VERSION,
+  declare(tx,db,'witness',actor.playerId,my).set(attestationsRef.doc(actor.playerId),{version:BATTLE_OCCURRENCE_VERSION,
     sourceBinding:binding,bounds,actorUid:actor.authUid,actorPlayerId:actor.playerId,updatedAt:now});
   // Any changed assertion invalidates a previous approval in the same transaction.
-  const saved=approval(tx,mr,current,next);
+  const saved=approval(tx,mr,current,next,actor);
   return {status:saved.status,revision:saved.revision,idempotent:false};
  });
 }
@@ -240,7 +241,7 @@ export async function reviewBattleOccurrence(input:{actor:Actor;request:Request&
     proof:{kind:'ADMIN_REVIEWED',actorUid:actor.authUid,actorPlayerId:actor.playerId,
       reviewedEvidenceRefs:[...new Set(r.evidenceRefs!)],reason:r.reason!.trim()},
     updatedAt:now};
-  const saved=approval(tx,mr,current,next);
+  const saved=approval(tx,mr,current,next,actor);
   return {status:saved.status,revision:saved.revision};
  });
 }

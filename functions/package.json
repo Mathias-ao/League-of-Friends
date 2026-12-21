@@ -7,7 +7,7 @@
   },
   "main": "lib/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node ../contracts/social-v1/package-runtime-schema.mjs && npm run validate:economy",
+    "build": "tsc -p tsconfig.json && node package-builds.mjs && node ../contracts/social-v1/package-runtime-schema.mjs && npm run validate:economy",
     "validate:economy": "node scripts/validate-economy-balance.mjs",
     "watch": "tsc -p tsconfig.json --watch",
     "lint": "tsc -p tsconfig.json --noEmit",

@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -104,7 +105,7 @@ export const disputeCanonicalGameResult = onCall<DisputeCanonicalGameResultInput
       );
 
       const now = Timestamp.now();
-      transaction.create(disputeRef, {
+      declare(transaction,db,'dispute',actor.playerId).create(disputeRef, {
         status: "OPEN",
         category,
         reason,

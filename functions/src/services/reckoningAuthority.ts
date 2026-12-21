@@ -1,3 +1,4 @@
+import {declare} from './evidenceWriter.js';
 import {declarations,readEvidence} from './evidenceReader.js';
 import {Timestamp, type DocumentSnapshot, type Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
@@ -124,14 +125,14 @@ export async function advanceFinalReckoning(matchId: string, nowMs = Date.now(),
     const ceremony = event && await readFinalReckoning(tx,event,battle,nowMs);
     if (queuedRef && queuedRef.path !== ceremony?.ref?.path) {
       const stale = await tx.get(queuedRef);
-      if (stale.data()?.matchId === matchId) tx.update(queuedRef,{pendingRevealAt:null});
+      if (stale.data()?.matchId === matchId) declare(tx,db,'reckoning',null,stale.data()).update(queuedRef,{pendingRevealAt:null});
     }
     if (!match || !ceremony) return;
     const {view,ref,state,cutoffMs} = ceremony;
     const revealNow = !state?.revealedAt && view.phase === 'REVEALED';
     const pending = view.phase !== 'REVEALED' && view.revision && cutoffMs !== null && cutoffMs > nowMs ? cutoffMs : null;
     if (!revealNow && (state?.pendingRevealAt?.toMillis() ?? null) === pending) return;
-    tx.set(ref,{matchId,eventId:match.eventId,pendingRevealAt:pending === null ? null : Timestamp.fromMillis(pending),
+    declare(tx,db,'reckoning',null,state).set(ref,{matchId,eventId:match.eventId,pendingRevealAt:pending === null ? null : Timestamp.fromMillis(pending),
       cutoffAt:cutoffMs === null ? null : Timestamp.fromMillis(cutoffMs),
       revealedAt:state?.revealedAt ?? (revealNow ? Timestamp.fromMillis(nowMs) : null)},{merge:true});
   });

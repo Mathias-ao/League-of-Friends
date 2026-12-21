@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -99,7 +100,7 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
     }
 
     const now = Timestamp.now();
-    transaction.set(submissionRef, {
+    declare(transaction,db,'result',actor.playerId,existingSubmissionSnapshot.data()).set(submissionRef, {
       submittedBy: actor.playerId,
       outcome,
       status,

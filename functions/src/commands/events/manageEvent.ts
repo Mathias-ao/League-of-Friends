@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -122,7 +123,7 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    if(windowChanged){updates.playOpensAt=warmup?(patch.warmupOpensAt??battle.match.playOpensAt):(patch.startsAt??event.startsAt);updates.playClosesAt=warmup?(patch.warmupClosesAt??battle.match.playClosesAt):(Object.hasOwn(patch,'endsAt')?patch.endsAt:event.endsAt??null);}
    tx.update(battle.snapshot.ref,updates);for(const game of battle.games.docs)if(updates.gameConfigSnapshot)tx.update(game.ref,{gameConfigSnapshot:config,updatedAt:now,eventConfigurationRevision:revision});
   }
-  if(!proposed.includeWarmup||changed.includes('warmupPolicy'))for(const invitation of state.challenges.docs)if(invitation.data().status==='PENDING')tx.update(invitation.ref,{status:'EXPIRED',resolvedAt:now});
+  if(!proposed.includeWarmup||changed.includes('warmupPolicy'))for(const invitation of state.challenges.docs)if(invitation.data().status==='PENDING')declare(tx,db,'roundTable',actor.playerId,invitation.data()).update(invitation.ref,{status:'EXPIRED',resolvedAt:now});
   tx.update(ref,{...patch,revision,materialChange:{revision,fields:changed,changedAt:now},updatedAt:now});
   const result={...response,success:true,revision};tx.create(operationRef,{actorUid:actor.authUid,digest,response:result,createdAt:now});
   writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'EVENT_MANAGED',targetType:'EVENT',targetId:eventId,reason:reason.trim(),before:{revision:event.revision??0,values:current},after:{revision,changes:patch,affectedBattles:response.affectedBattles,preservedBattles:response.preservedBattles,offlineUnplayed:offlineUnplayed===true}});

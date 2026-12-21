@@ -133,8 +133,11 @@ def process_replay(file_name: str, replay_base64: str, *, timing_sink: dict[str,
             timing_sink["canonicalBundleZipMs"] = elapsed_ms(zip_started)
             timing_sink["canonicalBundleBytes"] = len(bundle_bytes)
 
+        from native_worker_transport import native_processor_revision
+
         envelope_started = time.perf_counter()
         result = {
+            "processorRevision": native_processor_revision(),
             "sourceHash": adapter["sourceHash"],
             "sourceFileName": adapter["sourceFileName"],
             "parserName": adapter["parserName"],

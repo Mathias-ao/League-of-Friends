@@ -1,5 +1,6 @@
 """Launch build policy for both upload transports, independent of evidence qualification."""
 import io
+import json
 import math
 from pathlib import Path
 import re
@@ -11,7 +12,10 @@ from mgz.util import Version
 
 from parse_replay import preflight_source
 
-APPROVED = (68.9, 188329)
+APPROVED = frozenset(
+    (row["saveVersion"], row["gameBuild"])
+    for row in json.loads(Path(__file__).with_name("supported-builds.json").read_bytes())["supportedBuilds"]
+)
 
 
 class UnsupportedRecordingVersion(Exception):
@@ -62,5 +66,5 @@ def require_current(path: Path) -> None:
                 raise ValueError("Missing build")
     except (EOFError, RuntimeError, ValueError, struct.error, zlib.error) as error:
         raise ValueError("Invalid DE recording header") from error
-    if (save, build) != APPROVED:
+    if (save, build) not in APPROVED:
         raise UnsupportedRecordingVersion

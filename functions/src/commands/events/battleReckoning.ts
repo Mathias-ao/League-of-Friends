@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError, onCall} from 'firebase-functions/v2/https';
@@ -55,9 +56,9 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
     const opened = !match.activeResultDisputeId && ['READY','ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(match.status) &&
       (!!authority || originalReceived || await hasCurrentPublishedRecording(ref,tx));
     const cutoff = state?.cutoffAt instanceof Timestamp ? state.cutoffAt.toMillis() : authority ? reckoningCutoff(match,finalRules) : null;
-    const sealed:SealedTestimony[] = state?.sealed ?? [];
-    const disputedPlayerIds:string[] = state?.disputedPlayerIds ?? [];
-    const reviewResolutions: FirebaseFirestore.DocumentData[] = state?.reviewResolutions ?? [];
+    const sealed:SealedTestimony[] = [...(state?.sealed ?? [])];
+    const disputedPlayerIds:string[] = [...(state?.disputedPlayerIds ?? [])];
+    const reviewResolutions: FirebaseFirestore.DocumentData[] = [...(state?.reviewResolutions ?? [])];
     const projection = () => projectStoredReckoning({
       matchId, roster, viewerPlayerId:actor.playerId, authority, state:{...state,sealed,disputedPlayerIds,reviewResolutions}, opened,
       cutoffMs:cutoff, nowMs:now.toMillis(),
@@ -112,7 +113,7 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
     }
     const revealNow = !state?.revealedAt && view.phase === 'REVEALED';
     if (changed || revealNow || cutoff !== null && !state?.cutoffAt) {
-      tx.set(ceremonyRef,{
+      declare(tx,db,'reckoning',action?actor.playerId:null,state,action?.type??'REVEAL').set(ceremonyRef,{
         matchId, sealed, disputedPlayerIds, reviewResolutions, cutoffAt:cutoff === null ? null : Timestamp.fromMillis(cutoff),
         ...(finalRules ? {eventId:match.eventId,pendingRevealAt:cutoff !== null && view.phase !== 'REVEALED' ? Timestamp.fromMillis(cutoff) : null} : {}),
         revealedAt:state?.revealedAt ?? (revealNow ? now : null),

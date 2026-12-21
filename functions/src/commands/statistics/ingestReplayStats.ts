@@ -1,3 +1,4 @@
+import {importEvidence} from '../../services/evidenceWriter.js';
 import {evidenceStore} from '../../services/evidenceReader.js';
 import { createHash } from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
@@ -127,7 +128,7 @@ export const adminIngestReplayStats = onCall<IngestReplayStatsInput>(callableOpt
     const rawStatsRevision = Number(game.rawStatsRevision ?? 0) + 1;
     const resultRevision = game.canonicalResult ? canonicalRevision(game.canonicalResult) : null;
 
-    transaction.create(rawStatsRef, {
+    const imported = {
       contractVersion: REPLAY_RAW_STATS_CONTRACT_VERSION,
       matchId,
       gameId,
@@ -153,7 +154,9 @@ export const adminIngestReplayStats = onCall<IngestReplayStatsInput>(callableOpt
       supersedesRawStatsId: previousRawStatsId,
       ingestedBy: actor.playerId,
       ingestedAt: now,
-    });
+    };
+    transaction.create(rawStatsRef,imported);
+    importEvidence(transaction,db,rawStatsId,imported);
 
     transaction.update(gameRef, {
       replay: {

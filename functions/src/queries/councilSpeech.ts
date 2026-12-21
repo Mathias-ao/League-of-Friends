@@ -1,3 +1,4 @@
+import {declare} from '../services/evidenceWriter.js';
 import {declarations} from '../services/evidenceReader.js';
 import type {Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
@@ -89,7 +90,7 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
    check(b&&at<c.until&&at<until&&(!grantEnd||at<grantEnd));
    const record:Speech={roster:a.roster,decisionRef:a.decisionRef,id,eventId,end,available:starts.get(c.revision)!,seasonId:e.seasonId,author:owner,recipient:c.recipient,name:c.name,
     battleId:b.id,at,words:seal.words,result:b.result,revision:c.revision,slot,incident:sources.get(c.revision)};
-   tx.create(doc(id),record);
+   declare(tx,db,'council',owner).create(doc(id),record);
    rows.push(record);
   }
  }

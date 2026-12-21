@@ -1,3 +1,4 @@
+import {publishEvidence,restoreEvidence} from './evidenceWriter.js';
 import {evidenceStore,gameClaimKey,gameClaimRef,readEvidence,readImmutable,replayRef} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {isolatedStagingProject} from '../config/stagingProject.js';
@@ -444,8 +445,9 @@ export async function executeNativeReadyPublication(input:{
           correctionCaseId:request.correction!.disputeId,archivedAt:correction.now,canonicalResult:fresh.match.canonicalResult})}}:{}),
       reviewedBy:actor.playerId,reason:request.reason.trim(),publishedAt:now,
     };
-    if(correction)commitNativeCorrection(tx,fresh,request,correction,actor,matchRef,gameRef);
+    if(correction)commitNativeCorrection(db,tx,fresh,request,correction,actor,matchRef,gameRef);
     tx.create(sourceRef,source);
+    publishEvidence(tx,db,source,raw.coverage,processor);
     tx.create(publicationRef,journal);
     tx.update(candidateRef,{state:'PUBLISHED_READY',active:true,
       publishedSourceId:request.sourceHash,publishedAt:now});
@@ -546,14 +548,17 @@ async function rollbackNativePublication(input:{
     if(fresh.game.activeReplayStatisticsId!==request.sourceHash||
        fresh.game.replayStatisticsRevision!==request.expectedStatisticsRevision||
        fresh.publication?.state!=='ACTIVE')throw abort();
+    let priorSource;
     if(publication.previousActiveSourceId){
       const former=(await readEvidence(gameRef,publication.previousActiveSourceId,tx)).snapshot;
       if(!former.exists)throw abort();
+      priorSource=former.data();
       try{
         if(legacySourceFingerprint(former.data(),request.matchId,request.gameId,
           publication.previousActiveSourceId)!==publication.previousSourceFingerprint)throw abort();
       }catch{throw abort();}
     }
+    restoreEvidence(tx,db,request.matchId,request.gameId,rollbackRevision,priorSource);
     tx.update(gameRef,{
       activeReplayStatisticsId:publication.previousActiveSourceId??null,
       replayStatisticsState:publication.previousActiveSourceId?'READY':(publication.previousStatisticsState??'UNAVAILABLE'),

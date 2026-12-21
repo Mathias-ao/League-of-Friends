@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -56,7 +57,7 @@ export const adminResolveUnplayedEventMatch=onCall(callableOptions,async request
       throw new HttpsError('failed-precondition','Confirm no play, including offline. Battles with play or recording commitments require review.');
     const now=Timestamp.now();
     release?.release();
-    if(invitation)tx.update(invitation.ref,{status:'CANCELLED',cancelledAt:now});
+    if(invitation)declare(tx,db,'roundTable',actor.playerId,invitation.data()).update(invitation.ref,{status:'CANCELLED',cancelledAt:now});
     for(const game of battle.games.docs)tx.update(game.ref,{status:'CANCELLED',updatedAt:now});
     tx.update(ref,{status:'CANCELLED',resolutionReason:reason.trim(),resolvedBy:actor.playerId,updatedAt:now});
     writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'EVENT_MATCH_CANCELLED',targetType:'MATCH',targetId:matchId,after:{reason:reason.trim()}});

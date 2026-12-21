@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {operationalMainTerms,operationalWarmupTerms} from "../../services/operationalEventGold.js";
 import {createHash} from 'node:crypto';
@@ -121,7 +122,7 @@ export const createEventWarmupChallenge = onCall<ChallengeInput>(callableOptions
         throw new HttpsError('resource-exhausted','There are too many open Warmup invitations. Withdraw unused invitations and try again.');
       }
     }
-    tx.create(invite,{
+    declare(tx,db,'roundTable',actor.playerId).create(invite,{
       modelVersion:PLAYER_WARMUP_MODEL,status:'PENDING',digest,challengerPlayerId:actor.playerId,guestPlayerId:opponentPlayerId,
       participantIds,participants,acceptedPlayerIds:[actor.playerId],acceptedAtByPlayer:{[actor.playerId]:now},formatIndex,option,
       ...(pairingPolicy?{pairingPolicy}:{}),mode:event!.warmupPolicy.mode,deadlineAt:window.closesAt,createdAt:now,
@@ -146,7 +147,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
     const now = Timestamp.now();
     if (response === 'DECLINE') {
       const status = challenge.challengerPlayerId === actor.playerId ? 'CANCELLED' : 'DECLINED';
-      tx.update(invite,{status,resolvedAt:now,resolvedBy:actor.playerId});
+      declare(tx,db,'roundTable',actor.playerId,challenge).update(invite,{status,resolvedAt:now,resolvedBy:actor.playerId});
       return {challengeId,status,matchId:null};
     }
     const window = openWindow(event,now);
@@ -162,7 +163,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
     const acceptedAtByPlayer = {...challenge.acceptedAtByPlayer,
       [actor.playerId]:challenge.acceptedAtByPlayer?.[actor.playerId]??now};
     if (acceptedPlayerIds.length < ids.length) {
-      tx.update(invite,{acceptedPlayerIds,acceptedAtByPlayer});
+      declare(tx,db,'roundTable',actor.playerId,challenge).update(invite,{acceptedPlayerIds,acceptedAtByPlayer});
       return {challengeId,status:'PENDING',matchId:null};
     }
     const matchId = ref.id+'-W-'+challengeId;
@@ -184,7 +185,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
       const row = other.data();
       if (other.id === challengeId || row.modelVersion !== PLAYER_WARMUP_MODEL || row.mode === 'SPECIAL' ||
         !row.participantIds?.some((id:string) => pairingIds.has(id))) continue;
-      tx.update(other.ref,{status:'WITHDRAWN',resolvedAt:now});
+      declare(tx,db,'roundTable',actor.playerId,other.data()).update(other.ref,{status:'WITHDRAWN',resolvedAt:now});
     }
     for (const reservation of reservations) {
       tx.create(reservation.ref,{challengeId,matchId,createdAt:now});
@@ -196,7 +197,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
         completionGold:economyTerms||event!.eventEconomyBalance?.finalEventRewards&&challenge.mode==='SPECIAL'
           ? 0 : strongerOpponentGold(roster.map(row=>row.player),challenge.participants),economyTerms,
       });
-    tx.update(invite,{acceptedPlayerIds,acceptedAtByPlayer,status:'ACCEPTED',matchId,resolvedAt:now});
+    declare(tx,db,'roundTable',actor.playerId,challenge).update(invite,{acceptedPlayerIds,acceptedAtByPlayer,status:'ACCEPTED',matchId,resolvedAt:now});
     tx.update(ref,{warmupMatchIds:[...(event!.warmupMatchIds??[]),matchId],updatedAt:now});
     return {challengeId,status:'ACCEPTED',matchId};
   });
@@ -231,14 +232,14 @@ export const cancelEventWarmupBattle = onCall<{eventId:string;challengeId:string
     if (!protection.safe) throw new HttpsError('failed-precondition','This Warmup has play, recording or result evidence. Ask the Emperor to review it.');
     const cancellationPlayerIds = [...new Set<string>([...(challenge.cancellationPlayerIds??[]),actor.playerId])];
     if (cancellationPlayerIds.length < challenge.participantIds.length) {
-      tx.update(invite,{cancellationPlayerIds});
+      declare(tx,db,'roundTable',actor.playerId,challenge).update(invite,{cancellationPlayerIds});
       return {status:'CANCELLATION_PENDING'};
     }
     const now = Timestamp.now();
     release?.release();
     for (const game of protection.games.docs) tx.update(game.ref,{status:'CANCELLED',updatedAt:now});
     tx.update(battle.ref,{status:'CANCELLED',resolutionReason:'All participants confirmed cancellation before play.',updatedAt:now});
-    tx.update(invite,{cancellationPlayerIds,status:'CANCELLED',cancelledAt:now});
+    declare(tx,db,'roundTable',actor.playerId,challenge).update(invite,{cancellationPlayerIds,status:'CANCELLED',cancelledAt:now});
     return {status:'CANCELLED'};
   });
 });

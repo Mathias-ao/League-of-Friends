@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -92,7 +93,7 @@ export const respondToGameResult = onCall<RespondToGameResultInput>(callableOpti
     }
 
     const now = Timestamp.now();
-    transaction.create(responseRef, {
+    declare(transaction,db,'result',actor.playerId).create(responseRef, {
       playerId: actor.playerId,
       response,
       reason,
@@ -100,7 +101,7 @@ export const respondToGameResult = onCall<RespondToGameResultInput>(callableOpti
     });
 
     if (response === "DISPUTE") {
-      transaction.update(submissionRef, {
+      declare(transaction,db,'result',actor.playerId,submission).update(submissionRef, {
         status: "DISPUTED",
         disputedBy: actor.playerId,
         disputedAt: now,
@@ -136,7 +137,7 @@ export const respondToGameResult = onCall<RespondToGameResultInput>(callableOpti
       outcome: submission.outcome,
     });
 
-    transaction.update(submissionRef, {
+    declare(transaction,db,'result',actor.playerId,submission).update(submissionRef, {
       status: "CONFIRMED",
       confirmedBy: actor.playerId,
       confirmedAt: now,

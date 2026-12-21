@@ -49,7 +49,7 @@ export async function readBattleProtection(
   const match=snapshot.data()!,reasons:string[]=[];
   const [games,drafts,occurrence,occurrenceHistory,attestations,ledger,gold,warRoom]=await Promise.all([
    query(snapshot.ref.collection('games'),8),query(snapshot.ref.collection('civilizationDrafts'),8),
-   query(snapshot.ref.collection('occurrence'),1),query(snapshot.ref.collection('occurrenceRevisions'),100),
+   query(declarations.occurrence.collection(snapshot.ref),1),query(snapshot.ref.collection('occurrenceRevisions'),100),
    query(declarations.witness.collection(snapshot.ref),100),query(db.collection('leaguePointLedger').where('matchId','==',snapshot.id),100),
    query(db.collection('goldLedger').where('matchId','==',snapshot.id),100),query(db.collection('warRoomPointLedger').where('matchId','==',snapshot.id),100)]);
   if(match.status!=='READY')reasons.push('The Battle is already underway, resolved or under review');

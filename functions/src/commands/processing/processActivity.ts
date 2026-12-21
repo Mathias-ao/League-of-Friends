@@ -1,3 +1,4 @@
+import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import {PLAYER_WARMUP_MODEL} from "../../engines/eventWarmupChallenge.js";
@@ -159,7 +160,7 @@ export async function processActivity(
     }, { merge: false });
 
     if (challengeRef && challengeSnapshot?.exists && challengeSnapshot.data()?.matchId === matchId) {
-      transaction.set(challengeRef, {
+      declare(transaction,db,'challenge',null,challengeSnapshot.data()).set(challengeRef, {
         status: "COMPLETED",
         completedAt: occurredAt,
         winningPlayerIds,

@@ -1,3 +1,4 @@
+import {publishEvidence} from '../../services/evidenceWriter.js';
 import {readImmutable,replayRef} from '../../services/evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from '../../services/recordingVersion.js';
 import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
@@ -70,6 +71,7 @@ interface WorkerPlayer {
 }
 
 interface WorkerResult {
+  processorRevision?: string;
   sourceHash: string;
   sourceFileName: string;
   parserName: string;
@@ -184,10 +186,11 @@ function bucketName(): string {
   return project + ".appspot.com";
 }
 
-async function verifiedSave(path: string, bytes: Buffer, expectedHash: string, contentType: string): Promise<void> {
+async function verifiedSave(path: string, bytes: Buffer, expectedHash: string, contentType: string) {
   const file = getStorage().bucket(bucketName()).file(path);
   try {
     await verifiedReplayArtifactSave(file, bytes, expectedHash, contentType);
+    return file.metadata?.generation ?? null;
   } catch (error) {
     if (error instanceof Error && error.message === "Replay evidence persistence verification failed.") {
       throw new HttpsError("internal", error.message);
@@ -590,12 +593,12 @@ async function processRecording(parameters:{
     await verifiedSave(canonicalPath, bundleBytes, worker.canonicalBundleSha256, "application/zip");
     if (tracing) trace.canonicalSaveAndVerifyMs = Date.now() - canonicalSaveStarted;
     const statisticsSaveStarted = Date.now();
-    await verifiedSave(statisticsPath, statisticsArtifact.bytes, statisticsArtifact.metadata.sha256, "application/gzip");
+    const generation = await verifiedSave(statisticsPath, statisticsArtifact.bytes, statisticsArtifact.metadata.sha256, "application/gzip");
     if (tracing) trace.statisticsSaveAndVerifyMs = Date.now() - statisticsSaveStarted;
 
     const publicationStarted = Date.now();
     const transactionResult = await db.runTransaction(async (transaction) => {
-      await readOwnedRecordingIngress(db,transaction,matchId,gameId,actor,ingress);
+      const {original} = await readOwnedRecordingIngress(db,transaction,matchId,gameId,actor,ingress);
       const [freshGameSnapshot, freshSourceSnapshot] = await Promise.all([
         transaction.get(gameRef),
         transaction.get(sourceRef),
@@ -619,7 +622,7 @@ async function processRecording(parameters:{
       const now = Timestamp.now();
       const metadata=statisticsMetadata(matchId,gameId,matchSnapshot.data(),{...freshGame,replayStatisticsRevision:revision},{sourceHash:localSourceHash,playerMapping,opponentMapping});
       const experience=augmentSeasonShowcase(worker.statistics,projectStatistics(worker.statistics,metadata),metadata);
-      transaction.create(sourceRef, {
+      const source = {
         experience,
         state: "READY",
         matchId,
@@ -658,7 +661,11 @@ async function processRecording(parameters:{
         uploadedBy: actor.playerId,
         uploadedAt: now,
         replayStatisticsRevision: revision,
-      });
+      };
+      transaction.create(sourceRef,source);
+      publishEvidence(transaction,db,{...source,originalRecording:original,
+        processorRevision:worker.processorRevision,statistics:{...source.statistics,generation}},
+        worker.statistics.coverage,process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
 
       transaction.update(ingress.ref,{state:"READY",finishedAt:now});
       transaction.update(gameRef, {
