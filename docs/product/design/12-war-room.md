@@ -134,6 +134,8 @@ The Upset uses applicable Rivalry and established stronger opposition through th
 
 Victory or defeat is recorded; no automatic Relationship units or dedicated new honour. Meaningful genuine conduct can independently qualify. An underdog can establish Rivalry without having previously won.
 
+**Revenge offer (owner decision, 21 December 2026):** after a close loss to a rival, the War Room offers that player The Upset against the rival where its eligibility holds, announced through the significant-event window. It is an offer only, with the usual eligibility and Gold, and declining costs nothing. Its triggers are in [11 §8](11-chronicle.md).
+
 ### 6.2 Hostility — Grudge Match and Feud
 
 A Grudge Match (named Grievance before 21 December 2026; renamed by the owner so it is not confused with a Council grievance) is a directed personal challenge arising from current independently qualified Enmity or higher, including legitimate exceptional Treachery, High Treason or Internecine Strife. It does not require the counterpart to hold Hostility. A Feud requires both current directions at least III and independent stage-III reciprocal history. An exceptional unilateral stage jump never supplies missing reciprocal conduct.
@@ -353,7 +355,7 @@ The Record of Deeds is the factual personal record of authorized War Room activi
 
 The Chronicle remains the independently approved selective literary history. Connect opportunities to relevant authorized actual history. Prioritize exceptional transitions, remarkable underdog victories, great Feuds/Trials, genuine reconciliation, Blood Sworn accomplishments, trophy succession and legendary finals. Do not publish every administrative action or imply feelings/motives from labels. Keep Battle versus Game terminology accurate. Preserve historical date of deed and actual later qualification/recognition date.
 
-One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Use the same maximum of three invitations per respondent across the occasion, including dedicated Judgment of Supremacy and strict exceptional priority. A legendary final contest may have an optional concluding reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
+One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Chronicle questions follow the classes of [11 §10.1](11-chronicle.md) across the occasion: Judgment of Supremacy (Q09) is binding, and a legendary final contest offers both players The Last Word (Q10), a short reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
 
 FFA elimination testimony is exclusively the existing FFA ceremony. Use Formal Contests, Grudge Matches, Feuds, Shared Endeavours, Trials of Honour, The Last Contest, Battle to the Death and Record of Deeds for this chamber.
 

@@ -302,11 +302,11 @@ Only explicit exceptional response satisfies endorsement. Do not disclose medal 
 
 ### 13.3 Invitation limits
 
-Preserve respondent-by-complete-Event allowance across Warmups, Mercenary Battles, Main Event and Reckoning: normally zero or one invitation; two for independently compelling circumstances; three only for extraordinary circumstances; absolute maximum three. No cooldown.
+Medal questions are the witness class of [11 §10.1](11-chronicle.md) (owner decision, 21 December 2026): each witness is asked at most once per complete Event, across Warmups, Mercenary Battles, Main Event and Reckoning. If a player could witness two medals, the stronger candidate is asked first, and the other medal looks for its other witnesses. A medal waits for its other witnesses rather than polling again after an unfavourable answer.
 
 Retain strict exceptional-judgment priority, including Treachery/High Treason. Assess known Main Event merit candidates before exhausting invitations on discretionary reflections. Select witnesses consistently; do not replace unfavorable responses with additional polling until medal qualifies. Reuse an existing response only when its explicit meaning and binding actually satisfy the independent contract. No duplicate question for the same deed.
 
-If insufficient invitations remain, retain deed and unadjudicated candidate without relaxing endorsements. Late evidence, correction or decline cannot mint fresh slots.
+If too few witnesses remain, retain the deed and the unadjudicated candidate without relaxing endorsements. Late evidence, correction or decline cannot issue a second question to the same witness for the same deed.
 
 ## 14. Entitlement and overlap protection
 

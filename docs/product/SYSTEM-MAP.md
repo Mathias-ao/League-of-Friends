@@ -113,7 +113,7 @@ The features the [conformance check](../STATUS.md) found missing are new layer-3
 | F7 | Fast Castle and Wonder Trophies changing hands within a Season; Master of the Three Schools | F3, E4; trophy holding needs F12 | None |
 | F8 | Missing deeds, dormancy and stage V transitions, with the player-driven drama weights | Step 5, E5 | **Decision:** drama weights; Council V2 numbers |
 | F9 | War Room: The Upset, Grudge Match (formerly Grievance), Feud, Trial of Supremacy, Brothers in Arms, Against the Odds (Gold handicaps for either side, Power Rating gap blocker with Emperor override, announcement and sign-up through F14; its rating effect waits for a validated method in [06](design/06-power-rating.md)), both Trophy Races, The Last Contest, Battle to the Death, legendary recognition and the Slayer persona | F8, E4, F7, F14 | **Decision:** handicap prices and the rating gap |
-| F10 | Chronicle narration of challenges, Mercenary service and eliminations; confirm Record of Deeds | F9 for challenge narration | **Decision:** #400 in V1 |
+| F10 | Chronicle narration of challenges, Mercenary service and eliminations; confirm Record of Deeds; the narrator of [11 §6](design/11-chronicle.md) and [11a §1.3](design/11a-chronicle-creative.md) (fact sheet, silent truth guard, written once and checked), with the Q01–Q10 catalogue and the significant-assist detector, proven with the development-pass sample entries as tests | F9 for challenge narration | **Decision:** #400 in V1 |
 | F11 | Final portrait, medal and ceremonial artwork | F1 identities | Artwork |
 | F12 | Season end and transition | Step 5 | **Decision:** Season transition policy |
 
