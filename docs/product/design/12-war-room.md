@@ -108,7 +108,7 @@ The table gives the approved initial whole-Gold fees and supported challenge for
 |---|---|---|---|
 | The Upset | Issuer Rivalry III+; established stronger counterpart | 1v1 | 50 issuer; opponent free |
 | Formal Duel | Issuer Rivalry III+ | 1v1 | 60 issuer; opponent free |
-| Grievance | Issuer directed Hostility III+ | 1v1 | 60 issuer; opponent free |
+| Grudge Match | Issuer directed Hostility III+ | 1v1 | 60 issuer; opponent free |
 | Feud | Both current Hostility III+ and independent mutual Feud gate | Best-of-three 1v1 | 100 issuer; opponent free |
 | Trial of Supremacy | Reciprocal Nemesis IV or higher, independently qualified | Best-of-three 1v1 | 100 each |
 | Brothers in Arms | Qualifying companions at Fealty III+ | 2v2, 3v3 or 4v4 | 100 each qualifying companion; free supporting participants |
@@ -134,11 +134,11 @@ The Upset uses applicable Rivalry and established stronger opposition through th
 
 Victory or defeat is recorded; no automatic Relationship units or dedicated new honour. Meaningful genuine conduct can independently qualify. An underdog can establish Rivalry without having previously won.
 
-### 6.2 Hostility — Grievance and Feud
+### 6.2 Hostility — Grudge Match and Feud
 
-A Grievance is a directed personal challenge arising from current independently qualified Enmity or higher, including legitimate exceptional Treachery, High Treason or Internecine Strife. It does not require the counterpart to hold Hostility. A Feud requires both current directions at least III and independent stage-III reciprocal history. An exceptional unilateral stage jump never supplies missing reciprocal conduct.
+A Grudge Match (named Grievance before 21 December 2026; renamed by the owner so it is not confused with a Council grievance) is a directed personal challenge arising from current independently qualified Enmity or higher, including legitimate exceptional Treachery, High Treason or Internecine Strife. It does not require the counterpart to hold Hostility. A Feud requires both current directions at least III and independent stage-III reciprocal history. An exceptional unilateral stage jump never supplies missing reciprocal conduct.
 
-Grievance is single 1v1. Feud is best-of-three 1v1 with a durable head-to-head victory record and one challenge identity and fee settlement.
+A Grudge Match is single 1v1. Feud is best-of-three 1v1 with a durable head-to-head victory record and one challenge identity and fee settlement.
 
 Remember Feud in the Chronicle. A Feud gives no additional medal or automatic Hostility bonus. Independent ordinary gameplay effects still qualify under their own rules.
 
@@ -355,7 +355,7 @@ The Chronicle remains the independently approved selective literary history. Con
 
 One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Use the same maximum of three invitations per respondent across the occasion, including dedicated Judgment of Supremacy and strict exceptional priority. A legendary final contest may have an optional concluding reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
 
-FFA elimination testimony is exclusively the existing FFA ceremony. Use Formal Contests, Grievances, Feuds, Shared Endeavours, Trials of Honour, The Last Contest, Battle to the Death and Record of Deeds for this chamber.
+FFA elimination testimony is exclusively the existing FFA ceremony. Use Formal Contests, Grudge Matches, Feuds, Shared Endeavours, Trials of Honour, The Last Contest, Battle to the Death and Record of Deeds for this chamber.
 
 ## 15. War Room visual identity and complete player experience
 
@@ -449,7 +449,7 @@ Reuse accepted components and shared authorities. No new broad replay simulator,
 - WAR-A01: No War Room opening before Event II; Emperor authorization, readiness and permanent access; absentee and newcomer experiences work without fabricated maturity.
 - WAR-A02: Before opening the Players tab and earned identity/Distinctions remain usable; after opening it morphs into the red imperial hall with central Emperor, two Retainer portrait columns per wing, actual current trophy holders and a reserved quiet/rare central ceremonial area below them. Profile access, including Personality and Reputation summaries, remains intact; no Relationship placeholders appear before opening. Demonstrate §15's relationship colours, seals, optional all-authorized network with emphasis, full profile/Relationship slides, separate Gold-aware Challenge window and history, individual gauntlets, left Challenge Board and right Forged Relationships register. Verify third-party projection limits and no fifth-tier teaser across every surface.
 - WAR-A03: Each challenge has the correct current directional or reciprocal qualification, payer and fee. No hidden eligibility leakage, no new generic War Room Points, wagers, ordinary Event Gold or Season Points.
-- WAR-A04: A weaker established rival can issue an Upset without winning previously; unilateral Grievance cannot be mislabeled mutual Feud. A legitimate reciprocal Feud has a factual personal record.
+- WAR-A04: A weaker established rival can issue an Upset without winning previously; unilateral Grudge Match cannot be mislabeled mutual Feud. A legitimate reciprocal Feud has a factual personal record.
 - WAR-A05: Two to four qualified companions can fight together; other Retainers can develop genuine independent history, including H3 reconciliation. No automatic Bond merely for alliance, acceptance, victory or payment.
 - WAR-A06: Reciprocal Nemeses pay 100 each for Trial; decisive, close and inconclusive outcomes remain distinct; no legendary stage from scoreline alone. Both qualified reflections are independent and voluntary.
 - WAR-A07: Genuine challenging 2v3 with verified agreed handicap where applicable can establish Blood Sworn and its recognition; ordinary equal-team Battles or weak/invalid opposition cannot substitute.
