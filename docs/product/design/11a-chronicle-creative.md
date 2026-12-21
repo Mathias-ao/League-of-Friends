@@ -253,6 +253,6 @@ At the coherent player-facing milestone, Organiser/Design Curator assess observe
 
 ## 8. Boundaries and maintenance
 
-The functional [Chronicle specification](11-chronicle.md) remains unchanged. This companion does not reopen any mechanics, catalogue, question qualification, source requirements, publication, progression, permissions or War Room eligibility. No runtime AI storytelling, complete artwork commission, software implementation, data alteration, runtime activation or deployment. Use the existing [Design Library navigation](../README.md) and shared feature authorities, not a parallel design system.
+The functional [Chronicle specification](11-chronicle.md) remains unchanged. This companion does not reopen any mechanics, catalogue, question qualification, source requirements, publication, progression, permissions or War Room eligibility. No generation when a page loads (§1.3), complete artwork commission, software implementation, data alteration, runtime activation or deployment. Use the existing [Design Library navigation](../README.md) and shared feature authorities, not a parallel design system.
 
 Maintain this as the creative authority for Chronicle; coordinate shared artwork decisions through the Design Curator and Organiser. Any future production assignment must explicitly bound the assets or experience being delivered and use the existing acceptance workflow.

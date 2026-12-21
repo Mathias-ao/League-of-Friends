@@ -22,7 +22,7 @@ Every eligible Battle may become history. Not every Battle deserves a story, and
 
 The Chronicle is an illuminated personal manuscript, not a dashboard, activity feed, post-match questionnaire, score or competitive ranking. It should evoke a thoughtful imperial chronicler: accessible medieval character, restrained third-person narration, precise attribution, warmth and occasional dry humour about circumstances rather than ridicule of players. Avoid generic fantasy filler, invented emotions, moral verdicts and perpetual heroic exaggeration.
 
-V1 uses deterministic reusable literary structures, not runtime LLM generation, bespoke writing for each Battle or a manually maintained narrative catalogue for each Event.
+V1 uses deterministic reusable literary structures for ordinary entries. Larger entries are written once by a language model from the fact sheet, checked and stored ([11a §1.3](11a-chronicle-creative.md)); nothing is generated when a page loads. There is no bespoke writing for each Battle or a manually maintained narrative catalogue for each Event.
 
 ---
 
@@ -32,12 +32,13 @@ V1 uses deterministic reusable literary structures, not runtime LLM generation, 
 |---|---|---|
 | Statistics | Qualified observations, coverage, comparisons | Historical presentation; no new measurements from opinions |
 | Personality | Qualified measured tendencies (visible summaries) and earned traditions | Separate self-declared First Inscription, not measured progression |
-| Reputation | Independently qualified career deeds and authorized standing | Attributed contextual testimony about deeds; no direct renown units |
+| Reputation | Independently qualified career deeds and authorized standing | Attributed context; Q02 “particularly important” raises a recorded CH1 one grade ([09 §11.5](09-reputation.md#115-player-driven-drama)); no units of its own |
 | Relationships | Directed deeds, prior encounters, authorized official states | Structured source-linked interpretations and exceptional victim judgments under existing evaluator rules |
 | Commendations, Distinctions and honours | Qualified entitlements, milestones, records and dated succession | Optional independent merit corroboration, not an entitlement |
 | Event / Round Table / Mercenary | Canonical identity, actual participation, choices, agreed service and outcomes | Coherent historical account; no new scoring, consent or Gold authority |
+| Council | Sealed honours, grievances and replies ([15](15-council-chronicle-living-history-integration.md)) | Attributed entries in both private books; never asks again what a declaration already said |
 | Reckoning | Accepted FFA elimination attribution and result revisions | Personal meaning distinct from official attribution; no duplicate adjudication |
-| War Room | Authorized revelation and existing eligibility contracts | Qualified historical incident context for separately approved challenges |
+| War Room | Authorized revelation and existing eligibility contracts | Q11, Q12, Q09 and Q10 around its contests ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)); the revenge offer; historical context |
 | Hero News / Imperial Verdict | Event theme and official conclusions respectively | Complementary personal history; no competing official result |
 
 ### Superseded designs
@@ -84,7 +85,7 @@ Example: “Upon admission to the Empire, Aldric professed a preference for pros
 
 The original inscription is retained historically. Do not repeatedly solicit changed answers or rewrite the declaration when measured tendencies evolve. Genuine data-error corrections follow appropriate authority; no ordinary re-roll.
 
-Measured Personality and earned identity continue to develop independently under 08. The inscription gives no progression, rating, Reputation, Relationship, tradition, honour, Gold, Season Points or War Room eligibility. No measured-slider disclosure before authorized revelation. Later, with sufficiently mature qualified evidence and authorized access, the Personal Leaf may contrast declared preferences with actual tendencies, or note their consistency. No automatic moral inference or judgment of inconsistency.
+Measured Personality and earned identity continue to develop independently under 08. The inscription gives no progression, rating, Reputation, Relationship, tradition, honour, Gold, Season Points or War Room eligibility. Later, with sufficiently mature qualified evidence, the Personal Leaf may contrast declared preferences with actual tendencies, or note their consistency. No automatic moral inference or judgment of inconsistency.
 
 ---
 
@@ -246,13 +247,13 @@ The Chronicle still narrates only what was genuinely played or declared, with th
 
 ## 8. Player reflection catalogue
 
-**Owner decision (21 December 2026, Chronicle development pass):** ten questions in three classes. The drama weights decision of the same day adds Q11 and Q12, the stage gates of [10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026), and lets answers move a recorded episode one grade ([10 §9.4](10-relationships.md#94-player-driven-drama)). Each trigger is a measurable significance bar. Rarity comes from the triggers, not from a cap per Event (§10.1). One shared structured invitation service; High Treason specializes the Treachery judgment rather than duplicating it. First Inscription is separate from historical reflections.
+**Owner decision (21 December 2026, Chronicle development pass):** twelve questions in three classes. Q11 and Q12 came with the drama weights decision of the same day as the stage gates of [10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026). That decision also lets answers move a recorded episode one grade ([10 §9.4](10-relationships.md#94-player-driven-drama)). Each trigger is a measurable significance bar. Rarity comes from the triggers, not from a cap per Event (§10.1). One shared structured invitation service; High Treason specializes the Treachery judgment rather than duplicating it. First Inscription is separate from historical reflections.
 
 All questions require actual current source-linked context, correct respondent and relevant incident. A trigger is a fact the recording, an official result or the Council has already established, and it uses only facts the respondent may already see (§13). Use natural non-leading copy; describe what is established and invite the author's perspective. Include uncertain, defer and decline options; compatible choices where approved. Preserve the existing source-supported automatic interpretation independently of response. M, D and effective alliance are as in [14a](14a-opening-mastery.md) and [14b](14b-attainment-requirements.md).
 
 | ID / literary title | Class | Respondent | Trigger and significance bar | Answers and effect |
 |---|---|---|---|---|
-| Q01 — The Measure of an Opponent | Reflection | The defeated player | Third consecutive 1v1 Battle defeat against the same opponent. Once per unbroken streak; team defeats do not count | Greater command / greater skill, but I may yet surpass them / equals / uncertain. “Greater command” opens the protected Rivalry III regression gate (§9.1). “May yet surpass” acknowledges the skill and declares a rivalry: it counts as Rivalry under R2 and opens a revenge offer (below), without opening the gate. The others are history only |
+| Q01 — The Measure of an Opponent | Reflection | The defeated player | Third consecutive 1v1 Battle defeat against the same opponent. Once per unbroken streak; team defeats do not count | Greater command / greater skill, but I may yet surpass them / equals / uncertain. “Greater command” opens the protected Rivalry III regression gate (§9.1). It also lowers the opponent's recorded R2 one grade. “May yet surpass” acknowledges the skill and declares a rivalry: it raises the opponent's recorded R2 one grade, counts as the respondent's own Rivalry under R2 and opens a revenge offer (below), without opening the gate. The others are history only |
 | Q02 — A Deed of Fellowship | Reflection | The player helped | A significant assist (below) while the player was under attack, or help from someone the player opposed in 3 or more earlier Battles. Mercenary service never triggers it: that help is paid, and its payment and one Chivalry unit ([09](09-reputation.md)) are all it earns | Particularly important / welcome and unexpected / ordinary / uncertain. “Particularly important” raises the helper's recorded assist (B1) and protection (CH1) one grade; “ordinary” lowers the assist one grade. No Bond units of its own |
 | Q03 — The Nature of the Contest | Reflection | The player on the receiving end | An opponent aimed 60% or more of their raid episodes at this player when others were available (N11), or distinctive hostility after earlier fellowship (N16). Not asked if the player sealed a Council grievance about the same incident | Worthy contest / personal antagonism / both / ordinary / uncertain. Worthy contest raises the opponent's recorded R2 one grade, plus the respondent's Rivalry 0.5. Personal antagonism raises the recorded H1 one grade, plus Hostility 0.5 under H2, not added to a grievance's +1 for the same incident. “Ordinary” lowers the episode one grade |
 | Q04 — The Broken Alliance | Binding | The victim | Every strict Treachery prerequisite of §11.2 apart from the judgment. A sealed grievance about the incident is acknowledged in the wording | Fair game / betrayal / withhold judgment. Betrayal: the stage table of §11.3. Fair game: no exceptional effect. Unanswered: pending, no effect |
@@ -286,7 +287,7 @@ Merit wording must not suggest a medal will be granted or require endorsement of
 |---|---|---|
 | Relationships | One-grade moves on recorded episodes (Q01–Q03, Q08), Q01 gate, Q03 Rivalry or Hostility, Q04/Q07 stage table, Q08 crossings and weakening, Q09 acknowledgment, Q11 and Q12 stage gates | Bond from gratitude alone; reverse Hostility; reciprocity without the respondent's own conduct |
 | Reputation | Context for an already qualified deed; Q02 “particularly important” raises CH1 one grade ([09 §11.5](09-reputation.md#115-player-driven-drama)) | Units from an answer alone; Cruelty from any answer |
-| Recognition | Q05/Q06 endorsements toward warfare medals; Q04 for Turn on Ally at Elite | Any award from testimony without the deed |
+| Recognition | Q05/Q06 endorsements toward warfare medals; Q04 or Q07 for Turn on Ally at Elite | Any award from testimony without the deed |
 | War Room | Stages that answers helped set, which open Grudge Match, Feud and Trial of Supremacy; the revenge offer | Eligibility from an answer that is still pending |
 | Personality, Season Points, Gold, Power Rating | Nothing | Everything |
 
@@ -298,9 +299,9 @@ Merit wording must not suggest a medal will be granted or require endorsement of
 
 Preserve the independent directed tracks, source-supported default progression, overlap rules, reciprocity, regression, caps and single historical evaluator of 10.
 
-- Q01: one independently qualified explicit skill-superiority acknowledgment is sufficient for the applicable pair gate protecting stage III Rivalry; no reciprocal answer required. Opening the gate is not weakening, and later rating changes do not relock it. Actual regression requires separately qualifying weakening.
-- Q02: corroborates an independently qualified assistance interpretation only, moving its grade one step ([10 §9.4](10-relationships.md#94-player-driven-drama)). No standalone gratitude units, reverse Bond, reverse Hostility weakening or automatic reciprocity. Ordinary appraisal cannot erase the helper's established deed.
-- Q03 worthy contest: qualify/clarify author's Rivalry on independently supported own competitive conduct, within R2 grades/overlap. Experienced antagonism: H2 total 0.5 author→counterpart Hostility when distinctive source context is independently supported; not additive to stronger same-incident effect in that direction. Both may qualify independently; neither cancels the other track.
+- Q01: one independently qualified explicit skill-superiority acknowledgment is sufficient for the applicable pair gate protecting stage III Rivalry; no reciprocal answer required. Opening the gate is not weakening of the respondent's Rivalry, and later rating changes do not relock it. Actual regression requires separately qualifying weakening.
+- Q02: corroborates an independently qualified assistance interpretation only, moving its grade one step ([10 §9.4](10-relationships.md#94-player-driven-drama)). No standalone gratitude units, reverse Bond, reverse Hostility weakening or automatic reciprocity. An “ordinary” answer lowers the helper's recorded deed one grade but never erases it.
+- Q03 worthy contest: raises the opponent's recorded R2 one grade and gives the author Rivalry 0.5. Personal antagonism: raises the recorded H1 one grade and gives the author Hostility 0.5 (H2), not additive to a stronger same-incident effect in that direction. Ordinary: lowers the episode one grade. Both may qualify independently; neither cancels the other track.
 - Chronicle-based ordinary reciprocity requires explicit relevant Relationship meaning plus independently qualifying own conduct by the respondent in the SAME linked Battle. Testimony, victim status, received aid and attributed elimination alone do not supply reciprocity.
 - Serious independently qualifying antagonism may weaken the actor's established Bond under B4; being betrayed does not automatically weaken the victim's Bond. Directed help may independently reconcile the helper's Hostility under H3; receiving help does not.
 - Q04/Q07: only the binding actual victim judgment combined with full strict proof activates the exceptional effect in §11. Fair game has no exceptional effect; independently qualified ordinary competition remains possible.
@@ -308,7 +309,7 @@ Preserve the independent directed tracks, source-supported default progression, 
 
 ### 9.2 Reputation and Personality
 
-Gallantry may share evidence of formidable opposition or determined resistance; Cruelty may share independently qualified pressure context; Chivalry may share protective intervention or completed service. Reflections enrich the historical interpretation of these actual deeds, not direct renown units or proof of a moral intention. Maintain the independent permanent career tracks and admission rules of [09 — Reputation](09-reputation.md). The First Inscription is the only declared-identity input; ordinary reflections do not change measured Personality.
+Gallantry may share evidence of formidable opposition or determined resistance; Cruelty may share independently qualified pressure context; Chivalry may share protective intervention or completed service. Reflections enrich the historical interpretation of these actual deeds and give no units of their own; only Q02 “particularly important” moves a recorded CH1 one grade ([09 §11.5](09-reputation.md#115-player-driven-drama)). They are never proof of a moral intention. Maintain the independent permanent career tracks and admission rules of [09 — Reputation](09-reputation.md). The First Inscription is the only declared-identity input; ordinary reflections do not change measured Personality.
 
 <a id="93-achievements-awards-and-honours"></a>
 
@@ -431,7 +432,7 @@ First opening treats already existing history as old ink; later unseen stable en
 
 ## 13. The veil, publication and security
 
-Authorization filters precede selection, significance, variants, epigraph, motifs, dispatches and API/cache projection. Two histories with identical authorized visible facts but different concealed progression must produce identical pre-revelation observable output (including question selection, length, prominence, bookmark order and notification behavior). Internal scores, shadows, hidden stages/peaks, eligibility and threshold proximity must not leak indirectly.
+Authorization filters precede selection, significance, variants, epigraph, motifs, dispatches and API/cache projection. Two histories with identical authorized visible facts but different concealed progression must produce identical pre-revelation observable output (including question selection, length, prominence, bookmark order and notification behavior), apart from the Q11 and Q12 exception below. Internal scores, shadows, hidden stages/peaks, eligibility and threshold proximity must not leak indirectly.
 
 Retain separate applicable authorization for earned identity/Distinctions, Personality and Reputation summaries, and Relationship revelation. Personality and Reputation profile summaries are visible to every authenticated Retainer before and after the Grand Opening; their detailed evidence stays protected. Full directional Relationships are restricted to the concerned pair. Chronicle books stay owner-private, with narrower protection for secret legendary Hostility and testimony.
 
@@ -466,6 +467,7 @@ Reuse existing source authority, the approved single historical evaluator and Ch
 | Relationships | Existing evaluator for interpretation, capacity, reciprocity, exceptional transitions and correction; revised invitation policy |
 | Personality | Separate declaration and measured state; authorized mature comparison |
 | Honours | Independent entitlement and mandatory source-bound witnesses for the eight Main Event warfare medals. Other qualified merit reflection stays optional. |
+| Council | Sealed declarations with the recorded incident that opened each ([15 §4.3](15-council-chronicle-living-history-integration.md)) |
 | Revelation / War Room | Existing authorized projection and validated historical context, no invented eligibility |
 | Chronicle | Stable owner/pair/Battle identity, versioned factual claims, source-bound reflection, deterministic composition, owner-scoped seen state |
 
@@ -479,7 +481,7 @@ Source correction, withdrawal, mapping or chronology changes must rebuild affect
 
 ### 15.1 Final product policy versus calibration
 
-The owner approves the narrative concept, questionnaire structure and separate declaration, ten question types in three classes with measured triggers (21 December 2026), deterministic narrow qualification, two-Event pair rest for reflections, optional merit corroboration, strict High Treason specialization, manuscript structure, source truth, publication and cross-system boundaries. These are not open alternatives.
+The owner approves the narrative concept, questionnaire structure and separate declaration, twelve question types in three classes with measured triggers (21 December 2026), deterministic narrow qualification, two-Event pair rest for reflections, optional merit corroboration, strict High Treason specialization, manuscript structure, source truth, publication and cross-system boundaries. These are not open alternatives.
 
 Outstanding calibration/implementation: exact rare merit thresholds and qualified positive/nearest-negative methods; broader effective alliance, vulnerability, alternative target and defensive/assistance proof; exact selector/source-binding and Event settlement integration under §10; current source/read-model readiness, genuine replay validation, narrative wording/variant balance, motifs/epigraphs, accessible onboarding/reading UX, and authorized cross-player revelation scope under the other approved designs. No invented measurements or new scoring values. Owner E2E testing evaluates experiential fit; do not tune toward an arbitrary question frequency quota or change independent Relationship/Reputation/award thresholds merely to create stories.
 
@@ -490,7 +492,7 @@ Outstanding calibration/implementation: exact rare merit thresholds and qualifie
 - CHR-A03: genuine prior independent family/direction supports repetition or reversal; correction and chronology changes rebuild only affected context. Missing evidence is not zero. Never project current state into earlier facts.
 - CHR-A04: truthful request/inference/confirmed outcome wording; no invented damage, rescue, tribute delivery, intent, alliance or king kill.
 - CHR-A05: a lower-rated frequent loser can have meaningful resistance and assistance stories. Ordinary entries remain concise and distinct important incidents remain visible; deterministic variants/fallback and stable IDs. Review genuine 20- and 50-Battle histories for repetition, coherent chronology, understandable prose and meaningful contrasts.
-- CHR-A06: Event theme/title and shared Battle context work without runtime AI or manually maintained per-Event templates. Hero News, Reckoning and Imperial Verdict remain distinct.
+- CHR-A06: Event theme/title and shared Battle context work without generation at page load or manually maintained per-Event templates. Hero News, Reckoning and Imperial Verdict remain distinct.
 
 ### 15.3 Invitation, judgment and integration acceptance
 
@@ -498,15 +500,16 @@ Outstanding calibration/implementation: exact rare merit thresholds and qualifie
 - CHR-Q02: identical qualifying circumstances produce deterministic candidates without random suppression; routine 1v1/team/FFA defence and Mercenary service do not trigger. Across Warmups, Mercenary and Main Event, at most one reflection per player, one witness question per witness, and unlimited binding questions; the same reflection about the same pair rests two Events.
 - CHR-Q03: binding cases outrank witness and reflection candidates, including when a Main Event follows Warmups. Every distinct strict incident is asked. Reflections wait until results settle. Late evidence, correction, duplicate retries and decline cannot issue a replacement question for the same incident.
 - CHR-Q04: actual respondent, canonical incident and revision fences; explicit review then binding confirmation, compatible choices, mutual exclusion for contradictory verdicts, uncertainty/defer/decline/silence no penalty. Stale source, account/Season change, concurrent submission and authorized correction tested.
-- CHR-Q05: Q01 opens gate without weakness; Q02 no reverse Bond or automatic reconciliation; Q03 H2 is non-additive, only qualified own conduct + relevant meaning supplies reciprocity, both interpretations independent. Disagreement and silence preserve ordinary facts/progression.
+- CHR-Q05: Q01–Q03 and Q08 move a recorded episode one grade within 0.5–3 and create none; Q01 opens gate without weakness; Q02 no reverse Bond or automatic reconciliation; Q03 H2 is non-additive, only qualified own conduct + relevant meaning supplies reciprocity, both interpretations independent. Disagreement and silence preserve ordinary facts/progression.
 - CHR-Q06: Verify objective deed and exceptional merit, eligible witnesses, supported-format endorsements, required beneficiary acknowledgment and one correction-aware entitlement. Cover refusal, pending evidence, insufficient or duplicate endorsements and the nearest ordinary negative. Other recognition remains independently qualified.
 - CHR-Q07: Reckoning facts not solicited twice. Completed chosen contest/service and accepted elimination used without inventing gold, rewards or reverse effects.
 - CHR-Q08: full strict objective prerequisites and actual victim binding judgment; fair-game/no-response/ordinary rupture/ordinary emperor defeat/missing alignment or attribution produce no exception. High Treason requires historical Emperor victim and one effect per incident; no administrative override.
+- CHR-Q10: Q11 is asked only when units and reciprocity for III are held; “not yet” keeps the units and asks again after the next qualifying incident. Q12 follows a completed stage IV contest or a significant recorded event, and every answer pair gives the result in [10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026). Before the Grand Opening both are private and name no stage, unit or counterpart answer.
 - CHR-Q09: strict unilateral III/IV/V transitions and capacity, no mutual Feud or automatic reverse effects; later qualified reconciliation preserves valid incident/peak; invalid source correction retracts them. Late qualified judgment at original incident position, true audit date retained.
 
 ### 15.4 Privacy and presentation acceptance
 
-- CHR-V01: metamorphic test, same authorized visible facts with different hidden states yield identical pre-revelation content, selection, length, ornaments, questions, bookmark order, notifications and cache/API-visible fields.
+- CHR-V01: metamorphic test, same authorized visible facts with different hidden states yield identical pre-revelation content, selection, length, ornaments, questions, bookmark order, notifications and cache/API-visible fields. Q11 and Q12 are the only exception, and only the player asked sees them (§13).
 - CHR-V02: owner-only book paths, appropriate public/consent/revelation authorization, resolved attribution and exact not-qualified label, raw notes/pending sibling isolation, no private reviewer/audit leak or hidden current/peak state.
 - CHR-V03: authorized revelation adds applicable current epigraph/historical annotations without falsely rewriting past facts; no hidden stage hint, correction celebration or retroactive claim of testimony.
 - CHR-U01: directory/bookmark stability, self-leaf collection with actual entitlement semantics and up to three explicit showcased records; unwritten/partial history honest; no auto-award or auto-promote.
@@ -519,7 +522,7 @@ Evidence acceptance requires genuine admitted recordings and actual Event intera
 
 ## 16. Deferred features and implementation clarifications
 
-Defer runtime AI story generation, bespoke per-Event manual Chronicle writing, replay-engine simulation, unsupported effect/receipt claims, extra routine question families, expanded award catalogue, new High Treason penalties/rewards, new War Room eligibility mechanics and SOC-089 public correction history. Keep any future extension separately authorized.
+Defer story generation at page load, bespoke per-Event manual Chronicle writing, replay-engine simulation, unsupported effect/receipt claims, extra routine question families, expanded award catalogue, new High Treason penalties/rewards, new War Room eligibility mechanics and SOC-089 public correction history. Keep any future extension separately authorized.
 
 Implementation planning may stage work around reliable book/canonical context, shared deterministic narratives, source-linked reflections, exceptional integration and authorized revelation, reusing existing components. This is a dependency suggestion, not a prescribed release sequence. No parallel scoring engine, separate question database, new manual approval system, deployment or implementation assignment is authorized.
 
@@ -539,7 +542,7 @@ Implementation planning may stage work around reliable book/canonical context, s
 
 ## 17a. Council V2 trial (17 December 2026)
 
-Named allegations and replies are attributed in both private Event books. Preserve personal words on correction. Never ask again for the same expressed grievance. Reserve questions for independently supported later changes. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.
+Named grievances and replies are attributed in both private Event books, and the words survive a correction. Current rules are in [15](15-council-chronicle-living-history-integration.md) and §8; the [trial record](../../council-v2.md) is history.
 
 ## 18. Final approved concept
 

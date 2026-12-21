@@ -9,8 +9,8 @@
 
 1. **Recording.** It proves what a player commanded: placements, queues, research, stances, tributes. A command counts as done when the game carries on past the time the engine needs to carry it out and nothing cancels it. This is the same convention already used for ages (projected arrival).
 2. **Proof by later use.** A building counts as finished once the recording shows the player using it: training from it, researching in it or garrisoning into it. You cannot do any of these in an unfinished building.
-3. **Council.** It confirms what only a person can know, such as an ally confirming their King was sheltered. It is available only where a Council exists: official Main Events.
-4. **Chronicle.** It settles serious allegations, such as Treachery.
+3. **Council.** It confirms what only a person can know, such as an ally confirming their King was sheltered. Two families use it: Turn on Ally (a grievance) and House an Allied King (a Faithful Companion). It is available only where a Council exists: official Main Events. A declaration completes a rank on top of the recorded deed, never instead of it ([15](15-council-chronicle-living-history-integration.md)).
+4. **Chronicle.** It settles serious allegations, such as Treachery. A rank that needs it appears at the Grand Opening at the earliest ([11 §13](11-chronicle.md#13-the-veil-publication-and-security)).
 
 **Names never claim more than the evidence.** “Placements” stays placements and “ordered” stays ordered. A claim of an outcome, such as income earned or a kill, needs one of the proofs above, or it is left out.
 
@@ -90,7 +90,7 @@ An effective alliance means both players set Ally towards each other and keep it
 | --- | --- | --- | --- | --- | --- | --- |
 | Turn on Ally | Effective alliance, then Enemy set and M against the former ally within 5 min | Recorded betrayal | And the victim’s Council grievance | And the betrayer wins | King Slayer Treachery: the Chronicle settles Treachery | One-sided Ally that was never mutual |
 | Neutral | No effective alliance for the whole Game, with stances known from the start, in a Game of 4 or more players | Neutral for 30 min | Neutral to the end, not defeated | Neutral and won | Neutral and won with 6 or more players | A missing stance record (that is Pending, not Neutral) |
-| House an Allied King | Regicide; the ally orders their King into the host’s building | Recorded order | And confirmed by the King’s owner in Council | And during an enemy offensive on that ally | And the sheltered ally survives to the end | The host’s own King |
+| House an Allied King | Regicide; the ally orders their King into the host’s building | Recorded order | And confirmed by the King’s owner with a Council Faithful Companion, which the recorded order opens | And during an enemy offensive on that ally | And the sheltered ally survives to the end | The host’s own King |
 | Successfully Ally N Times | Distinct human counterparts in effective alliances, one per Battle | 3 | 8 | 15 | 25 | Toggling Ally with the same player |
 | Extortion | Tribute received from a non-allied human within 5 min of own M against them. Cumulative, at most 3,000 per Battle | 500 | 2,000 | 5,000 | 12,000 | Tribute from an ally, or with no pressure before it |
 
