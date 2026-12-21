@@ -1,6 +1,6 @@
 # 03 — Warmup & Round Table
 
-*Age of Friends Design Library · Edition 1.0 · Current edition, 19 December 2026*
+*Age of Friends Design Library · Edition 1.1 · Current edition, 21 December 2026 (aligned with the drama model)*
 
 ## Purpose
 
@@ -46,7 +46,7 @@ Once mutual agreement establishes an exclusive ordinary pairing, conflicting out
 
 The design should feel like correspondence between Retainers rather than filling out a matchmaking form.
 
-Whom a Retainer challenges, accepts or refuses is their own choice and part of the role they play in the league. Completed challenges and refusals are attributed player-driven drama that Relationships, the Chronicle and Reputation may weigh under their own rules ([02](02-events.md#player-driven-drama)). A refusal changes no reward or score. The league never labels a refusal as cowardice or hostility by itself: only a Retainer’s own declaration through a league feature can give it that meaning.
+Whom a Retainer challenges, accepts or refuses is their own choice and part of the role they play in the league. A completed challenge is attributed player-driven drama ([02](02-events.md#player-driven-drama)): it gives both players Rivalry 1, or the issuer 2 when the opponent is stronger, is on a winning streak or the challenge renews one from an earlier Event ([10 §9.4](10-relationships.md#94-player-driven-drama)). A played challenge against a stronger opponent, or under an accepted handicap, also earns Gallantry ([09 §11.5](09-reputation.md#115-player-driven-drama)). At most one credited contest counts per Event and pair. The Round Table supplies these systems with who chose whom, the rating class at acceptance, the agreed handicap and whether the Battle was played. A refusal or cancellation gives nothing and changes no reward or score. The league never labels a refusal as cowardice or hostility by itself: only a Retainer’s own declaration through a league feature can give it that meaning.
 
 ## Roster flexibility
 
@@ -70,7 +70,7 @@ After a genuine formal Warmup is complete, the Retainer may offer Mercenary serv
 
 Completed service earns the fixed payment while the assisted Retainer retains applicable ordinary rewards. A Mercenary who lost their formal Warmup may improve the existing best-Warmup result through an eligible victory within the existing scoring cap. A formal victor keeps their original result. If the formal result is corrected, reassess the points against the corrected result. Streak rewards remain independent.
 
-Offering and accepting Mercenary service is attributed player-driven drama in the same way as a challenge ([02](02-events.md#player-driven-drama)). It does not change the service payment or scoring above.
+Offering and accepting Mercenary service is attributed player-driven drama in the same way as a challenge ([02](02-events.md#player-driven-drama)). Completed service gives the helper Bond 1 toward the Retainer they served and Chivalry 1, kept low because the help is paid ([10 §9.4](10-relationships.md#94-player-driven-drama), [09 §11.5](09-reputation.md#115-player-driven-drama)); it never opens Q02. It does not change the service payment or scoring above.
 
 The existing invitation retains the parties, agreed settings, consent and agreement. The Battle binds the formal result evidence, frozen reward terms and actual encounter. Refusal and cancellation are administrative history.
 

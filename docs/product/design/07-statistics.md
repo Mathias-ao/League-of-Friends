@@ -1,6 +1,6 @@
 # 07 — Statistics
 
-*Design Library · Edition 0.2 · Working draft*
+*Design Library · Edition 1.0 · Current edition, 21 December 2026*
 
 ## Purpose
 Understand Battles, compare approaches, discover exceptional performances and appreciate how the league plays. Answer meaningful gameplay questions rather than merely present available data.
@@ -22,6 +22,18 @@ Share FFA elimination testimony's qualified attribution and correction authority
 ## Shared Living History evidence
 
 Extend the existing Statistics producer only where an approved route needs a missing measurement. Reuse attributed pressure, contest/counterplay and directed assistance. Preserve actor, Game/Battle, observation versus inference, coverage, comparability, window and source revision through correction. The Seal of Prosperity and The Gilded Dominion share bounded queue, placement, settlement and commitment evidence as specified in [Recognition §15](14-achievements-awards-honours.md#15-other-high-distinctions). The Gilded Dominion uses determined Statistics, with no actual trade-income reconstruction. Imperial Compass has no obtainable V1 route.
+
+**What the social systems need from Statistics.** Statistics supplies the measurement; the named specification owns its meaning and threshold. A missing measurement leaves that route Pending.
+
+| Measurement | Used for | Home |
+|---|---|---|
+| Directed raids, pressure and counterplay per pair, with grade evidence | R2, H1, G2, C1–C2; opens Worthy Adversary and grievances | [10 §§6–7, 9.4](10-relationships.md#94-player-driven-drama), [09](09-reputation.md) |
+| Share of an opponent's raid episodes aimed at one player when others were available | Q03 | [11 §8](11-chronicle.md) |
+| Defensive assist with beneficiary; the four significant-assist tests | B1, CH1, Faithful Companion; Q02 and Bond's recorded route to IV | [11 §8](11-chronicle.md) |
+| Effective alliance, its rupture, hostile aftermath and king loss | Grievance, betrayal (B4), Q04 and Q07, Turn on Ally | [10 §15](10-relationships.md), [14b](14b-attainment-requirements.md) |
+| Game length and Castle Age gap (a close Game) | Revenge offer, Rivalry's recorded route to IV | [11 §8](11-chronicle.md) |
+| Consecutive 1v1 results per pair | Q01, Worthy Adversary, streak challenges | [11 §8](11-chronicle.md) |
+| Applied handicap per participant | Handicap Gallantry, Against the Odds | [09 §11.2](09-reputation.md), [12 §7.3](12-war-room.md) |
 
 ## Opening mastery evidence (Edition 1.4)
 

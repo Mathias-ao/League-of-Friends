@@ -31,10 +31,13 @@ Recognition emerges from genuine gameplay, not attendance, popularity or a secon
 | Reputation | Accumulated career renown |
 | Relationships | Directed interpersonal history |
 | Chronicle | Historical narration, contextual merit evaluation and independent testimony |
+| Council | Attributed declarations that confirm what only a person can know, for the Distinction ranks that name them |
 | Honours | Authoritative recognition entitlements |
 | War Room | Deliberate competitive opportunities |
 
-Reuse common qualified evidence. Do not derive recognition automatically from Personality identities, Reputation scores, Relationship stages, Commendation selection or narrative prominence. Recognition does not automatically grant Gold, Season Points, Power Rating changes or social progression.
+Reuse common qualified evidence. Do not derive recognition automatically from Personality identities, Reputation scores, Relationship stages, Commendation selection or narrative prominence. **Council declarations and Distinctions.** A Council declaration can complete a Distinction rank, on top of the recorded deed and never instead of it. Two families use it: a grievance after a recorded betrayal lifts Turn on Ally to Practiced, and a Faithful Companion from the King’s owner lifts House an Allied King to Practiced ([14b](14b-attainment-requirements.md)). Honourable Conduct and Man of the Hour feed Reputation only. Warfare medals keep their Chronicle endorsements (§13); a Council honour does not replace one.
+
+Recognition does not automatically grant Gold, Season Points, Power Rating changes or social progression.
 
 ### 2.1 Binding recognition vocabulary — 9 December 2026
 

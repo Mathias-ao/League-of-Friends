@@ -39,6 +39,7 @@ Play the game. Build your history. Let Age of Friends remember.
 | Reputation | Permanent career renown from qualifying deeds |
 | Relationships | Meaningful directed history between Retainers |
 | Chronicle | Historical preservation and interpretation |
+| Council | Attributed honours and grievances after a Battle |
 | Recognition and honours | Independently earned recognition |
 | Statistics | Measured and inferred gameplay evidence |
 | Power Rating | Competitive strength |
@@ -47,6 +48,20 @@ Play the game. Build your history. Let Age of Friends remember.
 | War Room | Separately designed opportunities arising from shared history |
 
 Reuse common incident evidence, not awarded points, labels or scores from other systems. Relationships do not automatically generate Reputation, Gold, Season Points, War Room Points, Power Rating changes, Personality progression or honours. No combined score, overall social leaderboard or competitive advantage is introduced.
+
+### How the systems feed Relationships and Reputation
+
+Each fact has one source. Every system reads the shared evidence and applies its own rule; none reacts to another system's score.
+
+| From | Hands over | Relationships | Reputation | Elsewhere |
+|---|---|---|---|---|
+| Round Table ([03](03-warmup-round-table.md)) | Played challenges, accepted handicaps, Mercenary service | Rivalry, Bond | Gallantry, Chivalry | Chronicle entries |
+| Statistics ([07](07-statistics.md)) | Raids, counterplay, assists, alliances, streaks, close Games | Base grade of every recorded deed | Same | Opens Council voices and Chronicle questions; recognition |
+| Reckoning ([04](04-main-event-reckoning.md)) | Accepted FFA eliminations | Rivalry 1 | Raises a connected deed one grade | Opens a grievance |
+| Council ([15](15-council-chronicle-living-history-integration.md)) | Honours and grievances | One-grade moves and the author's own feeling | One-grade raises, two universal honours; never Cruelty | Turn on Ally, House an Allied King ([14b](14b-attainment-requirements.md)) |
+| Chronicle ([11](11-chronicle.md)) | Answers to Q01–Q12 | One-grade moves, stage gates, Treachery | Q02 raises CH1 one grade | Warfare medal endorsements; King Slayer |
+| War Room ([12](12-war-room.md)) | Played contests | Units, the stage IV and V gates | Gallantry | Legendary recognition |
+| Personality ([08](08-personality.md)) | Nothing | — | — | Takes nothing back |
 
 ### Superseded designs
 
@@ -129,16 +144,16 @@ Use current canonical authority and the existing deterministic historical evalua
 
 | ID | Meaning | Effect |
 |---|---|---|
-| R1 | Deliberate contest | Rivalry strengthening |
+| R1 | Deliberate contest (Round Table; The Upset and Formal Duel) | Rivalry strengthening |
 | R2 | Directed competition and counterplay | Rivalry strengthening |
-| R3 | Attributed FFA elimination | Minor Rivalry strengthening |
+| R3 | Attributed FFA elimination | Rivalry strengthening |
 | R4 | Competitive de-escalation | Rivalry weakening |
-| H1 | Distinctive directed antagonism | Hostility strengthening |
+| H1 | Distinctive directed antagonism | Hostility strengthening; a played Grudge Match or Feud strengthens by §9.4 |
 | H2 | Source-qualified experienced antagonism | Bounded author-directed Hostility interpretation |
 | H3 | Reconciliation | Hostility weakening |
 | B1 | Protective intervention | Bond strengthening |
 | B2 | Material assistance | Bond strengthening |
-| B3 | Completed Mercenary service | Bond strengthening |
+| B3 | Completed Mercenary service | Bond strengthening; a played Brothers in Arms or Against the Odds strengthens by §9.4 |
 | B4 | Serious antagonism against an established Bond | Bond weakening |
 | EX1 | Strict Treachery | Exceptional Hostility transition |
 
@@ -280,7 +295,7 @@ Rivalry weakening is limited to 0.5 or 1; Hostility weakening to 0.5/1/2; Bond w
 
 The Round Table supplies choices; the battlefield supplies conduct and context; Reckoning supplies qualified attribution; Chronicle supplies rare interpretation. Map them into the same source-linked incident ledger and historical evaluator.
 
-At most one credited chosen contest per Event, pair, track and direction; the strongest counts (§9.4). Where Event and recording evidence describe the same meaningful episode, use the stronger qualified effect, not their sum. Distinct independent recording-derived episodes remain eligible under ordinary allowances. Keep all source history and allocate eligible progression chronologically. A played chosen contest may supply one stage III reciprocity credit (§10.3); service and elimination testimony cannot. Standalone Event-derived Hostility strengthening comes only from a played Grudge Match or Feud (§9.4).
+At most one credited chosen contest per Event, pair, track and direction; the strongest counts (§9.4). A chosen contest and the recorded conduct inside it are two deeds: the choice and the play. Both count, within the Event allowance. Two sources describing the same conduct, such as testimony and a recording of one elimination, are one deed: use the stronger. Distinct independent recording-derived episodes remain eligible under ordinary allowances. Keep all source history and allocate eligible progression chronologically. A played chosen contest may supply one stage III reciprocity credit (§10.3); service and elimination testimony cannot. Standalone Event-derived Hostility strengthening comes only from a played Grudge Match or Feud (§9.4).
 
 Preserve current Event/Gold/Power Rating/Statistics authority and all completion and correction rules established by PRs #299–301 and subsequent accepted work.
 
@@ -324,6 +339,8 @@ Three rules bind the layers:
 | A defensive assist or reinforcement (B1) | Faithful Companion | Q02, when it is a significant assist |
 | Help after A holds Hostility toward B (H3) | Olive Branch | Q08 |
 | B's third 1v1 win in a row over A | Worthy Adversary | Q01 |
+| A shelter order: B housed A’s King in Regicide ([14b](14b-attainment-requirements.md)) | Faithful Companion | Nothing |
+| A played stage IV contest between them (§10.3) | Grievance, Honourable Conduct, Worthy Adversary | Q12 |
 | Only a shared Main Battle | Honourable Conduct, Man of the Hour | Nothing |
 
 **Chosen contests, once played.** At most one credited chosen contest per Event, pair, track and direction; the strongest counts. A refusal, a cancellation or a Trophy Race gives nothing.
@@ -371,7 +388,7 @@ Three rules bind the layers:
 
 The model keeps direction and attribution, the single historical evaluator and the deduplication of one incident. Stage gates are in §10.3.
 
-**Worked example (fictional Silver March cast, [11a](11a-chronicle-creative.md)).** Baldwin challenges the stronger Cedric in Event 1 and renews the challenge in Event 2; each Event's recording shows ordinary counterplay by Baldwin (R2, grade 1), and after Event 1 Cedric names Baldwin a Worthy Adversary. Event 1: R2 raised to 2, plus challenge 2, capped at 3. Event 2: R2 1 plus renewal 2, reaching the Season drama cap; total 6. Event 3: R2 1; total 7, enough units for stage III, which then waits for reciprocity and Q11. Two friends who only challenge each other and show no counterplay open no pair voice, gain Rivalry 1 a challenge up to the Season cap of 4, and stay at Competing II until they genuinely contest each other.
+**Worked example (fictional Silver March cast, [11a](11a-chronicle-creative.md)).** Baldwin challenges the stronger Cedric in Event 1 and renews the challenge in Event 2; each Event's recording shows ordinary counterplay by Baldwin (R2, grade 1), and after Event 1 Cedric names Baldwin a Worthy Adversary. Event 1: R2 raised to 2, plus challenge 2, capped at 3. Event 2: R2 1 plus renewal 2, reaching the Season drama cap; total 6. Event 3: R2 1; total 7, enough units for stage III, which then waits for reciprocity and Q11. Two friends who only challenge each other and show no counterplay open no pair voice, gain Rivalry 1 a challenge, or 2 for renewing one, up to the Season cap of 4, and stay at Competing II until they genuinely contest each other.
 
 ---
 
@@ -526,16 +543,19 @@ Use the existing rare optional Chronicle service, not a routine post-Battle surv
 
 | Structured meaning | Permitted effect |
 |---|---|
-| Worthy contest | Qualify/clarify author's Rivalry on independently supported competitive conduct, within R2 grades and overlap rules |
-| Experienced antagonism | H2 minor 0.5 author→counterpart Hostility with independently supported distinctive context |
-| Both | Independently qualified appropriate effects |
+| Worthy contest | Raises the opponent's recorded R2 one grade; author's Rivalry 0.5 |
+| Personal antagonism | Raises the opponent's recorded H1 one grade; H2 0.5 author→counterpart Hostility |
+| Both | Both of the above |
+| Ordinary | Lowers the recorded episode one grade |
 | Uncertain / decline / silence | No additional effect or penalty |
 
-The H2 victim perspective may qualify early unilateral progression without own hostile conduct; it cannot supply ordinary reciprocity. Separate perspectives may disagree. Never override the other author's perspective, manufacture an execution fact, erase default source-supported conduct because of a subjective choice, or infer the actor's intentions. Free text is non-scoring. Preserve the rare source-qualified assistance and skill acknowledgment opportunities and strict Treachery judgment.
+This table is Q03. The full set of answers and effects is in §9.4 and [11 §8](11-chronicle.md).
+
+The H2 victim perspective may qualify early unilateral progression without own hostile conduct; it cannot supply ordinary reciprocity. Separate perspectives may disagree. Never override the other author's perspective, manufacture an execution fact, erase source-supported conduct because of a subjective choice (a lowered episode keeps at least 0.5), or infer the actor's intentions. Free text is non-scoring. Preserve the rare source-qualified assistance and skill acknowledgment opportunities and strict Treachery judgment.
 
 ### 14.2 Rarity, source binding and correction
 
-Apply the Chronicle allowance per respondent per complete Event or standalone War Room occasion. Normally allow one invitation per Battle, with distinct strict exceptional judgments within the absolute occasion cap of three. No ordinary cooldown. Preserve exact incident/source revisions, authority, privacy, immutable binding, compatible structured choices and no replacement prompt on retry or source supersession.
+Question limits are those of [11 §10.1](11-chronicle.md): binding questions without limit, one witness question and one reflection per player per Event or standalone War Room occasion, and a two-Event rest for the same reflection about the same pair. Preserve exact incident/source revisions, authority, privacy, immutable binding, compatible structured choices and no replacement prompt on retry or source supersession.
 
 Preserve SOC-060–088 and existing hosted invitation transaction protections. Unanswered/declined/private pending judgments do not penalize or block automatic ordinary progression. Genuine original error or material original misunderstanding requires an impartial uninvolved authorized review, reopening the original author's submission; changed opinion alone is insufficient. Apply late qualified or corrected judgments at the original linked incident position, retaining true audit dates. Reevaluate pending choices when evidence arrives. Never treat a free-text assertion as proof.
 
@@ -631,7 +651,7 @@ After permanent authorized revelation, full directional history is visible only 
 
 Consume a trusted, read-only qualification projection from the existing evaluator, not a separate scorer.
 
-Supply: independently verified current directional stages, applicable dormancy, independent historical reciprocity gates, valid peaks and transitions, strict exceptional incidents and legendary standing, verification/authority revision and authorized revelation/access scope.
+Supply: independently verified current directional stages, applicable dormancy, independent historical reciprocity gates, the stage IV units and escalation condition (§10.3), valid peaks and transitions, strict exceptional incidents and legendary standing, verification/authority revision and authorized revelation/access scope.
 
 Preserve established stage-III Rivalry or Hostility as the basis for adversarial War Room qualification. Directional exceptional severity is not a mutual Feud. A peak alone does not establish a current qualifying stage. Bond may inform separately approved opportunities; no automatic privilege is created here.
 
@@ -647,7 +667,7 @@ Examples assume qualified chronological evidence and the initial calibration; th
 
 | Scenario | Expected Relationship result |
 |---|---|
-| Weaker A repeatedly challenges B and loses; four Events credit A→B 2,2,2,1 and B→A 1,2,2,2 with at least three independent qualifying reciprocity Events in each direction | Both reach Rivalry III; no win required for A |
+| Weaker A repeatedly challenges B and loses; four Events credit A→B 2,2,2,1 and B→A 1,2,2,2 with at least three independent qualifying reciprocity Events in each direction | Both reach Rivalry III once each answers yes to Q11; no win required for A |
 | A repeatedly chooses B; seven units A→B but no sufficient reciprocal actor conduct; B has 1.5 units | A remains II with 4 unfinished strengthening; B I with 0.5; no fabricated mutual stage |
 | Established rivals repeatedly protect each other | Bond may develop alongside Rivalry; no automatic competitive weakening |
 | Ruthless cavalry player raids many opponents under ordinary tactical circumstances | Cruelty may develop independently; no automatic Hostility |
@@ -656,7 +676,7 @@ Examples assume qualified chronological evidence and the initial calibration; th
 | B→A Hostility 0; strictly qualified Treachery by A; later B independently undertakes two 2-unit reconciliatory interventions, no opposing unfinished progress | B→A jumps III, later regresses II then I; valid peak III and incident remain |
 | B→A already IV when A commits another strictly qualified Treachery | B→A Internecine Strife, even if A→B is unestablished; no mutual Feud implied |
 | Twenty eligible shared Battles with only routine or non-attributable interactions | A track may remain unestablished; no forced progress |
-| Same Battle produces Round Table choice and stronger recording-derived contest for the same episode | Credit the stronger qualified effect, not both; preserve independent episodes under cap |
+| Same Battle holds a Round Table challenge and recorded counterplay | Both count, as two deeds, up to the Event allowance of 3; two sources for the same conduct count once |
 | Years of valid ordinary conduct at IV | Do not accumulate an unlimited new strengthening reserve; preserve historical deeds and legitimate prior surplus |
 
 ---
@@ -699,7 +719,8 @@ Use authentic reviewed examples and nearest negative/adversarial controls per ad
 - Routine play, ordinary raiding, team assignment and co-targeting do not generate universal Relationships.
 - Repeated opponents can remain unestablished; Hostility is distinctive and relatively rare; history cannot bootstrap ordinary aggression into Hostility.
 - Actual directed assistance can qualify Bond even when unsuccessful; receiving it does not mirror effects.
-- Event-only choices, service and testimony cannot satisfy higher-stage reciprocity.
+- One stage III reciprocity credit may come from the counterpart's played chosen contest; service and testimony supply none. Stage IV needs an escalation and Q12 (§10.3).
+- A voice opens only from recorded conduct, moves it at most one grade, and adds only the author's own effect; drama-origin units stop at 4 per pair, track, direction and Season.
 - Asymmetric stages, delayed reciprocity, same-Event caps, separate weakening, legitimate surplus, multiple crossings, stage-III Rivalry protection and terminal reserve guard remain correct.
 - Treachery priority consumption, chronological later reconciliation, exceptional unilateral III/IV/V transitions and no ordinary legendary advancement are preserved.
 - Dormancy does not erase history; valid peaks persist; source corrections remove invalid dependent outcomes.
@@ -740,12 +761,12 @@ These are implementation and calibration requirements, not permission to reopen 
 
 ## 23a. Council V2 trial (17 December 2026)
 
-Only the private trial adds an alternative Hostility III gate of four valid grievance Events alongside eight earned units. It grants no actor credits. Ordinary IV, strict exceptional proof and all baseline costs remain. Opposing active Bond and Hostility block new III+ promotions in the same direction. Gratitude alone is capped at three units. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.
+The trial matrix is history. §§9.4 and 10.3 replace its values. Its one-sided Enmity gate is an open owner decision ([15 §3.4](15-council-chronicle-living-history-integration.md)); the rule that opposing active Bond and Hostility block new III+ promotions in the same direction stays (Q08). [Trial record](../../council-v2.md).
 
 ## 24. Final approved concept
 
 Relationships are independent directional histories, selectively developing through meaningful competition, distinctive antagonism and demonstrated fellowship. They can coexist, reconcile, regress and endure through inactivity. Deliberate Event choices, battlefield evidence, Reckoning and rare Chronicle reflections enrich one historical evaluator.
 
-Ordinary higher stages require independent reciprocal history; exceptional Treachery may produce unilateral severity. Internecine Strife is a hidden incident-triggered legendary turning point, not an ordinary numerical destination or mutuality requirement.
+Stage III requires reciprocal history and the player's own recognition; stage IV requires an escalation and both players' answers; exceptional Treachery may produce unilateral severity. Internecine Strife is a hidden incident-triggered legendary turning point, not an ordinary numerical destination or mutuality requirement.
 
 The player experience should be simple: genuine participation creates meaningful history, the Chronicle remembers it, and authorized revelation enables the War Room to draw on it. The system should feel personally recognisable without reading minds, requiring perfect simulation, forcing every relationship to progress or encouraging optimization of hidden scores.
