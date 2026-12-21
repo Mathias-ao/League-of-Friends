@@ -26,29 +26,39 @@ Order of work, one or a few PRs each, every step keeping today's results identic
 
 ### Feature work after step 5 (20 December 2026)
 
-The features the [conformance check](../STATUS.md) found missing are new layer-3 calculators. Owner decisions: Recognition is complete at launch; the Grand Opening waits for the full War Room catalogue. Each task is one or a few PRs. **Evidence** tasks change the worker, so each needs a processor revision, owner approval at release, and genuine positive and nearest-negative recordings the owner supplies ([14 §16](design/14-achievements-awards-honours.md#16-statistics-dependency-requirements)). Batch evidence tasks into as few worker releases as practical. A route whose evidence is not yet qualified stays Pending; independently qualified routes still ship.
+The features the [conformance check](../STATUS.md) found missing are new layer-3 calculators. Owner decisions: Recognition is complete at launch, with the approved requirements in [14a](design/14a-opening-mastery.md) and [14b](design/14b-attainment-requirements.md); the Grand Opening waits for the full War Room catalogue; the three-source rule in [15](design/15-council-chronicle-living-history-integration.md). Each task is one or a few PRs, finished and merged before the next starts. **Evidence** tasks change the worker, so each needs a processor revision and owner approval at release. They are built from theory with synthetic positive and nearest-miss tests ([14b §1](design/14b-attainment-requirements.md)); each new method stays Pending until a genuine current-build recording, public or from league play, confirms it. Batch evidence tasks into as few worker releases as practical. Independently qualified routes still ship.
 
 | Task | What | Depends on | Owner input |
 |---|---|---|---|
-| E1 | Directed diplomacy on 188329 (#426) | Step 2 | Recording: 3+ players, Lock Teams off, a stance change during play |
-| E2 | Recognition evidence producers: defensive response and attacker attribution, contested building campaign, severe need and intervention, king-kill attribution, trade-targeted raids, sustained participation, Wonder and monument state, relic custody, the Seal of Prosperity composite, Trade Cart and own-Market evidence | Step 3 | Recordings of each situation and a near miss: Regicide, relics, a completed Wonder, trade with an own Market, heavy defence |
-| E3 | Opening Mastery evidence: deer pushing, amphibious landing, connected water and multi-pond, forward Dock fishing, multi-TC workload, Pre-Mill continuation | Step 3 | Recordings of each opening done well and nearly |
-| E4 | Trophy Race evidence: comparable Fast Castle timing, Wonder completion | Step 3; shares Wonder evidence with E2 | A Fast Castle race and a Wonder race game |
-| E5 | Deed evidence: R4 de-escalation, H2 experienced antagonism, B2 material assistance (tribute), EX1 Strict Treachery, C2 exploiting vulnerability | Step 3; EX1 needs E1 | Recordings with tribute and with a betrayal under unlocked teams |
-| F1 | Recognition registry and configuration: stable IDs for 38 Distinction families and 152 ranks, the Schools, 64 Commendations and 26 records, owner-editable thresholds | Steps 4 and 5 | None |
+| E1 | Directed diplomacy on 188329 (#426), and the effective alliance (mutual Ally kept 10 minutes) | Step 2 | None: the two Nomad recordings qualify it |
+| E2 | Recognition evidence for 14b: proof by later use of a building, projected research completion, own-TC deletion, trade-route orders, King garrison orders, Ground Covered, map-size classes, tribute after the fee; and the Seal of Prosperity and Gilded Dominion composites | Step 3 | Genuine confirmation later |
+| E2b | Warfare medal evidence: defensive response and attacker attribution, contested building campaign, severe need and intervention, king-kill attribution, trade-targeted raids, sustained participation, Wonder and monument state, relic custody | Step 3 | Genuine confirmation later |
+| E3 | Opening Mastery evidence: deer pushing, amphibious landing, connected water and multi-pond, forward Dock fishing, multi-TC workload, Pre-Mill continuation | Step 3 | Genuine confirmation later |
+| E4 | Trophy Race evidence: comparable Fast Castle timing, Wonder completion | Step 3; shares Wonder evidence with E2b | Genuine confirmation later |
+| E5 | Deed evidence: R4 de-escalation, H2 experienced antagonism, B2 material assistance (tribute after the fee), EX1 Strict Treachery (recorded betrayal, settled by the Chronicle), C2 exploiting vulnerability | Step 3; EX1 needs E1 | Genuine confirmation later |
+| F1 | Recognition configuration version 1: move the 14a and 14b numbers into `functions/config/`, reconcile the registry (add Boom, keep stable IDs) | Steps 4 and 5 | Approve the config version |
 | F2 | The 21 missing competitive records | F1 | None |
 | F3 | Distinctions and ranks, Opening Mastery rank tables and the hidden Three Schools | F1; higher ranks need E3 | None |
-| F4 | The full Commendation catalogue on Battle and Event pages | F1 | None |
+| F4 | The 14b Commendation bars: rates per 30 minutes, best-Game building measures, at most 2 cards per category, the record entries fed with published history | F1 | None |
 | F5 | The Seal of Prosperity and The Gilded Dominion (The Last Standard and The Unbroken exist) | F1, E2 | None |
-| F6 | The eight warfare medals and Holy Cross, with the Chronicle merit assessment, invitations and endorsements ([14 §§10–14](design/14-achievements-awards-honours.md#10-warfare-high-distinctions--common-qualification-contract)) | F1, E2 | None |
+| F13 | Council under the three-source rule: grievances open only from recorded data; Council statements public to the whole league from the start | Step 6 read models | None (rules change: high-risk review) |
+| F14 | Significant-event announcement framework ([13](design/13-ui-ux.md)): floating window met first on entering a surface; the epic sound added near launch | Step 6 | The sound |
+| F6 | The eight warfare medals and Holy Cross, with the Chronicle merit assessment, invitations and endorsements ([14 §§10–14](design/14-achievements-awards-honours.md#10-warfare-high-distinctions--common-qualification-contract)). Shown locked until the Chronicle opens | F1, E2b | None |
 | F7 | Fast Castle and Wonder Trophies changing hands within a Season; Master of the Three Schools | F3, E4; trophy holding needs F12 | None |
 | F8 | Missing deeds, dormancy and stage V transitions, with the player-driven drama weights | Step 5, E5 | **Decision:** drama weights; Council V2 numbers |
-| F9 | War Room: The Upset, Grievance, Feud, Trial of Supremacy, Brothers in Arms, Against the Odds, both Trophy Races, The Last Contest, Battle to the Death, legendary recognition and the Slayer persona | F8, E4, F7; uneven-team rating method ([06](design/06-power-rating.md)) | Before the Grand Opening |
+| F9 | War Room: The Upset, Grievance (to be renamed), Feud, Trial of Supremacy, Brothers in Arms, Against the Odds (Gold handicaps for either side, Power Rating gap blocker with Emperor override, announcement and sign-up through F14; its rating effect waits for a validated method in [06](design/06-power-rating.md)), both Trophy Races, The Last Contest, Battle to the Death, legendary recognition and the Slayer persona | F8, E4, F7, F14 | **Decision:** the challenge's new name; handicap prices and the rating gap |
 | F10 | Chronicle narration of challenges, Mercenary service and eliminations; confirm Record of Deeds | F9 for challenge narration | **Decision:** #400 in V1 |
 | F11 | Final portrait, medal and ceremonial artwork | F1 identities | Artwork |
 | F12 | Season end and transition | Step 5 | **Decision:** Season transition policy |
 
-**Launch path:** steps 3–5, then F1–F7 with E2–E4 (Recognition complete), F12 if a Season must end before launch, and F11. **Grand Opening path:** E1, E5, F8, F9, F10 if kept. Gathering the recordings for E1–E5 is the longest lead time and can start now.
+**Order of work (one task at a time):**
+
+1. Finish what is in flight: E1 (#426) and the stored profile (#425).
+2. Architecture steps 3, 4 and 5.
+3. **Launch path:** F1, F4, F2, then E3 with F3, E2 with F5, E4 with F7, then F13, F14, F12 if a Season must end before launch, F11, and the announcement sound last.
+4. **Grand Opening path:** E5, F8, E2b with F6, F9, then F10 if kept.
+
+Steps 6 to 9 run alongside where a task needs them (F13 and F14 need step 6).
 
 Proposed speed targets (the acceptance bar for steps 6 and 7, to be measured on EU staging): a recording upload confirmed within a few seconds; a typical Game read into evidence in under 10 s, with "Recorded, processing" shown at once; league meaning updated within seconds of the evidence; a Player, Event or Battle page's first content well under 1 s regardless of history length.
 
