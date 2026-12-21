@@ -1,3 +1,4 @@
+import {readEvidence} from './evidenceReader.js';
 import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
@@ -73,7 +74,7 @@ export async function reconcileBestWarmups(eventId:string) {
       if(match.warmupScoringPolicy!==BEST_WARMUP_POLICY||match.status!=='COMPLETED'||match.activeResultDisputeId||match.scoringResultRevision!==match.canonicalResult?.revision)continue;
       const gameId=match.canonicalResult?.sourceGameId;if(typeof gameId!=='string')continue;
       const gameRef=row.ref.collection('games').doc(gameId),game=(await tx.get(gameRef)).data();
-      const hash=game?.activeReplayStatisticsId,source=typeof hash==='string'?(await tx.get(gameRef.collection('replaySources').doc(hash))).data():null;
+      const hash=game?.activeReplayStatisticsId,source=typeof hash==='string'?(await readEvidence(gameRef,hash,tx)).source:null;
       const candidate=warmupCandidate(row.id,gameId,match,game,source);
       if(candidate)candidates.push(candidate);
     }

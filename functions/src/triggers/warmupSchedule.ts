@@ -1,3 +1,4 @@
+import {declarations} from '../services/evidenceReader.js';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
@@ -10,7 +11,7 @@ export const scheduleEventWarmups=onSchedule({schedule:'every 5 minutes',timeZon
   const failures=[];
   for(const snap of snapshots)for(const event of snap.docs)try{await advanceEventWarmups(event.id);await concludeReadyEvent(event.id);}catch(error){failures.push(event.id);console.error('Warm-up scheduling failed',event.id,error);}
   if(process.env.AOF_RECKONING_V1==='enabled'){
-    const due=await db.collection('battleReckonings').where('pendingRevealAt','>',Timestamp.fromMillis(0))
+    const due=await declarations.reckoning.collection(db).where('pendingRevealAt','>',Timestamp.fromMillis(0))
       .where('pendingRevealAt','<=',Timestamp.now()).orderBy('pendingRevealAt').limit(50).get();
     for(const entry of due.docs)try{await advanceFinalReckoning(entry.data().matchId,Date.now(),entry.ref);}catch(error){
       failures.push(entry.id);console.error('Reckoning scheduling failed',entry.id,error);

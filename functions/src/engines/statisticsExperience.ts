@@ -1,3 +1,4 @@
+import {EvidenceIndex} from './evidenceIdentity.js';
 import {qualifyStatistics} from './statisticsQualification.js';
 /** Pure, shared presentation contract. No Firebase or browser dependencies. */
 export const EXPERIENCE_VERSION = 'AOF_STATISTICS_EXPERIENCE_V3';
@@ -202,8 +203,8 @@ export class StatisticsExperience {
   constructor(games:GameStatistics[]){
     const revisions=new Map<string,GameStatistics>();
     for(const g of games){const key=g.matchId+'/'+g.gameId,old=revisions.get(key);if(!old||g.revision>old.revision)revisions.set(key,g);}
-    const hashes=new Set<string>();
-    this.games=[...revisions.values()].sort((a,b)=>a.orderAtMs-b.orderAtMs||a.matchId.localeCompare(b.matchId)||a.gameId.localeCompare(b.gameId)).filter(g=>{if(!g.eligible)return false;if(g.sourceHash&&hashes.has(g.sourceHash))return false;if(g.sourceHash)hashes.add(g.sourceHash);return true;});
+    const admitted=new EvidenceIndex();
+    this.games=[...revisions.values()].sort((a,b)=>a.orderAtMs-b.orderAtMs||a.matchId.localeCompare(b.matchId)||a.gameId.localeCompare(b.gameId)).filter(g=>{if(!g.eligible)return false;if(g.sourceHash&&admitted.has(g.sourceHash))return false;if(g.sourceHash)admitted.add(g.sourceHash);return true;});
   }
   aggregate(modeValue:AggregationMode='total',minimumGames=5):AggregatePlayer[]{
     const modelValues=new Map<string,Map<string,{key:string;sample:AggregateValue}[]>>();

@@ -1,3 +1,4 @@
+import {readEvidence} from './evidenceReader.js';
 import type {DocumentSnapshot,Transaction} from 'firebase-admin/firestore';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
 
@@ -12,8 +13,7 @@ export async function readCurrentBattleWinners(snapshot:DocumentSnapshot,tx?:Tra
     const sourceHash=game.recordingResultBinding?.sourceHash;
     let source=null;
     if(typeof sourceHash==='string'&&sourceHash===game.activeReplayStatisticsId){
-      const sourceRef=doc.ref.collection('replaySources').doc(sourceHash);
-      const candidate=(tx?await tx.get(sourceRef):await sourceRef.get()).data();
+      const {row:candidate}=await readEvidence(doc.ref,sourceHash,tx);
       if(candidate?.matchId===snapshot.id&&candidate.gameId===doc.id)source=candidate;
     }
     return {gameId:doc.id,game,outcome:currentBoundGameOutcome(game,match,source)};

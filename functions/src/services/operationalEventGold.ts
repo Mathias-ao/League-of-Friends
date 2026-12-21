@@ -1,3 +1,4 @@
+import {declarations,readEvidence} from './evidenceReader.js';
 import {Timestamp,type Transaction,type DocumentSnapshot} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {collections} from '../domain/collections.js';
@@ -100,7 +101,7 @@ export async function currentGoldAuthority(tx:Transaction,row:DocumentSnapshot,m
   const handles=await Promise.all(games.docs.map(async doc=>{
     const game=doc.data();
     const hash=game.activeReplayStatisticsId;
-    const source=typeof hash==='string'?(await tx.get(doc.ref.collection('replaySources').doc(hash))).data():null;
+    const source=typeof hash==='string'?(await readEvidence(doc.ref,hash,tx)).source:null;
     const authenticSource=source?.state==='READY'&&game.replayStatisticsState==='READY'&&game.activeReplayStatisticsId===source?.sourceHash&&
       source?.matchId===row.id&&source?.gameId===doc.id?source:null;
     return {gameId:doc.id,game,outcome:currentBoundGameOutcome(game,match,authenticSource),
@@ -156,7 +157,7 @@ export async function reconcileOperationalEventGold(eventId:string) {
         if(!match.mercenary)desired.push(...awards);
         else{
           const {mercenaryPlayerId,assistedPlayerId}=match.mercenary;
-          const authorization=(await tx.get(eventRef.collection('warmupChallenges').doc(terms.agreement.pairingRevision))).data();
+          const authorization=(await tx.get(declarations.roundTable.collection(eventRef).doc(terms.agreement.pairingRevision))).data();
           const agreedAt=authorization?.agreedAt;
           const agreementProof=agreedAt instanceof Timestamp
             ? match.mercenary.agreedAt instanceof Timestamp&&agreedAt.isEqual(match.mercenary.agreedAt)&&

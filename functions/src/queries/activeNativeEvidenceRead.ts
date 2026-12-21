@@ -1,7 +1,6 @@
+import {qualifyReplay,readEvidence,readNativeArtifact} from '../services/evidenceReader.js';
 import {HttpsError} from 'firebase-functions/v2/https';
-import {activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
-import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 
 const ID=/^[A-Za-z0-9_-]{1,200}$/;
@@ -36,21 +35,16 @@ export async function loadActiveNativeEvidence(input:{
   if(!match.exists||!game.exists)throw fail();
   const sourceId=game.data()?.activeReplayStatisticsId;
   if(typeof sourceId!=='string')throw fail();
-  const sourceRef=gameRef.collection('replaySources').doc(sourceId);
-  const src=await sourceRef.get();
-  const eligible=activeNativeStatisticsSource(matchId,gameId,match.data(),game.data(),
-    sourceId,src.data(),true,input.allowPending===true);
-  if(!src.exists||!eligible)throw fail();
-
-  const metadata=eligible.artifact as NativeDetailArtifact&{path:string;generation:string};
+  const {ref:sourceRef,snapshot:src,source}=await readEvidence(gameRef,sourceId);
+  if(!src.exists||!source)throw fail();
+  const admission=qualifyReplay(matchId,gameId,match.data(),game.data(),sourceId,source,true,input.allowPending===true);
+  if(admission.kind!=='NATIVE')throw fail();
+  const eligible=admission.native,metadata=eligible.artifact;
   const before=initial.map(s=>bindingDigest(s.data()));
   const sourceToken=bindingDigest(src.data());
-  let bytes:Buffer;
-  try{[bytes]=await bucket.file(metadata.path,{generation:String(metadata.generation)}).download();}
-  catch{throw corruption();}
   let raw:Bag;
   try{
-    raw=decodeNativeDetailArtifact(bytes,metadata,{
+    raw=await readNativeArtifact(bucket,metadata,{
       sourceHash:sourceId,eventsSha256:eligible.eventsSha256,
       extractionRunId:eligible.extractionRunId,
     });
@@ -69,8 +63,8 @@ export async function loadActiveNativeEvidence(input:{
     if(after[1].data()?.activeReplayStatisticsId!==sourceId)throw abort();
     const sourceAfter=await sourceRef.get();
     if(!sourceAfter.exists||bindingDigest(sourceAfter.data())!==sourceToken||
-       !activeNativeStatisticsSource(matchId,gameId,after[0].data(),after[1].data(),
-         sourceId,sourceAfter.data(),true,input.allowPending===true))throw abort();
+       qualifyReplay(matchId,gameId,after[0].data(),after[1].data(),
+         sourceId,sourceAfter.data(),true,input.allowPending===true).kind!=='NATIVE')throw abort();
   };
   await revalidate();
 

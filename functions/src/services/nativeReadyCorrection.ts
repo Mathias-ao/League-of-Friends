@@ -1,3 +1,4 @@
+import {declarations,replayRef} from './evidenceReader.js';
 import {activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -20,8 +21,8 @@ export const guidKey=(guid:unknown):string=>{
 /** Read-only extension to the existing publisher's authority snapshot. No READY writer here. */
 export async function readCorrectionAuthority(db:any,gameRef:any,matchRef:any,r:NativeReadyPublicationRequest,
   c:Bag,get:(ref:any)=>Promise<any>){
-  const refs={dispute:gameRef.collection('resultDisputes').doc(r.correction!.disputeId),
-    oldSource:gameRef.collection('replaySources').doc(r.expectedActiveSourceHash!),
+  const refs={dispute:declarations.dispute.collection(gameRef).doc(r.correction!.disputeId),
+    oldSource:replayRef(gameRef,r.expectedActiveSourceHash!),
     oldJob:db.collection('processingJobs').doc(resultProcessingJobId(r.matchId,r.expectedResultRevision)),
     legacyJob:db.collection('processingJobs').doc('MATCH_RESULT_'+r.matchId),
     newJob:db.collection('processingJobs').doc(resultProcessingJobId(r.matchId,r.expectedResultRevision+1)),

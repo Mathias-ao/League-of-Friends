@@ -1,3 +1,4 @@
+import {declarations} from '../services/evidenceReader.js';
 import type {Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {bindingDigest as digest} from '../engines/nativeRecordingIntegration.js';
@@ -26,7 +27,7 @@ type Request={recipient:string;name:string;revision:string;words?:string};
 type Evidence={recipient:string;name:string;revision:string;incident:null|{battleId:string}};
 function check(ok:unknown):asserts ok {if(!ok)throw Error('Council unavailable');}
 const slotId=(eventId:string,author:string,slot:string)=>digest(['speech-v2',eventId,author,slot]);
-const doc=(id:string)=>db.doc('privateCouncil/speech-'+id);
+const doc=(id:string)=>db.doc(declarations.council.path('speech-'+id));
 export async function proceedings(tx:Transaction,eventId:string,owner:string,uid:string,project:string,battles:Battle[],
  options:Evidence[],seal:Request|undefined,grantEnd:number|undefined,pending:boolean,now:()=>number,verified=false){
  const [event,authority]=await tx.getAll(db.doc('events/'+eventId),db.doc('privateCouncil/audience-'+eventId));
@@ -43,7 +44,7 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
  const people=await tx.getAll(...audience.map(id=>db.doc('players/'+id)),...links.map(u=>db.doc('authLinks/'+u)));
  check(audience.every((id,i)=>people[i].data()?.membershipStatus==='ACTIVE'&&people[i+audience.length].data()?.playerId===id));
  const ids=audience.flatMap(id=>['honour','grievance'].map(slot=>slotId(eventId,id,slot)));
- const rows=(await tx.getAll(...ids.flatMap(id=>[doc(id),doc('reply-'+id)]))).flatMap(s=>s.exists?[s.data() as Speech]:[]);
+ const rows=(await tx.getAll(...ids.flatMap(id=>[doc(id),doc('reply-'+id)]))).flatMap(s=>s.exists?[declarations.council.from(s).payload as Speech]:[]);
  // Re-admission after a roster change needs explicit historical audience review.
  check(rows.every(r=>r.roster===a.roster&&r.eventId===eventId&&r.seasonId===e.seasonId&&r.end===end));
  const shared=(author:string,recipient:string,battleId:string)=>battles.find(b=>b.id===battleId&&author!==recipient&&b.players.includes(author)&&b.players.includes(recipient));

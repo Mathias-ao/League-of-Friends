@@ -1,3 +1,4 @@
+import {evidenceStore} from '../services/evidenceReader.js';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {requireAdmin} from '../auth/authorization.js';
@@ -73,7 +74,7 @@ export const adminGetNativeReadyReview=onCall<{matchId:string;gameId:string;cand
     const matchRef=db.collection('matches').doc(matchId),
       gameRef=matchRef.collection('games').doc(gameId);
     const [ms,gs,cs]=await Promise.all([
-      matchRef.get(),gameRef.get(),gameRef.collection('nativeReplayValidations').doc(candidateId).get()
+      matchRef.get(),gameRef.get(),evidenceStore(gameRef,'validation').doc(candidateId).get()
     ]);
     if(!ms.exists||!gs.exists||!cs.exists)throw new HttpsError('not-found','Reviewed Game or native candidate not found.');
     return nativeE2eReviewDto(ms.data()!,gs.data()!,cs.data()!,matchId,gameId,candidateId);

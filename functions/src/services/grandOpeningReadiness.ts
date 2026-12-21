@@ -1,3 +1,4 @@
+import {readEvidence} from './evidenceReader.js';
 /** Readiness for the shared opening (design 12 §3): canonical Event settlement, current source coverage,
  * the disclosure authority and safe challenge capability. It reports counts and blockers only; it never
  * reads or reveals any Retainer's progression, and nothing here opens anything. */
@@ -48,7 +49,7 @@ export async function readOpeningReadiness(input:{db:any;projectId:string;challe
       for(const game of (await read(db.collection('matches').doc(match.id).collection('games'))).docs){
         const sourceId=game.data().activeReplayStatisticsId;
         const source=typeof sourceId==='string'&&sourceId?
-          (await read(db.collection('matches').doc(match.id).collection('games').doc(game.id).collection('replaySources').doc(sourceId))).data():null;
+          (await readEvidence(db.collection('matches').doc(match.id).collection('games').doc(game.id),sourceId,read)).row:null;
         games.push([match.id,game.id,source?.state==='READY'?sourceId:null]);
       }
     }

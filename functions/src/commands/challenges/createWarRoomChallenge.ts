@@ -1,3 +1,4 @@
+import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { assertWarRoomMutationsApproved } from "./warRoomMutationGate.js";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -54,7 +55,7 @@ export const createWarRoomChallenge = onCall<CreateWarRoomChallengeInput>(callab
   const seasonRef = db.collection(collections.seasons).doc(activeSeasonId);
   const rivalryRef = seasonRef.collection("rivalries").doc(pairId);
   const challengedPlayerRef = db.collection(collections.players).doc(challengedPlayerId);
-  const challengeRef = db.collection(collections.challenges).doc(challengeId);
+  const challengeRef = declarations.challenge.collection(db).doc(challengeId);
 
   const result = await db.runTransaction(async (transaction) => {
     const [seasonSnapshot, rivalrySnapshot, challengedPlayerSnapshot, existingChallengeSnapshot] = await Promise.all([

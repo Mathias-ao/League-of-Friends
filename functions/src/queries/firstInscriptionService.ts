@@ -1,3 +1,4 @@
+import {declarations} from '../services/evidenceReader.js';
 /** Owner-private First Inscription service (design 11 section 3). Internal and unexported as a callable:
  * the declaration is stored once, resumably, under the owner's own player document and never alters
  * gameplay, progression, measured Personality or eligibility. Every function is fenced on active linked
@@ -12,8 +13,8 @@ type Bag=Record<string,any>;
 type Input={db:any;actor:{playerId:string;authUid:string};request:unknown;env:NodeJS.ProcessEnv;now?:()=>Date};
 /** Top-level and server-only: firestore.rules deny every client read and write, administrators included, so the
  * answers, mechanical leanings and digest are never readable through the SDK. Callables are the only door. */
-export const FIRST_INSCRIPTION_COLLECTION='chronicleInscriptions';
-const inscriptionPath=(playerId:string)=>FIRST_INSCRIPTION_COLLECTION+'/'+playerId;
+export const FIRST_INSCRIPTION_COLLECTION=declarations.inscription.store;
+const inscriptionPath=(playerId:string)=>declarations.inscription.path(playerId);
 export const firstInscriptionEnabled=(env:NodeJS.ProcessEnv)=>env.AOF_FIRST_INSCRIPTION_V1==='enabled';
 
 export function assertFirstInscriptionEnabled(env:NodeJS.ProcessEnv){
@@ -53,7 +54,7 @@ export async function readMyFirstInscription(input:Input){
   assertFirstInscriptionEnabled(input.env);closed(input.request,[]);
   return input.db.runTransaction(async(tx:any)=>{
     await access(tx,input);
-    return present((await tx.get(input.db.doc(inscriptionPath(input.actor.playerId)))).data());
+    return present((await declarations.inscription.read(input.db.doc(inscriptionPath(input.actor.playerId)),tx)).payload);
   });
 }
 
@@ -65,7 +66,7 @@ export async function saveMyFirstInscriptionAnswer(input:Input){
   const expected=revisionOf(r.expectedRevision);
   return input.db.runTransaction(async(tx:any)=>{
     await access(tx,input);
-    const ref=input.db.doc(inscriptionPath(input.actor.playerId)),doc=(await tx.get(ref)).data();
+    const ref=input.db.doc(inscriptionPath(input.actor.playerId)),doc=(await declarations.inscription.read(ref,tx)).payload;
     if(doc?.status==='COMPLETED')throw new HttpsError('failed-precondition','The First Inscription is already complete and cannot be rewritten.');
     if((doc?.revision??0)!==expected)throw new HttpsError('aborted','The inscription changed on another device. Reload to resume.');
     const now=(input.now??(()=>new Date()))();
@@ -83,7 +84,7 @@ export async function completeMyFirstInscription(input:Input){
   const r=closed(input.request,['expectedRevision']),expected=revisionOf(r.expectedRevision);
   return input.db.runTransaction(async(tx:any)=>{
     const player=await access(tx,input);
-    const ref=input.db.doc(inscriptionPath(input.actor.playerId)),doc=(await tx.get(ref)).data();
+    const ref=input.db.doc(inscriptionPath(input.actor.playerId)),doc=(await declarations.inscription.read(ref,tx)).payload;
     if(doc?.status==='COMPLETED')return present(doc);
     if((doc?.revision??0)!==expected)throw new HttpsError('aborted','The inscription changed on another device. Reload to resume.');
     const answers:Answers=doc?.answers??{};
@@ -99,7 +100,7 @@ export async function completeMyFirstInscription(input:Input){
 }
 
 const ownDoc=(input:{db:any;actor:{playerId:string}})=>input.db.runTransaction(async(tx:any)=>
-  (await tx.get(input.db.doc(inscriptionPath(input.actor.playerId)))).data());
+  (await declarations.inscription.read(input.db.doc(inscriptionPath(input.actor.playerId)),tx)).payload);
 
 /** Book lock (design 11 section 3.1). With the gate off nothing changes. With it on, the private book and every
  * player-facing Chronicle read or submission stays locked until the First Inscription is complete. Reads only
@@ -123,6 +124,6 @@ export async function readInscriptionLeaf(input:{db:any;actor:{playerId:string};
  * participant is never re-checked here, so existing history and access are preserved. Read-only. */
 export async function assertInscribedForSeasonEntry(tx:any,db:any,playerId:string,env:NodeJS.ProcessEnv){
   if(!firstInscriptionEnabled(env))return;
-  const doc=(await tx.get(db.doc(inscriptionPath(playerId)))).data();
+  const doc=(await declarations.inscription.read(db.doc(inscriptionPath(playerId)),tx)).payload;
   if(doc?.status!=='COMPLETED')throw new HttpsError('failed-precondition','FIRST_INSCRIPTION_REQUIRED');
 }

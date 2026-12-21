@@ -1,3 +1,4 @@
+import {declarations,gameClaimPath,readEnrichedStatistics,replayRef} from '../services/evidenceReader.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {isolatedStagingProject} from '../config/stagingProject.js';
@@ -11,8 +12,6 @@ import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {privateSourceExperience} from '../integration/intV1Experience.js';
 import {loadActiveNativeEvidence} from './activeNativeEvidenceRead.js';
 import {readSelectedLegacyProgression,verifiedLegacyHumanRoster} from '../services/legacyProgressionEnrichment.js';
-import {readImmutable} from '../services/nativeReadyPublication.js';
-import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
 import {assertProgressionSource} from '../integration/progressionSourceExclusion.js';
 
 type Bag=Record<string,any>;
@@ -52,8 +51,8 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
       !(standaloneBattle(m)||id(m.eventId))||!id(m.seasonId)||!Number.isSafeInteger(g.gameNumber)||g.gameNumber<1||
       !/^[a-f0-9]{64}$/.test(g.activeReplayStatisticsId??''))throw fail();
     const standalone=standaloneBattle(m);
-    const more=await Promise.all([db.doc(standalone?'warRoomContracts/'+m.warRoomContractId:'events/'+m.eventId),db.doc('seasons/'+m.seasonId),
-      gr.collection('replaySources').doc(g.activeReplayStatisticsId),
+    const more=await Promise.all([db.doc(standalone?declarations.duel.path(m.warRoomContractId):'events/'+m.eventId),db.doc('seasons/'+m.seasonId),
+      replayRef(gr,g.activeReplayStatisticsId),
       ...roster.map((p:string)=>db.doc('players/'+p))].map(ref=>tx.get(ref)));
     const [event,season,source,...players]=more.map(s=>s.data());
     // For a standalone Battle `event` is its contract: it proves identity, not an Event lifecycle.
@@ -76,7 +75,7 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
     // Every native source requires its current global Game claim, not just an
     // artifact or retained READY document. Missing GUID is not invented here.
     if(typeof guid!=='string'||!guid||guid.length>200)throw fail();
-    const claim=await tx.get(db.doc('recordingGameClaims/'+Buffer.from(guid).toString('hex')));
+    const claim=await tx.get(db.doc(gameClaimPath(guid)));
     if((!selected||claim.exists)&&(claim.data()?.matchId!==r.matchId||claim.data()?.gameId!==r.gameId||
       claim.data()?.sourceHash!==g.activeReplayStatisticsId))throw fail();
     // Producer review identity excludes the requesting player/auth-link. The
@@ -94,9 +93,7 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
   const loaded=selected?null:await loadActiveNativeEvidence({db,bucket,actor,matchId:r.matchId,gameId:r.gameId,env,allowPending:true});
   if(loaded&&(loaded.sourceId!==sourceId||bindingDigest(loaded.source)!==bindingDigest(before.source)))throw stale();
   const s=selected??loaded!.source,g=before.g,official=currentOfficialGameOutcome(g,before.m);
-  const statistics=selected?decodeNativeDetailArtifact(await readImmutable(bucket,selected.statistics,48*1024*1024),
-    selected.statistics as NativeDetailArtifact,{sourceHash:sourceId,eventsSha256:selected.recordedEvents.sha256,
-      extractionRunId:selected.extractionRevision}):loaded!.statistics;
+  const statistics=selected?await readEnrichedStatistics(bucket,selected,sourceId):loaded!.statistics;
   if(s.originalRecording.sha256!==sourceId||
     [s.statistics,s.recordedEvents,s.originalRecording].some(a=>
       !/^[a-f0-9]{64}$/.test(a?.sha256??'')||!/^[0-9]+$/.test(String(a?.generation??'')))||

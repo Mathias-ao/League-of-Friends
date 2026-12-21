@@ -1,3 +1,4 @@
+import {evidenceStore} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -58,7 +59,7 @@ export const adminProcessReplayDerivedStats = onCall<ProcessReplayDerivedStatsIn
     throw new HttpsError("failed-precondition", "Game has no active replay raw statistics to normalize.");
   }
 
-  const rawStatsRef = gameRef.collection("rawStats").doc(activeRawStatsId);
+  const rawStatsRef = evidenceStore(gameRef,'imported').doc(activeRawStatsId);
   const rawStatsSnapshot = await rawStatsRef.get();
   if (!rawStatsSnapshot.exists) {
     throw new HttpsError("failed-precondition", "Game points to a missing active raw statistics document.");
@@ -87,7 +88,7 @@ export const adminProcessReplayDerivedStats = onCall<ProcessReplayDerivedStatsIn
   }
 
   const derivedStatsId = `${REPLAY_DERIVED_STATS_VERSION}_${activeRawStatsId}`;
-  const derivedStatsRef = gameRef.collection("derivedStats").doc(derivedStatsId);
+  const derivedStatsRef = evidenceStore(gameRef,'derived').doc(derivedStatsId);
 
   const result = await db.runTransaction(async (transaction) => {
     const [currentGameSnapshot, derivedSnapshot] = await Promise.all([

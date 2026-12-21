@@ -1,3 +1,4 @@
+import {readEvidence} from '../../services/evidenceReader.js';
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from "../../services/bestWarmup.js";
 import {createHash} from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
@@ -170,7 +171,7 @@ export async function processMatchRewards(
       const game=gameRef ? (await transaction.get(gameRef)).data():null;
       const statisticsId=game?.activeReplayStatisticsId;
       const source=typeof statisticsId==="string"&&gameRef ?
-        (await transaction.get(gameRef.collection("replaySources").doc(statisticsId))).data():null;
+        (await readEvidence(gameRef,statisticsId,transaction)).source:null;
       const mappedIds=Array.isArray(source?.playerMapping) ? source!.playerMapping.map((p:{playerId:string})=>p.playerId):[];
       if(source?.state==="READY"&&source.matchId===matchId&&source.gameId===gameId&&source.sourceHash===statisticsId&&
         game?.replayStatisticsState==="READY"&&game?.status==="COMPLETED"&&!game.activeResultDisputeId&&

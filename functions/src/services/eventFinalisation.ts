@@ -1,3 +1,4 @@
+import {declarations,readEvidence} from './evidenceReader.js';
 import {Timestamp,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {eventFinalisationBlockers} from '../engines/eventFinalisation.js';
@@ -6,7 +7,7 @@ import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {resultProcessingJobId} from '../commands/results/resultSupport.js';
 export async function readEventFinalisation(ref:DocumentReference,event:any,tx?:Transaction) {
   const read=(r:any):Promise<any>=>tx?tx.get(r):r.get();
-  const [matches,challenges]=await Promise.all([read(db.collection('matches').where('eventId','==',ref.id)),read(ref.collection('warmupChallenges'))]);
+  const [matches,challenges]=await Promise.all([read(db.collection('matches').where('eventId','==',ref.id)),read(declarations.roundTable.collection(ref))]);
   const jobs=await Promise.all(matches.docs.filter((match:any)=>match.data().canonicalResult&&match.data().status==='COMPLETED')
     .map(async (match:any)=>{
       const revision=match.data().canonicalResult.revision??1;
@@ -15,7 +16,7 @@ export async function readEventFinalisation(ref:DocumentReference,event:any,tx?:
     }));
   const games=[],warmupCandidates=[];
   for(const match of matches.docs)for(const game of (await read(match.ref.collection('games'))).docs){
-    const source=game.data().activeReplayStatisticsId?(await read(game.ref.collection('replaySources').doc(game.data().activeReplayStatisticsId))).data():null;
+    const source=game.data().activeReplayStatisticsId?(await readEvidence(game.ref,game.data().activeReplayStatisticsId,read)).row:null;
     games.push({matchId:match.id,...game.data(),activeSourceState:source?.state??null,recordingEvidenceReady:source?.state==='READY'&&source.sourceHash===game.data().recordingResultBinding?.sourceHash&&source.matchId===match.id&&source.gameId===game.id&&currentOfficialGameOutcome(game.data(),match.data()).qualification==='OFFICIAL'});
     const candidate=warmupCandidate(match.id,game.id,match.data(),game.data(),source);
     if(candidate)warmupCandidates.push(candidate);

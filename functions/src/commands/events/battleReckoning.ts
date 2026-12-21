@@ -1,3 +1,4 @@
+import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError, onCall} from 'firebase-functions/v2/https';
 import {requireAdmin, requireLeaguePlayer, type AuthenticatedPlayer} from '../../auth/authorization.js';
@@ -49,7 +50,7 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
     const [ceremony, authority, originalReceived] = await Promise.all([
       tx.get(ceremonyRef),readReckoningAuthority(tx,battle,finalRules),hasCurrentDurableRecordingOriginal(ref,match,tx),
     ]);
-    const state = ceremony.data();
+    const state = declarations.reckoning.from(ceremony).payload;
     const now = Timestamp.now();
     const opened = !match.activeResultDisputeId && ['READY','ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(match.status) &&
       (!!authority || originalReceived || await hasCurrentPublishedRecording(ref,tx));

@@ -1,3 +1,4 @@
+import {gameClaimPath,readLegacyArtifact,replayRef} from '../services/evidenceReader.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
@@ -6,7 +7,6 @@ import {callableOptions} from '../config/runtime.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {loadActiveNativeEvidence} from './activeNativeEvidenceRead.js';
-import {decodeReplayStatistics} from '../services/replayStatisticsStorage.js';
 import {callVerifiedWorker} from '../services/nativeRecordingValidation.js';
 
 const VERSION='AOF_SOCIAL_EVIDENCE_V1A';
@@ -64,7 +64,7 @@ export async function readSocialEvidenceV1a(input:{db:any;bucket:any;actor:{play
     }
     if(g.activeReplayStatisticsId){
       if(!/^[a-f0-9]{64}$/.test(g.activeReplayStatisticsId))throw fail('Invalid source identity.');
-      extra.push(gr.collection('replaySources').doc(g.activeReplayStatisticsId));
+      extra.push(replayRef(gr,g.activeReplayStatisticsId));
     }
     const additional=await Promise.all(extra.map((ref:any)=>tx.get(ref)));
     if(additional.slice(0,roster.length+2).some((s:any)=>!s.exists))throw fail('Roster/Event/Season authority missing.');
@@ -72,7 +72,7 @@ export async function readSocialEvidenceV1a(input:{db:any;bucket:any;actor:{play
     if(event.seasonId!==m.seasonId)throw fail('Event/Season attribution mismatch.');
     const source=g.activeReplayStatisticsId?additional.at(-1)?.data():null;
     if(source?.nativePublicationVersion&&source.matchFacts?.game?.guid){
-      const claim=await tx.get(db.doc('recordingGameClaims/'+Buffer.from(source.matchFacts.game.guid).toString('hex')));
+      const claim=await tx.get(db.doc(gameClaimPath(source.matchFacts.game.guid)));
       additional.push(claim);
       if(claim.data()?.matchId!==r.matchId||claim.data()?.gameId!==r.gameId||claim.data()?.sourceHash!==g.activeReplayStatisticsId)
         throw fail('Current native GUID claim unavailable.');
@@ -119,8 +119,8 @@ export async function readSocialEvidenceV1a(input:{db:any;bucket:any;actor:{play
   }else{
     const meta=source.statistics;
     if(!meta?.path||!Number.isSafeInteger(meta.bytes)||meta.bytes<1||meta.bytes>48*1024*1024)throw fail('Legacy artifact metadata unavailable.');
-    try{const [bytes]=await bucket.file(meta.path,meta.generation?{generation:String(meta.generation)}:undefined).download();
-      raw=decodeReplayStatistics(bytes,meta) as Bag;
+    try{
+      raw=await readLegacyArtifact(bucket,meta,true,()=>fail('Invalid legacy statistics.')) as Bag;
     }catch{throw new HttpsError('data-loss','Legacy statistics integrity verification failed.');}
   }
   if(raw.source?.replaySha256!==source.sourceHash||bindingDigest(raw.matchFacts)!==bindingDigest(source.matchFacts)||

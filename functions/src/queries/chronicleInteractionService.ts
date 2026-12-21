@@ -1,3 +1,4 @@
+import {declarations,gameClaimPath,occurrenceRef,readEvidence,replayPath,replayRef} from '../services/evidenceReader.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -67,7 +68,7 @@ export function chronicleInteractionMode(env:NodeJS.ProcessEnv):ChronicleMode{
 }
 const hostedPolicyRef=(input:Input)=>input.db.doc('runtimePolicies/chroniclePrivateSkillV1');
 const slotPath=(battleId:string,actorId:string)=>
-  'matches/'+battleId+'/socialV1InvitationSlots/'+invitationSlotId(battleId,actorId);
+  'matches/'+battleId+'/'+declarations.chronicle.path(invitationSlotId(battleId,actorId));
 const note=(v:unknown)=>typeof v==='string'&&v.length<=1000&&!/[\u0000-\u0008]/.test(v);
 const currentToken=(v:any)=>bindingDigest(v??null);
 /** The existing reviewed moment has no admitted factual excerpt or timestamp.
@@ -294,8 +295,8 @@ async function captureHostedHistoryGuard(input:Input,current:Awaited<ReturnType<
  }
  for(const b of current.collected.occurrenceBattles){
    const mr=input.db.doc('matches/'+b.battleId);
-   await add(mr);await add(mr.collection('occurrence').doc('current'));
-   if(standaloneBattle(b.match))await add(input.db.doc('warRoomContracts/'+b.match.warRoomContractId),undefined,contractIdentity);
+   await add(mr);await add(occurrenceRef(mr));
+   if(standaloneBattle(b.match))await add(input.db.doc(declarations.duel.path(b.match.warRoomContractId)),undefined,contractIdentity);
    else await add(input.db.doc('events/'+b.match.eventId));
    await add(input.db.doc('seasons/'+b.match.seasonId));
    if(b.planId)await add(input.db.doc('events/'+b.match.eventId+'/matchPlans/'+b.planId));
@@ -310,11 +311,11 @@ async function captureHostedHistoryGuard(input:Input,current:Awaited<ReturnType<
    for(const g of games.docs){
      const hash=g.data()?.activeReplayStatisticsId;
      if(typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash))continue;
-     const sr=g.ref.collection('replaySources').doc(hash);
+     const sr=replayRef(g.ref,hash);
      await add(sr);
      const src=(await sr.get()).data();
      const guid=src?.matchFacts?.game?.guid;
-     if(id(guid))await add(input.db.doc('recordingGameClaims/'+Buffer.from(guid).toString('hex')));
+     if(id(guid))await add(input.db.doc(gameClaimPath(guid)));
    }
  }
  await add(hostedPolicyRef(input),current.policyToken);
@@ -336,7 +337,7 @@ async function verifyCurrent(tx:any,input:Input,selected:Bag,sourceRows:any[]){
  if(!match?.participants?.some((p:Bag)=>p.playerId===input.actor.playerId)||
     match.activeResultDisputeId||match.replacementMatchId||match.opponentKind==='AI')throw stale();
  const standalone=standaloneBattle(match);
- const event=await tx.get(input.db.doc(standalone?'warRoomContracts/'+match.warRoomContractId:'events/'+match.eventId));
+ const event=await tx.get(input.db.doc(standalone?declarations.duel.path(match.warRoomContractId):'events/'+match.eventId));
  const season=await tx.get(input.db.doc('seasons/'+match.seasonId));
  if(!['UPCOMING','ACTIVE','COMPLETED','ARCHIVED'].includes(season.data()?.status)||
     (standalone?!contractNamesBattle(selected.battleId,match,event.data()):
@@ -352,7 +353,7 @@ async function verifyCurrent(tx:any,input:Input,selected:Bag,sourceRows:any[]){
   const plan=typeof planId==='string'&&planId?
     await tx.get(input.db.doc('events/'+match.eventId+'/matchPlans/'+planId)):null;
   if(selected.hosted===true){
-    const occurrence=await tx.get(mr.collection('occurrence').doc('current'));
+    const occurrence=await tx.get(occurrenceRef(mr));
     if(!selected.occurrenceToken||currentToken(occurrence.data())!==selected.occurrenceToken)
       throw stale();
   }else if(!sameApprovedSchedule(selected.battleId,match,event.data()??null,
@@ -366,11 +367,11 @@ async function verifyCurrent(tx:any,input:Input,selected:Bag,sourceRows:any[]){
       !g.data()?.players?.some((p:Bag)=>p.playerId===input.actor.playerId))throw stale();
    const sourceId=g.data()?.activeReplayStatisticsId;
    if(sourceId!==expected.source.sourceHash||g.data()?.activeResultDisputeId)throw stale();
-   const sourceSnap=await tx.get(g.ref.collection('replaySources').doc(sourceId));
+   const sourceSnap=(await readEvidence(g.ref,sourceId,tx)).snapshot;
    if(sourceSnap.data()?.state!=='READY'||currentToken(sourceSnap.data())!==currentToken(expected.sourceDoc))throw stale();
    const guid=sourceSnap.data()?.matchFacts?.game?.guid;
    if(!id(guid))throw stale();
-   const claim=await tx.get(input.db.doc('recordingGameClaims/'+Buffer.from(guid).toString('hex')));
+   const claim=await tx.get(input.db.doc(gameClaimPath(guid)));
    if(claim.data()?.matchId!==selected.battleId||claim.data()?.gameId!==g.id||
       claim.data()?.sourceHash!==sourceId)throw stale();
  }
@@ -414,8 +415,7 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
      status:'APPROVED',approvalRef:current.hostedPolicy!.approvalRef}:TEST_POLICY;
  const savedSources=await Promise.all(item.sources.map(async s=>({
    source:s.source,game:s.game,
-   sourceDoc:(await input.db.doc('matches/'+targetId+'/games/'+s.source.gameId+
-     '/replaySources/'+s.source.sourceHash).get()).data()
+   sourceDoc:(await input.db.doc(replayPath(targetId,s.source.gameId,s.source.sourceHash)).get()).data()
  })));
  await current.collected.revalidate(); // prevent drift between selected source and the transaction source snapshots
  const hostedGuard=mode==='hosted'?await captureHostedHistoryGuard(input,current):null;
@@ -505,8 +505,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
    if(selectedItem&&selectedItem.battle.evidenceComplete&&selectedItem.battle.chronologyQualified){
      verifiedSources=await Promise.all(selectedItem.sources.map(async s=>({
        source:s.source,game:s.game,
-       sourceDoc:(await input.db.doc('matches/'+r.battleId+'/games/'+s.source.gameId+
-         '/replaySources/'+s.source.sourceHash).get()).data()
+       sourceDoc:(await input.db.doc(replayPath(r.battleId,s.source.gameId,s.source.sourceHash)).get()).data()
      })));
    }
    if(mode==='hosted'&&selectedItem&&selectedItem.hostedLossRevision){
@@ -518,7 +517,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
    await actorInTransaction(tx,input);
    const prior=await tx.get(ref);
    if(!prior.exists)throw new HttpsError('not-found','No invitation was issued for this Battle/respondent.');
-   const slot=prior.data();
+   const slot=declarations.chronicle.from<InvitationSlot & Bag>(prior).payload;
    if(slot.respondentPlayerId!==input.actor.playerId||slot.battleId!==r.battleId||
       slot.slotId!==invitationSlotId(r.battleId,input.actor.playerId))throw stale();
    if(mode==='hosted'?(slot.testOnly!==false||slot.selected?.deliveryMode!=='hosted'||
@@ -550,7 +549,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
        active=currentToken(reviewed.data())===slot.selected.reviewedDigest;
      }
      if(active){
-       const sr=await tx.get(gr.collection('replaySources').doc(sourceId));
+       const sr=(await readEvidence(gr,sourceId,tx)).snapshot;
        active=sr.data()?.state==='READY'&&
          currentToken(m.data())===slot.selected.matchDigest;
        // A stale sibling Game must also invalidate the historical offer.
@@ -558,7 +557,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
          const sibling=mr.collection('games').doc(bound.gameId);
          const gs=await tx.get(sibling);
          if(currentToken(gs.data())!==bound.gameDigest){active=false;break;}
-         const ss=await tx.get(sibling.collection('replaySources').doc(gs.data()?.activeReplayStatisticsId));
+         const ss=(await readEvidence(sibling,gs.data()?.activeReplayStatisticsId,tx)).snapshot;
          if(ss.data()?.state!=='READY'||currentToken(ss.data())!==bound.sourceDigest){active=false;break;}
        }
      }
@@ -677,10 +676,10 @@ export async function readMyChronicleInvitations(input:Input,r:Bag){
  }while(true);
  const invitations:any[]=[];
  for(const m of docs){
-   const slot=(await m.ref.collection('socialV1InvitationSlots')
+   const slot=(await declarations.chronicle.collection(m.ref)
      .doc(invitationSlotId(m.id,input.actor.playerId)).get());
    if(!slot.exists)continue;
-   const data=slot.data();
+   const data=declarations.chronicle.from(slot).payload;
    if(data?.respondentPlayerId!==input.actor.playerId||data?.battleId!==m.id)throw stale();
    // Demo-only slots never leak into the hosted feature, or vice versa.
    if(mode==='hosted'?(data.testOnly!==false||data.selected?.deliveryMode!=='hosted'||
@@ -689,7 +688,7 @@ export async function readMyChronicleInvitations(input:Input,r:Bag){
    const game=await gr.get();
    const sourceId=game.data()?.activeReplayStatisticsId;
    const source=sourceId===data.selected.sourceHash?
-     await gr.collection('replaySources').doc(sourceId).get():null;
+     (await readEvidence(gr,sourceId)).snapshot:null;
    let current=source?.data()?.state==='READY'&&
      !game.data()?.activeResultDisputeId&&!m.data()?.activeResultDisputeId&&
      currentToken(m.data())===data.selected.matchDigest;
@@ -700,7 +699,7 @@ export async function readMyChronicleInvitations(input:Input,r:Bag){
    if(current)for(const bound of data.selected.battleAuthorities??[]){
      const g=await m.ref.collection('games').doc(bound.gameId).get();
      if(currentToken(g.data())!==bound.gameDigest){current=false;break;}
-     const sr=await g.ref.collection('replaySources').doc(g.data()?.activeReplayStatisticsId).get();
+     const sr=(await readEvidence(g.ref,g.data()?.activeReplayStatisticsId)).snapshot;
      if(sr.data()?.state!=='READY'||currentToken(sr.data())!==bound.sourceDigest){current=false;break;}
    }
    if(current&&mode==='hosted'){
@@ -762,7 +761,7 @@ export async function reviewChronicleCorrection(input:Input,r:Bag){
  const ref=input.db.doc(slotPath(r.battleId,r.respondentPlayerId));
  return input.db.runTransaction(async(tx:any)=>{
    await actorInTransaction(tx,input);
-   const snap=await tx.get(ref),slot=snap.data();
+   const snap=await tx.get(ref),slot=declarations.chronicle.from<Bag>(snap).payload;
    if(!snap.exists||slot?.respondentPlayerId!==r.respondentPlayerId||
       slot.revision!==r.expectedRevision||slot.correction?.state!=='REQUESTED')throw stale();
    if(mode==='hosted'?(slot.testOnly!==false||slot.selected?.deliveryMode!=='hosted'||

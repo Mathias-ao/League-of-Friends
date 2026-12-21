@@ -1,3 +1,4 @@
+import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../../auth/authorization.js';
@@ -31,7 +32,7 @@ async function formalWarmup(tx:Transaction,eventRef:DocumentReference,event:Data
   return {formalMatchId:row.id,formalRevision:match.canonicalResult.revision as number,formalSourceHash:authority.replayHash};
 }
 
-const offers=(ref:DocumentReference)=>ref.collection('warmupChallenges').where('mercenary','==',true);
+const offers=(ref:DocumentReference)=>declarations.roundTable.collection(ref).where('mercenary','==',true);
 function mercenaryMatchUsed(rows: readonly FirebaseFirestore.QueryDocumentSnapshot[],ids:readonly string[]) {
   return rows.some(row=>(row.data().agreedAt instanceof Timestamp||row.data().authorisedAt instanceof Timestamp)&&row.data().participantIds?.some((id:string)=>ids.includes(id)));
 }
@@ -50,7 +51,7 @@ export const manageMercenaryWarmup=onCall<{
   return db.runTransaction(async tx=>{
     const ref=db.collection('events').doc(eventId);
     const id=action==='OFFER'?eventEconomyDigest(['MERCENARY',actor.playerId,requestId]).slice(0,32):challengeId!;
-    const invitation=ref.collection('warmupChallenges').doc(id);
+    const invitation=declarations.roundTable.collection(ref).doc(id);
     const [snapshot,prior,league]=await Promise.all([
       tx.get(ref),tx.get(invitation),tx.get(db.doc('leagueState/singleton')),checkActor(tx,actor),
     ]);

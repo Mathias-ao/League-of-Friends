@@ -1,9 +1,10 @@
+import {readRetainedArtifact} from '../services/evidenceReader.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
-import {bindingDigest,digest} from '../engines/nativeRecordingIntegration.js';
+import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import type {CalibratedSocialHistoryRules,HistoricalChapter} from '../engines/socialV1History/history.js';
 import {bindSourceGrades,simulatePrivateProgression} from '../integration/privateProgression.js';
 import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
@@ -25,9 +26,7 @@ export async function readMySocialProgression(input:Input){
  const artifact=async(meta:any)=>{
   if(!meta||!Number.isSafeInteger(meta.bytes)||meta.bytes<1||meta.bytes>16*1024*1024||!Number.isSafeInteger(meta.uncompressedBytes)||meta.uncompressedBytes<1||meta.uncompressedBytes>128*1024*1024)
    throw new HttpsError('resource-exhausted','Retained artifact exceeds private simulation budget.');
-  let bytes:Buffer;try{[bytes]=await bucket.file(meta.path,{generation:String(meta.generation)}).download();
-   if(bytes.length!==meta.bytes||digest(bytes)!==meta.sha256)throw new Error('digest');
-  }catch{throw new HttpsError('data-loss','Retained source integrity verification failed.');}
+  let bytes:Buffer;try{bytes=await readRetainedArtifact(bucket,meta);}catch{throw new HttpsError('data-loss','Retained source integrity verification failed.');}
   return {metadata:meta,base64:bytes.toString('base64')};
  };
  for(const loaded of current.loaded){

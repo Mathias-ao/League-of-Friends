@@ -1,3 +1,4 @@
+import {evidenceStore} from './evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from './recordingVersion.js';
 import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../engines/nativePlayerUpload.js';
 import {isolatedStagingProject} from '../config/stagingProject.js';
@@ -191,7 +192,7 @@ export async function validateNativeRecording(input:{
       experience.players.some(p=>!playerMapping.some(m=>m.playerId===p.playerId)))throw fail('Native read-model binding mismatch.');
     trace.readModelCreationMs=Date.now()-t;
     const candidateId=bindingDigest([verified.revision,initial.token,processorRevision,...(input.ordinary?[NATIVE_PLAYER_UPLOAD]:[])]);
-    const candidateRef=gameRef.collection('nativeReplayValidations').doc(candidateId);
+    const candidateRef=evidenceStore(gameRef,'validation').doc(candidateId);
     const cleanArtifact=(raw:Bag,stored:Bag)=>({format:raw.format,compression:raw.compression,
       uncompressedSha256:raw.uncompressedSha256,uncompressedBytes:raw.uncompressedBytes,...stored});
     const candidate={...(input.ordinary?{ordinaryUploadVersion:NATIVE_PLAYER_UPLOAD}:{}),contract:NATIVE_VALIDATION,state:'VALIDATED_NOT_READY',readyBlockers,

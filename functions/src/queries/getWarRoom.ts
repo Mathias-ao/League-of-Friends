@@ -1,3 +1,4 @@
+import {declarations} from '../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { requireLeaguePlayer } from "../auth/authorization.js";
@@ -76,22 +77,22 @@ export const getWarRoom = onCall(callableOptions, async (request) => {
   const seasonRef = db.collection(collections.seasons).doc(activeSeasonId);
   const [seasonSnapshot, sent, received, playersSnapshot] = await Promise.all([
     seasonRef.get(),
-    db.collection(collections.challenges).where("challengerPlayerId", "==", actor.playerId).get(),
-    db.collection(collections.challenges).where("challengedPlayerId", "==", actor.playerId).get(),
+    declarations.challenge.collection(db).where("challengerPlayerId", "==", actor.playerId).get(),
+    declarations.challenge.collection(db).where("challengedPlayerId", "==", actor.playerId).get(),
     db.collection(collections.players).get(),
   ]);
   const season = seasonSnapshot.exists ? seasonSnapshot.data() as SeasonDocument : {};
   const players = playerMap(playersSnapshot);
   const docs = new Map([...sent.docs, ...received.docs]
-    .filter(document => (document.data() as ChallengeDocument).seasonId === activeSeasonId)
+    .filter(document => (declarations.challenge.from(document).payload as ChallengeDocument).seasonId === activeSeasonId)
     .filter(document => {
-      const row = document.data() as ChallengeDocument;
+      const row = declarations.challenge.from(document).payload as ChallengeDocument;
       return row.challengerPlayerId === actor.playerId || row.challengedPlayerId === actor.playerId;
     })
     .map(document => [document.id, document]));
 
   const entries = (await Promise.all([...docs.values()].map(async document => {
-    const current = document.data() as ChallengeDocument;
+    const current = declarations.challenge.from(document).payload as ChallengeDocument;
     const currentRevision = Number(current.challengeRevision ?? 1);
     const history = await document.ref.collection("history").get();
     // History is not a source of new eligibility. Read only canonical prior

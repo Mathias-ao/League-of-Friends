@@ -1,0 +1,162 @@
+/**
+ * Server-only access to today's evidence. No global cache. Reads participate
+ * in the caller's transaction or checkpoint set, including revalidation.
+ * A storage reference is never itself authority to reveal or settle a fact.
+ */
+import {HttpsError} from 'firebase-functions/v2/https';
+import type {DocumentReference, DocumentSnapshot, Transaction} from 'firebase-admin/firestore';
+import {activeNativeStatisticsSource, NATIVE_SHARED_DELIVERY} from '../engines/activeNativeStatisticsSource.js';
+import {decodeNativeDetailArtifact, type NativeDetailArtifact, type NativeDetailBinding} from '../engines/nativeStatisticsDetail.js';
+import {decodeReplayStatistics} from './replayStatisticsStorage.js';
+import {digest} from '../engines/nativeRecordingIntegration.js';
+
+type Data = FirebaseFirestore.DocumentData;
+type Read = (ref: DocumentReference) => Promise<DocumentSnapshot>;
+const sha = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
+
+export function replayFingerprint(original: unknown, revision: unknown): string | null {
+  return sha(original) && sha(revision) ? original + ':' + revision : null;
+}
+
+// For writes, multi-document snapshots, superseded revisions and correction fences.
+export function replayRef(game: DocumentReference, sourceId: string) {
+  return game.collection('replaySources').doc(sourceId);
+}
+export const replayPath = (matchId:string, gameId:string, sourceId:string) =>
+  'matches/'+matchId+'/games/'+gameId+'/replaySources/'+sourceId;
+
+/** Distinguish an unavailable input from a measured zero. The fingerprint
+ * identifies bytes and producer, never permission or per-measure qualification.
+ * Imported rows without producer identity retain their existing legacy gates. */
+export function replayEvidence(sourceId:string, row:Data | undefined) {
+  if (row?.state !== 'READY' || (row.sourceHash != null && row.sourceHash !== sourceId))
+    return {kind:'REPLAY' as const, state:'PENDING' as const, fingerprint:null, source:null};
+  const facts = row.matchFacts;
+  return {kind:'REPLAY' as const, state:'READY' as const, source:row,
+    fingerprint:replayFingerprint(row.sourceHash, row.processorRevision),
+    gameBuild:facts?.headerFieldCandidates?.['de.build'] ?? null,
+    saveVersion:facts?.game?.recordingVersion?.save_version ?? null,
+    gameGuid:facts?.game?.guid ?? null};
+}
+
+export async function readEvidence(game:DocumentReference, sourceId:string, authority?:Transaction | Read) {
+  const ref = replayRef(game, sourceId);
+  const snapshot = await (typeof authority === 'function' ? authority(ref)
+    : authority ? authority.get(ref) : ref.get());
+  // Admission uses source. Audit and rollback also need the unfiltered row,
+  // including its exact prior state, with no second read or extra Firestore copy.
+  const row = snapshot.data();
+  return {ref, snapshot, row, ...replayEvidence(sourceId, row)};
+}
+
+export function isNativeEvidence(source:Data) {
+  return source.nativePublicationVersion !== undefined ||
+    source.recordedEvents?.datasetVersion === 'AOF_RECORDED_EVENTS_V1' ||
+    source.statistics?.projectionDeliveryVersion === NATIVE_SHARED_DELIVERY;
+}
+
+// Native-looking evidence must never fall back to a legacy read on rejection.
+export function qualifyReplay(matchId:string, gameId:string, match:Data, game:Data,
+                              sourceId:string, source:Data | null | undefined, enabled:boolean, allowPending:boolean) {
+  if (source?.state !== 'READY') return {kind:'PENDING' as const};
+  if (!isNativeEvidence(source)) return {kind:'LEGACY' as const};
+  const native = activeNativeStatisticsSource(matchId,gameId,match,game,sourceId,source,enabled,allowPending);
+  return native ? {kind:'NATIVE' as const,native} : {kind:'PENDING' as const};
+}
+
+/** Always pin native generations. Keep transport and verification errors
+ * distinguishable so each existing callable can retain its error contract. */
+export async function readNativeArtifact(bucket:any, meta:Data, binding:NativeDetailBinding,
+                                         onDownloadError?:()=>Error) {
+  let bytes:Buffer;
+  try { [bytes] = await bucket.file(meta.path,{generation:String(meta.generation)}).download(); }
+  catch (error) { throw onDownloadError ? onDownloadError() : error; }
+  return decodeNativeDetailArtifact(bytes,meta as NativeDetailArtifact,binding);
+}
+
+export async function readLegacyArtifact(bucket:any, meta:Data, pinGeneration:boolean, onInvalid:()=>Error) {
+  const file = pinGeneration && meta.generation
+    ? bucket.file(meta.path,{generation:String(meta.generation)}) : bucket.file(meta.path);
+  const [bytes] = await file.download();
+  try { return decodeReplayStatistics(bytes,meta); }
+  catch { throw onInvalid(); }
+}
+
+export async function readRetainedArtifact(bucket:any, meta:Data):Promise<Buffer> {
+  let bytes:Buffer;
+  try { [bytes] = await bucket.file(meta.path,{generation:String(meta.generation)}).download(); }
+  catch { throw new HttpsError('data-loss','Pinned native source artifact could not be read.'); }
+  if (bytes.length !== meta.bytes || digest(bytes) !== meta.sha256)
+    throw new HttpsError('data-loss','Pinned native source artifact failed integrity verification.');
+  return bytes;
+}
+
+// Publication and enrichment have an independent compressed-byte budget.
+export async function readImmutable(bucket:any, entry:Data, maxBytes:number) {
+  if (!Number.isSafeInteger(entry.bytes) || entry.bytes<1 || entry.bytes>maxBytes)
+    throw new HttpsError('failed-precondition','Native artifact exceeds publication limits.');
+  return readRetainedArtifact(bucket,entry);
+}
+
+export async function readEnrichedStatistics(bucket:any, selected:Data, sourceId:string) {
+  const bytes=await readImmutable(bucket,selected.statistics,48*1024*1024);
+  return decodeNativeDetailArtifact(bytes,selected.statistics as NativeDetailArtifact,{
+    sourceHash:sourceId,eventsSha256:selected.recordedEvents.sha256,extractionRunId:selected.extractionRevision,
+  });
+}
+
+// Existing commands batch reads, use query limits and write through the same
+// refs. Keep that transaction shape. Labels are internal, never access grants.
+export type DeclarationVisibility = 'OWNER' | 'PARTICIPANTS' | 'RESTRICTED' | 'LEAGUE';
+function declaration<K extends string>(kind:K, store:string, visibility:DeclarationVisibility) {
+  function from<T>(snapshot:{data():T}) {
+    return {kind, visibility, payload:snapshot.data()};
+  }
+  return {
+    store, from,
+    collection:(parent:Pick<DocumentReference,'collection'>) => parent.collection(store),
+    path:(id:string) => store+'/'+id,
+    async read(ref:DocumentReference, tx?:Transaction) {
+      return from(tx ? await tx.get(ref) : await ref.get());
+    },
+  };
+}
+
+export const declarations = {
+  result:declaration('RESULT_CLAIM','resultSubmissions','PARTICIPANTS'),
+  dispute:declaration('RESULT_DISPUTE','resultDisputes','RESTRICTED'),
+  witness:declaration('OCCURRENCE_ATTESTATION','occurrenceAttestations','RESTRICTED'),
+  roundTable:declaration('ROUND_TABLE','warmupChallenges','RESTRICTED'),
+  reckoning:declaration('RECKONING','battleReckonings','RESTRICTED'),
+  // F13 owns the switch to LEAGUE. Never take visibility from submitted data.
+  council:declaration('COUNCIL_SPEECH','privateCouncil','RESTRICTED'),
+  seal:declaration('COUNCIL_SEAL','privateCouncil','OWNER'),
+  chronicle:declaration('CHRONICLE_RESPONSE','socialV1InvitationSlots','RESTRICTED'),
+  inscription:declaration('FIRST_INSCRIPTION','chronicleInscriptions','OWNER'),
+  challenge:declaration('CHALLENGE','challenges','PARTICIPANTS'),
+  duel:declaration('DUEL_CONTRACT','warRoomContracts','RESTRICTED'),
+};
+
+export function occurrenceRef(match:DocumentReference) {
+  return match.collection('occurrence').doc('current');
+}
+
+export function occurrencePath(matchId:string) {
+  return 'matches/'+matchId+'/occurrence/current';
+}
+
+export function gameClaimPath(guid:string) {
+  return 'recordingGameClaims/'+Buffer.from(guid).toString('hex');
+}
+
+// Imported statistics and selected enrichment remain separate from native
+// publication. They are never a fallback for a failed native read.
+const gameStores = {
+  validation:'nativeReplayValidations', publication:'nativeReplayPublications',
+  imported:'rawStats', derived:'derivedStats', analysis:'analysisStats',
+  supplements:'evidenceEnrichments', selection:'evidenceEnrichmentControl',
+} as const;
+
+export function evidenceStore(game:DocumentReference, kind:keyof typeof gameStores) {
+  return game.collection(gameStores[kind]);
+}

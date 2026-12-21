@@ -1,3 +1,4 @@
+import {declarations,readEvidence} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -56,7 +57,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
 
     const matchRef = db.collection(collections.matches).doc(matchId);
     const gameRef = matchRef.collection("games").doc(gameId);
-    const disputeRef = gameRef.collection("resultDisputes").doc(disputeId);
+    const disputeRef = declarations.dispute.collection(gameRef).doc(disputeId);
 
     const transactionResult = await db.runTransaction(async (transaction) => {
       const [matchSnapshot, gameSnapshot, disputeSnapshot] = await Promise.all([
@@ -86,7 +87,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
 
       if(game.recordingResultBinding&&!request.data.expectedSourceHash)throw new HttpsError("failed-precondition","Review the active recording and supply its source hash.");
       if(request.data.expectedSourceHash&&request.data.expectedSourceHash!==game.activeReplayStatisticsId)throw new HttpsError("aborted","The active recording changed during review.");
-      const reviewedSource=request.data.expectedSourceHash?(await transaction.get(gameRef.collection('replaySources').doc(request.data.expectedSourceHash))).data():null;
+      const reviewedSource=request.data.expectedSourceHash?(await readEvidence(gameRef,request.data.expectedSourceHash,transaction)).row:null;
       if(request.data.expectedSourceHash&&(reviewedSource?.state!=='READY'||reviewedSource.sourceHash!==request.data.expectedSourceHash||reviewedSource.matchId!==matchId||reviewedSource.gameId!==gameId))throw new HttpsError("failed-precondition","The reviewed recording is unavailable or belongs to another Game.");
       if(resolution==="UPHOLD"&&game.recordingResultBinding?.sourceHash&&game.recordingResultBinding.sourceHash!==game.activeReplayStatisticsId)throw new HttpsError("failed-precondition","The accepted recording was replaced. Correct and rebind the result after reviewing the new source.");
       const oldRevision = canonicalRevision(game.canonicalResult);
