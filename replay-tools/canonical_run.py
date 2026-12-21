@@ -49,6 +49,17 @@ def compatibility(header: dict) -> dict:
             'unqualifiedCapabilities': registry['unqualifiedCapabilities']}
 
 
+def queue_coverage(status: str, body: dict, build: int, save: float) -> dict:
+    scope = 'decoded_commands_only'
+    if (build, save) == (188329, 68.9) and status == 'available':
+        scope = 'de_queue_only'
+        # The aggregate inventory cannot separate mixed production variants.
+        counts = body['allActionCounts']
+        if any(counts.get(name) for name in ('MAKE', 'MULTIQUEUE', 'QUEUE')):
+            status = 'insufficient_evidence'
+    return {'status': status, 'scope': scope, 'completion': 'not_observable'}
+
+
 def coverage_report(body: dict, header: dict, players: list[dict]) -> dict:
     status = 'available' if compatibility(header)['status'] == 'fixture_regression_only' else 'unsupported_version'
     return {'coverageVersion': 'AOF_COVERAGE_V1',
@@ -65,7 +76,7 @@ def coverage_report(body: dict, header: dict, players: list[dict]) -> dict:
                       'gameElapsedOriginQualified': False},
             'participants': [p['replaySlot'] for p in players],
             'capabilities': {
-                'queueRequests': {'status': status, 'scope': 'decoded_commands_only', 'completion': 'not_observable'},
+                'queueRequests': queue_coverage(status, body, header.get('de', {}).get('build'), header.get('save_version')),
                 'researchRequests': {'status': status, 'scope': 'decoded_commands_only', 'completion': 'not_observable'},
                 'buildingPlacements': {'status': status, 'scope': 'decoded_commands_only', 'completion': 'not_observable'},
                 'directedDiplomacyCommands': {'status': status, 'scope': 'encoded_actor_target_and_mode_only',

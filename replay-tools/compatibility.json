@@ -7,6 +7,32 @@
   },
   "tuples": [
     {
+      "saveVersion": 68.9,
+      "gameBuild": 188329,
+      "fixtureIds": [
+        "e7e05bb7a3ad984a616af4e79abb7774b9a201975cf4f437ce0634ebed65b7ee",
+        "697147d66ac2ad0419b85225f27d791a6165cade728a11e3f9366054cde58f9d",
+        "813c38aca8c2203609e0ab7acac559cbb4fe3ecda4c518623e4f701c67f8bcaf",
+        "a3b92f5be527d2f2a5611c1c352f33747cfb312a6772258c976320e0e470dd30"
+      ],
+      "status": "fixture_regression_only",
+      "evidence": {
+        "verifier": "replay-lab/verify_188329.py",
+        "queueRequests": [
+          "DE_QUEUE"
+        ],
+        "researchRequests": [
+          "RESEARCH"
+        ],
+        "buildingPlacements": [
+          "BUILD"
+        ],
+        "directedDiplomacyCommands": [
+          "GAME:0"
+        ]
+      }
+    },
+    {
       "saveVersion": 68.0,
       "gameBuild": 180059,
       "fixtureIds": [

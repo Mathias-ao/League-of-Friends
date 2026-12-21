@@ -78,11 +78,9 @@ Restart any running Replay Lab or Python upload worker after pulling. Re-extract
 the failed recording: statistics recalculation alone cannot create its missing
 canonical evidence. No new pip dependency is required.
 
-Header compatibility tests run in normal Replay Tools CI. Hash-pinned full
-extraction/conformance and statistical-summary regressions run with:
+The historical opt-in snapshots have been retired. Normal Replay Tools CI runs header checks, two locked 188329 FFA snapshots and an unlocked Nomad request regression. Run the current tests locally with the pinned private checkout.
 
 ```powershell
-$env:RUN_HISTORICAL_GOLDENS = "1"
 $env:AOF_RECORDINGS_DIR = "$PWD/.aof-recordings"
 python -m unittest discover -s replay-tools/tests -p test_real_replays.py -v
 ```

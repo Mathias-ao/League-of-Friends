@@ -22,7 +22,7 @@ import uuid
 from analysis_dataset import ANALYSIS_DATASET_VERSION, ANALYSIS_SCHEMA_VERSION, _compact_action, _compact_initial_object
 from canonical_io import json_bytes, read_json, sha256, strict_decoder
 from canonical_projector import CompactProjector
-from canonical_run import code_digest, fundamentals
+from canonical_run import code_digest, fundamentals, queue_coverage
 from match_facts import compact_header
 from recorded_events import EVENT_COLUMNS, OBJECT_COLUMNS, OPERATION_TYPES, _row, clean_decoded, iter_events
 
@@ -398,7 +398,9 @@ def _coverage(header, body):
                       "restoreTimeRaw": header["recordingHeader"]["map"].get("restore_time"), "gameElapsedOriginQualified": False},
             "participants": [p["playerId"] for p in header["context"]["participants"]],
             "capabilities": {**{k: {"status": status, "scope": "decoded_commands_only", "completion": "not_observable"}
-                                for k in ("queueRequests", "researchRequests", "buildingPlacements")},
+                                for k in ("researchRequests", "buildingPlacements")},
+                "queueRequests": queue_coverage(status, body, header["context"]["source"]["gameBuild"],
+                                                header["recordingHeader"].get("save_version")),
                 "directedDiplomacyCommands": {"status": status, "scope": "encoded_actor_target_and_mode_only", "effectiveStance": "insufficient_evidence"},
                 **{k: {"status": "insufficient_evidence"} for k in ("observedAgeReached", "initialObjects", "entityNormalization", "fullGameMetricTotals")},
                 "matchResult": {"status": "not_observable"}},

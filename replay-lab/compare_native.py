@@ -15,6 +15,18 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_188329(coverage, status, queue_scope):
+    caps = coverage["capabilities"]
+    for key in ("queueRequests", "researchRequests", "buildingPlacements"):
+        scope = queue_scope if key == "queueRequests" else "decoded_commands_only"
+        if caps[key] != {"status": status, "scope": scope, "completion": "not_observable"}:
+            raise ValueError(f"Unexpected 188329 coverage for {key}")
+    if caps["directedDiplomacyCommands"] != {
+            "status": status, "scope": "encoded_actor_target_and_mode_only",
+            "effectiveStance": "insufficient_evidence"}:
+        raise ValueError("Unexpected 188329 diplomacy coverage")
+
+
 def produce(tree, source, target, reference):
     sys.path.insert(0, str(tree / "replay-tools"))
     import native_ingestion as native
@@ -52,6 +64,21 @@ def produce(tree, source, target, reference):
         analysis = events.load_analysis(reference / "events.jsonl.gz", current["recordedEvents"])
         stats = native.project_statistics_from_analysis(
             analysis, direct_shared=True, fast_action_windows=True)
+        if expected == 188329:
+            with gzip.open(target / "statistics.direct.json.gz") as stream:
+                baseline = json.load(stream)["coverage"]
+            with gzip.open(reference / "statistics.direct.json.gz") as stream:
+                proposed = json.load(stream)["coverage"]
+            check_188329(baseline, "unsupported_version", "decoded_commands_only")
+            check_188329(proposed, "available", "de_queue_only")
+            for key in ("queueRequests", "researchRequests", "buildingPlacements", "directedDiplomacyCommands"):
+                baseline["capabilities"][key]["status"] = "available"
+            baseline["capabilities"]["queueRequests"]["scope"] = "de_queue_only"
+            if baseline != proposed:
+                raise ValueError("Unexpected 188329 coverage delta")
+            # The old projector already sees the proposed header qualification.
+            check_188329(stats["coverage"], "available", "decoded_commands_only")
+            stats["coverage"]["capabilities"]["queueRequests"]["scope"] = "de_queue_only"
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")
         if (target / "reference.gz").read_bytes() != (reference / "statistics.direct.json.gz").read_bytes():
@@ -70,6 +97,12 @@ def compare(base, source):
                 row = json.loads(stream.readline())
                 for key in ("extractorCodeSha256", "revision"):
                     del row[1]["extraction"][key]
+                if stream is old and row[1]["context"]["source"]["gameBuild"] == 188329:
+                    from verify_188329 import PINS
+                    qualification = row[1]["qualification"]["compatibility"]
+                    if qualification["status"] != "unverified_tuple" or qualification["fixtureIds"] != []:
+                        raise ValueError("Unexpected 188329 baseline qualification")
+                    qualification.update(status="fixture_regression_only", fixtureIds=list(PINS))
                 headers.append(json.dumps(row, ensure_ascii=False, sort_keys=True, allow_nan=False))
             if headers[0] != headers[1]:
                 raise ValueError("Recorded Events header changed outside verified provenance")
@@ -79,7 +112,7 @@ def compare(base, source):
                     raise ValueError("Recorded Events bytes changed after header")
                 if not block:
                     break
-        print("PASS: verified provenance, identical event content and identical statistics gzip on common input")
+        print("PASS: verified provenance, identical event content and matching statistics gzip after checked coverage deltas on common input")
 
 
 if __name__ == "__main__":

@@ -40,7 +40,7 @@ Genuine recordings and TownBell controls live in the private [aof-recordings](ht
 
 ```bash
 git clone git@github.com:Mathias-ao/aof-recordings.git .aof-recordings
-git -C .aof-recordings checkout --detach f4e0613643d8048cae69a5b608b7bac75ae76b43
+git -C .aof-recordings checkout --detach d7b66c4bd86c3ec36f71230e3a73685f60da6b82
 python -m pip install -r replay-tools/requirements.txt
 python replay-tools/tests/verify_current_recordings.py
 ```
