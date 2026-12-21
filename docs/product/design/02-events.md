@@ -56,7 +56,7 @@ Players may play the roles they want through the Event’s own features. Within 
 - Council honours and grievances ([15](15-council-chronicle-living-history-integration.md));
 - answering Chronicle invitations ([11](11-chronicle.md)).
 
-Each is a voluntary, attributed act by a named Retainer. Relationships, the Chronicle and Reputation may give these deliberate choices more weight than ordinary play, under their own rules and budgets ([10](10-relationships.md), [11](11-chronicle.md), [09](09-reputation.md)). This Event specification sets no weights.
+Each is a voluntary, attributed act by a named Retainer. Relationships, the Chronicle and Reputation may give these deliberate choices more weight than ordinary play, under their own rules and budgets ([10](10-relationships.md), [11](11-chronicle.md), [09](09-reputation.md)). This Event specification sets no weights; the owner-approved drama model is in [10 §9.4](10-relationships.md#94-player-driven-drama) and [09 §11.5](09-reputation.md#115-player-driven-drama).
 
 The drama stays player-driven and genuine:
 - The league never invents a conflict, alliance or role on a player’s behalf, and never presents a declaration as a recording fact.
