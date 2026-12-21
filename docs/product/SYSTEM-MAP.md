@@ -22,7 +22,73 @@ Rules:
 - **Privacy and the veil are enforced by storage**: private and veiled parts are separate documents closed by the rules until revealed.
 - **Compilation is optional and last**: only if the worker is still well over target after redundant work is removed, and only with byte-identical evidence.
 
-Order of work, one or a few PRs each, every step keeping today's results identical unless the owner approves a change: (1) release #418, #422 and #423 to EU staging (done 20 December), with 188329 qualification (#426) after it; (2) a 188329 test set and moving the genuine recordings to the private `aof-recordings` repository fetched by CI at a fixed commit, without rewriting history (done, #431 and #435); (3) the evidence layer; (4) configuration extraction, one system per PR; (5) stored league meaning with provenance and a rebuild queue; (6) read models for every page, building on the stored profile (#425); (7) page-speed measurement and fixes on EU staging; (8) the compilation decision; (9) the new-build routine. Steps 6 to 9 may run alongside the feature work below; steps 3 to 5 come first.
+Order of work, one or a few PRs each, every step keeping today's results identical unless the owner approves a change: (1) release #418, #422 and #423 to EU staging (done 20 December), with 188329 qualification merged in #437, release separate; (2) a 188329 test set and moving the genuine recordings to the private `aof-recordings` repository fetched by CI at a fixed commit, without rewriting history (done, #431 and #435); (3) the evidence layer; (4) configuration extraction, one system per PR; (5) stored league meaning with provenance and a rebuild queue; (6) read models for every page, building on the stored profile (#425); (7) page-speed measurement and fixes on EU staging; (8) the compilation decision; (9) the new-build routine. Steps 6 to 9 may run alongside the feature work below; steps 3 to 5 come first.
+
+### Step 3 — evidence inventory on `e4c8d305`
+
+Names below are storage keys and module stems under `functions/src`. A Game lives under `matches/{matchId}/games/{gameId}`. Layer numbers describe responsibility, including where one document mixes layers today.
+
+| Current store | Writer | Readers today | Layer |
+|---|---|---|---|
+| Original bytes, Game `recordingIngress`, Match `recordingUpload/current` | `recordingIngress`, `uploadReplay` | upload trigger, receipt/status and retry, native validation | 1 + delivery state |
+| `resultSubmissions`, `resultDisputes`, Game/Match canonical result, `resultHistory` | submit/respond, admin resolution, `recordingResult`, series finalisation and correction | Match detail, Season Points, Gold, Power Rating, Statistics, winners and finalisation | 2 declarations, 1 official decision, 3 computed outcome |
+| Native Recorded Events and direct statistics blobs, legacy canonical/statistics blobs | worker via `nativeRecordingValidation` or `uploadReplay` | native review/publication, `activeNativeEvidenceRead`, `socialHistoryRead`, Statistics, enrichment | 2 observations, 3 computed measures |
+| Game `nativeReplayValidationJobs`, `nativeReplayValidations` | `nativeRecordingValidation`, publication state updates | validation retry, admin review/preview, player and reviewed publication, enrichment | 2 staging only |
+| Game `nativeReplayPublications`, `recordingGameClaims` by GUID | `nativePlayerRecording`, `nativeReadyPublication`, result and correction services | publish/rollback journal, duplicate checks, history and Chronicle claim checks | 2 provenance |
+| Game `replaySources/{sha256}` and `activeReplayStatisticsId` + revision | `uploadReplay`, native publication, rollback/correction | Battle detail/record, replay statistics, result/occurrence, rewards, Warmups, Reckoning, Event close, Personality, social history, recognition, Chronicle | 2 selected facts and mappings, 4 embedded experience cache |
+| Game `evidenceEnrichments`, `evidenceEnrichmentControl`, `evidenceEnrichmentAudit` | `legacyProgressionEnrichment` | same service resolves selection for Personality and social history, audit for traceability | 2 supplemental evidence |
+| Game `rawStats` → `derivedStats` → `analysisStats` | `ingestReplayStats` → `processReplayDerivedStats` → `processReplayAnalysis` | next stage, then `rebuildReplayPlayerStatistics` | 2 imported facts → 3 calculations |
+| Player `statistics/lifetime`, Season `statistics`, opponent/teammate stats | `processStatistics` | profile, directory, achievements | 3 result aggregates |
+| Player `statistics/replayLifetime`, Season `replayStatistics` → `replayRecords` and lifetime `leagueRecords` | `rebuildReplayPlayerStatistics` → `replayRecordsProjection` | record rebuild, profile, directory, achievements, showcased records | 3 aggregates and records |
+| Player `statistics/experienceLifetime`, Season `statisticsExperience` | `statisticsExperienceProjection` | projection refresh only. `getStatisticsExperience` collects active sources directly | 4 caches |
+| Match `occurrenceAttestations`, `occurrenceRevisions`, `occurrence/current` | `commands/results/battleOccurrence` | adjudication, Event evidence, Personality and Chronicle ordering | 2 witnesses and chronology, 3 ordering |
+| Event `warmupChallenges`, `warmupGuests`, `warmupByes`, `warmupSelections` | `playerWarmupChallenges`, `warmupChallenges`, `mercenaryWarmups`, `reviewWarmupBye`, `bestWarmup` | Round Table, scheduling, Event evidence, Gold, finalisation | 2 actions, 3 selection |
+| `battleReckonings` | `battleReckoning` via `reckoningAuthority` | reveal scheduler, disputes, settlement, military Statistics, qualified history | 2 sealed testimony, 3 attribution |
+| `privateCouncil` speech/replies and owner seals | `councilSpeech`, `myCouncil` | proceedings and owner view under audience/disclosure checks | 2 private testimony |
+| Match `socialV1InvitationSlots`, audit, judgments, `chronicleRareControls`, `chronicleInscriptions` | `chronicleInteractionService`, `firstInscriptionService` | invitation validation, private Chronicle and inscription reads | 2 answers and private judgments, 3 offer limits |
+| Match `chronicleRareReviewedMoments` | external review input, no production writer found in Functions | `chronicleInteractionService` checks proposed and bound incidents | 2 reviewed context |
+| `challenges` and history, `warRoomContracts` and entries | create/respond War Room commands, `formalDuel` | War Room, Duel lifecycle, rewards, occurrence and history | 2 offers/responses, 3 settlement |
+
+### Proposed layer 2 contract
+
+| Boundary | Rule |
+|---|---|
+| Replay | Worker supplies one immutable fact set. Publication binds `{schemaVersion, matchId, gameId, gameGuid, fingerprint, originalSha256, processorRevision, gameBuild, saveVersion, factsRef, coverage, slotMapping, revision}`. Reference one digest- and generation-checked artifact. Bind slot mapping to the Game separately from shared bytes. Keep one active revision per Game. |
+| Identity | `fingerprint = originalSha256 + ":" + processorRevision` using lowercase hex over original bytes and the approved processor revision. Reuse identical inputs. Keep separate viewpoints as sources, resolve GUID claims and count the Game once. |
+| Build policy | One proposed versioned `supportedBuilds` list in `replay-tools/compatibility.json`, initially only DE 188329 / 68.9. Worker and server consume the same data. Dispatch decoder and command semantics by tuple. Fixture evidence, per-measure qualification and runtime approval remain separate gates. |
+| Pending | Retain original reference, known version and reason. Unsupported or unapproved input stays Pending. Once qualified and approved, the normal authorised rebuild can use the retained original without re-upload. No automatic reprocessing here. |
+| Declarations | League commands write separate `{kind, subject, actor, revision, supersedes, state, visibility, sourceBinding, payload}` records. Kinds cover result claims/disputes, occurrence attestations, Round Table actions, Reckoning testimony/disputes, Council speech/replies, Chronicle answers/inscriptions, challenges and acceptances/declines. Preserve attribution and withdrawal history. |
+| Reader | Extend the existing `activeNativeEvidenceRead` path into one server-only `readEvidence(scope, authority, transaction)` that resolves current bindings, verifies provenance and returns replay observations and labelled declarations separately. Adapt existing stores first, compare parallel writes before switching. Consumers keep fingerprints, never copies. Preserve private and veiled storage boundaries. |
+| Rebuild | Revalidate source and declaration revisions at publication. Switch atomically, retain the last good result on failure, invalidate withdrawn inputs and mark only missing measures Pending. Compare genuine before/after results for every system before retiring old reads. |
+
+### Build references before migration
+
+`git grep -IlE '188329|185872' e4c8d305` finds 79 files. Names are relative to the directory in each row. Only `recording_version.py` sets upload eligibility. Team outcome admission remains narrower. Future genuine suites select `current-<build>/` and expected results by manifest. Keep one 185872 byte comparison only.
+
+| Directory | 188329 | 185872 | Both |
+|---|---|---|---|
+| `.github/workflows` | — | `benchmarks.yml`, `emulators.yml` | `worker.yml` |
+| `.` | `README.md` | — | — |
+| `docs` | — | — | `DEVELOPMENT-HISTORY.md`, `STATUS.md` |
+| `docs/architecture` | `canonical-v1-conformance-milestone.md` | — | — |
+| `docs/product` | `SYSTEM-MAP.md` | — | — |
+| `docs/product/preparation` | — | `02b-om-s02-water-geometry.md` | `02a-om-s01-town-centre-producer-evidence.md` |
+| `docs/replay-foundation` | `cost-attestation.md`, `military-opportunity.md`, `military-taxonomy-v2.md`, `villager-request-bounds.md` | — | `README.md`, `entity-catalog-185872.md`, `gate-foundation-costs.md`, `save-68_9-compatibility.md` |
+| `functions/src/engines/personalityV1` | `buildQualification.ts`, `militaryOpportunity.ts`, `militaryOpportunity188329.ts` | `privateE2EPolicy.ts` | `livingMilitaryTaxonomy.ts` |
+| `functions/src/engines` | — | — | `recordingOutcome.ts` |
+| `functions/tests` | `gzip-upload-emulator.mjs`, `replay-driven-flow.test.mjs`, `shared-economic-evidence.test.mjs` | `coordinated-native-journey-emulator.mjs`, `int-b-history-emulator.mjs`, `int-c2b-progression-emulator.mjs`, `native-player-upload-emulator.mjs`, `native-ready-authentic-emulator.mjs`, `native-ready-trigger-emulator.mjs`, `native-recording-emulator.mjs`, `nov9-original-fixtures.test.mjs`, `personality-auth-history.test.mjs`, `personality-context-admission.test.mjs`, `personality-original-battles-emulator.mjs`, `personality-private-e2e.test.mjs`, `personalityV1.test.mjs`, `t90-original-cohort.test.mjs` | `eu-test-authority.test.mjs`, `living-cost-attestation.test.mjs`, `living-history-v1.test.mjs`, `living-military-opportunity.test.mjs`, `personality-practical-policy.test.mjs` |
+| `functions/tests/fixtures` | `recording-outcomes-188329.json` | `personality-recording-metadata.json`, `recording-outcomes.json` | — |
+| `functions/tests/support` | — | `practical-personality-fixture.mjs`, `recordings.mjs` | — |
+| `replay-lab` | `verify_188329.py` | `pinned_regression.py` | `compare_native.py`, `measure_decode.py` |
+| `replay-lab/test` | — | `replay-lab.test.mjs` | — |
+| `replay-tools` | `README.md`, `canonical_run.py`, `compatibility.json`, `cost_attestation.py`, `recording_version.py` | — | `statistics_projector.py` |
+| `replay-tools/entity-catalog` | `aoe2de-188329-v2.json`, `game-data-188329-gate-foundations.json` | `aoe2de-185872-v2.json` | `README.md` |
+| `replay-tools/helpers` | — | `t90_original_cohort.py`, `water_geometry.py` | — |
+| `replay-tools/tests/goldens` | `ffa-188329-4.json`, `ffa-188329-5.json` | — | — |
+| `replay-tools/tests` | `test_cost_attestation.py`, `test_real_replays.py`, `verify_current_recordings.py` | `test_header_compat.py`, `test_military_metric_repairs.py` | `test_entity_catalog.py` |
+| `scripts` | `build-military-opportunity-table.mjs` | — | `build-aoe2-entity-catalog-v2.mjs`, `test-entity-catalog-v2.mjs` |
+
+Documentation, the cost attestation comment and fixture data describe evidence. Runtime decisions are in the worker version gate, compatibility registry, queue scope, catalogue selection, recording outcome and Personality engines. The workflow paths include benchmarks, native packages, social canonical preparation and multiformat emulators.
 
 ### Feature work after step 5 (20 December 2026)
 
