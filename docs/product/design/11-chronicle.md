@@ -3,7 +3,7 @@
 
 **Status:** Owner-approved product design  
 **Date:** 6 December 2026  
-**Edition:** 1.1 — current edition, 21 December 2026 (Chronicle development pass: §§6, 8, 10, 13)
+**Edition:** 1.2 — current edition, 21 December 2026 (Chronicle development pass: §§6, 8, 10, 13; drama weights: §§7.3, 8, 10)
 **Scope:** Retainer admission and First Inscription, personal Chronicle book, historical composition, Event and pair history, player reflections, exceptional judgments, merit recognition, publication and cross-system integration  
 
 This specification replaces the earlier Chronicle preservation draft and conflicting Chronicle product proposals. It consolidates the owner-approved Living Chronicle design, including the final decisions on the First Inscription, team-Battle coherence, structured merit testimony, Event-wide invitation limits without cooldowns (replaced on 21 December 2026 by the trigger catalogue and question classes of §§8 and 10), and High Treason. Existing accepted evidence, source authority, correction, access and runtime safeguards remain binding unless explicitly superseded below. Literary examples are illustrative, not claims about actual players or approved gameplay measurements. Numerical merit/source-method thresholds and technical integration require validation. Under the owner's 19 December 2026 vision update in [00](00-core-identity.md), the Chronicle stays veiled, and player-driven drama through league features becomes more prominent (§7.3).
@@ -237,30 +237,33 @@ Reckoning remains the authority for official FFA elimination testimony, result, 
 
 The Chronicle still narrates only what was genuinely played or declared, with the declaration attributed to its author. It never presents a declaration as an established fact, and it never invents motives. Its rare invitation limits are unchanged.
 
-Open owner decisions:
-- whether narration of completed challenges, Mercenary service and Reckoning eliminations ([#400](https://github.com/Mathias-ao/League-of-Friends/pull/400)) is part of V1;
-- the revised prominence rules.
+**Owner decisions (21 December 2026):**
+- The Chronicle narrates completed challenges, Mercenary service and Reckoning eliminations in V1 ([#400](https://github.com/Mathias-ao/League-of-Friends/pull/400)). Without it the drama is weighed but never told.
+- **Prominence.** A completed drama act (a played chosen contest or a sealed voice, [10 §9.4](10-relationships.md#94-player-driven-drama)) raises its entry one category in §5.1, to Historical development at most. A locked-in betrayal and the legendary contests of [12 §§7–8](12-war-room.md#7-exceptional-relationship-transitions) are Turning points.
+- A Nemesis Challenge, a settling Grudge Match and a Brothers in Arms that reaches Q12 are narrated with their Q12 outcome once both answers are in.
 
 ---
 
 ## 8. Player reflection catalogue
 
-**Owner decision (21 December 2026, Chronicle development pass):** ten questions in three classes. Each trigger is a measurable significance bar. Rarity comes from the triggers, not from a cap per Event (§10.1). One shared structured invitation service; High Treason specializes the Treachery judgment rather than duplicating it. First Inscription is separate from historical reflections.
+**Owner decision (21 December 2026, Chronicle development pass):** ten questions in three classes. The drama weights decision of the same day adds Q11 and Q12, the stage gates of [10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026), and lets answers move a recorded episode one grade ([10 §9.4](10-relationships.md#94-player-driven-drama)). Each trigger is a measurable significance bar. Rarity comes from the triggers, not from a cap per Event (§10.1). One shared structured invitation service; High Treason specializes the Treachery judgment rather than duplicating it. First Inscription is separate from historical reflections.
 
 All questions require actual current source-linked context, correct respondent and relevant incident. A trigger is a fact the recording, an official result or the Council has already established, and it uses only facts the respondent may already see (§13). Use natural non-leading copy; describe what is established and invite the author's perspective. Include uncertain, defer and decline options; compatible choices where approved. Preserve the existing source-supported automatic interpretation independently of response. M, D and effective alliance are as in [14a](14a-opening-mastery.md) and [14b](14b-attainment-requirements.md).
 
 | ID / literary title | Class | Respondent | Trigger and significance bar | Answers and effect |
 |---|---|---|---|---|
 | Q01 — The Measure of an Opponent | Reflection | The defeated player | Third consecutive 1v1 Battle defeat against the same opponent. Once per unbroken streak; team defeats do not count | Greater command / greater skill, but I may yet surpass them / equals / uncertain. “Greater command” opens the protected Rivalry III regression gate (§9.1). “May yet surpass” acknowledges the skill and declares a rivalry: it counts as Rivalry under R2 and opens a revenge offer (below), without opening the gate. The others are history only |
-| Q02 — A Deed of Fellowship | Reflection | The player helped | A significant assist (below) while the player was under attack, or help from someone the player opposed in 3 or more earlier Battles. Mercenary service never triggers it: that help is paid, and its payment and one Chivalry unit ([09](09-reputation.md)) are all it earns | Particularly important / welcome and unexpected / ordinary / uncertain. Corroborates the helper's Bond deed and Chivalry context; no Bond units of its own |
-| Q03 — The Nature of the Contest | Reflection | The player on the receiving end | An opponent aimed 60% or more of their raid episodes at this player when others were available (N11), or distinctive hostility after earlier fellowship (N16). Not asked if the player sealed a Council grievance about the same incident | Worthy contest / personal antagonism / both / ordinary / uncertain. Worthy contest: Rivalry under R2. Personal antagonism: Hostility 0.5 under H2, not added to a grievance's +1 for the same incident |
+| Q02 — A Deed of Fellowship | Reflection | The player helped | A significant assist (below) while the player was under attack, or help from someone the player opposed in 3 or more earlier Battles. Mercenary service never triggers it: that help is paid, and its payment and one Chivalry unit ([09](09-reputation.md)) are all it earns | Particularly important / welcome and unexpected / ordinary / uncertain. “Particularly important” raises the helper's recorded assist (B1) and protection (CH1) one grade; “ordinary” lowers the assist one grade. No Bond units of its own |
+| Q03 — The Nature of the Contest | Reflection | The player on the receiving end | An opponent aimed 60% or more of their raid episodes at this player when others were available (N11), or distinctive hostility after earlier fellowship (N16). Not asked if the player sealed a Council grievance about the same incident | Worthy contest / personal antagonism / both / ordinary / uncertain. Worthy contest raises the opponent's recorded R2 one grade, plus the respondent's Rivalry 0.5. Personal antagonism raises the recorded H1 one grade, plus Hostility 0.5 under H2, not added to a grievance's +1 for the same incident. “Ordinary” lowers the episode one grade |
 | Q04 — The Broken Alliance | Binding | The victim | Every strict Treachery prerequisite of §11.2 apart from the judgment. A sealed grievance about the incident is acknowledged in the wording | Fair game / betrayal / withhold judgment. Betrayal: the stage table of §11.3. Fair game: no exceptional effect. Unanswered: pending, no effect |
 | Q05 — The Weight of Opposition | Witness | An opponent who faced the deed | An offensive warfare medal candidate ([14 §§11.2, 11.4–11.7](14-achievements-awards-honours.md)) | Exceptional / noteworthy / ordinary / uncertain. “Exceptional” is an endorsement toward the medal; nothing else changes |
 | Q06 — The Strength of Resistance | Witness | An attacker or a protected ally | A defensive or objective medal candidate ([14 §§11.1, 11.3, 11.8](14-achievements-awards-honours.md)) | As Q05 |
 | Q07 — The Fallen Crown | Binding | The Emperor, as victim | Q04's trigger, with the participating Emperor as victim | Fair game / High Treason / withhold judgment. As Q04, with the High Treason designation |
-| Q08 — The Turning of the Heart | Binding | The player whose feelings would change | A Bond III+ advance blocked by active Hostility III+, or the reverse ([15 §4.4](15-council-chronicle-living-history-integration.md)), or qualified help received from someone the player holds Hostility toward (H3) | It softened / it did not / uncertain. “Softened” permits the weakening or the crossing; “did not” keeps the standing; silence keeps the evidence waiting |
+| Q08 — The Turning of the Heart | Binding | The player whose feelings would change | A Bond III+ advance blocked by active Hostility III+, or the reverse ([15 §4.4](15-council-chronicle-living-history-integration.md)), or qualified help received from someone the player holds Hostility toward (H3) | It softened / it did not / uncertain. “Softened” raises the recorded help one grade and permits the weakening or the crossing; “did not” lowers the help one grade and keeps the standing; silence keeps the evidence waiting |
 | Q09 — The Judgment of Supremacy | Binding | Both players | A valid Trial of Supremacy concluded ([12 §6](12-war-room.md)) | The defeated player: acknowledge / do not acknowledge. The victor: a short reflection. The defeated direction needs the explicit acknowledgment |
 | Q10 — The Last Word | Reflection | Both players | A legendary final contest concluded ([12 §8](12-war-room.md): The Last Contest, Battle to the Death) | A short structured reflection; history only |
+| Q11 — The Recognition | Binding | The author of the direction | The direction holds the units and reciprocity for stage III ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)) | “Do you now count Cedric your rival?” (or “…hold a grudge against Duncan?”, “…count Edmund a true companion?”): yes / not yet. Yes: stage III. Not yet: stays II with units banked, asked again after the next qualifying incident |
+| Q12 — The Reckoning | Binding | Both players | A completed Nemesis Challenge, settling Grudge Match or Brothers in Arms between a pair holding the stage IV units, or a significant recorded event ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)) | Rivalry: acknowledge the other's superiority / call it an easy victory / acknowledge each other's worth / neither. Hostility: “Is the grudge settled?” yes / no. Bond: “Would you stand beside them again, whatever comes?” yes / no. The outcome tables of 10 §10.3 set the stages |
 
 **Significant assist (Q02).** The worker's current defensive-assist count includes any teammate who fights once in a Battle at an ally's base, which is ordinary team play. Q02 needs all four:
 
@@ -281,8 +284,8 @@ Merit wording must not suggest a medal will be granted or require endorsement of
 
 | System | Takes from answers | Never takes |
 |---|---|---|
-| Relationships | Q01 gate, Q03 Rivalry or Hostility, Q04/Q07 stage table, Q08 crossings and weakening, Q09 acknowledgment | Bond from gratitude alone; reverse Hostility; reciprocity without the respondent's own conduct |
-| Reputation | Context for an already qualified deed (Gallantry, Cruelty, Chivalry) | Units from an answer alone |
+| Relationships | One-grade moves on recorded episodes (Q01–Q03, Q08), Q01 gate, Q03 Rivalry or Hostility, Q04/Q07 stage table, Q08 crossings and weakening, Q09 acknowledgment, Q11 and Q12 stage gates | Bond from gratitude alone; reverse Hostility; reciprocity without the respondent's own conduct |
+| Reputation | Context for an already qualified deed; Q02 “particularly important” raises CH1 one grade ([09 §11.5](09-reputation.md#115-player-driven-drama)) | Units from an answer alone; Cruelty from any answer |
 | Recognition | Q05/Q06 endorsements toward warfare medals; Q04 for Turn on Ally at Elite | Any award from testimony without the deed |
 | War Room | Stages that answers helped set, which open Grudge Match, Feud and Trial of Supremacy; the revenge offer | Eligibility from an answer that is still pending |
 | Personality, Season Points, Gold, Power Rating | Nothing | Everything |
@@ -296,7 +299,7 @@ Merit wording must not suggest a medal will be granted or require endorsement of
 Preserve the independent directed tracks, source-supported default progression, overlap rules, reciprocity, regression, caps and single historical evaluator of 10.
 
 - Q01: one independently qualified explicit skill-superiority acknowledgment is sufficient for the applicable pair gate protecting stage III Rivalry; no reciprocal answer required. Opening the gate is not weakening, and later rating changes do not relock it. Actual regression requires separately qualifying weakening.
-- Q02: corroborates an independently qualified assistance interpretation only. No standalone gratitude units, reverse Bond, reverse Hostility weakening or automatic reciprocity. Ordinary appraisal cannot erase the helper's established deed.
+- Q02: corroborates an independently qualified assistance interpretation only, moving its grade one step ([10 §9.4](10-relationships.md#94-player-driven-drama)). No standalone gratitude units, reverse Bond, reverse Hostility weakening or automatic reciprocity. Ordinary appraisal cannot erase the helper's established deed.
 - Q03 worthy contest: qualify/clarify author's Rivalry on independently supported own competitive conduct, within R2 grades/overlap. Experienced antagonism: H2 total 0.5 author→counterpart Hostility when distinctive source context is independently supported; not additive to stronger same-incident effect in that direction. Both may qualify independently; neither cancels the other track.
 - Chronicle-based ordinary reciprocity requires explicit relevant Relationship meaning plus independently qualifying own conduct by the respondent in the SAME linked Battle. Testimony, victim status, received aid and attributed elimination alone do not supply reciprocity.
 - Serious independently qualifying antagonism may weaken the actor's established Bond under B4; being betrayed does not automatically weaken the victim's Bond. Directed help may independently reconcile the helper's Hostility under H3; receiving help does not.
@@ -323,7 +326,7 @@ Remember valid recognition and succession under the [sixteen-honour catalogue an
 
 | Rule | Approved policy |
 |---|---|
-| Binding (Q04, Q07, Q08, Q09) | Always asked, no limit: history cannot be settled without them |
+| Binding (Q04, Q07, Q08, Q09, Q11, Q12) | Always asked, no limit: history cannot be settled without them |
 | Witness (Q05, Q06) | At most one per witness per Event. If a player could witness two medals, the stronger candidate is asked first, and the other medal looks for its other witnesses |
 | Reflection (Q01, Q02, Q03, Q10) | At most one per player per Event, chosen by priority (§10.2) |
 | Pair rest | The same reflection about the same pair is not asked again within the next two Events. A genuinely new incident of a higher class still is. Binding questions never rest |
@@ -341,7 +344,7 @@ Offer the Judgment of Supremacy (Q09) to both Retainers after a valid Trial, and
 
 Selection priority, binding before witness before reflection:
 
-1. High Treason and strict Treachery binding victim judgments, then the other binding questions (Q08, Q09).
+1. High Treason and strict Treachery binding victim judgments, then the other binding questions (Q08, Q09, Q11, Q12).
 2. Required warfare-medal witnesses.
 3. Major historical development, distinctive personal conflict or historical contradiction.
 4. Other narrowly qualified meaningful reflection, including superior skill.

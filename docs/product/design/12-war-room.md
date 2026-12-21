@@ -3,7 +3,7 @@
 
 **Status:** Owner-approved product direction and decisions; bounded unresolved decisions, calibration and source qualification identified below  
 **Date:** 6 December 2026; owner-approved presentation revision 11 December 2026\
-**Edition:** 1.0 — current edition, 19 December 2026
+**Edition:** 1.1 — current edition, 21 December 2026 (drama weights: §§3.2, 5, 6, 7.3)
 **Scope:** Permanent revelation, Relationship-qualified challenges, Trophy Races, Gold expenditure, legendary Relationship transitions and recognition, Battle arrangements, historical integrity, and iconostasis-inspired War Room presentation  
 
 This specification carries the final approved Living War Room V1 policy. Routine initial calibration and unqualified source methods remain subject to technical validation. The design grants no runtime or deployment authorization.
@@ -80,6 +80,8 @@ Outside this specific announcement, apply authorization before all reads, narrat
 
 After opening, Retainers can access their authorized revealed identity and pair history. Preserve separate private Chronicle leaves, raw notes, pending responses and source-specific consent. Internecine Strife remains secret/restricted; never disclose it through a public line, label or availability badge. An invitation may reveal only the terms necessary for informed voluntary participation under an approved projection, not the underlying private judgment.
 
+**League announcement (owner decision, 21 December 2026).** When a Nemesis Challenge or a settling Grudge Match is accepted, the league is told that the pair's contest has escalated. Accepting is both players' consent; the message names the pair and the contest only, never stages, scores or evidence ([10 §17.2](10-relationships.md#172-the-veil)).
+
 All authenticated league Retainers may see approved Personality and Reputation profile summaries before and after the opening. After permanent authorized opening, full directional Relationships are visible only to the concerned pair. Chronicle books stay owner-private. Secret legendary Hostility, testimony, detailed evidence and hidden qualification remain restricted. Apply this across reads, caching, notices, invitations, narrative and visual connections.
 
 ## 4. Frozen Relationship terminology and qualification authority
@@ -108,7 +110,8 @@ The table gives the approved initial whole-Gold fees and supported challenge for
 |---|---|---|---|
 | The Upset | Issuer Rivalry III+; established stronger counterpart | 1v1 | 50 issuer; opponent free |
 | Formal Duel | Issuer Rivalry III+ | 1v1 | 60 issuer; opponent free |
-| Grudge Match | Issuer directed Hostility III+ | 1v1 | 60 issuer; opponent free |
+| Nemesis Challenge | Issuer Rivalry III holding the stage IV units ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)) | 1v1 | 100 issuer; opponent free |
+| Grudge Match | Issuer directed Hostility III+; to settle a grudge, mutual Enmity III holding the stage IV units | 1v1 | 60 issuer; opponent free |
 | Feud | Both current Hostility III+ and independent mutual Feud gate | Best-of-three 1v1 | 100 issuer; opponent free |
 | Trial of Supremacy | Reciprocal Nemesis IV or higher, independently qualified | Best-of-three 1v1 | 100 each |
 | Brothers in Arms | Qualifying companions at Fealty III+ | 2v2, 3v3 or 4v4 | 100 each qualifying companion; free supporting participants |
@@ -132,7 +135,9 @@ A verified stage-III-or-higher direction with applicable reciprocity permits a F
 
 The Upset uses applicable Rivalry and established stronger opposition through the existing relative-strength classification. Freeze relevant qualification at activation. Previous defeats can inform historical framing, with no minimum required.
 
-Victory or defeat is recorded; no automatic Relationship units or dedicated new honour. Meaningful genuine conduct can independently qualify. An underdog can establish Rivalry without having previously won.
+Victory or defeat is recorded, with no dedicated new honour. Once played, The Upset gives issuer and acceptor Rivalry 1 each, and the issuer Gallantry 2, or 3 with victory; a Formal Duel gives Rivalry 1 each way ([10 §9.4](10-relationships.md#94-player-driven-drama), [09 §11.5](09-reputation.md#115-player-driven-drama)). Meaningful genuine conduct can independently qualify. An underdog can establish Rivalry without having previously won.
+
+**Nemesis Challenge (owner decision, 21 December 2026).** When a direction holds the stage IV Rivalry units, its author may pay 100 Gold to challenge the counterpart. The counterpart meets it in the significant-event window; accepting escalates both directions to Nemesis IV and consents to the league announcement (§3.2), and declining costs nothing and is never labelled. After the match both players answer Q12, which sets whether the rivalry stays heated, cools to III, splits, or becomes a friendly rivalry with Fealty III ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)).
 
 **Revenge offer (owner decision, 21 December 2026):** after a close loss to a rival, the War Room offers that player The Upset against the rival where its eligibility holds, announced through the significant-event window. It is an offer only, with the usual eligibility and Gold, and declining costs nothing. Its triggers are in [11 §8](11-chronicle.md).
 
@@ -142,13 +147,17 @@ A Grudge Match (named Grievance before 21 December 2026; renamed by the owner so
 
 A Grudge Match is single 1v1. Feud is best-of-three 1v1 with a durable head-to-head victory record and one challenge identity and fee settlement.
 
-Remember Feud in the Chronicle. A Feud gives no additional medal or automatic Hostility bonus. Independent ordinary gameplay effects still qualify under their own rules.
+Remember Feud in the Chronicle. A Feud gives no additional medal. Once played, a Grudge Match gives the issuer Hostility 1 and the acceptor Rivalry 0.5, and a Feud gives Hostility 1 each way ([10 §9.4](10-relationships.md#94-player-driven-drama)). Independent ordinary gameplay effects still qualify under their own rules.
+
+**Settling the grudge (owner decision, 21 December 2026).** When both hold Enmity III toward each other and the stage IV units, either may pay for a Grudge Match to settle it; the other accepts in the significant-event window, and the league is told (§3.2). After the match both answer Q12 "Is the grudge settled?": neither gives Blood Feud IV both ways, both cool to Bad Blood II, and one settled side cools alone while the other becomes Blood Feud IV ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)).
 
 ### 6.3 Bond — Brothers in Arms
 
 Brothers in Arms enables two, three or four established companions to fight together in 2v2, 3v3 or 4v4 warfare against consenting Retainers. Each qualifying companion pays 100 Gold. Opposition may participate without any qualifying Bond. Their independently eligible Statistics, competitive career, Relationship and other Living History effects remain available.
 
-Every pair among formally participating companions must qualify at Fealty III+ in at least one independently qualified direction with applicable reciprocity. Supporting allies and opponents are free. Only formally qualifying companions pay. All participants remain eligible for their independent gameplay effects.
+Every pair among formally participating companions must qualify at Fealty III+ in at least one independently qualified direction with applicable reciprocity. Once played, it gives Bond 0.5 between each pair of companions ([10 §9.4](10-relationships.md#94-player-driven-drama)).
+
+**The Shield Brother gate (owner decision, 21 December 2026).** When two companions both hold Fealty III toward each other and the stage IV units, their completed Brothers in Arms opens Q12 "Would you stand beside them again, whatever comes?". Both yes gives Shield Brother IV both ways and opens Against the Odds; one yes raises that direction only; neither leaves both at III ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)). Supporting allies and opponents are free. Only formally qualifying companions pay. All participants remain eligible for their independent gameplay effects.
 
 The purpose extends beyond the initiating fellowship. Two opponents with an established Feud may deliberately agree to fight alongside each other against a fellowship. Genuine beneficiary-specific assistance can independently qualify Bond and H3 reconciliation, weakening the helper's directed Hostility. Receiving help, team assignment, agreement, winning together and fee payment do not alone qualify reverse effects. The Feud ceases to be current if either required direction regresses below III; its history remains. Former enemies may eventually become Shield Brothers through genuinely earned development.
 
@@ -199,7 +208,7 @@ The owner explicitly permits native handicap scaling where needed. Recommend str
 - **Issue and sign-up.** The two companions issue the challenge in the War Room. It appears as an announcement in a floating window, the first thing players meet on entering the War Room, and stays until three opponents have signed up or the challenge lapses. Three human Retainers sign up to oppose it.
 - **Sound.** Announcements of significant events carry an epic sound. It is built near launch, once the announcement framework is in place ([13](13-ui-ux.md)).
 
-A genuine independently qualified victory establishes Blood Sworn in both directions for the two companions; defeat has no automatic Bond penalty. The qualified deed supplies the transition without mandatory Chronicle reflection. Recognize the extraordinary shared accomplishment in both Chronicles and through the legendary recognition family in §8. Supporting opponents remain eligible for ordinary independent effects.
+Once played, the challenge gives Bond 1 each way between the two companions and each Gallantry 2, or 3 with victory ([10 §9.4](10-relationships.md#94-player-driven-drama), [09 §11.5](09-reputation.md#115-player-driven-drama)). A genuine independently qualified victory establishes Blood Sworn in both directions for the two companions; defeat has no automatic Bond penalty. The qualified deed supplies the transition without mandatory Chronicle reflection. Recognize the extraordinary shared accomplishment in both Chronicles and through the legendary recognition family in §8. Supporting opponents remain eligible for ordinary independent effects.
 
 ### 7.4 Legendary persistence and regression
 
@@ -355,7 +364,7 @@ The Record of Deeds is the factual personal record of authorized War Room activi
 
 The Chronicle remains the independently approved selective literary history. Connect opportunities to relevant authorized actual history. Prioritize exceptional transitions, remarkable underdog victories, great Feuds/Trials, genuine reconciliation, Blood Sworn accomplishments, trophy succession and legendary finals. Do not publish every administrative action or imply feelings/motives from labels. Keep Battle versus Game terminology accurate. Preserve historical date of deed and actual later qualification/recognition date.
 
-One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Chronicle questions follow the classes of [11 §10.1](11-chronicle.md) across the occasion: Judgment of Supremacy (Q09) is binding, and a legendary final contest offers both players The Last Word (Q10), a short reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
+One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Chronicle questions follow the classes of [11 §10.1](11-chronicle.md) across the occasion: Judgment of Supremacy (Q09) and The Reckoning (Q12) are binding, and a legendary final contest offers both players The Last Word (Q10), a short reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
 
 FFA elimination testimony is exclusively the existing FFA ceremony. Use Formal Contests, Grudge Matches, Feuds, Shared Endeavours, Trials of Honour, The Last Contest, Battle to the Death and Record of Deeds for this chamber.
 

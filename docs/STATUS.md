@@ -27,13 +27,12 @@ Processing speed plan tasks 2, 2b, 3 and 3b are live on EU staging ([#437 releas
 | M1 Event journey | The owner accepted the rendered journey at #375 on 13 December, with detailed polish deferred. The hosted genuine journey is next. |
 | M2 Retainer identity | Gallery, four-axis Personality and Reputation are integrated. On 19 December the owner confirmed, signed in on EU staging, that profiles show Personality and Reputation before the Grand Opening with Relationships veiled. Their presentation needs further design work (owner, later). Final portrait artwork is missing. |
 | M3 Relationships | Event and recording deeds (R2, G2, B1, CH1, C1) are integrated with a common private read. Hostility, C2, weakening, dormancy and Legendary transitions are Pending. Event/recording overlap fails closed. |
-| M4 Chronicle | First Inscription (owner-approved locally on 10 December), Living Chronicle, Personal Leaf and Council V2 testimony are integrated. Narration of challenges, Mercenary service and Reckoning eliminations is missing (#400). |
+| M4 Chronicle | First Inscription (owner-approved locally on 10 December), Living Chronicle, Personal Leaf and Council V2 testimony are integrated. Narration of challenges, Mercenary service and Reckoning eliminations is in V1 (owner, 21 December) and not yet built (#400, F10). |
 | M5 Living War Room | Grand Opening, Formal Duel and settlement triggers are built and off by default. They await the owner's Grand Opening. The other ten challenges, both Trophy Races and the legendary endgame are not built (conformance check below). |
 | M6 Living League | Not assessed. Needs the hosted E2E across several Events. |
 
 ## Open items
 
-- **#400:** Chronicle narration of completed challenges, Mercenary service and Reckoning eliminations. The owner decides whether it is part of V1.
 - **Uploads:** a real hosted recording reaching READY through gzip upload with processor `46fde3c6…` is not yet proven.
 - **Security:** reduce the legacy Editor IAM roles (#262).
 - **CI:** the random `trigger-acceptance` failures came with five emulator test files sharing one Firestore emulator at once; they now run one at a time (parallel failed 3 of 10 local runs, one at a time 0 of 10). CI is four workflows: `ci.yml` (every PR), `emulators.yml` and `worker.yml` (path-filtered), and `benchmarks.yml` (manual only).
@@ -42,8 +41,7 @@ Processing speed plan tasks 2, 2b, 3 and 3b are live on EU staging ([#437 releas
   - **Veil:** the veil no longer covers Personality and Reputation. Every authenticated Retainer may see their approved profile summaries before and after the Grand Opening. Relationships and the Chronicle stay veiled.
   - **Player-driven drama:** drama that players create through league features may contribute. It carries more weight in Relationships, the Chronicle and Reputation.
   - **Done:** specs 02–04, and 08–15 with their creative companions, are current editions with both changes. The code no longer conceals Personality and Reputation before the Grand Opening: `getRetainerSummary`, `getMyLivingHistory` and `getMyRetainerStanding` serve them from the start, and the own standing carries Relationships only once the opening is authorized. EU staging shows this since release #411.
-  - **Not done:**
-    - The extra weight for player-driven drama is approved as a direction in [09 §11.5](product/design/09-reputation.md#115-player-driven-drama), [10 §9.4](product/design/10-relationships.md#94-player-driven-drama) and [11 §7.3](product/design/11-chronicle.md#73-player-driven-drama), but has no values yet. Roles are never declared or tracked: the league recognises them only from deeds in league features (owner, 20 December). The owner decides the revised weights.
+  - **Drama weights (owner, 21 December):** the recording detects, chosen contests count, involved players' Council and Chronicle voices move a recorded deed one grade each, and Honourable Conduct and the new Man of the Hour give capped Chivalry and Gallantry. Stage III opens through Q11 The Recognition; stage IV through the track's War Room challenge (the new Nemesis Challenge, a settling Grudge Match, Brothers in Arms) or a significant recorded event, then Q12 The Reckoning. Homes: [10 §§9.4, 10.3](product/design/10-relationships.md#94-player-driven-drama), [09 §11.5](product/design/09-reputation.md#115-player-driven-drama), [11 §§7.3, 8](product/design/11-chronicle.md#73-player-driven-drama), [12 §§5–7](product/design/12-war-room.md#5-challenge-catalogue-and-gold-expenditure) and [15](product/design/15-council-chronicle-living-history-integration.md). Not yet built (F8–F10). Roles are never declared or tracked (owner, 20 December).
 - **Processing speed plan (owner-approved 19 December).** Uploads take 15 s (1v1) to 42 s (2v2 Chaos) on CI hardware, mostly decoding (6–16 s) and a full re-read for verification (4–9 s); hosted timing is unmeasured. A comparable public analyser takes about 2 s for a full gzip-uploaded 3.7 MB recording. Profile reads re-derive a player's whole history at about 0.5 s per Game and refuse more than 64 Games ([measurements](product/preparation/history-read-measurements.md)). Four Codex tasks, one PR each, with no change to any value players see:
   - **Build policy (owner, 19 December):** launch supports only the current AoE2 DE build, 188329 (save 68.9). Recordings from any other build are retained and shown as Pending, never rejected and never given wrong statistics. The pinned build-185872 corpus (`2d04ec6a…`) stays only as a byte-identity regression check for code changes. When a new game build ships, supporting it must be a routine step (task 5), and task 5 is done before launch.
   1. **Measure decoding** — done ([#417](https://github.com/Mathias-ao/League-of-Friends/pull/417), [benchmark](../replay-lab/measure_decode.py)). Specialised framing, one shared JSON codec per package and an empty-terrain guard give 21–34% locally with byte-identical events and statistics on all six genuine recordings (a 1v1 from 14 s to about 9 s, 2v2 Chaos from 42 s to 28 s). The decoder itself (`mgz`) takes only 1–3 s; most time is our own event building, validation and JSON, so a larger gain would need a compiled rewrite of those parts (later). The genuine 188329 recording T90Official_CC decodes completely, but `replay-tools/compatibility.json` has no 68.9/188329 entry, so four capabilities stay `unsupported_version` (Pending): queue and research requests, building placements and directed diplomacy.
@@ -76,9 +74,8 @@ Processing speed plan tasks 2, 2b, 3 and 3b are live on EU staging ([#437 releas
 
 ## Owner decisions outstanding
 
-1. Council V2 (spec 15) in V1: its numbers, the one-sided Enmity gate and privacy authorization.
-2. #400 in V1 or later.
-3. The production project, the launch data reset and how one Season ends and the next begins. Until then a Season runs until the owner ends it, and nothing ends one automatically (owner, 20 December; no scheduled Season closure exists in the code).
-4. The fate of the old US staging project and the unused projects named in `.firebaserc`.
-5. Repository visibility. It is public and contains genuine recordings.
-6. Warmups against the AI and Warmup Byes: implemented but without a design home. Keep them as built or remove them.
+1. Council V2 (spec 15) in V1: the one-sided Enmity gate and privacy authorization. Its weights follow the drama decision of 21 December.
+2. The production project, the launch data reset and how one Season ends and the next begins. Until then a Season runs until the owner ends it, and nothing ends one automatically (owner, 20 December; no scheduled Season closure exists in the code).
+3. The fate of the old US staging project and the unused projects named in `.firebaserc`.
+4. Repository visibility. It is public and contains genuine recordings.
+5. Warmups against the AI and Warmup Byes: implemented but without a design home. Keep them as built or remove them.
