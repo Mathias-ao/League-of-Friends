@@ -22,6 +22,8 @@ Coherent visuals with efficient setup and clear review. Visible defaults, releva
 ## Notifications
 Reuse masthead dispatches and thematic correspondence for ordinary actions, rare Chronicle invitations and earned recognition; no competing generic notification centre.
 
+**Significant-event announcements (owner decision, 21 December 2026):** a significant event, such as a War Room challenge being issued, appears as a floating announcement window that players meet first when they enter the relevant surface, and it carries an epic sound. One shared announcement framework serves every such event. The sound is built near launch, once the framework is in place; respect a mute setting and the browser's autoplay rules.
+
 ## Ceremonies
 Round Table: preliminary competition; FFA Reckoning: elimination testimony and official results; Imperial Verdict: standings, contextual rewards, campaign movement, Battle links, decorations and rare proclamations; War Room: authorized revelation and special opportunities; Chronicle: lasting historical memory. Avoid duplicating one feature's purpose in another.
 

@@ -190,6 +190,13 @@ Use supported native Random Map warfare, locked teams, comparable standard condi
 
 The owner explicitly permits native handicap scaling where needed. Recommend strength-informed settings with sufficient difficulty to preserve genuine numerical adversity, agreed and frozen before play. The challenge is not a paid Warmup handicap purchase. Do not treat native handicap labels as proof of actual application; require reliable participant-bound source evidence. Avoid arranging three extremely weak opponents as an easy route to legendary Bond. Exact imbalance and handicap calibration, comparable rating treatment and meaningful participation methods require validation.
 
+**Owner decisions (21 December 2026):** these supersede conflicting text above.
+
+- **Handicaps for Gold.** Either side may spend Gold to load the scales: the two companions for themselves, the three opponents for themselves. Prices and the allowed handicap levels live in the Gold economy config and need owner approval. The handicap is fixed before play and counts only when the recording shows it applied to that participant; otherwise the Battle is held for review.
+- **Rating-gap blocker.** The challenge cannot be issued against opponents whose average Power Rating is more than a configured gap below the companions' average. The gap is set in config with owner approval. The Emperor (admin) can override the blocker for a single challenge, and the override is recorded.
+- **Issue and sign-up.** The two companions issue the challenge in the War Room. It appears as an announcement in a floating window, the first thing players meet on entering the War Room, and stays until three opponents have signed up or the challenge lapses. Three human Retainers sign up to oppose it.
+- **Sound.** Announcements of significant events carry an epic sound. It is built near launch, once the announcement framework is in place ([13](13-ui-ux.md)).
+
 A genuine independently qualified victory establishes Blood Sworn in both directions for the two companions; defeat has no automatic Bond penalty. The qualified deed supplies the transition without mandatory Chronicle reflection. Recognize the extraordinary shared accomplishment in both Chronicles and through the legendary recognition family in §8. Supporting opponents remain eligible for ordinary independent effects.
 
 ### 7.4 Legendary persistence and regression
