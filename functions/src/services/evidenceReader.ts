@@ -145,8 +145,21 @@ export function occurrencePath(matchId:string) {
   return 'matches/'+matchId+'/occurrence/current';
 }
 
+// Preserve published keys exactly. Some callers already reject GUIDs over
+// 500 bytes. Result resolution and reviewed publication cap the encoded key.
+// Journal entries already contain the encoded key and must never be re-encoded.
+const claims = 'recordingGameClaims';
+export function gameClaimKey(guid:string, mode:'full'|'capped') {
+  const hex=Buffer.from(guid).toString('hex');
+  return mode==='capped' ? hex.slice(0,1000) : hex;
+}
+
+export function gameClaimRef(db:FirebaseFirestore.Firestore, key:string) {
+  return db.collection(claims).doc(key);
+}
+
 export function gameClaimPath(guid:string) {
-  return 'recordingGameClaims/'+Buffer.from(guid).toString('hex');
+  return claims+'/'+gameClaimKey(guid,'full');
 }
 
 // Imported statistics and selected enrichment remain separate from native

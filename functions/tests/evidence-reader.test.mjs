@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {declarations,qualifyReplay,readEvidence,readImmutable,replayEvidence,replayFingerprint}
+import {declarations,gameClaimKey,gameClaimPath,gameClaimRef,qualifyReplay,readEvidence,readImmutable,replayEvidence,replayFingerprint}
   from '../lib/services/evidenceReader.js';
 import {EvidenceIndex} from '../lib/engines/evidenceIdentity.js';
 
@@ -79,12 +79,28 @@ test('immutable reads retain byte budget, generation pin and corruption failure'
   await assert.rejects(readImmutable(bucket,{...meta,sha256:hash},4),{code:'data-loss'});
 });
 
+test('Game claims preserve the full, capped and already encoded journal keys',()=>{
+  const guid='a'.repeat(499)+'é';
+  const full=Buffer.from(guid).toString('hex');
+  assert.equal(gameClaimKey(guid,'full'),full);
+  assert.equal(gameClaimKey(guid,'capped'),full.slice(0,1000));
+  const db={collection:name=>({doc:key=>name+'/'+key})};
+  assert.equal(gameClaimRef(db,full),gameClaimPath(guid));
+  assert.equal(gameClaimPath(guid),'recordingGameClaims/'+full);
+});
+
 test('consumer reads go through the server reader, including batched evidence references',()=>{
   const root=fileURLToPath(new URL('../src/',import.meta.url));
+  const stores=['replaySources','recordingGameClaims','nativeReplayValidations','nativeReplayPublications',
+      'evidenceEnrichments','evidenceEnrichmentControl','rawStats','derivedStats','analysisStats',
+      ...Object.values(declarations).map(d=>d.store)].join('|');
   for(const file of readdirSync(root,{recursive:true}).filter(f=>/\.[jt]s$/.test(f))){
     if(file===join('services','evidenceReader.ts'))continue;
     const source=readFileSync(join(root,file),'utf8');
-    assert.doesNotMatch(source,/\.collection\(\s*['"](?:replaySources|nativeReplayValidations|nativeReplayPublications|evidenceEnrichments|warmupChallenges|battleReckonings|socialV1InvitationSlots|occurrenceAttestations)['"]/,file);
+    assert.doesNotMatch(source,new RegExp(String.raw`\.collection\(\s*['"\x60](?:${stores})['"\x60]`),file);
+    // Trigger declarations contain wildcards. They subscribe to writes and do not read documents.
+    const reads=source.replace(/from\s*['"][^'"]+\.js['"]/g,'').replace(/['"\x60][\w/{}-]*\{\w+\}[\w/{}-]*['"\x60]/g,'');
+    assert.doesNotMatch(reads,new RegExp(String.raw`(?:['"\x60]|/)(?:${stores})/`),file);
     if(/^(queries|integration)[\\/]/.test(file)&&/recordedEvents|replayStatistics|nativeStatistics/.test(source))assert.doesNotMatch(source,/\.download\(/,file);
   }
 });

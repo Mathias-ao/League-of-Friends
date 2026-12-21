@@ -30,7 +30,7 @@ const slotId=(eventId:string,author:string,slot:string)=>digest(['speech-v2',eve
 const doc=(id:string)=>db.doc(declarations.council.path('speech-'+id));
 export async function proceedings(tx:Transaction,eventId:string,owner:string,uid:string,project:string,battles:Battle[],
  options:Evidence[],seal:Request|undefined,grantEnd:number|undefined,pending:boolean,now:()=>number,verified=false){
- const [event,authority]=await tx.getAll(db.doc('events/'+eventId),db.doc('privateCouncil/audience-'+eventId));
+ const [event,authority]=await tx.getAll(db.doc('events/'+eventId),db.doc(declarations.council.path('audience-'+eventId)));
  const e=event.data(),a=authority.data(),end=e?.finalisedAt?.toMillis();
  const audience=[...new Set(battles.flatMap(b=>b.players))].sort();
  check(a&&a.version==='COUNCIL_SPEECH_V2'&&a.status==='APPROVED'&&a.projectId===project&&a.eventId===eventId&&

@@ -1,4 +1,4 @@
-import {evidenceStore,readEvidence,readImmutable,replayRef} from './evidenceReader.js';
+import {evidenceStore,gameClaimKey,gameClaimRef,readEvidence,readImmutable,replayRef} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -284,7 +284,7 @@ export async function executeNativeReadyPublication(input:{
            ['originalRecording','recordedEvents','extraction','processorRevision','artifactRevision'].some(key=>snap(active[key])!==snap(fresh.c[key])))
           throw fail('Correction retry no longer matches its immutable history, dispute and processing revision.');
       }else if(journal.correction)throw fail('A correction publication requires its exact correction retry contract.');
-      const claimRef=db.collection('recordingGameClaims').doc(journal.claimGuidHex);
+      const claimRef=gameClaimRef(db,journal.claimGuidHex);
       const claim=await tx.get(claimRef);
       if(!claim.exists||claim.data()?.matchId!==request.matchId||
          claim.data()?.gameId!==request.gameId||
@@ -391,7 +391,7 @@ export async function executeNativeReadyPublication(input:{
   const guid=start.c.matchFacts.game?.guid;
   if(typeof guid!=='string'||!guid||guid.length>500)
     throw fail('Recorded Game GUID is required to prevent duplicate Battle attribution.');
-  const claimRef=db.collection('recordingGameClaims').doc(Buffer.from(guid).toString('hex').slice(0,1000));
+  const claimRef=gameClaimRef(db,gameClaimKey(guid,'capped'));
   const claim=await claimRef.get();
   if(claim.exists&&(claim.data()?.matchId!==request.matchId||claim.data()?.gameId!==request.gameId))
     throw fail('The recorded Game is already claimed by another Battle.');
@@ -517,7 +517,7 @@ async function rollbackNativePublication(input:{
         publication.previousActiveSourceId)!==publication.previousSourceFingerprint)
       throw fail('The previous legacy recording source changed or is unavailable for rollback.');
   }
-  const claimRef=db.collection('recordingGameClaims').doc(publication.claimGuidHex);
+  const claimRef=gameClaimRef(db,publication.claimGuidHex);
   const claim=await claimRef.get();
   if(!claim.exists||claim.data()?.matchId!==request.matchId||
      claim.data()?.gameId!==request.gameId||

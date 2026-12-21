@@ -132,7 +132,7 @@ export function incoming(owner:string,{bound,qualified}:Pick<Sources,'bound'|'qu
 async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.ProcessEnv,now:()=>number){
  const project=isolatedStagingProject(env,false);
  if(!project||env.AOF_COUNCIL_DISCLOSURE!=='after-opening-v1')return null;
- const [approval,league]=await tx.getAll(db.doc('privateCouncil/disclosure-'+eventId),db.doc('leagueState/'+leagueStateDocumentId));
+ const [approval,league]=await tx.getAll(db.doc(declarations.council.path('disclosure-'+eventId)),db.doc('leagueState/'+leagueStateDocumentId));
  const doc=approval.data();
  return disclosureAllowed(doc,project,eventId,owner,grandOpening(league.data()?.personalityRevelation,now()).open,now())?doc:null;
 }

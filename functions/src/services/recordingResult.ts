@@ -1,4 +1,4 @@
-import {readEvidence} from './evidenceReader.js';
+import {gameClaimKey,gameClaimRef,readEvidence} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
@@ -52,7 +52,7 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
     const outcome=review?.outcome??qualification.outcome!;
     const guid=source.matchFacts?.game?.guid;
     // One recorded Game may have several perspectives, but cannot score in two Battles.
-    const claimRef=typeof guid==='string'&&guid?firestore.collection('recordingGameClaims').doc(Buffer.from(guid).toString('hex').slice(0,1000)):null;
+    const claimRef=typeof guid==='string'&&guid?gameClaimRef(firestore,gameClaimKey(guid,'capped')):null;
     const claim=claimRef?await tx.get(claimRef):null;
     let reclaimed=false;
     if(claim?.exists&&(claim.data()?.matchId!==matchId||claim.data()?.gameId!==gameId)) {
