@@ -3,7 +3,7 @@ import json
 import unittest
 
 from engagement_statistics import project_engagement_statistics, ENGAGEMENT_MODEL_VERSION, _cooperative_attacks
-from pair_social_evidence import project_pair_social_evidence
+from pair_social_evidence import deed_order, project_pair_social_evidence
 from raid_detector import detect_raids
 from skirmish_detector import detect_skirmishes, PAIR_EVIDENCE_VERSION
 from test_engagement_statistics import CATALOG, manifest, initial_objects, action
@@ -92,6 +92,34 @@ class PairSocialEvidenceTests(unittest.TestCase):
         self.assertEqual(len(result["deeds"]), 2)
         self.assertTrue(all(row["durationMeaning"] == "command_evidence_envelope_not_continuous_activity"
                             for row in result["deeds"]))
+
+    def test_same_commands_distinct_context_ignore_incident_id_and_input_order(self):
+        facts = {"family": "LOCAL_CONTEST", "pairPlayerIds": [1, 2], "sourceModelVersion": "v1",
+                 "sourceEventIds": ["command"], "facets": []}
+        for first, second in [("a", "z"), ("z", "a")]:
+            incidents = {first: dict(facts, context={"target": 1}), second: dict(facts, context={"target": 2})}
+            rows = [dict(facts, startedAt={"atMs": 1, "operationOrdinal": 1}, incidentIds=[ref])
+                    for ref in sorted(incidents)]
+            for order in (rows, rows[::-1]):
+                ordered = sorted(order, key=lambda row: deed_order(row, incidents))
+                self.assertEqual([row["incidentIds"][0] for row in ordered], [first, second])
+
+    def test_simultaneous_deeds_ignore_extraction_revision(self):
+        data = inputs([
+            action("p1", 1, 10000, "DE_ATTACK_MOVE", 50, 50),
+            action("p3", 3, 10000, "DE_ATTACK_MOVE", 50, 50),
+            action("p2", 2, 12000, "MOVE", 51, 50),
+        ], teams=(1, 2, 1))
+        orders = []
+        ids = set()
+        for revision in range(12):
+            data["source"] = dict(SOURCE, canonicalManifestSha256=f"{revision:064x}", extractionRunId=str(revision))
+            deeds = project_pair_social_evidence(**data)["deeds"]
+            self.assertGreaterEqual(len(deeds), 2)
+            ids.add(deeds[0]["deedId"])
+            orders.append([(d["startedAt"], d["pairPlayerIds"], d["sourceEventIds"]) for d in deeds])
+        self.assertEqual(len(ids), 12)
+        self.assertTrue(all(order == orders[0] for order in orders))
 
     def test_local_overlap_is_not_targeted_reciprocity(self):
         result = ledger([

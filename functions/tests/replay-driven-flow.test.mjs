@@ -41,7 +41,12 @@ import {adminResolveGameResult} from '../lib/commands/results/adminResolveGameRe
 const corpus=JSON.parse(readFileSync(new URL('./fixtures/recording-outcomes.json',import.meta.url),'utf8'));
 const config={maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}};
 const req=(data,uid='admin')=>({auth:{uid},data});
-function recording(f=corpus[0]) {
+const [currentDuel]=JSON.parse(readFileSync(new URL('./fixtures/recording-outcomes-188329.json',import.meta.url),'utf8'));
+// Minimal, name-free match facts from current-188329 indices 1 and 12.
+// Only the controlled league identities are assigned here.
+const [currentTeam,secondDuel]=JSON.parse(readFileSync(new URL('./fixtures/current-result-evidence.json',import.meta.url)))
+  .map(f=>({...f,players:f.matchFacts.players.map(p=>({replaySlot:p.replaySlot,teamId:p.lobbyTeamIdRaw,name:'slot-'+p.replaySlot}))}));
+function recording(f=currentDuel) {
   const rawTeams=[...new Set(f.players.map(p=>p.teamId))].sort();
   const players=f.players.map(p=>({playerId:'p'+p.replaySlot,slot:p.replaySlot,team:rawTeams.indexOf(p.teamId)+1}));
   const source={state:'READY',sourceHash:f.sourceHash,matchFacts:structuredClone(f.matchFacts),matchId:'m',gameId:'G1',playerMapping:players.map(p=>({playerId:p.playerId,replaySlot:p.slot,sourceName:f.players.find(q=>q.replaySlot===p.slot).name}))};
@@ -96,8 +101,7 @@ test('build 188329 qualifies a genuine 1v1 original and no other shape or versio
   for(const change of [v=>v.source.matchFacts.headerFieldCandidates['de.build']=188330,v=>v.source.matchFacts.game.recordingVersion.save_version=68]) {
     const v=recording(f);change(v);assert.match(deriveRecordingOutcome(v.match,v.game,v.source).reason,/version needs outcome validation/);
   }
-  const team=recording(corpus.find(x=>x.players.length===4));
-  team.source.matchFacts.headerFieldCandidates['de.build']=188329;team.source.matchFacts.game.recordingVersion.save_version=68.9;
+  const team=recording(currentTeam);
   assert.match(deriveRecordingOutcome(team.match,team.game,team.source).reason,/version needs outcome validation/);
 });
 test('incomplete, disconnected, restored, unknown-rule, mismatched and fixed-FFA recordings require review',()=>{
@@ -252,7 +256,7 @@ test('accepted recording corrections rebind the current source and release a wro
   const original=recording();records.set('matches/other',original.match);records.set('matches/other/games/G1',original.game);records.set('matches/other/games/G1/replaySources/'+original.source.sourceHash,{...original.source,matchId:'other'});
   assert.equal((await resolveRecordingResult('other','G1')).state,'PENDING_ADMIN_REVIEW');
   const dispute=await disputeCanonicalGameResult.run(req({requestId:'wrong-recording',matchId:'m',gameId:'G1',category:'WRONG_REPLAY',reason:'Wrong recording attached to this Battle.'},'p1'));
-  const replacement=recording(corpus.find(f=>f.filename==='aof-test-game-3.aoe2record'));
+  const replacement=recording(secondDuel);
   records.set('matches/m/games/G1/replaySources/'+replacement.source.sourceHash,replacement.source);records.set('matches/m/games/G1',{...records.get('matches/m/games/G1'),activeReplayStatisticsId:replacement.source.sourceHash});
   const input={requestId:'correct-recording',matchId:'m',gameId:'G1',disputeId:dispute.disputeId,resolution:'UPHOLD',expectedSourceHash:replacement.source.sourceHash,reason:'Reviewed the correct recording and its winner.',winnerTeam:2};
   await assert.rejects(adminResolveCanonicalResultDispute.run(req(input)),/replaced/);

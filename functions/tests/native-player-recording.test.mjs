@@ -12,8 +12,8 @@ import {executeNativeReadyPublication} from '../lib/services/nativeReadyPublicat
 
 const actor={role:'PLAYER',playerId:'p1',authUid:'player-uid'};
 const env={...correctionEnv,AOF_NATIVE_PLAYER_UPLOAD:'recorded-events-v1',AOF_NATIVE_PLAYER_UPLOAD_GAME_ALLOWLIST:'m/g'};
-async function fixture(){
-  const t=correctionFixture(),c=t.candidate;
+async function fixture(options){
+  const t=correctionFixture(options),c=t.candidate;
   for(const key of [...t.rows.keys()])if(/resultDisputes|processingJobs|recordingGameClaims|replaySources/.test(key))t.rows.delete(key);
   for(const key of ['canonicalResult','recordingResultBinding','activeResultDisputeId']){delete t.game[key];delete t.match[key];}
   Object.assign(t.game,{status:'READY',activeReplayStatisticsId:null,replayStatisticsRevision:0});
@@ -123,7 +123,7 @@ test('separately approved admin rollback withdraws pending first upload without 
 });
 
 test('native READY uses the existing resolver to accept a supported winner exactly once',async()=>{
-  const t=await fixture(),f=JSON.parse(readFileSync(new URL('./fixtures/recording-outcomes.json',import.meta.url)))[0];
+  const t=await fixture(),f=JSON.parse(readFileSync(new URL('./fixtures/recording-outcomes-188329.json',import.meta.url)))[0];
   const source=t.raw.matchFacts.source;
   Object.assign(t.raw.matchFacts,structuredClone(f.matchFacts),{source});
   t.raw.matchFacts.game.guid='ordinary-supported-guid';
@@ -141,7 +141,7 @@ test('native READY uses the existing resolver to accept a supported winner exact
 });
 
 test('same outcome evaluator accepts genuine READY native facts with legacy-identical qualification; unsupported evidence stays pending',()=>{
-  const corpus=JSON.parse(readFileSync(new URL('./fixtures/recording-outcomes.json',import.meta.url)));
+  const corpus=JSON.parse(readFileSync(new URL('./fixtures/recording-outcomes-188329.json',import.meta.url)));
   for(const item of corpus){
     const mapping=item.players.map((p,i)=>({replaySlot:p.replaySlot,playerId:'p'+i}));
     const teams=[...new Set(item.players.map(p=>p.teamId))];
@@ -160,4 +160,17 @@ test('same outcome evaluator accepts genuine READY native facts with legacy-iden
     }
     assert.equal(deriveRecordingOutcome({...match,gameConfigSnapshot:{...match.gameConfigSnapshot,civilizations:{mode:'DRAFT'}}},game,native).state,'VERIFIED');
   }
+});
+
+import {checkPublication} from './support/assert-publication.mjs';
+test('current native-player-recording command binds the complete evidence revision',async()=>{
+ const t=await fixture({current:true});
+ await t.run();
+ const path=checkPublication(t,1);
+ await executeNativeReadyPublication({db:t.db,bucket:t.storage,actor:{playerId:'admin',authUid:'uid',role:'ADMIN'},
+   env:{...env,AOF_NATIVE_PLAYER_UPLOAD:'',AOF_ACTIVE_NATIVE_PLAYER_READS:''},
+   request:{...t.request,operation:'ROLLBACK',correction:undefined,expectedResultRevision:0,
+     expectedActiveSourceHash:t.sourceHash,expectedStatisticsRevision:1}});
+ assert.equal(t.rows.get(path).activeRevision,null);
+ assert.equal(t.rows.get(path+'/revisions/R1').state,'READY');
 });

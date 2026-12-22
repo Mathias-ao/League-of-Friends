@@ -84,6 +84,8 @@ test('controlled source admission rejects pending candidates, disputes, withdraw
 
 test('controlled legacy cached flag is overwritten rather than promoting unqualified pending measurements',async()=>{
   const f=await controlledPending();
+  for(const key of [...f.rows.keys()])if(key.startsWith('gameEvidence/'))f.rows.delete(key);
+  delete f.source.layer2Revision;
   delete f.source.nativePublicationVersion;delete f.source.recordedEvents;delete f.source.statistics;delete f.source.ordinaryUploadVersion;
   f.source.experience.sourceMeasurementsEligible=true;
   const game=(await collectStatistics({matchId:'m'})).games[0];

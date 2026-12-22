@@ -272,3 +272,18 @@ test('recorded real eight-player FFA social chronology is invariant under native
  assert.equal(after.deeds.length,0);
  assert.ok(after.incidents.length>0);
 });
+
+test('processor and extraction changes preserve tied deed selection and Relationships',()=>{
+ const run=(processorRevision,reverse)=>{
+   const c=chapter(1);
+   c.review.source={...c.review.source,processorRevision};
+   const deeds=['B','A'].map((family,i)=>({...unit(family,'RIVALRY','b',c.battleId),
+     gameIdentity:c.gameIdentity,deedId:processorRevision+(reverse?1-i:i),lineageId:processorRevision+family}));
+   c.review.deeds=reverse?deeds.reverse():deeds;
+   const {contributions,...relationships}=rebuildSocialHistory([c]);
+   assert.equal(contributions.length,1);
+   assert.equal(contributions[0].family,'A');
+   return relationships;
+ };
+ assert.deepEqual(run('a'.repeat(64),false),run('b'.repeat(64),true));
+});

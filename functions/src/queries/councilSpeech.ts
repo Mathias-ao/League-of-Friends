@@ -45,7 +45,9 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
  const people=await tx.getAll(...audience.map(id=>db.doc('players/'+id)),...links.map(u=>db.doc('authLinks/'+u)));
  check(audience.every((id,i)=>people[i].data()?.membershipStatus==='ACTIVE'&&people[i+audience.length].data()?.playerId===id));
  const ids=audience.flatMap(id=>['honour','grievance'].map(slot=>slotId(eventId,id,slot)));
- const rows=(await tx.getAll(...ids.flatMap(id=>[doc(id),doc('reply-'+id)]))).flatMap(s=>s.exists?[declarations.council.from(s).payload as Speech]:[]);
+ const speeches=await tx.getAll(...ids.flatMap(id=>[doc(id),doc('reply-'+id)]));
+ const rows=await Promise.all(speeches.filter(s=>s.exists).map(async s=>
+   (await declarations.council.verified(s,tx)).payload as Speech));
  // Re-admission after a roster change needs explicit historical audience review.
  check(rows.every(r=>r.roster===a.roster&&r.eventId===eventId&&r.seasonId===e.seasonId&&r.end===end));
  const shared=(author:string,recipient:string,battleId:string)=>battles.find(b=>b.id===battleId&&author!==recipient&&b.players.includes(author)&&b.players.includes(recipient));

@@ -127,6 +127,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     return row.status==='ACCEPTED'&&row.pairingPolicy===EXCLUSIVE_ORDINARY_WARMUP&&row.mode!=='SPECIAL'?row.participantIds:[];
   }));
   const viewerHasOrdinaryWarmup=ordinaryReserved.has(actor.playerId);
+  await Promise.all(challenges.docs.map(d=>declarations.roundTable.verified(d)));
   const invites=challenges.docs
     .filter(d=>d.data().guestPlayerId===actor.playerId||d.data().challengerPlayerId===actor.playerId||
      d.data().participantIds?.includes(actor.playerId)||actor.role==='ADMIN'&&d.data().pairingPolicy!==EXCLUSIVE_ORDINARY_WARMUP)

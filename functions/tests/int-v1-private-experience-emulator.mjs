@@ -6,6 +6,7 @@ import {resolve} from 'node:path';
 import {getMySocialExperience,readMySocialExperience} from '../lib/queries/getMySocialExperience.js';
 import {validateSharedRecord} from '../lib/domain/socialV1Validation.js';
 import {statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
+import {republishSource} from './support/replay-binding.mjs';
 
 export async function intV1SourceAcceptance({db,bucket,actor,matchId,gameId,name}){
  assert.equal(process.env.GCLOUD_PROJECT,'demo-aof-native-player');
@@ -52,9 +53,11 @@ export async function intV1SourceAcceptance({db,bucket,actor,matchId,gameId,name
  // Corrected POV binding must replace, never append, the historical input.
  const mapping=source.playerMapping.map((p,i,a)=>({...p,playerId:a[(i+1)%a.length].playerId}));
  const bindingKey=statisticsBindingKey({sourceHash:source.sourceHash,roster:game.players,mapping,opponents:[]});
- await sr.set({...source,playerMapping:mapping,experience:{...source.experience,bindingKey}});
+ const correctedRow={...source,playerMapping:mapping,experience:{...source.experience,bindingKey}};
+ await sr.set(correctedRow);await assert.rejects(read,e=>e.code==='failed-precondition','An altered row without its revision is withheld');
+ await republishSource(db,sr,correctedRow);
  const remapped=await read();assert.notEqual(remapped.source.mappingDigest,first.source.mappingDigest);
- assert.notEqual(remapped.source.authorityRevision,first.source.authorityRevision);await sr.set(source);
+ assert.notEqual(remapped.source.authorityRevision,first.source.authorityRevision);await republishSource(db,sr,source);
  for(const state of ['WITHDRAWN','SUPERSEDED','VALIDATED_NOT_READY']){
   await sr.update({state});await assert.rejects(read);await sr.set(source);
  }

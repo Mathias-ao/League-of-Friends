@@ -1,4 +1,4 @@
-import {evidenceStore} from '../../services/evidenceReader.js';
+import {evidenceStore,readImport} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -65,7 +65,7 @@ export const adminProcessReplayDerivedStats = onCall<ProcessReplayDerivedStatsIn
     throw new HttpsError("failed-precondition", "Game points to a missing active raw statistics document.");
   }
 
-  const rawStats = rawStatsSnapshot.data() as RawStatsDocument;
+  const rawStats = await readImport(db,matchId,gameId,activeRawStatsId,rawStatsSnapshot.data()!) as RawStatsDocument;
   const adapterSchemaVersion = rawStats.parser?.schemaVersion;
   const payload = rawStats.payload;
   const playerMapping = rawStats.playerMapping;

@@ -3,6 +3,7 @@
  * in the caller's transaction or checkpoint set, including revalidation.
  * A storage reference is never itself authority to reveal or settle a fact.
  */
+import {BindingMismatch,resolveDeclaration,resolveReplay,joinImport,gameKey,supportedRecording} from './evidenceReconciliation.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import type {DocumentReference, DocumentSnapshot, Transaction} from 'firebase-admin/firestore';
 import {activeNativeStatisticsSource, NATIVE_SHARED_DELIVERY} from '../engines/activeNativeStatisticsSource.js';
@@ -39,14 +40,65 @@ export function replayEvidence(sourceId:string, row:Data | undefined) {
     gameGuid:facts?.game?.guid ?? null};
 }
 
-export async function readEvidence(game:DocumentReference, sourceId:string, authority?:Transaction | Read) {
+type DeclarationScope={snapshot:DocumentSnapshot;kind:string;visibility:DeclarationVisibility};
+type ImportScope={db:FirebaseFirestore.Firestore;matchId:string;gameId:string;id:string;row:Data};
+export function readEvidence(game:DocumentReference,sourceId:string,authority?:Transaction|Read):ReturnType<typeof readReplay>;
+export function readEvidence(input:DeclarationScope,authority?:Transaction|Read):ReturnType<typeof resolveDeclaration>;
+export function readEvidence(input:ImportScope):Promise<Data>;
+export async function readEvidence(scope:DocumentReference|DeclarationScope|ImportScope,
+                                   key?:string|Transaction|Read,authority?:Transaction|Read){
+  if('snapshot' in scope)return resolveDeclaration(scope.snapshot,scope.kind,scope.visibility,key as Transaction|Read);
+  if('row' in scope){
+    const {db,matchId,gameId,id,row}=scope;
+    const ref=db.collection('gameEvidence').doc(gameKey(matchId,gameId)).collection('imports').doc(id);
+    return joinImport((await ref.get()).data(),row);
+  }
+  return readReplay(scope,key as string,authority);
+}
+
+async function readReplay(game:DocumentReference, sourceId:string, authority?:Transaction | Read) {
   const ref = replayRef(game, sourceId);
   const snapshot = await (typeof authority === 'function' ? authority(ref)
     : authority ? authority.get(ref) : ref.get());
-  // Admission uses source. Audit and rollback also need the unfiltered row,
-  // including its exact prior state, with no second read or extra Firestore copy.
-  const row = snapshot.data();
-  return {ref, snapshot, row, ...replayEvidence(sourceId, row)};
+  const row=snapshot.data();
+  const evidence=replayEvidence(sourceId,row);
+  const read:Read=typeof authority==='function'?authority:authority?r=>authority.get(r):r=>r.get();
+  function pending(reason:string) {
+    // Consumers taking a snapshot for a checkpoint must not see the
+    // mismatched payload either. The underlying ref remains a read fence.
+    const unavailable={id:snapshot.id,ref,exists:false,data:()=>undefined};
+    return {ref,snapshot:unavailable,row:undefined,binding:{state:'PENDING',reason},...replayEvidence(sourceId,undefined)};
+  }
+  if (row?.state==='READY' && row.originalRecording?.sha256 && row.originalRecording.sha256!==sourceId)
+    return pending('CORRUPT_ORIGINAL');
+  if (row?.state==='READY' && !evidence.source) return pending('MISMATCH');
+  let binding:Data|null=null;
+  try {
+    if (evidence.source && snapshot.ref?.firestore) binding=await resolveReplay(snapshot,read);
+  } catch(error) {
+    if (error instanceof BindingMismatch) return pending('MISMATCH');
+    throw error;
+  }
+  if (binding?.state==='PENDING' && binding.reason!=='UNVERIFIED_PREDECESSOR') return pending(binding.reason==='VERSION'?'UNSUPPORTED_BUILD':binding.reason);
+  if(evidence.source && (evidence.gameBuild!=null || evidence.saveVersion!=null) &&
+      !supportedRecording(evidence.gameBuild,evidence.saveVersion))return pending('UNSUPPORTED_BUILD');
+  // Pre-cutover inputs still pass through their independent legacy gates.
+  // Never claim a verified fingerprint for a source without one.
+  return {ref,snapshot,row,binding,...evidence};
+}
+
+// Held submissions never override an active source. Only the current receipt
+// for this Game is authoritative, never a retained historical hold.
+export async function readHeldEvidence(match:DocumentReference,game:DocumentReference,tx:Transaction){
+  const current=(await tx.get(match.collection('recordingUpload').doc('current'))).data();
+  if(current?.gameId!==game.id || !current?.uploadId)return false;
+  const receipt=(await tx.get(game.collection('recordingIngress').doc(current.uploadId))).data();
+  return receipt?.state==='PENDING_VERSION' && receipt.gameId===game.id && receipt.matchId===match.id &&
+    sha(receipt.sourceHash) && receipt.original?.sha256===receipt.sourceHash;
+}
+
+export async function readImport(db:FirebaseFirestore.Firestore,matchId:string,gameId:string,id:string,row:Data) {
+  return readEvidence({db,matchId,gameId,id,row});
 }
 
 export function isNativeEvidence(source:Data) {
@@ -112,12 +164,27 @@ function declaration<K extends string>(kind:K, store:string, visibility:Declarat
   function from<T>(snapshot:{data():T}) {
     return {kind, visibility, payload:snapshot.data()};
   }
+  async function verified(snapshot:DocumentSnapshot,tx?:Transaction|Read) {
+    if (snapshot.ref?.firestore) {
+      // An incomplete inscription cannot open the book, even if a stale
+      // completion binding is still present.
+      if (kind==='FIRST_INSCRIPTION' && snapshot.data()?.status!=='COMPLETED') return from(snapshot);
+      await readEvidence({snapshot,kind,visibility},tx);
+    }
+    return from(snapshot);
+  }
+  async function checked<T extends DocumentSnapshot|FirebaseFirestore.QuerySnapshot=DocumentSnapshot>(pending:Promise<T>,tx?:Transaction) {
+    const snapshot=await pending;
+    if ('docs' in snapshot) await Promise.all(snapshot.docs.map(d=>verified(d,tx)));
+    else await verified(snapshot,tx);
+    return snapshot;
+  }
   return {
-    store, from,
+    store, from, verified, checked,
     collection:(parent:Pick<DocumentReference,'collection'>) => parent.collection(store),
     path:(id:string) => store+'/'+id,
     async read(ref:DocumentReference, tx?:Transaction) {
-      return from(tx ? await tx.get(ref) : await ref.get());
+      return verified(tx ? await tx.get(ref) : await ref.get(),tx);
     },
   };
 }

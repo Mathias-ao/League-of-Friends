@@ -160,6 +160,15 @@ class SourceBoundMetricGradeTests(unittest.TestCase):
         self.assertEqual(len(result["neutralTributeRequestContexts"]), 1)
         self.assertEqual(result["neutralTributeRequestContexts"][0]["decodedRequestAmount"], 60)
         self.assertFalse(result["officialWrites"])
+        # Recordings decode amounts as floats. The server parses 60.0 as 60, so
+        # the emitted amount and projection revision must not depend on that form.
+        for amount, emitted in ((60.0, "60"), (0.0, "0"), (12.5, "12.5")):
+            donor["economy"]["tributeSent"]["evidence"][0]["decodedResourceAmount"] = amount
+            row, = call(b, stats, actions, measured=measure(
+                statistics=stats, context=b["context"], action_events=actions,
+                lookback_ms=5000))["neutralTributeRequestContexts"]
+            self.assertEqual(json.dumps(row["decodedRequestAmount"]), emitted)
+        donor["economy"]["tributeSent"]["evidence"][0]["decodedResourceAmount"] = 60
         fake = deepcopy(base)
         fake["tributeRequestContexts"][0]["decodedRequestAmount"] = 60000
         fake["tributeRequestContexts"][0]["requestAmountStatus"] = "NONZERO"

@@ -91,7 +91,7 @@ export async function advanceEventWarmups(eventId:string,nowMs=Date.now()) {
     if(schedule.status==='GUEST_PENDING'&&nowMs>=event.warmupPolicy.guestAcceptanceDeadlineAt.toMillis()) {
       const playerId=schedule.unpairedPlayerId;
       const [slot,invites,signup,player,member]=await Promise.all([tx.get(ref.collection('scoringSlots').doc(scoringSlotId('WARMUP',playerId))),
-        tx.get(declarations.roundTable.collection(ref)),tx.get(ref.collection('participants').doc(playerId)),tx.get(db.collection('players').doc(playerId)),
+        declarations.roundTable.checked(tx.get(declarations.roundTable.collection(ref)),tx),tx.get(ref.collection('participants').doc(playerId)),tx.get(db.collection('players').doc(playerId)),
         tx.get(db.collection('seasons').doc(event.seasonId).collection('participants').doc(playerId))]);
       if(slot.exists)throw new HttpsError('failed-precondition','Unpaired warm-up slot changed; review the schedule.');
       if(signup.data()?.rsvp!=='YES'||signup.data()?.signupState!=='CONFIRMED'||player.data()?.membershipStatus!=='ACTIVE'||member.data()?.status!=='ENTERED') {

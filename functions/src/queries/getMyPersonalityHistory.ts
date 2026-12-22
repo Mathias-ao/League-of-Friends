@@ -20,7 +20,7 @@ import {qualifyPersonalityGameUnlock,gatePersonalityProfileByGames}
 import {admitPersonalityContext} from '../engines/personalityV1/contextAdmission.js';
 import {projectLivePersonalityEvidence} from '../engines/personalityV1/liveEvidence.js';
 import {privatePersonalityE2EEnabled,privatePersonalityPolicy,
-  PRIVATE_SOURCE_TAXONOMY,type PrivateTaxonomy} from '../engines/personalityV1/privateE2EPolicy.js';
+  type PrivateTaxonomy} from '../engines/personalityV1/privateE2EPolicy.js';
 import {loadMyCurrentSocialSource,assertIntV1PrivateReadEnabled} from './getMySocialExperience.js';
 import {legacyProgressionControl,legacyProgressionScope} from '../services/legacyProgressionEnrichment.js';
 import {discoverOwnMatches,discoveryMode} from '../services/ownMatchDiscovery.js';
@@ -146,7 +146,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     if(input.includeScheduleOrder){
       const planId=validId(event?.approvedMatchPlanId)?event!.approvedMatchPlanId:null;
       const plan=planId&&validId(m.eventId)?(await checkpoint(db.doc('events/'+m.eventId+'/matchPlans/'+planId))).data()??null:null;
-      const occurrence=(await checkpoint(occurrenceRef(matchDoc.ref))).data()??null;
+      const occurrence=(await declarations.occurrence.verified(await checkpoint(occurrenceRef(matchDoc.ref)),checkpoint)).payload??null;
       schedules.push({battleId:matchDoc.id,match:m,event,planId,plan,games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data()}))});
       occurrences.push({battleId:matchDoc.id,match:m,event,planId,plan,occurrence,...(contract===undefined?{}:{contract}),
         games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data(),source:null}))});
@@ -232,9 +232,9 @@ export async function readMyPersonalityHistory(input:Parameters<typeof collectMy
   // and the actor. Entire-set revision fencing remains INT-B's responsibility.
   const runtime=await loadPracticalPersonalityRuntime(input.db,input.env);
   const approved=runtime?.createPolicy(input.actor.playerId,current.loaded)??null;
-  const pilot=privatePersonalityE2EEnabled(input.env)?
+  const pilot=input.personalityTaxonomy && privatePersonalityE2EEnabled(input.env)?
     privatePersonalityPolicy(input.actor.playerId,current.loaded,
-      input.personalityTaxonomy??PRIVATE_SOURCE_TAXONOMY):null;
+      input.personalityTaxonomy):null;
   // The source-current V1 adapter can report real per-axis raw coverage
   // without silently converting decoded map IDs, civs or starting ages into
   // reviewed source opportunity classes. Hosted calibration remains absent.

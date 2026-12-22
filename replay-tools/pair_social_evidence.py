@@ -35,6 +35,20 @@ def _ids(rows: Iterable[Any]) -> list[str]:
     return sorted({row for row in rows if isinstance(row, str) and row})
 
 
+def deed_order(row: dict, incidents: dict) -> tuple:
+    # IDs of deeds and incidents include extraction provenance. Replay
+    # ordinals, slots and event references are anchored in the recording.
+    # Two incidents can share the entire command window and differ only
+    # in context. Use the same semantic inputs that distinguish incidents,
+    # excluding provenance. Member order itself depends on incident IDs.
+    members = sorted(_json({k: incidents[ref][k] for k in (
+        "family", "pairPlayerIds", "sourceModelVersion", "sourceEventIds", "facets", "context"
+    )}) for ref in row["incidentIds"])
+    start = row["startedAt"]
+    return (start["atMs"], start["operationOrdinal"] if start["operationOrdinal"] is not None else -1,
+            row["pairPlayerIds"], row["sourceEventIds"], _json(row["facets"]), members)
+
+
 def _same_team(a: dict, b: dict) -> bool:
     team = a.get("lobbyTeamId")
     return type(team) is int and team > 0 and team == b.get("lobbyTeamId")
@@ -398,7 +412,7 @@ def project_pair_social_evidence(
         "coverage": coverage,
         "observations": sorted(observations.values(), key=lambda row: row["sourceEventId"]),
         "incidents": sorted(incidents.values(), key=lambda row: row["incidentId"]),
-        "deeds": sorted(deeds, key=lambda row: (row["startedAt"]["atMs"], row["deedId"])),
+        "deeds": sorted(deeds, key=lambda row: deed_order(row, incidents)),
         "relicTargetingObservations": sorted(relic_observations.values(), key=lambda row: row["sourceEventId"]),
         "opportunities": [],
         "diagnostics": sorted({_json(row): row for row in diagnostics}.values(), key=_json),

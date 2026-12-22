@@ -55,7 +55,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...ca
     const [matchSnapshot, gameSnapshot, submissionSnapshot] = await Promise.all([
       transaction.get(matchRef),
       transaction.get(gameRef),
-      transaction.get(submissionRef),
+      declarations.result.checked(transaction.get(submissionRef),transaction),
     ]);
 
     if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");

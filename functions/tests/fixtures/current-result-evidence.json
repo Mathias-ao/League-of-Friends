@@ -1,0 +1,210 @@
+[
+  {
+    "manifestIndex": 1,
+    "sourceHash": "697147d66ac2ad0419b85225f27d791a6165cade728a11e3f9366054cde58f9d",
+    "matchFacts": {
+      "source": {
+        "replaySha256": "697147d66ac2ad0419b85225f27d791a6165cade728a11e3f9366054cde58f9d"
+      },
+      "game": {
+        "guid": "e6b7f8a3-bf35-8d49-9328-d91a8db01646",
+        "observedDurationMs": 2718513,
+        "bodyParseComplete": true,
+        "resignationCommandCount": 3,
+        "recordingVersion": {
+          "game_version": "VER 9.4",
+          "log_version": 5,
+          "save_version": 68.9,
+          "version": "DE"
+        }
+      },
+      "headerFieldCandidates": {
+        "de.build": 188329,
+        "map.restore_time": 0,
+        "de.cheats": false,
+        "de.rms_map_id": 140,
+        "scenario.map_id": 0,
+        "de.rms_mod_id": null
+      },
+      "rules": {
+        "mapId": {
+          "value": 140
+        },
+        "lockTeams": {
+          "value": true
+        },
+        "victoryTypeId": {
+          "value": 1
+        }
+      },
+      "players": [
+        {
+          "replaySlot": 1,
+          "lobbyTeamIdRaw": 2,
+          "playerId": 1,
+          "civilization": {
+            "rawId": 43
+          }
+        },
+        {
+          "replaySlot": 2,
+          "lobbyTeamIdRaw": 3,
+          "playerId": 2,
+          "civilization": {
+            "rawId": 42
+          }
+        },
+        {
+          "replaySlot": 3,
+          "lobbyTeamIdRaw": 2,
+          "playerId": 3,
+          "civilization": {
+            "rawId": 26
+          }
+        },
+        {
+          "replaySlot": 4,
+          "lobbyTeamIdRaw": 3,
+          "playerId": 4,
+          "civilization": {
+            "rawId": 20
+          }
+        },
+        {
+          "replaySlot": 5,
+          "lobbyTeamIdRaw": 2,
+          "playerId": 5,
+          "civilization": {
+            "rawId": 45
+          }
+        },
+        {
+          "replaySlot": 6,
+          "lobbyTeamIdRaw": 3,
+          "playerId": 6,
+          "civilization": {
+            "rawId": 37
+          }
+        }
+      ],
+      "result": {
+        "resignationEvidence": [
+          {
+            "atMs": 2657748,
+            "commandLayout": "de_legacy_resign_v1",
+            "disconnected": false,
+            "operationOrdinal": 303081,
+            "replaySlot": 3,
+            "sourceEventId": "op-000303081"
+          },
+          {
+            "atMs": 2666400,
+            "commandLayout": "de_legacy_resign_v1",
+            "disconnected": false,
+            "operationOrdinal": 303738,
+            "replaySlot": 5,
+            "sourceEventId": "op-000303738"
+          },
+          {
+            "atMs": 2718513,
+            "commandLayout": "de_legacy_resign_v1",
+            "disconnected": false,
+            "operationOrdinal": 308103,
+            "replaySlot": 1,
+            "sourceEventId": "op-000308103"
+          }
+        ],
+        "postgameEvidence": [
+          {
+            "timestampMs": 2718513,
+            "operationOrdinal": 308106,
+            "sourceEventId": "op-000308106",
+            "decoded": {
+              "world_time": 2718513
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "manifestIndex": 12,
+    "sourceHash": "b84baae2e9c725d066d4300fa69a41bc10a55cad0e3bcdd6b383d43e90888066",
+    "matchFacts": {
+      "source": {
+        "replaySha256": "b84baae2e9c725d066d4300fa69a41bc10a55cad0e3bcdd6b383d43e90888066"
+      },
+      "game": {
+        "guid": "fca07707-2e66-bb43-8ffa-a2a4776e3584",
+        "observedDurationMs": 1824966,
+        "bodyParseComplete": true,
+        "resignationCommandCount": 1,
+        "recordingVersion": {
+          "game_version": "VER 9.4",
+          "log_version": 5,
+          "save_version": 68.9,
+          "version": "DE"
+        }
+      },
+      "headerFieldCandidates": {
+        "de.build": 188329,
+        "map.restore_time": 0,
+        "de.cheats": false,
+        "de.rms_map_id": 9,
+        "scenario.map_id": 0,
+        "de.rms_mod_id": null
+      },
+      "rules": {
+        "mapId": {
+          "value": 9
+        },
+        "lockTeams": {
+          "value": true
+        },
+        "victoryTypeId": {
+          "value": 1
+        }
+      },
+      "players": [
+        {
+          "replaySlot": 1,
+          "lobbyTeamIdRaw": 2,
+          "playerId": 1,
+          "civilization": {
+            "rawId": 57
+          }
+        },
+        {
+          "replaySlot": 2,
+          "lobbyTeamIdRaw": 3,
+          "playerId": 2,
+          "civilization": {
+            "rawId": 6
+          }
+        }
+      ],
+      "result": {
+        "resignationEvidence": [
+          {
+            "atMs": 1824966,
+            "commandLayout": "de_legacy_resign_v1",
+            "disconnected": false,
+            "operationOrdinal": 283802,
+            "replaySlot": 1,
+            "sourceEventId": "op-000283802"
+          }
+        ],
+        "postgameEvidence": [
+          {
+            "timestampMs": 1824966,
+            "operationOrdinal": 283804,
+            "sourceEventId": "op-000283804",
+            "decoded": {
+              "world_time": 1824966
+            }
+          }
+        ]
+      }
+    }
+  }
+]

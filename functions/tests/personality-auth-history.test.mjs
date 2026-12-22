@@ -1,6 +1,7 @@
 import {review as practicalReview,runtimeRecord} from './support/practical-personality-fixture.mjs';
 import {PRACTICAL_RUNTIME_PATH} from '../lib/engines/personalityV1/practicalPolicy.js';
 import {collectMyCurrentBattleHistory} from '../lib/queries/getMyPersonalityHistory.js';
+import {build,mapId,version,bindProjection} from './support/current-evidence.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gzipSync,gunzipSync} from 'node:zlib';
@@ -46,8 +47,9 @@ function enrich(raw,sourceHash,guid){
   // The immutable native detail reader requires the original statistics,
   // recording facts AND pair social-scope source hashes to agree.
   raw.pairSocialEvidence.gameScope.replaySha256=sourceHash;
-  raw.matchFacts.source.gameBuild=185872;
-  raw.matchFacts.game={...raw.matchFacts.game,guid,observedDurationMs:2400000,
+  raw.matchFacts.source.gameBuild=build;
+  raw.matchFacts.headerFieldCandidates={'de.build':build};
+  raw.matchFacts.game={...raw.matchFacts.game,recordingVersion:version,guid,observedDurationMs:2400000,
     durationMeaning:'observed_recording_interval_not_proven_full_game'};
   raw.matchFacts.map={id:9};
   raw.matchFacts.rules={...raw.matchFacts.rules,
@@ -66,7 +68,7 @@ function enrich(raw,sourceHash,guid){
 function proof(hash){
   return {version:PERSONALITY_CONTEXT_PROOF_VERSION,status:'REVIEWED_SOURCE_CLASSIFICATION',
     referenceId:'CONTROLLED_AUTH_EMULATOR_EVIDENCE_ONLY',sourceHash:hash,
-    gameBuild:185872,mapId:9,startingAgeId:0,startingResourcesId:0,
+    gameBuild:build,mapId,startingAgeId:0,startingResourcesId:0,
     mapFamily:'LAND',startFamily:'STANDARD',
     durationBucket:{id:'TEST_OBSERVED_30_TO_60',lowerObservedMs:1800000,
       upperObservedMsExclusive:3600000,meaning:'OBSERVED_RECORDING_INTERVAL_ONLY'}};
@@ -92,6 +94,7 @@ function writeFixture(f,matchId,gameId,hash,raw,source,game,match){
   f.rows.set('matches/'+matchId+'/games/'+gameId+'/replaySources/'+hash,s);
   f.rows.set('recordingGameClaims/'+Buffer.from(raw.matchFacts.game.guid).toString('hex'),
     {matchId,gameId,sourceHash:hash});
+  bindProjection(f,s,raw);
   f.objects.set(s.statistics.path,packed);
   // This is a controlled simulated new original, not a genuine recorded Game.
   f.objects.set(s.originalRecording.path,Buffer.from('test-original-'+hash));
@@ -99,8 +102,8 @@ function writeFixture(f,matchId,gameId,hash,raw,source,game,match){
 }
 function taxonomy(hashes){
   return {sourceProofs:Object.fromEntries(hashes.map(h=>[h,proof(h)])),
-    strategicBuildingsByBuild:{185872:[82]},
-    militaryFamiliesByExactCiv:{BUILD_185872_CIV_2:['infantry','archers','cavalry']}};
+    strategicBuildingsByBuild:{[build]:[82]},
+    militaryFamiliesByExactCiv:{['BUILD_'+build+'_CIV_2']:['infantry','archers','cavalry']}};
 }
 
 test('real authenticated bounded INT-B code path projects five private axes from two controlled source-qualified Battles',async()=>{

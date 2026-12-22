@@ -1,5 +1,6 @@
 import {selectSupplement} from './evidenceWriter.js';
-import {evidenceStore,gameClaimPath,readImmutable,replayRef} from './evidenceReader.js';
+import {gameKey} from './evidenceReconciliation.js';
+import {evidenceStore,gameClaimPath,readImmutable,readEvidence} from './evidenceReader.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {automaticProgressionEnabled} from '../integration/automaticProgressionAuthority.js';
 import {bindingDigest,NATIVE_VALIDATION,verifyEvents} from '../engines/nativeRecordingIntegration.js';
@@ -87,6 +88,15 @@ export async function readSelectedLegacyProgression(input:{db:any;tx:any;gameRef
   const c=(await tx.get(evidenceStore(gameRef,'validation').doc(document.candidateId))).data();
   const evidence=candidateEvidence(c,matchId,gameId,sourceHash,legacy,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
   if(document.candidateDigest!==bindingDigest(evidence))throw missing();
+  const revision=db.collection('gameEvidence').doc(gameKey(matchId,gameId))
+    .collection('evidenceEnrichmentSelections').doc(sourceHash).collection('selections').doc('R'+control.revision);
+  const selected=(await tx.get(revision)).data();
+  if(control.layer2 || selected){
+    if(!selected || selected.selectedPackageId!==control.selectedPackageId ||
+      selected.revision!==control.revision || selected.sourceHash!==sourceHash ||
+      selected.matchId!==matchId || selected.gameId!==gameId || selected.record?.state!=='READY' ||
+      selected.record.fingerprint!==sourceHash+':'+evidence.processorRevision)throw missing();
+  }
   const claim=(await tx.get(db.doc(gameClaimPath(evidence.gameGuid)))).data();
   checkClaim(claim,matchId,gameId,sourceHash);
   return {evidence,revision:bindingDigest([control,document,evidence,claim??null])};
@@ -108,8 +118,9 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
       throw new HttpsError('permission-denied','Active linked administrator required.');
     const current=control.data()??{revision:0,selectedPackageId:null};
     if(candidateId===null)return {current,selection:null,legacy:null,evidence:null,token:bindingDigest([admin.data(),link.data(),current])};
-    const [ms,gs,ls,cs]=await Promise.all([matchRef,gameRef,replayRef(gameRef,sourceHash),
+    const [ms,gs,cs]=await Promise.all([matchRef,gameRef,
       evidenceStore(gameRef,'validation').doc(candidateId)].map(ref=>tx.get(ref)));
+    const {snapshot:ls}=await readEvidence(gameRef,sourceHash,tx);
     const [match,game,legacy,candidate]=[ms,gs,ls,cs].map(s=>s.data());
     if(!id(match?.eventId)||!id(match?.seasonId)||legacy?.matchId!==matchId||legacy.gameId!==gameId||!game)throw missing();
     const [es,ss]=await Promise.all([db.doc('events/'+match.eventId),db.doc('seasons/'+match.seasonId)].map(ref=>tx.get(ref)));
@@ -121,7 +132,16 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
     if(match.opponentKind!=='HUMAN'&&!verifiedLegacyHumanRoster(match,game,legacy.playerMapping,players))throw missing();
     const base=legacyBinding(match,game,es.data(),ss.data(),legacy,sourceHash);
     const evidence=candidateEvidence(candidate,matchId,gameId,sourceHash,legacy,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
-    const claim=(await tx.get(db.doc(gameClaimPath(evidence.gameGuid)))).data();
+    const revision=db.collection('gameEvidence').doc(gameKey(matchId,gameId))
+    .collection('evidenceEnrichmentSelections').doc(sourceHash).collection('selections').doc('R'+control.revision);
+  const selected=(await tx.get(revision)).data();
+  if(control.layer2 || selected){
+    if(!selected || selected.selectedPackageId!==control.selectedPackageId ||
+      selected.revision!==control.revision || selected.sourceHash!==sourceHash ||
+      selected.matchId!==matchId || selected.gameId!==gameId || selected.record?.state!=='READY' ||
+      selected.record.fingerprint!==sourceHash+':'+evidence.processorRevision)throw missing();
+  }
+  const claim=(await tx.get(db.doc(gameClaimPath(evidence.gameGuid)))).data();
     checkClaim(claim,matchId,gameId,sourceHash);
     const selection={version:VERSION,legacyBinding:base,candidateId,
       candidateDigest:bindingDigest(evidence)};
@@ -157,9 +177,9 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
       if(!stored.exists)tx.create(ref,start.selection);
     }
     const revision=expectedRevision+1;
-    tx.set(controlRef,{revision,selectedPackageId:packageId});
+    tx.set(controlRef,{revision,selectedPackageId:packageId,layer2:true});
     selectSupplement(tx,db,{matchId,gameId,sourceHash,revision,selectedPackageId:packageId,
-      selection:start.selection,actor:actor.playerId},start.evidence,coverage,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
+      actor:actor.playerId},start.evidence,coverage,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
     tx.create(gameRef.collection('evidenceEnrichmentAudit').doc(String(revision)),
       {revision,selectedPackageId:packageId,previousPackageId:start.current.selectedPackageId,actorPlayerId:actor.playerId});
     return {changed:true,revision};

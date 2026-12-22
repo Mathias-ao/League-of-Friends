@@ -64,6 +64,7 @@ async function readPendingChallenges(tx: Transaction, eventRef: FirebaseFirestor
   if (pending.size > MAX_PENDING_CHALLENGES) {
     throw new HttpsError('resource-exhausted','There are too many open Warmup invitations. Withdraw unused invitations and try again.');
   }
+  await Promise.all(pending.docs.map(d=>declarations.roundTable.verified(d,tx)));
   return pending.docs;
 }
 
@@ -98,7 +99,7 @@ export const createEventWarmupChallenge = onCall<ChallengeInput>(callableOptions
   const digest = JSON.stringify([opponentPlayerId,formatIndex,teammates,others]);
   return db.runTransaction(async tx => {
     const ref = db.collection('events').doc(eventId), invite = declarations.roundTable.collection(ref).doc(challengeId);
-    const [snapshot, previous] = await Promise.all([tx.get(ref),tx.get(invite),checkActor(tx,actor)]);
+    const [snapshot, previous] = await Promise.all([tx.get(ref),declarations.roundTable.checked(tx.get(invite),tx),checkActor(tx,actor)]);
     if (previous.exists) {
       if (previous.data()?.digest !== digest) throw new HttpsError('already-exists','This invitation has already been sent.');
       return {challengeId,status:previous.data()?.status,matchId:previous.data()?.matchId??null};
@@ -138,7 +139,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
   if (response !== 'ACCEPT' && response !== 'DECLINE') throw new HttpsError('invalid-argument','Choose Accept or Decline.');
   return db.runTransaction(async tx => {
     const ref = db.collection('events').doc(eventId), invite = declarations.roundTable.collection(ref).doc(challengeId);
-    const [snapshot, invitation] = await Promise.all([tx.get(ref),tx.get(invite),checkActor(tx,actor)]);
+    const [snapshot, invitation] = await Promise.all([tx.get(ref),declarations.roundTable.checked(tx.get(invite),tx),checkActor(tx,actor)]);
     const challenge = invitation.data(), event = snapshot.data();
     if (challenge?.modelVersion !== PLAYER_WARMUP_MODEL || challenge.mercenary || !challenge.participantIds.includes(actor.playerId)) {
       throw new HttpsError('not-found','This invitation is unavailable.');
@@ -210,7 +211,7 @@ export const cancelEventWarmupBattle = onCall<{eventId:string;challengeId:string
   if (confirmUnplayed !== true) throw new HttpsError('invalid-argument','Confirm that no play has taken place, including offline.');
   return db.runTransaction(async tx => {
     const ref = db.collection('events').doc(eventId), invite = declarations.roundTable.collection(ref).doc(challengeId);
-    const [event, invitation] = await Promise.all([tx.get(ref),tx.get(invite),checkActor(tx,actor)]);
+    const [event, invitation] = await Promise.all([tx.get(ref),declarations.roundTable.checked(tx.get(invite),tx),checkActor(tx,actor)]);
     const challenge = invitation.data();
     if (challenge?.modelVersion !== PLAYER_WARMUP_MODEL || !challenge.participantIds.includes(actor.playerId) || !challenge.matchId) {
       throw new HttpsError('not-found','This Warmup is unavailable.');

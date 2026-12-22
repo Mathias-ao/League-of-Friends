@@ -16,6 +16,11 @@ const key = (a,b) => JSON.stringify([Math.min(a,b),Math.max(a,b)]);
 const moment = e => e.moment ?? {atMs:e.atMs,operationOrdinal:e.operationOrdinal};
 const compare = (a,b) => a.atMs-b.atMs || a.operationOrdinal-b.operationOrdinal;
 const refs = v => [...new Set(rows(v))].sort();
+// A new extraction can change lineage IDs without moving an observation.
+const deedKey = d => json([d.battleId,d.gameIdentity,d.actorLeagueId,d.counterpartLeagueId,
+  d.actorPlayerId,d.counterpartPlayerId,d.track,d.family,refs(d.sourceEventIds)]);
+const deedOrder = (a,b) => compare(a.moment,b.moment) ||
+  (deedKey(a)<deedKey(b) ? -1 : deedKey(a)>deedKey(b) ? 1 : 0);
 const identity = (...parts) => JSON.stringify(parts);
 const stateName = {0:'ALLY',1:'NEUTRAL',3:'ENEMY'};
 const unavailable = reason => ({modelVersion:SOCIAL_INCIDENT_VERSION,status:'UNAVAILABLE',reason,
@@ -327,7 +332,7 @@ export function projectSocialIncidents({statistics, playerMapping=[], officialOu
         name:participantName(p.playerId),leaguePlayerId:human(p.playerId)?mapped.get(p.playerId).playerId:null})),
       counters:{directedCommands:commands.size,declaredWithdrawals:incidents.length},
       chronicle:chronicle.sort((a,b)=>compare(a.moment,b.moment)||a.id.localeCompare(b.id)),incidents,
-      decisions:decisions.sort((a,b)=>a.decisionId.localeCompare(b.decisionId)),deeds:deeds.sort((a,b)=>a.deedId.localeCompare(b.deedId)),
+      decisions:decisions.sort((a,b)=>a.decisionId.localeCompare(b.decisionId)),deeds:deeds.sort((a,b)=>deedOrder(a,b)),
       exposure:exposure.sort((a,b)=>key(...a.pairPlayerIds).localeCompare(key(...b.pairPlayerIds))),shadowContributions:contributions,
       policy:{productionScoringEnabled:false,engineStateEstablished:false,absenceQualified:false,
         qualifiedFactVersions:rule.acceptedQualifierVersions,ratiosEnabled:false,unmappedPlayersEarnNothing:true}};
@@ -347,7 +352,7 @@ export function capSocialContributions(deeds,rules={}) {
   }
   if(!rule.enabled)return [];
   const best=new Map(), exceptional=new Map();
-  for(const d of [...unique.values()].sort((a,b)=>b.severity-a.severity||a.deedId.localeCompare(b.deedId))) {
+  for(const d of [...unique.values()].sort((a,b)=>b.severity-a.severity||deedOrder(a,b))) {
     if(d.exception==='KING_LOSS_TREACHERY'){
       if(d.family!=='QUALIFIED_KING_LOSS_TREACHERY'||d.track!=='HOSTILITY'||!text(d.kingLossEpisodeId))throw Error('invalid_treachery_exception');
       const k=identity(d.gameIdentity,d.kingLossEpisodeId,d.actorLeagueId,d.counterpartLeagueId);
@@ -360,7 +365,7 @@ export function capSocialContributions(deeds,rules={}) {
       family:d.family,units:Math.min(d.severity,rule.trackBudget),reciprocityEligible:d.reciprocityEligible!==false,
       sourceEventIds:refs(d.sourceEventIds),ruleVersion:rule.ruleVersion,scope:d.scope});
   }
-  return [...best.values(),...exceptional.values()].sort((a,b)=>a.deedId.localeCompare(b.deedId));
+  return [...best.values(),...exceptional.values()].sort((a,b)=>deedOrder(a,b));
 }
 
 /** Rebuild a complete supplied active chapter set. No append-only scores or upload-time ordering. */
@@ -406,7 +411,7 @@ export function rebuildSocialHistory(chapters,rules={}) {
     }
   }
   const byGame=new Map(active.map(c=>[c.gameIdentity,c.order]));
-  const exceptions=contributions.filter(c=>c.exception).sort((a,b)=>byGame.get(a.gameIdentity)-byGame.get(b.gameIdentity)||compare(a.moment,b.moment)||a.deedId.localeCompare(b.deedId));
+  const exceptions=contributions.filter(c=>c.exception).sort((a,b)=>byGame.get(a.gameIdentity)-byGame.get(b.gameIdentity)||deedOrder(a,b));
   for(const c of exceptions){
     const pair=[c.actorLeagueId,c.counterpartLeagueId].sort(),pkey=JSON.stringify(pair);
     if(!pairMap.has(pkey))pairMap.set(pkey,{playerIds:pair,tracks:{}});

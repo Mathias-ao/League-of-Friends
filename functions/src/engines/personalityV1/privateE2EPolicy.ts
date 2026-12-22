@@ -22,42 +22,6 @@ const identity=(c:GameContext)=>[
 export type ReviewedSourceRegistry=Readonly<Record<string,Readonly<ReviewedContextProof>>>;
 
 /**
- * Independently inspected *original* build-185872 TownBell reports from pinned
- * corpus commit 2d04ec6adbe871d156c108a4351448efeb08f4e6:
- * deak = Arabia/map 9, measured water share 0.0016, unmodded source.
- * dobb = Glade/map 188, measured water share 0, unmodded source.
- * Both decode dark-age/resources 0. The actual START is still qualified by
- * our exact-source initial-TC witness in #159; metadata labels alone never
- * establish STANDARD. Map and civilization remain *factual metadata* but do
- * not split comparable STANDARD-start longitudinal Personality samples.
- * These genuine files still need independent eligible Battle authority and
- * measured per-axis opportunity to support a genuine READY score.
- *
- * These are source-specific emulator-only reference assertions, not blanket
- * map ID equivalence for other replays or approved production policy.
- */
-export const VERIFIED_PRIVATE_SOURCE_CONTEXTS:ReviewedSourceRegistry=Object.freeze({
-  '3f2ee71756017332182620ee9f273e249b3fe6bc61222637df26bb7a84d400ef':Object.freeze({
-    version:PERSONALITY_CONTEXT_PROOF_VERSION,status:'REVIEWED_SOURCE_CLASSIFICATION',
-    referenceId:'CORPUS_2d04ec6_1v1_t90_deak_MAP_TERRAIN_V1',
-    sourceHash:'3f2ee71756017332182620ee9f273e249b3fe6bc61222637df26bb7a84d400ef',
-    gameBuild:185872,mapId:9,startingAgeId:0,startingResourcesId:0,
-    mapFamily:'LAND',startFamily:'STANDARD',
-    durationBucket:{id:'PROPOSED_OBSERVED_30_TO_60_MIN',lowerObservedMs:1800000,
-      upperObservedMsExclusive:3600000,meaning:'OBSERVED_RECORDING_INTERVAL_ONLY' as const},
-  }),
-  'f4122159245f2374ba90989501869b0f0609f2741144d9723feb6cabba631763':Object.freeze({
-    version:PERSONALITY_CONTEXT_PROOF_VERSION,status:'REVIEWED_SOURCE_CLASSIFICATION',
-    referenceId:'CORPUS_2d04ec6_1v1_t90_dobb_MAP_TERRAIN_V1',
-    sourceHash:'f4122159245f2374ba90989501869b0f0609f2741144d9723feb6cabba631763',
-    gameBuild:185872,mapId:188,startingAgeId:0,startingResourcesId:0,
-    mapFamily:'LAND',startFamily:'STANDARD',
-    durationBucket:{id:'PROPOSED_OBSERVED_30_TO_60_MIN',lowerObservedMs:1800000,
-      upperObservedMsExclusive:3600000,meaning:'OBSERVED_RECORDING_INTERVAL_ONLY' as const},
-  }),
-});
-
-/**
  * Exact-patch/civilization military-family opportunity MUST be reviewed
  * separately from observed queue selection. Never synthesize it by looking at
  * the families a given player queued.
@@ -67,16 +31,6 @@ export type PrivateTaxonomy={
   strategicBuildingsByBuild:Readonly<Record<string,readonly number[]>>;
   militaryFamiliesByExactCiv:Readonly<Record<string,readonly string[]>>;
 };
-/** Provisional but unpopulated opportunity taxonomies; never assume 53 civs
- * share a military-family option. */
-export const PRIVATE_SOURCE_TAXONOMY:PrivateTaxonomy=Object.freeze({
-  sourceProofs:VERIFIED_PRIVATE_SOURCE_CONTEXTS,
-  // Pinned aoe2de-185872-v2 entity catalogue: military-production and
-  // fortification BUILD identifiers (not proof of successful construction).
-  strategicBuildingsByBuild:Object.freeze({'185872':Object.freeze([12,49,79,82,87,101])}),
-  militaryFamiliesByExactCiv:Object.freeze({}),
-});
-
 /** Strict non-production gate. No override via client data or request. */
 export function privatePersonalityE2EEnabled(env:NodeJS.ProcessEnv):boolean{
   return env.FUNCTIONS_EMULATOR==='true' &&
@@ -97,7 +51,7 @@ export type ProvisionalPrivatePolicy={
  * remains sole authority for sufficiency and correction replacement.
  */
 export function privatePersonalityPolicy(ownerPlayerId:string,
-  sources:ReadonlyArray<ContextSourceInput>,taxonomy:PrivateTaxonomy=PRIVATE_SOURCE_TAXONOMY):ProvisionalPrivatePolicy {
+  sources:ReadonlyArray<ContextSourceInput>,taxonomy:PrivateTaxonomy):ProvisionalPrivatePolicy {
   if(!ownerPlayerId)throw new Error('PERSONALITY_OWNER_NOT_AUTHENTICATED');
   const bySource=new Map<string,GameContext>();
   const measurableBySource=new Map<string,GameContext>();

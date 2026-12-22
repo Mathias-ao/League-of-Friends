@@ -8,6 +8,7 @@ import {resultProcessingJobId} from '../commands/results/resultSupport.js';
 export async function readEventFinalisation(ref:DocumentReference,event:any,tx?:Transaction) {
   const read=(r:any):Promise<any>=>tx?tx.get(r):r.get();
   const [matches,challenges]=await Promise.all([read(db.collection('matches').where('eventId','==',ref.id)),read(declarations.roundTable.collection(ref))]);
+  await Promise.all(challenges.docs.map((d:any)=>declarations.roundTable.verified(d,tx)));
   const jobs=await Promise.all(matches.docs.filter((match:any)=>match.data().canonicalResult&&match.data().status==='COMPLETED')
     .map(async (match:any)=>{
       const revision=match.data().canonicalResult.revision??1;

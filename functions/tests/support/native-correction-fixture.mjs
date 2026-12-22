@@ -6,10 +6,10 @@ import {guidKey} from '../../lib/services/nativeReadyCorrection.js';
 
 export const correctionEnv={...env,AOF_NATIVE_READY_CORRECTION:'reviewed-v1'};
 export {actor};
-export function correctionFixture({sameGuid=false}={}){
-  const t=fixture(),c=t.candidate;
+export function correctionFixture({sameGuid=false,current=true}={}){
+  const t=fixture({current}),c=t.candidate;
   // Reuse the replay-driven legacy result corpus for the old accepted recording.
-  const old=JSON.parse(readFileSync(new URL('../fixtures/recording-outcomes.json',import.meta.url)))[0];
+  const old=JSON.parse(readFileSync(new URL('../fixtures/recording-outcomes-188329.json',import.meta.url)))[0];
   t.oldHash=old.sourceHash;t.oldSourcePath='matches/m/games/g/replaySources/'+old.sourceHash;
   t.oldGuid=old.matchFacts.game.guid;
   const previous={state:'READY',matchId:'m',gameId:'g',sourceHash:t.oldHash,

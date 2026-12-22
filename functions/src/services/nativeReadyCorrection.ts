@@ -1,5 +1,5 @@
 import {declare} from './evidenceWriter.js';
-import {declarations,gameClaimKey,gameClaimRef,replayRef} from './evidenceReader.js';
+import {declarations,gameClaimKey,gameClaimRef,replayRef,readEvidence} from './evidenceReader.js';
 import {activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -21,7 +21,7 @@ export const guidKey=(guid:unknown):string=>{
 
 /** Read-only extension to the existing publisher's authority snapshot. No READY writer here. */
 export async function readCorrectionAuthority(db:any,gameRef:any,matchRef:any,r:NativeReadyPublicationRequest,
-  c:Bag,get:(ref:any)=>Promise<any>){
+  c:Bag,get:(ref:any)=>Promise<any>,activeId:string){
   const refs={dispute:declarations.dispute.collection(gameRef).doc(r.correction!.disputeId),
     oldSource:replayRef(gameRef,r.expectedActiveSourceHash!),
     oldJob:db.collection('processingJobs').doc(resultProcessingJobId(r.matchId,r.expectedResultRevision)),
@@ -29,7 +29,11 @@ export async function readCorrectionAuthority(db:any,gameRef:any,matchRef:any,r:
     newJob:db.collection('processingJobs').doc(resultProcessingJobId(r.matchId,r.expectedResultRevision+1)),
     gameHistory:gameRef.collection('resultHistory').doc('R'+r.expectedResultRevision),
     matchHistory:matchRef.collection('resultHistory').doc('R'+r.expectedResultRevision)};
-  const entries=await Promise.all(Object.entries(refs).map(async([key,ref])=>[key,(await get(ref)).data()??null]));
+  const entries=await Promise.all(Object.entries(refs).map(async([key,ref])=>[key,
+    // An idempotent retry fences the inactive predecessor by GUID. Only
+    // the currently selected source can be read as live evidence.
+    (key==='oldSource' && activeId===r.expectedActiveSourceHash ? (await readEvidence(gameRef,r.expectedActiveSourceHash!,get)).row :
+      (await get(ref)).data())??null]));
   const data=Object.fromEntries(entries);
   const oldGuid=guidKey(data.oldSource?.matchFacts?.game?.guid),newGuid=guidKey(c.matchFacts?.game?.guid);
   const oldClaimRef=gameClaimRef(db,oldGuid);

@@ -1,3 +1,4 @@
+import {build} from './current-evidence.mjs';
 /** Controlled source/authority/opportunity evidence. NOT genuine replay bytes. */
 import {createHash} from 'node:crypto';
 import {createPracticalPersonalityPolicy,practicalSourceFingerprint} from '../../lib/engines/personalityV1/practicalPolicy.js';
@@ -26,7 +27,7 @@ export function sourceItem(n=1){
   game:{gameNumber:1,players:roster.map(p=>({playerId:p.playerId,team:Number(p.teamId)}))},
   statistics:{entityCatalogVersion:'CONTROLLED_EXACT_CATALOG',scope:{observedUntilMs:2400000},participants:[participant],
    matchFacts:{modelVersion:'AOF_RECORDING_MATCH_FACTS_V1',identityNamespace:'CANONICAL_REPLAY_PLAYER_ID',
-    source:{replaySha256:source.sourceHash,gameBuild:185872},
+    source:{replaySha256:source.sourceHash,gameBuild:build},
     game:{observedDurationMs:2400000,durationMeaning:'observed_recording_interval_not_proven_full_game'},map:{id:9},
     rules:{mapId:{value:9,status:'DECODED'},startingAgeId:{value:0,status:'DECODED'},startingResourcesId:{value:0,status:'DECODED'}},
     players:roster.map(p=>({playerId:p.replaySlot,replaySlot:p.replaySlot,civilization:{rawId:p.replaySlot+1}})),
@@ -34,15 +35,17 @@ export function sourceItem(n=1){
    sharedEpisodeDelivery:{version:'AOF_DIRECT_SHARED_EPISODES_V1_EXPERIMENTAL',sourceMode:'producer_unique_episodes',
     producerGroups:{battles:[],skirmishes:[],reinforcements:[]},playerRefs:[{replaySlot:1,playerId:1,groups:{battles:[]}}]}}};
 }
-export function review(item){return {
- sourceFingerprint:practicalSourceFingerprint(item),referenceId:'CONTROLLED_SOURCE_REVIEW',gameBuild:185872,completeInterval:true,
- costCatalog:{product:'AOE2_DE',version:item.statistics.entityCatalogVersion,sha256:hash('catalog'),referenceId:'CONTROLLED_APPLICABLE_CATALOG',gameBuild:185872},
+export function review(item){
+ const build=item.statistics.matchFacts.source.gameBuild;
+ return {
+ sourceFingerprint:practicalSourceFingerprint(item),referenceId:'CONTROLLED_SOURCE_REVIEW',gameBuild:build,completeInterval:true,
+ costCatalog:{product:'AOE2_DE',version:item.statistics.entityCatalogVersion,sha256:hash('catalog'),referenceId:'CONTROLLED_APPLICABLE_CATALOG',gameBuild:build},
  spatial:{version:'AOF_PERSONALITY_CONTEXT_PROOF_V1',status:'REVIEWED_SOURCE_CLASSIFICATION',referenceId:'CONTROLLED_SPATIAL_REVIEW',
-  sourceHash:item.source.sourceHash,gameBuild:185872,mapId:9,startingAgeId:0,startingResourcesId:0,mapFamily:'LAND',startFamily:'STANDARD',
+  sourceHash:item.source.sourceHash,gameBuild:build,mapId:9,startingAgeId:0,startingResourcesId:0,mapFamily:'LAND',startFamily:'STANDARD',
   durationBucket:{id:'CONTROLLED_OBSERVED_INTERVAL',lowerObservedMs:0,upperObservedMsExclusive:3600000,meaning:'OBSERVED_RECORDING_INTERVAL_ONLY'}},
- strategicBuildings:{gameBuild:185872,ids:[82],referenceId:'CONTROLLED_BUILDING_TAXONOMY',catalogSha256:hash('catalog'),catalogVersion:item.statistics.entityCatalogVersion,product:'AOE2_DE'},
+ strategicBuildings:{gameBuild:build,ids:[82],referenceId:'CONTROLLED_BUILDING_TAXONOMY',catalogSha256:hash('catalog'),catalogVersion:item.statistics.entityCatalogVersion,product:'AOE2_DE'},
  commandAttribution:{referenceId:'CONTROLLED_EPISODE_ATTRIBUTION',version:'AOF_RAID_V3_ENGAGEMENT_V4_ATTRIBUTION_1'},
- militaryFamilies:{opportunityKey:'BUILD_185872_CIV_2',families:['infantry','archers','cavalry'],referenceId:'CONTROLLED_AVAILABLE_OPPORTUNITY'},
+ militaryFamilies:{opportunityKey:'BUILD_'+build+'_CIV_2',families:['infantry','archers','cavalry'],referenceId:'CONTROLLED_AVAILABLE_OPPORTUNITY'},
  expansionSites:{referenceId:'CONTROLLED_ECONOMIC_SITE_REVIEW',version:'AOF_MAP_PRESENCE_V8_DISTINCT_SITES_1',catalogSha256:hash('catalog'),catalogVersion:item.statistics.entityCatalogVersion,product:'AOE2_DE'}
 };}
 export function policy(items){return createPracticalPersonalityPolicy(owner,items,Object.fromEntries(items.map(i=>[i.source.sourceHash,review(i)])));}

@@ -54,7 +54,7 @@ export const manageMercenaryWarmup=onCall<{
     const id=action==='OFFER'?eventEconomyDigest(['MERCENARY',actor.playerId,requestId]).slice(0,32):challengeId!;
     const invitation=declarations.roundTable.collection(ref).doc(id);
     const [snapshot,prior,league]=await Promise.all([
-      tx.get(ref),tx.get(invitation),tx.get(db.doc('leagueState/singleton')),checkActor(tx,actor),
+      tx.get(ref),declarations.roundTable.checked(tx.get(invitation),tx),tx.get(db.doc('leagueState/singleton')),checkActor(tx,actor),
     ]);
     const event=snapshot.data(),row=prior.data(),emperor=league.data()?.currentEmperorPlayerId;
     if(action==='OFFER'&&row){

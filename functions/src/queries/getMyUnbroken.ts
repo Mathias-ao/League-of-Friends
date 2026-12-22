@@ -1,4 +1,4 @@
-import {occurrencePath,readEvidence} from '../services/evidenceReader.js';
+import {declarations,occurrencePath,readEvidence} from '../services/evidenceReader.js';
 /** The Unbroken (design 14 §8.1): at least four officially decided non-FFA Game victories in a Season and no
  * non-FFA defeat in it. Game-based, so a series counts each decided Game, and independent of the
  * Battle-based Gold winning streak. One evolving campaign per Season is its Chronicle commemoration: it
@@ -28,7 +28,7 @@ const occurrenceOrder=(database:any):Ordering=>async battleIds=>{
     try{
       inputs.push(await database.runTransaction(async(tx:any)=>{
         const input=await readCurrentBattleOccurrenceInputs(tx,battleId);
-        input.occurrence=(await tx.get(database.doc(occurrencePath(battleId)))).data()??null;
+        input.occurrence=(await declarations.occurrence.checked(tx.get(database.doc(occurrencePath(battleId))),tx)).data()??null;
         return input;
       }));
     }catch(error){

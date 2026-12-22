@@ -157,7 +157,7 @@ export async function reconcileOperationalEventGold(eventId:string) {
         if(!match.mercenary)desired.push(...awards);
         else{
           const {mercenaryPlayerId,assistedPlayerId}=match.mercenary;
-          const authorization=(await tx.get(declarations.roundTable.collection(eventRef).doc(terms.agreement.pairingRevision))).data();
+          const authorization=(await declarations.roundTable.checked(tx.get(declarations.roundTable.collection(eventRef).doc(terms.agreement.pairingRevision)),tx)).data();
           const agreedAt=authorization?.agreedAt;
           const agreementProof=agreedAt instanceof Timestamp
             ? match.mercenary.agreedAt instanceof Timestamp&&agreedAt.isEqual(match.mercenary.agreedAt)&&

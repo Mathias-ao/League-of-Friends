@@ -1,3 +1,4 @@
+import {build,version,bindProjection} from './support/current-evidence.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -73,7 +74,7 @@ test('EU D2 uses the unchanged five-axis evaluator; A needs exact producer selec
   SPECIALIST_IMPROVISER:0,COMPACT_EXPANSIVE:100*(1/3)});
  for(const mutate of [r=>delete r.producer,r=>delete r.costCatalog,r=>delete r.positiveRequestCoverage,
   r=>r.positiveRequestCoverage.status='APPROVED',r=>r.producer.selectedCatalogSha256=hash('wrong'),
-  r=>r.producer.catalogSelection='GUESSED',r=>r.producer.gameBuild=188329]){
+  r=>r.producer.catalogSelection='GUESSED',r=>r.producer.gameBuild=build+1]){
   const rows=reviews();Object.values(rows).forEach(mutate);const values=await project(rows);
   assert.equal(values.BOOMER_AGGRESSOR,null);
   if(Object.values(rows).every(r=>r.producer))assert.equal(values.CAUTIOUS_BOLD,25,'missing A does not suppress B');
@@ -172,12 +173,14 @@ async function measuredNativeFixture(){
  Object.assign(raw.participants[0],sample.statistics.participants[0]);
  Object.assign(raw.participants[1],structuredClone(sample.statistics.participants[0]),{playerId:2,replaySlot:2});
  raw.matchFacts={...raw.matchFacts,...sample.statistics.matchFacts,
-  source:{...raw.matchFacts.source,gameBuild:185872},
-  game:{...sample.statistics.matchFacts.game,guid:source.matchFacts.game.guid}};
+  source:{...raw.matchFacts.source,gameBuild:build},
+  headerFieldCandidates:{...sample.statistics.matchFacts.headerFieldCandidates,'de.build':build},
+  game:{...sample.statistics.matchFacts.game,recordingVersion:version,guid:source.matchFacts.game.guid}};
  source.matchFacts=structuredClone(raw.matchFacts);
  const plain=Buffer.from(JSON.stringify(raw)),bytes=gzipSync(plain);f.objects.set(source.statistics.path,bytes);
  Object.assign(source.statistics,{sha256:digest(bytes),bytes:bytes.length,uncompressedBytes:plain.length,uncompressedSha256:digest(plain)});
  Object.assign(source.recordedEvents,{uncompressedBytes:source.recordedEvents.bytes,uncompressedSha256:source.recordedEvents.sha256});
+ bindProjection(f,source,raw);
  return {f,env,input};
 }
 

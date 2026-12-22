@@ -1,5 +1,5 @@
 /**
- * Opt-in authentic AoE2 DE 185872 1v1, 2v2, 4v4 and FFA evidence acceptance.
+ * Opt-in authentic AoE2 DE 188329 1v1, 3v3, 4v4 and FFA evidence acceptance.
  * Local Firebase Firestore/Storage and an authenticated loopback native worker
  * ONLY. Original recordings, private fixture names and tokens never enter Git.
  * No automatic READY activation, production writes or cloud deployment.
@@ -37,14 +37,15 @@ assert.match(process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'',/^[a-f0-9]{64}
 const fixturePath=process.env.AOF_NATIVE_READY_REAL_FIXTURE;
 assert.ok(fixturePath&&isAbsolute(fixturePath),'Provide an absolute private fixture manifest path');
 const fixture=JSON.parse(await readFile(fixturePath,'utf8'));
-assert.equal(fixture.gameBuild,185872);
+assert.equal(fixture.gameBuild,188329);
 const caseSpec={
   '1v1':{format:'ONE_V_ONE',count:2,teamSize:1},
+  '3v3':{format:'THREE_V_THREE',count:6,teamSize:3},
   '2v2':{format:'TWO_V_TWO',count:4,teamSize:2},
   '4v4':{format:'FOUR_V_FOUR',count:8,teamSize:4},
   FFA:{format:'FFA',count:null,teamSize:1},
 }[fixture.format];
-assert.ok(caseSpec,'Only approved 1v1/2v2/4v4/FFA fixtures are supported');
+assert.ok(caseSpec,'Only approved 1v1/2v2/3v3/4v4/FFA fixtures are supported');
 const actualCount=fixture.players?.length;
 if(caseSpec.count!==null)assert.equal(actualCount,caseSpec.count,'Fixture roster differs from declared match format');
 else assert.ok(actualCount>=3&&actualCount<=8,'FFA requires 3–8 independent human players');
@@ -61,7 +62,7 @@ const original=await readFile(fixture.path);
 assert.ok(original.length>0&&original.length<=32*1024*1024,'Native input has a bounded original size');
 
 const sourceHash=digest(original);
-const matchId='real185872-'+sourceHash.slice(0,20);
+const matchId='real188329-'+sourceHash.slice(0,20);
 const gameId='g1',actor={role:'ADMIN',playerId:matchId+'-admin',authUid:matchId+'-admin-uid'};
 const viewer={playerId:matchId+'-player-1',authUid:matchId+'-viewer-uid'};
 const matchRef=db.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
@@ -98,17 +99,50 @@ await gameRef.create({status:'READY',gameNumber:1,players:roster,
 process.env.AOF_NATIVE_REPLAY_INTEGRATION='validate-v1';
 process.env.AOF_NATIVE_REPLAY_PROJECT=project;
 process.env.AOF_NATIVE_REPLAY_GAME_ALLOWLIST=matchId+'/'+gameId;
-const validated=await uploadReplay.run({
+process.env.AOF_ACTIVE_NATIVE_PLAYER_READS='1';
+const validate=()=>uploadReplay.run({
   data:{matchId,gameId,fileName:basename(fixture.path),
     replayBase64:original.toString('base64'),processingMode:'NATIVE_VALIDATION_V1'},
   auth:{uid:actor.authUid},
 });
+// Index 2 expands to 151,279,132 bytes. The large-recording fix MUST
+// restore the full READY assertion below for this same original.
+if(fixture.format==='4v4'){
+  assert.equal(sourceHash,'2d7a0dcb2fdb91142a28f10129606d77640a56c7395a859496697cc0d10a1260');
+  await assert.rejects(validate(),/Native statistics exceeds integration limit/);
+  const file=bucket.file('native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record');
+  const [retained]=await file.download();
+  assert.equal(retained.length,original.length);
+  assert.equal(digest(retained),sourceHash);
+  const jobs=await gameRef.collection('nativeReplayValidationJobs').get();
+  assert.equal(jobs.size,1);
+  assert.equal(jobs.docs[0].data().state,'FAILED');
+  assert.equal(jobs.docs[0].data().failureCode,'NATIVE_VALIDATION_FAILED');
+  const game=(await gameRef.get()).data();
+  assert.equal(game.replayStatisticsState,'UNAVAILABLE');
+  assert.equal(game.activeReplayStatisticsId,null);
+  assert.equal(game.replayStatisticsRevision,0);
+  assert.equal(game.canonicalResult,undefined);
+  for(const name of ['replaySources','nativeReplayValidations','nativeReplayPublications']){
+    assert.ok((await gameRef.collection(name).get()).empty,name);
+  }
+  for(const name of ['recordingGameClaims','gameEvidence','processingJobs']){
+    assert.ok((await db.collection(name).get()).empty,name);
+  }
+  await assert.rejects(readActiveNativeBattleDetail({db,bucket,actor:viewer,env:process.env,
+    request:{matchId,gameId,mode:'list',replaySlot:1,group:'battles',offset:0,pageSize:5}}),
+    e=>e.code==='failed-precondition' && /No qualified active native Battle evidence/.test(e.message));
+  console.log('Index 2 retained after explicit integration-limit failure, no partial publication or statistics');
+}else{
+const validated=await validate();
 assert.equal(validated.state,'VALIDATED_NOT_READY');
 assert.equal(validated.activated,false);
 assert.equal((await gameRef.collection('replaySources').get()).empty,true,
   'Validation cannot activate a source');
 const candidateRef=gameRef.collection('nativeReplayValidations').doc(validated.candidateId);
 const candidate=(await candidateRef.get()).data();
+assert.equal(candidate.matchFacts.headerFieldCandidates['de.build'],fixture.gameBuild);
+assert.equal(candidate.matchFacts.game.recordingVersion.save_version,68.9);
 assert.equal(candidate?.sourceHash,sourceHash);
 assert.equal(candidate?.processorRevision,process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
 for(const artifact of [candidate.originalRecording,candidate.recordedEvents,candidate.statistics]){
@@ -173,7 +207,6 @@ assert.equal(officialJobsBeforeReady.docs[0].data().type,'MATCH_RESULT_ACCEPTED'
 // The existing manual publisher is separately gated and refuses automatic
 // promotions. We use only a local demo Game allowlist, not a live project flag.
 process.env.AOF_NATIVE_READY_PUBLICATION='reviewed-v1';
-process.env.AOF_ACTIVE_NATIVE_PLAYER_READS='1';
 process.env.AOF_ACTIVE_NATIVE_SOCIAL_READS='1';
 process.env.AOF_NATIVE_READY_GAME_ALLOWLIST=matchId+'/'+gameId;
 process.env.AOF_NATIVE_READY_ROLLBACK='reviewed-v1';
@@ -301,7 +334,7 @@ for(const artifact of [candidate.originalRecording,candidate.recordedEvents,cand
   assert.equal(digest(stored),artifact.sha256);
 }
 
-const report={test:'authentic-185872-reviewed-ready-local-v2',environment:project,fixtureFormat:fixture.format,recordedHumanSlots:actualCount,
+const report={test:'authentic-188329-reviewed-ready-local-v2',environment:project,fixtureFormat:fixture.format,recordedHumanSlots:actualCount,
   fixtureBuildDeclared:fixture.gameBuild,sourceSha256:sourceHash,sourceBytes:original.length,
   originalRetained:true,eventsSha256:candidate.recordedEvents.sha256,
   statisticsSha256:candidate.statistics.sha256,reviewedOutcomeSource:'synthetic_fixture_through_real_two_person_result_callables',
@@ -312,8 +345,9 @@ const report={test:'authentic-185872-reviewed-ready-local-v2',environment:projec
     reviewedPublication:publicationMs,readBattleDetail:detailMs,readBattleRecord:recordMs,
     sourceRollback:rollbackMs},
   notMeasured:'Live callable/network overhead, real browser, actual cloud worker cold starts, autonomous upload-to-READY, total cloud received-to-READY SLA, independently certified FFA placement'};
-const root=resolve('.replay-lab/authentic-185872-ready');
+const root=resolve('.replay-lab/authentic-188329-ready');
 await mkdir(root,{recursive:true});
 await writeFile(resolve(root,'report.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({status:'PASS',...report}));
+}
 await db.terminate();

@@ -78,6 +78,7 @@ async function setup({earlySecond=false,oneEvent=false,duelThird=false}={}){
   const statsPlain=Buffer.from(JSON.stringify(raw)),statsBytes=gzipSync(statsPlain);
   const prefix='native-replay-evidence/'+battleId+'/g/'+sourceHash+'/';
   const source=plainClone(base);
+  delete source.layer2Revision; // independently seeded pre-cutover Battle, no publication journal
   Object.assign(source,{matchId:battleId,gameId:'g',sourceHash,matchFacts:raw.matchFacts});
   source.playerMapping=base.playerMapping.map(p=>({...p,playerId:p.playerId==='p1'?opponent:p.playerId}));
   source.originalRecording={...source.originalRecording,path:prefix+'source.aoe2record',

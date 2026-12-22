@@ -127,8 +127,8 @@ export async function attestBattleOccurrence(input:{actor:Actor;request:Request}
   if(binding!==r.expectedSourceBinding)throw wrong();
   const bounds=validatedBounds(b,r.bounds);
   const attestationsRef=declarations.witness.collection(mr);
-  const attestations=await tx.get(attestationsRef);
-  const current=(await tx.get(occurrenceRef(mr))).data();
+  const attestations=await declarations.witness.checked(tx.get(attestationsRef),tx);
+  const current=(await declarations.occurrence.checked(tx.get(occurrenceRef(mr)),tx)).data();
   checkedRevision(current);
   // A source-reviewed independent admin judgment is amended by admin review,
   // never invalidated through a participant's unilateral replacement window.
@@ -214,7 +214,7 @@ export async function reviewBattleOccurrence(input:{actor:Actor;request:Request&
   if(binding!==r.expectedSourceBinding)throw wrong();
   if(b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))
     throw new HttpsError('permission-denied','An involved player cannot independently review this Battle.');
-  const current=(await tx.get(occurrenceRef(mr))).data();
+  const current=(await declarations.occurrence.checked(tx.get(occurrenceRef(mr)),tx)).data();
   checkedRevision(current);
   if((current?.revision??null)!==r.expectedRevision)throw wrong();
   const bounds=r.action==='APPROVE'?validatedBounds(b,r.bounds,false):[];
@@ -229,7 +229,7 @@ export async function reviewBattleOccurrence(input:{actor:Actor;request:Request&
   // edge or keep using an edge through correction of either Battle.
   for(const edge of edges){
     const target=await readCurrentBattleOccurrenceInputs(tx,edge.battleId);
-    target.occurrence=(await tx.get(db.doc(occurrencePath(edge.battleId)))).data();
+    target.occurrence=(await declarations.occurrence.checked(tx.get(db.doc(occurrencePath(edge.battleId))),tx)).data();
     const proof=verifiedOccurrence(target);
     if(!proof||proof.binding!==edge.sourceBinding||proof.revision!==edge.revision||
       proof.endMs<bounds[0].notBeforeMs)
@@ -257,7 +257,7 @@ export async function readMyBattleOccurrence(input:{actor:Actor;request:{battleI
   const b=await readCurrentBattleOccurrenceInputs(tx,r.battleId);
   if(!b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))
    throw new HttpsError('permission-denied','This Battle belongs to another player.');
-  const current=(await tx.get(db.doc(occurrencePath(r.battleId)))).data();
+  const current=(await declarations.occurrence.checked(tx.get(db.doc(occurrencePath(r.battleId))),tx)).data();
   const binding=occurrenceSourceBinding(b)!;
   // Only a current, independently linked, opposing participant may provide
   // a proposed interval. Never reveal the other account UID, note or native
@@ -310,7 +310,7 @@ export async function readBattleOccurrenceForAdminReview(input:{actor:Actor;requ
   const b=await readCurrentBattleOccurrenceInputs(tx,r.battleId);
   if(b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))
    throw new HttpsError('permission-denied','A Battle participant cannot review their own occurrence.');
-  const current=(await tx.get(db.doc(occurrencePath(r.battleId)))).data();
+  const current=(await declarations.occurrence.checked(tx.get(db.doc(occurrencePath(r.battleId))),tx)).data();
   checkedRevision(current);
   const sourceBinding=occurrenceSourceBinding(b)!;
   return {version:BATTLE_OCCURRENCE_VERSION,battleId:r.battleId,

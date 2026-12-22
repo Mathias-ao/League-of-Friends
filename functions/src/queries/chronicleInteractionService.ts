@@ -314,7 +314,7 @@ async function captureHostedHistoryGuard(input:Input,current:Awaited<ReturnType<
      if(typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash))continue;
      const sr=replayRef(g.ref,hash);
      await add(sr);
-     const src=(await sr.get()).data();
+     const src=(await readEvidence(g.ref,hash)).row;
      const guid=src?.matchFacts?.game?.guid;
      if(id(guid))await add(input.db.doc(gameClaimPath(guid)));
    }
@@ -354,7 +354,7 @@ async function verifyCurrent(tx:any,input:Input,selected:Bag,sourceRows:any[]){
   const plan=typeof planId==='string'&&planId?
     await tx.get(input.db.doc('events/'+match.eventId+'/matchPlans/'+planId)):null;
   if(selected.hosted===true){
-    const occurrence=await tx.get(occurrenceRef(mr));
+    const occurrence=await declarations.occurrence.checked(tx.get(occurrenceRef(mr)),tx);
     if(!selected.occurrenceToken||currentToken(occurrence.data())!==selected.occurrenceToken)
       throw stale();
   }else if(!sameApprovedSchedule(selected.battleId,match,event.data()??null,
@@ -416,7 +416,7 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
      status:'APPROVED',approvalRef:current.hostedPolicy!.approvalRef}:TEST_POLICY;
  const savedSources=await Promise.all(item.sources.map(async s=>({
    source:s.source,game:s.game,
-   sourceDoc:(await input.db.doc(replayPath(targetId,s.source.gameId,s.source.sourceHash)).get()).data()
+   sourceDoc:(await readEvidence(input.db.doc('matches/'+targetId+'/games/'+s.source.gameId),s.source.sourceHash)).row
  })));
  await current.collected.revalidate(); // prevent drift between selected source and the transaction source snapshots
  const hostedGuard=mode==='hosted'?await captureHostedHistoryGuard(input,current):null;
@@ -506,7 +506,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
    if(selectedItem&&selectedItem.battle.evidenceComplete&&selectedItem.battle.chronologyQualified){
      verifiedSources=await Promise.all(selectedItem.sources.map(async s=>({
        source:s.source,game:s.game,
-       sourceDoc:(await input.db.doc(replayPath(r.battleId,s.source.gameId,s.source.sourceHash)).get()).data()
+       sourceDoc:(await readEvidence(input.db.doc('matches/'+r.battleId+'/games/'+s.source.gameId),s.source.sourceHash)).row
      })));
    }
    if(mode==='hosted'&&selectedItem&&selectedItem.hostedLossRevision){
@@ -518,7 +518,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
    await actorInTransaction(tx,input);
    const prior=await tx.get(ref);
    if(!prior.exists)throw new HttpsError('not-found','No invitation was issued for this Battle/respondent.');
-   const slot=declarations.chronicle.from<InvitationSlot & Bag>(prior).payload;
+   const slot=(await declarations.chronicle.verified(prior,tx)).payload as InvitationSlot & Bag;
    if(slot.respondentPlayerId!==input.actor.playerId||slot.battleId!==r.battleId||
       slot.slotId!==invitationSlotId(r.battleId,input.actor.playerId))throw stale();
    if(mode==='hosted'?(slot.testOnly!==false||slot.selected?.deliveryMode!=='hosted'||
@@ -680,7 +680,7 @@ export async function readMyChronicleInvitations(input:Input,r:Bag){
    const slot=(await declarations.chronicle.collection(m.ref)
      .doc(invitationSlotId(m.id,input.actor.playerId)).get());
    if(!slot.exists)continue;
-   const data=declarations.chronicle.from(slot).payload;
+   const data=(await declarations.chronicle.verified(slot)).payload;
    if(data?.respondentPlayerId!==input.actor.playerId||data?.battleId!==m.id)throw stale();
    // Demo-only slots never leak into the hosted feature, or vice versa.
    if(mode==='hosted'?(data.testOnly!==false||data.selected?.deliveryMode!=='hosted'||
@@ -738,14 +738,14 @@ export async function readMyChronicleSubmission(input:Input,r:Bag){
  if(p.data()?.membershipStatus!=='ACTIVE'||l.data()?.playerId!==input.actor.playerId)
    throw new HttpsError('permission-denied','Active author required.');
  if(!s.exists)throw new HttpsError('not-found','No private submission for this respondent.');
- const slot=s.data();
+ const slot=(await declarations.chronicle.verified(s)).payload;
  if(slot?.respondentPlayerId!==input.actor.playerId)throw new HttpsError('permission-denied','Submission is not yours.');
  if(mode==='hosted'?(slot.testOnly!==false||slot.selected?.deliveryMode!=='hosted'||
      slot.selected.family!=='SKILL_ACKNOWLEDGMENT'):(slot.testOnly===false||slot.selected?.deliveryMode==='hosted'))throw stale();
- const v=slot.judgment?.version;
+ const v=slot.state==='WITHDRAWN'||slot.withdrawnAt?null:slot.judgment?.version;
  const judgment=v?await s.ref.collection('judgments').doc('v'+v).get():null;
  return {authorPlayerId:input.actor.playerId,battleId:r.battleId,privateSubmission:
-   judgment?.data()??null,correctionState:slot.correction?.state??null,
+   judgment?(await declarations.chronicle.verified(judgment)).payload??null:null,correctionState:slot.correction?.state??null,
    publication:'NONE_PENDING_INDEPENDENT_QUALIFICATION',speakerNotNarrator:true};
 }
 
@@ -762,7 +762,7 @@ export async function reviewChronicleCorrection(input:Input,r:Bag){
  const ref=input.db.doc(slotPath(r.battleId,r.respondentPlayerId));
  return input.db.runTransaction(async(tx:any)=>{
    await actorInTransaction(tx,input);
-   const snap=await tx.get(ref),slot=declarations.chronicle.from<Bag>(snap).payload;
+   const snap=await tx.get(ref),slot=(await declarations.chronicle.verified(snap,tx)).payload as Bag;
    if(!snap.exists||slot?.respondentPlayerId!==r.respondentPlayerId||
       slot.revision!==r.expectedRevision||slot.correction?.state!=='REQUESTED')throw stale();
    if(mode==='hosted'?(slot.testOnly!==false||slot.selected?.deliveryMode!=='hosted'||

@@ -19,7 +19,7 @@ export async function intC1SourceAcceptance({db,bucket,actor,matchId,gameId,name
    assert.equal(e.binding.historicalOrder,null);assert.equal(e.binding.producerGameScopeAuthenticated,false);assert.equal(e.binding.sourceAuthorityVerified,true);
    assert.equal(e.candidate.grade.decision,'PENDING');assert.equal(e.candidate.grade.bandId,null);assert.equal(e.candidate.coverage.tier,'LIMITED');
    assert.equal(e.compatibility.keySubstitutionAllowed,false);assert.ok(e.compatibility.legacyContributionKeys.length);}
-   if(name==='1v1_t90-deak'){const old=await getMyGameplayPreview.run({auth:{uid:actor.authUid},data:{}});
+   if(name==='6'){const old=await getMyGameplayPreview.run({auth:{uid:actor.authUid},data:{}});
     assert.equal(old.version,'AOF_INT_C1_PRIVATE_PREVIEW_1');assert.deepEqual(old.claims.map(c=>c.claimId),first.legacyPending.claimIds);}
   }else{for(const g of first.grades){assert.equal(g.actorPlayerId,actor.playerId);assert.equal(g.sourceAuthority,first.sources[0].authorityRevision);
    assert.equal(g.grade.status,'PENDING');assert.equal(g.grade.bandId,null);assert.equal(g.raw.opportunity,null);assert.equal(g.coverage,'LIMITED');}

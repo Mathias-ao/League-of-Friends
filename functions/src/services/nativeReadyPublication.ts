@@ -226,7 +226,7 @@ export async function executeNativeReadyPublication(input:{
     const players=await Promise.all(ids.map((id:string)=>get(db.collection('players').doc(id))));
     if(players.some((doc:any)=>!doc.exists))throw fail('Game player identity has been removed.');
     const correction=request.operation==='CORRECT_REBIND_V1'
-      ?await readCorrectionAuthority(db,gameRef,matchRef,request,c,get):null;
+      ?await readCorrectionAuthority(db,gameRef,matchRef,request,c,get,game.activeReplayStatisticsId):null;
     const validationToken=snap({game,match,players:players.map((x:any)=>x.data()),admin:admin.data(),link:link.data()});
     const fingerprint=snap({match,game,candidate:c,publication,source,correction:correction?.data??null,
       players:players.map((x:any)=>x.data()),admin:admin.data(),link:link.data()});
@@ -296,7 +296,7 @@ export async function executeNativeReadyPublication(input:{
            snap(claim.data())!==journal.previousClaimFingerprint)
         throw fail('Global recorded-Game GUID claim no longer matches the active publication.');
       if(journal.previousActiveSourceId){
-        const former=(await readEvidence(gameRef,journal.previousActiveSourceId,tx)).snapshot;
+        const former=await tx.get(replayRef(gameRef,journal.previousActiveSourceId));
         if(!former.exists||(journal.correction&&former.data()?.nativePublicationVersion===ACTIVE_NATIVE_SOURCE_VERSION
           ?snap(former.data()):legacySourceFingerprint(former.data(),request.matchId,request.gameId,
             journal.previousActiveSourceId))!==journal.previousSourceFingerprint)
@@ -316,8 +316,7 @@ export async function executeNativeReadyPublication(input:{
   if(start.game.aiOpponent||start.match.opponentKind==='AI')throw fail('Native AI Game publication is not qualified.');
   let previousSourceFingerprint:string|null=null;
   if(start.game.activeReplayStatisticsId!==null&&start.game.activeReplayStatisticsId!==undefined){
-    const oldRef=replayRef(gameRef,start.game.activeReplayStatisticsId);
-    const oldSource=await oldRef.get();
+    const {snapshot:oldSource}=await readEvidence(gameRef,start.game.activeReplayStatisticsId);
     if(!oldSource.exists)throw fail('Previous legacy source is missing.');
     previousSourceFingerprint=correction&&oldSource.data()?.nativePublicationVersion===ACTIVE_NATIVE_SOURCE_VERSION
       ?snap(oldSource.data()):legacySourceFingerprint(oldSource.data(),request.matchId,request.gameId,start.game.activeReplayStatisticsId);
@@ -446,7 +445,7 @@ export async function executeNativeReadyPublication(input:{
       reviewedBy:actor.playerId,reason:request.reason.trim(),publishedAt:now,
     };
     if(correction)commitNativeCorrection(db,tx,fresh,request,correction,actor,matchRef,gameRef);
-    tx.create(sourceRef,source);
+    tx.create(sourceRef,{...source,layer2Revision:publishedRevision});
     publishEvidence(tx,db,source,raw.coverage,processor);
     tx.create(publicationRef,journal);
     tx.update(candidateRef,{state:'PUBLISHED_READY',active:true,
@@ -514,7 +513,7 @@ async function rollbackNativePublication(input:{
     throw fail('Native source or official result has changed; use the correction dispute workflow instead of rollback.');
   checkedOfficialForRollback(start.game,start.match,request);
   if(publication.previousActiveSourceId){
-    const prior=(await readEvidence(gameRef,publication.previousActiveSourceId)).snapshot;
+    const prior=await replayRef(gameRef,publication.previousActiveSourceId).get();
     if(!prior.exists||legacySourceFingerprint(prior.data(),request.matchId,request.gameId,
         publication.previousActiveSourceId)!==publication.previousSourceFingerprint)
       throw fail('The previous legacy recording source changed or is unavailable for rollback.');
@@ -550,7 +549,7 @@ async function rollbackNativePublication(input:{
        fresh.publication?.state!=='ACTIVE')throw abort();
     let priorSource;
     if(publication.previousActiveSourceId){
-      const former=(await readEvidence(gameRef,publication.previousActiveSourceId,tx)).snapshot;
+      const former=await tx.get(replayRef(gameRef,publication.previousActiveSourceId));
       if(!former.exists)throw abort();
       priorSource=former.data();
       try{

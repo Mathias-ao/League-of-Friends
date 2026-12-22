@@ -114,7 +114,7 @@ export async function processActivity(
     let challengeSnapshot: FirebaseFirestore.DocumentSnapshot | null = null;
     if (currentMatch.challengeId) {
       challengeRef = declarations.challenge.collection(db).doc(currentMatch.challengeId);
-      challengeSnapshot = await transaction.get(challengeRef);
+      challengeSnapshot = await declarations.challenge.checked(transaction.get(challengeRef),transaction);
     }
 
     let eventRef: FirebaseFirestore.DocumentReference | null = null;

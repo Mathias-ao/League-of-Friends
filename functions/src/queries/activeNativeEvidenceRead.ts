@@ -35,7 +35,8 @@ export async function loadActiveNativeEvidence(input:{
   if(!match.exists||!game.exists)throw fail();
   const sourceId=game.data()?.activeReplayStatisticsId;
   if(typeof sourceId!=='string')throw fail();
-  const {ref:sourceRef,snapshot:src,source}=await readEvidence(gameRef,sourceId);
+  const {snapshot:src,source,binding}=await readEvidence(gameRef,sourceId);
+  if(binding?.reason==='CORRUPT_ORIGINAL')throw corruption();
   if(!src.exists||!source)throw fail();
   const admission=qualifyReplay(matchId,gameId,match.data(),game.data(),sourceId,source,true,input.allowPending===true);
   if(admission.kind!=='NATIVE')throw fail();
@@ -61,7 +62,7 @@ export async function loadActiveNativeEvidence(input:{
     if(after.some((snap:any,i:number)=>!snap.exists||bindingDigest(snap.data())!==before[i]))
       throw abort();
     if(after[1].data()?.activeReplayStatisticsId!==sourceId)throw abort();
-    const sourceAfter=await sourceRef.get();
+    const sourceAfter=(await readEvidence(gameRef,sourceId)).snapshot;
     if(!sourceAfter.exists||bindingDigest(sourceAfter.data())!==sourceToken||
        qualifyReplay(matchId,gameId,after[0].data(),after[1].data(),
          sourceId,sourceAfter.data(),true,input.allowPending===true).kind!=='NATIVE')throw abort();

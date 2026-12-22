@@ -53,7 +53,7 @@ export const disputeCanonicalGameResult = onCall<DisputeCanonicalGameResultInput
       const [matchSnapshot, gameSnapshot, existingDisputeSnapshot] = await Promise.all([
         transaction.get(matchRef),
         transaction.get(gameRef),
-        transaction.get(disputeRef),
+        declarations.dispute.checked(transaction.get(disputeRef),transaction),
       ]);
 
       if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");

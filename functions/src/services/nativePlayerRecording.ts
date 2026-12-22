@@ -110,7 +110,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     stageStarted=performance.now();
     const result=await db.runTransaction(async(tx:any)=>{
       await checkIngress(tx);
-      const fresh=await authority(tx),s=(await tx.get(sr)).data();
+      const fresh=await authority(tx),s=(await readEvidence(gr,sourceHash,tx)).row;
       if(s?.ordinaryUploadVersion!==NATIVE_PLAYER_UPLOAD||
          !activeNativeStatisticsSource(matchId,gameId,fresh.match,fresh.game,sourceHash,s,true,true))throw abort();
       const journal=await tx.get(evidenceStore(gr,'publication').doc(s.nativeValidationCandidateId));
@@ -183,7 +183,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     const previousJournal=previousJournalRef?await tx.get(previousJournalRef):null;
     if(previousJournalRef&&previousJournal?.data()?.state!=='ACTIVE')throw abort();
     if(previousJournalRef)tx.update(previousJournalRef,{state:'SUPERSEDED',supersededBy:input.candidateId,supersededAt:now});
-    tx.create(sr,source);
+    tx.create(sr,{...source,layer2Revision:revision});
     publishEvidence(tx,db,source,verified.raw.coverage,processor);
     tx.create(pr,{version:NATIVE_PLAYER_UPLOAD,state:'ACTIVE',matchId,gameId,candidateId:input.candidateId,sourceHash,
       artifactSha256:c.statistics.sha256,previousActiveSourceId:fresh.game.activeReplayStatisticsId??null,
@@ -207,7 +207,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     mark('nativeResultResolutionMs',started);
     started=performance.now();
     const resultQualification=await db.runTransaction(async(tx:any)=>{
-      const fresh=await authority(tx),source=(await tx.get(sr)).data();
+      const fresh=await authority(tx),source=(await readEvidence(gr,sourceHash,tx)).row;
       if(fresh.game.replayStatisticsRevision!==revision||
          !activeNativeStatisticsSource(matchId,gameId,fresh.match,fresh.game,sourceHash,source,true,true))throw abort();
       return currentOfficialGameOutcome(fresh.game,fresh.match).qualification;

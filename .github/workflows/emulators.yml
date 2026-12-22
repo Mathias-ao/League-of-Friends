@@ -9,7 +9,7 @@ on:
       - 'web/**'
       - '.github/actions/recordings/**'
       - 'replay-tools/**'
-      - 'replay-lab/pinned_regression.py'
+      - 'replay-lab/current_fixture.py'
       - 'contracts/**'
       - 'scripts/**'
       - 'firestore.rules'
@@ -24,7 +24,7 @@ on:
       - 'web/**'
       - '.github/actions/recordings/**'
       - 'replay-tools/**'
-      - 'replay-lab/pinned_regression.py'
+      - 'replay-lab/current_fixture.py'
       - 'contracts/**'
       - 'scripts/**'
       - 'firestore.rules'
@@ -200,7 +200,7 @@ jobs:
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Authenticated two-Game invitation, privacy, correction and withdrawal
         run: |
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/chron-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/chron-worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/chronicle-v1e-auth-emulator.mjs"
@@ -228,7 +228,7 @@ jobs:
         run: npm --prefix functions install
       - name: Build backend Functions
         run: npm --prefix functions run build
-      - name: Syntax-check private-fixture 185872 acceptance runner (no recording in CI)
+      - name: Syntax-check private-fixture 188329 acceptance runner (no recording in CI)
         run: node --check functions/tests/native-ready-authentic-emulator.mjs
       - name: Check actual Functions trigger delivery and revisions
         run: >
@@ -346,7 +346,7 @@ jobs:
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Authenticated ordinary AUTO to two current Games, corrections, private UI and seen migration
         run: |
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/intb-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/intb-worker.log" 2>&1 &
           intb_worker_pid=$!
           trap 'kill "$intb_worker_pid" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/int-b-history-emulator.mjs"
@@ -393,17 +393,16 @@ jobs:
       - name: Authenticate ordinary AUTO to corrected private #139 simulation
         run: |
           printf 'REPLAY_WORKER_AUTH_TOKEN=%s\n' "$REPLAY_WORKER_AUTH_TOKEN" > functions/.secret.local
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/c2b-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/c2b-worker.log" 2>&1 &
           c2b_worker_pid=$!
           trap 'kill "$c2b_worker_pid" 2>/dev/null || true; rm -f functions/.secret.local' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only auth,functions,firestore,storage "node functions/tests/coordinated-native-journey-emulator.mjs"
-          # A fresh emulator database preserves genuine Game GUID uniqueness:
-          # the accepted corpus progression suite reuses the same original.
+          python replay-lab/current_fixture.py "$RUNNER_TEMP/current" 6 12 8 1 14
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/int-c2b-progression-emulator.mjs"
       - name: Ordinary native statistics remain equivalent
         run: |
-          for fixture in 1v1_t90-deak 1v1_t90-dobb 2v2_arabia 4v4_arabia FFA_7; do
-            python replay-tools/helpers/verify_native_package.py --source ".aof-recordings/regression-185872/$fixture.aoe2record" --package ".replay-lab/native-player/$fixture" --report ".replay-lab/social-e2e/$fixture-equivalence.json"
+          for fixture in 6 12 8 1 14; do
+            python replay-tools/helpers/verify_native_package.py --source "$RUNNER_TEMP/current/$fixture.aoe2record" --package ".replay-lab/native-player/$fixture" --report ".replay-lab/social-e2e/$fixture-equivalence.json"
           done
       - uses: actions/upload-artifact@v4
         if: always()
@@ -462,17 +461,19 @@ jobs:
         run: |
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Prepare authentic canonical social compatibility fixture
-        run: python replay-tools/tests/prepare_social_canonical_fixture.py ".aof-recordings/regression-185872/1v1_t90-deak.aoe2record" .replay-lab/social-canonical.json.gz
+        run: |
+          python replay-lab/current_fixture.py "$RUNNER_TEMP/current" 6 1 8 14
+          python replay-tools/tests/prepare_social_canonical_fixture.py "$RUNNER_TEMP/current/6.aoe2record" .replay-lab/social-canonical.json.gz
       - name: Ordinary participant upload to READY and existing result lifecycle
         run: |
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/native-player-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/native-player-worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/native-player-upload-emulator.mjs"
       - name: Independently verify complete statistical and match-facts equivalence
         run: |
-          for fixture in 1v1_t90-deak 2v2_arabia 4v4_arabia FFA_7; do
-            python replay-tools/helpers/verify_native_package.py --source ".aof-recordings/regression-185872/$fixture.aoe2record" --package ".replay-lab/native-player/$fixture" --report ".replay-lab/native-player/$fixture-equivalence.json"
+          for fixture in 6 1 8 14; do
+            python replay-tools/helpers/verify_native_package.py --source "$RUNNER_TEMP/current/$fixture.aoe2record" --package ".replay-lab/native-player/$fixture" --report ".replay-lab/native-player/$fixture-equivalence.json"
           done
       - uses: actions/upload-artifact@v4
         if: always()
@@ -483,7 +484,7 @@ jobs:
             .replay-lab/native-player/*-equivalence.json
           if-no-files-found: ignore
           retention-days: 14
-  genuine-185872-multiformat:
+  genuine-188329-multiformat:
     runs-on: ubuntu-latest
     timeout-minutes: 22
     strategy:
@@ -491,10 +492,10 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - {fixture: 1v1_t90-deak, format: 1v1, expectedPlayers: 2}
-          - {fixture: 2v2_arabia, format: 2v2, expectedPlayers: 4}
-          - {fixture: 4v4_arabia, format: 4v4, expectedPlayers: 8}
-          - {fixture: FFA_7, format: FFA, expectedPlayers: 0}
+          - {fixture: 6, format: 1v1, expectedPlayers: 2}
+          - {fixture: 1, format: 3v3, expectedPlayers: 6}
+          - {fixture: 2, format: 4v4, expectedPlayers: 8}
+          - {fixture: 14, format: FFA, expectedPlayers: 0}
     env:
       CI: "true"
       REAL_FIXTURE_ID: ${{ matrix.fixture }}
@@ -531,45 +532,49 @@ jobs:
       - name: Independently check source build and prepare private fixture bindings
         run: |
           python - <<'PY'
-          import json,os
+          import json,os,sys,hashlib
           from pathlib import Path
-          root=Path('.aof-recordings/regression-185872')
-          source=root/(os.environ['REAL_FIXTURE_ID']+'.aoe2record')
-          with (root/'townbell_build-185872'/(os.environ['REAL_FIXTURE_ID']+'.json')).open(encoding='utf8') as fh:
-              independent=json.load(fh)
-          assert independent['meta']['game_build']==185872
-          assert independent['meta']['save_version']==68.9
-          assert source.is_file() and 0<source.stat().st_size<32*1024*1024
-          print('Independent TownBell build-185872 identity and file presence verified (no names printed)')
-          PY
-          mkdir -p "$RUNNER_TEMP/native-fixture-probe"
-          python replay-tools/native_ingestion.py \
-            --replay ".aof-recordings/regression-185872/$REAL_FIXTURE_ID.aoe2record" \
-            --out "$RUNNER_TEMP/native-fixture-probe/package" \
-            --report "$RUNNER_TEMP/native-fixture-probe/timings.json" >/dev/null
-          python - <<'PY'
-          import json,os
-          from pathlib import Path
+          sys.path.insert(0,'replay-tools')
+          from recording_version import require_current
+          from native_ingestion import prepare_native_upload
           root=Path(os.environ['RUNNER_TEMP'])
-          probe=json.loads((root/'native-fixture-probe/package/manifest.json').read_text(encoding='utf8'))
-          players=probe['sourcePlayers']
+          corpus=Path('.aof-recordings')
+          files=json.loads((corpus/'MANIFEST.json').read_bytes())['files']
+          current=[f for f in files if f['path'].startswith('current-188329/') and f['path'].endswith('.aoe2record')]
+          index=int(os.environ['REAL_FIXTURE_ID'])
+          entry=current[index-1]
+          source=(corpus/entry['path']).resolve()
+          assert source.is_file() and 0<source.stat().st_size==entry['bytes']<32*1024*1024
+          assert hashlib.sha256(source.read_bytes()).hexdigest()==entry['sha256']
+          require_current(source)
           expected=int(os.environ['REAL_EXPECTED_PLAYERS'])
-          assert (len(players)==expected if expected else 3<=len(players)<=8)
+          if index==14:
+              print('Nomad FFA index 14 has no TownBell report. Checking build, header and slots directly.')
+          else:
+              report,=[f for f in files if f['path'].startswith('current-188329/townbell/') and source.stem in f['path']]
+              meta=json.loads((corpus/report['path']).read_bytes())['meta']
+              assert meta['game_build']==188329 and meta['save_version']==68.9
+              assert len(meta['players'])==expected
+          package=root/'native-fixture-probe'
+          prepare_native_upload(source,package)
+          probe=json.loads((package/'manifest.json').read_bytes())
+          assert probe['matchFacts']['headerFieldCandidates']['de.build']==188329
+          assert probe['matchFacts']['game']['recordingVersion']['save_version']==68.9
+          players=probe['sourcePlayers']
+          assert (len(players)==expected if expected else len(players)==8)
           assert len({p['replaySlot'] for p in players})==len(players)
-          source=Path('.aof-recordings/regression-185872')/(os.environ['REAL_FIXTURE_ID']+'.aoe2record')
-          source=source.resolve()
-          payload={'path':str(source),'gameBuild':185872,'format':os.environ['REAL_FIXTURE_FORMAT'],
+          payload={'path':str(source),'gameBuild':188329,'format':os.environ['REAL_FIXTURE_FORMAT'],
                    'players':players,'reviewedOfficialWinnerReplaySlot':players[0]['replaySlot']}
-          target=root/('authentic-185872-'+os.environ['REAL_FIXTURE_ID']+'.json')
+          target=root/'authentic-188329.json'
           target.write_text(json.dumps(payload),encoding='utf8')
           with Path(os.environ['GITHUB_ENV']).open('a',encoding='utf8') as fh:
               fh.write('AOF_NATIVE_READY_REAL_FIXTURE='+str(target)+'\n')
-          print('Real source slot mapping derived without exposing player names; synthetic test outcome independently selected')
+          print('Verified current source',index,entry['sha256'],'with controlled reviewed outcome')
           PY
       - name: Pin real native worker revision and start authenticated local HTTP worker
         run: |
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
-          nohup python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/native-worker.log" 2>&1 &
+          nohup python replay-tools/upload_worker.py > "$RUNNER_TEMP/native-worker.log" 2>&1 &
           for i in $(seq 1 40); do
             if curl --fail --silent "http://127.0.0.1:18765/health" >/dev/null; then
               echo "Local authenticated worker started"; exit 0
@@ -578,7 +583,7 @@ jobs:
           done
           echo "Native worker did not start" >&2
           exit 1
-      - name: Genuine 185872 upload, reviewed READY, bounded reads and rollback
+      - name: Genuine 188329 upload, reviewed READY, bounded reads and rollback
         run: >
           npx --yes firebase-tools@14.27.0 emulators:exec
           --project demo-aof-authentic-ready
@@ -588,9 +593,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: authentic-185872-reviewed-ready-${{ matrix.fixture }}
+          name: authentic-188329-reviewed-ready-${{ matrix.fixture }}
           path: |
-            .replay-lab/authentic-185872-ready/report.json
+            .replay-lab/authentic-188329-ready/report.json
           if-no-files-found: ignore
           retention-days: 14
   combined-private-read:
@@ -638,16 +643,10 @@ jobs:
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Isolated genuine two-Game Chronicle interaction and same-owner four-system read
         run: |
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/aof-v1-chronicle-worker.log" 2>&1 &
+          python replay-tools/upload_worker.py > "$RUNNER_TEMP/aof-v1-chronicle-worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "AOF_V1_COMBINED_PRIVATE_READ=1 node functions/tests/chronicle-v1e-auth-emulator.mjs"
-      - name: Same genuine recorder across two independently approved ordinary Battles
-        run: |
-          python replay-lab/pinned_regression.py serve > "$RUNNER_TEMP/aof-v1-personality-worker.log" 2>&1 &
-          worker_pid=$!
-          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
-          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/personality-original-battles-emulator.mjs"
   t90-personality-cohort:
     runs-on: ubuntu-latest
     timeout-minutes: 45

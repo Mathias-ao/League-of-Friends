@@ -23,7 +23,7 @@ test('authenticated reads and persisted totals follow active source, dispute, co
     writes.forEach(w=>w());
   }});
   const match=records.get('matches/m'),g=records.get('matches/m/games/g');
-  const source={state:'READY',sourceHash:'sha',playerMapping:[{replaySlot:1,playerId:'a'},{replaySlot:2,playerId:'b'}]};
+  const source={state:'READY',sourceHash:'source',playerMapping:[{replaySlot:1,playerId:'a'},{replaySlot:2,playerId:'b'}]};
   const raw={scope:{observedUntilMs:1},participants:[1,2].map(id=>({playerId:id,replaySlot:id,economy:{resourceCommitment:{modelVersion:'cost-v1',resourcesCommitted:{total:100*id}}}}))},metadata=statisticsMetadata('m','g',match,g,source);
   source.experience=augmentSeasonShowcase(raw,projectStatistics(raw,metadata),metadata);
   records.set('matches/m/games/g/replaySources/source',source);
@@ -41,7 +41,7 @@ test('authenticated reads and persisted totals follow active source, dispute, co
   assert.equal((await collectStatistics({matchId:'m'})).games[0].eligible,false);
   await rebuildStatisticsReadModels();assert.equal(lifetime().games,0);assert.equal(season().games,0);
   delete g.activeResultDisputeId;
-  const correction=structuredClone(source);correction.sourceHash='replacement';correction.experience.bindingKey=statisticsBindingKey(statisticsMetadata('m','g',match,g,correction));correction.experience.players[0].values.total=350;
+  const correction=structuredClone(source);correction.sourceHash='new';correction.experience.bindingKey=statisticsBindingKey(statisticsMetadata('m','g',match,g,correction));correction.experience.players[0].values.total=350;
   records.set('matches/m/games/g/replaySources/new',correction);g.activeReplayStatisticsId='new';g.replayStatisticsRevision=2;
   await rebuildStatisticsReadModels();assert.equal(lifetime().values.total.value,350);
   // A native-looking source cannot borrow the ordinary READY scalar pipeline

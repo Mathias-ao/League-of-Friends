@@ -1,5 +1,6 @@
 import {recordingFixture} from './support/recordings.mjs';
 import {Timestamp} from 'firebase-admin/firestore';
+import {resolveRecordingResult} from '../lib/services/recordingResult.js';
 import {currentSpecialReviewOriginal} from '../lib/services/recordingIngress.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,6 +54,11 @@ for(const mode of ['version','native','corrupt','outage','sync'])test('recording
  const held=['native','version','sync'].includes(mode);
  const status=await getRecordingUpload.run({auth,data:{matchId:'m'}});
  assert.equal(status.state,held?'PENDING_VERSION':'FAILED');
+ if(held){
+   assert.equal(status.status,'UNSUPPORTED_BUILD');
+   assert.equal(status.availability,'PENDING');
+   assert.deepEqual(await resolveRecordingResult('m','g'),{state:'UNSUPPORTED_BUILD',availability:'PENDING'});
+ }
  assert.equal(status.canCancel,false);
  const record=records.get(ref.path);
  assert.deepEqual(objects.get(record.original.path),bytes);

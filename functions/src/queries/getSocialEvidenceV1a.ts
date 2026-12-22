@@ -1,4 +1,4 @@
-import {gameClaimPath,readLegacyArtifact,replayRef} from '../services/evidenceReader.js';
+import {gameClaimPath,readLegacyArtifact,replayRef,readEvidence} from '../services/evidenceReader.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
@@ -66,7 +66,8 @@ export async function readSocialEvidenceV1a(input:{db:any;bucket:any;actor:{play
       if(!/^[a-f0-9]{64}$/.test(g.activeReplayStatisticsId))throw fail('Invalid source identity.');
       extra.push(replayRef(gr,g.activeReplayStatisticsId));
     }
-    const additional=await Promise.all(extra.map((ref:any)=>tx.get(ref)));
+    const additional=await Promise.all(extra.map((ref:any,i:number)=>i===roster.length+2?
+      readEvidence(gr,g.activeReplayStatisticsId,tx).then(r=>r.snapshot):tx.get(ref)));
     if(additional.slice(0,roster.length+2).some((s:any)=>!s.exists))throw fail('Roster/Event/Season authority missing.');
     const event=additional[roster.length].data(),season=additional[roster.length+1].data();
     if(event.seasonId!==m.seasonId)throw fail('Event/Season attribution mismatch.');

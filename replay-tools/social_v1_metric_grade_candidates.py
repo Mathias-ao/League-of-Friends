@@ -64,6 +64,12 @@ def _digest(value):
                              separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
 
 
+def _wire_number(value):
+    """A whole float has one JSON form in Python (60.0) and another in the server
+    (60). Emit the integer, so both sides digest the same recorded amount."""
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
 def _check(condition, reason):
     if not condition:
         raise ValueError(reason)
@@ -476,7 +482,7 @@ def prepare_social_metric_grade_candidates(
         tribute.append({"sourceEventId": ref, "actorReplayPlayerId": actor,
                         "counterpartReplayPlayerId": other,
                         "requestAmountStatus": t["requestAmountStatus"],
-                        "decodedRequestAmount": t["decodedRequestAmount"],
+                        "decodedRequestAmount": _wire_number(t["decodedRequestAmount"]),
                         "sourceMeaning": "TRIBUTE_REQUEST_NOT_DELIVERED_BENEFIT",
                         "grade": {"decision": "PENDING", "bandId": None},
                         "coverage": "LIMITED"})
