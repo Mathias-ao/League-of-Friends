@@ -1,4 +1,5 @@
 import {gameKey} from '../lib/services/evidenceReconciliation.js';
+import {republishSource} from './support/replay-binding.mjs';
 /** Called by authentic ordinary-upload acceptance, using real published sources.
  * Writes below are isolated emulator fault injection, not adapter behavior. */
 import assert from 'node:assert/strict';
@@ -120,11 +121,17 @@ export async function socialEvidenceAcceptance({db,bucket,actor,matchId,gameId,n
     assert.ok(altered.reasonCodes.includes('NO_CURRENT_READY_SOURCE'));
     assert.equal(altered.history.factualHistoryEligible,false);assert.deepEqual(altered.deeds,[]);
   };
-  await sr.update({playerMapping:source.playerMapping.map((p,i)=>i?{...p,playerId:source.playerMapping[0].playerId}:p)});
-  await alteredWithheld();await sr.set(source);
-  // No unknown guest is silently converted to a league identity.
-  await sr.update({playerMapping:source.playerMapping.map((p,i)=>i? p:{...p,playerId:'unbound-guest'})});
-  await alteredWithheld();await sr.set(source);
+  // A correction whose revision does match still cannot carry an ambiguous
+  // mapping: no duplicate, and no unknown guest converted to a league identity.
+  for(const mapping of [
+    source.playerMapping.map((p,i)=>i?{...p,playerId:source.playerMapping[0].playerId}:p),
+    source.playerMapping.map((p,i)=>i?p:{...p,playerId:'unbound-guest'}),
+  ]){
+    await sr.update({playerMapping:mapping});await alteredWithheld();
+    await republishSource(db,sr,{...source,playerMapping:mapping});
+    await assert.rejects(read,e=>e.code==='failed-precondition'&&e.message.includes('Ambiguous recording participant mapping'));
+    await republishSource(db,sr,source);
+  }
   // Source withdrawal/rollback leaves retained source objects traceable, never current.
   await gr.update({activeReplayStatisticsId:null,replayStatisticsState:'UNAVAILABLE',replayStatisticsRevision:game.replayStatisticsRevision+1});
   const withdrawn=await read();assert.equal(withdrawn.state,'CURRENT_EVIDENCE_UNAVAILABLE');
