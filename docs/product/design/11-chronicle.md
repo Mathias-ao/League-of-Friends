@@ -434,7 +434,7 @@ First opening treats already existing history as old ink; later unseen stable en
 
 Authorization filters precede selection, significance, variants, epigraph, motifs, dispatches and API/cache projection. Two histories with identical authorized visible facts but different concealed progression must produce identical pre-revelation observable output (including question selection, length, prominence, bookmark order and notification behavior), apart from the Q11 and Q12 exception below. Internal scores, shadows, hidden stages/peaks, eligibility and threshold proximity must not leak indirectly.
 
-Retain separate applicable authorization for earned identity/Distinctions, Personality and Reputation summaries, and Relationship revelation. Personality and Reputation profile summaries are visible to every authenticated Retainer before and after the Grand Opening; their detailed evidence stays protected. Full directional Relationships are restricted to the concerned pair. Chronicle books stay owner-private, with narrower protection for secret legendary Hostility and testimony.
+Retain separate applicable authorization for earned identity/Distinctions, Personality and Reputation summaries, and Relationship revelation. Personality and Reputation profile summaries are visible to every authenticated Retainer before and after the Grand Opening; their detailed evidence stays protected. After the opening, current Relationship stages are visible to the league and the full directional history only to the concerned pair ([12 §3.2](12-war-room.md#32-access-and-veil)). Chronicle books stay owner-private, with narrower protection for secret legendary Hostility and testimony.
 
 | Reflection state | Publication |
 |---|---|

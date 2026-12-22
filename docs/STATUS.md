@@ -74,8 +74,8 @@ Processing speed plan tasks 2, 2b, 3 and 3b are live on EU staging ([#437 releas
 
 ## Owner decisions outstanding
 
-1. Council V2 (spec 15) in V1: privacy authorization only. The one-sided Enmity gate, Abandonment, Royal Sanctuary, attested medals and the removal of Undaunted Spirit were decided on 22 December.
-2. The production project, the launch data reset and how one Season ends and the next begins. Until then a Season runs until the owner ends it, and nothing ends one automatically (owner, 20 December; no scheduled Season closure exists in the code).
+1. Council V2 (spec 15) in V1: privacy authorization only. The one-sided Enmity gate, Abandonment, Royal Sanctuary, attested medals and the removal of Undaunted Spirit were decided on 22 December, as were the per-Battle Man of the Hour vote, Formal Duel from Rivalry II, league-visible current Relationship stages after the Grand Opening, no announcement of hidden stages before it, and FFA medal witnesses.
+2. The production project, the launch data reset and what happens between two Seasons. A Season is 9 Main Events (owner, 22 December, preliminary); the owner closes it, and nothing ends one automatically.
 3. The fate of the old US staging project and the unused projects named in `.firebaserc`.
 4. Repository visibility. It is public and contains genuine recordings.
 5. Warmups against the AI, and the reviewer step for a Warmup Bye: implemented but without a design home. Keep them as built or remove them. The Bye itself is approved ([03](product/design/03-warmup-round-table.md#competitive-incentives)).

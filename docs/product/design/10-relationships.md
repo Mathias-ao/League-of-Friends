@@ -436,7 +436,7 @@ Points carry a direction toward a stage; the players' own acts open it.
 | Stage | Points | The gate |
 |---|---|---|
 | I–II | Units only (§10.1) | None |
-| III | Units and reciprocity (§§10.1–10.2); drama-origin units count in full; one reciprocity credit may come from the counterpart's played chosen contest | **Q11 The Recognition** ([11 §8](11-chronicle.md)): "Do you now count Cedric your rival?", "…hold a grudge against Duncan?", "…count Edmund a true companion?". Yes: III. Not yet: stays II with units banked, asked again after the next qualifying incident |
+| III | Units and reciprocity (§§10.1–10.2); drama-origin units count in full; one reciprocity credit may come from the counterpart's played chosen contest, such as a Formal Duel, open from Rivalry II | **Q11 The Recognition** ([11 §8](11-chronicle.md)): "Do you now count Cedric your rival?", "…hold a grudge against Duncan?", "…count Edmund a true companion?". Yes: III. Not yet: stays II with units banked, asked again after the next qualifying incident |
 | IV | The III→IV units; drama-origin units at most half | **An escalation:** the track's War Room challenge or a significant recorded event, then both players' answers to **Q12 The Reckoning**. This two-sided gate replaces the stage IV reciprocity credits of §10.2 |
 | V | Exceptional only | Kept (§15; [12 §§7–8](12-war-room.md#7-exceptional-relationship-transitions)) |
 
@@ -636,7 +636,7 @@ Show valid historical peak distinctly from current stage where appropriate. Dorm
 
 ### 17.2 The veil
 
-Relationships develop beneath the veil until authorized revelation. The sole [Imperial Verdict teaser exception](12-war-room.md#32-access-and-veil) allows an authorized, generic announcement for a newly qualifying directed escalation to Tier III or above. Only the server can qualify and release that display. It confers no right to read Relationship history or reveal the pair. Preserve private Chronicle leaves and bookmarks identifying people rather than hidden standing. Do not leak stages, qualifying thresholds, reciprocity, hidden advancement or unrevealed War Room eligibility via API projections, labels, prompts, tooltips, notifications or narrative.
+Relationships develop beneath the veil until authorized revelation. Nothing announces a hidden stage before then, in the Imperial Verdict or elsewhere (owner decision, 22 December 2026). After it, every authenticated Retainer sees every pair's current stages in both directions, one-sided ones included, but never numbers, evidence or private answers ([12 §3.2](12-war-room.md#32-access-and-veil)). Preserve private Chronicle leaves and bookmarks identifying people rather than hidden standing. Do not leak stages, qualifying thresholds, reciprocity, hidden advancement or unrevealed War Room eligibility via API projections, labels, prompts, tooltips, notifications or narrative.
 
 **League announcement (owner decision, 21 December 2026).** When a Nemesis Challenge or a settling Grudge Match is accepted (§10.3), the league receives a message such as "The rivalry between Baldwin and Cedric has escalated to a Nemesis Challenge." Accepting is both players' consent. The message names the pair and the contest only, never stages, scores or evidence. The significant-event route to IV sends no message.
 
@@ -650,7 +650,7 @@ Preserve the approved resolved judgment publication contract, including explicit
 
 Stage V is exclusively exceptional. Qualified decisive Trial superiority concludes the victor's direction to Competing II. The defeated Retainer's direction concludes only on explicit acknowledgment and settlement. Clear stale unfinished strengthening for each concluded direction and retain valid peaks and reciprocity. Extraordinary parity requires independently qualified evidence and both reaffirmations for reciprocal Archrival. Qualified Against the Odds victory establishes reciprocal Blood Sworn without mandatory reflection. High Treason specializes strict Treachery and uses the same exceptional qualification and Hostility transition once. The existing historical evaluator owns these effects.
 
-After permanent authorized revelation, full directional history is visible only to the concerned pair, with narrower restrictions for secret legendary Hostility and testimony. Brothers in Arms requires all pairs of formally qualifying companions. Supporting allies and opponents may participate freely and qualify for their independent gameplay effects. See [12 — War Room](12-war-room.md) for challenge authority.
+After permanent authorized revelation, current stages are visible to the league (§17.2) and the full directional history only to the concerned pair, with narrower restrictions for secret legendary Hostility and testimony. Brothers in Arms requires all pairs of formally qualifying companions. Supporting allies and opponents may participate freely and qualify for their independent gameplay effects. See [12 — War Room](12-war-room.md) for challenge authority.
 
 ## 18. War Room qualification interface
 
@@ -658,7 +658,7 @@ Consume a trusted, read-only qualification projection from the existing evaluato
 
 Supply: independently verified current directional stages, applicable dormancy, independent historical reciprocity gates, the stage IV units and escalation condition (§10.3), valid peaks and transitions, strict exceptional incidents and legendary standing, verification/authority revision and authorized revelation/access scope.
 
-Preserve established stage-III Rivalry or Hostility as the basis for adversarial War Room qualification. Directional exceptional severity is not a mutual Feud. A peak alone does not establish a current qualifying stage. Bond may inform separately approved opportunities; no automatic privilege is created here.
+Preserve established stage-III Rivalry or Hostility as the basis for adversarial War Room qualification, except the Formal Duel, which opens at Rivalry II ([12 §6.1](12-war-room.md#61-rivalry--the-upset-and-formal-duel)). Directional exceptional severity is not a mutual Feud. A peak alone does not establish a current qualifying stage. Bond may inform separately approved opportunities; no automatic privilege is created here.
 
 Detailed War Room entry persistence, challenge-specific directional/mutual eligibility, stakes, honour contests, Gold, awards and revelation timing belong to its own approved design. Do not silently change existing access authority.
 

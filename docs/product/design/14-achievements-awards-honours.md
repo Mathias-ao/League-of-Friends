@@ -293,7 +293,16 @@ Approved initial endorsement combinations:
 
 Additional endorsements may satisfy these requirements; minimum cross-team combination remains mandatory. Guardian’s Star of Salvation additionally requires actual beneficiary among endorsing allies. Opposing endorsements must concern directly experienced qualifying warfare.
 
-Ordinary 1v1 and unallied FFA warfare medals stay Pending until independently justified witness policy is approved; do not manufacture allies or silently lower requirements. Two directly affected opponents is a historical FFA candidate, not an approved exception.
+**FFA and FFA Diplomacy (owner decision, 22 December 2026).** The endorsements scale with the number of players who started the Game:
+
+| Players | Required recognition |
+|---|---|
+| 3 to 5 | Two opponents who directly faced the deed |
+| 6 to 8 | Three opponents: at least two who directly faced the deed; the third may be any opponent who fought the nominee in that Game |
+
+None may have been in an effective alliance ([14b §2](14b-attainment-requirements.md)) with the nominee during that Game. Guardian’s Star of Salvation also requires the rescued player among the endorsers, in addition to these opponents. The player numbers are initial calibration.
+
+Ordinary 1v1 warfare medals stay Pending until an independently justified witness policy is approved; do not manufacture allies or silently lower requirements.
 
 ### 13.2 Question design
 
