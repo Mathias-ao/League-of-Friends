@@ -38,3 +38,26 @@ export function currentDuel(index){
   assert.equal(meta.players.length,2);
   return {bytes,meta,name:'duel-'+index};
 }
+
+// current_fixture.py prepares private input files outside the checkout.
+// The TownBell slot table supplies independent winners for reviewed Games.
+export function currentGame(index){
+  const dir=process.env.RUNNER_TEMP;
+  assert.ok(dir,'Private fixture directory required');
+  const path=resolve(dir,'current',String(index));
+  const bytes=readFileSync(path+'.aoe2record');
+  const {sha256,meta,townbell}=JSON.parse(readFileSync(path+'.json'));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),sha256);
+  if(index===14){
+    assert.equal(townbell,false);
+    assert.equal(meta.players.length,8);
+    assert.ok(meta.players.every(p=>p.winner===undefined));
+  }else{
+    assert.equal(townbell,true);
+    assert.equal(meta.game_build,188329);
+    assert.equal(meta.save_version,68.9);
+    assert.equal(meta.players.length,index===1?6:2);
+    assert.equal(meta.players.filter(p=>p.winner).length,meta.players.length/2);
+  }
+  return {bytes,meta,townbell,name:String(index)};
+}

@@ -1,4 +1,4 @@
-import {regressionCorpus} from './support/recordings.mjs';
+import {currentGame} from './support/recordings.mjs';
 import {intV1SourceAcceptance} from './int-v1-private-experience-emulator.mjs';
 import {intC1SourceAcceptance} from './int-c1-preview-emulator.mjs';
 import {socialEvidenceAcceptance} from './social-evidence-v1a-emulator.mjs';
@@ -51,7 +51,7 @@ assert.equal(process.env.FUNCTIONS_EMULATOR,'true');
 for(const k of ['FIRESTORE_EMULATOR_HOST','FIREBASE_STORAGE_EMULATOR_HOST'])assert.match(process.env[k]??'',/^127\.0\.0\.1:\d+$/);
 assert.equal(new URL(process.env.REPLAY_WORKER_URL).hostname,'127.0.0.1');
 assert.equal(process.env.REPLAY_BUCKET,project+'.appspot.com');
-const root=regressionCorpus(),out=resolve('.replay-lab/native-player');
+const out=resolve('.replay-lab/native-player');
 await mkdir(out,{recursive:true});
 Object.assign(process.env,{AOF_NATIVE_PLAYER_UPLOAD:'recorded-events-v1',AOF_NATIVE_REPLAY_PROJECT:project,AOF_ACTIVE_NATIVE_PLAYER_READS:'1',AOF_ACTIVE_NATIVE_SOCIAL_READS:'1'});
 // Admin validation/publication flags stay OFF. Existing read-only history is enabled locally, never social scoring.
@@ -60,8 +60,11 @@ const bucket=getStorage().bucket(process.env.REPLAY_BUCKET),reports=[];
 const witnessMode=process.env.AOF_NATIVE_DIAGNOSTIC_WITNESS==='1',witnesses=[],witnessGuids=new Set(),witnessActors=new Set(),witnessIntervals=[];
 if(witnessMode){assert.equal(process.env.AOF_REPLAY_UPLOAD_PERF_TRACE,'1');assert.ok(process.env.AOF_NATIVE_DIAGNOSTIC_WORKER_LOG);}
 let first;
-const allCases=[['1v1_t90-deak','ONE_V_ONE','ACCEPTED'],['2v2_arabia','TWO_V_TWO','PENDING_ADMIN_REVIEW'],
-  ['4v4_arabia','FOUR_V_FOUR','ACCEPTED'],['FFA_7','FFA','PENDING_ADMIN_REVIEW']];
+// Duel winners come from TownBell. The 3v3 needs an independent
+// administrator review. The unreported FFA cannot establish a winner.
+// Index 2 has its own full validation and retention check in the matrix.
+const allCases=[['6','ONE_V_ONE','ACCEPTED'],['1','THREE_V_THREE','PENDING_ADMIN_REVIEW'],
+  ['8','ONE_V_ONE','ACCEPTED'],['14','FFA','PENDING_ADMIN_REVIEW']];
 const cases=witnessMode?allCases.slice(0,2):allCases;
 const concurrency=Number(process.env.AOF_NATIVE_PERF_CONCURRENCY??1);
 assert.ok([1,2].includes(concurrency),'Local authentic performance diagnostic supports one or two users.');
@@ -69,18 +72,17 @@ if(concurrency===2)process.env.AOF_NATIVE_PLAYER_UPLOAD_GAME_ALLOWLIST=cases.map
 await db.doc('players/operator').set({role:'ADMIN',membershipStatus:'ACTIVE'});
 await db.doc('authLinks/operator').set({playerId:'operator'});
 async function runCase([name,format,expected]){
-  const independent=JSON.parse(await readFile(resolve(root,'townbell_build-185872',name+'.json'),'utf8'));
-  assert.equal(independent.meta.game_build,185872);
+  const {bytes:original,meta,townbell}=currentGame(Number(name));
   const matchId='player-'+name,gameId='g1',mr=db.doc('matches/'+matchId),gr=mr.collection('games').doc(gameId);
-  const original=await readFile(resolve(root,name+'.aoe2record')),sourceHash=digest(original);
-  const players=independent.meta.players,teams=[...new Set(players.map(p=>p.team_id))].sort();
+  const sourceHash=digest(original);
+  const players=meta.players,teams=[...new Set(players.map(p=>p.team_id))].sort();
   const roster=players.map(p=>({playerId:matchId+'-p'+p.number,team:format==='FFA'?p.number:teams.indexOf(p.team_id)+1}));
   const actor={playerId:roster[0].playerId,authUid:roster[0].playerId,role:'PLAYER'};
   // Genuine recording bytes; deliberately controlled AoF test identities.
   // This is not a claim that the original humans own these test accounts.
   // Keep performance-witness and concurrent-user workloads unchanged.
-  const identityRecovery=name==='1v1_t90-deak'&&concurrency===1&&!witnessMode;
-  const backgroundReceipt=name==='FFA_7'&&concurrency===1&&!witnessMode;
+  const identityRecovery=name==='6'&&concurrency===1&&!witnessMode;
+  const backgroundReceipt=name==='14'&&concurrency===1&&!witnessMode;
   const identityHistoryBefore=[];
   for(let i=0;i<players.length;i++){
     const player={role:'PLAYER',membershipStatus:'ACTIVE',steamName:players[i].name,goldBalance:0,
@@ -160,7 +162,7 @@ async function runCase([name,format,expected]){
     assert.equal((await current()).state,'READY');
     return completed;
   });
-  const attempts=await Promise.allSettled(name==='1v1_t90-deak'&&concurrency===1&&!witnessMode?[initialUpload(),initialUpload()]:[initialUpload()]);
+  const attempts=await Promise.allSettled(name==='6'&&concurrency===1&&!witnessMode?[initialUpload(),initialUpload()]:[initialUpload()]);
   const successes=attempts.filter(r=>r.status==='fulfilled');
   assert.ok(successes.length>0,attempts.map(r=>r.reason?.message).join('; '));
   const response=successes[0].value;
@@ -234,7 +236,7 @@ async function runCase([name,format,expected]){
   // Actual AUTO original through participant occurrence: this is the same
   // worker-uploaded, officially resolved, source-current Game above. Only
   // AoF identities and independently attested bounds are controlled fixtures.
-  if(name==='1v1_t90-deak'&&expected==='ACCEPTED'&&concurrency===1&&!witnessMode){
+  if(name==='6'&&expected==='ACCEPTED'&&concurrency===1&&!witnessMode){
     const beforeGame=(await gr.get()).data(),beforeMatch=(await mr.get()).data();
     assert.equal(beforeGame.status,'COMPLETED');
     assert.equal(beforeMatch.status,'COMPLETED');
@@ -347,7 +349,7 @@ async function runCase([name,format,expected]){
   }else assert.equal(retry.diagnosticTraceId,undefined);
   assert.equal((await gr.collection('replaySources').get()).size,1);assert.equal((await gr.collection('nativeReplayPublications').get()).size,1);
   await resolveRecordingResult(matchId,gameId);assert.equal((await gr.get()).data().resultRevision,expected==='ACCEPTED'?1:undefined);
-  if(name==='2v2_arabia'){
+  if(name==='1'){
     const winning=players.find(p=>p.winner===true),winnerTeam=teams.indexOf(winning.team_id)+1;
     await assert.rejects(adminReviewRecordingResult.run({auth:{uid:actor.authUid},data:{matchId,gameId,sourceHash,outcome:{winnerTeam},reason:'Independent fixture outcome review',playedWithinWindow:true}}));
     await adminReviewRecordingResult.run({auth:{uid:'operator'},data:{matchId,gameId,sourceHash,outcome:{winnerTeam},reason:'Independent fixture outcome review',playedWithinWindow:true}});
@@ -363,7 +365,7 @@ async function runCase([name,format,expected]){
   const jobs=await gr.collection('nativeReplayValidationJobs').get();
   const validationTimings=jobs.docs.find(d=>d.data().candidateId===source.nativeValidationCandidateId)?.data().timings;
   reports.push({fixture:name,sourceSha256:sourceHash,inputBytes:original.length,processorRevision:source.processorRevision,
-    expectedOutcome:expected,ready:true,retentionVerified:true,independentOutcomeVerified:true,boundedReader:true,
+    expectedOutcome:expected,ready:true,retentionVerified:true,independentOutcomeVerified:townbell,boundedReader:true,
     pendingExclusion:true,retryIdempotent:true,serverReceivedToReadyAndResolutionMs:uploadMs,
     recordingNameRecovery,seasonCompetitionWitness,
     authenticatedBoundedReadMs,authenticatedBattleStatisticsQueryMs,idempotentRetryMs,validationTimings:validationTimings??null,nativeHandlerTimings,

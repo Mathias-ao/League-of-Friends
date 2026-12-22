@@ -147,7 +147,7 @@ try{
  assert.equal(retry.success,true);assert.deepEqual(retry.pendingSteps,[]);
  assert.deepEqual(await settlement(),settled,'A duplicate run cannot claim the job or change ledgers, activity or balances');
  Object.assign(process.env,{AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_HISTORY:'battle-v1',
-  AOF_SOCIAL_E2E_PRIVATE_PROGRESS:'pilot-v1',AOF_PERSONALITY_PRIVATE_E2E:'source-proposed-v1'});
+  AOF_SOCIAL_E2E_PRIVATE_PROGRESS:'pilot-v1'});
  const progression=await handler(getMySocialProgression,{});
  assert.equal(progression.coverage.currentSources,1);assert.equal(progression.coverage.ownBattles,1);
  assert.ok(progression.cards.some(card=>card.decision==='SOURCE_ADMITTED'&&card.track==='RIVALRY'),'Original slot1 must retain its genuinely admitted Rivalry');

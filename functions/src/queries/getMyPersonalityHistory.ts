@@ -20,7 +20,7 @@ import {qualifyPersonalityGameUnlock,gatePersonalityProfileByGames}
 import {admitPersonalityContext} from '../engines/personalityV1/contextAdmission.js';
 import {projectLivePersonalityEvidence} from '../engines/personalityV1/liveEvidence.js';
 import {privatePersonalityE2EEnabled,privatePersonalityPolicy,
-  PRIVATE_SOURCE_TAXONOMY,type PrivateTaxonomy} from '../engines/personalityV1/privateE2EPolicy.js';
+  type PrivateTaxonomy} from '../engines/personalityV1/privateE2EPolicy.js';
 import {loadMyCurrentSocialSource,assertIntV1PrivateReadEnabled} from './getMySocialExperience.js';
 import {legacyProgressionControl,legacyProgressionScope} from '../services/legacyProgressionEnrichment.js';
 import {discoverOwnMatches,discoveryMode} from '../services/ownMatchDiscovery.js';
@@ -232,9 +232,9 @@ export async function readMyPersonalityHistory(input:Parameters<typeof collectMy
   // and the actor. Entire-set revision fencing remains INT-B's responsibility.
   const runtime=await loadPracticalPersonalityRuntime(input.db,input.env);
   const approved=runtime?.createPolicy(input.actor.playerId,current.loaded)??null;
-  const pilot=privatePersonalityE2EEnabled(input.env)?
+  const pilot=input.personalityTaxonomy && privatePersonalityE2EEnabled(input.env)?
     privatePersonalityPolicy(input.actor.playerId,current.loaded,
-      input.personalityTaxonomy??PRIVATE_SOURCE_TAXONOMY):null;
+      input.personalityTaxonomy):null;
   // The source-current V1 adapter can report real per-axis raw coverage
   // without silently converting decoded map IDs, civs or starting ages into
   // reviewed source opportunity classes. Hosted calibration remains absent.

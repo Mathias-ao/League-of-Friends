@@ -52,7 +52,7 @@ def produce(tree, source, target, reference):
             or str(uuid.uuid5(uuid.NAMESPACE_URL, identity)) != extraction["revision"]
             or events.json_bytes(["header", header]) != raw):
         raise ValueError("Noncanonical header or invalid extractor identity")
-    expected = 188329 if source.stem == "T90Official_CC" else 185872
+    expected = 188329
     if header["context"]["source"]["gameBuild"] != expected:
         raise ValueError("Unexpected recording build")
     print(target.name, native_processor_revision(), json.dumps(timings), flush=True)

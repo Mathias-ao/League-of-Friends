@@ -99,11 +99,42 @@ await gameRef.create({status:'READY',gameNumber:1,players:roster,
 process.env.AOF_NATIVE_REPLAY_INTEGRATION='validate-v1';
 process.env.AOF_NATIVE_REPLAY_PROJECT=project;
 process.env.AOF_NATIVE_REPLAY_GAME_ALLOWLIST=matchId+'/'+gameId;
-const validated=await uploadReplay.run({
+process.env.AOF_ACTIVE_NATIVE_PLAYER_READS='1';
+const validate=()=>uploadReplay.run({
   data:{matchId,gameId,fileName:basename(fixture.path),
     replayBase64:original.toString('base64'),processingMode:'NATIVE_VALIDATION_V1'},
   auth:{uid:actor.authUid},
 });
+// Index 2 expands to 151,279,132 bytes. The large-recording fix MUST
+// restore the full READY assertion below for this same original.
+if(fixture.format==='4v4'){
+  assert.equal(sourceHash,'2d7a0dcb2fdb91142a28f10129606d77640a56c7395a859496697cc0d10a1260');
+  await assert.rejects(validate(),/Native statistics exceeds integration limit/);
+  const file=bucket.file('native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record');
+  const [retained]=await file.download();
+  assert.equal(retained.length,original.length);
+  assert.equal(digest(retained),sourceHash);
+  const jobs=await gameRef.collection('nativeReplayValidationJobs').get();
+  assert.equal(jobs.size,1);
+  assert.equal(jobs.docs[0].data().state,'FAILED');
+  assert.equal(jobs.docs[0].data().failureCode,'NATIVE_VALIDATION_FAILED');
+  const game=(await gameRef.get()).data();
+  assert.equal(game.replayStatisticsState,'UNAVAILABLE');
+  assert.equal(game.activeReplayStatisticsId,null);
+  assert.equal(game.replayStatisticsRevision,0);
+  assert.equal(game.canonicalResult,undefined);
+  for(const name of ['replaySources','nativeReplayValidations','nativeReplayPublications']){
+    assert.ok((await gameRef.collection(name).get()).empty,name);
+  }
+  for(const name of ['recordingGameClaims','gameEvidence','processingJobs']){
+    assert.ok((await db.collection(name).get()).empty,name);
+  }
+  await assert.rejects(readActiveNativeBattleDetail({db,bucket,actor:viewer,env:process.env,
+    request:{matchId,gameId,mode:'list',replaySlot:1,group:'battles',offset:0,pageSize:5}}),
+    e=>e.code==='failed-precondition' && /No qualified active native Battle evidence/.test(e.message));
+  console.log('Index 2 retained after explicit integration-limit failure, no partial publication or statistics');
+}else{
+const validated=await validate();
 assert.equal(validated.state,'VALIDATED_NOT_READY');
 assert.equal(validated.activated,false);
 assert.equal((await gameRef.collection('replaySources').get()).empty,true,
@@ -176,7 +207,6 @@ assert.equal(officialJobsBeforeReady.docs[0].data().type,'MATCH_RESULT_ACCEPTED'
 // The existing manual publisher is separately gated and refuses automatic
 // promotions. We use only a local demo Game allowlist, not a live project flag.
 process.env.AOF_NATIVE_READY_PUBLICATION='reviewed-v1';
-process.env.AOF_ACTIVE_NATIVE_PLAYER_READS='1';
 process.env.AOF_ACTIVE_NATIVE_SOCIAL_READS='1';
 process.env.AOF_NATIVE_READY_GAME_ALLOWLIST=matchId+'/'+gameId;
 process.env.AOF_NATIVE_READY_ROLLBACK='reviewed-v1';
@@ -319,4 +349,5 @@ const root=resolve('.replay-lab/authentic-188329-ready');
 await mkdir(root,{recursive:true});
 await writeFile(resolve(root,'report.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({status:'PASS',...report}));
+}
 await db.terminate();

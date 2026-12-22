@@ -215,7 +215,9 @@ test('production and normal private history cannot activate provisional numerica
   const enabled={...fixture.input,env:{...fixture.input.env,AOF_PERSONALITY_PRIVATE_E2E:'source-proposed-v1'}};
   const pending=await readMyPersonalityHistory(enabled);
   assert.ok(pending.personality.personalityProfile.sliders.every(x=>x.value===null));
-  assert.equal(pending.personality.calibration,'PROPOSED');
+  assert.equal(pending.personality.calibration,'UNCONFIGURED','No historical review registry remains');
+  const controlled=await readMyPersonalityHistory({...enabled,personalityTaxonomy:taxonomy([])});
+  assert.equal(controlled.personality.calibration,'PROPOSED');
   await assert.rejects(readMyPersonalityHistory({...fixture.input,personalityTaxonomy:taxonomy([])}),
     e=>e.code==='failed-precondition');
   await assert.rejects(readMyPersonalityHistory({...enabled,request:{calibration:'forged'}}),

@@ -68,7 +68,7 @@ For a future authorised reset, include the entire gameEvidence and declarationEv
 
 ### Build references before migration
 
-`git grep -IlE '188329|185872' e4c8d305` finds 79 files. Names are relative to the directory in each row. Only `recording_version.py` sets upload eligibility. Team outcome admission remains narrower. Future genuine suites select `current-<build>/` and expected results by manifest. Keep one 185872 byte comparison only.
+`git grep -IlE '188329|185872' e4c8d305` finds 79 files. Names are relative to the directory in each row. The worker and server read the same upload eligibility list in `replay-tools/supported-builds.json`. Team outcome admission remains narrower. Future genuine suites select `current-<build>/` and expected results by manifest. Use only current-build recordings for evidence and byte comparisons. Retain one unsupported-version check for Pending and original retention.
 
 | Directory | 188329 | 185872 | Both |
 |---|---|---|---|

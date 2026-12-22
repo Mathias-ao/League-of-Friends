@@ -1,3 +1,4 @@
+import {gameKey} from '../lib/services/evidenceReconciliation.js';
 /** Called by authentic ordinary-upload acceptance, using real published sources.
  * Writes below are isolated emulator fault injection, not adapter behavior. */
 import assert from 'node:assert/strict';
@@ -145,7 +146,7 @@ export async function socialEvidenceAcceptance({db,bucket,actor,matchId,gameId,n
     await gr.set(game);await sr.set(source);await eventRef.set(event);await db.doc('authLinks/'+actor.authUid).set({playerId:actor.playerId});
   }
   assert.deepEqual(await read(),result);
-  if(name==='1v1_t90-deak'){
+  if(name==='6'){
     await sr.update({'statistics.sha256':'0'.repeat(64)});
     await assert.rejects(read,e=>e.code==='data-loss'||e.code==='failed-precondition');await sr.set(source);
     // Alternate isolated publication fixture, not a production migration: the
@@ -157,7 +158,12 @@ export async function socialEvidenceAcceptance({db,bucket,actor,matchId,gameId,n
       replayStatisticsRevision:source.replayStatisticsRevision,playerMapping:source.playerMapping,
       matchFacts:canonical.matchFacts,canonical:{extractionRunId:canonical.source.extractionRunId},
       statistics:{path,...artifact.metadata}};
-    await sr.set(legacy);
+    // Swap the whole isolated fixture to a pre-3a publication. A stale
+    // native head over a different payload must never qualify as legacy.
+    const head=db.collection('gameEvidence').doc(gameKey(matchId,gameId));
+    const nativeHead=(await head.get()).data();
+    assert.equal(nativeHead.activeRevision,source.layer2Revision);
+    await db.batch().delete(head).set(sr,legacy).commit();
     const canonicalRead=await read();
     const semantics=d=>({pair:d.pairLeaguePlayerIds,startedAt:d.startedAt,endedAt:d.endedAt,
       independence:d.independence,relationContext:d.relationContext,families:d.families,
@@ -168,7 +174,7 @@ export async function socialEvidenceAcceptance({db,bucket,actor,matchId,gameId,n
     assert.deepEqual(canonicalRead.history,result.history);
     assert.notEqual(canonicalRead.sourceRevision,result.sourceRevision);
     assert.notEqual(canonicalRead.deeds[0].episodeId,result.deeds[0].episodeId,'no cross-source lineage is inferred');
-    await sr.set(source);
+    await db.batch().set(head,nativeHead).set(sr,source).commit();
   }
   console.log(JSON.stringify({socialEvidenceFixture:name,sourceFacts:true,authenticatedCurrentRead:true,pendingQualification:true,correctionFence:true}));
 }

@@ -1,3 +1,5 @@
+import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
+import {loadMyCurrentSocialSource} from '../lib/queries/getMySocialExperience.js';
 /** Two authentic originals, one isolated controlled two-Game Battle. The shared
  * recorder is mapped consistently; distinct opponents use an explicit fixture
  * alias account. This is NOT a claim of a real historical League series. */
@@ -60,26 +62,21 @@ for(const feature of initial.personality.battleFeatures){validateSharedRecord('B
 assert.ok(initial.personality.personalityProfile.sliders.every(s=>s.status==='DEVELOPING'&&s.value===null));
 assert.equal(new Set(initial.sources.map(s=>s.gameGuid)).size,2);assert.equal(new Set(initial.sources.map(s=>s.sourceHash)).size,2);
 assert.deepEqual(await ownRead(),initial);
-// PERS-V1E: genuine two-source, ONE-Battle authenticated pilot. Source-scoped
-// original metadata can qualify raw context; it must NEVER manufacture the
-// second independent Battle needed for any longitudinal numeric value.
-process.env.AOF_PERSONALITY_PRIVATE_E2E='source-proposed-v1';
-const authenticPersonality=await ownRead();
-assert.equal(authenticPersonality.personality.calibration,'PROPOSED');
-assert.equal(authenticPersonality.personality.personalityProfile.policy.status,'PROPOSED');
-assert.equal(authenticPersonality.personality.battleFeatures.length,5);
-assert.equal(authenticPersonality.coverage.ownBattles,1);
-assert.ok(authenticPersonality.personality.personalityProfile.sliders.every(axis=>
- axis.status==='DEVELOPING'&&axis.value===null));
-assert.equal(new Set(authenticPersonality.sources.map(s=>s.sourceHash)).size,2);
-const genuineAxisRaw=Object.fromEntries(authenticPersonality.personality.battleFeatures.map(axis=>
- [axis.featureId,{measured:axis.numerator!==null,
-   missing:axis.coverage.missing.slice(0,4)}]));
-console.log(JSON.stringify({contract:'AOF_PERS_V1E_GENUINE_SOURCE_READ_1',
-  authenticOriginals:2,independentBattles:1,
-  sourceReview:'EXACT_HASH_ONLY',sampleThreshold:2,
-  axes:genuineAxisRaw,noNumericFromSingleBattle:true}));
-delete process.env.AOF_PERSONALITY_PRIVATE_E2E;
+// Two current Games in one Battle cannot unlock a profile. No
+// emulator source reviews or proposed numerical calibration are supplied.
+assert.equal(initial.personality.unlock.eligibleGames,2);
+assert.equal(initial.personality.unlock.status,'LOCKED');
+assert.equal(initial.numericalPolicy.runtime,'DISABLED');
+for(const [i,f] of fixtures.entries()){
+ const current=await loadMyCurrentSocialSource({db,bucket,actor,request:{matchId,gameId:'g'+(i+1)},env:process.env});
+ const slot=current.source.roster.find(p=>p.playerId===owner).replaySlot;
+ assert.equal(slot,f.meta.players.find(p=>p.name===common[0]).number);
+ const qualification=qualifyPracticalBuild(current,owner);
+ assert.equal(qualification.supported,true);
+ assert.equal(qualification.complete,true);
+ assert.equal(qualification.spatial,true,'Current-build Arabia, standard resources, Dark Age and original town centre');
+ assert.equal(qualification.command,true);
+}
 const initialGameplay=await gameplayRead();assert.equal(initialGameplay.coverage.currentSources,2);
 assert.equal(initialGameplay.coverage.ownBattles,1);assert.ok(initialGameplay.episodes.length>0&&initialGameplay.legacyPending.claimIds.length>0);
 assert.equal(new Set(initialGameplay.sources.map(s=>s.gameGuid)).size,2);
