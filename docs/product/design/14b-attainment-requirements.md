@@ -16,7 +16,7 @@
 
 **Fair across games.**
 
-- Same conditions only: current build, Normal speed, standard start. Other settings stay Pending, as in 14a §2.
+- Same conditions only: current build, Normal speed, standard start. Other settings stay Pending, as in 14a §2. The recording’s own header proves this, never the planned match settings alone.
 - Measures that depend on map or team size are scaled or split: relics as a share of the map’s relics, scouting by map size, team measures in team games only.
 - AI opponents, duplicate recordings and replayed Battles add nothing. Each canonical Battle counts once.
 - A family judged on a single Game needs everything in that same Game. A cumulative family counts at most one credit per Battle, with a per-Battle cap.
@@ -165,7 +165,7 @@ All 64 are already built, in `functions/src/engines/eventRoundoffCatalogue.ts`: 
 | Castle ascent | Projected C, best Game | 17:00 / 15:00 / 13:00 | 16:00 / 14:30 / 13:30 |
 | Imperial ascent | Projected I, best Game | 32:00 / 28:00 / 24:00 | 31:00 / 29:00 / 27:00 |
 | An army taking shape | Military requests by 20:00, best Game | 3,000 / 5,000 / 8,000 | 2,500 / 3,250 / 4,000 |
-| An early workforce | V(20:00), best Game | 45 / 55 / 65 | 50 / 55 / 60 |
+| An early workforce | V(20:00), best Game with a normal start: one Town Center and the civilisation’s usual starting Villagers | 45 / 55 / 65 | 60 / 70 / 80 |
 | The granaries | Distinct Farm sites per 30 min | 27 / 47 / 67 | 45 / 55 / 65 |
 | Villager muster | Villager requests per 30 min | 53 / 80 / 107 | 120 / 135 / 150, with D Good or better in that Game |
 | Expanding realm | TCs (starting plus placed), best Game | 6 / 9 / 12 summed over Games | 5 / 7 / 9 in one Game |
@@ -176,7 +176,7 @@ All 64 are already built, in `functions/src/engines/eventRoundoffCatalogue.ts`: 
 | Under pressure | Median raid response | 12 / 8 / 4 s, at least 3 responses | 3 / 2 / 1 s, at least 5 responses |
 | Relentless command | APM, at least 20 min | 60 / 90 / 120 | 60 / 70 / 80 |
 
-Today’s rate column is today’s Event total divided by 3, assuming about 90 minutes of play per Event. Villager muster also has a quality gate, so queuing alone is not enough. At the defence of allies keeps the ordinary assist count; only the Defensive Assists Distinction needs significant assists.
+Today’s rate column is today’s Event total divided by 3, assuming about 90 minutes of play per Event. An early workforce was raised by the owner on 22 December 2026 after nine low-Elo recordings were measured. Maps that start players with extra Town Centers (Budapest) or extra Villagers do not count for it: the recording’s own starting objects decide, not the map name or the planned match settings. Villager muster also has a quality gate, so queuing alone is not enough. At the defence of allies keeps the ordinary assist count; only the Defensive Assists Distinction needs significant assists.
 
 **The 7 special entries stay as they are:** The Emperor defeated, A league record broken, In the great engagements (two tiers), A Season record broken, An unbeaten campaign and A personal breakthrough. The three record entries need the published-record history passed into the Event read. Today they can never appear, which is an implementation fix, not a design change.
 
