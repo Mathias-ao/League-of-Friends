@@ -78,4 +78,4 @@ Processing speed plan tasks 2, 2b, 3 and 3b are live on EU staging ([#437 releas
 2. The production project, the launch data reset and how one Season ends and the next begins. Until then a Season runs until the owner ends it, and nothing ends one automatically (owner, 20 December; no scheduled Season closure exists in the code).
 3. The fate of the old US staging project and the unused projects named in `.firebaserc`.
 4. Repository visibility. It is public and contains genuine recordings.
-5. Warmups against the AI and Warmup Byes: implemented but without a design home. Keep them as built or remove them.
+5. Warmups against the AI, and the reviewer step for a Warmup Bye: implemented but without a design home. Keep them as built or remove them. The Bye itself is approved ([03](product/design/03-warmup-round-table.md#competitive-incentives)).

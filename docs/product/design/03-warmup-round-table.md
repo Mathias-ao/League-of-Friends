@@ -93,7 +93,7 @@ Do not turn roster adjustment into unrestricted opponent rerolling or create rew
 ## Unresolved or deferred
 
 - Verified native handicap qualification and purchase prices.
-- **No design home yet (owner to confirm):** the implementation has Warmups against the AI with Emperor-verified participation, and Bye awards reviewed by an authorized reviewer other than the recipient. Neither is described in this library. Until the owner approves them, the code is a description of current behaviour, not design authority.
+- **No design home yet (owner to confirm):** the implementation has Warmups against the AI with Emperor-verified participation, and it has an authorized reviewer other than the recipient approve each Bye. The Bye itself is approved above; the AI Warmup and the Bye review step are not described in this library. Until the owner approves them, the code is a description of current behaviour, not design authority.
 
 ## Sources
 

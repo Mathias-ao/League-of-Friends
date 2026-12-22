@@ -21,8 +21,8 @@ Records and personal bests are independent of Commendations, Distinctions, High 
 ## Season identity
 Season I: The Fiefdom of Bad Neighbors. “Good fences make good neighbors. Castles make better ones.” Future campaigns can have different historical themes and artwork.
 
-## Unresolved
-Gold, Power Rating, official winning streaks, career recognition and authorized revelation persist across official Seasons. Season Points and Season recognition keep their own scopes. Development and staging history is excluded from official career progression. Unspecified Season-transition details remain separate.
+## Season continuity
+Gold, Power Rating, official winning streaks, career recognition and authorized revelation persist across official Seasons. Season Points and Season recognition keep their own scopes. Development and staging history is excluded from official career progression. How one Season ends and the next begins is still an open owner decision ([Status](../../STATUS.md)). Until then a Season runs until the owner ends it, so every “per Season” limit in this library runs that long too.
 
 ## Sources
 See [source index](../SOURCE-INDEX.md): S01, S00, S08, S09.

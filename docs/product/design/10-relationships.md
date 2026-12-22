@@ -452,7 +452,7 @@ Council declarations never supply reciprocity credits. Strict Treachery keeps it
 | Neither acknowledges the other's superiority | Both stay Nemesis IV: an active, heated rivalry |
 | The loser acknowledges the winner's superiority | The rivalry cools: both directions return to Rivalry III |
 | The winner calls it an easy victory; the loser does not acknowledge | The winner's direction cools to III; the loser's stays IV |
-| Both acknowledge each other's worth | A friendly rivalry: Rivalry III both ways, and Bond rises to Fealty III both ways (§3) |
+| Both acknowledge each other's worth | A friendly rivalry: Rivalry III both ways, and Bond rises to Fealty III both ways (§3). A direction that holds Hostility III or above keeps its Bond until Q08 opens the crossing ([15 §3.3](15-council-chronicle-living-history-integration.md#33-new-cross-track-gate--owner-policy-not-a-threshold-change)) |
 | Either seals a Council grievance about the match | Hostility may develop under the normal grievance rules; the recorded match opens it |
 
 **Hostility IV: settling the grudge.**

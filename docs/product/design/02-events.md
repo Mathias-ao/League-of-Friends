@@ -78,8 +78,5 @@ Events organize participation and competition; Gold, Power Rating, Statistics, P
 
 An authoritative Battle belongs to one scoring Event or one standalone War Room challenge. The latter is equivalent only for historical allowance scope. Keep existing Event scoring, Gold settlement, Mercenary and Reckoning rules.
 
-## Open owner decisions
-- Whether Chronicle narration of completed challenges, Mercenary service and Reckoning eliminations ([#400](https://github.com/Mathias-ao/League-of-Friends/pull/400)) is part of V1.
-
 ## Sources
 S02, S03, S04, S05 in [source index](../SOURCE-INDEX.md); the Command Post composition of #393 ([decision record](../../command-post.md)); owner vision update of 19 December 2026 (veil and player-driven drama) in [00](00-core-identity.md).
