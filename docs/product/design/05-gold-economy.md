@@ -34,7 +34,7 @@ Show earned, settled and unresolved rewards according to their respective author
 The [editable balance](../../../functions/config/economy-balance.json) governs approved amounts. The [balance guide](../../design/economy-balance.md) explains versioning and validation. Ordinary Warmup participation pays by outcome. Ordinary 1v1 adds a relative victory bounty, and team and FFA Warmups add a fixed victory bounty. FFA elimination uses frozen individual skill tiers. Changes apply prospectively. Previously agreed terms govern historical settlement and corrections.
 
 ## Future spending
-Native Warmup handicap purchases remain deferred. Placeholder handicap prices: 110% = 150; 120% = 300. Neither approved active option. No Main Event paid handicaps; require genuine evidence of correct player and applied handicap.
+Native Warmup handicap purchases remain deferred. Approved handicap prices (owner, 22 December 2026): 110% = 150 Gold; 120% = 300 Gold, reviewed after two Main Events. The prices are approved; activation is not. No Main Event paid handicaps; require genuine evidence of correct player and applied handicap.
 
 ## Integrity
 No duplicate rewards, farming or conflicting entitlements. Preserve historical accounting; signed reconciliation, withdrawal, restoration and deterministic recalculation. Unverified rewards remain Pending.
