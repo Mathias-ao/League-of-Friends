@@ -228,7 +228,9 @@ The V1 measurement is geographical commitment posture, not a comprehensive psych
 
 ### 6.2 Formula
 
-`Game score = 100 × forward placements / (home placements + forward placements)`
+`Game score = min(100, 400 × forward placements / (home placements + forward placements))`
+
+A quarter of strategic placements forward is therefore fully Daring (owner, 22 December 2026). On a plain share, all 18 players in the genuine 1v1 recordings looked Cautious.
 
 Use the existing reviewed spatial classification.
 

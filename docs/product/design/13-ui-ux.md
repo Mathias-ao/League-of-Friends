@@ -12,7 +12,7 @@ Restrained historical/martial presentation: heraldic shields and banners, Event-
 Reuse artifact-style floating cards, scrolls and dialogues instead of permanent panels for every action. Clear acceptance/refusal/completion/pending/error feedback. Round Table is central to ordinary Warmup and FFA Reckoning; Special Warmups may need a different experience.
 
 ## Responsiveness
-Use one compact Event title with Main Event time, format icons and a scroll for the Campaign Briefing. Only the Emperor sees the crown that opens the floating Council. Keep management and closure tools inside it. The primary tabs are Call to Arms, Warmup (when configured), Main Battle, Scouts’ Report and Imperial Verdict, in one stable window with stationary title, close control and tabs ([Event journey](02-events.md#player-journey)). Prioritise legible names, heraldry, points and a single contextual participation action on desktop and phone.
+Use one compact Event title with Main Event time, format icons and a scroll for the Campaign Briefing. Only the Emperor sees the crown that opens the floating Council. Keep management and closure tools inside it. The primary tabs are Call to Arms, Warmup (when configured), Main Battle, Command Post and Imperial Verdict, in one stable window with stationary title, close control and tabs ([Event journey](02-events.md#player-journey)). Prioritise legible names, heraldry, points and a single contextual participation action on desktop and phone.
 
 Open Event/Battle/Player immediately with available summary; progressively load secondary data. Do not block a view on one pending statistic or progression system. Return from Battle to originating Event context where practical.
 
@@ -22,7 +22,7 @@ Coherent visuals with efficient setup and clear review. Visible defaults, releva
 ## Notifications
 Reuse masthead dispatches and thematic correspondence for ordinary actions, rare Chronicle invitations and earned recognition; no competing generic notification centre.
 
-**Significant-event announcements (owner decision, 21 December 2026):** a significant event, such as a War Room challenge being issued, appears as a floating announcement window that players meet first when they enter the relevant surface, and it carries an epic sound. One shared announcement framework serves every such event. The sound is built near launch, once the framework is in place; respect a mute setting and the browser's autoplay rules.
+**Significant-event announcements (owner decision, 21 December 2026):** a significant event, such as a War Room challenge being issued, appears as a floating announcement window that players meet first when they enter the relevant surface, and it carries an epic sound. One shared announcement framework serves every such event, and the Man of the Hour vote uses the same first-met window in the Command Post, without the epic sound ([15 §4.1](15-council-chronicle-living-history-integration.md#41-universal-honourable-conduct--recipient-chivalry)). The sound is built near launch, once the framework is in place; respect a mute setting and the browser's autoplay rules.
 
 ## Ceremonies
 Round Table: preliminary competition; FFA Reckoning: elimination testimony and official results; Imperial Verdict: standings, contextual rewards, campaign movement, Battle links, decorations and rare proclamations; War Room: authorized revelation and special opportunities; Chronicle: lasting historical memory. Avoid duplicating one feature's purpose in another.
@@ -45,7 +45,7 @@ Field of Battle uses the selected Game’s saved lobby settings, participant shi
 
 The same silhouette identifies each Battlefield Commendation in all three destinations. One to four engraved marks and a written distinction accompany the artwork. The underlying criteria are unchanged.
 
-Imperial Verdict can show a before and after comparison only with historical Season snapshots or an equivalent correction-aware projection. Current rank alone cannot determine either historical position. Glory and Infamy is reserved for authorized new Achievements, Awards and Distinctions. Significant Reputation proclamations and anonymous Tier III or higher directed Relationship teasers require an explicit audience and pre-Grand Opening decision. Until an authorized Event-scoped source exists, omit the gallery and all indirect indicators. Ordinary Relationship progress remains concealed. Personality and Reputation appear only as their profile summaries, never as Verdict progress. The Chronicle retains the personal history.
+Imperial Verdict can show a before and after comparison only with historical Season snapshots or an equivalent correction-aware projection. Current rank alone cannot determine either historical position. Glory and Infamy is reserved for authorized new Achievements, Awards and Distinctions. Significant Reputation proclamations require an explicit audience decision. Relationship stages are never hinted at there before the Grand Opening ([12 §3.2](12-war-room.md#32-access-and-veil)). Until an authorized Event-scoped source exists, omit the gallery and all indirect indicators. Ordinary Relationship progress remains concealed. Personality and Reputation appear only as their profile summaries, never as Verdict progress. The Chronicle retains the personal history.
 
 ## V1 Artistic Polish
 

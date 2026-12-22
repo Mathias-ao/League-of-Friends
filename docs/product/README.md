@@ -29,7 +29,7 @@ The six Living History feature specifications are owner-approved. The 6 December
 | [14 Commendations, Distinctions & Honours](design/14-achievements-awards-honours.md) | Final catalogue, witness rules and qualification |
 | [14a Progression of Mastery](design/14a-opening-mastery.md) | Eight opening rank tables, Boom and hidden School predicates; approved config version 1 and source gates |
 | [14b Attainment requirements](design/14b-attainment-requirements.md) | Requirements for the other 30 Distinction families, the 26 records and the 64 Commendations; recognition config version 1 |
-| [15 Council, Chronicle & Living History Integration](design/15-council-chronicle-living-history-integration.md) | Owner-endorsed 17 December Council/Chronicle cross-system direction and acceptance handover; new numerical values, unilateral Enmity gate, publication and source methods are gated candidates pending acceptance |
+| [15 Council, Chronicle & Living History Integration](design/15-council-chronicle-living-history-integration.md) | Owner-endorsed 17 December Council/Chronicle cross-system direction and acceptance handover; new numerical values, publication and source methods are gated candidates pending acceptance |
 
 ## Creative companions
 

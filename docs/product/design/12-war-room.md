@@ -3,7 +3,7 @@
 
 **Status:** Owner-approved product direction and decisions; bounded unresolved decisions, calibration and source qualification identified below  
 **Date:** 6 December 2026; owner-approved presentation revision 11 December 2026\
-**Edition:** 1.0 — current edition, 19 December 2026
+**Edition:** 1.2 — current edition, 22 December 2026 (§§3.2, 5, 6.1, 15: no announcement before the opening, league-visible stages, Formal Duel from Rivalry II)
 **Scope:** Permanent revelation, Relationship-qualified challenges, Trophy Races, Gold expenditure, legendary Relationship transitions and recognition, Battle arrangements, historical integrity, and iconostasis-inspired War Room presentation  
 
 This specification carries the final approved Living War Room V1 policy. Routine initial calibration and unqualified source methods remain subject to technical validation. The design grants no runtime or deployment authorization.
@@ -33,8 +33,9 @@ History determines opportunity. Gold makes commitment meaningful. Mutual consent
 | Gold | Persistent wealth, earned principally through Events, spent on War Room opportunities |
 | Statistics | Qualified canonical Game evidence |
 | Personality and earned identity | Independent strategic tendencies and earned traditions |
-| Reputation | Independent career renown |
-| Relationships | Independent directed Rivalry, Hostility and Bond |
+| Reputation | Independent career renown; The Upset and Against the Odds earn Gallantry ([09 §11.5](09-reputation.md#115-player-driven-drama)) |
+| Relationships | Independent directed Rivalry, Hostility and Bond; played contests add units and open stage IV ([10 §9.4](10-relationships.md#94-player-driven-drama), [10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)) |
+| Council | Honours and grievances about a played stage IV contest ([15 §5](15-council-chronicle-living-history-integration.md#5-council-interaction-permanence-and-public-proceedings)) |
 | Chronicle | Source-linked interpretation, private reflection and selective historical remembrance |
 | Commendations, Distinctions & Honours | Independent recognition predicates, trophy succession and explicitly authorized legendary recognition |
 | War Room | Authorized revelation, qualification, consent, paid challenge contracts, Battle arrangement and factual challenge records |
@@ -74,13 +75,15 @@ No reset of revelation, Gold, legitimate historical peaks or lifetime recognitio
 
 ### 3.2 Access and veil
 
-**Narrow Imperial Verdict exception approved by the owner.** Only a new directed escalation to Tier III or above during the Event may authorize a sealed proclamation for the qualifying Retainer. Before opening, the server must release only the authorized display name and generic announcement, using the same symbolic art and wording across qualifying cases. Collapse multiple cases for that Retainer into one. Suppress the counterpart, type, direction, exact tier, evidence and progression in text, ordering, identifiers, metadata, accessible names and navigation. No new Relationship reads, client-side qualification, pair links or other pre-opening signals. Correct or withdraw invalidated announcements. Without an authorized projection the exception stays inactive.
+**No announcement before the opening (owner decision, 22 December 2026).** The Imperial Verdict never hints that a hidden Relationship has deepened. This replaces the earlier generic Tier III announcement, which would have broken the promise that Q11 and its answer stay private.
 
-Outside this specific announcement, apply authorization before all reads, narrative selection, visual signals, notification construction and challenge eligibility projection. Pre-opening outputs must not differ merely because concealed progression differs. This includes tile position, connection colour, badges, opportunity counts, tooltip wording, invitation availability, cached/API fields and Chronicle decoration.
+Apply authorization before all reads, narrative selection, visual signals, notification construction and challenge eligibility projection. Pre-opening outputs must not differ merely because concealed progression differs. This includes tile position, connection colour, badges, opportunity counts, tooltip wording, invitation availability, cached/API fields and Chronicle decoration.
 
-After opening, Retainers can access their authorized revealed identity and pair history. Preserve separate private Chronicle leaves, raw notes, pending responses and source-specific consent. Internecine Strife remains secret/restricted; never disclose it through a public line, label or availability badge. An invitation may reveal only the terms necessary for informed voluntary participation under an approved projection, not the underlying private judgment.
+After opening, every authenticated Retainer sees the current Relationships of the whole league (below), and each pair its own full history. Preserve separate private Chronicle leaves, raw notes, pending responses and source-specific consent. Internecine Strife remains secret/restricted; never disclose it through a public line, label or availability badge. An invitation may reveal only the terms necessary for informed voluntary participation under an approved projection, not the underlying private judgment.
 
-All authenticated league Retainers may see approved Personality and Reputation profile summaries before and after the opening. After permanent authorized opening, full directional Relationships are visible only to the concerned pair. Chronicle books stay owner-private. Secret legendary Hostility, testimony, detailed evidence and hidden qualification remain restricted. Apply this across reads, caching, notices, invitations, narrative and visual connections.
+**League announcement (owner decision, 21 December 2026).** When a Nemesis Challenge or a settling Grudge Match is accepted, the league is told that the pair's contest has escalated. Accepting is both players' consent; the message names the pair and the contest only, never stages, scores or evidence ([10 §17.2](10-relationships.md#172-the-veil)).
+
+All authenticated league Retainers may see approved Personality and Reputation profile summaries before and after the opening. **After the permanent authorized opening, every pair's current Relationships are visible to every authenticated Retainer (owner decision, 22 December 2026):** the track, the stage name in each direction, and dormancy, including feelings only one side holds. Numbers, units, thresholds and closeness to a next stage are never shown to anyone. How the pair came to stand there, with its evidence and private answers, is shown in full only to the pair. Chronicle books stay owner-private. Secret legendary Hostility, testimony, detailed evidence and hidden qualification remain restricted. Apply this across reads, caching, notices, invitations, narrative and visual connections.
 
 ## 4. Frozen Relationship terminology and qualification authority
 
@@ -96,7 +99,7 @@ The owner froze the following catalogue. Stage 0 is Unestablished. Each unordere
 
 Blood Feud replaces Vendetta; it is a directional stage, not proof of mutual Feud. Fellowship now denotes Bond II, Fealty denotes Bond III, Shield Brother denotes Bond IV. Use stable identities rather than migrating numerical standing on account of renamed labels.
 
-Ordinary I–IV progression, grades, caps, chronological evaluation, weakening, reciprocity, dormancy and evidence qualification remain governed by [10 — Relationships](10-relationships.md). Existing initial strengthening boundaries and independent reciprocal Event requirements are not relaxed to unlock War Room opportunities. Ordinary accumulation cannot establish stage V in any track.
+Ordinary I–IV progression, grades, caps, chronological evaluation, weakening, reciprocity, dormancy and evidence qualification remain governed by [10 — Relationships](10-relationships.md). Strengthening boundaries are not relaxed to unlock War Room opportunities. A played contest may supply one stage III reciprocity credit, and stage IV opens through an escalation and Q12 ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)). Ordinary accumulation cannot establish stage V in any track.
 
 Use a trusted read-only projection of current independently verified directional standing, applicable reciprocal gates, valid incident references, historical peaks, dormancy, authorization and evidence/authority revision. Never use deprecated encounter scores, historical peaks alone, test fixtures or last-known pending standing for a new challenge. Reciprocity is not the same as equal directional numerical stages. A unilateral exceptional Hostility transition does not establish mutual Feud. Dormancy alone does not erase established standing.
 
@@ -107,8 +110,9 @@ The table gives the approved initial whole-Gold fees and supported challenge for
 | Challenge | Qualification summary | Native gameplay | Fee and payer |
 |---|---|---|---|
 | The Upset | Issuer Rivalry III+; established stronger counterpart | 1v1 | 50 issuer; opponent free |
-| Formal Duel | Issuer Rivalry III+ | 1v1 | 60 issuer; opponent free |
-| Grudge Match | Issuer directed Hostility III+ | 1v1 | 60 issuer; opponent free |
+| Formal Duel | Issuer Rivalry II+ | 1v1 | 60 issuer; opponent free |
+| Nemesis Challenge | Issuer Rivalry III holding the stage IV units ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)) | 1v1 | 100 issuer; opponent free |
+| Grudge Match | Issuer directed Hostility III+; to settle a grudge, mutual Enmity III holding the stage IV units | 1v1 | 60 issuer; opponent free |
 | Feud | Both current Hostility III+ and independent mutual Feud gate | Best-of-three 1v1 | 100 issuer; opponent free |
 | Trial of Supremacy | Reciprocal Nemesis IV or higher, independently qualified | Best-of-three 1v1 | 100 each |
 | Brothers in Arms | Qualifying companions at Fealty III+ | 2v2, 3v3 or 4v4 | 100 each qualifying companion; free supporting participants |
@@ -128,11 +132,15 @@ War Room contests award no Season Points or Gold bounties, including streak-brea
 
 ### 6.1 Rivalry — The Upset and Formal Duel
 
-A verified stage-III-or-higher direction with applicable reciprocity permits a Formal Duel against that specific counterpart. Identical current levels are not necessary. Agree map, eligible civilization choices and supported victory conditions; decide by authoritative ordinary warfare result.
+A verified Rivalry direction at stage II (Competing) or higher permits a Formal Duel against that specific counterpart (owner decision, 22 December 2026; previously III). It is one of the ways to stage III: once played it gives Rivalry 1 each way and may supply the one reciprocity credit a contest can give, while the other gates of [10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026) still apply. Identical current levels are not necessary. Agree map, eligible civilization choices and supported victory conditions; decide by authoritative ordinary warfare result.
 
 The Upset uses applicable Rivalry and established stronger opposition through the existing relative-strength classification. Freeze relevant qualification at activation. Previous defeats can inform historical framing, with no minimum required.
 
-Victory or defeat is recorded; no automatic Relationship units or dedicated new honour. Meaningful genuine conduct can independently qualify. An underdog can establish Rivalry without having previously won.
+Victory or defeat is recorded, with no dedicated new honour. Once played, The Upset gives issuer and acceptor Rivalry 1 each, and the issuer Gallantry 2, or 3 with victory; a Formal Duel gives Rivalry 1 each way ([10 §9.4](10-relationships.md#94-player-driven-drama), [09 §11.5](09-reputation.md#115-player-driven-drama)). Meaningful genuine conduct can independently qualify. An underdog can establish Rivalry without having previously won.
+
+**Nemesis Challenge (owner decision, 21 December 2026).** When a direction holds the stage IV Rivalry units, its author may pay 100 Gold to challenge the counterpart. The counterpart meets it in the significant-event window; accepting escalates both directions to Nemesis IV and consents to the league announcement (§3.2), and declining costs nothing and is never labelled. After the match both players answer Q12, which sets whether the rivalry stays heated, cools to III, splits, or becomes a friendly rivalry with Fealty III ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)).
+
+**Revenge offer (owner decision, 21 December 2026):** after a close loss to a rival, the War Room offers that player The Upset against the rival where its eligibility holds, announced through the significant-event window. It is an offer only, with the usual eligibility and Gold, and declining costs nothing. Its triggers are in [11 §8](11-chronicle.md).
 
 ### 6.2 Hostility — Grudge Match and Feud
 
@@ -140,13 +148,17 @@ A Grudge Match (named Grievance before 21 December 2026; renamed by the owner so
 
 A Grudge Match is single 1v1. Feud is best-of-three 1v1 with a durable head-to-head victory record and one challenge identity and fee settlement.
 
-Remember Feud in the Chronicle. A Feud gives no additional medal or automatic Hostility bonus. Independent ordinary gameplay effects still qualify under their own rules.
+Remember Feud in the Chronicle. A Feud gives no additional medal. Once played, a Grudge Match gives the issuer Hostility 1 and the acceptor Rivalry 0.5, and a Feud gives Hostility 1 each way ([10 §9.4](10-relationships.md#94-player-driven-drama)). Independent ordinary gameplay effects still qualify under their own rules.
+
+**Settling the grudge (owner decision, 21 December 2026).** When both hold Enmity III toward each other and the stage IV units, either may pay for a Grudge Match to settle it; the other accepts in the significant-event window, and the league is told (§3.2). After the match both answer Q12 "Is the grudge settled?": neither gives Blood Feud IV both ways, both cool to Bad Blood II, and one settled side cools alone while the other becomes Blood Feud IV ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)).
 
 ### 6.3 Bond — Brothers in Arms
 
 Brothers in Arms enables two, three or four established companions to fight together in 2v2, 3v3 or 4v4 warfare against consenting Retainers. Each qualifying companion pays 100 Gold. Opposition may participate without any qualifying Bond. Their independently eligible Statistics, competitive career, Relationship and other Living History effects remain available.
 
-Every pair among formally participating companions must qualify at Fealty III+ in at least one independently qualified direction with applicable reciprocity. Supporting allies and opponents are free. Only formally qualifying companions pay. All participants remain eligible for their independent gameplay effects.
+Every pair among formally participating companions must qualify at Fealty III+ in at least one independently qualified direction with applicable reciprocity. Once played, it gives Bond 0.5 between each pair of companions ([10 §9.4](10-relationships.md#94-player-driven-drama)).
+
+**The Shield Brother gate (owner decision, 21 December 2026).** When two companions both hold Fealty III toward each other and the stage IV units, their completed Brothers in Arms opens Q12 "Would you stand beside them again, whatever comes?". Both yes gives Shield Brother IV both ways and opens Against the Odds; one yes raises that direction only; neither leaves both at III ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)). Supporting allies and opponents are free. Only formally qualifying companions pay. All participants remain eligible for their independent gameplay effects.
 
 The purpose extends beyond the initiating fellowship. Two opponents with an established Feud may deliberately agree to fight alongside each other against a fellowship. Genuine beneficiary-specific assistance can independently qualify Bond and H3 reconciliation, weakening the helper's directed Hostility. Receiving help, team assignment, agreement, winning together and fee payment do not alone qualify reverse effects. The Feud ceases to be current if either required direction regresses below III; its history remains. Former enemies may eventually become Shield Brothers through genuinely earned development.
 
@@ -174,7 +186,7 @@ Qualified decisive superiority concludes the victor's direction to Competing II 
 
 A close Trial may independently strengthen ordinary Rivalry or counterbalance unfinished weakening within existing limits. No automatic ordinary units for acceptance, victory or multiple Games. Archrival is exclusively exceptional, requiring both current qualified directions and extraordinary evidence plus mutual reaffirmation, not another accumulated-unit threshold. A single ordinary or ambiguous Trial should leave Nemesis unchanged unless independent ordinary effects qualify.
 
-Offer one dedicated Judgment of Supremacy reflection per Retainer after each valid completed Trial. Deduplicate overlapping skill or contest reflection, preserve strict exceptional priority and apply the same three-per-respondent maximum to the standalone occasion.
+Offer one dedicated Judgment of Supremacy reflection per Retainer after each valid completed Trial. Deduplicate overlapping skill or contest reflection, preserve strict exceptional priority and treat it as a binding question, asked without a limit ([11 §10.1](11-chronicle.md)).
 
 ### 7.2 Internecine Strife
 
@@ -197,7 +209,7 @@ The owner explicitly permits native handicap scaling where needed. Recommend str
 - **Issue and sign-up.** The two companions issue the challenge in the War Room. It appears as an announcement in a floating window, the first thing players meet on entering the War Room, and stays until three opponents have signed up or the challenge lapses. Three human Retainers sign up to oppose it.
 - **Sound.** Announcements of significant events carry an epic sound. It is built near launch, once the announcement framework is in place ([13](13-ui-ux.md)).
 
-A genuine independently qualified victory establishes Blood Sworn in both directions for the two companions; defeat has no automatic Bond penalty. The qualified deed supplies the transition without mandatory Chronicle reflection. Recognize the extraordinary shared accomplishment in both Chronicles and through the legendary recognition family in §8. Supporting opponents remain eligible for ordinary independent effects.
+Once played, the challenge gives Bond 1 each way between the two companions and each Gallantry 2, or 3 with victory ([10 §9.4](10-relationships.md#94-player-driven-drama), [09 §11.5](09-reputation.md#115-player-driven-drama)). A genuine independently qualified victory establishes Blood Sworn in both directions for the two companions; defeat has no automatic Bond penalty. The qualified deed supplies the transition without mandatory Chronicle reflection. Recognize the extraordinary shared accomplishment in both Chronicles and through the legendary recognition family in §8. Supporting opponents remain eligible for ordinary independent effects.
 
 ### 7.4 Legendary persistence and regression
 
@@ -295,7 +307,7 @@ War Room warfare is genuine competitive gameplay, distinct from an Event Warmup 
 
 Use existing Power Rating authority, not a second rating. Uneven-team and applied handicap treatment for Against the Odds requires a validated applicable rating method before enabling affected competitive effects. Do not assume ordinary equal-team calculation is appropriate. Preserve Battle-based Gold winning-streak chronology and Game-based Unbroken epithet: a series is one Battle, not three separate streak increments; independently eligible decided Games apply to The Unbroken under its own policy.
 
-All real participants, including free supporters and opponents, are eligible for independent effects when their actual conduct and format qualify. No automatic Relationship points for an invitation, acceptance, cost, team assignment, result or challenge completion. Preserve existing source-specific requirements and ordinary progression caps. Bind standalone War Room occasions into the existing Event-scoped contribution/reciprocity and Chronicle allowance model without multiplying allowances by Games, replays or overlapping challenges. The precise binding is an implementation dependency; it must not create an alternate progression engine or silently manufacture Event credits.
+All real participants, including free supporters and opponents, are eligible for independent effects when their actual conduct and format qualify. An invitation, acceptance, fee, team assignment or result alone gives nothing. Once played, each chosen contest gives its fixed effect in [10 §9.4](10-relationships.md#94-player-driven-drama), at most one per occasion, pair, track and direction, inside the Event and Season caps; Trophy Races give none. Bind standalone War Room occasions into the existing Event-scoped contribution/reciprocity and Chronicle allowance model without multiplying allowances by Games, replays or overlapping challenges. The precise binding is an implementation dependency; it must not create an alternate progression engine or silently manufacture Event credits.
 
 ## 11. Correspondence, dates and Battle arrangement
 
@@ -353,7 +365,7 @@ The Record of Deeds is the factual personal record of authorized War Room activi
 
 The Chronicle remains the independently approved selective literary history. Connect opportunities to relevant authorized actual history. Prioritize exceptional transitions, remarkable underdog victories, great Feuds/Trials, genuine reconciliation, Blood Sworn accomplishments, trophy succession and legendary finals. Do not publish every administrative action or imply feelings/motives from labels. Keep Battle versus Game terminology accurate. Preserve historical date of deed and actual later qualification/recognition date.
 
-One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Use the same maximum of three invitations per respondent across the occasion, including dedicated Judgment of Supremacy and strict exceptional priority. A legendary final contest may have an optional concluding reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
+One standalone War Room challenge forms one equivalent Event allowance occasion without becoming a scoring Event. Chronicle questions follow the classes of [11 §10.1](11-chronicle.md) across the occasion: The Recognition (Q11), Judgment of Supremacy (Q09) and The Reckoning (Q12) are binding, and a legendary final contest offers both players The Last Word (Q10), a short reflection. A Game in a series cannot create another allowance. Preserve source binding, voluntary answers and private responses.
 
 FFA elimination testimony is exclusively the existing FFA ceremony. Use Formal Contests, Grudge Matches, Feuds, Shared Endeavours, Trials of Honour, The Last Contest, Battle to the Death and Record of Deeds for this chamber.
 
@@ -387,7 +399,7 @@ The viewer's disclosed relationship with a Retainer determines the surrounding a
 
 Show authorized established relationship seals from stage III onward at the lower-right corner of the portrait. Represent simultaneous qualifying seals without masking one another. Selecting a seal opens the profile directly on the Relationship slide.
 
-**Visibility boundary:** the league-wide network and register are the intended presentation, not blanket permission to publish full third-party directional history. Use only a specifically authorized public summary for third-party connections, visible stage, pair ordering and detail. Full directional history remains concerned-pair-only under §3.2 and [Relationships](10-relationships.md). Where a public projection is not yet approved/available, withhold protected fields and retain the honest Pending/unavailable state as appropriate. Do not use undisclosed relationships, scores, secret legendary status, private testimony or pending evidence to influence placement, line appearance, ranking, counts, affordances or narrative. The scope of any wider public summary requires separate explicit authorization; do not manufacture one from private data.
+**Visibility boundary:** the network and register show the league-wide view of §3.2: every pair's current track and stage in each direction, including one-sided ones. The full history behind it stays with the pair ([Relationships](10-relationships.md)). Where a standing is not verified, keep the honest Pending state. Never use scores, secret legendary status, private testimony or pending evidence to influence placement, line appearance, ranking, counts, affordances or narrative.
 
 ### 15.4 Full Retainer profile and Relationship slide
 
@@ -395,7 +407,7 @@ Each Retainer has three distinct interaction surfaces: (1) portrait and name ope
 
 The profile opens as a generously sized floating window, retaining the personal portrait interior, existing Personality sliders, Reputation, honours and other approved profile information. Its surrounding frame inherits the authorized viewer-relative relationship colour; do not recolour portrait artwork. It should feel like an elaborate personal portrait rather than an account settings window.
 
-After authorized opening, add a separate Relationship slide to the profile for every other Retainer, even without an established relationship. The top shows both portraits with applicable emblems between them: crossed swords for Rivalry, shield for Bond, skull for Hostility/enemy. Represent coexisting tracks and authorized directions faithfully. Below, show three rows of progression, one for each track, with the four public milestones, approved titles, artwork and descriptive meaning, attained and unattained states and honest current standing. Stage IV must appear to be the natural culmination. No fifth placeholder, silhouette, question mark, hidden threshold, teaser or numerical progress; a fifth stage appears only upon actual authorized discovery, with the narrower secrecy rules for Internecine Strife preserved. Below the progression rows, show relevant authorized shared history that actually contributed to the relationship, linked to its source or Chronicle where permitted; not a dump of all encounters. Apply §3.2 to third-party details as well as the viewer's pair.
+After authorized opening, add a separate Relationship slide to the profile for every other Retainer, even without an established relationship. The top shows both portraits with applicable emblems between them: crossed swords for Rivalry, shield for Bond, skull for Hostility/enemy. Represent coexisting tracks and authorized directions faithfully. Below, show three rows of progression, one for each track, with the four public milestones, approved titles, artwork and descriptive meaning, attained and unattained states and honest current standing. Stage IV must appear to be the natural culmination. No fifth placeholder, silhouette, question mark, hidden threshold, teaser or numerical progress; a fifth stage appears only upon actual authorized discovery, with the narrower secrecy rules for Internecine Strife preserved. Below the progression rows, show relevant authorized shared history that actually contributed to the relationship, linked to its source or Chronicle where permitted; not a dump of all encounters. For other pairs, show the current stages of §3.2 without the contributing history.
 
 ### 15.5 Challenge window
 
@@ -409,7 +421,7 @@ Place one individual gauntlet per pending incoming challenge invitation on the r
 
 The left-hand Challenge Board gives access to upcoming and past challenges, using existing authorized records and actions. The right-hand **Forged Relationships** section gives social recognition to developed relationships across the league. Feature up to five distinct Retainer pairs; show every disclosed established track for each pair. Order by the highest publicly established milestone, breaking ties by the most recent authorized meaningful development; never rank using hidden scores, secret status or unauthorized history. A smaller/empty selection is legitimate.
 
-Selecting a featured pair opens its authorized full progression presentation; **Explore all relationships** opens a floating register of established relationships with filters for Bond, Rivalry, Hostility, individual Retainer and the viewer's own relationships. Third-party detail is bounded by the specifically approved public projection, not the concerned pair's private history. Do not duplicate the social evaluator or create a new leaderboard, score or reward.
+Selecting a featured pair opens its authorized full progression presentation; **Explore all relationships** opens a floating register of established relationships with filters for Bond, Rivalry, Hostility, individual Retainer and the viewer's own relationships. Third parties see the current stages of §3.2, not the pair's private history. Do not duplicate the social evaluator or create a new leaderboard, score or reward.
 
 ### 15.8 Interaction, responsiveness and delivery
 
@@ -431,6 +443,7 @@ Maintain one common owner-facing AoF Balance & Customisation surface alongside t
 |---|---|
 | Personality / Reputation | Authorized permanent revelation, profile summaries and format-specific evidence |
 | Relationships | Frozen labels, stage-V exception paths, directional Trial conclusion, current qualification projection and correction-aware historical evaluation |
+| Council | Declarations about a played stage IV contest, sealed by its two players |
 | Chronicle | Four-act connections, dedicated Trial reflection, legendary remembrance, optional final reflections, source-linked question allocation/privacy |
 | Distinctions & Honours | Existing trophies and sanctioned bonus, three legendary recognition families, nameplate and lifetime entitlement rules |
 | Gold Economy / Treasury | Owner-set fees, multi-payer reservation/spend/release and audited correction, no wagers |
@@ -447,11 +460,12 @@ Reuse accepted components and shared authorities. No new broad replay simulator,
 ### 18.1 Product and player experience
 
 - WAR-A01: No War Room opening before Event II; Emperor authorization, readiness and permanent access; absentee and newcomer experiences work without fabricated maturity.
-- WAR-A02: Before opening the Players tab and earned identity/Distinctions remain usable; after opening it morphs into the red imperial hall with central Emperor, two Retainer portrait columns per wing, actual current trophy holders and a reserved quiet/rare central ceremonial area below them. Profile access, including Personality and Reputation summaries, remains intact; no Relationship placeholders appear before opening. Demonstrate §15's relationship colours, seals, optional all-authorized network with emphasis, full profile/Relationship slides, separate Gold-aware Challenge window and history, individual gauntlets, left Challenge Board and right Forged Relationships register. Verify third-party projection limits and no fifth-tier teaser across every surface.
+- WAR-A02: Before opening the Players tab and earned identity/Distinctions remain usable; after opening it morphs into the red imperial hall with central Emperor, two Retainer portrait columns per wing, actual current trophy holders and a reserved quiet/rare central ceremonial area below them. Profile access, including Personality and Reputation summaries, remains intact; no Relationship placeholders appear before opening. Demonstrate §15's relationship colours, seals, optional league-wide network with emphasis, full profile/Relationship slides, separate Gold-aware Challenge window and history, individual gauntlets, left Challenge Board and right Forged Relationships register. Verify that third parties see current stages in both directions but no numbers, evidence or private answers, and no fifth-tier teaser across every surface.
 - WAR-A03: Each challenge has the correct current directional or reciprocal qualification, payer and fee. No hidden eligibility leakage, no new generic War Room Points, wagers, ordinary Event Gold or Season Points.
 - WAR-A04: A weaker established rival can issue an Upset without winning previously; unilateral Grudge Match cannot be mislabeled mutual Feud. A legitimate reciprocal Feud has a factual personal record.
-- WAR-A05: Two to four qualified companions can fight together; other Retainers can develop genuine independent history, including H3 reconciliation. No automatic Bond merely for alliance, acceptance, victory or payment.
+- WAR-A05: Two to four qualified companions can fight together; other Retainers can develop genuine independent history, including H3 reconciliation. No Bond merely for alliance, acceptance, victory or payment; a played Brothers in Arms gives 0.5 between each pair of companions.
 - WAR-A06: Reciprocal Nemeses pay 100 each for Trial; decisive, close and inconclusive outcomes remain distinct; no legendary stage from scoreline alone. Both qualified reflections are independent and voluntary.
+- WAR-A11: A Nemesis Challenge, a settling Grudge Match and a Shield Brother gate each need the stage IV units, consent and Q12, and every answer pair gives the result in [10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026). Declining costs nothing.
 - WAR-A07: Genuine challenging 2v3 with verified agreed handicap where applicable can establish Blood Sworn and its recognition; ordinary equal-team Battles or weak/invalid opposition cannot substitute.
 - WAR-A08: Last Contest and Battle to the Death remain evidence- and consent-gated; The Unrivalled and personalized Slayer entitlement trace to actual contests. Losing persona name changes only under agreed qualified conditions; stable account/career survives.
 - WAR-A09: Races charge 200/100, use same agreed civilization for Fast Castle and free eligible selection for Wonder; existing trophy succession, independent ordinary eligibility and additional three Wonder points preserved. Neither Race changes rating, streak or Unbroken.
@@ -465,7 +479,7 @@ Demonstrate current verified versus pending qualification, unaccepted versus act
 
 ## 19. Final product policy versus outstanding decisions, calibration and implementation
 
-**Settled owner policy:** Living War Room permanently opened by authorization no earlier than Event II, expected Event III–IV; official Events remain primary; frozen fifteen stage labels and ordinary independent progression; Gold as principal scarcity; nine explicitly priced ordinary/culminating challenges and Race payer structure; no additional wagers; reciprocal Nemesis and both pay for Trial; meaningful directional Trial conclusion and close exceptional escalation to Archrival; 2–4 bonded companions and emergent reconciliation opportunities; 2v3 Against the Odds, handicap scaling permitted and legendary Blood Sworn escalation; legendary recognition direction; final legendary rival/enemy contests, The Unrivalled and personalized Slayer with defeated persona renamed while League Points retained; same civilization Fast Castle Race, free civilization Wonder Race; economic Race exclusion from rating/streak/Unbroken; independently eligible War Room warfare contributes to the listed systems; no general War Room leaderboard or restoration of legacy points; proposed-date arrangements; black-stone/red iconostasis-inspired hall and direct interactions as specified in §15: central Emperor, two portrait columns per wing, trophies and Deeds of Renown beneath, authorized relationship network, relationship-coloured profile frames and progression slides, separate Challenge windows and header gauntlets, left Challenge Board and right Forged Relationships, warm wood Players gallery and personal profile interior, Players tab morph.
+**Settled owner policy:** Living War Room permanently opened by authorization no earlier than Event II, expected Event III–IV; official Events remain primary; frozen fifteen stage labels and ordinary independent progression; Gold as principal scarcity; ten explicitly priced ordinary/culminating challenges and Race payer structure; no additional wagers; reciprocal Nemesis and both pay for Trial; meaningful directional Trial conclusion and close exceptional escalation to Archrival; 2–4 bonded companions and emergent reconciliation opportunities; 2v3 Against the Odds, handicap scaling permitted and legendary Blood Sworn escalation; legendary recognition direction; final legendary rival/enemy contests, The Unrivalled and personalized Slayer with defeated persona renamed while League Points retained; same civilization Fast Castle Race, free civilization Wonder Race; economic Race exclusion from rating/streak/Unbroken; independently eligible War Room warfare contributes to the listed systems; no general War Room leaderboard or restoration of legacy points; proposed-date arrangements; black-stone/red iconostasis-inspired hall and direct interactions as specified in §15: central Emperor, two portrait columns per wing, trophies and Deeds of Renown beneath, authorized relationship network, relationship-coloured profile frames and progression slides, separate Challenge windows and header gauntlets, left Challenge Board and right Forged Relationships, warm wood Players gallery and personal profile interior, Players tab morph.
 
 **Integrated decisions:** access, challenge formats, fees and reward exclusions, Trial and legendary transitions, final-contest entitlements and persona continuity are fixed in the relevant sections. Remaining implementation work includes stable historical chapter identity, genuine qualification for decisive/parity and uneven-team routes, and reviewed neutral correction.
 

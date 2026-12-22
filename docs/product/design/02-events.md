@@ -56,7 +56,7 @@ Players may play the roles they want through the Event’s own features. Within 
 - Council honours and grievances ([15](15-council-chronicle-living-history-integration.md));
 - answering Chronicle invitations ([11](11-chronicle.md)).
 
-Each is a voluntary, attributed act by a named Retainer. Relationships, the Chronicle and Reputation may give these deliberate choices more weight than ordinary play, under their own rules and budgets ([10](10-relationships.md), [11](11-chronicle.md), [09](09-reputation.md)). This Event specification sets no weights.
+Each is a voluntary, attributed act by a named Retainer. Relationships, the Chronicle and Reputation may give these deliberate choices more weight than ordinary play, under their own rules and budgets ([10](10-relationships.md), [11](11-chronicle.md), [09](09-reputation.md)). This Event specification sets no weights; the owner-approved drama model is in [10 §9.4](10-relationships.md#94-player-driven-drama) and [09 §11.5](09-reputation.md#115-player-driven-drama).
 
 The drama stays player-driven and genuine:
 - The league never invents a conflict, alliance or role on a player’s behalf, and never presents a declaration as a recording fact.
@@ -77,9 +77,6 @@ Recording upload is the normal post-Game action. Statistics, official results an
 Events organize participation and competition; Gold, Power Rating, Statistics, Personality, Reputation, Relationships and the Chronicle own their progression rules. Special Warmups may require a separate journey ([03](03-warmup-round-table.md#matchmaking)).
 
 An authoritative Battle belongs to one scoring Event or one standalone War Room challenge. The latter is equivalent only for historical allowance scope. Keep existing Event scoring, Gold settlement, Mercenary and Reckoning rules.
-
-## Open owner decisions
-- Whether Chronicle narration of completed challenges, Mercenary service and Reckoning eliminations ([#400](https://github.com/Mathias-ao/League-of-Friends/pull/400)) is part of V1.
 
 ## Sources
 S02, S03, S04, S05 in [source index](../SOURCE-INDEX.md); the Command Post composition of #393 ([decision record](../../command-post.md)); owner vision update of 19 December 2026 (veil and player-driven drama) in [00](00-core-identity.md).

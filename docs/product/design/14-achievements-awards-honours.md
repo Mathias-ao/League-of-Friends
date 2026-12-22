@@ -31,10 +31,13 @@ Recognition emerges from genuine gameplay, not attendance, popularity or a secon
 | Reputation | Accumulated career renown |
 | Relationships | Directed interpersonal history |
 | Chronicle | Historical narration, contextual merit evaluation and independent testimony |
+| Council | Attributed declarations that confirm what only a person can know, for the Distinction ranks that name them |
 | Honours | Authoritative recognition entitlements |
 | War Room | Deliberate competitive opportunities |
 
-Reuse common qualified evidence. Do not derive recognition automatically from Personality identities, Reputation scores, Relationship stages, Commendation selection or narrative prominence. Recognition does not automatically grant Gold, Season Points, Power Rating changes or social progression.
+Reuse common qualified evidence. Do not derive recognition automatically from Personality identities, Reputation scores, Relationship stages, Commendation selection or narrative prominence. **Council declarations and Distinctions.** A Council declaration can complete a Distinction rank, on top of the recorded deed and never instead of it. Two families use it: a grievance after a recorded betrayal lifts Turn on Ally to Practiced, and a Royal Sanctuary from the King’s owner lifts House an Allied King to Practiced ([14b](14b-attainment-requirements.md)). Honourable Conduct and Man of the Hour feed Reputation only. Four warfare medals take their endorsements from the Council, the other four from the Chronicle (§13.4). An ordinary Council honour is never an endorsement.
+
+Recognition does not automatically grant Gold, Season Points, Power Rating changes or social progression.
 
 ### 2.1 Binding recognition vocabulary — 9 December 2026
 
@@ -182,7 +185,7 @@ The sequential gates are mandatory:
 2. Reliable statistical deed detection.
 3. Chronicle player-specific exceptional merit assessment.
 4. Relevant independent witness qualification.
-5. Chronicle question issuance.
+5. Chronicle question or Council attestation (§13.4).
 6. Required positive endorsements.
 7. Authoritative High Distinction entitlement.
 
@@ -290,11 +293,20 @@ Approved initial endorsement combinations:
 
 Additional endorsements may satisfy these requirements; minimum cross-team combination remains mandatory. Guardian’s Star of Salvation additionally requires actual beneficiary among endorsing allies. Opposing endorsements must concern directly experienced qualifying warfare.
 
-Ordinary 1v1 and unallied FFA warfare medals stay Pending until independently justified witness policy is approved; do not manufacture allies or silently lower requirements. Two directly affected opponents is a historical FFA candidate, not an approved exception.
+**FFA and FFA Diplomacy (owner decision, 22 December 2026).** The endorsements scale with the number of players who started the Game:
+
+| Players | Required recognition |
+|---|---|
+| 3 to 5 | Two opponents who directly faced the deed |
+| 6 to 8 | Three opponents: at least two who directly faced the deed; the third may be any opponent who fought the nominee in that Game |
+
+None may have been in an effective alliance ([14b §2](14b-attainment-requirements.md)) with the nominee during that Game. Guardian’s Star of Salvation also requires the rescued player among the endorsers, in addition to these opponents. The player numbers are initial calibration.
+
+Ordinary 1v1 warfare medals stay Pending until an independently justified witness policy is approved; do not manufacture allies or silently lower requirements.
 
 ### 13.2 Question design
 
-Reuse existing Chronicle invitation service and applicable Q02, Q05 and Q06 families with medal-specific structured contexts. Objective-specific merit may require narrowly extended structured variants, not a separate questionnaire engine.
+Reuse the existing Chronicle invitation service and the Q05 and Q06 families with medal-specific structured contexts. The four medals of §13.4 are asked in the Council instead. Objective-specific merit may require narrowly extended structured variants, not a separate questionnaire engine.
 
 Identify the actual deed; use qualified non-leading factual descriptions; invite evaluation of experienced significance; offer exceptional, noteworthy, ordinary and insufficient-knowledge responses, defer and decline; preserve private independent authenticated submission, review and binding confirmation.
 
@@ -302,11 +314,25 @@ Only explicit exceptional response satisfies endorsement. Do not disclose medal 
 
 ### 13.3 Invitation limits
 
-Preserve respondent-by-complete-Event allowance across Warmups, Mercenary Battles, Main Event and Reckoning: normally zero or one invitation; two for independently compelling circumstances; three only for extraordinary circumstances; absolute maximum three. No cooldown.
+Medal questions are the witness class of [11 §10.1](11-chronicle.md) (owner decision, 21 December 2026): each witness is asked at most once per complete Event, across Warmups, Mercenary Battles, Main Event and Reckoning. If a player could witness two medals, the stronger candidate is asked first, and the other medal looks for its other witnesses. A medal waits for its other witnesses rather than polling again after an unfavourable answer.
 
 Retain strict exceptional-judgment priority, including Treachery/High Treason. Assess known Main Event merit candidates before exhausting invitations on discretionary reflections. Select witnesses consistently; do not replace unfavorable responses with additional polling until medal qualifies. Reuse an existing response only when its explicit meaning and binding actually satisfy the independent contract. No duplicate question for the same deed.
 
-If insufficient invitations remain, retain deed and unadjudicated candidate without relaxing endorsements. Late evidence, correction or decline cannot mint fresh slots.
+If too few witnesses remain, retain the deed and the unadjudicated candidate without relaxing endorsements. Late evidence, correction or decline cannot issue a second question to the same witness for the same deed.
+
+### 13.4 Council attestation
+
+**Owner decision, 22 December 2026.** A recording shows orders, not how a fight was lived, so four medals are confirmed openly in the Council. The recorded evidence floor (§11), the merit assessment (§12) and the ally and opponent mix (§13.1) stay the same. The recording detects the deed; the witnesses supply what it cannot show, such as whether the danger was real or the help made the difference.
+
+| Medal | Confirmed in | Why |
+|---|---|---|
+| Heart of the Realm | Council | Orders do not show how desperate the defence was |
+| Guardian’s Star of Salvation | Council, including the rescued ally | Orders do not show whether the help mattered |
+| The Hammer of the Empire | Council | Orders do not show whether the ground was truly contested |
+| Pillager’s Black Lance | Council | Orders do not show the harm done |
+| Royal Executioner’s Star, The Iron Tempest, Sovereign’s Summit, Holy Cross | Chronicle (Q05, Q06) | An objective, a testimony or measured commitment already carries the deed |
+
+The steps, the player’s own sentence and its approval are in [15 §4.6](15-council-chronicle-living-history-integration.md#46-telling-the-deed-council-attestation-for-four-warfare-medals). A deed attested in the Council is never asked again in the Chronicle, and attesting does not use up a witness’s one question per Event (§13.3). The medal itself still appears with the others, once the Chronicle opens.
 
 ## 14. Entitlement and overlap protection
 
@@ -318,7 +344,7 @@ Bind endorsements to same nominee, medal, Game, incident and applicable policy/s
 
 ## 15. Other High Distinctions
 
-These four lifetime honours retain independent evidence-based qualification. They do not inherit compulsory warfare endorsements or player-relative Chronicle merit assessment. All numerical requirements below are initial E2E calibration, owner-configurable through AoF Balance & Customisation. Preserve stable identities; former names are historical aliases, not extra awards.
+These four lifetime honours retain independent evidence-based qualification. They do not inherit compulsory warfare endorsements or player-relative Chronicle merit assessment. All numerical requirements below are initial E2E calibration, owner-configurable through AoF Balance & Customisation and retuned under [14b §1](14b-attainment-requirements.md#1-rules-for-every-honour). Preserve stable identities; former names are historical aliases, not extra awards.
 
 ### 15.1 The Last Standard — formerly FFA Victory
 
@@ -339,10 +365,10 @@ These four lifetime honours retain independent evidence-based qualification. The
 
 Require all of the following within one comparable Game by 30:00 in-game:
 
-- Verified starting Villager count plus qualified net Villager queue estimate of at least 85.
-- At least two additional distinct Town Centre sites relative to verified starting TCs.
+- Verified starting Villager count plus qualified net Villager queue estimate of at least 120.
+- At least three additional distinct Town Centre sites relative to verified starting TCs.
 - Nominal additional housing capacity of at least 50 population spaces, with civilization-specific opportunity adjustments; no House requirement for civilizations without that mechanic.
-- At least three qualified remote economic settlement clusters.
+- At least four qualified remote economic settlement clusters.
 
 Reuse the approved Personality economic development and Settler–Expansionist settlement foundations (08 §§8, 14), cancellation-aware and time-bounded plausible production estimates, unique placement sites and comparable economic opportunities. Repeated or impossible last-minute queue commitments cannot qualify; estimates are not completed production or surviving population. Nominal housing placement capacity is not proof of completed housing. Farms and Houses do not independently create eligible economic clusters; preserve the qualified economic placement and home-anchor semantics.
 
@@ -350,7 +376,7 @@ No military investment ceiling or victory requirement. Initially comparable stan
 
 One lifetime medal, no upgrade grades. Chronicle remembrance of original exceptional development; later personal bests remain independent.
 
-**Examples:** 90 qualified estimated Villagers, two additional TC sites, applicable housing and three remote sites within 30 minutes qualifies even while fighting; same scale reached at 60 minutes, cancelled or implausible queues, repeated placements and unexpanded economies do not.
+**Examples:** 124 qualified estimated Villagers, three additional TC sites, applicable housing and four remote sites within 30 minutes qualifies even while fighting; same scale reached at 60 minutes, cancelled or implausible queues, repeated placements and unexpanded economies do not.
 
 **V1 status:** Included following authentic source validation. Reuse shared Personality projections with a 30-minute composite, plausible queue and civilization-aware housing qualification; defer an unsupported route rather than claim completed construction or economic outcomes.
 
@@ -374,7 +400,7 @@ Exclusive to official multiplayer Main Events. Exclude 1v1 and Warmups. Eligible
 
 Require all of the following within one Game by 45:00 in-game:
 
-- Deposit-weighted gold infrastructure influence of at least 150% of an equal individual share: 150 / original eligible player count, expressed as a percentage.
+- Deposit-weighted gold infrastructure influence of at least 130% of an equal individual share: 130 / original eligible player count, expressed as a percentage.
 - At least two distinct remote gold-associated economic sites.
 - At least 25 qualified net Trade Cart production requests, cancellation-aware and within plausible production opportunity.
 - At least one distinct own Market placement site.
@@ -382,9 +408,9 @@ Require all of the following within one Game by 45:00 in-game:
 
 | Format | Required influence |
 |---|---:|
-| 2v2 | 37.5% |
-| 3v3 | 25% |
-| 4v4 | 18.75% |
+| 2v2 | 32.5% |
+| 3v3 | 21.7% |
+| 4v4 | 16.25% |
 
 Use a qualified deposit-weighted denominator including eligible unclaimed deposits; account for map geometry and comparable opportunities. Prevent duplicate infrastructure influence and exploitation through placements around allied starting deposits. Do not treat shared deposit influence as multiple full deposit credits. Remote sites must be distinct and gold-associated under the qualified shared economic placement clustering methodology.
 
@@ -490,7 +516,7 @@ Synthetic fixtures may establish deterministic evaluator behavior but do not est
 
 ### 22.3 Chronicle acceptance
 
-Demonstrate complete sequence: qualified Main Event recording → specific deed detection → individualized exceptional merit → valid witness selection → private Chronicle questions → sufficient independent endorsements → exactly one valid entitlement → historical commemoration and nameplate availability.
+Demonstrate complete sequence: qualified Main Event recording → specific deed detection → individualized exceptional merit → valid witness selection → private Chronicle questions, or Council attestation for the four medals of §13.4 → sufficient independent endorsements → exactly one valid entitlement → historical commemoration and nameplate availability.
 
 Test insufficient endorsements, ordinary responses, uncertainty, refusal, late recording processing, conflicting candidate priority, exhausted allowances, source correction, repeated/concurrent submission and invalidated entitlements. No unavailable evidence or incomplete endorsement path silently grants medal.
 

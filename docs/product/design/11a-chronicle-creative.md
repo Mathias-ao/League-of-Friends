@@ -3,7 +3,7 @@
 
 **Status:** Owner-approved creative direction; accepted by the Organiser; documentation for verification.  
 **Date:** 8 December 2026  
-**Functional authority:** [11 — The Living Chronicle](11-chronicle.md), unchanged.  
+**Functional authority:** [11 — The Living Chronicle](11-chronicle.md). §§1.3–1.4 updated by the owner's Chronicle development pass, 21 December 2026.  
 **Scope:** Literary identity, manuscript composition, artistic requirements, shared visual coordination, outstanding asset production and experiential acceptance.  
 **Delivery authority:** Separate Organiser assignment. This document does not commission artwork or authorize implementation, deployment or hosted changes.
 
@@ -48,15 +48,17 @@ Find occasional amusement in genuine repetition, reversal and circumstances, not
 
 Preserve N01–N18, existing editorial selection and all evidence predicates in 11 §§4–6. Normally one principal narrative family and one relevant contextual detail or callback; retain distinct essential facts. Testimony remains separately attributed. Historical significance and actual award entitlement are different: no ornament grants recognition or signals hidden progress.
 
-Vary sentence structures and emphasis (occasion-led, outcome-led, choice-led, history-led) rather than swapping synonyms. Choice-led and history-led variants require the corresponding facts. Avoid repeated openings, unchanged callbacks and generic closings using the approved deterministic variation rules; factual fallback is preferable to unsupported colour. Keep chronological scopes distinct. No runtime AI storytelling, personalized per-Battle illustration or bespoke Event maintenance.
+Vary sentence structures and emphasis (occasion-led, outcome-led, choice-led, history-led) rather than swapping synonyms. Choice-led and history-led variants require the corresponding facts. Avoid repeated openings, unchanged callbacks and generic closings using the variation rules of [11 §6](11-chronicle.md); factual fallback is preferable to unsupported colour. Keep chronological scopes distinct. No personalized per-Battle illustration or bespoke Event maintenance.
+
+**How the prose is written (owner decision, 21 December 2026, option B).** Ordinary entries stay deterministic templates built from the fact sheet, the verb ladder and memory ([11 §§4.2, 6](11-chronicle.md)). Noteworthy, development and turning-point entries are written by a language model **once**, from the fact sheet only, and stored. A deterministic checker rejects any sentence that names a fact not on the sheet, uses a verb the evidence does not allow (11 §4.2), carries hidden standing, or breaks the repetition guard; a rejected entry uses the template version. Text is never generated when a page loads, and nothing is shown that the checker has not passed. The fact sheet may carry a sentence the witnesses approved in the Council, marked as attributed testimony ([15 §4.6](15-council-chronicle-living-history-integration.md#46-telling-the-deed-council-attestation-for-four-warfare-medals)); the model treats it as data, never as an instruction. The model receives only the fact sheet: in-league names and facts the player may already see, never private notes, hidden stages, scores or other players' private answers. A correction that changes an entry's facts rewrites it the same way. This replaces the earlier rule of no runtime AI storytelling.
 
 ### 1.4 Truth and testimony
 
-Distinguish observed facts, bounded inference, official outcomes, historical comparisons and the author's attributed judgment. Do not invent motives, emotions, destruction, rescue, causation, mutuality, effective alliances, execution or results. Team victory belongs to the side, not a fabricated personal duel. A qualification or award date is not the date of the deed.
+Distinguish observed facts, bounded inference, official outcomes, historical comparisons and the author's attributed judgment through the choice of verb ([11 §4.2](11-chronicle.md) silent truth guard), never by stating the evidence's limits in the prose. Do not invent motives, emotions, destruction, rescue, causation, mutuality, effective alliances, execution or results. Team victory belongs to the side, not a fabricated personal duel. A qualification or award date is not the date of the deed.
 
 Present authorized personal testimony as visually distinct marginal writing or indented passage, with explicit author attribution, a feather or comparable manuscript treatment. Paraphrase structured responses faithfully; never manufacture a verbatim quotation. Different players can remember an incident differently. Keep the factual account separate from opinion.
 
-Preserve all approved question contracts, binding confirmations, invitation limits (including equivalent War Room occasions), strict exceptional priority, eligible witness combinations, independent recognition entitlement and publication rules. Do not disclose pending endorsement progress, other answers, raw private notes or unearned medals. Only independently qualified exceptional responses count where the warfare-medal contract requires them. This is a presentation requirement, not a new question or endorsement design.
+Preserve all approved question contracts, binding confirmations, question classes and their limits (including equivalent War Room occasions), strict exceptional priority, eligible witness combinations, independent recognition entitlement and publication rules. Do not disclose pending endorsement progress, other answers, raw private notes or unearned medals. Only independently qualified exceptional responses count where the warfare-medal contract requires them. This is a presentation requirement, not a new question or endorsement design.
 
 ---
 
@@ -251,6 +253,6 @@ At the coherent player-facing milestone, Organiser/Design Curator assess observe
 
 ## 8. Boundaries and maintenance
 
-The functional [Chronicle specification](11-chronicle.md) remains unchanged. This companion does not reopen any mechanics, catalogue, question qualification, source requirements, publication, progression, permissions or War Room eligibility. No runtime AI storytelling, complete artwork commission, software implementation, data alteration, runtime activation or deployment. Use the existing [Design Library navigation](../README.md) and shared feature authorities, not a parallel design system.
+The functional [Chronicle specification](11-chronicle.md) remains unchanged. This companion does not reopen any mechanics, catalogue, question qualification, source requirements, publication, progression, permissions or War Room eligibility. No generation when a page loads (§1.3), complete artwork commission, software implementation, data alteration, runtime activation or deployment. Use the existing [Design Library navigation](../README.md) and shared feature authorities, not a parallel design system.
 
 Maintain this as the creative authority for Chronicle; coordinate shared artwork decisions through the Design Curator and Organiser. Any future production assignment must explicitly bound the assets or experience being delivered and use the existing acceptance workflow.

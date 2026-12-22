@@ -3,7 +3,7 @@
 
 **Status:** Owner-approved product design  
 **Date:** 5 December 2026  
-**Edition:** 1.0 — current edition, 19 December 2026
+**Edition:** 1.1 — current edition, 21 December 2026 (drama weights: §§11.1, 11.5)
 **Scope:** Reputation, battlefield deeds, Event interactions, career progression, recognition and revelation  
 
 This specification supersedes the earlier Reputation preservation draft and conflicting Reputation product proposals. Existing accepted evidence, source authority, correction, privacy and runtime safeguards remain in force. The numerical progression parameters are approved initial V1 calibration, subject to genuine gameplay validation. Candidate source-method parameters and outstanding qualification requirements are explicitly distinguished from approved product policy.
@@ -35,6 +35,7 @@ Retainers should develop Reputation naturally through participation in AoF rathe
 | Reputation | Renown earned through qualifying deeds |
 | Relationships | Meaningful history between individual Retainers |
 | Chronicle | Historical preservation and interpretation |
+| Council | Attributed honours and grievances after a Battle |
 | Recognition and honours | Independent Commendations, Distinctions, High Distinctions and trophies |
 | Statistics | Measured and inferred gameplay evidence |
 | Power Rating | Competitive strength |
@@ -187,29 +188,25 @@ The approved product meaning does not by itself admit a new source method or aut
 
 **Primary evidence:** Authoritative challenge issuance and acceptance, frozen competitive strength classification, verified applicable handicap terms, genuine played Battle, meaningful individual participation and official competitive outcome when used for higher significance.
 
-**Ordinary qualification: +1**
+**Significant qualification: 2**
 
-Award for either:
+G1 has no ordinary grade: choosing the harder fight is itself significant (owner, 21 December 2026). Award for any of:
 
 - Voluntarily issuing or accepting a Round Table challenge against established superior opposition and genuinely competing.
 - Voluntarily agreeing to compete under a material sanctioned handicap disadvantage independently verified as applied during the actual Game.
+- A verified underdog victory in an otherwise assigned or ordinary competitive encounter, with meaningful individual participation.
 
 Either participant may qualify if their own circumstances satisfy the predicate.
 
 Refusal, cancellation, agreement without play and ordinary equal challenges do not qualify.
 
-**Significant qualification: +2 total**
+**Exceptional qualification: 3 total**
 
-Award when:
+Award when the voluntary challenging encounter, or the contest under an accepted disadvantage, ends in a verified victory for the qualifying Retainer. War Room contests follow §11.5.
 
-- The qualifying voluntary challenging encounter results in a verified victory for the qualifying Retainer; or
-- A Retainer achieves a verified underdog victory in an otherwise assigned or ordinary competitive encounter, with meaningful individual participation.
-
-A victory against superior opposition in a rigidly assigned Battle may therefore qualify even without voluntary Round Table selection.
+A victory against superior opposition in a rigidly assigned Battle may therefore qualify at 2 even without voluntary Round Table selection.
 
 Use existing relative-strength classifications. Do not introduce a Reputation-specific rating system. Unavailable or provisional ratings do not establish superior opposition. A verified material handicap may independently establish disadvantage where applicable.
-
-**Exceptional qualification:** G1 alone does not award +3 in initial V1. Exceptional battlefield conduct may independently qualify through G2, subject to overlap protection.
 
 **Applicable formats:** Primarily ordinary 1v1. Other formats qualify only where relevant disadvantage and individual contribution can be established without relying exclusively on a team result or nominal opponent count.
 
@@ -475,10 +472,10 @@ Reuse existing challenge, acceptance, pairing and actual Battle authority.
 |---|---|
 | Unplayed invitation | None |
 | Ordinary equal challenge | None automatically |
-| Voluntary superior-opponent challenge, genuinely played | +1 Gallantry |
-| Qualified victory in that challenging contest | +2 Gallantry total |
-| Voluntarily accepted and verified material disadvantage | +1 Gallantry |
-| Qualified victory under that disadvantage | +2 Gallantry total |
+| Voluntary superior-opponent challenge, genuinely played | +2 Gallantry |
+| Qualified victory in that challenging contest | +3 Gallantry total |
+| Voluntarily accepted and verified material disadvantage | +2 Gallantry |
+| Qualified victory under that disadvantage | +3 Gallantry total |
 | Refusal | None |
 | Cancellation without genuine play | None |
 | Purchasing a handicap | None |
@@ -533,17 +530,23 @@ Do not introduce moral assessments or additional Reputation questions.
 
 **Owner direction (19 December 2026):** players may play the roles they want through league features. Deliberate role-playing deeds can count toward Reputation more than before. A player acting as a villain or a loyal champion, for example, does so through challenges, Mercenary service, FFA eliminations, Council speech and War Room challenges. A role is the player's own choice: the league never asks for, records or tracks one, and never labels a player with it. It recognises a role only through the deeds and drama the player creates in league features (owner, 20 December 2026).
 
-This direction is approved but not yet calibrated. Until the owner approves revised values, the effects in §11.1–11.4 and the Council candidates in [15](15-council-chronicle-living-history-integration.md#4-council-numerical-calibration--revised-v1-test-baseline-new-not-activated) remain the V1 calibration.
+**Owner decisions (21 December 2026):** the drama model of [10 §9.4](10-relationships.md#94-player-driven-drama) applies to Reputation as below. Recorded deeds keep their grades (G1–G2, C1–C2, CH1–CH2, each 1 / 2 / 3) and the caps of §12.3. All numbers are candidate values in `functions/config/`.
 
-The design of the revised values must keep these rules:
-- the deed is genuinely played or is the Retainer's own attributed declaration in a league feature, such as Council speech;
-- another Retainer's accusation never awards Cruelty;
-- the three tracks stay independent;
-- repetition and collusion cannot farm standing.
+| Source | Gallantry | Cruelty | Chivalry |
+|---|---|---|---|
+| Round Table challenge against a stronger opponent, played (§11.1) | 2; 3 with victory | — | — |
+| Accepted handicap, played (§11.1) | 2; 3 with victory | — | — |
+| The Upset, played | Issuer 2; 3 with victory | — | — |
+| Against the Odds, played | Each Shield Brother 2; 3 with victory | — | — |
+| Mercenary service (§11.3) | — | — | 1 |
+| FFA elimination with accepted testimony (§11.4) | Raises a connected qualified deed one grade | Same | — |
+| Worthy Adversary from A | Raises B's recorded rising-to-opposition deed (G2) one grade | — | — |
+| Faithful Companion from A, or Q02 "particularly important" | — | — | Raises B's recorded protection (CH1) one grade |
+| Grievance from A | — | **Never** | — |
+| Honourable Conduct ([15 §4.1](15-council-chronicle-living-history-integration.md#41-universal-honourable-conduct--recipient-chivalry)) | — | — | 1, first per author per Season; at most 1 per recipient per Event; career cap 6 |
+| Man of the Hour ([15 §4.1](15-council-chronicle-living-history-integration.md#41-universal-honourable-conduct--recipient-chivalry)) | 1, first per author per Season; at most 1 per recipient per Event; career cap 6 | — | — |
 
-Declaration-based contributions stay distinguishable from recording-qualified deeds wherever they are stored or shown.
-
-Which deeds inform which track, their revised weights and their caps are open owner decisions.
+Honours can lift a player's renown for deeds the recording saw. An accusation never raises or lowers anyone's Reputation: a villain earns Cruelty only by what they did on the field. A voice raises a recorded deed at most one grade, and the deed stays within its family ceiling. Declaration-origin units are stored and shown apart from recording-qualified deeds, so a correction rebuilds each on its own. The three tracks stay independent. A Council voice counts at once, because its words are public; Q02’s effect on a visible Reputation summary waits for the Grand Opening, like every Chronicle answer ([11 §13](11-chronicle.md#13-the-veil-publication-and-security)).
 
 ---
 
@@ -709,7 +712,7 @@ Do not invent motives, emotions, successful rescues or military consequences.
 
 Reputation milestone recognition may become an appropriate historical entry.
 
-The Chronicle's detailed selection, narrative, interaction and presentation policies remain within its independently approved specification. The Chronicle does not award Reputation.
+The Chronicle's detailed selection, narrative, interaction and presentation policies remain within its independently approved specification. The Chronicle awards no Reputation of its own; its one effect is Q02 “particularly important”, which raises a recorded CH1 one grade (§11.5).
 
 ---
 
@@ -724,6 +727,10 @@ Relationships may reuse shared source deeds and contextual measurements.
 | Pressure against vulnerable opposition | Cruelty | Potential Hostility |
 | Protective intervention | Chivalry | Potential directed Bond |
 | Completed Mercenary service | Chivalry | Independently qualified directed Bond |
+| Worthy Adversary, Faithful Companion | Raises the recorded G2 or CH1 one grade | The author’s own Rivalry 1 or Bond 1 |
+| Grievance | None, never Cruelty | The author’s own Hostility 1 |
+| Royal Sanctuary | None | The author’s own Bond 1 |
+| Honourable Conduct, Man of the Hour | Chivalry 1, Gallantry 1, capped | None |
 
 These are independent interpretations.
 
@@ -757,6 +764,7 @@ Reuse and extend existing foundations rather than redesigning surrounding system
 | Gold | Read independent service and handicap authority |
 | Round Table | Read existing consent and participation authority |
 | Reckoning | Read accepted attribution and corrections |
+| Council | Read sealed honours and voices; never a grievance |
 | Historical social evaluator | Configure permanent Reputation accumulation and approved qualification rules |
 | Relationships | Consume shared evidence independently |
 | Chronicle | Consume eligible historical deeds and milestones |
@@ -776,7 +784,7 @@ The Organiser determines technical architecture after consolidating the complete
 
 ### 20.1 Approved policy versus outstanding source qualification
 
-The six families, three independent permanent tracks, 1/2/3 contribution grades, stage thresholds, caps, Event interaction rules and presentation/revelation direction are owner-approved V1 product policy.
+The six families, the two universal honours (§11.5), three independent permanent tracks, 1/2/3 contribution grades, stage thresholds, caps, Event interaction rules and presentation/revelation direction are owner-approved V1 product policy.
 
 The numbers in section 12 are approved initial calibration, not evidence of measured frequency or authorization to activate runtime scoring. The proposed source-method windows in section 10 are candidate calibration only.
 
@@ -791,6 +799,8 @@ The numbers in section 12 are approved initial calibration, not evidence of meas
 | CH1 — Protective intervention | Existing narrow defensive-assist method; broader reinforcement and FFA support require validation |
 | CH2 — Mercenary service | Reuse existing consent, eligibility and completion authority; verify actual source bindings |
 | CH2 — Tribute/repair/material delivery | Deferred where completion/benefit cannot be established |
+| Council honours and voices | Honourable Conduct and Man of the Hour need only a sealed declaration; Worthy Adversary and Faithful Companion need the recorded G2 or CH1 they raise |
+| War Room contests | The Upset and Against the Odds need the played contest, its frozen strength class or applied handicap |
 | Reckoning corroboration | Reuse qualified attribution; independently establish connection to the qualifying deed |
 
 This is a product/source-readiness distinction, not a certification of current hosted implementation or activation. Previously proposed pilot values or synthetic fixtures do not establish source admission or official grants.
@@ -811,6 +821,8 @@ Verify representative positive and negative cases for all available families. Co
 - Beneficiary-specific intervention can earn Chivalry without a confirmed successful rescue.
 - Completed authorized Mercenary service earns one Chivalry contribution; uncompleted service earns nothing.
 - Reckoning elimination alone earns no Reputation.
+- A grievance changes no Reputation; Honourable Conduct and Man of the Hour stop at 1 per recipient per Event and 6 per career each.
+- A voice moves a recorded deed at most one grade and creates none.
 - Overlapping detectors do not multiply same-track contributions.
 - Alternative recording perspectives and retries do not duplicate progression.
 - Multi-Game Battles share their Battle allowance.
@@ -876,7 +888,7 @@ Earlier conflicting Reputation thresholds, regression proposals, deed catalogues
 
 ## 21a. Council V2 trial (17 December 2026)
 
-Trial recognition Chivalry has its own four-unit lifetime limit within existing caps. Allegations confer no recipient Reputation. [Candidate matrix, authority and test cases](../../council-v2.md). No runtime approval.
+The trial matrix is history. §11.5 replaces its values, including its four-unit recognition limit (now 6 for each universal honour). [Trial record](../../council-v2.md).
 
 ## 22. Final approved concept
 
