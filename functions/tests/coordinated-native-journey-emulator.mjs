@@ -30,7 +30,7 @@ assert.match(process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'',/^[a-f0-9]{64}
 for(const key of ['AOF_NATIVE_PLAYER_UPLOAD','AOF_NATIVE_REPLAY_INTEGRATION','AOF_NATIVE_READY_PUBLICATION',
  'AOF_INT_V1_PRIVATE_READS','AOF_INT_V1_PRIVATE_HISTORY','AOF_SOCIAL_E2E_PRIVATE_PROGRESS','AOF_PERSONALITY_PRIVATE_E2E'])
  assert.ok(!process.env[key],key+' must start OFF');
-const {name:fixture,bytes,meta}=currentDuel(6);
+const {name:fixture,bytes,meta}=currentDuel(12);
 const metadata={meta};
 const users=['admin','p0','p1','outsider'],tokens={},verified={},auth=getAuth();
 const playerId=name=>'coordinated-native-'+name;
@@ -45,8 +45,8 @@ async function call(name,data,who='admin',expected){
 let transientReadRetries=0;
 // Live result/statistics triggers may change a revision during a private read.
 // Retry only that explicit read fence; never suppress source/policy/auth errors.
-// The unchanged genuine recording has one admitted Rivalry for original slot2.
-// Slot1 has only Pending candidates; exercise both actual owners without promotion.
+// At current index 12, slot 1 (p1) has admitted Rivalry and slot 2
+// (p0) has only Pending candidates. Exercise both real source owners.
 const handler=async(callable,data,who='p1')=>{
  const privateRead=[getMySocialProgression,getMyPersonalityHistory,getMyHostedSocialProgression].includes(callable);
  for(let attempt=0;;attempt++)try{return await callable.run({auth:{uid:verified[who].uid,token:verified[who]},data});}
@@ -61,7 +61,7 @@ try{
  for(const name of users){
   const uid=playerId(name),email=uid+'@local.test',password='local-native-journey-only-281';
   await auth.createUser({uid,email,password});await db.doc('authLinks/'+uid).create({playerId:uid});
-  const index=['p0','p1'].indexOf(name);
+  const index=['p1','p0'].indexOf(name);
   await db.doc('players/'+uid).create({role:name==='admin'?'ADMIN':'PLAYER',membershipStatus:'ACTIVE',
    steamName:index<0?name:metadata.meta.players[index].name,synthetic:true,goldBalance:0});
   const response=await fetch('http://'+process.env.FIREBASE_AUTH_EMULATOR_HOST+'/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=local-demo',
@@ -150,9 +150,9 @@ try{
   AOF_SOCIAL_E2E_PRIVATE_PROGRESS:'pilot-v1',AOF_PERSONALITY_PRIVATE_E2E:'source-proposed-v1'});
  const progression=await handler(getMySocialProgression,{});
  assert.equal(progression.coverage.currentSources,1);assert.equal(progression.coverage.ownBattles,1);
- assert.ok(progression.cards.some(card=>card.decision==='SOURCE_ADMITTED'&&card.track==='RIVALRY'),'Original slot2 must retain its genuinely admitted Rivalry');
+ assert.ok(progression.cards.some(card=>card.decision==='SOURCE_ADMITTED'&&card.track==='RIVALRY'),'Original slot1 must retain its genuinely admitted Rivalry');
  const pendingOwner=await handler(getMySocialProgression,{},'p0');
- assert.ok(pendingOwner.cards.length>0);assert.ok(pendingOwner.cards.every(card=>card.decision==='PENDING'),'Original slot1 has no qualified source method and must stay Pending');
+ assert.ok(pendingOwner.cards.length>0);assert.ok(pendingOwner.cards.every(card=>card.decision==='PENDING'),'Original slot2 has no qualified source method and must stay Pending');
  assert.ok(progression.scheduleOrders.length>0);
  assert.ok(progression.scheduleOrders.every(order=>order.status==='PENDING'&&order.reasons.includes('WARMUP_TOTAL_ORDER_NOT_ESTABLISHED')),
   'A warmup must not invent an approved MAIN historical order');
@@ -198,7 +198,7 @@ try{
   trackedDiffSha256:digest(execFileSync('git',['diff','HEAD','--binary'])),journeyTestSha256:digest(await readFile('functions/tests/coordinated-native-journey-emulator.mjs')),project,
   genuineRecordings:1,sourceSha256:digest(bytes),actualAuthUsers:4,adminAndAttendanceCallableHttp:true,nativeHandlerWithVerifiedAuthToken:true,
   nativeCallableHttp:false,managedSeasonEventWarmupAndMainBattle:true,sourceWindowUnmodified:true,mainAttendanceIndependent:true,warmupCompletionKeepsEventOpen:true,
-  sourceDefaultOff:true,outsiderDenied:true,retainedOriginalVerified:true,recordingVerifiedOfficialOutcome:true,eligibleStatisticsSameSource:true,realWorkerSourceAdmitted:true,originalSlot2RivalryAdmitted:true,originalSlot1PendingPreserved:true,
+  sourceDefaultOff:true,outsiderDenied:true,retainedOriginalVerified:true,recordingVerifiedOfficialOutcome:true,eligibleStatisticsSameSource:true,realWorkerSourceAdmitted:true,originalSlot1RivalryAdmitted:true,originalSlot2PendingPreserved:true,
   duplicateProcessingSettlesNothing:true,settlementEntries:Object.fromEntries(Object.entries(settled.rows).map(([name,docs])=>[name,docs.length])),privateRetryStable:true,reusedCompletedRecordingReceipt:true,transientReadRetries,warmupHistoricalOrderPending:true,withdrawalClearsEvidence:true,personalityOneGameLocked:true,hostedProgressionDenied:true,
   policyWrites:false,hostedWrites:false,officialProgressionReceipts:0};
  await mkdir('.replay-lab/coordinated-native',{recursive:true});await writeFile('.replay-lab/coordinated-native/report.json',JSON.stringify(report,null,2)+'\n');

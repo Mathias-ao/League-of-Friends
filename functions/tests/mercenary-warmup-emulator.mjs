@@ -1,3 +1,4 @@
+import {hash as subjectHash} from '../lib/services/evidenceReconciliation.js';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
@@ -121,11 +122,18 @@ await source.update({state:'READY'});
 await reconcileSeasonPointsOnPlacementSource.run({id:'mercenary-restored',params:{matchId:match.id},data:{before:withdrawn,after:await source.get()}});
 assert.deepEqual(await Promise.all([wallet(helper),wallet(assisted)]),[40,30]);
 
+// These two controlled historical fixtures predate the revision store.
+async function seedPredecessor(ref,patch){
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST,/^127\.0\.0\.1:/);
+  const binding=db.collection('declarationEvidence').doc(subjectHash(ref.path));
+  assert.ok((await binding.get()).exists);
+  await db.batch().delete(binding).update(ref,patch).commit();
+}
 const toCancel=await offer(rival,other,'cancel');
 const legacyRef=event.collection('warmupChallenges').doc(toCancel.challengeId);
 const frozenLegacy=operationalWarmupTerms({eventId,matchId:eventId+'-W-'+toCancel.challengeId,pairingId:toCancel.challengeId,
   emperorId:emperor,event:(await event.get()).data(),ids:[rival,other],players:[]});
-await legacyRef.update({status:'AWAITING_AUTHORIZATION',acceptedAtByPlayer:{[rival]:Timestamp.now(),[other]:Timestamp.now()},
+await seedPredecessor(legacyRef,{status:'AWAITING_AUTHORIZATION',acceptedAtByPlayer:{[rival]:Timestamp.now(),[other]:Timestamp.now()},
   acceptedPlayerIds:[rival,other],economyTerms:frozenLegacy});
 assert.ok((await detail(other)).warmup.challenges.some(row=>row.challengeId===toCancel.challengeId&&row.status==='PENDING'&&
   !row.acceptedPlayerIds.includes(other)));
@@ -144,7 +152,7 @@ const legacyAccepted=event.collection('warmupChallenges').doc(agreed.challengeId
 const currentMatch=(await match.get()).data().mercenary;
 const {agreedAt,...formalBinding}=currentMatch;
 await match.update({mercenary:{...formalBinding,authorisedAt:agreedAt,authorisedBy:emperor}});
-await legacyAccepted.update({agreedAt:null,authorisedAt:agreedAt,authorisedBy:emperor});
+await seedPredecessor(legacyAccepted,{agreedAt:null,authorisedAt:agreedAt,authorisedBy:emperor});
 await reconcileOperationalEventGold(eventId);
 assert.deepEqual(await Promise.all([wallet(helper),wallet(assisted)]),[40,30]);
 console.log('Mercenary mutual consent, cap, signed Gold, points and Treasury passed.');

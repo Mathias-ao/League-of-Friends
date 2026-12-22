@@ -79,6 +79,17 @@ def produce(tree, source, target, reference):
             # The old projector already sees the proposed header qualification.
             check_188329(stats["coverage"], "available", "decoded_commands_only")
             stats["coverage"]["capabilities"]["queueRequests"]["scope"] = "de_queue_only"
+        # Compute the expected wire order from the old projector's complete
+        # records. No IDs, rows or values from proposed statistics are copied.
+        # Keep comparing the entire gzip byte-for-byte, including array order.
+        def chronological_key(deed):
+            start = deed["startedAt"]
+            ordinal = start["operationOrdinal"]
+            return (start["atMs"], -1 if ordinal is None else ordinal,
+                    deed["pairPlayerIds"], deed["sourceEventIds"],
+                    json.dumps(deed["facets"], sort_keys=True, separators=(",", ":"), allow_nan=False))
+
+        stats["pairSocialEvidence"]["deeds"].sort(key=chronological_key)
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")
         if (target / "reference.gz").read_bytes() != (reference / "statistics.direct.json.gz").read_bytes():
@@ -112,7 +123,7 @@ def compare(base, source):
                     raise ValueError("Recorded Events bytes changed after header")
                 if not block:
                     break
-        print("PASS: verified provenance, identical event content and matching statistics gzip after checked coverage deltas on common input")
+        print("PASS: verified provenance, identical event content and matching statistics gzip after checked coverage and chronological order deltas on common input")
 
 
 if __name__ == "__main__":

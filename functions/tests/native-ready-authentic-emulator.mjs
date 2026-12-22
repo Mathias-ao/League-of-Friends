@@ -1,5 +1,5 @@
 /**
- * Opt-in authentic AoE2 DE 185872 1v1, 2v2, 4v4 and FFA evidence acceptance.
+ * Opt-in authentic AoE2 DE 188329 1v1, 3v3, 4v4 and FFA evidence acceptance.
  * Local Firebase Firestore/Storage and an authenticated loopback native worker
  * ONLY. Original recordings, private fixture names and tokens never enter Git.
  * No automatic READY activation, production writes or cloud deployment.
@@ -37,14 +37,15 @@ assert.match(process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'',/^[a-f0-9]{64}
 const fixturePath=process.env.AOF_NATIVE_READY_REAL_FIXTURE;
 assert.ok(fixturePath&&isAbsolute(fixturePath),'Provide an absolute private fixture manifest path');
 const fixture=JSON.parse(await readFile(fixturePath,'utf8'));
-assert.equal(fixture.gameBuild,185872);
+assert.equal(fixture.gameBuild,188329);
 const caseSpec={
   '1v1':{format:'ONE_V_ONE',count:2,teamSize:1},
+  '3v3':{format:'THREE_V_THREE',count:6,teamSize:3},
   '2v2':{format:'TWO_V_TWO',count:4,teamSize:2},
   '4v4':{format:'FOUR_V_FOUR',count:8,teamSize:4},
   FFA:{format:'FFA',count:null,teamSize:1},
 }[fixture.format];
-assert.ok(caseSpec,'Only approved 1v1/2v2/4v4/FFA fixtures are supported');
+assert.ok(caseSpec,'Only approved 1v1/2v2/3v3/4v4/FFA fixtures are supported');
 const actualCount=fixture.players?.length;
 if(caseSpec.count!==null)assert.equal(actualCount,caseSpec.count,'Fixture roster differs from declared match format');
 else assert.ok(actualCount>=3&&actualCount<=8,'FFA requires 3–8 independent human players');
@@ -61,7 +62,7 @@ const original=await readFile(fixture.path);
 assert.ok(original.length>0&&original.length<=32*1024*1024,'Native input has a bounded original size');
 
 const sourceHash=digest(original);
-const matchId='real185872-'+sourceHash.slice(0,20);
+const matchId='real188329-'+sourceHash.slice(0,20);
 const gameId='g1',actor={role:'ADMIN',playerId:matchId+'-admin',authUid:matchId+'-admin-uid'};
 const viewer={playerId:matchId+'-player-1',authUid:matchId+'-viewer-uid'};
 const matchRef=db.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
@@ -109,6 +110,8 @@ assert.equal((await gameRef.collection('replaySources').get()).empty,true,
   'Validation cannot activate a source');
 const candidateRef=gameRef.collection('nativeReplayValidations').doc(validated.candidateId);
 const candidate=(await candidateRef.get()).data();
+assert.equal(candidate.matchFacts.headerFieldCandidates['de.build'],fixture.gameBuild);
+assert.equal(candidate.matchFacts.game.recordingVersion.save_version,68.9);
 assert.equal(candidate?.sourceHash,sourceHash);
 assert.equal(candidate?.processorRevision,process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
 for(const artifact of [candidate.originalRecording,candidate.recordedEvents,candidate.statistics]){
@@ -301,7 +304,7 @@ for(const artifact of [candidate.originalRecording,candidate.recordedEvents,cand
   assert.equal(digest(stored),artifact.sha256);
 }
 
-const report={test:'authentic-185872-reviewed-ready-local-v2',environment:project,fixtureFormat:fixture.format,recordedHumanSlots:actualCount,
+const report={test:'authentic-188329-reviewed-ready-local-v2',environment:project,fixtureFormat:fixture.format,recordedHumanSlots:actualCount,
   fixtureBuildDeclared:fixture.gameBuild,sourceSha256:sourceHash,sourceBytes:original.length,
   originalRetained:true,eventsSha256:candidate.recordedEvents.sha256,
   statisticsSha256:candidate.statistics.sha256,reviewedOutcomeSource:'synthetic_fixture_through_real_two_person_result_callables',
@@ -312,7 +315,7 @@ const report={test:'authentic-185872-reviewed-ready-local-v2',environment:projec
     reviewedPublication:publicationMs,readBattleDetail:detailMs,readBattleRecord:recordMs,
     sourceRollback:rollbackMs},
   notMeasured:'Live callable/network overhead, real browser, actual cloud worker cold starts, autonomous upload-to-READY, total cloud received-to-READY SLA, independently certified FFA placement'};
-const root=resolve('.replay-lab/authentic-185872-ready');
+const root=resolve('.replay-lab/authentic-188329-ready');
 await mkdir(root,{recursive:true});
 await writeFile(resolve(root,'report.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({status:'PASS',...report}));
