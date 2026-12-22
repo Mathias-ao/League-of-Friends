@@ -82,12 +82,22 @@ def produce(tree, source, target, reference):
         # Compute the expected wire order from the old projector's complete
         # records. No IDs, rows or values from proposed statistics are copied.
         # Keep comparing the entire gzip byte-for-byte, including array order.
+        pair = stats["pairSocialEvidence"]
+        by_id = {i["incidentId"]: i for i in pair["incidents"]}
+
         def chronological_key(deed):
+            members = []
+            for ref in deed["incidentIds"]:
+                incident = by_id[ref]
+                facts = {k: incident[k] for k in ("family", "pairPlayerIds", "sourceModelVersion",
+                                                   "sourceEventIds", "facets", "context")}
+                members.append(json.dumps(facts, sort_keys=True, separators=(",", ":"), allow_nan=False))
             start = deed["startedAt"]
             ordinal = start["operationOrdinal"]
             return (start["atMs"], -1 if ordinal is None else ordinal,
                     deed["pairPlayerIds"], deed["sourceEventIds"],
-                    json.dumps(deed["facets"], sort_keys=True, separators=(",", ":"), allow_nan=False))
+                    json.dumps(deed["facets"], sort_keys=True, separators=(",", ":"), allow_nan=False),
+                    sorted(members))
 
         stats["pairSocialEvidence"]["deeds"].sort(key=chronological_key)
         native.write_statistics(target / "reference.json", stats)
