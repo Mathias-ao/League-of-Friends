@@ -85,7 +85,7 @@ The chamber should remain majestic and uncluttered at rest.
 
 Show the authorized league-wide network, not only the selected Retainer or the viewer's own pairs, when All is selected, subject to the public-summary boundary in War Room §15.3. Individual tracks can be toggled. Hover, focus or select a Retainer to emphasize their threads and fade the others. Simple curves pass behind portrait plates. Use distinct colour and line treatments, directional markers, milestone flourishes and accessible textual alternatives.
 
-Show only authorized shared history: full directional details to the concerned pair; specifically authorized summary only for third parties. Preserve all restrictions on private testimony, third-party Relationships and secret legendary Hostility.
+Show only authorized shared history: full history to the concerned pair; current stages in both directions to everyone else ([12 §3.2](12-war-room.md#32-access-and-veil)). Preserve all restrictions on private testimony, evidence and secret legendary Hostility.
 
 The portrait and name open the complete floating profile, established seals at the lower-right portrait corner open its Relationship slide, and the Challenge button beneath the portrait opens the separate Challenge window. Seals appear from level three and open directly to the Relationship slide. Other Retainers’ Relationship slides are available from the profile even before establishment. The viewer’s own portrait opens the full profile without a challenge action.
 
@@ -233,7 +233,7 @@ Avoid ranking-based arrangements, fictional empty Retainer frames and unnecessar
 
 The chamber remains uncluttered at rest.
 
-The iconostasis is the interface. All shows the authorized league-wide network, including third-party connections only within the specifically approved public summary. Full directional history remains concerned-pair-only; unavailable wider projections must not be fabricated. Toggle Bonds, Rivalries and Hostility independently where sources permit. Hover, focus or select a Retainer to emphasize their threads. Show simultaneous connections through different colours, line styles and milestone flourishes. Keep curves simple and pass them behind portrait windows.
+The iconostasis is the interface. All shows the authorized league-wide network, including every other pair's current stages in both directions, one-sided ones too. Full directional history remains concerned-pair-only. Toggle Bonds, Rivalries and Hostility independently where sources permit. Hover, focus or select a Retainer to emphasize their threads. Show simultaneous connections through different colours, line styles and milestone flourishes. Keep curves simple and pass them behind portrait windows.
 
 Each Retainer has a portrait and name that open the full profile, seals for authorized relationships from level three at the lower-right portrait corner, and a separate Challenge button beneath the portrait. Apply red for Rivalry, black for Hostility, blue for Bond and sandstone for neutral/unestablished to portrait niche and surrounding profile architecture without recolouring the portrait artwork. Preserve simultaneous tracks; exact mixed-colour precedence remains delegated. Keep the viewer’s own profile available and omit their Challenge button. Open one generously sized floating portrait or challenge at a time. Closing returns the viewer to their position, selection and thread settings.
 
