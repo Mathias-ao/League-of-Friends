@@ -135,7 +135,7 @@ Records stay as the registry defines them, with three changes: a minimum Game le
 | Competition | Longest Official Season Win Streak | Consecutive Battle wins | Counted by Battle, not Game |
 | Competition | Fastest Official Win | Duration of a won Game | One Game, not a series. Excludes FFA. Requires M by the winner against the loser |
 
-**Featured records:** the registry’s 15 provisional candidates (3 per tab) become the featured set: Feudal, Castle and Imperial; Farms, Villagers at 20 and Resources in One Game; Raids, Assists and Engagements; Forward, Gold and Relics; APM, Raid Response and Economy Actions in Skirmishes.
+**Featured records:** the registry’s 15 provisional candidates (3 per tab) become the featured set: Feudal, Castle and Imperial; Farms, Villagers at 20 and Resources in One Game; Raids, Assists and Engagements; Forward, Gold and Relics; APM, Raid Response and Economy Actions in Skirmishes. The last two are featured readings from the registry’s extra cabinet support, not part of the 26 records.
 
 ## 4. Commendations (64)
 

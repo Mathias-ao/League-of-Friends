@@ -297,7 +297,7 @@ Ordinary 1v1 and unallied FFA warfare medals stay Pending until independently ju
 
 ### 13.2 Question design
 
-Reuse existing Chronicle invitation service and applicable Q02, Q05 and Q06 families with medal-specific structured contexts. Objective-specific merit may require narrowly extended structured variants, not a separate questionnaire engine.
+Reuse the existing Chronicle invitation service and the Q05 and Q06 families with medal-specific structured contexts. The four medals of §13.4 are asked in the Council instead. Objective-specific merit may require narrowly extended structured variants, not a separate questionnaire engine.
 
 Identify the actual deed; use qualified non-leading factual descriptions; invite evaluation of experienced significance; offer exceptional, noteworthy, ordinary and insufficient-knowledge responses, defer and decline; preserve private independent authenticated submission, review and binding confirmation.
 
