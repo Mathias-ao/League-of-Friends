@@ -75,6 +75,22 @@ class SocialContextTests(unittest.TestCase):
         self.assertEqual(result["deedContexts"][0]["sourceDeedId"], "deed-1")
         self.assertEqual(result["deedContexts"][0]["facetKinds"], ["ECONOMY_PRESSURE"])
 
+    def test_minimum_skirmish_window_ends_with_the_recording(self):
+        def project(first, last, field="skirmishes", key="skirmishId"):
+            s = stats()
+            s["participants"][0]["military"] = {"engagements": {"engagementEvidence": {field: [{
+                key: "e-1", "startedAtMs": first, "endedAtMs": last,
+                "participantPlayerIds": [1, 2], "sourceEventIds": ["attack"]}]}}}
+            row, = project_social_v1_context(statistics=s)["engagementContexts"]
+            return row["firstAtMs"], row["lastAtMs"]
+        self.assertEqual(project(95_625, 100_625), (95_625, 100_000))
+        self.assertEqual(project(90_000, 95_000), (90_000, 95_000))
+        # Only the exact padding is bounded. Observed or foreign overruns still fail.
+        for args in ((95_625, 100_626), (90_000, 100_001), (100_001, 105_001),
+                     (95_625, 100_625, "battles", "battleId")):
+            with self.subTest(args=args), self.assertRaisesRegex(ValueError, "engagement_outside_recording_scope"):
+                project(*args)
+
     def test_per_opponent_geometry_without_rewriting_legacy_enemy_progress(self):
         placed = build("tower", 79, 85, 10)
         s = stats(people=[player(1, 10, 10, [placed]), player(2, 90, 10), player(3, 90, 90)])

@@ -10,6 +10,8 @@ from hashlib import sha256
 import json
 import math
 
+from skirmish_detector import SKIRMISH_MIN_WINDOW_MS
+
 VERSION = "AOF_SOCIAL_V1_CONTEXT_V2"
 SHARED_CONTRACT = "AOF_SOCIAL_V1_SHARED_1"
 PAIR_VERSION = "AOF_PAIR_SOCIAL_EVIDENCE_V1"
@@ -326,6 +328,12 @@ def _engagement_contexts(players, observed_until):
                 refs = sorted(set(item.get("sourceEventIds") or []))
                 first = item.get("startedAtMs")
                 last = item.get("endedAtMs")
+                if (family == "SKIRMISH" and _integer(first) and first <= observed_until
+                        and last == first + SKIRMISH_MIN_WINDOW_MS):
+                    # The detector pads a short skirmish to its minimum window.
+                    # Padding past the recording is not evidence: end it there.
+                    # Any other overrun still contradicts the source and fails.
+                    last = min(last, observed_until)
                 if not _integer(first) or not _integer(last) or first > last or last > observed_until:
                     raise ValueError("engagement_outside_recording_scope")
                 value = {"kind": family, "sourceDetectorId": item[key],

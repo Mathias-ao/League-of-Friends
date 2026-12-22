@@ -77,7 +77,9 @@ async function runCase([name,format,expected]){
   const sourceHash=digest(original);
   const players=meta.players,teams=[...new Set(players.map(p=>p.team_id))].sort();
   const roster=players.map(p=>({playerId:matchId+'-p'+p.number,team:format==='FFA'?p.number:teams.indexOf(p.team_id)+1}));
-  const actor={playerId:roster[0].playerId,authUid:roster[0].playerId,role:'PLAYER'};
+  // The FFA's slot 1 has no directed episode; slot 7 does. Read as a player with evidence.
+  const actorId=roster[name==='14'?players.findIndex(p=>p.number===7):0].playerId;
+  const actor={playerId:actorId,authUid:actorId,role:'PLAYER'};
   // Genuine recording bytes; deliberately controlled AoF test identities.
   // This is not a claim that the original humans own these test accounts.
   // Keep performance-witness and concurrent-user workloads unchanged.

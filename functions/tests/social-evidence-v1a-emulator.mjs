@@ -113,11 +113,18 @@ export async function socialEvidenceAcceptance({db,bucket,actor,matchId,gameId,n
   assert.equal(dispute.history.officialOutcome.qualification,'UNRESOLVED');assert.deepEqual(dispute.deeds,[]);
   await gr.set(game);
   await mr.update({opponentKind:'AI'});assert.ok((await read()).reasonCodes.includes('AI_EXCLUDED'));await mr.set(match);
+  // The evidence binding no longer matches a source altered after publication.
+  // It reads as unavailable and discloses no deed for any identity.
+  const alteredWithheld=async()=>{
+    const altered=await read();assert.equal(altered.state,'CURRENT_EVIDENCE_UNAVAILABLE');
+    assert.ok(altered.reasonCodes.includes('NO_CURRENT_READY_SOURCE'));
+    assert.equal(altered.history.factualHistoryEligible,false);assert.deepEqual(altered.deeds,[]);
+  };
   await sr.update({playerMapping:source.playerMapping.map((p,i)=>i?{...p,playerId:source.playerMapping[0].playerId}:p)});
-  await assert.rejects(read);await sr.set(source);
+  await alteredWithheld();await sr.set(source);
   // No unknown guest is silently converted to a league identity.
   await sr.update({playerMapping:source.playerMapping.map((p,i)=>i? p:{...p,playerId:'unbound-guest'})});
-  await assert.rejects(read);await sr.set(source);
+  await alteredWithheld();await sr.set(source);
   // Source withdrawal/rollback leaves retained source objects traceable, never current.
   await gr.update({activeReplayStatisticsId:null,replayStatisticsState:'UNAVAILABLE',replayStatisticsRevision:game.replayStatisticsRevision+1});
   const withdrawn=await read();assert.equal(withdrawn.state,'CURRENT_EVIDENCE_UNAVAILABLE');
@@ -148,7 +155,7 @@ export async function socialEvidenceAcceptance({db,bucket,actor,matchId,gameId,n
   assert.deepEqual(await read(),result);
   if(name==='6'){
     await sr.update({'statistics.sha256':'0'.repeat(64)});
-    await assert.rejects(read,e=>e.code==='data-loss'||e.code==='failed-precondition');await sr.set(source);
+    await alteredWithheld();await sr.set(source);
     // Alternate isolated publication fixture, not a production migration: the
     // same authentic binary is exported/projected by the existing canonical path.
     const canonical=JSON.parse(gunzipSync(await readFile('.replay-lab/social-canonical.json.gz')));
