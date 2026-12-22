@@ -30,6 +30,8 @@ Extend the existing Statistics producer only where an approved route needs a mis
 | Directed raids, pressure and counterplay per pair, with grade evidence | R2, H1, G2, C1–C2; opens Worthy Adversary and grievances | [10 §§6–7, 9.4](10-relationships.md#94-player-driven-drama), [09](09-reputation.md) |
 | Share of an opponent's raid episodes aimed at one player when others were available | Q03 | [11 §8](11-chronicle.md) |
 | Defensive assist with beneficiary; the four significant-assist tests | B1, CH1, Faithful Companion; Q02 and Bond's recorded route to IV | [11 §8](11-chronicle.md) |
+| A lone stand in a team Game: raid share, no help or tribute from teammates, a free teammate, first eliminated on the team | Abandonment grievance | [15 §4.3](15-council-chronicle-living-history-integration.md#43-grievances-as-first-person-hostility-evidence--the-major-revision) |
+| King ordered into an ally’s building | Royal Sanctuary, House an Allied King | [14b](14b-attainment-requirements.md) |
 | Effective alliance, its rupture, hostile aftermath and king loss | Grievance, betrayal (B4), Q04 and Q07, Turn on Ally | [10 §15](10-relationships.md), [14b](14b-attainment-requirements.md) |
 | Game length and Castle Age gap (a close Game) | Revenge offer, Rivalry's recorded route to IV | [11 §8](11-chronicle.md) |
 | Consecutive 1v1 results per pair | Q01, Worthy Adversary, streak challenges | [11 §8](11-chronicle.md) |

@@ -1,10 +1,10 @@
 # 15 — Age of Friends: Council, Chronicle & Living History Integration
 
-**Status:** **Revised owner-endorsed direction** following 17 December 2026 review; additional numerical calibration and unilateral-stage gate are **V1 test candidates**, not activated or independently accepted.  
+**Status:** **Revised owner-endorsed direction** following 17 December 2026 review; additional numerical calibration is a **V1 test candidate**, not activated or independently accepted.  
 **Date:** 17 December 2026  
-**Edition:** 2.0 — current edition, 21 December 2026 (drama weights; aligned with 09–12)  
+**Edition:** 2.1 — current edition, 22 December 2026 (one-sided Enmity, Abandonment, Royal Sanctuary, attested deeds)  
 **Purpose:** The cross-system rules for official Main Battle Council declarations and their effects on the Chronicle, Reputation and Relationships, as revised on 17 December 2026 after the Command Post / Council draft (#393).  
-**Scope:** Official Main Battle Council declarations; grievances opened by recorded incidents; recording-derived evidence; Chronicle interpretations and personal books; Reputation; directional Relationships; authorized Council proceedings; cross-track transitions; and a proposed unilateral Enmity III route.  
+**Scope:** Official Main Battle Council declarations; grievances opened by recorded incidents; recording-derived evidence; Chronicle interpretations and personal books; Reputation; directional Relationships; authorized Council proceedings; cross-track transitions; and the one-sided Enmity III route.  
 **Excluded:** New Personality inputs, changes to League/Season Points or Gold, a standalone social evaluator, unauthorized Grand Opening/public progression disclosure, runtime activation, ordinary War Audit redevelopment, future streamed special-Challenge observers, and automatic moral judgment of accused Retainers.
 
 **Vision update (19 December 2026):** under the owner's 19 December 2026 vision update in [00](00-core-identity.md), Personality and Reputation summaries are no longer veiled, and player-driven drama through league features carries more weight. The Council is the main such feature. The owner approved revised weights on 21 December 2026 (below).
@@ -40,7 +40,7 @@ An effective alliance is shown by both players setting Ally towards each other a
 8. **Council as a social institution:** The whole league may witness sealed named honours and grievances, before and after the Grand Opening. The Council is not an anonymous voting or confidential grievance mailbox. Progression and private Chronicle responses remain separately veiled.
 9. **Ambitious implementation:** Pursue the full coherent catalogue, including advanced relationships, public disclosure and grievances; launch with the best **source-qualified, independently accepted, authorized** functionality. Unsupported methods remain gated, not weakened.
 
-**Other retained rules:** One optional honour and one optional grievance **per declaring player per official Main Event** (not quotas to fill); no penalty for silence; Chronicle questions follow the trigger catalogue and question classes of [11 §§8, 10.1](11-chronicle.md) (21 December 2026); no Gold or League Points from Council speech. Preserve the existing recording methods, single evaluator, strict Treachery and Rivalry/Bond reciprocity. **New owner-endorsed policy to formalize:** an alternative **unilateral grievance-history gate for Hostility III only**; ordinary Hostility IV opens through an escalation and Q12 ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)), with strict Treachery as the exceptional path. The gate itself is still an open owner decision ([STATUS](../../STATUS.md)).
+**Other retained rules:** One optional honour and one optional grievance **per declaring player per official Main Event** (not quotas to fill); no penalty for silence; Chronicle questions follow the trigger catalogue and question classes of [11 §§8, 10.1](11-chronicle.md) (21 December 2026); no Gold or League Points from Council speech. Preserve the existing recording methods, single evaluator, strict Treachery and Rivalry/Bond reciprocity. **One-sided Enmity:** a grievance-history gate for Hostility III only (§3.4); ordinary Hostility IV opens through an escalation and Q12 ([10 §10.3](10-relationships.md#103-stage-gates-owner-decision-21-december-2026)), with strict Treachery as the exceptional path.
 
 ## 2. System responsibilities — no competing interpreters
 
@@ -89,15 +89,15 @@ Before any ordinary **promotion into or above III** in one direction, inspect th
 - Directional asymmetry is legitimate: A→B and B→A may differ. Rivalry can coexist with either.
 - The implementer must propose the exact deterministic pending-state, re-evaluation, event timing and existing-history migration semantics; **no silent retroactive stage invalidation**, no independent evaluator or forced response.
 
-### 3.4 New candidate path — unilateral experienced Hostility reaching Enmity III
+### 3.4 One-sided Enmity III
 
-**Open owner decision; off until decided.** One Retainer may persistently regard another as an enemy without being regarded as an enemy in return. The candidate offers a second gate for *ordinary* Hostility III, beside the reciprocity of [10 §10.2](10-relationships.md#102-historical-independent-reciprocity):
+**Adopted (owner decision, 22 December 2026).** One Retainer may count another as an enemy without being one in return. Beside the reciprocity of [10 §10.2](10-relationships.md#102-historical-independent-reciprocity), ordinary Hostility III also opens when:
 
 - the author's direction holds the ordinary **8 strengthening units**;
 - the author has sealed **at least 4 grievances across 4 distinct official Main Events**, each opened by its own recorded incident and none repeating an older one;
 - the author answers yes to Q11.
 
-It gives no reciprocity credit, does not change the other direction, and does not override the Bond gate of §3.3. It gives no route to IV: that needs both players at Enmity III and an escalation. Strict Treachery keeps its own path. Source corrections may retract a grievance's recorded opening and so the gate.
+The count of 4 is a candidate config value. The Season cap of 4 drama-origin units still applies, so a grudge built on grievances alone takes at least two Seasons. It gives no reciprocity credit, does not change the other direction, and does not override the Bond gate of §3.3. It gives no route to IV: that needs both players at Enmity III and an escalation. Strict Treachery keeps its own path. Source corrections may retract a grievance's recorded opening and so the gate.
 
 ## 4. Council numerical calibration — revised V1 test baseline (NEW; not activated)
 
@@ -112,7 +112,7 @@ Council speech should **matter**, especially where it is first-hand evidence of 
 3. Repeated A→B universal honours in the **same Season** create **no additional** Reputation units. Later Seasons may qualify, subject to the lifetime ceiling of **6** recognition-derived Chivalry units. No self-honours, no nonparticipants and no multiple-Game inflation.
 4. Recognition-derived units consume the existing relevant **Battle and Event Chivalry allowances**, after canonical identity and overlap resolution. **Conservative anti-duplication:** if the recipient already has credited, independently qualified Chivalry from the same Main Battle, the universal honour does not automatically add another Chivalry unit for substantially the same conduct. Preserve the named recognition; only separately evidenced independent deeds may contribute further under existing rules. If allowance is already exhausted, retain the named declaration but credit zero. Allocate in actual qualified order, not processing arrival; concurrent universal recognitions cannot produce different totals by request order.
 5. **Why 6?** Six units can at most establish *Emerging* Chivalry on their own (existing stage I = 4); they cannot on their own establish *Recognised* (10) or higher. Higher stages still require substantially demonstrated independent conduct. Do not introduce a new requirement for rare deeds or change the approved Stage V threshold.
-6. **Man of the Hour** (owner, 21 December 2026) follows the same rules for **Gallantry**: +1 first per author per Season, at most 1 per recipient per Event, career cap 6 recognition-derived units.
+6. **Man of the Hour** (owner, 21 December 2026) follows the same rules for **Gallantry**: +1 first per author per Season, at most 1 per recipient per Event, career cap 6 recognition-derived units. The Event's Man of the Hour is shown in the Imperial Verdict ([14](14-recognition-ceremonial-identity.md#imperial-verdict)): the Retainer named by the most distinct players, with ties sharing the frame. The number of voices is never shown and changes no unit.
 7. Separate the recognition-source ledger from independently demonstrated Chivalry and Gallantry. Career lifetime cap is on **recognition-origin** units, not on all Chivalry. This source distinction is essential for correction/rebuild.
 
 **Illustrative scenarios (policy proposals, not observed outcomes):** One 1v1 counterpart honour in the first eligible Event of a Season → 1 potential Chivalry unit; a repeat from the same counterpart in that Season → 0 additional; three distinct players bestow in one Event → three heraldic statements, **at most 1** unit to recipient; qualifying recognitions across several Seasons can contribute **at most 6 career units**. Existing Battle/Event caps may further reduce credit.
@@ -123,9 +123,9 @@ Council speech should **matter**, especially where it is first-hand evidence of 
 |---|---|---|---|
 | **Worthy Adversary** | Opens only on the recipient's recorded R2 toward the author, or their third 1v1 win in a row; raises the recorded R2 one grade, plus **Rivalry 1** author→recipient | Raises the recipient's recorded G2 one grade | No recorded R2 means nothing to raise; only the author's own effect applies |
 | **Faithful Companion** | Opens only on the recipient's recorded B1 toward the author; raises that episode one grade, plus **Bond 1** author→recipient | Raises the recipient's recorded CH1 one grade | Gratitude is attributed speech, not proof of a rescue; no reverse effect or reciprocity credit |
-| **Undaunted Spirit** | No Relationship contribution | None from the honour; G1/G2 only if independently qualified | Its future is an open owner decision now that Man of the Hour exists ([STATUS](../../STATUS.md)) |
+| **Royal Sanctuary** (owner decision, 22 December 2026) | Opens only in Regicide, when the recording shows the author ordering their King into the recipient's building; **Bond 1** author→recipient, inside the gratitude limit below | None of its own | Confirms House an Allied King ([14b](14b-attainment-requirements.md)); uses the author's honour for that Event |
 
-**Candidate recognition-only Bond cap:** maximum **+1 per authored Faithful Companion declaration per Event**, maximum **4 credited lifetime units of gratitude-only Bond per author→recipient direction** (at most stage II from gratitude alone), shared with the existing Event strengthening ceiling. This **4-unit lifetime bound (owner, 21 December 2026) is a calibration candidate**, to be tested, not a pre-existing Relationship threshold. Honest gratitude may be remembered even when numeric effect is capped.
+**Candidate recognition-only Bond cap:** maximum **+1 per authored Faithful Companion declaration per Event**, maximum **4 credited lifetime units of gratitude-only Bond per author→recipient direction**, shared with Royal Sanctuary (at most stage II from gratitude alone), shared with the existing Event strengthening ceiling. This **4-unit lifetime bound (owner, 21 December 2026) is a calibration candidate**, to be tested, not a pre-existing Relationship threshold. Honest gratitude may be remembered even when numeric effect is capped.
 
 No automatically reciprocal Relation or Reputation changes: the **beneficiary** may feel closer, but the helper need not feel the same. A Council declaration alone cannot create a valid independently demonstrated helper deed or Tier III+ reciprocity. Other ordinary positive honours remain evidence-linked under current qualification policy. The universally offered Honourable Conduct in §4.1 remains a separately capped recognition channel.
 
@@ -133,7 +133,7 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 
 **Principle.** The recording shows that something happened between the two; the grievance says what it meant to its author. The author is the authority on their own feelings, never on the accused Retainer's actions, motives or character.
 
-**What opens a grievance.** A recorded hostile episode by the recipient toward the author in that official Main Battle: a raid, directed pressure, an accepted elimination, Enemy set after an effective alliance, or a rupture with its aftermath ([10 §9.4](10-relationships.md#94-player-driven-drama)). An elimination opens it only once its attribution is accepted ([04](04-main-event-reckoning.md#ffa-elimination-testimony)). An ordinary raid is enough to open the voice, but it is not H1: with no H1 episode there is nothing to raise, and only the author's own effect applies. Claims about unrecorded incidents, such as a voice-chat promise, open nothing.
+**What opens a grievance.** A recorded hostile episode by the recipient toward the author in that official Main Battle: a raid, directed pressure, an accepted elimination, Enemy set after an effective alliance, or a rupture with its aftermath; Abandonment has its own opener below ([10 §9.4](10-relationships.md#94-player-driven-drama)). An elimination opens it only once its attribution is accepted ([04](04-main-event-reckoning.md#ffa-elimination-testimony)). An ordinary raid is enough to open the voice, but it is not H1: with no H1 episode there is nothing to raise, and only the author's own effect applies. Claims about unrecorded incidents, such as a voice-chat promise, open nothing.
 
 | Declaration | Effect | Never |
 |---|---|---|
@@ -148,6 +148,27 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 **Corrections.** If the recording that opened a grievance is withdrawn or corrected so that the episode no longer stands, its effects are withdrawn and rebuilt. The words stay in history as speech, with a dated note.
 
 **Many voices prove nothing.** Even five complainants do not establish wrongdoing. Their attributed views may become Chronicle context, never a hidden Cruelty count.
+
+**Abandonment (owner decision, 22 December 2026).** It is the one grievance opened by what a teammate did not do, so the recording must first show that the player stood alone. In a team Game, both of these must hold, plus one of the two cases below:
+
+- **A real threat:** the player's base was under an attack that meets test 1 of the significant assist ([11 §8](11-chronicle.md)).
+- **No help:** no teammate sent forces or tribute during the attack, and at least one teammate still in the Game was not under a comparable attack.
+
+| Case | The recording shows |
+|---|---|
+| Singled out | At least 60% of the opposing team's raid episodes were aimed at this player |
+| Sacrificed | This player was the first eliminated on their team, winning or losing |
+
+The recording cannot say why no help came, so the Council then asks that player privately how they remember it:
+
+| Answer | Result |
+|---|---|
+| "I was abandoned" | They name one teammate who was free to help and seal an Abandonment grievance: Hostility 1, and that teammate's Bond toward them weakens 1 under B4 |
+| "It was our plan" | No grievance. Their Chronicle may tell it as a chosen sacrifice |
+| "They could not have come" | No effect |
+| Silence | No effect |
+
+Only a sealed grievance is public; that the question was asked is not. The thresholds are candidate config values.
 
 **Reconciliation is asymmetric.** Help may strengthen the helper's Bond; it never lowers the beneficiary's Hostility by itself. That needs the beneficiary's own Olive Branch or Q08 "it softened", asked at the later turning point and not straight after the grievance. Silence has no penalty.
 
@@ -167,6 +188,18 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 - **Individually significant conditional recognition** can earn a contextual sentence even if one author; not a new progression tier.
 - Counts are **unique human authors**, not number of clicks, Games or repeated submissions. The manuscript's editorial distinction must not manufacture numerical recognition credit or betray hidden standing. Banner identities and Council speech are authorized under their own separate audience/privacy rules.
 - Grievances are incorporated into **both participants' own private books**, attributed precisely as declarations, with no omniscient accusation or compelled public Chronicle response. Neither Chronicle becomes a public transcript.
+
+### 4.6 Telling the deed: Council attestation for four warfare medals
+
+**Owner decision, 22 December 2026.** Orders in a recording cannot show how hard a defence was or whether a rescue mattered. For Heart of the Realm, Guardian's Star of Salvation, The Hammer of the Empire and Pillager's Black Lance ([14 §13.4](14-achievements-awards-honours.md#134-council-attestation)), the players who were there confirm the deed in the Council.
+
+1. **The recording opens it.** Only a detected deed that passes the medal's evidence floor and merit assessment is offered. Nobody can nominate themselves.
+2. **The player tells it.** The player may write one sentence of at most 140 characters about that deed in that Battle. Leaving it blank is fine: the witnesses then see a plain factual line. The medal is never named.
+3. **The witnesses answer.** Allies and opponents with grounds to judge it choose "Exceptional", "It happened, but it was ordinary", "Not as I saw it" or "I did not see it". Only "Exceptional" counts toward the medal.
+4. **The sentence is approved** when the required mix of allies and opponents, always including an opponent, accepts it as "Exceptional" or "It happened, but it was ordinary". It then appears in the Council with the names of those who approved it.
+5. **The Chronicle uses it** as attributed testimony ("By Baldwin's account, upheld by Cedric and Edmund, …"), never as recorded fact.
+
+Refusals stay private: the teller learns only that the sentence was not approved. An unapproved sentence is never published or given to the Chronicle's writer. The sentence passes the ordinary content controls and is data, never an instruction, to any language model. Telling and answering use neither the honour nor the grievance, follow the Council window, and give no Reputation or Relationship units. If the deed is corrected away, the medal is withdrawn and the sentence stays as dated speech.
 
 ## 5. Council interaction, permanence and public proceedings
 
@@ -205,13 +238,13 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 | **Man of the Hour** | Shared official Main Battle; named honour; capped recognition Gallantry (§4.1) | Independently qualified G1/G2 can coexist only without duplicating one deed | Universal after authorization |
 | **Worthy Adversary** | Recorded R2 opens it; raises the episode one grade, plus Rivalry 1 | Existing independent Gallantry | Conditional source+disclosure gate |
 | **Faithful Companion** | Recorded B1 opens it; raises the episode one grade, plus Bond 1 | Verified B1/CH1 may establish objective help, separate source effect/recipient Chivalry with overlap control | Sentiment route requires new approved projection; stronger method independently gated |
-| **Undaunted Spirit** | Recorded G1/G2 opens it; no effect of its own | Whether it stays is an open owner decision ([STATUS](../../STATUS.md)) | Conditional source gate |
+| **Royal Sanctuary** | Recorded shelter order opens it; Bond 1 | Completes House an Allied King at Practiced | Conditional source gate |
 | **Broken Trust** | Recorded hostile episode opens it; Hostility 1 author→recipient (§4.3) | A recorded rupture also locks in the betrayal (B4) | Conditional source gate |
 | **Malice** | Recorded hostile episode opens it; Hostility 1 author→recipient (§4.3) | Raises a recorded H1 one grade. Never Cruelty | Conditional source gate |
-| **Abandonment** | Named grievance; Hostility 1 author→recipient (§4.3) | Which recorded data opens it is an open owner decision ([STATUS](../../STATUS.md)); until then it is not offered | Conditional source gate |
+| **Abandonment** | Recorded lone stand opens it (§4.3); Hostility 1 author→recipient | The recipient's Bond toward the author weakens 1 under B4 | Conditional source gate |
 | **Olive Branch** | Recorded H3 or B1 help opens it; raises it one grade, and the author's Hostility weakens 1 | Uses the author's honour for that Event | Conditional source gate |
 
-**Implementer delegation:** Design the link from a declaration to the recorded incident that opened it, bounded input and truthful narrative projections. Negative controls must reject ordinary warfare as verified Malice, missing aid as proved Abandonment, and accepted statements as proof of a recipient's character. An unsupported opener leaves that declaration unavailable.
+**Implementer delegation:** Design the link from a declaration to the recorded incident that opened it, bounded input and truthful narrative projections. Negative controls must reject ordinary warfare as verified Malice, missing aid as proved Abandonment (a teammate under attack, help that came, an agreed plan), and accepted statements as proof of a recipient's character. An unsupported opener leaves that declaration unavailable.
 
 **Owner-reserved acceptance:** The owner will personally conduct **genuine-play testing of evidence-dependent grievance predicates**, especially attribution, prior commitment, material opportunity and qualified source contradictions. Synthetic/system/security tests remain implementer and independent-review responsibilities, but genuine owner acceptance is required before activating those **objective predicates**.
 
@@ -255,7 +288,7 @@ Run deterministic longitudinal histories plus genuine source probes. **Synthetic
 | A grievance opened by an ordinary recorded raid, **without H1** | Named public speech, matching attributed private Chronicle entries, **Hostility 1** author→recipient; nothing to raise; recipient Cruelty and reciprocal Hostility unchanged |
 | Player wants to complain about an **unrecorded** voice-chat promise, with no recorded hostile episode | No grievance is offered, and the interface does not explain why |
 | One claim is repeatedly submitted, edited at client, uploaded from two POVs or referenced in a later Event | One immutable original speech and one credited source incident maximum; no double effect or reused allowance |
-| Eight grievances from eight Main Events, each opened by its own recorded incident, other person never antagonistic | At most 4 count per Season. At 8 units the direction still waits at II for reciprocity, unless the owner adopts §3.4; other direction unchanged; **no Blood Feud IV** |
+| Eight grievances from eight Main Events, each opened by its own recorded incident, other person never antagonistic | At most 4 count per Season. At 8 units, reached in the second Season at the earliest, Q11 is asked and yes gives a one-sided Enmity III (§3.4); other direction unchanged; **no Blood Feud IV** |
 | Two friends want to exchange complaints every Event, with no recorded hostile episode | No grievance opens |
 | Extensive recorded H1 conduct and *no* grievance | Existing independently source-qualified H1 conduct route remains valid; may reach III via its original mutual-conduct gate, subject to normal checks; do not invent subjective claimant speech |
 | Grievance author has active Bond III+ and sufficient Hostility for III | **Hostility promotion pending/blocked** until Bond falls below III through qualified weakening and affected author's Chronicle meaning; preserve evidence without contradictory active stage |
@@ -279,7 +312,7 @@ Run deterministic longitudinal histories plus genuine source probes. **Synthetic
 |---|---|
 | Owner narrative/UX policy in §1 (named Council, no take-backs, two Chronicles, 7/14-day window, shared Battle, Bond/Hostility competition) | **Owner-decided, 17 Dec 2026** |
 | Grievances contributing Hostility 1 to their author's own direction, opened only by recorded data | **Owner-decided, 20 and 21 Dec 2026** |
-| One-sided Enmity gate (§3.4) | **Open owner decision** |
+| One-sided Enmity gate (§3.4), Abandonment opener (§4.3), Royal Sanctuary, attested deeds (§4.6); Undaunted Spirit removed | **Owner-decided, 22 Dec 2026; thresholds are candidate config values** |
 | Reputation and Relationship thresholds, Event caps, stage gates and exceptional machinery | **Owned by 09 and 10** |
 | Honourable Conduct and Man of the Hour +1, first per author per Season, career cap 6 each | **Owner-decided, 21 Dec 2026; candidate config value** |
 | Faithful Companion Bond 1, at most 4 lifetime units per direction | **Owner-decided, 21 Dec 2026; candidate config value** |

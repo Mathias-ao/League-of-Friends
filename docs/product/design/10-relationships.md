@@ -58,7 +58,7 @@ Each fact has one source. Every system reads the shared evidence and applies its
 | Round Table ([03](03-warmup-round-table.md)) | Played challenges, accepted handicaps, Mercenary service | Rivalry, Bond | Gallantry, Chivalry | Chronicle entries |
 | Statistics ([07](07-statistics.md)) | Raids, counterplay, assists, alliances, streaks, close Games | Base grade of every recorded deed | Same | Opens Council voices and Chronicle questions; recognition |
 | Reckoning ([04](04-main-event-reckoning.md)) | Accepted FFA eliminations | Rivalry 1 | Raises a connected deed one grade | Opens a grievance |
-| Council ([15](15-council-chronicle-living-history-integration.md)) | Honours and grievances | One-grade moves and the author's own feeling | One-grade raises, two universal honours; never Cruelty | Turn on Ally, House an Allied King ([14b](14b-attainment-requirements.md)) |
+| Council ([15](15-council-chronicle-living-history-integration.md)) | Honours and grievances | One-grade moves and the author's own feeling | One-grade raises, two universal honours; never Cruelty | Turn on Ally, House an Allied King ([14b](14b-attainment-requirements.md)); four warfare medals |
 | Chronicle ([11](11-chronicle.md)) | Answers to Q01–Q12 | One-grade moves, stage gates, Treachery | Q02 raises CH1 one grade | Warfare medal endorsements; King Slayer |
 | War Room ([12](12-war-room.md)) | Played contests | Units, the stage IV and V gates | Gallantry | Legendary recognition |
 | Personality ([08](08-personality.md)) | Nothing | — | — | Takes nothing back |
@@ -272,7 +272,7 @@ Consume existing service eligibility, consent, frozen terms, canonical completio
 
 Independently qualified serious antagonism against a Retainer with an established directed Bond may weaken that actor's Bond (1 or 2; exceptionally serious independently qualified breach may earn 3). The context may include current allies or opponents. An ongoing effective cooperative relationship can increase significance.
 
-Ordinary competition, changing alliance declarations, being betrayed without own qualifying antagonistic conduct, absence of cooperation, different team assignment and inactivity do not automatically weaken Bond. No automatic reverse weakening or cross-track transfer.
+Ordinary competition, changing alliance declarations, being betrayed without own qualifying antagonistic conduct, absence of cooperation (unless a recorded lone stand and a sealed Abandonment grievance establish it, §9.4), different team assignment and inactivity do not automatically weaken Bond. No automatic reverse weakening or cross-track transfer.
 
 ---
 
@@ -339,7 +339,8 @@ Three rules bind the layers:
 | A defensive assist or reinforcement (B1) | Faithful Companion | Q02, when it is a significant assist |
 | Help after A holds Hostility toward B (H3) | Olive Branch | Q08 |
 | B's third 1v1 win in a row over A | Worthy Adversary | Q01 |
-| A shelter order: B housed A’s King in Regicide ([14b](14b-attainment-requirements.md)) | Faithful Companion | Nothing |
+| A shelter order: B housed A’s King in Regicide ([14b](14b-attainment-requirements.md)) | Royal Sanctuary | Nothing |
+| A stood alone in a team Game while teammate B was free to help ([15 §4.3](15-council-chronicle-living-history-integration.md#43-grievances-as-first-person-hostility-evidence--the-major-revision)) | Abandonment grievance, after A is asked how they remember it | Nothing |
 | A played stage IV contest between them (§10.3) | Grievance, Honourable Conduct, Worthy Adversary | Q12 |
 | Only a shared Main Battle | Honourable Conduct, Man of the Hour | Nothing |
 
@@ -366,6 +367,8 @@ Three rules bind the layers:
 | Worthy Adversary | Raises B's counterplay (R2) | Rivalry 1 |
 | Faithful Companion | Raises B's assist (B1) | Bond 1; at most 4 for a direction's lifetime from gratitude |
 | Grievance | Raises B's antagonism (H1) | Hostility 1 |
+| Royal Sanctuary | Nothing; it confirms the sheltering | Bond 1, within the same lifetime 4 |
+| Abandonment grievance | B's Bond toward A weakens 1 (B4) | Hostility 1 |
 | Grievance after a recorded rupture | Locks in the betrayal: B's Bond toward A weakens (B4) | Hostility 1; Treachery itself waits for Q04 |
 | Olive Branch | Raises B's conciliatory help (H3, B1) | A's Hostility toward B weakens 1 |
 | Q01 "may yet surpass" / "greater command" | Raises / lowers B's recorded Rivalry toward A | "May yet surpass": Rivalry under R2. "Greater command" opens the regression gate (§13) |
@@ -421,6 +424,8 @@ Counts are the minimum qualified historical Event reciprocity credits in EACH di
 Eligible: own independently attributable substantive competitive action or active resistance for Rivalry; own independently qualifying distinctive antagonistic action for Hostility; own independently qualifying directed assistance for Bond. Reciprocity must satisfy its own predicate, independent of allocated units. Capped or Treachery-displaced qualifying ordinary deeds may still establish credits.
 
 Ineligible alone, except the one stage III credit from a played chosen contest (§10.3): Event challenge/acceptance/completed service, Council declarations, Reckoning attribution, victim status, received assistance, testimony, team assignment, shared outcome or copied actor evidence. Chronicle-based reciprocity requires explicit relevant Relationship meaning and independently qualifying own conduct by the respondent in the SAME linked Battle. No exceptional Treachery credit or mirror is created.
+
+**One-sided Enmity (owner decision, 22 December 2026).** For Hostility III only, 4 grievances sealed in 4 distinct Main Events may replace the reciprocity credits, with the 8 units and Q11 ([15 §3.4](15-council-chronicle-living-history-integration.md#34-one-sided-enmity-iii)). The other direction does not change, and it gives no route to IV.
 
 Preserve valid historical credits through ordinary regression and dormancy. Re-anchor/remove on source correction. Delayed reciprocity unlocks a pending eligible ordinary transition at the later reliable historical moment, not retroactively before the gate was met.
 
@@ -761,12 +766,12 @@ These are implementation and calibration requirements, not permission to reopen 
 
 ## 23a. Council V2 trial (17 December 2026)
 
-The trial matrix is history. §§9.4 and 10.3 replace its values. Its one-sided Enmity gate is an open owner decision ([15 §3.4](15-council-chronicle-living-history-integration.md)); the rule that opposing active Bond and Hostility block new III+ promotions in the same direction stays (Q08). [Trial record](../../council-v2.md).
+The trial matrix is history. §§9.4 and 10.3 replace its values. Its one-sided Enmity gate is adopted (§10.2); the rule that opposing active Bond and Hostility block new III+ promotions in the same direction stays (Q08). [Trial record](../../council-v2.md).
 
 ## 24. Final approved concept
 
 Relationships are independent directional histories, selectively developing through meaningful competition, distinctive antagonism and demonstrated fellowship. They can coexist, reconcile, regress and endure through inactivity. Deliberate Event choices, battlefield evidence, Reckoning and rare Chronicle reflections enrich one historical evaluator.
 
-Stage III requires reciprocal history and the player's own recognition; stage IV requires an escalation and both players' answers; exceptional Treachery may produce unilateral severity. Internecine Strife is a hidden incident-triggered legendary turning point, not an ordinary numerical destination or mutuality requirement.
+Stage III requires reciprocal history, or for Hostility a long record of grievances, and the player's own recognition; stage IV requires an escalation and both players' answers; exceptional Treachery may produce unilateral severity. Internecine Strife is a hidden incident-triggered legendary turning point, not an ordinary numerical destination or mutuality requirement.
 
 The player experience should be simple: genuine participation creates meaningful history, the Chronicle remembers it, and authorized revelation enables the War Room to draw on it. The system should feel personally recognisable without reading minds, requiring perfect simulation, forcing every relationship to progress or encouraging optimization of hidden scores.
