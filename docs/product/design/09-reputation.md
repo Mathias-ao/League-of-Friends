@@ -729,6 +729,7 @@ Relationships may reuse shared source deeds and contextual measurements.
 | Completed Mercenary service | Chivalry | Independently qualified directed Bond |
 | Worthy Adversary, Faithful Companion | Raises the recorded G2 or CH1 one grade | The author’s own Rivalry 1 or Bond 1 |
 | Grievance | None, never Cruelty | The author’s own Hostility 1 |
+| Royal Sanctuary | None | The author’s own Bond 1 |
 | Honourable Conduct, Man of the Hour | Chivalry 1, Gallantry 1, capped | None |
 
 These are independent interpretations.

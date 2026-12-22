@@ -35,7 +35,7 @@ Recognition emerges from genuine gameplay, not attendance, popularity or a secon
 | Honours | Authoritative recognition entitlements |
 | War Room | Deliberate competitive opportunities |
 
-Reuse common qualified evidence. Do not derive recognition automatically from Personality identities, Reputation scores, Relationship stages, Commendation selection or narrative prominence. **Council declarations and Distinctions.** A Council declaration can complete a Distinction rank, on top of the recorded deed and never instead of it. Two families use it: a grievance after a recorded betrayal lifts Turn on Ally to Practiced, and a Faithful Companion from the King’s owner lifts House an Allied King to Practiced ([14b](14b-attainment-requirements.md)). Honourable Conduct and Man of the Hour feed Reputation only. Warfare medals keep their Chronicle endorsements (§13); a Council honour does not replace one.
+Reuse common qualified evidence. Do not derive recognition automatically from Personality identities, Reputation scores, Relationship stages, Commendation selection or narrative prominence. **Council declarations and Distinctions.** A Council declaration can complete a Distinction rank, on top of the recorded deed and never instead of it. Two families use it: a grievance after a recorded betrayal lifts Turn on Ally to Practiced, and a Royal Sanctuary from the King’s owner lifts House an Allied King to Practiced ([14b](14b-attainment-requirements.md)). Honourable Conduct and Man of the Hour feed Reputation only. Four warfare medals take their endorsements from the Council, the other four from the Chronicle (§13.4). An ordinary Council honour is never an endorsement.
 
 Recognition does not automatically grant Gold, Season Points, Power Rating changes or social progression.
 
@@ -185,7 +185,7 @@ The sequential gates are mandatory:
 2. Reliable statistical deed detection.
 3. Chronicle player-specific exceptional merit assessment.
 4. Relevant independent witness qualification.
-5. Chronicle question issuance.
+5. Chronicle question or Council attestation (§13.4).
 6. Required positive endorsements.
 7. Authoritative High Distinction entitlement.
 
@@ -310,6 +310,20 @@ Medal questions are the witness class of [11 §10.1](11-chronicle.md) (owner dec
 Retain strict exceptional-judgment priority, including Treachery/High Treason. Assess known Main Event merit candidates before exhausting invitations on discretionary reflections. Select witnesses consistently; do not replace unfavorable responses with additional polling until medal qualifies. Reuse an existing response only when its explicit meaning and binding actually satisfy the independent contract. No duplicate question for the same deed.
 
 If too few witnesses remain, retain the deed and the unadjudicated candidate without relaxing endorsements. Late evidence, correction or decline cannot issue a second question to the same witness for the same deed.
+
+### 13.4 Council attestation
+
+**Owner decision, 22 December 2026.** A recording shows orders, not how a fight was lived, so four medals are confirmed openly in the Council. The recorded evidence floor (§11), the merit assessment (§12) and the ally and opponent mix (§13.1) stay the same. The recording detects the deed; the witnesses supply what it cannot show, such as whether the danger was real or the help made the difference.
+
+| Medal | Confirmed in | Why |
+|---|---|---|
+| Heart of the Realm | Council | Orders do not show how desperate the defence was |
+| Guardian’s Star of Salvation | Council, including the rescued ally | Orders do not show whether the help mattered |
+| The Hammer of the Empire | Council | Orders do not show whether the ground was truly contested |
+| Pillager’s Black Lance | Council | Orders do not show the harm done |
+| Royal Executioner’s Star, The Iron Tempest, Sovereign’s Summit, Holy Cross | Chronicle (Q05, Q06) | An objective, a testimony or measured commitment already carries the deed |
+
+The steps, the player’s own sentence and its approval are in [15 §4.6](15-council-chronicle-living-history-integration.md#46-telling-the-deed-council-attestation-for-four-warfare-medals). A deed attested in the Council is never asked again in the Chronicle, and attesting does not use up a witness’s one question per Event (§13.3). The medal itself still appears with the others, once the Chronicle opens.
 
 ## 14. Entitlement and overlap protection
 
@@ -493,7 +507,7 @@ Synthetic fixtures may establish deterministic evaluator behavior but do not est
 
 ### 22.3 Chronicle acceptance
 
-Demonstrate complete sequence: qualified Main Event recording → specific deed detection → individualized exceptional merit → valid witness selection → private Chronicle questions → sufficient independent endorsements → exactly one valid entitlement → historical commemoration and nameplate availability.
+Demonstrate complete sequence: qualified Main Event recording → specific deed detection → individualized exceptional merit → valid witness selection → private Chronicle questions, or Council attestation for the four medals of §13.4 → sufficient independent endorsements → exactly one valid entitlement → historical commemoration and nameplate availability.
 
 Test insufficient endorsements, ordinary responses, uncertainty, refusal, late recording processing, conflicting candidate priority, exhausted allowances, source correction, repeated/concurrent submission and invalidated entitlements. No unavailable evidence or incomplete endorsement path silently grants medal.
 

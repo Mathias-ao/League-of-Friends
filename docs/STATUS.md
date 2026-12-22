@@ -74,7 +74,7 @@ Processing speed plan tasks 2, 2b, 3 and 3b are live on EU staging ([#437 releas
 
 ## Owner decisions outstanding
 
-1. Council V2 (spec 15) in V1: the one-sided Enmity gate (15 §3.4) and privacy authorization; what recorded data opens an Abandonment grievance (not offered until decided); and whether Undaunted Spirit stays now that Man of the Hour exists. Its weights follow the drama decision of 21 December.
+1. Council V2 (spec 15) in V1: privacy authorization only. The one-sided Enmity gate, Abandonment, Royal Sanctuary, attested medals and the removal of Undaunted Spirit were decided on 22 December.
 2. The production project, the launch data reset and how one Season ends and the next begins. Until then a Season runs until the owner ends it, and nothing ends one automatically (owner, 20 December; no scheduled Season closure exists in the code).
 3. The fate of the old US staging project and the unused projects named in `.firebaserc`.
 4. Repository visibility. It is public and contains genuine recordings.
