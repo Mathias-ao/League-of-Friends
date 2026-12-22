@@ -25,7 +25,7 @@ Reuse masthead dispatches and thematic correspondence for ordinary actions, rare
 **Significant-event announcements (owner decision, 21 December 2026):** a significant event, such as a War Room challenge being issued, appears as a floating announcement window that players meet first when they enter the relevant surface, and it carries an epic sound. One shared announcement framework serves every such event, and the Man of the Hour vote uses the same first-met window in the Command Post, without the epic sound ([15 §4.1](15-council-chronicle-living-history-integration.md#41-universal-honourable-conduct--recipient-chivalry)). The sound is built near launch, once the framework is in place; respect a mute setting and the browser's autoplay rules.
 
 ## Ceremonies
-Round Table: preliminary competition; FFA Reckoning: elimination testimony and official results; Imperial Verdict: standings, contextual rewards, campaign movement, Battle links, decorations and rare proclamations; War Room: authorized revelation and special opportunities; Chronicle: lasting historical memory. Avoid duplicating one feature's purpose in another.
+Round Table: preliminary competition; FFA Reckoning: elimination testimony, official results and, in a Main Battle, the Man of the Hour; Imperial Verdict: standings, contextual rewards, campaign movement, Battle links, decorations and rare proclamations; War Room: authorized revelation and special opportunities; Chronicle: lasting historical memory. Avoid duplicating one feature's purpose in another.
 
 ## Accessibility and development
 Desktop/mobile, readable contrast, touch and keyboard, focus and reduced motion. Do not rely solely on colour or animation. Reuse established components and patterns; no unnecessary global redesign.

@@ -168,7 +168,7 @@ All 64 are already built, in `functions/src/engines/eventRoundoffCatalogue.ts`: 
 | An early workforce | V(20:00), best Game | 45 / 55 / 65 | 50 / 55 / 60 |
 | The granaries | Distinct Farm sites per 30 min | 27 / 47 / 67 | 45 / 55 / 65 |
 | Villager muster | Villager requests per 30 min | 53 / 80 / 107 | 120 / 135 / 150, with D Good or better in that Game |
-| Expanding realm | TCs (starting plus placed), best Game | 6 / 9 / 12 summed over Games | 4 / 6 / 8 in one Game |
+| Expanding realm | TCs (starting plus placed), best Game | 6 / 9 / 12 summed over Games | 5 / 7 / 9 in one Game |
 | The military muster | Military requests per 30 min | 67 / 133 / 233 | 130 / 180 / 250 |
 | Castle foundations | Distinct Castle sites, best Game | 3 / 6 / 10 summed over Games | 3 / 5 / 8 in one Game |
 | Beyond the frontier | Forward placements, best Game | 5 / 10 / 16 summed over Games | 6 / 10 / 15 in one Game |
