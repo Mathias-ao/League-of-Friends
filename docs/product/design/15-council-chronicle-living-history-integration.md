@@ -24,7 +24,7 @@
 
 The Council's existing limits stay: one optional honour and one optional grievance per declarer per official Main Event.
 
-An effective alliance is shown by both players setting Ally towards each other and keeping it for at least 10 minutes ([14b §2](14b-attainment-requirements.md)).
+An effective alliance is shown by both players setting Ally towards each other and keeping it for at least 10 minutes while acting on it ([14b §2](14b-attainment-requirements.md)).
 
 **Authority:** current product design. Deployment, runtime activation and owner E2E acceptance are separate ([Design Library](../README.md#authority-and-maintenance)).
 
@@ -133,7 +133,7 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 
 **Principle.** The recording shows that something happened between the two; the grievance says what it meant to its author. The author is the authority on their own feelings, never on the accused Retainer's actions, motives or character.
 
-**What opens a grievance.** A recorded hostile episode by the recipient toward the author in that official Main Battle: a raid, directed pressure, an accepted elimination, Enemy set after an effective alliance, or a rupture with its aftermath; Abandonment has its own opener below ([10 §9.4](10-relationships.md#94-player-driven-drama)). An elimination opens it only once its attribution is accepted ([04](04-main-event-reckoning.md#ffa-elimination-testimony)). An ordinary raid is enough to open the voice, but it is not H1: with no H1 episode there is nothing to raise, and only the author's own effect applies. Claims about unrecorded incidents, such as a voice-chat promise, open nothing.
+**What opens a grievance.** A recorded hostile episode by the recipient toward the author in that official Main Battle: a serious attack (test 1 of the significant assist, [11 §8](11-chronicle.md)), directed pressure, an accepted elimination, Enemy set after an effective alliance, or a rupture with its aftermath; Abandonment has its own opener below ([10 §9.4](10-relationships.md#94-player-driven-drama)). An elimination opens it only once its attribution is accepted ([04](04-main-event-reckoning.md#ffa-elimination-testimony)). An ordinary raid opens nothing, because nearly every opponent raids. A serious attack opens the voice, but it is not H1 by itself: with no H1 episode there is nothing to raise, and only the author's own effect applies. Claims about unrecorded incidents, such as a voice-chat promise, open nothing.
 
 | Declaration | Effect | Never |
 |---|---|---|
@@ -156,7 +156,7 @@ No automatically reciprocal Relation or Reputation changes: the **beneficiary** 
 
 | Case | The recording shows |
 |---|---|
-| Singled out | At least 60% of the opposing team's raid episodes were aimed at this player |
+| Singled out | The opposing team made at least 5 raid episodes, and at least 60% of them (75% in 2v2) were aimed at this player |
 | Sacrificed | This player was the first eliminated on their team, winning or losing |
 
 The recording cannot say why no help came, so the Council then asks that player privately how they remember it:

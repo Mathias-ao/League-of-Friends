@@ -96,13 +96,13 @@ The features the [conformance check](../STATUS.md) found missing are new layer-3
 
 | Task | What | Depends on | Owner input |
 |---|---|---|---|
-| E1 | Directed diplomacy on 188329 (#426), and the effective alliance (mutual Ally kept 10 minutes) | Step 2 | None: the two Nomad recordings qualify it |
+| E1 | Directed diplomacy on 188329 (#426), and the effective alliance (mutual Ally kept 10 minutes and acted on, [14b §2](design/14b-attainment-requirements.md)) | Step 2 | None: the two Nomad recordings qualify it |
 | E2 | Recognition evidence for 14b: proof by later use of a building, projected research completion, own-TC deletion, trade-route orders, King garrison orders, Ground Covered, map-size classes, tribute after the fee; and the Seal of Prosperity and Gilded Dominion composites | Step 3 | Genuine confirmation later |
 | E2b | Warfare medal evidence: defensive response and attacker attribution, contested building campaign, severe need and intervention, king-kill attribution, trade-targeted raids, sustained participation, Wonder and monument state, relic custody | Step 3 | Genuine confirmation later |
 | E3 | Opening Mastery evidence: deer pushing, amphibious landing, connected water and multi-pond, forward Dock fishing, multi-TC workload, Pre-Mill continuation | Step 3 | Genuine confirmation later |
 | E4 | Trophy Race evidence: comparable Fast Castle timing, Wonder completion | Step 3; shares Wonder evidence with E2b | Genuine confirmation later |
 | E5 | Deed evidence: R4 de-escalation, H2 experienced antagonism, B2 material assistance (tribute after the fee), EX1 Strict Treachery (recorded betrayal, settled by the Chronicle), C2 exploiting vulnerability, and the lone stand behind Abandonment ([15 §4.3](design/15-council-chronicle-living-history-integration.md)) | Step 3; EX1 needs E1 | Genuine confirmation later |
-| F1 | Recognition configuration version 1: move the 14a and 14b numbers into `functions/config/`, reconcile the registry (add Boom, keep stable IDs) | Steps 4 and 5 | Approve the config version |
+| F1 | Recognition configuration version 1: move the 14a and 14b numbers into `functions/config/`, reconcile the registry (add Boom, keep stable IDs), stamp each award with its config version so bars can be retuned ([14b §1](design/14b-attainment-requirements.md#1-rules-for-every-honour)), and apply the new Daring scale ([08 §6.2](design/08-personality.md#62-formula)) | Steps 4 and 5 | Approve the config version and the revised Personality runtime record |
 | F2 | The 21 missing competitive records | F1 | None |
 | F3 | Distinctions and ranks, Opening Mastery rank tables and the hidden Three Schools | F1; higher ranks need E3 | None |
 | F4 | The 14b Commendation bars: rates per 30 minutes, best-Game building measures, at most 2 cards per category, the record entries fed with published history | F1 | None |

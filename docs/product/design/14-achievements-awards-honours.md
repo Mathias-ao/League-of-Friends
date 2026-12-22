@@ -335,7 +335,7 @@ Bind endorsements to same nominee, medal, Game, incident and applicable policy/s
 
 ## 15. Other High Distinctions
 
-These four lifetime honours retain independent evidence-based qualification. They do not inherit compulsory warfare endorsements or player-relative Chronicle merit assessment. All numerical requirements below are initial E2E calibration, owner-configurable through AoF Balance & Customisation. Preserve stable identities; former names are historical aliases, not extra awards.
+These four lifetime honours retain independent evidence-based qualification. They do not inherit compulsory warfare endorsements or player-relative Chronicle merit assessment. All numerical requirements below are initial E2E calibration, owner-configurable through AoF Balance & Customisation and retuned under [14b §1](14b-attainment-requirements.md#1-rules-for-every-honour). Preserve stable identities; former names are historical aliases, not extra awards.
 
 ### 15.1 The Last Standard — formerly FFA Victory
 
@@ -356,10 +356,10 @@ These four lifetime honours retain independent evidence-based qualification. The
 
 Require all of the following within one comparable Game by 30:00 in-game:
 
-- Verified starting Villager count plus qualified net Villager queue estimate of at least 85.
-- At least two additional distinct Town Centre sites relative to verified starting TCs.
+- Verified starting Villager count plus qualified net Villager queue estimate of at least 120.
+- At least three additional distinct Town Centre sites relative to verified starting TCs.
 - Nominal additional housing capacity of at least 50 population spaces, with civilization-specific opportunity adjustments; no House requirement for civilizations without that mechanic.
-- At least three qualified remote economic settlement clusters.
+- At least four qualified remote economic settlement clusters.
 
 Reuse the approved Personality economic development and Settler–Expansionist settlement foundations (08 §§8, 14), cancellation-aware and time-bounded plausible production estimates, unique placement sites and comparable economic opportunities. Repeated or impossible last-minute queue commitments cannot qualify; estimates are not completed production or surviving population. Nominal housing placement capacity is not proof of completed housing. Farms and Houses do not independently create eligible economic clusters; preserve the qualified economic placement and home-anchor semantics.
 
@@ -367,7 +367,7 @@ No military investment ceiling or victory requirement. Initially comparable stan
 
 One lifetime medal, no upgrade grades. Chronicle remembrance of original exceptional development; later personal bests remain independent.
 
-**Examples:** 90 qualified estimated Villagers, two additional TC sites, applicable housing and three remote sites within 30 minutes qualifies even while fighting; same scale reached at 60 minutes, cancelled or implausible queues, repeated placements and unexpanded economies do not.
+**Examples:** 124 qualified estimated Villagers, three additional TC sites, applicable housing and four remote sites within 30 minutes qualifies even while fighting; same scale reached at 60 minutes, cancelled or implausible queues, repeated placements and unexpanded economies do not.
 
 **V1 status:** Included following authentic source validation. Reuse shared Personality projections with a 30-minute composite, plausible queue and civilization-aware housing qualification; defer an unsupported route rather than claim completed construction or economic outcomes.
 
@@ -391,7 +391,7 @@ Exclusive to official multiplayer Main Events. Exclude 1v1 and Warmups. Eligible
 
 Require all of the following within one Game by 45:00 in-game:
 
-- Deposit-weighted gold infrastructure influence of at least 150% of an equal individual share: 150 / original eligible player count, expressed as a percentage.
+- Deposit-weighted gold infrastructure influence of at least 130% of an equal individual share: 130 / original eligible player count, expressed as a percentage.
 - At least two distinct remote gold-associated economic sites.
 - At least 25 qualified net Trade Cart production requests, cancellation-aware and within plausible production opportunity.
 - At least one distinct own Market placement site.
@@ -399,9 +399,9 @@ Require all of the following within one Game by 45:00 in-game:
 
 | Format | Required influence |
 |---|---:|
-| 2v2 | 37.5% |
-| 3v3 | 25% |
-| 4v4 | 18.75% |
+| 2v2 | 32.5% |
+| 3v3 | 21.7% |
+| 4v4 | 16.25% |
 
 Use a qualified deposit-weighted denominator including eligible unclaimed deposits; account for map geometry and comparable opportunities. Prevent duplicate infrastructure influence and exploitation through placements around allied starting deposits. Do not treat shared deposit influence as multiple full deposit credits. Remote sites must be distinct and gold-associated under the qualified shared economic placement clustering methodology.
 

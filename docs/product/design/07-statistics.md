@@ -33,7 +33,7 @@ Extend the existing Statistics producer only where an approved route needs a mis
 | A lone stand in a team Game: raid share, no help or tribute from teammates, a free teammate, first eliminated on the team | Abandonment grievance | [15 §4.3](15-council-chronicle-living-history-integration.md#43-grievances-as-first-person-hostility-evidence--the-major-revision) |
 | King ordered into an ally’s building | Royal Sanctuary, House an Allied King | [14b](14b-attainment-requirements.md) |
 | Effective alliance, its rupture, hostile aftermath and king loss | Grievance, betrayal (B4), Q04 and Q07, Turn on Ally | [10 §15](10-relationships.md), [14b](14b-attainment-requirements.md) |
-| Game length and Castle Age gap (a close Game) | Revenge offer, Rivalry's recorded route to IV | [11 §8](11-chronicle.md) |
+| Game length, Castle Age gap and raids each way (a close Game) | Revenge offer, Rivalry's recorded route to IV | [11 §8](11-chronicle.md) |
 | Consecutive 1v1 results per pair | Q01, Worthy Adversary, streak challenges | [11 §8](11-chronicle.md) |
 | Applied handicap per participant | Handicap Gallantry, Against the Odds | [09 §11.2](09-reputation.md), [12 §7.3](12-war-room.md) |
 

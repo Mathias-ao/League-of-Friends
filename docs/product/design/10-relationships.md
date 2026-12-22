@@ -225,8 +225,8 @@ Reuse Reputation's reviewed vulnerability methods, directed pressure episodes, a
 
 | Measurement | Candidate anchor (not an admitted source method) |
 |---|---|
-| Distinct qualifying directed pressure episodes | At least 2 |
-| Share of attributable directed pressure toward the counterpart | At least 70% |
+| Distinct qualifying directed pressure episodes | At least 5 |
+| Share of attributable directed pressure toward the counterpart | At least 75% |
 | Attribution coverage | At least 80% |
 | Relevant meaningful alternative opponents | At least 1 independently supported |
 
@@ -334,7 +334,7 @@ Three rules bind the layers:
 | Recorded by B toward A | A may declare in the Council | A may be asked in the Chronicle ([11 §8](11-chronicle.md)) |
 |---|---|---|
 | Directed competition or counterplay (R2) | Worthy Adversary | Q03, when its trigger holds |
-| A hostile episode: raid, directed pressure (H1), elimination, or Enemy set after an effective alliance | Grievance | Q03, when its trigger holds |
+| A hostile episode: serious attack ([11 §8](11-chronicle.md)), directed pressure (H1), elimination, or Enemy set after an effective alliance | Grievance | Q03, when its trigger holds |
 | Rupture of an effective alliance, hostile aftermath and A's king lost | Grievance, which locks in the betrayal | Q04 (Q07 if A was the Emperor) |
 | A defensive assist or reinforcement (B1) | Faithful Companion | Q02, when it is a significant assist |
 | Help after A holds Hostility toward B (H3) | Olive Branch | Q08 |
@@ -480,7 +480,7 @@ Council declarations never supply reciprocity credits. Strict Treachery keeps it
 | Either seals a grievance about the match, opened by recorded data (for example Abandonment) | Bond weakens under B4, and Hostility may begin |
 
 **Through a significant recorded event.** Without a challenge, a significant recorded event between the pair opens the same Q12, privately and with no league announcement:
-- **Rivalry:** a close Game (at least 25 minutes, Castle Age within 3 minutes of each other) that ends a winning streak of 3 or more.
+- **Rivalry:** a close Game ([11 §8](11-chronicle.md)) that ends a winning streak of 3 or more.
 - **Hostility:** a betrayal locked in by a recorded rupture and the victim's grievance.
 - **Bond:** a significant assist ([11 §8](11-chronicle.md)) that the beneficiary called "particularly important" in Q02.
 
