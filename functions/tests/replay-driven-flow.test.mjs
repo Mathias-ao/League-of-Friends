@@ -123,6 +123,36 @@ test('recording checks announced maps and proven style without requiring extra l
     steamName:'Unverified old text',steamNameHistory:['STEAM NAME','Old Steam'],steamIdentityVersion:'v1'}),['steam name','old steam']);
 });
 
+test('every official map verifies by its announced name, and only by its own played ID',async()=>{
+  const {OFFICIAL_MAPS}=await import('../lib/domain/officialMaps.js');
+  // Genuine original; the map ID and announced names are changed synthetically.
+  const played=(id,pool,selectionMode='ADMIN')=>{
+    const v=recording(),facts=v.source.matchFacts;
+    facts.rules.mapId.value=id;facts.headerFieldCandidates['de.rms_map_id']=id;
+    v.game.gameConfigSnapshot={...config,maps:{pool,selectionMode}};
+    return deriveRecordingOutcome(v.match,v.game,v.source);
+  };
+  for(const [id,name] of Object.entries(OFFICIAL_MAPS))assert.equal(played(Number(id),[name]).state,'VERIFIED',name);
+  assert.equal(played(33,['  land  NOMAD ','nomad']).state,'VERIFIED');
+  assert.equal(played(33,[],'UNRESTRICTED').state,'VERIFIED');
+  assert.match(played(33,['Land Nomad']).reason,/announced maps/);
+  assert.match(played(33,['Nomads']).reason,/announced maps/);
+  for(const id of [9999,10901,null])for(const mode of ['ADMIN','UNRESTRICTED'])
+    assert.match(played(id,['Nomad'],mode).reason,/not a known official map/);
+});
+test('a map identity pinned on the Game still decides, and a modded map never verifies',()=>{
+  const v=recording(),facts=v.source.matchFacts,maps=ids=>({...config,maps:{pool:['House map'],selectionMode:'ADMIN',recordingMapIds:ids}});
+  facts.rules.mapId.value=facts.headerFieldCandidates['de.rms_map_id']=9999;
+  const run=()=>deriveRecordingOutcome(v.match,v.game,v.source);
+  v.game.gameConfigSnapshot=maps({'House map':9999});assert.equal(run().state,'VERIFIED');
+  v.game.gameConfigSnapshot=maps({'House map':9});assert.match(run().reason,/not a known official map/);
+  facts.rules.mapId.value=facts.headerFieldCandidates['de.rms_map_id']=9;
+  facts.headerFieldCandidates['de.rms_mod_id']='12345';
+  for(const settings of [maps({'House map':9}),config,{...config,maps:{pool:[],selectionMode:'UNRESTRICTED'}}]){
+    v.game.gameConfigSnapshot=settings;assert.match(run().reason,/modded maps are not supported/);
+  }
+});
+
 test('Roundoff publishes official Main Battle winners before the scoring job runs and withdraws a changed source',async()=>{
   const value=recording();
   value.match={...value.match,eventId:'e',scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})};

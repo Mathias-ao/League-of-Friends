@@ -46,7 +46,7 @@ def require_current(path: Path) -> None:
     from match_facts import game_conditions
     with path.open("rb") as stream:
         conditions = game_conditions(parse(stream))
-    if any(conditions[key]["value"] is True for key in ("customScenario", "dataMod", "cheats")):
+    if any(conditions[key]["value"] is True for key in ("customScenario", "moddedMap", "dataMod", "cheats")):
         raise UnsupportedGameSettings
 
 

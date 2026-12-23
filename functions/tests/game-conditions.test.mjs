@@ -33,10 +33,10 @@ test('settings combine independently and never invent defaults',()=>{
   assert.equal(decision().Scouting.status,'COUNTS');
 });
 test('unknown, unlisted and unsupported are distinct',()=>{
-  for(const input of [undefined,{},standard(2,0)])assert.ok(Object.values(honourEligibility(input)).every(d=>d.status==='PENDING'));
-  for(const key of ['empireWars','turbo','suddenDeath','allTechnologies','cheats','customScenario','dataMod']){
+  for(const input of [undefined,{}])assert.ok(Object.values(honourEligibility(input)).every(d=>d.status==='PENDING'));
+  for(const key of ['empireWars','turbo','suddenDeath','allTechnologies','cheats','customScenario','dataMod','moddedMap']){
     const c=standard();c[key].value=true;
-    const expected=['cheats','customScenario','dataMod'].includes(key)?'SWITCHED_OFF':'PENDING';
+    const expected=['cheats','customScenario','dataMod','moddedMap'].includes(key)?'SWITCHED_OFF':'PENDING';
     assert.ok(Object.values(honourEligibility(c)).every(d=>d.status===expected));
   }
 });
@@ -96,4 +96,117 @@ test('An army taking shape requires both an eligible start and no treaty',()=>{
   c.players[0].townCenters.value=1;
   c.resources.value=2;
   check('SWITCHED_OFF','extra starting resources');
+});
+
+// Synthetic from here on: no genuine Nomad, Budapest, Fortress or modded-map recording exists.
+const startGroups=['Openings','Age times','Early economy','Early army'];
+const statuses=(c,count)=>Object.fromEntries(Object.entries(honourEligibility(c,count)).map(([group,d])=>[group,d.setting??d.status]));
+const all=status=>Object.fromEntries(Object.keys(honourEligibility()).map(group=>[group,status]));
+const without=(setting,groups)=>({...all('COUNTS'),...Object.fromEntries(groups.map(group=>[group,setting]))});
+
+test('synthetic start without a Town Center switches off only what depends on it',()=>{
+  const c=standard(4,0),game={gameConditions:c,players:c.players};
+  assert.deepEqual(statuses(c,4),without('no starting Town Center',[...startGroups,'Forward and expansion']));
+  for(const id of ['castle','villagers20','army20','forward','expansions'])
+    assert.deepEqual(cardEligibility(id,game),{status:'SWITCHED_OFF',setting:'no starting Town Center'},id);
+  for(const id of ['raidsOut','townCenters','castles','farmsPlaced','response','apm','goldControl'])
+    assert.equal(cardEligibility(id,game).status,'COUNTS',id);
+  c.population.value=250;
+  assert.equal(cardEligibility('raidsOut',game).setting,'population above 200');
+});
+
+test('an incomplete header or an unknown map is never taken for a start without a Town Center',()=>{
+  for(const change of [
+    c=>{c.players[0].townCenters.value=1;},c=>{c.players[0].townCenters.value=2;},c=>{c.players[0].townCenters.value=null;},
+    c=>{c.players[1].villagers.value=2;},c=>{c.players[1].villagers.value=0;},c=>{c.players[1].villagers.value=null;},
+    c=>{c.players[1].usualVillagers.value=null;},c=>{c.players.pop();},
+    c=>{c.mapId.value=9999;},c=>{c.mapId.value=10901;},c=>{c.mapId.value=null;},c=>{delete c.mapId;},
+    c=>{c.moddedMap.value=null;},c=>{delete c.moddedMap;},
+  ]){
+    const c=standard(2,0);change(c);
+    const groups=honourEligibility(c,2);
+    assert.ok(startGroups.every(group=>groups[group].status==='PENDING'),String(change));
+  }
+});
+
+test('synthetic starting military buildings switch off the start group, and unread ones hold it',()=>{
+  const c=standard();
+  c.players[1].militaryBuildings.value=1;
+  assert.deepEqual(statuses(c),without('starting military buildings',startGroups));
+  c.players[1].militaryBuildings.value=null;
+  assert.deepEqual(statuses(c),without('PENDING',startGroups));
+  delete c.players[1].militaryBuildings;
+  assert.deepEqual(statuses(c),without('PENDING',startGroups));
+});
+
+test('synthetic extra Town Centers keep their existing rule and every official map is eligible',async()=>{
+  const {OFFICIAL_MAPS}=await import('../lib/domain/officialMaps.js');
+  assert.deepEqual(statuses(standard(2,2)),without('extra Town Centers',[...startGroups,'Forward and expansion']));
+  for(const id of Object.keys(OFFICIAL_MAPS)){
+    const c=standard();c.mapId.value=Number(id);
+    assert.deepEqual(statuses(c),all('COUNTS'),id);
+  }
+});
+
+test('Personality keeps its own rules until the next PR brings in maps and unusual starts',async()=>{
+  const {personalityEligibility}=await import('../lib/engines/gameConditions.js');
+  const normal=personalityEligibility(standard(),[1,2]);
+  const c=standard();
+  delete c.mapId;delete c.moddedMap;for(const p of c.players)delete p.militaryBuildings;
+  assert.deepEqual(personalityEligibility(c,[1,2]),normal);
+  const nomad=personalityEligibility(standard(2,0),[1,2]);
+  assert.ok([...Object.values(nomad.axes),nomad.marks,nomad.start].every(d=>d.status==='PENDING'));
+});
+
+test('measures taken from the starting Town Center are unavailable without one, never zero',async()=>{
+  const {qualifyStatistics}=await import('../lib/engines/statisticsQualification.js');
+  const ids=['forward','forwardEco','expansions','expansionTCs','extraTCs','secondTC','tcIdle','contact','enemySide',
+    'scouting','garrisonsDuringRaids','villagers10','villagers20'];
+  const run=homeAnchor=>{
+    const player={values:Object.fromEntries([...ids,'raidsOut','townCenters'].map(id=>[id,0])),unavailable:{},models:{},composition:null};
+    qualifyStatistics(player,{mapPresence:{homeAnchor,scoutCoverageAt5Minutes:{status:'ok'}}},{observedUntilMs:3600000});
+    return player;
+  };
+  for(const method of ['initial_owned_object_centroid',null]){
+    const player=run({method});
+    for(const id of ids){assert.equal(player.values[id],null,id);assert.match(player.unavailable[id],/No starting Town Center/);}
+    assert.equal(player.values.raidsOut,0);assert.equal(player.values.townCenters,0);
+  }
+  assert.ok(ids.every(id=>run({method:'initial_town_center'}).values[id]===0));
+});
+
+test('a start that switches Openings off clears the opening label and score in both projections',async()=>{
+  const {projectStatistics}=await import('../lib/engines/statisticsExperience.js');
+  const {augmentSeasonShowcase}=await import('../lib/engines/seasonShowcaseProjection.js');
+  const home=['forward','forwardEco','expansions','expansionTCs','enemySide','contact'];
+  const run=(c,methods=['initial_town_center','initial_town_center'])=>{
+    const raw={scope:{observedUntilMs:3600000},gameConditions:c,participants:[1,2].map((slot,i)=>({playerId:slot,replaySlot:slot,
+      buildOrder:{classification:{label:'Tower Rush'},executionScore:94.3,ruleVersion:'v1'},
+      mapPresence:{modelVersion:'v1',homeAnchor:{method:methods[i]},forwardBuildings:{count:7},forwardEco:{count:7},expansionZones:{count:7},
+        expansionTownCenters:{count:7},enemySideCommandPresence:{percent:7},enemyBaseContact:{atMs:7}}}))};
+    const metadata={matchId:'m',gameId:'g',seasonId:null,eventId:null,format:'ONE_V_ONE',contextKey:'x',orderAtMs:1,revision:1,sourceHash:'a'.repeat(64),
+      eligible:true,exclusionReason:null,affectsSeason:true,affectsLifetime:true,roster:[1,2].map(n=>({playerId:'p'+n,team:n})),
+      mapping:[1,2].map(n=>({replaySlot:n,playerId:'p'+n}))};
+    const base=projectStatistics(raw,metadata);
+    // projectStatistics runs first, so its own result is copied before the Season projection.
+    return [structuredClone(base).players[0],augmentSeasonShowcase(raw,base,metadata).players[0]];
+  };
+  const check=([base,season],opening,distances,reason)=>{
+    for(const p of [base,season])assert.equal(p.opening,opening?'Tower Rush':null);
+    assert.equal(season.values.buildOrderExecution,opening?94.3:null);
+    for(const id of home)assert.equal(season.values[id],distances?7:null,id);
+    for(const id of ['forward','expansions'])assert.equal(base.values[id],distances?7:null,id);
+    if(reason)assert.match(season.unavailable.buildOrderExecution,reason);
+  };
+  check(run(standard()),true,true);
+  const centroid='initial_owned_object_centroid';
+  check(run(standard(2,0),[centroid,centroid]),false,false,/no starting Town Center/);
+  check(run(standard(2,2)),false,false,/extra Town Centers/);
+  for(const [change,reason] of [[c=>{c.startingAge.value=1;},/later starting age/],[c=>{c.resources.value=2;},/extra starting resources/],
+    [c=>{c.players[1].villagers.value=9;},/extra Villagers/],[c=>{c.players[1].militaryBuildings.value=1;},/military buildings/]]){
+    const c=standard();change(c);check(run(c),false,true,reason);
+  }
+  // An unread opponent start is Pending, but its spawn point must not stand in for a Town Center.
+  const mixed=standard();mixed.players[1].townCenters.value=null;
+  check(run(mixed,['initial_town_center',centroid]),false,false,/was read for every player/);
 });

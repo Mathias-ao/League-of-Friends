@@ -372,7 +372,7 @@ Require all of the following within one comparable Game by 30:00 in-game:
 
 Reuse the approved Personality economic development and Settler–Expansionist settlement foundations (08 §§8, 14), cancellation-aware and time-bounded plausible production estimates, unique placement sites and comparable economic opportunities. Repeated or impossible last-minute queue commitments cannot qualify; estimates are not completed production or surviving population. Nominal housing placement capacity is not proof of completed housing. Farms and Houses do not independently create eligible economic clusters; preserve the qualified economic placement and home-anchor semantics.
 
-No military investment ceiling or victory requirement. Initially comparable standard-start land Random Map Games in supported 1v1, fixed-team and FFA contexts, including eligible official Warmups and Main Events. Unusual starts, Deathmatch, Nomad, fishing-oriented economies and unsupported contexts require separate qualification or remain unavailable.
+No military investment ceiling or victory requirement. Initially comparable standard-start land Random Map Games in supported 1v1, fixed-team and FFA contexts, including eligible official Warmups and Main Events. Under [one rule for every map](02-events.md#supported-game-settings), unusual starts, Deathmatch, Nomad, fishing-oriented economies and unsupported contexts require separate qualification or remain unavailable.
 
 One lifetime medal, no upgrade grades. Chronicle remembrance of original exceptional development; later personal bests remain independent.
 

@@ -616,7 +616,7 @@ No advertised progress bar, checklist, additional economic reward or competitive
 | Fixed teams | Require pair attribution and relevant flank/pocket/beneficiary context |
 | Locked FFA | Require attributable opponents, meaningful alternatives where needed and qualified elimination authority |
 | FFA Diplomacy | Require applicable dynamic alignment and strict proof where relevant; do not assume alliance from shared targets |
-| Water/hybrid/Nomad | Admit only reviewed compatible source-specific methods |
+| Water/hybrid/Nomad | [One rule for every map](02-events.md#supported-game-settings): the Game counts; a deed that cannot be measured there is left out or Pending, never read as absent |
 | Custom scenarios | Excluded ([02](02-events.md#supported-game-settings)). Other supported settings do not exclude deeds |
 | Handicap Battles | Preserve historical rating/handicap context; do not assume actual application without appropriate authority |
 | Completed Round Table/Mercenary interactions | Use existing eligible canonical service and contest authority independent of unsupported recording-derived routes |

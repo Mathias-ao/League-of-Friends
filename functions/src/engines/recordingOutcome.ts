@@ -1,9 +1,10 @@
 import {createHash} from 'node:crypto';
+import {isOfficialMap,officialMapId} from '../domain/officialMaps.js';
 import type {GameOutcome} from '../domain/types.js';
 
 export const RECORDING_OUTCOME_VERSION='AOF_RECORDING_OUTCOME_V1';
-const STANDARD_MAP_IDS:Readonly<Record<string,number>>={Arabia:9,'African Clearing':149,'Gold Rush':17};
-const knownStandardMapIds=new Set(Object.values(STANDARD_MAP_IDS));
+/** Arabia, African Clearing and Gold Rush: the maps whose lobby style is proven to be Standard. */
+const knownStandardMapIds=new Set([9,149,17]);
 /** Qualified only for the DE wire formats exercised by our known-result corpus.
  * Resignations are terminal only when every opposing starter resigned normally,
  * a terminal postgame agrees with the stream clock, and locked teams match the
@@ -32,16 +33,18 @@ export function deriveRecordingOutcome(match:any,game:any,source:any) {
   const randomMapId=h['de.rms_map_id'],scenarioMapId=h['scenario.map_id'];
   if((randomMapId!=null&&randomMapId!==0&&mapId!==randomMapId)||
     (scenarioMapId!=null&&scenarioMapId!==0&&mapId!==scenarioMapId))return pending('The recording reports conflicting map identities.');
-  const moddedMap=h['de.rms_mod_id']!=null&&h['de.rms_mod_id']!==0;
-  const mapPool=config.maps?.pool;
+  if(h['de.rms_mod_id']!=null&&h['de.rms_mod_id']!==0)return pending('Downloaded or modded maps are not supported.');
+  // Identities already pinned on the Game keep deciding it. Otherwise only an official ID counts.
+  const pinnedIds=config.maps?.recordingMapIds,mapPool=config.maps?.pool;
+  if(!isOfficialMap(mapId)&&!(pinnedIds&&Object.values(pinnedIds).includes(mapId)))
+    return pending('The played map is not a known official map.');
   if(config.maps?.selectionMode!=='UNRESTRICTED'){
-    // Only numeric identities proven by the corpus or already pinned on the
-    // Game are sufficient to compare a named map. Replay filenames are not.
-    const mapIds=config.maps?.recordingMapIds??STANDARD_MAP_IDS;
-    if(!Array.isArray(mapPool)||!mapPool.some((name:string)=>Object.hasOwn(mapIds,name)&&mapIds[name]===mapId)||moddedMap)
+    // Compare numeric identities, never replay filenames.
+    const announced=(name:string)=>pinnedIds?Object.hasOwn(pinnedIds,name)&&pinnedIds[name]===mapId:officialMapId(name)===mapId;
+    if(!Array.isArray(mapPool)||!mapPool.some(announced))
       return pending('The played map could not be verified against the announced maps.');
   }
-  const playedStyle=!moddedMap&&scenarioMapId===0&&randomMapId===mapId&&knownStandardMapIds.has(mapId)?'STANDARD':null;
+  const playedStyle=scenarioMapId===0&&randomMapId===mapId&&knownStandardMapIds.has(mapId)?'STANDARD':null;
   const announcedStyle=config.additionalSettings?.mapStyle;
   if(playedStyle&&announcedStyle&&playedStyle!==announcedStyle)return pending('The played map style differs from the announced map style.');
   const teams=[...new Set(players.map((p:any)=>p.team))];

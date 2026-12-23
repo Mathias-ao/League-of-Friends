@@ -1,8 +1,20 @@
+import {homeMeasures,honourEligibility} from './gameConditions.js';
 import type {PlayerMeasurement} from './statisticsExperience.js';
+
+/** Why this Game's start rules out opening and home measures, for every player at once: the opening
+ * classifier and the forward measures also use the opponents' starting Town Centers. */
+export function startExclusions(data:any):{opening:string|null;home:string|null}{
+  const rows=Array.isArray(data?.participants)?data.participants:[];
+  const groups=honourEligibility(data?.gameConditions,rows.length);
+  const unread=rows.some((p:any)=>p?.mapPresence?.homeAnchor&&p.mapPresence.homeAnchor.method!=='initial_town_center')
+    ?'No starting Town Center was read for every player, so this cannot be measured from it.':null;
+  const reason=(d:typeof groups.Openings)=>d.status==='SWITCHED_OFF'?'Switched off because of '+d.setting+'.':unread;
+  return {opening:reason(groups.Openings),home:reason(groups['Forward and expansion'])};
+}
 
 /** Shared final eligibility pass for Battle and Season presentation, including legacy artifacts.
  * Does not rewrite canonical metrics or promote command evidence into engine outcomes. */
-export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,commandEvidence:any={}):void {
+export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,commandEvidence:any={},start:ReturnType<typeof startExclusions>={opening:null,home:null}):void {
   const observed=typeof scope?.observedUntilMs==='number'&&Number.isFinite(scope.observedUntilMs)?scope.observedUntilMs:null;
   const reject=(ids:string[],reason:string)=>{for(const id of ids){player.values[id]=null;player.unavailable[id]=reason;}};
   const boundary=(ids:string[],ms:number)=>{if(observed===null||observed<ms)reject(ids,observed===null?'Recording duration is unavailable.':`Recording ends before ${ms/60000}:00; checkpoint unavailable.`);};
@@ -15,6 +27,13 @@ export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,com
   const economy=raw?.economy??{},military=raw?.military??{},engagements=military.engagements??{};
   const scouting=raw?.mapPresence?.scoutCoverageAt5Minutes;
   if(scouting?.status!=='ok')reject(['scouting'],'Insufficient starting-scout attribution.');
+  if(start.opening){reject(['buildOrderExecution'],start.opening);player.opening=null;}
+  if(start.home)reject([...homeMeasures],start.home);
+  // Without a starting Town Center the producer still reports zero garrisons, counts the
+  // first Town Center as extra, and has no standard start to fill in Villagers or tell the scout by.
+  const home=raw?.mapPresence?.homeAnchor;
+  if(home&&home.method!=='initial_town_center')
+    reject(['tcIdle','extraTCs','secondTC',...homeMeasures,'scouting','garrisonsDuringRaids','villagers10','villagers20'],'No starting Town Center was read, so this cannot be measured from it.');
   if(Number(economy.resourceCommitment?.coverage?.unpricedRequestCommands)>0)reject(['food','wood','gold','stone','total'],'Unpriced requests: complete base-cost commitment unavailable.');
   if(Number(military.militaryUnitCommitment?.unpricedQueuedUnitAmount)>0||Number(military.militaryUnitsTrained?.unknownAmountCommands)>0)
     reject(['militaryCommitment'],'Unpriced or unknown queue amounts: complete military commitment unavailable.');

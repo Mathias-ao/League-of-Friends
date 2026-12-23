@@ -210,3 +210,17 @@ test('confirmed player can send a repeated 2v2 Warmup challenge after Main resul
    assert.deepEqual(selections,[0,1].map(()=>({opponentPlayerId:'other',formatIndex:0,teammatePlayerIds:['fi'],otherOpponentPlayerIds:['foe']})));
  });
 });
+
+test('a map name with spaces can be typed key by key and is saved trimmed',async()=>{
+ const initial=legacy(),reviews:EventEditorValues[]=[];
+ await mounted(React.createElement(EventEditor,{initial,busy:false,onReview:async values=>{reviews.push(values);}}),async()=>{
+  const location=field('Location') as HTMLInputElement;
+  await change(location,'');
+  for(const key of 'Black Forest, Land Nomad ')await change(location,location.value+key);
+  assert.equal(location.value,'Black Forest, Land Nomad ');
+  await submit();
+  assert.deepEqual(reviews[0].gameConfig.maps.pool,['Black Forest','Land Nomad']);
+  await act(async()=>location.dispatchEvent(new window.FocusEvent('focusout',{bubbles:true})));
+  assert.equal(location.value,'Black Forest, Land Nomad');
+ });
+});

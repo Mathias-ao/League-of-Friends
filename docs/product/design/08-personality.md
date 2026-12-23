@@ -464,7 +464,7 @@ Evidence from different contexts may be combined only when their normalized meas
 | Paid handicap Battles | Qualify only where measurement context remains comparable |
 
 ### Settings
-Owner decisions, 23 December 2026, for the settings in [02](02-events.md#supported-game-settings).
+Owner decisions, 23 December 2026, for the settings in [02](02-events.md#supported-game-settings), whose one rule for every map also governs Personality.
 
 | Setting in the played Game | Prosperous–Militarist | Cautious–Daring | Traditionalist–Innovator | Settler–Expansionist | Identity progress |
 |---|---|---|---|---|---|

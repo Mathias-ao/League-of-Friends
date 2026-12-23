@@ -1,6 +1,6 @@
-import {ageCohort,ageMetric,type GameConditions} from './gameConditions.js';
+import {ageCohort,ageMetric,measureSwitchedOff,type GameConditions} from './gameConditions.js';
 import {EvidenceIndex} from './evidenceIdentity.js';
-import {qualifyStatistics} from './statisticsQualification.js';
+import {qualifyStatistics,startExclusions} from './statisticsQualification.js';
 /** Pure, shared presentation contract. No Firebase or browser dependencies. */
 export const EXPERIENCE_VERSION = 'AOF_STATISTICS_EXPERIENCE_V3';
 export const CATEGORIES = ['Opening', 'Economy', 'Military', 'Map Presence', 'Execution'] as const;
@@ -107,7 +107,7 @@ export const median = (values:number[]):number|null => {if(!values.length)return
 
 /** A team-only Season metric is eligible only when this player has a same-team ally in the Game. */
 export function metricEligible(metric:MetricDefinition,game:GameStatistics,player:PlayerMeasurement):boolean {
-  if(ageMetric(metric.id)&&!ageCohort(game))return false;
+  if(ageMetric(metric.id)&&!ageCohort(game)||measureSwitchedOff(metric.id,game))return false;
   if((metric.eligibility??'all')!=='team')return true;
   if(player.team==null)return false;
   return game.players.some(other=>other.playerId!==player.playerId&&other.team===player.team);
@@ -136,6 +136,7 @@ export function projectStatistics(raw:unknown, metadata:ProjectionMetadata):Game
     const id=`${kind}:${e.raidId??e.battleId??e.skirmishId??start}:${actors.join(',')}:${targets.join(',')}`;
     episodes.set(id,{id,kind,atMs:start,endMs:Math.max(start,end??start),actors,targets,label});
   };
+  const start=startExclusions(data);
   const players=participants.filter(p=>sourceIds.has(String(p.playerId))).map(p=>{
     const playerId=sourceIds.get(String(p.playerId))!,roster=metadata.roster.find(r=>r.playerId===playerId)!;
     const values:Record<string,number|null>={},unavailable:Record<string,string>={},models:Record<string,string>={};
@@ -183,7 +184,7 @@ export function projectStatistics(raw:unknown, metadata:ProjectionMetadata):Game
       values,unavailable,models,composition:requested!==null&&requested>0&&known<=requested?composition:null,
       responseTimes:array(p.execution?.raidResponse?.evidence).map(r=>number(r.responseTimeMs)).filter((n):n is number=>n!==null).map(n=>n/1000),
       byAge:object(p.economy?.resourceCommitment?.byAge),details:details.slice(0,100)};
-    qualifyStatistics(result,p,data.scope,data.commandEvidence);
+    qualifyStatistics(result,p,data.scope,data.commandEvidence,start);
     return result;
   });
   const allEpisodes=[...episodes.values()].sort((a,b)=>a.atMs-b.atMs||a.id.localeCompare(b.id));
