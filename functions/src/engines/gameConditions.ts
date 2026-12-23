@@ -63,17 +63,16 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
   return result;
 }
 
-/** 08 section 9 with 02. Early spending is the only Personality measure that a
- * row of 02 switches off by name. 02 does not say whether a changed start, a
- * treaty or a larger population is fair to the others, so they stay Pending.
- * No Personality measure uses speed of play or scouting. */
-export function personalityEligibility(c?:GameConditions|null,playerCount?:number):{earlySpending:Decision;others:Decision}{
+/** 08 section 9, Settings. A start that cannot be read holds every measure Pending. */
+export function personalityEligibility(c?:GameConditions|null,playerCount?:number){
   const groups=honourEligibility(c,playerCount),excluded=unsupportedSetting(c);
-  if(excluded)return {earlySpending:off(excluded),others:off(excluded)};
-  const ordinary=(['Early economy','Early military','Totals and rates'] as const)
-    .every(group=>groups[group].status==='COUNTS')?counts:pending;
-  const early=groups['Early army'];
-  return {earlySpending:early.status==='SWITCHED_OFF'?early:ordinary,others:ordinary};
+  const start=groups['Early economy'],treaty=groups['Early military'],population=groups['Totals and rates'];
+  const known=excluded?off(excluded):start.status==='PENDING'?pending:counts;
+  return {
+    axes:{PROSPEROUS_MILITARIST:both(start,treaty),CAUTIOUS_DARING:both(known,treaty),
+      TRADITIONALIST_INNOVATOR:known,SETTLER_EXPANSIONIST:both(known,treaty)},
+    marks:both(both(start,treaty),population),start,
+  };
 }
 
 export const ageMetric=(id:string)=>['feudal','castle','imperial'].includes(id);

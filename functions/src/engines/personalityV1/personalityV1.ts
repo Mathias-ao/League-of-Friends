@@ -40,7 +40,8 @@ const MODELS = {
 
 export type Format = 'ONE_V_ONE' | 'TEAM' | 'FFA';
 export type MapFamily = 'LAND' | 'WATER' | 'HYBRID';
-export type StartFamily = 'STANDARD' | 'NOMAD' | 'CUSTOM';
+/** CHANGED: a later age, extra resources, Town Centers or Villagers (02). */
+export type StartFamily = 'STANDARD' | 'CHANGED' | 'NOMAD' | 'CUSTOM';
 export interface GameContext {
   format: Format;
   mapFamily: MapFamily | null;

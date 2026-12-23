@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {personalityEligibility} from '../lib/engines/gameConditions.js';
+import {automaticMilitaryOpportunity} from '../lib/engines/personalityV1/militaryOpportunity.js';
 import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
 import {LIVING_HISTORY_BALANCE as config} from '../lib/engines/personalityV1/livingHistoryConfig.js';
 import {aggregateRequired,leftOut,measured,pending} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
@@ -8,16 +8,24 @@ import {livingGameMeasurements} from '../lib/integration/livingHistoryEvidence.j
 import {projectLivingHistory} from '../lib/integration/livingHistoryProjection.js';
 import {projectSharedEconomicEvidence} from '../lib/integration/sharedEconomicEvidence.js';
 import {genuineDuel,owner} from './support/genuine-personality.mjs';
-import {standard} from './support/game-conditions.mjs';
-import {lowElo} from './support/recordings.mjs';
+import {lowElo,recordingPath} from './support/recordings.mjs';
 
 const proof={automaticCostProducer:true,automaticOpportunityProducer:true};
 const measure=(item,player=owner)=>livingGameMeasurements(item,player,config,proof);
-const statuses=item=>{
-  const {axes,marks}=measure(item);
-  return {spending:axes.PROSPEROUS_MILITARIST.observation.status,
-    others:[...new Set([axes.CAUTIOUS_DARING,axes.TRADITIONALIST_INNOVATOR,axes.SETTLER_EXPANSIONIST]
-      .map(axis=>axis.observation.status).concat(Object.values(marks).map(mark=>mark.status)))]};
+const axes=['PROSPEROUS_MILITARIST','CAUTIOUS_DARING','TRADITIONALIST_INNOVATOR','SETTLER_EXPANSIONIST'];
+/** Owner table, 08 section 9: C counts, X left out, P Pending. Axes in order, then identity marks. */
+const allowed=item=>{
+  const e=qualifyPracticalBuild(item,owner).eligibility,code={COUNTS:'C',SWITCHED_OFF:'X',PENDING:'P'};
+  return axes.map(axis=>code[e.axes[axis].status]).join('')+' '+code[e.marks.status];
+};
+/** What a Game actually yields must equal its unchanged measurement wherever the table counts it. */
+const checkMeasures=(item,original,table)=>{
+  for(const player of ['owner-1','owner-2']){
+    const now=measure(item,player),before=measure(original,player);
+    const expected=(code,observation)=>code==='C'?observation:code==='X'?leftOut:pending;
+    axes.forEach((axis,i)=>assert.deepEqual(now.axes[axis].observation,expected(table[i],before.axes[axis].observation),axis));
+    for(const key of Object.keys(now.marks))assert.deepEqual(now.marks[key],expected(table[5],before.marks[key]),key);
+  }
 };
 const values=(item,player)=>Object.values(measure(item,player).axes).map(({observation:{value}})=>
   value===null?null:Math.round(value*100)/100);
@@ -29,8 +37,9 @@ const changed=(item,change)=>{
 };
 const setting=(item,key,value)=>changed(item,s=>{s.gameConditions[key].value=value;});
 
-const [arabia,desert,arena]=await Promise.all(['arabia','arabiandesert','arena']
-  .map(map=>genuineDuel(lowElo('1v1_'+map+'_elo900.aoe2record'))));
+const [arabia,desert,arena,feudal]=await Promise.all([...['arabia','arabiandesert','arena']
+  .map(map=>lowElo('1v1_'+map+'_elo900.aoe2record')),
+  recordingPath('current-188329-settings','4v4_arabia_elo800-1400.aoe2record')].map(genuineDuel));
 
 test('genuine: Arabia keeps its results, Arabian Desert counts and Arena stays Pending',()=>{
   // Prosperous, Cautious, Traditionalist, Settler. The Arabia values equal the rated-only rule's.
@@ -43,7 +52,7 @@ test('genuine: Arabia keeps its results, Arabian Desert counts and Arena stays P
   }
   assert.equal(qualifyPracticalBuild(arena,owner).spatial,false);
   assert.equal(projectSharedEconomicEvidence(arena,owner).comparability,null);
-  assert.deepEqual(statuses(arena),{spending:'PENDING',others:['PENDING']});
+  checkMeasures(arena,arena,'PPPP P');
 });
 
 test('synthetic: an unranked or unlabelled Game measures exactly like a ranked one',()=>{
@@ -59,63 +68,152 @@ test('synthetic: an unranked or unlabelled Game measures exactly like a ranked o
   }
 });
 
-test('synthetic: a changed start or treaty leaves out early spending and holds the rest Pending',()=>{
+test('synthetic: played settings leave out exactly what the owner decided, and effects add up',()=>{
+  const start='XCCC X',treaty='XXCX X';
   const cases={
-    'later start':setting(arabia,'startingAge',1),
-    'extra resources':setting(arabia,'resources',2),
-    treaty:setting(arabia,'treaty',10),
-    'extra Villagers':changed(arabia,s=>{s.gameConditions.players[1].villagers.value++;}),
-    'extra Town Center':changed(arabia,s=>{s.gameConditions.players[0].townCenters.value++;}),
+    'extra resources':[setting(arabia,'resources',2),start],
+    'extra Villagers':[changed(arabia,s=>{s.gameConditions.players[1].villagers.value++;}),start],
+    'extra Town Center':[changed(arabia,s=>{s.gameConditions.players[0].townCenters.value++;}),start],
+    treaty:[setting(arabia,'treaty',10),treaty],
+    'treaty and extra resources':[setting(setting(arabia,'treaty',10),'resources',2),treaty],
+    'population 250':[setting(arabia,'population',250),'CCCC X'],
+    'population 250 and extra resources':[setting(setting(arabia,'population',250),'resources',2),start],
+    'fast speed':[setting(arabia,'speed',2),'CCCC C'],
+    'slow speed':[setting(arabia,'speed',1),'CCCC C'],
+    'explored map':[setting(arabia,'visibility',1),'CCCC C'],
+    'custom scenario':[setting(arabia,'customScenario',true),'XXXX X'],
+    'data mod':[setting(arabia,'dataMod',true),'XXXX X'],
+    cheats:[setting(arabia,'cheats',true),'XXXX X'],
   };
-  for(const [name,item] of Object.entries(cases)){
-    assert.deepEqual(statuses(item),{spending:'LEFT_OUT',others:['PENDING']},name);
-    assert.equal(qualifyPracticalBuild(item,owner).spatial,false,name);
+  for(const [name,[item,table]] of Object.entries(cases)){
+    assert.equal(allowed(item),table,name);
+    // The header still says standard resources, which these in-memory cases also change.
+    if(/resources/.test(name)){
+      item.statistics.matchFacts.rules.startingResourcesId.value=2;
+      item.statistics.matchFacts.headerFieldCandidates['de.starting_resources_id']=2;
+    }
+    checkMeasures(item,arabia,table);
   }
 });
 
-test('synthetic: custom scenarios, data mods and cheats measure nothing',()=>{
-  for(const key of ['customScenario','dataMod','cheats'])
-    assert.deepEqual(statuses(setting(arabia,key,true)),{spending:'LEFT_OUT',others:['LEFT_OUT']},key);
-  // Every other switch-off together is still not an unsupported Game.
-  const c=standard();
-  for(const [key,value] of Object.entries({startingAge:1,population:250,speed:1,visibility:1,treaty:10}))c[key].value=value;
-  assert.equal(personalityEligibility(c,2).others.status,'PENDING');
+const later=(item,age)=>changed(item,s=>{
+  s.gameConditions.startingAge.value=age;
+  s.matchFacts.rules.startingAgeId.value=age;
+  s.matchFacts.headerFieldCandidates['de.starting_age_id']=age;
+  // A Game that starts in an age has no request to advance to it.
+  for(const row of s.livingHistoryEvidence.participants)row.ageEvidence.firstRequests=
+    row.ageEvidence.firstRequests.filter(r=>r.kind!=='technology'||![101,102,103].slice(0,age).includes(r.id));
+});
+test('synthetic: a later start keeps placements and military variety, alone and with a treaty',()=>{
+  const item=later(arabia,1),both=setting(item,'treaty',10);
+  assert.equal(allowed(item),'XCCC X');
+  assert.equal(allowed(both),'XXCX X');
+  const read=x=>axes.map(axis=>measure(x,'owner-2').axes[axis].observation);
+  const [,daring,innovator,settler]=read(arabia);
+  assert.equal(innovator.status,'QUALIFIED');
+  assert.equal(read(item)[0],leftOut);
+  assert.deepEqual([read(item)[1],read(item)[3]],[daring,settler]);
+  assert.equal(read(item)[2].status,'QUALIFIED');
+  assert.deepEqual(read(both),[leftOut,leftOut,read(item)[2],leftOut]);
+  // A request for an age the start already reached contradicts the recorded start.
+  const conflict=changed(item,s=>{s.livingHistoryEvidence=arabia.statistics.livingHistoryEvidence;});
+  assert.equal(read(conflict)[2],pending);
+});
+
+test('genuine: a Feudal start proves its ages only from the recorded starting age',()=>{
+  // The only genuine changed starts are team Games, so they test this derivation, not Personality itself.
+  const s=feudal.statistics,layer=s.livingHistoryEvidence;
+  assert.equal(s.gameConditions.startingAge.value,1);
+  assert.equal(qualifyPracticalBuild(feudal,owner).land,false);
+  const derive=(row,age)=>automaticMilitaryOpportunity(188329,s.entityCatalogVersion,
+    s.matchFacts.players.find(p=>p.replaySlot===row.replaySlot).civilization.rawId,row.ageEvidence,layer.observedUntilMs,age);
+  assert.equal(layer.participants.filter(row=>derive(row,0)).length,0);
+  assert.ok(layer.participants.filter(row=>derive(row,1)).length>0);
+});
+
+test('synthetic: a changed start or larger population is never a standard economy for shared consumers',()=>{
+  for(const item of [later(arabia,1),setting(arabia,'population',250),setting(arabia,'treaty',10)]){
+    assert.equal(qualifyPracticalBuild(item,owner).spatial,false);
+    const {measures,villagerRequestBounds}=projectSharedEconomicEvidence(item,owner);
+    for(const key of ['startingVillagers','plausibleNetVillagerRequests','additionalTownCenterSites','nominalAdditionalHousingCapacity'])
+      assert.equal(measures[key].reason,'STANDARD_LAND_CONTEXT_UNQUALIFIED');
+    assert.equal(villagerRequestBounds,null);
+  }
+  assert.equal(projectSharedEconomicEvidence(later(arabia,1),owner).comparability.startFamily,'CHANGED');
+  assert.equal(projectSharedEconomicEvidence(setting(arabia,'treaty',10),owner).comparability,null);
+});
+
+test('synthetic: unlocked teams change nothing in a 1v1',()=>{
+  for(const item of [arabia,desert]){
+    const unlocked=changed(item,s=>{
+      s.matchFacts.rules.lockTeams.value=false;
+      s.matchFacts.headerFieldCandidates['de.lock_teams']=false;
+    });
+    for(const player of ['owner-1','owner-2'])assert.deepEqual(measure(unlocked,player),measure(item,player));
+  }
 });
 
 test('synthetic: a missing, partial or unlisted setting is Pending, never standard',()=>{
   const cases={
-    'no record':changed(arabia,s=>{delete s.gameConditions;}),
-    'empty record':changed(arabia,s=>{s.gameConditions={};}),
-    'missing player':changed(arabia,s=>{s.gameConditions.players.pop();}),
-    'larger population':setting(arabia,'population',250),
-    turbo:setting(arabia,'turbo',true),
-    'no source':changed(arabia,s=>{s.gameConditions.startingAge.source='';}),
+    'no record':[changed(arabia,s=>{delete s.gameConditions;}),'PPPP P'],
+    'empty record':[changed(arabia,s=>{s.gameConditions={};}),'PPPP P'],
+    'missing player':[changed(arabia,s=>{s.gameConditions.players.pop();}),'PPPP P'],
+    'no source':[changed(arabia,s=>{s.gameConditions.startingAge.source='';}),'PPPP P'],
+    'unreadable treaty':[setting(arabia,'treaty',null),'PPCP P'],
+    'unreadable population':[setting(arabia,'population',null),'CCCC P'],
+    'unreadable start under a treaty':[setting(setting(arabia,'treaty',10),'startingAge',null),'XXPX X'],
   };
-  for(const key of ['startingAge','resources','population','treaty','customScenario','dataMod','cheats'])
-    cases['unreadable '+key]=setting(arabia,key,null);
-  for(const [name,item] of Object.entries(cases))
-    assert.deepEqual(statuses(item),{spending:'PENDING',others:['PENDING']},name);
-  // 02: these switch off only speed-of-play and scouting honours.
-  for(const [key,value] of [['speed',2],['speed',1],['visibility',1]])
-    assert.deepEqual(measure(setting(arabia,key,value)),measure(arabia),key);
+  for(const key of ['empireWars','turbo','suddenDeath','allTechnologies'])cases[key]=[setting(arabia,key,true),'PPPP P'];
+  for(const key of ['startingAge','resources','customScenario','dataMod','cheats'])
+    cases['unreadable '+key]=[setting(arabia,key,null),'PPPP P'];
+  for(const [name,[item,table]] of Object.entries(cases)){
+    assert.equal(allowed(item),table,name);
+    checkMeasures(item,arabia,table);
+  }
+});
+
+const project=(items,together)=>{
+  const sources=items.map((item,i)=>{
+    const id='g'+(i+1),battle=together?'battle':'battle'+i,digest=String(i+1).repeat(64);
+    // Repeated genuine Statistics stand in for further Games of one career.
+    const statistics=structuredClone(item.statistics);
+    statistics.source.replaySha256=statistics.matchFacts.source.replaySha256=digest;
+    return {...item,statistics,game:{...item.game,id,gameNumber:together?i+1:1,matchId:battle},
+      match:{...item.match,id:battle,firstCompletedAt:{toMillis:()=>1000+i}},
+      source:{...item.source,gameId:id,matchId:battle,battleId:battle,sourceHash:digest,authorityRevision:digest,gameGuid:id}};
+  });
+  const battles=together?[{battleId:'battle',gameIds:sources.map(s=>s.source.gameId),sources}]:
+    sources.map(s=>({battleId:s.source.battleId,gameIds:[s.source.gameId],sources:[s]}));
+  return Object.fromEntries(projectLivingHistory(owner,battles,[],config,
+    new Map(sources.map(s=>[s.source.authorityRevision,proof]))).sliders.map(s=>[s.axis,s]));
+};
+/** The comparison group includes the civilization, so give both Games the same one. */
+const sameCivilization=item=>changed(item,s=>{
+  for(const p of s.matchFacts.players)p.civilization.rawId=1;
+  for(const p of s.sharedEconomicEvidence.participants)p.civilizationRawId=1;
+});
+
+test('Arabia and Arabian Desert Games count together for one Personality',()=>{
+  const [a,d]=[arabia,desert].map(sameCivilization);
+  assert.equal(qualifyPracticalBuild(a,owner).land&&qualifyPracticalBuild(d,owner).land,true);
+  const mixed=project([a,d,a]);
+  for(const axis of ['PROSPEROUS_MILITARIST','SETTLER_EXPANSIONIST'])assert.equal(mixed[axis].comparableBattles,3,axis);
+  assert.equal(mixed.SETTLER_EXPANSIONIST.status,'READY');
+  // One Battle over both maps, and an ordinary with a changed start, also combine.
+  assert.equal(project([a,d],true).PROSPEROUS_MILITARIST.comparableBattles,1);
+  assert.equal(project([a,later(d,1)]).SETTLER_EXPANSIONIST.comparableBattles,2);
 });
 
 test('a left-out Game does not hold back or lower the other Game of its Battle',()=>{
   assert.deepEqual(aggregateRequired([measured(40),leftOut]),measured(40));
   assert.deepEqual(aggregateRequired([measured(40),leftOut,pending]),pending);
   assert.equal(aggregateRequired([leftOut,leftOut]).status,'UNAVAILABLE');
-  const project=change=>{
-    const second=changed(desert,change);
-    Object.assign(second,{game:{...second.game,id:'g2',gameNumber:2},
-      source:{...second.source,gameId:'g2',authorityRevision:'2'.repeat(64)}});
-    const sources=[arabia,second];
-    const {sliders}=projectLivingHistory(owner,[{battleId:'battle',gameIds:['g1','g2'],sources}],[],config,
-      new Map(sources.map(item=>[item.source.authorityRevision,proof])));
-    return Object.fromEntries(sliders.map(row=>[row.axis,row.comparableBattles]));
-  };
-  const feudal=project(s=>{s.gameConditions.startingAge.value=1;});
-  assert.equal(feudal.PROSPEROUS_MILITARIST,1);
-  assert.equal(feudal.SETTLER_EXPANSIONIST,0,'Pending still holds the Battle');
-  assert.equal(project(s=>{s.gameConditions.customScenario.value=true;}).SETTLER_EXPANSIONIST,1);
-  assert.equal(project(s=>{delete s.gameConditions;}).PROSPEROUS_MILITARIST,0);
+  const [a,d]=[arabia,desert].map(sameCivilization);
+  const battles=item=>axes.map(axis=>project([a,item],true)[axis].comparableBattles);
+  const [spending,,,settler]=battles(setting(d,'treaty',10));
+  assert.deepEqual([spending,settler],[1,1]);
+  const scenario=battles(setting(d,'customScenario',true));
+  assert.deepEqual([scenario[0],scenario[3]],[1,1]);
+  const unread=battles(changed(d,s=>{delete s.gameConditions;}));
+  assert.deepEqual([unread[0],unread[3]],[0,0]);
 });

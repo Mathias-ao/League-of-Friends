@@ -89,6 +89,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 - **Switched off is not Pending, and never zero.** The player sees which setting made the honour unavailable in that Game. Only a setting that cannot be read leaves the honours that depend on it Pending.
 - **No spill-over.** A switched-off Game does not lower an average, break a record comparison or block another Game from qualifying.
 - **Ranked or unranked never matters.** League Games are played in private lobbies.
+- **Personality** has its own table of what each setting leaves out ([08](08-personality.md#settings)).
 - **Settings not listed here** (such as Empire Wars, Turbo, Sudden Death, all technologies or a Nomad start) keep their honours Pending until a row is added. Regicide, diplomacy and handicaps have their own rules ([14b](14b-attainment-requirements.md), [03](03-warmup-round-table.md#handicap-vision)).
 
 ## Scheduling and flexibility

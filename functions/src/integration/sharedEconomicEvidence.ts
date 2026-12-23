@@ -9,6 +9,8 @@ const WINDOW_MS=1_800_000;
 const fields=['startingVillagers','startingTownCenter','plausibleNetVillagerRequests',
   'additionalTownCenterSites','nominalAdditionalHousingCapacity','remoteEconomicClusters',
   'homeEconomicClusters','uniqueEconomicPlacements'] as const;
+// Where the player settled. Every other measure assumes a standard economy.
+const siteFields:readonly string[]=['startingTownCenter','remoteEconomicClusters','homeEconomicClusters','uniqueEconomicPlacements'];
 type Field=typeof fields[number];
 type Value=number|{x:number;y:number};
 type Measure={status:'PENDING';value:null;reason:string;sourceEventIds:[]}
@@ -45,7 +47,11 @@ export function projectSharedEconomicEvidence(bound:BoundEconomicSource,owner:st
   const facts=statistics.matchFacts,layer=statistics.sharedEconomicEvidence;
   const basis=admitPersonalityContext(bound,owner,reviewed);
   const mapped=basis.fields.startFamily.value==='STANDARD'&&basis.fields.mapFamily.value==='LAND';
-  const context=!!basis.behaviorContext&&(mapped||(!reviewed&&qualifyPracticalBuild(bound,owner).spatial));
+  const automatic=!mapped&&!reviewed?qualifyPracticalBuild(bound,owner):null;
+  const context=!!basis.behaviorContext&&(mapped||!!automatic?.spatial);
+  // Changed starts and larger populations keep only the settlement evidence (08 section 9).
+  const sites=context||!!basis.behaviorContext&&!!automatic?.land&&
+    automatic.eligibility.axes.SETTLER_EXPANSIONIST.status==='COUNTS';
   const artifact=source.artifactRefs.find(ref=>ref.kind==='STATISTICS');
   const eventArtifact=source.artifactRefs.find(ref=>ref.kind==='RECORDED_EVENTS');
   const provenance=!!artifact&&!!eventArtifact&&statistics.source?.replaySha256===source.sourceHash&&
@@ -63,7 +69,7 @@ export function projectSharedEconomicEvidence(bound:BoundEconomicSource,owner:st
   for(const field of fields){
     if(!provenance){measures[field]=pending('STATISTICS_REVISION_UNVERIFIED');continue;}
     if(!report){measures[field]=pending('PRODUCER_LAYER_UNAVAILABLE');continue;}
-    if(!context){measures[field]=pending('STANDARD_LAND_CONTEXT_UNQUALIFIED');continue;}
+    if(!(siteFields.includes(field)?sites:context)){measures[field]=pending('STANDARD_LAND_CONTEXT_UNQUALIFIED');continue;}
     const starting=field==='startingVillagers'||field==='startingTownCenter';
     const needsCiv=field==='startingVillagers'||field==='plausibleNetVillagerRequests'||
       field==='nominalAdditionalHousingCapacity';
@@ -91,7 +97,7 @@ export function projectSharedEconomicEvidence(bound:BoundEconomicSource,owner:st
   const villagerRequestBounds=boundsOf(report?.villagerRequestBounds,'AOF_VILLAGER_REQUEST_BOUNDS_V1');
   const nominalWorkloadBounds=boundsOf(report?.villagerRequestNominalWorkloadBounds,
     'AOF_VILLAGER_REQUEST_BOUNDS_NOMINAL_WORKLOAD_V1');
-  const comparability=context&&provenance?{startFamily:'STANDARD',mapFamily:'LAND',
+  const comparability=sites&&provenance?{startFamily:context?'STANDARD' as const:automatic!.context!.startFamily,mapFamily:'LAND',
     format:basis.behaviorContext!.format,mapId:basis.fields.mapId.value,gameBuild:basis.verifiedGameBuild,
     civilizationOpportunityKey:basis.fields.civilizationOpportunityKey.value}:null;
   return {version:VERSION,windowMs:WINDOW_MS,observedUntilMs:clock&&provenance?layer.observedUntilMs:null,
