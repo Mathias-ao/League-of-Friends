@@ -7,7 +7,7 @@ Players upload a recording through `uploadReplay` and `processRecordingUpload` (
 2. projects Statistics with `statistics_projector.py` and `statistics_direct_shared.py`;
 3. returns verified artifacts.
 
-Both upload routes admit only DE save 68.9, build 188329. For another identified version they return HTTP 422 with `{"code":"UNSUPPORTED_RECORDING_VERSION"}`. Functions must retain that original as Pending without publishing statistics. Offline regression uses exact historical originals in isolation. Build admission does not qualify command capabilities.
+Both upload routes admit only DE save 68.9, build 188329. For another identified version they return HTTP 422 with `{"code":"UNSUPPORTED_RECORDING_VERSION"}`. Functions must retain that original as Pending without publishing statistics. Tests create unsupported inputs in memory by changing a current header. Build admission does not qualify command capabilities.
 
 For supported uploads the Functions then publish READY atomically under official result authority. Contract: [Recorded Events V1](../docs/architecture/recorded-events-v1-contract.md).
 
@@ -48,15 +48,16 @@ Omitting `--canonical-dir` preserves the compact-only administrative/debug call.
 Genuine recordings and TownBell controls live in the private [aof-recordings](https://github.com/Mathias-ao/aof-recordings) repository. From the project root, use your own read access to match the CI pin in `.github/actions/recordings/action.yml`.
 
 ```bash
-git clone git@github.com:Mathias-ao/aof-recordings.git .aof-recordings
-git -C .aof-recordings checkout --detach d7b66c4bd86c3ec36f71230e3a73685f60da6b82
+git clone --filter=blob:none --no-checkout git@github.com:Mathias-ao/aof-recordings.git .aof-recordings
+git -C .aof-recordings sparse-checkout set current-188329 current-188329-lowelo
+git -C .aof-recordings checkout --detach 34ecdbf8f4f0b8106400f2bec8809db7bfd244b4
 python -m pip install -r replay-tools/requirements.txt
 python replay-tools/tests/verify_current_recordings.py
 ```
 
 For an existing checkout elsewhere, set `AOF_RECORDINGS_DIR` to its absolute root. Missing originals fail the tests. Fork PRs cannot access the Actions deploy key, so recording-dependent checks need a trusted branch in this repository. Never add originals or keys to this repository. Older public commits retain their original contents.
 
-The primary regression runs every 188329 / 68.9 recording twice and verifies complete native packages. Older originals remain regression evidence only. They do not extend launch support.
+The primary regression runs each recording in `current-188329/` twice and verifies complete native packages. Focused checks also use standard starts in `current-188329-lowelo/`.
 
 Local verification uses Python 3.12 and Node 24.19.0. The Node test loads the existing TypeScript analysis engine through Node's type stripping.
 
@@ -67,7 +68,7 @@ node --test scripts/test-canonical-artifacts.mjs
 
 The Python suite includes corruption/truncation, schema/invariant failures, repeat extraction, unknown bytes, rectangular maps, exact directed command ordering and replay-unavailable projection. The synthetic header is explicitly a test double; body wire layouts pass through the pinned decoder. CI runs these tests. Missing originals fail verification.
 
-The current FFA regressions run in ordinary CI. Current manifest entries 4 and 5 are locked eight-player controls. Entry 14 checks the ordered directed requests in an unlocked Nomad game. The historical duel snapshots and their opt-in switch were retired. To repeat these checks locally from the repository root, use the pinned checkout above.
+The current FFA regressions run in ordinary CI. Current manifest entries 4 and 5 are locked eight-player controls. Entry 14 checks the ordered directed requests in an unlocked custom scenario. The historical duel snapshots and their opt-in switch were retired. To repeat these checks locally from the repository root, use the pinned checkout above.
 
 ```bash
 python -m unittest discover -s replay-tools/tests -p test_real_replays.py -v
@@ -100,5 +101,5 @@ python replay-tools/helpers/statistics_corpus.py \
 The existing corpus commands remain available and now read every verified chunk:
 
 ```bash
-node scripts/test-replay-corpus.mjs "${AOF_RECORDINGS_DIR:-.aof-recordings}/fixtures" replay-corpus-output
+node scripts/test-replay-corpus.mjs "${AOF_RECORDINGS_DIR:-.aof-recordings}/current-188329-lowelo" replay-corpus-output
 ```

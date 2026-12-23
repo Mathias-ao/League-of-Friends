@@ -3,7 +3,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { readCanonicalStore } from "./lib/canonical-artifacts.mjs";
 
-const fixtureArg = process.argv[2] ?? "replay-tools/fixtures";
+const fixtureArg = process.argv[2] ?? path.join(process.env.AOF_RECORDINGS_DIR || ".aof-recordings", "current-188329-lowelo");
 const outputArg = process.argv[3] ?? "replay-corpus-output";
 const fixturePath = path.resolve(fixtureArg);
 const outputRoot = path.resolve(outputArg);
@@ -16,7 +16,7 @@ function sumValues(record) {
 
 function expectedPlayersFromFilename(fileName) {
   const stem = path.parse(fileName).name.toLowerCase();
-  const match = stem.match(/^(\d+)v\1$/);
+  const match = stem.match(/^(\d+)v\1(?:_|$)/);
   if (!match) return null;
   return Number(match[1]) * 2;
 }
@@ -54,6 +54,7 @@ async function runFixture(filePath) {
 
   check(adapter.schemaVersion === "LOF_MGZ_FAST_ADAPTER_V4", "ADAPTER_SCHEMA", `Unexpected adapter schema ${adapter.schemaVersion}.`, errors, warnings);
   check(canonical.schemaVersion === "1.1.0", "CANONICAL_SCHEMA", `Unexpected canonical schema ${canonical.schemaVersion}.`, errors, warnings);
+  check(canonical.source.gameBuild === 188329 && canonical.source.saveVersion === 68.9, "BUILD", "Expected build 188329 and save 68.9.", errors, warnings);
   check(adapter.sourceHash === canonical.source.sha256, "SOURCE_HASH", "Adapter and canonical source hashes differ.", errors, warnings);
   check(/^[a-f0-9]{64}$/.test(adapter.sourceHash ?? ""), "SOURCE_HASH_FORMAT", "Source hash is not SHA-256 hex.", errors, warnings);
   check(Array.isArray(adapter.sourcePlayers) && adapter.sourcePlayers.length >= 2 && adapter.sourcePlayers.length <= 8, "PLAYER_COUNT_RANGE", `Expected 2-8 players, got ${adapter.sourcePlayers?.length}.`, errors, warnings);
