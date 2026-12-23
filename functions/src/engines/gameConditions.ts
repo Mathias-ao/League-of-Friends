@@ -6,7 +6,7 @@ export type GameConditions={
 }&Record<'startingAge'|'endingAge'|'resources'|'population'|'speed'|'visibility'|'treaty',Fact<number>>
  &Record<'customScenario'|'dataMod'|'cheats'|'empireWars'|'turbo'|'suddenDeath'|'allTechnologies',Fact<boolean>>;
 
-export const honourGroups=['Result honours','Openings','Age times','Early economy','Early army','Totals and rates','Speed of play','Scouting','Early military'] as const;
+export const honourGroups=['Openings','Age times','Early economy','Early army','Totals and rates','Speed of play','Scouting','Early military'] as const;
 type Group=typeof honourGroups[number];
 type Decision={status:'COUNTS'|'PENDING'}|{status:'SWITCHED_OFF';setting:string};
 const pending:Decision={status:'PENDING'}, counts:Decision={status:'COUNTS'};
@@ -35,7 +35,6 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
     new Set(players.map(p=>p.replaySlot)).size!==players.length)return all(pending);
 
   const age=read(c.startingAge),resources=read(c.resources);
-  result['Result honours']=counts;
   let start=natural(age)&&age<=4&&natural(resources)&&resources<=5?counts:pending;
   for(const p of players){
     const tc=read(p.townCenters),villagers=read(p.villagers),usual=read(p.usualVillagers);

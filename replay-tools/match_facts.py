@@ -125,8 +125,7 @@ def project_match_facts(analysis):
     return result
 
 
-# Exact labels from verified recorder locales. Only these two flags lack
-# structured fields. Never retain the text or infer a flag by line position.
+# Exact labels from verified recorder locales. Never retain the text or infer by line position.
 _MODE_LABELS = (
     ("Empire Wars Mode: ", "Sudden Death Mode: ", "Yes", "No"),
     ("Modo Guerras imperiales: ", "Modo Muerte súbita: ", "Sí", "No"),
@@ -134,6 +133,28 @@ _MODE_LABELS = (
     ("Modo Guerras Imperiais: ", "Modo Morte Súbita: ", "Sim", "Não"),
     ("帝国战争模式： ", "主城保卫战模式： ", "是", "否"),
 )
+
+
+# DE strings 9322 and 9755–9758. The lobby field also reads zero on explored maps.
+_VISIBILITY_LABELS = {
+    "Map Visibility: ": ("Normal", "Explored", "All Visible", "No Fog"),
+    "Visibilidad del mapa: ": ("Normal", "Explorado", "Todo visible", "Sin niebla"),
+    "Visibilidade do Mapa: ": ("Normal", "Explorado", "Tudo Visível", "Sem Névoa"),
+    "地图能见度： ": ("正常", "已探索", "全部可视", "无战雾"),
+}
+
+
+def _visibility(text):
+    try:
+        lines = (text or b"").decode().splitlines()
+    except UnicodeDecodeError:
+        return None
+    matches = [(line[len(label):], choices) for label, choices in _VISIBILITY_LABELS.items()
+               for line in lines if line.startswith(label)]
+    if len(matches) != 1:
+        return None
+    value, choices = matches[0]
+    return choices.index(value) if value in choices else None
 
 
 def _decoded(value):
@@ -171,8 +192,6 @@ def game_conditions(header):
         valid = type(value) is kind and (kind is bool or value >= 0)
         return fact(value if valid else None, "de." + name)
 
-    # DE visibility_id describes lobby visibility, not map exploration.
-    reveal = (header.get("lobby") or {}).get("reveal_map_id")
     mod = de.get("mod")
     speed = de.get("speed")
     players = []
@@ -197,7 +216,7 @@ def game_conditions(header):
         "startingAge": field("starting_age_id"), "endingAge": field("ending_age_id"),
         "resources": field("starting_resources_id"), "population": field("population_limit"),
         "speed": fact(round(speed, 2) if type(speed) in (int, float) and math.isfinite(speed) else None, "de.speed"),
-        "visibility": fact(reveal if type(reveal) is int and reveal in range(4) else None, "lobby.reveal_map_id"),
+        "visibility": fact(_visibility(text), "scenario.instructions.visibility"),
         "treaty": field("treaty_length"),
         "customScenario": fact(bool(filename) if filename is not None else None, "scenario.scenario_filename"),
         "dataMod": fact(bool(mod) if isinstance(mod, str) else None, "de.mod"),

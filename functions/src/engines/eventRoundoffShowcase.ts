@@ -1,4 +1,4 @@
-import {cardEligibility,honourEligibility} from './gameConditions.js';
+import {cardEligibility} from './gameConditions.js';
 import {EXPERIENCE_VERSION,type GameStatistics,type PlayerMeasurement} from './statisticsExperience.js';
 import {EVENT_SHOWCASE_CATALOGUE,EVENT_SHOWCASE_METRICS,type MetricRule,type ShowcaseTier,type ShowcaseCategory,type ShowcaseEmblem} from './eventRoundoffCatalogue.js';
 export * from './eventRoundoffCatalogue.js';
@@ -85,15 +85,11 @@ function selectShowcase(input:EventShowcaseInput,battle=false,pendingBattleSourc
   const playerIds=[...new Set(eventMatches.flatMap(m=>m.participants.map(p=>p.playerId)))].sort();
   const countsForVictory=(m:ShowcaseMatch,id:string)=>m.scoringAct!=='WARMUP'||m.countedWarmupPlayerIds==null||m.countedWarmupPlayerIds.includes(id);
   const complete=(id:string)=>eventMatches.filter(m=>m.participants.some(p=>p.playerId===id)).every(m=>matchMap.has(m.matchId)&&manifestValid(m)&&m.acceptedGameIds!.every(gameId=>gameMap.has(key({matchId:m.matchId,gameId}))));
-  const resultCounts=(m:ShowcaseMatch)=>illustrative||manifestValid(m)&&m.acceptedGameIds!.every(gameId=>{
-    const game=gameMap.get(key({matchId:m.matchId,gameId}));
-    return game&&honourEligibility(game.gameConditions,game.players.length)['Result honours'].status==='COUNTS';
-  });
-  const emperorWins=matches.filter(m=>resultCounts(m)&&m.scoringAct==='WARMUP'&&m.format==='ONE_V_ONE'&&m.participants.length===2&&!!m.emperorPlayerIdAtApproval&&m.participants.some(p=>p.playerId===m.emperorPlayerIdAtApproval)&&resultValid(m)&&m.result!.winningPlayerIds!.length===1&&m.result!.winningPlayerIds![0]!==m.emperorPlayerIdAtApproval&&eventMatches.filter(q=>q.scoringAct==='WARMUP'&&q.participants.some(p=>p.playerId===m.emperorPlayerIdAtApproval)).length===1);
+  const emperorWins=matches.filter(m=>m.scoringAct==='WARMUP'&&m.format==='ONE_V_ONE'&&m.participants.length===2&&!!m.emperorPlayerIdAtApproval&&m.participants.some(p=>p.playerId===m.emperorPlayerIdAtApproval)&&resultValid(m)&&m.result!.winningPlayerIds!.length===1&&m.result!.winningPlayerIds![0]!==m.emperorPlayerIdAtApproval&&eventMatches.filter(q=>q.scoringAct==='WARMUP'&&q.participants.some(p=>p.playerId===m.emperorPlayerIdAtApproval)).length===1);
   if(!battle&&emperorWins.length===1){const m=emperorWins[0];candidates.push(make('emperor','SPECIAL','Victory',m.result!.winningPlayerIds!,'1 duel won','Sole confirmed winner against the Emperor pinned before this designated 1v1 warm-up. Team games and FFA do not qualify.',[resultSource(m)],'emperor'));}
   const unbeaten=playerIds.filter(id=>{
     const slots=eventMatches.filter(m=>m.participants.some(p=>p.playerId===id)&&countsForVictory(m,id)&&['WARMUP','MAIN'].includes(m.scoringAct??''));
-    return slots.length===2&&slots.filter(m=>m.scoringAct==='WARMUP').length===1&&slots.filter(m=>m.scoringAct==='MAIN').length===1&&slots.every(m=>resultCounts(m)&&matchMap.has(m.matchId)&&resultValid(m)&&m.result!.winningPlayerIds!.includes(id));
+    return slots.length===2&&slots.filter(m=>m.scoringAct==='WARMUP').length===1&&slots.filter(m=>m.scoringAct==='MAIN').length===1&&slots.every(m=>matchMap.has(m.matchId)&&resultValid(m)&&m.result!.winningPlayerIds!.includes(id));
   });
   if(!battle&&unbeaten.length)candidates.push(make('unbeaten','EXCEPTIONAL','Victory',unbeaten,'2 wins · 2 Matches','Won both their designated warm-up and main Match, from confirmed result revisions.',matches.filter(m=>['WARMUP','MAIN'].includes(m.scoringAct??'')&&m.participants.some(p=>unbeaten.includes(p.playerId)&&countsForVictory(m,p.playerId))).map(resultSource),'victory'));
   const great:MetricRule={id:'greatBattles',title:'',category:'Army',emblem:'swords',family:'great-battle',aggregation:'SUM',thresholds:[Infinity,1,2],unit:'detected Great Battles',meaning:battle?'Participation in detected Great Battle episodes in this Game.':'Participation in detected Great Battle episodes across Event Games.'};

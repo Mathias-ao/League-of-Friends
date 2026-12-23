@@ -308,6 +308,15 @@ test('unverified tribute request does not reappear as a historical record or per
  assert.equal(find(input,'personal-best'),undefined);
 });
 
+test('official Emperor and unbeaten wins need no recording',()=>{
+  const {eventId,matches:[main,warmup]}=fixture(false);
+  warmup.emperorPlayerIdAtApproval='p1';
+  const cards=selectEventShowcase({eventId,matches:[warmup,main],games:[]});
+  assert.deepEqual(cards.map(c=>[c.catalogueId,c.playerIds]),[
+    ['emperor:SPECIAL',['p0']],['unbeaten:EXCEPTIONAL',['p0']],
+  ]);
+});
+
 test('a switched-off Game contributes neither a zero nor a blocker to the Event',()=>{
   const input=fixture(false);
   set(input,'M1','p0','farmsPlaced',100);
@@ -317,6 +326,7 @@ test('a switched-off Game contributes neither a zero nor a blocker to the Event'
   assert.equal(find(input,'farmsPlaced').sources.length,1);
   delete warm.gameConditions;
   assert.equal(find(input,'farmsPlaced'),undefined);
+  input.matches.find(m=>m.matchId==='W0').emperorPlayerIdAtApproval='p1';
   for(const g of input.games)g.gameConditions={...played(g.players.length),customScenario:{value:true,source:'controlled'}};
-  assert.deepEqual(selectEventShowcase(input),[]);
+  assert.deepEqual(selectEventShowcase(input).map(c=>c.catalogueId),['emperor:SPECIAL','unbeaten:EXCEPTIONAL']);
 });

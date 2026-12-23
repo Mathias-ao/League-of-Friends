@@ -53,7 +53,9 @@ class ReleaseTests(unittest.TestCase):
                 c = conditions(path)
                 self.assertEqual(len(c["players"]), size * 2)
                 self.assertEqual([c[key]["value"] for key in ("startingAge", "endingAge", "resources",
-                                 "population", "visibility", "treaty")], [0, 3, 0, 200, 0, 0])
+                                 "population", "treaty")], [0, 3, 0, 200, 0])
+                expected = 1 if path.name == "2v2_blackforrest_elo400-800.aoe2record" else 0
+                self.assertEqual(c["visibility"]["value"], expected, path.stem)
                 for key in ("customScenario", "dataMod", "cheats", "empireWars", "suddenDeath",
                             "turbo", "allTechnologies"):
                     self.assertIs(c[key]["value"], False)
@@ -75,12 +77,24 @@ class ReleaseTests(unittest.TestCase):
             for route in ("/process", "/process-native-v1"):
                 self.assertEqual(self.request(route, path.read_bytes()), [(422, {"code": "UNSUPPORTED_GAME_SETTINGS"})])
 
+    def test_map_visibility_from_instructions(self):
+        from header_compat import parse
+        from match_facts import game_conditions
+        for name, expected in (("2v2_blackforrest_elo400-800", 1), ("1v1_arabia_elo900", 0)):
+            with (lowelo() / (name + ".aoe2record")).open("rb") as stream:
+                header = parse(stream)
+            self.assertEqual(header["lobby"]["reveal_map_id"], 0)
+            self.assertEqual(game_conditions(header)["visibility"],
+                             {"value": expected, "source": "scenario.instructions.visibility"})
+        for text in ("Unknown label: Normal", "Map Visibility: Unknown",
+                     "Map Visibility: Normal\nMap Visibility: Explored"):
+            header = {"lobby": {"reveal_map_id": 0}, "scenario": {"instructions": text}}
+            self.assertIsNone(game_conditions(header)["visibility"]["value"])
+
     def test_unreadable_and_forbidden_settings(self):
         from match_facts import game_conditions
         c = game_conditions({"scenario": {"instructions": b"unknown: No"}})
-        self.assertEqual(game_conditions({"lobby": {"reveal_map_id": 1}, "de": {"visibility_id": 0}})
-                         ["visibility"], {"value": 1, "source": "lobby.reveal_map_id"})
-        for key in ("customScenario", "dataMod", "cheats", "empireWars", "suddenDeath", "population"):
+        for key in ("customScenario", "dataMod", "cheats", "empireWars", "suddenDeath", "population", "visibility"):
             self.assertIsNone(c[key]["value"])
         data = (lowelo() / "1v1_arena_elo900.aoe2record").read_bytes()
         for de in ({"mod": "private"}, {"cheats": True}):
