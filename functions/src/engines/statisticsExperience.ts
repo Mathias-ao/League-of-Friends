@@ -362,6 +362,7 @@ export class StatisticsExperience {
   highlights(limit=3):Highlight[]{
     const candidates:Highlight[]=[...this.leadershipChanges()];
     for(const g of this.games){
+      if(measureSwitchedOff('battlesFought',g))continue;
       for(const e of g.episodes.filter(e=>e.kind==='greatBattle'))candidates.push({id:`great:${g.matchId}:${g.gameId}:${e.id}`,category:'Military',title:'A Great Battle drew the armies together',detail:`${e.actors.map(id=>g.players.find(p=>p.playerId===id)?.name??id).join(', ')} · ${formatTime(e.atMs)}–${formatTime(e.endMs)}`,matchId:g.matchId,gameId:g.gameId,playerId:e.actors[0],priority:100});
       for(const p of g.players){const assisted=[...new Set(g.episodes.filter(e=>e.kind==='assist'&&e.actors.includes(p.playerId)).flatMap(e=>e.targets))];
         if(assisted.length>=2)candidates.push({id:`support:${g.matchId}:${p.playerId}`,category:'Military',title:`${p.name} assisted ${assisted.length} teammates`,detail:assisted.map(id=>g.players.find(p=>p.playerId===id)?.name??id).join(' · '),matchId:g.matchId,gameId:g.gameId,playerId:p.playerId,priority:80});

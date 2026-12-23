@@ -8,10 +8,12 @@ export type GameConditions={
     /** Absent from records made before unusual starts were read: unreadable, so Pending. */
     militaryBuildings?:Fact<number>}[];
   mapId?:Fact<number>;moddedMap?:Fact<boolean>;
+  /** Terrain land units cannot cross. The maximum also counts terrain the reader cannot name. */
+  waterPercent?:Fact<number>;waterPercentMax?:Fact<number>;sharedLandmass?:Fact<boolean>;
 }&Record<'startingAge'|'endingAge'|'resources'|'population'|'speed'|'visibility'|'treaty',Fact<number>>
  &Record<'customScenario'|'dataMod'|'cheats'|'empireWars'|'turbo'|'suddenDeath'|'allTechnologies',Fact<boolean>>;
 
-export const honourGroups=['Openings','Age times','Early economy','Early army','Totals and rates','Speed of play','Scouting','Early military','Forward and expansion'] as const;
+export const honourGroups=['Openings','Age times','Early economy','Early army','Totals and rates','Speed of play','Scouting','Early military','Forward and expansion','Raids and fights'] as const;
 type Group=typeof honourGroups[number];
 type Decision={status:'COUNTS'|'PENDING'}|{status:'SWITCHED_OFF';setting:string};
 const pending:Decision={status:'PENDING'}, counts:Decision={status:'COUNTS'};
@@ -23,9 +25,16 @@ function both(first:Decision,second:Decision):Decision{
   if(second.status==='SWITCHED_OFF')return second;
   return first.status==='COUNTS'&&second.status==='COUNTS'?counts:pending;
 }
+/** A water map separates the players, or has more than this share of water. The one place to change the rule. */
+export const WATER_MAP_ABOVE_PERCENT=50;
+function water(c:GameConditions):Decision{
+  const least=read(c.waterPercent),most=read(c.waterPercentMax),together=read(c.sharedLandmass);
+  if(together===false||least!==null&&least>WATER_MAP_ABOVE_PERCENT)return off('water map');
+  return together===true&&least!==null&&most!==null&&most<=WATER_MAP_ABOVE_PERCENT?counts:pending;
+}
 const natural=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 
-const unsupportedNames={customScenario:'custom scenario',dataMod:'data mod',cheats:'cheats'} as const;
+const unsupportedNames={customScenario:'custom scenario',moddedMap:'modded map',dataMod:'data mod',cheats:'cheats'} as const;
 const unsupported=Object.keys(unsupportedNames) as (keyof typeof unsupportedNames)[];
 /** 02: nothing is measured from a Game played with one of these. */
 function unsupportedSetting(c?:GameConditions|null){
@@ -35,21 +44,12 @@ function unsupportedSetting(c?:GameConditions|null){
 
 /** 02, Supported game settings. No plan, rank or map-name fallback. */
 export function honourEligibility(c?:GameConditions|null,playerCount?:number):Record<Group,Decision>{
-  return eligibility(c,playerCount,true);
-}
-
-/** officialMaps applies 02's rules for maps and unusual starts. Personality does not use them
- * yet (decided 23 December 2026, built in the next PR), so it still reads the played settings without them. */
-function eligibility(c:GameConditions|null|undefined,playerCount:number|undefined,officialMaps:boolean):Record<Group,Decision>{
   const result={} as Record<Group,Decision>;
   const all=(d:Decision)=>{for(const group of honourGroups)result[group]=d;return result;};
   if(c?.version!==1)return all(pending);
   const excluded=unsupportedSetting(c);
   if(excluded)return all(off(excluded));
-  if(officialMaps){
-    if(read(c.moddedMap)===true)return all(off('modded map'));
-    if(read(c.moddedMap)!==false||!isOfficialMap(read(c.mapId)))return all(pending);
-  }
+  if(read(c.moddedMap)!==false||!isOfficialMap(read(c.mapId)))return all(pending);
   const flags=[...unsupported,'empireWars','turbo','suddenDeath','allTechnologies'] as const;
   // 02 lists none of these modes, nor an Ending Age other than Imperial (3).
   if(flags.some(key=>read(c[key])!==false)||read(c.endingAge)!==3)return all(pending);
@@ -58,7 +58,7 @@ function eligibility(c:GameConditions|null|undefined,playerCount:number|undefine
     players.some(p=>!Number.isInteger(p?.replaySlot)||p.replaySlot<1||p.replaySlot>8)||
     new Set(players.map(p=>p.replaySlot)).size!==players.length)return all(pending);
   // Every player must show the usual Villagers and no Town Center. Anything less is an incomplete header.
-  const noTownCenter=officialMaps&&players.every(p=>{
+  const noTownCenter=players.every(p=>{
     const villagers=read(p.villagers),usual=read(p.usualVillagers);
     return read(p.townCenters)===0&&natural(villagers)&&!!usual&&villagers>=usual;
   });
@@ -69,14 +69,14 @@ function eligibility(c:GameConditions|null|undefined,playerCount:number|undefine
   for(const p of players){
     const tc=read(p.townCenters),villagers=read(p.villagers),usual=read(p.usualVillagers);
     if(!natural(tc)||!natural(villagers)||!usual||![3,4,6].includes(usual)||villagers<usual)start=pending;
-    if(officialMaps&&!natural(read(p.militaryBuildings)))start=pending;
+    if(!natural(read(p.militaryBuildings)))start=pending;
   }
   if(natural(age)&&age>0&&age<=4)start=off('later starting age');
   else if(natural(resources)&&resources>1&&resources<=5)start=off('extra starting resources');
   else if(noTownCenter)start=off('no starting Town Center');
   else if(players.some(p=>(read(p.townCenters)??0)>1))start=off('extra Town Centers');
   else if(players.some(p=>(read(p.villagers)??0)>(read(p.usualVillagers)??Infinity)))start=off('extra Villagers');
-  else if(officialMaps&&players.some(p=>(read(p.militaryBuildings)??0)>0))start=off('starting military buildings');
+  else if(players.some(p=>(read(p.militaryBuildings)??0)>0))start=off('starting military buildings');
   result.Openings=result['Age times']=result['Early economy']=start;
   const pop=read(c.population),speed=read(c.speed),visibility=read(c.visibility),treaty=read(c.treaty);
   result['Totals and rates']=!natural(pop)||!pop?pending:pop>200?off('population above 200'):counts;
@@ -88,6 +88,8 @@ function eligibility(c:GameConditions|null|undefined,playerCount:number|undefine
   // Both are distances from one starting Town Center. Several give only a midpoint.
   result['Forward and expansion']=noTownCenter?off('no starting Town Center'):
     players.some(p=>(read(p.townCenters)??0)>1)?off('extra Town Centers'):counts;
+  // Raids and fights at sea are not measured reliably, so any total there would be incomplete.
+  result['Raids and fights']=water(c);
   return result;
 }
 
@@ -95,25 +97,45 @@ function eligibility(c:GameConditions|null|undefined,playerCount:number|undefine
 export function personalityEligibility(c:GameConditions|null|undefined,rosterSlots:readonly number[]){
   // The record must describe exactly this roster. honourEligibility rejects repeated slots.
   const matched=Array.isArray(c?.players)&&c.players.every(p=>rosterSlots.includes(p?.replaySlot));
-  const groups=eligibility(matched||unsupportedSetting(c)?c:null,rosterSlots.length,false),excluded=unsupportedSetting(c);
+  const groups=honourEligibility(matched||unsupportedSetting(c)?c:null,rosterSlots.length),excluded=unsupportedSetting(c);
   const start=groups['Early economy'],treaty=groups['Early military'],population=groups['Totals and rates'];
   const known=excluded?off(excluded):start.status==='PENDING'?pending:counts;
+  const land=excluded?off(excluded):groups['Raids and fights'];
+  // Placements need one home. Several starting Town Centers still give a verified midpoint.
+  const noHome=groups['Forward and expansion'];
+  const placements=both(both(known,treaty),both(land,noHome.status==='SWITCHED_OFF'&&noHome.setting==='no starting Town Center'?noHome:counts));
   return {
-    axes:{PROSPEROUS_MILITARIST:both(start,treaty),CAUTIOUS_DARING:both(known,treaty),
-      TRADITIONALIST_INNOVATOR:known,SETTLER_EXPANSIONIST:both(known,treaty)},
-    marks:both(both(start,treaty),population),start,
+    // Docks, Fishing Ships and Fish Traps count as economy and warships as military, so spending counts on water.
+    axes:{PROSPEROUS_MILITARIST:both(start,treaty),CAUTIOUS_DARING:placements,
+      TRADITIONALIST_INNOVATOR:known,SETTLER_EXPANSIONIST:placements},
+    marks:both(both(both(start,treaty),population),land),start,land,
   };
 }
 
 export const ageMetric=(id:string)=>['feudal','castle','imperial'].includes(id);
 export const homeMeasures=['forward','forwardEco','expansions','expansionTCs','enemySide','contact'] as const;
+/** Everything read from detected raids and fights, including their responses and support. */
+export const conflictMeasures=['raidsOut','raidsIn','firstRaid','response','responded','received','garrisonsDuringRaids',
+  'battlesFought','battleTime','greatBattles','skirmishes','skirmishTime','combatApm','ecoActionsFights',
+  'reinforcements','assistsOut','assistsIn','cooperation'] as const;
 const measureGroups:Readonly<Record<string,Group>>={feudal:'Age times',castle:'Age times',imperial:'Age times',
-  buildOrderExecution:'Openings',...Object.fromEntries(homeMeasures.map(id=>[id,'Forward and expansion' as const]))};
-/** A Statistic that follows a switched-off honour leaves averages, leaders and records with it. */
-export function measureSwitchedOff(id:string,game:{gameConditions?:GameConditions;players:unknown[]}){
-  return Object.hasOwn(measureGroups,id)&&
-    honourEligibility(game.gameConditions,game.players.length)[measureGroups[id]].status==='SWITCHED_OFF';
+  buildOrderExecution:'Openings',...Object.fromEntries(homeMeasures.map(id=>[id,'Forward and expansion' as const])),
+  ...Object.fromEntries(conflictMeasures.map(id=>[id,'Raids and fights' as const]))};
+/** Raid and fight Statistics depend on water alone. A mode that holds their honours Pending does not erase
+ * what was detected on land, and never hides that a map is water. */
+export function conflictDecision(c:GameConditions|null|undefined,playerCount:number):Decision{
+  const honours=honourEligibility(c,playerCount)['Raids and fights'];
+  return honours.status==='SWITCHED_OFF'||c?.version!==1?honours:water(c);
 }
+/** The setting that switched a Statistic off, if one did. It leaves averages, leaders and records with its honour. */
+export function measureExclusion(id:string,game:{gameConditions?:GameConditions;players:unknown[]}):string|null{
+  if(!Object.hasOwn(measureGroups,id))return null;
+  const group=measureGroups[id];
+  const decision=group==='Raids and fights'?conflictDecision(game.gameConditions,game.players.length):
+    honourEligibility(game.gameConditions,game.players.length)[group];
+  return decision.status==='SWITCHED_OFF'?decision.setting:null;
+}
+export const measureSwitchedOff=(id:string,game:Parameters<typeof measureExclusion>[1])=>measureExclusion(id,game)!==null;
 export function ageCohort(game:{gameConditions?:GameConditions;players:unknown[]}){
   return honourEligibility(game.gameConditions,game.players.length)['Age times'].status==='COUNTS'?'STANDARD_DARK_V1':null;
 }
@@ -123,9 +145,10 @@ export function cardEligibility(id:string,game:{gameConditions?:GameConditions;p
   if(ageMetric(id))return groups['Age times'];
   if(id==='villagers20')return groups['Early economy'];
   if(id==='army20')return groups['Early army'];
-  if(id==='response')return groups['Speed of play'];
+  if(id==='response')return both(groups['Raids and fights'],groups['Speed of play']);
   if(id==='apm')return both(groups['Totals and rates'],groups['Speed of play']);
   if(id==='forward'||id==='expansions')return both(groups['Forward and expansion'],groups['Totals and rates']);
+  if((conflictMeasures as readonly string[]).includes(id))return both(groups['Raids and fights'],groups['Totals and rates']);
   // raidsOut and unitRequests measure whole-Game totals, without an early cutoff.
   return groups['Totals and rates'];
 }

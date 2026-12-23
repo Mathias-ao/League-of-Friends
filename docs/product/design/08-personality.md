@@ -432,7 +432,7 @@ Require:
 
 Do not interpret an uncertain forced relocation as voluntary expansion.
 
-Nomad starts require a separately qualified starting-anchor method.
+Nomad starts have no such anchor, so they leave this scale out ([Settings](#settings)).
 
 ### 8.5 Statistics changes
 
@@ -451,13 +451,11 @@ Evidence from different contexts may be combined only when their normalized meas
 | Context | V1 treatment |
 |---|---|
 | Standard land 1v1 | Initial full qualification target |
-| Open land maps | Reviewed open-map calibration |
-| Closed land maps | Separate calibration where necessary |
+| Official maps, open or closed | All count together ([02](02-events.md#supported-game-settings)). A map may steer style a little, as a civilization does |
 | Fixed-team Battles | Extend after role and spatial qualification |
 | FFA | Extend after appropriate context qualification |
 | FFA Diplomacy | Require relevant authoritative dynamic relationship evidence |
-| Water and hybrid maps | Separately reviewed opportunities |
-| Nomad | Separately qualified starting anchor |
+| Water maps and starts without a Town Center | Per measure, under [Settings](#settings) below. Mixed maps count in full |
 | Custom scenarios | Excluded ([02](02-events.md#supported-game-settings)) |
 | Ranked or unranked lobby | Never a condition; league Games are played in private lobbies |
 | Changed start, treaty or larger population | Per measure, under [Settings](#settings) below |
@@ -468,16 +466,21 @@ Owner decisions, 23 December 2026, for the settings in [02](02-events.md#support
 
 | Setting in the played Game | Prosperous–Militarist | Cautious–Daring | Traditionalist–Innovator | Settler–Expansionist | Identity progress |
 |---|---|---|---|---|---|
-| Later start, extra resources, Town Centers or Villagers | Left out | Counts | Counts | Counts | Left out |
+| Later start, extra resources, Town Centers or Villagers, or starting military buildings | Left out | Counts | Counts | Counts | Left out |
+| No starting Town Center | Left out | Left out | Counts | Left out | Left out |
+| Water map, as defined in 02 | Counts | Left out | Counts | Left out | Left out |
+| A warship or Transport Ship was requested | Counts | Counts | Left out | Counts | Left out, except Economy when the first ship came after 30:00 |
 | Treaty | Left out | Left out | Counts | Left out | Left out |
 | Population above 200 | Counts | Counts | Counts | Counts | Left out |
-| Custom scenario, data mod or cheats | Left out | Left out | Left out | Left out | Left out |
+| Custom scenario, modded map, data mod or cheats | Left out | Left out | Left out | Left out | Left out |
 
 - **Effects add up.** A measure counts only if no played setting leaves it out. Left out means as in 02: never zero, and no spill-over to the Battle's other Games.
 - **Pending:** an unreadable setting holds the measures it affects, and an unreadable start holds them all. Settings that 02 does not list hold every measure.
 - **Every other requirement still applies,** such as one verified starting Town Center for placements.
 - **Locked or unlocked teams** make no difference in a 1v1.
-- **Reviewed open land maps count together** for one Personality: Arabia and Arabian Desert.
+- **Every official map counts together** for one Personality (owner, 23 December 2026). [02](02-events.md#supported-game-settings) says what an official map is.
+- **Placements need a verified home,** so a water map or a start without a Town Center leaves out Cautious–Daring and Settler–Expansionist.
+- **Ships** have no place yet among the military families and traditions, so they cannot be measured there. Fishing Ships and Trade Cogs are economy and leave nothing out.
 - **All civilizations count together** for one Personality. The civilization must still be known, and still decides what was available within each Game. Accepted trade-off: some civilizations steer players towards a style, so a result partly reflects the civilization.
 
 Account for civilization opportunities, starting conditions, map type, duration and evidence coverage.

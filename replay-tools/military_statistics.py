@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from economy_statistics import ECO_TECH_IDS
+from economy_statistics import ECO_TECH_IDS, is_economy_building
 from opening_statistics import AGE_TECH_IDS, _latest_research_event, _line_tiles, _roles
 
 MILITARY_STATISTICS_VERSION = "AOF_MILITARY_STATISTICS_V4"
@@ -19,11 +19,6 @@ ECONOMIC_UNIT_ROLES = {
     "villager", "economic_unit", "fishing_ship", "trade_unit"
 }
 AGE_TECH_ID_SET = set(AGE_TECH_IDS.values())
-ECONOMY_BUILDING_ROLES = {
-    "economy", "farm", "house", "mill", "lumber_camp", "mining_camp",
-    "market", "town_center", "population_production", "naval_economy",
-    "mobile_dropoff",
-}
 NON_MILITARY_UTILITY_TECH_IDS = {8, 280}  # Town Watch / Town Patrol
 
 # Source-pinned DE raw unit IDs (SiegeEngineers/aoe2techtree commit
@@ -178,20 +173,6 @@ def _entity_cost(catalog: dict[str, Any], section: str, raw_id: Any) -> float | 
     return float(sum(values))
 
 
-def _is_economy_building(catalog: dict[str, Any], building_id: Any) -> bool:
-    item = _catalog_item(catalog, "buildings", building_id)
-    roles = set(item.get("roleKeys") or [])
-    name = str(item.get("name") or "")
-    internal = str(item.get("internalName") or "")
-    if roles.intersection(ECONOMY_BUILDING_ROLES):
-        return True
-    return (
-        name in {"Dock", "Harbor", "Feitoria"}
-        or internal in {"DOCK", "HARBOR", "FEITO"}
-        or internal.startswith("FOLWARK")
-    )
-
-
 def _broad_military_spend(
     *,
     production: list[dict[str, Any]],
@@ -221,7 +202,7 @@ def _broad_military_spend(
 
     for event in builds:
         building_id = event.get("buildingId")
-        if _is_economy_building(catalog, building_id):
+        if is_economy_building(catalog, building_id):
             continue
         cost = _entity_cost(catalog, "buildings", building_id)
         if cost is None:
@@ -231,7 +212,7 @@ def _broad_military_spend(
 
     for event in walls:
         building_id = event.get("buildingId")
-        if _is_economy_building(catalog, building_id):
+        if is_economy_building(catalog, building_id):
             continue
         tiles = len(set(_line_tiles(
             event.get("x"), event.get("y"), event.get("xEnd"), event.get("yEnd"),

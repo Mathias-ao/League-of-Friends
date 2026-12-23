@@ -1,7 +1,7 @@
 import {admitPersonalityContext,type ReviewedContextProof} from '../engines/personalityV1/contextAdmission.js';
 import {automaticMilitaryOpportunity} from '../engines/personalityV1/militaryOpportunity.js';
 import {PRACTICAL_BUILD_RULES,comparisonMap,qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
-import {livingCatalogSha256,livingMilitaryUnit,LIVING_MILITARY_TAXONOMY} from '../engines/personalityV1/livingMilitaryTaxonomy.js';
+import {livingCatalogSha256,livingMilitaryUnit,livingShip,LIVING_MILITARY_TAXONOMY} from '../engines/personalityV1/livingMilitaryTaxonomy.js';
 import {aggregateRequired,economyMark,leftOut,measured,militaryCommitment,militaryFamilies,militaryMarks,pending,
   prosperousMilitarist,traditionalistInnovator,type FamilyOpportunity,type MilitaryFamily,type MilitaryRequest,
   type Observation,traditions} from '../engines/personalityV1/livingHistoryMeasures.js';
@@ -166,9 +166,8 @@ function measureGame(item:Source,owner:string,c:LivingHistoryConfig,
   const slot=source.roster.find(row=>row.playerId===owner)?.replaySlot;
   const base=admitPersonalityContext(item,owner,proof?.spatial);
   const context=automatic?.context??base.behaviorContext,build=base.verifiedGameBuild;
-  const land=context?.format==='ONE_V_ONE'&&context.mapFamily==='LAND'&&
-    !!context.mapId&&!!context.civilizationOpportunityKey&&
-    (proof?.spatial?context.startFamily==='STANDARD':automatic?.land)&&!!slot;
+  const admitted=context?.format==='ONE_V_ONE'&&!!context.mapId&&!!context.civilizationOpportunityKey&&
+    (proof?.spatial?context.mapFamily==='LAND'&&context.startFamily==='STANDARD':automatic?.admitted)&&!!slot;
   // Any civilization counts together (08 section 9). It still has to be known, and shapes the measures within the Game.
   const comparison=JSON.stringify([context?.format,'LAND',comparisonMap(build,context?.mapId),build]);
   const axes:LivingGameMeasurements['axes']={
@@ -178,7 +177,7 @@ function measureGame(item:Source,owner:string,c:LivingHistoryConfig,
     SETTLER_EXPANSIONIST:{observation:pending,context:comparison},
   };
   const marks=Object.fromEntries(traditions.map(tradition=>[tradition,pending])) as LivingGameMeasurements['marks'];
-  if(!land||!item.statisticsArtifact||!slot)return {axes,marks};
+  if(!admitted||!item.statisticsArtifact||!slot)return {axes,marks};
   const economic=projectSharedEconomicEvidence({...item,statisticsArtifact:item.statisticsArtifact},owner,proof?.spatial);
   const settlement=settlementEvidence(item,owner,proof?.spatial,c.minimumEconomicPlacements);
   if(settlement.status==='QUALIFIED')axes.SETTLER_EXPANSIONIST={observation:measured(
@@ -221,6 +220,13 @@ function measureGame(item:Source,owner:string,c:LivingHistoryConfig,
     const available=opportunity?.traditions??null;
     Object.assign(marks,militaryMarks(rows,available&&rows.every(row=>available.includes(row.unit.tradition)&&
       (!row.unit.unique||available.includes('UNIQUE')))?available:null,c));
+  }
+  // One ship makes military variety and identity progress impossible to measure, so the Game leaves them out.
+  const shipRequests=(Array.isArray(layer.row.militaryRequests)?layer.row.militaryRequests:[]).filter((row:any)=>livingShip(row?.unitId));
+  if(shipRequests.length){
+    axes.TRADITIONALIST_INNOVATOR.observation=leftOut;
+    for(const tradition of traditions)if(tradition!=='ECONOMY')marks[tradition]=leftOut;
+    if(shipRequests.some((row:any)=>row.by30!==false))marks.ECONOMY=leftOut;
   }
   const {plausibleNetVillagerRequests:v,additionalTownCenterSites:tc,uniqueEconomicPlacements:p}=economic.measures;
   const bounds=economic.villagerRequestBounds,nominal=economic.nominalWorkloadBounds;

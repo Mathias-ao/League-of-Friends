@@ -148,14 +148,50 @@ test('synthetic extra Town Centers keep their existing rule and every official m
   }
 });
 
-test('Personality keeps its own rules until the next PR brings in maps and unusual starts',async()=>{
-  const {personalityEligibility}=await import('../lib/engines/gameConditions.js');
-  const normal=personalityEligibility(standard(),[1,2]);
-  const c=standard();
-  delete c.mapId;delete c.moddedMap;for(const p of c.players)delete p.militaryBuildings;
-  assert.deepEqual(personalityEligibility(c,[1,2]),normal);
-  const nomad=personalityEligibility(standard(2,0),[1,2]);
-  assert.ok([...Object.values(nomad.axes),nomad.marks,nomad.start].every(d=>d.status==='PENDING'));
+const conflict=['raidsOut','battlesFought','greatBattles','assistsOut','cooperation','response'];
+const water=change=>{const c=standard();change(c);return c;};
+const waterCases={
+  separated:c=>{c.sharedLandmass.value=false;},
+  'mostly water':c=>{c.waterPercent.value=c.waterPercentMax.value=50.01;},
+  'separated with unread shares':c=>{c.sharedLandmass.value=false;c.waterPercent.value=c.waterPercentMax.value=null;},
+};
+test('synthetic water maps switch off only raid and fight honours, and the rest still counts',()=>{
+  for(const [name,change] of Object.entries(waterCases)){
+    const c=water(change),game={gameConditions:c,players:c.players};
+    assert.deepEqual(statuses(c),without('water map',['Raids and fights']),name);
+    for(const id of conflict)assert.equal(cardEligibility(id,game).setting,'water map',id);
+    for(const id of ['castle','forward','expansions','unitRequests','castles','goldControl'])assert.equal(cardEligibility(id,game).status,'COUNTS',id);
+  }
+  // Half water, or the genuine Four Lakes share, is not a water map while the players share the land.
+  for(const share of [16.24,50])
+    assert.deepEqual(statuses(water(c=>{c.waterPercent.value=c.waterPercentMax.value=share;})),all('COUNTS'));
+});
+test('water that cannot be read is Pending only when it could change the answer',()=>{
+  for(const change of [c=>{c.sharedLandmass.value=null;},c=>{c.waterPercentMax.value=50.01;},c=>{delete c.waterPercent;},
+    c=>{delete c.waterPercent;delete c.waterPercentMax;delete c.sharedLandmass;}])
+    assert.deepEqual(statuses(water(change)),without('PENDING',['Raids and fights']),String(change));
+  assert.deepEqual(statuses(water(c=>{c.waterPercentMax.value=49;})),all('COUNTS'));
+});
+test('raid and fight Statistics on a water map are unavailable, never zero, and leave comparisons',async()=>{
+  const {qualifyStatistics,startExclusions}=await import('../lib/engines/statisticsQualification.js');
+  const {conflictMeasures,measureSwitchedOff}=await import('../lib/engines/gameConditions.js');
+  const run=c=>{
+    const raw={gameConditions:c,participants:c.players};
+    const player={values:Object.fromEntries([...conflictMeasures,'unitRequests'].map(id=>[id,0])),unavailable:{},models:{},composition:null,responseTimes:[3]};
+    qualifyStatistics(player,{military:{engagements:{allyInteractionApplicability:{status:'applicable'},engagementEvidence:{battles:[]}}}},
+      {observedUntilMs:3600000},{},startExclusions(raw));
+    return player;
+  };
+  const sea=water(waterCases.separated),player=run(sea);
+  for(const id of conflictMeasures){
+    assert.equal(player.values[id],null,id);assert.match(player.unavailable[id],/water map/);
+    assert.equal(measureSwitchedOff(id,{gameConditions:sea,players:sea.players}),true,id);
+  }
+  assert.deepEqual(player.responseTimes,[]);assert.equal(player.values.unitRequests,0);
+  assert.match(run(water(c=>{c.sharedLandmass.value=null;})).unavailable.raidsOut,/does not show whether/);
+  // A record made before terrain was read keeps its detected raids; only its honours wait.
+  const old=water(c=>{delete c.waterPercent;delete c.waterPercentMax;delete c.sharedLandmass;});
+  for(const c of [standard(),old])assert.ok(conflictMeasures.every(id=>run(c).values[id]===0));
 });
 
 test('measures taken from the starting Town Center are unavailable without one, never zero',async()=>{
@@ -208,5 +244,26 @@ test('a start that switches Openings off clears the opening label and score in b
   }
   // An unread opponent start is Pending, but its spawn point must not stand in for a Town Center.
   const mixed=standard();mixed.players[1].townCenters.value=null;
-  check(run(mixed,['initial_town_center',centroid]),false,false,/was read for every player/);
+  const [base,season]=run(mixed,['initial_town_center',centroid]);
+  assert.equal(base.opening,null);assert.match(season.unavailable.buildOrderExecution,/was read for every player/);
+  for(const id of ['buildOrderExecution','forward','forwardEco','enemySide','contact'])assert.equal(season.values[id],null,id);
+  // Expansions are measured from the player's own Town Center, which was read.
+  for(const id of ['expansions','expansionTCs'])assert.equal(season.values[id],7,id);
+});
+
+test('a mode that holds the honours Pending never erases raids and fights detected on land',async()=>{
+  const {startExclusions}=await import('../lib/engines/statisticsQualification.js');
+  const {measureExclusion}=await import('../lib/engines/gameConditions.js');
+  const read=c=>[startExclusions({gameConditions:c,participants:c.players}).conflict,measureExclusion('raidsOut',{gameConditions:c,players:c.players})];
+  const modes=[c=>{c.empireWars.value=true;},c=>{c.suddenDeath.value=true;},c=>{c.turbo.value=true;},c=>{c.allTechnologies.value=true;},
+    c=>{c.endingAge.value=2;},c=>{c.mapId.value=9999;},c=>{c.empireWars.value=c.suddenDeath.value=null;}];
+  for(const mode of modes){
+    const land=water(mode);
+    assert.equal(honourEligibility(land)['Raids and fights'].status,'PENDING');
+    assert.deepEqual(read(land),[null,null],String(mode));
+    const sea=water(c=>{mode(c);waterCases.separated(c);});
+    assert.deepEqual(read(sea),['Switched off because of water map.','water map'],String(mode));
+    assert.match(read(water(c=>{mode(c);c.sharedLandmass.value=null;}))[0],/does not show whether/);
+  }
+  assert.equal(read(water(c=>{c.customScenario.value=true;}))[1],'custom scenario');
 });

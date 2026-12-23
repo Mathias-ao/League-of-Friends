@@ -7,6 +7,10 @@ import type {MilitaryFamily,MilitaryUnit} from './livingHistoryMeasures.js';
  * The Unique tag is explicit, never inferred from regional availability.
  */
 export const LIVING_MILITARY_TAXONOMY='AOF_LIVING_MILITARY_3';
+/** Every warship and Transport Ship in the 188329 catalogue. No tradition or family is defined for them,
+ * so a Game with one cannot be measured for military variety. Fishing Ships and Trade Cogs are not military. */
+const ships=new Set([21,250,420,442,527,528,529,532,533,539,545,691,831,832,1004,1006,1103,1104,1302,1750,1795,1948,2626,2627,2628,2633]);
+export const livingShip=(id:unknown)=>typeof id==='number'&&ships.has(id);
 const units=new Map<number,MilitaryUnit>();
 function add(tradition:MilitaryUnit['tradition'],family:MilitaryFamily,ids:readonly number[],unique=false){
   for(const id of ids){

@@ -10,6 +10,7 @@ import {settlementEvidence} from '../lib/integration/personalityHistory.js';
 import {profileStatistics} from '../lib/integration/profileStatistics.js';
 import {nativeContestedCommandEvidence} from '../lib/engines/nativeStatisticsDetail.js';
 import {projectSharedEconomicEvidence} from '../lib/integration/sharedEconomicEvidence.js';
+import {livingShip} from '../lib/engines/personalityV1/livingMilitaryTaxonomy.js';
 import {genuineDuel,owner} from './support/genuine-personality.mjs';
 import {lowElo,recordingPath} from './support/recordings.mjs';
 
@@ -44,19 +45,20 @@ const [arabia,desert,arena,feudal]=await Promise.all([...['arabia','arabiandeser
   .map(map=>lowElo('1v1_'+map+'_elo900.aoe2record')),
   recordingPath('current-188329-settings','4v4_arabia_elo800-1400.aoe2record')].map(genuineDuel));
 
-test('genuine: Arabia keeps its results, Arabian Desert counts and Arena stays Pending',()=>{
+test('genuine: Arabia and Arabian Desert keep their results and Arena now counts',()=>{
   // Prosperous, Cautious, Traditionalist, Settler. The Arabia values equal the rated-only rule's.
   assert.deepEqual([values(arabia,'owner-1'),values(arabia,'owner-2')],[[100,null,null,40],[74.58,0,61.72,57.14]]);
   assert.deepEqual([values(desert,'owner-1'),values(desert,'owner-2')],[[28.69,0,null,40],[46.12,null,null,50]]);
-  for(const [item,map] of [[arabia,9],[desert,216]]){
+  // The Arena Game lasts 20:46: spending is measured, and settlement still needs 30:00.
+  assert.deepEqual([values(arena,'owner-1'),values(arena,'owner-2')],[[92.94,null,null,null],[27.53,null,null,null]]);
+  assert.equal(settlementEvidence(arena,owner).reason,'OBSERVED_CLOCK_OR_BODY_INCOMPLETE');
+  for(const [item,map] of [[arabia,9],[desert,216],[arena,29]]){
+    assert.equal(allowed(item),'CCCC C');
     assert.equal(item.statistics.matchFacts.rules.mapId.value,map);
     assert.equal(qualifyPracticalBuild(item,owner).spatial,true);
     assert.equal(projectSharedEconomicEvidence(item,owner).comparability.mapId,String(map));
   }
   for(const item of [arabia,desert,arena,feudal])assert.equal(item.statistics.gameConditions.endingAge.value,3);
-  assert.equal(qualifyPracticalBuild(arena,owner).spatial,false);
-  assert.equal(projectSharedEconomicEvidence(arena,owner).comparability,null);
-  checkMeasures(arena,arena,'PPPP P');
 });
 
 test('genuine: the statistics a stored profile keeps in memory measure exactly like the complete artifact',()=>{
@@ -89,12 +91,22 @@ test('synthetic: an unranked or unlabelled Game measures exactly like a ranked o
   }
 });
 
+const nomad=item=>changed(item,s=>{
+  for(const p of s.gameConditions.players)p.townCenters.value=0;
+  for(const p of s.participants)p.mapPresence.homeAnchor.method='initial_owned_object_centroid';
+});
 test('synthetic: played settings leave out exactly what the owner decided, and effects add up',()=>{
   const start='XCCC X',treaty='XXCX X';
   const cases={
     'extra resources':[setting(arabia,'resources',2),start],
     'extra Villagers':[changed(arabia,s=>{s.gameConditions.players[1].villagers.value++;}),start],
     'extra Town Center':[changed(arabia,s=>{s.gameConditions.players[0].townCenters.value++;}),start],
+    'starting military buildings':[changed(arabia,s=>{s.gameConditions.players[1].militaryBuildings.value=1;}),start],
+    'no starting Town Center':[nomad(arabia),'XXCX X'],
+    'separated by water':[setting(arabia,'sharedLandmass',false),'CXCX X'],
+    'mostly water':[setting(setting(arabia,'waterPercentMax',60),'waterPercent',60),'CXCX X'],
+    'separated by water, no starting Town Center':[setting(nomad(arabia),'sharedLandmass',false),'XXCX X'],
+    'modded map':[setting(arabia,'moddedMap',true),'XXXX X'],
     treaty:[setting(arabia,'treaty',10),treaty],
     'treaty and extra resources':[setting(setting(arabia,'treaty',10),'resources',2),treaty],
     'population 250':[setting(arabia,'population',250),'CCCC X'],
@@ -145,11 +157,18 @@ test('genuine: a Feudal start proves its ages only from the recorded starting ag
   // The only genuine changed starts are team Games, so they test this derivation, not Personality itself.
   const s=feudal.statistics,layer=s.livingHistoryEvidence;
   assert.equal(s.gameConditions.startingAge.value,1);
-  assert.equal(qualifyPracticalBuild(feudal,owner).land,false);
+  assert.equal(qualifyPracticalBuild(feudal,owner).admitted,false);
   const derive=(row,age)=>automaticMilitaryOpportunity(188329,s.entityCatalogVersion,
     s.matchFacts.players.find(p=>p.replaySlot===row.replaySlot).civilization.rawId,row.ageEvidence,layer.observedUntilMs,age);
   assert.equal(layer.participants.filter(row=>derive(row,0)).length,0);
   assert.ok(layer.participants.filter(row=>derive(row,1)).length>0);
+});
+
+test('synthetic: unread water leaves the map family unknown and holds only the measures that need it',()=>{
+  const family=item=>{const q=qualifyPracticalBuild(item,'owner-2');return [q.context.mapFamily,q.admitted,q.spatial];};
+  assert.deepEqual(family(arabia),['LAND',true,true]);
+  assert.deepEqual(family(setting(arabia,'sharedLandmass',false)),['WATER',true,false]);
+  assert.deepEqual(family(setting(arabia,'sharedLandmass',null)),[null,true,false]);
 });
 
 test('synthetic: a changed start or larger population is never a standard economy for shared consumers',()=>{
@@ -185,6 +204,9 @@ test('synthetic: a missing, partial or unlisted setting is Pending, never standa
     'unreadable Ending Age':[setting(arabia,'endingAge',null),'PPPP P'],
     'custom scenario with a capped Ending Age':[setting(setting(arabia,'endingAge',2),'customScenario',true),'XXXX X'],
     'no source':[changed(arabia,s=>{s.gameConditions.startingAge.source='';}),'PPPP P'],
+    'unreadable water':[setting(arabia,'sharedLandmass',null),'CPCP P'],
+    'unknown map':[setting(arabia,'mapId',9999),'PPPP P'],
+    'unread modded map':[setting(arabia,'moddedMap',null),'PPPP P'],
     'unreadable treaty':[setting(arabia,'treaty',null),'PPCP P'],
     'unreadable population':[setting(arabia,'population',null),'CCCC P'],
     'unreadable start under a treaty':[setting(setting(arabia,'treaty',10),'startingAge',null),'XXPX X'],
@@ -220,10 +242,10 @@ const civilization=(item,id)=>changed(item,s=>{
 });
 const played=item=>item.statistics.matchFacts.players.find(p=>p.replaySlot===1).civilization.rawId;
 
-test('Games on both maps and with different civilizations count together for one Personality',()=>{
+test('Games on different official maps and with different civilizations count together for one Personality',()=>{
   const [a,d]=[arabia,desert];
   assert.notEqual(played(a),played(d),'the two genuine Games have different civilizations');
-  assert.equal(qualifyPracticalBuild(a,owner).land&&qualifyPracticalBuild(d,owner).land,true);
+  assert.equal(qualifyPracticalBuild(a,owner).admitted&&qualifyPracticalBuild(d,owner).admitted,true);
   const mixed=project([a,d,a]);
   for(const axis of ['PROSPEROUS_MILITARIST','SETTLER_EXPANSIONIST'])assert.equal(mixed[axis].comparableBattles,3,axis);
   assert.equal(mixed.SETTLER_EXPANSIONIST.status,'READY');
@@ -237,6 +259,23 @@ test('Games on both maps and with different civilizations count together for one
   // One Battle over both maps, and an ordinary with a changed start, also combine.
   assert.equal(project([a,d],true).PROSPEROUS_MILITARIST.comparableBattles,1);
   assert.equal(project([a,later(d,1)]).SETTLER_EXPANSIONIST.comparableBattles,2);
+});
+
+test('synthetic: one warship or Transport Ship leaves out military variety and identity progress, a Fishing Ship does not',()=>{
+  const withUnit=(unitId,by30)=>changed(arabia,s=>{
+    for(const p of s.livingHistoryEvidence.participants)p.militaryRequests.push({unitId,quantity:1,interval:by30?2:3,by30});
+  });
+  for(const id of [539,545])for(const by30 of [true,false]){
+    const now=measure(withUnit(id,by30),'owner-2'),before=measure(arabia,'owner-2');
+    assert.equal(now.axes.TRADITIONALIST_INNOVATOR.observation,leftOut);
+    for(const axis of ['PROSPEROUS_MILITARIST','CAUTIOUS_DARING','SETTLER_EXPANSIONIST'])assert.deepEqual(now.axes[axis],before.axes[axis]);
+    for(const [key,mark] of Object.entries(now.marks))
+      assert.deepEqual(mark,key==='ECONOMY'&&!by30?before.marks.ECONOMY:leftOut,key);
+  }
+  // Fishing Ships and Trade Cogs are economy: the worker never lists them as military requests.
+  assert.ok([13,17].every(id=>!livingShip(id)));
+  const [a,ship]=[arabia,withUnit(539,true)];
+  assert.equal(project([ship,a],true).PROSPEROUS_MILITARIST.comparableBattles,1);
 });
 
 test('a left-out Game does not hold back or lower the other Game of its Battle',()=>{

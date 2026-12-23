@@ -184,6 +184,73 @@ _MILITARY_BUILDINGS = frozenset({12, 49, 79, 82, 87, 101, 234, 235, 236, 1251, 1
 _TOWN_CENTER_TRACES = frozenset({71, 621, 618, 619, 620, 890, 1649})
 
 
+# Terrain IDs from SiegeEngineers/aoc-reference-data, data/datasets/100.json, key "terrain".
+# Land units cannot cross these. Shallows, fords, beaches, ice and bridges are walkable, so they are not water here.
+_WATER = frozenset({1, 15, 22, 23, 57, 58, 95, 96, 97, 98, 99})
+# 26 (navigable ice) and 47 (black) stay unnamed because who can cross them is unproven. The list omits 110, 112 and
+# 113; they cover ground on genuine Arabia and Arena.
+_LAND = frozenset(range(110)) - _WATER - {26, 33, 34, 38, 39, 43, 44, 47, 61, 62, 103} | {110, 112, 113}
+
+
+def _landmasses(terrain, size, blocked):
+    """Label tiles that connect without crossing a blocked one. Forest, cliffs and buildings never block."""
+    labels = [-1] * len(terrain)
+    for start, kind in enumerate(terrain):
+        if labels[start] != -1 or kind in blocked:
+            continue
+        labels[start] = start
+        queue = [start]
+        for tile in queue:
+            x = tile % size
+            for other, inside in ((tile - 1, x > 0), (tile + 1, x < size - 1),
+                                  (tile - size, tile >= size), (tile + size, tile + size < len(terrain))):
+                if inside and labels[other] == -1 and terrain[other] not in blocked:
+                    labels[other] = start
+                    queue.append(other)
+    return labels
+
+
+def _water(header):
+    """Lowest and highest share of water in percent, and whether all players start on one landmass."""
+    map_data = header.get("map") or {}
+    size, tiles = map_data.get("dimension"), map_data.get("tiles")
+    if type(size) is not int or size <= 0 or not isinstance(tiles, (list, tuple)) or len(tiles) != size * size:
+        return None, None, None
+    terrain = [tile[0] & 255 for tile in tiles]
+    water = sum(kind in _WATER for kind in terrain)
+    unnamed = set(terrain) - _WATER - _LAND
+    most = water + (sum(kind in unnamed for kind in terrain) if unnamed else 0)
+    low, high = (round(100 * count / len(terrain), 2) for count in (water, most))
+
+    starts = []
+    for player in header.get("players", []):
+        slot = player.get("number")
+        if type(slot) is not int or not 1 <= slot <= 8:
+            continue
+        objects = player.get("objects")
+        if not isinstance(objects, list):
+            return low, high, None
+        # Town Centers where there are any, otherwise the starting Villagers.
+        found = [o for o in objects if o.get("object_id") == 109] or [
+            o for o in objects if o.get("object_id") in (83, 293)]
+        if not found:
+            return low, high, None
+        for o in found:
+            x, y = ((o.get("position") or {}).get(axis) for axis in "xy")
+            if not all(type(v) in (int, float) and 0 <= v < size for v in (x, y)):
+                return low, high, None
+            starts.append(int(y) * size + int(x))
+
+    def shared(blocked):
+        labels = _landmasses(terrain, size, blocked)
+        masses = {labels[tile] for tile in starts}
+        return None if not masses or -1 in masses else len(masses) == 1
+
+    # An unnamed terrain matters only if calling it water instead of land would change the answer.
+    one = shared(_WATER)
+    return low, high, one if not unnamed or shared(_WATER | unnamed) == one else None
+
+
 def _modded_map(de):
     """The decoder reports a subscribed map's mod ID, or None when the recording lists no such map."""
     if "rms_mod_id" not in de:
@@ -209,6 +276,7 @@ def game_conditions(header):
         valid = type(value) is kind and (kind is bool or value >= 0)
         return fact(value if valid else None, "de." + name)
 
+    water, water_most, landmass = _water(header)
     mod = de.get("mod")
     speed = de.get("speed")
     players = []
@@ -236,6 +304,8 @@ def game_conditions(header):
     return {
         "version": 1, "players": players,
         "mapId": field("rms_map_id"), "moddedMap": fact(_modded_map(de), "de.rms_mod_id"),
+        "waterPercent": fact(water, "map.tiles"), "waterPercentMax": fact(water_most, "map.tiles"),
+        "sharedLandmass": fact(landmass, "map.tiles+players.objects"),
         "startingAge": field("starting_age_id"), "endingAge": field("ending_age_id"),
         "resources": field("starting_resources_id"), "population": field("population_limit"),
         "speed": fact(round(speed, 2) if type(speed) in (int, float) and math.isfinite(speed) else None, "de.speed"),
