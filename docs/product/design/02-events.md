@@ -76,7 +76,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 
 | Setting in the played Game | What it switches off |
 | --- | --- |
-| Starting age later than Dark Age, resources above Standard, or a start with extra Town Centers or Villagers | Openings, age-up times and early-economy honours (anything judged at 20:00 or earlier on economy) |
+| Starting age later than Dark Age, resources above Standard, or a start with extra Town Centers or Villagers | Openings, age-up times and early-economy and early-army honours (anything judged at 20:00 or earlier on economy or army spending) |
 | Population limit | Up to 200: nothing. Above 200: honours for whole-Game totals and rates |
 | Fast speed | Nothing; it is only harder |
 | Slow or Casual speed | Honours for speed of play: actions per minute, raid response, Town Center idle time |

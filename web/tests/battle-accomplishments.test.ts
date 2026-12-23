@@ -227,3 +227,16 @@ test('opened evidence resets when result qualification or its selected measureme
   assert.equal(!!document.querySelector('dialog'),false,'restoring an item does not reopen it');
  }finally{await ctx.close();}
 });
+
+test('the early-army notice explains the played start and clears on correction',async()=>{
+  const ctx=await mounted();
+  try{
+    const {game,data}=sourceCase();
+    game.gameConditions!.startingAge.value=1;
+    await ctx.paint(game,data);
+    assert.match(document.body.textContent??'',/An army taking shape” switched off because of later starting age/);
+    game.gameConditions!.startingAge.value=0;
+    await ctx.paint(game,data);
+    assert.doesNotMatch(document.body.textContent??'',/An army taking shape” switched off/);
+  }finally{await ctx.close();}
+});

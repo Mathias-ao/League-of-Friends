@@ -53,3 +53,34 @@ test('synthetic ordinary FFA keeps independent opponents and can earn individual
   assert.ok(cards.some(c=>c.catalogueId.startsWith('castle:')));
   assert.ok(!cards.some(c=>c.catalogueId.startsWith('assistsOut:')));
 });
+
+test('An army taking shape requires both an eligible start and no treaty',()=>{
+  const c=standard(),game={gameConditions:c,players:c.players};
+  const check=(status,setting)=>{
+    assert.deepEqual(cardEligibility('army20',game),setting?{status,setting}:{status});
+    for(const id of ['unitRequests','raidsOut'])assert.equal(cardEligibility(id,game).status,'COUNTS');
+  };
+  check('COUNTS');
+  c.startingAge.value=1;
+  check('SWITCHED_OFF','later starting age');
+  c.treaty.value=null;
+  check('SWITCHED_OFF','later starting age');
+  c.startingAge.value=0;
+  check('PENDING');
+  c.treaty.value=10;
+  check('SWITCHED_OFF','treaty');
+  c.startingAge.value=null;
+  check('SWITCHED_OFF','treaty');
+  c.treaty.value=0;
+  check('PENDING');
+  c.startingAge.value=0;
+  c.players[1].villagers.value=4;
+  check('SWITCHED_OFF','extra Villagers');
+  c.players[1].usualVillagers.value=4;
+  check('COUNTS');
+  c.players[0].townCenters.value=2;
+  check('SWITCHED_OFF','extra Town Centers');
+  c.players[0].townCenters.value=1;
+  c.resources.value=2;
+  check('SWITCHED_OFF','extra starting resources');
+});

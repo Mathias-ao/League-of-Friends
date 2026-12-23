@@ -128,7 +128,13 @@ test('best timings/checkpoints consider warm-ups and require qualified start and
   input.games.find(g=>g.matchId==='W0').gameConditions.startingAge.value=1;
   assert.equal(find(input,'castle').sources[0].matchId,'M1');
   input.games.forEach(g=>g.gameConditions.startingAge.value=1);assert.equal(find(input,'castle'),undefined);
-  set(input,'W0','p0','army20',8000);input.games.find(g=>g.matchId==='W0').durationMs=1199999;assert.equal(find(input,'army20'),undefined);
+  const warm=input.games.find(g=>g.matchId==='W0');
+  set(input,'W0','p0','army20',8000);
+  assert.equal(find(input,'army20'),undefined);
+  warm.gameConditions.startingAge.value=0;
+  assert.equal(find(input,'army20').sources[0].matchId,'W0');
+  warm.durationMs=1199999;
+  assert.equal(find(input,'army20'),undefined);
 });
 test('Great Battle tiers count episodes across Event Games without producing a Notable zero',()=>{
   const input=fixture(false);set(input,'M1','p0','greatBattles',1);assert.equal(find(input,'greatBattles').rank,24);

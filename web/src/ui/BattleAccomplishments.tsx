@@ -24,7 +24,9 @@ export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:
   const eligibility=honourEligibility(game.gameConditions,game.players.length);
   const notices=preview?[]:honourGroups.flatMap(group=>{
     const decision=eligibility[group];
-    return decision.status==='SWITCHED_OFF'?[group+' switched off because of '+decision.setting+'.']:[];
+    const label=group==='Early army'?'Early army honour “An army taking shape”':
+      group==='Early military'?'Rushes and early raids':group;
+    return decision.status==='SWITCHED_OFF'?[label+' switched off because of '+decision.setting+'.']:[];
   });
   if(!items.length&&!notices.length)return null;
   // The opened claim belongs to one viewer, Game and current source. Remount

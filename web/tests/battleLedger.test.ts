@@ -1,3 +1,4 @@
+import {standard} from '../../functions/tests/support/game-conditions.mjs';
 import { battleMetricsFor } from '../src/domain/battleStatistics';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -305,6 +306,7 @@ for (const delivery of ['LEGACY', 'NATIVE_BOUNDED_V1'] as const) {
 test('crowns follow recorded direction, ties and valid game time across the roster', () => {
   const g = {
     ...game,
+    gameConditions: standard(5),
     players: [
       player,
       ...[520000, 540000, null, 1900000].map((feudal, i) => ({

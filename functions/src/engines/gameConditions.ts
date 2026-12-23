@@ -6,12 +6,18 @@ export type GameConditions={
 }&Record<'startingAge'|'endingAge'|'resources'|'population'|'speed'|'visibility'|'treaty',Fact<number>>
  &Record<'customScenario'|'dataMod'|'cheats'|'empireWars'|'turbo'|'suddenDeath'|'allTechnologies',Fact<boolean>>;
 
-export const honourGroups=['Result honours','Openings','Age times','Early economy','Totals and rates','Speed of play','Scouting','Early military'] as const;
+export const honourGroups=['Result honours','Openings','Age times','Early economy','Early army','Totals and rates','Speed of play','Scouting','Early military'] as const;
 type Group=typeof honourGroups[number];
 type Decision={status:'COUNTS'|'PENDING'}|{status:'SWITCHED_OFF';setting:string};
 const pending:Decision={status:'PENDING'}, counts:Decision={status:'COUNTS'};
 const off=(setting:string):Decision=>({status:'SWITCHED_OFF',setting});
 const read=<T>(f?:Fact<T>)=>f?.source?f.value:null;
+// A known exclusion is decisive even if the other setting is unreadable.
+function both(first:Decision,second:Decision):Decision{
+  if(first.status==='SWITCHED_OFF')return first;
+  if(second.status==='SWITCHED_OFF')return second;
+  return first.status==='COUNTS'&&second.status==='COUNTS'?counts:pending;
+}
 const natural=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 
 /** 02, Supported game settings. No plan, rank or map-name fallback. */
@@ -46,6 +52,7 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
     speed===1.69||speed===1.7||speed===2?counts:pending;
   result.Scouting=visibility===0?counts:visibility===1||visibility===2||visibility===3?off('explored or revealed map'):pending;
   result['Early military']=!natural(treaty)?pending:treaty>0?off('treaty'):counts;
+  result['Early army']=both(start,result['Early military']);
   return result;
 }
 
@@ -58,8 +65,9 @@ export function cardEligibility(id:string,game:{gameConditions?:GameConditions;p
   const groups=honourEligibility(game.gameConditions,game.players.length);
   if(ageMetric(id))return groups['Age times'];
   if(id==='villagers20')return groups['Early economy'];
-  if(id==='army20')return groups['Early military'];
+  if(id==='army20')return groups['Early army'];
   if(id==='response')return groups['Speed of play'];
-  if(id==='apm'&&groups['Speed of play'].status!=='COUNTS'&&groups['Totals and rates'].status!=='SWITCHED_OFF')return groups['Speed of play'];
+  if(id==='apm')return both(groups['Totals and rates'],groups['Speed of play']);
+  // raidsOut and unitRequests measure whole-Game totals, without an early cutoff.
   return groups['Totals and rates'];
 }
