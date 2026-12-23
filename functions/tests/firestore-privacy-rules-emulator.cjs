@@ -17,6 +17,8 @@ const MATRIX={
   // Stored profiles: a copy of private, partly veiled answers, never readable even by their own player.
   'finishedProfiles/author':[],
   'finishedProfiles/admin':[],
+  // One kept social answer per recording names every player's deeds, before any veil or approval.
+  'gameEvidence/g1/social/0':[],
   // Council: seals, named speech, Event audience and disclosure records.
   'privateCouncil/seal-e1-author':[],
   'privateCouncil/speech-e1-author-grievance':[],
@@ -53,6 +55,7 @@ const MATRIX={
 };
 const LISTS={
   'finishedProfiles':[],
+  'gameEvidence/g1/social':[],
   'privateCouncil':[],
   'matches/m1/socialV1InvitationSlots':[],
   'matches/m1/socialV1InvitationSlots/slot-recipient/judgments':[],
@@ -61,7 +64,7 @@ const LISTS={
   'players/author/chronicleRareControls':[],
   'players/admin/chronicleRareControls':[],
 };
-const GROUPS=['finishedProfiles','judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private','chronicleRareControls'];
+const GROUPS=['finishedProfiles','social','judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private','chronicleRareControls'];
 
 (async()=>{
   const {db}=await import('../lib/config/firebase.js');

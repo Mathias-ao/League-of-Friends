@@ -139,6 +139,37 @@ async function verifyChanges(){
     await cache.set({living:{...await slot(input,'living'),...damage}},{merge:true});
     assert.deepEqual(await read('living'),answers.living);
   }
+  // A correct digest does not make a stamp or an answer valid.
+  const entries=Object.fromEntries(await Promise.all(kinds.map(async kind=>[kind,await entry(input,kind)])));
+  for(const kind of kinds){
+    const {stamp,response}=entries[kind];
+    for(const wrong of [{response},{stamp:null,response},{stamp:{scope:stamp.scope},response},{stamp:{...stamp,matches:null},response},
+      {stamp:{...stamp,sets:null},response},{stamp:{...stamp,documents:[['not a document',1,1]]},response},{stamp:[],response},{stamp},null,[]]){
+      const payload=gzipSync(JSON.stringify(wrong));
+      await cache.set({[kind]:{payload,sha256:digest(payload)}},{merge:true});
+      assert.equal(await reused(kind),false,kind+JSON.stringify(wrong)?.slice(0,60));
+      assert.deepEqual(await read(kind),answers[kind]);
+      const again=await entry(input,kind),rows=({stamp})=>stamp.documents.map(row=>JSON.stringify(row)).sort();
+      assert.deepEqual(again.response,response);assert.deepEqual(rows(again),rows(entries[kind]));
+    }
+  }
+  // Firestore refuses a document over 1 MiB. The answer is still given and what was stored stays as it was.
+  for(const kind of kinds){
+    await read(kind);const {payload}=await slot(input,kind),pad=Buffer.alloc(1_048_576-payload.length);
+    await cache.set({pad});
+    assert.deepEqual(await read(kind),answers[kind]);
+    const row=(await cache.get()).data();assert.deepEqual(Object.keys(row),['pad']);assert.ok(row.pad.equals(pad));
+    await cache.delete();await read(kind);assert.equal(await reused(kind),true);
+  }
+  await Promise.all(kinds.map(kind=>read(kind)));
+  // An answer that JSON would change is given but never stored.
+  for(const extra of [{x:undefined},{x:-0},{x:NaN},{x:new Date(0)}]){
+    const answer={...answers.living,...extra},build=async fence=>{await readMyLivingHistory({...stored(input),env:noRelease,profile:fence});return answer;};
+    await cache.delete();
+    assert.equal(await finishedProfile(stored(input),'living',build),answer);
+    assert.equal((await cache.get()).exists,false);
+  }
+  await Promise.all(kinds.map(kind=>read(kind)));
 
   // Losing the stored copy, on either side, never loses the answer.
   const failing=(method,code)=>new Proxy(db,{get(target,key){
@@ -222,8 +253,11 @@ async function verifyChanges(){
     assert.equal(once,true);assert.equal((await cache.get()).exists,false);
     await db.doc('matches/m00000/games/g').update({'canonicalResult.revision':1});
   }
-  // A worker outage is honest Pending for this read and is never remembered.
-  const outage=await read('social',{derive:async()=>{throw new Error('offline');}});
+  // A worker outage is honest Pending for this read and is never remembered. Recordings already derived do not need it.
+  const offline={derive:async()=>{throw new Error('offline');}};
+  assert.deepEqual(await fresh('social',offline),await fresh('social'));
+  await Promise.all((await db.collectionGroup('social').get()).docs.map(doc=>doc.ref.delete()));
+  const outage=await read('social',offline);
   assert.equal(outage.coverage.complete,false);assert.equal((await cache.get()).exists,false);
   assert.deepEqual(await read('social'),await fresh('social'));
 

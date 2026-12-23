@@ -164,6 +164,100 @@ jobs:
         run: >
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-native-publication-test
           --only firestore,storage "node functions/tests/stored-profile-emulator.mjs changes && node --expose-gc functions/tests/stored-profile-emulator.mjs 1,8"
+  recording-social-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [changes, failures]
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-native-publication-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build Functions
+        run: |
+          npm ci --prefix functions
+          npm run build --prefix functions
+      - name: One kept answer per recording, reused only while everything that decides it is unchanged
+        run: >
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-native-publication-test
+          --only firestore,storage "node functions/tests/recording-social-evidence-emulator.mjs ${{ matrix.part }}"
+  recording-social-evidence-genuine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      FIREBASE_CLI_DISABLE_USAGE_REPORTING: 'true'
+      FUNCTIONS_EMULATOR: 'true'
+      GCLOUD_PROJECT: demo-native-publication-test
+      REPLAY_WORKER_URL: http://127.0.0.1:18765,http://127.0.0.1:18766,http://127.0.0.1:18767
+      REPLAY_WORKER_AUTH_TOKEN: ephemeral-recording-evidence-test
+      AOF_REPLAY_WORKER_AUTH_TOKEN: ephemeral-recording-evidence-test
+      AOF_REPLAY_WORKER_BIND: 127.0.0.1
+      AOF_SOCIAL_E2E_ENDPOINT: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/recordings
+        with:
+          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the unchanged worker and Functions
+        run: |
+          pip install -r replay-tools/requirements.txt
+          npm ci --prefix functions
+          npm run build --prefix functions
+          echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
+      - name: Package the 18 standard Games
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          corpus = Path('.aof-recordings')
+          files = [f['path'] for f in json.loads((corpus / 'MANIFEST.json').read_bytes())['files'] if f['path'].endswith('.aoe2record')]
+          current = [f for f in files if f.startswith('current-188329/')]
+          # Custom scenarios and explored maps are not standard Games.
+          games = [current[n - 1] for n in (1, 3, *range(6, 14))] + [f for f in files
+              if f.startswith('current-188329-lowelo/') and 'blackforrest' not in f]
+          assert len(games) == 18
+          out = Path(os.environ['RUNNER_TEMP'], 'packages')
+          out.mkdir()
+          def package(item):
+              n, path = item
+              subprocess.run([sys.executable, 'replay-tools/native_ingestion.py', '--replay', str(corpus / path),
+                  '--out', str(out / str(n)), '--report', str(out / f'{n}.report')], check=True, stdout=subprocess.DEVNULL)
+          with ThreadPoolExecutor(4) as pool:
+              list(pool.map(package, enumerate(games, 1)))
+          PY
+      - name: Every kept genuine answer equals a full derivation
+        run: |
+          pids=()
+          for port in 18765 18766 18767; do
+            AOF_REPLAY_WORKER_PORT=$port python replay-tools/upload_worker.py > "$RUNNER_TEMP/worker-$port.log" 2>&1 &
+            pids+=("$!")
+          done
+          trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-native-publication-test --only firestore,storage "node functions/tests/recording-social-evidence-emulator.mjs genuine $RUNNER_TEMP/packages"
   chronicle-auth:
     runs-on: ubuntu-latest
     timeout-minutes: 15
