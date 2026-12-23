@@ -1,34 +1,10 @@
 import type { CanonicalGameResult, MatchFormat, MatchParticipant } from "../domain/types.js";
+import { DEFAULT_POWER_RATING_CONFIG, validatePowerRatingConfig, type PowerRatingConfig } from "./powerRatingBalance.js";
+
+export { DEFAULT_POWER_RATING_CONFIG, validatePowerRatingConfig, type PowerRatingConfig };
 
 export const POWER_RATING_ALGORITHM = "LEAGUE_POWER_ELO";
 export const POWER_RATING_ENGINE_VERSION = "POWER_RATING_ENGINE_V1";
-
-export type PowerRatingRounding = "NEAREST_INTEGER";
-export type PowerRatingFfaMode = "WINNER_VS_FIELD_ZERO_SUM";
-
-export interface PowerRatingConfig {
-  baseRating: number;
-  provisionalMatchCount: number;
-  provisionalK: number;
-  establishedK: number;
-  ratingScale: number;
-  teamSizeBonus: number;
-  minimumRating: number | null;
-  rounding: PowerRatingRounding;
-  ffaMode: PowerRatingFfaMode;
-}
-
-export const DEFAULT_POWER_RATING_CONFIG: PowerRatingConfig = {
-  baseRating: 1000,
-  provisionalMatchCount: 5,
-  provisionalK: 48,
-  establishedK: 24,
-  ratingScale: 400,
-  teamSizeBonus: 200,
-  minimumRating: null,
-  rounding: "NEAREST_INTEGER",
-  ffaMode: "WINNER_VS_FIELD_ZERO_SUM",
-};
 
 export interface PowerRatingMatchInput {
   matchId: string;
@@ -67,27 +43,6 @@ export interface PowerRatingRebuildResult {
 interface MutablePlayerState {
   rating: number;
   games: number;
-}
-
-function finiteNumber(name: string, value: number, minimum: number, maximum: number): void {
-  if (!Number.isFinite(value) || value < minimum || value > maximum) {
-    throw new Error(`${name} must be between ${minimum} and ${maximum}.`);
-  }
-}
-
-export function validatePowerRatingConfig(config: PowerRatingConfig): PowerRatingConfig {
-  finiteNumber("baseRating", config.baseRating, 0, 10000);
-  if (!Number.isInteger(config.provisionalMatchCount) || config.provisionalMatchCount < 0 || config.provisionalMatchCount > 100) {
-    throw new Error("provisionalMatchCount must be an integer between 0 and 100.");
-  }
-  finiteNumber("provisionalK", config.provisionalK, 0, 500);
-  finiteNumber("establishedK", config.establishedK, 0, 500);
-  finiteNumber("ratingScale", config.ratingScale, 1, 5000);
-  finiteNumber("teamSizeBonus", config.teamSizeBonus, -2000, 2000);
-  if (config.minimumRating != null) finiteNumber("minimumRating", config.minimumRating, 0, 10000);
-  if (config.rounding !== "NEAREST_INTEGER") throw new Error("Unsupported Power Rating rounding mode.");
-  if (config.ffaMode !== "WINNER_VS_FIELD_ZERO_SUM") throw new Error("Unsupported Power Rating FFA mode.");
-  return config;
 }
 
 function kFactor(games: number, config: PowerRatingConfig): number {
