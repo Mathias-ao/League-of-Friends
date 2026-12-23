@@ -1,5 +1,5 @@
 import type {PlacementPolicy} from "./seasonPoints.js";
-import {SEASON_POINTS} from "./seasonPointsBalance.js";
+import type {SeasonPointsBalance} from "./seasonPointsBalance.js";
 export interface VerifiedFFAPlacements {
   modelVersion:"AOF_FFA_PLACEMENTS_V1";qualification:"VERIFIED";
   policy:Exclude<PlacementPolicy,"NONE">;sourceStatisticsId:string;replaySha256:string;resultRevision:number;
@@ -31,11 +31,11 @@ export function verifiedFFAPlacements(value:unknown,binding:PlacementSourceBindi
   return evidence;
 }
 /** A verified tie shares the rewards for its occupied positions. */
-export function placementBonus(evidence:VerifiedFFAPlacements,playerId:string):number {
+export function placementBonus(evidence:VerifiedFFAPlacements,playerId:string,points:SeasonPointsBalance):number {
   const row=evidence.ranks.find(row=>row.playerId===playerId);
   if(!row || row.rank===1)return 0;
   const count=evidence.ranks.length,tied=evidence.ranks.filter(other=>other.rank===row.rank).length;
-  const {second,third}=SEASON_POINTS.placement;
+  const {second,third}=points.placement;
   let pool=0;
   for(let rank=row.rank;rank<row.rank+tied;rank++) {
     if(rank===2&&count>=second.minimumStarters)pool+=second.points;

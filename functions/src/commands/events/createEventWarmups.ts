@@ -40,7 +40,7 @@ export const adminCreateEventWarmups=onCall<Input>(callableOptions,async request
     let rules;
     try{rules=validateSeasonScoringRules(event.scoringSnapshot?.rules??{});}
     catch(error){throw new HttpsError("failed-precondition",(error as Error).message);}
-    if(!rules)throw new HttpsError("failed-precondition","Warm-ups require the V1 season points profile.");
+    if(!rules)throw new HttpsError("failed-precondition","Warm-ups require a season points version.");
     const [slots,members,players]=await Promise.all([
       Promise.all(ids.map(id=>transaction.get(eventRef.collection("scoringSlots").doc(scoringSlotId("WARMUP",id))))),
       Promise.all(ids.map(id=>transaction.get(db.collection(collections.seasons).doc(event.seasonId).collection("participants").doc(id)))),
@@ -57,7 +57,7 @@ export const adminCreateEventWarmups=onCall<Input>(callableOptions,async request
       const matchId=input.eventId+"-W"+((event.warmupMatchIds?.length??0)+index+1);
       const matchRef=db.collection(collections.matches).doc(matchId);
       const participants=pair.map((playerId,index)=>({playerId,slot:index+1,team:index+1}));
-      const scoringSnapshot=seasonScoringSnapshot({act:"WARMUP",diplomacyEnabled:false,placementPolicy:"NONE",emperorPlayerId:null});
+      const scoringSnapshot=seasonScoringSnapshot({act:"WARMUP",diplomacyEnabled:false,placementPolicy:"NONE",emperorPlayerId:null,modelVersion:rules.modelVersion});
       transaction.create(matchRef,{
         seasonId:event.seasonId,eventId:input.eventId,matchNumber:index+1,format:"ONE_V_ONE",participants,participantIds:participantIdsOrThrow(participants),status:"READY",
         recordingPolicy:NATIVE_RECORDING_POLICY,

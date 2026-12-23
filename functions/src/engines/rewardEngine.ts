@@ -118,6 +118,7 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
     }
   }
   const active=seasonRules&&match.context?.affectsLeaguePoints ? seasonRules:null;
+  const points=active ? SEASON_POINTS[active.modelVersion]:null;
   const needsPlacements=!!active&&active.act==="MAIN"&&match.format==="FFA"&&active.diplomacyEnabled===false;
   const placements=needsPlacements&&match.placementSourceBinding
     ? verifiedFFAPlacements(match.placementEvidence,{
@@ -129,10 +130,10 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
     match.participants.some(p=>p.playerId===active.emperorPlayerId);
 
   const leagueCompletion = match.context?.affectsLeaguePoints
-    ? active ? participationPoints(active.act) : finiteNumber(rules.matchCompletionPoints, "scoringSnapshot.rules.matchCompletionPoints")
+    ? active&&points ? participationPoints(points,active.act) : finiteNumber(rules.matchCompletionPoints, "scoringSnapshot.rules.matchCompletionPoints")
     : 0;
   const leagueWin = match.context?.affectsLeaguePoints
-    ? active ? victoryPoints(active.act,match.format,active.diplomacyEnabled) : finiteNumber(rules.matchWinPoints, "scoringSnapshot.rules.matchWinPoints")
+    ? active&&points ? victoryPoints(points,active.act,match.format,active.diplomacyEnabled) : finiteNumber(rules.matchWinPoints, "scoringSnapshot.rules.matchWinPoints")
     : 0;
 
   const warRoomCompletion = match.context?.affectsWarRoomPoints
@@ -156,8 +157,8 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
       leaguePoints: {
         matchCompletion: leagueCompletion,
         matchWin:isWinner ? leagueWin/(active&&match.format==="FFA"&&active.diplomacyEnabled ? winners.size:1):0,
-        placement:placements ? placementBonus(placements,participant.playerId):0,
-        emperor:active?.act==="MAIN"&&emperorLost&&isWinner ? SEASON_POINTS.mainEvent.againstEmperor:0,
+        placement:points&&placements ? placementBonus(placements,participant.playerId,points):0,
+        emperor:points&&active?.act==="MAIN"&&emperorLost&&isWinner ? points.mainEvent.againstEmperor:0,
       },
       placementState:needsPlacements ? placements ? "VERIFIED":"PENDING":"NOT_APPLICABLE",
       warRoomPoints: {

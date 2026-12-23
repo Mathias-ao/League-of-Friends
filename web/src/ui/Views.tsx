@@ -16,7 +16,7 @@ import {BattleOverlay} from './BattleOverlay';
 import type {GameStatistics} from '../domain/statistics';
 import {AIWarmupReview,LateWarmupReview} from './EventLifecycle';
 import {useScheduleClock} from '../hooks/useScheduleClock';
-import {formatLeaguePoints,mainVictoryPoints,seasonPoints} from "../domain/seasonPoints";
+import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from "../domain/seasonPoints";
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,BookOpen,Users,Crown,Check,Search,Shield,Upload} from 'lucide-react';
@@ -277,7 +277,7 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
   const [council,setCouncil]=useState(false);
   const [dispute,setDispute]=useState<string|null>(null),[reason,setReason]=useState(''),[category,setCategory]=useState('WRONG_RESULT');
   const [resetDraft,setResetDraft]=useState<string|null>(null),[resetReason,setResetReason]=useState(''),[rerollDraft,setRerollDraft]=useState(false);
-  const {warmup,mainEvent,placement}=seasonPoints;
+  const points=seasonPointsFor(data.match.scoringRules),diplomacyEnabled=data.match.scoringRules?.diplomacyEnabled;
   const playerName=(playerId:string)=>data.match.participants.find(player=>player.playerId===playerId)?.steamName??playerId;
   const reuseLabel=(value:string)=>({
     RESET_EACH_GAME:'Pool resets each Game',
@@ -293,11 +293,11 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
     return ()=>stops.forEach(stop=>stop());
   },[repository,data.match.matchId,liveDraftKey]);
   return <>{!compact&&<div className="detail-meta"><span className="eyebrow">{formatName(data.match.format)} · {data.match.matchId}</span><span className="quiet-badge">{data.match.status.replaceAll('_',' ')}</span></div>}
-    {data.match.scoringRules?.modelVersion==='AOF_SEASON_POINTS_V1'&&<section className={compact?"battle-points":"panel"} aria-label="Season points">
+    {points&&<section className={compact?"battle-points":"panel"} aria-label="Season points">
       <details open={compact?undefined:true}><summary>Season Points · {data.match.scoringAct==='WARMUP'?'Warm-up':'Main Battle'}</summary>
       <span className="eyebrow">{data.match.scoringAct==='WARMUP'?'ACT I · WARM-UP':'ACT II · MAIN BATTLE'} · SEASON POINTS</span>
-      <p>{data.match.opponentKind==='AI'?`${warmup.participation} for participation; no victory bonus`:data.match.scoringAct==='WARMUP'?`${warmup.participation} for participation · +${warmup.victory} for victory`:data.match.format==='FFA'&&data.match.scoringRules.diplomacyEnabled?`${mainEvent.participation} for participation · ${mainVictoryPoints(data.match.format,data.match.scoringRules.diplomacyEnabled)} victory points shared equally by the official winners`:`${mainEvent.participation} for participation · +${mainVictoryPoints(data.match.format,data.match.scoringRules.diplomacyEnabled)} for victory`}{data.match.scoringAct==='MAIN'&&` · +${mainEvent.againstEmperor} for eligible winners against the Emperor`}</p>
-      {data.match.format==='FFA'&&data.match.scoringRules.diplomacyEnabled===false&&<p>Second: +{placement.second.points} with at least {placement.second.minimumStarters} starters. Third: +{placement.third.points} with at least {placement.third.minimumStarters} starters. Placements require verified results.</p>}
+      <p>{data.match.opponentKind==='AI'?`${points.warmup.participation} for participation; no victory bonus`:data.match.scoringAct==='WARMUP'?`${points.warmup.participation} for participation · +${points.warmup.victory} for victory`:data.match.format==='FFA'&&diplomacyEnabled?`${points.mainEvent.participation} for participation · ${mainVictoryPoints(points,data.match.format,diplomacyEnabled)} victory points shared equally by the official winners`:`${points.mainEvent.participation} for participation · +${mainVictoryPoints(points,data.match.format,diplomacyEnabled)} for victory`}{data.match.scoringAct==='MAIN'&&` · +${points.mainEvent.againstEmperor} for eligible winners against the Emperor`}</p>
+      {data.match.format==='FFA'&&diplomacyEnabled===false&&<p>Second: +{points.placement.second.points} with at least {points.placement.second.minimumStarters} starters. Third: +{points.placement.third.points} with at least {points.placement.third.minimumStarters} starters. Placements require verified results.</p>}
       </details>
       {data.match.scoringState==='PLACEMENTS_PENDING'&&<p role="status">Victory and participation points are awarded. Placement points await a verified finishing order.</p>}
       {data.match.scoringState==='DISPUTED'&&<p role="status">These points are excluded from the standings while the result is disputed.</p>}

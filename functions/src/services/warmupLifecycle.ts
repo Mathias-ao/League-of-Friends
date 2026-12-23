@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {Timestamp,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
-import {seasonScoringSnapshot,scoringSlotId} from '../engines/seasonPoints.js';
+import {seasonScoringSnapshot,scoringSlotId,storedSeasonPointsVersion} from '../engines/seasonPoints.js';
 import {warmupWindow} from './eventTiming.js';
 import {NATIVE_RECORDING_POLICY} from '../engines/nativePlayerUpload.js';
 import {PLAYER_WARMUP_MODEL,type WarmupMode,type WarmupOption} from '../engines/eventWarmupChallenge.js';
@@ -26,6 +26,11 @@ export function drawWarmups(ids:string[],seed:string) {
   for(let i=0;i<ordered.length;i+=2)pairs.push([ordered[i],ordered[i+1]]);
   return {pairs,unpairedPlayerId};
 }
+/** One Event uses one version, also for Warmups and Battles added after a newer version is released. */
+function eventSeasonPointsVersion(event:any) {
+  try{return storedSeasonPointsVersion(event.scoringSnapshot?.rules);}
+  catch(error){throw new HttpsError('failed-precondition',(error as Error).message);}
+}
 /** All reads and scoring-slot checks are the caller's transaction responsibility. */
 export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,ids:string[],matchId:string,now:Timestamp,ai=false,emperorPlayerId:string|null=null,transferIds:string[]=[],extraIds:string[]=[],challenge?:{
   id:string; mode:WarmupMode; option:WarmupOption; participants:MatchParticipant[]; chooserPlayerId:string;
@@ -45,7 +50,7 @@ export function writeWarmup(tx:Transaction,eventRef:DocumentReference,event:any,
     context:{type:'SEASON_EVENT',affectsLeaguePoints:true,affectsWarRoomPoints:false,affectsGold:!ai,
       affectsSeasonStats:!ai,affectsLifetimeStats:!ai,affectsPowerRating:!ai,affectsRelationships:!ai,affectsHumanRecords:!ai},
     seriesRule:{maxGames:1,gamesRequiredToWin:1},gameConfigSnapshot:gameConfig,
-    scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:gameConfig.diplomacyEnabled,placementPolicy:'NONE',emperorPlayerId:null}),
+    scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:gameConfig.diplomacyEnabled,placementPolicy:'NONE',emperorPlayerId:null,modelVersion:eventSeasonPointsVersion(event)}),
     aiScoringPolicy:ai?'AOF_AI_WARMUP_PARTICIPATION_V1':null,goldRewardSnapshot:ai?{matchCompletion:0,matchWin:0}:challenge?.economyTerms?ZERO_EVENT_BATTLE_GOLD:event.goldRewardSnapshot,
     ...(challenge?.economyTerms?{eventEconomyTerms:challenge.economyTerms}:{}),
     ...(challenge?.mercenary?{mercenary:challenge.mercenary}:{}),

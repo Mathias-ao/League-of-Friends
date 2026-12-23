@@ -186,7 +186,7 @@ test('correction retries reject changed review, dispute, history, claim or activ
 
 test('existing rewards processor reconciles corrected native source once; stale jobs and native resolver do not duplicate ledgers',async()=>{
  const t=correctionFixture();
- Object.assign(t.match,{seasonId:'s',eventId:'e',scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
+ Object.assign(t.match,{seasonId:'s',eventId:'e',scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
    goldRewardSnapshot:{matchCompletion:1,matchWin:2},context:{affectsLeaguePoints:true,affectsGold:true,affectsPowerRating:false}});
  for(const id of ['p1','p2']){
    t.rows.get('players/'+id).goldBalance=0;

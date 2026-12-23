@@ -1,8 +1,7 @@
 import {readEvidence} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
-import {POINT_UNITS} from '../engines/seasonPoints.js';
-import {SEASON_POINTS} from '../engines/seasonPointsBalance.js';
+import {POINT_UNITS,storedSeasonPoints} from '../engines/seasonPoints.js';
 /** Dedicated accounting: no winner, rating job, Gold, pair history or implicit Achievement. */
 export async function reconcileAIWarmupParticipation(matchId:string) {
   return db.runTransaction(async tx=>{
@@ -16,7 +15,7 @@ export async function reconcileAIWarmupParticipation(matchId:string) {
     const slot=await tx.get(db.collection('events').doc(match.eventId).collection('scoringSlots').doc('WARMUP_'+playerId));
     const entries=await tx.get(db.collection('leaguePointLedger').where('matchId','==',matchId));
     const standingRef=db.collection('seasons').doc(match.seasonId).collection('standings').doc(playerId),standing=(await tx.get(standingRef)).data()??{};
-    const {participation}=SEASON_POINTS.warmup;
+    const {participation}=storedSeasonPoints(match.scoringSnapshot?.rules).warmup;
     const desired=match.status==='COMPLETED'&&!match.activeResultDisputeId&&!game?.activeResultDisputeId&&game?.status==='COMPLETED'&&
       slot.data()?.matchId===matchId&&match.aiParticipation?.state==='ADMIN_VERIFIED'&&match.aiParticipation.sourceHash===game?.activeReplayStatisticsId&&source?.state==='READY'&&source?.sourceHash===game?.activeReplayStatisticsId&&source?.matchId===matchId&&source?.gameId==='G1'&&source?.playerMapping?.length===1&&source.playerMapping[0].playerId===playerId&&source?.opponentMapping?.length===1&&source.opponentMapping[0].opponentId===match.aiOpponent?.opponentId&&game.players?.length===1&&game.players[0].playerId===playerId?participation*POINT_UNITS:0;
     const net=entries.docs.reduce((n,d)=>n+Number(d.data().amountUnits??Math.round((d.data().amount??0)*POINT_UNITS)),0),delta=desired-net;

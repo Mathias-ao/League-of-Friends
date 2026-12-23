@@ -19,7 +19,7 @@ function fixture(){return memoryFirestore([
  ['leagueState/singleton',{activeSeasonId:'s1'}],['seasons/s1',{status:'ACTIVE'}],
  ...['admin','p1','p2','waiting'].flatMap(id=>[[`authLinks/${id}`,{playerId:id}],[`players/${id}`,{steamName:id,membershipStatus:'ACTIVE',role:id==='admin'?'ADMIN':'PLAYER'}],[`seasons/s1/participants/${id}`,{status:'ENTERED'}]])
 ]);}
-function event(now,overrides={}){return {seasonId:'s1',title:'Lombardia',status:'PUBLISHED',startsAt:Timestamp.fromMillis(now+10*day),gameConfig:config,scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2},...overrides};}
+function event(now,overrides={}){return {seasonId:'s1',title:'Lombardia',status:'PUBLISHED',startsAt:Timestamp.fromMillis(now+10*day),gameConfig:config,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2},...overrides};}
 
 test('Event creation defaults to a seven-day warm-up and a bounded main-event check-in',async()=>{
  const db=fixture(),now=Date.now(),start=now+10*day;

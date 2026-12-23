@@ -15,7 +15,7 @@ const config={maps:{pool:['Arabia'],selectionMode:'ADMIN'},
   civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},
   victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},
   diplomacyEnabled:false,additionalSettings:{}};
-const scoring=seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,
+const scoring=seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,
   placementPolicy:'NONE',emperorPlayerId:'operator'});
 function fixture(){
  const now=Date.now(),entries=[

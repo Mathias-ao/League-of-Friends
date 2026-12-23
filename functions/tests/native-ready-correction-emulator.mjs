@@ -27,7 +27,7 @@ for(const artifact of [t.candidate.originalRecording,t.candidate.recordedEvents,
  const [metadata]=await file.getMetadata();artifact.generation=String(metadata.generation);
  const [readback]=await bucket.file(artifact.path,{generation:artifact.generation}).download();assert.equal(digest(readback),artifact.sha256);
 }
-Object.assign(t.match,{seasonId:'s',eventId:'e',scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
+Object.assign(t.match,{seasonId:'s',eventId:'e',scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
  goldRewardSnapshot:{matchCompletion:1,matchWin:2},context:{affectsLeaguePoints:true,affectsGold:true,affectsPowerRating:false}});
 for(const id of ['p1','p2']){
  t.rows.get('players/'+id).goldBalance=0;

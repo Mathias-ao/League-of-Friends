@@ -56,7 +56,7 @@ test('cancellation concurrent with Storage prevents attaching the saved original
 test('recording intake reserves the original roster before the Storage write starts',async t=>{
   const {rows}=fixture();
   rows.set(matchPath,{...rows.get(matchPath),eventId:'event',seasonId:'season',recordingPolicy:null,
-    scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})});
+    scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})});
   rows.set('events/event',{seasonId:'season',status:'ACTIVE',officialMatchIds:[matchId]});
   rows.set('events/event/participants/a',{rsvp:'YES',signupState:'CONFIRMED'});
   rows.set('events/event/participants/c',{rsvp:'YES',signupState:'CONFIRMED'});

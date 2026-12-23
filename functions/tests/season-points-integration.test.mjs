@@ -19,7 +19,7 @@ const request=(data,player="p5")=>({auth:{uid:player},data});
 const config={maps:{pool:["Arabia"],selectionMode:"ADMIN"},civilizations:{mode:"UNRESTRICTED",allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:true,additionalSettings:{}};
 function fixture({diplo=true,count=5}={}) {
   const participants=Array.from({length:count},(_,i)=>({playerId:"p"+(i+1),slot:i+1,team:null}));
-  const scoringSnapshot=seasonScoringSnapshot({act:"MAIN",diplomacyEnabled:diplo,placementPolicy:diplo?"NONE":"ELIMINATION_ORDER",emperorPlayerId:null});
+  const scoringSnapshot=seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:"MAIN",diplomacyEnabled:diplo,placementPolicy:diplo?"NONE":"ELIMINATION_ORDER",emperorPlayerId:null});
   const entries=[["leagueState/singleton",{activeSeasonId:"s1",currentEmperorPlayerId:"p"+count}],["seasons/s1",{status:"ACTIVE"}],
     ["events/e1",{seasonId:"s1",status:"PUBLISHED",startsAt:Timestamp.fromMillis(Date.now()+3*86400000),currentMatchPlanId:"plan1",gameConfig:{...config,diplomacyEnabled:diplo},scoringSnapshot,goldRewardSnapshot:{matchCompletion:1,matchWin:2}}],
     ["events/e1/matchPlans/plan1",{status:"PROPOSED",matches:[{format:"FFA",participants}]}]];

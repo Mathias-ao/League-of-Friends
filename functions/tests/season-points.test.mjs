@@ -14,7 +14,7 @@ function match({count=5,winners=["p1"],diplo=true,act="MAIN",emperor=null,format
   return {participants:roster(count),format,
     canonicalResult:{type:winners.length>1?"COALITION_WIN":"PLAYER_WIN",winnerPlayerId:winners.length===1?winners[0]:null,winnerTeam:null,winnerPlayerIds:winners,winningPlayerIds:winners,revision:1},
     context:{affectsLeaguePoints:true,affectsGold:true,affectsWarRoomPoints:false},
-    scoringSnapshot:seasonScoringSnapshot({act,diplomacyEnabled:diplo,placementPolicy:diplo?"NONE":"ELIMINATION_ORDER",emperorPlayerId:emperor}),
+    scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act,diplomacyEnabled:diplo,placementPolicy:diplo?"NONE":"ELIMINATION_ORDER",emperorPlayerId:emperor}),
     placementEvidence:placements,placementSourceBinding:binding(count),
     goldRewardSnapshot:{matchCompletion:2,matchWin:3},...overrides};
 }
@@ -111,7 +111,7 @@ test("standings use main wins, then warm-up wins, and share unresolved rank",()=
   assert.deepEqual(rows.map(row=>[row.playerId,row.rank]),[["c",1],["d",1],["b",3],["a",4],["e",5]]);
 });
 test("disputed and unreconciled awards are masked without deleting history",()=>{
-  const rules=seasonScoringSnapshot({act:"MAIN",diplomacyEnabled:true,placementPolicy:"NONE",emperorPlayerId:null});
+  const rules=seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:"MAIN",diplomacyEnabled:true,placementPolicy:"NONE",emperorPlayerId:null});
   const rows=[{playerId:"p1",steamName:"P1",leaguePoints:15,mainEventWins:1,warmupWins:1}];
   const ledger=[{playerId:"p1",matchId:"m1",component:"MATCH_COMPLETION",amount:4},{playerId:"p1",matchId:"m1",component:"MATCH_WIN",amount:6}];
   const states=[{matchId:"m1",status:"DISPUTED",scoringSnapshot:rules,canonicalResult:{revision:1},scoringResultRevision:1}];

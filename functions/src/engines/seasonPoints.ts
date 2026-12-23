@@ -1,35 +1,46 @@
 import type {MatchFormat,MatchParticipant,ScoringSnapshot} from "../domain/types.js";
-import {SEASON_POINTS} from "./seasonPointsBalance.js";
+import {SEASON_POINTS,isSeasonPointsVersion,type SeasonPointsBalance,type SeasonPointsVersion} from "./seasonPointsBalance.js";
 
 export const POINT_UNITS=840;
 export const seasonPointUnits=(points:number):number=>Math.round(points*POINT_UNITS);
-export const SEASON_POINTS_VERSION="AOF_SEASON_POINTS_V1";
 export type ScoringAct="MAIN"|"WARMUP";
 export type PlacementPolicy="NONE"|"ELIMINATION_ORDER"|"OBJECTIVE_RANK";
 export interface SeasonScoringRules {
-  modelVersion:typeof SEASON_POINTS_VERSION;
+  modelVersion:SeasonPointsVersion;
   act:ScoringAct;
   diplomacyEnabled:boolean|null;
   placementPolicy:PlacementPolicy;
   emperorPlayerId:string|null;
 }
 /** The version owns numeric rewards; event settings cannot silently change them. */
-export const participationPoints=(act:ScoringAct):number=>act==="MAIN" ? SEASON_POINTS.mainEvent.participation:SEASON_POINTS.warmup.participation;
+export const participationPoints=(points:SeasonPointsBalance,act:ScoringAct):number=>act==="MAIN" ? points.mainEvent.participation:points.warmup.participation;
 /** Before winners of a diplomatic FFA share it. */
-export function victoryPoints(act:ScoringAct,format?:MatchFormat,diplomacyEnabled:boolean|null=null):number {
-  if(act==="WARMUP")return SEASON_POINTS.warmup.victory;
-  const {duelOrTeam,ffa,diplomaticFfaPool}=SEASON_POINTS.mainEvent.victory;
+export function victoryPoints(points:SeasonPointsBalance,act:ScoringAct,format?:MatchFormat,diplomacyEnabled:boolean|null=null):number {
+  if(act==="WARMUP")return points.warmup.victory;
+  const {duelOrTeam,ffa,diplomaticFfaPool}=points.mainEvent.victory;
   return format!=="FFA" ? duelOrTeam:diplomacyEnabled ? diplomaticFfaPool:ffa;
 }
-export function seasonScoringSnapshot(input:Omit<SeasonScoringRules,"modelVersion">):ScoringSnapshot {
-  const rules={...input,modelVersion:SEASON_POINTS_VERSION,
-    matchCompletionPoints:participationPoints(input.act),matchWinPoints:victoryPoints(input.act)};
+/** A stored version selects its own amounts. Scoring stored before versions existed uses V1; an unknown version is refused. */
+export function storedSeasonPointsVersion(rules:Record<string,unknown>|null|undefined):SeasonPointsVersion {
+  const version=rules?.modelVersion??"AOF_SEASON_POINTS_V1";
+  if(!isSeasonPointsVersion(version))throw new Error("Unsupported season points version.");
+  return version;
+}
+export const storedSeasonPoints=(rules:Record<string,unknown>|null|undefined):SeasonPointsBalance=>SEASON_POINTS[storedSeasonPointsVersion(rules)];
+/** The caller names the version: the current one for a new Event, the Event's own for its Battles. */
+export function seasonScoringSnapshot(input:SeasonScoringRules):ScoringSnapshot {
+  const {modelVersion}=input,rules:Record<string,unknown>={...input};
   validateSeasonScoringRules(rules);
-  return {profileId:SEASON_POINTS_VERSION,profileVersion:1,rules};
+  // V1 stored amounts that settlement never reads. They cannot state an FFA win, so later versions store only the version.
+  if(modelVersion==="AOF_SEASON_POINTS_V1") {
+    const points=SEASON_POINTS[modelVersion];
+    rules.matchCompletionPoints=participationPoints(points,input.act);rules.matchWinPoints=victoryPoints(points,input.act);
+  }
+  return {profileId:modelVersion,profileVersion:1,rules};
 }
 export function validateSeasonScoringRules(value:Record<string,unknown>):SeasonScoringRules|null {
   if(value.modelVersion==null)return null;
-  if(value.modelVersion!==SEASON_POINTS_VERSION)throw new Error("Unsupported season points version.");
+  if(!isSeasonPointsVersion(value.modelVersion))throw new Error("Unsupported season points version.");
   if(!["MAIN","WARMUP"].includes(value.act as string) ||
      ![true,false,null].includes(value.diplomacyEnabled as boolean|null) ||
      !["NONE","ELIMINATION_ORDER","OBJECTIVE_RANK"].includes(value.placementPolicy as string) ||
@@ -75,7 +86,7 @@ export interface PointLedgerRow {sourceMatchId?:string;playerId?:string;matchId?
 /** Keep the audit ledger, but remove disputed/unreconciled awards from public standings. */
 export function maskUnavailableSeasonAwards<T extends SeasonStanding>(rows:T[],matches:ScoringMatchState[],ledger:PointLedgerRow[]):T[] {
   const unavailable=new Map(matches.filter(match=>match.status!=="COMPLETED" || match.activeResultDisputeId ||
-    match.scoringSnapshot?.rules?.modelVersion===SEASON_POINTS_VERSION &&
+    isSeasonPointsVersion(match.scoringSnapshot?.rules?.modelVersion) &&
     match.scoringResultRevision!==match.canonicalResult?.revision).map(match=>[match.matchId,match]));
   return rows.map(row=>{
     let points=0,mainWins=0,warmupWins=0;

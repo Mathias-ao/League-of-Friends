@@ -2,8 +2,7 @@ import {readEvidence} from './evidenceReader.js';
 import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
-import {POINT_UNITS} from '../engines/seasonPoints.js';
-import {SEASON_POINTS} from '../engines/seasonPointsBalance.js';
+import {POINT_UNITS,storedSeasonPoints} from '../engines/seasonPoints.js';
 import {currentBoundGameOutcome,currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {BEST_WARMUP_POLICY} from '../engines/eventWarmupChallenge.js';
 
@@ -94,7 +93,7 @@ export async function reconcileBestWarmups(eventId:string) {
       Promise.all(ids.map(id=>tx.get(db.collection('seasons').doc(event.seasonId).collection('standings').doc(id)))),
       Promise.all(goldPlayers.map(id=>tx.get(db.collection('players').doc(id)))),
     ]);
-    const now=Timestamp.now(),points=SEASON_POINTS.warmup;
+    const now=Timestamp.now();
     for(const change of goldChanges){
       const entry=db.collection('goldLedger').doc(change.matchId+'_'+CHALLENGE_GOLD_COMPONENT+'_P'+change.pass);
       tx.create(entry,{playerId:change.playerId,amount:change.amount,transactionType:'MATCH_REWARD',component:CHALLENGE_GOLD_COMPONENT,
@@ -110,6 +109,7 @@ export async function reconcileBestWarmups(eventId:string) {
       if(previous?.token===token)return;
       const pass=Number(previous?.pass??0)+1;
       const rows=ledger.docs.filter(d=>d.data().eventWarmup===true&&d.data().playerId===playerId).map(d=>d.data());
+      const points=storedSeasonPoints(matches.docs.find(d=>d.id===selected?.matchId)?.data().scoringSnapshot?.rules).warmup;
       let deltaUnits=0;
       for(const component of ['MATCH_COMPLETION','MATCH_WIN']) {
         // Clear each old source independently; rebind the desired net award to

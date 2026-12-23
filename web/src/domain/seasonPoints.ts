@@ -1,9 +1,11 @@
-import balance from '../../../functions/config/season-points.json';
+import configuration from '../../../functions/config/season-points.json';
 
-/** The announced amounts, from the file that settlement uses. */
-export const seasonPoints={warmup:balance.warmup,mainEvent:balance.mainEvent,placement:balance.placement};
-export const mainVictoryPoints=(format:string|null,diplomacyEnabled:unknown)=>{
-  const {duelOrTeam,ffa,diplomaticFfaPool}=balance.mainEvent.victory;
+export type SeasonPoints=(typeof configuration.versions)[number];
+/** The announced amounts of the version a Match stores, from the file that settlement uses. Unknown versions announce nothing. */
+export const seasonPointsFor=(rules:Record<string,unknown>|null|undefined):SeasonPoints|null=>
+  configuration.versions.find(points=>points.version===rules?.modelVersion)??null;
+export const mainVictoryPoints=(points:SeasonPoints,format:string|null,diplomacyEnabled:unknown)=>{
+  const {duelOrTeam,ffa,diplomaticFfaPool}=points.mainEvent.victory;
   return format!=='FFA'?duelOrTeam:diplomacyEnabled?diplomaticFfaPool:ffa;
 };
 /** Keep full precision in storage; round shared points only for presentation. */
