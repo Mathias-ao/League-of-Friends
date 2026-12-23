@@ -16,7 +16,7 @@
 
 **Fair across games.**
 
-- Same conditions only: current build, Normal speed, standard start. Other settings stay Pending, as in 14a §2. The recording’s own header proves this, never the planned match settings alone.
+- Same conditions only: current build and comparable settings. [02, Supported game settings](02-events.md#supported-game-settings) says which honours each setting switches off; the rest still count. The recording proves the settings, never the planned match settings alone.
 - Measures that depend on map or team size are scaled or split: relics as a share of the map’s relics, scouting by map size, team measures in team games only.
 - AI opponents, duplicate recordings and replayed Battles add nothing. Each canonical Battle counts once.
 - A family judged on a single Game needs everything in that same Game. A cumulative family counts at most one credit per Battle, with a per-Battle cap.
