@@ -1,4 +1,4 @@
-import {conflictMeasures,homeMeasures,honourEligibility} from './gameConditions.js';
+import {conflictDecision,conflictMeasures,homeMeasures,honourEligibility} from './gameConditions.js';
 import type {PlayerMeasurement} from './statisticsExperience.js';
 
 /** Why this Game's start rules out opening and home measures, for every player at once: the opening
@@ -9,13 +9,14 @@ export function startExclusions(data:any):{opening:string|null;home:string|null;
   const unread=rows.some((p:any)=>p?.mapPresence?.homeAnchor&&p.mapPresence.homeAnchor.method!=='initial_town_center')
     ?'No starting Town Center was read for every player, so this cannot be measured from it.':null;
   // Records made before terrain was read say nothing about water. Their detected raids stay as they were.
-  const unknownWater=data?.gameConditions?.waterPercent&&groups['Raids and fights'].status==='PENDING'
+  const conflict=conflictDecision(data?.gameConditions,rows.length);
+  const unknownWater=data?.gameConditions?.waterPercent&&conflict.status==='PENDING'
     ?'The recording does not show whether this is a water map.':null;
   const reason=(d:typeof groups.Openings,otherwise:string|null)=>d.status==='SWITCHED_OFF'?'Switched off because of '+d.setting+'.':otherwise;
   return {opening:reason(groups.Openings,unread),home:reason(groups['Forward and expansion'],null),
     // Expansions use only the player's own Town Center, so an unread opponent clears just these.
     distance:unread,
-    conflict:reason(groups['Raids and fights'],unknownWater)};
+    conflict:reason(conflict,unknownWater)};
 }
 
 /** Shared final eligibility pass for Battle and Season presentation, including legacy artifacts.

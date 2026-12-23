@@ -164,6 +164,13 @@ test('genuine: a Feudal start proves its ages only from the recorded starting ag
   assert.ok(layer.participants.filter(row=>derive(row,1)).length>0);
 });
 
+test('synthetic: unread water leaves the map family unknown and holds only the measures that need it',()=>{
+  const family=item=>{const q=qualifyPracticalBuild(item,'owner-2');return [q.context.mapFamily,q.admitted,q.spatial];};
+  assert.deepEqual(family(arabia),['LAND',true,true]);
+  assert.deepEqual(family(setting(arabia,'sharedLandmass',false)),['WATER',true,false]);
+  assert.deepEqual(family(setting(arabia,'sharedLandmass',null)),[null,true,false]);
+});
+
 test('synthetic: a changed start or larger population is never a standard economy for shared consumers',()=>{
   for(const item of [later(arabia,1),setting(arabia,'population',250),setting(arabia,'treaty',10)]){
     assert.equal(qualifyPracticalBuild(item,owner).spatial,false);

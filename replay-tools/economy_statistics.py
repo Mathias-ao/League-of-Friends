@@ -159,9 +159,9 @@ _ECONOMY_ROLES = frozenset({
     "mobile_dropoff",
 })
 # These have no role in the 188329 catalogue. Fish Traps and Pastures are farms; Settlements give population
-# space and take resources, like Houses and camps.
+# space and take resources, like Houses and camps. Caravanserais serve trade units.
 _ECONOMY_NAMES = frozenset({
-    "Dock", "Harbor", "Feitoria", "Folwark", "Town Center", "Fish Trap", "Pasture", "Settlement",
+    "Dock", "Harbor", "Feitoria", "Folwark", "Town Center", "Fish Trap", "Pasture", "Settlement", "Caravanserai",
 })
 
 

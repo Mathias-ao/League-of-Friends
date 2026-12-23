@@ -151,10 +151,10 @@ class ReleaseTests(unittest.TestCase):
         catalog = json.loads((TOOLS / "entity-catalog/aoe2de-188329-v2.json").read_bytes())
         # Every building without a role in the catalogue is decided here on purpose.
         without_role = {b["name"] for b in catalog["buildings"].values() if not b.get("roleKeys")}
-        economy = {"Fish Trap", "Pasture", "Settlement", "Harbor", "Feitoria", "Folwark", "Town Center"}
+        economy = {"Fish Trap", "Pasture", "Settlement", "Harbor", "Feitoria", "Folwark", "Town Center", "Caravanserai"}
         military = {"Siege Workshop", "Castle", "Krepost", "Stone Wall", "Fortified Wall", "Gate", "Palisade Gate",
                     "Guard Tower", "Keep", "Bombard Tower"}
-        judgement = {"Monastery", "University", "Wonder", "Caravanserai", "Fortified Church"}
+        judgement = {"Monastery", "University", "Wonder", "Fortified Church"}
         self.assertEqual(without_role, economy | military | judgement)
         for key, building in catalog["buildings"].items():
             if building["name"] not in without_role:

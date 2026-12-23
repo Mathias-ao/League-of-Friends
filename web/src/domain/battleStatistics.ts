@@ -1,3 +1,4 @@
+import {ageCohort,ageMetric,measureExclusion} from '../../../functions/src/engines/gameConditions';
 import {seasonMetric,seasonMetricEligible,type SeasonMetricDefinition,formatSeasonValue} from './seasonStatistics';
 import type {Category,GameStatistics,PlayerMeasurement} from './statistics';
 
@@ -77,6 +78,8 @@ export function battleMeasurement(game:GameStatistics,player:PlayerMeasurement,m
   const value=eligible&&typeof raw==='number'&&Number.isFinite(raw)?raw:null;
   const rawText=(player as PlayerMeasurement&{seasonText?:Record<string,string|null>}).seasonText?.[metric.id];
   const text=eligible&&typeof rawText==='string'&&rawText.trim()?rawText:null;
-  const unavailable=!eligible?'Requires a same-team ally.':player.unavailable[metric.id]??'Not observed or insufficient recording evidence.';
+  const setting=measureExclusion(metric.id,game);
+  const unavailable=setting?'Switched off because of '+setting+'.':
+    ageMetric(metric.id)&&!ageCohort(game)?'The played start could not be confirmed.':!eligible?'Requires a same-team ally.':player.unavailable[metric.id]??'Not observed or insufficient recording evidence.';
   return {value,text,unavailable,display:formatSeasonValue({value,text,sharePercent:null,samples:1,eligibleGames:1,models:[]},metric)};
 }

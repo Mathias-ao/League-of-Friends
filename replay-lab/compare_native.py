@@ -28,8 +28,8 @@ def check_188329(coverage, status, queue_scope):
         raise ValueError("Unexpected 188329 diplomacy coverage")
 
 
-# Fish Trap, Pasture and Settlement and their catalogue cost. The old worker counted them as military spending.
-ECONOMIC_BUILDINGS = {199: 100, 1889: 110, 2556: 125}
+# Fish Trap, Pasture, Settlement and Caravanserai and their catalogue cost. The old worker counted them as military spending.
+ECONOMIC_BUILDINGS = {199: 100, 1889: 110, 2556: 125, 1754: 225}
 
 
 def correct_economic_buildings(stats, proposed, analysis):

@@ -84,15 +84,16 @@ export function qualifyPracticalBuild(input:ContextSourceInput,owner:string){
     version:AUTOMATIC_BUILD_CONTEXT_VERSION,status:'SOURCE_MATCHES_APPROVED_BUILD_CONTEXT',
     referenceId:exact.reference,sourceHash:source.sourceHash,gameBuild:exact.gameBuild,
     mapId,startingAgeId:conditions.startingAge?.value,startingResourcesId:conditions.resources?.value,
-    mapFamily:eligibility.land.status==='SWITCHED_OFF'?'WATER':'LAND',
+    mapFamily:eligibility.land.status==='SWITCHED_OFF'?'WATER':eligibility.land.status==='COUNTS'?'LAND':null,
     startFamily:eligibility.start.status==='COUNTS'?'STANDARD':
       eligibility.start.status==='SWITCHED_OFF'&&eligibility.start.setting==='no starting Town Center'?'NOMAD':'CHANGED',
   }:null;
   const admission=proof?admitPersonalityContext(input,owner,proof):base;
   const context=admission.behaviorContext;
-  const admitted=admission.fields.startFamily.value!==null&&admission.fields.mapFamily.value!==null;
+  // Unread water leaves the map family unknown and holds only the measures that need it.
+  const admitted=admission.fields.startFamily.value!==null;
   // Ordinary settings throughout, for the consumers that assume a standard economy.
-  const spatial=admitted&&admission.fields.startFamily.value==='STANDARD'&&eligibility.marks.status==='COUNTS';
+  const spatial=admitted&&admission.fields.mapFamily.value==='LAND'&&admission.fields.startFamily.value==='STANDARD'&&eligibility.marks.status==='COUNTS';
   const slot=source.roster.find(p=>p.playerId===owner)?.replaySlot;
   const player=statistics.participants?.find((p:Record<string,unknown>)=>p.replaySlot===slot);
   const engagement=player?.military?.engagements;

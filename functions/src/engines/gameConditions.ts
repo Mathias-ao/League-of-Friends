@@ -121,11 +121,21 @@ export const conflictMeasures=['raidsOut','raidsIn','firstRaid','response','resp
 const measureGroups:Readonly<Record<string,Group>>={feudal:'Age times',castle:'Age times',imperial:'Age times',
   buildOrderExecution:'Openings',...Object.fromEntries(homeMeasures.map(id=>[id,'Forward and expansion' as const])),
   ...Object.fromEntries(conflictMeasures.map(id=>[id,'Raids and fights' as const]))};
-/** A Statistic that follows a switched-off honour leaves averages, leaders and records with it. */
-export function measureSwitchedOff(id:string,game:{gameConditions?:GameConditions;players:unknown[]}){
-  return Object.hasOwn(measureGroups,id)&&
-    honourEligibility(game.gameConditions,game.players.length)[measureGroups[id]].status==='SWITCHED_OFF';
+/** Raid and fight Statistics depend on water alone. A mode that holds their honours Pending does not erase
+ * what was detected on land, and never hides that a map is water. */
+export function conflictDecision(c:GameConditions|null|undefined,playerCount:number):Decision{
+  const honours=honourEligibility(c,playerCount)['Raids and fights'];
+  return honours.status==='SWITCHED_OFF'||c?.version!==1?honours:water(c);
 }
+/** The setting that switched a Statistic off, if one did. It leaves averages, leaders and records with its honour. */
+export function measureExclusion(id:string,game:{gameConditions?:GameConditions;players:unknown[]}):string|null{
+  if(!Object.hasOwn(measureGroups,id))return null;
+  const group=measureGroups[id];
+  const decision=group==='Raids and fights'?conflictDecision(game.gameConditions,game.players.length):
+    honourEligibility(game.gameConditions,game.players.length)[group];
+  return decision.status==='SWITCHED_OFF'?decision.setting:null;
+}
+export const measureSwitchedOff=(id:string,game:Parameters<typeof measureExclusion>[1])=>measureExclusion(id,game)!==null;
 export function ageCohort(game:{gameConditions?:GameConditions;players:unknown[]}){
   return honourEligibility(game.gameConditions,game.players.length)['Age times'].status==='COUNTS'?'STANDARD_DARK_V1':null;
 }

@@ -250,3 +250,20 @@ test('a start that switches Openings off clears the opening label and score in b
   // Expansions are measured from the player's own Town Center, which was read.
   for(const id of ['expansions','expansionTCs'])assert.equal(season.values[id],7,id);
 });
+
+test('a mode that holds the honours Pending never erases raids and fights detected on land',async()=>{
+  const {startExclusions}=await import('../lib/engines/statisticsQualification.js');
+  const {measureExclusion}=await import('../lib/engines/gameConditions.js');
+  const read=c=>[startExclusions({gameConditions:c,participants:c.players}).conflict,measureExclusion('raidsOut',{gameConditions:c,players:c.players})];
+  const modes=[c=>{c.empireWars.value=true;},c=>{c.suddenDeath.value=true;},c=>{c.turbo.value=true;},c=>{c.allTechnologies.value=true;},
+    c=>{c.endingAge.value=2;},c=>{c.mapId.value=9999;},c=>{c.empireWars.value=c.suddenDeath.value=null;}];
+  for(const mode of modes){
+    const land=water(mode);
+    assert.equal(honourEligibility(land)['Raids and fights'].status,'PENDING');
+    assert.deepEqual(read(land),[null,null],String(mode));
+    const sea=water(c=>{mode(c);waterCases.separated(c);});
+    assert.deepEqual(read(sea),['Switched off because of water map.','water map'],String(mode));
+    assert.match(read(water(c=>{mode(c);c.sharedLandmass.value=null;}))[0],/does not show whether/);
+  }
+  assert.equal(read(water(c=>{c.customScenario.value=true;}))[1],'custom scenario');
+});

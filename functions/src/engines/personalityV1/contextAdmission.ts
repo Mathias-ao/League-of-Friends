@@ -54,7 +54,8 @@ export type ReviewedContextProof={
     meaning:'OBSERVED_RECORDING_INTERVAL_ONLY';
   };
 };
-export type AutomaticBuildContextProof=Omit<ReviewedContextProof,'version'|'status'|'durationBucket'>&{
+export type AutomaticBuildContextProof=Omit<ReviewedContextProof,'version'|'status'|'durationBucket'|'mapFamily'>&{
+  mapFamily:MapFamily|null;
   version:typeof AUTOMATIC_BUILD_CONTEXT_VERSION;
   status:'SOURCE_MATCHES_APPROVED_BUILD_CONTEXT';
 };
