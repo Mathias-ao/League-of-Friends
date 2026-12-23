@@ -7,8 +7,9 @@
   },
   "main": "lib/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node package-builds.mjs && node ../contracts/social-v1/package-runtime-schema.mjs && npm run validate:economy",
+    "build": "tsc -p tsconfig.json && node package-builds.mjs && node ../contracts/social-v1/package-runtime-schema.mjs && npm run validate:economy && npm run validate:season-points",
     "validate:economy": "node scripts/validate-economy-balance.mjs",
+    "validate:season-points": "node scripts/validate-season-points.mjs",
     "watch": "tsc -p tsconfig.json --watch",
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "node --test tests/*.test.mjs"

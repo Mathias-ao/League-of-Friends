@@ -66,3 +66,17 @@ test('profile public rendering omits historical Steam aliases even from a legacy
   const html=renderToStaticMarkup(React.createElement(ProfileDialog,{repository,snapshot,data,preview:true} as any));
   assert.ok(html.includes(data.player.steamName));assert.doesNotMatch(html,/Private historical Steam persona|Earlier Steam names/);
 });
+
+test('announced Season Points read the settlement amounts for every scoring Battle',async()=>{
+  const repository=new PreviewLeagueRepository();await repository.signIn();await repository.requestMembership('D’Karius','','K7M4Q9');
+  const snapshot=await repository.load(),duel=await repository.match('sample-duel');
+  const props={repository,snapshot,preview:true,busy:false,openEvent:()=>{},openMatch:()=>{},openPlayer:()=>{},act:async()=>true,enter:()=>{},navigate:()=>{},onUpdated:()=>{}};
+  const text=(node:React.ReactElement)=>renderToStaticMarkup(node).replace(/<[^>]+>/g,'').replaceAll('&#x27;',"'");
+  const announced=(scoringAct:string,format:string,diplomacyEnabled:boolean|null,extra={})=>text(React.createElement(MatchDialog,{...props,data:{...duel,
+    match:{...duel.match,...extra,format,scoringAct,scoringRules:{modelVersion:'AOF_SEASON_POINTS_V1',diplomacyEnabled}}} as never}));
+  assert.ok(announced('WARMUP','ONE_V_ONE',false).includes('SEASON POINTS1 for participation · +2 for victory'));
+  assert.ok(announced('WARMUP','ONE_V_ONE',false,{opponentKind:'AI'}).includes('1 for participation; no victory bonus'));
+  assert.ok(announced('MAIN','TWO_V_TWO',null).includes('4 for participation · +6 for victory · +2 for eligible winners against the Emperor'));
+  assert.ok(announced('MAIN','FFA',true).includes('4 for participation · 6 victory points shared equally by the official winners · +2 for eligible winners against the Emperor'));
+  assert.ok(announced('MAIN','FFA',false).includes('Second: +2 with at least 3 starters. Third: +1 with at least 5 starters. Placements require verified results.'));
+});

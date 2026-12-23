@@ -1,4 +1,5 @@
 import type {MatchFormat,MatchParticipant,ScoringSnapshot} from "../domain/types.js";
+import {SEASON_POINTS} from "./seasonPointsBalance.js";
 
 export const POINT_UNITS=840;
 export const seasonPointUnits=(points:number):number=>Math.round(points*POINT_UNITS);
@@ -12,10 +13,17 @@ export interface SeasonScoringRules {
   placementPolicy:PlacementPolicy;
   emperorPlayerId:string|null;
 }
-/** This version owns numeric rewards; event settings cannot silently change them. */
+/** The version owns numeric rewards; event settings cannot silently change them. */
+export const participationPoints=(act:ScoringAct):number=>act==="MAIN" ? SEASON_POINTS.mainEvent.participation:SEASON_POINTS.warmup.participation;
+/** Before winners of a diplomatic FFA share it. */
+export function victoryPoints(act:ScoringAct,format?:MatchFormat,diplomacyEnabled:boolean|null=null):number {
+  if(act==="WARMUP")return SEASON_POINTS.warmup.victory;
+  const {duelOrTeam,ffa,diplomaticFfaPool}=SEASON_POINTS.mainEvent.victory;
+  return format!=="FFA" ? duelOrTeam:diplomacyEnabled ? diplomaticFfaPool:ffa;
+}
 export function seasonScoringSnapshot(input:Omit<SeasonScoringRules,"modelVersion">):ScoringSnapshot {
   const rules={...input,modelVersion:SEASON_POINTS_VERSION,
-    matchCompletionPoints:input.act==="MAIN" ? 4:1,matchWinPoints:input.act==="MAIN" ? 6:2};
+    matchCompletionPoints:participationPoints(input.act),matchWinPoints:victoryPoints(input.act)};
   validateSeasonScoringRules(rules);
   return {profileId:SEASON_POINTS_VERSION,profileVersion:1,rules};
 }
