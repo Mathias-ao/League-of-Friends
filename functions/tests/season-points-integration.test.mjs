@@ -1,5 +1,6 @@
 import {Timestamp} from "firebase-admin/firestore";
 import {getMatchDetail} from "../lib/queries/getMatchDetail.js";
+import {getEventDetail} from "../lib/queries/getEventDetail.js";
 import {processPowerRatings} from "../lib/commands/processing/processPowerRatings.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -278,4 +279,27 @@ test("one Season mixes both versions; a dispute or correction touches only its o
   await correct("dispute-result-2",["p3"],"plan2-M1");await second();
   assert.deepEqual(all(),[16,8,19,8,8]);
   for(const [id,version] of [["plan1-M1",V1],["plan2-M1",V2]])assert.equal(db.get("matches/"+id).scoringSnapshot.rules.modelVersion,version);
+});
+
+test("repeated corrections of shared victories never lose a Main Event win to rounding",async()=>{
+  const seven=["p1","p2","p3","p4","p5","p6","p7"];
+  for(const version of [V1,V2]) {
+    const db=fixture({count:8,version});db.set("players/p5",{...db.get("players/p5"),role:"ADMIN"});
+    await accept();await process();
+    const wins=()=>seven.map(id=>db.get("seasons/s1/standings/"+id).mainEventWins);
+    // p3 has no win, shares with one other, shares seven ways, has none, then wins alone.
+    const steps=[["p3","p4"],seven,["p1"],["p3"]];
+    for(const [index,winners] of steps.entries()) {
+      await correct("dispute-result-"+index,winners);await process();
+      assert.deepEqual(wins(),seven.map(id=>Number(winners.includes(id))),version+" "+winners);
+    }
+  }
+});
+
+test("Event details carry only the version and diplomacy that the points line announces",async()=>{
+  for(const version of [V1,V2]) {
+    fixture({version});await adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
+    const detail=await getEventDetail.run(request({eventId:"e1"},"p1"));
+    assert.deepEqual(detail.matches.map(match=>match.scoringRules),[{modelVersion:version,diplomacyEnabled:true}]);
+  }
 });

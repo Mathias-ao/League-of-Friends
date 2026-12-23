@@ -183,6 +183,8 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
         matchNumber: Number(match.matchNumber ?? 0),
         format: match.format ?? null,
         scoringAct:match.scoringSnapshot?.rules?.act??null,
+        // Only what the announced points line reads; Battle details already serve the full rules to the same players.
+        scoringRules:match.scoringSnapshot?.rules?{modelVersion:match.scoringSnapshot.rules.modelVersion??null,diplomacyEnabled:match.scoringSnapshot.rules.diplomacyEnabled??null}:null,
         teamSizes: match.teamSizes ?? null,
         status: match.status ?? "UNKNOWN",
         playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),

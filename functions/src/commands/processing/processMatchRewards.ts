@@ -313,9 +313,10 @@ export async function processMatchRewards(
         totalLeaguePointDelta += delta;
       }
 
-      const previousWin=netForComponent(leagueLedgerSnapshot.docs,reward.playerId,"MATCH_WIN")>0;
+      // Exact units: sums of rounded shares can leave a remainder after several corrections.
+      const previousWin=netForComponent(leagueLedgerSnapshot.docs,reward.playerId,"MATCH_WIN",!!seasonRules)>0;
       const winDelta=Number(reward.leaguePoints.matchWin>0)-Number(previousWin);
-      const previousParticipation=netForComponent(leagueLedgerSnapshot.docs,reward.playerId,"MATCH_COMPLETION")>0;
+      const previousParticipation=netForComponent(leagueLedgerSnapshot.docs,reward.playerId,"MATCH_COMPLETION",!!seasonRules)>0;
       const participationDelta=Number(reward.leaguePoints.matchCompletion>0)-Number(previousParticipation);
       if (match.seasonId && (playerLeagueDelta!==0 || seasonRules && (winDelta!==0 || participationDelta!==0))) {
         const standingSnapshot = standingSnapshots[index];

@@ -28,4 +28,6 @@ Run `npm run build --prefix functions`. It validates the file and prints each ve
 
 **Approval.** The approved fingerprints are in one list in [seasonPointsBalance.ts](../../functions/src/engines/seasonPointsBalance.ts), with the owner's decision for each. The recorded decision plus the independent review is enough approval, without a separate approval record, and new numbers go live only with a release the owner approves (owner, 23 December 2026; [System Map](../product/SYSTEM-MAP.md)).
 
+**Releasing a new version.** Release all Functions and the website together, and create no Event until both are live: older Functions refuse the new version, and an older website shows no points text for it. The build must print the new version for new Events. Once an Event stores the new version, never return to a build without it, because that Event's Battles could not settle or be corrected.
+
 **A new version.** Add it to `versions` and its fingerprint to the approved list, and set `current`. Never change or remove an earlier version. It needs the owner's approval of its numbers and of when it starts.

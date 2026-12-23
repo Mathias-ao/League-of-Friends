@@ -92,8 +92,9 @@ export function maskUnavailableSeasonAwards<T extends SeasonStanding>(rows:T[],m
     let points=0,mainWins=0,warmupWins=0;
     const nets=new Map<string,number>();
     for(const raw of ledger) {const entry={...raw,matchId:raw.sourceMatchId??raw.matchId};if(entry.playerId===row.playerId && entry.matchId && unavailable.has(entry.matchId)) {
-      points+=entry.amountUnits??Number(entry.amount??0)*POINT_UNITS;
-      if(entry.component==="MATCH_WIN")nets.set(entry.matchId,(nets.get(entry.matchId)??0)+Number(entry.amount??0));
+      const units=entry.amountUnits??Number(entry.amount??0)*POINT_UNITS;
+      points+=units;
+      if(entry.component==="MATCH_WIN")nets.set(entry.matchId,(nets.get(entry.matchId)??0)+units);
     }
     }
     for(const [id,net] of nets)if(net>0) {

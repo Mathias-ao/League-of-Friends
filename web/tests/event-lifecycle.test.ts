@@ -24,6 +24,9 @@ test('AI review requires explicit settings/deadline verification and does not sh
  const data:any={match:{matchId:'ai',status:'READY',opponentKind:'AI',scoringRules:{modelVersion:'AOF_SEASON_POINTS_V1'},aiOpponent:{difficulty:'Hard'}},viewer:{isParticipant:true},games:[{gameId:'G1',replay:{statisticsId:'a'.repeat(64)}}]};
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(AIWarmupReview,{data,gameId:'G1',repository:{verifyAIWarmup:async()=>{}} as any,admin:true,onUpdated:()=>{}})));
  assert.match(dom.window.document.body.textContent!,/One participation point/);assert.match(dom.window.document.body.textContent!,/No victory bonus/);assert.equal(dom.window.document.querySelector('button')!.disabled,true);
+ const note=(scoringRules:unknown)=>renderToStaticMarkup(React.createElement(AIWarmupReview,{data:{...data,match:{...data.match,scoringRules}},gameId:'G1',repository:{} as any,admin:false,onUpdated:()=>{}}));
+ for(const rules of [undefined,null,{},{modelVersion:'AOF_SEASON_POINTS_V2'}])assert.match(note(rules),/One participation point\. No victory bonus/);
+ assert.doesNotMatch(note({modelVersion:'UNKNOWN'}),/participation point/);
 });
 
 test('late result review names the claimed winners and requires recording-backed timing verification',()=>{
