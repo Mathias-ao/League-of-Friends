@@ -18,7 +18,7 @@ Not yet on staging: the Grand Opening, conditional Council disclosure and Counci
 
 ## Next step
 
-The second 23 December release is live ([report](https://github.com/Mathias-ao/League-of-Friends/pull/466#issuecomment-8009547185)). The next build is architecture steps 4 and 5 ([System Map](product/SYSTEM-MAP.md)). The owner approved the target architecture on 20 December (below), and the **owner's first genuine Warmup upload on EU staging** is next, deferred until the owner creates the next Event. Then check READY, qualification, Statistics, Activity and the veil before the Main Battle, followed by the signed-in owner exercise of Council sealing, reply and Chronicle presentation.
+The second 23 December release is live ([report](https://github.com/Mathias-ao/League-of-Friends/pull/466#issuecomment-8009547185)). Architecture step 4, settings files, is under way ([System Map](product/SYSTEM-MAP.md)): Season Points (#468), Power Rating (#470) and Reputation with Relationships (#472) are merged with unchanged results; Personality, the War Room and Event timing follow. **Merged, not on staging:** Season Points version 2, an FFA win pays 9 and diplomatic winners share 9, for Events created after the release (owner, 23 December, #469; [release rules](design/season-points.md)), and exact Main Event win counts (#471). The owner approved the target architecture on 20 December (below), and the **owner's first genuine Warmup upload on EU staging** is next, deferred until the owner creates the next Event. Then check READY, qualification, Statistics, Activity and the veil before the Main Battle, followed by the signed-in owner exercise of Council sealing, reply and Chronicle presentation.
 
 ## Milestones (player-facing)
 
