@@ -9,7 +9,7 @@ Competitive strength, distinct from seasonal glory, Gold and earned identity. Su
 Official competitive life begins with a blank slate. Strength develops organically through eligible official Battles. Development and staging results must not confer competitive advantage at official launch; launch data preparation is a separate operation.
 
 ## Existing methodology as stated in work order
-LEAGUE_POWER_ELO: starting 1000; five rated Battles provisional; provisional K=48; established K=24. Reuse accepted rating calculations and canonical result authority.
+LEAGUE_POWER_ELO: every player starts from the same rating, which is provisional for the first rated Battles and moves faster while it is. A rating scale turns a rating gap into an expected result, and a team value adds strength each time a team's size doubles, so it matters only for uneven teams. The scale and the team value already existed in the code and were not stated here before. The numbers are in [power-rating.json](../../../functions/config/power-rating.json) ([guide](../../design/power-rating.md)). Reuse accepted rating calculations and canonical result authority.
 
 ## Relative skill proposal
 Initial configurable boundary 100 points: punching up at least +100; equal difference below 100; punching down at least −100; neutral when either rating is unavailable or provisional. These are relative opponent classifications, not permanent ranks or Personality titles.

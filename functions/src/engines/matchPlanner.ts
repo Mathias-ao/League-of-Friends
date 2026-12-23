@@ -5,6 +5,7 @@ import type {
   MatchPlanningConfig,
   ProposedMatch,
 } from "../domain/types.js";
+import { DEFAULT_POWER_RATING_CONFIG as RATING } from "./powerRatingBalance.js";
 
 export interface PlannerPlayer {
   playerId: string;
@@ -17,11 +18,8 @@ export interface MatchPlanResult {
   sittingOutPlayerIds: string[];
 }
 
-const DEFAULT_POWER_RATING = 1000;
-const TEAM_SIZE_RATING_BONUS = 200;
-
 function ratingOf(player: PlannerPlayer): number {
-  return player.powerRating ?? DEFAULT_POWER_RATING;
+  return player.powerRating ?? RATING.baseRating;
 }
 
 function stableHash(value: string): number {
@@ -50,16 +48,16 @@ function chooseSitOut(players: PlannerPlayer[], seed: string): PlannerPlayer {
 }
 
 function meanRating(players: PlannerPlayer[]): number {
-  if (players.length === 0) return DEFAULT_POWER_RATING;
+  if (players.length === 0) return RATING.baseRating;
   return players.reduce((total, player) => total + ratingOf(player), 0) / players.length;
 }
 
 function effectiveTeamRating(players: PlannerPlayer[]): number {
-  return meanRating(players) + TEAM_SIZE_RATING_BONUS * Math.log2(players.length);
+  return meanRating(players) + RATING.teamSizeBonus * Math.log2(players.length);
 }
 
 function winProbability(teamOneRating: number, teamTwoRating: number): number {
-  return 1 / (1 + 10 ** ((teamTwoRating - teamOneRating) / 400));
+  return 1 / (1 + 10 ** ((teamTwoRating - teamOneRating) / RATING.ratingScale));
 }
 
 function teamFormat(teamOneSize: number, teamTwoSize: number): MatchFormat {

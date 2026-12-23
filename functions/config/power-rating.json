@@ -1,0 +1,11 @@
+{
+  "$comment": "Power Rating values already in use. A change re-rates the whole history. See docs/design/power-rating.md before editing.",
+  "version": "AOF_POWER_RATING_V1",
+  "baseRating": 1000,
+  "provisionalMatchCount": 5,
+  "provisionalK": 48,
+  "establishedK": 24,
+  "ratingScale": 400,
+  "teamSizeBonus": 200,
+  "minimumRating": null
+}

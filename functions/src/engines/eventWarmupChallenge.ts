@@ -1,7 +1,7 @@
 import {isDeepStrictEqual} from 'node:util';
 import type {GameConfiguration, MatchParticipant, Player} from '../domain/types.js';
 import {validateEventGameSettings} from './eventGameSettings.js';
-import {DEFAULT_POWER_RATING_CONFIG} from './powerRatingEngine.js';
+import {DEFAULT_POWER_RATING_CONFIG} from './powerRatingBalance.js';
 
 export const PLAYER_WARMUP_MODEL = 'AOF_PLAYER_WARMUPS_V1';
 export const EXCLUSIVE_ORDINARY_WARMUP = 'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1';
