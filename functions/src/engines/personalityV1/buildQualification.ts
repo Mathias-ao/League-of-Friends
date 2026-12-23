@@ -1,7 +1,11 @@
+import {personalityEligibility} from '../gameConditions.js';
 import {AUTOMATIC_BUILD_CONTEXT_VERSION,admitPersonalityContext,type AutomaticBuildContextProof,type ContextSourceInput} from './contextAdmission.js';
 
-/** Independently pinned build data. The map row comes from the Steam install's
- * maps.json (build 188329). Strategic IDs are the established land taxonomy,
+/** Independently pinned build data. Map 9 (Arabia) comes from the Steam install's
+ * maps.json (build 188329). Map 216 is Arabian Desert: its genuine recording names
+ * the location and has Arabia's terrain types, no water and no starting walls.
+ * Only reviewed open land maps belong in mapIds.
+ * Strategic IDs are the established land taxonomy,
  * cross-checked against the build's Tech Tree data. Cost and queue availability
  * require separately verified inputs and are deliberately absent here. */
 export const PRACTICAL_BUILD_RULES=Object.freeze([Object.freeze({
@@ -10,10 +14,9 @@ export const PRACTICAL_BUILD_RULES=Object.freeze([Object.freeze({
   gameDataSha256:'e21b3d22d5101257a62fc6298377314852f929c12b0c997a9e986919658fd460',
   genieDatSha256:'d0aefd92428e2215d6f4d9b1d544901e6f171e19183f9e0b88218de5153a337f',
   mapsSha256:'63d2a02780f23867a24583f40ba581596f8b8008202f399a3ed615d56f0f5dfb',
-  mapId:9,
+  mapIds:Object.freeze([9,216]),
   gameTypeId:0,
-  startingAgeId:0,
-  startingResourcesId:0,
+  settings:'RECORDED_GAME_CONDITIONS_1',
   strategicBuildingIds:Object.freeze([12,49,79,82,87,101,598,1251]),
   expansionIds:Object.freeze([45,68,84,109,562,584,621]),
   classifiedPlacementIds:Object.freeze([12,45,49,50,68,70,79,82,84,87,101,103,104,109,209,487,490,562,584,598,621,792,796,800,1251]),
@@ -62,18 +65,18 @@ export function qualifyPracticalBuild(input:ContextSourceInput,owner:string){
   const header=facts?.headerFieldCandidates;
   const decoded=(key:string,value:unknown)=>rules?.[key]?.status==='DECODED'&&rules[key].value===value;
   const exact=PRACTICAL_BUILD_RULES.find(rule=>rule.gameBuild===base.verifiedGameBuild);
+  const conditions=statistics.gameConditions;
+  const eligibility=personalityEligibility(conditions,source.roster.length);
+  const mapId=exact?.mapIds.find(id=>base.fields.mapId.value===String(id));
   const complete=facts?.game?.bodyParseComplete===true&&header?.['map.restore_time']===0&&
     statistics.scope?.observedUntilMs===facts.game.observedDurationMs;
-  const standard=complete&&exact&&base.behaviorContext?.format==='ONE_V_ONE'&&
-    base.fields.mapId.value===String(exact.mapId)&&header?.['de.mod']===''&&
-    decoded('gameTypeId',exact.gameTypeId)&&decoded('startingAgeId',exact.startingAgeId)&&
-    decoded('startingResourcesId',exact.startingResourcesId)&&decoded('rated',true)&&
-    decoded('multiplayer',true)&&decoded('lockTeams',true)&&decoded('allTechnologies',false)&&
-    decoded('treatyLength',0)&&facts.map.rmsFileName==null&&facts.map.rmsModId==null;
+  const standard=complete&&exact&&mapId!==undefined&&base.behaviorContext?.format==='ONE_V_ONE'&&
+    eligibility.others.status==='COUNTS'&&decoded('gameTypeId',exact.gameTypeId)&&
+    decoded('multiplayer',true)&&decoded('lockTeams',true)&&facts.map.rmsFileName==null&&facts.map.rmsModId==null;
   const proof:AutomaticBuildContextProof|null=standard?{
     version:AUTOMATIC_BUILD_CONTEXT_VERSION,status:'SOURCE_MATCHES_APPROVED_BUILD_CONTEXT',
     referenceId:exact.reference,sourceHash:source.sourceHash,gameBuild:exact.gameBuild,
-    mapId:exact.mapId,startingAgeId:exact.startingAgeId,startingResourcesId:exact.startingResourcesId,
+    mapId,startingAgeId:conditions.startingAge.value,startingResourcesId:conditions.resources.value,
     mapFamily:'LAND',startFamily:'STANDARD',
   }:null;
   const admission=proof?admitPersonalityContext(input,owner,proof):base;
@@ -86,6 +89,6 @@ export function qualifyPracticalBuild(input:ContextSourceInput,owner:string){
   const command=spatial&&engagement?.engagementModelVersion==='AOF_ENGAGEMENT_STATISTICS_V4'&&
     Array.isArray(raids)&&raids.every(row=>row.modelVersion==='AOF_RAID_DETECTION_V3');
   const expansion=spatial&&!!exact&&verifiedExpansionPlacements(player?.mapPresence,facts.map,exact);
-  return {context,complete,supported:!!exact,spatial,command,expansion,
+  return {context,eligibility,complete,supported:!!exact,spatial,command,expansion,
     strategicBuildingIds:spatial&&exact?[...exact.strategicBuildingIds]:[]};
 }

@@ -2,8 +2,10 @@ import {IDENTITY_NAMES,LIVING_AXES,type LivingAxis,type LivingHistoryConfig,type
   type Tradition} from './livingHistoryConfig.js';
 import type {LivingAffinity} from '../../domain/livingHistoryPlayer.js';
 
-export type Observation={status:'QUALIFIED';value:number}|{status:'PENDING'|'UNAVAILABLE';value:null};
+export type Observation={status:'QUALIFIED';value:number}|{status:'PENDING'|'UNAVAILABLE'|'LEFT_OUT';value:null};
 export const pending:Observation={status:'PENDING',value:null};
+/** A setting made the measure unfair in this Game (02). The Battle's other Games still count. */
+export const leftOut:Observation={status:'LEFT_OUT',value:null};
 const unavailable:Observation={status:'UNAVAILABLE',value:null};
 export const measured=(value:number):Observation=>({status:'QUALIFIED',value});
 export const livingAxes=Object.keys(LIVING_AXES) as LivingAxis[];
@@ -114,7 +116,9 @@ export function economyMark(villagers:number,additionalTcs:number|null,placement
   return unresolved?pending:measured(best);
 }
 
-export function aggregateRequired(values:readonly Observation[]):Observation{
+export function aggregateRequired(games:readonly Observation[]):Observation{
+  const values=games.filter(row=>row.status!=='LEFT_OUT');
+  if(games.length&&!values.length)return unavailable;
   if(!values.length||values.some(row=>row.status==='PENDING'))return pending;
   if(values.every(row=>row.status==='UNAVAILABLE'))return unavailable;
   return values.every(row=>row.status==='QUALIFIED')?measured(average(values.map(row=>row.value!))):pending;

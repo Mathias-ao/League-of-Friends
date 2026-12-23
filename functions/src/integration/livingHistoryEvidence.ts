@@ -2,7 +2,7 @@ import {admitPersonalityContext,type ReviewedContextProof} from '../engines/pers
 import {automaticMilitaryOpportunity} from '../engines/personalityV1/militaryOpportunity.js';
 import {PRACTICAL_BUILD_RULES,qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
 import {livingCatalogSha256,livingMilitaryUnit,LIVING_MILITARY_TAXONOMY} from '../engines/personalityV1/livingMilitaryTaxonomy.js';
-import {aggregateRequired,economyMark,measured,militaryCommitment,militaryFamilies,militaryMarks,pending,
+import {aggregateRequired,economyMark,leftOut,measured,militaryCommitment,militaryFamilies,militaryMarks,pending,
   prosperousMilitarist,traditionalistInnovator,type FamilyOpportunity,type MilitaryFamily,type MilitaryRequest,
   type Observation,traditions} from '../engines/personalityV1/livingHistoryMeasures.js';
 import type {LivingAxis,LivingHistoryConfig,MilitaryTradition,Tradition} from '../engines/personalityV1/livingHistoryConfig.js';
@@ -163,6 +163,12 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
     SETTLER_EXPANSIONIST:{observation:pending,context:comparison},
   };
   const marks=Object.fromEntries(traditions.map(tradition=>[tradition,pending])) as LivingGameMeasurements['marks'];
+  if(automatic?.eligibility.others.status==='SWITCHED_OFF'){
+    for(const axis of Object.values(axes))axis.observation=leftOut;
+    for(const tradition of traditions)marks[tradition]=leftOut;
+    return {axes,marks};
+  }
+  if(automatic?.eligibility.earlySpending.status==='SWITCHED_OFF')axes.PROSPEROUS_MILITARIST.observation=leftOut;
   if(!land||!item.statisticsArtifact||!slot)return {axes,marks};
   const economic=projectSharedEconomicEvidence({...item,statisticsArtifact:item.statisticsArtifact},owner,proof?.spatial);
   const settlement=settlementEvidence(item,owner,proof?.spatial,c.minimumEconomicPlacements);
@@ -230,7 +236,9 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
   return {axes,marks};
 }
 
-export function aggregateAxis(rows:readonly AxisMeasurement[]):AxisMeasurement{
+export function aggregateAxis(games:readonly AxisMeasurement[]):AxisMeasurement{
+  const played=games.filter(row=>row.observation.status!=='LEFT_OUT');
+  const rows=played.length?played:games;
   const context=rows[0]?.context??'UNAVAILABLE';
   return {context,observation:rows.every(row=>row.context===context)?
     aggregateRequired(rows.map(row=>row.observation)):pending};

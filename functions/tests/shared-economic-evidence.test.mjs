@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {projectSharedEconomicEvidence,readCurrentSharedEconomicEvidence} from '../lib/integration/sharedEconomicEvidence.js';
 import {projectPrivatePersonalityHistory,projectPrivateSettlerExpansionistHistory} from '../lib/integration/personalityHistory.js';
 import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
+import {standard} from './support/game-conditions.mjs';
 import {ready} from './support/private-history-fixture.mjs';
 
 function fixture(){
@@ -90,9 +91,8 @@ function settlementGame(id,number,home,remote,placements=6){
     bound.statistics.matchFacts.source.replaySha256=String(number).repeat(64);
   bound.match.firstCompletedAt={toMillis:()=>1000+number};
   const facts=bound.statistics.matchFacts;
-  facts.headerFieldCandidates['de.mod']='';
-  for(const [key,value] of Object.entries({gameTypeId:0,rated:true,multiplayer:true,
-    lockTeams:true,allTechnologies:false,treatyLength:0}))
+  bound.statistics.gameConditions=standard();
+  for(const [key,value] of Object.entries({gameTypeId:0,multiplayer:true,lockTeams:true}))
     facts.rules[key]={status:'DECODED',value};
   for(const participant of bound.statistics.participants)participant.playerId=participant.replaySlot;
   const measures=bound.statistics.sharedEconomicEvidence.participants[0].measures;

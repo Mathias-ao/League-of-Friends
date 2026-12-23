@@ -20,13 +20,21 @@ function both(first:Decision,second:Decision):Decision{
 }
 const natural=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 
+const unsupportedNames={customScenario:'custom scenario',dataMod:'data mod',cheats:'cheats'} as const;
+const unsupported=Object.keys(unsupportedNames) as (keyof typeof unsupportedNames)[];
+/** 02: nothing is measured from a Game played with one of these. */
+function unsupportedSetting(c?:GameConditions|null){
+  const key=c?.version===1?unsupported.find(name=>read(c[name])===true):undefined;
+  return key?unsupportedNames[key]:null;
+}
+
 /** 02, Supported game settings. No plan, rank or map-name fallback. */
 export function honourEligibility(c?:GameConditions|null,playerCount?:number):Record<Group,Decision>{
   const result={} as Record<Group,Decision>;
   const all=(d:Decision)=>{for(const group of honourGroups)result[group]=d;return result;};
   if(c?.version!==1)return all(pending);
-  const unsupported=['customScenario','dataMod','cheats'] as const;
-  for(const key of unsupported)if(read(c[key])===true)return all(off({customScenario:'custom scenario',dataMod:'data mod',cheats:'cheats'}[key]));
+  const excluded=unsupportedSetting(c);
+  if(excluded)return all(off(excluded));
   const flags=[...unsupported,'empireWars','turbo','suddenDeath','allTechnologies'] as const;
   if(flags.some(key=>read(c[key])!==false))return all(pending);
   const players=c.players;
@@ -53,6 +61,19 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
   result['Early military']=!natural(treaty)?pending:treaty>0?off('treaty'):counts;
   result['Early army']=both(start,result['Early military']);
   return result;
+}
+
+/** 08 section 9 with 02. Early spending is the only Personality measure that a
+ * row of 02 switches off by name. 02 does not say whether a changed start, a
+ * treaty or a larger population is fair to the others, so they stay Pending.
+ * No Personality measure uses speed of play or scouting. */
+export function personalityEligibility(c?:GameConditions|null,playerCount?:number):{earlySpending:Decision;others:Decision}{
+  const groups=honourEligibility(c,playerCount),excluded=unsupportedSetting(c);
+  if(excluded)return {earlySpending:off(excluded),others:off(excluded)};
+  const ordinary=(['Early economy','Early military','Totals and rates'] as const)
+    .every(group=>groups[group].status==='COUNTS')?counts:pending;
+  const early=groups['Early army'];
+  return {earlySpending:early.status==='SWITCHED_OFF'?early:ordinary,others:ordinary};
 }
 
 export const ageMetric=(id:string)=>['feudal','castle','imperial'].includes(id);
