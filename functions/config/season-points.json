@@ -1,14 +1,32 @@
 {
-  "$comment": "Approved Season Points in whole points. Matches store this version. See docs/design/season-points.md before editing.",
-  "version": "AOF_SEASON_POINTS_V1",
-  "warmup": { "participation": 1, "victory": 2 },
-  "mainEvent": {
-    "participation": 4,
-    "victory": { "duelOrTeam": 6, "ffa": 6, "diplomaticFfaPool": 6 },
-    "againstEmperor": 2
-  },
-  "placement": {
-    "second": { "minimumStarters": 3, "points": 2 },
-    "third": { "minimumStarters": 5, "points": 1 }
-  }
+  "$comment": "Season Points in whole points. New Events use the current version; every Match keeps the version it stores, so earlier versions stay here unchanged. See docs/design/season-points.md before editing.",
+  "current": "AOF_SEASON_POINTS_V2",
+  "versions": [
+    {
+      "version": "AOF_SEASON_POINTS_V1",
+      "warmup": { "participation": 1, "victory": 2 },
+      "mainEvent": {
+        "participation": 4,
+        "victory": { "duelOrTeam": 6, "ffa": 6, "diplomaticFfaPool": 6 },
+        "againstEmperor": 2
+      },
+      "placement": {
+        "second": { "minimumStarters": 3, "points": 2 },
+        "third": { "minimumStarters": 5, "points": 1 }
+      }
+    },
+    {
+      "version": "AOF_SEASON_POINTS_V2",
+      "warmup": { "participation": 1, "victory": 2 },
+      "mainEvent": {
+        "participation": 4,
+        "victory": { "duelOrTeam": 6, "ffa": 9, "diplomaticFfaPool": 9 },
+        "againstEmperor": 2
+      },
+      "placement": {
+        "second": { "minimumStarters": 3, "points": 2 },
+        "third": { "minimumStarters": 5, "points": 1 }
+      }
+    }
+  ]
 }

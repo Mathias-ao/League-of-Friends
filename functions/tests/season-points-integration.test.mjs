@@ -13,13 +13,15 @@ import {adminResolveCanonicalResultDispute} from "../lib/commands/results/adminR
 import {processMatchRewards} from "../lib/commands/processing/processMatchRewards.js";
 import {getLeagueBootstrap} from "../lib/queries/getLeagueBootstrap.js";
 import {seasonScoringSnapshot} from "../lib/engines/seasonPoints.js";
+import {db as firestore} from "../lib/config/firebase.js";
+import {writeWarmup} from "../lib/services/warmupLifecycle.js";
 import {SYSTEM_RESULT_PROCESSING_ACTOR as system} from "../lib/services/resultProcessingActor.js";
 import {reconcileSeasonPointsOnGameSource,reconcileSeasonPointsOnPlacementSource} from "../lib/triggers/seasonPoints.js";
 const request=(data,player="p5")=>({auth:{uid:player},data});
 const config={maps:{pool:["Arabia"],selectionMode:"ADMIN"},civilizations:{mode:"UNRESTRICTED",allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:true,additionalSettings:{}};
-function fixture({diplo=true,count=5}={}) {
+function fixture({diplo=true,count=5,version='AOF_SEASON_POINTS_V1'}={}) {
   const participants=Array.from({length:count},(_,i)=>({playerId:"p"+(i+1),slot:i+1,team:null}));
-  const scoringSnapshot=seasonScoringSnapshot({act:"MAIN",diplomacyEnabled:diplo,placementPolicy:diplo?"NONE":"ELIMINATION_ORDER",emperorPlayerId:null});
+  const scoringSnapshot=seasonScoringSnapshot({modelVersion:version,act:"MAIN",diplomacyEnabled:diplo,placementPolicy:diplo?"NONE":"ELIMINATION_ORDER",emperorPlayerId:null});
   const entries=[["leagueState/singleton",{activeSeasonId:"s1",currentEmperorPlayerId:"p"+count}],["seasons/s1",{status:"ACTIVE"}],
     ["events/e1",{seasonId:"s1",status:"PUBLISHED",startsAt:Timestamp.fromMillis(Date.now()+3*86400000),currentMatchPlanId:"plan1",gameConfig:{...config,diplomacyEnabled:diplo},scoringSnapshot,goldRewardSnapshot:{matchCompletion:1,matchWin:2}}],
     ["events/e1/matchPlans/plan1",{status:"PROPOSED",matches:[{format:"FFA",participants}]}]];
@@ -200,4 +202,80 @@ test('accepted series finalize once and corrected Games reconcile a single Match
   await submitGameResult.run(request({matchId:'plan1-M1',gameId:'G3',winnerTeam:2},'p5'));
   await respondToGameResult.run(request({matchId:'plan1-M1',gameId:'G3',submissionId:'p5',response:'CONFIRM'},'p1'));
   await finalize('series-final-2',1);await process();assert.equal(standing(db,'p1'),4);assert.equal(standing(db,'p5'),10);assert.equal(db.get('seasons/s1/standings/p1').mainEventWins,0);
+});
+
+const V1="AOF_SEASON_POINTS_V1",V2="AOF_SEASON_POINTS_V2";
+const warmupPairs=[["p1","p2"]];
+test("an Event keeps its version through late approval and for every Warmup added to it",async()=>{
+  // The configured version for new Events is V2 throughout, so the first case is an Event created before that release.
+  for(const version of [V1,V2]) {
+    const db=fixture({version}),stored=structuredClone(db.get("events/e1").scoringSnapshot);
+    await adminCreateEventWarmups.run(request({requestId:"create-warmup-1",eventId:"e1",pairs:warmupPairs,gameConfig:config}));
+    await firestore.runTransaction(async tx=>{const ref=firestore.collection("events").doc("e1");
+      writeWarmup(tx,ref,{...db.get("events/e1"),warmupPolicy:{gameConfig:config}},["p3","p4"],"added",Timestamp.now());});
+    await adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
+    for(const id of ["e1-W1","added","plan1-M1"])assert.equal(db.get("matches/"+id).scoringSnapshot.rules.modelVersion,version,id);
+    const main=db.get("matches/plan1-M1").scoringSnapshot;
+    assert.deepEqual(main,{...stored,rules:{...stored.rules,emperorPlayerId:"p5"}});
+    assert.equal(Object.hasOwn(main.rules,"matchWinPoints"),version===V1);
+    assert.deepEqual(db.get("events/e1").scoringSnapshot,stored);
+  }
+});
+test("an unknown Event version is refused before anything is written",async()=>{
+  const db=fixture(),event=db.get("events/e1");
+  db.set("events/e1",{...event,scoringSnapshot:{...event.scoringSnapshot,rules:{...event.scoringSnapshot.rules,modelVersion:"AOF_SEASON_POINTS_V3"}}});
+  await assert.rejects(adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"})),/Unsupported season points version/);
+  await assert.rejects(adminCreateEventWarmups.run(request({requestId:"create-warmup-1",eventId:"e1",pairs:warmupPairs,gameConfig:config})),/Unsupported season points version/);
+  await assert.rejects(firestore.runTransaction(async tx=>writeWarmup(tx,firestore.collection("events").doc("e1"),
+    {...db.get("events/e1"),warmupPolicy:{gameConfig:config}},["p3","p4"],"added",Timestamp.now())),/Unsupported season points version/);
+  assert.equal([...db.keys()].some(key=>key.startsWith("matches/")),false);
+});
+async function correct(disputeId,winnerPlayerIds,matchId="plan1-M1") {
+  await disputeCanonicalGameResult.run(request({requestId:disputeId,matchId,gameId:"G1",category:"WRONG_RESULT",reason:"Wrong winners"},"p2"));
+  const masked=await getLeagueBootstrap.run(request({},"p1"));
+  await adminResolveCanonicalResultDispute.run(request({requestId:"correct-"+disputeId,matchId,gameId:"G1",disputeId,resolution:"CORRECT",reason:"Correct winners",
+    ...(winnerPlayerIds.length===1?{winnerPlayerId:winnerPlayerIds[0]}:{winnerPlayerIds})}));
+  return masked;
+}
+test("version 2 corrections between shared, sole and Emperor victories keep the nine-point pool",async()=>{
+  const db=fixture({version:V2});await accept();await process();
+  assert.deepEqual(["p1","p2","p3","p5"].map(id=>standing(db,id)),[10.5,10.5,4,4]);
+  await correct("dispute-result-1",["p1"]);
+  assert.equal((await getMatchDetail.run(request({matchId:"plan1-M1"},"p1"))).match.scoringState,"PENDING");
+  await process();assert.deepEqual(["p1","p2"].map(id=>standing(db,id)),[15,4]);
+  await correct("dispute-result-2",["p1","p2","p5"]);await process();
+  assert.deepEqual(["p1","p2","p5"].map(id=>standing(db,id)),[7,7,7]);
+  assert.equal(db.get("matches/plan1-M1").scoringSnapshot.rules.modelVersion,V2);
+  assert.equal((await process()).alreadyProcessed,true);
+});
+test("version 2 source triggers add and withdraw placements beside a nine-point victory",async()=>{
+  const db=fixture({diplo:false,version:V2});await accept(["p1"]);await process();source(db);
+  const changed=()=>reconcileSeasonPointsOnGameSource.run({id:"source-event",params:{matchId:"plan1-M1",gameId:"G1"},data:{before:{data:()=>({})},after:{data:()=>db.get("matches/plan1-M1/games/G1")}}});
+  await changed();assert.deepEqual(["p1","p2","p3","p4"].map(id=>standing(db,id)),[15,6,5,4]);
+  db.set("matches/plan1-M1/games/G1",{...db.get("matches/plan1-M1/games/G1"),activeReplayStatisticsId:"source-b"});
+  await changed();assert.deepEqual(["p1","p2","p3","p4"].map(id=>standing(db,id)),[15,4,4,4]);
+});
+test("one Season mixes both versions; a dispute or correction touches only its own Event and numbers",async()=>{
+  const db=fixture();await accept();await process();
+  const snapshot=seasonScoringSnapshot({modelVersion:V2,act:"MAIN",diplomacyEnabled:true,placementPolicy:"NONE",emperorPlayerId:null});
+  db.set("events/e2",{...db.get("events/e1"),scoringSnapshot:snapshot,currentMatchPlanId:"plan2",officialMatchIds:[]});
+  db.set("events/e2/matchPlans/plan2",{status:"PROPOSED",matches:[{format:"FFA",participants:db.get("matches/plan1-M1").participants}]});
+  await adminApproveMatchPlan.run(request({requestId:"approve-main-2",eventId:"e2",planId:"plan2"}));
+  await submitGameResult.run(request({matchId:"plan2-M1",gameId:"G1",winnerPlayerIds:["p2","p3"]},"p2"));
+  await respondToGameResult.run(request({matchId:"plan2-M1",gameId:"G1",submissionId:"p2",response:"CONFIRM"},"p4"));
+  const second=()=>processMatchRewards({matchId:"plan2-M1",requestId:"system-run-2"},system);
+  await second();
+  const all=()=>["p1","p2","p3","p4","p5"].map(id=>standing(db,id));
+  // V1 pays its two winners 3 each and V2 pays 4.5 each, both plus 4 and the Emperor bonus.
+  assert.deepEqual(all(),[13,19.5,14.5,8,8]);
+  const board=await getLeagueBootstrap.run(request({},"p1"));
+  assert.deepEqual(board.leaderboard.slice(0,3).map(row=>[row.playerId,row.rank]),[["p2",1],["p3",2],["p1",3]]);
+  // Correct the V1 Event after V2 has settled: only V1 is masked, and it pays its own six.
+  const masked=await correct("dispute-result-1",["p1"]);
+  assert.equal(masked.leaderboard.find(row=>row.playerId==="p2").leaguePoints,10.5);
+  assert.equal(masked.leaderboard.find(row=>row.playerId==="p1").leaguePoints,4);
+  await process();assert.deepEqual(all(),[16,14.5,14.5,8,8]);
+  await correct("dispute-result-2",["p3"],"plan2-M1");await second();
+  assert.deepEqual(all(),[16,8,19,8,8]);
+  for(const [id,version] of [["plan1-M1",V1],["plan2-M1",V2]])assert.equal(db.get("matches/"+id).scoringSnapshot.rules.modelVersion,version);
 });

@@ -5,7 +5,7 @@ import {reconcileAIWarmupParticipation} from '../services/aiWarmupParticipation.
 import {onDocumentUpdated,onDocumentWritten} from "firebase-functions/v2/firestore";
 import {db} from "../config/firebase.js";
 import {collections} from "../domain/collections.js";
-import {SEASON_POINTS_VERSION} from "../engines/seasonPoints.js";
+import {isSeasonPointsVersion} from "../engines/seasonPointsBalance.js";
 import {processMatchRewards} from "../commands/processing/processMatchRewards.js";
 import {SYSTEM_RESULT_PROCESSING_ACTOR} from "../services/resultProcessingActor.js";
 import {advanceFinalReckoning} from '../services/reckoningAuthority.js';
@@ -14,7 +14,7 @@ async function reconcile(matchId:string,eventId:string) {
   if(match?.warmupScoringPolicy===BEST_WARMUP_POLICY&&match.eventId)await reconcileBestWarmups(match.eventId);
   if(match?.opponentKind==='AI'){await reconcileAIWarmupParticipation(matchId);return;}
   if(match?.status==="COMPLETED"&&!match.activeResultDisputeId&&match.canonicalResult&&
-    match.scoringSnapshot?.rules?.modelVersion===SEASON_POINTS_VERSION){
+    isSeasonPointsVersion(match.scoringSnapshot?.rules?.modelVersion)){
     await processMatchRewards({matchId,requestId:"SOURCE_"+eventId},SYSTEM_RESULT_PROCESSING_ACTOR);
   }
   if(match?.eventId){

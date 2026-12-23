@@ -35,7 +35,7 @@ const config={maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'
 const specialConfig={...config,maps:{pool:['Onager Royale'],selectionMode:'ADMIN'},
   victory:{conquest:false,wonder:false,relic:false,customRuleCode:'ONAGER_ROYALE'}};
 const planningConfig={pairingMode:'RANDOM',preferredTeamSize:2,prioritizeLargestTeams:false,allowAsymmetricTeams:false,philosophy:'BALANCED',balanceWeight:.5};
-const scoringSnapshot=seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null});
+const scoringSnapshot=seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null});
 const hour=3600000,day=24*hour,req=(data,uid='a')=>({auth:{uid},data}), stamp=Timestamp.fromMillis;
 const rated=(currentPowerRating)=>({currentPowerRating,provisionalRating:false,powerRatingGames:30});
 

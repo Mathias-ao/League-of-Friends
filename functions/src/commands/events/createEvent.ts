@@ -22,6 +22,7 @@ import {
   validateEventCivilizationPool,
 } from "../../engines/civilizationDraftEngine.js";
 import {seasonScoringSnapshot,type PlacementPolicy} from "../../engines/seasonPoints.js";
+import {CURRENT_SEASON_POINTS_VERSION} from "../../engines/seasonPointsBalance.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
 
@@ -215,7 +216,7 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
          input.placementPolicy==null)throw new Error("Objective FFA requires an explicit placement policy before play.");
       scoringSnapshot=seasonScoringSnapshot({act:"MAIN",diplomacyEnabled:input.gameConfig.diplomacyEnabled,
         placementPolicy:input.placementPolicy??(input.gameConfig.diplomacyEnabled===false ? "ELIMINATION_ORDER":"NONE"),
-        emperorPlayerId:null});
+        emperorPlayerId:null,modelVersion:CURRENT_SEASON_POINTS_VERSION});
     }catch(error){throw new HttpsError("invalid-argument",(error as Error).message);}
     const economyBalance=releasedEventEconomyBalance(leagueState.activeSeasonId);
     if ((input.gameConfig.diplomacyEnabled === true || playerWarmup?.formats.some(option=>option.gameConfig.diplomacyEnabled)) &&

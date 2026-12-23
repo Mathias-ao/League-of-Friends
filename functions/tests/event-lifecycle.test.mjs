@@ -12,6 +12,7 @@ import {adminApproveMatchPlan} from '../lib/commands/events/approveMatchPlan.js'
 import {adminFinaliseEvent,adminResolveUnplayedEventMatch} from '../lib/commands/events/finaliseEvent.js';
 import {produceFFAPlacements} from '../lib/engines/ffaPlacementProducer.js';
 import {placementBonus} from '../lib/engines/ffaPlacements.js';
+import {SEASON_POINTS} from '../lib/engines/seasonPointsBalance.js';
 import {seasonScoringSnapshot,POINT_UNITS} from '../lib/engines/seasonPoints.js';
 import {projectStatistics,StatisticsExperience} from '../lib/engines/statisticsExperience.js';
 import {statisticsMetadata} from '../lib/services/statisticsExperienceProjection.js';
@@ -25,7 +26,7 @@ const req=(data,uid='admin')=>({auth:{uid},data});
 function fixture(count=3){const now=Date.now(),ids=Array.from({length:count},(_,i)=>'p'+i),entries=[['leagueState/singleton',{activeSeasonId:'s',currentEmperorPlayerId:'admin'}],['seasons/s',{status:'ACTIVE'}]];
  for(const id of ['admin',...ids,'guest','other'])entries.push(['authLinks/'+id,{playerId:id}],['players/'+id,{steamName:id,membershipStatus:'ACTIVE',role:id==='admin'?'ADMIN':'PLAYER'}],['seasons/s/participants/'+id,{status:'ENTERED'}]);
  for(const id of ids)entries.push(['events/e/participants/'+id,{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'CHECKED_IN'}]);
- entries.push(['events/e',{seasonId:'s',status:'PUBLISHED',startsAt:Timestamp.fromMillis(now+3*day),timezone:'Europe/Copenhagen',warmupPolicy:{modelVersion:'AOF_WARMUP_LIFECYCLE_V1',scoringPolicy:'AOF_BEST_WARMUP_V1',gameConfig:config,aiDifficulty:'Hard',guestAcceptanceDeadlineAt:Timestamp.fromMillis(now+day)},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2},competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true}}]);
+ entries.push(['events/e',{seasonId:'s',status:'PUBLISHED',startsAt:Timestamp.fromMillis(now+3*day),timezone:'Europe/Copenhagen',warmupPolicy:{modelVersion:'AOF_WARMUP_LIFECYCLE_V1',scoringPolicy:'AOF_BEST_WARMUP_V1',gameConfig:config,aiDifficulty:'Hard',guestAcceptanceDeadlineAt:Timestamp.fromMillis(now+day)},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2},competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true}}]);
  return {db:memoryFirestore(entries),now,ids};}
 
 test('calendar midnight follows local Event day across Danish DST transitions',()=>{
@@ -171,7 +172,7 @@ test('FFA producer refuses commands/unregistered adapters; qualified ties share 
  const hash='a'.repeat(64),binding={policy:'ELIMINATION_ORDER',sourceStatisticsId:hash,replaySha256:hash,resultRevision:1,rosterIds:['p1','p2','p3','p4','p5'],winnerIds:['p1'],replayPlayerMapping:[1,2,3,4,5].map(n=>({replayPlayerId:n,playerId:'p'+n}))};
  const facts={source:{replaySha256:hash},players:[1,2,3,4,5].map(playerId=>({playerId})),game:{observedDurationMs:10000},result:{eliminationOutcomeEvidence:{adapterVersion:'CONTROLLED_TEST_ONLY',sourceHash:hash,coverage:'COMPLETE',diplomacyEnabled:false,restoredGame:false,eliminations:[2,3,4,5].map((n,i)=>({replayPlayerId:n,sourceEventId:'outcome-'+n,operationOrdinal:i,atMs:i<2?9000:7000-i*1000,outcome:'ELIMINATED'}))}}};
  assert.equal(produceFFAPlacements(facts,binding).state,'PENDING');
- const result=produceFFAPlacements(facts,binding,['CONTROLLED_TEST_ONLY']);assert.equal(result.state,'VERIFIED');assert.equal(placementBonus(result.qualifiedFFAPlacements,'p2'),1.5);assert.equal(placementBonus(result.qualifiedFFAPlacements,'p3'),1.5);
+ const result=produceFFAPlacements(facts,binding,['CONTROLLED_TEST_ONLY']);assert.equal(result.state,'VERIFIED');assert.equal(placementBonus(result.qualifiedFFAPlacements,'p2',SEASON_POINTS.AOF_SEASON_POINTS_V1),1.5);assert.equal(placementBonus(result.qualifiedFFAPlacements,'p3',SEASON_POINTS.AOF_SEASON_POINTS_V1),1.5);
  const missing=structuredClone(facts);missing.result.eliminationOutcomeEvidence.eliminations.pop();assert.equal(produceFFAPlacements(missing,binding,['CONTROLLED_TEST_ONLY']).state,'PENDING');
  const wrong=structuredClone(facts);wrong.result.eliminationOutcomeEvidence.eliminations[0].replayPlayerId=1;assert.equal(produceFFAPlacements(wrong,binding,['CONTROLLED_TEST_ONLY']).state,'PENDING');
 });

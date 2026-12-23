@@ -10,11 +10,11 @@ import {currentOfficialGameOutcome} from "../lib/engines/recordingMatchFacts.js"
 const roster=(count=5)=>Array.from({length:count},(_,i)=>({playerId:"p"+(i+1),slot:i+1,team:null}));
 const binding=(count=5)=>({sourceStatisticsId:"source-a",replaySha256:"a".repeat(64),rosterIds:roster(count).map(p=>p.playerId),resultRevision:1,policy:"ELIMINATION_ORDER",winnerIds:["p1"]});
 const evidence=(count=5)=>({modelVersion:"AOF_FFA_PLACEMENTS_V1",qualification:"VERIFIED",policy:"ELIMINATION_ORDER",sourceStatisticsId:"source-a",replaySha256:"a".repeat(64),resultRevision:1,ranks:roster(count).map((p,i)=>({playerId:p.playerId,rank:i+1}))});
-function match({count=5,winners=["p1"],diplo=true,act="MAIN",emperor=null,format="FFA",placements=null,...overrides}={}) {
+function match({count=5,winners=["p1"],diplo=true,act="MAIN",emperor=null,format="FFA",placements=null,version="AOF_SEASON_POINTS_V1",...overrides}={}) {
   return {participants:roster(count),format,
     canonicalResult:{type:winners.length>1?"COALITION_WIN":"PLAYER_WIN",winnerPlayerId:winners.length===1?winners[0]:null,winnerTeam:null,winnerPlayerIds:winners,winningPlayerIds:winners,revision:1},
     context:{affectsLeaguePoints:true,affectsGold:true,affectsWarRoomPoints:false},
-    scoringSnapshot:seasonScoringSnapshot({act,diplomacyEnabled:diplo,placementPolicy:diplo?"NONE":"ELIMINATION_ORDER",emperorPlayerId:emperor}),
+    scoringSnapshot:seasonScoringSnapshot({modelVersion:version,act,diplomacyEnabled:diplo,placementPolicy:diplo?"NONE":"ELIMINATION_ORDER",emperorPlayerId:emperor}),
     placementEvidence:placements,placementSourceBinding:binding(count),
     goldRewardSnapshot:{matchCompletion:2,matchWin:3},...overrides};
 }
@@ -111,7 +111,7 @@ test("standings use main wins, then warm-up wins, and share unresolved rank",()=
   assert.deepEqual(rows.map(row=>[row.playerId,row.rank]),[["c",1],["d",1],["b",3],["a",4],["e",5]]);
 });
 test("disputed and unreconciled awards are masked without deleting history",()=>{
-  const rules=seasonScoringSnapshot({act:"MAIN",diplomacyEnabled:true,placementPolicy:"NONE",emperorPlayerId:null});
+  const rules=seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:"MAIN",diplomacyEnabled:true,placementPolicy:"NONE",emperorPlayerId:null});
   const rows=[{playerId:"p1",steamName:"P1",leaguePoints:15,mainEventWins:1,warmupWins:1}];
   const ledger=[{playerId:"p1",matchId:"m1",component:"MATCH_COMPLETION",amount:4},{playerId:"p1",matchId:"m1",component:"MATCH_WIN",amount:6}];
   const states=[{matchId:"m1",status:"DISPUTED",scoringSnapshot:rules,canonicalResult:{revision:1},scoringResultRevision:1}];
@@ -120,4 +120,47 @@ test("disputed and unreconciled awards are masked without deleting history",()=>
   assert.equal(maskUnavailableSeasonAwards(rows,states,ledger)[0].mainEventWins,0);
   states[0].scoringResultRevision=2;
   assert.equal(maskUnavailableSeasonAwards(rows,states,ledger)[0].leaguePoints,15);assert.equal(ledger.length,2);
+});
+
+const V2="AOF_SEASON_POINTS_V2";
+test("version 2: a sole FFA winner earns nine for victory, and only one is allowed without diplomacy",()=>{
+  const rows=computeMatchRewards(match({version:V2,diplo:false,placements:evidence()}));
+  assert.deepEqual(rows.map(row=>row.leaguePoints.matchWin),[9,0,0,0,0]);assert.deepEqual(rows.map(points),[13,6,5,4,4]);
+  assert.deepEqual(computeMatchRewards(match({version:V2,diplo:false,emperor:"p3"})).map(points),[15,4,4,4,4]);
+  assert.throws(()=>computeMatchRewards(match({version:V2,diplo:false,winners:["p1","p2"]})),/one winner/);
+  const tied=evidence();tied.ranks[1].rank=1;assert.equal(verifiedFFAPlacements(tied,binding()),null);
+});
+test("version 2: diplomatic winners share nine and each Emperor bonus is added on top",()=>{
+  for(const [count,share] of [[1,9],[2,4.5],[3,3]]) {
+    const winners=roster(count).map(p=>p.playerId),options={version:V2,count:8,winners};
+    assert.deepEqual(computeMatchRewards(match(options)).slice(0,count).map(row=>row.leaguePoints.matchWin),Array(count).fill(share));
+    assert.deepEqual(computeMatchRewards(match({...options,emperor:"p8"})).map(points),[...Array(count).fill(4+share+2),...Array(8-count).fill(4)]);
+  }
+  for(let count=1;count<8;count++) {
+    const units=9*840/count;assert.equal(units,Math.round(units),"shares are exact in stored units");
+  }
+});
+test("version 2: 1v1, team and Warmup points equal version 1",()=>{
+  for(const [format,count,winners] of [["ONE_V_ONE",2,["p1"]],["TWO_V_TWO",4,["p1","p2"]],["FOUR_V_FOUR",8,["p1","p2","p3","p4"]]])for(const emperor of [null,"p"+count]) {
+    const options={format,count,winners,emperor,diplo:null};
+    const rows=computeMatchRewards(match({...options,version:V2}));
+    assert.deepEqual(rows,computeMatchRewards(match(options)));assert.equal(rows[0].leaguePoints.matchWin,6);
+  }
+  const warmup={count:2,format:"ONE_V_ONE",act:"WARMUP"};
+  assert.deepEqual(computeMatchRewards(match({...warmup,version:V2})),computeMatchRewards(match(warmup)));
+});
+test("a Season mixing both versions breaks equal points by Main Event wins",()=>{
+  const battles=[match({version:V2,diplo:false,winners:["p1"]}),match({version:V2,winners:["p2","p3"]}),match({version:V2,winners:["p2","p4"]}),match({winners:["p3","p5"]})];
+  const rows=roster().map(({playerId})=>({playerId,steamName:playerId,leaguePoints:0,mainEventWins:0}));
+  for(const battle of battles)computeMatchRewards(battle).forEach((reward,i)=>{rows[i].leaguePoints+=points(reward);rows[i].mainEventWins+=Number(reward.leaguePoints.matchWin>0);});
+  assert.deepEqual(rankSeasonStandings(rows).map(row=>[row.playerId,row.leaguePoints,row.rank]),[["p2",25,1],["p1",25,2],["p3",23.5,3],["p4",20.5,4],["p5",19,5]]);
+});
+test("version 2 awards are masked while disputed or unreconciled",()=>{
+  const scoringSnapshot=seasonScoringSnapshot({modelVersion:V2,act:"MAIN",diplomacyEnabled:false,placementPolicy:"ELIMINATION_ORDER",emperorPlayerId:null});
+  const rows=[{playerId:"p1",steamName:"P1",leaguePoints:23,mainEventWins:2}];
+  const ledger=[{playerId:"p1",matchId:"m2",component:"MATCH_COMPLETION",amount:4},{playerId:"p1",matchId:"m2",component:"MATCH_WIN",amount:9}];
+  for(const state of [{status:"DISPUTED",scoringResultRevision:1},{status:"COMPLETED",scoringResultRevision:0}]) {
+    const [row]=maskUnavailableSeasonAwards(rows,[{matchId:"m2",scoringSnapshot,canonicalResult:{revision:1},...state}],ledger);
+    assert.equal(row.leaguePoints,10);assert.equal(row.mainEventWins,1);
+  }
 });

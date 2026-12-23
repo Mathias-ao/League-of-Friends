@@ -71,7 +71,7 @@ test('random mode ignores Elo, changes across draws and replays identically with
 });
 test('Emperor can force a reviewed draw with missing check-in; players cannot, and approval rechecks attendance',async()=>{
   const value=recording(),records=seedRecording(value),now=Date.now();
-  records.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(now+60000),checkInClosesAt:Timestamp.fromMillis(now+60000),competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0}});
+  records.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(now+60000),checkInClosesAt:Timestamp.fromMillis(now+60000),competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0}});
   records.set('leagueState/singleton',{activeSeasonId:'s'});
   for(const id of ['p1','p2','missing'])records.set('events/e/participants/'+id,{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:id==='missing'?'NOT_CHECKED':'CHECKED_IN'});
   await assert.rejects(adminGenerateMatchPlan.run(req({eventId:'e',requestId:'normal'})),/Wait for check-in/);
@@ -155,7 +155,7 @@ test('a map identity pinned on the Game still decides, and a modded map never ve
 
 test('Roundoff publishes official Main Battle winners before the scoring job runs and withdraws a changed source',async()=>{
   const value=recording();
-  value.match={...value.match,eventId:'e',scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})};
+  value.match={...value.match,eventId:'e',scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})};
   const rows=seedRecording(value);rows.set('events/e',{status:'ACTIVE',seasonId:'s'});
   const before=await readEventRoundoff('e');
   assert.deepEqual(before.officialBattles,[]);assert.equal(before.mainSettled,false);
@@ -171,7 +171,7 @@ test('Special claim without a supported recording requires Emperor verification 
   const value=recording();
   const now=Date.now();
   Object.assign(value.match,{eventId:'e',warmupChallenge:{mode:'SPECIAL'},
-    scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
+    scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
     playOpensAt:Timestamp.fromMillis(now-10_000),playClosesAt:Timestamp.fromMillis(now+60_000)});
   delete value.game.activeReplayStatisticsId;delete value.game.replayStatisticsState;
   const rows=seedRecording(value),input={matchId:'m',gameId:'G1',winnerTeam:2};
@@ -222,7 +222,7 @@ test('helper may accept an extra warmup without changing main signup or overwrit
 function addWarmup(records,id,players,winner) {
   const sourceHash=id==='w1'?'1'.repeat(64):'2'.repeat(64),participants=players.map((playerId,i)=>({playerId,team:i+1,slot:i+1}));
   const result={revision:1,type:'TEAM_WIN',winnerTeam:players.indexOf(winner)+1,winningPlayerIds:[winner],source:'ADMIN_RESOLVED',sourceGameId:'G1'};
-  records.set('matches/'+id,{eventId:'e',seasonId:'s',status:'COMPLETED',format:'ONE_V_ONE',warmupScoringPolicy:'AOF_BEST_WARMUP_V1',participants,canonicalResult:result,scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0},context:{affectsLeaguePoints:true,affectsGold:false}});
+  records.set('matches/'+id,{eventId:'e',seasonId:'s',status:'COMPLETED',format:'ONE_V_ONE',warmupScoringPolicy:'AOF_BEST_WARMUP_V1',participants,canonicalResult:result,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0},context:{affectsLeaguePoints:true,affectsGold:false}});
   records.set('matches/'+id+'/games/G1',{status:'COMPLETED',players:participants,canonicalResult:result,activeReplayStatisticsId:sourceHash,replayStatisticsState:'READY'});
   records.set('matches/'+id+'/games/G1/replaySources/'+sourceHash,{state:'READY',sourceHash,matchId:id,gameId:'G1',playerMapping:participants.map(p=>({playerId:p.playerId,replaySlot:p.slot}))});
   records.set('processingJobs/MATCH_RESULT_'+id+'_R1',{status:'PENDING',matchId:id,resultRevision:1,pendingSteps:['SCORING','GOLD'],completedSteps:[]});
@@ -249,7 +249,7 @@ test('Steam refresh preserves league alias and verified name history; user names
 
 test('attendance exceptions are Emperor-only, remove unresolved no-shows and freeze after main approval',async()=>{
   const records=seedRecording(),now=Date.now();
-  records.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(now+60000),checkInClosesAt:Timestamp.fromMillis(now+60000),competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0}});
+  records.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(now+60000),checkInClosesAt:Timestamp.fromMillis(now+60000),competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0}});
   records.set('leagueState/singleton',{activeSeasonId:'s'});
   for(const id of ['p1','p2','missing']){records.set('events/e/participants/'+id,{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:id==='p1'?'CHECKED_IN':'NOT_CHECKED'});records.set('seasons/s/participants/'+id,{status:'ENTERED'});}
   const input={eventId:'e',playerId:'p2',status:'LATE_ADDED',reason:'Player is present and verified by the Emperor.'};
@@ -274,7 +274,7 @@ test('a helper outside the Season can reach invitations and accept without autom
 
 test('replacing a helper’s extra warmup preserves their first slot and prevents replacing the same Battle twice',async()=>{
   const records=seedRecording(),now=Date.now();records.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(now+86400000),warmupPolicy:{scoringPolicy:'AOF_BEST_WARMUP_V1',gameConfig:config},warmupMatchIds:['extra'],goldRewardSnapshot:{matchCompletion:0,matchWin:0}});
-  records.set('players/guest',{membershipStatus:'ACTIVE'});records.set('matches/extra',{status:'READY',eventId:'e',seasonId:'s',format:'ONE_V_ONE',participants:[{playerId:'p1',team:1,slot:1},{playerId:'p2',team:2,slot:2}],scoringSnapshot:seasonScoringSnapshot({act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})});
+  records.set('players/guest',{membershipStatus:'ACTIVE'});records.set('matches/extra',{status:'READY',eventId:'e',seasonId:'s',format:'ONE_V_ONE',participants:[{playerId:'p1',team:1,slot:1},{playerId:'p2',team:2,slot:2}],scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'WARMUP',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null})});
   records.set('matches/extra/games/G1',{status:'READY'});records.set('events/e/scoringSlots/WARMUP_p1',{matchId:'original'});records.set('events/e/scoringSlots/WARMUP_p2',{matchId:'extra'});
   const input={matchId:'extra',withdrawnPlayerId:'p2',replacementPlayerId:'guest',reason:'Original opponent withdrew before playing.'};
   await adminReplaceWarmupOpponent.run(req(input));assert.equal(records.get('events/e/scoringSlots/WARMUP_p1').matchId,'original');
@@ -347,7 +347,7 @@ test('invalid unaccepted evidence can be rejected without deleting artifacts; ac
 });
 
 test('accepted recording drives the full existing job; retry recovers a paused step without duplicating points or Gold',async()=>{
-  const v=recording();Object.assign(v.match,{eventId:'e',seasonId:'s',context:{affectsLeaguePoints:true,affectsGold:true,affectsPowerRating:true,affectsSeasonStats:true,affectsLifetimeStats:true},scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2}});
+  const v=recording();Object.assign(v.match,{eventId:'e',seasonId:'s',context:{affectsLeaguePoints:true,affectsGold:true,affectsPowerRating:true,affectsSeasonStats:true,affectsLifetimeStats:true},scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2}});
   const records=seedRecording(v);records.set('events/e',{seasonId:'s',status:'ACTIVE'});records.set('seasons/s',{status:'ACTIVE'});
   for(const p of v.match.participants)records.set('events/e/scoringSlots/MAIN_'+p.playerId,{playerId:p.playerId,act:'MAIN',seasonId:'s',matchId:'m'});
   await resolveRecordingResult('m','G1');await runResultProcessingJob(firestore.collection('processingJobs').doc('MATCH_RESULT_m_R1'),'full-recording-job');

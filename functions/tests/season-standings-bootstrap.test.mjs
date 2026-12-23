@@ -32,7 +32,7 @@ function addBattle(db,id,act,winner,{event='e1',revision=1,recording=false,stats
   db.set('events/'+event,{seasonId:'s',status:'COMPLETED'});
   db.set('matches/'+id,{seasonId:'s',eventId:event,status:'COMPLETED',format:'ONE_V_ONE',
     participants:roster,canonicalResult:canonical,context:{affectsSeasonStats:stats,affectsLeaguePoints:true,affectsGold:true},
-    scoringSnapshot:seasonScoringSnapshot({act,diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:'emperor'}),
+    scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act,diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:'emperor'}),
     goldRewardSnapshot:{matchCompletion:1,matchWin:2},activeResultDisputeId:null});
   db.set('matches/'+id+'/games/G1',{gameNumber:1,status:'COMPLETED',players:roster,canonicalResult:canonical,
     ...(recording?{activeReplayStatisticsId:hash,recordingResultBinding:binding,replayStatisticsState:'READY',replayStatisticsRevision:1}:{}),activeResultDisputeId:null});

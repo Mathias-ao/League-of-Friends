@@ -21,7 +21,7 @@ test('Emperor closure is disabled until blockers resolve, and preview cannot mut
  assert.equal(renderToStaticMarkup(React.createElement(EventLifecycle,{...base,data,preview:true})), '');
 });
 test('AI review requires explicit settings/deadline verification and does not show a victory reward',()=>{
- const data:any={match:{matchId:'ai',status:'READY',opponentKind:'AI',aiOpponent:{difficulty:'Hard'}},viewer:{isParticipant:true},games:[{gameId:'G1',replay:{statisticsId:'a'.repeat(64)}}]};
+ const data:any={match:{matchId:'ai',status:'READY',opponentKind:'AI',scoringRules:{modelVersion:'AOF_SEASON_POINTS_V1'},aiOpponent:{difficulty:'Hard'}},viewer:{isParticipant:true},games:[{gameId:'G1',replay:{statisticsId:'a'.repeat(64)}}]};
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(AIWarmupReview,{data,gameId:'G1',repository:{verifyAIWarmup:async()=>{}} as any,admin:true,onUpdated:()=>{}})));
  assert.match(dom.window.document.body.textContent!,/One participation point/);assert.match(dom.window.document.body.textContent!,/No victory bonus/);assert.equal(dom.window.document.querySelector('button')!.disabled,true);
 });

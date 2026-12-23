@@ -19,12 +19,13 @@ function fixture(){return memoryFirestore([
  ['leagueState/singleton',{activeSeasonId:'s1'}],['seasons/s1',{status:'ACTIVE'}],
  ...['admin','p1','p2','waiting'].flatMap(id=>[[`authLinks/${id}`,{playerId:id}],[`players/${id}`,{steamName:id,membershipStatus:'ACTIVE',role:id==='admin'?'ADMIN':'PLAYER'}],[`seasons/s1/participants/${id}`,{status:'ENTERED'}]])
 ]);}
-function event(now,overrides={}){return {seasonId:'s1',title:'Lombardia',status:'PUBLISHED',startsAt:Timestamp.fromMillis(now+10*day),gameConfig:config,scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2},...overrides};}
+function event(now,overrides={}){return {seasonId:'s1',title:'Lombardia',status:'PUBLISHED',startsAt:Timestamp.fromMillis(now+10*day),gameConfig:config,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:1,matchWin:2},...overrides};}
 
 test('Event creation defaults to a seven-day warm-up and a bounded main-event check-in',async()=>{
  const db=fixture(),now=Date.now(),start=now+10*day;
  const input={requestId:'create-event-default',title:'Lombardia',startsAt:new Date(start).toISOString(),signupDeadlineAt:new Date(start-7*day).toISOString(),competitionStyle:'BIG_TEAM',planningConfig:{prioritizeLargestTeams:true,preferredTeamSize:4,allowAsymmetricTeams:false,philosophy:'BALANCED',balanceWeight:1},gameConfig:config,goldRewardSnapshot:{matchCompletion:1,matchWin:2}};
  const created=await adminCreateEvent.run(request(input));const stored=db.get('events/'+created.eventId);
+ assert.equal(stored.scoringSnapshot.rules.modelVersion,'AOF_SEASON_POINTS_V2','a new Event stores the current scoring version');
  assert.equal(stored.warmupOpensAt.toMillis(),start-7*day);
  assert.equal(stored.checkInOpensAt.toMillis(),start-30*60000);
  assert.equal(stored.checkInClosesAt.toMillis(),start);

@@ -8,6 +8,7 @@ import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
 
 import {seasonScoringSnapshot} from "../../engines/seasonPoints.js";
+import {CURRENT_SEASON_POINTS_VERSION} from "../../engines/seasonPointsBalance.js";
 
 interface CreateSeasonInput {
   requestId: string;
@@ -74,7 +75,7 @@ export const adminCreateSeason = onCall<CreateSeasonInput>(callableOptions, asyn
       status: "DRAFT" as const,
       startsAt: Timestamp.fromDate(startsAt),
       endsAt: Timestamp.fromDate(endsAt),
-      scoringDefaults: seasonScoringSnapshot({act:"MAIN",diplomacyEnabled:null,placementPolicy:"NONE",emperorPlayerId:null}),
+      scoringDefaults: seasonScoringSnapshot({act:"MAIN",diplomacyEnabled:null,placementPolicy:"NONE",emperorPlayerId:null,modelVersion:CURRENT_SEASON_POINTS_VERSION}),
       championshipConfig: {
         version: 1,
         mode: "UNCONFIGURED",

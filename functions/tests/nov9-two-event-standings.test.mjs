@@ -21,7 +21,7 @@ function setup(){
     ['events/e2',{seasonId:'s1',status:'ACTIVE'}],
   ];
   for(const item of fixtures){
-    const rules=seasonScoringSnapshot({act:item.act,diplomacyEnabled:false,
+    const rules=seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:item.act,diplomacyEnabled:false,
       placementPolicy:'NONE',emperorPlayerId:'operator'});
     entries.push(
       ['matches/'+item.matchId,{

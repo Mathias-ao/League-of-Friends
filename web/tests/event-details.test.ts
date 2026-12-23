@@ -128,8 +128,9 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   assert.deepEqual([...document.querySelectorAll('[role=tab]')].map(tab=>tab.textContent),['Call to Arms','Main Battle','Command Post','Imperial Verdict'],'Warmup is omitted when not configured');
   await click('[role=tab]:nth-child(2)');
   assert.match(document.querySelector('.event-main-match')!.textContent!,/Enter Field of Battle/);
-  for(const [diplomacyEnabled,points] of [[true,'4 participation points · 6 victory points shared'],[false,'4 participation points · 6 for victory']] as const){
-    const matches=disabled.matches.map(match=>({...match,status:'READY',format:'FFA',scoringRules:{modelVersion:'AOF_SEASON_POINTS_V1',diplomacyEnabled}}));
+  for(const [modelVersion,diplomacyEnabled,points] of [['AOF_SEASON_POINTS_V1',true,'4 participation points · 6 victory points shared'],['AOF_SEASON_POINTS_V1',false,'4 participation points · 6 for victory'],
+    ['AOF_SEASON_POINTS_V2',true,'4 participation points · 9 victory points shared'],['AOF_SEASON_POINTS_V2',false,'4 participation points · 9 for victory']] as const){
+    const matches=disabled.matches.map(match=>({...match,status:'READY',format:'FFA',scoringRules:{modelVersion,diplomacyEnabled}}));
     await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:{...disabled,matches} as never})));
     assert.ok([...document.querySelectorAll('.event-main-match small')].some(node=>node.textContent===points),points);
   }

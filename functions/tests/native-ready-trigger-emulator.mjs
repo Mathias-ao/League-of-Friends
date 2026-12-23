@@ -44,7 +44,7 @@ for(const entry of [t.candidate.originalRecording,t.candidate.recordedEvents,t.c
 const acceptedAt=Timestamp.fromDate(new Date('2026-10-11T00:00:00.000Z'));
 Object.assign(t.match,{
   seasonId:'s',eventId:'e',firstCompletedAt:acceptedAt,completedAt:acceptedAt,
-  scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
+  scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),
   goldRewardSnapshot:{matchCompletion:1,matchWin:2},
   context:{affectsLeaguePoints:true,affectsGold:true,affectsPowerRating:false,
     affectsLifetimeStats:true,affectsSeasonStats:true},
