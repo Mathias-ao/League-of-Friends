@@ -164,3 +164,12 @@ test("version 2 awards are masked while disputed or unreconciled",()=>{
     assert.equal(row.leaguePoints,10);assert.equal(row.mainEventWins,1);
   }
 });
+
+test("masking counts a win by exact units, not by a rounding remainder",()=>{
+  const {scoringSnapshot}=match(),rows=[{playerId:"p1",steamName:"P1",leaguePoints:10,leaguePointUnits:8400,mainEventWins:1}];
+  const ledger=[2520,-1800,-720].map(amountUnits=>({playerId:"p1",matchId:"m1",component:"MATCH_WIN",amountUnits,amount:amountUnits/840}));
+  assert.ok(ledger.reduce((sum,row)=>sum+row.amount,0)>0,"the rounded amounts leave a remainder");
+  const states=[{matchId:"m1",status:"DISPUTED",scoringSnapshot,canonicalResult:{revision:3},scoringResultRevision:3}];
+  assert.equal(maskUnavailableSeasonAwards(rows,states,ledger)[0].mainEventWins,1);
+  assert.equal(maskUnavailableSeasonAwards(rows,states,ledger.slice(0,1))[0].mainEventWins,0);
+});
