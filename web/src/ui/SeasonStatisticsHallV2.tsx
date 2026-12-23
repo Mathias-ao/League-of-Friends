@@ -72,24 +72,8 @@ function FragmentFamily({label,metrics,mode,allColumns,comparisons,select}:{labe
 function resolveRecord(engine:SeasonStatisticsExperience,metric:SeasonMetricDefinition){
   const candidates=engine.records().filter(record=>record.metricId===metric.id);
   if(!candidates.length)return{status:'empty' as const};
-  const ages=new Set(['feudal','imperial']),ageRecord=ages.has(metric.id);
-  // A nominal fast-time must not defeat a Standard start simply because its
-  // model/version matches. Unknown starts remain provisional Game evidence.
-  let scoped=candidates,scope=metric.id==='castle'?'V1 Fast Castle · all maps and starts · inferred timing ≈':'Observed Game best · provisional';
-  if(ageRecord){
-    const groups=new Map<string,typeof candidates>();
-    for(const record of candidates){
-      const key=record.startCohort??'UNVERIFIED';
-      groups.set(key,[...(groups.get(key)??[]),record]);
-    }
-    const choices=[...groups].sort((a,b)=>{
-      const rank=(key:string)=>key.startsWith('STANDARD|DARK|1|STANDARD|NORMAL|LAND|')?0:key==='UNVERIFIED'?2:1;
-      return rank(a[0])-rank(b[0])||b[1].length-a[1].length||a[0].localeCompare(b[0]);
-    });
-    const [startClass,rows]=choices[0];scoped=rows;
-    scope=startClass==='UNVERIFIED'?'Start not verified · provisional':
-      startClass.startsWith('STANDARD|DARK|1|STANDARD|NORMAL|LAND|')?'Verified standard-start cohort · provisional record':'Special-start cohort · separate provisional record';
-  }
+  const scoped=candidates,scope=['feudal','castle','imperial'].includes(metric.id)
+    ?'Verified standard start · inferred timing ≈':'Observed Game best · provisional';
   const methodGroups=new Map<string,typeof scoped>();
   for(const record of scoped)methodGroups.set(record.model,[...(methodGroups.get(record.model)??[]),record]);
   const [,compatible]=[...methodGroups].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]))[0];

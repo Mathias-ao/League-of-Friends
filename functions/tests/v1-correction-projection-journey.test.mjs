@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {standard} from './support/game-conditions.mjs';
 import assert from 'node:assert/strict';
 import {EXPERIENCE_VERSION,StatisticsExperience} from '../lib/engines/statisticsExperience.js';
 import {projectPlayerChronicle} from '../lib/engines/playerChronicleCore.js';
@@ -23,7 +24,7 @@ const player=(id,castle)=>({
   responseTimes:[],byAge:{},details:[],
 });
 function game(battle,revision,castle,{eligible=true}={}){
-  return {version:EXPERIENCE_VERSION,matchId:'battle-'+battle,gameId:'G1',
+  return {gameConditions:standard(4),version:EXPERIENCE_VERSION,matchId:'battle-'+battle,gameId:'G1',
     seasonId:'s1',eventId:'e1',format:'TWO_V_TWO',contextKey:'approved-settings',
     orderAtMs:battle*1000,revision,sourceHash:source(battle,revision),
     eligible,affectsSeason:true,affectsLifetime:true,exclusionReason:eligible?null:'SOURCE_WITHDRAWN',

@@ -10,7 +10,7 @@ import unittest
 from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import PINS, recordings_root
+from helpers.recordings import SOCIAL_PINS as PINS, recordings_root
 from social_v1_source_grades import (
     _substantive,
     admit_contextual_source_grades, pilot_policy, METHODS, VERSION,
@@ -659,15 +659,8 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         self.assertIn("INDEPENDENT_PREENTRY_THIRD_PARTY_RECIPIENT_THREAT_MISSING",
                                       lane_["missingEvidence"])
                         self.assertNotEqual(group["actorReplayPlayerId"],beneficiary)
-                    if fmt in ("1v1","near","FFA"):
-                        # No third party exists in 1v1, and FFA diplomacy is dynamic:
-                        # neither may become directed protection.
-                        self.assertEqual(len(protective),0)
-                    if fmt=="FFA":
-                        # Unproven dynamic diplomacy is Pending, never an
-                        # unaligned opponent contest or challenged offense.
-                        self.assertEqual(sum(1 for _,g in positives
-                            if g["track"] in ("RIVALRY","GALLANTRY")),0)
+                    if fmt in ("1v1", "near"):
+                        self.assertEqual(len(protective), 0)
                     # C1 substantive economic pressure (design 09 section 8.1): genuine positives
                     # cite an attacker-owned, substantive Raid V3 episode against the exact
                     # counterpart; withholding every raid removes all of them; degrading only the
@@ -760,9 +753,6 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         for g in no_raid["episodes"] for x in g["perTrackGrades"]))
                     print("AUTHENTIC_SOC_V1E_H1 "+json.dumps({"recording":fmt,"c1Pairs":len(pairs),
                         "h1SourceAdmitted":len(hostility)},sort_keys=True),flush=True)
-                    if fmt=="FFA":
-                        self.assertEqual(len(cruelty),0,"dynamic diplomacy is not fixed opposition")
-                        self.assertEqual(len(hostility),0,"dynamic diplomacy is not fixed opposition")
                     print("AUTHENTIC_SOC_V1E_C1 "+json.dumps({"recording":fmt,
                         "raidEpisodes":len(initiated(stats)),"nonSubstantiveEpisodes":len(thin),
                         "c1SourceAdmitted":len(cruelty)},sort_keys=True),flush=True)

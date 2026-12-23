@@ -93,8 +93,9 @@ export async function readHeldEvidence(match:DocumentReference,game:DocumentRefe
   const current=(await tx.get(match.collection('recordingUpload').doc('current'))).data();
   if(current?.gameId!==game.id || !current?.uploadId)return false;
   const receipt=(await tx.get(game.collection('recordingIngress').doc(current.uploadId))).data();
-  return receipt?.state==='PENDING_VERSION' && receipt.gameId===game.id && receipt.matchId===match.id &&
+  const held=receipt?.state==='PENDING_VERSION' && receipt.gameId===game.id && receipt.matchId===match.id &&
     sha(receipt.sourceHash) && receipt.original?.sha256===receipt.sourceHash;
+  return held?(receipt.status==='UNSUPPORTED_GAME_SETTINGS'?'UNSUPPORTED_GAME_SETTINGS':'UNSUPPORTED_BUILD'):false;
 }
 
 export async function readImport(db:FirebaseFirestore.Firestore,matchId:string,gameId:string,id:string,row:Data) {

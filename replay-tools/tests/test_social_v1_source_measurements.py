@@ -15,7 +15,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import PINS as GAMES, recordings_root
+from helpers.recordings import SOCIAL_PINS as GAMES, recordings_root
 from social_v1_source_measurements import project_social_source_measurements as project
 from test_social_v1_inference import case, decisions, config, snapshot
 from social_v1_inference import qualify_social_v1
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PINS = {
     "duel": (*GAMES["1v1"], 2),
     "team": (*GAMES["4v4"], 8),
-    "ffa": (*GAMES["FFA"], 8),
+    "3v3": (*GAMES["3v3"], 6),
 }
 
 
@@ -233,7 +233,7 @@ class AuthenticCorpusMeasurements(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("AOF_SOCIAL_AUTHENTIC_MEASUREMENTS") == "1",
                          "authentic corpus review opt-in, not synthetic CI")
-    def test_hash_pinned_original_1v1_team_ffa_neutral_measurements(self):
+    def test_hash_pinned_original_1v1_team_3v3_neutral_measurements(self):
         from parse_replay import build_payload
         from analysis_dataset import build_analysis_dataset
         from statistics_projector import project_statistics_from_analysis

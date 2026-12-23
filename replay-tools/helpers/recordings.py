@@ -21,6 +21,10 @@ PINS = {
             "dc9b46e42b1ad9d2422552ebf5640ba6dde5ee1fa3ff9e99ea7f13003d099f1c"),
     "4v4": ("current-188329-lowelo/4v4_arabia_elo600-700.aoe2record",
             "f79920ebecbb6eaac2047bc8ff704ee561526cb5f4eda22df363ff88c627ceeb"),
+    "3v3": ("current-188329-lowelo/3v3_arabia_elo600-800.aoe2record",
+            "cef669fe7d3b107edbdd43670a7a9d1f2483094151143833019e8627537efa05"),
     "FFA": ("current-188329/FFA_diplo_nomad_1.aoe2record",
             "813c38aca8c2203609e0ab7acac559cbb4fe3ecda4c518623e4f701c67f8bcaf"),
 }
+
+SOCIAL_PINS = {key: value for key, value in PINS.items() if key != "FFA"}

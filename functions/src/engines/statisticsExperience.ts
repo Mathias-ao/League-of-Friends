@@ -1,3 +1,4 @@
+import {ageCohort,ageMetric,type GameConditions} from './gameConditions.js';
 import {EvidenceIndex} from './evidenceIdentity.js';
 import {qualifyStatistics} from './statisticsQualification.js';
 /** Pure, shared presentation contract. No Firebase or browser dependencies. */
@@ -68,6 +69,7 @@ export interface PlayerMeasurement {
   details:{label:string;value:string;atMs:number|null;category:Category}[];
 }
 export interface GameStatistics {
+  gameConditions?:GameConditions;
   bindingKey?:string;version:string;matchId:string;gameId:string;seasonId:string|null;eventId:string|null;format:string;contextKey:string;
   orderAtMs:number;revision:number;sourceHash:string;eligible:boolean;exclusionReason:string|null;
   affectsSeason:boolean;affectsLifetime:boolean;durationMs:number;players:PlayerMeasurement[];
@@ -105,6 +107,7 @@ export const median = (values:number[]):number|null => {if(!values.length)return
 
 /** A team-only Season metric is eligible only when this player has a same-team ally in the Game. */
 export function metricEligible(metric:MetricDefinition,game:GameStatistics,player:PlayerMeasurement):boolean {
+  if(ageMetric(metric.id)&&!ageCohort(game))return false;
   if((metric.eligibility??'all')!=='team')return true;
   if(player.team==null)return false;
   return game.players.some(other=>other.playerId!==player.playerId&&other.team===player.team);
@@ -185,7 +188,7 @@ export function projectStatistics(raw:unknown, metadata:ProjectionMetadata):Game
   });
   const allEpisodes=[...episodes.values()].sort((a,b)=>a.atMs-b.atMs||a.id.localeCompare(b.id));
   const {mapping:_,roster:__,opponents:___,...base}=metadata;
-  return {...base,bindingKey:statisticsBindingKey(metadata),version:EXPERIENCE_VERSION,durationMs:number(data.scope?.observedUntilMs)??0,players,episodes:allEpisodes.slice(0,600),evidenceTruncated:allEpisodes.length>600,
+  return {...base,...(data.gameConditions?.version===1?{gameConditions:data.gameConditions}:{}),bindingKey:statisticsBindingKey(metadata),version:EXPERIENCE_VERSION,durationMs:number(data.scope?.observedUntilMs)??0,players,episodes:allEpisodes.slice(0,600),evidenceTruncated:allEpisodes.length>600,
     warnings:array(data.warnings).map(w=>String(w.message??w.code)).slice(0,30)};
 }
 
@@ -246,7 +249,7 @@ export class StatisticsExperience {
         if(m.leader){
           const groups=new Map<string,typeof eligible>();
           for(const pair of eligible){
-            const start=['feudal','castle','imperial'].includes(m.id)?this.ageStartCohort(pair.game):'all';
+            const start=['feudal','castle','imperial'].includes(m.id)?ageCohort(pair.game):'all';
             if(start)groups.set(start,[...(groups.get(start)??[]),pair]);
           }
           const metricModels=modelValues.get(m.id)??new Map();
@@ -283,13 +286,6 @@ export class StatisticsExperience {
    * This legacy reader keeps its per-Game sample requirement; the Season Hall
    * uses distinct-Battle qualification in SeasonStatisticsExperience.
    */
-  private ageStartCohort(game:GameStatistics):string|null{
-    const start=(game as GameStatistics&{startOpportunity?:{status:string;startMode:string;startingAge:string;startingTownCenters:number;resourceMode:string;gameSpeed:string;environment:string;patch:string;evidenceVersion:string}}).startOpportunity;
-    if(start?.status!=='VERIFIED_SOURCE'||start.startMode!=='STANDARD'||start.startingAge!=='DARK'||
-      start.startingTownCenters!==1||start.resourceMode!=='STANDARD'||start.gameSpeed!=='NORMAL'||
-      start.environment!=='LAND'||!start.patch?.trim()||!start.evidenceVersion?.trim())return null;
-    return [start.startMode,start.startingAge,start.startingTownCenters,start.resourceMode,start.gameSpeed,start.environment,start.patch,start.evidenceVersion].join('|');
-  }
   leaders(metricId:string,modeValue:AggregationMode='total',minimumGames=5):string[]{
     const m=METRICS.find(metric=>metric.id===metricId);if(!m?.leader)return [];
     const typical=modeValue==='average'||m.aggregation!=='volume';
@@ -299,7 +295,7 @@ export class StatisticsExperience {
     // Nomad/unknown Game does not poison five valid standard-start Games.
     const gameGroups=new Map<string,GameStatistics[]>();
     for(const game of this.games){
-      const start=ageMetric?this.ageStartCohort(game):'all';
+      const start=ageMetric?ageCohort(game):'all';
       if(!start)continue;
       gameGroups.set(start,[...(gameGroups.get(start)??[]),game]);
     }

@@ -1,3 +1,4 @@
+import {honourEligibility,honourGroups} from '../../../functions/src/engines/gameConditions';
 import {Decoration} from './VerdictArt'
 import {useState} from 'react';
 import {selectBattleShowcase,type EventShowcaseItem} from '../domain/eventRoundoffShowcase';
@@ -19,7 +20,15 @@ export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:
   const currentSource=record?.replay?.statisticsState==='READY'&&
     record.replay.statisticsId===game.sourceHash&&
     record.replay.statisticsRevision===game.revision;
-  if(!record||record.resultDisputeOpen||(!preview&&!currentSource)||!items.length)return null;
+  if(!record||record.resultDisputeOpen||(!preview&&!currentSource))return null;
+  const eligibility=honourEligibility(game.gameConditions,game.players.length);
+  const notices=preview?[]:honourGroups.flatMap(group=>{
+    const decision=eligibility[group];
+    const label=group==='Early army'?'Early army honour “An army taking shape”':
+      group==='Early military'?'Rushes and early raids':group;
+    return decision.status==='SWITCHED_OFF'?[label+' switched off because of '+decision.setting+'.']:[];
+  });
+  if(!items.length&&!notices.length)return null;
   // The opened claim belongs to one viewer, Game and current source. Remount
   // its state synchronously on rebinding; returning from an unavailable source
   // must also require a fresh evidence action rather than revive the old claim.
@@ -27,7 +36,7 @@ export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:
     record.replay?.statisticsState,record.replay?.statisticsId,record.replay?.statisticsRevision,
     data.viewer.playerId,data.viewer.isParticipant,preview,game.eligible,game.exclusionReason,
     data.match.status,record.status,record.gameNumber,record.result?.revision,items]);
-  return <BattleAccomplishmentCards ledger={ledger} key={binding} game={game} items={items} gameNumber={record.gameNumber}/>;
+  return <>{notices.map(text=><p key={text}>Game {record.gameNumber} · {text}</p>)}{items.length>0&&<BattleAccomplishmentCards ledger={ledger} key={binding} game={game} items={items} gameNumber={record.gameNumber}/>}</>;
 }
 
 function BattleAccomplishmentCards({game,items,gameNumber,ledger}:{ledger:boolean;game:GameStatistics;items:EventShowcaseItem[];gameNumber:number}){

@@ -10,11 +10,12 @@ runs:
     - uses: actions/checkout@v4
       with:
         repository: Mathias-ao/aof-recordings
-        ref: 34ecdbf8f4f0b8106400f2bec8809db7bfd244b4
+        ref: d1de632c0ffdd3f5c9dd5536a71583225cd1b198
         path: .aof-recordings
         sparse-checkout: |
           current-188329
           current-188329-lowelo
+          current-188329-settings
         ssh-key: ${{ inputs.ssh-key }}
         persist-credentials: false
     - shell: bash
@@ -24,7 +25,7 @@ runs:
         import hashlib, json, subprocess
         from pathlib import Path
         files = json.loads(Path("MANIFEST.json").read_text())["files"]
-        folders = ("current-188329/", "current-188329-lowelo/")
+        folders = ("current-188329/", "current-188329-lowelo/", "current-188329-settings/")
         files = [row for row in files if row["path"].startswith(folders)]
         assert all(any(row["path"].startswith(folder) for row in files) for folder in folders)
         for index, row in enumerate(files):

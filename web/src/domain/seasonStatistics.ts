@@ -1,3 +1,4 @@
+import {ageCohort,ageMetric,honourEligibility} from '../../../functions/src/engines/gameConditions';
 import type {Category,GameStatistics,PlayerMeasurement} from './statistics';
 
 export type SeasonMetricKind='number'|'category';
@@ -26,9 +27,9 @@ const category=(id:string,label:string,group:Category,extra:Partial<SeasonMetric
 
 /** Exact player-facing Season catalogue. Metrics remain measurements, never player grades. */
 export const SEASON_METRICS:SeasonMetricDefinition[]=[
-  numeric('feudal','Feudal Age','Opening','ms','median',{record:'min',hint:'Median inferred Feudal age-up timing across eligible Battles'}),
-  numeric('castle','Castle Age','Opening','ms','median',{record:'min',hint:'Median inferred Castle age-up timing across eligible Battles'}),
-  numeric('imperial','Imperial Age','Opening','ms','median',{record:'min',hint:'Median inferred Imperial age-up timing across eligible Battles'}),
+  numeric('feudal','Feudal Age','Opening','ms','median',{leader:'min',record:'min',hint:'Median inferred Feudal age-up timing across eligible Battles'}),
+  numeric('castle','Castle Age','Opening','ms','median',{leader:'min',record:'min',hint:'Median inferred Castle age-up timing across eligible Battles'}),
+  numeric('imperial','Imperial Age','Opening','ms','median',{leader:'min',record:'min',hint:'Median inferred Imperial age-up timing across eligible Battles'}),
   numeric('buildOrderExecution','Build Order Execution','Opening','number','mean',{leader:'max',record:'max',hint:'Average execution score from the versioned Build Order model'}),
   numeric('villagers10','Villager Queue Estimate @10','Opening','number','mean',{leader:'max',record:'max',hint:'Qualified starting Villagers plus net queue requests through 10:00; not completed or surviving Villagers'}),
   category('firstMilitaryUnit','First Military Unit Queued','Opening'),
@@ -112,32 +113,11 @@ export interface SeasonAggregateValue {value:number|null;text:string|null;shareP
 
 export interface SeasonAggregatePlayer {playerId:string;name:string;games:number;battles:number;values:Record<string,SeasonAggregateValue>;}
 /** Optional *source-qualified* starting opportunity; absent is never inferred from map/civ. */
-export interface VerifiedRecordStart {
-  status:'VERIFIED_SOURCE';
-  startMode:'STANDARD'|'NOMAD'|'MIGRATION'|'CUSTOM';
-  startingAge:'DARK'|'OTHER';
-  startingTownCenters:number;
-  resourceMode:'STANDARD'|'ALTERED';
-  gameSpeed:'NORMAL'|'OTHER';
-  environment:'LAND'|'HYBRID'|'WATER'|'OTHER';
-  patch:string;
-  evidenceVersion:string;
-}
-export function recordStartCohort(game:GameStatistics):string|null{
-  const start=(game as GameStatistics&{startOpportunity?:VerifiedRecordStart}).startOpportunity;
-  if(start?.status!=='VERIFIED_SOURCE'||!['STANDARD','NOMAD','MIGRATION','CUSTOM'].includes(start.startMode)||
-    !Number.isInteger(start.startingTownCenters)||start.startingTownCenters<0||
-    !['DARK','OTHER'].includes(start.startingAge)||!['STANDARD','ALTERED'].includes(start.resourceMode)||
-    !['NORMAL','OTHER'].includes(start.gameSpeed)||!['LAND','HYBRID','WATER','OTHER'].includes(start.environment)||
-    !start.patch?.trim()||!start.evidenceVersion?.trim())return null;
-  // Only equivalent verified opening opportunities compare. The identity is
-  // deliberately independent of civilization and ordinary map name.
-  return [start.startMode,start.startingAge,start.startingTownCenters,start.resourceMode,
-    start.gameSpeed,start.environment,start.patch,start.evidenceVersion].join('|');
-}
+export const recordStartCohort=ageCohort;
 export interface SeasonRecord {metricId:string;value:number;playerId:string;name:string;matchId:string;gameId:string;civilization:string|null;orderAtMs:number;contextKey:string;model:string;startCohort:string|null;}
 
 export function seasonMetricEligible(metric:SeasonMetricDefinition,game:GameStatistics,player:PlayerMeasurement):boolean{
+  if(ageMetric(metric.id)&&!ageCohort(game))return false;
   if(metric.eligibility!=='team')return true;
   if(player.team==null)return false;
   return game.players.some(other=>other.playerId!==player.playerId&&other.team===player.team);
@@ -217,6 +197,12 @@ export class SeasonStatisticsExperience{
           for(const sibling of game.knownGameIds??[])
             if(typeof sibling==='string'&&sibling.trim())ids.add(sibling);
           expected.set(game.matchId,ids);
+        }
+        // A manifest names every sibling. Remove only observed exclusions,
+        // never an absent sibling whose opportunity cannot be verified.
+        if(ageMetric(metric.id))for(const game of this.knownGames){
+          if(honourEligibility(game.gameConditions,game.players.length)['Age times'].status==='SWITCHED_OFF')
+            expected.get(game.matchId)?.delete(game.gameId);
         }
         // Evaluate actual Battle usability before ranking methods. A larger
         // observed-but-partial method cannot erase complete older evidence.
@@ -324,8 +310,7 @@ export class SeasonStatisticsExperience{
     for(const game of this.games.filter(game=>game.eligible))for(const metric of SEASON_METRICS.filter(metric=>metric.record&&metric.kind==='number'))for(const player of game.players){
       if(!seasonMetricEligible(metric,game,player))continue;
       const value=player.values[metric.id],model=player.models[metric.id];if(value==null||!model||model==='unknown')continue;
-      // V1 owner policy: Fast Castle is one all-map/all-start Game record.
-      // Keep actual source start metadata for explanation, never eligibility.
+      // Compare eligible Castle times across ordinary maps.
       const startCohort=recordStartCohort(game);
       const key=metric.id==='castle'
         ? [metric.id,'V1_ALL_MAPS_ALL_STARTS',model].join('|')

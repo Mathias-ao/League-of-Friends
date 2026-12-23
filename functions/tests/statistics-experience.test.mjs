@@ -1,3 +1,4 @@
+import {standard as played} from './support/game-conditions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EXPERIENCE_VERSION,METRICS,StatisticsExperience,projectStatistics} from '../lib/engines/statisticsExperience.js';
@@ -23,7 +24,7 @@ test('Statistics labels describe commands and requests, never completed tribute 
 
 export function game(index=0,patch={}){
   const players=['a','b','c'].map((id,i)=>({playerId:id,name:id.toUpperCase(),team:i===0?1:2,civilization:'FRANKS',opening:'Scout Rush',mainUnit:'Scout Cavalry',values:Object.fromEntries(METRICS.map(m=>[m.id,m.id==='response'?10:m.unit==='ms'?600000+i*10000:2+i])),models:Object.fromEntries(METRICS.map(m=>[m.id,'model-1'])),unavailable:{},composition:{cavalry:100},responseTimes:[10],byAge:{},details:[]}));
-  return {startOpportunity:{status:'VERIFIED_SOURCE',startMode:'STANDARD',startingAge:'DARK',startingTownCenters:1,resourceMode:'STANDARD',gameSpeed:'NORMAL',environment:'LAND',patch:'P1',evidenceVersion:'source-V1'},version:EXPERIENCE_VERSION,matchId:'match-'+index,gameId:'G1',seasonId:'s',eventId:'e',format:'TWO_V_TWO',contextKey:'same-settings',orderAtMs:index+1,revision:1,sourceHash:'hash-'+index,eligible:true,exclusionReason:null,affectsSeason:true,affectsLifetime:true,durationMs:1800000,players,episodes:[],evidenceTruncated:false,warnings:[],...patch};
+  return {gameConditions:played(players.length),version:EXPERIENCE_VERSION,matchId:'match-'+index,gameId:'G1',seasonId:'s',eventId:'e',format:'TWO_V_TWO',contextKey:'same-settings',orderAtMs:index+1,revision:1,sourceHash:'hash-'+index,eligible:true,exclusionReason:null,affectsSeason:true,affectsLifetime:true,durationMs:1800000,players,episodes:[],evidenceTruncated:false,warnings:[],...patch};
 }
 test('duplicate source, retried delivery and corrected revisions never double count',()=>{
   const original=game(),duplicate=game(1,{sourceHash:original.sourceHash}),correction=game(0,{revision:2});
@@ -103,18 +104,18 @@ test('shared legacy model keeps displayed values and qualified leaders aligned d
 });
 test('shared legacy age model uses its verified start cohort for both the displayed value and leadership',()=>{
   const standard=Array.from({length:5},(_,i)=>game(i)),nomad=Array.from({length:6},(_,i)=>game(i+5));
-  for(const g of standard){g.players=g.players.filter(p=>p.playerId!=='c');for(const p of g.players){p.values.castle=p.playerId==='a'?600000:800000;p.models.castle='old';}}
-  for(const g of nomad){g.startOpportunity={...g.startOpportunity,startMode:'NOMAD',startingTownCenters:0};g.players=g.players.filter(p=>p.playerId==='a');g.players[0].values.castle=200000;g.players[0].models.castle='new';}
+  for(const g of standard){g.players=g.players.filter(p=>p.playerId!=='c');g.gameConditions=played(2);for(const p of g.players){p.values.castle=p.playerId==='a'?600000:800000;p.models.castle='old';}}
+  for(const g of nomad){g.gameConditions=played(1,0);g.players=g.players.filter(p=>p.playerId==='a');g.players[0].values.castle=200000;g.players[0].models.castle='new';}
   const engine=new StatisticsExperience([...standard,...nomad]),a=engine.aggregate()[0].values.castle;
-  assert.equal(a.value,600000);assert.deepEqual(a.models,['old']);assert.deepEqual(a.excludedModels,['new']);
+  assert.equal(a.value,600000);assert.deepEqual(a.models,['old']);assert.equal(a.excludedModels,undefined);
   assert.deepEqual(a.contributingGameKeys,standard.map(g=>JSON.stringify([g.matchId,g.gameId])));
   for(const g of nomad)g.players[0].models.castle='old';
   const sameMethod=new StatisticsExperience([...standard,...nomad]).aggregate()[0].values.castle;
-  assert.equal(sameMethod.value,600000);assert.equal(sameMethod.samples,5);assert.equal(sameMethod.eligibleGames,11);
+  assert.equal(sameMethod.value,600000);assert.equal(sameMethod.samples,5);assert.equal(sameMethod.eligibleGames,5);
   assert.deepEqual(sameMethod.contributingGameKeys,standard.map(g=>JSON.stringify([g.matchId,g.gameId])));
   assert.deepEqual(new StatisticsExperience([...standard,...nomad]).leaders('castle'),['a']);
   assert.deepEqual(engine.leaders('castle'),['a']);
-  standard[4].startOpportunity=null;
+  standard[4].gameConditions=null;
   assert.deepEqual(new StatisticsExperience([...standard,...nomad]).leaders('castle'),[],
     'four verified standard observations cannot borrow the unrelated sixth Nomad method');
 });
@@ -122,9 +123,9 @@ test('Castle leader is not inferred from Nomad, Migration or unverified start de
   const games=Array.from({length:5},(_,i)=>game(i));
   for(const g of games){g.players[0].values.castle=600000;g.players[1].values.castle=800000;}
   assert.deepEqual(new StatisticsExperience(games).leaders('castle'),['a']);
-  games[4].startOpportunity={...games[4].startOpportunity,startMode:'NOMAD',startingTownCenters:0};
+  games[4].gameConditions=played(1,0);
   assert.deepEqual(new StatisticsExperience(games).leaders('castle'),[]);
-  games[4].startOpportunity=null;
+  games[4].gameConditions=null;
   assert.deepEqual(new StatisticsExperience(games).leaders('castle'),[]);
   // A non-age metric with admissible observations remains unaffected.
   assert.deepEqual(new StatisticsExperience(games).aggregate('average')[0].values.raidsOut.value,2);
@@ -132,16 +133,16 @@ test('Castle leader is not inferred from Nomad, Migration or unverified start de
 test('five source-qualified standard Games survive separate sixth special-start Game',()=>{
   const games=Array.from({length:6},(_,i)=>game(i));
   for(const g of games){g.players[0].values.castle=600000;g.players[1].values.castle=800000;}
-  games[5].startOpportunity={...games[5].startOpportunity,startMode:'NOMAD',startingTownCenters:0};
+  games[5].gameConditions=played(1,0);
   games[5].players[0].values.castle=200000;
   const engine=new StatisticsExperience(games);
   assert.deepEqual(engine.leaders('castle'),['a'],'special start cannot outrank or erase the five comparable standard Games');
-  const original=games[4];original.startOpportunity=null;
+  const original=games[4];original.gameConditions=null;
   assert.deepEqual(new StatisticsExperience(games).leaders('castle'),[],'four standard Games fail the five-Game qualification');
 });
 test('legacy qualified peers survive a newcomer, absent unrelated metric and ordinary context changes',()=>{
   const games=Array.from({length:5},(_,i)=>game(i,{contextKey:i%2?'ordinary-map-A':'ordinary-map-B'}));
-  for(const g of games){g.players=g.players.filter(p=>p.playerId!=='c');g.players[0].values.castle=600000;g.players[1].values.castle=700000;}
+  for(const g of games){g.players=g.players.filter(p=>p.playerId!=='c');g.gameConditions=played(2);g.players[0].values.castle=600000;g.players[1].values.castle=700000;}
   const newcomer=game(5);newcomer.players=[newcomer.players[2]];newcomer.players[0].values.castle=400000;
   assert.deepEqual(new StatisticsExperience([...games,newcomer]).leaders('castle'),['a']);
   games[4].players[0].values.castle=null;
@@ -163,18 +164,16 @@ test('record ties retain provenance, versions separate records, non-reaching riv
   assert.deepEqual(records.map(r=>r.playerId),['a','b'],'V1 Castle ties do not split into separate map cohorts');
   assert.equal(records[0].matchId,g.matchId);assert.equal(records[0].model,'model-1');
 });
-test('legacy V1 Castle record and personal best compare accepted Game times across maps and starts',()=>{
+test('legacy V1 Castle record and personal best compare accepted Game times across verified starts only',()=>{
   const ordinary=Array.from({length:3},(_,i)=>game(i,{contextKey:'Arabia'}));
-  const special=game(3,{contextKey:'Nomad',startOpportunity:null});
+  const special=game(3,{contextKey:'Nomad',gameConditions:null});
   for(const g of ordinary){g.players[0].values.castle=700000;g.players[1].values.castle=900000;g.players[2].values.castle=950000;}
   special.players[0].values.castle=500000;special.players[1].values.castle=500000;special.players[2].values.castle=950000;
   const engine=new StatisticsExperience([...ordinary,special]);
   const records=engine.records().filter(record=>record.metricId==='castle');
-  assert.deepEqual(new Set(records.map(record=>record.playerId)),new Set(['a','b']),
-    'identical fastest times on special-start Games tie across the entire Season');
-  assert.ok(records.every(record=>record.value===500000&&record.contextKey==='Nomad'));
-  assert.equal(engine.personalBests('a').find(record=>record.metricId==='castle')?.value,500000,
-    'older personal-best presentation must not hold a separate Arabia-only Fast Castle best');
+  assert.deepEqual(records.map(record=>record.playerId),['a']);
+  assert.equal(records[0].value,700000);
+  assert.equal(engine.personalBests('a').find(record=>record.metricId==='castle'),undefined);
   const correction={...special,revision:2,sourceHash:'updated-source-hash',
     players:structuredClone(special.players)};
   correction.players[0].values.castle=800000;correction.players[1].values.castle=800000;

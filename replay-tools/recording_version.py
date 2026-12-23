@@ -36,7 +36,21 @@ def _unknown_de_label(prefix: bytes) -> bool:
     return math.isfinite(save) and save >= 25.22 and build > 0
 
 
+class UnsupportedGameSettings(Exception):
+    """Retain the recording without publishing derived evidence."""
+
+
 def require_current(path: Path) -> None:
+    require_version(path)
+    from header_compat import parse
+    from match_facts import game_conditions
+    with path.open("rb") as stream:
+        conditions = game_conditions(parse(stream))
+    if any(conditions[key]["value"] is True for key in ("customScenario", "dataMod", "cheats")):
+        raise UnsupportedGameSettings
+
+
+def require_version(path: Path) -> None:
     # Identify the version before touching version-dependent scenario/lobby
     # layouts. The preflight bounds inflation and verifies the entire deflate.
     try:

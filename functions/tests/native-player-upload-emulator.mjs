@@ -61,10 +61,10 @@ const witnessMode=process.env.AOF_NATIVE_DIAGNOSTIC_WITNESS==='1',witnesses=[],w
 if(witnessMode){assert.equal(process.env.AOF_REPLAY_UPLOAD_PERF_TRACE,'1');assert.ok(process.env.AOF_NATIVE_DIAGNOSTIC_WORKER_LOG);}
 let first;
 // Duel winners come from TownBell. The 3v3 needs an independent
-// administrator review. The unreported FFA cannot establish a winner.
+// administrator review. Use a standard Arena team Game for the deferred receipt.
 // Index 2 has its own full validation and retention check in the matrix.
 const allCases=[['6','ONE_V_ONE','ACCEPTED'],['1','THREE_V_THREE','PENDING_ADMIN_REVIEW'],
-  ['8','ONE_V_ONE','ACCEPTED'],['14','FFA','PENDING_ADMIN_REVIEW']];
+  ['8','ONE_V_ONE','ACCEPTED'],['16','TWO_V_TWO','PENDING_ADMIN_REVIEW']];
 const cases=witnessMode?allCases.slice(0,2):allCases;
 const concurrency=Number(process.env.AOF_NATIVE_PERF_CONCURRENCY??1);
 assert.ok([1,2].includes(concurrency),'Local authentic performance diagnostic supports one or two users.');
@@ -76,15 +76,15 @@ async function runCase([name,format,expected]){
   const matchId='player-'+name,gameId='g1',mr=db.doc('matches/'+matchId),gr=mr.collection('games').doc(gameId);
   const sourceHash=digest(original);
   const players=meta.players,teams=[...new Set(players.map(p=>p.team_id))].sort();
-  const roster=players.map(p=>({playerId:matchId+'-p'+p.number,team:format==='FFA'?p.number:teams.indexOf(p.team_id)+1}));
-  // The FFA's slot 1 has no directed episode; slot 7 does. Read as a player with evidence.
-  const actorId=roster[name==='14'?players.findIndex(p=>p.number===7):0].playerId;
+  const roster=players.map(p=>({playerId:matchId+'-p'+p.number,team:teams.indexOf(p.team_id)+1}));
+  // Slot 3 participates in each of the five genuine pair deeds.
+  const actorId=roster[name==='16'?players.findIndex(p=>p.number===3):0].playerId;
   const actor={playerId:actorId,authUid:actorId,role:'PLAYER'};
   // Genuine recording bytes; deliberately controlled AoF test identities.
   // This is not a claim that the original humans own these test accounts.
   // Keep performance-witness and concurrent-user workloads unchanged.
   const identityRecovery=name==='6'&&concurrency===1&&!witnessMode;
-  const backgroundReceipt=name==='14'&&concurrency===1&&!witnessMode;
+  const backgroundReceipt=name==='16'&&concurrency===1&&!witnessMode;
   const identityHistoryBefore=[];
   for(let i=0;i<players.length;i++){
     const player={role:'PLAYER',membershipStatus:'ACTIVE',steamName:players[i].name,goldBalance:0,

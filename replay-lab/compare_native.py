@@ -57,11 +57,24 @@ def produce(tree, source, target, reference):
         raise ValueError("Unexpected recording build")
     print(target.name, native_processor_revision(), json.dumps(timings), flush=True)
 
+    if not reference:
+        from header_compat import parse
+        from match_facts import game_conditions
+        with source.open("rb") as stream:
+            expected_conditions = game_conditions(parse(stream))
+        if header["recordingHeader"]["gameConditions"] != expected_conditions:
+            raise ValueError("Header conditions differ from recording")
+        with gzip.open(target / "statistics.direct.json.gz") as stream:
+            if json.load(stream)["gameConditions"] != expected_conditions:
+                raise ValueError("Published game conditions differ from recording")
+
     if reference:
         # Project the *actual* proposed events with the old model. Even social
         # deed IDs depend on the gzip digest, so comparing unrelated runs fails.
         current = json.loads((reference / "manifest.json").read_bytes())
         analysis = events.load_analysis(reference / "events.jsonl.gz", current["recordedEvents"])
+        # Keep the new record out of the legacy generic header-candidate loop.
+        conditions = analysis["recordingHeader"].pop("gameConditions")
         stats = native.project_statistics_from_analysis(
             analysis, direct_shared=True, fast_action_windows=True)
         if expected == 188329:
@@ -100,6 +113,8 @@ def produce(tree, source, target, reference):
                     sorted(members))
 
         stats["pairSocialEvidence"]["deeds"].sort(key=chronological_key)
+        # The independently checked addition is the only new statistics key.
+        stats["gameConditions"] = conditions
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")
         if (target / "reference.gz").read_bytes() != (reference / "statistics.direct.json.gz").read_bytes():
@@ -118,6 +133,8 @@ def compare(base, source):
                 row = json.loads(stream.readline())
                 for key in ("extractorCodeSha256", "revision"):
                     del row[1]["extraction"][key]
+                if stream is new:
+                    del row[1]["recordingHeader"]["gameConditions"]
                 if stream is old and row[1]["context"]["source"]["gameBuild"] == 188329:
                     from verify_188329 import PINS
                     qualification = row[1]["qualification"]["compatibility"]

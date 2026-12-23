@@ -24,6 +24,7 @@ export type OriginalRecording={path:string;sha256:string;bytes:number;generation
 interface RecordingSubmission {
   modelVersion:typeof DEFERRED_RECORDING_INGRESS;
   state:RecordingState;
+  status?:string;
   actor:RecordingActor;
   actorUid:string;
   matchId:string;
@@ -46,7 +47,7 @@ const receiptRef=(db:Firestore,matchId:string,gameId:string,id:string)=>db.colle
 function receipt(id:string,record:RecordingSubmission,actor:RecordingActor){
   const ownsUpload=actor.role==='ADMIN'||actor.authUid===record.actorUid;
   return {success:true,uploadId:id,matchId:record.matchId,gameId:record.gameId,state:record.state,
-    ...(record.state==='PENDING_VERSION'?{status:'UNSUPPORTED_BUILD',availability:'PENDING'}:{}),
+    ...(record.state==='PENDING_VERSION'?{status:record.status??'UNSUPPORTED_BUILD',availability:'PENDING'}:{}),
     receivedAt:record.receivedAt.toMillis(),...(ownsUpload?{fileName:record.fileName}:{}),canCancel:active(record)&&ownsUpload,
     message:record.message??null};
 }
@@ -215,16 +216,16 @@ export async function claimRecordingSubmission(db:Firestore,ref:DocumentReferenc
 
 /** Terminal for trigger delivery. Only an owner-authorized operation may later
  * move a retained receipt back to RECEIVED, with a fresh attempt budget. */
-export async function holdRecordingVersion(db:Firestore,lease:RecordingIngressLease,saved?:OriginalRecording){
+export async function holdRecordingVersion(db:Firestore,lease:RecordingIngressLease,saved?:OriginalRecording,settings=false){
   return db.runTransaction(async tx=>{
     const record=(await tx.get(lease.ref)).data() as RecordingSubmission|undefined;
     if(record?.state!=='PROCESSING'||record.owner!==lease.owner||record.sourceHash!==lease.sourceHash)return null;
     const original=record.original??saved;
     if(!original||original.sha256!==record.sourceHash)throw new HttpsError('data-loss','Missing retained recording.');
-    const held={state:'PENDING_VERSION' as const,status:'UNSUPPORTED_BUILD',owner:null,leaseUntil:null,original,
-      message:"Your recording is saved. This game version isn't supported yet."};
+    const held={state:'PENDING_VERSION' as const,status:settings?'UNSUPPORTED_GAME_SETTINGS':'UNSUPPORTED_BUILD',owner:null,leaseUntil:null,original,
+      message:settings?"Recording saved. Unsupported game settings. The Emperor can confirm the result.":"Your recording is saved. This game version isn't supported yet."};
     tx.update(lease.ref,held);
-    holdEvidence(tx,db,record,original);
+    holdEvidence(tx,db,record,original,held.status);
     return receipt(lease.ref.id,{...record,...held},record.actor);
   });
 }

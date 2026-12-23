@@ -1,3 +1,4 @@
+import {cardEligibility} from './gameConditions.js';
 import {EXPERIENCE_VERSION,type GameStatistics,type PlayerMeasurement} from './statisticsExperience.js';
 import {EVENT_SHOWCASE_CATALOGUE,EVENT_SHOWCASE_METRICS,type MetricRule,type ShowcaseTier,type ShowcaseCategory,type ShowcaseEmblem} from './eventRoundoffCatalogue.js';
 export * from './eventRoundoffCatalogue.js';
@@ -13,8 +14,6 @@ export interface ShowcaseMatch {
   matchId:string;eventId?:string|null;format?:string|null;status:string;scoringAct?:string|null;
   /** Producer-owned manifest of accepted Games, including series Games. Never inferred from uploads. */
   acceptedGameIds?:string[];
-  /** Pinned from approved Game configuration; unknown cannot qualify static age thresholds. */
-  standardStart?:boolean;
   /** Pinned before warm-up play. This recognition never changes main-event bounty points. */
   emperorPlayerIdAtApproval?:string|null;
   participants:Array<{playerId:string;team?:number|null}>;
@@ -81,6 +80,7 @@ function selectShowcase(input:EventShowcaseInput,battle=false,pendingBattleSourc
     const m=matchMap.get(g.matchId);
     return !!m&&manifestValid(m)&&m.acceptedGameIds!.includes(g.gameId)&&(battle?g.eventId===(m.eventId??null):g.eventId===input.eventId)&&basicGame(g,illustrative,battle&&pendingBattleSource)&&(!m.format||m.format===g.format)&&input.games.filter(q=>key(q)===key(g)).length===1&&input.games.filter(q=>q.sourceHash===g.sourceHash&&key(q)!==key(g)).length===0&&g.players.length===m.participants.length&&new Set(g.players.map(p=>p.playerId)).size===g.players.length&&g.players.every(p=>m.participants.some(q=>q.playerId===p.playerId&&(q.team??null)===p.team));
   }).sort((a,b)=>key(a).localeCompare(key(b)));
+  const decision=(g:GameStatistics,id:string)=>illustrative?'COUNTS':cardEligibility(id,g).status;
   const gameMap=new Map(games.map(g=>[key(g),g]));
   const playerIds=[...new Set(eventMatches.flatMap(m=>m.participants.map(p=>p.playerId)))].sort();
   const countsForVictory=(m:ShowcaseMatch,id:string)=>m.scoringAct!=='WARMUP'||m.countedWarmupPlayerIds==null||m.countedWarmupPlayerIds.includes(id);
@@ -102,11 +102,11 @@ function selectShowcase(input:EventShowcaseInput,battle=false,pendingBattleSourc
       const all=games.filter(g=>g.players.some(p=>p.playerId===id));
       const applicable=all.filter(g=>{
         const p=g.players.find(p=>p.playerId===id)!;
-        return (!rule.teamOnly||allied(g,p))&&(!rule.age||matchMap.get(g.matchId)?.standardStart===true)&&(!rule.checkpoint||g.durationMs>=rule.checkpoint);
+        return (!rule.teamOnly||allied(g,p))&&decision(g,rule.id)!=='SWITCHED_OFF'&&(!rule.checkpoint||g.durationMs>=rule.checkpoint);
       });
       if(!applicable.length||(['SUM','APM','GOLD','RESPONSES'].includes(rule.aggregation)&&!complete(id)))continue;
       const samples=applicable.map(g=>({g,p:g.players.find(p=>p.playerId===id)!}));
-      const valid=samples.filter(({g,p})=>measured(p,rule.id,illustrative)&&(!rule.age||(p.values[rule.id]!>0&&p.values[rule.id]!<=g.durationMs))&&(rule.id!=='goldControl'||p.values[rule.id]!<=100));
+      const valid=samples.filter(({g,p})=>decision(g,rule.id)==='COUNTS'&&measured(p,rule.id,illustrative)&&(!rule.age||(p.values[rule.id]!>0&&p.values[rule.id]!<=g.durationMs))&&(rule.id!=='goldControl'||p.values[rule.id]!<=100));
       if(!valid.length||(rule.aggregation!=='BEST'&&valid.length!==samples.length)||new Set(valid.map(({p})=>p.models[rule.id])).size!==1)continue;
       let value:number,peak=0,used=valid;
       if(rule.aggregation==='SUM')value=valid.reduce((n,{p})=>n+p.values[rule.id]!,0);
@@ -143,10 +143,10 @@ function selectShowcase(input:EventShowcaseInput,battle=false,pendingBattleSourc
   for(const g of (battle?[]:games))for(const p of g.players)for(const rule of EVENT_SHOWCASE_METRICS){
     // Unverified tribute requests cannot re-enter as league/Season/PB history.
     if(rule.showcasePolicy==='SOURCE_BLOCKED')continue;
-    if(!measured(p,rule.id,illustrative)||p.values[rule.id]===0||(rule.teamOnly&&!allied(g,p))||(rule.age&&(matchMap.get(g.matchId)?.standardStart!==true||p.values[rule.id]!>g.durationMs))||(rule.checkpoint&&g.durationMs<rule.checkpoint))continue;
+    if(decision(g,rule.id)!=='COUNTS'||!measured(p,rule.id,illustrative)||p.values[rule.id]===0||(rule.teamOnly&&!allied(g,p))||(rule.age&&p.values[rule.id]!>g.durationMs)||(rule.checkpoint&&g.durationMs<rule.checkpoint))continue;
     for(const scope of ['league-record','season-record','personal-best'] as const){
       if(scope==='league-record'&&!g.affectsLifetime||scope==='season-record'&&!g.affectsSeason)continue;
-      const previous=history.filter(h=>h.contextKey===g.contextKey&&(scope!=='league-record'||h.affectsLifetime)&&(scope!=='season-record'||h.affectsSeason&&!!g.seasonId&&h.seasonId===g.seasonId)).flatMap(h=>h.players.filter(q=>(scope!=='personal-best'||q.playerId===p.playerId)&&measured(q,rule.id,illustrative)&&q.values[rule.id]!>0&&q.models[rule.id]===p.models[rule.id]&&(!rule.teamOnly||allied(h,q))&&(!rule.checkpoint||h.durationMs>=rule.checkpoint)&&(!rule.age||q.values[rule.id]!<=h.durationMs)).map(q=>({h,q})));
+      const previous=history.filter(h=>decision(h,rule.id)==='COUNTS'&&h.contextKey===g.contextKey&&(scope!=='league-record'||h.affectsLifetime)&&(scope!=='season-record'||h.affectsSeason&&!!g.seasonId&&h.seasonId===g.seasonId)).flatMap(h=>h.players.filter(q=>(scope!=='personal-best'||q.playerId===p.playerId)&&measured(q,rule.id,illustrative)&&q.values[rule.id]!>0&&q.models[rule.id]===p.models[rule.id]&&(!rule.teamOnly||allied(h,q))&&(!rule.checkpoint||h.durationMs>=rule.checkpoint)&&(!rule.age||q.values[rule.id]!<=h.durationMs)).map(q=>({h,q})));
       if(!previous.length||scope==='personal-best'&&new Set(previous.map(({h})=>key(h))).size<3)continue;
       const old=(rule.lower?Math.min:Math.max)(...previous.map(({q})=>q.values[rule.id]!)),value=p.values[rule.id]!;
       const improvement=rule.lower?(old-value)/old:(value-old)/old;

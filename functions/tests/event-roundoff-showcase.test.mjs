@@ -1,3 +1,4 @@
+import {standard as played} from './support/game-conditions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {selectEventShowcase,EVENT_SHOWCASE_CATALOGUE,EVENT_SHOWCASE_METRICS} from '../lib/engines/eventRoundoffShowcase.js';
@@ -6,9 +7,9 @@ import {EXPERIENCE_VERSION} from '../lib/engines/statisticsExperience.js';
 function fixture(performances=true){
   let serial=0;
   const participants=Array.from({length:8},(_,i)=>({playerId:`p${i}`,team:i<4?1:2}));
-  const main={matchId:'M1',eventId:'E1',format:'FOUR_V_FOUR',status:'COMPLETED',scoringAct:'MAIN',acceptedGameIds:['G1'],standardStart:true,participants,result:{revision:2,winningPlayerIds:['p0','p1','p2','p3']}};
-  const warmups=Array.from({length:4},(_,i)=>({matchId:`W${i}`,eventId:'E1',format:'ONE_V_ONE',status:'COMPLETED',scoringAct:'WARMUP',acceptedGameIds:['G1'],standardStart:true,participants:participants.slice(i*2,i*2+2).map((p,j)=>({...p,team:j+1})),result:{revision:1,winningPlayerIds:[`p${i*2}`]}}));
-  const game=m=>({version:EXPERIENCE_VERSION,matchId:m.matchId,gameId:'G1',seasonId:'S1',eventId:'E1',format:m.format,contextKey:`${m.format} standard`,orderAtMs:Date.parse(m.scoringAct==='MAIN'?'2026-10-24':'2026-10-17'),revision:3,sourceHash:(++serial).toString(16).padStart(64,'0'),eligible:true,exclusionReason:null,affectsSeason:true,affectsLifetime:true,durationMs:m.scoringAct==='MAIN'?3600000:1200000,evidenceTruncated:false,players:m.participants.map(p=>({...p,values:Object.fromEntries([...EVENT_SHOWCASE_METRICS.map(r=>r.id),'greatBattles'].map(id=>[id,['castle','imperial'].includes(id)?null:id==='goldControl'?(m.scoringAct==='MAIN'?10:50):0])),models:Object.fromEntries([...EVENT_SHOWCASE_METRICS.map(r=>r.id),'greatBattles'].map(id=>[id,'QUALIFIED_TEST_V1'])),responseTimes:[]}))});
+  const main={matchId:'M1',eventId:'E1',format:'FOUR_V_FOUR',status:'COMPLETED',scoringAct:'MAIN',acceptedGameIds:['G1'],participants,result:{revision:2,winningPlayerIds:['p0','p1','p2','p3']}};
+  const warmups=Array.from({length:4},(_,i)=>({matchId:`W${i}`,eventId:'E1',format:'ONE_V_ONE',status:'COMPLETED',scoringAct:'WARMUP',acceptedGameIds:['G1'],participants:participants.slice(i*2,i*2+2).map((p,j)=>({...p,team:j+1})),result:{revision:1,winningPlayerIds:[`p${i*2}`]}}));
+  const game=m=>({gameConditions:played(m.participants.length),version:EXPERIENCE_VERSION,matchId:m.matchId,gameId:'G1',seasonId:'S1',eventId:'E1',format:m.format,contextKey:`${m.format} standard`,orderAtMs:Date.parse(m.scoringAct==='MAIN'?'2026-10-24':'2026-10-17'),revision:3,sourceHash:(++serial).toString(16).padStart(64,'0'),eligible:true,exclusionReason:null,affectsSeason:true,affectsLifetime:true,durationMs:m.scoringAct==='MAIN'?3600000:1200000,evidenceTruncated:false,players:m.participants.map(p=>({...p,values:Object.fromEntries([...EVENT_SHOWCASE_METRICS.map(r=>r.id),'greatBattles'].map(id=>[id,['castle','imperial'].includes(id)?null:id==='goldControl'?(m.scoringAct==='MAIN'?10:50):0])),models:Object.fromEntries([...EVENT_SHOWCASE_METRICS.map(r=>r.id),'greatBattles'].map(id=>[id,'QUALIFIED_TEST_V1'])),responseTimes:[]}))});
   const input={eventId:'E1',matches:[main,...warmups],games:[main,...warmups].map(game)};
   if(performances){
     set(input,'M1','p1','raidsOut',22);set(input,'W0','p1','raidsOut',13);
@@ -124,8 +125,16 @@ test('team-only measures ignore inapplicable duels without inventing allied supp
 test('best timings/checkpoints consider warm-ups and require qualified start and observed coverage',()=>{
   const input=fixture(false);set(input,'W0','p0','castle',780000);set(input,'M1','p0','castle',900000);
   assert.match(find(input,'castle').value,/13:00/);assert.equal(find(input,'castle').sources[0].matchId,'W0');
-  input.matches.forEach(m=>m.standardStart=undefined);assert.equal(find(input,'castle'),undefined);
-  set(input,'W0','p0','army20',8000);input.games.find(g=>g.matchId==='W0').durationMs=1199999;assert.equal(find(input,'army20'),undefined);
+  input.games.find(g=>g.matchId==='W0').gameConditions.startingAge.value=1;
+  assert.equal(find(input,'castle').sources[0].matchId,'M1');
+  input.games.forEach(g=>g.gameConditions.startingAge.value=1);assert.equal(find(input,'castle'),undefined);
+  const warm=input.games.find(g=>g.matchId==='W0');
+  set(input,'W0','p0','army20',8000);
+  assert.equal(find(input,'army20'),undefined);
+  warm.gameConditions.startingAge.value=0;
+  assert.equal(find(input,'army20').sources[0].matchId,'W0');
+  warm.durationMs=1199999;
+  assert.equal(find(input,'army20'),undefined);
 });
 test('Great Battle tiers count episodes across Event Games without producing a Notable zero',()=>{
   const input=fixture(false);set(input,'M1','p0','greatBattles',1);assert.equal(find(input,'greatBattles').rank,24);
@@ -297,4 +306,27 @@ test('unverified tribute request does not reappear as a historical record or per
  for(let k=1;k<4;k++)input.publishedHistory.push({...previous,matchId:'HISTORY'+k,
   sourceHash:(100+k).toString(16).padStart(64,'0'),orderAtMs:previous.orderAtMs-k*86400000});
  assert.equal(find(input,'personal-best'),undefined);
+});
+
+test('official Emperor and unbeaten wins need no recording',()=>{
+  const {eventId,matches:[main,warmup]}=fixture(false);
+  warmup.emperorPlayerIdAtApproval='p1';
+  const cards=selectEventShowcase({eventId,matches:[warmup,main],games:[]});
+  assert.deepEqual(cards.map(c=>[c.catalogueId,c.playerIds]),[
+    ['emperor:SPECIAL',['p0']],['unbeaten:EXCEPTIONAL',['p0']],
+  ]);
+});
+
+test('a switched-off Game contributes neither a zero nor a blocker to the Event',()=>{
+  const input=fixture(false);
+  set(input,'M1','p0','farmsPlaced',100);
+  set(input,'W0','p0','farmsPlaced',null);
+  const warm=input.games.find(g=>g.matchId==='W0');
+  warm.gameConditions.population.value=250;
+  assert.equal(find(input,'farmsPlaced').sources.length,1);
+  delete warm.gameConditions;
+  assert.equal(find(input,'farmsPlaced'),undefined);
+  input.matches.find(m=>m.matchId==='W0').emperorPlayerIdAtApproval='p1';
+  for(const g of input.games)g.gameConditions={...played(g.players.length),customScenario:{value:true,source:'controlled'}};
+  assert.deepEqual(selectEventShowcase(input).map(c=>c.catalogueId),['emperor:SPECIAL','unbeaten:EXCEPTIONAL']);
 });

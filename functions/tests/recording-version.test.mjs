@@ -35,13 +35,13 @@ test('native worker accepts only the version signal, and rejects unrelated respo
  }
 });
 
-for(const mode of ['version','native','corrupt','outage','sync'])test('recording receipt '+mode,async t=>{
+for(const mode of ['version','native','settings','corrupt','outage','sync'])test('recording receipt '+mode,async t=>{
  const records=memoryFirestore([
   ['players/p',{role:'PLAYER',membershipStatus:'ACTIVE'}],['authLinks/p',{playerId:'p'}],
   ['matches/m',{status:'ACTIVE',participants:[{playerId:'p'}]}],
   ['matches/m/games/g',{status:'READY',players:[{playerId:'p'}]}]
  ]);
- if(mode==='native'){
+ if(mode==='native'||mode==='settings'){
    records.set('matches/m',{...records.get('matches/m'),recordingPolicy:'NATIVE_PLAYER_UPLOAD',
      warmupChallenge:{mode:'SPECIAL'},playOpensAt:Timestamp.fromMillis(1),playClosesAt:Timestamp.fromMillis(2)});
    records.set('matches/m/games/g',{status:'READY',players:[{playerId:'p'},{playerId:'q'}]});
@@ -54,30 +54,31 @@ for(const mode of ['version','native','corrupt','outage','sync'])test('recording
  t.mock.method(getStorage(),'bucket',()=>({file:path=>({
    save:async b=>objects.set(path,b),getMetadata:async()=>[{generation:'123'}],download:async()=>[objects.get(path)]
  })}));
- const worker=t.mock.method(globalThis,'fetch',async()=>Response.json({code:mode==='corrupt'?'CORRUPT':code},
+ const worker=t.mock.method(globalThis,'fetch',async()=>Response.json({code:mode==='corrupt'?'CORRUPT':mode==='settings'?'UNSUPPORTED_GAME_SETTINGS':code},
    {status:mode==='outage'?503:422}));
- const submit=()=>uploadReplay.run({auth,data:{...data,deferProcessing:mode!=='sync'}});
+ const submitted=mode==='settings'?original:bytes;
+ const submit=()=>uploadReplay.run({auth,data:{...data,replayBase64:submitted.toString('base64'),deferProcessing:mode!=='sync'}});
  const receipt=await submit();
  const ref=db.doc('matches/m/games/g/recordingIngress/'+receipt.uploadId);
  if(mode==='outage')for(let i=0;i<2;i++)await assert.rejects(processReceivedRecording(ref));
  await processReceivedRecording(ref);
- const held=['native','version','sync'].includes(mode);
+ const held=['native','settings','version','sync'].includes(mode);
  const status=await getRecordingUpload.run({auth,data:{matchId:'m'}});
  assert.equal(status.state,held?'PENDING_VERSION':'FAILED');
  if(held){
-   assert.equal(status.status,'UNSUPPORTED_BUILD');
+   assert.equal(status.status,mode==='settings'?'UNSUPPORTED_GAME_SETTINGS':'UNSUPPORTED_BUILD');
    assert.equal(status.availability,'PENDING');
-   assert.deepEqual(await resolveRecordingResult('m','g'),{state:'UNSUPPORTED_BUILD',availability:'PENDING'});
+   assert.deepEqual(await resolveRecordingResult('m','g'),{state:mode==='settings'?'UNSUPPORTED_GAME_SETTINGS':'UNSUPPORTED_BUILD',availability:'PENDING'});
  }
  assert.equal(status.canCancel,false);
  const record=records.get(ref.path);
- assert.deepEqual(objects.get(record.original.path),bytes);
+ assert.deepEqual(objects.get(record.original.path),submitted);
  assert.equal(record.original.sha256,record.sourceHash);
  assert.equal(records.get('matches/m/games/g').activeReplayStatisticsId,undefined);
  await processReceivedRecording(ref);
  if(held)assert.equal((await submit()).uploadId,receipt.uploadId);
  assert.equal(worker.mock.callCount(),mode==='outage'?3:1);
- if(mode==='native'){
+ if(mode==='native'||mode==='settings'){
    const original=await currentSpecialReviewOriginal(db.collection('matches').doc('m'),'g',records.get('matches/m'),records.get('matches/m/games/g'));
    assert.deepEqual(original.original,record.original);
    assert.equal(original.uploadId,receipt.uploadId);

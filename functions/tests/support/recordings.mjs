@@ -55,7 +55,7 @@ export function currentGame(index){
     assert.equal(townbell,true);
     assert.equal(meta.game_build,188329);
     assert.equal(meta.save_version,68.9);
-    assert.equal(meta.players.length,index===1?6:2);
+    assert.equal(meta.players.length,index===1?6:index===16?4:2);
     assert.equal(meta.players.filter(p=>p.winner).length,meta.players.length/2);
   }
   return {bytes,meta,townbell,name:String(index)};
