@@ -1,4 +1,4 @@
-"""Release boundary checks, independent from the offline regression harness."""
+"""Release boundary checks against current and synthetic inputs."""
 import ast
 import base64
 import io
@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from helpers.recordings import fixtures as private_fixtures
+from helpers.recordings import lowelo
 import canonical_stream
 from canonical_io import strict_decoder
 from upload_worker import Handler
@@ -32,20 +32,28 @@ class ReleaseTests(unittest.TestCase):
                 for name in imports:
                     self.assertNotIn(name.split(".")[0], names, path.name)
 
-    def test_same_save_different_build_and_older_save_held_on_both_routes(self):
-        for fixture in ("aof-test-game-1", "townbell-ffa-save68"):
-            source = private_fixtures() / (fixture + ".aoe2record")
-            original = source.read_bytes()
+    def test_unsupported_build_and_save_held_on_both_routes(self):
+        source = lowelo() / "1v1_arena_elo900.aoe2record"
+        original = source.read_bytes()
+        length, = struct.unpack_from("<I", original)
+        header = zlib.decompress(original[8:length], -15)
+        self.assertEqual(struct.unpack_from("<f", header, 8), (-1.0,))
+        self.assertEqual(struct.unpack_from("<I", header, 16), (188329,))
+        for offset, value in ((16, 188330), (12, 69 * 65536)):
+            mutated = bytearray(header)
+            struct.pack_into("<I", mutated, offset, value)
+            packed = zlib.compress(mutated, wbits=-15)
+            sample = struct.pack("<I", len(packed) + 8) + original[4:8] + packed + original[length:]
             for route in ("/process", "/process-native-v1"):
-                with self.subTest(fixture=fixture, route=route):
-                    self.assertEqual(self.request(route, original),
+                with self.subTest(offset=offset, route=route):
+                    self.assertEqual(self.request(route, sample),
                                      [(422, {"code": "UNSUPPORTED_RECORDING_VERSION"})])
-                    self.assertEqual(self.request(route, original[:16])[0][0], 400)
-            self.assertEqual(source.read_bytes(), original)
+                    self.assertEqual(self.request(route, sample[:16])[0][0], 400)
+        self.assertEqual(source.read_bytes(), original)
 
     def test_unrecognized_edition_requires_intact_version_fields_and_body(self):
         # Synthetic version-boundary tests only. Never feed these to qualification.
-        data = (private_fixtures() / "aof-test-game-1.aoe2record").read_bytes()
+        data = (lowelo() / "1v1_arena_elo900.aoe2record").read_bytes()
         length, = struct.unpack_from("<I", data)
         header = zlib.decompress(data[8:length], -15)
 

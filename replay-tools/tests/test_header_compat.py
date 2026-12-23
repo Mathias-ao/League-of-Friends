@@ -1,44 +1,44 @@
 """Real-format header regressions; no diplomacy-effect or game-outcome claims."""
 import hashlib
 import io
+import json
 from pathlib import Path
 import struct
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import fixtures as private_fixtures
+from helpers.recordings import lowelo, recordings_root, PINS
 from mgz.fast import header as upstream
 from canonical_io import semantic_diff
 from header_compat import parse, parse_scenario_68_9, SectionReader
 from parse_replay import json_safe, extract_players, build_settings
 
-FIXTURES = private_fixtures()
-NEW_HASH = 'ab947d934bbd4fa4e2531f4f8a5014f9b923038a34aa7332d7260eb78fb3fab5'
-
 
 class HeaderCompatibilityTests(unittest.TestCase):
     def new_fixture(self):
-        path = FIXTURES / 'FFA_diplo.aoe2record'
+        path = recordings_root() / PINS["FFA"][0]
         if not path.is_file():
             self.fail('New owner-supplied FFA fixture not present')
-        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), NEW_HASH)
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), PINS["FFA"][1])
         return path
 
     def test_68_9_custom_scenario_players_settings_and_body_boundary(self):
         with self.new_fixture().open('rb') as stream:
             header = parse(stream)
-            self.assertEqual(stream.tell(), 1723389)
+            self.assertEqual(stream.tell(), 1732168)
         players = extract_players(header, [])
         self.assertEqual(header['save_version'], 68.9)
-        self.assertEqual(header['de']['build'], 185872)
-        self.assertEqual([p['name'] for p in players],
-                         ['TURK', 'Mihai', 'Wololo', 'Jeffrey', 'CBRO',
-                          'Yeung Chow Fried Rice', 'Bot(Halvar)', 'Zortopos'])
+        self.assertEqual(header['de']['build'], 188329)
+        self.assertEqual(len(players), 8)
+        roster = json.dumps([p["name"] for p in players]).encode()
+        self.assertEqual(hashlib.sha256(roster).hexdigest(),
+                         "b63d2910edd8a630c17de5e687e2f6f6423ffe975b369223f9b6a491a459b91f")
         self.assertEqual(header['map']['dimension'], 240)
-        self.assertEqual(header['scenario']['map_id'], 67)
-        self.assertEqual(header['scenario']['trigger_names'],
-                         [b'Torch --> Fish\x00', b'Better Fish\x00', b'Trade Fix\x00'])
+        self.assertEqual(header['scenario']['map_id'], 13)
+        triggers = repr(header["scenario"]["trigger_names"]).encode()
+        self.assertEqual(hashlib.sha256(triggers).hexdigest(),
+                         "cc2f7733d5796c709770b93a4e52ed573129b7126b720a851904ce58164b7946")
         settings = build_settings(header, players)
         self.assertIs(settings['lockTeams'], False)
         self.assertIsNone(settings['seed'])
@@ -46,9 +46,8 @@ class HeaderCompatibilityTests(unittest.TestCase):
         self.assertEqual(header['lobby'], {})
 
     def test_existing_headers_and_body_offsets_are_identical(self):
-        paths = sorted(p for p in FIXTURES.glob('*.aoe2record') if p.name != 'FFA_diplo.aoe2record')
-        if not paths:
-            self.fail('Existing real replay corpus not present')
+        paths = sorted(lowelo().glob("[1234]v*.aoe2record"))
+        self.assertEqual(len(paths), 9)
         for path in paths:
             with self.subTest(recording=path.name):
                 with path.open('rb') as stream:
@@ -56,7 +55,7 @@ class HeaderCompatibilityTests(unittest.TestCase):
                 with path.open('rb') as stream:
                     original, original_offset = upstream.parse(stream), stream.tell()
                 self.assertEqual(repaired_offset, original_offset)
-                self.assertEqual(semantic_diff(json_safe(original), json_safe(repaired)), [])
+                self.assertEqual(len(semantic_diff(json_safe(original), json_safe(repaired))), 0)
 
     def test_missing_trigger_anchor_fails_instead_of_guessing(self):
         with self.new_fixture().open('rb') as stream:

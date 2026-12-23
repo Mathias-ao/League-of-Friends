@@ -15,7 +15,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import fixtures as private_fixtures
+from helpers.recordings import PINS as GAMES, recordings_root
 from social_v1_source_measurements import project_social_source_measurements as project
 from test_social_v1_inference import case, decisions, config, snapshot
 from social_v1_inference import qualify_social_v1
@@ -24,12 +24,9 @@ from social_v1_contract import validate_record
 ROOT = Path(__file__).resolve().parents[2]
 # Genuine repository recordings; original hashes verified independently.
 PINS = {
-    "duel": ("1v1_1.aoe2record",
-             "f00fdda9c14584c3b7f132fe48bf0543d2a0aa7108d9c781e4e4cf72ad70d181", 2),
-    "team": ("4v4.aoe2record",
-             "e415855f5223562820f5a34daf1298455ba5cbd940a4b502f03d2d8a2436a123", 8),
-    "ffa": ("FFA_diplo.aoe2record",
-            "ab947d934bbd4fa4e2531f4f8a5014f9b923038a34aa7332d7260eb78fb3fab5", 8),
+    "duel": (*GAMES["1v1"], 2),
+    "team": (*GAMES["4v4"], 8),
+    "ffa": (*GAMES["FFA"], 8),
 }
 
 
@@ -243,7 +240,7 @@ class AuthenticCorpusMeasurements(unittest.TestCase):
         from social_v1_context import project_social_v1_context
         for name, (filename, expected, players) in PINS.items():
             with self.subTest(recording=name):
-                original = private_fixtures() / filename
+                original = recordings_root() / filename
                 self.assertTrue(original.is_file(), "Original fixture missing: " + filename)
                 actual = sha256(original.read_bytes()).hexdigest()
                 if expected is None:

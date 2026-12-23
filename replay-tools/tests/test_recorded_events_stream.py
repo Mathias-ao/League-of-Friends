@@ -12,7 +12,7 @@ from unittest.mock import patch
 from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import fixtures as private_fixtures
+from helpers.recordings import lowelo
 import parse_replay
 from analysis_dataset import build_analysis_dataset
 from canonical_io import json_bytes, semantic_diff
@@ -98,12 +98,13 @@ class EventStreamTests(unittest.TestCase):
         self.assertNotIn(b"advanced to the", gzip.decompress(self.path.read_bytes()))
 
     def test_original_queue_and_research_frames(self):
-        fixtures = private_fixtures()
+        fixtures = lowelo()
+        duel = "1v1_arabia_elo900.aoe2record"
         witnesses = (
-            ("4v4.aoe2record", 2969546, "DE_QUEUE", 4, [37875], 83, 1),
-            ("4v4.aoe2record", 3281981, "RESEARCH", 4, [37875], 213, None),
-            ("aof-test-game-2.aoe2record", 3921472, "DE_QUEUE", 2, [11302, 2164, 11066], 83, 5),
-            ("1v1.aoe2record", 1732245, "DE_QUEUE", 2, [4652], 93, 1),
+            (duel, 678768, "DE_QUEUE", 2, [3928], 83, 1),
+            (duel, 1217727, "RESEARCH", 1, [3921], 22, None),
+            ("4v4_arabia_elo600-700.aoe2record", 4397606, "DE_QUEUE", 8, [18037, 22703, 22706], 2703, 5),
+            (duel, 2714416, "DE_QUEUE", 1, [5199, 5243], 1658, 1),
         )
         for filename, offset, name, actor, instances, entity, amount in witnesses:
             with self.subTest(filename=filename, offset=offset):

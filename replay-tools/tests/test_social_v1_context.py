@@ -1,13 +1,12 @@
 """Worker #124 context conformance: synthetic adversarial and private real corpus."""
 from copy import deepcopy
 from pathlib import Path
-import os
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import recordings_root
+from helpers.recordings import PINS, recordings_root
 from social_v1_context import project_social_v1_context, VERSION
 
 SOURCE = {"replaySha256": "a" * 64, "canonicalManifestSha256": "b" * 64,
@@ -304,17 +303,14 @@ class OptionalRealReplayRegression(unittest.TestCase):
 
     def test_original_real_duel_context(self):
         root = recordings_root()
-        from canonical_io import read_json, sha256
+        from canonical_io import sha256
         from parse_replay import build_payload
         from statistics_projector import project_statistics
-        fixture = read_json(Path(__file__).with_name("fixtures.json"))["socialContextDuel"]
-        originals = [root / row["path"] for row in read_json(root / "MANIFEST.json")["files"]
-                     if row["sha256"] == fixture["sha256"]]
-        self.assertEqual(len(originals), 1, "Expected one pinned social-context recording")
-        original = originals[0]
+        path, digest = PINS["1v1"]
+        original = root / path
         if not original.is_file():
             self.fail("Hash-pinned original replay absent")
-        self.assertEqual(sha256(original), fixture["sha256"])
+        self.assertEqual(sha256(original), digest)
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "canonical"
             build_payload(original, output)
@@ -322,7 +318,7 @@ class OptionalRealReplayRegression(unittest.TestCase):
             before = deepcopy(actual)
             context = project_social_v1_context(statistics=actual)
             self.assertEqual(actual, before)
-            self.assertEqual(context["sourceRevision"]["replaySha256"], fixture["sha256"])
+            self.assertEqual(context["sourceRevision"]["replaySha256"], digest)
             self.assertFalse(context["trust"]["socialClaimsQualified"])
             self.assertTrue(all(x["specialForwardCastle"]["status"] == "PENDING"
                                 for x in context["placementContexts"] if x["specialForwardCastle"]))

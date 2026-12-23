@@ -10,14 +10,14 @@ import unittest
 from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import fixtures as private_fixtures
+from helpers.recordings import PINS, recordings_root
 from social_v1_source_grades import (
     _substantive,
     admit_contextual_source_grades, pilot_policy, METHODS, VERSION,
 )
 from social_v1_metric_grade_candidates import prepare_social_metric_grade_candidates
 from social_v1_source_measurements import project_social_source_measurements
-from test_social_v1_metric_grade_candidates import bundle as fixture_bundle, PINS
+from test_social_v1_metric_grade_candidates import bundle as fixture_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 METHOD_SCHEMA = json.loads((ROOT / "contracts/social-v1/source-grade-methods-v1.schema.json").read_text())
@@ -529,9 +529,11 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
         from social_v1_context import project_social_v1_context
         verified=[]
         counts={}
-        for fmt,(name,pinned) in PINS.items():
+        near = ("current-188329-lowelo/1v1_arabiandesert_elo900.aoe2record",
+                "9661c199d80374c6cb97fe890d80ea44c9abc2cdd389ea2c6b9349784fa30a0c")
+        for fmt,(name,pinned) in {**PINS,"near":near}.items():
             with self.subTest(fmt=fmt):
-                recording=private_fixtures()/name
+                recording=recordings_root()/name
                 self.assertTrue(recording.is_file())
                 self.assertEqual(sha256(recording.read_bytes()).hexdigest(),pinned)
                 with tempfile.TemporaryDirectory(prefix="aof-v1e-"+fmt) as temp:
@@ -657,7 +659,7 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         self.assertIn("INDEPENDENT_PREENTRY_THIRD_PARTY_RECIPIENT_THREAT_MISSING",
                                       lane_["missingEvidence"])
                         self.assertNotEqual(group["actorReplayPlayerId"],beneficiary)
-                    if fmt in ("1v1","FFA"):
+                    if fmt in ("1v1","near","FFA"):
                         # No third party exists in 1v1, and FFA diplomacy is dynamic:
                         # neither may become directed protection.
                         self.assertEqual(len(protective),0)
@@ -716,6 +718,12 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                     hostility=[(grp,g) for grp,g in positives if g["track"]=="HOSTILITY"]
                     h1_pairs=[(g["actorReplayPlayerId"],g["counterpartReplayPlayerId"]) for _,g in hostility]
                     self.assertEqual(len(h1_pairs),len(set(h1_pairs)),"one H1 per Game and directed pair")
+                    # Arabian Desert has genuine C1 pressure without a qualifying renewal.
+                    if fmt == "near":
+                        self.assertEqual(pairs, {(1, 2)})
+                        self.assertEqual(h1_pairs, [])
+                    if fmt == "1v1":
+                        self.assertCountEqual(h1_pairs, [(1, 2), (2, 1)])
                     for _,g in hostility:
                         pair=(g["actorReplayPlayerId"],g["counterpartReplayPlayerId"])
                         self.assertIn(pair,pairs,"H1 needs the same pair's admitted C1 deed")
@@ -730,6 +738,24 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
                         self.assertEqual((renewal["victimPlayerId"],prior["victimPlayerId"]),(pair[1],pair[1]))
                         self.assertGreaterEqual(renewal["strongFirstAtMs"],grades_module.H1_OPENING_GUARD_MS)
                         self.assertGreaterEqual(renewal["strongFirstAtMs"]-prior["strongLastAtMs"],grades_module.H1_MIN_QUIET_MS)
+                        if fmt == "1v1":
+                            # Withhold earlier pressure for this direction only.
+                            degraded = deepcopy(stats)
+                            for actor, raid in initiated(degraded):
+                                if ((actor, raid["victimPlayerId"]) == pair
+                                        and raid["strongFirstAtMs"] < renewal["strongFirstAtMs"]):
+                                    raid.update(strongCommandCount=1, strongLastAtMs=raid["strongFirstAtMs"])
+                            context = project_social_v1_context(statistics=degraded)
+                            measured = project_social_source_measurements(statistics=degraded, context=context,
+                                action_events=original, lookback_ms=120000)
+                            control = admit_contextual_source_grades(statistics=degraded, context=context,
+                                source_measurements=measured, action_events=original, game_scope=scope)
+                            SCHEMA_VALIDATOR.validate(control)
+                            tracks = {x["track"] for e in control["episodes"] for x in e["perTrackGrades"]
+                                      if x["decision"] == "SOURCE_ADMITTED" and
+                                      (x["actorReplayPlayerId"], x["counterpartReplayPlayerId"]) == pair}
+                            self.assertIn("CRUELTY", tracks)
+                            self.assertNotIn("HOSTILITY", tracks)
                     self.assertFalse(any(x["decision"]=="SOURCE_ADMITTED" and x["track"]=="HOSTILITY"
                         for g in no_raid["episodes"] for x in g["perTrackGrades"]))
                     print("AUTHENTIC_SOC_V1E_H1 "+json.dumps({"recording":fmt,"c1Pairs":len(pairs),
@@ -750,65 +776,6 @@ class AuthenticSourceAdmissionTests(unittest.TestCase):
         print("AUTHENTIC_SOC_V1E_COUNTS "+json.dumps(counts,sort_keys=True),flush=True)
         self.assertTrue(any(g["track"]=="RIVALRY" for _,_,g in verified),
                         "NO_GENUINE_SOURCE_VERIFIED_PAIR_CONTEST_POSITIVE")
-
-
-class AuthenticInvasivePersistenceH1Tests(unittest.TestCase):
-    """Genuine third-party 1v1 recording (hash-pinned): one H1 positive and its nearest negative."""
-    RECORDING=("1v1.aoe2record",
-               "ffcef31b311bf3ec094b47cdef2b449294dec9c51613c53d94c23f7cd481bb8f")
-
-    @unittest.skipUnless(os.environ.get("AOF_SOC_V1E_AUTHENTIC")=="1",
-                         "opt-in, hash-pinned original recording corpus")
-    def test_genuine_renewed_invasion_is_h1_and_without_the_earlier_pressure_it_is_cruelty_only(self):
-        from parse_replay import build_payload
-        from analysis_dataset import build_analysis_dataset
-        from statistics_projector import project_statistics_from_analysis
-        from social_v1_context import project_social_v1_context
-        import social_v1_source_grades as grades_module
-        name,pinned=self.RECORDING
-        recording=private_fixtures()/name
-        self.assertEqual(sha256(recording.read_bytes()).hexdigest(),pinned)
-        with tempfile.TemporaryDirectory(prefix="aof-h1-") as temp:
-            build_payload(recording,canonical_dir=Path(temp)/"canonical",seal_mode="fast")
-            analysis=build_analysis_dataset(Path(temp)/"canonical",validate=False)
-        stats=project_statistics_from_analysis(analysis)
-        def grade(statistics):
-            ctx=project_social_v1_context(statistics=statistics)
-            metrics=project_social_source_measurements(statistics=statistics,context=ctx,
-                action_events=analysis["actionEvents"],lookback_ms=120000)
-            out=admit_contextual_source_grades(statistics=statistics,context=ctx,source_measurements=metrics,
-                action_events=analysis["actionEvents"],game_scope={**SCOPE,"gameGuid":"UNVERIFIED-1v1-h1"})
-            SCHEMA_VALIDATOR.validate(out)
-            return [g for e in out["episodes"] for g in e["perTrackGrades"] if g["decision"]=="SOURCE_ADMITTED"]
-        admitted=grade(stats)
-        h1=[g for g in admitted if g["track"]=="HOSTILITY"]
-        self.assertEqual([(g["actorReplayPlayerId"],g["counterpartReplayPlayerId"]) for g in h1],[(1,2)])
-        self.assertIn((1,2),{(g["actorReplayPlayerId"],g["counterpartReplayPlayerId"]) for g in admitted if g["track"]=="CRUELTY"})
-        cites={e["kind"]:e["sourceDetectorId"] for e in h1[0]["corroboration"]}
-        raids={r["raidId"]:r for p in stats["participants"] if p["playerId"]==1
-               for r in p["military"]["engagements"]["raidEvidence"]["initiatedEpisodes"]}
-        renewal,prior=raids[cites["RAID_V3_INVASIVE_RENEWAL"]],raids[cites["RAID_V3_PRIOR_SUBSTANTIVE_PRESSURE"]]
-        # The earlier pressure is itself a fully fenced C1 deed on a different, earlier raid.
-        anchor=raids[cites["RAID_V3_EARLIER_ADMITTED_C1"]]
-        self.assertNotEqual(anchor["raidId"],renewal["raidId"])
-        self.assertLess(anchor["strongFirstAtMs"],renewal["strongFirstAtMs"])
-        self.assertGreaterEqual(renewal["strongFirstAtMs"],grades_module.H1_OPENING_GUARD_MS)
-        self.assertGreaterEqual(renewal["strongFirstAtMs"]-prior["strongLastAtMs"],grades_module.H1_MIN_QUIET_MS)
-        # Nearest negative: the same genuine commands with every earlier substantive pressure on the
-        # victim degraded to a brief contact. The renewal stays Cruelty-worthy pressure, never Hostility.
-        degraded=deepcopy(stats)
-        for p in degraded["participants"]:
-            if p["playerId"]!=1:
-                continue
-            for r in p["military"]["engagements"]["raidEvidence"]["initiatedEpisodes"]:
-                if r["victimPlayerId"]==2 and r["strongFirstAtMs"]<renewal["strongFirstAtMs"]:
-                    r.update(strongCommandCount=1,strongLastAtMs=r["strongFirstAtMs"])
-        negative=grade(degraded)
-        self.assertFalse([g for g in negative if g["track"]=="HOSTILITY"])
-        self.assertIn((1,2),{(g["actorReplayPlayerId"],g["counterpartReplayPlayerId"]) for g in negative if g["track"]=="CRUELTY"})
-        print("AUTHENTIC_SOC_V1E_H1_POSITIVE "+json.dumps({"recording":name,"pair":[1,2],
-            "renewalAtS":renewal["strongFirstAtMs"]//1000,
-            "quietS":(renewal["strongFirstAtMs"]-prior["strongLastAtMs"])//1000},sort_keys=True),flush=True)
 
 
 if __name__=="__main__":

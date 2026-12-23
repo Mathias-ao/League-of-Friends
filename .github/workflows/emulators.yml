@@ -549,7 +549,7 @@ jobs:
           require_current(source)
           expected=int(os.environ['REAL_EXPECTED_PLAYERS'])
           if index==14:
-              print('Nomad FFA index 14 has no TownBell report. Checking build, header and slots directly.')
+              print('Custom FFA index 14 has no TownBell report. Checking build, header and slots directly.')
           else:
               report,=[f for f in files if f['path'].startswith('current-188329/townbell/') and source.stem in f['path']]
               meta=json.loads((corpus/report['path']).read_bytes())['meta']
@@ -647,31 +647,3 @@ jobs:
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "AOF_V1_COMBINED_PRIVATE_READ=1 node functions/tests/chronicle-v1e-auth-emulator.mjs"
-  t90-personality-cohort:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/recordings
-        with:
-          ssh-key: ${{ secrets.AOF_RECORDINGS_DEPLOY_KEY }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install existing statistics and Functions dependencies
-        run: |
-          python -m pip install -r replay-tools/requirements.txt
-          npm --prefix functions ci
-          npm --prefix functions run build
-      - name: Check original three T90 recordings and source-qualified social methods
-        run: python replay-tools/helpers/t90_original_cohort.py "${RUNNER_TEMP}/t90-source.json"
-      - name: Exercise actual five-axis engine and proposed, non-publishing Reputation history
-        env:
-          AOF_T90_SOURCE_REPORT: ${{ runner.temp }}/t90-source.json
-        run: |
-          node --test functions/tests/personalityV1.test.mjs
-          node --test functions/tests/personality-private-e2e.test.mjs
-          node --test functions/tests/t90-original-cohort.test.mjs

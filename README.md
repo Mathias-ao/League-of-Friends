@@ -39,15 +39,16 @@ docs/               Status, operations, history, Design Library, contracts and s
 Genuine recordings and TownBell controls live in the private [aof-recordings](https://github.com/Mathias-ao/aof-recordings) repository. From the project root, use your own read access to match the CI pin in `.github/actions/recordings/action.yml`.
 
 ```bash
-git clone git@github.com:Mathias-ao/aof-recordings.git .aof-recordings
-git -C .aof-recordings checkout --detach d7b66c4bd86c3ec36f71230e3a73685f60da6b82
+git clone --filter=blob:none --no-checkout git@github.com:Mathias-ao/aof-recordings.git .aof-recordings
+git -C .aof-recordings sparse-checkout set current-188329 current-188329-lowelo
+git -C .aof-recordings checkout --detach 34ecdbf8f4f0b8106400f2bec8809db7bfd244b4
 python -m pip install -r replay-tools/requirements.txt
 python replay-tools/tests/verify_current_recordings.py
 ```
 
 For an existing checkout elsewhere, set `AOF_RECORDINGS_DIR` to its absolute root. Missing originals fail the tests. Fork PRs cannot access the Actions deploy key, so recording-dependent checks need a trusted branch in this repository. Never add originals or keys to this repository. Older public commits retain their original contents.
 
-The primary regression runs every 188329 / 68.9 recording twice and verifies complete native packages. Older originals remain regression evidence only. They do not extend launch support.
+The primary regression runs each recording in `current-188329/` twice and verifies complete native packages. Focused checks also use standard starts in `current-188329-lowelo/`.
 
 Use Node.js 22 and Python 3.12. No production project is committed; local work uses the Emulator Suite with a `demo-` project ID.
 

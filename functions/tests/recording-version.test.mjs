@@ -1,10 +1,11 @@
-import {recordingFixture} from './support/recordings.mjs';
+import {lowElo} from './support/recordings.mjs';
 import {Timestamp} from 'firebase-admin/firestore';
 import {resolveRecordingResult} from '../lib/services/recordingResult.js';
 import {currentSpecialReviewOriginal} from '../lib/services/recordingIngress.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getStorage} from 'firebase-admin/storage';
+import {inflateRawSync,deflateRawSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {db} from '../lib/config/firebase.js';
 import {memoryFirestore} from './support/memory-firestore.mjs';
@@ -13,7 +14,16 @@ import {callNativeWorker} from '../lib/services/nativeRecordingValidation.js';
 import {UnsupportedRecordingVersion} from '../lib/services/recordingVersion.js';
 
 const code='UNSUPPORTED_RECORDING_VERSION';
-const bytes=readFileSync(recordingFixture('aof-test-game-1.aoe2record'));
+// Keep the DE save version and the complete body. Only the build is unsupported.
+const original=readFileSync(lowElo('1v1_arena_elo900.aoe2record'));
+const offset=original.readUInt32LE();
+const header=inflateRawSync(original.subarray(8,offset));
+assert.equal(header.readFloatLE(8),-1);
+assert.equal(header.readUInt32LE(16),188329);
+header.writeUInt32LE(188330,16);
+const packed=deflateRawSync(header);
+const bytes=Buffer.concat([original.subarray(0,8),packed,original.subarray(offset)]);
+bytes.writeUInt32LE(packed.length+8);
 const auth={uid:'p'},data={matchId:'m',gameId:'g',fileName:'game.aoe2record',replayBase64:bytes.toString('base64')};
 const url='http://127.0.0.1:8080';
 Object.assign(process.env,{GCLOUD_PROJECT:'demo-version',FUNCTIONS_EMULATOR:'true',REPLAY_WORKER_URL:url,REPLAY_WORKER_AUTH_TOKEN:'demo'});
