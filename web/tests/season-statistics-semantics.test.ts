@@ -1,3 +1,4 @@
+import {standard as played} from '../../functions/tests/support/game-conditions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SeasonStatisticsExperience,seasonMetric,recordStartCohort} from '../src/domain/seasonStatistics';
@@ -10,7 +11,7 @@ function game(matchId:string,gameId='G1',contextKey='standard',revision=1):GameS
     models:{unitRequests:'v1',apm:'v1',scouting:'v1',castle:'v1',greatBattles:'v1',buildOrderExecution:'v1'},
     unavailable:{},composition:null,responseTimes:[],byAge:{},details:[],
   });
-  return {version:'test',matchId,gameId,seasonId:'s1',eventId:null,format:'ONE_V_ONE',contextKey,
+  return {gameConditions:played(),version:'test',matchId,gameId,seasonId:'s1',eventId:null,format:'ONE_V_ONE',contextKey,
     orderAtMs:Number(matchId.replace(/\D/g,''))*1000||1000,revision,sourceHash:matchId+':'+gameId+':'+revision,
     eligible:true,exclusionReason:null,affectsSeason:true,affectsLifetime:true,durationMs:2400000,
     players:[player('a'),player('b')],episodes:[],evidenceTruncated:false,warnings:[]};
@@ -262,12 +263,10 @@ test('V1 all-map FC record stays separate from methods, pending outcomes and sou
   assert.ok(!castleRecords.some(record=>record.matchId==='battle21'||record.matchId==='battle22'));
 });
 
-test('source-qualified age start metadata remains descriptive for FC and corrections rebuild the one V1 record',()=>{
+test('played settings qualify Fast Castle and corrections rebuild the one V1 record',()=>{
   const a=game('record1','G1','Arabia'),b=game('record2','G1','Acropolis'),nomad=game('record3','G1','Nomad'),unknown=game('record4');
-  const verified={status:'VERIFIED_SOURCE',startMode:'STANDARD',startingAge:'DARK',startingTownCenters:1,
-    resourceMode:'STANDARD',gameSpeed:'NORMAL',environment:'LAND',patch:'P1',evidenceVersion:'record-start-V1'} as const;
-  for(const g of [a,b])Object.assign(g,{startOpportunity:{...verified}});
-  Object.assign(nomad,{startOpportunity:{...verified,startMode:'NOMAD',startingTownCenters:0}});
+  nomad.gameConditions=played(2,0);
+  delete unknown.gameConditions;
   a.players[0].civilization='Franks';b.players[0].civilization='Mongols';
   amount(a,'a','castle',850000);amount(b,'a','castle',820000);amount(nomad,'a','castle',590000);amount(unknown,'a','castle',550000);
   assert.equal(recordStartCohort(a),recordStartCohort(b));
@@ -275,15 +274,28 @@ test('source-qualified age start metadata remains descriptive for FC and correct
   assert.equal(recordStartCohort(unknown),null);
   const records=new SeasonStatisticsExperience([a,b,nomad,unknown]).records().filter(r=>r.metricId==='castle');
   assert.equal(records.length,1);
-  assert.equal(records[0].matchId,'record4','the fastest source timing wins despite unknown starting TC count');
-  assert.equal(records[0].value,550000);
-  assert.equal(records[0].startCohort,null,'do not forge a complete source-start observation');
+  assert.equal(records[0].matchId,'record2');
+  assert.equal(records[0].value,820000);
+  assert.equal(records[0].startCohort,recordStartCohort(b));
   const amended=game('record4','G1','unknown',2);
-  amount(amended,'a','castle',900000);
+  amount(amended,'a','castle',700000);
   const corrected=new SeasonStatisticsExperience([a,b,nomad,unknown,amended]).records().filter(r=>r.metricId==='castle');
-  assert.equal(corrected[0].matchId,'record3','source revision changes the all-map winner');
-  assert.equal(corrected[0].value,590000);
+  assert.equal(corrected[0].matchId,'record4','source revision changes the all-map winner');
+  assert.equal(corrected[0].value,700000);
   amended.eligible=false;
   const withdrawn=new SeasonStatisticsExperience([a,b,nomad,unknown,amended]).records().filter(r=>r.metricId==='castle');
-  assert.equal(withdrawn[0].matchId,'record3','withdrawn old winner must not reappear');
+  assert.equal(withdrawn[0].matchId,'record2','withdrawn old winner must not reappear');
+});
+
+test('later-start sibling cannot dilute a median or disqualify an eligible Battle',()=>{
+  const games=Array.from({length:5},(_,i)=>game('battle'+i));
+  for(const g of games)amount(g,'a','castle',800000);
+  const later=game('battle0','G2');
+  later.gameConditions!.startingAge.value=1;
+  amount(later,'b','castle',100000);
+  games[0].knownGameIds=['G1','G2'];
+  const engine=new SeasonStatisticsExperience([...games,later]);
+  assert.deepEqual(engine.leaders('castle'),['a']);
+  assert.equal(engine.aggregate()[1].values.castle.completeBattles,5);
+  assert.deepEqual(new SeasonStatisticsExperience(games).leaders('castle'),[]);
 });

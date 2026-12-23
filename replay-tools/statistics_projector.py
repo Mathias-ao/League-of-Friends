@@ -304,6 +304,7 @@ def project_statistics_from_analysis(
             map_presence_statistics=map_presence_statistics,
             action_events=spatial_action_events,
         ),
+        "gameConditions": (analysis.get("recordingHeader") or {}).get("gameConditions", {}),
         "matchFacts": project_match_facts(analysis),
         "commandEvidence": {
             "queueRequestsByPlayerAndUnit": _inventory(queue_counts, catalog, "unit"),
@@ -353,6 +354,7 @@ def project_statistics_from_analysis(
     if event_native:
         # The small overlay retains every existing statistics section/constraint.
         schema["properties"].update(read_json(projection_schema)["properties"])
+    schema["properties"]["gameConditions"] = {"type": "object"}
     errors = sorted(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(result),
                     key=lambda error: list(error.absolute_path))
     if errors:

@@ -1,0 +1,65 @@
+// Played settings only. Values use the decoder's DE ordinals and speed multipliers.
+type Fact<T>={value:T|null;source:string};
+export type GameConditions={
+  version:1;
+  players:{replaySlot:number;townCenters:Fact<number>;villagers:Fact<number>;usualVillagers:Fact<number>}[];
+}&Record<'startingAge'|'endingAge'|'resources'|'population'|'speed'|'visibility'|'treaty',Fact<number>>
+ &Record<'customScenario'|'dataMod'|'cheats'|'empireWars'|'turbo'|'suddenDeath'|'allTechnologies',Fact<boolean>>;
+
+export const honourGroups=['Result honours','Openings','Age times','Early economy','Totals and rates','Speed of play','Scouting','Early military'] as const;
+type Group=typeof honourGroups[number];
+type Decision={status:'COUNTS'|'PENDING'}|{status:'SWITCHED_OFF';setting:string};
+const pending:Decision={status:'PENDING'}, counts:Decision={status:'COUNTS'};
+const off=(setting:string):Decision=>({status:'SWITCHED_OFF',setting});
+const read=<T>(f?:Fact<T>)=>f?.source?f.value:null;
+const natural=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+
+/** 02, Supported game settings. No plan, rank or map-name fallback. */
+export function honourEligibility(c?:GameConditions|null,playerCount?:number):Record<Group,Decision>{
+  const result={} as Record<Group,Decision>;
+  const all=(d:Decision)=>{for(const group of honourGroups)result[group]=d;return result;};
+  if(c?.version!==1)return all(pending);
+  const unsupported=['customScenario','dataMod','cheats'] as const;
+  for(const key of unsupported)if(read(c[key])===true)return all(off({customScenario:'custom scenario',dataMod:'data mod',cheats:'cheats'}[key]));
+  const flags=[...unsupported,'empireWars','turbo','suddenDeath','allTechnologies'] as const;
+  if(flags.some(key=>read(c[key])!==false))return all(pending);
+  const players=c.players;
+  if(!Array.isArray(players)||!players.length||(playerCount!==undefined&&players.length!==playerCount)||
+    players.some(p=>!Number.isInteger(p?.replaySlot)||p.replaySlot<1||p.replaySlot>8||read(p.townCenters)===0)||
+    new Set(players.map(p=>p.replaySlot)).size!==players.length)return all(pending);
+
+  const age=read(c.startingAge),resources=read(c.resources);
+  result['Result honours']=counts;
+  let start=natural(age)&&age<=4&&natural(resources)&&resources<=5?counts:pending;
+  for(const p of players){
+    const tc=read(p.townCenters),villagers=read(p.villagers),usual=read(p.usualVillagers);
+    if(!natural(tc)||!natural(villagers)||!usual||![3,4,6].includes(usual)||villagers<usual)start=pending;
+  }
+  if(natural(age)&&age>0&&age<=4)start=off('later starting age');
+  else if(natural(resources)&&resources>1&&resources<=5)start=off('extra starting resources');
+  else if(players.some(p=>(read(p.townCenters)??0)>1))start=off('extra Town Centers');
+  else if(players.some(p=>(read(p.villagers)??0)>(read(p.usualVillagers)??Infinity)))start=off('extra Villagers');
+  result.Openings=result['Age times']=result['Early economy']=start;
+  const pop=read(c.population),speed=read(c.speed),visibility=read(c.visibility),treaty=read(c.treaty);
+  result['Totals and rates']=!natural(pop)||!pop?pending:pop>200?off('population above 200'):counts;
+  result['Speed of play']=speed===1||speed===1.5?off('Slow or Casual speed'):
+    speed===1.69||speed===1.7||speed===2?counts:pending;
+  result.Scouting=visibility===0?counts:visibility===1||visibility===2||visibility===3?off('explored or revealed map'):pending;
+  result['Early military']=!natural(treaty)?pending:treaty>0?off('treaty'):counts;
+  return result;
+}
+
+export const ageMetric=(id:string)=>['feudal','castle','imperial'].includes(id);
+export function ageCohort(game:{gameConditions?:GameConditions;players:unknown[]}){
+  return honourEligibility(game.gameConditions,game.players.length)['Age times'].status==='COUNTS'?'STANDARD_DARK_V1':null;
+}
+
+export function cardEligibility(id:string,game:{gameConditions?:GameConditions;players:unknown[]}):Decision{
+  const groups=honourEligibility(game.gameConditions,game.players.length);
+  if(ageMetric(id))return groups['Age times'];
+  if(id==='villagers20')return groups['Early economy'];
+  if(id==='army20')return groups['Early military'];
+  if(id==='response')return groups['Speed of play'];
+  if(id==='apm'&&groups['Speed of play'].status!=='COUNTS'&&groups['Totals and rates'].status!=='SWITCHED_OFF')return groups['Speed of play'];
+  return groups['Totals and rates'];
+}

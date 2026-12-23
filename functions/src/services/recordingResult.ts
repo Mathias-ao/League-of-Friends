@@ -17,7 +17,8 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
     const [ms,gs]=await Promise.all([tx.get(matchRef),tx.get(gameRef)]),match=ms.data(),game=gs.data();
     if(!match||!game)return {state:'NO_RECORDING'};
     if(!game.activeReplayStatisticsId){
-      if(await readHeldEvidence(matchRef,gameRef,tx))return {state:'UNSUPPORTED_BUILD',availability:'PENDING'};
+      const held=await readHeldEvidence(matchRef,gameRef,tx);
+      if(held)return {state:held,availability:'PENDING'};
       return {state:'NO_RECORDING'};
     }
     const {ref,source,binding:input}=await readEvidence(gameRef,game.activeReplayStatisticsId,tx);

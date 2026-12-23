@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from helpers.recordings import lowelo
+from helpers.recordings import lowelo, recordings_root
 import canonical_stream
 from canonical_io import strict_decoder
 from upload_worker import Handler
@@ -31,6 +31,61 @@ class ReleaseTests(unittest.TestCase):
                     continue
                 for name in imports:
                     self.assertNotIn(name.split(".")[0], names, path.name)
+
+    def test_played_settings(self):
+        from header_compat import parse
+        from match_facts import compact_header
+        from parse_replay import json_safe
+
+        def conditions(path):
+            with path.open("rb") as stream:
+                header = parse(stream)
+            c = compact_header(header)["gameConditions"]
+            self.assertEqual(c, compact_header(json_safe(header))["gameConditions"])
+            self.assertEqual(c["version"], 1)
+            self.assertTrue(all(fact["source"] for key, fact in c.items() if key not in ("players", "version")))
+            self.assertFalse(any(k in json.dumps(c) for k in ("trigger_names", "displayName", "bytesBase64")))
+            return c
+
+        for size in range(1, 5):
+            self.assertTrue(list(lowelo().glob(f"{size}v{size}_*.aoe2record")))
+            for path in lowelo().glob(f"{size}v{size}_*.aoe2record"):
+                c = conditions(path)
+                self.assertEqual(len(c["players"]), size * 2)
+                self.assertEqual([c[key]["value"] for key in ("startingAge", "endingAge", "resources",
+                                 "population", "visibility", "treaty")], [0, 3, 0, 200, 0, 0])
+                for key in ("customScenario", "dataMod", "cheats", "empireWars", "suddenDeath",
+                            "turbo", "allTechnologies"):
+                    self.assertIs(c[key]["value"], False)
+                for player in c["players"]:
+                    self.assertEqual(player["townCenters"]["value"], 1)
+                    self.assertEqual(player["villagers"]["value"], player["usualVillagers"]["value"])
+        root = recordings_root()
+        later = list((root / "current-188329-settings").glob("*.aoe2record"))
+        self.assertEqual(len(later), 2)
+        for path in later + [root / "current-188329/4v4_188329.aoe2record"]:
+            c = conditions(path)
+            self.assertEqual(c["startingAge"]["value"], int(path in later))
+            self.assertEqual(len(c["players"]), 8)
+            self.assertTrue(all(p["villagers"]["value"] > p["usualVillagers"]["value"] for p in c["players"]))
+        scenarios = list((root / "current-188329").glob("FFA*.aoe2record"))
+        self.assertEqual(len(scenarios), 4)
+        for path in scenarios:
+            self.assertIs(conditions(path)["customScenario"]["value"], True)
+            for route in ("/process", "/process-native-v1"):
+                self.assertEqual(self.request(route, path.read_bytes()), [(422, {"code": "UNSUPPORTED_GAME_SETTINGS"})])
+
+    def test_unreadable_and_forbidden_settings(self):
+        from match_facts import game_conditions
+        c = game_conditions({"scenario": {"instructions": b"unknown: No"}})
+        self.assertEqual(game_conditions({"lobby": {"reveal_map_id": 1}, "de": {"visibility_id": 0}})
+                         ["visibility"], {"value": 1, "source": "lobby.reveal_map_id"})
+        for key in ("customScenario", "dataMod", "cheats", "empireWars", "suddenDeath", "population"):
+            self.assertIsNone(c[key]["value"])
+        data = (lowelo() / "1v1_arena_elo900.aoe2record").read_bytes()
+        for de in ({"mod": "private"}, {"cheats": True}):
+            with patch("header_compat.parse", return_value={"de": de}):
+                self.assertEqual(self.request("/process-native-v1", data), [(422, {"code": "UNSUPPORTED_GAME_SETTINGS"})])
 
     def test_unsupported_build_and_save_held_on_both_routes(self):
         source = lowelo() / "1v1_arena_elo900.aoe2record"

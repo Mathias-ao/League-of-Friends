@@ -312,6 +312,9 @@ class Handler(BaseHTTPRequestHandler):
                         pass
                 else:
                     print(json.dumps(record, ensure_ascii=True, sort_keys=True), flush=True)
+        except recording_version.UnsupportedGameSettings:
+            self._json(422, {"code": "UNSUPPORTED_GAME_SETTINGS"})
+            diagnostic_failure("UNSUPPORTED_GAME_SETTINGS")
         except recording_version.UnsupportedRecordingVersion:
             self._json(422, {"code": "UNSUPPORTED_RECORDING_VERSION"})
             diagnostic_failure("UNSUPPORTED_RECORDING_VERSION")

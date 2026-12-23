@@ -107,7 +107,14 @@ const validate=()=>uploadReplay.run({
 });
 // Index 2 expands to 151,279,132 bytes. The large-recording fix MUST
 // restore the full READY assertion below for this same original.
-if(fixture.format==='4v4'){
+if(fixture.format==='FFA'){
+  await assert.rejects(validate(),error=>error.details?.reason==='UNSUPPORTED_GAME_SETTINGS');
+  const [retained]=await bucket.file('native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record').download();
+  assert.equal(digest(retained),sourceHash);
+  assert.equal((await gameRef.get()).data().activeReplayStatisticsId,null);
+  for(const name of ['replaySources','nativeReplayValidations','nativeReplayPublications'])
+    assert.ok((await gameRef.collection(name).get()).empty);
+}else if(fixture.format==='4v4'){
   assert.equal(sourceHash,'2d7a0dcb2fdb91142a28f10129606d77640a56c7395a859496697cc0d10a1260');
   await assert.rejects(validate(),/Native statistics exceeds integration limit/);
   const file=bucket.file('native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record');

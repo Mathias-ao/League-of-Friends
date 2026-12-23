@@ -1,3 +1,4 @@
+import {standard as played} from '../../functions/tests/support/game-conditions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React,{act} from 'react';
@@ -15,7 +16,7 @@ function sourceCase(){
  const player=(p:typeof participants[number])=>({...p,civilization:null,opening:null,mainUnit:null,
    values:{...known},models:Object.fromEntries(Object.keys(known).map(k=>[k,'SOURCE_TEST_V1'])),
    unavailable:{},composition:null,responseTimes:[],byAge:{},details:[]});
- const game={version:'AOF_STATISTICS_EXPERIENCE_V3',matchId:'M1',gameId:'G1',
+ const game={gameConditions:played(),version:'AOF_STATISTICS_EXPERIENCE_V3',matchId:'M1',gameId:'G1',
   seasonId:'S1',eventId:'E1',format:'ONE_V_ONE',contextKey:'ONE_V_ONE standard',
   orderAtMs:100,revision:3,sourceHash:HASH,eligible:false,
   exclusionReason:'Official Game result pending',affectsSeason:true,affectsLifetime:true,

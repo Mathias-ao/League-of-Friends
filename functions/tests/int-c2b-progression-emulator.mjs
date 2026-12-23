@@ -32,21 +32,21 @@ assert.equal(process.env.REPLAY_BUCKET,project+'.appspot.com');assert.equal(new 
 // Four distinct current sources for the same real participant. The
 // third duel is an independent Battle, never counted as team evidence.
 const owner='c2b-owner',other='c2b-opponent-alias',admin='c2b-admin',outsider='c2b-outsider';
-const fixtures=[6,12,8,1,14].map((number,index)=>({...currentGame(number),index}));
+const fixtures=[6,12,8,1,16].map((number,index)=>({...currentGame(number),index}));
 const common=fixtures[0].meta.players.find(p=>p.number===1).name;
 assert.ok(fixtures.slice(1,4).every(f=>f.meta.players.some(p=>p.name===common)),'Preserve original common recorder identity.');
 const bucket=getStorage().bucket(process.env.REPLAY_BUCKET),eventId='c2b-event',seasonId='c2b-season';
 // The source grouping is a controlled finite two-Game series, not a played BO3.
-const battleIds=['c2b-z-series','c2b-b-duel','c2b-a-team','c2b-ffa'];
+const battleIds=['c2b-z-series','c2b-b-duel','c2b-a-team','c2b-arena'];
 for(const id of [owner,other,admin,outsider]){await db.doc('players/'+id).set({role:id===admin?'ADMIN':'PLAYER',membershipStatus:'ACTIVE',steamName:id,goldBalance:0});await db.doc('authLinks/'+id).set({playerId:id});}
 await db.doc('seasons/'+seasonId).set({status:'ACTIVE'});
 await db.doc('events/'+eventId).set({status:'ACTIVE',seasonId,startsAt:Timestamp.fromMillis(1700000000000),officialMatchIds:battleIds,warmupMatchIds:[],approvedMatchPlanId:'approved',matchPlanStatus:'APPROVED'});
 await db.doc('events/'+eventId+'/matchPlans/approved').set({status:'APPROVED',officialMatchIds:battleIds,matches:battleIds.map(()=>({}))});
 const config={maps:{pool:['Arabia']},civilizations:{mode:'UNRESTRICTED'},victory:{conquest:true,wonder:false,relic:false},diplomacyEnabled:false,additionalSettings:{}};
 for(const f of fixtures){
- const i=f.index,battleIndex=i<2?0:i-1,matchId=battleIds[battleIndex],gameId=i===1?'g2':'g1',format=['ONE_V_ONE','ONE_V_ONE','ONE_V_ONE','THREE_V_THREE','FFA'][i];
+ const i=f.index,battleIndex=i<2?0:i-1,matchId=battleIds[battleIndex],gameId=i===1?'g2':'g1',format=['ONE_V_ONE','ONE_V_ONE','ONE_V_ONE','THREE_V_THREE','TWO_V_TWO'][i];
  const teams=[...new Set(f.meta.players.map(p=>p.team_id))].sort();
- const roster=f.meta.players.map(p=>({playerId:p.name===common?owner:i<2?other:matchId+'-p'+p.number,team:i===4?p.number:teams.indexOf(p.team_id)+1}));
+ const roster=f.meta.players.map(p=>({playerId:p.name===common?owner:i<2?other:matchId+'-p'+p.number,team:teams.indexOf(p.team_id)+1}));
  Object.assign(f,{matchId,gameId,roster});
  for(const p of roster){if([owner,other].includes(p.playerId))continue;await db.doc('players/'+p.playerId).set({role:'PLAYER',membershipStatus:'ACTIVE',steamName:p.playerId,goldBalance:0});await db.doc('authLinks/'+p.playerId).set({playerId:p.playerId});}
  const mr=db.doc('matches/'+matchId);
@@ -232,10 +232,12 @@ for(const c of hostilityCards){
 }
 assert.ok([...projectedByOwner.values()].every(h=>h.relationships.every(p=>p.tracks.HOSTILITY.outgoing.stage===null&&p.tracks.HOSTILITY.incoming.stage===null)),
  'the pinned hosted pilot preview carries no Hostility numbers');
-// Slot 7 has directed episodes in this FFA; slot 1 has none to keep Pending.
-const ffaPlayer=fixtures[4].roster[fixtures[4].meta.players.findIndex(p=>p.number===7)].playerId;
-const ffa=await read(ffaPlayer);assert.ok(ffa.cards.every(c=>c.decision==='PENDING'));assert.equal(ffa.history.projections.length,0);assert.ok(ffa.cards.length>0||ffa.pendingSources.length===1,'Unqualified FFA method must remain explicitly Pending');
-const quiet=projectedByOwner.get(ffaPlayer);
+// The separate Arena recording has no deeds involving slot 1.
+const quietPlayer=fixtures[4].roster[fixtures[4].meta.players.findIndex(p=>p.number===1)].playerId;
+const quietRead=await read(quietPlayer);
+assert.ok(quietRead.cards.every(c=>c.decision==='PENDING'));
+assert.equal(quietRead.history.projections.length,0);
+const quiet=projectedByOwner.get(quietPlayer);
 if(quiet.coverage.currentSources){assert.ok(quiet.relationships.length,'A quiet current source retains factual pairs');
  assert.ok(quiet.relationships.every(p=>Object.values(p.tracks).every(t=>t.outgoing.stage===null&&t.incoming.stage===null)));}
 const f=fixtures[0],gr=db.doc('matches/'+f.matchId+'/games/'+f.gameId),game=(await gr.get()).data(),sr=gr.collection('replaySources').doc(game.activeReplayStatisticsId),source=(await sr.get()).data();

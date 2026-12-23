@@ -77,11 +77,11 @@ export function restoreEvidence(tx:Transaction,db:Firestore,matchId:string,gameI
   tx.set(ref,{matchId,gameId,revision,activeRevision});
 }
 
-export function holdEvidence(tx:Transaction,db:Firestore,record:Data,original:Data) {
+export function holdEvidence(tx:Transaction,db:Firestore,record:Data,original:Data,reason="UNSUPPORTED_BUILD") {
   const {matchId,gameId,sourceHash} = record;
   // A held submission must never displace a previously published Game.
   tx.set(gameRef(db,matchId,gameId).collection('held').doc(sourceHash),{
-    schemaVersion:1,matchId,gameId,originalSha256:sourceHash,original,state:'PENDING',reason:'UNSUPPORTED_BUILD',
+    schemaVersion:1,matchId,gameId,originalSha256:sourceHash,original,state:'PENDING',reason,
     gameBuild:record.gameBuild ?? null,saveVersion:record.saveVersion ?? null,
   });
 }

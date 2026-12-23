@@ -397,11 +397,11 @@ jobs:
           c2b_worker_pid=$!
           trap 'kill "$c2b_worker_pid" 2>/dev/null || true; rm -f functions/.secret.local' EXIT
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only auth,functions,firestore,storage "node functions/tests/coordinated-native-journey-emulator.mjs"
-          python replay-lab/current_fixture.py "$RUNNER_TEMP/current" 6 12 8 1 14
+          python replay-lab/current_fixture.py "$RUNNER_TEMP/current" 6 12 8 1 16
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/int-c2b-progression-emulator.mjs"
       - name: Ordinary native statistics remain equivalent
         run: |
-          for fixture in 6 12 8 1 14; do
+          for fixture in 6 12 8 1 16; do
             python replay-tools/helpers/verify_native_package.py --source "$RUNNER_TEMP/current/$fixture.aoe2record" --package ".replay-lab/native-player/$fixture" --report ".replay-lab/social-e2e/$fixture-equivalence.json"
           done
       - uses: actions/upload-artifact@v4
@@ -462,7 +462,7 @@ jobs:
           echo "AOF_NATIVE_REPLAY_PROCESSOR_REVISION=$(PYTHONPATH=replay-tools python -c 'from native_worker_transport import native_processor_revision; print(native_processor_revision())')" >> "$GITHUB_ENV"
       - name: Prepare authentic canonical social compatibility fixture
         run: |
-          python replay-lab/current_fixture.py "$RUNNER_TEMP/current" 6 1 8 14
+          python replay-lab/current_fixture.py "$RUNNER_TEMP/current" 6 1 8 16
           python replay-tools/tests/prepare_social_canonical_fixture.py "$RUNNER_TEMP/current/6.aoe2record" .replay-lab/social-canonical.json.gz
       - name: Ordinary participant upload to READY and existing result lifecycle
         run: |
@@ -472,7 +472,7 @@ jobs:
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/native-player-upload-emulator.mjs"
       - name: Independently verify complete statistical and match-facts equivalence
         run: |
-          for fixture in 6 1 8 14; do
+          for fixture in 6 1 8 16; do
             python replay-tools/helpers/verify_native_package.py --source "$RUNNER_TEMP/current/$fixture.aoe2record" --package ".replay-lab/native-player/$fixture" --report ".replay-lab/native-player/$fixture-equivalence.json"
           done
       - uses: actions/upload-artifact@v4
@@ -535,7 +535,7 @@ jobs:
           import json,os,sys,hashlib
           from pathlib import Path
           sys.path.insert(0,'replay-tools')
-          from recording_version import require_current
+          from recording_version import require_version
           from native_ingestion import prepare_native_upload
           root=Path(os.environ['RUNNER_TEMP'])
           corpus=Path('.aof-recordings')
@@ -546,7 +546,7 @@ jobs:
           source=(corpus/entry['path']).resolve()
           assert source.is_file() and 0<source.stat().st_size==entry['bytes']<32*1024*1024
           assert hashlib.sha256(source.read_bytes()).hexdigest()==entry['sha256']
-          require_current(source)
+          require_version(source)
           expected=int(os.environ['REAL_EXPECTED_PLAYERS'])
           if index==14:
               print('Custom FFA index 14 has no TownBell report. Checking build, header and slots directly.')

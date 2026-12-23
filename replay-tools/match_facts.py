@@ -15,7 +15,7 @@ HEADER_KEYS = {
            "lock_speed", "cheats", "record_game", "shared_exploration", "team_positions",
            "predators_enabled", "turbo_enabled", "hidden_civs", "random_positions", "dlc_ids"),
     "lobby": ("map_size", "population", "game_type_id", "reveal_map_id", "seed", "lock_teams"),
-    "scenario": ("map_id", "map_name", "difficulty_id", "filename"),
+    "scenario": ("map_id", "map_name", "difficulty_id"),
     "metadata": ("speed", "owner_id"),
     "map": ("dimension", "restore_time", "all_visible", "name"),
 }
@@ -28,6 +28,7 @@ def compact_header(header):
     for section, keys in HEADER_KEYS.items():
         raw = header.get(section) or {}
         result[section] = {key: deepcopy(raw[key]) for key in keys if key in raw}
+    result["gameConditions"] = game_conditions(header)
     return result
 
 
@@ -64,7 +65,7 @@ def project_match_facts(analysis):
     # Preserve both source domains so edition conflicts/zero/false never disappear.
     candidates = {}
     for section, values in header.items():
-        if isinstance(values, dict):
+        if section != "gameConditions" and isinstance(values, dict):
             candidates.update({section + "." + key: value for key, value in values.items()})
     affiliations = [{"playerId": row["playerId"], "replaySlot": row.get("number"),
                      "lobbyTeamIdRaw": row.get("lobbyTeamId"),
@@ -122,3 +123,86 @@ def project_match_facts(analysis):
     }
     _safe(result)
     return result
+
+
+# Exact labels from verified recorder locales. Only these two flags lack
+# structured fields. Never retain the text or infer a flag by line position.
+_MODE_LABELS = (
+    ("Empire Wars Mode: ", "Sudden Death Mode: ", "Yes", "No"),
+    ("Modo Guerras imperiales: ", "Modo Muerte súbita: ", "Sí", "No"),
+    ("Modo de Imperios en guerra: ", "Modo de Combate total ", "Sí", "No"),
+    ("Modo Guerras Imperiais: ", "Modo Morte Súbita: ", "Sim", "Não"),
+    ("帝国战争模式： ", "主城保卫战模式： ", "是", "否"),
+)
+
+
+def _decoded(value):
+    import base64
+    if isinstance(value, dict) and isinstance(value.get("bytesBase64"), str):
+        value = base64.b64decode(value["bytesBase64"], validate=True)
+    if isinstance(value, bytes):
+        return value.rstrip(b"\0")
+    if isinstance(value, str):
+        return value.rstrip("\0").encode()
+
+
+def _mode(text, index):
+    try:
+        lines = (text or b"").decode().splitlines()
+    except UnicodeDecodeError:
+        return None
+    values = [{yes: True, no: False}.get(line[len(labels[index]):])
+              for *labels, yes, no in _MODE_LABELS for line in lines if line.startswith(labels[index])]
+    return values[0] if len(values) == 1 else None
+
+
+def game_conditions(header):
+    """Only typed, anonymous observations cross the header boundary."""
+    de = header.get("de") or {}
+    scenario = header.get("scenario") or {}
+    filename = _decoded(scenario.get("scenario_filename"))
+    text = _decoded(scenario.get("instructions"))
+
+    def fact(value, source):
+        return {"value": value, "source": source}
+
+    def field(name, kind=int):
+        value = de.get(name)
+        valid = type(value) is kind and (kind is bool or value >= 0)
+        return fact(value if valid else None, "de." + name)
+
+    # DE visibility_id describes lobby visibility, not map exploration.
+    reveal = (header.get("lobby") or {}).get("reveal_map_id")
+    mod = de.get("mod")
+    speed = de.get("speed")
+    players = []
+    civs = {p.get("number"): p.get("civilization_id") for p in de.get("players", [])}
+    for player in header.get("players", []):
+        slot = player.get("number")
+        if type(slot) is not int or not 1 <= slot <= 8:
+            continue
+        civ = civs.get(slot)
+        usual = {16: 4, 6: 6}.get(civ, 3) if type(civ) is int and civ > 0 else None
+        objects = player.get("objects")
+
+        def count(ids):
+            if isinstance(objects, list) and all(type(o.get("object_id")) is int for o in objects):
+                return sum(o["object_id"] in ids for o in objects)
+
+        players.append({"replaySlot": slot, "townCenters": fact(count({109}), "players.objects"),
+                        "villagers": fact(count({83, 293}), "players.objects"),
+                        "usualVillagers": fact(usual, "de.players.civilization_id")})
+    return {
+        "version": 1, "players": players,
+        "startingAge": field("starting_age_id"), "endingAge": field("ending_age_id"),
+        "resources": field("starting_resources_id"), "population": field("population_limit"),
+        "speed": fact(round(speed, 2) if type(speed) in (int, float) and math.isfinite(speed) else None, "de.speed"),
+        "visibility": fact(reveal if type(reveal) is int and reveal in range(4) else None, "lobby.reveal_map_id"),
+        "treaty": field("treaty_length"),
+        "customScenario": fact(bool(filename) if filename is not None else None, "scenario.scenario_filename"),
+        "dataMod": fact(bool(mod) if isinstance(mod, str) else None, "de.mod"),
+        "cheats": field("cheats", bool), "turbo": field("turbo_enabled", bool),
+        "allTechnologies": field("all_technologies", bool),
+        "empireWars": fact(_mode(text, 0), "scenario.instructions.empireWars"),
+        "suddenDeath": fact(_mode(text, 1), "scenario.instructions.suddenDeath"),
+    }

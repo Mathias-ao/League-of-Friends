@@ -10,7 +10,7 @@ import unittest
 from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from helpers.recordings import PINS, recordings_root
+from helpers.recordings import SOCIAL_PINS as PINS, recordings_root
 from social_v1_metric_grade_candidates import (
     VERSION, prepare_social_metric_grade_candidates as grade,
 )
@@ -324,7 +324,7 @@ class AuthenticRecordedMetricGradeTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("AOF_SOCIAL_GRADE_AUTHENTIC") == "1",
                          "hash-pinned authentic corpus opt-in")
-    def test_real_1v1_2v2_4v4_ffa_original_request_grade_candidates(self):
+    def test_real_1v1_2v2_4v4_3v3_original_request_grade_candidates(self):
         from parse_replay import build_payload
         from analysis_dataset import build_analysis_dataset
         from statistics_projector import project_statistics_from_analysis

@@ -45,7 +45,7 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
       officialBattles.push({matchId:row.id,act:match.scoringSnapshot?.rules?.act??null,winningPlayerIds,
         pointsState:!current||bestWarmup&&!candidate?'PENDING':match.scoringState==='PLACEMENTS_PENDING'?'PLACEMENTS_PENDING':'COMPLETE'});
     }
-    showcaseMatches.push({matchId:row.id,eventId,status:match.activeResultDisputeId?'DISPUTED':match.status,format:match.format,scoringAct:match.scoringSnapshot?.rules?.act,participants:match.participants??[],result:match.canonicalResult,acceptedGameIds:accepted,emperorPlayerIdAtApproval:match.emperorPlayerIdAtApproval,standardStart:match.gameConfigSnapshot?.additionalSettings?.startingAge==='DARK_AGE',countedWarmupPlayerIds:match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'?selections.docs.filter(s=>s.data().selected?.matchId===row.id&&s.data().selected?.revision===match.canonicalResult?.revision).map(s=>s.id):undefined});
+    showcaseMatches.push({matchId:row.id,eventId,status:match.activeResultDisputeId?'DISPUTED':match.status,format:match.format,scoringAct:match.scoringSnapshot?.rules?.act,participants:match.participants??[],result:match.canonicalResult,acceptedGameIds:accepted,emperorPlayerIdAtApproval:match.emperorPlayerIdAtApproval,countedWarmupPlayerIds:match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'?selections.docs.filter(s=>s.data().selected?.matchId===row.id&&s.data().selected?.revision===match.canonicalResult?.revision).map(s=>s.id):undefined});
   }
   const expectedSelections=selectBestWarmups(warmupCandidates);
   const selectionReady=(playerId:string)=>{

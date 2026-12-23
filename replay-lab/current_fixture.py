@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "replay-tools"))
 from header_compat import parse
-from recording_version import require_current
+from recording_version import require_version
 
 
 def prepare(index, directory):
@@ -19,16 +19,22 @@ def prepare(index, directory):
     files = json.loads((root / "MANIFEST.json").read_bytes())["files"]
     current = [f for f in files if f["path"].startswith("current-188329/")
                and f["path"].endswith(".aoe2record")]
-    assert 1 <= index <= len(current)
-    entry = current[index - 1]
+    folder = "current-188329/"
+    if index == 16:
+        folder = "current-188329-lowelo/"
+        entry, = [f for f in files if f["path"] == folder + "2v2_arena_elo500-800.aoe2record"]
+        assert entry["sha256"] == "dc9b46e42b1ad9d2422552ebf5640ba6dde5ee1fa3ff9e99ea7f13003d099f1c"
+    else:
+        assert 1 <= index <= len(current)
+        entry = current[index - 1]
     source = root / entry["path"]
-    require_current(source)
+    require_version(source)
     raw = source.read_bytes()
     assert len(raw) == entry["bytes"] and sha256(raw).hexdigest() == entry["sha256"]
     with source.open("rb") as stream:
         header = parse(stream)
     assert (header["de"]["build"], header["save_version"]) == (188329, 68.9)
-    reports = [f for f in files if f["path"].startswith("current-188329/townbell/")
+    reports = [f for f in files if f["path"].startswith(folder + "townbell/")
                and source.stem in f["path"]]
     if reports:
         report, = reports

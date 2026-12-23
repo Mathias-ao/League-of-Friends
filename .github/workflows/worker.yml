@@ -202,13 +202,13 @@ jobs:
           import json, os
           from pathlib import Path
           from header_compat import parse
-          from recording_version import require_current
+          from recording_version import require_version
 
           name = os.environ["FIXTURE"]
           ffa = name == "FFA_diplo_nomad_1"
           root = Path(".aof-recordings") / ("current-188329" if ffa else "current-188329-lowelo")
           source = root / (name + ".aoe2record")
-          require_current(source)
+          require_version(source)
           with source.open("rb") as stream:
               header = parse(stream)
           assert (header["de"]["build"], header["save_version"]) == (188329, 68.9)

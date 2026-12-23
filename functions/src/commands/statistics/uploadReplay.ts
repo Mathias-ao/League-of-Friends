@@ -408,7 +408,7 @@ async function receiveReplay(actor:RecordingActor,data:Omit<UploadReplayInput,'r
   } catch(error) {
     if(error instanceof UnsupportedRecordingVersion){
       try{
-        const held=await holdRecordingVersion(db,job.lease,await retainOriginal());
+        const held=await holdRecordingVersion(db,job.lease,await retainOriginal(),error.settings);
         if(held)return held;
       }catch(storageError){error=storageError;}
     }
@@ -464,7 +464,7 @@ export async function processReceivedRecording(ref:FirebaseFirestore.DocumentRef
     return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,mode,lease,receivedAt:record.receivedAt.toMillis()});
   } catch(error) {
     if(error instanceof UnsupportedRecordingVersion){
-      await holdRecordingVersion(db,lease);
+      await holdRecordingVersion(db,lease,undefined,error.settings);
       return;
     }
     const retry=record.attempts<3&&(!(error instanceof HttpsError)||

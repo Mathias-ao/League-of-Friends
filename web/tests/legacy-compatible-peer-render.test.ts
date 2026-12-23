@@ -1,3 +1,4 @@
+import {standard as played} from '../../functions/tests/support/game-conditions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React,{act} from 'react';
@@ -54,17 +55,15 @@ test('same-method age sources distinguish five contributing Standard Games from 
   const {createRoot}=await import('react-dom/client'),root=createRoot(document.getElementById('app')!);
   const standard=Array.from({length:5},(_,i)=>game(i,'old')),
     unrelated=Array.from({length:6},(_,i)=>game(i+5,'old',['a']));
-  const start={status:'VERIFIED_SOURCE',startMode:'STANDARD',startingAge:'DARK',startingTownCenters:1,
-    resourceMode:'STANDARD',gameSpeed:'NORMAL',environment:'LAND',patch:'P1',evidenceVersion:'start-v1'};
   for(const g of standard)for(const p of g.players){p.values.castle=p.playerId==='a'?600000:800000;p.models.castle='old';}
   for(const g of unrelated)for(const p of g.players){p.values.castle=200000;p.models.castle='old';}
-  for(const g of standard)Object.assign(g,{startOpportunity:{...start}});
+  for(const g of standard)Object.assign(g,{gameConditions:played()});
   const props={preview:true,openMatch:()=>{},openPlayer:()=>{}};
   const row=()=>[...document.querySelectorAll('.sx-season-table tbody tr')].find(element=>
     element.querySelector('th')?.textContent?.startsWith('Castle'))!;
   try{
     for(const opportunity of ['Nomad','Unknown']){
-      for(const g of unrelated)Object.assign(g,{startOpportunity:opportunity==='Nomad'?{...start,startMode:'NOMAD',startingTownCenters:0}:null});
+      for(const g of unrelated)Object.assign(g,{gameConditions:opportunity==='Nomad'?played(1,0):null});
       await act(async()=>root.render(React.createElement(StatisticsPanel,{...props,games:[...standard,...unrelated]})));
       const leader=row().querySelector<HTMLButtonElement>('.sx-leading button');assert.ok(leader);
       assert.equal(leader.querySelector('.sx-value-main')?.textContent,'10:00');
