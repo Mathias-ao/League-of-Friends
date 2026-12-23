@@ -194,18 +194,26 @@ const project=(items,together)=>{
   return Object.fromEntries(projectLivingHistory(owner,battles,[],config,
     new Map(sources.map(s=>[s.source.authorityRevision,proof]))).sliders.map(s=>[s.axis,s]));
 };
-/** The comparison group includes the civilization, so give both Games the same one. */
-const sameCivilization=item=>changed(item,s=>{
-  for(const p of s.matchFacts.players)p.civilization.rawId=1;
-  for(const p of s.sharedEconomicEvidence.participants)p.civilizationRawId=1;
+const civilization=(item,id)=>changed(item,s=>{
+  for(const p of s.matchFacts.players)p.civilization.rawId=id;
+  for(const p of s.sharedEconomicEvidence.participants)p.civilizationRawId=id;
 });
+const played=item=>item.statistics.matchFacts.players.find(p=>p.replaySlot===1).civilization.rawId;
 
-test('Arabia and Arabian Desert Games count together for one Personality',()=>{
-  const [a,d]=[arabia,desert].map(sameCivilization);
+test('Games on both maps and with different civilizations count together for one Personality',()=>{
+  const [a,d]=[arabia,desert];
+  assert.notEqual(played(a),played(d),'the two genuine Games have different civilizations');
   assert.equal(qualifyPracticalBuild(a,owner).land&&qualifyPracticalBuild(d,owner).land,true);
   const mixed=project([a,d,a]);
   for(const axis of ['PROSPEROUS_MILITARIST','SETTLER_EXPANSIONIST'])assert.equal(mixed[axis].comparableBattles,3,axis);
   assert.equal(mixed.SETTLER_EXPANSIONIST.status,'READY');
+  // Only the grouping ignores the civilization: one-civilization careers give the same sliders for the same measures.
+  for(const axis of ['PROSPEROUS_MILITARIST','SETTLER_EXPANSIONIST'])
+    assert.deepEqual(project([a,d,a].map(item=>civilization(item,1)))[axis],mixed[axis]);
+  // An unknown civilization holds that Game Pending and does not join the group.
+  const unknown=civilization(d,null);
+  assert.ok(Object.values(measure(unknown).axes).every(axis=>axis.observation.status==='PENDING'));
+  assert.equal(project([a,unknown]).SETTLER_EXPANSIONIST.comparableBattles,1);
   // One Battle over both maps, and an ordinary with a changed start, also combine.
   assert.equal(project([a,d],true).PROSPEROUS_MILITARIST.comparableBattles,1);
   assert.equal(project([a,later(d,1)]).SETTLER_EXPANSIONIST.comparableBattles,2);
@@ -215,7 +223,7 @@ test('a left-out Game does not hold back or lower the other Game of its Battle',
   assert.deepEqual(aggregateRequired([measured(40),leftOut]),measured(40));
   assert.deepEqual(aggregateRequired([measured(40),leftOut,pending]),pending);
   assert.equal(aggregateRequired([leftOut,leftOut]).status,'UNAVAILABLE');
-  const [a,d]=[arabia,desert].map(sameCivilization);
+  const [a,d]=[arabia,desert];
   const battles=item=>axes.map(axis=>project([a,item],true)[axis].comparableBattles);
   const [spending,,,settler]=battles(setting(d,'treaty',10));
   assert.deepEqual([spending,settler],[1,1]);

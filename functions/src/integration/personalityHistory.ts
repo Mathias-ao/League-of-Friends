@@ -39,11 +39,11 @@ export function settlementEvidence(item:PersonalityHistoryBattle['sources'][numb
   // Remote-only development leaves no evidence of an established home
   // economy. It cannot distinguish voluntary expansion from relocation.
   if(home===0)return {status:'PENDING',reason:'HOME_DEVELOPMENT_OR_RELOCATION_UNVERIFIED'};
-  // Changed starts and reviewed open land maps count together (08 section 9).
-  const {mapFamily,format,mapId,gameBuild,civilizationOpportunityKey}=comparability;
+  // Changed starts, civilizations and reviewed open land maps count together (08 section 9).
+  const {mapFamily,format,mapId,gameBuild}=comparability;
   return {status:'QUALIFIED',home,remote,
     opportunityKey:JSON.stringify([SETTLEMENT_FEATURE_VERSION,{mapFamily,format,
-      map:comparisonMap(gameBuild,mapId),gameBuild,civilizationOpportunityKey}]),
+      map:comparisonMap(gameBuild,mapId),gameBuild}]),
     sourceEventIds:[...new Set([startingTownCenter,homeEconomicClusters,remoteEconomicClusters,uniqueEconomicPlacements]
       .flatMap(measure=>measure.sourceEventIds))]};
 }

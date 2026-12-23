@@ -169,7 +169,8 @@ function measureGame(item:Source,owner:string,c:LivingHistoryConfig,
   const land=context?.format==='ONE_V_ONE'&&context.mapFamily==='LAND'&&
     !!context.mapId&&!!context.civilizationOpportunityKey&&
     (proof?.spatial?context.startFamily==='STANDARD':automatic?.land)&&!!slot;
-  const comparison=JSON.stringify([context?.format,'LAND',comparisonMap(build,context?.mapId),build,context?.civilizationOpportunityKey]);
+  // Any civilization counts together (08 section 9). It still has to be known, and shapes the measures within the Game.
+  const comparison=JSON.stringify([context?.format,'LAND',comparisonMap(build,context?.mapId),build]);
   const axes:LivingGameMeasurements['axes']={
     PROSPEROUS_MILITARIST:{observation:pending,context:comparison},
     CAUTIOUS_DARING:{observation:pending,context:comparison},

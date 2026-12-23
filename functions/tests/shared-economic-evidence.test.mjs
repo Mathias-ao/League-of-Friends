@@ -140,10 +140,16 @@ test('current revision recomputes or retracts the Battle and older evidence neve
   assert.equal(project(a,b).score,null);
 });
 
-test('a different exact civ opportunity in a required Game holds the Battle Pending',()=>{
+// Owner decision, 23 December 2026 (08 section 9): every civilization counts together.
+test('a different civilization in a required Game counts, but an unknown one holds the Battle Pending',()=>{
   const a=settlementGame('g1',1,1,1),b=settlementGame('g2',2,1,3);
-  b.statistics.matchFacts.players[0].civilization.rawId=7;
-  b.statistics.sharedEconomicEvidence.participants[0].civilizationRawId=7;
+  const play=id=>{
+    b.statistics.matchFacts.players[0].civilization.rawId=id;
+    b.statistics.sharedEconomicEvidence.participants[0].civilizationRawId=id;
+  };
+  play(7);
+  assert.equal(project(a,b).score,62.5);
+  play(null);
   assert.equal(project(a,b).score,null);
 });
 

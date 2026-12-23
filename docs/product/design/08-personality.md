@@ -464,7 +464,7 @@ Evidence from different contexts may be combined only when their normalized meas
 | Paid handicap Battles | Qualify only where measurement context remains comparable |
 
 ### Settings
-Owner decision, 23 December 2026, for the settings in [02](02-events.md#supported-game-settings).
+Owner decisions, 23 December 2026, for the settings in [02](02-events.md#supported-game-settings).
 
 | Setting in the played Game | Prosperous–Militarist | Cautious–Daring | Traditionalist–Innovator | Settler–Expansionist | Identity progress |
 |---|---|---|---|---|---|
@@ -478,6 +478,7 @@ Owner decision, 23 December 2026, for the settings in [02](02-events.md#supporte
 - **Every other requirement still applies,** such as one verified starting Town Center for placements.
 - **Locked or unlocked teams** make no difference in a 1v1.
 - **Reviewed open land maps count together** for one Personality: Arabia and Arabian Desert.
+- **All civilizations count together** for one Personality. The civilization must still be known, and still decides what was available within each Game. Accepted trade-off: some civilizations steer players towards a style, so a result partly reflects the civilization.
 
 Account for civilization opportunities, starting conditions, map type, duration and evidence coverage.
 

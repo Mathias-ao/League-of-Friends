@@ -441,13 +441,14 @@ export function buildPersonalityBattles(games: AuthorizedGame[], config: Persona
       const anchors=parts.map(x => config?.anchors[keyOf(x.context)]?.[axis]);
       const bounds=anchors[0];
       const sameExactContext=observations.every(x=>x.contextKey===contextKey);
-      const comparable=sameExactContext || anchors.every(x => !!x && !!bounds &&
-        x.comparisonGroup===comparisonGroup &&
-        x.lower===bounds.lower && x.upper===bounds.upper);
       const settlement=axis==='COMPACT_EXPANSIVE'&&parts.some(x=>x.settlement!==undefined);
       const sharedOpportunity=parts[0].settlement;
       const settlementComparable=!settlement||(sharedOpportunity?.status==='QUALIFIED'&&parts.every(x=>
         x.settlement?.status==='QUALIFIED'&&x.settlement.opportunityKey===sharedOpportunity.opportunityKey));
+      // Settlement evidence carries its own comparison key instead of calibration anchors.
+      const comparable=sameExactContext || (settlement&&settlementComparable) || anchors.every(x => !!x && !!bounds &&
+        x.comparisonGroup===comparisonGroup &&
+        x.lower===bounds.lower && x.upper===bounds.upper);
       const okay=observations.every((x,i) => x.eligible &&
         personalityComparisonGroup(parts[i].context,axis)===comparisonGroup) &&
         values.every(x => x.fraction !== null) && comparable && settlementComparable;
