@@ -152,6 +152,24 @@ def _eco_techs(
     return rows, by_castle
 
 
+# One rule for every reader that splits buildings into economy and military.
+_ECONOMY_ROLES = frozenset({
+    "economy", "farm", "house", "mill", "lumber_camp", "mining_camp",
+    "market", "town_center", "population_production", "naval_economy",
+    "mobile_dropoff",
+})
+# These have no role in the 188329 catalogue. Fish Traps and Pastures are farms; Settlements give population
+# space and take resources, like Houses and camps.
+_ECONOMY_NAMES = frozenset({
+    "Dock", "Harbor", "Feitoria", "Folwark", "Town Center", "Fish Trap", "Pasture", "Settlement",
+})
+
+
+def is_economy_building(catalog: dict[str, Any], building_id: Any) -> bool:
+    item = _catalog_item(catalog, "buildings", building_id)
+    return bool(_ECONOMY_ROLES.intersection(item.get("roleKeys") or [])) or item.get("name") in _ECONOMY_NAMES
+
+
 def _is_town_center(catalog: dict[str, Any], building_id: Any) -> bool:
     item = _catalog_item(catalog, "buildings", building_id)
     return item.get("name") == "Town Center" or "town_center" in set(item.get("roleKeys") or [])
@@ -568,11 +586,7 @@ def _commitment_ratio_20m(
             continue
         building_id = event.get("buildingId")
         roles = _roles(catalog, "buildings", building_id)
-        item = _catalog_item(catalog, "buildings", building_id)
-        name = item.get("name")
-        if name in {"Farm", "Town Center", "Market", "Mill", "House"} or roles.intersection({
-            "economy", "farm", "town_center", "market", "mill", "house", "naval_economy"
-        }):
+        if is_economy_building(catalog, building_id):
             kind = "economy"
         elif roles.intersection({"military_production", "fortification"}):
             kind = "military"

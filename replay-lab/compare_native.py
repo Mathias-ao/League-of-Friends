@@ -3,6 +3,7 @@
 python replay-lab/compare_native.py BASE_CHECKOUT RECORDING
 Each tree runs in a separate interpreter. All packages are local and ephemeral.
 """
+from collections import Counter
 import gzip
 from hashlib import sha256
 import json
@@ -25,6 +26,44 @@ def check_188329(coverage, status, queue_scope):
             "status": status, "scope": "encoded_actor_target_and_mode_only",
             "effectiveStance": "insufficient_evidence"}:
         raise ValueError("Unexpected 188329 diplomacy coverage")
+
+
+# Fish Trap, Pasture and Settlement and their catalogue cost. The old worker counted them as military spending.
+ECONOMIC_BUILDINGS = {199: 100, 1889: 110, 2556: 125}
+
+
+def correct_economic_buildings(stats, proposed, analysis):
+    """Recalculate the one deliberate change from the recorded BUILD commands. Everything else must stay equal."""
+    whole, early, placed = Counter(), Counter(), Counter()
+    for event in analysis["actionEvents"]:
+        cost = ECONOMIC_BUILDINGS.get((event.get("payload") or {}).get("building_id"))
+        if event.get("sourceActionName") == "BUILD" and cost:
+            slot = event["actorPlayerId"]
+            whole[slot] += cost
+            early[slot] += cost * (event["timestampMs"] <= 20 * 60_000)
+            placed[slot] += 1
+    new = {row["replaySlot"]: row for row in proposed["participants"]}
+    for row in stats["participants"]:
+        slot = row["replaySlot"]
+        if not placed[slot]:
+            continue
+        spend = row["military"]["militarySpend"]
+        spend["buildingPlacementResources"] -= whole[slot]
+        spend["resources"] -= whole[slot]
+        ratio = row["economy"]["ecoMilitaryRatioAt20Minutes"]
+        ratio["unclassifiedCommitment"] -= early[slot]
+        ratio["economyCommitment"] += early[slot]
+        economy, military = ratio["economyCommitment"], ratio["militaryCommitment"]
+        ratio["economyToMilitaryRatio"] = round(economy / military, 3) if military else None
+        ratio["economyShareOfClassifiedPercent"] = round(economy / (economy + military) * 100, 3) if economy + military else None
+        # Which of these commands fell inside a fight is not recalculated here, only bounded.
+        old, now = (r["execution"]["skirmishContext"] for r in (row, new[slot]))
+        if not 0 <= now["ecoActions"] - old["ecoActions"] <= placed[slot]:
+            raise ValueError("Economy actions changed by more than the corrected buildings")
+        old["ecoActions"] = now["ecoActions"]
+    for row in stats["livingHistoryEvidence"]["participants"]:
+        if row["earlyCommitment"]:
+            row["earlyCommitment"]["military"] -= early[row["replaySlot"]]
 
 
 def produce(tree, source, target, reference):
@@ -115,6 +154,8 @@ def produce(tree, source, target, reference):
         stats["pairSocialEvidence"]["deeds"].sort(key=chronological_key)
         # The independently checked addition is the only new statistics key.
         stats["gameConditions"] = conditions
+        with gzip.open(reference / "statistics.direct.json.gz") as stream:
+            correct_economic_buildings(stats, json.load(stream), analysis)
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")
         if (target / "reference.gz").read_bytes() != (reference / "statistics.direct.json.gz").read_bytes():

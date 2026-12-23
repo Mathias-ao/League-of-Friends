@@ -6,7 +6,7 @@ import math
 from statistics import median
 from typing import Any, Iterable
 
-from economy_statistics import ECO_TECH_IDS
+from economy_statistics import ECO_TECH_IDS, is_economy_building
 from skirmish_detector import SKIRMISH_LINK_DISTANCE_TILES, SKIRMISH_MODEL_VERSION
 from raid_detector import RAID_MODEL_VERSION, build_economic_zones
 
@@ -20,10 +20,6 @@ CONTROL_ACTIONS = {
     "REPAIR", "STOP", "TOWN_BELL",
 }
 FIGHT_POSITION_ACTIONS = {"MOVE", "ORDER", "PATROL", "DE_ATTACK_MOVE", "ATTACK_GROUND"}
-ECONOMY_BUILDING_ROLES = {
-    "economy", "farm", "town_center", "market", "mill", "lumber_camp",
-    "mining_camp", "house", "naval_economy", "population_production",
-}
 ECONOMY_UNIT_ROLES = {"villager", "economic_unit", "fishing_ship", "trade_unit"}
 
 
@@ -184,8 +180,7 @@ def _is_economy_action(
         tech = payload.get("technology_id")
         return isinstance(tech, int) and tech in ECO_TECH_IDS
     if name in {"BUILD", "WALL"}:
-        item = _catalog_item(catalog, "buildings", payload.get("building_id"))
-        return bool(set(item.get("roleKeys") or []).intersection(ECONOMY_BUILDING_ROLES))
+        return is_economy_building(catalog, payload.get("building_id"))
     if name == "ORDER":
         selected = [
             instance_info.get(instance) or {}

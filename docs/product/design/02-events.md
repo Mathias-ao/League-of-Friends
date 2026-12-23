@@ -81,6 +81,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 | Starting age later than Dark Age, resources above Standard, or a start with extra Town Centers or Villagers | Openings, age-up times and early-economy and early-army honours (anything judged at 20:00 or earlier on economy or army spending). Extra Town Centers also switch off forward placements and expansion zones, which are measured from one starting Town Center |
 | An official map that starts without a Town Center (such as Nomad) | The same honours as the first row, and those measured from the starting Town Center: forward placements and expansion zones |
 | An official map that starts with military buildings or towers (as Fortress can) | The same honours as the first row. Starting walls and gates alone (Arena, Hideout) are a normal start |
+| A water map: the players start on different landmasses, or more than half of the map is water | Raid and fight honours, because raids and fights at sea are not measured reliably. The half-water line awaits the owner’s confirmation |
 | Population limit | Up to 200: nothing. Above 200: honours for whole-Game totals and rates |
 | Fast speed | Nothing; it is only harder |
 | Slow or Casual speed | Honours for speed of play: actions per minute, raid response, Town Center idle time |
@@ -93,6 +94,8 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 - **Openings** include the opening's name and its execution score: when switched off, neither is shown nor enters Season averages, leaders or records.
 - **Every official map is supported,** whichever map is announced. The result verifies automatically only when the played map is the announced one. The [map list](../../../functions/src/domain/officialMaps.ts) is data, so a new map is one new row. A map it does not know stays Pending.
 - **Unusual starts are read from the starting objects, never from the map name.** An incomplete list of starting objects is Pending, not a start without a Town Center. Resources, houses, docks or Outposts that a map script gives at the start are not checked.
+- **Water is read from the recording’s terrain, never from the map name.** Only terrain that land units cannot cross counts as water: shallows, beaches, bridges and ice connect land, and forest, cliffs and walls never separate players. Without Town Centers the starting Villagers show where players begin. Unknown terrain is Pending only when it could change the answer. Mixed maps such as Four Lakes keep every honour.
+- **A detected landing or fight on a water map stays a recorded deed** for Reputation and Relationships. Only its honours, totals and comparisons are left out, and an undetected one is never read as absent.
 - **Low starting resources count as an ordinary start.** They are only harder.
 - **Switched off is not Pending, and never zero.** The player sees which setting made the honour unavailable in that Game. Only a setting that cannot be read leaves the honours that depend on it Pending.
 - **No spill-over.** A switched-off Game does not lower an average, break a record comparison or block another Game from qualifying.

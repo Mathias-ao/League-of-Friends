@@ -63,6 +63,8 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(c["mapId"]["value"], {"arabia": 9, "blackforrest": 12, "arena": 29,
                                                        "arabiandesert": 216}[name])
                 self.assertIs(c["moddedMap"]["value"], False)
+                self.assertEqual([c[key]["value"] for key in ("waterPercent", "waterPercentMax", "sharedLandmass")],
+                                 [0, 0, True])
                 for player in c["players"]:
                     # Arena's starting walls and gates are a normal start.
                     self.assertEqual(player["militaryBuildings"]["value"], 0)
@@ -103,6 +105,67 @@ class ReleaseTests(unittest.TestCase):
             self.assertIs(start(villagers, rms_mod_id=value)["moddedMap"]["value"], expected)
         self.assertIsNone(game_conditions({"de": {}})["moddedMap"]["value"])
         self.assertIsNone(game_conditions({})["mapId"]["value"])
+
+    def test_water_from_genuine_mixed_maps(self):
+        from header_compat import parse
+        from match_facts import game_conditions
+        root = recordings_root()
+        # Four Lakes, and Shoals, whose walkable shallows are a further 10% that is not counted as water.
+        for path, expected in (("current-188329/3v3", 16.24), ("current-188329-settings/4v4_shoals_elo800-1000", 19.54)):
+            with (root / (path + ".aoe2record")).open("rb") as stream:
+                c = game_conditions(parse(stream))
+            self.assertEqual([c[key]["value"] for key in ("waterPercent", "waterPercentMax", "sharedLandmass")],
+                             [expected, expected, True])
+
+    def test_water_synthetic(self):
+        from match_facts import game_conditions
+
+        def water(middle, left=((109, 0, 0),), right=((109, 4, 0),), rows=5):
+            # Five columns of grass with one column of another terrain in the middle.
+            tiles = [(middle if x == 2 else 0, 0) for _ in range(rows) for x in range(5)]
+            c = game_conditions({"map": {"dimension": 5, "tiles": tiles}, "players": [
+                {"number": n, "objects": [{"object_id": i, "position": {"x": x + .5, "y": y + .5}} for i, x, y in found]}
+                for n, found in ((1, left), (2, right))]})
+            return tuple(c[key]["value"] for key in ("waterPercent", "waterPercentMax", "sharedLandmass"))
+        for terrain in (1, 15, 22, 23, 57, 58, 95, 99, 256 + 1):
+            self.assertEqual(water(terrain), (20, 20, False), terrain)
+        # Shallows, beach, bridge, ice, reeds, forest and genuine ground 113 all connect.
+        for terrain in (4, 54, 59, 2, 107, 28, 35, 90, 10, 113):
+            self.assertEqual(water(terrain), (0, 0, True), terrain)
+        # An unnamed terrain hides the answer only when it could change it.
+        self.assertEqual(water(200), (0, 20, None))
+        self.assertEqual(water(200, right=((109, 1, 4),)), (0, 20, True))
+        self.assertEqual(water(26), (0, 20, None))
+        # Without a Town Center the starting Villagers decide, and one apart from the rest separates the players.
+        self.assertEqual(water(1, ((83, 0, 0), (293, 1, 1)), ((83, 0, 4),)), (20, 20, True))
+        self.assertEqual(water(1, ((83, 0, 0),), ((83, 0, 4), (293, 4, 4))), (20, 20, False))
+        # Not known: nobody to locate, a start on water, an incomplete map.
+        self.assertEqual(water(1, right=((448, 4, 0),)), (20, 20, None))
+        self.assertEqual(water(1, right=((109, 2, 0),)), (20, 20, None))
+        self.assertEqual(water(1, rows=4), (None, None, None))
+
+    def test_every_reader_uses_one_economy_building_rule(self):
+        from economy_statistics import is_economy_building
+        from execution_statistics import _is_economy_action
+        from military_statistics import _broad_military_spend
+        catalog = json.loads((TOOLS / "entity-catalog/aoe2de-188329-v2.json").read_bytes())
+        # Every building without a role in the catalogue is decided here on purpose.
+        without_role = {b["name"] for b in catalog["buildings"].values() if not b.get("roleKeys")}
+        economy = {"Fish Trap", "Pasture", "Settlement", "Harbor", "Feitoria", "Folwark", "Town Center"}
+        military = {"Siege Workshop", "Castle", "Krepost", "Stone Wall", "Fortified Wall", "Gate", "Palisade Gate",
+                    "Guard Tower", "Keep", "Bombard Tower"}
+        judgement = {"Monastery", "University", "Wonder", "Caravanserai", "Fortified Church"}
+        self.assertEqual(without_role, economy | military | judgement)
+        for key, building in catalog["buildings"].items():
+            if building["name"] not in without_role:
+                continue
+            raw = int(key)
+            expected = building["name"] in economy
+            self.assertIs(is_economy_building(catalog, raw), expected, building["name"])
+            self.assertIs(_is_economy_action({"sourceActionName": "BUILD", "payload": {"building_id": raw}}, catalog, {}), expected)
+            spend = _broad_military_spend(production=[], research=[], walls=[], catalog=catalog,
+                                          builds=[{"buildingId": raw}])
+            self.assertEqual(spend["resources"] == 0, expected, building["name"])
 
     def test_map_visibility_from_instructions(self):
         from header_compat import parse

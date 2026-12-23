@@ -50,7 +50,7 @@ export function projectSharedEconomicEvidence(bound:BoundEconomicSource,owner:st
   const automatic=!mapped&&!reviewed?qualifyPracticalBuild(bound,owner):null;
   const context=!!basis.behaviorContext&&(mapped||!!automatic?.spatial);
   // Changed starts and larger populations keep only the settlement evidence (08 section 9).
-  const sites=context||!!basis.behaviorContext&&!!automatic?.land&&
+  const sites=context||!!basis.behaviorContext&&!!automatic?.admitted&&
     automatic.eligibility.axes.SETTLER_EXPANSIONIST.status==='COUNTS';
   const artifact=source.artifactRefs.find(ref=>ref.kind==='STATISTICS');
   const eventArtifact=source.artifactRefs.find(ref=>ref.kind==='RECORDED_EVENTS');

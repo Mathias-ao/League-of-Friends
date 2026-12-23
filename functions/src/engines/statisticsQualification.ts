@@ -1,20 +1,26 @@
-import {homeMeasures,honourEligibility} from './gameConditions.js';
+import {conflictMeasures,homeMeasures,honourEligibility} from './gameConditions.js';
 import type {PlayerMeasurement} from './statisticsExperience.js';
 
 /** Why this Game's start rules out opening and home measures, for every player at once: the opening
  * classifier and the forward measures also use the opponents' starting Town Centers. */
-export function startExclusions(data:any):{opening:string|null;home:string|null}{
+export function startExclusions(data:any):{opening:string|null;home:string|null;distance:string|null;conflict:string|null}{
   const rows=Array.isArray(data?.participants)?data.participants:[];
   const groups=honourEligibility(data?.gameConditions,rows.length);
   const unread=rows.some((p:any)=>p?.mapPresence?.homeAnchor&&p.mapPresence.homeAnchor.method!=='initial_town_center')
     ?'No starting Town Center was read for every player, so this cannot be measured from it.':null;
-  const reason=(d:typeof groups.Openings)=>d.status==='SWITCHED_OFF'?'Switched off because of '+d.setting+'.':unread;
-  return {opening:reason(groups.Openings),home:reason(groups['Forward and expansion'])};
+  // Records made before terrain was read say nothing about water. Their detected raids stay as they were.
+  const unknownWater=data?.gameConditions?.waterPercent&&groups['Raids and fights'].status==='PENDING'
+    ?'The recording does not show whether this is a water map.':null;
+  const reason=(d:typeof groups.Openings,otherwise:string|null)=>d.status==='SWITCHED_OFF'?'Switched off because of '+d.setting+'.':otherwise;
+  return {opening:reason(groups.Openings,unread),home:reason(groups['Forward and expansion'],null),
+    // Expansions use only the player's own Town Center, so an unread opponent clears just these.
+    distance:unread,
+    conflict:reason(groups['Raids and fights'],unknownWater)};
 }
 
 /** Shared final eligibility pass for Battle and Season presentation, including legacy artifacts.
  * Does not rewrite canonical metrics or promote command evidence into engine outcomes. */
-export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,commandEvidence:any={},start:ReturnType<typeof startExclusions>={opening:null,home:null}):void {
+export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,commandEvidence:any={},start:ReturnType<typeof startExclusions>={opening:null,home:null,distance:null,conflict:null}):void {
   const observed=typeof scope?.observedUntilMs==='number'&&Number.isFinite(scope.observedUntilMs)?scope.observedUntilMs:null;
   const reject=(ids:string[],reason:string)=>{for(const id of ids){player.values[id]=null;player.unavailable[id]=reason;}};
   const boundary=(ids:string[],ms:number)=>{if(observed===null||observed<ms)reject(ids,observed===null?'Recording duration is unavailable.':`Recording ends before ${ms/60000}:00; checkpoint unavailable.`);};
@@ -27,8 +33,6 @@ export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,com
   const economy=raw?.economy??{},military=raw?.military??{},engagements=military.engagements??{};
   const scouting=raw?.mapPresence?.scoutCoverageAt5Minutes;
   if(scouting?.status!=='ok')reject(['scouting'],'Insufficient starting-scout attribution.');
-  if(start.opening){reject(['buildOrderExecution'],start.opening);player.opening=null;}
-  if(start.home)reject([...homeMeasures],start.home);
   // Without a starting Town Center the producer still reports zero garrisons, counts the
   // first Town Center as extra, and has no standard start to fill in Villagers or tell the scout by.
   const home=raw?.mapPresence?.homeAnchor;
@@ -64,4 +68,9 @@ export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,com
   if(!military.composition||families.some(id=>typeof military.composition[id]!=='number'||!Number.isFinite(military.composition[id])||military.composition[id]<0))player.composition=null;
   if(player.composition===null)player.mainUnit=null;
   if(player.values.total===null)player.byAge={};
+  // Last, so that a start or map that rules a measure out names itself as the reason.
+  if(start.opening){reject(['buildOrderExecution'],start.opening);player.opening=null;}
+  if(start.distance)reject(['forward','forwardEco','enemySide','contact'],start.distance);
+  if(start.home)reject([...homeMeasures],start.home);
+  if(start.conflict){reject([...conflictMeasures],start.conflict);player.responseTimes=[];}
 }
