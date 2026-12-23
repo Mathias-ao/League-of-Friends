@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {projectSharedEconomicEvidence,readCurrentSharedEconomicEvidence} from '../lib/integration/sharedEconomicEvidence.js';
 import {projectPrivatePersonalityHistory,projectPrivateSettlerExpansionistHistory} from '../lib/integration/personalityHistory.js';
 import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
+import {standard} from './support/game-conditions.mjs';
 import {ready} from './support/private-history-fixture.mjs';
 
 function fixture(){
@@ -90,9 +91,8 @@ function settlementGame(id,number,home,remote,placements=6){
     bound.statistics.matchFacts.source.replaySha256=String(number).repeat(64);
   bound.match.firstCompletedAt={toMillis:()=>1000+number};
   const facts=bound.statistics.matchFacts;
-  facts.headerFieldCandidates['de.mod']='';
-  for(const [key,value] of Object.entries({gameTypeId:0,rated:true,multiplayer:true,
-    lockTeams:true,allTechnologies:false,treatyLength:0}))
+  bound.statistics.gameConditions=standard();
+  for(const [key,value] of Object.entries({gameTypeId:0,multiplayer:true,lockTeams:true}))
     facts.rules[key]={status:'DECODED',value};
   for(const participant of bound.statistics.participants)participant.playerId=participant.replaySlot;
   const measures=bound.statistics.sharedEconomicEvidence.participants[0].measures;
@@ -140,10 +140,16 @@ test('current revision recomputes or retracts the Battle and older evidence neve
   assert.equal(project(a,b).score,null);
 });
 
-test('a different exact civ opportunity in a required Game holds the Battle Pending',()=>{
+// Owner decision, 23 December 2026 (08 section 9): every civilization counts together.
+test('a different civilization in a required Game counts, but an unknown one holds the Battle Pending',()=>{
   const a=settlementGame('g1',1,1,1),b=settlementGame('g2',2,1,3);
-  b.statistics.matchFacts.players[0].civilization.rawId=7;
-  b.statistics.sharedEconomicEvidence.participants[0].civilizationRawId=7;
+  const play=id=>{
+    b.statistics.matchFacts.players[0].civilization.rawId=id;
+    b.statistics.sharedEconomicEvidence.participants[0].civilizationRawId=id;
+  };
+  play(7);
+  assert.equal(project(a,b).score,62.5);
+  play(null);
   assert.equal(project(a,b).score,null);
 });
 

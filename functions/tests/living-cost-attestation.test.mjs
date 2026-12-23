@@ -43,6 +43,7 @@ test('automatic cost attestation requires producer selection, pinned digest and 
 });
 
 // Measurement- and reader-level regressions on a controlled 188329 source (NOT genuine replay bytes).
+import {standard} from './support/game-conditions.mjs';
 import {livingGameMeasurements} from '../lib/integration/livingHistoryEvidence.js';
 import {LIVING_HISTORY_BALANCE as config} from '../lib/engines/personalityV1/livingHistoryConfig.js';
 import {automaticSourceProof} from '../lib/queries/getMyLivingHistory.js';
@@ -56,12 +57,13 @@ function controlled(){
   item.statisticsArtifact={sha256:hash('stats'),generation:7};
   item.producerRevision=producer;item.sourceAttestationRevision=hash('current');
   s.entityCatalogVersion=V;
+  s.gameConditions=standard();
   s.source={replaySha256:source.sourceHash,recordedEventsSha256:hash('events')};
   s.scope.clock='sum_of_observed_sync_increments';
   const f=s.matchFacts;
   f.source.gameBuild=build;f.game.bodyParseComplete=true;f.headerFieldCandidates={'de.mod':'','map.restore_time':0};
   Object.assign(f.map,{width:120,height:120});
-  for(const [k,value] of Object.entries({rated:true,gameTypeId:0,multiplayer:true,lockTeams:true,allTechnologies:false,treatyLength:0}))
+  for(const [k,value] of Object.entries({gameTypeId:0,multiplayer:true,lockTeams:true}))
     f.rules[k]={status:'DECODED',value};
   f.result={postgameEvidence:[{timestampMs:clock,decoded:{world_time:clock},sourceEventId:'post',operationOrdinal:9}],
     resignationEvidence:[{atMs:clock,disconnected:false,sourceEventId:'resign',operationOrdinal:8,replaySlot:2}]};

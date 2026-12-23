@@ -460,8 +460,25 @@ Evidence from different contexts may be combined only when their normalized meas
 | Nomad | Separately qualified starting anchor |
 | Custom scenarios | Excluded ([02](02-events.md#supported-game-settings)) |
 | Ranked or unranked lobby | Never a condition; league Games are played in private lobbies |
-| Non-standard settings | Measures made unfair by the setting are left out, as in [02](02-events.md#supported-game-settings) |
+| Changed start, treaty or larger population | Per measure, under [Settings](#settings) below |
 | Paid handicap Battles | Qualify only where measurement context remains comparable |
+
+### Settings
+Owner decisions, 23 December 2026, for the settings in [02](02-events.md#supported-game-settings).
+
+| Setting in the played Game | Prosperous–Militarist | Cautious–Daring | Traditionalist–Innovator | Settler–Expansionist | Identity progress |
+|---|---|---|---|---|---|
+| Later start, extra resources, Town Centers or Villagers | Left out | Counts | Counts | Counts | Left out |
+| Treaty | Left out | Left out | Counts | Left out | Left out |
+| Population above 200 | Counts | Counts | Counts | Counts | Left out |
+| Custom scenario, data mod or cheats | Left out | Left out | Left out | Left out | Left out |
+
+- **Effects add up.** A measure counts only if no played setting leaves it out. Left out means as in 02: never zero, and no spill-over to the Battle's other Games.
+- **Pending:** an unreadable setting holds the measures it affects, and an unreadable start holds them all. Settings that 02 does not list hold every measure.
+- **Every other requirement still applies,** such as one verified starting Town Center for placements.
+- **Locked or unlocked teams** make no difference in a 1v1.
+- **Reviewed open land maps count together** for one Personality: Arabia and Arabian Desert.
+- **All civilizations count together** for one Personality. The civilization must still be known, and still decides what was available within each Game. Accepted trade-off: some civilizations steer players towards a style, so a result partly reflects the civilization.
 
 Account for civilization opportunities, starting conditions, map type, duration and evidence coverage.
 

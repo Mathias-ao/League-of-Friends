@@ -11,6 +11,7 @@ import {MILITARY_OPPORTUNITY_188329} from './militaryOpportunity188329.js';
  *   age A proves age A had been reached (the command cannot be issued earlier);
  * - upper bound: an age cannot have been reached before its advancement was
  *   first requested.
+ * A later recorded starting age raises both bounds from the first moment.
  * An interval qualifies only when both bounds agree throughout it, so an age
  * advancement inside an interval, or an age that is merely estimated, never
  * yields an opportunity set. Anything else fails closed (null).
@@ -30,7 +31,7 @@ export interface AutomaticMilitaryOpportunity {
 }
 
 export function automaticMilitaryOpportunity(build:number|null,catalog:unknown,civilization:unknown,
-  evidence:any,clock:number):AutomaticMilitaryOpportunity|null{
+  evidence:any,clock:number,startingAge=0):AutomaticMilitaryOpportunity|null{
   const table=build!==null&&Object.hasOwn(TABLES,build)?TABLES[build]:null;
   const civ=table&&typeof civilization==='number'&&Object.hasOwn(table.civs,String(civilization))?
     table.civs[String(civilization)]:null;
@@ -51,11 +52,15 @@ export function automaticMilitaryOpportunity(build:number|null,catalog:unknown,c
     if(age!==undefined)proofs.push({at:row.atMs,age});
     if(prefix==='t'&&(AGE_TECHS as readonly number[]).includes(row.id))clicks.set(row.id,row.atMs);
   }
+  // Ages reached before the start need no request, and a request for one contradicts that start.
+  const reached=AGE_TECHS.slice(0,startingAge);
+  if(!Number.isSafeInteger(startingAge)||startingAge<0||reached.some(id=>clicks.has(id)))return null;
+  for(const id of reached)clicks.set(id,0);
   // Advancements are sequential: a later age cannot be requested before an earlier one.
   const [feudal,castle,imperial]=AGE_TECHS.map(id=>clicks.get(id));
   if((castle!==undefined&&(feudal===undefined||castle<feudal))||
     (imperial!==undefined&&(castle===undefined||imperial<castle)))return null;
-  const lower=(t:number)=>proofs.reduce((age,p)=>p.at<=t&&p.age>age?p.age:age,1);
+  const lower=(t:number)=>proofs.reduce((age,p)=>p.at<=t&&p.age>age?p.age:age,1+reached.length);
   const upper=(t:number)=>1+[feudal,castle,imperial].filter(at=>at!==undefined&&at<=t).length;
   if(proofs.some(p=>p.age>upper(p.at)))return null;
   const available=(age:number)=>{

@@ -225,9 +225,9 @@ export function admitPersonalityContext(input:ContextSourceInput, subjectPlayerI
     isOneOf(reviewed!.mapFamily,['LAND','WATER','HYBRID'] as const)?
     ok(reviewed!.mapFamily,'REVIEWED_CLASSIFICATION'):pending('MAP_FAMILY_UNREVIEWED_FOR_EXACT_SOURCE');
   const startFamily:AdmissionField<StartFamily>=reviewedSource&&
-    isOneOf(reviewed!.startFamily,['STANDARD','NOMAD','CUSTOM'] as const)&&
-    // "STANDARD" requires actual starting-TC evidence, not age=0 or map label.
-    (reviewed!.startFamily!=='STANDARD'||obj(statistics.participants?.find((p:Bag)=>p.replaySlot===subjectSlot)?.mapPresence?.homeAnchor).method==='initial_town_center')?
+    isOneOf(reviewed!.startFamily,['STANDARD','CHANGED','NOMAD','CUSTOM'] as const)&&
+    // An ordinary or changed start requires actual starting-TC evidence, not age=0 or map label.
+    (!['STANDARD','CHANGED'].includes(reviewed!.startFamily)||obj(statistics.participants?.find((p:Bag)=>p.replaySlot===subjectSlot)?.mapPresence?.homeAnchor).method==='initial_town_center')?
     ok(reviewed!.startFamily,'REVIEWED_CLASSIFICATION'):pending('START_FAMILY_UNREVIEWED_OR_INITIAL_TOWN_CENTER_UNPROVEN');
   const bucket=reviewed?.version===PERSONALITY_CONTEXT_PROOF_VERSION?reviewed.durationBucket:undefined;
   const durationFamily:AdmissionField<string>=reviewedSource&&clockValid&&

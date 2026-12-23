@@ -20,15 +20,24 @@ function both(first:Decision,second:Decision):Decision{
 }
 const natural=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 
+const unsupportedNames={customScenario:'custom scenario',dataMod:'data mod',cheats:'cheats'} as const;
+const unsupported=Object.keys(unsupportedNames) as (keyof typeof unsupportedNames)[];
+/** 02: nothing is measured from a Game played with one of these. */
+function unsupportedSetting(c?:GameConditions|null){
+  const key=c?.version===1?unsupported.find(name=>read(c[name])===true):undefined;
+  return key?unsupportedNames[key]:null;
+}
+
 /** 02, Supported game settings. No plan, rank or map-name fallback. */
 export function honourEligibility(c?:GameConditions|null,playerCount?:number):Record<Group,Decision>{
   const result={} as Record<Group,Decision>;
   const all=(d:Decision)=>{for(const group of honourGroups)result[group]=d;return result;};
   if(c?.version!==1)return all(pending);
-  const unsupported=['customScenario','dataMod','cheats'] as const;
-  for(const key of unsupported)if(read(c[key])===true)return all(off({customScenario:'custom scenario',dataMod:'data mod',cheats:'cheats'}[key]));
+  const excluded=unsupportedSetting(c);
+  if(excluded)return all(off(excluded));
   const flags=[...unsupported,'empireWars','turbo','suddenDeath','allTechnologies'] as const;
-  if(flags.some(key=>read(c[key])!==false))return all(pending);
+  // 02 lists none of these modes, nor an Ending Age other than Imperial (3).
+  if(flags.some(key=>read(c[key])!==false)||read(c.endingAge)!==3)return all(pending);
   const players=c.players;
   if(!Array.isArray(players)||!players.length||(playerCount!==undefined&&players.length!==playerCount)||
     players.some(p=>!Number.isInteger(p?.replaySlot)||p.replaySlot<1||p.replaySlot>8||read(p.townCenters)===0)||
@@ -53,6 +62,20 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
   result['Early military']=!natural(treaty)?pending:treaty>0?off('treaty'):counts;
   result['Early army']=both(start,result['Early military']);
   return result;
+}
+
+/** 08 section 9, Settings. A start that cannot be read holds every measure Pending. */
+export function personalityEligibility(c:GameConditions|null|undefined,rosterSlots:readonly number[]){
+  // The record must describe exactly this roster. honourEligibility rejects repeated slots.
+  const matched=Array.isArray(c?.players)&&c.players.every(p=>rosterSlots.includes(p?.replaySlot));
+  const groups=honourEligibility(matched||unsupportedSetting(c)?c:null,rosterSlots.length),excluded=unsupportedSetting(c);
+  const start=groups['Early economy'],treaty=groups['Early military'],population=groups['Totals and rates'];
+  const known=excluded?off(excluded):start.status==='PENDING'?pending:counts;
+  return {
+    axes:{PROSPEROUS_MILITARIST:both(start,treaty),CAUTIOUS_DARING:both(known,treaty),
+      TRADITIONALIST_INNOVATOR:known,SETTLER_EXPANSIONIST:both(known,treaty)},
+    marks:both(both(start,treaty),population),start,
+  };
 }
 
 export const ageMetric=(id:string)=>['feudal','castle','imperial'].includes(id);

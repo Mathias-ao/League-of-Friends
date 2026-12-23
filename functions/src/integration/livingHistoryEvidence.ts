@@ -1,8 +1,8 @@
 import {admitPersonalityContext,type ReviewedContextProof} from '../engines/personalityV1/contextAdmission.js';
 import {automaticMilitaryOpportunity} from '../engines/personalityV1/militaryOpportunity.js';
-import {PRACTICAL_BUILD_RULES,qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
+import {PRACTICAL_BUILD_RULES,comparisonMap,qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
 import {livingCatalogSha256,livingMilitaryUnit,LIVING_MILITARY_TAXONOMY} from '../engines/personalityV1/livingMilitaryTaxonomy.js';
-import {aggregateRequired,economyMark,measured,militaryCommitment,militaryFamilies,militaryMarks,pending,
+import {aggregateRequired,economyMark,leftOut,measured,militaryCommitment,militaryFamilies,militaryMarks,pending,
   prosperousMilitarist,traditionalistInnovator,type FamilyOpportunity,type MilitaryFamily,type MilitaryRequest,
   type Observation,traditions} from '../engines/personalityV1/livingHistoryMeasures.js';
 import type {LivingAxis,LivingHistoryConfig,MilitaryTradition,Tradition} from '../engines/personalityV1/livingHistoryConfig.js';
@@ -146,16 +146,31 @@ function reviewedMilitary(opportunity:LivingSourceProof['militaryOpportunity'],k
 }
 const LIVING_TRADITIONS=Object.fromEntries(traditions.filter(key=>key!=='ECONOMY').map(key=>[key,true]));
 
+/** 08 section 9, Settings: apply what the played settings leave out to what the Game measured. */
 export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryConfig,proof?:LivingSourceProof):LivingGameMeasurements{
+  const automatic=proof?.spatial?null:qualifyPracticalBuild(item,owner);
+  const {axes,marks}=measureGame(item,owner,c,automatic,proof);
+  if(!automatic)return {axes,marks};
+  const {eligibility}=automatic;
+  const admit=(status:string,observation:Observation)=>
+    status==='SWITCHED_OFF'?leftOut:status==='COUNTS'?observation:pending;
+  for(const axis of Object.keys(axes) as LivingAxis[])
+    axes[axis].observation=admit(eligibility.axes[axis].status,axes[axis].observation);
+  for(const tradition of traditions)marks[tradition]=admit(eligibility.marks.status,marks[tradition]);
+  return {axes,marks};
+}
+
+function measureGame(item:Source,owner:string,c:LivingHistoryConfig,
+    automatic:ReturnType<typeof qualifyPracticalBuild>|null,proof?:LivingSourceProof):LivingGameMeasurements{
   const {source,statistics}=item;
   const slot=source.roster.find(row=>row.playerId===owner)?.replaySlot;
   const base=admitPersonalityContext(item,owner,proof?.spatial);
-  const automatic=proof?.spatial?null:qualifyPracticalBuild(item,owner);
   const context=automatic?.context??base.behaviorContext,build=base.verifiedGameBuild;
-  const land=context?.format==='ONE_V_ONE'&&context.startFamily==='STANDARD'&&context.mapFamily==='LAND'&&
+  const land=context?.format==='ONE_V_ONE'&&context.mapFamily==='LAND'&&
     !!context.mapId&&!!context.civilizationOpportunityKey&&
-    (proof?.spatial||automatic?.spatial)&&!!slot;
-  const comparison=JSON.stringify([context?.format,'LAND','STANDARD',context?.mapId,build,context?.civilizationOpportunityKey]);
+    (proof?.spatial?context.startFamily==='STANDARD':automatic?.land)&&!!slot;
+  // Any civilization counts together (08 section 9). It still has to be known, and shapes the measures within the Game.
+  const comparison=JSON.stringify([context?.format,'LAND',comparisonMap(build,context?.mapId),build]);
   const axes:LivingGameMeasurements['axes']={
     PROSPEROUS_MILITARIST:{observation:pending,context:comparison},
     CAUTIOUS_DARING:{observation:pending,context:comparison},
@@ -196,7 +211,8 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
     // automatic producer's age evidence may derive the build-exact set.
     const civilization=statistics.matchFacts?.players?.find((p:any)=>p?.replaySlot===slot)?.civilization?.rawId;
     const derived=proof?.militaryOpportunity??(proof?.automaticOpportunityProducer===true?
-      automaticMilitaryOpportunity(build,statistics.entityCatalogVersion,civilization,layer.row.ageEvidence,layer.clock)??undefined:undefined);
+      automaticMilitaryOpportunity(build,statistics.entityCatalogVersion,civilization,layer.row.ageEvidence,layer.clock,
+        automatic?statistics.gameConditions.startingAge?.value:0)??undefined:undefined);
     const opportunity=reviewedMilitary(derived,context!.civilizationOpportunityKey,layer.clock);
     if(opportunity?.families)axes.TRADITIONALIST_INNOVATOR.observation=traditionalistInnovator(rows,
       opportunity.families,Math.floor(layer.clock/TEN_MINUTES),c);
@@ -230,7 +246,9 @@ export function livingGameMeasurements(item:Source,owner:string,c:LivingHistoryC
   return {axes,marks};
 }
 
-export function aggregateAxis(rows:readonly AxisMeasurement[]):AxisMeasurement{
+export function aggregateAxis(games:readonly AxisMeasurement[]):AxisMeasurement{
+  const played=games.filter(row=>row.observation.status!=='LEFT_OUT');
+  const rows=played.length?played:games;
   const context=rows[0]?.context??'UNAVAILABLE';
   return {context,observation:rows.every(row=>row.context===context)?
     aggregateRequired(rows.map(row=>row.observation)):pending};

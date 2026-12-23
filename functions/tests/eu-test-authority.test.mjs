@@ -8,6 +8,7 @@ import {loadEuTestAuthority,euTestSourceFingerprint} from '../lib/integration/eu
 import {loadPracticalPersonalityRuntime} from '../lib/engines/personalityV1/practicalPolicy.js';
 import {loadEuTestSocialPolicy} from '../lib/integration/euTestSocialPolicy.js';
 import {AUTOMATIC_PROGRESSION_SHA256,currentProgressionEvidence} from '../lib/integration/automaticProgressionAuthority.js';
+import {standard} from './support/game-conditions.mjs';
 import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
 import {PRACTICAL_POLICY_SHA256} from '../lib/engines/personalityV1/practicalPolicyResource.js';
 import {HOSTED_POLICY_SPEC,HOSTED_POLICY_SHA256} from '../lib/integration/hostedSocialPolicy.js';
@@ -131,11 +132,12 @@ test('build-specific Personality accepts independent placement and command proof
     {kind:'RECORDED_EVENTS',digest:hash('events'+n),generation:'7'});
   item.producerRevision=env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION;
   item.sourceAttestationRevision=hash('current'+n);
+  stats.gameConditions=standard();
   stats.matchFacts.source.gameBuild=188329;
   stats.matchFacts.game.bodyParseComplete=true;
   stats.matchFacts.headerFieldCandidates={'de.mod':'','map.restore_time':0};
   Object.assign(stats.matchFacts.map,{width:120,height:120});
-  for(const [k,value] of Object.entries({rated:true,gameTypeId:0,multiplayer:true,lockTeams:true,allTechnologies:false,treatyLength:0}))
+  for(const [k,value] of Object.entries({gameTypeId:0,multiplayer:true,lockTeams:true}))
    stats.matchFacts.rules[k]={status:'DECODED',value};
   const map=stats.participants[0].mapPresence;
   Object.assign(map.homeAnchor,{x:10,y:30});
@@ -160,7 +162,7 @@ test('build-specific Personality accepts independent placement and command proof
  items[0].statistics.matchFacts.source.gameBuild++;
  assert.equal(qualifyPracticalBuild(items[0],owner).supported,false);
  items[0].statistics.matchFacts.source.gameBuild--;
- items[0].statistics.matchFacts.headerFieldCandidates['de.mod']='custom';
+ items[0].statistics.gameConditions.dataMod.value=true;
  assert.equal(qualifyPracticalBuild(items[0],owner).spatial,false);
 });
 
