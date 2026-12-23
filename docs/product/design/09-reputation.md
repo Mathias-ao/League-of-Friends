@@ -454,7 +454,7 @@ Qualification may be deliberately broader during V1 testing, provided source tru
 
 ### 10.6 Opportunity and format
 
-Account for relevant opportunity differences between civilizations and military compositions; open and closed maps; land, naval and hybrid maps; standard and unusual starts; 1v1, fixed teams, FFA and FFA Diplomacy; and offensive, defensive and economically focused strategies.
+Account for relevant opportunity differences between civilizations and military compositions; open and closed maps; land, naval and hybrid maps; standard and unusual starts; 1v1, fixed teams, FFA and FFA Diplomacy; and offensive, defensive and economically focused strategies. [One rule for every map](02-events.md#supported-game-settings) governs what a map or start leaves out.
 
 Unsupported geometry or interaction context limits only the affected route. Do not globally suppress unrelated valid evidence.
 

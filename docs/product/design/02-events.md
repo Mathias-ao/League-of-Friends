@@ -72,6 +72,8 @@ The Emperor establishes title and briefing, Main Event date/time, format and vic
 ## Supported game settings
 Owner decision, 23 December 2026. This is the single home of which settings AoF supports and what each one changes.
 
+**One rule for everything (owner, 23 December 2026):** every official map counts, and an honour is left out only when the map or start makes it unfair or impossible to measure. This covers honours, records, Personality, Reputation and Relationships. Impossible to measure always means left out or Pending, with its reason, and never zero.
+
 **A supported Game always counts** for its result, Season Points, Gold, Power Rating and Relationships under their own rules. A setting only switches off the honours it would make unfair.
 
 | Setting in the played Game | What it switches off |
