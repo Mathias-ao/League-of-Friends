@@ -67,6 +67,30 @@ The drama stays player-driven and genuine:
 ## Event creation
 The Emperor establishes title and briefing, Main Event date/time, format and victory condition, Warmup inclusion and type, and relevant drafting, roster and matchmaking rules. Desktop: parallel Main Event and Warmup sections; mobile: stack naturally. Both have independent optional game settings (map, resources, population, speed, reveal map, ages, treaty length where supported). Disabled Warmups create no irrelevant settings or obligations. Civilization drafting selects a compatible pool from the complete multiplayer-playable catalogue.
 
+<a id="supported-game-settings"></a>
+
+## Supported game settings
+Owner decision, 23 December 2026. This is the single home of which settings AoF supports and what each one changes.
+
+**A supported Game always counts** for its result, Season Points, Gold, Power Rating and Relationships under their own rules. A setting only switches off the honours it would make unfair.
+
+| Setting in the played Game | What it switches off |
+| --- | --- |
+| Starting age later than Dark Age, resources above Standard, or a start with extra Town Centers or Villagers | Openings, age-up times and early-economy honours (anything judged at 20:00 or earlier on economy) |
+| Population limit | Up to 200: nothing. Above 200: honours for whole-Game totals and rates |
+| Fast speed | Nothing; it is only harder |
+| Slow or Casual speed | Honours for speed of play: actions per minute, raid response, Town Center idle time |
+| Revealed or explored map | Scouting honours |
+| Treaty | Rushes, early raids and early-military honours |
+| Custom scenario, data mod or cheats | **Not supported.** The recording is kept, nothing is measured from it, and the Emperor can still confirm the result |
+
+- **Effects add up.** A Game with a Feudal start and a treaty loses both groups, and keeps the rest.
+- **The recording decides, not the plan.** Each condition is read from the played recording. A custom scenario still reports a standard start, so it is checked separately. Extra Town Centers and Villagers are counted from the starting objects, allowing for civilization bonuses.
+- **Switched off is not Pending, and never zero.** The player sees which setting made the honour unavailable in that Game. Only a setting that cannot be read leaves the honours that depend on it Pending.
+- **No spill-over.** A switched-off Game does not lower an average, break a record comparison or block another Game from qualifying.
+- **Ranked or unranked never matters.** League Games are played in private lobbies.
+- **Settings not listed here** (such as Empire Wars, Turbo, Sudden Death, all technologies or a Nomad start) keep their honours Pending until a row is added. Regicide, diplomacy and handicaps have their own rules ([14b](14b-attainment-requirements.md), [03](03-warmup-round-table.md#handicap-vision)).
+
 ## Scheduling and flexibility
 Main Event kickoff anchors automatic timing suggestions. Warmup and registration timing may be overridden independently. Automatic suggestions follow kickoff changes; explicit choices remain intact unless deliberately edited. Support short-notice Events and realistic availability. Safely adjust published details, future schedules and eligible game settings. Manage late arrivals and cancellations without unnecessarily disrupting pairings ([03](03-warmup-round-table.md#roster-flexibility)). Preserve played Battles, committed selections and historical results.
 

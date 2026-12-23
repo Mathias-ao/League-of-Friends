@@ -458,7 +458,9 @@ Evidence from different contexts may be combined only when their normalized meas
 | FFA Diplomacy | Require relevant authoritative dynamic relationship evidence |
 | Water and hybrid maps | Separately reviewed opportunities |
 | Nomad | Separately qualified starting anchor |
-| Custom scenarios | Excluded unless explicitly qualified |
+| Custom scenarios | Excluded ([02](02-events.md#supported-game-settings)) |
+| Ranked or unranked lobby | Never a condition; league Games are played in private lobbies |
+| Non-standard settings | Measures made unfair by the setting are left out, as in [02](02-events.md#supported-game-settings) |
 | Paid handicap Battles | Qualify only where measurement context remains comparable |
 
 Account for civilization opportunities, starting conditions, map type, duration and evidence coverage.
