@@ -27,10 +27,13 @@ export async function readControlledEuHostedHistory(input,derived,reader=readMyH
   if(!reviews[item.source.sourceHash])reviews[item.source.sourceHash]=attest(item.source,env,{},item.sourceAttestationRevision);
   else if(reviews[item.source.sourceHash].sourceFingerprint!==fingerprint)attestationsCurrent=false;
  }
- const snap=path=>({data:()=>structuredClone(rows.get(path))});
+ const snap=path=>({ref:{path},data:()=>structuredClone(rows.get(path))});
  const db={doc:path=>rows.has(path)?{path,get:async()=>snap(path)}:input.db.doc(path),
   collection:(...args)=>input.db.collection(...args),
-  runTransaction:fn=>input.db.runTransaction(tx=>fn({get:ref=>rows.has(ref.path)?Promise.resolve(snap(ref.path)):tx.get(ref)}))};
+  runTransaction:(fn,options)=>input.db.runTransaction(tx=>{
+   const get=ref=>rows.has(ref.path)?Promise.resolve(snap(ref.path)):tx.get(ref);
+   return fn({get,getAll:(...args)=>Promise.all(args.filter(ref=>ref.path).map(get))});
+  },options)};
  const response=await reader({...input,db,env,derive:async payload=>{
   const raw=derived.get(payload.snapshot.authorityRevision);
   if(!raw)throw Error('CONTROLLED_MISSING_DERIVATION');return raw;

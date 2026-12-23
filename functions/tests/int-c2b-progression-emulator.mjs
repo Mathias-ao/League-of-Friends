@@ -23,6 +23,7 @@ import {readMyCommonSocialHistory,collectV1Sources} from '../lib/queries/getMyCo
 import {HOSTED_POLICY_SHA256} from '../lib/integration/hostedSocialPolicy.js';
 import {projectControlledHostedHistory} from './support/hosted-social-projection-fixture.mjs';
 import {readControlledEuHostedHistory} from './support/eu-test-hosted-consumer-fixture.mjs';
+import {assertStoredParity} from './support/stored-profile-parity.mjs';
 import {statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
 import {validateSharedRecord} from '../lib/domain/socialV1Validation.js';
 const project='demo-aof-native-player';
@@ -80,7 +81,7 @@ const methodCases=spawnSync('python',['replay-tools/tests/hosted_social_source_c
 assert.equal(methodCases.status,0,'Retained original method positive/controlled-ablation checks failed; private output withheld');
 const genuineMethodCases=JSON.parse(methodCases.stdout);assert.equal(genuineMethodCases.genuineRetainedCases,3);
 const hostedEnv=()=>({GCLOUD_PROJECT:'age-of-friends-staging-eu',GOOGLE_CLOUD_PROJECT:'age-of-friends-staging-eu',FUNCTION_REGION:'europe-west1',AOF_HOSTED_SOCIAL_PRIVATE:'v1a'});
-const projectedByOwner=new Map(),commonByOwner=new Map();
+const projectedByOwner=new Map(),commonByOwner=new Map(),derivedByOwner=new Map();
 let councilChecked=false;
 const read=async(id=owner)=>{
  const actor=await requireLeaguePlayer({auth:{uid:id}}),derived=new Map();
@@ -152,12 +153,16 @@ const read=async(id=owner)=>{
     .filter(([d])=>pair.tracks[t][d].progression==='PRIVATE_PREVIEW').map(([,D,o])=>[t,D,o].join('|'))))]);
   assert.deepEqual([...live].sort(),[...hosted].sort(),'common and hosted readers agree on which genuine subjects have qualified movement');
  }
- commonByOwner.set(id,common);
+ commonByOwner.set(id,common);derivedByOwner.set(id,derived);
  projectedByOwner.set(id,projected);return result;
 };
 const first=await read();console.log(JSON.stringify({phase:'private-owner-history',cards:first.cards.length,projections:first.history.projections.length}));assert.equal(first.coverage.currentSources,4);assert.equal(first.coverage.ownBattles,3);
 const firstProjected=projectedByOwner.get(owner),firstCommon=commonByOwner.get(owner);
 assert.equal(firstCommon.coverage.currentSources,4);assert.equal(firstCommon.coverage.complete,true);
+// The stored copy of the same genuine history equals it, and is served without a recording or the worker.
+const {response:storedCommon}=await readControlledEuHostedHistory({db,bucket,actor:{playerId:owner,authUid:owner},request:{},env:process.env},
+ derivedByOwner.get(owner),async controlled=>(await assertStoredParity(controlled,{kinds:['social']})).social.served.value,{AOF_BATTLE_OCCURRENCE_V1:'source-v1'});
+assert.deepEqual(storedCommon,firstCommon);
 assert.ok(firstCommon.rows.some(r=>r.track==='RIVALRY'&&r.direction==='OUTGOING'&&r.progression==='PRIVATE_PREVIEW'&&r.stage!==null),
  'Genuine recorded Rivalry reaches the approved evaluator through the common reader');
 assert.deepEqual(firstCommon.pendingTracks,[]);

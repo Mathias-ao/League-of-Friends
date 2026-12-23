@@ -1,4 +1,6 @@
 import {declarations,gameClaimPath,occurrenceRef,readEvidence} from '../services/evidenceReader.js';
+import {completeSet,finishedProfile,type ProfileFence} from '../services/finishedProfile.js';
+import {profileStatistics,type ProfileProjection} from '../integration/profileStatistics.js';
 import {EvidenceIndex} from '../engines/evidenceIdentity.js';
 import {standaloneBattle} from '../integration/battleOccurrence.js';
 import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practicalPolicy.js';
@@ -21,7 +23,7 @@ import {admitPersonalityContext} from '../engines/personalityV1/contextAdmission
 import {projectLivePersonalityEvidence} from '../engines/personalityV1/liveEvidence.js';
 import {privatePersonalityE2EEnabled,privatePersonalityPolicy,
   type PrivateTaxonomy} from '../engines/personalityV1/privateE2EPolicy.js';
-import {loadMyCurrentSocialSource,assertIntV1PrivateReadEnabled} from './getMySocialExperience.js';
+import {loadMyCurrentSocialSource,currentSourceUnavailable,assertIntV1PrivateReadEnabled} from './getMySocialExperience.js';
 import {legacyProgressionControl,legacyProgressionScope} from '../services/legacyProgressionEnrichment.js';
 import {discoverOwnMatches,discoveryMode} from '../services/ownMatchDiscovery.js';
 import {progressionExcludedSources} from '../integration/progressionSourceExclusion.js';
@@ -38,8 +40,10 @@ export function assertIntBEnabled(env:NodeJS.ProcessEnv){
  * persisted ledger. All source admission/artifact verification reuses INT-A. */
 export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;actor:{playerId:string;authUid:string};
   request:Record<string,never>;env:NodeJS.ProcessEnv;maxOwnGames?:number;includeScheduleOrder?:boolean;
-  includeLegacyEnrichment?:boolean;officialBattleIds?:readonly string[]}){
-  const {db,bucket,actor,env}=input;
+  includeLegacyEnrichment?:boolean;officialBattleIds?:readonly string[];
+  /** Keep only what this projection reads from each Game's statistics. */
+  projection?:ProfileProjection;profile?:ProfileFence}){
+  const {db,bucket,actor,env,profile}=input;
   assertIntBEnabled(env);
   if(!input.request||Array.isArray(input.request)||typeof input.request!=='object'||Object.keys(input.request).length)
     throw new HttpsError('invalid-argument','Private history accepts no player, source, policy or cursor arguments.');
@@ -97,6 +101,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
   const schedules:ScheduleBattle[]=[];
   const occurrences:OccurrenceBattle[]=[];
   const battles:PersonalityHistoryBattle[]=[],pending:Array<{battleId:string;gameId:string|null;reason:string}>=[];
+  const unavailable:Array<Parameters<typeof currentSourceUnavailable>[0]>=[];
   // Battles with an excluded recording keep their results and Event deeds (read
   // elsewhere) but contribute no recording measurement to any progression consumer.
   const progressionExcludedBattles:PersonalityHistoryBattle[]=[],excludedLoaded:typeof loaded=[];
@@ -109,7 +114,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     // qualifying play. Keep them in the authority token so a transition or
     // correction is fenced, without letting them veto earlier evidence.
     if(['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.status))continue;
-    const query=matchDoc.ref.collection('games').orderBy('__name__').limit(maxOwnGames+1);
+    const query=completeSet(matchDoc.ref.collection('games'),maxOwnGames+1);
     const games=await read(query);
     gameSets.push({ref:query,token:gamesToken(games.docs)});
     if(games.docs.length>maxOwnGames)throw new HttpsError('resource-exhausted','A Battle exceeds the complete-read Game limit.');
@@ -174,9 +179,12 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
         if(admitted.has(source.source.sourceHash,source.source.gameGuid))
           throw new HttpsError('data-loss','Duplicate recording/GUID across private history.');
         admitted.add(source.source.sourceHash,source.source.gameGuid);
+        if(input.projection)source.statistics=profileStatistics(source.statistics,
+          source.source.roster.find(p=>p.playerId===actor.playerId)?.replaySlot,input.projection);
         loaded.push(source);battle.sources.push(source);
       }catch(e){
         if((e as any)?.code!=='failed-precondition')throw e;
+        unavailable.push({db,bucket,actor,env,includeLegacyEnrichment,request:{matchId:matchDoc.id,gameId:gameDoc.id}});
         pending.push({battleId:matchDoc.id,gameId:gameDoc.id,reason:'CURRENT_NATIVE_SOURCE_PENDING'});
       }
     }
@@ -206,11 +214,17 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     [...checkpoints].map(([path,p])=>[path,p.token]),loaded.map(s=>s.source),excludedLoaded.map(s=>s.source)]);
   // One read-only transaction fences the entire enumerated current set, including
   // insertions/deletions, all pending-source authorities, access and loaded sources.
-  const revalidate=async(additionalCheck?:(tx:any)=>Promise<void>)=>{await db.runTransaction(async(tx:any)=>{
-    if(await access(tx)!==accessToken||matchToken(await matches(tx))!==initialToken)throw changed();
+  const revalidate=async(additionalCheck?:(tx:any)=>Promise<void>)=>{await db.runTransaction(async(transaction:any)=>{
+    const tx=profile?.capture(transaction)??transaction;
+    if(await access(tx)!==accessToken)throw changed();
+    const league=await matches(transaction);
+    if(matchToken(league)!==initialToken)throw changed();
+    profile?.league(league,input);
     for(const q of gameSets)if(gamesToken((await read(q.ref,tx)).docs)!==q.token)throw changed();
     for(const p of checkpoints.values())if(p.tokenOf((await read(p.ref,tx)).data()??null)!==p.token)throw changed();
     for(const s of [...loaded,...excludedLoaded])await s.revalidate(tx);
+    // A Game stays Pending in a stored profile only while the same current records still withhold it.
+    if(profile)for(const source of unavailable)if(!await currentSourceUnavailable(source,tx))profile.incomplete();
     await additionalCheck?.(tx);
     budget();
   });};
@@ -219,15 +233,21 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
     scheduleOrders:input.includeScheduleOrder?deriveSocialScheduleOrders(schedules):[],coverage:{completeEnumeration:true as const,scannedLeagueBattles:initialMatches.length,ownBattles:battles.length,ownGames:count-excludedGames,currentSources:loaded.length,measuredIndependentBattles:0 as const},revalidate};
 }
 /** Existing INT-B wire contract; C1 reuses collection/fencing, not profile values. */
-export async function readMyPersonalityHistory(input:Parameters<typeof collectMyCurrentBattleHistory>[0] & {
+type HistoryInput=Parameters<typeof collectMyCurrentBattleHistory>[0] & {
   /** Isolated emulator-only test injection. Never present in callable data. */
   personalityTaxonomy?:PrivateTaxonomy;
-}){
+};
+export async function readMyPersonalityHistory(input:HistoryInput){
+  assertIntBEnabled(input.env);
+  if(input.personalityTaxonomy||input.officialBattleIds||input.maxOwnGames!==undefined)return buildPersonalityHistory(input);
+  return finishedProfile(input,'history',profile=>buildPersonalityHistory({...input,profile}));
+}
+async function buildPersonalityHistory(input:HistoryInput){
   if(input.personalityTaxonomy && !privatePersonalityE2EEnabled(input.env))
     throw new HttpsError('failed-precondition','Private Personality test policy disabled.');
   // Reuse the authenticated, transaction-fenced approved schedule/plan seam.
   // Missing firstCompletedAt must not be substituted by upload/document order.
-  const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true,includeLegacyEnrichment:true});
+  const current=await collectMyCurrentBattleHistory({...input,projection:'PERSONALITY',includeScheduleOrder:true,includeLegacyEnrichment:true});
   // Only the authenticated complete current-source reader may supply history
   // and the actor. Entire-set revision fencing remains INT-B's responsibility.
   const runtime=await loadPracticalPersonalityRuntime(input.db,input.env);

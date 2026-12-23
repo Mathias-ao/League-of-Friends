@@ -4,6 +4,7 @@ import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {isolatedStagingProject} from '../config/stagingProject.js';
+import {finishedProfile} from '../services/finishedProfile.js';
 import type {LivingHistoryPlayer} from '../domain/livingHistoryPlayer.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {validateLivingHistoryConfig} from '../engines/personalityV1/livingHistoryConfig.js';
@@ -57,8 +58,13 @@ export function automaticSourceProof(pinned:unknown,
 /** Owner-scoped current projection, with selection admitted in the same fence
  * as membership, required Games, artifact revisions and configuration. */
 export async function readMyLivingHistory(input:Input,selectId?:string):Promise<LivingHistoryPlayer>{
+  // Selection is a write, so it always runs the complete read and its own transaction.
+  if(selectId!==undefined)return buildLivingHistory(input,selectId);
+  return finishedProfile(input,'living',profile=>buildLivingHistory({...input,profile}));
+}
+async function buildLivingHistory(input:Input,selectId?:string):Promise<LivingHistoryPlayer>{
   const runtime=await loadLivingHistoryRuntime(input);
-  const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true,includeLegacyEnrichment:false});
+  const current=await collectMyCurrentBattleHistory({...input,projection:'LIVING_HISTORY',includeScheduleOrder:true,includeLegacyEnrichment:false});
   const proofs=new Map<string,LivingSourceProof>();
   for(const item of current.loaded){
     const review=runtime.pinned?.reviewSource(item);

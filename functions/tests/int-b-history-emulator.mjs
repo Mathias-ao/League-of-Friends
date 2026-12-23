@@ -18,6 +18,7 @@ import {disputeCanonicalGameResult} from '../lib/commands/results/disputeCanonic
 import {adminResolveCanonicalResultDispute} from '../lib/commands/results/adminResolveCanonicalResultDispute.js';
 import {bindingDigest} from '../lib/engines/nativeRecordingIntegration.js';
 import {statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
+import {RELEASE,serving} from './support/stored-profile-parity.mjs';
 import {validateSharedRecord} from '../lib/domain/socialV1Validation.js';
 
 const project='demo-aof-native-player';
@@ -43,7 +44,14 @@ Object.assign(process.env,{AOF_NATIVE_PLAYER_UPLOAD:'recorded-events-v1',AOF_NAT
  AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_HISTORY:'battle-v1',AOF_INT_C1_PRIVATE_PREVIEW:'wiring-test-v1',AOF_INT_C2A_PRIVATE_PREVIEW:'source-compatible-v1'});
 assert.ok(!process.env.AOF_NATIVE_REPLAY_INTEGRATION&&!process.env.AOF_NATIVE_READY_PUBLICATION);
 const bucket=getStorage().bucket(process.env.REPLAY_BUCKET),actor={playerId:owner,authUid:uid};
-const ownRead=()=>getMyPersonalityHistory.run({auth:{uid},data:{}});
+// Every owner read of the genuine journey also proves the stored profile equals a complete fresh read.
+process.env.AOF_DEPLOY_GIT_SHA=RELEASE;
+const ownRead=async()=>{
+ const fresh=await readMyPersonalityHistory({db,bucket,actor,request:{},env:{...process.env,AOF_DEPLOY_GIT_SHA:undefined}});
+ const value=await getMyPersonalityHistory.run({auth:{uid},data:{}});assert.deepEqual(value,fresh);
+ assert.deepEqual(await readMyPersonalityHistory(serving({db,bucket,actor,request:{},env:process.env})),fresh);
+ return value;
+};
 const bookRead=()=>getMyPrivateChronicle.run({auth:{uid},data:{}});
 const gameplayRead=()=>getMyGameplayCandidates.run({auth:{uid},data:{}});
 for(let i=0;i<fixtures.length;i++){
@@ -129,9 +137,10 @@ assert.ok(remappedGameplay.episodes.every(g=>g.candidate.actorReplayPlayerId===g
 const eventRef=db.doc('events/intb-event'),event=(await eventRef.get()).data();
 for(const change of [()=>eventRef.update({status:'CANCELLED'}),()=>db.doc('authLinks/'+uid).update({playerId:other}),
  ()=>mr.collection('games').doc('inserted').set({gameNumber:3,status:'READY',players:roster})]){
- let once=false;
+ let once=false;await db.doc('finishedProfiles/'+owner).delete();
  const raced={file:(...args)=>({download:async()=>{const bytes=await bucket.file(...args).download();if(!once){once=true;await change();}return bytes;}})};
  await assert.rejects(readMyPersonalityHistory({db,bucket:raced,actor,env:process.env,request:{}}));
+ assert.equal(once,true);assert.equal((await db.doc('finishedProfiles/'+owner).get()).exists,false);
  await eventRef.set(event);await db.doc('authLinks/'+uid).set({playerId:owner});await mr.collection('games').doc('inserted').delete();
 }
 const final=await ownRead(),book=await bookRead();

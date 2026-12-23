@@ -1,5 +1,6 @@
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations,gameClaimPath,occurrencePath,occurrenceRef,readEvidence} from '../../services/evidenceReader.js';
+import {completeSet} from '../../services/finishedProfile.js';
 /** Bounded source-only occurrence authority. No source, result or score writes.
  * Participant confirmation is optional; independent opposing confirmation can
  * approve the SAME bounded Game windows without routine admin maintenance.
@@ -37,7 +38,7 @@ export async function readCurrentBattleOccurrenceInputs(tx:any,battleId:string):
  const contract=standalone?(await tx.get(db.doc(declarations.duel.path(m.warRoomContractId)))).data()??null:null;
  const planId=id(event?.approvedMatchPlanId)?event!.approvedMatchPlanId:null;
  const plan=planId?(await tx.get(er!.collection('matchPlans').doc(planId))).data()??null:null;
- const gs=await tx.get(mr.collection('games').orderBy('__name__').limit(9));
+ const gs=await tx.get(completeSet(mr.collection('games'),9));
  if(gs.docs.length>8||!gs.docs.length)throw wrong();
  const games=[];
  for(const row of gs.docs){

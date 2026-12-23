@@ -9,6 +9,7 @@ import {verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.
 import {assertMainBattleGoldAgreement} from '../engines/operationalEventGold.js';
 import {PLAYER_WARMUP_MODEL} from '../engines/eventWarmupChallenge.js';
 import {currentGoldAuthority} from '../services/operationalEventGold.js';
+import {completeSet} from '../services/finishedProfile.js';
 import {readFinalReckoning} from '../services/reckoningAuthority.js';
 import {verifiedOccurrence, type OccurrenceBattle} from './battleOccurrence.js';
 import {evaluateCompetitiveStreakHistory} from './competitiveStreakHistory.js';
@@ -202,8 +203,8 @@ export async function readQualifiedEventEvidence(
     if (!minimum) continue;
     cohort ??= Promise.all(streakAuthorization.seasons.map(season => Promise.all([
       read(db.collection('seasons').doc(season)),
-      tx.get(db.collection('events').where('seasonId', '==', season).limit(257)),
-      tx.get(db.collection('matches').where('seasonId', '==', season).limit(257)),
+      tx.get(completeSet(db.collection('events'), 257, ['seasonId', season])),
+      tx.get(completeSet(db.collection('matches'), 257, ['seasonId', season])),
     ]))).then(pages => {
       if (pages.some(([season, events, matches]) => !season.exists || events.size >= 257 || matches.size >= 257)) return [];
       const matches = pages.flatMap(([, , matches]) => matches.docs);

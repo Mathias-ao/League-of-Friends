@@ -6,6 +6,9 @@ import {LIVING_HISTORY_BALANCE as config} from '../lib/engines/personalityV1/liv
 import {aggregateRequired,leftOut,measured,pending} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
 import {livingGameMeasurements} from '../lib/integration/livingHistoryEvidence.js';
 import {projectLivingHistory} from '../lib/integration/livingHistoryProjection.js';
+import {settlementEvidence} from '../lib/integration/personalityHistory.js';
+import {profileStatistics} from '../lib/integration/profileStatistics.js';
+import {nativeContestedCommandEvidence} from '../lib/engines/nativeStatisticsDetail.js';
 import {projectSharedEconomicEvidence} from '../lib/integration/sharedEconomicEvidence.js';
 import {genuineDuel,owner} from './support/genuine-personality.mjs';
 import {lowElo,recordingPath} from './support/recordings.mjs';
@@ -54,6 +57,23 @@ test('genuine: Arabia keeps its results, Arabian Desert counts and Arena stays P
   assert.equal(qualifyPracticalBuild(arena,owner).spatial,false);
   assert.equal(projectSharedEconomicEvidence(arena,owner).comparability,null);
   checkMeasures(arena,arena,'PPPP P');
+});
+
+test('genuine: the statistics a stored profile keeps in memory measure exactly like the complete artifact',()=>{
+  for(const item of [arabia,desert,arena,feudal])for(const {playerId:player,replaySlot:slot} of item.source.roster){
+    const keep=projection=>({...item,statistics:profileStatistics(item.statistics,slot,projection)});
+    const living=keep('LIVING_HISTORY'),personality=keep('PERSONALITY');
+    assert.deepEqual(measure(living,player),measure(item,player));
+    for(const kept of [living,personality]){
+      assert.deepEqual(qualifyPracticalBuild(kept,player),qualifyPracticalBuild(item,player));
+      assert.deepEqual(projectSharedEconomicEvidence(kept,player),projectSharedEconomicEvidence(item,player));
+      assert.deepEqual(settlementEvidence(kept,player),settlementEvidence(item,player));
+    }
+    const commands=nativeContestedCommandEvidence(item.statistics,slot);
+    assert.ok(Array.isArray(commands));
+    assert.deepEqual(nativeContestedCommandEvidence(personality.statistics,slot),commands);
+    assert.ok(JSON.stringify(personality.statistics).length<JSON.stringify(item.statistics).length/2);
+  }
 });
 
 test('synthetic: an unranked or unlabelled Game measures exactly like a ranked one',()=>{
