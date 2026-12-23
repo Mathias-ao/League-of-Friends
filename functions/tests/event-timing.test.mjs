@@ -25,6 +25,7 @@ test('Event creation defaults to a seven-day warm-up and a bounded main-event ch
  const db=fixture(),now=Date.now(),start=now+10*day;
  const input={requestId:'create-event-default',title:'Lombardia',startsAt:new Date(start).toISOString(),signupDeadlineAt:new Date(start-7*day).toISOString(),competitionStyle:'BIG_TEAM',planningConfig:{prioritizeLargestTeams:true,preferredTeamSize:4,allowAsymmetricTeams:false,philosophy:'BALANCED',balanceWeight:1},gameConfig:config,goldRewardSnapshot:{matchCompletion:1,matchWin:2}};
  const created=await adminCreateEvent.run(request(input));const stored=db.get('events/'+created.eventId);
+ assert.equal(stored.scoringSnapshot.rules.modelVersion,'AOF_SEASON_POINTS_V2','a new Event stores the current scoring version');
  assert.equal(stored.warmupOpensAt.toMillis(),start-7*day);
  assert.equal(stored.checkInOpensAt.toMillis(),start-30*60000);
  assert.equal(stored.checkInClosesAt.toMillis(),start);

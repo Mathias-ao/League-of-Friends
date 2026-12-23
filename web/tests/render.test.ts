@@ -72,11 +72,17 @@ test('announced Season Points read the settlement amounts for every scoring Batt
   const snapshot=await repository.load(),duel=await repository.match('sample-duel');
   const props={repository,snapshot,preview:true,busy:false,openEvent:()=>{},openMatch:()=>{},openPlayer:()=>{},act:async()=>true,enter:()=>{},navigate:()=>{},onUpdated:()=>{}};
   const text=(node:React.ReactElement)=>renderToStaticMarkup(node).replace(/<[^>]+>/g,'').replaceAll('&#x27;',"'");
-  const announced=(scoringAct:string,format:string,diplomacyEnabled:boolean|null,extra={})=>text(React.createElement(MatchDialog,{...props,data:{...duel,
-    match:{...duel.match,...extra,format,scoringAct,scoringRules:{modelVersion:'AOF_SEASON_POINTS_V1',diplomacyEnabled}}} as never}));
+  const announced=(scoringAct:string,format:string,diplomacyEnabled:boolean|null,extra={},rules={})=>text(React.createElement(MatchDialog,{...props,data:{...duel,
+    match:{...duel.match,...extra,format,scoringAct,scoringRules:{modelVersion:'AOF_SEASON_POINTS_V1',diplomacyEnabled,...rules}}} as never}));
   assert.ok(announced('WARMUP','ONE_V_ONE',false).includes('SEASON POINTS1 for participation · +2 for victory'));
   assert.ok(announced('WARMUP','ONE_V_ONE',false,{opponentKind:'AI'}).includes('1 for participation; no victory bonus'));
   assert.ok(announced('MAIN','TWO_V_TWO',null).includes('4 for participation · +6 for victory · +2 for eligible winners against the Emperor'));
   assert.ok(announced('MAIN','FFA',true).includes('4 for participation · 6 victory points shared equally by the official winners · +2 for eligible winners against the Emperor'));
+  const second={modelVersion:'AOF_SEASON_POINTS_V2'};
+  assert.ok(announced('MAIN','FFA',false).includes('4 for participation · +6 for victory'));
+  assert.ok(announced('MAIN','FFA',false,{},second).includes('4 for participation · +9 for victory · +2 for eligible winners against the Emperor'));
+  assert.ok(announced('MAIN','FFA',true,{},second).includes('4 for participation · 9 victory points shared equally by the official winners'));
+  for(const act of ['MAIN','WARMUP'])assert.equal(announced(act,'ONE_V_ONE',false,{},second),announced(act,'ONE_V_ONE',false));
+  assert.ok(!announced('MAIN','FFA',false,{},{modelVersion:'UNKNOWN'}).includes('Season Points ·'),'an unknown version announces no amounts');
   assert.ok(announced('MAIN','FFA',false).includes('Second: +2 with at least 3 starters. Third: +1 with at least 5 starters. Placements require verified results.'));
 });

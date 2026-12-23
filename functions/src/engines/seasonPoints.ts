@@ -30,7 +30,7 @@ export const storedSeasonPoints=(rules:Record<string,unknown>|null|undefined):Se
 /** The caller names the version: the current one for a new Event, the Event's own for its Battles. */
 export function seasonScoringSnapshot(input:SeasonScoringRules):ScoringSnapshot {
   const {modelVersion}=input,rules:Record<string,unknown>={...input};
-  validateSeasonScoringRules(rules);
+  if(!validateSeasonScoringRules(rules))throw new Error("Unsupported season points version.");
   // V1 stored amounts that settlement never reads. They cannot state an FFA win, so later versions store only the version.
   if(modelVersion==="AOF_SEASON_POINTS_V1") {
     const points=SEASON_POINTS[modelVersion];
