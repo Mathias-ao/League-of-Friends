@@ -15,6 +15,11 @@ export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,com
   const economy=raw?.economy??{},military=raw?.military??{},engagements=military.engagements??{};
   const scouting=raw?.mapPresence?.scoutCoverageAt5Minutes;
   if(scouting?.status!=='ok')reject(['scouting'],'Insufficient starting-scout attribution.');
+  // Without a starting Town Center the producer still reports zero distances and garrisons, counts the
+  // first Town Center as extra, and has no standard start to fill in Villagers or tell the scout by.
+  const home=raw?.mapPresence?.homeAnchor;
+  if(home&&home.method!=='initial_town_center')
+    reject(['tcIdle','extraTCs','secondTC','expansionTCs','expansions','forward','forwardEco','enemySide','contact','scouting','garrisonsDuringRaids','villagers10','villagers20'],'No starting Town Center was read, so this cannot be measured from it.');
   if(Number(economy.resourceCommitment?.coverage?.unpricedRequestCommands)>0)reject(['food','wood','gold','stone','total'],'Unpriced requests: complete base-cost commitment unavailable.');
   if(Number(military.militaryUnitCommitment?.unpricedQueuedUnitAmount)>0||Number(military.militaryUnitsTrained?.unknownAmountCommands)>0)
     reject(['militaryCommitment'],'Unpriced or unknown queue amounts: complete military commitment unavailable.');

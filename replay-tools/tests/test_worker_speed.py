@@ -59,7 +59,13 @@ class ReleaseTests(unittest.TestCase):
                 for key in ("customScenario", "dataMod", "cheats", "empireWars", "suddenDeath",
                             "turbo", "allTechnologies"):
                     self.assertIs(c[key]["value"], False)
+                name = path.name.split("_")[1]
+                self.assertEqual(c["mapId"]["value"], {"arabia": 9, "blackforrest": 12, "arena": 29,
+                                                       "arabiandesert": 216}[name])
+                self.assertIs(c["moddedMap"]["value"], False)
                 for player in c["players"]:
+                    # Arena's starting walls and gates are a normal start.
+                    self.assertEqual(player["militaryBuildings"]["value"], 0)
                     self.assertEqual(player["townCenters"]["value"], 1)
                     self.assertEqual(player["villagers"]["value"], player["usualVillagers"]["value"])
         root = recordings_root()
@@ -69,6 +75,8 @@ class ReleaseTests(unittest.TestCase):
             c = conditions(path)
             self.assertEqual(c["startingAge"]["value"], int(path in later))
             self.assertEqual(len(c["players"]), 8)
+            # The Feudal starts in later include a Barracks. Michi's Dark Age start has none.
+            self.assertTrue(all(p["militaryBuildings"]["value"] == int(path in later) for p in c["players"]))
             self.assertTrue(all(p["villagers"]["value"] > p["usualVillagers"]["value"] for p in c["players"]))
         scenarios = list((root / "current-188329").glob("FFA*.aoe2record"))
         self.assertEqual(len(scenarios), 4)
@@ -76,6 +84,25 @@ class ReleaseTests(unittest.TestCase):
             self.assertIs(conditions(path)["customScenario"]["value"], True)
             for route in ("/process", "/process-native-v1"):
                 self.assertEqual(self.request(route, path.read_bytes()), [(422, {"code": "UNSUPPORTED_GAME_SETTINGS"})])
+
+    def test_unusual_starts_and_modded_maps_synthetic(self):
+        from match_facts import game_conditions
+
+        def start(ids, **de):
+            return game_conditions({"de": {"rms_mod_id": None, "rms_map_id": 33, **de},
+                                    "players": [{"number": 1, "objects": ids and [{"object_id": i} for i in ids]}]})
+        villagers = [83, 293, 83]
+        for ids, towns, military in (
+                (villagers, 0, 0), ([109, 618, *villagers], 1, 0), ([109, 109, *villagers], 2, 0),
+                ([109, 117, 64, 72, 598, 45, *villagers], 1, 0), ([109, 82, 79, 12, *villagers], 1, 3),
+                ([890, *villagers], None, 0), ([621, *villagers], None, 0), (None, None, None)):
+            player, = start(ids)["players"]
+            self.assertEqual((player["townCenters"]["value"], player["militaryBuildings"]["value"]),
+                             (towns, military), ids)
+        for value, expected in ((None, False), ("12345", True), ("0", None), ("", None)):
+            self.assertIs(start(villagers, rms_mod_id=value)["moddedMap"]["value"], expected)
+        self.assertIsNone(game_conditions({"de": {}})["moddedMap"]["value"])
+        self.assertIsNone(game_conditions({})["mapId"]["value"])
 
     def test_map_visibility_from_instructions(self):
         from header_compat import parse
@@ -97,7 +124,7 @@ class ReleaseTests(unittest.TestCase):
         for key in ("customScenario", "dataMod", "cheats", "empireWars", "suddenDeath", "population", "visibility"):
             self.assertIsNone(c[key]["value"])
         data = (lowelo() / "1v1_arena_elo900.aoe2record").read_bytes()
-        for de in ({"mod": "private"}, {"cheats": True}):
+        for de in ({"mod": "private"}, {"cheats": True}, {"rms_mod_id": "12345"}):
             with patch("header_compat.parse", return_value={"de": de}):
                 self.assertEqual(self.request("/process-native-v1", data), [(422, {"code": "UNSUPPORTED_GAME_SETTINGS"})])
 

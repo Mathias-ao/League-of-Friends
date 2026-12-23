@@ -177,6 +177,23 @@ def _mode(text, index):
     return values[0] if len(values) == 1 else None
 
 
+# Raw building IDs in aoe2de-188329-v2.json: Barracks, Siege Workshop, Watch Tower, Castle, Archery
+# Range, Stable, Guard Tower, Keep, Bombard Tower, Krepost, Donjon. Walls, gates, Outposts and Docks are not here.
+_MILITARY_BUILDINGS = frozenset({12, 49, 79, 82, 87, 101, 234, 235, 236, 1251, 1665})
+# Other Town Center IDs, and the five parts every genuine starting Town Center comes with.
+_TOWN_CENTER_TRACES = frozenset({71, 621, 618, 619, 620, 890, 1649})
+
+
+def _modded_map(de):
+    """The decoder reports a subscribed map's mod ID, or None when the recording lists no such map."""
+    if "rms_mod_id" not in de:
+        return None
+    value = de["rms_mod_id"]
+    if value is None:
+        return False
+    return True if str(value).isdigit() and int(value) > 0 else None
+
+
 def game_conditions(header):
     """Only typed, anonymous observations cross the header boundary."""
     de = header.get("de") or {}
@@ -208,11 +225,17 @@ def game_conditions(header):
             if isinstance(objects, list) and all(type(o.get("object_id")) is int for o in objects):
                 return sum(o["object_id"] in ids for o in objects)
 
-        players.append({"replaySlot": slot, "townCenters": fact(count({109}), "players.objects"),
+        town_centers = count({109})
+        if town_centers == 0 and count(_TOWN_CENTER_TRACES):
+            town_centers = None  # An incomplete header, not a start without a Town Center.
+
+        players.append({"replaySlot": slot, "townCenters": fact(town_centers, "players.objects"),
+                        "militaryBuildings": fact(count(_MILITARY_BUILDINGS), "players.objects"),
                         "villagers": fact(count({83, 293}), "players.objects"),
                         "usualVillagers": fact(usual, "de.players.civilization_id")})
     return {
         "version": 1, "players": players,
+        "mapId": field("rms_map_id"), "moddedMap": fact(_modded_map(de), "de.rms_mod_id"),
         "startingAge": field("starting_age_id"), "endingAge": field("ending_age_id"),
         "resources": field("starting_resources_id"), "population": field("population_limit"),
         "speed": fact(round(speed, 2) if type(speed) in (int, float) and math.isfinite(speed) else None, "de.speed"),

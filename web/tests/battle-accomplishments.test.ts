@@ -240,3 +240,16 @@ test('the early-army notice explains the played start and clears on correction',
     assert.doesNotMatch(document.body.textContent??'',/An army taking shape” switched off/);
   }finally{await ctx.close();}
 });
+
+test('a synthetic start without a Town Center names the setting and never blocks other honours',async()=>{
+  const ctx=await mounted();
+  try{
+    const {game,data}=sourceCase();
+    for(const p of game.gameConditions!.players)p.townCenters.value=0;
+    await ctx.paint(game,data);
+    const text=document.body.textContent??'';
+    assert.match(text,/Openings switched off because of no starting Town Center/);
+    assert.match(text,/Forward and expansion switched off because of no starting Town Center/);
+    assert.doesNotMatch(text,/(Totals and rates|Scouting|Speed of play) switched off/);
+  }finally{await ctx.close();}
+});

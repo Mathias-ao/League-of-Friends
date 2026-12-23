@@ -1,12 +1,17 @@
+import {isOfficialMap} from '../domain/officialMaps.js';
+
 // Played settings only. Values use the decoder's DE ordinals and speed multipliers.
 type Fact<T>={value:T|null;source:string};
 export type GameConditions={
   version:1;
-  players:{replaySlot:number;townCenters:Fact<number>;villagers:Fact<number>;usualVillagers:Fact<number>}[];
+  players:{replaySlot:number;townCenters:Fact<number>;villagers:Fact<number>;usualVillagers:Fact<number>;
+    /** Absent from records made before unusual starts were read: unreadable, so Pending. */
+    militaryBuildings?:Fact<number>}[];
+  mapId?:Fact<number>;moddedMap?:Fact<boolean>;
 }&Record<'startingAge'|'endingAge'|'resources'|'population'|'speed'|'visibility'|'treaty',Fact<number>>
  &Record<'customScenario'|'dataMod'|'cheats'|'empireWars'|'turbo'|'suddenDeath'|'allTechnologies',Fact<boolean>>;
 
-export const honourGroups=['Openings','Age times','Early economy','Early army','Totals and rates','Speed of play','Scouting','Early military'] as const;
+export const honourGroups=['Openings','Age times','Early economy','Early army','Totals and rates','Speed of play','Scouting','Early military','Forward and expansion'] as const;
 type Group=typeof honourGroups[number];
 type Decision={status:'COUNTS'|'PENDING'}|{status:'SWITCHED_OFF';setting:string};
 const pending:Decision={status:'PENDING'}, counts:Decision={status:'COUNTS'};
@@ -30,29 +35,48 @@ function unsupportedSetting(c?:GameConditions|null){
 
 /** 02, Supported game settings. No plan, rank or map-name fallback. */
 export function honourEligibility(c?:GameConditions|null,playerCount?:number):Record<Group,Decision>{
+  return eligibility(c,playerCount,true);
+}
+
+/** officialMaps applies 02's rules for maps and unusual starts. Personality has not adopted them
+ * (owner decision open), so it still reads the played settings without them. */
+function eligibility(c:GameConditions|null|undefined,playerCount:number|undefined,officialMaps:boolean):Record<Group,Decision>{
   const result={} as Record<Group,Decision>;
   const all=(d:Decision)=>{for(const group of honourGroups)result[group]=d;return result;};
   if(c?.version!==1)return all(pending);
   const excluded=unsupportedSetting(c);
   if(excluded)return all(off(excluded));
+  if(officialMaps){
+    if(read(c.moddedMap)===true)return all(off('modded map'));
+    if(read(c.moddedMap)!==false||!isOfficialMap(read(c.mapId)))return all(pending);
+  }
   const flags=[...unsupported,'empireWars','turbo','suddenDeath','allTechnologies'] as const;
   // 02 lists none of these modes, nor an Ending Age other than Imperial (3).
   if(flags.some(key=>read(c[key])!==false)||read(c.endingAge)!==3)return all(pending);
   const players=c.players;
   if(!Array.isArray(players)||!players.length||(playerCount!==undefined&&players.length!==playerCount)||
-    players.some(p=>!Number.isInteger(p?.replaySlot)||p.replaySlot<1||p.replaySlot>8||read(p.townCenters)===0)||
+    players.some(p=>!Number.isInteger(p?.replaySlot)||p.replaySlot<1||p.replaySlot>8)||
     new Set(players.map(p=>p.replaySlot)).size!==players.length)return all(pending);
+  // Every player must show the usual Villagers and no Town Center. Anything less is an incomplete header.
+  const noTownCenter=officialMaps&&players.every(p=>{
+    const villagers=read(p.villagers),usual=read(p.usualVillagers);
+    return read(p.townCenters)===0&&natural(villagers)&&!!usual&&villagers>=usual;
+  });
+  if(!noTownCenter&&players.some(p=>read(p.townCenters)===0))return all(pending);
 
   const age=read(c.startingAge),resources=read(c.resources);
   let start=natural(age)&&age<=4&&natural(resources)&&resources<=5?counts:pending;
   for(const p of players){
     const tc=read(p.townCenters),villagers=read(p.villagers),usual=read(p.usualVillagers);
     if(!natural(tc)||!natural(villagers)||!usual||![3,4,6].includes(usual)||villagers<usual)start=pending;
+    if(officialMaps&&!natural(read(p.militaryBuildings)))start=pending;
   }
   if(natural(age)&&age>0&&age<=4)start=off('later starting age');
   else if(natural(resources)&&resources>1&&resources<=5)start=off('extra starting resources');
+  else if(noTownCenter)start=off('no starting Town Center');
   else if(players.some(p=>(read(p.townCenters)??0)>1))start=off('extra Town Centers');
   else if(players.some(p=>(read(p.villagers)??0)>(read(p.usualVillagers)??Infinity)))start=off('extra Villagers');
+  else if(officialMaps&&players.some(p=>(read(p.militaryBuildings)??0)>0))start=off('starting military buildings');
   result.Openings=result['Age times']=result['Early economy']=start;
   const pop=read(c.population),speed=read(c.speed),visibility=read(c.visibility),treaty=read(c.treaty);
   result['Totals and rates']=!natural(pop)||!pop?pending:pop>200?off('population above 200'):counts;
@@ -61,6 +85,8 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
   result.Scouting=visibility===0?counts:visibility===1||visibility===2||visibility===3?off('explored or revealed map'):pending;
   result['Early military']=!natural(treaty)?pending:treaty>0?off('treaty'):counts;
   result['Early army']=both(start,result['Early military']);
+  // Both are distances from the starting Town Center.
+  result['Forward and expansion']=noTownCenter?off('no starting Town Center'):counts;
   return result;
 }
 
@@ -68,7 +94,7 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
 export function personalityEligibility(c:GameConditions|null|undefined,rosterSlots:readonly number[]){
   // The record must describe exactly this roster. honourEligibility rejects repeated slots.
   const matched=Array.isArray(c?.players)&&c.players.every(p=>rosterSlots.includes(p?.replaySlot));
-  const groups=honourEligibility(matched||unsupportedSetting(c)?c:null,rosterSlots.length),excluded=unsupportedSetting(c);
+  const groups=eligibility(matched||unsupportedSetting(c)?c:null,rosterSlots.length,false),excluded=unsupportedSetting(c);
   const start=groups['Early economy'],treaty=groups['Early military'],population=groups['Totals and rates'];
   const known=excluded?off(excluded):start.status==='PENDING'?pending:counts;
   return {
@@ -90,6 +116,7 @@ export function cardEligibility(id:string,game:{gameConditions?:GameConditions;p
   if(id==='army20')return groups['Early army'];
   if(id==='response')return groups['Speed of play'];
   if(id==='apm')return both(groups['Totals and rates'],groups['Speed of play']);
+  if(id==='forward'||id==='expansions')return both(groups['Forward and expansion'],groups['Totals and rates']);
   // raidsOut and unitRequests measure whole-Game totals, without an early cutoff.
   return groups['Totals and rates'];
 }
