@@ -14,6 +14,9 @@ assert.equal(process.env.GCLOUD_PROJECT,projectId);
 const PERSONAS=['anonymous','unlinked','author','recipient','unrelated','inactive','admin'];
 // path -> personas allowed to read (everyone else denied); writes are denied for everyone.
 const MATRIX={
+  // Stored profiles: a copy of private, partly veiled answers, never readable even by their own player.
+  'finishedProfiles/author':[],
+  'finishedProfiles/admin':[],
   // Council: seals, named speech, Event audience and disclosure records.
   'privateCouncil/seal-e1-author':[],
   'privateCouncil/speech-e1-author-grievance':[],
@@ -49,6 +52,7 @@ const MATRIX={
   'events/e1/warmupChallenges/w1':[],
 };
 const LISTS={
+  'finishedProfiles':[],
   'privateCouncil':[],
   'matches/m1/socialV1InvitationSlots':[],
   'matches/m1/socialV1InvitationSlots/slot-recipient/judgments':[],
@@ -57,7 +61,7 @@ const LISTS={
   'players/author/chronicleRareControls':[],
   'players/admin/chronicleRareControls':[],
 };
-const GROUPS=['judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private','chronicleRareControls'];
+const GROUPS=['finishedProfiles','judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private','chronicleRareControls'];
 
 (async()=>{
   const {db}=await import('../lib/config/firebase.js');

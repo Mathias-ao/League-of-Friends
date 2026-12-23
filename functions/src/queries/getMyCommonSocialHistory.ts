@@ -14,6 +14,7 @@ import {readQualifiedEventEvidence,type QualifiedEventEvidence} from '../integra
 import {projectSocialEventProgression} from '../integration/socialEventProgression.js';
 import {battleOccurrenceEvidenceEnabled} from '../integration/battleOccurrence.js';
 import {projectLivingHistoryView} from '../integration/livingHistoryView.js';
+import {finishedProfile} from '../services/finishedProfile.js';
 import {collectMyCurrentBattleHistory,INT_B_LIMITS} from './getMyPersonalityHistory.js';
 
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0]&{
@@ -36,7 +37,7 @@ export async function collectV1Sources(input:Input,controller:AbortController,st
   officialBattleIds?:readonly string[]){
     const policy=await loadEuTestSocialPolicyV1(input.db,input.env);check();
     const current=await collectMyCurrentBattleHistory({...input,officialBattleIds,maxOwnGames:COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES,
-      includeScheduleOrder:true,includeLegacyEnrichment:true});check();
+      projection:'SOCIAL',includeScheduleOrder:true,includeLegacyEnrichment:true});check();
     const {bound,pendingSources,context}=await deriveHostedSources({db:input.db,bucket:input.bucket,env:input.env,current,
       concurrency:COMMON_SOCIAL_HISTORY_DERIVATION.concurrency,inFlightByteCap:COMMON_SOCIAL_HISTORY_DERIVATION.inFlightByteCap,
       deadlineAtMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.deadlineMs,
@@ -55,6 +56,12 @@ export async function readMyCommonSocialHistory(input:Input){
     throw new HttpsError('invalid-argument','Private history reads accept no owner, policy, source or cursor arguments.');
   if(!isolatedStagingProject(input.env,false))
     throw new HttpsError('failed-precondition','Private history requires the exact EU project and region.');
+  // A write that acts on the view always runs the complete read and its own transaction.
+  if(input.admit)return buildCommonSocialHistory(input);
+  return finishedProfile(input,'social',profile=>buildCommonSocialHistory({...input,profile}));
+}
+
+async function buildCommonSocialHistory(input:Input){
   const started=Date.now();
   const controller=new AbortController(),expired=()=>new HttpsError('deadline-exceeded','Private history read timed out. Retry.');
   let timer:ReturnType<typeof setTimeout>|undefined;
@@ -76,6 +83,10 @@ export async function readMyCommonSocialHistory(input:Input){
       await policy.revalidate(tx);
     });
     check();
+    // A source that the worker or the deadline withheld may succeed next time. The other reasons rest on
+    // records this transaction has just re-read.
+    if(pendingSources.slice(current.pending.length).some(p=>p.reason!=='SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE'))
+      input.profile?.incomplete();
     const view=projectLivingHistoryView({owner,groups:projectSocialEventProgression(owner,current,facts,actual,recording),
       pendingSources,coverage:{ownBattles:current.coverage.ownBattles,ownGames:current.coverage.ownGames,
         currentSources:current.coverage.currentSources}});

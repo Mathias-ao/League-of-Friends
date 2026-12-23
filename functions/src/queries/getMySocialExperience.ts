@@ -1,4 +1,4 @@
-import {declarations,gameClaimPath,readEnrichedStatistics,readEvidence} from '../services/evidenceReader.js';
+import {declarations,gameClaimPath,qualifyReplay,readEnrichedStatistics,readEvidence} from '../services/evidenceReader.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
 import {getStorage} from 'firebase-admin/storage';
 import {isolatedStagingProject} from '../config/stagingProject.js';
@@ -28,14 +28,17 @@ export function assertIntV1PrivateReadEnabled(env:NodeJS.ProcessEnv){
     throw new HttpsError('failed-precondition','Private integration read is disabled.');
 }
 
-export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{playerId:string;authUid:string};
-  request:MySocialExperienceRequest;env:NodeJS.ProcessEnv;includeLegacyEnrichment?:boolean}){
-  const {db,bucket,actor,request:r,env}=input;
+type SourceInput={db:any;bucket:any;actor:{playerId:string;authUid:string};
+  request:MySocialExperienceRequest;env:NodeJS.ProcessEnv;includeLegacyEnrichment?:boolean};
+
+/** The records that admit one current source, read together in the caller's transaction. */
+function currentSource(input:SourceInput){
+  const {db,actor,request:r,env}=input;
   assertIntV1PrivateReadEnabled(env);
   if(!r||!id(r.matchId)||!id(r.gameId)||Object.keys(r).some(k=>!['matchId','gameId'].includes(k)))
     throw new HttpsError('invalid-argument','Only Battle and Game identifiers are accepted.');
   const mr=db.doc('matches/'+r.matchId),gr=mr.collection('games').doc(r.gameId);
-  const snapshot=async(tx:any)=>{
+  return async(tx:any)=>{
     const refs=[mr,gr,db.doc('players/'+actor.playerId),db.doc('authLinks/'+actor.authUid)];
     const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
     const [m,g,p,l]=docs.map(s=>s.data());
@@ -90,6 +93,23 @@ export async function loadMyCurrentSocialSource(input:{db:any;bucket:any;actor:{
       humanRosterVerified:verifiedLegacyHumanRoster(m,g,source.playerMapping,players),
       token:bindingDigest(enrichment?[inputs,enrichment.revision]:inputs)};
   };
+}
+
+/** Whether these records alone still withhold the source. Any other cause may pass, so it is not proof. */
+export async function currentSourceUnavailable(input:SourceInput,tx:any):Promise<boolean>{
+  const {request:r,env}=input;
+  try{
+    const {m,g,source,enrichment}=await currentSource(input)(tx);
+    return !enrichment&&(env.AOF_ACTIVE_NATIVE_PLAYER_READS!=='1'||
+      qualifyReplay(r.matchId,r.gameId,m,g,g.activeReplayStatisticsId,source,true,true).kind!=='NATIVE');
+  }catch(error){
+    if((error as {code?:unknown})?.code==='failed-precondition')return true;
+    throw error;
+  }
+}
+
+export async function loadMyCurrentSocialSource(input:SourceInput){
+  const {db,bucket,actor,request:r,env}=input,snapshot=currentSource(input);
   const before=await db.runTransaction(snapshot);
   const selected=before.enrichment?.evidence;
   const sourceId=before.g.activeReplayStatisticsId;

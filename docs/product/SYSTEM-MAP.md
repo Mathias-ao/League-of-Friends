@@ -53,7 +53,7 @@ Names below are storage keys and module stems under `functions/src`. A Game live
 
 The established Game source and declaration paths hold the only current payloads. Revision records bind those documents by digest and bind replay identity by fingerprint. A missing required revision or a mismatched fingerprint makes the evidence Pending. Reconcile pre-3a documents at read time under their existing authority checks. Never use a retained shadow copy as a fallback.
 
-For a future authorised reset, include the entire gameEvidence and declarationEvidence trees, including subcollections. Reusing an identifier with a retained R1 blocks publication. This cutover performs no reset or hosted deletion. A declaration's actor is the writer of that event. Attribute individual contributions to their authors and order repeated revisions by document creation time.
+For a future authorised reset, include the entire gameEvidence and declarationEvidence trees, including subcollections, and finishedProfiles (stored copies of private answers, safe to delete at any time). Reusing an identifier with a retained R1 blocks publication. This cutover performs no reset or hosted deletion. A declaration's actor is the writer of that event. Attribute individual contributions to their authors and order repeated revisions by document creation time.
 
 
 | Boundary | Rule |
