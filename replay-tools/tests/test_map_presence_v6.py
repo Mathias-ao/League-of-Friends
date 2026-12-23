@@ -1,4 +1,6 @@
+import json
 import os
+from hashlib import sha256
 from collections import Counter, defaultdict
 from pathlib import Path
 import unittest
@@ -6,7 +8,7 @@ import unittest
 from mgz.fast import meta
 from mgz.fast.header import parse as parse_header
 
-from helpers.recordings import fixtures as private_fixtures
+from helpers.recordings import recordings_root
 from canonical_stream import ExactReader, frames
 from map_presence_v6 import (
     MAP_PRESENCE_MODEL_VERSION,
@@ -101,8 +103,8 @@ class MapPresenceV6Tests(unittest.TestCase):
         self.assertGreater(scout["percent"], 0.0)
 
     def test_shift_normalization_is_limited_to_move_and_order(self):
-        scout_ids = {3084}
-        shifted = 3084 << 16
+        scout_ids = {3921}
+        shifted = 3921 << 16
         selected, method = _selected_candidate_ids(
             {"sourceActionName": "MOVE", "objectInstanceIds": [shifted]},
             scout_ids,
@@ -118,10 +120,16 @@ class MapPresenceV6Tests(unittest.TestCase):
         self.assertIsNone(method)
 
     def test_committed_duel_matches_review_control_scout_command_counts(self):
-        source = private_fixtures() / "1v1_1.aoe2record"
+        root = recordings_root()
+        files = json.loads((root / "MANIFEST.json").read_bytes())["files"]
+        duel = [r for r in files if r["path"].startswith("current-188329/")
+                and r["path"].endswith(".aoe2record")][6]
+        source = root / duel["path"]
+        self.assertEqual(sha256(source.read_bytes()).hexdigest(),
+                         "7d090a50fae70605779297ca646280dbba8e8162e895b04d411170400d7ea539")
         self.assertTrue(source.is_file())
 
-        scout_ids = {1: {3084}, 2: {3086}}
+        scout_ids = {1: {3921}, 2: {3923}}
         positioned_names = {"MOVE", "ORDER", "PATROL", "DE_ATTACK_MOVE", "SPECIAL", "AI_ORDER"}
         counts = Counter()
         methods = defaultdict(Counter)
@@ -160,14 +168,14 @@ class MapPresenceV6Tests(unittest.TestCase):
                     counts[actor] += 1
                     methods[actor][method] += 1
 
-        self.assertEqual(counts, Counter({1: 45, 2: 36}))
+        self.assertEqual(counts, Counter({1: 51, 2: 94}))
         self.assertEqual(
             methods[1],
-            Counter({"save68_shift16_normalized": 38, "decoded": 7}),
+            Counter({"save68_shift16_normalized": 51}),
         )
         self.assertEqual(
             methods[2],
-            Counter({"save68_shift16_normalized": 36}),
+            Counter({"save68_shift16_normalized": 26, "decoded": 68}),
         )
 
 

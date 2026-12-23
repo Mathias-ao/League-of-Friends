@@ -25,7 +25,7 @@ function manifest() {
       battleId: `B${index}`,
       gameId: `G${index}`,
       orderAtMs: index,
-      replayPath: `.aof-recordings/fixtures/1v1${index === 1 ? "" : `_${index - 1}`}.aoe2record`,
+      replayPath: `synthetic/duel-${index}.aoe2record`,
       bindings: [
         { replaySlot: 1, playerKey: "emperor", expectedReplayName: "Raw A" },
         { replaySlot: 2, playerKey: "challenger", expectedReplayName: "Raw B" },

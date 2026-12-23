@@ -11,8 +11,7 @@ function recordingPath(...parts) {
   return file;
 }
 
-export const recordingFixture = name => recordingPath('fixtures', name);
-export const regressionCorpus = () => recordingPath('regression-185872');
+export const lowElo = name => recordingPath('current-188329-lowelo', name);
 
 // Private current-188329 indices 6 and 12, including independent reports.
 // Resolve by digest so neither filenames nor player names enter the repository.

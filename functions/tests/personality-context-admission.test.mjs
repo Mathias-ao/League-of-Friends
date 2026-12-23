@@ -1,4 +1,4 @@
-import {recordingFixture} from './support/recordings.mjs';
+import {lowElo} from './support/recordings.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,8 +13,8 @@ const read=(name)=>JSON.parse(readFileSync(new URL('../../'+name,import.meta.url
 const corpus=read('functions/tests/fixtures/personality-recording-metadata.json');
 const duel=corpus.byId['upstream-duel-save66.6'];
 const ffa=corpus.byId['user-ffa-diplo-save68.9'];
-const two=JSON.parse(readFileSync(recordingFixture('townbell-analyses/2v2_townbell.json'),'utf8'));
-const four=JSON.parse(readFileSync(recordingFixture('townbell-analyses/4v4_townbell.json'),'utf8'));
+const two=JSON.parse(readFileSync(lowElo('townbell/2v2_arena_elo500-800.json'),'utf8'));
+const four=JSON.parse(readFileSync(lowElo('townbell/4v4_arabia_elo600-700.json'),'utf8'));
 const original=(count=2,mode='ONE_V_ONE',attrs={})=>{
   const teams=mode==='TWO_V_TWO'?2:mode==='FOUR_V_FOUR'?4:1;
   const roster=Array.from({length:count},(_,i)=>({playerId:'owner-'+(i+1),replaySlot:i+1,teamId:null}));
@@ -76,13 +76,13 @@ test('real 1v1/team/FFA recordings preserve raw observed clocks and settings onl
   assert.equal(duel.playerCount,2);assert.equal(duel.source.gameBuild,158041);
   assert.equal(duel.durationMs,2220129);assert.equal(duel.map.width,120);
   assert.equal(duel.source.sha256,'dc1a630ea33b197703f70fab0386b476d02b5bdd43916ec012f971ef580d3985');
-  assert.equal(two.meta.settings.rms_map_id,149);
+  assert.equal(two.meta.settings.rms_map_id,29);
   assert.equal(two.meta.settings.starting_age_id,0);
   assert.equal(two.meta.settings.starting_resources_id,0);
-  assert.equal(two.meta.duration_ms,2003471);
+  assert.equal(two.meta.duration_ms,1559482);
   assert.equal(Object.keys(two.players).length,4);
-  assert.equal(four.meta.settings.rms_map_id,17);
-  assert.equal(four.meta.duration_ms,3295040);
+  assert.equal(four.meta.settings.rms_map_id,9);
+  assert.equal(four.meta.duration_ms,3781827);
   assert.equal(Object.keys(four.players).length,8);
   assert.equal(ffa.playerCount,8);
   assert.equal(ffa.durationMs,5703316);

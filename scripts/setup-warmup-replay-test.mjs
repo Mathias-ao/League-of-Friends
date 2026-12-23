@@ -105,7 +105,7 @@ try{
   console.log("  1. Open the featured Replay Warmup event as the Emperor.");
   console.log(`  2. RSVP YES, then Check in now. ${opponent.steamName} is already checked in.`);
   console.log("  3. Use the Emperor-only Form warm-up battle action.");
-  console.log(`  4. Open the 1v1 Battle and upload ${process.env.AOF_RECORDINGS_DIR || ".aof-recordings"}/fixtures/1v1_1.aoe2record.`);
+  console.log(`  4. Open the 1v1 Battle and upload ${process.env.AOF_RECORDINGS_DIR || ".aof-recordings"}/current-188329-lowelo/1v1_arabia_elo900.aoe2record.`);
 }catch(error){
   console.error(error instanceof Error?error.message:error);
   process.exit(1);

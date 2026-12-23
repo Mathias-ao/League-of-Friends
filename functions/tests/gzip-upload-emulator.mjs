@@ -1,9 +1,8 @@
-import {recordingFixture} from './support/recordings.mjs';
+import {currentDuel,lowElo} from './support/recordings.mjs';
 /** Loopback transport comparison. Use real Firebase Auth, Firestore and Storage
  * emulators, but deliberately no receipt trigger or worker. */
 import assert from 'node:assert/strict';
-import {readFile,readdir} from 'node:fs/promises';
-import {basename,join} from 'node:path';
+import {readFile} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import express from 'express';
@@ -59,21 +58,19 @@ try{
   await db.doc('matches/test/games/G1').set({status:'READY',players:[]});
   await refused(small,'PERMISSION_DENIED');
   assert.equal((await db.doc('matches/test/recordingUpload/current').get()).exists,false);
-  const paths=[recordingFixture('aof-test-game-1.aoe2record')];
-  if(process.argv[2]){
-    // Warm up both paths with the existing repository fixture.
-    for(const name of (await readdir(process.argv[2])).filter(n=>n.endsWith('.aoe2record')).sort())
-      paths.push(join(process.argv[2],name));
-    assert.equal(paths.length,10);
-  }
-  if(process.argv[3]){
-    const [pin]=JSON.parse(await readFile('functions/tests/fixtures/recording-outcomes-188329.json'));
-    assert.equal(hash(await readFile(process.argv[3])),pin.sourceHash);
-    paths.push(process.argv[3]);
-  }
+  const samples=[{name:'arena',bytes:await readFile(lowElo('1v1_arena_elo900.aoe2record'))}];
+  if(process.argv[2]==='--all'){
+    for(const name of ['1v1_arabia_elo900','1v1_arabiandesert_elo900','2v2_arena_elo500-800',
+      '2v2_blackforrest_elo400-800','3v3_arabia_elo600-800','3v3_arena_elo700-900',
+      '4v4_arena_elo600-900','4v4_arabia_elo600-700']){
+      samples.push({name,bytes:await readFile(lowElo(name+'.aoe2record'))});
+    }
+    samples.push(currentDuel(6),currentDuel(12));
+    assert.equal(samples.length,11);
+  }else assert.equal(process.argv[2],undefined);
   console.log('file originalBytes [[base64BodyBytes,postMs,totalMs],[gzipBodyBytes,postMs,totalMs]]');
-  for(const path of paths){
-    const bytes=await readFile(path),fileName=basename(path),expected=hash(bytes);
+  for(const {name,bytes} of samples){
+    const fileName=name+'.aoe2record',expected=hash(bytes);
     const results=[];
     for(const gzip of [false,true]){
       const matchId=randomUUID(),match=db.doc('matches/'+matchId),game=match.collection('games').doc(gameId);
