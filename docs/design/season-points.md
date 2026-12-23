@@ -26,6 +26,6 @@ All values are whole numbers of at least 1, because settlement recognises a part
 
 Run `npm run build --prefix functions`. It validates the file and prints each version with its SHA-256 fingerprint, and the version for new Events. A missing field, an invalid number, an unapproved or missing version, or changed numbers under an approved version stops the build, and stops the Functions from loading. Explanatory text belongs in `$comment`.
 
-**Approval.** The approved fingerprints are in one list in [seasonPointsBalance.ts](../../functions/src/engines/seasonPointsBalance.ts), with the owner's decision for each. This is a check in code, not an approval record. Whether that is enough for a new version is an open owner question; until it is answered, the [System Map](../product/SYSTEM-MAP.md) rule stands.
+**Approval.** The approved fingerprints are in one list in [seasonPointsBalance.ts](../../functions/src/engines/seasonPointsBalance.ts), with the owner's decision for each. The recorded decision plus the independent review is enough approval, without a separate approval record, and new numbers go live only with a release the owner approves (owner, 23 December 2026; [System Map](../product/SYSTEM-MAP.md)).
 
 **A new version.** Add it to `versions` and its fingerprint to the approved list, and set `current`. Never change or remove an earlier version. It needs the owner's approval of its numbers and of when it starts.
