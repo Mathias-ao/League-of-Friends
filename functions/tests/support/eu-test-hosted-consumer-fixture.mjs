@@ -35,7 +35,8 @@ export async function readControlledEuHostedHistory(input,derived,reader=readMyH
    return fn({get,getAll:(...args)=>Promise.all(args.filter(ref=>ref.path).map(get))});
   },options)};
  const response=await reader({...input,db,env,derive:async payload=>{
-  const raw=derived.get(payload.snapshot.authorityRevision);
+  // The hosted reader asks for the recording alone, which only a worker can answer.
+  const raw=derived.get(payload.snapshot.authorityRevision)??await derived.worker?.(payload);
   if(!raw)throw Error('CONTROLLED_MISSING_DERIVATION');return raw;
  }});
  return {response,attestationsCurrent};

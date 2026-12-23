@@ -1,4 +1,5 @@
 import {gzipSync,gunzipSync} from 'node:zlib';
+import {isDeepStrictEqual} from 'node:util';
 import {CollectionReference} from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 import {bindingDigest,digest} from '../engines/nativeRecordingIntegration.js';
@@ -126,6 +127,9 @@ export async function finishedProfile<T extends {ownerPlayerId:string}>(input:Co
   if(!stamp||response.ownerPlayerId!==actor.playerId)return response;
   await optional('write',async()=>{
     const bytes=Buffer.from(JSON.stringify({stamp,response}));
+    // An answer that JSON would change is computed every time rather than served differently.
+    if(!isDeepStrictEqual(JSON.parse(bytes.toString('utf8')).response,response))
+      throw Object.assign(new Error('Profile does not survive storage'),{code:'not-exact'});
     const payload=bytes.length<=MAX_BYTES?gzipSync(bytes):null;
     // Three payloads share Firestore's 1 MiB document limit. Never shorten a career to fit.
     if(!payload||payload.length>320_000)throw Object.assign(new Error('Profile too large to store'),{code:'too-large'});
