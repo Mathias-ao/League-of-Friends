@@ -23,7 +23,7 @@ Current live state is in [STATUS](STATUS.md). [AGENTS](../AGENTS.md#eu-staging-r
 1. **Export Firestore** before any change that can write data.
 2. **Pause uploads.** `uploadReplay`, `uploadReplayGzip` and `processRecordingUpload` read `AOF_NATIVE_PLAYER_UPLOAD`, so deploy all three with the paused setting.
 3. **Worker:** build the image from `replay-tools/Dockerfile.staging` and confirm that the image reports the expected processor revision before it takes traffic. Any change under `replay-tools/` changes that revision.
-4. **Functions:** build and deploy from the release commit with the prepared settings file. Website: build with the staging environment, check it with `scripts/verify-staging-web-env.mjs`, then deploy Hosting.
+4. **Functions:** build and deploy from the release commit with the prepared settings file. Website: build with the staging environment, check it with `scripts/verify-staging-web-env.mjs` (it needs `AOF_STAGING_APPROVED_WEB_APP_ID`, the approved web app ID, kept in the release computer's private settings; report a failure, never skip it), then deploy Hosting.
 5. **Restore uploads** by deploying all three upload Functions with the normal settings.
 6. **Verify:** run `functions/scripts/verify-release-settings.mjs` with the normal settings file. It must pass; see the [release check](release/eu-functions-release-check.md) for what it covers. Then read back worker identity, Functions source and hosted files.
 
