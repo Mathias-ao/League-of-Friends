@@ -1,4 +1,4 @@
-import {qualifyStatistics} from './statisticsQualification.js';
+import {qualifyStatistics,startExclusions} from './statisticsQualification.js';
 import type {GameStatistics,ProjectionMetadata} from './statisticsExperience.js';
 
 export const SEASON_SHOWCASE_VERSION='AOF_SEASON_SHOWCASE_V2';
@@ -56,6 +56,7 @@ export function augmentSeasonShowcase(raw:unknown,game:GameStatistics,metadata:P
   const rawByPlayer=new Map<string,Bag>();
   for(const [slot,row] of bySlot){const playerId=mapping.get(slot);if(playerId)rawByPlayer.set(playerId,row);}
 
+  const start=startExclusions(data);
   for(const player of game.players){
     const p=rawByPlayer.get(player.playerId);
     if(!p)continue;
@@ -150,7 +151,7 @@ export function augmentSeasonShowcase(raw:unknown,game:GameStatistics,metadata:P
       firstMilitaryUnit:text(opening.firstMilitaryUnitQueued?.unit?.name),
       wallStyle:wallStyle(opening.wallStyle?.label),
     };
-    qualifyStatistics(player,p,data.scope,data.commandEvidence);
+    qualifyStatistics(player,p,data.scope,data.commandEvidence,start);
     models.firstMilitaryUnit=openingModel;
     models.wallStyle=openingModel;
     if(!(player as any).seasonText.firstMilitaryUnit)unavailable.firstMilitaryUnit='No military-unit queue request was observed.';

@@ -299,3 +299,19 @@ test('later-start sibling cannot dilute a median or disqualify an eligible Battl
   assert.equal(engine.aggregate()[1].values.castle.completeBattles,5);
   assert.deepEqual(new SeasonStatisticsExperience(games).leaders('castle'),[]);
 });
+
+test('a switched-off opening or distance never enters averages, leaders or records, nor blocks its Battle',()=>{
+  const games=Array.from({length:5},(_,i)=>game('battle'+i));
+  for(const g of games){amount(g,'a','buildOrderExecution',80);amount(g,'a','forward',4,'v1');amount(g,'b','forward',2,'v1');}
+  const extra=game('battle0','G2');
+  extra.gameConditions=played(2,2);
+  for(const id of ['buildOrderExecution','forward'])amount(extra,'b',id,99,'v1');
+  games[0].knownGameIds=['G1','G2'];
+  const engine=new SeasonStatisticsExperience([...games,extra]);
+  for(const [id,b] of [['buildOrderExecution',70],['forward',2]] as const){
+    if(id==='buildOrderExecution')assert.deepEqual(engine.leaders(id),['a']);
+    const value=engine.aggregate()[1].values[id];
+    assert.equal(value.value,b,id);assert.equal(value.completeBattles,5,id);
+    assert.ok(engine.records().filter(r=>r.metricId===id).every(r=>r.value!==99),id);
+  }
+});

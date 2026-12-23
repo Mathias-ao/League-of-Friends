@@ -141,14 +141,14 @@ test('synthetic starting military buildings switch off the start group, and unre
 
 test('synthetic extra Town Centers keep their existing rule and every official map is eligible',async()=>{
   const {OFFICIAL_MAPS}=await import('../lib/domain/officialMaps.js');
-  assert.deepEqual(statuses(standard(2,2)),without('extra Town Centers',startGroups));
+  assert.deepEqual(statuses(standard(2,2)),without('extra Town Centers',[...startGroups,'Forward and expansion']));
   for(const id of Object.keys(OFFICIAL_MAPS)){
     const c=standard();c.mapId.value=Number(id);
     assert.deepEqual(statuses(c),all('COUNTS'),id);
   }
 });
 
-test('Personality keeps its own rules until the owner decides on maps and unusual starts',async()=>{
+test('Personality keeps its own rules until the next PR brings in maps and unusual starts',async()=>{
   const {personalityEligibility}=await import('../lib/engines/gameConditions.js');
   const normal=personalityEligibility(standard(),[1,2]);
   const c=standard();
@@ -173,4 +173,40 @@ test('measures taken from the starting Town Center are unavailable without one, 
     assert.equal(player.values.raidsOut,0);assert.equal(player.values.townCenters,0);
   }
   assert.ok(ids.every(id=>run({method:'initial_town_center'}).values[id]===0));
+});
+
+test('a start that switches Openings off clears the opening label and score in both projections',async()=>{
+  const {projectStatistics}=await import('../lib/engines/statisticsExperience.js');
+  const {augmentSeasonShowcase}=await import('../lib/engines/seasonShowcaseProjection.js');
+  const home=['forward','forwardEco','expansions','expansionTCs','enemySide','contact'];
+  const run=(c,methods=['initial_town_center','initial_town_center'])=>{
+    const raw={scope:{observedUntilMs:3600000},gameConditions:c,participants:[1,2].map((slot,i)=>({playerId:slot,replaySlot:slot,
+      buildOrder:{classification:{label:'Tower Rush'},executionScore:94.3,ruleVersion:'v1'},
+      mapPresence:{modelVersion:'v1',homeAnchor:{method:methods[i]},forwardBuildings:{count:7},forwardEco:{count:7},expansionZones:{count:7},
+        expansionTownCenters:{count:7},enemySideCommandPresence:{percent:7},enemyBaseContact:{atMs:7}}}))};
+    const metadata={matchId:'m',gameId:'g',seasonId:null,eventId:null,format:'ONE_V_ONE',contextKey:'x',orderAtMs:1,revision:1,sourceHash:'a'.repeat(64),
+      eligible:true,exclusionReason:null,affectsSeason:true,affectsLifetime:true,roster:[1,2].map(n=>({playerId:'p'+n,team:n})),
+      mapping:[1,2].map(n=>({replaySlot:n,playerId:'p'+n}))};
+    const base=projectStatistics(raw,metadata);
+    // projectStatistics runs first, so its own result is copied before the Season projection.
+    return [structuredClone(base).players[0],augmentSeasonShowcase(raw,base,metadata).players[0]];
+  };
+  const check=([base,season],opening,distances,reason)=>{
+    for(const p of [base,season])assert.equal(p.opening,opening?'Tower Rush':null);
+    assert.equal(season.values.buildOrderExecution,opening?94.3:null);
+    for(const id of home)assert.equal(season.values[id],distances?7:null,id);
+    for(const id of ['forward','expansions'])assert.equal(base.values[id],distances?7:null,id);
+    if(reason)assert.match(season.unavailable.buildOrderExecution,reason);
+  };
+  check(run(standard()),true,true);
+  const centroid='initial_owned_object_centroid';
+  check(run(standard(2,0),[centroid,centroid]),false,false,/no starting Town Center/);
+  check(run(standard(2,2)),false,false,/extra Town Centers/);
+  for(const [change,reason] of [[c=>{c.startingAge.value=1;},/later starting age/],[c=>{c.resources.value=2;},/extra starting resources/],
+    [c=>{c.players[1].villagers.value=9;},/extra Villagers/],[c=>{c.players[1].militaryBuildings.value=1;},/military buildings/]]){
+    const c=standard();change(c);check(run(c),false,true,reason);
+  }
+  // An unread opponent start is Pending, but its spawn point must not stand in for a Town Center.
+  const mixed=standard();mixed.players[1].townCenters.value=null;
+  check(run(mixed,['initial_town_center',centroid]),false,false,/was read for every player/);
 });

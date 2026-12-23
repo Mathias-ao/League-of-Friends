@@ -1,4 +1,4 @@
-import {ageCohort,ageMetric,honourEligibility} from '../../../functions/src/engines/gameConditions';
+import {ageCohort,ageMetric,measureSwitchedOff} from '../../../functions/src/engines/gameConditions';
 import type {Category,GameStatistics,PlayerMeasurement} from './statistics';
 
 export type SeasonMetricKind='number'|'category';
@@ -117,7 +117,7 @@ export const recordStartCohort=ageCohort;
 export interface SeasonRecord {metricId:string;value:number;playerId:string;name:string;matchId:string;gameId:string;civilization:string|null;orderAtMs:number;contextKey:string;model:string;startCohort:string|null;}
 
 export function seasonMetricEligible(metric:SeasonMetricDefinition,game:GameStatistics,player:PlayerMeasurement):boolean{
-  if(ageMetric(metric.id)&&!ageCohort(game))return false;
+  if(ageMetric(metric.id)&&!ageCohort(game)||measureSwitchedOff(metric.id,game))return false;
   if(metric.eligibility!=='team')return true;
   if(player.team==null)return false;
   return game.players.some(other=>other.playerId!==player.playerId&&other.team===player.team);
@@ -200,10 +200,8 @@ export class SeasonStatisticsExperience{
         }
         // A manifest names every sibling. Remove only observed exclusions,
         // never an absent sibling whose opportunity cannot be verified.
-        if(ageMetric(metric.id))for(const game of this.knownGames){
-          if(honourEligibility(game.gameConditions,game.players.length)['Age times'].status==='SWITCHED_OFF')
-            expected.get(game.matchId)?.delete(game.gameId);
-        }
+        for(const game of this.knownGames)
+          if(measureSwitchedOff(metric.id,game))expected.get(game.matchId)?.delete(game.gameId);
         // Evaluate actual Battle usability before ranking methods. A larger
         // observed-but-partial method cannot erase complete older evidence.
         const summaries=models.map(chosen=>{

@@ -78,7 +78,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 
 | Setting in the played Game | What it switches off |
 | --- | --- |
-| Starting age later than Dark Age, resources above Standard, or a start with extra Town Centers or Villagers | Openings, age-up times and early-economy and early-army honours (anything judged at 20:00 or earlier on economy or army spending) |
+| Starting age later than Dark Age, resources above Standard, or a start with extra Town Centers or Villagers | Openings, age-up times and early-economy and early-army honours (anything judged at 20:00 or earlier on economy or army spending). Extra Town Centers also switch off forward placements and expansion zones, which are measured from one starting Town Center |
 | An official map that starts without a Town Center (such as Nomad) | The same honours as the first row, and those measured from the starting Town Center: forward placements and expansion zones |
 | An official map that starts with military buildings or towers (as Fortress can) | The same honours as the first row. Starting walls and gates alone (Arena, Hideout) are a normal start |
 | Population limit | Up to 200: nothing. Above 200: honours for whole-Game totals and rates |
@@ -90,6 +90,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 
 - **Effects add up.** A Game with a Feudal start and a treaty loses both groups, and keeps the rest.
 - **The recording decides, not the plan.** Each condition is read from the played recording. A custom scenario still reports a standard start, so it is checked separately. Extra Town Centers and Villagers are counted from the starting objects, allowing for civilization bonuses.
+- **Openings** include the opening's name and its execution score: when switched off, neither is shown nor enters Season averages, leaders or records.
 - **Every official map is supported,** whichever map is announced. The result verifies automatically only when the played map is the announced one. The [map list](../../../functions/src/domain/officialMaps.ts) is data, so a new map is one new row. A map it does not know stays Pending.
 - **Unusual starts are read from the starting objects, never from the map name.** An incomplete list of starting objects is Pending, not a start without a Town Center. Resources, houses, docks or Outposts that a map script gives at the start are not checked.
 - **Low starting resources count as an ordinary start.** They are only harder.

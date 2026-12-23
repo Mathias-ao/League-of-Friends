@@ -38,8 +38,8 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
   return eligibility(c,playerCount,true);
 }
 
-/** officialMaps applies 02's rules for maps and unusual starts. Personality has not adopted them
- * (owner decision open), so it still reads the played settings without them. */
+/** officialMaps applies 02's rules for maps and unusual starts. Personality does not use them
+ * yet (decided 23 December 2026, built in the next PR), so it still reads the played settings without them. */
 function eligibility(c:GameConditions|null|undefined,playerCount:number|undefined,officialMaps:boolean):Record<Group,Decision>{
   const result={} as Record<Group,Decision>;
   const all=(d:Decision)=>{for(const group of honourGroups)result[group]=d;return result;};
@@ -85,8 +85,9 @@ function eligibility(c:GameConditions|null|undefined,playerCount:number|undefine
   result.Scouting=visibility===0?counts:visibility===1||visibility===2||visibility===3?off('explored or revealed map'):pending;
   result['Early military']=!natural(treaty)?pending:treaty>0?off('treaty'):counts;
   result['Early army']=both(start,result['Early military']);
-  // Both are distances from the starting Town Center.
-  result['Forward and expansion']=noTownCenter?off('no starting Town Center'):counts;
+  // Both are distances from one starting Town Center. Several give only a midpoint.
+  result['Forward and expansion']=noTownCenter?off('no starting Town Center'):
+    players.some(p=>(read(p.townCenters)??0)>1)?off('extra Town Centers'):counts;
   return result;
 }
 
@@ -105,6 +106,14 @@ export function personalityEligibility(c:GameConditions|null|undefined,rosterSlo
 }
 
 export const ageMetric=(id:string)=>['feudal','castle','imperial'].includes(id);
+export const homeMeasures=['forward','forwardEco','expansions','expansionTCs','enemySide','contact'] as const;
+const measureGroups:Readonly<Record<string,Group>>={feudal:'Age times',castle:'Age times',imperial:'Age times',
+  buildOrderExecution:'Openings',...Object.fromEntries(homeMeasures.map(id=>[id,'Forward and expansion' as const]))};
+/** A Statistic that follows a switched-off honour leaves averages, leaders and records with it. */
+export function measureSwitchedOff(id:string,game:{gameConditions?:GameConditions;players:unknown[]}){
+  return Object.hasOwn(measureGroups,id)&&
+    honourEligibility(game.gameConditions,game.players.length)[measureGroups[id]].status==='SWITCHED_OFF';
+}
 export function ageCohort(game:{gameConditions?:GameConditions;players:unknown[]}){
   return honourEligibility(game.gameConditions,game.players.length)['Age times'].status==='COUNTS'?'STANDARD_DARK_V1':null;
 }
