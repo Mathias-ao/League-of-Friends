@@ -1,6 +1,7 @@
 import type { CanonicalGameResult, MatchParticipant, MatchFormat } from "../domain/types.js";
 
-import {assertScoringRoster,assertSeasonMatchRules,validateSeasonScoringRules} from "./seasonPoints.js";
+import {actPoints,assertScoringRoster,assertSeasonMatchRules,validateSeasonScoringRules} from "./seasonPoints.js";
+import {SEASON_POINTS} from "./seasonPointsBalance.js";
 import {placementBonus,verifiedFFAPlacements,type PlacementSourceBinding,type VerifiedFFAPlacements} from "./ffaPlacements.js";
 
 export interface RewardEngineMatch {
@@ -128,10 +129,10 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
     match.participants.some(p=>p.playerId===active.emperorPlayerId);
 
   const leagueCompletion = match.context?.affectsLeaguePoints
-    ? active ? active.act==="MAIN" ? 4:1 : finiteNumber(rules.matchCompletionPoints, "scoringSnapshot.rules.matchCompletionPoints")
+    ? active ? actPoints(active.act).participation : finiteNumber(rules.matchCompletionPoints, "scoringSnapshot.rules.matchCompletionPoints")
     : 0;
   const leagueWin = match.context?.affectsLeaguePoints
-    ? active ? active.act==="MAIN" ? 6:2 : finiteNumber(rules.matchWinPoints, "scoringSnapshot.rules.matchWinPoints")
+    ? active ? actPoints(active.act).victory : finiteNumber(rules.matchWinPoints, "scoringSnapshot.rules.matchWinPoints")
     : 0;
 
   const warRoomCompletion = match.context?.affectsWarRoomPoints
@@ -156,7 +157,7 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
         matchCompletion: leagueCompletion,
         matchWin:isWinner ? leagueWin/(active&&match.format==="FFA"&&active.diplomacyEnabled ? winners.size:1):0,
         placement:placements ? placementBonus(placements,participant.playerId):0,
-        emperor:active?.act==="MAIN"&&emperorLost&&isWinner ? 2:0,
+        emperor:active?.act==="MAIN"&&emperorLost&&isWinner ? SEASON_POINTS.mainEvent.againstEmperor:0,
       },
       placementState:needsPlacements ? placements ? "VERIFIED":"PENDING":"NOT_APPLICABLE",
       warRoomPoints: {

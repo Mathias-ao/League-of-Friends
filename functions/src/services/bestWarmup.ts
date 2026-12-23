@@ -2,7 +2,7 @@ import {readEvidence} from './evidenceReader.js';
 import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
-import {POINT_UNITS} from '../engines/seasonPoints.js';
+import {POINT_UNITS,actPoints} from '../engines/seasonPoints.js';
 import {currentBoundGameOutcome,currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {BEST_WARMUP_POLICY} from '../engines/eventWarmupChallenge.js';
 
@@ -93,7 +93,7 @@ export async function reconcileBestWarmups(eventId:string) {
       Promise.all(ids.map(id=>tx.get(db.collection('seasons').doc(event.seasonId).collection('standings').doc(id)))),
       Promise.all(goldPlayers.map(id=>tx.get(db.collection('players').doc(id)))),
     ]);
-    const now=Timestamp.now();
+    const now=Timestamp.now(),points=actPoints('WARMUP');
     for(const change of goldChanges){
       const entry=db.collection('goldLedger').doc(change.matchId+'_'+CHALLENGE_GOLD_COMPONENT+'_P'+change.pass);
       tx.create(entry,{playerId:change.playerId,amount:change.amount,transactionType:'MATCH_REWARD',component:CHALLENGE_GOLD_COMPONENT,
@@ -117,7 +117,7 @@ export async function reconcileBestWarmups(eventId:string) {
         for(const row of rows.filter(r=>r.component===component))nets.set(row.sourceMatchId,(nets.get(row.sourceMatchId)??0)+Number(row.amountUnits??0));
         if(selected&&!nets.has(selected.matchId))nets.set(selected.matchId,0);
         for(const [sourceMatchId,current] of nets) {
-          const desired=selected?.matchId===sourceMatchId?(component==='MATCH_COMPLETION'?POINT_UNITS:selected.win?2*POINT_UNITS:0):0;
+          const desired=selected?.matchId===sourceMatchId?(component==='MATCH_COMPLETION'?points.participation*POINT_UNITS:selected.win?points.victory*POINT_UNITS:0):0;
           const amountUnits=desired-current;if(!amountUnits)continue;
           const entry=db.collection('leaguePointLedger').doc(eventId+'_BEST_W_'+playerId+'_P'+pass+'_'+component+'_'+sourceMatchId);
           tx.create(entry,{eventId,seasonId:event.seasonId,playerId,matchId:null,sourceMatchId,eventWarmup:true,act:'WARMUP',component,amountUnits,amount:amountUnits/POINT_UNITS,sourceVersion:selected?.revision??null,idempotencyKey:entry.id,createdAt:now});deltaUnits+=amountUnits;

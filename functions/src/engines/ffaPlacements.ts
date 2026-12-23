@@ -1,4 +1,5 @@
 import type {PlacementPolicy} from "./seasonPoints.js";
+import {SEASON_POINTS} from "./seasonPointsBalance.js";
 export interface VerifiedFFAPlacements {
   modelVersion:"AOF_FFA_PLACEMENTS_V1";qualification:"VERIFIED";
   policy:Exclude<PlacementPolicy,"NONE">;sourceStatisticsId:string;replaySha256:string;resultRevision:number;
@@ -34,9 +35,11 @@ export function placementBonus(evidence:VerifiedFFAPlacements,playerId:string):n
   const row=evidence.ranks.find(row=>row.playerId===playerId);
   if(!row || row.rank===1)return 0;
   const count=evidence.ranks.length,tied=evidence.ranks.filter(other=>other.rank===row.rank).length;
+  const {second,third}=SEASON_POINTS.placement;
   let pool=0;
   for(let rank=row.rank;rank<row.rank+tied;rank++) {
-    if(rank===2&&count>=3)pool+=2;if(rank===3&&count>=5)pool+=1;
+    if(rank===2&&count>=second.minimumStarters)pool+=second.points;
+    if(rank===3&&count>=third.minimumStarters)pool+=third.points;
   }
   return pool/tied;
 }

@@ -1,4 +1,5 @@
 import type {MatchFormat,MatchParticipant,ScoringSnapshot} from "../domain/types.js";
+import {SEASON_POINTS} from "./seasonPointsBalance.js";
 
 export const POINT_UNITS=840;
 export const seasonPointUnits=(points:number):number=>Math.round(points*POINT_UNITS);
@@ -12,10 +13,11 @@ export interface SeasonScoringRules {
   placementPolicy:PlacementPolicy;
   emperorPlayerId:string|null;
 }
-/** This version owns numeric rewards; event settings cannot silently change them. */
+/** Points for taking part and for winning. The version owns numeric rewards; event settings cannot silently change them. */
+export const actPoints=(act:ScoringAct)=>act==="MAIN" ? SEASON_POINTS.mainEvent:SEASON_POINTS.warmup;
 export function seasonScoringSnapshot(input:Omit<SeasonScoringRules,"modelVersion">):ScoringSnapshot {
   const rules={...input,modelVersion:SEASON_POINTS_VERSION,
-    matchCompletionPoints:input.act==="MAIN" ? 4:1,matchWinPoints:input.act==="MAIN" ? 6:2};
+    matchCompletionPoints:actPoints(input.act).participation,matchWinPoints:actPoints(input.act).victory};
   validateSeasonScoringRules(rules);
   return {profileId:SEASON_POINTS_VERSION,profileVersion:1,rules};
 }
