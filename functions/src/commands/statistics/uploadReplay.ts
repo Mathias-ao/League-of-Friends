@@ -1,3 +1,4 @@
+import {deriveAcceptedRecording} from '../../integration/hostedSourceDerivation.js';
 import {publishEvidence} from '../../services/evidenceWriter.js';
 import {readEvidence,readImmutable,replayRef} from '../../services/evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from '../../services/recordingVersion.js';
@@ -443,7 +444,11 @@ const recordingUploadTrigger=onDocumentUpdated({...recordingRuntime,retry:true,
   // Only process a persisted receipt with an attached original. The transaction
   // checks the current pointer and lease, including on duplicate delivery.
   if(!after||receipt?.modelVersion!==DEFERRED_RECORDING_INGRESS||receipt.state!=='RECEIVED')return;
-  return await processReceivedRecording(after.ref);
+  const result=await processReceivedRecording(after.ref);
+  // The receipt is READY and the result resolved. This only saves the first profile read the work.
+  if(result?.success)await deriveAcceptedRecording({db,bucket:getStorage().bucket(bucketName()),env:process.env,
+    actor:receipt.actor,matchId:receipt.matchId,gameId:receipt.gameId});
+  return result;
 });
 
 // Keep the SDK discovery and emulator metadata while normalizing the managed

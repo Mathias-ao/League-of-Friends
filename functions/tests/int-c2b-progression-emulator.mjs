@@ -85,6 +85,7 @@ const projectedByOwner=new Map(),commonByOwner=new Map(),derivedByOwner=new Map(
 let councilChecked=false;
 const read=async(id=owner)=>{
  const actor=await requireLeaguePlayer({auth:{uid:id}}),derived=new Map();
+ derived.worker=payload=>callVerifiedWorker(process.env.REPLAY_WORKER_URL,'/social-e2e-progression-v1',payload);
  const result=await readMySocialProgression({db,bucket,actor,request:{},env:process.env,derive:async payload=>{
   const raw=await callVerifiedWorker(process.env.REPLAY_WORKER_URL,'/social-e2e-progression-v1',payload);
   derived.set(payload.snapshot.authorityRevision,raw);return raw;

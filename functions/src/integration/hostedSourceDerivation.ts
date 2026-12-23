@@ -9,6 +9,10 @@ import type {CalibratedSocialHistoryRules,HistoricalChapter} from '../engines/so
 import {bindSourceGrades} from './privateProgression.js';
 import type {HostedPendingSource} from './hostedSocialProgression.js';
 import {callVerifiedWorker} from '../services/nativeRecordingValidation.js';
+import {answerForSource,keepRecordingAnswer,readRecordingAnswer,recordingRequest} from '../services/recordingSocialEvidence.js';
+import {loadMyCurrentSocialSource} from '../queries/getMySocialExperience.js';
+import {loadEuTestSocialPolicyV1} from './euTestSocialPolicy.js';
+import * as logger from 'firebase-functions/logger';
 import type {collectMyCurrentBattleHistory} from '../queries/getMyPersonalityHistory.js';
 
 type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
@@ -62,13 +66,26 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
     const empty=(reason?:HostedPendingSource['reason']):Unit=>({chapter,pending:unavailable(source,reason),
       bound:{source,sourceMethodRevision:digest(Buffer.from('UNAVAILABLE:'+source.authorityRevision)),
         cards:[],effects:[],inferences:[],actorWitnesses:[]}});
+    const processor=input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'';
+    const sourceQualified=policy.sourceQualified(source,loaded.producerRevision,loaded.sourceAttestationRevision);
+    const request=recordingRequest(loaded,processor);
+    const bind=(raw:Record<string,any>,snapshot:typeof source)=>
+      bindSourceGrades(raw,snapshot,loaded.statistics,processor,schedule,loaded.game.gameNumber,binder);
+    const combine=(text:string):Unit=>{
+      const raw=answerForSource(text,request.key,source);
+      return {chapter,bound:bind(raw,source),context:{loaded,witnesses:raw.gradeWitnesses}};
+    };
+    if(sourceQualified){
+      const kept=await readRecordingAnswer(input.db,source,request.key);check();
+      // A kept answer the binder refuses is damaged: derive it again.
+      if(kept!==null)try{return combine(kept);}catch{}
+    }
     if(input.deadlineAtMs!==undefined&&Date.now()>input.deadlineAtMs)return empty();
-    const payload={snapshot:source,events:await artifact(loaded.recordedEvents),statisticsArtifact:await artifact(loaded.statisticsArtifact),
-      historicalOrder:{leagueOrderKey:null,gameNumber:loaded.game.gameNumber,order:'UNKNOWN'}};
+    const payload={snapshot:request.snapshot,events:await artifact(loaded.recordedEvents),
+      statisticsArtifact:await artifact(loaded.statisticsArtifact),historicalOrder:request.historicalOrder};
     if(Buffer.byteLength(JSON.stringify(payload))>40*1024*1024)
       throw new HttpsError('resource-exhausted','Private social transport budget exceeded.');
     let raw;
-    const sourceQualified=policy.sourceQualified(source,loaded.producerRevision,loaded.sourceAttestationRevision);
     try{
       if(!sourceQualified)throw new Error('EU_SOURCE_PRODUCER_ATTESTATION_PENDING');
       raw=await (input.derive??((p,s)=>callVerifiedWorker(input.env.REPLAY_WORKER_URL!,
@@ -77,10 +94,15 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
       check();
       return empty(sourceQualified?'WORKER_TRANSPORT_UNAVAILABLE':'SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE');
     }
-    check();
-    try{return {chapter,bound:bindSourceGrades(raw,source,loaded.statistics,input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'',
-      schedule,loaded.game.gameNumber,binder),context:{loaded,witnesses:raw.gradeWitnesses}};}
-    catch{throw new HttpsError('data-loss','Private social source method or actor binding did not match.');}
+    let text:string,result:Unit;
+    try{
+      // The worker's own digests first, then the same answer for the live source.
+      bind(raw,request.snapshot);
+      text=JSON.stringify(raw);result=combine(text);
+    }catch{check();throw new HttpsError('data-loss','Private social source method or actor binding did not match.');}
+    // Kept even when this read has run out of time, so the next one starts further along.
+    await keepRecordingAnswer(input.db,source,request.key,text);check();
+    return result;
   };
   // Memory-bounded concurrency: in-flight compressed artifact bytes (each held roughly three times as base64 and JSON) never exceed the cap (one unit
   // always runs), so a mature career cannot hold several large sources at once. Results keep source order.
@@ -104,4 +126,20 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
     if(r.context)context.set(r.bound.source.authorityRevision,r.context);
   }
   return {bound,chapters,pendingSources,context};
+}
+
+/** Derives a just accepted recording once, for its Game's players. It runs after publication and never fails it: a
+ * recording it misses is derived by the first read that needs it. */
+export async function deriveAcceptedRecording({db,bucket,env,actor,matchId,gameId,derive}:{db:any;bucket:any;env:NodeJS.ProcessEnv;
+  actor:{playerId:string;authUid:string};matchId:string;gameId:string;derive?:Derive}){
+  if(env.AOF_HOSTED_SOCIAL_PRIVATE!=='v1a')return;
+  try{
+    const signal=AbortSignal.timeout(90_000),check=()=>signal.throwIfAborted();
+    const policy=await loadEuTestSocialPolicyV1(db,env);
+    const loaded=await loadMyCurrentSocialSource({db,bucket,env,actor:{playerId:actor.playerId,authUid:actor.authUid},request:{matchId,gameId}});
+    await deriveHostedSources({db,bucket,env,current:{pending:[],loaded:[loaded],scheduleOrders:[]} as unknown as Current,
+      policy,binder:policy.binder,derive,signal,check});
+  }catch(error){
+    logger.warn('Accepted recording was not derived',{code:(error as {code?:unknown})?.code??null});
+  }
 }
