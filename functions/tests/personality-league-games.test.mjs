@@ -50,6 +50,7 @@ test('genuine: Arabia keeps its results, Arabian Desert counts and Arena stays P
     assert.equal(qualifyPracticalBuild(item,owner).spatial,true);
     assert.equal(projectSharedEconomicEvidence(item,owner).comparability.mapId,String(map));
   }
+  for(const item of [arabia,desert,arena,feudal])assert.equal(item.statistics.gameConditions.endingAge.value,3);
   assert.equal(qualifyPracticalBuild(arena,owner).spatial,false);
   assert.equal(projectSharedEconomicEvidence(arena,owner).comparability,null);
   checkMeasures(arena,arena,'PPPP P');
@@ -158,12 +159,18 @@ test('synthetic: a missing, partial or unlisted setting is Pending, never standa
     'no record':[changed(arabia,s=>{delete s.gameConditions;}),'PPPP P'],
     'empty record':[changed(arabia,s=>{s.gameConditions={};}),'PPPP P'],
     'missing player':[changed(arabia,s=>{s.gameConditions.players.pop();}),'PPPP P'],
+    'other slots':[changed(arabia,s=>{s.gameConditions.players.forEach((p,i)=>{p.replaySlot=i+3;});}),'PPPP P'],
+    'one other slot':[changed(arabia,s=>{s.gameConditions.players[1].replaySlot=3;}),'PPPP P'],
+    'repeated slot':[changed(arabia,s=>{s.gameConditions.players[1].replaySlot=1;}),'PPPP P'],
+    'unreadable Ending Age':[setting(arabia,'endingAge',null),'PPPP P'],
+    'custom scenario with a capped Ending Age':[setting(setting(arabia,'endingAge',2),'customScenario',true),'XXXX X'],
     'no source':[changed(arabia,s=>{s.gameConditions.startingAge.source='';}),'PPPP P'],
     'unreadable treaty':[setting(arabia,'treaty',null),'PPCP P'],
     'unreadable population':[setting(arabia,'population',null),'CCCC P'],
     'unreadable start under a treaty':[setting(setting(arabia,'treaty',10),'startingAge',null),'XXPX X'],
   };
   for(const key of ['empireWars','turbo','suddenDeath','allTechnologies'])cases[key]=[setting(arabia,key,true),'PPPP P'];
+  for(const age of [0,1,2,4])cases['Ending Age '+age]=[setting(arabia,'endingAge',age),'PPPP P'];
   for(const key of ['startingAge','resources','customScenario','dataMod','cheats'])
     cases['unreadable '+key]=[setting(arabia,key,null),'PPPP P'];
   for(const [name,[item,table]] of Object.entries(cases)){

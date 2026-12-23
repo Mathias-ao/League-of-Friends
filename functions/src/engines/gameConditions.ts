@@ -36,7 +36,8 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
   const excluded=unsupportedSetting(c);
   if(excluded)return all(off(excluded));
   const flags=[...unsupported,'empireWars','turbo','suddenDeath','allTechnologies'] as const;
-  if(flags.some(key=>read(c[key])!==false))return all(pending);
+  // 02 lists none of these modes, nor an Ending Age other than Imperial (3).
+  if(flags.some(key=>read(c[key])!==false)||read(c.endingAge)!==3)return all(pending);
   const players=c.players;
   if(!Array.isArray(players)||!players.length||(playerCount!==undefined&&players.length!==playerCount)||
     players.some(p=>!Number.isInteger(p?.replaySlot)||p.replaySlot<1||p.replaySlot>8||read(p.townCenters)===0)||
@@ -64,8 +65,10 @@ export function honourEligibility(c?:GameConditions|null,playerCount?:number):Re
 }
 
 /** 08 section 9, Settings. A start that cannot be read holds every measure Pending. */
-export function personalityEligibility(c?:GameConditions|null,playerCount?:number){
-  const groups=honourEligibility(c,playerCount),excluded=unsupportedSetting(c);
+export function personalityEligibility(c:GameConditions|null|undefined,rosterSlots:readonly number[]){
+  // The record must describe exactly this roster. honourEligibility rejects repeated slots.
+  const matched=Array.isArray(c?.players)&&c.players.every(p=>rosterSlots.includes(p?.replaySlot));
+  const groups=honourEligibility(matched||unsupportedSetting(c)?c:null,rosterSlots.length),excluded=unsupportedSetting(c);
   const start=groups['Early economy'],treaty=groups['Early military'],population=groups['Totals and rates'];
   const known=excluded?off(excluded):start.status==='PENDING'?pending:counts;
   return {

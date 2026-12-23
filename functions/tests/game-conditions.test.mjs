@@ -41,6 +41,19 @@ test('unknown, unlisted and unsupported are distinct',()=>{
   }
 });
 
+test('an Ending Age other than Imperial is unlisted, so every honour is Pending unless the Game is unsupported',()=>{
+  for(const value of [0,1,2,4,null]){
+    const c=standard();c.endingAge.value=value;
+    assert.ok(Object.values(honourEligibility(c)).every(d=>d.status==='PENDING'),String(value));
+    for(const id of ['castle','villagers20','army20','response','apm','raidsOut'])
+      assert.deepEqual(cardEligibility(id,{gameConditions:c,players:c.players}),{status:'PENDING'});
+    c.customScenario.value=true;
+    assert.ok(Object.values(honourEligibility(c)).every(d=>d.status==='SWITCHED_OFF'));
+  }
+  const c=standard();delete c.endingAge;
+  assert.ok(Object.values(honourEligibility(c)).every(d=>d.status==='PENDING'));
+});
+
 test('synthetic ordinary FFA keeps independent opponents and can earn individual honours',async()=>{
   const {selectBattleShowcase}=await import('../lib/engines/eventRoundoffShowcase.js');
   const {EXPERIENCE_VERSION}=await import('../lib/engines/statisticsExperience.js');

@@ -73,7 +73,7 @@ export function qualifyPracticalBuild(input:ContextSourceInput,owner:string){
   const decoded=(key:string,value:unknown)=>rules?.[key]?.status==='DECODED'&&rules[key].value===value;
   const exact=PRACTICAL_BUILD_RULES.find(rule=>rule.gameBuild===base.verifiedGameBuild);
   const conditions=statistics.gameConditions;
-  const eligibility=personalityEligibility(conditions,source.roster.length);
+  const eligibility=personalityEligibility(conditions,source.roster.map(p=>p.replaySlot));
   const mapId=exact?.mapIds.find(id=>base.fields.mapId.value===String(id));
   const complete=facts?.game?.bodyParseComplete===true&&header?.['map.restore_time']===0&&
     statistics.scope?.observedUntilMs===facts.game.observedDurationMs;

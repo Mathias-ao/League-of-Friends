@@ -86,11 +86,12 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 
 - **Effects add up.** A Game with a Feudal start and a treaty loses both groups, and keeps the rest.
 - **The recording decides, not the plan.** Each condition is read from the played recording. A custom scenario still reports a standard start, so it is checked separately. Extra Town Centers and Villagers are counted from the starting objects, allowing for civilization bonuses.
+- **Low starting resources count as an ordinary start.** They are only harder.
 - **Switched off is not Pending, and never zero.** The player sees which setting made the honour unavailable in that Game. Only a setting that cannot be read leaves the honours that depend on it Pending.
 - **No spill-over.** A switched-off Game does not lower an average, break a record comparison or block another Game from qualifying.
 - **Ranked or unranked never matters.** League Games are played in private lobbies.
 - **Personality** has its own table of what each setting leaves out ([08](08-personality.md#settings)).
-- **Settings not listed here** (such as Empire Wars, Turbo, Sudden Death, all technologies or a Nomad start) keep their honours Pending until a row is added. Regicide, diplomacy and handicaps have their own rules ([14b](14b-attainment-requirements.md), [03](03-warmup-round-table.md#handicap-vision)).
+- **Settings not listed here** (such as Empire Wars, Turbo, Sudden Death, all technologies, an Ending Age below Imperial or a Nomad start) keep their honours Pending until a row is added. Regicide, diplomacy and handicaps have their own rules ([14b](14b-attainment-requirements.md), [03](03-warmup-round-table.md#handicap-vision)).
 
 ## Scheduling and flexibility
 Main Event kickoff anchors automatic timing suggestions. Warmup and registration timing may be overridden independently. Automatic suggestions follow kickoff changes; explicit choices remain intact unless deliberately edited. Support short-notice Events and realistic availability. Safely adjust published details, future schedules and eligible game settings. Manage late arrivals and cancellations without unnecessarily disrupting pairings ([03](03-warmup-round-table.md#roster-flexibility)). Preserve played Battles, committed selections and historical results.
