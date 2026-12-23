@@ -2,7 +2,7 @@ import {CommandCouncil} from './CommandCouncil';
 import {EventTreasury} from './EventTreasury';
 import {ReckoningStatistics} from './ReckoningStatistics';
 import {BattleOverlay} from './BattleOverlay';
-import {formatLeaguePoints,seasonPoints} from '../domain/seasonPoints';
+import {formatLeaguePoints,mainVictoryPoints,seasonPoints} from '../domain/seasonPoints';
 import {EventRules,Formation,victoryName} from './EventField';
 import {MainPairingControls} from './EmperorControls';
 import {EventLifecycle} from './EventLifecycle';
@@ -292,7 +292,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
             <p>{formatName(match.format)}{config&&' · '+(config.maps.pool.join(', ')||'Unrestricted')}{victory&&' · '+victory}{match.seriesRule&&' · Best of '+match.seriesRule.maxGames}</p>
             {comparison(match)}
             {match.processingState==='PENDING'&&<p>Result processing</p>}{match.processingState==='BLOCKED'&&<p>Processing blocked</p>}
-            {match.scoringRules?.modelVersion==='AOF_SEASON_POINTS_V1'&&match.status!=='COMPLETED'&&<small>{seasonPoints.mainEvent.participation} participation points · {seasonPoints.mainEvent.victory}{match.format==='FFA'&&match.scoringRules.diplomacyEnabled?' victory points shared':' for victory'}</small>}
+            {match.scoringRules?.modelVersion==='AOF_SEASON_POINTS_V1'&&match.status!=='COMPLETED'&&<small>{seasonPoints.mainEvent.participation} participation points · {mainVictoryPoints(match.format,match.scoringRules.diplomacyEnabled)}{match.format==='FFA'&&match.scoringRules.diplomacyEnabled?' victory points shared':' for victory'}</small>}
             <div className="encounter-actions">
             {besideField&&match===next&&participation}
             <button className={match===next?'primary':'text-button'} onClick={()=>openMatch(match.matchId)}>{match.status==='COMPLETED'?'View result':match.status==='DISPUTED'?'Review dispute':match.status==='AWAITING_CONFIRMATION'?'Review result':'Enter Field of Battle'}{match.draftRequired&&match.status==='READY'?' · Civilization draft':''}<ArrowRight size={16}/></button>

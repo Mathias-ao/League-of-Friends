@@ -1,6 +1,6 @@
 import type { CanonicalGameResult, MatchParticipant, MatchFormat } from "../domain/types.js";
 
-import {actPoints,assertScoringRoster,assertSeasonMatchRules,validateSeasonScoringRules} from "./seasonPoints.js";
+import {assertScoringRoster,assertSeasonMatchRules,participationPoints,validateSeasonScoringRules,victoryPoints} from "./seasonPoints.js";
 import {SEASON_POINTS} from "./seasonPointsBalance.js";
 import {placementBonus,verifiedFFAPlacements,type PlacementSourceBinding,type VerifiedFFAPlacements} from "./ffaPlacements.js";
 
@@ -129,10 +129,10 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
     match.participants.some(p=>p.playerId===active.emperorPlayerId);
 
   const leagueCompletion = match.context?.affectsLeaguePoints
-    ? active ? actPoints(active.act).participation : finiteNumber(rules.matchCompletionPoints, "scoringSnapshot.rules.matchCompletionPoints")
+    ? active ? participationPoints(active.act) : finiteNumber(rules.matchCompletionPoints, "scoringSnapshot.rules.matchCompletionPoints")
     : 0;
   const leagueWin = match.context?.affectsLeaguePoints
-    ? active ? actPoints(active.act).victory : finiteNumber(rules.matchWinPoints, "scoringSnapshot.rules.matchWinPoints")
+    ? active ? victoryPoints(active.act,match.format,active.diplomacyEnabled) : finiteNumber(rules.matchWinPoints, "scoringSnapshot.rules.matchWinPoints")
     : 0;
 
   const warRoomCompletion = match.context?.affectsWarRoomPoints

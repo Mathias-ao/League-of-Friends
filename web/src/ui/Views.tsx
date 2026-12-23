@@ -16,7 +16,7 @@ import {BattleOverlay} from './BattleOverlay';
 import type {GameStatistics} from '../domain/statistics';
 import {AIWarmupReview,LateWarmupReview} from './EventLifecycle';
 import {useScheduleClock} from '../hooks/useScheduleClock';
-import {formatLeaguePoints,seasonPoints} from "../domain/seasonPoints";
+import {formatLeaguePoints,mainVictoryPoints,seasonPoints} from "../domain/seasonPoints";
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,BookOpen,Users,Crown,Check,Search,Shield,Upload} from 'lucide-react';
@@ -296,7 +296,7 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
     {data.match.scoringRules?.modelVersion==='AOF_SEASON_POINTS_V1'&&<section className={compact?"battle-points":"panel"} aria-label="Season points">
       <details open={compact?undefined:true}><summary>Season Points · {data.match.scoringAct==='WARMUP'?'Warm-up':'Main Battle'}</summary>
       <span className="eyebrow">{data.match.scoringAct==='WARMUP'?'ACT I · WARM-UP':'ACT II · MAIN BATTLE'} · SEASON POINTS</span>
-      <p>{data.match.opponentKind==='AI'?`${warmup.participation} for participation; no victory bonus`:data.match.scoringAct==='WARMUP'?`${warmup.participation} for participation · +${warmup.victory} for victory`:data.match.format==='FFA'&&data.match.scoringRules.diplomacyEnabled?`${mainEvent.participation} for participation · ${mainEvent.victory} victory points shared equally by the official winners`:`${mainEvent.participation} for participation · +${mainEvent.victory} for victory`}{data.match.scoringAct==='MAIN'&&` · +${mainEvent.againstEmperor} for eligible winners against the Emperor`}</p>
+      <p>{data.match.opponentKind==='AI'?`${warmup.participation} for participation; no victory bonus`:data.match.scoringAct==='WARMUP'?`${warmup.participation} for participation · +${warmup.victory} for victory`:data.match.format==='FFA'&&data.match.scoringRules.diplomacyEnabled?`${mainEvent.participation} for participation · ${mainVictoryPoints(data.match.format,data.match.scoringRules.diplomacyEnabled)} victory points shared equally by the official winners`:`${mainEvent.participation} for participation · +${mainVictoryPoints(data.match.format,data.match.scoringRules.diplomacyEnabled)} for victory`}{data.match.scoringAct==='MAIN'&&` · +${mainEvent.againstEmperor} for eligible winners against the Emperor`}</p>
       {data.match.format==='FFA'&&data.match.scoringRules.diplomacyEnabled===false&&<p>Second: +{placement.second.points} with at least {placement.second.minimumStarters} starters. Third: +{placement.third.points} with at least {placement.third.minimumStarters} starters. Placements require verified results.</p>}
       </details>
       {data.match.scoringState==='PLACEMENTS_PENDING'&&<p role="status">Victory and participation points are awarded. Placement points await a verified finishing order.</p>}

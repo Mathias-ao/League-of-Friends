@@ -5,7 +5,9 @@
 | Field | What it controls |
 | --- | --- |
 | `warmup.participation`, `warmup.victory` | The best eligible Warmup per Event. Victory is added to participation. |
-| `mainEvent.participation`, `mainEvent.victory` | The designated Main Battle. Diplomatic FFA winners share the victory points. |
+| `mainEvent.participation` | The designated Main Battle, win or lose. |
+| `mainEvent.victory.duelOrTeam`, `mainEvent.victory.ffa` | Winning a 1v1 or team Main Battle, or an FFA without diplomacy. |
+| `mainEvent.victory.diplomaticFfaPool` | Shared equally by the winners of a diplomatic FFA. |
 | `mainEvent.againstEmperor` | Added for each Main Battle winner when the Emperor plays and loses. |
 | `placement.second`, `placement.third` | Verified places in a nondiplomatic FFA, paid from `minimumStarters` players. Tied players share the places they occupy. |
 

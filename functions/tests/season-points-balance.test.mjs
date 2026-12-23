@@ -15,7 +15,7 @@ const raw=()=>JSON.parse(text);
 test('the approved version keeps its numbers and stays the version that Matches store',()=>{
   const {fingerprint,...balance}=loadSeasonPointsBalance();
   assert.deepEqual(balance,{version:'AOF_SEASON_POINTS_V1',warmup:{participation:1,victory:2},
-    mainEvent:{participation:4,victory:6,againstEmperor:2},
+    mainEvent:{participation:4,victory:{duelOrTeam:6,ffa:6,diplomaticFfaPool:6},againstEmperor:2},
     placement:{second:{minimumStarters:3,points:2},third:{minimumStarters:5,points:1}}});
   assert.match(fingerprint,/^[a-f0-9]{64}$/);
   assert.equal(balance.version,SEASON_POINTS_VERSION);
@@ -41,10 +41,11 @@ test('missing, unsupported and invalid values fail validation',()=>{
   for(const [update,expected] of [
     [input=>{delete input.version;},/missing/],[input=>{input.version='';},/version/],
     [input=>{delete input.placement.third;},/missing/],[input=>{delete input.mainEvent.againstEmperor;},/missing/],
+    [input=>{input.mainEvent.victory=6;},/object/],[input=>{delete input.mainEvent.victory.ffa;},/missing/],
     [input=>{input.warmup.bonus=1;},/unsupported/],[input=>{input.active=true;},/unsupported/],
     [input=>{input.warmup=null;},/object/],[input=>{input.placement=[];},/object/],[input=>{input.$comment=1;},/text/],
-    [input=>{input.warmup.participation=0;},/whole number/],[input=>{input.mainEvent.victory='6';},/whole number/],
-    [input=>{input.mainEvent.victory=6.5;},/whole number/],[input=>{input.mainEvent.againstEmperor=-1;},/whole number/],
+    [input=>{input.warmup.participation=0;},/whole number/],[input=>{input.mainEvent.victory.ffa='6';},/whole number/],
+    [input=>{input.mainEvent.victory.diplomaticFfaPool=4.5;},/whole number/],[input=>{input.mainEvent.againstEmperor=-1;},/whole number/],
     [input=>{input.placement.second.minimumStarters=1;},/at least 2/],[input=>{input.placement.third.minimumStarters=9;},/at most 8/],
   ]) {
     const input=raw();update(input);
@@ -57,7 +58,7 @@ test('unapproved versions and changed approved numbers are refused',()=>{
   const next=raw();next.version='AOF_SEASON_POINTS_V2';
   assert.throws(()=>approvedSeasonPointsBalance(next),/V2 is not approved/);
   next.version='constructor';assert.throws(()=>approvedSeasonPointsBalance(next),/version/);
-  const changed=raw();changed.mainEvent.victory=7;
+  const changed=raw();changed.mainEvent.victory.ffa=7;
   assert.throws(()=>approvedSeasonPointsBalance(changed),/differ from the approved numbers/);
 });
 
@@ -74,7 +75,7 @@ test('a bad file stops the settlement code from loading at all',()=>{
       return spawnSync(process.execPath,['lib/engines/rewardEngine.js'],{cwd:root,encoding:'utf8'});
     };
     const good=load(text);assert.equal(good.status,0,good.stderr);
-    for(const [content,expected] of [[text.replace('"victory": 6','"victory": 7'),/differ from the approved/],
+    for(const [content,expected] of [[text.replace('"ffa": 6','"ffa": 7'),/differ from the approved/],
       [text.replace('POINTS_V1','POINTS_V2'),/not approved/],['{}',/missing/],['{',/JSON/],[null,/ENOENT/]]) {
       const result=load(content);assert.notEqual(result.status,0);assert.match(result.stderr,expected);
     }
