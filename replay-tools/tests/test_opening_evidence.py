@@ -108,10 +108,10 @@ class ProductionTests(unittest.TestCase):
     def test_only_villagers_the_recording_shows_are_seen(self):
         game = Game().queue(1, 0, VILLAGER, 9, [901], TC).order(1, 200, "BUILD", [7101, 7102], (25, 25), FARM).order(
             1, 700, "BUILD", [7102, 7103], (28, 28), FARM).order(1, 710, "MOVE", [7104], (28, 28))
-        self.assertEqual([row["count"] for row in game.own()["villagersSeen"][:3]], [2, 2, 3])
+        self.assertEqual([row["count"] for row in game.own()["villagersSeen"] if row["minute"] in (5, 10, 15)], [2, 2, 3])
         # Ordered before anything can be trained: a starting Villager the header left out.
         game.order(1, 5, "MOVE", [7102], (25, 25))
-        self.assertEqual([row["count"] for row in game.own()["villagersSeen"][:3]], [0, 0, 1])
+        self.assertEqual([row["count"] for row in game.own()["villagersSeen"] if row["minute"] in (5, 10, 15)], [0, 0, 1])
 
     def test_a_farm_laid_again_is_the_same_site(self):
         game = Game().build(1, 300, FARM, (25, 25)).build(1, 900, FARM, (25, 25)).build(1, 950, FARM, (26, 26)).build(1, 960, FARM, (28, 25))
@@ -141,6 +141,9 @@ class UnreadTests(unittest.TestCase):
             result = _recording_evidence(analysis, manifest, CATALOG, {})
         self.assertEqual(result["honourEvidence"], {"version": None, "failure": "TypeError"})
         self.assertEqual([result[name]["version"] for name in ("deedEvidence", "openingEvidence")], ["AOF_DEED_EVIDENCE_V1", "AOF_OPENING_EVIDENCE_V1"])
+        with patch("statistics_projector.project_warfare_evidence", return_value={"version": "X", "place": float("nan")}):
+            result = _recording_evidence(analysis, manifest, CATALOG, {})
+        self.assertEqual(result["warfareEvidence"], {"version": None, "failure": "ValueError"})
         with patch("statistics_projector.Reading", side_effect=KeyError("x")):
             result = _recording_evidence(analysis, manifest, CATALOG, {})
         self.assertEqual({row["failure"] for row in result.values()}, {"KeyError"})

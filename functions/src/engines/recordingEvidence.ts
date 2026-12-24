@@ -78,7 +78,7 @@ export const playerEvidence=(statistics:Bag|null|undefined,playerId:number,field
   read<any>(statistics,'honourEvidence',field,layer=>
     layer.players?.find((row:Bag)=>row.playerId===playerId)?.[playerFields[field]]??undefined);
 
-const openingFields={production:'production',villagersSeen:'villagersSeen',sites:'sites',deer:'deer',pressure:'pressure'} as const;
+const openingFields={villagersSeen:'villagersSeen',sites:'sites',deer:'deer',pressure:'pressure'} as const;
 /** One player's part of the opening evidence. */
 export const openingEvidence=(statistics:Bag|null|undefined,playerId:number,field:keyof typeof openingFields)=>
   read<any>(statistics,'openingEvidence',field,layer=>
@@ -106,40 +106,58 @@ export const kingAttacks=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statist
 export const monuments=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'monuments','monuments');
 
 const VILLAGERS=[83,293];
-/** Units of these kinds a player's buildings could finish by a time. `atLeast` when a bonus can have made them faster.
- * Orders the game refused count too, so compare Villagers with `villagersSeen` before praising anyone. */
-export function workload(statistics:Bag|null|undefined,playerId:number,unitIds:readonly number[],untilMs:number,buildingIds:readonly number[]):Evidence<{count:number;atLeast:boolean}>{
+/** New Villagers the recording proves, at the last full minute before the time asked for. Starting Villagers are not counted. */
+export type ProvenVillagers={count:number;atMs:number};
+/** Worked out from orders, never proof. Orders the game refused look the same, so it is usually too favourable.
+ * It always comes with what is proven; a bar must ask for both. `unmatchedCancellations` could not be applied. */
+export type Estimate<T>={status:'ESTIMATE';value:T;provenVillagers:ProvenVillagers;unmatchedCancellations:number}|Extract<Evidence<T>,{status:'PENDING'}>;
+
+function production(statistics:Bag|null|undefined,playerId:number,untilMs:number){
   const player=statistics?.openingEvidence?.players?.find((row:Bag)=>row.playerId===playerId);
-  const production=openingEvidence(statistics,playerId,'production');
-  if(production.status==='PENDING')return production;
-  if(!player.timesKnown)return pending('PRODUCTION_SPEED_UNKNOWN');
+  const buildings=read<Bag[]>(statistics,'openingEvidence','production',()=>player?.production);
+  if(buildings.status==='PENDING')return buildings;
+  // Production is stored for the first 40 minutes only.
+  if(!(statistics!.openingEvidence.observedUntilMs>=untilMs))return pending('TIME_NOT_COVERED');
+  if(!player!.timesKnown)return pending('PRODUCTION_SPEED_UNKNOWN');
+  const seen=openingEvidence(statistics,playerId,'villagersSeen');
+  if(seen.status==='PENDING')return seen;
+  const mark=seen.value.filter((row:Bag)=>row.minute*60_000<=untilMs).at(-1);
+  return {status:'READ' as const,player:player!,buildings:buildings.value,
+    provenVillagers:mark?{count:mark.count,atMs:mark.minute*60_000}:{count:0,atMs:0}};
+}
+const unmatched=(rows:Bag[])=>rows.reduce((sum,row)=>sum+row.unmatchedCancellations,0);
+
+/** Units of these kinds a player's buildings could finish by a time. `fasterPossible`: a bonus may have made them quicker. */
+export function workload(statistics:Bag|null|undefined,playerId:number,unitIds:readonly number[],untilMs:number,buildingIds:readonly number[]):Estimate<{count:number;fasterPossible:boolean}>{
+  const own=production(statistics,playerId,untilMs);
+  if(own.status==='PENDING')return own;
   let count=0;
-  for(const {runs} of production.value)for(const run of runs)if(unitIds.includes(run.unitId))
+  for(const {runs} of own.buildings)for(const run of runs)if(unitIds.includes(run.unitId))
     count+=Math.min(run.count,Math.max(0,Math.floor((untilMs-run.startMs)/run.eachMs)));
-  return {status:'QUALIFIED',value:{count,atLeast:player.fasterBuildings.some((id:number)=>buildingIds.includes(id))}};
+  return {status:'ESTIMATE',value:{count,fasterPossible:own.player.fasterBuildings.some((id:number)=>buildingIds.includes(id))},
+    provenVillagers:own.provenVillagers,unmatchedCancellations:unmatched(own.buildings)};
 }
 
 /** The home Town Center up to a time: when it had nothing to do, and the share of the time not spent on
- * research that went into Villagers. Usually too favourable: orders the game refused look the same, and full houses are not recorded. */
-export function townCenterUse(statistics:Bag|null|undefined,playerId:number,untilMs:number):Evidence<{idleMs:number;villagerShare:number}>{
-  const player=statistics?.openingEvidence?.players?.find((row:Bag)=>row.playerId===playerId);
-  const production=openingEvidence(statistics,playerId,'production');
-  if(production.status==='PENDING')return production;
-  if(statistics?.openingEvidence.observedUntilMs<untilMs)return pending('RECORDING_ENDS_EARLIER');
+ * research that went into Villagers. Full houses are not recorded either. */
+export function townCenterUse(statistics:Bag|null|undefined,playerId:number,untilMs:number):Estimate<{idleMs:number;villagerShare:number}>{
+  const own=production(statistics,playerId,untilMs);
+  if(own.status==='PENDING')return own;
   // A research bonus would shorten the time this building was occupied by an unknown amount.
-  if(!player.timesKnown||player.fasterResearch)return pending('PRODUCTION_SPEED_UNKNOWN');
-  const homes=player.startingTownCenters;
+  if(own.player.fasterResearch)return pending('PRODUCTION_SPEED_UNKNOWN');
+  const homes=own.player.startingTownCenters;
   if(homes.length!==1&&!CONFIRMED_BY_GENUINE_RECORDING.severalTownCenters)return pending('HOME_TOWN_CENTER_UNKNOWN');
   const home=homes.length===1?homes[0]:homes.find((row:Bag)=>row.home);
-  const own=production.value.find((row:Bag)=>row.instanceId===home?.instanceId);
-  if(!own)return pending('HOME_TOWN_CENTER_UNKNOWN');
-  if(own.unreadOrders>0)return pending('UNREAD_ORDER');
+  const building=own.buildings.find((row:Bag)=>row.instanceId===home?.instanceId);
+  if(!building)return pending('HOME_TOWN_CENTER_UNKNOWN');
+  if(building.unreadOrders>0)return pending('UNREAD_ORDER');
   let villagers=0,other=0;
-  for(const run of own.runs){
+  for(const run of building.runs){
     const spent=Math.max(0,Math.min(run.endMs,untilMs)-run.startMs);
     if(VILLAGERS.includes(run.unitId))villagers+=spent;else other+=spent;
   }
-  return {status:'QUALIFIED',value:{idleMs:untilMs-villagers-other,villagerShare:other<untilMs?villagers/(untilMs-other):0}};
+  return {status:'ESTIMATE',value:{idleMs:untilMs-villagers-other,villagerShare:other<untilMs?villagers/(untilMs-other):0},
+    provenVillagers:own.provenVillagers,unmatchedCancellations:unmatched([building])};
 }
 
 /** 100 is an ordinary player. Any other value, or none, keeps what depends on a fair start Pending. */

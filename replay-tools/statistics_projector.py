@@ -92,6 +92,7 @@ def _recording_evidence(analysis, manifest, catalog, raid_statistics):
             lambda: project_warfare_evidence(analysis, reading))):
         try:
             result[section] = {"version": None, "failure": failure} if failure else project()
+            json_bytes(result[section])  # What cannot be written later fails here, on its own.
         except MemoryError:
             raise
         except Exception as error:
