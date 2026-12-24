@@ -2,7 +2,7 @@
   "$comment": "Approved prospective amounts in whole Gold. Warmup completion is the defeat participation amount. Handicap keys are lobby percentages and remain inactive price placeholders. Runtime rollout requires separate authorization.",
   "policy": {
     "contract": "AOF_EVENT_ECONOMY_PROPOSAL_V1",
-    "policyId": "FINAL_EVENT_1",
+    "policyId": "FINAL_EVENT_2",
     "status": "PROPOSED",
     "cutoff": 100,
     "warmupCompletion": 5,
@@ -22,5 +22,10 @@
   "mainImperialVictory": 10,
   "elimination": { "PUNCHING_UP": 20, "EQUAL": 15, "PUNCHING_DOWN": 10, "NEUTRAL": 15 },
   "handicapPrices": { "110": 150, "120": 300 },
-  "finalEventRewards": { "multiplayerWarmupVictory": 20, "mercenaryService": 10, "ffaImperial": 40 }
+  "finalEventRewards": { "multiplayerWarmupVictory": 20, "mercenaryService": 10, "ffaImperial": 40,
+    "soleFfaVictory": { "minimumStarters": 3, "warmup": 40, "mainEvent": 70 } },
+  "ffaPlacement": {
+    "warmup": { "second": { "minimumStarters": 3, "gold": 20 }, "third": { "minimumStarters": 5, "gold": 10 } },
+    "mainEvent": { "second": { "minimumStarters": 3, "gold": 35 }, "third": { "minimumStarters": 5, "gold": 15 } }
+  }
 }

@@ -1,7 +1,6 @@
 import {isDeepStrictEqual} from 'node:util';
-import type {GameConfiguration, MatchParticipant, Player} from '../domain/types.js';
+import type {GameConfiguration, MatchParticipant} from '../domain/types.js';
 import {validateEventGameSettings} from './eventGameSettings.js';
-import {DEFAULT_POWER_RATING_CONFIG} from './powerRatingBalance.js';
 
 export const PLAYER_WARMUP_MODEL = 'AOF_PLAYER_WARMUPS_V1';
 export const EXCLUSIVE_ORDINARY_WARMUP = 'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1';
@@ -101,20 +100,4 @@ export function warmupParticipants(format: WarmupFormat, chooserId: string, oppo
     throw Error('Fill both sides for the chosen format.');
   }
   return ids.map((playerId, index) => ({playerId, slot: index + 1, team: index < sideSize ? 1 : 2}));
-}
-
-type Strength = Pick<Player, 'currentPowerRating' | 'provisionalRating' | 'powerRatingGames'> | undefined;
-
-/** Snapshot at agreement. Each started 100 rating-point advantage earns one Gold,
- * capped at three. Provisional/unrated sides have no established advantage. */
-export function strongerOpponentGold(players: Strength[], participants: MatchParticipant[]): number {
-  if (players.some(player => !player || player.provisionalRating !== false ||
-    player.powerRatingGames < DEFAULT_POWER_RATING_CONFIG.provisionalMatchCount ||
-    typeof player.currentPowerRating !== 'number' || !Number.isFinite(player.currentPowerRating))) return 0;
-  const chooserTeam = participants[0].team;
-  const side = players.filter((_, index) => index === 0 || chooserTeam !== null && participants[index].team === chooserTeam);
-  const opposition = players.filter((_, index) => index !== 0 && (chooserTeam === null || participants[index].team !== chooserTeam));
-  const average = (roster: Strength[]) => roster.reduce((sum, player) => sum + player!.currentPowerRating!, 0) / roster.length;
-  const gap = average(opposition) - average(side);
-  return Math.min(3, Math.max(0, Math.ceil(gap / 100)));
 }

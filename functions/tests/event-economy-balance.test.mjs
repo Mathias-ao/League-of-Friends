@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { loadEventEconomyBalance, prepareEventEconomyBalance, verifyEventEconomyBalanceSnapshot }
   from '../lib/engines/eventEconomyBalance.js';
+import { FINAL_EVENT_1_FINGERPRINT, finalEvent1, finalEvent1Values } from './support/final-event-1.mjs';
 import { proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup } from '../lib/engines/eventEconomy.js';
 
 const raw = () => JSON.parse(readFileSync(new URL('../config/economy-balance.json', import.meta.url), 'utf8'));
@@ -72,6 +73,7 @@ test('final Event balance keeps the accepted historical policy fingerprint repro
   delete historic.policy.warmupVictoryCompletion;
   historic.policy.imperialParticipation = 5;
   historic.mainVictory = 40;
+  delete historic.ffaPlacement;
   delete historic.finalEventRewards;
   assert.equal(prepareEventEconomyBalance(historic).fingerprint,
     '2ce3ad5715324fff5767ebfc6e7cb5d22f509476afd2597cd2f7819f9a3a9df8');
@@ -94,4 +96,54 @@ test('team streak multiplier is explicit and preserves whole Gold accounting',()
   const legacy={...raw};delete legacy.teamStreakPayoutMultiplier;
   const legacyBalance=prepareEventEconomyBalance(legacy);
   assert.equal(verifyEventEconomyBalanceSnapshot(legacyBalance).fingerprint,legacyBalance.fingerprint);
+});
+
+test('an Event that froze FINAL_EVENT_1 keeps its exact snapshot and fingerprint, and cannot gain the newer reward', () => {
+  const frozen = finalEvent1();
+  assert.equal(frozen.fingerprint, FINAL_EVENT_1_FINGERPRINT);
+  assert.equal(Object.hasOwn(frozen.finalEventRewards, 'soleFfaVictory'), false);
+  const stored = JSON.parse(JSON.stringify(frozen));
+  assert.deepEqual(verifyEventEconomyBalanceSnapshot(stored), frozen);
+  stored.finalEventRewards.soleFfaVictory = { minimumStarters: 3, warmup: 40, mainEvent: 70 };
+  assert.throws(() => verifyEventEconomyBalanceSnapshot(stored), /changed/);
+});
+
+test('the current policy differs from FINAL_EVENT_1 only by its name, the two sole FFA victories and the FFA places', () => {
+  const { $comment, ...current } = raw();
+  assert.equal(typeof $comment, 'string');
+  const expected = finalEvent1Values();
+  expected.policy.policyId = 'FINAL_EVENT_2';
+  expected.finalEventRewards.soleFfaVictory = { minimumStarters: 3, warmup: 40, mainEvent: 70 };
+  const place = (minimumStarters, gold) => ({ minimumStarters, gold });
+  expected.ffaPlacement = { warmup: { second: place(3, 20), third: place(5, 10) }, mainEvent: { second: place(3, 35), third: place(5, 15) } };
+  assert.deepEqual(current, expected);
+  const balance = loadEventEconomyBalance();
+  assert.notEqual(balance.fingerprint, FINAL_EVENT_1_FINGERPRINT);
+  const stored = JSON.parse(JSON.stringify(balance));
+  assert.deepEqual(verifyEventEconomyBalanceSnapshot(stored), balance);
+  const withoutSole = structuredClone(stored);
+  delete withoutSole.finalEventRewards.soleFfaVictory;
+  assert.throws(() => verifyEventEconomyBalanceSnapshot(withoutSole), /changed/);
+  const reduced = structuredClone(stored);
+  delete reduced.ffaPlacement;
+  assert.throws(() => verifyEventEconomyBalanceSnapshot(reduced), /changed/);
+  for (const [update, expectedError] of [
+    [places => { places.warmup.second.gold = 1.5; }, /whole number/], [places => { delete places.mainEvent; }, /missing/],
+    [places => { places.warmup.fourth = places.warmup.third; }, /unsupported/], [places => { places.warmup.third.gold = 21; }, /more than second/],
+    [places => { places.mainEvent.third.minimumStarters = 2; }, /starters/], [places => { places.mainEvent.second.minimumStarters = 9; }, /starters/],
+  ]) {
+    const invalid = raw();
+    update(invalid.ffaPlacement);
+    assert.throws(() => prepareEventEconomyBalance(invalid), expectedError);
+  }
+  for (const [change, expectedError] of [[{ warmup: -1 }, /whole number/], [{ warmup: '40' }, /whole number/], [{ mainEvent: null }, /whole number/],
+    [{ warmup: 19 }, /cannot pay less/], [{ mainEvent: 49 }, /cannot pay less/], [{ minimumStarters: 1 }, /starters/],
+    [{ minimumStarters: 9 }, /starters/], [{ minimumStarters: 2.5 }, /whole number/], [{ extra: 1 }, /unsupported/]]) {
+    const invalid = raw();
+    Object.assign(invalid.finalEventRewards.soleFfaVictory, change);
+    assert.throws(() => prepareEventEconomyBalance(invalid), expectedError);
+  }
+  const missing = raw();
+  delete missing.finalEventRewards.soleFfaVictory.minimumStarters;
+  assert.throws(() => prepareEventEconomyBalance(missing), /missing/);
 });

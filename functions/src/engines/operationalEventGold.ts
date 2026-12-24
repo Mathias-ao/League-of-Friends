@@ -3,9 +3,13 @@ import {
   eventMainBattleGoldSlotKey, proposeEventServiceOrBye,
   type ProposedEventGold, type RatingForBounty,
 } from './eventEconomy.js';
+import {verifiedFFAPlacements, type PlacementSourceBinding} from './ffaPlacements.js';
+import type {PlacementPolicy} from './seasonPoints.js';
 import {verifyEventEconomyBalanceSnapshot, type EventEconomyBalance} from './eventEconomyBalance.js';
 
 const MAIN_FORMATS=['ONE_V_ONE','TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR','ASYMMETRIC_TEAM','FFA','FFA_DIPLOMACY'];
+
+const FFA_FORMATS=['FFA','FFA_DIPLOMACY'];
 
 export interface MainBattleGoldTerms {
   eventId: string;
@@ -59,6 +63,13 @@ interface ConfirmedElimination {
   evidenceId: string;
 }
 
+/** The larger victory for exactly one official winner of an FFA, with or without diplomacy, among enough official
+ * starters: two players cannot call a duel an FFA to earn more. */
+function soleFfaVictory({format,players,balance}:MainBattleGoldTerms,winners:ReadonlySet<string>,act:'warmup'|'mainEvent'):number|undefined {
+  const sole=balance.finalEventRewards?.soleFfaVictory;
+  return sole&&FFA_FORMATS.includes(format)&&winners.size===1&&players.length>=sole.minimumStarters?sole[act]:undefined;
+}
+
 /** One official Battle can pay each eligible winner. The caller must select one
  * genuine service receipt per player across the entire Event. */
 export function mainBattleGoldAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority) {
@@ -75,12 +86,13 @@ export function mainBattleGoldAwards(terms: MainBattleGoldTerms, authority: Main
     eventId,playerId,evidence,eligibility:'VERIFIED_MAIN_SERVICE',policy:balance.policy,
   }));
   const imperial=emperorPlayerId&&ids.has(emperorPlayerId)&&!winners.has(emperorPlayerId)&&
-    !['FFA','FFA_DIPLOMACY'].includes(authority.format);
+    !FFA_FORMATS.includes(authority.format);
+  const victory=soleFfaVictory(checked,winners,'mainEvent')??balance.mainVictory;
   const victories: ProposedEventGold[]=[...winners].flatMap(playerId=>{
     const award=(component:'MAIN_VICTORY'|'MAIN_IMPERIAL_VICTORY',gold:number):ProposedEventGold=>({
       key:eventMainBattleGoldSlotKey(eventId,matchId,playerId,component),eventId,matchId,playerId,component,gold,evidence,
     });
-    return [award('MAIN_VICTORY',balance.mainVictory),...(imperial?[award('MAIN_IMPERIAL_VICTORY',balance.mainImperialVictory)]:[])];
+    return [award('MAIN_VICTORY',victory),...(imperial?[award('MAIN_IMPERIAL_VICTORY',balance.mainImperialVictory)]:[])];
   });
   return {service,victories};
 }
@@ -97,7 +109,8 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
       [...winners].some(id => !genuine.has(id)) || !/^[a-f0-9]{64}$/.test(authority.sourceRevision)) {
     throw new Error('Multiplayer Warmup Gold requires frozen terms and genuine canonical participation.');
   }
-  const ffa = ['FFA', 'FFA_DIPLOMACY'].includes(checked.format);
+  const ffa = FFA_FORMATS.includes(checked.format);
+  const victory = soleFfaVictory(checked, winners, 'warmup') ?? balance.finalEventRewards.multiplayerWarmupVictory;
   const emperorTeam = roster.find(player => player.playerId === emperorPlayerId)?.team;
   const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision]);
   return roster.flatMap(({playerId, team}) => {
@@ -108,7 +121,7 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
     const gold = won ? balance.policy.warmupVictoryCompletion! : balance.policy.warmupCompletion;
     const awards = [awarded('WARMUP_COMPLETION', gold)];
     if (won) {
-      awards.push(awarded('WARMUP_VICTORY', balance.finalEventRewards!.multiplayerWarmupVictory));
+      awards.push(awarded('WARMUP_VICTORY', victory));
       if (!ffa && emperorTeam != null && team != null && team !== emperorTeam && !winners.has(emperorPlayerId!)) {
         awards.push(awarded('IMPERIAL_PARTICIPATION', balance.policy.imperialParticipation));
       }
@@ -117,11 +130,81 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
   });
 }
 
+/** The one rule for which Battles have places, and by which order. Warmups store no Season Points placement policy and
+ * never earn placement points. With conquest on, as in the Standard victory, their places follow the elimination
+ * order; whether the Game was in fact won that way is for the evidence to prove. */
+export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): PlacementPolicy {
+  const rules = match.scoringSnapshot?.rules, config = match.gameConfigSnapshot;
+  if (match.format !== 'FFA' || rules?.diplomacyEnabled !== false || config?.diplomacyEnabled === true) return 'NONE';
+  const victory = config?.victory;
+  if (victory?.customRuleCode) return 'NONE';
+  if (rules.act === 'MAIN') return rules.placementPolicy ?? 'NONE';
+  return rules.act === 'WARMUP' && match.warmupChallenge?.mode !== 'SPECIAL' && victory?.conquest === true
+    ? 'ELIMINATION_ORDER' : 'NONE';
+}
+
+/** Players verified at one place below first. Tied players occupy the places from `place` onwards. */
+export interface VerifiedPlace { readonly place: number; readonly playerIds: readonly string[] }
+
+/** With `noPlaces` the Game is proven to have none: it was won by Wonder, relics or King of the Hill (owner,
+ * 24 December 2026). Otherwise a paid place that is not listed is Pending. */
+export interface PlaceFindings { readonly noPlaces: boolean; readonly places: readonly VerifiedPlace[] }
+
+/** The only reader of placement evidence for Gold. Every finding must be bound to the current result and recording.
+ * Today's evidence version proves a complete order, that there are no places, or nothing. */
+export function verifiedGoldPlaces(evidence: unknown, binding: PlacementSourceBinding): PlaceFindings {
+  const found = evidence as Partial<Record<string, unknown>> | null | undefined;
+  if (binding.policy !== 'NONE' && found?.modelVersion === 'AOF_FFA_PLACEMENTS_V1' && found.qualification === 'NO_PLACES' &&
+      found.policy === binding.policy && found.sourceStatisticsId === binding.sourceStatisticsId &&
+      found.replaySha256 === binding.replaySha256 && found.resultRevision === binding.resultRevision) {
+    return { noPlaces: true, places: [] };
+  }
+  const ranks = verifiedFFAPlacements(evidence, binding)?.ranks ?? [];
+  return { noPlaces: false, places: [...new Set(ranks.map(row => row.rank))].filter(rank => rank > 1).sort((a, b) => a - b)
+    .map(place => ({ place, playerIds: ranks.filter(row => row.rank === place).map(row => row.playerId).sort() })) };
+}
+
+type PaidPlace = { place: number; gold: number };
+/** The places this policy pays for the number of official starters. */
+function paidPlaces(balance: EventEconomyBalance, act: 'WARMUP' | 'MAIN', starters: number): PaidPlace[] {
+  const gold = balance.ffaPlacement?.[act === 'MAIN' ? 'mainEvent' : 'warmup'];
+  return !gold ? [] : [{ place: 2, ...gold.second }, { place: 3, ...gold.third }].filter(row => starters >= row.minimumStarters);
+}
+const occupies = (group: VerifiedPlace, place: number) => place >= group.place && place < group.place + group.playerIds.length;
+
+/** Each verified place pays on its own. Tied players share the Gold of the places they occupy, each rounded down. */
+export function placementGoldAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority,
+  act: 'WARMUP' | 'MAIN', verified: readonly VerifiedPlace[]): ProposedEventGold[] {
+  const checked = assertMainBattleGoldAgreement(terms, authority.rosterIds, authority.format);
+  if (checked.format !== 'FFA') return [];
+  const { eventId, matchId, balance } = checked;
+  const paid = paidPlaces(balance, act, authority.rosterIds.length);
+  return verified.flatMap(group => {
+    const pool = paid.filter(row => occupies(group, row.place)).reduce((sum, row) => sum + row.gold, 0);
+    const gold = Math.floor(pool / group.playerIds.length);
+    if (!gold) return [];
+    const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision, group.place, group.playerIds]);
+    return group.playerIds.map((playerId): ProposedEventGold => act === 'MAIN'
+      ? { key: eventMainBattleGoldSlotKey(eventId, matchId, playerId, 'MAIN_PLACEMENT'), eventId, matchId, playerId, component: 'MAIN_PLACEMENT', gold, evidence }
+      : { key: eventGoldSlotKey(eventId, playerId, 'WARMUP_PLACEMENT'), eventId, matchId, playerId, component: 'WARMUP_PLACEMENT', gold, evidence });
+  });
+}
+
+/** A defeated player without a verified place still waits while any paid place is unproven. */
+export function placementGoldPending(match: FirebaseFirestore.DocumentData, playerId: string,
+  authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; finish: PlaceFindings }): boolean {
+  const terms = match.eventEconomyTerms, { winnerIds, rosterIds, finish: { noPlaces, places } } = authority;
+  if (noPlaces || !terms?.agreement?.balance || placementGoldPolicy(match) === 'NONE' || winnerIds.length !== 1 ||
+      winnerIds.includes(playerId) || !rosterIds.includes(playerId) || places.some(group => group.playerIds.includes(playerId))) return false;
+  return paidPlaces(terms.agreement.balance, terms.kind === 'MAIN_BATTLE' ? 'MAIN' : 'WARMUP', rosterIds.length)
+    .some(row => !places.some(group => occupies(group, row.place)));
+}
+
 /** The Reckoning supplies qualified attribution. Lack of a qualified credit
  * produces no entitlement and can retract a previous correction. */
 export function eliminationGoldAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority, credits: readonly ConfirmedElimination[]): ProposedEventGold[] {
   const checked=assertMainBattleGoldAgreement(terms,authority.rosterIds,authority.format);
-  if(!['FFA','FFA_DIPLOMACY'].includes(authority.format)){
+  if(!FFA_FORMATS.includes(authority.format)){
     throw new Error('Elimination Gold requires pinned FFA Battle terms.');
   }
   const players=new Map(checked.players.map(player=>[player.playerId,player]));

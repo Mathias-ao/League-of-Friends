@@ -9,13 +9,14 @@ import {adminConfirmMatchStarters} from '../lib/commands/events/confirmMatchStar
 import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {mainBattleGoldAwards} from '../lib/engines/operationalEventGold.js';
 import {operationalMainTerms} from '../lib/services/operationalEventGold.js';
+import {finalEvent1} from './support/final-event-1.mjs';
 import {committedPowerRatingBinding} from '../lib/engines/powerRatingBinding.js';
 import {createEventWarmupChallenge,respondToEventWarmupChallenge,cancelEventWarmupBattle} from '../lib/commands/events/playerWarmupChallenges.js';
 import {adminResolveUnplayedEventMatch} from '../lib/commands/events/finaliseEvent.js';
 import {adminManageEvent} from '../lib/commands/events/manageEvent.js';
 import {getEventDetail} from '../lib/queries/getEventDetail.js';
 import {getPlayerSiteDirectory} from '../lib/queries/getPlayerSiteDirectory.js';
-import {EXCLUSIVE_ORDINARY_WARMUP,resolvePlayerWarmupPolicy,strongerOpponentGold} from '../lib/engines/eventWarmupChallenge.js';
+import {EXCLUSIVE_ORDINARY_WARMUP,resolvePlayerWarmupPolicy} from '../lib/engines/eventWarmupChallenge.js';
 import {resolveEventTimetable} from '../lib/engines/eventTimetable.js';
 import {eventFinalisationBlockers} from '../lib/engines/eventFinalisation.js';
 import {computeMatchRewards} from '../lib/engines/rewardEngine.js';
@@ -140,7 +141,7 @@ test('mutual invitations support repeated opponents after kickoff and reject non
   const battle=await respond(first.challengeId);
   assert.equal((await respond(first.challengeId)).matchId,battle.matchId);
   assert.equal(rows.get('matches/'+battle.matchId).recordingPolicy,'NATIVE_PLAYER_UPLOAD');
-  assert.equal(rows.get('matches/'+battle.matchId).warmupChallenge.completionGold,2);
+  assert.equal(rows.get('matches/'+battle.matchId).warmupChallenge.completionGold,0,'a stronger opponent no longer adds a challenge bonus');
   const next=await respond((await challenge('second')).challengeId);
   assert.notEqual(next.matchId,battle.matchId);
   assert.equal(rows.get('events/e/scoringSlots/WARMUP_a').matchId,battle.matchId);
@@ -293,6 +294,8 @@ test('trusted Special outcomes earn the existing best-Warmup points and independ
   const {rows}=fixture({mode:'SPECIAL',format:'FFA',gameConfig:specialConfig});
   const accepted=await respond((await challenge('special')).challengeId);
   const path='matches/'+accepted.matchId,gamePath=path+'/games/G1';
+  // Agreed before the bonus ended: the Battle keeps the amount it stored, through dispute and correction.
+  rows.set(path,{...rows.get(path),warmupChallenge:{...rows.get(path).warmupChallenge,completionGold:2}});
   const match=rows.get(path),game=rows.get(gamePath);
   const result={revision:1,source:'ADMIN_RESOLVED',type:'PLAYER_WIN',winningPlayerIds:['b'],sourceGameId:'G1'};
   rows.set(path,{...match,status:'COMPLETED',canonicalResult:result,scoringResultRevision:1});
@@ -315,7 +318,58 @@ test('trusted Special outcomes earn the existing best-Warmup points and independ
   await reconcileBestWarmups('e');
   assert.equal(rows.get('players/a').goldBalance,2);
   assert.equal(rows.get('seasons/s/standings/a').leaguePoints,3);
-  assert.equal(strongerOpponentGold([rated(1000),{...rated(1600),provisionalRating:true}],match.participants),0);
+});
+
+test('a new Warmup without Gold terms pays only the Event’s own completion and win amounts, never a challenge bonus',async()=>{
+  for(const mode of ['RIGID','SPECIAL']){
+    const {rows,event}=fixture({mode,format:'FFA',gameConfig:mode==='SPECIAL'?specialConfig:config,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP});
+    rows.set('events/e',{...event,goldRewardSnapshot:{attendance:0,matchCompletion:3,matchWin:4,additionalRewards:{}}});
+    const {matchId}=await respond((await challenge('plain-'+mode)).challengeId);
+    const path='matches/'+matchId,match=rows.get(path),game=rows.get(path+'/games/G1');
+    assert.equal(match.eventEconomyTerms,undefined);
+    assert.equal(match.warmupChallenge.completionGold,0);
+    const canonicalResult={revision:1,source:'ADMIN_RESOLVED',type:'PLAYER_WIN',winningPlayerIds:['a'],sourceGameId:'G1'};
+    rows.set(path,{...match,status:'COMPLETED',canonicalResult,scoringResultRevision:1});
+    rows.set(path+'/games/G1',{...game,status:'COMPLETED',canonicalResult});
+    await reconcileBestWarmups('e');
+    assert.equal([...rows.keys()].some(key=>key.startsWith('goldLedger/')),false);
+    assert.deepEqual(computeMatchRewards({...match,canonicalResult,mutualWarmup:true}).map(row=>row.gold),
+      [{matchCompletion:3,matchWin:4},{matchCompletion:3,matchWin:0}]);
+  }
+});
+
+test('fewer starters in a Main Event FFA refresh its terms from the policy its own Event froze',async()=>{
+  for(const [balance,sole,starterPlayerIds] of [[finalEvent1(),50,['b','c','d']],[loadEventEconomyBalance(),70,['b','c','d']],
+    [loadEventEconomyBalance(),50,['c','d']]]){
+    const {rows,event}=fixture();
+    const matchId='main-ffa',path='matches/'+matchId,ids=['a','b','c','d'];
+    const roster=ids.map((playerId,index)=>({playerId,slot:index+1,team:null}));
+    rows.set('events/e',{...event,officialMatchIds:[matchId],eventEconomyBalance:balance});
+    const terms=operationalMainTerms({eventId:'e',matchId,format:'FFA',emperorId:'a',event:rows.get('events/e'),ids,players:new Map()});
+    rows.set(path,{eventId:'e',seasonId:'s',status:'READY',format:'FFA',participants:roster,plannedParticipants:roster,
+      gameConfigSnapshot:config,scoringSnapshot,eventEconomyTerms:terms});
+    rows.set(path+'/games/G1',{status:'READY',gameNumber:1,players:roster});
+    await adminConfirmMatchStarters.run(req({matchId,starterPlayerIds,requestId:'ffa-starters',reason:'One player is absent',confirmUnplayed:true},'admin'));
+    const refreshed=rows.get(path).eventEconomyTerms;
+    assert.notEqual(refreshed.agreement.digest,terms.agreement.digest);
+    assert.equal(refreshed.policyFingerprint,balance.fingerprint);
+    assert.deepEqual(refreshed.agreement.balance,balance);
+    assert.deepEqual(mainBattleGoldAwards(refreshed.agreement,{sourceRevision:'1'.repeat(64),format:'FFA',rosterIds:starterPlayerIds,
+      genuineParticipants:starterPlayerIds,winnerIds:['c']}).victories.map(row=>[row.playerId,row.gold]),[['c',sole]]);
+  }
+});
+
+test('a Warmup freezes the policy of its own Event, also when a newer policy is in the file',async()=>{
+  for(const balance of [finalEvent1(),loadEventEconomyBalance()]){
+    const {rows,event}=fixture({mode:'RIGID',format:'FFA',gameConfig:config,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP});
+    rows.set('events/e',{...event,eventEconomyBalance:balance});
+    const {matchId}=await respond((await challenge('frozen')).challengeId);
+    const {eventEconomyTerms:terms,warmupChallenge}=rows.get('matches/'+matchId);
+    assert.equal(warmupChallenge.completionGold,0);
+    assert.equal(terms.kind,'MULTIPLAYER_WARMUP');
+    assert.equal(terms.policyFingerprint,balance.fingerprint);
+    assert.deepEqual(terms.agreement.balance,balance);
+  }
 });
 
 test('player Warmup settlement waits for the play window even with no Warmup signed result',()=>{
