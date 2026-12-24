@@ -161,7 +161,14 @@ class RequestTests(unittest.TestCase):
         late = Game().research(1, 3599, 8).research(1, 3599, 22).player()["research"]
         self.assertEqual([(tech["technologyId"], tech["doneByAtMs"], tech["done"]) for tech in late], [(8, 3_624_000, False), (22, 3_649_000, False)])
 
+    def test_a_technology_the_catalogue_lacks_is_listed_without_a_time(self):
+        player = Game().research(1, 100, 99_999, 5000).player()
+        self.assertEqual(player["research"], [{"technologyId": 99_999, "requestedAtMs": 100_000, "requests": 1, "doneByAtMs": None, "done": None}])
+
     def test_a_cancelled_age_never_came(self):
+        # A building only that age allows shows that something else was cancelled.
+        used = Game().research(1, 500, 101).cancel(1, 510, 901, 0).build(1, 700, 87, (30, 30)).player()["ages"][0]
+        self.assertEqual((used["firstUseAtMs"], used["unclearCancellation"]), (700_000, True))
         self.assertEqual(Game().research(1, 500, 101).cancel(1, 510, 901, 0).player()["ages"], [])
         # The unit in training held slot 0 when the age-up was clicked, so this cancels the unit.
         held = Game().queue(1, 490, 83, 1, [901], 109).research(1, 500, 101).cancel(1, 502, 901, 0).build(1, 640, 87, (30, 30))

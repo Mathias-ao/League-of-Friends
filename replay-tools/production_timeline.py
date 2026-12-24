@@ -23,7 +23,7 @@ class _Queue:
 
     def __init__(self):
         self.waiting, self.done, self.current = [], [], None
-        self.cancelled = self.unmatched = self.waited = self.held_until = 0
+        self.cancelled = self.unmatched = self.waited = self.held_until = self.unread = 0
 
     def advance(self, at):
         while self.current and self.current["end"] <= at:
@@ -144,6 +144,7 @@ class Production:
         # False with a handicap, in another build or for an unknown civilization: every time is then open.
         self.known, self.age_times = known, age_times
         self.queues, self.ages, self.reached, self.cancelled = {}, [], [], []
+        self.unknown = {}  # Technologies our catalogue lacks, as some custom games have: asked for, time unknown.
 
     def queue(self, instance):
         return self.queues.setdefault(instance, _Queue())
@@ -237,6 +238,8 @@ def project_production(analysis, reading, *, manifest, catalog):
             row = production[code]
             amount, producers, unit = row["signedAmount"], row["producerObjectIds"], catalog["units"].get(str(row["unitId"]))
             if type(amount) is not int or amount <= 0 or not producers or unit is None:
+                for producer in producers:
+                    own.queue(producer).unread += 1
                 continue
             for producer in producers:
                 own.queue(producer).advance(at)
@@ -251,6 +254,9 @@ def project_production(analysis, reading, *, manifest, catalog):
             technology, producers = row["technologyId"], row["producerObjectIds"]
             tech = catalog["technologies"].get(str(technology))
             if not producers or tech is None:
+                own.unknown[technology] = at
+                for producer in producers:
+                    own.queue(producer).unread += 1
                 continue
             if technology in AGE_IDS:
                 _age_up(own, technology, producers[0], at, code, round(tech["researchTime"] * 1000))

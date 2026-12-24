@@ -105,6 +105,7 @@ export function townCenterUse(statistics:Bag|null|undefined,playerId:number,unti
   const home=homes.length===1?homes[0]:homes.find((row:Bag)=>row.home);
   const own=production.value.find((row:Bag)=>row.instanceId===home?.instanceId);
   if(!own)return pending('HOME_TOWN_CENTER_UNKNOWN');
+  if(own.unreadOrders>0)return pending('UNREAD_ORDER');
   let villagers=0,other=0;
   for(const run of own.runs){
     const spent=Math.max(0,Math.min(run.endMs,untilMs)-run.startMs);

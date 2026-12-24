@@ -58,7 +58,7 @@ test('a neighbour who comes to help is not accused from area orders alone',()=>{
 
 const opening=(changes={},water=null)=>({openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',limits:[],unreadPlacements:0,observedUntilMs:1_200_000,terrainKnown:true,water,landings:null,
   players:[{playerId:1,timesKnown:true,fasterBuildings:[87],fasterResearch:false,startingTownCenters:[{instanceId:901,home:true}],
-    production:[{instanceId:901,runs:[{unitId:83,count:4,eachMs:25_000,startMs:0,endMs:100_000},{technologyId:22,count:1,eachMs:25_000,startMs:100_000,endMs:125_000},
+    production:[{instanceId:901,unreadOrders:0,runs:[{unitId:83,count:4,eachMs:25_000,startMs:0,endMs:100_000},{technologyId:22,count:1,eachMs:25_000,startMs:100_000,endMs:125_000},
       {unitId:83,count:2,eachMs:25_000,startMs:150_000,endMs:200_000}]},{instanceId:5,runs:[{unitId:4,count:3,eachMs:35_000,startMs:0,endMs:105_000}]}],...changes}]}});
 
 test('Town Center use leaves out research and counts what was finished in time',()=>{
@@ -69,6 +69,8 @@ test('Town Center use leaves out research and counts what was finished in time',
   for(const changes of [{timesKnown:false},{fasterResearch:true}])assert.equal(evidence.townCenterUse(opening(changes),1,200_000).reason,'PRODUCTION_SPEED_UNKNOWN');
   assert.equal(evidence.workload(opening({timesKnown:false}),1,[83],1,[109]).status,'PENDING');
   assert.equal(evidence.townCenterUse(opening({startingTownCenters:[{instanceId:901,home:true},{instanceId:2,home:false}]}),1,200_000).reason,'HOME_TOWN_CENTER_UNKNOWN');
+  const unknown=opening();unknown.openingEvidence.players[0].production[0].unreadOrders=1;
+  assert.equal(evidence.townCenterUse(unknown,1,200_000).reason,'UNREAD_ORDER');
   assert.equal(evidence.townCenterUse({},1,200_000).reason,'EVIDENCE_NOT_RECORDED');
 });
 

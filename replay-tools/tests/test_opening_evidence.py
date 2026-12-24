@@ -101,6 +101,10 @@ class ProductionTests(unittest.TestCase):
         game.civs, game.handicap = {}, 110
         self.assertFalse(game.own()["timesKnown"])
 
+    def test_an_unread_order_is_counted_at_its_building(self):
+        rows = Game().queue(1, 0, VILLAGER, 1, [901], TC).queue(1, 5, 99_999, 1, [901], TC).own()["production"]
+        self.assertEqual([(row["instanceId"], row["unreadOrders"]) for row in rows], [(901, 1)])
+
     def test_only_villagers_the_recording_shows_are_seen(self):
         game = Game().queue(1, 0, VILLAGER, 9, [901], TC).order(1, 200, "BUILD", [7101, 7102], (25, 25), FARM).order(
             1, 700, "BUILD", [7102, 7103], (28, 28), FARM).order(1, 710, "MOVE", [7104], (28, 28))

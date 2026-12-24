@@ -47,16 +47,20 @@ def _ages(own, builds, end):
     """
     result = []
     for (age, technology), kinds, following in zip(AGES, AGE_BUILDINGS, (102, 103, None)):
-        row = next((row for row in own.ages if row["technologyId"] == technology and row["cancelledAtMs"] is None), None)
+        row = next((row for row in own.ages if row["technologyId"] == technology), None)
         if row is None:
+            continue
+        used = [build["atMs"] for build in builds if build["buildingId"] in kinds and build["atMs"] > row["atMs"]] + [
+            later["atMs"] for later in own.ages if later["technologyId"] == following]
+        # Used later without another click: the cancellation must have been for something else.
+        if row["cancelledAtMs"] is not None and not used:
             continue
         time = own.age_times.get(technology)
         arrival = None if time is None else row["startsAtMs"] + time
-        used = [build["atMs"] for build in builds if build["buildingId"] in kinds and build["atMs"] > row["atMs"]] + [
-            later["atMs"] for later in own.ages if later["technologyId"] == following]
         result.append({"age": age, "requestedAtMs": row["atMs"], "startsAtMs": row["startsAtMs"], "requests": row["requests"], "researchMs": time,
                        "arrivalAtMs": arrival, "mayStartLaterMs": row["mayStartLaterMs"],
-                       "unclearCancellation": row["unclearCancellation"], "firstUseAtMs": min(used, default=None),
+                       "unclearCancellation": row["unclearCancellation"] or row["cancelledAtMs"] is not None,
+                       "firstUseAtMs": min(used, default=None),
                        "reached": None if arrival is None else arrival <= end, "sourceEventId": row["sourceEventId"]})
     return result
 
@@ -69,10 +73,12 @@ def _research(own, research, end):
     counts, stood = defaultdict(int), own.technologies()
     for row in research:
         counts[row["technologyId"]] += 1
-    return sorted(({"technologyId": technology, "requestedAtMs": item["askedAtMs"], "requests": counts[technology],
+    unknown = [{"technologyId": technology, "requestedAtMs": at, "requests": counts[technology], "doneByAtMs": None, "done": None}
+               for technology, at in own.unknown.items()]
+    return sorted([*unknown, *({"technologyId": technology, "requestedAtMs": item["askedAtMs"], "requests": counts[technology],
                     "doneByAtMs": item["end"] + item["holdMs"] if own.known else None,
                     "done": item["end"] + item["holdMs"] <= end if own.known else None}
-                   for technology, item in stood.items()), key=lambda row: (row["requestedAtMs"], row["technologyId"]))
+                   for technology, item in stood.items())], key=lambda row: (row["requestedAtMs"], row["technologyId"] or 0))
 
 
 def _buildings(player, production, research, garrisons, starting, sites, rows, reading):
@@ -360,6 +366,7 @@ def _economy(minute, body, reading, *, manifest, catalog, objects, anchors, clus
         for row in production[player].cancelled:
             cancelled[row["key"]] += row["atMs"] <= until
         techs = {technology for technology, item in production[player].technologies().items() if item["askedAtMs"] <= until}
+        techs |= {technology for technology, at in production[player].unknown.items() if at <= until}
         techs |= {row["technologyId"] for row in production[player].ages if row["atMs"] <= until and row["cancelledAtMs"] is None}
         zones = _expansion_zones(player, own, catalog=catalog, participants=participants, anchors=anchors, width=width, height=height)
         mines = [row for zone in zones["zones"] for row in zone["buildings"] if row["kind"] == "mining_camp" and any(

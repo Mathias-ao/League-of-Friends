@@ -333,8 +333,8 @@ def project_opening_evidence(analysis, reading, *, manifest, catalog):
             "startingTownCenters": [{"instanceId": number, "home": bool(player in homes and initial[number]["at"]
                                      and math.dist(initial[number]["at"], homes[player]) <= 1)} for number in sorted(starting)],
             "production": [{"instanceId": number, "runs": runs(queue, UNTIL_MS), "cancelled": queue.cancelled,
-                            "unmatchedCancellations": queue.unmatched, "unitsWaitingAtAgeUps": queue.waited}
-                           for number, queue in sorted(own.queues.items()) if runs(queue, UNTIL_MS)],
+                            "unmatchedCancellations": queue.unmatched, "unitsWaitingAtAgeUps": queue.waited, "unreadOrders": queue.unread}
+                           for number, queue in sorted(own.queues.items()) if queue.unread or runs(queue, UNTIL_MS)],
             "villagersSeen": seen[player],
             "sites": _sites([row for row in reading.builds if row["replaySlot"] == player]),
             "deer": _deer(player, homes[player], animals, events, reading, scouts) if player in homes else None,
