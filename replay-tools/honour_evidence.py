@@ -19,6 +19,7 @@ from building_sites import building_id
 from deed_evidence import AREA_ATTACKS, RELIC, _force, _steps
 from map_presence_v5 import EXPANSION_CLUSTER_LINK_TILES, _cluster_indices, _expansion_zones
 from opening_statistics import _line_tiles
+from unit_kinds import TRADE
 from unit_selections import point_of
 
 VERSION = "AOF_HONOUR_EVIDENCE_V1"
@@ -173,7 +174,7 @@ def _trade(events, reading, production, builds, sites):
                 rally[unit] = site
         elif name == "ORDER" and units:
             site = partner(event, event.get("targetInstanceId"))
-            carts = [unit for unit in units if unit not in reading.producers] if site else ()
+            carts = [unit for unit in units if reading.kinds.get(unit) == TRADE] if site else ()
             if carts and reading.relations.stance(event["actorPlayerId"], site["replaySlot"], event["operationOrdinal"]) == "ALLY":
                 fresh = [unit for unit in carts if (unit, site["sourceEventId"]) not in seen]
                 seen.update((unit, site["sourceEventId"]) for unit in carts)
@@ -427,7 +428,7 @@ def _wonders(events, reading, builds, sites, deleted):
             elif event["sourceActionName"] == "ORDER" and reading.relations.stance(
                     event["actorPlayerId"], site["replaySlot"], event["operationOrdinal"]) != "ALLY":
                 attacks.append({"playerId": event["actorPlayerId"], "atMs": event["timestampMs"], "units": len(units)})
-        result.append({"playerId": site["replaySlot"], "atMs": site["atMs"], "sourceEventId": site["sourceEventId"],
+        result.append({"playerId": site["replaySlot"], "placedAtMs": site["atMs"], "sourceEventId": site["sourceEventId"],
                        "x": site["x"], "y": site["y"], "unitsOrderedToBuild": len(workers), "lastBuildOrderAtMs": last,
                        "attackOrders": attacks, "deletedAtMs": next((row["atMs"] for row in deleted if row["instanceId"] in instances), None)})
     return result
