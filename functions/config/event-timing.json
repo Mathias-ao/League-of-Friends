@@ -1,0 +1,9 @@
+{
+  "$comment": "Suggested times for a new Event, already in use. See docs/design/event-timing.md before editing.",
+  "version": "AOF_EVENT_TIMING_V1",
+  "warmupOpensDaysBeforeKickoff": 7,
+  "registrationClosesDaysBeforeKickoff": 8,
+  "minimumRegistrationMinutes": 30,
+  "checkInOpensMinutesBeforeKickoff": 30,
+  "guestAcceptanceClosesMinutesBeforeWarmupEnds": 1
+}

@@ -8,7 +8,7 @@ import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 import {availableGold,COMPLETION_WINDOW_MS,duelPairId,duelTerms,EXTENSION_MS,LATE_UPLOAD_GRACE_MS,FORMAL_DUEL_FEE,FORMAL_DUEL_VERSION,MAX_ACTIVE_PER_RETAINER,
-  MAX_PENDING_OUTGOING,OPEN_DUEL_STATES,proposedTimes,RESPONSE_WINDOW_MS,type DuelStatus} from '../domain/formalDuel.js';
+  MAX_PENDING_OUTGOING,OPEN_DUEL_STATES,proposedTimes,RESCHEDULED_PLAY_MS,RESPONSE_WINDOW_MS,type DuelStatus} from '../domain/formalDuel.js';
 import {writeAdminAudit} from './audit.js';
 import {duelProject,withDuelQualification,type DuelContext} from './duelEligibility.js';
 import {readBattleProtection} from './eventManagementState.js';
@@ -197,7 +197,7 @@ export async function answerFormalDuel(context:DuelContext,actor:DuelActor,data:
       if(time>latest)throw invalid('That date is beyond the one extension a Duel allows.');
       tx.update(context.db.collection(collections.matches).doc(contract.matchId),{scheduledAt:Timestamp.fromMillis(time),updatedAt:now});
       return done(next(contract,{agreedAtMs:time,rescheduleBy:null,
-        completeByMs:Math.max(contract.completeByMs,Math.min(time+24*3600_000,latest))},now),'RESCHEDULED');
+        completeByMs:Math.max(contract.completeByMs,Math.min(time+RESCHEDULED_PLAY_MS,latest))},now),'RESCHEDULED');
     }
     if(!myTurn)throw fail('There is nothing for you to accept.');
     if(!qualification)throw stale();

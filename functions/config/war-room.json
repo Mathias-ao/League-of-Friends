@@ -1,0 +1,17 @@
+{
+  "$comment": "War Room and Formal Duel values already in use. See docs/design/war-room.md before editing.",
+  "version": "AOF_WAR_ROOM_BALANCE_V1",
+  "requiredSettledEvents": 2,
+  "formalDuel": {
+    "fee": 60,
+    "minimumRivalryStage": 3,
+    "responseDays": 7,
+    "maximumProposedTimes": 5,
+    "maximumPendingOutgoing": 3,
+    "maximumActivePerRetainer": 2,
+    "completionDays": 30,
+    "extensionDays": 30,
+    "rescheduledPlayHours": 24,
+    "lateRecordingDays": 7
+  }
+}

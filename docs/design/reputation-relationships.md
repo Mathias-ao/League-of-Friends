@@ -12,6 +12,8 @@
 | `grades` | Units each deed earns at each grade. The grade's name comes from the evidence; the number beside it is its worth. |
 | `treachery` | Units a Treachery takes from the Event allowance, and the highest stage it can reach. |
 
+**Recorded grade 1 must stay worth exactly 1.** The code that admits recorded deeds (R2, G2, B1, CH1, C1 and H1) requires it in [recordingCompetition.ts](../../functions/src/integration/recordingCompetition.ts) and stops otherwise, so this value cannot be changed in the file alone.
+
 Which deeds exist, which grades they can earn and what evidence qualifies stay in code. Explanatory text belongs in `$comment`.
 
 Run `npm run build --prefix functions`. A missing field, an invalid number or any changed number stops the build, and stops the Functions from loading.
