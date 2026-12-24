@@ -246,7 +246,7 @@ const ordered=ranks=>({modelVersion:'AOF_FFA_PLACEMENTS_V1',qualification:'VERIF
   sourceStatisticsId:sourceRevision,replaySha256:sourceRevision,resultRevision:1,ranks:ranks.map((rank,index)=>({playerId:'p'+(index+1),rank}))});
 const bound=ids=>({policy:'ELIMINATION_ORDER',sourceStatisticsId:sourceRevision,replaySha256:sourceRevision,resultRevision:1,
   rosterIds:ids,winnerIds:['p1']});
-const proven=ranks=>verifiedGoldPlaces(ordered(ranks),bound(ranks.map((_,index)=>'p'+(index+1))));
+const proven=ranks=>verifiedGoldPlaces(ordered(ranks),bound(ranks.map((_,index)=>'p'+(index+1)))).places;
 const places=(balance,act,ranks,format='FFA')=>{
   const people=crowd(ranks.length),ids=people.map(player=>player.playerId);
   return placementGoldAwards(terms({balance,format,players:people,emperorPlayerId:null}),
@@ -283,11 +283,17 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
     assert.deepEqual(places(balance,act,[1,2,3,4],'TWO_V_TWO'),[]);
   }
   const complete=ordered([1,2,3,4,5]);
-  assert.deepEqual(verifiedGoldPlaces(complete,bound(ids)).map(row=>[row.place,...row.playerIds]),[[2,'p2'],[3,'p3'],[4,'p4'],[5,'p5']]);
+  assert.deepEqual(verifiedGoldPlaces(complete,bound(ids)).places.map(row=>[row.place,...row.playerIds]),[[2,'p2'],[3,'p3'],[4,'p4'],[5,'p5']]);
   for(const [value,binding] of [[null,bound(ids)],[ordered([1,2,3]),bound(ids)],[complete,{...bound(ids),policy:'NONE'}],
     [complete,{...bound(ids),resultRevision:2}],[complete,{...bound(ids),winnerIds:['p2']}],[complete,{...bound(ids),replaySha256:generation}],
     [complete,{...bound(ids),winnerIds:['p1','p2']}],[{...complete,qualification:'PENDING'},bound(ids)]])
-    assert.deepEqual(verifiedGoldPlaces(value,binding),[]);
+    assert.deepEqual(verifiedGoldPlaces(value,binding),{noPlaces:false,places:[]});
+  // Won by Wonder, relics or King of the Hill: proven to have no places, but only for this result and recording.
+  const {ranks,...none}={...complete,qualification:'NO_PLACES'};
+  assert.equal(ranks.length,5);
+  assert.deepEqual(verifiedGoldPlaces(none,bound(ids)),{noPlaces:true,places:[]});
+  for(const change of [{resultRevision:2},{replaySha256:generation},{sourceStatisticsId:generation},{policy:'NONE'}])
+    assert.equal(verifiedGoldPlaces(none,{...bound(ids),...change}).noPlaces,false);
 
   const match=(act,extra={},rules={})=>({format:'FFA',scoringSnapshot:{rules:{act,diplomacyEnabled:false,
     placementPolicy:act==='MAIN'?'ELIMINATION_ORDER':'NONE',...rules}},
@@ -307,22 +313,22 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   assert.equal(rules({customRuleCode:'ONAGER_ROYALE'}),'NONE');
   assert.equal(rules({},{warmupChallenge:{mode:'SPECIAL'}}),'NONE');
 
-  // A Standard Warmup decided by conquest proves its order; one ended by a Wonder or relics does not.
+  // A Standard Warmup decided by conquest proves its order; one ended by a Wonder or relics has no places.
   const standard={...match('WARMUP',{gameConfigSnapshot:{diplomacyEnabled:false,victory:{conquest:true,wonder:true,relic:true,customRuleCode:null}}}),
     eventEconomyTerms:{kind:'MULTIPLAYER_WARMUP',agreement:agreed}};
   const won=authority({format:'FFA',winnerIds:['p1'],rosterIds:ids,genuineParticipants:ids});
-  for(const [evidence,paid,waits] of [[complete,[['p2',20],['p3',10]],false],[null,[],true]]){
+  for(const [evidence,paid,waits] of [[complete,[['p2',20],['p3',10]],false],[null,[],true],[none,[],false]]){
     const found=verifiedGoldPlaces(evidence,{...bound(ids),policy:placementGoldPolicy(standard)});
-    assert.deepEqual(placementGoldAwards(agreed,won,'WARMUP',found).map(row=>[row.playerId,row.gold]),paid);
-    assert.equal(placementGoldPending(standard,'p2',{...won,places:found}),waits);
+    assert.deepEqual(placementGoldAwards(agreed,won,'WARMUP',found.places).map(row=>[row.playerId,row.gold]),paid);
+    assert.equal(placementGoldPending(standard,'p2',{...won,finish:found}),waits);
   }
 
   const pending=(policy,player,extra={})=>placementGoldPending({...match('MAIN'),eventEconomyTerms:{kind:'MAIN_BATTLE',agreement:{balance:policy}}},player,
-    {winnerIds:['p1'],rosterIds:ids,places:[],...extra});
+    {winnerIds:['p1'],rosterIds:ids,finish:{noPlaces:false,places:[]},...extra});
   assert.equal(pending(balance,'p4'),true);
   assert.equal(pending(balance,'p1'),false,'the winner waits for no place');
   assert.equal(pending(balance,'outsider'),false);
-  assert.equal(pending(balance,'p2',{places:proven([1,2,3,4,5])}),false);
+  assert.equal(pending(balance,'p2',{finish:{noPlaces:false,places:proven([1,2,3,4,5])}}),false);
   assert.equal(pending(balance,'p2',{rosterIds:['p1','p2']}),false,'two starters have no paid place');
   assert.equal(pending(finalEvent1(),'p2'),false);
 });
@@ -334,7 +340,7 @@ test('each place is paid on its own while another is still Pending, and later pr
   const second={place:2,playerIds:['p2']},third={place:3,playerIds:['p3']},tied={place:2,playerIds:['p2','p3']};
   const match={format:'FFA',scoringSnapshot:{rules:{act:'MAIN',diplomacyEnabled:false,placementPolicy:'ELIMINATION_ORDER'}},
     eventEconomyTerms:{kind:'MAIN_BATTLE',agreement:agreed}};
-  const waiting=proof=>ids.filter(id=>placementGoldPending(match,id,{...won,places:proof}));
+  const waiting=proof=>ids.filter(id=>placementGoldPending(match,id,{...won,finish:{noPlaces:false,places:proof}}));
   const gold=(act,proof)=>placementGoldAwards(agreed,won,act,proof).map(row=>[row.playerId,row.gold]);
   assert.deepEqual([gold('MAIN',[second]),gold('WARMUP',[second])],[[['p2',35]],[['p2',20]]]);
   assert.deepEqual([gold('MAIN',[third]),gold('WARMUP',[third])],[[['p3',15]],[['p3',10]]]);

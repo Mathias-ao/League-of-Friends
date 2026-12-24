@@ -276,6 +276,11 @@ for(const [act,policy,base,sole,second,third] of [['WARMUP',balance,5,50,20,10],
   assert.deepEqual(await wallets(),[sole,base,base,base,base],'withdrawn evidence takes back only the places');
   assert.deepEqual((await treasuryOf('b')).placementPending,waiting);
   await evidence(order([1,2,3,4,5],1));
+  await evidence({...order([1,2,3,4,5],1),qualification:'NO_PLACES'});
+  assert.deepEqual(await wallets(),[sole,base,base,base,base],'a Wonder, relic or King of the Hill win has no places; all else stays');
+  assert.equal((await treasuryOf('b')).placementPending,undefined,'and nothing is shown as pending');
+  assert.equal((await treasuryOf('b')).entries.some(row=>row.component.endsWith('_PLACEMENT')),false);
+  await evidence(order([1,2,3,4,5],1));
   const before=await ref.get();
   await placesGame.update({canonicalResult:won('b',2)});
   await ref.update({canonicalResult:won('b',2)});
