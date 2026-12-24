@@ -3,14 +3,17 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from deed_evidence import Reading
 from helpers.recordings import lowelo, recordings_root
+from honour_evidence import project_honour_evidence
 from lobby_team_context import statistics_team_context
 from opening_evidence import project_opening_evidence
 from recorded_events_stream import extract_recorded_events
+from statistics_projector import _recording_evidence
 from test_deed_evidence import CATALOG
 from test_honour_evidence import Game as HonourGame
 
@@ -74,11 +77,11 @@ class ProductionTests(unittest.TestCase):
         row = base().cancel(1, 10, 901, 5).own()["production"][0]
         self.assertEqual((row["runs"][0]["count"], row["cancelled"], row["unmatchedCancellations"]), (4, 0, 1))
 
-    def test_an_age_up_starts_at_once_and_drops_what_waited(self):
-        game = Game().queue(1, 0, VILLAGER, 5, [901], TC).research(1, 30, 101).queue(1, 170, VILLAGER, 1, [901], TC)
+    def test_an_age_up_starts_at_once_and_the_villagers_go_on_afterwards(self):
+        game = Game().queue(1, 0, VILLAGER, 3, [901], TC).research(1, 30, 101)
         self.assertEqual(self.runs(game), [(VILLAGER, 1, 0, 25_000), (VILLAGER, 0, 25_000, 30_000), (101, 1, 30_000, 160_000),
-                                           (VILLAGER, 1, 170_000, 195_000)])
-        self.assertEqual(game.own()["production"][0]["droppedAtAgeUp"], 4)
+                                           (VILLAGER, 1, 160_000, 180_000), (VILLAGER, 1, 180_000, 205_000)])
+        self.assertEqual(game.own()["production"][0]["unitsWaitingAtAgeUps"], 1)
 
     def test_loom_interrupts_the_villager_in_training(self):
         game = Game().queue(1, 0, VILLAGER, 2, [901], TC).research(1, 10, 22)
@@ -102,10 +105,41 @@ class ProductionTests(unittest.TestCase):
         game = Game().queue(1, 0, VILLAGER, 9, [901], TC).order(1, 200, "BUILD", [7101, 7102], (25, 25), FARM).order(
             1, 700, "BUILD", [7102, 7103], (28, 28), FARM).order(1, 710, "MOVE", [7104], (28, 28))
         self.assertEqual([row["count"] for row in game.own()["villagersSeen"][:3]], [2, 2, 3])
+        # Ordered before anything can be trained: a starting Villager the header left out.
+        game.order(1, 5, "MOVE", [7102], (25, 25))
+        self.assertEqual([row["count"] for row in game.own()["villagersSeen"][:3]], [0, 0, 1])
 
     def test_a_farm_laid_again_is_the_same_site(self):
         game = Game().build(1, 300, FARM, (25, 25)).build(1, 900, FARM, (25, 25)).build(1, 950, FARM, (26, 26)).build(1, 960, FARM, (28, 25))
         self.assertEqual(game.own()["sites"], [{"buildingId": FARM, "placedAtMs": [300_000, 960_000]}])
+
+
+class UnreadTests(unittest.TestCase):
+    def test_a_placement_without_a_position_is_left_out(self):
+        for x, y in ((None, None), (float("nan"), 5.0)):
+            for project in (project_opening_evidence, project_honour_evidence):
+                game = Game().build(1, 300, FARM, (25, 25)).order(1, 400, "ORDER", [128], (60, 60), 4444)
+                for kind in (FARM, 84, 276, DOCK, 109):
+                    game.body["buildEvents"].append({"replaySlot": 1, "buildingId": kind, "atMs": 200_000, "x": x, "y": y, "sourceEventId": f"u{kind}"})
+                game.body["wallEvents"].append({"replaySlot": 1, "buildingId": 72, "atMs": 200_000, "x": x, "y": y, "xEnd": 5, "yEnd": 5, "sourceEventId": "w"})
+                self.assertEqual(game.evidence(project)["unreadPlacements"], 6)
+
+    def test_limits(self):
+        game = Game()
+        self.assertEqual(game.opening()["limits"], [])
+        game.body["bodyParseComplete"] = False
+        self.assertEqual(game.opening()["limits"], ["INCOMPLETE_RECORDING"])
+
+    def test_a_failing_part_is_left_out_and_the_rest_is_kept(self):
+        analysis, manifest = Game().read()
+        analysis["recordingHeader"]["gameConditions"] = {}
+        with patch("statistics_projector.project_honour_evidence", side_effect=TypeError("unread")):
+            result = _recording_evidence(analysis, manifest, CATALOG, {})
+        self.assertEqual(result["honourEvidence"], {"version": None, "failure": "TypeError"})
+        self.assertEqual([result[name]["version"] for name in ("deedEvidence", "openingEvidence")], ["AOF_DEED_EVIDENCE_V1", "AOF_OPENING_EVIDENCE_V1"])
+        with patch("statistics_projector.Reading", side_effect=KeyError("x")):
+            result = _recording_evidence(analysis, manifest, CATALOG, {})
+        self.assertEqual({row["failure"] for row in result.values()}, {"KeyError"})
 
 
 class DeerTests(unittest.TestCase):

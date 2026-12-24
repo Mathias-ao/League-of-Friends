@@ -1,10 +1,9 @@
 """What each building was ordered to make, one item after another at the nominal time.
 
-A projection of orders, not of finished units. The game also records orders it refuses, for
-example for lack of food, so the projection can only show too much. Cancellations are
-applied. Research goes before the units ordered in its building: in genuine recordings each new age is
-first used too early for anything else. No Villager still waiting at an age-up ever appears after it there, so those
-orders are dropped and counted.
+An estimate from orders, not a count of finished units. The game also records orders it refuses,
+for example for lack of food, so it is usually too high; `villagersSeen` in the opening evidence is
+what a recording proves. Cancellations are applied. Research goes before the units ordered in its
+building: in genuine recordings each new age is first used too early for anything else.
 """
 from __future__ import annotations
 
@@ -24,7 +23,7 @@ class _Queue:
 
     def __init__(self):
         self.waiting, self.done, self.current = [], [], None
-        self.cancelled = self.unmatched = self.dropped = self.held_until = 0
+        self.cancelled = self.unmatched = self.waited = self.held_until = 0
 
     def advance(self, at):
         while self.current and self.current["end"] <= at:
@@ -98,15 +97,16 @@ class _Queue:
         return found
 
     def age_up(self, item, at):
-        """(when it starts, how much later it can have started). The units still to be made are dropped."""
+        """(when it starts, how much later it can have started). Units go on afterwards."""
         self.advance(at)
-        start = at + sum(waiting["duration"] for waiting in self.waiting if waiting["key"][0] == "technology") + (
-            self.current["end"] - at if self.current and self.current["key"][0] == "technology" else 0)
+        self.waited += sum(waiting["key"][0] == "unit" for waiting in self.waiting)
         self.research(item, at)
-        units = [waiting for waiting in self.waiting if waiting["key"][0] == "unit"]
-        self.waiting = [waiting for waiting in self.waiting if waiting["key"][0] == "technology"]
-        self.dropped += len(units)
-        hold = next(row["holdMs"] for row in (self.current, *self.waiting) if row["key"] == item["key"])
+        start, hold = self.current["start"], None
+        for row in (self.current, *self.waiting):
+            if row["key"] == item["key"]:
+                hold = row["holdMs"]
+                break
+            start = (self.current["end"] if row is self.current else start + row["duration"])
         self.held_until = at + hold
         return start, hold
 
@@ -197,15 +197,18 @@ def _age_up(own, technology, instance, at, code, nominal):
 
 def _cancel(own, instance, slot, whole, at):
     queue = own.queue(instance)
+    queue.advance(at)
+    age = queue.current["key"] if queue.current and queue.current["key"][1] in AGE_IDS and queue.current["key"][0] == "technology" else None
+    held = at < queue.held_until
     found = queue.cancel(slot, whole, at)
     for item in found:
         own.cancelled.append({"key": item["key"], "atMs": at})
         if item["key"][0] == "technology" and item["key"][1] in AGE_IDS:
             next(row for row in own.ages if row["technologyId"] == item["key"][1])["cancelledAtMs"] = at
             own.reached = [row for row in own.reached if row[1] != AGE_IDS.index(item["key"][1]) + 1]
-    # A slot this projection has empty may have held the age-up behind the last unit.
-    if not found and slot and queue.current and queue.current["key"][1] in AGE_IDS and queue.current["key"][0] == "technology":
-        next(row for row in own.ages if row["technologyId"] == queue.current["key"][1])["unclearCancellation"] = True
+    # Behind a unit in training, or in a slot that is empty here, it may have been the age-up that was cancelled.
+    if age and slot and (held or not found):
+        next(row for row in own.ages if row["technologyId"] == age[1])["unclearCancellation"] = True
 
 
 def project_production(analysis, reading, *, manifest, catalog):

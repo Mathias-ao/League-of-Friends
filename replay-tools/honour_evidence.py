@@ -346,10 +346,10 @@ def _gold_influence(clusters, infrastructure, participants):
     return {player: round(100 * share / total, 2) if total else None for player, share in shares.items()}
 
 
-def _economy(minute, body, production, *, manifest, catalog, objects, anchors, clusters, width, height):
+def _economy(minute, body, reading, *, manifest, catalog, objects, anchors, clusters, width, height):
     """The composites' measures up to one minute, for every player."""
-    until, participants = minute * MINUTE, presence._participants(manifest)
-    builds = _sites([row for row in body["buildEvents"] if row["atMs"] <= until])
+    until, participants, production = minute * MINUTE, presence._participants(manifest), reading.production
+    builds = _sites([row for row in reading.builds if row["atMs"] <= until])
     influence = _gold_influence(clusters, progress._gold_infrastructure(
         manifest=manifest, catalog=catalog, initial_objects=objects, build_events=builds, anchors=anchors), participants)
     result = {}
@@ -434,7 +434,7 @@ def project_honour_evidence(analysis, reading, *, manifest, catalog):
     starting, sites = reading.starting, reading.sites
     clusters = presence._gold_clusters(objects)
     ground = _ground(events, reading.selections, objects, participants, width, height, end)
-    economy = [_economy(minute, body, reading.production, manifest=manifest, catalog=catalog, objects=objects, anchors=anchors, clusters=clusters,
+    economy = [_economy(minute, body, reading, manifest=manifest, catalog=catalog, objects=objects, anchors=anchors, clusters=clusters,
                         width=width, height=height) for minute in ECONOMY_MINUTES if minute * MINUTE <= end]
     garrisons, deletions = defaultdict(list), defaultdict(list)
     for event in events:
@@ -445,12 +445,12 @@ def project_honour_evidence(analysis, reading, *, manifest, catalog):
         elif name == "DELETE":
             for instance in event["objectInstanceIds"]:
                 deletions[player].append((event["timestampMs"], instance))
-    trade = _trade(events, reading, body["productionEvents"], body["buildEvents"], sites)
+    trade = _trade(events, reading, body["productionEvents"], reading.builds, sites)
     players, all_deleted = [], []
     for row in manifest["participants"]:
         player = row["playerId"]
-        production, research, builds, walls = ([item for item in body[key] if item["replaySlot"] == player] for key in
-                                               ("productionEvents", "researchEvents", "buildEvents", "wallEvents"))
+        production, research, builds, walls = ([item for item in rows if item["replaySlot"] == player] for rows in
+                                               (body["productionEvents"], body["researchEvents"], reading.builds, reading.walls))
         own = reading.production[player]
         buildings = _buildings(player, production, research, garrisons[player], starting, sites,
                                [item for item in reading.rows if item["actor"] == player], reading)
@@ -476,9 +476,9 @@ def project_honour_evidence(analysis, reading, *, manifest, catalog):
         })
     kings, shelters = _kings(events, reading, objects, starting, sites)
     return {
-        "version": VERSION, "observedUntilMs": end, "complete": reading.complete,
+        "version": VERSION, "observedUntilMs": end, "limits": reading.limits, "unreadPlacements": reading.unread_placements,
         "relicsOnMap": sum(row["payload"].get("objectId") == RELIC and row["payload"].get("ownerPlayerId") == 0 for row in objects),
         "goldDepositsOnMap": sum(cluster["mineCount"] for cluster in clusters),
         "players": players, "kings": kings, "kingShelterOrders": shelters,
-        "wonders": _wonders(events, reading, body["buildEvents"], sites, all_deleted),
+        "wonders": _wonders(events, reading, reading.builds, sites, all_deleted),
     }

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import bisect
 from collections import defaultdict
+import math
 
 from unit_selections import point_of
 
@@ -15,6 +16,11 @@ PLACED_AS = {621: 109}  # A Town Center is placed under one ID and trains under 
 
 def building_id(raw_id):
     return PLACED_AS.get(raw_id, raw_id)
+
+
+def readable(rows, *keys):
+    """Placements whose position could be read. The reader keeps the others without one."""
+    return [row for row in rows if all(type(row.get(key)) in (int, float) and math.isfinite(row[key]) for key in keys or ("x", "y"))]
 
 
 def _in_order(anchors):

@@ -21,7 +21,7 @@ export const CONFIRMED_BY_GENUINE_RECORDING={
   deletedTownCenters:false,
   kingShelter:false,
   wonders:false,
-  /** What each building was ordered to make, one after another. Agrees with the Villagers seen in expert Games. */
+  /** An estimate: what each building was ordered to make, one after another. Close to the Villagers seen in expert Games. */
   production:true,villagersSeen:true,sites:true,deer:true,pressure:true,
   /** Docks by body of water. */
   docks:true,
@@ -36,10 +36,16 @@ const pending=(reason:string)=>({status:'PENDING' as const,value:null,reason});
 const versions={deedEvidence:'AOF_DEED_EVIDENCE_V1',honourEvidence:'AOF_HONOUR_EVIDENCE_V1',
   openingEvidence:'AOF_OPENING_EVIDENCE_V1'} as const;
 
+/** A placement whose position could not be read is left out, so these would come out too low. */
+const NEEDS_EVERY_PLACEMENT:ReadonlySet<RecordingMethod>=new Set(['buildings','economy','walls','trade','deletedTownCenters','sites','docks']);
+
 function read<T>(statistics:Bag|null|undefined,section:keyof typeof versions,method:RecordingMethod,pick:(layer:Bag)=>T):Evidence<T>{
   const layer=statistics?.[section];
   if(layer?.version!==versions[section])return pending('EVIDENCE_NOT_RECORDED');
   if(!CONFIRMED_BY_GENUINE_RECORDING[method])return pending('METHOD_NOT_CONFIRMED');
+  // Counts and times of a recording with a gap or a restored start may be too low.
+  if(section!=='deedEvidence'&&layer.limits?.length!==0)return pending('RECORDING_INCOMPLETE');
+  if(NEEDS_EVERY_PLACEMENT.has(method)&&layer.unreadPlacements!==0)return pending('PLACEMENT_UNREAD');
   const value=pick(layer);
   return value===undefined?pending('EVIDENCE_NOT_RECORDED'):{status:'QUALIFIED',value};
 }
@@ -86,7 +92,7 @@ export function workload(statistics:Bag|null|undefined,playerId:number,unitIds:r
 }
 
 /** The home Town Center up to a time: when it had nothing to do, and the share of the time not spent on
- * research that went into Villagers. The best it can have been: refused orders and full houses are not recorded. */
+ * research that went into Villagers. Usually too favourable: orders the game refused look the same, and full houses are not recorded. */
 export function townCenterUse(statistics:Bag|null|undefined,playerId:number,untilMs:number):Evidence<{idleMs:number;villagerShare:number}>{
   const player=statistics?.openingEvidence?.players?.find((row:Bag)=>row.playerId===playerId);
   const production=openingEvidence(statistics,playerId,'production');
@@ -115,8 +121,9 @@ export function playedHandicap(conditions:GameConditions|null|undefined,replaySl
 }
 
 /** Whether this ally sent nothing. `null` means the recording leaves it open, so nobody may be blamed for it. */
-export function sentNoHelp(support:Bag,coverage:Bag):boolean|null{
+export function sentNoHelp(attack:Bag,support:Bag,coverage:Bag):boolean|null{
   if(support.orders>0||support.tributeSourceEventIds.length>0)return false;
+  if(support.leftAtMs!==null&&support.leftAtMs<=attack.endedAtMs)return null;
   const {ordersBefore,ordersAfter,ordersOnOverlappingGround,tributesBefore,tributesAfter}=support.around;
   const open=ordersBefore+ordersAfter+ordersOnOverlappingGround+tributesBefore+tributesAfter+support.leftOutOrders>0;
   const unread=coverage.limits.length>0||coverage.repeatedOrders.find((row:Bag)=>row.playerId===support.playerId)?.leftOut!==0;

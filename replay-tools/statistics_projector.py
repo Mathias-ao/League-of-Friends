@@ -71,6 +71,32 @@ def _inventory(counts: dict[str, Counter], catalog: dict, kind: str) -> dict[str
             for player, values in sorted(counts.items(), key=lambda item: int(item[0]))}
 
 
+EVIDENCE_SECTIONS = ("deedEvidence", "honourEvidence", "openingEvidence")
+
+
+def _recording_evidence(analysis, manifest, catalog, raid_statistics):
+    """The evidence later features read. A section that fails is left out and reads as Pending; the recording is kept."""
+    reading, failure = None, None
+    try:
+        reading = Reading(analysis, manifest=manifest, catalog=catalog)
+    except MemoryError:
+        raise
+    except Exception as error:
+        failure = type(error).__name__
+    result = {}
+    for section, project in zip(EVIDENCE_SECTIONS, (
+            lambda: project_deed_evidence(analysis, reading, raid_statistics=raid_statistics),
+            lambda: project_honour_evidence(analysis, reading, manifest=manifest, catalog=catalog),
+            lambda: project_opening_evidence(analysis, reading, manifest=manifest, catalog=catalog))):
+        try:
+            result[section] = {"version": None, "failure": failure} if failure else project()
+        except MemoryError:
+            raise
+        except Exception as error:
+            result[section] = {"version": None, "failure": type(error).__name__}
+    return result
+
+
 def project_statistics_from_analysis(
     analysis: dict[str, Any], *, catalog_path: Path | None = None,
     direct_shared: bool = False,
@@ -356,10 +382,7 @@ def project_statistics_from_analysis(
         result["livingHistoryEvidence"] = project_living_history_statistics(
             manifest, body, catalog, map_presence_statistics, analysis.get("economicCommandGaps"),
         )
-        reading = Reading(analysis, manifest=manifest, catalog=catalog)
-        result["deedEvidence"] = project_deed_evidence(analysis, reading, raid_statistics=raid_statistics)
-        result["honourEvidence"] = project_honour_evidence(analysis, reading, manifest=manifest, catalog=catalog)
-        result["openingEvidence"] = project_opening_evidence(analysis, reading, manifest=manifest, catalog=catalog)
+        result.update(_recording_evidence(analysis, manifest, catalog, raid_statistics))
         result["livingHistoryEvidence"]["catalogSha256"] = sha256(selected_catalog)
         result["livingHistoryEvidence"]["catalogSelection"] = catalogue_selection(
             selected_catalog, catalog_path is not None, BUILD_ENTITY_CATALOGS,
@@ -371,7 +394,7 @@ def project_statistics_from_analysis(
         schema["properties"].update(read_json(projection_schema)["properties"])
     schema["properties"]["gameConditions"] = {"type": "object"}
     if event_native:
-        for section in ("deedEvidence", "honourEvidence", "openingEvidence"):
+        for section in EVIDENCE_SECTIONS:
             schema["properties"][section] = {"type": "object"}
     errors = sorted(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(result),
                     key=lambda error: list(error.absolute_path))

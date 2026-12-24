@@ -1,7 +1,7 @@
 """Recorded facts behind Opening Mastery, the Schools and Town Center discipline.
 
-Measurements only, for the first 40 minutes. Production is what a player ordered, made one
-after another; `villagersSeen` is what the recording proves was made. Never claimed: food
+Measurements only, for the first 40 minutes. Production is an estimate: what a player ordered, made
+one after another. `villagersSeen` is what the recording proves was made. Never claimed: food
 from a deer, fish caught or lost, or that a landed army survived.
 """
 from __future__ import annotations
@@ -26,6 +26,7 @@ DOCK, FISH_TRAP, TRANSPORT, MAX_DEER_TC_TILES = 45, 199, 545, 9.0
 ANIMAL, LAND_RESOURCE, SHORE_FISH, FISH = 70, 10, 69, {53, 69, 455, 456, 457, 458, 459}
 GARRISON_ORDER = 5
 PAUSE_MS = 60_000
+FIRST_UNIT_MS = 23_000
 CLICK_MS = 2_000
 SCOUT_ROUTE_TILES = 10.0
 # Ships also pass shallows, beaches, ice and the water under a bridge. Two ponds count as apart
@@ -83,7 +84,10 @@ def _seen(events, reading, initial, players, end):
         if name in {"WALL", "REPAIR"} or name == "BUILD" and (event.get("payload") or {}).get("building_id") != FISH_TRAP or (
                 name == "ORDER" and target and target.get("ownerPlayerId") == 0 and target.get("classId") == LAND_RESOURCE):
             workers.update(units)
-    workers -= initial.keys() | reading.producers
+    # The header leaves out some starting units. Objects are numbered in time, and nothing is trained this early.
+    early = max((unit for event, (units, _) in zip(events, reading.selections) if event["timestampMs"] < FIRST_UNIT_MS
+                 for unit in units if unit not in reading.producers), default=0)
+    workers = {unit for unit in workers if unit > early and unit not in initial and unit not in reading.producers}
     first = {player: {} for player in players}
     for event, (units, _) in zip(events, reading.selections):
         for unit in workers.intersection(units) if event["actorPlayerId"] in first else ():
@@ -190,12 +194,12 @@ def _pressure(events, reading, initial, water):
     return result
 
 
-def _docks(events, reading, body, initial, water, homes):
+def _docks(events, reading, initial, water, homes):
     """Docks by body of water, who fishes there, and attack orders at another player's fishing."""
     if not water.known or not water.any:
         return None
     used, docks, seen = set(), [], set()
-    for row in body["buildEvents"]:
+    for row in reading.builds:
         spot = (row["replaySlot"], row["x"], row["y"])
         if row["buildingId"] != DOCK or row["atMs"] > UNTIL_MS or spot in seen:
             continue
@@ -329,14 +333,14 @@ def project_opening_evidence(analysis, reading, *, manifest, catalog):
             "startingTownCenters": [{"instanceId": number, "home": bool(player in homes and initial[number]["at"]
                                      and math.dist(initial[number]["at"], homes[player]) <= 1)} for number in sorted(starting)],
             "production": [{"instanceId": number, "runs": runs(queue, UNTIL_MS), "cancelled": queue.cancelled,
-                            "unmatchedCancellations": queue.unmatched, "droppedAtAgeUp": queue.dropped}
+                            "unmatchedCancellations": queue.unmatched, "unitsWaitingAtAgeUps": queue.waited}
                            for number, queue in sorted(own.queues.items()) if runs(queue, UNTIL_MS)],
             "villagersSeen": seen[player],
-            "sites": _sites([row for row in body["buildEvents"] if row["replaySlot"] == player]),
+            "sites": _sites([row for row in reading.builds if row["replaySlot"] == player]),
             "deer": _deer(player, homes[player], animals, events, reading, scouts) if player in homes else None,
             "pressure": pressure[player],
         })
-    return {"version": VERSION, "observedUntilMs": min(end, UNTIL_MS), "complete": reading.complete, "players": players,
-            "water": _docks(events, reading, body, initial, water, homes),
+    return {"version": VERSION, "observedUntilMs": min(end, UNTIL_MS), "limits": reading.limits, "unreadPlacements": reading.unread_placements, "players": players,
+            "water": _docks(events, reading, initial, water, homes),
             "landings": _landings(events, reading, body, initial, water, homes),
             "terrainKnown": water.known}

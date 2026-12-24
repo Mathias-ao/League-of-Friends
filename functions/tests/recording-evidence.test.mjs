@@ -4,7 +4,7 @@ import * as evidence from '../lib/engines/recordingEvidence.js';
 
 const coverage=(relations='LOCKED_TEAMS',limits=[],leftOut=0)=>({relations,limits,repeatedOrders:[{playerId:2,read:5,leftOut}]});
 const statistics=relations=>({deedEvidence:{version:'AOF_DEED_EVIDENCE_V1',coverage:coverage(relations),attacks:[{}],alliances:[{}],tributes:[]},
-  honourEvidence:{version:'AOF_HONOUR_EVIDENCE_V1',kingShelterOrders:[{}],wonders:[{}],
+  honourEvidence:{version:'AOF_HONOUR_EVIDENCE_V1',limits:[],unreadPlacements:0,kingShelterOrders:[{}],wonders:[{}],
     players:[{playerId:1,ages:[{age:'feudal'}],scouting:null,deletedBuildings:[]}]}});
 
 test('methods without a genuine recording are Pending by default',()=>{
@@ -33,15 +33,19 @@ test('only 100 is a proven handicap',()=>{
 
 test('no help is claimed only when nothing near the attack points the other way',()=>{
   const around={ordersBefore:0,ordersAfter:0,ordersOnOverlappingGround:0,tributesBefore:0,tributesAfter:0};
-  const support=(changes={},near={})=>({playerId:2,orders:0,leftOutOrders:0,tributeSourceEventIds:[],around:{...around,...near},...changes});
-  assert.equal(evidence.sentNoHelp(support(),coverage()),true);
-  assert.equal(evidence.sentNoHelp(support({orders:1}),coverage()),false);
-  assert.equal(evidence.sentNoHelp(support({tributeSourceEventIds:['a']}),coverage()),false);
-  for(const key of Object.keys(around))assert.equal(evidence.sentNoHelp(support({},{[key]:1}),coverage()),null,key);
-  assert.equal(evidence.sentNoHelp(support({leftOutOrders:1}),coverage()),null);
-  assert.equal(evidence.sentNoHelp(support(),coverage('LOCKED_TEAMS',['INCOMPLETE_RECORDING'])),null);
-  assert.equal(evidence.sentNoHelp(support(),coverage('LOCKED_TEAMS',[],1)),null);
-  assert.equal(evidence.sentNoHelp({...support(),playerId:7},coverage()),null);
+  const noHelp=(row,cover)=>evidence.sentNoHelp({endedAtMs:600_000},row,cover);
+  const support=(changes={},near={})=>({playerId:2,leftAtMs:null,orders:0,leftOutOrders:0,tributeSourceEventIds:[],around:{...around,...near},...changes});
+  assert.equal(noHelp(support(),coverage()),true);
+  assert.equal(noHelp(support({orders:1}),coverage()),false);
+  assert.equal(noHelp(support({tributeSourceEventIds:['a']}),coverage()),false);
+  for(const key of Object.keys(around))assert.equal(noHelp(support({},{[key]:1}),coverage()),null,key);
+  assert.equal(noHelp(support({leftOutOrders:1}),coverage()),null);
+  assert.equal(noHelp(support(),coverage('LOCKED_TEAMS',['INCOMPLETE_RECORDING'])),null);
+  assert.equal(noHelp(support(),coverage('LOCKED_TEAMS',[],1)),null);
+  assert.equal(noHelp({...support(),playerId:7},coverage()),null);
+  // An ally who had left could not help. Leaving after the attack changes nothing.
+  assert.equal(noHelp(support({leftAtMs:300_000}),coverage()),null);
+  assert.equal(noHelp(support({leftAtMs:600_001}),coverage()),true);
 });
 
 test('a neighbour who comes to help is not accused from area orders alone',()=>{
@@ -52,7 +56,7 @@ test('a neighbour who comes to help is not accused from area orders alone',()=>{
   assert.equal(evidence.attackIsAttributed(attack(0,[3]),coverage()),true);
 });
 
-const opening=(changes={},water=null)=>({openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',observedUntilMs:1_200_000,terrainKnown:true,water,landings:null,
+const opening=(changes={},water=null)=>({openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',limits:[],unreadPlacements:0,observedUntilMs:1_200_000,terrainKnown:true,water,landings:null,
   players:[{playerId:1,timesKnown:true,fasterBuildings:[87],fasterResearch:false,startingTownCenters:[{instanceId:901,home:true}],
     production:[{instanceId:901,runs:[{unitId:83,count:4,eachMs:25_000,startMs:0,endMs:100_000},{technologyId:22,count:1,eachMs:25_000,startMs:100_000,endMs:125_000},
       {unitId:83,count:2,eachMs:25_000,startMs:150_000,endMs:200_000}]},{instanceId:5,runs:[{unitId:4,count:3,eachMs:35_000,startMs:0,endMs:105_000}]}],...changes}]}});
@@ -74,4 +78,18 @@ test('a dry map has no Docks, unread terrain is Pending, and landings wait for a
   assert.equal(evidence.docks(unread).reason,'EVIDENCE_NOT_RECORDED');
   assert.deepEqual(evidence.docks(opening({},{bodies:[],docks:[],harassment:[]})).value,{bodies:[],docks:[]});
   for(const method of ['landings','fishHarassment'])assert.equal(evidence[method](opening()).reason,'METHOD_NOT_CONFIRMED');
+});
+
+test('a recording with a gap, a restored start or a failed part is Pending',()=>{
+  for(const limits of [['INCOMPLETE_RECORDING'],['RESTORED_OR_UNKNOWN_START'],undefined]){
+    const honour=statistics();honour.honourEvidence.limits=limits;
+    assert.equal(evidence.playerEvidence(honour,1,'ages').reason,'RECORDING_INCOMPLETE');
+    const early=opening();early.openingEvidence.limits=limits;
+    assert.equal(evidence.townCenterUse(early,1,200_000).reason,'RECORDING_INCOMPLETE');
+  }
+  // One unread placement holds back what counts placements, and nothing else.
+  const unread=opening();unread.openingEvidence.unreadPlacements=1;unread.openingEvidence.players[0].sites=[];
+  assert.equal(evidence.openingEvidence(unread,1,'sites').reason,'PLACEMENT_UNREAD');
+  assert.equal(evidence.townCenterUse(unread,1,200_000).status,'QUALIFIED');
+  assert.equal(evidence.playerEvidence({honourEvidence:{version:null,failure:'TypeError'}},1,'ages').reason,'EVIDENCE_NOT_RECORDED');
 });
