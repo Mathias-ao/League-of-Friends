@@ -6,6 +6,7 @@ Each tree runs in a separate interpreter. All packages are local and ephemeral.
 from collections import Counter
 import gzip
 from hashlib import sha256
+from itertools import zip_longest
 import json
 from pathlib import Path
 import subprocess
@@ -81,6 +82,29 @@ def check_elimination_evidence(evidence, analysis):
                                      "restoredGame", "departures", "withoutResignation", "unprovenPairs"}):
         raise ValueError("Unexpected elimination evidence")
     return evidence
+
+
+def check_deed_evidence(evidence, analysis):
+    """Check the added section against the commands it reads. Its own tests cover each fact."""
+    given = [(row["sourceEventId"], row["replaySlot"], row["targetReplaySlot"], row["atMs"])
+             for row in analysis["body"]["tributeEvents"] if any(row[name] for name in ("wood", "food", "gold", "stone"))]
+    end, players = analysis["body"]["durationMs"], {row["playerId"] for row in analysis["manifest"]["participants"]}
+    if (evidence["version"] != "AOF_DEED_EVIDENCE_V1"
+            or [(row["sourceEventId"], row["fromPlayerId"], row["toPlayerId"], row["atMs"]) for row in evidence["tributes"]] != given
+            or any(None in row["feeRates"].values() for row in evidence["tributes"])
+            or not all(0 <= row["startedAtMs"] <= row["endedAtMs"] <= end and row["attackOrders"]
+                       and {row["attackerPlayerId"], row["victimPlayerId"]} <= players for row in evidence["attacks"])):
+        raise ValueError("Unexpected deed evidence")
+    return evidence
+
+
+def without_added_fields(line):
+    """A stored event as it was before the reader kept the tribute fee and the dropped half of a unit ID."""
+    row = json.loads(line)
+    if row[0] == "event":
+        for key in ("tributeFeeRatesRaw", "lastSelectedIdHighRaw"):
+            row[2][-1].pop(key, None)
+    return row
 
 
 def produce(tree, source, target, reference):
@@ -176,6 +200,7 @@ def produce(tree, source, target, reference):
         correct_economic_buildings(stats, proposed, analysis)
         stats["matchFacts"]["result"]["eliminationOutcomeEvidence"] = check_elimination_evidence(
             proposed["matchFacts"]["result"]["eliminationOutcomeEvidence"], analysis)
+        stats["deedEvidence"] = check_deed_evidence(proposed["deedEvidence"], analysis)
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")
         if (target / "reference.gz").read_bytes() != (reference / "statistics.direct.json.gz").read_bytes():
@@ -205,12 +230,10 @@ def compare(base, source):
                 headers.append(json.dumps(row, ensure_ascii=False, sort_keys=True, allow_nan=False))
             if headers[0] != headers[1]:
                 raise ValueError("Recorded Events header changed outside verified provenance")
-            while True:
-                block = old.read(1024 * 1024)
-                if block != new.read(1024 * 1024):
-                    raise ValueError("Recorded Events bytes changed after header")
-                if not block:
-                    break
+            for before_line, after_line in zip_longest(old, new):
+                if before_line != after_line and (None in (before_line, after_line)
+                                                  or json.loads(before_line) != without_added_fields(after_line)):
+                    raise ValueError("Recorded Events changed after header")
         print("PASS: verified provenance, identical event content and matching statistics gzip after checked coverage and chronological order deltas on common input")
 
 

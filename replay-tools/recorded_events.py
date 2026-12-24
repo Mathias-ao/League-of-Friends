@@ -38,7 +38,7 @@ LAYOUT_KEYS = {
     "layout", "layoutFieldsStatus", "playerIdRaw", "disconnectedRaw",
     "selectedCountRaw", "buildingTypeIdRaw", "unitIdRaw", "amountRaw",
     "primaryObjectIdRaw", "technologyIdRaw", "selectedBuildingIdsRaw",
-    "sourcePlayerRaw", "targetPlayerRaw", "modeFloatRaw", "modeRaw",
+    "sourcePlayerRaw", "targetPlayerRaw", "modeFloatRaw", "modeRaw", "tributeFeeRatesRaw", "lastSelectedIdHighRaw",
 }
 OPERATION_TYPES = {"ACTION", "SYNC", "VIEWLOCK", "CHAT", "POSTGAME", "START", "SAVE", "UNKNOWN"}
 

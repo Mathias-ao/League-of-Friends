@@ -39,7 +39,17 @@ The 24 December release is live ([report](https://github.com/Mathias-ao/League-o
   - **Second place when another loser has no resignation** has its own switch, `FFA_LAST_OPPONENT`. It first needs a recording where the last opponent is beaten without resigning while someone beaten earlier still watches. If that recording runs on after the Game is decided, this switch must stay off.
   - **Wonder and relic victory allowed, or King of the Hill:** these Games stay Pending even after that, until a genuine one shows that losers' resignations after such a win look different. Then extend `conquestOnly` in the same file.
   - **Not proven by today's recordings:** when a player beaten without resigning was out, players who left close together, a disconnect, and how a Game was won.
-  - **Not on staging yet:** the merged worker change (#476). Its release sets processor revision `296be5221f26d4146107496c20cf233f3c543115803993fe9f37d87c79fe9030` and renews four approval records: the Personality and V1 social runtime records, then the Retainer disclosure and formal Duel records. The progression value does not change.
+  - **Not on staging yet:** the merged worker change (#476). It goes out with part A below.
+- **Part A, reading recordings (started 24 December, owner-approved):** four PRs, then one staging release.
+  - **Built, PR 1 of 4:** the reader change (handicaps, the home among several Town Centers, the tribute fee, true unit lists) and E5's facts ([System Map](product/SYSTEM-MAP.md)). No player sees anything new yet.
+  - **The release** sets processor revision `f312d048829eb53299c6979b8e4e4a3a44fdba23e778d48d9d135e0c30f5192e` (it changes with each further PR of part A) and renews four approval records: the Personality and V1 social runtime records, then the Retainer disclosure and formal Duel records. The progression value does not change (`d15ae73afb3bd5c479993ad16778435cf303f7e1b8c42500e786df8030491bdd`).
+  - **Recordings still needed** (build 188329, standard settings, teams as stated). They confirm what is built; nothing waits for them:
+    1. Two or more FFAs with teams locked and conquest only, where everyone but the winner resigns, one with five or more players, with the finishing order written down.
+    2. One such FFA recorded by a player who leaves early, and one where the last opponent is beaten without resigning while someone beaten earlier still watches.
+    3. Two diplomacy Games with unlocked teams, four or more players, tribute and a broken alliance; one in Regicide with a King garrisoned in an ally's building.
+    4. One Game each won by a Wonder, by relics and as King of the Hill, with losers leaving afterwards.
+    5. One short Game with a handicap for one player, and one short Game on Budapest (several starting Town Centers).
+    6. One water Game with two fishing ponds, a forward Dock and a transport landing.
 - **Security:** reduce the legacy Editor IAM roles (#262).
 - **Gold policy `FINAL_EVENT_2` (owner, 24 December):** a sole FFA winner earns a larger victory reward in Warmups and the Main Event, FFA places earn Gold (Pending until a finishing order can be verified), and new Warmups have no challenge bonus. Live since 24 December for new Events ([guide](design/economy-balance.md)); the two existing Events keep `FINAL_EVENT_1`. Not yet proven on a hosted Event.
 - **CI:** the random `trigger-acceptance` failures came with five emulator test files sharing one Firestore emulator at once; they now run one at a time (parallel failed 3 of 10 local runs, one at a time 0 of 10). CI is four workflows: `ci.yml` (every PR), `emulators.yml` and `worker.yml` (path-filtered), and `benchmarks.yml` (manual only).

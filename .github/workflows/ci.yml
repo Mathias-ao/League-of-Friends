@@ -76,7 +76,10 @@ jobs:
         run: |
           python -m py_compile replay-tools/*.py
           python replay-tools/parse_replay.py --help
-          python -m unittest discover -s replay-tools/tests -v
+          # One process per file, four at a time: in one process a slow runner needs the whole time limit.
+          cd replay-tools
+          ls tests | grep '^test_.*\.py$' | xargs -P 4 -I{} sh -c \
+            'log=$(python -m unittest discover -s tests -p {} -v 2>&1); code=$?; echo "$log"; exit $code'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

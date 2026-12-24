@@ -17,6 +17,7 @@ from economy_statistics_v5 import project_economy_statistics
 from shared_economic_evidence import project_shared_economic_evidence
 from living_history_statistics import project_living_history_statistics
 from cost_attestation import catalogue_selection
+from deed_evidence import project_deed_evidence
 from elimination_evidence import project_elimination_evidence
 from engagement_statistics import project_engagement_statistics
 from execution_statistics_v2 import project_execution_statistics
@@ -88,6 +89,10 @@ def project_statistics_from_analysis(
     # Detectors consume interpreted lobby groups. MatchFacts still consumes the
     # untouched analysis manifest, retaining the exact raw DE values.
     manifest = statistics_team_context(analysis["manifest"])
+    starts = analysis.get("startPositions") or {}
+    if starts:
+        manifest = {**manifest, "participants": [
+            {**row, "startPosition": starts.get(row["playerId"])} for row in manifest["participants"]]}
     registry = build_registry()
     selected_catalog = catalog_path or select_entity_catalog(manifest)
     catalog = read_json(selected_catalog)
@@ -349,6 +354,9 @@ def project_statistics_from_analysis(
         result["livingHistoryEvidence"] = project_living_history_statistics(
             manifest, body, catalog, map_presence_statistics, analysis.get("economicCommandGaps"),
         )
+        result["deedEvidence"] = project_deed_evidence(
+            analysis, manifest=manifest, catalog=catalog, raid_statistics=raid_statistics,
+        )
         result["livingHistoryEvidence"]["catalogSha256"] = sha256(selected_catalog)
         result["livingHistoryEvidence"]["catalogSelection"] = catalogue_selection(
             selected_catalog, catalog_path is not None, BUILD_ENTITY_CATALOGS,
@@ -359,6 +367,8 @@ def project_statistics_from_analysis(
         # The small overlay retains every existing statistics section/constraint.
         schema["properties"].update(read_json(projection_schema)["properties"])
     schema["properties"]["gameConditions"] = {"type": "object"}
+    if event_native:
+        schema["properties"]["deedEvidence"] = {"type": "object"}
     errors = sorted(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(result),
                     key=lambda error: list(error.absolute_path))
     if errors:

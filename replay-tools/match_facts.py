@@ -280,6 +280,7 @@ def game_conditions(header):
     mod = de.get("mod")
     speed = de.get("speed")
     players = []
+    handicaps = {row["number"]: row["percent"] for row in header.get("aofHandicaps") or []}
     civs = {p.get("number"): p.get("civilization_id") for p in de.get("players", [])}
     for player in header.get("players", []):
         slot = player.get("number")
@@ -297,7 +298,9 @@ def game_conditions(header):
         if town_centers == 0 and count(_TOWN_CENTER_TRACES):
             town_centers = None  # An incomplete header, not a start without a Town Center.
 
-        players.append({"replaySlot": slot, "townCenters": fact(town_centers, "players.objects"),
+        players.append({"replaySlot": slot,
+                        "handicapPercent": fact(handicaps.get(slot), "de.players.handicap"),
+                        "townCenters": fact(town_centers, "players.objects"),
                         "militaryBuildings": fact(count(_MILITARY_BUILDINGS), "players.objects"),
                         "villagers": fact(count({83, 293}), "players.objects"),
                         "usualVillagers": fact(usual, "de.players.civilization_id")})
