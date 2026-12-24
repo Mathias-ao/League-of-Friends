@@ -129,7 +129,7 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
 
 /** The one rule for which Battles have places, and by which order. Warmups store no Season Points placement policy and
  * never earn placement points. With conquest on, as in the Standard victory, their places follow the elimination
- * order. A win by Wonder, relics or King of the Hill leaves no places (owner, 24 December 2026). */
+ * order; whether the Game was in fact won that way is for the evidence to prove. */
 export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): PlacementPolicy {
   const rules = match.scoringSnapshot?.rules, config = match.gameConfigSnapshot;
   if (match.format !== 'FFA' || rules?.diplomacyEnabled !== false || config?.diplomacyEnabled === true) return 'NONE';
@@ -142,11 +142,18 @@ export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): Plac
 /** Players verified at one place below first. Tied players occupy the places from `place` onwards. */
 export interface VerifiedPlace { readonly place: number; readonly playerIds: readonly string[] }
 
-/** The only reader of placement evidence for Gold. It returns every place proven for the current result. */
-export function verifiedGoldPlaces(evidence: unknown, binding: PlacementSourceBinding): VerifiedPlace[] {
-  const placed = (verifiedFFAPlacements(evidence, binding)?.players ?? []).flatMap(row => row.state === 'VERIFIED' ? [row] : []);
-  return [2, 3].map(place => ({ place, playerIds: placed.filter(row => row.place === place).map(row => row.playerId).sort() }))
+/** With `noPlaces` the Game is proven to have none: it was won by Wonder, relics or King of the Hill (owner,
+ * 24 December 2026). `evidence` settles who can still reach a paid place; without it every paid place is Pending. */
+export interface PlaceFindings { readonly noPlaces: boolean; readonly places: readonly VerifiedPlace[]; readonly evidence?: VerifiedFFAPlacements }
+
+/** The only reader of placement evidence for Gold. Every finding must be bound to the current result and recording. */
+export function verifiedGoldPlaces(value: unknown, binding: PlacementSourceBinding): PlaceFindings {
+  const evidence = verifiedFFAPlacements(value, binding);
+  if (!evidence) return { noPlaces: false, places: [] };
+  const placed = evidence.players.flatMap(row => row.state === 'VERIFIED' ? [row] : []);
+  const places = [2, 3].map(place => ({ place, playerIds: placed.filter(row => row.place === place).map(row => row.playerId).sort() }))
     .filter(group => group.playerIds.length);
+  return { noPlaces: evidence.players.every(row => row.state === 'NO_PLACE' || row.playerId === binding.winnerIds[0]), places, evidence };
 }
 
 type PaidPlace = { place: number; gold: number };
@@ -177,12 +184,12 @@ export function placementGoldAwards(terms: MainBattleGoldTerms, authority: MainB
 
 /** A defeated player waits only while the recording leaves open whether they earned a paid place. */
 export function placementGoldPending(match: FirebaseFirestore.DocumentData, playerId: string,
-  authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; places: readonly VerifiedPlace[]; placements?: VerifiedFFAPlacements | null }): boolean {
-  const terms = match.eventEconomyTerms, { winnerIds, rosterIds, places, placements } = authority;
-  if (!terms?.agreement?.balance || placementGoldPolicy(match) === 'NONE' || winnerIds.length !== 1 ||
+  authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; finish: PlaceFindings }): boolean {
+  const terms = match.eventEconomyTerms, { winnerIds, rosterIds, finish: { noPlaces, places, evidence } } = authority;
+  if (noPlaces || !terms?.agreement?.balance || placementGoldPolicy(match) === 'NONE' || winnerIds.length !== 1 ||
       winnerIds.includes(playerId) || !rosterIds.includes(playerId) || places.some(group => group.playerIds.includes(playerId))) return false;
   const paid = paidPlaces(terms.agreement.balance, terms.kind === 'MAIN_BATTLE' ? 'MAIN' : 'WARMUP', rosterIds.length);
-  if (placements) return placeStillPending(placements, playerId, paid.map(row => row.place));
+  if (evidence) return placeStillPending(evidence, playerId, paid.map(row => row.place));
   return paid.some(row => !places.some(group => occupies(group, row.place)));
 }
 

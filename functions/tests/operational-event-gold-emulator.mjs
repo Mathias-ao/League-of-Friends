@@ -278,12 +278,14 @@ for(const [act,policy,base,sole,second,third] of [['WARMUP',balance,5,50,20,10],
   assert.deepEqual(await wallets(),[sole,base+second,base,base,base],'a doubtful third place holds back no proven second');
   assert.deepEqual((await treasuryOf('c')).placementPending,waiting);
   assert.equal((await treasuryOf('e')).placementPending,undefined);
-  await evidence(partly([first,runnerUp,...others].map((row,index)=>index?{playerId:row.playerId,state:'NO_PLACE'}:row)));
-  assert.deepEqual(await wallets(),[sole,base,base,base,base],'a special victory leaves no places');
-  assert.equal((await treasuryOf('b')).placementPending,undefined);
   await evidence(null);
   assert.deepEqual(await wallets(),[sole,base,base,base,base],'withdrawn evidence takes back only the places');
   assert.deepEqual((await treasuryOf('b')).placementPending,waiting);
+  await evidence(order([1,2,3,4,5],1));
+  await evidence(order([1,9,9,9,9],1));
+  assert.deepEqual(await wallets(),[sole,base,base,base,base],'a Wonder, relic or King of the Hill win has no places; all else stays');
+  assert.equal((await treasuryOf('b')).placementPending,undefined,'and nothing is shown as pending');
+  assert.equal((await treasuryOf('b')).entries.some(row=>row.component.endsWith('_PLACEMENT')),false);
   await evidence(order([1,2,3,4,5],1));
   const before=await ref.get();
   await placesGame.update({canonicalResult:won('b',2)});
