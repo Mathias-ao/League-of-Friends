@@ -2,20 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {memoryFirestore} from './support/memory-firestore.mjs';
-import {FFA_RESIGNATION_ORDER,QUALIFIED_FFA_ELIMINATION_ADAPTERS,produceFFAPlacements} from '../lib/engines/ffaPlacementProducer.js';
+import {FFA_LAST_OPPONENT,FFA_RESIGNATION_ORDER,QUALIFIED_FFA_ELIMINATION_ADAPTERS,produceFFAPlacements,shownPlacementReason} from '../lib/engines/ffaPlacementProducer.js';
 import {verifiedFFAPlacements} from '../lib/engines/ffaPlacements.js';
 import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 import {computeMatchRewards} from '../lib/engines/rewardEngine.js';
 import {reconcileFFAPlacementEvidence} from '../lib/triggers/ffaPlacements.js';
 // Synthetic evidence in the worker's shape. It tests the wiring and never qualifies the adapter.
-const ENABLED=[FFA_RESIGNATION_ORDER];
+const ENABLED=[FFA_RESIGNATION_ORDER],BOTH=[...ENABLED,FFA_LAST_OPPONENT];
 const HASH='a'.repeat(64),OTHER='b'.repeat(64),ids=['p1','p2','p3','p4','p5'];
 /** Slot 1 wins; `out` lists the others as they left, first to last. */
 function facts(hash=HASH,out=[5,4,3,2],over={}) {
-  const departures=out.map((n,i)=>({replayPlayerId:n,atMs:(i+1)*1000,operationOrdinal:i,sourceEventId:'op-'+i,disconnected:false}));
+  const departures=out.map((n,i)=>({replayPlayerId:n,atMs:(i+1)*1000,operationOrdinal:i,sourceEventId:'op-'+i,disconnected:false,
+    lastOwnCommand:{atMs:(i+1)*1000-1}}));
   return {source:{replaySha256:hash},players:[1,2,3,4,5].map(n=>({playerId:n,replaySlot:n})),game:{observedDurationMs:out.length*1000},
     rules:{victoryTypeId:{value:1}},headerFieldCandidates:{'lobby.game_type_id':0},
     result:{eliminationOutcomeEvidence:{adapterVersion:FFA_RESIGNATION_ORDER,sourceHash:hash,limits:[],unprovenPairs:[],
+      withoutResignation:[1,2,3,4,5].filter(n=>!out.includes(n)).map(replayPlayerId=>({replayPlayerId,lastOwnCommand:null})),
       diplomacyEnabled:false,restoredGame:false,departures,...over}}};
 }
 const binding={policy:'ELIMINATION_ORDER',sourceStatisticsId:HASH,replaySha256:HASH,resultRevision:1,rosterIds:ids,winnerIds:['p1'],
@@ -42,22 +44,49 @@ test('each place is proven on its own; an unproven neighbour is never a tie',()=
   const last=facts(HASH,undefined,{unprovenPairs:pairs([2,3],[3,2])});last.result.eliminationOutcomeEvidence.departures[2].atMs=4000;
   assert.equal(order(produceFFAPlacements(last,binding,ENABLED)),'1 ?2 ?2 - -','leaving together without proof is no tie');
 });
+test('a player beaten long before who leaves last is never second',()=>{
+  // Slot 4 resigns, slot 2 is beaten and stays to watch, then slot 3 is beaten, which decides the Game.
+  const four={...binding,rosterIds:ids.slice(0,4),replayPlayerMapping:binding.replayPlayerMapping.slice(0,4)};
+  const watched=(out,commands)=>{
+    const source=facts(HASH,out),evidence=source.result.eliminationOutcomeEvidence;
+    source.players=source.players.slice(0,4).map(p=>({...p,isRecorder:p.playerId===1}));
+    evidence.withoutResignation=evidence.withoutResignation.filter(e=>e.replayPlayerId<5);
+    if(evidence.withoutResignation.length>1)evidence.limits=['RESIGNATION_MISSING'];
+    for(const e of [...evidence.departures,...evidence.withoutResignation])e.lastOwnCommand=e.replayPlayerId in commands?{atMs:commands[e.replayPlayerId]}:null;
+    return produceFFAPlacements(source,four,BOTH);
+  };
+  // Left at 1000 (slot 4), 2000 (slot 3) and 3000 (slot 2).
+  assert.equal(order(watched([4,3,2],{1:2500,4:900,2:1200,3:1900})),'1 ?2 ?2 -','slot 3 leaves too, before slot 2');
+  assert.equal(order(watched([4,2],{1:2500,4:900,2:1200,3:1900})),'1 ?2 ?2 ?3','slot 3 never resigns');
+  assert.equal(order(watched([4,3,2],{1:2500,4:900,3:1900})),'1 ?2 ?2 ?3','the last to leave gave no command at all');
+  assert.equal(order(watched([4,3,2],{1:2500,4:900,3:1900,2:1999})),'1 ?2 ?2 -','a last command before slot 3 left proves nothing');
+  // The winner's own later commands say nothing about the losers.
+  assert.equal(order(watched([4,3,2],{1:2999,4:900,3:1900,2:2000})),'1 2 3 -');
+  assert.equal(order(watched([4,2],{1:2999,4:900,3:1900,2:1950})),'1 2 ?3 ?3');
+});
+test('Warmups show no finishing-order text until the order is switched on',()=>{
+  const source={placementQualification:{reason:'doubt'}},match=act=>({scoringSnapshot:rules(act)});
+  assert.equal(shownPlacementReason(match('WARMUP'),source),null);
+  assert.equal(shownPlacementReason(match('WARMUP'),source,ENABLED),'doubt');
+  assert.equal(shownPlacementReason(match('MAIN'),source),'doubt');assert.equal(shownPlacementReason(match('MAIN'),null),null);
+});
 test('second place is proven when the last resignation ended the Game, even if someone was beaten unseen',()=>{
   // Slots 5 and 3 resigned, slot 4 has no resignation, and slot 2 ended the Game by resigning.
-  const beaten=(change=()=>{},recorder=1)=>{
+  const beaten=(change=()=>{},recorder=1,adapters=BOTH)=>{
     const source=facts(HASH,[5,3,2],{limits:['RESIGNATION_MISSING']});
     for(const player of source.players)player.isRecorder=player.playerId===recorder;
-    change(source,source.result.eliminationOutcomeEvidence);return produceFFAPlacements(source,binding,ENABLED);
+    change(source,source.result.eliminationOutcomeEvidence);return produceFFAPlacements(source,binding,adapters);
   };
   assert.equal(order(beaten()),'1 2 ?3 ?3 -');
   assert.match(beaten().reason,/beaten without resigning|no recorded resignation/);
   assert.equal(order(beaten(()=>{},4)),'1 2 ?3 ?3 -','another player may have made the recording');
   const refused=(change,recorder)=>assert.match(beaten(change,recorder).reason,/may have been beaten without resigning/);
+  assert.equal(beaten(()=>{},1,ENABLED).state,'PENDING','it has a switch of its own');
   refused(()=>{},2);refused(()=>{},null);
   refused((source,evidence)=>{evidence.limits.push('END_NOT_AT_LAST_RESIGNATION');});
   refused(source=>{source.game.observedDurationMs+=1;});
   const both=beaten((source,evidence)=>{evidence.departures[1].atMs=3000;evidence.unprovenPairs=pairs([2,3],[3,2]);});
-  assert.equal(order(both),'1 ?2 ?2 ?3 -');
+  assert.equal(order(both),'1 ?2 ?2 ?2 -');
   assert.match(beaten(source=>{source.rules.victoryTypeId.value=0;}).reason,/Wonder, relics or King of the Hill/);
 });
 /** Firestore refuses an array directly inside an array. */
