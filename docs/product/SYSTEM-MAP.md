@@ -141,7 +141,7 @@ The features the [conformance check](../STATUS.md) found missing are new layer-3
 | F11 | Final portrait, medal and ceremonial artwork | F1 identities | Artwork |
 | F12 | Season end and transition; Season length as a setting, initially 9 Main Events. From the [#482 review](https://github.com/Mathias-ao/League-of-Friends/pull/482#issuecomment-8033393558): check for disputes and unfinished jobs in the same transaction that closes the Season; reopening runs Season Points, best Warmups, Event Gold and waiting recording results once; a first publication of a late recording also waits. In the same task, remove Warmups against the AI (owner, 24 December 2026) | Step 5 | None; the break between Seasons is decided ([01](design/01-season-leaderboard.md#season-continuity)) |
 
-**Order of work (owner, 24 December 2026; one task at a time).** Everything here is built before the hosted test Events start. In flight: part A. Done: E1, the stored profile, game conditions and architecture steps 1 to 5 (step 5: #480, #482).
+**Order of work (owner, 24 December 2026; one task at a time).** Everything here is built before the hosted test Events start. In flight: part B, starting with earned standing after updates (#489) and F12. Done: E1, the stored profile, game conditions, architecture steps 1 to 5 (step 5: #480, #482) and part A (#483 to #487).
 
 | Part | Tasks, in order | Result |
 |---|---|---|
