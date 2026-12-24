@@ -7,7 +7,7 @@
 | `configuration` | Weights, score bounds, evidence minimums, identity marks and tiers, recent windows ([08 §§5–8, 10–16](../product/design/08-personality.md)). | Only through the owner's approval record |
 | `configuration.military` | Per tradition: meaningful quantity, substantial quantity, minimum share, strong-focus share. | Only through the owner's approval record |
 | `bands.maturity`, `bands.variableFromBattles` | Comparable Battles for each evidence label and for Variable. | With a release |
-| `bands.tendency` | Scores that separate the five tendencies. 60 and 80 belong to the lower band. | With a release |
+| `bands.tendency` | Scores that separate the five tendencies. 60 and 80 belong to the lower band. The website repeats 40 and 60 in `RevealedRetainer.tsx` and `RetainerSummaryPanel.tsx`, which must change with it. | With a release |
 | `bands.affinity` | Recent affinity that separates Dormant, Occasional, Practised and Favoured. | With a release |
 | `minimumObservedMinutes` | Shortest Game for the Prosperous–Militarist scale and the Economy identity. | With a release |
 

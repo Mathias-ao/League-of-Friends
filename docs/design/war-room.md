@@ -14,6 +14,6 @@
 | `formalDuel.rescheduledPlayHours` | Hours to play after an agreed new date, within the extension. |
 | `formalDuel.lateRecordingDays` | Further days for a late recording before either Retainer may close an unplayed Duel alone. |
 
-An open Duel keeps the fee and the deadline already saved on it. The Rivalry stage, the limits, the extension and the late-recording days are read when a player acts, so changing them also affects open Duels. Some messages name a limit in words ("thirty days", "up to five future times", "at least two genuine settled Events") and must change with it.
+An open Duel keeps the fee and the deadline already saved on it. Every other number is read when a player acts, so changing it also affects open Duels: for example, a counterproposal, an acceptance or an agreed new date uses the new days and hours. Some messages name a limit in words ("thirty days", "up to five future times", "at least two genuine settled Events") and must change with it.
 
 Run `npm run build --prefix functions`. It validates the file and prints its version and SHA-256 fingerprint. A missing field, an invalid number, an unapproved version, or changed numbers under the approved version stops the build, and stops the Functions from loading. A new version needs the owner's recorded decision, independent review and its fingerprint in [warRoomBalance.ts](../../functions/src/engines/warRoomBalance.ts).
