@@ -1,7 +1,8 @@
-import { Timestamp } from "firebase-admin/firestore";
+import { Timestamp, type Transaction } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { db } from "../config/firebase.js";
 import { collections } from "../domain/collections.js";
+import { replaceProjection } from "./projectionReplacement.js";
 import {
   REPLAY_PLAYER_AGGREGATES_VERSION,
   type ReplayPlayerAggregate,
@@ -33,15 +34,17 @@ function recordDocument(
   };
 }
 
-export async function rebuildReplayRecordsProjection(): Promise<ReplayRecordsProjectionResult> {
+/** Reads and rebuilds inside the caller's transaction. Call `apply` once every other read is done. */
+export async function rebuildReplayRecordsProjection(transaction: Transaction): Promise<ReplayRecordsProjectionResult & { apply(): void }> {
+  // Players and Seasons only name where rows are stored. Locking them would hold up every wallet write.
   const [playersSnapshot, seasonsSnapshot, lifetimeRecordsSnapshot] = await Promise.all([
     db.collection(collections.players).get(),
     db.collection(collections.seasons).get(),
-    db.collection(collections.leagueRecords).get(),
+    transaction.get(db.collection(collections.leagueRecords)),
   ]);
 
   const lifetimeStatsSnapshots = await Promise.all(
-    playersSnapshot.docs.map((player) => player.ref.collection("statistics").doc("replayLifetime").get()),
+    playersSnapshot.docs.map((player) => transaction.get(player.ref.collection("statistics").doc("replayLifetime"))),
   );
 
   const lifetime: ReplayPlayerAggregate[] = [];
@@ -60,8 +63,8 @@ export async function rebuildReplayRecordsProjection(): Promise<ReplayRecordsPro
 
   const seasonInputs = await Promise.all(seasonsSnapshot.docs.map(async (season) => {
     const [statsSnapshot, recordsSnapshot] = await Promise.all([
-      season.ref.collection("replayStatistics").get(),
-      season.ref.collection("replayRecords").get(),
+      transaction.get(season.ref.collection("replayStatistics")),
+      transaction.get(season.ref.collection("replayRecords")),
     ]);
     return { season, statsSnapshot, recordsSnapshot };
   }));
@@ -83,31 +86,22 @@ export async function rebuildReplayRecordsProjection(): Promise<ReplayRecordsPro
   const rebuilt = rebuildReplayRecords({ lifetime, seasonal });
   const rebuiltAt = Timestamp.now();
 
-  const cleanupWriter = db.bulkWriter();
-  for (const document of lifetimeRecordsSnapshot.docs) cleanupWriter.delete(document.ref);
-  for (const input of seasonInputs) {
-    for (const document of input.recordsSnapshot.docs) cleanupWriter.delete(document.ref);
-  }
-  await cleanupWriter.close();
-
-  const projectionWriter = db.bulkWriter();
-  for (const record of rebuilt.lifetime) {
-    projectionWriter.set(
-      db.collection(collections.leagueRecords).doc(record.code),
-      recordDocument(record, rebuiltAt, "LIFETIME", null),
-    );
-  }
-  for (const season of rebuilt.seasonal) {
-    for (const record of season.records) {
-      projectionWriter.set(
-        db.collection(collections.seasons).doc(season.seasonId).collection("replayRecords").doc(record.code),
-        recordDocument(record, rebuiltAt, "SEASON", season.seasonId),
-      );
-    }
-  }
-  await projectionWriter.close();
+  const replacement = replaceProjection(
+    [...lifetimeRecordsSnapshot.docs, ...seasonInputs.flatMap((input) => input.recordsSnapshot.docs)],
+    [
+      ...rebuilt.lifetime.map((record) => ({
+        ref: db.collection(collections.leagueRecords).doc(record.code),
+        data: recordDocument(record, rebuiltAt, "LIFETIME", null),
+      })),
+      ...rebuilt.seasonal.flatMap((season) => season.records.map((record) => ({
+        ref: db.collection(collections.seasons).doc(season.seasonId).collection("replayRecords").doc(record.code),
+        data: recordDocument(record, rebuiltAt, "SEASON", season.seasonId),
+      }))),
+    ],
+  );
 
   return {
+    apply: () => replacement.apply(transaction),
     rebuiltAt,
     lifetimePlayers: lifetime.length,
     seasonalPlayers: seasonal.length,

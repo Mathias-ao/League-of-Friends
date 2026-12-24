@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
@@ -29,10 +30,18 @@ interface ResultProcessingJob {
     leaseExpiresAt?: Timestamp | null;
     completedAt?: Timestamp | null;
     lastError?: string | null;
+    runId?: string;
+    failingSince?: Timestamp | null;
+    updatedAt?: Timestamp;
   } | null;
+  createdAt?: Timestamp;
 }
 
 const LEASE_MS = 10 * 60 * 1000;
+/** A job whose temporary failures last this long needs the Emperor, not another attempt. */
+const FAILING_LIMIT_MS = 72 * 60 * 60 * 1000;
+/** Delivery retries wait at most ten minutes, so an hour of silence means they have ended. */
+const DELIVERY_SILENCE_MS = 60 * 60 * 1000;
 const MATCH_RESULT_TYPES = new Set(["MATCH_RESULT_ACCEPTED", "MATCH_RESULT_CORRECTED"]);
 
 function errorMessage(error: unknown): string {
@@ -59,20 +68,24 @@ async function readJob(jobRef: FirebaseFirestore.DocumentReference): Promise<Res
 async function claimJob(
   jobRef: FirebaseFirestore.DocumentReference,
   eventId: string,
-): Promise<{ claimed: boolean; matchId: string | null; revision: number | null }> {
+): Promise<{ claimed: boolean; matchId: string | null; revision: number | null; runId: string }> {
+  const runId = randomUUID();
   return db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(jobRef);
-    if (!snapshot.exists) return { claimed: false, matchId: null, revision: null };
+    if (!snapshot.exists) return { claimed: false, matchId: null, revision: null, runId };
 
     const job = snapshot.data() as ResultProcessingJob;
     if (!MATCH_RESULT_TYPES.has(job.type ?? "")) {
-      return { claimed: false, matchId: null, revision: null };
+      return { claimed: false, matchId: null, revision: null, runId };
     }
     if (!job.matchId || !Number.isInteger(job.resultRevision)) {
-      throw new Error(`Result processing job ${snapshot.id} is missing matchId or resultRevision.`);
+      const lastError = `Result processing job ${snapshot.id} is missing matchId or resultRevision.`;
+      const updatedAt = Timestamp.now();
+      transaction.set(jobRef, { automation: { status: "PAUSED", lastError, updatedAt }, lastError, updatedAt }, { merge: true });
+      return { claimed: false, matchId: null, revision: null, runId };
     }
     if (job.status === "COMPLETED" || job.status === "BLOCKED" || job.status === "SUPERSEDED") {
-      return { claimed: false, matchId: job.matchId, revision: job.resultRevision ?? null };
+      return { claimed: false, matchId: job.matchId, revision: job.resultRevision ?? null, runId };
     }
 
     const now = Timestamp.now();
@@ -83,12 +96,23 @@ async function claimJob(
       leaseExpiresAt instanceof Timestamp &&
       leaseExpiresAt.toMillis() > now.toMillis()
     ) {
-      throw new Error(`Result processing job ${snapshot.id} already has an active automation lease.`);
+      throw new HttpsError("aborted", "Result processing for this Battle is already running.");
+    }
+
+    // A run that never reported back was cut off. Count that as failing, so it cannot repeat forever.
+    const failingSince = automation.failingSince ?? (automation.status === "RUNNING" ? now : null);
+    if (failingSince && automation.status === "RUNNING" && now.toMillis() - failingSince.toMillis() > FAILING_LIMIT_MS &&
+        !eventId.startsWith("ADMIN_RETRY_")) {
+      const lastError = "Result processing is repeatedly cut off before it finishes.";
+      transaction.set(jobRef, { automation: { status: "PAUSED", leaseExpiresAt: null, lastError, updatedAt: now }, lastError, updatedAt: now }, { merge: true });
+      return { claimed: false, matchId: job.matchId, revision: job.resultRevision ?? null, runId };
     }
 
     transaction.set(jobRef, {
       automation: {
         status: "RUNNING",
+        failingSince,
+        runId,
         eventId,
         attempts: Number(automation.attempts ?? 0) + 1,
         startedAt: automation.startedAt instanceof Timestamp ? automation.startedAt : now,
@@ -100,22 +124,26 @@ async function claimJob(
       updatedAt: now,
     }, { merge: true });
 
-    return { claimed: true, matchId: job.matchId, revision: job.resultRevision ?? null };
+    return { claimed: true, matchId: job.matchId, revision: job.resultRevision ?? null, runId };
   });
 }
 
-async function markAutomationComplete(jobRef: FirebaseFirestore.DocumentReference): Promise<void> {
+async function markAutomationComplete(jobRef: FirebaseFirestore.DocumentReference, runId: string): Promise<void> {
   const now = Timestamp.now();
-  await jobRef.set({
-    automation: {
-      status: "COMPLETED",
-      leaseExpiresAt: null,
-      completedAt: now,
-      lastError: null,
+  await db.runTransaction(async (transaction) => {
+    if ((await transaction.get(jobRef)).data()?.automation?.runId !== runId) return;
+    transaction.set(jobRef, {
+      automation: {
+        status: "COMPLETED",
+        leaseExpiresAt: null,
+        completedAt: now,
+        lastError: null,
+        failingSince: null,
+        updatedAt: now,
+      },
       updatedAt: now,
-    },
-    updatedAt: now,
-  }, { merge: true });
+    }, { merge: true });
+  });
 }
 
 async function markAutomationFailure(
@@ -123,20 +151,28 @@ async function markAutomationFailure(
   matchId: string,
   revision:number|null,
   error: unknown,
-  permanent: boolean,
-): Promise<void> {
+  runId: string,
+): Promise<boolean> {
   const now = Timestamp.now();
   const message = errorMessage(error);
-  const automationStatus = permanent ? "PAUSED" : "RETRYING";
-  await db.runTransaction(async (transaction) => {
+  return db.runTransaction(async (transaction) => {
     const matchRef=db.collection(collections.matches).doc(matchId);
     const [snapshot,match]=await Promise.all([transaction.get(jobRef),transaction.get(matchRef)]);
-    if (!snapshot.exists||['SUPERSEDED','BLOCKED','COMPLETED'].includes(snapshot.data()?.status)) return;
+    const job=snapshot.data() as ResultProcessingJob|undefined;
+    // Another run owns the job now, or a dispute or correction has taken it over.
+    if (!job||job.automation?.runId!==runId) return false;
+    if (['SUPERSEDED','BLOCKED','COMPLETED'].includes(job.status??'')) {
+      transaction.set(jobRef, {automation:{status:'STOPPED',leaseExpiresAt:null,updatedAt:now}}, { merge: true });
+      return false;
+    }
+    const failingSince=job.automation.failingSince??now;
+    const paused=isPermanentPipelineError(error)||now.toMillis()-failingSince.toMillis()>FAILING_LIMIT_MS;
     transaction.set(jobRef, {
       automation: {
-        status: automationStatus,
+        status: paused ? "PAUSED" : "RETRYING",
         leaseExpiresAt: null,
         lastError: message,
+        failingSince,
         updatedAt: now,
       },
       lastError: message,
@@ -146,6 +182,7 @@ async function markAutomationFailure(
       processingState: "PENDING",
       updatedAt: now,
     }, { merge: true });
+    return !paused;
   });
 }
 
@@ -225,15 +262,39 @@ export async function runResultProcessingJob(jobRef:FirebaseFirestore.DocumentRe
         throw new Error(`Automatic result pipeline stopped with pending steps: ${remaining.join(", ")}.`);
       }
 
-      await markAutomationComplete(jobRef);
+      await markAutomationComplete(jobRef, claim.runId);
     } catch (error) {
-      const permanent = isPermanentPipelineError(error);
-      await markAutomationFailure(jobRef, matchId, claim.revision, error, permanent);
-      if (!permanent) throw error;
+      if (await markAutomationFailure(jobRef, matchId, claim.revision, error, claim.runId)) throw error;
       console.error(
         `Automatic result pipeline paused for ${matchId}: ${errorMessage(error)}`,
       );
     }
+}
+
+/** True when nobody else will run this unfinished job: its Battle returned from a dispute, or the trigger's
+ * delivery is spent. A paused job waits for the Emperor. */
+export function resultJobStranded(job:ResultProcessingJob,nowMs:number):boolean {
+  if(job.status!=='PENDING'||!MATCH_RESULT_TYPES.has(job.type??''))return false;
+  const {status,leaseExpiresAt,updatedAt}=job.automation??{};
+  switch(status){
+    case 'PAUSED':return false;
+    case 'RUNNING':return (leaseExpiresAt?.toMillis()??0)+DELIVERY_SILENCE_MS<=nowMs;
+    case 'RETRYING':return (updatedAt?.toMillis()??0)+DELIVERY_SILENCE_MS<=nowMs;
+    case undefined:return (job.createdAt?.toMillis()??0)+DELIVERY_SILENCE_MS<=nowMs;
+    default:return true;
+  }
+}
+
+/** Runs stranded jobs one at a time, oldest first. The lease keeps a second runner out, so an overlap is harmless. */
+export async function resumeResultProcessingJobs(startWithinMs=120_000):Promise<void> {
+  const started=Date.now(),pending=await db.collection(collections.processingJobs).where('status','==','PENDING').get();
+  const age=(row:FirebaseFirestore.DocumentSnapshot)=>row.data()?.createdAt?.toMillis()??0;
+  const stranded=pending.docs.filter(row=>resultJobStranded(row.data() as ResultProcessingJob,started)).sort((a,b)=>age(a)-age(b));
+  for(const row of stranded){
+    if(Date.now()-started>startWithinMs)return;
+    try{await runResultProcessingJob(row.ref,'RESUME_'+randomUUID());}
+    catch(error){console.error('Resumed result processing will retry',row.id,errorMessage(error));}
+  }
 }
 const resultJobTrigger=onDocumentCreated({document:"processingJobs/{jobId}",region:"europe-west1",retry:true,timeoutSeconds:540},async event=>{
   if(event.data)await runResultProcessingJob(event.data.ref,event.id);

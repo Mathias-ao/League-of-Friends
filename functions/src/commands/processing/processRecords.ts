@@ -41,37 +41,27 @@ export async function processRecords(
   if (!requestId || !matchId) throw new HttpsError("invalid-argument", "requestId and matchId are required.");
 
   const matchRef = db.collection(collections.matches).doc(matchId);
-  const matchSnapshot = await matchRef.get();
-  if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
+  return db.runTransaction(async (transaction) => {
+    const matchSnapshot = await transaction.get(matchRef);
+    if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
 
-  const match = matchSnapshot.data() as MatchForRecords;
-  if (match.status !== "COMPLETED" || !match.canonicalResult) {
-    throw new HttpsError("failed-precondition", "Only a completed Match with a canonical result can trigger records.");
-  }
-  if (match.activeResultDisputeId) {
-    throw new HttpsError("failed-precondition", "Records processing is blocked while a result dispute is open.");
-  }
+    const match = matchSnapshot.data() as MatchForRecords;
+    if (match.status !== "COMPLETED" || !match.canonicalResult) {
+      throw new HttpsError("failed-precondition", "Only a completed Match with a canonical result can trigger records.");
+    }
+    if (match.activeResultDisputeId) {
+      throw new HttpsError("failed-precondition", "Records processing is blocked while a result dispute is open.");
+    }
 
-  const resultRevision = canonicalRevision(match.canonicalResult);
-  const rebuilt = await rebuildReplayRecordsProjection();
-  const revisionedJobRef = db.collection(collections.processingJobs).doc(resultProcessingJobId(matchId, resultRevision));
-  const legacyJobRef = db.collection(collections.processingJobs).doc(`MATCH_RESULT_${matchId}`);
+    const resultRevision = canonicalRevision(match.canonicalResult);
+    const rebuilt = await rebuildReplayRecordsProjection(transaction);
+    const revisionedJobRef = db.collection(collections.processingJobs).doc(resultProcessingJobId(matchId, resultRevision));
+    const legacyJobRef = db.collection(collections.processingJobs).doc(`MATCH_RESULT_${matchId}`);
 
-  const finalization = await db.runTransaction(async (transaction) => {
-    const [currentMatchSnapshot, revisionedJobSnapshot, legacyJobSnapshot] = await Promise.all([
-      transaction.get(matchRef),
+    const [revisionedJobSnapshot, legacyJobSnapshot] = await Promise.all([
       transaction.get(revisionedJobRef),
       transaction.get(legacyJobRef),
     ]);
-    if (!currentMatchSnapshot.exists) throw new HttpsError("not-found", "Match disappeared during records rebuild.");
-    const currentMatch = currentMatchSnapshot.data() as MatchForRecords;
-    if (currentMatch.status !== "COMPLETED" || currentMatch.activeResultDisputeId) {
-      throw new HttpsError("failed-precondition", "Match state changed during records rebuild; run it again.");
-    }
-    if (canonicalRevision(currentMatch.canonicalResult) !== resultRevision) {
-      throw new HttpsError("failed-precondition", "Canonical result changed during records rebuild; run it again.");
-    }
-
     const jobSnapshot = revisionedJobSnapshot.exists
       ? revisionedJobSnapshot
       : resultRevision === 1 && legacyJobSnapshot.exists
@@ -87,6 +77,7 @@ export async function processRecords(
     if (actor.source === "ADMIN") {
       await reserveIdempotencyKey(transaction, requestId, "adminProcessRecords", actor.authUid);
     }
+    rebuilt.apply();
     const completedSteps = new Set(job.completedSteps ?? []);
     const alreadyProcessed = completedSteps.has("RECORDS");
     completedSteps.add("RECORDS");
@@ -126,19 +117,17 @@ export async function processRecords(
       },
     });
 
-    return { alreadyProcessed, pendingSteps };
+    return {
+      success: true,
+      matchId,
+      resultRevision,
+      schemaVersion: REPLAY_RECORDS_VERSION,
+      lifetimeRecords: rebuilt.lifetimeRecords.length,
+      seasonsWithRecords: rebuilt.seasonalRecords.length,
+      alreadyProcessed: alreadyProcessed,
+      remainingSteps: pendingSteps,
+    };
   });
-
-  return {
-    success: true,
-    matchId,
-    resultRevision,
-    schemaVersion: REPLAY_RECORDS_VERSION,
-    lifetimeRecords: rebuilt.lifetimeRecords.length,
-    seasonsWithRecords: rebuilt.seasonalRecords.length,
-    alreadyProcessed: finalization.alreadyProcessed,
-    remainingSteps: finalization.pendingSteps,
-  };
 }
 
 export const adminProcessRecords = onCall<ProcessRecordsInput>(callableOptions, async (request) => {

@@ -46,7 +46,7 @@ export async function finalizeMatchSeries(input:Input,actor:ResultProcessingActo
     transaction.update(matchRef, {status: 'COMPLETED', canonicalResult, resultVersion: revision, processingState: 'PENDING',
       firstCompletedAt: match.firstCompletedAt ?? match.completedAt ?? now, ...(previousRevision ? {} : {completedAt: now}), updatedAt: now});
     for(const game of unused)transaction.update(game.ref,{status:'NO_CONTEST',resolutionReason:'Series decided by '+resolved.sourceGameId,updatedAt:now});
-    queueResultProcessingJob(transaction, {matchId, gameId: resolved.sourceGameId, seasonId: match.seasonId ?? null, eventId: match.eventId ?? null, revision, previousRevision: previousRevision || null, correctionCaseId: null});
+    queueResultProcessingJob(transaction, {matchId, gameId: resolved.sourceGameId, seasonId: match.seasonId ?? null, eventId: match.eventId ?? null, revision, previousRevision: previousRevision || null, correctionCaseId: null, affectsPowerRating: match.context?.affectsPowerRating});
     writeAdminAudit(transaction, {actorUid: actor.authUid, actorPlayerId: actor.playerId, action: 'MATCH_SERIES_FINALIZED', targetType: 'MATCH', targetId: matchId, reason, before: match.canonicalResult ?? null, after: canonicalResult});
     return {success: true, matchId, alreadyFinalized: false, resultRevision: revision};
   });

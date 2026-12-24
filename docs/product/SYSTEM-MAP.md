@@ -66,6 +66,19 @@ For a future authorised reset, include the entire gameEvidence and declarationEv
 | Reader | Extend the existing `activeNativeEvidenceRead` path into one server-only `readEvidence(scope, authority, transaction)` that resolves current bindings, verifies provenance and returns replay observations and labelled declarations separately. Adapt existing stores first, compare parallel writes before switching. Consumers keep fingerprints, never copies. Preserve private and veiled storage boundaries. |
 | Rebuild | Revalidate source and declaration revisions at publication. Switch atomically, retain the last good result on failure, invalidate withdrawn inputs and mark only missing measures Pending. Compare genuine before/after results for every system before retiring old reads. |
 
+### Step 5 — result jobs
+
+Each accepted result revision has one job in `processingJobs`. It is the rebuild queue; there is no other. `functions/src/triggers/processResultJob.ts` runs it when it is created.
+
+- **One runner.** A job is leased for ten minutes to one run. A second runner stays out, and a run that lost its lease cannot change the job's state.
+- **Disputes.** An open dispute blocks the job, and other results are rebuilt without that Battle. Upholding the result reopens the league-wide rebuilds, even if the job had finished. A correction creates the job of the next revision instead.
+- **Recovery.** The five-minute `scheduleEventWarmups` runs any unfinished job that nobody else will run: after a dispute, after its delivery retries ended, or after a run was cut off.
+- **Lasting failures.** A failure that a retry cannot fix pauses the job at once, and temporary failures pause it after three days. The Battle stays unprocessed, the Event cannot conclude, and the Emperor's retry runs it again.
+
+- **One step.** Win/loss Statistics, awards and records read their inputs and write only the changed rows in one transaction (`functions/src/services/projectionReplacement.ts`). A failure keeps the previous result, and an older rebuild cannot overwrite a newer one. A full rewrite for 64 players and 2,001 Battles is 3.5 MiB; a rebuild over 6 MiB is refused and pauses the job.
+
+Still to do in step 5: provenance and configuration changes; the closed Season guard; and removing the Statistics copies nobody reads.
+
 ### Build references before migration
 
 `git grep -IlE '188329|185872' e4c8d305` finds 79 files. Names are relative to the directory in each row. The worker and server read the same upload eligibility list in `replay-tools/supported-builds.json`. Team outcome admission remains narrower. Future genuine suites select `current-<build>/` and expected results by manifest. Use only current-build recordings for evidence and byte comparisons. Retain one unsupported-version check for Pending and original retention.

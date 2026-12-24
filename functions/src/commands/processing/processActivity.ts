@@ -92,10 +92,10 @@ export async function processActivity(
     if (!currentMatchSnapshot.exists) throw new HttpsError("not-found", "Match disappeared during activity processing.");
     const currentMatch = currentMatchSnapshot.data() as MatchForActivity;
     if (currentMatch.status !== "COMPLETED" || currentMatch.activeResultDisputeId) {
-      throw new HttpsError("failed-precondition", "Match state changed during activity processing; run it again.");
+      throw new HttpsError("aborted", "Match state changed during activity processing; run it again.");
     }
     if (canonicalRevision(currentMatch.canonicalResult) !== revision) {
-      throw new HttpsError("failed-precondition", "Canonical result changed during activity processing; run it again.");
+      throw new HttpsError("aborted", "Canonical result changed during activity processing; run it again.");
     }
 
     const jobSnapshot = revisionedJobSnapshot.exists
