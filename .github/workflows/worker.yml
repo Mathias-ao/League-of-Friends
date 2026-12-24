@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/actions/recordings/**'
       - 'replay-tools/**'
+      - 'contracts/social-v1/**'
+      - 'replay-lab/compare_grading.py'
       - 'replay-lab/compare_native.py'
       - 'replay-lab/current_fixture.py'
       - 'replay-lab/verify_188329.py'
@@ -15,6 +17,8 @@ on:
     paths:
       - '.github/actions/recordings/**'
       - 'replay-tools/**'
+      - 'contracts/social-v1/**'
+      - 'replay-lab/compare_grading.py'
       - 'replay-lab/compare_native.py'
       - 'replay-lab/current_fixture.py'
       - 'replay-lab/verify_188329.py'
@@ -175,6 +179,17 @@ jobs:
           git archive 54f88dd7fca7a0e7ee43275e1a0ef103ca970c36 replay-tools contracts/social-v1/shared.schema.json docs/replay-foundation/townbell-capability-matrix.csv | tar -x -C "$RUNNER_TEMP/reference"
           python replay-lab/current_fixture.py "$RUNNER_TEMP/current" "$FIXTURE"
           python replay-lab/compare_native.py "$RUNNER_TEMP/reference" "$RUNNER_TEMP/current/$FIXTURE.aoe2record"
+      # Add the release commit of each processor that is added to the owner's approved list.
+      - name: Games read by earlier approved workers keep their grades
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+          APPROVED: 29e8bab7eb72c55f7dbd1613dc2180863a21643b
+        run: |
+          for commit in $APPROVED; do
+            mkdir "$RUNNER_TEMP/$commit"
+            git archive "$commit" replay-tools contracts/social-v1/shared.schema.json docs/replay-foundation/townbell-capability-matrix.csv | tar -x -C "$RUNNER_TEMP/$commit"
+            python replay-lab/compare_grading.py "$RUNNER_TEMP/$commit" "$RUNNER_TEMP/current/$FIXTURE.aoe2record"
+          done
 
   native-worker:
     runs-on: ubuntu-latest

@@ -29,7 +29,7 @@ Current live state is in [STATUS](STATUS.md). [AGENTS](../AGENTS.md#eu-staging-r
    - The Personality, V1 social runtime, Retainer disclosure and formal Duel records stay valid. Renew them only when the progression value or an approved configuration changes.
    - If this step is late, earlier standing still shows. A new Game stays Pending and hides the standing of its players until the entry exists.
 6. **Restore uploads** by deploying all three upload Functions with the normal settings.
-7. **Verify:** run `functions/scripts/verify-release-settings.mjs` with the normal settings file. It must pass, and it also checks the approved list; see the [release check](release/eu-functions-release-check.md) for what it covers. Then read back worker identity, Functions source and hosted files.
+7. **Verify:** run `functions/scripts/verify-release-settings.mjs` with the normal settings file. It must pass. It also checks the approved list and prints it: read that nothing unexpected is on it; see the [release check](release/eu-functions-release-check.md) for what it covers. Then read back worker identity, Functions source and hosted files.
 
 Firestore rules are released by the owner, or under the owner's explicit authorization, following the [rules release note](release/eu-firestore-rules-correction.md). The only rollback target is [`firestore-rollback-deny-all.rules`](release/firestore-rollback-deny-all.rules). Never restore an earlier ruleset.
 

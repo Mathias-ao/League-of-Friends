@@ -126,6 +126,8 @@ async function main([settingsFile,servicesFile,processorsFile]){
   const {APPROVED_PROCESSORS_PATH,listedProcessors}=await import('../lib/integration/approvedProcessors.js');
   const record=processorsFile?JSON.parse(readFileSync(processorsFile,'utf8')):await liveProcessors(APPROVED_PROCESSORS_PATH);
   const problems=[...verifyRelease({settings,declared,services:parseServices(raw)}),...processorProblems(record,settings[PROCESSOR],listedProcessors)];
+  // For the operator to read: a valid entry that nobody meant to add is not an error.
+  for(const processor of record===null?[]:listedProcessors(record)??[])console.log('Approved processor: '+processor+(processor===settings[PROCESSOR]?' (this release)':''));
   if(problems.length){
     console.error('RELEASE NOT VERIFIED: '+problems.length+' problem(s)');
     for(const problem of problems)console.error('- '+problem);

@@ -14,6 +14,8 @@ import {approveProcessor} from '../lib/integration/approvedProcessors.js';
 
 const [processor,approval]=process.argv.slice(2);
 try{
+  // The library would write to the emulator while this script reports staging.
+  if(process.env.FIRESTORE_EMULATOR_HOST)throw Error('FIRESTORE_EMULATOR_HOST is set. Unset it to reach '+EU_STAGING_PROJECT+'.');
   const db=getFirestore(initializeApp({projectId:EU_STAGING_PROJECT,credential:applicationDefault()}));
   console.log(await approveProcessor(db,processor??'',approval??'')+' on '+EU_STAGING_PROJECT+': '+processor);
 }catch(error){console.error('NOT APPROVED: '+error.message);process.exitCode=1;}
