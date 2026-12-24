@@ -62,7 +62,7 @@ def verify_native(response, directory):
         data = base64.b64decode(ref["base64"], validate=True)
         assert len(data) == ref["bytes"] and hashlib.sha256(data).hexdigest() == ref["sha256"]
         (directory / key).write_bytes(data)
-    analysis = load_analysis(directory / "recordedEvents", response["recordedEvents"])
+    analysis = load_analysis(directory / "recordedEvents", response["recordedEvents"], include_terrain_grid=True)
     ref = response["statistics"]
     with gzip.open(directory / "statistics", "rb") as packed:
         raw = packed.read(ref["uncompressedBytes"] + 1)

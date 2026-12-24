@@ -1,6 +1,6 @@
 import type {GameConditions} from './gameConditions.js';
 
-/** Every later feature reads `deedEvidence` and `honourEvidence` through this file, never directly.
+/** Every later feature reads `deedEvidence`, `honourEvidence` and `openingEvidence` through this file, never directly.
  * A method no genuine recording of the current build has confirmed yet is `false` and reads as Pending.
  * Setting one to `true` is the whole switch; the worker does not change. Recordings still needed: docs/STATUS.md. */
 export const CONFIRMED_BY_GENUINE_RECORDING={
@@ -21,18 +21,31 @@ export const CONFIRMED_BY_GENUINE_RECORDING={
   deletedTownCenters:false,
   kingShelter:false,
   wonders:false,
+  /** An estimate: what each building was ordered to make, one after another. Close to the Villagers seen in expert Games. */
+  production:true,villagersSeen:true,sites:true,deer:true,pressure:true,
+  /** Docks by body of water. */
+  docks:true,
+  fishHarassment:false,
+  landings:false,
 } as const satisfies Record<string,boolean>;
 export type RecordingMethod=keyof typeof CONFIRMED_BY_GENUINE_RECORDING;
 export type Evidence<T>={status:'QUALIFIED';value:T}|{status:'PENDING';value:null;reason:string};
 type Bag=Record<string,any>;
 
 const pending=(reason:string)=>({status:'PENDING' as const,value:null,reason});
-const versions={deedEvidence:'AOF_DEED_EVIDENCE_V1',honourEvidence:'AOF_HONOUR_EVIDENCE_V1'} as const;
+const versions={deedEvidence:'AOF_DEED_EVIDENCE_V1',honourEvidence:'AOF_HONOUR_EVIDENCE_V1',
+  openingEvidence:'AOF_OPENING_EVIDENCE_V1'} as const;
+
+/** A placement whose position could not be read is left out, so these would come out too low. */
+const NEEDS_EVERY_PLACEMENT:ReadonlySet<RecordingMethod>=new Set(['buildings','economy','walls','trade','deletedTownCenters','sites','docks']);
 
 function read<T>(statistics:Bag|null|undefined,section:keyof typeof versions,method:RecordingMethod,pick:(layer:Bag)=>T):Evidence<T>{
   const layer=statistics?.[section];
   if(layer?.version!==versions[section])return pending('EVIDENCE_NOT_RECORDED');
   if(!CONFIRMED_BY_GENUINE_RECORDING[method])return pending('METHOD_NOT_CONFIRMED');
+  // Counts and times of a recording with a gap or a restored start may be too low.
+  if(section!=='deedEvidence'&&layer.limits?.length!==0)return pending('RECORDING_INCOMPLETE');
+  if(NEEDS_EVERY_PLACEMENT.has(method)&&layer.unreadPlacements!==0)return pending('PLACEMENT_UNREAD');
   const value=pick(layer);
   return value===undefined?pending('EVIDENCE_NOT_RECORDED'):{status:'QUALIFIED',value};
 }
@@ -51,6 +64,56 @@ export const playerEvidence=(statistics:Bag|null|undefined,playerId:number,field
   read<any>(statistics,'honourEvidence',field,layer=>
     layer.players?.find((row:Bag)=>row.playerId===playerId)?.[playerFields[field]]??undefined);
 
+const openingFields={production:'production',villagersSeen:'villagersSeen',sites:'sites',deer:'deer',pressure:'pressure'} as const;
+/** One player's part of the opening evidence. */
+export const openingEvidence=(statistics:Bag|null|undefined,playerId:number,field:keyof typeof openingFields)=>
+  read<any>(statistics,'openingEvidence',field,layer=>
+    layer.players?.find((row:Bag)=>row.playerId===playerId)?.[openingFields[field]]??undefined);
+/** Docks and bodies of water. Unread terrain is Pending; a map without water has none. */
+export const docks=(statistics:Bag|null|undefined)=>read<Bag|null>(statistics,'openingEvidence','docks',layer=>
+  layer.terrainKnown?layer.water&&{bodies:layer.water.bodies,docks:layer.water.docks}:undefined);
+export const fishHarassment=(statistics:Bag|null|undefined)=>read<Bag[]>(statistics,'openingEvidence','fishHarassment',layer=>
+  layer.terrainKnown?layer.water?.harassment??[]:undefined);
+export const landings=(statistics:Bag|null|undefined)=>read<Bag[]>(statistics,'openingEvidence','landings',layer=>
+  layer.terrainKnown?layer.landings??[]:undefined);
+
+const VILLAGERS=[83,293];
+/** Units of these kinds a player's buildings could finish by a time. `atLeast` when a bonus can have made them faster.
+ * Orders the game refused count too, so compare Villagers with `villagersSeen` before praising anyone. */
+export function workload(statistics:Bag|null|undefined,playerId:number,unitIds:readonly number[],untilMs:number,buildingIds:readonly number[]):Evidence<{count:number;atLeast:boolean}>{
+  const player=statistics?.openingEvidence?.players?.find((row:Bag)=>row.playerId===playerId);
+  const production=openingEvidence(statistics,playerId,'production');
+  if(production.status==='PENDING')return production;
+  if(!player.timesKnown)return pending('PRODUCTION_SPEED_UNKNOWN');
+  let count=0;
+  for(const {runs} of production.value)for(const run of runs)if(unitIds.includes(run.unitId))
+    count+=Math.min(run.count,Math.max(0,Math.floor((untilMs-run.startMs)/run.eachMs)));
+  return {status:'QUALIFIED',value:{count,atLeast:player.fasterBuildings.some((id:number)=>buildingIds.includes(id))}};
+}
+
+/** The home Town Center up to a time: when it had nothing to do, and the share of the time not spent on
+ * research that went into Villagers. Usually too favourable: orders the game refused look the same, and full houses are not recorded. */
+export function townCenterUse(statistics:Bag|null|undefined,playerId:number,untilMs:number):Evidence<{idleMs:number;villagerShare:number}>{
+  const player=statistics?.openingEvidence?.players?.find((row:Bag)=>row.playerId===playerId);
+  const production=openingEvidence(statistics,playerId,'production');
+  if(production.status==='PENDING')return production;
+  if(statistics?.openingEvidence.observedUntilMs<untilMs)return pending('RECORDING_ENDS_EARLIER');
+  // A research bonus would shorten the time this building was occupied by an unknown amount.
+  if(!player.timesKnown||player.fasterResearch)return pending('PRODUCTION_SPEED_UNKNOWN');
+  const homes=player.startingTownCenters;
+  if(homes.length!==1&&!CONFIRMED_BY_GENUINE_RECORDING.severalTownCenters)return pending('HOME_TOWN_CENTER_UNKNOWN');
+  const home=homes.length===1?homes[0]:homes.find((row:Bag)=>row.home);
+  const own=production.value.find((row:Bag)=>row.instanceId===home?.instanceId);
+  if(!own)return pending('HOME_TOWN_CENTER_UNKNOWN');
+  if(own.unreadOrders>0)return pending('UNREAD_ORDER');
+  let villagers=0,other=0;
+  for(const run of own.runs){
+    const spent=Math.max(0,Math.min(run.endMs,untilMs)-run.startMs);
+    if(VILLAGERS.includes(run.unitId))villagers+=spent;else other+=spent;
+  }
+  return {status:'QUALIFIED',value:{idleMs:untilMs-villagers-other,villagerShare:other<untilMs?villagers/(untilMs-other):0}};
+}
+
 /** 100 is an ordinary player. Any other value, or none, keeps what depends on a fair start Pending. */
 export function playedHandicap(conditions:GameConditions|null|undefined,replaySlot:number):Evidence<number>{
   const value=conditions?.players?.find(row=>row.replaySlot===replaySlot)?.handicapPercent?.value;
@@ -59,8 +122,9 @@ export function playedHandicap(conditions:GameConditions|null|undefined,replaySl
 }
 
 /** Whether this ally sent nothing. `null` means the recording leaves it open, so nobody may be blamed for it. */
-export function sentNoHelp(support:Bag,coverage:Bag):boolean|null{
+export function sentNoHelp(attack:Bag,support:Bag,coverage:Bag):boolean|null{
   if(support.orders>0||support.tributeSourceEventIds.length>0)return false;
+  if(support.leftAtMs!==null&&support.leftAtMs<=attack.endedAtMs)return null;
   const {ordersBefore,ordersAfter,ordersOnOverlappingGround,tributesBefore,tributesAfter}=support.around;
   const open=ordersBefore+ordersAfter+ordersOnOverlappingGround+tributesBefore+tributesAfter+support.leftOutOrders>0;
   const unread=coverage.limits.length>0||coverage.repeatedOrders.find((row:Bag)=>row.playerId===support.playerId)?.leftOut!==0;

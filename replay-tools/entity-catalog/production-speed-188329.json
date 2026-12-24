@@ -1,0 +1,414 @@
+{
+ "schemaVersion": "AOF_PRODUCTION_SPEED_V1",
+ "gameBuild": 188329,
+ "source": {
+  "repository": "SiegeEngineers/aoe2techtree",
+  "commit": "e56728e76b7d08301fba7b18d5f16bc8554c109a",
+  "localeSha256": "94f3077c8011ef3e57a2012d9cc7158499257b4c2dc8e5382c77e007249618b3",
+  "basis": "The game's own civilization bonus texts for this build. Lists the buildings that can train faster than the catalogue time through a civilization's own bonuses and unique technologies, or through a team bonus. Only a Town Center's rate per Age (Dark, Feudal, Castle, Imperial) is applied. teamAgeResearch: the text says technologies research faster and leaves open whether an age counts."
+ },
+ "conscriptionBuildings": [
+  12,
+  82,
+  87,
+  101,
+  1251,
+  1665
+ ],
+ "civilizations": {
+  "1": {
+   "civilization": "BRITONS",
+   "own": [],
+   "team": [
+    87
+   ]
+  },
+  "2": {
+   "civilization": "FRANKS",
+   "own": [
+    101
+   ],
+   "team": []
+  },
+  "3": {
+   "civilization": "GOTHS",
+   "own": [
+    12
+   ],
+   "team": [
+    12
+   ]
+  },
+  "4": {
+   "civilization": "TEUTONS",
+   "own": [],
+   "team": []
+  },
+  "5": {
+   "civilization": "JAPANESE",
+   "own": [],
+   "team": []
+  },
+  "6": {
+   "civilization": "CHINESE",
+   "own": [],
+   "team": []
+  },
+  "7": {
+   "civilization": "BYZANTINES",
+   "own": [],
+   "team": []
+  },
+  "8": {
+   "civilization": "PERSIANS",
+   "own": [
+    45,
+    109
+   ],
+   "team": [],
+   "townCenterRates": [
+    1.05,
+    1.1,
+    1.15,
+    1.2
+   ]
+  },
+  "9": {
+   "civilization": "SARACENS",
+   "own": [],
+   "team": []
+  },
+  "10": {
+   "civilization": "TURKS",
+   "own": [],
+   "team": [
+    45,
+    49,
+    82,
+    87,
+    1251,
+    1665
+   ]
+  },
+  "11": {
+   "civilization": "VIKINGS",
+   "own": [],
+   "team": []
+  },
+  "12": {
+   "civilization": "MONGOLS",
+   "own": [],
+   "team": []
+  },
+  "13": {
+   "civilization": "CELTS",
+   "own": [],
+   "team": [
+    49
+   ]
+  },
+  "14": {
+   "civilization": "SPANISH",
+   "own": [],
+   "team": []
+  },
+  "15": {
+   "civilization": "AZTECS",
+   "own": [
+    12,
+    49,
+    82,
+    87,
+    101,
+    104,
+    1251,
+    1665
+   ],
+   "team": []
+  },
+  "16": {
+   "civilization": "MAYANS",
+   "own": [],
+   "team": []
+  },
+  "17": {
+   "civilization": "HUNS",
+   "own": [],
+   "team": [
+    101
+   ]
+  },
+  "18": {
+   "civilization": "KOREANS",
+   "own": [],
+   "team": []
+  },
+  "19": {
+   "civilization": "ITALIANS",
+   "own": [],
+   "team": []
+  },
+  "20": {
+   "civilization": "HINDUSTANIS",
+   "own": [],
+   "team": []
+  },
+  "21": {
+   "civilization": "INCAS",
+   "own": [],
+   "team": []
+  },
+  "22": {
+   "civilization": "MAGYARS",
+   "own": [],
+   "team": [
+    82,
+    87,
+    101,
+    1251,
+    1665
+   ]
+  },
+  "23": {
+   "civilization": "SLAVS",
+   "own": [],
+   "team": []
+  },
+  "24": {
+   "civilization": "PORTUGUESE",
+   "own": [
+    45
+   ],
+   "team": [],
+   "teamResearch": true,
+   "teamAgeResearch": true
+  },
+  "25": {
+   "civilization": "ETHIOPIANS",
+   "own": [],
+   "team": []
+  },
+  "26": {
+   "civilization": "MALIANS",
+   "own": [],
+   "team": [],
+   "teamResearch": true
+  },
+  "27": {
+   "civilization": "BERBERS",
+   "own": [
+    82,
+    1251,
+    1665
+   ],
+   "team": [
+    82,
+    1251,
+    1665
+   ]
+  },
+  "28": {
+   "civilization": "KHMER",
+   "own": [],
+   "team": []
+  },
+  "29": {
+   "civilization": "MALAY",
+   "own": [],
+   "team": []
+  },
+  "30": {
+   "civilization": "BURMESE",
+   "own": [],
+   "team": []
+  },
+  "31": {
+   "civilization": "VIETNAMESE",
+   "own": [],
+   "team": [],
+   "ownResearch": true
+  },
+  "32": {
+   "civilization": "BULGARIANS",
+   "own": [],
+   "team": [],
+   "teamResearch": true
+  },
+  "33": {
+   "civilization": "TATARS",
+   "own": [],
+   "team": []
+  },
+  "34": {
+   "civilization": "CUMANS",
+   "own": [
+    87,
+    101
+   ],
+   "team": []
+  },
+  "35": {
+   "civilization": "LITHUANIANS",
+   "own": [],
+   "team": [
+    104
+   ]
+  },
+  "36": {
+   "civilization": "BURGUNDIANS",
+   "own": [],
+   "team": []
+  },
+  "37": {
+   "civilization": "SICILIANS",
+   "own": [],
+   "team": []
+  },
+  "38": {
+   "civilization": "POLES",
+   "own": [],
+   "team": []
+  },
+  "39": {
+   "civilization": "BOHEMIANS",
+   "own": [],
+   "team": [],
+   "teamResearch": true
+  },
+  "40": {
+   "civilization": "DRAVIDIANS",
+   "own": [],
+   "team": []
+  },
+  "41": {
+   "civilization": "BENGALIS",
+   "own": [],
+   "team": []
+  },
+  "42": {
+   "civilization": "GURJARAS",
+   "own": [],
+   "team": [
+    49,
+    82,
+    87,
+    101,
+    1251,
+    1665
+   ]
+  },
+  "43": {
+   "civilization": "ROMANS",
+   "own": [
+    12,
+    101
+   ],
+   "team": []
+  },
+  "44": {
+   "civilization": "ARMENIANS",
+   "own": [],
+   "team": []
+  },
+  "45": {
+   "civilization": "GEORGIANS",
+   "own": [],
+   "team": []
+  },
+  "46": {
+   "civilization": "ACHAEMENIDS",
+   "own": [],
+   "team": []
+  },
+  "47": {
+   "civilization": "ATHENIANS",
+   "own": [],
+   "team": []
+  },
+  "48": {
+   "civilization": "SPARTANS",
+   "own": [],
+   "team": []
+  },
+  "49": {
+   "civilization": "SHU",
+   "own": [],
+   "team": []
+  },
+  "50": {
+   "civilization": "WU",
+   "own": [],
+   "team": []
+  },
+  "51": {
+   "civilization": "WEI",
+   "own": [],
+   "team": []
+  },
+  "52": {
+   "civilization": "JURCHENS",
+   "own": [],
+   "team": [],
+   "ownResearch": true
+  },
+  "53": {
+   "civilization": "KHITANS",
+   "own": [
+    12,
+    87,
+    101
+   ],
+   "team": [],
+   "ownResearch": true
+  },
+  "54": {
+   "civilization": "MACEDONIANS",
+   "own": [],
+   "team": []
+  },
+  "55": {
+   "civilization": "THRACIANS",
+   "own": [],
+   "team": []
+  },
+  "56": {
+   "civilization": "PURU",
+   "own": [],
+   "team": []
+  },
+  "57": {
+   "civilization": "MUISCA",
+   "own": [
+    87
+   ],
+   "team": []
+  },
+  "58": {
+   "civilization": "MAPUCHE",
+   "own": [],
+   "team": []
+  },
+  "59": {
+   "civilization": "TUPI",
+   "own": [],
+   "team": []
+  },
+  "60": {
+   "civilization": "SAXONS",
+   "own": [
+    104
+   ],
+   "team": []
+  },
+  "61": {
+   "civilization": "VARANGIANS",
+   "own": [],
+   "team": []
+  },
+  "62": {
+   "civilization": "DANES",
+   "own": [],
+   "team": []
+  }
+ }
+}

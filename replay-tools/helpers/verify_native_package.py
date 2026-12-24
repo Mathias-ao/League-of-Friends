@@ -42,7 +42,7 @@ def verify(package: Path, source: Path) -> dict:
             or _sha(stats) != stats_ref["sha256"] or stats.stat().st_size != stats_ref["bytes"]):
         raise ValueError("Native artifact digest/length mismatch")
 
-    analysis = load_analysis(events, event_ref)  # Exhausts chronology and dual hash checks
+    analysis = load_analysis(events, event_ref, include_terrain_grid=True)  # Exhausts chronology and dual hash checks
     legacy_shaped = project_statistics_from_analysis(analysis)
     with gzip.open(stats, "rb") as packed:
         raw = packed.read(stats_ref["uncompressedBytes"] + 1)

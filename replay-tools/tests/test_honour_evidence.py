@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from building_sites import BuildingSites
 from deed_evidence import Reading
 from helpers.recordings import lowelo, recordings_root
-from honour_evidence import feasible_requests, project_honour_evidence
+from honour_evidence import project_honour_evidence
 from lobby_team_context import statistics_team_context
 import parse_replay
 from canonical_stream import ExactReader, native_frames
@@ -50,11 +50,15 @@ class Game(DeedGame):
                                         "x": start[0], "y": start[1], "xEnd": end[0], "yEnd": end[1]})
         return self
 
+    def cancel(self, player, seconds, building, slot, whole=False):
+        self.rows.append((seconds * 1000, player, "SPECIAL", [building], None, (260 if whole else 4, slot)))
+        return self
+
     def special(self, player, seconds, units, target):
         self.rows.append((seconds * 1000, player, "SPECIAL", list(units), None, target))
         return self
 
-    def evidence(self):
+    def evidence(self, project=project_honour_evidence):
         analysis, manifest = self.read()
         for event in analysis["actionEvents"]:
             name = event["sourceActionName"]
@@ -64,10 +68,13 @@ class Game(DeedGame):
                 event["targetInstanceId"] = None
             if name in ("SPECIAL", "GATHER_POINT"):
                 event["payload"] = {"order_id": 5, "target_id": event["targetInstanceId"]}
+                if isinstance(event["targetInstanceId"], tuple):
+                    event["payload"] = dict(zip(("order_id", "slot_id"), event["targetInstanceId"]))
+                    event["targetInstanceId"] = -1
         analysis["recordingHeader"]["gameConditions"] = {"players": [
             {"replaySlot": p, "handicapPercent": {"value": self.handicap}} for p in HOMES]}
         before = copy.deepcopy(analysis)
-        result = project_honour_evidence(analysis, Reading(analysis, manifest=manifest, catalog=CATALOG), manifest=manifest, catalog=CATALOG)
+        result = project(analysis, Reading(analysis, manifest=manifest, catalog=CATALOG), manifest=manifest, catalog=CATALOG)
         assert analysis == before and storable(result)
         return result
 
@@ -126,6 +133,11 @@ class RequestTests(unittest.TestCase):
         ages = [row["ages"][0] for row in game.evidence()["players"]]
         self.assertEqual([row["arrivalAtMs"] for row in ages], [650_000, 578_313, 623_810, 3_720_000])
         self.assertEqual((ages[0]["requests"], ages[3]["reached"]), (2, False))
+        # A mate's Portuguese team bonus leaves it open too. The other team keeps its times.
+        game.civs[2] = 24
+        ages = [row["ages"][0]["arrivalAtMs"] for row in game.evidence()["players"]]
+        self.assertEqual([time is None for time in ages], [True, True, False, False])
+        game.civs[2] = 29
         for unknown in (24, 999):  # Portuguese: the bonus text leaves it open. An unknown civilization is never standard.
             game.civs[1] = unknown
             self.assertIsNone(game.player()["ages"][0]["arrivalAtMs"])
@@ -136,15 +148,35 @@ class RequestTests(unittest.TestCase):
         rows = Game().research(1, 100, 408).research(1, 3599, 22).player()["research"]
         self.assertEqual([(row["technologyId"], row["done"]) for row in rows], [(408, True), (22, False)])
 
-    def test_feasible_requests(self):
-        def row(at, amount, *buildings):
-            return {"atMs": at * 1000, "signedAmount": amount, "producerObjectIds": list(buildings)}
-        self.assertEqual(feasible_requests([row(0, 5, 1)], 10_000, 30_000), 3)
-        self.assertEqual(feasible_requests([row(0, 5, 1, 2)], 10_000, 30_000), 5)
-        self.assertEqual(feasible_requests([row(0, 3, 1), row(5, -1, 1)], 10_000, 30_000), 2)
-        self.assertEqual(feasible_requests([row(29, 40, 1)], 10_000, 30_000), 0)
-        self.assertIsNone(feasible_requests([row(0, 1, 1), row(15, -1, 1)], 10_000, 30_000))
-        self.assertIsNone(feasible_requests([row(0, None, 1)], 10_000, 30_000))
+    def test_research_waits_for_its_building_and_a_cancelled_one_is_gone(self):
+        rows = Game().research(1, 100, 22).research(1, 101, 8).research(1, 200, 280).cancel(1, 210, 901, 0).player()
+        self.assertEqual([(row["technologyId"], row["doneByAtMs"]) for row in rows["research"]], [(22, 125_000), (8, 150_000)])
+        self.assertEqual(rows["cancellations"], [{"technologyId": 280, "atMs": 210_000}])
+
+    def test_an_age_up_waits_for_loom_and_keeps_it(self):
+        row = Game().queue(1, 480, 83, 3, [901], 109).research(1, 490, 22).research(1, 495, 101).player()
+        # Loom went before the Villagers. The one in training, 15 seconds short, may have been finished first.
+        self.assertEqual([row["ages"][0][key] for key in ("startsAtMs", "arrivalAtMs", "mayStartLaterMs")], [515_000, 645_000, 15_000])
+        self.assertEqual(row["research"][0]["doneByAtMs"], 530_000)
+        late = Game().research(1, 3599, 8).research(1, 3599, 22).player()["research"]
+        self.assertEqual([(tech["technologyId"], tech["doneByAtMs"], tech["done"]) for tech in late], [(8, 3_624_000, False), (22, 3_649_000, False)])
+
+    def test_a_technology_the_catalogue_lacks_is_listed_without_a_time(self):
+        player = Game().research(1, 100, 99_999, 5000).player()
+        self.assertEqual(player["research"], [{"technologyId": 99_999, "requestedAtMs": 100_000, "requests": 1, "doneByAtMs": None, "done": None}])
+
+    def test_a_cancelled_age_never_came(self):
+        # A building only that age allows shows that something else was cancelled.
+        used = Game().research(1, 500, 101).cancel(1, 510, 901, 0).build(1, 700, 87, (30, 30)).player()["ages"][0]
+        self.assertEqual((used["firstUseAtMs"], used["unclearCancellation"]), (700_000, True))
+        self.assertEqual(Game().research(1, 500, 101).cancel(1, 510, 901, 0).player()["ages"], [])
+        # The unit in training held slot 0 when the age-up was clicked, so this cancels the unit.
+        held = Game().queue(1, 490, 83, 1, [901], 109).research(1, 500, 101).cancel(1, 502, 901, 0).build(1, 640, 87, (30, 30))
+        row = held.player()["ages"][0]
+        self.assertEqual((row["arrivalAtMs"], row["mayStartLaterMs"], row["firstUseAtMs"]), (630_000, 15_000, 640_000))
+        # Slot 1 may have been the age-up waiting behind that unit.
+        unclear = Game().queue(1, 490, 83, 1, [901], 109).research(1, 500, 101).cancel(1, 502, 901, 1).player()["ages"][0]
+        self.assertEqual((unclear["unclearCancellation"], unclear["firstUseAtMs"]), (True, None))
 
 
 class EconomyTests(unittest.TestCase):
