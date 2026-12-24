@@ -25,6 +25,7 @@ import math
 from building_sites import BuildingSites, building_id, readable
 from engagement_statistics import build_base_zones
 from production_timeline import project_production
+from unit_kinds import FIGHTER, unit_kinds
 from unit_selections import VERSION as SELECTION_VERSION, point_of, resolve_selections
 
 VERSION = "AOF_DEED_EVIDENCE_V1"
@@ -35,7 +36,6 @@ AROUND_ATTACK_MS = 120_000
 BASE_MARGIN_TILES = 3.0
 NO_LOBBY_TEAM = 1
 RELIC = 285
-STATIC_RESOURCE_CLASSES = {10, 30}  # Trees, mines and bushes; shore and deep-sea fish. Animals are not proof.
 ZONE_ACTIONS = {"MOVE", "ORDER", "PATROL", "DE_ATTACK_MOVE", "ATTACK_GROUND"}
 AREA_ATTACKS = {"DE_ATTACK_MOVE", "ATTACK_GROUND"}
 INITIAL_STANCES = {2: "ALLY", 3: "NEUTRAL", 4: "ENEMY"}
@@ -102,28 +102,6 @@ class _Relations:
         return self.stance(a, b, ordinal) == self.stance(b, a, ordinal) == "ALLY"
 
 
-def _non_combat(events, selections, objects, catalog, producers):
-    """Units whose own orders, or the starting objects, show that they do not fight."""
-    found = set(producers)
-    initial = {}
-    for row in objects:
-        value = row["payload"]
-        initial[value.get("instanceId")] = value
-        roles = set(((catalog["units"].get(str(value.get("objectId")))) or {}).get("roleKeys") or ())
-        if value.get("ownerPlayerId") != 0 and (
-                roles & {"villager", "economic_unit", "trade_unit", "fishing_ship", "transport_ship"}
-                or str(value.get("objectId")) in catalog["buildings"] or value.get("objectId") in (293, 434)):
-            found.add(value.get("instanceId"))
-    for event, (units, _) in zip(events, selections):
-        name = event.get("sourceActionName")
-        target = initial.get(event.get("targetInstanceId"))
-        if name in {"BUILD", "WALL", "REPAIR"} or (
-                name == "ORDER" and target and target.get("ownerPlayerId") == 0
-                and target.get("classId") in STATIC_RESOURCE_CLASSES and target.get("objectId") != RELIC):
-            found.update(units)
-    return found
-
-
 def _owners(events, selections, objects, builds, players):
     """Which player an instance belongs to: starting objects, own selections, or a building's exact site."""
     history = defaultdict(list)
@@ -182,7 +160,7 @@ def _force(rows):
     }
 
 
-def _feature_rows(events, selections, non_combat, owner, zones):
+def _feature_rows(events, selections, non_combat, unsure, owner, zones):
     """Orders with a place, whose base zone they fall in, and whom they openly target."""
     rows, last_place = [], {}
     circles = [(player, z["x"], z["y"], z["radiusTiles"], z["activeFromMs"]) for player, own in zones.items() for z in own]
@@ -206,6 +184,8 @@ def _feature_rows(events, selections, non_combat, owner, zones):
             rows.append({"at": at, "ordinal": event["operationOrdinal"], "actor": event["actorPlayerId"],
                          "name": name, "base": base, "inside": inside, "units": fighters, "all": units, "point": point,
                          "civilian": bool(units) and not fighters, "unread": state == "left_out", "target": target,
+                         # No unit known to fight, but not all are known not to.
+                         "unclear": not fighters and any(unit in unsure for unit in units),
                          "unreadTarget": instance not in (None, -1) and target is None,
                          "from": {unit: last_place.get(unit) for unit in fighters}})
         if point and name in {"BUILD", "GATHER_POINT"}:
@@ -325,6 +305,9 @@ def _support(during, nearby, first, last, attacker, victim, footholds, relations
             # Places that also lie in the helper's own base zone: a shared choke point, not a rescue.
             "ordersOnSharedGround": sum(helper in row["inside"] for row in own),
             "leftOutOrders": sum(row["unread"] for row in own),
+            # Orders during the attack or up to two minutes around it, to units that may have been soldiers.
+            "unclearOrders": sum(row["actor"] == helper and row["unclear"] and first["at"] - AROUND_ATTACK_MS <= row["at"]
+                                 <= last["at"] + AROUND_ATTACK_MS for row in nearby),
             "tributeSourceEventIds": [row["sourceEventId"] for row in tributes if row["fromPlayerId"] == helper
                                       and row["toPlayerId"] == victim and first["at"] <= row["atMs"] <= last["at"]],
             "around": _around(helper, victim, own, nearby, first["at"], last["at"], tributes),
@@ -460,15 +443,26 @@ class Reading:
         self.zones = build_base_zones(
             manifest=manifest, catalog=catalog, initial_objects=objects, build_events=self.builds)
         self.left = {row["replaySlot"]: row["atMs"] for row in body["resignations"]}
-        self.non_combat = _non_combat(events, self.selections, objects, catalog, self.producers)
         self.owner = _owners(events, self.selections, objects, self.builds, set(self.relations.players))
-        self.rows, self.footholds = _feature_rows(events, self.selections, self.non_combat, self.owner, self.zones)
         # Every starting building, by the ID it trains under, and the placed site of the others.
         self.starting = {row["payload"]["instanceId"]: building_id(row["payload"]["objectId"]) for row in objects
                          if row["payload"].get("ownerPlayerId") in self.relations.players
                          and str(row["payload"].get("objectId")) in catalog["buildings"]}
         self.sites = BuildingSites(events, self.builds, self.starting)
+        self.kinds, unsure = unit_kinds(
+            events, self.selections, objects=objects, builds=body["buildEvents"], catalog=catalog, producers=self.producers,
+            buildings=self.starting, target_building=self.building, owner=self.owner, stance=self.relations.stance,
+            terrain=analysis.get("terrainGrid"))
+        self.non_combat = {unit for unit, kind in self.kinds.items() if kind != FIGHTER}
+        self.rows, self.footholds = _feature_rows(events, self.selections, self.non_combat, unsure, self.owner, self.zones)
         self.production = project_production(analysis, self, manifest=manifest, catalog=catalog)
+
+    def building(self, instance):
+        """The building ID of an instance, or None for a unit or a building whose place is unread."""
+        if instance in self.starting:
+            return self.starting[instance]
+        site = self.sites.exact.get(instance)
+        return building_id(site["buildingId"]) if site else None
 
 
 def project_deed_evidence(analysis, reading, *, raid_statistics):

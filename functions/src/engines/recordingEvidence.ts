@@ -49,7 +49,7 @@ const versions={deedEvidence:'AOF_DEED_EVIDENCE_V1',honourEvidence:'AOF_HONOUR_E
 /** A placement whose position could not be read is left out, so these would come out too low. */
 const NEEDS_EVERY_PLACEMENT:ReadonlySet<RecordingMethod>=new Set(['buildings','economy','walls','trade','deletedTownCenters','sites','docks','forwardBuildings']);
 /** With unlocked teams these depend on who was an enemy at the time. */
-const NEEDS_KNOWN_ENEMIES:ReadonlySet<RecordingMethod>=new Set(['pressure','forwardBuildings','economicStrikes','activity']);
+const NEEDS_KNOWN_ENEMIES:ReadonlySet<RecordingMethod>=new Set(['pressure','forwardBuildings','economicStrikes','tradeStrikes','activity']);
 
 function read<T>(statistics:Bag|null|undefined,section:keyof typeof versions,method:RecordingMethod,pick:(layer:Bag)=>T):Evidence<T>{
   const layer=statistics?.[section];
@@ -94,12 +94,9 @@ export const landings=(statistics:Bag|null|undefined)=>read<Bag[]>(statistics,'o
 const warfare=<T>(statistics:Bag|null|undefined,method:RecordingMethod,field:string)=>
   read<T>(statistics,'warfareEvidence',method,layer=>layer[field]);
 export const forwardBuildings=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'forwardBuildings','forwardBuildings');
-/** Trade orders and targets are `null` while no genuine recording has shown them. */
-export function economicStrikes(statistics:Bag|null|undefined):Evidence<Bag[]>{
-  const strikes=warfare<Bag[]>(statistics,'economicStrikes','economicStrikes');
-  return strikes.status==='PENDING'||CONFIRMED_BY_GENUINE_RECORDING.tradeStrikes?strikes:
-    {status:'QUALIFIED',value:strikes.value.map(row=>({...row,tradeOrders:null,tradeTargets:null}))};
-}
+export const economicStrikes=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'economicStrikes','economicStrikes');
+/** Kept apart, so nothing in `economicStrikes` counts an order at a trade unit. */
+export const tradeStrikes=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'tradeStrikes','tradeStrikes');
 export const warfareActivity=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'activity','activity');
 export const relicOrders=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'relics','relics');
 export const kingAttacks=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'kingAttacks','kingAttacks');
@@ -172,7 +169,7 @@ export function sentNoHelp(attack:Bag,support:Bag,coverage:Bag):boolean|null{
   if(support.orders>0||support.tributeSourceEventIds.length>0)return false;
   if(support.leftAtMs!==null&&support.leftAtMs<=attack.endedAtMs)return null;
   const {ordersBefore,ordersAfter,ordersOnOverlappingGround,tributesBefore,tributesAfter}=support.around;
-  const open=ordersBefore+ordersAfter+ordersOnOverlappingGround+tributesBefore+tributesAfter+support.leftOutOrders>0;
+  const open=ordersBefore+ordersAfter+ordersOnOverlappingGround+tributesBefore+tributesAfter+support.leftOutOrders+support.unclearOrders>0;
   const unread=coverage.limits.length>0||coverage.repeatedOrders.find((row:Bag)=>row.playerId===support.playerId)?.leftOut!==0;
   return open||unread?null:true;
 }

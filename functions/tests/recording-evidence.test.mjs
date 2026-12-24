@@ -34,12 +34,14 @@ test('only 100 is a proven handicap',()=>{
 test('no help is claimed only when nothing near the attack points the other way',()=>{
   const around={ordersBefore:0,ordersAfter:0,ordersOnOverlappingGround:0,tributesBefore:0,tributesAfter:0};
   const noHelp=(row,cover)=>evidence.sentNoHelp({endedAtMs:600_000},row,cover);
-  const support=(changes={},near={})=>({playerId:2,leftAtMs:null,orders:0,leftOutOrders:0,tributeSourceEventIds:[],around:{...around,...near},...changes});
+  const support=(changes={},near={})=>({playerId:2,leftAtMs:null,orders:0,leftOutOrders:0,unclearOrders:0,tributeSourceEventIds:[],around:{...around,...near},...changes});
   assert.equal(noHelp(support(),coverage()),true);
   assert.equal(noHelp(support({orders:1}),coverage()),false);
   assert.equal(noHelp(support({tributeSourceEventIds:['a']}),coverage()),false);
   for(const key of Object.keys(around))assert.equal(noHelp(support({},{[key]:1}),coverage()),null,key);
   assert.equal(noHelp(support({leftOutOrders:1}),coverage()),null);
+  // Units that may have been soldiers were there.
+  assert.equal(noHelp(support({unclearOrders:1}),coverage()),null);
   assert.equal(noHelp(support(),coverage('LOCKED_TEAMS',['INCOMPLETE_RECORDING'])),null);
   assert.equal(noHelp(support(),coverage('LOCKED_TEAMS',[],1)),null);
   assert.equal(noHelp({...support(),playerId:7},coverage()),null);
@@ -106,12 +108,12 @@ test('a recording with a gap, a restored start or a failed part is Pending',()=>
 
 test('warfare evidence keeps unlocked teams, trade raids, Kings and the Monument Pending',()=>{
   const war=(relations='LOCKED_TEAMS')=>({warfareEvidence:{version:'AOF_WARFARE_EVIDENCE_V1',limits:[],unreadPlacements:0,relations,forwardBuildings:[{}],
-    economicStrikes:[{villagerOrders:3,tradeOrders:2,tradeTargets:1}],activity:[],relics:[{}],kingAttacks:[],monuments:[]}});
-  assert.deepEqual(evidence.economicStrikes(war()).value,[{villagerOrders:3,tradeOrders:null,tradeTargets:null}]);
+    economicStrikes:[{villagerOrders:3}],tradeStrikes:[{tradeOrders:2}],activity:[],relics:[{}],kingAttacks:[],monuments:[]}});
+  assert.deepEqual(evidence.economicStrikes(war()).value,[{villagerOrders:3}]);
   assert.equal(evidence.forwardBuildings(war()).value.length,1);
   for(const method of ['forwardBuildings','economicStrikes','warfareActivity'])assert.equal(evidence[method](war('RECORDED_STANCES')).reason,'METHOD_NOT_CONFIRMED',method);
   assert.equal(evidence.relicOrders(war('RECORDED_STANCES')).status,'QUALIFIED');
-  for(const method of ['kingAttacks','monuments'])assert.equal(evidence[method](war()).reason,'METHOD_NOT_CONFIRMED',method);
+  for(const method of ['tradeStrikes','kingAttacks','monuments'])assert.equal(evidence[method](war()).reason,'METHOD_NOT_CONFIRMED',method);
   const open=opening({pressure:[]});assert.equal(evidence.openingEvidence(open,1,'pressure').status,'QUALIFIED');
   open.openingEvidence.relations='RECORDED_STANCES';assert.equal(evidence.openingEvidence(open,1,'pressure').reason,'METHOD_NOT_CONFIRMED');
 });

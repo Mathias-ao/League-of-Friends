@@ -32,7 +32,7 @@ class ForwardTests(unittest.TestCase):
 
     def test_a_contested_forward_castle(self):
         row, = self.game().order(3, 1135, "ORDER", FOES, (24, 96), 5000).war()["forwardBuildings"]
-        self.assertEqual([row[key] for key in ("playerId", "buildingId", "atMs", "basePlayerId", "attackOrdersAtBuilding")],
+        self.assertEqual([row[key] for key in ("playerId", "buildingId", "placedAtMs", "basePlayerId", "attackOrdersAtBuilding")],
                          [1, CASTLE, 1_000_000, 3, 1])
         self.assertEqual(row["ownAttacks"], [{"startedAtMs": 1_100_000, "endedAtMs": 1_140_000, "orders": 5, "units": 3}])
         self.assertEqual(row["opposingAttacks"], [{"startedAtMs": 1_120_000, "endedAtMs": 1_135_000, "orders": 3, "units": 2, "playerIds": [3]}])
@@ -52,10 +52,26 @@ class EconomicTests(unittest.TestCase):
         game.build(4, 400, MARKET, (90, 90)).order(4, 410, "ORDER", [7204], (90, 90), 5200).order(3, 420, "ORDER", [CART], (90, 90), 5200)
         game.order(1, 1000, "ORDER", ARMY, (30, 91), 7003).order(1, 1010, "ORDER", ARMY, (30, 90), 5100).order(1, 1020, "ORDER", ARMY, (60, 90), CART)
         game.order(3, 1015, "ORDER", FOES, (31, 92), 6001).order(1, 1200, "ORDER", ARMY, (30, 91), 7003)
-        first, second = game.war()["economicStrikes"]
-        self.assertEqual({key: first[key] for key in ("playerId", "victimPlayerId", "orders", "villagerOrders", "tradeOrders", "buildingOrders", "places", "answeringOrders")},
-                         {"playerId": 1, "victimPlayerId": 3, "orders": 3, "villagerOrders": 1, "tradeOrders": 1, "buildingOrders": 1, "places": 2, "answeringOrders": 1})
+        result = game.war()
+        first, second = [row for row in result["economicStrikes"] if row["playerId"] == 1]
+        # The order at the Trade Cart is kept apart and changes none of these totals.
+        self.assertEqual(first, {"playerId": 1, "victimPlayerId": 3, "startedAtMs": 1_000_000, "endedAtMs": 1_010_000, "orders": 2, "units": 3,
+                                 "villagerOrders": 1, "villagerTargets": 1, "buildingOrders": 1, "buildingTargets": 1, "places": 1, "answeringOrders": 1})
         self.assertEqual((second["orders"], second["answeringOrders"]), (1, 0))
+        self.assertEqual([(row["victimPlayerId"], row["orders"], row["tradeOrders"]) for row in result["tradeStrikes"]], [(3, 1, 1)])
+
+    def test_ships_scouts_and_soldiers_are_no_villagers(self):
+        tree, fish = 10, 30
+        base = lambda: Game().object(0, 349, 820, 30, 80, tree).object(0, 455, 821, 65, 60, fish).object(3, 448, 710, 22, 98, 12)
+        strike = lambda game, unit: game.order(1, 1000, "ORDER", ARMY, (30, 91), unit).war()["economicStrikes"]
+        worker = base().order(3, 500, "ORDER", [8101], (30, 80), 820)
+        self.assertEqual(strike(worker, 8101)[0]["villagerOrders"], 1)
+        for game, unit in (
+                (base().order(3, 500, "ORDER", [8102], (65, 60), 821), 8102),  # A Fishing Ship.
+                (base().order(3, 500, "ORDER", [8103], (30, 80), 820).special(3, 600, [6101], 8103), 8103),  # A Transport Ship sent past a tree.
+                (base().order(3, 500, "ORDER", [710], (30, 80), 820), 710),  # The starting Scout.
+                (base().order(3, 500, "ORDER", [6101], (30, 80), 820).order(3, 600, "PATROL", [6101], (40, 80)), 6101)):  # A soldier.
+            self.assertEqual(strike(game, unit), [], unit)
 
     def test_soldiers_moves_and_a_mates_workers_do_not_count(self):
         game = Game().order(3, 500, "MOVE", FOES, (30, 90)).build(2, 300, FARM, (90, 30))

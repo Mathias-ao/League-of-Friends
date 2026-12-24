@@ -13,6 +13,7 @@ import math
 
 from building_sites import building_id, first_on_ground
 from deed_evidence import AREA_ATTACKS, RELIC
+from unit_kinds import TRADE, VILLAGER
 
 VERSION = "AOF_WARFARE_EVIDENCE_V1"
 KING, MONUMENT = 434, 826
@@ -22,7 +23,6 @@ FORWARD = {12, 49, 79, 82, 87, 101, 234, 235, 236, 1251, 1665}
 MONASTERIES = {104, 1806}
 # Dock, Farm, Mill, Market, Town Center, Lumber Camp, Mining Camp, Folwark, Mule Cart.
 ECONOMIC = {45, 50, 68, 84, 109, 562, 584, 1734, 1808}
-TRADE_TARGETS = {45, 84}
 NEAR_TILES = 20.0
 MONUMENT_TILES = 15.0
 SPOT_TILES = 12.0
@@ -51,33 +51,13 @@ def _spots(points):
     return len(kept)
 
 
-class _Targets:
-    def __init__(self, events, reading, objects):
-        self.reading = reading
-        self.kings = {row["payload"]["instanceId"]: row["payload"]["ownerPlayerId"] for row in objects if row["payload"].get("objectId") == KING}
-        self.traders = set()
-        for event, (units, _) in zip(events, reading.selections):
-            target = event.get("targetInstanceId")
-            if event["sourceActionName"] == "ORDER" and self.building(target) in TRADE_TARGETS:
-                owner = reading.owner(target, event["operationOrdinal"])
-                if owner not in (None, 0, event["actorPlayerId"]) and reading.relations.stance(
-                        event["actorPlayerId"], owner, event["operationOrdinal"]) == "ALLY":
-                    self.traders.update(unit for unit in units if unit not in reading.producers)
-
-    def building(self, instance):
-        if instance in self.reading.starting:
-            return self.reading.starting[instance]
-        site = self.reading.sites.exact.get(instance)
-        return building_id(site["buildingId"]) if site else None
-
-    def economic(self, instance):
-        """What kind of economic target this is, or None for soldiers and anything unread."""
-        kind = self.building(instance)
-        if kind is not None:
-            return "building" if kind in ECONOMIC else None
-        if instance in self.traders:
-            return "trade"
-        return "villager" if instance in self.reading.non_combat and instance not in self.reading.producers and instance not in self.kings else None
+def _economic_kind(reading, instance):
+    """What kind of economic target this is, or None for soldiers, ships and anything unread."""
+    building = reading.building(instance)
+    if building is not None:
+        return "building" if building in ECONOMIC else None
+    kind = reading.kinds.get(instance)
+    return kind if kind in (VILLAGER, TRADE) else None
 
 
 def _strikes(events, reading):
@@ -109,11 +89,11 @@ def _forward(reading, strikes, attacks):
                            and reading.relations.stance(row["actor"], player, row["ordinal"]) != "ALLY"]
                 at_it = sum((known := reading.sites.exact.get(target)) is not None and (
                     known["replaySlot"], known["x"], known["y"]) == (player, *point) for _, _, target in strikes)
-                result.append({"playerId": player, "buildingId": kind, "atMs": site["atMs"], "sourceEventId": site["sourceEventId"],
+                result.append({"playerId": player, "buildingId": kind, "placedAtMs": site["atMs"], "sourceEventId": site["sourceEventId"],
                                "x": site["x"], "y": site["y"], "basePlayerId": inside[0][1], "ownAttacks": _stretches(own),
                                "opposingAttacks": _stretches(against, lambda rows: {"playerIds": sorted({row[2] for row in rows})}),
                                "attackOrdersAtBuilding": at_it})
-    return sorted(result, key=lambda row: (row["atMs"], row["playerId"], row["buildingId"], row["x"], row["y"]))
+    return sorted(result, key=lambda row: (row["placedAtMs"], row["playerId"], row["buildingId"], row["x"], row["y"]))
 
 
 def _attacks(row, reading):
@@ -124,25 +104,23 @@ def _attacks(row, reading):
     return row["name"] in AREA_ATTACKS
 
 
-def _economic(targets, strikes):
-    """Attack orders at Villagers, trade units and economic buildings, by victim and stretch."""
+def _economic(reading, strikes, kinds):
+    """Attack orders at economic targets of these kinds, by victim and stretch."""
     chains, counter = defaultdict(list), defaultdict(list)
     for row, victim, target in strikes:
         counter[row["actor"], victim].append(row["at"])
-        kind = targets.economic(target)
-        if kind:
+        kind = _economic_kind(reading, target)
+        if kind in kinds:
             chains[row["actor"], victim].append((row["at"], set(row["units"]), kind, target, row["point"]))
     result = []
     for (player, victim), rows in sorted(chains.items()):
         def extra(group):
-            orders, kinds = defaultdict(int), defaultdict(set)
-            for _, _, kind, target, _ in group:
-                orders[kind] += 1
-                kinds[kind].add(target)
+            found = {}
+            for kind in kinds:
+                targets = [target for _, _, sort, target, _ in group if sort == kind]
+                found.update({f"{kind}Orders": len(targets), f"{kind}Targets": len(set(targets))})
             answer = [at for at in counter.get((victim, player), ()) if group[0][0] <= at <= group[-1][0] + PAUSE_MS]
-            return {**{f"{kind}Orders": orders[kind] for kind in ("villager", "trade", "building")},
-                    **{f"{kind}Targets": len(kinds[kind]) for kind in ("villager", "trade", "building")},
-                    "places": _spots([row[4] for row in group]), "answeringOrders": len(answer)}
+            return {**found, "places": _spots([row[4] for row in group]), "answeringOrders": len(answer)}
         result += [{"playerId": player, "victimPlayerId": victim, **stretch} for stretch in _stretches(rows, extra)]
     return sorted(result, key=lambda row: (row["startedAtMs"], row["playerId"], row["victimPlayerId"]))
 
@@ -191,13 +169,13 @@ def _relics(events, reading, objects, strikes):
 
 def project_warfare_evidence(analysis, reading):
     events, objects, end = analysis["actionEvents"], analysis["initialObjects"], analysis["body"]["durationMs"]
-    targets = _Targets(events, reading, objects)
+    owners = {row["payload"]["instanceId"]: row["payload"]["ownerPlayerId"] for row in objects if row["payload"].get("objectId") == KING}
     strikes = list(_strikes(events, reading))
 
     attacks = [row for row in reading.rows if _attacks(row, reading)]
     kings = defaultdict(list)
     for row, victim, target in strikes:
-        if targets.kings.get(target) == victim:
+        if owners.get(target) == victim:
             kings[target, row["actor"]].append((row["at"], set(row["units"])))
     monuments = []
     for row in objects:
@@ -214,9 +192,10 @@ def project_warfare_evidence(analysis, reading):
     return {
         "version": VERSION, "observedUntilMs": end, "limits": reading.limits, "relations": reading.relations.basis, "unreadPlacements": reading.unread_placements,
         "forwardBuildings": _forward(reading, strikes, attacks),
-        "economicStrikes": _economic(targets, strikes),
+        "economicStrikes": _economic(reading, strikes, (VILLAGER, "building")),
+        "tradeStrikes": _economic(reading, strikes, (TRADE,)),
         "activity": _activity(strikes, reading.relations.players),
-        "kingAttacks": [{"kingInstanceId": king, "ownerPlayerId": targets.kings[king], "playerId": player, "attacks": _stretches(rows)}
+        "kingAttacks": [{"kingInstanceId": king, "ownerPlayerId": owners[king], "playerId": player, "attacks": _stretches(rows)}
                         for (king, player), rows in sorted(kings.items())],
         "monuments": monuments, "relics": relics, "monasteryAttacks": monastery_attacks,
     }
