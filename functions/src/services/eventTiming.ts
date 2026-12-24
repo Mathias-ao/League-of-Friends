@@ -1,9 +1,11 @@
+import '../engines/eventTimingApproval.js';
 import {endOfEventDay} from '../engines/eventCalendar.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 
 const day=86400000;
-/** Existing Events without an explicit warm-up date use the seven-day default. */
+/** Existing Events without an explicit warm-up date use the seven-day default. It stays fixed here, apart from
+ * config/event-timing.json, so that changing the suggestion for new Events never moves a stored Event. */
 export function warmupWindow(startsAt:Timestamp|null|undefined,warmupOpensAt?:Timestamp|null,timezone?:string,warmupClosesAt?:Timestamp|null){
  if(!(startsAt instanceof Timestamp))throw new HttpsError('failed-precondition','Set the main Event date before scheduling warm-ups.');
  const closesAt=warmupClosesAt??Timestamp.fromMillis(endOfEventDay(startsAt.toMillis(),timezone)),opensAt=warmupOpensAt??Timestamp.fromMillis(startsAt.toMillis()-7*day);
@@ -28,7 +30,7 @@ export function matchPlayWindow(match:ScheduledMatch,event?:{startsAt?:Timestamp
  return {opensAt:null,closesAt:null};
 }
 
-/** Recover the old creation default (opening at kickoff with no closing date). */
+/** Recover the old creation default (opening at kickoff with no closing date). Fixed, for the same reason. */
 export function checkInWindow(event:{startsAt?:Timestamp|null;checkInOpensAt?:Timestamp|null;checkInClosesAt?:Timestamp|null}){
  const start=event.startsAt instanceof Timestamp?event.startsAt:null;
  let opensAt=event.checkInOpensAt instanceof Timestamp?event.checkInOpensAt:null;
