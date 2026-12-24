@@ -73,6 +73,7 @@ test('final Event balance keeps the accepted historical policy fingerprint repro
   delete historic.policy.warmupVictoryCompletion;
   historic.policy.imperialParticipation = 5;
   historic.mainVictory = 40;
+  delete historic.ffaPlacement;
   delete historic.finalEventRewards;
   assert.equal(prepareEventEconomyBalance(historic).fingerprint,
     '2ce3ad5715324fff5767ebfc6e7cb5d22f509476afd2597cd2f7819f9a3a9df8');
@@ -107,13 +108,15 @@ test('an Event that froze FINAL_EVENT_1 keeps its exact snapshot and fingerprint
   assert.throws(() => verifyEventEconomyBalanceSnapshot(stored), /changed/);
 });
 
-test('the current policy differs from FINAL_EVENT_1 only by its name and the two sole FFA victories', () => {
+test('the current policy differs from FINAL_EVENT_1 only by its name, the two sole FFA victories and the FFA places', () => {
   const { $comment, ...current } = raw();
   assert.equal(typeof $comment, 'string');
   const expected = finalEvent1Values();
   expected.policy.policyId = 'FINAL_EVENT_2';
   expected.finalEventRewards.soleFfaWarmupVictory = 40;
   expected.finalEventRewards.soleFfaMainVictory = 70;
+  const place = (minimumStarters, gold) => ({ minimumStarters, gold });
+  expected.ffaPlacement = { warmup: { second: place(3, 20), third: place(5, 10) }, mainEvent: { second: place(3, 35), third: place(5, 15) } };
   assert.deepEqual(current, expected);
   const balance = loadEventEconomyBalance();
   assert.notEqual(balance.fingerprint, FINAL_EVENT_1_FINGERPRINT);
@@ -123,6 +126,18 @@ test('the current policy differs from FINAL_EVENT_1 only by its name and the two
     const reduced = structuredClone(stored);
     delete reduced.finalEventRewards[field];
     assert.throws(() => verifyEventEconomyBalanceSnapshot(reduced), /changed/);
+  }
+  const reduced = structuredClone(stored);
+  delete reduced.ffaPlacement;
+  assert.throws(() => verifyEventEconomyBalanceSnapshot(reduced), /changed/);
+  for (const [update, expectedError] of [
+    [places => { places.warmup.second.gold = 1.5; }, /whole number/], [places => { delete places.mainEvent; }, /missing/],
+    [places => { places.warmup.fourth = places.warmup.third; }, /unsupported/], [places => { places.warmup.third.gold = 21; }, /more than second/],
+    [places => { places.mainEvent.third.minimumStarters = 2; }, /starters/], [places => { places.mainEvent.second.minimumStarters = 9; }, /starters/],
+  ]) {
+    const invalid = raw();
+    update(invalid.ffaPlacement);
+    assert.throws(() => prepareEventEconomyBalance(invalid), expectedError);
   }
   for (const [value, expectedError] of [[-1, /whole number/], [null, /whole number/], ['40', /whole number/], [19, /cannot pay less/]]) {
     const invalid = raw();

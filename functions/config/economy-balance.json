@@ -22,5 +22,9 @@
   "mainImperialVictory": 10,
   "elimination": { "PUNCHING_UP": 20, "EQUAL": 15, "PUNCHING_DOWN": 10, "NEUTRAL": 15 },
   "handicapPrices": { "110": 150, "120": 300 },
-  "finalEventRewards": { "multiplayerWarmupVictory": 20, "soleFfaWarmupVictory": 40, "soleFfaMainVictory": 70, "mercenaryService": 10, "ffaImperial": 40 }
+  "finalEventRewards": { "multiplayerWarmupVictory": 20, "soleFfaWarmupVictory": 40, "soleFfaMainVictory": 70, "mercenaryService": 10, "ffaImperial": 40 },
+  "ffaPlacement": {
+    "warmup": { "second": { "minimumStarters": 3, "gold": 20 }, "third": { "minimumStarters": 5, "gold": 10 } },
+    "mainEvent": { "second": { "minimumStarters": 3, "gold": 35 }, "third": { "minimumStarters": 5, "gold": 15 } }
+  }
 }

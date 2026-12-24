@@ -14,15 +14,18 @@ Edit [economy-balance.json](../../functions/config/economy-balance.json) to prep
 | `finalEventRewards.multiplayerWarmupVictory`, `finalEventRewards.mercenaryService` | Fixed ordinary multiplayer Warmup victory bounty, paid to every winner of a team Warmup or a shared FFA, and authorized Mercenary service payment. |
 | `finalEventRewards.soleFfaWarmupVictory` | Optional. Replaces the multiplayer bounty when an FFA Warmup, with or without diplomacy, has exactly one official winner. It cannot be lower than the multiplayer bounty. A policy without it pays every FFA winner the multiplayer bounty. |
 | `finalEventRewards.soleFfaMainVictory` | Optional. Replaces `mainVictory` when a Main Event FFA, with or without diplomacy, has exactly one official winner. It cannot be lower than `mainVictory`. A policy without it pays every FFA winner `mainVictory`. |
+| `ffaPlacement.warmup`, `ffaPlacement.mainEvent` | Optional. Gold for `second` and `third` place in an FFA without diplomacy, from `minimumStarters` official starters. A policy without it pays no places. |
 | `policy.bye` | Compensation for an eligible Bye. |
 | `handicapPrices` | Approved prices for the listed Warmup handicap percentages (owner, 22 December 2026); purchases stay inactive. |
 
 | Policy | Difference | For |
 | --- | --- | --- |
-| `FINAL_EVENT_1` | Neither sole FFA victory | Events that already froze it |
-| `FINAL_EVENT_2` | Adds `soleFfaWarmupVictory` and `soleFfaMainVictory` (owner, 24 December 2026) | Events created after it is released |
+| `FINAL_EVENT_1` | No sole FFA victory and no places | Events that already froze it |
+| `FINAL_EVENT_2` | Adds `soleFfaWarmupVictory`, `soleFfaMainVictory` and `ffaPlacement` (owner, 24 December 2026) | Events created after it is released |
 
 The file holds only the policy for new Events. Each Event stores its complete policy, and settlement reads that copy. On every read the stored fields are validated and fingerprinted again, so a new field must be optional and must stay absent from older policies. Adding, removing or changing any stored field is refused.
+
+**FFA places.** Settlement pays places only from a finishing order verified for the current result, the same evidence Season Points use, and never from elimination testimony. Without it the places are Pending and every other reward still settles. Later, changed or withdrawn evidence and corrected results settle by signed difference. Tied players share the Gold of the places they occupy, each rounded down to whole Gold. Warmup places follow the elimination order; a Warmup that a Wonder, relics or a custom rule can decide has no approved order and pays no places. Season Points have no places in Warmups. No recording method is qualified yet, so all places are Pending today.
 
 A Warmup without agreed Gold terms pays only the Event's own completion and win amounts, which are 0 unless the Event sets them. This covers a Special Warmup, an Event without a Gold policy and an Event without exclusive ordinary pairing. The former challenge bonus for facing a stronger opponent ended on 24 December 2026 for new Warmups. A Warmup agreed before the release keeps the bonus it stored, also through corrections and withdrawals.
 

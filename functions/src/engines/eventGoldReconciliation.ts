@@ -3,9 +3,9 @@ import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, eventGoldSlotKey, eventMain
 
 const GOLD_COMPONENTS = ['WARMUP_COMPLETION', 'WARMUP_VICTORY', 'IMPERIAL_PARTICIPATION',
   'STREAK_BREAK', 'MAIN_SERVICE', 'BYE', 'MAIN_VICTORY', 'MAIN_IMPERIAL_VICTORY', 'FFA_ELIMINATION', 'FFA_IMPERIAL',
-  'MERCENARY_SERVICE'] as const;
+  'MERCENARY_SERVICE', 'WARMUP_PLACEMENT', 'MAIN_PLACEMENT'] as const;
 const ORDINARY_COMPONENTS: readonly EventGoldComponent[] = ['WARMUP_COMPLETION', 'WARMUP_VICTORY',
-  'IMPERIAL_PARTICIPATION', 'STREAK_BREAK'];
+  'IMPERIAL_PARTICIPATION', 'STREAK_BREAK', 'WARMUP_PLACEMENT'];
 const identifier = (value: string): boolean => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
 const digest = (value: string): boolean => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
@@ -46,7 +46,7 @@ function address(key: string, eventId: string, playerId: string, component: Even
   if (elimination) {
     if (!matchId || !fallenPlayerId || playerId === fallenPlayerId ||
       key !== eventEliminationGoldSlotKey(eventId, matchId, fallenPlayerId, component)) throw new Error('Invalid Event Gold entitlement.');
-  } else if (component === 'MAIN_VICTORY' || component === 'MAIN_IMPERIAL_VICTORY') {
+  } else if (component === 'MAIN_VICTORY' || component === 'MAIN_IMPERIAL_VICTORY' || component === 'MAIN_PLACEMENT') {
     if (!matchId || key !== eventMainBattleGoldSlotKey(eventId, matchId, playerId, component)) {
       throw new Error('Invalid Event Gold entitlement.');
     }

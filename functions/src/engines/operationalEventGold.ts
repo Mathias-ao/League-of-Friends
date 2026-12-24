@@ -3,6 +3,8 @@ import {
   eventMainBattleGoldSlotKey, proposeEventServiceOrBye,
   type ProposedEventGold, type RatingForBounty,
 } from './eventEconomy.js';
+import {placementBonus, type VerifiedFFAPlacements} from './ffaPlacements.js';
+import type {PlacementPolicy} from './seasonPoints.js';
 import {verifyEventEconomyBalanceSnapshot, type EventEconomyBalance} from './eventEconomyBalance.js';
 
 const MAIN_FORMATS=['ONE_V_ONE','TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR','ASYMMETRIC_TEAM','FFA','FFA_DIPLOMACY'];
@@ -123,6 +125,53 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
     }
     return awards;
   });
+}
+
+/** Which verified finishing order may pay places. Warmups store no Season Points placement policy and never earn
+ * placement points; their Gold follows the elimination order unless an objective can decide the Game. */
+export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): PlacementPolicy {
+  const rules = match.scoringSnapshot?.rules, config = match.gameConfigSnapshot;
+  if (match.format !== 'FFA' || rules?.diplomacyEnabled !== false || config?.diplomacyEnabled === true) return 'NONE';
+  if (rules.act === 'MAIN') return rules.placementPolicy ?? 'NONE';
+  const victory = config?.victory;
+  return rules.act === 'WARMUP' && victory && !victory.wonder && !victory.relic && !victory.customRuleCode
+    ? 'ELIMINATION_ORDER' : 'NONE';
+}
+
+/** Tied players share the Gold of the places they occupy, each rounded down. The caller passes only the
+ * order verified for the current result; without one the places stay Pending and no award is proposed. */
+export function placementGoldAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority,
+  act: 'WARMUP' | 'MAIN', placements: VerifiedFFAPlacements | null): ProposedEventGold[] {
+  const checked = assertMainBattleGoldAgreement(terms, authority.rosterIds, authority.format);
+  const { eventId, matchId, balance } = checked;
+  const places = balance.ffaPlacement?.[act === 'MAIN' ? 'mainEvent' : 'warmup'];
+  if (!places || !placements || checked.format !== 'FFA') return [];
+  if (placements.ranks.length !== authority.rosterIds.length ||
+      placements.ranks.some(row => !authority.rosterIds.includes(row.playerId))) {
+    throw new Error('Placement Gold requires the order of the complete Battle roster.');
+  }
+  const { second, third } = places;
+  const shares = { placement: { second: { minimumStarters: second.minimumStarters, points: second.gold },
+    third: { minimumStarters: third.minimumStarters, points: third.gold } } };
+  const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision, placements.policy, placements.sourceStatisticsId,
+    placements.ranks.map(row => [row.playerId, row.rank]).sort()]);
+  return placements.ranks.flatMap(({ playerId }): ProposedEventGold[] => {
+    const gold = Math.floor(placementBonus(placements, playerId, shares));
+    if (!gold) return [];
+    return [act === 'MAIN'
+      ? { key: eventMainBattleGoldSlotKey(eventId, matchId, playerId, 'MAIN_PLACEMENT'), eventId, matchId, playerId, component: 'MAIN_PLACEMENT', gold, evidence }
+      : { key: eventGoldSlotKey(eventId, playerId, 'WARMUP_PLACEMENT'), eventId, matchId, playerId, component: 'WARMUP_PLACEMENT', gold, evidence }];
+  });
+}
+
+/** The defeated players' places are Pending when the frozen policy pays them and no order is verified yet. */
+export function placementGoldPending(match: FirebaseFirestore.DocumentData, playerId: string,
+  authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; placements: VerifiedFFAPlacements | null }): boolean {
+  const places = match.eventEconomyTerms?.agreement?.balance?.ffaPlacement;
+  const second = places?.[match.eventEconomyTerms.kind === 'MAIN_BATTLE' ? 'mainEvent' : 'warmup']?.second;
+  return !!second && !authority.placements && placementGoldPolicy(match) !== 'NONE' && authority.winnerIds.length === 1 &&
+    authority.rosterIds.length >= second.minimumStarters && authority.rosterIds.includes(playerId) &&
+    !authority.winnerIds.includes(playerId);
 }
 
 /** The Reckoning supplies qualified attribution. Lack of a qualified credit

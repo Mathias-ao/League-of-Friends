@@ -15,6 +15,8 @@ export interface CountedWarmupNote {playerId:string;matchId:string;points:number
 export interface EventTreasury {
   total:number;
   entries:import('../../../functions/src/engines/eventTreasury').TreasuryEntry[];
+  /** Battles whose finishing order is not verified, so their place Gold is neither zero nor earned. */
+  placementPending?:string[];
 }
 export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   reckoning?:import('../../../functions/src/engines/reckoningStatistics').ReckoningBattleStatistics[];

@@ -15,6 +15,8 @@ const labels:Record<Treasury['entries'][number]['component'],string>={
   FFA_ELIMINATION:'Elimination bounty',
   FFA_IMPERIAL:'FFA Imperial Bounty',
   MERCENARY_SERVICE:'Mercenary service',
+  WARMUP_PLACEMENT:'Warmup finishing place',
+  MAIN_PLACEMENT:'Main Battle finishing place',
 };
 
 export function EventTreasury({treasury,ready,openMatch,illustratedPunchUp}:{illustratedPunchUp?:string;treasury?:Treasury;ready:boolean;openMatch?:(matchId:string)=>void}){
@@ -27,5 +29,6 @@ export function EventTreasury({treasury,ready,openMatch,illustratedPunchUp}:{ill
       {openMatch&&entry.matchId?<button className="text-button" onClick={()=>openMatch(entry.matchId!)}>{label}</button>:label}
       <span>{entry.amount.toLocaleString(undefined,{signDisplay:'exceptZero'})} Gold</span>
     </li>;})}</ul>:<p>No Gold has settled for you yet.</p>}
+    {!!treasury.placementPending?.length&&<p>Gold for finishing places is pending until the finishing order is verified.</p>}
   </section>;
 }

@@ -3,8 +3,11 @@ import { EVENT_ECONOMY_CONTRACT, eventEconomyDigest, prepareEventEconomyProposal
   type EventEconomyProposal, type StrengthTier } from './eventEconomy.js';
 
 const balanceFields = ['policy', 'mainVictory', 'mainImperialVictory', 'elimination', 'handicapPrices'];
-const optionalBalanceFields = ['teamStreakPayoutMultiplier', 'finalEventRewards'];
+const optionalBalanceFields = ['teamStreakPayoutMultiplier', 'finalEventRewards', 'ffaPlacement'];
 const tiers = ['PUNCHING_UP', 'EQUAL', 'PUNCHING_DOWN', 'NEUTRAL'];
+
+type PlaceGold = Readonly<{ minimumStarters: number; gold: number }>;
+export type FfaPlacementGold = Readonly<Record<'second' | 'third', PlaceGold>>;
 
 export interface EventEconomyBalance {
   readonly version: string;
@@ -14,6 +17,8 @@ export interface EventEconomyBalance {
   readonly finalEventRewards?: Readonly<{ multiplayerWarmupVictory: number; mercenaryService: number; ffaImperial: number;
     /** Absent from policies frozen before they existed; they must stay absent there to keep their fingerprint. */
     soleFfaWarmupVictory?: number; soleFfaMainVictory?: number }>;
+  /** Absent from policies frozen before places paid Gold. */
+  readonly ffaPlacement?: Readonly<Record<'warmup' | 'mainEvent', FfaPlacementGold>>;
   readonly mainVictory: number;
   readonly mainImperialVictory: number;
   readonly elimination: Readonly<Record<StrengthTier, number>>;
@@ -52,6 +57,19 @@ function rewards(value: unknown, label: string): Readonly<Record<StrengthTier, n
     throw new Error(label + ' must descend by strength tier and pay the equal amount for neutral matchups.');
   }
   return Object.freeze(byTier);
+}
+
+function placementGold(value: unknown, label: string): FfaPlacementGold {
+  const places = record(value, ['second', 'third'], label);
+  const place = (name: 'second' | 'third', position: number): PlaceGold => {
+    const row = record(places[name], ['minimumStarters', 'gold'], label + ' ' + name);
+    const minimumStarters = amount(row.minimumStarters, label + ' ' + name + ' starters');
+    if (minimumStarters < position || minimumStarters > 8) throw new Error(label + ' ' + name + ' needs between ' + position + ' and 8 starters.');
+    return Object.freeze({ minimumStarters, gold: amount(row.gold, label + ' ' + name) });
+  };
+  const second = place('second', 2), third = place('third', 3);
+  if (third.gold > second.gold) throw new Error(label + ' cannot pay third place more than second.');
+  return Object.freeze({ second, third });
 }
 
 export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance {
@@ -110,12 +128,16 @@ export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance 
   if (finalEventRewards?.soleFfaMainVictory !== undefined && finalEventRewards.soleFfaMainVictory < mainVictory) {
     throw new Error('A sole FFA Main Event victory cannot pay less than a shared one.');
   }
+  const places = Object.hasOwn(raw, 'ffaPlacement') ? record(raw.ffaPlacement, ['warmup', 'mainEvent'], 'FFA places') : null;
+  if (places && !finalEventRewards) throw new Error('FFA places require the Final Event rewards.');
+  const ffaPlacement = places ? Object.freeze({ warmup: placementGold(places.warmup, 'Warmup place'),
+    mainEvent: placementGold(places.mainEvent, 'Main Event place') }) : null;
   const balance = { version: policy.policyId, policy,
     ...(multiplier===0.5?{teamStreakPayoutMultiplier:0.5 as const}:{}),
     mainVictory,
     mainImperialVictory: amount(raw.mainImperialVictory, 'Main Event imperial victory'),
     elimination: rewards(raw.elimination, 'Elimination bounty'), handicapPrices,
-    ...(finalEventRewards ? { finalEventRewards } : {}) };
+    ...(finalEventRewards ? { finalEventRewards } : {}), ...(ffaPlacement ? { ffaPlacement } : {}) };
   return Object.freeze({ ...balance, fingerprint: eventEconomyDigest([balance]) });
 }
 

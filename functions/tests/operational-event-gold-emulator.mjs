@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {db} from '../lib/config/firebase.js';
 import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {finalEvent1} from './support/final-event-1.mjs';
+import {readEventRoundoff} from '../lib/services/eventRoundoff.js';
 import {eventTreasury} from '../lib/engines/eventTreasury.js';
 import {operationalMainTerms,operationalWarmupTerms,reconcileOperationalEventGold,releasedEventEconomyBalance} from '../lib/services/operationalEventGold.js';
 
@@ -226,3 +227,65 @@ const standard=await ffaBattle('standard',balance,false);
 await standard.decide(['a'],1);
 assert.deepEqual(await standard.wallets(),[50,5,5],'an FFA without diplomacy pays its winner the same');
 console.log('Sole and shared Warmup and Main Event FFA wins settle under both frozen policies in one Season, through corrections, dispute and withdrawal.');
+
+
+// Places: Pending without a verified order, then settled, changed, corrected and withdrawn by signed entries.
+const conquest={diplomacyEnabled:false,victory:{conquest:true,wonder:false,relic:false,customRuleCode:null}};
+for(const [act,policy,base,sole,second,third] of [['WARMUP',balance,5,50,20,10],['MAIN',balance,20,90,35,15],['MAIN',older,20,70,0,0]]){
+  const id='e2-places-'+act.toLowerCase()+(policy===older?'-old':''),battleKey=id+'-battle',main=act==='MAIN';
+  const roster=['a','b','c','d','e'].map(name=>id+'-'+name),people=roster.map((playerId,index)=>({playerId,slot:index+1,team:null}));
+  const placesEvent={seasonId,[main?'officialMatchIds':'warmupMatchIds']:[battleKey],eventEconomyBalance:policy};
+  const ref=db.collection('matches').doc(battleKey),placesGame=ref.collection('games').doc('G1'),placesSource=placesGame.collection('replaySources').doc(hash);
+  const won=(winnerName,revision)=>({source:'RECORDING_VERIFIED',type:'PLAYER_WIN',revision,sourceGameId:'G1',
+    winningPlayerIds:[id+'-'+winnerName],losingPlayerIds:roster.filter(player=>player!==id+'-'+winnerName)});
+  const order=(ranks,resultRevision)=>({modelVersion:'AOF_FFA_PLACEMENTS_V1',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',
+    sourceStatisticsId:hash,replaySha256:hash,resultRevision,ranks:roster.map((playerId,index)=>({playerId,rank:ranks[index]}))});
+  await Promise.all([db.collection('events').doc(id).set(placesEvent),
+    ref.set({eventId:id,seasonId,format:'FFA',participants:people,status:'COMPLETED',canonicalResult:won('a',1),gameConfigSnapshot:conquest,
+      scoringSnapshot:{rules:{act,diplomacyEnabled:false,placementPolicy:main?'ELIMINATION_ORDER':'NONE'}},
+      eventEconomyTerms:operationalMainTerms({eventId:id,matchId:battleKey,format:'FFA',emperorId:null,event:placesEvent,ids:roster,players:new Map()},
+        main?'MAIN_BATTLE':'MULTIPLAYER_WARMUP')}),
+    placesGame.set({players:people,status:'COMPLETED',canonicalResult:won('a',1),activeReplayStatisticsId:hash,replayStatisticsState:'READY',
+      recordingResultBinding:{sourceHash:hash}}),
+    placesSource.set({state:'READY',sourceHash:hash,matchId:battleKey,gameId:'G1',playerMapping:people}),
+    ...roster.map(player=>db.collection('players').doc(player).set({goldBalance:0}))]);
+  const wallets=()=>Promise.all(roster.map(wallet));
+  const evidence=async qualifiedFFAPlacements=>{
+    const before=await placesSource.get();
+    await placesSource.update({qualifiedFFAPlacements});
+    const delivery={id:'places',params:{matchId:battleKey},data:{before,after:await placesSource.get()}};
+    await Promise.all([reconcileSeasonPointsOnPlacementSource.run(delivery),reconcileSeasonPointsOnPlacementSource.run(delivery)]);
+  };
+  const treasuryOf=async name=>(await readEventRoundoff(id,id+'-'+name)).viewerTreasury;
+  const waiting=policy===older?undefined:[battleKey];
+  await reconcileOperationalEventGold(id);
+  assert.deepEqual(await wallets(),[sole,base,base,base,base],'missing evidence holds back no other reward');
+  assert.deepEqual((await treasuryOf('b')).placementPending,waiting);
+  assert.equal((await treasuryOf('b')).entries.some(row=>row.component.endsWith('_PLACEMENT')),false);
+  assert.equal((await treasuryOf('a')).placementPending,undefined);
+  await evidence(order([1,2,3,4,5],1));
+  assert.deepEqual(await wallets(),[sole,base+second,base+third,base,base],'late evidence settles the places');
+  assert.equal((await treasuryOf('b')).placementPending,undefined);
+  assert.equal((await treasuryOf('b')).entries.find(row=>row.component===act+'_PLACEMENT')?.amount,second||undefined);
+  await evidence(order([1,3,2,4,5],1));
+  assert.deepEqual(await wallets(),[sole,base+third,base+second,base,base],'changed evidence moves the places');
+  await evidence(order([1,2,2,4,5],1));
+  const tied=Math.floor((second+third)/2);
+  assert.deepEqual(await wallets(),[sole,base+tied,base+tied,base,base]);
+  await evidence(null);
+  assert.deepEqual(await wallets(),[sole,base,base,base,base],'withdrawn evidence takes back only the places');
+  assert.deepEqual((await treasuryOf('b')).placementPending,waiting);
+  await evidence(order([1,2,3,4,5],1));
+  const before=await ref.get();
+  await placesGame.update({canonicalResult:won('b',2)});
+  await ref.update({canonicalResult:won('b',2)});
+  await matchDelivery(before,await ref.get());
+  assert.deepEqual(await wallets(),[base,sole,base,base,base],'an order for the earlier result never pays');
+  await evidence(order([2,1,3,4,5],2));
+  assert.deepEqual(await wallets(),[base+second,sole,base+third,base,base]);
+  await sourceDelivery(battleKey,placesSource,'WITHDRAWN');
+  assert.deepEqual(await wallets(),[0,0,0,0,0]);
+  await sourceDelivery(battleKey,placesSource,'READY');
+  assert.deepEqual(await wallets(),[base+second,sole,base+third,base,base]);
+}
+console.log('FFA places stay Pending without a verified order and settle through late, changed, corrected and withdrawn evidence.');

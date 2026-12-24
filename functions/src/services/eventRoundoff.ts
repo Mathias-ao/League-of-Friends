@@ -6,6 +6,8 @@ import {selectEventShowcase} from '../engines/eventRoundoffShowcase.js';
 import {collectStatistics} from './statisticsExperienceProjection.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
 import {eventTreasury} from '../engines/eventTreasury.js';
+import {placementGoldPending,placementGoldPolicy} from '../engines/operationalEventGold.js';
+import {currentGoldAuthority} from './operationalEventGold.js';
 import {selectBestWarmups,warmupCandidate} from './bestWarmup.js';
 
 type OfficialBattle={matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'};
@@ -16,6 +18,13 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
     .where('playerId','==',viewerPlayerId).where('eventId','==',eventId)):null;
   const viewerTreasury=viewerPlayerId&&viewerGold?eventTreasury(viewerGold.docs.map(row=>row.data()),eventId,viewerPlayerId,
     new Set(matches.docs.map(row=>row.id))):undefined;
+  const placementPending:string[]=[];
+  if(viewerPlayerId)for(const row of matches.docs){
+    const match=row.data();
+    if(!match.eventEconomyTerms?.agreement?.balance?.ffaPlacement||placementGoldPolicy(match)==='NONE'||match.replacementMatchId)continue;
+    const authority=await currentGoldAuthority(tx,row,match);
+    if(authority&&placementGoldPending(match,viewerPlayerId,authority))placementPending.push(row.id);
+  }
   const points=new Map<string,{playerId:string;warmup:number;main:number;placement:number;emperor:number}>(),showcaseMatches=[];
   const eligible=new Set<string>();
   const officialBattles:OfficialBattle[]=[];
@@ -92,6 +101,6 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
     playerId:viewerPlayerId!,matchId:selectedMatch.id,points:warmupPoints,win:selection.win===true,resultRevision:selection.revision,sourceHash:selection.sourceHash,otherWarmupCount:ownWarmups.length-1
   }:null;
   return {revision,points:rows,officialBattles,mainSettled,standingsSettled,showcase,viewerWarmupSelection,
-    ...(dataset.reckoning?{reckoning:dataset.reckoning}:{}),...(viewerTreasury?{viewerTreasury}:{})};
+    ...(dataset.reckoning?{reckoning:dataset.reckoning}:{}),...(viewerTreasury?{viewerTreasury:{...viewerTreasury,...(placementPending.length?{placementPending}:{})}}:{})};
  });
 }
