@@ -22,7 +22,9 @@ from __future__ import annotations
 from collections import defaultdict
 import math
 
+from building_sites import BuildingSites, building_id
 from engagement_statistics import build_base_zones
+from production_timeline import project_production
 from unit_selections import VERSION as SELECTION_VERSION, point_of, resolve_selections
 
 VERSION = "AOF_DEED_EVIDENCE_V1"
@@ -87,6 +89,13 @@ class _Relations:
                 break
             found = stance
         return found
+
+    def partners(self, player):
+        """Everyone who was ever set to Ally by this player or the other way round. A team bonus may have applied."""
+        if self.locked is True:
+            return {other for other in self.players if other != player and self.stance(player, other, 0) == "ALLY"}
+        return {b if a == player else a for (a, b), rows in self.stances.items()
+                if player in (a, b) and any(row[2] in ("ALLY", None) for row in rows)}
 
     def allied(self, a, b, ordinal):
         return self.stance(a, b, ordinal) == self.stance(b, a, ordinal) == "ALLY"
@@ -446,6 +455,12 @@ class Reading:
         self.non_combat = _non_combat(events, self.selections, objects, catalog, self.producers)
         self.owner = _owners(events, self.selections, objects, body["buildEvents"], set(self.relations.players))
         self.rows, self.footholds = _feature_rows(events, self.selections, self.non_combat, self.owner, self.zones)
+        # Every starting building, by the ID it trains under, and the placed site of the others.
+        self.starting = {row["payload"]["instanceId"]: building_id(row["payload"]["objectId"]) for row in objects
+                         if row["payload"].get("ownerPlayerId") in self.relations.players
+                         and str(row["payload"].get("objectId")) in catalog["buildings"]}
+        self.sites = BuildingSites(events, body["buildEvents"], self.starting)
+        self.production = project_production(analysis, self, manifest=manifest, catalog=catalog)
 
 
 def project_deed_evidence(analysis, reading, *, raid_statistics):

@@ -15,18 +15,17 @@ import math
 
 import map_presence as presence
 import map_presence_v4 as progress
-from canonical_io import ROOT, read_json
-from building_sites import BuildingSites, building_id
+from building_sites import building_id
 from deed_evidence import AREA_ATTACKS, RELIC, _force, _steps
-from economy_statistics import _tech_research_ms
 from map_presence_v5 import EXPANSION_CLUSTER_LINK_TILES, _cluster_indices, _expansion_zones
 from opening_statistics import _line_tiles
 from unit_selections import point_of
 
 VERSION = "AOF_HONOUR_EVIDENCE_V1"
-AGE_RESEARCH = read_json(ROOT / "entity-catalog" / "age-research-188329.json")
 AGES = (("feudal", 101), ("castle", 102), ("imperial", 103))
-VILLAGER, KING, WONDER, MARKET, TRADE_CART = 83, 434, 276, 84, 128
+# Buildings only that age allows. A Town Center is left out: one civilization builds a second in the Feudal Age.
+AGE_BUILDINGS = ({84, 87, 101, 103}, {49, 82, 104, 209}, {WONDER := 276})
+VILLAGER, KING, MARKET, TRADE_CART = 83, 434, 84, 128
 TRADE_TARGETS = {MARKET, 45}
 STARTING_SCOUTS = {448: 1.2, 751: 1.1, 1755: 1.45}  # Dark Age speed in tiles per second.
 CASTLES = {82, 1251, 1665}
@@ -40,65 +39,40 @@ ECONOMY_MINUTES = (20, 30, 45)
 MINUTE = 60_000
 
 
-def feasible_requests(rows, duration, until):
-    """Units the named buildings could finish by `until`, one after another at the nominal time.
+def _ages(own, builds, end):
+    """The age-ups that stood. Unknown time for a civilization whose bonus text leaves it open, with a
+    Portuguese ally, and with a handicap, which changes every speed.
 
-    A request over several buildings goes to the one free first; a cancellation removes the
-    last unit waiting there. None when an amount or a building is unread.
+    `mayStartLaterMs`: a unit still in training can have held it up. `firstUseAtMs`: the first building of that age.
     """
-    queues = defaultdict(list)
-    for row in rows:
-        amount, producers = row.get("signedAmount"), row["producerObjectIds"]
-        if type(amount) is not int or not producers:
-            return None
-        if row["atMs"] > until:
-            continue
-        for _ in range(abs(amount)):
-            if amount > 0:
-                free = min(producers, key=lambda unit: (queues[unit][-1] if queues[unit] else 0, unit))
-                queues[free].append(max(queues[free][-1] if queues[free] else 0, row["atMs"]) + duration)
-            else:
-                waiting = [unit for unit in producers if queues[unit] and queues[unit][-1] > row["atMs"]]
-                if not waiting:
-                    return None
-                queues[max(waiting, key=lambda unit: queues[unit][-1])].pop()
-    return sum(end <= until for queue in queues.values() for end in queue)
-
-
-def _ages(research, civilization, handicap, build, end):
-    rates = (AGE_RESEARCH["civilizations"].get(str(civilization)) or {}).get("rates") if build == AGE_RESEARCH["gameBuild"] else None
     result = []
-    for index, (age, technology) in enumerate(AGES):
-        requests = [row for row in research if row["technologyId"] == technology]
-        if not requests:
+    for (age, technology), kinds, following in zip(AGES, AGE_BUILDINGS, (102, 103, None)):
+        row = next((row for row in own.ages if row["technologyId"] == technology and row["cancelledAtMs"] is None), None)
+        if row is None:
             continue
-        # Unknown for a civilization whose bonus text leaves it open, and with a handicap, which changes every speed.
-        time = round(AGE_RESEARCH["researchSeconds"][age] * 1000 / rates[index]) if rates and handicap == 100 else None
-        arrival = None if time is None else requests[-1]["atMs"] + time
-        result.append({"age": age, "requestedAtMs": requests[-1]["atMs"], "requests": len(requests), "researchMs": time,
-                       "arrivalAtMs": arrival, "reached": None if arrival is None else arrival <= end,
-                       "sourceEventId": requests[-1]["sourceEventId"]})
+        time = own.age_times.get(technology)
+        arrival = None if time is None else row["startsAtMs"] + time
+        used = [build["atMs"] for build in builds if build["buildingId"] in kinds and build["atMs"] > row["atMs"]] + [
+            later["atMs"] for later in own.ages if later["technologyId"] == following]
+        result.append({"age": age, "requestedAtMs": row["atMs"], "startsAtMs": row["startsAtMs"], "requests": row["requests"], "researchMs": time,
+                       "arrivalAtMs": arrival, "mayStartLaterMs": row["mayStartLaterMs"],
+                       "unclearCancellation": row["unclearCancellation"], "firstUseAtMs": min(used, default=None),
+                       "reached": None if arrival is None else arrival <= end, "sourceEventId": row["sourceEventId"]})
     return result
 
 
-def _research(research, civilization, catalog, end):
-    """Every technology once, at its last request: an earlier request must have been cancelled.
+def _research(own, research, end):
+    """Every technology that was not cancelled, once.
 
-    `doneByAtMs` is the latest it can finish. Faster buildings of some civilizations only make it earlier.
+    `doneByAtMs` waits for the unit in training and the research ordered before it, so it is the latest it can finish.
     """
-    last, counts = {}, defaultdict(int)
+    counts, stood = defaultdict(int), own.technologies()
     for row in research:
-        last[row["technologyId"]] = row
         counts[row["technologyId"]] += 1
-    result = []
-    for technology, row in last.items():
-        if technology in {age[1] for age in AGES}:
-            continue
-        time = _tech_research_ms(civilization, technology, catalog)
-        result.append({"technologyId": technology, "requestedAtMs": row["atMs"], "requests": counts[technology],
-                       "doneByAtMs": None if time is None else round(row["atMs"] + time),
-                       "done": None if time is None else row["atMs"] + time <= end})
-    return sorted(result, key=lambda row: (row["requestedAtMs"], row["technologyId"] or 0))
+    return sorted(({"technologyId": technology, "requestedAtMs": item["askedAtMs"], "requests": counts[technology],
+                    "doneByAtMs": item["end"] + item["holdMs"] if own.known else None,
+                    "done": item["end"] + item["holdMs"] <= end if own.known else None}
+                   for technology, item in stood.items()), key=lambda row: (row["requestedAtMs"], row["technologyId"]))
 
 
 def _buildings(player, production, research, garrisons, starting, sites, rows, reading):
@@ -372,7 +346,7 @@ def _gold_influence(clusters, infrastructure, participants):
     return {player: round(100 * share / total, 2) if total else None for player, share in shares.items()}
 
 
-def _economy(minute, body, *, manifest, catalog, objects, anchors, clusters, width, height):
+def _economy(minute, body, production, *, manifest, catalog, objects, anchors, clusters, width, height):
     """The composites' measures up to one minute, for every player."""
     until, participants = minute * MINUTE, presence._participants(manifest)
     builds = _sites([row for row in body["buildEvents"] if row["atMs"] <= until])
@@ -382,12 +356,17 @@ def _economy(minute, body, *, manifest, catalog, objects, anchors, clusters, wid
     for player in participants:
         own = [row for row in builds if row["replaySlot"] == player]
         requests = [row for row in body["productionEvents"] if row["replaySlot"] == player and row["atMs"] <= until]
-        techs = {row["technologyId"] for row in body["researchEvents"] if row["replaySlot"] == player and row["atMs"] <= until}
+        cancelled = defaultdict(int)
+        for row in production[player].cancelled:
+            cancelled[row["key"]] += row["atMs"] <= until
+        techs = {technology for technology, item in production[player].technologies().items() if item["askedAtMs"] <= until}
+        techs |= {row["technologyId"] for row in production[player].ages if row["atMs"] <= until and row["cancelledAtMs"] is None}
         zones = _expansion_zones(player, own, catalog=catalog, participants=participants, anchors=anchors, width=width, height=height)
         mines = [row for zone in zones["zones"] for row in zone["buildings"] if row["kind"] == "mining_camp" and any(
             presence._influence_contribution("mining_camp", math.dist((row["x"], row["y"]), (c["x"], c["y"]))) > 0 for c in clusters)]
         carts = [row for row in requests if row["unitId"] == TRADE_CART]
         others = [(row["signedAmount"], _gold(catalog, "units", row["unitId"])) for row in requests if row["unitId"] != TRADE_CART]
+        others += [(-count, _gold(catalog, "units", number)) for (sort, number), count in cancelled.items() if sort == "unit" and number != TRADE_CART]
         prices = [_gold(catalog, "technologies", tech) for tech in techs] + [_gold(catalog, "buildings", row["buildingId"]) for row in own]
         priced = all(type(amount) is int and cost is not None for amount, cost in others) and None not in prices
         result[player] = {
@@ -395,8 +374,8 @@ def _economy(minute, body, *, manifest, catalog, objects, anchors, clusters, wid
             "remoteZones": zones["count"] if zones["status"] == "ok" else None,
             "remoteGoldZones": len(_cluster_indices(mines, EXPANSION_CLUSTER_LINK_TILES)) if zones["status"] == "ok" else None,
             "goldCommittedWithoutTradeCarts": sum(amount * cost for amount, cost in others) + sum(prices) if priced else None,
-            "tradeCartRequests": sum(row["signedAmount"] for row in carts) if all(type(row["signedAmount"]) is int for row in carts) else None,
-            "tradeCartsFeasible": feasible_requests(carts, catalog["units"][str(TRADE_CART)]["trainTime"] * 1000, until),
+            "tradeCartRequests": sum(row["signedAmount"] for row in carts) - cancelled["unit", TRADE_CART] if all(type(row["signedAmount"]) is int for row in carts) else None,
+            "tradeCartsFeasible": production[player].made("unit", TRADE_CART, until) if production[player].known else None,
             "marketSites": sum(row["buildingId"] == MARKET for row in own),
         }
     return result
@@ -452,14 +431,10 @@ def project_honour_evidence(analysis, reading, *, manifest, catalog):
     bounds = manifest["initialState"]["map"]
     width, height, end = bounds["width"], bounds["height"], body["durationMs"]
     participants, anchors = presence._participants(manifest), presence._home_anchors(manifest, catalog, objects)
-    conditions = (analysis.get("recordingHeader") or {}).get("gameConditions") or {}
-    handicaps = {row["replaySlot"]: (row.get("handicapPercent") or {}).get("value") for row in conditions.get("players") or []}
-    starting = {row["payload"]["instanceId"]: building_id(row["payload"]["objectId"]) for row in objects
-                if row["payload"].get("ownerPlayerId") in participants and str(row["payload"].get("objectId")) in catalog["buildings"]}
-    sites = BuildingSites(events, body["buildEvents"], starting)
+    starting, sites = reading.starting, reading.sites
     clusters = presence._gold_clusters(objects)
     ground = _ground(events, reading.selections, objects, participants, width, height, end)
-    economy = [_economy(minute, body, manifest=manifest, catalog=catalog, objects=objects, anchors=anchors, clusters=clusters,
+    economy = [_economy(minute, body, reading.production, manifest=manifest, catalog=catalog, objects=objects, anchors=anchors, clusters=clusters,
                         width=width, height=height) for minute in ECONOMY_MINUTES if minute * MINUTE <= end]
     garrisons, deletions = defaultdict(list), defaultdict(list)
     for event in events:
@@ -476,7 +451,7 @@ def project_honour_evidence(analysis, reading, *, manifest, catalog):
         player = row["playerId"]
         production, research, builds, walls = ([item for item in body[key] if item["replaySlot"] == player] for key in
                                                ("productionEvents", "researchEvents", "buildEvents", "wallEvents"))
-        civilization = (row.get("civilization") or {}).get("rawId")
+        own = reading.production[player]
         buildings = _buildings(player, production, research, garrisons[player], starting, sites,
                                [item for item in reading.rows if item["actor"] == player], reading)
         kinds = {**{number: building_id(site["buildingId"]) for number, site in sites.exact.items()},
@@ -487,10 +462,12 @@ def project_honour_evidence(analysis, reading, *, manifest, catalog):
         scouts = [(item["payload"]["instanceId"], ((item["position"]["x"], item["position"]["y"]), STARTING_SCOUTS[item["payload"]["objectId"]]))
                   for item in objects if item["payload"].get("ownerPlayerId") == player and item["payload"].get("objectId") in STARTING_SCOUTS]
         players.append({
-            "playerId": player, "ages": _ages(research, civilization, handicaps.get(player), manifest["source"]["gameBuild"], end),
-            "research": _research(research, civilization, catalog, end),
+            "playerId": player, "ages": _ages(own, builds, end),
+            "research": _research(own, research, end),
             "unitRequests": [{"unitId": item["unitId"], "atMs": item["atMs"], "amount": item["signedAmount"],
                               "buildings": len(item["producerObjectIds"])} for item in production if item["unitId"] != VILLAGER],
+            "cancellations": [{item["key"][0] + "Id": item["key"][1], "atMs": item["atMs"]}
+                              for item in own.cancelled],
             "buildings": buildings, "deletedBuildings": deleted,
             "scouting": _scouting(player, scouts[0], events, reading, end) if len(scouts) == 1 else None,
             "ground": ground[player], "walls": _walls(walls, player, participants, anchors),

@@ -193,7 +193,9 @@ class EventStreamTests(unittest.TestCase):
                 self.source, destination, analysis_sink=combined, stage_timings=stage,
             )
         self.assertEqual(metadata, self.metadata)
-        self.assertEqual(combined, self.native)
+        # Statistics read the starting terrain too; everything else is the same analysis.
+        self.assertEqual(combined, load_analysis(self.path, self.metadata, include_terrain_grid=True))
+        self.assertEqual({key: value for key, value in combined.items() if key != "terrainGrid"}, self.native)
         self.assertEqual(load_analysis(destination, metadata), self.native)
         self.assertIn("decoderAndEventWriteMs", stage)
         self.assertIn("verifiedEventReadAndOptionalHydrationMs", stage)

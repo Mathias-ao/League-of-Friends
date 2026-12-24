@@ -106,11 +106,33 @@ def check_honour_evidence(evidence, analysis):
                     if e["replaySlot"] == slot and e["unitId"] != 83]
         techs = {e["technologyId"] for e in analysis["body"]["researchEvents"] if e["replaySlot"] == slot}
         if ([(e["unitId"], e["atMs"], e["amount"]) for e in row["unitRequests"]] != requests
-                or {e["technologyId"] for e in row["research"]} != techs - {101, 102, 103}):
+                or {e.get("technologyId") for e in [*row["research"], *row["cancellations"]]} - {None, 101, 102, 103}
+                != techs - {101, 102, 103}):
             raise ValueError("Unexpected honour evidence")
+        if any(age["arrivalAtMs"] and age["firstUseAtMs"] and age["firstUseAtMs"] < age["arrivalAtMs"] for age in row["ages"]):
+            raise ValueError("An age was used before its projected arrival")
     if evidence["version"] != "AOF_HONOUR_EVIDENCE_V1" or len(evidence["wonders"]) > sum(
             e["buildingId"] == 276 for e in analysis["body"]["buildEvents"]):
         raise ValueError("Unexpected honour evidence")
+    return evidence
+
+
+def check_opening_evidence(evidence, analysis):
+    """Check the added section against the commands it reads. Its own tests cover each fact."""
+    body = analysis["body"]
+    for row in evidence["players"]:
+        slot = row["playerId"]
+        asked, made = {}, {}
+        for event in body["productionEvents"]:
+            if event["replaySlot"] == slot:
+                asked[event["unitId"]] = asked.get(event["unitId"], 0) + event["signedAmount"]
+        for run in (run for item in row["production"] for run in item["runs"] if "unitId" in run):
+            made[run["unitId"]] = made.get(run["unitId"], 0) + run["count"]
+        if any(count > asked.get(unit, 0) for unit, count in made.items()):
+            raise ValueError("Projected units exceed the units ordered")
+        placed = {(event["buildingId"], event["atMs"]) for event in body["buildEvents"] if event["replaySlot"] == slot}
+        if any((site["buildingId"], at) not in placed and (621, at) not in placed for site in row["sites"] for at in site["placedAtMs"]):
+            raise ValueError("Site times differ from the recorded placements")
     return evidence
 
 
@@ -217,6 +239,7 @@ def produce(tree, source, target, reference):
         stats["matchFacts"]["result"]["eliminationOutcomeEvidence"] = check_elimination_evidence(
             proposed["matchFacts"]["result"]["eliminationOutcomeEvidence"], analysis)
         stats["honourEvidence"] = check_honour_evidence(proposed["honourEvidence"], analysis)
+        stats["openingEvidence"] = check_opening_evidence(proposed["openingEvidence"], analysis)
         stats["deedEvidence"] = check_deed_evidence(proposed["deedEvidence"], analysis)
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")

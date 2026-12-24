@@ -51,3 +51,27 @@ test('a neighbour who comes to help is not accused from area orders alone',()=>{
   assert.equal(evidence.attackIsAttributed(attack(0,[]),coverage('RECORDED_STANCES')),true);
   assert.equal(evidence.attackIsAttributed(attack(0,[3]),coverage()),true);
 });
+
+const opening=(changes={},water=null)=>({openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',observedUntilMs:1_200_000,terrainKnown:true,water,landings:null,
+  players:[{playerId:1,timesKnown:true,fasterBuildings:[87],fasterResearch:false,startingTownCenters:[{instanceId:901,home:true}],
+    production:[{instanceId:901,runs:[{unitId:83,count:4,eachMs:25_000,startMs:0,endMs:100_000},{technologyId:22,count:1,eachMs:25_000,startMs:100_000,endMs:125_000},
+      {unitId:83,count:2,eachMs:25_000,startMs:150_000,endMs:200_000}]},{instanceId:5,runs:[{unitId:4,count:3,eachMs:35_000,startMs:0,endMs:105_000}]}],...changes}]}});
+
+test('Town Center use leaves out research and counts what was finished in time',()=>{
+  assert.deepEqual(evidence.townCenterUse(opening(),1,200_000).value,{idleMs:25_000,villagerShare:150/175});
+  assert.deepEqual(evidence.workload(opening(),1,[83],180_000,[109]).value,{count:5,atLeast:false});
+  assert.deepEqual(evidence.workload(opening(),1,[4],80_000,[87]).value,{count:2,atLeast:true});
+  assert.equal(evidence.townCenterUse(opening(),1,1_200_001).reason,'RECORDING_ENDS_EARLIER');
+  for(const changes of [{timesKnown:false},{fasterResearch:true}])assert.equal(evidence.townCenterUse(opening(changes),1,200_000).reason,'PRODUCTION_SPEED_UNKNOWN');
+  assert.equal(evidence.workload(opening({timesKnown:false}),1,[83],1,[109]).status,'PENDING');
+  assert.equal(evidence.townCenterUse(opening({startingTownCenters:[{instanceId:901,home:true},{instanceId:2,home:false}]}),1,200_000).reason,'HOME_TOWN_CENTER_UNKNOWN');
+  assert.equal(evidence.townCenterUse({},1,200_000).reason,'EVIDENCE_NOT_RECORDED');
+});
+
+test('a dry map has no Docks, unread terrain is Pending, and landings wait for a recording',()=>{
+  assert.deepEqual(evidence.docks(opening()),{status:'QUALIFIED',value:null});
+  const unread=opening();unread.openingEvidence.terrainKnown=false;
+  assert.equal(evidence.docks(unread).reason,'EVIDENCE_NOT_RECORDED');
+  assert.deepEqual(evidence.docks(opening({},{bodies:[],docks:[],harassment:[]})).value,{bodies:[],docks:[]});
+  for(const method of ['landings','fishHarassment'])assert.equal(evidence[method](opening()).reason,'METHOD_NOT_CONFIRMED');
+});
