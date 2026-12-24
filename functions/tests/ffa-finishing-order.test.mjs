@@ -12,9 +12,9 @@ const ENABLED=[FFA_RESIGNATION_ORDER],BOTH=[...ENABLED,FFA_LAST_OPPONENT];
 const HASH='a'.repeat(64),OTHER='b'.repeat(64),ids=['p1','p2','p3','p4','p5'];
 /** Slot 1 wins; `out` lists the others as they left, first to last. */
 function facts(hash=HASH,out=[5,4,3,2],over={}) {
-  const departures=out.map((n,i)=>({replayPlayerId:n,atMs:(i+1)*1000,operationOrdinal:i,sourceEventId:'op-'+i,disconnected:false,
-    lastOwnCommand:{atMs:(i+1)*1000-1}}));
-  return {source:{replaySha256:hash},players:[1,2,3,4,5].map(n=>({playerId:n,replaySlot:n})),game:{observedDurationMs:out.length*1000},
+  const departures=out.map((n,i)=>({replayPlayerId:n,atMs:(i+1)*10000,operationOrdinal:i,sourceEventId:'op-'+i,disconnected:false,
+    lastOwnCommand:{atMs:(i+1)*10000-1}}));
+  return {source:{replaySha256:hash},players:[1,2,3,4,5].map(n=>({playerId:n,replaySlot:n})),game:{observedDurationMs:out.length*10000},
     rules:{victoryTypeId:{value:1}},headerFieldCandidates:{'lobby.game_type_id':0},
     result:{eliminationOutcomeEvidence:{adapterVersion:FFA_RESIGNATION_ORDER,sourceHash:hash,limits:[],unprovenPairs:[],
       withoutResignation:[1,2,3,4,5].filter(n=>!out.includes(n)).map(replayPlayerId=>({replayPlayerId,lastOwnCommand:null})),
@@ -33,15 +33,15 @@ test('the resignation order stays off until genuine standard FFA recordings conf
 });
 test('a proven order becomes places behind the official winner',()=>{
   assert.equal(order(produce()),'1 2 3 - -');
-  const tied=facts();tied.result.eliminationOutcomeEvidence.departures[2].atMs=4000;
-  assert.equal(order(produceFFAPlacements(tied,binding,ENABLED)),'1 2 2 - -');
+  const tied=facts();tied.result.eliminationOutcomeEvidence.departures[2].atMs=40000;
+  assert.equal(order(produceFFAPlacements(tied,binding,ENABLED)),'1 ?2 ?2 - -','leaving at the same moment proves no tie');
 });
 test('each place is proven on its own; an unproven neighbour is never a tie',()=>{
   // Slots left 5, 4, 3, 2. Each pair is [player, other]: nothing shows that player still playing when the other left.
   assert.equal(order(produce({unprovenPairs:pairs([4,5])})),'1 2 3 - -','a doubt behind third place holds back nothing');
   assert.equal(order(produce({unprovenPairs:pairs([3,4])})),'1 2 ?3 ?3 -','third is open between two players, second is proven');
   assert.equal(order(produce({unprovenPairs:pairs([3,5],[3,4])})),'1 2 ?3 ?3 -','slot 5 is behind two players either way');
-  const last=facts(HASH,undefined,{unprovenPairs:pairs([2,3],[3,2])});last.result.eliminationOutcomeEvidence.departures[2].atMs=4000;
+  const last=facts(HASH,undefined,{unprovenPairs:pairs([2,3],[3,2])});last.result.eliminationOutcomeEvidence.departures[2].atMs=40000;
   assert.equal(order(produceFFAPlacements(last,binding,ENABLED)),'1 ?2 ?2 - -','leaving together without proof is no tie');
 });
 test('a player beaten long before who leaves last is never second',()=>{
@@ -55,14 +55,27 @@ test('a player beaten long before who leaves last is never second',()=>{
     for(const e of [...evidence.departures,...evidence.withoutResignation])e.lastOwnCommand=e.replayPlayerId in commands?{atMs:commands[e.replayPlayerId]}:null;
     return produceFFAPlacements(source,four,BOTH);
   };
-  // Left at 1000 (slot 4), 2000 (slot 3) and 3000 (slot 2).
-  assert.equal(order(watched([4,3,2],{1:2500,4:900,2:1200,3:1900})),'1 ?2 ?2 -','slot 3 leaves too, before slot 2');
-  assert.equal(order(watched([4,2],{1:2500,4:900,2:1200,3:1900})),'1 ?2 ?2 ?3','slot 3 never resigns');
-  assert.equal(order(watched([4,3,2],{1:2500,4:900,3:1900})),'1 ?2 ?2 ?3','the last to leave gave no command at all');
-  assert.equal(order(watched([4,3,2],{1:2500,4:900,3:1900,2:1999})),'1 ?2 ?2 -','a last command before slot 3 left proves nothing');
+  // Left at 10000 (slot 4), 20000 (slot 3) and 30000 (slot 2).
+  assert.equal(order(watched([4,3,2],{1:25000,4:9000,2:12000,3:19000})),'1 ?2 ?2 -','slot 3 leaves too, before slot 2');
+  assert.equal(order(watched([4,2],{1:25000,4:9000,2:12000,3:19000})),'1 ?2 ?2 ?3','slot 3 never resigns');
+  assert.equal(order(watched([4,3,2],{1:25000,4:9000,3:19000})),'1 ?2 ?2 ?3','the last to leave gave no command at all');
+  assert.equal(order(watched([4,3,2],{1:25000,4:9000,3:19000,2:21999})),'1 ?2 ?2 -','a last command before slot 3 left proves nothing');
   // The winner's own later commands say nothing about the losers.
-  assert.equal(order(watched([4,3,2],{1:2999,4:900,3:1900,2:2000})),'1 2 3 -');
-  assert.equal(order(watched([4,2],{1:2999,4:900,3:1900,2:1950})),'1 2 ?3 ?3');
+  assert.equal(order(watched([4,3,2],{1:29990,4:9000,3:19000,2:22000})),'1 2 3 -');
+  assert.equal(order(watched([4,2],{1:29990,4:9000,3:17500,2:19500})),'1 2 ?3 ?3');
+  assert.equal(order(watched([4,2],{1:29990,4:9000,3:17501,2:19500})),'1 ?2 ?2 ?3','the margin applies here too');
+});
+test('a command proves staying only two seconds after the other exit',()=>{
+  // Slot 3 left at 30000 and slot 4 at 20000. Only slot 3's last command changes.
+  const third=atMs=>{const source=facts();source.result.eliminationOutcomeEvidence.departures[2].lastOwnCommand={atMs};
+    return order(produceFFAPlacements(source,binding,ENABLED));};
+  assert.equal(third(21999),'1 2 ?3 ?3 -','just under');
+  assert.equal(third(22000),'1 2 3 - -','exactly at');
+  assert.equal(third(22001),'1 2 3 - -','just over');
+  // Slot 3 was beaten at 19900, just before slot 4 left at 20000, but the last command was recorded a second late.
+  assert.equal(third(20900),'1 2 ?3 ?3 -','a late-recorded command passes nobody');
+  const silent=facts();silent.result.eliminationOutcomeEvidence.departures[3].lastOwnCommand=null;
+  assert.equal(order(produceFFAPlacements(silent,binding,ENABLED)),'1 ?2 ?2 ?3 -');
 });
 test('Warmups show no finishing-order text until the order is switched on',()=>{
   const source={placementQualification:{reason:'doubt'}},match=act=>({scoringSnapshot:rules(act)});
@@ -85,7 +98,7 @@ test('second place is proven when the last resignation ended the Game, even if s
   refused(()=>{},2);refused(()=>{},null);
   refused((source,evidence)=>{evidence.limits.push('END_NOT_AT_LAST_RESIGNATION');});
   refused(source=>{source.game.observedDurationMs+=1;});
-  const both=beaten((source,evidence)=>{evidence.departures[1].atMs=3000;evidence.unprovenPairs=pairs([2,3],[3,2]);});
+  const both=beaten((source,evidence)=>{evidence.departures[1].atMs=30000;evidence.unprovenPairs=pairs([2,3],[3,2]);});
   assert.equal(order(both),'1 ?2 ?2 ?2 -');
   assert.match(beaten(source=>{source.rules.victoryTypeId.value=0;}).reason,/Wonder, relics or King of the Hill/);
 });
