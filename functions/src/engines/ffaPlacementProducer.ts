@@ -21,6 +21,8 @@ const LIMITS:Readonly<Record<string,string>>=Object.freeze({
   NO_SURVIVOR:'Every player has a recorded resignation.',
   END_NOT_AT_LAST_RESIGNATION:'The recording does not end with the last resignation.',
 });
+/** A command proves a player outlasted another only this long after the other's exit. */
+const COMMAND_MARGIN_MS=2000;
 const SPECIAL_VICTORIES=['WONDER','RELICS','KING_OF_THE_HILL'];
 /** Random Map won by conquest alone: no Wonder, relic or King of the Hill victory can end it. Genuine recordings
  * have shown resignations only under this setting, so every other setting waits for one of its own. */
@@ -67,21 +69,23 @@ export function produceFFAPlacements(facts:any,binding:PlacementSourceBinding,qu
     left.length+witness.withoutResignation.length!==roster.length||new Set([...left,...witness.withoutResignation].map((e:any)=>e.replayPlayerId)).size!==roster.length)return pending('Elimination outcomes are missing, duplicated or outside the observed Game.');
   if(left.some((e:any)=>mapping.find((p:any)=>p.replayPlayerId===e.replayPlayerId)?.playerId===winner))return pending('Elimination evidence conflicts with the official winner.');
   // The recording may run on after the last opponent is beaten, so someone beaten long before can be the last to leave.
-  // Leaving last therefore proves nothing by itself: a command given after another player had left does.
+  // Leaving last therefore proves nothing by itself: a command given well after another player had left does.
   const commanded=(e:any):number=>Number.isFinite(e.lastOwnCommand?.atMs)?e.lastOwnCommand.atMs:-1;
   const last=enders.length===1?enders[0]:null;
-  // The worker's named pairs: nothing shows the first player still in the Game when the other left. It names none for
-  // the last to leave.
-  const stayed=(a:any,b:any)=>a===last?commanded(a)>=b.atMs:!witness.unprovenPairs.some((pair:any)=>pair?.replayPlayerId===a.replayPlayerId&&pair.otherReplayPlayerId===b.replayPlayerId);
-  // Nobody recorded when an unseen loser was out. The last to leave counts as staying longer only without a later command
-  // from one of them (see FFA_LAST_OPPONENT).
-  const endedGame=!!last&&witness.withoutResignation.every((e:any)=>mapping.some((p:any)=>p.replayPlayerId===e.replayPlayerId&&p.playerId===winner)||commanded(e)<=commanded(last));
+  // The margin covers a beaten player's last command being recorded just after the defeat. Two players who leave at the
+  // same time therefore never share a proven place. The worker's own named doubts, which use no margin, still count.
+  const stayed=(a:any,b:any)=>commanded(a)>=b.atMs+COMMAND_MARGIN_MS&&
+    !witness.unprovenPairs.some((pair:any)=>pair?.replayPlayerId===a.replayPlayerId&&pair.otherReplayPlayerId===b.replayPlayerId);
+  // Nobody recorded when an unseen loser was out. The last to leave counts as staying longer only when their last command
+  // is later than that player's by the same margin (see FFA_LAST_OPPONENT).
+  const endedGame=!!last&&witness.withoutResignation.every((e:any)=>mapping.some((p:any)=>p.replayPlayerId===e.replayPlayerId&&p.playerId===winner)||
+    commanded(last)>=commanded(e)+COMMAND_MARGIN_MS);
   return verified(slot=>{
     const own=left.find((e:any)=>e.replayPlayerId===slot);
     if(!own)return {state:'PENDING',bestPlace:endedGame?3:2,reason:'This player has no recorded resignation, so the recording does not show when they were out.'};
     const others=left.filter((e:any)=>e!==own);
     const outlastedBy=others.filter((e:any)=>e.atMs>own.atMs&&stayed(e,own)).length;
-    const known=others.every((e:any)=>e.atMs>own.atMs?stayed(e,own):e.atMs<own.atMs?stayed(own,e):stayed(e,own)&&stayed(own,e));
+    const known=others.every((e:any)=>e.atMs>own.atMs?stayed(e,own):stayed(own,e));
     // Whoever was beaten unseen was out before the end, but nobody knows how long before.
     const seen=!beatenUnseen||own===last&&endedGame;
     if(outlastedBy>=2)return {state:'NO_PLACE'};
