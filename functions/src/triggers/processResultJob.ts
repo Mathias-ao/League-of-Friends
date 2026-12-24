@@ -34,6 +34,7 @@ interface ResultProcessingJob {
     lastError?: string | null;
     runId?: string;
     failingSince?: Timestamp | null;
+    reopened?: boolean;
     updatedAt?: Timestamp;
   } | null;
   createdAt?: Timestamp;
@@ -119,6 +120,7 @@ async function claimJob(
       automation: {
         status: "RUNNING",
         failingSince,
+        reopened: false,
         runId,
         eventId,
         attempts: Number(automation.attempts ?? 0) + 1,
@@ -173,7 +175,7 @@ async function markAutomationFailure(
       return false;
     }
     const failingSince=job.automation.failingSince??now;
-    const paused=isPermanentPipelineError(error)||now.toMillis()-failingSince.toMillis()>FAILING_LIMIT_MS;
+    const paused=isPermanentPipelineError(error)&&!job.automation.reopened||now.toMillis()-failingSince.toMillis()>FAILING_LIMIT_MS;
     transaction.set(jobRef, {
       automation: {
         status: paused ? "PAUSED" : "RETRYING",

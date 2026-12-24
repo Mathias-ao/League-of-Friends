@@ -81,7 +81,7 @@ Each accepted result revision has one job in `processingJobs`. It is the rebuild
 - **New Power Rating numbers.** The five-minute schedule compares the approved file with the stored stamp and rebuilds all ratings once after a release.
 - **Closed Season.** `functions/src/services/seasonLock.ts` refuses new results, disputes, corrections and evidence reviews in a Season with status `COMPLETED` or `ARCHIVED`, and keeps its points, Gold, statistics, records and awards. Its unfinished jobs wait for the owner to reopen it. Career values go on.
 
-Backlog: remove `experienceLifetime` and `statisticsExperience`, which nothing reads, and their three triggers. Streak Gold (off) pays across Seasons and does not check the lock itself. A job can pause needlessly when a dispute opens and is upheld in the instant its step fails; the Emperor's retry repairs it. The Emperor's manual rebuild of recording statistics has no test of its own.
+Backlog: remove `experienceLifetime` and `statisticsExperience`, which nothing reads, and their three triggers. Streak Gold (off) pays across Seasons and does not check the lock itself. The Emperor's manual rebuild of recording statistics has no test of its own.
 
 ### Build references before migration
 

@@ -1,6 +1,7 @@
 // Synthetic Battles on the Firestore emulator: disputes, lost deliveries, two runners and lasting failures.
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
+import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../lib/config/firebase.js';
 import {queueResultProcessingJob} from '../lib/commands/results/resultSupport.js';
 import {disputeCanonicalGameResult} from '../lib/commands/results/disputeCanonicalGameResult.js';
@@ -133,6 +134,20 @@ const refused=await retry('m1');
 assert.equal(refused.success,false);assert.match(refused.lastError,/unsupported engine version/);
 await db.doc('achievementDefinitions/old').delete();
 assert.equal((await retry('m1')).success,true);await finished('m1');
+
+// A dispute that opens and is upheld while a step is failing leaves a temporary failure, not a paused job.
+await reset();
+await battle('m1',1,'a','b');
+let interrupted=false;
+restore=interceptTransactions(db,async(name,ref)=>{
+  if(name!=='get'||ref.path!=='matches/m1'||interrupted)return;
+  interrupted=true;
+  await uphold('m1',await dispute('m1'));
+  throw new HttpsError('failed-precondition','Result processing is blocked while a correction dispute is open.');
+});
+await assert.rejects(run('m1'),/correction dispute is open/);restore();
+assert.equal((await job('m1')).automation.status,'RETRYING');
+await run('m1');await finished('m1');
 
 // A temporary failure is retried by its delivery, then by the schedule, and pauses after three days.
 await reset();
