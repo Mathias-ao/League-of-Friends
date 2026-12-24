@@ -5,13 +5,16 @@ import {livingCatalogSha256,livingMilitaryUnit,livingShip,LIVING_MILITARY_TAXONO
 import {aggregateRequired,economyMark,leftOut,measured,militaryCommitment,militaryFamilies,militaryMarks,pending,
   prosperousMilitarist,traditionalistInnovator,type FamilyOpportunity,type MilitaryFamily,type MilitaryRequest,
   type Observation,traditions} from '../engines/personalityV1/livingHistoryMeasures.js';
+import {PERSONALITY_BALANCE} from '../engines/personalityV1/livingHistoryConfig.js';
 import type {LivingAxis,LivingHistoryConfig,MilitaryTradition,Tradition} from '../engines/personalityV1/livingHistoryConfig.js';
 import type {PersonalityHistoryBattle} from './personalityHistory.js';
 import {settlementEvidence} from './personalityHistory.js';
 import {projectSharedEconomicEvidence} from './sharedEconomicEvidence.js';
 
 type Source=PersonalityHistoryBattle['sources'][number];
-const EARLY_MS=1_200_000, TEN_MINUTES=600_000, HALF_HOUR=1_800_000;
+const {minimumObservedMinutes}=PERSONALITY_BALANCE;
+/** The recording worker's fixed interval, not a setting. */
+const TEN_MINUTES=600_000;
 const count=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const share=(military:unknown,total:unknown)=>typeof military==='number'&&typeof total==='number'&&
   Number.isFinite(military)&&Number.isFinite(total)&&total>0&&military>=0&&military<=total?military/total:null;
@@ -196,7 +199,7 @@ function measureGame(item:Source,owner:string,c:LivingHistoryConfig,
   const costVerified=proof?.costCatalogSha256?proof.costCatalogSha256===layer.catalogSha256:
     proof?.automaticCostProducer===true&&attestedCostCoverage(layer,build,statistics.entityCatalogVersion,early,whole);
   if(wholeObserved&&livingCatalogSha256(build)!==null&&layer.catalogSha256===livingCatalogSha256(build)&&costVerified&&
-    layer.clock>=EARLY_MS&&whole?.modelVersion==='AOF_RESOURCE_COMMITMENT_V1'&&
+    layer.clock>=minimumObservedMinutes.prosperousMilitarist*60_000&&whole?.modelVersion==='AOF_RESOURCE_COMMITMENT_V1'&&
     combat?.modelVersion==='AOF_MILITARY_STATISTICS_V5'&&whole.coverage?.unpricedRequestCommands===0&&
     combat.militarySpend?.unpricedMilitaryCommandAmount===0){
     const earlyShare=share(early?.military,early?.total);
@@ -230,7 +233,7 @@ function measureGame(item:Source,owner:string,c:LivingHistoryConfig,
   }
   const {plausibleNetVillagerRequests:v,additionalTownCenterSites:tc,uniqueEconomicPlacements:p}=economic.measures;
   const bounds=economic.villagerRequestBounds,nominal=economic.nominalWorkloadBounds;
-  if(layer.clock>=HALF_HOUR&&(count(v.value)||bounds||nominal)&&count(p.value)){
+  if(layer.clock>=minimumObservedMinutes.economy*60_000&&(count(v.value)||bounds||nominal)&&count(p.value)){
     const earlyRows=militaryRows(layer,build,statistics.entityCatalogVersion,true);
     if(earlyRows){
       const placements=p.value as number,tcs=count(tc.value)?tc.value:null;
