@@ -188,7 +188,8 @@ def _age_up(own, technology, instance, at, code, nominal):
     own.ages = [row for row in own.ages if row["technologyId"] != technology]
     own.reached = [row for row in own.reached if row[1] != AGE_IDS.index(technology) + 1]
     time = own.age_times.get(technology)
-    start, hold = own.queue(instance).age_up({"key": ("technology", technology), "duration": nominal if time is None else time}, at)
+    start, hold = own.queue(instance).age_up({"key": ("technology", technology), "duration": nominal if time is None else time,
+                                                "sourceEventId": code}, at)
     own.ages.append({"technologyId": technology, "atMs": at, "startsAtMs": start, "sourceEventId": code, "instanceId": instance,
                      "requests": sum(row["requests"] for row in earlier) + 1,
                      "mayStartLaterMs": hold, "unclearCancellation": False, "cancelledAtMs": None})
@@ -203,7 +204,7 @@ def _cancel(own, instance, slot, whole, at):
     held = at < queue.held_until
     found = queue.cancel(slot, whole, at)
     for item in found:
-        own.cancelled.append({"key": item["key"], "atMs": at})
+        own.cancelled.append({"key": item["key"], "atMs": at, "sourceEventId": item["sourceEventId"]})
         if item["key"][0] == "technology" and item["key"][1] in AGE_IDS:
             next(row for row in own.ages if row["technologyId"] == item["key"][1])["cancelledAtMs"] = at
             own.reached = [row for row in own.reached if row[1] != AGE_IDS.index(item["key"][1]) + 1]
@@ -248,7 +249,8 @@ def project_production(analysis, reading, *, manifest, catalog):
                 producer = min(producers, key=lambda number: (own.queue(number).left(at), number))
                 kind = building_id(row.get("producerBuildingTypeId") or reading.starting.get(producer))
                 duration = round(unit["trainTime"] * 1000 / _rate(own.civilization, kind, own.level(at)))
-                own.queue(producer).order({"key": ("unit", row["unitId"]), "duration": duration, "askedAtMs": at}, at)
+                own.queue(producer).order({"key": ("unit", row["unitId"]), "duration": duration, "askedAtMs": at,
+                                           "sourceEventId": code}, at)
         elif code in requested:
             row = requested[code]
             technology, producers = row["technologyId"], row["producerObjectIds"]
@@ -264,7 +266,8 @@ def project_production(analysis, reading, *, manifest, catalog):
             _withdraw(own, technology, at)
             time = _tech_research_ms(own.civilization, technology, catalog) / _rate(
                 own.civilization, reading.starting.get(producers[0]), own.level(at))
-            own.queue(producers[0]).research({"key": ("technology", technology), "duration": round(time), "askedAtMs": at}, at)
+            own.queue(producers[0]).research({"key": ("technology", technology), "duration": round(time), "askedAtMs": at,
+                                              "sourceEventId": code}, at)
         elif event["sourceActionName"] == "SPECIAL" and units:
             payload = event.get("payload") or {}
             if payload.get("order_id") in CANCEL_ORDERS:

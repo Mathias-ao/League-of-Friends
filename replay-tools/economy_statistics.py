@@ -10,7 +10,7 @@ from collections import defaultdict
 from typing import Any, Iterable
 
 from opening_statistics import (
-    AGE_RESEARCH_MS,
+    age_research_ms,
     AGE_TECH_IDS,
     CIV_CHINESE,
     CIV_GOTHS,
@@ -102,11 +102,6 @@ def _first_event(events: list[dict[str, Any]], key: str, raw_id: int) -> dict[st
         if event.get(key) == raw_id and isinstance(event.get("atMs"), int):
             return event
     return None
-
-
-def _age_up_at(research: list[dict[str, Any]], age: str) -> int | None:
-    event = _latest_event(research, "technologyId", AGE_TECH_IDS[age])
-    return event["atMs"] + AGE_RESEARCH_MS[age] if event is not None else None
 
 
 def _tech_research_ms(civ_id: int | None, tech_id: int, catalog: dict[str, Any]) -> float | None:
@@ -444,7 +439,9 @@ def _tc_activity_gaps(
     *,
     civ_id: int | None,
     catalog: dict[str, Any],
+    participant: dict[str, Any],
 ) -> dict[str, Any]:
+    age_unknown = False
     streams: dict[str, list[tuple[int, float]]] = defaultdict(list)
     unresolved = 0
     villager_ms = _villager_train_ms(civ_id, catalog)
@@ -470,11 +467,12 @@ def _tc_activity_gaps(
         if tech_id not in TC_RESEARCH_IDS or not isinstance(at, int):
             continue
         duration = (
-            AGE_RESEARCH_MS[{101: "feudal", 102: "castle", 103: "imperial"}[tech_id]]
+            age_research_ms(participant, {101: "feudal", 102: "castle", 103: "imperial"}[tech_id])
             if tech_id in (101, 102, 103)
             else _tech_research_ms(civ_id, int(tech_id), catalog)
         )
         if duration is None:
+            age_unknown = age_unknown or tech_id in (101, 102, 103)
             continue
         producers = list(dict.fromkeys(event.get("producerObjectIds") or []))
         if not producers:
@@ -498,8 +496,9 @@ def _tc_activity_gaps(
     return {
         "layer": "inferred",
         "modelVersion": TC_ACTIVITY_MODEL_VERSION,
-        "longestGapMs": round(max(gaps), 3) if gaps else (0 if streams else None),
-        "gapCountOver30s": sum(gap > IDLE_GAP_THRESHOLD_MS for gap in gaps) if streams else None,
+        # A gap next to an age-up of unknown length cannot be measured.
+        "longestGapMs": None if age_unknown else round(max(gaps), 3) if gaps else (0 if streams else None),
+        "gapCountOver30s": sum(gap > IDLE_GAP_THRESHOLD_MS for gap in gaps) if streams and not age_unknown else None,
         "producerStreamCount": len(streams),
         "activityCommandsWithoutProducerIds": unresolved,
         "basis": "gaps between reconstructed Villager and Town-Center-only research workload intervals on decoded producer-object streams",
@@ -776,7 +775,6 @@ def project_economy_statistics(
         feudal_click = feudal_click_event["atMs"] if feudal_click_event is not None else None
         castle_click_event = _latest_event(research, "technologyId", AGE_TECH_IDS["castle"])
         castle_click = castle_click_event["atMs"] if castle_click_event is not None else None
-        castle_age_up = _age_up_at(research, "castle")
 
         tc_placements = [event for event in builds if _is_town_center(catalog, event.get("buildingId"))]
         initial_tc_count = len(_initial_town_centers(initial_objects, player_id, catalog))
@@ -822,6 +820,7 @@ def project_economy_statistics(
             research,
             civ_id=civ_id,
             catalog=catalog,
+            participant=participant,
         )
 
         results[str(player_id)] = {

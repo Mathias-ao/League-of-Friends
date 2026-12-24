@@ -85,17 +85,34 @@ def _latest_research_event(
     )
 
 
-def _age_up(research: list[dict[str, Any]], age: str) -> dict[str, Any]:
+def age_research_ms(participant: dict[str, Any], age: str) -> int | None:
+    """This player's research time for an age, or None where it is unknown. Without corrected input
+    (statistics_input), the standard time."""
+    known = participant.get("ageResearch")
+    return AGE_RESEARCH_MS[age] if known is None else known[age]["durationMs"]
+
+
+def age_arrival_ms(participant: dict[str, Any], age: str, click: int | None) -> int | None:
+    duration = age_research_ms(participant, age)
+    if click is None or duration is None:
+        return None
+    return click + (participant.get("ageResearch") or {}).get(age, {}).get("waitMs", 0) + duration
+
+
+def _age_up(research: list[dict[str, Any]], age: str, participant: dict[str, Any]) -> dict[str, Any]:
     click_event = _latest_research_event(research, AGE_TECH_IDS[age])
     click = click_event["atMs"] if click_event is not None else None
-    duration = AGE_RESEARCH_MS[age]
+    duration = age_research_ms(participant, age)
     return {
         "layer": "inferred",
         "clickAtMs": click,
         "clickSourceEventId": click_event.get("sourceEventId") if click_event is not None else None,
-        "ageUpAtMs": click + duration if click is not None else None,
+        "ageUpAtMs": age_arrival_ms(participant, age, click),
         "researchDurationMs": duration,
-        "basis": f"latest observed research request for technology {AGE_TECH_IDS[age]} + fixed {duration}ms",
+        "basis": f"latest observed research request for technology {AGE_TECH_IDS[age]} + " + (
+            f"fixed {duration}ms" if "ageResearch" not in participant else
+            "the research time is unknown for this civilization or its allies" if duration is None else
+            f"{duration}ms for this civilization, after research already under way in that building"),
     }
 
 
@@ -186,8 +203,10 @@ def _first_wall_segment(walls: list[dict[str, Any]], catalog: dict[str, Any]) ->
     }
 
 
-def _wall_style(tile_count: int, boundary: str) -> dict[str, Any]:
-    if tile_count == 0:
+def _wall_style(tile_count: int | None, boundary: str) -> dict[str, Any]:
+    if tile_count is None:
+        label = None
+    elif tile_count == 0:
         label = "open"
     elif tile_count < FULLY_WALLED_MINIMUM_TILES:
         label = "partially_walled"
@@ -673,7 +692,7 @@ def project_opening_statistics(
         builds = _player_events(body.get("buildEvents", []), player_id)
         walls = _player_events(body.get("wallEvents", []), player_id)
 
-        age_up = {age: _age_up(research, age) for age in ("feudal", "castle", "imperial")}
+        age_up = {age: _age_up(research, age, participant) for age in ("feudal", "castle", "imperial")}
         feudal_click = age_up["feudal"]["clickAtMs"]
         feudal_click_source_event_id = age_up["feudal"]["clickSourceEventId"]
         feudal_age_up = age_up["feudal"]["ageUpAtMs"]
@@ -691,6 +710,11 @@ def project_opening_statistics(
         )
         wall_tiles_feudal = _wall_tiles(walls, feudal_boundary)
         wall_tiles_castle = _wall_tiles(walls, castle_boundary)
+        # Asked for, but when it came is unknown: nothing can be counted up to that moment.
+        feudal_open = feudal_click is not None and feudal_age_up is None
+        castle_open = age_up["castle"]["clickAtMs"] is not None and castle_age_up is None
+        feudal_boundary_name = ("feudal_age_up" if feudal_age_up is not None else
+                                "feudal_age_up_time_unknown" if feudal_open else "observed_end_no_feudal")
 
         results[str(player_id)] = {
             "modelVersion": OPENING_STATISTICS_VERSION,
@@ -700,14 +724,15 @@ def project_opening_statistics(
             "firstWallSegment": _first_wall_segment(walls, catalog),
             "wallTilesBeforeFeudal": {
                 "layer": "reconstructed",
-                "count": len(wall_tiles_feudal),
-                "boundary": "feudal_age_up" if feudal_age_up is not None else "observed_end_no_feudal",
+                "count": None if feudal_open else len(wall_tiles_feudal),
+                "boundary": feudal_boundary_name,
             },
-            "wallStyle": _wall_style(len(wall_tiles_castle), castle_boundary_name),
+            "wallStyle": (_wall_style(None, "castle_age_up_time_unknown") if castle_open else
+                          _wall_style(len(wall_tiles_castle), castle_boundary_name)),
             "housesBeforeFeudal": {
                 "layer": "reconstructed",
-                "count": _count_houses(builds, catalog, feudal_boundary),
-                "boundary": "feudal_age_up" if feudal_age_up is not None else "observed_end_no_feudal",
+                "count": None if feudal_open else _count_houses(builds, catalog, feudal_boundary),
+                "boundary": feudal_boundary_name,
             },
             "villagersBeforeFeudalAge": _villagers_before_feudal(
                 production,

@@ -13,7 +13,7 @@ from honour_evidence import project_honour_evidence
 from lobby_team_context import statistics_team_context
 from opening_evidence import project_opening_evidence
 from recorded_events_stream import extract_recorded_events
-from statistics_projector import _recording_evidence
+from statistics_projector import _read_recording, _recording_evidence
 from test_deed_evidence import CATALOG
 from test_honour_evidence import Game as HonourGame
 
@@ -137,15 +137,18 @@ class UnreadTests(unittest.TestCase):
     def test_a_failing_part_is_left_out_and_the_rest_is_kept(self):
         analysis, manifest = Game().read()
         analysis["recordingHeader"]["gameConditions"] = {}
+
+        def evidence():
+            return _recording_evidence(analysis, *_read_recording(analysis, manifest, CATALOG), manifest, CATALOG, {})
         with patch("statistics_projector.project_honour_evidence", side_effect=TypeError("unread")):
-            result = _recording_evidence(analysis, manifest, CATALOG, {})
+            result = evidence()
         self.assertEqual(result["honourEvidence"], {"version": None, "failure": "TypeError"})
         self.assertEqual([result[name]["version"] for name in ("deedEvidence", "openingEvidence")], ["AOF_DEED_EVIDENCE_V1", "AOF_OPENING_EVIDENCE_V1"])
         with patch("statistics_projector.project_warfare_evidence", return_value={"version": "X", "place": float("nan")}):
-            result = _recording_evidence(analysis, manifest, CATALOG, {})
+            result = evidence()
         self.assertEqual(result["warfareEvidence"], {"version": None, "failure": "ValueError"})
         with patch("statistics_projector.Reading", side_effect=KeyError("x")):
-            result = _recording_evidence(analysis, manifest, CATALOG, {})
+            result = evidence()
         self.assertEqual({row["failure"] for row in result.values()}, {"KeyError"})
 
 

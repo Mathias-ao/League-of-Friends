@@ -58,7 +58,8 @@ def _age_evidence(rows, complete):
                               for (kind, raw_id), clock in sorted(first.items())]}
 
 
-def project_living_history_statistics(manifest, body, catalog, map_presence, gaps):
+def project_living_history_statistics(manifest, body, catalog, map_presence, gaps, *, observed=None):
+    """`observed` holds every recorded request. One cancelled later still proves its age."""
     duration = body["durationMs"]
     body_complete = body.get("bodyParseComplete") is True and gaps is not None
     names = tuple(REQUEST_SECTIONS)
@@ -106,7 +107,8 @@ def project_living_history_statistics(manifest, body, catalog, map_presence, gap
                              "requestCoverage": queue_covered, "requestCoverage30": queue_early_covered,
                              "earlyCommitment": costs,
                              "costAttestation": project_cost_attestation(body, slot, catalog, EARLY_MS, duration),
-                             "ageEvidence": _age_evidence(rows, bool(
+                             "ageEvidence": _age_evidence(
+                                 {key: [row for row in (observed or body)[key] if row.get("replaySlot") == slot] for key in names}, bool(
                                  queue_covered and all(coverage.values()) and gaps.get("queue") is None
                                  and gaps.get("placement") is None and gaps.get("wall") is None)),
                              "militaryRequests": [{"unitId": unit, "interval": interval, "by30": by30,
