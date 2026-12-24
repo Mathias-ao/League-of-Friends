@@ -86,7 +86,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 | Fast speed | Nothing; it is only harder |
 | Slow or Casual speed | Honours for speed of play: actions per minute, raid response, Town Center idle time |
 | Revealed or explored map | Scouting honours |
-| Treaty | Rushes, early raids and early-military honours |
+| Treaty | Rushes, early raids and early-military honours. Boom and Fast Castle ranks still count (owner, 24 December 2026) |
 | Custom scenario, downloaded or modded map, data mod or cheats | **Not supported.** The recording is kept, nothing is measured from it, and the Emperor can still confirm the result |
 
 - **Effects add up.** A Game with a Feudal start and a treaty loses both groups, and keeps the rest.

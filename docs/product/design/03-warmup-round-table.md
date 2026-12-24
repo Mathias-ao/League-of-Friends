@@ -93,7 +93,8 @@ Do not turn roster adjustment into unrestricted opponent rerolling or create rew
 ## Unresolved or deferred
 
 - Verified native handicap qualification. The purchase prices are approved in [05](05-gold-economy.md#future-spending).
-- **Warmups against the AI are removed (owner, 24 December 2026).** Records of any already played stay. A Bye still needs approval by an authorized reviewer other than the recipient.
+- **Bye approval (owner, 24 December 2026):** an authorized reviewer other than the recipient approves each Bye, because a Bye pays Gold.
+- **No Warmups against the AI (owner, 24 December 2026).** A Retainer without an opponent receives a Bye. The existing AI Warmup code is removed; records of any already played stay as they are.
 
 ## Sources
 

@@ -15,6 +15,7 @@ Build from the released source. The check is read-only, pinned to `age-of-friend
 - every declared secret is bound
 - every latest change has taken effect, and its revision is ready and serves 100% of traffic
 - the replay worker carries the same source revision
+- the owner's list of approved processors names the release's processor and has no invalid entry
 
 It does not prove the worker's processor revision. Read that from the built image before shifting traffic.
 

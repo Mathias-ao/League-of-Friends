@@ -28,12 +28,13 @@ export const env=euEnv({AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_
 const processor=env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION;
 
 /** The worker's answer for a recording without any directed episode, bound to the exact requested source. */
-export async function noEpisodes({snapshot:s,statisticsArtifact}){
+export const noEpisodes=payload=>noEpisodesFrom(processor,payload);
+export async function noEpisodesFrom(grader,{snapshot:s,statisticsArtifact}){
   const {source}=JSON.parse(gunzipSync(Buffer.from(statisticsArtifact.base64,'base64')));
   const {legacy,producer}=read('int-c2a-synthetic.json').output,admission=read('int-c2b-admission-synthetic.json');
   const gameScope={battleId:s.battleId,gameId:s.gameId,gameGuid:s.gameGuid,authorityRevision:s.authorityRevision};
   const sourceRevision=Object.fromEntries(['replaySha256','recordedEventsSha256','recordedEventsVersion','parserVersion'].map(k=>[k,source[k]]));
-  Object.assign(legacy,{processorRevision:processor,authorityRevision:s.authorityRevision,sourceHash:s.sourceHash,grades:[],inferences:[],effects:[]});
+  Object.assign(legacy,{processorRevision:grader,authorityRevision:s.authorityRevision,sourceHash:s.sourceHash,grades:[],inferences:[],effects:[]});
   Object.assign(producer,{gameScope,sourceRevision,candidateEpisodeGroups:[]});
   producer.projectionRevision=bindingDigest([producer.version,gameScope,sourceRevision,producer.sourceContextRevision,
     producer.sourceMeasurementsRevision,[],producer.neutralPlacementContexts,producer.neutralTributeRequestContexts,producer.mode]);

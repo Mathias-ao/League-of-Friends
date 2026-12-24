@@ -142,6 +142,17 @@ Source replacement, withdrawal, disputed results, player remapping, corrected ch
 
 Do not preserve invalid entitlements merely because they were previously displayed.
 
+### 4.5 Updates to AoF (owner, 24 December 2026)
+
+What a Game earned always stays when AoF is updated. This covers Relationships, Reputation, Personality and identity marks.
+
+- **A release never hides, shifts or recalculates it.** An improvement applies to new Games only, so one history may join Games read by different versions.
+- **Only approved versions count.** The owner approves each version of the recording reader. A Game read by an unapproved one stays Pending.
+- **Corrections still apply** (§4.4). A corrected, disputed or withdrawn earlier Game is judged again by the method it was judged by before.
+- **Recalculating chosen Games** is a separate owner decision.
+
+Statistics follow their own rule: old and new measurements are never averaged or compared ([07](07-statistics.md#what-counts-as-requested-owner-24-december-2026)).
+
 ---
 
 The numbers in use today are in [personality.json](../../../functions/config/personality.json) ([guide](../../design/personality.md)). Sections 5–16 are the approved design.

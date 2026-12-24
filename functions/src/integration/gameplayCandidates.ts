@@ -64,9 +64,10 @@ export function reconcileCandidateIdentities(source:SourceSnapshot,statistics:Ba
  });
 }
 
-export function validateC2AWorker(raw:Bag,source:SourceSnapshot,statistics:Bag,processorRevision:string){
+/** `processorRevision` read the recording. `grader` is the worker that answered, a later one for an earlier Game. */
+export function validateC2AWorker(raw:Bag,source:SourceSnapshot,statistics:Bag,processorRevision:string,grader=processorRevision){
  if(!same(Object.keys(raw).sort(),['legacy','priorContexts','producer','sourceWitnesses','version'])||raw.version!=='AOF_INT_C2A_WORKER_PREVIEW_1')fail();
- const legacy=validateC1Worker(raw.legacy,source,statistics,processorRevision),doc=raw.producer;
+ const legacy=validateC1Worker(raw.legacy,source,statistics,grader),doc=raw.producer;
  if(!doc||typeof doc!=='object'||!Array.isArray(raw.sourceWitnesses)||raw.sourceWitnesses.length>20000||
   !Array.isArray(doc.candidateEpisodeGroups)||doc.candidateEpisodeGroups.length>1000||
   !Array.isArray(doc.neutralPlacementContexts)||doc.neutralPlacementContexts.length>4000||

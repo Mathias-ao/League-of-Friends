@@ -82,7 +82,7 @@ async function derive(n,{bytes=1000,delay=5,opts={}}={}){
   const files=new Map(items.map(x=>[x.loaded.recordedEvents.path,x.buffer]));
   let inFlight=0,peak=0,calls=0;
   const result=await deriveHostedSources({db:null,bucket:{file:path=>({download:async()=>[files.get(path)]})},env:{},
-    current:{pending:[],loaded:items.map(x=>x.loaded),scheduleOrders:[]},policy:{sourceQualified:()=>true},binder:{},
+    current:{pending:[],loaded:items.map(x=>x.loaded),scheduleOrders:[]},policy:{sourceQualified:()=>true,processorApproved:()=>true},binder:{},
     derive:async()=>{calls++;inFlight++;peak=Math.max(peak,inFlight);await new Promise(r=>setTimeout(r,delay));inFlight--;throw new Error('worker unavailable');},
     signal:new AbortController().signal,check:()=>{},...opts});
   return {result,peak,calls};

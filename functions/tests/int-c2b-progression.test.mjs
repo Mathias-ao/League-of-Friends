@@ -10,6 +10,14 @@ fixture.output={version:'AOF_SOCIAL_E2E_WORKER_1',inputModel:'AOF_DIRECT_SHARED_
  gradeWitnesses:fixture.output.sourceWitnesses,admission:JSON.parse(readFileSync(new URL('./fixtures/int-c2b-admission-synthetic.json',import.meta.url)))};
 const copy=()=>structuredClone(fixture),cal=createSocialE2EPilotCalibration();
 const order={event:1000,battle:2,game:2,key:'approved-schedule'};
+test('a Game keeps its grades and identities whichever approved worker answers again',()=>{
+ const f=copy(),earlier=f.output.compatibility.legacy.processorRevision,later='7'.repeat(64),again=structuredClone(f.output);
+ again.compatibility.legacy.processorRevision=later;
+ const args=[f.input.snapshot,f.input.statistics,earlier,undefined,1,cal];
+ const first=bindSourceGrades(structuredClone(f.output),...args);
+ assert.deepEqual(bindSourceGrades(structuredClone(again),...args,later),first);
+ assert.throws(()=>bindSourceGrades(structuredClone(again),...args),'an answer from another worker needs to be named');
+});
 const bind=(f=copy(),schedule={order})=>bindSourceGrades(f.output,f.input.snapshot,f.input.statistics,f.output.compatibility.legacy.processorRevision,schedule,2,cal);
 const chapter=(f=fixture,ord=order)=>({...f.input.snapshot,state:'READY',revision:1,sourceAuthority:f.input.snapshot.authorityRevision,order:ord});
 function seal(f){const d=f.output.admission;d.projectionRevision=bindingDigest([d.version,d.policy,d.producerProjectionRevision,d.episodes]);}

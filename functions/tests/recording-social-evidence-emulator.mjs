@@ -19,7 +19,7 @@ const {callVerifiedWorker}=await import('../lib/services/nativeRecordingValidati
 const {gameKey}=await import('../lib/services/evidenceReconciliation.js');
 const {publishEvidence}=await import('../lib/services/evidenceWriter.js');
 const {statisticsBindingKey}=await import('../lib/engines/statisticsExperience.js');
-const {env,noEpisodes,seedCareer}=await import('./support/stored-profile-career.mjs');
+const {env,noEpisodes,noEpisodesFrom,seedCareer}=await import('./support/stored-profile-career.mjs');
 const {serving,stored}=await import('./support/stored-profile-parity.mjs');
 
 const processor='d'.repeat(64),[part,packages]=process.argv.slice(2),bucket=getStorage().bucket(process.env.GCLOUD_PROJECT+'.appspot.com');
@@ -80,11 +80,11 @@ async function verifySynthetic(){
   await change('disputed','matches/m00003/games/g',{activeResultDisputeId:'d'},[],value=>assert.equal(value.coverage.currentSources,sources-1));
   await change('Game number','matches/m00003/games/g',{gameNumber:2},['m00003']);
   // A correction publishes a new revision of the source. A rollback publishes the earlier one again.
-  const republish=async patch=>db.runTransaction(async tx=>{
+  const republish=async(patch,approved=env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION)=>db.runTransaction(async tx=>{
     const ref=db.doc(at),gameRef=db.doc('matches/m00003/games/g'),[row,game]=(await tx.getAll(ref,gameRef)).map(d=>d.data());
     const revision=game.replayStatisticsRevision+1,next={...row,...patch,replayStatisticsRevision:revision,layer2Revision:revision};
     next.experience={...row.experience,bindingKey:statisticsBindingKey({sourceHash:row.sourceHash,roster:game.players,mapping:next.playerMapping,opponents:[]})};
-    tx.set(ref,next);tx.update(gameRef,{replayStatisticsRevision:revision});publishEvidence(tx,db,next,{},env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
+    tx.set(ref,next);tx.update(gameRef,{replayStatisticsRevision:revision});publishEvidence(tx,db,next,{},approved);
   });
   const mapping=(await db.doc(at).get()).data().playerMapping,ids=mapping.map(p=>p.playerId).reverse();
   await republish({playerMapping:mapping.map((p,i)=>({...p,playerId:ids[i]}))});
@@ -92,7 +92,8 @@ async function verifySynthetic(){
   await republish({playerMapping:mapping});
   assert.equal((await again('rolled back',['m00003'])).coverage.currentSources,sources);
 
-  // A new processor attests none of the old recordings, so nothing kept is used. Returning finds it unchanged.
+  await verifyRelease({again,republish,at,battles,sources});
+  // Without the owner's list a new processor attests none of the old recordings. Returning finds it unchanged.
   const moved=await run({env:{...env,AOF_NATIVE_REPLAY_PROCESSOR_REVISION:processor}}).catch(error=>({refused:error.code}));
   assert.ok(moved.refused||moved.value.rows.every(row=>row.stage===null));
   await again('processor restored');
@@ -100,6 +101,48 @@ async function verifySynthetic(){
   await approval.update({status:'REVOKED'});
   await assert.rejects(run(),error=>error.code==='failed-precondition');assert.deepEqual(calls,[]);
   await approval.set(approved);
+}
+
+/** After a worker release: what the Games before it earned stays, with and without kept answers. */
+async function verifyRelease({again,republish,at,battles,sources}){
+  const {APPROVED_PROCESSORS_PATH,approveProcessor}=await import('../lib/integration/approvedProcessors.js');
+  const list=db.doc(APPROVED_PROCESSORS_PATH),decision='https://github.com/Mathias-ao/League-of-Friends/issues/269#issuecomment-1';
+  const before=env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION,earned=(await run()).value;
+  const released={env:{...env,AOF_NATIVE_REPLAY_PROCESSOR_REVISION:processor},derive:counted(payload=>noEpisodesFrom(processor,payload))};
+  const row=async()=>(await db.doc(at).get()).data();
+  assert.equal(await approveProcessor(db,before,decision),'ADDED');
+  // Released, but not approved yet: every kept answer counts. One that is lost has to wait for the approval.
+  assert.deepEqual(await run(released),{value:earned,calls:[]});
+  const kept=await keptRef('m00003').get();await kept.ref.delete();
+  const waiting=await run(released);assert.deepEqual(waiting.calls,[]);assert.equal(waiting.value.coverage.pendingSources,earned.coverage.pendingSources+1);
+  await kept.ref.set(kept.data());
+  assert.equal(await approveProcessor(db,processor,decision),'ADDED');assert.equal(await approveProcessor(db,processor,decision),'ALREADY_LISTED');
+  assert.deepEqual(await run(released),{value:earned,calls:[]},'a release changes nothing');
+  await forget();
+  assert.deepEqual(await run(released),{value:earned,calls:battles},'a rebuild without kept answers gives the same standing');
+  assert.deepEqual(await run(released),{value:earned,calls:[]});
+  assert.deepEqual(await run(),{value:earned,calls:[]},'also after a return to the earlier worker');
+  // A correction and a withdrawal of a Game from before the release.
+  const mapping=(await row()).playerMapping,ids=mapping.map(p=>p.playerId).reverse();
+  await republish({playerMapping:mapping.map((p,i)=>({...p,playerId:ids[i]}))},before);
+  assert.equal((await again('corrected after a release',['m00003'],released)).coverage.currentSources,sources);
+  await republish({playerMapping:mapping},before);
+  assert.deepEqual(await again('correction undone after a release',['m00003'],released),earned);assert.equal((await row()).processorRevision,before);
+  const current=await row();await db.doc(at).update({state:'WITHDRAWN'});
+  assert.equal((await again('withdrawn after a release',[],released)).coverage.currentSources,sources-1);await db.doc(at).set(current);
+  // Two processors in one history, then one that nobody approved: only its own Game stops counting.
+  await republish({processorRevision:processor},processor);
+  assert.deepEqual(await again('two processors',['m00003'],released),earned);
+  await republish({processorRevision:'e'.repeat(64)},'e'.repeat(64));
+  const unknown=await again('unapproved processor',[],released);
+  assert.equal(unknown.coverage.pendingSources,earned.coverage.pendingSources+1);assert.equal(unknown.coverage.currentSources,sources);
+  await republish({processorRevision:before},before);assert.deepEqual(await again('approved again',['m00003'],released),earned);
+  // A mistyped entry hides nothing. A record that is not the owner's stops the read.
+  const approved=(await list.get()).data();
+  await list.update({processors:[...approved.processors,{processorRevision:'x',approvalRef:decision}]});assert.deepEqual((await run(released)).value,earned);
+  await list.update({status:'REVOKED'});await assert.rejects(run(released),error=>error.code==='failed-precondition');
+  // Back to one processor: answers from a worker nobody approves now are asked for again.
+  await list.delete();assert.deepEqual(await run(),{value:earned,calls:battles});
 }
 
 async function verifyFailures({battles,first,again}){

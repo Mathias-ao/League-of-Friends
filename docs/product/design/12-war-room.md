@@ -205,7 +205,7 @@ The owner explicitly permits native handicap scaling where needed. Recommend str
 **Owner decisions (21 December 2026):** these supersede conflicting text above.
 
 - **Handicaps for Gold.** Either side may spend Gold to load the scales: the two companions for themselves, the three opponents for themselves. Prices and the allowed handicap levels live in the Gold economy config and need owner approval. The handicap is fixed before play and counts only when the recording shows it applied to that participant; otherwise the Battle is held for review.
-- **Rating-gap blocker.** The challenge cannot be issued against opponents whose average Power Rating is more than a configured gap below the companions' average. The gap is set in config with owner approval. The Emperor (admin) can override the blocker for a single challenge, and the override is recorded.
+- **Rating-gap blocker.** The challenge cannot be issued against opponents whose average Power Rating is more than a configured gap below the companions' average. The gap is set in config with owner approval: 100 points at launch (owner, 24 December 2026). The Emperor (admin) can override the blocker for a single challenge, and the override is recorded.
 - **Issue and sign-up.** The two companions issue the challenge in the War Room. It appears as an announcement in a floating window, the first thing players meet on entering the War Room, and stays until three opponents have signed up or the challenge lapses. Three human Retainers sign up to oppose it.
 - **Sound.** Announcements of significant events carry an epic sound. It is built near launch, once the announcement framework is in place ([13](13-ui-ux.md)).
 

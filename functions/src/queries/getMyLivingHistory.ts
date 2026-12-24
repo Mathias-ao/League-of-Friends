@@ -12,6 +12,7 @@ import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practica
 import type {LivingSourceProof} from '../integration/livingHistoryEvidence.js';
 import {projectLivingHistory} from '../integration/livingHistoryProjection.js';
 import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
+import type {ApprovedProcessors} from '../integration/approvedProcessors.js';
 import {currentProgressionEvidence} from '../integration/automaticProgressionAuthority.js';
 
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
@@ -44,15 +45,15 @@ export async function loadLivingHistoryRuntime({db,env}:Pick<Input,'db'|'env'>){
   }};
 }
 
-/** Automatic progression: no per-recording review. Only a current source of the
- * exact pinned producer may offer its artifact-bound cost attestation. */
+/** Automatic progression: no per-recording review. Only a current source of an
+ * approved producer may offer its artifact-bound cost attestation. */
 export function automaticSourceProof(pinned:unknown,
   item:{source:Parameters<typeof currentProgressionEvidence>[0];producerRevision?:unknown;sourceAttestationRevision?:unknown}):
   LivingSourceProof|null{
-  const runtime=pinned as {automatic?:unknown;processorRevision?:unknown}|null|undefined;
-  if(runtime?.automatic!==true||typeof runtime.processorRevision!=='string')return null;
+  const runtime=pinned as {automatic?:unknown;processorApproved?:ApprovedProcessors['approves']}|null|undefined;
+  if(runtime?.automatic!==true||typeof runtime.processorApproved!=='function')return null;
   return currentProgressionEvidence(item.source,item.producerRevision,item.sourceAttestationRevision,
-    runtime.processorRevision)?{automaticCostProducer:true,automaticOpportunityProducer:true}:null;
+    runtime.processorApproved)?{automaticCostProducer:true,automaticOpportunityProducer:true}:null;
 }
 
 /** Owner-scoped current projection, with selection admitted in the same fence

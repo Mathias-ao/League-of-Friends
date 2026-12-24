@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {declaredFunctions,parseServices,parseSettings,verifyRelease,WORKER} from '../scripts/verify-release-settings.mjs';
+import {listedProcessors} from '../lib/integration/approvedProcessors.js';
+import {declaredFunctions,parseServices,parseSettings,plainValue,processorProblems,verifyRelease,WORKER} from '../scripts/verify-release-settings.mjs';
 
 const sha='a'.repeat(40);
 const settings=parseSettings(`# prepared\nAOF_DEPLOY_GIT_SHA=${sha}\nAOF_NATIVE_REPLAY_PROCESSOR_REVISION=${'b'.repeat(64)}\n`+
@@ -79,4 +80,17 @@ test('an incomplete or ambiguous settings file is refused',()=>{
   assert.throws(()=>parseSettings(`AOF_DEPLOY_GIT_SHA=${sha}`),/does not pin AOF_NATIVE_REPLAY_PROCESSOR_REVISION/);
   assert.throws(()=>parseSettings('A=1\nA=2'),/Duplicate setting A/);
   for(const line of ['not a setting','private value=1'])assert.throws(()=>parseSettings(line),{message:'Unreadable settings line.'});
+});
+
+test('a release is not finished until its processor is on the approved list',()=>{
+  const processor=settings.AOF_NATIVE_REPLAY_PROCESSOR_REVISION,approvalRef='https://github.com/Mathias-ao/League-of-Friends/issues/269#issuecomment-5';
+  const list=(...revisions)=>plainValue({mapValue:{fields:{version:{stringValue:'AOF_APPROVED_PROCESSORS_1'},status:{stringValue:'APPROVED'},
+    project:{stringValue:'age-of-friends-staging-eu'},processors:{arrayValue:{values:revisions.map(value=>
+      ({mapValue:{fields:{processorRevision:{stringValue:value},approvalRef:{stringValue:approvalRef}}}}))}}}}});
+  const problems=record=>processorProblems(record,processor,listedProcessors);
+  assert.deepEqual(problems(list('c'.repeat(64),processor)),[]);
+  assert.match(problems(list('c'.repeat(64)))[0],/not on the approved list/);
+  assert.match(problems(list(processor,'typo'))[0],/invalid or repeated/);
+  assert.match(problems(null)[0],/missing/);
+  assert.match(problems({...list(processor),status:'DRAFT'})[0],/not a valid approval/);
 });

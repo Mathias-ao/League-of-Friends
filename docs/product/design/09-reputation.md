@@ -654,7 +654,7 @@ Corrected or withdrawn sources may:
 - Update dependent Chronicle interpretation.
 - Correct dependent future War Room eligibility under its own rules.
 
-Corrections must be deterministic and idempotent. Do not increment Reputation through upload retries, duplicate perspectives or repeated evaluation. Retain valid underlying historical evidence even where a contribution is capped.
+An update to AoF never changes what a Game earned ([08 §4.5](08-personality.md#45-updates-to-aof-owner-24-december-2026)). Corrections must be deterministic and idempotent. Do not increment Reputation through upload retries, duplicate perspectives or repeated evaluation. Retain valid underlying historical evidence even where a contribution is capped.
 
 All six families follow the same incomplete-evidence policy: missing necessary evidence leaves affected qualification Pending, Developing or unavailable; complete applicable evidence that fails qualification produces no contribution. Corrections apply to both recording and Event routes.
 
