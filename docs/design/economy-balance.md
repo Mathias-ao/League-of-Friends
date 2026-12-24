@@ -12,8 +12,7 @@ Edit [economy-balance.json](../../functions/config/economy-balance.json) to prep
 | `policy.mainService`, `mainVictory`, `mainImperialVictory` | Main Event participation once per Event, Battle victory and the additional Main Event Imperial Bounty. |
 | `elimination`, `finalEventRewards.ffaImperial` | Gold by opponent tier for each qualified personal elimination and the additional bounty for the Emperor's qualified personal eliminator. |
 | `finalEventRewards.multiplayerWarmupVictory`, `finalEventRewards.mercenaryService` | Fixed ordinary multiplayer Warmup victory bounty, paid to every winner of a team Warmup or a shared FFA, and authorized Mercenary service payment. |
-| `finalEventRewards.soleFfaWarmupVictory` | Optional. Replaces the multiplayer bounty when an FFA Warmup, with or without diplomacy, has exactly one official winner. It cannot be lower than the multiplayer bounty. A policy without it pays every FFA winner the multiplayer bounty. |
-| `finalEventRewards.soleFfaMainVictory` | Optional. Replaces `mainVictory` when a Main Event FFA, with or without diplomacy, has exactly one official winner. It cannot be lower than `mainVictory`. A policy without it pays every FFA winner `mainVictory`. |
+| `finalEventRewards.soleFfaVictory` | Optional. The victory amounts for exactly one official winner of an FFA, with or without diplomacy: `warmup` replaces the multiplayer bounty and `mainEvent` replaces `mainVictory`. They need `minimumStarters` official starters, so a duel played as an FFA earns the ordinary victory. Neither can be lower than the amount it replaces. A policy without it pays every FFA winner the ordinary amount. |
 | `ffaPlacement.warmup`, `ffaPlacement.mainEvent` | Optional. Gold for `second` and `third` place in an FFA without diplomacy, from `minimumStarters` official starters. A policy without it pays no places. |
 | `policy.bye` | Compensation for an eligible Bye. |
 | `handicapPrices` | Approved prices for the listed Warmup handicap percentages (owner, 22 December 2026); purchases stay inactive. |
@@ -21,7 +20,7 @@ Edit [economy-balance.json](../../functions/config/economy-balance.json) to prep
 | Policy | Difference | For |
 | --- | --- | --- |
 | `FINAL_EVENT_1` | No sole FFA victory and no places | Events that already froze it |
-| `FINAL_EVENT_2` | Adds `soleFfaWarmupVictory`, `soleFfaMainVictory` and `ffaPlacement` (owner, 24 December 2026) | Events created after it is released |
+| `FINAL_EVENT_2` | Adds `soleFfaVictory` and `ffaPlacement` (owner, 24 December 2026) | Events created after it is released |
 
 The file holds only the policy for new Events. Each Event stores its complete policy, and settlement reads that copy. On every read the stored fields are validated and fingerprinted again, so a new field must be optional and must stay absent from older policies. Adding, removing or changing any stored field is refused.
 

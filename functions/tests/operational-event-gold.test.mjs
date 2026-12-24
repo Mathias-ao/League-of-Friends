@@ -336,6 +336,18 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   assert.equal(pending(finalEvent1(),'p2'),false);
 });
 
+test('the lone-winner amounts need three official starters; two players in an FFA earn the ordinary victory',()=>{
+  const next=loadEventEconomyBalance(),old=finalEvent1();
+  for(const format of ['FFA','FFA_DIPLOMACY'])for(const [balance,count,warm,main] of [[next,2,20,50],[next,3,40,70],[old,2,20,50],[old,3,20,50]]){
+    const people=crowd(count),ids=people.map(player=>player.playerId);
+    const agreed=terms({balance,format,players:people,emperorPlayerId:null});
+    const won=authority({format,winnerIds:['p1'],rosterIds:ids,genuineParticipants:ids});
+    const victory=(rows,component)=>rows.filter(row=>row.component===component).map(row=>[row.playerId,row.gold]);
+    assert.deepEqual(victory(multiplayerWarmupAwards(agreed,won,ids.map(playerId=>({playerId,team:null}))),'WARMUP_VICTORY'),[['p1',warm]]);
+    assert.deepEqual(victory(mainBattleGoldAwards(agreed,won).victories,'MAIN_VICTORY'),[['p1',main]]);
+  }
+});
+
 test('each place is paid on its own while another is still Pending, and later proof adds only the new place',()=>{
   const balance=loadEventEconomyBalance(),people=crowd(5),ids=people.map(player=>player.playerId);
   const agreed=terms({balance,format:'FFA',players:people,emperorPlayerId:null});
