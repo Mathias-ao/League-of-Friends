@@ -21,6 +21,9 @@ from unit_selections import named_units, resolve_selections
 
 def stored(name, units, lead=0):
     """The unit list as the pinned decoder reads it: two bytes early, without the last two."""
+    if name in ("GATHER_POINT", "SPECIAL", "UNGARRISON"):  # One byte early, without the last one.
+        raw = b"\0" + struct.pack(f"<{len(units)}I", *units)
+        return list(struct.unpack(f"<{len(units)}I", raw[:4 * len(units)]))
     if name not in ("MOVE", "ORDER") or not units:
         return list(units)
     raw = struct.pack(f"<H{len(units)}I", lead, *units)[:4 * len(units)]
@@ -47,8 +50,9 @@ class SelectionTests(unittest.TestCase):
         return [(list(units), state) for units, state in resolve_selections(events, set(producers), {})]
 
     def test_one_unit_keeps_one_identity_in_every_command(self):
-        for name in ("MOVE", "ORDER", "PATROL"):
-            self.assertEqual(named_units(command(name, [3350, 3352, 7])), (3350, 3352, 7))
+        for name in ("MOVE", "ORDER", "PATROL", "GATHER_POINT", "SPECIAL", "UNGARRISON"):
+            self.assertEqual(named_units(command(name, [3350, 70001, 7])), (3350, 70001, 7))
+        self.assertEqual(named_units(command("UNGARRISON", [7, 0xFFFFFFFF, 0xFFFFFFFF])), (7,))
         self.assertEqual(named_units(command("MOVE", [3350, 70001]), 70001 >> 16), (3350, 70001))
 
     def test_repeat_takes_the_last_move_or_order_and_nothing_else(self):

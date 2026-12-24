@@ -127,11 +127,11 @@ def project_match_facts(analysis):
 
 # Exact labels from verified recorder locales. Never retain the text or infer by line position.
 _MODE_LABELS = (
-    ("Empire Wars Mode: ", "Sudden Death Mode: ", "Yes", "No"),
-    ("Modo Guerras imperiales: ", "Modo Muerte súbita: ", "Sí", "No"),
-    ("Modo de Imperios en guerra: ", "Modo de Combate total ", "Sí", "No"),
-    ("Modo Guerras Imperiais: ", "Modo Morte Súbita: ", "Sim", "Não"),
-    ("帝国战争模式： ", "主城保卫战模式： ", "是", "否"),
+    ("Empire Wars Mode: ", "Sudden Death Mode: ", "Regicide Mode: ", "Yes", "No"),
+    ("Modo Guerras imperiales: ", "Modo Muerte súbita: ", "Modo Regicidio: ", "Sí", "No"),
+    ("Modo de Imperios en guerra: ", "Modo de Combate total ", "Modo Regicida: ", "Sí", "No"),
+    ("Modo Guerras Imperiais: ", "Modo Morte Súbita: ", "Modo Regicídio: ", "Sim", "Não"),
+    ("帝国战争模式： ", "主城保卫战模式： ", "弑君模式： ", "是", "否"),
 )
 
 
@@ -320,4 +320,5 @@ def game_conditions(header):
         "allTechnologies": field("all_technologies", bool),
         "empireWars": fact(_mode(text, 0), "scenario.instructions.empireWars"),
         "suddenDeath": fact(_mode(text, 1), "scenario.instructions.suddenDeath"),
+        "regicide": fact(_mode(text, 2), "scenario.instructions.regicide"),
     }

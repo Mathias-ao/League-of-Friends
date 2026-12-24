@@ -1,0 +1,75 @@
+"""Which placed site a building instance stands on.
+
+An order names a building by instance and gives its exact centre, and the game numbers
+objects in the order they appear. Both together place most buildings a player used.
+"""
+from __future__ import annotations
+
+import bisect
+from collections import defaultdict
+
+from unit_selections import point_of
+
+PLACED_AS = {621: 109}  # A Town Center is placed under one ID and trains under another.
+
+
+def building_id(raw_id):
+    return PLACED_AS.get(raw_id, raw_id)
+
+
+def _in_order(anchors):
+    """The longest run of anchors whose numbers and placement times rise together. The rest are misreadings."""
+    tails, last, previous = [], [], []
+    for index, (_, row) in enumerate(anchors):
+        place = bisect.bisect_right(tails, row["atMs"])
+        previous.append(last[place - 1] if place else -1)
+        if place == len(tails):
+            tails.append(row["atMs"])
+            last.append(index)
+        else:
+            tails[place], last[place] = row["atMs"], index
+    kept, index = [], last[-1] if last else -1
+    while index != -1:
+        kept.append(anchors[index])
+        index = previous[index]
+    return kept[::-1]
+
+
+class BuildingSites:
+    def __init__(self, events, builds, starting):
+        self.builds = builds
+        places = defaultdict(list)
+        for row in builds:
+            places[row["x"], row["y"]].append(row)
+        seen = {}
+        for event in events:
+            target, point = event.get("targetInstanceId"), point_of(event)
+            if event.get("sourceActionName") == "ORDER" and target not in (None, -1) and target not in starting and point in places:
+                first, points = seen.setdefault(target, (event["timestampMs"], set()))
+                points.add(point)
+        self.exact = {}
+        for target, (first, points) in seen.items():
+            rows = [row for row in places[next(iter(points))] if row["atMs"] <= first] if len(points) == 1 else []
+            if rows and len({(row["replaySlot"], building_id(row["buildingId"])) for row in rows}) == 1:
+                self.exact[target] = rows[-1]
+        self.anchors = _in_order(sorted(self.exact.items()))
+        self.numbers = [number for number, _ in self.anchors]
+        self.taken = {(row["x"], row["y"]) for row in self.exact.values()}
+
+    def find(self, instance, player, kind, used_at):
+        """(BUILD row, basis, candidate sites). The basis says how sure the match is."""
+        if instance in self.exact:
+            row = self.exact[instance]
+            return (row, "EXACT", 1) if (row["replaySlot"], building_id(row["buildingId"])) == (player, kind) else (None, None, 0)
+        open_sites = {}
+        for row in self.builds:
+            if (row["replaySlot"] == player and building_id(row["buildingId"]) == kind and row["atMs"] <= used_at
+                    and (row["x"], row["y"]) not in self.taken):
+                open_sites[row["x"], row["y"]] = row
+        if len(open_sites) == 1:
+            return next(iter(open_sites.values())), "ONLY_SITE", 1
+        index = bisect.bisect_left(self.numbers, instance)
+        after = self.anchors[index - 1][1]["atMs"] if index else 0
+        before = self.anchors[index][1]["atMs"] if index < len(self.anchors) else used_at
+        between = [row for row in open_sites.values() if after <= row["atMs"] <= before]
+        return (between[0], "NUMBER_ORDER", 1) if len(between) == 1 else (None, None, len(open_sites))
