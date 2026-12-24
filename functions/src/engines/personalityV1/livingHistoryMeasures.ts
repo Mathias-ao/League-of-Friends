@@ -1,4 +1,4 @@
-import {IDENTITY_NAMES,LIVING_AXES,type LivingAxis,type LivingHistoryConfig,type MilitaryTradition,
+import {IDENTITY_NAMES,LIVING_AXES,PERSONALITY_BALANCE,type LivingAxis,type LivingHistoryConfig,type MilitaryTradition,
   type Tradition} from './livingHistoryConfig.js';
 import type {LivingAffinity} from '../../domain/livingHistoryPlayer.js';
 
@@ -10,6 +10,7 @@ const unavailable:Observation={status:'UNAVAILABLE',value:null};
 export const measured=(value:number):Observation=>({status:'QUALIFIED',value});
 export const livingAxes=Object.keys(LIVING_AXES) as LivingAxis[];
 export const traditions=Object.keys(IDENTITY_NAMES) as Tradition[];
+const {bands}=PERSONALITY_BALANCE;
 const average=(values:readonly number[])=>values.reduce((sum,n)=>sum+n,0)/values.length;
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 function percentile(values:readonly number[],fraction:number){
@@ -153,11 +154,12 @@ export function personalitySeries<T extends CohortMeasurement>(axis:LivingAxis,r
     groups.size>1&&n<c.minimumComparableBattles?'CONTEXT_LIMITED':'DEVELOPING';
   const value=status==='READY'?c.careerWeight*percentile(selected,.5)+(1-c.careerWeight)*
     percentile(selected.slice(-c.recentPersonalityBattles),.5):null;
-  const maturity=n>=25?'MATURE':n>=12?'ESTABLISHED':n>=5?'EMERGING':n>=2?'EARLY_TENDENCY':'DEVELOPING';
-  const tendency=value===null?null:value<20?'STRONG_LEFT':value<40?'LEANING_LEFT':
-    value<=60?'MIXED':value<=80?'LEANING_RIGHT':'STRONG_RIGHT';
+  const maturity=n>=bands.maturity.matureFrom?'MATURE':n>=bands.maturity.establishedFrom?'ESTABLISHED':
+    n>=bands.maturity.emergingFrom?'EMERGING':n>=bands.maturity.earlyTendencyFrom?'EARLY_TENDENCY':'DEVELOPING';
+  const tendency=value===null?null:value<bands.tendency.strongLeftBelow?'STRONG_LEFT':value<bands.tendency.leaningLeftBelow?'LEANING_LEFT':
+    value<=bands.tendency.mixedUpTo?'MIXED':value<=bands.tendency.leaningRightUpTo?'LEANING_RIGHT':'STRONG_RIGHT';
   return {axis,labels:LIVING_AXES[axis],status,value,maturity,tendency,comparableBattles:n,
-    variable:value!==null&&n>=5&&percentile(selected,.75)-percentile(selected,.25)>=c.variabilityIqr} as const;
+    variable:value!==null&&n>=bands.variableFromBattles&&percentile(selected,.75)-percentile(selected,.25)>=c.variabilityIqr} as const;
 }
 
 export function identitySeries(tradition:Tradition,values:readonly Observation[],c:LivingHistoryConfig){
@@ -165,8 +167,8 @@ export function identitySeries(tradition:Tradition,values:readonly Observation[]
   const tolerance=Number.EPSILON*Math.max(1,marks)*values.length;
   const recent=values.slice(-c.affinityBattles).filter(row=>row.status==='QUALIFIED').map(row=>row.value!);
   const affinity=recent.length>=c.minimumAffinityOpportunities?100*average(recent):null;
-  const affinityBand:LivingAffinity|null=affinity===null?null:affinity<12.5?'DORMANT':affinity<37.5?'OCCASIONAL':
-    affinity<62.5||recent.filter(mark=>mark>0).length<c.favouredMinimumUse?'PRACTISED':'FAVOURED';
+  const affinityBand:LivingAffinity|null=affinity===null?null:affinity<bands.affinity.occasionalFrom?'DORMANT':affinity<bands.affinity.practisedFrom?'OCCASIONAL':
+    affinity<bands.affinity.favouredFrom||recent.filter(mark=>mark>0).length<c.favouredMinimumUse?'PRACTISED':'FAVOURED';
   return {tradition,marks,affinity,affinityBand,
     status:values.some(row=>row.status==='QUALIFIED')?'MEASURED':values.some(row=>row.status==='PENDING')?'PENDING':'UNAVAILABLE',
     identities:IDENTITY_NAMES[tradition].flatMap((name,index)=>marks+tolerance>=c.tierMarks[index]?
