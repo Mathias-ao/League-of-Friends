@@ -98,8 +98,8 @@ The second 24 December release is live ([report](https://github.com/Mathias-ao/L
 
 ## Owner decisions outstanding
 
-1. Council V2 (spec 15) in V1: privacy authorization only. The one-sided Enmity gate, Abandonment, Royal Sanctuary, attested medals and the removal of Undaunted Spirit were decided on 22 December, as were the per-Battle Man of the Hour vote, Formal Duel from Rivalry II, league-visible current Relationship stages after the Grand Opening, no announcement of hidden stages before it, and FFA medal witnesses.
-2. The production project and the launch data reset. The Season length and the break between Seasons are decided ([01](product/design/01-season-leaderboard.md#season-continuity)).
-3. The fate of the old US staging project and the unused projects named in `.firebaserc`.
-4. Visibility of this repository, which is public. `aof-recordings` stays public (owner, 22 December), because its Games were already public.
-5. Warmups against the AI, and the reviewer step for a Warmup Bye: implemented but without a design home. Keep them as built or remove them. The Bye itself is approved ([03](product/design/03-warmup-round-table.md#competitive-incentives)).
+1. The production project and the launch data reset. The Season length and the break between Seasons are decided ([01](product/design/01-season-leaderboard.md#season-continuity)).
+2. The fate of the old US staging project and the unused projects named in `.firebaserc`.
+3. Visibility of this repository, which is public. `aof-recordings` stays public (owner, 22 December), because its Games were already public.
+
+Decided on 24 December 2026: sealed Council statements are readable by the whole league, with a notice before sealing ([15](product/design/15-council-chronicle-living-history-integration.md)); the Against the Odds rating gap is 100 points ([12](product/design/12-war-room.md)); Boom and Fast Castle count in treaty Games ([02](product/design/02-events.md#supported-game-settings)); Warmups against the AI are removed and Bye approval stays ([03](product/design/03-warmup-round-table.md)).
