@@ -316,7 +316,7 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   const standard={...match('WARMUP',{gameConfigSnapshot:{diplomacyEnabled:false,victory:{conquest:true,wonder:true,relic:true,customRuleCode:null}}}),
     eventEconomyTerms:{kind:'MULTIPLAYER_WARMUP',agreement:agreed}};
   const won=authority({format:'FFA',winnerIds:['p1'],rosterIds:ids,genuineParticipants:ids});
-  for(const [evidence,paid,waits] of [[complete,[['p2',20],['p3',10]],false],[null,[],true],[none,[],false]]){
+  for(const [evidence,paid,waits] of [[complete,[['p2',20],['p3',10]],false],[null,[],true],[special,[],false]]){
     const found=verifiedGoldPlaces(evidence,{...bound(ids),policy:placementGoldPolicy(standard)});
     assert.deepEqual(placementGoldAwards(agreed,won,'WARMUP',found.places).map(row=>[row.playerId,row.gold]),paid);
     assert.equal(placementGoldPending(standard,'p2',{...won,finish:found}),waits);
