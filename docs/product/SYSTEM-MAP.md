@@ -81,7 +81,7 @@ Each accepted result revision has one job in `processingJobs`. It is the rebuild
 - **New Power Rating numbers.** The five-minute schedule compares the approved file with the stored stamp and rebuilds all ratings once after a release.
 - **Closed Season.** `functions/src/services/seasonLock.ts` refuses new results, disputes, corrections and evidence reviews in a Season with status `COMPLETED` or `ARCHIVED`, and keeps its points, Gold, statistics, records and awards. Its unfinished jobs wait for the owner to reopen it. Career values go on.
 
-Backlog: remove `experienceLifetime` and `statisticsExperience`, which nothing reads, and their three triggers. Streak Gold (off) pays across Seasons and does not check the lock itself. The Emperor's manual rebuild of recording statistics has no test of its own.
+Before the first new Power Rating version: raise the 450-write limit in `processPowerRatings.ts` (about 55 rated 4v4s). Backlog: remove `experienceLifetime` and `statisticsExperience`, which nothing reads, and their three triggers. Streak Gold (off) pays across Seasons and does not check the lock itself. The Emperor's manual rebuild of recording statistics has no test of its own.
 
 ### Build references before migration
 
@@ -139,9 +139,9 @@ The features the [conformance check](../STATUS.md) found missing are new layer-3
 | F10a | The Q01–Q12 catalogue of [11 §8](design/11-chronicle.md): triggers, classes, answers and their storage. Each question goes live with the system that uses its answer | E5, F13 | None |
 | F10b | Chronicle narration of challenges, Mercenary service and eliminations; confirm Record of Deeds; the narrator of [11 §6](design/11-chronicle.md) and [11a §1.3](design/11a-chronicle-creative.md) (fact sheet, silent truth guard, written once and checked), and the drama prominence rule of [11 §7.3](design/11-chronicle.md#73-player-driven-drama), proven with the development-pass sample entries as tests. #400 is in V1 (owner, 21 December) | F9 for challenge narration | None |
 | F11 | Final portrait, medal and ceremonial artwork | F1 identities | Artwork |
-| F12 | Season end and transition; Season length as a setting, initially 9 Main Events | Step 5 | None; the break between Seasons is decided ([01](design/01-season-leaderboard.md#season-continuity)) |
+| F12 | Season end and transition; Season length as a setting, initially 9 Main Events. From the [#482 review](https://github.com/Mathias-ao/League-of-Friends/pull/482#issuecomment-8033393558): check for disputes and unfinished jobs in the same transaction that closes the Season; reopening runs Season Points, best Warmups, Event Gold and waiting recording results once; a first publication of a late recording also waits | Step 5 | None; the break between Seasons is decided ([01](design/01-season-leaderboard.md#season-continuity)) |
 
-**Order of work (owner, 24 December 2026; one task at a time).** Everything here is built before the hosted test Events start. In flight: architecture step 5. Done: E1, the stored profile, game conditions and architecture steps 1 to 4.
+**Order of work (owner, 24 December 2026; one task at a time).** Everything here is built before the hosted test Events start. In flight: part A. Done: E1, the stored profile, game conditions and architecture steps 1 to 5 (step 5: #480, #482).
 
 | Part | Tasks, in order | Result |
 |---|---|---|
