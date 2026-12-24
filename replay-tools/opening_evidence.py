@@ -10,20 +10,20 @@ from collections import Counter, defaultdict
 import math
 
 import map_presence as presence
-from building_sites import building_id
+from building_sites import building_id, first_on_ground
 from deed_evidence import AREA_ATTACKS
 from match_facts import _WATER, _landmasses
 from production_timeline import runs
+from unit_kinds import FIGHTER, FISHING, VILLAGER
 from unit_selections import point_of
 
 VERSION = "AOF_OPENING_EVIDENCE_V1"
 MINUTE = 60_000
 VILLAGERS = (83, 293)
-FOOTPRINT_TILES = {12: 3, 45: 3, 49: 3, 50: 3, 68: 2, 70: 2, 82: 4, 84: 4, 87: 3, 101: 3, 103: 3, 104: 3, 109: 4, 209: 4, 562: 2, 584: 2}
 UNTIL_MS = 40 * MINUTE
-SEEN_MINUTES = (5, 10, 15, 20, 22, 25, 30, 32, 35, 40)
+SEEN_MINUTES = range(1, 41)
 DOCK, FISH_TRAP, TRANSPORT, MAX_DEER_TC_TILES = 45, 199, 545, 9.0
-ANIMAL, LAND_RESOURCE, SHORE_FISH, FISH = 70, 10, 69, {53, 69, 455, 456, 457, 458, 459}
+ANIMAL, SHORE_FISH, FISH = 70, 69, {53, 69, 455, 456, 457, 458, 459}
 GARRISON_ORDER = 5
 PAUSE_MS = 60_000
 FIRST_UNIT_MS = 23_000
@@ -78,16 +78,10 @@ class _Water:
 
 def _seen(events, reading, initial, players, end):
     """New Villagers that had appeared by each mark, each proven by an order only a Villager can take."""
-    workers = set()
-    for event, (units, _) in zip(events, reading.selections):
-        name, target = event["sourceActionName"], initial.get(event.get("targetInstanceId"))
-        if name in {"WALL", "REPAIR"} or name == "BUILD" and (event.get("payload") or {}).get("building_id") != FISH_TRAP or (
-                name == "ORDER" and target and target.get("ownerPlayerId") == 0 and target.get("classId") == LAND_RESOURCE):
-            workers.update(units)
     # The header leaves out some starting units. Objects are numbered in time, and nothing is trained this early.
     early = max((unit for event, (units, _) in zip(events, reading.selections) if event["timestampMs"] < FIRST_UNIT_MS
                  for unit in units if unit not in reading.producers), default=0)
-    workers = {unit for unit in workers if unit > early and unit not in initial and unit not in reading.producers}
+    workers = {unit for unit, kind in reading.kinds.items() if kind == VILLAGER and unit > early and unit not in initial}
     first = {player: {} for player in players}
     for event, (units, _) in zip(events, reading.selections):
         for unit in workers.intersection(units) if event["actorPlayerId"] in first else ():
@@ -104,6 +98,8 @@ def _fishers(events, reading, initial):
         fish = event["sourceActionName"] == "ORDER" and target and target.get("objectId") in FISH - {SHORE_FISH}
         if fish or event["sourceActionName"] == "BUILD" and (event.get("payload") or {}).get("building_id") == FISH_TRAP:
             for unit in units:
+                if reading.kinds.get(unit) != FISHING:
+                    continue
                 result.setdefault(unit, (event["actorPlayerId"], event["timestampMs"], point_of(event)))
     return result
 
@@ -125,7 +121,7 @@ def _deer(player, home, animals, events, reading, scouts):
             continue
         selected.update(units)
         point, target = point_of(event), event.get("targetInstanceId")
-        if point and event["sourceActionName"] == "ORDER" and target in animals and units and not set(units) & scouts:
+        if point and event["sourceActionName"] == "ORDER" and target in animals and any(reading.kinds.get(unit) != FIGHTER for unit in units):
             orders[target].append((event["timestampMs"], point))
         if point and set(units) & scouts:
             rides.append((event["timestampMs"], point))
@@ -147,17 +143,9 @@ def _deer(player, home, animals, events, reading, scouts):
 
 
 def _sites(rows):
-    """When each building was first placed on its own ground, by kind. A new placement that overlaps an
-    earlier one of its kind, such as a farm laid again or a corrected click, is the same site."""
-    kept = defaultdict(list)
-    for row in rows:
-        kind = building_id(row["buildingId"])
-        if kind is None or row["atMs"] > UNTIL_MS:
-            continue
-        size = FOOTPRINT_TILES.get(kind, 1)
-        if not any(abs(row["x"] - x) < size and abs(row["y"] - y) < size for _, x, y in kept[kind]):
-            kept[kind].append((row["atMs"], row["x"], row["y"]))
-    return [{"buildingId": kind, "placedAtMs": [row[0] for row in own]} for kind, own in sorted(kept.items())]
+    """When each building was first placed on its own ground, by kind."""
+    return [{"buildingId": kind, "placedAtMs": [row["atMs"] for row in own]} for kind, own in sorted(
+        first_on_ground([row for row in rows if row["buildingId"] is not None and row["atMs"] <= UNTIL_MS]).items())]
 
 
 def _beside(point, start, end):
@@ -206,7 +194,7 @@ def _docks(events, reading, initial, water, homes):
         seen.add(spot)
         point = (row["x"], row["y"])
         near = sorted((round(math.dist(point, home), 1), player) for player, home in homes.items())
-        docks.append({"playerId": row["replaySlot"], "atMs": row["atMs"], "sourceEventId": row["sourceEventId"],
+        docks.append({"playerId": row["replaySlot"], "placedAtMs": row["atMs"], "sourceEventId": row["sourceEventId"],
                       "waterId": water.body(point, 2), "homeTiles": [{"playerId": player, "tiles": tiles} for tiles, player in near]})
         used.add(docks[-1]["waterId"])
     fishers = _fishers(events, reading, initial)
@@ -340,7 +328,7 @@ def project_opening_evidence(analysis, reading, *, manifest, catalog):
             "deer": _deer(player, homes[player], animals, events, reading, scouts) if player in homes else None,
             "pressure": pressure[player],
         })
-    return {"version": VERSION, "observedUntilMs": min(end, UNTIL_MS), "limits": reading.limits, "unreadPlacements": reading.unread_placements, "players": players,
+    return {"version": VERSION, "observedUntilMs": min(end, UNTIL_MS), "limits": reading.limits, "relations": reading.relations.basis, "unreadPlacements": reading.unread_placements, "players": players,
             "water": _docks(events, reading, initial, water, homes),
             "landings": _landings(events, reading, body, initial, water, homes),
             "terrainKnown": water.known}

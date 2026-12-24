@@ -17,6 +17,7 @@ from economy_statistics_v5 import project_economy_statistics
 from shared_economic_evidence import project_shared_economic_evidence
 from honour_evidence import project_honour_evidence
 from opening_evidence import project_opening_evidence
+from warfare_evidence import project_warfare_evidence
 from living_history_statistics import project_living_history_statistics
 from cost_attestation import catalogue_selection
 from deed_evidence import Reading, project_deed_evidence
@@ -71,7 +72,7 @@ def _inventory(counts: dict[str, Counter], catalog: dict, kind: str) -> dict[str
             for player, values in sorted(counts.items(), key=lambda item: int(item[0]))}
 
 
-EVIDENCE_SECTIONS = ("deedEvidence", "honourEvidence", "openingEvidence")
+EVIDENCE_SECTIONS = ("deedEvidence", "honourEvidence", "openingEvidence", "warfareEvidence")
 
 
 def _recording_evidence(analysis, manifest, catalog, raid_statistics):
@@ -87,9 +88,11 @@ def _recording_evidence(analysis, manifest, catalog, raid_statistics):
     for section, project in zip(EVIDENCE_SECTIONS, (
             lambda: project_deed_evidence(analysis, reading, raid_statistics=raid_statistics),
             lambda: project_honour_evidence(analysis, reading, manifest=manifest, catalog=catalog),
-            lambda: project_opening_evidence(analysis, reading, manifest=manifest, catalog=catalog))):
+            lambda: project_opening_evidence(analysis, reading, manifest=manifest, catalog=catalog),
+            lambda: project_warfare_evidence(analysis, reading))):
         try:
             result[section] = {"version": None, "failure": failure} if failure else project()
+            json_bytes(result[section])  # What cannot be written later fails here, on its own.
         except MemoryError:
             raise
         except Exception as error:

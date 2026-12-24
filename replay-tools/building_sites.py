@@ -11,6 +11,7 @@ import math
 
 from unit_selections import point_of
 
+FOOTPRINT_TILES = {12: 3, 45: 3, 49: 3, 50: 3, 68: 2, 70: 2, 82: 4, 84: 4, 87: 3, 101: 3, 103: 3, 104: 3, 109: 4, 209: 4, 562: 2, 584: 2}
 PLACED_AS = {621: 109}  # A Town Center is placed under one ID and trains under another.
 
 
@@ -21,6 +22,18 @@ def building_id(raw_id):
 def readable(rows, *keys):
     """Placements whose position could be read. The reader keeps the others without one."""
     return [row for row in rows if all(type(row.get(key)) in (int, float) and math.isfinite(row[key]) for key in keys or ("x", "y"))]
+
+
+def first_on_ground(rows):
+    """One player's placements, each on its own ground. One that overlaps an earlier one of its kind,
+    such as a farm laid again or a corrected click, is the same site."""
+    kept = defaultdict(list)
+    for row in rows:
+        size = FOOTPRINT_TILES.get(building_id(row["buildingId"]), 1)
+        own = kept[building_id(row["buildingId"])]
+        if not any(abs(row["x"] - other["x"]) < size and abs(row["y"] - other["y"]) < size for other in own):
+            own.append(row)
+    return kept
 
 
 def _in_order(anchors):

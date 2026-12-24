@@ -136,6 +136,19 @@ def check_opening_evidence(evidence, analysis):
     return evidence
 
 
+def check_warfare_evidence(evidence, analysis):
+    """Check the added section against the commands it reads. Its own tests cover each fact."""
+    placed = {event["sourceEventId"]: (event["replaySlot"], event["buildingId"]) for event in analysis["body"]["buildEvents"]}
+    if evidence["version"] != "AOF_WARFARE_EVIDENCE_V1" or any(
+            placed.get(row["sourceEventId"]) != (row["playerId"], row["buildingId"]) or row["basePlayerId"] == row["playerId"]
+            for row in evidence["forwardBuildings"]):
+        raise ValueError("Unexpected warfare evidence")
+    # In every recording so far a unit that fetched a relic was sent to its own player's Monastery.
+    if any(step["monasteryPlayerId"] not in (None, step["playerId"]) for relic in evidence["relics"] for step in relic["steps"]):
+        raise ValueError("A relic was ordered to another player's Monastery")
+    return evidence
+
+
 def without_added_fields(line):
     """A stored event as it was before the reader kept the tribute fee and the dropped half of a unit ID."""
     row = json.loads(line)
@@ -239,6 +252,7 @@ def produce(tree, source, target, reference):
         stats["matchFacts"]["result"]["eliminationOutcomeEvidence"] = check_elimination_evidence(
             proposed["matchFacts"]["result"]["eliminationOutcomeEvidence"], analysis)
         stats["honourEvidence"] = check_honour_evidence(proposed["honourEvidence"], analysis)
+        stats["warfareEvidence"] = check_warfare_evidence(proposed["warfareEvidence"], analysis)
         stats["openingEvidence"] = check_opening_evidence(proposed["openingEvidence"], analysis)
         stats["deedEvidence"] = check_deed_evidence(proposed["deedEvidence"], analysis)
         native.write_statistics(target / "reference.json", stats)

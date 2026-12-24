@@ -212,6 +212,41 @@ class SupportTests(unittest.TestCase):
         row, = game.attack()["support"]
         self.assertEqual((row["orders"], row["around"]["ordersOnOverlappingGround"]), (0, 3))
 
+    def test_an_ally_whose_army_once_clicked_a_tree_still_helped(self):
+        def row(clicks, name="DE_ATTACK_MOVE", start=640):
+            game = Game().fight(3, 600, 700, ARMY, (22, 22))
+            game.object(0, 349, 820, 60, 25, 10)
+            for at in range(clicks):
+                game.order(2, 100 + 60 * at, "ORDER", HELP, (60, 25), 820)
+            support, = game.fight(2, start, start + 60, HELP, (22, 24), name=name).attack()["support"]
+            return support
+        for clicks in (0, 1):
+            self.assertEqual((row(clicks)["orders"], row(clicks)["objects"], row(clicks)["unclearOrders"]), (7, 16, 0))
+        # Only moved there: nothing shows soldiers, and nothing rules them out. "No help" may not be claimed.
+        self.assertEqual((row(1, "MOVE")["orders"], row(1, "MOVE")["unclearOrders"]), (0, 7))
+        self.assertEqual(row(1, "MOVE", start=705)["unclearOrders"], 7)
+        self.assertEqual((row(0, "MOVE")["orders"], row(0, "MOVE")["unclearOrders"]), (7, 0))
+
+    def test_what_a_unit_is(self):
+        def kind(*orders):
+            game = Game()
+            game.object(0, 349, 820, 60, 25, 10)
+            game.object(0, 349, 822, 61, 25, 10)
+            game.object(0, 455, 821, 60, 60, 30)
+            game.object(2, 448, 710, 98, 22, 12)
+            game.object(3, 74, 950, 70, 70, 6)
+            for at, (name, target) in enumerate(orders):
+                game.order(2, 100 + at, name, [8100], (60, 25), target)
+            analysis, manifest = game.read()
+            return Reading(analysis, manifest=manifest, catalog=CATALOG).kinds.get(8100)
+        tree, other, fish, foe = ("ORDER", 820), ("ORDER", 822), ("ORDER", 821), ("ORDER", 950)
+        patrol, move, build = ("PATROL", None), ("MOVE", None), ("BUILD", 50)
+        for expected, orders in (
+                (None, [move]), (None, [move, foe]), ("villager", [tree]), ("villager", [patrol, build]), ("fishing", [fish]),
+                ("fighter", [tree, tree, patrol]), ("fighter", [tree, foe, foe]), ("fighter", [fish, patrol]),
+                ("unclear", [tree, foe]), ("unclear", [tree, other, patrol])):
+            self.assertEqual(kind(*orders), expected, orders)
+
     def test_an_unread_command_limits_the_whole_game(self):
         game = Game()
         game.gaps = {"all": 5000}
@@ -333,7 +368,7 @@ class GenuineShapeTests(unittest.TestCase):
         analysis, result = self.evidence(recordings_root() / "current-188329/3v3.aoe2record")
         long = [row for row in result["attacks"] if row["endedAtMs"] - row["startedAtMs"] >= 60_000]
         self.assertEqual((len(result["attacks"]), sum(row["objects"] >= 20 for row in long),
-                          sum(row["attackingObjects"] >= 20 for row in long)), (48, 9, 7))
+                          sum(row["attackingObjects"] >= 20 for row in long)), (48, 10, 7))
         self.assertTrue(all(len(row["support"]) == 2 for row in result["attacks"]))
         self.assertEqual((result["coverage"]["limits"], result["alliances"]), ([], []))
         self.assertEqual(result["coverage"]["relations"], "LOCKED_TEAMS")
