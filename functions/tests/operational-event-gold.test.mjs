@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {EVENT_ECONOMY_CONTRACT, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup} from '../lib/engines/eventEconomy.js';
+import {EVENT_ECONOMY_CONTRACT, priceCanonicalStreakBreak, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup} from '../lib/engines/eventEconomy.js';
 import {loadEventEconomyBalance, prepareEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {mainBattleGoldTerms, mainBattleGoldAwards, multiplayerWarmupAwards, eliminationGoldAwards} from '../lib/engines/operationalEventGold.js';
 import {committedPowerRatingBinding} from '../lib/engines/powerRatingBinding.js';
 import {excludeOverlappingLegacyWarmupGold,operationalWarmupTerms} from '../lib/services/operationalEventGold.js';
+import {finalEvent1} from './support/final-event-1.mjs';
 import {planEventGoldReconciliation} from '../lib/engines/eventGoldReconciliation.js';
 
 const generation='a'.repeat(64), sourceRevision='b'.repeat(64);
@@ -33,7 +34,7 @@ test('ordinary team and FFA Warmups use fixed victory pay, with the team Imperia
   const ffa = multiplayerWarmupAwards(terms({balance,format:'FFA'}), authority({format:'FFA',winnerIds:['anna']}),
     roster.map(player => ({...player,team:null})));
   assert.deepEqual(ffa.filter(row => row.component !== 'WARMUP_COMPLETION').map(row => [row.component, row.gold]),
-    [['WARMUP_VICTORY', 20]]);
+    [['WARMUP_VICTORY', 40]]);
   const paid = plan(1, team);
   const correction = plan(2, multiplayerWarmupAwards(terms({balance}), authority({winnerIds:['erik','freja']}), roster),
     paid.revision, paid.entries);
@@ -132,4 +133,79 @@ test('legacy Special Warmup entitlement suppresses only that Retainer’s compet
   const correction=plan(2,restored,first.revision,first.entries);
   assert.deepEqual(correction.entries.map(entry=>[entry.playerId,entry.amount]).sort(),[['anna',10],['anna',30]]);
   assert.deepEqual(plan(2,restored,correction.revision,[...first.entries,...correction.entries]).entries,[]);
+});
+
+const free=players.map(({playerId})=>({playerId,team:null}));
+const teams=players.map(({playerId},index)=>({playerId,team:index%2+1}));
+const warmup=(balance,format,winnerIds,roster=free,revision=sourceRevision)=>multiplayerWarmupAwards(terms({balance,format}),
+  authority({format,winnerIds,sourceRevision:revision}),roster);
+const paid=awards=>Object.fromEntries(players.map(({playerId})=>[playerId,
+  awards.filter(row=>row.playerId===playerId).map(row=>row.gold)]));
+
+test('a sole FFA Warmup winner earns the larger bounty; shared, team and FINAL_EVENT_1 victories keep theirs',()=>{
+  const next=loadEventEconomyBalance(),old=finalEvent1();
+  for(const format of ['FFA','FFA_DIPLOMACY']){
+    assert.deepEqual(paid(warmup(next,format,['anna'])),{anna:[10,40],erik:[5],ida:[5],freja:[5]});
+    assert.deepEqual(paid(warmup(old,format,['anna'])),{anna:[10,20],erik:[5],ida:[5],freja:[5]});
+    for(const balance of [next,old]){
+      assert.deepEqual(paid(warmup(balance,format,['anna','ida'])),{anna:[10,20],erik:[5],ida:[10,20],freja:[5]});
+      assert.deepEqual(paid(warmup(balance,format,['anna','ida','freja'])),{anna:[10,20],erik:[5],ida:[10,20],freja:[10,20]});
+    }
+  }
+  // Erik is the Emperor, so his defeated opponents' team also earns the Imperial reward.
+  for(const balance of [next,old])
+    assert.deepEqual(paid(warmup(balance,'TWO_V_TWO',['anna','ida'],teams)),{anna:[10,20,10],erik:[5],ida:[10,20,10],freja:[5]});
+  // One player against a team wins alone, but not in an FFA.
+  const lone=players.map(({playerId})=>({playerId,team:playerId==='anna'?1:2}));
+  assert.deepEqual(paid(warmup(next,'ASYMMETRIC_TEAM',['anna'],lone)).anna,[10,20,10]);
+});
+
+test('corrections between one and several FFA winners, withdrawal and restoration settle by signed difference',()=>{
+  const net=rows=>Object.fromEntries(players.map(({playerId})=>[playerId,
+    rows.filter(row=>row.playerId===playerId).reduce((sum,row)=>sum+row.amount,0)]));
+  for(const [balance,sole] of [[loadEventEconomyBalance(),50],[finalEvent1(),30]])for(const format of ['FFA','FFA_DIPLOMACY']){
+    const steps=[[['anna'],{anna:sole,erik:5,ida:5,freja:5}],[['anna','ida'],{anna:30,erik:5,ida:30,freja:5}],
+      [['ida'],{anna:5,erik:5,ida:sole,freja:5}],[null,{anna:0,erik:0,ida:0,freja:0}],[['ida'],{anna:5,erik:5,ida:sole,freja:5}]];
+    let previous=null,history=[];
+    for(const [index,[winnerIds,expected]] of steps.entries()){
+      const desired=winnerIds?warmup(balance,format,winnerIds,free,String(index+1).repeat(64)):[];
+      const next=plan(index+1,desired,previous,history);
+      history=[...history,...next.entries];previous=next.revision;
+      assert.deepEqual(net(history),expected);
+      assert.deepEqual(plan(index+1,desired,previous,history).entries,[],'a repeated delivery adds nothing');
+    }
+    const reduced=history.find(row=>row.sourceVersion===2&&row.playerId==='anna'&&row.component==='WARMUP_VICTORY');
+    assert.equal(reduced?.amount,sole===50?-20:undefined);
+  }
+});
+
+test('eliminations and the FFA Imperial bounty are added to the sole victory; 1v1, streak and Main Event pay are unchanged',()=>{
+  const next=loadEventEconomyBalance(),old=finalEvent1();
+  const all=(balance)=>{
+    const won=authority({format:'FFA',winnerIds:['anna'],reckoningRevision:'c'.repeat(64)});
+    const credits=['erik','ida'].map(fallenPlayerId=>({matchId:'B1',fallenPlayerId,eliminatorPlayerId:'anna',
+      authorityRevision:won.reckoningRevision,evidenceId:'d'.repeat(64)}));
+    return [...warmup(balance,'FFA',['anna']),...eliminationGoldAwards(terms({balance,format:'FFA'}),won,credits)]
+      .filter(row=>row.playerId==='anna').map(row=>[row.component,row.gold]);
+  };
+  const extra=[['FFA_ELIMINATION',20],['FFA_IMPERIAL',40],['FFA_ELIMINATION',20]];
+  assert.deepEqual(all(next),[['WARMUP_COMPLETION',10],['WARMUP_VICTORY',40],...extra]);
+  assert.deepEqual(all(old),[['WARMUP_COMPLETION',10],['WARMUP_VICTORY',20],...extra]);
+
+  const amounts=rows=>rows.map(row=>[row.playerId,row.component,row.gold]);
+  const duel=(balance,rival,winnerId)=>amounts(proposeOrdinaryWarmupAwards(quoteOrdinaryWarmup({eventId:'E1',matchId:'W1',
+    pairingRevision:'P1',ratingGeneration:generation,emperorPlayerId:'erik',policy:balance.policy,players:[players[0],rival]}),
+    {eventId:'E1',matchId:'W1',participants:['anna',rival.playerId],winnerId,sourceHash:sourceRevision,resultRevision:1}));
+  for(const rival of players.slice(1))for(const winnerId of ['anna',rival.playerId])
+    assert.deepEqual(duel(next,rival,winnerId),duel(old,rival,winnerId));
+  assert.deepEqual(duel(next,players[1],'anna').slice(0,3).map(row=>row[2]),[10,30,10]);
+  const streak=(balance,count)=>priceCanonicalStreakBreak({eventId:'E1',matchId:'W1',defeatedPlayerId:'erik',winningPlayerIds:['anna'],
+    run:{first:'W0',count,evidence:generation},breakingEvidence:generation,policy:balance.policy}).map(row=>row.gold);
+  assert.deepEqual([2,3,5,7].map(count=>streak(next,count)),[[],[10],[20],[30]]);
+  assert.deepEqual([2,3,5,7].map(count=>streak(old,count)),[[],[10],[20],[30]]);
+  for(const winnerIds of [['anna'],['anna','ida']]){
+    const main=balance=>amounts(mainBattleGoldAwards(terms({balance,format:'FFA'}),authority({format:'FFA',winnerIds})).victories);
+    assert.deepEqual(main(next),winnerIds.map(id=>[id,'MAIN_VICTORY',50]));
+    assert.deepEqual(main(old),main(next));
+  }
 });

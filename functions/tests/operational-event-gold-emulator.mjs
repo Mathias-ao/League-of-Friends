@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {db} from '../lib/config/firebase.js';
 import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
+import {finalEvent1} from './support/final-event-1.mjs';
 import {operationalMainTerms,operationalWarmupTerms,reconcileOperationalEventGold,releasedEventEconomyBalance} from '../lib/services/operationalEventGold.js';
 
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from '../lib/services/bestWarmup.js';
@@ -133,3 +134,72 @@ assert.equal((await rows()).length,finalRowCount,'duplicate Match deliveries hav
 assert.equal(await wallet(loser),afterMain(loser)+balance.policy.warmupCompletion);
 assert.equal(await wallet(emperor),afterMain(emperor));
 console.log('Automatic legacy overlap reconciliation passed across Match, source and ledger delivery.');
+
+
+// Two Events of one Season: one froze FINAL_EVENT_1, the other the current policy.
+const older=finalEvent1();
+assert.notEqual(older.fingerprint,balance.fingerprint);
+async function ffaWarmup(key,policy,diplomacyEnabled){
+  const id='e2-ffa-'+key,ffaId=id+'-battle',roster=['a','b','c'].map(name=>id+'-'+name);
+  const people=roster.map((playerId,index)=>({playerId,slot:index+1,team:null}));
+  const ffaEvent={seasonId,warmupMatchIds:[ffaId],eventEconomyBalance:policy};
+  const ref=db.collection('matches').doc(ffaId),ffaGame=ref.collection('games').doc('G1'),ffaSource=ffaGame.collection('replaySources').doc(hash);
+  const agreed=operationalMainTerms({eventId:id,matchId:ffaId,format:'FFA',emperorId:roster[2],event:ffaEvent,ids:roster,players:new Map()},'MULTIPLAYER_WARMUP');
+  const official=(names,revision)=>({source:'ADMIN_CORRECTED',type:'PLAYER_WIN',revision,sourceGameId:'G1',
+    winningPlayerIds:names.map(name=>id+'-'+name),losingPlayerIds:roster.filter(player=>!names.includes(player.at(-1)))});
+  await Promise.all([db.collection('events').doc(id).set(ffaEvent),
+    ref.set({eventId:id,seasonId,format:'FFA',participants:people,status:'READY',canonicalResult:null,eventEconomyTerms:agreed,
+      gameConfigSnapshot:{diplomacyEnabled},scoringSnapshot:{rules:{act:'WARMUP',diplomacyEnabled}}}),
+    ffaGame.set({players:people,status:'READY',canonicalResult:null,diplomacyEnabled,activeReplayStatisticsId:hash,replayStatisticsState:'READY'}),
+    ffaSource.set({state:'READY',sourceHash:hash,matchId:ffaId,gameId:'G1',playerMapping:people}),
+    ...roster.map(player=>db.collection('players').doc(player).set({goldBalance:0}))]);
+  const change=async patch=>{
+    const before=await ref.get();
+    await ref.update(patch);
+    const after=await ref.get();
+    await Promise.all([matchDelivery(before,after),matchDelivery(before,after)]);
+  };
+  return {
+    wallets:()=>Promise.all(roster.map(wallet)),
+    entries:async()=>(await db.collection('goldLedger').where('eventId','==',id).get()).docs.map(row=>row.data()),
+    decide:async(names,revision)=>{
+      const canonicalResult=official(names,revision);
+      await ffaGame.update({status:'COMPLETED',canonicalResult});
+      await change({status:'COMPLETED',canonicalResult});
+    },
+    dispute:id=>change({activeResultDisputeId:id}),
+    evidence:state=>sourceDelivery(ffaId,ffaSource,state),
+  };
+}
+process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS=older.fingerprint;
+const unapproved=await ffaWarmup('unapproved',balance,true);
+await unapproved.decide(['a'],1);
+assert.deepEqual(await unapproved.wallets(),[0,0,0],'a frozen policy missing from the settlement list pays nothing');
+process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS=[older.fingerprint,balance.fingerprint].join(',');
+await unapproved.dispute(null);
+assert.deepEqual(await unapproved.wallets(),[50,5,5],'adding it settles on the next change');
+for(const [key,policy,sole] of [['old',older,30],['new',balance,50]]){
+  const warmup=await ffaWarmup(key,policy,true);
+  await warmup.decide(['a'],1);
+  assert.deepEqual(await warmup.wallets(),[sole,5,5],key+' sole winner');
+  await warmup.decide(['a','b'],2);
+  assert.deepEqual(await warmup.wallets(),[30,30,5],key+' corrected to a shared win');
+  await warmup.decide(['b'],3);
+  assert.deepEqual(await warmup.wallets(),[5,sole,5],key+' corrected back to one winner');
+  await warmup.dispute('open');
+  assert.deepEqual(await warmup.wallets(),[0,0,0],key+' disputed result is Pending');
+  await warmup.dispute(null);
+  assert.deepEqual(await warmup.wallets(),[5,sole,5]);
+  await warmup.evidence('WITHDRAWN');
+  assert.deepEqual(await warmup.wallets(),[0,0,0],key+' withdrawn recording');
+  await warmup.evidence('READY');
+  assert.deepEqual(await warmup.wallets(),[5,sole,5]);
+  const entries=await warmup.entries();
+  const reduction=entries.find(row=>row.component==='WARMUP_VICTORY'&&row.sourceVersion===2&&row.playerId.endsWith('-a'));
+  assert.equal(reduction?.amount,key==='new'?-20:undefined,'only the difference is booked');
+  assert.ok(entries.every(row=>row.sourceVersion===1||row.correction));
+}
+const standard=await ffaWarmup('standard',balance,false);
+await standard.decide(['a'],1);
+assert.deepEqual(await standard.wallets(),[50,5,5],'an FFA without diplomacy pays its winner the same');
+console.log('Sole and shared FFA Warmup wins settle under both frozen policies in one Season, through corrections, dispute and withdrawal.');

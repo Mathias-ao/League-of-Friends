@@ -150,3 +150,18 @@ assert.deepEqual(coalition.participants.filter(row=>row.officialWinner).map(row=
 await reconcileOperationalEventGold(dipEvent);
 assert.equal(await wallet(eliminator),160,'coalition Warmup adds ordinary fixed victory pay and personal Imperial pay');
 console.log('Diplomacy Warmup coalition requires a nonwinner confirmation and settles separate elimination and victory rewards.');
+
+const beforeSole=await Promise.all([victor,eliminator].map(wallet));
+const revised=(await dipMatch.get()).data().canonicalResult;
+const sole={...revised,source:'ADMIN_CORRECTED',winningPlayerIds:[eliminator],losingPlayerIds:roster.filter(id=>id!==eliminator),
+  revision:revised.revision+1};
+await dipGame.update({canonicalResult:sole});
+await dipMatch.update({canonicalResult:sole});
+await advanceFinalReckoning(dipMatchId,now+86_400_000);
+await reconcileOperationalEventGold(dipEvent);
+const eliminationPay=(await db.collection('goldLedger').where('eventId','==',dipEvent).get()).docs.map(row=>row.data())
+  .filter(row=>row.playerId===eliminator&&['FFA_ELIMINATION','FFA_IMPERIAL'].includes(row.component)).reduce((sum,row)=>sum+row.amount,0);
+assert.equal(eliminationPay,55);
+assert.deepEqual((await Promise.all([victor,eliminator].map(wallet))).map((value,index)=>value-beforeSole[index]),[-25,20],
+  'one remaining winner gains the sole bounty on top of the elimination and Imperial pay');
+console.log('Correction to a sole diplomatic winner keeps elimination and Imperial pay on top.');

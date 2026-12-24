@@ -154,7 +154,16 @@ test('ordinary reservation hides challenge actions and offers confirmed cancella
     data.matches=[{matchId:'M1',format:'ONE_V_ONE',status:'READY',participants:[archer,baron]}];
     await ctx.paint(data);
     await ctx.click(document.querySelector(cardSelector('Baron')));
-    assert.match(document.querySelector('dialog[open]')!.textContent!,/Choosing a stronger opponent can earn extra Gold/);
+    const cardText=()=>document.querySelector('dialog[open]')!.textContent!;
+    assert.doesNotMatch(cardText(),/Gold/,'an Event without a Gold policy promises none');
+    data.event.finalEventEconomy=true;
+    await ctx.paint(data);
+    assert.match(cardText(),/Defeating a stronger opponent can earn a larger Gold bounty/);
+    Object.assign(data.warmup!,{pairingPolicy:null});
+    await ctx.paint(data);
+    assert.doesNotMatch(cardText(),/Gold/,'a pairing without agreed Gold terms promises none');
+    Object.assign(data.warmup!,{pairingPolicy:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1'});
+    await ctx.paint(data);
     await act(async()=>document.querySelector('dialog[open]')!.dispatchEvent(new window.Event('cancel',{cancelable:true})));
     assert.equal(document.activeElement,document.querySelector(cardSelector('Baron')));
     Object.assign(data.warmup!,{viewerHasOrdinaryWarmup:true});

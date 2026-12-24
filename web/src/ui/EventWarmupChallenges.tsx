@@ -90,7 +90,9 @@ function RoundTable({data,repository,now,onUpdated,openMatch,seenLetters}:Props)
   const options=warmup.formats??[],players=warmup.eligibleOpponents??[];
   const mercenaryOpponents=warmup.mercenaryOpponents??[];
   const activeEvent=['PUBLISHED','ACTIVE'].includes(data.event.status);
-  const alreadyPaired=warmup.mode!=='SPECIAL'&&warmup.pairingPolicy==='AOF_EXCLUSIVE_ORDINARY_WARMUP_V1'&&
+  // Only these ordinary pairings agree Gold terms with a bounty by opponent strength.
+  const exclusivePairing=warmup.pairingPolicy==='AOF_EXCLUSIVE_ORDINARY_WARMUP_V1';
+  const alreadyPaired=warmup.mode!=='SPECIAL'&&exclusivePairing&&
     warmup.viewerHasOrdinaryWarmup===true;
   const startsAt=Date.parse(data.event.warmupOpensAt??'');
   const closesAt=Date.parse(data.event.warmupClosesAt??'');
@@ -243,9 +245,8 @@ function RoundTable({data,repository,now,onUpdated,openMatch,seenLetters}:Props)
         </details>
         <PlayerChoices label="Team up with" selected={allowedTeammates} maximum={extraPerSide} onChange={setTeammates} players={eligibleTeammates}/>
         <PlayerChoices label="Other opponents" selected={allowedOpponents} maximum={format==='FFA'?6:extraPerSide} onChange={setOpponents} players={eligibleOtherOpponents}/>
-        {!special&&format==='ONE_V_ONE'&&<small>{data.event.finalEventEconomy
-          ? 'Defeating a stronger opponent can earn a larger Gold bounty.'
-          : 'Choosing a stronger opponent can earn extra Gold after completed play.'}</small>}
+        {!special&&format==='ONE_V_ONE'&&data.event.finalEventEconomy&&exclusivePairing&&
+          <small>Defeating a stronger opponent can earn a larger Gold bounty.</small>}
         <button className="primary" disabled={!canIssue||pending!==null} type="submit">Seal and send challenge</button>
       </form>:canVolunteer?<button className="primary" type="button" disabled={pending!==null} onClick={volunteer}>
         Offer Mercenary service</button>:<p>{open?'This player is unavailable for a new challenge.':'Challenges are closed.'}</p>}

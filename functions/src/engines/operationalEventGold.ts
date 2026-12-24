@@ -98,6 +98,8 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
     throw new Error('Multiplayer Warmup Gold requires frozen terms and genuine canonical participation.');
   }
   const ffa = ['FFA', 'FFA_DIPLOMACY'].includes(checked.format);
+  const { multiplayerWarmupVictory, soleFfaWarmupVictory } = balance.finalEventRewards;
+  const victory = ffa && winners.size === 1 ? soleFfaWarmupVictory ?? multiplayerWarmupVictory : multiplayerWarmupVictory;
   const emperorTeam = roster.find(player => player.playerId === emperorPlayerId)?.team;
   const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision]);
   return roster.flatMap(({playerId, team}) => {
@@ -108,7 +110,7 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
     const gold = won ? balance.policy.warmupVictoryCompletion! : balance.policy.warmupCompletion;
     const awards = [awarded('WARMUP_COMPLETION', gold)];
     if (won) {
-      awards.push(awarded('WARMUP_VICTORY', balance.finalEventRewards!.multiplayerWarmupVictory));
+      awards.push(awarded('WARMUP_VICTORY', victory));
       if (!ffa && emperorTeam != null && team != null && team !== emperorTeam && !winners.has(emperorPlayerId!)) {
         awards.push(awarded('IMPERIAL_PARTICIPATION', balance.policy.imperialParticipation));
       }

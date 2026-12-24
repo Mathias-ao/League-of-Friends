@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { loadEventEconomyBalance, prepareEventEconomyBalance, verifyEventEconomyBalanceSnapshot }
   from '../lib/engines/eventEconomyBalance.js';
+import { FINAL_EVENT_1_FINGERPRINT, finalEvent1, finalEvent1Values } from './support/final-event-1.mjs';
 import { proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup } from '../lib/engines/eventEconomy.js';
 
 const raw = () => JSON.parse(readFileSync(new URL('../config/economy-balance.json', import.meta.url), 'utf8'));
@@ -94,4 +95,34 @@ test('team streak multiplier is explicit and preserves whole Gold accounting',()
   const legacy={...raw};delete legacy.teamStreakPayoutMultiplier;
   const legacyBalance=prepareEventEconomyBalance(legacy);
   assert.equal(verifyEventEconomyBalanceSnapshot(legacyBalance).fingerprint,legacyBalance.fingerprint);
+});
+
+test('an Event that froze FINAL_EVENT_1 keeps its exact snapshot and fingerprint, and cannot gain the newer reward', () => {
+  const frozen = finalEvent1();
+  assert.equal(frozen.fingerprint, FINAL_EVENT_1_FINGERPRINT);
+  assert.equal(Object.hasOwn(frozen.finalEventRewards, 'soleFfaWarmupVictory'), false);
+  const stored = JSON.parse(JSON.stringify(frozen));
+  assert.deepEqual(verifyEventEconomyBalanceSnapshot(stored), frozen);
+  stored.finalEventRewards.soleFfaWarmupVictory = 40;
+  assert.throws(() => verifyEventEconomyBalanceSnapshot(stored), /changed/);
+});
+
+test('the current policy differs from FINAL_EVENT_1 only by its name and the sole FFA Warmup bounty', () => {
+  const { $comment, ...current } = raw();
+  assert.equal(typeof $comment, 'string');
+  const expected = finalEvent1Values();
+  expected.policy.policyId = 'FINAL_EVENT_2';
+  expected.finalEventRewards.soleFfaWarmupVictory = 40;
+  assert.deepEqual(current, expected);
+  const balance = loadEventEconomyBalance();
+  assert.notEqual(balance.fingerprint, FINAL_EVENT_1_FINGERPRINT);
+  const stored = JSON.parse(JSON.stringify(balance));
+  assert.deepEqual(verifyEventEconomyBalanceSnapshot(stored), balance);
+  delete stored.finalEventRewards.soleFfaWarmupVictory;
+  assert.throws(() => verifyEventEconomyBalanceSnapshot(stored), /changed/);
+  for (const [value, expectedError] of [[-1, /whole number/], [null, /whole number/], ['40', /whole number/], [19, /cannot pay less/]]) {
+    const invalid = raw();
+    invalid.finalEventRewards.soleFfaWarmupVictory = value;
+    assert.throws(() => prepareEventEconomyBalance(invalid), expectedError);
+  }
 });
