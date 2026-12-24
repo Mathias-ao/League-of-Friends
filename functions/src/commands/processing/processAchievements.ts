@@ -14,6 +14,7 @@ import {
 } from "../../engines/achievementEngine.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
+import { replaceProjection, type ProjectionRow } from "../../services/projectionReplacement.js";
 import {
   adminResultProcessingActor,
   type ResultProcessingActor,
@@ -85,179 +86,175 @@ export async function processAchievements(
   if (!requestId || !matchId) throw new HttpsError("invalid-argument", "requestId and matchId are required.");
 
   const triggerMatchRef = db.collection(collections.matches).doc(matchId);
-  const [triggerSnapshot, definitionsSnapshot, playersSnapshot, seasonsSnapshot] = await Promise.all([
-    triggerMatchRef.get(),
-    db.collection(collections.achievementDefinitions).get(),
-    db.collection(collections.players).get(),
-    db.collection(collections.seasons).get(),
-  ]);
-
-  if (!triggerSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
-  const triggerMatch = triggerSnapshot.data() as MatchForAchievements;
-  if (triggerMatch.status !== "COMPLETED" || !triggerMatch.canonicalResult) {
-    throw new HttpsError("failed-precondition", "Only a completed Match with a canonical result can trigger achievements.");
-  }
-  if (triggerMatch.activeResultDisputeId) {
-    throw new HttpsError("failed-precondition", "Achievement processing is blocked while a result dispute is open.");
-  }
-
-  const definitions: AchievementDefinition[] = definitionsSnapshot.docs.map((snapshot) => {
-    const data = snapshot.data();
-    if (data.engineVersion !== ACHIEVEMENT_ENGINE_VERSION) {
-      throw new HttpsError(
-        "failed-precondition",
-        `Achievement ${snapshot.id} uses unsupported engine version ${String(data.engineVersion)}.`,
-      );
-    }
-    try {
-      return validateAchievementDefinition(data as AchievementDefinition);
-    } catch (error) {
-      throw new HttpsError(
-        "failed-precondition",
-        `Achievement ${snapshot.id} is invalid: ${error instanceof Error ? error.message : "unknown error"}`,
-      );
-    }
-  });
-
-  const lifetimeStats = new Map<string, { competition: CompetitionStats | null; replay: ReplayStats | null }>();
-  const existingAwards = new Map<string, FirebaseFirestore.QuerySnapshot>();
-  await Promise.all(playersSnapshot.docs.map(async (player) => {
-    const [competitionSnapshot, replaySnapshot, awardsSnapshot] = await Promise.all([
-      player.ref.collection("statistics").doc("lifetime").get(),
-      player.ref.collection("statistics").doc("replayLifetime").get(),
-      player.ref.collection("achievements").get(),
+  // Read, evaluate and write in one transaction, so no reader sees half of the awards.
+  return db.runTransaction(async (transaction) => {
+    // Players and Seasons only name where rows are stored. Locking them would hold up every wallet write.
+    const [triggerSnapshot, definitionsSnapshot, playersSnapshot, seasonsSnapshot] = await Promise.all([
+      transaction.get(triggerMatchRef),
+      transaction.get(db.collection(collections.achievementDefinitions)),
+      db.collection(collections.players).get(),
+      db.collection(collections.seasons).get(),
     ]);
-    lifetimeStats.set(player.id, {
-      competition: competitionSnapshot.exists ? competitionSnapshot.data() as CompetitionStats : null,
-      replay: replaySnapshot.exists ? replaySnapshot.data() as ReplayStats : null,
-    });
-    existingAwards.set(player.id, awardsSnapshot);
-  }));
 
-  const seasonalStats = new Map<string, Map<string, { competition: CompetitionStats | null; replay: ReplayStats | null }>>();
-  for (const season of seasonsSnapshot.docs) {
-    const [competitionSnapshot, replaySnapshot] = await Promise.all([
-      season.ref.collection("statistics").get(),
-      season.ref.collection("replayStatistics").get(),
-    ]);
-    const byPlayer = new Map<string, { competition: CompetitionStats | null; replay: ReplayStats | null }>();
-    for (const document of competitionSnapshot.docs) {
-      byPlayer.set(document.id, { competition: document.data() as CompetitionStats, replay: null });
+    if (!triggerSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
+    const triggerMatch = triggerSnapshot.data() as MatchForAchievements;
+    if (triggerMatch.status !== "COMPLETED" || !triggerMatch.canonicalResult) {
+      throw new HttpsError("failed-precondition", "Only a completed Match with a canonical result can trigger achievements.");
     }
-    for (const document of replaySnapshot.docs) {
-      const current = byPlayer.get(document.id) ?? { competition: null, replay: null };
-      current.replay = document.data() as ReplayStats;
-      byPlayer.set(document.id, current);
+    if (triggerMatch.activeResultDisputeId) {
+      throw new HttpsError("failed-precondition", "Achievement processing is blocked while a result dispute is open.");
     }
-    seasonalStats.set(season.id, byPlayer);
-  }
 
-  const desired = new Map<string, Map<string, Record<string, unknown>>>();
-  const evaluatedAt = Timestamp.now();
-
-  function qualify(
-    playerId: string,
-    definition: AchievementDefinition,
-    seasonId: string | null,
-    source: { competition: CompetitionStats | null; replay: ReplayStats | null } | undefined,
-  ): void {
-    if (!source || (!source.competition && !source.replay)) return;
-    const evaluation = evaluateAchievement(definition, metrics(source.competition, source.replay));
-    if (!evaluation.qualified) return;
-
-    const awardId = achievementAwardId(definition, seasonId);
-    const playerAwards = desired.get(playerId) ?? new Map<string, Record<string, unknown>>();
-    playerAwards.set(awardId, {
-      awardId,
-      achievementId: definition.achievementId,
-      definitionVersion: definition.definitionVersion,
-      name: definition.name,
-      description: definition.description,
-      scope: definition.scope,
-      seasonId,
-      status: "ACTIVE",
-      engineVersion: ACHIEVEMENT_ENGINE_VERSION,
-      evaluation,
-      lastEvaluatedAt: evaluatedAt,
-    });
-    desired.set(playerId, playerAwards);
-  }
-
-  for (const definition of definitions) {
-    if (definition.status !== "ACTIVE") continue;
-    if (definition.scope === "LIFETIME") {
-      for (const player of playersSnapshot.docs) {
-        qualify(player.id, definition, null, lifetimeStats.get(player.id));
+    const definitions: AchievementDefinition[] = definitionsSnapshot.docs.map((snapshot) => {
+      const data = snapshot.data();
+      if (data.engineVersion !== ACHIEVEMENT_ENGINE_VERSION) {
+        throw new HttpsError(
+          "failed-precondition",
+          `Achievement ${snapshot.id} uses unsupported engine version ${String(data.engineVersion)}.`,
+        );
       }
-    } else {
-      for (const [seasonId, byPlayer] of seasonalStats) {
+      try {
+        return validateAchievementDefinition(data as AchievementDefinition);
+      } catch (error) {
+        throw new HttpsError(
+          "failed-precondition",
+          `Achievement ${snapshot.id} is invalid: ${error instanceof Error ? error.message : "unknown error"}`,
+        );
+      }
+    });
+
+    const lifetimeStats = new Map<string, { competition: CompetitionStats | null; replay: ReplayStats | null }>();
+    const existingAwards = new Map<string, FirebaseFirestore.QuerySnapshot>();
+    await Promise.all(playersSnapshot.docs.map(async (player) => {
+      const [competitionSnapshot, replaySnapshot, awardsSnapshot] = await Promise.all([
+        transaction.get(player.ref.collection("statistics").doc("lifetime")),
+        transaction.get(player.ref.collection("statistics").doc("replayLifetime")),
+        transaction.get(player.ref.collection("achievements")),
+      ]);
+      lifetimeStats.set(player.id, {
+        competition: competitionSnapshot.exists ? competitionSnapshot.data() as CompetitionStats : null,
+        replay: replaySnapshot.exists ? replaySnapshot.data() as ReplayStats : null,
+      });
+      existingAwards.set(player.id, awardsSnapshot);
+    }));
+
+    const seasonalStats = new Map<string, Map<string, { competition: CompetitionStats | null; replay: ReplayStats | null }>>();
+    for (const season of seasonsSnapshot.docs) {
+      const [competitionSnapshot, replaySnapshot] = await Promise.all([
+        transaction.get(season.ref.collection("statistics")),
+        transaction.get(season.ref.collection("replayStatistics")),
+      ]);
+      const byPlayer = new Map<string, { competition: CompetitionStats | null; replay: ReplayStats | null }>();
+      for (const document of competitionSnapshot.docs) {
+        byPlayer.set(document.id, { competition: document.data() as CompetitionStats, replay: null });
+      }
+      for (const document of replaySnapshot.docs) {
+        const current = byPlayer.get(document.id) ?? { competition: null, replay: null };
+        current.replay = document.data() as ReplayStats;
+        byPlayer.set(document.id, current);
+      }
+      seasonalStats.set(season.id, byPlayer);
+    }
+
+    const desired = new Map<string, Map<string, Record<string, unknown>>>();
+    const evaluatedAt = Timestamp.now();
+
+    function qualify(
+      playerId: string,
+      definition: AchievementDefinition,
+      seasonId: string | null,
+      source: { competition: CompetitionStats | null; replay: ReplayStats | null } | undefined,
+    ): void {
+      if (!source || (!source.competition && !source.replay)) return;
+      const evaluation = evaluateAchievement(definition, metrics(source.competition, source.replay));
+      if (!evaluation.qualified) return;
+
+      const awardId = achievementAwardId(definition, seasonId);
+      const playerAwards = desired.get(playerId) ?? new Map<string, Record<string, unknown>>();
+      playerAwards.set(awardId, {
+        awardId,
+        achievementId: definition.achievementId,
+        definitionVersion: definition.definitionVersion,
+        name: definition.name,
+        description: definition.description,
+        scope: definition.scope,
+        seasonId,
+        status: "ACTIVE",
+        engineVersion: ACHIEVEMENT_ENGINE_VERSION,
+        evaluation,
+        lastEvaluatedAt: evaluatedAt,
+      });
+      desired.set(playerId, playerAwards);
+    }
+
+    for (const definition of definitions) {
+      if (definition.status !== "ACTIVE") continue;
+      if (definition.scope === "LIFETIME") {
         for (const player of playersSnapshot.docs) {
-          qualify(player.id, definition, seasonId, byPlayer.get(player.id));
+          qualify(player.id, definition, null, lifetimeStats.get(player.id));
+        }
+      } else {
+        for (const [seasonId, byPlayer] of seasonalStats) {
+          for (const player of playersSnapshot.docs) {
+            qualify(player.id, definition, seasonId, byPlayer.get(player.id));
+          }
         }
       }
     }
-  }
 
-  const writer = db.bulkWriter();
-  let activeAwards = 0;
-  let revokedAwards = 0;
+    const stored: FirebaseFirestore.QueryDocumentSnapshot[] = [];
+    const awards: ProjectionRow[] = [];
+    let activeAwards = 0;
+    let revokedAwards = 0;
 
-  for (const player of playersSnapshot.docs) {
-    const playerDesired = desired.get(player.id) ?? new Map<string, Record<string, unknown>>();
-    const existingSnapshot = existingAwards.get(player.id);
-    const existingById = new Map(existingSnapshot?.docs.map((document) => [document.id, document]) ?? []);
+    for (const player of playersSnapshot.docs) {
+      const playerDesired = desired.get(player.id) ?? new Map<string, Record<string, unknown>>();
+      const existingSnapshot = existingAwards.get(player.id);
+      const existingById = new Map(existingSnapshot?.docs.map((document) => [document.id, document]) ?? []);
 
-    for (const [awardId, document] of playerDesired) {
-      const existing = existingById.get(awardId)?.data() as ExistingAward | undefined;
-      writer.set(
-        player.ref.collection("achievements").doc(awardId),
-        {
-          ...document,
-          firstAwardedAt: existing?.firstAwardedAt ?? evaluatedAt,
-          reactivatedAt: existing?.status === "REVOKED" ? evaluatedAt : null,
-          revokedAt: null,
-        },
-        { merge: true },
-      );
-      activeAwards += 1;
-    }
-
-    for (const existing of existingSnapshot?.docs ?? []) {
-      const data = existing.data() as ExistingAward;
-      if (data.engineVersion !== ACHIEVEMENT_ENGINE_VERSION || playerDesired.has(existing.id) || data.status === "REVOKED") {
-        continue;
+      for (const [awardId, document] of playerDesired) {
+        const existing = existingById.get(awardId)?.data() as ExistingAward | undefined;
+        awards.push({
+          ref: player.ref.collection("achievements").doc(awardId),
+          data: {
+            ...existing,
+            ...document,
+            firstAwardedAt: existing?.firstAwardedAt ?? evaluatedAt,
+            reactivatedAt: existing?.status === "REVOKED" ? evaluatedAt : null,
+            revokedAt: null,
+          },
+        });
+        activeAwards += 1;
       }
-      writer.set(existing.ref, {
-        status: "REVOKED",
-        revokedAt: evaluatedAt,
-        lastEvaluatedAt: evaluatedAt,
-        revocationReason: "NO_LONGER_QUALIFIES_OR_DEFINITION_INACTIVE",
-      }, { merge: true });
-      revokedAwards += 1;
+
+      for (const existing of existingSnapshot?.docs ?? []) {
+        stored.push(existing);
+        const data = existing.data() as ExistingAward;
+        if (data.engineVersion !== ACHIEVEMENT_ENGINE_VERSION || playerDesired.has(existing.id) || data.status === "REVOKED") {
+          if (!playerDesired.has(existing.id)) awards.push({ ref: existing.ref, data });
+          continue;
+        }
+        awards.push({ ref: existing.ref, data: {
+          ...data,
+          status: "REVOKED",
+          revokedAt: evaluatedAt,
+          lastEvaluatedAt: evaluatedAt,
+          revocationReason: "NO_LONGER_QUALIFIES_OR_DEFINITION_INACTIVE",
+        } });
+        revokedAwards += 1;
+      }
     }
-  }
 
-  await writer.close();
+    const replacement = replaceProjection(stored, awards, ["lastEvaluatedAt"]);
 
-  const triggerRevision = canonicalRevision(triggerMatch.canonicalResult);
-  const revisionedJobRef = db.collection(collections.processingJobs).doc(resultProcessingJobId(matchId, triggerRevision));
-  const legacyJobRef = db.collection(collections.processingJobs).doc(`MATCH_RESULT_${matchId}`);
+    const triggerRevision = canonicalRevision(triggerMatch.canonicalResult);
+    const revisionedJobRef = db.collection(collections.processingJobs).doc(resultProcessingJobId(matchId, triggerRevision));
+    const legacyJobRef = db.collection(collections.processingJobs).doc(`MATCH_RESULT_${matchId}`);
 
-  const finalization = await db.runTransaction(async (transaction) => {
-    const [currentMatchSnapshot, revisionedJobSnapshot, legacyJobSnapshot] = await Promise.all([
-      transaction.get(triggerMatchRef),
+    const [revisionedJobSnapshot, legacyJobSnapshot] = await Promise.all([
       transaction.get(revisionedJobRef),
       transaction.get(legacyJobRef),
     ]);
-    if (!currentMatchSnapshot.exists) throw new HttpsError("not-found", "Match disappeared during achievement rebuild.");
-    const currentMatch = currentMatchSnapshot.data() as MatchForAchievements;
-    if (currentMatch.status !== "COMPLETED" || currentMatch.activeResultDisputeId) {
-      throw new HttpsError("aborted", "Match state changed during achievement rebuild; run it again.");
-    }
-    if (canonicalRevision(currentMatch.canonicalResult) !== triggerRevision) {
-      throw new HttpsError("aborted", "Canonical result changed during achievement rebuild; run it again.");
-    }
-
     const jobSnapshot = revisionedJobSnapshot.exists
       ? revisionedJobSnapshot
       : triggerRevision === 1 && legacyJobSnapshot.exists
@@ -273,6 +270,7 @@ export async function processAchievements(
     if (actor.source === "ADMIN") {
       await reserveIdempotencyKey(transaction, requestId, "adminProcessAchievements", actor.authUid);
     }
+    replacement.apply(transaction);
     const completedSteps = new Set(job.completedSteps ?? []);
     const alreadyProcessed = completedSteps.has("ACHIEVEMENTS");
     completedSteps.add("ACHIEVEMENTS");
@@ -311,20 +309,18 @@ export async function processAchievements(
       },
     });
 
-    return { alreadyProcessed, pendingSteps };
+    return {
+      success: true,
+      matchId,
+      resultRevision: triggerRevision,
+      engineVersion: ACHIEVEMENT_ENGINE_VERSION,
+      definitions: definitions.length,
+      activeAwards,
+      revokedAwards,
+      alreadyProcessed: alreadyProcessed,
+      remainingSteps: pendingSteps,
+    };
   });
-
-  return {
-    success: true,
-    matchId,
-    resultRevision: triggerRevision,
-    engineVersion: ACHIEVEMENT_ENGINE_VERSION,
-    definitions: definitions.length,
-    activeAwards,
-    revokedAwards,
-    alreadyProcessed: finalization.alreadyProcessed,
-    remainingSteps: finalization.pendingSteps,
-  };
 }
 
 export const adminProcessAchievements = onCall<ProcessAchievementsInput>(callableOptions, async (request) => {

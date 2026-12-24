@@ -75,7 +75,9 @@ Each accepted result revision has one job in `processingJobs`. It is the rebuild
 - **Recovery.** The five-minute `scheduleEventWarmups` runs any unfinished job that nobody else will run: after a dispute, after its delivery retries ended, or after a run was cut off.
 - **Lasting failures.** A failure that a retry cannot fix pauses the job at once, and temporary failures pause it after three days. The Battle stays unprocessed, the Event cannot conclude, and the Emperor's retry runs it again.
 
-Still to do in step 5: Statistics, records and awards written in one step; provenance and configuration changes; the closed Season guard; and removing the Statistics copies nobody reads.
+- **One step.** Win/loss Statistics, awards and records read their inputs and write only the changed rows in one transaction (`functions/src/services/projectionReplacement.ts`). A failure keeps the previous result, and an older rebuild cannot overwrite a newer one. A full rewrite for 64 players and 2,001 Battles is 3.5 MiB; a rebuild over 6 MiB is refused and pauses the job.
+
+Still to do in step 5: provenance and configuration changes; the closed Season guard; and removing the Statistics copies nobody reads.
 
 ### Build references before migration
 

@@ -126,6 +126,9 @@ jobs:
       - name: Result jobs after disputes, lost deliveries, two runners and lasting failures
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/result-job-recovery-emulator.mjs"
+      - name: Statistics, awards and records change in one step, up to the largest league
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/statistics-rebuild-emulator.mjs"
       - name: Match participant index, pagination, correction and audit
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/participant-index-emulator.mjs"

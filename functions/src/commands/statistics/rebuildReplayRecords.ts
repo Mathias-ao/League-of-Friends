@@ -15,10 +15,10 @@ export const adminRebuildReplayRecords = onCall<RebuildReplayRecordsInput>(calla
   const actor = await requireAdmin(request);
   if (!request.data.requestId) throw new HttpsError("invalid-argument", "requestId is required.");
 
-  const rebuilt = await rebuildReplayRecordsProjection();
-
-  await db.runTransaction(async (transaction) => {
+  const rebuilt = await db.runTransaction(async (transaction) => {
+    const records = await rebuildReplayRecordsProjection(transaction);
     await reserveIdempotencyKey(transaction, request.data.requestId, "adminRebuildReplayRecords", actor.authUid);
+    records.apply();
     writeAdminAudit(transaction, {
       actorUid: actor.authUid,
       actorPlayerId: actor.playerId,
@@ -27,12 +27,13 @@ export const adminRebuildReplayRecords = onCall<RebuildReplayRecordsInput>(calla
       targetId: REPLAY_RECORDS_VERSION,
       after: {
         schemaVersion: REPLAY_RECORDS_VERSION,
-        lifetimePlayers: rebuilt.lifetimePlayers,
-        seasonalPlayers: rebuilt.seasonalPlayers,
-        lifetimeRecords: rebuilt.lifetimeRecords.length,
-        seasonsWithRecords: rebuilt.seasonalRecords.length,
+        lifetimePlayers: records.lifetimePlayers,
+        seasonalPlayers: records.seasonalPlayers,
+        lifetimeRecords: records.lifetimeRecords.length,
+        seasonsWithRecords: records.seasonalRecords.length,
       },
     });
+    return records;
   });
 
   return {

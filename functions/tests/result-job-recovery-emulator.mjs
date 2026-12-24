@@ -6,6 +6,7 @@ import {queueResultProcessingJob} from '../lib/commands/results/resultSupport.js
 import {disputeCanonicalGameResult} from '../lib/commands/results/disputeCanonicalGameResult.js';
 import {adminResolveCanonicalResultDispute} from '../lib/commands/results/adminResolveCanonicalResultDispute.js';
 import {adminRetryResultProcessing} from '../lib/commands/processing/retryResultProcessing.js';
+import {interceptTransactions} from './support/intercept-transactions.mjs';
 import {resumeResultProcessingJobs,runResultProcessingJob} from '../lib/triggers/processResultJob.js';
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST??'',/^127\.0\.0\.1:[0-9]+$/);
@@ -106,17 +107,14 @@ await finished('m1');assert.equal((await job('m1')).automation.attempts,1);
 await reset();
 await battle('m1',1,'a','b');
 await db.doc('achievementDefinitions/old').set({engineVersion:'UNSUPPORTED'});
-const realGet=db.collection('achievementDefinitions').constructor.prototype.get;
 let replaced=false;
-db.collection('achievementDefinitions').constructor.prototype.get=async function(...args){
-  if(this.path==='achievementDefinitions'&&!replaced){
-    replaced=true;
-    await jobRef('m1').update({'automation.runId':'replacement','automation.leaseExpiresAt':Timestamp.fromMillis(Date.now()+HOUR)});
-  }
-  return realGet.apply(this,args);
-};
+let restore=interceptTransactions(db,async(name,ref)=>{
+  if(name!=='get'||ref.path!=='achievementDefinitions'||replaced)return;
+  replaced=true;
+  await jobRef('m1').update({'automation.runId':'replacement','automation.leaseExpiresAt':Timestamp.fromMillis(Date.now()+HOUR)});
+});
 await run('m1');
-db.collection('achievementDefinitions').constructor.prototype.get=realGet;
+restore();
 assert.equal(replaced,true);
 assert.equal((await job('m1')).automation.runId,'replacement');assert.equal((await job('m1')).automation.status,'RUNNING');
 
@@ -138,8 +136,9 @@ assert.equal((await retry('m1')).success,true);await finished('m1');
 // A temporary failure is retried by its delivery, then by the schedule, and pauses after three days.
 await reset();
 await battle('m1',1,'a','b');
-const bulkWriter=db.bulkWriter;
-db.bulkWriter=()=>{throw new Error('Injected outage.');};
+restore=interceptTransactions(db,(name,ref)=>{
+  if(name==='set'&&ref.path==='players/a/statistics/lifetime')throw new Error('Injected outage.');
+});
 await assert.rejects(run('m1'),/Injected outage/);
 failed=await job('m1');
 assert.equal(failed.automation.status,'RETRYING');
@@ -152,7 +151,7 @@ assert.ok((await job('m1')).automation.failingSince.isEqual(failed.automation.fa
 await jobRef('m1').update({'automation.updatedAt':ago(2),'automation.failingSince':ago(80)});
 await resumeResultProcessingJobs();
 assert.equal((await job('m1')).automation.status,'PAUSED');assert.match((await job('m1')).lastError,/Injected outage/);
-db.bulkWriter=bulkWriter;
+restore();
 assert.equal((await retry('m1')).success,true);await finished('m1');
 assert.equal((await job('m1')).automation.failingSince,null);
 
