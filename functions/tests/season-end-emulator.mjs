@@ -183,8 +183,31 @@ assert.deepEqual((await db.collection(`seasons/${two}/standings`).get()).docs.ma
 const audits=(await db.collection('adminAudit').where('action','==','SEASON_CLOSED').get()).docs.map(row=>row.data().before.finalSnapshot?.revision??0).sort();
 assert.deepEqual(audits,[0,1,2],'every earlier version stays in the audit');
 
+// A new Season opens while an older one is still being corrected. Neither disturbs the other.
+release('somewhere-else');
+assert.equal((await call(adminReopenSeason,{seasonId:'one',reason:'One more correction.'})).correctionsOnly,true);
+await catchUpReopenedSeasons();
+const pendingCorrection=await dispute(first);
+await call(adminCloseSeason,{seasonId:two});
+assert.deepEqual([(await league()).activeSeasonId,(await league()).lastClosedSeasonId],[null,two]);
+const {seasonId:three}=await call(adminCreateSeason,{name:'The Third',startsAt:'2026-03-01T00:00Z',endsAt:'2026-04-01T00:00Z'});
+await call(adminActivateSeason,{seasonId:three,goldPolicyFingerprint:balance.fingerprint});
+assert.equal((await league()).activeSeasonId,three);
+assert.deepEqual([(await season('one')).status,(await season(two)).status],['ACTIVE','COMPLETED']);
+await call(enterSeason,{seasonId:three},'bo');
+await assert.rejects(call(enterSeason,{seasonId:'one'},'bo'),/not open/);
+await call(adminResolveCanonicalResultDispute,{matchId:first,gameId:'G1',disputeId:pendingCorrection,resolution:'CORRECT',reason:'The first result was right.',winnerTeam:1,expectedSourceHash:hash('e1')});
+await run(first,3);
+await call(adminCloseSeason,{seasonId:'one'});
+assert.deepEqual([(await league()).activeSeasonId,(await league()).lastClosedSeasonId],[three,two]);
+assert.equal((await season('one')).finalSnapshot.revision,4);
+assert.equal((await db.collection(`seasons/${three}/standings`).get()).size,0,'the new Season still starts at zero');
+const settled=await wallets();
+assert.deepEqual([settled.ada-after.ada,settled.bo-after.bo,settled.cy-after.cy],[balance.mainVictory,-balance.mainVictory,0]);
+assert.deepEqual(settled,await ledgerTotal());
+
 // Without an approval from its opening, a Season neither starts nor settles Event Gold.
 await db.doc('seasons/quiet').set({status:'ACTIVE'});await event('quiet','e4','ada','bo');
-await reconcileOperationalEventGold('e4');assert.deepEqual(await wallets(),after);
+await reconcileOperationalEventGold('e4');assert.deepEqual(await wallets(),settled);
 console.log('Season end passed.');
 process.exit(0);
