@@ -5,8 +5,11 @@ alliance length, the minutes before a break) is stored as times, counts and 10-s
 so the bars live with their readers. All of it is what players ordered: not damage, arrival or losses.
 
 - attacks: one attacker's orders into one player's base zone, chained while pauses last at most
-  60 seconds, with at least one attack order. `defence` is the owner's own force there. `support`
-  has a row for every ally, so an ally who sent nothing is a recorded zero.
+  60 seconds, with at least one attack order. `targetedOrders` aim at the owner's own objects. An
+  attack-move or attack on the ground does not say at whom, so without fixed teams it accuses nobody
+  while `othersFighting` there. `defence` is the owner's own force. `support` has a row for every
+  ally. `around` holds what the ally ordered into that base up to two minutes before and after, and on
+  ground that also belongs to another base: "no help" may only be claimed where that is empty too.
 - alliances (unlocked teams only): each time two players both set Ally, what they did together,
   who ended it and what was ordered before and after.
 - tributes: the amount the command names and the fee rate the sender paid on top.
@@ -26,6 +29,7 @@ VERSION = "AOF_DEED_EVIDENCE_V1"
 ATTACK_PAUSE_MS = 60_000
 STEP_MS = 10_000
 BEFORE_BREAK_MS = 600_000
+AROUND_ATTACK_MS = 120_000
 BASE_MARGIN_TILES = 3.0
 NO_LOBBY_TEAM = 1
 RELIC = 285
@@ -190,7 +194,7 @@ def _feature_rows(events, selections, non_combat, owner, zones):
             instance = event.get("targetInstanceId") if name == "ORDER" else None
             target = None if instance is None else owner(instance, event["operationOrdinal"])
             rows.append({"at": at, "ordinal": event["operationOrdinal"], "actor": event["actorPlayerId"],
-                         "name": name, "base": base, "inside": inside, "units": fighters,
+                         "name": name, "base": base, "inside": inside, "units": fighters, "all": units, "point": point,
                          "civilian": bool(units) and not fighters, "unread": state == "left_out", "target": target,
                          "unreadTarget": instance not in (None, -1) and target is None,
                          "from": {unit: last_place.get(unit) for unit in fighters}})
@@ -231,10 +235,12 @@ def _in_zones(point, zones, at):
 
 
 def _attacks(rows, footholds, relations, zones, tributes, left):
-    by_base = defaultdict(list)
+    by_base, by_place = defaultdict(list), defaultdict(list)
     for row in rows:
         if row["base"] is not None:
             by_base[row["base"]].append(row)
+        for owner in row["inside"]:
+            by_place[owner].append(row)
     result, unread = [], []
     for victim, here in by_base.items():
         by_actor = defaultdict(list)
@@ -261,6 +267,9 @@ def _attacks(rows, footholds, relations, zones, tributes, left):
                     "attackId": None, "attackerPlayerId": attacker, "victimPlayerId": victim,
                     "startedAtMs": first["at"], "endedAtMs": last["at"], "operationOrdinal": first["ordinal"],
                     **_force(orders), "steps": _steps(orders),
+                    "targetedOrders": sum(row["target"] == victim for row in group),
+                    "othersFighting": sorted({row["actor"] for row in during if row["actor"] not in (attacker, victim)
+                                              and not row["civilian"] and (row["name"] in AREA_ATTACKS or row["target"] not in (None, 0, row["actor"]))}),
                     "patrolOrders": sum(row["name"] == "PATROL" for row in group),
                     "unreadTargetOrders": targets, "leftOutOrders": sum(row["unread"] for row in group),
                     "attackerStance": relations.stance(attacker, victim, first["ordinal"]),
@@ -269,7 +278,7 @@ def _attacks(rows, footholds, relations, zones, tributes, left):
                     "ownerStruckHereBeforeAtMs": provoked[-1]["at"] if provoked else None,
                     "defence": _force(_orders([row for row in during if row["actor"] == victim and not row["civilian"]],
                                               lambda row: row["name"] in AREA_ATTACKS or row["target"] == attacker)),
-                    "support": _support(during, first, last, attacker, victim, footholds, relations, zones, tributes, left),
+                    "support": _support(during, by_place[victim], first, last, attacker, victim, footholds, relations, zones, tributes, left),
                 })
     result.sort(key=lambda row: (row["operationOrdinal"], row["attackerPlayerId"], row["victimPlayerId"]))
     for index, row in enumerate(result, 1):
@@ -277,7 +286,7 @@ def _attacks(rows, footholds, relations, zones, tributes, left):
     return result, sorted(unread, key=lambda row: (row["startedAtMs"], row["attackerPlayerId"], row["victimPlayerId"]))
 
 
-def _support(during, first, last, attacker, victim, footholds, relations, zones, tributes, left):
+def _support(during, nearby, first, last, attacker, victim, footholds, relations, zones, tributes, left):
     result = []
     for helper in relations.players:
         if helper in (attacker, victim) or relations.allied(helper, attacker, first["ordinal"]):
@@ -307,8 +316,23 @@ def _support(during, first, last, attacker, victim, footholds, relations, zones,
             "leftOutOrders": sum(row["unread"] for row in own),
             "tributeSourceEventIds": [row["sourceEventId"] for row in tributes if row["fromPlayerId"] == helper
                                       and row["toPlayerId"] == victim and first["at"] <= row["atMs"] <= last["at"]],
+            "around": _around(helper, victim, own, nearby, first["at"], last["at"], tributes),
         })
     return result
+
+
+def _around(helper, victim, counted, nearby, start, end, tributes):
+    """The same helper's fighters and tribute just outside the attack's time or place."""
+    known = {row["ordinal"] for row in counted}
+    rows = [row for row in nearby if row["actor"] == helper and not row["civilian"] and row["ordinal"] not in known
+            and start - AROUND_ATTACK_MS <= row["at"] <= end + AROUND_ATTACK_MS]
+    before, after = ([row["at"] for row in rows if row["at"] < start], [row["at"] for row in rows if row["at"] > end])
+    given = [row["atMs"] for row in tributes if row["fromPlayerId"] == helper and row["toPlayerId"] == victim]
+    return {"ordersBefore": len(before), "lastBeforeAtMs": max(before, default=None),
+            "ordersAfter": len(after), "firstAfterAtMs": min(after, default=None),
+            "ordersOnOverlappingGround": sum(start <= row["at"] <= end for row in rows),
+            "tributesBefore": sum(start - AROUND_ATTACK_MS <= at < start for at in given),
+            "tributesAfter": sum(end < at <= end + AROUND_ATTACK_MS for at in given)}
 
 
 def _tributes(body, fee_rates):
@@ -405,20 +429,31 @@ def _break(broken, start, again, relations, rows, attacks, left):
             "breaker": side(breaker, other), "other": side(other, breaker)}
 
 
-def project_deed_evidence(analysis, *, manifest, catalog, raid_statistics):
-    body, events, objects = analysis["body"], analysis["actionEvents"], analysis["initialObjects"]
-    gaps = analysis.get("economicCommandGaps")
-    complete = body.get("bodyParseComplete") is True and gaps is not None and "all" not in gaps
+class Reading:
+    """Units, owners, relations and base zones of one recording, read once for every evidence section."""
+
+    def __init__(self, analysis, *, manifest, catalog):
+        body, events, objects = analysis["body"], analysis["actionEvents"], analysis["initialObjects"]
+        gaps = analysis.get("economicCommandGaps")
+        self.complete = body.get("bodyParseComplete") is True and gaps is not None and "all" not in gaps
+        self.relations = _Relations(manifest, body["diplomacyEvents"], self.complete)
+        self.producers = {unit for key in ("productionEvents", "researchEvents") for row in body[key]
+                          for unit in row["producerObjectIds"]}
+        self.selections = resolve_selections(events, self.producers, analysis.get("lastUnitHigh") or {})
+        self.zones = build_base_zones(
+            manifest=manifest, catalog=catalog, initial_objects=objects, build_events=body["buildEvents"])
+        self.left = {row["replaySlot"]: row["atMs"] for row in body["resignations"]}
+        self.non_combat = _non_combat(events, self.selections, objects, catalog, self.producers)
+        self.owner = _owners(events, self.selections, objects, body["buildEvents"], set(self.relations.players))
+        self.rows, self.footholds = _feature_rows(events, self.selections, self.non_combat, self.owner, self.zones)
+
+
+def project_deed_evidence(analysis, reading, *, raid_statistics):
+    body, events = analysis["body"], analysis["actionEvents"]
+    gaps, complete = analysis.get("economicCommandGaps"), reading.complete
     restore = ((analysis.get("recordingHeader") or {}).get("map") or {}).get("restore_time")
-    relations = _Relations(manifest, body["diplomacyEvents"], complete)
-    producers = {unit for key in ("productionEvents", "researchEvents") for row in body[key]
-                 for unit in row["producerObjectIds"]}
-    selections = resolve_selections(events, producers, analysis.get("lastUnitHigh") or {})
-    zones = build_base_zones(manifest=manifest, catalog=catalog, initial_objects=objects, build_events=body["buildEvents"])
-    left = {row["replaySlot"]: row["atMs"] for row in body["resignations"]}
-    rows, footholds = _feature_rows(events, selections,
-                                    _non_combat(events, selections, objects, catalog, producers),
-                                    _owners(events, selections, objects, body["buildEvents"], set(relations.players)), zones)
+    relations, selections, zones, left = reading.relations, reading.selections, reading.zones, reading.left
+    rows, footholds = reading.rows, reading.footholds
     tributes = _tributes(body, analysis.get("tributeFeeRates") or {})
     attacks, unread_attacks = _attacks(rows, footholds, relations, zones, tributes, left)
     raids = sorted((raid for player in raid_statistics.values() for raid in player["raidEvidence"]["initiatedEpisodes"]),

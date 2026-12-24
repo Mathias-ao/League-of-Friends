@@ -1,0 +1,486 @@
+{
+ "schemaVersion": "AOF_AGE_RESEARCH_RATES_V1",
+ "gameBuild": 188329,
+ "source": {
+  "repository": "SiegeEngineers/aoe2techtree",
+  "commit": "e56728e76b7d08301fba7b18d5f16bc8554c109a",
+  "dataSha256": "e21b3d22d5101257a62fc6298377314852f929c12b0c997a9e986919658fd460",
+  "localeSha256": "94f3077c8011ef3e57a2012d9cc7158499257b4c2dc8e5382c77e007249618b3",
+  "basis": "The game's own civilization bonus texts for this build. Rates are for the Feudal, Castle and Imperial research. Null where the text does not decide it: Portuguese technologies research faster, but it does not say whether an age counts. Null also for civilizations the source does not describe."
+ },
+ "researchSeconds": {
+  "feudal": 130,
+  "castle": 160,
+  "imperial": 190
+ },
+ "civilizations": {
+  "1": {
+   "civilization": "BRITONS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "2": {
+   "civilization": "FRANKS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "3": {
+   "civilization": "GOTHS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "4": {
+   "civilization": "TEUTONS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "5": {
+   "civilization": "JAPANESE",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "6": {
+   "civilization": "CHINESE",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "7": {
+   "civilization": "BYZANTINES",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "8": {
+   "civilization": "PERSIANS",
+   "rates": [
+    1.05,
+    1.1,
+    1.15
+   ]
+  },
+  "9": {
+   "civilization": "SARACENS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "10": {
+   "civilization": "TURKS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "11": {
+   "civilization": "VIKINGS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "12": {
+   "civilization": "MONGOLS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "13": {
+   "civilization": "CELTS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "14": {
+   "civilization": "SPANISH",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "15": {
+   "civilization": "AZTECS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "16": {
+   "civilization": "MAYANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "17": {
+   "civilization": "HUNS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "18": {
+   "civilization": "KOREANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "19": {
+   "civilization": "ITALIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "20": {
+   "civilization": "HINDUSTANIS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "21": {
+   "civilization": "INCAS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "22": {
+   "civilization": "MAGYARS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "23": {
+   "civilization": "SLAVS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "24": {
+   "civilization": "PORTUGUESE",
+   "rates": null
+  },
+  "25": {
+   "civilization": "ETHIOPIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "26": {
+   "civilization": "MALIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "27": {
+   "civilization": "BERBERS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "28": {
+   "civilization": "KHMER",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "29": {
+   "civilization": "MALAY",
+   "rates": [
+    1.66,
+    1.66,
+    1.66
+   ]
+  },
+  "30": {
+   "civilization": "BURMESE",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "31": {
+   "civilization": "VIETNAMESE",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "32": {
+   "civilization": "BULGARIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "33": {
+   "civilization": "TATARS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "34": {
+   "civilization": "CUMANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "35": {
+   "civilization": "LITHUANIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "36": {
+   "civilization": "BURGUNDIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "37": {
+   "civilization": "SICILIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "38": {
+   "civilization": "POLES",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "39": {
+   "civilization": "BOHEMIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "40": {
+   "civilization": "DRAVIDIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "41": {
+   "civilization": "BENGALIS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "42": {
+   "civilization": "GURJARAS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "43": {
+   "civilization": "ROMANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "44": {
+   "civilization": "ARMENIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "45": {
+   "civilization": "GEORGIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "46": {
+   "civilization": "ACHAEMENIDS",
+   "rates": null
+  },
+  "47": {
+   "civilization": "ATHENIANS",
+   "rates": null
+  },
+  "48": {
+   "civilization": "SPARTANS",
+   "rates": null
+  },
+  "49": {
+   "civilization": "SHU",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "50": {
+   "civilization": "WU",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "51": {
+   "civilization": "WEI",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "52": {
+   "civilization": "JURCHENS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "53": {
+   "civilization": "KHITANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "54": {
+   "civilization": "MACEDONIANS",
+   "rates": null
+  },
+  "55": {
+   "civilization": "THRACIANS",
+   "rates": null
+  },
+  "56": {
+   "civilization": "PURU",
+   "rates": null
+  },
+  "57": {
+   "civilization": "MUISCA",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "58": {
+   "civilization": "MAPUCHE",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "59": {
+   "civilization": "TUPI",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "60": {
+   "civilization": "SAXONS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "61": {
+   "civilization": "VARANGIANS",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  },
+  "62": {
+   "civilization": "DANES",
+   "rates": [
+    1,
+    1,
+    1
+   ]
+  }
+ }
+}

@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from canonical_io import read_json
-from deed_evidence import project_deed_evidence
+from deed_evidence import Reading, project_deed_evidence
 from helpers.recordings import lowelo, recordings_root
 from lobby_team_context import statistics_team_context
 from map_presence import _home_anchors
@@ -36,7 +36,8 @@ class Game:
         self.body = {key: [] for key in ("buildEvents", "productionEvents", "researchEvents", "diplomacyEvents",
                                          "tributeEvents", "resignations")}
         self.body.update(bodyParseComplete=True, durationMs=60 * MINUTE)
-        self.gaps, self.fees = {}, {}
+        self.body["wallEvents"] = []
+        self.gaps, self.fees, self.civs = {}, {}, {}
         for player, (x, y) in HOMES.items():
             self.object(player, 109, 900 + player, x, y, 80)
 
@@ -57,7 +58,7 @@ class Game:
         self.rows.append((seconds * 1000, player, "GAME", [], None, (other, mode)))
         return self
 
-    def run(self):
+    def read(self):
         events = []
         self.body["diplomacyEvents"] = []
         for at, player, name, units, place, target in sorted(self.rows, key=lambda row: row[0]):
@@ -76,11 +77,17 @@ class Game:
         analysis = {"actionEvents": events, "initialObjects": self.objects, "body": self.body, "tributeFeeRates": self.fees,
                     "economicCommandGaps": self.gaps, "recordingHeader": {"map": {"restore_time": 0}}}
         manifest = statistics_team_context({"source": {"gameBuild": 188329}, "match": {"settings": self.settings},
-            "participants": [{"playerId": p, "lobbyTeamId": self.teams[p]} for p in HOMES]})
+            "initialState": {"map": {"width": 120, "height": 120}},
+            "participants": [{"playerId": p, "lobbyTeamId": self.teams[p], "civilization": {"rawId": self.civs.get(p, 1)}} for p in HOMES]})
+        return analysis, manifest
+
+    def run(self):
+        analysis, manifest = self.read()
+        events = analysis["actionEvents"]
         raids = detect_raids(manifest=manifest, catalog=CATALOG, initial_objects=self.objects,
                              build_events=self.body["buildEvents"], action_events=events)
         before = copy.deepcopy(analysis)
-        result = project_deed_evidence(analysis, manifest=manifest, catalog=CATALOG, raid_statistics=raids)
+        result = project_deed_evidence(analysis, Reading(analysis, manifest=manifest, catalog=CATALOG), raid_statistics=raids)
         assert analysis == before and storable(result)
         return result
 
@@ -193,11 +200,31 @@ class SupportTests(unittest.TestCase):
         row = self.support(change=lambda game: game.body["resignations"].append({"replaySlot": 2, "atMs": 500_000}))
         self.assertEqual((row["orders"], row["tributeSourceEventIds"], row["leftAtMs"]), (0, [], 500_000))
 
+    def test_help_just_outside_the_attack_is_never_a_plain_zero(self):
+        quiet = self.support()
+        self.assertEqual(quiet["around"], {"ordersBefore": 0, "lastBeforeAtMs": None, "ordersAfter": 0, "firstAfterAtMs": None,
+                                           "ordersOnOverlappingGround": 0, "tributesBefore": 0, "tributesAfter": 0})
+        late = self.support((2, 705, 705, HELP, (22, 24)), (2, 550, 550, HELP, (22, 24)))
+        self.assertEqual((late["orders"], late["around"]["firstAfterAtMs"], late["around"]["lastBeforeAtMs"]), (0, 705_000, 550_000))
+        far = self.support((2, 821, 821, HELP, (22, 24)), (2, 479, 479, HELP, (22, 24)))
+        self.assertEqual((far["around"]["ordersBefore"], far["around"]["ordersAfter"]), (0, 0))
+        game = Game().order(2, 60, "BUILD", [7100], (50, 20), 621).fight(3, 600, 700, ARMY, (12, 12)).fight(2, 640, 660, HELP, (35, 20))
+        row, = game.attack()["support"]
+        self.assertEqual((row["orders"], row["around"]["ordersOnOverlappingGround"]), (0, 3))
+
     def test_an_unread_command_limits_the_whole_game(self):
         game = Game()
         game.gaps = {"all": 5000}
         self.assertEqual(game.run()["coverage"]["limits"], ["INCOMPLETE_RECORDING"])
         self.assertEqual(Game().run()["coverage"]["limits"], [])
+
+
+class NeighbourTests(unittest.TestCase):
+    def test_a_neighbour_who_comes_to_help_is_told_apart_from_an_attacker(self):
+        game = Game(unlocked=True).fight(3, 600, 700, ARMY, (22, 22), target=901).fight(2, 630, 690, HELP, (22, 24))
+        attacker, neighbour = game.run()["attacks"]
+        self.assertEqual((attacker["attackerPlayerId"], attacker["targetedOrders"], attacker["othersFighting"]), (3, 11, [2]))
+        self.assertEqual((neighbour["attackerPlayerId"], neighbour["targetedOrders"], neighbour["othersFighting"]), (2, 0, [3]))
 
 
 class AllianceTests(unittest.TestCase):
@@ -295,7 +322,7 @@ class GenuineShapeTests(unittest.TestCase):
         manifest = statistics_team_context(analysis["manifest"])
         raids = detect_raids(manifest=manifest, catalog=CATALOG, initial_objects=analysis["initialObjects"],
                              build_events=analysis["body"]["buildEvents"], action_events=analysis["actionEvents"])
-        result = project_deed_evidence(analysis, manifest=manifest, catalog=CATALOG, raid_statistics=raids)
+        result = project_deed_evidence(analysis, Reading(analysis, manifest=manifest, catalog=CATALOG), raid_statistics=raids)
         self.assertTrue(storable(result))
         return analysis, result
 
