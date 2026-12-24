@@ -10,6 +10,13 @@ export interface PlacementSourceBinding {
   policy:PlacementPolicy;winnerIds:string[];
   replayPlayerMapping?:Array<{replayPlayerId:number;playerId:string}>;
 }
+/** The order a nondiplomatic FFA is judged by. A Warmup's stored scoring says NONE because places earn
+ * no Season Points there; its finishing order is still verified, for Gold. */
+export function verifiedPlacementPolicy(match:any):PlacementPolicy {
+  const rules=match?.scoringSnapshot?.rules;
+  if(match?.format!=='FFA'||rules?.diplomacyEnabled!==false)return 'NONE';
+  return rules.act==='WARMUP'?'ELIMINATION_ORDER':rules.placementPolicy??'NONE';
+}
 /** Only active, server-owned qualified replay evidence; never caller-supplied ranks. */
 export function verifiedFFAPlacements(value:unknown,binding:PlacementSourceBinding):VerifiedFFAPlacements|null {
   if(!value || typeof value!=="object" || Array.isArray(value))return null;

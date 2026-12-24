@@ -17,6 +17,7 @@ from economy_statistics_v5 import project_economy_statistics
 from shared_economic_evidence import project_shared_economic_evidence
 from living_history_statistics import project_living_history_statistics
 from cost_attestation import catalogue_selection
+from elimination_evidence import project_elimination_evidence
 from engagement_statistics import project_engagement_statistics
 from execution_statistics_v2 import project_execution_statistics
 from skirmish_detector import detect_skirmishes
@@ -273,6 +274,9 @@ def project_statistics_from_analysis(
         {"code": "ECONOMY_OUTCOMES_ARE_RECONSTRUCTED", "message": "Economy separates command observations from reconstructions. Villagers/trade units trained are queue-derived proxies; TC idle/gap metrics infer workload from decoded producer streams; animal counts are targeted-interaction proxies, not kill/gather outcomes."},
         {"code": "MILITARY_PRODUCTION_IS_QUEUE_DERIVED", "message": "Military V5 counts positive decoded military queue amounts and placement/research commands, using promoted DE producer-building type where needed. It does not assert completed units/buildings, surviving army, kills, deaths or damage."},
     ]
+    # Kept out of match_facts.py: that file identifies the stored events, which do not change.
+    match_facts = project_match_facts(analysis)
+    match_facts["result"]["eliminationOutcomeEvidence"] = project_elimination_evidence(analysis, match_facts)
     source = analysis["source"]
     event_native = "recordedEventsVersion" in source
     projection_schema = STATISTICS_SCHEMA
@@ -305,7 +309,7 @@ def project_statistics_from_analysis(
             action_events=spatial_action_events,
         ),
         "gameConditions": (analysis.get("recordingHeader") or {}).get("gameConditions", {}),
-        "matchFacts": project_match_facts(analysis),
+        "matchFacts": match_facts,
         "commandEvidence": {
             "queueRequestsByPlayerAndUnit": _inventory(queue_counts, catalog, "unit"),
             "positiveEncodedQueueAmountsByPlayerAndRawUnit": fundamentals["positiveQueueAmountsByPlayerAndRawUnit"],
