@@ -64,7 +64,7 @@ class NativeUploadTests(unittest.TestCase):
         self.assertIn("sharedEpisodeDelivery", stats)
         self.assertEqual(manifest["matchFacts"], stats["matchFacts"])
         legacy_shaped = restore_full_statistics(stats)
-        analysis = load_analysis(target / "events.jsonl.gz", manifest["recordedEvents"])
+        analysis = load_analysis(target / "events.jsonl.gz", manifest["recordedEvents"], include_terrain_grid=True)
         self.assertEqual(project_statistics_from_analysis(analysis), legacy_shaped)
         self.assertIn("recordedEventsExtractionAndVerifiedHydrationMs", timings)
         with self.assertRaises(FileExistsError):
@@ -97,7 +97,7 @@ class NativeUploadTests(unittest.TestCase):
         # unindexed reference, including source IDs and ordering.
         event_path = self.root / "transport-events.jsonl.gz"
         event_path.write_bytes(events)
-        analysis = load_analysis(event_path, result["recordedEvents"])
+        analysis = load_analysis(event_path, result["recordedEvents"], include_terrain_grid=True)
         self.assertEqual(restore_full_statistics(compact), project_statistics_from_analysis(analysis))
 
     def test_native_endpoint_requires_explicit_enablement_and_worker_token(self):

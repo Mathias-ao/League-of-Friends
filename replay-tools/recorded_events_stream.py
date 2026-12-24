@@ -373,7 +373,7 @@ def extract_recorded_events(
         else:
             # load_analysis exhausts read_records, including footer and BOTH
             # compressed/uncompressed integrity hashes, before returning.
-            verified_analysis = load_analysis(staged, metadata)
+            verified_analysis = load_analysis(staged, metadata, include_terrain_grid=True)
         if stage_timings is not None:
             stage_timings["verifiedEventReadAndOptionalHydrationMs"] = round(
                 (time.perf_counter() - verify_started) * 1000, 3
@@ -471,7 +471,7 @@ def load_analysis(path: Path, metadata: dict, *, include_terrain_grid: bool = Fa
 
 def project_recorded_events(path: Path, metadata: dict, *, direct_shared: bool = False):
     from statistics_projector import project_statistics_from_analysis
-    return project_statistics_from_analysis(load_analysis(path, metadata), direct_shared=direct_shared)
+    return project_statistics_from_analysis(load_analysis(path, metadata, include_terrain_grid=True), direct_shared=direct_shared)
 
 
 def _json_bound(value, limit):

@@ -225,6 +225,9 @@ class NeighbourTests(unittest.TestCase):
         attacker, neighbour = game.run()["attacks"]
         self.assertEqual((attacker["attackerPlayerId"], attacker["targetedOrders"], attacker["othersFighting"]), (3, 11, [2]))
         self.assertEqual((neighbour["attackerPlayerId"], neighbour["targetedOrders"], neighbour["othersFighting"]), (2, 0, [3]))
+        # The attacker may have given patrol orders only.
+        patrol = Game(unlocked=True).fight(3, 600, 700, ARMY, (22, 22), name="PATROL").fight(2, 630, 690, HELP, (22, 24)).run()["attacks"]
+        self.assertEqual([(row["attackerPlayerId"], row["othersFighting"]) for row in patrol], [(2, [3])])
 
 
 class AllianceTests(unittest.TestCase):

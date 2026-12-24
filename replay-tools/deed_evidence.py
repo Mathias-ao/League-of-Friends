@@ -22,7 +22,9 @@ from __future__ import annotations
 from collections import defaultdict
 import math
 
+from building_sites import BuildingSites, building_id, readable
 from engagement_statistics import build_base_zones
+from production_timeline import project_production
 from unit_selections import VERSION as SELECTION_VERSION, point_of, resolve_selections
 
 VERSION = "AOF_DEED_EVIDENCE_V1"
@@ -87,6 +89,13 @@ class _Relations:
                 break
             found = stance
         return found
+
+    def partners(self, player):
+        """Everyone who was ever set to Ally by this player or the other way round. A team bonus may have applied."""
+        if self.locked is True:
+            return {other for other in self.players if other != player and self.stance(player, other, 0) == "ALLY"}
+        return {b if a == player else a for (a, b), rows in self.stances.items()
+                if player in (a, b) and any(row[2] in ("ALLY", None) for row in rows)}
 
     def allied(self, a, b, ordinal):
         return self.stance(a, b, ordinal) == self.stance(b, a, ordinal) == "ALLY"
@@ -269,7 +278,7 @@ def _attacks(rows, footholds, relations, zones, tributes, left):
                     **_force(orders), "steps": _steps(orders),
                     "targetedOrders": sum(row["target"] == victim for row in group),
                     "othersFighting": sorted({row["actor"] for row in during if row["actor"] not in (attacker, victim)
-                                              and not row["civilian"] and (row["name"] in AREA_ATTACKS or row["target"] not in (None, 0, row["actor"]))}),
+                                              and not row["civilian"] and (row["name"] in {*AREA_ATTACKS, "PATROL"} or row["target"] not in (None, 0, row["actor"]))}),
                     "patrolOrders": sum(row["name"] == "PATROL" for row in group),
                     "unreadTargetOrders": targets, "leftOutOrders": sum(row["unread"] for row in group),
                     "attackerStance": relations.stance(attacker, victim, first["ordinal"]),
@@ -436,22 +445,32 @@ class Reading:
         body, events, objects = analysis["body"], analysis["actionEvents"], analysis["initialObjects"]
         gaps = analysis.get("economicCommandGaps")
         self.complete = body.get("bodyParseComplete") is True and gaps is not None and "all" not in gaps
+        restore = ((analysis.get("recordingHeader") or {}).get("map") or {}).get("restore_time")
+        # With either, whatever is counted may be too low and nothing is shown to be absent.
+        self.limits = ([] if self.complete else ["INCOMPLETE_RECORDING"]) + ([] if restore == 0 else ["RESTORED_OR_UNKNOWN_START"])
+        self.builds, self.walls = readable(body["buildEvents"]), readable(body["wallEvents"], "x", "y", "xEnd", "yEnd")
+        self.unread_placements = len(body["buildEvents"]) + len(body["wallEvents"]) - len(self.builds) - len(self.walls)
         self.relations = _Relations(manifest, body["diplomacyEvents"], self.complete)
         self.producers = {unit for key in ("productionEvents", "researchEvents") for row in body[key]
                           for unit in row["producerObjectIds"]}
         self.selections = resolve_selections(events, self.producers, analysis.get("lastUnitHigh") or {})
         self.zones = build_base_zones(
-            manifest=manifest, catalog=catalog, initial_objects=objects, build_events=body["buildEvents"])
+            manifest=manifest, catalog=catalog, initial_objects=objects, build_events=self.builds)
         self.left = {row["replaySlot"]: row["atMs"] for row in body["resignations"]}
         self.non_combat = _non_combat(events, self.selections, objects, catalog, self.producers)
-        self.owner = _owners(events, self.selections, objects, body["buildEvents"], set(self.relations.players))
+        self.owner = _owners(events, self.selections, objects, self.builds, set(self.relations.players))
         self.rows, self.footholds = _feature_rows(events, self.selections, self.non_combat, self.owner, self.zones)
+        # Every starting building, by the ID it trains under, and the placed site of the others.
+        self.starting = {row["payload"]["instanceId"]: building_id(row["payload"]["objectId"]) for row in objects
+                         if row["payload"].get("ownerPlayerId") in self.relations.players
+                         and str(row["payload"].get("objectId")) in catalog["buildings"]}
+        self.sites = BuildingSites(events, self.builds, self.starting)
+        self.production = project_production(analysis, self, manifest=manifest, catalog=catalog)
 
 
 def project_deed_evidence(analysis, reading, *, raid_statistics):
     body, events = analysis["body"], analysis["actionEvents"]
-    gaps, complete = analysis.get("economicCommandGaps"), reading.complete
-    restore = ((analysis.get("recordingHeader") or {}).get("map") or {}).get("restore_time")
+    gaps = analysis.get("economicCommandGaps")
     relations, selections, zones, left = reading.relations, reading.selections, reading.zones, reading.left
     rows, footholds = reading.rows, reading.footholds
     tributes = _tributes(body, analysis.get("tributeFeeRates") or {})
@@ -462,11 +481,7 @@ def project_deed_evidence(analysis, reading, *, raid_statistics):
     for event, (_, state) in zip(events, selections):
         if state in ("repeated", "left_out"):
             repeats[event["actorPlayerId"]][state] += 1
-    limits = list(relations.limits)
-    if not complete:
-        limits.append("INCOMPLETE_RECORDING")
-    if restore != 0:
-        limits.append("RESTORED_OR_UNKNOWN_START")
+    limits = [*relations.limits, *reading.limits]
     return {
         "version": VERSION,
         "coverage": {
