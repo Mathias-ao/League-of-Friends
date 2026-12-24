@@ -7,6 +7,8 @@ import {verifyEventEconomyBalanceSnapshot, type EventEconomyBalance} from './eve
 
 const MAIN_FORMATS=['ONE_V_ONE','TWO_V_TWO','THREE_V_THREE','FOUR_V_FOUR','ASYMMETRIC_TEAM','FFA','FFA_DIPLOMACY'];
 
+const FFA_FORMATS=['FFA','FFA_DIPLOMACY'];
+
 export interface MainBattleGoldTerms {
   eventId: string;
   matchId: string;
@@ -59,6 +61,9 @@ interface ConfirmedElimination {
   evidenceId: string;
 }
 
+/** Exactly one official winner of the current canonical result, with or without diplomacy. */
+const soleFfaWinner=(format:string,winners:ReadonlySet<string>)=>FFA_FORMATS.includes(format)&&winners.size===1;
+
 /** One official Battle can pay each eligible winner. The caller must select one
  * genuine service receipt per player across the entire Event. */
 export function mainBattleGoldAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority) {
@@ -75,12 +80,13 @@ export function mainBattleGoldAwards(terms: MainBattleGoldTerms, authority: Main
     eventId,playerId,evidence,eligibility:'VERIFIED_MAIN_SERVICE',policy:balance.policy,
   }));
   const imperial=emperorPlayerId&&ids.has(emperorPlayerId)&&!winners.has(emperorPlayerId)&&
-    !['FFA','FFA_DIPLOMACY'].includes(authority.format);
+    !FFA_FORMATS.includes(authority.format);
+  const victory=soleFfaWinner(checked.format,winners)?balance.finalEventRewards?.soleFfaMainVictory??balance.mainVictory:balance.mainVictory;
   const victories: ProposedEventGold[]=[...winners].flatMap(playerId=>{
     const award=(component:'MAIN_VICTORY'|'MAIN_IMPERIAL_VICTORY',gold:number):ProposedEventGold=>({
       key:eventMainBattleGoldSlotKey(eventId,matchId,playerId,component),eventId,matchId,playerId,component,gold,evidence,
     });
-    return [award('MAIN_VICTORY',balance.mainVictory),...(imperial?[award('MAIN_IMPERIAL_VICTORY',balance.mainImperialVictory)]:[])];
+    return [award('MAIN_VICTORY',victory),...(imperial?[award('MAIN_IMPERIAL_VICTORY',balance.mainImperialVictory)]:[])];
   });
   return {service,victories};
 }
@@ -97,9 +103,9 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
       [...winners].some(id => !genuine.has(id)) || !/^[a-f0-9]{64}$/.test(authority.sourceRevision)) {
     throw new Error('Multiplayer Warmup Gold requires frozen terms and genuine canonical participation.');
   }
-  const ffa = ['FFA', 'FFA_DIPLOMACY'].includes(checked.format);
+  const ffa = FFA_FORMATS.includes(checked.format);
   const { multiplayerWarmupVictory, soleFfaWarmupVictory } = balance.finalEventRewards;
-  const victory = ffa && winners.size === 1 ? soleFfaWarmupVictory ?? multiplayerWarmupVictory : multiplayerWarmupVictory;
+  const victory = soleFfaWinner(checked.format, winners) ? soleFfaWarmupVictory ?? multiplayerWarmupVictory : multiplayerWarmupVictory;
   const emperorTeam = roster.find(player => player.playerId === emperorPlayerId)?.team;
   const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision]);
   return roster.flatMap(({playerId, team}) => {
@@ -123,7 +129,7 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
  * produces no entitlement and can retract a previous correction. */
 export function eliminationGoldAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority, credits: readonly ConfirmedElimination[]): ProposedEventGold[] {
   const checked=assertMainBattleGoldAgreement(terms,authority.rosterIds,authority.format);
-  if(!['FFA','FFA_DIPLOMACY'].includes(authority.format)){
+  if(!FFA_FORMATS.includes(authority.format)){
     throw new Error('Elimination Gold requires pinned FFA Battle terms.');
   }
   const players=new Map(checked.players.map(player=>[player.playerId,player]));

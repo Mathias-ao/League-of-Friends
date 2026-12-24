@@ -140,17 +140,17 @@ console.log('Automatic legacy overlap reconciliation passed across Match, source
 // Two Events of one Season: one froze FINAL_EVENT_1, the other the current policy.
 const older=finalEvent1();
 assert.notEqual(older.fingerprint,balance.fingerprint);
-async function ffaWarmup(key,policy,diplomacyEnabled){
+async function ffaBattle(key,policy,diplomacyEnabled,main=false){
   const id='e2-ffa-'+key,ffaId=id+'-battle',roster=['a','b','c'].map(name=>id+'-'+name);
   const people=roster.map((playerId,index)=>({playerId,slot:index+1,team:null}));
-  const ffaEvent={seasonId,warmupMatchIds:[ffaId],eventEconomyBalance:policy};
+  const ffaEvent={seasonId,[main?'officialMatchIds':'warmupMatchIds']:[ffaId],eventEconomyBalance:policy};
   const ref=db.collection('matches').doc(ffaId),ffaGame=ref.collection('games').doc('G1'),ffaSource=ffaGame.collection('replaySources').doc(hash);
-  const agreed=operationalMainTerms({eventId:id,matchId:ffaId,format:'FFA',emperorId:roster[2],event:ffaEvent,ids:roster,players:new Map()},'MULTIPLAYER_WARMUP');
+  const agreed=operationalMainTerms({eventId:id,matchId:ffaId,format:'FFA',emperorId:roster[2],event:ffaEvent,ids:roster,players:new Map()},main?'MAIN_BATTLE':'MULTIPLAYER_WARMUP');
   const official=(names,revision)=>({source:'ADMIN_CORRECTED',type:names.length===1?'PLAYER_WIN':'COALITION_WIN',revision,sourceGameId:'G1',
     winningPlayerIds:names.map(name=>id+'-'+name),losingPlayerIds:roster.filter(player=>!names.includes(player.at(-1)))});
   await Promise.all([db.collection('events').doc(id).set(ffaEvent),
     ref.set({eventId:id,seasonId,format:'FFA',participants:people,status:'READY',canonicalResult:null,eventEconomyTerms:agreed,
-      gameConfigSnapshot:{diplomacyEnabled},scoringSnapshot:{rules:{act:'WARMUP',diplomacyEnabled}}}),
+      gameConfigSnapshot:{diplomacyEnabled},scoringSnapshot:{rules:{act:main?'MAIN':'WARMUP',diplomacyEnabled}}}),
     ffaGame.set({players:people,status:'READY',canonicalResult:null,diplomacyEnabled,activeReplayStatisticsId:hash,replayStatisticsState:'READY'}),
     ffaSource.set({state:'READY',sourceHash:hash,matchId:ffaId,gameId:'G1',playerMapping:people}),
     ...roster.map(player=>db.collection('players').doc(player).set({goldBalance:0}))]);
@@ -173,14 +173,32 @@ async function ffaWarmup(key,policy,diplomacyEnabled){
   };
 }
 process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS=older.fingerprint;
-const unapproved=await ffaWarmup('unapproved',balance,true);
+const unapproved=await ffaBattle('unapproved',balance,true);
 await unapproved.decide(['a'],1);
 assert.deepEqual(await unapproved.wallets(),[0,0,0],'a frozen policy missing from the settlement list pays nothing');
 process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS=[older.fingerprint,balance.fingerprint].join(',');
 await unapproved.decide(['a'],2);
 assert.deepEqual(await unapproved.wallets(),[50,5,5],'adding it settles on the next change');
+for(const [key,policy,sole] of [['main-old',older,70],['main-new',balance,90]]){
+  const battle=await ffaBattle(key,policy,true,true);
+  for(const [revision,[names,expected]] of [[['a'],[sole,20,20]],[['a','b'],[70,70,20]],[['b'],[20,sole,20]]].entries()){
+    await battle.decide(names,revision+1);
+    assert.deepEqual(await battle.wallets(),expected,key+' Main Event winners '+names);
+  }
+  await battle.dispute('open');
+  assert.deepEqual(await battle.wallets(),[0,0,0]);
+  await battle.dispute(null);
+  await battle.evidence('WITHDRAWN');
+  assert.deepEqual(await battle.wallets(),[0,sole-20,0],'an Emperor-decided victory stands; service needs the recording');
+  await battle.evidence('READY');
+  assert.deepEqual(await battle.wallets(),[20,sole,20]);
+  const entries=await battle.entries(),{eventId:id}=entries[0];
+  assert.deepEqual(eventTreasury(entries,id,id+'-b',new Set([id+'-battle'])),{total:sole,entries:[
+    {matchId:null,component:'MAIN_SERVICE',amount:20},{matchId:id+'-battle',component:'MAIN_VICTORY',amount:sole-20}]},
+    key+' Verdict shows the settled Main Event amount');
+}
 for(const [key,policy,sole] of [['old',older,30],['new',balance,50]]){
-  const warmup=await ffaWarmup(key,policy,true);
+  const warmup=await ffaBattle(key,policy,true);
   await warmup.decide(['a'],1);
   assert.deepEqual(await warmup.wallets(),[sole,5,5],key+' sole winner');
   await warmup.decide(['a','b'],2);
@@ -204,7 +222,7 @@ for(const [key,policy,sole] of [['old',older,30],['new',balance,50]]){
     {matchId:battle,component:'WARMUP_COMPLETION',amount:10},{matchId:battle,component:'WARMUP_VICTORY',amount:sole-10}]},
     key+' Verdict shows the settled amount after every correction');
 }
-const standard=await ffaWarmup('standard',balance,false);
+const standard=await ffaBattle('standard',balance,false);
 await standard.decide(['a'],1);
 assert.deepEqual(await standard.wallets(),[50,5,5],'an FFA without diplomacy pays its winner the same');
-console.log('Sole and shared FFA Warmup wins settle under both frozen policies in one Season, through corrections, dispute and withdrawal.');
+console.log('Sole and shared Warmup and Main Event FFA wins settle under both frozen policies in one Season, through corrections, dispute and withdrawal.');

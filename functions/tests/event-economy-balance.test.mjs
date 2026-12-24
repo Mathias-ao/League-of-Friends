@@ -107,22 +107,29 @@ test('an Event that froze FINAL_EVENT_1 keeps its exact snapshot and fingerprint
   assert.throws(() => verifyEventEconomyBalanceSnapshot(stored), /changed/);
 });
 
-test('the current policy differs from FINAL_EVENT_1 only by its name and the sole FFA Warmup bounty', () => {
+test('the current policy differs from FINAL_EVENT_1 only by its name and the two sole FFA victories', () => {
   const { $comment, ...current } = raw();
   assert.equal(typeof $comment, 'string');
   const expected = finalEvent1Values();
   expected.policy.policyId = 'FINAL_EVENT_2';
   expected.finalEventRewards.soleFfaWarmupVictory = 40;
+  expected.finalEventRewards.soleFfaMainVictory = 70;
   assert.deepEqual(current, expected);
   const balance = loadEventEconomyBalance();
   assert.notEqual(balance.fingerprint, FINAL_EVENT_1_FINGERPRINT);
   const stored = JSON.parse(JSON.stringify(balance));
   assert.deepEqual(verifyEventEconomyBalanceSnapshot(stored), balance);
-  delete stored.finalEventRewards.soleFfaWarmupVictory;
-  assert.throws(() => verifyEventEconomyBalanceSnapshot(stored), /changed/);
+  for (const field of ['soleFfaWarmupVictory', 'soleFfaMainVictory']) {
+    const reduced = structuredClone(stored);
+    delete reduced.finalEventRewards[field];
+    assert.throws(() => verifyEventEconomyBalanceSnapshot(reduced), /changed/);
+  }
   for (const [value, expectedError] of [[-1, /whole number/], [null, /whole number/], ['40', /whole number/], [19, /cannot pay less/]]) {
     const invalid = raw();
     invalid.finalEventRewards.soleFfaWarmupVictory = value;
     assert.throws(() => prepareEventEconomyBalance(invalid), expectedError);
+    const invalidMain = raw();
+    invalidMain.finalEventRewards.soleFfaMainVictory = value === 19 ? 49 : value;
+    assert.throws(() => prepareEventEconomyBalance(invalidMain), expectedError);
   }
 });

@@ -179,7 +179,7 @@ test('corrections between one and several FFA winners, withdrawal and restoratio
   }
 });
 
-test('eliminations and the FFA Imperial bounty are added to the sole victory; 1v1, streak and Main Event pay are unchanged',()=>{
+test('eliminations and the FFA Imperial bounty are added to the sole victory; 1v1 and streak pay are unchanged',()=>{
   const next=loadEventEconomyBalance(),old=finalEvent1();
   const all=(balance)=>{
     const won=authority({format:'FFA',winnerIds:['anna'],reckoningRevision:'c'.repeat(64)});
@@ -203,9 +203,38 @@ test('eliminations and the FFA Imperial bounty are added to the sole victory; 1v
     run:{first:'W0',count,evidence:generation},breakingEvidence:generation,policy:balance.policy}).map(row=>row.gold);
   assert.deepEqual([2,3,5,7].map(count=>streak(next,count)),[[],[10],[20],[30]]);
   assert.deepEqual([2,3,5,7].map(count=>streak(old,count)),[[],[10],[20],[30]]);
-  for(const winnerIds of [['anna'],['anna','ida']]){
-    const main=balance=>amounts(mainBattleGoldAwards(terms({balance,format:'FFA'}),authority({format:'FFA',winnerIds})).victories);
-    assert.deepEqual(main(next),winnerIds.map(id=>[id,'MAIN_VICTORY',50]));
-    assert.deepEqual(main(old),main(next));
+});
+
+test('a sole Main Event FFA winner earns the larger reward; shared, 1v1, team and FINAL_EVENT_1 victories keep theirs',()=>{
+  const next=loadEventEconomyBalance(),old=finalEvent1();
+  const main=(balance,format,winnerIds,people=players,revision=sourceRevision)=>{
+    const ids=people.map(player=>player.playerId);
+    return mainBattleGoldAwards(terms({balance,format,players:people}),
+      authority({format,winnerIds,rosterIds:ids,genuineParticipants:ids,sourceRevision:revision}));
+  };
+  const won=(...args)=>main(...args).victories.map(row=>[row.playerId,row.component.replace('MAIN_',''),row.gold]);
+  for(const format of ['FFA','FFA_DIPLOMACY']){
+    assert.deepEqual(won(next,format,['anna']),[['anna','VICTORY',70]]);
+    assert.deepEqual(won(old,format,['anna']),[['anna','VICTORY',50]]);
+    for(const balance of [next,old])
+      assert.deepEqual(won(balance,format,['anna','ida']),[['anna','VICTORY',50],['ida','VICTORY',50]]);
+  }
+  for(const balance of [next,old]){
+    assert.deepEqual(won(balance,'ONE_V_ONE',['anna'],players.slice(0,2)),[['anna','VICTORY',50],['anna','IMPERIAL_VICTORY',10]]);
+    assert.deepEqual(won(balance,'TWO_V_TWO',['anna','ida']),
+      ['anna','ida'].flatMap(id=>[[id,'VICTORY',50],[id,'IMPERIAL_VICTORY',10]]));
+    assert.deepEqual(won(balance,'ASYMMETRIC_TEAM',['anna']),[['anna','VICTORY',50],['anna','IMPERIAL_VICTORY',10]]);
+    assert.ok(main(balance,'FFA',['anna']).service.every(row=>row.gold===20));
+  }
+  const everything=(balance,winnerIds,revision)=>{const {service,victories}=main(balance,'FFA_DIPLOMACY',winnerIds,players,revision);return [...service,...victories];};
+  for(const [balance,step] of [[next,20],[old,0]]){
+    const first=plan(1,everything(balance,['anna'],'1'.repeat(64)));
+    const shared=plan(2,everything(balance,['anna','ida'],'2'.repeat(64)),first.revision,first.entries);
+    const history=[...first.entries,...shared.entries];
+    assert.deepEqual(shared.entries.map(row=>[row.playerId,row.amount]).sort(),[...(step?[['anna',-step]]:[]),['ida',50]]);
+    const back=plan(3,everything(balance,['anna'],'3'.repeat(64)),shared.revision,history);
+    assert.deepEqual(back.entries.map(row=>[row.playerId,row.amount]).sort(),[...(step?[['anna',step]]:[]),['ida',-50]]);
+    const withdrawn=plan(4,[],back.revision,[...history,...back.entries]);
+    assert.equal([...history,...back.entries,...withdrawn.entries].reduce((sum,row)=>sum+row.amount,0),0);
   }
 });

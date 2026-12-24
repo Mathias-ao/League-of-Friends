@@ -338,6 +338,27 @@ test('a new Warmup without Gold terms pays only the Event’s own completion and
   }
 });
 
+test('fewer starters in a Main Event FFA refresh its terms from the policy its own Event froze',async()=>{
+  for(const [balance,sole] of [[finalEvent1(),50],[loadEventEconomyBalance(),70]]){
+    const {rows,event}=fixture();
+    const matchId='main-ffa',path='matches/'+matchId,ids=['a','b','c','d'];
+    const roster=ids.map((playerId,index)=>({playerId,slot:index+1,team:null}));
+    rows.set('events/e',{...event,officialMatchIds:[matchId],eventEconomyBalance:balance});
+    const terms=operationalMainTerms({eventId:'e',matchId,format:'FFA',emperorId:'a',event:rows.get('events/e'),ids,players:new Map()});
+    rows.set(path,{eventId:'e',seasonId:'s',status:'READY',format:'FFA',participants:roster,plannedParticipants:roster,
+      gameConfigSnapshot:config,scoringSnapshot,eventEconomyTerms:terms});
+    rows.set(path+'/games/G1',{status:'READY',gameNumber:1,players:roster});
+    const starterPlayerIds=['b','c','d'];
+    await adminConfirmMatchStarters.run(req({matchId,starterPlayerIds,requestId:'ffa-starters',reason:'One player is absent',confirmUnplayed:true},'admin'));
+    const refreshed=rows.get(path).eventEconomyTerms;
+    assert.notEqual(refreshed.agreement.digest,terms.agreement.digest);
+    assert.equal(refreshed.policyFingerprint,balance.fingerprint);
+    assert.deepEqual(refreshed.agreement.balance,balance);
+    assert.deepEqual(mainBattleGoldAwards(refreshed.agreement,{sourceRevision:'1'.repeat(64),format:'FFA',rosterIds:starterPlayerIds,
+      genuineParticipants:starterPlayerIds,winnerIds:['c']}).victories.map(row=>[row.playerId,row.gold]),[['c',sole]]);
+  }
+});
+
 test('a Warmup freezes the policy of its own Event, also when a newer policy is in the file',async()=>{
   for(const balance of [finalEvent1(),loadEventEconomyBalance()]){
     const {rows,event}=fixture({mode:'RIGID',format:'FFA',gameConfig:config,pairingPolicy:EXCLUSIVE_ORDINARY_WARMUP});

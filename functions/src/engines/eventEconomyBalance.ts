@@ -12,8 +12,8 @@ export interface EventEconomyBalance {
   readonly policy: EventEconomyProposal;
   readonly teamStreakPayoutMultiplier?: 0.5;
   readonly finalEventRewards?: Readonly<{ multiplayerWarmupVictory: number; mercenaryService: number; ffaImperial: number;
-    /** Absent from policies frozen before it existed; it must stay absent there to keep their fingerprint. */
-    soleFfaWarmupVictory?: number }>;
+    /** Absent from policies frozen before they existed; they must stay absent there to keep their fingerprint. */
+    soleFfaWarmupVictory?: number; soleFfaMainVictory?: number }>;
   readonly mainVictory: number;
   readonly mainImperialVictory: number;
   readonly elimination: Readonly<Record<StrengthTier, number>>;
@@ -89,7 +89,7 @@ export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance 
     throw new Error('Team streak payout requires a multiplier of 0.5 and even whole-Gold streak rewards.');
   }
   const finalRewards = Object.hasOwn(raw, 'finalEventRewards') ? record(raw.finalEventRewards,
-    ['multiplayerWarmupVictory', 'mercenaryService', 'ffaImperial'], 'Final Event rewards', ['soleFfaWarmupVictory']) : null;
+    ['multiplayerWarmupVictory', 'mercenaryService', 'ffaImperial'], 'Final Event rewards', ['soleFfaWarmupVictory', 'soleFfaMainVictory']) : null;
   if ((policy.warmupVictoryCompletion !== undefined) !== !!finalRewards) {
     throw new Error('Final Event rewards require both Warmup participation amounts.');
   }
@@ -99,14 +99,20 @@ export function prepareEventEconomyBalance(input: unknown): EventEconomyBalance 
     ffaImperial: amount(finalRewards.ffaImperial, 'FFA Imperial bounty'),
     ...(Object.hasOwn(finalRewards, 'soleFfaWarmupVictory')
       ? { soleFfaWarmupVictory: amount(finalRewards.soleFfaWarmupVictory, 'Sole FFA Warmup victory') } : {}),
+    ...(Object.hasOwn(finalRewards, 'soleFfaMainVictory')
+      ? { soleFfaMainVictory: amount(finalRewards.soleFfaMainVictory, 'Sole FFA Main Event victory') } : {}),
   }) : null;
   if (finalEventRewards?.soleFfaWarmupVictory !== undefined &&
     finalEventRewards.soleFfaWarmupVictory < finalEventRewards.multiplayerWarmupVictory) {
     throw new Error('A sole FFA Warmup victory cannot pay less than a shared one.');
   }
+  const mainVictory = amount(raw.mainVictory, 'Main Event victory');
+  if (finalEventRewards?.soleFfaMainVictory !== undefined && finalEventRewards.soleFfaMainVictory < mainVictory) {
+    throw new Error('A sole FFA Main Event victory cannot pay less than a shared one.');
+  }
   const balance = { version: policy.policyId, policy,
     ...(multiplier===0.5?{teamStreakPayoutMultiplier:0.5 as const}:{}),
-    mainVictory: amount(raw.mainVictory, 'Main Event victory'),
+    mainVictory,
     mainImperialVictory: amount(raw.mainImperialVictory, 'Main Event imperial victory'),
     elimination: rewards(raw.elimination, 'Elimination bounty'), handicapPrices,
     ...(finalEventRewards ? { finalEventRewards } : {}) };
