@@ -62,7 +62,7 @@ Warmup participation is independent of Main Event check-in.
 
 ## Competitive incentives
 
-Ordinary Warmups pay participation by outcome. An ordinary 1v1 victory uses the individual skill tier and multiplayer victory uses a fixed bounty. Applicable streak and Imperial rewards settle independently. Special Warmups retain their configured rewards and distinct mechanics.
+Ordinary Warmups pay participation by outcome. An ordinary 1v1 victory uses the individual skill tier and multiplayer victory uses a fixed bounty, which is larger for a player who wins an FFA alone, with or without diplomacy ([05](05-gold-economy.md#balancing)). Issuing a challenge to a stronger opponent earns no Gold by itself (owner, 24 December 2026). Applicable streak and Imperial rewards settle independently. Special Warmups retain their configured rewards and distinct mechanics.
 
 A willing, available Retainer who involuntarily loses their ordinary opportunity can receive one Bye after replacement options are exhausted. Withdrawal, refusal, disabled Warmups or an otherwise completed ordinary Warmup disqualify the Bye.
 

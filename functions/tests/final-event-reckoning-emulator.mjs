@@ -153,7 +153,7 @@ console.log('Diplomacy Warmup coalition requires a nonwinner confirmation and se
 
 const beforeSole=await Promise.all([victor,eliminator].map(wallet));
 const revised=(await dipMatch.get()).data().canonicalResult;
-const sole={...revised,source:'ADMIN_CORRECTED',winningPlayerIds:[eliminator],losingPlayerIds:roster.filter(id=>id!==eliminator),
+const sole={...revised,source:'ADMIN_CORRECTED',type:'PLAYER_WIN',winningPlayerIds:[eliminator],losingPlayerIds:roster.filter(id=>id!==eliminator),
   revision:revised.revision+1};
 await dipGame.update({canonicalResult:sole});
 await dipMatch.update({canonicalResult:sole});

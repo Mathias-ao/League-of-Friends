@@ -145,7 +145,7 @@ async function ffaWarmup(key,policy,diplomacyEnabled){
   const ffaEvent={seasonId,warmupMatchIds:[ffaId],eventEconomyBalance:policy};
   const ref=db.collection('matches').doc(ffaId),ffaGame=ref.collection('games').doc('G1'),ffaSource=ffaGame.collection('replaySources').doc(hash);
   const agreed=operationalMainTerms({eventId:id,matchId:ffaId,format:'FFA',emperorId:roster[2],event:ffaEvent,ids:roster,players:new Map()},'MULTIPLAYER_WARMUP');
-  const official=(names,revision)=>({source:'ADMIN_CORRECTED',type:'PLAYER_WIN',revision,sourceGameId:'G1',
+  const official=(names,revision)=>({source:'ADMIN_CORRECTED',type:names.length===1?'PLAYER_WIN':'COALITION_WIN',revision,sourceGameId:'G1',
     winningPlayerIds:names.map(name=>id+'-'+name),losingPlayerIds:roster.filter(player=>!names.includes(player.at(-1)))});
   await Promise.all([db.collection('events').doc(id).set(ffaEvent),
     ref.set({eventId:id,seasonId,format:'FFA',participants:people,status:'READY',canonicalResult:null,eventEconomyTerms:agreed,
@@ -176,7 +176,7 @@ const unapproved=await ffaWarmup('unapproved',balance,true);
 await unapproved.decide(['a'],1);
 assert.deepEqual(await unapproved.wallets(),[0,0,0],'a frozen policy missing from the settlement list pays nothing');
 process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS=[older.fingerprint,balance.fingerprint].join(',');
-await unapproved.dispute(null);
+await unapproved.decide(['a'],2);
 assert.deepEqual(await unapproved.wallets(),[50,5,5],'adding it settles on the next change');
 for(const [key,policy,sole] of [['old',older,30],['new',balance,50]]){
   const warmup=await ffaWarmup(key,policy,true);
