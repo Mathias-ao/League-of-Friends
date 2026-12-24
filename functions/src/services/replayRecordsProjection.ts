@@ -1,3 +1,4 @@
+import { seasonClosed } from "./seasonLock.js";
 import { Timestamp, type Transaction } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { db } from "../config/firebase.js";
@@ -36,10 +37,10 @@ function recordDocument(
 
 /** Reads and rebuilds inside the caller's transaction. Call `apply` once every other read is done. */
 export async function rebuildReplayRecordsProjection(transaction: Transaction): Promise<ReplayRecordsProjectionResult & { apply(): void }> {
-  // Players and Seasons only name where rows are stored. Locking them would hold up every wallet write.
+  // Players only name where rows are stored. Locking them would hold up every wallet write.
   const [playersSnapshot, seasonsSnapshot, lifetimeRecordsSnapshot] = await Promise.all([
     db.collection(collections.players).get(),
-    db.collection(collections.seasons).get(),
+    transaction.get(db.collection(collections.seasons)),
     transaction.get(db.collection(collections.leagueRecords)),
   ]);
 
@@ -61,7 +62,7 @@ export async function rebuildReplayRecordsProjection(transaction: Transaction): 
     lifetime.push(stats);
   }
 
-  const seasonInputs = await Promise.all(seasonsSnapshot.docs.map(async (season) => {
+  const seasonInputs = await Promise.all(seasonsSnapshot.docs.filter((season) => !seasonClosed(season.data())).map(async (season) => {
     const [statsSnapshot, recordsSnapshot] = await Promise.all([
       transaction.get(season.ref.collection("replayStatistics")),
       transaction.get(season.ref.collection("replayRecords")),

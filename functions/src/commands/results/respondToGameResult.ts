@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
@@ -75,6 +76,7 @@ export const respondToGameResult = onCall<RespondToGameResultInput>(callableOpti
     const game = gameSnapshot.data() as GameForResult;
     const submission = submissionSnapshot.data() as ResultSubmissionDocument;
     assertResultShape(match);
+    await assertSeasonOpen(ref => transaction.get(ref), match.seasonId);
 
     if(matchSnapshot.data()?.warmupChallenge?.mode==='SPECIAL')
       throw new HttpsError('failed-precondition','A Special result must be verified by the Emperor.');

@@ -1,3 +1,4 @@
+import {seasonIsClosed} from './seasonLock.js';
 import {declarations,readEvidence} from './evidenceReader.js';
 import {Timestamp,type Transaction,type DocumentSnapshot} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
@@ -132,6 +133,7 @@ export async function reconcileOperationalEventGold(eventId:string) {
     const eventRef=db.collection(collections.events).doc(eventId);
     const event=(await tx.get(eventRef)).data();
     if(!event?.eventEconomyBalance||!permitsSettlement(event.seasonId,event.eventEconomyBalance.fingerprint))return;
+    if(await seasonIsClosed(row=>tx.get(row),event.seasonId))return;
     const balance=verifyEventEconomyBalanceSnapshot(event.eventEconomyBalance);
     const receiptRef=eventRef.collection('economy').doc('settlement');
     const [receipt,matches,ledger,byes]=await Promise.all([

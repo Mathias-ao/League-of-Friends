@@ -1,3 +1,4 @@
+import { seasonClosed } from "../../services/seasonLock.js";
 import {evidenceStore} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -98,9 +99,10 @@ export const adminRebuildReplayPlayerStatistics = onCall<RebuildReplayPlayerStat
         transaction.get(db.collection(collections.seasons)),
       ]);
 
+      const openSeasons = seasonsSnapshot.docs.filter((season) => !seasonClosed(season.data()));
       const [lifetimeSnapshots, seasonSnapshots] = await Promise.all([
         Promise.all(playersSnapshot.docs.map((player) => transaction.get(player.ref.collection("statistics").doc("replayLifetime")))),
-        Promise.all(seasonsSnapshot.docs.map((season) => transaction.get(season.ref.collection("replayStatistics")))),
+        Promise.all(openSeasons.map((season) => transaction.get(season.ref.collection("replayStatistics")))),
       ]);
       const rebuiltAt = Timestamp.now();
       const replacement = replaceProjection([...lifetimeSnapshots, ...seasonSnapshots.flatMap((rows) => rows.docs)], [
@@ -108,7 +110,7 @@ export const adminRebuildReplayPlayerStatistics = onCall<RebuildReplayPlayerStat
           ref: db.collection(collections.players).doc(stats.playerId).collection("statistics").doc("replayLifetime"),
           data: projectionDocument(stats, rebuiltAt),
         })),
-        ...rebuilt.seasonal.map(({ seasonId, stats }) => ({
+        ...rebuilt.seasonal.filter((row) => !seasonsSnapshot.docs.some((season) => season.id === row.seasonId && seasonClosed(season.data()))).map(({ seasonId, stats }) => ({
           ref: db.collection(collections.seasons).doc(seasonId).collection("replayStatistics").doc(stats.playerId),
           data: projectionDocument(stats, rebuiltAt),
         })),

@@ -4,6 +4,8 @@ import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {concludeReadyEvent} from '../services/eventFinalisation.js';
 import {advanceEventWarmups} from '../services/warmupLifecycle.js';
+import {applyPowerRatingConfiguration} from '../commands/processing/processPowerRatings.js';
+import {SYSTEM_RESULT_PROCESSING_ACTOR} from '../services/resultProcessingActor.js';
 import {resumeResultProcessingJobs} from './processResultJob.js';
 import {advanceFinalReckoning} from '../services/reckoningAuthority.js';
 /** Small private league: scan published/active Events, retry each failed Event next tick. */
@@ -18,6 +20,8 @@ export const scheduleEventWarmups=onSchedule({schedule:'every 5 minutes',timeZon
       failures.push(entry.id);console.error('Reckoning scheduling failed',entry.id,error);
     }
   }
+  try{await applyPowerRatingConfiguration(SYSTEM_RESULT_PROCESSING_ACTOR);}
+  catch(error){failures.push('Power Rating');console.error('Power Rating numbers are not applied yet; the previous ratings stay.',error);}
   // Last, so a long rebuild never delays an Event. A failed job keeps its own retry state.
   await resumeResultProcessingJobs();
   if(failures.length)throw new Error('Warm-up scheduling needs retry: '+failures.join(', '));

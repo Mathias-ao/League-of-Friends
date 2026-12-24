@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations,readEvidence} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
@@ -76,6 +77,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
       const game = gameSnapshot.data() as GameForResult & { activeResultDisputeId?: string | null };
       const dispute = disputeSnapshot.data() as ResultDisputeDocument;
       assertResultShape(match);
+      await assertSeasonOpen(ref => transaction.get(ref), match.seasonId);
 
       if (dispute.status !== "OPEN") {
         throw new HttpsError("failed-precondition", "This result dispute is already resolved.");

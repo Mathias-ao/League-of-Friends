@@ -1,3 +1,5 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
+import type {ResultProvenance} from "../../domain/resultProvenance.js";
 import {readEvidence} from '../../services/evidenceReader.js';
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from "../../services/bestWarmup.js";
 import {createHash} from "node:crypto";
@@ -109,6 +111,8 @@ export async function processMatchRewards(
       throw new HttpsError("failed-precondition", "Match participants are missing.");
     }
 
+    await assertSeasonOpen((ref) => transaction.get(ref), match.seasonId);
+
     const revision = canonicalRevision(match.canonicalResult);
     const revisionedJobRef = db.collection(collections.processingJobs)
       .doc(resultProcessingJobId(matchId, revision));
@@ -154,6 +158,7 @@ export async function processMatchRewards(
     catch(error){throw new HttpsError("failed-precondition",(error as Error).message);}
     let placementEvidence=null,placementSourceBinding;
     let sourceToken="LEGACY";
+    let provenance:ResultProvenance|null=null;
     if(seasonRules) {
       if(!match.eventId||!match.seasonId)throw new HttpsError("failed-precondition","Season points require an Event and Season.");
       const eventRef=db.collection(collections.events).doc(match.eventId);
@@ -170,8 +175,10 @@ export async function processMatchRewards(
       const gameRef=gameId ? matchRef.collection("games").doc(gameId):null;
       const game=gameRef ? (await transaction.get(gameRef)).data():null;
       const statisticsId=game?.activeReplayStatisticsId;
-      const source=typeof statisticsId==="string"&&gameRef ?
-        (await readEvidence(gameRef,statisticsId,transaction)).source:null;
+      const evidence=typeof statisticsId==="string"&&gameRef ? await readEvidence(gameRef,statisticsId,transaction):null;
+      const source=evidence?.source;
+      provenance={evidence:evidence?.fingerprint??null,processorRevision:source?.processorRevision??null,
+        configuration:seasonRules.modelVersion};
       const mappedIds=Array.isArray(source?.playerMapping) ? source!.playerMapping.map((p:{playerId:string})=>p.playerId):[];
       if(source?.state==="READY"&&source.matchId===matchId&&source.gameId===gameId&&source.sourceHash===statisticsId&&
         game?.replayStatisticsState==="READY"&&game?.status==="COMPLETED"&&!game.activeResultDisputeId&&
@@ -182,7 +189,7 @@ export async function processMatchRewards(
           rosterIds:match.participants.map(p=>p.playerId),resultRevision:revision,
           policy:seasonRules.placementPolicy,winnerIds:match.canonicalResult.winningPlayerIds??[]};
       }
-      sourceToken=createHash("sha256").update(JSON.stringify([revision,statisticsId??null,placementSourceBinding??null,placementEvidence])).digest("hex");
+      sourceToken=createHash("sha256").update(JSON.stringify([revision,statisticsId??null,placementSourceBinding??null,placementEvidence,provenance])).digest("hex");
     }
     const completedSteps = new Set(job.completedSteps ?? []);
     if (completedSteps.has("SCORING") && completedSteps.has("GOLD") && (!seasonRules || match.scoringSourceToken===sourceToken)) {
@@ -303,6 +310,7 @@ export async function processMatchRewards(
             : `Result correction reconciliation: ${component}`,
           sourceId: matchId,
           sourceVersion: revision,
+          ...(provenance ? { provenance } : {}),
           correction: revision > 1,
           reversalOfEntryId: null,
           idempotencyKey: entryRef.id,
@@ -440,7 +448,7 @@ export async function processMatchRewards(
     });
 
     if(seasonRules)transaction.update(matchRef,{
-      scoringSourceToken:sourceToken,scoringPass,scoringResultRevision:revision,
+      scoringSourceToken:sourceToken,scoringProvenance:provenance,scoringPass,scoringResultRevision:revision,
       scoringState:rewards.some(reward=>reward.placementState==="PENDING") ? "PLACEMENTS_PENDING":"COMPLETE",
       scoringBreakdown:rewards.map(reward=>({playerId:reward.playerId,...reward.leaguePoints,placementState:reward.placementState})),
       updatedAt:now,

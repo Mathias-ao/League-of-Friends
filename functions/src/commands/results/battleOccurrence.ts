@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations,gameClaimPath,occurrencePath,occurrenceRef,readEvidence} from '../../services/evidenceReader.js';
 import {completeSet} from '../../services/finishedProfile.js';
@@ -120,6 +121,7 @@ export async function attestBattleOccurrence(input:{actor:Actor;request:Request}
  return db.runTransaction(async tx=>{
   await verifyActor(tx,actor);
   const b=await readCurrentBattleOccurrenceInputs(tx,r.battleId),mr=db.doc('matches/'+r.battleId);
+  await assertSeasonOpen(ref=>tx.get(ref),b.match.seasonId);
   if(!b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))throw new HttpsError('permission-denied','Only a Battle participant may attest its occurrence.');
   // Client echoes only an opaque, owner-authorized current revision digest,
   // never a raw replay hash/path. This rejects an old participant play-window
@@ -211,6 +213,7 @@ export async function reviewBattleOccurrence(input:{actor:Actor;request:Request&
  return db.runTransaction(async tx=>{
   await verifyActor(tx,actor);
   const b=await readCurrentBattleOccurrenceInputs(tx,r.battleId),mr=db.doc('matches/'+r.battleId);
+  await assertSeasonOpen(ref=>tx.get(ref),b.match.seasonId);
   const binding=occurrenceSourceBinding(b)!;
   if(binding!==r.expectedSourceBinding)throw wrong();
   if(b.match.participants.some((p:Bag)=>p.playerId===actor.playerId))

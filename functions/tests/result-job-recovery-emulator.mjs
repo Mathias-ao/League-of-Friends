@@ -1,12 +1,14 @@
 // Synthetic Battles on the Firestore emulator: disputes, lost deliveries, two runners and lasting failures.
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
+import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../lib/config/firebase.js';
 import {queueResultProcessingJob} from '../lib/commands/results/resultSupport.js';
 import {disputeCanonicalGameResult} from '../lib/commands/results/disputeCanonicalGameResult.js';
 import {adminResolveCanonicalResultDispute} from '../lib/commands/results/adminResolveCanonicalResultDispute.js';
 import {adminRetryResultProcessing} from '../lib/commands/processing/retryResultProcessing.js';
 import {interceptTransactions} from './support/intercept-transactions.mjs';
+import {applyPowerRatingConfiguration} from '../lib/commands/processing/processPowerRatings.js';
 import {resumeResultProcessingJobs,runResultProcessingJob} from '../lib/triggers/processResultJob.js';
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST??'',/^127\.0\.0\.1:[0-9]+$/);
@@ -133,6 +135,20 @@ assert.equal(refused.success,false);assert.match(refused.lastError,/unsupported 
 await db.doc('achievementDefinitions/old').delete();
 assert.equal((await retry('m1')).success,true);await finished('m1');
 
+// A dispute that opens and is upheld while a step is failing leaves a temporary failure, not a paused job.
+await reset();
+await battle('m1',1,'a','b');
+let interrupted=false;
+restore=interceptTransactions(db,async(name,ref)=>{
+  if(name!=='get'||ref.path!=='matches/m1'||interrupted)return;
+  interrupted=true;
+  await uphold('m1',await dispute('m1'));
+  throw new HttpsError('failed-precondition','Result processing is blocked while a correction dispute is open.');
+});
+await assert.rejects(run('m1'),/correction dispute is open/);restore();
+assert.equal((await job('m1')).automation.status,'RETRYING');
+await run('m1');await finished('m1');
+
 // A temporary failure is retried by its delivery, then by the schedule, and pauses after three days.
 await reset();
 await battle('m1',1,'a','b');
@@ -172,5 +188,38 @@ await jobRef('m1').update({createdAt:ago(2)});await resumeResultProcessingJobs()
 await jobRef('m2').set({type:'MATCH_RESULT_ACCEPTED',status:'PENDING',createdAt:ago(2)});
 await resumeResultProcessingJobs();
 assert.equal((await job('m2')).automation.status,'PAUSED');assert.match((await job('m2')).lastError,/missing matchId/);
+
+// A closed Season is locked: no dispute, no correction, no processing. Reopening it allows all three.
+await reset();
+await battle('m1',1,'a','b');await run('m1');await battle('m2',2,'c','d');open=await dispute('m2');await battle('m3',3,'b','c');
+await db.doc('seasons/S').update({status:'COMPLETED'});
+const closed=await league();
+await assert.rejects(dispute('m1'),/Season is closed/);
+await assert.rejects(uphold('m2',open),/Season is closed/);
+await assert.rejects(retry('m3'),/Season is closed/);
+await run('m3');await jobRef('m3').update({createdAt:ago(2)});await resumeResultProcessingJobs();
+assert.equal((await job('m3')).automation,undefined);assert.deepEqual(await league(),closed);
+await db.doc('matches/m4').set({...(await match('m1')),seasonId:'T',firstCompletedAt:ago(1)});await db.doc('seasons/T').set({status:'ACTIVE'});
+await db.runTransaction(async tx=>queueResultProcessingJob(tx,{matchId:'m4',gameId:'g',seasonId:'T',eventId:null,revision:1,previousRevision:null,correctionCaseId:null}));
+await run('m4');await finished('m4');
+const next=await league();
+assert.equal(next['players/a/statistics/lifetime'].matchesPlayed,2,'career values go on');
+assert.deepEqual(next['seasons/S/statistics/a'],closed['seasons/S/statistics/a']);assert.equal(next['seasons/S/statistics/b'].matchesPlayed,1);
+await db.doc('seasons/S').update({status:'ACTIVE'});
+await uphold('m2',open);await resumeResultProcessingJobs();await finished('m2');await finished('m3');
+assert.equal((await league())['seasons/S/statistics/b'].matchesPlayed,2);
+
+// Newly approved rating numbers rebuild every rating once, and a failure keeps the old ones.
+const rated=await league(),state=db.doc('leagueState/singleton');
+const system={source:'SYSTEM',authUid:'SYSTEM',playerId:null};
+await state.update({'powerRatingProjection.configuration':{version:'OLDER',fingerprint:'older'}});
+await db.doc('players/a').update({currentPowerRating:1});
+restore=interceptTransactions(db,(name,ref)=>{if(name==='update'&&ref.path==='players/a')throw new Error('Injected outage.');});
+await assert.rejects(applyPowerRatingConfiguration(system),/Injected outage/);restore();
+assert.equal((await db.doc('players/a').get()).data().currentPowerRating,1);
+await Promise.all([applyPowerRatingConfiguration(system),applyPowerRatingConfiguration(system)]);
+assert.deepEqual(await league(),rated);
+assert.equal((await state.get()).data().powerRatingProjection.configuration.version,'AOF_POWER_RATING_V1');
+assert.equal((await db.collection('adminAudit').where('targetType','==','LEAGUE').get()).size,1,'one rebuild');
 console.log('Result job recovery passed.');
 process.exit(0);

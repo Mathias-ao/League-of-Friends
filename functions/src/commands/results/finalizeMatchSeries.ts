@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import type {ResultProcessingActor} from "../../services/resultProcessingActor.js";
 import {adminResultProcessingActor} from "../../services/resultProcessingActor.js";
 import {Timestamp} from 'firebase-admin/firestore';
@@ -22,6 +23,7 @@ export async function finalizeMatchSeries(input:Input,actor:ResultProcessingActo
     if (!snapshot.exists) throw new HttpsError('not-found', 'Match not found.');
     const match = snapshot.data() as MatchForResult;
     assertResultShape(match);
+    await assertSeasonOpen(ref => transaction.get(ref), match.seasonId);
     if (match.activeResultDisputeId || !['ACTIVE','AWAITING_CONFIRMATION','COMPLETED'].includes(match.status ?? '') || !match.seriesRule || match.seriesRule.maxGames <= 1 || match.format === 'FFA') throw new HttpsError('failed-precondition', 'Finalize an undisputed team series from accepted Games.');
     const previousRevision = match.canonicalResult ? canonicalRevision(match.canonicalResult) : 0;
     if (expectedResultRevision !== previousRevision) throw new HttpsError('aborted', 'Match result changed; review its current revision.');

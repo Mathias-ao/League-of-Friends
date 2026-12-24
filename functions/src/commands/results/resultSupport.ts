@@ -168,6 +168,8 @@ export function reopenResultProcessingJob(
     automation: {
       ...(data.automation ?? {}),
       status: data.automation?.status === "RUNNING" ? "RUNNING" : "QUEUED",
+      // Tells a run still under way that a failure it meets may only be the dispute that has just ended.
+      reopened: true,
       failingSince: null,
       updatedAt: now,
     },

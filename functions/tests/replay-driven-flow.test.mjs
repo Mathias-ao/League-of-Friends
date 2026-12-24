@@ -1,3 +1,4 @@
+import {reconcileSeasonPointsOnGameSource} from '../lib/triggers/seasonPoints.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -356,6 +357,15 @@ test('accepted recording drives the full existing job; retry recovers a paused s
   records.set('processingJobs/MATCH_RESULT_m_R1',{...job,status:'PENDING',pendingSteps:['STATISTICS'],completedSteps:job.completedSteps.filter(s=>s!=='STATISTICS'),automation:{status:'PAUSED',leaseExpiresAt:null,lastError:'Temporary statistics issue.'}});records.set('matches/m',{...records.get('matches/m'),processingState:'PENDING'});
   await assert.rejects(adminRetryResultProcessing.run(req({matchId:'m',reason:'Retry recovered statistics inputs.'},'p1')),/administrator/i);
   assert.equal((await adminRetryResultProcessing.run(req({matchId:'m',reason:'Retry recovered statistics inputs.'}))).success,true);assert.equal(records.get('matches/m').processingState,'COMPLETE');assert.equal([...records.keys()].filter(k=>k.startsWith('leaguePointLedger/')||k.startsWith('goldLedger/')).length,ledgerSize);
+  assert.equal(records.get('matches/m').scoringProvenance.configuration,'AOF_SEASON_POINTS_V1');
+  assert.ok([...records].filter(([k])=>k.startsWith('leaguePointLedger/')).every(([,row])=>row.provenance.configuration==='AOF_SEASON_POINTS_V1'));
+  // Evidence that changes after the Season closed moves no points and no Gold.
+  records.set('seasons/s',{status:'COMPLETED'});records.get('matches/m').scoringSourceToken='changed evidence';
+  const settled=[...records].filter(([k])=>/^(leaguePointLedger|goldLedger|players|seasons)\//.test(k));
+  await assert.rejects(processMatchRewards({matchId:'m',requestId:'closed-season'},system),/Season is closed/);
+  const game=records.get('matches/m/games/G1');
+  await reconcileSeasonPointsOnGameSource.run({id:'late-source',params:{matchId:'m',gameId:'G1'},data:{before:{data:()=>({})},after:{data:()=>game}}});
+  assert.deepEqual([...records].filter(([k])=>/^(leaguePointLedger|goldLedger|players|seasons)\//.test(k)),settled);
 });
 
 test('Emperor can open an audited correction review without having played; unrelated players cannot',async()=>{

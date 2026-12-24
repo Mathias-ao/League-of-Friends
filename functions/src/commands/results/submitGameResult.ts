@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
@@ -54,6 +55,7 @@ export const submitGameResult = onCall<SubmitGameResultInput>(callableOptions, a
     const match = matchSnapshot.data() as MatchForResult;
     const game = gameSnapshot.data() as GameForResult;
     assertResultShape(match);
+    await assertSeasonOpen(ref => transaction.get(ref), match.seasonId);
     const timing=matchSnapshot.data();
     const specialReview=timing?.warmupChallenge?.mode==='SPECIAL';
     const event=match.scoringSnapshot?.rules?.act==="WARMUP"&&!(matchSnapshot.data()?.playOpensAt instanceof Timestamp)&&match.eventId

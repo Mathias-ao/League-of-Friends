@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {readEvidence} from '../../services/evidenceReader.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -16,6 +17,7 @@ export const adminVerifyAIWarmup=onCall(callableOptions,async request=>{
     const [snap,gameSnap,sourceSnap]=await Promise.all([tx.get(ref),tx.get(gameRef),readEvidence(gameRef,sourceHash,tx).then(r=>r.snapshot)]);
     const match=snap.data(),game=gameSnap.data(),source=sourceSnap.data();
     if(match?.opponentKind!=='AI'||['CANCELLED','VOID'].includes(match.status)||match.participants?.length!==1||game?.activeReplayStatisticsId!==sourceHash||source?.state!=='READY'||source.sourceHash!==sourceHash||source.matchId!==matchId||source.gameId!=='G1'||source?.opponentMapping?.length!==1||source.opponentMapping[0].opponentId!==match.aiOpponent?.opponentId||source?.playerMapping?.length!==1||source.playerMapping[0].playerId!==match.participants[0].playerId)throw new HttpsError('failed-precondition','An active, mapped AI warm-up recording is required.');
+    await assertSeasonOpen(ref=>tx.get(ref),match.seasonId);
     const slot=await tx.get(db.collection('events').doc(match.eventId).collection('scoringSlots').doc('WARMUP_'+match.participants[0].playerId));
     if(slot.data()?.matchId!==matchId)throw new HttpsError('failed-precondition','The designated warm-up slot changed.');
     if(match.aiParticipation?.state==='ADMIN_VERIFIED'&&match.aiParticipation.sourceHash===sourceHash&&!match.activeResultDisputeId)return;
@@ -34,6 +36,7 @@ export const disputeAIWarmup=onCall(callableOptions,async request=>{
   await db.runTransaction(async tx=>{
     const ref=db.collection('matches').doc(matchId),snap=await tx.get(ref),match=snap.data();
     if(match?.opponentKind!=='AI'||!match.participants.some((p:any)=>p.playerId===actor.playerId)||match.status!=='COMPLETED')throw new HttpsError('permission-denied','Only the participant may dispute this completed AI warm-up.');
+    await assertSeasonOpen(ref=>tx.get(ref),match.seasonId);
     const now=Timestamp.now();tx.update(ref,{status:'DISPUTED',activeResultDisputeId:'AI_REVIEW',aiDisputeReason:reason.trim(),updatedAt:now});
     tx.update(ref.collection('games').doc('G1'),{status:'DISPUTED',activeResultDisputeId:'AI_REVIEW',updatedAt:now});
   });await reconcileAIWarmupParticipation(matchId);return {success:true};
@@ -46,6 +49,7 @@ export const adminRejectAIWarmup=onCall(callableOptions,async request=>{
   await db.runTransaction(async tx=>{
     const ref=db.collection('matches').doc(matchId),match=(await tx.get(ref)).data();
     if(match?.opponentKind!=='AI')throw new HttpsError('failed-precondition','This is not an AI warm-up.');
+    await assertSeasonOpen(ref=>tx.get(ref),match.seasonId);
     const gameRef=ref.collection('games').doc('G1'),game=await tx.get(gameRef);
     if(!game.exists)throw new HttpsError('failed-precondition','AI Game is missing.');
     const now=Timestamp.now();

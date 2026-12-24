@@ -1,3 +1,5 @@
+import { seasonClosed } from "../../services/seasonLock.js";
+import { officialResultsEvidence, type ResultProvenance } from "../../domain/resultProvenance.js";
 import { Timestamp, type Transaction } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -144,11 +146,11 @@ export async function processStatistics(
       throw new HttpsError("failed-precondition", "Statistics processing is blocked while a result dispute is open.");
     }
 
-    // Players and Seasons only name where rows are stored. Locking them would hold up every wallet write.
+    // Players only name where rows are stored. Locking them would hold up every wallet write.
     const [completedSnapshot, playersSnapshot, seasonsSnapshot] = await Promise.all([
       transaction.get(db.collection(collections.matches).where("status", "==", "COMPLETED")),
       db.collection(collections.players).get(),
-      db.collection(collections.seasons).get(),
+      transaction.get(db.collection(collections.seasons)),
     ]);
 
     const eligible = completedSnapshot.docs
@@ -190,17 +192,29 @@ export async function processStatistics(
       );
     }
 
+    // A closed Season keeps its rows. Career totals still count its Battles.
+    const openSeasons = seasonsSnapshot.docs.filter((season) => !seasonClosed(season.data()));
+    const closedSeasonIds = new Set(seasonsSnapshot.docs.filter((season) => seasonClosed(season.data())).map((season) => season.id));
     const stored = (await Promise.all([
       ...playersSnapshot.docs.flatMap((player) => [
         transaction.get(player.ref.collection("statistics").doc("lifetime")).then((row) => [row]),
         transaction.get(player.ref.collection("opponentStats")).then((rows) => rows.docs),
         transaction.get(player.ref.collection("teammateStats")).then((rows) => rows.docs),
       ]),
-      ...seasonsSnapshot.docs.map((season) => transaction.get(season.ref.collection("statistics")).then((rows) => rows.docs)),
+      ...openSeasons.map((season) => transaction.get(season.ref.collection("statistics")).then((rows) => rows.docs)),
     ])).flat();
 
     const rebuiltAt = Timestamp.now();
     const players = db.collection(collections.players);
+    const battlesOf = new Map<string, StatisticsMatchInput[]>();
+    for (const match of matches) {
+      for (const { playerId } of match.participants) battlesOf.set(playerId, [...(battlesOf.get(playerId) ?? []), match]);
+    }
+    const provenance = (playerId: string, counts: (match: StatisticsMatchInput) => boolean): ResultProvenance => ({
+      evidence: officialResultsEvidence((battlesOf.get(playerId) ?? []).filter(counts)),
+      processorRevision: null,
+      configuration: COMPETITION_STATS_VERSION,
+    });
     const relationshipRow = (store: string, { playerId, otherPlayerId, ...relationship }: (typeof rebuilt.opponents)[number]): ProjectionRow => ({
       ref: players.doc(playerId).collection(store).doc(otherPlayerId),
       data: {
@@ -216,11 +230,15 @@ export async function processStatistics(
     const replacement = replaceProjection(stored, [
       ...rebuilt.lifetime.map((stats) => ({
         ref: players.doc(stats.playerId).collection("statistics").doc("lifetime"),
-        data: statsDocument(stats, rebuiltAt),
+        data: { ...statsDocument(stats, rebuiltAt), provenance: provenance(stats.playerId, (match) => match.affectsLifetimeStats) },
       })),
-      ...rebuilt.seasonal.map((stats) => ({
+      ...rebuilt.seasonal.filter((stats) => !closedSeasonIds.has(stats.seasonId)).map((stats) => ({
         ref: db.collection(collections.seasons).doc(stats.seasonId).collection("statistics").doc(stats.playerId),
-        data: { ...statsDocument(stats, rebuiltAt), seasonId: stats.seasonId },
+        data: {
+          ...statsDocument(stats, rebuiltAt),
+          seasonId: stats.seasonId,
+          provenance: provenance(stats.playerId, (match) => match.affectsSeasonStats && match.seasonId === stats.seasonId),
+        },
       })),
       ...rebuilt.opponents.map((relationship) => relationshipRow("opponentStats", relationship)),
       ...rebuilt.teammates.map((relationship) => relationshipRow("teammateStats", relationship)),

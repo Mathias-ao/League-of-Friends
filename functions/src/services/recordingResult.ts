@@ -1,3 +1,4 @@
+import {assertSeasonOpen,seasonIsClosed} from './seasonLock.js';
 import {gameClaimKey,gameClaimRef,readEvidence,readHeldEvidence} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -43,6 +44,10 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
     const qualification=deriveRecordingOutcome(match,game,source);
     const late=source.timingQualification==='ADMIN_REVIEW_REQUIRED';
     const resolved={...qualification,...(late?{state:'PENDING_ADMIN_REVIEW',reason:'Verify completion before the warm-up deadline against this recording.'}:{})};
+    if(await seasonIsClosed(ref=>tx.get(ref),match.seasonId,firestore)){
+      if(review)await assertSeasonOpen(ref=>tx.get(ref),match.seasonId,firestore);
+      return {state:'SEASON_CLOSED'};
+    }
     if(game.canonicalResult||game.activeResultDisputeId||match.activeResultDisputeId||['COMPLETED','CANCELLED','VOID','PROPOSED','DISPUTED'].includes(match.status)) {
       if(review)throw new HttpsError('failed-precondition','Use the correction dispute control for an accepted result.');
       // Never override an accepted human/admin result or reopen a cancelled Battle.

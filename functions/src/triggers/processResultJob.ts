@@ -1,3 +1,4 @@
+import { seasonIsClosed } from "../services/seasonLock.js";
 import { randomUUID } from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
@@ -19,6 +20,7 @@ interface ResultProcessingJob {
   type?: string;
   status?: string;
   matchId?: string;
+  seasonId?: string | null;
   resultRevision?: number;
   pendingSteps?: string[];
   completedSteps?: string[];
@@ -32,6 +34,7 @@ interface ResultProcessingJob {
     lastError?: string | null;
     runId?: string;
     failingSince?: Timestamp | null;
+    reopened?: boolean;
     updatedAt?: Timestamp;
   } | null;
   createdAt?: Timestamp;
@@ -88,6 +91,11 @@ async function claimJob(
       return { claimed: false, matchId: job.matchId, revision: job.resultRevision ?? null, runId };
     }
 
+    // Left as it is, the job runs after the owner reopens the Season.
+    if (await seasonIsClosed((ref) => transaction.get(ref), job.seasonId)) {
+      return { claimed: false, matchId: job.matchId, revision: job.resultRevision ?? null, runId };
+    }
+
     const now = Timestamp.now();
     const automation = job.automation ?? {};
     const leaseExpiresAt = automation.leaseExpiresAt;
@@ -112,6 +120,7 @@ async function claimJob(
       automation: {
         status: "RUNNING",
         failingSince,
+        reopened: false,
         runId,
         eventId,
         attempts: Number(automation.attempts ?? 0) + 1,
@@ -166,7 +175,7 @@ async function markAutomationFailure(
       return false;
     }
     const failingSince=job.automation.failingSince??now;
-    const paused=isPermanentPipelineError(error)||now.toMillis()-failingSince.toMillis()>FAILING_LIMIT_MS;
+    const paused=isPermanentPipelineError(error)&&!job.automation.reopened||now.toMillis()-failingSince.toMillis()>FAILING_LIMIT_MS;
     transaction.set(jobRef, {
       automation: {
         status: paused ? "PAUSED" : "RETRYING",

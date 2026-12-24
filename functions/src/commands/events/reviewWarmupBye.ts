@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -29,6 +30,7 @@ export const reviewWarmupBye = onCall<{
     const [eventSnapshot,previous] = await Promise.all([tx.get(ref),declarations.roundTable.checked(tx.get(receipt),tx)]);
     const event=eventSnapshot.data();
     if (!event?.eventEconomyBalance) throw new HttpsError('failed-precondition','This Event has no Bye policy.');
+    await assertSeasonOpen(ref=>tx.get(ref),event.seasonId);
     const balance=verifyEventEconomyBalanceSnapshot(event.eventEconomyBalance);
     if (!balance.finalEventRewards || (previous.data()?.revision ?? 0) !== expectedRevision) {
       throw new HttpsError('aborted','The Bye policy or review changed.');
