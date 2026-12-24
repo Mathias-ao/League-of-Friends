@@ -230,7 +230,7 @@ console.log('Sole and shared Warmup and Main Event FFA wins settle under both fr
 
 
 // Places: Pending without a verified order, then settled, changed, corrected and withdrawn by signed entries.
-const conquest={diplomacyEnabled:false,victory:{conquest:true,wonder:false,relic:false,customRuleCode:null}};
+const standardVictory={diplomacyEnabled:false,victory:{conquest:true,wonder:true,relic:true,customRuleCode:null}};
 for(const [act,policy,base,sole,second,third] of [['WARMUP',balance,5,50,20,10],['MAIN',balance,20,90,35,15],['MAIN',older,20,70,0,0]]){
   const id='e2-places-'+act.toLowerCase()+(policy===older?'-old':''),battleKey=id+'-battle',main=act==='MAIN';
   const roster=['a','b','c','d','e'].map(name=>id+'-'+name),people=roster.map((playerId,index)=>({playerId,slot:index+1,team:null}));
@@ -241,7 +241,7 @@ for(const [act,policy,base,sole,second,third] of [['WARMUP',balance,5,50,20,10],
   const order=(ranks,resultRevision)=>({modelVersion:'AOF_FFA_PLACEMENTS_V1',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',
     sourceStatisticsId:hash,replaySha256:hash,resultRevision,ranks:roster.map((playerId,index)=>({playerId,rank:ranks[index]}))});
   await Promise.all([db.collection('events').doc(id).set(placesEvent),
-    ref.set({eventId:id,seasonId,format:'FFA',participants:people,status:'COMPLETED',canonicalResult:won('a',1),gameConfigSnapshot:conquest,
+    ref.set({eventId:id,seasonId,format:'FFA',participants:people,status:'COMPLETED',canonicalResult:won('a',1),gameConfigSnapshot:standardVictory,
       scoringSnapshot:{rules:{act,diplomacyEnabled:false,placementPolicy:main?'ELIMINATION_ORDER':'NONE'}},
       eventEconomyTerms:operationalMainTerms({eventId:id,matchId:battleKey,format:'FFA',emperorId:null,event:placesEvent,ids:roster,players:new Map()},
         main?'MAIN_BATTLE':'MULTIPLAYER_WARMUP')}),

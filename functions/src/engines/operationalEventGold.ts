@@ -127,14 +127,15 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
   });
 }
 
-/** Which verified finishing order may pay places. Warmups store no Season Points placement policy and never earn
- * placement points; their Gold follows the elimination order unless an objective can decide the Game. */
+/** The one rule for which Battles have places, and by which order. Warmups store no Season Points placement policy and
+ * never earn placement points. With conquest on, as in the Standard victory, their places follow the elimination
+ * order: if a Wonder or relics end the Game, nobody proves that order and the places stay Pending. */
 export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): PlacementPolicy {
   const rules = match.scoringSnapshot?.rules, config = match.gameConfigSnapshot;
   if (match.format !== 'FFA' || rules?.diplomacyEnabled !== false || config?.diplomacyEnabled === true) return 'NONE';
   if (rules.act === 'MAIN') return rules.placementPolicy ?? 'NONE';
   const victory = config?.victory;
-  return rules.act === 'WARMUP' && victory && !victory.wonder && !victory.relic && !victory.customRuleCode
+  return rules.act === 'WARMUP' && match.warmupChallenge?.mode !== 'SPECIAL' && victory?.conquest === true && !victory.customRuleCode
     ? 'ELIMINATION_ORDER' : 'NONE';
 }
 

@@ -300,7 +300,22 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
     assert.equal(placementGoldPolicy(match(act,{},{diplomacyEnabled:true,placementPolicy:'NONE'})),'NONE');
     assert.equal(placementGoldPolicy(match(act,{gameConfigSnapshot:{diplomacyEnabled:true,victory:{conquest:true}}})),'NONE');
   }
-  assert.equal(placementGoldPolicy(match('WARMUP',{gameConfigSnapshot:{victory:{conquest:true,wonder:true}}})),'NONE','no approved order for an objective Warmup');
+  const rules=(victory,extra={})=>placementGoldPolicy(match('WARMUP',{gameConfigSnapshot:{diplomacyEnabled:false,
+    victory:{conquest:true,wonder:false,relic:false,customRuleCode:null,...victory}},...extra}));
+  assert.equal(rules({wonder:true,relic:true}),'ELIMINATION_ORDER','the Standard victory has places');
+  assert.equal(rules({conquest:false,wonder:true}),'NONE');
+  assert.equal(rules({customRuleCode:'ONAGER_ROYALE'}),'NONE');
+  assert.equal(rules({},{warmupChallenge:{mode:'SPECIAL'}}),'NONE');
+
+  // A Standard Warmup decided by conquest proves its order; one ended by a Wonder or relics does not.
+  const standard={...match('WARMUP',{gameConfigSnapshot:{diplomacyEnabled:false,victory:{conquest:true,wonder:true,relic:true,customRuleCode:null}}}),
+    eventEconomyTerms:{kind:'MULTIPLAYER_WARMUP',agreement:agreed}};
+  const won=authority({format:'FFA',winnerIds:['p1'],rosterIds:ids,genuineParticipants:ids});
+  for(const [evidence,paid,waits] of [[complete,[['p2',20],['p3',10]],false],[null,[],true]]){
+    const found=verifiedGoldPlaces(evidence,{...bound(ids),policy:placementGoldPolicy(standard)});
+    assert.deepEqual(placementGoldAwards(agreed,won,'WARMUP',found).map(row=>[row.playerId,row.gold]),paid);
+    assert.equal(placementGoldPending(standard,'p2',{...won,places:found}),waits);
+  }
 
   const pending=(policy,player,extra={})=>placementGoldPending({...match('MAIN'),eventEconomyTerms:{kind:'MAIN_BATTLE',agreement:{balance:policy}}},player,
     {winnerIds:['p1'],rosterIds:ids,places:[],...extra});
