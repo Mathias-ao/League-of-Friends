@@ -98,6 +98,22 @@ def check_deed_evidence(evidence, analysis):
     return evidence
 
 
+def check_honour_evidence(evidence, analysis):
+    """Check the added section against the commands it reads. Its own tests cover each fact."""
+    for row in evidence["players"]:
+        slot = row["playerId"]
+        requests = [(e["unitId"], e["atMs"], e["signedAmount"]) for e in analysis["body"]["productionEvents"]
+                    if e["replaySlot"] == slot and e["unitId"] != 83]
+        techs = {e["technologyId"] for e in analysis["body"]["researchEvents"] if e["replaySlot"] == slot}
+        if ([(e["unitId"], e["atMs"], e["amount"]) for e in row["unitRequests"]] != requests
+                or {e["technologyId"] for e in row["research"]} != techs - {101, 102, 103}):
+            raise ValueError("Unexpected honour evidence")
+    if evidence["version"] != "AOF_HONOUR_EVIDENCE_V1" or len(evidence["wonders"]) > sum(
+            e["buildingId"] == 276 for e in analysis["body"]["buildEvents"]):
+        raise ValueError("Unexpected honour evidence")
+    return evidence
+
+
 def without_added_fields(line):
     """A stored event as it was before the reader kept the tribute fee and the dropped half of a unit ID."""
     row = json.loads(line)
@@ -200,6 +216,7 @@ def produce(tree, source, target, reference):
         correct_economic_buildings(stats, proposed, analysis)
         stats["matchFacts"]["result"]["eliminationOutcomeEvidence"] = check_elimination_evidence(
             proposed["matchFacts"]["result"]["eliminationOutcomeEvidence"], analysis)
+        stats["honourEvidence"] = check_honour_evidence(proposed["honourEvidence"], analysis)
         stats["deedEvidence"] = check_deed_evidence(proposed["deedEvidence"], analysis)
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")

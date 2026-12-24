@@ -1,8 +1,8 @@
 """Which units each command was given to.
 
-The pinned decoder starts the unit list of MOVE and ORDER two bytes early, so the stored
-events give one unit different identities in different commands. The true list is
-rebuilt here; stored events and the published statistics keep the decoder's reading.
+The pinned decoder starts the unit list of MOVE and ORDER two bytes early, and that of
+GATHER_POINT, SPECIAL and UNGARRISON one byte early, so the stored events give one unit
+different identities in different commands. The true list is rebuilt here; stored events and the published statistics keep the decoder's reading.
 
 MOVE and ORDER also carry the marker "same units as this player's previous MOVE or ORDER"
 instead of a list. Every other command always names its units. A repeat is left out when
@@ -15,6 +15,7 @@ import math
 
 VERSION = "AOF_UNIT_SELECTIONS_V1"
 SHIFTED = frozenset({"MOVE", "ORDER"})
+BYTE_SHIFTED = frozenset({"GATHER_POINT", "SPECIAL", "UNGARRISON"})
 PLACING = frozenset({"MOVE", "ORDER", "PATROL", "DE_ATTACK_MOVE", "BUILD", "UNGARRISON"})
 CLEARLY_CLOSER_TILES = 15.0
 
@@ -30,6 +31,10 @@ def point_of(event):
 def named_units(event, last_high=0):
     """The unit list as the game wrote it. `last_high` is the half of the last unit the decoder drops."""
     units = tuple(event.get("objectInstanceIds") or ())
+    if event.get("sourceActionName") in BYTE_SHIFTED:
+        # The last unit loses its top byte, which is zero below 16.7 million objects. An empty place is all ones.
+        found = (unit >> 8 | (after & 0xFF) << 24 for unit, after in zip(units, (*units[1:], 0)))
+        return tuple(unit for unit in found if unit not in (0xFFFFFF, 0xFFFFFFFF))
     if event.get("sourceActionName") not in SHIFTED or not units:
         return units
     halves = [half for unit in units for half in (unit & 0xFFFF, unit >> 16)][1:] + [last_high]

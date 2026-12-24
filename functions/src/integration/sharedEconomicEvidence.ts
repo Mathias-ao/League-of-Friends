@@ -1,5 +1,6 @@
 import {HttpsError} from 'firebase-functions/v2/https';
 import {admitPersonalityContext,type ReviewedContextProof} from '../engines/personalityV1/contextAdmission.js';
+import {CONFIRMED_BY_GENUINE_RECORDING} from '../engines/recordingEvidence.js';
 import {qualifyPracticalBuild} from '../engines/personalityV1/buildQualification.js';
 import {loadMyCurrentSocialSource} from '../queries/getMySocialExperience.js';
 import {assertProgressionSource} from './progressionSourceExclusion.js';
@@ -9,9 +10,6 @@ const WINDOW_MS=1_800_000;
 const fields=['startingVillagers','startingTownCenter','plausibleNetVillagerRequests',
   'additionalTownCenterSites','nominalAdditionalHousingCapacity','remoteEconomicClusters',
   'homeEconomicClusters','uniqueEconomicPlacements'] as const;
-/** With several starting Town Centers, the worker takes the one on the recorded start position as home.
- * No genuine recording has confirmed that yet, so what depends on it stays Pending. */
-const SEVERAL_TOWN_CENTERS_CONFIRMED=false;
 // Where the player settled. Every other measure assumes a standard economy.
 const siteFields:readonly string[]=['startingTownCenter','remoteEconomicClusters','homeEconomicClusters','uniqueEconomicPlacements'];
 type Field=typeof fields[number];
@@ -68,6 +66,7 @@ export function projectSharedEconomicEvidence(bound:BoundEconomicSource,owner:st
   const clock=layer?.observedUntilMs===statistics.scope?.observedUntilMs&&
     layer?.observedUntilMs===facts?.game?.observedDurationMs&&count(layer?.observedUntilMs)&&
     statistics.scope?.clock==='sum_of_observed_sync_increments'&&facts?.headerFieldCandidates?.['map.restore_time']===0;
+  // The worker takes the Town Center on the recorded start position as home.
   const severalHomes=(statistics.participants?.find((row:any)=>row?.replaySlot===slot)
     ?.mapPresence?.startingTownCenters?.observedCount??0)>1;
   const measures={} as Record<Field,Measure>;
@@ -75,7 +74,7 @@ export function projectSharedEconomicEvidence(bound:BoundEconomicSource,owner:st
     if(!provenance){measures[field]=pending('STATISTICS_REVISION_UNVERIFIED');continue;}
     if(!report){measures[field]=pending('PRODUCER_LAYER_UNAVAILABLE');continue;}
     if(!(siteFields.includes(field)?sites:context)){measures[field]=pending('STANDARD_LAND_CONTEXT_UNQUALIFIED');continue;}
-    if(severalHomes&&!SEVERAL_TOWN_CENTERS_CONFIRMED&&field!=='startingVillagers'){
+    if(severalHomes&&!CONFIRMED_BY_GENUINE_RECORDING.severalTownCenters&&field!=='startingVillagers'){
       measures[field]=pending('INITIAL_TOWN_CENTER_ANCHOR_UNVERIFIED');continue;
     }
     const starting=field==='startingVillagers'||field==='startingTownCenter';

@@ -15,9 +15,10 @@ from analysis_dataset import build_analysis_dataset, validate_analysis_dataset
 from build_order_classifier import classify_build_orders
 from economy_statistics_v5 import project_economy_statistics
 from shared_economic_evidence import project_shared_economic_evidence
+from honour_evidence import project_honour_evidence
 from living_history_statistics import project_living_history_statistics
 from cost_attestation import catalogue_selection
-from deed_evidence import project_deed_evidence
+from deed_evidence import Reading, project_deed_evidence
 from elimination_evidence import project_elimination_evidence
 from engagement_statistics import project_engagement_statistics
 from execution_statistics_v2 import project_execution_statistics
@@ -354,9 +355,9 @@ def project_statistics_from_analysis(
         result["livingHistoryEvidence"] = project_living_history_statistics(
             manifest, body, catalog, map_presence_statistics, analysis.get("economicCommandGaps"),
         )
-        result["deedEvidence"] = project_deed_evidence(
-            analysis, manifest=manifest, catalog=catalog, raid_statistics=raid_statistics,
-        )
+        reading = Reading(analysis, manifest=manifest, catalog=catalog)
+        result["deedEvidence"] = project_deed_evidence(analysis, reading, raid_statistics=raid_statistics)
+        result["honourEvidence"] = project_honour_evidence(analysis, reading, manifest=manifest, catalog=catalog)
         result["livingHistoryEvidence"]["catalogSha256"] = sha256(selected_catalog)
         result["livingHistoryEvidence"]["catalogSelection"] = catalogue_selection(
             selected_catalog, catalog_path is not None, BUILD_ENTITY_CATALOGS,
@@ -368,7 +369,7 @@ def project_statistics_from_analysis(
         schema["properties"].update(read_json(projection_schema)["properties"])
     schema["properties"]["gameConditions"] = {"type": "object"}
     if event_native:
-        schema["properties"]["deedEvidence"] = {"type": "object"}
+        schema["properties"]["deedEvidence"] = schema["properties"]["honourEvidence"] = {"type": "object"}
     errors = sorted(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(result),
                     key=lambda error: list(error.absolute_path))
     if errors:
