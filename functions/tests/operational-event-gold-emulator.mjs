@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {db} from '../lib/config/firebase.js';
 import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {finalEvent1} from './support/final-event-1.mjs';
+import {eventTreasury} from '../lib/engines/eventTreasury.js';
 import {operationalMainTerms,operationalWarmupTerms,reconcileOperationalEventGold,releasedEventEconomyBalance} from '../lib/services/operationalEventGold.js';
 
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from '../lib/services/bestWarmup.js';
@@ -198,6 +199,10 @@ for(const [key,policy,sole] of [['old',older,30],['new',balance,50]]){
   const reduction=entries.find(row=>row.component==='WARMUP_VICTORY'&&row.sourceVersion===2&&row.playerId.endsWith('-a'));
   assert.equal(reduction?.amount,key==='new'?-20:undefined,'only the difference is booked');
   assert.ok(entries.every(row=>row.sourceVersion===1||row.correction));
+  const {eventId:id,matchId:battle}=entries[0];
+  assert.deepEqual(eventTreasury(entries,id,id+'-b',new Set([battle])),{total:sole,entries:[
+    {matchId:battle,component:'WARMUP_COMPLETION',amount:10},{matchId:battle,component:'WARMUP_VICTORY',amount:sole-10}]},
+    key+' Verdict shows the settled amount after every correction');
 }
 const standard=await ffaWarmup('standard',balance,false);
 await standard.decide(['a'],1);
