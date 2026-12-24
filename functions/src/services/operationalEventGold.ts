@@ -6,8 +6,7 @@ import {eventEconomyDigest,eventGoldSlotKey, proposeOrdinaryWarmupAwards, quoteO
   type CompetitiveWarmupTerms,type ProposedEventGold,type RatingForBounty} from '../engines/eventEconomy.js';
 import {loadEventEconomyBalance, verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
 import {planEventGoldReconciliation,type EventGoldLedgerEntry,type EventGoldRevision} from '../engines/eventGoldReconciliation.js';
-import {verifiedFFAPlacements} from '../engines/ffaPlacements.js';
-import {eliminationGoldAwards,mainBattleGoldAwards,mainBattleGoldTerms,multiplayerWarmupAwards,placementGoldAwards,placementGoldPolicy,
+import {eliminationGoldAwards,mainBattleGoldAwards,mainBattleGoldTerms,multiplayerWarmupAwards,placementGoldAwards,placementGoldPolicy,verifiedGoldPlaces,
   type MainBattleGoldTerms} from '../engines/operationalEventGold.js';
 import {committedPowerRatingBinding} from '../engines/powerRatingBinding.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
@@ -118,9 +117,9 @@ export async function currentGoldAuthority(tx:Transaction,row:DocumentSnapshot,m
   // The same binding as Season Points: the deciding Game, its active recording and the current result revision.
   const {sourceGameId,revision}=match.canonicalResult;
   const deciding=evidence.find(item=>item.gameId===sourceGameId&&item.game.canonicalResult?.revision===revision);
-  const placements=deciding?verifiedFFAPlacements(deciding.placements,{policy:placementGoldPolicy(match),
-    sourceStatisticsId:deciding.hash!,replaySha256:deciding.hash!,rosterIds:participants,winnerIds,resultRevision:revision}):null;
-  return {winnerIds,participants,placements,rosterIds:participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
+  const places=deciding?verifiedGoldPlaces(deciding.placements,{policy:placementGoldPolicy(match),
+    sourceStatisticsId:deciding.hash!,replaySha256:deciding.hash!,rosterIds:participants,winnerIds,resultRevision:revision}):[];
+  return {winnerIds,participants,places,rosterIds:participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
     evidence.map(item=>[item.gameId,item.hash]).sort()]),replayHash:evidence[0]?.hash??null,
     genuineParticipants:evidence.length?participants:[],format:match.format as string};
 }
@@ -195,7 +194,7 @@ export async function reconcileOperationalEventGold(eventId:string) {
         desired.push(...awards.victories);
       }
       if(terms.kind!=='ORDINARY_WARMUP')
-        desired.push(...placementGoldAwards(terms.agreement,authority,isMain?'MAIN':'WARMUP',authority.placements));
+        desired.push(...placementGoldAwards(terms.agreement,authority,isMain?'MAIN':'WARMUP',authority.places));
       if(terms.kind!=='ORDINARY_WARMUP'&&balance.finalEventRewards&&authority.genuineParticipants.length){
         const ceremony=await readFinalReckoning(tx,event,row);
         if(ceremony?.eliminations.length){

@@ -29,6 +29,6 @@ export function EventTreasury({treasury,ready,openMatch,illustratedPunchUp}:{ill
       {openMatch&&entry.matchId?<button className="text-button" onClick={()=>openMatch(entry.matchId!)}>{label}</button>:label}
       <span>{entry.amount.toLocaleString(undefined,{signDisplay:'exceptZero'})} Gold</span>
     </li>;})}</ul>:<p>No Gold has settled for you yet.</p>}
-    {!!treasury.placementPending?.length&&<p>Gold for finishing places is pending until the finishing order is verified.</p>}
+    {!!treasury.placementPending?.length&&<p>Gold for finishing places is pending until each place is verified.</p>}
   </section>;
 }

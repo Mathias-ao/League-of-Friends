@@ -3,7 +3,7 @@ import {
   eventMainBattleGoldSlotKey, proposeEventServiceOrBye,
   type ProposedEventGold, type RatingForBounty,
 } from './eventEconomy.js';
-import {placementBonus, type VerifiedFFAPlacements} from './ffaPlacements.js';
+import {verifiedFFAPlacements, type PlacementSourceBinding} from './ffaPlacements.js';
 import type {PlacementPolicy} from './seasonPoints.js';
 import {verifyEventEconomyBalanceSnapshot, type EventEconomyBalance} from './eventEconomyBalance.js';
 
@@ -138,40 +138,51 @@ export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): Plac
     ? 'ELIMINATION_ORDER' : 'NONE';
 }
 
-/** Tied players share the Gold of the places they occupy, each rounded down. The caller passes only the
- * order verified for the current result; without one the places stay Pending and no award is proposed. */
+/** Players verified at one place below first. Tied players occupy the places from `place` onwards. */
+export interface VerifiedPlace { readonly place: number; readonly playerIds: readonly string[] }
+
+/** The only reader of placement evidence for Gold. It returns every place proven for the current result; a missing
+ * place is Pending. Today's evidence version proves a complete order or nothing. */
+export function verifiedGoldPlaces(evidence: unknown, binding: PlacementSourceBinding): VerifiedPlace[] {
+  const ranks = verifiedFFAPlacements(evidence, binding)?.ranks ?? [];
+  return [...new Set(ranks.map(row => row.rank))].filter(rank => rank > 1).sort((a, b) => a - b)
+    .map(place => ({ place, playerIds: ranks.filter(row => row.rank === place).map(row => row.playerId).sort() }));
+}
+
+type PaidPlace = { place: number; gold: number };
+/** The places this policy pays for the number of official starters. */
+function paidPlaces(balance: EventEconomyBalance, act: 'WARMUP' | 'MAIN', starters: number): PaidPlace[] {
+  const gold = balance.ffaPlacement?.[act === 'MAIN' ? 'mainEvent' : 'warmup'];
+  return !gold ? [] : [{ place: 2, ...gold.second }, { place: 3, ...gold.third }].filter(row => starters >= row.minimumStarters);
+}
+const occupies = (group: VerifiedPlace, place: number) => place >= group.place && place < group.place + group.playerIds.length;
+
+/** Each verified place pays on its own. Tied players share the Gold of the places they occupy, each rounded down. */
 export function placementGoldAwards(terms: MainBattleGoldTerms, authority: MainBattleGoldAuthority,
-  act: 'WARMUP' | 'MAIN', placements: VerifiedFFAPlacements | null): ProposedEventGold[] {
+  act: 'WARMUP' | 'MAIN', verified: readonly VerifiedPlace[]): ProposedEventGold[] {
   const checked = assertMainBattleGoldAgreement(terms, authority.rosterIds, authority.format);
+  if (checked.format !== 'FFA') return [];
   const { eventId, matchId, balance } = checked;
-  const places = balance.ffaPlacement?.[act === 'MAIN' ? 'mainEvent' : 'warmup'];
-  if (!places || !placements || checked.format !== 'FFA') return [];
-  if (placements.ranks.length !== authority.rosterIds.length ||
-      placements.ranks.some(row => !authority.rosterIds.includes(row.playerId))) {
-    throw new Error('Placement Gold requires the order of the complete Battle roster.');
-  }
-  const { second, third } = places;
-  const shares = { placement: { second: { minimumStarters: second.minimumStarters, points: second.gold },
-    third: { minimumStarters: third.minimumStarters, points: third.gold } } };
-  const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision, placements.policy, placements.sourceStatisticsId,
-    placements.ranks.map(row => [row.playerId, row.rank]).sort()]);
-  return placements.ranks.flatMap(({ playerId }): ProposedEventGold[] => {
-    const gold = Math.floor(placementBonus(placements, playerId, shares));
+  const paid = paidPlaces(balance, act, authority.rosterIds.length);
+  return verified.flatMap(group => {
+    const pool = paid.filter(row => occupies(group, row.place)).reduce((sum, row) => sum + row.gold, 0);
+    const gold = Math.floor(pool / group.playerIds.length);
     if (!gold) return [];
-    return [act === 'MAIN'
+    const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision, group.place, group.playerIds]);
+    return group.playerIds.map((playerId): ProposedEventGold => act === 'MAIN'
       ? { key: eventMainBattleGoldSlotKey(eventId, matchId, playerId, 'MAIN_PLACEMENT'), eventId, matchId, playerId, component: 'MAIN_PLACEMENT', gold, evidence }
-      : { key: eventGoldSlotKey(eventId, playerId, 'WARMUP_PLACEMENT'), eventId, matchId, playerId, component: 'WARMUP_PLACEMENT', gold, evidence }];
+      : { key: eventGoldSlotKey(eventId, playerId, 'WARMUP_PLACEMENT'), eventId, matchId, playerId, component: 'WARMUP_PLACEMENT', gold, evidence });
   });
 }
 
-/** The defeated players' places are Pending when the frozen policy pays them and no order is verified yet. */
+/** A defeated player without a verified place still waits while any paid place is unproven. */
 export function placementGoldPending(match: FirebaseFirestore.DocumentData, playerId: string,
-  authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; placements: VerifiedFFAPlacements | null }): boolean {
-  const places = match.eventEconomyTerms?.agreement?.balance?.ffaPlacement;
-  const second = places?.[match.eventEconomyTerms.kind === 'MAIN_BATTLE' ? 'mainEvent' : 'warmup']?.second;
-  return !!second && !authority.placements && placementGoldPolicy(match) !== 'NONE' && authority.winnerIds.length === 1 &&
-    authority.rosterIds.length >= second.minimumStarters && authority.rosterIds.includes(playerId) &&
-    !authority.winnerIds.includes(playerId);
+  authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; places: readonly VerifiedPlace[] }): boolean {
+  const terms = match.eventEconomyTerms, { winnerIds, rosterIds, places } = authority;
+  if (!terms?.agreement?.balance || placementGoldPolicy(match) === 'NONE' || winnerIds.length !== 1 ||
+      winnerIds.includes(playerId) || !rosterIds.includes(playerId) || places.some(group => group.playerIds.includes(playerId))) return false;
+  return paidPlaces(terms.agreement.balance, terms.kind === 'MAIN_BATTLE' ? 'MAIN' : 'WARMUP', rosterIds.length)
+    .some(row => !places.some(group => occupies(group, row.place)));
 }
 
 /** The Reckoning supplies qualified attribution. Lack of a qualified credit

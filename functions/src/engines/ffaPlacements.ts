@@ -31,7 +31,7 @@ export function verifiedFFAPlacements(value:unknown,binding:PlacementSourceBindi
   return evidence;
 }
 /** A verified tie shares the rewards for its occupied positions. */
-export function placementBonus(evidence:VerifiedFFAPlacements,playerId:string,points:Pick<SeasonPointsBalance,"placement">):number {
+export function placementBonus(evidence:VerifiedFFAPlacements,playerId:string,points:SeasonPointsBalance):number {
   const row=evidence.ranks.find(row=>row.playerId===playerId);
   if(!row || row.rank===1)return 0;
   const count=evidence.ranks.length,tied=evidence.ranks.filter(other=>other.rank===row.rank).length;
