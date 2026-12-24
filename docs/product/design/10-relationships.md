@@ -610,7 +610,7 @@ An unanswered Treachery invitation remains pending indefinitely and private. Fai
 | **Stolen Victory** | Effective, so at least 10 minutes | At most 20 minutes | Opens A's grievance in a Main Event ([15 §4.3](15-council-chronicle-living-history-integration.md#43-grievances-as-first-person-hostility-evidence--the-major-revision)): Hostility 1, and B's Bond toward A weakens under B4 |
 | **Grievous** | At least 20 minutes | At most 5 minutes, and no recorded reason to fear A | Also Q04 at once ([11 §8](11-chronicle.md)), in Warmups too. “Betrayal” settles Treachery with the transition of §15.3 |
 
-An earlier break is ordinary diplomacy and keeps its ordinary rules. Every ally cast out has their own incident, voice and question. If the victim was the Emperor, Q04 is still asked: High Treason keeps its own bar, the fallen Imperial king. B gains and loses no Reputation, points or Gold through this, and nothing encourages it. If the table's answer or the recording is corrected, the incident is rebuilt or withdrawn. All numbers are candidate values in `functions/config/`, reviewed after two Events.
+An earlier break is ordinary diplomacy and keeps its ordinary rules. Every ally cast out has their own incident, voice and question. If the victim was the Emperor, Q04 is still asked: High Treason keeps its own bar, the fallen Imperial king. B keeps the ordinary rewards of the official result. The incident itself gives and takes no Reputation, points or Gold. If the table's answer or the recording is corrected, the incident is rebuilt or withdrawn. All numbers are candidate values in `functions/config/`, reviewed after two Events.
 
 ### 15.3 Exceptional transition
 
