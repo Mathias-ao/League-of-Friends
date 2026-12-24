@@ -178,6 +178,8 @@ All 64 are already built, in `functions/src/engines/eventRoundoffCatalogue.ts`: 
 
 Today’s rate column is today’s Event total divided by 3, assuming about 90 minutes of play per Event. An early workforce was raised by the owner on 22 December 2026 after nine low-Elo recordings were measured. Maps that start players with extra Town Centers (Budapest) or extra Villagers do not count for it: the recording’s own starting objects decide, not the map name or the planned match settings. Villager muster also has a quality gate, so queuing alone is not enough. At the defence of allies keeps the ordinary assist count; only the Defensive Assists Distinction needs significant assists.
 
+**Corrected statistics, same bars (owner, 24 December 2026).** The approved bars above stay as they are, although the measures they read were corrected afterwards ([07](07-statistics.md#what-counts-as-requested-owner-24-december-2026)): cancelled orders no longer count, raids and engagements use the units really ordered, and ages use the civilization’s own time. The bars were checked against the earlier numbers, so the first retuning (§1) compares them with the corrected ones.
+
 **The 7 special entries stay as they are:** The Emperor defeated, A league record broken, In the great engagements (two tiers), A Season record broken, An unbeaten campaign and A personal breakthrough. The three record entries need the published-record history passed into the Event read. Today they can never appear, which is an implementation fix, not a design change.
 
 ## 5. The registry’s nine open questions

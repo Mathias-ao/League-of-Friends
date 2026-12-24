@@ -1,5 +1,6 @@
 import {ageCohort,ageMetric,measureSwitchedOff,type GameConditions} from './gameConditions.js';
 import {EvidenceIndex} from './evidenceIdentity.js';
+import {explainUnknownAges,labelStatisticsInput} from './statisticsInput.js';
 import {qualifyStatistics,startExclusions} from './statisticsQualification.js';
 /** Pure, shared presentation contract. No Firebase or browser dependencies. */
 export const EXPERIENCE_VERSION = 'AOF_STATISTICS_EXPERIENCE_V3';
@@ -184,7 +185,9 @@ export function projectStatistics(raw:unknown, metadata:ProjectionMetadata):Game
       values,unavailable,models,composition:requested!==null&&requested>0&&known<=requested?composition:null,
       responseTimes:array(p.execution?.raidResponse?.evidence).map(r=>number(r.responseTimeMs)).filter((n):n is number=>n!==null).map(n=>n/1000),
       byAge:object(p.economy?.resourceCommitment?.byAge),details:details.slice(0,100)};
+    explainUnknownAges(unavailable,p);
     qualifyStatistics(result,p,data.scope,data.commandEvidence,start);
+    labelStatisticsInput(models,data.scope);
     return result;
   });
   const allEpisodes=[...episodes.values()].sort((a,b)=>a.atMs-b.atMs||a.id.localeCompare(b.id));
@@ -259,10 +262,12 @@ export class StatisticsExperience {
           modelValues.set(m.id,metricModels);
         }
       }
-      const compositions=samples.map(p=>p.composition).filter((c):c is Record<string,number>=>c!==null&&Object.values(c).reduce((a,b)=>a+b,0)>0);
+      // Openings, main units and armies are read from the same requests, so they join only Games of one method.
+      const method=values.unitRequests.models[0],alike=method?samples.filter(p=>p.models.unitRequests===method):samples;
+      const compositions=alike.map(p=>p.composition).filter((c):c is Record<string,number>=>c!==null&&Object.values(c).reduce((a,b)=>a+b,0)>0);
       const composition:Record<string,number>={};
       for(const family of FAMILIES)composition[family]=compositions.length?compositions.reduce((sum,c)=>sum+(c[family]??0)/Object.values(c).reduce((a,b)=>a+b,0)*100,0)/compositions.length:0;
-      return {playerId,name:samples.at(-1)!.name,games:samples.length,values,opening:mode(samples.map(p=>p.opening)),mainUnit:mode(samples.map(p=>p.mainUnit)),composition:compositions.length?composition:null};
+      return {playerId,name:samples.at(-1)!.name,games:samples.length,values,opening:mode(alike.map(p=>p.opening)),mainUnit:mode(alike.map(p=>p.mainUnit)),composition:compositions.length?composition:null};
     }).sort((a,b)=>a.name.localeCompare(b.name));
     // Prefer the largest qualified shared cohort over a larger method held by
     // one player alone. The displayed aggregate and its lead use one method.

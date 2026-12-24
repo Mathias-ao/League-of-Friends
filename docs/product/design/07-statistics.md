@@ -16,6 +16,15 @@ Battle views offer detailed statistics with clear Game selection. Preserve later
 ## Truth and comparability
 Distinguish observed data, deterministic reconstruction, bounded inference and league interpretation. Requested units are not necessarily trained; placement is not completion. Missing evidence is not zero. Respect comparability, sample size and opportunity. Show partial coverage rather than suppressing unrelated valid data.
 
+### What counts as requested (owner, 24 December 2026)
+Published statistics read a recording as the game does:
+
+- **Units:** raids, skirmishes, Battles, assists, joint attacks, raid responses and scouting use the units that were really ordered, including orders that repeat the previous selection.
+- **Ages:** each civilization has its own age times. Where a time is unknown, such as for Portuguese and their allies, the age and whatever is counted up to it stay Pending. The standard time never stands in.
+- **Cancelled orders:** units, technologies and age-ups cancelled in the queue do not count in requests, resources or Town Center idle time. An order the game may have refused cannot be told apart and still counts, so the wording stays “requested”.
+
+Recordings read before this change keep their numbers. The affected measures carry their method version, so old and new values never share a total, average, ranking, record or personal best.
+
 ### Free-for-all Military Statistics
 Share FFA elimination testimony's qualified attribution and correction authority with Gold. Show confirmed eliminations, eliminations per sufficiently reviewed Battle, most eliminations in a Battle, times eliminated, survival rate over established survival and head-to-head elimination history. Show availability and denominators in Battle, Event, Player and Season views. Pending or disputed testimony supplies no positive claim or measured zero. Attribute testimony evidence to FFA elimination testimony rather than to recording combat measurements.
 

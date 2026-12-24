@@ -1,3 +1,4 @@
+import {explainUnknownAges,labelStatisticsInput} from './statisticsInput.js';
 import {qualifyStatistics,startExclusions} from './statisticsQualification.js';
 import type {GameStatistics,ProjectionMetadata} from './statisticsExperience.js';
 
@@ -151,9 +152,11 @@ export function augmentSeasonShowcase(raw:unknown,game:GameStatistics,metadata:P
       firstMilitaryUnit:text(opening.firstMilitaryUnitQueued?.unit?.name),
       wallStyle:wallStyle(opening.wallStyle?.label),
     };
+    explainUnknownAges(unavailable,p);
     qualifyStatistics(player,p,data.scope,data.commandEvidence,start);
     models.firstMilitaryUnit=openingModel;
     models.wallStyle=openingModel;
+    labelStatisticsInput(models,data.scope);
     if(!(player as any).seasonText.firstMilitaryUnit)unavailable.firstMilitaryUnit='No military-unit queue request was observed.';
     if(!(player as any).seasonText.wallStyle)unavailable.wallStyle='Wall style could not be classified.';
   }
