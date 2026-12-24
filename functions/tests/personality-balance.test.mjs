@@ -20,7 +20,7 @@ const raw=()=>JSON.parse(text);
 test('the file holds exactly the approved numbers and changes no pin',()=>{
   assert.equal(PERSONALITY_BALANCE.version,'AOF_PERSONALITY_V1');
   assert.equal(LIVING_HISTORY_BALANCE_DIGEST,'74eb0b6c72dd5c6bc7e9c336577f6ec0d74dee3f9db7d7772183f547ec727d4e');
-  assert.equal(AUTOMATIC_PROGRESSION_SHA256,'d15ae73afb3bd5c479993ad16778435cf303f7e1b8c42500e786df8030491bdd');
+  assert.equal(AUTOMATIC_PROGRESSION_SHA256,'a5925a24f815e9eac92087b2cb32bfbc630a49a2c9380e56bde61232b9916a7d');
   assert.equal(PRACTICAL_POLICY_SHA256,'7ec5d2dce94eb6e04e0a5f3a1130b54fc0b890489ffa7bb652996e136e32083c');
   assert.deepEqual(LIVING_HISTORY_BALANCE,raw().configuration);
   assert.ok(Object.isFrozen(PERSONALITY_BALANCE.bands.tendency)&&Object.isFrozen(LIVING_HISTORY_BALANCE.economy[0]));

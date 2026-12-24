@@ -6,9 +6,12 @@
  * stayed paused. So this compares every Function with every setting instead of relying on a list of consumers.
  *
  *   npm run build
- *   node scripts/verify-release-settings.mjs <settings file> [services.json]
+ *   node scripts/verify-release-settings.mjs <settings file> [services.json processors.json]
  *
- * Without services.json it reads the live services through gcloud. It writes nothing and never prints setting values.
+ * It also checks that the owner's list of approved processors names this release's processor. Without that, new Games stay
+ * Pending and hide the standing of their players.
+ *
+ * Without services.json it reads the live services and the list through gcloud. It writes nothing and never prints setting values.
  * Exit code 0 means verified. Anything else means the release is not finished.
  */
 import {execSync} from 'node:child_process';
@@ -92,13 +95,37 @@ export function verifyRelease({settings,declared,services}){
   return problems;
 }
 
-async function main([settingsFile,servicesFile]){
-  if(!settingsFile)throw Error('Usage: verify-release-settings.mjs <settings file> [services.json]');
+/** The part of Firestore's REST form that the list uses. */
+export function plainValue(value){
+  if(value?.mapValue)return Object.fromEntries(Object.entries(value.mapValue.fields??{}).map(([key,v])=>[key,plainValue(v)]));
+  if(value?.arrayValue)return (value.arrayValue.values??[]).map(plainValue);
+  return value?.stringValue;
+}
+export function processorProblems(record,processor,listedProcessors){
+  const listed=record===null?null:listedProcessors(record);
+  if(!listed)return ['The list of approved processors is '+(record===null?'missing':'not a valid approval record')];
+  return [...(listed.has(processor)?[]:['This release’s processor is not on the approved list']),
+    ...(listed.size===record.processors.length?[]:['The approved list has an entry that is invalid or repeated'])];
+}
+async function liveProcessors(path){
+  const token=execSync('gcloud auth print-access-token',{encoding:'utf8'}).trim();
+  const response=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/${path}`,
+    {headers:{authorization:'Bearer '+token}});
+  if(response.status===404)return null;
+  if(!response.ok)throw Error('The list of approved processors could not be read ('+response.status+').');
+  return plainValue({mapValue:{fields:(await response.json()).fields}});
+}
+
+async function main([settingsFile,servicesFile,processorsFile]){
+  if(!settingsFile||!!servicesFile!==!!processorsFile)
+    throw Error('Usage: verify-release-settings.mjs <settings file> [services.json processors.json]');
   const settings=parseSettings(readFileSync(settingsFile,'utf8'));
   const raw=servicesFile?readFileSync(servicesFile,'utf8'):
     execSync(`gcloud run services list --project ${PROJECT} --region ${REGION} --format=json`,{encoding:'utf8',maxBuffer:1<<28});
   const declared=declaredFunctions(await import('../lib/index.js'));
-  const problems=verifyRelease({settings,declared,services:parseServices(raw)});
+  const {APPROVED_PROCESSORS_PATH,listedProcessors}=await import('../lib/integration/approvedProcessors.js');
+  const record=processorsFile?JSON.parse(readFileSync(processorsFile,'utf8')):await liveProcessors(APPROVED_PROCESSORS_PATH);
+  const problems=[...verifyRelease({settings,declared,services:parseServices(raw)}),...processorProblems(record,settings[PROCESSOR],listedProcessors)];
   if(problems.length){
     console.error('RELEASE NOT VERIFIED: '+problems.length+' problem(s)');
     for(const problem of problems)console.error('- '+problem);
