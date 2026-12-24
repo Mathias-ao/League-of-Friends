@@ -104,6 +104,8 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 - **Settings not listed here** (such as Empire Wars, Turbo, Sudden Death, all technologies or an Ending Age below Imperial) keep their honours Pending until a row is added. Regicide, diplomacy and handicaps have their own rules ([14b](14b-attainment-requirements.md), [03](03-warmup-round-table.md#handicap-vision)).
 
 ## Scheduling and flexibility
+The suggested times are in [event-timing.json](../../../functions/config/event-timing.json) ([guide](../../design/event-timing.md)). They already existed in the code and were not stated here before.
+
 Main Event kickoff anchors automatic timing suggestions. Warmup and registration timing may be overridden independently. Automatic suggestions follow kickoff changes; explicit choices remain intact unless deliberately edited. Support short-notice Events and realistic availability. Safely adjust published details, future schedules and eligible game settings. Manage late arrivals and cancellations without unnecessarily disrupting pairings ([03](03-warmup-round-table.md#roster-flexibility)). Preserve played Battles, committed selections and historical results.
 
 ## Results and conclusion

@@ -105,7 +105,7 @@ Use a trusted read-only projection of current independently verified directional
 
 ## 5. Challenge catalogue and Gold expenditure
 
-The table gives the approved initial whole-Gold fees and supported challenge formats.
+The table gives the approved initial whole-Gold fees and supported challenge formats. The numbers in use today, for the Formal Duel and the opening, are in [war-room.json](../../../functions/config/war-room.json) ([guide](../../design/war-room.md)).
 
 | Challenge | Qualification summary | Native gameplay | Fee and payer |
 |---|---|---|---|
