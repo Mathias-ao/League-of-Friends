@@ -1,6 +1,6 @@
 import type {GameConditions} from './gameConditions.js';
 
-/** Every later feature reads `deedEvidence`, `honourEvidence` and `openingEvidence` through this file, never directly.
+/** Every later feature reads the recorded evidence sections through this file, never directly.
  * A method no genuine recording of the current build has confirmed yet is `false` and reads as Pending.
  * Setting one to `true` is the whole switch; the worker does not change. Recordings still needed: docs/STATUS.md. */
 export const CONFIRMED_BY_GENUINE_RECORDING={
@@ -27,6 +27,16 @@ export const CONFIRMED_BY_GENUINE_RECORDING={
   docks:true,
   fishHarassment:false,
   landings:false,
+  /** Military buildings inside an opponent's base zone, with the fighting around them. */
+  forwardBuildings:true,
+  /** Attack orders at Villagers and economic buildings. Those at trade units have their own switch. */
+  economicStrikes:true,
+  tradeStrikes:false,
+  activity:true,
+  /** A unit ordered to a relic and then to a Monastery. */
+  relics:true,
+  kingAttacks:false,
+  monuments:false,
 } as const satisfies Record<string,boolean>;
 export type RecordingMethod=keyof typeof CONFIRMED_BY_GENUINE_RECORDING;
 export type Evidence<T>={status:'QUALIFIED';value:T}|{status:'PENDING';value:null;reason:string};
@@ -34,15 +44,19 @@ type Bag=Record<string,any>;
 
 const pending=(reason:string)=>({status:'PENDING' as const,value:null,reason});
 const versions={deedEvidence:'AOF_DEED_EVIDENCE_V1',honourEvidence:'AOF_HONOUR_EVIDENCE_V1',
-  openingEvidence:'AOF_OPENING_EVIDENCE_V1'} as const;
+  openingEvidence:'AOF_OPENING_EVIDENCE_V1',warfareEvidence:'AOF_WARFARE_EVIDENCE_V1'} as const;
 
 /** A placement whose position could not be read is left out, so these would come out too low. */
-const NEEDS_EVERY_PLACEMENT:ReadonlySet<RecordingMethod>=new Set(['buildings','economy','walls','trade','deletedTownCenters','sites','docks']);
+const NEEDS_EVERY_PLACEMENT:ReadonlySet<RecordingMethod>=new Set(['buildings','economy','walls','trade','deletedTownCenters','sites','docks','forwardBuildings']);
+/** With unlocked teams these depend on who was an enemy at the time. */
+const NEEDS_KNOWN_ENEMIES:ReadonlySet<RecordingMethod>=new Set(['pressure','forwardBuildings','economicStrikes','activity']);
 
 function read<T>(statistics:Bag|null|undefined,section:keyof typeof versions,method:RecordingMethod,pick:(layer:Bag)=>T):Evidence<T>{
   const layer=statistics?.[section];
   if(layer?.version!==versions[section])return pending('EVIDENCE_NOT_RECORDED');
   if(!CONFIRMED_BY_GENUINE_RECORDING[method])return pending('METHOD_NOT_CONFIRMED');
+  if(NEEDS_KNOWN_ENEMIES.has(method)&&layer.relations!=='LOCKED_TEAMS'&&!CONFIRMED_BY_GENUINE_RECORDING.attacksWithUnlockedTeams)
+    return pending('METHOD_NOT_CONFIRMED');
   // Counts and times of a recording with a gap or a restored start may be too low.
   if(section!=='deedEvidence'&&layer.limits?.length!==0)return pending('RECORDING_INCOMPLETE');
   if(NEEDS_EVERY_PLACEMENT.has(method)&&layer.unreadPlacements!==0)return pending('PLACEMENT_UNREAD');
@@ -76,6 +90,20 @@ export const fishHarassment=(statistics:Bag|null|undefined)=>read<Bag[]>(statist
   layer.terrainKnown?layer.water?.harassment??[]:undefined);
 export const landings=(statistics:Bag|null|undefined)=>read<Bag[]>(statistics,'openingEvidence','landings',layer=>
   layer.terrainKnown?layer.landings??[]:undefined);
+
+const warfare=<T>(statistics:Bag|null|undefined,method:RecordingMethod,field:string)=>
+  read<T>(statistics,'warfareEvidence',method,layer=>layer[field]);
+export const forwardBuildings=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'forwardBuildings','forwardBuildings');
+/** Trade orders and targets are `null` while no genuine recording has shown them. */
+export function economicStrikes(statistics:Bag|null|undefined):Evidence<Bag[]>{
+  const strikes=warfare<Bag[]>(statistics,'economicStrikes','economicStrikes');
+  return strikes.status==='PENDING'||CONFIRMED_BY_GENUINE_RECORDING.tradeStrikes?strikes:
+    {status:'QUALIFIED',value:strikes.value.map(row=>({...row,tradeOrders:null,tradeTargets:null}))};
+}
+export const warfareActivity=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'activity','activity');
+export const relicOrders=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'relics','relics');
+export const kingAttacks=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'kingAttacks','kingAttacks');
+export const monuments=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'monuments','monuments');
 
 const VILLAGERS=[83,293];
 /** Units of these kinds a player's buildings could finish by a time. `atLeast` when a bonus can have made them faster.

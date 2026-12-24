@@ -52,6 +52,7 @@ class _Relations:
         self.players = [row["playerId"] for row in rows]
         self.teams = {row["playerId"]: row.get("lobbyTeamId") for row in rows}
         self.locked = settings.get("lockTeams")
+        self.basis = "LOCKED_TEAMS" if self.locked is True else "RECORDED_STANCES"
         self.limits = []
         self.stances = {}
         if self.locked is True:
@@ -272,6 +273,8 @@ def _attacks(rows, footholds, relations, zones, tributes, left):
                 provoked = [row for row in by_actor.get(victim, ())
                             if row["ordinal"] < first["ordinal"] and row["target"] == attacker]
                 orders = _orders(group, lambda row: _strikes(row, victim))
+                defence = _orders([row for row in during if row["actor"] == victim and not row["civilian"]],
+                                  lambda row: row["name"] in AREA_ATTACKS or row["target"] == attacker)
                 result.append({
                     "attackId": None, "attackerPlayerId": attacker, "victimPlayerId": victim,
                     "startedAtMs": first["at"], "endedAtMs": last["at"], "operationOrdinal": first["ordinal"],
@@ -285,8 +288,7 @@ def _attacks(rows, footholds, relations, zones, tributes, left):
                     "victimStance": relations.stance(victim, attacker, first["ordinal"]),
                     # The owner's last order against this attacker's objects in the same zone before the attack.
                     "ownerStruckHereBeforeAtMs": provoked[-1]["at"] if provoked else None,
-                    "defence": _force(_orders([row for row in during if row["actor"] == victim and not row["civilian"]],
-                                              lambda row: row["name"] in AREA_ATTACKS or row["target"] == attacker)),
+                    "defence": {**_force(defence), "steps": _steps(defence)},
                     "support": _support(during, by_place[victim], first, last, attacker, victim, footholds, relations, zones, tributes, left),
                 })
     result.sort(key=lambda row: (row["operationOrdinal"], row["attackerPlayerId"], row["victimPlayerId"]))
@@ -451,6 +453,7 @@ class Reading:
         self.builds, self.walls = readable(body["buildEvents"]), readable(body["wallEvents"], "x", "y", "xEnd", "yEnd")
         self.unread_placements = len(body["buildEvents"]) + len(body["wallEvents"]) - len(self.builds) - len(self.walls)
         self.relations = _Relations(manifest, body["diplomacyEvents"], self.complete)
+        self.ordinals = {event["eventId"]: event["operationOrdinal"] for event in events}
         self.producers = {unit for key in ("productionEvents", "researchEvents") for row in body[key]
                           for unit in row["producerObjectIds"]}
         self.selections = resolve_selections(events, self.producers, analysis.get("lastUnitHigh") or {})
@@ -487,7 +490,7 @@ def project_deed_evidence(analysis, reading, *, raid_statistics):
         "coverage": {
             # Any limit leaves everything that must be shown to be absent, such as help that never came, Pending.
             "limits": sorted(set(limits)), "commandGapFromMs": (gaps or {}).get("all"),
-            "relations": "LOCKED_TEAMS" if relations.locked is True else "RECORDED_STANCES",
+            "relations": relations.basis,
             "observedUntilMs": body["durationMs"], "selectionVersion": SELECTION_VERSION,
             "repeatedOrders": [{"playerId": player, "read": repeats[player]["repeated"],
                                 "leftOut": repeats[player]["left_out"]} for player in relations.players],

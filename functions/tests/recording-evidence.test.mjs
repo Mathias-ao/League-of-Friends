@@ -56,7 +56,7 @@ test('a neighbour who comes to help is not accused from area orders alone',()=>{
   assert.equal(evidence.attackIsAttributed(attack(0,[3]),coverage()),true);
 });
 
-const opening=(changes={},water=null)=>({openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',limits:[],unreadPlacements:0,observedUntilMs:1_200_000,terrainKnown:true,water,landings:null,
+const opening=(changes={},water=null)=>({openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',relations:'LOCKED_TEAMS',limits:[],unreadPlacements:0,observedUntilMs:1_200_000,terrainKnown:true,water,landings:null,
   players:[{playerId:1,timesKnown:true,fasterBuildings:[87],fasterResearch:false,startingTownCenters:[{instanceId:901,home:true}],
     production:[{instanceId:901,unreadOrders:0,runs:[{unitId:83,count:4,eachMs:25_000,startMs:0,endMs:100_000},{technologyId:22,count:1,eachMs:25_000,startMs:100_000,endMs:125_000},
       {unitId:83,count:2,eachMs:25_000,startMs:150_000,endMs:200_000}]},{instanceId:5,runs:[{unitId:4,count:3,eachMs:35_000,startMs:0,endMs:105_000}]}],...changes}]}});
@@ -94,4 +94,16 @@ test('a recording with a gap, a restored start or a failed part is Pending',()=>
   assert.equal(evidence.openingEvidence(unread,1,'sites').reason,'PLACEMENT_UNREAD');
   assert.equal(evidence.townCenterUse(unread,1,200_000).status,'QUALIFIED');
   assert.equal(evidence.playerEvidence({honourEvidence:{version:null,failure:'TypeError'}},1,'ages').reason,'EVIDENCE_NOT_RECORDED');
+});
+
+test('warfare evidence keeps unlocked teams, trade raids, Kings and the Monument Pending',()=>{
+  const war=(relations='LOCKED_TEAMS')=>({warfareEvidence:{version:'AOF_WARFARE_EVIDENCE_V1',limits:[],unreadPlacements:0,relations,forwardBuildings:[{}],
+    economicStrikes:[{villagerOrders:3,tradeOrders:2,tradeTargets:1}],activity:[],relics:[{}],kingAttacks:[],monuments:[]}});
+  assert.deepEqual(evidence.economicStrikes(war()).value,[{villagerOrders:3,tradeOrders:null,tradeTargets:null}]);
+  assert.equal(evidence.forwardBuildings(war()).value.length,1);
+  for(const method of ['forwardBuildings','economicStrikes','warfareActivity'])assert.equal(evidence[method](war('RECORDED_STANCES')).reason,'METHOD_NOT_CONFIRMED',method);
+  assert.equal(evidence.relicOrders(war('RECORDED_STANCES')).status,'QUALIFIED');
+  for(const method of ['kingAttacks','monuments'])assert.equal(evidence[method](war()).reason,'METHOD_NOT_CONFIRMED',method);
+  const open=opening({pressure:[]});assert.equal(evidence.openingEvidence(open,1,'pressure').status,'QUALIFIED');
+  open.openingEvidence.relations='RECORDED_STANCES';assert.equal(evidence.openingEvidence(open,1,'pressure').reason,'METHOD_NOT_CONFIRMED');
 });
