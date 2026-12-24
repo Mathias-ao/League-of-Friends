@@ -36,25 +36,36 @@ export function produceFFAPlacements(facts:any,binding:PlacementSourceBinding,qu
     const players=mapping.map((p:any)=>({playerId:p.playerId as string,...(p.playerId===winner?{state:'VERIFIED' as const,place:1 as const}:place(p.replayPlayerId))}));
     const qualifiedFFAPlacements:VerifiedFFAPlacements={modelVersion:'AOF_FFA_PLACEMENTS_V2',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',sourceStatisticsId:binding.sourceStatisticsId,replaySha256:binding.replaySha256,resultRevision:binding.resultRevision,players};
     if(!verifiedFFAPlacements(qualifiedFFAPlacements,binding))return pending('Finishing-order validation failed.');
-    return {state:'VERIFIED' as const,reason:null,qualifiedFFAPlacements};
+    // The Battle page shows this while any place is still open.
+    const reason=players.flatMap(row=>row.state==='PENDING'?[row.reason]:[])[0]??null;
+    return {state:'VERIFIED' as const,reason,qualifiedFFAPlacements};
   };
   // The owner's rule, 24 December 2026: such a win leaves no places. The worker cannot prove one yet and never says so.
   if(SPECIAL_VICTORIES.includes(witness.specialVictory))return verified(()=>({state:'NO_PLACE'}));
   if(!conquestOnly(facts))return pending('This victory setting allows a win by Wonder, relics or King of the Hill, which leaves no places. The recording does not rule that out.');
-  if(witness.limits.length)return pending(LIMITS[Object.keys(LIMITS).find(key=>witness.limits.includes(key))??'']??'Elimination evidence has an unknown limit.');
-  const left=witness.departures;
-  if(witness.diplomacyEnabled!==false||witness.restoredGame!==false||!Number.isFinite(facts.game?.observedDurationMs)||
-    left.length!==binding.rosterIds.length-1||new Set(left.map((e:any)=>e.replayPlayerId)).size!==left.length||new Set(left.map((e:any)=>e.sourceEventId)).size!==left.length||left.some((e:any)=>!roster.includes(e.replayPlayerId)||typeof e.sourceEventId!=='string'||!e.sourceEventId||!Number.isInteger(e.operationOrdinal)||!Number.isFinite(e.atMs)||e.atMs<0||e.atMs>facts.game.observedDurationMs||e.disconnected!==false)||
+  const left=witness.departures,end=facts.game?.observedDurationMs;
+  // A player beaten without resigning leaves no entry. The last opponent is still proven when their resignation ended
+  // the Game, unless that player made the recording: then it may simply have stopped there.
+  const recorders=(facts.players??[]).filter((p:any)=>p.isRecorder===true).map((p:any)=>p.playerId),enders=left.filter((e:any)=>e?.atMs===end);
+  const beatenUnseen=witness.limits.length===1&&witness.limits[0]==='RESIGNATION_MISSING'&&
+    recorders.length===1&&enders.length>0&&!enders.some((e:any)=>e.replayPlayerId===recorders[0]);
+  if(witness.limits.length&&!beatenUnseen)return pending(LIMITS[Object.keys(LIMITS).find(key=>witness.limits.includes(key))??'']??'Elimination evidence has an unknown limit.');
+  if(witness.diplomacyEnabled!==false||witness.restoredGame!==false||!Number.isFinite(end)||
+    (beatenUnseen?left.length>=binding.rosterIds.length-1:left.length!==binding.rosterIds.length-1)||new Set(left.map((e:any)=>e.replayPlayerId)).size!==left.length||new Set(left.map((e:any)=>e.sourceEventId)).size!==left.length||left.some((e:any)=>!roster.includes(e.replayPlayerId)||typeof e.sourceEventId!=='string'||!e.sourceEventId||!Number.isInteger(e.operationOrdinal)||!Number.isFinite(e.atMs)||e.atMs<0||e.atMs>end||e.disconnected!==false)||
     witness.unprovenPairs.some((pair:any)=>![pair?.replayPlayerId,pair?.otherReplayPlayerId].every(id=>left.some((e:any)=>e.replayPlayerId===id))))return pending('Elimination outcomes are missing, duplicated or outside the observed Game.');
   if(left.some((e:any)=>mapping.find((p:any)=>p.replayPlayerId===e.replayPlayerId)?.playerId===winner))return pending('Elimination evidence conflicts with the official winner.');
   // Named pairs: nothing shows the first player still in the Game when the other left.
   const stayed=(a:any,b:any)=>!witness.unprovenPairs.some((pair:any)=>pair?.replayPlayerId===a.replayPlayerId&&pair.otherReplayPlayerId===b.replayPlayerId);
   return verified(slot=>{
-    const own=left.find((e:any)=>e.replayPlayerId===slot),others=left.filter((e:any)=>e!==own);
+    const own=left.find((e:any)=>e.replayPlayerId===slot);
+    if(!own)return {state:'PENDING',bestPlace:3,reason:'This player has no recorded resignation, so the recording does not show when they were out.'};
+    const others=left.filter((e:any)=>e!==own);
     const outlastedBy=others.filter((e:any)=>e.atMs>own.atMs&&stayed(e,own)).length;
     const known=others.every((e:any)=>e.atMs>own.atMs?stayed(e,own):e.atMs<own.atMs?stayed(own,e):stayed(e,own)&&stayed(own,e));
+    // Whoever was beaten unseen was out before the end, but nobody knows how long before.
+    const seen=!beatenUnseen||own.atMs===end;
     if(outlastedBy>=2)return {state:'NO_PLACE'};
     const place=outlastedBy?3:2;
-    return known?{state:'VERIFIED',place}:{state:'PENDING',bestPlace:place,reason:'The recording does not prove who of two players was out first.'};
+    return known&&seen?{state:'VERIFIED',place}:{state:'PENDING',bestPlace:place,reason:known?'Another player was beaten without resigning, so the recording does not prove who was out first.':'The recording does not prove who of two players was out first.'};
   });
 }

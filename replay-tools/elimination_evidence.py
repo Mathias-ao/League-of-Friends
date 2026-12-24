@@ -94,6 +94,9 @@ def project_elimination_evidence(analysis, facts):
             "disconnected": row.get("disconnected"),
             "lastOwnCommand": last.get(row["replaySlot"]),
         } for row in resigns],
+        # The winner, and anyone beaten without resigning. Their last sign of play, not when they were out.
+        "withoutResignation": [{"replayPlayerId": slot, "lastOwnCommand": last.get(slot)}
+                               for slot in slots if slot not in left],
         # Nothing shows this player still in the Game when the other one left. Objects, not
         # pairs: Firestore stores these facts and refuses an array inside an array.
         "unprovenPairs": unproven,

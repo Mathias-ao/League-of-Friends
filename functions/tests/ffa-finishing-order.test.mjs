@@ -42,6 +42,31 @@ test('each place is proven on its own; an unproven neighbour is never a tie',()=
   const last=facts(HASH,undefined,{unprovenPairs:pairs([2,3],[3,2])});last.result.eliminationOutcomeEvidence.departures[2].atMs=4000;
   assert.equal(order(produceFFAPlacements(last,binding,ENABLED)),'1 ?2 ?2 - -','leaving together without proof is no tie');
 });
+test('second place is proven when the last resignation ended the Game, even if someone was beaten unseen',()=>{
+  // Slots 5 and 3 resigned, slot 4 has no resignation, and slot 2 ended the Game by resigning.
+  const beaten=(change=()=>{},recorder=1)=>{
+    const source=facts(HASH,[5,3,2],{limits:['RESIGNATION_MISSING']});
+    for(const player of source.players)player.isRecorder=player.playerId===recorder;
+    change(source,source.result.eliminationOutcomeEvidence);return produceFFAPlacements(source,binding,ENABLED);
+  };
+  assert.equal(order(beaten()),'1 2 ?3 ?3 -');
+  assert.match(beaten().reason,/beaten without resigning|no recorded resignation/);
+  assert.equal(order(beaten(()=>{},4)),'1 2 ?3 ?3 -','another player may have made the recording');
+  const refused=(change,recorder)=>assert.match(beaten(change,recorder).reason,/may have been beaten without resigning/);
+  refused(()=>{},2);refused(()=>{},null);
+  refused((source,evidence)=>{evidence.limits.push('END_NOT_AT_LAST_RESIGNATION');});
+  refused(source=>{source.game.observedDurationMs+=1;});
+  const both=beaten((source,evidence)=>{evidence.departures[1].atMs=3000;evidence.unprovenPairs=pairs([2,3],[3,2]);});
+  assert.equal(order(both),'1 ?2 ?2 ?3 -');
+  assert.match(beaten(source=>{source.rules.victoryTypeId.value=0;}).reason,/Wonder, relics or King of the Hill/);
+});
+/** Firestore refuses an array directly inside an array. */
+const storable=(value,inArray=false)=>Array.isArray(value)?!inArray&&value.every(item=>storable(item,true)):
+  value===undefined?false:!value||typeof value!=='object'||Object.values(value).every(item=>storable(item));
+test('every result can be stored in Firestore',()=>{
+  assert.equal(storable({a:[[1]]}),false);
+  for(const over of [{},{unprovenPairs:pairs([3,4])},{limits:['NOT_A_FREE_FOR_ALL']},{specialVictory:'WONDER'}])assert.ok(storable(produce(over)));
+});
 test('a doubtful Game is Pending with the most fundamental reason, never a guess',()=>{
   const reason=(over,change=()=>{})=>{
     const source=facts(HASH,undefined,over);change(source);const result=produceFFAPlacements(source,binding,ENABLED);

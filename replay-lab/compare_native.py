@@ -78,7 +78,7 @@ def check_elimination_evidence(evidence, analysis):
                (row["lastOwnCommand"] or {}).get("sourceEventId")) for row in evidence["departures"]]
     if (actual != expected or evidence["sourceHash"] != analysis["source"]["replaySha256"]
             or not set(evidence) <= {"adapterVersion", "source", "sourceHash", "limits", "diplomacyEnabled",
-                                     "restoredGame", "departures", "unprovenPairs"}):
+                                     "restoredGame", "departures", "withoutResignation", "unprovenPairs"}):
         raise ValueError("Unexpected elimination evidence")
     return evidence
 

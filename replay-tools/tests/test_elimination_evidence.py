@@ -112,7 +112,10 @@ class EliminationEvidenceTests(unittest.TestCase):
         def beaten(_, facts):
             facts["result"]["resignationEvidence"].pop(1)
             facts["game"]["resignationCommandCount"] = 3
-        self.refused("RESIGNATION_MISSING", beaten)
+        evidence = self.refused("RESIGNATION_MISSING", beaten)
+        self.assertEqual(evidence["limits"], ["RESIGNATION_MISSING"])
+        self.assertEqual([(row["replayPlayerId"], row["lastOwnCommand"]["atMs"]) for row in evidence["withoutResignation"]],
+                         [(1, 8950), (4, 4900)])
 
         def recorder_left(_, facts):
             facts["result"]["resignationEvidence"].pop()
