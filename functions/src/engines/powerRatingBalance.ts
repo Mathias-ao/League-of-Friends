@@ -80,4 +80,5 @@ export function loadPowerRatingBalance(): PowerRatingBalance {
 }
 
 /** Read once when the Functions load, so a bad file stops the build or the deployment and never a rating. */
-export const DEFAULT_POWER_RATING_CONFIG: Readonly<PowerRatingConfig> = loadPowerRatingBalance().config;
+export const POWER_RATING_BALANCE: PowerRatingBalance = loadPowerRatingBalance();
+export const DEFAULT_POWER_RATING_CONFIG: Readonly<PowerRatingConfig> = POWER_RATING_BALANCE.config;

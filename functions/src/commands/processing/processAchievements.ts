@@ -1,3 +1,5 @@
+import { seasonClosed } from "../../services/seasonLock.js";
+import type { ResultProvenance } from "../../domain/resultProvenance.js";
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -21,6 +23,8 @@ import {
 } from "../../services/resultProcessingActor.js";
 import { canonicalRevision, resultProcessingJobId, type MatchForResult } from "../results/resultSupport.js";
 
+const RESULT_METRICS = new Set<string>(["MATCHES_PLAYED", "MATCHES_WON", "LONGEST_WIN_STREAK"]);
+
 export interface ProcessAchievementsInput {
   requestId: string;
   matchId: string;
@@ -43,6 +47,7 @@ interface CompetitionStats {
   matchesPlayed?: number;
   matchesWon?: number;
   longestWinStreak?: number;
+  provenance?: ResultProvenance;
 }
 
 interface ReplayStats {
@@ -52,6 +57,7 @@ interface ReplayStats {
 }
 
 interface ExistingAward {
+  seasonId?: string | null;
   engineVersion?: string;
   status?: string;
   firstAwardedAt?: Timestamp;
@@ -88,12 +94,12 @@ export async function processAchievements(
   const triggerMatchRef = db.collection(collections.matches).doc(matchId);
   // Read, evaluate and write in one transaction, so no reader sees half of the awards.
   return db.runTransaction(async (transaction) => {
-    // Players and Seasons only name where rows are stored. Locking them would hold up every wallet write.
+    // Players only name where rows are stored. Locking them would hold up every wallet write.
     const [triggerSnapshot, definitionsSnapshot, playersSnapshot, seasonsSnapshot] = await Promise.all([
       transaction.get(triggerMatchRef),
       transaction.get(db.collection(collections.achievementDefinitions)),
       db.collection(collections.players).get(),
-      db.collection(collections.seasons).get(),
+      transaction.get(db.collection(collections.seasons)),
     ]);
 
     if (!triggerSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
@@ -139,7 +145,10 @@ export async function processAchievements(
     }));
 
     const seasonalStats = new Map<string, Map<string, { competition: CompetitionStats | null; replay: ReplayStats | null }>>();
+    // A closed Season keeps its awards, whatever happens to their definitions later.
+    const closedSeasons = new Set(seasonsSnapshot.docs.filter((season) => seasonClosed(season.data())).map((season) => season.id));
     for (const season of seasonsSnapshot.docs) {
+      if (closedSeasons.has(season.id)) continue;
       const [competitionSnapshot, replaySnapshot] = await Promise.all([
         transaction.get(season.ref.collection("statistics")),
         transaction.get(season.ref.collection("replayStatistics")),
@@ -182,6 +191,12 @@ export async function processAchievements(
         status: "ACTIVE",
         engineVersion: ACHIEVEMENT_ENGINE_VERSION,
         evaluation,
+        provenance: {
+          // The recording totals carry no evidence stamp, so an award from them cannot claim one.
+          evidence: RESULT_METRICS.has(definition.rule.metric) ? source.competition?.provenance?.evidence ?? null : null,
+          processorRevision: null,
+          configuration: `${definition.achievementId}@${definition.definitionVersion}`,
+        } satisfies ResultProvenance,
         lastEvaluatedAt: evaluatedAt,
       });
       desired.set(playerId, playerAwards);
@@ -230,7 +245,8 @@ export async function processAchievements(
       for (const existing of existingSnapshot?.docs ?? []) {
         stored.push(existing);
         const data = existing.data() as ExistingAward;
-        if (data.engineVersion !== ACHIEVEMENT_ENGINE_VERSION || playerDesired.has(existing.id) || data.status === "REVOKED") {
+        if (data.engineVersion !== ACHIEVEMENT_ENGINE_VERSION || playerDesired.has(existing.id) || data.status === "REVOKED" ||
+            (data.seasonId && closedSeasons.has(data.seasonId))) {
           if (!playerDesired.has(existing.id)) awards.push({ ref: existing.ref, data });
           continue;
         }

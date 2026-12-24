@@ -15,4 +15,4 @@ Run `npm run build --prefix functions`. It validates the file and prints its ver
 
 **A new version** needs the owner's recorded decision, independent review and its fingerprint in [powerRatingBalance.ts](../../functions/src/engines/powerRatingBalance.ts). Every rebuild recalculates all rated Battles, so new numbers change past ratings too. Rating records store `AOF_POWER_RATING_V1` as profile `BUILTIN_DEFAULT`, version 0, the name it had before this file. A new version needs its own stored name.
 
-**Stored profile.** `adminSetPowerRatingConfig` can still store a rating profile, and rebuilds use that profile instead of this file. Matchmaking always uses this file.
+**Going live.** This file is the only source of the numbers, for ratings and matchmaking. After a release with a new version, all ratings are rebuilt once within minutes. Final Season standings do not move.

@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -47,6 +48,7 @@ async function reckoning(actor:AuthenticatedPlayer, matchId:string, action?:
       match.scoringSnapshot?.rules?.act !== 'MAIN' || action?.type === 'RESOLVE')) {
       throw new HttpsError('not-found','The Reckoning is unavailable for this Battle.');
     }
+    if (action) await assertSeasonOpen(ref => tx.get(ref),match.seasonId);
     const ceremonyRef = reckoningDocument(matchId,match,roster);
     const [ceremony, authority, originalReceived] = await Promise.all([
       tx.get(ceremonyRef),readReckoningAuthority(tx,battle,finalRules),hasCurrentDurableRecordingOriginal(ref,match,tx),

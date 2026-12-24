@@ -1,3 +1,4 @@
+import {seasonIsClosed} from '../services/seasonLock.js';
 import {reconcileOperationalStreakGold} from '../services/operationalStreakGold.js';
 import {reconcileOperationalEventGold} from "../services/operationalEventGold.js";
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from "../services/bestWarmup.js";
@@ -11,6 +12,7 @@ import {SYSTEM_RESULT_PROCESSING_ACTOR} from "../services/resultProcessingActor.
 import {advanceFinalReckoning} from '../services/reckoningAuthority.js';
 async function reconcile(matchId:string,eventId:string) {
   const snapshot=await db.collection(collections.matches).doc(matchId).get(),match=snapshot.data();
+  if(await seasonIsClosed(row=>row.get(),match?.seasonId))return;
   if(match?.warmupScoringPolicy===BEST_WARMUP_POLICY&&match.eventId)await reconcileBestWarmups(match.eventId);
   if(match?.opponentKind==='AI'){await reconcileAIWarmupParticipation(matchId);return;}
   if(match?.status==="COMPLETED"&&!match.activeResultDisputeId&&match.canonicalResult&&

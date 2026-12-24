@@ -1,3 +1,4 @@
+import {seasonIsClosed} from './seasonLock.js';
 import {readEvidence} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
@@ -9,6 +10,7 @@ export async function reconcileAIWarmupParticipation(matchId:string) {
     if(match?.opponentKind!=='AI'||match.aiScoringPolicy!=='AOF_AI_WARMUP_PARTICIPATION_V1')return;
     const playerId=match.participants?.[0]?.playerId;
     if(match.participants?.length!==1||!match.eventId||!match.seasonId)return;
+    if(await seasonIsClosed(row=>tx.get(row),match.seasonId))return;
     const gameRef=ref.collection('games').doc('G1');
     const game=(await tx.get(gameRef)).data();
     const source=game?.activeReplayStatisticsId?(await readEvidence(gameRef,game.activeReplayStatisticsId,tx)).source:null;

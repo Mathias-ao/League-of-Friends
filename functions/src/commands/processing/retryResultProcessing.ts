@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {randomUUID} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
@@ -15,6 +16,7 @@ export const adminRetryResultProcessing=onCall({...callableOptions,timeoutSecond
   const jobRef=await db.runTransaction(async tx=>{
     const match=(await tx.get(ref)).data();
     if(match?.status!=='COMPLETED'||match.activeResultDisputeId||!match.canonicalResult)throw new HttpsError('failed-precondition','Resolve the Battle result before retrying processing.');
+    await assertSeasonOpen(row=>tx.get(row),match.seasonId);
     const job=db.collection('processingJobs').doc(resultProcessingJobId(matchId,match.canonicalResult.revision)),snapshot=await tx.get(job);
     if(!snapshot.exists||['BLOCKED','SUPERSEDED'].includes(snapshot.data()?.status))throw new HttpsError('failed-precondition','No current retryable processing job exists.');
     // A finished job on a Battle that still reads as unfinished missed its rebuilds.

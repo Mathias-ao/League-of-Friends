@@ -91,19 +91,17 @@ test('a complete-read or atomic-write overflow leaves the previous generation an
   assertUnchanged();
 });
 
-test('transaction retry rebuilds from the latest profile and a corrected non-trigger Battle',async()=>{
+test('transaction retry rebuilds with the approved numbers and a corrected non-trigger Battle',async()=>{
   const rows=fixture();
   const runTransaction=db.runTransaction;
   const retry=Symbol('transaction conflict');
-  const config={...DEFAULT_POWER_RATING_CONFIG,baseRating:1200};
   let conflicted=false;
   Object.defineProperty(db,'runTransaction',{configurable:true,value:async callback=>{
     try { return await runTransaction(tx=>callback({...tx,update:(ref,data)=>{
       if(!conflicted){
         conflicted=true;
         rows.set('matches/n',completed('n',result('b',2)));
-        rows.set('powerRatingProfiles/new',{profileVersion:1,engineVersion:'POWER_RATING_ENGINE_V1',config});
-        rows.set(ledger,{powerRatingProfileId:'new'});
+        rows.set(ledger,{powerRatingProfileId:'retired'});
         throw retry;
       }
       return tx.update(ref,data);
@@ -111,9 +109,9 @@ test('transaction retry rebuilds from the latest profile and a corrected non-tri
     catch(error){if(error!==retry)throw error;return runTransaction(callback);}
   }});
   const response=await processPowerRatings(input,actor,1);
-  const expected=rebuildPowerRatings([battle(),{...battle(result('b',2)),matchId:'n',orderAtMs:20}],config);
+  const expected=rebuildPowerRatings([battle(),{...battle(result('b',2)),matchId:'n',orderAtMs:20}],DEFAULT_POWER_RATING_CONFIG);
   assert.equal(conflicted,true);
-  assert.equal(response.powerRatingProfile.id,'new');
+  assert.equal(response.powerRatingProfile.id,'BUILTIN_DEFAULT');
   assert.equal(rows.get('players/a').currentPowerRating,expected.projections[0].currentPowerRating);
   assert.equal(rows.get('players/a/ratingHistory/n').sourceRevision,2);
   assert.equal(rows.get('matches/n').canonicalResult.winnerTeam,2);

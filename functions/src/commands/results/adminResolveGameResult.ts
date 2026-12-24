@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations,readEvidence,readImmutable} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
@@ -66,6 +67,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...ca
     const game = gameSnapshot.data() as GameForResult;
     const submission = submissionSnapshot.data() as ResultSubmissionDocument;
     assertResultShape(match);
+    await assertSeasonOpen(ref => transaction.get(ref), match.seasonId);
     if(matchSnapshot.data()?.warmupChallenge?.mode==='SPECIAL'&&submission.status!=='PENDING_ADMIN_REVIEW')
       throw new HttpsError('failed-precondition','Only a current Special result awaiting Emperor review can be accepted.');
     if(request.data.rejectTimingEvidence===true) {

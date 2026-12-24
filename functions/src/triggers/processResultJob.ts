@@ -1,3 +1,4 @@
+import { seasonIsClosed } from "../services/seasonLock.js";
 import { randomUUID } from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
@@ -19,6 +20,7 @@ interface ResultProcessingJob {
   type?: string;
   status?: string;
   matchId?: string;
+  seasonId?: string | null;
   resultRevision?: number;
   pendingSteps?: string[];
   completedSteps?: string[];
@@ -85,6 +87,11 @@ async function claimJob(
       return { claimed: false, matchId: null, revision: null, runId };
     }
     if (job.status === "COMPLETED" || job.status === "BLOCKED" || job.status === "SUPERSEDED") {
+      return { claimed: false, matchId: job.matchId, revision: job.resultRevision ?? null, runId };
+    }
+
+    // Left as it is, the job runs after the owner reopens the Season.
+    if (await seasonIsClosed((ref) => transaction.get(ref), job.seasonId)) {
       return { claimed: false, matchId: job.matchId, revision: job.resultRevision ?? null, runId };
     }
 

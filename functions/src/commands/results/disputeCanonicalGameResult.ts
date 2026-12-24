@@ -1,3 +1,4 @@
+import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
@@ -74,6 +75,7 @@ export const disputeCanonicalGameResult = onCall<DisputeCanonicalGameResultInput
       const match = matchSnapshot.data() as MatchForResult & { activeResultDisputeId?: string | null };
       const game = gameSnapshot.data() as GameForResult & { activeResultDisputeId?: string | null };
       assertResultShape(match);
+      await assertSeasonOpen(ref => transaction.get(ref), match.seasonId);
 
       try {
         if(actor.role!=='ADMIN')assertMatchParticipant(match.participants, actor.playerId);

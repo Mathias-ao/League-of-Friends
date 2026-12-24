@@ -1,3 +1,4 @@
+import {seasonIsClosed} from './seasonLock.js';
 import {readEvidence} from './evidenceReader.js';
 import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -63,6 +64,7 @@ export async function reconcileBestWarmups(eventId:string) {
   return db.runTransaction(async tx=>{
     const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
     if(event?.warmupPolicy?.scoringPolicy!==BEST_WARMUP_POLICY||!event.seasonId)return;
+    if(await seasonIsClosed(row=>tx.get(row),event.seasonId))return;
     const [matches,ledger,selections,goldLedger]=await Promise.all([
       tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),
       tx.get(ref.collection('warmupSelections')),

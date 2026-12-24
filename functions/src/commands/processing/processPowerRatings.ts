@@ -6,12 +6,9 @@ import { callableOptions } from "../../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../../domain/collections.js";
 import type { CanonicalGameResult, MatchFormat, MatchParticipant } from "../../domain/types.js";
 import {
-  DEFAULT_POWER_RATING_CONFIG,
   POWER_RATING_ALGORITHM,
   POWER_RATING_ENGINE_VERSION,
   rebuildPowerRatings,
-  validatePowerRatingConfig,
-  type PowerRatingConfig,
   type PowerRatingMatchInput,
 } from "../../engines/powerRatingEngine.js";
 import { writeAdminAudit } from "../../services/audit.js";
@@ -21,6 +18,7 @@ import {
   type ResultProcessingActor,
 } from "../../services/resultProcessingActor.js";
 import { canonicalRevision, resultProcessingJobId } from "../results/resultSupport.js";
+import { POWER_RATING_BALANCE } from "../../engines/powerRatingBalance.js";
 import { committedPowerRatingBinding } from "../../engines/powerRatingBinding.js";
 import { bindingDigest } from "../../engines/nativeRecordingIntegration.js";
 
@@ -48,19 +46,14 @@ interface ProcessingJob {
   attempts?: number;
 }
 
-interface PowerRatingProfileDocument {
-  name?: string;
-  profileVersion?: number;
-  engineVersion?: string;
-  config?: PowerRatingConfig;
-}
-
-interface ResolvedPowerRatingProfile {
-  profileId: string;
-  profileVersion: number;
-  name: string;
-  config: PowerRatingConfig;
-}
+/** The name every stored rating already carries for AOF_POWER_RATING_V1. A new version needs its own name here. */
+const profile = {
+  profileId: "BUILTIN_DEFAULT",
+  profileVersion: 0,
+  name: "Built-in Power Rating V1",
+  config: POWER_RATING_BALANCE.config,
+};
+const configuration = { version: POWER_RATING_BALANCE.version, fingerprint: POWER_RATING_BALANCE.fingerprint };
 
 export const POWER_RATING_REBUILD_LIMITS = Object.freeze({
   completedMatches: 2048, players: 512, historyEntries: 8192, transactionWrites: 450,
@@ -71,53 +64,6 @@ const capacity = (input: string) => new HttpsError("failed-precondition",
 
 function timestampMillis(value: unknown): number | null {
   return value instanceof Timestamp ? value.toMillis() : null;
-}
-
-async function loadActivePowerRatingProfile(
-  transaction: Transaction,
-  leagueStateSnapshot: FirebaseFirestore.DocumentSnapshot,
-): Promise<ResolvedPowerRatingProfile> {
-  const profileId = leagueStateSnapshot.exists && typeof leagueStateSnapshot.data()?.powerRatingProfileId === "string"
-    ? leagueStateSnapshot.data()!.powerRatingProfileId as string
-    : null;
-
-  if (!profileId) {
-    return {
-      profileId: "BUILTIN_DEFAULT",
-      profileVersion: 0,
-      name: "Built-in Power Rating V1",
-      config: DEFAULT_POWER_RATING_CONFIG,
-    };
-  }
-
-  const profileSnapshot = await transaction.get(db.collection(collections.powerRatingProfiles).doc(profileId));
-  if (!profileSnapshot.exists) {
-    throw new HttpsError("failed-precondition", "The active Power Rating profile does not exist.");
-  }
-
-  const profile = profileSnapshot.data() as PowerRatingProfileDocument;
-  if (profile.engineVersion !== POWER_RATING_ENGINE_VERSION) {
-    throw new HttpsError("failed-precondition", "The active Power Rating profile uses an unsupported engine version.");
-  }
-  if (!profile.config || typeof profile.profileVersion !== "number") {
-    throw new HttpsError("failed-precondition", "The active Power Rating profile is incomplete.");
-  }
-
-  try {
-    validatePowerRatingConfig(profile.config);
-  } catch (error) {
-    throw new HttpsError(
-      "failed-precondition",
-      error instanceof Error ? error.message : "The active Power Rating profile is invalid.",
-    );
-  }
-
-  return {
-    profileId,
-    profileVersion: profile.profileVersion,
-    name: profile.name ?? `Power Rating Profile ${profile.profileVersion}`,
-    config: profile.config,
-  };
 }
 
 async function resolveStableOrderAt(
@@ -163,6 +109,39 @@ function assertRateableMatch(
   }
 }
 
+async function readTrigger(
+  transaction: Transaction,
+  { matchId, expectedResultRevision }: { matchId: string; expectedResultRevision?: number | null },
+) {
+  const jobs = db.collection(collections.processingJobs);
+  const ref = db.collection(collections.matches).doc(matchId);
+  const snapshot = await transaction.get(ref);
+  if (!snapshot.exists) throw new HttpsError("not-found", "Match not found.");
+  const match = snapshot.data() as MatchForRating;
+  if (match.status !== "COMPLETED" || !match.canonicalResult || match.activeResultDisputeId) {
+    throw new HttpsError("failed-precondition", "Only a completed, undisputed Match with a canonical result can trigger rating processing.");
+  }
+  const revision = canonicalRevision(match.canonicalResult);
+  if (expectedResultRevision != null && revision !== expectedResultRevision) {
+    throw new HttpsError("failed-precondition", "The triggering rating job is for an older result revision.");
+  }
+  const [revisionedJobSnapshot, legacyJobSnapshot] = await Promise.all([
+    transaction.get(jobs.doc(resultProcessingJobId(matchId, revision))),
+    transaction.get(jobs.doc(`MATCH_RESULT_${matchId}`)),
+  ]);
+  const jobSnapshot = revisionedJobSnapshot.exists
+    ? revisionedJobSnapshot
+    : revision === 1 && legacyJobSnapshot.exists
+      ? legacyJobSnapshot
+      : null;
+  if (!jobSnapshot) throw new HttpsError("failed-precondition", "No processing job exists for the current result revision.");
+  const job = jobSnapshot.data() as ProcessingJob;
+  if ((job.resultRevision != null && job.resultRevision !== revision) || job.status === "BLOCKED" || job.status === "SUPERSEDED") {
+    throw new HttpsError("failed-precondition", "The current result processing job cannot process ratings.");
+  }
+  return { ref, match, revision, job, jobRef: jobSnapshot.ref };
+}
+
 export async function processPowerRatings(
   input: ProcessPowerRatingsInput,
   actor: ResultProcessingActor,
@@ -170,49 +149,37 @@ export async function processPowerRatings(
 ) {
   const { requestId, matchId } = input;
   if (!matchId) throw new HttpsError("invalid-argument", "matchId is required.");
+  return (await rebuildAllPowerRatings({ requestId, matchId, expectedResultRevision }, actor))!;
+}
 
+/** A release with new approved numbers rebuilds every rating once, without waiting for the next result. */
+export async function applyPowerRatingConfiguration(actor: ResultProcessingActor): Promise<void> {
+  const stored = (await db.collection(collections.leagueState).doc(leagueStateDocumentId).get()).data()?.powerRatingProjection;
+  if (stored && stored.configuration?.fingerprint !== configuration.fingerprint) await rebuildAllPowerRatings(null, actor);
+}
+
+/** With a trigger, also finishes that Battle's job. Without one, does nothing once the numbers are in use. */
+async function rebuildAllPowerRatings(
+  trigger: { requestId: string; matchId: string; expectedResultRevision?: number | null } | null,
+  actor: ResultProcessingActor,
+) {
   const matches = db.collection(collections.matches);
   const players = db.collection(collections.players);
-  const jobs = db.collection(collections.processingJobs);
   const leagueStateRef = db.collection(collections.leagueState).doc(leagueStateDocumentId);
-  const triggerMatchRef = matches.doc(matchId);
 
   // Read every input and commit the diff, the generation and the job together.
   // Firestore retries the complete calculation if another result or profile wins
   // the race. A failed transaction leaves the previous projection intact.
   return db.runTransaction(async (transaction) => {
-    const [leagueState, triggerSnapshot] = await Promise.all([
-      transaction.get(leagueStateRef), transaction.get(triggerMatchRef),
-    ]);
-    if (!triggerSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
-    const triggerMatch = triggerSnapshot.data() as MatchForRating;
-    if (triggerMatch.status !== "COMPLETED" || !triggerMatch.canonicalResult || triggerMatch.activeResultDisputeId) {
-      throw new HttpsError("failed-precondition", "Only a completed, undisputed Match with a canonical result can trigger rating processing.");
-    }
-    const triggerRevision = canonicalRevision(triggerMatch.canonicalResult);
-    if (expectedResultRevision != null && triggerRevision !== expectedResultRevision) {
-      throw new HttpsError("failed-precondition", "The triggering rating job is for an older result revision.");
-    }
-    const [profile, completedSnapshot, allPlayers, revisionedJobSnapshot, legacyJobSnapshot] = await Promise.all([
-      loadActivePowerRatingProfile(transaction, leagueState),
+    const leagueState = await transaction.get(leagueStateRef);
+    if (!trigger && leagueState.data()?.powerRatingProjection?.configuration?.fingerprint === configuration.fingerprint) return null;
+    const processing = trigger && await readTrigger(transaction, trigger);
+    const [completedSnapshot, allPlayers] = await Promise.all([
       transaction.get(matches.where("status", "==", "COMPLETED").limit(POWER_RATING_REBUILD_LIMITS.completedMatches + 1)),
       transaction.get(players.limit(POWER_RATING_REBUILD_LIMITS.players + 1)),
-      transaction.get(jobs.doc(resultProcessingJobId(matchId, triggerRevision))),
-      transaction.get(jobs.doc(`MATCH_RESULT_${matchId}`)),
     ]);
     if (completedSnapshot.size > POWER_RATING_REBUILD_LIMITS.completedMatches) throw capacity("result read");
     if (allPlayers.size > POWER_RATING_REBUILD_LIMITS.players) throw capacity("player read");
-    const jobSnapshot = revisionedJobSnapshot.exists
-      ? revisionedJobSnapshot
-      : triggerRevision === 1 && legacyJobSnapshot.exists
-        ? legacyJobSnapshot
-        : null;
-    if (!jobSnapshot) throw new HttpsError("failed-precondition", "No processing job exists for the current result revision.");
-
-    const job = jobSnapshot.data() as ProcessingJob;
-    if ((job.resultRevision != null && job.resultRevision !== triggerRevision) || job.status === "BLOCKED" || job.status === "SUPERSEDED") {
-      throw new HttpsError("failed-precondition", "The current result processing job cannot process ratings.");
-    }
 
     const eligible = completedSnapshot.docs
       .map((snapshot) => ({ snapshot, data: snapshot.data() as MatchForRating }))
@@ -241,9 +208,10 @@ export async function processPowerRatings(
 
     // Shared victories have no approved skill-rating model, but corrections must
     // still rebuild the eligible history to remove a formerly rated solo result.
-    const unratedCoalition=triggerMatch.format==="FFA" && triggerMatch.context?.affectsPowerRating===true &&
-      triggerMatch.canonicalResult.type==="COALITION_WIN";
-    if (!ratingMatches.some((match) => match.matchId === matchId) && !unratedCoalition) {
+    const triggerMatch=processing?.match;
+    const unratedCoalition=triggerMatch?.format==="FFA" && triggerMatch.context?.affectsPowerRating===true &&
+      triggerMatch.canonicalResult?.type==="COALITION_WIN";
+    if (trigger && !ratingMatches.some((match) => match.matchId === trigger.matchId) && !unratedCoalition) {
       throw new HttpsError("failed-precondition", "The triggering Match is not eligible to affect Power Rating.");
     }
 
@@ -265,7 +233,7 @@ export async function processPowerRatings(
     });
     const playerIds = new Set([
       ...projections.keys(), ...previouslyRated.map(p => p.id),
-      ...(unratedCoalition ? triggerMatch.participants?.map(p => p.playerId) ?? [] : []),
+      ...(unratedCoalition ? triggerMatch!.participants?.map(p => p.playerId) ?? [] : []),
     ]);
     for (const id of playerIds) {
       if (!playerById.has(id)) throw new HttpsError("failed-precondition", `Rated player ${id} no longer exists.`);
@@ -348,8 +316,9 @@ export async function processPowerRatings(
     ]));
     const previousProjection=leagueState.data()?.powerRatingProjection;
     if (previousProjection?.generation!==generation ||
+      previousProjection.configuration?.fingerprint!==configuration.fingerprint ||
       bindingDigest(previousProjection.playerBindings??null)!==bindingDigest(playerBindings)) {
-      const powerRatingProjection={...provenance,generation,playerBindings,committedAt:now};
+      const powerRatingProjection={...provenance,configuration,generation,playerBindings,committedAt:now};
       changes.push(()=>leagueState.exists?transaction.update(leagueStateRef,{powerRatingProjection}):
         transaction.set(leagueStateRef,{powerRatingProjection},{merge:true}));
     }
@@ -357,45 +326,19 @@ export async function processPowerRatings(
     if (changes.length + (actor.source === "ADMIN" ? 4 : 3) > POWER_RATING_REBUILD_LIMITS.transactionWrites) {
       throw capacity("atomic write");
     }
-    if (actor.source === "ADMIN") {
-      await reserveIdempotencyKey(transaction, requestId, "adminProcessPowerRatings", actor.authUid);
+    if (trigger && actor.source === "ADMIN") {
+      await reserveIdempotencyKey(transaction, trigger.requestId, "adminProcessPowerRatings", actor.authUid);
     }
     for (const change of changes) change();
-    const completedSteps = new Set(job.completedSteps ?? []);
-    const alreadyProcessed = completedSteps.has("POWER_RATING");
-    completedSteps.add("POWER_RATING");
-    const pendingSteps = (job.pendingSteps ?? []).filter((step) => step !== "POWER_RATING");
-    const jobCompleted = pendingSteps.length === 0;
-
-    transaction.update(jobSnapshot.ref, {
-      status: jobCompleted ? "COMPLETED" : "PENDING",
-      completedSteps: [...completedSteps],
-      pendingSteps,
-      attempts: Number(job.attempts ?? 0) + 1,
-      lastError: null,
-      updatedAt: now,
-      ...(jobCompleted ? { completedAt: now } : {}),
-    });
-
-    transaction.update(triggerMatchRef, {
-      processingState: jobCompleted ? "COMPLETE" : "PENDING",
-      powerRatingProcessedRevision: triggerRevision,
-      powerRatingParticipation:unratedCoalition ? "UNRATED_COALITION":"RATED",
-      powerRatingAlgorithmVersion: POWER_RATING_ENGINE_VERSION,
-      powerRatingProfileId: profile.profileId,
-      powerRatingProfileVersion: profile.profileVersion,
-      powerRatingRebuiltAt: now,
-      updatedAt: now,
-    });
-
     writeAdminAudit(transaction, {
       actorUid: actor.authUid,
       actorPlayerId: actor.playerId,
       action: "POWER_RATINGS_REBUILT",
-      targetType: "MATCH",
-      targetId: matchId,
+      targetType: processing ? "MATCH" : "LEAGUE",
+      targetId: trigger?.matchId ?? leagueStateDocumentId,
       after: {
-        triggerResultRevision: triggerRevision,
+        triggerResultRevision: processing?.revision ?? null,
+        configuration,
         algorithmVersion: POWER_RATING_ENGINE_VERSION,
         powerRatingProfileId: profile.profileId,
         powerRatingProfileVersion: profile.profileVersion,
@@ -405,6 +348,35 @@ export async function processPowerRatings(
         historyEntries: rebuilt.history.length,
         processingSource: actor.source,
       },
+    });
+
+    if (!trigger || !processing || !triggerMatch) return null;
+
+    const completedSteps = new Set(processing.job.completedSteps ?? []);
+    const alreadyProcessed = completedSteps.has("POWER_RATING");
+    completedSteps.add("POWER_RATING");
+    const pendingSteps = (processing.job.pendingSteps ?? []).filter((step) => step !== "POWER_RATING");
+    const jobCompleted = pendingSteps.length === 0;
+
+    transaction.update(processing.jobRef, {
+      status: jobCompleted ? "COMPLETED" : "PENDING",
+      completedSteps: [...completedSteps],
+      pendingSteps,
+      attempts: Number(processing.job.attempts ?? 0) + 1,
+      lastError: null,
+      updatedAt: now,
+      ...(jobCompleted ? { completedAt: now } : {}),
+    });
+
+    transaction.update(processing.ref, {
+      processingState: jobCompleted ? "COMPLETE" : "PENDING",
+      powerRatingProcessedRevision: processing.revision,
+      powerRatingParticipation:unratedCoalition ? "UNRATED_COALITION":"RATED",
+      powerRatingAlgorithmVersion: POWER_RATING_ENGINE_VERSION,
+      powerRatingProfileId: profile.profileId,
+      powerRatingProfileVersion: profile.profileVersion,
+      powerRatingRebuiltAt: now,
+      updatedAt: now,
     });
 
     const triggerPlayerIds = new Set(triggerMatch.participants?.map((participant) => participant.playerId) ?? []);
@@ -419,8 +391,8 @@ export async function processPowerRatings(
 
     return {
       success: true,
-      matchId,
-      resultRevision: triggerRevision,
+      matchId: trigger.matchId,
+      resultRevision: processing.revision,
       algorithmVersion: POWER_RATING_ENGINE_VERSION,
       powerRatingProfile: {
         id: profile.profileId,

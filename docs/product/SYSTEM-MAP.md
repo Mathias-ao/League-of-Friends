@@ -77,7 +77,11 @@ Each accepted result revision has one job in `processingJobs`. It is the rebuild
 
 - **One step.** Win/loss Statistics, awards and records read their inputs and write only the changed rows in one transaction (`functions/src/services/projectionReplacement.ts`). A failure keeps the previous result, and an older rebuild cannot overwrite a newer one. A full rewrite for 64 players and 2,001 Battles is 3.5 MiB; a rebuild over 6 MiB is refused and pauses the job.
 
-Still to do in step 5: provenance and configuration changes; the closed Season guard; and removing the Statistics copies nobody reads.
+- **Provenance.** `functions/src/domain/resultProvenance.ts` is the shared stamp: evidence, processor revision and configuration version. Season Points rows, win/loss totals and awards carry it. Power Rating keeps one stamp for all ratings in `leagueState`. Gold, pair history and stored profiles keep the bindings they had. Opponent and teammate totals and recording records have no stamp.
+- **New Power Rating numbers.** The five-minute schedule compares the approved file with the stored stamp and rebuilds all ratings once after a release.
+- **Closed Season.** `functions/src/services/seasonLock.ts` refuses new results, disputes, corrections and evidence reviews in a Season with status `COMPLETED` or `ARCHIVED`, and keeps its points, Gold, statistics, records and awards. Its unfinished jobs wait for the owner to reopen it. Career values go on.
+
+Backlog: remove `experienceLifetime` and `statisticsExperience`, which nothing reads, and their three triggers. Streak Gold (off) pays across Seasons and does not check the lock itself.
 
 ### Build references before migration
 
