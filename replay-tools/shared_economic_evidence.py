@@ -7,7 +7,7 @@ from collections import defaultdict, deque
 import math
 
 from economy_statistics_v5 import _is_house
-from map_presence import _is_town_center
+from map_presence import _is_town_center, home_town_center
 from map_presence_v5 import (
     EXPANSION_CLUSTER_LINK_TILES, EXPANSION_HOME_RADIUS_MAP_FRACTION,
     _cluster_indices, _expansion_building_kind,
@@ -281,7 +281,10 @@ def project_shared_economic_evidence(manifest, body, catalog, initial_objects, m
         civ = (player.get("civilization") or {}).get("rawId")
         civ = civ if type(civ) is int and civ > 0 else None
         witnesses = map_presence[str(slot)]["startingTownCenters"]["objects"]
-        tc = witnesses[0] if len(witnesses) == 1 else {}
+        home_index = 0 if len(witnesses) == 1 else home_town_center(
+            [((w["position"] or {}).get("x", math.inf), (w["position"] or {}).get("y", math.inf)) for w in witnesses],
+            player.get("startPosition"))
+        tc = {} if home_index is None else witnesses[home_index]
         dims = type(width) is int and type(height) is int and width > 0 and height > 0
         pos = tc.get("position") or {}
         home = _point(pos.get("x"), pos.get("y"), width, height) if dims else None

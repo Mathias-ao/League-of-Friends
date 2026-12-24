@@ -24,6 +24,8 @@ class CompactProjector:
         self.duration = 0
         self.complete = True
         self.economic_command_gaps: dict[str, int] = {}
+        self.tribute_fee_rates: dict[str, list[float]] = {}
+        self.last_unit_high: dict[str, int] = {}
         self.events = {key: [] for key in ('buildEvents', 'wallEvents', 'productionEvents', 'researchEvents',
                        'marketEvents', 'tributeEvents', 'diplomacyEvents', 'flareEvents', 'resignations')}
 
@@ -100,9 +102,14 @@ class CompactProjector:
                 amountStatus='decoded_raw' if amount is not None else 'insufficient_evidence',
                 buildingId=p.get('building_id'), producerBuildingTypeId=producer_building_type,
                 producerBuildingTypeSource=producer_type_source, producerObjectIds=ids)
+        elif name in ('ORDER', 'MOVE') and (p.get('_rawLayout') or {}).get('lastSelectedIdHighRaw'):
+            self.last_unit_high[event['eventId']] = p['_rawLayout']['lastSelectedIdHighRaw']
         elif name in ('BUY', 'SELL'):
             add('marketEvents', type=name, resourceId=p.get('resource_id'), amount=p.get('amount'), marketObjectIds=ids)
         elif name in ('TRIBUTE', 'DE_TRIBUTE'):
+            rates = (p.get('_rawLayout') or {}).get('tributeFeeRatesRaw')
+            if rates is not None:
+                self.tribute_fee_rates[event['eventId']] = rates
             add('tributeEvents', targetReplaySlot=event.get('targetPlayerId'), resourceId=p.get('resource_id'),
                 **{k: p.get(k) for k in ('amount', 'fee', 'food', 'wood', 'gold', 'stone')})
         if event['eventType'] == 'command.diplomacy_change':

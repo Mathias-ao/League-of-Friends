@@ -7,7 +7,9 @@ No process-global monkeypatching: the threaded upload worker is safe to reuse.
 """
 from __future__ import annotations
 
+import io
 import struct
+import zlib
 from mgz.fast import header as upstream
 from mgz.util import Version
 
@@ -133,7 +135,61 @@ def parse_scenario_68_9(stream):
                 unparsedTailByteOffset=stream.tell())
 
 
+HANDICAP_PREFIX_BYTES = 1 << 20  # The lobby players sit at the start of the header, long before the map.
+
+
+def _lobby_handicaps(data):
+    """(slot, civilization, percent) per DE 68.9 lobby player. The pinned decoder reads past the percentage."""
+    length, = struct.unpack("<I4x", data.read(8))
+    header = io.BytesIO(zlib.decompressobj(-15).decompress(data.read(length - 8), HANDICAP_PREFIX_BYTES))
+    upstream.parse_version(header, data)
+    r = SectionReader(header)
+    r.read(4 + 4 + 12)  # Build, timestamp.
+    r.read(4 * r.count())  # DLC.
+    r.read(64)  # Map, victory, start, speed, treaty, population, player count.
+    r.read(28 + 14)  # Difficulty and lobby flags.
+    rows = []
+    for _ in range(8):
+        r.read(20)
+        civilization = r.value("<I")
+        r.read(4 * r.count())  # Offered civilizations.
+        upstream.de_string(header)
+        r.read(1)
+        for _ in range(3):
+            upstream.de_string(header)
+        r.read(4 + 4 + 4)  # Type, profile.
+        slot = r.value("<i")
+        r.read(2 + 4)
+        percent = r.value("<i")
+        r.read(4)
+        upstream.de_string(header)
+        rows.append((slot, civilization, percent))
+    return rows
+
+
+def _handicaps(data, players):
+    """Percent per slot, or nothing at all unless every lobby row matches the decoder's own reading."""
+    try:
+        rows = _lobby_handicaps(data)
+    except (RuntimeError, ValueError, struct.error, zlib.error):
+        return []
+    if [row[:2] for row in rows] != [(p["number"], p["civilization_id"]) for p in players]:
+        return []
+    return [{"number": slot, "percent": percent} for slot, _, percent in rows if 1 <= slot <= 8 and 100 <= percent <= 200]
+
+
 def parse(data):
+    start = data.tell()
+    header = _parse(data)
+    if header["version"] is Version.DE and header["save_version"] == 68.9:
+        end = data.tell()
+        data.seek(start)
+        header["aofHandicaps"] = _handicaps(data, header["de"]["players"])
+        data.seek(end)
+    return header
+
+
+def _parse(data):
     start = data.tell()
     header = upstream.decompress(data)
     version, game, save, log = upstream.parse_version(header, data)

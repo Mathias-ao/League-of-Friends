@@ -29,6 +29,7 @@ EXPANSION_MIN_HOME_DISTANCE_TILES = 14.0
 EXPANSION_DEDUPE_DISTANCE_TILES = 3.0
 FORWARD_MIN_HOME_DISTANCE_TILES = 16.0
 FORWARD_ENEMY_ADVANTAGE_TILES = 4.0
+START_POSITION_TOLERANCE_TILES = 0.5
 
 # Gold influence is a final-match spatial proxy over observed placements.
 # Contribution decays linearly to zero at the declared radius.
@@ -106,6 +107,15 @@ def _point_from_build(event: dict[str, Any]) -> tuple[float, float] | None:
     return float(x), float(y)
 
 
+def home_town_center(points: list[tuple[float, float]], start: Any) -> int | None:
+    """Index of the Town Center standing on the recorded start position, if exactly one does."""
+    if not isinstance(start, dict) or any(type(start.get(axis)) not in (int, float) for axis in "xy"):
+        return None
+    found = [index for index, point in enumerate(points)
+             if math.dist(point, (start["x"], start["y"])) <= START_POSITION_TOLERANCE_TILES]
+    return found[0] if len(found) == 1 else None
+
+
 def _home_anchors(
     manifest: dict[str, Any],
     catalog: dict[str, Any],
@@ -126,11 +136,15 @@ def _home_anchors(
         if _is_town_center(catalog, payload.get("objectId")):
             tc_points[owner].append(point)
 
+    starts = {int(row["playerId"]): row.get("startPosition") for row in manifest.get("participants", [])}
     anchors: dict[int, dict[str, Any]] = {}
     for player_id in participant_ids:
         points = tc_points.get(player_id) or all_points.get(player_id) or []
         if not points:
             continue
+        if len(tc_points.get(player_id, ())) > 1:
+            home = home_town_center(points, starts[player_id])
+            points = points if home is None else [points[home]]
         anchors[player_id] = {
             "x": sum(point[0] for point in points) / len(points),
             "y": sum(point[1] for point in points) / len(points),

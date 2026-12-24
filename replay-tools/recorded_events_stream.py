@@ -457,6 +457,8 @@ def load_analysis(path: Path, metadata: dict, *, include_terrain_grid: bool = Fa
             "postgameEvents": postgame, "body": body, "fundamentals": fundamentals(body), "initialObjects": objects,
             "actionEvents": actions, "cameraEvents": [],
             "economicCommandGaps": projector.economic_command_gaps,
+            "tributeFeeRates": projector.tribute_fee_rates, "lastUnitHigh": projector.last_unit_high,
+            "startPositions": {row["playerId"]: row["position"] for row in header["initialPlayerObservations"]},
             # Existing models did not receive elevations. Enabling them is a separately versioned correction.
             "terrainElevation": {"width": manifest["initialState"]["map"]["width"], "height": manifest["initialState"]["map"]["height"], "values": [],
                                  "basis": "initial parser-fact terrain tile elevation in canonical tile order"},
