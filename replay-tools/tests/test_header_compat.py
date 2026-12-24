@@ -52,6 +52,8 @@ class HeaderCompatibilityTests(unittest.TestCase):
             with self.subTest(recording=path.name):
                 with path.open('rb') as stream:
                     repaired, repaired_offset = parse(stream), stream.tell()
+                # The one addition to the pinned decoder's reading. Every genuine player has none.
+                self.assertEqual({row["percent"] for row in repaired.pop("aofHandicaps")}, {100})
                 with path.open('rb') as stream:
                     original, original_offset = upstream.parse(stream), stream.tell()
                 self.assertEqual(repaired_offset, original_offset)

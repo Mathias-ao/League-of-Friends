@@ -150,8 +150,13 @@ def command_layout(raw_operation: bytes, action_name: str) -> dict[str, Any]:
         elif action_name == 'BUILD':
             selected, _, _, _, u2, u3, u4 = struct.unpack_from('<h2xffI8xhbb', raw)
             result.update(selectedCountRaw=selected, unknownInt16=u2, unknownByte1=u3, unknownByte2=u4)
+        elif action_name == 'DE_TRIBUTE':
+            result['tributeFeeRatesRaw'] = list(struct.unpack_from('<4f', raw, 16))  # Wood, food, gold, stone.
         elif action_name in ('ORDER', 'MOVE'):
-            result['selectedCountRaw'] = struct.unpack_from('<h', raw, 12)[0]
+            selected = result['selectedCountRaw'] = struct.unpack_from('<h', raw, 12)[0]
+            # The decoder starts the unit list two bytes early, which loses the last unit's upper half.
+            if selected > 0 and len(raw) == 20 + 4 * selected and (high := struct.unpack_from('<H', raw, len(raw) - 2)[0]):
+                result['lastSelectedIdHighRaw'] = high
     except (struct.error, ValueError):
         result['layoutFieldsStatus'] = 'partial'
     return result

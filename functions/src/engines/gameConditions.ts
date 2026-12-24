@@ -6,7 +6,9 @@ export type GameConditions={
   version:1;
   players:{replaySlot:number;townCenters:Fact<number>;villagers:Fact<number>;usualVillagers:Fact<number>;
     /** Absent from records made before unusual starts were read: unreadable, so Pending. */
-    militaryBuildings?:Fact<number>}[];
+    militaryBuildings?:Fact<number>;
+    /** 100 is no handicap. Absent from records made before handicaps were read. */
+    handicapPercent?:Fact<number>}[];
   mapId?:Fact<number>;moddedMap?:Fact<boolean>;
   /** Terrain land units cannot cross. The maximum also counts terrain the reader cannot name. */
   waterPercent?:Fact<number>;waterPercentMax?:Fact<number>;sharedLandmass?:Fact<boolean>;

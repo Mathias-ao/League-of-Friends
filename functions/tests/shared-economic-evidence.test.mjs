@@ -48,6 +48,14 @@ test('independent source-bound measures select only the authenticated subject sl
   assert.throws(()=>projectSharedEconomicEvidence(bound,'outsider',proof),/participant/);
 });
 
+test('a home chosen among several starting Town Centers stays Pending until a genuine recording confirms it',()=>{
+  const {bound,proof}=fixture(),map=bound.statistics.participants[0].mapPresence;
+  const read=count=>{map.startingTownCenters={observedCount:count};return projectSharedEconomicEvidence(bound,'owner',proof).measures;};
+  assert.deepEqual(read(1).startingTownCenter.value,{x:10,y:15});
+  for(const field of ['startingTownCenter','remoteEconomicClusters','additionalTownCenterSites'])
+    assert.equal(read(2)[field].reason,'INITIAL_TOWN_CENTER_ANCHOR_UNVERIFIED');
+});
+
 test('missing old layer, corrected generation or unsupported comparable context stays Pending',()=>{
   const {bound,proof}=fixture();
   bound.statisticsArtifact.generation='8';
