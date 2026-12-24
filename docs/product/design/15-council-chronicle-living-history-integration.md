@@ -325,7 +325,7 @@ Run deterministic longitudinal histories plus genuine source probes. **Synthetic
 | Optional non-scoring recipient right of reply; mirrored in both private Chronicles | **Design refinement proposed by supplied review, incorporated for implementation** |
 | Chronicle source-linked treatment, rare questions and no duplicate grievance interpretation | **Preserve approved rarity and objective-source safeguards; new editorial implementation required** |
 | B4, H1, H3 and rupture detection behind grievances | **Evidence-dependent: implementer methods + owner genuine-play acceptance** |
-| Secure authorized public Council disclosure | **Implementer design + independent authorization/privacy review required** |
+| Secure authorized public Council disclosure | **Owner-approved, 24 December 2026:** every authenticated Retainer may read sealed Council statements, and a player sees a clear notice of this before sealing. Implementer design and independent privacy review still required |
 | Deploy, Grand Opening, publication or progression flags | **Not authorized by this specification** |
 
 ### Supersession
