@@ -22,7 +22,7 @@ Gold persists across official Seasons. Main Event Service pays once per Event fo
 | Main Event victory | 70 | 35 | 50 |
 | Warmup victory bounty | 40 | 10 | 20 |
 
-Season Points do not change: the winners share them equally. The table settles who achieved it ([04](04-main-event-reckoning.md#special-victories-how-the-field-was-won)); without agreement the ordinary shared win applies. The amounts need a new Gold policy version, which the owner approves at its release.
+Season Points do not change: the winners share them equally. The confirmed result names who achieved it ([04](04-main-event-reckoning.md#special-victories-how-the-field-was-won)); when allies held it together, the ordinary shared win applies. The amounts need a new Gold policy version, which the owner approves at its release.
 
 ## Living War Room Treasury
 

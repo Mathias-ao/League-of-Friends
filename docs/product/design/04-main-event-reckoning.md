@@ -23,32 +23,25 @@ Sealed testimony and upload processing progress independently. Reveal automatica
 **Phase III — The Grand Reveal:** Illuminate the table; reveal thematic connections from credited eliminators to fallen Retainers. Dim and cross out eliminated shields; crown official winners. Crowns and fallen status may coexist in supported fixed-team FFA. Shields show recognition and associated bounties. Display connections without implying an unverified elimination order. Distinguish disputed or missing attribution from accepted credit.
 
 ### Special victories: how the field was won
-**Owner decision, 24 December 2026.** An FFA can be won by a Wonder, by relics or by King of the Hill. The winner wins alone, or shares the victory with allies. Nobody takes second or third place, and every other reward stays. Recordings show the settings and who placed a Wonder, but not how the Game was won, so the table settles it, in Warmups and the Main Event. This never changes who won: that stays with the official result.
+**Owner decisions, 24 December 2026.** An FFA can be won by a Wonder, by relics or by King of the Hill. The winner wins alone, or shares the victory with allies. Nobody takes second or third place, and every other reward stays. A recording shows the settings and who placed a Wonder, but not how the Game was won. The players therefore say it **in the steps they already take**. There is no new page, vote or waiting time.
 
-**Asked only when it matters.** The question appears when the settings allow a special victory and the recording does not already prove another ending. When the last opponent's resignation ended the Game, nobody is asked.
+**1. The result report says how it ended.** One player already reports the FFA winners and another confirms, and a shared win is never confirmed by winners alone. The same form gains two answers, and the confirmation covers the whole sentence, for example “Cedric and Edmund won by Cedric's Wonder.”
 
-**One card per player, no extra step:**
+| Field | Shown | Answers |
+|---|---|---|
+| Who won | Always, as today | One or more Retainers |
+| How it ended | Only when the settings allow a special victory | “The last opponent fell or resigned” (preselected), Wonder, relics, the hill |
+| Who achieved it | Only for a special victory with several winners | One of the winners, or “They held it together”. For a Wonder, offer only winners whose recording shows one placed |
 
-| Player | Card |
-|---|---|
-| A nonwinner | Their testimony card gains one answer: “I still stood when the victory was declared.” Choosing it asks how it was won |
-| A fallen nonwinner | Their testimony as today. They may then say how it was won, or skip |
-| A surviving winner | “How was the field won?”, before the Man of the Hour card |
+- A player who disagrees does not confirm, and the existing result review decides, by someone who took no part. A correction replaces the whole sentence.
+- The confirmed ending is part of the official result, so Gold, points and places settle together with it. A nonwinner always takes part in the confirmation, so allies alone can never decide who earns more. The amounts are in [05](05-gold-economy.md#shared-special-victories).
+- When the recording already proves the ending, show it instead of asking.
 
-- **Answers:** Wonder, relics, the hill, none of these, I do not know. Offer only what the settings allow.
-- **Who achieved it** is asked only when several players won. Offer the winners' banners and “They held it together”. For a Wonder, offer only winners whose recording shows one placed.
-- **Sealed** like testimony, revealed at the Grand Reveal: “The Wonder of Cedric stood.” If the table settles later, show it then. Say that the players attest it, never that the recording proves it.
+**2. The testimony keeps its one card.** The Reckoning already knows the answer “I remained standing despite defeat”, which FFAs hide today. Offer it when the settings allow a special victory, and put it first once one is confirmed. It names no eliminator, and nobody earns elimination credit. If the confirmed result then shows no special victory, the existing review of contradicting testimony applies.
 
-**How it settles.** Contradicted answers and “I do not know” never count.
+**3. The Grand Reveal tells it.** The scroll at the centre of the table names the ending: “Victory by the Wonder of Cedric.” Whoever achieved it carries the mark of the Wonder, relic or hill beside the crown. Retainers who remained standing keep their shields uncrossed. The Imperial Verdict repeats the one line. Say that the players confirmed it, never that the recording proves it.
 
-| Question | Settled when |
-|---|---|
-| How it was won | Two players agree, at least one of them a nonwinner, and more agree than name any other ending. A winner's silence therefore cannot hide it |
-| Who achieved it | At least one nonwinner names the player, and more nonwinners name them than anyone else. Winners' own claims are shown but do not decide, because they gain or lose Gold by it |
-
-**Time and Gold.** The question closes when everyone has answered or skipped, or 24 hours after first authoritative completion. Until then only the victory Gold of a shared win waits, and the places stay Pending. Without agreement on who achieved it, or when allies held it together, the ordinary shared win applies. Without agreement on how it was won, the ordinary shared win applies and the places stay unresolved. The amounts are in [05](05-gold-economy.md#shared-special-victories). A named player may ask for the same review as for testimony, and a correction settles again.
-
-If an ally was cast out just before the victory, see [the Stolen Victory](10-relationships.md#152-the-stolen-victory).
+If an ally was cast out just before the victory, the [Stolen Victory](10-relationships.md#152-the-stolen-victory) follows after the Reveal, and only for the Retainers it concerns.
 
 ### Man of the Hour in the Reckoning
 **Owner decision, 22 December 2026.** In an FFA Main Battle of any kind, the Man of the Hour vote belongs to the Reckoning instead of the Command Post, because the whole field is already gathered at the table. A Warmup FFA has no such vote. The rules of [15 §4.1](15-council-chronicle-living-history-integration.md#41-universal-honourable-conduct--recipient-chivalry) apply, with these differences:

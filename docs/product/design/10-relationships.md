@@ -591,8 +591,8 @@ An unanswered Treachery invitation remains pending indefinitely and private. Fai
 **What must be established** (B breaks with A):
 1. An effective alliance ([14b §2](14b-attainment-requirements.md)). A truce that nobody acted on is not one, and ending it is no betrayal.
 2. B ended it first: B's recorded order to leave Ally came while A still held Ally toward B, and the alliance was not restored.
-3. A had not been eliminated and had not resigned before the break.
-4. The table settled a special victory ([04](04-main-event-reckoning.md#special-victories-how-the-field-was-won)). B is an official winner and A is not.
+3. A remained standing by their own Reckoning testimony, or resigned only after the break.
+4. The confirmed result is a special victory ([04](04-main-event-reckoning.md#special-victories-how-the-field-was-won)). B is an official winner and A is not.
 
 **Who struck first.** A late change of stance proves little: it may answer an ally who was about to do the same. The league judges only the order of recorded deeds, never a motive. What A does after B's break is a reaction and never counts against A.
 
@@ -610,7 +610,7 @@ An unanswered Treachery invitation remains pending indefinitely and private. Fai
 | **Stolen Victory** | Effective, so at least 10 minutes | At most 20 minutes | Opens A's grievance in a Main Event ([15 §4.3](15-council-chronicle-living-history-integration.md#43-grievances-as-first-person-hostility-evidence--the-major-revision)): Hostility 1, and B's Bond toward A weakens under B4 |
 | **Grievous** | At least 20 minutes | At most 5 minutes, and no recorded reason to fear A | Also Q04 at once ([11 §8](11-chronicle.md)), in Warmups too. “Betrayal” settles Treachery with the transition of §15.3 |
 
-An earlier break is ordinary diplomacy and keeps its ordinary rules. Every ally cast out has their own incident, voice and question. If the victim was the Emperor, Q04 is still asked: High Treason keeps its own bar, the fallen Imperial king. B keeps the ordinary rewards of the official result. The incident itself gives and takes no Reputation, points or Gold. If the table's answer or the recording is corrected, the incident is rebuilt or withdrawn. All numbers are candidate values in `functions/config/`, reviewed after two Events.
+An earlier break is ordinary diplomacy and keeps its ordinary rules. Every ally cast out has their own incident, voice and question. If the victim was the Emperor, Q04 is still asked: High Treason keeps its own bar, the fallen Imperial king. B keeps the ordinary rewards of the official result. The incident itself gives and takes no Reputation, points or Gold. If the result, the testimony or the recording is corrected, the incident is rebuilt or withdrawn. All numbers are candidate values in `functions/config/`, reviewed after two Events.
 
 ### 15.3 Exceptional transition
 
