@@ -2,14 +2,15 @@
 
 This model prices positive unit queue requests, research requests, building
 placements and wall tiles using the pinned entity catalog. It intentionally does
-not claim exact engine spend: cancellations/refunds, civilization-specific cost
-modifiers, market exchange, tribute and resource availability are not simulated.
+not claim exact engine spend: civilization-specific cost modifiers, market
+exchange, tribute and resource availability are not simulated. Cancelled requests
+are left out by the corrected input (statistics_input.py), not here.
 """
 from __future__ import annotations
 
 from typing import Any, Iterable
 
-from opening_statistics import AGE_RESEARCH_MS, AGE_TECH_IDS, _line_tiles
+from opening_statistics import AGE_TECH_IDS, _line_tiles, age_arrival_ms
 
 RESOURCE_COMMITMENT_VERSION = "AOF_RESOURCE_COMMITMENT_V1"
 RESOURCE_NAMES = ("Food", "Wood", "Gold", "Stone")
@@ -58,11 +59,11 @@ def _latest_research_time(research: list[dict[str, Any]], technology_id: int) ->
     return max(times) if times else None
 
 
-def _age_boundaries(research: list[dict[str, Any]]) -> dict[str, int | None]:
+def _age_boundaries(research: list[dict[str, Any]], participant: dict[str, Any]) -> dict[str, int | None]:
     result: dict[str, int | None] = {}
     for age in ("feudal", "castle", "imperial"):
         click = _latest_research_time(research, AGE_TECH_IDS[age])
-        result[age] = click + AGE_RESEARCH_MS[age] if click is not None else None
+        result[age] = age_arrival_ms(participant, age, click)
     return result
 
 
@@ -97,7 +98,7 @@ def project_resource_commitment(
         research = _player_events(body.get("researchEvents", []), player_id)
         builds = _player_events(body.get("buildEvents", []), player_id)
         walls = _player_events(body.get("wallEvents", []), player_id)
-        boundaries = _age_boundaries(research)
+        boundaries = _age_boundaries(research, participant)
 
         total = _empty_resources()
         by_age = {age: _empty_resources() for age in AGE_NAMES}
@@ -157,7 +158,8 @@ def project_resource_commitment(
             },
             "scope": (
                 "base catalog cost of positive unit queue requests, research requests, building placements "
-                "and rasterized wall tiles; excludes market exchange, tribute, cancellation/refund effects, "
+                "and rasterized wall tiles; excludes market exchange, tribute, "
+                + ("cancelled requests, " if "ageResearch" in participant else "cancellation/refund effects, ") +
                 "resource-availability validation and civilization-specific cost modifiers"
             ),
         }

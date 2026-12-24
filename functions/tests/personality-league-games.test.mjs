@@ -46,11 +46,11 @@ const [arabia,desert,arena,feudal]=await Promise.all([...['arabia','arabiandeser
   recordingPath('current-188329-settings','4v4_arabia_elo800-1400.aoe2record')].map(genuineDuel));
 
 test('genuine: Arabia and Arabian Desert keep their results and Arena now counts',()=>{
-  // Prosperous, Cautious, Traditionalist, Settler. The Arabia values equal the rated-only rule's.
-  assert.deepEqual([values(arabia,'owner-1'),values(arabia,'owner-2')],[[100,null,null,40],[74.58,0,61.72,57.14]]);
-  assert.deepEqual([values(desert,'owner-1'),values(desert,'owner-2')],[[28.69,0,null,40],[46.12,null,null,50]]);
+  // Prosperous, Cautious, Traditionalist, Settler. Requests cancelled in the queue do not count.
+  assert.deepEqual([values(arabia,'owner-1'),values(arabia,'owner-2')],[[100,null,null,40],[75.28,0,61.72,57.14]]);
+  assert.deepEqual([values(desert,'owner-1'),values(desert,'owner-2')],[[28.76,0,null,40],[45.92,null,null,50]]);
   // The Arena Game lasts 20:46: spending is measured, and settlement still needs 30:00.
-  assert.deepEqual([values(arena,'owner-1'),values(arena,'owner-2')],[[92.94,null,null,null],[27.53,null,null,null]]);
+  assert.deepEqual([values(arena,'owner-1'),values(arena,'owner-2')],[[92.94,null,null,null],[28.25,null,null,null]]);
   assert.equal(settlementEvidence(arena,owner).reason,'OBSERVED_CLOCK_OR_BODY_INCOMPLETE');
   for(const [item,map] of [[arabia,9],[desert,216],[arena,29]]){
     assert.equal(allowed(item),'CCCC C');

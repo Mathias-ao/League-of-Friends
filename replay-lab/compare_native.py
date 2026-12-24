@@ -1,4 +1,8 @@
-"""Cross-check two real worker trees. No patched functions or fabricated revision IDs.
+"""Cross-check two real worker trees. No fabricated revision IDs.
+
+The published statistics read corrected input (replay-tools/statistics_input.py), which the base tree cannot. So the
+same recording is projected once more with only that correction off, which must equal the base byte for byte, and the
+published statistics may differ from it only where the corrected input reaches.
 
 python replay-lab/compare_native.py BASE_CHECKOUT RECORDING
 Each tree runs in a separate interpreter. All packages are local and ephemeral.
@@ -9,6 +13,7 @@ from hashlib import sha256
 from itertools import zip_longest
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -149,6 +154,56 @@ def check_warfare_evidence(evidence, analysis):
     return evidence
 
 
+# Where unit lists, cancelled orders and age times can reach. Buildings, walls, market, tribute and APM cannot change.
+CORRECTED = re.compile(r"""(?x)
+    \.scope\.inputVersion | \.warnings | \.(pairSocialEvidence|sharedEpisodeDelivery|livingHistoryEvidence\.participants
+        |sharedEconomicEvidence\.participants|deedEvidence\.alliances)\b.*
+    | \.participants\[\d+\]\.(
+        opening\.(ageUp|firstMilitaryUnitQueued|loom\w+|villagersBeforeFeudalAge|wallTilesBeforeFeudal|wallStyle|housesBeforeFeudal)
+        | buildOrder
+        | economy\.(ecoMilitaryRatioAt20Minutes|ecoUpgradesByCastle|economicTechsResearched|farmsBefore\w+|horseCollar|longestTcIdleGap
+            |resourceCommitment|tcIdle\w+|tradeUnitsTrained|villagers\w+)
+        | military\.(armyCommitmentCheckpoints|blacksmithUpgrades|composition|engagements|first(MilitaryProduction|Siege|Warship)
+            |military(Spend|Techs|UnitCommitment|UnitsTrained|Buildings\.atCastleClick)|productionBuildingsUsed|trash\w+|universityTechs)
+        | execution\.(attackGroundPerQueuedSiege|queuedSiegeCountBasis|garrisonsDuringRaids|raidResponse|raidsSuffered|skirmishContext
+            |longestActionGapDarkAge)
+        | mapPresence\.scoutCoverageAt5Minutes)\b.*""")
+
+
+def differences(old, new, path=""):
+    if isinstance(old, dict) and isinstance(new, dict):
+        for key in sorted({*old, *new}):
+            yield from differences(old.get(key), new.get(key), f"{path}.{key}")
+    elif isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
+        for index, pair in enumerate(zip(old, new)):
+            yield from differences(*pair, f"{path}[{index}]")
+    elif old != new or type(old) is not type(new):
+        yield path
+
+
+def check_corrected_input(uncorrected, published):
+    outside = [path for path in differences(uncorrected, published) if not CORRECTED.fullmatch(path)]
+    if outside or uncorrected["scope"].get("inputVersion") or not published["scope"].get("inputVersion"):
+        raise ValueError(f"The corrected input changed something else: {outside[:5]}")
+
+
+def project_uncorrected(native, events, target):
+    """The published projection of these events with only the input correction off."""
+    import statistics_projector
+
+    def off(*_):
+        raise ValueError("Input correction is off")
+    statistics_projector.corrected_input = off
+    metadata = json.loads((target / "manifest.json").read_bytes())["recordedEvents"]
+    stats = native.project_statistics_from_analysis(
+        events.load_analysis(target / "events.jsonl.gz", metadata, include_terrain_grid=True),
+        direct_shared=True, fast_action_windows=True)
+    native.write_statistics(target / "uncorrected.json", stats)
+    native._gzip_json(target / "uncorrected.json", target / "uncorrected.json.gz")
+    with gzip.open(target / "statistics.direct.json.gz") as stream:
+        check_corrected_input(json.loads((target / "uncorrected.json").read_bytes()), json.load(stream))
+
+
 def without_added_fields(line):
     """A stored event as it was before the reader kept the tribute fee and the dropped half of a unit ID."""
     row = json.loads(line)
@@ -198,6 +253,7 @@ def produce(tree, source, target, reference):
         with gzip.open(target / "statistics.direct.json.gz") as stream:
             if json.load(stream)["gameConditions"] != expected_conditions:
                 raise ValueError("Published game conditions differ from recording")
+        project_uncorrected(native, events, target)
 
     if reference:
         # Project the *actual* proposed events with the old model. Even social
@@ -211,7 +267,7 @@ def produce(tree, source, target, reference):
         if expected == 188329:
             with gzip.open(target / "statistics.direct.json.gz") as stream:
                 baseline = json.load(stream)["coverage"]
-            with gzip.open(reference / "statistics.direct.json.gz") as stream:
+            with gzip.open(reference / "uncorrected.json.gz") as stream:
                 proposed = json.load(stream)["coverage"]
             check_188329(baseline, "unsupported_version", "decoded_commands_only")
             check_188329(proposed, "available", "de_queue_only")
@@ -246,7 +302,7 @@ def produce(tree, source, target, reference):
         stats["pairSocialEvidence"]["deeds"].sort(key=chronological_key)
         # The independently checked additions are the only new statistics keys.
         stats["gameConditions"] = conditions
-        with gzip.open(reference / "statistics.direct.json.gz") as stream:
+        with gzip.open(reference / "uncorrected.json.gz") as stream:
             proposed = json.load(stream)
         correct_economic_buildings(stats, proposed, analysis)
         stats["matchFacts"]["result"]["eliminationOutcomeEvidence"] = check_elimination_evidence(
@@ -257,7 +313,7 @@ def produce(tree, source, target, reference):
         stats["deedEvidence"] = check_deed_evidence(proposed["deedEvidence"], analysis)
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")
-        if (target / "reference.gz").read_bytes() != (reference / "statistics.direct.json.gz").read_bytes():
+        if (target / "reference.gz").read_bytes() != (reference / "uncorrected.json.gz").read_bytes():
             raise ValueError("Statistics bytes differ on identical verified input")
 
 

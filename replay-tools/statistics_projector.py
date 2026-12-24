@@ -15,7 +15,7 @@ from analysis_dataset import build_analysis_dataset, validate_analysis_dataset
 from build_order_classifier import classify_build_orders
 from economy_statistics_v5 import project_economy_statistics
 from shared_economic_evidence import project_shared_economic_evidence
-from honour_evidence import project_honour_evidence
+from honour_evidence import age_used_later, project_honour_evidence
 from opening_evidence import project_opening_evidence
 from warfare_evidence import project_warfare_evidence
 from living_history_statistics import project_living_history_statistics
@@ -34,6 +34,7 @@ from military_statistics_v5 import project_military_statistics
 from opening_statistics import project_opening_statistics
 from raid_detector import detect_raids
 from resource_commitment import project_resource_commitment
+from statistics_input import VERSION as STATISTICS_INPUT_VERSION, corrected_input
 from statistics_registry import build_registry
 from match_facts import project_match_facts
 from lobby_team_context import statistics_team_context, TEAM_CONTEXT_VERSION
@@ -75,15 +76,18 @@ def _inventory(counts: dict[str, Counter], catalog: dict, kind: str) -> dict[str
 EVIDENCE_SECTIONS = ("deedEvidence", "honourEvidence", "openingEvidence", "warfareEvidence")
 
 
-def _recording_evidence(analysis, manifest, catalog, raid_statistics):
-    """The evidence later features read. A section that fails is left out and reads as Pending; the recording is kept."""
-    reading, failure = None, None
+def _read_recording(analysis, manifest, catalog):
+    """(units, orders and relations of the recording, or why they could not be read)."""
     try:
-        reading = Reading(analysis, manifest=manifest, catalog=catalog)
+        return Reading(analysis, manifest=manifest, catalog=catalog), None
     except MemoryError:
         raise
     except Exception as error:
-        failure = type(error).__name__
+        return None, type(error).__name__
+
+
+def _recording_evidence(analysis, reading, failure, manifest, catalog, raid_statistics):
+    """The evidence later features read. A section that fails is left out and reads as Pending; the recording is kept."""
     result = {}
     for section, project in zip(EVIDENCE_SECTIONS, (
             lambda: project_deed_evidence(analysis, reading, raid_statistics=raid_statistics),
@@ -135,10 +139,24 @@ def project_statistics_from_analysis(
     selection_sizes: dict[str, list[int]] = defaultdict(list)
     formation_modes: dict[str, set[str]] = defaultdict(set)
     spatial_action_events: list[dict[str, Any]] = []
+    event_native = "recordedEventsVersion" in analysis["source"]
+    reading, reading_failure = _read_recording(analysis, manifest, catalog) if event_native else (None, None)
+    raw_manifest, body, action_events, input_version = manifest, analysis["body"], analysis["actionEvents"], None
+    if reading is not None:
+        try:
+            action_events, body, manifest = corrected_input(analysis, reading, manifest, age_used_later(reading))
+            input_version = STATISTICS_INPUT_VERSION
+        except MemoryError:
+            raise
+        except Exception:
+            # The recording is kept with uncorrected numbers, which carry no input version and so
+            # are never compared with corrected ones.
+            pass
+    mark_stage("recordingReadingMs")
+    spatial_action_events.extend(event for event in action_events if event.get("actorPlayerId") in slots)
     for event in analysis["actionEvents"]:
         if event.get("actorPlayerId") not in slots:
             continue
-        spatial_action_events.append(event)
         player = str(event["actorPlayerId"])
         name = event.get("sourceActionName") or "ERROR"
         action_counts[player][name] += 1
@@ -152,7 +170,6 @@ def project_statistics_from_analysis(
                     break
 
     mark_stage("actionIndexMs")
-    body = analysis["body"]
     fundamentals = analysis["fundamentals"]
     initial_objects = analysis["initialObjects"]
     build_orders = classify_build_orders(
@@ -186,7 +203,7 @@ def project_statistics_from_analysis(
         body=body,
         catalog=catalog,
         initial_objects=initial_objects,
-        action_events=analysis["actionEvents"],
+        action_events=action_events,
     )
     mark_stage("economyMs")
     military_statistics = project_military_statistics(
@@ -220,7 +237,7 @@ def project_statistics_from_analysis(
         manifest=manifest,
         catalog=catalog,
         initial_objects=initial_objects,
-        action_events=analysis["actionEvents"],
+        action_events=action_events,
         duration_ms=body["durationMs"],
         raid_statistics=raid_statistics,
         skirmish_statistics=skirmish_statistics,
@@ -310,11 +327,14 @@ def project_statistics_from_analysis(
         {"code": "ECONOMY_OUTCOMES_ARE_RECONSTRUCTED", "message": "Economy separates command observations from reconstructions. Villagers/trade units trained are queue-derived proxies; TC idle/gap metrics infer workload from decoded producer streams; animal counts are targeted-interaction proxies, not kill/gather outcomes."},
         {"code": "MILITARY_PRODUCTION_IS_QUEUE_DERIVED", "message": "Military V5 counts positive decoded military queue amounts and placement/research commands, using promoted DE producer-building type where needed. It does not assert completed units/buildings, surviving army, kills, deaths or damage."},
     ]
+    if input_version:
+        commitment = next(row for row in warnings if row["code"] == "RESOURCE_COMMITMENT_IS_ESTIMATED")
+        commitment["message"] = commitment["message"].replace("cancellations/refunds, ", "")
+        warnings.append({"code": "CANCELLED_REQUESTS_LEFT_OUT", "message": "Units, technologies and age-ups cancelled in the queue are not counted. Requests the game may have refused still are. Age times follow the civilization, and an unknown one stays open."})
     # Kept out of match_facts.py: that file identifies the stored events, which do not change.
     match_facts = project_match_facts(analysis)
     match_facts["result"]["eliminationOutcomeEvidence"] = project_elimination_evidence(analysis, match_facts)
     source = analysis["source"]
-    event_native = "recordedEventsVersion" in source
     projection_schema = STATISTICS_SCHEMA
     if event_native:
         projection_schema = STATISTICS_SCHEMA.with_name("recorded-events-statistics-v1.schema.json")
@@ -336,6 +356,7 @@ def project_statistics_from_analysis(
                   "decodeCoveragePercent": body["decodeCoveragePercent"],
                   "decodeCoverageMeaning": body["decodeCoverageMeaning"],
                   "teamContextVersion": TEAM_CONTEXT_VERSION,
+                  **({"inputVersion": input_version} if input_version else {}),
                   "engagementRelationBasis": "lobby_groups_only_not_effective_diplomacy"},
         "participants": participants,
         "pairSocialEvidence": project_pair_social_evidence(
@@ -384,8 +405,9 @@ def project_statistics_from_analysis(
         )
         result["livingHistoryEvidence"] = project_living_history_statistics(
             manifest, body, catalog, map_presence_statistics, analysis.get("economicCommandGaps"),
+            observed=analysis["body"],
         )
-        result.update(_recording_evidence(analysis, manifest, catalog, raid_statistics))
+        result.update(_recording_evidence(analysis, reading, reading_failure, raw_manifest, catalog, raid_statistics))
         result["livingHistoryEvidence"]["catalogSha256"] = sha256(selected_catalog)
         result["livingHistoryEvidence"]["catalogSelection"] = catalogue_selection(
             selected_catalog, catalog_path is not None, BUILD_ENTITY_CATALOGS,

@@ -165,27 +165,37 @@ export async function socialEvidenceAcceptance({db,bucket,actor,matchId,gameId,n
     await alteredWithheld();await sr.set(source);
     // Alternate isolated publication fixture, not a production migration: the
     // same authentic binary is exported/projected by the existing canonical path.
-    const canonical=JSON.parse(gunzipSync(await readFile('.replay-lab/social-canonical.json.gz')));
-    const artifact=encodeReplayStatistics(canonical),path='social-acceptance/canonical.json.gz';
-    await bucket.file(path).save(artifact.bytes,{resumable:false,preconditionOpts:{ifGenerationMatch:0}});
-    const legacy={state:'READY',matchId,gameId,sourceHash:source.sourceHash,
-      replayStatisticsRevision:source.replayStatisticsRevision,playerMapping:source.playerMapping,
-      matchFacts:canonical.matchFacts,canonical:{extractionRunId:canonical.source.extractionRunId},
-      statistics:{path,...artifact.metadata}};
+    const {canonical,uncorrected}=JSON.parse(gunzipSync(await readFile('.replay-lab/social-canonical.json.gz')));
+    const [statisticsBytes]=await bucket.file(source.statistics.path,{generation:source.statistics.generation}).download();
+    const {statisticsProjectionVersion,source:origin,matchFacts,pairSocialEvidence,participants}=JSON.parse(gunzipSync(statisticsBytes));
+    const published={statisticsProjectionVersion,source:origin,matchFacts,pairSocialEvidence,participants:participants.map(({playerId})=>({playerId}))};
+    const legacySource=async(label,statistics)=>{
+      const artifact=encodeReplayStatistics(statistics),path='social-acceptance/'+label+'.json.gz';
+      await bucket.file(path).save(artifact.bytes,{resumable:false,preconditionOpts:{ifGenerationMatch:0}});
+      return {state:'READY',matchId,gameId,sourceHash:source.sourceHash,
+        replayStatisticsRevision:source.replayStatisticsRevision,playerMapping:source.playerMapping,
+        matchFacts:statistics.matchFacts,canonical:{extractionRunId:statistics.source.extractionRunId},
+        statistics:{path,...artifact.metadata}};
+    };
     // Swap the whole isolated fixture to a pre-3a publication. A stale
     // native head over a different payload must never qualify as legacy.
     const head=db.collection('gameEvidence').doc(gameKey(matchId,gameId));
     const nativeHead=(await head.get()).data();
     assert.equal(nativeHead.activeRevision,source.layer2Revision);
-    await db.batch().delete(head).set(sr,legacy).commit();
-    const canonicalRead=await read();
+    await db.batch().delete(head).set(sr,await legacySource('published',published)).commit();
+    const publishedRead=await read();
+    await sr.set(await legacySource('canonical',canonical));const canonicalRead=await read();
+    await sr.set(await legacySource('uncorrected',uncorrected));const uncorrectedRead=await read();
     const semantics=d=>({pair:d.pairLeaguePlayerIds,startedAt:d.startedAt,endedAt:d.endedAt,
       independence:d.independence,relationContext:d.relationContext,families:d.families,
       observations:d.observations.map(({sourceEventIds,...rest})=>rest),
       claims:d.claims.map(({claimId,...rest})=>rest).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))});
-    assert.equal(canonicalRead.totalDeeds,result.totalDeeds);
-    assert.deepEqual(canonicalRead.deeds.map(semantics),result.deeds.map(semantics));
-    assert.deepEqual(canonicalRead.history,result.history);
+    // Both routes read one ledger alike, and the canonical ledger is the native one without the input correction.
+    for(const [one,other] of [[publishedRead,result],[canonicalRead,uncorrectedRead]]){
+      assert.equal(one.totalDeeds,other.totalDeeds);
+      assert.deepEqual(one.deeds.map(semantics),other.deeds.map(semantics));
+      assert.deepEqual(one.history,result.history);
+    }
     assert.notEqual(canonicalRead.sourceRevision,result.sourceRevision);
     assert.notEqual(canonicalRead.deeds[0].episodeId,result.deeds[0].episodeId,'no cross-source lineage is inferred');
     await db.batch().set(head,nativeHead).set(sr,source).commit();

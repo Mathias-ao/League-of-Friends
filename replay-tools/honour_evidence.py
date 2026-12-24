@@ -40,6 +40,20 @@ ECONOMY_MINUTES = (20, 30, 45)
 MINUTE = 60_000
 
 
+def _first_uses(own, builds, row):
+    """When the player placed a building only this age allows, or asked for the next age."""
+    kinds, following = dict(zip((101, 102, 103), zip(AGE_BUILDINGS, (102, 103, None))))[row["technologyId"]]
+    return [build["atMs"] for build in builds if build["buildingId"] in kinds and build["atMs"] > row["atMs"]] + [
+        later["atMs"] for later in own.ages if later["technologyId"] == following]
+
+
+def age_used_later(reading):
+    """Whether a player used an age after its age-up seemed cancelled: something else was cancelled then."""
+    owners = {id(own): player for player, own in reading.production.items()}
+    return lambda own, row: bool(_first_uses(
+        own, [build for build in reading.builds if build["replaySlot"] == owners[id(own)]], row))
+
+
 def _ages(own, builds, end):
     """The age-ups that stood. Unknown time for a civilization whose bonus text leaves it open, with a
     Portuguese ally, and with a handicap, which changes every speed.
@@ -47,12 +61,11 @@ def _ages(own, builds, end):
     `mayStartLaterMs`: a unit still in training can have held it up. `firstUseAtMs`: the first building of that age.
     """
     result = []
-    for (age, technology), kinds, following in zip(AGES, AGE_BUILDINGS, (102, 103, None)):
+    for age, technology in AGES:
         row = next((row for row in own.ages if row["technologyId"] == technology), None)
         if row is None:
             continue
-        used = [build["atMs"] for build in builds if build["buildingId"] in kinds and build["atMs"] > row["atMs"]] + [
-            later["atMs"] for later in own.ages if later["technologyId"] == following]
+        used = _first_uses(own, builds, row)
         # Used later without another click: the cancellation must have been for something else.
         if row["cancelledAtMs"] is not None and not used:
             continue
