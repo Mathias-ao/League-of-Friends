@@ -1,11 +1,12 @@
-import {seasonIsClosed} from './seasonLock.js';
+import {seasonClosed} from './seasonLock.js';
+import {permitsGoldSettlement} from './eventGoldApproval.js';
 import {declarations,readEvidence} from './evidenceReader.js';
 import {Timestamp,type Transaction,type DocumentSnapshot} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {collections} from '../domain/collections.js';
 import {eventEconomyDigest,eventGoldSlotKey, proposeOrdinaryWarmupAwards, quoteOrdinaryWarmup,
   type CompetitiveWarmupTerms,type ProposedEventGold,type RatingForBounty} from '../engines/eventEconomy.js';
-import {loadEventEconomyBalance, verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
+import {verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
 import {planEventGoldReconciliation,type EventGoldLedgerEntry,type EventGoldRevision} from '../engines/eventGoldReconciliation.js';
 import {eliminationGoldAwards,mainBattleGoldAwards,mainBattleGoldTerms,multiplayerWarmupAwards,placementGoldAwards,placementGoldPolicy,verifiedGoldPlaces,
   type MainBattleGoldTerms} from '../engines/operationalEventGold.js';
@@ -17,21 +18,6 @@ import {reviewedByeAwards} from './warmupBye.js';
 type DocumentData=FirebaseFirestore.DocumentData;
 export type OperationalTerms={kind:'ORDINARY_WARMUP';policyFingerprint:string;agreement:CompetitiveWarmupTerms}
   |{kind:'MAIN_BATTLE'|'MULTIPLAYER_WARMUP';policyFingerprint:string;agreement:MainBattleGoldTerms};
-
-export function releasedEventEconomyBalance(seasonId: string){
-  // A separately authorized runtime release selects a Season and the exact
-  // validated policy. Existing Events never acquire a policy retroactively.
-  if(process.env.AOF_EVENT_GOLD_SEASON!==seasonId||!process.env.AOF_EVENT_GOLD_FINGERPRINT)return null;
-  const balance=loadEventEconomyBalance();
-  if(balance.fingerprint!==process.env.AOF_EVENT_GOLD_FINGERPRINT)throw new Error('Configured Event economy release fingerprint does not match the balance file.');
-  return balance;
-}
-
-function permitsSettlement(seasonId:unknown,fingerprint:string):boolean {
-  if(typeof seasonId!=='string'||seasonId!==process.env.AOF_EVENT_GOLD_SEASON)return false;
-  const approved=(process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS??'').split(',').map(value=>value.trim());
-  return approved.every(value=>/^[a-f0-9]{64}$/.test(value))&&approved.includes(fingerprint);
-}
 
 const legacyGoldComponents=new Set(['MATCH_COMPLETION','MATCH_WIN','WARMUP_CHALLENGE_COMPLETION']);
 const competingWarmupComponents=new Set(['WARMUP_COMPLETION','WARMUP_VICTORY','IMPERIAL_PARTICIPATION','STREAK_BREAK','BYE','WARMUP_PLACEMENT']);
@@ -128,12 +114,13 @@ export async function currentGoldAuthority(tx:Transaction,row:DocumentSnapshot,m
 /** Rebuild the Event's complete desired awards under one transaction. The digest
  * receipt, immutable ledger rows and existing wallet update together. */
 export async function reconcileOperationalEventGold(eventId:string) {
-  if(!process.env.AOF_EVENT_GOLD_SEASON||!process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS)return;
+  if(!process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS)return;
   return db.runTransaction(async tx=>{
     const eventRef=db.collection(collections.events).doc(eventId);
     const event=(await tx.get(eventRef)).data();
-    if(!event?.eventEconomyBalance||!permitsSettlement(event.seasonId,event.eventEconomyBalance.fingerprint))return;
-    if(await seasonIsClosed(row=>tx.get(row),event.seasonId))return;
+    if(!event?.eventEconomyBalance||typeof event.seasonId!=='string'||!event.seasonId)return;
+    const season=(await tx.get(db.collection(collections.seasons).doc(event.seasonId))).data();
+    if(seasonClosed(season)||!permitsGoldSettlement(event.seasonId,season,event.eventEconomyBalance.fingerprint))return;
     const balance=verifyEventEconomyBalanceSnapshot(event.eventEconomyBalance);
     const receiptRef=eventRef.collection('economy').doc('settlement');
     const [receipt,matches,ledger,byes]=await Promise.all([

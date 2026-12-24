@@ -18,3 +18,9 @@ export async function assertSeasonOpen(read:Read,seasonId:unknown,firestore?:Fir
   if(await seasonIsClosed(read,seasonId,firestore))
     throw new HttpsError('failed-precondition','This Season is closed. Its results can change only after the owner reopens it.');
 }
+
+/** Opening, closing and reopening belong to the reigning Emperor. The first Season is opened before there is one. */
+export function requireReigningEmperor(currentEmperorPlayerId:unknown,playerId:string):void{
+  if(currentEmperorPlayerId!=null&&currentEmperorPlayerId!==playerId)
+    throw new HttpsError('permission-denied','Only the reigning Emperor may open, close or reopen a Season.');
+}

@@ -14,7 +14,7 @@ import {EmperorCampaignControls} from './EmperorCampaignControls';
 import {EmperorBattleControls} from './EmperorControls';
 import {BattleOverlay} from './BattleOverlay';
 import type {GameStatistics} from '../domain/statistics';
-import {AIWarmupReview,LateWarmupReview} from './EventLifecycle';
+import {LateWarmupReview} from './EventLifecycle';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from "../domain/seasonPoints";
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
@@ -338,7 +338,6 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
           </div>}
         {compact&&draft?.status==='COMPLETED'&&!finished&&snapshot.viewer?.role==='ADMIN'&&<details className="battle-draft-recovery"><summary>Emperor · Draft recovery</summary><form className="form" onSubmit={async event=>{event.preventDefault();if(await act(()=>repository.resetCivilizationDraft(data.match.matchId,game.gameId,resetReason.trim(),rerollDraft),'The civilization muster has been reset.')){setResetReason('');setRerollDraft(false);onUpdated();}}}><label>Reason<textarea required maxLength={1000} value={resetReason} onChange={event=>setResetReason(event.target.value)}/></label><label><input type="checkbox" checked={rerollDraft} onChange={event=>setRerollDraft(event.target.checked)}/>Reroll the draft order</label><button disabled={busy||!resetReason.trim()}>Reset / reroll draft</button></form></details>}
         {snapshot.viewer?.role==='ADMIN'&&data.match.opponentKind!=='AI'&&<EmperorBattleControls data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>}
-            {data.match.opponentKind==='AI'&&<AIWarmupReview toolsOnly admin data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>}
             <LateWarmupReview data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>
           </BattleOverlay>}</>}<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} compact processed={!!recordedGame&&recordedGame.gameId===game.gameId} droppedFile={drop?.gameId===game.gameId?drop:null}/></div></div>}
         {draft?.status==='COMPLETED'?<details className="draft-record-details"><summary><span><strong>View draft record</strong><small>Pick order and draft rules</small></span><span className="quiet-badge">{draft.selections.length} / {draft.turns.length} CHOSEN</span></summary>{draftPanel}</details>:draftPanel}
@@ -347,7 +346,6 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
 
         {compact&&game.outcomeQualification?.state==='PENDING_ADMIN_REVIEW'&&!game.result&&<p role="status">Emperor review needed: {game.outcomeQualification.reason}</p>}
         {data.match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'&&<p>Only each player’s best warm-up counts in this Event. {data.match.warmupCountedPlayerIds?.length?`This Battle currently counts for ${data.match.participants.filter(player=>data.match.warmupCountedPlayerIds!.includes(player.playerId)).map(player=>player.steamName).join(', ')}.`:'No Event warm-up award currently selects this Battle.'}</p>}
-        <AIWarmupReview data={data} gameId={game.gameId} repository={repository} admin={false} onUpdated={onUpdated}/>
 
         {game.replay?.placementReason&&<p role="status">Finishing order pending: {game.replay.placementReason}</p>}
         {!compact&&<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} onViewStatistics={onViewStatistics}/>}

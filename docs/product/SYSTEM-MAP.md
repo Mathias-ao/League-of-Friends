@@ -83,6 +83,14 @@ Each accepted result revision has one job in `processingJobs`. It is the rebuild
 
 Backlog: remove `experienceLifetime` and `statisticsExperience`, which nothing reads, and their three triggers. Streak Gold (off) pays across Seasons and does not check the lock itself. The Emperor's manual rebuild of recording statistics has no test of its own.
 
+### Season end (F12)
+
+- **Closing** (`commands/seasons/closeSeason.ts`) lists what is unfinished, pays everything still owed (`services/seasonSettlement.ts`), then checks and closes in one transaction. If anything that decides points or Gold changed in between, it starts again. The final standings are in the Season's `finalSnapshot`, from the same calculation as the live ladder (`engines/seasonStandings.ts`).
+- **Current Season.** `leagueState.activeSeasonId` names the one Season that takes Events, entries and Duels. An older Season reopened for corrections has status `ACTIVE` but is not named there.
+- **Reopening** sets `catchUp`. The five-minute schedule then settles the Season once more and releases recordings that waited behind the lock.
+- **Event Gold** (`services/eventGoldApproval.ts`). The release settings name the approved policies. A Season may use one if its opening approved it or if `AOF_EVENT_GOLD_SEASON` names the Season, which keeps the first Season working. Automatic Event conclusion and Streak Gold still need their own release settings for each Season.
+- **For F7:** save trophy holders in `finalSnapshot` when a Season closes.
+
 ### Build references before migration
 
 `git grep -IlE '188329|185872' e4c8d305` finds 79 files. Names are relative to the directory in each row. The worker and server read the same upload eligibility list in `replay-tools/supported-builds.json`. Team outcome admission remains narrower. Future genuine suites select `current-<build>/` and expected results by manifest. Use only current-build recordings for evidence and byte comparisons. Retain one unsupported-version check for Pending and original retention.

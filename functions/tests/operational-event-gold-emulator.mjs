@@ -4,7 +4,8 @@ import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {finalEvent1} from './support/final-event-1.mjs';
 import {readEventRoundoff} from '../lib/services/eventRoundoff.js';
 import {eventTreasury} from '../lib/engines/eventTreasury.js';
-import {operationalMainTerms,operationalWarmupTerms,reconcileOperationalEventGold,releasedEventEconomyBalance} from '../lib/services/operationalEventGold.js';
+import {eventGoldPolicy} from '../lib/services/eventGoldApproval.js';
+import {operationalMainTerms,operationalWarmupTerms,reconcileOperationalEventGold} from '../lib/services/operationalEventGold.js';
 
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from '../lib/services/bestWarmup.js';
 import {reconcileBestWarmupsOnMatch,reconcileOperationalGoldOnLegacyAward,reconcileSeasonPointsOnPlacementSource} from '../lib/triggers/seasonPoints.js';
@@ -13,11 +14,11 @@ assert.equal(process.env.GCLOUD_PROJECT,'demo-aof-native-player');
 assert.match(process.env.FIRESTORE_EMULATOR_HOST,/^(127\.0\.0\.1|localhost):[0-9]+$/);
 const eventId='e2-controlled-event',seasonId='e2-controlled-season',battleId='e2-controlled-battle';
 const balance=loadEventEconomyBalance();
-assert.equal(releasedEventEconomyBalance(seasonId),null,'runtime activation is off by default');
+assert.equal(eventGoldPolicy(seasonId),null,'runtime activation is off by default');
 process.env.AOF_EVENT_GOLD_SEASON=seasonId;
 process.env.AOF_EVENT_GOLD_FINGERPRINT=balance.fingerprint;
-assert.equal(releasedEventEconomyBalance(seasonId).fingerprint,balance.fingerprint);
-assert.equal(releasedEventEconomyBalance('other-season'),null);
+assert.equal(eventGoldPolicy(seasonId).fingerprint,balance.fingerprint);
+assert.equal(eventGoldPolicy('other-season'),null);
 delete process.env.AOF_EVENT_GOLD_SEASON;
 delete process.env.AOF_EVENT_GOLD_FINGERPRINT;
 

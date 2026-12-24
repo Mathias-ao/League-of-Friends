@@ -93,7 +93,7 @@ Do not turn roster adjustment into unrestricted opponent rerolling or create rew
 ## Unresolved or deferred
 
 - Verified native handicap qualification. The purchase prices are approved in [05](05-gold-economy.md#future-spending).
-- **No design home yet (owner to confirm):** the implementation has Warmups against the AI with Emperor-verified participation, and it has an authorized reviewer other than the recipient approve each Bye. The Bye itself is approved above; the AI Warmup and the Bye review step are not described in this library. Until the owner approves them, the code is a description of current behaviour, not design authority.
+- **Warmups against the AI are removed (owner, 24 December 2026).** Records of any already played stay. A Bye still needs approval by an authorized reviewer other than the recipient.
 
 ## Sources
 

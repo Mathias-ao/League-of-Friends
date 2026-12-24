@@ -51,7 +51,7 @@ Native Warmup handicap purchases remain deferred. Approved handicap prices (owne
 No duplicate rewards, farming or conflicting entitlements. Preserve historical accounting; signed reconciliation, withdrawal, restoration and deterministic recalculation. Unverified rewards remain Pending.
 
 ## Release prerequisites
-Economic activation requires separate authorization for the exact policy and Season. Official streaks require reviewed canonical occurrence coverage. Paid handicaps require recording evidence binding the applied handicap to the correct participant.
+Economic activation requires separate authorization for the exact policy and Season. **Opening a Season is that authorization (owner, 24 December 2026):** the Emperor's confirmation names the policy that the release has already approved, with its amounts, and is stored on the Season. It can approve no other policy and switches nothing else on. A reopened Season settles under its own approval, and nothing is paid twice. Official streaks require reviewed canonical occurrence coverage. Paid handicaps require recording evidence binding the applied handicap to the correct participant.
 
 ## Sources
 S04, S05, S06 in [source index](../SOURCE-INDEX.md).

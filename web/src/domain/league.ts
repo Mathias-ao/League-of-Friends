@@ -153,7 +153,7 @@ export interface EventWarmupInvitation {
 export interface EventWarmupDetail {
   mercenaryOpponents?:PlayerRecord[];
   configured:boolean;mode?:EventWarmupMode|null;formats?:EventWarmupOption[];challengeOpen?:boolean;eligibleOpponents?:PlayerRecord[];
-  schedule:{status:string;unpairedPlayerId:string|null}|null;aiDifficulty:string|null;map:string|null;guestAcceptanceDeadlineAt:string|null;
+  schedule:{status:string;unpairedPlayerId:string|null}|null;map:string|null;guestAcceptanceDeadlineAt:string|null;
   eligibleGuests:PlayerRecord[];replacementGuests?:PlayerRecord[];challenges:EventWarmupInvitation[];isGuest:boolean;
 }
 export interface EventDetail {pairingPlan?:{planId:string;status:string;pairingMode:string;sittingOutPlayerIds:string[];matches:{format:string;participants:(PlayerRecord&{team:number|null})[]}[]}|null;warmup?:EventWarmupDetail;finalisation?:{notices?:{matchId:string;message:string}[];canFinalise:boolean;blockers:{kind:string;matchId?:string;message:string}[];revision:number;finalisedAt:string|null}|null;roundoff?:EventRoundoff;event:EventRecord;viewer:{playerId:string;role?:'PLAYER'|'ADMIN';rsvp:string;signupState:string;attendanceStatus:string};signup:{confirmedCount:number;waitingListCount:number;rosterVisible:boolean;confirmed:(PlayerRecord&{attendanceStatus?:string})[]|null};matches:MatchRecord[];}
@@ -248,7 +248,11 @@ export interface LeagueRepository {
   submitBattleReckoning?(matchId:string,testimony:import('./battleReckoning').BattleTestimony):Promise<import('./battleReckoning').BattleReckoning>;
   seasonSetup?():Promise<import('./seasonAdministration').SeasonAdministrationData>;
   createSeason?(input:import('./seasonAdministration').SeasonCreationInput):Promise<{success?:boolean;seasonId:string;status:'DRAFT'}>;
-  activateSeason?(seasonId:string,requestId:string):Promise<void>;
+  activateSeason?(seasonId:string,requestId:string,goldPolicyFingerprint:string|null):Promise<void>;
+  seasonClosing?(seasonId:string):Promise<import('./seasonAdministration').SeasonClosing>;
+  closeSeason?(seasonId:string,requestId:string):Promise<void>;
+  reopenSeason?(seasonId:string,requestId:string,reason:string):Promise<void>;
+  cancelEvent?(eventId:string,reason:string):Promise<void>;
   manageEvent?(eventId:string,changes:Record<string,unknown>|import('./eventAdministration').EventEditorValues,options?:Record<string,unknown>):Promise<import('./eventAdministration').EventManagementPreview>;
   manageEventRoster?(eventId:string,input:Record<string,unknown>):Promise<void>;
   adjustWarmupPairings?(eventId:string,input:Record<string,unknown>):Promise<import('./eventAdministration').WarmupAdjustmentPreview>;
@@ -268,9 +272,8 @@ export interface LeagueRepository {
   assignUnpairedWarmup?(eventId:string,opponentPlayerId:string,reason:string):Promise<void>;
   replaceWarmupOpponent?(matchId:string,withdrawnPlayerId:string,replacementPlayerId:string,reason:string):Promise<void>;
   rejectUnresolvedEventMatch?(matchId:string,reason:string):Promise<void>;
-  rejectAIWarmup?(matchId:string,reason:string):Promise<void>;
   resolveUnpairedWarmup?(eventId:string,reason:string):Promise<void>;
-  configureWarmups?(eventId:string,map:string,aiDifficulty:string):Promise<void>;
+  configureWarmups?(eventId:string,map:string):Promise<void>;
   challengeEventWarmup?(eventId:string,requestId:string,selection:EventWarmupChallengeInput):Promise<void>;
   manageMercenaryWarmup?(eventId:string,input:{action:'OFFER'|'CONSENT'|'DECLINE';requestId?:string;
     assistedPlayerId?:string;challengeId?:string}):Promise<void>;
@@ -280,8 +283,6 @@ export interface LeagueRepository {
   respondGuest?(eventId:string,challengeId:string,accept:boolean):Promise<void>;
   finaliseEvent?(eventId:string,expectedRevision:number):Promise<void>;
   resolveUnplayedMatch?(matchId:string,reason:string,confirmUnplayed?:boolean):Promise<void>;
-  verifyAIWarmup?(matchId:string,sourceHash:string,reason:string):Promise<void>;
-  disputeAIWarmup?(matchId:string,reason:string):Promise<void>;
   reviewLateWarmup?(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence?:boolean,requiresTimingReview?:boolean,retainedReview?:RetainedSpecialReview):Promise<void>;
   load():Promise<LeagueSnapshot>;signIn():Promise<void>;signOut():Promise<void>;
   requestMembership(steamName:string,discordName:string,favor:string):Promise<void>;

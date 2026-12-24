@@ -2,7 +2,6 @@ import {seasonIsClosed} from '../services/seasonLock.js';
 import {reconcileOperationalStreakGold} from '../services/operationalStreakGold.js';
 import {reconcileOperationalEventGold} from "../services/operationalEventGold.js";
 import {reconcileBestWarmups,BEST_WARMUP_POLICY} from "../services/bestWarmup.js";
-import {reconcileAIWarmupParticipation} from '../services/aiWarmupParticipation.js';
 import {onDocumentUpdated,onDocumentWritten} from "firebase-functions/v2/firestore";
 import {db} from "../config/firebase.js";
 import {collections} from "../domain/collections.js";
@@ -14,7 +13,8 @@ async function reconcile(matchId:string,eventId:string) {
   const snapshot=await db.collection(collections.matches).doc(matchId).get(),match=snapshot.data();
   if(await seasonIsClosed(row=>row.get(),match?.seasonId))return;
   if(match?.warmupScoringPolicy===BEST_WARMUP_POLICY&&match.eventId)await reconcileBestWarmups(match.eventId);
-  if(match?.opponentKind==='AI'){await reconcileAIWarmupParticipation(matchId);return;}
+  // Warmups against the AI no longer exist. What an earlier one earned stays.
+  if(match?.opponentKind==='AI')return;
   if(match?.status==="COMPLETED"&&!match.activeResultDisputeId&&match.canonicalResult&&
     isSeasonPointsVersion(match.scoringSnapshot?.rules?.modelVersion)){
     await processMatchRewards({matchId,requestId:"SOURCE_"+eventId},SYSTEM_RESULT_PROCESSING_ACTOR);

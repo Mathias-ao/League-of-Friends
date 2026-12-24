@@ -33,7 +33,7 @@ try{
  const setup=await call('adminGetSeasonSetup',{});assert.equal(setup.activeSeasonId,null);
  const season=await call('adminCreateSeason',{requestId:id(),name:'Coordinated local campaign',startsAt:at(-day),endsAt:at(30*day)});
  assert.equal((await call('adminGetSeasonSetup',{})).seasons.find(s=>s.seasonId===season.seasonId).status,'DRAFT');
- await call('adminCreateSeason',{requestId:id(),name:'Overlap',startsAt:at(0),endsAt:at(day)},'admin','FAILED_PRECONDITION');
+ await call('adminCreateSeason',{requestId:id(),name:'No length',startsAt:at(0),endsAt:at(day),mainEvents:0},'admin','INVALID_ARGUMENT');
  await call('adminActivateSeason',{requestId:id(),seasonId:season.seasonId});
  for(const member of members.slice(1))await call('enterSeason',{seasonId:season.seasonId},member);
  const create={title:'Coordinated warmup',description:'Original announcement',requestId:id(),startsAt:at(3*day),timezone:'Europe/Copenhagen',includeWarmup:true,signupOpensAt:at(-30*minute),signupDeadlineAt:at(-10*minute),warmupOpensAt:at(-5*minute),checkInOpensAt:at(-minute),checkInClosesAt:at(3*day),competitionStyle:'ONE_V_ONE',planningConfig:planning,gameConfig:config,warmupPolicy:{gameConfig:structuredClone(config)},maxParticipants:4,minParticipants:2,waitingListEnabled:true,signupRosterVisibility:'VISIBLE',goldRewardSnapshot:{matchCompletion:0,matchWin:0}};

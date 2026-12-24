@@ -3,6 +3,7 @@ import {readEvidence} from './evidenceReader.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {Timestamp,type Firestore,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
+import {seasonIsClosed,assertSeasonOpen} from './seasonLock.js';
 import {assertMatchPlayOpened,matchPlayWindow} from './eventTiming.js';
 export function assertRecordingBattleOpen(match:any,game:any){
  if(!match||!game||!['READY','ACTIVE','AWAITING_CONFIRMATION','COMPLETED','DISPUTED'].includes(match.status)||
@@ -160,6 +161,8 @@ export async function beginRecordingSubmission(db:Firestore,input:{
     }
     if(deferred&&previous?.state==='READY'&&previous.gameId===gameId&&previous.sourceHash===sourceHash&&authority.game.activeReplayStatisticsId===sourceHash)
       return {receipt:receipt(previousRef!.id,previous,actor),lease:null};
+    // Only a deferred upload can wait. One read at once would be published behind the lock.
+    if(!deferred)await assertSeasonOpen(row=>tx.get(row),authority.match.seasonId,db);
     const owner=randomUUID(),expiresAt=Date.now()+LEASE_MS;
     const record:RecordingSubmission={modelVersion:DEFERRED_RECORDING_INGRESS,
       state:deferred?'RECEIVING':'PROCESSING',matchId,gameId,
@@ -193,6 +196,27 @@ export async function attachRecordingOriginal(db:Firestore,lease:RecordingIngres
   });
 }
 
+const HELD_BY_SEASON='Recording saved. This Season is closed. It will be read if the Season is reopened.';
+async function currentReceipt(read:(ref:DocumentReference)=>Promise<FirebaseFirestore.DocumentSnapshot>,db:Firestore,matchId:string){
+  const head=(await read(pointer(db,matchId))).data();
+  if(typeof head?.gameId!=='string'||typeof head.uploadId!=='string')return null;
+  const row=await read(receiptRef(db,matchId,head.gameId,head.uploadId));
+  return row.exists?row:null;
+}
+/** A recording that is being received or read, whose result a closing Season would miss. */
+export async function pendingRecording(read:(ref:DocumentReference)=>Promise<FirebaseFirestore.DocumentSnapshot>,db:Firestore,matchId:string){
+  const record=(await currentReceipt(read,db,matchId))?.data() as RecordingSubmission|undefined;
+  // An upload that broke off holds no original, and its lease shows that nobody is working on it.
+  return !!record&&active(record)&&(!!record.original||Number(record.leaseUntil?.toMillis())>Date.now());
+}
+/** Clearing the message is the write that starts the normal processing. */
+export async function releaseSeasonRecording(db:Firestore,matchId:string){
+  await db.runTransaction(async tx=>{
+    const row=await currentReceipt(ref=>tx.get(ref),db,matchId);
+    if(row?.data()?.state==='RECEIVED'&&row.data()!.message===HELD_BY_SEASON)tx.update(row.ref,{message:null});
+  });
+}
+
 /** Reclaim after a timed-out invocation. Live duplicate deliveries retry later. */
 export async function claimRecordingSubmission(db:Firestore,ref:DocumentReference){
   const owner=randomUUID(),now=Date.now();
@@ -203,6 +227,12 @@ export async function claimRecordingSubmission(db:Firestore,ref:DocumentReferenc
     if(head?.uploadId!==ref.id||head.gameId!==record.gameId)return null;
     if(record.state==='PROCESSING'&&Number(record.leaseUntil?.toMillis())>now)
       throw new HttpsError('aborted','The recording has an active processing lease.');
+    // Keep the original waiting behind the Season's lock. Reopening releases it. The message is written once,
+    // because every write to a waiting receipt calls this again.
+    if(await seasonIsClosed(row=>tx.get(row),(await tx.get(db.collection('matches').doc(record.matchId))).data()?.seasonId,db)){
+      if(record.state==='RECEIVED'&&record.message!==HELD_BY_SEASON)tx.update(ref,{message:HELD_BY_SEASON});
+      return null;
+    }
     const attempts=record.attempts+1;
     if(attempts>3){
       tx.update(ref,{state:'FAILED',finishedAt:Timestamp.fromMillis(now),message:'Processing was interrupted. Try the original recording again.'});
