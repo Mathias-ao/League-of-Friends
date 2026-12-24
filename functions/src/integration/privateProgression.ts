@@ -27,11 +27,11 @@ const known:Record<string,[string,string,string,string]>={
  GALLANTRY:['REPUTATION','AOF_SV1E_CHALLENGED_RETURN_PRESSURE_1','DARING_OFFENSE','E2E_DARING_OFFENSE'],
  CRUELTY:['REPUTATION','AOF_SV1E_SUBSTANTIVE_ECONOMIC_PRESSURE_2','SUBSTANTIVE_ECONOMIC_PRESSURE','E2E_SUBSTANTIVE_ECONOMIC_PRESSURE'],
  HOSTILITY:['RELATIONSHIP','AOF_SV1E_INVASIVE_PERSISTENCE_1','INVASIVE_PERSISTENCE','E2E_DISTINCT_RUPTURE_ANTAGONISM']};
-export function bindSourceGrades(raw:Bag,source:SourceSnapshot,statistics:Bag,processorRevision:string,schedule:SocialScheduleOrder|undefined,gameNumber:number,calibration:CalibratedSocialHistoryRules){
+export function bindSourceGrades(raw:Bag,source:SourceSnapshot,statistics:Bag,processorRevision:string,schedule:SocialScheduleOrder|undefined,gameNumber:number,calibration:CalibratedSocialHistoryRules,grader=processorRevision){
  if(!same(Object.keys(raw).sort(),['admission','compatibility','gradeWitnesses','inputModel','version'])||raw.version!=='AOF_SOCIAL_E2E_WORKER_1'||
   raw.inputModel!=='AOF_DIRECT_SHARED_EPISODES_V1_EXPERIMENTAL'||!Array.isArray(raw.gradeWitnesses)||raw.gradeWitnesses.length>20000)fail();
  if(!Number.isSafeInteger(gameNumber)||gameNumber<1)fail();
- const bound=validateC2AWorker(raw.compatibility,source,statistics,processorRevision),doc=raw.admission,producer=raw.compatibility.producer;
+ const bound=validateC2AWorker(raw.compatibility,source,statistics,processorRevision,grader),doc=raw.admission,producer=raw.compatibility.producer;
  if(!validate(doc)||doc.version!==METHODS||doc.producerProjectionRevision!==producer.projectionRevision||
   !same(doc.gameScope,producer.gameScope)||!same(doc.sourceRevision,producer.sourceRevision)||doc.sourceContextRevision!==producer.sourceContextRevision||
   doc.sourceMeasurementsRevision!==producer.sourceMeasurementsRevision||doc.originalProducerVersion!==producer.version||

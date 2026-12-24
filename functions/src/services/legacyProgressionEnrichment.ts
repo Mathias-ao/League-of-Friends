@@ -2,6 +2,7 @@ import {selectSupplement} from './evidenceWriter.js';
 import {gameKey} from './evidenceReconciliation.js';
 import {evidenceStore,gameClaimPath,readImmutable,readEvidence} from './evidenceReader.js';
 import {HttpsError} from 'firebase-functions/v2/https';
+import {loadApprovedProcessors} from '../integration/approvedProcessors.js';
 import {automaticProgressionEnabled} from '../integration/automaticProgressionAuthority.js';
 import {bindingDigest,NATIVE_VALIDATION,verifyEvents} from '../engines/nativeRecordingIntegration.js';
 import {decodeNativeDetailArtifact,type NativeDetailArtifact} from '../engines/nativeStatisticsDetail.js';
@@ -48,11 +49,11 @@ function legacyBinding(m:Bag,g:Bag,event:Bag,season:Bag,source:Bag,sourceHash:st
   return bindingDigest([m,g,event,season,sourceHash,source.statistics,source.playerMapping]);
 }
 
-function candidateEvidence(candidate:Bag,matchId:string,gameId:string,sourceHash:string,legacy:Bag,processor:unknown){
+function candidateEvidence(candidate:Bag,matchId:string,gameId:string,sourceHash:string,legacy:Bag,approves:(processor:unknown)=>boolean){
   const c=candidate;
   if(!c||c.contract!==NATIVE_VALIDATION||c.state!=='VALIDATED_NOT_READY'||c.active!==false||
     c.leagueEffectsPermitted!==false||c.ordinaryUploadVersion!==undefined||c.sourceHash!==sourceHash||
-    c.matchId!==matchId||c.gameId!==gameId||!sha(processor)||c.processorRevision!==processor||
+    c.matchId!==matchId||c.gameId!==gameId||!approves(c.processorRevision)||
     !same(c.playerMapping,legacy.playerMapping)||!sha(c.artifactRevision)||c.completeness?.framing!=='complete'||
     c.matchFacts?.game?.bodyParseComplete!==true||typeof c.matchFacts.game.guid!=='string'||
     !c.matchFacts.game.guid||c.matchFacts.game.guid.length>200||
@@ -86,7 +87,8 @@ export async function readSelectedLegacyProgression(input:{db:any;tx:any;gameRef
     bindingDigest(document)!==control.selectedPackageId||
     document.legacyBinding!==legacyBinding(match,game,event,season,legacy,sourceHash)||!sha(document.candidateId))throw missing();
   const c=(await tx.get(evidenceStore(gameRef,'validation').doc(document.candidateId))).data();
-  const evidence=candidateEvidence(c,matchId,gameId,sourceHash,legacy,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
+  const {approves}=await loadApprovedProcessors(db,env,ref=>tx.get(ref));
+  const evidence=candidateEvidence(c,matchId,gameId,sourceHash,legacy,approves);
   if(document.candidateDigest!==bindingDigest(evidence))throw missing();
   const revision=db.collection('gameEvidence').doc(gameKey(matchId,gameId))
     .collection('evidenceEnrichmentSelections').doc(sourceHash).collection('selections').doc('R'+control.revision);
@@ -131,7 +133,8 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
     const players=playerDocs.map(d=>d.data());
     if(match.opponentKind!=='HUMAN'&&!verifiedLegacyHumanRoster(match,game,legacy.playerMapping,players))throw missing();
     const base=legacyBinding(match,game,es.data(),ss.data(),legacy,sourceHash);
-    const evidence=candidateEvidence(candidate,matchId,gameId,sourceHash,legacy,env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
+    const evidence=candidateEvidence(candidate,matchId,gameId,sourceHash,legacy,
+      processor=>sha(processor)&&processor===env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
     const revision=db.collection('gameEvidence').doc(gameKey(matchId,gameId))
     .collection('evidenceEnrichmentSelections').doc(sourceHash).collection('selections').doc('R'+control.revision);
   const selected=(await tx.get(revision)).data();

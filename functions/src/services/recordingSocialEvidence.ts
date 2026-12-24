@@ -12,7 +12,7 @@ const VERSION='AOF_RECORDING_SOCIAL_EVIDENCE_1',MAX_TEXT=64*1024*1024,PART=1_000
 
 /** The worker's request, without the three parts that change while the recording does not and that no worker method
  * reads: who is asking (authorityRevision), the Event and Season records, and the official result. The key binds the
- * rest, the exact artifacts and the processor, and stands in for authorityRevision in the worker's answer. */
+ * rest, the exact artifacts and the processor that read the recording, and stands in for authorityRevision in the worker's answer. */
 export function recordingRequest({source,game,recordedEvents,statisticsArtifact}:Loaded,processorRevision:unknown){
   const {authorityRevision:_reader,...recording}=source;
   const snapshot={...recording,eventAdmissionDigest:'0'.repeat(64),

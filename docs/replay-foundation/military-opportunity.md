@@ -19,7 +19,7 @@ Version `AOF_MILITARY_OPPORTUNITY_V1`, build 188329 only. Previously a set was a
 - **Civilizations with no tree:** Chronicles civilizations have no pinned tree, so no set is produced.
 
 ## Gating
-The set is offered only with the reader's automatic producer proof, meaning a current source from the exact pinned processor. Reviewed mode is unchanged.
+The set is offered only with the reader's automatic producer proof, meaning a current source from an approved processor. Reviewed mode is unchanged.
 
 ## Compatibility witnesses (private, nine retained third-party 188329 recordings)
 - Traditionalist–Innovator is measured for 2 of 18 participants, both in the 73-minute Game.

@@ -20,7 +20,8 @@ export type DerivedContext=Map<string,{loaded:Current['loaded'][number];witnesse
 export type Derive=(payload:Record<string,any>,signal:AbortSignal)=>Promise<Record<string,any>>;
 
 export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.ProcessEnv;current:Current;
-  policy:{sourceQualified:(source:any,producerRevision:unknown,sourceAttestationRevision:unknown)=>boolean};
+  policy:{sourceQualified:(source:any,producerRevision:unknown,sourceAttestationRevision:unknown)=>boolean;
+    processorApproved:(processor:unknown)=>boolean};
   binder:CalibratedSocialHistoryRules;derive?:Derive;signal:AbortSignal;check:()=>void;
   /** Optional, default behaviour-preserving (serial, no deadline). Sources not started by the deadline
    *  stay Pending for the affected subjects; they are never silently omitted or zero. */
@@ -66,11 +67,16 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
     const empty=(reason?:HostedPendingSource['reason']):Unit=>({chapter,pending:unavailable(source,reason),
       bound:{source,sourceMethodRevision:digest(Buffer.from('UNAVAILABLE:'+source.authorityRevision)),
         cards:[],effects:[],inferences:[],actorWitnesses:[]}});
-    const processor=input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'';
+    // What a Game earned belongs to the processor that read it. An answer lost since then comes from today's
+    // worker, which grades stored statistics by the same method (tests/test_social_grading_unchanged.py).
+    const processor=loaded.producerRevision as string,today=input.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION??'';
     const sourceQualified=policy.sourceQualified(source,loaded.producerRevision,loaded.sourceAttestationRevision);
     const request=recordingRequest(loaded,processor);
-    const bind=(raw:Record<string,any>,snapshot:typeof source)=>
-      bindSourceGrades(raw,snapshot,loaded.statistics,processor,schedule,loaded.game.gameNumber,binder);
+    const bind=(raw:Record<string,any>,snapshot:typeof source)=>{
+      const grader=raw.compatibility?.legacy?.processorRevision;
+      if(!policy.processorApproved(grader))throw new Error('GRADER_NOT_APPROVED');
+      return bindSourceGrades(raw,snapshot,loaded.statistics,processor,schedule,loaded.game.gameNumber,binder,grader);
+    };
     const combine=(text:string):Unit=>{
       const raw=answerForSource(text,request.key,source);
       return {chapter,bound:bind(raw,source),context:{loaded,witnesses:raw.gradeWitnesses}};
@@ -87,15 +93,16 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
       throw new HttpsError('resource-exhausted','Private social transport budget exceeded.');
     let raw;
     try{
-      if(!sourceQualified)throw new Error('EU_SOURCE_PRODUCER_ATTESTATION_PENDING');
+      if(!sourceQualified||!policy.processorApproved(today))throw new Error('EU_SOURCE_PRODUCER_ATTESTATION_PENDING');
       raw=await (input.derive??((p,s)=>callVerifiedWorker(input.env.REPLAY_WORKER_URL!,
         '/social-hosted-grade-v1',p,{signal:s})))(payload,signal);
     }catch{
       check();
-      return empty(sourceQualified?'WORKER_TRANSPORT_UNAVAILABLE':'SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE');
+      return empty(sourceQualified&&policy.processorApproved(today)?'WORKER_TRANSPORT_UNAVAILABLE':'SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE');
     }
     let text:string,result:Unit;
     try{
+      if(raw.compatibility?.legacy?.processorRevision!==today)throw new Error('UNEXPECTED_WORKER');
       // The worker's own digests first, then the same answer for the live source.
       bind(raw,request.snapshot);
       text=JSON.stringify(raw);result=combine(text);

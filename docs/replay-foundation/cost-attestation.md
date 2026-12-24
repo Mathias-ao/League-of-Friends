@@ -42,7 +42,7 @@ request, every request covered, none unknown or invalid, and a positive total.
 ## Consumer (`attestedCostCoverage`)
 
 Without a per-source review, the Living History reader offers the attestation
-only for current automatic-progression evidence from the exact pinned producer
+only for current automatic-progression evidence from an approved producer
 (`currentProgressionEvidence`, which also binds source and artifact revisions).
 
 The measurement then requires:

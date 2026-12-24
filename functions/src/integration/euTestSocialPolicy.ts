@@ -27,6 +27,6 @@ async function loadSocialAuthority(db:any,env:NodeJS.ProcessEnv,kind:'R'|'R_V1')
   const revision=automatic?bindingDigest([authority.revision,AUTOMATIC_PROGRESSION_SHA256]):authority.revision;
   return {...authority,revision,calibration:structuredClone(HOSTED_POLICY_SPEC.calibration) as CalibratedSocialHistoryRules,
     sourceQualified:(source:SourceSnapshot,producerRevision:unknown,sourceAttestationRevision:unknown)=>automatic?
-      !!currentProgressionEvidence(source,producerRevision,sourceAttestationRevision,authority.processorRevision):
+      !!currentProgressionEvidence(source,producerRevision,sourceAttestationRevision,authority.processorApproved):
       !!euTestSourceReview(authority,source,producerRevision,sourceAttestationRevision)};
 }

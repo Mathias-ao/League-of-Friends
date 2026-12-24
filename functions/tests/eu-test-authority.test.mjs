@@ -1,3 +1,4 @@
+import {APPROVED_PROCESSORS_PATH} from '../lib/integration/approvedProcessors.js';
 import {build,version,bindProjection} from './support/current-evidence.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,10 +108,11 @@ test('ordinary EU social admission needs the version pin and current provenance,
  const policy=await loadEuTestSocialPolicy(f.db,automatic);
  assert.notEqual(pilot.revision,policy.revision);
  assert.equal(policy.sourceQualified(source,producerRevision,sourceAttestationRevision),true);
- const key=currentProgressionEvidence(source,producerRevision,sourceAttestationRevision,producerRevision);
+ const approves=p=>p===producerRevision;
+ const key=currentProgressionEvidence(source,producerRevision,sourceAttestationRevision,approves);
  assert.equal(currentProgressionEvidence({...source,authorityRevision:hash('another owner')},
-   producerRevision,sourceAttestationRevision,producerRevision),key);
- assert.notEqual(currentProgressionEvidence(source,producerRevision,hash('corrected'),producerRevision),key);
+   producerRevision,sourceAttestationRevision,approves),key);
+ assert.notEqual(currentProgressionEvidence(source,producerRevision,hash('corrected'),approves),key);
  for(const change of [s=>s.artifactRefs.pop(),s=>s.artifactRefs[0].generation='0',
    s=>s.artifactRefs.find(a=>a.kind==='ORIGINAL').digest=hash('replacement'),s=>s.gameGuid=null]){
   const altered=structuredClone(source);change(altered);
@@ -125,7 +127,7 @@ test('ordinary EU social admission needs the version pin and current provenance,
 test('build-specific Personality accepts independent placement and command proofs while site evidence retracts alone',async()=>{
  const f=await ready(),env={...euEnv(f.input.env),AOF_EU_AUTOMATIC_PROGRESSION_SHA256:AUTOMATIC_PROGRESSION_SHA256};
  installAuthority(f.rows,EU_TEST_D2,env);
- const runtime=await loadPracticalPersonalityRuntime(f.db,env);
+ let runtime=await loadPracticalPersonalityRuntime(f.db,env);
  const items=[1,2,3].map(n=>{
   const item=sourceItem(n),{source,statistics:stats}=item;
   source.artifactRefs.push({kind:'ORIGINAL',digest:source.sourceHash,generation:'7'},
@@ -156,6 +158,24 @@ test('build-specific Personality accepts independent placement and command proof
  }
  assert.deepEqual(project(),{BOOMER_AGGRESSOR:null,CAUTIOUS_BOLD:25,GUERRILLA_FRONTLINE:0,
    SPECIALIST_IMPROVISER:null,COMPACT_EXPANSIVE:100*(1/3)});
+ // After a release each Game keeps what it earned while its processor is on the owner's list.
+ const earned=project(),old=env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION,next=hash('next processor');
+ const released={...env,AOF_NATIVE_REPLAY_PROCESSOR_REVISION:next};
+ await assert.rejects(loadPracticalPersonalityRuntime(f.db,released),e=>e.code==='failed-precondition');
+ const approvalRef='https://github.com/Mathias-ao/League-of-Friends/issues/269#issuecomment-5';
+ const list=(...processors)=>f.rows.set(APPROVED_PROCESSORS_PATH,{version:'AOF_APPROVED_PROCESSORS_1',status:'APPROVED',
+   project:'age-of-friends-staging-eu',processors:processors.map(processorRevision=>({processorRevision,approvalRef}))});
+ list(old);const before=runtime.revision;runtime=await loadPracticalPersonalityRuntime(f.db,released);
+ assert.deepEqual(project(),earned);
+ list(old,next);items[0].producerRevision=next;runtime=await loadPracticalPersonalityRuntime(f.db,released);
+ assert.deepEqual(project(),earned);
+ assert.equal(runtime.revision,before,'extending the list renews no other approval');
+ const tx={get:ref=>ref.get()};await runtime.revalidate(tx);
+ list(old);await assert.rejects(runtime.revalidate(tx),e=>e.code==='aborted');
+ runtime=await loadPracticalPersonalityRuntime(f.db,released);
+ const {calibration}=runtime.createPolicy(owner,items),quality=calibration.practical.sources;
+ assert.deepEqual(items.map(item=>quality[item.source.authorityRevision].sourceReason),['AUTOMATIC_SOURCE_PROVENANCE_UNAVAILABLE',null,null]);
+ items[0].producerRevision=old;f.rows.delete(APPROVED_PROCESSORS_PATH);runtime=await loadPracticalPersonalityRuntime(f.db,env);
  for(const item of items)item.statistics.participants[0].mapPresence.expansionZones.eligibleRemoteBuildingCount++;
  assert.deepEqual(project(),{BOOMER_AGGRESSOR:null,CAUTIOUS_BOLD:25,GUERRILLA_FRONTLINE:0,
    SPECIALIST_IMPROVISER:null,COMPACT_EXPANSIVE:null});

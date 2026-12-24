@@ -97,14 +97,14 @@ test('automatic Prosperous–Militarist qualifies only on the pinned 188329 cata
   assert.equal(pm(controlled(),{costCatalogSha256:livingCatalogSha256(185872)}),'PENDING','reviewed other digest');
 });
 
-test('the reader offers the producer proof only for a current source of the exact pinned automatic producer',()=>{
-  const runtime={automatic:true,processorRevision:producer};
+test('the reader offers the producer proof only for a current source of an approved automatic producer',()=>{
+  const runtime={automatic:true,processorApproved:p=>p===producer};
   assert.deepEqual(automaticSourceProof(runtime,controlled()),{automaticCostProducer:true,automaticOpportunityProducer:true});
   const cases={
     reviewedMode:[{...runtime,automatic:false},null],
     missingRuntime:[null,null],
     noProcessor:[{automatic:true},null],
-    otherProcessor:[{...runtime,processorRevision:hash('other')},null],
+    otherProcessor:[{...runtime,processorApproved:()=>false},null],
     staleProducer:[runtime,i=>{i.producerRevision=hash('old-producer');}],
     missingAttestation:[runtime,i=>{delete i.sourceAttestationRevision;}],
     missingOriginal:[runtime,i=>{i.source.artifactRefs=i.source.artifactRefs.filter(r=>r.kind!=='ORIGINAL');}],

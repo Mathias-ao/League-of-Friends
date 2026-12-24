@@ -15,9 +15,9 @@ const same=(a:unknown,b:unknown)=>bindingDigest(a)===bindingDigest(b);
 const safeId=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=500;
 const metricFacets:Record<string,string>={DIRECTED_PRESSURE_REQUEST:'ECONOMY_PRESSURE',DIRECTED_TARGET_COMMAND:'TARGETED_COMMAND',
   DEFENSIVE_PARTICIPATION_REQUEST:'DEFENSIVE_PARTICIPATION',REINFORCEMENT_REQUEST:'REINFORCEMENT_COMMANDS'};
-export function validateC1Worker(raw:any,source:SourceSnapshot,statistics:any,processorRevision:string){
+export function validateC1Worker(raw:any,source:SourceSnapshot,statistics:any,grader:string){
   if(raw?.version!=='AOF_INT_C1_WORKER_PREVIEW_1'||raw.authorityRevision!==source.authorityRevision||
-    !/^[a-f0-9]{64}$/.test(processorRevision)||raw.processorRevision!==processorRevision||
+    !/^[a-f0-9]{64}$/.test(grader)||raw.processorRevision!==grader||
     raw.sourceHash!==source.sourceHash||raw.testPolicyDigest!==C1_TEST_POLICY_DIGEST||raw.contextVersion!=='AOF_SOCIAL_V1_CONTEXT_V2'||
     !/^[a-f0-9]{64}$/.test(raw.sourceContextRevision)||raw.officialWrites!==false||raw.publicationAllowed!==false||
     raw.gradeMethodsInstalled!==false||!Array.isArray(raw.actorWitnesses)||raw.actorWitnesses.length||

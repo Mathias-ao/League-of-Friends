@@ -136,6 +136,8 @@ Pending evidence is not zero or opposite conduct. Complete qualified evidence fa
 
 ### 4.5 Corrections
 
+An update to AoF never changes what a Game earned ([08 §4.5](08-personality.md#45-updates-to-aof-owner-24-december-2026)).
+
 Use current canonical authority and the existing deterministic historical evaluator. Source withdrawal, replacement, result correction, remapping, chronology change and valid judgment correction rebuild affected claims, allocations, reciprocity, transitions, peaks, Chronicle and dependent eligibility. Do not append duplicates or preserve invalid entitlements. Retain private audit of superseded evidence. Missing required proof never becomes an inferred strict fact.
 
 ---
