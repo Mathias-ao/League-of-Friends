@@ -397,6 +397,8 @@ The model keeps direction and attribution, the single historical evaluator and t
 
 ## 10. Ordinary progression and historical reciprocity
 
+The numbers in use today are in [reputation-relationships.json](../../../functions/config/reputation-relationships.json) ([guide](../../design/reputation-relationships.md)). This specification is the approved design.
+
 ### 10.1 Upward boundaries (initial calibration)
 
 These are additional credited strengthening units required from the previous completed stage, after counterbalancing unfinished weakening.

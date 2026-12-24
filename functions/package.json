@@ -7,10 +7,11 @@
   },
   "main": "lib/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node package-builds.mjs && node ../contracts/social-v1/package-runtime-schema.mjs && npm run validate:economy && npm run validate:season-points && npm run validate:power-rating",
+    "build": "tsc -p tsconfig.json && node package-builds.mjs && node ../contracts/social-v1/package-runtime-schema.mjs && npm run validate:economy && npm run validate:season-points && npm run validate:power-rating && npm run validate:reputation-relationships",
     "validate:economy": "node scripts/validate-economy-balance.mjs",
     "validate:season-points": "node scripts/validate-season-points.mjs",
     "validate:power-rating": "node scripts/validate-power-rating.mjs",
+    "validate:reputation-relationships": "node scripts/validate-reputation-relationships.mjs",
     "watch": "tsc -p tsconfig.json --watch",
     "lint": "tsc -p tsconfig.json --noEmit",
     "postbuild": "node scripts/validate-personality.mjs",

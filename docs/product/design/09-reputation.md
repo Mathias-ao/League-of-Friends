@@ -552,6 +552,8 @@ Honours can lift a player's renown for deeds the recording saw. An accusation ne
 
 ## 12. Progression and balancing
 
+The numbers in use today are in [reputation-relationships.json](../../../functions/config/reputation-relationships.json) ([guide](../../design/reputation-relationships.md)). This section is the approved design.
+
 ### 12.1 Contribution values
 
 | Deed significance | Internal units |
