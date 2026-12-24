@@ -339,7 +339,8 @@ test('a new Warmup without Gold terms pays only the Event’s own completion and
 });
 
 test('fewer starters in a Main Event FFA refresh its terms from the policy its own Event froze',async()=>{
-  for(const [balance,sole] of [[finalEvent1(),50],[loadEventEconomyBalance(),70]]){
+  for(const [balance,sole,starterPlayerIds] of [[finalEvent1(),50,['b','c','d']],[loadEventEconomyBalance(),70,['b','c','d']],
+    [loadEventEconomyBalance(),50,['c','d']]]){
     const {rows,event}=fixture();
     const matchId='main-ffa',path='matches/'+matchId,ids=['a','b','c','d'];
     const roster=ids.map((playerId,index)=>({playerId,slot:index+1,team:null}));
@@ -348,7 +349,6 @@ test('fewer starters in a Main Event FFA refresh its terms from the policy its o
     rows.set(path,{eventId:'e',seasonId:'s',status:'READY',format:'FFA',participants:roster,plannedParticipants:roster,
       gameConfigSnapshot:config,scoringSnapshot,eventEconomyTerms:terms});
     rows.set(path+'/games/G1',{status:'READY',gameNumber:1,players:roster});
-    const starterPlayerIds=['b','c','d'];
     await adminConfirmMatchStarters.run(req({matchId,starterPlayerIds,requestId:'ffa-starters',reason:'One player is absent',confirmUnplayed:true},'admin'));
     const refreshed=rows.get(path).eventEconomyTerms;
     assert.notEqual(refreshed.agreement.digest,terms.agreement.digest);

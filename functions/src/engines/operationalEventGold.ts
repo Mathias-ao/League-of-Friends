@@ -63,8 +63,12 @@ interface ConfirmedElimination {
   evidenceId: string;
 }
 
-/** Exactly one official winner of the current canonical result, with or without diplomacy. */
-const soleFfaWinner=(format:string,winners:ReadonlySet<string>)=>FFA_FORMATS.includes(format)&&winners.size===1;
+/** The larger victory for exactly one official winner of an FFA, with or without diplomacy, among enough official
+ * starters: two players cannot call a duel an FFA to earn more. */
+function soleFfaVictory({format,players,balance}:MainBattleGoldTerms,winners:ReadonlySet<string>,act:'warmup'|'mainEvent'):number|undefined {
+  const sole=balance.finalEventRewards?.soleFfaVictory;
+  return sole&&FFA_FORMATS.includes(format)&&winners.size===1&&players.length>=sole.minimumStarters?sole[act]:undefined;
+}
 
 /** One official Battle can pay each eligible winner. The caller must select one
  * genuine service receipt per player across the entire Event. */
@@ -83,7 +87,7 @@ export function mainBattleGoldAwards(terms: MainBattleGoldTerms, authority: Main
   }));
   const imperial=emperorPlayerId&&ids.has(emperorPlayerId)&&!winners.has(emperorPlayerId)&&
     !FFA_FORMATS.includes(authority.format);
-  const victory=soleFfaWinner(checked.format,winners)?balance.finalEventRewards?.soleFfaMainVictory??balance.mainVictory:balance.mainVictory;
+  const victory=soleFfaVictory(checked,winners,'mainEvent')??balance.mainVictory;
   const victories: ProposedEventGold[]=[...winners].flatMap(playerId=>{
     const award=(component:'MAIN_VICTORY'|'MAIN_IMPERIAL_VICTORY',gold:number):ProposedEventGold=>({
       key:eventMainBattleGoldSlotKey(eventId,matchId,playerId,component),eventId,matchId,playerId,component,gold,evidence,
@@ -106,8 +110,7 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
     throw new Error('Multiplayer Warmup Gold requires frozen terms and genuine canonical participation.');
   }
   const ffa = FFA_FORMATS.includes(checked.format);
-  const { multiplayerWarmupVictory, soleFfaWarmupVictory } = balance.finalEventRewards;
-  const victory = soleFfaWinner(checked.format, winners) ? soleFfaWarmupVictory ?? multiplayerWarmupVictory : multiplayerWarmupVictory;
+  const victory = soleFfaVictory(checked, winners, 'warmup') ?? balance.finalEventRewards.multiplayerWarmupVictory;
   const emperorTeam = roster.find(player => player.playerId === emperorPlayerId)?.team;
   const evidence = eventEconomyDigest([checked.digest, authority.sourceRevision]);
   return roster.flatMap(({playerId, team}) => {
@@ -133,9 +136,10 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
 export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): PlacementPolicy {
   const rules = match.scoringSnapshot?.rules, config = match.gameConfigSnapshot;
   if (match.format !== 'FFA' || rules?.diplomacyEnabled !== false || config?.diplomacyEnabled === true) return 'NONE';
-  if (rules.act === 'MAIN') return rules.placementPolicy ?? 'NONE';
   const victory = config?.victory;
-  return rules.act === 'WARMUP' && match.warmupChallenge?.mode !== 'SPECIAL' && victory?.conquest === true && !victory.customRuleCode
+  if (victory?.customRuleCode) return 'NONE';
+  if (rules.act === 'MAIN') return rules.placementPolicy ?? 'NONE';
+  return rules.act === 'WARMUP' && match.warmupChallenge?.mode !== 'SPECIAL' && victory?.conquest === true
     ? 'ELIMINATION_ORDER' : 'NONE';
 }
 

@@ -12,6 +12,6 @@
 
 The Warmup ends at midnight after the Event day, in the Event's timezone. That is a rule in code, not a number.
 
-An Event saves its times when it is created. Older Events without a saved Warmup or check-in time still use seven days and thirty minutes. Those two values stay fixed in code on purpose, so a new suggestion never moves an old Event.
+An Event saves its times when it is created. When the Emperor later edits any time of an unfinished newer Event, its automatic times are calculated again with the current suggestions; explicitly chosen times stay. Older Events without a saved Warmup or check-in time still use seven days and thirty minutes. Those two values stay fixed in code on purpose, so a new suggestion never moves an old Event.
 
 Run `npm run build --prefix functions`. It validates the file and prints its version and SHA-256 fingerprint. A missing field, an invalid number, an unapproved version, or changed numbers under the approved version stops the build, and stops the Functions from loading. A new version needs the owner's recorded decision, independent review and its fingerprint in [eventTimingApproval.ts](../../functions/src/engines/eventTimingApproval.ts).

@@ -36,7 +36,7 @@ docs/               Status, operations, history, Design Library, contracts and s
 
 ## Develop and test
 
-Genuine recordings and TownBell controls live in the private [aof-recordings](https://github.com/Mathias-ao/aof-recordings) repository. From the project root, use your own read access to match the CI pin in `.github/actions/recordings/action.yml`.
+Genuine recordings and TownBell controls live in the public [aof-recordings](https://github.com/Mathias-ao/aof-recordings) repository. From the project root, match the CI pin in `.github/actions/recordings/action.yml`.
 
 ```bash
 git clone --filter=blob:none --no-checkout git@github.com:Mathias-ao/aof-recordings.git .aof-recordings

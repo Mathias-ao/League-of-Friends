@@ -101,10 +101,10 @@ test('team streak multiplier is explicit and preserves whole Gold accounting',()
 test('an Event that froze FINAL_EVENT_1 keeps its exact snapshot and fingerprint, and cannot gain the newer reward', () => {
   const frozen = finalEvent1();
   assert.equal(frozen.fingerprint, FINAL_EVENT_1_FINGERPRINT);
-  assert.equal(Object.hasOwn(frozen.finalEventRewards, 'soleFfaWarmupVictory'), false);
+  assert.equal(Object.hasOwn(frozen.finalEventRewards, 'soleFfaVictory'), false);
   const stored = JSON.parse(JSON.stringify(frozen));
   assert.deepEqual(verifyEventEconomyBalanceSnapshot(stored), frozen);
-  stored.finalEventRewards.soleFfaWarmupVictory = 40;
+  stored.finalEventRewards.soleFfaVictory = { minimumStarters: 3, warmup: 40, mainEvent: 70 };
   assert.throws(() => verifyEventEconomyBalanceSnapshot(stored), /changed/);
 });
 
@@ -113,8 +113,7 @@ test('the current policy differs from FINAL_EVENT_1 only by its name, the two so
   assert.equal(typeof $comment, 'string');
   const expected = finalEvent1Values();
   expected.policy.policyId = 'FINAL_EVENT_2';
-  expected.finalEventRewards.soleFfaWarmupVictory = 40;
-  expected.finalEventRewards.soleFfaMainVictory = 70;
+  expected.finalEventRewards.soleFfaVictory = { minimumStarters: 3, warmup: 40, mainEvent: 70 };
   const place = (minimumStarters, gold) => ({ minimumStarters, gold });
   expected.ffaPlacement = { warmup: { second: place(3, 20), third: place(5, 10) }, mainEvent: { second: place(3, 35), third: place(5, 15) } };
   assert.deepEqual(current, expected);
@@ -122,11 +121,9 @@ test('the current policy differs from FINAL_EVENT_1 only by its name, the two so
   assert.notEqual(balance.fingerprint, FINAL_EVENT_1_FINGERPRINT);
   const stored = JSON.parse(JSON.stringify(balance));
   assert.deepEqual(verifyEventEconomyBalanceSnapshot(stored), balance);
-  for (const field of ['soleFfaWarmupVictory', 'soleFfaMainVictory']) {
-    const reduced = structuredClone(stored);
-    delete reduced.finalEventRewards[field];
-    assert.throws(() => verifyEventEconomyBalanceSnapshot(reduced), /changed/);
-  }
+  const withoutSole = structuredClone(stored);
+  delete withoutSole.finalEventRewards.soleFfaVictory;
+  assert.throws(() => verifyEventEconomyBalanceSnapshot(withoutSole), /changed/);
   const reduced = structuredClone(stored);
   delete reduced.ffaPlacement;
   assert.throws(() => verifyEventEconomyBalanceSnapshot(reduced), /changed/);
@@ -139,12 +136,14 @@ test('the current policy differs from FINAL_EVENT_1 only by its name, the two so
     update(invalid.ffaPlacement);
     assert.throws(() => prepareEventEconomyBalance(invalid), expectedError);
   }
-  for (const [value, expectedError] of [[-1, /whole number/], [null, /whole number/], ['40', /whole number/], [19, /cannot pay less/]]) {
+  for (const [change, expectedError] of [[{ warmup: -1 }, /whole number/], [{ warmup: '40' }, /whole number/], [{ mainEvent: null }, /whole number/],
+    [{ warmup: 19 }, /cannot pay less/], [{ mainEvent: 49 }, /cannot pay less/], [{ minimumStarters: 1 }, /starters/],
+    [{ minimumStarters: 9 }, /starters/], [{ minimumStarters: 2.5 }, /whole number/], [{ extra: 1 }, /unsupported/]]) {
     const invalid = raw();
-    invalid.finalEventRewards.soleFfaWarmupVictory = value;
+    Object.assign(invalid.finalEventRewards.soleFfaVictory, change);
     assert.throws(() => prepareEventEconomyBalance(invalid), expectedError);
-    const invalidMain = raw();
-    invalidMain.finalEventRewards.soleFfaMainVictory = value === 19 ? 49 : value;
-    assert.throws(() => prepareEventEconomyBalance(invalidMain), expectedError);
   }
+  const missing = raw();
+  delete missing.finalEventRewards.soleFfaVictory.minimumStarters;
+  assert.throws(() => prepareEventEconomyBalance(missing), /missing/);
 });

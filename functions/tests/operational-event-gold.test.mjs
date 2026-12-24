@@ -310,6 +310,9 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   assert.equal(rules({wonder:true,relic:true}),'ELIMINATION_ORDER','the Standard victory has places');
   assert.equal(rules({conquest:false,wonder:true}),'NONE');
   assert.equal(rules({customRuleCode:'ONAGER_ROYALE'}),'NONE');
+  for(const placementPolicy of ['ELIMINATION_ORDER','OBJECTIVE_RANK'])
+    assert.equal(placementGoldPolicy(match('MAIN',{gameConfigSnapshot:{diplomacyEnabled:false,
+      victory:{conquest:true,wonder:false,relic:false,customRuleCode:'ONAGER_ROYALE'}}},{placementPolicy})),'NONE','a custom rule has no places in the Main Event either');
   assert.equal(rules({},{warmupChallenge:{mode:'SPECIAL'}}),'NONE');
 
   // A Standard Warmup decided by conquest proves its order; one ended by a Wonder or relics has no places.
@@ -337,6 +340,18 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   assert.deepEqual(wait([at(1),at(2),open(3),open(3),none]),['p3','p4']);
   assert.deepEqual(wait([at(1),at(2),open(3),open(3)]),[],'third place pays nothing with four starters');
   assert.deepEqual(wait([at(1),none,none,none,none]),[],'a special victory leaves no places to wait for');
+});
+
+test('the lone-winner amounts need three official starters; two players in an FFA earn the ordinary victory',()=>{
+  const next=loadEventEconomyBalance(),old=finalEvent1();
+  for(const format of ['FFA','FFA_DIPLOMACY'])for(const [balance,count,warm,main] of [[next,2,20,50],[next,3,40,70],[old,2,20,50],[old,3,20,50]]){
+    const people=crowd(count),ids=people.map(player=>player.playerId);
+    const agreed=terms({balance,format,players:people,emperorPlayerId:null});
+    const won=authority({format,winnerIds:['p1'],rosterIds:ids,genuineParticipants:ids});
+    const victory=(rows,component)=>rows.filter(row=>row.component===component).map(row=>[row.playerId,row.gold]);
+    assert.deepEqual(victory(multiplayerWarmupAwards(agreed,won,ids.map(playerId=>({playerId,team:null}))),'WARMUP_VICTORY'),[['p1',warm]]);
+    assert.deepEqual(victory(mainBattleGoldAwards(agreed,won).victories,'MAIN_VICTORY'),[['p1',main]]);
+  }
 });
 
 test('each place is paid on its own while another is still Pending, and later proof adds only the new place',()=>{

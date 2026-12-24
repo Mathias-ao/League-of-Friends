@@ -254,7 +254,9 @@ for(const [act,policy,base,sole,second,third] of [['WARMUP',balance,5,50,20,10],
     const before=await placesSource.get();
     await placesSource.update({qualifiedFFAPlacements});
     const delivery={id:'places',params:{matchId:battleKey},data:{before,after:await placesSource.get()}};
-    await Promise.all([reconcileSeasonPointsOnPlacementSource.run(delivery),reconcileSeasonPointsOnPlacementSource.run(delivery)]);
+    // Delivered twice; concurrent deliveries are covered above.
+    await reconcileSeasonPointsOnPlacementSource.run(delivery);
+    await reconcileSeasonPointsOnPlacementSource.run(delivery);
   };
   const treasuryOf=async name=>(await readEventRoundoff(id,id+'-'+name)).viewerTreasury;
   const waiting=policy===older?undefined:[battleKey];
