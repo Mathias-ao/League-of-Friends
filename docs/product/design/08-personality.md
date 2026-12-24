@@ -144,6 +144,8 @@ Do not preserve invalid entitlements merely because they were previously display
 
 ---
 
+The numbers in use today are in [personality.json](../../../functions/config/personality.json) ([guide](../../design/personality.md)). Sections 5–16 are the approved design.
+
 ## 5. Prosperous ↔ Militarist
 
 ### 5.1 Meaning
