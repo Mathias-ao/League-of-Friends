@@ -13,6 +13,17 @@ An authorized Mercenary earns the configured service payment for a genuine compl
 ## Core rules
 Gold persists across official Seasons. Main Event Service pays once per Event for genuine participation. Main Event victory pays each eligible winner per canonical Battle. In ordinary Battles, the Imperial Bounty is for defeating the Emperor or their opposing team. In FFA, the separate Imperial Bounty belongs exclusively to the Emperor's qualified personal eliminator and can stack with the ordinary elimination bounty, regardless of the eliminator's official result. One fallen Retainer supports at most one qualified elimination. Competitive, streak and Imperial Bounties can stack when independently eligible.
 
+## Shared special victories
+
+**Owner decision, 24 December 2026; not built yet.** When allies share an FFA won by a Wonder, relics or King of the Hill, the player who achieved it earns the full reward and each ally less:
+
+| | Achieved it | Each ally | Ordinary shared win |
+|---|---|---|---|
+| Main Event victory | 70 | 35 | 50 |
+| Warmup victory bounty | 40 | 10 | 20 |
+
+Season Points do not change: the winners share them equally. The table settles who achieved it ([04](04-main-event-reckoning.md#special-victories-how-the-field-was-won)); without agreement the ordinary shared win applies. The amounts need a new Gold policy version, which the owner approves at its release.
+
 ## Living War Room Treasury
 
 Use the existing Treasury and versioned fees from [12 — War Room](12-war-room.md). Reserve the issuer's fee when issuing and other payable fees on explicit consent. Spend once on authoritative genuine commencement. Release applicable reservations on verified refusal, expiry or cancellation before genuine play. Protect late, offline, in-flight, partial-series and disputed cases. Reconcile invalid settlement idempotently with an audit trail and neutral review, without automatic debt, punitive forfeiture or added penalties.

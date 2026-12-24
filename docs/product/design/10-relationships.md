@@ -336,6 +336,7 @@ Three rules bind the layers:
 | Directed competition or counterplay (R2) | Worthy Adversary | Q03, when its trigger holds |
 | A hostile episode: serious attack ([11 §8](11-chronicle.md)), directed pressure (H1), elimination, or Enemy set after an effective alliance | Grievance | Q03, when its trigger holds |
 | Rupture of an effective alliance, hostile aftermath and A's king lost | Grievance, which locks in the betrayal | Q04 (Q07 if A was the Emperor) |
+| A [Stolen Victory](#152-the-stolen-victory) (24 December 2026) | Grievance, which locks in the betrayal | Q04, when it is grievous |
 | A defensive assist or reinforcement (B1) | Faithful Companion | Q02, when it is a significant assist |
 | Help after A holds Hostility toward B (H3) | Olive Branch | Q08 |
 | B's third 1v1 win in a row over A | Worthy Adversary | Q01 |
@@ -376,6 +377,7 @@ Three rules bind the layers:
 | Q03 "personal antagonism" / "worthy contest" / "ordinary" | Raises H1 / raises R2 / lowers it | Hostility 0.5 (H2) / Rivalry 0.5 / nothing |
 | Q08 "it softened" / "it did not" | Raises / lowers B's help | "Softened" permits A's weakening or crossing ([15 §1](15-council-chronicle-living-history-integration.md#1-governing-owner-decisions-17-december-2026) item 6) |
 | Q04, Q07 betrayal | Settles Treachery (§15) | Exceptional transition |
+| Q04 "fair game" / "I would have done the same" | Nothing | Nothing; history only |
 
 **Drama-origin units** are a chosen contest's effect, a voice's own effect toward the recipient, and the extra from a grade raised by a voice (grade 1 raised to 2 counts 1). They are stored and shown apart from recorded units, so a correction rebuilds each on its own.
 
@@ -582,7 +584,35 @@ Preserve the existing strict proof contract: effective mutual alliance, ordered 
 
 An unanswered Treachery invitation remains pending indefinitely and private. Fair-game judgment does not trigger the exception. Ordinary independently qualified conduct remains unaffected. No reverse Hostility, automatic Bond effect, Reputation or reciprocity follows from the exceptional classification alone.
 
-### 15.2 Exceptional transition
+### 15.2 The Stolen Victory
+
+**Owner decision, 24 December 2026.** An ally who breaks the alliance just before a Wonder, relic or King of the Hill victory robs the other of a shared win. This is a second road to strict Treachery. It replaces only the hostile aftermath and the lost king of §15.1; everything else there still applies, above all the victim's own judgment.
+
+**What must be established** (B breaks with A):
+1. An effective alliance ([14b §2](14b-attainment-requirements.md)). A truce that nobody acted on is not one, and ending it is no betrayal.
+2. B ended it first: B's recorded order to leave Ally came while A still held Ally toward B, and the alliance was not restored.
+3. A had not been eliminated and had not resigned before the break.
+4. The table settled a special victory ([04](04-main-event-reckoning.md#special-victories-how-the-field-was-won)). B is an official winner and A is not.
+
+**Who struck first.** A late change of stance proves little: it may answer an ally who was about to do the same. The league judges only the order of recorded deeds, never a motive. What A does after B's break is a reaction and never counts against A.
+
+| Recorded before B's break | Meaning | A's grievance | Q04 |
+|---|---|---|---|
+| Nothing hostile by A | B broke faith first | Yes | Yes, when grievous |
+| A sent at least 10 combat units into B's base zone in the 5 minutes before, while no enemy attacked there | B had a reason to fear A | Yes | No |
+| A left Ally first, or attacked B | A broke faith first | Not for this incident. If B lost the shared win by it, B is the victim | No |
+| It cannot be read | Unknown | Yes | Waits |
+
+**How grave it is:**
+
+| | Alliance | Break before the victory | Effect |
+|---|---|---|---|
+| **Stolen Victory** | Effective, so at least 10 minutes | At most 20 minutes | Opens A's grievance in a Main Event ([15 §4.3](15-council-chronicle-living-history-integration.md#43-grievances-as-first-person-hostility-evidence--the-major-revision)): Hostility 1, and B's Bond toward A weakens under B4 |
+| **Grievous** | At least 20 minutes | At most 5 minutes, and no recorded reason to fear A | Also Q04 at once ([11 §8](11-chronicle.md)), in Warmups too. “Betrayal” settles Treachery with the transition of §15.3 |
+
+An earlier break is ordinary diplomacy and keeps its ordinary rules. Every ally cast out has their own incident, voice and question. If the victim was the Emperor, Q04 is still asked: High Treason keeps its own bar, the fallen Imperial king. B gains and loses no Reputation, points or Gold through this, and nothing encourages it. If the table's answer or the recording is corrected, the incident is rebuilt or withdrawn. All numbers are candidate values in `functions/config/`, reviewed after two Events.
+
+### 15.3 Exceptional transition
 
 | Victim→responsible former ally Hostility immediately before incident | Standing immediately after qualification |
 |---|---|
@@ -593,13 +623,13 @@ An unanswered Treachery invitation remains pending indefinitely and private. Fai
 
 Apply the guaranteed stage effect at the actual historical incident position when all prerequisites qualify. Retain distinct incidents, valid peaks, and normal later weakening. No invented ordinary progression units.
 
-### 15.3 Capacity consumption (initial calibration)
+### 15.4 Capacity consumption (initial calibration)
 
 Each distinct qualified Treachery claims 2 ordinary strengthening capacity units from the affected directional Hostility Event allowance of 3. This claim is not a score award. Preserve SOC-012–019: allocate exceptional claims first in qualified historical order, then ordinary strengthening in qualified order from remaining capacity; replay credited effects at actual historical moments. Consumption is cap-bounded with no debt or future carry-forward. Preserve all requested claims and evidence, including displaced units, for audit; correction rebuilds original allocations. Even an incident with no remaining capacity retains its guaranteed exceptional stage effect. Separate later weakening allowance remains available.
 
 Example: 2 ordinary units requested and one Treachery claim of 2 in the same scope allocate 1 ordinary and 2 exceptional consumption; displaced 1 is not carried forward.
 
-### 15.4 Secret legendary Hostility
+### 15.5 Secret legendary Hostility
 
 Internecine Strife is a secret fifth directional Hostility stage triggered only by a major independently qualified exceptional incident when the affected direction is already stage IV. Strict Treachery is the only initial V1 trigger. Other exceptional contracts require separate approval.
 

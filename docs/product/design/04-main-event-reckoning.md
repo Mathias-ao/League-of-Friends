@@ -11,7 +11,7 @@ The Emperor establishes format, victory rules, civilization restrictions and rel
 ## FFA elimination
 Ordinary FFA and FFA Diplomacy Warmups and Main Event Battles recognize personal eliminations independently of victory. The victim's authenticated attribution is sufficient when actual participation and canonical result are established and the attribution is undisputed and consistent with authoritative evidence. Decisive pressure leading to resignation may qualify. Unrelated resignation, disconnect and uncertain attribution create no eliminator entitlement.
 
-The launch scope is single-Game FFA Battles. Eliminated players cannot win ordinary FFA or FFA Diplomacy. In supported fixed-team FFA, a fallen player may win through surviving teammates. Standing nonwinners contradict the AoF rules and require review. The Emperor's qualified opposing eliminator earns the separate FFA Imperial Bounty even in defeat.
+The launch scope is single-Game FFA Battles. Eliminated players cannot win ordinary FFA or FFA Diplomacy. In supported fixed-team FFA, a fallen player may win through surviving teammates. Standing nonwinners contradict the AoF rules and require review, unless the Game was won by a [special victory](#special-victories-how-the-field-was-won). The Emperor's qualified opposing eliminator earns the separate FFA Imperial Bounty even in defeat.
 
 ## FFA elimination testimony
 Sealed testimony and upload processing progress independently. Reveal automatically once required testimony is ready or 24 hours after first authoritative completion, once current official authority is available. The cutoff leaves missing attribution unresolved. Either named party can request review. Corrections can suspend or withdraw the credit. An impartial authorized reviewer must resolve a dispute involving the Emperor's personal entitlement.
@@ -21,6 +21,34 @@ Sealed testimony and upload processing progress independently. Reveal automatica
 **Phase II — Sealed Testimony:** The table dims and a floating sealed scroll acknowledges submission. Participants see readiness progress, not others' choices.
 
 **Phase III — The Grand Reveal:** Illuminate the table; reveal thematic connections from credited eliminators to fallen Retainers. Dim and cross out eliminated shields; crown official winners. Crowns and fallen status may coexist in supported fixed-team FFA. Shields show recognition and associated bounties. Display connections without implying an unverified elimination order. Distinguish disputed or missing attribution from accepted credit.
+
+### Special victories: how the field was won
+**Owner decision, 24 December 2026.** An FFA can be won by a Wonder, by relics or by King of the Hill. The winner wins alone, or shares the victory with allies. Nobody takes second or third place, and every other reward stays. Recordings show the settings and who placed a Wonder, but not how the Game was won, so the table settles it, in Warmups and the Main Event. This never changes who won: that stays with the official result.
+
+**Asked only when it matters.** The question appears when the settings allow a special victory and the recording does not already prove another ending. When the last opponent's resignation ended the Game, nobody is asked.
+
+**One card per player, no extra step:**
+
+| Player | Card |
+|---|---|
+| A nonwinner | Their testimony card gains one answer: “I still stood when the victory was declared.” Choosing it asks how it was won |
+| A fallen nonwinner | Their testimony as today. They may then say how it was won, or skip |
+| A surviving winner | “How was the field won?”, before the Man of the Hour card |
+
+- **Answers:** Wonder, relics, the hill, none of these, I do not know. Offer only what the settings allow.
+- **Who achieved it** is asked only when several players won. Offer the winners' banners and “They held it together”. For a Wonder, offer only winners whose recording shows one placed.
+- **Sealed** like testimony, revealed at the Grand Reveal: “The Wonder of Cedric stood.” If the table settles later, show it then. Say that the players attest it, never that the recording proves it.
+
+**How it settles.** Contradicted answers and “I do not know” never count.
+
+| Question | Settled when |
+|---|---|
+| How it was won | Two players agree, at least one of them a nonwinner, and more agree than name any other ending. A winner's silence therefore cannot hide it |
+| Who achieved it | At least one nonwinner names the player, and more nonwinners name them than anyone else. Winners' own claims are shown but do not decide, because they gain or lose Gold by it |
+
+**Time and Gold.** The question closes when everyone has answered or skipped, or 24 hours after first authoritative completion. Until then only the victory Gold of a shared win waits, and the places stay Pending. Without agreement on who achieved it, or when allies held it together, the ordinary shared win applies. Without agreement on how it was won, the ordinary shared win applies and the places stay unresolved. The amounts are in [05](05-gold-economy.md#shared-special-victories). A named player may ask for the same review as for testimony, and a correction settles again.
+
+If an ally was cast out just before the victory, see [the Stolen Victory](10-relationships.md#152-the-stolen-victory).
 
 ### Man of the Hour in the Reckoning
 **Owner decision, 22 December 2026.** In an FFA Main Battle of any kind, the Man of the Hour vote belongs to the Reckoning instead of the Command Post, because the whole field is already gathered at the table. A Warmup FFA has no such vote. The rules of [15 §4.1](15-council-chronicle-living-history-integration.md#41-universal-honourable-conduct--recipient-chivalry) apply, with these differences:
