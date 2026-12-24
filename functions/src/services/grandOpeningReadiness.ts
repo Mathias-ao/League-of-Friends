@@ -5,9 +5,10 @@ import {readEvidence} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {DISCLOSURE_APPROVAL_PATH,disclosureApproved} from '../domain/disclosureApproval.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
+import {WAR_ROOM} from '../engines/warRoomBalance.js';
 import {namesAuthority,type LiveAuthority} from './disclosureAuthorities.js';
 
-export const REQUIRED_SETTLED_EVENTS=2;
+export const REQUIRED_SETTLED_EVENTS=WAR_ROOM.requiredSettledEvents;
 const [approvalCollection,approvalId]=DISCLOSURE_APPROVAL_PATH.split('/');
 export type OpeningBlocker='OFFICIAL_EVENT_II_NOT_SETTLED'|'NO_QUALIFIED_SOURCE_COVERAGE'|'REVELATION_READS_DISABLED'|
   'REVELATION_READ_FAILED'|'DISCLOSURE_AUTHORITY_UNAVAILABLE'|'CHALLENGE_CAPABILITY_UNAVAILABLE';

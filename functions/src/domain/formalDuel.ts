@@ -1,11 +1,14 @@
-/** The Formal Duel contract (design 12 §§5, 6.1, 11, 12). Pure rules; no server imports. */
+import {WAR_ROOM} from '../engines/warRoomBalance.js';
+
+/** The Formal Duel contract (design 12 §§5, 6.1, 11, 12). The numbers come from config/war-room.json. */
+const duel=WAR_ROOM.formalDuel,HOUR=3600_000,DAY=24*HOUR;
 export const FORMAL_DUEL_VERSION='AOF_FORMAL_DUEL_V1' as const;
-export const FORMAL_DUEL_FEE=60;
-export const FORMAL_DUEL_MINIMUM_STAGE=3;
-export const RESPONSE_WINDOW_MS=7*24*3600_000;
-export const MAX_PROPOSED_TIMES=5;
-export const MAX_PENDING_OUTGOING=3;
-export const MAX_ACTIVE_PER_RETAINER=2;
+export const FORMAL_DUEL_FEE=duel.fee;
+export const FORMAL_DUEL_MINIMUM_STAGE=duel.minimumRivalryStage;
+export const RESPONSE_WINDOW_MS=duel.responseDays*DAY;
+export const MAX_PROPOSED_TIMES=duel.maximumProposedTimes;
+export const MAX_PENDING_OUTGOING=duel.maximumPendingOutgoing;
+export const MAX_ACTIVE_PER_RETAINER=duel.maximumActivePerRetainer;
 
 /** INVITED awaits the opponent, COUNTERED awaits the issuer. Only ARRANGED and IN_PLAY are activated. */
 export type DuelStatus='INVITED'|'COUNTERED'|'ARRANGED'|'IN_PLAY'|'RESOLVED'|
@@ -32,9 +35,11 @@ export function proposedTimes(value:unknown,now:number):number[]|null{
 
 /** Design 12 §11.2 testing defaults: thirty days to play, one mutually agreed extension of up to thirty
  * more, then a week for a late recording before either Retainer may close an untouched Battle alone. */
-export const COMPLETION_WINDOW_MS=30*24*3600_000;
-export const EXTENSION_MS=30*24*3600_000;
-export const LATE_UPLOAD_GRACE_MS=7*24*3600_000;
+export const COMPLETION_WINDOW_MS=duel.completionDays*DAY;
+export const EXTENSION_MS=duel.extensionDays*DAY;
+/** After an agreed new date, the time left to play. */
+export const RESCHEDULED_PLAY_MS=duel.rescheduledPlayHours*HOUR;
+export const LATE_UPLOAD_GRACE_MS=duel.lateRecordingDays*DAY;
 export const duelPairId=(a:string,b:string)=>[a,b].sort().join('__');
 /** Gold already promised to open challenges is not available to anything else. */
 export const availableGold=(player:{goldBalance?:unknown;goldReserved?:unknown})=>

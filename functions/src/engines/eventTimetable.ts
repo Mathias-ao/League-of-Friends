@@ -1,4 +1,5 @@
 import {endOfEventDay,eventTimezone} from './eventCalendar.js';
+import {EVENT_TIMING_DEFAULTS as DEFAULTS} from './eventTimingDefaults.js';
 import type {WarmupMode} from './eventWarmupChallenge.js';
 
 /** Shared announcement timetable only. It never establishes actual play time. */
@@ -50,14 +51,15 @@ export function resolveEventTimetable(input:EventTimingInput,referenceMs=Date.no
   const includeWarmup=input.includeWarmup!==false;
   const overrides=Object.fromEntries(EVENT_TIMING_FIELDS.map(key=>[key,typeof input[key]==='string'&&!!input[key]?.trim()])) as Record<EventTimingField,boolean>;
   const supplied=(key:EventTimingField,fallback:number)=>overrides[key]?explicitEventInstant(input[key],key):fallback;
-  const suggestedClose=Math.min(startsAt-1,Math.max(shiftEventDays(startsAt,-8,timezone),referenceMs+30*minute));
+  const suggestedClose=Math.min(startsAt-1,Math.max(shiftEventDays(startsAt,-DEFAULTS.registrationClosesDaysBeforeKickoff,timezone),
+    referenceMs+DEFAULTS.minimumRegistrationMinutes*minute));
   const playerWarmups=!!input.warmupMode;
-  const warmupOpensAt=includeWarmup?supplied('warmupOpensAt',Math.max(shiftEventDays(startsAt,-7,timezone),playerWarmups?referenceMs:suggestedClose)):null;
+  const warmupOpensAt=includeWarmup?supplied('warmupOpensAt',Math.max(shiftEventDays(startsAt,-DEFAULTS.warmupOpensDaysBeforeKickoff,timezone),playerWarmups?referenceMs:suggestedClose)):null;
   const signupDeadlineAt=supplied('signupDeadlineAt',playerWarmups?startsAt:Math.min(suggestedClose,warmupOpensAt??startsAt-1));
   const signupOpensAt=supplied('signupOpensAt',Math.min(referenceMs,signupDeadlineAt-1));
-  const checkInOpensAt=supplied('checkInOpensAt',startsAt-30*minute),checkInClosesAt=supplied('checkInClosesAt',startsAt);
+  const checkInOpensAt=supplied('checkInOpensAt',startsAt-DEFAULTS.checkInOpensMinutesBeforeKickoff*minute),checkInClosesAt=supplied('checkInClosesAt',startsAt);
   const warmupClosesAt=includeWarmup?supplied('warmupClosesAt',endOfEventDay(startsAt,timezone)):null;
-  const guestAcceptanceDeadlineAt=includeWarmup&&!playerWarmups?supplied('guestAcceptanceDeadlineAt',Math.max(warmupOpensAt!+1,warmupClosesAt!-minute)):null;
+  const guestAcceptanceDeadlineAt=includeWarmup&&!playerWarmups?supplied('guestAcceptanceDeadlineAt',Math.max(warmupOpensAt!+1,warmupClosesAt!-DEFAULTS.guestAcceptanceClosesMinutesBeforeWarmupEnds*minute)):null;
   if(playerWarmups)overrides.guestAcceptanceDeadlineAt=false;
   if(signupOpensAt>=signupDeadlineAt||signupDeadlineAt>startsAt)throw Error('Registration must open before it closes, no later than kickoff.');
   if(checkInOpensAt>=checkInClosesAt||checkInClosesAt>startsAt)throw Error('Main check-in must open before it closes, no later than kickoff.');
