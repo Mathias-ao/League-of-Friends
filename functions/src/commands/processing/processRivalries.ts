@@ -199,10 +199,10 @@ export async function processRivalries(
     if (!currentMatchSnapshot.exists) throw new HttpsError("not-found", "Match disappeared during Pair History rebuild.");
     const currentMatch = currentMatchSnapshot.data() as MatchForRelationships;
     if (currentMatch.status !== "COMPLETED" || currentMatch.activeResultDisputeId) {
-      throw new HttpsError("failed-precondition", "Match state changed during Pair History rebuild; run it again.");
+      throw new HttpsError("aborted", "Match state changed during Pair History rebuild; run it again.");
     }
     if (canonicalRevision(currentMatch.canonicalResult) !== triggerRevision) {
-      throw new HttpsError("failed-precondition", "Canonical result changed during Pair History rebuild; run it again.");
+      throw new HttpsError("aborted", "Canonical result changed during Pair History rebuild; run it again.");
     }
 
     const jobSnapshot = revisionedJobSnapshot.exists

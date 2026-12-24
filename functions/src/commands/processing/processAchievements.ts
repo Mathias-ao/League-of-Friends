@@ -252,10 +252,10 @@ export async function processAchievements(
     if (!currentMatchSnapshot.exists) throw new HttpsError("not-found", "Match disappeared during achievement rebuild.");
     const currentMatch = currentMatchSnapshot.data() as MatchForAchievements;
     if (currentMatch.status !== "COMPLETED" || currentMatch.activeResultDisputeId) {
-      throw new HttpsError("failed-precondition", "Match state changed during achievement rebuild; run it again.");
+      throw new HttpsError("aborted", "Match state changed during achievement rebuild; run it again.");
     }
     if (canonicalRevision(currentMatch.canonicalResult) !== triggerRevision) {
-      throw new HttpsError("failed-precondition", "Canonical result changed during achievement rebuild; run it again.");
+      throw new HttpsError("aborted", "Canonical result changed during achievement rebuild; run it again.");
     }
 
     const jobSnapshot = revisionedJobSnapshot.exists

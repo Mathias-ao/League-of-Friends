@@ -269,10 +269,10 @@ export async function processStatistics(
     if (!currentTriggerSnapshot.exists) throw new HttpsError("not-found", "Match disappeared during statistics rebuild.");
     const currentTrigger = currentTriggerSnapshot.data() as MatchForStatistics;
     if (currentTrigger.status !== "COMPLETED" || currentTrigger.activeResultDisputeId) {
-      throw new HttpsError("failed-precondition", "Match state changed during statistics rebuild; run it again.");
+      throw new HttpsError("aborted", "Match state changed during statistics rebuild; run it again.");
     }
     if (canonicalRevision(currentTrigger.canonicalResult) !== triggerRevision) {
-      throw new HttpsError("failed-precondition", "Canonical result changed during statistics rebuild; run it again.");
+      throw new HttpsError("aborted", "Canonical result changed during statistics rebuild; run it again.");
     }
 
     const jobSnapshot = revisionedJobSnapshot.exists

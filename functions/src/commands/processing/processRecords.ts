@@ -66,10 +66,10 @@ export async function processRecords(
     if (!currentMatchSnapshot.exists) throw new HttpsError("not-found", "Match disappeared during records rebuild.");
     const currentMatch = currentMatchSnapshot.data() as MatchForRecords;
     if (currentMatch.status !== "COMPLETED" || currentMatch.activeResultDisputeId) {
-      throw new HttpsError("failed-precondition", "Match state changed during records rebuild; run it again.");
+      throw new HttpsError("aborted", "Match state changed during records rebuild; run it again.");
     }
     if (canonicalRevision(currentMatch.canonicalResult) !== resultRevision) {
-      throw new HttpsError("failed-precondition", "Canonical result changed during records rebuild; run it again.");
+      throw new HttpsError("aborted", "Canonical result changed during records rebuild; run it again.");
     }
 
     const jobSnapshot = revisionedJobSnapshot.exists

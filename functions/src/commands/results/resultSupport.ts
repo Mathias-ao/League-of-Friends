@@ -1,4 +1,4 @@
-import { Timestamp, type DocumentReference, type Transaction } from "firebase-admin/firestore";
+import { Timestamp, type DocumentReference, type DocumentSnapshot, type Transaction } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { db } from "../../config/firebase.js";
 import { collections } from "../../domain/collections.js";
@@ -141,6 +141,38 @@ export function queueResultProcessingJob(
     },
     { merge: false },
   );
+}
+
+/** League-wide rebuilds that leave a disputed Battle out. Season Points and Gold keep their settled entries. */
+const REBUILT_WITHOUT_DISPUTED = ["POWER_RATING", "STATISTICS", "ACHIEVEMENTS", "RIVALRIES", "RECORDS", "ACTIVITY"];
+
+/** Queue the current job again after its Battle returns. The five-minute schedule runs it; a run still
+ * holding the lease keeps it and reads the reopened steps itself. */
+export function reopenResultProcessingJob(
+  transaction: Transaction,
+  job: DocumentSnapshot,
+  affectsPowerRating: boolean | undefined,
+  now: Timestamp,
+): void {
+  const data = job.data() ?? {};
+  const again = REBUILT_WITHOUT_DISPUTED.filter((step) => step !== "POWER_RATING" || affectsPowerRating !== false);
+  const pendingSteps = [...new Set<string>([...(data.pendingSteps ?? []), ...again])];
+  transaction.update(job.ref, {
+    status: "PENDING",
+    pendingSteps,
+    completedSteps: (data.completedSteps ?? []).filter((step: string) => !pendingSteps.includes(step)),
+    completedAt: null,
+    lastError: null,
+    blockedReason: null,
+    blockedByDisputeId: null,
+    automation: {
+      ...(data.automation ?? {}),
+      status: data.automation?.status === "RUNNING" ? "RUNNING" : "QUEUED",
+      failingSince: null,
+      updatedAt: now,
+    },
+    updatedAt: now,
+  });
 }
 
 export function previewCanonicalGameResult(input: {

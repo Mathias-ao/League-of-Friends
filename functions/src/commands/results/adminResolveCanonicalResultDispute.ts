@@ -13,6 +13,7 @@ import {
   applyCanonicalGameResult,
   assertResultShape,
   canonicalRevision,isSingleGameMatch,
+  reopenResultProcessingJob,
   rethrowResultValidation,
   resultProcessingJobId,
   type GameForResult,
@@ -146,13 +147,12 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
 
         for (const jobSnapshot of [currentJobSnapshot, legacyJobSnapshot]) {
           if (!jobSnapshot.exists) continue;
-          if (jobSnapshot.data()?.status !== "BLOCKED") continue;
-          transaction.update(jobSnapshot.ref, {
-            status: "PENDING",
-            blockedReason: null,
-            blockedByDisputeId: null,
-            updatedAt: now,
-          });
+          // Other results may have been rebuilt without this Battle while it was disputed, so a finished
+          // job runs its rebuilds again. A legacy job counts only when no revisioned one exists.
+          const status = jobSnapshot.data()?.status;
+          const current = jobSnapshot === currentJobSnapshot || !currentJobSnapshot.exists;
+          if (status !== "BLOCKED" && !(status === "COMPLETED" && current && match.canonicalResult)) continue;
+          reopenResultProcessingJob(transaction, jobSnapshot, match.context?.affectsPowerRating, now);
         }
 
         writeAdminAudit(transaction, {
