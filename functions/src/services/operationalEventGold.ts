@@ -6,7 +6,7 @@ import {eventEconomyDigest,eventGoldSlotKey, proposeOrdinaryWarmupAwards, quoteO
   type CompetitiveWarmupTerms,type ProposedEventGold,type RatingForBounty} from '../engines/eventEconomy.js';
 import {loadEventEconomyBalance, verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
 import {planEventGoldReconciliation,type EventGoldLedgerEntry,type EventGoldRevision} from '../engines/eventGoldReconciliation.js';
-import {eliminationGoldAwards,mainBattleGoldAwards,mainBattleGoldTerms,multiplayerWarmupAwards,
+import {eliminationGoldAwards,mainBattleGoldAwards,mainBattleGoldTerms,multiplayerWarmupAwards,placementGoldAwards,placementGoldPolicy,verifiedGoldPlaces,
   type MainBattleGoldTerms} from '../engines/operationalEventGold.js';
 import {committedPowerRatingBinding} from '../engines/powerRatingBinding.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
@@ -33,7 +33,7 @@ function permitsSettlement(seasonId:unknown,fingerprint:string):boolean {
 }
 
 const legacyGoldComponents=new Set(['MATCH_COMPLETION','MATCH_WIN','WARMUP_CHALLENGE_COMPLETION']);
-const competingWarmupComponents=new Set(['WARMUP_COMPLETION','WARMUP_VICTORY','IMPERIAL_PARTICIPATION','STREAK_BREAK','BYE']);
+const competingWarmupComponents=new Set(['WARMUP_COMPLETION','WARMUP_VICTORY','IMPERIAL_PARTICIPATION','STREAK_BREAK','BYE','WARMUP_PLACEMENT']);
 
 export function excludeOverlappingLegacyWarmupGold(desired:readonly ProposedEventGold[],legacyRows:readonly DocumentData[],
   warmupIds:ReadonlySet<string>):ProposedEventGold[]{
@@ -105,7 +105,7 @@ export async function currentGoldAuthority(tx:Transaction,row:DocumentSnapshot,m
     const authenticSource=source?.state==='READY'&&game.replayStatisticsState==='READY'&&game.activeReplayStatisticsId===source?.sourceHash&&
       source?.matchId===row.id&&source?.gameId===doc.id?source:null;
     return {gameId:doc.id,game,outcome:currentBoundGameOutcome(game,match,authenticSource),
-      hash:authenticSource?.sourceHash,playerIds:authenticSource?.playerMapping?.map((p:{playerId:string})=>p.playerId)??[]};
+      placements:authenticSource?.qualifiedFFAPlacements,hash:authenticSource?.sourceHash,playerIds:authenticSource?.playerMapping?.map((p:{playerId:string})=>p.playerId)??[]};
   }));
   const winnerIds=currentOfficialBattleWinners(match,handles);
   if(!winnerIds?.length)return null;
@@ -114,7 +114,12 @@ export async function currentGoldAuthority(tx:Transaction,row:DocumentSnapshot,m
   const evidence=handles.filter(item=>admitted.includes(item.gameId)&&item.outcome.qualification==='OFFICIAL'&&item.hash&&
     item.playerIds.length===participants.length&&new Set(item.playerIds).size===participants.length&&
     item.playerIds.every((id:string)=>participants.includes(id)));
-  return {winnerIds,participants,rosterIds:participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
+  // The same binding as Season Points: the deciding Game, its active recording and the current result revision.
+  const {sourceGameId,revision}=match.canonicalResult;
+  const deciding=evidence.find(item=>item.gameId===sourceGameId&&item.game.canonicalResult?.revision===revision);
+  const places=deciding?verifiedGoldPlaces(deciding.placements,{policy:placementGoldPolicy(match),
+    sourceStatisticsId:deciding.hash!,replaySha256:deciding.hash!,rosterIds:participants,winnerIds,resultRevision:revision}):[];
+  return {winnerIds,participants,places,rosterIds:participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
     evidence.map(item=>[item.gameId,item.hash]).sort()]),replayHash:evidence[0]?.hash??null,
     genuineParticipants:evidence.length?participants:[],format:match.format as string};
 }
@@ -188,6 +193,8 @@ export async function reconcileOperationalEventGold(eventId:string) {
         for(const row of awards.service)if(!service.has(row.playerId))service.set(row.playerId,row);
         desired.push(...awards.victories);
       }
+      if(terms.kind!=='ORDINARY_WARMUP')
+        desired.push(...placementGoldAwards(terms.agreement,authority,isMain?'MAIN':'WARMUP',authority.places));
       if(terms.kind!=='ORDINARY_WARMUP'&&balance.finalEventRewards&&authority.genuineParticipants.length){
         const ceremony=await readFinalReckoning(tx,event,row);
         if(ceremony?.eliminations.length){

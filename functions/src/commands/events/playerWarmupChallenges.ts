@@ -8,7 +8,7 @@ import {requireLeaguePlayer,type AuthenticatedPlayer} from '../../auth/authoriza
 import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import type {MatchParticipant,Player} from '../../domain/types.js';
-import {EXCLUSIVE_ORDINARY_WARMUP,PLAYER_WARMUP_MODEL,exclusiveOrdinaryWarmup,matchesAnnouncedWarmupTerms,projectWarmupChallengeStatus,strongerOpponentGold,warmupParticipants,type WarmupOption} from '../../engines/eventWarmupChallenge.js';
+import {EXCLUSIVE_ORDINARY_WARMUP,PLAYER_WARMUP_MODEL,exclusiveOrdinaryWarmup,matchesAnnouncedWarmupTerms,projectWarmupChallengeStatus,warmupParticipants,type WarmupOption} from '../../engines/eventWarmupChallenge.js';
 import {scoringSlotId} from '../../engines/seasonPoints.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {readBattleProtection} from '../../services/eventManagementState.js';
@@ -195,8 +195,8 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
       emperorId,[],ids.filter((_,index)=>roster[index].hasSlot),{
         id:challengeId,mode:challenge.mode,option:challenge.option,participants:challenge.participants,
         chooserPlayerId:challenge.challengerPlayerId,
-        completionGold:economyTerms||event!.eventEconomyBalance?.finalEventRewards&&challenge.mode==='SPECIAL'
-          ? 0 : strongerOpponentGold(roster.map(row=>row.player),challenge.participants),economyTerms,
+        // The challenge bonus ended (owner, 24 December 2026); a Battle agreed before keeps the amount it stored.
+        completionGold:0,economyTerms,
       });
     declare(tx,db,'roundTable',actor.playerId,challenge).update(invite,{acceptedPlayerIds,acceptedAtByPlayer,status:'ACCEPTED',matchId,resolvedAt:now});
     tx.update(ref,{warmupMatchIds:[...(event!.warmupMatchIds??[]),matchId],updatedAt:now});

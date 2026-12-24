@@ -6,6 +6,7 @@ import {BATTLE_OCCURRENCE_VERSION,occurrenceSourceBinding} from '../lib/integrat
 import {concludeReadyEvent} from '../lib/services/eventFinalisation.js';
 import {resultProcessingJobId} from '../lib/commands/results/resultSupport.js';
 import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
+import {finalEvent1} from './support/final-event-1.mjs';
 import {reconcileStreakGoldOnOccurrence,reconcileStreakGoldOnGameClaim} from '../lib/triggers/seasonPoints.js';
 
 const project='demo-aof-native-player';
@@ -13,8 +14,11 @@ assert.equal(process.env.GCLOUD_PROJECT,project);
 assert.match(process.env.FIRESTORE_EMULATOR_HOST,/^(127\.0\.0\.1|localhost):[0-9]+$/);
 const first='streak-first',second='streak-second',third='streak-third',other='streak-excluded';
 const balance=loadEventEconomyBalance();
+// The middle Season froze the earlier policy: a break pays the same, and both must stay authorized.
+const older=finalEvent1();
+assert.notEqual(older.fingerprint,balance.fingerprint);
 process.env.AOF_EVENT_STREAK_SEASONS=[first,second,third].join(',');
-process.env.AOF_EVENT_STREAK_AUTHORIZED_POLICIES=JSON.stringify({[second]:[balance.fingerprint],[third]:[balance.fingerprint]});
+process.env.AOF_EVENT_STREAK_AUTHORIZED_POLICIES=JSON.stringify({[second]:[older.fingerprint],[third]:[balance.fingerprint]});
 for(const season of [first,second,third,other])await db.doc('seasons/'+season).set({status:'COMPLETED'});
 for(const player of ['a','b','c','d'])await db.doc('players/'+player).set({goldBalance:0});
 
@@ -22,7 +26,7 @@ async function seed(id,seasonId,index,winningIds,main=false,revision=1){
  const players=['a','b','c','d'].map((playerId,i)=>({playerId,team:i<2?1:2}));
  const eventId=id+'-event',planId=main?'approved':null;
  const event={seasonId,officialMatchIds:main?[id]:[],warmupMatchIds:main?[]:[id],
-   approvedMatchPlanId:planId,matchPlanStatus:main?'APPROVED':null,eventEconomyBalance:balance};
+   approvedMatchPlanId:planId,matchPlanStatus:main?'APPROVED':null,eventEconomyBalance:seasonId===second?older:balance};
  const sourceHash=String(index+1).padStart(64,'0'),gameId='G1';
  const result={type:'TEAM_WIN',winnerTeam:players.find(p=>p.playerId===winningIds[0]).team,
    winningPlayerIds:winningIds,losingPlayerIds:players.map(p=>p.playerId).filter(p=>!winningIds.includes(p)),
@@ -76,7 +80,7 @@ await seed('breaker',second,5,['a','b'],true,2);
 process.env.AOF_EVENT_STREAK_AUTHORIZED_POLICIES=JSON.stringify({[third]:[balance.fingerprint]});
 await assert.rejects(reconcileStreakGoldOnOccurrence.run({}),/entire previously settled cohort/);
 assert.equal((await payouts()).size,12,'revoked prior scope prevents any replacement writes');
-process.env.AOF_EVENT_STREAK_AUTHORIZED_POLICIES=JSON.stringify({[second]:[balance.fingerprint],[third]:[balance.fingerprint]});
+process.env.AOF_EVENT_STREAK_AUTHORIZED_POLICIES=JSON.stringify({[second]:[older.fingerprint],[third]:[balance.fingerprint]});
 await Promise.all([reconcileStreakGoldOnOccurrence.run({}),reconcileStreakGoldOnOccurrence.run({})]);
 const byEvent=new Map();
 for(const doc of (await payouts()).docs){

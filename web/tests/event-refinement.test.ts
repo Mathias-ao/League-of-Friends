@@ -44,6 +44,17 @@ test('unavailable gallery, confirmed absence and a minimal sealed proclamation r
  assert.doesNotMatch(html,/Baron|Hostility|tier|private source|relationship|direction/i);
 });
 
+test('unverified finishing places are Pending in the Gold breakdown, never zero or earned',()=>{
+ const render=(placementPending?:string[])=>renderToStaticMarkup(React.createElement(EventTreasury,{ready:true,
+   treasury:{total:5,entries:[{component:'WARMUP_COMPLETION' as const,matchId:'a',amount:5}],placementPending}}));
+ assert.match(render(['a']),/Gold for finishing places is pending/);
+ assert.doesNotMatch(render(['a']),/finishing place<|0 Gold/);
+ assert.doesNotMatch(render(),/pending/);
+ const paid=renderToStaticMarkup(React.createElement(EventTreasury,{ready:true,
+   treasury:{total:35,entries:[{component:'MAIN_PLACEMENT' as const,matchId:'a',amount:35}]}}));
+ assert.match(paid,/Main Battle finishing place/);
+});
+
 test('Gold never infers punching up from challenge completion or victory amounts',()=>{
  const treasury={total:22,entries:[
    {component:'WARMUP_CHALLENGE_COMPLETION' as const,matchId:'a',amount:2},

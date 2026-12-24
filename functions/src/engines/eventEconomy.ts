@@ -124,7 +124,7 @@ export function quoteOrdinaryWarmup(input: {
 
 export type EventGoldComponent = 'WARMUP_COMPLETION' | 'WARMUP_VICTORY' | 'IMPERIAL_PARTICIPATION' |
   'STREAK_BREAK' | 'MAIN_SERVICE' | 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY' | 'FFA_ELIMINATION' | 'FFA_IMPERIAL' | 'BYE' |
-  'MERCENARY_SERVICE';
+  'MERCENARY_SERVICE' | 'WARMUP_PLACEMENT' | 'MAIN_PLACEMENT';
 
 export interface ProposedEventGold {
   readonly key: string;
@@ -143,7 +143,7 @@ export function eventGoldSlotKey(eventId: string, playerId: string,
 }
 
 export function eventMainBattleGoldSlotKey(eventId: string, matchId: string, playerId: string,
-  component: 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY'): string {
+  component: 'MAIN_VICTORY' | 'MAIN_IMPERIAL_VICTORY' | 'MAIN_PLACEMENT'): string {
   return eventEconomyDigest([EVENT_ECONOMY_CONTRACT, component, eventId, matchId, playerId]);
 }
 
