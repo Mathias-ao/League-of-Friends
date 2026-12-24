@@ -9,7 +9,8 @@ import {currentOfficialGameOutcome} from "../lib/engines/recordingMatchFacts.js"
 
 const roster=(count=5)=>Array.from({length:count},(_,i)=>({playerId:"p"+(i+1),slot:i+1,team:null}));
 const binding=(count=5)=>({sourceStatisticsId:"source-a",replaySha256:"a".repeat(64),rosterIds:roster(count).map(p=>p.playerId),resultRevision:1,policy:"ELIMINATION_ORDER",winnerIds:["p1"]});
-const evidence=(count=5)=>({modelVersion:"AOF_FFA_PLACEMENTS_V1",qualification:"VERIFIED",policy:"ELIMINATION_ORDER",sourceStatisticsId:"source-a",replaySha256:"a".repeat(64),resultRevision:1,ranks:roster(count).map((p,i)=>({playerId:p.playerId,rank:i+1}))});
+const ranked=ranks=>ranks.map((rank,i)=>({playerId:"p"+(i+1),...(rank>3?{state:"NO_PLACE"}:{state:"VERIFIED",place:rank})}));
+const evidence=(count=5)=>({modelVersion:"AOF_FFA_PLACEMENTS_V2",qualification:"VERIFIED",policy:"ELIMINATION_ORDER",sourceStatisticsId:"source-a",replaySha256:"a".repeat(64),resultRevision:1,players:ranked(roster(count).map((_,i)=>i+1))});
 function match({count=5,winners=["p1"],diplo=true,act="MAIN",emperor=null,format="FFA",placements=null,version="AOF_SEASON_POINTS_V1",...overrides}={}) {
   return {participants:roster(count),format,
     canonicalResult:{type:winners.length>1?"COALITION_WIN":"PLAYER_WIN",winnerPlayerId:winners.length===1?winners[0]:null,winnerTeam:null,winnerPlayerIds:winners,winningPlayerIds:winners,revision:1},
@@ -47,7 +48,7 @@ test("missing finishing order remains pending rather than qualified zero",()=>{
   assert.deepEqual(rows.map(points),[10,4,4,4,4]);assert.ok(rows.every(row=>row.placementState==="PENDING"));
 });
 test("verified ties share occupied podium bonuses without inflation",()=>{
-  const e=evidence();e.ranks=[{playerId:"p1",rank:1},{playerId:"p2",rank:2},{playerId:"p3",rank:2},{playerId:"p4",rank:4},{playerId:"p5",rank:5}];
+  const e=evidence();e.players=ranked([1,2,2,4,5]);
   const rows=computeMatchRewards(match({diplo:false,placements:e}));
   assert.equal(rows[1].leaguePoints.placement,1.5);assert.equal(rows[2].leaguePoints.placement,1.5);
 });
@@ -56,9 +57,11 @@ for(const [field,value] of [["qualification","UNRESOLVED"],["policy","OBJECTIVE_
   assert.equal(computeMatchRewards(match({diplo:false,placements:e}))[0].placementState,"PENDING");
 });
 test("invalid roster, order and first-place mismatch cannot establish placements",()=>{
-  for(const ranks of [evidence().ranks.slice(1),evidence().ranks.map(row=>({...row,rank:1})),
-    evidence().ranks.map(row=>({...row,rank:row.rank+1})),evidence().ranks.map(row=>({...row,playerId:row.playerId==="p1"?"stranger":row.playerId}))]) {
-    assert.equal(verifiedFFAPlacements({...evidence(),ranks},binding()),null);
+  const open=bestPlace=>({state:"PENDING",bestPlace,reason:"doubt"}),row=(i,change)=>evidence().players.map((p,at)=>at===i?{playerId:p.playerId,...change}:p);
+  for(const players of [evidence().players.slice(1),ranked([1,1,1,1,1]),ranked([2,3,4,5,6]),ranked([2,1,3,4,5]),ranked([1,3,4,5,6]),ranked([1,2,2,3,5]),
+    row(3,open(2)),ranked([1,2,2,4,5]).with(3,{playerId:"p4",...open(3)}),row(2,open(1)),row(2,{state:"GUESS"}),
+    evidence().players.map(p=>({...p,playerId:p.playerId==="p1"?"stranger":p.playerId}))]) {
+    assert.equal(verifiedFFAPlacements({...evidence(),players},binding()),null);
   }
 });
 test("diplomatic FFA ignores placement evidence",()=>{
@@ -128,7 +131,7 @@ test("version 2: a sole FFA winner earns nine for victory, and only one is allow
   assert.deepEqual(rows.map(row=>row.leaguePoints.matchWin),[9,0,0,0,0]);assert.deepEqual(rows.map(points),[13,6,5,4,4]);
   assert.deepEqual(computeMatchRewards(match({version:V2,diplo:false,emperor:"p3"})).map(points),[15,4,4,4,4]);
   assert.throws(()=>computeMatchRewards(match({version:V2,diplo:false,winners:["p1","p2"]})),/one winner/);
-  const tied=evidence();tied.ranks[1].rank=1;assert.equal(verifiedFFAPlacements(tied,binding()),null);
+  const tied=evidence();tied.players[1].place=1;assert.equal(verifiedFFAPlacements(tied,binding()),null);
 });
 test("version 2: diplomatic winners share nine and each Emperor bonus is added on top",()=>{
   for(const [count,share] of [[1,9],[2,4.5],[3,3]]) {

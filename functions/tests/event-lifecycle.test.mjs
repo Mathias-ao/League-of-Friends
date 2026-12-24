@@ -170,11 +170,11 @@ test('withdrawing the unpaired player creates an explicit resolution without AI 
 });
 test('FFA producer refuses commands/unregistered adapters; qualified ties share occupied positions',()=>{
  const hash='a'.repeat(64),binding={policy:'ELIMINATION_ORDER',sourceStatisticsId:hash,replaySha256:hash,resultRevision:1,rosterIds:['p1','p2','p3','p4','p5'],winnerIds:['p1'],replayPlayerMapping:[1,2,3,4,5].map(n=>({replayPlayerId:n,playerId:'p'+n}))};
- const facts={source:{replaySha256:hash},players:[1,2,3,4,5].map(playerId=>({playerId})),game:{observedDurationMs:10000},result:{eliminationOutcomeEvidence:{adapterVersion:'CONTROLLED_TEST_ONLY',sourceHash:hash,coverage:'COMPLETE',diplomacyEnabled:false,restoredGame:false,eliminations:[2,3,4,5].map((n,i)=>({replayPlayerId:n,sourceEventId:'outcome-'+n,operationOrdinal:i,atMs:i<2?9000:7000-i*1000,outcome:'ELIMINATED'}))}}};
+ const facts={source:{replaySha256:hash},players:[1,2,3,4,5].map(playerId=>({playerId})),game:{observedDurationMs:10000},rules:{victoryTypeId:{value:1}},headerFieldCandidates:{'lobby.game_type_id':0},result:{eliminationOutcomeEvidence:{adapterVersion:'CONTROLLED_TEST_ONLY',sourceHash:hash,limits:[],unprovenPairs:[],withoutResignation:[{replayPlayerId:1,lastOwnCommand:null}],diplomacyEnabled:false,restoredGame:false,departures:[2,3,4,5].map((n,i)=>({replayPlayerId:n,sourceEventId:'outcome-'+n,operationOrdinal:i,atMs:i<2?9000:7000-i*1000,disconnected:false}))}}};
  assert.equal(produceFFAPlacements(facts,binding).state,'PENDING');
  const result=produceFFAPlacements(facts,binding,['CONTROLLED_TEST_ONLY']);assert.equal(result.state,'VERIFIED');assert.equal(placementBonus(result.qualifiedFFAPlacements,'p2',SEASON_POINTS.AOF_SEASON_POINTS_V1),1.5);assert.equal(placementBonus(result.qualifiedFFAPlacements,'p3',SEASON_POINTS.AOF_SEASON_POINTS_V1),1.5);
- const missing=structuredClone(facts);missing.result.eliminationOutcomeEvidence.eliminations.pop();assert.equal(produceFFAPlacements(missing,binding,['CONTROLLED_TEST_ONLY']).state,'PENDING');
- const wrong=structuredClone(facts);wrong.result.eliminationOutcomeEvidence.eliminations[0].replayPlayerId=1;assert.equal(produceFFAPlacements(wrong,binding,['CONTROLLED_TEST_ONLY']).state,'PENDING');
+ const missing=structuredClone(facts);missing.result.eliminationOutcomeEvidence.departures.pop();assert.equal(produceFFAPlacements(missing,binding,['CONTROLLED_TEST_ONLY']).state,'PENDING');
+ const wrong=structuredClone(facts);wrong.result.eliminationOutcomeEvidence.departures[0].replayPlayerId=1;assert.equal(produceFFAPlacements(wrong,binding,['CONTROLLED_TEST_ONLY']).state,'PENDING');
 });
 
 test('late-published Event waits for two confirmed RSVPs before sealing the warm-up draw',async()=>{

@@ -2,7 +2,7 @@ import type { CanonicalGameResult, MatchParticipant, MatchFormat } from "../doma
 
 import {assertScoringRoster,assertSeasonMatchRules,participationPoints,validateSeasonScoringRules,victoryPoints} from "./seasonPoints.js";
 import {SEASON_POINTS} from "./seasonPointsBalance.js";
-import {placementBonus,verifiedFFAPlacements,type PlacementSourceBinding,type VerifiedFFAPlacements} from "./ffaPlacements.js";
+import {paidSeasonPlaces,placementBonus,placeStillPending,verifiedFFAPlacements,type PlacementSourceBinding,type VerifiedFFAPlacements} from "./ffaPlacements.js";
 
 export interface RewardEngineMatch {
   participants: MatchParticipant[];
@@ -160,7 +160,8 @@ export function computeMatchRewards(match: RewardEngineMatch): PlayerMatchReward
         placement:points&&placements ? placementBonus(placements,participant.playerId,points):0,
         emperor:points&&active?.act==="MAIN"&&emperorLost&&isWinner ? points.mainEvent.againstEmperor:0,
       },
-      placementState:needsPlacements ? placements ? "VERIFIED":"PENDING":"NOT_APPLICABLE",
+      placementState:!needsPlacements ? "NOT_APPLICABLE":
+        !placements || placeStillPending(placements,participant.playerId,paidSeasonPlaces(match.participants.length,points!)) ? "PENDING":"VERIFIED",
       warRoomPoints: {
         matchCompletion: warRoomCompletion,
         matchWin: isWinner ? warRoomWin : 0,

@@ -238,8 +238,8 @@ for(const [act,policy,base,sole,second,third] of [['WARMUP',balance,5,50,20,10],
   const ref=db.collection('matches').doc(battleKey),placesGame=ref.collection('games').doc('G1'),placesSource=placesGame.collection('replaySources').doc(hash);
   const won=(winnerName,revision)=>({source:'RECORDING_VERIFIED',type:'PLAYER_WIN',revision,sourceGameId:'G1',
     winningPlayerIds:[id+'-'+winnerName],losingPlayerIds:roster.filter(player=>player!==id+'-'+winnerName)});
-  const order=(ranks,resultRevision)=>({modelVersion:'AOF_FFA_PLACEMENTS_V1',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',
-    sourceStatisticsId:hash,replaySha256:hash,resultRevision,ranks:roster.map((playerId,index)=>({playerId,rank:ranks[index]}))});
+  const order=(ranks,resultRevision)=>({modelVersion:'AOF_FFA_PLACEMENTS_V2',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',
+    sourceStatisticsId:hash,replaySha256:hash,resultRevision,players:roster.map((playerId,index)=>({playerId,...(ranks[index]>3?{state:'NO_PLACE'}:{state:'VERIFIED',place:ranks[index]})}))});
   await Promise.all([db.collection('events').doc(id).set(placesEvent),
     ref.set({eventId:id,seasonId,format:'FFA',participants:people,status:'COMPLETED',canonicalResult:won('a',1),gameConfigSnapshot:standardVictory,
       scoringSnapshot:{rules:{act,diplomacyEnabled:false,placementPolicy:main?'ELIMINATION_ORDER':'NONE'}},
@@ -274,11 +274,17 @@ for(const [act,policy,base,sole,second,third] of [['WARMUP',balance,5,50,20,10],
   await evidence(order([1,2,2,4,5],1));
   const tied=Math.floor((second+third)/2);
   assert.deepEqual(await wallets(),[sole,base+tied,base+tied,base,base]);
+  const [first,runnerUp,...others]=order([1,2,3,4,5],1).players;
+  const partly=players=>({...order([1,2,3,4,5],1),players});
+  await evidence(partly([first,runnerUp,...others.map((row,index)=>({playerId:row.playerId,...(index<2?{state:'PENDING',bestPlace:3,reason:'doubt'}:{state:'NO_PLACE'})}))]));
+  assert.deepEqual(await wallets(),[sole,base+second,base,base,base],'a doubtful third place holds back no proven second');
+  assert.deepEqual((await treasuryOf('c')).placementPending,waiting);
+  assert.equal((await treasuryOf('e')).placementPending,undefined);
   await evidence(null);
   assert.deepEqual(await wallets(),[sole,base,base,base,base],'withdrawn evidence takes back only the places');
   assert.deepEqual((await treasuryOf('b')).placementPending,waiting);
   await evidence(order([1,2,3,4,5],1));
-  await evidence({...order([1,2,3,4,5],1),qualification:'NO_PLACES'});
+  await evidence(order([1,9,9,9,9],1));
   assert.deepEqual(await wallets(),[sole,base,base,base,base],'a Wonder, relic or King of the Hill win has no places; all else stays');
   assert.equal((await treasuryOf('b')).placementPending,undefined,'and nothing is shown as pending');
   assert.equal((await treasuryOf('b')).entries.some(row=>row.component.endsWith('_PLACEMENT')),false);

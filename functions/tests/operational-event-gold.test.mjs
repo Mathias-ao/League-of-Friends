@@ -242,8 +242,8 @@ test('a sole Main Event FFA winner earns the larger reward; shared, 1v1, team an
 });
 
 const crowd=count=>Array.from({length:count},(_,index)=>({playerId:'p'+(index+1),rating:null}));
-const ordered=ranks=>({modelVersion:'AOF_FFA_PLACEMENTS_V1',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',
-  sourceStatisticsId:sourceRevision,replaySha256:sourceRevision,resultRevision:1,ranks:ranks.map((rank,index)=>({playerId:'p'+(index+1),rank}))});
+const ordered=ranks=>({modelVersion:'AOF_FFA_PLACEMENTS_V2',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',
+  sourceStatisticsId:sourceRevision,replaySha256:sourceRevision,resultRevision:1,players:ranks.map((rank,index)=>({playerId:'p'+(index+1),...(rank>3?{state:'NO_PLACE'}:{state:'VERIFIED',place:rank})}))});
 const bound=ids=>({policy:'ELIMINATION_ORDER',sourceStatisticsId:sourceRevision,replaySha256:sourceRevision,resultRevision:1,
   rosterIds:ids,winnerIds:['p1']});
 const proven=ranks=>verifiedGoldPlaces(ordered(ranks),bound(ranks.map((_,index)=>'p'+(index+1)))).places;
@@ -283,17 +283,16 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
     assert.deepEqual(places(balance,act,[1,2,3,4],'TWO_V_TWO'),[]);
   }
   const complete=ordered([1,2,3,4,5]);
-  assert.deepEqual(verifiedGoldPlaces(complete,bound(ids)).places.map(row=>[row.place,...row.playerIds]),[[2,'p2'],[3,'p3'],[4,'p4'],[5,'p5']]);
+  assert.deepEqual(verifiedGoldPlaces(complete,bound(ids)).places.map(row=>[row.place,...row.playerIds]),[[2,'p2'],[3,'p3']]);
   for(const [value,binding] of [[null,bound(ids)],[ordered([1,2,3]),bound(ids)],[complete,{...bound(ids),policy:'NONE'}],
     [complete,{...bound(ids),resultRevision:2}],[complete,{...bound(ids),winnerIds:['p2']}],[complete,{...bound(ids),replaySha256:generation}],
     [complete,{...bound(ids),winnerIds:['p1','p2']}],[{...complete,qualification:'PENDING'},bound(ids)]])
     assert.deepEqual(verifiedGoldPlaces(value,binding),{noPlaces:false,places:[]});
   // Won by Wonder, relics or King of the Hill: proven to have no places, but only for this result and recording.
-  const {ranks,...none}={...complete,qualification:'NO_PLACES'};
-  assert.equal(ranks.length,5);
-  assert.deepEqual(verifiedGoldPlaces(none,bound(ids)),{noPlaces:true,places:[]});
+  const special={...complete,players:complete.players.map((row,index)=>index?{playerId:row.playerId,state:'NO_PLACE'}:row)};
+  assert.deepEqual(verifiedGoldPlaces(special,bound(ids)),{noPlaces:true,places:[],evidence:special});
   for(const change of [{resultRevision:2},{replaySha256:generation},{sourceStatisticsId:generation},{policy:'NONE'}])
-    assert.equal(verifiedGoldPlaces(none,{...bound(ids),...change}).noPlaces,false);
+    assert.equal(verifiedGoldPlaces(special,{...bound(ids),...change}).noPlaces,false);
 
   const match=(act,extra={},rules={})=>({format:'FFA',scoringSnapshot:{rules:{act,diplomacyEnabled:false,
     placementPolicy:act==='MAIN'?'ELIMINATION_ORDER':'NONE',...rules}},
@@ -320,7 +319,7 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   const standard={...match('WARMUP',{gameConfigSnapshot:{diplomacyEnabled:false,victory:{conquest:true,wonder:true,relic:true,customRuleCode:null}}}),
     eventEconomyTerms:{kind:'MULTIPLAYER_WARMUP',agreement:agreed}};
   const won=authority({format:'FFA',winnerIds:['p1'],rosterIds:ids,genuineParticipants:ids});
-  for(const [evidence,paid,waits] of [[complete,[['p2',20],['p3',10]],false],[null,[],true],[none,[],false]]){
+  for(const [evidence,paid,waits] of [[complete,[['p2',20],['p3',10]],false],[null,[],true],[special,[],false]]){
     const found=verifiedGoldPlaces(evidence,{...bound(ids),policy:placementGoldPolicy(standard)});
     assert.deepEqual(placementGoldAwards(agreed,won,'WARMUP',found.places).map(row=>[row.playerId,row.gold]),paid);
     assert.equal(placementGoldPending(standard,'p2',{...won,finish:found}),waits);
@@ -334,6 +333,13 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   assert.equal(pending(balance,'p2',{finish:{noPlaces:false,places:proven([1,2,3,4,5])}}),false);
   assert.equal(pending(balance,'p2',{rosterIds:['p1','p2']}),false,'two starters have no paid place');
   assert.equal(pending(finalEvent1(),'p2'),false);
+  // The evidence settles who can still reach a paid place.
+  const wait=rows=>rows.map((_,index)=>'p'+(index+1)).filter(id=>pending(balance,id,{rosterIds:rows.map((_,index)=>'p'+(index+1)),
+    finish:{noPlaces:false,places:[],evidence:{players:rows.map((row,index)=>({playerId:'p'+(index+1),...row}))}}}));
+  const at=place=>({state:'VERIFIED',place}),open=bestPlace=>({state:'PENDING',bestPlace,reason:'doubt'}),none={state:'NO_PLACE'};
+  assert.deepEqual(wait([at(1),at(2),open(3),open(3),none]),['p3','p4']);
+  assert.deepEqual(wait([at(1),at(2),open(3),open(3)]),[],'third place pays nothing with four starters');
+  assert.deepEqual(wait([at(1),none,none,none,none]),[],'a special victory leaves no places to wait for');
 });
 
 test('the lone-winner amounts need three official starters; two players in an FFA earn the ordinary victory',()=>{

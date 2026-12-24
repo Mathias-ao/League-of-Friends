@@ -94,8 +94,8 @@ test("week-before warm-ups own separate slots and award 3/1 once",async()=>{
 function source(db,id="source-a") {
   const game=db.get("matches/plan1-M1/games/G1");
   db.set("matches/plan1-M1/games/G1",{...game,activeReplayStatisticsId:id,replayStatisticsState:"READY"});
-  const qualifiedFFAPlacements={modelVersion:"AOF_FFA_PLACEMENTS_V1",qualification:"VERIFIED",policy:"ELIMINATION_ORDER",sourceStatisticsId:id,replaySha256:id,resultRevision:1,
-    ranks:Array.from({length:5},(_,i)=>({playerId:"p"+(i+1),rank:i+1}))};
+  const qualifiedFFAPlacements={modelVersion:"AOF_FFA_PLACEMENTS_V2",qualification:"VERIFIED",policy:"ELIMINATION_ORDER",sourceStatisticsId:id,replaySha256:id,resultRevision:1,
+    players:Array.from({length:5},(_,i)=>({playerId:"p"+(i+1),...(i<3?{state:"VERIFIED",place:i+1}:{state:"NO_PLACE"})}))};
   db.set("matches/plan1-M1/games/G1/replaySources/"+id,{state:"READY",matchId:"plan1-M1",gameId:"G1",sourceHash:id,
     playerMapping:Array.from({length:5},(_,i)=>({playerId:"p"+(i+1)})),qualifiedFFAPlacements});
 }

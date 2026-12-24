@@ -66,6 +66,23 @@ def correct_economic_buildings(stats, proposed, analysis):
             row["earlyCommitment"]["military"] -= early[row["replaySlot"]]
 
 
+def check_elimination_evidence(evidence, analysis):
+    """Recalculate the one added match fact from the resignations and commands."""
+    active = {}
+    for event in analysis["actionEvents"]:
+        if event["objectInstanceIds"] and event["sourceActionName"] != "RESIGN" and event["decode"]["status"] != "failed":
+            active[event["actorPlayerId"]] = event["eventId"]
+    expected = [(row["replaySlot"], row["atMs"], row["sourceEventId"], row["disconnected"], active.get(row["replaySlot"]))
+                for row in analysis["body"]["resignations"]]
+    actual = [(row["replayPlayerId"], row["atMs"], row["sourceEventId"], row["disconnected"],
+               (row["lastOwnCommand"] or {}).get("sourceEventId")) for row in evidence["departures"]]
+    if (actual != expected or evidence["sourceHash"] != analysis["source"]["replaySha256"]
+            or not set(evidence) <= {"adapterVersion", "source", "sourceHash", "limits", "diplomacyEnabled",
+                                     "restoredGame", "departures", "withoutResignation", "unprovenPairs"}):
+        raise ValueError("Unexpected elimination evidence")
+    return evidence
+
+
 def produce(tree, source, target, reference):
     sys.path.insert(0, str(tree / "replay-tools"))
     import native_ingestion as native
@@ -152,10 +169,13 @@ def produce(tree, source, target, reference):
                     sorted(members))
 
         stats["pairSocialEvidence"]["deeds"].sort(key=chronological_key)
-        # The independently checked addition is the only new statistics key.
+        # The independently checked additions are the only new statistics keys.
         stats["gameConditions"] = conditions
         with gzip.open(reference / "statistics.direct.json.gz") as stream:
-            correct_economic_buildings(stats, json.load(stream), analysis)
+            proposed = json.load(stream)
+        correct_economic_buildings(stats, proposed, analysis)
+        stats["matchFacts"]["result"]["eliminationOutcomeEvidence"] = check_elimination_evidence(
+            proposed["matchFacts"]["result"]["eliminationOutcomeEvidence"], analysis)
         native.write_statistics(target / "reference.json", stats)
         native._gzip_json(target / "reference.json", target / "reference.gz")
         if (target / "reference.gz").read_bytes() != (reference / "statistics.direct.json.gz").read_bytes():

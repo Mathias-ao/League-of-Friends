@@ -3,7 +3,7 @@ import {
   eventMainBattleGoldSlotKey, proposeEventServiceOrBye,
   type ProposedEventGold, type RatingForBounty,
 } from './eventEconomy.js';
-import {verifiedFFAPlacements, type PlacementSourceBinding} from './ffaPlacements.js';
+import {placeStillPending, verifiedFFAPlacements, type PlacementSourceBinding, type VerifiedFFAPlacements} from './ffaPlacements.js';
 import type {PlacementPolicy} from './seasonPoints.js';
 import {verifyEventEconomyBalanceSnapshot, type EventEconomyBalance} from './eventEconomyBalance.js';
 
@@ -147,21 +147,17 @@ export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): Plac
 export interface VerifiedPlace { readonly place: number; readonly playerIds: readonly string[] }
 
 /** With `noPlaces` the Game is proven to have none: it was won by Wonder, relics or King of the Hill (owner,
- * 24 December 2026). Otherwise a paid place that is not listed is Pending. */
-export interface PlaceFindings { readonly noPlaces: boolean; readonly places: readonly VerifiedPlace[] }
+ * 24 December 2026). `evidence` settles who can still reach a paid place; without it every paid place is Pending. */
+export interface PlaceFindings { readonly noPlaces: boolean; readonly places: readonly VerifiedPlace[]; readonly evidence?: VerifiedFFAPlacements }
 
-/** The only reader of placement evidence for Gold. Every finding must be bound to the current result and recording.
- * Today's evidence version proves a complete order, that there are no places, or nothing. */
-export function verifiedGoldPlaces(evidence: unknown, binding: PlacementSourceBinding): PlaceFindings {
-  const found = evidence as Partial<Record<string, unknown>> | null | undefined;
-  if (binding.policy !== 'NONE' && found?.modelVersion === 'AOF_FFA_PLACEMENTS_V1' && found.qualification === 'NO_PLACES' &&
-      found.policy === binding.policy && found.sourceStatisticsId === binding.sourceStatisticsId &&
-      found.replaySha256 === binding.replaySha256 && found.resultRevision === binding.resultRevision) {
-    return { noPlaces: true, places: [] };
-  }
-  const ranks = verifiedFFAPlacements(evidence, binding)?.ranks ?? [];
-  return { noPlaces: false, places: [...new Set(ranks.map(row => row.rank))].filter(rank => rank > 1).sort((a, b) => a - b)
-    .map(place => ({ place, playerIds: ranks.filter(row => row.rank === place).map(row => row.playerId).sort() })) };
+/** The only reader of placement evidence for Gold. Every finding must be bound to the current result and recording. */
+export function verifiedGoldPlaces(value: unknown, binding: PlacementSourceBinding): PlaceFindings {
+  const evidence = verifiedFFAPlacements(value, binding);
+  if (!evidence) return { noPlaces: false, places: [] };
+  const placed = evidence.players.flatMap(row => row.state === 'VERIFIED' ? [row] : []);
+  const places = [2, 3].map(place => ({ place, playerIds: placed.filter(row => row.place === place).map(row => row.playerId).sort() }))
+    .filter(group => group.playerIds.length);
+  return { noPlaces: evidence.players.every(row => row.state === 'NO_PLACE' || row.playerId === binding.winnerIds[0]), places, evidence };
 }
 
 type PaidPlace = { place: number; gold: number };
@@ -190,14 +186,15 @@ export function placementGoldAwards(terms: MainBattleGoldTerms, authority: MainB
   });
 }
 
-/** A defeated player without a verified place still waits while any paid place is unproven. */
+/** A defeated player waits only while the recording leaves open whether they earned a paid place. */
 export function placementGoldPending(match: FirebaseFirestore.DocumentData, playerId: string,
   authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; finish: PlaceFindings }): boolean {
-  const terms = match.eventEconomyTerms, { winnerIds, rosterIds, finish: { noPlaces, places } } = authority;
+  const terms = match.eventEconomyTerms, { winnerIds, rosterIds, finish: { noPlaces, places, evidence } } = authority;
   if (noPlaces || !terms?.agreement?.balance || placementGoldPolicy(match) === 'NONE' || winnerIds.length !== 1 ||
       winnerIds.includes(playerId) || !rosterIds.includes(playerId) || places.some(group => group.playerIds.includes(playerId))) return false;
-  return paidPlaces(terms.agreement.balance, terms.kind === 'MAIN_BATTLE' ? 'MAIN' : 'WARMUP', rosterIds.length)
-    .some(row => !places.some(group => occupies(group, row.place)));
+  const paid = paidPlaces(terms.agreement.balance, terms.kind === 'MAIN_BATTLE' ? 'MAIN' : 'WARMUP', rosterIds.length);
+  if (evidence) return placeStillPending(evidence, playerId, paid.map(row => row.place));
+  return paid.some(row => !places.some(group => occupies(group, row.place)));
 }
 
 /** The Reckoning supplies qualified attribution. Lack of a qualified credit

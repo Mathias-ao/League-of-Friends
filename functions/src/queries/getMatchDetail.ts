@@ -1,3 +1,4 @@
+import {shownPlacementReason} from '../engines/ffaPlacementProducer.js';
 import {isSeasonPointsVersion} from "../engines/seasonPointsBalance.js";
 import {storedSeasonPoints} from "../engines/seasonPoints.js";
 import {declarations,qualifyReplay,readEvidence} from '../services/evidenceReader.js';
@@ -232,7 +233,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         statisticsDelivery:nativeSourceActive?'NATIVE_BOUNDED_V1':'LEGACY',
         nativeSocialRecordAvailable:nativeSourceActive&&process.env.AOF_ACTIVE_NATIVE_SOCIAL_READS==='1',
         nativePlayerMapping:nativeSourceActive?(placementSource?.playerMapping??[]).map((p:any)=>({playerId:p.playerId,replaySlot:p.replaySlot})):null,
-        placementReason:placementSource?.placementQualification?.reason??null,
+        placementReason:shownPlacementReason(match,placementSource),
       },
       viewerSubmission,
       confirmationRequests,
