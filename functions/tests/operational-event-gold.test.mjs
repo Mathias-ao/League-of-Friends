@@ -242,8 +242,8 @@ test('a sole Main Event FFA winner earns the larger reward; shared, 1v1, team an
 });
 
 const crowd=count=>Array.from({length:count},(_,index)=>({playerId:'p'+(index+1),rating:null}));
-const ordered=ranks=>({modelVersion:'AOF_FFA_PLACEMENTS_V1',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',
-  sourceStatisticsId:sourceRevision,replaySha256:sourceRevision,resultRevision:1,ranks:ranks.map((rank,index)=>({playerId:'p'+(index+1),rank}))});
+const ordered=ranks=>({modelVersion:'AOF_FFA_PLACEMENTS_V2',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',
+  sourceStatisticsId:sourceRevision,replaySha256:sourceRevision,resultRevision:1,players:ranks.map((rank,index)=>({playerId:'p'+(index+1),...(rank>3?{state:'NO_PLACE'}:{state:'VERIFIED',place:rank})}))});
 const bound=ids=>({policy:'ELIMINATION_ORDER',sourceStatisticsId:sourceRevision,replaySha256:sourceRevision,resultRevision:1,
   rosterIds:ids,winnerIds:['p1']});
 const proven=ranks=>verifiedGoldPlaces(ordered(ranks),bound(ranks.map((_,index)=>'p'+(index+1))));
@@ -283,7 +283,7 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
     assert.deepEqual(places(balance,act,[1,2,3,4],'TWO_V_TWO'),[]);
   }
   const complete=ordered([1,2,3,4,5]);
-  assert.deepEqual(verifiedGoldPlaces(complete,bound(ids)).map(row=>[row.place,...row.playerIds]),[[2,'p2'],[3,'p3'],[4,'p4'],[5,'p5']]);
+  assert.deepEqual(verifiedGoldPlaces(complete,bound(ids)).map(row=>[row.place,...row.playerIds]),[[2,'p2'],[3,'p3']]);
   for(const [value,binding] of [[null,bound(ids)],[ordered([1,2,3]),bound(ids)],[complete,{...bound(ids),policy:'NONE'}],
     [complete,{...bound(ids),resultRevision:2}],[complete,{...bound(ids),winnerIds:['p2']}],[complete,{...bound(ids),replaySha256:generation}],
     [complete,{...bound(ids),winnerIds:['p1','p2']}],[{...complete,qualification:'PENDING'},bound(ids)]])
@@ -325,6 +325,13 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   assert.equal(pending(balance,'p2',{places:proven([1,2,3,4,5])}),false);
   assert.equal(pending(balance,'p2',{rosterIds:['p1','p2']}),false,'two starters have no paid place');
   assert.equal(pending(finalEvent1(),'p2'),false);
+  // The evidence settles who can still reach a paid place.
+  const wait=rows=>rows.map((_,index)=>'p'+(index+1)).filter(id=>pending(balance,id,{rosterIds:rows.map((_,index)=>'p'+(index+1)),
+    placements:{players:rows.map((row,index)=>({playerId:'p'+(index+1),...row}))}}));
+  const at=place=>({state:'VERIFIED',place}),open=bestPlace=>({state:'PENDING',bestPlace,reason:'doubt'}),none={state:'NO_PLACE'};
+  assert.deepEqual(wait([at(1),at(2),open(3),open(3),none]),['p3','p4']);
+  assert.deepEqual(wait([at(1),at(2),open(3),open(3)]),[],'third place pays nothing with four starters');
+  assert.deepEqual(wait([at(1),none,none,none,none]),[],'a special victory leaves no places to wait for');
 });
 
 test('each place is paid on its own while another is still Pending, and later proof adds only the new place',()=>{

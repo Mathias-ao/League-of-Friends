@@ -41,6 +41,17 @@ def ffa():
     return {"actionEvents": actions}, facts
 
 
+def named(evidence):
+    return [[row["replayPlayerId"], row["otherReplayPlayerId"]] for row in evidence["unprovenPairs"]]
+
+
+def storable(value, in_array=False):
+    """Firestore refuses an array directly inside an array."""
+    if isinstance(value, list):
+        return not in_array and all(storable(item, True) for item in value)
+    return not isinstance(value, dict) or all(storable(item) for item in value.values())
+
+
 class EliminationEvidenceTests(unittest.TestCase):
     def project(self, change=lambda analysis, facts: None):
         analysis, facts = ffa()
@@ -48,52 +59,54 @@ class EliminationEvidenceTests(unittest.TestCase):
         before = copy.deepcopy((analysis, facts))
         evidence = project_elimination_evidence(analysis, facts)
         self.assertEqual((analysis, facts), before)
+        self.assertTrue(storable(evidence))
         return evidence
 
     def refused(self, limit, change):
         evidence = self.project(change)
-        self.assertEqual(evidence["coverage"], "INCOMPLETE")
         self.assertIn(limit, evidence["limits"])
-        self.assertEqual(evidence["eliminations"], [])
         return evidence
+
+    def unproven(self, pairs, change):
+        """One open comparison is named and does not make the Game unusable."""
+        evidence = self.project(change)
+        self.assertEqual((evidence["limits"], named(evidence)), ([], pairs))
 
     def test_complete_order_is_bound_to_its_source_events(self):
         evidence = self.project()
-        self.assertEqual((evidence["adapterVersion"], evidence["coverage"], evidence["limits"]), (VERSION, "COMPLETE", []))
+        self.assertEqual((evidence["adapterVersion"], evidence["limits"], evidence["unprovenPairs"]), (VERSION, [], []))
+        self.assertNotIn("specialVictory", evidence)
         self.assertEqual((evidence["sourceHash"], evidence["diplomacyEnabled"], evidence["restoredGame"]),
                          ("a" * 64, False, False))
-        self.assertEqual([(r["replayPlayerId"], r["atMs"], r["sourceEventId"], r["outcome"]) for r in evidence["eliminations"]],
-                         [(5, 3000, "op-30", "ELIMINATED"), (4, 5000, "op-50", "ELIMINATED"),
-                          (3, 7000, "op-70", "ELIMINATED"), (2, END, "op-90", "ELIMINATED")])
+        self.assertEqual([(r["replayPlayerId"], r["atMs"], r["sourceEventId"], r["lastOwnCommand"]["sourceEventId"])
+                          for r in evidence["departures"]],
+                         [(5, 3000, "op-30", "op-29"), (4, 5000, "op-50", "op-49"),
+                          (3, 7000, "op-70", "op-69"), (2, END, "op-90", "op-89")])
 
     def test_distinct_lobby_teams_are_still_a_free_for_all(self):
         def change(_, facts):
             for row in facts["players"]:
                 row["lobbyTeamIdRaw"] = row["playerId"] + 1
-        self.assertEqual(self.project(change)["coverage"], "COMPLETE")
+        self.unproven([], change)
 
     def test_later_resignation_after_silence_does_not_prove_a_later_defeat(self):
         # 3 was last active before 4 resigned, so 3 may already have been beaten.
-        evidence = self.refused("ORDER_NOT_PROVEN", lambda a, f: a["actionEvents"][2].update(timestampMs=4999))
-        self.assertEqual(evidence["unprovenPairs"], [[3, 4]])
-        self.assertEqual(len(evidence["departures"]), 4)
+        self.unproven([[3, 4]], lambda a, f: a["actionEvents"][2].update(timestampMs=4999))
 
     def test_a_command_at_the_same_moment_is_enough(self):
-        self.assertEqual(self.project(lambda a, f: a["actionEvents"][2].update(timestampMs=5000))["coverage"], "COMPLETE")
+        self.unproven([], lambda a, f: a["actionEvents"][2].update(timestampMs=5000))
 
     def test_flares_and_unread_commands_do_not_prove_a_player_is_in_the_game(self):
-        self.refused("ORDER_NOT_PROVEN", lambda a, f: a["actionEvents"][2].update(objectInstanceIds=[], sourceActionName="FLARE"))
-        self.refused("ORDER_NOT_PROVEN", lambda a, f: a["actionEvents"][2]["decode"].update(status="failed"))
+        self.unproven([[3, 5], [3, 4]], lambda a, f: a["actionEvents"][2].update(objectInstanceIds=[], sourceActionName="FLARE"))
+        self.unproven([[3, 5], [3, 4]], lambda a, f: a["actionEvents"][2]["decode"].update(status="failed"))
 
     def test_the_resignation_that_ends_the_game_needs_no_command(self):
         def change(analysis, _):
             del analysis["actionEvents"][3]
-        self.assertEqual(self.project(change)["coverage"], "COMPLETE")
+        self.unproven([], change)
 
     def test_two_players_leaving_in_the_last_moment_are_not_ordered(self):
-        evidence = self.refused("ORDER_NOT_PROVEN", lambda a, f: f["result"]["resignationEvidence"][2].update(atMs=END))
-        self.assertIn([3, 2], evidence["unprovenPairs"])
-        self.assertIn([2, 3], evidence["unprovenPairs"])
+        self.unproven([[2, 3], [3, 2]], lambda a, f: f["result"]["resignationEvidence"][2].update(atMs=END))
 
     def test_defeat_without_resignation_and_early_end_stay_incomplete(self):
         def beaten(_, facts):
@@ -107,6 +120,19 @@ class EliminationEvidenceTests(unittest.TestCase):
             facts["result"]["postgameEvidence"] = []
         evidence = self.refused("RESIGNATION_MISSING", recorder_left)
         self.assertIn("END_NOT_AT_LAST_RESIGNATION", evidence["limits"])
+
+    def test_a_special_victory_never_looks_like_a_resignation_ending(self):
+        def nobody_resigned(_, facts):
+            facts["result"]["resignationEvidence"].clear()
+            facts["game"]["resignationCommandCount"] = 0
+        self.refused("RESIGNATION_MISSING", nobody_resigned)
+
+        # The Game was won at 9000 and two players resigned afterwards.
+        def resigned_afterwards(_, facts):
+            facts["result"]["resignationEvidence"][2].update(atMs=END, operationOrdinal=92)
+            facts["result"]["resignationEvidence"][3].update(atMs=END + 500, operationOrdinal=95)
+            facts["game"]["observedDurationMs"] = END + 500
+        self.refused("END_NOT_AT_LAST_RESIGNATION", resigned_afterwards)
 
     def test_disconnect_restore_diplomacy_and_teams_are_refused(self):
         for value in (True, None):
@@ -162,9 +188,8 @@ class GenuineTeamGameTests(unittest.TestCase):
                 rows = [(r["replayPlayerId"], r["atMs"], r["sourceEventId"], r["disconnected"]) for r in evidence["departures"]]
                 self.assertEqual(rows, raw_departures(source))
                 self.assertEqual([row[0] for row in rows], slots)
-                self.assertEqual(evidence["unprovenPairs"], unproven)
+                self.assertEqual(named(evidence), unproven)
                 self.assertIn("NOT_A_FREE_FOR_ALL", evidence["limits"])
-                self.assertEqual((evidence["coverage"], evidence["eliminations"]), ("INCOMPLETE", []))
 
 
 if __name__ == "__main__":

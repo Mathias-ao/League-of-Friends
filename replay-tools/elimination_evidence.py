@@ -5,7 +5,9 @@ without resigning, so "resigned later" alone never proves "was beaten later".
 A player is proven to be still in the Game at a moment only by
 - a command to their own units or buildings at or after that moment, or
 - being the only player whose resignation ended the Game.
-Anything else leaves the whole order INCOMPLETE. Never guess.
+`limits` name what makes the whole Game unusable. `unprovenPairs` name single
+comparisons that stay open, so one doubt never hides another proven place.
+How the Game was won is not recorded, so this never claims a special victory.
 """
 from __future__ import annotations
 
@@ -74,20 +76,15 @@ def project_elimination_evidence(analysis, facts):
 
     ended_game = [row["replaySlot"] for row in resigns if row["atMs"] == end]
     unproven = [
-        [later["replaySlot"], earlier["replaySlot"]]
+        {"replayPlayerId": later["replaySlot"], "otherReplayPlayerId": earlier["replaySlot"]}
         for earlier in resigns for later in resigns
         if later is not earlier and later["atMs"] >= earlier["atMs"]
         and ended_game != [later["replaySlot"]]
         and last.get(later["replaySlot"], {"atMs": -1})["atMs"] < earlier["atMs"]]
-    if unproven:
-        limits.append("ORDER_NOT_PROVEN")
-
-    complete = not limits
     return {
         "adapterVersion": VERSION,
         "source": "RECORDED_RESIGNATIONS_AND_OWN_COMMANDS",
         "sourceHash": facts["source"]["replaySha256"],
-        "coverage": "COMPLETE" if complete else "INCOMPLETE",
         "limits": limits,
         "diplomacyEnabled": diplomatic,
         "restoredGame": restored,
@@ -97,11 +94,7 @@ def project_elimination_evidence(analysis, facts):
             "disconnected": row.get("disconnected"),
             "lastOwnCommand": last.get(row["replaySlot"]),
         } for row in resigns],
-        # [player, other]: nothing shows that player still in the Game when the other left.
+        # Nothing shows this player still in the Game when the other one left. Objects, not
+        # pairs: Firestore stores these facts and refuses an array inside an array.
         "unprovenPairs": unproven,
-        "eliminations": [{
-            "replayPlayerId": row["replaySlot"], "atMs": row["atMs"],
-            "operationOrdinal": row["operationOrdinal"], "sourceEventId": row["sourceEventId"],
-            "outcome": "ELIMINATED",
-        } for row in resigns] if complete else [],
     }

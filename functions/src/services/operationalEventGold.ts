@@ -6,6 +6,7 @@ import {eventEconomyDigest,eventGoldSlotKey, proposeOrdinaryWarmupAwards, quoteO
   type CompetitiveWarmupTerms,type ProposedEventGold,type RatingForBounty} from '../engines/eventEconomy.js';
 import {loadEventEconomyBalance, verifyEventEconomyBalanceSnapshot} from '../engines/eventEconomyBalance.js';
 import {planEventGoldReconciliation,type EventGoldLedgerEntry,type EventGoldRevision} from '../engines/eventGoldReconciliation.js';
+import {verifiedFFAPlacements} from '../engines/ffaPlacements.js';
 import {eliminationGoldAwards,mainBattleGoldAwards,mainBattleGoldTerms,multiplayerWarmupAwards,placementGoldAwards,placementGoldPolicy,verifiedGoldPlaces,
   type MainBattleGoldTerms} from '../engines/operationalEventGold.js';
 import {committedPowerRatingBinding} from '../engines/powerRatingBinding.js';
@@ -117,9 +118,11 @@ export async function currentGoldAuthority(tx:Transaction,row:DocumentSnapshot,m
   // The same binding as Season Points: the deciding Game, its active recording and the current result revision.
   const {sourceGameId,revision}=match.canonicalResult;
   const deciding=evidence.find(item=>item.gameId===sourceGameId&&item.game.canonicalResult?.revision===revision);
-  const places=deciding?verifiedGoldPlaces(deciding.placements,{policy:placementGoldPolicy(match),
-    sourceStatisticsId:deciding.hash!,replaySha256:deciding.hash!,rosterIds:participants,winnerIds,resultRevision:revision}):[];
-  return {winnerIds,participants,places,rosterIds:participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
+  const binding=deciding&&{policy:placementGoldPolicy(match),
+    sourceStatisticsId:deciding.hash!,replaySha256:deciding.hash!,rosterIds:participants,winnerIds,resultRevision:revision};
+  const places=binding?verifiedGoldPlaces(deciding.placements,binding):[];
+  const placements=binding?verifiedFFAPlacements(deciding.placements,binding):null;
+  return {winnerIds,participants,places,placements,rosterIds:participants,sourceRevision:eventEconomyDigest([row.id,match.canonicalResult.revision,winnerIds,
     evidence.map(item=>[item.gameId,item.hash]).sort()]),replayHash:evidence[0]?.hash??null,
     genuineParticipants:evidence.length?participants:[],format:match.format as string};
 }

@@ -1,10 +1,10 @@
-import {verifiedFFAPlacements,type PlacementSourceBinding} from './ffaPlacements.js';
+import {verifiedFFAPlacements,type PlacementSourceBinding,type PlayerPlace,type VerifiedFFAPlacements} from './ffaPlacements.js';
 /** The worker's resignation order (replay-tools/elimination_evidence.py). */
 export const FFA_RESIGNATION_ORDER='AOF_FFA_RESIGNATION_ORDER_V1';
 /** Register adapters validated against known results for their supported recording formats and rules.
  * FFA_RESIGNATION_ORDER stays out until genuine standard FFA recordings with a known finishing order confirm it. */
 export const QUALIFIED_FFA_ELIMINATION_ADAPTERS:readonly string[]=Object.freeze([]);
-/** Why the worker could not prove the order, most fundamental first. */
+/** Why the worker found no usable order, most fundamental first. */
 const LIMITS:Readonly<Record<string,string>>=Object.freeze({
   NOT_A_FREE_FOR_ALL:'The recording is not a free-for-all of at least three players without teams.',
   DIPLOMACY_NOT_EXCLUDED:'The recording does not rule out diplomacy: teams were not locked, or a stance was changed.',
@@ -12,36 +12,49 @@ const LIMITS:Readonly<Record<string,string>>=Object.freeze({
   INCOMPLETE_RECORDING:'The recording is incomplete.',
   DISCONNECTED_OR_UNREAD_DEPARTURE:'A player was disconnected, or a departure could not be read.',
   CONTRADICTORY_DEPARTURE:'The recorded departures contradict each other.',
-  RESIGNATION_MISSING:'A player besides the winner has no recorded resignation. They may have been beaten without resigning, or the recording may have ended early.',
+  RESIGNATION_MISSING:'A player besides the winner has no recorded resignation. They may have been beaten without resigning, the Game may have ended by a special victory, or the recording may have ended early.',
   NO_SURVIVOR:'Every player has a recorded resignation.',
   END_NOT_AT_LAST_RESIGNATION:'The recording does not end with the last resignation.',
-  ORDER_NOT_PROVEN:'Two players left so close together that the recording does not prove who was out first.',
 });
+const SPECIAL_VICTORIES=['WONDER','RELICS','KING_OF_THE_HILL'];
+/** Random Map won by conquest alone: no Wonder, relic or King of the Hill victory can end it. Genuine recordings
+ * have shown resignations only under this setting, so every other setting waits for one of its own. */
+const conquestOnly=(facts:any)=>facts.rules?.victoryTypeId?.value===1&&facts.headerFieldCandidates?.['lobby.game_type_id']===0;
+
 export function produceFFAPlacements(facts:any,binding:PlacementSourceBinding,qualifiedAdapters:readonly string[]=QUALIFIED_FFA_ELIMINATION_ADAPTERS) {
   const pending=(reason:string)=>({state:'PENDING' as const,reason,qualifiedFFAPlacements:null});
   if(binding.policy!=='ELIMINATION_ORDER')return pending('This objective ranking policy requires separate qualification.');
   const witness=facts?.result?.eliminationOutcomeEvidence;
-  if(!witness||!qualifiedAdapters.includes(witness.adapterVersion))return pending('This recording has not yet supplied a validated, complete elimination order.');
+  if(!witness||!qualifiedAdapters.includes(witness.adapterVersion))return pending('This recording has not yet supplied a validated elimination order.');
   if(binding.winnerIds.length!==1)return pending('Places need exactly one official winner.');
-  if(witness.coverage!=='COMPLETE'){
-    const limit=Object.keys(LIMITS).find(key=>Array.isArray(witness.limits)&&witness.limits.includes(key));
-    if(limit)return pending(LIMITS[limit]);
-  }
-  if(facts.source?.replaySha256!==binding.replaySha256||witness.sourceHash!==binding.replaySha256||witness.coverage!=='COMPLETE'||witness.diplomacyEnabled!==false||witness.restoredGame!==false||!Number.isFinite(facts.game?.observedDurationMs)||!Array.isArray(witness.eliminations))return pending('Elimination evidence has incomplete or incompatible coverage.');
+  if(facts.source?.replaySha256!==binding.replaySha256||witness.sourceHash!==binding.replaySha256||!Array.isArray(witness.limits)||
+    !Array.isArray(witness.departures)||!Array.isArray(witness.unprovenPairs))return pending('Elimination evidence is incomplete or belongs to another recording.');
   const roster=facts.players?.map((p:any)=>p.playerId)??[],mapping=binding.replayPlayerMapping;
   if(!Array.isArray(mapping)||mapping.length!==binding.rosterIds.length||new Set(mapping.map((p:any)=>p.replayPlayerId)).size!==mapping.length||new Set(mapping.map((p:any)=>p.playerId)).size!==mapping.length||mapping.some((p:any)=>!roster.includes(p.replayPlayerId)||!binding.rosterIds.includes(p.playerId)))return pending('Elimination evidence does not bind every approved player uniquely.');
-  const events=witness.eliminations;
-  if(events.length!==binding.rosterIds.length-1||new Set(events.map((e:any)=>e.replayPlayerId)).size!==events.length||new Set(events.map((e:any)=>e.sourceEventId)).size!==events.length||events.some((e:any)=>!roster.includes(e.replayPlayerId)||typeof e.sourceEventId!=='string'||!e.sourceEventId||!Number.isInteger(e.operationOrdinal)||!Number.isFinite(e.atMs)||e.atMs<0||e.atMs>facts.game?.observedDurationMs||e.outcome!=='ELIMINATED'))return pending('Elimination outcomes are missing, duplicated or outside the observed Game.');
   const winner=binding.winnerIds[0];
-  if(events.some((e:any)=>mapping.find((p:any)=>p.replayPlayerId===e.replayPlayerId)?.playerId===winner))return pending('Elimination evidence conflicts with the official winner.');
-  const ordered=[...events].sort((a,b)=>b.atMs-a.atMs||b.operationOrdinal-a.operationOrdinal);
-  const ranks=[{playerId:winner,rank:1}];
-  for(let i=0;i<ordered.length;i++) {
-    // Equal qualified outcome times share the occupied places; command order does not break the tie.
-    const first=ordered.findIndex(e=>e.atMs===ordered[i].atMs);
-    ranks.push({playerId:mapping.find((p:any)=>p.replayPlayerId===ordered[i].replayPlayerId)!.playerId,rank:first+2});
-  }
-  const qualifiedFFAPlacements={modelVersion:'AOF_FFA_PLACEMENTS_V1' as const,qualification:'VERIFIED' as const,policy:'ELIMINATION_ORDER' as const,sourceStatisticsId:binding.sourceStatisticsId,replaySha256:binding.replaySha256,resultRevision:binding.resultRevision,ranks};
-  if(!verifiedFFAPlacements(qualifiedFFAPlacements,binding))return pending('Finishing-order validation failed.');
-  return {state:'VERIFIED' as const,reason:null,qualifiedFFAPlacements};
+  const verified=(place:(slot:number)=>PlayerPlace)=>{
+    const players=mapping.map((p:any)=>({playerId:p.playerId as string,...(p.playerId===winner?{state:'VERIFIED' as const,place:1 as const}:place(p.replayPlayerId))}));
+    const qualifiedFFAPlacements:VerifiedFFAPlacements={modelVersion:'AOF_FFA_PLACEMENTS_V2',qualification:'VERIFIED',policy:'ELIMINATION_ORDER',sourceStatisticsId:binding.sourceStatisticsId,replaySha256:binding.replaySha256,resultRevision:binding.resultRevision,players};
+    if(!verifiedFFAPlacements(qualifiedFFAPlacements,binding))return pending('Finishing-order validation failed.');
+    return {state:'VERIFIED' as const,reason:null,qualifiedFFAPlacements};
+  };
+  // The owner's rule, 24 December 2026: such a win leaves no places. The worker cannot prove one yet and never says so.
+  if(SPECIAL_VICTORIES.includes(witness.specialVictory))return verified(()=>({state:'NO_PLACE'}));
+  if(!conquestOnly(facts))return pending('This victory setting allows a win by Wonder, relics or King of the Hill, which leaves no places. The recording does not rule that out.');
+  if(witness.limits.length)return pending(LIMITS[Object.keys(LIMITS).find(key=>witness.limits.includes(key))??'']??'Elimination evidence has an unknown limit.');
+  const left=witness.departures;
+  if(witness.diplomacyEnabled!==false||witness.restoredGame!==false||!Number.isFinite(facts.game?.observedDurationMs)||
+    left.length!==binding.rosterIds.length-1||new Set(left.map((e:any)=>e.replayPlayerId)).size!==left.length||new Set(left.map((e:any)=>e.sourceEventId)).size!==left.length||left.some((e:any)=>!roster.includes(e.replayPlayerId)||typeof e.sourceEventId!=='string'||!e.sourceEventId||!Number.isInteger(e.operationOrdinal)||!Number.isFinite(e.atMs)||e.atMs<0||e.atMs>facts.game.observedDurationMs||e.disconnected!==false)||
+    witness.unprovenPairs.some((pair:any)=>![pair?.replayPlayerId,pair?.otherReplayPlayerId].every(id=>left.some((e:any)=>e.replayPlayerId===id))))return pending('Elimination outcomes are missing, duplicated or outside the observed Game.');
+  if(left.some((e:any)=>mapping.find((p:any)=>p.replayPlayerId===e.replayPlayerId)?.playerId===winner))return pending('Elimination evidence conflicts with the official winner.');
+  // Named pairs: nothing shows the first player still in the Game when the other left.
+  const stayed=(a:any,b:any)=>!witness.unprovenPairs.some((pair:any)=>pair?.replayPlayerId===a.replayPlayerId&&pair.otherReplayPlayerId===b.replayPlayerId);
+  return verified(slot=>{
+    const own=left.find((e:any)=>e.replayPlayerId===slot),others=left.filter((e:any)=>e!==own);
+    const outlastedBy=others.filter((e:any)=>e.atMs>own.atMs&&stayed(e,own)).length;
+    const known=others.every((e:any)=>e.atMs>own.atMs?stayed(e,own):e.atMs<own.atMs?stayed(own,e):stayed(e,own)&&stayed(own,e));
+    if(outlastedBy>=2)return {state:'NO_PLACE'};
+    const place=outlastedBy?3:2;
+    return known?{state:'VERIFIED',place}:{state:'PENDING',bestPlace:place,reason:'The recording does not prove who of two players was out first.'};
+  });
 }

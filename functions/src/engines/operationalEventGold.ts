@@ -3,7 +3,7 @@ import {
   eventMainBattleGoldSlotKey, proposeEventServiceOrBye,
   type ProposedEventGold, type RatingForBounty,
 } from './eventEconomy.js';
-import {verifiedFFAPlacements, type PlacementSourceBinding} from './ffaPlacements.js';
+import {placeStillPending, verifiedFFAPlacements, type PlacementSourceBinding, type VerifiedFFAPlacements} from './ffaPlacements.js';
 import type {PlacementPolicy} from './seasonPoints.js';
 import {verifyEventEconomyBalanceSnapshot, type EventEconomyBalance} from './eventEconomyBalance.js';
 
@@ -129,7 +129,7 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
 
 /** The one rule for which Battles have places, and by which order. Warmups store no Season Points placement policy and
  * never earn placement points. With conquest on, as in the Standard victory, their places follow the elimination
- * order: if a Wonder or relics end the Game, nobody proves that order and the places stay Pending. */
+ * order. A win by Wonder, relics or King of the Hill leaves no places (owner, 24 December 2026). */
 export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): PlacementPolicy {
   const rules = match.scoringSnapshot?.rules, config = match.gameConfigSnapshot;
   if (match.format !== 'FFA' || rules?.diplomacyEnabled !== false || config?.diplomacyEnabled === true) return 'NONE';
@@ -142,12 +142,11 @@ export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): Plac
 /** Players verified at one place below first. Tied players occupy the places from `place` onwards. */
 export interface VerifiedPlace { readonly place: number; readonly playerIds: readonly string[] }
 
-/** The only reader of placement evidence for Gold. It returns every place proven for the current result; a missing
- * place is Pending. Today's evidence version proves a complete order or nothing. */
+/** The only reader of placement evidence for Gold. It returns every place proven for the current result. */
 export function verifiedGoldPlaces(evidence: unknown, binding: PlacementSourceBinding): VerifiedPlace[] {
-  const ranks = verifiedFFAPlacements(evidence, binding)?.ranks ?? [];
-  return [...new Set(ranks.map(row => row.rank))].filter(rank => rank > 1).sort((a, b) => a - b)
-    .map(place => ({ place, playerIds: ranks.filter(row => row.rank === place).map(row => row.playerId).sort() }));
+  const placed = (verifiedFFAPlacements(evidence, binding)?.players ?? []).flatMap(row => row.state === 'VERIFIED' ? [row] : []);
+  return [2, 3].map(place => ({ place, playerIds: placed.filter(row => row.place === place).map(row => row.playerId).sort() }))
+    .filter(group => group.playerIds.length);
 }
 
 type PaidPlace = { place: number; gold: number };
@@ -176,14 +175,15 @@ export function placementGoldAwards(terms: MainBattleGoldTerms, authority: MainB
   });
 }
 
-/** A defeated player without a verified place still waits while any paid place is unproven. */
+/** A defeated player waits only while the recording leaves open whether they earned a paid place. */
 export function placementGoldPending(match: FirebaseFirestore.DocumentData, playerId: string,
-  authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; places: readonly VerifiedPlace[] }): boolean {
-  const terms = match.eventEconomyTerms, { winnerIds, rosterIds, places } = authority;
+  authority: { winnerIds: readonly string[]; rosterIds: readonly string[]; places: readonly VerifiedPlace[]; placements?: VerifiedFFAPlacements | null }): boolean {
+  const terms = match.eventEconomyTerms, { winnerIds, rosterIds, places, placements } = authority;
   if (!terms?.agreement?.balance || placementGoldPolicy(match) === 'NONE' || winnerIds.length !== 1 ||
       winnerIds.includes(playerId) || !rosterIds.includes(playerId) || places.some(group => group.playerIds.includes(playerId))) return false;
-  return paidPlaces(terms.agreement.balance, terms.kind === 'MAIN_BATTLE' ? 'MAIN' : 'WARMUP', rosterIds.length)
-    .some(row => !places.some(group => occupies(group, row.place)));
+  const paid = paidPlaces(terms.agreement.balance, terms.kind === 'MAIN_BATTLE' ? 'MAIN' : 'WARMUP', rosterIds.length);
+  if (placements) return placeStillPending(placements, playerId, paid.map(row => row.place));
+  return paid.some(row => !places.some(group => occupies(group, row.place)));
 }
 
 /** The Reckoning supplies qualified attribution. Lack of a qualified credit

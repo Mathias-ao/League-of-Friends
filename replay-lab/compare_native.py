@@ -77,9 +77,8 @@ def check_elimination_evidence(evidence, analysis):
     actual = [(row["replayPlayerId"], row["atMs"], row["sourceEventId"], row["disconnected"],
                (row["lastOwnCommand"] or {}).get("sourceEventId")) for row in evidence["departures"]]
     if (actual != expected or evidence["sourceHash"] != analysis["source"]["replaySha256"]
-            or (evidence["coverage"] == "COMPLETE") != (not evidence["limits"])
-            or [row["sourceEventId"] for row in evidence["eliminations"]]
-            != ([row[2] for row in expected] if not evidence["limits"] else [])):
+            or not set(evidence) <= {"adapterVersion", "source", "sourceHash", "limits", "diplomacyEnabled",
+                                     "restoredGame", "departures", "unprovenPairs"}):
         raise ValueError("Unexpected elimination evidence")
     return evidence
 
