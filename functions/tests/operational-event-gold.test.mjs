@@ -311,6 +311,9 @@ test('places pay nothing without verified evidence, in diplomacy, in teams or un
   assert.equal(rules({wonder:true,relic:true}),'ELIMINATION_ORDER','the Standard victory has places');
   assert.equal(rules({conquest:false,wonder:true}),'NONE');
   assert.equal(rules({customRuleCode:'ONAGER_ROYALE'}),'NONE');
+  for(const placementPolicy of ['ELIMINATION_ORDER','OBJECTIVE_RANK'])
+    assert.equal(placementGoldPolicy(match('MAIN',{gameConfigSnapshot:{diplomacyEnabled:false,
+      victory:{conquest:true,wonder:false,relic:false,customRuleCode:'ONAGER_ROYALE'}}},{placementPolicy})),'NONE','a custom rule has no places in the Main Event either');
   assert.equal(rules({},{warmupChallenge:{mode:'SPECIAL'}}),'NONE');
 
   // A Standard Warmup decided by conquest proves its order; one ended by a Wonder or relics has no places.

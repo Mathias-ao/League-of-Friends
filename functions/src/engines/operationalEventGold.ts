@@ -133,9 +133,10 @@ export function multiplayerWarmupAwards(terms: MainBattleGoldTerms, authority: M
 export function placementGoldPolicy(match: FirebaseFirestore.DocumentData): PlacementPolicy {
   const rules = match.scoringSnapshot?.rules, config = match.gameConfigSnapshot;
   if (match.format !== 'FFA' || rules?.diplomacyEnabled !== false || config?.diplomacyEnabled === true) return 'NONE';
-  if (rules.act === 'MAIN') return rules.placementPolicy ?? 'NONE';
   const victory = config?.victory;
-  return rules.act === 'WARMUP' && match.warmupChallenge?.mode !== 'SPECIAL' && victory?.conquest === true && !victory.customRuleCode
+  if (victory?.customRuleCode) return 'NONE';
+  if (rules.act === 'MAIN') return rules.placementPolicy ?? 'NONE';
+  return rules.act === 'WARMUP' && match.warmupChallenge?.mode !== 'SPECIAL' && victory?.conquest === true
     ? 'ELIMINATION_ORDER' : 'NONE';
 }
 

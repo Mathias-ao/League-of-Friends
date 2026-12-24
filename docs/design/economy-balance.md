@@ -43,4 +43,6 @@ Cross-Season streak settlement requires its own authorized inputs. Set `AOF_EVEN
 | `AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS` | Add the new fingerprint and keep the older ones | Events with the missing policy pay and correct nothing. Once it is added, each settles at its next change. |
 | `AOF_EVENT_STREAK_AUTHORIZED_POLICIES` | Add the new fingerprint to the Season and keep the older ones | Streaks broken in Events with the missing policy pay nothing. Removing a policy that has already paid stops all streak settlement. |
 
+Write the settlement list without a trailing comma or an empty entry: one invalid entry stops all Gold settlement, for every policy.
+
 If Event Gold is not enabled for the Season, nothing needs to change and new Events freeze no policy. Once an Event stores the new policy, never return to a build that does not know its fields: that build refuses the Event's Gold.
