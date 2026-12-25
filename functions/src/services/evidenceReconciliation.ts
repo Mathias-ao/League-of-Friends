@@ -143,4 +143,3 @@ export function joinDeclaration(record:Data,payload:Data) {
   if (expected!==payloadDigest(payload)) conflict();
   return {payload};
 }
-
