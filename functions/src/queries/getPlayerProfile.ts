@@ -4,6 +4,8 @@ import { requireLeaguePlayer } from "../auth/authorization.js";
 import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
+import { grandOpening } from "../domain/grandOpening.js";
+import { publicBattles, type HighDistinctionBattle } from "../engines/highDistinctions.js";
 import type { Player } from "../domain/types.js";
 import {maskUnavailableSeasonAwards} from "../engines/seasonPoints.js";
 import {readSeasonCompetitionRecords} from './seasonCompetitionRecord.js';
@@ -83,7 +85,8 @@ interface AwardDocument {
   rank?: number;
   ownerOnly?: boolean;
   tab?: string;
-  events?: { eventId: string }[];
+  nameOnly?: boolean;
+  battles?: HighDistinctionBattle[];
   scope?: string;
   status?: string;
   firstAwardedAt?: Timestamp | null;
@@ -98,12 +101,26 @@ interface RecordDocument {
 }
 
 /** What other Retainers may see: at most three chosen awards, and never one that is its owner's alone. */
-/** What everyone sees on a profile: every High Distinction (owner, 25 December 2026), and up to three chosen awards. */
-export function showcasedAwards<T extends {awardId:string;ownerOnly?:boolean;tab?:string|null}>(awards:T[],showcasedAwardIds:string[]){
-  const chosen=showcasedAwardIds.slice(0,3);
-  return awards.filter(award=>!award.ownerOnly&&(award.tab==='High Distinctions'||chosen.includes(award.awardId)))
-    .sort((a,b)=>Number(b.tab==='High Distinctions')-Number(a.tab==='High Distinctions'));
+interface ShownAward {
+  awardId:string;name:string;description:string;firstAwardedAt:string|null;tab?:string|null;status?:string;ownerOnly?:boolean;nameOnly?:boolean;
+  battles?:{matchId:string;eventId:string|null;title:string;earnedAtMs:number}[];
 }
+/** What everyone sees on a profile: every High Distinction, the name alone of every earned School (owner, 25 December
+ * 2026), and up to three chosen awards. */
+export function showcasedAwards<T extends ShownAward>(awards:T[],showcasedAwardIds:string[],warRoomOpen:boolean):ShownAward[]{
+  const chosen=showcasedAwardIds.slice(0,3),high=(award:T)=>award.tab==='High Distinctions';
+  return [...awards.filter(high).flatMap(award=>{
+    const battles=publicBattles(award,{warRoomOpen}) as NonNullable<ShownAward['battles']>;
+    return battles.length?[{...award,battles,firstAwardedAt:new Date(battles[0].earnedAtMs).toISOString()}]:[];
+  }),
+  // Not how, not when, and nothing that places it in a group.
+  ...awards.filter(award=>award.nameOnly&&!award.ownerOnly).map(({name})=>({awardId:name,name,description:'',firstAwardedAt:null})),
+  ...awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly&&!award.nameOnly&&!high(award))];
+}
+
+/** Leaves out what only decides who sees it. */
+const publicAward=<T extends ShownAward>({status:_,ownerOnly:_owner,nameOnly:_name,battles,...award}:T)=>
+  ({...award,...(battles?{battles:battles.map(({matchId,title})=>({matchId,title}))}:{})});
 
 function competitionStats(data: CompetitionStatsDocument | null) {
   if (!data) return null;
@@ -270,10 +287,10 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     .filter((relationship): relationship is NonNullable<typeof relationship> => relationship != null)
     .sort((left, right) => left.otherPlayer.steamName.localeCompare(right.otherPlayer.steamName));
 
-  // A High Distinction names every Event it was earned in.
-  const awardEventIds = [...new Set(achievementsSnapshot.docs.flatMap(document => ((document.data() as AwardDocument).events ?? []).map(row => row.eventId)))];
+  // A High Distinction names every Battle it was earned in, by its Event.
+  const awardEventIds = [...new Set(achievementsSnapshot.docs.flatMap(document => ((document.data() as AwardDocument).battles ?? []).flatMap(row => row.eventId ?? [])))];
   const awardEvents = await Promise.all(awardEventIds.map(id => db.collection(collections.events).doc(id).get()));
-  const eventTitle = (eventId: string) => String(awardEvents.find(event => event.id === eventId)?.data()?.title ?? eventId);
+  const eventTitle = (eventId: string | null) => eventId === null ? "War Room contest" : String(awardEvents.find(event => event.id === eventId)?.data()?.title ?? eventId);
   const activeAchievements = achievementsSnapshot.docs
     .map((document) => ({ awardId: document.id, ...document.data() as AwardDocument }))
     .filter((achievement) => achievement.status === "ACTIVE")
@@ -285,8 +302,10 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       scope: achievement.scope ?? null,
       rank: achievement.rank ?? null,
       tab: achievement.tab ?? null,
-      ...(achievement.ownerOnly ? { ownerOnly: true } : {}),
-      ...(achievement.events ? { events: achievement.events.map(({ eventId }) => ({ eventId, title: eventTitle(eventId) })) } : {}),
+      status: "ACTIVE",
+      ownerOnly: achievement.ownerOnly === true,
+      nameOnly: achievement.nameOnly === true,
+      ...(achievement.battles ? { battles: achievement.battles.map(({ matchId, eventId, earnedAtMs }) => ({ matchId, eventId, title: eventTitle(eventId), earnedAtMs })) } : {}),
       firstAwardedAt: iso(achievement.firstAwardedAt),
     }));
 
@@ -321,9 +340,9 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     activeSeason: season,
     // Never expose another player's full achievement collection.
     achievements: showcasedAwards(activeAchievements,
-      (player as Player & {showcasedAwardIds?: string[]}).showcasedAwardIds ?? []),
+      (player as Player & {showcasedAwardIds?: string[]}).showcasedAwardIds ?? [], grandOpening(leagueState?.personalityRevelation).open).map(publicAward),
     ...(playerId === actor.playerId ? {
-      achievementCollection: activeAchievements,
+      achievementCollection: activeAchievements.map(publicAward),
       chronicleShowcase: { selectedRecords: chronicleSelectedRecords },
     } : {}),
     opponents: relationships(opponentsSnapshot),

@@ -162,11 +162,23 @@ test("The Players tab hears of a trophy only once one has a holder, and never th
   assert.equal(Object.hasOwn(await getWarRoom.run(as("uid-a")),"trophies"),false,"the War Room itself stays sealed");
 });
 
-test("A High Distinction names the Events it was earned in",async()=>{
-  memoryFirestore([...openData,["events/E1",{title:"The First Muster"}],["players/A/achievements/D",{status:"ACTIVE",tab:"Openings",name:"Drush"}],["players/A/achievements/S",{status:"ACTIVE",ownerOnly:true,name:"Hidden"}],["players/A/achievements/H",{status:"ACTIVE",tab:"High Distinctions",name:"The Seal of Prosperity",events:[{eventId:"E1",matchId:"m"},{eventId:"E2",matchId:"n"}]}]]);
-  const own=await getPlayerProfile.run({auth:{uid:"uid-a"},data:{playerId:"A"}});
-  assert.deepEqual(own.achievementCollection.find(row=>row.awardId==="H").events,[{eventId:"E1",title:"The First Muster"},{eventId:"E2",title:"E2"}]);
-  const seen=await getPlayerProfile.run({auth:{uid:"uid-b"},data:{playerId:"A"}});
-  assert.deepEqual(seen.achievements.map(row=>[row.name,row.events.length]),[["The Seal of Prosperity",2]],"another player sees it, and nothing else of the collection");
-  assert.equal(Object.hasOwn(seen,"achievementCollection"),false);
+test("Others see High Distinctions by Battle, a School by its name alone, and no contest before the opening",async()=>{
+  const battle=(eventId,matchId)=>({eventId,matchId,gameId:"g",configuration:"1",earnedAtMs:matchId==="duel"?1:2e12});
+  const rows=[["events/E1",{title:"The First Muster"}],
+    ["players/A/achievements/D",{status:"ACTIVE",tab:"Opening",name:"Drush"}],
+    ["players/A/achievements/S",{status:"ACTIVE",tab:"Opening",nameOnly:true,name:"A School",achievementId:"S",description:"How it was won",firstAwardedAt:Timestamp.fromMillis(5)}],
+    ["players/A/achievements/T",{status:"ACTIVE",tab:"Opening",ownerOnly:true,name:"A title of several"}],
+    ["players/A/achievements/H",{status:"ACTIVE",tab:"High Distinctions",name:"The Seal of Prosperity",firstAwardedAt:Timestamp.fromMillis(1),battles:[battle(null,"duel"),battle("E1","m"),battle("E1","n")]}],
+    ["players/A/achievements/I",{status:"ACTIVE",tab:"High Distinctions",name:"The Gilded Dominion",battles:[battle(null,"duel")]}]];
+  const read=async(uid,data)=>{memoryFirestore([...data,...rows]);return getPlayerProfile.run({auth:{uid},data:{playerId:"A"}});};
+  const sealed=await read("uid-b",openData);
+  assert.deepEqual(sealed.achievements.map(({name,battles,firstAwardedAt})=>[name,battles?.map(row=>row.title),firstAwardedAt]),
+    [["The Seal of Prosperity",["The First Muster","The First Muster"],new Date(2e12).toISOString()],["A School",undefined,null]]);
+  assert.doesNotMatch(JSON.stringify(sealed.achievements),/duel|contest|How it was won|nameOnly|ownerOnly|"S"|title of several|Drush/i);
+  assert.equal(Object.hasOwn(sealed,"achievementCollection"),false);
+  const open=await read("uid-b",revealed);
+  assert.deepEqual(open.achievements.map(row=>[row.name,row.battles?.[0].title]),[["The Seal of Prosperity","War Room contest"],["The Gilded Dominion","War Room contest"],["A School",undefined]].sort((a,b)=>open.achievements.findIndex(row=>row.name===a[0])-open.achievements.findIndex(row=>row.name===b[0])));
+  const own=(await read("uid-a",openData)).achievementCollection;
+  assert.equal(own.find(row=>row.awardId==="S").description,"How it was won");
+  assert.equal(own.length,5);assert.equal(own.find(row=>row.awardId==="H").battles.length,3);
 });

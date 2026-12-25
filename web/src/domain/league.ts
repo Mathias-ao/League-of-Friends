@@ -23,6 +23,8 @@ export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelect
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
   mainSettled?:boolean;
   standingsSettled?:boolean;
+  /** Won in this Event's Battles. */
+  highDistinctions?:{playerId:string;name:string;description:string;matchIds:string[]}[];
 }
 export interface WarmupByeReview {playerId:string;challengeId:string;revision:number;confirmed:boolean;}
 export interface EventRecord {
@@ -160,8 +162,8 @@ export interface EventDetail {pairingPlan?:{planId:string;status:string;pairingM
 export interface Competition {matchesPlayed:number;matchesWon:number;matchesLost:number;}
 /** One award in a player's book. `rank` runs from 1, Initiate, to 4, Elite. */
 export interface AchievementSummary {awardId:string;achievementId?:string|null;name:string;description:string;rank?:number|null;scope?:string|null;firstAwardedAt?:string|null;
-  /** The Events a High Distinction was earned in. */
-  events?:{eventId:string;title:string}[];}
+  /** The Battles a High Distinction was earned in, each named by its Event. */
+  battles?:{matchId:string;title:string}[];}
 export interface LeagueRecordSummary {code:string;name?:string;direction?:string;unit?:string;value?:number|null;holders?:Array<{playerId?:string;value?:number;matchId?:string;gameId?:string}>;}
 export interface RelationshipTrackSummary {status:string;state:string;stageId:string|null;historicalPeakStageId:string|null;}
 export interface RelationshipChronicleEntry {entryId:string;matchId:string|null;eventId:string|null;seasonId:string|null;playedAt:string|null;kind:string;title:string;text:string;relation:string|null;tracksTouched:string[];}

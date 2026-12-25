@@ -7,6 +7,7 @@ import {BattleOverlay} from './BattleOverlay';
 import {RoundTableBanner} from './RoundTableSeats';
 import {EventRoundoffShowcase} from './EventRoundoffShowcase';
 import {EventTreasury} from './EventTreasury';
+import {AccomplishmentEmblem} from './AccomplishmentEmblem';
 
 import {Laurels} from './VerdictArt';
 import './ImperialVerdict.css';
@@ -14,7 +15,7 @@ import './ImperialVerdict.css';
 type Row=EventRoundoff['points'][number];
 export const total=(row:Row)=>row.warmup+row.main+row.placement+row.emperor;
 type Standing={rank:number;points:number};
-type Development={art:'seal';recipient:string}|{art:'standard'|'mercy';recipient:string;title:string;proclamation:string};
+type Development={art:'medal';recipient:string;title:string;proclamation:string}|{art:'seal';recipient:string}|{art:'standard'|'mercy';recipient:string;title:string;proclamation:string};
 // Illustration slots for the isolated visual fixture only. No fallback to profiles or hidden history.
 export interface VerdictIllustration {
   viewerPunchUpMatchId?:string;
@@ -27,7 +28,7 @@ export function Gallery({entries}:{entries?:readonly Development[]}){
   return <section className="illuminations">
     <h3>Glory and Infamy</h3>
     {entries?<div>{entries.map((entry,i)=><figure key={i}>
-      <div className={'miniature '+entry.art} aria-hidden="true"/>
+      {entry.art==='medal'?<div className="verdict-medal" aria-hidden="true"><AccomplishmentEmblem kind="laurel"/></div>:<div className={'miniature '+entry.art} aria-hidden="true"/>}
       <figcaption>{entry.art==='seal'?<><strong>A sealed chapter</strong><p>The deeds of {entry.recipient} have set something greater in motion.</p></>:
         <><strong>{entry.title}</strong><b>{entry.recipient}</b><p>{entry.proclamation}</p></>}</figcaption>
     </figure>)}</div>:<p>Event honours are unavailable.</p>}
@@ -71,6 +72,8 @@ export function ImperialVerdict({roundoff,rows,viewer,players,final,status,leade
   const me=rows.find(row=>row.playerId===viewer);
   const reward=roundoff?.viewerTreasury;
   const name=(id:string)=>players.get(id)?.steamName??'Player';
+  const honours=(roundoff?.highDistinctions??[]).map(row=>({art:'medal' as const,recipient:name(row.playerId),
+    title:row.name+(row.matchIds.length>1?` ×${row.matchIds.length}`:''),proclamation:row.description}));
   return <section className="event-roundoff verdict">
     <section className="victory">
       <h3>Event standings</h3><p>{status}</p>
@@ -113,7 +116,7 @@ export function ImperialVerdict({roundoff,rows,viewer,players,final,status,leade
         </table></div>
       </BattleOverlay>}
     </section>
-    {pending==null&&<Gallery entries={roundoff?illustration?.gallery:undefined}/>}
+    {pending==null&&<Gallery entries={roundoff?[...honours,...(illustration?.gallery??[])]:undefined}/>}
     <EventRoundoffShowcase items={roundoff?.showcase} matches={battles} players={[...players.values()]} openMatch={openMatch}/>
   </section>;
 }

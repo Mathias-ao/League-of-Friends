@@ -77,9 +77,9 @@ test('rare private perspective is an owner-only emulator dispatch, not a public 
   }
 });
 
-test('a High Distinction earned again in another Event is news once more',()=>{
-  const award={awardId:'H',name:'H',description:'',firstAwardedAt:'2026-12-25T10:00:00Z'},event=(eventId:string)=>({eventId,title:eventId});
-  const once={...award,events:[event('1')]},twice={...award,events:[event('1'),event('2')]},seen=markHonoursViewed([once],null);
+test('a High Distinction earned again in another Battle is news once more',()=>{
+  const award={awardId:'H',name:'H',description:'',firstAwardedAt:'2026-12-25T10:00:00Z'},event=(matchId:string)=>({matchId,title:matchId});
+  const once={...award,battles:[event('1')]},twice={...award,battles:[event('1'),event('2')]},seen=markHonoursViewed([once],null);
   assert.equal(markHonoursViewed([award],null),seen,'earlier read marks stay valid');
   assert.deepEqual(reconcileHonourNotices([twice],seen).unseen,[twice]);
   assert.deepEqual(reconcileHonourNotices([twice],markHonoursViewed([twice],seen)).unseen,[]);

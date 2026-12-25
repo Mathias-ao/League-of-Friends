@@ -34,7 +34,7 @@ Preserve the approved advanced-branch ornamentation (at most one applicable bran
 
 Design individually crafted seals and medallions with distinct silhouettes, unified by a recognisable imperial signature in borders, engraving, materials and craftsmanship. Medieval heraldic and court-insignia influences are appropriate where they express the deed. Guardian’s Star of Salvation is star-shaped, Holy Cross cruciform, and The Seal of Prosperity circular like an imperial seal. All belong unmistakably to the same imperial collection.
 
-No compulsory military-style suspension ribbons. Different materials and colours express the nature of the deed, not additional rarity grades or different standards of merit. The Last Standard alone has four progressive medal grades among these High Distinctions; use evolving craftsmanship and a discreet grade identifier without creating four independent awards. Preserve the Imperial Compass as a deferred reserved identity, not an available entitlement.
+No compulsory military-style suspension ribbons. Different materials and colours express the nature of the deed, not additional rarity grades or different standards of merit. The Last Standard alone has four progressive medal grades among these High Distinctions; use evolving craftsmanship and a discreet grade identifier without creating four independent awards. Preserve the Imperial Compass as a deferred reserved identity, not an available entitlement. A medal earned in several Battles is one object with a discreet count, not several copies (owner, 25 December 2026).
 
 ### 1.4 Imperial trophies (owner decision 6)
 

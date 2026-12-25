@@ -5,7 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
 import {EventTreasury} from '../src/ui/EventTreasury';
 import {Formation} from '../src/ui/EventField';
-import {Gallery} from '../src/ui/ImperialVerdict';
+import {Gallery,ImperialVerdict} from '../src/ui/ImperialVerdict';
 import {defaultEventGame} from '../src/domain/eventAdministration';
 import type {MatchRecord} from '../src/domain/league';
 
@@ -42,6 +42,14 @@ test('unavailable gallery, confirmed absence and a minimal sealed proclamation r
  const html=renderToStaticMarkup(React.createElement(Gallery,{entries:[entry]}));
  assert.match(html,/The deeds of Archer have set something greater in motion/);
  assert.doesNotMatch(html,/Baron|Hostility|tier|private source|relationship|direction/i);
+});
+
+test('the Verdict proclaims a High Distinction with its winner, and keeps the section away without one',()=>{
+ const show=(highDistinctions?:{playerId:string;name:string;description:string;matchIds:string[]}[])=>renderToStaticMarkup(React.createElement(ImperialVerdict,{roundoff:{revision:1,points:[],highDistinctions},rows:[],viewer:'a',
+   players:new Map([['a',{playerId:'a',steamName:'Aldric'}]]),final:true,status:'Final',leaders:[],battles:[],openMatch:()=>{},suspended:false}));
+ assert.doesNotMatch(show(),/Glory and Infamy/);
+ const html=show([{playerId:'a',name:'The Seal of Prosperity',description:'Many Villagers.',matchIds:['m','n']}]);
+ assert.match(html,/Glory and Infamy.*The Seal of Prosperity ×2.*Aldric.*Many Villagers\./s);
 });
 
 test('unverified finishing places are Pending in the Gold breakdown, never zero or earned',()=>{

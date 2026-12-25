@@ -1,4 +1,5 @@
 import {PlayerLivingHistory} from './PlayerLivingHistory';
+import {earnedIn} from '../domain/recognition';
 import {livingHistoryEnabled} from '../domain/livingHistory';
 import {retainerRevelationEnabled} from '../domain/retainerStanding';
 import {RevealedRetainer} from './RevealedRetainer';
@@ -186,9 +187,9 @@ function ProfileDeedsBar({data,preview}:{data:PlayerProfile;preview:boolean}){
     {label:'Military family',value:'Cavalry',note:'Military'},
     {label:'Fastest Castle',value:'16:42',note:'Personal record'},
     {label:'Raids initiated',value:'11',note:'Pressure'}
-  ]:data.achievements.slice(0,5).map(item=>({label:item.name,value:item.events&&item.events.length>1?`×${item.events.length}`:'Earned',
-    note:[item.description,item.events?.length?`Earned in ${item.events.map(event=>event.title).join(', ')}.`:''].filter(Boolean).join(' ')}));
-  return <section className="profile-deeds-bar" aria-label="Player deeds"><div className="profile-deeds-title"><span className="eyebrow">DEEDS</span></div>{deeds.length?deeds.map(deed=><article className="profile-deed tooltip-target tooltip-below" tabIndex={0} data-tooltip={deed.note} key={deed.label}><span>{deed.label}</span><strong>{deed.value}</strong></article>):<div className="profile-deed-empty"><strong>Chronicle unwritten</strong></div>}</section>;
+  ]:data.achievements.slice(0,5).map(item=>({label:item.name,value:item.battles&&item.battles.length>1?`×${item.battles.length}`:'Earned',
+    note:[item.description,earnedIn(item.battles)].filter(Boolean).join(' ')}));
+  return <section className="profile-deeds-bar" aria-label="Player deeds"><div className="profile-deeds-title"><span className="eyebrow">DEEDS</span></div>{deeds.length?deeds.map(deed=><article className="profile-deed tooltip-target tooltip-below" tabIndex={0} data-tooltip={deed.note||undefined} key={deed.label}><span>{deed.label}</span><strong>{deed.value}</strong></article>):<div className="profile-deed-empty"><strong>Chronicle unwritten</strong></div>}</section>;
 }
 
 function compactDate(value:string|null|undefined){
