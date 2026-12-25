@@ -37,7 +37,7 @@ export const PART=names(`participants scoringSlots matchPlans warmupSelections w
   resultHistory resultSubmissions resultDisputes occurrence occurrenceRevisions occurrenceAttestations socialV1InvitationSlots judgments responses
   chronicleRareReviewedMoments recordingIngress recordingUpload replaySources replayStatistics nativeReplayValidations nativeReplayValidationJobs
   nativeReplayPublications evidenceEnrichments evidenceEnrichmentControl evidenceEnrichmentSelections evidenceEnrichmentAudit selections history audit
-  social imports achievements ratingHistory opponentStats teammateStats private veiled chronicleRareControls`);
+  social imports achievements ratingHistory opponentStats teammateStats private veiled parts chronicleRareControls`);
 
 const PLAYER_KEPT=names(`steamName leagueAlias steamPersonaName steamIdentityVersion steamNameHistory steamProfileVerifiedAt steamId64 steamNameNormalized
   discordName avatarUrl membershipStatus role joinedAt requestedAt createdAt updatedAt admission`);

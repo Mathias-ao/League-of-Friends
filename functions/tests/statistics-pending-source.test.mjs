@@ -36,6 +36,7 @@ async function controlledPending(){
     ...(reference.doc?{doc:name=>wrap(reference.doc(name))}:{}),
   };}
   Object.defineProperty(db,'collection',{configurable:true,value:name=>wrap(f.db.collection(name))});
+  Object.defineProperty(db,'runTransaction',{configurable:true,value:work=>f.db.runTransaction(work)});
   return{...f,game,match,source,onRead:callback=>onRead=callback};
 }
 const request=()=>({data:{matchId:'m'},auth:{uid:'owner',token:{}},rawRequest:{}});

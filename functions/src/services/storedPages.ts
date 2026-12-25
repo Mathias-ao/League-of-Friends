@@ -4,12 +4,14 @@ import {Timestamp,type Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {buildPlayerPage,type OwnPlayerPart,type PlayerPart,type VeiledPlayerPart} from '../pages/playerPage.js';
 import {buildSeasonPage,type SeasonPart} from '../pages/seasonPage.js';
+import {buildBattlePage,type BattlePart} from '../pages/battlePage.js';
 import {buildEventPage,type EventPart,type OwnEventPart,type VerdictPart} from '../pages/eventPage.js';
+import type {GameStatistics} from '../engines/statisticsExperience.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 
 /** Stored pages (System Map, step 6). `pages/{kind}_{id}` holds what every member may read, and its `private/{player}`
- * what only that player may read. `veiled/part` holds what everyone may read once the veil on it is lifted; until then no
- * answer opens it. All are server-only copies of one calculation: safe to delete, never an authority.
+ * what only that player may read, and `parts/{id}` more of the shared part. `veiled/part` holds what everyone may read
+ * once the veil on it is lifted; until then no answer opens it. All are server-only copies of one calculation: safe to delete, never an authority.
  *
  * - Pages hold player IDs. Names, ratings, roles, membership and choices are read live, because a right that is taken
  *   away must not wait for a rebuild.
@@ -18,16 +20,18 @@ import {collections,leagueStateDocumentId} from '../domain/collections.js';
  *   for a change whose trigger never came.
  * - A reader calculates live when a page is missing, comes from another release, or has been marked for too long. */
 interface Kinds {
-  season:{shared:SeasonPart;own:never;veiled:never};
-  player:{shared:PlayerPart;own:OwnPlayerPart;veiled:VeiledPlayerPart};
-  event:{shared:EventPart;own:OwnEventPart;veiled:VerdictPart};
+  season:{shared:SeasonPart;own:never;veiled:never;part:never};
+  player:{shared:PlayerPart;own:OwnPlayerPart;veiled:VeiledPlayerPart;part:never};
+  event:{shared:EventPart;own:OwnEventPart;veiled:VerdictPart;part:never};
+  battle:{shared:BattlePart;own:never;veiled:never;part:GameStatistics};
 }
 type Kind=keyof Kinds;
-export interface PageParts<Shared,Own,Veiled>{shared:Shared;private:Record<string,Own>;veiled?:Veiled}
-type Parts<K extends Kind>=PageParts<Kinds[K]['shared'],Kinds[K]['own'],Kinds[K]['veiled']>;
+/** `parts`: more of what every member may read, in documents of their own because of their size. */
+export interface PageParts<Shared,Own,Veiled,Part>{shared:Shared;private:Record<string,Own>;veiled?:Veiled;parts?:Record<string,Part>}
+type Parts<K extends Kind>=PageParts<Kinds[K]['shared'],Kinds[K]['own'],Kinds[K]['veiled'],Kinds[K]['part']>;
 /** null: the subject does not exist (any more). */
 const builders:{[K in Kind]:(tx:Transaction,id:string)=>Promise<Parts<K>|null>}={
-  season:buildSeasonPage,player:buildPlayerPage,event:buildEventPage,
+  season:buildSeasonPage,player:buildPlayerPage,event:buildEventPage,battle:buildBattlePage,
 };
 export const pageId=(kind:Kind,id:string)=>kind+'_'+id;
 
@@ -38,6 +42,8 @@ const LEASE_MS=120_000;
 const RENEW_MS=6*3_600_000,RENEWED_AT_ONCE=5;
 /** While a release arrives, its triggers may start later than its readers. A page first built then is built once more after this time. */
 const ARRIVAL_MS=30*60_000;
+/** One page in each run of the schedule: the oldest of all others, such as Battles and the Events of past Seasons. */
+const ROUND_MS=24*3_600_000;
 /** Firestore allows 1 MiB per document. */
 const MAX_PART_BYTES=900_000;
 
@@ -47,6 +53,7 @@ interface StoredPage {
   versionSince:Timestamp|null;
   /** Who has a private part. */
   owners:string[];
+  parts:string[];
   /** The newest change that this page does not contain yet, and since when. */
   mark:string|null;markedAt:Timestamp|null;staleSince:Timestamp|null;
   /** The mark a running build will settle. */
@@ -54,8 +61,10 @@ interface StoredPage {
 }
 const pages=()=>db.collection('pages');
 const page=(id:string)=>pages().doc(id);
-/** Without the deployed source revision, a page could outlive the code that built it, so none is stored. */
-const release=()=>/^[0-9a-f]{40}$/.test(process.env.AOF_DEPLOY_GIT_SHA??'')?process.env.AOF_DEPLOY_GIT_SHA!:null;
+/** The deployed source revision and the switches that decide what a page contains. Without a revision, a page could outlive
+ * the code that built it, so none is stored. */
+const release=()=>/^[0-9a-f]{40}$/.test(process.env.AOF_DEPLOY_GIT_SHA??'')?[process.env.AOF_DEPLOY_GIT_SHA,
+  process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1'?1:0,process.env.AOF_RECKONING_V1==='enabled'?1:0].join('-'):null;
 const waiting=(row:StoredPage)=>!!row.mark&&row.mark!==row.building;
 /** Whether a write to a page asks for a build: a new mark, or one that a finished build left. A build that failed changes
  * neither, so it never starts itself again and waits for the schedule. */
@@ -85,20 +94,21 @@ async function claim(id:string,outdated=false):Promise<string|null>{
     if(row?.building&&row.leaseUntil!.toMillis()>now.toMillis())return null;
     if(row?.payload&&row.version===release()&&!row.mark&&!outdated)return null;
     const mark=row?.mark??randomUUID();
-    tx.set(ref,{...(row??{version:'',payload:null,build:null,builtAt:null,versionSince:null,owners:[]}),mark,markedAt:row?.markedAt??now,staleSince:row?.staleSince??now,
+    tx.set(ref,{...(row??{version:'',payload:null,build:null,builtAt:null,versionSince:null,owners:[],parts:[]}),mark,markedAt:row?.markedAt??now,staleSince:row?.staleSince??now,
       building:mark,leaseUntil:Timestamp.fromMillis(now.toMillis()+LEASE_MS)} satisfies StoredPage);
     return mark;
   });
 }
 
 /** Replace the page in one step. False: something changed after the build had begun, so its mark stays. */
-async function store(id:string,mark:string,parts:PageParts<unknown,unknown,unknown>|null):Promise<boolean>{
+async function store(id:string,mark:string,parts:PageParts<unknown,unknown,unknown,unknown>|null):Promise<boolean>{
   const own=[...Object.entries(parts?.private??{}).map(([player,part])=>['private/'+player,JSON.stringify(part)] as const),
-    ...(parts?.veiled?[['veiled/part',JSON.stringify(parts.veiled)] as const]:[])];
+    ...(parts?.veiled?[['veiled/part',JSON.stringify(parts.veiled)] as const]:[]),
+    ...Object.entries(parts?.parts??{}).map(([id,part])=>['parts/'+id,JSON.stringify(part)] as const)];
   const payload=parts&&JSON.stringify(parts.shared);
   if([payload??'',...own.map(([,part])=>part)].some(part=>Buffer.byteLength(part)>MAX_PART_BYTES))throw new Error('A page part is too large to store.');
   return db.runTransaction(async tx=>{
-    const ref=page(id),[doc,...old]=await Promise.all([tx.get(ref),tx.get(ref.collection('private')),tx.get(ref.collection('veiled'))]);
+    const ref=page(id),[doc,...old]=await Promise.all([tx.get(ref),tx.get(ref.collection('private')),tx.get(ref.collection('veiled')),tx.get(ref.collection('parts'))]);
     const row=doc.data() as StoredPage|undefined;
     if(row?.building!==mark)return true; // Another build took over after this one ran out of time.
     const settled=row.mark===mark,kept=new Set(own.map(([path])=>path));
@@ -106,7 +116,7 @@ async function store(id:string,mark:string,parts:PageParts<unknown,unknown,unkno
     if(!parts){tx.delete(ref);return true;}
     for(const [path,part] of own){const [kind,id]=path.split('/');tx.set(ref.collection(kind).doc(id),{build:mark,payload:part});}
     const now=Timestamp.now();
-    tx.set(ref,{version:release()!,payload,build:mark,builtAt:now,owners:Object.keys(parts.private),versionSince:row.version===release()&&row.versionSince||now,building:null,leaseUntil:null,
+    tx.set(ref,{version:release()!,payload,build:mark,builtAt:now,owners:Object.keys(parts.private),parts:Object.keys(parts.parts??{}),versionSince:row.version===release()&&row.versionSince||now,building:null,leaseUntil:null,
       ...(settled?{mark:null,markedAt:null,staleSince:null}:{mark:row.mark,markedAt:row.markedAt,staleSince:row.markedAt})} satisfies StoredPage);
     return settled;
   });
@@ -140,22 +150,28 @@ export async function runStoredPage(id:string,settleMs=0,renew=false):Promise<vo
   }
 }
 
-/** The pages players open now, the running Season first and with its Events, that were not built for a long time or only while the release arrived. */
+/** What the schedule builds again although nothing marked it. First the pages that were built only while the release arrived,
+ * then those players open now, the running Season before its Events, and in the end the oldest of all. */
 async function pagesToRenew():Promise<string[]>{
   const [league,players]=await Promise.all([db.collection(collections.leagueState).doc(leagueStateDocumentId).get(),
     db.collection(collections.players).select('membershipStatus').get()]);
   const seasonId=league.data()?.activeSeasonId,season=typeof seasonId==='string'&&seasonId?pageId('season',seasonId):null;
   const events=season?await db.collection(collections.events).where('seasonId','==',seasonId).select().get():null;
   const used=[...(season?[season]:[]),...(events?.docs??[]).map(row=>pageId('event',row.id)),...players.docs.filter(row=>row.data().membershipStatus!=='SUSPENDED').map(row=>pageId('player',row.id))];
-  if(!used.length)return [];
-  const now=Date.now(),rows=await db.getAll(...used.map(page),{fieldMask:['version','builtAt','versionSince','mark']});
-  return rows.flatMap(doc=>{
-    const row=doc.data() as Pick<StoredPage,'version'|'builtAt'|'versionSince'|'mark'>|undefined;
+  const now=Date.now(),ago=(ms:number)=>Timestamp.fromMillis(now-ms),fields=['version','builtAt','versionSince','mark'] as const;
+  type Row=Pick<StoredPage,typeof fields[number]>;
+  const [inUse,arrived,oldest]=await Promise.all([used.length?db.getAll(...used.map(page),{fieldMask:[...fields]}):[],
+    pages().where('versionSince','<=',ago(ARRIVAL_MS)).where('versionSince','>=',ago(6*ARRIVAL_MS)).select(...fields).limit(300).get().then(rows=>rows.docs),
+    pages().where('builtAt','<=',ago(ROUND_MS)).orderBy('builtAt').select(...fields).limit(20).get().then(rows=>rows.docs)]);
+  const due=(rows:readonly FirebaseFirestore.DocumentSnapshot[],when:(built:number,row:Row)=>boolean)=>rows.flatMap(doc=>{
+    const row=doc.data() as Row|undefined;
     // Without a page nobody opened it. A mark or another version has its own turn.
-    if(!row?.builtAt||row.mark||row.version!==release())return [];
-    const built=row.builtAt.toMillis(),arrived=(row.versionSince?.toMillis()??0)+ARRIVAL_MS;
-    return now-built>=RENEW_MS||built<arrived&&now>=arrived?[{id:doc.id,built}]:[];
-  }).sort((a,b)=>Number(b.id===season)-Number(a.id===season)||a.built-b.built).slice(0,RENEWED_AT_ONCE).map(row=>row.id);
+    return row?.builtAt&&!row.mark&&row.version===release()&&when(row.builtAt.toMillis(),row)?[{id:doc.id,built:row.builtAt.toMillis()}]:[];
+  }).sort((a,b)=>Number(b.id===season)-Number(a.id===season)||a.built-b.built).map(row=>row.id);
+  const first=[...due(arrived,(built,row)=>built<row.versionSince!.toMillis()+ARRIVAL_MS),...due(inUse,built=>now-built>=RENEW_MS)];
+  return [...new Set([...[...new Set(first)].slice(0,RENEWED_AT_ONCE),
+    // Several are read, so that one that cannot be built never holds up the others.
+    ...oldest.flatMap(row=>due([row],()=>true)).slice(0,1)])];
 }
 
 /** The five-minute schedule: pages whose build failed or was cut off, pages of an earlier release, and a few to renew. */
@@ -178,14 +194,16 @@ interface Wanted<Shared> {
   owner?:string;
   /** The veiled part too: only after the caller has seen, live, that the veil is lifted. */
   veiled?:boolean;
+  /** Every one of its `parts` too. */
+  parts?:boolean;
   /** Refuses a stored page that no longer fits something read live. */
   current?:(shared:Shared)=>boolean;
 }
 /** One page: its shared part, and the other parts only when they are asked for. */
-export async function readPage<K extends Kind>(kind:K,id:string,{owner,veiled=false,current}:Wanted<Kinds[K]['shared']>={}):
-  Promise<{shared:Kinds[K]['shared'];own:Kinds[K]['own']|null;veiled:Kinds[K]['veiled']|null}|null>{
+export async function readPage<K extends Kind>(kind:K,id:string,{owner,veiled=false,parts:wantsParts=false,current}:Wanted<Kinds[K]['shared']>={}):
+  Promise<{shared:Kinds[K]['shared'];own:Kinds[K]['own']|null;veiled:Kinds[K]['veiled']|null;parts:Record<string,Kinds[K]['part']>}|null>{
   const answer=(parts:Parts<K>|null)=>
-    parts&&{shared:parts.shared,own:owner===undefined?null:parts.private[owner]??null,veiled:veiled?parts.veiled??null:null};
+    parts&&{shared:parts.shared,own:owner===undefined?null:parts.private[owner]??null,veiled:veiled?parts.veiled??null:null,parts:wantsParts?parts.parts??{}:{}};
   if(!release())return answer(await build(kind,id));
   const key=pageId(kind,id),ref=page(key);
   // The stored copy only saves time. Losing it must never lose the answer.
@@ -195,16 +213,19 @@ export async function readPage<K extends Kind>(kind:K,id:string,{owner,veiled=fa
   };
   let outdated=false;
   const stored=await optional('read',async()=>{
-    const [doc,...parts]=await Promise.all([ref.get(),owner===undefined?null:ref.collection('private').doc(owner).get(),
-      veiled?ref.collection('veiled').doc('part').get():null]);
+    const [doc,more,...parts]=await Promise.all([ref.get(),wantsParts?ref.collection('parts').get():null,
+      owner===undefined?null:ref.collection('private').doc(owner).get(),veiled?ref.collection('veiled').doc('part').get():null]);
     const row=doc.data() as StoredPage|undefined;
-    if(!row?.payload||row.version!==release()||row.staleSince&&Date.now()-row.staleSince.toMillis()>=MARKED_LIMIT_MS||
-      parts.some((part,i)=>part&&part.data()?.build!==row.build&&(i>0||row.owners?.includes(owner!)!==false)))return null;
+    if(!row?.payload||row.version!==release()||row.staleSince&&Date.now()-row.staleSince.toMillis()>=MARKED_LIMIT_MS)return null;
+    // Parts of another build: read during its write, or damaged. Building once more settles both.
+    if(parts.some((part,i)=>part&&part.data()?.build!==row.build&&(i>0||row.owners?.includes(owner!)!==false))||
+      more&&(more.size!==row.parts?.length||more.docs.some(part=>part.data().build!==row.build))){outdated=true;return null;}
     const shared=JSON.parse(row.payload) as Kinds[K]['shared'];
     if(current&&!current(shared)){outdated=true;return null;}
     // Not everyone has a private part, such as an Event's onlooker.
     const [own,lifted]=parts.map(part=>part?.data()?.build===row.build?JSON.parse(part!.data()!.payload):null);
-    return {shared,own:own as Kinds[K]['own']|null,veiled:lifted as Kinds[K]['veiled']|null};
+    return {shared,own:own as Kinds[K]['own']|null,veiled:lifted as Kinds[K]['veiled']|null,
+      parts:Object.fromEntries((more?.docs??[]).map(part=>[part.id,JSON.parse(part.data().payload) as Kinds[K]['part']]))};
   });
   if(stored)return stored;
   const mark=await optional('claim',()=>claim(key,outdated));

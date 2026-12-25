@@ -55,7 +55,7 @@ async function hydrateProjection(matchId:string,gameId:string,match:any,game:any
 }
 
 /** Reads active pointers every time; cached totals are never trusted for public claims. */
-export async function collectStatistics(scope:StatisticsScope={},transaction?:Transaction,hydrate=false):Promise<StatisticsDataset>{
+export async function collectStatistics(scope:StatisticsScope={},transaction?:Transaction,hydrate=false):Promise<StatisticsDataset&{outdatedGames?:number}>{
   const read=(ref:DocumentReference|Query):Promise<any>=>transaction?transaction.get(ref as DocumentReference):ref.get();
   let query:Query=db.collection('matches');
   if(scope.seasonId)query=query.where('seasonId','==',scope.seasonId);
@@ -66,7 +66,7 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
   if(!transaction&&!scope.matchId)queries.push({ref:query,ids:queryIds(snapshots)});
   const identities=await read(db.collection('players'));
   const names=new Map<string,string>(identities.docs.map((p:any)=>[p.id,publicPlayer(p.id,p.data()).steamName]));
-  const games:GameStatistics[]=[];let unavailableGames=0;
+  const games:GameStatistics[]=[];let unavailableGames=0,outdatedGames=0;
   const checkpoints:{ref:DocumentReference;token:string;kind:string}[]=[];
   const token=(value:any,kind:string)=>JSON.stringify(stable(kind==='match'?{status:value?.status,opponentKind:value?.opponentKind,aiParticipation:value?.aiParticipation,context:value?.context,format:value?.format,seasonId:value?.seasonId,eventId:value?.eventId,completedAt:value?.completedAt,firstCompletedAt:value?.firstCompletedAt,dispute:value?.activeResultDisputeId,config:value?.gameConfigSnapshot,seriesRule:value?.seriesRule,result:value?.canonicalResult,participants:value?.participants}:kind==='game'?{status:value?.status,result:value?.canonicalResult,players:value?.players,source:value?.activeReplayStatisticsId,revision:value?.replayStatisticsRevision,dispute:value?.activeResultDisputeId,config:value?.gameConfigSnapshot,completedAt:value?.completedAt,gameNumber:value?.gameNumber,resolutionReason:value?.resolutionReason,recordingResultBinding:value?.recordingResultBinding,statisticsState:value?.replayStatisticsState}:{state:value?.state,hash:value?.sourceHash,statistics:value?.statistics,mapping:value?.playerMapping,opponents:value?.opponentMapping,nativePublication:value?.nativePublicationVersion,ordinaryUpload:value?.ordinaryUploadVersion,sourceRevision:value?.replayStatisticsRevision,processorRevision:value?.processorRevision,validationId:value?.nativeValidationCandidateId,artifactRevision:value?.artifactRevision,originalRecording:value?.originalRecording,recordedEvents:value?.recordedEvents,extraction:value?.extraction}));
   const checkpoint=(ref:DocumentReference,value:any,kind:string)=>{if(!transaction)checkpoints.push({ref,token:token(value,kind),kind});};
@@ -100,7 +100,11 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
           unavailableGames++;continue;
         }
         source=(await readEvidence(gameSnapshot.ref,sourceId,read)).row;}
-      if(source?.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding){unavailableGames++;continue;}
+      if(source?.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding){
+        // Its file may still bring it up to date.
+        if(source?.statistics?.path)outdatedGames++;
+        unavailableGames++;continue;
+      }
       const metadata=statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source);
       const {mapping:_,roster,...base}=metadata;
       const experience=source.experience as GameStatistics;
@@ -128,5 +132,5 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
     : [];
   for(const c of checkpoints){const fresh=await c.ref.get();if(!fresh.exists||token(fresh.data(),c.kind)!==c.token)throw new HttpsError('aborted','Statistics inputs changed during loading; retry for a coherent revision.');}
   for(const q of queries){const fresh=await q.ref.get();if(queryIds(fresh.docs)!==q.ids)throw new HttpsError('aborted','Statistics scope changed during loading; retry for a coherent revision.');}
-  return {version:EXPERIENCE_VERSION,games,unavailableGames,...(reckoning.length?{reckoning}:{})};
+  return {version:EXPERIENCE_VERSION,games,unavailableGames,...(outdatedGames&&!hydrate?{outdatedGames}:{}),...(reckoning.length?{reckoning}:{})};
 }
