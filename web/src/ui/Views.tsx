@@ -7,7 +7,6 @@ import {RetainerGallery} from './RetainerGallery';
 import {SeasonArchive,SeasonBreak} from './SeasonArchive';
 import {SEASON_ARCHIVE_SHOWN} from '../domain/pastSeasons';
 import {SeasonCampaign} from './SeasonCampaign';
-import {plannedAhead} from './EventGallery';
 import {livingHistoryEnabled} from '../domain/livingHistory';
 import {PrivateGameplayPreview} from './PrivateGameplayPreview';
 import {gameplayCandidatesEnabled,gameplayPreviewEnabled} from '../domain/gameplayPreview';
@@ -48,13 +47,10 @@ export function EventsView(props:ViewProps){
     <div className="section-heading"><h1>Events</h1></div>
     {snapshot.viewer?.role==='ADMIN'&&<EmperorCampaignControls {...props}/>}
     <div className="event-list">
-      {!snapshot.season&&!snapshot.events.length&&<Empty title="Between two Seasons" icon="flag">Events return when the Emperor opens the next Season.</Empty>}
+      {!snapshot.events.length&&(snapshot.season?<Empty title="No Event has been announced" icon="flag">Announced Events appear here.</Empty>:
+        <Empty title="Between two Seasons" icon="flag">Events return when the Emperor opens the next Season.</Empty>)}
       {featured&&eventCard(featured,true)}
       {snapshot.events.filter(event=>event.eventId!==featured?.eventId).map(event=>eventCard(event))}
-      {plannedAhead(snapshot).map((event,index)=><article className="panel event-list-card planned" key={event.id}>
-        <Sigil kind={index?'ffa':'team'} size={32}/><div><span className="eyebrow">{event.period} · Planned</span>
-          <h2>{event.title}</h2><p>{event.format}</p><p className="muted">{event.description}</p></div>
-      </article>)}
     </div>
   </section>;
 }

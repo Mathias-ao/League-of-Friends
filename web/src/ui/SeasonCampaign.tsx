@@ -86,7 +86,7 @@ function NextEvent({event,props}:{event:PlaqueEvent;props:Campaign}){
 
 /** The open Season: its Events, the next one at a glance, and the standing they are fought for. */
 export function SeasonCampaign(props:Campaign){
-  const {snapshot:s,preview,busy,enter,navigate,openEvent,openPlayer,onRules,onAdminister}=props;
+  const {snapshot:s,preview,busy,enter,openEvent,openPlayer,onRules,onAdminister}=props;
   const next=currentLeagueEvent(s) as (EventRecord&PlaqueEvent)|undefined,viewerId=s.viewer?.playerId,tiles=eventTiles(s,next?.eventId);
   return <div className="season-page">
     <section className="retainer-gallery season-campaign">
@@ -94,7 +94,7 @@ export function SeasonCampaign(props:Campaign){
         <div className="campaign-tools">{!!viewerId&&viewerId===s.emperor?.playerId&&onAdminister&&<button type="button" title="Season administration" onClick={onAdminister}><Crown size={18} aria-hidden="true"/><span className="visually-hidden">Season administration</span></button>}
           {!preview&&props.refreshStandings&&<button type="button" title="Refresh standings" disabled={busy} onClick={props.refreshStandings}><RefreshCw size={17} aria-hidden="true"/><span className="visually-hidden">Refresh standings</span></button>}
           <button type="button" title="Season rules" onClick={onRules}><BookOpen size={18} aria-hidden="true"/><span className="visually-hidden">Season rules</span></button></div></header>
-      {tiles.length>0&&<EventGallery tiles={tiles} open={tile=>tile.state==='planned'?navigate('events'):openEvent(tile.id,tile.state==='concluded'?'roundoff':undefined)}/>}
+      {tiles.length>0&&<EventGallery tiles={tiles} open={tile=>openEvent(tile.id,tile.state==='concluded'?'roundoff':undefined)}/>}
       {next?<NextEvent event={next} props={props}/>:<p className="campaign-quiet">The next Event has not been announced.</p>}
     </section>
     <SeasonStanding snapshot={s} next={next} openPlayer={openPlayer} enter={enter}/>

@@ -92,7 +92,7 @@ textarea{resize:vertical;min-height:100px}.form input{width:100%}.form .primary{
 .rules section+section{margin-top:24px}.account-heading{display:flex;align-items:center;gap:25px}
 .event-list{display:flex;flex-direction:column;gap:16px}.event-list-card{display:flex;gap:22px;align-items:center;padding:28px}
 .event-list-card>div{flex:1;min-width:0}.event-list-card h2{margin:7px 0 2px}.event-list-card p{font-size:.95rem;margin:4px 0}
-.event-number{font-family:var(--serif);color:#a5acb2;font-size:1.1rem}.planned{background:#1a1e23}.planned h2{color:#bdc0c2}
+.event-number{font-family:var(--serif);color:#a5acb2;font-size:1.1rem}
 .quiet-badge{font-size:.75rem;color:#c2c2ba;border:1px solid #4c4b43;padding:6px 10px;display:inline-block;line-height:1.6}
 .footnote{font-size:.8rem;color:#a1a8ae;margin-top:20px}.filter-bar{display:flex;justify-content:space-between;gap:18px;margin:24px 0}
 .search{display:flex;align-items:center;gap:10px;border:1px solid #444a50;background:#191e24;padding-left:13px;color:#b0bac3;max-width:100%}

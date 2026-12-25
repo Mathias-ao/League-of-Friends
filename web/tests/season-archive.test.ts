@@ -59,10 +59,10 @@ test('each Event has one tile up to the planned number, and what is not planned 
   // A tease shows what the Emperor chose: the icon, and the title only with it. A draft shows its picture to nobody.
   const teased=eventTiles({...snapshot,teasers:[{icon:'flame',title:null},{icon:'moon',title:'All Hallows'}],events:[{...event('d','DRAFT'),artworkUrl:'https://example.test/d.jpg'}]} as unknown as LeagueSnapshot,undefined);
   assert.deepEqual(teased.slice(0,3).map(tile=>[tile.state,tile.icon,tile.title,tile.art]),[['draft','shield','d',null],['teased','flame','',null],['teased','moon','All Hallows',null]]);
-  // The plans of Season I are shown there alone, and only until the Event is announced. The number is no limit.
-  const first=eventTiles({...snapshot,seasonPlan:{number:1,plannedMainEvents:2},events:[event('c','PUBLISHED','the mediterranean')]} as unknown as LeagueSnapshot,'c');
-  assert.deepEqual(first.map(tile=>tile.title),['the mediterranean','Halloween','Christmas','New Year']);
-  assert.deepEqual(eventTiles({...snapshot,seasonPlan:{number:1,plannedMainEvents:1},events:[],teasers:[{icon:'skull',title:'Halloween'}]} as unknown as LeagueSnapshot,undefined).map(tile=>tile.title),['Halloween','The Mediterranean','Christmas','New Year'],'a teased Event replaces its plan');
+  // Season I has no names of its own either, and the planned number is no limit.
+  const first=eventTiles({...snapshot,seasonPlan:{number:1,plannedMainEvents:3}} as unknown as LeagueSnapshot,'b');
+  assert.deepEqual(first.map(tile=>tile.title),['a','b','c']);
+  assert.deepEqual(eventTiles({...snapshot,seasonPlan:{number:1,plannedMainEvents:2},events:[]} as unknown as LeagueSnapshot,undefined).map(tile=>[tile.state,tile.title]),[['undisclosed',''],['undisclosed','']]);
 });
 
 test('a victory is worth what the Event stores, and a shared pool promises nothing',()=>{

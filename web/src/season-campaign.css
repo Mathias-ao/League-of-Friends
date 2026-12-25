@@ -35,7 +35,7 @@
 .event-tile.concluded .event-tile-name{color:#aaa69c}
 .event-tile.concluded .event-tile-name small{color:#948f84}
 .event-tile.concluded i{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;width:24px;height:24px;border:1px solid #2b2926;border-radius:50%;background:#45433f;color:#e4e1d8;box-shadow:0 1px 0 #a5a39c}
-.event-tile:is(.teased,.planned,.draft) .event-tile-frame{filter:brightness(.9)}
+.event-tile:is(.teased,.draft) .event-tile-frame{filter:brightness(.9)}
 .event-tile.undisclosed .event-tile-frame{filter:brightness(.68)}
 .event-tile:not(:disabled):is(:hover,:focus-visible) .event-tile-frame{filter:none;transform:translateY(-3px)}
 .event-tile:focus-visible{outline:2px solid #ffe2a4;outline-offset:3px}

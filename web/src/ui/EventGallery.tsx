@@ -3,31 +3,24 @@ import {Castle,Check,ChevronLeft,ChevronRight,Crown,Flame,Gem,Moon,Mountain,Shie
 import type {EventTileIcon} from '../../../functions/src/domain/eventTile';
 import {eventArtwork,type EventRecord} from '../domain/league';
 import {numeral} from '../domain/pastSeasons';
-import {plannedEvents} from '../data/content';
 import type {ViewProps} from './App';
 
 export const tileIcons:Record<EventTileIcon,LucideIcon>={swords:Swords,shield:Shield,castle:Castle,ship:Ship,crown:Crown,moon:Moon,snowflake:Snowflake,gem:Gem,mountain:Mountain,
   flame:Flame,skull:Skull,sun:Sun,trees:Trees,tent:Tent,wheat:Wheat,trophy:Trophy};
 export interface EventTile {
   id:string;title:string;caption:string;art:string|null;icon:string|null;
-  state:'concluded'|'next'|'announced'|'draft'|'teased'|'planned'|'undisclosed';
+  state:'concluded'|'next'|'announced'|'draft'|'teased'|'undisclosed';
 }
 const formatIcon=(style:string|null|undefined)=>style==='ONE_V_ONE'?'swords':style==='FFA'?'crown':'shield';
 const day=(value:string)=>new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-const same=(a:string|null|undefined,b:string)=>a?.trim().toLowerCase()===b.toLowerCase();
 
-/** The planned Events are those of Season I. One that has been announced or teased since stands in its own right. */
-export const plannedAhead=(snapshot:ViewProps['snapshot'])=>snapshot.season&&(snapshot.seasonPlan?.number??1)===1?
-  plannedEvents.filter(plan=>!snapshot.events.some(event=>event.eventId===plan.id||same(event.title,plan.title))&&!snapshot.teasers?.some(tease=>same(tease.title,plan.title))):[];
-
-/** One tile for each Event of the Season, up to the planned number. What has not been planned is a question mark:
+/** One tile for each Event of the Season, up to the planned number: the real ones and what the Emperor teases. The rest is a question mark:
  * nothing about it is known here, so nothing can leak. */
 export function eventTiles(snapshot:ViewProps['snapshot'],nextId:string|undefined):EventTile[]{
   const tiles:EventTile[]=snapshot.events.filter(event=>event.status!=='CANCELLED').map((event:EventRecord)=>({id:event.eventId,title:event.title,
     caption:event.status==='DRAFT'?'Draft':event.startsAt?day(event.startsAt):'Date to be announced',art:event.status==='DRAFT'?null:eventArtwork(event),icon:event.tileIcon??formatIcon(event.competitionStyle),
     state:event.eventId===nextId?'next':event.status==='COMPLETED'?'concluded':event.status==='DRAFT'?'draft':'announced'}));
   snapshot.teasers?.forEach((tease,i)=>tiles.push({id:'tease:'+i,title:tease.title??'',caption:'',art:null,icon:tease.icon??'swords',state:'teased'}));
-  for(const plan of plannedAhead(snapshot))tiles.push({id:'plan:'+plan.id,title:plan.title,caption:'',art:plan.artwork??null,icon:plan.icon,state:'planned'});
   while(tiles.length<(snapshot.seasonPlan?.plannedMainEvents??0))tiles.push({id:'undisclosed:'+tiles.length,title:'',caption:'',art:null,icon:null,state:'undisclosed'});
   return tiles;
 }
