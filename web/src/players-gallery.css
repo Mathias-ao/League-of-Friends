@@ -33,16 +33,16 @@
 .arch-lip{fill:none;stroke:#0d0906;stroke-width:2.4;opacity:.7}
 .retainer-arch .portrait-monogram{position:absolute;inset:14% 0 8%;display:grid;place-items:center;margin:0;color:#dcc79c;font-size:clamp(2.4rem,4.7vw,3.7rem)}
 .retainer-niche:hover .retainer-arch{filter:drop-shadow(0 9px 9px #0009) brightness(1.12)}
-.retainer-niche[aria-pressed="true"] .retainer-arch{filter:drop-shadow(0 0 5px #ffd98aee) drop-shadow(0 0 17px #f2b84f9c)}
-.retainer-niche[aria-pressed="true"] :is(.arch-key,.arch-impost,.arch-sill){fill:#e9cf94}
-.retainer-niche[aria-pressed="true"] .arch-stone{stroke:#7e5d25}
-.retainer-niche[aria-pressed="true"] .arch-lip{stroke:#ffd98a;opacity:1}
-.retainer-niche[aria-pressed="true"] .portrait-monogram{color:#ffe9bd}
-.retainer-niche[aria-pressed="true"]::after{
+.retainer-niche.chosen .retainer-arch{filter:drop-shadow(0 0 5px #ffd98aee) drop-shadow(0 0 17px #f2b84f9c)}
+.retainer-niche.chosen :is(.arch-key,.arch-impost,.arch-sill){fill:#e9cf94}
+.retainer-niche.chosen .arch-stone{stroke:#7e5d25}
+.retainer-niche.chosen .arch-lip{stroke:#ffd98a;opacity:1}
+.retainer-niche.chosen .portrait-monogram{color:#ffe9bd}
+.retainer-niche.chosen::after{
   content:"";position:absolute;bottom:0;left:50%;width:70px;height:42px;transform:translateX(-50%);
   background:linear-gradient(180deg,#f7df9f,#b98635 70%,#80591f);clip-path:polygon(0 0,18% 0,50% 58%,82% 0,100% 0,50% 100%);
 }
-.retainer-niche[aria-pressed="true"]::before{
+.retainer-niche.chosen::before{
   content:"";position:absolute;bottom:16px;left:50%;width:46px;height:26px;transform:translateX(-50%);background:linear-gradient(180deg,#c99c4c,#f3d589);clip-path:polygon(0 0,100% 0,50% 90%);
 }
 .retainer-gallery .retainer-niche:focus-visible{outline:2px solid #ffe2a4;outline-offset:-2px}
@@ -121,7 +121,7 @@
 .inline-profile details{border:1px solid var(--frame-line);background:#1f1812}
 .inline-profile details>summary{padding:.75rem 1rem;color:#e6c98f;font:600 .88rem Cinzel,serif;cursor:pointer}
 /* Unchosen niches stand back; recessed panels and one fading rule instead of boxes in boxes. */
-.retainer-niche:not([aria-pressed="true"],:hover,:focus-visible) .retainer-arch{filter:drop-shadow(0 9px 9px #0009) brightness(.82)}
+.retainer-niche:not(.chosen,:hover,:focus-visible) .retainer-arch{filter:drop-shadow(0 9px 9px #0009) brightness(.82)}
 .inline-profile .profile-records .profile-deeds-bar{border-inline-start:3px solid var(--frame-gold)}
 .inline-profile :is(.revealed-personality,.retainer-summary>section[aria-label="Personality"]){border-inline-end:1px solid;border-image:linear-gradient(180deg,transparent,var(--frame-gold) 15% 85%,transparent) 1}
 .inline-profile .battle-carousel-arrow{
@@ -132,7 +132,7 @@
 @media(max-width:680px){
   .retainer-arcade{grid-template-columns:minmax(0,1fr)}
   .retainer-turn{display:none}
-  .retainer-row{grid-column:1;justify-content:flex-start;padding-inline:.8rem}
+  .retainer-row{grid-column:1;padding-inline:.8rem}
   .retainer-niche{flex-basis:118px}
   .retainer-profile{padding-inline:.7rem}
   .inline-profile .player-profile-experience>:is(.profile-chronicle-action,.profile-records){grid-column:1/-1}
@@ -145,4 +145,4 @@
   .inline-profile .battle-carousel-arrow{display:none}
 }
 @media(prefers-reduced-motion:reduce){.retainer-arch{transition:none}}
-@media(forced-colors:active){.retainer-niche[aria-pressed="true"]{outline:3px solid Highlight}}
+@media(forced-colors:active){.retainer-niche.chosen{outline:3px solid Highlight}}

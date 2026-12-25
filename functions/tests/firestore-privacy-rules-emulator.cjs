@@ -20,6 +20,7 @@ const MATRIX={
   'pages/player_author':[],
   'pages/player_author/private/author':[],
   'pages/player_author/veiled/part':[],
+  'pages/battle_m1/parts/G1':[],
   'pages/season_s1':[],
   'finishedProfiles/admin':[],
   // One kept social answer per recording names every player's deeds, before any veil or approval.

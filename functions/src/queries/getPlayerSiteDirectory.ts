@@ -12,6 +12,7 @@ import type {MatchParticipant} from '../domain/types.js';
 import {grandOpening} from '../domain/grandOpening.js';
 import {readTrophies} from '../services/competitiveRecordsProjection.js';
 import {trophyCase} from './getWarRoom.js';
+import {seasonArchive} from './seasonArchive.js';
 import {PLAYER_WARMUP_MODEL,matchesAnnouncedWarmupTerms} from '../engines/eventWarmupChallenge.js';
 
 /** Return allowlisted public DTOs, never raw Player documents or private collections. */
@@ -26,9 +27,10 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   ]);
   const players=playerMap(playersDoc),seasonId=stateDoc.data()?.activeSeasonId as string|undefined;
   const publicPlayers=[...players.entries()].filter(([,p])=>p.membershipStatus==='ACTIVE'||p.membershipStatus==='INACTIVE').map(([id,p])=>publicPlayer(id,p));
+  const archive=seasonArchive(seasonsDoc.docs,seasonId??null);
   const enrollmentDocs=await Promise.all(seasonsDoc.docs.map(season=>season.ref.collection('participants').doc(actor.playerId).get()));
   let hasLeagueHistory=enrollmentDocs.some(doc=>doc.data()?.status==='ENTERED')||Number(lifetimeCompetitionDoc.data()?.matchesPlayed??0)>0;
-  if(!seasonId)return {players:publicPlayers,events:[],matches:[],enteredSeason:false,hasLeagueHistory};
+  if(!seasonId)return {...archive,players:publicPlayers,events:[],matches:[],enteredSeason:false,hasLeagueHistory};
   const [eventsDoc,matchesDoc,enrollmentDoc]=await Promise.all([
     db.collection(collections.events).where('seasonId','==',seasonId).get(),
     db.collection(collections.matches).where('seasonId','==',seasonId).get(),
@@ -56,6 +58,8 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       ...eventPublication(e),
       startsAt:iso(e.startsAt),endsAt:iso(e.endsAt),signupDeadlineAt:iso(e.signupDeadlineAt),checkInOpensAt:iso(checkIn.opensAt),checkInClosesAt:iso(checkIn.closesAt),
       maxParticipants:e.maxParticipants??null,competitionStyle:e.competitionStyle??null,
+      // The picture of its frame, and the points a victory is worth under the version this Event stores.
+      artworkUrl:e.artworkUrl??null,tileIcon:e.tileIcon??null,scoringRules:e.scoringSnapshot?.rules?{modelVersion:e.scoringSnapshot.rules.modelVersion??null,diplomacyEnabled:e.scoringSnapshot.rules.diplomacyEnabled===true}:null,
       confirmedCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='CONFIRMED').length,
       waitingListCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='WAITING_LIST').length,
       pendingWarmupChallenge,
@@ -72,8 +76,11 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),team:p.team,slot:p.slot})),
       result:m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:m.canonicalResult.winningPlayerIds??[]}:null};
   });
+  // Drafts the Emperor chose to tease: an icon, and the title only if that was chosen too. No date, no ID, nothing else.
+  const teasers=actor.role==='ADMIN'?[]:eventsDoc.docs.map(doc=>doc.data()).filter(e=>e.status==='DRAFT'&&['ICON','TITLE'].includes(e.teaser))
+    .sort((a,b)=>(a.startsAt?.toMillis?.()??Infinity)-(b.startsAt?.toMillis?.()??Infinity)).map(e=>({icon:e.tileIcon??null,title:e.teaser==='TITLE'?String(e.title):null}));
   // After the opening the War Room shows them.
   const trophies=grandOpening(stateDoc.data()?.personalityRevelation).open?null:
     trophyCase(await readTrophies(seasonId),id=>publicPlayer(id,players.get(id)).steamName,Date.now());
-  return {...(trophies?{trophies}:{}),players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
+  return {...archive,...(trophies?{trophies}:{}),teasers,players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
 });

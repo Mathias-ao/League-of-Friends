@@ -4,11 +4,16 @@ import assert from 'node:assert/strict';
 import {DocumentReference,Timestamp,Transaction} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
 import {buildPlayerPage} from '../lib/pages/playerPage.js';
+import {augmentSeasonShowcase} from '../lib/engines/seasonShowcaseProjection.js';
+import {projectStatistics} from '../lib/engines/statisticsExperience.js';
+import {buildBattlePage} from '../lib/pages/battlePage.js';
 import {buildEventPage} from '../lib/pages/eventPage.js';
 import {buildSeasonPage} from '../lib/pages/seasonPage.js';
 import {getEventDetail} from '../lib/queries/getEventDetail.js';
 import {getLeagueBootstrap} from '../lib/queries/getLeagueBootstrap.js';
 import {getPlayerProfile} from '../lib/queries/getPlayerProfile.js';
+import {getStatisticsExperience} from '../lib/queries/getStatisticsExperience.js';
+import {statisticsMetadata} from '../lib/services/statisticsExperienceProjection.js';
 import {MARKED_LIMIT_MS,markPages,readPage,refreshStoredPages,runStoredPage} from '../lib/services/storedPages.js';
 import * as marks from '../lib/triggers/storedPages.js';
 import {rebuildStatisticsOnGameChange,rebuildStatisticsOnMatchChange,rebuildStatisticsOnSourceChange} from '../lib/triggers/statisticsExperience.js';
@@ -18,6 +23,12 @@ const release='a'.repeat(40),stored=()=>{process.env.AOF_DEPLOY_GIT_SHA=release;
 const at=n=>Timestamp.fromMillis(1_700_000_000_000+n*3_600_000),hash=n=>String(n).padStart(64,'a');
 const P=['a','b','c','d','emperor'];
 
+/** A recording's source with its statistics, as a publication stores them. */
+function measured(matchId,gameId,match,game,source){
+  const raw={scope:{observedUntilMs:1_800_000},participants:source.playerMapping.map(({replaySlot})=>({playerId:replaySlot,replaySlot,economy:{resourceCommitment:{modelVersion:'cost-v1',resourcesCommitted:{total:100*replaySlot}}}}))};
+  const metadata=statisticsMetadata(matchId,gameId,match,game,source);
+  return {...source,experience:JSON.parse(JSON.stringify(augmentSeasonShowcase(raw,projectStatistics(raw,metadata),metadata)))};
+}
 // The league: two Seasons, results by players and by recordings, awards, records, pairs.
 const writer=db.bulkWriter(),set=(path,data)=>void writer.set(db.doc(path),data);
 set('leagueState/singleton',{activeSeasonId:'S2',currentEmperorPlayerId:'emperor'});
@@ -53,8 +64,9 @@ for(const season of ['S1','S2']){
       scoringSnapshot:{rules:{act:'MAIN'}},scoringResultRevision:1});
     set(`matches/${id}/games/G1`,{gameNumber:1,status:'COMPLETED',players:participants,canonicalResult:result,...(recording?{activeReplayStatisticsId:sourceHash,
       recordingResultBinding:{sourceHash},replayStatisticsState:'READY',replayStatisticsRevision:1}:{})});
-    if(recording)set(`matches/${id}/games/G1/replaySources/${sourceHash}`,{state:'READY',matchId:id,gameId:'G1',sourceHash,replayStatisticsRevision:1,
-      playerMapping:participants.map((p,i)=>({playerId:p.playerId,replaySlot:i+1}))});
+    if(recording)set(`matches/${id}/games/G1/replaySources/${sourceHash}`,measured(id,'G1',{seasonId:season,...(season==='S2'?{eventId:'E1'}:{}),format:'ONE_V_ONE',status:'COMPLETED',participants,canonicalResult:result,completedAt:at(n)},
+      {status:'COMPLETED',players:participants,canonicalResult:result,replayStatisticsRevision:1},{state:'READY',matchId:id,gameId:'G1',sourceHash,replayStatisticsRevision:1,
+        playerMapping:participants.map((p,i)=>({playerId:p.playerId,replaySlot:i+1}))}));
     for(const playerId of [winner,loser])set(`leaguePointLedger/${id}_${playerId}`,{seasonId:season,...(season==='S2'?{eventId:'E1'}:{}),playerId,matchId:id,amountUnits:4,component:'MATCH_WIN'});
   }
 }
@@ -64,8 +76,9 @@ const plain=value=>JSON.parse(JSON.stringify(value));
 const profile=async(uid,playerId)=>plain(await getPlayerProfile.run({auth:{uid},data:{playerId}}));
 const start=async uid=>plain(await getLeagueBootstrap.run({auth:{uid},data:{}}));
 const verdict=async uid=>plain(await getEventDetail.run({auth:{uid},data:{eventId:'E1',section:'roundoff'}})).roundoff;
+const battle=async(uid,matchId)=>plain(await getStatisticsExperience.run({auth:{uid},data:{matchId}}));
 const untimed=({generatedAt:_,...answer})=>answer;
-const views=async()=>[untimed(await start('d')),untimed(await start('a')),...(await Promise.all([['a','a'],['b','a'],['emperor','a'],['a','d'],['c','emperor']].map(pair=>profile(...pair)))).map(untimed),...await Promise.all(['a','c','emperor'].map(verdict))];
+const views=async()=>[untimed(await start('d')),untimed(await start('a')),...(await Promise.all([['a','a'],['b','a'],['emperor','a'],['a','d'],['c','emperor']].map(pair=>profile(...pair)))).map(untimed),...await Promise.all(['a','c','emperor'].map(verdict)),...await Promise.all(['S2M0','S2M1'].map(id=>battle('d',id)))];
 const row=async id=>(await db.doc('pages/'+id).get()).data();
 /** What the schedule and the triggers do: every marked page is built. */
 const settle=async()=>{for(const doc of (await db.collection('pages').get()).docs)if(doc.data().mark)await runStoredPage(doc.id);};
@@ -80,7 +93,7 @@ async function agree(label){
 live();const before=await views();
 assert.equal((await db.collection('pages').get()).size,0);
 stored();assert.deepEqual(await views(),before);
-assert.deepEqual((await db.collection('pages').get()).docs.map(doc=>doc.id).sort(),['event_E1','player_a','player_d','player_emperor','season_S2']);
+assert.deepEqual((await db.collection('pages').get()).docs.map(doc=>doc.id).sort(),['battle_S2M0','battle_S2M1','event_E1','player_a','player_d','player_emperor','season_S2']);
 await db.doc('leaguePointLedger/hidden').set({seasonId:'S2',playerId:'a',matchId:'S2M0',amountUnits:4});
 const builtAt=(await row('season_S2')).builtAt;await views();
 assert.ok(builtAt.isEqual((await row('season_S2')).builtAt),'a current page is not built again');
@@ -132,10 +145,10 @@ async function fire(path,beforeData,afterData){
   const [pattern,handler,names]=handlers.find(([pattern])=>pattern.test(path))??assert.fail('No trigger watches '+path);
   await handler.run({params:Object.fromEntries(pattern.exec(path).slice(1).map((value,i)=>[names[i],value])),data:{before:snapshot(beforeData),after:snapshot(afterData)}});
 }
-for(const [page,build,id] of [['season_S2',buildSeasonPage,'S2'],['player_a',buildPlayerPage,'a'],['player_b',buildPlayerPage,'b'],['event_E1',buildEventPage,'E1']]){
+for(const [page,build,id] of [['season_S2',buildSeasonPage,'S2'],['player_a',buildPlayerPage,'a'],['player_b',buildPlayerPage,'b'],['event_E1',buildEventPage,'E1'],['battle_S2M1',buildBattlePage,'S2M1']]){
   await readPage(...page.split('_'));
   read.clear();await db.runTransaction(tx=>build(tx,id),{readOnly:true});
-  const inputs=[...read];assert.ok(inputs.length>10,page);
+  const inputs=[...read];assert.ok(inputs.length>(page.startsWith('battle')?3:10),page);
   for(const [path,data] of inputs){
     // Read live with every answer: who the player is and which Season runs.
     if(/^players\/[^/]+$|^leagueState\//.test(path))continue;
@@ -155,7 +168,7 @@ await fire('leagueRecords/fast',{holders:[{playerId:'a'}]},{holders:[{playerId:'
 assert.ok((await row('player_a')).mark&&(await row('player_b')).mark);await settle();
 
 // The eliminations of an Event come from its sealed testimony, once it is revealed.
-await fire('battleReckonings/x',undefined,{eventId:'E1'});assert.ok((await row('event_E1')).mark);await settle();
+await fire('battleReckonings/x',undefined,{eventId:'E1',matchId:'S2M1'});assert.ok((await row('event_E1')).mark&&(await row('battle_S2M1')).mark);await settle();
 
 // Real changes: until the build the previous answer stays, afterwards the page equals a fresh calculation.
 async function change(path,patch,label){
@@ -327,6 +340,13 @@ await db.doc('players/c').update({membershipStatus:'ACTIVE'});await db.doc('play
 for(const id of ['season_S2',...P.map(p=>'player_'+p),'player_f'])await db.doc('pages/'+id).update({builtAt:hours(id==='season_S2'?7:id==='player_f'?8:9)});
 const first=await renewed();assert.equal(first.length,5,'a few at a time');assert.ok(first.includes('season_S2'),'the running Season first');assert.ok(!first.includes('player_f'));
 assert.deepEqual(await renewed(),['player_c','player_d','player_emperor','player_a','player_b','player_f'].filter(id=>!first.includes(id)).sort());
+await settle();
+// All others take turns, the oldest first and one in each run: Battles, and what belongs to a past Season.
+for(const [id,age] of [['season_S1',50],['battle_S2M0',49],['battle_S2M1',23]])await db.doc('pages/'+id).update({builtAt:hours(age),versionSince:hours(90)});
+await db.doc('pages/season_broken').set({...await row('season_S1'),builtAt:hours(60),mark:'fails',markedAt:hours(0),staleSince:hours(0)});
+assert.deepEqual([await renewed(),await renewed(),await renewed()],[['season_S1'],['battle_S2M0'],[]],'also behind one that cannot be built');
+await db.doc('pages/season_broken').delete();
+await db.doc('pages/battle_S2M0').update({builtAt:hours(.6),versionSince:hours(.6)});assert.deepEqual(await renewed(),['battle_S2M0'],'built while the release arrived');
 await db.doc('players/f').delete();await db.doc('pages/player_f').delete();await agree('renewed');
 
 // A reader whose copy cannot be written still answers, and leaves the build to the schedule.
@@ -341,7 +361,24 @@ await runStoredPage('player_c');assert.equal((await row('player_c')).mark,null);
 await db.doc('pages/player_a').update({version:'b'.repeat(40),payload:'{"wrong":true}'});await agree('another release, read');
 for(const id of ['player_a','season_S2'])await db.doc('pages/'+id).update({version:'b'.repeat(40)});
 assert.deepEqual(await refreshStoredPages(),[]);
-assert.ok((await db.collection('pages').get()).docs.every(doc=>doc.data().version===release));
+assert.ok((await db.collection('pages').get()).docs.every(doc=>doc.data().version===release+'-0-0'));
+// The statistics of a Battle: a document for each Game, names read live, never half a page, and none that are out of date.
+const second={gameNumber:2,status:'COMPLETED',players:[{playerId:'b',team:1,slot:1},{playerId:'c',team:2,slot:2}],activeReplayStatisticsId:hash('9'),replayStatisticsState:'READY',replayStatisticsRevision:1};
+const battleDoc=(await db.doc('matches/S2M1').get()).data(),other=measured('S2M1','G2',battleDoc,second,{state:'READY',matchId:'S2M1',gameId:'G2',sourceHash:hash('9'),replayStatisticsRevision:1,playerMapping:[{playerId:'b',replaySlot:1},{playerId:'c',replaySlot:2}]});
+await db.doc('matches/S2M1/games/G2').set(second);await db.doc('matches/S2M1/games/G2/replaySources/'+hash('9')).set(other);await fire('matches/S2M1/games/G2',undefined,second);await settle();
+const audit=await battle('d','S2M1');assert.deepEqual(audit.games.map(game=>game.gameId),['G1','G2']);assert.deepEqual(audit.games[1].players.map(p=>[p.name,p.values.total]),[['Name b',100],['Name c',200]]);
+const partsOf=db.collection('pages/battle_S2M1/parts');
+assert.deepEqual((await partsOf.get()).docs.map(doc=>doc.id),['G1','G2']);
+assert.doesNotMatch(JSON.stringify([await row('battle_S2M1'),(await partsOf.get()).docs.map(doc=>doc.data())]),/Name |commendationFacts/);
+await db.doc('players/b').update({steamName:'Renamed'});assert.equal((await battle('d','S2M1')).games[0].players[0].name,'Renamed');await db.doc('players/b').update({steamName:'Name b'});
+await partsOf.doc('G2').update({build:'other'});assert.deepEqual(await battle('d','S2M1'),audit);
+await partsOf.doc('G2').delete();assert.deepEqual(await battle('d','S2M1'),audit);assert.equal((await partsOf.get()).size,2);
+await db.doc('matches/S2M1/games/G2/replaySources/'+hash('9')).update({state:'WITHDRAWN'});await fire('matches/S2M1/games/G2/replaySources/'+hash('9'),other,{...other,state:'WITHDRAWN'});await settle();
+assert.deepEqual([(await battle('d','S2M1')).games.length,(await battle('d','S2M1')).unavailableGames,(await partsOf.get()).size],[1,1,1],'the part of a withdrawn recording is gone');await agree('a Game withdrawn');
+await db.doc('matches/S2M1/games/G2').delete();await fire('matches/S2M1/games/G2',second,undefined);await settle();
+assert.deepEqual((await battle('d','missing')).games,[]);assert.equal(await row('battle_missing'),undefined);
+// A switch that decides what a page contains makes another version of it.
+process.env.AOF_ACTIVE_NATIVE_PLAYER_READS='1';await battle('d','S2M1');assert.equal((await row('battle_S2M1')).version,release+'-1-0');delete process.env.AOF_ACTIVE_NATIVE_PLAYER_READS;await agree('a switch');
 // The two parts of a page always belong to the same build.
 await db.doc('pages/player_a/private/a').update({build:'other'});await agree('mixed parts');
 // Deleting every page is safe at any time.
