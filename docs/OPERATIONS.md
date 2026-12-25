@@ -33,6 +33,19 @@ Current live state is in [STATUS](STATUS.md). [AGENTS](../AGENTS.md#eu-staging-r
 
 Firestore rules are released by the owner, or under the owner's explicit authorization, following the [rules release note](release/eu-firestore-rules-correction.md). The only rollback target is [`firestore-rollback-deny-all.rules`](release/firestore-rollback-deny-all.rules). Never restore an earlier ruleset.
 
+## Fresh start of EU staging
+
+`functions/scripts/fresh-start-staging.mjs` empties the league for the next E2E test (owner, 25 December 2026). Events, results, points, Gold, ratings, honours, Council and Chronicle go, with any opened War Room and data the code no longer reads. Accounts with their sign-in, roles, approval records, the approved processors, invitations, the administration log and every file in Storage stay. Players without a sign-in link are deleted. It works on EU staging only and is not a production tool.
+
+1. Nobody uses the site from now on. Pause uploads, and pause the Cloud Scheduler job of `scheduleEventWarmups`.
+2. **Read only:** from `functions`, after a build, run `node scripts/fresh-start-staging.mjs --project age-of-friends-staging-eu --list <new file>`. It prints counts by collection and a fingerprint, without names or addresses. Keep the file private. `UNKNOWN` or `PROBLEM` means the real run would refuse; report it.
+3. The owner approves the printed table and its fingerprint.
+4. Export all of Firestore, after the list was made.
+5. **Real run:** the same command with `--approved <fingerprint> --export <gs://… address of the export>`. It stops without a change if any listed data changed since the list. If it is interrupted, run it again. If it says so, make a new list; that one needs a new approval and a new export.
+6. Follow the steps it prints: the new Season, the settings that change, and the check that the first upload counts.
+
+A new collection in the code must be added to the lists in the script; a test fails until it is.
+
 ## Secrets and settings
 
 - Secret Manager: `REPLAY_WORKER_AUTH_TOKEN` (Functions to worker) and `EMPERORS_FAVOR_HMAC_KEY`.
