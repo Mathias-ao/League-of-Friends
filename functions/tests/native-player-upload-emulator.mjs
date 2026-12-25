@@ -436,7 +436,7 @@ await writeFile(resolve(out,'report.json'),JSON.stringify({environment:'local Fi
 {
   const pages=async()=>{const found={};
     for(const [kind,rows] of [['season',await db.collection('seasons').get()],['player',await db.collection('players').get()]])
-      for(const {id} of rows.docs)found[kind+'_'+id]=await readPage(kind,id,kind==='player'?id:undefined);
+      for(const {id} of rows.docs)found[kind+'_'+id]=await readPage(kind,id,kind==='player'?{owner:id,veiled:true}:{});
     return JSON.parse(JSON.stringify(found));};
   const live=await pages();
   process.env.AOF_DEPLOY_GIT_SHA='a'.repeat(40);

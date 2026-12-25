@@ -4,7 +4,8 @@ import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import type { Player } from "../domain/types.js";
-import { showcasedAwards, type OwnPlayerPart } from "../pages/playerPage.js";
+import { grandOpening } from "../domain/grandOpening.js";
+import type { OwnPlayerPart, PlayerPart } from "../pages/playerPage.js";
 import { readPage } from "../services/storedPages.js";
 import { playerMap, publicPlayer } from "./querySupport.js";
 
@@ -27,6 +28,11 @@ export function veiledPairs(pairs: OwnPlayerPart["pairs"]) {
   }));
 }
 
+type Award = PlayerPart["awards"]["always"][number];
+/** Names the Battles of an award, and leaves out what only decides who sees it. */
+const publicAward = <T extends Award>({ status: _, ownerOnly: _owner, nameOnly: _name, battles, ...award }: T, title: (eventId: string | null) => string) =>
+  ({ ...award, ...(battles ? { battles: battles.map(({ matchId, eventId }) => ({ matchId, title: title(eventId) })) } : {}) });
+
 export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, async (request) => {
   const actor = await requireLeaguePlayer(request);
   const playerId = request.data.playerId?.trim() || actor.playerId;
@@ -42,13 +48,24 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
   const player = players.get(playerId) as (Player & { showcasedRecordCodes?: string[]; showcasedAwardIds?: string[] }) | undefined;
   if (!player || player.membershipStatus === "SUSPENDED") throw new HttpsError("not-found", "Player not found.");
   const activeSeasonId = (leagueStateSnapshot.data()?.activeSeasonId as string | undefined) || null;
+  const warRoomOpen = grandOpening(leagueStateSnapshot.data()?.personalityRevelation).open;
   const [page, seasonPage] = await Promise.all([
     // A page of the previous Season is outdated the moment the next one opens.
-    readPage("player", playerId, own ? playerId : undefined, (stored) => (stored.season?.seasonId ?? null) === activeSeasonId),
+    readPage("player", playerId, { owner: own ? playerId : undefined, veiled: warRoomOpen,
+      current: (stored) => (stored.season?.seasonId ?? null) === activeSeasonId }),
     activeSeasonId ? readPage("season", activeSeasonId) : null,
   ]);
   if (!page) throw new HttpsError("not-found", "Player not found.");
   const { shared } = page;
+
+  // A High Distinction names every Battle it was earned in, by its Event. A renamed Event shows at once.
+  const { always, chosen } = (page.veiled ?? shared).awards;
+  const choices = (player.showcasedAwardIds ?? []).slice(0, 3);
+  // A choice that was taken back never waits for a rebuild.
+  const shown = [...always, ...chosen.filter((award) => choices.includes(award.awardId))];
+  const eventIds = [...new Set([...shown, ...(page.own?.awards ?? [])].flatMap((award) => (award.battles ?? []).flatMap((row) => row.eventId ?? [])))];
+  const events = new Map((await Promise.all(eventIds.map((id) => db.collection(collections.events).doc(id).get()))).map((event) => [event.id, event.data()?.title]));
+  const title = (eventId: string | null) => eventId === null ? "War Room contest" : String(events.get(eventId) ?? eventId);
 
   let season = null;
   if (activeSeasonId) {
@@ -86,10 +103,10 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     },
     lifetime: shared.lifetime,
     activeSeason: season,
-    // Never expose another player's full achievement collection. A choice that was taken back never waits for a rebuild.
-    achievements: showcasedAwards(shared.awards, player.showcasedAwardIds ?? []),
+    // Never expose another player's full achievement collection.
+    achievements: shown.map((award) => publicAward(award, title)),
     ...(own ? {
-      achievementCollection: page.own!.awards,
+      achievementCollection: page.own!.awards.map((award) => publicAward(award, title)),
       chronicleShowcase: { selectedRecords: (player.showcasedRecordCodes ?? []).filter((code) => typeof code === "string").slice(0, 3)
         .flatMap((code) => shared.lifetime.recordsHeld.filter((record) => record.code === code)) },
     } : {}),

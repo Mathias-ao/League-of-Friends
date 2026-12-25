@@ -377,6 +377,8 @@ FFA elimination testimony is exclusively the existing FFA ceremony. Use Formal C
 
 Before opening, the Players tab is a warm brown, crafted wood and aged-gold Retainer Gallery, centred on the selected portrait, name and earned identity, with restrained portrait navigation. The selected Retainer's Personality and Reputation summaries appear in the personal profile. Relationships are entirely absent, including empty placeholders and concealed progression teasers. No hidden information is exposed.
 
+**The temporary trophy box (owner, 25 December 2026).** "Trophies stays hidden until they are unlocked. Grand reveal should not block it." Before anybody holds a trophy, neither the page nor its data mentions one. The first holder of the Season brings a box to the Players tab: that trophy with its holder and record, and the other one as an embedded outline, with no holder, no name and no requirements. When the second is won, both show. If a correction leaves both without a holder, the box disappears again. At the Grand Opening the box goes and the War Room shows them (§15.2). Nothing else of the War Room appears early.
+
 At authorized activation, that same navigation destination becomes **War Room**. Do not retain a competing Players tab. Preserve direct profile access, earned identity, the existing detailed profile, Personality, Reputation, honours, collections and private Chronicle access subject to their own permissions. The Grand Opening may reveal the central axis, portraits, trophies and authorized connections; support reduced motion and do not require a repeated ceremony.
 
 ### 15.2 Composition — the Imperial Iconostasis

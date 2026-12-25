@@ -1,6 +1,7 @@
 import {Timestamp,type Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
+import {publicBattles,type HighDistinctionBattle} from '../engines/highDistinctions.js';
 import {iso} from '../queries/querySupport.js';
 
 interface CompetitionStatsDocument {
@@ -57,6 +58,9 @@ interface AwardDocument {
   description?: string;
   rank?: number;
   ownerOnly?: boolean;
+  tab?: string;
+  nameOnly?: boolean;
+  battles?: HighDistinctionBattle[];
   scope?: string;
   status?: string;
   firstAwardedAt?: Timestamp | null;
@@ -70,10 +74,21 @@ interface RecordDocument {
   holders?: Array<{ playerId?: string; value?: number; matchId?: string; gameId?: string }>;
 }
 
-/** What other Retainers may see: at most three chosen awards, and never one that is its owner's alone. */
-export function showcasedAwards<T extends {awardId:string;ownerOnly?:boolean}>(awards:T[],showcasedAwardIds:string[]){
-  const chosen=showcasedAwardIds.slice(0,3);
-  return awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly);
+interface ShownAward {
+  awardId:string;name:string;description:string;firstAwardedAt:string|null;tab?:string|null;status?:string;ownerOnly?:boolean;nameOnly?:boolean;
+  battles?:{matchId:string;eventId:string|null;earnedAtMs:number}[];
+}
+/** What everyone sees on a profile: every High Distinction, the name alone of every earned School (owner, 25 December
+ * 2026), and up to three chosen awards. */
+export function showcasedAwards<T extends ShownAward>(awards:T[],showcasedAwardIds:string[],warRoomOpen:boolean):{always:ShownAward[];chosen:ShownAward[]}{
+  const chosen=showcasedAwardIds.slice(0,3),high=(award:T)=>award.tab==='High Distinctions';
+  return {always:[...awards.filter(high).flatMap(award=>{
+    const battles=publicBattles(award,{warRoomOpen}) as NonNullable<ShownAward['battles']>;
+    return battles.length?[{...award,battles,firstAwardedAt:new Date(battles[0].earnedAtMs).toISOString()}]:[];
+  }),
+  // Not how, not when, and nothing that places it in a group.
+  ...awards.filter(award=>award.nameOnly&&!award.ownerOnly).map(({name})=>({awardId:name,name,description:'',firstAwardedAt:null}))],
+  chosen:awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly&&!award.nameOnly&&!high(award))};
 }
 
 function competitionStats(data: CompetitionStatsDocument | undefined) {
@@ -97,6 +112,8 @@ function competitionStats(data: CompetitionStatsDocument | undefined) {
 
 /** What every Retainer may read on a profile, with player IDs instead of names. */
 export type PlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['shared'];
+/** What everyone may read once the War Room is open: the awards, now with its contests. */
+export type VeiledPlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['veiled'];
 /** What only the player may read: every award, including those that are the owner's alone, and the own pairs. */
 export type OwnPlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['private'][string];
 
@@ -165,14 +182,19 @@ export async function buildPlayerPage(tx:Transaction,playerId:string){
       description:award.description??'',
       scope:award.scope??null,
       rank:award.rank??null,
-      ...(award.ownerOnly?{ownerOnly:true}:{}),
+      tab:award.tab??null,
+      status:'ACTIVE',
+      ownerOnly:award.ownerOnly===true,
+      nameOnly:award.nameOnly===true,
+      ...(award.battles?{battles:award.battles.map(({matchId,eventId,earnedAtMs})=>({matchId,eventId,earnedAtMs}))}:{}),
       firstAwardedAt:iso(award.firstAwardedAt),
     }));
+  const shown=(warRoomOpen:boolean)=>showcasedAwards(awards,player.data()!.showcasedAwardIds??[],warRoomOpen);
   return {shared:{
     lifetime:{competition:competitionStats(lifetime.data() as CompetitionStatsDocument|undefined),recordsHeld:held(leagueRecords)},
     season:seasonId?{seasonId,competition:competitionStats(seasonStatistics!.data() as CompetitionStatsDocument|undefined),
       recordsHeld:held(seasonRecords)}:null,
-    awards:showcasedAwards(awards,player.data()!.showcasedAwardIds??[]),
+    awards:shown(false),
     opponents:shared(opponents),teammates:shared(teammates),
-  },private:{[playerId]:{awards,pairs}}};
+  },veiled:{awards:shown(true)},private:{[playerId]:{awards,pairs}}};
 }

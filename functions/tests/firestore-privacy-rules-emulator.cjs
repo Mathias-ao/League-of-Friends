@@ -19,6 +19,7 @@ const MATRIX={
   // Stored pages: read only through the server, which checks membership and ownership each time.
   'pages/player_author':[],
   'pages/player_author/private/author':[],
+  'pages/player_author/veiled/part':[],
   'pages/season_s1':[],
   'finishedProfiles/admin':[],
   // One kept social answer per recording names every player's deeds, before any veil or approval.

@@ -197,7 +197,7 @@ test('Schools come from any Games, name only themselves, and the epithet appears
   assert.deepEqual(of([]),[]);assert.deepEqual(of([games[1]]),['SCHOOL_CLUB']);assert.deepEqual(of(games.slice(1)),['SCHOOL_CLUB','SCHOOL_SWORD_AND_BOW']);
   assert.deepEqual(of(games),['SCHOOL_CLUB','SCHOOL_SWORD_AND_BOW','SCHOOL_PLOUGH','EPITHET_THREE_SCHOOLS']);
   const all=buildSchools(games,[RECOGNITION]).get('a');
-  assert.deepEqual([all[3].matchId,all[3].configuration],['m3',RECOGNITION.version]);assert.ok(all.every(row=>row.ownerOnly===true));
+  assert.deepEqual([all[3].matchId,all[3].configuration],['m3',RECOGNITION.version]);assert.deepEqual(all.map(row=>[row.nameOnly,row.ownerOnly]),[...Array(3).fill([true,undefined]),[undefined,true]],'others see a School’s name, and nothing of the epithet');
   // One earned School says nothing of the others.
   const one=JSON.stringify(buildSchools([games[1]],[RECOGNITION]).get('a'));assert.doesNotMatch(one,/Sword|Plough|Three|School(?!_CLUB|S_V1)/);
   // A correction takes a School and the epithet back.

@@ -20,10 +20,12 @@ Current live state is in [STATUS](STATUS.md). [AGENTS](../AGENTS.md#eu-staging-r
 
 ## Release to EU staging
 
+The scripts in `functions/scripts` that read or write staging use the ordinary `gcloud` sign-in of the release computer (`gcloud auth login`). They need no key file and no application-default credentials, only an account that may already use the project.
+
 1. **Export Firestore** before any change that can write data.
 2. **Pause uploads.** `uploadReplay`, `uploadReplayGzip` and `processRecordingUpload` read `AOF_NATIVE_PLAYER_UPLOAD`, so deploy all three with the paused setting.
 3. **Worker:** build the image from `replay-tools/Dockerfile.staging` and confirm that the image reports the expected processor revision before it takes traffic. Any change under `replay-tools/` changes that revision.
-4. **Functions:** build and deploy from the release commit with the prepared settings file. Website: build with the staging environment, check it with `scripts/verify-staging-web-env.mjs` (it needs `AOF_STAGING_APPROVED_WEB_APP_ID`, the approved web app ID, kept in the release computer's private settings; report a failure, never skip it), then deploy Hosting.
+4. **Functions:** build and deploy from the release commit with the prepared settings file. If the deployment stops with "User code failed to load … Timeout after 10000", the Firebase CLI gave up after its 10 seconds for loading the Functions. Set `FUNCTIONS_DISCOVERY_TIMEOUT=60` (in seconds) for that command and deploy again; it changes nothing in the project. Website: build with the staging environment, check it with `scripts/verify-staging-web-env.mjs` (it needs `AOF_STAGING_APPROVED_WEB_APP_ID`, the approved web app ID, kept in the release computer's private settings; report a failure, never skip it), then deploy Hosting.
 5. **Approve the new processor** when the worker changed, before uploads are restored. With the owner's decision as a comment on #269, run `node functions/scripts/approve-processor.mjs <processor revision> <link to that comment>`. It adds one entry to `privatePilotApprovals/AOF_APPROVED_PROCESSORS_V1`.
    - **Never remove an entry.** Games read by that processor would stop counting and hide their players' standing.
    - The Personality, V1 social runtime, Retainer disclosure and formal Duel records stay valid. Renew them only when the progression value or an approved configuration changes.

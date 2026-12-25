@@ -123,3 +123,5 @@
  .podium:has(.medallist:nth-child(4)) [data-rank="2"]:nth-child(2){order:0}
  .medallist .plinth{min-height:calc(140px + var(--capital))}
 }
+.verdict-medal{display:grid;place-items:center;padding-top:14px}
+.verdict-medal svg{width:76px;height:76px}

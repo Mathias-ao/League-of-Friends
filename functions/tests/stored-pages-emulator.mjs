@@ -25,9 +25,14 @@ for(const id of P){
   set(`players/${id}/statistics/lifetime`,{matchesPlayed:4,matchesWon:2,matchesLost:2,lastPlayedAt:at(4)});
   set(`players/${id}/achievements/shown`,{status:'ACTIVE',name:'Shown',firstAwardedAt:at(1)});
   set(`players/${id}/achievements/hidden`,{status:'ACTIVE',name:'Not chosen'});
-  set(`players/${id}/achievements/school`,{status:'ACTIVE',name:'Secret School',ownerOnly:true});
+  set(`players/${id}/achievements/school`,{status:'ACTIVE',name:'Secret epithet',ownerOnly:true});
+  set(`players/${id}/achievements/learned`,{status:'ACTIVE',name:'A School',nameOnly:true,description:'How it was won'});
+  set(`players/${id}/achievements/medal`,{status:'ACTIVE',tab:'High Distinctions',name:'Medal',battles:[
+    {eventId:null,matchId:'contest',gameId:'g',earnedAtMs:1},{eventId:'E1',matchId:'m',gameId:'g',earnedAtMs:2}]});
+  set(`players/${id}/achievements/contested`,{status:'ACTIVE',tab:'High Distinctions',name:'Won in a contest',battles:[{eventId:null,matchId:'contest',gameId:'g',earnedAtMs:1}]});
   for(const other of P)if(other!==id)for(const kind of ['opponentStats','teammateStats'])set(`players/${id}/${kind}/${other}`,{otherPlayerId:other,matchesTogether:3,wins:1,losses:2});
 }
+set('events/E1',{title:'First Muster'});
 set('relationships/a_b',{pairId:'a_b',playerOneId:'a',playerTwoId:'b',relationship:{rivalry:{status:'ACTIVE',stageId:'ARCHRIVAL'}},chronicle:[{entryId:'x',title:'Private pair entry',playedAtMs:1}]});
 set('leagueRecords/fast',{value:1,unit:'ms',holders:[{playerId:'a',value:1}],rebuiltAt:at(5)});
 for(const season of ['S1','S2']){
@@ -77,16 +82,20 @@ await db.doc('leaguePointLedger/hidden').delete();
 
 // Storage keeps the parts apart. Nothing private, hidden or veiled is in the shared document.
 const shared=JSON.stringify(await row('player_a')),own=JSON.stringify((await db.doc('pages/player_a/private/a').get()).data());
-assert.doesNotMatch(shared,/Not chosen|Secret School|Private pair|goldBalance|ARCHRIVAL|Name a/);
-assert.match(own,/Secret School/);assert.match(own,/Private pair/);assert.doesNotMatch(own,/ARCHRIVAL/);
+assert.doesNotMatch(shared,/Not chosen|Secret epithet|Private pair|goldBalance|ARCHRIVAL|Name a|contest|How it was won|learned|First Muster/i);
+assert.match(own,/Secret epithet/);assert.match(own,/Private pair/);assert.doesNotMatch(own,/ARCHRIVAL/);
 assert.deepEqual((await db.collection('pages/player_a/private').get()).docs.map(doc=>doc.id),['a']);
 const [,,mine,others,admins]=before;
-assert.equal(mine.achievementCollection.length,3);assert.equal(mine.player.goldBalance,7);assert.equal(mine.relationships.length,1);
+assert.equal(mine.achievementCollection.length,6);assert.equal(mine.player.goldBalance,7);assert.equal(mine.relationships.length,1);
 for(const view of [others,admins]){
-  assert.equal(view.achievementCollection,undefined);assert.deepEqual(view.relationships,[]);assert.deepEqual(view.achievements.map(a=>a.awardId),['shown']);
+  assert.equal(view.achievementCollection,undefined);assert.deepEqual(view.relationships,[]);assert.deepEqual(view.achievements.map(a=>a.name),['Medal','A School','Shown']);
+  assert.deepEqual(view.achievements[0].battles.map(row=>row.title),['First Muster']);
 }
 assert.equal(others.player.goldBalance,undefined);assert.equal(admins.player.goldBalance,7);
-assert.equal((await readPage('player','a')).own,null,'the private part is not even returned unless its owner asks');
+const plainRead=await readPage('player','a');
+assert.deepEqual([plainRead.own,plainRead.veiled],[null,null],'the other parts are not even returned unless they are asked for');
+assert.match(JSON.stringify((await db.doc('pages/player_a/veiled/part').get()).data()),/Won in a contest/);
+assert.deepEqual((await db.doc('pages/player_a').listCollections()).map(part=>part.id).sort(),['private','veiled']);
 
 // Every document a page is built from marks that page when it changes, through the deployed triggers.
 const read=new Map(),get=Transaction.prototype.get;
@@ -168,7 +177,7 @@ await without('players/a',{membershipStatus:'SUSPENDED'},async()=>{
 await without('authLinks/a',{playerId:'b'},async()=>{const view=await profile('a','a');assert.equal(view.achievementCollection,undefined);assert.equal(view.player.goldBalance,undefined);assert.deepEqual(view.relationships,[]);});
 await without('players/emperor',{role:'PLAYER'},async()=>assert.equal((await profile('emperor','a')).player.goldBalance,undefined));
 await without('players/a',{showcasedAwardIds:[],showcasedRecordCodes:[]},async()=>{
-  assert.deepEqual((await profile('b','a')).achievements,[]);assert.deepEqual((await profile('a','a')).chronicleShowcase.selectedRecords,[]);});
+  assert.deepEqual((await profile('b','a')).achievements.map(a=>a.name),['Medal','A School']);assert.deepEqual((await profile('a','a')).chronicleShowcase.selectedRecords,[]);});
 await without('leagueState/singleton',{currentEmperorPlayerId:'a'},async()=>{
   const view=await start('b');assert.equal(view.emperor.playerId,'a');assert.ok(view.leaderboard.every(p=>p.playerId!=='a'));});
 await without('leagueState/singleton',{activeSeasonId:'S1'},async()=>{
@@ -178,6 +187,13 @@ await without('leagueState/singleton',{activeSeasonId:'S1'},async()=>{
   await agree('the next Season');await record.update({value:2});});
 await without('players/a',{leagueAlias:'New name',currentPowerRating:1234},async()=>{
   const entry=(await start('b')).leaderboard.find(p=>p.playerId==='a');assert.equal(entry.steamName,'New name');assert.equal(entry.currentPowerRating,1234);});
+await without('events/E1',{title:'Renamed'},async()=>assert.equal((await profile('b','a')).achievements[0].battles[0].title,'Renamed'));
+// The Grand Opening lifts the veil at once, and only there does an answer open the veiled part.
+const names=async()=>(await profile('b','a')).achievements.map(a=>[a.name,a.battles?.length]).sort();
+const opened={personalityRevelation:{version:'AOF_WAR_ROOM_GRAND_OPENING_V1',status:'AUTHORIZED_OPEN',revision:1,authorizationRef:'synthetic',openedAt:at(1)}};
+await without('leagueState/singleton',opened,async()=>{
+  assert.deepEqual(await names(),[['A School',null],['Medal',2],['Shown',null],['Won in a contest',1]].map(([name,battles])=>[name,battles??undefined]));await agree('after the Grand Opening');});
+assert.deepEqual(await names(),[['A School',undefined],['Medal',1],['Shown',undefined]]);
 await agree('after the rights');
 
 // A change during a build is never lost: the build that missed it leaves the mark for the next one.

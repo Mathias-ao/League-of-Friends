@@ -2,11 +2,12 @@ import {randomUUID} from 'node:crypto';
 import * as logger from 'firebase-functions/logger';
 import {Timestamp,type Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
-import {buildPlayerPage,type OwnPlayerPart,type PlayerPart} from '../pages/playerPage.js';
+import {buildPlayerPage,type OwnPlayerPart,type PlayerPart,type VeiledPlayerPart} from '../pages/playerPage.js';
 import {buildSeasonPage,type SeasonPart} from '../pages/seasonPage.js';
 
 /** Stored pages (System Map, step 6). `pages/{kind}_{id}` holds what every member may read, and its `private/{player}`
- * what only that player may read. Both are server-only copies of one calculation: safe to delete, never an authority.
+ * what only that player may read. `veiled/part` holds what everyone may read once the veil on it is lifted; until then no
+ * answer opens it. All are server-only copies of one calculation: safe to delete, never an authority.
  *
  * - Pages hold player IDs. Names, ratings, roles, membership and choices are read live, because a right that is taken
  *   away must not wait for a rebuild.
@@ -14,13 +15,14 @@ import {buildSeasonPage,type SeasonPart} from '../pages/seasonPage.js';
  *   its mark, and the five-minute schedule tries again.
  * - A reader calculates live when a page is missing, comes from another release, or has been marked for too long. */
 interface Kinds {
-  season:{shared:SeasonPart;own:never};
-  player:{shared:PlayerPart;own:OwnPlayerPart};
+  season:{shared:SeasonPart;own:never;veiled:never};
+  player:{shared:PlayerPart;own:OwnPlayerPart;veiled:VeiledPlayerPart};
 }
 type Kind=keyof Kinds;
-export interface PageParts<Shared,Own>{shared:Shared;private:Record<string,Own>}
+export interface PageParts<Shared,Own,Veiled>{shared:Shared;private:Record<string,Own>;veiled?:Veiled}
+type Parts<K extends Kind>=PageParts<Kinds[K]['shared'],Kinds[K]['own'],Kinds[K]['veiled']>;
 /** null: the subject does not exist (any more). */
-const builders:{[K in Kind]:(tx:Transaction,id:string)=>Promise<PageParts<Kinds[K]['shared'],Kinds[K]['own']>|null>}={
+const builders:{[K in Kind]:(tx:Transaction,id:string)=>Promise<Parts<K>|null>}={
   season:buildSeasonPage,player:buildPlayerPage,
 };
 export const pageId=(kind:Kind,id:string)=>kind+'_'+id;
@@ -74,18 +76,19 @@ async function claim(id:string,outdated=false):Promise<string|null>{
 }
 
 /** Replace the page in one step. False: something changed after the build had begun, so its mark stays. */
-async function store(id:string,mark:string,parts:PageParts<unknown,unknown>|null):Promise<boolean>{
-  const own=Object.entries(parts?.private??{}).map(([player,part])=>[player,JSON.stringify(part)] as const);
+async function store(id:string,mark:string,parts:PageParts<unknown,unknown,unknown>|null):Promise<boolean>{
+  const own=[...Object.entries(parts?.private??{}).map(([player,part])=>['private/'+player,JSON.stringify(part)] as const),
+    ...(parts?.veiled?[['veiled/part',JSON.stringify(parts.veiled)] as const]:[])];
   const payload=parts&&JSON.stringify(parts.shared);
   if([payload??'',...own.map(([,part])=>part)].some(part=>Buffer.byteLength(part)>MAX_PART_BYTES))throw new Error('A page part is too large to store.');
   return db.runTransaction(async tx=>{
-    const ref=page(id),[doc,old]=await Promise.all([tx.get(ref),tx.get(ref.collection('private'))]);
+    const ref=page(id),[doc,...old]=await Promise.all([tx.get(ref),tx.get(ref.collection('private')),tx.get(ref.collection('veiled'))]);
     const row=doc.data() as StoredPage|undefined;
     if(row?.building!==mark)return true; // Another build took over after this one ran out of time.
-    const settled=row.mark===mark,kept=new Set(own.map(([player])=>player));
-    for(const part of old.docs)if(!kept.has(part.id))tx.delete(part.ref);
+    const settled=row.mark===mark,kept=new Set(own.map(([path])=>path));
+    for(const part of old.flatMap(rows=>rows.docs))if(!kept.has(part.ref.parent.id+'/'+part.id))tx.delete(part.ref);
     if(!parts){tx.delete(ref);return true;}
-    for(const [player,part] of own)tx.set(ref.collection('private').doc(player),{build:mark,payload:part});
+    for(const [path,part] of own){const [kind,id]=path.split('/');tx.set(ref.collection(kind).doc(id),{build:mark,payload:part});}
     tx.set(ref,{version:release()!,payload,build:mark,builtAt:Timestamp.now(),building:null,leaseUntil:null,
       ...(settled?{mark:null,markedAt:null,staleSince:null}:{mark:row.mark,markedAt:row.markedAt,staleSince:row.markedAt})} satisfies StoredPage);
     return settled;
@@ -103,7 +106,7 @@ function split(id:string):[Kind,string]|null{
   return Object.hasOwn(builders,kind)?[kind as Kind,id.slice(at+1)]:null;
 }
 const build=<K extends Kind>(kind:K,id:string)=>
-  db.runTransaction(tx=>builders[kind](tx,id),{readOnly:true}) as Promise<PageParts<Kinds[K]['shared'],Kinds[K]['own']>|null>;
+  db.runTransaction(tx=>builders[kind](tx,id),{readOnly:true}) as Promise<Parts<K>|null>;
 
 /** Bring one stored page up to date. `settleMs` lets the other changes of the same result arrive first. */
 export async function runStoredPage(id:string,settleMs=0):Promise<void>{
@@ -132,12 +135,19 @@ export async function refreshStoredPages(limit=60):Promise<string[]>{
   return failed;
 }
 
-/** One page: its shared part and, only when `owner` is given, that player's own part. `current` refuses a stored page that
- * no longer fits something read live. */
-export async function readPage<K extends Kind>(kind:K,id:string,owner?:string,current?:(shared:Kinds[K]['shared'])=>boolean):
-  Promise<{shared:Kinds[K]['shared'];own:Kinds[K]['own']|null}|null>{
-  const answer=(parts:PageParts<Kinds[K]['shared'],Kinds[K]['own']>|null)=>
-    parts&&{shared:parts.shared,own:owner===undefined?null:parts.private[owner]??null};
+interface Wanted<Shared> {
+  /** This player's own part too. */
+  owner?:string;
+  /** The veiled part too: only after the caller has seen, live, that the veil is lifted. */
+  veiled?:boolean;
+  /** Refuses a stored page that no longer fits something read live. */
+  current?:(shared:Shared)=>boolean;
+}
+/** One page: its shared part, and the other parts only when they are asked for. */
+export async function readPage<K extends Kind>(kind:K,id:string,{owner,veiled=false,current}:Wanted<Kinds[K]['shared']>={}):
+  Promise<{shared:Kinds[K]['shared'];own:Kinds[K]['own']|null;veiled:Kinds[K]['veiled']|null}|null>{
+  const answer=(parts:Parts<K>|null)=>
+    parts&&{shared:parts.shared,own:owner===undefined?null:parts.private[owner]??null,veiled:veiled?parts.veiled??null:null};
   if(!release())return answer(await build(kind,id));
   const key=pageId(kind,id),ref=page(key);
   // The stored copy only saves time. Losing it must never lose the answer.
@@ -147,13 +157,15 @@ export async function readPage<K extends Kind>(kind:K,id:string,owner?:string,cu
   };
   let outdated=false;
   const stored=await optional('read',async()=>{
-    const [doc,part]=await Promise.all([ref.get(),owner===undefined?null:ref.collection('private').doc(owner).get()]);
-    const row=doc.data() as StoredPage|undefined,own=part?.data();
+    const [doc,...parts]=await Promise.all([ref.get(),owner===undefined?null:ref.collection('private').doc(owner).get(),
+      veiled?ref.collection('veiled').doc('part').get():null]);
+    const row=doc.data() as StoredPage|undefined;
     if(!row?.payload||row.version!==release()||row.staleSince&&Date.now()-row.staleSince.toMillis()>=MARKED_LIMIT_MS||
-      own&&own.build!==row.build||part&&!own)return null;
+      parts.some(part=>part&&part.data()?.build!==row.build))return null;
     const shared=JSON.parse(row.payload) as Kinds[K]['shared'];
     if(current&&!current(shared)){outdated=true;return null;}
-    return {shared,own:own?JSON.parse(own.payload) as Kinds[K]['own']:null};
+    const [own,lifted]=parts.map(part=>part&&JSON.parse(part.data()!.payload));
+    return {shared,own:own as Kinds[K]['own']|null,veiled:lifted as Kinds[K]['veiled']|null};
   });
   if(stored)return stored;
   const mark=await optional('claim',()=>claim(key,outdated));

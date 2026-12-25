@@ -9,6 +9,9 @@ import {callableOptions} from '../config/runtime.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 import {iso,playerMap,publicPlayer} from './querySupport.js';
 import type {MatchParticipant} from '../domain/types.js';
+import {grandOpening} from '../domain/grandOpening.js';
+import {readTrophies} from '../services/competitiveRecordsProjection.js';
+import {trophyCase} from './getWarRoom.js';
 import {PLAYER_WARMUP_MODEL,matchesAnnouncedWarmupTerms} from '../engines/eventWarmupChallenge.js';
 
 /** Return allowlisted public DTOs, never raw Player documents or private collections. */
@@ -69,5 +72,8 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),team:p.team,slot:p.slot})),
       result:m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:m.canonicalResult.winningPlayerIds??[]}:null};
   });
-  return {players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
+  // After the opening the War Room shows them.
+  const trophies=grandOpening(stateDoc.data()?.personalityRevelation).open?null:
+    trophyCase(await readTrophies(seasonId),id=>publicPlayer(id,players.get(id)).steamName,Date.now());
+  return {...(trophies?{trophies}:{}),players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
 });

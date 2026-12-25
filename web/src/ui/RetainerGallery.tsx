@@ -4,6 +4,7 @@ import {Player,type LeagueRepository,type LeagueSnapshot,type PlayerRecord} from
 import {livingHistoryEnabled} from '../domain/livingHistory';
 import {PlayerLivingHistory} from './PlayerLivingHistory';
 import {RetainerPortrait} from './RetainerPortrait';
+import {TrophyCase} from './TrophyCase';
 
 const nameOf=(player:PlayerRecord)=>new Player(player).name;
 
@@ -40,6 +41,7 @@ export function RetainerGallery({snapshot,repository,openPlayer}:{
         </button>
       </div>
     </article>
+    {snapshot.trophies&&!snapshot.revelation?.open&&<TrophyCase trophies={snapshot.trophies}/>}
     <nav ref={rail} className="retainer-rail" aria-label="Retainers">{players.map(player=>
       <button type="button" className="retainer-banner" key={player.playerId} aria-pressed={player.playerId===selected.playerId}
         ref={player.playerId===selected.playerId?activeBanner:undefined} onClick={()=>setChosenId(player.playerId)}>
