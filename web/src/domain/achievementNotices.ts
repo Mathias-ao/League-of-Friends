@@ -11,7 +11,9 @@ export const HONOURS_VIEWED_EVENT='aof:honours-viewed';
 
 function awardToken(award:AchievementSummary):string|null{
   if(!award.awardId||!award.firstAwardedAt||!Number.isFinite(Date.parse(award.firstAwardedAt)))return null;
-  return JSON.stringify([award.awardId,award.firstAwardedAt]);
+  // Earned again in another Battle is news again.
+  const times=award.battles?.length??1;
+  return JSON.stringify([award.awardId,award.firstAwardedAt,...(times>1?[times]:[])]);
 }
 function tokens(awards:AchievementSummary[]):string[]{
   return [...new Set(awards.map(awardToken).filter((token):token is string=>token!==null))].sort();

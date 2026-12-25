@@ -14,8 +14,8 @@ import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {isDeepStrictEqual,parseArgs} from 'node:util';
 import {pathToFileURL} from 'node:url';
-import {applicationDefault,initializeApp} from 'firebase-admin/app';
-import {FieldValue,getFirestore,Timestamp} from 'firebase-admin/firestore';
+import {FieldValue,Timestamp} from 'firebase-admin/firestore';
+import {accessToken,gcloudFirestore} from './gcloud-sign-in.mjs';
 
 export const STAGING='age-of-friends-staging-eu';
 const VERSION='AOF_STAGING_FRESH_START_1';
@@ -42,7 +42,7 @@ const PLAYER_KEPT=names(`steamName leagueAlias steamPersonaName steamIdentityVer
   discordName avatarUrl membershipStatus role joinedAt requestedAt createdAt updatedAt admission`);
 /** As requestMembership.ts creates a player. */
 export const NEW_PLAYER={currentPowerRating:null,powerRatingGames:0,powerRatingAlgorithmVersion:null,provisionalRating:true,goldBalance:0};
-const PLAYER_DROPPED=names('goldReserved powerRatingProfileId powerRatingProfileVersion powerRatingUpdatedAt');
+const PLAYER_DROPPED=names('goldReserved showcasedAwardIds showcasedRecordCodes powerRatingProfileId powerRatingProfileVersion powerRatingUpdatedAt');
 const LEAGUE_FIELDS=names('activeSeasonId lastClosedSeasonId featuredEventId currentEmperorPlayerId warRoom personalityRevelation powerRatingProjection powerRatingProfileId updatedAt');
 /** The schedule and the triggers may write these again while the league is empty. They say nothing about a Game. */
 const REWRITTEN=path=>path==='leagueState/singleton'||path==='leagueState/records';
@@ -212,8 +212,8 @@ export const NEXT_STEPS=`The league is empty. Do these steps in this order:
     Power Rating moved, honourFacts holds the Game within ten minutes, and the players' own profiles count one Battle.
 The original recordings are all still in Storage. Uploading one again stores its own copy for the new Battle and reads it afresh.`;
 
-async function exportsOf(project,credential){
-  const {access_token:token}=await credential.getAccessToken(),found=[];
+async function exportsOf(project){
+  const token=accessToken(),found=[];
   for(let page='';;){
     const response=await fetch(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/operations?pageSize=100&pageToken=${encodeURIComponent(page)}`,
       {headers:{authorization:'Bearer '+token}});
@@ -227,12 +227,11 @@ async function exportsOf(project,credential){
 async function main(args){
   const {values:{project,list:file,approved,export:exportUri}}=parseArgs({args,options:{project:{type:'string'},list:{type:'string'},approved:{type:'string'},export:{type:'string'}}});
   if(project!==STAGING)stop('Name the project: --project '+STAGING+'. No other project is accepted.');
-  if(process.env.FIRESTORE_EMULATOR_HOST)stop('FIRESTORE_EMULATOR_HOST is set. Unset it to reach '+STAGING+'.');
   if(!file||!!approved!==!!exportUri)stop('Give --list <file>, and for the real run also --approved <fingerprint> and --export <gs://…>.');
   if(!approved&&existsSync(file))stop('That file exists already. Name a new one.');
-  const credential=applicationDefault(),db=getFirestore(initializeApp({projectId:STAGING,credential}));
+  const db=gcloudFirestore(STAGING);
   if(approved){
-    console.log(await freshStart(db,JSON.parse(readFileSync(file,'utf8')),{approved,exportUri,operations:()=>exportsOf(STAGING,credential)}));
+    console.log(await freshStart(db,JSON.parse(readFileSync(file,'utf8')),{approved,exportUri,operations:()=>exportsOf(STAGING)}));
     return console.log(NEXT_STEPS);
   }
   const league=await readLeague(db),list=makeList(db,league);

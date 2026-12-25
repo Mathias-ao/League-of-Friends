@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { Timestamp } from "firebase-admin/firestore";
 import { memoryFirestore } from "./support/memory-firestore.mjs";
 import { getWarRoom } from "../lib/queries/getWarRoom.js";
+import { getPlayerSiteDirectory } from "../lib/queries/getPlayerSiteDirectory.js";
+import { getPlayerProfile } from "../lib/queries/getPlayerProfile.js";
 import { createWarRoomChallenge } from "../lib/commands/challenges/createWarRoomChallenge.js";
 import { respondToWarRoomChallenge } from "../lib/commands/challenges/respondToWarRoomChallenge.js";
 
@@ -139,4 +141,44 @@ test("A later invitation retains the archived completed Battle, once per revisio
         "Foreign or malformed archived authorization is withheld independently of current pair access");
     }
   }
+});
+
+test("The Players tab hears of a trophy only once one has a holder, and never the other one's name",async()=>{
+  const trophy=(trophyId,...possessions)=>["seasons/S1/trophies/"+trophyId,{trophyId,possessions}],castle="AR2_TROPHY_SWIFT_ASCENT",wonder="AR2_TROPHY_WONDER";
+  const read=async(rows,revelation)=>{
+    memoryFirestore([...players,["leagueState/singleton",{activeSeasonId:seasonId,...(revelation?{personalityRevelation:revelation}:{})}],["seasons/S1",{name:"Season One"}],...rows]);
+    return getPlayerSiteDirectory.run(as("uid-a"));
+  };
+  const held={playerId:"B",fromMs:1,atMs:1,score:-965_000},quiet=await read([]);
+  assert.equal(Object.hasOwn(quiet,"trophies"),false);
+  for(const rows of [[trophy(castle),trophy(wonder)],[trophy(castle,{...held,fromMs:Date.now()+60_000}),trophy(wonder)]])
+    assert.deepEqual(await read(rows),quiet,"no trace of a trophy that nobody holds yet");
+  const first=(await read([trophy(castle,held),trophy(wonder)])).trophies;
+  assert.deepEqual(first,{held:[{name:"Fast Castle",holder:"Bob",record:"Castle Age at 16:05"}],unclaimed:1});
+  assert.doesNotMatch(JSON.stringify(first),/wonder/i);
+  assert.equal((await read([trophy(castle,held),trophy(wonder,{...held,score:2e6})])).trophies.unclaimed,0);
+  assert.equal(Object.hasOwn(await read([trophy(castle,held)],opening),"trophies"),false,"after the opening the War Room shows them");
+  memoryFirestore([...openData,trophy(castle,held)]);
+  assert.equal(Object.hasOwn(await getWarRoom.run(as("uid-a")),"trophies"),false,"the War Room itself stays sealed");
+});
+
+test("Others see High Distinctions by Battle, a School by its name alone, and no contest before the opening",async()=>{
+  const battle=(eventId,matchId)=>({eventId,matchId,gameId:"g",configuration:"1",earnedAtMs:matchId==="duel"?1:2e12});
+  const rows=[["events/E1",{title:"The First Muster"}],
+    ["players/A/achievements/D",{status:"ACTIVE",tab:"Opening",name:"Drush"}],
+    ["players/A/achievements/S",{status:"ACTIVE",tab:"Opening",nameOnly:true,name:"A School",achievementId:"S",description:"How it was won",firstAwardedAt:Timestamp.fromMillis(5)}],
+    ["players/A/achievements/T",{status:"ACTIVE",tab:"Opening",ownerOnly:true,name:"A title of several"}],
+    ["players/A/achievements/H",{status:"ACTIVE",tab:"High Distinctions",name:"The Seal of Prosperity",firstAwardedAt:Timestamp.fromMillis(1),battles:[battle(null,"duel"),battle("E1","m"),battle("E1","n")]}],
+    ["players/A/achievements/I",{status:"ACTIVE",tab:"High Distinctions",name:"The Gilded Dominion",battles:[battle(null,"duel")]}]];
+  const read=async(uid,data)=>{memoryFirestore([...data,...rows]);return getPlayerProfile.run({auth:{uid},data:{playerId:"A"}});};
+  const sealed=await read("uid-b",openData);
+  assert.deepEqual(sealed.achievements.map(({name,battles,firstAwardedAt})=>[name,battles?.map(row=>row.title),firstAwardedAt]),
+    [["The Seal of Prosperity",["The First Muster","The First Muster"],new Date(2e12).toISOString()],["A School",undefined,null]]);
+  assert.doesNotMatch(JSON.stringify(sealed.achievements),/duel|contest|How it was won|nameOnly|ownerOnly|"S"|title of several|Drush/i);
+  assert.equal(Object.hasOwn(sealed,"achievementCollection"),false);
+  const open=await read("uid-b",revealed);
+  assert.deepEqual(open.achievements.map(row=>[row.name,row.battles?.[0].title]),[["The Seal of Prosperity","War Room contest"],["The Gilded Dominion","War Room contest"],["A School",undefined]].sort((a,b)=>open.achievements.findIndex(row=>row.name===a[0])-open.achievements.findIndex(row=>row.name===b[0])));
+  const own=(await read("uid-a",openData)).achievementCollection;
+  assert.equal(own.find(row=>row.awardId==="S").description,"How it was won");
+  assert.equal(own.length,5);assert.equal(own.find(row=>row.awardId==="H").battles.length,3);
 });

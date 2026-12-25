@@ -21,7 +21,7 @@ const wipe=()=>fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/
 const at=Timestamp.fromMillis(1.7e12),SECRET='Secret Person';
 const account=(role='PLAYER',more={})=>({steamName:SECRET,leagueAlias:SECRET,discordName:'secret@example.com',steamId64:'76561190000000000',membershipStatus:'ACTIVE',role,
   joinedAt:at,createdAt:at,updatedAt:at,admission:{method:'EMPERORS_FAVOR'},...more});
-const played={currentPowerRating:1100,powerRatingGames:3,powerRatingAlgorithmVersion:'V',powerRatingProfileId:'P',powerRatingUpdatedAt:at,provisionalRating:true,goldBalance:50,goldReserved:10};
+const played={currentPowerRating:1100,powerRatingGames:3,powerRatingAlgorithmVersion:'V',powerRatingProfileId:'P',powerRatingUpdatedAt:at,provisionalRating:true,goldBalance:50,goldReserved:10,showcasedRecordCodes:['AR2_REC_APM'],showcasedAwardIds:['x']};
 async function fill(){
   await wipe();
   const writer=db.bulkWriter(),set=(path,data={note:SECRET})=>void writer.set(db.doc(path),data);

@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {db} from '../config/firebase.js';
 import {POINT_UNITS} from '../engines/seasonPoints.js';
 import {selectEventShowcase} from '../engines/eventRoundoffShowcase.js';
+import {EARNED_IN_ONE_BATTLE,publicBattles,type HighDistinctionAward} from '../engines/highDistinctions.js';
 import {RECOGNITION} from '../engines/recognitionBalance.js';
 import {readBrokenRecords} from './competitiveRecordsProjection.js';
 import {collectStatistics} from './statisticsExperienceProjection.js';
@@ -13,6 +14,17 @@ import {currentGoldAuthority} from './operationalEventGold.js';
 import {selectBestWarmups,warmupCandidate} from './bestWarmup.js';
 
 type OfficialBattle={matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'};
+/** The High Distinctions won in this Event's Battles, once the Verdict is open: from the Event's start. */
+async function wonInEvent(tx:FirebaseFirestore.Transaction,eventId:string,event:FirebaseFirestore.DocumentData|undefined,battles:readonly OfficialBattle[],playerIds:ReadonlySet<string>){
+  if(event?.status!=='COMPLETED'&&!((event?.startsAt?.toMillis?.()??Infinity)<=Date.now()&&['PUBLISHED','ACTIVE'].includes(event?.status)))return [];
+  const refs=[...playerIds].sort().flatMap(playerId=>EARNED_IN_ONE_BATTLE.map(id=>({playerId,ref:db.collection('players').doc(playerId).collection('achievements').doc(id)})));
+  const rows=await Promise.all(refs.map(async({playerId,ref})=>({playerId,award:(await tx.get(ref)).data() as HighDistinctionAward|undefined})));
+  // A Battle under dispute is not official now, so it proclaims nothing even before the awards are rebuilt.
+  return rows.flatMap(({playerId,award})=>{
+    const matchIds=award?publicBattles(award,{eventId}).map(row=>row.matchId).filter(id=>battles.some(battle=>battle.matchId===id)):[];
+    return matchIds.length?[{playerId,name:award!.name,description:award!.description,matchIds}]:[];
+  });
+}
 export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
  return db.runTransaction(async tx=>{
   const [event,matches,ledger,dataset,selections,brokenRecords]=await Promise.all([tx.get(db.collection('events').doc(eventId)),tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),collectStatistics({eventId},tx),tx.get(db.collection('events').doc(eventId).collection('warmupSelections')),readBrokenRecords(tx,eventId)]);
@@ -78,6 +90,7 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
   const rows=[...points.values()].sort((a,b)=>a.playerId.localeCompare(b.playerId));
   const showcase=selectEventShowcase({eventId,matches:showcaseMatches,games:dataset.games,brokenRecords},RECOGNITION);
   officialBattles.sort((a,b)=>a.matchId.localeCompare(b.matchId));
+  const highDistinctions=await wonInEvent(tx,eventId,event.data(),officialBattles,new Set(showcaseMatches.flatMap(match=>match.participants.map((row:{playerId:string})=>row.playerId))));
   const mainMatches=matches.docs.filter(m=>m.data().scoringSnapshot?.rules?.act==='MAIN'&&
     !['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.data().status));
   const mainSettled=mainMatches.length>0&&mainMatches.every(m=>officialBattles.some(b=>b.matchId===m.id));
@@ -91,7 +104,7 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
       if(['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(data.status)||data.replacementMatchId)return true;
       return officialBattles.some(battle=>battle.matchId===match.id&&battle.pointsState==='COMPLETE');
     });
-  const revision=Number.parseInt(createHash('sha256').update(JSON.stringify([rows,officialBattles,mainSettled,showcase,dataset.games.map(g=>[g.matchId,g.gameId,g.revision,g.sourceHash])])).digest('hex').slice(0,8),16)||1;
+  const revision=Number.parseInt(createHash('sha256').update(JSON.stringify([rows,officialBattles,mainSettled,showcase,...(highDistinctions.length?[highDistinctions]:[]),dataset.games.map(g=>[g.matchId,g.gameId,g.revision,g.sourceHash])])).digest('hex').slice(0,8),16)||1;
   // Read only the authenticated viewer's current, reconciled selection. Never
   // infer the chosen Battle from the public roster or merely the largest award.
   const selection=viewerPlayerId?selections.docs.find(s=>s.id===viewerPlayerId)?.data().selected:null;
@@ -102,7 +115,7 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
   const viewerWarmupSelection=ownWarmups.length>1&&selectedMatch&&eligible.has(selectedMatch.id)&&selectedMatch.data().canonicalResult?.revision===selection.revision&&currentSource&&warmupPoints===(selection.win?3:1)?{
     playerId:viewerPlayerId!,matchId:selectedMatch.id,points:warmupPoints,win:selection.win===true,resultRevision:selection.revision,sourceHash:selection.sourceHash,otherWarmupCount:ownWarmups.length-1
   }:null;
-  return {revision,points:rows,officialBattles,mainSettled,standingsSettled,showcase,viewerWarmupSelection,
+  return {revision,points:rows,...(highDistinctions.length?{highDistinctions}:{}),officialBattles,mainSettled,standingsSettled,showcase,viewerWarmupSelection,
     ...(dataset.reckoning?{reckoning:dataset.reckoning}:{}),...(viewerTreasury?{viewerTreasury:{...viewerTreasury,...(placementPending.length?{placementPending}:{})}}:{})};
  });
 }

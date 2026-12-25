@@ -29,6 +29,7 @@
 - **Lowering:** a bar comes down one step when nobody has reached Initiate or Notable, or when players keep narrowly missing it. Earlier official Games are then judged again, so nobody loses out by playing early.
 - **Raising:** a bar that proves too cheap goes up for new awards only. Awards already earned stay, each recorded with the config version that granted it.
 - **Also reviewed:** the 14a tables, the High Distinctions ([14 §15](14-achievements-awards-honours.md#15-other-high-distinctions)), the drama triggers ([10](10-relationships.md), [11 §8](11-chronicle.md), [15 §4.3](15-council-chronicle-living-history-integration.md)) and the Personality scales ([08](08-personality.md)). A changed drama trigger applies from the next Event only, because a question that was never asked cannot be answered afterwards.
+- **High Distinctions** are earned once in every Battle, War Room contests included ([14 §15](14-achievements-awards-honours.md#15-other-high-distinctions), owner, 25 December 2026). Their bars are unchanged.
 - **What players hear:** that honours start hard and may be eased, never anything about hidden Schools or stages.
 
 **Every requirement has a nearest miss:** the case that looks close but must not count. It becomes the synthetic negative test.

@@ -41,9 +41,9 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     if(member.status!=='ACTIVE')return {...empty,membership:member.status,viewer:member.player};
     const [bootstrap,directory]=await Promise.all([
       this.call<{revelation?:LeagueSnapshot['revelation'];viewer:PlayerRecord;activeSeason:LeagueSnapshot['season'];emperor:PlayerRecord|null;leaderboard:PlayerRecord[];upcomingEvent:EventRecord|null}>('getLeagueBootstrap'),
-      this.call<{players:PlayerRecord[];events:EventRecord[];matches:LeagueSnapshot['matches'];enteredSeason:boolean;hasLeagueHistory:boolean}>('getPlayerSiteDirectory')
+      this.call<{players:PlayerRecord[];events:EventRecord[];matches:LeagueSnapshot['matches'];enteredSeason:boolean;hasLeagueHistory:boolean;trophies?:LeagueSnapshot['trophies']}>('getPlayerSiteDirectory')
     ]);
-    return {membership:'ACTIVE',revelation:bootstrap.revelation,viewer:bootstrap.viewer,season:bootstrap.activeSeason,emperor:bootstrap.emperor,standings:bootstrap.leaderboard,players:directory.players,matches:directory.matches,enteredSeason:directory.enteredSeason,hasLeagueHistory:directory.hasLeagueHistory??false,events:directory.events.map(e=>e.eventId===bootstrap.upcomingEvent?.eventId?{...e,...bootstrap.upcomingEvent}:e)};
+    return {membership:'ACTIVE',...(directory.trophies?{trophies:directory.trophies}:{}),revelation:bootstrap.revelation,viewer:bootstrap.viewer,season:bootstrap.activeSeason,emperor:bootstrap.emperor,standings:bootstrap.leaderboard,players:directory.players,matches:directory.matches,enteredSeason:directory.enteredSeason,hasLeagueHistory:directory.hasLeagueHistory??false,events:directory.events.map(e=>e.eventId===bootstrap.upcomingEvent?.eventId?{...e,...bootstrap.upcomingEvent}:e)};
   }
   async signIn(){
     await this.ready;

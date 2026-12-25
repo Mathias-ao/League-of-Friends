@@ -34,13 +34,15 @@ Preserve the approved advanced-branch ornamentation (at most one applicable bran
 
 Design individually crafted seals and medallions with distinct silhouettes, unified by a recognisable imperial signature in borders, engraving, materials and craftsmanship. Medieval heraldic and court-insignia influences are appropriate where they express the deed. Guardian’s Star of Salvation is star-shaped, Holy Cross cruciform, and The Seal of Prosperity circular like an imperial seal. All belong unmistakably to the same imperial collection.
 
-No compulsory military-style suspension ribbons. Different materials and colours express the nature of the deed, not additional rarity grades or different standards of merit. The Last Standard alone has four progressive medal grades among these High Distinctions; use evolving craftsmanship and a discreet grade identifier without creating four independent awards. Preserve the Imperial Compass as a deferred reserved identity, not an available entitlement.
+No compulsory military-style suspension ribbons. Different materials and colours express the nature of the deed, not additional rarity grades or different standards of merit. The Last Standard alone has four progressive medal grades among these High Distinctions; use evolving craftsmanship and a discreet grade identifier without creating four independent awards. Preserve the Imperial Compass as a deferred reserved identity, not an available entitlement. A medal earned in several Battles is one object with a discreet count, not several copies (owner, 25 December 2026).
 
 ### 1.4 Imperial trophies (owner decision 6)
 
 Create two recognisable **actual ceremonial trophies**, with medieval architectural design influences, not miniature buildings. The Fast Castle Trophy is compact and substantial, with fortification, battlement and castle motifs. The Wonder Trophy is taller and more elaborate, with monumental architectural ornamentation. Both use refined imperial metalwork and ceremonial pedestals. They remain distinct from permanent medallions.
 
 Provide detailed ceremonial artwork and matching compact profile emblems. Display current possession beneath the Emperor in the approved War Room composition. The object transfers with valid possession; previous holders lose the active emblem and retain dated historical remembrance, not permanent replica trophies. Show unclaimed and pending honestly.
+
+**Before the Grand Opening (owner, 25 December 2026):** nothing shows until the first trophy has a holder. Then a box in the Players tab shows that trophy with its holder and record, and the other one only as an embedded outline, without its name or what it asks for, "this will create hype and mystery for players wanting to unlock it".
 
 ### 1.5 Retainer presentation (owner decision 7)
 

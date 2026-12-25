@@ -57,3 +57,14 @@ test('honours read oldest first with their dates, and none is invented',async()=
   assert.match(document.querySelector('.chronicle-honours')!.textContent!,/No honour has yet been entered/);
   await act(async()=>root.unmount());
 });
+
+test('a High Distinction of several Battles is one entry with its count and where',async()=>{
+  const root=setup(),award={awardId:'H',name:'The Seal of Prosperity',description:'',firstAwardedAt:'2026-12-25T10:00:00Z'};
+  const show=async(battles:{matchId:string;title:string}[])=>act(async()=>root.render(React.createElement(PersonalLeaf,{repository:{} as LeagueRepository,freshAwards:new Set<string>(),
+    profile:profile({achievementCollection:[{...award,battles}]})})));
+  const text=()=>document.querySelector('.chronicle-honours li')!.textContent!;
+  await show([{matchId:'1',title:'First'}]);assert.match(text(),/The Seal of ProsperityEarned in First\./);
+  await show([{matchId:'1',title:'First'},{matchId:'2',title:'First'},{matchId:'3',title:'Second'}]);assert.match(text(),/The Seal of Prosperity ×3Earned in First \(2\), Second\./);
+  assert.equal(document.querySelectorAll('.chronicle-honours li').length,1);
+  await act(async()=>root.unmount());
+});

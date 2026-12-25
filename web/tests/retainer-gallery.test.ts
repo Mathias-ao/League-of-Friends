@@ -34,6 +34,22 @@ test('gallery shows one Retainer at a time, in name order, and reads nothing con
   await act(async()=>root.unmount());dom.window.close();
 });
 
+test('the trophy box appears with the first holder, keeps the other trophy nameless and goes at the opening',async()=>{
+  const {dom,root}=mount(),repository={mode:'live'} as unknown as LeagueRepository,document=dom.window.document;
+  const base={...emptySnapshot(),membership:'ACTIVE',viewer:{playerId:'a',steamName:'Aldric'},players:[{playerId:'a',steamName:'Aldric'}]} as unknown as LeagueSnapshot;
+  const show=(more:Partial<LeagueSnapshot>)=>act(async()=>root.render(React.createElement(RetainerGallery,{snapshot:{...base,...more},repository,openPlayer:()=>{}})));
+  const box=()=>document.querySelector('.trophy-case');
+  await show({});assert.equal(box(),null);assert.doesNotMatch(document.body.innerHTML,/troph/i);
+  const castle={name:'Fast Castle',holder:'Aldric',record:'Castle Age at 16:05'};
+  await show({trophies:{held:[castle],unclaimed:1}});
+  assert.match(box()!.textContent!,/Fast Castle Trophy\s*Aldric\s*Castle Age at 16:05/);
+  assert.equal(document.querySelectorAll('.trophy-sealed').length,1);assert.doesNotMatch(box()!.innerHTML,/wonder/i);
+  await show({trophies:{held:[castle,{name:'Wonder',holder:'Aldric',record:'Wonder victories: 1'}],unclaimed:0}});
+  assert.equal(document.querySelector('.trophy-sealed'),null);
+  await show({trophies:{held:[castle],unclaimed:1},revelation:{open:true,openedAt:null}});assert.equal(box(),null);
+  await act(async()=>root.unmount());dom.window.close();
+});
+
 test('a relief keeps its central symbol at every stage; only the craftsmanship changes',async()=>{
   const {dom,root}=mount(),symbols=new Set<string>(),frames=new Set<string>();
   for(const stage of [null,0,1,2,3,4,5]){

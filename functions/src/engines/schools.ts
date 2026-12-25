@@ -4,13 +4,15 @@ import {TECH} from './openingTechnologies.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
 import {EPITHETS,SCHOOLS} from './recognitionCatalogue.js';
 
-/** The three hidden Schools of 14a §4 and the epithet for all of them. Server only. What is built here goes to the one
- * player who earned it and never says that another School exists. */
-export const SCHOOLS_VERSION='AOF_SCHOOLS_V1';
+/** The three hidden Schools of 14a §4 and the epithet for all of them. Server only. The player who
+ * earned one sees all of it. Everyone else sees its name alone (owner, 25 December 2026), and never that another exists. */
+export const SCHOOLS_VERSION='AOF_SCHOOLS_V2';
 export interface SchoolAward {
   schemaVersion:typeof SCHOOLS_VERSION;awardId:string;achievementId:string;name:string;description:string;tab:string;scope:'LIFETIME';status:'ACTIVE';
-  /** Other players never see it. The epithet follows once it is worn. */
-  ownerOnly:true;
+  /** An earned School. */
+  nameOnly?:true;
+  /** The epithet: other players see it once it is worn. */
+  ownerOnly?:true;
   configuration:string;matchId:string;gameId:string;earnedAtMs:number;
 }
 interface School {description:string;groups:Parameters<typeof playedSettings>[1];judge:(own:Own)=>Known}
@@ -53,7 +55,7 @@ export function judgeSchool(entry:HonourGame,playerId:string,schoolId:string,bal
 export function buildSchools(games:readonly HonourGame[],versions:readonly RecognitionBalance[]):Map<string,SchoolAward[]>{
   const awards=new Map<string,SchoolAward[]>();
   const award=(id:string,name:string,description:string,configuration:string,{game}:HonourGame):SchoolAward=>({schemaVersion:SCHOOLS_VERSION,awardId:id,achievementId:id,name,description,tab:'Opening',
-    scope:'LIFETIME',status:'ACTIVE',ownerOnly:true,configuration,matchId:game.matchId,gameId:game.gameId,earnedAtMs:game.orderAtMs});
+    scope:'LIFETIME',status:'ACTIVE',...(SCHOOLS.some(row=>row.id===id)?{nameOnly:true}:{ownerOnly:true}),configuration,matchId:game.matchId,gameId:game.gameId,earnedAtMs:game.orderAtMs});
   const ordered=officialGames(games);
   for(const playerId of new Set(ordered.flatMap(({game})=>game.players.map(player=>player.playerId)))){
     const own=ordered.filter(({game})=>game.players.some(player=>player.playerId===playerId)),held:{award:SchoolAward;entry:HonourGame}[]=[];

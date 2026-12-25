@@ -28,3 +28,10 @@ export function unbrokenText(campaign:UnbrokenCampaign,required:number){
     default:return 'Developing: some Games are not yet decided.';
   }
 }
+
+/** Where a High Distinction was earned: "Earned in First Muster (2), Second Muster." */
+export function earnedIn(battles:readonly {title:string}[]|undefined):string{
+  const counts=new Map<string,number>();
+  for(const {title} of battles??[])counts.set(title,(counts.get(title)??0)+1);
+  return counts.size?`Earned in ${[...counts].map(([title,count])=>title+(count>1?` (${count})`:'')).join(', ')}.`:'';
+}
