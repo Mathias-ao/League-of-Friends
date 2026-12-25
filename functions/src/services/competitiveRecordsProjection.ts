@@ -7,6 +7,7 @@ import {db} from '../config/firebase.js';
 import {collections} from '../domain/collections.js';
 import {COMPETITIVE_RECORDS_VERSION,buildCompetitiveRecords,recordsBrokenByEvent,winStreakRecord,type BrokenRecord,type RecordGame,type RecordStanding} from '../engines/competitiveRecords.js';
 import {DISTINCTIONS_VERSION,buildDistinctions} from '../engines/distinctions.js';
+import {SCHOOLS_VERSION,buildSchools} from '../engines/schools.js';
 import {HONOUR_FACTS_VERSION,projectHonourFacts,type HonourFacts} from '../engines/honourFacts.js';
 import {nativeStatisticsExperienceInput} from '../engines/nativeStatisticsReadAdapter.js';
 import {RECOGNITION,RECOGNITION_VERSIONS} from '../engines/recognitionBalance.js';
@@ -19,10 +20,10 @@ import {collectStatistics,unreadable} from './statisticsExperienceProjection.js'
 
 /** What the stored records were built with. `changed` asks the five-minute schedule for a rebuild. A Season in
  * `owedSeasons` closed before its last rebuild worked, so it gets that one more. */
-interface Stamp {owedSeasons:string[];recordsVersion:string;distinctionsVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
+interface Stamp {owedSeasons:string[];recordsVersion:string;distinctionsVersion:string;schoolsVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
 // Not in the league's own document: a result writes that one, and a rebuild would make it wait.
 const recordsStamp=()=>db.collection(collections.leagueState).doc('records');
-const current=(stamp:Partial<Stamp>|undefined)=>stamp?.recordsVersion===COMPETITIVE_RECORDS_VERSION&&stamp.distinctionsVersion===DISTINCTIONS_VERSION&&
+const current=(stamp:Partial<Stamp>|undefined)=>stamp?.recordsVersion===COMPETITIVE_RECORDS_VERSION&&stamp.distinctionsVersion===DISTINCTIONS_VERSION&&stamp.schoolsVersion===SCHOOLS_VERSION&&
   stamp.statisticsVersion===SEASON_SHOWCASE_VERSION&&stamp.factsVersion===HONOUR_FACTS_VERSION&&
   stamp.configuration?.fingerprint===RECOGNITION.fingerprint;
 
@@ -90,13 +91,13 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
     ...league.map(record=>row(db.collection(collections.leagueRecords).doc(record.code),record,'LIFETIME',null)),
     ...[...recordsBrokenByEvent(games,RECOGNITION)].map(([eventId,records])=>({ref:eventRecords().doc(eventId),
       data:{eventId,records,configuration:configuration.version,rebuiltAt}})),
-    ...[...buildDistinctions(games,RECOGNITION_VERSIONS)].flatMap(([playerId,awards])=>awards.map(({earnedAtMs,...award})=>({
+    ...[...buildDistinctions(games,RECOGNITION_VERSIONS),...buildSchools(games,RECOGNITION_VERSIONS)].flatMap(([playerId,awards])=>awards.map(({earnedAtMs,...award})=>({
       ref:db.collection(collections.players).doc(playerId).collection('achievements').doc(award.awardId),data:{...award,firstAwardedAt:Timestamp.fromMillis(earnedAtMs),rebuiltAt}}))),
     // A closed Season keeps the records it ended with.
     ...open.flatMap(season=>[...buildCompetitiveRecords(games.filter(({game})=>game.affectsSeason&&game.seasonId===season.id),RECOGNITION),
       ...streaks.find(row_=>row_.id===season.id)!.rows].map(record=>row(seasonRecords(season.ref).doc(record.code),record,'SEASON',season.id))),
   ]).apply(tx);
-  tx.set(recordsStamp(),{recordsVersion:COMPETITIVE_RECORDS_VERSION,distinctionsVersion:DISTINCTIONS_VERSION,statisticsVersion:SEASON_SHOWCASE_VERSION,factsVersion:HONOUR_FACTS_VERSION,configuration,
+  tx.set(recordsStamp(),{recordsVersion:COMPETITIVE_RECORDS_VERSION,distinctionsVersion:DISTINCTIONS_VERSION,schoolsVersion:SCHOOLS_VERSION,statisticsVersion:SEASON_SHOWCASE_VERSION,factsVersion:HONOUR_FACTS_VERSION,configuration,
     changed:false,owedSeasons:[],rebuiltAt} satisfies Stamp);
   return [];
 }

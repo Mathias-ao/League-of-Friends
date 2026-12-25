@@ -5,34 +5,17 @@ import {projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {DISTINCTION_FAMILIES} from '../lib/engines/recognitionCatalogue.js';
 import {standard} from './support/game-conditions.mjs';
+import {at,decided,known,pending,played} from './support/honour-games.mjs';
 
-const min=60_000,at=(m,s=0)=>(m*60+s)*1000,known=value=>({status:'QUALIFIED',value}),pending=reason=>({status:'PENDING',value:null,reason});
-/** The owner has not set the share of proven Villagers. */
-const decided={...RECOGNITION,shared:{...RECOGNITION.shared,provenVillagerShare:.9}};
-const nothing={handicapPercent:100,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),groundPercentBy20:known(0),scoutArrivalAtMs:known(null),
-  scouts:known([]),archers:known([]),fishingShips:known([]),townCentersPlacedAtMs:known([]),militaryActivity:known([]),civilizationId:1,leftAtMs:null,disciplineAfterFeudal:known([]),
-  townCenterIdleBy20:known({idleMs:at(20),proven:1}),startingTownCenterDeletedAtMs:known(null),forwardTownCenters:known([]),farmsBy20:known(0),fishTraps:known(0),monks:known([]),siege:known([]),
-  wallsInOwnHalf:known([]),remoteZonesAt30:known(0),spiesDoneAtMs:known(null),forwardCastles:known([]),tradeRoutes:known([]),assists:known([]),teamEngagements:known({team:0,own:0}),
-  tributesSent:known([]),tributesReceived:known([]),alliances:known([]),kingsHoused:known([])};
-/** Synthetic: a and ally against foe and foe2, 60 minutes, won by the first two. `open`: with open teams, everyone alone. */
-function played({facts={},values={},commendation={},game={},all={},conditions={},others={},open=false,id='m1',atMs=1}={}){
-  const ids=['a','ally','foe','foe2'],gameConditions=standard(4);
-  for(const [key,value] of Object.entries(conditions))gameConditions[key].value=value;
-  return {game:{matchId:id,gameId:'g',format:open?'FFA':'TWO_V_TWO',eligible:true,exclusionReason:null,affectsLifetime:true,orderAtMs:atMs,durationMs:at(60),winnerPlayerIds:open?['a']:['a','ally'],gameConditions,
-    players:ids.map((playerId,i)=>({playerId,team:open?i+1:i<2?1:2,values:playerId==='a'?values:{},unavailable:{},
-      commendationFacts:{farmSites:0,castlesAtMs:[],startingTownCenters:1,townCentersAtMs:[],...(playerId==='a'?commendation:{})}})),...game},
-    facts:{fixedTeams:!open,openTeams:open,relicsOnMap:5,mapTiles:120,players:ids.map(playerId=>({playerId,...nothing,...(playerId==='a'?facts:others[playerId]??{})})),...all}};
-}
 const judge=(family,options,balance=decided)=>judgeGame(played(options),'a','AR2_ACH_'+family,balance);
 /** The rank from 0 to 4, or the reason why it is Pending or does not apply. */
 const rank=(family,options,balance)=>{const {status,value,reason}=judge(family,options,balance);return status==='PENDING'?reason:value===null?'NOT_JUDGED':value.lastIndexOf(true)+1;};
 const m=(over={})=>({opponentPlayerId:'foe',startedAtMs:at(20),endedAtMs:at(20,45),orders:4,opposed:true,...over});
 const ages=(feudal,castle)=>known({feudal:{startsAtMs:0,arrivalAtMs:feudal,reached:true},...(castle?{castle:{startsAtMs:0,arrivalAtMs:castle,reached:true}}:{})});
 
-test('every family that is no opening has a rule, and no opening has one yet',()=>{
-  const openings=['DRUSH','ARCHER_RUSH','SCOUT_RUSH','FAST_CASTLE','BOOM','FISH_BOOM','WATER_OPENING','TOWER_RUSH'];
+test('every family has a rule, for fixed or for open teams',()=>{
   const without=(id,open)=>{const {status,value}=judgeGame(played({open}),'a',id,decided);return status==='QUALIFIED'&&value===null;};
-  for(const {id} of DISTINCTION_FAMILIES)assert.equal(without(id,false)&&without(id,true),openings.includes(id.slice(8)),id);
+  for(const {id} of DISTINCTION_FAMILIES)assert.ok(!without(id,false)||!without(id,true),id);
 });
 
 test('each bar is met exactly, and just missing it gives the rank below',()=>{

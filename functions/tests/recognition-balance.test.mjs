@@ -103,5 +103,5 @@ test('no other server file names a hidden School',()=>{
   const src=fileURLToPath(new URL('../src/',import.meta.url));
   const named=readdirSync(src,{recursive:true}).filter(name=>/\.(ts|js)$/.test(name)&&
     /three.?schools|AR2_SCHOOL|\bthe club\b|sword and bow|the plough/i.test(readFileSync(src+name,'utf8')));
-  assert.deepEqual(named.sort(),['engines/recognitionBalance.ts','engines/recognitionCatalogue.ts']);
+  assert.deepEqual(named.sort(),['engines/recognitionBalance.ts','engines/recognitionCatalogue.ts','engines/schools.ts']);
 });

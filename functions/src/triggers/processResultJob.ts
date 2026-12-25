@@ -244,7 +244,8 @@ export async function runResultProcessingJob(jobRef:FirebaseFirestore.DocumentRe
           SYSTEM_RESULT_PROCESSING_ACTOR,
         );
       }
-      if (await hasAnyPending(jobRef, ["RECORDS"])) {
+      // The old achievement step can be all that is left of a job from before the Distinctions.
+      if (await hasAnyPending(jobRef, ["RECORDS", "ACHIEVEMENTS"])) {
         await processRecords(
           systemInput(eventId, "RECORDS", matchId),
           SYSTEM_RESULT_PROCESSING_ACTOR,

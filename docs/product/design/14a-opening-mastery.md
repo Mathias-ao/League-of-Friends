@@ -188,6 +188,16 @@ Keep all existing AR2_ACH identifiers, AR2_EPITHET_THREE_SCHOOLS, AR2_TROPHY_SWI
 
 Extend the existing AOF_BUILD_ORDER_V2 producer via bounded shared Statistics where necessary. Primary archetype remains one display label; source-qualified compatible candidates and ordered transitions may coexist; don't suppress Boom because Fast Castle is fast, or discard Fast Castle evidence merely because early Drush/Scout exists. Exact precedence calibration remains implementation preparation, not new overall mastery score. The eight principal labels remain stable; distinctions consume independent complete predicates, not chosen label or classifier score >75. No assumed completed units, deer, landing or fish kills from generic orders. Existing accepted classification and social source methods are retained until versioned implementation and acceptance. Reuse shared request/placement, age model, map presence, engagement and source admission; unresolved evidence Pending, not a lower-quality fallback. No new continuous simulation solely for a Distinction. See [preparation inputs](../preparation/02-opening-mastery.md) for exact evidence seams, worked cases and acceptance.
 
+**How the gates are read (25 December 2026).**
+
+- **Units** are those the player's buildings could have finished by the deadline, one after another. "After F" or "after C" means begun after that age.
+- **Discipline** runs through F for Drush, the three rushes, Water Opening, Fish Boom and The Club, and through C for Fast Castle, Boom, The Sword and Bow and The Plough.
+- **Technologies** a civilization gets by itself count from its age. One it lacks leaves the route Pending.
+- **Which soldiers fought** (The Club, The Sword and Bow): the orders do not name the units. A fight counts for a line when too few other soldiers had been made to be more than half of it, otherwise it is Pending.
+- **Tower Rush:** a forward Tower stands in the measured base zone of an opponent, and all Towers of a rank stand against the same one.
+- **Fast Castle, Monk–Siege, Elite:** one Monk technology by C+2:00, and Sanctity with Redemption or Fervor by C+5:00.
+- **Fastest Drush Flush** is the moment the last part of the route was shown: the soldiers or the fighting.
+
 ## 6. Calibration and acceptance gates
 
 Initial candidates are intentionally concrete for owner/Organiser testing, not verified feasibility across all civs/maps or a promise of 1500-Elo attainability. Compare whole predicates against authentic positives and nearest negatives (including recreational specialists), not each cutoff in isolation. Record method version, representative opportunity, eligible cohorts, measured distributions and candidate sensitivity, especially Elite Boom workload and Castle military route feasibility. Preserve strategic defining gates (Pre-Mill continuation, deer, amphibious landing, multi-pond and forward Dock) unless owner changes policy; do not relax these to compensate for missing evidence. If source unavailable, withhold only affected route/rank; independently qualified lower ranks remain possible. Design acceptance does not imply technical, hosted or launch acceptance. No runtime grant without source qualification, separate Organiser assignment, independent review and authorization.

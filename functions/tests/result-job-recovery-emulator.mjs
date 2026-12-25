@@ -80,6 +80,9 @@ assert.deepEqual(await league(),undisputed,'the upheld Battle returns exactly');
 const settled=await job('m1');
 await resumeResultProcessingJobs();await run('m1','duplicate-delivery');
 assert.deepEqual(await job('m1'),settled,'a finished job runs once');
+// A job from before the Distinctions with only the old achievement step left.
+await jobRef('m1').update({status:'PENDING',pendingSteps:['ACHIEVEMENTS'],automation:{status:'RETRYING',updatedAt:ago(2)}});
+await run('m1','old-step');await finished('m1');
 
 // Upheld before its job ever ran. The creation delivery was spent while it was blocked.
 await reset();

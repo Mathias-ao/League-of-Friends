@@ -16,7 +16,8 @@ const fact=value=>({value,source:'test'});
 function battle(id,{values={},facts={},game={},conditions={},all={},other={}}={}){
   const player=(playerId,own)=>({playerId,name:playerId,team:playerId==='a'?1:2,civilization:null,values:own,unavailable:{},
     models:new Proxy({},{get:()=>'v1',has:()=>true}),responseTimes:[1,1,1,1,1],composition:null,byAge:{},details:[],opening:null,mainUnit:null});
-  const measured=(playerId,own)=>({playerId,handicapPercent:100,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),
+  // Whatever a test does not name is unread.
+  const measured=(playerId,own)=>({...projectHonourFacts({participants:[]},[{replaySlot:1,playerId}]).players[0],playerId,handicapPercent:100,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),
     groundPercentBy20:known(0),scoutArrivalAtMs:known(null),scouts:known([]),archers:known([]),fishingShips:known([]),townCentersPlacedAtMs:known([]),
     militaryActivity:known([]),...own});
   return {game:{matchId:id,gameId:'g',seasonId:'s',eventId:null,format:'ONE_V_ONE',contextKey:'',orderAtMs:Number(id.replace(/\D/g,''))||1,revision:1,sourceHash:id,
@@ -80,7 +81,7 @@ test('ages wait for the owner alone, and either answer works',()=>{
 });
 
 test('what is unknown stays Pending and is never a record',()=>{
-  assert.equal(reason('FISH_BOOM',{}),'OWNER_DECISION');assert.equal(reason('DRUSH_FLUSH',{},decided),'ROUTE_NOT_JUDGED_YET');
+  assert.equal(reason('FISH_BOOM',{}),'OWNER_DECISION');assert.equal(reason('DRUSH_FLUSH',{facts:{ages:pending('UNREAD')}},{...decided,shared:{...decided.shared,provenVillagerShare:.9}}),'ROUTE_UNREAD');
   assert.equal(reason('FARMS',{facts:{handicapPercent:null}}),'HANDICAP_UNREAD');
   assert.equal(reason('FARMS',{conditions:{population:null}}),'SETTING_UNREAD');
   assert.equal(reason('FASTEST_WIN',{}),'TIME_NOT_COVERED');

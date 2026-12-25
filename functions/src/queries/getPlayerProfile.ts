@@ -81,6 +81,7 @@ interface AwardDocument {
   name?: string;
   description?: string;
   rank?: number;
+  ownerOnly?: boolean;
   scope?: string;
   status?: string;
   firstAwardedAt?: Timestamp | null;
@@ -94,10 +95,10 @@ interface RecordDocument {
   holders?: Array<{ playerId?: string; value?: number; matchId?: string; gameId?: string }>;
 }
 
-/** What other Retainers may see: at most three chosen awards. */
-export function showcasedAwards<T extends {awardId:string}>(awards:T[],showcasedAwardIds:string[]){
+/** What other Retainers may see: at most three chosen awards, and never one that is its owner's alone. */
+export function showcasedAwards<T extends {awardId:string;ownerOnly?:boolean}>(awards:T[],showcasedAwardIds:string[]){
   const chosen=showcasedAwardIds.slice(0,3);
-  return awards.filter(award=>chosen.includes(award.awardId));
+  return awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly);
 }
 
 function competitionStats(data: CompetitionStatsDocument | null) {
@@ -275,6 +276,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       description: achievement.description ?? "",
       scope: achievement.scope ?? null,
       rank: achievement.rank ?? null,
+      ...(achievement.ownerOnly ? { ownerOnly: true } : {}),
       firstAwardedAt: iso(achievement.firstAwardedAt),
     }));
 

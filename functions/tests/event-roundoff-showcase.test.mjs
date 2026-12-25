@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {selectBattleShowcase as battle,selectEventShowcase as event,EVENT_SHOWCASE_CATALOGUE,EVENT_SHOWCASE_METRICS} from '../lib/engines/eventRoundoffShowcase.js';
 import {recordsBrokenByEvent} from '../lib/engines/competitiveRecords.js';
+import {projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {EXPERIENCE_VERSION} from '../lib/engines/statisticsExperience.js';
 
@@ -270,9 +271,8 @@ test('uncounted extra warm-ups contribute measurements without changing counted 
 });
 
 // Records. The facts of competitive-records.test.mjs are not needed: APM is an ordinary Statistic.
-const recorded=game=>({game,facts:{methods:{PLACEMENTS:'v1',HONOUR:'v1',OPENING:'v1',REQUESTS:'v1'},fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,usualVillagers:{},players:game.players.map(p=>({playerId:p.playerId,handicapPercent:100,
-  ...Object.fromEntries(['ages','farmSites','castleSites','resourcesBy20','wallTilesBy20','groundPercentBy20','scoutArrivalAtMs','scouts','archers','fishingShips','townCentersPlacedAtMs','militaryActivity']
-    .map(key=>[key,{status:'PENDING',value:null,reason:'TEST'}]))}))}});
+const recorded=game=>({game,facts:{methods:{PLACEMENTS:'v1',HONOUR:'v1',OPENING:'v1',REQUESTS:'v1'},fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,usualVillagers:{},players:game.players.map(p=>({
+  ...projectHonourFacts({participants:[]},[{replaySlot:1,playerId:p.playerId}]).players[0],handicapPercent:100}))}});
 /** Earlier duels of p0 with these APM values. */
 const earlier=(input,values,over={})=>values.map((apm,i)=>{
   const game={...structuredClone(input.games[1]),matchId:'OLD'+i,eventId:'E0',orderAtMs:Date.parse('2026-09-01')+i,sourceHash:(900+i).toString(16).padStart(64,'0'),...over};
