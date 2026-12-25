@@ -41,6 +41,7 @@ test('each bar is met exactly, and just missing it gives the rank below',()=>{
   assert.equal(rank('SCOUT_ENEMY',{}),0,'it never got there');
   down('SPIES',n=>({facts:{spiesDoneAtMs:known(n)}}),[at(45),at(35),at(30),at(25)]);
   assert.equal(rank('SPIES',{}),0);
+  for(const conditions of [{startingAge:4},{resources:2}])assert.equal(rank('SPIES',{facts:{spiesDoneAtMs:known(at(3))},conditions}),'NOT_JUDGED','a start that makes it early');
   down('TC_IDLE_20',n=>({facts:{townCenterIdleBy20:known({idleMs:n,proven:.9})}}),[at(2,30),at(1,45),at(1),at(0,30)]);
   assert.equal(rank('TC_IDLE_20',{facts:{townCenterIdleBy20:known({idleMs:0,proven:.899})}}),0,'most of it must be proven');
   down('UNDER_20_WIN_TEAM',n=>({game:{durationMs:n},facts:{militaryActivity:known([m({startedAtMs:at(5),endedAtMs:at(6)})])}}),[at(20),at(17),at(14),at(12)]);
@@ -86,7 +87,7 @@ test('trade needs enough units, sent far enough, for long enough, to one ally',(
 test('a Forward Castle must have trained units and fought there',()=>{
   const castle=(over={},attack={})=>({facts:{forwardCastles:known([{placedAtMs:at(25),progressPercent:65,attacks:[{startedAtMs:at(26),endedAtMs:at(26,45),orders:4,opposed:true,...attack}],...over}])}});
   for(const [options,want] of [[castle(),1],[castle({placedAtMs:at(25)+1}),0],[castle({placedAtMs:at(18)}),4],[castle({progressPercent:64.9}),0],[castle({attacks:[]}),0],[castle({},{orders:3}),0],[castle({},{endedAtMs:at(26,45)-1}),0],
-    [castle({},{opposed:false}),0],[{...castle(),conditions:{sharedLandmass:false}},'NOT_JUDGED']])assert.equal(rank('FORWARD_CASTLE',options),want);
+    [castle({},{opposed:false}),0],[{...castle(),conditions:{sharedLandmass:false}},'NOT_JUDGED'],[{...castle(),conditions:{startingAge:2}},'NOT_JUDGED'],[{...castle(),conditions:{resources:2}},'NOT_JUDGED']])assert.equal(rank('FORWARD_CASTLE',options),want);
 });
 
 test('diplomacy ranks need open teams, and what the Council or the Chronicle settles stays Pending',()=>{

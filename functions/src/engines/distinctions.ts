@@ -176,7 +176,7 @@ const RULES:Readonly<Record<string,Rule>>={...OPENING_RULES,
   AR2_ACH_MILITARY_INVESTMENT_20:{proof:'Resources ordered into military units by 20:00.',groups:['Early army'],best:rises(own=>statistic(own,'army20'),d=>d.AR2_ACH_MILITARY_INVESTMENT_20.resources)},
   AR2_ACH_RAIDS:{proof:'Battles with several detected raids.',groups:FIGHTS,battles:{bars:b=>b.distinctions.AR2_ACH_RAIDS.battles,
     credit:own=>from(statistic(own,'raidsOut'),raids=>known(raids>=own.balance.distinctions.AR2_ACH_RAIDS.raidsPerBattle?1:0))}},
-  AR2_ACH_FORWARD_CASTLE:{proof:'A Castle close to an opponent, in use and fighting.',groups:['Forward and expansion','Raids and fights'],best:own=>{
+  AR2_ACH_FORWARD_CASTLE:{proof:'A Castle close to an opponent, in use and fighting.',groups:['Age times','Forward and expansion','Raids and fights'],best:own=>{
     const {by,enemyProgressPercent}=own.balance.distinctions.AR2_ACH_FORWARD_CASTLE,{attackOrders,lasting}=own.balance.shared.militaryActivity;
     return from(own.facts.forwardCastles,rows=>ranks(rank=>rows.some(row=>row.progressPercent>=enemyProgressPercent&&row.placedAtMs<=by[rank]&&
       row.attacks.some(attack=>attack.opposed&&attack.orders>=attackOrders&&attack.endedAtMs-attack.startedAtMs>=lasting))));
@@ -191,7 +191,7 @@ const RULES:Readonly<Record<string,Rule>>={...OPENING_RULES,
     const {share,episodes}=own.balance.distinctions.AR2_ACH_BATTLE_PARTICIPATION_SHARE;
     return from(own.facts.teamEngagements,({team,own:mine})=>ranks(rank=>team>=episodes[rank]&&mine/team>=share[rank]-1e-9));
   }},
-  AR2_ACH_SPIES:{proof:'Spies researched early.',groups:TOTALS,best:own=>{
+  AR2_ACH_SPIES:{proof:'Spies researched early.',groups:['Age times',...TOTALS],best:own=>{
     const {by}=own.balance.distinctions.AR2_ACH_SPIES;
     return from(own.facts.spiesDoneAtMs,at=>ranks(rank=>at!==null&&at<=by[rank]));
   }},
