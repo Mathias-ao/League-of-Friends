@@ -82,6 +82,7 @@ interface AwardDocument {
   description?: string;
   rank?: number;
   ownerOnly?: boolean;
+  events?: { eventId: string }[];
   scope?: string;
   status?: string;
   firstAwardedAt?: Timestamp | null;
@@ -266,6 +267,10 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     .filter((relationship): relationship is NonNullable<typeof relationship> => relationship != null)
     .sort((left, right) => left.otherPlayer.steamName.localeCompare(right.otherPlayer.steamName));
 
+  // A High Distinction names every Event it was earned in.
+  const awardEventIds = [...new Set(achievementsSnapshot.docs.flatMap(document => ((document.data() as AwardDocument).events ?? []).map(row => row.eventId)))];
+  const awardEvents = await Promise.all(awardEventIds.map(id => db.collection(collections.events).doc(id).get()));
+  const eventTitle = (eventId: string) => String(awardEvents.find(event => event.id === eventId)?.data()?.title ?? eventId);
   const activeAchievements = achievementsSnapshot.docs
     .map((document) => ({ awardId: document.id, ...document.data() as AwardDocument }))
     .filter((achievement) => achievement.status === "ACTIVE")
@@ -277,6 +282,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       scope: achievement.scope ?? null,
       rank: achievement.rank ?? null,
       ...(achievement.ownerOnly ? { ownerOnly: true } : {}),
+      ...(achievement.events ? { events: achievement.events.map(({ eventId }) => ({ eventId, title: eventTitle(eventId) })) } : {}),
       firstAwardedAt: iso(achievement.firstAwardedAt),
     }));
 

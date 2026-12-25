@@ -6,6 +6,7 @@ import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import { grandOpening } from "../domain/grandOpening.js";
+import { TROPHIES } from "../engines/recognitionCatalogue.js";
 import { holderAt, type TrophyStanding } from "../engines/trophies.js";
 import { readTrophies } from "../services/competitiveRecordsProjection.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
@@ -44,6 +45,13 @@ export function trophyEmblems(rows: readonly TrophyStanding[], nameOf: (playerId
     ...(castle ? { "Fast Castle": { holder: nameOf(castle.playerId), record: `Castle Age at ${clock(-castle.score)}` } } : {}),
     ...(wonder ? { Wonder: { holder: nameOf(wonder.playerId), record: `Wonder victories: ${Math.floor(wonder.score / 1e6)}` } } : {}),
   };
+}
+
+/** The trophy box of the Players tab until the Grand Opening (12 §15.1): nothing at all before a trophy has a holder. Of
+ * the other one it says only that it exists. */
+export function trophyCase(rows: readonly TrophyStanding[], nameOf: (playerId: string) => string, nowMs: number) {
+  const held = Object.entries(trophyEmblems(rows, nameOf, nowMs)).map(([name, award]) => ({ name, ...award }));
+  return held.length ? { held, unclaimed: TROPHIES.length - held.length } : null;
 }
 
 export const getWarRoom = onCall(callableOptions, async (request) => {

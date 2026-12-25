@@ -42,7 +42,7 @@ const PLAYER_KEPT=names(`steamName leagueAlias steamPersonaName steamIdentityVer
   discordName avatarUrl membershipStatus role joinedAt requestedAt createdAt updatedAt admission`);
 /** As requestMembership.ts creates a player. */
 export const NEW_PLAYER={currentPowerRating:null,powerRatingGames:0,powerRatingAlgorithmVersion:null,provisionalRating:true,goldBalance:0};
-const PLAYER_DROPPED=names('goldReserved powerRatingProfileId powerRatingProfileVersion powerRatingUpdatedAt');
+const PLAYER_DROPPED=names('goldReserved showcasedAwardIds showcasedRecordCodes powerRatingProfileId powerRatingProfileVersion powerRatingUpdatedAt');
 const LEAGUE_FIELDS=names('activeSeasonId lastClosedSeasonId featuredEventId currentEmperorPlayerId warRoom personalityRevelation powerRatingProjection powerRatingProfileId updatedAt');
 /** The schedule and the triggers may write these again while the league is empty. They say nothing about a Game. */
 const REWRITTEN=path=>path==='leagueState/singleton'||path==='leagueState/records';

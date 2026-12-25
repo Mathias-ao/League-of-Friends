@@ -3,11 +3,15 @@ import {all,openingOf,type Known} from './openings.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
 import {HIGH_DISTINCTIONS} from './recognitionCatalogue.js';
 
-/** The two High Distinctions of 14 §15 that one Game's economy earns. Each is held once, for life. */
-export const HIGH_DISTINCTIONS_VERSION='AOF_HIGH_DISTINCTIONS_V1';
+/** The two High Distinctions of 14 §15 that one Game's economy earns. Each can be earned once in
+ * every Event, and is shown as one medal with its Events (owner, 25 December 2026). A Game outside an Event earns none. */
+export const HIGH_DISTINCTIONS_VERSION='AOF_HIGH_DISTINCTIONS_V2';
 export interface HighDistinctionAward {
   schemaVersion:typeof HIGH_DISTINCTIONS_VERSION;awardId:string;achievementId:string;name:string;description:string;tab:'High Distinctions';scope:'LIFETIME';status:'ACTIVE';
+  /** The first Game that earned it. */
   configuration:string;matchId:string;gameId:string;earnedAtMs:number;
+  /** Every Event it was earned in, in turn, each with its first qualifying Game. */
+  events:{eventId:string;configuration:string;matchId:string;gameId:string;earnedAtMs:number}[];
 }
 interface HighDistinction {description:string;groups:Parameters<typeof playedSettings>[1];judge:(own:Own)=>Known}
 const least=(value:number|null,bar:number):Known=>value===null?null:value>=bar-1e-9;
@@ -52,14 +56,19 @@ export function judgeHighDistinction(entry:HonourGame,playerId:string,id:string,
   return state==='COUNTS'?rule.judge(own):state==='PENDING'?null:false;
 }
 export function buildHighDistinctions(games:readonly HonourGame[],versions:readonly RecognitionBalance[]):Map<string,HighDistinctionAward[]>{
-  const ordered=officialGames(games),awards=new Map<string,HighDistinctionAward[]>();
+  const ordered=officialGames(games),awards=new Map<string,HighDistinctionAward[]>(),byEvent=new Map<string,HonourGame[]>();
+  for(const entry of ordered)if(entry.game.eventId)byEvent.set(entry.game.eventId,[...byEvent.get(entry.game.eventId)??[],entry]);
   for(const playerId of new Set(ordered.flatMap(({game})=>game.players.map(player=>player.playerId)))){
     const held=HIGH_DISTINCTIONS.filter(({id})=>RULES[id]).flatMap(({id,name})=>{
-      const found=firstEarned(ordered,versions,(entry,balance)=>judgeHighDistinction(entry,playerId,id,balance));
-      if(!found)return [];
-      const {matchId,gameId,orderAtMs}=found.entry.game;
-      return [{schemaVersion:HIGH_DISTINCTIONS_VERSION,awardId:id,achievementId:id,name,description:RULES[id].description,tab:'High Distinctions',scope:'LIFETIME',status:'ACTIVE',
-        configuration:found.balance.version,matchId,gameId,earnedAtMs:orderAtMs} satisfies HighDistinctionAward];
+      const events=[...byEvent].flatMap(([eventId,entries])=>{
+        const found=firstEarned(entries,versions,(entry,balance)=>judgeHighDistinction(entry,playerId,id,balance));
+        if(!found)return [];
+        const {matchId,gameId,orderAtMs}=found.entry.game;
+        return [{eventId,configuration:found.balance.version,matchId,gameId,earnedAtMs:orderAtMs}];
+      }).sort((a,b)=>a.earnedAtMs-b.earnedAtMs);
+      if(!events.length)return [];
+      const {eventId:_,...first}=events[0];
+      return [{schemaVersion:HIGH_DISTINCTIONS_VERSION,awardId:id,achievementId:id,name,description:RULES[id].description,tab:'High Distinctions',scope:'LIFETIME',status:'ACTIVE',...first,events} satisfies HighDistinctionAward];
     });
     if(held.length)awards.set(playerId,held);
   }

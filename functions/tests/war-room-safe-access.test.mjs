@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { Timestamp } from "firebase-admin/firestore";
 import { memoryFirestore } from "./support/memory-firestore.mjs";
 import { getWarRoom } from "../lib/queries/getWarRoom.js";
+import { getPlayerSiteDirectory } from "../lib/queries/getPlayerSiteDirectory.js";
+import { getPlayerProfile } from "../lib/queries/getPlayerProfile.js";
 import { createWarRoomChallenge } from "../lib/commands/challenges/createWarRoomChallenge.js";
 import { respondToWarRoomChallenge } from "../lib/commands/challenges/respondToWarRoomChallenge.js";
 
@@ -139,4 +141,29 @@ test("A later invitation retains the archived completed Battle, once per revisio
         "Foreign or malformed archived authorization is withheld independently of current pair access");
     }
   }
+});
+
+test("The Players tab hears of a trophy only once one has a holder, and never the other one's name",async()=>{
+  const trophy=(trophyId,...possessions)=>["seasons/S1/trophies/"+trophyId,{trophyId,possessions}],castle="AR2_TROPHY_SWIFT_ASCENT",wonder="AR2_TROPHY_WONDER";
+  const read=async(rows,revelation)=>{
+    memoryFirestore([...players,["leagueState/singleton",{activeSeasonId:seasonId,...(revelation?{personalityRevelation:revelation}:{})}],["seasons/S1",{name:"Season One"}],...rows]);
+    return getPlayerSiteDirectory.run(as("uid-a"));
+  };
+  const held={playerId:"B",fromMs:1,atMs:1,score:-965_000},quiet=await read([]);
+  assert.equal(Object.hasOwn(quiet,"trophies"),false);
+  for(const rows of [[trophy(castle),trophy(wonder)],[trophy(castle,{...held,fromMs:Date.now()+60_000}),trophy(wonder)]])
+    assert.deepEqual(await read(rows),quiet,"no trace of a trophy that nobody holds yet");
+  const first=(await read([trophy(castle,held),trophy(wonder)])).trophies;
+  assert.deepEqual(first,{held:[{name:"Fast Castle",holder:"Bob",record:"Castle Age at 16:05"}],unclaimed:1});
+  assert.doesNotMatch(JSON.stringify(first),/wonder/i);
+  assert.equal((await read([trophy(castle,held),trophy(wonder,{...held,score:2e6})])).trophies.unclaimed,0);
+  assert.equal(Object.hasOwn(await read([trophy(castle,held)],opening),"trophies"),false,"after the opening the War Room shows them");
+  memoryFirestore([...openData,trophy(castle,held)]);
+  assert.equal(Object.hasOwn(await getWarRoom.run(as("uid-a")),"trophies"),false,"the War Room itself stays sealed");
+});
+
+test("A High Distinction names the Events it was earned in",async()=>{
+  memoryFirestore([...openData,["events/E1",{title:"The First Muster"}],["players/A/achievements/H",{status:"ACTIVE",name:"The Seal of Prosperity",events:[{eventId:"E1",matchId:"m"},{eventId:"E2",matchId:"n"}]}]]);
+  const own=await getPlayerProfile.run({auth:{uid:"uid-a"},data:{playerId:"A"}});
+  assert.deepEqual(own.achievementCollection[0].events,[{eventId:"E1",title:"The First Muster"},{eventId:"E2",title:"E2"}]);
 });

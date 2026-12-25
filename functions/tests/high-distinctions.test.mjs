@@ -55,13 +55,18 @@ test('alone, trade must have been possible',()=>{
   assert.equal(ffa(known(at(45))),true);
   for(const sent of [known(at(45)+1),known(null),pending('UNREAD')])assert.equal(ffa(sent),null);
 });
-test('each is held once, from its first Game, and goes when that Game does',()=>{
-  const games=[played({id:'m2',atMs:2,facts:seal}),played({id:'m1',atMs:1,facts:seal}),played({id:'m3',atMs:3,...dominion()})];
-  const held=list=>(buildHighDistinctions(list,[RECOGNITION]).get('a')??[]).map(row=>[row.name,row.matchId]);
-  assert.deepEqual(held(games),[['The Seal of Prosperity','m1'],['The Gilded Dominion','m3']]);
-  games[1].game.eligible=false;games[2].game.eligible=false;
-  assert.deepEqual(held(games),[['The Seal of Prosperity','m2']]);
+test('each is earned once in every Event, and a correction takes only its own Event back',()=>{
+  const game=(id,atMs,eventId,options={facts:seal})=>played({id,atMs,...options,game:{eventId,...options.game}});
+  const games=[game('m3',3,'second'),game('m2',2,'first'),game('m1',1,'first'),game('m4',4,'second',dominion()),game('m5',5,'third',{facts:{...seal,housingBy30:known(45)}})];
+  const held=list=>(buildHighDistinctions(list,[RECOGNITION]).get('a')??[]).map(row=>[row.name,row.matchId,...row.events.map(event=>event.eventId+'/'+event.matchId)]);
+  assert.deepEqual(held(games),[['The Seal of Prosperity','m1','first/m1','second/m3'],['The Gilded Dominion','m4','second/m4']],'two Games of one Event give one');
+  games[2].game.eligible=false;
+  assert.deepEqual(held(games)[0],['The Seal of Prosperity','m2','first/m2','second/m3']);
+  games[1].game.eligible=false;
+  assert.deepEqual(held(games)[0],['The Seal of Prosperity','m3','second/m3']);
+  games[0].game.eligible=false;assert.equal(held(games).length,1);
   assert.equal(buildHighDistinctions(games,[RECOGNITION]).has('foe'),false);
+  assert.deepEqual(held([game('m1',1,null)]),[],'a Game outside an Event');
 });
 test('every number of the two changes a result',()=>{
   const games=[...made];

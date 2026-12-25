@@ -42,6 +42,8 @@ Create two recognisable **actual ceremonial trophies**, with medieval architectu
 
 Provide detailed ceremonial artwork and matching compact profile emblems. Display current possession beneath the Emperor in the approved War Room composition. The object transfers with valid possession; previous holders lose the active emblem and retain dated historical remembrance, not permanent replica trophies. Show unclaimed and pending honestly.
 
+**Before the Grand Opening (owner, 25 December 2026):** nothing shows until the first trophy has a holder. Then a box in the Players tab shows that trophy with its holder and record, and the other one only as an embedded outline, without its name or what it asks for, "this will create hype and mystery for players wanting to unlock it".
+
 ### 1.5 Retainer presentation (owner decision 7)
 
 The decorated Retainer, not the collection, is the central identity. Preserve the selected portrait as the principal visual expression. An elegant, voluntarily equipped epithet accompanies the authoritative Retainer name without replacing it; legendary inscriptions remain typographic, not extra medals.
