@@ -237,7 +237,64 @@ await standing.set(kept);await markPages(['season_S2']);
 await db.doc('pages/season_S2').update({staleSince:longAgo,building:(await row('season_S2')).mark,leaseUntil:longAgo});
 assert.deepEqual(await refreshStoredPages(),[]);assert.equal((await row('season_S2')).mark,null);await agree('the schedule');
 
-// A reader whose copy cannot be written still answers, and leaves the build to the trigger and the schedule.
+// The trigger hears every write to a page, also those of its own builds. A failing build runs once and then waits for the
+// schedule. A mark that a finished build left starts the next one.
+const pageWrites=[],known=new Map(),transact=db.runTransaction,mutate=Object.fromEntries(['set','update','delete'].map(name=>[name,Transaction.prototype[name]]));
+let touched=new Set(),builds=0;
+for(const name of Object.keys(mutate))Transaction.prototype[name]=function(ref,...rest){if(/^pages\/[^/]+$/.test(ref.path))touched.add(ref.id);return mutate[name].call(this,ref,...rest);};
+db.runTransaction=async function(work,options){
+  if(options?.readOnly){builds++;return transact.call(this,work,options);}
+  touched=new Set();const result=await transact.call(this,work,options);
+  for(const id of touched){const after=await row(id);pageWrites.push([id,known.get(id),after]);known.set(id,after);}
+  return result;
+};
+const deliver=async()=>{for(let n=0;pageWrites.length&&n<40;n++){const [id,old,now]=pageWrites.shift();
+  await marks.buildStoredPage.run({params:{pageId:id},data:{before:snapshot(old),after:snapshot(now)}}).catch(error=>assert.match(error.message,/down/));}
+  assert.equal(pageWrites.length,0,'the page writes come to rest');};
+known.set('season_S2',await row('season_S2'));
+const down=async function(ref){if(ref.path==='seasons/S2/standings')throw Object.assign(new Error('down'),{code:14});return get.call(this,ref);};
+Transaction.prototype.get=down;
+await standing.update({leaguePointUnits:80});await markPages(['season_S2']);await deliver();
+assert.equal(builds,1,'one failure, one build');assert.ok((await row('season_S2')).mark);
+await markPages(['season_S2']);await deliver();assert.equal(builds,1,'further changes wait with it');
+await db.doc('pages/season_S2').update({staleSince:longAgo});known.set('season_S2',await row('season_S2'));
+assert.deepEqual(await refreshStoredPages(),['Page']);await deliver();assert.equal(builds,2,'one attempt of the schedule');
+Transaction.prototype.get=get;
+await refreshStoredPages();await deliver();assert.equal((await row('season_S2')).mark,null);
+await standing.set(kept);await markPages(['season_S2']);await deliver();assert.equal((await row('season_S2')).mark,null,'a mark starts its build');
+await db.doc('pages/season_S2').delete();known.delete('season_S2');once=true;
+Transaction.prototype.get=async function(ref){
+  const result=await get.call(this,ref);
+  if(once&&ref.path==='seasons/S2/standings'){once=false;await standing.update({leaguePointUnits:80});await markPages(['season_S2']);}
+  return result;
+};
+await readPage('season','S2');Transaction.prototype.get=get;assert.equal(once,false);assert.ok((await row('season_S2')).mark,'the reader missed a change');
+await deliver();assert.equal((await row('season_S2')).mark,null,'its write starts the next build');
+await standing.set(kept);await markPages(['season_S2']);await deliver();
+delete db.runTransaction;Object.assign(Transaction.prototype,mutate);await agree('the writes of the pages themselves');
+
+// A change whose trigger never came: the schedule renews the pages in use, a few at a time, and no others.
+const hours=n=>Timestamp.fromMillis(Date.now()-n*3_600_000),wrong=async()=>(await start('b')).leaderboard.find(p=>p.playerId==='a').leaguePoints!==before[0].leaderboard.find(p=>p.playerId==='a').leaguePoints;
+const builtAts=async()=>new Map((await db.collection('pages').get()).docs.map(doc=>[doc.id,doc.data().builtAt.toMillis()]));
+const renewed=async()=>{const old=await builtAts();assert.deepEqual(await refreshStoredPages(),[]);return [...await builtAts()].filter(([id,at])=>at!==old.get(id)).map(([id])=>id).sort();};
+await readPage('season','S1');for(const id of P)await readPage('player',id);await settle();
+assert.deepEqual(await renewed(),[],'nothing is old');
+await standing.update({leaguePointUnits:80});assert.equal(await wrong(),false);
+await db.doc('pages/season_S2').update({builtAt:hours(6),versionSince:hours(9)});
+assert.deepEqual(await renewed(),['season_S2']);assert.equal(await wrong(),true);await agree('a lost trigger');await standing.set(kept);
+// Built while the release arrived: once more after half an hour, and then not again.
+await db.doc('pages/season_S2').update({builtAt:hours(.45),versionSince:hours(.45)});assert.deepEqual(await renewed(),[]);
+await db.doc('pages/season_S2').update({builtAt:hours(.52),versionSince:hours(.55)});assert.deepEqual(await renewed(),['season_S2']);assert.deepEqual(await renewed(),[]);
+await db.doc('players/c').update({membershipStatus:'SUSPENDED'});
+for(const [i,id] of ['season_S1','season_S2',...P.map(p=>'player_'+p)].entries())await db.doc('pages/'+id).update({builtAt:hours(20-i),versionSince:hours(30)});
+assert.deepEqual(await renewed(),['player_a','player_b','player_d','player_emperor','season_S2'],'no past Season and nobody who left');
+await db.doc('players/c').update({membershipStatus:'ACTIVE'});await db.doc('players/f').set({membershipStatus:'ACTIVE'});await readPage('player','f');
+for(const id of ['season_S2',...P.map(p=>'player_'+p),'player_f'])await db.doc('pages/'+id).update({builtAt:hours(id==='season_S2'?7:id==='player_f'?8:9)});
+const first=await renewed();assert.equal(first.length,5,'a few at a time');assert.ok(first.includes('season_S2'),'the running Season first');assert.ok(!first.includes('player_f'));
+assert.deepEqual(await renewed(),['player_c','player_d','player_emperor','player_a','player_b','player_f'].filter(id=>!first.includes(id)).sort());
+await db.doc('players/f').delete();await db.doc('pages/player_f').delete();await agree('renewed');
+
+// A reader whose copy cannot be written still answers, and leaves the build to the schedule.
 const write=Transaction.prototype.set;
 await db.doc('pages/player_c').delete();
 Transaction.prototype.set=function(ref,data){if(ref.path==='pages/player_c'&&data.payload)throw Object.assign(new Error('refused'),{code:3});return write.call(this,ref,data);};

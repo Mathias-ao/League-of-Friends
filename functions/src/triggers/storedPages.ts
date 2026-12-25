@@ -1,5 +1,5 @@
 import {onDocumentWritten} from 'firebase-functions/v2/firestore';
-import {markPages,pageId,runStoredPage} from '../services/storedPages.js';
+import {asksForBuild,markPages,pageId,runStoredPage} from '../services/storedPages.js';
 
 const region='europe-west1',retry=true;
 type Row=FirebaseFirestore.DocumentData|undefined;
@@ -30,6 +30,7 @@ export const markPagesOnPair=onDocumentWritten({document:'relationships/{pairId}
 /** A result changes many documents within a second or two. Wait briefly and build once. No retry here: a failed page
  * keeps its mark, and the five-minute schedule builds it. */
 export const buildStoredPage=onDocumentWritten({document:'pages/{pageId}',region,memory:'512MiB',timeoutSeconds:120},async event=>{
-  const row=event.data?.after.data();
-  if(row?.mark&&row.mark!==row.building)await runStoredPage(event.params.pageId,1500);
+  if(!asksForBuild(...versions(event) as [Row,Row]))return;
+  try{await runStoredPage(event.params.pageId,1500);}
+  catch(error){console.error('A stored page could not be built. The schedule tries again.',event.params.pageId,error);throw error;}
 });
