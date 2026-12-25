@@ -91,7 +91,7 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 - **A new page or part:** write its builder, add it to `builders`, and let a trigger mark it for every document it reads. `stored-pages-emulator.mjs` fails when a document that was read marks nothing.
 - **Read live with every answer:** membership, role, names, ratings, Gold, the Emperor, the active Season and what a player chose to show. A right that is taken away never waits for a rebuild. Pages hold player IDs, never names.
 - **Rebuild:** a change marks its pages (`triggers/storedPages.ts`, `triggers/statisticsExperience.ts`), and the mark starts one build. A change during a build keeps its mark for the next one. A failed build keeps the old page, and the five-minute schedule tries again.
-- **How long an old page may show:** `MARKED_LIMIT_MS`, one minute after the mark. Then the reader calculates live and stores the result.
+- **How long an old page may show (owner, 25 December 2026):** after a correction, a page may show the previous result for a few seconds. Once a mark is older than one minute (`MARKED_LIMIT_MS`), the reader calculates live and stores the result. A player's own action is rebuilt at once (the ladder and the profile have none that waits). Rights and the veil never wait.
 - **Release:** a page names the source revision that built it. Under another one, its first reader or the schedule builds it again. Without `AOF_DEPLOY_GIT_SHA` nothing is stored.
 
 ### Records and honour measures (F2)
