@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildHighDistinctions,judgeHighDistinction} from '../lib/engines/highDistinctions.js';
+import {projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {at,decided,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
 
@@ -20,7 +21,7 @@ test('The Seal of Prosperity needs every part of it by 30:00',()=>{
   for(const conditions of [{startingAge:1},{resources:2},{sharedLandmass:false}])assert.equal(judge('SEAL_OF_PROSPERITY',{facts:seal,conditions}),false);
 });
 
-const mark={minute:45,goldPercent:32.5,goldZones:2,goldSpent:4000,tradeCarts:25,markets:1};
+const mark={minute:45,goldPercent:32.5,goldZones:2,goldSpent:4000,tradeCarts:25,markets:1,besideStarts:[]};
 const dominion=(over={},options={})=>({facts:{economy:known([{...mark,...over}])},...options,game:{act:'MAIN',...options.game}});
 test('The Gilded Dominion needs every part of it by 45:00 in a Main Event',()=>{
   assert.equal(judge('GILDED_DOMINION',dominion()),true);
@@ -34,6 +35,21 @@ test('The Gilded Dominion needs every part of it by 45:00 in a Main Event',()=>{
   assert.equal(judge('GILDED_DOMINION',dominion({minute:30,markets:0},{game:{durationMs:at(40)}})),null);
   // Two times of measuring never add up.
   assert.equal(judge('GILDED_DOMINION',{...dominion(),facts:{economy:known([{...mark,minute:30,tradeCarts:24},{...mark,goldPercent:30}])}}),false);
+});
+test('gold beside an ally’s start does not count',()=>{
+  const beside=(playerId,goldPercent,options={})=>judge('GILDED_DOMINION',{...dominion({},options),facts:{economy:known([{...mark,goldPercent,besideStarts:playerId&&[{playerIds:[playerId],percent:2}]}]),firstTradeCartSentAtMs:known(1)}});
+  assert.deepEqual([beside('ally',34.5),beside('ally',34.49),beside('foe',32.5),beside(null,34.5),beside(null,32.49)],[true,false,true,null,false]);
+  assert.deepEqual([beside('foe',34.5,{open:true}),beside('foe',34.49,{open:true}),beside('foe',32.49,{open:true})],[true,null,false],'open teams');
+});
+test('the influence beside each start is told apart field by field',()=>{
+  const part=(kind,atMs,contribution)=>({kind,atMs,contribution}),field=(clusterId,depositCount,...playerContributions)=>({clusterId,depositCount,playerContributions});
+  const player=(replaySlot,...clusters)=>({replaySlot,mapPresence:{goldControl:{clusters}}});
+  // Beside b's start, beside both starts, and far from any.
+  const participants=[player(1,field('x',5,part('mining_camp',9,1)),field('y',5,part('town_center',0,1)),field('z',10,part('mining_camp',9,1),part('mining_camp',at(46),9))),
+    player(2,field('x',5,part('town_center',0,3)),field('y',5,part('town_center',0,1)),field('z',10))];
+  const facts=goldInfluencePercent=>projectHonourFacts({participants,honourEvidence:{version:'AOF_HONOUR_EVIDENCE_V1',limits:[],unreadPlacements:0,players:[{playerId:1,economy:[{minute:45,goldInfluencePercent,marketSites:0}]}]}},
+    [{replaySlot:1,playerId:'a'},{replaySlot:2,playerId:'b'}]).players[0].economy.value[0].besideStarts;
+  assert.deepEqual(facts(68.75),[{playerIds:['b'],percent:6.25}]);assert.equal(facts(70),null,'it does not add up');
 });
 test('alone, trade must have been possible',()=>{
   const ffa=sent=>judge('GILDED_DOMINION',{...dominion({},{open:true}),facts:{economy:known([mark]),firstTradeCartSentAtMs:sent}});

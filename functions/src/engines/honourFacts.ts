@@ -48,7 +48,9 @@ export interface PlayerHonourFacts {
   wallsInOwnHalf:Evidence<{atMs:number;tiles:number}[]>;
   remoteZonesAt30:Evidence<number>;
   /** The economy at 20, 30 and 45 minutes. Gold spent leaves Trade Carts out; carts are those the Markets could finish. */
-  economy:Evidence<{minute:number;goldPercent:number|null;goldZones:number|null;goldSpent:number|null;tradeCarts:number|null;markets:number}[]>;
+  economy:Evidence<{minute:number;goldPercent:number|null;goldZones:number|null;goldSpent:number|null;tradeCarts:number|null;markets:number;
+    /** The part of `goldPercent` from fields beside other players' starts and not the own one. Null when it cannot be told apart. */
+    besideStarts:{playerIds:string[];percent:number}[]|null}[]>;
   /** The first Trade Cart sent to another player's Market. */
   firstTradeCartSentAtMs:Evidence<number|null>;
   /** Population the Houses placed by 30:00 give. Null for a civilization that needs none. */
@@ -128,6 +130,25 @@ function economyAt(rows:Evidence<Bag[]>,minute:number,key:string,observed:unknow
   return natural(observed)&&observed<minute*60_000?pending('TIME_NOT_COVERED'):natural(value)?known(value):pending('EVIDENCE_NOT_RECORDED');
 }
 const least=(a:unknown,b:unknown)=>natural(a)&&natural(b)?Math.min(a,b):null;
+/** The same calculation as the worker's `goldInfluencePercent`, field by field: the fields within reach of a starting Town Center. */
+function goldBesideStarts(statistics:Bag,slot:number,row:Bag,playerOf:(slot:number)=>string|undefined):{playerIds:string[];percent:number}[]|null{
+  const fields=(participant:Bag):Bag[]=>participant.mapPresence?.goldControl?.clusters??[],own:Bag[]=fields(statistics.participants.find((other:Bag)=>other.replaySlot===slot)??{});
+  let deposits=0,total=0;
+  const beside:{playerIds:string[];deposits:number}[]=[];
+  for(const field of own){
+    deposits+=field.depositCount;
+    const placed=statistics.participants.map((other:Bag)=>({slot:other.replaySlot as number,rows:((fields(other).find(same=>same.clusterId===field.clusterId)?.playerContributions??[]) as Bag[]).filter(part=>part.atMs<=row.minute*60_000)}));
+    const weight=(rows:Bag[])=>rows.reduce((sum,part)=>sum+part.contribution,0),mine=weight(placed.find((other:Bag)=>other.slot===slot)?.rows??[]);
+    if(!mine)continue;
+    const part=field.depositCount*mine/placed.reduce((sum:number,other:Bag)=>sum+weight(other.rows),0);
+    total+=part;
+    const starts:number[]=placed.filter((other:Bag)=>other.rows.some((building:Bag)=>building.kind==='town_center'&&building.atMs===0)).map((other:Bag)=>other.slot);
+    if(starts.length&&!starts.includes(slot))beside.push({playerIds:starts.map(playerOf).filter((id):id is string=>!!id),deposits:part});
+  }
+  // Anything that does not add up to the measured influence was read differently.
+  if(!deposits||Math.abs(100*total/deposits-row.goldInfluencePercent)>.05)return null;
+  return beside.map(({playerIds,deposits:part})=>({playerIds,percent:100*part/deposits}));
+}
 function housing(statistics:Bag,slot:number):PlayerHonourFacts['housingBy30']{
   const layer=statistics.sharedEconomicEvidence,row=layer?.version==='AOF_SHARED_ECONOMIC_EVIDENCE_V1'?
     layer.participants?.find((own:Bag)=>own.replaySlot===slot)?.measures?.nominalAdditionalHousingCapacity:null;
@@ -372,7 +393,7 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
         wallsInOwnHalf:walls(statistics,slot),
         remoteZonesAt30:economyAt(playerEvidence(statistics,slot,'economy'),30,'remoteZones',observed),
         economy:map(playerEvidence(statistics,slot,'economy'),(rows:Bag[])=>rows.map(row=>({minute:row.minute,goldPercent:row.goldInfluencePercent??null,goldZones:row.remoteGoldZones??null,
-          goldSpent:row.goldCommittedWithoutTradeCarts??null,tradeCarts:least(row.tradeCartRequests,row.tradeCartsFeasible),markets:row.marketSites}))),
+          goldSpent:row.goldCommittedWithoutTradeCarts??null,tradeCarts:least(row.tradeCartRequests,row.tradeCartsFeasible),markets:row.marketSites,besideStarts:goldBesideStarts(statistics,slot,row,playerOf)}))),
         firstTradeCartSentAtMs:map(playerEvidence(statistics,slot,'trade'),(rows:Bag[])=>rows.filter(row=>row.buildingId===MARKET).reduce<number|null>((first,row)=>Math.min(first??row.atMs,row.atMs),null)),
         housingBy30:housing(statistics,slot),
         spiesDoneAtMs:spies(playerEvidence(statistics,slot,'research')),

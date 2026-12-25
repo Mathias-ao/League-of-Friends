@@ -20,17 +20,26 @@ const RULES:Readonly<Record<string,HighDistinction>>={
     return all(openingOf(own).villagers(villagers,by),centers.status==='PENDING'?null:centers.value.filter(at=>at<=by).length>=additionalTownCenters,
       houses.status==='PENDING'?null:houses.value===null||houses.value>=housing,zones.status==='PENDING'?null:zones.value>=remoteZones);
   }},
-  AR2_HIGH_GILDED_DOMINION:{description:'By 45:00 in a Main Event: gold fields, remote mines, a Market, Trade Carts and much gold spent.',groups:['Age times','Forward and expansion','Totals and rates'],judge:own=>{
+  AR2_HIGH_GILDED_DOMINION:{description:'By 45:00 in a Main Event: gold fields, remote mines, a Market, Trade Carts and much gold committed.',groups:['Age times','Forward and expansion','Totals and rates'],judge:own=>{
     const {by,equalShare,remoteGoldZones,tradeCarts,markets,gold}=own.balance.highDistinctions.AR2_HIGH_GILDED_DOMINION,{facts,game,player}=own;
     if(game.act===undefined)return null;
     if(game.act!=='MAIN'||game.players.length<3)return false;
     if(facts.economy.status==='PENDING')return null;
-    const allied=own.all.fixedTeams&&game.players.some(row=>row.playerId!==player.playerId&&sameTeam(game,player.playerId,row.playerId));
+    const allies=own.all.fixedTeams?game.players.map(row=>row.playerId).filter(id=>id!==player.playerId&&sameTeam(game,player.playerId,id)):[];
     const sent=facts.firstTradeCartSentAtMs,marks=facts.economy.value.filter(row=>row.minute*60_000<=by);
     // Alone, trade must have been possible: a Trade Cart sent to another player's Market. Orders to an enemy's are not recorded.
-    const trade=allied||(sent.status==='QUALIFIED'&&sent.value!==null&&sent.value<=by?true:null);
+    const trade=allies.length>0||(sent.status==='QUALIFIED'&&sent.value!==null&&sent.value<=by?true:null);
+    // Gold beside an ally's start is not the player's own. With open teams it is not known who was an ally, so gold beside
+    // anybody's start leaves it Pending where it decides.
+    const influence=(row:typeof marks[number]):Known=>{
+      const bar=equalShare*100/game.players.length,enough=least(row.goldPercent,bar);
+      if(!enough||row.goldPercent===null)return enough;
+      if(row.besideStarts===null)return null;
+      const without=(starts:(id:string)=>boolean)=>row.goldPercent!-row.besideStarts!.filter(field=>field.playerIds.some(starts)).reduce((sum,field)=>sum+field.percent,0)>=bar-1e-9;
+      return own.all.fixedTeams?without(id=>allies.includes(id)):without(()=>true)||null;
+    };
     // All of it at one of the measured times. A Game that ended between two of them leaves the end open.
-    const reached=marks.map(row=>all(least(row.goldPercent,equalShare*100/game.players.length),least(row.goldZones,remoteGoldZones),least(row.tradeCarts,tradeCarts),row.markets>=markets,least(row.goldSpent,gold)));
+    const reached=marks.map(row=>all(influence(row),least(row.goldZones,remoteGoldZones),least(row.tradeCarts,tradeCarts),row.markets>=markets,least(row.goldSpent,gold)));
     return all(trade,reached.includes(true)?true:reached.includes(null)||!marks.some(row=>row.minute*60_000===by)?null:false);
   }},
 };
