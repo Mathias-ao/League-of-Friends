@@ -18,8 +18,8 @@ const ray=(radius:number,degrees:number)=>{
 };
 const joints=[0,18,36,54,72,108,126,144,162,180];
 
-/** A stone arch with voussoirs, keystone, piers and sill around the same plate. */
-export function RetainerArch({player}:{player:PlayerRecord}){
+/** A stone arch with voussoirs, keystone, piers and sill around initials or a numeral. */
+export function StoneArch({mark}:{mark:string}){
   return <span className="retainer-arch" aria-hidden="true">
     <svg viewBox="0 0 120 148" focusable="false">
       <path className="arch-recess" d="M15 136V60a45 45 0 0 1 90 0v76z"/>
@@ -30,6 +30,6 @@ export function RetainerArch({player}:{player:PlayerRecord}){
       <path className="arch-stone arch-impost" d="M1 56h17v7H1zM102 56h17v7h-17z"/>
       <path className="arch-stone arch-sill" d="M0 135h120v11H0z"/>
     </svg>
-    <b className="portrait-monogram">{new Player(player).initials}</b>
+    <b className="portrait-monogram">{mark}</b>
   </span>;
 }

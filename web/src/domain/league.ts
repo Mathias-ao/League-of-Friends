@@ -1,3 +1,4 @@
+import type {PastSeason,SeasonHonours,SeasonPlan} from './pastSeasons';
 import type {GameConfiguration} from '../../../functions/src/domain/types';
 import type {EventWarmupChallengeInput,EventWarmupMode,EventWarmupOption} from './eventAdministration';
 export type Page = 'season' | 'events' | 'battles' | 'players' | 'war-room' | 'statistics';
@@ -226,7 +227,7 @@ export interface EmperorsFavorPrintable {code:string;emperor:string;serialNumber
 export interface EmperorsFavorBatch {batchId:string;batchName:string;count:number;favors:EmperorsFavorPrintable[];}
 /** Until the Grand Opening, once a trophy has a holder. `unclaimed` trophies stay unnamed. */
 export interface TrophyCaseData {held:{name:string;holder:string;record:string}[];unclaimed:number}
-export interface LeagueSnapshot {trophies?:TrophyCaseData;revelation?:{open:boolean;openedAt:string|null};membership:Membership;viewer:PlayerRecord|null;season:{seasonId:string;name:string;status:string;currentEmperorPlayerId?:string|null}|null;emperor:PlayerRecord|null;enteredSeason:boolean;hasLeagueHistory:boolean;standings:PlayerRecord[];players:PlayerRecord[];events:EventRecord[];matches:MatchRecord[];}
+export interface LeagueSnapshot {trophies?:TrophyCaseData;seasonPlan?:SeasonPlan|null;pastSeasons?:PastSeason[];revelation?:{open:boolean;openedAt:string|null};membership:Membership;viewer:PlayerRecord|null;season:{seasonId:string;name:string;status:string;currentEmperorPlayerId?:string|null}|null;emperor:PlayerRecord|null;enteredSeason:boolean;hasLeagueHistory:boolean;standings:PlayerRecord[];players:PlayerRecord[];events:EventRecord[];matches:MatchRecord[];}
 export const emptySnapshot=():LeagueSnapshot=>({membership:'SIGNED_OUT',viewer:null,season:null,emperor:null,enteredSeason:false,hasLeagueHistory:false,standings:[],players:[],events:[],matches:[]});
 export const OPEN_BATTLE_STATUSES=['READY','ACTIVE','AWAITING_CONFIRMATION'] as const;
 export function isBattleOpen(status:string|null|undefined){
@@ -245,6 +246,7 @@ export function currentLeagueEvent(snapshot:Pick<LeagueSnapshot,'viewer'|'events
 }
 export function canBrowseLeague(snapshot:Pick<LeagueSnapshot,'membership'|'enteredSeason'|'hasLeagueHistory'>){return snapshot.membership==='ACTIVE'&&(snapshot.enteredSeason||snapshot.hasLeagueHistory);}
 export interface LeagueRepository {
+  seasonHonours?(seasonId:string):Promise<SeasonHonours>;
   requestBattleReckoningReview?(matchId:string,fallenPlayerId:string):Promise<import('./battleReckoning').BattleReckoning>;
   warmupByeReviews?(eventId:string):Promise<{reviews:WarmupByeReview[]}>;
   reviewWarmupBye?(eventId:string,review:WarmupByeReview,decision:'CONFIRM'|'WITHDRAW',reason:string):Promise<unknown>;
