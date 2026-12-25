@@ -33,7 +33,7 @@ async function fill(){
   // A Battle that only exists through what is below it, and every part somewhere.
   for(const part of PART)set(`matches/gone/${part}/a`);
   for(let i=0;i<320;i++)set(`matches/old/games/G${i}/replaySources/s`);
-  set('leagueState/singleton',{activeSeasonId:'old',featuredEventId:'old',currentEmperorPlayerId:'emperor',warRoom:{status:'OPEN'},personalityRevelation:{version:'x'},powerRatingProjection:{generation:'g'},updatedAt:at});
+  set('leagueState/singleton',{activeSeasonId:'old',lastClosedSeasonId:'older',featuredEventId:'old',currentEmperorPlayerId:'emperor',warRoom:{status:'OPEN'},personalityRevelation:{version:'x'},powerRatingProjection:{generation:'g'},updatedAt:at});
   set('leagueState/records',{changed:false});
   await writer.close();
 }
@@ -82,7 +82,9 @@ await db.doc('players/ada').update({surprise:SECRET});
 assert.deepEqual((await readLeague(db)).unknown,[['players (field surprise)',1]]);await refused(null,/field surprise/);
 await db.doc('players/ada').set(before['players/ada']);
 await db.doc('players/emperor').update({role:'PLAYER'});await refused(null,/No active administrator/);
-await db.doc('players/emperor').set(before['players/emperor']);
+await db.doc('players/ada').update({role:'ADMIN'});
+for(const change of [{role:'PLAYER'},{role:'ADMIN',membershipStatus:'SUSPENDED'}]){await db.doc('players/emperor').update(change);await refused(null,/reigning Emperor is not an active administrator/);}
+await db.doc('players/ada').set(before['players/ada']);await db.doc('players/emperor').set(before['players/emperor']);
 
 // Cut off in the middle, then again. New data and changed data in between are left alone.
 await fill();
