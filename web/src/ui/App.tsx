@@ -5,6 +5,7 @@ import {lombardia,brand} from '../data/content';
 import {Avatar,Modal,Sigil} from './Primitives';
 import {AofSeal} from './AofSeal';
 import {FrontPageNotifications} from './FrontPageNotifications';
+import {Announcements} from './Announcements';
 import {SeasonView,EventsView,BattlesView,PlayersView,WarRoomView} from './Views';
 import {ImperialOpeningControls,ImperialWarRoom} from './ImperialWarRoom';
 import {mayReadImperialRoom} from '../domain/warRoomPresentation';
@@ -48,6 +49,8 @@ export function App({repository}:{repository:LeagueRepository}){
   const [bootstrapAborted,setBootstrapAborted]=useState(false);
   const [standingsRefreshRevision,setStandingsRefreshRevision]=useState(0);
   const accessResolved=useRef(false),previousCanBrowse=useRef(false);
+  // The War Room has windows of its own, the Grand Opening first of all.
+  const [roomClear,setRoomClear]=useState(false);
   const preview=repository.mode==='preview',busy=actionBusy,canBrowse=canBrowseLeague(snapshot);
   const leagueEntryVisible=loading||snapshot.membership!=='ACTIVE';
   // First Inscription (design 11 section 3.1): inert and absent unless the repository reports an incomplete inscription.
@@ -267,7 +270,7 @@ export function App({repository}:{repository:LeagueRepository}){
   const opened=grandOpened(snapshot,import.meta.env),shownPage:Page=opened&&page==='players'?'war-room':page;
   const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView snapshot={snapshot} profile={(id,choose)=><DetailDialog key={id} {...props} inline openPlayer={choose}
     authUid={snapshotUid.current} selection={{type:'player',id,request:0}} requests={detailReads.current} onClose={()=>{}}/>}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(mayReadImperialRoom(snapshot,repository,snapshotUid.current,import.meta.env)?<ImperialWarRoom
-    key={JSON.stringify([snapshotUid.current,snapshot.viewer?.playerId,snapshot.season?.seasonId])} {...props} authUid={snapshotUid.current}
+    key={JSON.stringify([snapshotUid.current,snapshot.viewer?.playerId,snapshot.season?.seasonId])} {...props} onClear={setRoomClear} authUid={snapshotUid.current}
     openProfile={(id,context,pair)=>void detail('player',id,false,undefined,undefined,{...context,pair})}/>:<>
     <WarRoomView {...props}/><ImperialOpeningControls {...props} authUid={snapshotUid.current} onOpened={()=>void refresh()}/></>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})} onAdminister={()=>setDialog({type:'season-admin'})}/>,[snapshot,page,preview,busy,repository]);
   const title=dialog?.type==='rules'?'The rules of the campaign':dialog?.type==='story'?'The War for Lombardia':dialog?.type==='account'?'Your league identity':dialog?.type==='favor-admin'?"Issue Emperor's Favors":dialog?.type==='season-admin'?'Season administration':dialog?.type==='favors'?dialog.data.batchName:'';
@@ -315,6 +318,8 @@ export function App({repository}:{repository:LeagueRepository}){
           {inscriptionError&&<button className="league-entry-primary" onClick={()=>setInscriptionRetry(n=>n+1)}>Try again</button>}
           <button className="league-entry-secondary" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}>Sign out</button></div>
       </section></div>)}
+    {snapshot.viewer&&<Announcements key={'announcements:'+snapshot.viewer.playerId} rows={(snapshot.announcements??[]).filter(row=>row.surface===shownPage)} playerId={snapshot.viewer.playerId}
+      open={canBrowse&&sectionOpen&&!loading&&!blocking&&!dialog&&(shownPage!=='war-room'||roomClear)} openEvent={openEvent} openMatch={openMatch}/>}
     {notice&&<div className="toast" role="status"><Check size={17}/>{notice}</div>}
     {busy&&<div className="working" role="status"><LoaderCircle size={16} className="spin"/>Working…</div>}
     {dialog&&'id' in dialog?<DetailDialog key={dialog.type+':'+dialog.id+(dialog.room?':'+dialog.request:'')} {...props} actionError={visibleDetailActionError} authUid={snapshotUid.current} selection={dialog} requests={detailReads.current} openMatchFromEvent={dialog.type==='event'?(id,tab,audit)=>openMatchFromEvent(dialog,id,tab,audit):undefined} onClose={()=>closeDetail(dialog)}/>:dialog&&<Modal key={dialog.type} title={title} wide={['favor-admin','favors','season-admin'].includes(dialog.type)} onClose={()=>{detailRequest.current++;setDialog(null);setError('');}}>

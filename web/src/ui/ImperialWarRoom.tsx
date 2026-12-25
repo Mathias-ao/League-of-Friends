@@ -53,7 +53,9 @@ export function ImperialOpeningControls({snapshot,repository,authUid,onOpened}:R
 }
 
 /** All live data in this room are viewer-scoped reads. The Silver March review supplies its own data. */
-export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMatch}:RoomAccess&{
+export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMatch,onClear}:RoomAccess&{
+  /** Whether no window of the room itself is open. */
+  onClear?:(clear:boolean)=>void;
   openProfile:(playerId:string,context:RetainerProfileContext,pair?:VisiblePair)=>void;openMatch:(id:string)=>void;
 }){
   const viewerId=snapshot.viewer!.playerId,seasonId=snapshot.season?.seasonId??null;
@@ -87,6 +89,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
     try{if(localStorage.getItem(seenKey)==='1')return null;}catch{/* Ceremony can still be revisited. */}
     return {kind:'opening'};
   });
+  useEffect(()=>{onClear?.(!active);return ()=>onClear?.(false);},[!active,onClear]);
   const [seasonNote,setSeasonNote]=useState('');
   const [working,setWorking]=useState(false);
   const workingRef=useRef(false);
