@@ -34,12 +34,12 @@ function measured(matchId,gameId,match,game,source){
 const writer=db.bulkWriter(),set=(path,data)=>void writer.set(db.doc(path),data);
 set('leagueState/singleton',{activeSeasonId:'S2',currentEmperorPlayerId:'emperor'});
 for(const id of P){
-  set('players/'+id,{steamName:'Name '+id,role:id==='emperor'?'ADMIN':'PLAYER',membershipStatus:'ACTIVE',currentPowerRating:1000,goldBalance:7,showcasedAwardIds:['shown','school'],showcasedRecordCodes:['fast']});
+  set('players/'+id,{steamName:'Name '+id,role:id==='emperor'?'ADMIN':'PLAYER',membershipStatus:'ACTIVE',currentPowerRating:1000,goldBalance:7,showcasedRecordCodes:['fast']});
   set('authLinks/'+id,{playerId:id});
   set(`players/${id}/statistics/lifetime`,{matchesPlayed:4,matchesWon:2,matchesLost:2,lastPlayedAt:at(4)});
-  set(`players/${id}/achievements/shown`,{status:'ACTIVE',name:'Shown',firstAwardedAt:at(1)});
-  set(`players/${id}/achievements/hidden`,{status:'ACTIVE',name:'Not chosen'});
-  set(`players/${id}/achievements/school`,{status:'ACTIVE',name:'Secret epithet',ownerOnly:true});
+  set(`players/${id}/achievements/shown`,{status:'ACTIVE',name:'Shown · Expert',rank:3,firstAwardedAt:at(1),rises:[{rank:1,name:'Shown',matchId:'S2M0',eventId:'E1',earnedAtMs:1},{rank:3,name:'Shown · Expert',matchId:'contest',eventId:null,earnedAtMs:2}]});
+  set(`players/${id}/achievements/hidden`,{status:'ACTIVE',name:'Not public',rises:[{rank:1,name:'Not public',matchId:'contest',eventId:null,earnedAtMs:1}]});
+  set(`players/${id}/achievements/school`,{status:'ACTIVE',name:'Secret epithet',epithet:true});
   set(`players/${id}/achievements/learned`,{status:'ACTIVE',name:'A School',leagueWide:true,eventId:'E1',description:'How it was won',firstAwardedAt:at(1)});
   set(`players/${id}/achievements/contestSchool`,{status:'ACTIVE',name:'A School of a contest',leagueWide:true,eventId:null,description:'Won there',firstAwardedAt:at(1)});
   set(`players/${id}/achievements/medal`,{status:'ACTIVE',tab:'High Distinctions',name:'Medal',battles:[
@@ -104,7 +104,7 @@ await db.doc('leaguePointLedger/hidden').delete();
 
 // Storage keeps the parts apart. Nothing private, hidden or veiled is in the shared document.
 const shared=JSON.stringify(await row('player_a')),own=JSON.stringify((await db.doc('pages/player_a/private/a').get()).data());
-assert.doesNotMatch(shared,/Not chosen|Secret epithet|Private pair|goldBalance|ARCHRIVAL|Name a|contest|Won there|learned|First Muster/i);
+assert.doesNotMatch(shared,/Not public|Expert|Secret epithet|Private pair|goldBalance|ARCHRIVAL|Name a|contest|Won there|learned|First Muster/i);
 assert.match(own,/Secret epithet/);assert.match(own,/Private pair/);assert.doesNotMatch(own,/ARCHRIVAL/);
 assert.deepEqual((await db.collection('pages/player_a/private').get()).docs.map(doc=>doc.id),['a']);
 const [,,mine,others,admins]=before;
@@ -112,7 +112,6 @@ assert.equal(mine.achievementCollection.length,7);assert.equal(mine.player.goldB
 for(const view of [others,admins]){
   assert.equal(view.achievementCollection,undefined);assert.deepEqual(view.relationships,[]);assert.deepEqual(view.achievements.map(a=>a.name),['Medal','A School','Shown']);
   assert.deepEqual(view.achievements[0].battles.map(row=>row.title),['First Muster']);
-  assert.deepEqual(view.achievements.map(a=>a.chosen),[undefined,undefined,true]);
 }
 assert.equal(others.player.goldBalance,undefined);assert.equal(admins.player.goldBalance,7);
 const plainRead=await readPage('player','a');
@@ -210,8 +209,8 @@ await without('players/a',{membershipStatus:'SUSPENDED'},async()=>{
 });
 await without('authLinks/a',{playerId:'b'},async()=>{const view=await profile('a','a');assert.equal(view.achievementCollection,undefined);assert.equal(view.player.goldBalance,undefined);assert.deepEqual(view.relationships,[]);});
 await without('players/emperor',{role:'PLAYER'},async()=>assert.equal((await profile('emperor','a')).player.goldBalance,undefined));
-await without('players/a',{showcasedAwardIds:[],showcasedRecordCodes:[]},async()=>{
-  assert.deepEqual((await profile('b','a')).achievements.map(a=>a.name),['Medal','A School']);assert.deepEqual((await profile('a','a')).chronicleShowcase.selectedRecords,[]);});
+await without('players/a',{showcasedRecordCodes:[]},async()=>{
+  assert.deepEqual((await profile('a','a')).chronicleShowcase.selectedRecords,[]);});
 await without('leagueState/singleton',{currentEmperorPlayerId:'a'},async()=>{
   const view=await start('b');assert.equal(view.emperor.playerId,'a');assert.ok(view.leaderboard.every(p=>p.playerId!=='a'));});
 await without('leagueState/singleton',{activeSeasonId:'S1'},async()=>{
@@ -226,7 +225,7 @@ await without('events/E1',{title:'Renamed'},async()=>assert.equal((await profile
 const names=async()=>(await profile('b','a')).achievements.map(a=>[a.name,a.battles?.length]).sort();
 const opened={personalityRevelation:{version:'AOF_WAR_ROOM_GRAND_OPENING_V1',status:'AUTHORIZED_OPEN',revision:1,authorizationRef:'synthetic',openedAt:at(1)}};
 await without('leagueState/singleton',opened,async()=>{
-  assert.deepEqual(await names(),[['A School of a contest',null],['A School',null],['Medal',2],['Shown',null],['Won in a contest',1]].map(([name,battles])=>[name,battles??undefined]));await agree('after the Grand Opening');});
+  assert.deepEqual(await names(),[['A School of a contest',null],['A School',null],['Medal',2],['Not public',null],['Secret epithet',null],['Shown · Expert',null],['Won in a contest',1]].map(([name,battles])=>[name,battles??undefined]));await agree('after the Grand Opening');});
 assert.deepEqual(await names(),[['A School',undefined],['Medal',1],['Shown',undefined]]);
 await agree('after the rights');
 

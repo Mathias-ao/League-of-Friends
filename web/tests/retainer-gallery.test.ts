@@ -5,6 +5,7 @@ import {createRoot} from 'react-dom/client';
 import {JSDOM} from 'jsdom';
 import {emptySnapshot,type LeagueSnapshot} from '../src/domain/league';
 import {RetainerGallery} from '../src/ui/RetainerGallery';
+import {ProfileHonours} from '../src/ui/ProfileHonours';
 import {ReputationRelief} from '../src/ui/ReputationRelief';
 
 function mount(){
@@ -59,5 +60,23 @@ test('a relief keeps its central symbol at every stage; only the craftsmanship c
   }
   assert.equal(symbols.size,1);
   assert.equal(frames.size,6,'stages I-V differ from the plain carving and from each other');
+  await act(async()=>root.unmount());dom.window.close();
+});
+
+test('a profile shows every earned honour by its weight, tells on request what it was for, and never what is missing',async()=>{
+  const {dom,root}=mount(),document=dom.window.document,texts=(selector:string)=>[...document.querySelectorAll(selector)].map(node=>node.textContent);
+  const rank=(name:string,rank:number)=>({kind:'DISTINCTION' as const,awardId:name,name:name+' · R',description:'Proof of '+name,rank});
+  const show=(honours:Parameters<typeof ProfileHonours>[0]['honours'])=>act(async()=>root.render(React.createElement(ProfileHonours,{honours})));
+  await show([{kind:'HIGH_DISTINCTION',awardId:'h',name:'Seal',description:'How.',battles:[{matchId:'a',title:'Muster'},{matchId:'b',title:'Muster'}]},{kind:'TROPHY',awardId:'t',name:'Fast Castle Trophy',description:'16:05'},
+    rank('Drush',4),rank('Walls',3),rank('Boom',2),rank('Raids Performed',1),{awardId:'x',name:'Without a kind',description:''}]);
+  assert.deepEqual(texts('.honour-frames strong'),['Seal ×2','Fast Castle Trophy']);
+  assert.deepEqual([...document.querySelectorAll('section[data-rank]')].map(node=>[node.getAttribute('data-rank'),node.querySelector('h4')!.textContent,node.querySelector('button')!.textContent,!!node.closest('details')]),
+    [['4','◆◆◆◆Elite','Drush',false],['3','◆◆◆Expert','Walls',false],['2','◆◆Practiced','Boom',true],['1','◆Initiate','Raids Performed',true]]);
+  assert.doesNotMatch(document.body.textContent!,/Without a kind|locked|%|of 38/i);
+  const seal=document.querySelector<HTMLButtonElement>('.honour-frames button')!;
+  await act(async()=>seal.click());assert.deepEqual(texts('.honour-story'),['Seal How. Earned in Muster (2).']);
+  await act(async()=>seal.click());assert.deepEqual(texts('.honour-story'),[]);
+  await show([rank('Boom',2)]);assert.equal(document.querySelector('details'),null,'lower ranks stand open when they are all there is');
+  await show([]);assert.equal(document.querySelector('.profile-honours')!.textContent,'No honours yet');
   await act(async()=>root.unmount());dom.window.close();
 });

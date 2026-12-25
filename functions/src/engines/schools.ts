@@ -6,13 +6,13 @@ import {EPITHETS,SCHOOLS} from './recognitionCatalogue.js';
 
 /** The three hidden Schools of 14a §4 and the epithet for all of them. Server only. The player who
  * earned one sees all of it. Everyone else sees it too, explained (owner, 25 December 2026), and never that another exists. */
-export const SCHOOLS_VERSION='AOF_SCHOOLS_V4';
+export const SCHOOLS_VERSION='AOF_SCHOOLS_V5';
 export interface SchoolAward {
   schemaVersion:typeof SCHOOLS_VERSION;awardId:string;achievementId:string;name:string;description:string;tab:string;scope:'LIFETIME';status:'ACTIVE';
   /** An earned School. */
   leagueWide?:true;
-  /** The epithet: other players see it once it is worn. */
-  ownerOnly?:true;
+  /** The title for all of them. */
+  epithet?:true;
   /** `eventId` is null for a War Room contest. */
   configuration:string;eventId:string|null;matchId:string;gameId:string;earnedAtMs:number;
 }
@@ -58,7 +58,7 @@ export function judgeSchool(entry:HonourGame,playerId:string,schoolId:string,bal
 export function buildSchools(games:readonly HonourGame[],versions:readonly RecognitionBalance[]):Map<string,SchoolAward[]>{
   const awards=new Map<string,SchoolAward[]>();
   const award=(id:string,name:string,description:string,configuration:string,{game}:HonourGame):SchoolAward=>({schemaVersion:SCHOOLS_VERSION,awardId:id,achievementId:id,name,description,tab:'Opening',
-    scope:'LIFETIME',status:'ACTIVE',...(SCHOOLS.some(row=>row.id===id)?{leagueWide:true}:{ownerOnly:true}),configuration,eventId:game.eventId??null,matchId:game.matchId,gameId:game.gameId,earnedAtMs:game.orderAtMs});
+    scope:'LIFETIME',status:'ACTIVE',...(SCHOOLS.some(row=>row.id===id)?{leagueWide:true}:{epithet:true}),configuration,eventId:game.eventId??null,matchId:game.matchId,gameId:game.gameId,earnedAtMs:game.orderAtMs});
   const ordered=officialGames(games);
   for(const playerId of new Set(ordered.flatMap(({game})=>game.players.map(player=>player.playerId)))){
     const own=ordered.filter(({game})=>game.players.some(player=>player.playerId===playerId)),held:{award:SchoolAward;entry:HonourGame}[]=[];

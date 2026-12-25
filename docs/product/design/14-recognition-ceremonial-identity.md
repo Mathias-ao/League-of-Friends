@@ -52,6 +52,21 @@ Respect the functional nameplate limits: one voluntarily equipped active epithet
 
 Provide a dedicated collection of earned Distinctions and High Distinctions; historical career narration belongs exclusively to the Chronicle. Preserve the Chronicle Personal Leaf's approved collection and private ledger semantics. Avoid public completion percentages, medal leaderboards and walls of locked awards. Distinguish unavailable/deferred concepts from available but unearned recognition; owner inspection of requirements may use a secondary catalogue surface subject to existing access rules.
 
+### 1.6 Tiers on the profile and in the Verdict
+
+The owner approved this order on 25 December 2026, "but [put] them approprately to not take up too much space in the window - UX in the imperial verdict has to be maintained and every relevant thing to see here should be shown with appropriate design and size to not steal the show". Size comes first, then ornament and colour, and no tier depends on colour alone:
+
+1. **High Distinctions:** the largest object, a gold medal with crimson enamel in a crimson frame. Each has its own silhouette.
+2. **Trophies, Schools, epithets:** middle size. A trophy stands in a stone niche, a School is a violet shield under a gold banner, an epithet is an inscription.
+3. **Elite:** gold shield, red enamel, crown and laurels.
+4. **Expert:** smaller gilded-silver shield on blue, with crest and scrolls.
+5. **Practiced:** small bordered silver shield.
+6. **Initiate:** the smallest, a plain bronze shield.
+
+- **Profile:** one low section above the Battle record. Practiced and Initiate fold away when a higher rank is held. Choosing an honour tells below its row what it was given for.
+- **Imperial Verdict:** the same objects, kept low, so that the standings before and the Commendations after keep their place. Distinction ranks take one line for each Retainer, with four shown and the rest folded away.
+- **Artwork:** the shields use the engraved emblems that exist, so some families share one until they have their own.
+
 ## 2. Approved ceremonial player experience (owner decisions 4 and 8)
 
 Recognition intensity corresponds to the significance of the accomplishment: ordinary progression is primarily personal; exceptional honours and current trophy transfers can become shared imperial occasions within existing visibility rules. All reveals are optional, dismissible, revisitable and compatible with reduced motion.
@@ -64,7 +79,7 @@ Recognition intensity corresponds to the significance of the accomplishment: ord
 | Trophy transfers | Shared announcement of new possession and restrained emphasis on the current holder |
 | Legendary recognition | Personalized formal bestowal and historical remembrance |
 
-The Imperial Verdict shows all of them for its Event, and size is weight: great frames for High Distinctions, middle ones for trophies and Schools, one small line for each Retainer's Distinction ranks (owner, 25 December 2026).
+The Imperial Verdict shows all of them for its Event, and size is weight: see [§1.6](#16-tiers-on-the-profile-and-in-the-verdict).
 
 Reuse existing sealed correspondence and masthead dispatches; no separate notification centre, mandatory sound, full-screen interruption or repeated celebration at login. Ordinary Distinctions retain their dignity. Corrections and withdrawals receive neutral factual notices, not ceremonies. A historical entitlement imported on first read is not a new bestowal. Do not equate opening or dismissing a reveal with granting or equipping an honour.
 

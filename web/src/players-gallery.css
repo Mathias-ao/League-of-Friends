@@ -73,12 +73,8 @@
 .inline-profile .player-profile-experience .profile-record-primary>div:last-child{padding-inline-end:0}
 .inline-profile .player-profile-experience .profile-record-primary strong{font-size:1.25rem}
 .inline-profile .player-profile-experience .profile-record-primary span{color:#d9bd86;font:600 .8rem Cinzel,serif;letter-spacing:.04em}
-.inline-profile .profile-chronicle-action{grid-column:1;padding:0}
-.inline-profile .profile-chronicle-trigger{height:100%;margin:0;border-color:var(--frame-line);background:#241c15;color:#e6c98f;font:600 .86rem Cinzel,serif}
-.inline-profile .player-profile-experience>.profile-records{grid-column:2}
-.inline-profile .profile-deeds-bar{height:100%;min-height:46px;border-color:var(--frame-line);background:#1f1812}
-.inline-profile .profile-deed>span{color:#b9aa98;font-size:.68rem}
-.inline-profile .profile-deed-empty{justify-items:start;padding-inline-start:1rem;color:#b9aa98;font-size:.82rem}
+.inline-profile .profile-chronicle-action{padding:0}
+.inline-profile .profile-chronicle-trigger{margin:0;border-color:var(--frame-line);background:#241c15;color:#e6c98f;font:600 .86rem Cinzel,serif}
 .inline-profile .revealed-retainer{border:0;background:none;box-shadow:none}
 .inline-profile .revealed-retainer>section{padding:.4rem clamp(.4rem,2vw,1.6rem)}
 .inline-profile .revealed-retainer>section:first-child{padding-inline-start:0}
@@ -122,7 +118,6 @@
 .inline-profile details>summary{padding:.75rem 1rem;color:#e6c98f;font:600 .88rem Cinzel,serif;cursor:pointer}
 /* Unchosen niches stand back; recessed panels and one fading rule instead of boxes in boxes. */
 .retainer-niche:not(.chosen,:hover,:focus-visible) .retainer-arch{filter:drop-shadow(0 9px 9px #0009) brightness(.82)}
-.inline-profile .profile-records .profile-deeds-bar{border-inline-start:3px solid var(--frame-gold)}
 .inline-profile :is(.revealed-personality,.retainer-summary>section[aria-label="Personality"]){border-inline-end:1px solid;border-image:linear-gradient(180deg,transparent,var(--frame-gold) 15% 85%,transparent) 1}
 .inline-profile .battle-carousel-arrow{
   position:static;justify-self:center;width:31px;height:31px;min-height:0;padding:0;border:1px solid var(--frame-gold);border-radius:0;transform:rotate(45deg);background:#241c15;color:#edd193;box-shadow:inset 0 0 0 3px #17120e;
@@ -135,7 +130,6 @@
   .retainer-row{grid-column:1;padding-inline:.8rem}
   .retainer-niche{flex-basis:118px}
   .retainer-profile{padding-inline:.7rem}
-  .inline-profile .player-profile-experience>:is(.profile-chronicle-action,.profile-records){grid-column:1/-1}
   .inline-profile .player-profile-experience .profile-hero{padding:.8rem .9rem}
   .inline-profile .player-profile-experience .profile-record-primary>div:first-child{padding-inline-start:0}
   .retainer-arcade{scroll-margin-top:118px}

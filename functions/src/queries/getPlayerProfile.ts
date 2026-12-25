@@ -5,7 +5,9 @@ import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import type { Player } from "../domain/types.js";
 import { grandOpening } from "../domain/grandOpening.js";
-import type { OwnPlayerPart, PlayerPart } from "../pages/playerPage.js";
+import { holderAt, performance } from "../engines/trophies.js";
+import { PROFILE_HONOURS, type OwnPlayerPart, type ProfileHonour } from "../pages/playerPage.js";
+import { readTrophies } from "../services/competitiveRecordsProjection.js";
 import { readPage } from "../services/storedPages.js";
 import { playerMap, publicPlayer } from "./querySupport.js";
 
@@ -28,10 +30,9 @@ export function veiledPairs(pairs: OwnPlayerPart["pairs"]) {
   }));
 }
 
-type Award = PlayerPart["awards"]["always"][number];
-/** Names the Battles of an award, and leaves out what only decides who sees it. */
-const publicAward = <T extends Award>({ status: _, ownerOnly: _owner, leagueWide: _shared, eventId: _event, battles, ...award }: T, title: (eventId: string | null) => string) =>
-  ({ ...award, ...(battles ? { battles: battles.map(({ matchId, eventId }) => ({ matchId, title: title(eventId) })) } : {}) });
+/** Names the Battles of an award by their Events. */
+const named = (battles: readonly { matchId: string; eventId: string | null }[] | undefined, title: (eventId: string | null) => string) =>
+  battles ? { battles: battles.map(({ matchId, eventId }) => ({ matchId, title: title(eventId) })) } : {};
 
 export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, async (request) => {
   const actor = await requireLeaguePlayer(request);
@@ -39,31 +40,35 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
   const own = playerId === actor.playerId;
   if (playerId.includes("/")) throw new HttpsError("not-found", "Player not found.");
 
-  // Who the player is, what they chose to show and which Season runs are always read live.
+  // Who the player is, which records they chose to show and which Season runs are always read live.
   const [playersSnapshot, leagueStateSnapshot] = await Promise.all([
     db.collection(collections.players).get(),
     db.collection(collections.leagueState).doc(leagueStateDocumentId).get(),
   ]);
   const players = playerMap(playersSnapshot);
-  const player = players.get(playerId) as (Player & { showcasedRecordCodes?: string[]; showcasedAwardIds?: string[] }) | undefined;
+  const player = players.get(playerId) as (Player & { showcasedRecordCodes?: string[] }) | undefined;
   if (!player || player.membershipStatus === "SUSPENDED") throw new HttpsError("not-found", "Player not found.");
   const activeSeasonId = (leagueStateSnapshot.data()?.activeSeasonId as string | undefined) || null;
   const warRoomOpen = grandOpening(leagueStateSnapshot.data()?.personalityRevelation).open;
-  const [page, seasonPage] = await Promise.all([
+  const [page, seasonPage, trophies] = await Promise.all([
     // A page of the previous Season is outdated the moment the next one opens.
     readPage("player", playerId, { owner: own ? playerId : undefined, veiled: warRoomOpen,
       current: (stored) => (stored.season?.seasonId ?? null) === activeSeasonId }),
     activeSeasonId ? readPage("season", activeSeasonId) : null,
+    // Possession changes with the clock, so it is read live.
+    activeSeasonId ? readTrophies(activeSeasonId) : [],
   ]);
   if (!page) throw new HttpsError("not-found", "Player not found.");
   const { shared } = page;
+  const held = trophies.flatMap((trophy): ProfileHonour[] => {
+    const holder = holderAt(trophy, Date.now());
+    return holder?.playerId === playerId ? [{ kind: "TROPHY", awardId: trophy.trophyId, name: trophy.name, rank: null,
+      description: performance(trophy.trophyId, holder.score), firstAwardedAt: new Date(holder.fromMs).toISOString() }] : [];
+  });
 
   // A High Distinction names every Battle it was earned in, by its Event. A renamed Event shows at once.
-  const { always, chosen } = (page.veiled ?? shared).awards;
-  const choices = (player.showcasedAwardIds ?? []).slice(0, 3);
-  // A choice that was taken back never waits for a rebuild.
-  const shown = [...always, ...chosen.filter((award) => choices.includes(award.awardId)).map((award) => ({ ...award, chosen: true as const }))];
-  const eventIds = [...new Set([...shown, ...(page.own?.awards ?? [])].flatMap((award) => (award.battles ?? []).flatMap((row) => row.eventId ?? [])))];
+  const honours = [...(page.veiled ?? shared).honours, ...held].sort((a, b) => PROFILE_HONOURS.indexOf(a.kind) - PROFILE_HONOURS.indexOf(b.kind));
+  const eventIds = [...new Set([...honours, ...(page.own?.awards ?? [])].flatMap((award: { battles?: { eventId: string | null }[] }) => (award.battles ?? []).flatMap((row) => row.eventId ?? [])))];
   const events = new Map((await Promise.all(eventIds.map((id) => db.collection(collections.events).doc(id).get()))).map((event) => [event.id, event.data()?.title]));
   const title = (eventId: string | null) => eventId === null ? "War Room contest" : String(events.get(eventId) ?? eventId);
 
@@ -83,7 +88,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     };
   }
 
-  const named = (rows: typeof shared.opponents) => rows
+  const others = (rows: typeof shared.opponents) => rows
     .map(({ playerId: other, ...row }) => ({ player: publicPlayer(other, players.get(other)), ...row }))
     .sort((left, right) => right.matchesTogether - left.matchesTogether || left.player.steamName.localeCompare(right.player.steamName));
   const pairs = (page.own?.pairs ?? [])
@@ -103,15 +108,15 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     },
     lifetime: shared.lifetime,
     activeSeason: season,
-    // Never expose another player's full achievement collection.
-    achievements: shown.map((award) => publicAward(award, title)),
+    // The collection below also holds what is still behind the veil, so only its owner reads it.
+    achievements: honours.map((honour) => ({ ...honour, ...named(honour.battles, title) })),
     ...(own ? {
-      achievementCollection: page.own!.awards.map((award) => publicAward(award, title)),
+      achievementCollection: page.own!.awards.map(({ status: _, leagueWide: _school, epithet: _title, eventId: _event, rises: _rises, ...award }) => ({ ...award, ...named(award.battles, title) })),
       chronicleShowcase: { selectedRecords: (player.showcasedRecordCodes ?? []).filter((code) => typeof code === "string").slice(0, 3)
         .flatMap((code) => shared.lifetime.recordsHeld.filter((record) => record.code === code)) },
     } : {}),
-    opponents: named(shared.opponents),
-    teammates: named(shared.teammates),
+    opponents: others(shared.opponents),
+    teammates: others(shared.teammates),
     relationships: pairs.map(({ pair, otherPlayer }) => ({ ...veiledPairs([pair])[0], otherPlayer })),
   };
 });

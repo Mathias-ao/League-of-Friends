@@ -1,6 +1,7 @@
 import {Timestamp,type Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
+import type {DistinctionAward} from '../engines/distinctions.js';
 import {publicBattles,type HighDistinctionBattle} from '../engines/highDistinctions.js';
 import {iso} from '../queries/querySupport.js';
 
@@ -57,7 +58,8 @@ interface AwardDocument {
   name?: string;
   description?: string;
   rank?: number;
-  ownerOnly?: boolean;
+  epithet?: boolean;
+  rises?: DistinctionAward['rises'];
   tab?: string;
   leagueWide?: boolean;
   eventId?: string|null;
@@ -75,22 +77,24 @@ interface RecordDocument {
   holders?: Array<{ playerId?: string; value?: number; matchId?: string; gameId?: string }>;
 }
 
-interface ShownAward {
-  awardId:string;name:string;description:string;firstAwardedAt:string|null;tab?:string|null;status?:string;ownerOnly?:boolean;leagueWide?:boolean;eventId?:string|null;
-  battles?:{matchId:string;eventId:string|null;earnedAtMs:number}[];
+export const PROFILE_HONOURS=['HIGH_DISTINCTION','TROPHY','RARE','EPITHET','DISTINCTION'] as const;
+export interface ProfileHonour {
+  kind:typeof PROFILE_HONOURS[number];awardId:string;name:string;description:string;rank:number|null;firstAwardedAt:string|null;
+  battles?:{matchId:string;eventId:string|null}[];
 }
-/** What everyone sees on a profile: every High Distinction, every earned School with its explanation (owner, 25 December
- * 2026), and up to three chosen awards. What a War Room contest brought stays unmentioned until the Grand Opening. */
-export function showcasedAwards<T extends ShownAward>(awards:T[],showcasedAwardIds:string[],warRoomOpen:boolean):{always:ShownAward[];chosen:ShownAward[]}{
-  const chosen=showcasedAwardIds.slice(0,3),high=(award:T)=>award.tab==='High Distinctions';
-  return {always:[...awards.filter(high).flatMap(award=>{
-    const battles=publicBattles(award,{warRoomOpen}) as NonNullable<ShownAward['battles']>;
-    return battles.length?[{...award,battles,firstAwardedAt:new Date(battles[0].earnedAtMs).toISOString()}]:[];
-  }),
-  // Without its ID, which would place it in a group.
-  ...awards.filter(award=>award.leagueWide&&!award.ownerOnly&&(typeof award.eventId==='string'||warRoomOpen))
-    .map(({name,description,firstAwardedAt})=>({awardId:name,name,description,firstAwardedAt}))],
-  chosen:awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly&&!award.leagueWide&&!high(award))};
+type PageAward=Pick<AwardDocument,'status'|'leagueWide'|'epithet'|'eventId'|'battles'|'rises'>&{awardId:string;tab?:string|null;name:string;description:string;firstAwardedAt:string|null};
+/** What everyone sees on a profile: every earned honour, the weightiest first (owner, 25 December 2026). What a War Room
+ * contest brought stays unmentioned until the Grand Opening: a Distinction then shows the rank its Events brought. */
+export function publicHonours(awards:readonly PageAward[],warRoomOpen:boolean):ProfileHonour[]{
+  const open=({eventId}:{eventId?:string|null})=>typeof eventId==='string'||warRoomOpen&&eventId===null,day=(ms:number)=>new Date(ms).toISOString();
+  const schoolsOpen=awards.filter(award=>award.leagueWide).every(open);
+  return awards.flatMap((award):ProfileHonour[]=>{
+    const {awardId,name,description,firstAwardedAt}=award,battles=publicBattles(award,{warRoomOpen}),rise=award.rises?.filter(open).at(-1);
+    if(battles.length)return [{kind:'HIGH_DISTINCTION',awardId,name,description,rank:null,battles:battles.map(({matchId,eventId})=>({matchId,eventId})),firstAwardedAt:day(battles[0].earnedAtMs)}];
+    // Without its ID, which would tell that it belongs to a group.
+    if(award.leagueWide&&open(award)||award.epithet&&schoolsOpen)return [{kind:award.epithet?'EPITHET':'RARE',awardId:name,name,description,rank:null,firstAwardedAt}];
+    return rise?[{kind:'DISTINCTION',awardId,name:rise.name,description,rank:rise.rank,firstAwardedAt:day(rise.earnedAtMs)}]:[];
+  }).sort((a,b)=>PROFILE_HONOURS.indexOf(a.kind)-PROFILE_HONOURS.indexOf(b.kind)||(b.rank??0)-(a.rank??0)||a.name.localeCompare(b.name));
 }
 
 function competitionStats(data: CompetitionStatsDocument | undefined) {
@@ -114,9 +118,9 @@ function competitionStats(data: CompetitionStatsDocument | undefined) {
 
 /** What every Retainer may read on a profile, with player IDs instead of names. */
 export type PlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['shared'];
-/** What everyone may read once the War Room is open: the awards, now with its contests. */
+/** What everyone may read once the War Room is open: the honours, now with its contests. */
 export type VeiledPlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['veiled'];
-/** What only the player may read: every award, including those that are the owner's alone, and the own pairs. */
+/** What only the player may read: every award with all it holds, and the own pairs. */
 export type OwnPlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['private'][string];
 
 export async function buildPlayerPage(tx:Transaction,playerId:string){
@@ -186,18 +190,18 @@ export async function buildPlayerPage(tx:Transaction,playerId:string){
       rank:award.rank??null,
       tab:award.tab??null,
       status:'ACTIVE',
-      ownerOnly:award.ownerOnly===true,
-      leagueWide:award.leagueWide===true,
+      ...(award.leagueWide?{leagueWide:true}:{}),
+      ...(award.epithet?{epithet:true}:{}),
       ...(award.eventId!==undefined?{eventId:award.eventId}:{}),
-      ...(award.battles?{battles:award.battles.map(({matchId,eventId,earnedAtMs})=>({matchId,eventId,earnedAtMs}))}:{}),
+      ...(award.battles?{battles:award.battles}:{}),
+      ...(award.rises?{rises:award.rises}:{}),
       firstAwardedAt:iso(award.firstAwardedAt),
     }));
-  const shown=(warRoomOpen:boolean)=>showcasedAwards(awards,player.data()!.showcasedAwardIds??[],warRoomOpen);
   return {shared:{
     lifetime:{competition:competitionStats(lifetime.data() as CompetitionStatsDocument|undefined),recordsHeld:held(leagueRecords)},
     season:seasonId?{seasonId,competition:competitionStats(seasonStatistics!.data() as CompetitionStatsDocument|undefined),
       recordsHeld:held(seasonRecords)}:null,
-    awards:shown(false),
+    honours:publicHonours(awards,false),
     opponents:shared(opponents),teammates:shared(teammates),
-  },veiled:{awards:shown(true)},private:{[playerId]:{awards,pairs}}};
+  },veiled:{honours:publicHonours(awards,true)},private:{[playerId]:{awards,pairs}}};
 }
