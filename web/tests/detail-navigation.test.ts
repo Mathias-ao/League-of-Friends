@@ -137,6 +137,21 @@ test('in-flight coalescing is bounded, has no completed authority cache, and cle
  void d;
 });
 
+test('an answer from before the start is never shown as the Verdict and is read again once it opens',async()=>{
+ const ui=await navigationFixture({app:false});try{
+  const own=(id:string)=>({...ui.event.matches[0],matchId:id,scoringAct:'WARMUP',participants:[{playerId:ui.event.viewer.playerId,steamName:'You'}]});
+  const matches=[own('w1'),own('w2')],later=new Date(Date.now()+86400000).toISOString();
+  await ui.complete('essential',{...ui.event,event:{...ui.event.event,status:'PUBLISHED',startsAt:later},matches} as typeof ui.event);
+  // The note on the counted Warmup needs the results before the start. The server leaves the Verdict out.
+  await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:1,sealed:true,points:[]}});
+  await act(async()=>window.dispatchEvent(new window.Event('focus')));
+  await ui.complete('essential',{...started(ui.event),matches} as typeof ui.event,1);
+  await ui.click(verdictTab);
+  assert.match(ui.body(),/Loading the imperial verdict/);assert.doesNotMatch(ui.body(),/Points appear here/);
+  assert.ok(ui.calls.filter(c=>c.kind==='roundoff').length>1,'read again');
+ }finally{await ui.close();}
+});
+
 test('a sealed Imperial Verdict is never read, and is read once it unseals while open',async()=>{
  const ui=await navigationFixture({app:false});try{
   const future={...ui.event,event:{...ui.event.event,status:'PUBLISHED',startsAt:new Date(Date.now()+86400000).toISOString()}};

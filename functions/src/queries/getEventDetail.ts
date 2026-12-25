@@ -96,15 +96,17 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     if(!snapshot.exists)throw new HttpsError('not-found','Event not found.');
     if(snapshot.data()?.status==='DRAFT'&&actor.role!=='ADMIN')
       throw new HttpsError('permission-denied','This Event has not been announced.');
-    const roundoff=await readEventRoundoff(eventId,actor.playerId);
+    const roundoff=await readEventRoundoff(eventId,actor.playerId,snapshot.data());
     await revalidateSection(snapshot);
     return {eventId,roundoff};
   }
-  const [eventSnapshot, participantsSnapshot, matchesSnapshot, playersSnapshot] = await Promise.all([
+  const [eventSnapshot, participantsSnapshot, matchesSnapshot, playersSnapshot, challenges, guests] = await Promise.all([
     eventRef.get(),
     eventRef.collection("participants").get(),
     db.collection(collections.matches).where("eventId", "==", eventId).get(),
     db.collection(collections.players).get(),
+    declarations.roundTable.collection(eventRef).get(),
+    eventRef.collection('warmupGuests').get(),
   ]);
 
   if (!eventSnapshot.exists) throw new HttpsError("not-found", "Event not found.");
@@ -112,7 +114,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   const event = eventSnapshot.data() as EventDocument;
   if(event.status==='DRAFT'&&actor.role!=='ADMIN')throw new HttpsError("permission-denied","This Event has not been announced.");
   const checkIn=checkInWindow(event);
-  const [challenges,seasonMembers,slots,guests]=await Promise.all([declarations.roundTable.collection(eventRef).get(),event.seasonId?db.collection('seasons').doc(event.seasonId).collection('participants').get():Promise.resolve(null),eventRef.collection('scoringSlots').get(),eventRef.collection('warmupGuests').get()]);
+  const seasonMembers=event.seasonId?await db.collection('seasons').doc(event.seasonId).collection('participants').get():null;
   const finalisation=actor.role==='ADMIN'?await readEventFinalisation(eventRef,event):null;
   const playerWarmups=event.warmupPolicy?.modelVersion===PLAYER_WARMUP_MODEL;
   const mercenaryEnabled=!!event.eventEconomyBalance?.finalEventRewards&&exclusiveOrdinaryWarmup(event)&&
@@ -168,7 +170,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   const eligibleOpponents=challengeOpen&&(!exclusivePairing||!viewerHasOrdinaryWarmup)&&confirmed.some(p=>p.id===actor.playerId)&&entered.has(actor.playerId)?
     opponentIds.filter(id=>id!==actor.playerId&&entered.has(id)&&active.has(id)&&(!exclusivePairing||!rosterVisible||!ordinaryReserved.has(id))).map(id=>publicPlayer(id,players.get(id))):[];
 
-  const matches = (await Promise.all(matchesSnapshot.docs.map(async document=>({
+  const matches = (await Promise.all(matchesSnapshot.docs.filter(row=>row.data().status!=='PROPOSED').map(async document=>({
     id:document.id,data:document.data() as MatchDocument,winners:await readCurrentBattleWinners(document),
   }))))
     .sort((left, right) => Number(left.data.matchNumber ?? Number.MAX_SAFE_INTEGER) - Number(right.data.matchNumber ?? Number.MAX_SAFE_INTEGER)
@@ -255,10 +257,10 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     warmup:{configured:!!event.warmupPolicy,pairingPolicy:versionedPairing?EXCLUSIVE_ORDINARY_WARMUP:null,viewerHasOrdinaryWarmup,mode:playerWarmups?event.warmupPolicy.mode:null,
       formats:playerWarmups?event.warmupPolicy.formats:[],challengeOpen,eligibleOpponents,
       ...(mercenaryEnabled?{mercenaryOpponents}:{}),
-      schedule:event.warmupSchedule?{status:event.warmupSchedule.status,unpairedPlayerId:event.warmupSchedule.unpairedPlayerId??null}:null,aiDifficulty:event.warmupPolicy?.aiDifficulty??null,map:event.warmupPolicy?.gameConfig?.maps?.pool?.[0]??null,guestAcceptanceDeadlineAt:iso(event.warmupPolicy?.guestAcceptanceDeadlineAt),challenges:invites,eligibleGuests:eligibleGuestIds.map(id=>publicPlayer(id,players.get(id))),replacementGuests:actor.role==='ADMIN'?playersSnapshot.docs.filter(d=>d.data().membershipStatus==='ACTIVE').map(d=>publicPlayer(d.id,players.get(d.id))):[],isGuest:guests.docs.some(d=>d.id===actor.playerId)},
+      schedule:event.warmupSchedule?{status:event.warmupSchedule.status,unpairedPlayerId:event.warmupSchedule.unpairedPlayerId===actor.playerId||actor.role==='ADMIN'?event.warmupSchedule.unpairedPlayerId??null:null}:null,aiDifficulty:event.warmupPolicy?.aiDifficulty??null,map:event.warmupPolicy?.gameConfig?.maps?.pool?.[0]??null,guestAcceptanceDeadlineAt:iso(event.warmupPolicy?.guestAcceptanceDeadlineAt),challenges:invites,eligibleGuests:eligibleGuestIds.map(id=>publicPlayer(id,players.get(id))),replacementGuests:actor.role==='ADMIN'?playersSnapshot.docs.filter(d=>d.data().membershipStatus==='ACTIVE').map(d=>publicPlayer(d.id,players.get(d.id))):[],isGuest:guests.docs.some(d=>d.id===actor.playerId)},
     pairingPlan:plan?{planId:event.currentMatchPlanId,status:plan.status,pairingMode:plan.planningConfig?.pairingMode??"ELO_BALANCED",sittingOutPlayerIds:plan.sittingOutPlayerIds??[],matches:(plan.matches??[]).map((m:any)=>({...m,participants:m.participants.map((p:any)=>({...p,...publicPlayer(p.playerId,players.get(p.playerId))}))}))}:null,
     finalisation,
-    ...(section==='essential'?{}:{roundoff:await readEventRoundoff(eventId,actor.playerId)}),
+    ...(section==='essential'?{}:{roundoff:await readEventRoundoff(eventId,actor.playerId,event)}),
     viewer: {
       playerId: actor.playerId,
       role: actor.role,

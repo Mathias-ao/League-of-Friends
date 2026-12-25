@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {DocumentReference,Timestamp,Transaction} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
 import {buildPlayerPage} from '../lib/pages/playerPage.js';
+import {buildEventPage} from '../lib/pages/eventPage.js';
 import {buildSeasonPage} from '../lib/pages/seasonPage.js';
+import {getEventDetail} from '../lib/queries/getEventDetail.js';
 import {getLeagueBootstrap} from '../lib/queries/getLeagueBootstrap.js';
 import {getPlayerProfile} from '../lib/queries/getPlayerProfile.js';
 import {MARKED_LIMIT_MS,markPages,readPage,refreshStoredPages,runStoredPage} from '../lib/services/storedPages.js';
@@ -33,7 +35,10 @@ for(const id of P){
   set(`players/${id}/achievements/contested`,{status:'ACTIVE',tab:'High Distinctions',name:'Won in a contest',battles:[{eventId:null,matchId:'contest',gameId:'g',earnedAtMs:1}]});
   for(const other of P)if(other!==id)for(const kind of ['opponentStats','teammateStats'])set(`players/${id}/${kind}/${other}`,{otherPlayerId:other,matchesTogether:3,wins:1,losses:2});
 }
-set('events/E1',{title:'First Muster'});
+set('events/E1',{title:'First Muster',seasonId:'S2',status:'ACTIVE',startsAt:at(0),warmupEnabled:false});
+set('events/E1/warmupSelections/a',{playerId:'a',selected:{matchId:'S2M0',win:true,revision:1,sourceHash:'x'}});
+set('goldLedger/g1',{eventId:'E1',playerId:'a',matchId:'S2M0',transactionType:'MATCH_REWARD',component:'MATCH_WIN',amount:5});
+set('brokenRecords/E1',{eventId:'E1',records:[],honours:[{kind:'HIGH_DISTINCTION',playerId:'a',name:'Medal',description:'Deed',rank:null,matchIds:['S2M0']}]});
 set('relationships/a_b',{pairId:'a_b',playerOneId:'a',playerTwoId:'b',relationship:{rivalry:{status:'ACTIVE',stageId:'ARCHRIVAL'}},chronicle:[{entryId:'x',title:'Private pair entry',playedAtMs:1}]});
 set('leagueRecords/fast',{value:1,unit:'ms',holders:[{playerId:'a',value:1}],rebuiltAt:at(5)});
 for(const season of ['S1','S2']){
@@ -44,13 +49,13 @@ for(const season of ['S1','S2']){
   for(const [n,[winner,loser]] of [['a','b'],['b','c'],['c','a'],['a','d'],['b','a']].entries()){
     const id=season+'M'+n,recording=n%2===1,sourceHash=hash(id.replace(/\D/g,'')),participants=[winner,loser].map((playerId,i)=>({playerId,team:i+1,slot:i+1}));
     const result={type:'TEAM_WIN',winnerTeam:1,revision:1,sourceGameId:'G1',winningPlayerIds:[winner],losingPlayerIds:[loser],source:recording?'RECORDING_VERIFIED':'PLAYER_CONFIRMED'};
-    set('matches/'+id,{seasonId:season,format:'ONE_V_ONE',status:'COMPLETED',participants,canonicalResult:result,context:{affectsSeasonStats:true},completedAt:at(n),
+    set('matches/'+id,{seasonId:season,...(season==='S2'?{eventId:'E1'}:{}),format:'ONE_V_ONE',status:'COMPLETED',participants,canonicalResult:result,context:{affectsSeasonStats:true},completedAt:at(n),
       scoringSnapshot:{rules:{act:'MAIN'}},scoringResultRevision:1});
     set(`matches/${id}/games/G1`,{gameNumber:1,status:'COMPLETED',players:participants,canonicalResult:result,...(recording?{activeReplayStatisticsId:sourceHash,
       recordingResultBinding:{sourceHash},replayStatisticsState:'READY',replayStatisticsRevision:1}:{})});
     if(recording)set(`matches/${id}/games/G1/replaySources/${sourceHash}`,{state:'READY',matchId:id,gameId:'G1',sourceHash,replayStatisticsRevision:1,
       playerMapping:participants.map((p,i)=>({playerId:p.playerId,replaySlot:i+1}))});
-    for(const playerId of [winner,loser])set(`leaguePointLedger/${id}_${playerId}`,{seasonId:season,playerId,matchId:id,amountUnits:4,component:'MATCH_WIN'});
+    for(const playerId of [winner,loser])set(`leaguePointLedger/${id}_${playerId}`,{seasonId:season,...(season==='S2'?{eventId:'E1'}:{}),playerId,matchId:id,amountUnits:4,component:'MATCH_WIN'});
   }
 }
 await writer.close();
@@ -58,8 +63,9 @@ await writer.close();
 const plain=value=>JSON.parse(JSON.stringify(value));
 const profile=async(uid,playerId)=>plain(await getPlayerProfile.run({auth:{uid},data:{playerId}}));
 const start=async uid=>plain(await getLeagueBootstrap.run({auth:{uid},data:{}}));
+const verdict=async uid=>plain(await getEventDetail.run({auth:{uid},data:{eventId:'E1',section:'roundoff'}})).roundoff;
 const untimed=({generatedAt:_,...answer})=>answer;
-const views=async()=>[untimed(await start('d')),untimed(await start('a')),...(await Promise.all([['a','a'],['b','a'],['emperor','a'],['a','d'],['c','emperor']].map(pair=>profile(...pair)))).map(untimed)];
+const views=async()=>[untimed(await start('d')),untimed(await start('a')),...(await Promise.all([['a','a'],['b','a'],['emperor','a'],['a','d'],['c','emperor']].map(pair=>profile(...pair)))).map(untimed),...await Promise.all(['a','c','emperor'].map(verdict))];
 const row=async id=>(await db.doc('pages/'+id).get()).data();
 /** What the schedule and the triggers do: every marked page is built. */
 const settle=async()=>{for(const doc of (await db.collection('pages').get()).docs)if(doc.data().mark)await runStoredPage(doc.id);};
@@ -74,7 +80,7 @@ async function agree(label){
 live();const before=await views();
 assert.equal((await db.collection('pages').get()).size,0);
 stored();assert.deepEqual(await views(),before);
-assert.deepEqual((await db.collection('pages').get()).docs.map(doc=>doc.id).sort(),['player_a','player_d','player_emperor','season_S2']);
+assert.deepEqual((await db.collection('pages').get()).docs.map(doc=>doc.id).sort(),['event_E1','player_a','player_d','player_emperor','season_S2']);
 await db.doc('leaguePointLedger/hidden').set({seasonId:'S2',playerId:'a',matchId:'S2M0',amountUnits:4});
 const builtAt=(await row('season_S2')).builtAt;await views();
 assert.ok(builtAt.isEqual((await row('season_S2')).builtAt),'a current page is not built again');
@@ -112,6 +118,11 @@ const handlers=[
   [/^leaguePointLedger\/([^/]+)$/,marks.markPagesOnPoints,['entryId'],{amountUnits:9}],
   [/^leagueRecords\/([^/]+)$/,marks.markPagesOnRecord,['code'],{value:9}],
   [/^relationships\/([^/]+)$/,marks.markPagesOnPair,['pairId'],{chronicle:[]}],
+  [/^events\/([^/]+)$/,marks.markPagesOnEvent,['eventId'],{seasonId:'S1'}],
+  [/^events\/([^/]+)\/warmupSelections\/([^/]+)$/,marks.markPagesOnCountedWarmup,['eventId','playerId'],{selected:null}],
+  [/^brokenRecords\/([^/]+)$/,marks.markPagesOnEventHonours,['eventId'],{honours:[]}],
+  [/^goldLedger\/([^/]+)$/,marks.markPagesOnGold,['entryId'],{amount:9}],
+  [/^battleReckonings\/([^/]+)$/,marks.markPagesOnReckoning,['ceremonyId'],{revealedAt:null}],
   [/^matches\/([^/]+)$/,rebuildStatisticsOnMatchChange,['matchId'],{activeResultDisputeId:'x'}],
   [/^matches\/([^/]+)\/games\/([^/]+)$/,rebuildStatisticsOnGameChange,['matchId','gameId'],{activeResultDisputeId:'x'}],
   [/^matches\/([^/]+)\/games\/([^/]+)\/replaySources\/([^/]+)$/,rebuildStatisticsOnSourceChange,['matchId','gameId','sourceId'],{state:'WITHDRAWN'}],
@@ -121,7 +132,7 @@ async function fire(path,beforeData,afterData){
   const [pattern,handler,names]=handlers.find(([pattern])=>pattern.test(path))??assert.fail('No trigger watches '+path);
   await handler.run({params:Object.fromEntries(pattern.exec(path).slice(1).map((value,i)=>[names[i],value])),data:{before:snapshot(beforeData),after:snapshot(afterData)}});
 }
-for(const [page,build,id] of [['season_S2',buildSeasonPage,'S2'],['player_a',buildPlayerPage,'a'],['player_b',buildPlayerPage,'b']]){
+for(const [page,build,id] of [['season_S2',buildSeasonPage,'S2'],['player_a',buildPlayerPage,'a'],['player_b',buildPlayerPage,'b'],['event_E1',buildEventPage,'E1']]){
   await readPage(...page.split('_'));
   read.clear();await db.runTransaction(tx=>build(tx,id),{readOnly:true});
   const inputs=[...read];assert.ok(inputs.length>10,page);
@@ -129,7 +140,7 @@ for(const [page,build,id] of [['season_S2',buildSeasonPage,'S2'],['player_a',bui
     // Read live with every answer: who the player is and which Season runs.
     if(/^players\/[^/]+$|^leagueState\//.test(path))continue;
     // Another player's record is read only to see that this player does not hold it.
-    if(/ecords\//.test(path)&&!data.holders.some(h=>h.playerId===id))continue;
+    if(/(league|replay)Records\//.test(path)&&!data.holders.some(h=>h.playerId===id))continue;
     const change=handlers.find(([pattern])=>pattern.test(path))?.[3];
     await fire(path,data,{...data,...change});
     assert.ok((await row(page)).mark,path+' marks '+page);
@@ -142,6 +153,9 @@ Transaction.prototype.get=get;
 // A record that changes hands concerns both holders.
 await fire('leagueRecords/fast',{holders:[{playerId:'a'}]},{holders:[{playerId:'b'}]});
 assert.ok((await row('player_a')).mark&&(await row('player_b')).mark);await settle();
+
+// The eliminations of an Event come from its sealed testimony, once it is revealed.
+await fire('battleReckonings/x',undefined,{eventId:'E1'});assert.ok((await row('event_E1')).mark);await settle();
 
 // Real changes: until the build the previous answer stays, afterwards the page equals a fresh calculation.
 async function change(path,patch,label){
@@ -158,6 +172,8 @@ async function change(path,patch,label){
   assert.deepEqual(await agree(label+' undone'),previous);
 }
 await change('matches/S2M0',{activeResultDisputeId:'open',status:'DISPUTED'},'dispute');
+await change('goldLedger/g1',{amount:9},'Gold');
+await change('brokenRecords/E1',{honours:[]},'honours taken back');
 await change('matches/S2M1/games/G1/replaySources/'+hash('21'),{state:'WITHDRAWN'},'withdrawn recording');
 await change('matches/S2M0/games/G1',{canonicalResult:{revision:2,winningPlayerIds:['b']}},'corrected Game');
 await change('seasons/S2/standings/a',{leaguePointUnits:40},'points');
@@ -198,6 +214,24 @@ await without('leagueState/singleton',opened,async()=>{
   assert.deepEqual(await names(),[['A School of a contest',null],['A School',null],['Medal',2],['Shown',null],['Won in a contest',1]].map(([name,battles])=>[name,battles??undefined]));await agree('after the Grand Opening');});
 assert.deepEqual(await names(),[['A School',undefined],['Medal',1],['Shown',undefined]]);
 await agree('after the rights');
+
+// The Imperial Verdict is sealed until the Event starts, also when its page is stored and when a start is moved later.
+// Everyone gets their own Gold, and an onlooker has no part of their own.
+const open=await verdict('a'),[starts,later]=[at(0),Timestamp.fromMillis(Date.now()+3_600_000)],muster=db.doc('events/E1');
+assert.equal(open.points.length>0,true);assert.equal(open.honours.length,1);assert.equal(open.sealed,undefined);assert.equal(open.viewerTreasury.total,5);
+assert.equal((await row('event_E1')).owners.includes('emperor'),false);assert.deepEqual((await verdict('emperor')).viewerTreasury,{total:0,entries:[]});
+assert.doesNotMatch((await row('event_E1')).payload,/points"|showcase|honours|Medal|treasury|Name a/i);
+for(const [event,sealed] of [[{startsAt:later},true],[{startsAt:null},true],[{startsAt:later,status:'CANCELLED'},true],[{startsAt:later,status:'COMPLETED'},false],[{startsAt:starts,status:'PUBLISHED'},false]]){
+  await muster.update({status:'ACTIVE',...event});
+  // The trigger has not run: the seal is read live.
+  for(const uid of ['a','emperor']){
+    const seen=await verdict(uid);assert.equal(seen.sealed??false,sealed,JSON.stringify(event));
+    if(sealed){assert.deepEqual([seen.points,seen.showcase,seen.honours],[[],undefined,undefined]);assert.equal(seen.officialBattles.length,open.officialBattles.length);assert.notEqual(seen.revision,open.revision);}
+    else assert.deepEqual([seen.points,seen.showcase,seen.honours],[open.points,open.showcase,open.honours]);
+  }
+  await agree('the seal '+sealed);
+}
+await muster.update({status:'ACTIVE',startsAt:starts});await fire('events/E1',{},{});await settle();await agree('the seal undone');
 
 // A change during a build is never lost: the build that missed it leaves the mark for the next one.
 const ledger=db.doc('leaguePointLedger/late'),late={seasonId:'S2',playerId:'a',matchId:'S2M4',amountUnits:2};
@@ -281,7 +315,8 @@ await readPage('season','S1');for(const id of P)await readPage('player',id);awai
 assert.deepEqual(await renewed(),[],'nothing is old');
 await standing.update({leaguePointUnits:80});assert.equal(await wrong(),false);
 await db.doc('pages/season_S2').update({builtAt:hours(6),versionSince:hours(9)});
-assert.deepEqual(await renewed(),['season_S2']);assert.equal(await wrong(),true);await agree('a lost trigger');await standing.set(kept);
+assert.deepEqual(await renewed(),['season_S2']);assert.equal(await wrong(),true);
+await db.doc('pages/event_E1').update({builtAt:hours(7),versionSince:hours(9)});assert.deepEqual(await renewed(),['event_E1'],'the Events of the running Season too');await agree('a lost trigger');await standing.set(kept);
 // Built while the release arrived: once more after half an hour, and then not again.
 await db.doc('pages/season_S2').update({builtAt:hours(.45),versionSince:hours(.45)});assert.deepEqual(await renewed(),[]);
 await db.doc('pages/season_S2').update({builtAt:hours(.52),versionSince:hours(.55)});assert.deepEqual(await renewed(),['season_S2']);assert.deepEqual(await renewed(),[]);
