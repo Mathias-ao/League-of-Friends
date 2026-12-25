@@ -59,7 +59,8 @@ interface AwardDocument {
   rank?: number;
   ownerOnly?: boolean;
   tab?: string;
-  nameOnly?: boolean;
+  leagueWide?: boolean;
+  eventId?: string|null;
   battles?: HighDistinctionBattle[];
   scope?: string;
   status?: string;
@@ -75,20 +76,21 @@ interface RecordDocument {
 }
 
 interface ShownAward {
-  awardId:string;name:string;description:string;firstAwardedAt:string|null;tab?:string|null;status?:string;ownerOnly?:boolean;nameOnly?:boolean;
+  awardId:string;name:string;description:string;firstAwardedAt:string|null;tab?:string|null;status?:string;ownerOnly?:boolean;leagueWide?:boolean;eventId?:string|null;
   battles?:{matchId:string;eventId:string|null;earnedAtMs:number}[];
 }
-/** What everyone sees on a profile: every High Distinction, the name alone of every earned School (owner, 25 December
- * 2026), and up to three chosen awards. */
+/** What everyone sees on a profile: every High Distinction, every earned School with its explanation (owner, 25 December
+ * 2026), and up to three chosen awards. What a War Room contest brought stays unmentioned until the Grand Opening. */
 export function showcasedAwards<T extends ShownAward>(awards:T[],showcasedAwardIds:string[],warRoomOpen:boolean):{always:ShownAward[];chosen:ShownAward[]}{
   const chosen=showcasedAwardIds.slice(0,3),high=(award:T)=>award.tab==='High Distinctions';
   return {always:[...awards.filter(high).flatMap(award=>{
     const battles=publicBattles(award,{warRoomOpen}) as NonNullable<ShownAward['battles']>;
     return battles.length?[{...award,battles,firstAwardedAt:new Date(battles[0].earnedAtMs).toISOString()}]:[];
   }),
-  // Not how, not when, and nothing that places it in a group.
-  ...awards.filter(award=>award.nameOnly&&!award.ownerOnly).map(({name})=>({awardId:name,name,description:'',firstAwardedAt:null}))],
-  chosen:awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly&&!award.nameOnly&&!high(award))};
+  // Without its ID, which would place it in a group.
+  ...awards.filter(award=>award.leagueWide&&!award.ownerOnly&&(typeof award.eventId==='string'||warRoomOpen))
+    .map(({name,description,firstAwardedAt})=>({awardId:name,name,description,firstAwardedAt}))],
+  chosen:awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly&&!award.leagueWide&&!high(award))};
 }
 
 function competitionStats(data: CompetitionStatsDocument | undefined) {
@@ -185,7 +187,8 @@ export async function buildPlayerPage(tx:Transaction,playerId:string){
       tab:award.tab??null,
       status:'ACTIVE',
       ownerOnly:award.ownerOnly===true,
-      nameOnly:award.nameOnly===true,
+      leagueWide:award.leagueWide===true,
+      ...(award.eventId!==undefined?{eventId:award.eventId}:{}),
       ...(award.battles?{battles:award.battles.map(({matchId,eventId,earnedAtMs})=>({matchId,eventId,earnedAtMs}))}:{}),
       firstAwardedAt:iso(award.firstAwardedAt),
     }));

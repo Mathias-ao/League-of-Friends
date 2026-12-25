@@ -9,7 +9,7 @@ const started=<T extends {event:{startsAt?:string|null}}>(detail:T):T=>({...deta
 const verdictTab='[role="tab"]:last-child',scoutsTab='[role="tab"]:nth-last-child(2)';
 
 test('actual App opens every selected detail before any remote resolution, without global busy',async()=>{
- for(const kind of ['event','match','player']){
+ for(const kind of ['event','match']){
   const ui=await navigationFixture({kind,scale:200});try{
    await ui.open();assert.ok(document.querySelector('dialog[open]'),'immediate '+kind+' shell');
    assert.equal(document.querySelector('.working'),null);assert.equal(ui.loads(),1);
@@ -18,10 +18,30 @@ test('actual App opens every selected detail before any remote resolution, witho
    await ui.click('button[aria-label="Close dialog"]');assert.equal(document.querySelector('dialog'),null);
    if(kind==='event')await ui.complete('essential',ui.event);
    if(kind==='match')await ui.complete('match',ui.match);
-   if(kind==='player')await ui.complete('player',ui.profile);
    assert.equal(document.querySelector('dialog'),null,'late result cannot reopen a closed selection');
   }finally{await ui.close();}
  }
+});
+
+test('the Players tab opens a profile in the page; a late answer for another Retainer never shows',async()=>{
+ const ui=await navigationFixture({kind:'player'});try{
+  const profile=()=>document.querySelector('.inline-profile')!,niches=[...document.querySelectorAll<HTMLButtonElement>('.retainer-niche')];
+  assert.ok(niches.length>1);const first=ui.calls.find(call=>call.kind==='player')!.id;
+  assert.match(profile().textContent!,/Loading/,'the shell stands before any answer');
+  const other=niches.find(niche=>niche.getAttribute('aria-pressed')==='false')!,name=other.querySelector('.retainer-niche-name')!.textContent!;
+  await act(async()=>other.click());
+  assert.equal(document.querySelector('dialog'),null,'no floating window');
+  assert.deepEqual(ui.calls.filter(call=>call.kind==='player').map(call=>call.id===first),[true,true,false],'the notifications read once, then one read for each chosen Retainer');
+  await ui.complete('player',{...ui.profile,player:{...ui.profile.player,playerId:first}},1);
+  assert.equal(profile().getAttribute('aria-label'),name);assert.match(profile().textContent!,/Loading/);
+  await ui.fail('player',new Error('Controlled offline failure'),2);
+  const retry=[...profile().querySelectorAll('button')].find(button=>/^Retry/.test(button.textContent!))!;
+  await act(async()=>retry.click());assert.equal(ui.calls.filter(call=>call.kind==='player').length,4,'the error is local and can be retried');
+  await ui.auth('new-account');
+  const late=ui.calls.filter(call=>call.kind==='player')[3];
+  await act(async()=>late.resolve({...ui.profile,player:{...ui.profile.player,playerId:late.id},achievements:[{awardId:'x',name:'Old account deed',description:''}]}));
+  assert.doesNotMatch(ui.body(),/Old account deed/,'an answer for the previous account never shows');
+ }finally{await ui.close();}
 });
 
 test('Event participation and Battles stay usable while Roundoff is slow/failed; Retry is local',async()=>{

@@ -18,13 +18,14 @@ export interface EventTreasury {
   /** Battles with a paid finishing place that is not verified, so its Gold is neither zero nor earned. */
   placementPending?:string[];
 }
+export interface EventHonour {kind:'HIGH_DISTINCTION'|'TROPHY'|'RARE'|'DISTINCTION';playerId:string;name:string;description:string;rank:number|null;matchIds:string[]}
 export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   reckoning?:import('../../../functions/src/engines/reckoningStatistics').ReckoningBattleStatistics[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
   mainSettled?:boolean;
   standingsSettled?:boolean;
-  /** Won in this Event's Battles. */
-  highDistinctions?:{playerId:string;name:string;description:string;matchIds:string[]}[];
+  /** Won in this Event's Battles, the weightiest first. */
+  honours?:EventHonour[];
 }
 export interface WarmupByeReview {playerId:string;challengeId:string;revision:number;confirmed:boolean;}
 export interface EventRecord {

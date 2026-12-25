@@ -6,7 +6,7 @@ import type {RecognitionBalance} from './recognitionBalance.js';
 import {DISTINCTION_FAMILIES} from './recognitionCatalogue.js';
 import type {GameStatistics,PlayerMeasurement} from './statisticsExperience.js';
 
-export const DISTINCTIONS_VERSION='AOF_DISTINCTIONS_V1';
+export const DISTINCTIONS_VERSION='AOF_DISTINCTIONS_V2';
 /** An official Game with its measures. */
 export interface HonourGame {game:GameStatistics;facts:HonourFacts}
 type Group=typeof honourGroups[number];
@@ -241,6 +241,8 @@ export interface DistinctionAward {
   configuration:string;
   /** The Game that earned this rank. */
   matchId:string;gameId:string;earnedAtMs:number;
+  /** Every step up to it, in turn, each with the Game that brought it. */
+  rises:{rank:number;name:string;matchId:string}[];
 }
 
 /** 'COUNTS', 'PENDING' or 'SWITCHED_OFF' for the settings a family depends on. */
@@ -308,33 +310,41 @@ export function buildDistinctions(games:readonly HonourGame[],versions:readonly 
   for(const [playerId,own] of byPlayer){
     const held=DISTINCTION_FAMILIES.flatMap(family=>{
       const rule=RULES[family.id];
-      let best:{rank:number;version:number;entry:HonourGame}|null=null;
+      let best:Step|null=null;
+      const steps:Step[]=[];
       if(rule)versions.forEach((balance,version)=>{
         const judged=own.filter(entry=>inForce.get(entry)!<=version);
-        const reached=rule.best?bestGame(judged,playerId,family.id,balance):addedUp(judged,playerId,family.id,balance,rule.battles!);
+        const reached=(rule.best?bestGame(judged,playerId,family.id,balance):addedUp(judged,playerId,family.id,balance,rule.battles!)).map(step=>({...step,version}));
+        steps.push(...reached);
         // The first version that grants a rank stays its source.
-        if(reached&&reached.rank>(best?.rank??0))best={...reached,version};
+        if(reached.length&&reached.at(-1)!.rank>(best?.rank??0))best=reached.at(-1)!;
       });
-      return best?[award(family,rule,best,versions,playerId)]:[];
+      return best?[award(family,rule,best,rising(steps,own),versions,playerId)]:[];
     });
     if(held.length)awards.set(playerId,held);
   }
   return awards;
 }
+interface Step {rank:number;version:number;entry:HonourGame}
+/** The steps of all versions as the player climbed them: in the order of the Games, each higher than the one before. */
+function rising(steps:readonly Step[],own:readonly HonourGame[]):Step[]{
+  let rank=0;
+  return [...steps].sort((a,b)=>own.indexOf(a.entry)-own.indexOf(b.entry)||b.rank-a.rank||a.version-b.version).filter(step=>step.rank>rank&&(rank=step.rank)>0);
+}
 function bestGame(games:readonly HonourGame[],playerId:string,familyId:string,balance:RecognitionBalance){
-  let best:{rank:number;entry:HonourGame}|null=null;
+  const best:{rank:number;entry:HonourGame}[]=[];
   for(const entry of games){
     const judged=judgeGame(entry,playerId,familyId,balance);
     if(judged.status==='PENDING'||!judged.value)continue;
     const rank=(judged.value as Ranks).lastIndexOf(true)+1;
-    if(rank>(best?.rank??0))best={rank,entry};
+    if(rank>(best.at(-1)?.rank??0))best.push({rank,entry});
   }
   return best;
 }
 /** Every Battle counts once: its best Game, up to the limit for one Battle. Of counterparts it gives one new name. */
 function addedUp(games:readonly HonourGame[],playerId:string,familyId:string,balance:RecognitionBalance,{bars,cap}:NonNullable<Rule['battles']>){
   const steps=bars(balance),limit=cap?.(balance)??Infinity,given=new Map<string,number>(),names=new Map<string,readonly string[]>();
-  let rank=0,last:HonourGame|null=null;
+  const best:{rank:number;entry:HonourGame}[]=[];
   for(const entry of games){
     const judged=judgeGame(entry,playerId,familyId,balance);
     if(judged.status==='PENDING'||judged.value===null)continue;
@@ -347,9 +357,9 @@ function addedUp(games:readonly HonourGame[],playerId:string,familyId:string,bal
       total=distinctNames([...names.values()]);
     }
     const reached=steps.filter(step=>total>=step).length;
-    if(reached>rank){rank=reached;last=entry;}
+    if(reached>(best.at(-1)?.rank??0))best.push({rank:reached,entry});
   }
-  return last?{rank,entry:last}:null;
+  return best;
 }
 /** The most different names when every Battle gives one of its own (a matching). */
 export function distinctNames(battles:readonly (readonly string[])[]):number{
@@ -363,10 +373,12 @@ export function distinctNames(battles:readonly (readonly string[])[]):number{
   });
   return battles.filter((_,battle)=>place(battle,new Set())).length;
 }
-function award(family:Family,rule:Rule,{rank,version,entry}:{rank:number;version:number;entry:HonourGame},versions:readonly RecognitionBalance[],playerId:string):DistinctionAward{
-  const variant=rank===4&&rule.variant?.(ownOf(entry,playerId,versions[version])!)?family.variant!:null;
-  const rankName=RANK_NAMES[rank-1];
+function award(family:Family,rule:Rule,best:Step,steps:readonly Step[],versions:readonly RecognitionBalance[],playerId:string):DistinctionAward{
+  const variantOf=({rank,version,entry}:Step)=>rank===4&&rule.variant?.(ownOf(entry,playerId,versions[version])!)?family.variant!:null;
+  const nameOf=(step:Step)=>(variantOf(step)?.name??family.name)+' · '+RANK_NAMES[step.rank-1];
+  const {rank,version,entry}=best,variant=variantOf(best),rankName=RANK_NAMES[rank-1];
   return {schemaVersion:DISTINCTIONS_VERSION,awardId:family.id,achievementId:family.id,variantId:variant?.id??null,rank:rank as DistinctionAward['rank'],rankName,
-    name:(variant?.name??family.name)+' · '+rankName,description:rule.proof,tab:family.tab,scope:'LIFETIME',status:'ACTIVE',configuration:versions[version].version,
-    matchId:entry.game.matchId,gameId:entry.game.gameId,earnedAtMs:entry.game.orderAtMs};
+    name:nameOf(best),description:rule.proof,tab:family.tab,scope:'LIFETIME',status:'ACTIVE',configuration:versions[version].version,
+    matchId:entry.game.matchId,gameId:entry.game.gameId,earnedAtMs:entry.game.orderAtMs,
+    rises:steps.map(step=>({rank:step.rank,name:nameOf(step),matchId:step.entry.game.matchId}))};
 }

@@ -1,5 +1,6 @@
 import {readGameRecords,type RecordGame} from './competitiveRecords.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
+import type {EventHonour} from './eventHonours.js';
 import {TROPHIES} from './recognitionCatalogue.js';
 
 /** The two trophies of 14 §7. Each has one holder at a time within one Season, and the next Season starts anew. */
@@ -56,6 +57,14 @@ export function buildFastCastleTrophy(games:readonly RecordGame[],balance:Recogn
   const opens=times.length?Math.max(times[0].atMs+bars.maturityDays*86_400_000,nth('matchId',bars.maturityBattles),nth('playerId',bars.maturityRetainers)):Infinity;
   return standing(id,opens===Infinity?[]:possessions(times.filter(row=>-row.score<=bars.castleBy),opens).filter(row=>row.fromMs<=closedAtMs));
 }
+
+const clock=(ms:number)=>`${Math.floor(ms/60_000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
+/** The performance a trophy is held for, in words. */
+export const performance=(trophyId:string,score:number)=>trophyId==='AR2_TROPHY_WONDER'?`Wonder victories: ${Math.floor(score/1e6)}`:`Castle Age at ${clock(-score)}`;
+/** Who took or defended a trophy in these Battles. Who took it more than once is named once, with the last and best deed. */
+export const trophiesTaken=(trophies:readonly TrophyStanding[],nowMs:number,matchIds:ReadonlySet<string>):EventHonour[]=>trophies.flatMap(({trophyId,name,possessions})=>possessions
+  .filter(row=>row.fromMs<=nowMs&&matchIds.has(row.matchId)).filter((row,i,rows)=>!rows.slice(i+1).some(later=>later.playerId===row.playerId))
+  .map(row=>({kind:'TROPHY',playerId:row.playerId,name,description:performance(trophyId,row.score),rank:null,matchIds:[row.matchId]})));
 
 /** What one player achieved with Wonders in one Game, each part proven on its own. */
 export interface WonderDeed extends Deed {completed:boolean;victory:'PERSONAL'|'ALLIED'|null;race:boolean}

@@ -30,7 +30,7 @@ export function veiledPairs(pairs: OwnPlayerPart["pairs"]) {
 
 type Award = PlayerPart["awards"]["always"][number];
 /** Names the Battles of an award, and leaves out what only decides who sees it. */
-const publicAward = <T extends Award>({ status: _, ownerOnly: _owner, nameOnly: _name, battles, ...award }: T, title: (eventId: string | null) => string) =>
+const publicAward = <T extends Award>({ status: _, ownerOnly: _owner, leagueWide: _shared, eventId: _event, battles, ...award }: T, title: (eventId: string | null) => string) =>
   ({ ...award, ...(battles ? { battles: battles.map(({ matchId, eventId }) => ({ matchId, title: title(eventId) })) } : {}) });
 
 export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, async (request) => {
