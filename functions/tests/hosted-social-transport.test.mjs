@@ -40,3 +40,15 @@ test('remaining caller budget prevents a late token resolution from starting a P
   assert.equal(posted,false);
  });
 });
+test('a refusal that names a size limit is told apart from a failure, and only on the grade route',async()=>{
+ await configured(async()=>{
+  const call=(status,body,route='/social-hosted-grade-v1')=>callVerifiedWorker('https://worker-fixture.example.run.app',route,{},
+   {signal:new AbortController().signal,getIdToken:async()=>'test',fetcher:async()=>new Response(body,{status})}).then(()=>'ok',e=>e.code);
+  const refused=message=>JSON.stringify({error:'replay_rejected',message});
+  for(const message of ['PREVIEW_EPISODE_BUDGET_EXCEEDED','E2E_STATISTICS_BUDGET_EXCEEDED','PREVIEW_EVENTS_SIZE_LIMIT'])
+   assert.equal(await call(400,refused(message)),'out-of-range');
+  for(const [status,body] of [[400,refused('PREVIEW_EVENTS_SIZE_MISMATCH')],[400,'not json'],[500,refused('PREVIEW_EVENTS_SIZE_LIMIT')]])
+   assert.equal(await call(status,body),'failed-precondition');
+  assert.equal(await call(400,refused('PREVIEW_EVENTS_SIZE_LIMIT'),'/social-evidence-v1a'),'failed-precondition');
+ });
+});

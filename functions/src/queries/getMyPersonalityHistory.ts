@@ -1,4 +1,4 @@
-import {declarations,gameClaimPath,occurrenceRef,readEvidence} from '../services/evidenceReader.js';
+import {declarations,gameClaimPath,occurrenceRef,readEvidence,readHeldEvidence} from '../services/evidenceReader.js';
 import {completeSet,finishedProfile,type ProfileFence} from '../services/finishedProfile.js';
 import {profileStatistics,type ProfileProjection} from '../integration/profileStatistics.js';
 import {EvidenceIndex} from '../engines/evidenceIdentity.js';
@@ -139,7 +139,17 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
       new Set(games.docs.map((d:any)=>d.data().gameNumber)).size!==games.docs.length))
       throw new HttpsError('failed-precondition','Private history has ambiguous Game sequence.');
     const manifest=battleGameManifest(m,games.docs.map((d:any)=>({...d.data(),gameId:d.id})));
-    const requiredGames=games.docs.filter((d:any)=>manifest.knownGameIds.includes(d.id));
+    // Nothing is measured from a custom scenario, a mod or cheats (02, Supported game settings). Such a Game with a
+    // confirmed result counts for nothing and leaves nothing Pending. A Battle of only such Games is skipped.
+    const unmeasured=new Set<string>();
+    for(const doc of games.docs){
+      const g=doc.data();
+      if(manifest.knownGameIds.includes(doc.id)&&!g.activeReplayStatisticsId&&!g.recordingResultBinding&&
+        currentOfficialGameOutcome(g,m).qualification==='OFFICIAL'&&
+        await readHeldEvidence(matchDoc.ref,doc.ref,{get:checkpoint} as any)==='UNSUPPORTED_GAME_SETTINGS')unmeasured.add(doc.id);
+    }
+    const requiredGames=games.docs.filter((d:any)=>manifest.knownGameIds.includes(d.id)&&!unmeasured.has(d.id));
+    if(unmeasured.size&&!requiredGames.length)continue;
     if(!manifest.gameManifestComplete)pending.push({battleId:matchDoc.id,gameId:null,reason:'REQUIRED_GAME_MANIFEST_INCOMPLETE'});
     let event:Bag|null=null;
     for(const [collection,id] of [['events',m.eventId],['seasons',m.seasonId]])
@@ -157,7 +167,7 @@ export async function collectMyCurrentBattleHistory(input:{db:any;bucket:any;act
         games:requiredGames.map((d:any)=>({gameId:d.id,game:d.data(),source:null}))});
     }
     const sourcePublications=new Map<string,number|null>();
-    const battle:PersonalityHistoryBattle={battleId:matchDoc.id,gameIds:manifest.knownGameIds,
+    const battle:PersonalityHistoryBattle={battleId:matchDoc.id,gameIds:manifest.knownGameIds.filter(id=>!unmeasured.has(id)),
       unusedGameIds:manifest.unusedGameIds,gameManifestComplete:manifest.gameManifestComplete,sources:[]};
     for(const gameDoc of requiredGames){
       const g=gameDoc.data();

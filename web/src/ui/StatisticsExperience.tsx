@@ -204,6 +204,7 @@ function PrivateSocialValue({value,ally=false}:{value:PrivateSocialTrack;ally?:b
   </>;
   return <span>{value.reasonCodes.includes('NOT_YET_MEASURED')?'Not yet measured':
     value.reasonCodes.includes('WORKER_TRANSPORT_UNAVAILABLE')?'Unavailable — recording analysis could not be read. Retry.':
+    value.reasonCodes.includes('RECORDING_TOO_LARGE')?'Unavailable — a very long Game cannot be read yet.':
     value.reasonCodes.includes('SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE')?'Unavailable — the recording and its analysis could not be verified together.':
     value.reasonCodes.includes('HISTORICAL_ORDER_PENDING')?'Pending — the order of the qualifying Battles is unverified.':
     value.reasonCodes.includes('NO_QUALIFYING_RECORDED_ACTIVITY')?(ally?'Developing — no qualifying allied activity recorded.':'Developing — no qualifying recorded activity.'):
