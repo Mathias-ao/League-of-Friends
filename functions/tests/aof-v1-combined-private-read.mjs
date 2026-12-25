@@ -7,20 +7,17 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {getMyPersonalityHistory} from '../lib/queries/getMyPersonalityHistory.js';
 import {getMyPrivateChronicle} from '../lib/queries/getMyPrivateChronicle.js';
 import {getMyChronicleInvitations,getMyChronicleSubmission} from '../lib/queries/chronicleInteractionService.js';
-import {getMyHonoursPreview} from '../lib/queries/getMyHonoursPreview.js';
 import {getMySocialProgression} from '../lib/queries/getMySocialProgression.js';
 assert.equal(process.env.FUNCTIONS_EMULATOR,'true');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-aof-native-player');
 process.env.AOF_CHRONICLE_INTERACTIONS_V1E='emulator-only';
-process.env.AOF_HONOURS_PRIVATE_PREVIEW='source-v1';
 process.env.AOF_SOCIAL_E2E_PRIVATE_PROGRESS='pilot-v1';
 const owner='intb-owner-uid',other='intb-other-uid',outsider='intb-outsider';
 const req=(uid,data={})=>({auth:{uid},data});
-const [personality,chronicle,invites,honours,progression]=await Promise.all([
+const [personality,chronicle,invites,progression]=await Promise.all([
   getMyPersonalityHistory.run(req(owner)),
   getMyPrivateChronicle.run(req(owner)),
   getMyChronicleInvitations.run(req(owner)),
-  getMyHonoursPreview.run(req(owner)),
   getMySocialProgression.run(req(owner)),
 ]);
 assert.equal(personality.ownerPlayerId,'intb-owner');
@@ -39,16 +36,6 @@ assert.equal(invites.invitations[0].speaker?.qualification,'PENDING');
 assert.equal(invites.invitations[0].effects.officialWrites,false);
 assert.equal(invites.invitations[0].effects.negativeForSilence,false);
 assert.deepEqual(invites.officialEffects,[]);
-assert.equal(honours.ownerPlayerId,personality.ownerPlayerId);
-assert.equal(honours.coverage.currentSources,personality.coverage.currentSources);
-assert.equal(honours.honours.length,10);
-assert.ok(honours.honours.every(h=>h.status==='PENDING'&&h.evidence.length===0),
-  'Two genuine 1v1 Games plus synthetic private meaning cannot fabricate any honour');
-assert.equal(honours.effects.entitlementGrants,false);
-assert.deepEqual(honours.sources.map(s=>[s.battleId,s.gameId,s.seasonId,s.sourceHash,
-  s.statisticsRevision,s.authorityRevision,s.resultRevision]),
-  personality.sources.map(s=>[s.battleId,s.gameId,s.seasonId,s.sourceHash,
-    s.statisticsRevision,s.authorityRevision,s.outcome.resultRevision]));
 assert.equal(progression.ownerPlayerId,personality.ownerPlayerId);
 assert.deepEqual(progression.sources,personality.sources);
 assert.equal(progression.coverage.ownBattles,1);
@@ -64,10 +51,6 @@ assert.equal(out.invitations.length,0);
 const peer=await getMyChronicleInvitations.run(req(other));
 assert.ok(peer.invitations.every(i=>i.respondentPlayerId==='intb-opponent-alias'));
 await assert.rejects(getMyChronicleSubmission.run(req(outsider,{battleId:'intb-controlled-series'})));
-await assert.rejects(getMyHonoursPreview.run({data:{}}),e=>e.code==='unauthenticated');
-const strangerHonours=await getMyHonoursPreview.run(req(outsider));
-assert.equal(strangerHonours.coverage.currentSources,0);
-assert.ok(strangerHonours.honours.every(h=>h.status==='PENDING'&&h.evidence.length===0));
 const report={acceptance:'AOF_SOL1B_COMBINED_PRIVATE_EMULATOR_1',
   joinedOriginalFormats:['1v1'],fourFormatProgression:'SEPARATE_ISOLATED_EMULATOR_RUN',
   socialProgressionJoinedToSameCurrentSources:true,

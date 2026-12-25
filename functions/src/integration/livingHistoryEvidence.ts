@@ -18,7 +18,13 @@ const TEN_MINUTES=600_000;
 const count=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const share=(military:unknown,total:unknown)=>typeof military==='number'&&typeof total==='number'&&
   Number.isFinite(military)&&Number.isFinite(total)&&total>0&&military>=0&&military<=total?military/total:null;
-const commonBuildings=[12,49,79,82,87,101,104,234,235,236,598,1251,1665];
+/** 08 §6.3: Castle, Krepost, Donjon, every tower, the military production buildings and the Monastery with its
+ * equivalent, the Fortified Church. An Outpost only watches, so it does not count. */
+export const STRATEGIC_BUILDINGS:ReadonlySet<number>=new Set([12,49,79,82,87,101,104,234,235,236,1251,1665,1806]);
+/** Every other building of the catalogue is ignored. One that is in neither list is unknown and keeps the scale Pending. */
+export const OTHER_BUILDINGS:ReadonlySet<number>=new Set([45,50,68,70,71,84,103,109,199,209,276,562,584,598,621,1021,1189,1734,1754,1808,1889,2556,
+  // Walls and gates.
+  63,64,67,72,78,80,81,85,88,90,91,92,95,117,155,487,488,490,491,...Array.from({length:16},(_,i)=>659+i),...Array.from({length:16},(_,i)=>789+i)]);
 
 export type LivingSourceProof={
   spatial?:ReviewedContextProof;
@@ -91,28 +97,28 @@ function observedTerminalInterval(item:Source,clock:number){
       resign.operationOrdinal<post.operationOrdinal&&item.source.roster.some(player=>player.replaySlot===resign.replaySlot)));
 }
 
-function strategicPlacements(mp:any,slotCoverage:boolean,build:number|null,bounds:any,anchor:any,minimum:number){
+function strategicPlacements(mp:any,slotCoverage:boolean,bounds:any,anchor:any,c:LivingHistoryConfig){
   if(!slotCoverage||mp?.modelVersion!=='AOF_MAP_PRESENCE_V8'||mp.homeAnchor?.method!=='initial_town_center'||
     !verifiedPlacementPoint(anchor,bounds)||!verifiedPlacementPoint(mp.homeAnchor,bounds)||
     Math.hypot(anchor.x-mp.homeAnchor.x,anchor.y-mp.homeAnchor.y)>.01)return pending;
   const sectors=mp.buildingSectors;
   const rows=sectors?.evidence;
   if(!Array.isArray(rows)||rows.length!==sectors.classifiedPlacementCount||rows.length>10000)return pending;
-  const exact=PRACTICAL_BUILD_RULES.find(rule=>rule.gameBuild===build);
-  // Its reviewed observed-ID taxonomy already binds the Monastery ID.
-  const strategic=exact?[...exact.strategicBuildingIds,104]:commonBuildings;
   const ids=new Set<string>(),positions=new Map<string,string>();
   for(const row of rows){
     if(typeof row.sourceEventId!=='string'||!row.sourceEventId||ids.has(row.sourceEventId)||
       !verifiedPlacementPoint(row.position,bounds)||!count(row.buildingId))return pending;
     ids.add(row.sourceEventId);
-    if(exact&&!exact.classifiedPlacementIds.includes(row.buildingId))return pending;
-    if(!strategic.includes(row.buildingId)||!['home','forward'].includes(row.sector))continue;
+    const strategic=STRATEGIC_BUILDINGS.has(row.buildingId);
+    if(!strategic&&!OTHER_BUILDINGS.has(row.buildingId))return pending;
+    if(!strategic||!['home','forward'].includes(row.sector))continue;
     const key=JSON.stringify([row.position.x,row.position.y]),old=positions.get(key);
     if(old&&old!==row.sector)return pending;
     positions.set(key,row.sector);
   }
-  return positions.size>=minimum?measured(100*[...positions.values()].filter(x=>x==='forward').length/positions.size):pending;
+  const forward=[...positions.values()].filter(sector=>sector==='forward').length;
+  return positions.size>=c.minimumStrategicPlacements?
+    measured(Math.min(100,100*c.forwardShareMultiplier*forward/positions.size)):pending;
 }
 
 function militaryRows(layer:NonNullable<ReturnType<typeof layerFor>>,build:number|null,catalog:unknown,by30=false){
@@ -193,7 +199,7 @@ function measureGame(item:Source,owner:string,c:LivingHistoryConfig,
   if(wholeObserved&&anchor.status==='QUALIFIED'&&(livingCatalogSha256(build)!==null&&layer.catalogSha256===livingCatalogSha256(build)||
     PRACTICAL_BUILD_RULES.some(rule=>rule.gameBuild===build))){
     axes.CAUTIOUS_DARING.observation=strategicPlacements(participant?.mapPresence,layer.row.strategicPlacementCoverage===true,
-      build,statistics.matchFacts.map,anchor.value,c.minimumStrategicPlacements);
+      statistics.matchFacts.map,anchor.value,c);
   }
   const early=layer.row.earlyCommitment,whole=participant?.economy?.resourceCommitment,combat=participant?.military;
   const costVerified=proof?.costCatalogSha256?proof.costCatalogSha256===layer.catalogSha256:

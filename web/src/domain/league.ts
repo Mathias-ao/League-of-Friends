@@ -342,8 +342,6 @@ export interface LeagueRepository {
    * unchanged-user delivery from an actual logout/account replacement.
    * Absence must fail closed; the playerId and UID are different identities. */
   currentAuthUid?():string|null;
-  canReadMyHonoursPreview?():boolean;
-  myHonoursPreview?():Promise<import('./privateHonoursPreview').PrivateHonoursPreview>;
   myGameplayPreview?():Promise<import('./gameplayPreview').PrivateGameplayPreview>;
   mySocialProgression?():Promise<import('./privateProgression').PrivateProgression>;
   myHostedSocialProgression?():Promise<import('./hostedSocialProgression').HostedSocialProgression>;

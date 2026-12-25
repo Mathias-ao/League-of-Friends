@@ -1,10 +1,11 @@
 # Editing Personality
 
-[personality.json](../../functions/config/personality.json) holds the Personality and earned identity numbers in use today. [08](../product/design/08-personality.md) holds the approved design and explains each formula. Where 08 asks for more than the code does today, such as the new Daring scale, F1 in the [System Map](../product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026) makes the change.
+[personality.json](../../functions/config/personality.json) holds the Personality and earned identity numbers in use today. [08](../product/design/08-personality.md) holds the approved design and explains each formula.
 
 | Field | What it controls | Takes effect |
 | --- | --- | --- |
 | `configuration` | Weights, score bounds, evidence minimums, identity marks and tiers, recent windows ([08 §§5–8, 10–16](../product/design/08-personality.md)). | Only through the owner's approval record |
+| `configuration.forwardShareMultiplier` | Cautious–Daring is the forward share of the strategic buildings times this, up to 100. With 4, a quarter forward is fully Daring ([08 §6.2](../product/design/08-personality.md#62-formula)). | Only through the owner's approval record |
 | `configuration.military` | Per tradition: meaningful quantity, substantial quantity, minimum share, strong-focus share. | Only through the owner's approval record |
 | `bands.maturity`, `bands.variableFromBattles` | Comparable Battles for each evidence label and for Variable. | With a release |
 | `bands.tendency` | Scores that separate the five tendencies. 60 and 80 belong to the lower band. The website repeats 40 and 60 in `RevealedRetainer.tsx` and `RetainerSummaryPanel.tsx`, which must change with it. | With a release |
@@ -19,5 +20,7 @@ Run `npm run build --prefix functions`. It validates the file and prints its ver
 - **The approval record** `privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1` is the owner's approval. It holds its own copy of `configuration` and that copy's digest. Players' results use the record, never the file. Without a valid record there is no Personality.
 - **The file** holds the copy from which a record is made. Changing `configuration` here changes no player's result until the owner approves a new record. The Retainer disclosure record names the same digest, so it must follow too.
 - **The fingerprint** in [livingHistoryConfig.ts](../../functions/src/engines/personalityV1/livingHistoryConfig.ts) covers the whole file. It adds a check and replaces no approval. The bands and minutes were never in the record. Before they moved here, only a code change could alter them; now it also takes the owner's recorded decision, independent review and a new fingerprint.
+
+**Version 2 (`AOF_PERSONALITY_V2`, owner, 22 December 2026)** adds `forwardShareMultiplier`. A record without it is refused, so these Functions show no Personality until the owner's new record is in place, and older Functions refuse the new record. Release and renew together. The buildings that count are in `livingHistoryEvidence.ts`.
 
 **The older practical policy keeps its own numbers.** `AOF_PERSONALITY_V1_PRACTICAL_SOURCE_PROXIES_1` is pinned byte for byte in `practicalPolicyResource.ts`, and `AOF_EU_AUTOMATIC_PROGRESSION_SHA256` depends on it and on the build rules in `buildQualification.ts`. Do not move or edit either: progression stops until the setting and the approval records follow.

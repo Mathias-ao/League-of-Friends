@@ -254,20 +254,22 @@ Exclude mid-map and ambiguous placements from both numerator and denominator.
 Include:
 
 - Castles.
-- Towers and qualifying defensive fortifications.
+- Every tower, Bombard Towers included, but not Outposts, which only watch.
 - Barracks.
 - Archery Ranges.
 - Stables.
 - Siege Workshops.
 - Monasteries.
-- Civilization-specific equivalents, including qualifying Kreposts and Donjons.
+- Civilization-specific equivalents: Kreposts, Donjons and Fortified Churches.
 
 Exclude:
 
 - Houses and Farms.
 - Walls and Gates.
 - Town Centres.
-- Routine economic resource buildings.
+- Every other known building, such as economic buildings, Fish Traps, Settlements and Mule Carts.
+
+An excluded building is ignored. Only one the catalogue does not know leaves the scale Pending.
 
 Exact entity IDs must come from the applicable verified building catalogue.
 

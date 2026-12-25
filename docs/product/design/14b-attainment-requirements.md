@@ -198,7 +198,7 @@ Today’s rate column is today’s Event total divided by 3, assuming about 90 m
 
 ## 6. Implementation boundaries
 
-- Until the numbers move into `functions/config/`, this document is their single home. When they do, the config file holds the numbers and this document keeps the meaning.
-- The registry (`docs/design/awards-records-v2-registry.json`) is reconciled with this document as config version 1, with Boom added as family 38. Its stable identities stay.
+- [recognition.json](../../../functions/config/recognition.json) is the home of the numbers ([guide](../../design/recognition.md)). The tables here explain version 1; if they ever differ, the file counts.
+- The identities, with Boom as family 38, are in one [list](../../../functions/src/engines/recognitionCatalogue.ts). It replaced the older registry named in §§1, 3 and 5, and every stable identity stays.
 - Each new method stays Pending until a genuine current-build recording confirms it; synthetic positive and nearest-miss tests come first.
 - Nothing here activates a grant, a setting or a deployment.

@@ -18,8 +18,8 @@ const text=readFileSync(join(functions,'config/personality.json'),'utf8');
 const raw=()=>JSON.parse(text);
 
 test('the file holds exactly the approved numbers and changes no pin',()=>{
-  assert.equal(PERSONALITY_BALANCE.version,'AOF_PERSONALITY_V1');
-  assert.equal(LIVING_HISTORY_BALANCE_DIGEST,'74eb0b6c72dd5c6bc7e9c336577f6ec0d74dee3f9db7d7772183f547ec727d4e');
+  assert.equal(PERSONALITY_BALANCE.version,'AOF_PERSONALITY_V2');
+  assert.equal(LIVING_HISTORY_BALANCE_DIGEST,'f11cded08f577a5a385b9055c5087b27b925a54c407d9a8e0fed3fc0a2c04a90');
   assert.equal(AUTOMATIC_PROGRESSION_SHA256,'a5925a24f815e9eac92087b2cb32bfbc630a49a2c9380e56bde61232b9916a7d');
   assert.equal(PRACTICAL_POLICY_SHA256,'7ec5d2dce94eb6e04e0a5f3a1130b54fc0b890489ffa7bb652996e136e32083c');
   assert.deepEqual(LIVING_HISTORY_BALANCE,raw().configuration);
@@ -62,7 +62,7 @@ test('missing, unsupported and invalid values fail validation',()=>{
     const input=raw();update(input);
     assert.throws(()=>preparePersonalityBalance(input),expected);
   }
-  for(const input of [null,[],'AOF_PERSONALITY_V1'])assert.throws(()=>preparePersonalityBalance(input),/object/);
+  for(const input of [null,[],'AOF_PERSONALITY_V2'])assert.throws(()=>preparePersonalityBalance(input),/object/);
 });
 
 test('comments and field order keep the approval; any other change is refused',()=>{
@@ -71,7 +71,7 @@ test('comments and field order keep the approval; any other change is refused',(
   for(const update of [input=>{input.configuration.tierMarks[0]=4;},input=>{input.bands.tendency.mixedUpTo=61;},input=>{input.minimumObservedMinutes.economy=31;}]){
     const input=raw();update(input);assert.throws(()=>approvedPersonalityBalance(input),/differs from the approved numbers/);
   }
-  assert.throws(()=>approvedPersonalityBalance({...raw(),version:'AOF_PERSONALITY_V2'}),/V2 is not approved/);
+  assert.throws(()=>approvedPersonalityBalance({...raw(),version:'AOF_PERSONALITY_V3'}),/V3 is not approved/);
 });
 
 test('a bad file stops the Personality code from loading',()=>{

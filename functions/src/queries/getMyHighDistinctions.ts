@@ -4,12 +4,13 @@
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
+import {RECOGNITION} from '../engines/recognitionBalance.js';
 import {callableOptions} from '../config/runtime.js';
 import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
 
 export const LAST_STANDARD_ID='AR2_HIGH_LAST_STANDARD';
-/** Initial E2E calibration for the four grades. */
-export const LAST_STANDARD_GRADES=[1,2,4,7] as const;
+/** Victories for the four grades. */
+export const LAST_STANDARD_GRADES=RECOGNITION.highDistinctions.AR2_HIGH_LAST_STANDARD.victories;
 
 export async function readMyHighDistinctions(database:any,playerId:string,env:NodeJS.ProcessEnv){
   if(env.AOF_LAST_STANDARD_V1!=='v1')throw new HttpsError('failed-precondition','High Distinctions are not available yet.');
