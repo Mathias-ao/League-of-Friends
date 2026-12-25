@@ -132,6 +132,9 @@ jobs:
       - name: Season end, break, reopening, corrections and Event Gold per Season
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/season-end-emulator.mjs"
+      - name: Fresh start of EU staging, every reason to stop and the new league
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/fresh-start-emulator.mjs"
       - name: Match participant index, pagination, correction and audit
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/participant-index-emulator.mjs"

@@ -34,6 +34,9 @@ import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 import {validateNativeRecording} from '../lib/services/nativeRecordingValidation.js';
 import {publishNativePlayerRecording} from '../lib/services/nativePlayerRecording.js';
 import {AsyncLocalStorage} from 'node:async_hooks';
+import {exportProblem,freshStart,makeList,readLeague} from '../scripts/fresh-start-staging.mjs';
+import {adminCreateSeason} from '../lib/commands/seasons/createSeason.js';
+import {adminActivateSeason} from '../lib/commands/seasons/activateSeason.js';
 import {diagnosticRenderWitness} from './support/upload-diagnostic-render-witness.mjs';
 
 // Associate only safe diagnostic records with this local test invocation.
@@ -427,4 +430,39 @@ await writeFile(resolve(out,'report.json'),JSON.stringify({environment:'local Fi
   independentUserConcurrency:concurrency,
   workload:concurrency===2?'Two independent authenticated uploads; existing read-model/reward audits may overlap the other upload.':'Serial formats; separate duplicate-request race control on 1v1.',
   fixtures:reports,faultMeasurements,faults:{concurrentOrdinaryRequests:concurrency===1,workerFailureRetainsOriginal:true,failedJobRetries:true,crossGameGuidConflict:true,staleAuthority:true,corruptArtifact:true}},null,2)+'\n');
+
+// The fresh start of EU staging, over everything this suite stored: the same original recording then counts again.
+if(concurrency===1&&!witnessMode){
+  const files=async()=>(await bucket.getFiles())[0].map(file=>[file.name,String(file.metadata.generation)]).sort();
+  const stored=await files(),league=await readLeague(db);
+  assert.deepEqual([league.unknown,league.problems],[[],[]],'every collection of a genuine upload is known');
+  assert.ok(league.kinds.some(([kind])=>kind==='recordingGameClaims'));
+  const list=makeList(db,league),exportUri='gs://demo/fresh';
+  const operations=async()=>[{done:true,metadata:{'@type':'google.firestore.admin.v1.ExportDocumentsMetadata',operationState:'SUCCESSFUL',outputUriPrefix:exportUri,
+    startTime:new Date(Date.now()+1000).toISOString()}}];
+  assert.equal(exportProblem(await operations(),exportUri,list.createdAt),null);
+  assert.equal(await freshStart(db,list,{approved:list.fingerprint,exportUri,operations}),'DONE');
+  assert.deepEqual(await files(),stored,'no file in Storage changes');
+  const auth={auth:{uid:'operator',token:{}}},now=Date.now();
+  const {seasonId}=await adminCreateSeason.run({...auth,data:{requestId:'fresh-season',name:'New',startsAt:new Date(now-1000).toISOString(),endsAt:new Date(now+1e9).toISOString()}});
+  await adminActivateSeason.run({...auth,data:{requestId:'fresh-opening',seasonId}});
+  const matchId='fresh-battle',eventId='fresh-event',mr=db.doc('matches/'+matchId),gr=mr.collection('games').doc('g1'),roster=first.match.participants;
+  await db.doc('events/'+eventId).set({status:'ACTIVE',seasonId,officialMatchIds:[matchId],warmupMatchIds:[]});
+  for(const {playerId} of roster)await db.doc(`events/${eventId}/scoringSlots/MAIN_${playerId}`).set({matchId,playerId,seasonId,act:'MAIN'});
+  await mr.create({...first.match,seasonId,eventId});
+  await gr.create({...first.game,replayParticipantBindings:first.mapping.map(row=>({playerId:row.playerId,
+    sourceNameNormalized:row.sourceName.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US')}))});
+  process.env.AOF_NATIVE_PLAYER_UPLOAD_GAME_ALLOWLIST=matchId+'/g1';
+  const again=await uploadReplay.run({auth:{uid:first.actor.authUid},data:{matchId,gameId:'g1',fileName:'again.aoe2record',replayBase64:first.original.toString('base64'),processingMode:'AUTO'}});
+  assert.equal(again.state,'READY');assert.equal(again.outcomeResolution.state,'ACCEPTED');
+  const original=(await gr.collection('replaySources').doc(first.sourceHash).get()).data().originalRecording;
+  assert.ok(original.path.includes('/'+matchId+'/')&&!stored.some(([name])=>name===original.path),'the new Battle has its own copy');
+  const kept=new Set((await files()).map(row=>row.join()));assert.ok(stored.every(row=>kept.has(row.join())),'and every earlier file is still there');
+  await processMatchRewards({matchId,requestId:'fresh-rewards'},SYSTEM_RESULT_PROCESSING_ACTOR);
+  for(const {playerId} of roster)assert.ok((await db.doc('players/'+playerId).get()).data().goldBalance>0);
+  await refreshCompetitiveRecords();
+  assert.equal((await db.doc(`honourFacts/${matchId}__g1`).get()).data().facts.players.length,roster.length);
+  assert.equal((await db.doc('leagueRecords/AR2_REC_APM').get()).data().holders.length,1);
+  console.log(JSON.stringify({freshStart:true,documents:list.items.length,sameOriginalCountsAgain:true}));
+}
 await db.terminate();
