@@ -196,6 +196,8 @@ Extend the existing AOF_BUILD_ORDER_V2 producer via bounded shared Statistics wh
 - **Which soldiers fought** (The Club, The Sword and Bow): the orders do not name the units. A fight counts for a line when too few other soldiers had been made to be more than half of it, otherwise it is Pending.
 - **Tower Rush:** a forward Tower stands in the measured base zone of an opponent, and all Towers of a rank stand against the same one.
 - **Fast Castle, Monk–Siege, Elite:** one Monk technology by C+2:00, and Sanctity with Redemption or Fervor by C+5:00.
+- **Drush with a Fast Castle, Elite:** the route itself is the Expert one of Fast Castle, with the first soldier by C+2:00 as the Drush table says.
+- **Unique units, Expert and Elite:** the technology must improve that unit: infantry, cavalry or archers. For gunpowder units only armor counts. A unit whose line is not settled (such as Arambai, Ballista Elephant and the Organ Gun) leaves the route Pending.
 - **Fastest Drush Flush** is the moment the last part of the route was shown: the soldiers or the fighting.
 
 ## 6. Calibration and acceptance gates

@@ -4,6 +4,8 @@
 
 **Written down is not yet in use.** Today the records, the Commendations, the Distinctions, the Schools, the grades of The Last Standard and the victories of The Unbroken are read from the file. F5 and F7 in the [System Map](../product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026) bring in the rest.
 
+The tests change every number of the Distinctions, Schools and records and expect another result. The few that wait for evidence are listed in `functions/tests/openings.test.mjs`.
+
 | Part | What it holds |
 | --- | --- |
 | `choices` | Open owner decisions. `null` is undecided, and whatever depends on it stays Pending. The same holds for `shared.provenVillagerShare` and `records.fishBoomFishingShips`, which no specification sets yet. `ageComparison` is `NORMAL_RESEARCH_TIME` or `OWN_RESEARCH_TIME`; `navalRushFightsCountOnWater` is `true` or `false`; `concludedEventCards` is `KEEP` or `JUDGE_AGAIN`. |

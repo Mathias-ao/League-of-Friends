@@ -8,6 +8,7 @@ import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {augmentSeasonShowcase} from '../lib/engines/seasonShowcaseProjection.js';
 import {projectStatistics} from '../lib/engines/statisticsExperience.js';
 import {genuineDuel} from './support/genuine-personality.mjs';
+import {idleNumbers} from './support/honour-games.mjs';
 import {lowElo} from './support/recordings.mjs';
 
 const min=60_000,known=value=>({status:'QUALIFIED',value}),pending=reason=>({status:'PENDING',value:null,reason});
@@ -66,6 +67,13 @@ test('each record has its value, and its nearest miss has none',()=>{
     assert.equal(value(id,hit),expected,id);
     misses.forEach((miss,i)=>assert.equal(value(id,miss),undefined,id+' miss '+(i+1)));
   }
+});
+
+test('every number of the records changes a result',()=>{
+  const ready=n=>known(Array(n).fill(12*min)),castle=known({castle:{startsAtMs:14*min,arrivalAtMs:16*min,reached:true}});
+  const facts={farmSites:known(40),scouts:ready(3),archers:ready(3),fishingShips:ready(3),ages:castle,townCentersPlacedAtMs:ready(2)},values={total:5e4,raidsOut:5,assistsOut:3,battlesFought:9,goldControl:75,apm:60};
+  const games=[battle('m1',{facts,values}),...[25,15].map(minutes=>battle('m2',{facts,values,game:{durationMs:minutes*min}}))];
+  assert.deepEqual(idleNumbers(decided,balance=>balance.records,balance=>JSON.stringify(games.map(entry=>readGameRecords(entry,balance)))),[]);
 });
 
 test('ages wait for the owner alone, and either answer works',()=>{

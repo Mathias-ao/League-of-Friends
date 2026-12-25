@@ -84,6 +84,8 @@ export const LIVING_CATALOG_SHA256:Readonly<Record<number,string>>=Object.freeze
 export function livingCatalogSha256(build:number|null):string|null{
   return build!==null&&Object.hasOwn(LIVING_CATALOG_SHA256,build)?LIVING_CATALOG_SHA256[build]:null;
 }
+/** What kind of soldier a unit is. Undefined for one this table does not know. */
+export const militaryFamily=(unitId:number)=>units.get(unitId)?.family;
 export function livingMilitaryUnit(build:number|null,catalog:unknown,unitId:number){
   return livingCatalogSha256(build)&&catalog==='AOF_ENTITY_CATALOG_V1_2'?units.get(unitId)??null:null;
 }

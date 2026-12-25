@@ -6,7 +6,7 @@ import {MILITARY_OPPORTUNITY_188329} from '../lib/engines/personalityV1/military
 import {readGameRecords} from '../lib/engines/competitiveRecords.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {buildSchools,judgeSchool} from '../lib/engines/schools.js';
-import {at,decided,known,pending,played} from './support/honour-games.mjs';
+import {at,decided,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
 
 const EACH=1000;
 /** Synthetic: so many of a unit, the last one ready exactly at a time. */
@@ -44,8 +44,13 @@ test('Drush: three Dark Age Militia, and the continuation of each rank',()=>{
   misses('DRUSH',3,flush,{'Feudal late':{F:F+1},'five soldiers':{runs:[early,units(...ARCHER,3,F+at(5)),units(...SCOUT,2,F+at(7))]},'two Archers':{runs:[early,units(...ARCHER,2,F+at(5)),units(...SCOUT,4,F+at(7))]},'fight late':{fights:[fight(F+at(7)+1)]},
     'no real opposition':{fights:[fight(F+at(7),{opposed:false})]},'three orders':{fights:[fight(F+at(7),{orders:3})]}});
   misses('DRUSH',3,{...flush,runs:[early,units(...MAA,6,F+at(7))],tech:{...flush.tech,[TECH.MEN_AT_ARMS]:F+at(3)}},{'no Men-at-Arms':{tech:flush.tech}});
+  const three={...flush,runs:[early,units(...MAA,3,F+at(7)),units(...SCOUT,3,F+at(7))],tech:{...flush.tech,[TECH.MEN_AT_ARMS]:F+at(3)}};
+  misses('DRUSH',3,three,{'two Militia-line':{runs:[early,units(...MAA,2,F+at(7)),units(...SCOUT,4,F+at(7))]}});
   const C=at(17,30),castle={F:at(12),C,runs:[early,units(...KNIGHT,6,C+at(1))],sites:{...sites,101:[C+at(1)]},tech:{[TECH.LOOM]:at(8),[TECH.FORGING]:C+at(3)},fights:[fight(C+at(7))]};
   misses('DRUSH',3,castle,{'Castle late':{C:C+1},'five Knights':{runs:[early,units(...KNIGHT,5,C+at(1))]},'no upgrade':{tech:{[TECH.LOOM]:at(8)}},'fight late':{fights:[fight(C+at(7)+1)]}});
+  // Its own limits: the first soldier by C+2:00, not C+1:30 as for an Expert Fast Castle, and the last by C+5:00.
+  const from=(first,last=C+at(5))=>({...castle,runs:[early,{...units(...KNIGHT,6,last),startMs:first,eachMs:(last-first)/6}]});
+  misses('DRUSH',3,from(C+at(2)),{'first Knight late':from(C+at(2)+1),'last Knight late':from(C+at(2),C+at(5)+1)});
   const award=options=>buildDistinctions([game(options)],[decided]).get('a').find(row=>row.awardId==='AR2_ACH_DRUSH');
   assert.deepEqual([award(flush).name,award(castle).name],['Drush Flush · Elite','Drush · Elite']);
   // The record: the last part of the route, here the fighting.
@@ -95,12 +100,24 @@ test('Fast Castle: one complete route, and no mixing of two',()=>{
   misses('FAST_CASTLE',3,knights(8),{'Castle late':{C:C+1},'Stable late':{sites:{101:[C+at(2,30)+1]}},'last Knight late':knights(8,late+1),'one first upgrade':{tech:without(all,TECH.SCALE_BARDING)},'no second upgrade':{tech:without(all,TECH.IRON_CASTING)},'no fight':{fights:[]},discipline:{d:.9399}});
   misses('FAST_CASTLE',0,{...knights(2),C:at(18,30),runs:[units(...KNIGHT,2,at(18,30)+at(3))],sites:{101:[at(18)]},d:.8,tech:{},fights:[]},{'first soldier late':{runs:[{...units(...KNIGHT,2,at(23,30)),startMs:at(21,30)+1}]},'Knights before Castle Age':{runs:[units(...KNIGHT,2,at(18,30))]}});
   const route=(runs,sites,tech)=>({C,runs:runs.map(([kind,n])=>units(...kind,n,C+at(1,20))),sites:Object.fromEntries(sites.map(id=>[id,[C]])),tech:Object.fromEntries(tech.map(([id,when])=>[id,when])),fights});
-  misses('FAST_CASTLE',3,route([[UNIQUE,8]],[82],[[TECH.CHAIN_MAIL,late]]),{'Petards are not unique':route([[[82,440],8]],[82],[[TECH.CHAIN_MAIL,late]]),'no upgrade':{tech:{}}});
+  // A technology counts for the line it improves: Longbowman, Huskarl, Cataphract, Mangudai and Janissary.
+  const T=TECH,castles=(unit,n,...tech)=>route([[[82,unit],n]],[82],tech);
+  for(const [unit,first,second,wrongFirst,wrongSecond] of [[8,T.FLETCHING,T.LEATHER_ARCHER,T.SCALE_BARDING,T.IRON_CASTING],[41,T.SCALE_MAIL,T.IRON_CASTING,T.FLETCHING,T.CHAIN_BARDING],[40,T.FORGING,T.CHAIN_BARDING,T.SCALE_MAIL,T.CHAIN_MAIL],
+    [11,T.PADDED_ARCHER,T.BODKIN,T.FORGING,T.CHAIN_BARDING],[46,T.PADDED_ARCHER,T.LEATHER_ARCHER,T.FLETCHING,T.BODKIN]]){
+    misses('FAST_CASTLE',2,castles(unit,6,[first,early]),{'five':castles(unit,5,[first,early]),'wrong line':castles(unit,6,[wrongFirst,early])});
+    misses('FAST_CASTLE',3,castles(unit,8,[second,late]),{'seven':castles(unit,7,[second,late]),'wrong line':castles(unit,8,[wrongSecond,late]),'Petards are not unique':castles(440,8,[second,late])});
+  }
+  for(const unit of [1001,1126,9999])assert.equal(ranks('FAST_CASTLE',castles(unit,8,[T.FORGING,early],[T.IRON_CASTING,late])),'11??','a unit of unknown line');
+  assert.deepEqual([1,2,3,4].map(n=>ranks('FAST_CASTLE',castles(8,n))),['0000','1000','1000','1100']);
+  const crossbow=(n,first,second)=>({...route([[ARCHER,n]],[87],[[T.CROSSBOWMAN,first],[T.BODKIN,second]])});
+  assert.deepEqual([ranks('FAST_CASTLE',crossbow(6,C+at(3),C+at(3))),ranks('FAST_CASTLE',crossbow(6,C+at(3),C+at(3)+1)),ranks('FAST_CASTLE',crossbow(6,C+at(3)+1,early)),ranks('FAST_CASTLE',crossbow(3,early,early))],['1100','1000','0000','0000']);
   const shots=[[TECH.CROSSBOWMAN,early],[TECH.BODKIN,early]];
   misses('FAST_CASTLE',3,route([[ARCHER,12],[MANGONEL,1]],[87],shots),{'neither armor nor Mangonel':route([[ARCHER,12]],[87],shots),'no Bodkin':route([[ARCHER,12],[MANGONEL,1]],[87],[shots[0]])});
   assert.equal(ranks('FAST_CASTLE',route([[ARCHER,12]],[87],[...shots,[TECH.LEATHER_ARCHER,late]]))[3],'1');
   const monks=[[TECH.SANCTITY,early],[TECH.REDEMPTION,late]];
   misses('FAST_CASTLE',3,route([[MONK,4],[MANGONEL,2]],[104,49],monks),{'one siege unit':route([[MONK,4],[MANGONEL,1]],[104,49],monks),'one Monk technology':route([[MONK,4],[MANGONEL,2]],[104,49],[monks[0]]),'no Workshop':route([[MONK,4],[MANGONEL,2]],[104],monks)});
+  assert.equal(ranks('FAST_CASTLE',{...route([[[1806,125],4],[MANGONEL,2]],[1806,49],monks)})[3],'1','the Fortified Church is a Monastery');
+  assert.deepEqual([[1,1],[2,1],[3,1],[3,2]].map(([m,s])=>ranks('FAST_CASTLE',route([[MONK,m],[MANGONEL,s]],[104,49],monks))),['1000','1100','1100','1110']);
   // Half of two routes is no route.
   assert.equal(ranks('FAST_CASTLE',route([[KNIGHT,1],[ARCHER,3]],[101,87],shots)),'0000');
 });
@@ -120,7 +137,7 @@ test('Boom needs Town Centers, Farms and proven Villagers by the same time',()=>
 
 test('Water Opening and Fish Boom stop where nothing is confirmed yet',()=>{
   const F=at(10,45),by=F+at(8),C=at(23),naval=(docks,ships)=>({F,C,runs:[units(...GALLEY,ships,by)],sites:{45:[at(6),...Array(docks-1).fill(by)]},tech:{[TECH.WAR_GALLEY]:C+at(2,30)}});
-  assert.equal(ranks('WATER_OPENING',naval(3,10)),'111?');assert.equal(ranks('WATER_OPENING',naval(2,10)),'1100');assert.equal(ranks('WATER_OPENING',naval(3,5)),'1000');
+  assert.equal(ranks('WATER_OPENING',naval(3,10)),'111?');assert.equal(ranks('WATER_OPENING',naval(2,10)),'1100');assert.equal(ranks('WATER_OPENING',naval(3,5)),'1000');assert.equal(ranks('WATER_OPENING',naval(1,3)),'1000');
   misses('WATER_OPENING',2,naval(3,9),{'eight ships':naval(3,8),'Fishing Ships are no warships':{runs:[units(...FISHER,9,by)]},'no upgrade':{tech:{}},'Castle late':{C:at(24)+1}});
   const fish=(n,ready,over={})=>({F,runs:[units(...FISHER,n,ready),units(...ARCHER,3,at(17))],sites:{45:[at(6,30)]},tech:{[TECH.DOUBLE_BIT_AXE]:at(12),[TECH.HORSE_COLLAR]:at(12)},...over});
   misses('FISH_BOOM',0,{...fish(3,at(15)),d:.8,F:at(14)},{'Dock late':{sites:{45:[at(8,30)+1]}},'two ships':fish(2,at(15))});
@@ -143,6 +160,7 @@ test('free, missing and unknown technologies follow the pinned game data',()=>{
   const F=at(11),rush=(civ,tech={})=>({F,civ,runs:[units(...SCOUT,5,F+at(6))],sites:{101:[F]},tech});
   const axe={[TECH.DOUBLE_BIT_AXE]:F};
   assert.equal(ranks('SCOUT_RUSH',rush(2,axe))[1],'1','Franks get Horse Collar with Feudal Age');assert.equal(ranks('SCOUT_RUSH',rush(1,axe))[1],'0','Britons must research it');
+  assert.equal(ranks('SCOUT_RUSH',rush(1,{...axe,[TECH.HORSE_COLLAR]:null}))[1],'?','whether it was completed is unknown');
   assert.equal(ranks('SCOUT_RUSH',rush(53,axe))[1],'?','Khitans have none, so nothing is claimed');for(const civ of [47,99])assert.equal(ranks('SCOUT_RUSH',rush(civ,axe))[1],'?');
   assert.deepEqual([howObtained(32,TECH.LONG_SWORDSMAN),howObtained(4,TECH.LIGHT_CAVALRY),howObtained(1,TECH.LOOM)],['CASTLE','NEVER','RESEARCH']);
   // The table of military opportunity comes from the same source by another way.
@@ -188,4 +206,19 @@ test('Schools come from any Games, name only themselves, and the epithet appears
   const lower={...decided,version:'V2',from:'2027-01-01',schools:{...decided.schools,AR2_SCHOOL_CLUB:{...decided.schools.AR2_SCHOOL_CLUB,militiaBy:at(10)}}};
   const slow=play('m1',{...club,runs:[units(...MILITIA,3,at(9,30))]});
   assert.equal(buildSchools([slow],[decided]).size,0);assert.equal(buildSchools([slow],[decided,lower]).get('a')[0].configuration,'V2');
+});
+
+test('every number of the openings and the Schools changes a result',()=>{
+  const at=(entry,share)=>({...entry,facts:{...entry.facts,players:entry.facts.players.map(row=>({...row,disciplineAfterFeudal:known([{minutes:0,share,proven:1}]),disciplineUntilCastle:known({share,proven:1})}))}});
+  const games=made.flatMap(entry=>[entry,...[.85,.9,.95].map(share=>at(entry,share))]),families=Object.keys(RECOGNITION.distinctions).slice(0,8),idle=[];
+  for(const id of families)idle.push(...idleNumbers(decided,balance=>balance.distinctions[id],balance=>JSON.stringify(games.map(entry=>judgeGame(entry,'a',id,balance)))).map(path=>id.slice(8)+' '+path));
+  for(const id of Object.keys(RECOGNITION.schools))idle.push(...idleNumbers(decided,balance=>balance.schools[id],balance=>JSON.stringify(games.map(entry=>judgeSchool(entry,'a',id,balance)))).map(path=>id.slice(4)+' '+path));
+  const all=balance=>JSON.stringify([made.map(entry=>families.map(id=>judgeGame(entry,'a',id,balance))),games.map(entry=>judgeGame(entry,'a','AR2_ACH_BOOM',balance))]);
+  for(const key of ['discipline','militaryActivity','ecoFeudalByAfterFeudal','ecoCastleByAfterCastle','ecoExtraBy','provenVillagerShare'])
+    idle.push(...idleNumbers(decided,({shared})=>({[key]:shared[key]}),all,(balance,path,value)=>{path.slice(0,-1).reduce((own,part)=>own[part],balance.shared)[path.at(-1)]=value;}).map(path=>'shared '+path));
+  // What still waits for evidence or the owner. The Mangonel beside Crossbowmen is a variation, no gate (14a §3.3).
+  assert.deepEqual(idle,['ARCHER_RUSH crossbowMangonel.mangonels','ARCHER_RUSH crossbowMangonel.byAfterCastle',...['activityByAfterCastle','landingBy','followUpBy','followUpMilitary'].map(key=>'WATER_OPENING elite.'+key),
+    'FISH_BOOM secondWater.fishingShipsBy',...['forwardDockBy','warships','warshipsBy','landMilitary','landMilitaryBy','harassmentBy'].map(key=>'FISH_BOOM elite.'+key),
+    // A level no rank asks for.
+    'shared discipline.EXCEPTIONAL']);
 });

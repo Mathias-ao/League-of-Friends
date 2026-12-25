@@ -5,7 +5,7 @@ import {projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {DISTINCTION_FAMILIES} from '../lib/engines/recognitionCatalogue.js';
 import {standard} from './support/game-conditions.mjs';
-import {at,decided,known,pending,played} from './support/honour-games.mjs';
+import {at,decided,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
 
 const judge=(family,options,balance=decided)=>judgeGame(played(options),'a','AR2_ACH_'+family,balance);
 /** The rank from 0 to 4, or the reason why it is Pending or does not apply. */
@@ -79,6 +79,8 @@ test('trade needs enough units, sent far enough, for long enough, to one ally',(
     [team(route(35,at(50))),3],[team(route(50,at(55))),4],[team(route(6,at(40)),route(4,at(35),{tiles:80})),1],[team(route(6,at(40)),route(6,at(40),{byGatherPoint:false})),0]])assert.equal(rank('SETUP_TRADE_TEAM',options),want);
   assert.equal(buildDistinctions([played(team(route(50,at(55))))],[decided]).get('a').find(row=>row.awardId==='AR2_ACH_SETUP_TRADE_TEAM').name,'Thriving Trade · Elite');
   const allied=(untilMs,over={})=>({open:true,facts:{tradeRoutes:known([route(10,at(40))]),alliances:known([{playerId:'ally',fromMs:at(29),untilMs,helped:true,brokenByThisPlayer:null,...over}])}});
+  const longer=(units,until)=>rank('SETUP_TRADE_DIPLO',{open:true,facts:{...allied(until).facts,tradeRoutes:known([route(units,until)])}});
+  assert.deepEqual([longer(20,at(45)),longer(35,at(50)),longer(50,at(55)),longer(50,at(55)-1),longer(49,at(55))],[2,3,4,3,3]);
   assert.equal(rank('SETUP_TRADE_DIPLO',allied(at(40))),1);assert.equal(rank('SETUP_TRADE_DIPLO',allied(at(40)-1)),0,'the alliance ended first');
   assert.equal(rank('SETUP_TRADE_DIPLO',allied(at(40),{helped:false})),0,'a truce nobody acted on');
   assert.equal(rank('SETUP_TRADE_DIPLO',team(route(50,at(55)))),'NOT_JUDGED','fixed teams');
@@ -120,7 +122,7 @@ test('families that add up: what one Battle gives, and its nearest miss',()=>{
   assert.equal(credit('DEFENSIVE_ASSISTS',help()),1);assert.equal(credit('DEFENSIVE_ASSISTS',help({helpers:5,defenders:15})),1,'a third of the defence');
   for(const over of [{attackMs:at(1)-1},{attackers:19},{provoked:true},{helpers:14},{helpers:0,defenders:0},{helpedMs:at(0,30)-1},{sharedGround:true}])assert.equal(credit('DEFENSIVE_ASSISTS',help(over)),0,JSON.stringify(over));
   const sent=(toPlayerId,amount,over={})=>({facts:{tributesSent:known([{toPlayerId,atMs:at(10),amount}])},...over});
-  assert.equal(credit('TRIBUTE_TO_ALLIES',sent('ally',700)),700);assert.equal(credit('TRIBUTE_TO_ALLIES',sent('foe',700)),0);assert.equal(credit('TRIBUTE_TO_ALLIES',sent(null,700)),0);
+  assert.equal(credit('TRIBUTE_TO_ALLIES',sent('ally',700)),700);assert.equal(credit('TRIBUTE_TO_ALLIES',sent('foe',700)),0);assert.equal(credit('TRIBUTE_TO_ALLIES',sent('ally',5000)),5000);assert.equal(credit('TRIBUTE_TO_ALLIES',sent(null,700)),0);
   assert.equal(credit('TRIBUTE_TO_ALLIES',sent('ally',700,{game:{durationMs:at(10)-1}})),0);
   const open=(untilMs,amount=700)=>({open:true,facts:{...sent('ally',amount).facts,alliances:known([{playerId:'ally',fromMs:0,untilMs,helped:true,brokenByThisPlayer:null}])}});
   assert.equal(credit('TRIBUTE_TO_ALLIES',open(at(10))),700,'only an effective ally is needed');assert.equal(credit('TRIBUTE_TO_ALLIES',open(at(10)-1)),0);
@@ -176,4 +178,26 @@ test('the measures keep what is unread apart from nothing',()=>{
   const facts=projectHonourFacts({participants:[{replaySlot:1}]},[{replaySlot:1,playerId:'a'}]);
   assert.deepEqual([facts.fixedTeams,facts.openTeams],[false,false]);
   for(const [key,value] of Object.entries(facts.players[0]))if(value&&typeof value==='object')assert.equal(value.status,'PENDING',key);
+});
+
+test('every number of these families changes a result',()=>{
+  const games=[...made],idle=[],awards=games.map(entry=>buildDistinctions([entry],[decided]).get('a')??[]);
+  for(const id of Object.keys(RECOGNITION.distinctions).slice(8)){
+    // Its award is built too, from the Game that adds most to it and from one that earns the other name.
+    const credit=entry=>{const {value}=judgeGame(entry,'a',id,decided);return typeof value==='number'?value:Array.isArray(value)&&typeof value[0]==='string'?value.length:0;};
+    const most=games.reduce((a,b)=>credit(b)>credit(a)?b:a),built=[...(credit(most)?[most]:[]),...games.filter((_,i)=>awards[i].some(row=>row.awardId===id&&row.variantId)).slice(0,1)];
+    const own=balance=>JSON.stringify([games.map(entry=>judgeGame(entry,'a',id,balance)),built.map(entry=>buildDistinctions([entry],[balance]).get('a')?.find(row=>row.awardId===id))]);
+    idle.push(...idleNumbers(decided,balance=>balance.distinctions[id],own).map(path=>id.slice(8)+' '+path));
+  }
+  const allied=balance=>JSON.stringify(games.map(entry=>['NEUTRAL_DIPLO','DEFENSIVE_ASSISTS'].map(id=>judgeGame(entry,'a','AR2_ACH_'+id,balance))));
+  idle.push(...idleNumbers(decided,balance=>balance.shared,allied).filter(path=>/^(effectiveAlliance|significantAssist)/.test(path)));
+  assert.deepEqual(idle,[]);
+});
+
+test('research whose completion is unknown stays unknown',()=>{
+  const facts=(...research)=>projectHonourFacts({participants:[],honourEvidence:{version:'AOF_HONOUR_EVIDENCE_V1',limits:[],unreadPlacements:0,players:[{playerId:1,research}]}},[{replaySlot:1,playerId:'a'}]).players[0];
+  const row=(technologyId,done)=>({technologyId,requestedAtMs:5,doneByAtMs:done===null?null:9,done});
+  assert.deepEqual(facts(row(22,true),row(14,null),row(13,false),row(408,null)).researchedAtMs.value,{22:5,14:null});
+  assert.deepEqual([true,false].map(done=>facts(row(408,done)).spiesDoneAtMs.value),[9,null]);
+  assert.equal(facts(row(408,null)).spiesDoneAtMs.status,'PENDING');assert.equal(facts().spiesDoneAtMs.value,null);
 });

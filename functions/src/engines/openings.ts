@@ -1,4 +1,6 @@
 import {showsMilitaryActivity,type MilitaryActivity,type Production} from './honourFacts.js';
+import {MONASTERIES} from './recordingEvidence.js';
+import {militaryFamily} from './personalityV1/livingMilitaryTaxonomy.js';
 import type {Own,Ranks,Rule} from './distinctions.js';
 import type {DisciplineLevel} from './recognitionBalance.js';
 import {TECH,howObtained,type OpeningTechnology} from './openingTechnologies.js';
@@ -10,7 +12,7 @@ export const all=(...gates:Known[]):Known=>gates.includes(false)?false:gates.inc
 export const any=(...gates:Known[]):Known=>gates.includes(true)?true:gates.includes(null)?null:false;
 
 const MINUTE=60_000,END=40*MINUTE,FOREVER=Number.MAX_SAFE_INTEGER;
-const BUILDING={BARRACKS:12,DOCK:45,WORKSHOP:49,FARM:50,MILL:68,CASTLE:82,RANGE:87,STABLE:101,MONASTERY:104,TOWN_CENTER:109} as const;
+const BUILDING={BARRACKS:12,DOCK:45,WORKSHOP:49,FARM:50,MILL:68,CASTLE:82,RANGE:87,STABLE:101,TOWN_CENTER:109} as const;
 const TRAINS_SOLDIERS=[12,49,82,87,101,1251,1665];
 const UNIT={MILITIA:[74],MILITIA_LINE:[74,75,77,473,567,1793],ARCHER_LINE:[4,24,492],SCOUT_LINE:[448,546,441,1707,1755],KNIGHTS:[38,283],MANGONEL:[280,550],VILLAGERS:[83,293]} as const;
 /** Petard, both Trebuchets and Flaming Camel are made in any Castle. */
@@ -22,7 +24,7 @@ const one=(ids:readonly number[]):Unit=>unitId=>ids.includes(unitId);
 export const UNITS={
   militia:one(UNIT.MILITIA),militiaLine:one(UNIT.MILITIA_LINE),archers:one(UNIT.ARCHER_LINE),scouts:one(UNIT.SCOUT_LINE),knights:one(UNIT.KNIGHTS),mangonels:one(UNIT.MANGONEL),
   cavalry:((unit,building)=>building===BUILDING.STABLE&&!one(UNIT.SCOUT_LINE)(unit,building)) as Unit,
-  ranged:((_,building)=>building===BUILDING.RANGE) as Unit,siege:((_,building)=>building===BUILDING.WORKSHOP) as Unit,monks:((_,building)=>building===BUILDING.MONASTERY) as Unit,
+  ranged:((_,building)=>building===BUILDING.RANGE) as Unit,siege:((_,building)=>building===BUILDING.WORKSHOP) as Unit,monks:((_,building)=>MONASTERIES.includes(building)) as Unit,
   unique:((unit,building)=>building===BUILDING.CASTLE&&!COMMON_CASTLE_UNITS.includes(unit)) as Unit,
   land:((_,building)=>TRAINS_SOLDIERS.includes(building)) as Unit,
   warships:((unit,building)=>building===BUILDING.DOCK&&!PEACEFUL_SHIPS.includes(unit)) as Unit,
@@ -48,7 +50,7 @@ export function openingOf(own:Own){
   };
   const first=(building:number)=>{const at=places(building);return at&&(at.length?Math.min(...at):FOREVER);};
 
-  const possible=(list:Production,unit:Unit)=>list.unsure.some(id=>id===0||[74,4,448,38,280,13,771,125,83,539].some(sample=>unit(sample,id)));
+  const possible=(list:Production,unit:Unit)=>list.unsure.some(id=>id===0||[74,4,448,38,39,46,280,13,771,125,83,539].some(sample=>unit(sample,id)));
   /** How many of these were begun from one time on and could be finished by another. */
   const made=(unit:Unit,from:number|null,by:number|null):number|null=>{
     if(!production||from===null||by===null)return null;
@@ -122,19 +124,32 @@ export function openingOf(own:Own){
 }
 export type Opening=ReturnType<typeof openingOf>;
 
-/** One complete Fast Castle route of a rank, without its fighting (14a §3.5). */
-function castleRoute(own:Own,o:Opening,rank:number):Known{
+/** The Blacksmith technologies that improve a unique unit: the first tier, then the one of Castle Age. Archery attacks
+ * do nothing for gunpowder. */
+const MELEE=[TECH.FORGING,TECH.IRON_CASTING] as const,ARCHERY=[TECH.FLETCHING,TECH.BODKIN] as const,ARCHER_ARMOR=[TECH.PADDED_ARCHER,TECH.LEATHER_ARCHER] as const;
+const IMPROVED_BY:Readonly<Record<string,readonly (readonly [OpeningTechnology,OpeningTechnology])[]>>={
+  INFANTRY:[MELEE,[TECH.SCALE_MAIL,TECH.CHAIN_MAIL]],MELEE_CAVALRY:[MELEE,[TECH.SCALE_BARDING,TECH.CHAIN_BARDING]],
+  FOOT_ARCHERS:[ARCHERY,ARCHER_ARMOR],MOUNTED_RANGED:[ARCHERY,ARCHER_ARMOR],GUNPOWDER:[ARCHER_ARMOR]};
+/** Arambai, Ballista Elephant and War Chariot: the pinned data does not settle which of them apply. */
+const UNSETTLED=[1126,1128,1120,1122,1962];
+const lineOf=(unitId:number)=>{const family=UNSETTLED.includes(unitId)?undefined:militaryFamily(unitId);return family&&IMPROVED_BY[family]?family:null;};
+
+/** One complete Fast Castle route of a rank, without its fighting (14a §3.5). The Drush has limits of its own for it. */
+function castleRoute(own:Own,o:Opening,rank:number,limits?:{first:number;units:number}):Known{
   const bars=own.balance.distinctions.AR2_ACH_FAST_CASTLE,{routes}=bars,{C}=o;
-  const by=(ms:number)=>o.after(C,ms),built=by(bars.buildingsByAfterCastle),ready=by(bars.unitsByAfterCastle),early=by(bars.technologyByAfterCastle[rank]),late=by(bars.eliteSecondTechnologyByAfterCastle),opened=by(bars.firstMilitaryByAfterCastle[rank]);
+  const by=(ms:number)=>o.after(C,ms),built=by(bars.buildingsByAfterCastle),ready=by(limits?.units??bars.unitsByAfterCastle),early=by(bars.technologyByAfterCastle[rank]),late=by(bars.eliteSecondTechnologyByAfterCastle),opened=by(limits?.first??bars.firstMilitaryByAfterCastle[rank]);
   const tech=(...ids:OpeningTechnology[])=>any(...ids.map(id=>o.technology(id,early))),second=(...ids:OpeningTechnology[])=>any(...ids.map(id=>o.technology(id,late)));
   const force=(building:number,unit:Unit,count:number)=>all(o.sites(building,1,built),o.within(o.begun(unit,C),opened),o.units(unit,count,C,ready));
   const knights=all(force(BUILDING.STABLE,UNITS.knights,routes.knights[rank]),
     rank<2?true:rank===2?tech(TECH.FORGING,TECH.SCALE_BARDING):all(tech(TECH.FORGING),tech(TECH.SCALE_BARDING),second(TECH.IRON_CASTING,TECH.CHAIN_BARDING)));
-  const unique=all(force(BUILDING.CASTLE,UNITS.unique,routes.uniqueUnits[rank]),
-    rank<2?true:rank===2?tech(TECH.FORGING,TECH.SCALE_MAIL,TECH.SCALE_BARDING,TECH.FLETCHING,TECH.PADDED_ARCHER):second(TECH.IRON_CASTING,TECH.CHAIN_MAIL,TECH.CHAIN_BARDING,TECH.BODKIN,TECH.LEATHER_ARCHER));
+  // From Expert on the units of one line count, with a technology for that line.
+  const ofLine=(line:string|null):Unit=>(unit,building)=>UNITS.unique(unit,building)&&lineOf(unit)===line;
+  const unique=all(force(BUILDING.CASTLE,UNITS.unique,routes.uniqueUnits[rank]),rank<2?true:any(
+    ...Object.entries(IMPROVED_BY).map(([line,technologies])=>all(o.units(ofLine(line),routes.uniqueUnits[rank],C,ready),rank===2?tech(...technologies.map(pair=>pair[0])):second(...technologies.map(pair=>pair[1])))),
+    all(o.units(ofLine(null),routes.uniqueUnits[rank],C,ready),null)));
   const crossbows=all(force(BUILDING.RANGE,UNITS.archers,routes.crossbows[rank]),tech(TECH.CROSSBOWMAN),rank<1?true:tech(TECH.BODKIN),
     rank<3?true:any(second(TECH.LEATHER_ARCHER),o.units(UNITS.mangonels,routes.eliteMangonels,C,ready)));
-  const monks=all(o.sites(BUILDING.MONASTERY,1,built),o.sites(BUILDING.WORKSHOP,1,built),any(o.within(o.begun(UNITS.monks,C),opened),o.within(o.begun(UNITS.siege,C),opened)),
+  const monks=all(any(...MONASTERIES.map(id=>o.sites(id,1,built))),o.sites(BUILDING.WORKSHOP,1,built),any(o.within(o.begun(UNITS.monks,C),opened),o.within(o.begun(UNITS.siege,C),opened)),
     o.units(UNITS.monks,routes.monks[rank],C,ready),o.units(UNITS.siege,routes.siege[rank],C,ready),
     rank<2?true:rank===2?tech(TECH.SANCTITY,TECH.REDEMPTION):all(tech(TECH.SANCTITY,TECH.REDEMPTION,TECH.FERVOR),second(TECH.SANCTITY),second(TECH.REDEMPTION,TECH.FERVOR)));
   return any(knights,unique,crossbows,monks);
@@ -174,8 +189,8 @@ export const OPENING_RULES:Readonly<Record<string,Rule>>={
       const o=openingOf(own),bars=own.balance.distinctions.AR2_ACH_DRUSH,{F,C}=o,next=bars.practicedFollowUp,castle=bars.drushFastCastle;
       return byRank(rank=>rank===0||rank===2?drushCore(own,o,rank):rank===1?all(drushCore(own,o,1),any(o.technology(TECH.MEN_AT_ARMS,o.after(F,next.menAtArmsByAfterFeudal)),
           all(o.sites(BUILDING.RANGE,1,o.after(F,next.rangeByAfterFeudal)),o.units(UNITS.archers,next.archers,F,o.after(F,next.archersByAfterFeudal))))):
-        any(drushFlush(own,o),all(drushCore(own,o,3),o.within(C,castle.castleBy),o.within(o.begun(UNITS.land,C),o.after(C,castle.productionByAfterCastle)),
-          castleRoute(own,o,2),o.active(C,o.after(C,castle.activityByAfterCastle)))));
+        any(drushFlush(own,o),all(drushCore(own,o,3),o.within(C,castle.castleBy),
+          castleRoute(own,o,2,{first:castle.productionByAfterCastle,units:castle.unitsByAfterCastle}),o.active(C,o.after(C,castle.activityByAfterCastle)))));
     }},
   AR2_ACH_SCOUT_RUSH:{proof:'New Scouts soon after an early Feudal Age.',groups:['Openings','Early military'],best:own=>{
     const o=openingOf(own),bars=own.balance.distinctions.AR2_ACH_SCOUT_RUSH,{F,C}=o,range=bars.archerContinuation,castle=bars.castleContinuation;

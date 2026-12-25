@@ -8,6 +8,7 @@ import {aggregateRequired,economyMark,leftOut,measured,militaryCommitment,milita
 import {PERSONALITY_BALANCE} from '../engines/personalityV1/livingHistoryConfig.js';
 import type {LivingAxis,LivingHistoryConfig,MilitaryTradition,Tradition} from '../engines/personalityV1/livingHistoryConfig.js';
 import type {PersonalityHistoryBattle} from './personalityHistory.js';
+import {MONASTERIES} from '../engines/recordingEvidence.js';
 import {settlementEvidence} from './personalityHistory.js';
 import {projectSharedEconomicEvidence} from './sharedEconomicEvidence.js';
 
@@ -20,7 +21,7 @@ const share=(military:unknown,total:unknown)=>typeof military==='number'&&typeof
   Number.isFinite(military)&&Number.isFinite(total)&&total>0&&military>=0&&military<=total?military/total:null;
 /** 08 §6.3: Castle, Krepost, Donjon, every tower, the military production buildings and the Monastery with its
  * equivalent, the Fortified Church. An Outpost only watches, so it does not count. */
-export const STRATEGIC_BUILDINGS:ReadonlySet<number>=new Set([12,49,79,82,87,101,104,234,235,236,1251,1665,1806]);
+export const STRATEGIC_BUILDINGS:ReadonlySet<number>=new Set([12,49,79,82,87,101,234,235,236,1251,1665,...MONASTERIES]);
 /** Every other building of the catalogue is ignored. One that is in neither list is unknown and keeps the scale Pending. */
 export const OTHER_BUILDINGS:ReadonlySet<number>=new Set([45,50,68,70,71,84,103,109,199,209,276,562,584,598,621,1021,1189,1734,1754,1808,1889,2556,
   // Walls and gates.
