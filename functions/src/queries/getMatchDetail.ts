@@ -113,10 +113,11 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
   if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
 
   const match = matchSnapshot.data() as MatchDocument;
-  const event=match.scoringSnapshot?.rules?.act==="WARMUP"&&!(match.playOpensAt instanceof Timestamp)&&match.eventId
-    ?(await db.collection(collections.events).doc(match.eventId).get()).data():undefined;
+  const eventRef=match.eventId?db.collection(collections.events).doc(match.eventId):null;
+  const [event,warmupSelections]=await Promise.all([
+    eventRef&&match.scoringSnapshot?.rules?.act==="WARMUP"&&!(match.playOpensAt instanceof Timestamp)?eventRef.get().then(row=>row.data()):undefined,
+    eventRef&&match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'?eventRef.collection('warmupSelections').get().then(rows=>rows.docs):[]]);
   const window=matchPlayWindow(match,event);
-  const warmupSelections=match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'&&match.eventId?(await db.collection('events').doc(match.eventId).collection('warmupSelections').get()).docs:[];
   const participants = Array.isArray(match.participants) ? match.participants : [];
   const viewerIsParticipant = participants.some((participant) => participant.playerId === actor.playerId);
   const canSeePendingResultClaims = viewerIsParticipant || actor.role === "ADMIN";

@@ -319,6 +319,12 @@ async function runCase([name,format,expected]){
   assert.equal(battleDataset.games[0].revision,1);
   assert.equal(battleDataset.games[0].eligible,expected==='ACCEPTED');
   assert.deepEqual(battleDataset.games[0].players.map(p=>p.playerId).sort(),roster.map(p=>p.playerId).sort());
+  // After a release with another way of measuring, the stored statistics are read from the file again, with every battle.
+  const statisticsRef=gr.collection('replaySources').doc(sourceHash),published=(await statisticsRef.get()).data().experience;
+  await statisticsRef.update({'experience.seasonShowcaseVersion':'EARLIER','experience.episodes':[]});
+  assert.deepEqual(await getStatisticsExperience.run({auth:{uid:actor.authUid},data:{matchId}}),battleDataset);
+  const refreshed=(await statisticsRef.get()).data().experience;
+  for(const key of ['players','episodes','durationMs','bindingKey','seasonShowcaseVersion'])assert.deepEqual(refreshed[key],published[key],key);
   if(witnessMode){
     const witness=await diagnosticRenderWitness({receipt:response,dataset:battleDataset,
       expected:{matchId,gameId,sourceSha256:sourceHash,revision:response.replayStatisticsRevision},
@@ -435,14 +441,16 @@ await writeFile(resolve(out,'report.json'),JSON.stringify({environment:'local Fi
 // Stored pages over these genuine results answer like a fresh calculation. They stay for the fresh start below.
 {
   const pages=async()=>{const found={};
-    for(const [kind,rows] of [['season',await db.collection('seasons').get()],['player',await db.collection('players').get()]])
-      for(const {id} of rows.docs)found[kind+'_'+id]=await readPage(kind,id,kind==='player'?{owner:id,veiled:true}:{});
+    for(const [kind,rows] of [['season',await db.collection('seasons').get()],['player',await db.collection('players').get()],
+        ['event',await db.collection('events').get()],['battle',await db.collection('matches').get()]])
+      for(const {id} of rows.docs)found[kind+'_'+id]=await readPage(kind,id,{...(kind==='player'?{owner:id}:{}),veiled:true,parts:true});
     return JSON.parse(JSON.stringify(found));};
   const live=await pages();
   process.env.AOF_DEPLOY_GIT_SHA='a'.repeat(40);
   await pages();const stored=await pages();
   assert.deepEqual(stored,live);assert.equal((await db.collection('pages').get()).size,Object.keys(live).length);
   assert.ok(Object.values(live).some(page=>page?.shared.rows?.some(row=>row.wins>0)));
+  assert.ok(Object.values(live).some(page=>Object.values(page?.parts??{}).some(game=>game.episodes.length>0)),'genuine statistics');
   delete process.env.AOF_DEPLOY_GIT_SHA;
 }
 
