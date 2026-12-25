@@ -78,7 +78,7 @@ test('what others may see: Events always, contests only once the War Room is ope
   const battle=(eventId,matchId)=>({eventId,matchId}),award={tab:'High Distinctions',status:'ACTIVE',battles:[battle(null,'d'),battle('e','m'),battle('f','n')]};
   const ids=scope=>publicBattles(award,scope).map(row=>row.matchId);
   assert.deepEqual([ids({warRoomOpen:false}),ids({warRoomOpen:true}),ids({eventId:'e'}),ids({eventId:'x'})],[['m','n'],['d','m','n'],['m'],[]]);
-  for(const change of [{tab:'Opening'},{status:'REVOKED'},{ownerOnly:true},{battles:undefined}])assert.deepEqual(publicBattles({...award,...change},{warRoomOpen:true}),[]);
+  for(const change of [{tab:'Opening'},{status:'REVOKED'},{battles:undefined}])assert.deepEqual(publicBattles({...award,...change},{warRoomOpen:true}),[]);
 });
 test('every number of the two changes a result',()=>{
   const games=[...made];

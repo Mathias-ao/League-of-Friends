@@ -1,5 +1,4 @@
 import {PlayerLivingHistory} from './PlayerLivingHistory';
-import {earnedIn} from '../domain/recognition';
 import {livingHistoryEnabled} from '../domain/livingHistory';
 import {retainerRevelationEnabled} from '../domain/retainerStanding';
 import {RevealedRetainer} from './RevealedRetainer';
@@ -20,6 +19,7 @@ import {Avatar,Sigil} from './Primitives';
 import {DetailLoadState,type DetailSectionState} from './DetailSection';
 import {useStatistics} from './StatisticsDashboardLegacy';
 import {ReckoningStatistics} from './ReckoningStatistics';
+import {ProfileHonours} from './ProfileHonours';
 import type {ViewProps} from './App';
 
 const sliderTermTooltips:Record<string,[string,string]>={
@@ -179,22 +179,6 @@ export function PlayerIdentityExperience({data,preview,sharedHistory,identityOve
   const identity=identityOverride??playerIdentity(data,preview);
   const history=sharedHistory??{playerName:data.player.steamName,allied:null,opposed:null};
   return <section className="player-identity-experience"><div className="identity-layout"><PersonalityPanel identity={identity}/><ReputationPanel identity={identity} preview={preview} sharedHistory={history}/></div></section>;
-}
-
-/** Five at most, in their order. What the player chose to show always has a place. */
-export function shownDeeds<T extends {chosen?:boolean}>(awards:readonly T[]):T[]{
-  let free=5-awards.filter(award=>award.chosen).length;
-  return awards.filter(award=>award.chosen||free-->0);
-}
-function ProfileDeedsBar({data,preview}:{data:PlayerProfile;preview:boolean}){
-  const deeds=preview?[
-    {label:'Most common opening',value:'Scout Rush',note:'Opening'},
-    {label:'Military family',value:'Cavalry',note:'Military'},
-    {label:'Fastest Castle',value:'16:42',note:'Personal record'},
-    {label:'Raids initiated',value:'11',note:'Pressure'}
-  ]:shownDeeds(data.achievements).map(item=>({label:item.name,value:item.battles&&item.battles.length>1?`×${item.battles.length}`:'Earned',
-    note:[item.description,earnedIn(item.battles)].filter(Boolean).join(' ')}));
-  return <section className="profile-deeds-bar" aria-label="Player deeds"><div className="profile-deeds-title"><span className="eyebrow">DEEDS</span></div>{deeds.length?deeds.map(deed=><article className="profile-deed tooltip-target tooltip-below" tabIndex={0} data-tooltip={deed.note||undefined} key={deed.label}><span>{deed.label}</span><strong>{deed.value}</strong></article>):<div className="profile-deed-empty"><strong>Chronicle unwritten</strong></div>}</section>;
 }
 
 function compactDate(value:string|null|undefined){
@@ -394,7 +378,7 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
 
     {!props.managedChronicle&&<div className="profile-chronicle-action"><button type="button" className="profile-chronicle-trigger" onClick={()=>setChronicleOpen(true)}><BookOpen size={16}/>Chronicle</button></div>}
 
-    <section className="profile-records" aria-label="Player records">{data?<ProfileDeedsBar data={data} preview={preview}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
+    <section className="profile-records" aria-label="Player records">{data?<ProfileHonours honours={data.achievements}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
     {props.retainerSummary}
 
       {revealed&&<RevealedRetainer repository={props.repository} ownerId={ownerId} players={snapshot.players}/>}

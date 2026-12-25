@@ -6,7 +6,7 @@ import type {RecognitionBalance} from './recognitionBalance.js';
 import {DISTINCTION_FAMILIES} from './recognitionCatalogue.js';
 import type {GameStatistics,PlayerMeasurement} from './statisticsExperience.js';
 
-export const DISTINCTIONS_VERSION='AOF_DISTINCTIONS_V2';
+export const DISTINCTIONS_VERSION='AOF_DISTINCTIONS_V3';
 /** An official Game with its measures. */
 export interface HonourGame {game:GameStatistics;facts:HonourFacts}
 type Group=typeof honourGroups[number];
@@ -241,8 +241,8 @@ export interface DistinctionAward {
   configuration:string;
   /** The Game that earned this rank. */
   matchId:string;gameId:string;earnedAtMs:number;
-  /** Every step up to it, in turn, each with the Game that brought it. */
-  rises:{rank:number;name:string;matchId:string}[];
+  /** Every step up to it, in turn, each with the Game that brought it. `eventId` is null for a War Room contest. */
+  rises:{rank:number;name:string;matchId:string;eventId:string|null;earnedAtMs:number}[];
 }
 
 /** 'COUNTS', 'PENDING' or 'SWITCHED_OFF' for the settings a family depends on. */
@@ -380,5 +380,5 @@ function award(family:Family,rule:Rule,best:Step,steps:readonly Step[],versions:
   return {schemaVersion:DISTINCTIONS_VERSION,awardId:family.id,achievementId:family.id,variantId:variant?.id??null,rank:rank as DistinctionAward['rank'],rankName,
     name:nameOf(best),description:rule.proof,tab:family.tab,scope:'LIFETIME',status:'ACTIVE',configuration:versions[version].version,
     matchId:entry.game.matchId,gameId:entry.game.gameId,earnedAtMs:entry.game.orderAtMs,
-    rises:steps.map(step=>({rank:step.rank,name:nameOf(step),matchId:step.entry.game.matchId}))};
+    rises:steps.map(step=>({rank:step.rank,name:nameOf(step),matchId:step.entry.game.matchId,eventId:step.entry.game.eventId??null,earnedAtMs:step.entry.game.orderAtMs}))};
 }

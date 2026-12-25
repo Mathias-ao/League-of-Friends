@@ -11,14 +11,14 @@ export const byWeight=(a:EventHonour,b:EventHonour)=>HONOUR_KINDS.indexOf(a.kind
   a.name.localeCompare(b.name)||a.playerId.localeCompare(b.playerId);
 
 /** For every Event the honours its Battles brought. A rank is announced where it was reached, also after a higher one
- * came in a later Event. What only its owner may see is left out. */
+ * came in a later Event. The epithet is left out: its Schools may come from elsewhere. */
 export function buildEventHonours(games:readonly RecordGame[],high:ReadonlyMap<string,readonly HighDistinctionAward[]>,schools:ReadonlyMap<string,readonly SchoolAward[]>,
   distinctions:ReadonlyMap<string,readonly DistinctionAward[]>):Map<string,EventHonour[]>{
   const eventOf=new Map(games.map(({game})=>[game.matchId,game.eventId])),events=new Map<string,EventHonour[]>();
   const add=(eventId:string|null|undefined,honour:EventHonour)=>{if(eventId)events.set(eventId,[...events.get(eventId)??[],honour]);};
   for(const [playerId,awards] of high)for(const award of awards)for(const eventId of new Set(award.battles.map(row=>row.eventId)))
     if(eventId)add(eventId,{kind:'HIGH_DISTINCTION',playerId,name:award.name,description:award.description,rank:null,matchIds:publicBattles(award,{eventId}).map(row=>row.matchId)});
-  for(const [playerId,awards] of schools)for(const award of awards)if(!award.ownerOnly)
+  for(const [playerId,awards] of schools)for(const award of awards)if(!award.epithet)
     add(eventOf.get(award.matchId),{kind:'RARE',playerId,name:award.name,description:award.description,rank:null,matchIds:[award.matchId]});
   for(const [playerId,awards] of distinctions)for(const award of awards){
     const reached=new Map<string,typeof award.rises[number]>();

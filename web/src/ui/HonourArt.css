@@ -1,0 +1,4 @@
+/* Size is weight (owner, 25 December 2026). Each place sets its own sizes. */
+.honour-medal,.honour-shield{flex:none;display:block;width:var(--size);height:auto;filter:drop-shadow(0 2px 3px #000a)}
+.trophy-relief{flex:none;display:grid;place-items:center;width:var(--size);aspect-ratio:5/6;border-radius:48% 48% 3px 3px/38% 38% 3px 3px;background:radial-gradient(ellipse at 50% 24%,#7d5e2c,#211b19 78%);box-shadow:inset 0 2px 8px #000b,0 0 0 2px #9b8a6c,0 0 0 3px #e4d3a9;color:#ffd987}
+.trophy-relief svg{width:66%;height:auto}

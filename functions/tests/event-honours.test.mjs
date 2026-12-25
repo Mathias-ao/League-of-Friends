@@ -28,7 +28,7 @@ test('a lower bar that grants a rank earlier leaves one rising line',()=>{
 test('only what everyone may see is announced, each in the Event of its Battle',()=>{
   const games=[game('m1',1,'e1',1),game('m2',2,'e2',1),game('duel',3,null,1)],battle=(eventId,matchId)=>({eventId,matchId});
   const high=new Map([['a',[{name:'Seal',description:'d',tab:'High Distinctions',status:'ACTIVE',battles:[battle('e1','m1'),battle('e2','m2'),battle(null,'duel')]}]]]);
-  const schools=new Map([['a',[{name:'Rare',description:'how',matchId:'m2',leagueWide:true},{name:'Title',description:'x',matchId:'m2',ownerOnly:true},{name:'Contest',description:'x',matchId:'duel',leagueWide:true}]]]);
+  const schools=new Map([['a',[{name:'Rare',description:'how',matchId:'m2',leagueWide:true},{name:'Title',description:'x',matchId:'m2',epithet:true},{name:'Contest',description:'x',matchId:'duel',leagueWide:true}]]]);
   const rows=buildEventHonours(games,high,schools,new Map());
   assert.deepEqual([...rows].map(([id,list])=>[id,...list.map(row=>[row.kind,row.name,row.description,...row.matchIds])]),[['e1',['HIGH_DISTINCTION','Seal','d','m1']],['e2',['HIGH_DISTINCTION','Seal','d','m2'],['RARE','Rare','how','m2']]]);
 });

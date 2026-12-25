@@ -162,25 +162,31 @@ test("The Players tab hears of a trophy only once one has a holder, and never th
   assert.equal(Object.hasOwn(await getWarRoom.run(as("uid-a")),"trophies"),false,"the War Room itself stays sealed");
 });
 
-test("Others see High Distinctions by Battle, an earned School with its explanation, and no contest before the opening",async()=>{
+test("Others see every earned honour by its weight, and nothing of a contest before the opening",async()=>{
   const battle=(eventId,matchId)=>({eventId,matchId,gameId:"g",configuration:"1",earnedAtMs:matchId==="duel"?1:2e12});
   const rows=[["events/E1",{title:"The First Muster"}],
-    ["players/A/achievements/D",{status:"ACTIVE",tab:"Opening",name:"Drush"}],
+    ["players/A/achievements/D",{status:"ACTIVE",tab:"Opening",name:"Drush · Expert",description:"Early Militia.",rank:3,firstAwardedAt:Timestamp.fromMillis(4),rises:[{rank:1,name:"Drush · Initiate",matchId:"m",eventId:"E1",earnedAtMs:3},{rank:3,name:"Drush · Expert",matchId:"duel",eventId:null,earnedAtMs:4}]}],
+    ["players/A/achievements/W",{status:"ACTIVE",tab:"Economy",name:"Walls · Elite",rank:4,rises:[{rank:4,name:"Walls · Elite",matchId:"duel",eventId:null,earnedAtMs:4}]}],
+    ["players/A/achievements/OLD",{status:"ACTIVE",tab:"Economy",name:"Rebuilt soon",rank:4,rises:[{rank:4,name:"Rebuilt soon",matchId:"duel"}]}],
+    ["seasons/S1/trophies/AR2_TROPHY_SWIFT_ASCENT",{trophyId:"AR2_TROPHY_SWIFT_ASCENT",name:"Fast Castle Trophy",possessions:[{playerId:"A",fromMs:7,atMs:1,score:-965_000}]}],
+    ["seasons/S1/trophies/AR2_TROPHY_WONDER",{trophyId:"AR2_TROPHY_WONDER",name:"Wonder Trophy",possessions:[{playerId:"A",fromMs:1,atMs:1,score:2e6},{playerId:"B",fromMs:2,atMs:2,score:3e6},{playerId:"A",fromMs:Date.now()+60_000,atMs:3,score:4e6}]}],
     ["players/A/achievements/S",{status:"ACTIVE",tab:"Opening",leagueWide:true,eventId:"E1",name:"A School",achievementId:"AR2_X",description:"How it was won",firstAwardedAt:Timestamp.fromMillis(5)}],
     ["players/A/achievements/C",{status:"ACTIVE",tab:"Opening",leagueWide:true,eventId:null,name:"A contest School",description:"Won there"}],
-    ["players/A/achievements/T",{status:"ACTIVE",tab:"Opening",ownerOnly:true,name:"A title of several"}],
+    ["players/A/achievements/T",{status:"ACTIVE",tab:"Opening",epithet:true,name:"A title of several"}],
     ["players/A/achievements/H",{status:"ACTIVE",tab:"High Distinctions",name:"The Seal of Prosperity",firstAwardedAt:Timestamp.fromMillis(1),battles:[battle(null,"duel"),battle("E1","m"),battle("E1","n")]}],
     ["players/A/achievements/I",{status:"ACTIVE",tab:"High Distinctions",name:"The Gilded Dominion",battles:[battle(null,"duel")]}]];
   const read=async(uid,data)=>{memoryFirestore([...data,...rows]);return getPlayerProfile.run({auth:{uid},data:{playerId:"A"}});};
   const sealed=await read("uid-b",openData);
-  assert.deepEqual(sealed.achievements.map(({name,battles,firstAwardedAt})=>[name,battles?.map(row=>row.title),firstAwardedAt]),
-    [["The Seal of Prosperity",["The First Muster","The First Muster"],new Date(2e12).toISOString()],["A School",undefined,new Date(5).toISOString()]]);
-  assert.equal(sealed.achievements[1].description,"How it was won");
-  assert.doesNotMatch(JSON.stringify(sealed.achievements),/duel|contest|leagueWide|ownerOnly|"S"|AR2_X|title of several|Drush/i);
+  const row=({kind,name,rank,firstAwardedAt,battles})=>[kind,name,rank,firstAwardedAt&&Date.parse(firstAwardedAt),...(battles?[battles.map(row=>row.title).join()]:[])];
+  assert.deepEqual(sealed.achievements.map(row),[["HIGH_DISTINCTION","The Seal of Prosperity",null,2e12,"The First Muster,The First Muster"],
+    ["TROPHY","Fast Castle Trophy",null,7],["RARE","A School",null,5],["DISTINCTION","Drush · Initiate",1,3]]);
+  assert.equal(sealed.achievements[2].description,"How it was won");
+  assert.doesNotMatch(JSON.stringify(sealed.achievements),/duel|contest|leagueWide|epithet|rises|"S"|AR2_X|title of several|Expert|Elite|soon|Wonder/i);
   assert.equal(Object.hasOwn(sealed,"achievementCollection"),false);
   const open=await read("uid-b",revealed);
-  assert.deepEqual(open.achievements.map(row=>[row.name,row.battles?.[0].title]),[["The Seal of Prosperity","War Room contest"],["The Gilded Dominion","War Room contest"],["A School",undefined],["A contest School",undefined]].sort((a,b)=>open.achievements.findIndex(row=>row.name===a[0])-open.achievements.findIndex(row=>row.name===b[0])));
+  assert.deepEqual(open.achievements.map(({kind,name})=>[kind,name]),[["HIGH_DISTINCTION","The Gilded Dominion"],["HIGH_DISTINCTION","The Seal of Prosperity"],["TROPHY","Fast Castle Trophy"],
+    ["RARE","A contest School"],["RARE","A School"],["EPITHET","A title of several"],["DISTINCTION","Walls · Elite"],["DISTINCTION","Drush · Expert"]]);
   const own=(await read("uid-a",openData)).achievementCollection;
   assert.equal(own.find(row=>row.awardId==="S").description,"How it was won");
-  assert.equal(own.length,6);assert.equal(own.find(row=>row.awardId==="H").battles.length,3);
+  assert.equal(own.length,8);assert.equal(own.find(row=>row.awardId==="H").battles.length,3);
 });

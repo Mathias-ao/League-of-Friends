@@ -11,8 +11,8 @@ export interface HighDistinctionBattle {eventId:string|null;configuration:string
 const TAB='High Distinctions';
 /** The Battles of an award that everyone may see: the only answer for a profile and for an Event's Imperial Verdict.
  * War Room contests stay unmentioned until the Grand Opening. */
-export function publicBattles<T extends {eventId:string|null}>(award:{tab?:string|null;status?:string;ownerOnly?:boolean;battles?:readonly T[]},scope:{eventId:string}|{warRoomOpen:boolean}):T[]{
-  if(award.tab!==TAB||award.status!=='ACTIVE'||award.ownerOnly)return [];
+export function publicBattles<T extends {eventId:string|null}>(award:{tab?:string|null;status?:string;battles?:readonly T[]},scope:{eventId:string}|{warRoomOpen:boolean}):T[]{
+  if(award.tab!==TAB||award.status!=='ACTIVE')return [];
   return (award.battles??[]).filter(row=>'eventId' in scope?row.eventId===scope.eventId:row.eventId!==null||scope.warRoomOpen);
 }
 export interface HighDistinctionAward {

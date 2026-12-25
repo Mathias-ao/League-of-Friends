@@ -38,15 +38,6 @@ test('the callable requires authentication',async()=>{
   await assert.rejects(setMyShowcasedRecords.run({data:{codes:[]},rawRequest:{}}),e=>e.code==='unauthenticated');
 });
 
-test('awards shown to other Retainers are the three chosen',async()=>{
-  const {showcasedAwards}=await import('../lib/pages/playerPage.js'),chosen=(...input)=>showcasedAwards(...input,false).chosen;
-  const awards=['1','2','3','4'].map(awardId=>({awardId,name:'n'+awardId}));
-  const shown=chosen(awards,['2','3','4','1']);
-  assert.deepEqual(shown,[{awardId:'2',name:'n2'},{awardId:'3',name:'n3'},{awardId:'4',name:'n4'}]);
-  // An award that is its owner's alone stays so, even when chosen.
-  assert.deepEqual(chosen([{awardId:'2',name:'n2',ownerOnly:true},...awards.slice(2)],['2','3']).map(row=>row.awardId),['3']);
-});
-
 test('selection is off unless the server flag is exactly enabled, and then nothing is read or written',async()=>{
   const {db,writes}=store();
   db.runTransaction=()=>assert.fail('a disabled selection must not touch storage');
