@@ -43,7 +43,7 @@ test('verified native publication atomically switches qualified source and prese
  assert.equal(source.originalRecording.permanent,true);
  assert.equal(source.originalRecording.sourceDeletionAuthorized,false);
  assert.equal(source.experience.version,'AOF_STATISTICS_EXPERIENCE_V3');
- assert.equal(source.experience.seasonShowcaseVersion,'AOF_SEASON_SHOWCASE_V2');
+ assert.equal(source.experience.seasonShowcaseVersion,'AOF_SEASON_SHOWCASE_V3');
  assert.equal(source.experience.eligible,true);
  const journal=t.rows.get(t.publicationPath);
  assert.equal(journal.version,NATIVE_READY_PUBLICATION_VERSION);

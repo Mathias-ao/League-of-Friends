@@ -9,6 +9,12 @@ import type {GameStatistics} from '../src/domain/statistics';
 import type {MatchDetail} from '../src/domain/league';
 
 const HASH='a'.repeat(64);
+/** Cards as the server sends them. */
+const card=(id:string,title:string,value:string)=>({id:id+':a',catalogueId:id,rank:1,tier:'NOTABLE',category:'Army',emblem:'axes',title,value,
+ detail:'In this Game.',playerIds:['a'],sources:[]}) as unknown as NonNullable<GameStatistics['commendations']>[number];
+const OTHERS=[card('battlesFought:NOTABLE','Battle-hardened','25.0 detected engagements per 30 min'),card('farmsPlaced:NOTABLE','The granaries','46.0 Farm sites per 30 min'),
+ card('castles:NOTABLE','Castle foundations','3 Castle sites')];
+const RAIDS=card('raidsOut:NOTABLE','Raiding pressure','5.0 detected raids per 30 min');
 function sourceCase(){
  const participants=[{playerId:'a',team:1,name:'Archer'},{playerId:'b',team:2,name:'Builder'}];
  const known={raidsOut:10,battlesFought:16,farmsPlaced:80,unitRequests:200,castles:3,
@@ -20,7 +26,7 @@ function sourceCase(){
   seasonId:'S1',eventId:'E1',format:'ONE_V_ONE',contextKey:'ONE_V_ONE standard',
   orderAtMs:100,revision:3,sourceHash:HASH,eligible:false,
   exclusionReason:'Official Game result pending',affectsSeason:true,affectsLifetime:true,
-  durationMs:2400000,players:participants.map(player),episodes:[],evidenceTruncated:false,warnings:[]} as unknown as GameStatistics;
+  durationMs:2400000,players:participants.map(player),episodes:[],evidenceTruncated:false,warnings:[],commendations:[RAIDS,...OTHERS]} as unknown as GameStatistics;
  const data={match:{matchId:'M1',eventId:'E1',status:'ACTIVE',format:'ONE_V_ONE',participants},
   games:[{gameId:'G1',gameNumber:1,status:'READY',result:null,resultDisputeOpen:false,players:participants,
     replay:{statisticsState:'READY',statisticsId:HASH,statisticsRevision:3}}],
@@ -58,7 +64,6 @@ test('UI renders four source-current Battle cards when official winner is pendin
   assert.match(document.querySelector('.battle-accomplishments .eyebrow')?.textContent??'',/^BATTLEFIELD COMMENDATIONS · GAME 1$/);
   assert.doesNotMatch(document.querySelector('.battle-accomplishments .eyebrow')?.textContent??'',/DISTINCTIONS/i);
   assert.match(cards[0].textContent??'',/Raiding pressure/);
-  assert.ok(cards.every(c=>!/(Emperor defeated|unbeaten|The alliance supplied|Tribute requests)/i.test(c.textContent??'')));
   // Match result not necessary for true source-measurement cards.
   data.games[0].result={revision:4,winningPlayerIds:['b']};
   const qualified={...game,eligible:true,exclusionReason:null};
@@ -84,10 +89,7 @@ test('UI fails closed for stale READY pointer, non-READY or disputed source/resu
   record.resultDisputeOpen=false;record.status='DISPUTED';
   assert.equal((await ctx.paint(game,data)).length,0);
   record.status='READY';
-  assert.equal((await ctx.paint({...game,exclusionReason:'Result disputed'},data)).length,0);
-  assert.equal((await ctx.paint({...game,exclusionReason:'Unqualified source'},data)).length,0);
-  assert.equal((await ctx.paint({...game,eligible:false,exclusionReason:null},data)).length,0);
-  assert.equal((await ctx.paint({...game,evidenceTruncated:true},data)).length,0);
+  assert.equal((await ctx.paint({...game,commendations:undefined},data)).length,0,'the page never works out a card itself');
  }finally{await ctx.close();}
 });
 
@@ -97,12 +99,11 @@ test('UI shows corrected Game source independently, withdraws stale or insuffici
   const {game,data}=sourceCase();
   assert.equal((await ctx.paint(game,data)).length,4);
   const revised={...game,revision:4,sourceHash:'c'.repeat(64),
-    players:game.players.map(p=>({...p,values:{...p.values,raidsOut:0,battlesFought:0,
-      farmsPlaced:0,unitRequests:0,castles:0,tributeSent:6000}}))};
+    commendations:[]};
   assert.equal((await ctx.paint(revised,data)).length,0,'corrected source not matched by old pointer');
   data.games[0].replay!.statisticsId=revised.sourceHash;
   data.games[0].replay!.statisticsRevision=4;
-  assert.equal((await ctx.paint(revised,data)).length,0,'no metric card or tribute card can be invented');
+  assert.equal((await ctx.paint(revised,data)).length,0,'no card can be invented');
  }finally{await ctx.close();}
 });
 
@@ -119,9 +120,9 @@ test('one canonical multi-Game Battle presents highlights for each selected Game
   data.games.push({...data.games[0],gameId:'G2',gameNumber:2,
     replay:{statisticsState:'READY',statisticsId:hash2,statisticsRevision:1}});
   const game2={...game,gameId:'G2',revision:1,sourceHash:hash2,
-    players:game.players.map(p=>({...p,values:{...p.values,raidsOut:0}}))};
+    commendations:OTHERS};
   const second=await ctx.paint(game2,data);
-  assert.equal(second.length,4);
+  assert.equal(second.length,3);
   assert.ok(second.every(c=>!(/Raiding pressure/.test(c.textContent??''))),
     'Game 2 does not inherit Game 1 raid episodes');
   assert.equal(document.querySelector('.battle-accomplishments')?.getAttribute('aria-label'),'Battlefield Commendations · Game 2');
@@ -140,14 +141,14 @@ test('opened evidence belongs to the selected Game and never returns when switch
   const {game,data}=sourceCase();
   await ctx.paint(game,data);
   const dialog=await ctx.openEvidence();
-  assert.match(dialog.textContent??'',/10 detected raids/);
+  assert.match(dialog.textContent??'',/5\.0 detected raids/);
   assert.match(dialog.textContent??'',/Game 1 · Recording revision 3/);
   const hash2='b'.repeat(64);
   data.games.push({...data.games[0],gameId:'G2',gameNumber:2,
     replay:{statisticsState:'READY',statisticsId:hash2,statisticsRevision:1}});
   const game2={...game,gameId:'G2',revision:1,sourceHash:hash2,
-    players:game.players.map(p=>({...p,values:{...p.values,raidsOut:0}}))};
-  assert.equal((await ctx.paint(game2,data)).length,4,'unrelated Game 2 cards remain');
+    commendations:OTHERS};
+  assert.equal((await ctx.paint(game2,data)).length,3,'unrelated Game 2 cards remain');
   assert.equal(!!document.querySelector('dialog'),false,'Game 1 evidence is removed, not relabelled Game 2');
   await ctx.paint(game,data);
   assert.equal(!!document.querySelector('dialog'),false,'returning to Game 1 requires a fresh evidence action');
@@ -162,14 +163,14 @@ test('opened evidence is revoked by current-source corrections, even while other
    const {game,data}=sourceCase();await ctx.paint(game,data);await ctx.openEvidence();
    const revised={...game,sourceHash:change==='revision'?game.sourceHash:'c'.repeat(64),
      revision:change==='hash'?game.revision:game.revision+1,
-     players:game.players.map(p=>({...p,values:{...p.values,raidsOut:0}}))};
+     commendations:OTHERS};
    data.games[0].replay!.statisticsId=revised.sourceHash;
    data.games[0].replay!.statisticsRevision=revised.revision;
-   assert.equal((await ctx.paint(revised,data)).length,4,change);
+   assert.equal((await ctx.paint(revised,data)).length,3,change);
    assert.equal(!!document.querySelector('dialog'),false,change+' invalidates old evidence');
    const next=await ctx.openEvidence('Battle-hardened');
    assert.match(next.textContent??'',new RegExp('Recording revision '+revised.revision));
-   assert.doesNotMatch(next.textContent??'',/10 detected raids/);
+   assert.doesNotMatch(next.textContent??'',/5\.0 detected raids/);
   }finally{await ctx.close();}
  }
 });
@@ -181,8 +182,7 @@ test('opened evidence cannot survive source withdrawal, dispute or lost eligibil
   (game:GameStatistics,data:MatchDetail)=>{data.games[0].replay!.statisticsRevision=99;},
   (game:GameStatistics,data:MatchDetail)=>{data.games[0].resultDisputeOpen=true;},
   (game:GameStatistics,data:MatchDetail)=>{data.games[0].status='DISPUTED';},
-  (game:GameStatistics,data:MatchDetail)=>{game.evidenceTruncated=true;},
-  (game:GameStatistics,data:MatchDetail)=>{game.exclusionReason='Unqualified source';},
+  (game:GameStatistics,data:MatchDetail)=>{game.commendations=[];},
  ];
  for(const change of changes){
   const ctx=await mounted();
@@ -220,8 +220,8 @@ test('opened evidence resets when result qualification or its selected measureme
   assert.equal((await ctx.paint(qualified,data)).length,4,'confirmed result preserves measured cards');
   assert.equal(!!document.querySelector('dialog'),false,'new qualification requires a fresh evidence action');
   await ctx.openEvidence();
-  const missingRaid={...qualified,players:qualified.players.map(p=>({...p,values:{...p.values,raidsOut:0}}))};
-  assert.equal((await ctx.paint(missingRaid,data)).length,4,'unrelated cards remain when an item is withdrawn');
+  const missingRaid={...qualified,commendations:OTHERS};
+  assert.equal((await ctx.paint(missingRaid,data)).length,3,'unrelated cards remain when an item is withdrawn');
   assert.equal(!!document.querySelector('dialog'),false,'a withdrawn selected item cannot retain its opened evidence');
   await ctx.paint(qualified,data);
   assert.equal(!!document.querySelector('dialog'),false,'restoring an item does not reopen it');

@@ -3,7 +3,7 @@ import {ArrowRight,ChevronDown,Crown,Info,RefreshCw,X} from 'lucide-react';
 import type {Category,GameStatistics,StatisticsDataset} from '../domain/statistics';
 import {SEASON_CATEGORIES,SeasonStatisticsExperience,formatSeasonValue,seasonMetricEligible,seasonMetricsFor,type SeasonAggregatePlayer,type SeasonAggregateValue,type SeasonDisplayMode,type SeasonMetricDefinition} from '../domain/seasonStatistics';
 import {formatName,type PlayerRecord} from '../domain/league';
-import {formatRecord} from '../domain/records';
+import {formatRecord} from '../domain/statistics';
 import type {ViewProps} from './App';
 import {AofSeal} from './AofSeal';
 import {ReckoningStatistics} from './ReckoningStatistics';

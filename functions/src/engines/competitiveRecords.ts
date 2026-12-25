@@ -178,6 +178,63 @@ export function buildCompetitiveRecords(games:readonly RecordGame[],balance:Reco
   }).sort((a,b)=>a.code<b.code?-1:1);
 }
 
+/** A record beaten in one Event, against every earlier official Game of the league, the Season or the player.
+ * The first value of a kind beats nothing, and equal is not better. */
+export interface BrokenRecord {
+  scope:'LEAGUE'|'SEASON'|'PERSONAL';recordId:string;name:string;unit:string;value:number;previous:number;
+  /** How much better, as a share of the earlier value. */
+  improvement:number;
+  playerIds:string[];games:RecordSource[];previousGame:RecordSource;
+}
+export interface RecordSource {matchId:string;gameId:string;revision:number;sourceHash:string}
+/** A personal breakthrough is at least a tenth better than the player's best of three or more earlier Games. */
+const BREAKTHROUGH={improvement:.1,earlierGames:3};
+
+/** The records each Event broke, by Event. An Event is compared with the Games before its first one, never with its own. */
+export function recordsBrokenByEvent(games:readonly RecordGame[],balance:RecognitionBalance):Map<string,BrokenRecord[]>{
+  type Row={game:GameStatistics;playerId:string;value:number};
+  const pools=new Map<string,{recordId:string;pool:RecordPool;rows:Row[]}>(),starts=new Map<string,number>();
+  for(const entry of games){
+    const {game}=entry;
+    if(game.eventId)starts.set(game.eventId,Math.min(game.orderAtMs,starts.get(game.eventId)??Infinity));
+    for(const {recordId,playerId,model,reading} of readGameRecords(entry,balance)){
+      if(reading.status==='PENDING'||!reading.value||model==='unknown')continue;
+      const pool=reading.value.pool as RecordPool,key=[recordId,pool,model].join(' ');
+      const found=pools.get(key)??{recordId,pool,rows:[]};
+      pools.set(key,found);found.rows.push({game,playerId,value:reading.value.value});
+    }
+  }
+  const broken=new Map<string,BrokenRecord[]>();
+  const identity=({matchId,gameId,revision,sourceHash}:GameStatistics):RecordSource=>({matchId,gameId,revision,sourceHash});
+  for(const {recordId,pool,rows} of pools.values()){
+    const definition=ALL.find(row=>row.id===recordId)!,lower=definition.best==='LOWEST';
+    const best=(own:readonly Row[])=>(lower?Math.min:Math.max)(...own.map(row=>row.value));
+    for(const eventId of new Set(rows.map(row=>row.game.eventId))){
+      if(!eventId)continue;
+      const now=rows.filter(row=>row.game.eventId===eventId),before=rows.filter(row=>row.game.orderAtMs<starts.get(eventId)!);
+      const compare=(scope:BrokenRecord['scope'],own:Row[],earlier:Row[])=>{
+        if(!own.length||!earlier.length)return;
+        const value=best(own),previous=best(earlier),improvement=(lower?previous-value:value-previous)/previous;
+        if(!(improvement>0)||scope==='PERSONAL'&&(improvement<BREAKTHROUGH.improvement-1e-12||
+          new Set(earlier.map(row=>row.game.matchId+'/'+row.game.gameId)).size<BREAKTHROUGH.earlierGames))return;
+        const holders=[...new Map(own.filter(row=>row.value===value).map(row=>[row.playerId,row])).values()];
+        broken.set(eventId,[...broken.get(eventId)??[],{scope,recordId,name:definition.name+poolName(pool),unit:RULES[recordId].unit,value,previous,improvement,
+          playerIds:holders.map(row=>row.playerId).sort(),
+          games:[...new Map(holders.map(row=>[row.game.matchId+'/'+row.game.gameId,identity(row.game)])).values()],
+          previousGame:identity(earlier.find(row=>row.value===previous)!.game)}]);
+      };
+      compare('LEAGUE',now.filter(row=>row.game.affectsLifetime),before.filter(row=>row.game.affectsLifetime));
+      for(const seasonId of new Set(now.map(row=>row.game.seasonId)))if(seasonId){
+        const inSeason=(row:Row)=>row.game.affectsSeason&&row.game.seasonId===seasonId;
+        compare('SEASON',now.filter(inSeason),before.filter(inSeason));
+      }
+      for(const playerId of new Set(now.map(row=>row.playerId)))
+        compare('PERSONAL',now.filter(row=>row.playerId===playerId),before.filter(row=>row.playerId===playerId));
+    }
+  }
+  return broken;
+}
+
 /** The longest run of Battle wins inside one Season, from the settled win and loss Statistics. */
 export function winStreakRecord(rows:readonly Bag[]):RecordStanding[]{
   const best=rows.filter(row=>typeof row.playerId==='string'&&Number.isSafeInteger(row.longestWinStreak)&&row.longestWinStreak>=2)

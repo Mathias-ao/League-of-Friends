@@ -7,6 +7,7 @@ import {db} from '../lib/config/firebase.js';
 import {getStatisticsExperience} from '../lib/queries/getStatisticsExperience.js';
 import {collectStatistics} from '../lib/services/statisticsExperienceProjection.js';
 import {StatisticsExperience} from '../lib/engines/statisticsExperience.js';
+import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {selectEventShowcase} from '../lib/engines/eventRoundoffShowcase.js';
 
 async function controlledPending(){
@@ -52,7 +53,8 @@ test('controlled authenticated pending READY source exposes measurements without
     assert.deepEqual(legacy.records(),[]);assert.deepEqual(legacy.personalBests('p1'),[]);
     assert.deepEqual(selectEventShowcase({eventId:'e',games:dataset.games,matches:[{
       matchId:'m',eventId:'e',status:'ACTIVE',format:'ONE_V_ONE',acceptedGameIds:['g'],participants:f.match.participants,result:null,
-    }]}),[]);
+    }]},RECOGNITION),[]);
+    assert.deepEqual(game.commendations,[],'one Battle carries its cards, worked out by the server');
     assert.equal(f.game.canonicalResult,undefined);assert.equal('grants' in dataset,false);
     assert.equal(JSON.stringify([...f.rows]),before,'authenticated statistics read has no effects');
     f.rows.get('players/p1').membershipStatus='SUSPENDED';

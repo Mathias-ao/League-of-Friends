@@ -1,8 +1,9 @@
 import {explainUnknownAges,labelStatisticsInput} from './statisticsInput.js';
 import {qualifyStatistics,startExclusions} from './statisticsQualification.js';
+import {commendationFacts} from './commendationFacts.js';
 import type {GameStatistics,ProjectionMetadata} from './statisticsExperience.js';
 
-export const SEASON_SHOWCASE_VERSION='AOF_SEASON_SHOWCASE_V2';
+export const SEASON_SHOWCASE_VERSION='AOF_SEASON_SHOWCASE_V3';
 
 type Bag=Record<string,any>;
 const object=(value:unknown):Bag=>value&&typeof value==='object'&&!Array.isArray(value)?value as Bag:{};
@@ -148,6 +149,9 @@ export function augmentSeasonShowcase(raw:unknown,game:GameStatistics,metadata:P
     set('townBell',execution.townBellUses,executionModel);
     set('backToWork',execution.backToWorkCommands,executionModel);
 
+    const slot=Number(p.replaySlot),team=metadata.roster.find(row=>row.playerId===player.playerId)?.team??null;
+    player.commendationFacts=commendationFacts(data,slot,metadata.mapping.filter(row=>row.replaySlot!==slot&&team!==null&&
+      metadata.roster.find(own=>own.playerId===row.playerId)?.team===team).map(row=>row.replaySlot));
     (player as any).seasonText={
       firstMilitaryUnit:text(opening.firstMilitaryUnitQueued?.unit?.name),
       wallStyle:wallStyle(opening.wallStyle?.label),

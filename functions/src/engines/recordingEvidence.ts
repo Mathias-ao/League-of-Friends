@@ -102,7 +102,7 @@ export const relicOrders=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statist
 export const kingAttacks=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'kingAttacks','kingAttacks');
 export const monuments=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'monuments','monuments');
 
-const VILLAGERS=[83,293];
+export const VILLAGERS:readonly number[]=[83,293];
 /** New Villagers the recording proves, at the last full minute before the time asked for. Starting Villagers are not counted. */
 export type ProvenVillagers={count:number;atMs:number};
 /** Worked out from orders, never proof. Orders the game refused look the same, so it is usually too favourable.

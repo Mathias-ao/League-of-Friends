@@ -1,7 +1,7 @@
 import {useState,type ReactNode} from 'react';
 import {Medal,ScrollText} from 'lucide-react';
 import {Player,type AchievementSummary,type LeagueRecordSummary,type LeagueRepository,type LeagueSnapshot,type PlayerChronicleResponse,type PlayerProfile} from '../domain/league';
-import {formatRecord} from '../domain/records';
+import {formatRecord} from '../domain/statistics';
 
 const LIMIT=3;
 const date=(value:string|number)=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(value));

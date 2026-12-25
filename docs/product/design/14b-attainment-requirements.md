@@ -156,14 +156,16 @@ A Game takes part in a record only if its settings allow it, and a player with a
 
 ## 4. Commendations (64)
 
-All 64 are already built, in `functions/src/engines/eventRoundoffCatalogue.ts`: 19 measures with three tiers each (Notable, Exceptional, Extraordinary), plus 7 special entries. Their identities, artwork and rank order stay. Four changes make them fair and worth earning:
+All 64 are built: names, artwork and ranks in `functions/src/engines/eventRoundoffCatalogue.ts`, bars in `functions/config/recognition.json`. There are 19 measures with three tiers each (Notable, Exceptional, Extraordinary), plus 7 special entries. Their identities, artwork and rank order stay. Four changes make them fair and worth earning:
 
 1. **Strict bars.** Notable is a strong player’s good day, and Extraordinary sits near or above the best measured on the 15 current-build recordings. A Commendation should mark the best thing a player did that Event, not something most players get.
 2. **Totals become rates, or the best Game.** An Event total rewards Events with more Games. Activity measures are judged per 30 minutes of play, in Games of at least 25 minutes. Building measures (TCs, Castles, forward placements, expansions) are judged on the best single Game; Castles and TCs count only its first 60 minutes.
 3. **Battle cards get their own profile.** A Battle card judges one Game against the same bars.
-4. **At most 2 cards from one category per Event.** Today raids, engagements and queues can fill all five places.
+4. **At most 2 cards from one category per Event.** Otherwise raids, engagements and queues could fill all five places.
 
-| Commendation | Measure | Today: Notable / Exceptional / Extraordinary | Approved: Notable / Exceptional / Extraordinary |
+A pace over an Event joins all its Games of at least 25 minutes: everything counted, divided by all their minutes. It needs every one of them, because one missing Game could change it. A best Game needs only that Game.
+
+| Commendation | Measure | Before: Notable / Exceptional / Extraordinary | Approved: Notable / Exceptional / Extraordinary |
 | --- | --- | --- | --- |
 | Gold-field influence (was Gold dominion) | Best Game, influence against an equal share | 1.2 / 1.4 / 1.6× | 1.3 / 1.5 / 1.7× |
 | Raiding campaign | Raid episodes per 30 min | 3.3 / 6.7 / 11.7 | 5 / 7 / 9 |
@@ -185,11 +187,13 @@ All 64 are already built, in `functions/src/engines/eventRoundoffCatalogue.ts`: 
 | Under pressure | Median raid response | 12 / 8 / 4 s, at least 3 responses | 3 / 2 / 1 s, at least 5 responses |
 | Relentless command | APM, at least 20 min | 60 / 90 / 120 | 60 / 70 / 80 |
 
-Today’s rate column is today’s Event total divided by 3, assuming about 90 minutes of play per Event. An early workforce was raised by the owner on 22 December 2026 after nine low-Elo recordings were measured. Maps that start players with extra Town Centers (Budapest) or extra Villagers do not count for it: the recording’s own starting objects decide, not the map name or the planned match settings. Villager muster also has a quality gate, so queuing alone is not enough. At the defence of allies keeps the ordinary assist count; only the Defensive Assists Distinction needs significant assists.
+The earlier rate column is the earlier Event total divided by 3, assuming about 90 minutes of play per Event. An early workforce was raised by the owner on 22 December 2026 after nine low-Elo recordings were measured. Maps that start players with extra Town Centers (Budapest) or extra Villagers do not count for it: the recording’s own starting objects decide, not the map name or the planned match settings. Villager muster also has a quality gate, so queuing alone is not enough. At the defence of allies keeps the ordinary assist count; only the Defensive Assists Distinction needs significant assists.
 
 **Corrected statistics, same bars (owner, 24 December 2026).** The approved bars above stay as they are, although the measures they read were corrected afterwards ([07](07-statistics.md#what-counts-as-requested-owner-24-december-2026)): cancelled orders no longer count, raids and engagements use the units really ordered, and ages use the civilization’s own time. The bars were checked against the earlier numbers, so the first retuning (§1) compares them with the corrected ones.
 
-**The 7 special entries stay as they are:** The Emperor defeated, A league record broken, In the great engagements (two tiers), A Season record broken, An unbeaten campaign and A personal breakthrough. The three record entries need the published-record history passed into the Event read. Today they can never appear, which is an implementation fix, not a design change.
+**For the first retuning: the two Villager bars (25 December 2026).** Among 66 players with a standard start in the stored genuine Games, none reached the Notable bar of An early workforce (60 by 20:00), and one reached the pace of Villager muster (120 per 30 minutes). Both bars stay for launch.
+
+**The 7 special entries stay as they are:** The Emperor defeated, A league record broken, In the great engagements (two tiers), A Season record broken, An unbeaten campaign and A personal breakthrough. The three record entries use the records of §3, with their pools: a Game of the Event is better than every official Game before the Event. The first value of a kind breaks nothing, and an equal one does not either. A personal breakthrough is at least a tenth better than the player’s best of three or more earlier Games. A record and the Commendation for the same measure never stand side by side.
 
 ## 5. The registry’s nine open questions
 

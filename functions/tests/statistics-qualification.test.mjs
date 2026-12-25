@@ -30,7 +30,7 @@ test('unresolved building IDs expose partial classification rather than zero far
 });
 test('missing composition families remain unavailable instead of fabricated zero shares',()=>{
  const input=raw();delete input.participants[0].military.composition.monks;assert.equal(project(input).composition,null);
- assert.equal(EXPERIENCE_VERSION,'AOF_STATISTICS_EXPERIENCE_V3');assert.equal(SEASON_SHOWCASE_VERSION,'AOF_SEASON_SHOWCASE_V2');
+ assert.equal(EXPERIENCE_VERSION,'AOF_STATISTICS_EXPERIENCE_V3');assert.equal(SEASON_SHOWCASE_VERSION,'AOF_SEASON_SHOWCASE_V3');
 });
 
 test('Battle time merges overlapping intervals and rejects missing chronology',()=>{

@@ -7,6 +7,8 @@ import {db} from '../config/firebase.js';
 import {currentOfficialGameOutcome} from "../engines/recordingMatchFacts.js";
 import {EXPERIENCE_VERSION,statisticsBindingKey,projectStatistics,type GameStatistics,type ProjectionMetadata,type StatisticsScope,type StatisticsDataset} from '../engines/statisticsExperience.js';
 import {SEASON_SHOWCASE_VERSION,augmentSeasonShowcase} from '../engines/seasonShowcaseProjection.js';
+import {selectBattleShowcase} from '../engines/eventRoundoffShowcase.js';
+import {RECOGNITION} from '../engines/recognitionBalance.js';
 import {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
 import {collectReckoningStatistics} from './reckoningAuthority.js';
 export {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
@@ -105,7 +107,11 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
       // Always overwrite cached flags, including forged or stale true values.
       const sourceMeasurementsEligible=!!nativeQualified&&!base.eligible&&base.exclusionReason==='Official Game result pending'&&
         !game.canonicalResult&&['READY','AWAITING_CONFIRMATION'].includes(game.status);
-      games.push({...experience,...base,...manifest,sourceMeasurementsEligible,players:experience.players.map(p=>({...p,name:names.get(p.playerId)??p.playerId,team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:roster.find(r=>r.playerId===p.playerId)?.civilization??null}))});
+      const measured:GameStatistics={...experience,...base,...manifest,sourceMeasurementsEligible,players:experience.players.map(p=>({...p,name:names.get(p.playerId)??p.playerId,team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:roster.find(r=>r.playerId===p.playerId)?.civilization??null}))};
+      // The cards are worked out here, because the website never receives the bars.
+      if(scope.matchId)measured.commendations=selectBattleShowcase({game:measured,match:{...match,matchId:matchSnapshot.id,
+        status:match.activeResultDisputeId?'DISPUTED':match.status,participants:roster},resultPending:!game.canonicalResult&&['READY','COMPLETED'].includes(game.status)},RECOGNITION);
+      games.push(measured);
     }
     return games;
   };

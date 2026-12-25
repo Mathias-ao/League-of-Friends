@@ -1,6 +1,7 @@
 import {conflictDecision,recordedHandicap} from './gameConditions.js';
 import {bindingDigest} from './nativeRecordingIntegration.js';
 import {CONFIRMED_BY_GENUINE_RECORDING,openingEvidence,playerEvidence,type Evidence} from './recordingEvidence.js';
+import {CASTLE,FARM,sites} from './commendationFacts.js';
 
 /** What the honours need from one Game, measured once and never judged against a bar. The bars are in recognition.json,
  * so a new version of them reads these facts again and no recording. Times are in-game milliseconds.
@@ -41,21 +42,12 @@ const known=<T>(value:T):Evidence<T>=>({status:'QUALIFIED',value});
 const map=<A,B>(evidence:Evidence<A>,read:(value:A)=>B):Evidence<B>=>evidence.status==='PENDING'?evidence:known(read(evidence.value));
 const natural=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
 const TWENTY=1_200_000,FIRST_UNITS=12;
-const FARM=50,CASTLE=82,TOWN_CENTER=109;
+const TOWN_CENTER=109;
 const SCOUTS=[448,1755],ARCHERS=[4],FISHING_SHIPS=[13];
 
-/** Placements of one kind on their own ground, for the whole Game. One that overlaps an earlier one is the same site,
- * such as a Farm laid again. The worker applies the same rule to the first 40 minutes. */
-function sites(participant:Bag,buildingId:number,size:number):Evidence<number>{
-  const sectors=participant?.mapPresence?.buildingSectors,rows=sectors?.evidence;
-  if(!Array.isArray(rows)||rows.length!==sectors.classifiedPlacementCount||
-    participant.mapPresence.homeAnchor?.method!=='initial_town_center')return pending('PLACEMENT_UNREAD');
-  const kept:Bag[]=[];
-  for(const row of rows){
-    if(row.buildingId!==buildingId)continue;
-    if(!kept.some(point=>Math.abs(point.x-row.position.x)<size&&Math.abs(point.y-row.position.y)<size))kept.push(row.position);
-  }
-  return known(kept.length);
+function placements(participant:Bag,building:{ids:readonly number[];size:number}):Evidence<number>{
+  const placed=sites(participant,building);
+  return placed?known(placed.length):pending('PLACEMENT_UNREAD');
 }
 
 /** Orders the game refused look the same as real ones, so this can be too early but never counts a cancelled unit. */
@@ -126,7 +118,7 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
       return {playerId,handicapPercent:recordedHandicap(conditions,slot),
         ages:map(playerEvidence(statistics,slot,'ages'),(rows:Bag[])=>Object.fromEntries(rows.filter(row=>!row.unclearCancellation)
           .map(row=>[row.age,{startsAtMs:row.startsAtMs,arrivalAtMs:row.arrivalAtMs,reached:row.reached}]))),
-        farmSites:sites(participant,FARM,3),castleSites:sites(participant,CASTLE,4),
+        farmSites:placements(participant,FARM),castleSites:placements(participant,CASTLE),
         resourcesBy20:at20(natural(early)?known(early):pending('REQUESTS_NOT_FULLY_PRICED')),
         wallTilesBy20:at20(map(playerEvidence(statistics,slot,'walls'),(rows:Bag[])=>
           rows.reduce((sum,row)=>sum+(row.atMs<=TWENTY?row.newTiles:0),0))),
