@@ -126,11 +126,11 @@ Trophies represent current competitive possession rather than permanent holder e
 
 Stable internal identity: AR2_TROPHY_SWIFT_ASCENT. Public name Fast Castle Trophy, not Swift Ascent or Castle Crown.
 
-Require qualified comparable standard-start Castle Age timing, **17:00 or faster in-game clock**, sufficient Season competition maturity and fastest eligible comparable performance. The 17:00 threshold is owner-approved. Approved initial maturity is seven days, five independent eligible Battles and four eligible competing Retainers.
+Require qualified comparable standard-start Castle Age timing, **17:00 or faster in-game clock**, sufficient Season competition maturity and fastest eligible comparable performance. The 17:00 threshold is owner-approved. Approved initial maturity is seven days, five independent eligible Battles and four eligible competing Retainers. The days count from the Season's first Battle with a comparable Castle Age time. For the Battles and Retainers every comparable time counts, also one slower than 17:00.
 
 An early record may remain provisional before maturity; earlier eligible performance may claim on maturity, not backdated. A strictly faster qualified performance transfers possession immediately. Exact ties retain incumbent; an exact tie without an incumbent stays unclaimed until strictly superior performance.
 
-Preserve honest projected timing semantics (research request plus qualified research duration; historical standard candidate 160 seconds); validate duration, cancellation, Game opportunity and start comparability. Research request alone is not completed advancement. Trophy eligibility is independent of Expert or Elite Fast Castle Distinctions and classifier scores. Do not silently mix Nomad/unusual starts with comparable standard starts.
+Preserve honest projected timing semantics (research request plus qualified research duration; historical standard candidate 160 seconds); validate duration, cancellation, Game opportunity and start comparability. Research request alone is not completed advancement. Trophy eligibility is independent of Expert or Elite Fast Castle Distinctions and classifier scores. Do not silently mix Nomad/unusual starts with comparable standard starts. Every official map with a standard start counts in the same competition, water maps included. A player with a handicap above 100% cannot take the trophy.
 
 ### 7.2 Wonder Trophy
 

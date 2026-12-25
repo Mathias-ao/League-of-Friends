@@ -9,6 +9,7 @@ import {COMPETITIVE_RECORDS_VERSION,buildCompetitiveRecords,recordsBrokenByEvent
 import {DISTINCTIONS_VERSION,buildDistinctions} from '../engines/distinctions.js';
 import {HIGH_DISTINCTIONS_VERSION,buildHighDistinctions} from '../engines/highDistinctions.js';
 import {SCHOOLS_VERSION,buildSchools} from '../engines/schools.js';
+import {TROPHIES_VERSION,buildFastCastleTrophy,buildWonderTrophy,type TrophyStanding} from '../engines/trophies.js';
 import {HONOUR_FACTS_VERSION,projectHonourFacts,type HonourFacts} from '../engines/honourFacts.js';
 import {nativeStatisticsExperienceInput} from '../engines/nativeStatisticsReadAdapter.js';
 import {RECOGNITION,RECOGNITION_VERSIONS} from '../engines/recognitionBalance.js';
@@ -21,10 +22,10 @@ import {collectStatistics,unreadable} from './statisticsExperienceProjection.js'
 
 /** What the stored records were built with. `changed` asks the five-minute schedule for a rebuild. A Season in
  * `owedSeasons` closed before its last rebuild worked, so it gets that one more. */
-interface Stamp {owedSeasons:string[];recordsVersion:string;distinctionsVersion:string;schoolsVersion:string;highDistinctionsVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
+interface Stamp {owedSeasons:string[];recordsVersion:string;distinctionsVersion:string;schoolsVersion:string;highDistinctionsVersion:string;trophiesVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
 // Not in the league's own document: a result writes that one, and a rebuild would make it wait.
 const recordsStamp=()=>db.collection(collections.leagueState).doc('records');
-const current=(stamp:Partial<Stamp>|undefined)=>stamp?.recordsVersion===COMPETITIVE_RECORDS_VERSION&&stamp.distinctionsVersion===DISTINCTIONS_VERSION&&stamp.schoolsVersion===SCHOOLS_VERSION&&stamp.highDistinctionsVersion===HIGH_DISTINCTIONS_VERSION&&
+const current=(stamp:Partial<Stamp>|undefined)=>stamp?.recordsVersion===COMPETITIVE_RECORDS_VERSION&&stamp.distinctionsVersion===DISTINCTIONS_VERSION&&stamp.schoolsVersion===SCHOOLS_VERSION&&stamp.highDistinctionsVersion===HIGH_DISTINCTIONS_VERSION&&stamp.trophiesVersion===TROPHIES_VERSION&&
   stamp.statisticsVersion===SEASON_SHOWCASE_VERSION&&stamp.factsVersion===HONOUR_FACTS_VERSION&&
   stamp.configuration?.fingerprint===RECOGNITION.fingerprint;
 
@@ -65,6 +66,8 @@ async function measureGame(game:GameStatistics):Promise<void>{
 const eventRecords=()=>db.collection('brokenRecords');
 export const readBrokenRecords=async(tx:Transaction,eventId:string)=>((await tx.get(eventRecords().doc(eventId))).data()?.records??[]) as BrokenRecord[];
 const seasonRecords=(season:DocumentReference)=>season.collection('replayRecords');
+const seasonTrophies=(season:DocumentReference)=>season.collection('trophies');
+export const readTrophies=async(seasonId:string)=>(await seasonTrophies(db.collection(collections.seasons).doc(seasonId)).get()).docs.map(row=>row.data() as TrophyStanding);
 /** Rebuilds inside one transaction. Gives back the Games without measures, and then writes nothing: their records
  * would disappear for a while. */
 async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[]>{
@@ -76,6 +79,7 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
   const missing=official.filter((game,i)=>!bound(facts[i].data(),game));
   if(missing.length)return missing;
   const games:RecordGame[]=official.flatMap((game,i)=>{const row=facts[i].data();return bound(row,game)&&row!.facts?[{game,facts:row!.facts}]:[];});
+  const inSeason=(seasonId:string)=>games.filter(({game})=>game.affectsSeason&&game.seasonId===seasonId);
   const owed:string[]=stamp.data()?.owedSeasons??[];
   const open=seasons.docs.filter(season=>!seasonClosed(season.data())||owed.includes(season.id));
   const streaks=await Promise.all(seasons.docs.map(async season=>({id:season.id,
@@ -84,7 +88,7 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
   const league:RecordStanding[]=[...buildCompetitiveRecords(games.filter(({game})=>game.affectsLifetime),RECOGNITION),
     ...(best?winStreakRecord(streaks.flatMap(season=>season.rows).filter(row=>row.value===best.value)
       .flatMap(row=>row.holders.map(holder=>({playerId:holder.playerId,longestWinStreak:holder.value})))):[])];
-  const kept=await Promise.all(open.map(season=>tx.get(seasonRecords(season.ref))));
+  const kept=await Promise.all(open.flatMap(season=>[tx.get(seasonRecords(season.ref)),tx.get(seasonTrophies(season.ref))]));
   const rebuiltAt=Timestamp.now(),configuration={version:RECOGNITION.version,fingerprint:RECOGNITION.fingerprint};
   const row=(ref:DocumentReference,record:RecordStanding,scope:'LIFETIME'|'SEASON',seasonId:string|null)=>
     ({ref,data:{...record,configuration:configuration.version,scope,seasonId,rebuiltAt}});
@@ -94,11 +98,13 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
       data:{eventId,records,configuration:configuration.version,rebuiltAt}})),
     ...[...buildDistinctions(games,RECOGNITION_VERSIONS),...buildSchools(games,RECOGNITION_VERSIONS),...buildHighDistinctions(games,RECOGNITION_VERSIONS)].flatMap(([playerId,awards])=>awards.map(({earnedAtMs,...award})=>({
       ref:db.collection(collections.players).doc(playerId).collection('achievements').doc(award.awardId),data:{...award,firstAwardedAt:Timestamp.fromMillis(earnedAtMs),rebuiltAt}}))),
-    // A closed Season keeps the records it ended with.
-    ...open.flatMap(season=>[...buildCompetitiveRecords(games.filter(({game})=>game.affectsSeason&&game.seasonId===season.id),RECOGNITION),
+    // A closed Season keeps the records and trophies it ended with.
+    ...open.flatMap(season=>[buildFastCastleTrophy(inSeason(season.id),RECOGNITION),buildWonderTrophy([],RECOGNITION)].map(trophy=>
+      ({ref:seasonTrophies(season.ref).doc(trophy.trophyId),data:{...trophy,configuration:configuration.version,seasonId:season.id,rebuiltAt}}))),
+    ...open.flatMap(season=>[...buildCompetitiveRecords(inSeason(season.id),RECOGNITION),
       ...streaks.find(row_=>row_.id===season.id)!.rows].map(record=>row(seasonRecords(season.ref).doc(record.code),record,'SEASON',season.id))),
   ]).apply(tx);
-  tx.set(recordsStamp(),{recordsVersion:COMPETITIVE_RECORDS_VERSION,distinctionsVersion:DISTINCTIONS_VERSION,schoolsVersion:SCHOOLS_VERSION,highDistinctionsVersion:HIGH_DISTINCTIONS_VERSION,statisticsVersion:SEASON_SHOWCASE_VERSION,factsVersion:HONOUR_FACTS_VERSION,configuration,
+  tx.set(recordsStamp(),{recordsVersion:COMPETITIVE_RECORDS_VERSION,distinctionsVersion:DISTINCTIONS_VERSION,schoolsVersion:SCHOOLS_VERSION,highDistinctionsVersion:HIGH_DISTINCTIONS_VERSION,trophiesVersion:TROPHIES_VERSION,statisticsVersion:SEASON_SHOWCASE_VERSION,factsVersion:HONOUR_FACTS_VERSION,configuration,
     changed:false,owedSeasons:[],rebuiltAt} satisfies Stamp);
   return [];
 }

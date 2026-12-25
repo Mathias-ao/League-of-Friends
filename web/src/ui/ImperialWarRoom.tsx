@@ -175,6 +175,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
   return <>
     <ImperialIconostasis players={players} emperorId={snapshot.emperor?.playerId} viewerId={viewerId}
       selected={selected} pairs={pairs} supportedTracks={supportedTracks} sourcesPending
+      ceremonial={{trophies:seasonData?.trophies}}
       leadingControl={<button type="button" className="ico-explore" onClick={()=>setActive({kind:'opening'})}>Revisit the Grand Opening</button>}
       invitationGauntlets={<div className="ico-gauntlets" aria-label="Incoming challenge invitations">
         {pending.map(entry=><button type="button" className="ico-gauntlet" key={entryKey(entry)}

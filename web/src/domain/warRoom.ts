@@ -56,6 +56,8 @@ export interface WarRoomData {
   };
   challenges: WarRoomChallenge[];
   viewerChallenges: WarRoomChallenge[];
+  /** Current holders. Absent before the Grand Opening. */
+  trophies?: Partial<Record<"Fast Castle"|"Wonder",{holder:string;record:string}>>;
 }
 
 export function closedWarRoom(playerId: string, activeSeason: WarRoomData["activeSeason"]): WarRoomData {

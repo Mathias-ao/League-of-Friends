@@ -120,7 +120,7 @@ An effective alliance means both players set Ally towards each other and keep it
 
 **Which Villagers are proven (25 December 2026).** Every honour that rests on an estimate of Villagers also asks for a share of proven ones.
 
-- **Who:** a unit that took an order only a Villager can take, at any time in the Game. Not counted: starting Villagers, a unit that built nothing but Donjons (Serjeants do that too), and a converted Villager for anyone but the player who ordered them first.
+- **Who:** a unit that took a Villager's order at any time in the Game: it built, repaired or gathered. One click on a tree or a mine counts too, although a soldier can get it by mistake. About 4% of the proven Villagers in the genuine Games rest on such a single order. Not counted: starting Villagers, a unit that built nothing but Donjons (Serjeants do that too), and a converted Villager for anyone but the player who ordered them first.
 - **By when:** the game numbers objects in the order they appear. A Villager had therefore appeared by the first moment anything with the same or a higher number was seen in an order.
 - **Why the numbers hold:** a trained unit, a new building and a unit that a map or civilization gives all take the next number. Converted, garrisoned and dead units keep theirs. Whatever else is numbered only leaves gaps.
 - **The check:** the number of a building belongs to a placement whose time is known. If a higher number was seen more than two seconds before that placement, the numbers fail for this Game. Each Villager then counts only from their first own order. None of the 26 genuine Games fails.
