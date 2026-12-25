@@ -163,6 +163,8 @@ export interface EventDetail {pairingPlan?:{planId:string;status:string;pairingM
 export interface Competition {matchesPlayed:number;matchesWon:number;matchesLost:number;}
 /** One award in a player's book. `rank` runs from 1, Initiate, to 4, Elite. */
 export interface AchievementSummary {awardId:string;achievementId?:string|null;name:string;description:string;rank?:number|null;scope?:string|null;firstAwardedAt?:string|null;
+  /** The player chose to show it. */
+  chosen?:true;
   /** The Battles a High Distinction was earned in, each named by its Event. */
   battles?:{matchId:string;title:string}[];}
 export interface LeagueRecordSummary {code:string;name?:string;direction?:string;unit?:string;value?:number|null;holders?:Array<{playerId?:string;value?:number;matchId?:string;gameId?:string}>;}

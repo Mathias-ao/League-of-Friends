@@ -53,7 +53,7 @@ Names below are storage keys and module stems under `functions/src`. A Game live
 
 The established Game source and declaration paths hold the only current payloads. Revision records bind those documents by digest and bind replay identity by fingerprint. A missing required revision or a mismatched fingerprint makes the evidence Pending. Reconcile pre-3a documents at read time under their existing authority checks. Never use a retained shadow copy as a fallback.
 
-For a future authorised reset, include the entire gameEvidence and declarationEvidence trees, including subcollections, honourFacts, brokenRecords, and finishedProfiles (stored copies of private answers, safe to delete at any time). A Game's `social` subcollection under gameEvidence is the same kind of copy: the worker's verified answer for that recording, derived again whenever it is missing. Reusing an identifier with a retained R1 blocks publication. This cutover performs no reset or hosted deletion. A declaration's actor is the writer of that event. Attribute individual contributions to their authors and order repeated revisions by document creation time.
+For a future authorised reset, include the entire gameEvidence and declarationEvidence trees, including subcollections, honourFacts, brokenRecords, pages, and finishedProfiles (stored copies of private answers, safe to delete at any time). A Game's `social` subcollection under gameEvidence is the same kind of copy: the worker's verified answer for that recording, derived again whenever it is missing. Reusing an identifier with a retained R1 blocks publication. This cutover performs no reset or hosted deletion. A declaration's actor is the writer of that event. Attribute individual contributions to their authors and order repeated revisions by document creation time.
 
 
 | Boundary | Rule |
@@ -83,6 +83,18 @@ Each accepted result revision has one job in `processingJobs`. It is the rebuild
 
 Before the first new Power Rating version: raise the 450-write limit in `processPowerRatings.ts` (about 55 rated 4v4s). Streak Gold (off) pays across Seasons and does not check the lock itself. The Emperor's manual rebuild of recording statistics has no test of its own.
 
+### Step 6 — stored pages
+
+`functions/src/services/storedPages.ts` is the common builder. `pages/{kind}_{id}` holds what every member may read, and its `private/{player}` what only that player may read. `veiled/part` holds what everyone may read once a veil is lifted, such as War Room contests after the Grand Opening. The reader checks the veil live and opens that part only then. All are server-only copies, safe to delete at any time.
+
+- **One calculation for each page** in `functions/src/pages/`. The stored page and the live answer come from the same function. Built so far: the Season's points and win–loss (`seasonPage.ts`, for the ladder and every profile) and the profile (`playerPage.ts`).
+- **A new page or part:** write its builder, add it to `builders`, and let a trigger mark it for every document it reads. `stored-pages-emulator.mjs` fails when a document that was read marks nothing.
+- **Read live with every answer:** membership, role, names, ratings, Gold, the Emperor, the active Season, the Grand Opening, Event titles and what a player chose to show. A right that is taken away never waits for a rebuild. Pages hold player IDs, never names.
+- **Rebuild:** a change marks its pages (`triggers/storedPages.ts`, `triggers/statisticsExperience.ts`), and the mark starts one build. A change during a build keeps its mark for the next one. A failed build keeps the old page, never starts itself again, and stands in the log; the five-minute schedule tries again.
+- **A lost trigger:** the schedule renews the pages in use (the running Season and everyone who is not suspended) six hours after their last build, five at a time. A page first built while a release arrives is built once more after half an hour, because the new triggers can start later than the readers. No release step is needed.
+- **How long an old page may show (owner, 25 December 2026):** after a correction, a page may show the previous result for a few seconds. Once a mark is older than one minute (`MARKED_LIMIT_MS`), the reader calculates live and stores the result. A player's own action is rebuilt at once (the ladder and the profile have none that waits). Rights and the veil never wait.
+- **Release:** a page names the source revision that built it. Under another one, its first reader or the schedule builds it again. Without `AOF_DEPLOY_GIT_SHA` nothing is stored.
+
 ### Records and honour measures (F2)
 
 - **Measured once.** `functions/src/engines/honourFacts.ts` reads what the honours need from a Game's stored statistics: times and counts, no verdict. A Game is measured again only when its recording, its players or a measuring method changes. Confirming a method in `recordingEvidence.ts` is such a change.
@@ -102,7 +114,7 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 
 - **One Game, one judgement.** `functions/src/engines/distinctions.ts` holds a rule for each family: the settings that switch it off, its proof from the measures of the Game, and the four bars from `recognition.json`. Anything unread leaves the rank Pending and costs no other family.
 - **Openings.** `functions/src/engines/openings.ts` holds the eight of 14a. Every gate is met, missed or unknown, and one unknown gate leaves only the ranks that need it Pending. `openingTechnologies.ts` says which civilization gets a technology free or not at all, from the pinned game data. A civilization it does not know stays Pending.
-- **The hidden Schools** are judged in `functions/src/engines/schools.ts`, server only. An award is written only once it is earned and names no other School. Other players get it with its explanation but without its ID (`leagueWide`, applied by `showcasedAwards`); the epithet stays with its owner (`ownerOnly`). A School that is close or Pending is stored nowhere.
+- **The hidden Schools** are judged in `functions/src/engines/schools.ts`, server only. An award is written only once it is earned and names no other School. Other players get it with its explanation but without its ID (`leagueWide`, applied by `showcasedAwards`), and one first won in a War Room contest only after the Grand Opening; the epithet stays with its owner (`ownerOnly`). A School that is close or Pending is stored nowhere.
 - **The Seal of Prosperity and The Gilded Dominion** are judged in `functions/src/engines/highDistinctions.ts` from the same facts, and stored beside the Distinctions.
 - **Families that add up** count a Battle once, whatever its number of Games.
 - **Versions.** A Game is judged by the numbers in force when it was played and by every later version. The award names the first version that granted its rank, so a lower bar reaches back and a higher one takes nothing away.

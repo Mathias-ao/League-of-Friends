@@ -181,13 +181,18 @@ export function PlayerIdentityExperience({data,preview,sharedHistory,identityOve
   return <section className="player-identity-experience"><div className="identity-layout"><PersonalityPanel identity={identity}/><ReputationPanel identity={identity} preview={preview} sharedHistory={history}/></div></section>;
 }
 
+/** Five at most, in their order. What the player chose to show always has a place. */
+export function shownDeeds<T extends {chosen?:boolean}>(awards:readonly T[]):T[]{
+  let free=5-awards.filter(award=>award.chosen).length;
+  return awards.filter(award=>award.chosen||free-->0);
+}
 function ProfileDeedsBar({data,preview}:{data:PlayerProfile;preview:boolean}){
   const deeds=preview?[
     {label:'Most common opening',value:'Scout Rush',note:'Opening'},
     {label:'Military family',value:'Cavalry',note:'Military'},
     {label:'Fastest Castle',value:'16:42',note:'Personal record'},
     {label:'Raids initiated',value:'11',note:'Pressure'}
-  ]:data.achievements.slice(0,5).map(item=>({label:item.name,value:item.battles&&item.battles.length>1?`×${item.battles.length}`:'Earned',
+  ]:shownDeeds(data.achievements).map(item=>({label:item.name,value:item.battles&&item.battles.length>1?`×${item.battles.length}`:'Earned',
     note:[item.description,earnedIn(item.battles)].filter(Boolean).join(' ')}));
   return <section className="profile-deeds-bar" aria-label="Player deeds"><div className="profile-deeds-title"><span className="eyebrow">DEEDS</span></div>{deeds.length?deeds.map(deed=><article className="profile-deed tooltip-target tooltip-below" tabIndex={0} data-tooltip={deed.note||undefined} key={deed.label}><span>{deed.label}</span><strong>{deed.value}</strong></article>):<div className="profile-deed-empty"><strong>Chronicle unwritten</strong></div>}</section>;
 }

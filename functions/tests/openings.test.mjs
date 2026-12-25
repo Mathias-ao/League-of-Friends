@@ -200,7 +200,7 @@ test('Schools come from any Games, name only themselves, and the epithet appears
   assert.deepEqual([all[3].matchId,all[3].configuration],['m3',RECOGNITION.version]);assert.deepEqual(all.map(row=>[row.leagueWide,row.ownerOnly]),[...Array(3).fill([true,undefined]),[undefined,true]],'others see a School, and nothing of the epithet');
   assert.match(all[0].description,/^A war begun in the Dark Age: 3 Militia by 9:00, .*by 12:00 .* than 4:00 after it\.$/);
   // One earned School says nothing of the others.
-  const one=JSON.stringify(buildSchools([games[1]],[RECOGNITION]).get('a'));assert.doesNotMatch(one,/Sword|Plough|Three|School(?!_CLUB|S_V3)/);
+  const one=JSON.stringify(buildSchools([games[1]],[RECOGNITION]).get('a'));assert.doesNotMatch(one,/Sword|Plough|Three|School(?!_CLUB|S_V4)/);
   // A correction takes a School and the epithet back.
   games[2].game.eligible=false;assert.deepEqual(of(games),['SCHOOL_CLUB','SCHOOL_PLOUGH']);
   const lower={...RECOGNITION,version:'V2',from:'2027-01-01',schools:{...RECOGNITION.schools,AR2_SCHOOL_CLUB:{...RECOGNITION.schools.AR2_SCHOOL_CLUB,militiaBy:at(10)}}};

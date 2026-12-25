@@ -166,7 +166,8 @@ test("Others see High Distinctions by Battle, an earned School with its explanat
   const battle=(eventId,matchId)=>({eventId,matchId,gameId:"g",configuration:"1",earnedAtMs:matchId==="duel"?1:2e12});
   const rows=[["events/E1",{title:"The First Muster"}],
     ["players/A/achievements/D",{status:"ACTIVE",tab:"Opening",name:"Drush"}],
-    ["players/A/achievements/S",{status:"ACTIVE",tab:"Opening",leagueWide:true,name:"A School",achievementId:"AR2_X",description:"How it was won",firstAwardedAt:Timestamp.fromMillis(5)}],
+    ["players/A/achievements/S",{status:"ACTIVE",tab:"Opening",leagueWide:true,eventId:"E1",name:"A School",achievementId:"AR2_X",description:"How it was won",firstAwardedAt:Timestamp.fromMillis(5)}],
+    ["players/A/achievements/C",{status:"ACTIVE",tab:"Opening",leagueWide:true,eventId:null,name:"A contest School",description:"Won there"}],
     ["players/A/achievements/T",{status:"ACTIVE",tab:"Opening",ownerOnly:true,name:"A title of several"}],
     ["players/A/achievements/H",{status:"ACTIVE",tab:"High Distinctions",name:"The Seal of Prosperity",firstAwardedAt:Timestamp.fromMillis(1),battles:[battle(null,"duel"),battle("E1","m"),battle("E1","n")]}],
     ["players/A/achievements/I",{status:"ACTIVE",tab:"High Distinctions",name:"The Gilded Dominion",battles:[battle(null,"duel")]}]];
@@ -178,8 +179,8 @@ test("Others see High Distinctions by Battle, an earned School with its explanat
   assert.doesNotMatch(JSON.stringify(sealed.achievements),/duel|contest|leagueWide|ownerOnly|"S"|AR2_X|title of several|Drush/i);
   assert.equal(Object.hasOwn(sealed,"achievementCollection"),false);
   const open=await read("uid-b",revealed);
-  assert.deepEqual(open.achievements.map(row=>[row.name,row.battles?.[0].title]),[["The Seal of Prosperity","War Room contest"],["The Gilded Dominion","War Room contest"],["A School",undefined]].sort((a,b)=>open.achievements.findIndex(row=>row.name===a[0])-open.achievements.findIndex(row=>row.name===b[0])));
+  assert.deepEqual(open.achievements.map(row=>[row.name,row.battles?.[0].title]),[["The Seal of Prosperity","War Room contest"],["The Gilded Dominion","War Room contest"],["A School",undefined],["A contest School",undefined]].sort((a,b)=>open.achievements.findIndex(row=>row.name===a[0])-open.achievements.findIndex(row=>row.name===b[0])));
   const own=(await read("uid-a",openData)).achievementCollection;
   assert.equal(own.find(row=>row.awardId==="S").description,"How it was won");
-  assert.equal(own.length,5);assert.equal(own.find(row=>row.awardId==="H").battles.length,3);
+  assert.equal(own.length,6);assert.equal(own.find(row=>row.awardId==="H").battles.length,3);
 });

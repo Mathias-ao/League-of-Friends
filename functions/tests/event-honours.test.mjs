@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {buildDistinctions} from '../lib/engines/distinctions.js';
 import {buildEventHonours} from '../lib/engines/eventHonours.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
+import {trophiesTaken} from '../lib/engines/trophies.js';
 import {known,played} from './support/honour-games.mjs';
 
 const FARMS='AR2_ACH_FARMS_AT_20',bars=RECOGNITION.distinctions[FARMS].farms;
@@ -30,4 +31,11 @@ test('only what everyone may see is announced, each in the Event of its Battle',
   const schools=new Map([['a',[{name:'Rare',description:'how',matchId:'m2',leagueWide:true},{name:'Title',description:'x',matchId:'m2',ownerOnly:true},{name:'Contest',description:'x',matchId:'duel',leagueWide:true}]]]);
   const rows=buildEventHonours(games,high,schools,new Map());
   assert.deepEqual([...rows].map(([id,list])=>[id,...list.map(row=>[row.kind,row.name,row.description,...row.matchIds])]),[['e1',['HIGH_DISTINCTION','Seal','d','m1']],['e2',['HIGH_DISTINCTION','Seal','d','m2'],['RARE','Rare','how','m2']]]);
+});
+test('who takes a trophy twice in one Event is named once, with the better deed',()=>{
+  const taken=(playerId,matchId,fromMs,score)=>({playerId,matchId,gameId:'g',atMs:fromMs,fromMs,score});
+  const trophies=[{trophyId:'AR2_TROPHY_SWIFT_ASCENT',name:'Fast Castle Trophy',possessions:[taken('a','m1',1,-970_000),taken('b','m2',2,-960_000),taken('a','m3',3,-950_000),taken('b','later',9,-940_000)]}];
+  const named=(...ids)=>trophiesTaken(trophies,5,new Set(ids)).map(row=>[row.playerId,row.description,...row.matchIds]);
+  assert.deepEqual(named('m1','m2','m3','later'),[['b','Castle Age at 16:00','m2'],['a','Castle Age at 15:50','m3']]);
+  assert.deepEqual(named('m1'),[['a','Castle Age at 16:10','m1']],'another Event keeps its own');
 });

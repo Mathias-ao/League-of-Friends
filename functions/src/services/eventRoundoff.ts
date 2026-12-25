@@ -19,9 +19,10 @@ type OfficialBattle={matchId:string;act:string|null;winningPlayerIds:string[];po
 async function honoursWon(tx:FirebaseFirestore.Transaction,event:FirebaseFirestore.DocumentData|undefined,stored:readonly EventHonour[],battles:readonly OfficialBattle[]):Promise<EventHonour[]>{
   if(event?.status!=='COMPLETED'&&!((event?.startsAt?.toMillis?.()??Infinity)<=Date.now()&&['PUBLISHED','ACTIVE'].includes(event?.status)))return [];
   const trophies=typeof event?.seasonId==='string'?await readTrophies(event.seasonId,tx):[];
-  return [...stored,...trophiesTaken(trophies,Date.now())]
-    // A Battle under dispute is not official now, so it announces nothing even before the awards are rebuilt.
-    .map(row=>({...row,matchIds:row.matchIds.filter(id=>battles.some(battle=>battle.matchId===id))})).filter(row=>row.matchIds.length).sort(byWeight);
+  // A Battle under dispute is not official now, so it announces nothing even before the awards are rebuilt.
+  const official=new Set(battles.map(battle=>battle.matchId));
+  return [...stored.map(row=>({...row,matchIds:row.matchIds.filter(id=>official.has(id))})).filter(row=>row.matchIds.length),
+    ...trophiesTaken(trophies,Date.now(),official)].sort(byWeight);
 }
 export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
  return db.runTransaction(async tx=>{

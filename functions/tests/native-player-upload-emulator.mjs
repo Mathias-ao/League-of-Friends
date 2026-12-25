@@ -1,4 +1,5 @@
 import {currentGame} from './support/recordings.mjs';
+import {readPage} from '../lib/services/storedPages.js';
 import {gunzipSync} from 'node:zlib';
 import {readOriginalRecording} from '../lib/services/originalRecording.js';
 import {intV1SourceAcceptance} from './int-v1-private-experience-emulator.mjs';
@@ -430,6 +431,20 @@ await writeFile(resolve(out,'report.json'),JSON.stringify({environment:'local Fi
   independentUserConcurrency:concurrency,
   workload:concurrency===2?'Two independent authenticated uploads; existing read-model/reward audits may overlap the other upload.':'Serial formats; separate duplicate-request race control on 1v1.',
   fixtures:reports,faultMeasurements,faults:{concurrentOrdinaryRequests:concurrency===1,workerFailureRetainsOriginal:true,failedJobRetries:true,crossGameGuidConflict:true,staleAuthority:true,corruptArtifact:true}},null,2)+'\n');
+
+// Stored pages over these genuine results answer like a fresh calculation. They stay for the fresh start below.
+{
+  const pages=async()=>{const found={};
+    for(const [kind,rows] of [['season',await db.collection('seasons').get()],['player',await db.collection('players').get()]])
+      for(const {id} of rows.docs)found[kind+'_'+id]=await readPage(kind,id,kind==='player'?{owner:id,veiled:true}:{});
+    return JSON.parse(JSON.stringify(found));};
+  const live=await pages();
+  process.env.AOF_DEPLOY_GIT_SHA='a'.repeat(40);
+  await pages();const stored=await pages();
+  assert.deepEqual(stored,live);assert.equal((await db.collection('pages').get()).size,Object.keys(live).length);
+  assert.ok(Object.values(live).some(page=>page?.shared.rows?.some(row=>row.wins>0)));
+  delete process.env.AOF_DEPLOY_GIT_SHA;
+}
 
 // The fresh start of EU staging, over everything this suite stored: the same original recording then counts again.
 if(concurrency===1&&!witnessMode){
