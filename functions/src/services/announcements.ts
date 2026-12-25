@@ -1,13 +1,13 @@
-import type {Timestamp} from 'firebase-admin/firestore';
+import type {DocumentData as Data} from 'firebase-admin/firestore';
 import {holderAt,performance,type TrophyStanding} from '../engines/trophies.js';
-import {verdictSealed} from './eventTiming.js';
+import {NOT_PLAYED} from '../domain/types.js';
 
 /** Significant-event announcements (13): the window players meet first on entering a page. Every one is worked out from
  * the records as they are now, so a correction takes it back. `deliver` alone decides who receives it. */
 const NEWS_DAYS=14;
 type Facts=
   |{kind:'TROPHY';trophy:string;holder:string;from:string|null;record:string;matchId:string|null}
-  |{kind:'VERDICT';eventId:string;title:string;concluded:boolean};
+  |{kind:'VERDICT';eventId:string;title:string};
 interface Sent {
   /** The same as long as it is the same news: a device remembers it as seen. */
   id:string;
@@ -45,13 +45,15 @@ export function trophyAnnouncements(trophies:readonly TrophyStanding[],battles:R
   });
 }
 
-interface EventState {title?:unknown;status?:string;startsAt?:Timestamp|null;completedAt?:Timestamp|null}
-/** The Imperial Verdict of an Event is open. */
-export function verdictAnnouncements(events:readonly {id:string;event:EventState}[],nowMs:number):Source[]{
-  return events.flatMap(({id,event})=>{
-    if(!['PUBLISHED','ACTIVE','COMPLETED'].includes(event.status??'')||verdictSealed(event,nowMs))return [];
-    const opened=Math.min(event.startsAt?.toMillis()??Infinity,event.status==='COMPLETED'?event.completedAt?.toMillis()??Infinity:Infinity);
-    return [{kind:'VERDICT',id:`verdict:${id}`,surface:'events',to:'LEAGUE',veiled:false,atMs:opened,
-      eventId:id,title:String(event.title??id),concluded:event.status==='COMPLETED'} satisfies Source];
+/** The Imperial Verdict of an Event that has concluded, while nothing in it is provisional: every Battle that counts has its
+ * result and its points, as `standingsSettled` asks of the Event's page. */
+export function verdictAnnouncements(events:readonly {id:string;event:Data;battles:readonly Data[]}[]):Source[]{
+  return events.flatMap(({id,event,battles})=>{
+    const played=battles.filter(battle=>!NOT_PLAYED.includes(battle.status)&&!battle.replacementMatchId);
+    const settled=(battle:Data)=>battle.status==='COMPLETED'&&!!battle.canonicalResult&&!battle.activeResultDisputeId&&
+      battle.scoringResultRevision===battle.canonicalResult.revision&&battle.scoringState!=='PLACEMENTS_PENDING';
+    if(event.status!=='COMPLETED'||!event.completedAt||!played.some(battle=>battle.scoringSnapshot?.rules?.act==='MAIN')||!played.every(settled))return [];
+    return [{kind:'VERDICT',id:`verdict:${id}`,surface:'events',to:'LEAGUE',veiled:false,atMs:event.completedAt.toMillis(),
+      eventId:id,title:String(event.title??id)} satisfies Source];
   });
 }

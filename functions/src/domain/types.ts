@@ -174,3 +174,6 @@ export interface ProposedMatch {
     teamTwoWinProbability: number;
   };
 }
+
+/** A Battle in one of these states does not count for its Event. */
+export const NOT_PLAYED=['PROPOSED','CANCELLED','VOID','SUPERSEDED'];

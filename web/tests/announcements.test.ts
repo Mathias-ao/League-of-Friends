@@ -7,7 +7,7 @@ import {addSeen,announcementsSeenKey,readSeen,type Announcement} from '../src/do
 import {Announcements,announcementText} from '../src/ui/Announcements';
 
 const trophy:Announcement={kind:'TROPHY',id:'t1',surface:'players',trophy:'Fast Castle Trophy',holder:'Alaric',from:'Baldwin',record:'Castle Age at 15:42',matchId:'m'};
-const verdict:Announcement={kind:'VERDICT',id:'v1',surface:'events',eventId:'e',title:'The Muster',concluded:false};
+const verdict:Announcement={kind:'VERDICT',id:'v1',surface:'events',eventId:'e',title:'The Muster'};
 
 async function stage(run:(tools:{show:(props?:Partial<Parameters<typeof Announcements>[0]>)=>Promise<void>;press:(label:RegExp)=>Promise<void>;title:()=>string|null;calls:string[];document:Document;storage:Storage})=>Promise<void>){
   const dom=new JSDOM('<button id="nav">Players</button><div id="app"></div>',{url:'http://localhost'});
@@ -32,7 +32,7 @@ test('one at a time, first on entering, and each once on this device',()=>stage(
   assert.equal(document.getElementById(document.querySelector('dialog')!.getAttribute('aria-labelledby')!)!.textContent,title());
   await press(/See the Battle/);
   assert.deepEqual(calls,['match m']);
-  assert.equal(title(),'The Imperial Verdict is open');assert.match(document.querySelector('dialog')!.textContent!,/2 of 2/);
+  assert.equal(title(),'The Imperial Verdict is given');assert.match(document.querySelector('dialog')!.textContent!,/2 of 2/);
   await press(/Close announcement/);
   assert.equal(title(),null);assert.equal(document.activeElement,nav);
   assert.deepEqual(readSeen(storage.getItem(announcementsSeenKey('you'))),['t1','v1']);
@@ -65,5 +65,5 @@ test('the memory survives damage and stays small; the words follow the facts',()
   assert.equal(readSeen(raw).length,300);assert.equal(readSeen(addSeen(raw,'n309')).length,300);
   const words={openEvent:()=>{},openMatch:()=>{}};
   assert.equal(announcementText({...trophy,matchId:null},words).other,undefined);
-  assert.match(JSON.stringify(announcementText({...verdict,concluded:true},words).body),/has concluded/);
+  assert.match(JSON.stringify(announcementText(verdict,words).body),/has concluded/);
 });

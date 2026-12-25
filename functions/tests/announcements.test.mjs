@@ -9,7 +9,7 @@ const day=86_400_000,now=Date.now(),at=days=>Timestamp.fromMillis(now+days*day);
 const castle='AR2_TROPHY_SWIFT_ASCENT',wonder='AR2_TROPHY_WONDER';
 
 test('one gate decides who is told: the addressee, the Grand Opening and the age of the news',()=>{
-  const row=(id,extra={})=>({kind:'VERDICT',id,surface:'events',to:'LEAGUE',veiled:false,atMs:now-day,eventId:'e',title:'E',concluded:true,...extra});
+  const row=(id,extra={})=>({kind:'VERDICT',id,surface:'events',to:'LEAGUE',veiled:false,atMs:now-day,eventId:'e',title:'E',...extra});
   const sources=[row('league'),row('private',{to:['b']}),row('nobody',{to:[]}),row('veiled',{veiled:true}),row('room',{surface:'war-room'}),
     row('old',{atMs:now-15*day}),row('waits',{atMs:now-15*day,stays:true}),row('future',{atMs:now+1}),row('undated',{atMs:Infinity})];
   const ids=(playerId,opened)=>deliver(sources,{playerId,opened,nowMs:now}).map(one=>one.id);
@@ -36,20 +36,24 @@ test('a trophy names its new and former holder, and a correction takes the news 
   assert.deepEqual(read([]),[]);
 });
 
-test('the Verdict is announced when it opens, and only while its Event stands',()=>{
-  const read=event=>deliver(verdictAnnouncements([{id:'E',event:{title:'The Muster',...event}}],now),{playerId:'x',opened:false,nowMs:now});
-  assert.deepEqual(read({status:'ACTIVE',startsAt:at(-1)}),[{kind:'VERDICT',id:'verdict:E',surface:'events',eventId:'E',title:'The Muster',concluded:false}]);
-  assert.equal(read({status:'COMPLETED',startsAt:at(3),completedAt:at(-1)})[0].concluded,true);
-  for(const event of [{status:'PUBLISHED',startsAt:at(1)},{status:'CANCELLED',startsAt:at(-1)},{status:'POSTPONED',startsAt:at(-1)},{status:'DRAFT',startsAt:at(-1)},
-    {status:'COMPLETED',startsAt:at(-20),completedAt:at(-1)},{status:'PUBLISHED',startsAt:null}])assert.deepEqual(read(event),[],JSON.stringify(event));
+const main=(extra={})=>({eventId:'E',status:'COMPLETED',participants:[],scoringSnapshot:{rules:{act:'MAIN'}},canonicalResult:{revision:1,winningPlayerIds:['B']},scoringResultRevision:1,scoringState:'COMPLETE',...extra});
+test('the Verdict is announced once its Event has concluded, never while a standing is provisional',()=>{
+  const read=(event={},battles=[main()])=>deliver(verdictAnnouncements([{id:'E',event:{title:'The Muster',status:'COMPLETED',startsAt:at(-20),completedAt:at(-1),...event},battles}]),{playerId:'x',opened:false,nowMs:now});
+  assert.deepEqual(read(),[{kind:'VERDICT',id:'verdict:E',surface:'events',eventId:'E',title:'The Muster'}],'14 days from the conclusion, not from the start');
+  for(const event of [{status:'ACTIVE'},{status:'PUBLISHED',completedAt:null},{status:'CANCELLED'},{completedAt:null},{completedAt:at(-15)}])
+    assert.deepEqual(read(event),[],JSON.stringify(event));
+  for(const change of [{activeResultDisputeId:'d'},{canonicalResult:null},{status:'AWAITING_CONFIRMATION'},{canonicalResult:{revision:2}},{scoringState:'PLACEMENTS_PENDING'}])
+    assert.deepEqual(read({},[main(),main(change)]),[],JSON.stringify(change));
+  assert.deepEqual(read({},[]),[]);
+  assert.equal(read({},[main(),main({status:'CANCELLED',canonicalResult:null}),main({replacementMatchId:'n',canonicalResult:null})]).length,1);
 });
 
 test('the directory carries the announcements, and before the opening nothing of the War Room',async()=>{
   const read=async revelation=>{
     memoryFirestore([['authLinks/u',{playerId:'A'}],['players/A',{membershipStatus:'ACTIVE',role:'PLAYER',steamName:'Alice'}],['players/B',{membershipStatus:'ACTIVE',role:'PLAYER',steamName:'Bob'}],
       ['leagueState/singleton',{activeSeasonId:'S',...(revelation?{personalityRevelation:revelation}:{})}],['seasons/S',{name:'One'}],
-      ['events/E',{seasonId:'S',title:'The Muster',status:'ACTIVE',startsAt:at(-2)}],
-      ['matches/M',{seasonId:'S',eventId:'E',status:'COMPLETED',participants:[],canonicalResult:{revision:1,winningPlayerIds:['B']}}],
+      ['events/E',{seasonId:'S',title:'The Muster',status:'COMPLETED',startsAt:at(-3),completedAt:at(-2)}],
+      ['matches/M',main({seasonId:'S'})],
       ['seasons/S/trophies/'+castle,{trophyId:castle,name:'Fast Castle Trophy',possessions:[{playerId:'B',matchId:'M',gameId:'g',atMs:now-day,fromMs:now-day,score:-942_000}]}],
       ['seasons/S/trophies/'+wonder,{trophyId:wonder,name:'Wonder Trophy',possessions:[]}]]);
     return (await getPlayerSiteDirectory.run({auth:{uid:'u'},data:{}})).announcements;
