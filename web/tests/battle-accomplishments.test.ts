@@ -253,3 +253,13 @@ test('a synthetic start without a Town Center names the setting and never blocks
     assert.doesNotMatch(text,/(Totals and rates|Scouting|Speed of play) switched off/);
   }finally{await ctx.close();}
 });
+
+test('a boosted player is named as the reason for missing records, an ordinary Game says nothing',async()=>{
+ const ctx=await mounted();
+ try{
+  const {game,data}=sourceCase(),slots=game.gameConditions!.players;
+  await ctx.paint(game,data);assert.doesNotMatch(document.body.textContent??'',/handicap/);
+  slots[0].handicapPercent={value:110,source:'de.players.handicap'};
+  await ctx.paint({...game},data);assert.match(document.body.textContent??'',/Game 1 · No records for a player with a handicap above 100% \(110%\)/);
+ }finally{await ctx.close();}
+});

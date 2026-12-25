@@ -1,6 +1,6 @@
-import {conflictDecision} from './gameConditions.js';
+import {conflictDecision,recordedHandicap} from './gameConditions.js';
 import {bindingDigest} from './nativeRecordingIntegration.js';
-import {CONFIRMED_BY_GENUINE_RECORDING,openingEvidence,playedHandicap,playerEvidence,type Evidence} from './recordingEvidence.js';
+import {CONFIRMED_BY_GENUINE_RECORDING,openingEvidence,playerEvidence,type Evidence} from './recordingEvidence.js';
 
 /** What the honours need from one Game, measured once and never judged against a bar. The bars are in recognition.json,
  * so a new version of them reads these facts again and no recording. Times are in-game milliseconds.
@@ -13,6 +13,8 @@ type Age={startsAtMs:number;arrivalAtMs:number|null;reached:boolean|null};
 export interface MilitaryActivity {opponentPlayerId:string;startedAtMs:number;endedAtMs:number;orders:number;opposed:boolean}
 export interface PlayerHonourFacts {
   playerId:string;
+  /** 100 is none. Null when it is unread. */
+  handicapPercent:number|null;
   ages:Evidence<Partial<Record<'feudal'|'castle'|'imperial',Age>>>;
   farmSites:Evidence<number>;castleSites:Evidence<number>;
   resourcesBy20:Evidence<number>;wallTilesBy20:Evidence<number>;groundPercentBy20:Evidence<number>;
@@ -26,8 +28,6 @@ export interface PlayerHonourFacts {
 export interface HonourFacts {
   fixedTeams:boolean;startingTownCenters:number|null;
   relicsOnMap:number|null;mapTiles:number|null;
-  /** Null when one player's handicap is unread or differs from 100. */
-  evenHandicaps:true|null;
   /** The normal starting Villagers of each civilization in play. */
   usualVillagers:Record<string,number|null>;
   players:PlayerHonourFacts[];
@@ -112,16 +112,12 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
     startingTownCenters:starting.every(natural)?Math.max(0,...starting):null,
     relicsOnMap:natural(statistics.honourEvidence?.relicsOnMap)?statistics.honourEvidence.relicsOnMap:null,
     mapTiles:natural(width)?width:null,
-    evenHandicaps:participants.length>0&&participants.every(row=>{
-      const handicap=playedHandicap(conditions,row.replaySlot);
-      return handicap.status==='QUALIFIED'&&handicap.value===100;
-    })||null,
     usualVillagers:Object.fromEntries(mapping.map(row=>[row.playerId,
       conditions?.players?.find((own:Bag)=>own.replaySlot===row.replaySlot)?.usualVillagers?.value??null])),
     players:mapping.map(({replaySlot:slot,playerId})=>{
       const participant=participants.find(row=>row.replaySlot===slot)??{};
       const early=statistics.livingHistoryEvidence?.participants?.find((row:Bag)=>row.replaySlot===slot)?.earlyCommitment?.total;
-      return {playerId,
+      return {playerId,handicapPercent:recordedHandicap(conditions,slot),
         ages:map(playerEvidence(statistics,slot,'ages'),(rows:Bag[])=>Object.fromEntries(rows.filter(row=>!row.unclearCancellation)
           .map(row=>[row.age,{startsAtMs:row.startsAtMs,arrivalAtMs:row.arrivalAtMs,reached:row.reached}]))),
         farmSites:sites(participant,FARM,3),castleSites:sites(participant,CASTLE,4),

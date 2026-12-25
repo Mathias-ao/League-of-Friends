@@ -98,8 +98,12 @@ const RULES:Readonly<Record<string,Rule>>={
       known(player.responseTimes.length>=balance.commendations.responses?round(value):null);
   }},
   AR2_REC_BATTLE_ECO:statistic('ecoActionsFights','actions',[]),
-  AR2_REC_FASTEST_WIN:{unit:'seconds',groups:['Early economy'],read:({player,facts,game,balance})=>{
+  AR2_REC_FASTEST_WIN:{unit:'seconds',groups:['Early economy'],read:({player,facts,game,all,balance})=>{
     if(game.format==='FFA'||!game.winnerPlayerIds?.includes(player.playerId))return known(null);
+    // A boosted ally helped to win it.
+    const handicaps=game.winnerPlayerIds.map(id=>all.players.find(row=>row.playerId===id)?.handicapPercent??null);
+    if(handicaps.some(percent=>percent!==null&&percent>100))return known(null);
+    if(handicaps.includes(null))return pending('HANDICAP_UNREAD');
     const losers=game.players.map(row=>row.playerId).filter(id=>!game.winnerPlayerIds!.includes(id));
     return from(facts.militaryActivity,rows=>showsMilitaryActivity(rows,balance,losers)?known(seconds(game.durationMs)):
       // Activity is stored for the first 40 minutes, so a longer Game may hide it.
@@ -123,8 +127,10 @@ export function readGameRecords({game,facts}:RecordGame,balance:RecognitionBalan
     if(game.durationMs<minimum)continue;
     for(const player of game.players){
       const own=facts.players.find(row=>row.playerId===player.playerId);
+      // Only the player who got the boost had an advantage (02). The others' records count as usual.
+      if(own&&own.handicapPercent!==null&&own.handicapPercent>100)continue;
       let reading:Evidence<Reading|null>=!own?pending('EVIDENCE_NOT_RECORDED'):decisions.some(decision=>decision.status==='PENDING')?pending('SETTING_UNREAD'):
-        terrain===null?pending('WATER_UNKNOWN'):facts.evenHandicaps===null?pending('HANDICAP_UNKNOWN'):
+        terrain===null?pending('WATER_UNKNOWN'):own.handicapPercent===null?pending('HANDICAP_UNREAD'):
         rule.read({player,facts:own,game,all:facts,balance});
       if(reading.status==='QUALIFIED'&&reading.value)reading={status:'QUALIFIED',value:{value:reading.value.value,
         pool:reading.value.pool?terrain+'_'+reading.value.pool:terrain!}};

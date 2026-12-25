@@ -16,7 +16,7 @@ const fact=value=>({value,source:'test'});
 function battle(id,{values={},facts={},game={},conditions={},all={},other={}}={}){
   const player=(playerId,own)=>({playerId,name:playerId,team:playerId==='a'?1:2,civilization:null,values:own,unavailable:{},
     models:new Proxy({},{get:()=>'v1',has:()=>true}),responseTimes:[1,1,1,1,1],composition:null,byAge:{},details:[],opening:null,mainUnit:null});
-  const measured=(playerId,own)=>({playerId,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),
+  const measured=(playerId,own)=>({playerId,handicapPercent:100,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),
     groundPercentBy20:known(0),scoutArrivalAtMs:known(null),scouts:known([]),archers:known([]),fishingShips:known([]),townCentersPlacedAtMs:known([]),
     militaryActivity:known([]),...own});
   return {game:{matchId:id,gameId:'g',seasonId:'s',eventId:null,format:'ONE_V_ONE',contextKey:'',orderAtMs:Number(id.replace(/\D/g,''))||1,revision:1,sourceHash:id,
@@ -26,7 +26,7 @@ function battle(id,{values={},facts={},game={},conditions={},all={},other={}}={}
       allTechnologies:false,...conditions}).map(([key,value])=>[key,fact(value)])),
       players:[1,2].map(replaySlot=>({replaySlot,townCenters:fact(1),villagers:fact(3),usualVillagers:fact(3),militaryBuildings:fact(0)}))},
     players:[player('a',values),player('b',other)],...game},
-    facts:{fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,evenHandicaps:true,usualVillagers:{a:3,b:3},players:[measured('a',facts),measured('b',{})],...all}};
+    facts:{fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,usualVillagers:{a:3,b:3},players:[measured('a',facts),measured('b',{})],...all}};
 }
 const decided={...RECOGNITION,choices:{...RECOGNITION.choices,ageComparison:'NORMAL_RESEARCH_TIME'},records:{...RECOGNITION.records,fishBoomFishingShips:3}};
 const of=(games,balance=decided)=>Object.fromEntries(buildCompetitiveRecords(games,balance).map(row=>[row.code,row]));
@@ -81,13 +81,32 @@ test('ages wait for the owner alone, and either answer works',()=>{
 
 test('what is unknown stays Pending and is never a record',()=>{
   assert.equal(reason('FISH_BOOM',{}),'OWNER_DECISION');assert.equal(reason('DRUSH_FLUSH',{},decided),'ROUTE_NOT_JUDGED_YET');
-  assert.equal(reason('FARMS',{all:{evenHandicaps:null}}),'HANDICAP_UNKNOWN');
+  assert.equal(reason('FARMS',{facts:{handicapPercent:null}}),'HANDICAP_UNREAD');
   assert.equal(reason('FARMS',{conditions:{population:null}}),'SETTING_UNREAD');
   assert.equal(reason('FASTEST_WIN',{}),'TIME_NOT_COVERED');
   for(const game of [{eligible:false},{format:'AI_WARMUP'}])assert.deepEqual(readGameRecords(battle('m1',{game}),decided),[]);
   // A Game without this player's measures.
   const missing=battle('m1',{values:{apm:50}});missing.facts.players.shift();
   assert.equal(of([missing]).AR2_REC_APM,undefined);
+});
+
+test('a boosted player sets no record, everyone else does, and a boosted ally spoils only the fastest win',()=>{
+  const attack=known([{opponentPlayerId:'b',startedAtMs:10*min,endedAtMs:11*min,orders:4,opposed:true}]);
+  const played=(a,b)=>{
+    const entry=battle('m1',{values:{apm:70},facts:{handicapPercent:a,militaryActivity:attack},other:{apm:50}});
+    entry.facts.players[1].handicapPercent=b;return entry;
+  };
+  const holders=entry=>{const records=of([entry]);return [records.AR2_REC_APM?.holders[0].playerId,records.AR2_REC_FASTEST_WIN?.holders[0].playerId];};
+  assert.deepEqual(holders(played(100,100)),['a','a']);
+  assert.deepEqual(holders(played(110,100)),['b',undefined],'the boosted winner holds nothing');
+  assert.deepEqual(holders(played(100,120)),['a','a'],'a boosted loser takes nothing from the winner');
+  assert.deepEqual(holders(played(null,100)),['b',undefined],'only the unread player waits');
+  const team=played(100,100);
+  team.game.players.push({...team.game.players[0],playerId:'c',values:{apm:60}});team.game.gameConditions.players.push({...team.game.gameConditions.players[0],replaySlot:3});
+  team.game.winnerPlayerIds=['a','c'];team.facts.players.push({...team.facts.players[1],playerId:'c',handicapPercent:110});
+  assert.deepEqual(holders(team),['a',undefined]);
+  team.facts.players[2].handicapPercent=null;
+  assert.equal(readGameRecords(team,decided).find(row=>row.recordId==='AR2_REC_FASTEST_WIN'&&row.playerId==='a').reading.reason,'HANDICAP_UNREAD');
 });
 
 test('land, water, map size and extra Villagers never compete',()=>{

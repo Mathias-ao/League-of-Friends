@@ -122,7 +122,7 @@ async function recorded(id,sourceHash,apm,measure=true){
       players:players.map(({playerId},i)=>({playerId,values:{apm:apm-i},models:{apm:'v1'},unavailable:{},responseTimes:[],details:[]}))}});
   await ref.set(game);
   if(measure)await db.doc(`honourFacts/${id}__g`).set({version:HONOUR_FACTS_VERSION,sourceHash,revision:1,bindingKey,
-    facts:{fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,evenHandicaps:true,usualVillagers:{},players:players.map(({playerId})=>({playerId,...unread}))}});
+    facts:{fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,usualVillagers:{},players:players.map(({playerId})=>({playerId,handicapPercent:100,...unread}))}});
 }
 const apm=async(path='leagueRecords')=>(await db.doc(path+'/AR2_REC_APM').get()).data();
 const holder=async path=>{const row=await apm(path);return row&&[row.holders.map(own=>own.playerId).join(),row.value];};

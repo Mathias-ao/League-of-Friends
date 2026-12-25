@@ -121,7 +121,7 @@ Every record has a minimum Game length where volume or rate counts, Map Explored
 - **Highest Villager Queue Estimate at 20** has a separate record for civilizations that start with extra Villagers.
 - **Most Qualified Defensive Assists** counts Games with fixed teams only.
 
-A Game takes part in a record only if its settings allow it ([02](02-events.md#supported-game-settings)), and with no handicap. The Statistics page features the land records. Exact ties share a record. Values of different measuring methods are never compared: the method of the latest Game counts. Opening records use normal production times, because only orders are recorded.
+A Game takes part in a record only if its settings allow it, and a player with a handicap above 100% sets no record in it ([02](02-events.md#supported-game-settings)). Only a handicap that cannot be read is Pending. The Statistics page features the land records. Exact ties share a record. Values of different measuring methods are never compared: the method of the latest Game counts. Opening records use normal production times, because only orders are recorded.
 
 | Tab | Record | Measures | Change |
 | --- | --- | --- | --- |
