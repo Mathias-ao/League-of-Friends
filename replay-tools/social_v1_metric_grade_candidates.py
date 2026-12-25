@@ -268,6 +268,7 @@ def prepare_social_metric_grade_candidates(
     for i, n in enumerate(nodes):
         components.setdefault(root(i), []).append(n)
     groups = []
+    stops = [(ref, event) for ref, event in originals.items() if event["originalAction"] in STOP_ACTIONS]
     for members in components.values():
         actor, target = members[0]["actor"], members[0]["target"]
         refs = sorted(set().union(*(x["refs"] for x in members)))
@@ -372,9 +373,9 @@ def prepare_social_metric_grade_candidates(
                     _check(raid_index[raid_id] == descriptor, "CONFLICTING_RAID_CONTEXT")
                 raid_index[raid_id] = descriptor
         linked_raids = [raid_index[k] for k in sorted(raid_index)]
-        no_op = sorted(set(ref for ref, event in originals.items()
+        no_op = sorted(set(ref for ref, event in stops
             if event["actorReplayPlayerId"] == actor and first <= event["recordingAtMs"] <= last
-            and event["originalAction"] in STOP_ACTIONS and ref not in refs))
+            and ref not in refs))
         position = {"recordingAtMs": source_rows[0]["recordingAtMs"],
                     "operationOrdinal": source_rows[0]["operationOrdinal"] if reliable else None,
                     "order": "ORDERED" if reliable else "PARTIAL"}

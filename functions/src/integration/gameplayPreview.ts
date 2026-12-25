@@ -21,7 +21,7 @@ export function validateC1Worker(raw:any,source:SourceSnapshot,statistics:any,gr
     raw.sourceHash!==source.sourceHash||raw.testPolicyDigest!==C1_TEST_POLICY_DIGEST||raw.contextVersion!=='AOF_SOCIAL_V1_CONTEXT_V2'||
     !/^[a-f0-9]{64}$/.test(raw.sourceContextRevision)||raw.officialWrites!==false||raw.publicationAllowed!==false||
     raw.gradeMethodsInstalled!==false||!Array.isArray(raw.actorWitnesses)||raw.actorWitnesses.length||
-    !Array.isArray(raw.grades)||raw.grades.length>1000||!Array.isArray(raw.effects)||raw.effects.length>10000||!Array.isArray(raw.inferences))fail();
+    !Array.isArray(raw.grades)||raw.grades.length>2000||!Array.isArray(raw.effects)||raw.effects.length>15000||!Array.isArray(raw.inferences))fail();
   const required=['version','candidateId','sourceAuthority','sourceContextRevision','sourceDeedId','incidentId','contributionGroupId',
     'actorPlayerId','counterpartPlayerId','actorReplaySlot','counterpartReplaySlot','metricId','measurementMethodVersion','raw','window',
     'firstSourceMoment','sourceEventIds','meaning','coverage','grade','counterevidenceRefs','missing'].sort();

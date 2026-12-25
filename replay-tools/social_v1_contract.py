@@ -7,12 +7,13 @@ resolution, transaction fencing and the durable slot persistence contract.
 from __future__ import annotations
 
 from copy import deepcopy
+from functools import cache, lru_cache
 from hashlib import sha256
 import json
 import math
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
 
 CONTRACT = "AOF_SOCIAL_V1_SHARED_1"
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "contracts/social-v1/shared.schema.json"
@@ -55,12 +56,38 @@ def _finite_json(value):
             _finite_json(v)
 
 
+@lru_cache(maxsize=1 << 16)
+def _valid_flat(ref, fields):
+    """One Game repeats the same few references and policies thousands of times. Types keep True apart from 1."""
+    value = fields[1] if fields[0] is not dict else {key: item for key, _, item in fields[1:]}
+    return Draft202012Validator({**SCHEMA["$defs"][ref.removeprefix("#/$defs/")], "$defs": SCHEMA["$defs"]}).is_valid(value)
+
+
+def _reference(validator, ref, value, schema):
+    """`$ref` with a memory for flat values. The standard check still words every error and reads nested values."""
+    if type(value) is str:
+        if _valid_flat(ref, (str, value)):
+            return
+    elif type(value) is dict and not any(isinstance(item, (dict, list)) for item in value.values()):
+        if _valid_flat(ref, (dict, *((key, type(item), item) for key, item in value.items()))):
+            return
+    yield from Draft202012Validator.VALIDATORS["$ref"](validator, ref, value, schema)
+
+
+_Validator = validators.extend(Draft202012Validator, {"$ref": _reference})
+
+
+@cache
+def _validator(kind):
+    return _Validator({"$ref": "#/$defs/" + kind, "$defs": SCHEMA["$defs"]})
+
+
 def validate_record(kind, value):
     """Validate a JSON record, including cross-field identity constraints."""
     _finite_json(value)
     if kind not in SCHEMA["$defs"]["RecordType"]["enum"]:
         raise ValueError("Unknown SHARED_1 record type")
-    Draft202012Validator({"$ref": "#/$defs/" + kind, "$defs": SCHEMA["$defs"]}).validate(value)
+    _validator(kind).validate(value)
     if "battleId" in value and battle_id_for_match(value["matchId"]) != value["battleId"]:
         raise ValueError("Battle/Match identity mismatch")
     if kind in ("Opportunity", "InvitationSlot"):

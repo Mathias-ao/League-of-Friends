@@ -7,6 +7,7 @@ identity and returns honest fact/proxy descriptors for a future reviewed method.
 """
 from __future__ import annotations
 
+from bisect import bisect_left
 from hashlib import sha256
 import json
 import math
@@ -57,6 +58,15 @@ def _original_index(action_events, max_events):
             raise ValueError("CONFLICTING_ORIGINAL_SOURCE_EVENT")
         original[key] = row
     return original
+
+
+def _at(event):
+    return event["recordingAtMs"]
+
+
+def _source_order(event):
+    return (event["recordingAtMs"], event["operationOrdinal"] if event["operationOrdinal"] is not None else -1,
+            event["sourceEventId"])
 
 
 def project_social_source_measurements(*, statistics, context, action_events,
@@ -112,6 +122,9 @@ def project_social_source_measurements(*, statistics, context, action_events,
                                          f.get("toPlayerId") == direction[1]})}
     observations = []
     diagnostics = []
+    by_actor = {}
+    for event in sorted(original.values(), key=_source_order):
+        by_actor.setdefault(event["actorReplayPlayerId"], []).append(event)
     for deed in sorted(deeds, key=lambda d: str(d.get("deedId"))):
         did = deed.get("deedId")
         neutral = allowed.get(did)
@@ -142,22 +155,15 @@ def project_social_source_measurements(*, statistics, context, action_events,
             if any(original[ref]["recordingAtMs"] < neutral["firstAtMs"] or
                    original[ref]["recordingAtMs"] > neutral["lastAtMs"] for ref in refs):
                 raise ValueError("ACTOR_EVENTS_OUTSIDE_DEED_WINDOW")
-            own = sorted([original[ref] for ref in refs],
-                         key=lambda e: (e["recordingAtMs"],
-                                        e["operationOrdinal"] if e["operationOrdinal"] is not None else -1,
-                                        e["sourceEventId"]))
+            own = sorted([original[ref] for ref in refs], key=_source_order)
             # Missing or duplicate source ordinal is not reconstructed from
             # timestamp or list position.
             ordered = all(e["operationOrdinal"] is not None for e in own)
             ordered = ordered and len({(e["recordingAtMs"], e["operationOrdinal"])
                                        for e in own}) == len(own)
             entry = own[0]
-            prior = sorted([e for e in original.values()
-                            if e["actorReplayPlayerId"] == actor and
-                            max(0, first - lookback_ms) <= e["recordingAtMs"] < first],
-                           key=lambda e: (e["recordingAtMs"],
-                                          e["operationOrdinal"] if e["operationOrdinal"] is not None else -1,
-                                          e["sourceEventId"]))
+            prior = by_actor.get(actor, [])
+            prior = prior[bisect_left(prior, max(0, first - lookback_ms), key=_at):bisect_left(prior, first, key=_at)]
             # Previous independent directed deeds are genuine prior candidate
             # observations. Their absence is *not* proof of cooperation/peace.
             previous = [row for row in prior_pair.get((actor, target), {}).values()

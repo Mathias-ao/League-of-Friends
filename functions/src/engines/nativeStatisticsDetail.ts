@@ -94,6 +94,30 @@ export function decodeNativeDetailArtifact(
   return raw!;
 }
 
+/** The worker stores each interaction edge once and an observation as two numbers (`_EdgeTable` in
+ * `replay-tools/statistics_direct_shared.py`). This writes them out exactly as earlier files store them. */
+export function interactionEdgesInFull(layer:Bag,stored:unknown):unknown {
+  if(layer.interactionEdgeTable===undefined)return stored;
+  const {version,edges,commands,links}=object(layer.interactionEdgeTable)??{};
+  requireDetail(version==='AOF_INTERACTION_EDGE_TABLE_V1'&&[stored,edges,commands,links].every(Array.isArray),
+    'Unknown native interaction edge table.');
+  const row=(rows:any[],index:unknown)=>{
+    requireDetail(safeInteger(index)&&index<rows.length,'Missing native interaction row.');
+    return rows[index];
+  };
+  return (stored as unknown[]).map(index=>{
+    const edge:Bag=row(edges,index);
+    return edge.observations===undefined?edge:{...edge,observations:edge.observations.flatMap(([command,...linked]:number[])=>{
+      const [sourceEventId,commandType,atMs,operationOrdinal]=row(commands,command);
+      return linked.map(link=>{
+        const [method,counterpartSourceEventId,targetInstanceId,controllerEvidence]=row(links,link);
+        return {commandType,controllerEvidence,counterpartSourceEventId,method,moment:{atMs,operationOrdinal},
+          sourceEventId,targetInstanceId};
+      });
+    })};
+  });
+}
+
 function detailLayer(raw:unknown) {
   const doc=object(raw),layer=object(doc?.sharedEpisodeDelivery);
   const registry=object(layer?.producerGroups),shared=object(layer?.sharedEvidence);
@@ -220,7 +244,7 @@ export function selectNativeBattleDetail(
     const hash=episode.fields[field];
     requireDetail(typeof hash==='string'&&SHA.test(hash)&&Object.hasOwn(shared,hash),
       'Episode does not contain that referenced shared field.');
-    content=shared[hash];
+    content=field==='directedInteractionEdges'?interactionEdgesInFull(layer,shared[hash]):shared[hash];
     producerSharedSha256=hash;
   }
   const serialized=JSON.stringify(content);

@@ -25,7 +25,7 @@ GRADING = ("int_c1_preview.py", "int_c1_wiring_test.json", "int_c2a_preview.py",
            "social_v1_source_measurements.py", "statistics_direct_shared.py",
            # The stored events that are graded, and the shape of the answer.
            "recorded_events_stream.py", "../contracts/social-v1/shared.schema.json")
-DIGEST = "2ebd5494bfc48e4421567067a052f29850ee9fe8946577f5a3c76efb979cc2c0"
+DIGEST = "080d8b2480ac2710413bf921d80f5aa05430d14cc0293b8cf37b78532c8d9268"
 
 
 class GradingMethodTests(unittest.TestCase):

@@ -93,7 +93,7 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
     if(![loaded.recordedEvents,loaded.statisticsArtifact].every(withinBudget))return empty('RECORDING_TOO_LARGE');
     const payload={snapshot:request.snapshot,events:await artifact(loaded.recordedEvents),
       statisticsArtifact:await artifact(loaded.statisticsArtifact),historicalOrder:request.historicalOrder};
-    if(Buffer.byteLength(JSON.stringify(payload))>40*1024*1024)
+    if(Buffer.byteLength(JSON.stringify(payload))>32*1024*1024)
       return empty('RECORDING_TOO_LARGE');
     let raw;
     const turn=new AbortController(),timer=input.answerByMs===undefined?undefined:

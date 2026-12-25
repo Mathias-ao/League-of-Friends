@@ -9,6 +9,7 @@ import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
 import {uploadReplay} from '../lib/commands/statistics/uploadReplay.js';
 import {callNativeWorker,validateNativeRecording} from '../lib/services/nativeRecordingValidation.js';
+import {interactionEdgesInFull} from '../lib/engines/nativeStatisticsDetail.js';
 import {digest,verifyNativePackage} from '../lib/engines/nativeRecordingIntegration.js';
 import {projectStatistics,StatisticsExperience} from '../lib/engines/statisticsExperience.js';
 import {augmentSeasonShowcase} from '../lib/engines/seasonShowcaseProjection.js';
@@ -46,7 +47,7 @@ async function seed(fixture,suffix){
 function fullView(raw){
   const result={...raw},layer=raw.sharedEpisodeDelivery,registry={};delete result.sharedEpisodeDelivery;
   for(const [group,rows] of Object.entries(layer.producerGroups))rows.forEach((row,index)=>{
-    registry[group+'/'+index]={...row.body,...Object.fromEntries(Object.entries(row.shared??{}).map(([field,hash])=>[field,layer.sharedEvidence[hash]]))};
+    registry[group+'/'+index]={...row.body,...Object.fromEntries(Object.entries(row.shared??{}).map(([field,hash])=>[field,field==='directedInteractionEdges'?interactionEdgesInFull(layer,layer.sharedEvidence[hash]):layer.sharedEvidence[hash]]))};
   });
   result.participants=raw.participants.map((p,i)=>({...p,military:{...p.military,engagements:{...p.military.engagements,
     engagementEvidence:Object.fromEntries(Object.entries(layer.playerRefs[i].groups).map(([group,refs])=>[group,refs.map(ref=>registry[ref])]))}}}));

@@ -232,3 +232,24 @@ test('validation preview never updates Game, source revisions or league ledgers'
  await readNativeDetailPreview({db:t.db,bucket:t.bucket,actor:t.actor,env:t.env,request:t.request});
  assert.deepEqual([...t.rows],before,'read-only contract');
 });
+
+test('an interaction edge table is read exactly as the edges earlier files write out',()=>{
+  const first={commandType:'MOVE',controllerEvidence:null,counterpartSourceEventId:'op-2',method:'overlap',
+    moment:{atMs:10,operationOrdinal:1},sourceEventId:'op-1',targetInstanceId:null};
+  const target={commandType:'ORDER',controllerEvidence:{basis:'selected'},counterpartSourceEventId:null,method:'targeted',
+    moment:{atMs:20,operationOrdinal:3},sourceEventId:'op-3',targetInstanceId:7};
+  const edges=[{fromPlayerId:1,observations:[first,{...first,counterpartSourceEventId:'op-4'},target],toPlayerId:2},{fromPlayerId:2,toPlayerId:1}];
+  const read=(stored,table)=>{
+    const {raw,metadata}=fixture(),hash='d'.repeat(64),layer=raw.sharedEpisodeDelivery;
+    layer.producerGroups.battles[0].shared.directedInteractionEdges=hash;layer.sharedEvidence[hash]=stored;
+    if(table)layer.interactionEdgeTable=table;
+    return selectNativeBattleDetail(raw,metadata.sha256,{mode:'fragment',replaySlot:1,group:'battles',reference:'battles/0',field:'directedInteractionEdges'});
+  };
+  const table={version:'AOF_INTERACTION_EDGE_TABLE_V1',edges:[edges[1],{fromPlayerId:1,observations:[[0,0,1],[1,2]],toPlayerId:2}],
+    commands:[['op-1','MOVE',10,1],['op-3','ORDER',20,3]],
+    links:[['overlap','op-2',null,null],['overlap','op-4',null,null],['targeted',null,7,{basis:'selected'}]]};
+  assert.deepEqual(read([1,0],table),read(edges));
+  assert.throws(()=>read([2],table),/Missing native interaction row/);
+  assert.throws(()=>read([1],{...table,links:[]}),/Missing native interaction row/);
+  assert.throws(()=>read([1],{...table,version:'V2'}),/Unknown native interaction edge table/);
+});

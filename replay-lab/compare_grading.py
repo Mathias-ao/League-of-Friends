@@ -4,7 +4,8 @@ python replay-lab/compare_grading.py EARLIER_CHECKOUT RECORDING
 
 The earlier approved worker reads the recording and grades it, as it did when the Game was played. This worker then
 grades the same stored files, as it does when a kept answer is lost or the Game is corrected. Both answers must be
-equal except for the worker's name. Each worker runs in its own interpreter. Nothing is kept and no name is printed.
+equal except for the worker's name. A Game that was too large for the earlier worker has no earned grades to change,
+so this worker may grade it. Each worker runs in its own interpreter. Nothing is kept and no name is printed.
 """
 import base64
 import gzip
@@ -60,6 +61,9 @@ def compare(earlier, recording):
             answers.append(json.loads(path.read_bytes()))
     if answers[0].get("refused") and answers[0] == answers[1]:
         print(f"PASS: neither worker grades this Game ({answers[0]['refused']})")
+        return
+    if answers[0].get("refused", "").endswith("_BUDGET_EXCEEDED") and "refused" not in answers[1]:
+        print(f"PASS: this Game was too large for the earlier worker ({answers[0]['refused']}) and is graded now")
         return
     if any("refused" in answer for answer in answers):
         raise ValueError(f"Only one worker grades this Game: {[answer.get('refused') for answer in answers]}")
