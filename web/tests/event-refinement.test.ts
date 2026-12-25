@@ -51,8 +51,8 @@ test('the Verdict frames honours by weight and leaves the section away without o
  assert.equal(show().querySelector('.verdict-honours'),null);
  const doc=show([honour('HIGH_DISTINCTION','Seal',null,['m','n']),honour('TROPHY','Fast Castle Trophy'),honour('RARE','Rare one'),...Array.from({length:8},(_,i)=>honour('DISTINCTION','Rank '+i,2))]);
  const text=(selector:string)=>[...doc.querySelectorAll(selector)].map(node=>node.textContent);
- assert.deepEqual(text('.great strong'),['Seal ×2','Fast Castle Trophy']);assert.deepEqual(text('.middle strong'),['Rare one']);
- assert.match(text('.middle figure')[0]!,/Aldric.*About Rare one/);
+ assert.deepEqual(text('.great strong'),['Seal ×2']);assert.deepEqual(text('.middle strong'),['Fast Castle Trophy','Rare one']);
+ assert.match(text('.middle figure')[1]!,/Aldric.*About Rare one/);
  assert.equal(doc.querySelectorAll('.verdict-ranks>div>ul>li').length,6);assert.equal(text('.verdict-ranks summary')[0],'2 more');
 });
 

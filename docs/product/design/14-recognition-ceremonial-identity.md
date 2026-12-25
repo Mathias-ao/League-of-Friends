@@ -64,7 +64,7 @@ Recognition intensity corresponds to the significance of the accomplishment: ord
 | Trophy transfers | Shared announcement of new possession and restrained emphasis on the current holder |
 | Legendary recognition | Personalized formal bestowal and historical remembrance |
 
-The Imperial Verdict shows all of them for its Event, and size is weight: great frames for High Distinctions and trophies, middle ones for Schools, one small line for each Retainer's Distinction ranks (owner, 25 December 2026).
+The Imperial Verdict shows all of them for its Event, and size is weight: great frames for High Distinctions, middle ones for trophies and Schools, one small line for each Retainer's Distinction ranks (owner, 25 December 2026).
 
 Reuse existing sealed correspondence and masthead dispatches; no separate notification centre, mandatory sound, full-screen interruption or repeated celebration at login. Ordinary Distinctions retain their dignity. Corrections and withdrawals receive neutral factual notices, not ceremonies. A historical entitlement imported on first read is not a new bestowal. Do not equate opening or dismissing a reveal with granting or equipping an honour.
 

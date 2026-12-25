@@ -7,8 +7,8 @@ const emblems:Record<EventHonour['kind'],ShowcaseEmblem>={HIGH_DISTINCTION:'laur
 const labels:Record<EventHonour['kind'],string>={HIGH_DISTINCTION:'High Distinction',TROPHY:'Imperial trophy',RARE:'Rare Distinction',DISTINCTION:'Distinction'};
 const SHOWN=6;
 
-/** Honours won in the Event. Their size is their weight (owner, 25 December 2026): High Distinctions and trophies in
- * great frames, then the rare Distinctions, and the ranks of ordinary Distinctions in one small line for each Retainer. */
+/** Honours won in the Event. Their size is their weight (owner, 25 December 2026): High Distinctions in great
+ * frames, then trophies and rare Distinctions, and the ranks of ordinary Distinctions in one small line for each Retainer. */
 export function VerdictHonours({honours,name}:{honours?:readonly EventHonour[];name:(id:string)=>string}){
   if(!honours?.length)return null;
   const framed=(size:'great'|'middle',kinds:EventHonour['kind'][])=>{
@@ -22,8 +22,8 @@ export function VerdictHonours({honours,name}:{honours?:readonly EventHonour[];n
   const chip=(row:EventHonour)=><li key={row.name} data-rank={row.rank} title={row.description}>{row.name}</li>;
   return <section className="verdict-honours" aria-label="Honours won">
     <h3>Honours won</h3>
-    {framed('great',['HIGH_DISTINCTION','TROPHY'])}
-    {framed('middle',['RARE'])}
+    {framed('great',['HIGH_DISTINCTION'])}
+    {framed('middle',['TROPHY','RARE'])}
     {climbers.length>0&&<div className="verdict-ranks"><h4>Distinctions</h4>{climbers.map(id=>{
       const own=ranks.filter(row=>row.playerId===id),more=own.slice(SHOWN);
       return <div key={id}><b>{name(id)}</b><ul>{own.slice(0,SHOWN).map(chip)}</ul>
