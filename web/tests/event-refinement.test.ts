@@ -7,7 +7,7 @@ import {EventTreasury} from '../src/ui/EventTreasury';
 import {Formation} from '../src/ui/EventField';
 import {Gallery,ImperialVerdict} from '../src/ui/ImperialVerdict';
 import {defaultEventGame} from '../src/domain/eventAdministration';
-import type {MatchRecord} from '../src/domain/league';
+import type {EventHonour,MatchRecord} from '../src/domain/league';
 
 function formation(format:string,mode:string|null=null,match?:MatchRecord){
  const gameConfig=defaultEventGame();
@@ -44,12 +44,16 @@ test('unavailable gallery, confirmed absence and a minimal sealed proclamation r
  assert.doesNotMatch(html,/Baron|Hostility|tier|private source|relationship|direction/i);
 });
 
-test('the Verdict proclaims a High Distinction with its winner, and keeps the section away without one',()=>{
- const show=(highDistinctions?:{playerId:string;name:string;description:string;matchIds:string[]}[])=>renderToStaticMarkup(React.createElement(ImperialVerdict,{roundoff:{revision:1,points:[],highDistinctions},rows:[],viewer:'a',
-   players:new Map([['a',{playerId:'a',steamName:'Aldric'}]]),final:true,status:'Final',leaders:[],battles:[],openMatch:()=>{},suspended:false}));
- assert.doesNotMatch(show(),/Glory and Infamy/);
- const html=show([{playerId:'a',name:'The Seal of Prosperity',description:'Many Villagers.',matchIds:['m','n']}]);
- assert.match(html,/Glory and Infamy.*The Seal of Prosperity ×2.*Aldric.*Many Villagers\./s);
+test('the Verdict frames honours by weight and leaves the section away without one',()=>{
+ const honour=(kind:EventHonour['kind'],name:string,rank:number|null=null,matchIds=['m'])=>({kind,name,rank,matchIds,playerId:'a',description:'About '+name});
+ const show=(honours?:EventHonour[])=>new JSDOM(renderToStaticMarkup(React.createElement(ImperialVerdict,{roundoff:{revision:1,points:[],honours},rows:[],viewer:'a',
+   players:new Map([['a',{playerId:'a',steamName:'Aldric'}]]),final:true,status:'Final',leaders:[],battles:[],openMatch:()=>{},suspended:false}))).window.document;
+ assert.equal(show().querySelector('.verdict-honours'),null);
+ const doc=show([honour('HIGH_DISTINCTION','Seal',null,['m','n']),honour('TROPHY','Fast Castle Trophy'),honour('RARE','Rare one'),...Array.from({length:8},(_,i)=>honour('DISTINCTION','Rank '+i,2))]);
+ const text=(selector:string)=>[...doc.querySelectorAll(selector)].map(node=>node.textContent);
+ assert.deepEqual(text('.great strong'),['Seal ×2','Fast Castle Trophy']);assert.deepEqual(text('.middle strong'),['Rare one']);
+ assert.match(text('.middle figure')[0]!,/Aldric.*About Rare one/);
+ assert.equal(doc.querySelectorAll('.verdict-ranks>div>ul>li').length,6);assert.equal(text('.verdict-ranks summary')[0],'2 more');
 });
 
 test('unverified finishing places are Pending in the Gold breakdown, never zero or earned',()=>{

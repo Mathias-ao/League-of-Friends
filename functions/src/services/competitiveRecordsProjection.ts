@@ -18,6 +18,7 @@ import {qualifyReplay,readEvidence,readLegacyArtifact,readNativeArtifact} from '
 import {replaceProjection} from './projectionReplacement.js';
 import {seasonClosed} from './seasonLock.js';
 import {SEASON_SHOWCASE_VERSION} from '../engines/seasonShowcaseProjection.js';
+import {buildEventHonours,type EventHonour} from '../engines/eventHonours.js';
 import {collectStatistics,unreadable} from './statisticsExperienceProjection.js';
 
 /** What the stored records were built with. `changed` asks the five-minute schedule for a rebuild. A Season in
@@ -62,12 +63,15 @@ async function measureGame(game:GameStatistics):Promise<void>{
     facts,reason,measuredAt:Timestamp.now()});
 }
 
-/** What each Event broke, for its Commendations. Server only: the Event read turns it into cards. */
+/** What each Event broke and earned, for its Imperial Verdict. Server only: the Event read decides what is shown. */
 const eventRecords=()=>db.collection('brokenRecords');
-export const readBrokenRecords=async(tx:Transaction,eventId:string)=>((await tx.get(eventRecords().doc(eventId))).data()?.records??[]) as BrokenRecord[];
+export const readEventHonours=async(tx:Transaction,eventId:string)=>{
+  const row=(await tx.get(eventRecords().doc(eventId))).data();
+  return {brokenRecords:(row?.records??[]) as BrokenRecord[],honours:(row?.honours??[]) as EventHonour[]};
+};
 const seasonRecords=(season:DocumentReference)=>season.collection('replayRecords');
 const seasonTrophies=(season:DocumentReference)=>season.collection('trophies');
-export const readTrophies=async(seasonId:string)=>(await seasonTrophies(db.collection(collections.seasons).doc(seasonId)).get()).docs.map(row=>row.data() as TrophyStanding);
+export const readTrophies=async(seasonId:string,tx?:Transaction)=>(await (tx?tx.get(seasonTrophies(db.collection(collections.seasons).doc(seasonId))):seasonTrophies(db.collection(collections.seasons).doc(seasonId)).get())).docs.map(row=>row.data() as TrophyStanding);
 /** Rebuilds inside one transaction. Gives back the Games without measures, and then writes nothing: their records
  * would disappear for a while. */
 async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[]>{
@@ -92,11 +96,13 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
   const rebuiltAt=Timestamp.now(),configuration={version:RECOGNITION.version,fingerprint:RECOGNITION.fingerprint};
   const row=(ref:DocumentReference,record:RecordStanding,scope:'LIFETIME'|'SEASON',seasonId:string|null)=>
     ({ref,data:{...record,configuration:configuration.version,scope,seasonId,rebuiltAt}});
+  const distinctions=buildDistinctions(games,RECOGNITION_VERSIONS),schools=buildSchools(games,RECOGNITION_VERSIONS),high=buildHighDistinctions(games,RECOGNITION_VERSIONS);
+  const brokenBy=recordsBrokenByEvent(games,RECOGNITION),honoursOf=buildEventHonours(games,high,schools,distinctions);
   replaceProjection([...stored.docs,...broken.docs,...held.docs,...kept.flatMap(rows=>rows.docs)],[
     ...league.map(record=>row(db.collection(collections.leagueRecords).doc(record.code),record,'LIFETIME',null)),
-    ...[...recordsBrokenByEvent(games,RECOGNITION)].map(([eventId,records])=>({ref:eventRecords().doc(eventId),
-      data:{eventId,records,configuration:configuration.version,rebuiltAt}})),
-    ...[...buildDistinctions(games,RECOGNITION_VERSIONS),...buildSchools(games,RECOGNITION_VERSIONS),...buildHighDistinctions(games,RECOGNITION_VERSIONS)].flatMap(([playerId,awards])=>awards.map(({earnedAtMs,...award})=>({
+    ...[...new Set([...brokenBy.keys(),...honoursOf.keys()])].map(eventId=>({ref:eventRecords().doc(eventId),
+      data:{eventId,records:brokenBy.get(eventId)??[],honours:honoursOf.get(eventId)??[],configuration:configuration.version,rebuiltAt}})),
+    ...[...distinctions,...schools,...high].flatMap(([playerId,awards])=>awards.map(({earnedAtMs,...award})=>({
       ref:db.collection(collections.players).doc(playerId).collection('achievements').doc(award.awardId),data:{...award,firstAwardedAt:Timestamp.fromMillis(earnedAtMs),rebuiltAt}}))),
     // A closed Season keeps the records and trophies it ended with.
     ...open.flatMap(season=>[buildFastCastleTrophy(inSeason(season.id),RECOGNITION,seasonClosed(season.data())?season.data().closedAt?.toMillis():undefined),buildWonderTrophy([],RECOGNITION)].map(trophy=>

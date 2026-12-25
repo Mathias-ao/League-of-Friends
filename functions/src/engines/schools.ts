@@ -5,25 +5,27 @@ import type {RecognitionBalance} from './recognitionBalance.js';
 import {EPITHETS,SCHOOLS} from './recognitionCatalogue.js';
 
 /** The three hidden Schools of 14a §4 and the epithet for all of them. Server only. The player who
- * earned one sees all of it. Everyone else sees its name alone (owner, 25 December 2026), and never that another exists. */
-export const SCHOOLS_VERSION='AOF_SCHOOLS_V2';
+ * earned one sees all of it. Everyone else sees it too, explained (owner, 25 December 2026), and never that another exists. */
+export const SCHOOLS_VERSION='AOF_SCHOOLS_V3';
 export interface SchoolAward {
   schemaVersion:typeof SCHOOLS_VERSION;awardId:string;achievementId:string;name:string;description:string;tab:string;scope:'LIFETIME';status:'ACTIVE';
   /** An earned School. */
-  nameOnly?:true;
+  leagueWide?:true;
   /** The epithet: other players see it once it is worn. */
   ownerOnly?:true;
   configuration:string;matchId:string;gameId:string;earnedAtMs:number;
 }
-interface School {description:string;groups:Parameters<typeof playedSettings>[1];judge:(own:Own)=>Known}
+interface School {description:(balance:RecognitionBalance)=>string;groups:Parameters<typeof playedSettings>[1];judge:(own:Own)=>Known}
 
+const clock=(ms:number)=>`${Math.floor(ms/60_000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
+const RESTLESS='a Town Center that hardly rests';
 const RULES:Readonly<Record<string,School>>={
-  AR2_SCHOOL_CLUB:{description:'Early Militia, sent to fight at once.',groups:['Openings','Early military'],judge:own=>{
+  AR2_SCHOOL_CLUB:{description:({schools:{AR2_SCHOOL_CLUB:bars}})=>`A war begun in the Dark Age: ${bars.militia} Militia by ${clock(bars.militiaBy)}, Loom before Feudal Age, which comes by ${clock(bars.feudalBy)} from ${RESTLESS}, and the Militia fighting no later than ${clock(bars.activityByAfterFeudal)} after it.`,groups:['Openings','Early military'],judge:own=>{
     const o=openingOf(own),bars=own.balance.schools.AR2_SCHOOL_CLUB,{F,click}=o;
     return all(o.within(o.first(BUILDING.BARRACKS),click),o.units(UNITS.militia,bars.militia,0,F===null?null:Math.min(bars.militiaBy,F)),o.technology(TECH.LOOM,click),o.within(F,bars.feudalBy),
       o.discipline(bars.discipline,'FEUDAL'),o.active(0,o.after(F,bars.activityByAfterFeudal),UNITS.militiaLine));
   }},
-  AR2_SCHOOL_SWORD_AND_BOW:{description:'One line of soldiers, raised and improved through Feudal and Castle Age.',groups:['Openings','Early military'],judge:own=>{
+  AR2_SCHOOL_SWORD_AND_BOW:{description:({schools:{AR2_SCHOOL_SWORD_AND_BOW:bars}})=>`One line of soldiers carried through two ages. By ${clock(bars.feudalPhaseBy)}, in Feudal Age: ${bars.militiaLine} infantry, ${bars.scouts} Scouts or ${bars.archers} Archers with their improvements. Castle Age by ${clock(bars.castleBy)} from ${RESTLESS}, then the next improvements within ${clock(bars.castleTechnologyByAfterCastle)}, ${bars.laterUnits} more soldiers within ${clock(bars.laterUnitsByAfterCastle)} and a fight within ${clock(bars.activityByAfterCastle)}.`,groups:['Openings','Early military'],judge:own=>{
     const o=openingOf(own),bars=own.balance.schools.AR2_SCHOOL_SWORD_AND_BOW,{F,C}=o,by=bars.feudalPhaseBy,later=o.after(C,bars.castleTechnologyByAfterCastle);
     // A Feudal phase ends with Castle Age.
     const phase=C===null?null:Math.min(by,C);
@@ -36,7 +38,7 @@ const RULES:Readonly<Record<string,School>>={
         all(line(UNITS.scouts,bars.scouts,UNITS.knights),any(tech(TECH.IRON_CASTING,later),tech(TECH.CHAIN_BARDING,later))))),
       all(line(UNITS.archers,bars.archers),tech(TECH.FLETCHING,by),tech(TECH.CROSSBOWMAN,later),tech(TECH.BODKIN,later))));
   }},
-  AR2_SCHOOL_PLOUGH:{description:'Many Farms and Villagers from several Town Centers, with every early improvement.',groups:['Openings'],judge:own=>{
+  AR2_SCHOOL_PLOUGH:{description:({schools:{AR2_SCHOOL_PLOUGH:bars}})=>`Prosperity through farming: Castle Age by ${clock(bars.castleBy)} from ${RESTLESS}, ${bars.townCenters} Town Centers by ${clock(bars.townCentersBy)}, ${bars.villagers} Villagers by ${clock(bars.villagersBy)} and ${bars.farms} Farms by ${clock(bars.farmsBy)}, with the first two farming and wood improvements within ${clock(bars.technologiesByAfterCastle)} of Castle Age.`,groups:['Openings'],judge:own=>{
     const o=openingOf(own),bars=own.balance.schools.AR2_SCHOOL_PLOUGH,{C}=o,by=o.after(C,bars.technologiesByAfterCastle);
     return all(o.within(C,bars.castleBy),townCenters(own,o,bars.townCenters,bars.townCentersBy),o.villagers(bars.villagers,bars.villagersBy),o.sites(BUILDING.FARM,bars.farms,bars.farmsBy),
       ...[TECH.HORSE_COLLAR,TECH.HEAVY_PLOW,TECH.DOUBLE_BIT_AXE,TECH.BOW_SAW].map(id=>o.technology(id,by)),o.discipline(bars.discipline,'CASTLE'));
@@ -55,13 +57,13 @@ export function judgeSchool(entry:HonourGame,playerId:string,schoolId:string,bal
 export function buildSchools(games:readonly HonourGame[],versions:readonly RecognitionBalance[]):Map<string,SchoolAward[]>{
   const awards=new Map<string,SchoolAward[]>();
   const award=(id:string,name:string,description:string,configuration:string,{game}:HonourGame):SchoolAward=>({schemaVersion:SCHOOLS_VERSION,awardId:id,achievementId:id,name,description,tab:'Opening',
-    scope:'LIFETIME',status:'ACTIVE',...(SCHOOLS.some(row=>row.id===id)?{nameOnly:true}:{ownerOnly:true}),configuration,matchId:game.matchId,gameId:game.gameId,earnedAtMs:game.orderAtMs});
+    scope:'LIFETIME',status:'ACTIVE',...(SCHOOLS.some(row=>row.id===id)?{leagueWide:true}:{ownerOnly:true}),configuration,matchId:game.matchId,gameId:game.gameId,earnedAtMs:game.orderAtMs});
   const ordered=officialGames(games);
   for(const playerId of new Set(ordered.flatMap(({game})=>game.players.map(player=>player.playerId)))){
     const own=ordered.filter(({game})=>game.players.some(player=>player.playerId===playerId)),held:{award:SchoolAward;entry:HonourGame}[]=[];
     for(const {id,name} of SCHOOLS){
       const found=firstEarned(own,versions,(entry,balance)=>judgeSchool(entry,playerId,id,balance));
-      if(found)held.push({entry:found.entry,award:award(id,name,RULES[id].description,found.balance.version,found.entry)});
+      if(found)held.push({entry:found.entry,award:award(id,name,RULES[id].description(found.balance),found.balance.version,found.entry)});
     }
     if(!held.length)continue;
     const last=held.reduce((a,b)=>ordered.indexOf(b.entry)>ordered.indexOf(a.entry)?b:a),title=EPITHETS.find(row=>row.id==='AR2_EPITHET_THREE_SCHOOLS')!;
