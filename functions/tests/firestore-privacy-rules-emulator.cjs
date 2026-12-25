@@ -16,6 +16,10 @@ const PERSONAS=['anonymous','unlinked','author','recipient','unrelated','inactiv
 const MATRIX={
   // Stored profiles: a copy of private, partly veiled answers, never readable even by their own player.
   'finishedProfiles/author':[],
+  // Stored pages: read only through the server, which checks membership and ownership each time.
+  'pages/player_author':[],
+  'pages/player_author/private/author':[],
+  'pages/season_s1':[],
   'finishedProfiles/admin':[],
   // One kept social answer per recording names every player's deeds, before any veil or approval.
   'gameEvidence/g1/social/0':[],
@@ -55,6 +59,8 @@ const MATRIX={
 };
 const LISTS={
   'finishedProfiles':[],
+  'pages':[],
+  'pages/player_author/private':[],
   'gameEvidence/g1/social':[],
   'privateCouncil':[],
   'matches/m1/socialV1InvitationSlots':[],

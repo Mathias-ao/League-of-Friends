@@ -7,10 +7,10 @@ import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import { grandOpening, SEALED_WAR_ROOM } from "../domain/grandOpening.js";
-import {readLadder} from "../engines/seasonStandings.js";
+import {rankLadder} from "../engines/seasonStandings.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {readStatisticsGateway} from "../services/statisticsGateway.js";
-import {readSeasonCompetitionRecords} from './seasonCompetitionRecord.js';
+import {readPage} from '../services/storedPages.js';
 
 interface LeagueStateDocument {
   activeSeasonId?: string | null;
@@ -125,9 +125,10 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
   if (request.data != null && (typeof request.data !== "object" || Array.isArray(request.data) || Object.keys(request.data).length > 0))
     return readStatisticsGateway(request, enteredAt);
   const actor = await requireLeaguePlayer(request);
-  const [leagueStateSnapshot, playersSnapshot] = await Promise.all([
+  const [leagueStateSnapshot, playersSnapshot, activityDocuments] = await Promise.all([
     db.collection(collections.leagueState).doc(leagueStateDocumentId).get(),
     db.collection(collections.players).get(),
+    recentActivity(),
   ]);
 
   const players = playerMap(playersSnapshot);
@@ -139,7 +140,6 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     .find(([, player]) => player.role === "ADMIN" && player.membershipStatus === "ACTIVE")?.[0] ?? null;
   const currentEmperorPlayerId = leagueState.currentEmperorPlayerId ?? fallbackEmperorPlayerId;
 
-  const activityDocuments = await recentActivity();
   const activity = activityDocuments.map((document) => {
     const data = document.data() as ActivityDocument;
     const playerIds = Array.isArray(data.playerIds) ? data.playerIds : [];
@@ -188,12 +188,10 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
   }
 
   const seasonRef = db.collection(collections.seasons).doc(activeSeasonId);
-  const [seasonSnapshot, eventsSnapshot, standingsSnapshot, scoringMatchesSnapshot, pointLedgerSnapshot] = await Promise.all([
+  const [seasonSnapshot, eventsSnapshot, standings] = await Promise.all([
     seasonRef.get(),
     db.collection(collections.events).where("seasonId", "==", activeSeasonId).get(),
-    seasonRef.collection("standings").get(),
-    db.collection(collections.matches).where("seasonId","==",activeSeasonId).get(),
-    db.collection(collections.leaguePointLedger).where("seasonId","==",activeSeasonId).get(),
+    readPage("season", activeSeasonId),
   ]);
 
   const season = seasonSnapshot.exists ? seasonSnapshot.data() as SeasonDocument : {};
@@ -251,12 +249,10 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     };
   }
 
-  const competitionRecords=await readSeasonCompetitionRecords(scoringMatchesSnapshot.docs);
-  const {emperor:ranked,ladder:leaderboard}=readLadder({standings:standingsSnapshot.docs,matches:scoringMatchesSnapshot.docs,
-    ledger:pointLedgerSnapshot.docs,players,records:competitionRecords,emperorPlayerId:currentEmperorPlayerId});
+  const {emperor:ranked,ladder:leaderboard}=rankLadder(standings!.shared.rows,players,currentEmperorPlayerId);
   const emperor=ranked??(currentEmperorPlayerId&&players.has(currentEmperorPlayerId)?{
     ...publicPlayer(currentEmperorPlayerId,players.get(currentEmperorPlayerId)),leaguePoints:0,
-    ...(competitionRecords.get(currentEmperorPlayerId)??{wins:0,losses:0}),
+    wins:0,losses:0,
   }:null);
 
   return {

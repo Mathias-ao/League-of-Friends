@@ -39,7 +39,7 @@ test('the callable requires authentication',async()=>{
 });
 
 test('awards shown to other Retainers are the three chosen',async()=>{
-  const {showcasedAwards}=await import('../lib/queries/getPlayerProfile.js');
+  const {showcasedAwards}=await import('../lib/pages/playerPage.js');
   const awards=['1','2','3','4'].map(awardId=>({awardId,name:'n'+awardId}));
   const shown=showcasedAwards(awards,['2','3','4','1']);
   assert.deepEqual(shown,[{awardId:'2',name:'n2'},{awardId:'3',name:'n3'},{awardId:'4',name:'n4'}]);

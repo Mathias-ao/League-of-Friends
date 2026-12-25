@@ -25,8 +25,9 @@ const names=text=>new Set(text.trim().split(/\s+/));
 export const KEEP=names(`authLinks steamProfiles steamAuthStates emperorFavors emperorFavorBatches emperorFavorAttempts
   privatePilotApprovals runtimePolicies adminAudit`);
 export const RESET=names('players leagueState');
-/** Deleted in this order: without its Season and Event, no trigger or schedule works on a Battle that is still there. */
-export const DELETE=names(`seasons events goldLedger leaguePointLedger warRoomPointLedger processingJobs warRoomContracts warRoomPairLocks
+/** Deleted in this order: a stored page first, because every deletion after it would mark it. Without its Season and Event,
+ * no trigger or schedule works on a Battle that is still there. */
+export const DELETE=names(`pages seasons events goldLedger leaguePointLedger warRoomPointLedger processingJobs warRoomContracts warRoomPairLocks
   battleReckonings matches challenges rivalries relationships leagueRecords activity idempotencyKeys privateCouncil chronicleInscriptions
   recordingGameClaims gameEvidence declarationEvidence honourFacts brokenRecords finishedProfiles grandOpenings matchIndexCoverage
   achievementDefinitions replayAnalysisProfiles powerRatingProfiles`);
@@ -44,8 +45,9 @@ const PLAYER_KEPT=names(`steamName leagueAlias steamPersonaName steamIdentityVer
 export const NEW_PLAYER={currentPowerRating:null,powerRatingGames:0,powerRatingAlgorithmVersion:null,provisionalRating:true,goldBalance:0};
 const PLAYER_DROPPED=names('goldReserved powerRatingProfileId powerRatingProfileVersion powerRatingUpdatedAt');
 const LEAGUE_FIELDS=names('activeSeasonId featuredEventId currentEmperorPlayerId warRoom personalityRevelation powerRatingProjection powerRatingProfileId updatedAt');
-/** The schedule and the triggers may write these again while the league is empty. They say nothing about a Game. */
-const REWRITTEN=path=>path==='leagueState/singleton'||path==='leagueState/records';
+/** The schedule, the triggers and a visitor may write these again during and after the run. They say nothing about a Game,
+ * or are a copy that every deletion corrects (`pages`). */
+const REWRITTEN=path=>path==='leagueState/singleton'||path==='leagueState/records'||path.startsWith('pages/');
 
 const LEAGUE='leagueState/singleton';
 const newLeague=data=>({activeSeasonId:null,featuredEventId:null,currentEmperorPlayerId:data.currentEmperorPlayerId??null});
@@ -197,7 +199,7 @@ export async function freshStart(db,file,{approved,exportUri,operations}){
 }
 
 export const NEXT_STEPS=`The league is empty. Do these steps in this order:
- 1. Wait ten minutes, then make a new list. At most leagueState may be on it. If anything else is, stop and report it.
+ 1. Wait ten minutes, then make a new list. At most leagueState and pages may be on it. If anything else is, stop and report it.
  2. Resume the five-minute schedule (scheduleEventWarmups). Uploads stay paused.
  3. On the website, the Emperor creates and opens the new Season and confirms its Event Gold.
  4. Settings file:

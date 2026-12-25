@@ -53,7 +53,7 @@ Names below are storage keys and module stems under `functions/src`. A Game live
 
 The established Game source and declaration paths hold the only current payloads. Revision records bind those documents by digest and bind replay identity by fingerprint. A missing required revision or a mismatched fingerprint makes the evidence Pending. Reconcile pre-3a documents at read time under their existing authority checks. Never use a retained shadow copy as a fallback.
 
-For a future authorised reset, include the entire gameEvidence and declarationEvidence trees, including subcollections, honourFacts, brokenRecords, and finishedProfiles (stored copies of private answers, safe to delete at any time). A Game's `social` subcollection under gameEvidence is the same kind of copy: the worker's verified answer for that recording, derived again whenever it is missing. Reusing an identifier with a retained R1 blocks publication. This cutover performs no reset or hosted deletion. A declaration's actor is the writer of that event. Attribute individual contributions to their authors and order repeated revisions by document creation time.
+For a future authorised reset, include the entire gameEvidence and declarationEvidence trees, including subcollections, honourFacts, brokenRecords, pages, and finishedProfiles (stored copies of private answers, safe to delete at any time). A Game's `social` subcollection under gameEvidence is the same kind of copy: the worker's verified answer for that recording, derived again whenever it is missing. Reusing an identifier with a retained R1 blocks publication. This cutover performs no reset or hosted deletion. A declaration's actor is the writer of that event. Attribute individual contributions to their authors and order repeated revisions by document creation time.
 
 
 | Boundary | Rule |
@@ -82,6 +82,17 @@ Each accepted result revision has one job in `processingJobs`. It is the rebuild
 - **Closed Season.** `functions/src/services/seasonLock.ts` refuses new results, disputes, corrections and evidence reviews in a Season with status `COMPLETED` or `ARCHIVED`, and keeps its points, Gold, statistics, records and awards. Its unfinished jobs wait for the owner to reopen it. Career values go on.
 
 Before the first new Power Rating version: raise the 450-write limit in `processPowerRatings.ts` (about 55 rated 4v4s). Streak Gold (off) pays across Seasons and does not check the lock itself. The Emperor's manual rebuild of recording statistics has no test of its own.
+
+### Step 6 — stored pages
+
+`functions/src/services/storedPages.ts` is the common builder. `pages/{kind}_{id}` holds what every member may read, and its `private/{player}` what only that player may read. Both are server-only copies, safe to delete at any time.
+
+- **One calculation for each page** in `functions/src/pages/`. The stored page and the live answer come from the same function. Built so far: the Season's points and win–loss (`seasonPage.ts`, for the ladder and every profile) and the profile (`playerPage.ts`).
+- **A new page or part:** write its builder, add it to `builders`, and let a trigger mark it for every document it reads. `stored-pages-emulator.mjs` fails when a document that was read marks nothing.
+- **Read live with every answer:** membership, role, names, ratings, Gold, the Emperor, the active Season and what a player chose to show. A right that is taken away never waits for a rebuild. Pages hold player IDs, never names.
+- **Rebuild:** a change marks its pages (`triggers/storedPages.ts`, `triggers/statisticsExperience.ts`), and the mark starts one build. A change during a build keeps its mark for the next one. A failed build keeps the old page, and the five-minute schedule tries again.
+- **How long an old page may show:** `MARKED_LIMIT_MS`, one minute after the mark. Then the reader calculates live and stores the result.
+- **Release:** a page names the source revision that built it. Under another one, its first reader or the schedule builds it again. Without `AOF_DEPLOY_GIT_SHA` nothing is stored.
 
 ### Records and honour measures (F2)
 

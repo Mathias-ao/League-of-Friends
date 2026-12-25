@@ -129,6 +129,9 @@ jobs:
       - name: Statistics, awards and records change in one step, up to the largest league
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/statistics-rebuild-emulator.mjs"
+      - name: Stored pages through every change, failure, race and release
+        run: |
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/stored-pages-emulator.mjs"
       - name: Season end, break, reopening, corrections and Event Gold per Season
         run: |
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-duel --only firestore "node functions/tests/season-end-emulator.mjs"
