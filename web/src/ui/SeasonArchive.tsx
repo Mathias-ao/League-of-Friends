@@ -4,9 +4,10 @@ import type {LeagueRepository} from '../domain/league';
 import {numeral,type PastSeason,type SeasonHonours} from '../domain/pastSeasons';
 import {formatRecord} from '../domain/statistics';
 import {ArchRow} from './ArchRow';
-import {SeasonLadder} from './SeasonLadder';
+import {EmperorBanner,SeasonLadder} from './SeasonLadder';
 import {useServerRead} from './useServerRead';
 import '../season-archive.css';
+import '../season-campaign.css';
 
 const champions=(season:PastSeason)=>season.standings.filter(row=>season.championPlayerIds.includes(row.playerId));
 const initials=(name:string)=>name.replace(/[^\p{L}\p{N} ]/gu,'').split(' ').filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase();
@@ -62,7 +63,8 @@ export function SeasonArchive({seasons,repository,viewerId,openPlayer,openMatch,
       {season.correction&&<p className="archive-note" role="note">{season.correction.championChanged?'A correction changed the Champion and the standings':'A correction changed the standings'} after they were first announced.</p>}
       <div className="archive-ledger">
         <section aria-label="Final standings"><h3>Final standings</h3>
-          <SeasonLadder rows={season.standings} emperor={season.emperor} viewerId={viewerId} champions={season.championPlayerIds} openPlayer={openPlayer}/>
+          {season.emperor&&<EmperorBanner emperor={season.emperor} mine={season.emperor.playerId===viewerId} openPlayer={openPlayer}/>}
+          <SeasonLadder rows={season.standings} viewerId={viewerId} openPlayer={openPlayer}/>
         </section>
         <Honours key={season.seasonId} repository={repository} seasonId={season.seasonId} openPlayer={openPlayer} openMatch={openMatch}/>
       </div>

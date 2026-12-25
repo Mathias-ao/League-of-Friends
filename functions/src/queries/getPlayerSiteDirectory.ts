@@ -59,7 +59,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       startsAt:iso(e.startsAt),endsAt:iso(e.endsAt),signupDeadlineAt:iso(e.signupDeadlineAt),checkInOpensAt:iso(checkIn.opensAt),checkInClosesAt:iso(checkIn.closesAt),
       maxParticipants:e.maxParticipants??null,competitionStyle:e.competitionStyle??null,
       // The picture of its frame, and the points a victory is worth under the version this Event stores.
-      artworkUrl:e.artworkUrl??null,scoringRules:e.scoringSnapshot?.rules?{modelVersion:e.scoringSnapshot.rules.modelVersion??null,diplomacyEnabled:e.scoringSnapshot.rules.diplomacyEnabled===true}:null,
+      artworkUrl:e.artworkUrl??null,tileIcon:e.tileIcon??null,scoringRules:e.scoringSnapshot?.rules?{modelVersion:e.scoringSnapshot.rules.modelVersion??null,diplomacyEnabled:e.scoringSnapshot.rules.diplomacyEnabled===true}:null,
       confirmedCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='CONFIRMED').length,
       waitingListCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='WAITING_LIST').length,
       pendingWarmupChallenge,
@@ -76,8 +76,11 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),team:p.team,slot:p.slot})),
       result:m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:m.canonicalResult.winningPlayerIds??[]}:null};
   });
+  // Drafts the Emperor chose to tease: an icon, and the title only if that was chosen too. No date, no ID, nothing else.
+  const teasers=actor.role==='ADMIN'?[]:eventsDoc.docs.map(doc=>doc.data()).filter(e=>e.status==='DRAFT'&&['ICON','TITLE'].includes(e.teaser))
+    .sort((a,b)=>(a.startsAt?.toMillis?.()??Infinity)-(b.startsAt?.toMillis?.()??Infinity)).map(e=>({icon:e.tileIcon??null,title:e.teaser==='TITLE'?String(e.title):null}));
   // After the opening the War Room shows them.
   const trophies=grandOpening(stateDoc.data()?.personalityRevelation).open?null:
     trophyCase(await readTrophies(seasonId),id=>publicPlayer(id,players.get(id)).steamName,Date.now());
-  return {...archive,...(trophies?{trophies}:{}),players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
+  return {...archive,...(trophies?{trophies}:{}),teasers,players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
 });

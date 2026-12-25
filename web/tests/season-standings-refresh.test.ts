@@ -83,9 +83,9 @@ test('actual Season App renders an external async result update and manual refre
     assert.match(standing(),/0–0/);
     ui.set(snapshot('a',10));await act(async()=>{await ui.c.tick();});
     assert.match(standing(),/1–0/);
-    assert.match(standing(),/Alice \(you\)Place I10 points1–0/);
+    assert.match(standing(),/Alice \(you\)1–010/);
     ui.set(snapshot('a',18));await ui.click('Refresh standings');
-    assert.match(standing(),/Alice \(you\)Place I18 points1–0/);
+    assert.match(standing(),/Alice \(you\)1–018/);
     assert.equal(ui.calls(),3);
     const timersBefore=ui.c.timers.size;assert.ok(timersBefore>0);
   }finally{await ui.close();}
@@ -111,7 +111,7 @@ test('a successful action restarts a bounded async reconciliation window after t
     await ui.click('Enter Season I');
     assert.ok(ui.c.timers.size>0,'successful action must allow its later asynchronous projection to reconcile');
     ui.set(snapshot('a',26));await act(async()=>{await ui.c.tick();});
-    assert.match(standing(),/Alice \(you\)Place I26 points1–0/);
+    assert.match(standing(),/Alice \(you\)1–026/);
     for(let i=1;i<SEASON_REFRESH_DELAYS_MS.length;i++)await act(async()=>{await ui.c.tick();});
     assert.equal(ui.c.timers.size,0,'action restarts a bounded window, not perpetual polling');
   }finally{await ui.close();}
@@ -119,7 +119,7 @@ test('a successful action restarts a bounded async reconciliation window after t
 
 const revisionAbort={code:'functions/aborted',message:'Season results changed during the read. Retry.'};
 const noSignInGate=()=>assert.doesNotMatch(document.body.textContent!,/Sign in with Steam/);
-const alicePoints=(points:number)=>assert.match(standing(),new RegExp(`Alice \\(you\\)Place I${points} points1–0`));
+const alicePoints=(points:number)=>assert.match(standing(),new RegExp(`Alice \\(you\\)1–0${points}`));
 
 test('a scheduled revision abort retains the member interface and trustworthy standings, then automatically recovers',async()=>{
   const ui=await mount(snapshot('a',10));try{

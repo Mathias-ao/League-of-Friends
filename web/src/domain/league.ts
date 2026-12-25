@@ -35,7 +35,7 @@ export interface EventRecord {
   officialMatchIds?:string[];
   pendingWarmupChallenge?:{challengeId:string;challengerName:string;deadlineAt:string|null}|null;
   timezone?:string;scoringRules?:{modelVersion?:unknown;diplomacyEnabled?:boolean}|null;
-  resultsRelease?:EventResultsRelease;artworkUrl?:string|null;warmupOpensAt?:string|null;
+  resultsRelease?:EventResultsRelease;artworkUrl?:string|null;tileIcon?:string|null;warmupOpensAt?:string|null;
   eventId:string; title:string; description?:string; seasonId?:string|null; status:string; startsAt:string|null; endsAt?:string|null;
   signupDeadlineAt?:string|null; checkInOpensAt?:string|null; checkInClosesAt?:string|null; maxParticipants?:number|null;
   confirmedCount?:number; waitingListCount?:number; competitionStyle?:string|null;
@@ -230,7 +230,9 @@ export interface EmperorsFavorPrintable {code:string;emperor:string;serialNumber
 export interface EmperorsFavorBatch {batchId:string;batchName:string;count:number;favors:EmperorsFavorPrintable[];}
 /** Until the Grand Opening, once a trophy has a holder. `unclaimed` trophies stay unnamed. */
 export interface TrophyCaseData {held:{name:string;holder:string;record:string}[];unclaimed:number}
-export interface LeagueSnapshot {trophies?:TrophyCaseData;seasonPlan?:SeasonPlan|null;pastSeasons?:PastSeason[];revelation?:{open:boolean;openedAt:string|null};membership:Membership;viewer:PlayerRecord|null;season:{seasonId:string;name:string;status:string;currentEmperorPlayerId?:string|null}|null;emperor:PlayerRecord|null;enteredSeason:boolean;hasLeagueHistory:boolean;standings:PlayerRecord[];players:PlayerRecord[];events:EventRecord[];matches:MatchRecord[];}
+/** A planned Event the Emperor lets players glimpse. */
+export interface EventTease {icon:string|null;title:string|null}
+export interface LeagueSnapshot {teasers?:EventTease[];trophies?:TrophyCaseData;seasonPlan?:SeasonPlan|null;pastSeasons?:PastSeason[];revelation?:{open:boolean;openedAt:string|null};membership:Membership;viewer:PlayerRecord|null;season:{seasonId:string;name:string;status:string;currentEmperorPlayerId?:string|null}|null;emperor:PlayerRecord|null;enteredSeason:boolean;hasLeagueHistory:boolean;standings:PlayerRecord[];players:PlayerRecord[];events:EventRecord[];matches:MatchRecord[];}
 export const emptySnapshot=():LeagueSnapshot=>({membership:'SIGNED_OUT',viewer:null,season:null,emperor:null,enteredSeason:false,hasLeagueHistory:false,standings:[],players:[],events:[],matches:[]});
 export const OPEN_BATTLE_STATUSES=['READY','ACTIVE','AWAITING_CONFIRMATION'] as const;
 export function isBattleOpen(status:string|null|undefined){
