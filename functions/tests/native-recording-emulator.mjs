@@ -1,6 +1,7 @@
 /** Opt-in, real worker + real Firebase emulators. Never uses a live project.
  * AOF_NATIVE_FIXTURES points to a local JSON array of {path,gameBuild,players}.
  * No recordings, player names, expanded statistics or secrets enter the report. */
+import {readOriginalRecording} from '../lib/services/originalRecording.js';
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,basename} from 'node:path';
@@ -66,7 +67,8 @@ for(const [index,fixture] of fixtures.entries()){
   const source=(await context.gameRef.collection('nativeReplayValidations').doc(result.candidateId).get()).data();
   assert.deepEqual((await context.gameRef.get()).data(),context.game,'No active pointer/result/score changes');
   assert.equal((await context.gameRef.collection('replaySources').get()).size,0,'No legacy READY trigger');
-  for(const artifact of [source.originalRecording,source.recordedEvents,source.statistics]){
+  assert.equal(digest(await readOriginalRecording(bucket,source.originalRecording)),source.sourceHash);
+  for(const artifact of [source.recordedEvents,source.statistics]){
     const [stored]=await bucket.file(artifact.path,{generation:artifact.generation}).download();
     assert.equal(digest(stored),artifact.sha256);assert.equal(stored.length,artifact.bytes);
   }
@@ -115,10 +117,13 @@ const runCase=async(name)=>{
   const context=await seed(firstFixture,name);
   return {...firstInput,...context,receivedAt:Date.now(),worker:async()=>firstResponse,resolveMapping:async()=>context.mapping};
 };
-let input=await runCase('corrupt');
-await bucket.file(`native-replay-evidence/${input.matchId}/${input.gameId}/${digest(input.bytes)}/source.aoe2record`).save(Buffer.from('corrupt'));
-await assert.rejects(validateNativeRecording({...input,worker:()=>assert.fail('Corrupt source must fail before worker')}));
-assert.equal((await input.gameRef.collection('nativeReplayValidations').get()).size,0);
+let input;
+for(const form of ['','.gz']){
+  input=await runCase('corrupt'+form.slice(1));
+  await bucket.file(`native-replay-evidence/${input.matchId}/${input.gameId}/${digest(input.bytes)}/source.aoe2record${form}`).save(Buffer.from('corrupt'));
+  await assert.rejects(validateNativeRecording({...input,worker:()=>assert.fail('Corrupt source must fail before worker')}));
+  assert.equal((await input.gameRef.collection('nativeReplayValidations').get()).size,0);
+}
 input=await runCase('mapping');
 await assert.rejects(validateNativeRecording({...input,resolveMapping:async()=>input.mapping.map(p=>({...p,playerId:String(p.replaySlot)}))}));
 assert.equal((await input.gameRef.collection('nativeReplayValidations').get()).size,0);

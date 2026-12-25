@@ -1,3 +1,4 @@
+import {isOriginalAt} from './originalRecording.js';
 import {NATIVE_PLAYER_UPLOAD} from './nativePlayerUpload.js';
 import {currentOfficialGameOutcome} from './recordingMatchFacts.js';
 import {statisticsBindingKey} from './statisticsExperience.js';
@@ -49,7 +50,7 @@ export function activeNativeStatisticsSource(
      original.permanent!==true||original.sourceDeletionAuthorized!==false||
      !/^[0-9]+$/.test(String(original.generation??'')))return null;
   const prefix='native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceId+'/';
-  if(original.path!==prefix+'source.aoe2record'||
+  if(!isOriginalAt(original,prefix+'source.aoe2record')||
      typeof s.artifactRevision!=='string'||!SHA.test(s.artifactRevision)||
      stats.path!==prefix+s.artifactRevision+'/statistics.direct.json.gz'||
      events.path!==prefix+s.artifactRevision+'/events.jsonl.gz')return null;

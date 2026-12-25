@@ -1,3 +1,4 @@
+import {isOriginalAt,type OriginalRecording} from '../engines/originalRecording.js';
 import {holdEvidence} from './evidenceWriter.js';
 import {readEvidence} from './evidenceReader.js';
 import {createHash,randomUUID} from 'node:crypto';
@@ -21,7 +22,6 @@ const authorityDigest=({match,game,window}:RecordingAuthority)=>createHash('sha2
 export const DEFERRED_RECORDING_INGRESS='AOF_RECORDING_UPLOAD_V1';
 const LEASE_MS=7*60_000;
 type RecordingState='RECEIVING'|'RECEIVED'|'PROCESSING'|'READY'|'PENDING_VERSION'|'FAILED'|'CANCELLED';
-export type OriginalRecording={path:string;sha256:string;bytes:number;generation:string};
 interface RecordingSubmission {
   modelVersion:typeof DEFERRED_RECORDING_INGRESS;
   state:RecordingState;
@@ -69,7 +69,7 @@ export async function currentSpecialReviewOriginal(matchRef:DocumentReference,ga
   if(record?.modelVersion!==DEFERRED_RECORDING_INGRESS||!['FAILED','PENDING_VERSION'].includes(record.state)||record.mode!=='NATIVE_UPLOAD_V1'||
     record.attempts<1||record.matchId!==matchRef.id||record.gameId!==gameId||!original||
     !/^[a-f0-9]{64}$/.test(record.sourceHash)||record.sourceHash!==original.sha256||
-    original.path!==`native-replay-evidence/${matchRef.id}/${gameId}/${record.sourceHash}/source.aoe2record`||
+    !isOriginalAt(original,`native-replay-evidence/${matchRef.id}/${gameId}/${record.sourceHash}/source.aoe2record`)||
     !/^\d+$/.test(original.generation)||record.authorityDigest!==authorityDigest({match,game,window}))return null;
   return {uploadId:head.uploadId as string,fileName:record.fileName,original,window};
 }
@@ -92,8 +92,8 @@ export async function hasCurrentDurableRecordingOriginal(matchRef:DocumentRefere
       typeof original.generation!=='string' || !/^\d+$/.test(original.generation) ||
       !Number.isSafeInteger(original.bytes) || original.bytes<1) return false;
   const key=`${matchRef.id}/${gameRef.id}/${record.sourceHash}`;
-  if (original.path!==`native-replay-evidence/${key}/source.aoe2record` &&
-      original.path!==`replay-evidence/${key}/original-recording`) return false;
+  if (!isOriginalAt(original,`native-replay-evidence/${key}/source.aoe2record`) &&
+      !isOriginalAt(original,`replay-evidence/${key}/original-recording`)) return false;
   if (record.authorityDigest!==authorityDigest({match,game,window:matchPlayWindow(match)})) return false;
   return record.state!=='READY' || await isCurrentRecordingSource(tx,matchRef.id,gameSnapshot);
 }

@@ -1,6 +1,7 @@
 /** Controlled league identities over hash-pinned genuine originals. One shared
  * recorder is kept consistent across formats; the two original 1v1 opponents
  * share an explicitly disclosed test alias. This is not real League history. */
+import {readOriginalRecording} from '../lib/services/originalRecording.js';
 import {currentGame} from './support/recordings.mjs';
 import {republishSource} from './support/replay-binding.mjs';
 import assert from 'node:assert/strict';
@@ -66,10 +67,11 @@ for(const f of [...fixtures].reverse()){
  const gr=db.doc('matches/'+f.matchId+'/games/'+f.gameId),g=(await gr.get()).data(),source=(await gr.collection('replaySources').doc(g.activeReplayStatisticsId).get()).data();
  assert.equal(source.originalRecording.permanent,true);assert.equal(source.originalRecording.sourceDeletionAuthorized,false);
  const directory=resolve('.replay-lab/native-player',f.name);await mkdir(directory,{recursive:true});
- for(const [field,file] of [['recordedEvents','events.jsonl.gz'],['statistics','statistics.direct.json.gz'],['originalRecording',null]]){
+ for(const [field,file] of [['recordedEvents','events.jsonl.gz'],['statistics','statistics.direct.json.gz']]){
   const [bytes]=await bucket.file(source[field].path,{generation:source[field].generation}).download();assert.equal(digest(bytes),source[field].sha256);
-  if(file)await writeFile(resolve(directory,file),bytes);else assert.equal(digest(bytes),digest(f.bytes));
+  await writeFile(resolve(directory,file),bytes);
  }
+ assert.equal(digest(await readOriginalRecording(bucket,source.originalRecording)),digest(f.bytes));
  await writeFile(resolve(directory,'manifest.json'),JSON.stringify({contract:'AOF_NATIVE_REPLAY_PACKAGE_V1_EXPERIMENTAL',source:{sha256:digest(f.bytes),bytes:f.bytes.length},
   recordedEvents:{...source.recordedEvents,path:'events.jsonl.gz'},statistics:{...source.statistics,path:'statistics.direct.json.gz'},retention:{sourceDeletionAuthorized:false,canonicalReplayProduced:false}}));
  console.log(JSON.stringify({phase:'genuine-upload-ready',fixture:f.name}));

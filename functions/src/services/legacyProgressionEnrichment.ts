@@ -1,5 +1,7 @@
 import {selectSupplement} from './evidenceWriter.js';
 import {gameKey} from './evidenceReconciliation.js';
+import {readOriginalRecording} from './originalRecording.js';
+import {isOriginalAt} from '../engines/originalRecording.js';
 import {evidenceStore,gameClaimPath,readImmutable,readEvidence} from './evidenceReader.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {loadApprovedProcessors} from '../integration/approvedProcessors.js';
@@ -60,8 +62,8 @@ function candidateEvidence(candidate:Bag,matchId:string,gameId:string,sourceHash
     c.originalRecording?.sha256!==sourceHash||c.originalRecording.permanent!==true||
     c.originalRecording.sourceDeletionAuthorized!==false||typeof c.extraction?.revision!=='string')throw missing();
   const prefix=`native-replay-evidence/${matchId}/${gameId}/${sourceHash}/`;
-  for(const [artifact,path] of [[c.originalRecording,'source.aoe2record'],
-    [c.recordedEvents,c.artifactRevision+'/events.jsonl.gz'],[c.statistics,c.artifactRevision+'/statistics.direct.json.gz']] as const)
+  if(!isOriginalAt(c.originalRecording,prefix+'source.aoe2record')||!/^[1-9][0-9]*$/.test(String(c.originalRecording.generation)))throw missing();
+  for(const [artifact,path] of [[c.recordedEvents,c.artifactRevision+'/events.jsonl.gz'],[c.statistics,c.artifactRevision+'/statistics.direct.json.gz']] as const)
     if(artifact?.path!==prefix+path||!sha(artifact.sha256)||!/^[1-9][0-9]*$/.test(String(artifact.generation)))throw missing();
   return {gameGuid:c.matchFacts.game.guid as string,processorRevision:c.processorRevision,
     originalRecording:c.originalRecording,recordedEvents:c.recordedEvents,statistics:c.statistics,
@@ -160,8 +162,8 @@ export async function selectLegacyProgression(input:{db:any;bucket:any;actor:{pl
     const old=start.legacy.statistics;
     const legacyGeneration=old.generation??(await bucket.file(old.path).getMetadata())[0].generation;
     if(!/^[1-9][0-9]*$/.test(String(legacyGeneration)))throw missing();
-    const [previous,original,events,stats]=await Promise.all([{...old,generation:legacyGeneration},e.originalRecording,e.recordedEvents,e.statistics]
-      .map((artifact:Bag)=>readImmutable(bucket,artifact,48*1024*1024)));
+    const [original,previous,events,stats]=await Promise.all([readOriginalRecording(bucket,e.originalRecording),
+      ...[{...old,generation:legacyGeneration},e.recordedEvents,e.statistics].map((artifact:Bag)=>readImmutable(bucket,artifact,48*1024*1024))]);
     const prior=decodeReplayStatistics(previous,start.legacy.statistics) as Bag;
     if(prior.source?.replaySha256!==sourceHash||original.length!==e.originalRecording.bytes)throw missing();
     const verified=await verifyEvents(events,e.recordedEvents,sourceHash,original.length);

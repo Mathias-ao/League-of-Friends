@@ -72,7 +72,7 @@ test('recording intake reserves the original roster before the Storage write sta
         requestId:'while-saving',removePlayerId:'a',addPlayerId:'c',reason:'Adjust attendance for missing player',confirmUnplayed:true}}),/recording/);
       checked=true;bytes=Buffer.from(value);
     },
-    getMetadata:async()=>[{generation:'1'}],
+    getMetadata:async()=>{if(!bytes)throw Object.assign(new Error('missing'),{code:404});return [{generation:'1'}];},
     download:async()=>[bytes],
   })}));
   const env={FUNCTIONS_EMULATOR:'true',REPLAY_WORKER_URL:'http://127.0.0.1:18765',REPLAY_BUCKET:'demo-receipt.appspot.com'};

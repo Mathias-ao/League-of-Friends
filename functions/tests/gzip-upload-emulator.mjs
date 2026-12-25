@@ -1,6 +1,7 @@
 import {currentDuel,lowElo} from './support/recordings.mjs';
 /** Loopback transport comparison. Use real Firebase Auth, Firestore and Storage
  * emulators, but deliberately no receipt trigger or worker. */
+import {readOriginalRecording} from '../lib/services/originalRecording.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
@@ -97,8 +98,8 @@ try{
       assert.equal(record.mode,'NATIVE_UPLOAD_V1');
       assert.equal(record.sourceHash,expected);
       assert.equal(record.original.sha256,expected);
-      const [stored]=await getStorage().bucket(project+'.appspot.com').file(record.original.path).download();
-      assert.deepEqual(stored,bytes);
+      assert.deepEqual(await readOriginalRecording(getStorage().bucket(project+'.appspot.com'),record.original),bytes);
+      assert.ok(record.original.storedBytes<bytes.length);
       results.push([gzip?body.size:Buffer.byteLength(body),Math.round(end-sent),Math.round(end-start)]);
     }
     console.log(fileName,bytes.length,JSON.stringify(results));

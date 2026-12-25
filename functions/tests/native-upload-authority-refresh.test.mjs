@@ -58,7 +58,7 @@ function setup(t,{bound=true,names=['A','B'],race,ordinary=false}={}){
  const objects=new Map(),calls=[];
  t.mock.method(getStorage(),'bucket',()=>({file:(path)=>({
  save:async bytes=>{if(objects.has(path))throw Object.assign(new Error('exists'),{code:412});objects.set(path,Buffer.from(bytes));},
- getMetadata:async()=>[{generation:'1'}],download:async()=>[objects.get(path)],
+ getMetadata:async()=>{if(!objects.has(path))throw Object.assign(new Error('missing'),{code:404});return [{generation:'1'}];},download:async()=>[objects.get(path)],
  })}));
  t.mock.method(globalThis,'fetch',async(url)=>{
  calls.push(String(url));

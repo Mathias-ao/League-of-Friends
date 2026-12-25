@@ -1,3 +1,4 @@
+import {saveOriginalRecording} from './originalRecording.js';
 import {evidenceStore} from './evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from './recordingVersion.js';
 import {assertNativePlayerUploadAllowed,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../engines/nativePlayerUpload.js';
@@ -175,7 +176,7 @@ export async function validateNativeRecording(input:{
     let t=Date.now();
     // Permanent original first. Failed processing never authorizes source deletion.
     const prefix=`native-replay-evidence/${matchId}/${gameId}/${sourceHash}`;
-    const original=await saveNativeArtifact(bucket,prefix+'/source.aoe2record',bytes,'application/octet-stream');
+    const original=await saveOriginalRecording(bucket,prefix+'/source.aoe2record',bytes);
     trace.originalStorageAndVerificationMs=Date.now()-t;
     t=Date.now();const worker=await input.worker();trace.workerResponseMs=Date.now()-t;
     trace.serverReceivedToWorkerResponseMs=Date.now()-input.receivedAt;

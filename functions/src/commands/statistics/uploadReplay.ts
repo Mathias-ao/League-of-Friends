@@ -1,12 +1,13 @@
 import {deriveAcceptedRecording} from '../../integration/hostedSourceDerivation.js';
 import {publishEvidence} from '../../services/evidenceWriter.js';
-import {readEvidence,readImmutable,replayRef} from '../../services/evidenceReader.js';
+import {readOriginalRecording,saveOriginalRecording} from '../../services/originalRecording.js';
+import {readEvidence,replayRef} from '../../services/evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from '../../services/recordingVersion.js';
 import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
   DEFERRED_RECORDING_INGRESS,holdRecordingVersion,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,
   type RecordingIngressLease} from '../../services/recordingIngress.js';
 import {publishNativePlayerRecording,readNativePlayerAuthority} from '../../services/nativePlayerRecording.js';
-import {assertNativeValidationAllowed,saveNativeArtifact} from '../../engines/nativeRecordingIntegration.js';
+import {assertNativeValidationAllowed} from '../../engines/nativeRecordingIntegration.js';
 import {assertNativePlayerUploadAllowed,exactNativeGame,NATIVE_PLAYER_UPLOAD,requiresNativeRecording} from '../../engines/nativePlayerUpload.js';
 import {resolveRecordingResult} from "../../services/recordingResult.js";
 import {fetchSteamProfile,refreshSteamProfile,knownReplayNames,normalizeReplayName} from "../../services/steamProfile.js";
@@ -399,9 +400,9 @@ async function receiveReplay(actor:RecordingActor,data:Omit<UploadReplayInput,'r
   const defer=deferProcessing===true||requiredNative&&!exact&&!isRetainedLegacy;
   const job=await beginRecordingSubmission(db,{matchId,gameId,actor,fileName,sourceHash,receivedAt,mode,deferred:defer,preflight});
   if(!job.lease)return job.receipt;
-  const retainOriginal=()=>saveNativeArtifact(getStorage().bucket(bucketName()),
+  const retainOriginal=()=>saveOriginalRecording(getStorage().bucket(bucketName()),
         ordinaryNative?'native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record':
-          'replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/original-recording',bytes,'application/octet-stream');
+          'replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/original-recording',bytes);
   try {
     if(defer)return await attachRecordingOriginal(db,job.lease,actor,await retainOriginal());
     return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,receivedAt,mode,lease:job.lease,
@@ -464,7 +465,7 @@ export async function processReceivedRecording(ref:FirebaseFirestore.DocumentRef
   const {record,lease}=claim;
   const {matchId,gameId,actor,fileName,sourceHash,mode}=record;
   try {
-    const bytes=await readImmutable(getStorage().bucket(bucketName()),record.original!,MAX_REPLAY_BYTES);
+    const bytes=await readOriginalRecording(getStorage().bucket(bucketName()),record.original!);
     if(sha256(bytes)!==sourceHash)throw new HttpsError('data-loss','The stored original does not match the recording receipt.');
     return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,mode,lease,receivedAt:record.receivedAt.toMillis()});
   } catch(error) {

@@ -1,6 +1,7 @@
 import {assertSeasonOpen} from '../../services/seasonLock.js';
 import {declare} from '../../services/evidenceWriter.js';
-import {declarations,readEvidence,readImmutable} from '../../services/evidenceReader.js';
+import {readOriginalRecording} from '../../services/originalRecording.js';
+import {declarations,readEvidence} from '../../services/evidenceReader.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -98,7 +99,7 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...ca
         const project=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
         const bucket=process.env.REPLAY_BUCKET?.trim()||(project?project+'.appspot.com':null);
         if(!bucket)throw new HttpsError('failed-precondition','Replay evidence storage is unavailable.');
-        await readImmutable(getStorage().bucket(bucket),retained.original,32*1024*1024);
+        await readOriginalRecording(getStorage().bucket(bucket),retained.original);
         timingReview={kind:'RETAINED_SPECIAL_ORIGINAL',uploadId:retained.uploadId,sourceHash:retained.original.sha256,
           generation:retained.original.generation,playedWithinWindow:true,
           playOpensAt:retained.window.opensAt,playClosesAt:retained.window.closesAt};

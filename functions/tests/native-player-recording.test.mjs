@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {packOriginal,damagedOriginals} from './support/native-ready-fixture.mjs';
 import assert from 'node:assert/strict';
 import {gunzipSync,gzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
@@ -173,4 +174,17 @@ test('current native-player-recording command binds the complete evidence revisi
      expectedActiveSourceHash:t.sourceHash,expectedStatisticsRevision:1}});
  assert.equal(t.rows.get(path).activeRevision,null);
  assert.equal(t.rows.get(path+'/revisions/R1').state,'READY');
+});
+
+test('ordinary publication reads a compressed original and refuses a damaged one',async()=>{
+  const t=packOriginal(await fixture());await t.bind();assert.equal((await t.run()).state,'READY');
+  const s=t.rows.get(t.sourcePath);assert.deepEqual(s.originalRecording,t.candidate.originalRecording);
+  assert.equal(s.sourceBytes,s.originalRecording.bytes);
+  assert.ok(activeNativeStatisticsSource('m','g',t.match,t.rows.get('matches/m/games/g'),t.sourceHash,s,true,true));
+  assert.equal(activeNativeStatisticsSource('m','g',t.match,t.rows.get('matches/m/games/g'),t.sourceHash,
+    {...s,originalRecording:{...s.originalRecording,compression:undefined}},true,true),null);
+  for(const [name,mutate] of Object.entries(damagedOriginals)){
+    const bad=packOriginal(await fixture());mutate(bad);await bad.bind();
+    await assert.rejects(bad.run(),undefined,name);assert.equal(bad.rows.has(bad.sourcePath),false,name);
+  }
 });

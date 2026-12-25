@@ -145,3 +145,18 @@ export function fixture({current=true}={}){
    get downloads(){return downloads},
  };
 }
+
+/** The candidate as a new upload stores it: its original is one .gz object. The fixtures keep the earlier raw form. */
+export function packOriginal(t){
+ const original=t.candidate.originalRecording,stored=gzipSync(t.objects.get(original.path));
+ t.objects.delete(original.path);t.objects.set(original.path+'.gz',stored);
+ Object.assign(original,{path:original.path+'.gz',compression:'gzip',storedSha256:digest(stored),storedBytes:stored.length});
+ return t;
+}
+export const damagedOriginals={
+ 'another recording inside':t=>{const o=t.candidate.originalRecording,stored=gzipSync('another');t.objects.set(o.path,stored);
+   Object.assign(o,{storedSha256:digest(stored),storedBytes:stored.length});},
+ 'damaged object':t=>t.objects.set(t.candidate.originalRecording.path,Buffer.from('corrupt')),
+ 'missing stored hash':t=>{delete t.candidate.originalRecording.storedSha256;},
+ 'raw path':t=>{const o=t.candidate.originalRecording;o.path=o.path.slice(0,-3);},
+};
