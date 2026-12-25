@@ -23,6 +23,8 @@ test('every collection named in the code is sorted, and each into one place',()=
   assert.ok(used.size>70);
   const lists=[KEEP,RESET,DELETE,PART];
   assert.deepEqual([...used].filter(name=>!lists.some(list=>list.has(name))),[],'sort each new collection in fresh-start-staging.mjs');
+  // No longer in the code, so the search above cannot find it, but staging still holds it below a Season.
+  assert.ok(PART.has('statisticsExperience'));
   const roots=[...KEEP,...RESET,...DELETE];assert.equal(new Set(roots).size,roots.length);
   for(const name of ['authLinks','players','adminAudit','privatePilotApprovals','emperorFavors'])assert.ok(!DELETE.has(name),name);
 });
