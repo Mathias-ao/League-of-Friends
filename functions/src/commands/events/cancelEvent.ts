@@ -8,6 +8,7 @@ import {writeAdminAudit} from '../../services/audit.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {declare} from '../../services/evidenceWriter.js';
+import {eventPaidOut} from '../../services/seasonClosing.js';
 import {revalidateEventAdministrator} from '../../services/eventManagementState.js';
 
 /** Only an Event in which nothing was played. An unplayed Battle is cancelled first, with its own checks. */
@@ -26,6 +27,8 @@ export const adminCancelEvent=onCall<{eventId:string;reason:string}>(callableOpt
     if(event.status==='COMPLETED')throw new HttpsError('failed-precondition','A concluded Event cannot be cancelled.');
     if(matches.docs.some(match=>!['CANCELLED','VOID','SUPERSEDED'].includes(match.data().status)))
       throw new HttpsError('failed-precondition','This Event has Battles that are open or played. Cancel each unplayed Battle first, or conclude the Event.');
+    if(await eventPaidOut(tx,ref))
+      throw new HttpsError('failed-precondition','This Event has a confirmed Bye or has already paid Gold or points. Withdraw the Bye first, or conclude the Event.');
     const now=Timestamp.now();
     for(const invitation of invitations.docs)if(invitation.data().status==='PENDING')
       declare(tx,db,'roundTable',actor.playerId,invitation.data()).update(invitation.ref,{status:'EXPIRED',resolvedAt:now});

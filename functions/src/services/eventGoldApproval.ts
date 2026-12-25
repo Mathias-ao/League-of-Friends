@@ -41,6 +41,10 @@ export function permitsGoldSettlement(seasonId:unknown,season:Season,fingerprint
 
 export const openingApproval=(balance:EventEconomyBalance)=>({source:'SEASON_OPENING' as const,policyId:balance.policy.policyId,
   fingerprints:[balance.fingerprint],policy:verifyEventEconomyBalanceSnapshot(balance)});
-/** Kept at closing, so that a reopened Season still settles after the release settings have moved on. */
-export const releaseApproval=(seasonId:string,season:Season)=>season?.goldApproval??
-  (namedByRelease(seasonId)&&settling().some(Boolean)?{source:'RELEASE_SETTINGS' as const,fingerprints:settling().filter(Boolean)}:null);
+/** Kept at closing: every policy this Season was allowed, at its opening or by the release settings since. A
+ * reopened Season then still settles its Events after those settings have moved on to another Season. */
+export function closingApproval(seasonId:string,season:Season){
+  const release=namedByRelease(seasonId)?settling().filter(Boolean):[],opened=approvedFor(season);
+  const fingerprints=[...new Set([...opened,...release])];
+  return fingerprints.length?{...(season?.goldApproval??{source:'RELEASE_SETTINGS' as const}),fingerprints}:null;
+}

@@ -39,3 +39,18 @@ export function reviewedByeAwards(eventId: string,event: Data,balance: EventEcon
       eligibility:'VERIFIED_BYE_WITHOUT_WARMUP',evidence:eventEconomyDigest([row.id,data.revision,data.challengeId,data.reviewedBy])})];
   });
 }
+
+/** Every Bye a reviewer can confirm or has confirmed. */
+export function byeReviews(event:Data,signups:readonly QueryDocumentSnapshot[],attempts:readonly QueryDocumentSnapshot[],
+  receipts:readonly QueryDocumentSnapshot[],matches:readonly QueryDocumentSnapshot[]) {
+  const byPlayer=new Map(receipts.map(row=>[row.id,row.data()]));
+  return signups.flatMap(row=>{
+    const current=byPlayer.get(row.id);
+    if (current?.status==='VERIFIED_NO_REPLACEMENT') return [{
+      playerId:row.id,challengeId:current.challengeId as string,revision:current.revision as number,confirmed:true,
+    }];
+    if (row.data().rsvp!=='YES' || row.data().signupState!=='CONFIRMED' || hasOrdinaryWarmupOpportunity(event,matches,row.id)) return [];
+    const attempted=attempts.find(attempt=>hasWillingByeEvidence(attempt.data(),row.id));
+    return attempted?[{playerId:row.id,challengeId:attempted.id,revision:(current?.revision??0) as number,confirmed:false}]:[];
+  });
+}

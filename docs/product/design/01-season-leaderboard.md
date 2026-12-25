@@ -30,7 +30,7 @@ Gold, Power Rating, official winning streaks, career recognition and authorized 
 
 **Closing, Champion and reopening (owner, 24 December 2026):**
 - **Champion.** First place on the player ladder of the final standings is “Champion of [Season name]”, shared on a full tie. The title pays no Gold and no points. The Emperor stands outside the ladder and cannot be Champion.
-- **Before closing,** every Event must be concluded or cancelled and every arranged Duel played or cancelled. They are listed with the disputed and unfinished Battles.
+- **Before closing,** every Event must be concluded or cancelled and every arranged Duel played or cancelled. They are listed with the disputed and unfinished Battles, recordings still being read, and any FFA Reckoning that still collects testimony or has a claim awaiting review, with the time it ends. An Event that has paid Gold or points, or has a confirmed Bye, cannot be cancelled.
 - **Reopening.** During the break, the last Season simply continues. Once the next Season has opened, an older one can be reopened for corrections only: no new Events, entries or play. It never disturbs the open Season.
 - **Corrected standings.** The announced standings stay until the Season is closed again. If the Champion or the standings then differ from those first announced, a visible note says so. Earlier versions stay in the audit.
 - **Gold.** Opening a Season also approves Event Gold for it ([05](05-gold-economy.md)).

@@ -14,8 +14,10 @@ import {queueResultProcessingJob} from '../lib/commands/results/resultSupport.js
 import {loadEventEconomyBalance} from '../lib/engines/eventEconomyBalance.js';
 import {seasonScoringSnapshot} from '../lib/engines/seasonPoints.js';
 import {CURRENT_SEASON_POINTS_VERSION} from '../lib/engines/seasonPointsBalance.js';
-import {eventGoldPolicy} from '../lib/services/eventGoldApproval.js';
+import {closingApproval,eventGoldPolicy} from '../lib/services/eventGoldApproval.js';
 import {operationalMainTerms,reconcileOperationalEventGold} from '../lib/services/operationalEventGold.js';
+import {advanceFinalReckoning} from '../lib/services/reckoningAuthority.js';
+import {requestBattleReckoningReview,resolveBattleReckoningReview,submitBattleReckoning} from '../lib/commands/events/battleReckoning.js';
 import {claimRecordingSubmission,DEFERRED_RECORDING_INGRESS} from '../lib/services/recordingIngress.js';
 import {catchUpReopenedSeasons} from '../lib/services/seasonSettlement.js';
 import {runResultProcessingJob} from '../lib/triggers/processResultJob.js';
@@ -100,10 +102,10 @@ await run(second);
 // Nobody but the reigning Emperor. An outcome that changes during closing is never locked away.
 await assert.rejects(call(adminCloseSeason,{seasonId:'one'},'steward'),/reigning Emperor/);
 await assert.rejects(call(adminCloseSeason,{seasonId:'one'},'ada'),/dministrator/);
-let intruder,reached=false;
+let intruder,reached=false,reviews=0;
 let restore=interceptTransactions(db,async(name,ref)=>{
-  // The first read of the closing transaction that covers the whole Season.
-  if(name!=='get'||ref.path!=='seasons/one/standings'||reached)return;
+  // The review reads the standings first, the closing transaction second.
+  if(name!=='get'||ref.path!=='seasons/one/standings'||reached||++reviews<2)return;
   reached=true;restore();intruder=dispute(first).catch(error=>error);
   await new Promise(resolve=>setTimeout(resolve,300));
 });
@@ -198,7 +200,11 @@ await call(enterSeason,{seasonId:three},'bo');
 await assert.rejects(call(enterSeason,{seasonId:'one'},'bo'),/not open/);
 await call(adminResolveCanonicalResultDispute,{matchId:first,gameId:'G1',disputeId:pendingCorrection,resolution:'CORRECT',reason:'The first result was right.',winnerTeam:1,expectedSourceHash:hash('e1')});
 await run(first,3);
-await call(adminCloseSeason,{seasonId:'one'});
+// Another Emperor reigns by now. The corrected Season keeps its own.
+await db.doc('leagueState/singleton').update({currentEmperorPlayerId:'steward'});
+await call(adminCloseSeason,{seasonId:'one'},'steward');
+assert.equal((await season('one')).finalSnapshot.emperorPlayerId,'emperor');
+await db.doc('leagueState/singleton').update({currentEmperorPlayerId:'emperor'});
 assert.deepEqual([(await league()).activeSeasonId,(await league()).lastClosedSeasonId],[three,two]);
 assert.equal((await season('one')).finalSnapshot.revision,4);
 assert.equal((await db.collection(`seasons/${three}/standings`).get()).size,0,'the new Season still starts at zero');
@@ -206,8 +212,66 @@ const settled=await wallets();
 assert.deepEqual([settled.ada-after.ada,settled.bo-after.bo,settled.cy-after.cy],[balance.mainVictory,-balance.mainVictory,0]);
 assert.deepEqual(settled,await ledgerTotal());
 
+// An FFA whose Reckoning still runs keeps its Season open, first until the cut-off, then until a disputed claim is reviewed.
+process.env.AOF_RECKONING_V1='enabled';
+{
+  const ids=['ada','bo','cy'],id='e5',matchId='e5-M',participants=ids.map(playerId=>({playerId,team:null})),at=Timestamp.now();
+  const data={title:id,seasonId:three,status:'COMPLETED',officialMatchIds:[matchId],eventEconomyBalance:balance};
+  const canonicalResult={type:'PLAYER_WIN',winnerPlayerId:'ada',winnerTeam:null,revision:1,winningPlayerIds:['ada'],losingPlayerIds:['bo','cy'],source:'RECORDING_VERIFIED',acceptedAt:at,sourceGameId:'G1'};
+  await db.doc('events/'+id).set(data);
+  for(const playerId of ids)await db.doc(`events/${id}/scoringSlots/MAIN_${playerId}`).set({playerId,act:'MAIN',seasonId:three,matchId});
+  await db.doc('matches/'+matchId).set({eventId:id,seasonId:three,status:'COMPLETED',format:'FFA',participants,canonicalResult,processingState:'PENDING',opponentKind:'HUMAN',
+    seriesRule:{maxGames:1,gamesRequiredToWin:1},completedAt:at,firstCompletedAt:at,gameConfigSnapshot:{diplomacyEnabled:false},
+    context:{affectsLeaguePoints:true,affectsGold:false,affectsPowerRating:true,affectsLifetimeStats:true,affectsSeasonStats:true},
+    scoringSnapshot:seasonScoringSnapshot({act:'MAIN',diplomacyEnabled:false,placementPolicy:'ELIMINATION_ORDER',emperorPlayerId:'emperor',modelVersion:CURRENT_SEASON_POINTS_VERSION}),
+    goldRewardSnapshot:{attendance:0,matchCompletion:0,matchWin:0,additionalRewards:{}},
+    eventEconomyTerms:operationalMainTerms({eventId:id,matchId,format:'FFA',emperorId:'emperor',event:data,ids,players:new Map()})});
+  await db.doc(`matches/${matchId}/games/G1`).set({gameNumber:1,status:'COMPLETED',players:participants,canonicalResult,activeReplayStatisticsId:hash(id),
+    replayStatisticsState:'READY',replayStatisticsRevision:1,recordingResultBinding:{sourceHash:hash(id)}});
+  await db.doc(`matches/${matchId}/games/G1/replaySources/${hash(id)}`).set({state:'READY',sourceHash:hash(id),matchId,gameId:'G1',replayStatisticsRevision:1,playerMapping:participants});
+  await db.runTransaction(async tx=>queueResultProcessingJob(tx,{matchId,gameId:'G1',seasonId:three,eventId:id,revision:1,previousRevision:null,correctionCaseId:null}));
+  await run(matchId);
+  const open=async()=>(await call(adminGetSeasonClosing,{seasonId:three})).blockers;
+  let [reckoning,...others]=await open();
+  assert.deepEqual([reckoning.kind,reckoning.endsAt,others],['RECKONING',new Date(at.toMillis()+86_400_000).toISOString(),[]]);
+  await assert.rejects(call(adminCloseSeason,{seasonId:three}),error=>error.details.blockers[0].kind==='RECKONING');
+  await call(submitBattleReckoning,{matchId,kind:'ELIMINATED_BY',eliminatorPlayerId:'cy'},'bo');
+  await db.doc('matches/'+matchId).update({firstCompletedAt:Timestamp.fromMillis(at.toMillis()-90_000_000)});
+  await advanceFinalReckoning(matchId);
+  await call(requestBattleReckoningReview,{matchId,fallenPlayerId:'bo'},'cy');
+  [reckoning,...others]=await open();
+  assert.match(reckoning.message,/waiting for review/);assert.deepEqual(others,[]);
+  const {getBattleReckoningReviews}=await import('../lib/commands/events/battleReckoning.js');
+  const [claim]=(await call(getBattleReckoningReviews,{matchId},'steward')).claims;
+  await call(resolveBattleReckoningReview,{matchId,fallenPlayerId:'bo',authorityRevision:claim.authorityRevision,decision:'UPHOLD',reason:'The recording shows it.'},'steward');
+  assert.deepEqual(await open(),[]);
+  const beforeClosing=await wallets();
+  await call(adminCloseSeason,{seasonId:three});
+  const paidLast=await wallets();assert.deepEqual(paidLast,await ledgerTotal());
+  assert.equal(paidLast.cy-beforeClosing.cy,balance.policy.mainService+balance.elimination.NEUTRAL,'the elimination is paid before the lock');
+}
+const settledAll=await wallets();
+
+// Cancelling never takes back Gold. Everything a closing would leave unpaid is named.
+await db.doc('seasons/quiet').set({status:'ACTIVE'});
+await db.doc('events/bye').set({title:'Bye',seasonId:'quiet',status:'PUBLISHED'});
+await db.doc('events/bye/warmupByes/bo').set({status:'VERIFIED_NO_REPLACEMENT'});
+await db.doc('events/paid').set({title:'Paid',seasonId:'quiet',status:'PUBLISHED'});
+await db.doc('goldLedger/paid').set({eventId:'paid',playerId:'nobody',amount:10});
+for(const eventId of ['bye','paid'])await assert.rejects(call(adminCancelEvent,{eventId,reason:'It will not be held.'}),/confirmed Bye/);
+assert.deepEqual((await call(adminGetSeasonClosing,{seasonId:'quiet'})).blockers.map(row=>[row.eventId,!!row.cancellable]),[['bye',false],['paid',false]]);
+await db.doc('goldLedger/paid').delete();
+
+// A policy that the release allowed during the Season is kept with the one from its opening.
+release('later');process.env.AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS=[balance.fingerprint,'b'.repeat(64)].join(',');
+assert.deepEqual(closingApproval('later',{goldApproval:{source:'SEASON_OPENING',fingerprints:['a'.repeat(64)]}}),
+  {source:'SEASON_OPENING',fingerprints:['a'.repeat(64),balance.fingerprint,'b'.repeat(64)]});
+assert.equal(closingApproval('other',{}),null);
+release('somewhere-else');
+
 // Without an approval from its opening, a Season neither starts nor settles Event Gold.
-await db.doc('seasons/quiet').set({status:'ACTIVE'});await event('quiet','e4','ada','bo');
-await reconcileOperationalEventGold('e4');assert.deepEqual(await wallets(),settled);
+await event('quiet','e4','ada','bo');
+await reconcileOperationalEventGold('e4');assert.deepEqual(await wallets(),settledAll);
+assert.match((await call(adminGetSeasonClosing,{seasonId:'quiet'})).notices.find(row=>row.eventId==='e4').message,/not paid/);
 console.log('Season end passed.');
 process.exit(0);

@@ -117,8 +117,8 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   async seasonSetup(){return this.call<import('../domain/seasonAdministration').SeasonAdministrationData>('adminGetSeasonSetup',{});}
   async createSeason(input:import('../domain/seasonAdministration').SeasonCreationInput){return this.call<{success?:boolean;seasonId:string;status:'DRAFT'}>('adminCreateSeason',input);}
   async activateSeason(seasonId:string,requestId:string,goldPolicyFingerprint:string|null){await this.call('adminActivateSeason',{seasonId,requestId,goldPolicyFingerprint});}
-  async seasonClosing(seasonId:string){return this.call<import('../domain/seasonAdministration').SeasonClosing>('adminGetSeasonClosing',{seasonId});}
-  async closeSeason(seasonId:string,requestId:string){await this.call('adminCloseSeason',{seasonId,requestId});}
+  async seasonClosing(seasonId:string){await this.ready;return (await httpsCallable<unknown,import('../domain/seasonAdministration').SeasonClosing>(this.functions,'adminGetSeasonClosing',{timeout:545_000})({seasonId})).data;}
+  async closeSeason(seasonId:string,requestId:string){await this.ready;await httpsCallable(this.functions,'adminCloseSeason',{timeout:545_000})({seasonId,requestId});}
   async reopenSeason(seasonId:string,requestId:string,reason:string){await this.call('adminReopenSeason',{seasonId,requestId,reason});}
   async cancelEvent(eventId:string,reason:string){await this.call('adminCancelEvent',{eventId,reason});}
   async manageEvent(eventId:string,changes:Record<string,unknown>|import('../domain/eventAdministration').EventEditorValues,options:Record<string,unknown>={}){return this.call<import('../domain/eventAdministration').EventManagementPreview>('adminManageEvent',{eventId,changes,...options});}

@@ -28,7 +28,7 @@ export async function settleSeason(seasonId:string):Promise<void>{
     const match=(await row.ref.get()).data();
     if(match?.status==='COMPLETED'&&match.canonicalResult&&!match.activeResultDisputeId&&
       isSeasonPointsVersion(match.scoringSnapshot?.rules?.modelVersion))
-      await processMatchRewards({matchId:row.id,requestId:'SEASON_'+seasonId},SYSTEM_RESULT_PROCESSING_ACTOR);
+      await processMatchRewards({matchId:row.id,requestId:'SEASON_'+seasonId},SYSTEM_RESULT_PROCESSING_ACTOR,false);
     if(match?.eventId)await advanceFinalReckoning(row.id);
   }
   for(const event of events.docs){

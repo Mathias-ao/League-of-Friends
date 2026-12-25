@@ -6,16 +6,18 @@ import {callableOptions} from '../../config/runtime.js';
 import {readSeasonCompetitionRecords} from '../../queries/seasonCompetitionRecord.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {competitionId} from '../../services/competitionInput.js';
-import {releaseApproval} from '../../services/eventGoldApproval.js';
+import {closingApproval} from '../../services/eventGoldApproval.js';
 import {revalidateEventAdministrator} from '../../services/eventManagementState.js';
 import {reserveIdempotencyKey} from '../../services/idempotency.js';
-import {directRead,readSeasonClosing,transactionRead,type FinalStandings} from '../../services/seasonClosing.js';
+import {readSeasonClosing,type FinalStandings} from '../../services/seasonClosing.js';
 import {requireReigningEmperor,seasonClosed} from '../../services/seasonLock.js';
 import {settleSeason} from '../../services/seasonSettlement.js';
 
 const heavy={...callableOptions,timeoutSeconds:540,memory:'1GiB' as const};
 const order=(final:Pick<FinalStandings,'standings'>)=>final.standings.map(row=>[row.rank,row.playerId]);
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+
+const review=(seasonId:string)=>db.runTransaction(tx=>readSeasonClosing(tx,seasonId),{readOnly:true});
 
 function openSeason(season:FirebaseFirestore.DocumentSnapshot){
   if(!season.exists)throw new HttpsError('not-found','Season not found.');
@@ -26,9 +28,9 @@ function openSeason(season:FirebaseFirestore.DocumentSnapshot){
 export const adminGetSeasonClosing=onCall<{seasonId:string}>(heavy,async request=>{
   await requireAdmin(request);
   const {seasonId}=request.data;competitionId(seasonId,'Season');
-  const state=await readSeasonClosing(directRead,seasonId);
+  const state=await review(seasonId);
   openSeason(state.season);
-  return {seasonId,name:String(state.season.data()!.name??seasonId),blockers:state.blockers,
+  return {seasonId,name:String(state.season.data()!.name??seasonId),blockers:state.blockers,notices:state.notices,
     mainEventsPlayed:state.mainEventsPlayed,plannedMainEvents:state.plannedMainEvents,
     ...state.final(await readSeasonCompetitionRecords(state.matches.docs))};
 });
@@ -41,8 +43,8 @@ export const adminCloseSeason=onCall<{seasonId:string;requestId:string}>(heavy,a
 
 export async function closeSeason(actor:Pick<AuthenticatedPlayer,'playerId'|'authUid'>,seasonId:string,requestId:string){
   for(let attempt=0;attempt<3;attempt++){
-    const before=await readSeasonClosing(directRead,seasonId);
-    requireReigningEmperor(before.emperorPlayerId,actor.playerId);
+    const before=await review(seasonId);
+    requireReigningEmperor(before.league.data()?.currentEmperorPlayerId,actor.playerId);
     if(seasonClosed(before.season.data()))return {success:true,alreadyClosed:true,revision:before.season.data()!.finalSnapshot?.revision??null};
     openSeason(before.season);
     refuse(before.blockers);
@@ -54,8 +56,8 @@ export async function closeSeason(actor:Pick<AuthenticatedPlayer,'playerId'|'aut
     });
     const closed=records&&await db.runTransaction(async tx=>{
       await revalidateEventAdministrator(tx,actor as AuthenticatedPlayer);
-      const state=await readSeasonClosing(transactionRead(tx),seasonId),season=state.season.data()!;
-      requireReigningEmperor(state.emperorPlayerId,actor.playerId);
+      const state=await readSeasonClosing(tx,seasonId),season=state.season.data()!;
+      requireReigningEmperor(state.league.data()?.currentEmperorPlayerId,actor.playerId);
       if(seasonClosed(season))return {success:true,alreadyClosed:true,revision:season.finalSnapshot?.revision??null};
       openSeason(state.season);
       refuse(state.blockers);
@@ -71,7 +73,7 @@ export async function closeSeason(actor:Pick<AuthenticatedPlayer,'playerId'|'aut
         mainEventsPlayed:state.mainEventsPlayed,plannedMainEvents:state.plannedMainEvents,first,
         correction:championChanged||standingsChanged?{championChanged,standingsChanged}:null};
       const change={status:'COMPLETED' as const,finalSnapshot,closedAt:now,closedBy:actor.playerId,
-        goldApproval:releaseApproval(seasonId,season),updatedAt:now};
+        goldApproval:closingApproval(seasonId,season),updatedAt:now};
       tx.update(state.season.ref,change);
       if(state.league.data()?.activeSeasonId===seasonId)tx.update(state.league.ref,{activeSeasonId:null,featuredEventId:null,
         lastClosedSeasonId:seasonId,updatedAt:now});

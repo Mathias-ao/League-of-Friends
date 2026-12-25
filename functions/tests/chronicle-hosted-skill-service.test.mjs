@@ -207,6 +207,13 @@ test('SERVICE: b7 belongs to a later Event and is offerable',async()=>{
   assert.equal(second.invitation.battleId,'b7');
  }finally{f.restore();}
 });
+test('SERVICE: between two Seasons the last one still offers its questions',async()=>{
+ const f=await setup();
+ try{
+  f.rows.set('leagueState/singleton',{activeSeasonId:null,lastClosedSeasonId:'s'});f.rows.set('seasons/s',{status:'COMPLETED'});
+  const offered=await f.offer();assert.equal(offered.offered,true);assert.equal(offered.invitation.battleId,'b3');
+ }finally{f.restore();}
+});
 test('SERVICE: policy revoked after approval before guard capture aborts offer and marker',async()=>{
  const f=await setup();
  try{

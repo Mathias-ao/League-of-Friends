@@ -10,11 +10,12 @@ export interface GoldPolicy {
   ffaPlacement?:Record<'warmup'|'mainEvent',{second:{gold:number};third:{gold:number}}>;
 }
 export interface SeasonBlocker {
-  kind:string;eventId:string|null;matchId:string|null;eventTitle:string|null;message:string;cancellable?:boolean;
+  kind:string;eventId:string|null;matchId:string|null;eventTitle:string|null;message:string;cancellable?:boolean;endsAt?:string;
 }
+export interface SeasonNotice {eventId:string|null;eventTitle:string|null;message:string;}
 export interface FinalStanding {rank:number;playerId:string;steamName:string;leaguePoints:number;mainEventWins:number;warmupWins:number;}
 export interface SeasonClosing {
-  seasonId:string;name:string;blockers:SeasonBlocker[];mainEventsPlayed:number;plannedMainEvents:number;
+  seasonId:string;name:string;blockers:SeasonBlocker[];notices?:SeasonNotice[];mainEventsPlayed:number;plannedMainEvents:number;
   standings:FinalStanding[];emperor:Omit<FinalStanding,'rank'>|null;championPlayerIds:string[];
 }
 

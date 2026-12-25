@@ -87,6 +87,8 @@ function ledgerId(matchId: string, revision: number, playerId: string, component
 export async function processMatchRewards(
   input: ProcessMatchRewardsInput,
   actor: ResultProcessingActor,
+  /** Settling a whole Season recalculates the best Warmups once per Event instead. */
+  bestWarmups = true,
 ) {
   const { requestId, matchId } = input;
 
@@ -497,7 +499,7 @@ export async function processMatchRewards(
     };
   });
 
-  const current=(await matchRef.get()).data();
+  const current=bestWarmups?(await matchRef.get()).data():null;
   if(current?.warmupScoringPolicy===BEST_WARMUP_POLICY&&current.eventId)await reconcileBestWarmups(current.eventId);
   return {
     success: true,

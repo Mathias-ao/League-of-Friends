@@ -47,7 +47,8 @@ test('closing lists what is unfinished, then names the Champion; opening shows a
    goldPolicy:{fingerprint:'gold-print',mainVictory:50,mainImperialVictory:10,policy},
    seasons:[{seasonId:'one',name:'The First',status:active?'ACTIVE':'COMPLETED',startsAt:null,endsAt:null},{seasonId:'two',name:'The Second',status:'DRAFT',startsAt:null,endsAt:null,plannedMainEvents:9}]}),
   seasonClosing:async()=>({seasonId:'one',name:'The First',mainEventsPlayed:8,plannedMainEvents:9,emperor:null,championPlayerIds:['p'],
-   blockers:blocked?[{kind:'EVENT',eventId:'e',matchId:null,eventTitle:'Last muster',message:'This Event is still a draft. Hold it or cancel it.',cancellable:true}]:[],
+   blockers:blocked?[{kind:'EVENT',eventId:'e',matchId:null,eventTitle:'Last muster',message:'This Event is still a draft. Hold it or cancel it.',cancellable:true},{kind:'RECKONING',eventId:'f',matchId:'m',eventTitle:'Great field',message:'The Reckoning is still collecting testimony.',endsAt:'2099-01-02T03:04:00Z'}]:[],
+   notices:[{eventId:'g',eventTitle:'Quiet muster',message:'A Bye is not reviewed.'}],
    standings:[{rank:1,playerId:'p',steamName:'Halvar',leaguePoints:12,mainEventWins:2,warmupWins:0}]}),
   cancelEvent:async(...args:unknown[])=>{calls.push(['cancel',...args]);blocked=false;},closeSeason:async(...args:unknown[])=>{calls.push(['close',...args]);active=null;},
   activateSeason:async(...args:unknown[])=>{calls.push(['open',...args]);}});
@@ -59,6 +60,7 @@ test('closing lists what is unfinished, then names the Champion; opening shows a
   assert.equal(button('Review activation').disabled,true,'one Season at a time');
   await click('Review closing');
   assert.match(document.body.textContent!,/8 of 9 planned Main Events/);assert.match(document.body.textContent!,/Last muster/);
+  assert.match(document.body.textContent!,/still collecting testimony\. It ends by itself on \w{3}, /);assert.match(document.body.textContent!,/Quiet muster — A Bye is not reviewed/);
   assert.doesNotMatch(document.body.textContent!,/Champion/);assert.equal(button('Close the Season').disabled,true);
   const reason=document.querySelector('textarea')!;
   await act(async()=>{Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype,'value')!.set!.call(reason,'It will not be held.');reason.dispatchEvent(new dom.window.Event('input',{bubbles:true}));});
