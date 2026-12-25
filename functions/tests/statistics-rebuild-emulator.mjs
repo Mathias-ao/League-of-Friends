@@ -9,7 +9,7 @@ import {getStorage} from 'firebase-admin/storage';
 import {HONOUR_FACTS_VERSION,projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {SEASON_SHOWCASE_VERSION} from '../lib/engines/seasonShowcaseProjection.js';
 import {EXPERIENCE_VERSION,statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
-import {competitiveRecordsChanged,refreshCompetitiveRecords,settleSeasonRecords} from '../lib/services/competitiveRecordsProjection.js';
+import {competitiveRecordsChanged,refreshCompetitiveRecords,readTrophies,settleSeasonRecords} from '../lib/services/competitiveRecordsProjection.js';
 import {statisticsMetadata} from '../lib/services/statisticsExperienceProjection.js';
 import {interceptTransactions} from './support/intercept-transactions.mjs';
 
@@ -155,9 +155,12 @@ await db.doc('matches/r2').update({activeResultDisputeId:'d'});await competitive
 assert.deepEqual(await holder(),['a',50]);
 // A closed Season keeps its records; the league follows the correction.
 await db.doc('matches/r2').update({activeResultDisputeId:null});await competitiveRecordsChanged();await refreshCompetitiveRecords();
+assert.deepEqual((await readTrophies('S')).map(row=>[row.name,row.possessions]),[['Fast Castle Trophy',[]],['Wonder Trophy',[]]],'nobody holds one yet');
+const last=[{playerId:'c',matchId:'r2',gameId:'g',atMs:1,fromMs:2,score:-9}];await db.doc('seasons/S/trophies/AR2_TROPHY_SWIFT_ASCENT').update({possessions:last});
 await db.doc('seasons/S').update({status:'COMPLETED'});
 await db.doc('matches/r2').update({status:'VOID'});await competitiveRecordsChanged();await refreshCompetitiveRecords();
 assert.deepEqual(await holder('seasons/S/replayRecords'),['c',70]);assert.deepEqual(await holder(),['a',50]);
+assert.deepEqual((await readTrophies('S'))[0].possessions,last,'and its last holder');
 // New numbers or methods rebuild once after a release, without any mark.
 const newRelease=()=>db.doc('leagueState/records').update({factsVersion:'older'});
 await newRelease();await db.doc('leagueRecords/AR2_REC_APM').delete();await refreshCompetitiveRecords();assert.deepEqual(await holder(),['a',50]);

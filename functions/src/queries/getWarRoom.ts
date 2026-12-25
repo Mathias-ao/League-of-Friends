@@ -6,6 +6,8 @@ import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import { grandOpening } from "../domain/grandOpening.js";
+import { holderAt, type TrophyStanding } from "../engines/trophies.js";
+import { readTrophies } from "../services/competitiveRecordsProjection.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 
 interface SeasonDocument {
@@ -31,6 +33,17 @@ interface ChallengeDocument {
   archivedAt?: Timestamp | null;
   matchId?: string | null;
   winningPlayerIds?: string[];
+}
+
+const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+/** The emblems under the Emperor. A trophy without a holder is left out. */
+export function trophyEmblems(rows: readonly TrophyStanding[], nameOf: (playerId: string) => string, nowMs: number) {
+  const holder = (id: string) => holderAt(rows.find(row => row.trophyId === id), nowMs);
+  const castle = holder("AR2_TROPHY_SWIFT_ASCENT"), wonder = holder("AR2_TROPHY_WONDER");
+  return {
+    ...(castle ? { "Fast Castle": { holder: nameOf(castle.playerId), record: `Castle Age at ${clock(-castle.score)}` } } : {}),
+    ...(wonder ? { Wonder: { holder: nameOf(wonder.playerId), record: `Wonder victories: ${Math.floor(wonder.score / 1e6)}` } } : {}),
+  };
 }
 
 export const getWarRoom = onCall(callableOptions, async (request) => {
@@ -75,11 +88,12 @@ export const getWarRoom = onCall(callableOptions, async (request) => {
   // Challenge history is private to its two participants. Do not return the
   // previous season-wide challenges collection to every active member.
   const seasonRef = db.collection(collections.seasons).doc(activeSeasonId);
-  const [seasonSnapshot, sent, received, playersSnapshot] = await Promise.all([
+  const [seasonSnapshot, sent, received, playersSnapshot, trophies] = await Promise.all([
     seasonRef.get(),
     declarations.challenge.collection(db).where("challengerPlayerId", "==", actor.playerId).get(),
     declarations.challenge.collection(db).where("challengedPlayerId", "==", actor.playerId).get(),
     db.collection(collections.players).get(),
+    readTrophies(activeSeasonId),
   ]);
   const season = seasonSnapshot.exists ? seasonSnapshot.data() as SeasonDocument : {};
   const players = playerMap(playersSnapshot);
@@ -154,5 +168,6 @@ export const getWarRoom = onCall(callableOptions, async (request) => {
     },
     challenges: viewerChallenges,
     viewerChallenges,
+    trophies: trophyEmblems(trophies, id => publicPlayer(id, players.get(id)).steamName, Date.now()),
   };
 });
