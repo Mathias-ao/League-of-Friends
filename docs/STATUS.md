@@ -54,20 +54,47 @@ The second 24 December release is live ([report](https://github.com/Mathias-ao/L
     6. One water Game with two fishing ponds, a forward Dock that attacks fishing ships there, and a transport landing before 30:00.
     7. One team Game in which Trade Carts are attacked.
     8. One Game in which someone deletes their starting Town Center after a new one stands, one with a Portuguese player in a team (the age times of that whole team are unknown), and for any Game already here, the time the starting Scout reached the enemy base, read from the replay.
-- **Release of part B: everything in one list** (worker, Functions and website together, in the order of the [runbook](OPERATIONS.md#release-to-eu-staging); no Firestore rules or indexes change).
-  1. **The owner approves:**
-     - the processor `ac5bac6e9315629a2855a36d7103c9a9b78a8cdcc98e1df856db7b00c4494966`. The approved list starts with `707cad2d…` and this one, and it is created before the four records are renewed;
+- **Release of part B: everything in one list, in the order of execution.** It contains #489 and #491 to #502 and replaces `29e8bab7`. Worker, Functions and website go out together, with uploads paused. The commands are in the [runbook](OPERATIONS.md#release-to-eu-staging). Firestore rules, indexes and packages do not change.
+  1. **The owner approves, in a comment on #269:**
+     - the processors `707cad2d4a46f3e960af6a7db59789df4a5888e3bd259df05401ff8d54dad930` (live now) and `ac5bac6e9315629a2855a36d7103c9a9b78a8cdcc98e1df856db7b00c4494966` (this release) as the first two entries of the approved list;
      - the progression value `a5925a24f815e9eac92087b2cb32bfbc630a49a2c9380e56bde61232b9916a7d`;
      - the recognition numbers, version 1, fingerprint `533f9cc6530912eb94856c05e53f4067fb8a28add08b6c0aecef1c4cfbfbcdfc`;
-     - the four records, renewed one last time in this order: Personality from `functions/config/personality.json` (digest `f11cded08f577a5a385b9055c5087b27b925a54c407d9a8e0fed3fc0a2c04a90`), V1 social runtime, Retainer disclosure, formal Duel. Personality shows nothing until the first and third are in place.
-  2. **Settings:** `AOF_NATIVE_REPLAY_PROCESSOR_REVISION` and `AOF_EU_AUTOMATIC_PROGRESSION_SHA256` take the values above. Remove `AOF_AI_WARMUP_PARTICIPATION_V1`, `AOF_HONOURS_PRIVATE_PREVIEW` and `VITE_AOF_HONOURS_PRIVATE_PREVIEW` if they are set. Keep `AOF_EVENT_GOLD_SEASON`, both Gold fingerprints and `AOF_EU_PROGRESSION_EXCLUDED_SOURCES` as they are.
-  3. **Worker:** check the memory, CPU and time limit of the deployed service before traffic moves. The largest accepted recording needs about 370 MiB and 30 seconds, the largest measured one 730 MiB and 42 seconds.
-  4. **New Functions:** `adminCloseSeason`, `adminGetSeasonClosing`, `adminReopenSeason`, `adminCancelEvent`.
-  5. **Delete these 12 hosted Functions:** `adminIngestReplayStats`, `adminProcessAchievements`, `adminProcessReplayAnalysis`, `adminProcessReplayDerivedStats`, `adminRebuildReplayPlayerStatistics`, `adminRebuildReplayRecords`, `adminRejectAIWarmup`, `adminSetReplayAnalysisConfig`, `adminUpsertAchievementDefinition`, `adminVerifyAIWarmup`, `disputeAIWarmup`, `getMyHonoursPreview`.
-  6. **Expect afterwards:** the five-minute schedule measures the stored Games once and builds records, honours and trophies, which removes the awards of the old engine. The cards of the two existing staging Events change. Recordings processed before keep their older facts.
-  7. **After it:** add the release commit to `APPROVED` in `.github/workflows/worker.yml`. A data reset must also clear `honourFacts`, `brokenRecords` and `seasons/{id}/trophies`.
+     - the Personality numbers, version 2, fingerprint `9792be1dc3b0fd5e8a2ed3411391febfbe4b9bc9ddc4427ff482eb36a65a5244`;
+     - the three approval records of step 7;
+     - the settings of step 3 and deleting the 12 Functions of step 8.
+  2. **Check before changing anything:**
+     - CI is green on the release commit, and the build prints both fingerprints above.
+     - `leagueState/singleton.activeSeasonId` names the live Season, and that Season is `ACTIVE`. Events, entries and Duels now go by this field. If it does not, stop and ask the owner.
+     - Read the memory, CPU, time limit and simultaneous requests of the live `aof-replay-worker-eu`; the repository does not hold them. The largest Game the upload accepts needs 25 to 30 seconds and 370 MiB on one core, the largest one measured 42 seconds and 730 MiB, each for one request. If the service has less, stop and ask the owner, because more is a cost decision.
+  3. **Prepare the settings file:**
+     - Change `AOF_DEPLOY_GIT_SHA` to the release commit, `AOF_NATIVE_REPLAY_PROCESSOR_REVISION` to `ac5bac6e…` and `AOF_EU_AUTOMATIC_PROGRESSION_SHA256` to `a5925a24…`, both in full from step 1. For the website, change `VITE_AOF_COMMIT_SHA`.
+     - Remove, if set: `AOF_AI_WARMUP_PARTICIPATION_V1`, `AOF_HONOURS_PRIVATE_PREVIEW` and `VITE_AOF_HONOURS_PRIVATE_PREVIEW`.
+     - Keep every other setting as it is, among them `AOF_EVENT_GOLD_SEASON`, `AOF_EVENT_GOLD_FINGERPRINT`, `AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS`, `AOF_EVENT_AUTOMATIC_VERDICT_SEASON`, the unset Streak Gold settings and the exclusion list `AOF_EU_PROGRESSION_EXCLUDED_SOURCES`.
+  4. **Export Firestore, then pause the three upload Functions.** Wait until nothing is processing.
+  5. **Worker:** deploy it with the memory, CPU and time limit read in step 2. Before it takes traffic, the image must report `ac5bac6e…` and the new revision must show the same limits.
+  6. **Functions and website**, with uploads still paused. Of the 156 Functions:
+     - four are new: `adminCloseSeason` and `adminGetSeasonClosing` (1 GiB, 540 seconds each), `adminReopenSeason` and `adminCancelEvent`;
+     - one gets more memory: `scheduleEventWarmups`, now 1 GiB. No other limit changes.
+     - Deploy the website directly after them, because opening a Season needs its new confirmation.
+  7. **Approved list and records, in this order.** Until this step is done, profiles show no Personality, Reputation or Relationships.
+     1. Run `approve-processor.mjs` twice, for `707cad2d…` and for `ac5bac6e…`. It comes first, because the two runtime records below name `707cad2d…` and count only while it is on the list.
+     2. `AOF_LIVING_HISTORY_PERSONALITY_V1`: `configuration` as in `functions/config/personality.json`, `configurationDigest` `f11cded08f577a5a385b9055c5087b27b925a54c407d9a8e0fed3fc0a2c04a90`, the next `revision`, and `authorizationRef` with the link to the owner's comment.
+     3. `AOF_RETAINER_DISCLOSURE_V1`: `personalityConfigurationDigest` takes the digest above. `socialPolicyRevision` and `personalityRuntimeRevision` take the values that `loadSocialAuthority` and `loadPersonalityAuthority` (`functions/src/services/disclosureAuthorities.ts`) return from the released code against the live database, with the new settings and `FUNCTION_REGION=europe-west1`. An empty answer means that a setting or an earlier point is wrong.
+     4. `AOF_WAR_ROOM_FORMAL_DUEL_V1`: the same `socialPolicyRevision`.
+     - **Leave `AOF_EU_TEST_D2_1_RUNTIME` and `AOF_EU_TEST_R_V1_1_RUNTIME` alone.** Unlike in earlier releases they stay valid as they are, and writing them again would change the values of points 3 and 4.
+  8. **Delete these 12 hosted Functions:** `adminIngestReplayStats`, `adminProcessAchievements`, `adminProcessReplayAnalysis`, `adminProcessReplayDerivedStats`, `adminRebuildReplayPlayerStatistics`, `adminRebuildReplayRecords`, `adminRejectAIWarmup`, `adminSetReplayAnalysisConfig`, `adminUpsertAchievementDefinition`, `adminVerifyAIWarmup`, `disputeAIWarmup`, `getMyHonoursPreview`.
+  9. **Restore the three upload Functions together, run `verify-release-settings.mjs` and read back.** It must report 156 Functions and list exactly the two processors. Both linked accounts must load their own profile and each other's summary. Relationships stay veiled.
+  10. **Expect afterwards:**
+      - The five-minute schedule measures the stored official Games once and builds records, honours and trophies. `leagueState/records` then shows it, and a second run changes nothing. The awards of the old engine disappear.
+      - Stored Statistics are brought up to date once, and the cards of the two existing staging Events change.
+      - The four old recordings keep their older facts and are not read again.
+  11. **After the release:**
+      - Add the release commit to `APPROVED` in `.github/workflows/worker.yml`, set the release tag and update this file.
+      - **Do not close the live Season on staging until the Season pages exist** (second part of F12). Until then players would find an empty Season page during the break.
+      - **No way back:** once a recording was read by the new worker, never return to an older worker or older Functions. They cannot read its statistics correctly.
+      - A data reset must also clear `honourFacts`, `brokenRecords` and `seasons/{id}/trophies`.
 - **Earned standing stays when AoF is updated (owner, 24 December; part B, task 1):** built ([08 §4.5](product/design/08-personality.md#45-updates-to-aof-owner-24-december-2026)), not on staging yet. Relationships, Reputation and Personality count every Game whose processor is on the owner's approved list. It goes out with the part B release; no league Game is played before that, so nothing is hidden.
-  - **From then on** a worker release adds one entry to the list ([Operations](OPERATIONS.md#release-to-eu-staging)) and renews none of the four.
+  - **From then on** a worker release adds one entry to the list ([Operations](OPERATIONS.md#release-to-eu-staging)) and renews no approval record.
 - **Very large Games (Organiser, 25 December; part B):** built, not on staging yet. A Game that is too large leaves only itself Pending. From the part B release, the long 4v4 on Michi is accepted at upload and graded; all other grades and published values stay the same ([System Map](product/SYSTEM-MAP.md), "Large recordings").
 - **Recognition, version 1 of the numbers (F1, part B):** built, not on staging yet. All 14a and 14b numbers are in one file ([guide](design/recognition.md)); F3, F5 and F7 put most of the rest to use, F6 the warfare medals. The Daring scale now follows [08 §6.2](product/design/08-personality.md#62-formula): a quarter of the strategic buildings forward is fully Daring, Donjons and Bombard Towers count, Outposts do not, and gates or Fish Traps no longer leave the scale Pending.
   - **The owner's five answers (25 December) are in it:** real age times count; eight ships make a Fish Boom record; 70% of a Villager bar must be proven, and unproven Villagers count as Town Center idle time; fighting counts for Elite Water Opening on water maps; a concluded Event keeps its Commendation cards, to be built before a second version of the numbers.
