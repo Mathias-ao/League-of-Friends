@@ -40,7 +40,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
   const own = playerId === actor.playerId;
   if (playerId.includes("/")) throw new HttpsError("not-found", "Player not found.");
 
-  // Who the player is, what they chose to show and which Season runs are always read live.
+  // Who the player is, which records they chose to show and which Season runs are always read live.
   const [playersSnapshot, leagueStateSnapshot] = await Promise.all([
     db.collection(collections.players).get(),
     db.collection(collections.leagueState).doc(leagueStateDocumentId).get(),
