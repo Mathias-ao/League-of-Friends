@@ -62,7 +62,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
   const { always, chosen } = (page.veiled ?? shared).awards;
   const choices = (player.showcasedAwardIds ?? []).slice(0, 3);
   // A choice that was taken back never waits for a rebuild.
-  const shown = [...always, ...chosen.filter((award) => choices.includes(award.awardId))];
+  const shown = [...always, ...chosen.filter((award) => choices.includes(award.awardId)).map((award) => ({ ...award, chosen: true as const }))];
   const eventIds = [...new Set([...shown, ...(page.own?.awards ?? [])].flatMap((award) => (award.battles ?? []).flatMap((row) => row.eventId ?? [])))];
   const events = new Map((await Promise.all(eventIds.map((id) => db.collection(collections.events).doc(id).get()))).map((event) => [event.id, event.data()?.title]));
   const title = (eventId: string | null) => eventId === null ? "War Room contest" : String(events.get(eventId) ?? eventId);

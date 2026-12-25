@@ -90,6 +90,7 @@ assert.equal(mine.achievementCollection.length,6);assert.equal(mine.player.goldB
 for(const view of [others,admins]){
   assert.equal(view.achievementCollection,undefined);assert.deepEqual(view.relationships,[]);assert.deepEqual(view.achievements.map(a=>a.name),['Medal','A School','Shown']);
   assert.deepEqual(view.achievements[0].battles.map(row=>row.title),['First Muster']);
+  assert.deepEqual(view.achievements.map(a=>a.chosen),[undefined,undefined,true]);
 }
 assert.equal(others.player.goldBalance,undefined);assert.equal(admins.player.goldBalance,7);
 const plainRead=await readPage('player','a');
