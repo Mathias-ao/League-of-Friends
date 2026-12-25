@@ -23,6 +23,19 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# The most MiB the unpacked statistics of each recording may take, about a fifth above their size on 25 December 2026.
+# The upload accepts 64. If a change needs more, raise the number here and say why in its PR.
+SIZE_BUDGETS = {"697147d6": 6, "2d7a0dcb": 16, "085565a3": 24, "e7e05bb7": 1.25, "b84baae2": 1.1, "813c38ac": 3.8}
+
+
+def check_size(source, manifest):
+    budget = SIZE_BUDGETS.get(sha256(source.read_bytes()).hexdigest()[:8])
+    size = manifest["statistics"]["uncompressedBytes"] / 2**20
+    if budget is None or size > budget:
+        raise ValueError(f"Statistics take {size:.2f} MiB, budget {budget} (SIZE_BUDGETS)")
+    print(f"Statistics take {size:.2f} of {budget} MiB")
+
+
 def check_188329(coverage, status, queue_scope):
     caps = coverage["capabilities"]
     for key in ("queueRequests", "researchRequests", "buildingPlacements"):
@@ -247,6 +260,7 @@ def produce(tree, source, target, reference):
     print(target.name, native_processor_revision(), json.dumps(timings), flush=True)
 
     if not reference:
+        check_size(source, json.loads((target / "manifest.json").read_bytes()))
         from header_compat import parse
         from match_facts import game_conditions
         with source.open("rb") as stream:
