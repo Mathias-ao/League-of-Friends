@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {honourEligibility,cardEligibility} from '../lib/engines/gameConditions.js';
+import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {standard} from './support/game-conditions.mjs';
 
 test('settings combine independently and never invent defaults',()=>{
@@ -62,7 +63,7 @@ test('synthetic ordinary FFA keeps independent opponents and can earn individual
   const game={...match,gameId:'g',eventId:null,sourceHash:'a'.repeat(64),version:EXPERIENCE_VERSION,
     eligible:true,revision:1,contextKey:'FFA',durationMs:1800000,gameConditions:standard(3),
     players:participants.map(p=>({...p,values:{castle:800000,assistsOut:20},models:{castle:'TEST',assistsOut:'TEST'},responseTimes:[]}))};
-  const cards=selectBattleShowcase({match,game});
+  const cards=selectBattleShowcase({match,game},RECOGNITION);
   assert.ok(cards.some(c=>c.catalogueId.startsWith('castle:')));
   assert.ok(!cards.some(c=>c.catalogueId.startsWith('assistsOut:')));
 });

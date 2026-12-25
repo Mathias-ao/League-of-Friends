@@ -5,7 +5,7 @@ import {FieldValue,Timestamp,type DocumentReference,type Transaction} from 'fire
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
 import {collections} from '../domain/collections.js';
-import {COMPETITIVE_RECORDS_VERSION,buildCompetitiveRecords,winStreakRecord,type RecordGame,type RecordStanding} from '../engines/competitiveRecords.js';
+import {COMPETITIVE_RECORDS_VERSION,buildCompetitiveRecords,recordsBrokenByEvent,winStreakRecord,type BrokenRecord,type RecordGame,type RecordStanding} from '../engines/competitiveRecords.js';
 import {HONOUR_FACTS_VERSION,projectHonourFacts,type HonourFacts} from '../engines/honourFacts.js';
 import {nativeStatisticsExperienceInput} from '../engines/nativeStatisticsReadAdapter.js';
 import {RECOGNITION} from '../engines/recognitionBalance.js';
@@ -56,13 +56,16 @@ async function measureGame(game:GameStatistics):Promise<void>{
     facts,reason,measuredAt:Timestamp.now()});
 }
 
+/** What each Event broke, for its Commendations. Server only: the Event read turns it into cards. */
+const eventRecords=()=>db.collection('brokenRecords');
+export const readBrokenRecords=async(tx:Transaction,eventId:string)=>((await tx.get(eventRecords().doc(eventId))).data()?.records??[]) as BrokenRecord[];
 const seasonRecords=(season:DocumentReference)=>season.collection('replayRecords');
 /** Rebuilds inside one transaction. Gives back the Games without measures, and then writes nothing: their records
  * would disappear for a while. */
 async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[]>{
-  const [dataset,seasons,stored,stamp]=await Promise.all([collectStatistics({},tx),tx.get(db.collection(collections.seasons)),
+  const [dataset,seasons,stored,broken,stamp]=await Promise.all([collectStatistics({},tx),tx.get(db.collection(collections.seasons)),
     // The stamp is read too, so a change marked meanwhile starts this again.
-    tx.get(db.collection(collections.leagueRecords)),tx.get(recordsStamp())]);
+    tx.get(db.collection(collections.leagueRecords)),tx.get(eventRecords()),tx.get(recordsStamp())]);
   const official=dataset.games.filter(game=>game.eligible&&game.format!=='AI_WARMUP');
   const facts=await Promise.all(official.map(game=>tx.get(factsRef(game))));
   const missing=official.filter((game,i)=>!bound(facts[i].data(),game));
@@ -80,8 +83,10 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
   const rebuiltAt=Timestamp.now(),configuration={version:RECOGNITION.version,fingerprint:RECOGNITION.fingerprint};
   const row=(ref:DocumentReference,record:RecordStanding,scope:'LIFETIME'|'SEASON',seasonId:string|null)=>
     ({ref,data:{...record,configuration:configuration.version,scope,seasonId,rebuiltAt}});
-  replaceProjection([...stored.docs,...kept.flatMap(rows=>rows.docs)],[
+  replaceProjection([...stored.docs,...broken.docs,...kept.flatMap(rows=>rows.docs)],[
     ...league.map(record=>row(db.collection(collections.leagueRecords).doc(record.code),record,'LIFETIME',null)),
+    ...[...recordsBrokenByEvent(games,RECOGNITION)].map(([eventId,records])=>({ref:eventRecords().doc(eventId),
+      data:{eventId,records,configuration:configuration.version,rebuiltAt}})),
     // A closed Season keeps the records it ended with.
     ...open.flatMap(season=>[...buildCompetitiveRecords(games.filter(({game})=>game.affectsSeason&&game.seasonId===season.id),RECOGNITION),
       ...streaks.find(row_=>row_.id===season.id)!.rows].map(record=>row(seasonRecords(season.ref).doc(record.code),record,'SEASON',season.id))),

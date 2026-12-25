@@ -2,7 +2,7 @@
 
 [recognition.json](../../functions/config/recognition.json) is the only home of the numbers behind Distinctions, Schools, records, Commendations, High Distinctions, Trophies and The Unbroken. [14a](../product/design/14a-opening-mastery.md) and [14b](../product/design/14b-attainment-requirements.md) hold their meaning, the proof each one needs and its nearest miss.
 
-**Written down is not yet in use.** Today the records, the grades of The Last Standard and the victories of The Unbroken are read from the file. The Event's Commendations still use the older bars in `eventRoundoffCatalogue.ts` until F4. F3 to F7 in the [System Map](../product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026) bring in the rest.
+**Written down is not yet in use.** Today the records, the Commendations, the grades of The Last Standard and the victories of The Unbroken are read from the file. F3 and F5 to F7 in the [System Map](../product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026) bring in the rest.
 
 | Part | What it holds |
 | --- | --- |
@@ -16,7 +16,7 @@
 - **Times** are in-game `"minutes:seconds"`. A name ending in `ByAfterFeudal` or `ByAfterCastle` counts from that age, any other from the start of the Game.
 - **Shares** run from 0 to 1. The Wonder Trophy counts in half points.
 
-**A new version.** Never change or remove a version that a release has carried. Add one with the date it starts in `from`, never during an Event, and add its fingerprint to the approved list in [recognitionBalance.ts](../../functions/src/engines/recognitionBalance.ts) with the owner's decision. A Game is judged by the version in force when it was played and by every later one, and the first that grants a rank is recorded. So a lower bar reaches back, and a higher one takes nothing away ([14b §1](../product/design/14b-attainment-requirements.md#1-rules-for-every-honour)).
+**A new version.** Never change or remove a version that a release has carried. Add one with the date it starts in `from`, never during an Event, and add its fingerprint to the approved list in [recognitionBalance.ts](../../functions/src/engines/recognitionBalance.ts) with the owner's decision. A Game is judged by the version in force when it was played and by every later one, and the first that grants a rank is recorded. So a lower bar reaches back, and a higher one takes nothing away ([14b §1](../product/design/14b-attainment-requirements.md#1-rules-for-every-honour)). Commendations are read with the newest version only. That makes no difference while there is one; before a second one is added, `concludedEventCards` must be decided and built.
 
 Run `npm run build --prefix functions`. It validates the file and prints each version with its fingerprint. A missing field, an impossible value or a changed number stops the build, and stops the Functions from loading.
 

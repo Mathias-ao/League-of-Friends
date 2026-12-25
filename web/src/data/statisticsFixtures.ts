@@ -1,5 +1,14 @@
 import {EXPERIENCE_VERSION,METRICS,median,type GameStatistics,type PlayerMeasurement,type StatisticsDataset} from '../domain/statistics';
 import type {MatchRecord,PlayerRecord} from '../domain/league';
+import {EVENT_SHOWCASE_CATALOGUE,EVENT_SHOWCASE_METRICS,type EventShowcaseItem} from '../domain/eventRoundoffShowcase';
+
+/** Sample Commendations. The server works out the real ones. */
+export const sampleCommendations=(match:MatchRecord,rows:readonly (readonly [catalogueId:string,value:string,playerId:string|undefined])[]):EventShowcaseItem[]=>
+  rows.flatMap(([catalogueId,value,playerId])=>{
+    const entry=EVENT_SHOWCASE_CATALOGUE.find(row=>row.id===catalogueId)!,rule=EVENT_SHOWCASE_METRICS.find(row=>row.id===entry.accomplishmentId);
+    return playerId?[{id:catalogueId+':'+playerId,catalogueId,rank:entry.rank,tier:entry.tier,category:rule?.category??'Victory',emblem:entry.emblem,title:entry.title,value,
+      detail:'Sample. '+(rule?.meaning??'A confirmed victory.'),playerIds:[playerId],sources:[{matchId:match.matchId,revision:1,act:match.scoringAct,role:'EVENT' as const}]}]:[];
+  });
 
 /** Deliberately synthetic fixtures, confined to the labelled preview repository. */
 export function illustrativeGame(match:MatchRecord,index:number,players:PlayerRecord[]):GameStatistics{
@@ -88,6 +97,7 @@ export function illustrativeGame(match:MatchRecord,index:number,players:PlayerRe
   if(index===7&&game.players.length>=4){game.episodes.push({id:'great-1',kind:'greatBattle',atMs:1840000,endMs:1920000,actors:game.players.map(p=>p.playerId),targets:[],label:'Great Battle'});for(const player of game.players)player.values.greatBattles=1;}
   for(const p of game.players){p.values.response=median(p.responseTimes);p.values.firstRaid=Math.min(...game.episodes.filter(e=>e.kind==='raid'&&e.actors.includes(p.playerId)).map(e=>e.atMs));}
   game.episodes.sort((a,b)=>a.atMs-b.atMs);
+  if(game.eligible)game.commendations=sampleCommendations(match,[['castle:NOTABLE','≈ 15:40',roster[0]?.playerId],['farmsPlaced:NOTABLE','46.2 Farm sites per 30 min',roster[1]?.playerId]]);
   return game;
 }
 

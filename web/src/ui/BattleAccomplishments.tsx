@@ -1,18 +1,15 @@
 import {honourEligibility,honourGroups,recordedHandicap} from '../../../functions/src/engines/gameConditions';
 import {Decoration} from './VerdictArt'
 import {useState} from 'react';
-import {selectBattleShowcase,type EventShowcaseItem} from '../domain/eventRoundoffShowcase';
+import type {EventShowcaseItem} from '../domain/eventRoundoffShowcase';
 import type {GameStatistics} from '../domain/statistics';
 import type {MatchDetail} from '../domain/league';
 
 import {BattleOverlay} from './BattleOverlay';
 
 export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:boolean;game:GameStatistics;data:MatchDetail;preview:boolean}){
-  const record=data.games.find(row=>row.gameId===game.gameId),roster=record?.players??[];
-  const items=record?selectBattleShowcase({game,match:{...data.match,participants:roster},illustrative:preview,
-    pendingResultSource:{gameStatus:record.status,resultPending:!record.result,resultDisputeOpen:record.resultDisputeOpen,
-      statisticsState:record.replay?.statisticsState??null,statisticsId:record.replay?.statisticsId??null,
-      statisticsRevision:record.replay?.statisticsRevision??null}}):[];
+  // The server judges the Game. This page only drops cards whose recording or status has changed since.
+  const record=data.games.find(row=>row.gameId===game.gameId),items=game.commendations??[];
   // A result dispute does not authenticate the underlying source. Without
   // independent source-dispute authority, this path fails closed on disputes.
   // Bind even officially qualified Game cards to the *current* READY source.
@@ -20,7 +17,7 @@ export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:
   const currentSource=record?.replay?.statisticsState==='READY'&&
     record.replay.statisticsId===game.sourceHash&&
     record.replay.statisticsRevision===game.revision;
-  if(!record||record.resultDisputeOpen||(!preview&&!currentSource))return null;
+  if(!record||record.resultDisputeOpen||['DISPUTED','CANCELLED'].includes(record.status)||(!preview&&!currentSource))return null;
   const eligibility=honourEligibility(game.gameConditions,game.players.length);
   const notices=preview?[]:honourGroups.flatMap(group=>{
     const decision=eligibility[group];

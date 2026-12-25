@@ -149,6 +149,12 @@ test('genuine: a 1v1 gives every record it can prove, equal to its own evidence'
     assert.equal(read('CASTLE',playerId).value?.value??null,castle?.reached?(castle.startsAtMs+160_000)/1000:null);
     assert.equal(read('WALLS_20',playerId).value?.value??0,own.walls.filter(row=>row.atMs<=20*min).reduce((sum,row)=>sum+row.newTiles,0));
     assert.equal(read('MAP_EXPLORED_20',playerId).value.value,own.ground.find(row=>row.minute===20).crossedPercent);
+    // The Commendations' measures agree with the worker's own layer for the first 40 minutes.
+    const measured=game.players[i].commendationFacts,sites=raw.openingEvidence.players[i].sites;
+    for(const [buildingId,times] of [[109,measured.townCentersAtMs],[82,measured.castlesAtMs]])
+      assert.deepEqual(times.filter(at=>at<=40*min),sites.find(row=>row.buildingId===buildingId)?.placedAtMs??[]);
+    assert.deepEqual([measured.startingTownCenters,measured.tributeToAllies,measured.farmSites],[1,0,read('FARMS',playerId).value.value]);
+    assert.equal(measured.provenVillagersBy20,3+raw.openingEvidence.players[i].villagersSeen.filter(row=>row.minute<=20).at(-1).count);
     // Same-ground placements in the first 40 minutes are counted by the worker with the same rule.
     const farms=raw.openingEvidence.players[i].sites.find(row=>row.buildingId===50)?.placedAtMs.length??0;
     assert.ok(read('FARMS',playerId).value.value>=farms&&game.durationMs>40*min||read('FARMS',playerId).value.value===farms);

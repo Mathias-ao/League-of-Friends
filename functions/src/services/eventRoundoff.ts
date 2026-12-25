@@ -3,6 +3,8 @@ import {createHash} from 'node:crypto';
 import {db} from '../config/firebase.js';
 import {POINT_UNITS} from '../engines/seasonPoints.js';
 import {selectEventShowcase} from '../engines/eventRoundoffShowcase.js';
+import {RECOGNITION} from '../engines/recognitionBalance.js';
+import {readBrokenRecords} from './competitiveRecordsProjection.js';
 import {collectStatistics} from './statisticsExperienceProjection.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
 import {eventTreasury} from '../engines/eventTreasury.js';
@@ -13,7 +15,7 @@ import {selectBestWarmups,warmupCandidate} from './bestWarmup.js';
 type OfficialBattle={matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'};
 export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
  return db.runTransaction(async tx=>{
-  const [event,matches,ledger,dataset,selections]=await Promise.all([tx.get(db.collection('events').doc(eventId)),tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),collectStatistics({eventId},tx),tx.get(db.collection('events').doc(eventId).collection('warmupSelections'))]);
+  const [event,matches,ledger,dataset,selections,brokenRecords]=await Promise.all([tx.get(db.collection('events').doc(eventId)),tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leaguePointLedger').where('eventId','==',eventId)),collectStatistics({eventId},tx),tx.get(db.collection('events').doc(eventId).collection('warmupSelections')),readBrokenRecords(tx,eventId)]);
   const viewerGold=viewerPlayerId?await tx.get(db.collection('goldLedger')
     .where('playerId','==',viewerPlayerId).where('eventId','==',eventId)):null;
   const viewerTreasury=viewerPlayerId&&viewerGold?eventTreasury(viewerGold.docs.map(row=>row.data()),eventId,viewerPlayerId,
@@ -74,7 +76,7 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string) {
     item[field]+=Number(entry.amountUnits??Number(entry.amount??0)*POINT_UNITS)/POINT_UNITS;points.set(entry.playerId,item);
   }
   const rows=[...points.values()].sort((a,b)=>a.playerId.localeCompare(b.playerId));
-  const showcase=selectEventShowcase({eventId,matches:showcaseMatches,games:dataset.games});
+  const showcase=selectEventShowcase({eventId,matches:showcaseMatches,games:dataset.games,brokenRecords},RECOGNITION);
   officialBattles.sort((a,b)=>a.matchId.localeCompare(b.matchId));
   const mainMatches=matches.docs.filter(m=>m.data().scoringSnapshot?.rules?.act==='MAIN'&&
     !['PROPOSED','CANCELLED','VOID','SUPERSEDED'].includes(m.data().status));

@@ -66,6 +66,7 @@ export interface PlayerMeasurement {
   playerId:string;name:string;team:number|null;civilization:string|null;opening:string|null;mainUnit:string|null;
   values:Record<string,number|null>;unavailable:Record<string,string>;models:Record<string,string>;
   composition:Record<string,number>|null;responseTimes:number[];
+  commendationFacts?:import('./commendationFacts.js').CommendationFacts;
   byAge:Record<string,Record<string,number>>;
   details:{label:string;value:string;atMs:number|null;category:Category}[];
 }
@@ -81,6 +82,8 @@ export interface GameStatistics {
   knownGameIds?:string[];
   /** Only terminal Games proved unused by the current finalized series result. */
   unusedGameIds?:string[];
+  /** With one Battle only: this Game's Battlefield Commendations. */
+  commendations?:import('./eventRoundoffCatalogue.js').EventShowcaseItem[];
   /** False when required series slots have no authoritative Game identity yet. */
   gameManifestComplete?:boolean;
   /** Collector-qualified current source measurements while the official result is pending.
@@ -399,6 +402,12 @@ export class StatisticsExperience {
   }
 }
 export function formatTime(ms:number):string {const seconds=Math.round(ms/1000);return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;}
+/** A record's value with its unit. "seconds" is in-game time, "s" a short delay. */
+export function formatRecord(value:number,unit?:string):string{
+  if(unit==='seconds')return formatTime(value*1000);
+  const text=value.toLocaleString('en-GB',{maximumFractionDigits:2});
+  return unit?.startsWith('%')?text+unit:unit?`${text} ${unit}`:text;
+}
 export function formatStatistic(value:number|null|undefined,metric:MetricDefinition):string {
   if(value==null)return '—';if(metric.unit==='ms')return formatTime(value);if(metric.unit==='seconds')return value.toFixed(1)+'s';
   return new Intl.NumberFormat('en-GB',{maximumFractionDigits:metric.unit==='percent'?1:1}).format(value)+(metric.unit==='percent'?'%':'');

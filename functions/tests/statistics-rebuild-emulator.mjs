@@ -140,7 +140,7 @@ const records=await rows('leagueRecords');
 await processRecords(input('r2'),actor);await refreshCompetitiveRecords();assert.deepEqual(await rows('leagueRecords'),records,'a repeat writes no record');
 
 // A better Game whose recording cannot be reached just now: its result is done, and the standing records stay.
-await battle('r3',match(22,['e'],['f']));await recorded('r3','3'.repeat(64),90,false);
+await battle('r3',{...match(22,['e'],['f']),eventId:'E'});await recorded('r3','3'.repeat(64),90,false);
 await db.doc('matches/r3/games/g/replaySources/'+'3'.repeat(64)).update({statistics:{path:'none',sha256:'0'.repeat(64)}});
 await processRecords(input('r3'),actor);assert.ok(!(await job('r3')).pendingSteps.includes('RECORDS'));
 await assert.rejects(refreshCompetitiveRecords());assert.deepEqual(await rows('leagueRecords'),records);
@@ -152,13 +152,16 @@ await assert.rejects(refreshCompetitiveRecords(),/Injected outage/);restore();
 assert.deepEqual(await rows('leagueRecords'),records,'a rebuild that fails half-way changes nothing');
 await refreshCompetitiveRecords();assert.deepEqual(await holder('seasons/S/replayRecords'),['e',90]);
 await db.doc('seasons/S').update({status:'ACTIVE'});
+// Its Event broke both records, for its Commendations. Nobody played three Games before.
+const broken=async()=>(await db.doc('brokenRecords/E').get()).data()?.records.map(row=>[row.scope,row.recordId,row.previous,row.value,row.playerIds.join(),row.previousGame.matchId]);
+assert.deepEqual(await broken(),['LEAGUE','SEASON'].map(scope=>[scope,'AR2_REC_APM',70,90,'e','r2']));
 assert.deepEqual(await holder(),['e',90]);
 
 // Measures of a replaced recording never count, and a withdrawal gives the record back. The mark alone is enough.
 await refreshCompetitiveRecords();assert.deepEqual(await holder(),['e',90]);
 await db.doc('matches/r3/games/g/replaySources/'+'3'.repeat(64)).update({state:'WITHDRAWN'});
 await refreshCompetitiveRecords();assert.deepEqual(await holder(),['e',90],'nothing marked, nothing rebuilt');
-await competitiveRecordsChanged();await refreshCompetitiveRecords();assert.deepEqual(await holder(),['c',70]);
+await competitiveRecordsChanged();await refreshCompetitiveRecords();assert.deepEqual(await holder(),['c',70]);assert.equal(await broken(),undefined);
 // A dispute leaves the Battle out until it ends.
 await db.doc('matches/r2').update({activeResultDisputeId:'d'});await competitiveRecordsChanged();await refreshCompetitiveRecords();
 assert.deepEqual(await holder(),['a',50]);
