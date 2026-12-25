@@ -24,8 +24,6 @@ const time:Reader<number>=(value,label)=>{
 const oneOf=<T extends string>(...allowed:T[]):Reader<T>=>(value,label)=>
   allowed.includes(value as T)?value as T:refuse(label,'one of '+allowed.join(', '));
 /** Null until the owner decides. Whatever reads it stays Pending and never guesses. */
-const decision=<T>(read:Reader<T>):Reader<T|null>=>(value,label)=>value===null?null:read(value,label);
-const yesOrNo:Reader<boolean>=(value,label)=>typeof value==='boolean'?value:refuse(label,'true or false');
 
 type Four<T>=readonly [T,T,T,T];
 type Three=readonly [number,number,number];
@@ -66,9 +64,7 @@ const levels:Reader<Four<DisciplineLevel>>=(value,label)=>{
 const trade={tradeUnits:more,lasting:longer,tiles:count};
 
 const shape={
-  choices:{ageComparison:decision(oneOf('NORMAL_RESEARCH_TIME','OWN_RESEARCH_TIME')),
-    navalRushFightsCountOnWater:decision(yesOrNo),concludedEventCards:decision(oneOf('KEEP','JUDGE_AGAIN'))},
-  shared:{discipline:{BASIC:share,GOOD:share,STRONG:share,EXCEPTIONAL:share},provenVillagerShare:decision(share),
+  shared:{discipline:{BASIC:share,GOOD:share,STRONG:share,EXCEPTIONAL:share},provenVillagerShare:share,
     militaryActivity:{attackOrders:count,lasting:time},ecoFeudalByAfterFeudal:time,ecoCastleByAfterCastle:time,ecoExtraBy:time,
     effectiveAllianceLasts:time,
     significantAssist:{attackLasts:time,attackingObjects:count,helpingObjects:count,helpingShareOfDefence:share,helpLasts:time}},
@@ -140,7 +136,7 @@ const shape={
       technologiesByAfterCastle:time,discipline:level},
   },
   records:{minimumGame:{AR2_REC_FARMS:time,AR2_REC_COMMITTED_GAME:time,AR2_REC_RAIDS:time,AR2_REC_ASSISTS:time,AR2_REC_BATTLES:time,
-    AR2_REC_GOLD:time,AR2_REC_APM:time},drushAndRushUnits:count,fastCastleBoomTownCenters:count,fishBoomFishingShips:decision(count)},
+    AR2_REC_GOLD:time,AR2_REC_APM:time},drushAndRushUnits:count,fastCastleBoomTownCenters:count,fishBoomFishingShips:count},
   commendations:{rateMinutes:count,rateMinimumGame:time,placementsWithin:time,apmMinimumPlay:time,responses:count,perCategory:count,
     bars:{goldControl:rises,raidsOut:rises,battlesFought:rises,assistsOut:rises,cooperation:rises,tributeSent:rises,army20:rises,
       villagers20:rises,farmsPlaced:rises,villagerRequests:rises,townCenters:rises,unitRequests:rises,castles:rises,forward:rises,
@@ -172,8 +168,8 @@ function readShape(value:unknown,expected:Shape,label:string):Record<string,unkn
 /** The only approval check: the versions the owner approved and the exact numbers approved. Awards name the
  * version that granted them, so an entry never changes once a release has carried it. */
 const approved:Readonly<Record<string,string>>=Object.freeze({
-  // Owner, 20 and 22 December 2026 (14a, 14b). Open choices hold null.
-  AOF_RECOGNITION_BALANCE_V1:'33d74ef628d7225fb76b8fe880e111925c8f3f4fc7b1d4597c5e4e086e386be9',
+  // Owner, 20, 22 and 25 December 2026 (14a, 14b).
+  AOF_RECOGNITION_BALANCE_V1:'533f9cc6530912eb94856c05e53f4067fb8a28add08b6c0aecef1c4cfbfbcdfc',
 });
 
 export function prepareRecognitionBalance(input:unknown):RecognitionBalance{

@@ -3,20 +3,19 @@ import assert from 'node:assert/strict';
 import {buildHighDistinctions,judgeHighDistinction} from '../lib/engines/highDistinctions.js';
 import {projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
-import {at,decided,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
+import {at,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
 
-const judge=(id,options,balance=decided)=>judgeHighDistinction(played(options),'a','AR2_HIGH_'+id,balance);
+const judge=(id,options,balance=RECOGNITION)=>judgeHighDistinction(played(options),'a','AR2_HIGH_'+id,balance);
 /** 117 Villagers from one long queue and three to start with. */
 const villagers=count=>known({buildingIds:[109],unitIds:[83],startMs:[0],eachMs:[15_000],counts:[count],unsure:[]});
-const seal={production:villagers(117),provenVillagers:known(Array(40).fill(105)),townCentersPlacedAtMs:known([at(15),at(20),at(30)]),housingBy30:known(50),remoteZonesAt30:known(4)};
+const seal={production:villagers(117),provenVillagers:known(Array(40).fill(81)),townCentersPlacedAtMs:known([at(15),at(20),at(30)]),housingBy30:known(50),remoteZonesAt30:known(4)};
 
 test('The Seal of Prosperity needs every part of it by 30:00',()=>{
   assert.equal(judge('SEAL_OF_PROSPERITY',{facts:seal}),true);
   assert.equal(judge('SEAL_OF_PROSPERITY',{facts:{...seal,housingBy30:known(null)}}),true,'a civilization without Houses');
-  for(const [name,facts] of Object.entries({'119 Villagers':{production:villagers(116)},'a late Town Center':{townCentersPlacedAtMs:known([at(15),at(20),at(30)+1])},'nine Houses':{housingBy30:known(45)},'three settlements':{remoteZonesAt30:known(3)},'too little proven':{provenVillagers:known(Array(40).fill(104))}}))
+  for(const [name,facts] of Object.entries({'119 Villagers':{production:villagers(116)},'a late Town Center':{townCentersPlacedAtMs:known([at(15),at(20),at(30)+1])},'nine Houses':{housingBy30:known(45)},'three settlements':{remoteZonesAt30:known(3)},'too little proven':{provenVillagers:known(Array(40).fill(80))}}))
     assert.equal(judge('SEAL_OF_PROSPERITY',{facts:{...seal,...facts}}),false,name);
   for(const key of Object.keys(seal))assert.equal(judge('SEAL_OF_PROSPERITY',{facts:{...seal,[key]:pending('UNREAD')}}),null,key+' unread');
-  assert.equal(judge('SEAL_OF_PROSPERITY',{facts:seal},RECOGNITION),null,'the owner has not set the share of proven Villagers');
   assert.equal(judge('SEAL_OF_PROSPERITY',{facts:seal,game:{durationMs:at(29)}}),false);
   for(const conditions of [{startingAge:1},{resources:2},{sharedLandmass:false}])assert.equal(judge('SEAL_OF_PROSPERITY',{facts:seal,conditions}),false);
 });
@@ -29,7 +28,7 @@ test('The Gilded Dominion needs every part of it by 45:00 in a Main Event',()=>{
   for(const key of ['goldPercent','goldZones','goldSpent','tradeCarts'])assert.equal(judge('GILDED_DOMINION',dominion({[key]:null})),null,key+' unread');
   for(const act of ['WARMUP',null])assert.equal(judge('GILDED_DOMINION',dominion({},{game:{act}})),false);
   const duel=played(dominion({goldPercent:90}));duel.game.players=duel.game.players.filter(row=>['a','foe'].includes(row.playerId));duel.game.gameConditions.players.length=2;
-  assert.equal(judgeHighDistinction(duel,'a','AR2_HIGH_GILDED_DOMINION',decided),false,'a duel');
+  assert.equal(judgeHighDistinction(duel,'a','AR2_HIGH_GILDED_DOMINION',RECOGNITION),false,'a duel');
   // Reached early, or in a Game that ended before 45:00.
   assert.equal(judge('GILDED_DOMINION',dominion({minute:30})),true);
   assert.equal(judge('GILDED_DOMINION',dominion({minute:30,markets:0},{game:{durationMs:at(40)}})),null);
@@ -58,14 +57,14 @@ test('alone, trade must have been possible',()=>{
 });
 test('each is held once, from its first Game, and goes when that Game does',()=>{
   const games=[played({id:'m2',atMs:2,facts:seal}),played({id:'m1',atMs:1,facts:seal}),played({id:'m3',atMs:3,...dominion()})];
-  const held=list=>(buildHighDistinctions(list,[decided]).get('a')??[]).map(row=>[row.name,row.matchId]);
+  const held=list=>(buildHighDistinctions(list,[RECOGNITION]).get('a')??[]).map(row=>[row.name,row.matchId]);
   assert.deepEqual(held(games),[['The Seal of Prosperity','m1'],['The Gilded Dominion','m3']]);
   games[1].game.eligible=false;games[2].game.eligible=false;
   assert.deepEqual(held(games),[['The Seal of Prosperity','m2']]);
-  assert.equal(buildHighDistinctions(games,[decided]).has('foe'),false);
+  assert.equal(buildHighDistinctions(games,[RECOGNITION]).has('foe'),false);
 });
 test('every number of the two changes a result',()=>{
   const games=[...made];
   for(const id of ['AR2_HIGH_SEAL_OF_PROSPERITY','AR2_HIGH_GILDED_DOMINION'])
-    assert.deepEqual(idleNumbers(decided,balance=>balance.highDistinctions[id],balance=>JSON.stringify(games.map(entry=>judgeHighDistinction(entry,'a',id,balance)))),[],id);
+    assert.deepEqual(idleNumbers(RECOGNITION,balance=>balance.highDistinctions[id],balance=>JSON.stringify(games.map(entry=>judgeHighDistinction(entry,'a',id,balance)))),[],id);
 });

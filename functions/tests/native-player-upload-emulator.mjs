@@ -20,7 +20,7 @@ import {getStatisticsExperience} from '../lib/queries/getStatisticsExperience.js
 import {readSeasonCompetitionRecords} from '../lib/queries/seasonCompetitionRecord.js';
 import {readActiveNativeBattleDetail} from '../lib/queries/getActiveNativeBattleDetail.js';
 import {collectStatistics} from '../lib/services/statisticsExperienceProjection.js';
-import {refreshCompetitiveRecords} from '../lib/services/competitiveRecordsProjection.js';
+import {competitiveRecordsChanged,refreshCompetitiveRecords} from '../lib/services/competitiveRecordsProjection.js';
 import {resolveRecordingResult} from '../lib/services/recordingResult.js';
 import {readMyBattleOccurrence,attestBattleOccurrence} from '../lib/commands/results/battleOccurrence.js';
 import {verifiedOccurrence} from '../lib/integration/battleOccurrence.js';
@@ -327,7 +327,7 @@ async function runCase([name,format,expected]){
   }
   let dataset=await collectStatistics({matchId});assert.equal(dataset.games.length,1);assert.equal(dataset.games[0].eligible,expected==='ACCEPTED');
   // The records read the published file itself, so this proves the measuring step on a genuine recording.
-  await refreshCompetitiveRecords(true);
+  await competitiveRecordsChanged();await refreshCompetitiveRecords();
   const measured=(await db.doc(`honourFacts/${matchId}__${gameId}`).get()).data();
   assert.equal(measured?.facts?.players.length??0,expected==='ACCEPTED'?roster.length:0,measured?.reason);
   if(name==='6'&&expected==='ACCEPTED')assert.equal((await db.doc('leagueRecords/AR2_REC_APM').get()).data()?.holders.length,1);

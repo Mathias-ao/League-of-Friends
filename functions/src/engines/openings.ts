@@ -92,18 +92,15 @@ export function openingOf(own:Own){
     return research===null||how!=='RESEARCH'?null:false;
   };
   const discipline=(level:DisciplineLevel,until:'FEUDAL'|'CASTLE'):Known=>{
-    const measured=until==='FEUDAL'?value(facts.disciplineAfterFeudal)?.find(row=>row.minutes===0):value(facts.disciplineUntilCastle);
-    if(!measured)return (until==='FEUDAL'?F:C)===FOREVER?false:null;
-    if(measured.share<balance.shared.discipline[level])return false;
-    const needed=balance.shared.provenVillagerShare;
-    return needed===null?null:measured.proven>=needed;
+    const share=until==='FEUDAL'?value(facts.disciplineAfterFeudal)?.find(row=>row.minutes===0)?.share:value(facts.disciplineUntilCastle);
+    return share==null?(until==='FEUDAL'?F:C)===FOREVER?false:null:share>=balance.shared.discipline[level];
   };
   /** Villagers by a time: the estimate must reach the bar and the recording must prove most of it. */
   const villagers=(count:number,by:number):Known=>{
     const estimate=made(UNITS.villagers,0,by),seen=value(facts.provenVillagers),starting=facts.startingVillagers,needed=balance.shared.provenVillagerShare;
     if(estimate===null||seen===null||starting===null||own.game.durationMs<by)return own.game.durationMs<by?false:null;
     if(starting+estimate<count)return false;
-    return needed===null||possible(production!,UNITS.villagers)?null:starting+(seen[Math.floor(by/MINUTE)-1]??0)>=needed*count;
+    return possible(production!,UNITS.villagers)?null:starting+(seen[Math.floor(by/MINUTE)-1]??0)>=needed*count-1e-9;
   };
   /** Military activity (M) that begins after one time and is shown by another. `line`: mostly these units. */
   const active=(from:number|null,by:number|null,line?:Unit):Known=>{
@@ -249,7 +246,7 @@ export const OPENING_RULES:Readonly<Record<string,Rule>>={
       const galley=bars.warGalleyByAfterCastle[rank],castle=bars.castleBy[rank];
       return all(o.within(o.first(BUILDING.DOCK),bars.dockBy[rank]),o.within(F,bars.feudalBy[rank]),o.sites(BUILDING.DOCK,bars.docks[rank],by),o.units(UNITS.warships,bars.warships[rank],F,by),o.discipline(bars.discipline[rank],'FEUDAL'),
         galley===null?true:o.technology(TECH.WAR_GALLEY,o.after(C,galley)),castle===null?true:o.within(C,castle),
-        // Elite needs a landing, which no genuine recording has confirmed, and the owner's rule for fights on water.
+        // Elite needs a landing, which no genuine recording has confirmed. Its fighting will count on water maps (02).
         rank<3?true:null);
     });
   }},
