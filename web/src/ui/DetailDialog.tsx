@@ -16,7 +16,8 @@ const authorityError=(error:unknown)=>['functions/permission-denied','functions/
   .includes((error as {code?:string})?.code??'')||(error as {accessChanged?:boolean})?.accessChanged===true||
   ((error as {code?:string})?.code==='functions/failed-precondition'&&/membership|linked/i.test((error as Error)?.message??''));
 type Loaded={type:'event';data:EventDetail}|{type:'match';data:MatchDetail}|{type:'player';data:PlayerProfile};
-export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab,audit?:boolean)=>void}){
+/** `inline` places a player's profile in the page instead of a floating window. Reads, access checks and errors are the same. */
+export function DetailDialog(props:ViewProps&{inline?:boolean;actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab,audit?:boolean)=>void}){
   const {selection,repository,snapshot,requests}=props;
   const uid=props.authUid;
   const summaryAccess=useRef({snapshot,repository,uid});
@@ -153,7 +154,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
       }}}/>:room&&relationship?<p className="ico-source-state">Authorized Retainer summary pending.</p>:undefined;
   const modalClass=room?'ico-window ico-window-profile'+(accent?' ico-accent-'+accent:''):
     selection.type==='event'?'event-modal event-frame':selection.type==='match'?'battle-modal'+(selection.returnEvent?' event-frame':''):'';
-  return <Modal title={title} wide className={modalClass} onClose={props.onClose}>
+  const content=<>
     {room&&<nav className="ico-switch ico-slide-switch" aria-label="Retainer portrait views">
       <button type="button" aria-pressed={slide==='profile'} onClick={()=>setSlide('profile')}>Profile</button>
       {relationship&&<button type="button" aria-pressed={slide==='relationship'} onClick={()=>setSlide('relationship')}>Relationship</button>}
@@ -185,5 +186,7 @@ export function DetailDialog(props:ViewProps&{actionError?:string;authUid:string
         {selection.type==='player'&&player&&<header><Avatar player={player} large/><h3>{player.steamName}</h3></header>}
         <DetailLoadState label={selection.type==='event'?'Event participation and Battles':selection.type==='match'?'Battle controls':'Player records'} error={current?.error} retry={retryRead}/>
       </div>}
-  </Modal>;
+  </>;
+  return props.inline?<section className="inline-profile" aria-label={title}>{content}</section>:
+    <Modal title={title} wide className={modalClass} onClose={props.onClose}>{content}</Modal>;
 }
