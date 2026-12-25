@@ -183,7 +183,7 @@ jobs:
       - name: Games read by earlier approved workers keep their grades
         env:
           FIXTURE: ${{ matrix.fixture }}
-          APPROVED: 29e8bab7eb72c55f7dbd1613dc2180863a21643b
+          APPROVED: 29e8bab7eb72c55f7dbd1613dc2180863a21643b 8a46d6424ffe36bfe8ade8e35177edebb8e5b562
         run: |
           for commit in $APPROVED; do
             mkdir "$RUNNER_TEMP/$commit"
