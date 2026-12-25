@@ -5,7 +5,6 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { db } from "../config/firebase.js";
 import { collections } from "../domain/collections.js";
-import { processAchievements } from "../commands/processing/processAchievements.js";
 import { processActivity } from "../commands/processing/processActivity.js";
 import { processMatchRewards } from "../commands/processing/processMatchRewards.js";
 import { processPowerRatings } from "../commands/processing/processPowerRatings.js";
@@ -237,12 +236,6 @@ export async function runResultProcessingJob(jobRef:FirebaseFirestore.DocumentRe
           systemInput(eventId, "POWER_RATING", matchId),
           SYSTEM_RESULT_PROCESSING_ACTOR,
           claim.revision,
-        );
-      }
-      if (await hasAnyPending(jobRef, ["ACHIEVEMENTS"])) {
-        await processAchievements(
-          systemInput(eventId, "ACHIEVEMENTS", matchId),
-          SYSTEM_RESULT_PROCESSING_ACTOR,
         );
       }
       if (await hasAnyPending(jobRef, ["RIVALRIES"])) {

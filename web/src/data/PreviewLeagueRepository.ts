@@ -217,8 +217,8 @@ export class PreviewLeagueRepository implements LeagueRepository {
     const social=previewRelationshipData(id,this.state.players,this.state.matches);
     const isOwner=id===this.state.viewer?.playerId;
     const achievements=isOwner?[
-      {awardId:'preview-award-1',achievementId:'FIRST_BLOODLESS_FEUD',name:'First Rivalry',description:'Established a recurring contest across recorded Battles.'},
-      {awardId:'preview-award-2',achievementId:'FIELD_COMPANION',name:'Field Companion',description:'Recorded repeated qualified cooperative participation.'}
+      {awardId:'AR2_ACH_FARMS_AT_20',achievementId:'AR2_ACH_FARMS_AT_20',name:'Farms at 20 Minutes · Practiced',description:'Farms placed on new ground by 20:00.',rank:2},
+      {awardId:'AR2_ACH_RAIDS',achievementId:'AR2_ACH_RAIDS',name:'Raids Performed · Initiate',description:'Battles with several detected raids.',rank:1}
     ]:[];
     const records=isOwner?([['AR2_REC_FARMS','Most Farms Placed','Farms',58],['AR2_REC_CASTLE','Fastest Castle Age','seconds',1002],['AR2_REC_APM','Highest Average Full-Game APM','APM',68],['AR2_REC_RAIDS','Most Detected Raids Initiated','raids',7]] as const)
       .map(([code,name,unit,value])=>({code,name,unit,value,holders:[{playerId:id,value,matchId:'preview-battle-4'}]})):[];

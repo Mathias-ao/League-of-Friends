@@ -150,8 +150,10 @@ export function augmentSeasonShowcase(raw:unknown,game:GameStatistics,metadata:P
     set('backToWork',execution.backToWorkCommands,executionModel);
 
     const slot=Number(p.replaySlot),team=metadata.roster.find(row=>row.playerId===player.playerId)?.team??null;
-    player.commendationFacts=commendationFacts(data,slot,metadata.mapping.filter(row=>row.replaySlot!==slot&&team!==null&&
-      metadata.roster.find(own=>own.playerId===row.playerId)?.team===team).map(row=>row.replaySlot));
+    // They only add cards, so damaged evidence leaves them out and never stops a publication.
+    try{player.commendationFacts=commendationFacts(data,slot,metadata.mapping.filter(row=>row.replaySlot!==slot&&team!==null&&
+      metadata.roster.find(own=>own.playerId===row.playerId)?.team===team).map(row=>row.replaySlot));}
+    catch(error){delete player.commendationFacts;console.error('A Game has no measures for its Commendations',metadata.matchId,metadata.gameId,error);}
     (player as any).seasonText={
       firstMilitaryUnit:text(opening.firstMilitaryUnitQueued?.unit?.name),
       wallStyle:wallStyle(opening.wallStyle?.label),

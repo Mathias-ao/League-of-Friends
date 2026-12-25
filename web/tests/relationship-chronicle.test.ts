@@ -36,7 +36,7 @@ test('Chronicle is one viewer-owned book and profile entry points select the mat
     assert.equal(document.querySelectorAll('.bookmark-self').length,1);
     assert.equal(document.querySelector('.bookmark-self')?.getAttribute('aria-pressed'),'true');
     assert.ok(document.querySelector('.chronicle-self-page'));
-    assert.match(document.querySelector('.chronicle-honours')?.textContent??'',/First Rivalry/);
+    assert.match(document.querySelector('.chronicle-honours')?.textContent??'',/Farms at 20 Minutes/);
     assert.match(document.querySelector('.chronicle-selected-records')?.textContent??'',/Fastest Castle Age/);
 
     const close=document.querySelector('.chronicle-close') as HTMLButtonElement;

@@ -77,7 +77,7 @@ export function PersonalLeaf({repository,profile,freshAwards,inscription,recogni
           <span className="personal-leaf-seal" aria-hidden="true"/>
           <div><strong>{award.name}</strong>{freshAwards.has(award.awardId)&&<span className="chronicle-new-honour">NEW</span>}
             {award.description&&<p>{award.description}</p>}
-            {award.firstAwardedAt&&<time dateTime={award.firstAwardedAt}>Entered {date(award.firstAwardedAt)}{award.reactivatedAt?` · restored ${date(award.reactivatedAt)}`:''}</time>}</div>
+            {award.firstAwardedAt&&<time dateTime={award.firstAwardedAt}>Entered {date(award.firstAwardedAt)}</time>}</div>
         </li>)}</ol>:<p className="chronicle-reserved-copy">No honour has yet been entered on this leaf.</p>}
       </section>
       <section className="chronicle-selected-records" aria-busy={busy}>

@@ -15,8 +15,6 @@ export const collections = {
   leaguePointLedger: "leaguePointLedger",
   warRoomPointLedger: "warRoomPointLedger",
   goldLedger: "goldLedger",
-  achievementDefinitions: "achievementDefinitions",
-  replayAnalysisProfiles: "replayAnalysisProfiles",
   leagueRecords: "leagueRecords",
   activity: "activity",
   adminAudit: "adminAudit",

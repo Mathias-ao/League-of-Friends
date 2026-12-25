@@ -48,11 +48,10 @@ test('a failed save keeps the leaf as it was and says so; a record no longer hel
 
 test('honours read oldest first with their dates, and none is invented',async()=>{
   const root=setup(),repository={} as LeagueRepository;
-  const award=(awardId:string,name:string,firstAwardedAt:string,reactivatedAt?:string)=>({awardId,name,description:'',firstAwardedAt,reactivatedAt});
+  const award=(awardId:string,name:string,firstAwardedAt:string)=>({awardId,name,description:'',firstAwardedAt});
   await act(async()=>root.render(React.createElement(PersonalLeaf,{repository,freshAwards:new Set<string>(),profile:profile({
-    achievementCollection:[award('2','Later','2026-05-01T00:00:00Z','2026-06-01T00:00:00Z'),award('1','Earlier','2026-01-01T00:00:00Z')]})})));
+    achievementCollection:[award('2','Later','2026-05-01T00:00:00Z'),award('1','Earlier','2026-01-01T00:00:00Z')]})})));
   assert.deepEqual([...document.querySelectorAll('.chronicle-honours strong')].map(n=>n.textContent),['Earlier','Later']);
-  assert.match(document.body.textContent!,/restored/);
   assert.equal(document.querySelectorAll('.personal-leaf-ledger button').length,0,'read-only without a write service');
   await act(async()=>root.render(React.createElement(PersonalLeaf,{key:'empty',repository,freshAwards:new Set<string>(),profile:profile()})));
   assert.match(document.querySelector('.chronicle-honours')!.textContent!,/No honour has yet been entered/);

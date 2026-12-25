@@ -108,12 +108,14 @@ await finished('m1');assert.equal((await job('m1')).automation.attempts,1);
 // A slow run that lost its lease cannot overwrite the state of the run that replaced it.
 await reset();
 await battle('m1',1,'a','b');
-await db.doc('achievementDefinitions/old').set({engineVersion:'UNSUPPORTED'});
+// A failure that no retry can cure, in the middle of the job.
+const refuse=()=>{throw new HttpsError('failed-precondition','Injected lasting failure.');};
 let replaced=false;
 let restore=interceptTransactions(db,async(name,ref)=>{
-  if(name!=='get'||ref.path!=='achievementDefinitions'||replaced)return;
+  if(name!=='get'||ref.path!=='relationships'||replaced)return;
   replaced=true;
   await jobRef('m1').update({'automation.runId':'replacement','automation.leaseExpiresAt':Timestamp.fromMillis(Date.now()+HOUR)});
+  refuse();
 });
 await run('m1');
 restore();
@@ -123,16 +125,16 @@ assert.equal((await job('m1')).automation.runId,'replacement');assert.equal((awa
 // A lasting failure pauses, stays visible and is not repeated. The Emperor can still run it.
 await reset();
 await battle('m1',1,'a','b');
-await db.doc('achievementDefinitions/old').set({engineVersion:'UNSUPPORTED'});
+restore=interceptTransactions(db,(name,ref)=>{if(name==='get'&&ref.path==='relationships')refuse();});
 await run('m1');
 let failed=await job('m1');
-assert.equal(failed.automation.status,'PAUSED');assert.match(failed.lastError,/unsupported engine version/);
+assert.equal(failed.automation.status,'PAUSED');assert.match(failed.lastError,/Injected lasting failure/);
 assert.equal((await match('m1')).processingState,'PENDING');
 await resumeResultProcessingJobs();
 assert.deepEqual(await job('m1'),failed,'the schedule leaves a paused job alone');
 const refused=await retry('m1');
-assert.equal(refused.success,false);assert.match(refused.lastError,/unsupported engine version/);
-await db.doc('achievementDefinitions/old').delete();
+assert.equal(refused.success,false);assert.match(refused.lastError,/Injected lasting failure/);
+restore();
 assert.equal((await retry('m1')).success,true);await finished('m1');
 
 // A dispute that opens and is upheld while a step is failing leaves a temporary failure, not a paused job.

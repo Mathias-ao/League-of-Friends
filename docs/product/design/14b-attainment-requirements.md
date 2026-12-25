@@ -108,6 +108,16 @@ An effective alliance means both players set Ally towards each other and keep it
 | --- | --- | --- | --- | --- | --- | --- |
 | Town Center Idle at 20 | Projected idle time of the starting TC through 20:00, cancellation-aware | 2:30 | 1:45 | 1:00 | 0:30 | Production blocked by housing counts as idle |
 
+**How the proofs are read (25 December 2026).**
+
+- **Town Center Count:** at most one starting Town Center counts, so a map that gives more is no advantage.
+- **Research Spies:** the bar is the time the research was done.
+- **Raids Performed:** the three raids fall in one Game of the Battle.
+- **Set Up Trade:** the units and the time belong to one ally’s Market or Dock. A unit sent by a gather point and ordered there again counts once.
+- **Monk–Siege and Forward Castle** are also switched off by what stops their fighting to be read: a treaty for Monk–Siege, a water map for Forward Castle.
+- **Defensive Assists:** any defence of ground that is also the helper’s own base zone does not count.
+- **Town Center Idle and Perfect Dark Age** rest on an estimate, so most of its Villagers must be proven, as for the Commendations.
+
 **Every family can now be proven.** The 12 that the registry held back each have a route: proof by later use (Forward Castle, Persian Douche), projected completion (Research Spies), stance commands (diplomacy) or Council confirmation (House an Allied King). Two claims stay out because nothing proves them: trade income and resources actually received. The trade families therefore measure the route, not the gold.
 
 ## 3. Records (26)

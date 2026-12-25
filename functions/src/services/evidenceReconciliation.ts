@@ -144,7 +144,3 @@ export function joinDeclaration(record:Data,payload:Data) {
   return {payload};
 }
 
-export function joinImport(record:Data|undefined,payload:Data) {
-  if (record?.schemaVersion===2) joinDeclaration(record,payload);
-  return payload;
-}

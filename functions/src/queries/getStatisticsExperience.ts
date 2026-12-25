@@ -14,6 +14,8 @@ export const getStatisticsExperience=onCall<StatisticsScope>({...callableOptions
   }
   if(Object.keys(scope).length!==1)throw new HttpsError('invalid-argument','Choose exactly one Season, Event, or Battle.');
   const dataset=await collectStatistics(scope,undefined,true);
+  // The measures behind the cards stay on the server.
+  for(const game of dataset.games)for(const player of game.players)delete player.commendationFacts;
   if(!scope.seasonId)return dataset;
   // The records are an extra: without them the Statistics still answer.
   const records=await readFeaturedRecords(scope.seasonId).catch(error=>{console.error('Featured records unavailable',error);return undefined;});

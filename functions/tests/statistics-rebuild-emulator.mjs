@@ -3,12 +3,10 @@ import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
 import {queueResultProcessingJob} from '../lib/commands/results/resultSupport.js';
-import {processAchievements} from '../lib/commands/processing/processAchievements.js';
 import {processRecords} from '../lib/commands/processing/processRecords.js';
 import {processStatistics} from '../lib/commands/processing/processStatistics.js';
-import {ACHIEVEMENT_ENGINE_VERSION} from '../lib/engines/achievementEngine.js';
 import {getStorage} from 'firebase-admin/storage';
-import {HONOUR_FACTS_VERSION} from '../lib/engines/honourFacts.js';
+import {HONOUR_FACTS_VERSION,projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {SEASON_SHOWCASE_VERSION} from '../lib/engines/seasonShowcaseProjection.js';
 import {EXPERIENCE_VERSION,statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
 import {competitiveRecordsChanged,refreshCompetitiveRecords,settleSeasonRecords} from '../lib/services/competitiveRecordsProjection.js';
@@ -91,28 +89,11 @@ await db.doc('matches/m2').update({status:'VOID'});await processStatistics(input
 assert.equal((await statistics()).get('players/e/statistics/lifetime').data.matchesPlayed,1);
 assert.equal((await statistics()).get('players/a/opponentStats/e'),undefined);
 
-// Awards and records.
-const definition=(achievementId,metric,threshold)=>db.doc('achievementDefinitions/'+achievementId).set({achievementId,name:achievementId,description:'A test award.',
-  status:'ACTIVE',scope:'LIFETIME',definitionVersion:1,engineVersion:ACHIEVEMENT_ENGINE_VERSION,rule:{metric,operator:'GTE',threshold}});
-await definition('PLAYED','MATCHES_PLAYED',1);await definition('WON','MATCHES_WON',1);
-restore=interceptTransactions(db,(()=>{let sets=0;return name=>{if(name==='set'&&++sets===3)throw new Error('Injected outage.');};})());
-await assert.rejects(processAchievements(input('m1'),actor),/Injected outage/);restore();
-assert.equal((await rows('achievements')).size,0);
-await processAchievements(input('m1'),actor);
-const awards=await rows('achievements');assert.ok(awards.size>6);
-await processAchievements(input('m3'),actor);
-assert.deepEqual(await rows('achievements'),awards,'an unchanged award is left alone');
-await db.doc('achievementDefinitions/WON').update({status:'INACTIVE'});await processAchievements(input('m4'),actor);
-const revoked=await rows('achievements');assert.equal(revoked.size,awards.size);
-for(const [path,row] of revoked)assert.equal(row.data.status,path.includes('WON')?'REVOKED':'ACTIVE');
-
 // Records. The Statistics and the measures are written by hand; reading a real file is proven in the upload suite.
 const conditions={version:1,mapId:{value:9,source:'t'},moddedMap:{value:false,source:'t'},waterPercent:{value:0,source:'t'},waterPercentMax:{value:0,source:'t'},
   sharedLandmass:{value:true,source:'t'},...Object.fromEntries(Object.entries({startingAge:0,endingAge:3,resources:0,population:200,speed:1.7,visibility:0,treaty:0,
     customScenario:false,dataMod:false,cheats:false,empireWars:false,turbo:false,suddenDeath:false,allTechnologies:false}).map(([key,value])=>[key,{value,source:'t'}])),
   players:[1,2].map(replaySlot=>({replaySlot,...Object.fromEntries(Object.entries({townCenters:1,villagers:3,usualVillagers:3,militaryBuildings:0}).map(([key,value])=>[key,{value,source:'t'}]))}))};
-const unread=Object.fromEntries(['ages','farmSites','castleSites','resourcesBy20','wallTilesBy20','groundPercentBy20','scoutArrivalAtMs','scouts','archers','fishingShips',
-  'townCentersPlacedAtMs','militaryActivity'].map(key=>[key,{status:'PENDING',value:null,reason:'NOT_IN_THIS_TEST'}]));
 async function recorded(id,sourceHash,apm,measure=true){
   const battle=(await db.doc('matches/'+id).get()).data(),ref=db.doc(`matches/${id}/games/g`);
   const players=battle.participants,playerMapping=players.map((player,i)=>({replaySlot:i+1,playerId:player.playerId}));
@@ -120,14 +101,18 @@ async function recorded(id,sourceHash,apm,measure=true){
   const metadata=statisticsMetadata(id,'g',battle,game,{sourceHash,playerMapping}),bindingKey=statisticsBindingKey(metadata);
   await ref.collection('replaySources').doc(sourceHash).set({state:'READY',sourceHash,matchId:id,gameId:'g',playerMapping,
     experience:{version:EXPERIENCE_VERSION,seasonShowcaseVersion:SEASON_SHOWCASE_VERSION,bindingKey,gameConditions:conditions,durationMs:1_800_000,warnings:[],episodes:[],evidenceTruncated:false,
-      players:players.map(({playerId},i)=>({playerId,values:{apm:apm-i},models:{apm:'v1'},unavailable:{},responseTimes:[],details:[]}))}});
+      players:players.map(({playerId},i)=>({playerId,values:{apm:apm-i,army20:40*(apm-i)},models:{apm:'v1',army20:'v1'},unavailable:{},responseTimes:[],details:[]}))}});
   await ref.set(game);
+  // Everything else in this Game is unread.
+  const unread=projectHonourFacts({participants:[]},playerMapping);
   if(measure)await db.doc(`honourFacts/${id}__g`).set({version:HONOUR_FACTS_VERSION,sourceHash,revision:1,bindingKey,
-    facts:{methods:{PLACEMENTS:'v1',HONOUR:'v1',OPENING:'v1',REQUESTS:'v1'},fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,usualVillagers:{},players:players.map(({playerId})=>({playerId,handicapPercent:100,...unread}))}});
+    facts:{...unread,methods:{PLACEMENTS:'v1',HONOUR:'v1',OPENING:'v1',REQUESTS:'v1'},players:unread.players.map(own=>({...own,handicapPercent:100}))}});
 }
 const apm=async(path='leagueRecords')=>(await db.doc(path+'/AR2_REC_APM').get()).data();
 const holder=async path=>{const row=await apm(path);return row&&[row.holders.map(own=>own.playerId).join(),row.value];};
 await db.doc('leagueRecords/HIGHEST_PEAK_30S_RAW_APM').set({code:'HIGHEST_PEAK_30S_RAW_APM'});
+await db.doc('players/a/achievements/OLD').set({name:'An award of the old engine',status:'ACTIVE'});
+const distinctions=async()=>Object.fromEntries([...await rows('achievements')].map(([path,row])=>[path.split('/')[1]+' '+path.split('/')[3],row.data.rankName]));
 await battle('r1',match(20,['a'],['b']));await battle('r2',match(21,['c'],['d']));
 await recorded('r1','1'.repeat(64),50);await recorded('r2','2'.repeat(64),70);
 await processRecords(input('r1'),actor);assert.equal(await holder(),undefined,'the job asks for a rebuild and is done');
@@ -135,9 +120,11 @@ assert.ok(!(await job('r1')).pendingSteps.includes('RECORDS'));
 await refreshCompetitiveRecords();
 assert.deepEqual(await holder(),['c',70]);assert.deepEqual(await holder('seasons/S/replayRecords'),['c',70]);
 assert.equal((await db.doc('leagueRecords/HIGHEST_PEAK_30S_RAW_APM').get()).exists,false,'records of the old import are gone');
+assert.deepEqual(await distinctions(),{'a AR2_ACH_MILITARY_INVESTMENT_20':'Initiate','c AR2_ACH_MILITARY_INVESTMENT_20':'Practiced','d AR2_ACH_MILITARY_INVESTMENT_20':'Practiced'},'and so are the old awards');
+const awards=await rows('achievements');
 assert.ok((await db.doc('leagueRecords/AR2_REC_WIN_STREAK').get()).data().value>=2);
 const records=await rows('leagueRecords');
-await processRecords(input('r2'),actor);await refreshCompetitiveRecords();assert.deepEqual(await rows('leagueRecords'),records,'a repeat writes no record');
+await processRecords(input('r2'),actor);await refreshCompetitiveRecords();assert.deepEqual(await rows('leagueRecords'),records,'a repeat writes no record');assert.deepEqual(await rows('achievements'),awards);
 
 // A better Game whose recording cannot be reached just now: its result is done, and the standing records stay.
 await battle('r3',{...match(22,['e'],['f']),eventId:'E'});await recorded('r3','3'.repeat(64),90,false);
@@ -149,9 +136,10 @@ await settleSeasonRecords('S');await db.doc('seasons/S').update({status:'COMPLET
 await recorded('r3','3'.repeat(64),90);
 restore=interceptTransactions(db,(()=>{let sets=0;return name=>{if(name==='set'&&++sets===2)throw new Error('Injected outage.');};})());
 await assert.rejects(refreshCompetitiveRecords(),/Injected outage/);restore();
-assert.deepEqual(await rows('leagueRecords'),records,'a rebuild that fails half-way changes nothing');
+assert.deepEqual(await rows('leagueRecords'),records,'a rebuild that fails half-way changes nothing');assert.deepEqual(await rows('achievements'),awards);
 await refreshCompetitiveRecords();assert.deepEqual(await holder('seasons/S/replayRecords'),['e',90]);
 await db.doc('seasons/S').update({status:'ACTIVE'});
+assert.equal((await distinctions())['e AR2_ACH_MILITARY_INVESTMENT_20'],'Expert');
 // Its Event broke both records, for its Commendations. Nobody played three Games before.
 const broken=async()=>(await db.doc('brokenRecords/E').get()).data()?.records.map(row=>[row.scope,row.recordId,row.previous,row.value,row.playerIds.join(),row.previousGame.matchId]);
 assert.deepEqual(await broken(),['LEAGUE','SEASON'].map(scope=>[scope,'AR2_REC_APM',70,90,'e','r2']));
@@ -161,7 +149,7 @@ assert.deepEqual(await holder(),['e',90]);
 await refreshCompetitiveRecords();assert.deepEqual(await holder(),['e',90]);
 await db.doc('matches/r3/games/g/replaySources/'+'3'.repeat(64)).update({state:'WITHDRAWN'});
 await refreshCompetitiveRecords();assert.deepEqual(await holder(),['e',90],'nothing marked, nothing rebuilt');
-await competitiveRecordsChanged();await refreshCompetitiveRecords();assert.deepEqual(await holder(),['c',70]);assert.equal(await broken(),undefined);
+await competitiveRecordsChanged();await refreshCompetitiveRecords();assert.deepEqual(await holder(),['c',70]);assert.equal(await broken(),undefined);assert.deepEqual(await rows('achievements'),awards,'the withdrawal takes its Distinctions back');
 // A dispute leaves the Battle out until it ends.
 await db.doc('matches/r2').update({activeResultDisputeId:'d'});await competitiveRecordsChanged();await refreshCompetitiveRecords();
 assert.deepEqual(await holder(),['a',50]);

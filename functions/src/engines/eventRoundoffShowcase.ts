@@ -79,7 +79,7 @@ export function selectBattleShowcase(input:{match:ShowcaseMatch;game:GameStatist
 
 function selectShowcase(input:EventShowcaseInput,balance:RecognitionBalance,battle?:{resultPending:boolean}):EventShowcaseItem[]{
   const candidates:Candidate[]=[],numbers=balance.commendations;
-  const eventMatches=input.matches.filter(m=>(battle||m.eventId===input.eventId)&&m.status!=='CANCELLED');
+  const eventMatches=input.matches.filter(m=>(battle||m.eventId===input.eventId)&&!['CANCELLED','VOID'].includes(m.status));
   const matches=eventMatches.filter(m=>(battle||m.status==='COMPLETED')&&eventMatches.filter(q=>q.matchId===m.matchId).length===1&&m.participants.length>=2&&new Set(m.participants.map(p=>p.playerId)).size===m.participants.length);
   const matchMap=new Map(matches.map(m=>[m.matchId,m]));
   const source=(g:GameStatistics,metric:string,player:PlayerMeasurement):ShowcaseSource=>({matchId:g.matchId,gameId:g.gameId,revision:g.revision,sourceHash:g.sourceHash,model:method(player,metric),act:matchMap.get(g.matchId)?.scoringAct,role:'EVENT'});

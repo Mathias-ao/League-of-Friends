@@ -15,17 +15,16 @@ import {PLAYER_WARMUP_MODEL,matchesAnnouncedWarmupTerms} from '../engines/eventW
 export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   const actor=await requireLeaguePlayer(request);
   const playerRef=db.collection(collections.players).doc(actor.playerId);
-  const [stateDoc,playersDoc,seasonsDoc,lifetimeCompetitionDoc,lifetimeReplayDoc]=await Promise.all([
+  const [stateDoc,playersDoc,seasonsDoc,lifetimeCompetitionDoc]=await Promise.all([
     db.collection(collections.leagueState).doc(leagueStateDocumentId).get(),
     db.collection(collections.players).get(),
     db.collection(collections.seasons).get(),
-    playerRef.collection('statistics').doc('lifetime').get(),
-    playerRef.collection('statistics').doc('replayLifetime').get()
+    playerRef.collection('statistics').doc('lifetime').get()
   ]);
   const players=playerMap(playersDoc),seasonId=stateDoc.data()?.activeSeasonId as string|undefined;
   const publicPlayers=[...players.entries()].filter(([,p])=>p.membershipStatus==='ACTIVE'||p.membershipStatus==='INACTIVE').map(([id,p])=>publicPlayer(id,p));
   const enrollmentDocs=await Promise.all(seasonsDoc.docs.map(season=>season.ref.collection('participants').doc(actor.playerId).get()));
-  let hasLeagueHistory=enrollmentDocs.some(doc=>doc.data()?.status==='ENTERED')||Number(lifetimeCompetitionDoc.data()?.matchesPlayed??0)>0||Number(lifetimeReplayDoc.data()?.gamesAnalyzed??0)>0;
+  let hasLeagueHistory=enrollmentDocs.some(doc=>doc.data()?.status==='ENTERED')||Number(lifetimeCompetitionDoc.data()?.matchesPlayed??0)>0;
   if(!seasonId)return {players:publicPlayers,events:[],matches:[],enteredSeason:false,hasLeagueHistory};
   const [eventsDoc,matchesDoc,enrollmentDoc]=await Promise.all([
     db.collection(collections.events).where('seasonId','==',seasonId).get(),

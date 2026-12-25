@@ -159,6 +159,10 @@ test('genuine: a 1v1 gives every record it can prove, equal to its own evidence'
     const farms=raw.openingEvidence.players[i].sites.find(row=>row.buildingId===50)?.placedAtMs.length??0;
     assert.ok(read('FARMS',playerId).value.value>=farms&&game.durationMs>40*min||read('FARMS',playerId).value.value===farms);
   }
+  // Damaged evidence costs the Game these measures and nothing else.
+  const damaged=structuredClone(raw);for(const own of damaged.openingEvidence.players)for(const building of own.production)delete building.runs;
+  const kept=augmentSeasonShowcase(damaged,projectStatistics(damaged,metadata),metadata).players[0];
+  assert.equal('commendationFacts' in kept,false);assert.deepEqual(kept.values,game.players[0].values);
   assert.ok(rows.every(row=>row.model&&row.model!=='unknown'),'every reading names its method');
   assert.equal(facts.methods.PLACEMENTS,raw.participants[0].mapPresence.modelVersion);
   assert.equal(read('SCOUT_CONTACT').reason,'METHOD_NOT_CONFIRMED');
