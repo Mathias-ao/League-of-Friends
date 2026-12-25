@@ -1,6 +1,6 @@
 import {honourEligibility,honourGroups} from './gameConditions.js';
-import {showsMilitaryActivity} from './competitiveRecords.js';
-import type {HonourFacts,MilitaryActivity,PlayerHonourFacts} from './honourFacts.js';
+import {OPENING_RULES} from './openings.js';
+import {showsMilitaryActivity,type HonourFacts,type MilitaryActivity,type PlayerHonourFacts} from './honourFacts.js';
 import type {Evidence} from './recordingEvidence.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
 import {DISTINCTION_FAMILIES} from './recognitionCatalogue.js';
@@ -10,10 +10,10 @@ export const DISTINCTIONS_VERSION='AOF_DISTINCTIONS_V1';
 /** An official Game with its measures. */
 export interface HonourGame {game:GameStatistics;facts:HonourFacts}
 type Group=typeof honourGroups[number];
-interface Own {player:PlayerMeasurement;facts:PlayerHonourFacts;game:GameStatistics;all:HonourFacts;balance:RecognitionBalance}
+export interface Own {player:PlayerMeasurement;facts:PlayerHonourFacts;game:GameStatistics;all:HonourFacts;balance:RecognitionBalance}
 /** One Game: whether each rank from Initiate to Elite is reached. Null: that rank is Pending. */
-type Ranks=readonly [boolean|null,boolean|null,boolean|null,boolean|null];
-interface Rule {
+export type Ranks=readonly [boolean|null,boolean|null,boolean|null,boolean|null];
+export interface Rule {
   /** What the player reads. It says what the recording shows and nothing more. */
   proof:string;
   /** The settings that switch it off (02). None: only an unsupported Game does. */
@@ -94,8 +94,8 @@ function setUpTrade(own:Own,bars:RecognitionBalance['distinctions']['AR2_ACH_SET
 const MAP_CLASSES=[120,144,168,200,220,240,480];
 
 const EARLY=['Early economy'] as const,TOTALS=['Totals and rates'] as const,FIGHTS=['Raids and fights','Totals and rates'] as const;
-/** The 30 families that are not one of the eight openings (14b §2). */
-const RULES:Readonly<Record<string,Rule>>={
+/** The 38 families: the eight openings, then the 30 of 14b §2. */
+const RULES:Readonly<Record<string,Rule>>={...OPENING_RULES,
   AR2_ACH_PERFECT_DARK_AGE:{proof:'Feudal Age early, with a starting Town Center that hardly rested.',groups:['Openings'],variant:own=>{
     const {disciplineShare,continuesAfterFeudal}=own.balance.distinctions.AR2_ACH_PERFECT_DARK_AGE.toFeudal,rows=own.facts.disciplineAfterFeudal;
     return rows.status==='QUALIFIED'&&rows.value.some(row=>row.minutes*60_000===continuesAfterFeudal&&row.share>=disciplineShare&&provenEnough(own,row.proven));
@@ -176,7 +176,7 @@ const RULES:Readonly<Record<string,Rule>>={
   AR2_ACH_MILITARY_INVESTMENT_20:{proof:'Resources ordered into military units by 20:00.',groups:['Early army'],best:rises(own=>statistic(own,'army20'),d=>d.AR2_ACH_MILITARY_INVESTMENT_20.resources)},
   AR2_ACH_RAIDS:{proof:'Battles with several detected raids.',groups:FIGHTS,battles:{bars:b=>b.distinctions.AR2_ACH_RAIDS.battles,
     credit:own=>from(statistic(own,'raidsOut'),raids=>known(raids>=own.balance.distinctions.AR2_ACH_RAIDS.raidsPerBattle?1:0))}},
-  AR2_ACH_FORWARD_CASTLE:{proof:'A Castle close to an opponent, in use and fighting.',groups:['Forward and expansion','Raids and fights'],best:own=>{
+  AR2_ACH_FORWARD_CASTLE:{proof:'A Castle close to an opponent, in use and fighting.',groups:['Age times','Forward and expansion','Raids and fights'],best:own=>{
     const {by,enemyProgressPercent}=own.balance.distinctions.AR2_ACH_FORWARD_CASTLE,{attackOrders,lasting}=own.balance.shared.militaryActivity;
     return from(own.facts.forwardCastles,rows=>ranks(rank=>rows.some(row=>row.progressPercent>=enemyProgressPercent&&row.placedAtMs<=by[rank]&&
       row.attacks.some(attack=>attack.opposed&&attack.orders>=attackOrders&&attack.endedAtMs-attack.startedAtMs>=lasting))));
@@ -191,7 +191,7 @@ const RULES:Readonly<Record<string,Rule>>={
     const {share,episodes}=own.balance.distinctions.AR2_ACH_BATTLE_PARTICIPATION_SHARE;
     return from(own.facts.teamEngagements,({team,own:mine})=>ranks(rank=>team>=episodes[rank]&&mine/team>=share[rank]-1e-9));
   }},
-  AR2_ACH_SPIES:{proof:'Spies researched early.',groups:TOTALS,best:own=>{
+  AR2_ACH_SPIES:{proof:'Spies researched early.',groups:['Age times',...TOTALS],best:own=>{
     const {by}=own.balance.distinctions.AR2_ACH_SPIES;
     return from(own.facts.spiesDoneAtMs,at=>ranks(rank=>at!==null&&at<=by[rank]));
   }},
@@ -248,7 +248,7 @@ export interface DistinctionAward {
 }
 
 /** 'COUNTS', 'PENDING' or 'SWITCHED_OFF' for the settings a family depends on. */
-function settings(game:GameStatistics,groups:readonly Group[]):string{
+export function playedSettings(game:GameStatistics,groups:readonly Group[]):string{
   const all=honourEligibility(game.gameConditions,game.players.length);
   if(!groups.length){
     // An unsupported Game decides everything alike.
@@ -258,7 +258,7 @@ function settings(game:GameStatistics,groups:readonly Group[]):string{
   const chosen=groups.map(group=>all[group]);
   return chosen.some(row=>row.status==='SWITCHED_OFF')?'SWITCHED_OFF':chosen.some(row=>row.status==='PENDING')?'PENDING':'COUNTS';
 }
-function ownOf({game,facts}:HonourGame,playerId:string,balance:RecognitionBalance):Own|null{
+export function ownOf({game,facts}:HonourGame,playerId:string,balance:RecognitionBalance):Own|null{
   const player=game.players.find(row=>row.playerId===playerId),own=facts.players.find(row=>row.playerId===playerId);
   return player&&own?{player,facts:own,game,all:facts,balance}:null;
 }
@@ -269,6 +269,9 @@ function applies(games:typeof DISTINCTION_FAMILIES[number]['games'],own:Own):boo
   return own.all.fixedTeams?own.game.players.some(row=>row.playerId!==own.player.playerId&&sameTeam(own.game,own.player.playerId,row.playerId)):own.all.openTeams?false:null;
 }
 const official=({game}:HonourGame)=>game.eligible&&game.affectsLifetime&&game.format!=='AI_WARMUP';
+/** Each official Game, in the order they were played. */
+export const officialGames=(games:readonly HonourGame[])=>games.filter(official).sort((a,b)=>a.game.orderAtMs-b.game.orderAtMs||
+  (a.game.matchId+'\0'+a.game.gameId<b.game.matchId+'\0'+b.game.gameId?-1:1));
 type Family=typeof DISTINCTION_FAMILIES[number];
 
 /** What one Game gives a player in a family: its ranks, its credit, null where the family does not apply, or why it is Pending. */
@@ -276,7 +279,7 @@ export function judgeGame(entry:HonourGame,playerId:string,familyId:string,balan
   const family=DISTINCTION_FAMILIES.find(row=>row.id===familyId)!,rule=RULES[familyId],own=ownOf(entry,playerId,balance);
   if(!rule||!official(entry))return known(null);
   if(!own)return pending('EVIDENCE_NOT_RECORDED');
-  const state=settings(entry.game,rule.groups),relevant=applies(family.games,own);
+  const state=playedSettings(entry.game,rule.groups),relevant=applies(family.games,own);
   if(state==='SWITCHED_OFF'||relevant===false)return known(null);
   if(state==='PENDING')return pending('SETTING_UNREAD');
   if(relevant===null)return pending('TEAMS_UNKNOWN');
@@ -290,7 +293,7 @@ export const versionInForce=(versions:readonly RecognitionBalance[],atMs:number)
 /** Every Distinction the players hold, from all official Games. `games` holds each canonical Game once. A Game that is
  * Pending for a family gives it nothing yet and takes nothing from the others. */
 export function buildDistinctions(games:readonly HonourGame[],versions:readonly RecognitionBalance[]):Map<string,DistinctionAward[]>{
-  const ordered=games.filter(official).sort((a,b)=>a.game.orderAtMs-b.game.orderAtMs||(a.game.matchId+'\0'+a.game.gameId<b.game.matchId+'\0'+b.game.gameId?-1:1));
+  const ordered=officialGames(games);
   const inForce=new Map(ordered.map(entry=>[entry,versionInForce(versions,entry.game.orderAtMs)]));
   const byPlayer=new Map<string,HonourGame[]>();
   for(const entry of ordered)for(const {playerId} of entry.game.players){

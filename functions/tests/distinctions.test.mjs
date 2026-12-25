@@ -5,34 +5,17 @@ import {projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {DISTINCTION_FAMILIES} from '../lib/engines/recognitionCatalogue.js';
 import {standard} from './support/game-conditions.mjs';
+import {at,decided,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
 
-const min=60_000,at=(m,s=0)=>(m*60+s)*1000,known=value=>({status:'QUALIFIED',value}),pending=reason=>({status:'PENDING',value:null,reason});
-/** The owner has not set the share of proven Villagers. */
-const decided={...RECOGNITION,shared:{...RECOGNITION.shared,provenVillagerShare:.9}};
-const nothing={handicapPercent:100,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),groundPercentBy20:known(0),scoutArrivalAtMs:known(null),
-  scouts:known([]),archers:known([]),fishingShips:known([]),townCentersPlacedAtMs:known([]),militaryActivity:known([]),civilizationId:1,leftAtMs:null,disciplineAfterFeudal:known([]),
-  townCenterIdleBy20:known({idleMs:at(20),proven:1}),startingTownCenterDeletedAtMs:known(null),forwardTownCenters:known([]),farmsBy20:known(0),fishTraps:known(0),monks:known([]),siege:known([]),
-  wallsInOwnHalf:known([]),remoteZonesAt30:known(0),spiesDoneAtMs:known(null),forwardCastles:known([]),tradeRoutes:known([]),assists:known([]),teamEngagements:known({team:0,own:0}),
-  tributesSent:known([]),tributesReceived:known([]),alliances:known([]),kingsHoused:known([])};
-/** Synthetic: a and ally against foe and foe2, 60 minutes, won by the first two. `open`: with open teams, everyone alone. */
-function played({facts={},values={},commendation={},game={},all={},conditions={},others={},open=false,id='m1',atMs=1}={}){
-  const ids=['a','ally','foe','foe2'],gameConditions=standard(4);
-  for(const [key,value] of Object.entries(conditions))gameConditions[key].value=value;
-  return {game:{matchId:id,gameId:'g',format:open?'FFA':'TWO_V_TWO',eligible:true,exclusionReason:null,affectsLifetime:true,orderAtMs:atMs,durationMs:at(60),winnerPlayerIds:open?['a']:['a','ally'],gameConditions,
-    players:ids.map((playerId,i)=>({playerId,team:open?i+1:i<2?1:2,values:playerId==='a'?values:{},unavailable:{},
-      commendationFacts:{farmSites:0,castlesAtMs:[],startingTownCenters:1,townCentersAtMs:[],...(playerId==='a'?commendation:{})}})),...game},
-    facts:{fixedTeams:!open,openTeams:open,relicsOnMap:5,mapTiles:120,players:ids.map(playerId=>({playerId,...nothing,...(playerId==='a'?facts:others[playerId]??{})})),...all}};
-}
 const judge=(family,options,balance=decided)=>judgeGame(played(options),'a','AR2_ACH_'+family,balance);
 /** The rank from 0 to 4, or the reason why it is Pending or does not apply. */
 const rank=(family,options,balance)=>{const {status,value,reason}=judge(family,options,balance);return status==='PENDING'?reason:value===null?'NOT_JUDGED':value.lastIndexOf(true)+1;};
 const m=(over={})=>({opponentPlayerId:'foe',startedAtMs:at(20),endedAtMs:at(20,45),orders:4,opposed:true,...over});
 const ages=(feudal,castle)=>known({feudal:{startsAtMs:0,arrivalAtMs:feudal,reached:true},...(castle?{castle:{startsAtMs:0,arrivalAtMs:castle,reached:true}}:{})});
 
-test('every family that is no opening has a rule, and no opening has one yet',()=>{
-  const openings=['DRUSH','ARCHER_RUSH','SCOUT_RUSH','FAST_CASTLE','BOOM','FISH_BOOM','WATER_OPENING','TOWER_RUSH'];
+test('every family has a rule, for fixed or for open teams',()=>{
   const without=(id,open)=>{const {status,value}=judgeGame(played({open}),'a',id,decided);return status==='QUALIFIED'&&value===null;};
-  for(const {id} of DISTINCTION_FAMILIES)assert.equal(without(id,false)&&without(id,true),openings.includes(id.slice(8)),id);
+  for(const {id} of DISTINCTION_FAMILIES)assert.ok(!without(id,false)||!without(id,true),id);
 });
 
 test('each bar is met exactly, and just missing it gives the rank below',()=>{
@@ -58,6 +41,7 @@ test('each bar is met exactly, and just missing it gives the rank below',()=>{
   assert.equal(rank('SCOUT_ENEMY',{}),0,'it never got there');
   down('SPIES',n=>({facts:{spiesDoneAtMs:known(n)}}),[at(45),at(35),at(30),at(25)]);
   assert.equal(rank('SPIES',{}),0);
+  for(const conditions of [{startingAge:4},{resources:2}])assert.equal(rank('SPIES',{facts:{spiesDoneAtMs:known(at(3))},conditions}),'NOT_JUDGED','a start that makes it early');
   down('TC_IDLE_20',n=>({facts:{townCenterIdleBy20:known({idleMs:n,proven:.9})}}),[at(2,30),at(1,45),at(1),at(0,30)]);
   assert.equal(rank('TC_IDLE_20',{facts:{townCenterIdleBy20:known({idleMs:0,proven:.899})}}),0,'most of it must be proven');
   down('UNDER_20_WIN_TEAM',n=>({game:{durationMs:n},facts:{militaryActivity:known([m({startedAtMs:at(5),endedAtMs:at(6)})])}}),[at(20),at(17),at(14),at(12)]);
@@ -95,6 +79,8 @@ test('trade needs enough units, sent far enough, for long enough, to one ally',(
     [team(route(35,at(50))),3],[team(route(50,at(55))),4],[team(route(6,at(40)),route(4,at(35),{tiles:80})),1],[team(route(6,at(40)),route(6,at(40),{byGatherPoint:false})),0]])assert.equal(rank('SETUP_TRADE_TEAM',options),want);
   assert.equal(buildDistinctions([played(team(route(50,at(55))))],[decided]).get('a').find(row=>row.awardId==='AR2_ACH_SETUP_TRADE_TEAM').name,'Thriving Trade · Elite');
   const allied=(untilMs,over={})=>({open:true,facts:{tradeRoutes:known([route(10,at(40))]),alliances:known([{playerId:'ally',fromMs:at(29),untilMs,helped:true,brokenByThisPlayer:null,...over}])}});
+  const longer=(units,until)=>rank('SETUP_TRADE_DIPLO',{open:true,facts:{...allied(until).facts,tradeRoutes:known([route(units,until)])}});
+  assert.deepEqual([longer(20,at(45)),longer(35,at(50)),longer(50,at(55)),longer(50,at(55)-1),longer(49,at(55))],[2,3,4,3,3]);
   assert.equal(rank('SETUP_TRADE_DIPLO',allied(at(40))),1);assert.equal(rank('SETUP_TRADE_DIPLO',allied(at(40)-1)),0,'the alliance ended first');
   assert.equal(rank('SETUP_TRADE_DIPLO',allied(at(40),{helped:false})),0,'a truce nobody acted on');
   assert.equal(rank('SETUP_TRADE_DIPLO',team(route(50,at(55)))),'NOT_JUDGED','fixed teams');
@@ -103,7 +89,7 @@ test('trade needs enough units, sent far enough, for long enough, to one ally',(
 test('a Forward Castle must have trained units and fought there',()=>{
   const castle=(over={},attack={})=>({facts:{forwardCastles:known([{placedAtMs:at(25),progressPercent:65,attacks:[{startedAtMs:at(26),endedAtMs:at(26,45),orders:4,opposed:true,...attack}],...over}])}});
   for(const [options,want] of [[castle(),1],[castle({placedAtMs:at(25)+1}),0],[castle({placedAtMs:at(18)}),4],[castle({progressPercent:64.9}),0],[castle({attacks:[]}),0],[castle({},{orders:3}),0],[castle({},{endedAtMs:at(26,45)-1}),0],
-    [castle({},{opposed:false}),0],[{...castle(),conditions:{sharedLandmass:false}},'NOT_JUDGED']])assert.equal(rank('FORWARD_CASTLE',options),want);
+    [castle({},{opposed:false}),0],[{...castle(),conditions:{sharedLandmass:false}},'NOT_JUDGED'],[{...castle(),conditions:{startingAge:2}},'NOT_JUDGED'],[{...castle(),conditions:{resources:2}},'NOT_JUDGED']])assert.equal(rank('FORWARD_CASTLE',options),want);
 });
 
 test('diplomacy ranks need open teams, and what the Council or the Chronicle settles stays Pending',()=>{
@@ -136,7 +122,7 @@ test('families that add up: what one Battle gives, and its nearest miss',()=>{
   assert.equal(credit('DEFENSIVE_ASSISTS',help()),1);assert.equal(credit('DEFENSIVE_ASSISTS',help({helpers:5,defenders:15})),1,'a third of the defence');
   for(const over of [{attackMs:at(1)-1},{attackers:19},{provoked:true},{helpers:14},{helpers:0,defenders:0},{helpedMs:at(0,30)-1},{sharedGround:true}])assert.equal(credit('DEFENSIVE_ASSISTS',help(over)),0,JSON.stringify(over));
   const sent=(toPlayerId,amount,over={})=>({facts:{tributesSent:known([{toPlayerId,atMs:at(10),amount}])},...over});
-  assert.equal(credit('TRIBUTE_TO_ALLIES',sent('ally',700)),700);assert.equal(credit('TRIBUTE_TO_ALLIES',sent('foe',700)),0);assert.equal(credit('TRIBUTE_TO_ALLIES',sent(null,700)),0);
+  assert.equal(credit('TRIBUTE_TO_ALLIES',sent('ally',700)),700);assert.equal(credit('TRIBUTE_TO_ALLIES',sent('foe',700)),0);assert.equal(credit('TRIBUTE_TO_ALLIES',sent('ally',5000)),5000);assert.equal(credit('TRIBUTE_TO_ALLIES',sent(null,700)),0);
   assert.equal(credit('TRIBUTE_TO_ALLIES',sent('ally',700,{game:{durationMs:at(10)-1}})),0);
   const open=(untilMs,amount=700)=>({open:true,facts:{...sent('ally',amount).facts,alliances:known([{playerId:'ally',fromMs:0,untilMs,helped:true,brokenByThisPlayer:null}])}});
   assert.equal(credit('TRIBUTE_TO_ALLIES',open(at(10))),700,'only an effective ally is needed');assert.equal(credit('TRIBUTE_TO_ALLIES',open(at(10)-1)),0);
@@ -192,4 +178,26 @@ test('the measures keep what is unread apart from nothing',()=>{
   const facts=projectHonourFacts({participants:[{replaySlot:1}]},[{replaySlot:1,playerId:'a'}]);
   assert.deepEqual([facts.fixedTeams,facts.openTeams],[false,false]);
   for(const [key,value] of Object.entries(facts.players[0]))if(value&&typeof value==='object')assert.equal(value.status,'PENDING',key);
+});
+
+test('every number of these families changes a result',()=>{
+  const games=[...made],idle=[],awards=games.map(entry=>buildDistinctions([entry],[decided]).get('a')??[]);
+  for(const id of Object.keys(RECOGNITION.distinctions).slice(8)){
+    // Its award is built too, from the Game that adds most to it and from one that earns the other name.
+    const credit=entry=>{const {value}=judgeGame(entry,'a',id,decided);return typeof value==='number'?value:Array.isArray(value)&&typeof value[0]==='string'?value.length:0;};
+    const most=games.reduce((a,b)=>credit(b)>credit(a)?b:a),built=[...(credit(most)?[most]:[]),...games.filter((_,i)=>awards[i].some(row=>row.awardId===id&&row.variantId)).slice(0,1)];
+    const own=balance=>JSON.stringify([games.map(entry=>judgeGame(entry,'a',id,balance)),built.map(entry=>buildDistinctions([entry],[balance]).get('a')?.find(row=>row.awardId===id))]);
+    idle.push(...idleNumbers(decided,balance=>balance.distinctions[id],own).map(path=>id.slice(8)+' '+path));
+  }
+  const allied=balance=>JSON.stringify(games.map(entry=>['NEUTRAL_DIPLO','DEFENSIVE_ASSISTS'].map(id=>judgeGame(entry,'a','AR2_ACH_'+id,balance))));
+  idle.push(...idleNumbers(decided,balance=>balance.shared,allied).filter(path=>/^(effectiveAlliance|significantAssist)/.test(path)));
+  assert.deepEqual(idle,[]);
+});
+
+test('research whose completion is unknown stays unknown',()=>{
+  const facts=(...research)=>projectHonourFacts({participants:[],honourEvidence:{version:'AOF_HONOUR_EVIDENCE_V1',limits:[],unreadPlacements:0,players:[{playerId:1,research}]}},[{replaySlot:1,playerId:'a'}]).players[0];
+  const row=(technologyId,done)=>({technologyId,requestedAtMs:5,doneByAtMs:done===null?null:9,done});
+  assert.deepEqual(facts(row(22,true),row(14,null),row(13,false),row(408,null)).researchedAtMs.value,{22:5,14:null});
+  assert.deepEqual([true,false].map(done=>facts(row(408,done)).spiesDoneAtMs.value),[9,null]);
+  assert.equal(facts(row(408,null)).spiesDoneAtMs.status,'PENDING');assert.equal(facts().spiesDoneAtMs.value,null);
 });

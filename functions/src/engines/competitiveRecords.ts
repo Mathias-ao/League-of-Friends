@@ -1,5 +1,6 @@
 import {cardEligibility,conflictDecision,honourEligibility,type honourGroups} from './gameConditions.js';
-import type {HonourFacts,MeasuringMethod,MilitaryActivity,PlayerHonourFacts} from './honourFacts.js';
+import {showsMilitaryActivity,type HonourFacts,type MeasuringMethod,type PlayerHonourFacts} from './honourFacts.js';
+import {drushFlushAt} from './openings.js';
 import type {Evidence} from './recordingEvidence.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
 import {COMPETITIVE_RECORDS,FEATURED_READINGS} from './recognitionCatalogue.js';
@@ -50,14 +51,12 @@ const age=(name:'feudal'|'castle'|'imperial',normalMs:number):Rule=>({methods:['
     return known((own.reached??at<=game.durationMs)?seconds(at):null);
   })});
 const nth=(evidence:Evidence<number[]>,count:number)=>from(evidence,times=>known(times.length>=count?seconds(times[count-1]):null));
-/** Military activity of 14a §2 (M) against one of these players. */
-export const showsMilitaryActivity=(rows:readonly MilitaryActivity[],balance:RecognitionBalance,opponents:readonly string[])=>
-  rows.some(row=>row.opposed&&opponents.includes(row.opponentPlayerId)&&row.orders>=balance.shared.militaryActivity.attackOrders&&
-    row.endedAtMs-row.startedAtMs>=balance.shared.militaryActivity.lasting);
 
 const RULES:Readonly<Record<string,Rule>>={
-  // The complete route is judged with the openings (F3); until then nobody holds it.
-  AR2_REC_DRUSH_FLUSH:{methods:['OPENING'],unit:'seconds',groups:['Openings','Early military'],read:()=>pending('ROUTE_NOT_JUDGED_YET')},
+  AR2_REC_DRUSH_FLUSH:{methods:['HONOUR','OPENING'],unit:'seconds',groups:['Openings','Early military'],read:own=>{
+    const at=drushFlushAt(own);
+    return at===null?pending(own.balance.shared.provenVillagerShare===null?'OWNER_DECISION':'ROUTE_UNREAD'):known(at===false?null:seconds(at));
+  }},
   AR2_REC_SCOUT_RUSH:{methods:['OPENING'],unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.scouts,balance.records.drushAndRushUnits)},
   AR2_REC_ARCHER_RUSH:{methods:['OPENING'],unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.archers,balance.records.drushAndRushUnits)},
   AR2_REC_FEUDAL:age('feudal',130_000),AR2_REC_CASTLE:age('castle',160_000),AR2_REC_IMPERIAL:age('imperial',190_000),

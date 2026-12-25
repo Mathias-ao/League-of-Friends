@@ -103,6 +103,8 @@ export const kingAttacks=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statist
 export const monuments=(statistics:Bag|null|undefined)=>warfare<Bag[]>(statistics,'monuments','monuments');
 
 export const VILLAGERS:readonly number[]=[83,293];
+/** The Monastery and the Fortified Church, which takes its place. */
+export const MONASTERIES:readonly number[]=[104,1806];
 /** New Villagers the recording proves, at the last full minute before the time asked for. Starting Villagers are not counted. */
 export type ProvenVillagers={count:number;atMs:number};
 /** Worked out from orders, never proof. Orders the game refused look the same, so it is usually too favourable.

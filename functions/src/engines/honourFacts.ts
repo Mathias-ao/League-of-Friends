@@ -1,6 +1,8 @@
 import {conflictDecision,recordedHandicap} from './gameConditions.js';
 import {bindingDigest} from './nativeRecordingIntegration.js';
-import {CONFIRMED_BY_GENUINE_RECORDING,VILLAGERS,alliances,attacks,forwardBuildings,kingShelterOrders,openingEvidence,playerEvidence,townCenterUse,tributes,workload,type Evidence} from './recordingEvidence.js';
+import {CONFIRMED_BY_GENUINE_RECORDING,MONASTERIES,VILLAGERS,alliances,attacks,docks,forwardBuildings,kingShelterOrders,openingEvidence,playerEvidence,townCenterUse,tributes,workload,type Evidence} from './recordingEvidence.js';
+import type {RecognitionBalance} from './recognitionBalance.js';
+import {OPENING_TECHNOLOGIES} from './openingTechnologies.js';
 import {CASTLE,FARM,sites} from './commendationFacts.js';
 
 /** What the honours need from one Game, measured once and never judged against a bar. The bars are in recognition.json,
@@ -11,7 +13,11 @@ export const HONOUR_FACTS_VERSION='AOF_HONOUR_FACTS_V1:'+bindingDigest(CONFIRMED
 type Bag=Record<string,any>;
 type Age={startsAtMs:number;arrivalAtMs:number|null;reached:boolean|null};
 /** Attack orders at one opponent in one stretch. `opposed`: a detected raid or fight between the two at the same time. */
-export interface MilitaryActivity {opponentPlayerId:string;startedAtMs:number;endedAtMs:number;orders:number;opposed:boolean}
+export interface MilitaryActivity {opponentPlayerId:string;startedAtMs:number;endedAtMs:number;orders:number;opposed:boolean;/** Different fighting units in it, all made in the Game. */units:number}
+/** Military activity of 14a §2 (M) against one of these players. */
+export const showsMilitaryActivity=(rows:readonly MilitaryActivity[],balance:RecognitionBalance,opponents:readonly string[])=>
+  rows.some(row=>row.opposed&&opponents.includes(row.opponentPlayerId)&&row.orders>=balance.shared.militaryActivity.attackOrders&&
+    row.endedAtMs-row.startedAtMs>=balance.shared.militaryActivity.lasting);
 export interface PlayerHonourFacts {
   playerId:string;
   /** 100 is none. Null when it is unread. */
@@ -55,7 +61,27 @@ export interface PlayerHonourFacts {
   /** Times this player and another had both set Ally. `helped`: tribute, defence or shelter between the two. */
   alliances:Evidence<{playerId:string;fromMs:number;untilMs:number;helped:boolean;brokenByThisPlayer:'ENEMY'|'NEUTRAL'|null}[]>;
   kingsHoused:Evidence<{ownerPlayerId:string;atMs:number}[]>;
+  // What only the openings need, for the first 40 minutes.
+  production:Evidence<Production>;
+  /** First placements on ground of their own, by building. */
+  placedAtMs:Evidence<Record<string,number[]>>;
+  /** When research that was completed was asked for, by technology. Null: whether it was completed is unknown. */
+  researchedAtMs:Evidence<Record<string,number|null>>;
+  /** The starting Villagers and those the recording proves, at each full minute. */
+  provenVillagers:Evidence<number[]>;
+  startingVillagers:number|null;
+  /** As above until Castle Age. Null without one. */
+  disciplineUntilCastle:Evidence<{share:number;proven:number}|null>;
+  /** Deer the starting Scout brought closer to the Town Center, by when Villagers worked them. */
+  deerPushedAtMs:Evidence<number[]>;
+  /** Watch Towers inside an opponent's base zone. */
+  forwardTowers:Evidence<{placedAtMs:number;basePlayerId:string}[]>;
+  /** Own Docks and Fishing Ships by body of water. Null on a map without water. */
+  water:Evidence<{docks:{placedAtMs:number;waterId:number}[];fishing:{waterId:number;ships:number}[]}|null>;
 }
+/** What each building was ordered to make, one item after another. An estimate: `count` items of `eachMs` from `startMs`.
+ * Columns of the same length. Orders to a building of `unsure` could not be read completely. */
+export interface Production {buildingIds:number[];unitIds:number[];startMs:number[];eachMs:number[];counts:number[];unsure:number[]}
 /** The worker's method behind each kind of measure. Values of different methods are never compared (07). */
 export type MeasuringMethod='PLACEMENTS'|'HONOUR'|'OPENING'|'REQUESTS';
 export interface HonourFacts {
@@ -73,7 +99,7 @@ const map=<A,B>(evidence:Evidence<A>,read:(value:A)=>B):Evidence<B>=>evidence.st
 const natural=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
 const TWENTY=1_200_000,FIRST_UNITS=12;
 const TOWN_CENTER=109;
-const DEDICATED={MONASTERY:104,SIEGE_WORKSHOP:49,TOWN_CENTER:109,CASTLE:82},SPIES=408;
+const DEDICATED={SIEGE_WORKSHOP:49,TOWN_CENTER:109,CASTLE:82},SPIES=408;
 const SCOUTS=[448,1755],ARCHERS=[4],FISHING_SHIPS=[13];
 
 const merged=<T>(rows:readonly Bag[],key:(row:Bag)=>unknown,join:(rows:Bag[])=>T):T[]=>
@@ -127,7 +153,7 @@ function activity(statistics:Bag,participant:Bag,slot:number,playerOf:(slot:numb
     const opponentPlayerId=playerOf(row.opponentPlayerId);
     if(!opponentPlayerId)return [];
     const together=(episode:Bag)=>episode.startedAtMs<=row.endedAtMs&&episode.endedAtMs>=row.startedAtMs;
-    return [{opponentPlayerId,startedAtMs:row.startedAtMs,endedAtMs:row.endedAtMs,orders:row.orders,
+    return [{opponentPlayerId,startedAtMs:row.startedAtMs,endedAtMs:row.endedAtMs,orders:row.orders,units:row.units,
       opposed:raids.some(raid=>raid.victimPlayerId===row.opponentPlayerId&&together(raid))||
         fights.some(fight=>fight.participantPlayerIds?.includes(row.opponentPlayerId)&&together(fight))}];
   }));
@@ -144,11 +170,18 @@ function ground(marks:Evidence<Bag[]>):Evidence<number>{
   return mark?known(mark.crossedPercent):pending('TIME_NOT_COVERED');
 }
 
+/** Null when Spies was not completed. */
+function spies(research:Evidence<Bag[]>):PlayerHonourFacts['spiesDoneAtMs']{
+  if(research.status==='PENDING')return research;
+  const row=research.value.find(own=>own.technologyId===SPIES);
+  return row?.done===null?pending('RESEARCH_TIME_UNKNOWN'):known(row?.done?row.doneByAtMs:null);
+}
+
 /** What came out of one kind of building, whatever a civilization calls it. */
-function madeIn(statistics:Bag,slot:number,buildingId:number):Evidence<number[]>{
+function madeIn(statistics:Bag,slot:number,buildingIds:readonly number[]):Evidence<number[]>{
   const buildings=playerEvidence(statistics,slot,'buildings');
   if(buildings.status==='PENDING')return buildings;
-  const own=new Set(buildings.value.filter((row:Bag)=>row.buildingId===buildingId).map((row:Bag)=>row.instanceId));
+  const own=new Set(buildings.value.filter((row:Bag)=>buildingIds.includes(row.buildingId)).map((row:Bag)=>row.instanceId));
   return finished(statistics,slot,(_,instanceId)=>own.has(instanceId));
 }
 
@@ -178,6 +211,29 @@ function idleBy20(statistics:Bag,slot:number):PlayerHonourFacts['townCenterIdleB
   if(use.status==='PENDING')return use;
   const proven=provenShare(statistics,slot,use.provenVillagers);
   return use.unmatchedCancellations>0||proven===null?pending('UNREAD_ORDER'):known({idleMs:use.value.idleMs,proven});
+}
+
+const OPENING_BUILDINGS=[12,45,49,50,68,82,87,101,109,...MONASTERIES];
+/** 0 stands for a building the recording does not name. */
+function producedBy(statistics:Bag,slot:number):Evidence<Production>{
+  const own=statistics.openingEvidence?.players?.find((row:Bag)=>row.playerId===slot),basis=openingEvidence(statistics,slot,'villagersSeen'),buildings=playerEvidence(statistics,slot,'buildings');
+  if(basis.status==='PENDING')return basis;
+  if(buildings.status==='PENDING')return buildings;
+  if(!own?.timesKnown||!Array.isArray(own.production))return pending('PRODUCTION_SPEED_UNKNOWN');
+  const kinds=new Map<number,number>(buildings.value.map((row:Bag)=>[row.instanceId,row.buildingId])),kind=(row:Bag)=>kinds.get(row.instanceId)??0;
+  const runs=own.production.flatMap((row:Bag)=>row.runs.filter((run:Bag)=>run.unitId!==undefined).map((run:Bag)=>({...run,buildingId:kind(row)})));
+  return known({buildingIds:runs.map((run:Bag)=>run.buildingId),unitIds:runs.map((run:Bag)=>run.unitId),startMs:runs.map((run:Bag)=>run.startMs),eachMs:runs.map((run:Bag)=>run.eachMs),counts:runs.map((run:Bag)=>run.count),
+    unsure:[...new Set<number>(own.production.filter((row:Bag)=>row.unreadOrders>0||row.unmatchedCancellations>0).map(kind))]});
+}
+function untilCastle(statistics:Bag,slot:number,ages:Evidence<Bag[]>):PlayerHonourFacts['disciplineUntilCastle']{
+  if(ages.status==='PENDING')return ages;
+  const castle=ages.value.find(row=>row.age==='castle'&&!row.unclearCancellation);
+  if(!castle?.reached)return known(null);
+  if(!natural(castle.arrivalAtMs))return pending('RESEARCH_TIME_UNKNOWN');
+  const use=townCenterUse(statistics,slot,castle.arrivalAtMs);
+  if(use.status==='PENDING')return use;
+  const proven=provenShare(statistics,slot,use.provenVillagers);
+  return use.unmatchedCancellations>0||proven===null?pending('UNREAD_ORDER'):known({share:use.value.villagerShare,proven});
 }
 
 /** Placements with where they stood towards the opponent. */
@@ -298,10 +354,10 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
         forwardTownCenters:forwardTownCenters(statistics,participant,slot),forwardCastles:forwardCastles(statistics,participant,slot),
         farmsBy20:at20(map(openingEvidence(statistics,slot,'sites'),(rows:Bag[])=>(rows.find(row=>row.buildingId===50)?.placedAtMs??[]).filter((at:number)=>at<=TWENTY).length)),
         fishTraps:fishTraps(participant),
-        monks:madeIn(statistics,slot,DEDICATED.MONASTERY),siege:madeIn(statistics,slot,DEDICATED.SIEGE_WORKSHOP),
+        monks:madeIn(statistics,slot,MONASTERIES),siege:madeIn(statistics,slot,[DEDICATED.SIEGE_WORKSHOP]),
         wallsInOwnHalf:walls(statistics,slot),
         remoteZonesAt30:economyAt(playerEvidence(statistics,slot,'economy'),30,'remoteZones',observed),
-        spiesDoneAtMs:map(playerEvidence(statistics,slot,'research'),(rows:Bag[])=>rows.find(row=>row.technologyId===SPIES&&row.done===true)?.doneByAtMs??null),
+        spiesDoneAtMs:spies(playerEvidence(statistics,slot,'research')),
         tradeRoutes:map(playerEvidence(statistics,slot,'trade'),(rows:Bag[])=>merged(rows.filter(row=>row.allied&&playerOf(row.partnerPlayerId)&&typeof row.distanceTiles==='number'),
           row=>[row.partnerPlayerId,row.basis,row.distanceTiles].join(),list=>({partnerPlayerId:playerOf(list[0].partnerPlayerId)!,firstAtMs:list[0].atMs,lastAtMs:list.at(-1)!.atMs,
             tiles:list[0].distanceTiles as number,units:list.reduce((sum,row)=>sum+(row.newUnits??row.units),0),byGatherPoint:list[0].basis==='GATHER_POINT'}))),
@@ -309,6 +365,15 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
         tributesSent:map(sent,rows=>rows.filter(row=>row.from===slot).map(({to,atMs,amount})=>({toPlayerId:to===null?null:playerOf(to)??null,atMs,amount}))),
         tributesReceived:map(sent,rows=>rows.flatMap(({from,to,atMs,amount})=>{const fromPlayerId=playerOf(from);return to===slot&&fromPlayerId?[{fromPlayerId,atMs,amount}]:[];})),
         alliances:ownAlliances(statistics,slot,playerOf),
+        production:producedBy(statistics,slot),disciplineUntilCastle:untilCastle(statistics,slot,ages),
+        placedAtMs:map(openingEvidence(statistics,slot,'sites'),(rows:Bag[])=>Object.fromEntries(rows.filter(row=>OPENING_BUILDINGS.includes(row.buildingId)).map(row=>[row.buildingId,row.placedAtMs]))),
+        researchedAtMs:map(playerEvidence(statistics,slot,'research'),(rows:Bag[])=>Object.fromEntries(rows.filter(row=>row.done!==false&&OPENING_TECHNOLOGIES.includes(row.technologyId)).map(row=>[row.technologyId,row.done?row.requestedAtMs:null]))),
+        provenVillagers:map(openingEvidence(statistics,slot,'villagersSeen'),(rows:Bag[])=>rows.map(row=>row.count)),
+        startingVillagers:statistics.openingEvidence?.players?.find((row:Bag)=>row.playerId===slot)?.startingVillagers??null,
+        deerPushedAtMs:map(openingEvidence(statistics,slot,'deer'),(rows:Bag[])=>rows.filter(row=>row.scoutOrders>0&&row.workedTiles<row.startTiles&&row.firstScoutOrderAtMs<row.workedAtMs).map(row=>row.workedAtMs)),
+        forwardTowers:map(forwardBuildings(statistics),(rows:Bag[])=>rows.flatMap(row=>{const basePlayerId=playerOf(row.basePlayerId);return row.playerId===slot&&row.buildingId===79&&basePlayerId?[{placedAtMs:row.placedAtMs,basePlayerId}]:[];})),
+        water:map(docks(statistics),(layer:Bag|null)=>layer&&{docks:layer.docks.filter((row:Bag)=>row.playerId===slot&&row.waterId!==null).map((row:Bag)=>({placedAtMs:row.placedAtMs,waterId:row.waterId})),
+          fishing:layer.bodies.flatMap((body:Bag)=>body.fishing.filter((row:Bag)=>row.playerId===slot).map((row:Bag)=>({waterId:body.waterId,ships:row.ships})))}),
         kingsHoused:map(kingShelterOrders(statistics),(rows:Bag[])=>rows.flatMap(row=>{
           const ownerPlayerId=playerOf(row.playerId);
           return row.hostPlayerId===slot&&row.allied&&ownerPlayerId?[{ownerPlayerId,atMs:row.atMs}]:[];

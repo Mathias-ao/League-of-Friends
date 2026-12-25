@@ -8,6 +8,7 @@ import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {augmentSeasonShowcase} from '../lib/engines/seasonShowcaseProjection.js';
 import {projectStatistics} from '../lib/engines/statisticsExperience.js';
 import {genuineDuel} from './support/genuine-personality.mjs';
+import {idleNumbers} from './support/honour-games.mjs';
 import {lowElo} from './support/recordings.mjs';
 
 const min=60_000,known=value=>({status:'QUALIFIED',value}),pending=reason=>({status:'PENDING',value:null,reason});
@@ -16,7 +17,8 @@ const fact=value=>({value,source:'test'});
 function battle(id,{values={},facts={},game={},conditions={},all={},other={}}={}){
   const player=(playerId,own)=>({playerId,name:playerId,team:playerId==='a'?1:2,civilization:null,values:own,unavailable:{},
     models:new Proxy({},{get:()=>'v1',has:()=>true}),responseTimes:[1,1,1,1,1],composition:null,byAge:{},details:[],opening:null,mainUnit:null});
-  const measured=(playerId,own)=>({playerId,handicapPercent:100,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),
+  // Whatever a test does not name is unread.
+  const measured=(playerId,own)=>({...projectHonourFacts({participants:[]},[{replaySlot:1,playerId}]).players[0],playerId,handicapPercent:100,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),
     groundPercentBy20:known(0),scoutArrivalAtMs:known(null),scouts:known([]),archers:known([]),fishingShips:known([]),townCentersPlacedAtMs:known([]),
     militaryActivity:known([]),...own});
   return {game:{matchId:id,gameId:'g',seasonId:'s',eventId:null,format:'ONE_V_ONE',contextKey:'',orderAtMs:Number(id.replace(/\D/g,''))||1,revision:1,sourceHash:id,
@@ -67,6 +69,13 @@ test('each record has its value, and its nearest miss has none',()=>{
   }
 });
 
+test('every number of the records changes a result',()=>{
+  const ready=n=>known(Array(n).fill(12*min)),castle=known({castle:{startsAtMs:14*min,arrivalAtMs:16*min,reached:true}});
+  const facts={farmSites:known(40),scouts:ready(3),archers:ready(3),fishingShips:ready(3),ages:castle,townCentersPlacedAtMs:ready(2)},values={total:5e4,raidsOut:5,assistsOut:3,battlesFought:9,goldControl:75,apm:60};
+  const games=[battle('m1',{facts,values}),...[25,15].map(minutes=>battle('m2',{facts,values,game:{durationMs:minutes*min}}))];
+  assert.deepEqual(idleNumbers(decided,balance=>balance.records,balance=>JSON.stringify(games.map(entry=>readGameRecords(entry,balance)))),[]);
+});
+
 test('ages wait for the owner alone, and either answer works',()=>{
   // Malay research: 96 seconds instead of 160.
   const options={facts:{ages:known({castle:{startsAtMs:14*min,arrivalAtMs:14*min+96_386,reached:true}}),farmSites:known(30)}};
@@ -80,7 +89,7 @@ test('ages wait for the owner alone, and either answer works',()=>{
 });
 
 test('what is unknown stays Pending and is never a record',()=>{
-  assert.equal(reason('FISH_BOOM',{}),'OWNER_DECISION');assert.equal(reason('DRUSH_FLUSH',{},decided),'ROUTE_NOT_JUDGED_YET');
+  assert.equal(reason('FISH_BOOM',{}),'OWNER_DECISION');assert.equal(reason('DRUSH_FLUSH',{facts:{ages:pending('UNREAD')}},{...decided,shared:{...decided.shared,provenVillagerShare:.9}}),'ROUTE_UNREAD');
   assert.equal(reason('FARMS',{facts:{handicapPercent:null}}),'HANDICAP_UNREAD');
   assert.equal(reason('FARMS',{conditions:{population:null}}),'SETTING_UNREAD');
   assert.equal(reason('FASTEST_WIN',{}),'TIME_NOT_COVERED');
