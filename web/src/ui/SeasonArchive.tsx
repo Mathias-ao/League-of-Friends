@@ -1,10 +1,10 @@
 import {useState,type ReactNode} from 'react';
-import {Castle,Crown,Trophy} from 'lucide-react';
+import {Castle,Trophy} from 'lucide-react';
 import type {LeagueRepository} from '../domain/league';
 import {numeral,type PastSeason,type SeasonHonours} from '../domain/pastSeasons';
-import {formatLeaguePoints} from '../domain/seasonPoints';
 import {formatRecord} from '../domain/statistics';
 import {ArchRow} from './ArchRow';
+import {SeasonLadder} from './SeasonLadder';
 import {useServerRead} from './useServerRead';
 import '../season-archive.css';
 
@@ -37,50 +37,42 @@ function Honours({repository,seasonId,openPlayer,openMatch}:{repository:LeagueRe
   </section>;
 }
 
-export function SeasonArchive({seasons,repository,viewerId,openPlayer,openMatch,title,children}:{
+export function SeasonArchive({seasons,repository,viewerId,openPlayer,openMatch,title,children,below=false}:{
   seasons:PastSeason[];repository:LeagueRepository;viewerId?:string;openPlayer:(id:string)=>void;openMatch:(id:string)=>void;
   title:ReactNode;children?:ReactNode;
+  /** Under an open Season nothing is open until a Season is chosen. */
+  below?:boolean;
 }){
   const [chosenId,setChosenId]=useState('');
-  const season=seasons.find(row=>row.seasonId===chosenId)??seasons[0];
-  if(!season)return null;
-  const won=champions(season),label='Season '+numeral(season.number);
-  return <section className="retainer-gallery season-archive">
+  const season=seasons.find(row=>row.seasonId===chosenId)??(below?undefined:seasons[0]);
+  if(!seasons.length)return null;
+  return <section className={'retainer-gallery season-archive'+(below?' below':'')}>
     <header className="retainer-cornice">{title}</header>
     {children}
-    <ArchRow label="Seasons" chosenId={season.seasonId} onChoose={setChosenId} niches={seasons.map(row=>{
+    <ArchRow label="Seasons" chosenId={season?.seasonId??''} onChoose={setChosenId} niches={seasons.map(row=>{
       const names=champions(row);
       return {id:row.seasonId,mark:names.length===1?initials(names[0].steamName):numeral(row.number),
         name:names.length?names.map(entry=>entry.steamName).join(' · '):row.name,
-        caption:(names.length?names.length>1?'Champions of ':'Champion of ':'')+'Season '+numeral(row.number)};
+        caption:names.length?(names.length>1?'Champions of ':'Champion of ')+row.name:'No Champion'};
     })}/>
-    <div className="retainer-profile">
-      <header className="archive-bar"><h2>{season.name}</h2><em>{label}</em>
+    {season&&<div className="retainer-profile">
+      <header className="archive-bar"><h2>Season {numeral(season.number)}</h2>
         <p><span><strong>{season.mainEventsPlayed}</strong> of {season.plannedMainEvents} Main Events</span>{season.closedAt&&<span>Closed {day(season.closedAt)}</span>}</p></header>
-      {won.length>0&&<p className="archive-champion"><Crown size={20} aria-hidden="true"/><span><strong>{won.map(row=>row.steamName).join(' and ')}</strong>{' '}
-        {won.length>1?'share the title Champion of ':'is Champion of '}{season.name}</span></p>}
       {season.beingCorrected&&<p className="archive-note" role="note">This Season is open again for corrections. These are the standings as announced.</p>}
       {season.correction&&<p className="archive-note" role="note">{season.correction.championChanged?'A correction changed the Champion and the standings':'A correction changed the standings'} after they were first announced.</p>}
       <div className="archive-ledger">
         <section aria-label="Final standings"><h3>Final standings</h3>
-          {season.standings.length?<table><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">W–L</th><th scope="col">Points</th></tr></thead>
-            <tbody>{season.standings.map(row=><tr key={row.playerId} className={(season.championPlayerIds.includes(row.playerId)?'champion ':'')+(row.playerId===viewerId?'mine':'')}>
-              <td>{row.rank}</td><td><button type="button" className="archive-name" onClick={()=>openPlayer(row.playerId)}>{row.steamName}</button>
-                <small>Wins: {row.mainEventWins} Main Event, {row.warmupWins} Warmup</small></td>
-              <td>{row.wins}–{row.losses}</td><td>{formatLeaguePoints(row.leaguePoints)}</td></tr>)}</tbody></table>
-            :<p>No player earned Season Points.</p>}
-          {season.emperor&&<p className="archive-emperor"><Crown size={16} aria-hidden="true"/><span>Emperor{' '}<button type="button" className="archive-name" onClick={()=>openPlayer(season.emperor!.playerId)}>{season.emperor.steamName}</button><small>Outside the ladder · {season.emperor.wins}–{season.emperor.losses} · {formatLeaguePoints(season.emperor.leaguePoints)} points</small></span></p>}
+          <SeasonLadder rows={season.standings} emperor={season.emperor} viewerId={viewerId} champions={season.championPlayerIds} openPlayer={openPlayer}/>
         </section>
         <Honours key={season.seasonId} repository={repository} seasonId={season.seasonId} openPlayer={openPlayer} openMatch={openMatch}/>
       </div>
-    </div>
+    </div>}
   </section>;
 }
 
 /** The Season tab between two Seasons (design 01). */
-export function SeasonBreak({seasons,onAdminister,...rest}:Omit<Parameters<typeof SeasonArchive>[0],'title'|'children'>&{onAdminister?:()=>void}){
-  const message=<><p>{seasons[0]?`${seasons[0].name} has ended. `:''}No official Games are played, Warmups included, until the Emperor opens the next Season.</p>
-    {seasons[0]&&<p>Gold, Power Rating, winning streaks and earned honours carry over. Season Points start again at zero.</p>}
+export function SeasonBreak({seasons,onAdminister,...rest}:Omit<Parameters<typeof SeasonArchive>[0],'title'|'children'|'below'>&{onAdminister?:()=>void}){
+  const message=<><p>No official Games until the Emperor opens the next Season.{seasons[0]&&' Gold, Power Rating, winning streaks and honours carry over; Season Points start again at zero.'}</p>
     {onAdminister&&<button type="button" onClick={onAdminister}>Season administration</button>}</>;
   if(!seasons.length)return <section className="retainer-gallery season-archive"><header className="retainer-cornice"><h1>The next Season is being prepared</h1></header><div className="archive-break">{message}</div></section>;
   return <SeasonArchive {...rest} seasons={seasons} title={<h1>Between two Seasons</h1>}><div className="archive-break">{message}</div></SeasonArchive>;

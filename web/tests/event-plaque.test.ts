@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React,{act} from 'react';
 import {JSDOM} from 'jsdom';
-import {currentEventAssignments,eventParticipation,publishedGameRules,publishedEventTime,type PlaqueEvent} from '../src/domain/eventPlaque';
+import {currentEventAssignments,eventParticipation,publishedGameRules,publishedEventWindow,type PlaqueEvent} from '../src/domain/eventPlaque';
 import {emptySnapshot,type MatchRecord} from '../src/domain/league';
 import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
 import {SeasonView} from '../src/ui/Views';
@@ -41,13 +41,12 @@ test('plaque actions target every current assignment and keep warm-ups independe
     await act(async()=>root.render(React.createElement(SeasonView,props)));
     const plaque=()=>document.querySelector('.next-event')!;
     assert.doesNotMatch(plaque().textContent??'',/stale|Approximately 30 minutes|Standard Victory|4v4/);
-    assert.match(plaque().textContent??'',/Main event · Not checked in/);
+    assert.doesNotMatch(plaque().textContent??'',/Not checked in/,'nobody is late before check-in opens');
     assert.match(plaque().textContent??'',/Completed/);
-    assert.match(plaque().textContent??'',/Latest Event announcement · Arena · Conquest/);
+    assert.doesNotMatch(plaque().textContent??'',/Arena/,'an assigned Battle keeps its own rules, so the announced ones are not shown beside it');
     const assigned=plaque().querySelector('.event-assignments li')!;
-    assert.ok(assigned.textContent!.includes(publishedEventTime('2099-10-01T18:00:00Z','Europe/Copenhagen')));assert.ok(assigned.textContent!.includes(publishedEventTime('2099-10-02T18:00:00Z','Europe/Copenhagen')));
-    assert.match(assigned.textContent!,/Original rules · open Battle details/);
-    assert.match(plaque().textContent!,/See Battle details/);
+    assert.ok(assigned.textContent!.includes(publishedEventWindow('2099-10-01T18:00:00Z','2099-10-02T18:00:00Z','Europe/Copenhagen')));
+    assert.match(assigned.textContent!,/Ready to play/);
     for(const label of ['new','guest','completed']){
       const button=[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith(label));assert.ok(button);
       await act(async()=>button.click());
@@ -57,9 +56,13 @@ test('plaque actions target every current assignment and keep warm-ups independe
     assert.deepEqual(opened,['new','guest','completed','main','e']);
     const waiting={...snapshot,events:[{...snapshot.events[0],warmupEnabled:false,viewer:{...event.viewer!,signupState:'WAITING_LIST'}}]};
     await act(async()=>root.render(React.createElement(SeasonView,{...props,snapshot:waiting})));
-    assert.doesNotMatch(plaque().textContent??'',/WARM-UP|You’re in/);
+    assert.doesNotMatch(plaque().textContent??'',/Warmup|You’re in|Banner raised/);
     assert.equal(plaque().querySelector('.confirmed'),null);
     assert.match(plaque().textContent??'',/Waiting list/);
     assert.ok(plaque().querySelector('.main-only'));
+    const unassigned={...snapshot,matches:[],events:[{...snapshot.events[0],checkInOpensAt:'2020-01-01T00:00:00Z',confirmedCount:3,maxParticipants:8}]};
+    await act(async()=>root.render(React.createElement(SeasonView,{...props,snapshot:unassigned})));
+    assert.match(plaque().textContent!,/Warmup\s*Arena · Conquest/);assert.match(plaque().textContent!,/Not checked in/);
+    assert.equal(plaque().querySelectorAll('.campaign-banners .raised').length,3);assert.equal(plaque().querySelectorAll('.campaign-banners svg').length,8);
   }finally{await act(async()=>root.unmount());dom.window.close();}
 });

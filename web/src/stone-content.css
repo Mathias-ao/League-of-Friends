@@ -74,27 +74,6 @@
 }
 .panel{overflow:hidden}
 
-.next-event{
-  border-color:#74674f;
-  box-shadow:
-    0 16px 42px rgba(0,0,0,.22),
-    0 0 0 1px rgba(196,160,95,.055),
-    inset 0 1px rgba(255,247,222,.07);
-}
-.event-intro,
-.event-footer{background:transparent}
-.acts{
-  background:rgba(7,9,10,.18);
-  border-color:rgba(112,104,91,.42);
-}
-.act+.act{border-color:rgba(112,104,91,.42)}
-.event-title>.sigil{
-  background:linear-gradient(150deg,rgba(213,190,148,.14),rgba(102,72,47,.16));
-  border-color:#715b45;
-  color:#d5ad79;
-  box-shadow:inset 0 1px rgba(255,240,211,.09),inset 0 -2px rgba(0,0,0,.24);
-}
-
 .primary{
   border:1px solid #8a7452;
   background:linear-gradient(180deg,rgba(238,219,178,.94),rgba(188,160,111,.94));
@@ -253,11 +232,7 @@ textarea:focus{border-color:#9b8258}
 
 /* Leaderboard v1: a limestone honour-board frame around a dark basalt record tablet.
    It is intentionally more ceremonial than other data surfaces, while the table remains conventional and scannable. */
-.standings-section>.section-heading{
-  border-bottom:0;
-  margin-bottom:14px;
-}
-.standings-section>.section-heading:after{width:118px}
+
 .standings{
   position:relative;
   padding:12px 12px 0;
@@ -282,147 +257,7 @@ textarea:focus{border-color:#9b8258}
   background:linear-gradient(90deg,transparent,rgba(95,72,47,.34),transparent);
   pointer-events:none;
 }
-.emperor-seat{
-  position:relative;
-  z-index:1;
-  min-height:94px;
-  margin:0 0 12px;
-  display:grid;
-  grid-template-columns:minmax(150px,.75fr) minmax(220px,1.4fr) auto;
-  align-items:center;
-  gap:22px;
-  padding:17px 22px;
-  overflow:hidden;
-  border:1px solid #775e47;
-  background:
-    radial-gradient(ellipse at 18% 20%,rgba(202,146,88,.13),transparent 32%),
-    radial-gradient(circle at 82% 66%,rgba(255,228,182,.035) 0 1px,transparent 2px),
-    linear-gradient(112deg,rgba(111,51,43,.22),transparent 35%),
-    linear-gradient(176deg,#3a2a28,#241f20 58%,#2f2323);
-  background-size:auto,43px 39px,auto,auto;
-  box-shadow:
-    inset 0 1px rgba(255,223,179,.10),
-    inset 0 -2px rgba(0,0,0,.32),
-    0 6px 18px rgba(0,0,0,.20);
-}
-.emperor-seat:before{
-  content:'';
-  position:absolute;
-  inset:7px;
-  pointer-events:none;
-  border:1px solid rgba(209,164,98,.16);
-}
-.emperor-office,
-.emperor-identity,
-.emperor-record{
-  position:relative;
-  z-index:1;
-}
-.emperor-office{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  color:#d9ad6a;
-}
-.emperor-office>svg{
-  color:#efc77f;
-  filter:drop-shadow(0 0 7px rgba(205,136,39,.20));
-}
-.emperor-office .eyebrow{
-  color:#b98f69;
-  font-size:.67rem;
-}
-.emperor-office strong{
-  display:block;
-  margin-top:2px;
-  font-family:var(--serif);
-  font-size:1.28rem;
-  font-weight:500;
-  letter-spacing:.08em;
-  text-transform:uppercase;
-  color:#ecd6ae;
-  text-shadow:0 1px #000,0 0 9px rgba(213,145,44,.12);
-}
-.emperor-identity{
-  display:flex;
-  align-items:center;
-  gap:14px;
-  min-width:0;
-  text-align:left;
-  padding:6px 0;
-}
-.emperor-identity:hover strong{color:#f0cd8a}
-.emperor-identity>span:last-child{
-  min-width:0;
-}
-.emperor-identity strong{
-  display:block;
-  overflow-wrap:anywhere;
-  font-size:1rem;
-  font-weight:500;
-  color:#e5ddd0;
-}
-.emperor-identity small{
-  display:block;
-  margin-top:5px;
-  color:#9f9488;
-  font-size:.72rem;
-  letter-spacing:.035em;
-  text-transform:uppercase;
-}
-.emperor-seat .avatar{
-  border-color:#9b7955;
-  background:linear-gradient(145deg,#6c5143,#352b2a);
-  color:#edd8b3;
-  box-shadow:0 0 0 3px rgba(222,178,108,.05);
-}
-.emperor-record{
-  display:flex;
-  justify-content:flex-end;
-  gap:22px;
-  padding-left:18px;
-  border-left:1px solid rgba(176,137,91,.22);
-}
-.emperor-record>span{
-  min-width:58px;
-  text-align:right;
-}
-.emperor-record small{
-  display:block;
-  color:#9e8f80;
-  font-size:.65rem;
-  letter-spacing:.09em;
-  text-transform:uppercase;
-}
-.emperor-record strong{
-  display:block;
-  margin-top:4px;
-  font-family:var(--serif);
-  font-size:1.08rem;
-  font-weight:500;
-  color:#e1c58e;
-}
-.player-ladder-label{
-  position:relative;
-  z-index:1;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  padding:0 3px 9px;
-  color:#6d5b42;
-  text-shadow:0 1px rgba(255,248,224,.42);
-}
-.player-ladder-label .eyebrow{
-  color:#67543a;
-  font-weight:600;
-}
-.player-ladder-label>span:last-child{
-  font-size:.68rem;
-  letter-spacing:.045em;
-  text-transform:uppercase;
-  color:#77674f;
-}
+
 .standings table{
   position:relative;
   z-index:1;
@@ -450,7 +285,7 @@ textarea:focus{border-color:#9b8258}
   color:#f0cb82;
   text-shadow:0 0 8px rgba(214,148,43,.20);
 }
-.standings tbody tr:first-child .player-link>span:not(.avatar){color:#eee1c8}
+
 .standings .you{
   background:linear-gradient(90deg,rgba(219,139,0,.12),rgba(81,65,44,.08),transparent 65%);
 }
@@ -463,36 +298,6 @@ textarea:focus{border-color:#9b8258}
   border:1px solid #514b40;
   background:#151819;
 }
-.standings .progression{
-  position:relative;
-  z-index:1;
-  margin-top:12px;
-  border:1px solid #514b40;
-  border-bottom:0;
-  background:linear-gradient(115deg,rgba(110,83,49,.22),rgba(25,28,29,.98) 42%,#181b1c);
-  box-shadow:inset 0 1px rgba(255,244,215,.045);
-}
-.target-line{
-  background:#4c4b45;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.42);
-}
-.target-line>span{
-  background:linear-gradient(90deg,#a86d1f,#dfb45f);
-  box-shadow:0 0 7px rgba(214,148,43,.16);
-}
-
-.schedule button>i{
-  border-color:#887b66;
-  background:#171a1b;
-  box-shadow:0 0 0 3px rgba(196,167,113,.035);
-}
-.schedule button.next>i{
-  background:#d8ad5f;
-  border-color:#e0bf7d;
-  box-shadow:0 0 0 4px rgba(207,177,125,.10),0 0 10px rgba(207,145,43,.15);
-}
-.schedule button:after{background:#4d4a42}
-.schedule button.next strong{color:#e0c488}
 
 .site-footer{
   border-color:#4f4a41;
@@ -549,29 +354,7 @@ textarea:focus{border-color:#9b8258}
     inset 0 1px rgba(255,229,190,.055),
     inset 0 -2px rgba(0,0,0,.34);
 }
-.next-event{
-  border-color:#735c40;
-  box-shadow:
-    0 18px 48px rgba(0,0,0,.30),
-    0 0 0 1px rgba(199,154,81,.055),
-    inset 0 1px rgba(255,230,191,.07);
-}
-.acts{
-  background:rgba(8,5,4,.28);
-  border-color:rgba(114,88,63,.46);
-}
-.act+.act{border-color:rgba(114,88,63,.46)}
-.event-title>.sigil{
-  background:linear-gradient(150deg,rgba(107,49,37,.46),rgba(44,27,20,.46));
-  border-color:#6f4b38;
-  color:#d7a77c;
-  box-shadow:inset 0 1px rgba(255,219,181,.08),inset 0 -2px rgba(0,0,0,.30);
-}
-.countdown strong{
-  margin-top:0;
-  color:#e0b35f;
-  letter-spacing:.015em;
-}
+
 .text-button{color:#d5c7b5}
 .text-button:hover:not(:disabled){color:#f1cf8d}
 .text-button.gold{color:#dfb661}
@@ -670,12 +453,7 @@ textarea:focus{border-color:#92734d}
 .standings:before{
   background:linear-gradient(90deg,transparent,rgba(193,148,84,.30),transparent);
 }
-.player-ladder-label{
-  color:#b7a38b;
-  text-shadow:0 1px #000;
-}
-.player-ladder-label .eyebrow{color:#c2a77f}
-.player-ladder-label>span:last-child{color:#9e8d7a}
+
 .standings table{
   border-color:#514034;
   background:#100d0b;
@@ -692,17 +470,7 @@ textarea:focus{border-color:#92734d}
   background:linear-gradient(90deg,rgba(181,123,43,.16),rgba(77,53,32,.08) 42%,rgba(15,12,10,.04));
 }
 .standings>.empty{border-color:#514034;background:#100d0b}
-.standings .progression{
-  border-color:#514034;
-  background:linear-gradient(115deg,rgba(113,79,43,.24),rgba(25,19,15,.98) 42%,#15110e);
-}
-.target-line{background:#473a30}
-.schedule button>i{
-  border-color:#806a53;
-  background:#120f0d;
-}
-.schedule button:after{background:#4a3c31}
-.schedule button.next strong{color:#dfbd83}
+
 .site-footer{border-color:#4b3d31;color:#978b7d}
 /* ---------------------------------------------------------
    Season page refinement
@@ -710,291 +478,30 @@ textarea:focus{border-color:#92734d}
    --------------------------------------------------------- */
 
 /* Give the content room after the sticky marble navigation. */
-.section-heading.season-heading{
-  padding-top:32px;
-  padding-bottom:20px;
-  margin-bottom:34px;
-}
-
-.season-heading h1{
-  margin-top:4px;
-}
-
-.schedule-section{
-  margin-bottom:48px;
-}
 
 /* Event Schedule should read as a subordinate section,
    not compete with the season title. */
-.schedule-section>.section-heading{
-  padding-bottom:16px;
-  margin-bottom:26px;
-}
-
-.schedule-section>.section-heading h2{
-  font-size:1.42rem;
-  line-height:1.15;
-  letter-spacing:.015em;
-  color:#eadfcd;
-}
-
-.schedule{
-  padding-top:12px;
-  padding-bottom:8px;
-}
 
 /* More breathing room within the timeline itself. */
-.schedule button{
-  min-height:116px;
-}
-
-.schedule button .eyebrow{
-  margin-bottom:7px;
-}
-
-.schedule button strong{
-  margin-top:10px;
-}
-
-.schedule button small{
-  margin-top:6px;
-  line-height:1.45;
-}
 
 /* ---------------------------------------------------------
    Next event — aged AoE campaign-map parchment
    --------------------------------------------------------- */
 
-.next-event.panel{
-  position:relative;
-  margin-top:8px;
-  margin-bottom:64px;
-  overflow:hidden;
-
-  color:#352619;
-
-  border:1px solid #876b45;
-
-  background-color:#c8ae7e;
-  background-image:
-    radial-gradient(
-      ellipse at 12% 15%,
-      rgba(255,246,218,.46),
-      transparent 28%
-    ),
-    radial-gradient(
-      ellipse at 87% 78%,
-      rgba(103,67,33,.16),
-      transparent 30%
-    ),
-    radial-gradient(
-      circle at 17% 27%,
-      rgba(100,67,35,.12) 0 1px,
-      transparent 1.8px
-    ),
-    radial-gradient(
-      circle at 73% 62%,
-      rgba(255,244,211,.16) 0 1px,
-      transparent 2px
-    ),
-    linear-gradient(
-      108deg,
-      transparent 0 27%,
-      rgba(101,68,37,.055) 27.2%,
-      transparent 27.8%
-    ),
-    linear-gradient(
-      176deg,
-      #ddc99e 0%,
-      #cfb486 46%,
-      #c39f6d 100%
-    );
-
-  background-size:
-    auto,
-    auto,
-    43px 39px,
-    51px 47px,
-    auto,
-    auto;
-
-  box-shadow:
-    0 22px 52px rgba(0,0,0,.32),
-    0 0 0 1px rgba(210,174,112,.08),
-    inset 0 2px rgba(255,249,225,.58),
-    inset 0 -3px rgba(91,57,28,.20);
-}
-
 /* Faint aged edge / map-sheet character. */
-.next-event.panel:before{
-  content:'';
-  position:absolute;
-  inset:0;
-  z-index:0;
-  pointer-events:none;
-
-  background:
-    linear-gradient(
-      90deg,
-      rgba(76,46,24,.11),
-      transparent 4%,
-      transparent 96%,
-      rgba(76,46,24,.10)
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255,248,223,.16),
-      transparent 11%,
-      transparent 88%,
-      rgba(79,48,24,.10)
-    );
-}
-
-.next-event.panel>*{
-  position:relative;
-  z-index:1;
-}
 
 /* Header area */
-.next-event .event-intro{
-  padding:28px 30px 26px;
-  background:rgba(255,248,225,.055);
-}
-
-.next-event .event-title{
-  gap:20px;
-}
-
-.next-event .event-title>.sigil{
-  color:#74472b;
-  border-color:#76593b;
-
-  background:
-    linear-gradient(
-      150deg,
-      rgba(107,62,35,.16),
-      rgba(255,242,206,.14)
-    );
-
-  box-shadow:
-    inset 0 1px rgba(255,248,223,.46),
-    inset 0 -2px rgba(84,51,27,.16);
-}
-
-.next-event .eyebrow{
-  color:#66492e;
-}
-
-.next-event h2,
-.next-event h3{
-  color:#2f2116;
-  text-shadow:0 1px rgba(255,244,214,.48);
-}
-
-.next-event .event-title h2{
-  margin-top:5px;
-}
 
 /* Date callout */
-.next-event .countdown{
-  padding-left:28px;
-}
-
-.next-event .countdown strong{
-  color:#734712;
-  text-shadow:0 1px rgba(255,241,205,.42);
-}
 
 /* Two-act area */
-.next-event .acts{
-  background:
-    linear-gradient(
-      180deg,
-      rgba(92,57,29,.055),
-      rgba(255,247,220,.035)
-    );
-
-  border-color:rgba(91,61,36,.27);
-}
-
-.next-event .act{
-  padding:28px 32px;
-}
-
-.next-event .act+.act{
-  border-color:rgba(91,61,36,.27);
-}
-
-.next-event .act svg{
-  color:#5d4937;
-}
-
-.next-event .act p{
-  color:#493624;
-  margin-top:7px;
-}
-
-.next-event .act .text-button{
-  color:#302217;
-}
-
-.next-event .act .text-button:hover:not(:disabled){
-  color:#6e471b;
-}
 
 /* Footer */
-.next-event .event-footer{
-  padding:20px 26px;
-  background:rgba(96,60,30,.055);
-  border-color:rgba(91,61,36,.27);
-}
-
-.next-event .attendance{
-  color:#493522;
-}
-
-.next-event .event-footer .text-button{
-  color:#3f2c1c;
-}
-
-.next-event .event-footer .text-button:hover:not(:disabled){
-  color:#794d19;
-}
 
 /* Parchment CTA — still distinct without looking like a modern app button. */
-.next-event .primary{
-  border-color:#795b35;
-
-  background:
-    linear-gradient(
-      180deg,
-      #f0d79e,
-      #d2ab67
-    );
-
-  color:#392514;
-
-  box-shadow:
-    inset 0 1px rgba(255,250,229,.70),
-    inset 0 -2px rgba(102,64,29,.24),
-    0 5px 13px rgba(79,48,20,.16);
-}
-
-.next-event .primary:hover:not(:disabled){
-  background:
-    linear-gradient(
-      180deg,
-      #f5e0ac,
-      #ddb875
-    );
-
-  color:#28190d;
-}
 
 /* Keep a deliberate gap before the standings begin. */
-.standings-section{
-  margin-top:8px;
-}
+
 /* =========================================================
    Season refinement test
    - quieter schedule hierarchy
@@ -1003,308 +510,58 @@ textarea:focus{border-color:#92734d}
    ========================================================= */
 
 /* Season title stands on its own — remove the redundant rule. */
-.section-heading.season-heading{
-  border-bottom:0;
-  padding-bottom:0;
-  margin-bottom:54px;
-}
-
-.section-heading.season-heading:after{
-  display:none;
-}
 
 /* Event Schedule becomes a subordinate navigation heading. */
-.schedule-section>.section-heading{
-  border-bottom:0;
-  padding-bottom:0;
-  margin-bottom:28px;
-  align-items:flex-end;
-}
-
-.schedule-section>.section-heading:after{
-  display:none;
-}
-
-.schedule-section>.section-heading h2{
-  font-size:1.08rem;
-  line-height:1.2;
-  letter-spacing:.075em;
-  text-transform:uppercase;
-  color:#c9b89f;
-  font-weight:500;
-  text-shadow:none;
-}
 
 /* The timeline itself provides the horizontal structure. */
-.schedule-section{
-  margin-bottom:58px;
-}
-
-.schedule{
-  padding-top:10px;
-  padding-bottom:10px;
-}
-
 
 /* =========================================================
    Campaign plaque
    ========================================================= */
 
-.next-event.panel{
-  position:relative;
-
-  overflow:hidden;
-
-  margin-top:10px;
-  margin-bottom:72px;
-
-  border:1px solid #92764e;
-
-  /* Drier, lighter vellum rather than gold UI panel. */
-  background-color:#d7c39d;
-  background-image:
-    radial-gradient(
-      ellipse at 13% 8%,
-      rgba(255,250,229,.45),
-      transparent 31%
-    ),
-    radial-gradient(
-      ellipse at 84% 86%,
-      rgba(105,72,41,.105),
-      transparent 34%
-    ),
-    radial-gradient(
-      ellipse at 55% 42%,
-      rgba(255,244,213,.11),
-      transparent 46%
-    ),
-    linear-gradient(
-      108deg,
-      transparent 0 29%,
-      rgba(96,66,38,.04) 29.15%,
-      transparent 29.55%
-    ),
-    linear-gradient(
-      176deg,
-      #e2d1ac 0%,
-      #d4bd92 48%,
-      #cdb184 100%
-    );
-
-  /* One framed surface, with only a soft cast shadow. */
-  box-shadow:
-    0 22px 46px rgba(0,0,0,.34),
-    inset 0 1px rgba(255,251,233,.72),
-    inset 0 -2px rgba(91,61,34,.16);
-
-  color:#34271b;
-}
-
 /* Fine paper edge rather than a digital panel frame. */
-.next-event.panel:before{
-  content:'';
-  position:absolute;
-  inset:4px;
-  z-index:0;
-  pointer-events:none;
-
-  border:1px solid rgba(116,83,49,.18);
-
-  background:
-    linear-gradient(
-      90deg,
-      rgba(94,61,33,.05),
-      transparent 5%,
-      transparent 95%,
-      rgba(94,61,33,.05)
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255,250,229,.12),
-      transparent 8%,
-      transparent 91%,
-      rgba(89,58,31,.06)
-    );
-}
 
 /*
  * One broad, irregular ageing patch.
  * This replaces the evenly distributed dot texture.
  */
-.next-event.panel:after{
-  content:'';
-  position:absolute;
-  inset:0;
-  z-index:0;
-  pointer-events:none;
-
-  background:
-    radial-gradient(
-      ellipse at 24% 72%,
-      rgba(102,69,37,.055),
-      transparent 20%
-    ),
-    radial-gradient(
-      ellipse at 78% 19%,
-      rgba(255,247,220,.10),
-      transparent 23%
-    ),
-    linear-gradient(
-      97deg,
-      transparent 0 71%,
-      rgba(102,70,38,.026) 71.2%,
-      transparent 71.8%
-    );
-}
-
-.next-event.panel>*{
-  position:relative;
-  z-index:1;
-}
-
 
 /* Parchment header */
-.next-event .event-intro{
-  padding:30px 32px 28px;
-  background:rgba(255,250,229,.055);
-}
-
-.next-event .event-title{
-  gap:21px;
-}
-
-.next-event .event-title>.sigil{
-  color:#6e482d;
-  border-color:#826442;
-
-  background:
-    linear-gradient(
-      150deg,
-      rgba(255,245,216,.18),
-      rgba(104,67,35,.08)
-    );
-
-  box-shadow:
-    inset 0 1px rgba(255,252,235,.55),
-    inset 0 -1px rgba(94,61,32,.17);
-}
-
-.next-event .eyebrow{
-  color:#6a4b31;
-}
-
-.next-event h2,
-.next-event h3{
-  color:#302318;
-  text-shadow:none;
-}
-
-.next-event .event-title h2{
-  margin-top:6px;
-}
-
 
 /* Date */
-.next-event .countdown strong{
-  color:#704818;
-  text-shadow:none;
-}
-
 
 /* Internal paper divisions should look inked, not like UI borders. */
-.next-event .acts{
-  background:rgba(93,62,34,.035);
-  border-color:rgba(92,65,40,.22);
-}
-
-.next-event .act{
-  padding:30px 34px;
-}
-
-.next-event .act+.act{
-  border-color:rgba(92,65,40,.22);
-}
-
-.next-event .act svg{
-  color:#604a37;
-}
-
-.next-event .act p{
-  color:#4b3827;
-}
-
-.next-event .act .text-button{
-  color:#302319;
-}
-
 
 /* Footer */
-.next-event .event-footer{
-  padding:21px 28px;
-  background:rgba(88,57,31,.045);
-  border-color:rgba(92,65,40,.22);
-}
-
-.next-event .attendance,
-.next-event .event-footer .text-button{
-  color:#443122;
-}
-
-.next-event .participation{display:inline-flex;align-items:center;gap:4px;font-weight:600}
-.next-event .confirmed{color:#254b32}
-.next-event .waiting{color:#634016}
-.next-event .declined,.next-event .unanswered{color:#50382a}
-.next-event .acts.main-only{grid-template-columns:1fr}
-.next-event .event-assignments{list-style:none;margin:0;padding:0}
-.next-event .event-assignments li+li{margin-top:18px;padding-top:14px;border-top:1px solid rgba(92,65,40,.22)}
-.next-event .act>div{min-width:0}
-.next-event .act .text-button{text-align:left;white-space:normal;overflow-wrap:anywhere}
-.next-event .event-window,.next-event .event-attendance{font-size:.8rem;line-height:1.6}
-.next-event .event-attendance{font-weight:600}
-
 
 /* Keep CTA part of the paper family. */
-.next-event .primary{
-  border-color:#795c37;
-  background:linear-gradient(180deg,#efd9a4,#d3ab68);
-  color:#382515;
 
-  box-shadow:
-    inset 0 1px rgba(255,252,233,.72),
-    inset 0 -2px rgba(101,65,31,.20),
-    0 4px 10px rgba(75,46,23,.13);
-}
-
-.next-event .primary:hover:not(:disabled){
-  background:linear-gradient(180deg,#f5e2b2,#ddb978);
-  color:#28190d;
-}
 @media(max-width:620px){
-  .section-heading.season-heading{  margin-bottom:38px;}
-  .schedule-section>.section-heading{  margin-bottom:20px;}
-  .schedule-section>.section-heading h2{  font-size:.95rem;}
-  .schedule-section{  margin-bottom:42px;}
-  .next-event.panel{  margin-bottom:52px;  box-shadow:0 15px 30px rgba(0,0,0,.30),inset 0 1px rgba(255,251,233,.72),inset 0 -2px rgba(91,61,34,.16);}
-  .next-event .event-intro{  padding:23px 19px;}
-  .next-event .act{  padding:23px 19px;}
-  .next-event .event-footer{  padding:18px 17px;}
+  
+  
+  
+  
+  
+  
+  
+  
   .section-heading{padding-bottom:10px}
   .standings{padding:7px 7px 0}
-  .emperor-seat{grid-template-columns:1fr auto;gap:12px;padding:15px 14px}
-  .emperor-office{grid-column:1/-1;padding-bottom:10px;border-bottom:1px solid rgba(176,137,91,.18)}
-  .emperor-identity small{font-size:.64rem}
-  .emperor-record{gap:12px;padding-left:10px}
-  .emperor-record>span{min-width:44px}
-  .player-ladder-label>span:last-child{display:none}
-  .standings .progression{margin-top:7px}
+  
+  
+  
+  
+  
+  
+  
   .category-tabs{padding:0 10px}
-  .section-heading.season-heading{  padding-top:22px;  margin-bottom:26px;}
-  .schedule-section{  margin-bottom:34px;}
-  .schedule button{  min-height:auto;}
-  .next-event.panel{  margin-bottom:44px;}
-  .next-event .event-intro{  padding:22px 18px;}
-  .next-event .act{  padding:22px 18px;}
-  .next-event .event-footer{  padding:17px 16px;}
+  
+  
+  
+  
+  
+  
+  
 }
 
 @media(forced-colors:active){
@@ -1318,7 +575,6 @@ textarea:focus{border-color:#92734d}
   .modal-heading h2,.primary{color:CanvasText;text-shadow:none}
   .primary{background:ButtonFace;border:1px solid ButtonText}
 }
-
 
 /* Civilization draft — a shared muster board inside the Battle record. */
 .civilization-draft{
@@ -1491,7 +747,6 @@ textarea:focus{border-color:#92734d}
   width:auto;
   margin:0;
 }
-
 
 /* Event-day progression and direct Battle entry. */
 .detail-act-link{
@@ -1951,7 +1206,6 @@ textarea:focus{border-color:#92734d}
   .draft-civ:focus .draft-civ-detail,.draft-civ:focus-within .draft-civ-detail{display:block}
 }
 
-
 .battle-orders-issued-actions{
   display:flex;
   align-items:flex-end;
@@ -1996,7 +1250,6 @@ textarea:focus{border-color:#92734d}
     width:100%;
   }
 }
-
 
 /* Replay conclusion */
 .replay-conclusion{margin-top:1rem;padding:1.15rem;border:1px solid rgba(116,91,56,.35);background:rgba(20,18,15,.28)}
