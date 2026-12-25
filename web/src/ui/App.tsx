@@ -11,6 +11,7 @@ import {mayReadImperialRoom} from '../domain/warRoomPresentation';
 import {grandOpened} from '../domain/retainerStanding';
 import {SeasonStatisticsView} from './StatisticsExperience';
 import {DetailDialog} from './DetailDialog';
+import {numeral} from '../domain/pastSeasons';
 import {accessCurrent,detailRequests,detailRevision,type DetailSelection,type EventReturnContext,type EventTab} from './detailNavigation';
 import {startSeasonStandingsRefresh} from './seasonStandingsRefresh';
 import {SeasonAdministration} from './SeasonAdministration';
@@ -268,7 +269,7 @@ export function App({repository}:{repository:LeagueRepository}){
     authUid={snapshotUid.current} selection={{type:'player',id,request:0}} requests={detailReads.current} onClose={()=>{}}/>}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(mayReadImperialRoom(snapshot,repository,snapshotUid.current,import.meta.env)?<ImperialWarRoom
     key={JSON.stringify([snapshotUid.current,snapshot.viewer?.playerId,snapshot.season?.seasonId])} {...props} authUid={snapshotUid.current}
     openProfile={(id,context,pair)=>void detail('player',id,false,undefined,undefined,{...context,pair})}/>:<>
-    <WarRoomView {...props}/><ImperialOpeningControls {...props} authUid={snapshotUid.current} onOpened={()=>void refresh()}/></>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})}/>,[snapshot,page,preview,busy,repository]);
+    <WarRoomView {...props}/><ImperialOpeningControls {...props} authUid={snapshotUid.current} onOpened={()=>void refresh()}/></>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})} onAdminister={()=>setDialog({type:'season-admin'})}/>,[snapshot,page,preview,busy,repository]);
   const title=dialog?.type==='rules'?'The rules of the campaign':dialog?.type==='story'?'The War for Lombardia':dialog?.type==='account'?'Your league identity':dialog?.type==='favor-admin'?"Issue Emperor's Favors":dialog?.type==='season-admin'?'Season administration':dialog?.type==='favors'?dialog.data.batchName:'';
   const showContent=sectionOpen||showSeasonGate||(!leagueEntryVisible&&!!error);
   const visibleDetailActionError=dialog&&'id' in dialog&&detailActionError?.request===dialog.request&&
@@ -298,7 +299,7 @@ export function App({repository}:{repository:LeagueRepository}){
             <SeasonAccessGate gateRef={gateRef} snapshot={snapshot} busy={busy} enter={enter}/>:
             pageContent}
         </main>
-        <footer className="site-footer"><span>AGE OF FRIENDS · SEASON I</span><span>A private Age of Empires II: DE league</span></footer>
+        <footer className="site-footer"><span>AGE OF FRIENDS{snapshot.season?' · SEASON '+numeral(snapshot.seasonPlan?.number??1):''}</span><span>A private Age of Empires II: DE league</span></footer>
       </div></div>}
     </div>
     {leagueEntryVisible&&<LeagueEntryGate snapshot={snapshot} loading={loading} preview={preview} busy={busy} repository={repository} act={act} error={error} bootstrapAborted={bootstrapAborted} retry={()=>void refresh()}/>}
@@ -365,7 +366,7 @@ function FavorBatchSheet({batch}:{batch:EmperorsFavorBatch}){
 }
 function SeasonAccessGate({gateRef,snapshot,busy,enter}:{gateRef:Ref<HTMLElement>;snapshot:LeagueSnapshot;busy:boolean;enter:()=>void}){
   if(!snapshot.season)return <section ref={gateRef} className="season-access-gate" aria-labelledby="season-access-title"><div className="season-access-card"><Sigil kind="flag" size={42}/><span className="eyebrow">BETWEEN CAMPAIGNS</span><h1 id="season-access-title">The next season is being prepared</h1><p>Your league identity is ready. Season entry will open when the next campaign is announced.</p><div className="season-access-actions"><p className="season-access-note">Return when the next campaign is called.</p></div></div></section>;
-  return <section ref={gateRef} className="season-access-gate" aria-labelledby="season-access-title"><div className="season-access-card"><Sigil kind="flag" size={42}/><span className="eyebrow">THE CURRENT CAMPAIGN</span><h1 id="season-access-title">Enter {snapshot.season.name}</h1><p>Your league banner is raised. Enter the current season to unlock its standings, events, battles, players and statistics.</p><div className="season-access-actions"><button className="season-access-primary" disabled={busy} onClick={enter}>Enter Season I<ArrowRight size={18}/></button><p className="season-access-note">One league identity. A fresh entry for every season.</p></div></div></section>;
+  return <section ref={gateRef} className="season-access-gate" aria-labelledby="season-access-title"><div className="season-access-card"><Sigil kind="flag" size={42}/><span className="eyebrow">THE CURRENT CAMPAIGN</span><h1 id="season-access-title">Enter {snapshot.season.name}</h1><p>Your league banner is raised. Enter the current season to unlock its standings, events, battles, players and statistics.</p><div className="season-access-actions"><button className="season-access-primary" disabled={busy} onClick={enter}>Enter Season {numeral(snapshot.seasonPlan?.number??1)}<ArrowRight size={18}/></button><p className="season-access-note">One league identity. A fresh entry for every season.</p></div></div></section>;
 }
 function Hero({onStory,onEvent}:{onStory:()=>void;onEvent:()=>void}){
   const [slide,setSlide]=useState(0),[paused,setPaused]=useState(false),[interacting,setInteracting]=useState(false),[failedArtwork,setFailedArtwork]=useState<string|null>(null);

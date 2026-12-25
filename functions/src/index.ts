@@ -73,6 +73,7 @@ export {getMyMembership} from "./queries/getMyMembership.js";
 export {getStatisticsExperience} from "./queries/getStatisticsExperience.js";
 export {rebuildStatisticsOnGameChange,rebuildStatisticsOnMatchChange,rebuildStatisticsOnSourceChange} from "./triggers/statisticsExperience.js";
 export {getPlayerSiteDirectory} from "./queries/getPlayerSiteDirectory.js";
+export {getSeasonHonours} from "./queries/seasonArchive.js";
 export {adminCloseSeason,adminGetSeasonClosing} from "./commands/seasons/closeSeason.js";
 export {adminReopenSeason} from "./commands/seasons/reopenSeason.js";
 export {adminCancelEvent} from "./commands/events/cancelEvent.js";

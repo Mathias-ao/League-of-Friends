@@ -21,6 +21,7 @@ import {requestBattleReckoningReview,resolveBattleReckoningReview,submitBattleRe
 import {claimRecordingSubmission,DEFERRED_RECORDING_INGRESS} from '../lib/services/recordingIngress.js';
 import {catchUpReopenedSeasons} from '../lib/services/seasonSettlement.js';
 import {runResultProcessingJob} from '../lib/triggers/processResultJob.js';
+import {getPlayerSiteDirectory} from '../lib/queries/getPlayerSiteDirectory.js';
 import {interceptTransactions} from './support/intercept-transactions.mjs';
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST??'',/^127\.0\.0\.1:[0-9]+$/);
@@ -126,6 +127,11 @@ assert.equal(final.revision,1);assert.equal(final.mainEventsPlayed,2);assert.equ
 assert.deepEqual(final.championPlayerIds,['ada']);
 assert.deepEqual(final.standings.map(row=>[row.playerId,row.rank]),[['ada',1],['bo',2],['cy',2]]);
 assert.deepEqual([(await league()).activeSeasonId,(await league()).lastClosedSeasonId],[null,'one']);
+{ // What a player reads during the break is what was announced.
+  const {seasonPlan,pastSeasons}=await getPlayerSiteDirectory.run({auth:{uid:'bo',token:{}},data:null});
+  assert.equal(seasonPlan,null);assert.deepEqual(pastSeasons.map(row=>[row.seasonId,row.number,row.championPlayerIds]),[['one',1,['ada']]]);
+  assert.deepEqual(pastSeasons[0].standings.map(row=>[row.playerId,row.rank,row.leaguePoints]),final.standings.map(row=>[row.playerId,row.rank,row.leaguePoints]));
+}
 // Closing paid the Gold that no trigger had settled yet.
 const paid=await wallets();assert.ok(paid.ada>paid.bo&&paid.bo>0);assert.deepEqual(paid,await ledgerTotal());
 
@@ -178,6 +184,7 @@ await call(adminCloseSeason,{seasonId:'one'});
 const corrected=(await season('one')).finalSnapshot;
 assert.deepEqual(corrected.championPlayerIds,['bo','cy'],'a full tie is shared');
 assert.deepEqual(corrected.correction,{championChanged:true,standingsChanged:true});
+assert.deepEqual((await getPlayerSiteDirectory.run({auth:{uid:'bo',token:{}},data:null})).pastSeasons.map(row=>[row.championPlayerIds,row.correction]),[[['bo','cy'],corrected.correction]]);
 const after=await wallets();
 assert.deepEqual(after,await ledgerTotal());
 assert.deepEqual([after.ada-between.ada,after.bo-between.bo,after.cy-between.cy],[-2*balance.mainVictory,balance.mainVictory,balance.mainVictory]);

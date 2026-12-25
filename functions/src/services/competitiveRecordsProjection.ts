@@ -72,6 +72,8 @@ export const readEventHonours=async(tx:Transaction,eventId:string)=>{
 const seasonRecords=(season:DocumentReference)=>season.collection('replayRecords');
 const seasonTrophies=(season:DocumentReference)=>season.collection('trophies');
 export const readTrophies=async(seasonId:string,tx?:Transaction)=>(await (tx?tx.get(seasonTrophies(db.collection(collections.seasons).doc(seasonId))):seasonTrophies(db.collection(collections.seasons).doc(seasonId)).get())).docs.map(row=>row.data() as TrophyStanding);
+/** The Season closed, and its last rebuild is still to come. */
+export const seasonRecordsOwed=async(seasonId:string):Promise<boolean>=>!!(await recordsStamp().get()).data()?.owedSeasons?.includes(seasonId);
 /** Rebuilds inside one transaction. Gives back the Games without measures, and then writes nothing: their records
  * would disappear for a while. */
 async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[]>{

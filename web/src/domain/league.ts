@@ -1,3 +1,4 @@
+import type {PastSeason,SeasonHonours,SeasonPlan} from './pastSeasons';
 import type {GameConfiguration} from '../../../functions/src/domain/types';
 import type {EventWarmupChallengeInput,EventWarmupMode,EventWarmupOption} from './eventAdministration';
 export type Page = 'season' | 'events' | 'battles' | 'players' | 'war-room' | 'statistics';
@@ -33,8 +34,8 @@ export interface EventRecord {
   warmupMode?:EventWarmupMode|null;warmupEnabled?:boolean;signupOpensAt?:string|null;warmupClosesAt?:string|null;gameConfig?:GameConfiguration|null;warmupGameConfig?:GameConfiguration|null;materialChange?:{revision:number;fields:string[];changedAt:string|null}|null;
   officialMatchIds?:string[];
   pendingWarmupChallenge?:{challengeId:string;challengerName:string;deadlineAt:string|null}|null;
-  timezone?:string;
-  resultsRelease?:EventResultsRelease;artworkUrl?:string|null;warmupOpensAt?:string|null;
+  timezone?:string;scoringRules?:{modelVersion?:unknown;diplomacyEnabled?:boolean}|null;
+  resultsRelease?:EventResultsRelease;artworkUrl?:string|null;tileIcon?:string|null;warmupOpensAt?:string|null;
   eventId:string; title:string; description?:string; seasonId?:string|null; status:string; startsAt:string|null; endsAt?:string|null;
   signupDeadlineAt?:string|null; checkInOpensAt?:string|null; checkInClosesAt?:string|null; maxParticipants?:number|null;
   confirmedCount?:number; waitingListCount?:number; competitionStyle?:string|null;
@@ -229,7 +230,9 @@ export interface EmperorsFavorPrintable {code:string;emperor:string;serialNumber
 export interface EmperorsFavorBatch {batchId:string;batchName:string;count:number;favors:EmperorsFavorPrintable[];}
 /** Until the Grand Opening, once a trophy has a holder. `unclaimed` trophies stay unnamed. */
 export interface TrophyCaseData {held:{name:string;holder:string;record:string}[];unclaimed:number}
-export interface LeagueSnapshot {trophies?:TrophyCaseData;revelation?:{open:boolean;openedAt:string|null};membership:Membership;viewer:PlayerRecord|null;season:{seasonId:string;name:string;status:string;currentEmperorPlayerId?:string|null}|null;emperor:PlayerRecord|null;enteredSeason:boolean;hasLeagueHistory:boolean;standings:PlayerRecord[];players:PlayerRecord[];events:EventRecord[];matches:MatchRecord[];}
+/** A planned Event the Emperor lets players glimpse. */
+export interface EventTease {icon:string|null;title:string|null}
+export interface LeagueSnapshot {teasers?:EventTease[];trophies?:TrophyCaseData;seasonPlan?:SeasonPlan|null;pastSeasons?:PastSeason[];revelation?:{open:boolean;openedAt:string|null};membership:Membership;viewer:PlayerRecord|null;season:{seasonId:string;name:string;status:string;currentEmperorPlayerId?:string|null}|null;emperor:PlayerRecord|null;enteredSeason:boolean;hasLeagueHistory:boolean;standings:PlayerRecord[];players:PlayerRecord[];events:EventRecord[];matches:MatchRecord[];}
 export const emptySnapshot=():LeagueSnapshot=>({membership:'SIGNED_OUT',viewer:null,season:null,emperor:null,enteredSeason:false,hasLeagueHistory:false,standings:[],players:[],events:[],matches:[]});
 export const OPEN_BATTLE_STATUSES=['READY','ACTIVE','AWAITING_CONFIRMATION'] as const;
 export function isBattleOpen(status:string|null|undefined){
@@ -248,6 +251,7 @@ export function currentLeagueEvent(snapshot:Pick<LeagueSnapshot,'viewer'|'events
 }
 export function canBrowseLeague(snapshot:Pick<LeagueSnapshot,'membership'|'enteredSeason'|'hasLeagueHistory'>){return snapshot.membership==='ACTIVE'&&(snapshot.enteredSeason||snapshot.hasLeagueHistory);}
 export interface LeagueRepository {
+  seasonHonours?(seasonId:string):Promise<SeasonHonours>;
   requestBattleReckoningReview?(matchId:string,fallenPlayerId:string):Promise<import('./battleReckoning').BattleReckoning>;
   warmupByeReviews?(eventId:string):Promise<{reviews:WarmupByeReview[]}>;
   reviewWarmupBye?(eventId:string,review:WarmupByeReview,decision:'CONFIRM'|'WITHDRAW',reason:string):Promise<unknown>;
@@ -394,6 +398,8 @@ export function formatName(format:string|null|undefined){
   const labels:Record<string,string>={ONE_V_ONE:'1v1',TWO_V_TWO:'2v2',THREE_V_THREE:'3v3',FOUR_V_FOUR:'4v4',ASYMMETRIC_TEAM:'Asymmetric teams',FFA:'Free-for-all',BIG_TEAM:'Team battle'};
   return format?labels[format]??format.replaceAll('_',' '):'Format to be announced';
 }
+/** The picture of an Event, in its frame and in its own window. */
+export const eventArtwork=(event:EventRecord):string|null=>event.artworkUrl||(isLombardia(event)?'/artwork/event-lombardia.png':null);
 export function isLombardia(event:EventRecord){return event.eventId==='E001'||/lombardia/i.test(event.title);}
 
 export const isWarmupMatch=(m:MatchRecord)=>m.scoringAct?m.scoringAct==='WARMUP':m.format==='ONE_V_ONE';

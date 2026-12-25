@@ -8,7 +8,7 @@ import {MainBattleRosterChange} from './MainBattleRosterChange';
 const fieldLabels:Record<string,string>={...eventTimeLabels,title:'Event title',description:'Campaign briefing',startsAt:'Main kickoff',timezone:'Event timezone',
   includeWarmup:'Include Warmups',competitionStyle:'Main Event format',gameConfig:'Main game settings',warmupGameConfig:'Warmup game settings',
   warmupPolicy:'Warmup mode and formats',planningConfig:'Team planning',minParticipants:'Minimum participants',maxParticipants:'Participant limit',
-  waitingListEnabled:'Waiting list',signupRosterVisibility:'Roster visibility'};
+  waitingListEnabled:'Waiting list',artworkUrl:'Timeline picture',tileIcon:'Timeline icon',teaser:'Shown while a draft',signupRosterVisibility:'Roster visibility'};
 function changedValue(values:EventEditorValues,key:string){
   if(key==='competitionStyle')return formatName(values.competitionStyle);
   if(key==='gameConfig'||key==='warmupGameConfig')return values[key]?<GameSettingsSummary config={values[key]}/>:<>No configuration</>;
