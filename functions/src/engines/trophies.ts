@@ -40,8 +40,8 @@ const standing=(trophyId:string,rows:Possession[]):TrophyStanding=>({schemaVersi
 export const holderAt=(trophy:Pick<TrophyStanding,'possessions'>|undefined,atMs:number)=>trophy?.possessions.filter(row=>row.fromMs<=atMs).at(-1)??null;
 
 /** The Fast Castle Trophy (14 §7.1). `games`: one Season's official Games. The times are those of the Castle Age record,
- * on every official map with a standard start, so they wait for the same owner decision. */
-export function buildFastCastleTrophy(games:readonly RecordGame[],balance:RecognitionBalance):TrophyStanding{
+ * on every official map with a standard start. Nobody comes to hold it after the Season closed. */
+export function buildFastCastleTrophy(games:readonly RecordGame[],balance:RecognitionBalance,closedAtMs=Infinity):TrophyStanding{
   const id='AR2_TROPHY_SWIFT_ASCENT',bars=balance.trophies[id];
   const all=[...games].sort((a,b)=>a.game.orderAtMs-b.game.orderAtMs||(a.game.matchId+'\0'+a.game.gameId<b.game.matchId+'\0'+b.game.gameId?-1:1))
     .flatMap(entry=>readGameRecords(entry,balance).flatMap(({recordId,playerId,model,reading})=>recordId==='AR2_REC_CASTLE'&&model!=='unknown'&&reading.status==='QUALIFIED'&&reading.value?
@@ -54,7 +54,7 @@ export function buildFastCastleTrophy(games:readonly RecordGame[],balance:Recogn
     return times.find(row=>seen.add(row[key]).size>=count)?.atMs??Infinity;
   };
   const opens=times.length?Math.max(times[0].atMs+bars.maturityDays*86_400_000,nth('matchId',bars.maturityBattles),nth('playerId',bars.maturityRetainers)):Infinity;
-  return standing(id,opens===Infinity?[]:possessions(times.filter(row=>-row.score<=bars.castleBy),opens));
+  return standing(id,opens===Infinity?[]:possessions(times.filter(row=>-row.score<=bars.castleBy),opens).filter(row=>row.fromMs<=closedAtMs));
 }
 
 /** What one player achieved with Wonders in one Game, each part proven on its own. */

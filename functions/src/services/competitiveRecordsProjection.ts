@@ -21,7 +21,7 @@ import {SEASON_SHOWCASE_VERSION} from '../engines/seasonShowcaseProjection.js';
 import {collectStatistics,unreadable} from './statisticsExperienceProjection.js';
 
 /** What the stored records were built with. `changed` asks the five-minute schedule for a rebuild. A Season in
- * `owedSeasons` closed before its last rebuild worked, so it gets that one more. */
+ * `owedSeasons` closed since the last rebuild and gets one more. */
 interface Stamp {owedSeasons:string[];recordsVersion:string;distinctionsVersion:string;schoolsVersion:string;highDistinctionsVersion:string;trophiesVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
 // Not in the league's own document: a result writes that one, and a rebuild would make it wait.
 const recordsStamp=()=>db.collection(collections.leagueState).doc('records');
@@ -99,7 +99,7 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
     ...[...buildDistinctions(games,RECOGNITION_VERSIONS),...buildSchools(games,RECOGNITION_VERSIONS),...buildHighDistinctions(games,RECOGNITION_VERSIONS)].flatMap(([playerId,awards])=>awards.map(({earnedAtMs,...award})=>({
       ref:db.collection(collections.players).doc(playerId).collection('achievements').doc(award.awardId),data:{...award,firstAwardedAt:Timestamp.fromMillis(earnedAtMs),rebuiltAt}}))),
     // A closed Season keeps the records and trophies it ended with.
-    ...open.flatMap(season=>[buildFastCastleTrophy(inSeason(season.id),RECOGNITION),buildWonderTrophy([],RECOGNITION)].map(trophy=>
+    ...open.flatMap(season=>[buildFastCastleTrophy(inSeason(season.id),RECOGNITION,seasonClosed(season.data())?season.data().closedAt?.toMillis():undefined),buildWonderTrophy([],RECOGNITION)].map(trophy=>
       ({ref:seasonTrophies(season.ref).doc(trophy.trophyId),data:{...trophy,configuration:configuration.version,seasonId:season.id,rebuiltAt}}))),
     ...open.flatMap(season=>[...buildCompetitiveRecords(inSeason(season.id),RECOGNITION),
       ...streaks.find(row_=>row_.id===season.id)!.rows].map(record=>row(seasonRecords(season.ref).doc(record.code),record,'SEASON',season.id))),
@@ -109,11 +109,11 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
   return [];
 }
 
-/** Rebuilds when a Game changed, or after a release with new numbers or methods. Only the schedule and the end of a
- * Season call this, so honours never hold up a result. */
-export async function refreshCompetitiveRecords(always=false):Promise<void>{
+/** Rebuilds when a Game changed, or after a release with new numbers or methods. Only the schedule
+ * calls this, so honours never hold up a result. */
+export async function refreshCompetitiveRecords():Promise<void>{
   const stamp=(await recordsStamp().get()).data() as Stamp|undefined;
-  if(!always&&current(stamp)&&!stamp!.changed)return;
+  if(current(stamp)&&!stamp!.changed)return;
   // After a release, older Statistics are brought up to date first, so that no Game drops out of its records.
   if(!current(stamp))await collectStatistics({},undefined,true);
   for(let attempt=0;attempt<4;attempt++){
@@ -128,11 +128,7 @@ export async function refreshCompetitiveRecords(always=false):Promise<void>{
 export async function competitiveRecordsChanged():Promise<void>{
   await recordsStamp().set({changed:true},{merge:true});
 }
-/** The last rebuild before a Season closes. If it fails, the Season closes all the same and its records follow. */
-export async function settleSeasonRecords(seasonId:string):Promise<void>{
-  try{await refreshCompetitiveRecords(true);}
-  catch(error){
-    console.error('The records of this Season follow later',seasonId,error);
-    await recordsStamp().set({changed:true,owedSeasons:FieldValue.arrayUnion(seasonId)},{merge:true});
-  }
+/** With the closing of a Season: its records and trophies are rebuilt once more, and then stay. */
+export function oweSeasonRecords(tx:Transaction,seasonId:string):void{
+  tx.set(recordsStamp(),{changed:true,owedSeasons:FieldValue.arrayUnion(seasonId)},{merge:true});
 }

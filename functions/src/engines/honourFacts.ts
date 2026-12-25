@@ -1,6 +1,6 @@
 import {conflictDecision,recordedHandicap} from './gameConditions.js';
 import {bindingDigest} from './nativeRecordingIntegration.js';
-import {CONFIRMED_BY_GENUINE_RECORDING,MONASTERIES,VILLAGERS,alliances,attacks,docks,forwardBuildings,kingShelterOrders,openingEvidence,playerEvidence,townCenterUse,tributes,workload,type Evidence} from './recordingEvidence.js';
+import {CONFIRMED_BY_GENUINE_RECORDING,MONASTERIES,VILLAGERS,alliances,attacks,docks,forwardBuildings,kingShelterOrders,openingEvidence,playerEvidence,townCenterUse,tributes,type Evidence} from './recordingEvidence.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
 import {OPENING_TECHNOLOGIES} from './openingTechnologies.js';
 import {CASTLE,FARM,sites} from './commendationFacts.js';
@@ -35,9 +35,10 @@ export interface PlayerHonourFacts {
   civilizationId:number|null;
   /** The last own command or departure; null while the player stayed to the end. */
   leftAtMs:number|null;
-  /** The home Town Center until some minutes after Feudal Age: the share of its time that went into Villagers, and how much of that estimate is proven. */
-  disciplineAfterFeudal:Evidence<{minutes:number;share:number;proven:number}[]>;
-  townCenterIdleBy20:Evidence<{idleMs:number;proven:number}>;
+  /** The home Town Center until some minutes after Feudal Age: the share of its time that went into Villagers. */
+  disciplineAfterFeudal:Evidence<{minutes:number;share:number}[]>;
+  /** In milliseconds. */
+  townCenterIdleBy20:Evidence<number>;
   startingTownCenterDeletedAtMs:Evidence<number|null>;
   /** Town Centers near an opponent's starting one, and when Villagers were ordered from them. */
   forwardTownCenters:Evidence<{placedAtMs:number;tiles:number;villagersFromMs:number|null;villagersUntilMs:number|null}[]>;
@@ -79,7 +80,7 @@ export interface PlayerHonourFacts {
   provenVillagers:Evidence<number[]>;
   startingVillagers:number|null;
   /** As above until Castle Age. Null without one. */
-  disciplineUntilCastle:Evidence<{share:number;proven:number}|null>;
+  disciplineUntilCastle:Evidence<number|null>;
   /** Deer the starting Scout brought closer to the Town Center, by when Villagers worked them. */
   deerPushedAtMs:Evidence<number[]>;
   /** Watch Towers inside an opponent's base zone. */
@@ -220,11 +221,6 @@ function madeIn(statistics:Bag,slot:number,buildingIds:readonly number[]):Eviden
   return finished(statistics,slot,(_,instanceId)=>own.has(instanceId));
 }
 
-/** How much of the Villagers a Town Center could have made by then is proven. */
-function provenShare(statistics:Bag,slot:number,proven:{count:number;atMs:number}):number|null{
-  const made=workload(statistics,slot,VILLAGERS,proven.atMs,[DEDICATED.TOWN_CENTER]);
-  return made.status==='PENDING'||!made.value.count?null:proven.count/made.value.count;
-}
 const AFTER_FEUDAL=[0,1,2,3,4,5];
 function disciplineAfterFeudal(statistics:Bag,slot:number,ages:Evidence<Bag[]>):PlayerHonourFacts['disciplineAfterFeudal']{
   if(ages.status==='PENDING')return ages;
@@ -235,17 +231,9 @@ function disciplineAfterFeudal(statistics:Bag,slot:number,ages:Evidence<Bag[]>):
   for(const minutes of AFTER_FEUDAL){
     const use=townCenterUse(statistics,slot,feudal.arrivalAtMs+minutes*60_000);
     if(use.status==='PENDING'){if(minutes)break;return use;}
-    const proven=provenShare(statistics,slot,use.provenVillagers);
-    if(use.unmatchedCancellations>0||proven===null)return pending('UNREAD_ORDER');
-    rows.push({minutes,share:use.value.villagerShare,proven});
+    rows.push({minutes,share:use.value.villagerShare});
   }
   return known(rows);
-}
-function idleBy20(statistics:Bag,slot:number):PlayerHonourFacts['townCenterIdleBy20']{
-  const use=townCenterUse(statistics,slot,TWENTY);
-  if(use.status==='PENDING')return use;
-  const proven=provenShare(statistics,slot,use.provenVillagers);
-  return use.unmatchedCancellations>0||proven===null?pending('UNREAD_ORDER'):known({idleMs:use.value.idleMs,proven});
 }
 
 const OPENING_BUILDINGS=[12,45,49,50,68,82,87,101,109,...MONASTERIES];
@@ -265,10 +253,7 @@ function untilCastle(statistics:Bag,slot:number,ages:Evidence<Bag[]>):PlayerHono
   const castle=ages.value.find(row=>row.age==='castle'&&!row.unclearCancellation);
   if(!castle?.reached)return known(null);
   if(!natural(castle.arrivalAtMs))return pending('RESEARCH_TIME_UNKNOWN');
-  const use=townCenterUse(statistics,slot,castle.arrivalAtMs);
-  if(use.status==='PENDING')return use;
-  const proven=provenShare(statistics,slot,use.provenVillagers);
-  return use.unmatchedCancellations>0||proven===null?pending('UNREAD_ORDER'):known({share:use.value.villagerShare,proven});
+  return map(townCenterUse(statistics,slot,castle.arrivalAtMs),use=>use.villagerShare);
 }
 
 /** Placements with where they stood towards the opponent. */
@@ -384,7 +369,7 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
         militaryActivity:activity(statistics,participant,slot,playerOf),
         civilizationId:statistics.matchFacts?.players?.find((row:Bag)=>row.replaySlot===slot)?.civilization?.rawId??null,
         leftAtMs:departures?.find((row:Bag)=>row.replayPlayerId===slot)?.atMs??null,
-        disciplineAfterFeudal:disciplineAfterFeudal(statistics,slot,ages),townCenterIdleBy20:idleBy20(statistics,slot),
+        disciplineAfterFeudal:disciplineAfterFeudal(statistics,slot,ages),townCenterIdleBy20:map(townCenterUse(statistics,slot,TWENTY),use=>use.idleMs),
         startingTownCenterDeletedAtMs:map(playerEvidence(statistics,slot,'deletedTownCenters'),(rows:Bag[])=>rows.find(row=>row.starting&&row.buildingId===DEDICATED.TOWN_CENTER)?.atMs??null),
         forwardTownCenters:forwardTownCenters(statistics,participant,slot),forwardCastles:forwardCastles(statistics,participant,slot),
         farmsBy20:at20(map(openingEvidence(statistics,slot,'sites'),(rows:Bag[])=>(rows.find(row=>row.buildingId===50)?.placedAtMs??[]).filter((at:number)=>at<=TWENTY).length)),

@@ -118,6 +118,7 @@ else{
   await run(first);
   // Two closings at once: one Season end, one set of standings.
   const both=await Promise.all([call(adminCloseSeason,{seasonId:'one'}),call(adminCloseSeason,{seasonId:'one'})]);
+  assert.deepEqual((await db.doc('leagueState/records').get()).data().owedSeasons,['one'],'its last rebuild is ordered');
   assert.deepEqual(both.map(row=>row.alreadyClosed).sort(),[false,true]);
 }
 const final=(await season('one')).finalSnapshot;

@@ -30,8 +30,7 @@ function battle(id,{values={},facts={},game={},conditions={},all={},other={}}={}
     players:[player('a',values),player('b',other)],...game},
     facts:{methods:{PLACEMENTS:'v1',HONOUR:'v1',OPENING:'v1',REQUESTS:'v1'},fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,usualVillagers:{a:3,b:3},players:[measured('a',facts),measured('b',{})],...all}};
 }
-const decided={...RECOGNITION,choices:{...RECOGNITION.choices,ageComparison:'NORMAL_RESEARCH_TIME'},records:{...RECOGNITION.records,fishBoomFishingShips:3}};
-const of=(games,balance=decided)=>Object.fromEntries(buildCompetitiveRecords(games,balance).map(row=>[row.code,row]));
+const of=(games,balance=RECOGNITION)=>Object.fromEntries(buildCompetitiveRecords(games,balance).map(row=>[row.code,row]));
 const value=(id,options,balance)=>of([battle('m1',options)],balance)['AR2_REC_'+id]?.value;
 const reason=(id,options,balance=RECOGNITION)=>readGameRecords(battle('m1',options),balance).find(row=>row.recordId==='AR2_REC_'+id&&row.playerId==='a').reading.reason;
 
@@ -41,7 +40,7 @@ test('each record has its value, and its nearest miss has none',()=>{
   for(const [id,hit,expected,...misses] of [
     ['SCOUT_RUSH',{facts:{scouts:known([11*min,11.5*min,12*min])}},720,{facts:{scouts:known([11*min,11.5*min])}},{facts:{scouts:pending('UNREAD_ORDER')}},{facts:{scouts:known([1,2,3])},conditions:{treaty:10}}],
     ['ARCHER_RUSH',{facts:{archers:known([12*min,13*min,14*min])}},840,{facts:{archers:known([12*min])}}],
-    ['FISH_BOOM',{facts:{fishingShips:known([3*min,4*min,5*min])}},300,{facts:{fishingShips:known([3*min,4*min])}}],
+    ['FISH_BOOM',{facts:{fishingShips:known([3,4,5,6,7,8,9,10].map(n=>n*min))}},600,{facts:{fishingShips:known([3,4,5,6,7,8,9].map(n=>n*min))}}],
     ['FC_BOOM',{facts:{ages:known(castle),townCentersPlacedAtMs:known([19*min,17*min])}},1140,{facts:{ages:known(castle),townCentersPlacedAtMs:known([17*min])}},
       {facts:{ages:known({castle:{...castle.castle,reached:false}}),townCentersPlacedAtMs:known([17*min,19*min])}}],
     ['FARMS',{facts:{farmSites:known(40)}},40,{facts:{farmSites:known(40)},game:{durationMs:25*min-1}},{facts:{farmSites:known(40)},conditions:{population:300}}],
@@ -71,29 +70,25 @@ test('each record has its value, and its nearest miss has none',()=>{
 
 test('every number of the records changes a result',()=>{
   const ready=n=>known(Array(n).fill(12*min)),castle=known({castle:{startsAtMs:14*min,arrivalAtMs:16*min,reached:true}});
-  const facts={farmSites:known(40),scouts:ready(3),archers:ready(3),fishingShips:ready(3),ages:castle,townCentersPlacedAtMs:ready(2)},values={total:5e4,raidsOut:5,assistsOut:3,battlesFought:9,goldControl:75,apm:60};
+  const facts={farmSites:known(40),scouts:ready(3),archers:ready(3),fishingShips:ready(8),ages:castle,townCentersPlacedAtMs:ready(2)},values={total:5e4,raidsOut:5,assistsOut:3,battlesFought:9,goldControl:75,apm:60};
   const games=[battle('m1',{facts,values}),...[25,15].map(minutes=>battle('m2',{facts,values,game:{durationMs:minutes*min}}))];
-  assert.deepEqual(idleNumbers(decided,balance=>balance.records,balance=>JSON.stringify(games.map(entry=>readGameRecords(entry,balance)))),[]);
+  assert.deepEqual(idleNumbers(RECOGNITION,balance=>balance.records,balance=>JSON.stringify(games.map(entry=>readGameRecords(entry,balance)))),[]);
 });
 
-test('ages wait for the owner alone, and either answer works',()=>{
+test('ages count as they really came',()=>{
   // Malay research: 96 seconds instead of 160.
-  const options={facts:{ages:known({castle:{startsAtMs:14*min,arrivalAtMs:14*min+96_386,reached:true}}),farmSites:known(30)}};
-  assert.equal(reason('CASTLE',options),'OWNER_DECISION');
-  assert.equal(value('FARMS',options,RECOGNITION),30,'every other record goes on');
-  assert.equal(value('CASTLE',options),1000);
-  assert.equal(value('CASTLE',options,{...decided,choices:{...decided.choices,ageComparison:'OWN_RESEARCH_TIME'}}),936.386);
-  const unknownTime={facts:{ages:known({castle:{startsAtMs:14*min,arrivalAtMs:null,reached:null}})}};
-  assert.equal(value('CASTLE',unknownTime),1000);
-  assert.equal(value('CASTLE',{...unknownTime,game:{durationMs:15*min}}),undefined,'the Game ended first');
+  const read=(over,game)=>value('CASTLE',{facts:{ages:known({castle:{startsAtMs:14*min,arrivalAtMs:14*min+96_386,reached:true,...over}})},...(game?{game}:{})});
+  assert.equal(read({}),936.386);assert.equal(read({reached:false}),undefined,'never reached');
+  for(const unknown of [{arrivalAtMs:null,reached:null},{arrivalAtMs:null}])assert.equal(read(unknown),undefined);
+  assert.equal(reason('CASTLE',{facts:{ages:known({castle:{startsAtMs:14*min,arrivalAtMs:null,reached:null}})}}),'RESEARCH_TIME_UNKNOWN');
 });
 
 test('what is unknown stays Pending and is never a record',()=>{
-  assert.equal(reason('FISH_BOOM',{}),'OWNER_DECISION');assert.equal(reason('DRUSH_FLUSH',{facts:{ages:pending('UNREAD')}},{...decided,shared:{...decided.shared,provenVillagerShare:.9}}),'ROUTE_UNREAD');
+  assert.equal(reason('DRUSH_FLUSH',{facts:{ages:pending('UNREAD')}},RECOGNITION),'ROUTE_UNREAD');
   assert.equal(reason('FARMS',{facts:{handicapPercent:null}}),'HANDICAP_UNREAD');
   assert.equal(reason('FARMS',{conditions:{population:null}}),'SETTING_UNREAD');
   assert.equal(reason('FASTEST_WIN',{}),'TIME_NOT_COVERED');
-  for(const game of [{eligible:false},{format:'AI_WARMUP'}])assert.deepEqual(readGameRecords(battle('m1',{game}),decided),[]);
+  for(const game of [{eligible:false},{format:'AI_WARMUP'}])assert.deepEqual(readGameRecords(battle('m1',{game}),RECOGNITION),[]);
   // A Game without this player's measures.
   const missing=battle('m1',{values:{apm:50}});missing.facts.players.shift();
   assert.equal(of([missing]).AR2_REC_APM,undefined);
@@ -115,7 +110,7 @@ test('a boosted player sets no record, everyone else does, and a boosted ally sp
   team.game.winnerPlayerIds=['a','c'];team.facts.players.push({...team.facts.players[1],playerId:'c',handicapPercent:110});
   assert.deepEqual(holders(team),['a',undefined]);
   team.facts.players[2].handicapPercent=null;
-  assert.equal(readGameRecords(team,decided).find(row=>row.recordId==='AR2_REC_FASTEST_WIN'&&row.playerId==='a').reading.reason,'HANDICAP_UNREAD');
+  assert.equal(readGameRecords(team,RECOGNITION).find(row=>row.recordId==='AR2_REC_FASTEST_WIN'&&row.playerId==='a').reading.reason,'HANDICAP_UNREAD');
 });
 
 test('land, water, map size and extra Villagers never compete',()=>{
@@ -132,7 +127,7 @@ test('land, water, map size and extra Villagers never compete',()=>{
 test('exact ties share a record, one player holds it once, and measuring methods are never mixed',()=>{
   const games=[battle('m3',{values:{apm:60},other:{apm:60}}),battle('m1',{values:{apm:60}}),battle('m2',{values:{apm:40}})];
   assert.deepEqual(of(games).AR2_REC_APM.holders.map(row=>[row.playerId,row.matchId]),[['a','m1'],['b','m3']]);
-  assert.deepEqual(buildCompetitiveRecords(games,decided),buildCompetitiveRecords([...games].reverse(),decided),'any order gives the same records');
+  assert.deepEqual(buildCompetitiveRecords(games,RECOGNITION),buildCompetitiveRecords([...games].reverse(),RECOGNITION),'any order gives the same records');
   const older=battle('m1',{values:{apm:90}}),newer=battle('m2',{values:{apm:50}});
   for(const player of older.game.players)player.models={apm:'v0'};
   assert.equal(of([older,newer]).AR2_REC_APM.value,50);
@@ -151,7 +146,7 @@ test('genuine: a 1v1 gives every record it can prove, equal to its own evidence'
   const metadata={matchId:'m',gameId:'g',seasonId:'s',eventId:null,format:'ONE_V_ONE',contextKey:'',orderAtMs:1,revision:1,sourceHash:'x',eligible:true,exclusionReason:null,
     affectsSeason:true,affectsLifetime:true,winnerPlayerIds:['p1'],roster:mapping.map(({playerId})=>({playerId})),mapping};
   const game=augmentSeasonShowcase(raw,projectStatistics(raw,metadata),metadata),facts=projectHonourFacts(raw,mapping);
-  const rows=readGameRecords({game,facts},decided),read=(id,playerId='p1')=>rows.find(row=>row.recordId==='AR2_REC_'+id&&row.playerId===playerId)?.reading;
+  const rows=readGameRecords({game,facts},RECOGNITION),read=(id,playerId='p1')=>rows.find(row=>row.recordId==='AR2_REC_'+id&&row.playerId===playerId)?.reading;
   assert.equal(new Set(rows.map(row=>row.recordId)).size,[...COMPETITIVE_RECORDS,...FEATURED_READINGS].length-1,'all but the Season streak are read');
   for(const [i,playerId] of ['p1','p2'].entries()){
     const own=raw.honourEvidence.players[i],castle=own.ages.find(row=>row.age==='castle');

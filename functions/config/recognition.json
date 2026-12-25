@@ -4,10 +4,9 @@
     {
       "version": "AOF_RECOGNITION_BALANCE_V1",
       "from": null,
-      "choices": {"ageComparison": null, "navalRushFightsCountOnWater": null, "concludedEventCards": null},
       "shared": {
         "discipline": {"BASIC": 0.8, "GOOD": 0.88, "STRONG": 0.94, "EXCEPTIONAL": 0.97},
-        "provenVillagerShare": null,
+        "provenVillagerShare": 0.7,
         "militaryActivity": {"attackOrders": 4, "lasting": "0:45"},
         "ecoFeudalByAfterFeudal": "4:00",
         "ecoCastleByAfterCastle": "5:00",
@@ -202,7 +201,7 @@
         },
         "drushAndRushUnits": 3,
         "fastCastleBoomTownCenters": 2,
-        "fishBoomFishingShips": null
+        "fishBoomFishingShips": 8
       },
       "commendations": {
         "rateMinutes": 30,

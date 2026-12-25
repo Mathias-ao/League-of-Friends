@@ -8,8 +8,6 @@ import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {EXPERIENCE_VERSION} from '../lib/engines/statisticsExperience.js';
 
 const min=60_000,{bars,timeBars}=RECOGNITION.commendations;
-/** The owner has not set the share of proven Villagers. Two Commendations wait for it. */
-const decided={...RECOGNITION,shared:{...RECOGNITION.shared,provenVillagerShare:.9}};
 const selectEventShowcase=(input,balance=RECOGNITION)=>event(input,balance);
 const selectBattleShowcase=(input,balance=RECOGNITION)=>battle(input,balance);
 const ids=[...EVENT_SHOWCASE_METRICS.map(r=>r.id),'greatBattles'];
@@ -21,7 +19,7 @@ function fixture(){
   const warmups=Array.from({length:4},(_,i)=>({matchId:`W${i}`,eventId:'E1',format:'ONE_V_ONE',status:'COMPLETED',scoringAct:'WARMUP',acceptedGameIds:['G1'],participants:participants.slice(i*2,i*2+2).map((p,j)=>({...p,team:j+1})),result:{revision:1,winningPlayerIds:[`p${i*2}`]}}));
   const game=m=>({gameConditions:played(m.participants.length),version:EXPERIENCE_VERSION,matchId:m.matchId,gameId:'G1',seasonId:'S1',eventId:'E1',format:m.format,contextKey:`${m.format} standard`,orderAtMs:Date.parse(m.scoringAct==='MAIN'?'2026-10-24':'2026-10-17'),revision:3,sourceHash:(++serial).toString(16).padStart(64,'0'),eligible:true,exclusionReason:null,affectsSeason:true,affectsLifetime:true,durationMs:(m.scoringAct==='MAIN'?60:30)*min,evidenceTruncated:false,
     players:m.participants.map(p=>({...p,values:Object.fromEntries(ids.map(id=>[id,['castle','imperial'].includes(id)?null:0])),models:Object.fromEntries(ids.map(id=>[id,'QUALIFIED_TEST_V1'])),responseTimes:[],unavailable:{},
-      commendationFacts:{farmSites:0,castlesAtMs:[],startingTownCenters:1,townCentersAtMs:[],tributeToAllies:0,provenVillagersBy20:200,discipline:{share:1,proven:1}}}))});
+      commendationFacts:{farmSites:0,castlesAtMs:[],startingTownCenters:1,townCentersAtMs:[],tributeToAllies:0,provenVillagersBy20:200,discipline:1}}))});
   return {eventId:'E1',matches:[main,...warmups],games:[main,...warmups].map(game)};
 }
 const player=(i,match,id)=>i.games.find(g=>g.matchId===match).players.find(p=>p.playerId===id);
@@ -60,7 +58,7 @@ test('every measure reaches each of its three bars exactly, and just below one e
     else if(rule.id==='goldControl')put(main,'goldControl',value*100/8);
     else if(rule.id==='response')main.responseTimes=Array(5).fill(value/1000);
     else put(main,rule.id,value);
-    const card=find(input,rule.id,decided),tier=tiers[t+(miss?0:1)];
+    const card=find(input,rule.id,RECOGNITION),tier=tiers[t+(miss?0:1)];
     assert.equal(card?.tier,tier,`${rule.id} ${value}`);
     if(card)assert.equal(card.rank,{NOTABLE:46,EXCEPTIONAL:26,EXTRAORDINARY:4}[card.tier]+EVENT_SHOWCASE_METRICS.indexOf(rule));
   }
@@ -106,29 +104,27 @@ test('new measures are Pending until they are known, never zero and never the ol
   }
 });
 
-test('Villager Commendations wait for the owner, then ask for proof as well',()=>{
+test('Villager Commendations ask for proof as well',()=>{
   const input=noResults(),p=player(input,'M1','p0');
-  set(input,'M1','p0','villagers20',60);set(input,'M1','p0','raidsOut',30);
-  p.commendationFacts.provenVillagersBy20=54;
-  assert.equal(find(input,'villagers20'),undefined);assert.ok(find(input,'raidsOut'),'nothing else waits');
-  assert.equal(find(input,'villagers20',decided).value,'60 Villagers by 20:00 ≈');
-  p.commendationFacts.provenVillagersBy20=53;assert.equal(find(input,'villagers20',decided),undefined,'one proven Villager short');
-  set(input,'M1','p0','villagers20',90);p.commendationFacts.provenVillagersBy20=63;
-  assert.equal(find(input,'villagers20',decided).tier,'EXCEPTIONAL','the proof decides the level');
+  set(input,'M1','p0','villagers20',60);
+  p.commendationFacts.provenVillagersBy20=42;
+  assert.equal(find(input,'villagers20',RECOGNITION).value,'60 Villagers by 20:00 ≈');
+  p.commendationFacts.provenVillagersBy20=41;assert.equal(find(input,'villagers20',RECOGNITION),undefined,'one proven Villager short');
+  set(input,'M1','p0','villagers20',90);p.commendationFacts.provenVillagersBy20=49;
+  assert.equal(find(input,'villagers20',RECOGNITION).tier,'EXCEPTIONAL','the proof decides the level');
   set(input,'M1','p0','villagers20',0);
   set(input,'M1','p0','villagerRequests',240);set(input,'W0','p0','villagerRequests',120);
-  assert.equal(find(input,'villagerRequests'),undefined);assert.equal(find(input,'villagerRequests',decided).tier,'NOTABLE');
+  assert.equal(find(input,'villagerRequests',RECOGNITION).tier,'NOTABLE');
   const own=player(input,'W0','p0').commendationFacts;
   // Poor discipline takes that Game out; the rest still counts. Unknown discipline leaves the pace unknown.
-  own.discipline={share:.8799,proven:1};assert.deepEqual(find(input,'villagerRequests',decided).sources.map(s=>s.matchId),['M1']);
-  own.discipline={share:.88,proven:.899};assert.equal(find(input,'villagerRequests',decided).sources.length,1);
-  own.discipline={share:.88,proven:.9};assert.equal(find(input,'villagerRequests',decided).sources.length,2);
-  own.discipline=null;assert.equal(find(input,'villagerRequests',decided),undefined);
+  own.discipline=.8799;assert.deepEqual(find(input,'villagerRequests',RECOGNITION).sources.map(s=>s.matchId),['M1']);
+  own.discipline=.88;assert.equal(find(input,'villagerRequests',RECOGNITION).sources.length,2);
+  own.discipline=null;assert.equal(find(input,'villagerRequests',RECOGNITION),undefined);
   // A start with extra Town Centers or extra Villagers.
   for(const [key,value] of [['townCenters',3],['villagers',18]]){
-    const extra=noResults();set(extra,'M1','p0','villagers20',90);assert.ok(find(extra,'villagers20',decided));
+    const extra=noResults();set(extra,'M1','p0','villagers20',90);assert.ok(find(extra,'villagers20',RECOGNITION));
     for(const slot of extra.games[0].gameConditions.players)slot[key].value=value;
-    assert.equal(find(extra,'villagers20',decided),undefined,key);
+    assert.equal(find(extra,'villagers20',RECOGNITION),undefined,key);
   }
 });
 
@@ -145,9 +141,9 @@ test('tribute counts for the whole Event, from what allies of a fixed team were 
 test('an Event shows five cards, one of a kind and two of a category at most',()=>{
   const input=noResults();
   for(const [metric,value] of [['farmsPlaced',500],['villagerRequests',500],['townCenters',12],['villagers20',90]])set(input,'M1','p0',metric,value);
-  assert.deepEqual(selectEventShowcase(input,decided).map(c=>c.rank),[13,14],'four of Economy give two');
+  assert.deepEqual(selectEventShowcase(input,RECOGNITION).map(c=>c.rank),[13,14],'four of Economy give two');
   set(input,'M1','p0','forward',20);set(input,'M1','p0','raidsOut',50);set(input,'M1','p0','apm',200);set(input,'W0','p0','apm',200);set(input,'M1','p0','unitRequests',900);
-  assert.deepEqual(selectEventShowcase(input,decided).map(c=>c.rank),[5,13,14,17,19]);
+  assert.deepEqual(selectEventShowcase(input,RECOGNITION).map(c=>c.rank),[5,13,14,17,19]);
   // army20 and the military muster are one family.
   const army=noResults();set(army,'M1','p0','army20',8000);set(army,'M1','p0','unitRequests',900);
   assert.deepEqual(selectEventShowcase(army).map(c=>c.catalogueId),['army20:EXTRAORDINARY']);

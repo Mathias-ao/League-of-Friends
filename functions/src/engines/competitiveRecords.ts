@@ -40,26 +40,20 @@ const statistic=(id:string,unit:string,groups:Group[],convert:(value:number,own:
     const value=own.player.values[id];
     return typeof value==='number'?known(value===0?null:round(convert(value,own))):pending(own.player.unavailable[id]??'Not measured.');
   }});
-const age=(name:'feudal'|'castle'|'imperial',normalMs:number):Rule=>({methods:['HONOUR'],unit:'seconds',groups:['Age times'],
-  read:({facts,balance,game})=>from(facts.ages,ages=>{
-    // Which research time makes ages comparable is the owner's choice.
-    const choice=balance.choices.ageComparison,own=ages[name];
-    if(choice===null)return pending('OWNER_DECISION');
-    if(!own)return known(null);
-    if(choice==='OWN_RESEARCH_TIME')return own.arrivalAtMs===null?pending('RESEARCH_TIME_UNKNOWN'):known(own.reached?seconds(own.arrivalAtMs):null);
-    const at=own.startsAtMs+normalMs;
-    return known((own.reached??at<=game.durationMs)?seconds(at):null);
-  })});
+/** The real time, with whatever a civilization saves on the research (owner, 25 December 2026). */
+const age=(name:'feudal'|'castle'|'imperial'):Rule=>({methods:['HONOUR'],unit:'seconds',groups:['Age times'],
+  read:({facts})=>from(facts.ages,({[name]:own})=>!own||own.reached===false?known(null):
+    own.arrivalAtMs===null||own.reached===null?pending('RESEARCH_TIME_UNKNOWN'):known(seconds(own.arrivalAtMs)))});
 const nth=(evidence:Evidence<number[]>,count:number)=>from(evidence,times=>known(times.length>=count?seconds(times[count-1]):null));
 
 const RULES:Readonly<Record<string,Rule>>={
   AR2_REC_DRUSH_FLUSH:{methods:['HONOUR','OPENING'],unit:'seconds',groups:['Openings','Early military'],read:own=>{
     const at=drushFlushAt(own);
-    return at===null?pending(own.balance.shared.provenVillagerShare===null?'OWNER_DECISION':'ROUTE_UNREAD'):known(at===false?null:seconds(at));
+    return at===null?pending('ROUTE_UNREAD'):known(at===false?null:seconds(at));
   }},
   AR2_REC_SCOUT_RUSH:{methods:['OPENING'],unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.scouts,balance.records.drushAndRushUnits)},
   AR2_REC_ARCHER_RUSH:{methods:['OPENING'],unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.archers,balance.records.drushAndRushUnits)},
-  AR2_REC_FEUDAL:age('feudal',130_000),AR2_REC_CASTLE:age('castle',160_000),AR2_REC_IMPERIAL:age('imperial',190_000),
+  AR2_REC_FEUDAL:age('feudal'),AR2_REC_CASTLE:age('castle'),AR2_REC_IMPERIAL:age('imperial'),
   AR2_REC_FC_BOOM:{methods:['HONOUR','OPENING'],unit:'seconds',groups:['Openings'],read:({facts,balance})=>from(facts.ages,ages=>from(facts.townCentersPlacedAtMs,placed=>{
     if(!ages.castle)return known(null);
     if(ages.castle.arrivalAtMs===null)return pending('RESEARCH_TIME_UNKNOWN');
@@ -67,8 +61,7 @@ const RULES:Readonly<Record<string,Rule>>={
     return known(ages.castle.reached&&placed.length>=needed?
       seconds(Math.max(ages.castle.arrivalAtMs,[...placed].sort((a,b)=>a-b)[needed-1])):null);
   }))},
-  AR2_REC_FISH_BOOM:{methods:['OPENING'],unit:'seconds',groups:['Openings'],read:({facts,balance})=>
-    balance.records.fishBoomFishingShips===null?pending('OWNER_DECISION'):nth(facts.fishingShips,balance.records.fishBoomFishingShips)},
+  AR2_REC_FISH_BOOM:{methods:['OPENING'],unit:'seconds',groups:['Openings'],read:({facts,balance})=>nth(facts.fishingShips,balance.records.fishBoomFishingShips)},
   AR2_REC_FARMS:{methods:['PLACEMENTS'],unit:'Farms',groups:['Totals and rates'],read:({facts})=>from(facts.farmSites,value=>known(value||null))},
   AR2_REC_VILLAGERS_20:{statistic:'villagers20',unit:'Villagers',groups:['Early economy'],read:({player,all})=>{
     const value=player.values.villagers20,usual=all.usualVillagers[player.playerId];

@@ -53,9 +53,6 @@ const active=(rows:readonly MilitaryActivity[],own:Own,by:number,after=0)=>{
   const {lasting}=own.balance.shared.militaryActivity;
   return showsMilitaryActivity(rows.filter(row=>row.startedAtMs>=after&&row.startedAtMs+lasting<=by),own.balance,own.game.players.map(row=>row.playerId));
 };
-/** How much of an estimate must be proven is the owner's choice (F1). */
-const provenEnough=({balance}:Own,proven:number)=>proven>=balance.shared.provenVillagerShare!;
-const undecided=({balance}:Own)=>balance.shared.provenVillagerShare===null;
 
 /** Alliances that lasted and were acted on: tribute, defence or shelter between the two, or both attacking the same third player. */
 function effectiveAlliances(own:Own):Evidence<{playerId:string;fromMs:number;untilMs:number;brokenByThisPlayer:'ENEMY'|'NEUTRAL'|null}[]>{
@@ -98,13 +95,12 @@ const EARLY=['Early economy'] as const,TOTALS=['Totals and rates'] as const,FIGH
 const RULES:Readonly<Record<string,Rule>>={...OPENING_RULES,
   AR2_ACH_PERFECT_DARK_AGE:{proof:'Feudal Age early, with a starting Town Center that hardly rested.',groups:['Openings'],variant:own=>{
     const {disciplineShare,continuesAfterFeudal}=own.balance.distinctions.AR2_ACH_PERFECT_DARK_AGE.toFeudal,rows=own.facts.disciplineAfterFeudal;
-    return rows.status==='QUALIFIED'&&rows.value.some(row=>row.minutes*60_000===continuesAfterFeudal&&row.share>=disciplineShare&&provenEnough(own,row.proven));
+    return rows.status==='QUALIFIED'&&rows.value.some(row=>row.minutes*60_000===continuesAfterFeudal&&row.share>=disciplineShare);
   },best:own=>{
     const bars=own.balance.distinctions.AR2_ACH_PERFECT_DARK_AGE;
-    if(undecided(own))return pending('OWNER_DECISION');
     return from(own.facts.ages,ages=>from(own.facts.disciplineAfterFeudal,rows=>{
       const arrival=ages.feudal?.arrivalAtMs,first=rows.find(row=>row.minutes===0);
-      return arrival==null||!first?known(NONE):ranks(rank=>arrival<=bars.feudalBy[rank]&&first.share>=bars.disciplineShare[rank]&&provenEnough(own,first.proven));
+      return arrival==null||!first?known(NONE):ranks(rank=>arrival<=bars.feudalBy[rank]&&first.share>=bars.disciplineShare[rank]);
     }));
   }},
   AR2_ACH_PERSIAN_DOUCHE:{proof:'As the Persians: the starting Town Center deleted and a new one placed beside an opponent’s.',groups:['Openings','Early military'],best:own=>{
@@ -231,7 +227,7 @@ const RULES:Readonly<Record<string,Rule>>={...OPENING_RULES,
     })))}},
   AR2_ACH_TC_IDLE_20:{proof:'Time the starting Town Center stood idle until 20:00.',groups:['Early economy','Speed of play'],best:own=>{
     const {idle}=own.balance.distinctions.AR2_ACH_TC_IDLE_20;
-    return undecided(own)?pending('OWNER_DECISION'):from(own.facts.townCenterIdleBy20,use=>ranks(rank=>use.idleMs<=idle[rank]&&provenEnough(own,use.proven)));
+    return from(own.facts.townCenterIdleBy20,ms=>ranks(rank=>ms<=idle[rank]));
   }},
 };
 const PERSIANS=8;

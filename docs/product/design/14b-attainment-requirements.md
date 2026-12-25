@@ -116,9 +116,9 @@ An effective alliance means both players set Ally towards each other and keep it
 - **Set Up Trade:** the units and the time belong to one ally’s Market or Dock. A unit sent by a gather point and ordered there again counts once.
 - **Monk–Siege and Forward Castle** are also switched off by what stops their fighting to be read: a treaty for Monk–Siege, a water map for Forward Castle.
 - **Defensive Assists:** any defence of ground that is also the helper’s own base zone does not count.
-- **Town Center Idle and Perfect Dark Age** rest on an estimate, so most of its Villagers must be proven, as for the Commendations.
+- **Town Center time** (Town Center Idle, Perfect Dark Age, the discipline of 14a and of Villager muster) comes from the queue, which also holds Villagers the player had no food or houses for. A Villager that was due and is not proven therefore counts as idle for as long as their training takes, 25 seconds or less by civilization. So a full queue alone never earns a high rank.
 
-**Which Villagers are proven (25 December 2026).** Every honour that rests on an estimate of Villagers also asks for a share of proven ones.
+**Which Villagers are proven (25 December 2026).** Where a bar counts Villagers (such as Boom, An early workforce or The Seal of Prosperity), the estimate must reach it and the recording must prove 70% of it (owner, 25 December 2026). Where it judges Town Center time, every unproven Villager counts as idle, as described above.
 
 - **Who:** a unit that took a Villager's order at any time in the Game: it built, repaired or gathered. One click on a tree or a mine counts too, although a soldier can get it by mistake. About 4% of the proven Villagers in the genuine Games rest on such a single order. Not counted: starting Villagers, a unit that built nothing but Donjons (Serjeants do that too), and a converted Villager for anyone but the player who ordered them first.
 - **By when:** the game numbers objects in the order they appear. A Villager had therefore appeared by the first moment anything with the same or a higher number was seen in an order.
@@ -139,7 +139,7 @@ Every record has a minimum Game length where volume or rate counts, Map Explored
 - **Highest Villager Queue Estimate at 20** has a separate record for civilizations that start with extra Villagers.
 - **Most Qualified Defensive Assists** counts Games with fixed teams only.
 
-A Game takes part in a record only if its settings allow it, and a player with a handicap above 100% sets no record in it ([02](02-events.md#supported-game-settings)). Only a handicap that cannot be read is Pending. The Statistics page features the land records. Exact ties share a record. Values of different measuring methods are never compared: the method of the latest Game counts. Opening records use normal production times, because only orders are recorded.
+A Game takes part in a record only if its settings allow it, and a player with a handicap above 100% sets no record in it ([02](02-events.md#supported-game-settings)). Only a handicap that cannot be read is Pending. **The three age records compare the real times (owner, 25 December 2026):** a civilization that researches an age faster keeps that advantage, and no record is split by civilization for it. The first retuning looks at this again. The Statistics page features the land records. Exact ties share a record. Values of different measuring methods are never compared: the method of the latest Game counts. Opening records use normal production times, because only orders are recorded.
 
 | Tab | Record | Measures | Change |
 | --- | --- | --- | --- |
@@ -150,7 +150,7 @@ A Game takes part in a record only if its settings allow it, and a player with a
 | Opening | Fastest Castle Age | Projected C | — |
 | Opening | Fastest Imperial Age | Projected I | — |
 | Opening | Fastest Fast Castle Boom | C plus 2 additional TC sites | — |
-| Opening | Fastest Fish Boom | A set number of Fishing Ships from the first Dock; the owner decides the number | Any map with fishing water |
+| Opening | Fastest Fish Boom | When the eighth Fishing Ship was finished, the number 14a asks of an Elite Fish Boom (owner, 25 December 2026) | Any map with fishing water |
 | Economy | Most Farms Placed | Distinct Farm sites | Game of at least 25 min |
 | Economy | Highest Villager Queue Estimate at 20 | V(20:00) | — |
 | Economy | Most Resources Committed at 20 | Priced requests by 20:00 | — |
@@ -211,6 +211,8 @@ The earlier rate column is the earlier Event total divided by 3, assuming about 
 
 **For the first retuning: the two Villager bars (25 December 2026).** Among 66 players with a standard start in the stored genuine Games, none reached the Notable bar of An early workforce (60 by 20:00), and one reached the pace of Villager muster (120 per 30 minutes). Both bars stay for launch.
 
+**A concluded Event keeps its cards (owner, 25 December 2026)** when a later version of the numbers lowers a bar. Only a correction changes them. Distinctions and records are still judged again. This must be built before the second version is added.
+
 **The 7 special entries stay as they are:** The Emperor defeated, A league record broken, In the great engagements (two tiers), A Season record broken, An unbeaten campaign and A personal breakthrough. The three record entries use the records of §3, with their pools: a Game of the Event is better than every official Game before the Event. The first value of a kind breaks nothing, and an equal one does not either. A personal breakthrough is at least a tenth better than the player’s best of three or more earlier Games. A record and the Commendation for the same measure never stand side by side.
 
 ## 5. The registry’s nine open questions
@@ -220,7 +222,7 @@ The earlier rate column is the earlier Event total divided by 3, assuming about 
 | 1 | Thresholds per tier and minimum Game length | The tables above. Volume and rate measures need 15 or 25 minutes as listed. |
 | 2 | Must Elite Drush include the Drush Flush? | No. 14a already allows Drush Flush or Drush Fast Castle at Elite. |
 | 3 | Elite Scout, Archer and Fast Castle Boom requirements | 14a §§3.2, 3.3 and 3.6 already define them. Adopted unchanged. |
-| 4 | Which cohorts compare across civilisations, maps and formats? | Current build only. Civilisations compare within a record class unless a civilisation bonus changes the measure itself (for example extra starting Villagers); those split. Land and water never mix, and team and 1v1 split where the record says so. |
+| 4 | Which cohorts compare across civilisations, maps and formats? | Current build only. Civilisations compare within a record class unless they start with extra Villagers; those split where §3 says so. Faster ages do not split (owner, 25 December 2026). Land and water never mix, and team and 1v1 split where the record says so. |
 | 5 | Map Explored at 20 | Renamed Ground Covered at 20 and measured from orders. True fog exploration cannot be proven. |
 | 6 | Fastest Win: by Game or by series? FFA? Collusion? | By Game. FFA is excluded. The winner must show M against the loser, so an early resignation without play does not count. |
 | 7 | House an Allied King and Extortion | Shelter means the ally ordered their King into the host’s building, confirmed in Council for Practiced and above. Extortion keeps its name. Coercion is shown by the receiver’s own military pressure on the payer in the 5 minutes before. |

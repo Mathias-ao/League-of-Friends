@@ -9,7 +9,7 @@ import {getStorage} from 'firebase-admin/storage';
 import {HONOUR_FACTS_VERSION,projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {SEASON_SHOWCASE_VERSION} from '../lib/engines/seasonShowcaseProjection.js';
 import {EXPERIENCE_VERSION,statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
-import {competitiveRecordsChanged,refreshCompetitiveRecords,readTrophies,settleSeasonRecords} from '../lib/services/competitiveRecordsProjection.js';
+import {competitiveRecordsChanged,refreshCompetitiveRecords,oweSeasonRecords,readTrophies} from '../lib/services/competitiveRecordsProjection.js';
 import {statisticsMetadata} from '../lib/services/statisticsExperienceProjection.js';
 import {interceptTransactions} from './support/intercept-transactions.mjs';
 
@@ -131,8 +131,8 @@ await battle('r3',{...match(22,['e'],['f']),eventId:'E'});await recorded('r3','3
 await db.doc('matches/r3/games/g/replaySources/'+'3'.repeat(64)).update({statistics:{path:'none',sha256:'0'.repeat(64)}});
 await processRecords(input('r3'),actor);assert.ok(!(await job('r3')).pendingSteps.includes('RECORDS'));
 await assert.rejects(refreshCompetitiveRecords());assert.deepEqual(await rows('leagueRecords'),records);
-// A Season that ends meanwhile still ends, and gets its records once they can be rebuilt.
-await settleSeasonRecords('S');await db.doc('seasons/S').update({status:'COMPLETED'});
+// A Season that ends meanwhile gets its records once they can be rebuilt.
+await db.runTransaction(async tx=>oweSeasonRecords(tx,'S'));await db.doc('seasons/S').update({status:'COMPLETED'});
 await recorded('r3','3'.repeat(64),90);
 restore=interceptTransactions(db,(()=>{let sets=0;return name=>{if(name==='set'&&++sets===2)throw new Error('Injected outage.');};})());
 await assert.rejects(refreshCompetitiveRecords(),/Injected outage/);restore();

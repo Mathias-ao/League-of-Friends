@@ -40,7 +40,7 @@ test('tribute needs an ally of a fixed team, and the fee on top is not counted',
 test('proven Villagers include the starting ones, and discipline runs until Feudal Age',()=>{
   const facts=options=>commendationFacts(statistics(options),1,[]);
   assert.equal(facts().provenVillagersBy20,43);assert.equal(facts({observedUntilMs:20*min-1}).provenVillagersBy20,null);
-  // 500 of 600 seconds went into Villagers, and 18 of the 20 finished by 9:00 were seen.
-  assert.deepEqual(facts().discipline,{share:500/600,proven:.9});
+  // 500 of 600 seconds could go into Villagers. Two of the 20 due by 9:00 are not proven, so 50 of them count as idle.
+  assert.equal(facts().discipline,450/600);assert.equal(facts({seen:20}).discipline,500/600);
   for(const options of [{reached:false},{unmatched:1},{reached:null}])assert.equal(facts(options).discipline,null);
 });
