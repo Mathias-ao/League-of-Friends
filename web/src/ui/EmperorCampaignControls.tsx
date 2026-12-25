@@ -9,7 +9,7 @@ export function EmperorCampaignControls({snapshot,repository,busy,act,openEvent,
  const [review,setReview]=useState<EventEditorValues|null>(null),request=useRef<{key:string;id:string}|null>(null);
  if(snapshot.viewer?.role!=='ADMIN'||preview)return null;
  const schedule=review&&resolveEventTimetable({...review,warmupMode:review.warmupPolicy?.mode});
- return <details className="admin-workspace"><summary>Prepare a new Event</summary><div hidden={!!review}><EventEditor busy={busy} onReview={async values=>setReview(values)}/></div>{review&&schedule&&<section className="admin-confirmation" aria-label="Event announcement"><h4>{review.title}</h4>
+ return <details className="admin-workspace"><summary>Prepare a new Event</summary><div hidden={!!review}><EventEditor upload={repository.uploadEventPicture?.bind(repository)} busy={busy} onReview={async values=>setReview(values)}/></div>{review&&schedule&&<section className="admin-confirmation" aria-label="Event announcement"><h4>{review.title}</h4>
   {review.description&&<p>{review.description}</p>}
   <h5>Main Event · {formatName(review.competitionStyle)}</h5>
   <dl><dt>Kickoff · {review.timezone}</dt><dd>{displayEventTime(schedule.startsAt,review.timezone)}</dd>

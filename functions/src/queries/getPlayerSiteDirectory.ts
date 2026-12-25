@@ -59,7 +59,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       startsAt:iso(e.startsAt),endsAt:iso(e.endsAt),signupDeadlineAt:iso(e.signupDeadlineAt),checkInOpensAt:iso(checkIn.opensAt),checkInClosesAt:iso(checkIn.closesAt),
       maxParticipants:e.maxParticipants??null,competitionStyle:e.competitionStyle??null,
       // The picture of its frame, and the points a victory is worth under the version this Event stores.
-      artworkUrl:e.artworkUrl??null,tileIcon:e.tileIcon??null,scoringRules:e.scoringSnapshot?.rules?{modelVersion:e.scoringSnapshot.rules.modelVersion??null,diplomacyEnabled:e.scoringSnapshot.rules.diplomacyEnabled===true}:null,
+      artworkUrl:e.artworkUrl??null,bannerUrl:e.bannerUrl??null,tileIcon:e.tileIcon??null,scoringRules:e.scoringSnapshot?.rules?{modelVersion:e.scoringSnapshot.rules.modelVersion??null,diplomacyEnabled:e.scoringSnapshot.rules.diplomacyEnabled===true}:null,
       confirmedCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='CONFIRMED').length,
       waitingListCount:participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='WAITING_LIST').length,
       pendingWarmupChallenge,

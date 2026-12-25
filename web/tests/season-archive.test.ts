@@ -7,7 +7,8 @@ import {emptySnapshot,type LeagueRepository,type LeagueSnapshot} from '../src/do
 import {numeral,type PastSeason,type SeasonHonours} from '../src/domain/pastSeasons';
 import {SeasonView} from '../src/ui/Views';
 import {eventTiles} from '../src/ui/EventGallery';
-import {EventTileEditor,validTile,type TileValues} from '../src/ui/EventTileEditor';
+import {picturePlan} from '../src/domain/eventPicture';
+import {EventTileEditor,type TileValues} from '../src/ui/EventTileEditor';
 import {victoryWorth} from '../src/ui/SeasonStanding';
 
 const row=(playerId:string,rank:number,leaguePoints:number)=>({playerId,rank,steamName:playerId.toUpperCase(),leaguePoints,mainEventWins:2,warmupWins:1,wins:3,losses:1});
@@ -100,18 +101,37 @@ test('past Seasons and the page of the break wait for one switch',async()=>{
   await shown.press(/Champion of The First$/);assert.ok(shown.document.querySelector('.archive-bar'));await shown.close();
 });
 
-test('the Emperor chooses the picture, the icon and what a draft gives away',async()=>{
+test('the Emperor chooses and uploads the pictures, the icon and what a draft gives away',async()=>{
   const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost/'});
   Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
-  const root=createRoot(dom.window.document.getElementById('app')!);let tile:TileValues={artworkUrl:null,tileIcon:null,teaser:'HIDDEN'};
-  const draw=()=>act(async()=>root.render(React.createElement(EventTileEditor,{title:'The Ford',tile,onChange:value=>{tile=value;}})));
-  const pick=async(index:number,value:string)=>{const select=dom.window.document.querySelectorAll('select')[index];await act(async()=>{
+  const document=dom.window.document,root=createRoot(document.getElementById('app')!);let tile:TileValues={artworkUrl:null,bannerUrl:null,tileIcon:null,teaser:'HIDDEN'};
+  const sent:unknown[]=[];let refuse=true;
+  const draw=()=>act(async()=>root.render(React.createElement(EventTileEditor,{title:'The Ford',tile,onChange:change=>{tile=change(tile);},
+    prepare:async(kind,file)=>{if(refuse)throw Error('The banner must be 16:9.');return kind+':'+file.name;},upload:async(kind,data)=>{sent.push([kind,data]);return {url:'https://own/'+kind};}})));
+  const pick=async(index:number,value:string)=>{const select=document.querySelectorAll('select')[index];await act(async()=>{
     Object.getOwnPropertyDescriptor(dom.window.HTMLSelectElement.prototype,'value')!.set!.call(select,value);select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});await draw();};
+  const choose=async()=>{const input=document.querySelector<HTMLInputElement>('[aria-label="Upload a banner"]')!;
+    Object.defineProperty(input,'files',{configurable:true,value:[new dom.window.File(['x'],'ford.png')]});Object.defineProperty(input,'value',{configurable:true,writable:true,value:''});
+    await act(async()=>{input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});await draw();};
   await draw();
-  await act(async()=>dom.window.document.querySelector<HTMLButtonElement>('[aria-label="moon"]')!.click());await draw();
-  await pick(1,'ICON');await pick(0,'/artwork/season-fiefdom.png');
-  assert.deepEqual(tile,{artworkUrl:'/artwork/season-fiefdom.png',tileIcon:'moon',teaser:'ICON'});assert.ok(dom.window.document.querySelector('.has-art'));
-  await pick(0,'LINK');assert.equal(validTile(tile),false,'an empty link cannot be saved');
-  for(const [url,valid] of [['https://example.test/a.jpg',true],['http://example.test/a.jpg',false],['/artwork/other.png',false],['https://x.test/a") red',false]] as const)assert.equal(validTile({...tile,artworkUrl:url}),valid,url);
+  await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="moon"]')!.click());await draw();
+  await pick(2,'ICON');await pick(0,'/artwork/season-fiefdom.png');
+  await choose();assert.match(document.querySelector('[role=alert]')!.textContent!,/must be 16:9/);assert.deepEqual([tile.bannerUrl,sent.length],[null,0]);
+  refuse=false;await choose();
+  assert.deepEqual(tile,{artworkUrl:'/artwork/season-fiefdom.png',bannerUrl:'https://own/banner',tileIcon:'moon',teaser:'ICON'});
+  assert.deepEqual(sent,[['banner','banner:ford.png']]);assert.equal(document.querySelector('[role=alert]'),null);
   await act(async()=>root.unmount());dom.window.close();
+});
+
+test('a picture is cut to its exact proportions, never enlarged, and refused with the reason',()=>{
+  const png={type:'image/png',size:1000},plan=(kind:'tile'|'banner',width:number,height:number,file=png)=>picturePlan(kind,file,width,height);
+  assert.deepEqual(plan('tile',1024,1024),{x:0,y:0,cutWidth:1024,cutHeight:1024,width:1024,height:1024});
+  assert.deepEqual(plan('tile',2048,2048).width,1024);
+  assert.deepEqual(plan('banner',3840,2160),{x:0,y:0,cutWidth:3840,cutHeight:2160,width:1920,height:1080});
+  // Common sizes of picture generators, close to 16:9.
+  assert.deepEqual(plan('banner',1344,768),{x:0,y:6,cutWidth:1344,cutHeight:756,width:1344,height:756});
+  assert.deepEqual(plan('banner',1408,768),{x:21,y:0,cutWidth:1365,cutHeight:768,width:1365,height:768});
+  assert.throws(()=>plan('banner',1536,1024),/must be 16:9\. This picture is 1536 × 1024/);assert.throws(()=>plan('tile',1920,1080),/must be 1:1/);
+  assert.throws(()=>plan('tile',800,800),/at least 1024 × 1024/);assert.throws(()=>plan('banner',1024,576),/at least 1280 × 720/);
+  assert.throws(()=>plan('tile',1024,1024,{type:'image/gif',size:1}),/PNG, JPEG or WebP/);assert.throws(()=>plan('tile',1024,1024,{type:'image/png',size:21*1024*1024}),/20 MB/);
 });

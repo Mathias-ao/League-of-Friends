@@ -17,7 +17,7 @@ export function displayEventTime(instant:string|number|null|undefined,zone:strin
   try{return new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(date);}
   catch{return eventLocalInput(date,'Europe/Copenhagen').replace('T',' ');}
 }
-export interface EventEditorValues {title:string;description:string;artworkUrl?:string|null;tileIcon?:string|null;teaser?:string;startsAt:string;timezone:string;includeWarmup:boolean;
+export interface EventEditorValues {title:string;description:string;artworkUrl?:string|null;bannerUrl?:string|null;tileIcon?:string|null;teaser?:string;startsAt:string;timezone:string;includeWarmup:boolean;
  competitionStyle:string;gameConfig:GameConfiguration;warmupGameConfig:GameConfiguration|null;planningConfig:MatchPlanningConfig;
  warmupPolicy?:EventWarmupPolicy|null;
  minParticipants:number|null;maxParticipants:number|null;waitingListEnabled:boolean;signupRosterVisibility:string;

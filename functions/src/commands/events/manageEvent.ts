@@ -13,7 +13,7 @@ import {matchPlayWindow} from '../../services/eventTiming.js';
 import {EVENT_TILE_FIELDS,isEventArtwork,isTeaser,isTileIcon} from '../../domain/eventTile.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {PLAYER_WARMUP_MODEL,resolvePlayerWarmupPolicy,type WarmupOption} from '../../engines/eventWarmupChallenge.js';
-const keys=['title','description',...EVENT_TILE_FIELDS as ['artworkUrl','tileIcon','teaser'],'startsAt','endsAt','timezone','includeWarmup',...EVENT_TIMING_FIELDS,'competitionStyle','planningConfig','gameConfig','warmupGameConfig','warmupPolicy','minParticipants','maxParticipants','waitingListEnabled','signupRosterVisibility'] as const;
+const keys=['title','description',...EVENT_TILE_FIELDS as ['artworkUrl','bannerUrl','tileIcon','teaser'],'startsAt','endsAt','timezone','includeWarmup',...EVENT_TIMING_FIELDS,'competitionStyle','planningConfig','gameConfig','warmupGameConfig','warmupPolicy','minParticipants','maxParticipants','waitingListEnabled','signupRosterVisibility'] as const;
 const json=(value:unknown)=>JSON.stringify(value);
 const iso=(value:any)=>value instanceof Timestamp?value.toDate().toISOString():value??null;
 export const adminManageEvent=onCall(callableOptions,async request=>{
@@ -30,7 +30,7 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    ...(event.warmupPairingPolicy?{pairingPolicy:event.warmupPairingPolicy}:{}),
    ...(previousPolicy.mode==='SEMI_OPEN'?{formats:previousPolicy.formats}:{...previousPolicy.formats[0]}),
   }:null;
-  current.artworkUrl??=null;current.tileIcon??=null;current.teaser??='HIDDEN';
+  current.artworkUrl??=null;current.bannerUrl??=null;current.tileIcon??=null;current.teaser??='HIDDEN';
   current.waitingListEnabled=event.waitingListEnabled!==false;current.signupRosterVisibility=event.signupRosterVisibility??'VISIBLE';
   const proposed={...current,...changes},changed=Object.keys(changes).filter(key=>{
    const prior=event.timingVersion&&(EVENT_TIMING_FIELDS as readonly string[]).includes(key)&&event.timingOverrides?.[key]!==true?null:current[key];
@@ -52,7 +52,7 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
   for(const key of changed)patch[key]=proposed[key];
   if(changed.includes('title')&&(typeof proposed.title!=='string'||!proposed.title.trim()||proposed.title.trim().length>120))throw new HttpsError('invalid-argument','Event title must contain 1–120 characters.');
   if(changed.includes('description')&&(typeof proposed.description!=='string'||proposed.description.length>5000))throw new HttpsError('invalid-argument','Event description is too long.');
-  if(changed.includes('artworkUrl')&&proposed.artworkUrl!==null&&!isEventArtwork(proposed.artworkUrl))throw new HttpsError('invalid-argument','Choose a picture of the site or an HTTPS link.');
+  for(const key of ['artworkUrl','bannerUrl'])if(changed.includes(key)&&proposed[key]!==null&&!isEventArtwork(proposed[key]))throw new HttpsError('invalid-argument','Choose a picture of the site or upload one.');
   if(proposed.tileIcon!==null&&!isTileIcon(proposed.tileIcon)||!isTeaser(proposed.teaser))throw new HttpsError('invalid-argument','Review the timeline tile.');
   for(const key of ['minParticipants','maxParticipants'])if(proposed[key]!=null&&(!Number.isInteger(proposed[key])||proposed[key]<1||proposed[key]>100))throw new HttpsError('invalid-argument','Participant limits must be between one and100.');
   if(proposed.minParticipants!=null&&proposed.maxParticipants!=null&&proposed.minParticipants>proposed.maxParticipants)throw new HttpsError('invalid-argument','Minimum participants cannot exceed the maximum.');

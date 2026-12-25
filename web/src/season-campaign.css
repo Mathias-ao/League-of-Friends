@@ -146,6 +146,14 @@
 .admin-workspace fieldset.tile-editor{--frame-gold:#b08a4b;display:grid;grid-template-columns:120px minmax(0,1fr);gap:1.2rem}
 .tile-editor-preview{margin:0;cursor:default}
 .tile-editor-choices{display:grid;gap:14px;min-width:0}
+.picture-field{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #b08a4b59}
+.picture-field .admin-help{line-height:1.5}
+.picture-field-choice{display:flex;flex-wrap:wrap;gap:10px}
+.admin-workspace .picture-field-choice select{flex:1 1 180px;width:auto}
+.admin-workspace .picture-field-choice button{flex:none}
+.banner-preview{position:relative;overflow:hidden;aspect-ratio:16/6;border:1px solid #b08a4b;background:#1c1510 center/cover}
+.banner-preview::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1c1510 38%,transparent 85%)}
+.changed-picture{display:block;max-width:220px;max-height:124px}
 .tile-icons{display:flex;flex-wrap:wrap;gap:6px}
 .admin-workspace .tile-icons button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;color:#d9b775}
 .admin-workspace .tile-icons button[aria-checked=true]{border-color:#f0ca78;background:#6d4f22;color:#ffe9bd;box-shadow:0 0 0 1px #f0ca78}

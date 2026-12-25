@@ -118,6 +118,7 @@ export {getMyBattleOccurrence,confirmBattleOccurrence,adminReviewBattleOccurrenc
 export {offerChronicleInvitation,actOnChronicleInvitation,getMyChronicleInvitations,
   getMyChronicleSubmission,adminReviewChronicleCorrection} from './queries/chronicleInteractionService.js';
 
+export {adminUploadEventPicture} from './commands/events/uploadEventPicture.js';
 export {adminManageEvent} from './commands/events/manageEvent.js';
 export {adminManageEventRoster} from './commands/events/manageEventRoster.js';
 export {adminAdjustWarmupPairings} from './commands/events/adjustWarmupPairings.js';

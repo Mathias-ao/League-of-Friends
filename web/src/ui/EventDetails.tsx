@@ -9,7 +9,7 @@ import {EventLifecycle} from './EventLifecycle';
 import {EventWarmupChallenges} from './EventWarmupChallenges';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {ArrowRight,ScrollText,Check,Clock3,Crown,Eye,Lock,Shield,Swords,Trophy} from 'lucide-react';
-import {LeagueEvent,LeagueService,formatName,eventArtwork,isMainEventMatch,isWarmupMatch,type EventDetail,type MatchRecord} from '../domain/league';
+import {LeagueEvent,LeagueService,formatName,eventBanner,isMainEventMatch,isWarmupMatch,type EventDetail,type MatchRecord} from '../domain/league';
 import {ImperialVerdict,total,type VerdictIllustration} from './ImperialVerdict';
 import {eventDesignPreview,type EventDesignState} from '../data/eventDesignPreview';
 import {RoundTableBanner,RoundTableDialog} from './RoundTableSeats';
@@ -113,7 +113,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   };
   const checkIn=async()=>{if(await act(()=>repository.checkIn(event.id),'You are checked in.')){onUpdated();chooseTab('main');}};
   const phaseLabel=eventComplete?'Event completed':data.event.status==='CANCELLED'?'Event cancelled':data.event.status==='POSTPONED'?'Event postponed':data.event.status==='DRAFT'?'Event draft':data.event.status==='ACTIVE'?'Campaign underway':'The call to arms';
-  const artwork=eventArtwork(data.event);
+  const artwork=eventBanner(data.event);
   const warmupOpensAt=data.event.warmupOpensAt||(data.event.startsAt&&Number.isFinite(Date.parse(data.event.startsAt))?new Date(Date.parse(data.event.startsAt)-7*86400000).toISOString():null);
   const checkInClosed=!!data.event.checkInClosesAt&&Date.parse(data.event.checkInClosesAt)<=now;
   const present=data.viewer.attendanceStatus==='CHECKED_IN';

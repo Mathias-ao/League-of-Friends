@@ -39,6 +39,7 @@ interface CreateEventInput {
   title: string;
   description?: string;
   artworkUrl?: string | null;
+  bannerUrl?: string | null;
   tileIcon?: string | null;
   teaser?: string;
   startsAt: string;
@@ -119,13 +120,13 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
 
   const title = input.title?.trim();
   const description = input.description?.trim() || "";
-  const artworkUrl = input.artworkUrl?.trim() || null;
+  const artworkUrl = input.artworkUrl || null, bannerUrl = input.bannerUrl || null;
   const replayParticipantBindings = validateReplayParticipantBindings(input.replayParticipantBindings);
 
   if (!title || title.length > 120) {
     throw new HttpsError("invalid-argument", "Event title must contain 1–120 characters.");
   }
-  if (artworkUrl !== null && !isEventArtwork(artworkUrl)) throw new HttpsError("invalid-argument", "Choose a picture of the site or an HTTPS link.");
+  if ([artworkUrl, bannerUrl].some(picture => picture !== null && !isEventArtwork(picture))) throw new HttpsError("invalid-argument", "Choose a picture of the site or upload one.");
   const tileIcon = input.tileIcon ?? null, teaser = input.teaser ?? "HIDDEN";
   if (tileIcon !== null && !isTileIcon(tileIcon) || !isTeaser(teaser)) throw new HttpsError("invalid-argument", "Review the timeline tile.");
   if (description.length > 5000) {
@@ -234,6 +235,7 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       title,
       description,
       artworkUrl,
+      bannerUrl,
       tileIcon,
       teaser,
       status: "DRAFT" as const,

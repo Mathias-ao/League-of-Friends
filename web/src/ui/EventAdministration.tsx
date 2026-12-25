@@ -8,7 +8,7 @@ import {MainBattleRosterChange} from './MainBattleRosterChange';
 const fieldLabels:Record<string,string>={...eventTimeLabels,title:'Event title',description:'Campaign briefing',startsAt:'Main kickoff',timezone:'Event timezone',
   includeWarmup:'Include Warmups',competitionStyle:'Main Event format',gameConfig:'Main game settings',warmupGameConfig:'Warmup game settings',
   warmupPolicy:'Warmup mode and formats',planningConfig:'Team planning',minParticipants:'Minimum participants',maxParticipants:'Participant limit',
-  waitingListEnabled:'Waiting list',artworkUrl:'Timeline picture',tileIcon:'Timeline icon',teaser:'Shown while a draft',signupRosterVisibility:'Roster visibility'};
+  waitingListEnabled:'Waiting list',artworkUrl:'Tile picture',bannerUrl:'Banner picture',tileIcon:'Timeline icon',teaser:'Shown while a draft',signupRosterVisibility:'Roster visibility'};
 function changedValue(values:EventEditorValues,key:string){
   if(key==='competitionStyle')return formatName(values.competitionStyle);
   if(key==='gameConfig'||key==='warmupGameConfig')return values[key]?<GameSettingsSummary config={values[key]}/>:<>No configuration</>;
@@ -22,6 +22,7 @@ function changedValue(values:EventEditorValues,key:string){
     const settings=values.planningConfig;
     return [settings.pairingMode==='RANDOM'?'Random draw':'Balance by League Elo',settings.prioritizeLargestTeams?'Largest teams':`Preferred side of ${settings.preferredTeamSize??2}`,settings.allowAsymmetricTeams?'Uneven teams allowed':'Even teams only'].join(' · ');
   }
+  if(key==='artworkUrl'||key==='bannerUrl')return values[key]?<img className="changed-picture" src={values[key]} alt={key==='bannerUrl'?'Banner':'Tile'}/>:'None';
   const value=values[key as keyof EventEditorValues];
   if(key.endsWith('At'))return displayEventTime(typeof value==='string'?value:null,values.timezone);
   if(typeof value==='boolean')return value?'Yes':'No';
@@ -44,7 +45,7 @@ export function EventAdministration({data,repository,busy,onUpdated}:{data:Event
    data.warmup?.replacementGuests?.find(player=>player.playerId===playerId)?.steamName??'Player';
  const battleName=(matchId:string)=>data.matches?.find(match=>match.matchId===matchId)?.participants.map(player=>player.steamName).join(' vs ')||'Battle';
  return <details className="admin-workspace event-administration"><summary>Manage Event</summary><p>Review exact changes before committing. Protected Battles retain their original settings, playing windows and evidence.</p>{error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}<div className="admin-actions"><button disabled={disabled} onClick={()=>void load()}>{initial?'Refresh Event management':'Read Event setup'}</button></div>
- {initial&&<div hidden={!!review}><EventEditor key={initial.previewToken} initial={initial} busy={disabled} onReview={async values=>{
+ {initial&&<div hidden={!!review}><EventEditor upload={repository.uploadEventPicture?.bind(repository)} key={initial.previewToken} initial={initial} busy={disabled} onReview={async values=>{
   setError('');setLoading(true);try{const preview=await repository.manageEvent!(data.event.eventId,values);if(current()){setChanges(values);setReview(preview);setUnplayed(false);setReason('');}}finally{setLoading(false);}
  }}/></div>}
  {review&&changes&&<section className="admin-confirmation admin-consequential" aria-label="Review Event changes"><h4>Confirm Event changes</h4>
