@@ -89,8 +89,8 @@ export function BattlesView({snapshot,openMatch}:ViewProps){
     {!matches.length?(query||filter!=='all'?<Empty title="No matching battles" icon="duel">Try another player or change the filter.</Empty>:<div className="empty aof-record-empty"><AofSeal variant="simple" tone="faint" size={118}/><h3>The battlefield is quiet</h3><p>Your approved warm-up and main-event matches will appear here after check-in and match-plan approval.</p></div>):matches.map(m=><button className="battle-row" key={m.matchId} onClick={()=>openMatch(m.matchId)}><Sigil kind={m.format==='ONE_V_ONE'?'duel':'team'}/><span><span className="eyebrow">{formatName(m.format)} · {m.status.replaceAll('_',' ')}</span><strong>{m.participants.map(p=>p.steamName).join(' · ')}</strong><small>{m.matchId}{m.completedAt&&<> · <DateLabel value={m.completedAt}/></>}</small></span><ArrowRight size={18}/></button>)}
   </div></section>;
 }
-export function PlayersView({snapshot,repository,openPlayer}:ViewProps){
-  return <RetainerGallery snapshot={snapshot} repository={repository} openPlayer={openPlayer}/>;
+export function PlayersView({snapshot,profile}:Pick<ViewProps,'snapshot'>&Pick<Parameters<typeof RetainerGallery>[0],'profile'>){
+  return <RetainerGallery snapshot={snapshot} profile={profile}/>;
 }
 export {WarRoomView} from './WarRoom';
 export function StatisticsView(){

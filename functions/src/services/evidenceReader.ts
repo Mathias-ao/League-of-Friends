@@ -10,6 +10,7 @@ import {activeNativeStatisticsSource, NATIVE_SHARED_DELIVERY} from '../engines/a
 import {decodeNativeDetailArtifact, type NativeDetailArtifact, type NativeDetailBinding} from '../engines/nativeStatisticsDetail.js';
 import {decodeReplayStatistics} from './replayStatisticsStorage.js';
 import {digest} from '../engines/nativeRecordingIntegration.js';
+import * as logger from 'firebase-functions/logger';
 
 type Data = FirebaseFirestore.DocumentData;
 type Read = (ref: DocumentReference) => Promise<DocumentSnapshot>;
@@ -106,12 +107,27 @@ export function qualifyReplay(matchId:string, gameId:string, match:Data, game:Da
   return native ? {kind:'NATIVE' as const,native} : {kind:'PENDING' as const};
 }
 
+/** Storage repeats a request that gets no answer, but not one whose connection breaks off halfway through the file. Such
+ * a passing error (a text code) is read again. A refusal (an HTTP status) is final. The log names no Game or player. */
+async function download(file:any):Promise<Buffer> {
+  const started=Date.now();
+  for (let attempt=1;;attempt++) {
+    try { return (await file.download())[0]; }
+    catch (error) {
+      const code=(error as {code?:unknown})?.code, again=typeof code==='string' && attempt<3 && Date.now()-started<10_000;
+      logger.warn('Stored recording could not be read',{code:code??null,attempt,again});
+      if (!again) throw error;
+      await new Promise(resolve=>setTimeout(resolve,200*attempt));
+    }
+  }
+}
+
 /** Always pin native generations. Keep transport and verification errors
  * distinguishable so each existing callable can retain its error contract. */
 export async function readNativeArtifact(bucket:any, meta:Data, binding:NativeDetailBinding,
                                          onDownloadError?:()=>Error) {
   let bytes:Buffer;
-  try { [bytes] = await bucket.file(meta.path,{generation:String(meta.generation)}).download(); }
+  try { bytes = await download(bucket.file(meta.path,{generation:String(meta.generation)})); }
   catch (error) { throw onDownloadError ? onDownloadError() : error; }
   return decodeNativeDetailArtifact(bytes,meta as NativeDetailArtifact,binding);
 }
@@ -119,17 +135,19 @@ export async function readNativeArtifact(bucket:any, meta:Data, binding:NativeDe
 export async function readLegacyArtifact(bucket:any, meta:Data, pinGeneration:boolean, onInvalid:()=>Error) {
   const file = pinGeneration && meta.generation
     ? bucket.file(meta.path,{generation:String(meta.generation)}) : bucket.file(meta.path);
-  const [bytes] = await file.download();
+  const bytes = await download(file);
   try { return decodeReplayStatistics(bytes,meta); }
   catch { throw onInvalid(); }
 }
 
 export async function readRetainedArtifact(bucket:any, meta:Data):Promise<Buffer> {
   let bytes:Buffer;
-  try { [bytes] = await bucket.file(meta.path,{generation:String(meta.generation)}).download(); }
+  try { bytes = await download(bucket.file(meta.path,{generation:String(meta.generation)})); }
   catch { throw new HttpsError('data-loss','Pinned native source artifact could not be read.'); }
-  if (bytes.length !== meta.bytes || digest(bytes) !== meta.sha256)
+  if (bytes.length !== meta.bytes || digest(bytes) !== meta.sha256) {
+    logger.error('Stored recording differs from its record',{bytes:bytes.length,expectedBytes:meta.bytes});
     throw new HttpsError('data-loss','Pinned native source artifact failed integrity verification.');
+  }
   return bytes;
 }
 

@@ -6,7 +6,8 @@ import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import { grandOpening } from "../domain/grandOpening.js";
-import { holderAt, type TrophyStanding } from "../engines/trophies.js";
+import { TROPHIES } from "../engines/recognitionCatalogue.js";
+import { holderAt, performance, type TrophyStanding } from "../engines/trophies.js";
 import { readTrophies } from "../services/competitiveRecordsProjection.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 
@@ -35,15 +36,21 @@ interface ChallengeDocument {
   winningPlayerIds?: string[];
 }
 
-const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 /** The emblems under the Emperor. A trophy without a holder is left out. */
 export function trophyEmblems(rows: readonly TrophyStanding[], nameOf: (playerId: string) => string, nowMs: number) {
   const holder = (id: string) => holderAt(rows.find(row => row.trophyId === id), nowMs);
   const castle = holder("AR2_TROPHY_SWIFT_ASCENT"), wonder = holder("AR2_TROPHY_WONDER");
   return {
-    ...(castle ? { "Fast Castle": { holder: nameOf(castle.playerId), record: `Castle Age at ${clock(-castle.score)}` } } : {}),
-    ...(wonder ? { Wonder: { holder: nameOf(wonder.playerId), record: `Wonder victories: ${Math.floor(wonder.score / 1e6)}` } } : {}),
+    ...(castle ? { "Fast Castle": { holder: nameOf(castle.playerId), record: performance("AR2_TROPHY_SWIFT_ASCENT", castle.score) } } : {}),
+    ...(wonder ? { Wonder: { holder: nameOf(wonder.playerId), record: performance("AR2_TROPHY_WONDER", wonder.score) } } : {}),
   };
+}
+
+/** The trophy box of the Players tab until the Grand Opening (12 §15.1): nothing at all before a trophy has a holder. Of
+ * the other one it says only that it exists. */
+export function trophyCase(rows: readonly TrophyStanding[], nameOf: (playerId: string) => string, nowMs: number) {
+  const held = Object.entries(trophyEmblems(rows, nameOf, nowMs)).map(([name, award]) => ({ name, ...award }));
+  return held.length ? { held, unclaimed: TROPHIES.length - held.length } : null;
 }
 
 export const getWarRoom = onCall(callableOptions, async (request) => {

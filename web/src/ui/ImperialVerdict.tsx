@@ -7,6 +7,7 @@ import {BattleOverlay} from './BattleOverlay';
 import {RoundTableBanner} from './RoundTableSeats';
 import {EventRoundoffShowcase} from './EventRoundoffShowcase';
 import {EventTreasury} from './EventTreasury';
+import {VerdictHonours} from './VerdictHonours';
 
 import {Laurels} from './VerdictArt';
 import './ImperialVerdict.css';
@@ -113,7 +114,7 @@ export function ImperialVerdict({roundoff,rows,viewer,players,final,status,leade
         </table></div>
       </BattleOverlay>}
     </section>
-    {pending==null&&<Gallery entries={roundoff?illustration?.gallery:undefined}/>}
+    {pending==null&&<><VerdictHonours honours={roundoff?.honours} name={name}/><Gallery entries={roundoff?illustration?.gallery:undefined}/></>}
     <EventRoundoffShowcase items={roundoff?.showcase} matches={battles} players={[...players.values()]} openMatch={openMatch}/>
   </section>;
 }

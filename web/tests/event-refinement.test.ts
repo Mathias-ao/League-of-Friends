@@ -5,9 +5,9 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
 import {EventTreasury} from '../src/ui/EventTreasury';
 import {Formation} from '../src/ui/EventField';
-import {Gallery} from '../src/ui/ImperialVerdict';
+import {Gallery,ImperialVerdict} from '../src/ui/ImperialVerdict';
 import {defaultEventGame} from '../src/domain/eventAdministration';
-import type {MatchRecord} from '../src/domain/league';
+import type {EventHonour,MatchRecord} from '../src/domain/league';
 
 function formation(format:string,mode:string|null=null,match?:MatchRecord){
  const gameConfig=defaultEventGame();
@@ -42,6 +42,18 @@ test('unavailable gallery, confirmed absence and a minimal sealed proclamation r
  const html=renderToStaticMarkup(React.createElement(Gallery,{entries:[entry]}));
  assert.match(html,/The deeds of Archer have set something greater in motion/);
  assert.doesNotMatch(html,/Baron|Hostility|tier|private source|relationship|direction/i);
+});
+
+test('the Verdict frames honours by weight and leaves the section away without one',()=>{
+ const honour=(kind:EventHonour['kind'],name:string,rank:number|null=null,matchIds=['m'])=>({kind,name,rank,matchIds,playerId:'a',description:'About '+name});
+ const show=(honours?:EventHonour[])=>new JSDOM(renderToStaticMarkup(React.createElement(ImperialVerdict,{roundoff:{revision:1,points:[],honours},rows:[],viewer:'a',
+   players:new Map([['a',{playerId:'a',steamName:'Aldric'}]]),final:true,status:'Final',leaders:[],battles:[],openMatch:()=>{},suspended:false}))).window.document;
+ assert.equal(show().querySelector('.verdict-honours'),null);
+ const doc=show([honour('HIGH_DISTINCTION','Seal',null,['m','n']),honour('TROPHY','Fast Castle Trophy'),honour('RARE','Rare one'),...Array.from({length:8},(_,i)=>honour('DISTINCTION','Rank '+i,2))]);
+ const text=(selector:string)=>[...doc.querySelectorAll(selector)].map(node=>node.textContent);
+ assert.deepEqual(text('.great strong'),['Seal ×2']);assert.deepEqual(text('.middle strong'),['Fast Castle Trophy','Rare one']);
+ assert.match(text('.middle figure')[1]!,/Aldric.*About Rare one/);
+ assert.equal(doc.querySelectorAll('.verdict-ranks>div>ul>li').length,6);assert.equal(text('.verdict-ranks summary')[0],'2 more');
 });
 
 test('unverified finishing places are Pending in the Gold breakdown, never zero or earned',()=>{

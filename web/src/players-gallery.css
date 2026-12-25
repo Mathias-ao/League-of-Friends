@@ -1,0 +1,148 @@
+/* The Players tab before the Grand Opening: one row of stone arches, and the chosen Retainer's profile below it. */
+.retainer-gallery{--frame-gold:#b08a4b;--frame-line:#b08a4b80;background:#16120e}
+.retainer-gallery .retainer-cornice{padding:.8rem 1rem 1.05rem}
+.retainer-gallery .retainer-cornice h1{font-size:clamp(1.2rem,2.4vw,1.65rem)}
+.retainer-screen{
+  position:relative;padding:1.4rem 0 0;
+  background:linear-gradient(180deg,#17110c8c,#17110c4d 38%,#120e0ad9 88%),url('/artwork/season-fiefdom.png') 44% 30%/cover;
+  box-shadow:inset 0 10px 26px #0c0805c7;
+}
+.retainer-arcade{scroll-margin-top:86px;position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) 52px}
+/* The band and the pointer belong to the row, so the pointer stays under its arch while the row moves. */
+.retainer-arcade::after{
+  content:"";position:absolute;inset:auto 0 12px;height:25px;background:var(--portrait-stone);
+  box-shadow:inset 0 1px #fff3d8,inset 0 -3px #8f7e62,inset 0 0 0 4px #fff3d824,0 4px 9px #0009;
+}
+.retainer-row{
+  position:relative;z-index:1;display:flex;justify-content:safe center;gap:clamp(.4rem,1.6vw,1.6rem);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+  scrollbar-width:none;padding:.8rem .5rem 0;
+}
+.retainer-row::-webkit-scrollbar{display:none}
+.retainer-niche{
+  position:relative;flex:0 0 clamp(112px,14.2vw,150px);display:grid;justify-items:center;align-content:start;gap:.16rem;padding:0 .15rem 58px;scroll-snap-align:center;
+  border:0;background:none;color:#f2e6cd;cursor:pointer;text-align:center;
+}
+.retainer-niche-name{margin-top:.45rem;font:600 clamp(.92rem,1.5vw,1.12rem)/1.2 Cinzel,serif;overflow-wrap:anywhere;text-shadow:0 2px 5px #000,0 0 2px #000}
+.retainer-niche small{color:#e0c184;font:italic .88rem/1.2 Georgia,serif;text-shadow:0 1px 4px #000,0 0 2px #000}
+.retainer-arch{position:relative;display:block;width:100%;filter:drop-shadow(0 9px 9px #0009);transition:filter .18s}
+.retainer-arch svg{display:block;width:100%;height:auto;overflow:visible}
+.arch-recess{fill:#241d18}
+.arch-stone{fill:#a99a7e;stroke:#4c4133;stroke-width:1}
+.arch-key,.arch-impost,.arch-sill{fill:#c5b697}
+.arch-joint{fill:none;stroke:#5a4e3dcc;stroke-width:1.1}
+.arch-lip{fill:none;stroke:#0d0906;stroke-width:2.4;opacity:.7}
+.retainer-arch .portrait-monogram{position:absolute;inset:14% 0 8%;display:grid;place-items:center;margin:0;color:#dcc79c;font-size:clamp(2.4rem,4.7vw,3.7rem)}
+.retainer-niche:hover .retainer-arch{filter:drop-shadow(0 9px 9px #0009) brightness(1.12)}
+.retainer-niche[aria-pressed="true"] .retainer-arch{filter:drop-shadow(0 0 5px #ffd98aee) drop-shadow(0 0 17px #f2b84f9c)}
+.retainer-niche[aria-pressed="true"] :is(.arch-key,.arch-impost,.arch-sill){fill:#e9cf94}
+.retainer-niche[aria-pressed="true"] .arch-stone{stroke:#7e5d25}
+.retainer-niche[aria-pressed="true"] .arch-lip{stroke:#ffd98a;opacity:1}
+.retainer-niche[aria-pressed="true"] .portrait-monogram{color:#ffe9bd}
+.retainer-niche[aria-pressed="true"]::after{
+  content:"";position:absolute;bottom:0;left:50%;width:70px;height:42px;transform:translateX(-50%);
+  background:linear-gradient(180deg,#f7df9f,#b98635 70%,#80591f);clip-path:polygon(0 0,18% 0,50% 58%,82% 0,100% 0,50% 100%);
+}
+.retainer-niche[aria-pressed="true"]::before{
+  content:"";position:absolute;bottom:16px;left:50%;width:46px;height:26px;transform:translateX(-50%);background:linear-gradient(180deg,#c99c4c,#f3d589);clip-path:polygon(0 0,100% 0,50% 90%);
+}
+.retainer-gallery .retainer-niche:focus-visible{outline:2px solid #ffe2a4;outline-offset:-2px}
+.retainer-turn{z-index:2;align-self:center;justify-self:center;display:grid;place-items:center;width:44px;height:44px;margin-bottom:58px;padding:0;border:0;background:none;color:#edd193;cursor:pointer;filter:drop-shadow(0 2px 4px #000)}
+.retainer-turn svg{width:32px;height:32px;stroke-width:1.6}
+.retainer-turn[hidden]{display:none}
+.retainer-row{grid-column:2}
+.retainer-turn:hover{color:#fff2d0}
+
+/* The profile, written straight onto the page. */
+.retainer-profile{overflow-x:clip;padding:.55rem clamp(.8rem,4.5vw,3.6rem) 2rem;background:radial-gradient(ellipse at 50% 0,#2a2119,#17130f 60%)}
+.inline-profile{min-width:0;min-height:420px}
+.inline-profile .player-profile-experience{grid-template-columns:auto minmax(0,1fr);gap:.95rem;align-items:stretch}
+.inline-profile .player-profile-experience>*{grid-column:1/-1;min-width:0}
+.inline-profile .player-profile-experience .profile-hero{
+  position:relative;z-index:2;top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.1rem;min-height:0;margin:0;padding:.75rem 1.4rem;border:1px solid var(--frame-gold);
+  background:linear-gradient(180deg,#3a2c1f,#231b14);box-shadow:0 7px 16px #0007,inset 0 0 0 3px #1b1510,inset 0 0 0 4px var(--frame-line);
+}
+.inline-profile .profile-portrait-frame{display:none}
+.inline-profile .player-profile-experience .profile-player-name{font-size:clamp(1.3rem,2.6vw,1.85rem);text-transform:uppercase;letter-spacing:.03em}
+.inline-profile .player-profile-experience .profile-identity-copy{flex:1 1 220px;margin:0}
+.inline-profile .profile-identity-copy section{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem}
+.inline-profile .player-profile-experience .profile-identity-copy h3{margin:0}
+.inline-profile .profile-identity-copy p{margin:0;font:italic .88rem Georgia,serif;color:var(--portrait-muted)}
+.inline-profile .player-profile-experience .profile-hero-record{width:auto;min-height:0;border:0}
+.inline-profile .player-profile-experience .profile-record-primary{display:flex}
+.inline-profile .player-profile-experience .profile-record-primary>div{display:flex;align-items:baseline;gap:.4rem;padding:.1rem 1.05rem;border-color:#b08a4b70}
+.inline-profile .player-profile-experience .profile-record-primary>div:last-child{padding-inline-end:0}
+.inline-profile .player-profile-experience .profile-record-primary strong{font-size:1.25rem}
+.inline-profile .player-profile-experience .profile-record-primary span{color:#d9bd86;font:600 .8rem Cinzel,serif;letter-spacing:.04em}
+.inline-profile .profile-chronicle-action{grid-column:1;padding:0}
+.inline-profile .profile-chronicle-trigger{height:100%;margin:0;border-color:var(--frame-line);background:#241c15;color:#e6c98f;font:600 .86rem Cinzel,serif}
+.inline-profile .player-profile-experience>.profile-records{grid-column:2}
+.inline-profile .profile-deeds-bar{height:100%;min-height:46px;border-color:var(--frame-line);background:#1f1812}
+.inline-profile .profile-deed>span{color:#b9aa98;font-size:.68rem}
+.inline-profile .profile-deed-empty{justify-items:start;padding-inline-start:1rem;color:#b9aa98;font-size:.82rem}
+.inline-profile .revealed-retainer{border:0;background:none;box-shadow:none}
+.inline-profile .revealed-retainer>section{padding:.4rem clamp(.4rem,2vw,1.6rem)}
+.inline-profile .revealed-retainer>section:first-child{padding-inline-start:0}
+.inline-profile .revealed-retainer :is(h3,h4){margin:0 0 .75rem;color:#e0c184;font:600 1rem/1.3 Cinzel,serif;letter-spacing:.04em}
+.inline-profile .revealed-reliefs figure{background:none;box-shadow:none;padding-top:0}
+.inline-profile .revealed-reliefs .reputation-relief{max-width:128px}
+.inline-profile .retainer-summary>section[aria-label="Earned identity"]{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .9rem}
+.inline-profile .retainer-summary>section[aria-label="Earned identity"]>*{margin:0}
+.inline-profile .retainer-summary>section[aria-label="Personality"]{padding-inline-start:0;border-inline-end:1px solid var(--frame-line)}
+.inline-profile .retainer-summary ul{display:grid;gap:.55rem;margin:0;padding:0;list-style:none}
+.inline-profile .retainer-summary p{margin:0}
+.inline-profile .profile-shared-history{align-self:auto;margin:0;padding:.7rem 0 0;border-color:var(--frame-line)}
+.inline-profile :is(.profile-shared-history,.battle-record-heading) .eyebrow{color:#e0c184;font:600 1rem/1.3 Cinzel,serif;letter-spacing:.04em}
+.inline-profile .shared-history-numbers{justify-self:start;border-color:var(--frame-line)}
+.inline-profile .shared-history-numbers span{color:#c9b795;font-size:.72rem}
+.inline-profile .battle-carousel-shell{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:.5rem;padding:0;border:0;background:none;box-shadow:none}
+.inline-profile .battle-carousel{margin:0;padding:.1rem 0;gap:.7rem;scrollbar-width:none}
+.inline-profile .battle-carousel-peek{display:none}
+.inline-profile .profile-battle-card{
+  flex:0 0 clamp(172px,calc((100% - 2.8rem)/5),240px);display:grid;grid-template:auto auto auto auto/minmax(0,1fr) auto;align-content:start;gap:.25rem .5rem;min-height:112px;padding:.75rem .8rem;text-align:center;
+  border:1px solid var(--frame-gold);background:linear-gradient(180deg,#2e241a,#1d1712);box-shadow:inset 0 0 0 3px #17120e,inset 0 0 0 4px var(--frame-line);
+}
+.inline-profile .profile-battle-card:hover{border-color:#e6c27c;background:linear-gradient(180deg,#3a2d1f,#221b14)}
+.inline-profile .profile-battle-card>:is(strong,small,.profile-battle-date){grid-column:1/-1;margin:0;text-align:center}
+.inline-profile .profile-battle-card>strong{margin-top:.3rem;color:#f0e5d5;font:600 .88rem/1.25 Cinzel,serif}
+.inline-profile .profile-battle-card :is(small,.profile-battle-date){color:#c9b795;font-size:.76rem}
+.inline-profile .profile-battle-card-mark{display:flex;align-items:center;gap:.4rem;min-width:0;margin:0;padding:0;border:0}
+.inline-profile .profile-battle-card-mark .sigil{display:grid;width:17px;height:17px;padding:0;color:#d9b775}
+.inline-profile .profile-battle-card-mark svg{width:17px;height:17px}
+.inline-profile .profile-battle-card-mark span:not(.sigil){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9bd86;font:600 .74rem Cinzel,serif}
+.inline-profile .profile-battle-result{align-self:center;justify-self:end;margin:0;padding:.2rem .5rem;border:1px solid #8f8166;background:#2b241b;color:#e6dcc6;font:600 .68rem/1.2 Inter,sans-serif;letter-spacing:.05em}
+.inline-profile .won .profile-battle-result{border-color:#7fae6b;background:linear-gradient(180deg,#35602f,#1f3d1c);color:#e2f6d6}
+.inline-profile .lost .profile-battle-result{border-color:#a8574d;background:linear-gradient(180deg,#5b211d,#3a1412);color:#ffdcd3}
+.inline-profile .profile-battle-record>button{justify-self:center;min-height:40px;padding:.4rem 1rem;border:1px solid var(--frame-line);background:#241c15;color:#e6c98f;font:600 .78rem Cinzel,serif;cursor:pointer}
+.inline-profile .battle-carousel-shell:has(.profile-battle-empty) .battle-carousel-arrow{visibility:hidden}
+.inline-profile .profile-battle-empty{grid-column:1/-1;width:100%}
+.summary-axis{display:grid;gap:.1rem}
+.summary-axis small{color:var(--portrait-muted);font:italic .88rem/1.35 Georgia,serif}
+.inline-profile .retainer-summary>section[aria-label="Earned identity"] p{color:var(--portrait-gold);font:italic 600 1.02rem Georgia,serif}
+.inline-profile details{border:1px solid var(--frame-line);background:#1f1812}
+.inline-profile details>summary{padding:.75rem 1rem;color:#e6c98f;font:600 .88rem Cinzel,serif;cursor:pointer}
+/* Unchosen niches stand back; recessed panels and one fading rule instead of boxes in boxes. */
+.retainer-niche:not([aria-pressed="true"],:hover,:focus-visible) .retainer-arch{filter:drop-shadow(0 9px 9px #0009) brightness(.82)}
+.inline-profile .profile-records .profile-deeds-bar{border-inline-start:3px solid var(--frame-gold)}
+.inline-profile :is(.revealed-personality,.retainer-summary>section[aria-label="Personality"]){border-inline-end:1px solid;border-image:linear-gradient(180deg,transparent,var(--frame-gold) 15% 85%,transparent) 1}
+.inline-profile .battle-carousel-arrow{
+  position:static;justify-self:center;width:31px;height:31px;min-height:0;padding:0;border:1px solid var(--frame-gold);border-radius:0;transform:rotate(45deg);background:#241c15;color:#edd193;box-shadow:inset 0 0 0 3px #17120e;
+}
+.inline-profile .battle-carousel-arrow svg{transform:rotate(-45deg)}
+.inline-profile .battle-carousel-arrow:hover{background:#3a2d1e}
+@media(max-width:680px){
+  .retainer-arcade{grid-template-columns:minmax(0,1fr)}
+  .retainer-turn{display:none}
+  .retainer-row{grid-column:1;justify-content:flex-start;padding-inline:.8rem}
+  .retainer-niche{flex-basis:118px}
+  .retainer-profile{padding-inline:.7rem}
+  .inline-profile .player-profile-experience>:is(.profile-chronicle-action,.profile-records){grid-column:1/-1}
+  .inline-profile .player-profile-experience .profile-hero{padding:.8rem .9rem}
+  .inline-profile .player-profile-experience .profile-record-primary>div:first-child{padding-inline-start:0}
+  .retainer-arcade{scroll-margin-top:118px}
+  .inline-profile :is(.revealed-personality,.retainer-summary>section[aria-label="Personality"]){border:0}
+  .inline-profile .revealed-retainer>section{padding-inline:0}
+  .inline-profile .battle-carousel-shell{grid-template-columns:minmax(0,1fr)}
+  .inline-profile .battle-carousel-arrow{display:none}
+}
+@media(prefers-reduced-motion:reduce){.retainer-arch{transition:none}}
+@media(forced-colors:active){.retainer-niche[aria-pressed="true"]{outline:3px solid Highlight}}

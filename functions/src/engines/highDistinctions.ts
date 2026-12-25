@@ -3,11 +3,24 @@ import {all,openingOf,type Known} from './openings.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
 import {HIGH_DISTINCTIONS} from './recognitionCatalogue.js';
 
-/** The two High Distinctions of 14 §15 that one Game's economy earns. Each is held once, for life. */
-export const HIGH_DISTINCTIONS_VERSION='AOF_HIGH_DISTINCTIONS_V1';
+/** The two High Distinctions of 14 §15 that one Game's economy earns. Each can be earned once in
+ * every Battle, War Room contests included, and is shown as one medal with its Battles (owner, 25 December 2026). */
+export const HIGH_DISTINCTIONS_VERSION='AOF_HIGH_DISTINCTIONS_V2';
+/** `eventId` is null for a War Room contest. */
+export interface HighDistinctionBattle {eventId:string|null;configuration:string;matchId:string;gameId:string;earnedAtMs:number}
+const TAB='High Distinctions';
+/** The Battles of an award that everyone may see: the only answer for a profile and for an Event's Imperial Verdict.
+ * War Room contests stay unmentioned until the Grand Opening. */
+export function publicBattles<T extends {eventId:string|null}>(award:{tab?:string|null;status?:string;ownerOnly?:boolean;battles?:readonly T[]},scope:{eventId:string}|{warRoomOpen:boolean}):T[]{
+  if(award.tab!==TAB||award.status!=='ACTIVE'||award.ownerOnly)return [];
+  return (award.battles??[]).filter(row=>'eventId' in scope?row.eventId===scope.eventId:row.eventId!==null||scope.warRoomOpen);
+}
 export interface HighDistinctionAward {
-  schemaVersion:typeof HIGH_DISTINCTIONS_VERSION;awardId:string;achievementId:string;name:string;description:string;tab:'High Distinctions';scope:'LIFETIME';status:'ACTIVE';
+  schemaVersion:typeof HIGH_DISTINCTIONS_VERSION;awardId:string;achievementId:string;name:string;description:string;tab:typeof TAB;scope:'LIFETIME';status:'ACTIVE';
+  /** The first Game that earned it. */
   configuration:string;matchId:string;gameId:string;earnedAtMs:number;
+  /** Every Battle it was earned in, in turn, each with its first qualifying Game. */
+  battles:HighDistinctionBattle[];
 }
 interface HighDistinction {description:string;groups:Parameters<typeof playedSettings>[1];judge:(own:Own)=>Known}
 const least=(value:number|null,bar:number):Known=>value===null?null:value>=bar-1e-9;
@@ -20,10 +33,11 @@ const RULES:Readonly<Record<string,HighDistinction>>={
     return all(openingOf(own).villagers(villagers,by),centers.status==='PENDING'?null:centers.value.filter(at=>at<=by).length>=additionalTownCenters,
       houses.status==='PENDING'?null:houses.value===null||houses.value>=housing,zones.status==='PENDING'?null:zones.value>=remoteZones);
   }},
-  AR2_HIGH_GILDED_DOMINION:{description:'By 45:00 in a Main Event: gold fields, remote mines, a Market, Trade Carts and much gold committed.',groups:['Age times','Forward and expansion','Totals and rates'],judge:own=>{
+  AR2_HIGH_GILDED_DOMINION:{description:'By 45:00: gold fields, remote mines, a Market, Trade Carts and much gold committed.',groups:['Age times','Forward and expansion','Totals and rates'],judge:own=>{
     const {by,equalShare,remoteGoldZones,tradeCarts,markets,gold}=own.balance.highDistinctions.AR2_HIGH_GILDED_DOMINION,{facts,game,player}=own;
     if(game.act===undefined)return null;
-    if(game.act!=='MAIN'||game.players.length<3)return false;
+    // A War Room contest has no Event and no act.
+    if(game.act!=='MAIN'&&!(game.act===null&&game.eventId===null)||game.players.length<3)return false;
     if(facts.economy.status==='PENDING')return null;
     const allies=own.all.fixedTeams?game.players.map(row=>row.playerId).filter(id=>id!==player.playerId&&sameTeam(game,player.playerId,id)):[];
     const sent=facts.firstTradeCartSentAtMs,marks=facts.economy.value.filter(row=>row.minute*60_000<=by);
@@ -52,14 +66,19 @@ export function judgeHighDistinction(entry:HonourGame,playerId:string,id:string,
   return state==='COUNTS'?rule.judge(own):state==='PENDING'?null:false;
 }
 export function buildHighDistinctions(games:readonly HonourGame[],versions:readonly RecognitionBalance[]):Map<string,HighDistinctionAward[]>{
-  const ordered=officialGames(games),awards=new Map<string,HighDistinctionAward[]>();
+  const ordered=officialGames(games),awards=new Map<string,HighDistinctionAward[]>(),byBattle=new Map<string,HonourGame[]>();
+  for(const entry of ordered)byBattle.set(entry.game.matchId,[...byBattle.get(entry.game.matchId)??[],entry]);
   for(const playerId of new Set(ordered.flatMap(({game})=>game.players.map(player=>player.playerId)))){
     const held=HIGH_DISTINCTIONS.filter(({id})=>RULES[id]).flatMap(({id,name})=>{
-      const found=firstEarned(ordered,versions,(entry,balance)=>judgeHighDistinction(entry,playerId,id,balance));
-      if(!found)return [];
-      const {matchId,gameId,orderAtMs}=found.entry.game;
-      return [{schemaVersion:HIGH_DISTINCTIONS_VERSION,awardId:id,achievementId:id,name,description:RULES[id].description,tab:'High Distinctions',scope:'LIFETIME',status:'ACTIVE',
-        configuration:found.balance.version,matchId,gameId,earnedAtMs:orderAtMs} satisfies HighDistinctionAward];
+      const battles=[...byBattle.values()].flatMap(entries=>{
+        const found=firstEarned(entries,versions,(entry,balance)=>judgeHighDistinction(entry,playerId,id,balance));
+        if(!found)return [];
+        const {eventId,matchId,gameId,orderAtMs}=found.entry.game;
+        return [{eventId:eventId??null,configuration:found.balance.version,matchId,gameId,earnedAtMs:orderAtMs}];
+      }).sort((a,b)=>a.earnedAtMs-b.earnedAtMs);
+      if(!battles.length)return [];
+      const {eventId:_,...first}=battles[0];
+      return [{schemaVersion:HIGH_DISTINCTIONS_VERSION,awardId:id,achievementId:id,name,description:RULES[id].description,tab:TAB,scope:'LIFETIME',status:'ACTIVE',...first,battles} satisfies HighDistinctionAward];
     });
     if(held.length)awards.set(playerId,held);
   }

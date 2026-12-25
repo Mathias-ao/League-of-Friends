@@ -8,6 +8,7 @@ import {applyPowerRatingConfiguration} from '../commands/processing/processPower
 import {SYSTEM_RESULT_PROCESSING_ACTOR} from '../services/resultProcessingActor.js';
 import {catchUpReopenedSeasons} from '../services/seasonSettlement.js';
 import {refreshCompetitiveRecords} from '../services/competitiveRecordsProjection.js';
+import {refreshStoredPages} from '../services/storedPages.js';
 import {resumeResultProcessingJobs} from './processResultJob.js';
 import {advanceFinalReckoning} from '../services/reckoningAuthority.js';
 /** Small private league: scan published/active Events, retry each failed Event next tick. */
@@ -29,5 +30,6 @@ export const scheduleEventWarmups=onSchedule({schedule:'every 5 minutes',timeZon
   failures.push(...await catchUpReopenedSeasons());
   try{await refreshCompetitiveRecords();}
   catch(error){failures.push('Records');console.error('The records are not rebuilt yet; the previous ones stay.',error);}
+  failures.push(...await refreshStoredPages().catch(error=>{console.error('The stored pages are not checked.',error);return ['Pages'];}));
   if(failures.length)throw new Error('Warm-up scheduling needs retry: '+failures.join(', '));
 });

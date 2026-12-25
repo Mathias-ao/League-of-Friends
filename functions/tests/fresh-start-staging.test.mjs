@@ -2,9 +2,14 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {globSync,readFileSync} from 'node:fs';
+import {chmodSync,mkdtempSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import test from 'node:test';
+import {GoogleAuth} from 'google-auth-library';
 import {collections} from '../lib/domain/collections.js';
 import {declarations} from '../lib/services/evidenceReader.js';
+import {gcloudFirestore} from '../scripts/gcloud-sign-in.mjs';
 import {DELETE,KEEP,PART,RESET,STAGING,assertStaging,exportProblem} from '../scripts/fresh-start-staging.mjs';
 
 test('every collection named in the code is sorted, and each into one place',()=>{
@@ -46,4 +51,19 @@ test('only a finished, complete export that began after the list is accepted',()
   assert.match(problem({collectionIds:['matches']}),/whole database/);
   assert.match(problem({startTime:'2026-12-26T09:59:00Z'}),/older/);
   assert.match(problem({snapshotTime:'2026-12-26T09:59:00Z'}),/older/);
+});
+
+test('the scripts sign in with the ordinary gcloud sign-in and say so when there is none',async t=>{
+  const folder=mkdtempSync(join(tmpdir(),'aof-gcloud-')),path=process.env.PATH,host=process.env.FIRESTORE_EMULATOR_HOST;
+  delete process.env.FIRESTORE_EMULATOR_HOST;process.env.PATH=folder+':'+path;
+  t.after(()=>{process.env.PATH=path;if(host)process.env.FIRESTORE_EMULATOR_HOST=host;});
+  const gcloud=script=>{writeFileSync(join(folder,'gcloud'),'#!/bin/sh\n'+script);chmodSync(join(folder,'gcloud'),0o755);};
+  gcloud('[ "$*" = "auth print-access-token" ] && echo token-of-this-computer');
+  const db=gcloudFirestore(STAGING);assert.equal(db.projectId,STAGING);
+  // The way the Firestore client gets its credentials from its settings.
+  const headers=async()=>(await (await new GoogleAuth({authClient:db._settings.authClient}).getClient()).getRequestHeaders()).get('authorization');
+  assert.equal(await headers(),'Bearer token-of-this-computer');
+  gcloud('exit 1');
+  await assert.rejects(new GoogleAuth({authClient:gcloudFirestore(STAGING)._settings.authClient}).getRequestHeaders(),/gcloud auth login/);
+  process.env.FIRESTORE_EMULATOR_HOST='127.0.0.1:1';assert.throws(()=>gcloudFirestore(STAGING),/Unset it/);delete process.env.FIRESTORE_EMULATOR_HOST;
 });

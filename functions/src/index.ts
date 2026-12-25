@@ -89,6 +89,7 @@ export {adminConfigureEventWarmups,challengeWarmupGuest,respondToWarmupGuest} fr
 export {createEventWarmupChallenge,respondToEventWarmupChallenge,cancelEventWarmupBattle} from './commands/events/playerWarmupChallenges.js';
 export {adminAdjustMainEventBattle} from './commands/events/adjustMainEventBattle.js';
 export {scheduleEventWarmups} from './triggers/warmupSchedule.js';
+export {buildStoredPage,markPagesOnCountedWarmup,markPagesOnEvent,markPagesOnEventHonours,markPagesOnGold,markPagesOnPair,markPagesOnReckoning,markPagesOnPlayerPart,markPagesOnPoints,markPagesOnRecord,markPagesOnSeasonPart} from './triggers/storedPages.js';
 export {adminRejectUnresolvedEventMatch,adminFinaliseEvent,adminResolveUnplayedEventMatch} from './commands/events/finaliseEvent.js';
 export {qualifyFFAPlacementsOnGame,qualifyFFAPlacementsOnSource,qualifyFFAPlacementsOnMatch} from './triggers/ffaPlacements.js';
 export {adminAssignUnpairedWarmup,adminReplaceWarmupOpponent,adminResolveUnpairedWarmup} from './commands/events/warmupChallenges.js';

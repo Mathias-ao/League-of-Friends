@@ -1,50 +1,65 @@
-import {useEffect,useRef,useState} from 'react';
-import {ArrowRight} from 'lucide-react';
-import {Player,type LeagueRepository,type LeagueSnapshot,type PlayerRecord} from '../domain/league';
-import {livingHistoryEnabled} from '../domain/livingHistory';
-import {PlayerLivingHistory} from './PlayerLivingHistory';
-import {RetainerPortrait} from './RetainerPortrait';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {ChevronLeft,ChevronRight} from 'lucide-react';
+import {Player,type LeagueSnapshot,type PlayerRecord} from '../domain/league';
+import {RetainerArch} from './RetainerPortrait';
+import {TrophyCase} from './TrophyCase';
 
 const nameOf=(player:PlayerRecord)=>new Player(player).name;
+const calm=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** This surface reads only the selected owner's existing earned identity. */
-export function RetainerGallery({snapshot,repository,openPlayer}:{
-  snapshot:LeagueSnapshot;repository:LeagueRepository;openPlayer:(id:string)=>void;
+/** One row of portraits; the chosen Retainer's profile stands below it in the same page (design 12a §11.2).
+ * The row itself reads nothing: `profile` owns every read and every permission. */
+export function RetainerGallery({snapshot,profile}:{
+  snapshot:LeagueSnapshot;profile:(playerId:string,choose:(id:string)=>void)=>ReactNode;
 }){
-  const players=[...snapshot.players].sort((a,b)=>nameOf(a).localeCompare(nameOf(b))||a.playerId.localeCompare(b.playerId));
-  const viewerId=snapshot.viewer?.playerId;
-  const [chosenId,setChosenId]=useState(viewerId??'');
+  // The Emperor leads as an office. Everyone else stands by name, never by rank or hidden progression.
+  const emperorId=snapshot.emperor?.playerId;
+  const players=[...snapshot.players].sort((a,b)=>Number(b.playerId===emperorId)-Number(a.playerId===emperorId)||
+    nameOf(a).localeCompare(nameOf(b))||a.playerId.localeCompare(b.playerId));
+  const [chosenId,setChosenId]=useState(snapshot.viewer?.playerId??'');
   const selected=players.find(player=>player.playerId===chosenId)??players[0];
-  const rail=useRef<HTMLElement>(null);
-  const activeBanner=useRef<HTMLButtonElement>(null);
+  const arcade=useRef<HTMLDivElement>(null),row=useRef<HTMLElement>(null),active=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
-    if(!rail.current||!activeBanner.current)return;
-    const frame=rail.current.getBoundingClientRect();
-    const active=activeBanner.current.getBoundingClientRect();
-    if(active.right>frame.right)rail.current.scrollLeft+=active.right-frame.right;
-    else if(active.left<frame.left)rail.current.scrollLeft+=active.left-frame.left;
+    if(!row.current||!active.current)return;
+    const frame=row.current.getBoundingClientRect(),arch=active.current.getBoundingClientRect();
+    if(arch.right>frame.right)row.current.scrollLeft+=arch.right-frame.right;
+    else if(arch.left<frame.left)row.current.scrollLeft+=arch.left-frame.left;
   },[selected?.playerId]);
+  // The arrows appear only when the row is wider than the page.
+  const [wide,setWide]=useState(false);
+  useEffect(()=>{
+    const measure=()=>setWide(!!row.current&&row.current.scrollWidth>row.current.clientWidth+1);
+    measure();window.addEventListener('resize',measure);
+    return()=>window.removeEventListener('resize',measure);
+  },[players.length]);
   if(!selected)return <section className="retainer-gallery"><p className="retainer-empty">No Retainer has yet been admitted.</p></section>;
-  const own=selected.playerId===viewerId;
-  const living=own&&repository.mode==='live'&&livingHistoryEnabled(import.meta.env);
+  const choose=(id:string)=>{
+    if(!players.some(player=>player.playerId===id))return;
+    setChosenId(id);
+    // On a low screen the profile would open out of sight; the row stays visible above it.
+    const target=arcade.current;
+    if(target&&row.current&&row.current.getBoundingClientRect().bottom>window.innerHeight*.7)
+      target.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'});
+  };
+  const turn=(direction:-1|1)=>row.current?.scrollBy({left:direction*row.current.clientWidth*.8,behavior:calm()?'auto':'smooth'});
   return <section className="retainer-gallery" aria-label="Retainer Gallery">
     <header className="retainer-cornice"><h1>Retainer Gallery</h1></header>
-    <article className="retainer-wall" aria-live="polite">
-      <div className="retainer-frame"><RetainerPortrait player={selected}/></div>
-      <div className="retainer-plaque">
-        <h2 className="retainer-name">{nameOf(selected)}</h2>
-        {living?<div className="retainer-identity"><PlayerLivingHistory repository={repository} ownerId={selected.playerId} identityOnly/></div>
-          :<p className="retainer-identity">Retainer</p>}
-        <button type="button" className="retainer-open" onClick={()=>openPlayer(selected.playerId)}>
-          {own?'Your record and Chronicle':'Open record'}<ArrowRight size={15} aria-hidden="true"/>
-        </button>
+    <div className="retainer-screen">
+      {snapshot.trophies&&!snapshot.revelation?.open&&<TrophyCase trophies={snapshot.trophies}/>}
+      <div ref={arcade} className="retainer-arcade">
+        <button type="button" className="retainer-turn" hidden={!wide} aria-label="Earlier Retainers" onClick={()=>turn(-1)}><ChevronLeft aria-hidden="true"/></button>
+        <nav ref={row} className="retainer-row" aria-label="Retainers">{players.map(player=>{
+          const chosen=player.playerId===selected.playerId;
+          return <button type="button" className="retainer-niche" key={player.playerId} aria-pressed={chosen}
+            ref={chosen?active:undefined} onClick={()=>choose(player.playerId)}>
+            <RetainerArch player={player}/>
+            <span className="retainer-niche-name">{nameOf(player)}</span>
+            <small>{player.playerId===emperorId?'Emperor':'Retainer'}</small>
+          </button>;
+        })}</nav>
+        <button type="button" className="retainer-turn" hidden={!wide} aria-label="Later Retainers" onClick={()=>turn(1)}><ChevronRight aria-hidden="true"/></button>
       </div>
-    </article>
-    <nav ref={rail} className="retainer-rail" aria-label="Retainers">{players.map(player=>
-      <button type="button" className="retainer-banner" key={player.playerId} aria-pressed={player.playerId===selected.playerId}
-        ref={player.playerId===selected.playerId?activeBanner:undefined} onClick={()=>setChosenId(player.playerId)}>
-        <RetainerPortrait player={player}/>
-        <span>{nameOf(player)}</span>
-      </button>)}</nav>
+    </div>
+    <div className="retainer-profile">{profile(selected.playerId,choose)}</div>
   </section>;
 }

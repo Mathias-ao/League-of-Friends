@@ -122,6 +122,8 @@ Preserve the private owner-only personal best ledger in the Chronicle, complete 
 
 Trophies represent current competitive possession rather than permanent holder emblems. Both operate within the Season. Archive final valid possession and history at Season conclusion; new Season starts a new competition. Former holders retain factual dated succession but lose the current emblem.
 
+**When players see them (owner, 25 December 2026):** a trophy stays hidden until somebody holds one, and the Grand Opening does not hold it back. The first holder brings a temporary trophy box to the Players tab, with the other trophy as an outline without a holder. At the Grand Opening the War Room takes over ([12 §15](12-war-room.md)).
+
 ### 7.1 Fast Castle Trophy
 
 Stable internal identity: AR2_TROPHY_SWIFT_ASCENT. Public name Fast Castle Trophy, not Swift Ascent or Castle Crown.
@@ -167,7 +169,7 @@ Stable identity AR2_EPITHET_THREE_SCHOOLS. Require all three valid, independentl
 
 Each School must qualify completely within one canonical Game according to the [binding predicates and initial calibration tables](14a-opening-mastery.md#4-the-hidden-three-schools-binding-meaning-candidate-values). Multiple Schools and progressive Distinctions may qualify independently in the same Game. Schools can be earned across Games and Seasons. All three are needed for the lifetime epithet; no Elite opening rank is required. Voluntary equip and correction remain binding; weaker subsequent play does not revoke. Do not silently convert old Elite components or historical entitlements.
 
-**Hidden discovery:** neither unearned School identities nor the unearned epithet/prerequisite checklist, counters, hints, locked assets, pending eligibility or associated player-facing data are disclosed. Earned Schools are shown individually under ordinary authorized recognition rules; the title and its three earned prerequisites are revealed only once the final valid School qualifies. Internal authorized owner/admin review remains possible. Refer to the companion for exact secrecy, presentation, correction and registry boundaries.
+**Hidden discovery:** neither unearned School identities nor the unearned epithet/prerequisite checklist, counters, hints, locked assets, pending eligibility or associated player-facing data are disclosed. **An earned School is public (owner, 25 December 2026):** "if they are awarded it should also be explained so everyone can sees it. The other schools still not awarded in the league stays hidden." The whole league sees it with its explanation, on the profile of whoever earned it and in the Imperial Verdict of that Event, and nothing that points to another School. The explanation names the requirements by the numbers that granted it. Earned Schools are shown individually under ordinary authorized recognition rules; the title and its three earned prerequisites are revealed only once the final valid School qualifies. Internal authorized owner/admin review remains possible. Refer to the companion for exact secrecy, presentation, correction and registry boundaries.
 
 ## 9. Shared recognition evidence
 
@@ -336,13 +338,19 @@ The steps, the player’s own sentence and its approval are in [15 §4.6](15-cou
 
 ## 14. Entitlement and overlap protection
 
-Eight warfare medals are permanent lifetime entitlements, subject to valid original qualification. One medal per family per Retainer. One underlying incident must not create multiple medals through overlapping detector descriptions; select its defining qualifying deed. Distinct independently exceptional deeds in the same Game may qualify separately.
+Eight warfare medals are permanent lifetime entitlements, subject to valid original qualification. One medal per family per Retainer in every Battle ([§15](#15-other-high-distinctions), owner, 25 December 2026). One underlying incident must not create multiple medals through overlapping detector descriptions; select its defining qualifying deed. Distinct independently exceptional deeds in the same Game may qualify separately.
 
-A previously awarded medal must not trigger routine repeat award invitations; later extraordinary deeds may enrich ordinary Chronicle history. Silence, refusal, uncertainty and ordinary appraisal do not satisfy endorsements or erase conduct.
+Within one Battle, a medal already awarded triggers no further award invitation; later extraordinary deeds of that Battle may enrich ordinary Chronicle history. Silence, refusal, uncertainty and ordinary appraisal do not satisfy endorsements or erase conduct.
 
 Bind endorsements to same nominee, medal, Game, incident and applicable policy/source revision. Grant only when all gates remain satisfied. Retain immutable response provenance, idempotent granting and correction-aware reconciliation. No self-award or public popularity poll.
 
 ## 15. Other High Distinctions
+
+**Once in every Battle (owner, 25 December 2026):** "games from duels and challenges also count - let me rephrase to 'once per battle'." This holds for The Seal of Prosperity, The Gilded Dominion, the Imperial Compass and the eight warfare medals, each with its own conditions. Two qualifying Battles of one Event give two awards; several Games or recordings of one Battle give one. War Room Duels and other contests count. A correction takes back only the award of its own Battle. The collection shows one medal with its count and where it was won, not copies, and the nameplate still shows one chosen medal. The Last Standard keeps its grades by number of victories.
+
+**Public (owner, 25 December 2026):** "High distinctions should not be actively hidden but public." Every active member sees another player's High Distinctions on that player's profile, with the count and the Events. The Imperial Verdict of an Event announces those won in its Battles, once it is open; a correction removes them. The player's own Chronicle keeps them too. One rule decides both public places. Until the Grand Opening, a War Room contest is mentioned in neither.
+
+**The Imperial Verdict announces every honour of its Event (owner, 25 December 2026):** "Also includes other honours and achievements, but the weight of the achievements vs high distinctions must be visually apparant in size framing." High Distinctions stand in great frames, trophies and Schools in middle ones, and the Distinction ranks reached in the Event in one small line for each Retainer. A rank stays in the Verdict of the Event that brought it when a later Event brings a higher one. The epithet for all three Schools is not announced.
 
 These four lifetime honours retain independent evidence-based qualification. They do not inherit compulsory warfare endorsements or player-relative Chronicle merit assessment. All numerical requirements below are initial E2E calibration, owner-configurable through AoF Balance & Customisation and retuned under [14b §1](14b-attainment-requirements.md#1-rules-for-every-honour). Preserve stable identities; former names are historical aliases, not extra awards.
 
@@ -374,7 +382,7 @@ Reuse the approved Personality economic development and Settler–Expansionist s
 
 No military investment ceiling or victory requirement. Initially comparable standard-start land Random Map Games in supported 1v1, fixed-team and FFA contexts, including eligible official Warmups and Main Events. Under [one rule for every map](02-events.md#supported-game-settings), unusual starts, Deathmatch, Nomad, fishing-oriented economies and unsupported contexts require separate qualification or remain unavailable.
 
-One lifetime medal, no upgrade grades. Chronicle remembrance of original exceptional development; later personal bests remain independent.
+One medal per Battle, kept for life, no upgrade grades. Chronicle remembrance of original exceptional development; later personal bests remain independent.
 
 **Examples:** 124 qualified estimated Villagers, three additional TC sites, applicable housing and four remote sites within 30 minutes qualifies even while fighting; same scale reached at 60 minutes, cancelled or implausible queues, repeated placements and unexpanded economies do not.
 
@@ -386,7 +394,7 @@ One lifetime medal, no upgrade grades. Chronicle remembrance of original excepti
 
 Future qualification targets at least 90% conservatively estimated personal exploration of applicable territory within a calibrated Game window, initially 30:00. Start with comparable standard land maps; separately calibrate larger team maps, naval and unusual contexts. Require validated plausible movement, terrain, unit identity and availability, applicable vision and opportunity; deduplicate explored areas. Shared allied vision, movement destinations, early Scout orders and command-map coverage do not independently establish personal exploration. Display estimated coverage honestly.
 
-One lifetime medal, no upgrades; Chronicle remembrance of the original qualified feat.
+One medal per Battle, kept for life, no upgrades; Chronicle remembrance of the original qualified feat.
 
 **Examples:** A validated conservative 92% personal coverage qualifies in an eligible future route; clicks across 92% of the map, inaccessible terrain, orders to lost units and borrowed allied visibility do not.
 
@@ -396,7 +404,7 @@ One lifetime medal, no upgrades; Chronicle remembrance of the original qualified
 
 **Meaning:** Exceptional command of strategic gold infrastructure, deliberate commercial development and independently substantial gold-based investment.
 
-Exclusive to official multiplayer Main Events. Exclude 1v1 and Warmups. Eligible 2v2, 3v3 and 4v4 fixed teams; FFA formats require a legitimate trading opportunity that can be qualified from existing determined Statistics and authoritative gameplay context. Victory is not required.
+Exclusive to official multiplayer Main Events and War Room contests (owner, 25 December 2026). Exclude 1v1 and Warmups. Eligible 2v2, 3v3 and 4v4 fixed teams; FFA formats require a legitimate trading opportunity that can be qualified from existing determined Statistics and authoritative gameplay context. Victory is not required.
 
 Require all of the following within one Game by 45:00 in-game:
 
@@ -420,7 +428,7 @@ Reuse existing Resource Commitment, Gold Infrastructure Influence, Trade Cart qu
 
 Actual Trade Cart receipts, trade-income proportions, mining totals and new economic reconstruction are not required. Do not infer them from determined Statistics. Trade Cogs do not substitute for the initial Trade Cart route.
 
-One lifetime medal, no upgrade grades; Chronicle remembrance of the original qualified strategic economic development using evidence-honest language. No Chronicle merit assessment, questions or endorsements.
+One medal per Battle, kept for life, no upgrade grades; Chronicle remembrance of the original qualified strategic economic development using evidence-honest language. No Chronicle merit assessment, questions or endorsements.
 
 **How it is read (25 December 2026).** The economy is measured at 20:00, 30:00 and 45:00, and all five requirements must hold at the same one. In an FFA the player must have sent a Trade Cart to another player's Market by 45:00. Orders to an enemy's Market are not recorded, so without such an order it stays Pending. The influence of gold fields within reach of an ally's starting Town Center is left out, unless the player's own starting one reaches them too. In an FFA, where alliances change, gold beside anybody's start leaves the award Pending if it would decide it.
 

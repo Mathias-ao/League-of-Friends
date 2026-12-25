@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {Timestamp} from 'firebase-admin/firestore';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {db} from '../lib/config/firebase.js';
 import {getEventDetail} from '../lib/queries/getEventDetail.js';
@@ -80,4 +81,22 @@ test('warmup invitations use canonical league names rather than legacy or Steam 
  const result=await getEventDetail.run(request('essential'));
  const text=JSON.stringify(result);assert.match(text,/Permanent player/);assert.match(text,/Permanent guest/);
  assert.doesNotMatch(text,/Old player label|Old guest label|Private persona/);
+});
+
+test('before the Event starts nobody gets its Verdict, in either form of the answer, and no unapproved Battle',async()=>{
+ for(const role of ['PLAYER','ADMIN'])for(const [startsAt,sealed] of [[Timestamp.fromMillis(Date.now()+60_000),true],[Timestamp.fromMillis(Date.now()-1),false]]){
+  const rows=fixture('ACTIVE','ACTIVE',role);
+  rows.set('events/e',{title:'Event',status:'ACTIVE',seasonId:'s',startsAt});
+  rows.set('matches/m',{eventId:'e',seasonId:'s',status:'COMPLETED',format:'ONE_V_ONE',participants:[{playerId:'p',team:1},{playerId:'q',team:2}],scoringResultRevision:1,
+   canonicalResult:{type:'TEAM_WIN',winnerTeam:1,revision:1,sourceGameId:'g1',winningPlayerIds:['p'],losingPlayerIds:['q'],source:'PLAYER_CONFIRMED'},scoringSnapshot:{rules:{act:'WARMUP'}}});
+  rows.set('matches/m/games/g1',{status:'COMPLETED',gameNumber:1,players:[{playerId:'p',team:1},{playerId:'q',team:2}],canonicalResult:{type:'TEAM_WIN',winnerTeam:1,revision:1,sourceGameId:'g1',winningPlayerIds:['p'],losingPlayerIds:['q'],source:'PLAYER_CONFIRMED'}});
+  rows.set('matches/draft',{eventId:'e',seasonId:'s',status:'PROPOSED',participants:[]});
+  rows.set('leaguePointLedger/l',{eventId:'e',playerId:'p',matchId:'m',amount:3,component:'MATCH_WIN'});
+  rows.set('brokenRecords/e',{records:[],honours:[{kind:'DISTINCTION',playerId:'p',name:'Rank',description:'d',rank:1,matchIds:['m']}]});
+  const full=await getEventDetail.run(request()),{roundoff}=await getEventDetail.run(request('roundoff'));
+  assert.deepEqual(full.roundoff,roundoff);assert.deepEqual(full.matches.map(m=>m.matchId),['m']);
+  assert.equal(roundoff.officialBattles.length,1,'how far a Battle is settled is no secret');
+  assert.deepEqual([roundoff.sealed,roundoff.points,Object.hasOwn(roundoff,'showcase'),roundoff.honours?.length],
+   sealed?[true,[],false,undefined]:[undefined,[{playerId:'p',warmup:3,main:0,placement:0,emperor:0}],true,1]);
+ }
 });
