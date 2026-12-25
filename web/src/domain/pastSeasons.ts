@@ -1,3 +1,7 @@
+/** After launch (owner, 25 December 2026): past Seasons and the page of the break are built, tested and fed by the
+ * server, and shown nowhere. Set this to true to show them; the first past Season exists once Season I has closed. */
+export const SEASON_ARCHIVE_SHOWN:boolean=false;
+
 export interface SeasonPlan {number:number;plannedMainEvents:number}
 export interface PastStanding {playerId:string;steamName:string;leaguePoints:number;mainEventWins:number;warmupWins:number;wins:number;losses:number}
 /** A closed Season as it was announced (design 01). */

@@ -24,7 +24,7 @@
 .archive-ledger p{margin:0 0 .9rem;color:#c9b795;font:.98rem/1.5 Georgia,serif}
 .season-ladder{width:100%;border-collapse:collapse}
 .season-ladder thead th{padding:.3rem .5rem;background:none;border-bottom:1px solid var(--frame-line);color:#b9a988;font:600 .72rem Cinzel,serif;text-align:start}
-.retainer-gallery .season-ladder :is(thead,thead tr,th){background:none}
+.season-ladder thead{background:none}
 .season-ladder tbody :is(td,th){height:auto;text-align:start;padding:.5rem;border-bottom:1px solid #b08a4b2e;color:var(--portrait-ink);font:600 1rem Cinzel,serif;vertical-align:middle}
 .season-ladder :is(th,td):nth-child(n+3){text-align:end;white-space:nowrap}
 .season-ladder :is(th,td):first-child{width:2.4rem}
@@ -32,8 +32,8 @@
 .season-ladder tr.champion :is(td,th){background:#8a642c3b}
 .season-ladder tr.champion td:first-child{color:#f3cf85}
 .season-ladder tr.mine td:first-child{box-shadow:inset 3px 0 #e7c078}
-.retainer-gallery .archive-name{min-height:0;padding:.1rem 0;border:0;background:none;color:#f0e5d5;font:600 .98rem/1.3 Cinzel,serif;text-align:start;overflow-wrap:anywhere;cursor:pointer}
-.retainer-gallery .archive-name:hover{color:#ffe2a4;text-decoration:underline;text-underline-offset:.2em}
+:is(.retainer-gallery,.season-standing) .archive-name{min-height:0;padding:.1rem 0;border:0;background:none;color:#f0e5d5;font:600 .98rem/1.3 Cinzel,serif;text-align:start;overflow-wrap:anywhere;cursor:pointer}
+:is(.retainer-gallery,.season-standing) .archive-name:hover{color:#ffe2a4;text-decoration:underline;text-underline-offset:.2em}
 .archive-trophies,.archive-records{margin:0 0 1.2rem;padding:0;list-style:none}
 .archive-trophies{display:grid;gap:.6rem}
 .archive-trophies li{display:flex;align-items:center;gap:.9rem;padding:.6rem .9rem;border:1px solid var(--frame-line);background:#1f1812}
@@ -48,65 +48,11 @@
 .season-archive .archive-value{flex:none;min-height:0;padding:.2rem .1rem;border:0;background:none;color:#f3d79c;font:600 1.05rem Cinzel,serif}
 .season-archive button.archive-value{cursor:pointer;text-decoration:underline #b08a4b80;text-underline-offset:.25em}
 .season-archive button.archive-value:hover{color:#fff0cc}
-/* The open Season: the road of its Events, the next one, the standings. */
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.season-campaign .retainer-cornice small{display:block;color:#75634a;font:600 .82rem Cinzel,serif;letter-spacing:.08em}
-.campaign-tools{position:absolute;inset:0 .9rem 8px auto;display:flex;align-items:center;gap:.3rem}
-.campaign-tools button,.campaign-standings header button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#5d4c36;cursor:pointer}
-.campaign-tools button:hover{color:#2d2114;background:#5b45281f}
-.season-campaign .retainer-row{gap:clamp(.3rem,.9vw,.85rem)}
-.season-campaign .retainer-niche{flex-basis:clamp(92px,9vw,106px)}
-.season-campaign .retainer-niche-name{margin-inline:-.5rem;font-size:clamp(.74rem,1vw,.82rem);letter-spacing:-.01em}
-.season-campaign .retainer-niche small{font-size:.8rem}
-.season-campaign .portrait-monogram{font-size:clamp(1.7rem,2.9vw,2.2rem)}
-.retainer-niche.done .retainer-arch::after{content:"\2713";position:absolute;inset:auto auto 2px 50%;display:grid;place-items:center;width:24px;height:24px;transform:translateX(-50%);border:1px solid #e3b45f;border-radius:50%;background:radial-gradient(circle at 40% 35%,#93302b,#5a1715);color:#ffe3b8;font:700 .8rem/1 Inter,sans-serif}
-.retainer-niche.dark .retainer-arch{filter:brightness(.48) saturate(.5)}
-.retainer-niche.dark :is(.retainer-niche-name,small){opacity:.75}
-.retainer-niche:disabled{cursor:default}
-.campaign-quiet{margin:1.2rem 0;text-align:center;color:#d6c7ab;font:italic 1.05rem Georgia,serif}
-.campaign-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:1rem}
-.campaign-acts.main-only{grid-template-columns:minmax(0,1fr)}
-.campaign-acts>section{min-width:0;padding:.3rem clamp(.8rem,2.5vw,2rem)}
-.campaign-acts>section:first-child{padding-inline-start:0}
-.campaign-acts>section+section{border-inline-start:1px solid;border-image:linear-gradient(180deg,transparent,var(--frame-gold) 15% 85%,transparent) 1}
-.campaign-acts h3,.campaign-standings h2{margin:0 0 .5rem;color:#e0c184;font:600 1rem/1.3 Cinzel,serif;letter-spacing:.04em}
-.campaign-acts p{margin:.15rem 0;color:#d6c7ab;font:.98rem/1.5 Georgia,serif}
-.campaign-acts .event-window{color:#b9a988;font:.84rem/1.5 Inter,sans-serif}
-.campaign-acts .event-attendance{color:#e8cb92;font-style:italic}
-.campaign-acts ul{display:grid;gap:.7rem;margin:0;padding:0;list-style:none}
-.campaign-acts .archive-name{display:inline-flex;align-items:center;gap:.4rem;font-size:1.1rem}
-.campaign-answer{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.2rem;margin-top:1rem;padding:.8rem 0;border-block:1px solid var(--frame-line)}
-.campaign-banners{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.28rem;color:#e6d9c0;font:600 1rem Cinzel,serif}
-.campaign-banners svg{color:#6f604a;stroke-width:1.5}
-.campaign-banners svg.raised{color:#f0ca78;fill:#a5332d}
-.campaign-answer .participation{color:#d9c9a9;font:italic 1rem Georgia,serif}
-.campaign-answer .actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-inline-start:auto}
-.campaign-answer button,.campaign-enter{display:inline-flex;align-items:center;gap:.45rem;min-height:42px;padding:.45rem 1.1rem;border:1px solid var(--frame-line);background:#241c15;color:#e6c98f;font:600 .84rem Cinzel,serif;cursor:pointer}
-.campaign-answer button.primary,.campaign-enter{border-color:#f0d08c;background:linear-gradient(180deg,#e9c67c,#b8893c);color:#24190c}
-.campaign-answer button.primary:disabled{border-color:#7fae6b;background:linear-gradient(180deg,#35602f,#1f3d1c);color:#e2f6d6;opacity:1}
-.campaign-answer button.primary.waiting:disabled{border-color:#b08a4b;background:#33281b;color:#e6c98f}
-.campaign-answer button:disabled:not(.primary){opacity:.6;cursor:default}
-.campaign-standings{margin-top:1.5rem}
-.campaign-standings header{display:flex;align-items:center;justify-content:space-between}
-.campaign-standings header button{color:#b9a988}
-.campaign-standings header button:hover{color:#ffe2a4}
-.season-ladder tr.emperor :is(td,th){background:linear-gradient(180deg,#5a1f1f66,#3a151566);border-bottom:1px solid #b08a4b}
-.season-ladder tr.emperor svg{display:block;color:#f0ca78}
-.season-ladder tr.mine :is(td,th){background:#8a642c26}
-.ladder-chase{display:flex;align-items:center;gap:.7rem;margin-top:.3rem}
-.ladder-chase i{flex:0 1 180px;height:4px;background:linear-gradient(90deg,#e3b45f var(--way),#4a3b28 var(--way))}
 .season-archive.below .retainer-niche{flex-basis:clamp(112px,12vw,132px)}
 .season-archive.below .retainer-screen{background:linear-gradient(180deg,#2a2119,#17130f)}
 .season-archive.below .retainer-screen:last-child .retainer-niche{padding-bottom:1.4rem}
 .season-archive.below .retainer-screen:last-child .retainer-arcade::after{display:none}
-@media(max-width:760px){
-  .campaign-acts{grid-template-columns:minmax(0,1fr);gap:1rem}
-  .campaign-acts>section{padding-inline:0}
-  .campaign-acts>section+section{padding-top:1rem;border:0;border-top:1px solid var(--frame-line);border-image:none}
-  .season-campaign .retainer-niche-name{margin-inline:-.2rem}
-  .campaign-tools{position:static;justify-content:center;margin-top:.2rem}
-  .campaign-answer .actions{margin:0}
-}
 /* The Emperor's ledger in the same dark and gold. */
 .admin-workspace.season-administration{--admin-rule:#b08a4b70;border-color:#b08a4b;background:radial-gradient(ellipse at 50% 0,#2a2119,#17130f 60%)}
 .admin-workspace.season-administration :is(.admin-season-record,.admin-confirmation){border-color:#b08a4b80;background:#1f1812}
@@ -124,3 +70,6 @@
   .archive-bar{padding:.8rem .9rem}
   .archive-bar p{margin:0;flex-basis:100%}
 }
+.season-ladder tr.emperor :is(td,th){background:linear-gradient(180deg,#5a1f1f66,#3a151566);border-bottom:1px solid #b08a4b}
+.season-ladder tr.emperor svg{display:block;color:#f0ca78}
+.season-ladder tr.mine :is(td,th){background:#8a642c40}

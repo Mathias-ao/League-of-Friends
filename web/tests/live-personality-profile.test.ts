@@ -105,3 +105,13 @@ test('raw measured count cannot substitute for comparable Battles, and UI keeps 
  x.axes[0].measuredBattles=100;x.axes[0].comparableBattles=100;assert.equal(playerIdentity(data,false,x,'CURRENT').sliders[0].value,null);
  delete x.axes[0].comparableBattles;assert.equal(playerIdentity(data,false,x,'CURRENT').sliders[0].value,null);
 });
+
+test('the profile shows five awards at most, and always those the player chose',async()=>{
+  const {shownDeeds}=await import('../src/ui/StatisticsExperience');
+  const award=(name:string,chosen?:true)=>({name,chosen}),names=(rows:{name:string}[])=>rows.map(row=>row.name).join('');
+  const many=[..."ABCDEF"].map(name=>award(name)),own=[award('x',true),award('y',true),award('z',true)];
+  assert.equal(names(shownDeeds([...many,...own])),'ABxyz');
+  assert.equal(names(shownDeeds(many)),'ABCDE');
+  assert.equal(names(shownDeeds([...many.slice(0,1),...own])),'Axyz');
+  assert.equal(names(shownDeeds([])),'');
+});

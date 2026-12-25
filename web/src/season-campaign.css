@@ -1,0 +1,126 @@
+/* The open Season. Two halls: the wall of Events, and the standing they are fought for. */
+.season-page{display:grid;gap:clamp(2.2rem,4vw,3.4rem)}
+.season-campaign{background:radial-gradient(ellipse at 50% 0,#4a3626,#2c2018 46%,#1b140f)}
+:is(.season-campaign,.season-standing) .retainer-cornice small{display:block;color:#75634a;font:600 .82rem Cinzel,serif;letter-spacing:.08em}
+.campaign-tools{position:absolute;inset:0 .9rem 8px auto;display:flex;align-items:center;gap:.2rem}
+.campaign-tools button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#5d4c36;cursor:pointer}
+.campaign-tools button:hover{color:#2d2114;background:#5b45281f}
+
+/* Paintings: a gilded frame with corner bosses, and a brass plate below it. */
+.event-gallery{display:flex;align-items:flex-start;gap:clamp(.55rem,1.1vw,1rem);padding:2rem clamp(1rem,2.6vw,2rem) 0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.event-gallery::-webkit-scrollbar{display:none}
+.event-frame-item{position:relative;flex:1 1 0;min-width:86px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.6rem;padding:0 0 1.6rem;border:0;background:none;color:#f0e5d5;text-align:center;cursor:pointer}
+.event-frame-item.next{flex-grow:2.9;min-width:250px;padding-bottom:2rem}
+.event-frame-picture{
+  position:relative;display:grid;place-items:center;height:clamp(176px,17vw,214px);border:9px solid;
+  border-image:linear-gradient(135deg,#f3dba0,#a5793a 22%,#6d4b20 40%,#d9b468 58%,#8a6229 76%,#efd294) 1;
+  background:radial-gradient(ellipse at 50% 34%,#6a4c33,#3a281b 58%,#22170f) center/cover;box-shadow:0 12px 18px #0b0705b5,0 0 0 1px #2a1b0d;transition:filter .18s,transform .18s;
+}
+.event-frame-picture::before{content:"";position:absolute;inset:-10px;pointer-events:none;background:radial-gradient(circle,#ffedbd 0 1.5px,#9c7030 2.5px 4px,#4e3414 4.5px 5px,transparent 5.5px) 0 0/12px 12px no-repeat,radial-gradient(circle,#ffedbd 0 1.5px,#9c7030 2.5px 4px,#4e3414 4.5px 5px,transparent 5.5px) 100% 0/12px 12px no-repeat,radial-gradient(circle,#ffedbd 0 1.5px,#9c7030 2.5px 4px,#4e3414 4.5px 5px,transparent 5.5px) 0 100%/12px 12px no-repeat,radial-gradient(circle,#ffedbd 0 1.5px,#9c7030 2.5px 4px,#4e3414 4.5px 5px,transparent 5.5px) 100% 100%/12px 12px no-repeat}
+.event-frame-picture::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px #1d120a,inset 0 0 0 3px #d2ab6166,inset 0 8px 22px #0a0604bf;pointer-events:none}
+.event-frame-picture>svg{width:46%;max-width:74px;height:auto;color:#d9b775;opacity:.82;filter:drop-shadow(0 2px 3px #000)}
+.event-frame-picture>i{position:absolute;z-index:1;bottom:-15px;left:50%;display:grid;place-items:center;width:30px;height:30px;transform:translateX(-50%);border:1px solid #d9685c;border-radius:48% 52% 50% 50%;background:radial-gradient(circle at 38% 32%,#a83a32,#5f1916 72%);color:#ffe0c4;box-shadow:0 3px 5px #000a}
+.event-frame-item.concluded .event-frame-picture{filter:saturate(.55) brightness(.8)}
+.event-frame-item.next .event-frame-picture{height:clamp(212px,20.5vw,258px);box-shadow:0 0 0 1px #2a1b0d,0 0 26px #f0bf5f66,0 14px 22px #0b0705c4}
+.event-frame-item:not(:disabled):is(:hover,:focus-visible) .event-frame-picture{filter:none;transform:translateY(-3px)}
+.event-frame-item:focus-visible{outline:2px solid #ffe2a4;outline-offset:3px}
+.event-frame-plate{display:grid;gap:.1rem;justify-self:center;max-width:100%;padding:.35rem 0;overflow-wrap:anywhere}
+.event-frame-plate strong{font:600 clamp(.68rem,.86vw,.8rem)/1.25 Cinzel,serif;letter-spacing:-.02em}
+.event-frame-plate small{color:#d2b27a;font:italic .8rem/1.25 Georgia,serif}
+.event-frame-item.next::after{content:"";position:absolute;bottom:0;left:50%;width:58px;height:26px;transform:translateX(-50%);background:linear-gradient(180deg,#f7df9f,#a97930);clip-path:polygon(0 0,50% 70%,100% 0,100% 18%,50% 100%,0 18%)}
+/* Undisclosed: the painting hangs under its cloth. */
+.event-frame-item.undisclosed{cursor:default;opacity:1}
+.event-frame-item.undisclosed .event-frame-picture{filter:brightness(.92);background:radial-gradient(ellipse at 50% 0,transparent 55%,#0b060470),repeating-linear-gradient(94deg,#3a1f1b 0 9px,#2a1512 16px,#1d0e0c 21px,#331b17 29px)}
+.event-frame-item.undisclosed img{width:50%;max-width:58px;opacity:.55;filter:sepia(1) saturate(1.6) brightness(.95)}
+
+/* The next Event, in the order of its own window. */
+.next-event{margin:0 clamp(1rem,2.6vw,2rem) 2rem;border:1px solid var(--frame-gold);background:#1c1510;box-shadow:0 14px 26px #0b070599,inset 0 0 0 3px #150f0b,inset 0 0 0 4px var(--frame-line)}
+.campaign-title{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1.2rem;width:100%;min-height:78px;padding:.9rem 1.6rem;border:0;border-bottom:1px solid var(--frame-gold);background:linear-gradient(180deg,#46311f,#2a1d13);color:#f7ecd6;text-align:start;cursor:pointer}
+.campaign-title strong{font:600 clamp(1.35rem,2.8vw,2.05rem)/1.2 Cinzel,serif;overflow-wrap:anywhere;text-shadow:0 2px 8px #000}
+.campaign-title span{margin-inline-start:auto;color:#ffdf9f;font:600 1.1rem Cinzel,serif;text-transform:lowercase;text-shadow:0 1px 5px #000}
+.campaign-title span::first-letter{text-transform:uppercase}
+.campaign-title:hover strong{color:#ffe2a4}
+.campaign-title:focus-visible{outline:2px solid #ffe2a4;outline-offset:-4px}
+.campaign-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:1.1rem 0}
+.campaign-acts.main-only{grid-template-columns:minmax(0,1fr)}
+.campaign-acts>section{min-width:0;padding:.2rem 1.6rem}
+.campaign-acts>section+section{border-inline-start:1px solid;border-image:linear-gradient(180deg,transparent,var(--frame-gold) 15% 85%,transparent) 1}
+.campaign-acts h3{margin:0 0 .5rem}
+.campaign-acts h3 button{padding:.1rem 0;border:0;background:none;color:#e0c184;font:600 1rem/1.3 Cinzel,serif;letter-spacing:.04em;cursor:pointer}
+.campaign-acts h3 button:hover{color:#ffe2a4;text-decoration:underline;text-underline-offset:.25em}
+.campaign-acts p{margin:.15rem 0;color:#d6c7ab;font:.98rem/1.5 Georgia,serif}
+.campaign-acts .event-window{color:#b9a988;font:.84rem/1.5 Inter,sans-serif}
+.campaign-acts .event-attendance{color:#e8cb92;font-style:italic}
+.campaign-acts ul{display:grid;gap:.8rem;margin:0 0 .3rem;padding:0;list-style:none}
+.campaign-battle{display:flex;align-items:center;gap:.6rem;max-width:100%;min-height:52px;padding:.15rem 0;border:0;background:none;color:#f7ecd6;text-align:start;cursor:pointer}
+.campaign-battle .avatar{flex:none;width:40px;height:48px}
+.campaign-battle svg{flex:none;color:#d9b775}
+.campaign-battle strong{font:600 1.28rem/1.25 Cinzel,serif;overflow-wrap:anywhere}
+.campaign-battle:hover strong{color:#ffe2a4}
+.campaign-letter{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.1rem 0 .7rem;padding:.6rem .9rem;border:1px solid #c08a3f;background:linear-gradient(180deg,#5e2320,#3d1513);color:#f6dfc2;font:1rem Georgia,serif;cursor:pointer}
+.campaign-letter strong{font:600 1.05rem Cinzel,serif}
+.campaign-answer{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.2rem;padding:.85rem 1.6rem 1rem;border-top:1px solid var(--frame-line)}
+.campaign-banners{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.28rem;color:#e6d9c0;font:600 1rem Cinzel,serif}
+.campaign-banners svg{color:#6f604a;stroke-width:1.5}
+.campaign-banners svg.raised{color:#f0ca78;fill:#a5332d}
+.campaign-answer .participation{color:#d9c9a9;font:italic 1rem Georgia,serif}
+.campaign-answer .participation.confirmed{color:#a9d596}
+.campaign-answer .actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-inline-start:auto}
+.campaign-answer button,.campaign-enter{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.45rem 1.2rem;border:1px solid var(--frame-line);background:#241c15;color:#e6c98f;font:600 .86rem Cinzel,serif;cursor:pointer}
+.campaign-answer button.primary,.campaign-enter{border-color:#f0d08c;background:linear-gradient(180deg,#e9c67c,#b8893c);color:#24190c}
+.campaign-answer button:disabled{opacity:.6;cursor:default}
+.campaign-quiet{margin:1.4rem 1rem 2rem;text-align:center;color:#e0d0b1;font:italic 1.08rem Georgia,serif}
+
+/* The standing: light from above on three stone steps. */
+.season-standing{
+  --portrait-ink:#f0e5d5;--portrait-gold:#d9b775;--frame-gold:#b08a4b;--frame-line:#b08a4b80;
+  --portrait-stone:linear-gradient(177deg,var(--stone-light,#e0d2b4),var(--stone-base,#cbb994) 56%,var(--stone-mid,#b9a681));
+  --portrait-moulding:linear-gradient(180deg,#d9c9ad 0 17%,#ac9c80 18% 32%,#d1c1a6 33% 53%,#908168 56% 68%,#635646 84%);
+  border:1px solid #8e6d38;background:#0f0b09;box-shadow:0 18px 40px #0009;
+}
+.season-standing .retainer-cornice{padding:1.3rem 1rem 1.5rem}
+.season-standing .retainer-cornice h2{margin:0;color:#463826;font:600 clamp(1.6rem,3.6vw,2.5rem)/1.15 Cinzel,serif;letter-spacing:.05em;text-shadow:0 1px #f7ebd3}
+.season-standing .retainer-cornice p{margin:.3rem 0 0;color:#6a583f;font:italic 1.05rem Georgia,serif}
+.standing-hall{padding:1.6rem clamp(1rem,4.5vw,3.6rem) 2.2rem;background:
+  conic-gradient(from 154deg at 50% -20%,transparent,#f6cf7a26 14deg 38deg,transparent 52deg) top/100% 560px no-repeat,radial-gradient(ellipse 60% 360px at 50% 240px,#7a4d248c,transparent),linear-gradient(180deg,#20160f,#0f0b09 72%)}
+.season-standing button{cursor:pointer}
+.standing-throne{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2rem .7rem;margin:0 auto 1.3rem;padding:.55rem 1.3rem;border:1px solid #c79c50;background:linear-gradient(180deg,#5a1f1f,#351212);color:#f7e7c8;box-shadow:0 6px 14px #0009,inset 0 0 0 3px #2a0e0e,inset 0 0 0 4px #c79c5066}
+.standing-throne svg{color:#f3cf85}
+.standing-throne strong{font:600 1.12rem Cinzel,serif}
+.standing-throne small{color:#dcc39a;font:.84rem Inter,sans-serif}
+.standing-podium{display:flex;align-items:flex-end;justify-content:center;gap:0;max-width:760px;margin:0 auto;padding:0;list-style:none}
+.standing-podium li{flex:1 1 0;min-width:0}
+.standing-podium button{display:grid;justify-items:center;width:100%;padding:0;border:0;background:none;color:#f0e5d5}
+.standing-podium .retainer-arch{width:clamp(76px,13vw,122px)}
+.standing-podium .step-1 .retainer-arch{width:clamp(96px,17vw,164px);filter:drop-shadow(0 0 8px #ffd98acc) drop-shadow(0 0 26px #f2b84f80)}
+.standing-podium .step-1 :is(.arch-key,.arch-impost,.arch-sill){fill:#e9cf94}
+.standing-podium .step-1 .arch-lip{stroke:#ffd98a;opacity:1}
+.standing-podium .portrait-monogram{position:absolute;inset:14% 0 8%;display:grid;place-items:center;margin:0;color:#ecd7ab;font-size:clamp(1.7rem,4.4vw,3.3rem)}
+.standing-podium strong{max-width:100%;margin:.6rem 0 .55rem;padding-inline:.3rem;font:600 clamp(.95rem,2vw,1.2rem)/1.2 Cinzel,serif;overflow-wrap:anywhere;text-shadow:0 2px 5px #000}
+.standing-podium .step-1 strong{color:#ffe4ab;font-size:clamp(1.1rem,2.6vw,1.6rem)}
+.standing-step{display:grid;align-content:start;justify-items:center;gap:.1rem;width:100%;padding:.7rem .3rem;border-top:6px solid #efe2c5;background:linear-gradient(180deg,#cdbb96,#9d8b6b 60%,#6e5f48);color:#3b2e1d;box-shadow:inset 0 1px #fff3d8,inset 1px 0 #fff3d855,inset -1px 0 #4a3d2b88}
+.step-1 .standing-step{min-height:176px}.step-2 .standing-step{min-height:134px}.step-3 .standing-step{min-height:106px}
+.standing-step b{font:600 1.5rem/1 Cinzel,serif;text-shadow:0 1px #f2e5c9,0 -1px #6b5a3e66}
+.step-1 .standing-step b{font-size:2.3rem}
+.standing-step em{font:600 1.18rem/1.3 Cinzel,serif}
+.step-1 .standing-step em{font-size:1.6rem}
+.standing-step small{color:#4d3f2b;font:500 .8rem Inter,sans-serif}
+.standing-podium .mine .standing-step{box-shadow:inset 0 0 0 2px #7c2420,inset 0 1px #fff3d8}
+.standing-podium button:is(:hover,:focus-visible) strong{color:#ffe2a4;text-decoration:underline;text-underline-offset:.2em}
+.standing-way{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem 1.3rem;max-width:760px;margin:0 auto;padding:1rem 1.2rem;border:1px solid #c79c50;border-top:0;background:linear-gradient(180deg,#4b1a19,#2c0f0e);color:#ecdabb;font:1.05rem/1.4 Georgia,serif}
+.standing-way strong{color:#ffdc93;font:600 1.12rem Cinzel,serif}
+.standing-way i{flex:1 1 120px;max-width:220px;height:6px;border:1px solid #c79c5088;background:linear-gradient(90deg,#f0c266 var(--way),#1f0b0a var(--way))}
+.standing-hall .season-ladder{max-width:760px;margin:1.5rem auto 0}
+@media(max-width:760px){
+  .event-gallery{scroll-snap-type:x proximity;padding-inline:1rem}
+  .event-frame-item{flex:0 0 112px;scroll-snap-align:center}
+  .event-frame-item.next{flex-basis:min(264px,74vw)}
+  .campaign-acts{grid-template-columns:minmax(0,1fr);gap:1rem}
+  .campaign-acts>section{padding-inline:1rem}
+  .campaign-acts>section+section{padding-top:1rem;border:0;border-top:1px solid var(--frame-line);border-image:none}
+  .campaign-title,.campaign-answer{padding-inline:1rem}
+  .campaign-title span{margin:0}
+  .campaign-tools{position:static;justify-content:center;margin-top:.2rem}
+  .campaign-answer .actions{margin:0}
+}
+@media(prefers-reduced-motion:reduce){.event-frame-picture{transition:none}}

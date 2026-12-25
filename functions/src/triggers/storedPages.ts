@@ -1,0 +1,36 @@
+import {onDocumentWritten} from 'firebase-functions/v2/firestore';
+import {asksForBuild,markPages,pageId,runStoredPage} from '../services/storedPages.js';
+
+const region='europe-west1',retry=true;
+type Row=FirebaseFirestore.DocumentData|undefined;
+const versions=(event:{data?:{before:{data():Row};after:{data():Row}}})=>[event.data?.before.data(),event.data?.after.data()];
+const holders=(...rows:Row[])=>rows.flatMap(row=>(row?.holders??[]).map((holder:Row)=>holder?.playerId)).filter(id=>typeof id==='string'&&id);
+const players=(ids:string[])=>markPages(ids.map(id=>pageId('player',id)));
+
+/** Each of these only marks the pages that show the changed document. The mark then starts one build for all of them. */
+export const markPagesOnPlayerPart=onDocumentWritten({document:'players/{playerId}/{part}/{id}',region,retry},async event=>{
+  if(['achievements','statistics','opponentStats','teammateStats'].includes(event.params.part))await players([event.params.playerId]);
+});
+export const markPagesOnSeasonPart=onDocumentWritten({document:'seasons/{seasonId}/{part}/{id}',region,retry},async event=>{
+  const {seasonId,part,id}=event.params;
+  if(part==='standings')await markPages([pageId('season',seasonId)]);
+  else if(part==='statistics')await players([id]);
+  else if(part==='replayRecords')await players(holders(...versions(event)));
+});
+export const markPagesOnPoints=onDocumentWritten({document:'leaguePointLedger/{entryId}',region,retry},async event=>{
+  await markPages(versions(event).flatMap(row=>typeof row?.seasonId==='string'?[pageId('season',row.seasonId)]:[]));
+});
+export const markPagesOnRecord=onDocumentWritten({document:'leagueRecords/{code}',region,retry},async event=>{
+  await players(holders(...versions(event)));
+});
+export const markPagesOnPair=onDocumentWritten({document:'relationships/{pairId}',region,retry},async event=>{
+  await players(versions(event).flatMap(row=>[row?.playerOneId,row?.playerTwoId]).filter(id=>typeof id==='string'&&id));
+});
+
+/** A result changes many documents within a second or two. Wait briefly and build once. No retry here: a failed page
+ * keeps its mark, and the five-minute schedule builds it. */
+export const buildStoredPage=onDocumentWritten({document:'pages/{pageId}',region,memory:'512MiB',timeoutSeconds:120},async event=>{
+  if(!asksForBuild(...versions(event) as [Row,Row]))return;
+  try{await runStoredPage(event.params.pageId,1500);}
+  catch(error){console.error('A stored page could not be built. The schedule tries again.',event.params.pageId,error);throw error;}
+});

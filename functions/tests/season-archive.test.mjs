@@ -26,6 +26,11 @@ test('everyone reads the announced standings of past Seasons, and nothing of a d
   assert.deepEqual(open.pastSeasons[0].standings.map(row=>[row.rank,row.playerId,row.leaguePoints]),[[1,'b',9],[2,'a',4]]);
   assert.deepEqual(open.pastSeasons[0].correction,{championChanged:true,standingsChanged:true});
   assert.doesNotMatch(JSON.stringify(open),/Unannounced|secret|closedBy|"first"|revision/);
+  // A frame needs its picture, and the standing what a victory is worth; nothing else of the scoring is sent.
+  memoryFirestore([...world('two'),['events/e',{seasonId:'two',title:'The Ford',status:'PUBLISHED',artworkUrl:'https://example.test/ford.jpg',scoringSnapshot:{rules:{modelVersion:'AOF_SEASON_POINTS_V2',diplomacyEnabled:false,emperorPlayerId:'e'}}}],
+    ['events/d',{seasonId:'two',title:'A quiet plan',status:'DRAFT'}]]);
+  const {events}=await getPlayerSiteDirectory.run(as('u'));
+  assert.deepEqual(events.map(row=>[row.title,row.artworkUrl,row.scoringRules]),[['The Ford','https://example.test/ford.jpg',{modelVersion:'AOF_SEASON_POINTS_V2',diplomacyEnabled:false}]],'a draft stays with the administrators');
   // The break: nothing is current, and the standings are still there.
   memoryFirestore(world(null,{two:{...seasons.two,status:'COMPLETED',finalSnapshot:final({correction:null})}}));
   const pause=await getPlayerSiteDirectory.run(as('u'));

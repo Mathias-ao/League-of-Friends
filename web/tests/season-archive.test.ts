@@ -6,16 +6,17 @@ import {JSDOM} from 'jsdom';
 import {emptySnapshot,type LeagueRepository,type LeagueSnapshot} from '../src/domain/league';
 import {numeral,type PastSeason,type SeasonHonours} from '../src/domain/pastSeasons';
 import {SeasonView} from '../src/ui/Views';
-import {campaignRoad} from '../src/ui/SeasonCampaign';
+import {eventFrames} from '../src/ui/EventGallery';
+import {victoryWorth} from '../src/ui/SeasonStanding';
 
 const row=(playerId:string,rank:number,leaguePoints:number)=>({playerId,rank,steamName:playerId.toUpperCase(),leaguePoints,mainEventWins:2,warmupWins:1,wins:3,losses:1});
 const past=(number:number,name:string,champions:string[],more:Partial<PastSeason>={}):PastSeason=>({seasonId:'S'+number,number,name,closedAt:'2026-02-20T12:00:00Z',mainEventsPlayed:9,plannedMainEvents:9,
   championPlayerIds:champions,standings:[row('ada',1,9),row('bo',champions.length>1?1:2,champions.length>1?9:4)],emperor:row('eve',0,5),correction:null,beingCorrected:false,...more});
-async function show(snapshot:Partial<LeagueSnapshot>,repository:Partial<LeagueRepository>){
+async function show(snapshot:Partial<LeagueSnapshot>,repository:Partial<LeagueRepository>,archiveShown=true){
   const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost/'});
   Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
   const root=createRoot(dom.window.document.getElementById('app')!),opened:string[]=[];let administered=0;
-  const props={repository:repository as LeagueRepository,snapshot:{...emptySnapshot(),membership:'ACTIVE',viewer:{playerId:'bo',steamName:'BO',role:'PLAYER'},...snapshot} as LeagueSnapshot,preview:false,busy:false,
+  const props={archiveShown,repository:repository as LeagueRepository,snapshot:{...emptySnapshot(),membership:'ACTIVE',viewer:{playerId:'bo',steamName:'BO',role:'PLAYER'},...snapshot} as LeagueSnapshot,preview:false,busy:false,
     openEvent:()=>{},openMatch:(id:string)=>opened.push('match '+id),openPlayer:(id:string)=>opened.push(id),act:async()=>true,enter:()=>{},navigate:()=>{},onRules:()=>{},onAdminister:()=>{administered++;}};
   await act(async()=>root.render(React.createElement(SeasonView,props)));
   const document=dom.window.document,press=async(match:RegExp)=>{const button=[...document.querySelectorAll('button')].find(entry=>match.test(entry.textContent!));assert.ok(button,String(match));await act(async()=>button.click());};
@@ -47,27 +48,48 @@ test('the Emperor reaches the administration from the break, also before the fir
   await page.close();
 });
 
-test('the road shows each Event once, up to the planned number, and names nothing that is not announced',async()=>{
+test('each Event has one frame up to the planned number, and what is not planned stays undisclosed',()=>{
   assert.deepEqual([1,4,9,14,49].map(numeral),['I','IV','IX','XIV','XLIX']);
   const event=(eventId:string,status:string,title=eventId)=>({eventId,status,title,startsAt:null});
   const snapshot={...emptySnapshot(),season:{seasonId:'s2',name:'The Second',status:'ACTIVE'},seasonPlan:{number:2,plannedMainEvents:5},
-    events:[event('a','COMPLETED'),event('x','CANCELLED'),event('b','PUBLISHED')]} as unknown as LeagueSnapshot;
-  const road=campaignRoad(snapshot,'b');
-  assert.deepEqual(road.map(niche=>[niche.mark,niche.name,!!niche.done,!!niche.dark]),[['I','a',true,false],['II','b',false,false],['III','',false,true],['IV','',false,true],['V','',false,true]]);
+    events:[event('a','COMPLETED'),event('x','CANCELLED'),event('b','PUBLISHED'),{...event('c','PUBLISHED'),artworkUrl:'https://example.test/c.jpg'}]} as unknown as LeagueSnapshot;
+  assert.deepEqual(eventFrames(snapshot,'b').map(frame=>[frame.title,frame.state,frame.art]),
+    [['a','concluded',null],['b','next',null],['c','announced','https://example.test/c.jpg'],['','undisclosed',null],['','undisclosed',null]]);
   // The plans of Season I are shown there alone, and only until the Event is announced. The number is no limit.
-  const first=campaignRoad({...snapshot,seasonPlan:{number:1,plannedMainEvents:2},events:[event('c','PUBLISHED','the mediterranean')]} as unknown as LeagueSnapshot,'c');
-  assert.deepEqual(first.map(niche=>niche.name),['the mediterranean','Halloween','Christmas','New Year']);
+  const first=eventFrames({...snapshot,seasonPlan:{number:1,plannedMainEvents:2},events:[event('c','PUBLISHED','the mediterranean')]} as unknown as LeagueSnapshot,'c');
+  assert.deepEqual(first.map(frame=>frame.title),['the mediterranean','Halloween','Christmas','New Year']);
 });
 
-test('the open Season says each thing once: the way to the next player stands in the own row, past Seasons wait to be chosen',async()=>{
-  const standings=[{...row('ada',1,9)},{...row('bo',2,6)},{...row('cy',3,6),mainEventWins:1}];
-  const page=await show({season:{seasonId:'s2',name:'The Second',status:'ACTIVE'},seasonPlan:{number:2,plannedMainEvents:9},enteredSeason:true,standings,emperor:row('eve',0,5),pastSeasons:[past(1,'The First',['ada'])]},{mode:'live'});
-  assert.match(page.text(),/Season IIThe Second/);assert.match(page.text(),/The next Event has not been announced/);
-  assert.equal(page.document.querySelector('.ladder-chase')!.getAttribute('aria-label'),'3 points behind ADA');
-  assert.equal(page.document.querySelector('tr.mine .archive-name')!.textContent,'BO (you)');
-  // Wins are named only where they decided a tie.
-  assert.deepEqual([...page.document.querySelectorAll('.season-ladder tr')].map(entry=>/Main Event wins/.test(entry.textContent!)),[false,false,false,true,true]);
-  assert.equal((page.text().match(/EVE/g)??[]).length,1);assert.equal(page.document.querySelector('.archive-bar'),null);
-  await page.press(/Champion of The First$/);assert.ok(page.document.querySelector('.archive-bar'));
-  await page.close();
+test('a victory is worth what the Event stores, and a shared pool promises nothing',()=>{
+  const worth=(competitionStyle:string,modelVersion:unknown,diplomacyEnabled=false)=>victoryWorth({competitionStyle,scoringRules:{modelVersion,diplomacyEnabled}});
+  assert.equal(worth('FOUR_V_FOUR','AOF_SEASON_POINTS_V2'),10);assert.equal(worth('FFA','AOF_SEASON_POINTS_V1'),10);assert.equal(worth('FFA','AOF_SEASON_POINTS_V2'),13);
+  assert.equal(worth('FFA','AOF_SEASON_POINTS_V2',true),null);assert.equal(worth('FFA','UNKNOWN'),null);assert.equal(victoryWorth(undefined),null);
+});
+
+const ladder=[{...row('ada',1,9)},{...row('bo',2,6)},{...row('cy',3,6),mainEventWins:1},{...row('di',4,2)},{...row('ed',5,2),mainEventWins:0}];
+const running={season:{seasonId:'s2',name:'The Second',status:'ACTIVE'},seasonPlan:{number:2,plannedMainEvents:9},enteredSeason:true,standings:ladder,emperor:row('eve',0,5),
+  events:[{eventId:'n',title:'The Ford',status:'PUBLISHED',startsAt:'2099-01-01T00:00:00Z',competitionStyle:'ONE_V_ONE',scoringRules:{modelVersion:'AOF_SEASON_POINTS_V2'}}]} as unknown as Partial<LeagueSnapshot>;
+
+test('the standing puts the leaders on their steps and tells the viewer the way up',async()=>{
+  const page=await show(running,{mode:'live'}),way=()=>page.document.querySelector('.standing-way')!.textContent!;
+  assert.deepEqual([...page.document.querySelectorAll('.standing-podium li')].map(step=>step.className.trim()),['step-2 mine','step-1','step-3']);
+  assert.match(way(),/^3 points to ADAVictory in The Ford brings 10 points$/);
+  assert.deepEqual([...page.document.querySelectorAll('.season-ladder tbody tr')].map(entry=>entry.querySelector('td')!.textContent),['4','5']);
+  // Wins are named where they decided a tie, also against a row that stands elsewhere.
+  assert.match(page.document.querySelector('.season-ladder')!.textContent!,/DI2 Main Event wins, 1 Warmup wins/);
+  assert.equal((page.text().match(/EVE/g)??[]).length,1);await page.close();
+  const leader=await show({...running,viewer:{playerId:'ada',steamName:'ADA'} as never},{mode:'live'});
+  assert.match(leader.document.querySelector('.standing-way')!.textContent!,/^You lead, 3 points ahead of BO/);await leader.close();
+  const fresh=await show({...running,standings:ladder.map(entry=>({...entry,rank:1,leaguePoints:0}))},{mode:'live'});
+  assert.equal(fresh.document.querySelector('.standing-podium'),null,'nobody leads without points');assert.equal(fresh.document.querySelectorAll('.season-ladder tbody tr').length,5);await fresh.close();
+});
+
+test('past Seasons and the page of the break wait for one switch',async()=>{
+  const seasons=[past(1,'The First',['ada'])],hidden=await show({...running,pastSeasons:seasons},{mode:'live'},false);
+  assert.doesNotMatch(hidden.text(),/Past Seasons|The First/);await hidden.close();
+  const quiet=await show({pastSeasons:seasons},{mode:'live',seasonHonours:async()=>{throw Error('not read');}},false);
+  assert.match(quiet.text(),/The next Season is being prepared/);assert.doesNotMatch(quiet.text(),/ADA|The First|Trophies/);await quiet.close();
+  const shown=await show({...running,pastSeasons:seasons},{mode:'live'});
+  assert.equal(shown.document.querySelector('.archive-bar'),null,'closed until one is chosen');
+  await shown.press(/Champion of The First$/);assert.ok(shown.document.querySelector('.archive-bar'));await shown.close();
 });

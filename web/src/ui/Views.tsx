@@ -5,7 +5,9 @@ import {PrivatePersonalityHistory} from './PrivatePersonalityHistory';
 import {PlayerLivingHistory} from './PlayerLivingHistory';
 import {RetainerGallery} from './RetainerGallery';
 import {SeasonArchive,SeasonBreak} from './SeasonArchive';
-import {SeasonCampaign,plannedAhead} from './SeasonCampaign';
+import {SEASON_ARCHIVE_SHOWN} from '../domain/pastSeasons';
+import {SeasonCampaign} from './SeasonCampaign';
+import {plannedAhead} from './EventGallery';
 import {livingHistoryEnabled} from '../domain/livingHistory';
 import {PrivateGameplayPreview} from './PrivateGameplayPreview';
 import {gameplayCandidatesEnabled,gameplayPreviewEnabled} from '../domain/gameplayPreview';
@@ -26,8 +28,8 @@ import {Avatar,DateLabel,Empty,Sigil} from './Primitives';
 import {AofSeal} from './AofSeal';
 import type {ViewProps} from './App';
 
-export function SeasonView(props:ViewProps&{onRules:()=>void;onAdminister?:()=>void}){
-  const {snapshot,repository,openPlayer,openMatch}=props,seasons=snapshot.pastSeasons??[];
+export function SeasonView({archiveShown=SEASON_ARCHIVE_SHOWN,...props}:ViewProps&{onRules:()=>void;onAdminister?:()=>void;archiveShown?:boolean}){
+  const {snapshot,repository,openPlayer,openMatch}=props,seasons=archiveShown?snapshot.pastSeasons??[]:[];
   const archive={seasons,repository,openPlayer,openMatch,viewerId:snapshot.viewer?.playerId};
   if(!snapshot.season)return <SeasonBreak {...archive} onAdminister={snapshot.viewer?.role==='ADMIN'?props.onAdminister:undefined}/>;
   return <><SeasonCampaign {...props}/>{seasons.length>0&&<SeasonArchive {...archive} below title={<h2>Past Seasons</h2>}/>}</>;

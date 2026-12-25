@@ -48,15 +48,15 @@ test('plaque actions target every current assignment and keep warm-ups independe
     assert.ok(assigned.textContent!.includes(publishedEventWindow('2099-10-01T18:00:00Z','2099-10-02T18:00:00Z','Europe/Copenhagen')));
     assert.match(assigned.textContent!,/Ready to play/);
     for(const label of ['new','guest','completed']){
-      const button=[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith(label));assert.ok(button);
+      const button=[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.querySelector('strong')?.textContent===label);assert.ok(button);
       await act(async()=>button.click());
     }
-    await act(async()=>[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith('Open current Battle'))!.click());
-    await act(async()=>[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith('Event details'))!.click());
+    await act(async()=>[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith('Enter the Field of Battle'))!.click());
+    await act(async()=>[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith('Lombardia custom'))!.click());
     assert.deepEqual(opened,['new','guest','completed','main','e']);
     const waiting={...snapshot,events:[{...snapshot.events[0],warmupEnabled:false,viewer:{...event.viewer!,signupState:'WAITING_LIST'}}]};
     await act(async()=>root.render(React.createElement(SeasonView,{...props,snapshot:waiting})));
-    assert.doesNotMatch(plaque().textContent??'',/Warmup|You’re in|Banner raised/);
+    assert.doesNotMatch(plaque().textContent??'',/Warmup|You’re in|banner is raised/);
     assert.equal(plaque().querySelector('.confirmed'),null);
     assert.match(plaque().textContent??'',/Waiting list/);
     assert.ok(plaque().querySelector('.main-only'));

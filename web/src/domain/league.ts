@@ -19,13 +19,14 @@ export interface EventTreasury {
   /** Battles with a paid finishing place that is not verified, so its Gold is neither zero nor earned. */
   placementPending?:string[];
 }
+export interface EventHonour {kind:'HIGH_DISTINCTION'|'TROPHY'|'RARE'|'DISTINCTION';playerId:string;name:string;description:string;rank:number|null;matchIds:string[]}
 export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   reckoning?:import('../../../functions/src/engines/reckoningStatistics').ReckoningBattleStatistics[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
   mainSettled?:boolean;
   standingsSettled?:boolean;
-  /** Won in this Event's Battles. */
-  highDistinctions?:{playerId:string;name:string;description:string;matchIds:string[]}[];
+  /** Won in this Event's Battles, the weightiest first. */
+  honours?:EventHonour[];
 }
 export interface WarmupByeReview {playerId:string;challengeId:string;revision:number;confirmed:boolean;}
 export interface EventRecord {
@@ -33,7 +34,7 @@ export interface EventRecord {
   warmupMode?:EventWarmupMode|null;warmupEnabled?:boolean;signupOpensAt?:string|null;warmupClosesAt?:string|null;gameConfig?:GameConfiguration|null;warmupGameConfig?:GameConfiguration|null;materialChange?:{revision:number;fields:string[];changedAt:string|null}|null;
   officialMatchIds?:string[];
   pendingWarmupChallenge?:{challengeId:string;challengerName:string;deadlineAt:string|null}|null;
-  timezone?:string;
+  timezone?:string;scoringRules?:{modelVersion?:unknown;diplomacyEnabled?:boolean}|null;
   resultsRelease?:EventResultsRelease;artworkUrl?:string|null;warmupOpensAt?:string|null;
   eventId:string; title:string; description?:string; seasonId?:string|null; status:string; startsAt:string|null; endsAt?:string|null;
   signupDeadlineAt?:string|null; checkInOpensAt?:string|null; checkInClosesAt?:string|null; maxParticipants?:number|null;
@@ -163,6 +164,8 @@ export interface EventDetail {pairingPlan?:{planId:string;status:string;pairingM
 export interface Competition {matchesPlayed:number;matchesWon:number;matchesLost:number;}
 /** One award in a player's book. `rank` runs from 1, Initiate, to 4, Elite. */
 export interface AchievementSummary {awardId:string;achievementId?:string|null;name:string;description:string;rank?:number|null;scope?:string|null;firstAwardedAt?:string|null;
+  /** The player chose to show it. */
+  chosen?:true;
   /** The Battles a High Distinction was earned in, each named by its Event. */
   battles?:{matchId:string;title:string}[];}
 export interface LeagueRecordSummary {code:string;name?:string;direction?:string;unit?:string;value?:number|null;holders?:Array<{playerId?:string;value?:number;matchId?:string;gameId?:string}>;}
@@ -393,6 +396,8 @@ export function formatName(format:string|null|undefined){
   const labels:Record<string,string>={ONE_V_ONE:'1v1',TWO_V_TWO:'2v2',THREE_V_THREE:'3v3',FOUR_V_FOUR:'4v4',ASYMMETRIC_TEAM:'Asymmetric teams',FFA:'Free-for-all',BIG_TEAM:'Team battle'};
   return format?labels[format]??format.replaceAll('_',' '):'Format to be announced';
 }
+/** The picture of an Event, in its frame and in its own window. */
+export const eventArtwork=(event:EventRecord):string|null=>event.artworkUrl||(isLombardia(event)?'/artwork/event-lombardia.png':null);
 export function isLombardia(event:EventRecord){return event.eventId==='E001'||/lombardia/i.test(event.title);}
 
 export const isWarmupMatch=(m:MatchRecord)=>m.scoringAct?m.scoringAct==='WARMUP':m.format==='ONE_V_ONE';
