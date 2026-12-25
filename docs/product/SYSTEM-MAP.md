@@ -88,8 +88,9 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 
 - **Measured once.** `functions/src/engines/honourFacts.ts` reads what the honours need from a Game's stored statistics: times and counts, no verdict. A Game is measured again only when its recording, its players or a measuring method changes. Confirming a method in `recordingEvidence.ts` is such a change.
 - **Judged from the measures.** `functions/src/engines/competitiveRecords.ts` holds one rule for each record and builds the Season and league records from all official Games. New numbers therefore read no recording. In a local test with 400 Games, a rebuild took about 3 seconds.
-- **When.** Each result's job rebuilds them. A withdrawn recording, a dispute or a changed roster leaves a mark, and the five-minute schedule rebuilds. After a release with new numbers or methods it does so once by itself.
-- **All or nothing.** Until every Game is measured, and after any failure, the previous records stay. A stored file that cannot be read leaves out only its own Game and is tried again after a day. A closed Season keeps its records.
+- **When.** A result, a withdrawn recording, a dispute or a changed roster only leaves a mark in `leagueState/records`, and the five-minute schedule rebuilds. After a release with new numbers or methods it does so once by itself.
+- **Honours never hold up a result.** A result is finished once it has left its mark. A Season closes even when its last rebuild fails, and gets that rebuild afterwards.
+- **All or nothing.** Until every Game is measured, and after any failure, the previous records stay. A stored file that is gone or damaged leaves out only its own Game, with the reason in the log. Trouble that may pass is tried again five minutes later. A closed Season keeps its records.
 
 ### Season end (F12)
 

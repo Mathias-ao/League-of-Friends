@@ -26,7 +26,7 @@ function battle(id,{values={},facts={},game={},conditions={},all={},other={}}={}
       allTechnologies:false,...conditions}).map(([key,value])=>[key,fact(value)])),
       players:[1,2].map(replaySlot=>({replaySlot,townCenters:fact(1),villagers:fact(3),usualVillagers:fact(3),militaryBuildings:fact(0)}))},
     players:[player('a',values),player('b',other)],...game},
-    facts:{fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,usualVillagers:{a:3,b:3},players:[measured('a',facts),measured('b',{})],...all}};
+    facts:{methods:{PLACEMENTS:'v1',HONOUR:'v1',OPENING:'v1',REQUESTS:'v1'},fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,usualVillagers:{a:3,b:3},players:[measured('a',facts),measured('b',{})],...all}};
 }
 const decided={...RECOGNITION,choices:{...RECOGNITION.choices,ageComparison:'NORMAL_RESEARCH_TIME'},records:{...RECOGNITION.records,fishBoomFishingShips:3}};
 const of=(games,balance=decided)=>Object.fromEntries(buildCompetitiveRecords(games,balance).map(row=>[row.code,row]));
@@ -127,6 +127,11 @@ test('exact ties share a record, one player holds it once, and measuring methods
   const older=battle('m1',{values:{apm:90}}),newer=battle('m2',{values:{apm:50}});
   for(const player of older.game.players)player.models={apm:'v0'};
   assert.equal(of([older,newer]).AR2_REC_APM.value,50);
+  // The worker measures Farms in a new way from m2 on. What it measured before is not compared, and other measures go on.
+  const farms=[battle('m1',{facts:{farmSites:known(90),wallTilesBy20:known(90)}}),battle('m2',{facts:{farmSites:known(50),wallTilesBy20:known(50)}})];
+  farms[1].facts.methods={...farms[1].facts.methods,PLACEMENTS:'v2'};
+  assert.deepEqual([of(farms).AR2_REC_FARMS.value,of(farms).AR2_REC_WALLS_20.value],[50,90]);
+  farms[1].facts.methods.PLACEMENTS='unknown';assert.equal(of(farms).AR2_REC_FARMS.value,90);
   assert.deepEqual(winStreakRecord([{playerId:'a',longestWinStreak:4},{playerId:'b',longestWinStreak:4},{playerId:'c',longestWinStreak:1}])[0].holders.map(row=>row.playerId),['a','b']);
   assert.deepEqual(winStreakRecord([{playerId:'c',longestWinStreak:1}]),[],'one win is no streak');
 });
@@ -148,6 +153,8 @@ test('genuine: a 1v1 gives every record it can prove, equal to its own evidence'
     const farms=raw.openingEvidence.players[i].sites.find(row=>row.buildingId===50)?.placedAtMs.length??0;
     assert.ok(read('FARMS',playerId).value.value>=farms&&game.durationMs>40*min||read('FARMS',playerId).value.value===farms);
   }
+  assert.ok(rows.every(row=>row.model&&row.model!=='unknown'),'every reading names its method');
+  assert.equal(facts.methods.PLACEMENTS,raw.participants[0].mapPresence.modelVersion);
   assert.equal(read('SCOUT_CONTACT').reason,'METHOD_NOT_CONFIRMED');
   assert.ok(JSON.stringify(facts).length<20_000);
 });

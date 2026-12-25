@@ -13,7 +13,7 @@ import {advanceFinalReckoning} from './reckoningAuthority.js';
 import {resolveRecordingResult} from './recordingResult.js';
 import {releaseSeasonRecording} from './recordingIngress.js';
 import {SYSTEM_RESULT_PROCESSING_ACTOR} from './resultProcessingActor.js';
-import {refreshCompetitiveRecords} from './competitiveRecordsProjection.js';
+import {settleSeasonRecords} from './competitiveRecordsProjection.js';
 import {seasonClosed} from './seasonLock.js';
 
 export async function settleSeason(seasonId:string):Promise<void>{
@@ -37,7 +37,7 @@ export async function settleSeason(seasonId:string):Promise<void>{
     await reconcileOperationalEventGold(event.id);
   }
   await reconcileOperationalStreakGold();
-  await refreshCompetitiveRecords(true);
+  await settleSeasonRecords(seasonId);
 }
 
 /** Run by the schedule until it succeeds. A failure in one Season never holds up another. */

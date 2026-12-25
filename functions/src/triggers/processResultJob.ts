@@ -305,7 +305,7 @@ export async function resumeResultProcessingJobs(startWithinMs=120_000):Promise<
     catch(error){console.error('Resumed result processing will retry',row.id,errorMessage(error));}
   }
 }
-const resultJobTrigger=onDocumentCreated({document:"processingJobs/{jobId}",region:"europe-west1",retry:true,timeoutSeconds:540,memory:'1GiB'},async event=>{
+const resultJobTrigger=onDocumentCreated({document:"processingJobs/{jobId}",region:"europe-west1",retry:true,timeoutSeconds:540},async event=>{
   if(event.data)await runResultProcessingJob(event.data.ref,event.id);
 });
 

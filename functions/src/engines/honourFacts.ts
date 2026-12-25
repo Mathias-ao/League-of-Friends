@@ -25,7 +25,10 @@ export interface PlayerHonourFacts {
   townCentersPlacedAtMs:Evidence<number[]>;
   militaryActivity:Evidence<MilitaryActivity[]>;
 }
+/** The worker's method behind each kind of measure. Values of different methods are never compared (07). */
+export type MeasuringMethod='PLACEMENTS'|'HONOUR'|'OPENING'|'REQUESTS';
 export interface HonourFacts {
+  methods:Record<MeasuringMethod,string>;
   fixedTeams:boolean;startingTownCenters:number|null;
   relicsOnMap:number|null;mapTiles:number|null;
   /** The normal starting Villagers of each civilization in play. */
@@ -107,7 +110,10 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
   const observed=statistics.scope?.observedUntilMs,width=statistics.matchFacts?.map?.width;
   const at20=<T>(evidence:Evidence<T>):Evidence<T>=>natural(observed)&&observed>=TWENTY?evidence:pending('TIME_NOT_COVERED');
   const starting=participants.map(row=>statistics.openingEvidence?.players?.find((own:Bag)=>own.playerId===row.replaySlot)?.startingTownCenters?.length);
+  const input=statistics.scope?.inputVersion,method=(...names:unknown[])=>names.every(name=>typeof name==='string'&&name)?names.join('+'):'unknown';
   return {
+    methods:{PLACEMENTS:method(...new Set(participants.map(row=>row.mapPresence?.modelVersion))),HONOUR:method(statistics.honourEvidence?.version),
+      OPENING:method(statistics.openingEvidence?.version,input),REQUESTS:method(statistics.livingHistoryEvidence?.version,input)},
     fixedTeams:statistics.openingEvidence?.relations==='LOCKED_TEAMS',
     startingTownCenters:starting.every(natural)?Math.max(0,...starting):null,
     relicsOnMap:natural(statistics.honourEvidence?.relicsOnMap)?statistics.honourEvidence.relicsOnMap:null,

@@ -5,10 +5,9 @@ import { db } from "../../config/firebase.js";
 import { callableOptions } from "../../config/runtime.js";
 import { collections } from "../../domain/collections.js";
 import type { CanonicalGameResult } from "../../domain/types.js";
-import { COMPETITIVE_RECORDS_VERSION } from "../../engines/competitiveRecords.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
-import { withCompetitiveRecords } from "../../services/competitiveRecordsProjection.js";
+import { competitiveRecordsChanged } from "../../services/competitiveRecordsProjection.js";
 import {
   adminResultProcessingActor,
   type ResultProcessingActor,
@@ -33,6 +32,7 @@ interface ProcessingJob {
   attempts?: number;
 }
 
+/** Asks for a rebuild and finishes the step. The five-minute schedule rebuilds, so records never hold up a result. */
 export async function processRecords(
   input: ProcessRecordsInput,
   actor: ResultProcessingActor,
@@ -41,7 +41,9 @@ export async function processRecords(
   if (!requestId || !matchId) throw new HttpsError("invalid-argument", "requestId and matchId are required.");
 
   const matchRef = db.collection(collections.matches).doc(matchId);
-  return withCompetitiveRecords(async (transaction, rebuilt) => {
+  // Before the step is done: a rebuild asked for twice is harmless, one never asked for is not.
+  await competitiveRecordsChanged();
+  return db.runTransaction(async (transaction) => {
     const matchSnapshot = await transaction.get(matchRef);
     if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
 
@@ -76,7 +78,6 @@ export async function processRecords(
     if (actor.source === "ADMIN") {
       await reserveIdempotencyKey(transaction, requestId, "adminProcessRecords", actor.authUid);
     }
-    rebuilt.apply();
     const completedSteps = new Set(job.completedSteps ?? []);
     const alreadyProcessed = completedSteps.has("RECORDS");
     completedSteps.add("RECORDS");
@@ -93,23 +94,17 @@ export async function processRecords(
       ...(pendingSteps.length ? {} : { completedAt: now }),
     });
     transaction.update(matchRef, {
-      recordsProcessedRevision: resultRevision,
-      recordsSchemaVersion: COMPETITIVE_RECORDS_VERSION,
-      recordsRebuiltAt: rebuilt.rebuiltAt,
       processingState: pendingSteps.length ? "PENDING" : "COMPLETE",
       updatedAt: now,
     });
     writeAdminAudit(transaction, {
       actorUid: actor.authUid,
       actorPlayerId: actor.playerId,
-      action: "RESULT_RECORDS_REBUILT",
+      action: "RESULT_RECORDS_REQUESTED",
       targetType: "MATCH",
       targetId: matchId,
       after: {
         resultRevision,
-        schemaVersion: COMPETITIVE_RECORDS_VERSION,
-        games: rebuilt.games,
-        leagueRecords: rebuilt.leagueRecords,
         processingSource: actor.source,
       },
     });
@@ -118,16 +113,13 @@ export async function processRecords(
       success: true,
       matchId,
       resultRevision,
-      schemaVersion: COMPETITIVE_RECORDS_VERSION,
-      games: rebuilt.games,
-      leagueRecords: rebuilt.leagueRecords,
-      alreadyProcessed: alreadyProcessed,
+      alreadyProcessed,
       remainingSteps: pendingSteps,
     };
   });
 }
 
-export const adminProcessRecords = onCall<ProcessRecordsInput>({ ...callableOptions, memory: "1GiB" }, async (request) => {
+export const adminProcessRecords = onCall<ProcessRecordsInput>(callableOptions, async (request) => {
   const actor = await requireAdmin(request);
   return processRecords(request.data, adminResultProcessingActor(actor));
 });

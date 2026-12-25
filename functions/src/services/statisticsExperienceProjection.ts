@@ -31,6 +31,11 @@ export function statisticsMetadata(matchId:string,gameId:string,match:any,game:a
     roster:(game.players??[]).map((p:any)=>({...p,steamName:source.playerMapping?.find((m:any)=>m.playerId===p.playerId)?.sourceName??p.playerId})),mapping:source.playerMapping??[],opponents:source.opponentMapping??[]};
 }
 
+/** Storage trouble is worth another attempt. A file that is gone or broken is not, and leaves only its Game out. */
+export const unreadable=(error:unknown)=>{
+  const code=(error as {code?:unknown})?.code;
+  return code===undefined||code===404||code==='data-loss';
+};
 async function hydrateProjection(matchId:string,gameId:string,match:any,game:any,sourceRef:DocumentReference,source:any):Promise<void>{
   const metadata=statisticsMetadata(matchId,gameId,match,game,source);
   if(source.experience?.version===EXPERIENCE_VERSION&&source.experience?.seasonShowcaseVersion===SEASON_SHOWCASE_VERSION&&source.experience?.bindingKey===statisticsBindingKey(metadata))return;
@@ -82,7 +87,14 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
       if(admission.kind==='PENDING'){unavailableGames++;continue;}
       const nativeQualified=admission.kind==='NATIVE';
       const expectedBinding=statisticsBindingKey(statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source));
-      if(hydrate&&(source.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding)){await hydrateProjection(matchSnapshot.id,gameSnapshot.id,match,game,sourceRef,source);source=(await readEvidence(gameSnapshot.ref,sourceId,read)).row;}
+      if(hydrate&&(source.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding)){
+        try{await hydrateProjection(matchSnapshot.id,gameSnapshot.id,match,game,sourceRef,source);}
+        catch(error){
+          if(!unreadable(error))throw error;
+          console.error('A stored recording cannot be read, so its Game has no Statistics',matchSnapshot.id,gameSnapshot.id,error);
+          unavailableGames++;continue;
+        }
+        source=(await readEvidence(gameSnapshot.ref,sourceId,read)).row;}
       if(source?.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding){unavailableGames++;continue;}
       const metadata=statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source);
       const {mapping:_,roster,...base}=metadata;

@@ -1,5 +1,5 @@
 import {cardEligibility,conflictDecision,honourEligibility,type honourGroups} from './gameConditions.js';
-import type {HonourFacts,MilitaryActivity,PlayerHonourFacts} from './honourFacts.js';
+import type {HonourFacts,MeasuringMethod,MilitaryActivity,PlayerHonourFacts} from './honourFacts.js';
 import type {Evidence} from './recordingEvidence.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
 import {COMPETITIVE_RECORDS,FEATURED_READINGS} from './recognitionCatalogue.js';
@@ -22,7 +22,8 @@ export interface RecordGame {game:GameStatistics;facts:HonourFacts}
 type Bag=Record<string,any>;
 type Group=typeof honourGroups[number];
 interface Reading {value:number;pool?:string}
-interface Rule {unit:string;groups:Group[];/** The Statistic whose settings rule applies too. */statistic?:string;
+interface Rule {unit:string;groups:Group[];/** The Statistic it is read from. */statistic?:string;
+  /** Otherwise the methods of its measures. */methods?:MeasuringMethod[];
   read:(own:{player:PlayerMeasurement;facts:PlayerHonourFacts;game:GameStatistics;all:HonourFacts;balance:RecognitionBalance})=>Evidence<Reading|null>}
 
 const pending=(reason:string)=>({status:'PENDING' as const,value:null,reason});
@@ -38,7 +39,7 @@ const statistic=(id:string,unit:string,groups:Group[],convert:(value:number,own:
     const value=own.player.values[id];
     return typeof value==='number'?known(value===0?null:round(convert(value,own))):pending(own.player.unavailable[id]??'Not measured.');
   }});
-const age=(name:'feudal'|'castle'|'imperial',normalMs:number):Rule=>({unit:'seconds',groups:['Age times'],
+const age=(name:'feudal'|'castle'|'imperial',normalMs:number):Rule=>({methods:['HONOUR'],unit:'seconds',groups:['Age times'],
   read:({facts,balance,game})=>from(facts.ages,ages=>{
     // Which research time makes ages comparable is the owner's choice.
     const choice=balance.choices.ageComparison,own=ages[name];
@@ -56,38 +57,38 @@ export const showsMilitaryActivity=(rows:readonly MilitaryActivity[],balance:Rec
 
 const RULES:Readonly<Record<string,Rule>>={
   // The complete route is judged with the openings (F3); until then nobody holds it.
-  AR2_REC_DRUSH_FLUSH:{unit:'seconds',groups:['Openings','Early military'],read:()=>pending('ROUTE_NOT_JUDGED_YET')},
-  AR2_REC_SCOUT_RUSH:{unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.scouts,balance.records.drushAndRushUnits)},
-  AR2_REC_ARCHER_RUSH:{unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.archers,balance.records.drushAndRushUnits)},
+  AR2_REC_DRUSH_FLUSH:{methods:['OPENING'],unit:'seconds',groups:['Openings','Early military'],read:()=>pending('ROUTE_NOT_JUDGED_YET')},
+  AR2_REC_SCOUT_RUSH:{methods:['OPENING'],unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.scouts,balance.records.drushAndRushUnits)},
+  AR2_REC_ARCHER_RUSH:{methods:['OPENING'],unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.archers,balance.records.drushAndRushUnits)},
   AR2_REC_FEUDAL:age('feudal',130_000),AR2_REC_CASTLE:age('castle',160_000),AR2_REC_IMPERIAL:age('imperial',190_000),
-  AR2_REC_FC_BOOM:{unit:'seconds',groups:['Openings'],read:({facts,balance})=>from(facts.ages,ages=>from(facts.townCentersPlacedAtMs,placed=>{
+  AR2_REC_FC_BOOM:{methods:['HONOUR','OPENING'],unit:'seconds',groups:['Openings'],read:({facts,balance})=>from(facts.ages,ages=>from(facts.townCentersPlacedAtMs,placed=>{
     if(!ages.castle)return known(null);
     if(ages.castle.arrivalAtMs===null)return pending('RESEARCH_TIME_UNKNOWN');
     const needed=balance.records.fastCastleBoomTownCenters;
     return known(ages.castle.reached&&placed.length>=needed?
       seconds(Math.max(ages.castle.arrivalAtMs,[...placed].sort((a,b)=>a-b)[needed-1])):null);
   }))},
-  AR2_REC_FISH_BOOM:{unit:'seconds',groups:['Openings'],read:({facts,balance})=>
+  AR2_REC_FISH_BOOM:{methods:['OPENING'],unit:'seconds',groups:['Openings'],read:({facts,balance})=>
     balance.records.fishBoomFishingShips===null?pending('OWNER_DECISION'):nth(facts.fishingShips,balance.records.fishBoomFishingShips)},
-  AR2_REC_FARMS:{unit:'Farms',groups:['Totals and rates'],read:({facts})=>from(facts.farmSites,value=>known(value||null))},
-  AR2_REC_VILLAGERS_20:{unit:'Villagers',groups:['Early economy'],read:({player,all})=>{
+  AR2_REC_FARMS:{methods:['PLACEMENTS'],unit:'Farms',groups:['Totals and rates'],read:({facts})=>from(facts.farmSites,value=>known(value||null))},
+  AR2_REC_VILLAGERS_20:{statistic:'villagers20',unit:'Villagers',groups:['Early economy'],read:({player,all})=>{
     const value=player.values.villagers20,usual=all.usualVillagers[player.playerId];
     if(typeof value!=='number')return pending(player.unavailable.villagers20??'Not measured.');
     return usual==null?pending('STARTING_VILLAGERS_UNKNOWN'):known(value,usual>3?'EXTRA_VILLAGERS':undefined);
   }},
-  AR2_REC_COMMITTED_20:{unit:'resources',groups:['Early economy'],read:({facts})=>from(facts.resourcesBy20,value=>known(value||null))},
+  AR2_REC_COMMITTED_20:{methods:['REQUESTS'],unit:'resources',groups:['Early economy'],read:({facts})=>from(facts.resourcesBy20,value=>known(value||null))},
   AR2_REC_COMMITTED_GAME:statistic('total','resources',['Totals and rates']),
   AR2_REC_RAIDS:statistic('raidsOut','raids',[]),
   AR2_REC_ASSISTS:{...statistic('assistsOut','assists',[]),read:own=>own.all.fixedTeams?statistic('assistsOut','assists',[]).read(own):known(null)},
-  AR2_REC_CASTLES:{unit:'Castles',groups:['Totals and rates'],read:({facts})=>from(facts.castleSites,value=>known(value||null))},
+  AR2_REC_CASTLES:{methods:['PLACEMENTS'],unit:'Castles',groups:['Totals and rates'],read:({facts})=>from(facts.castleSites,value=>known(value||null))},
   AR2_REC_BATTLES:statistic('battlesFought','engagements',[]),
-  AR2_REC_SCOUT_CONTACT:{unit:'seconds',groups:['Scouting'],read:({facts,all})=>from(facts.scoutArrivalAtMs,at=>
+  AR2_REC_SCOUT_CONTACT:{methods:['HONOUR'],unit:'seconds',groups:['Scouting'],read:({facts,all})=>from(facts.scoutArrivalAtMs,at=>
     all.mapTiles===null?pending('MAP_SIZE_UNKNOWN'):known(at===null?null:seconds(at),'MAP_'+all.mapTiles))},
-  AR2_REC_WALLS_20:{unit:'tiles',groups:['Early economy'],read:({facts})=>from(facts.wallTilesBy20,value=>known(value||null))},
-  AR2_REC_MAP_EXPLORED_20:{unit:'% of the map',groups:['Scouting'],read:({facts})=>from(facts.groundPercentBy20,value=>known(value||null))},
+  AR2_REC_WALLS_20:{methods:['HONOUR'],unit:'tiles',groups:['Early economy'],read:({facts})=>from(facts.wallTilesBy20,value=>known(value||null))},
+  AR2_REC_MAP_EXPLORED_20:{methods:['HONOUR'],unit:'% of the map',groups:['Scouting'],read:({facts})=>from(facts.groundPercentBy20,value=>known(value||null))},
   AR2_REC_FORWARD:statistic('forward','placements',[]),
   AR2_REC_GOLD:statistic('goldControl','× equal share',['Totals and rates'],(value,{game})=>value*game.players.length/100),
-  AR2_REC_RELICS:{unit:'% of the relics',groups:['Totals and rates'],read:own=>own.all.relicsOnMap===null?pending('RELICS_ON_MAP_UNKNOWN'):
+  AR2_REC_RELICS:{statistic:'relics',unit:'% of the relics',groups:['Totals and rates'],read:own=>own.all.relicsOnMap===null?pending('RELICS_ON_MAP_UNKNOWN'):
     own.all.relicsOnMap===0?known(null):statistic('relics','',[],value=>100*value/own.all.relicsOnMap!).read(own)},
   AR2_REC_ECO_ZONES:statistic('expansions','zones',[]),
   AR2_REC_APM:statistic('apm','APM',[]),
@@ -98,7 +99,7 @@ const RULES:Readonly<Record<string,Rule>>={
       known(player.responseTimes.length>=balance.commendations.responses?round(value):null);
   }},
   AR2_REC_BATTLE_ECO:statistic('ecoActionsFights','actions',[]),
-  AR2_REC_FASTEST_WIN:{unit:'seconds',groups:['Early economy'],read:({player,facts,game,all,balance})=>{
+  AR2_REC_FASTEST_WIN:{methods:['OPENING'],unit:'seconds',groups:['Early economy'],read:({player,facts,game,all,balance})=>{
     if(game.format==='FFA'||!game.winnerPlayerIds?.includes(player.playerId))return known(null);
     // A boosted ally helped to win it.
     const handicaps=game.winnerPlayerIds.map(id=>all.players.find(row=>row.playerId===id)?.handicapPercent??null);
@@ -134,7 +135,9 @@ export function readGameRecords({game,facts}:RecordGame,balance:RecognitionBalan
         rule.read({player,facts:own,game,all:facts,balance});
       if(reading.status==='QUALIFIED'&&reading.value)reading={status:'QUALIFIED',value:{value:reading.value.value,
         pool:reading.value.pool?terrain+'_'+reading.value.pool:terrain!}};
-      rows.push({recordId:id,playerId:player.playerId,model:rule.statistic?player.models[rule.statistic]??'unknown':'HONOUR_FACTS',reading});
+      const methods=(rule.methods??[]).map(name=>facts.methods[name]);
+      const model=rule.statistic?player.models[rule.statistic]??'unknown':methods.includes('unknown')?'unknown':methods.join('+');
+      rows.push({recordId:id,playerId:player.playerId,model,reading});
     }
   }
   return rows;
