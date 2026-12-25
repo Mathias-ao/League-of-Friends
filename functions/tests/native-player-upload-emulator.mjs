@@ -441,16 +441,16 @@ await writeFile(resolve(out,'report.json'),JSON.stringify({environment:'local Fi
 // Stored pages over these genuine results answer like a fresh calculation. They stay for the fresh start below.
 {
   const pages=async()=>{const found={};
-    for(const [kind,rows] of [['season',await db.collection('seasons').get()],['player',await db.collection('players').get()],
+    for(const [kind,rows] of [['season',await db.collection('seasons').get()],['statistics',await db.collection('seasons').get()],['player',await db.collection('players').get()],
         ['event',await db.collection('events').get()],['battle',await db.collection('matches').get()]])
       for(const {id} of rows.docs)found[kind+'_'+id]=await readPage(kind,id,{...(kind==='player'?{owner:id}:{}),veiled:true,parts:true});
     return JSON.parse(JSON.stringify(found));};
   const live=await pages();
   process.env.AOF_DEPLOY_GIT_SHA='a'.repeat(40);
   await pages();const stored=await pages();
-  assert.deepEqual(stored,live);assert.equal((await db.collection('pages').get()).size,Object.keys(live).length);
+  assert.deepEqual(stored,live);assert.equal((await db.collection('pages').get()).size,Object.values(live).filter(Boolean).length,'nothing is kept for a Battle without a recording');
   assert.ok(Object.values(live).some(page=>page?.shared.rows?.some(row=>row.wins>0)));
-  assert.ok(Object.values(live).some(page=>Object.values(page?.parts??{}).some(game=>game.episodes.length>0)),'genuine statistics');
+  assert.ok(Object.values(live).some(page=>Object.values(page?.parts??{}).some(games=>games.some(game=>game.episodes.length>0))),'genuine statistics');
   delete process.env.AOF_DEPLOY_GIT_SHA;
 }
 
