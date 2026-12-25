@@ -19,8 +19,9 @@ test('authenticated reads follow active source, dispute, correction, opt-outs an
   Object.defineProperty(db,'collection',{configurable:true,value:path=>reference(path,true)});
   Object.defineProperty(db,'runTransaction',{configurable:true,value:async callback=>{
     let wrote=false;const writes=[];
-    await callback({get:async ref=>{assert.equal(wrote,false,'all transaction reads precede writes');return ref.isCollection?query(ref.path,ref.filters):snapshot(ref.path);},set:(ref,data)=>{wrote=true;writes.push(()=>records.set(ref.path,data));}});
+    const result=await callback({get:async ref=>{assert.equal(wrote,false,'all transaction reads precede writes');return ref.isCollection?query(ref.path,ref.filters):snapshot(ref.path);},set:(ref,data)=>{wrote=true;writes.push(()=>records.set(ref.path,data));}});
     writes.forEach(w=>w());
+    return result;
   }});
   const match=records.get('matches/m'),g=records.get('matches/m/games/g');
   const source={state:'READY',sourceHash:'source',playerMapping:[{replaySlot:1,playerId:'a'},{replaySlot:2,playerId:'b'}]};

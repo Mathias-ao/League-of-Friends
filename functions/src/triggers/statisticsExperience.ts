@@ -4,12 +4,13 @@ import {competitiveRecordsChanged} from '../services/competitiveRecordsProjectio
 import {markPages,pageId} from '../services/storedPages.js';
 
 /** The ladder reads the results and recordings of every Battle in the Season, and an Event's page those of its own. The
- * pages of the Event and of the Battle read more of them, so any change marks those. */
-const seasonPages=(...seasonIds:unknown[])=>markPages(seasonIds.filter((id):id is string=>typeof id==='string'&&!!id).map(id=>pageId('season',id)));
-const eventPages=(...eventIds:unknown[])=>markPages(eventIds.filter((id):id is string=>typeof id==='string'&&!!id).map(id=>pageId('event',id)));
+ * pages of the Event, of the Battle and of the Season's statistics read more of them, so any change marks those. */
+const pagesOf=(kind:'season'|'statistics'|'event')=>(...ids:unknown[])=>
+  markPages(ids.filter((id):id is string=>typeof id==='string'&&!!id).map(id=>pageId(kind,id)));
+const seasonPages=pagesOf('season'),seasonStatistics=pagesOf('statistics'),eventPages=pagesOf('event');
 async function battlePages(matchId:string,season:boolean){
   const match=(await db.collection('matches').doc(matchId).get()).data();
-  await Promise.all([markPages([pageId('battle',matchId)]),eventPages(match?.eventId),...(season?[seasonPages(match?.seasonId)]:[])]);
+  await Promise.all([markPages([pageId('battle',matchId)]),seasonStatistics(match?.seasonId),eventPages(match?.eventId),...(season?[seasonPages(match?.seasonId)]:[])]);
 }
 
 /** A result's own job rebuilds the records. These cover what has no job: a withdrawn or replaced recording, a dispute,
@@ -25,7 +26,7 @@ export const rebuildStatisticsOnMatchChange=onDocumentWritten({document:'matches
   const signature=(m:any)=>JSON.stringify([m?.status,m?.opponentKind,m?.activeResultDisputeId,m?.seasonId,m?.context,m?.completedAt,m?.format]);
   const before=event.data?.before.data(),after=event.data?.after.data();
   const points=(m:any)=>JSON.stringify([signature(m),m?.participants,m?.canonicalResult,m?.aiOpponent,m?.seriesRule,m?.scoringSnapshot,m?.scoringResultRevision]);
-  await Promise.all([markPages([pageId('battle',event.params.matchId)]),eventPages(before?.eventId,after?.eventId)]);
+  await Promise.all([markPages([pageId('battle',event.params.matchId)]),seasonStatistics(before?.seasonId,after?.seasonId),eventPages(before?.eventId,after?.eventId)]);
   if(points(before)!==points(after))await seasonPages(before?.seasonId,after?.seasonId);
   if(signature(before)!==signature(after))await competitiveRecordsChanged();
 });
