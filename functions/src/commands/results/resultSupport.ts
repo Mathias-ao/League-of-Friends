@@ -127,7 +127,6 @@ export function queueResultProcessingJob(
         "GOLD",
         ...(input.affectsPowerRating===false ? [] : ["POWER_RATING"]),
         "STATISTICS",
-        "ACHIEVEMENTS",
         "RIVALRIES",
         "RECORDS",
         "ACTIVITY",
@@ -144,7 +143,7 @@ export function queueResultProcessingJob(
 }
 
 /** League-wide rebuilds that leave a disputed Battle out. Season Points and Gold keep their settled entries. */
-const REBUILT_WITHOUT_DISPUTED = ["POWER_RATING", "STATISTICS", "ACHIEVEMENTS", "RIVALRIES", "RECORDS", "ACTIVITY"];
+const REBUILT_WITHOUT_DISPUTED = ["POWER_RATING", "STATISTICS", "RIVALRIES", "RECORDS", "ACTIVITY"];
 
 /** Queue the current job again after its Battle returns. The five-minute schedule runs it; a run still
  * holding the lease keeps it and reads the reopened steps itself. */

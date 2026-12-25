@@ -6,9 +6,10 @@ import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
 import {collections} from '../domain/collections.js';
 import {COMPETITIVE_RECORDS_VERSION,buildCompetitiveRecords,recordsBrokenByEvent,winStreakRecord,type BrokenRecord,type RecordGame,type RecordStanding} from '../engines/competitiveRecords.js';
+import {DISTINCTIONS_VERSION,buildDistinctions} from '../engines/distinctions.js';
 import {HONOUR_FACTS_VERSION,projectHonourFacts,type HonourFacts} from '../engines/honourFacts.js';
 import {nativeStatisticsExperienceInput} from '../engines/nativeStatisticsReadAdapter.js';
-import {RECOGNITION} from '../engines/recognitionBalance.js';
+import {RECOGNITION,RECOGNITION_VERSIONS} from '../engines/recognitionBalance.js';
 import type {GameStatistics} from '../engines/statisticsExperience.js';
 import {qualifyReplay,readEvidence,readLegacyArtifact,readNativeArtifact} from './evidenceReader.js';
 import {replaceProjection} from './projectionReplacement.js';
@@ -18,10 +19,10 @@ import {collectStatistics,unreadable} from './statisticsExperienceProjection.js'
 
 /** What the stored records were built with. `changed` asks the five-minute schedule for a rebuild. A Season in
  * `owedSeasons` closed before its last rebuild worked, so it gets that one more. */
-interface Stamp {owedSeasons:string[];recordsVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
+interface Stamp {owedSeasons:string[];recordsVersion:string;distinctionsVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
 // Not in the league's own document: a result writes that one, and a rebuild would make it wait.
 const recordsStamp=()=>db.collection(collections.leagueState).doc('records');
-const current=(stamp:Partial<Stamp>|undefined)=>stamp?.recordsVersion===COMPETITIVE_RECORDS_VERSION&&
+const current=(stamp:Partial<Stamp>|undefined)=>stamp?.recordsVersion===COMPETITIVE_RECORDS_VERSION&&stamp.distinctionsVersion===DISTINCTIONS_VERSION&&
   stamp.statisticsVersion===SEASON_SHOWCASE_VERSION&&stamp.factsVersion===HONOUR_FACTS_VERSION&&
   stamp.configuration?.fingerprint===RECOGNITION.fingerprint;
 
@@ -47,7 +48,8 @@ async function measureGame(game:GameStatistics):Promise<void>{
     const raw=admitted.kind==='NATIVE'?nativeStatisticsExperienceInput(await readNativeArtifact(bucket,admitted.native.artifact,
         {sourceHash:game.sourceHash,eventsSha256:admitted.native.eventsSha256,extractionRunId:admitted.native.extractionRunId})):
       await readLegacyArtifact(bucket,evidence.row.statistics,false,()=>new HttpsError('data-loss','Stored statistics are damaged.'));
-    facts=projectHonourFacts(raw as Record<string,any>,evidence.row.playerMapping??[]);
+    facts=projectHonourFacts(raw as Record<string,any>,evidence.row.playerMapping??[],
+      Object.fromEntries(game.players.map(player=>[player.playerId,player.team])));
   }catch(error){
     if(!unreadable(error))throw error;
     reason=error instanceof Error?error.message.slice(0,300):'UNREADABLE';
@@ -64,9 +66,9 @@ const seasonRecords=(season:DocumentReference)=>season.collection('replayRecords
 /** Rebuilds inside one transaction. Gives back the Games without measures, and then writes nothing: their records
  * would disappear for a while. */
 async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[]>{
-  const [dataset,seasons,stored,broken,stamp]=await Promise.all([collectStatistics({},tx),tx.get(db.collection(collections.seasons)),
+  const [dataset,seasons,stored,broken,held,stamp]=await Promise.all([collectStatistics({},tx),tx.get(db.collection(collections.seasons)),
     // The stamp is read too, so a change marked meanwhile starts this again.
-    tx.get(db.collection(collections.leagueRecords)),tx.get(eventRecords()),tx.get(recordsStamp())]);
+    tx.get(db.collection(collections.leagueRecords)),tx.get(eventRecords()),tx.get(db.collectionGroup('achievements')),tx.get(recordsStamp())]);
   const official=dataset.games.filter(game=>game.eligible&&game.format!=='AI_WARMUP');
   const facts=await Promise.all(official.map(game=>tx.get(factsRef(game))));
   const missing=official.filter((game,i)=>!bound(facts[i].data(),game));
@@ -84,15 +86,17 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
   const rebuiltAt=Timestamp.now(),configuration={version:RECOGNITION.version,fingerprint:RECOGNITION.fingerprint};
   const row=(ref:DocumentReference,record:RecordStanding,scope:'LIFETIME'|'SEASON',seasonId:string|null)=>
     ({ref,data:{...record,configuration:configuration.version,scope,seasonId,rebuiltAt}});
-  replaceProjection([...stored.docs,...broken.docs,...kept.flatMap(rows=>rows.docs)],[
+  replaceProjection([...stored.docs,...broken.docs,...held.docs,...kept.flatMap(rows=>rows.docs)],[
     ...league.map(record=>row(db.collection(collections.leagueRecords).doc(record.code),record,'LIFETIME',null)),
     ...[...recordsBrokenByEvent(games,RECOGNITION)].map(([eventId,records])=>({ref:eventRecords().doc(eventId),
       data:{eventId,records,configuration:configuration.version,rebuiltAt}})),
+    ...[...buildDistinctions(games,RECOGNITION_VERSIONS)].flatMap(([playerId,awards])=>awards.map(({earnedAtMs,...award})=>({
+      ref:db.collection(collections.players).doc(playerId).collection('achievements').doc(award.awardId),data:{...award,firstAwardedAt:Timestamp.fromMillis(earnedAtMs),rebuiltAt}}))),
     // A closed Season keeps the records it ended with.
     ...open.flatMap(season=>[...buildCompetitiveRecords(games.filter(({game})=>game.affectsSeason&&game.seasonId===season.id),RECOGNITION),
       ...streaks.find(row_=>row_.id===season.id)!.rows].map(record=>row(seasonRecords(season.ref).doc(record.code),record,'SEASON',season.id))),
   ]).apply(tx);
-  tx.set(recordsStamp(),{recordsVersion:COMPETITIVE_RECORDS_VERSION,statisticsVersion:SEASON_SHOWCASE_VERSION,factsVersion:HONOUR_FACTS_VERSION,configuration,
+  tx.set(recordsStamp(),{recordsVersion:COMPETITIVE_RECORDS_VERSION,distinctionsVersion:DISTINCTIONS_VERSION,statisticsVersion:SEASON_SHOWCASE_VERSION,factsVersion:HONOUR_FACTS_VERSION,configuration,
     changed:false,owedSeasons:[],rebuiltAt} satisfies Stamp);
   return [];
 }

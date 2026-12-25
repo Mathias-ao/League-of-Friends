@@ -53,14 +53,6 @@ export function selectSupplement(tx:Transaction,db:Firestore,scope:Data,candidat
   // The established Game control remains the only mutable selection pointer.
 }
 
-// Admin imports lack a verified original, tuple and processor. Keep their
-// payload and mapping distinct from qualified recording observations.
-export function importEvidence(tx:Transaction,db:Firestore,id:string,row:Data) {
-  const ref = gameRef(db,row.matchId,row.gameId).collection('imports').doc(id);
-  tx.create(ref,{schemaVersion:2,state:'PENDING',reason:'UNVERIFIED_IMPORT',
-    gameBuild:null,saveVersion:null,payloadDigest:payloadDigest(row)});
-}
-
 // Re-select the immutable prior binding. A pre-migration revision can be
 // absent, in which case there is no evidence to serve from this store.
 export function restoreEvidence(tx:Transaction,db:Firestore,matchId:string,gameId:string,

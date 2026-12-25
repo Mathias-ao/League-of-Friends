@@ -54,6 +54,7 @@ test('controlled authenticated pending READY source exposes measurements without
     assert.deepEqual(selectEventShowcase({eventId:'e',games:dataset.games,matches:[{
       matchId:'m',eventId:'e',status:'ACTIVE',format:'ONE_V_ONE',acceptedGameIds:['g'],participants:f.match.participants,result:null,
     }]},RECOGNITION),[]);
+    assert.ok(dataset.games.every(row=>row.players.every(player=>!('commendationFacts' in player))),'the measures behind the cards stay on the server');
     assert.deepEqual(game.commendations,[],'one Battle carries its cards, worked out by the server');
     assert.equal(f.game.canonicalResult,undefined);assert.equal('grants' in dataset,false);
     assert.equal(JSON.stringify([...f.rows]),before,'authenticated statistics read has no effects');

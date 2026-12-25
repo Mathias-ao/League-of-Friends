@@ -31,21 +31,6 @@ interface CompetitionStatsDocument {
   lastPlayedAt?: Timestamp | null;
 }
 
-interface ReplayStatsDocument {
-  schemaVersion?: string;
-  gamesAnalyzed?: number;
-  totalActions?: number;
-  totalDurationSeconds?: number;
-  weightedAverageRawApm?: number;
-  highestPeak30sRawApm?: Record<string, unknown> | null;
-  highestPeak60sRawApm?: Record<string, unknown> | null;
-  ageResearch?: Record<string, unknown>;
-  civilizationUsage?: Record<string, number>;
-  market?: Record<string, number>;
-  tribute?: Record<string, number>;
-  strategyCounts?: Record<string, number>;
-}
-
 interface RelationshipDocument {
   otherPlayerId?: string;
   matchesTogether?: number;
@@ -91,16 +76,14 @@ interface PairRelationshipDocument {
   chronicle?: ChronicleEntryDocument[];
 }
 
-interface AchievementDocument {
+interface AwardDocument {
   achievementId?: string;
-  reactivatedAt?: Timestamp | null;
   name?: string;
   description?: string;
+  rank?: number;
   scope?: string;
-  seasonId?: string | null;
   status?: string;
   firstAwardedAt?: Timestamp | null;
-  evaluation?: Record<string, unknown>;
 }
 
 interface RecordDocument {
@@ -111,10 +94,10 @@ interface RecordDocument {
   holders?: Array<{ playerId?: string; value?: number; matchId?: string; gameId?: string }>;
 }
 
-/** What other Retainers may see: at most three chosen awards, without the history of a past revocation. */
-export function showcasedAwards<T extends {awardId:string;reactivatedAt?:unknown}>(awards:T[],showcasedAwardIds:string[]){
+/** What other Retainers may see: at most three chosen awards. */
+export function showcasedAwards<T extends {awardId:string}>(awards:T[],showcasedAwardIds:string[]){
   const chosen=showcasedAwardIds.slice(0,3);
-  return awards.filter(award=>chosen.includes(award.awardId)).map(({reactivatedAt:_private,...award})=>award);
+  return awards.filter(award=>chosen.includes(award.awardId));
 }
 
 function competitionStats(data: CompetitionStatsDocument | null) {
@@ -133,24 +116,6 @@ function competitionStats(data: CompetitionStatsDocument | null) {
     lastMatchId: data.lastMatchId ?? null,
     firstPlayedAt: iso(data.firstPlayedAt),
     lastPlayedAt: iso(data.lastPlayedAt),
-  };
-}
-
-function replayStats(data: ReplayStatsDocument | null) {
-  if (!data) return null;
-  return {
-    schemaVersion: data.schemaVersion ?? null,
-    gamesAnalyzed: Number(data.gamesAnalyzed ?? 0),
-    totalActions: Number(data.totalActions ?? 0),
-    totalDurationSeconds: Number(data.totalDurationSeconds ?? 0),
-    weightedAverageRawApm: Number(data.weightedAverageRawApm ?? 0),
-    highestPeak30sRawApm: data.highestPeak30sRawApm ?? null,
-    highestPeak60sRawApm: data.highestPeak60sRawApm ?? null,
-    ageResearch: data.ageResearch ?? {},
-    civilizationUsage: data.civilizationUsage ?? {},
-    market: data.market ?? {},
-    tribute: data.tribute ?? {},
-    strategyCounts: data.strategyCounts ?? {},
   };
 }
 
@@ -188,7 +153,6 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     playersSnapshot,
     leagueStateSnapshot,
     lifetimeCompetitionSnapshot,
-    lifetimeReplaySnapshot,
     achievementsSnapshot,
     opponentsSnapshot,
     teammatesSnapshot,
@@ -200,7 +164,6 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     db.collection(collections.players).get(),
     db.collection(collections.leagueState).doc(leagueStateDocumentId).get(),
     playerRef.collection("statistics").doc("lifetime").get(),
-    playerRef.collection("statistics").doc("replayLifetime").get(),
     playerRef.collection("achievements").get(),
     playerRef.collection("opponentStats").get(),
     playerRef.collection("teammateStats").get(),
@@ -222,10 +185,9 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
   let season = null;
   if (activeSeasonId) {
     const seasonRef = db.collection(collections.seasons).doc(activeSeasonId);
-    const [standingSnapshot, seasonCompetitionSnapshot, seasonReplaySnapshot, seasonRecordsSnapshot, scoringMatchesSnapshot, pointLedgerSnapshot] = await Promise.all([
+    const [standingSnapshot, seasonCompetitionSnapshot, seasonRecordsSnapshot, scoringMatchesSnapshot, pointLedgerSnapshot] = await Promise.all([
       seasonRef.collection("standings").doc(playerId).get(),
       seasonRef.collection("statistics").doc(playerId).get(),
-      seasonRef.collection("replayStatistics").doc(playerId).get(),
       seasonRef.collection("replayRecords").get(),
       db.collection(collections.matches).where("seasonId","==",activeSeasonId).get(),
       db.collection(collections.leaguePointLedger).where("seasonId","==",activeSeasonId).get(),
@@ -248,9 +210,6 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       competition: usesCanonicalSeasonRecord?{matchesPlayed:(seasonRecord?.wins??0)+(seasonRecord?.losses??0),
         matchesWon:seasonRecord?.wins??0,matchesLost:seasonRecord?.losses??0}:competitionStats(
           seasonCompetitionSnapshot.exists ? seasonCompetitionSnapshot.data() as CompetitionStatsDocument : null),
-      replay: replayStats(
-        seasonReplaySnapshot.exists ? seasonReplaySnapshot.data() as ReplayStatsDocument : null,
-      ),
       recordsHeld: seasonRecordsHeld,
     };
   }
@@ -307,7 +266,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     .sort((left, right) => left.otherPlayer.steamName.localeCompare(right.otherPlayer.steamName));
 
   const activeAchievements = achievementsSnapshot.docs
-    .map((document) => ({ awardId: document.id, ...document.data() as AchievementDocument }))
+    .map((document) => ({ awardId: document.id, ...document.data() as AwardDocument }))
     .filter((achievement) => achievement.status === "ACTIVE")
     .map((achievement) => ({
       awardId: achievement.awardId,
@@ -315,10 +274,8 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       name: achievement.name ?? achievement.achievementId ?? achievement.awardId,
       description: achievement.description ?? "",
       scope: achievement.scope ?? null,
-      seasonId: achievement.seasonId ?? null,
+      rank: achievement.rank ?? null,
       firstAwardedAt: iso(achievement.firstAwardedAt),
-      reactivatedAt: iso(achievement.reactivatedAt),
-      evaluation: achievement.evaluation ?? {},
     }));
 
   const lifetimeRecordsHeld = lifetimeRecordsSnapshot.docs
@@ -346,9 +303,6 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     lifetime: {
       competition: competitionStats(
         lifetimeCompetitionSnapshot.exists ? lifetimeCompetitionSnapshot.data() as CompetitionStatsDocument : null,
-      ),
-      replay: replayStats(
-        lifetimeReplaySnapshot.exists ? lifetimeReplaySnapshot.data() as ReplayStatsDocument : null,
       ),
       recordsHeld: lifetimeRecordsHeld,
     },

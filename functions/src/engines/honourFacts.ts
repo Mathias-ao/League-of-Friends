@@ -1,6 +1,6 @@
 import {conflictDecision,recordedHandicap} from './gameConditions.js';
 import {bindingDigest} from './nativeRecordingIntegration.js';
-import {CONFIRMED_BY_GENUINE_RECORDING,openingEvidence,playerEvidence,type Evidence} from './recordingEvidence.js';
+import {CONFIRMED_BY_GENUINE_RECORDING,VILLAGERS,alliances,attacks,forwardBuildings,kingShelterOrders,openingEvidence,playerEvidence,townCenterUse,tributes,workload,type Evidence} from './recordingEvidence.js';
 import {CASTLE,FARM,sites} from './commendationFacts.js';
 
 /** What the honours need from one Game, measured once and never judged against a bar. The bars are in recognition.json,
@@ -25,12 +25,42 @@ export interface PlayerHonourFacts {
   /** Town Centers placed after the start, each on its own ground. */
   townCentersPlacedAtMs:Evidence<number[]>;
   militaryActivity:Evidence<MilitaryActivity[]>;
+  // From here on: what only Distinctions need.
+  civilizationId:number|null;
+  /** The last own command or departure; null while the player stayed to the end. */
+  leftAtMs:number|null;
+  /** The home Town Center until some minutes after Feudal Age: the share of its time that went into Villagers, and how much of that estimate is proven. */
+  disciplineAfterFeudal:Evidence<{minutes:number;share:number;proven:number}[]>;
+  townCenterIdleBy20:Evidence<{idleMs:number;proven:number}>;
+  startingTownCenterDeletedAtMs:Evidence<number|null>;
+  /** Town Centers near an opponent's starting one, and when Villagers were ordered from them. */
+  forwardTownCenters:Evidence<{placedAtMs:number;tiles:number;villagersFromMs:number|null;villagersUntilMs:number|null}[]>;
+  farmsBy20:Evidence<number>;
+  fishTraps:Evidence<number>;
+  monks:Evidence<number[]>;siege:Evidence<number[]>;
+  /** One entry for each minute, at its last wall. */
+  wallsInOwnHalf:Evidence<{atMs:number;tiles:number}[]>;
+  remoteZonesAt30:Evidence<number>;
+  spiesDoneAtMs:Evidence<number|null>;
+  /** Castles near an opponent that trained units, with the attack orders given near them. */
+  forwardCastles:Evidence<{placedAtMs:number;progressPercent:number;attacks:{startedAtMs:number;endedAtMs:number;orders:number;opposed:boolean}[]}[]>;
+  /** Trade units sent to an ally's Market or Dock, for each distance and kind of order. `units` leaves out those already ordered there. */
+  tradeRoutes:Evidence<{partnerPlayerId:string;firstAtMs:number;lastAtMs:number;tiles:number;units:number;byGatherPoint:boolean}[]>;
+  /** Help in an attack on an ally's base, for the four tests of a significant assist (11 §8). */
+  assists:Evidence<{attackMs:number;attackers:number;provoked:boolean;helpers:number;defenders:number;helpedMs:number;sharedGround:boolean}[]>;
+  /** The team's detected engagements, and those this player took part in. */
+  teamEngagements:Evidence<{team:number;own:number}>;
+  tributesSent:Evidence<{toPlayerId:string|null;atMs:number;amount:number}[]>;
+  tributesReceived:Evidence<{fromPlayerId:string;atMs:number;amount:number}[]>;
+  /** Times this player and another had both set Ally. `helped`: tribute, defence or shelter between the two. */
+  alliances:Evidence<{playerId:string;fromMs:number;untilMs:number;helped:boolean;brokenByThisPlayer:'ENEMY'|'NEUTRAL'|null}[]>;
+  kingsHoused:Evidence<{ownerPlayerId:string;atMs:number}[]>;
 }
 /** The worker's method behind each kind of measure. Values of different methods are never compared (07). */
 export type MeasuringMethod='PLACEMENTS'|'HONOUR'|'OPENING'|'REQUESTS';
 export interface HonourFacts {
   methods:Record<MeasuringMethod,string>;
-  fixedTeams:boolean;startingTownCenters:number|null;
+  fixedTeams:boolean;/** Teams were open and every change of stance was recorded. */openTeams:boolean;startingTownCenters:number|null;
   relicsOnMap:number|null;mapTiles:number|null;
   /** The normal starting Villagers of each civilization in play. */
   usualVillagers:Record<string,number|null>;
@@ -43,22 +73,41 @@ const map=<A,B>(evidence:Evidence<A>,read:(value:A)=>B):Evidence<B>=>evidence.st
 const natural=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
 const TWENTY=1_200_000,FIRST_UNITS=12;
 const TOWN_CENTER=109;
+const DEDICATED={MONASTERY:104,SIEGE_WORKSHOP:49,TOWN_CENTER:109,CASTLE:82},SPIES=408;
 const SCOUTS=[448,1755],ARCHERS=[4],FISHING_SHIPS=[13];
 
+const merged=<T>(rows:readonly Bag[],key:(row:Bag)=>unknown,join:(rows:Bag[])=>T):T[]=>
+  [...rows.reduce((groups,row)=>groups.set(key(row),[...groups.get(key(row))??[],row]),new Map<unknown,Bag[]>()).values()].map(join);
+/** Net of what was taken out of the queue again. */
+function fishTraps(participant:Bag):Evidence<number>{
+  const row=participant?.economy?.economyBuildings?.byType?.fishTraps;
+  return natural(row?.count)&&row.unknownAmountCommands===0?known(row.count):pending('UNREAD_ORDER');
+}
+function walls(statistics:Bag,slot:number):PlayerHonourFacts['wallsInOwnHalf']{
+  const rows=playerEvidence(statistics,slot,'walls');
+  if(rows.status==='PENDING')return rows;
+  return rows.value.some((row:Bag)=>!natural(row.newTilesInOwnHalf))?pending('PLACEMENT_UNREAD'):
+    known(merged(rows.value.filter((row:Bag)=>row.newTilesInOwnHalf>0),(row:Bag)=>Math.floor(row.atMs/60_000),list=>({atMs:list.at(-1)!.atMs,tiles:list.reduce((sum,row)=>sum+row.newTilesInOwnHalf,0)})));
+}
+function economyAt(rows:Evidence<Bag[]>,minute:number,key:string,observed:unknown):Evidence<number>{
+  if(rows.status==='PENDING')return rows;
+  const value=rows.value.find(row=>row.minute===minute)?.[key];
+  return natural(observed)&&observed<minute*60_000?pending('TIME_NOT_COVERED'):natural(value)?known(value):pending('EVIDENCE_NOT_RECORDED');
+}
 function placements(participant:Bag,building:{ids:readonly number[];size:number}):Evidence<number>{
   const placed=sites(participant,building);
   return placed?known(placed.length):pending('PLACEMENT_UNREAD');
 }
 
 /** Orders the game refused look the same as real ones, so this can be too early but never counts a cancelled unit. */
-function finished(statistics:Bag,slot:number,unitIds:readonly number[]):Evidence<number[]>{
+function finished(statistics:Bag,slot:number,wanted:(unitId:number,instanceId:number)=>boolean):Evidence<number[]>{
   const layer=statistics.openingEvidence,own=layer?.players?.find((row:Bag)=>row.playerId===slot);
   const basis=openingEvidence(statistics,slot,'villagersSeen');
   if(basis.status==='PENDING')return basis;
   if(!own?.timesKnown||!Array.isArray(own.production))return pending('PRODUCTION_SPEED_UNKNOWN');
   const times:number[]=[];
   for(const building of own.production){
-    const runs=building.runs.filter((run:Bag)=>unitIds.includes(run.unitId));
+    const runs=building.runs.filter((run:Bag)=>wanted(run.unitId,building.instanceId));
     if(!runs.length)continue;
     if(building.unreadOrders>0||building.unmatchedCancellations>0)return pending('UNREAD_ORDER');
     for(const run of runs)for(let made=1;made<=Math.min(run.count,FIRST_UNITS);made++)times.push(run.startMs+made*run.eachMs);
@@ -95,18 +144,131 @@ function ground(marks:Evidence<Bag[]>):Evidence<number>{
   return mark?known(mark.crossedPercent):pending('TIME_NOT_COVERED');
 }
 
+/** What came out of one kind of building, whatever a civilization calls it. */
+function madeIn(statistics:Bag,slot:number,buildingId:number):Evidence<number[]>{
+  const buildings=playerEvidence(statistics,slot,'buildings');
+  if(buildings.status==='PENDING')return buildings;
+  const own=new Set(buildings.value.filter((row:Bag)=>row.buildingId===buildingId).map((row:Bag)=>row.instanceId));
+  return finished(statistics,slot,(_,instanceId)=>own.has(instanceId));
+}
+
+/** How much of the Villagers a Town Center could have made by then is proven. */
+function provenShare(statistics:Bag,slot:number,proven:{count:number;atMs:number}):number|null{
+  const made=workload(statistics,slot,VILLAGERS,proven.atMs,[DEDICATED.TOWN_CENTER]);
+  return made.status==='PENDING'||!made.value.count?null:proven.count/made.value.count;
+}
+const AFTER_FEUDAL=[0,1,2,3,4,5];
+function disciplineAfterFeudal(statistics:Bag,slot:number,ages:Evidence<Bag[]>):PlayerHonourFacts['disciplineAfterFeudal']{
+  if(ages.status==='PENDING')return ages;
+  const feudal=ages.value.find(row=>row.age==='feudal'&&!row.unclearCancellation);
+  if(!feudal?.reached)return known([]);
+  if(!natural(feudal.arrivalAtMs))return pending('RESEARCH_TIME_UNKNOWN');
+  const rows=[];
+  for(const minutes of AFTER_FEUDAL){
+    const use=townCenterUse(statistics,slot,feudal.arrivalAtMs+minutes*60_000);
+    if(use.status==='PENDING'){if(minutes)break;return use;}
+    const proven=provenShare(statistics,slot,use.provenVillagers);
+    if(use.unmatchedCancellations>0||proven===null)return pending('UNREAD_ORDER');
+    rows.push({minutes,share:use.value.villagerShare,proven});
+  }
+  return known(rows);
+}
+function idleBy20(statistics:Bag,slot:number):PlayerHonourFacts['townCenterIdleBy20']{
+  const use=townCenterUse(statistics,slot,TWENTY);
+  if(use.status==='PENDING')return use;
+  const proven=provenShare(statistics,slot,use.provenVillagers);
+  return use.unmatchedCancellations>0||proven===null?pending('UNREAD_ORDER'):known({idleMs:use.value.idleMs,proven});
+}
+
+/** Placements with where they stood towards the opponent. */
+function sectorRows(participant:Bag):Evidence<Bag[]>{
+  const sectors=participant?.mapPresence?.buildingSectors;
+  return Array.isArray(sectors?.evidence)&&sectors.evidence.length===sectors.classifiedPlacementCount&&
+    participant.mapPresence.homeAnchor?.method==='initial_town_center'?known(sectors.evidence):pending('PLACEMENT_UNREAD');
+}
+function forwardTownCenters(statistics:Bag,participant:Bag,slot:number):PlayerHonourFacts['forwardTownCenters']{
+  const placed=sectorRows(participant),buildings=playerEvidence(statistics,slot,'buildings');
+  if(placed.status==='PENDING')return placed;
+  if(buildings.status==='PENDING')return buildings;
+  return known(placed.value.filter(row=>[109,621].includes(row.buildingId)&&natural(Math.round(row.distanceToEnemyTownCenterTiles))&&row.distanceToEnemyTownCenterTiles<=30).map(row=>{
+    const villagers=buildings.value.find((own:Bag)=>own.siteSourceEventId===row.sourceEventId)?.units.filter((unit:Bag)=>VILLAGERS.includes(unit.unitId))??[];
+    return {placedAtMs:row.atMs,tiles:row.distanceToEnemyTownCenterTiles,
+      villagersFromMs:villagers.length?Math.min(...villagers.map((unit:Bag)=>unit.firstAtMs)):null,villagersUntilMs:villagers.length?Math.max(...villagers.map((unit:Bag)=>unit.lastAtMs)):null};
+  }));
+}
+function forwardCastles(statistics:Bag,participant:Bag,slot:number):PlayerHonourFacts['forwardCastles']{
+  const placed=sectorRows(participant),buildings=playerEvidence(statistics,slot,'buildings'),forward=forwardBuildings(statistics);
+  if(placed.status==='PENDING')return placed;
+  if(buildings.status==='PENDING')return buildings;
+  if(forward.status==='PENDING')return forward;
+  return known(placed.value.filter(row=>row.buildingId===DEDICATED.CASTLE&&row.enemyProgressPercent>=50).flatMap(row=>{
+    const used=buildings.value.find((own:Bag)=>own.siteSourceEventId===row.sourceEventId);
+    // Training from it is the proof that it was finished.
+    if(!used?.units.length)return [];
+    const near=forward.value.find(own=>own.playerId===slot&&own.sourceEventId===row.sourceEventId);
+    return [{placedAtMs:row.atMs,progressPercent:row.enemyProgressPercent,attacks:(near?.ownAttacks??[]).filter((attack:Bag)=>attack.endedAtMs>=used.firstUsedAtMs)
+      .map((attack:Bag)=>({startedAtMs:attack.startedAtMs,endedAtMs:attack.endedAtMs,orders:attack.orders,
+        opposed:near!.opposingAttacks.some((other:Bag)=>other.startedAtMs<=attack.endedAtMs&&other.endedAtMs>=attack.startedAtMs)}))}];
+  }));
+}
+
+function assists(statistics:Bag,slot:number):PlayerHonourFacts['assists']{
+  const rows=attacks(statistics);
+  if(rows.status==='PENDING')return rows;
+  if(statistics.deedEvidence.coverage?.limits?.length!==0)return pending('RECORDING_INCOMPLETE');
+  return known(rows.value.flatMap(attack=>{
+    const own=attack.support.find((row:Bag)=>row.playerId===slot&&row.allied);
+    if(!own||own.firstAttackOrderAtMs===null)return [];
+    return [{attackMs:attack.endedAtMs-attack.startedAtMs,attackers:attack.objects,provoked:attack.ownerStruckHereBeforeAtMs!==null,helpers:own.objectsFromOutside,
+      defenders:attack.defence.objects+attack.support.filter((row:Bag)=>row.allied).reduce((sum:number,row:Bag)=>sum+row.objects,0),
+      helpedMs:own.lastAttackOrderAtMs-own.firstAttackOrderAtMs,sharedGround:own.ordersOnSharedGround>0}];
+  }));
+}
+function teamEngagements(statistics:Bag,slots:readonly number[],slot:number):PlayerHonourFacts['teamEngagements']{
+  if(conflictDecision(statistics.gameConditions,statistics.participants.length).status!=='COUNTS')return pending('RAIDS_AND_FIGHTS_NOT_MEASURED');
+  const of=(own:number)=>{
+    const engagements=statistics.participants.find((row:Bag)=>row.replaySlot===own)?.military?.engagements,rows=engagements?.engagementEvidence?.battles;
+    return Array.isArray(rows)&&rows.length===engagements.battlesFought?rows.map((row:Bag)=>row.battleId as string):null;
+  };
+  const lists=slots.map(of);
+  return lists.includes(null)?pending('EVIDENCE_NOT_RECORDED'):known({team:new Set(lists.flat()).size,own:new Set(of(slot)).size});
+}
+function sentTributes(statistics:Bag):Evidence<{from:number;to:number|null;atMs:number;amount:number}[]>{
+  const rows=tributes(statistics);
+  if(rows.status==='PENDING')return rows;
+  if(statistics.deedEvidence.coverage?.limits?.length!==0)return pending('RECORDING_INCOMPLETE');
+  // The fee comes on top of the amount the order names.
+  const read=rows.value.map(row=>({from:row.fromPlayerId,to:row.toPlayerId??null,atMs:row.atMs,amounts:Object.values(row.amounts)}));
+  if(read.some(row=>!row.amounts.every(amount=>typeof amount==='number')))return pending('UNREAD_ORDER');
+  return known(read.map(({amounts,...row})=>({...row,amount:(amounts as number[]).reduce((sum,amount)=>sum+amount,0)})));
+}
+function ownAlliances(statistics:Bag,slot:number,playerOf:(slot:number)=>string|undefined):PlayerHonourFacts['alliances']{
+  const rows=alliances(statistics),shelters=kingShelterOrders(statistics);
+  if(rows.status==='PENDING')return rows;
+  if(statistics.deedEvidence.coverage?.limits?.length!==0)return pending('RECORDING_INCOMPLETE');
+  return known(rows.value.filter(row=>row.playerIds.includes(slot)).flatMap(row=>{
+    const other=row.playerIds.find((id:number)=>id!==slot),playerId=playerOf(other);
+    if(!playerId)return [];
+    const sheltered=shelters.status==='QUALIFIED'&&shelters.value.some(order=>[order.playerId,order.hostPlayerId].includes(slot)&&
+      [order.playerId,order.hostPlayerId].includes(other)&&order.atMs>=row.fromMs&&order.atMs<=row.untilMs);
+    return [{playerId,fromMs:row.fromMs,untilMs:row.untilMs,helped:sheltered||row.actedOn.some((act:Bag)=>act.kind!=='COMMON_ENEMY'),
+      brokenByThisPlayer:row.break?.byPlayerId===slot?row.break.newStance:null}];
+  }));
+}
+
 /** `statistics` is one Game's stored statistics with its episodes attached to each player. */
-export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:number;playerId:string}[]):HonourFacts{
+export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:number;playerId:string}[],teams:Readonly<Record<string,number|null|undefined>>={}):HonourFacts{
   const conditions=statistics.gameConditions,participants:Bag[]=statistics.participants??[];
   const playerOf=(slot:number)=>mapping.find(row=>row.replaySlot===slot)?.playerId;
   const observed=statistics.scope?.observedUntilMs,width=statistics.matchFacts?.map?.width;
   const at20=<T>(evidence:Evidence<T>):Evidence<T>=>natural(observed)&&observed>=TWENTY?evidence:pending('TIME_NOT_COVERED');
+  const sent=sentTributes(statistics),departures=statistics.matchFacts?.result?.eliminationOutcomeEvidence?.departures;
   const starting=participants.map(row=>statistics.openingEvidence?.players?.find((own:Bag)=>own.playerId===row.replaySlot)?.startingTownCenters?.length);
   const input=statistics.scope?.inputVersion,method=(...names:unknown[])=>names.every(name=>typeof name==='string'&&name)?names.join('+'):'unknown';
   return {
     methods:{PLACEMENTS:method(...new Set(participants.map(row=>row.mapPresence?.modelVersion))),HONOUR:method(statistics.honourEvidence?.version),
       OPENING:method(statistics.openingEvidence?.version,input),REQUESTS:method(statistics.livingHistoryEvidence?.version,input)},
-    fixedTeams:statistics.openingEvidence?.relations==='LOCKED_TEAMS',
+    fixedTeams:statistics.openingEvidence?.relations==='LOCKED_TEAMS',openTeams:statistics.openingEvidence?.relations==='RECORDED_STANCES',
     startingTownCenters:starting.every(natural)?Math.max(0,...starting):null,
     relicsOnMap:natural(statistics.honourEvidence?.relicsOnMap)?statistics.honourEvidence.relicsOnMap:null,
     mapTiles:natural(width)?width:null,
@@ -114,9 +276,11 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
       conditions?.players?.find((own:Bag)=>own.replaySlot===row.replaySlot)?.usualVillagers?.value??null])),
     players:mapping.map(({replaySlot:slot,playerId})=>{
       const participant=participants.find(row=>row.replaySlot===slot)??{};
+      const ages=playerEvidence(statistics,slot,'ages'),team=teams[playerId];
+      const slots=team==null?[slot]:mapping.filter(row=>teams[row.playerId]===team).map(row=>row.replaySlot);
       const early=statistics.livingHistoryEvidence?.participants?.find((row:Bag)=>row.replaySlot===slot)?.earlyCommitment?.total;
       return {playerId,handicapPercent:recordedHandicap(conditions,slot),
-        ages:map(playerEvidence(statistics,slot,'ages'),(rows:Bag[])=>Object.fromEntries(rows.filter(row=>!row.unclearCancellation)
+        ages:map(ages,(rows:Bag[])=>Object.fromEntries(rows.filter(row=>!row.unclearCancellation)
           .map(row=>[row.age,{startsAtMs:row.startsAtMs,arrivalAtMs:row.arrivalAtMs,reached:row.reached}]))),
         farmSites:placements(participant,FARM),castleSites:placements(participant,CASTLE),
         resourcesBy20:at20(natural(early)?known(early):pending('REQUESTS_NOT_FULLY_PRICED')),
@@ -124,9 +288,31 @@ export function projectHonourFacts(statistics:Bag,mapping:readonly {replaySlot:n
           rows.reduce((sum,row)=>sum+(row.atMs<=TWENTY?row.newTiles:0),0))),
         groundPercentBy20:at20(ground(playerEvidence(statistics,slot,'ground'))),
         scoutArrivalAtMs:map(playerEvidence(statistics,slot,'scouting'),scoutArrival),
-        scouts:finished(statistics,slot,SCOUTS),archers:finished(statistics,slot,ARCHERS),fishingShips:finished(statistics,slot,FISHING_SHIPS),
+        scouts:finished(statistics,slot,unit=>SCOUTS.includes(unit)),archers:finished(statistics,slot,unit=>ARCHERS.includes(unit)),fishingShips:finished(statistics,slot,unit=>FISHING_SHIPS.includes(unit)),
         townCentersPlacedAtMs:map(openingEvidence(statistics,slot,'sites'),(rows:Bag[])=>rows.find(row=>row.buildingId===TOWN_CENTER)?.placedAtMs??[]),
-        militaryActivity:activity(statistics,participant,slot,playerOf)};
+        militaryActivity:activity(statistics,participant,slot,playerOf),
+        civilizationId:statistics.matchFacts?.players?.find((row:Bag)=>row.replaySlot===slot)?.civilization?.rawId??null,
+        leftAtMs:departures?.find((row:Bag)=>row.replayPlayerId===slot)?.atMs??null,
+        disciplineAfterFeudal:disciplineAfterFeudal(statistics,slot,ages),townCenterIdleBy20:idleBy20(statistics,slot),
+        startingTownCenterDeletedAtMs:map(playerEvidence(statistics,slot,'deletedTownCenters'),(rows:Bag[])=>rows.find(row=>row.starting&&row.buildingId===DEDICATED.TOWN_CENTER)?.atMs??null),
+        forwardTownCenters:forwardTownCenters(statistics,participant,slot),forwardCastles:forwardCastles(statistics,participant,slot),
+        farmsBy20:at20(map(openingEvidence(statistics,slot,'sites'),(rows:Bag[])=>(rows.find(row=>row.buildingId===50)?.placedAtMs??[]).filter((at:number)=>at<=TWENTY).length)),
+        fishTraps:fishTraps(participant),
+        monks:madeIn(statistics,slot,DEDICATED.MONASTERY),siege:madeIn(statistics,slot,DEDICATED.SIEGE_WORKSHOP),
+        wallsInOwnHalf:walls(statistics,slot),
+        remoteZonesAt30:economyAt(playerEvidence(statistics,slot,'economy'),30,'remoteZones',observed),
+        spiesDoneAtMs:map(playerEvidence(statistics,slot,'research'),(rows:Bag[])=>rows.find(row=>row.technologyId===SPIES&&row.done===true)?.doneByAtMs??null),
+        tradeRoutes:map(playerEvidence(statistics,slot,'trade'),(rows:Bag[])=>merged(rows.filter(row=>row.allied&&playerOf(row.partnerPlayerId)&&typeof row.distanceTiles==='number'),
+          row=>[row.partnerPlayerId,row.basis,row.distanceTiles].join(),list=>({partnerPlayerId:playerOf(list[0].partnerPlayerId)!,firstAtMs:list[0].atMs,lastAtMs:list.at(-1)!.atMs,
+            tiles:list[0].distanceTiles as number,units:list.reduce((sum,row)=>sum+(row.newUnits??row.units),0),byGatherPoint:list[0].basis==='GATHER_POINT'}))),
+        assists:assists(statistics,slot),teamEngagements:teamEngagements(statistics,slots,slot),
+        tributesSent:map(sent,rows=>rows.filter(row=>row.from===slot).map(({to,atMs,amount})=>({toPlayerId:to===null?null:playerOf(to)??null,atMs,amount}))),
+        tributesReceived:map(sent,rows=>rows.flatMap(({from,to,atMs,amount})=>{const fromPlayerId=playerOf(from);return to===slot&&fromPlayerId?[{fromPlayerId,atMs,amount}]:[];})),
+        alliances:ownAlliances(statistics,slot,playerOf),
+        kingsHoused:map(kingShelterOrders(statistics),(rows:Bag[])=>rows.flatMap(row=>{
+          const ownerPlayerId=playerOf(row.playerId);
+          return row.hostPlayerId===slot&&row.allied&&ownerPlayerId?[{ownerPlayerId,atMs:row.atMs}]:[];
+        }))};
     }),
   };
 }

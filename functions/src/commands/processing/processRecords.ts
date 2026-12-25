@@ -81,7 +81,8 @@ export async function processRecords(
     const completedSteps = new Set(job.completedSteps ?? []);
     const alreadyProcessed = completedSteps.has("RECORDS");
     completedSteps.add("RECORDS");
-    const pendingSteps = (job.pendingSteps ?? []).filter((step) => step !== "RECORDS");
+    // A job from before the Distinctions still lists the old achievement step. The rebuild covers it.
+    const pendingSteps = (job.pendingSteps ?? []).filter((step) => step !== "RECORDS" && step !== "ACHIEVEMENTS");
     const now = Timestamp.now();
 
     transaction.update(jobSnapshot.ref, {

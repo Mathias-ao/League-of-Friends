@@ -187,6 +187,12 @@ test('missing, unqualified, duplicate and wrongly bound evidence cannot become a
     mutate(input);assert.equal(find(input,'farmsPlaced'),undefined,String(mutate));
   }
 });
+test('a Battle an administrator rejected or cancelled is no missing Game',()=>{
+  for(const status of ['VOID','CANCELLED']){
+    const input=noResults();set(input,'M1','p0','farmsPlaced',210);set(input,'W0','p0','farmsPlaced',90);
+    input.matches.push({...input.matches[1],matchId:'GONE',status,acceptedGameIds:[]});assert.ok(find(input,'farmsPlaced'),status);
+  }
+});
 test('accepted series Games and other Event Battles count once each, a reused recording not at all',()=>{
   const input=noResults();set(input,'M1','p0','farmsPlaced',100);set(input,'W0','p0','farmsPlaced',50);
   const again=structuredClone(input.games[0]);again.gameId='G2';

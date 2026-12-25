@@ -67,13 +67,6 @@ interface GameDocument {
   civilizationDraftStatus?: string | null;
   canonicalResult?: (Partial<CanonicalGameResult> & Record<string, unknown>) | null;
   activeResultDisputeId?: string | null;
-  rawStatsState?: string | null;
-  derivedStatsState?: string | null;
-  replayAnalysisState?: string | null;
-  activeRawStatsId?: string | null;
-  activeDerivedReplayStatsId?: string | null;
-  activeReplayAnalysisId?: string | null;
-  replayAnalysisVersion?: string | null;
   activeReplayStatisticsId?: string | null;
   replayStatisticsState?: string | null;
   replayStatisticsRevision?: number | null;
@@ -220,13 +213,6 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       activeResultDisputeId:actor.role==='ADMIN'?game.activeResultDisputeId??null:null,
       outcomeQualification:placementSource?.outcomeQualification??null,
       replay: {
-        rawStatsState: game.rawStatsState ?? null,
-        derivedStatsState: game.derivedStatsState ?? null,
-        analysisState: game.replayAnalysisState ?? null,
-        rawStatsId: game.activeRawStatsId ?? null,
-        derivedStatsId: game.activeDerivedReplayStatsId ?? null,
-        analysisId: game.activeReplayAnalysisId ?? null,
-        analysisVersion: game.replayAnalysisVersion ?? null,
         statisticsId: game.activeReplayStatisticsId ?? null,
         statisticsState: game.replayStatisticsState ?? null,
         statisticsRevision: game.replayStatisticsRevision ?? null,

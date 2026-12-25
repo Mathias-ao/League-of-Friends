@@ -53,8 +53,8 @@ export function chronicleActionNotices(snapshot:LeagueSnapshot,
 export function honourActionNotices(awards:AchievementSummary[]):FrontPageNotice[]{
   return awards.filter(a=>!!a.awardId&&!!a.firstAwardedAt).map(a=>({
     id:`honour:${a.awardId}:${a.firstAwardedAt}`,kind:'recognition',
-    label:'New honour',title:'An achievement was entered into your Chronicle',
-    context:a.name,body:'This achievement is currently recorded in your personal Chronicle. Open the book to see your earned honours.',
+    label:'New honour',title:'A Distinction was entered into your Chronicle',
+    context:a.name,body:'It is recorded in your personal Chronicle. Open the book to see your earned honours.',
     action:'Open my Chronicle',priority:6,
   }));
 }

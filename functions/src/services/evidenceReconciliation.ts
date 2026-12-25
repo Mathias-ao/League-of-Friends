@@ -143,8 +143,3 @@ export function joinDeclaration(record:Data,payload:Data) {
   if (expected!==payloadDigest(payload)) conflict();
   return {payload};
 }
-
-export function joinImport(record:Data|undefined,payload:Data) {
-  if (record?.schemaVersion===2) joinDeclaration(record,payload);
-  return payload;
-}

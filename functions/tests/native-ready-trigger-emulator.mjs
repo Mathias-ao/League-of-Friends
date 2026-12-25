@@ -106,7 +106,7 @@ assert.equal(job?.automation?.status,'COMPLETED',
   'Functions onDocumentCreated delivery did not complete: '+JSON.stringify(job));
 assert.equal(job?.status,'COMPLETED',
   'Result job did not finish all steps: '+JSON.stringify(job));
-const steps=['SCORING','GOLD','STATISTICS','ACHIEVEMENTS','RIVALRIES','RECORDS','ACTIVITY'];
+const steps=['SCORING','GOLD','STATISTICS','RIVALRIES','RECORDS','ACTIVITY'];
 for(const step of steps)assert.ok(job.completedSteps?.includes(step),'Missing automatic step '+step);
 assert.equal((await matchRef.get()).data()?.processingState,'COMPLETE');
 const game=(await gameRef.get()).data(),match=(await matchRef.get()).data();

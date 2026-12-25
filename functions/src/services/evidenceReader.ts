@@ -3,7 +3,7 @@
  * in the caller's transaction or checkpoint set, including revalidation.
  * A storage reference is never itself authority to reveal or settle a fact.
  */
-import {BindingMismatch,resolveDeclaration,resolveReplay,joinImport,gameKey,supportedRecording} from './evidenceReconciliation.js';
+import {BindingMismatch,resolveDeclaration,resolveReplay,gameKey,supportedRecording} from './evidenceReconciliation.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import type {DocumentReference, DocumentSnapshot, Transaction} from 'firebase-admin/firestore';
 import {activeNativeStatisticsSource, NATIVE_SHARED_DELIVERY} from '../engines/activeNativeStatisticsSource.js';
@@ -28,7 +28,7 @@ export const replayPath = (matchId:string, gameId:string, sourceId:string) =>
 
 /** Distinguish an unavailable input from a measured zero. The fingerprint
  * identifies bytes and producer, never permission or per-measure qualification.
- * Imported rows without producer identity retain their existing legacy gates. */
+ * Older rows without producer identity retain their existing legacy gates. */
 export function replayEvidence(sourceId:string, row:Data | undefined) {
   if (row?.state !== 'READY' || (row.sourceHash != null && row.sourceHash !== sourceId))
     return {kind:'REPLAY' as const, state:'PENDING' as const, fingerprint:null, source:null};
@@ -41,18 +41,11 @@ export function replayEvidence(sourceId:string, row:Data | undefined) {
 }
 
 type DeclarationScope={snapshot:DocumentSnapshot;kind:string;visibility:DeclarationVisibility};
-type ImportScope={db:FirebaseFirestore.Firestore;matchId:string;gameId:string;id:string;row:Data};
 export function readEvidence(game:DocumentReference,sourceId:string,authority?:Transaction|Read):ReturnType<typeof readReplay>;
 export function readEvidence(input:DeclarationScope,authority?:Transaction|Read):ReturnType<typeof resolveDeclaration>;
-export function readEvidence(input:ImportScope):Promise<Data>;
-export async function readEvidence(scope:DocumentReference|DeclarationScope|ImportScope,
+export async function readEvidence(scope:DocumentReference|DeclarationScope,
                                    key?:string|Transaction|Read,authority?:Transaction|Read){
   if('snapshot' in scope)return resolveDeclaration(scope.snapshot,scope.kind,scope.visibility,key as Transaction|Read);
-  if('row' in scope){
-    const {db,matchId,gameId,id,row}=scope;
-    const ref=db.collection('gameEvidence').doc(gameKey(matchId,gameId)).collection('imports').doc(id);
-    return joinImport((await ref.get()).data(),row);
-  }
   return readReplay(scope,key as string,authority);
 }
 
@@ -96,10 +89,6 @@ export async function readHeldEvidence(match:DocumentReference,game:DocumentRefe
   const held=receipt?.state==='PENDING_VERSION' && receipt.gameId===game.id && receipt.matchId===match.id &&
     sha(receipt.sourceHash) && receipt.original?.sha256===receipt.sourceHash;
   return held?(receipt.status==='UNSUPPORTED_GAME_SETTINGS'?'UNSUPPORTED_GAME_SETTINGS':'UNSUPPORTED_BUILD'):false;
-}
-
-export async function readImport(db:FirebaseFirestore.Firestore,matchId:string,gameId:string,id:string,row:Data) {
-  return readEvidence({db,matchId,gameId,id,row});
 }
 
 export function isNativeEvidence(source:Data) {
@@ -231,11 +220,9 @@ export function gameClaimPath(guid:string) {
   return claims+'/'+gameClaimKey(guid,'full');
 }
 
-// Imported statistics and selected enrichment remain separate from native
-// publication. They are never a fallback for a failed native read.
+// Selected enrichment remains separate from native publication. It is never a fallback for a failed native read.
 const gameStores = {
   validation:'nativeReplayValidations', publication:'nativeReplayPublications',
-  imported:'rawStats', derived:'derivedStats', analysis:'analysisStats',
   supplements:'evidenceEnrichments', selection:'evidenceEnrichmentControl',
 } as const;
 

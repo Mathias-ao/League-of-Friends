@@ -85,10 +85,6 @@ jobs:
           node-version: '22'
       - name: Node recording tools
         run: |
-          node --check scripts/ingest-replay-file.mjs
-          node --check scripts/summarize-replay-output.mjs
-          node --check scripts/smoke-test-replay-analysis.mjs
-          node --check scripts/set-emulator-replay-analysis-profile.mjs
           node --check scripts/test-replay-corpus.mjs
           node --test scripts/test-canonical-artifacts.mjs
           node --test scripts/test-entity-catalog-v2.mjs

@@ -1,4 +1,4 @@
-import {joinReplay,joinDeclaration,joinImport} from '../lib/services/evidenceReconciliation.js';
+import {joinReplay,joinDeclaration} from '../lib/services/evidenceReconciliation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -7,7 +7,7 @@ import {db} from '../lib/config/firebase.js';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {resolveRecordingResult} from '../lib/services/recordingResult.js';
 import {declarations,readEvidence} from '../lib/services/evidenceReader.js';
-import {declare,holdEvidence,publishEvidence,restoreEvidence,selectSupplement,importEvidence} from '../lib/services/evidenceWriter.js';
+import {declare,holdEvidence,publishEvidence,restoreEvidence,selectSupplement} from '../lib/services/evidenceWriter.js';
 
 const sha='a'.repeat(64),processor='b'.repeat(64);
 const source={layer2Revision:1,matchId:'m',gameId:'g',sourceHash:sha,state:'READY',replayStatisticsRevision:1,
@@ -102,7 +102,7 @@ test('a shadow write failure aborts the original command too',async()=>{
   assert.equal(rows.size,0);
 });
 
-test('supplement selection and revocation leave the published Game intact, imports stay separate',async()=>{
+test('supplement selection and revocation leave the published Game intact',async()=>{
   const rows=memoryFirestore();
   await db.runTransaction(async tx=>publishEvidence(tx,db,source,coverage,processor));
   const [[key,head]]=games(rows);
@@ -114,10 +114,6 @@ test('supplement selection and revocation leave the published Game intact, impor
   assert.equal(rows.get(ref),undefined);
   assert.equal(rows.get(ref+'/selections/R2').selectedPackageId,null);
   assert.equal(rows.get(ref+'/selections/R2').record,null);
-  const imported={matchId:'m',gameId:'g',payload:{synthetic:true}};
-  await db.runTransaction(async tx=>importEvidence(tx,db,'i',imported));
-  assert.equal(rows.get(key+'/imports/i').state,'PENDING');
-  assert.deepEqual(joinImport(rows.get(key+'/imports/i'),imported),imported);
   assert.equal(rows.get(key),head);
 });
 
