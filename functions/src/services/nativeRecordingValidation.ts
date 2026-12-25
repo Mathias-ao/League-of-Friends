@@ -103,6 +103,11 @@ export async function callVerifiedWorker(url:string,route:'/process-native-v1'|'
   }
   if(route==='/process-native-v1'&&response.status===422)
     checkRecordingVersion(response.status,await response.json().catch(()=>null));
+  // The worker names the limit a Game is over. Asking again cannot help, unlike after a failure.
+  if(route==='/social-hosted-grade-v1'&&response.status===400){
+    const refusal=await response.json().catch(()=>null);
+    if(/^[A-Z0-9_]+_(?:BUDGET_EXCEEDED|SIZE_LIMIT)$/.test(refusal?.message??''))throw new HttpsError('out-of-range','This Game is too large to grade.');
+  }
   if(!response.ok){if(!response.bodyUsed)await response.body?.cancel();throw fail('Native worker rejected the recording; legacy was not invoked.');}
   if(!response.body)throw fail('Missing native worker response.');
   const reader=response.body.getReader(),chunks:Buffer[]=[];let total=0;

@@ -29,7 +29,7 @@ export const COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES=INT_B_LIMITS.maxOwnGames;
 /** Derivation lanes share a compressed-byte cap, and sources not started by the derivation deadline stay
  *  Pending for the affected subjects (honest partial coverage), leaving the rest of the 100 s budget for
  *  evaluation and the final source fence. */
-export const COMMON_SOCIAL_HISTORY_DERIVATION={concurrency:3,inFlightByteCap:24*1024*1024,deadlineMs:70_000};
+export const COMMON_SOCIAL_HISTORY_DERIVATION={concurrency:3,inFlightByteCap:24*1024*1024,deadlineMs:70_000,answerMs:88_000};
 
 /** Server-only V1 source boundary. Council supplies only transaction-verified official IDs.
  * Nothing returned here is a client response or a progression write. */
@@ -40,7 +40,7 @@ export async function collectV1Sources(input:Input,controller:AbortController,st
       projection:'SOCIAL',includeScheduleOrder:true,includeLegacyEnrichment:true});check();
     const {bound,pendingSources,context}=await deriveHostedSources({db:input.db,bucket:input.bucket,env:input.env,current,
       concurrency:COMMON_SOCIAL_HISTORY_DERIVATION.concurrency,inFlightByteCap:COMMON_SOCIAL_HISTORY_DERIVATION.inFlightByteCap,
-      deadlineAtMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.deadlineMs,
+      deadlineAtMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.deadlineMs,answerByMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.answerMs,
       policy,binder:policy.binder,derive:input.derive,signal:controller.signal,check});
     // Only the existing fixed locked-team opposition and third-party-threat predicate qualifies;
     // FFA, diplomacy and dynamic alignment stay withheld as OPPORTUNITY_UNVERIFIED.
@@ -84,8 +84,8 @@ async function buildCommonSocialHistory(input:Input){
     });
     check();
     // A source that the worker or the deadline withheld may succeed next time. The other reasons rest on
-    // records this transaction has just re-read.
-    if(pendingSources.slice(current.pending.length).some(p=>p.reason!=='SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE'))
+    // records this transaction has just re-read, or on the size of the Game.
+    if(pendingSources.slice(current.pending.length).some(p=>!['SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE','RECORDING_TOO_LARGE'].includes(p.reason??'')))
       input.profile?.incomplete();
     const view=projectLivingHistoryView({owner,groups:projectSocialEventProgression(owner,current,facts,actual,recording),
       pendingSources,coverage:{ownBattles:current.coverage.ownBattles,ownGames:current.coverage.ownGames,

@@ -19,13 +19,19 @@ type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
 export type DerivedContext=Map<string,{loaded:Current['loaded'][number];witnesses:Record<string,any>[]}>;
 export type Derive=(payload:Record<string,any>,signal:AbortSignal)=>Promise<Record<string,any>>;
 
+/** More than the worker accepts in one request, so the Game cannot be graded at all yet. */
+const withinBudget=(meta:any)=>Number.isSafeInteger(meta?.bytes)&&meta.bytes>0&&meta.bytes<=16*1024*1024&&
+  Number.isSafeInteger(meta.uncompressedBytes)&&meta.uncompressedBytes>0&&meta.uncompressedBytes<=128*1024*1024;
+
 export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.ProcessEnv;current:Current;
   policy:{sourceQualified:(source:any,producerRevision:unknown,sourceAttestationRevision:unknown)=>boolean;
     processorApproved:(processor:unknown)=>boolean};
   binder:CalibratedSocialHistoryRules;derive?:Derive;signal:AbortSignal;check:()=>void;
   /** Optional, default behaviour-preserving (serial, no deadline). Sources not started by the deadline
    *  stay Pending for the affected subjects; they are never silently omitted or zero. */
-  concurrency?:number;inFlightByteCap?:number;deadlineAtMs?:number}){
+  concurrency?:number;inFlightByteCap?:number;deadlineAtMs?:number;
+  /** One slow Game loses only its own turn: an answer after this moment leaves it Pending for this read. */
+  answerByMs?:number}){
   const {current,policy,binder,check,signal}=input;
   const bound:ReturnType<typeof bindSourceGrades>[]=[],chapters:HistoricalChapter[]=[];
   const pendingSources:HostedPendingSource[]=[];
@@ -44,9 +50,6 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
   const context:DerivedContext=new Map();
   const artifact=async(meta:any)=>{
     check();
-    if(!meta||!Number.isSafeInteger(meta.bytes)||meta.bytes<1||meta.bytes>16*1024*1024||
-      !Number.isSafeInteger(meta.uncompressedBytes)||meta.uncompressedBytes<1||meta.uncompressedBytes>128*1024*1024)
-      throw new HttpsError('resource-exhausted','Private social artifact exceeds its read budget.');
     let bytes:Buffer;
     try{bytes=await readRetainedArtifact(input.bucket,meta);}catch{throw new HttpsError('data-loss','Private social source integrity verification failed.');}
     check();return {metadata:meta,base64:bytes.toString('base64')};
@@ -87,19 +90,23 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
       if(kept!==null)try{return combine(kept);}catch{}
     }
     if(input.deadlineAtMs!==undefined&&Date.now()>input.deadlineAtMs)return empty();
+    if(![loaded.recordedEvents,loaded.statisticsArtifact].every(withinBudget))return empty('RECORDING_TOO_LARGE');
     const payload={snapshot:request.snapshot,events:await artifact(loaded.recordedEvents),
       statisticsArtifact:await artifact(loaded.statisticsArtifact),historicalOrder:request.historicalOrder};
     if(Buffer.byteLength(JSON.stringify(payload))>40*1024*1024)
-      throw new HttpsError('resource-exhausted','Private social transport budget exceeded.');
+      return empty('RECORDING_TOO_LARGE');
     let raw;
+    const turn=new AbortController(),timer=input.answerByMs===undefined?undefined:
+      setTimeout(()=>turn.abort(),Math.max(0,input.answerByMs-Date.now()));
     try{
       if(!sourceQualified||!policy.processorApproved(today))throw new Error('EU_SOURCE_PRODUCER_ATTESTATION_PENDING');
       raw=await (input.derive??((p,s)=>callVerifiedWorker(input.env.REPLAY_WORKER_URL!,
-        '/social-hosted-grade-v1',p,{signal:s})))(payload,signal);
-    }catch{
+        '/social-hosted-grade-v1',p,{signal:s})))(payload,AbortSignal.any([signal,turn.signal]));
+    }catch(error){
       check();
+      if((error as {code?:unknown})?.code==='out-of-range')return empty('RECORDING_TOO_LARGE');
       return empty(sourceQualified&&policy.processorApproved(today)?'WORKER_TRANSPORT_UNAVAILABLE':'SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE');
-    }
+    }finally{clearTimeout(timer);}
     let text:string,result:Unit;
     try{
       if(raw.compatibility?.legacy?.processorRevision!==today)throw new Error('UNEXPECTED_WORKER');

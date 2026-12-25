@@ -285,6 +285,30 @@ test('a reviewed Special result without recording evidence does not block earlie
   await assert.rejects(current.revalidate(),e=>e.code==='aborted');
 });
 
+test('a refused custom scenario with a confirmed result counts for nothing and hides nothing',async()=>{
+  const f=await hostedReady(),match=f.rows.get('matches/m'),game=f.rows.get('matches/m/games/g'),hash='a'.repeat(64);
+  const result={revision:1,source:'ADMIN_RESOLVED',type:'PLAYER_WIN',winningPlayerIds:[game.players[0].playerId],sourceGameId:'g'};
+  f.rows.set('matches/scenario',{...match,status:'COMPLETED',canonicalResult:result});
+  f.rows.set('matches/scenario/games/g',{gameNumber:1,status:'COMPLETED',players:game.players,canonicalResult:result});
+  f.rows.set('matches/scenario/recordingUpload/current',{gameId:'g',uploadId:'u'});
+  const receipt={state:'PENDING_VERSION',status:'UNSUPPORTED_GAME_SETTINGS',gameId:'g',matchId:'scenario',sourceHash:hash,original:{sha256:hash}};
+  const at='matches/scenario/games/g/recordingIngress/u';f.rows.set(at,receipt);
+  const collect=()=>collectMyCurrentBattleHistory({...f.input,maxOwnGames:8}),current=await collect();
+  assert.deepEqual(current.pending,[]);assert.deepEqual(current.battles.map(b=>b.battleId),['m']);assert.equal(current.coverage.currentSources,1);
+  // It is read inside the fence: a later upload for that Game is noticed.
+  f.rows.set('matches/scenario/recordingUpload/current',{gameId:'g',uploadId:'later'});
+  await assert.rejects(current.revalidate(),e=>e.code==='aborted');
+  f.rows.set('matches/scenario/recordingUpload/current',{gameId:'g',uploadId:'u'});
+  // The nearest misses stay Pending: another reason to hold it, a result nobody confirmed, no recording at all.
+  const pending=async()=>(await collect()).pending.map(p=>p.battleId);
+  f.rows.set(at,{...receipt,status:'UNSUPPORTED_BUILD'});assert.deepEqual(await pending(),['scenario']);
+  f.rows.set(at,{...receipt,state:'RECEIVED'});assert.deepEqual(await pending(),['scenario']);
+  f.rows.set(at,receipt);assert.deepEqual(await pending(),[]);
+  const played=f.rows.get('matches/scenario/games/g');
+  f.rows.set('matches/scenario/games/g',{...played,activeResultDisputeId:'d'});assert.deepEqual(await pending(),['scenario']);
+  f.rows.set('matches/scenario/games/g',played);f.rows.delete(at);assert.deepEqual(await pending(),['scenario']);
+});
+
 test('source or archived approval changed after collection aborts instead of returning cached private values',async()=>{
   for(const change of [f=>f.rows.set(HOSTED_POLICY_PATH,{...approval(),status:'REVOKED'}),
     f=>f.rows.get(f.sourcePath).state='WITHDRAWN',f=>f.rows.get('authLinks/owner').playerId='p2']){

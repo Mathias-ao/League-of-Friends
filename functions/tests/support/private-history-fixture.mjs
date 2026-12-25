@@ -12,7 +12,7 @@ export async function ready(){
  const snap=path=>{const data=copy(f.rows.get(path));return {exists:f.rows.has(path),id:path.split('/').at(-1),ref:ref(path),data:()=>data};};
  const list=(path,opts={})=>{const docs=[...f.rows.keys()].filter(k=>k.startsWith(path+'/')&&k.split('/').length===path.split('/').length+1)
   .sort().filter(k=>!opts.after||k.split('/').at(-1)>opts.after).slice(0,opts.limit??Infinity).map(snap);return {docs,size:docs.length};};
- const ref=path=>({path,get:async()=>snap(path),collection:k=>collection(path+'/'+k)});
+ const ref=path=>({path,id:path.split('/').at(-1),get:async()=>snap(path),collection:k=>collection(path+'/'+k)});
  const collection=(path,opts={})=>({path,isQuery:true,opts,doc:id=>ref(path+'/'+id),orderBy:()=>collection(path,opts),
   limit:limit=>collection(path,{...opts,limit}),startAfter:d=>collection(path,{...opts,after:d.id}),get:async()=>list(path,opts)});
  f.db.doc=ref;f.db.collection=collection;let onFinal=null;
