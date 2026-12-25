@@ -43,7 +43,7 @@ const PLAYER_KEPT=names(`steamName leagueAlias steamPersonaName steamIdentityVer
 /** As requestMembership.ts creates a player. */
 export const NEW_PLAYER={currentPowerRating:null,powerRatingGames:0,powerRatingAlgorithmVersion:null,provisionalRating:true,goldBalance:0};
 const PLAYER_DROPPED=names('goldReserved powerRatingProfileId powerRatingProfileVersion powerRatingUpdatedAt');
-const LEAGUE_FIELDS=names('activeSeasonId featuredEventId currentEmperorPlayerId warRoom personalityRevelation powerRatingProjection powerRatingProfileId updatedAt');
+const LEAGUE_FIELDS=names('activeSeasonId lastClosedSeasonId featuredEventId currentEmperorPlayerId warRoom personalityRevelation powerRatingProjection powerRatingProfileId updatedAt');
 /** The schedule and the triggers may write these again while the league is empty. They say nothing about a Game. */
 const REWRITTEN=path=>path==='leagueState/singleton'||path==='leagueState/records';
 
@@ -70,7 +70,7 @@ export async function readLeague(db){
   const strange=(kind,docs=0)=>unknown.set(kind,(unknown.get(kind)??0)+docs);
   const links=await db.collection('authLinks').get();
   const linked=new Set(links.docs.map(link=>link.data().playerId));
-  let admins=0,league=null;
+  const admins=new Set();let league=null;
   async function walk(collection,kind,parent){
     const refs=await collection.listDocuments();
     for(let at=0;at<refs.length;at+=100){
@@ -85,7 +85,7 @@ export async function readLeague(db){
           action=!linked.has(doc.id)?'delete':data&&isNewPlayer(data)?'keep':'reset';
           if(action!=='delete'&&data){
             for(const key of Object.keys(data))if(!PLAYER_KEPT.has(key)&&!PLAYER_DROPPED.has(key)&&!(key in NEW_PLAYER))strange('players (field '+key+')',1);
-            if(data.role==='ADMIN'&&data.membershipStatus==='ACTIVE')admins++;
+            if(data.role==='ADMIN'&&data.membershipStatus==='ACTIVE')admins.add(doc.id);
           }
         }else if(kind==='leagueState'){
           action='delete';
@@ -111,8 +111,9 @@ export async function readLeague(db){
     if(!action&&!RESET.has(id))strange(id);
     await walk(collection,id,action);
   }
-  if(!admins)problems.push('No active administrator with a sign-in link would be left.');
-  if(league?.currentEmperorPlayerId&&!linked.has(league.currentEmperorPlayerId))problems.push('The reigning Emperor has no sign-in link.');
+  if(!admins.size)problems.push('No active administrator with a sign-in link would be left.');
+  // Nobody else can open the new Season.
+  if(league?.currentEmperorPlayerId&&!admins.has(league.currentEmperorPlayerId))problems.push('The reigning Emperor is not an active administrator with a sign-in link.');
   items.sort((a,b)=>a.path<b.path?-1:1);
   return {items,kinds:[...kinds].sort(([a],[b])=>a<b?-1:1),unknown:[...unknown].sort(),problems};
 }
