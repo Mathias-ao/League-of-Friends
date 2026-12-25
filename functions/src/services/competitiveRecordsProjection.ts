@@ -39,10 +39,11 @@ async function measureGame(game:GameStatistics):Promise<void>{
   const admitted=qualifyReplay(game.matchId,game.gameId,match.data()??{},row.data()??{},game.sourceHash,evidence.row,
     process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1',false);
   // It changed since it was listed. The next attempt lists it again.
-  if(admitted.kind==='PENDING'||!evidence.row?.statistics)return;
+  if(admitted.kind==='PENDING'||!evidence.row)return;
   const bucket=getStorage().bucket(process.env.REPLAY_BUCKET||(process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT)+'.appspot.com');
   let facts:HonourFacts|null=null,reason:string|null=null;
   try{
+    if(!evidence.row.statistics)throw new Error('This recording has no stored statistics.');
     const raw=admitted.kind==='NATIVE'?nativeStatisticsExperienceInput(await readNativeArtifact(bucket,admitted.native.artifact,
         {sourceHash:game.sourceHash,eventsSha256:admitted.native.eventsSha256,extractionRunId:admitted.native.extractionRunId})):
       await readLegacyArtifact(bucket,evidence.row.statistics,false,()=>new HttpsError('data-loss','Stored statistics are damaged.'));

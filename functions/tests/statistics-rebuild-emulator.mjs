@@ -183,6 +183,10 @@ await refreshCompetitiveRecords();assert.deepEqual(await holder(),['a',50]);
 assert.equal((await db.doc('leagueState/records').get()).data().changed,false);
 await battle('r5',match(24,['a'],['b']));await recorded('r5','5'.repeat(64),60);
 await processRecords(input('r5'),actor);await refreshCompetitiveRecords();assert.deepEqual(await holder(),['a',60],'later results go on');
+// Nor does a recording that never had a file.
+await battle('r6',match(25,['c'],['d']));await recorded('r6','6'.repeat(64),95,false);
+await processRecords(input('r6'),actor);await refreshCompetitiveRecords();assert.deepEqual(await holder(),['a',60]);
+const without=(await db.doc('honourFacts/r6__g').get()).data();assert.equal(without.facts,null);assert.match(without.reason,/no stored statistics/);
 
 // The largest league: 64 players who have all met, over 2,000 Battles. Rewriting every row is the worst case.
 await reset();
