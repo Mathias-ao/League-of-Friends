@@ -1,10 +1,11 @@
 import {randomUUID} from 'node:crypto';
+import {gunzipSync,gzipSync} from 'node:zlib';
 import * as logger from 'firebase-functions/logger';
 import {Timestamp,type Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {buildPlayerPage,type OwnPlayerPart,type PlayerPart,type VeiledPlayerPart} from '../pages/playerPage.js';
 import {buildSeasonPage,type SeasonPart} from '../pages/seasonPage.js';
-import {buildBattlePage,type BattlePart} from '../pages/battlePage.js';
+import {buildBattlePage,buildSeasonStatisticsPage,type StatisticsPart} from '../pages/statisticsPages.js';
 import {buildEventPage,type EventPart,type OwnEventPart,type VerdictPart} from '../pages/eventPage.js';
 import type {GameStatistics} from '../engines/statisticsExperience.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
@@ -23,15 +24,18 @@ interface Kinds {
   season:{shared:SeasonPart;own:never;veiled:never;part:never};
   player:{shared:PlayerPart;own:OwnPlayerPart;veiled:VeiledPlayerPart;part:never};
   event:{shared:EventPart;own:OwnEventPart;veiled:VerdictPart;part:never};
-  battle:{shared:BattlePart;own:never;veiled:never;part:GameStatistics};
+  battle:{shared:StatisticsPart;own:never;veiled:never;part:GameStatistics[]};
+  /** The statistics of a Season. */
+  statistics:{shared:StatisticsPart;own:never;veiled:never;part:GameStatistics[]};
 }
 type Kind=keyof Kinds;
-/** `parts`: more of what every member may read, in documents of their own because of their size. */
+/** `parts`: more of what every member may read, in documents of their own and compressed because of their size. */
 export interface PageParts<Shared,Own,Veiled,Part>{shared:Shared;private:Record<string,Own>;veiled?:Veiled;parts?:Record<string,Part>}
 type Parts<K extends Kind>=PageParts<Kinds[K]['shared'],Kinds[K]['own'],Kinds[K]['veiled'],Kinds[K]['part']>;
 /** null: the subject does not exist (any more). */
 const builders:{[K in Kind]:(tx:Transaction,id:string)=>Promise<Parts<K>|null>}={
   season:buildSeasonPage,player:buildPlayerPage,event:buildEventPage,battle:buildBattlePage,
+  statistics:buildSeasonStatisticsPage,
 };
 export const pageId=(kind:Kind,id:string)=>kind+'_'+id;
 
@@ -104,7 +108,7 @@ async function claim(id:string,outdated=false):Promise<string|null>{
 async function store(id:string,mark:string,parts:PageParts<unknown,unknown,unknown,unknown>|null):Promise<boolean>{
   const own=[...Object.entries(parts?.private??{}).map(([player,part])=>['private/'+player,JSON.stringify(part)] as const),
     ...(parts?.veiled?[['veiled/part',JSON.stringify(parts.veiled)] as const]:[]),
-    ...Object.entries(parts?.parts??{}).map(([id,part])=>['parts/'+id,JSON.stringify(part)] as const)];
+    ...Object.entries(parts?.parts??{}).map(([id,part])=>['parts/'+id,gzipSync(JSON.stringify(part))] as const)];
   const payload=parts&&JSON.stringify(parts.shared);
   if([payload??'',...own.map(([,part])=>part)].some(part=>Buffer.byteLength(part)>MAX_PART_BYTES))throw new Error('A page part is too large to store.');
   return db.runTransaction(async tx=>{
@@ -157,7 +161,7 @@ async function pagesToRenew():Promise<string[]>{
     db.collection(collections.players).select('membershipStatus').get()]);
   const seasonId=league.data()?.activeSeasonId,season=typeof seasonId==='string'&&seasonId?pageId('season',seasonId):null;
   const events=season?await db.collection(collections.events).where('seasonId','==',seasonId).select().get():null;
-  const used=[...(season?[season]:[]),...(events?.docs??[]).map(row=>pageId('event',row.id)),...players.docs.filter(row=>row.data().membershipStatus!=='SUSPENDED').map(row=>pageId('player',row.id))];
+  const used=[...(season?[season,pageId('statistics',seasonId)]:[]),...(events?.docs??[]).map(row=>pageId('event',row.id)),...players.docs.filter(row=>row.data().membershipStatus!=='SUSPENDED').map(row=>pageId('player',row.id))];
   const now=Date.now(),ago=(ms:number)=>Timestamp.fromMillis(now-ms),fields=['version','builtAt','versionSince','mark'] as const;
   type Row=Pick<StoredPage,typeof fields[number]>;
   const [inUse,arrived,oldest]=await Promise.all([used.length?db.getAll(...used.map(page),{fieldMask:[...fields]}):[],
@@ -225,7 +229,7 @@ export async function readPage<K extends Kind>(kind:K,id:string,{owner,veiled=fa
     // Not everyone has a private part, such as an Event's onlooker.
     const [own,lifted]=parts.map(part=>part?.data()?.build===row.build?JSON.parse(part!.data()!.payload):null);
     return {shared,own:own as Kinds[K]['own']|null,veiled:lifted as Kinds[K]['veiled']|null,
-      parts:Object.fromEntries((more?.docs??[]).map(part=>[part.id,JSON.parse(part.data().payload) as Kinds[K]['part']]))};
+      parts:Object.fromEntries((more?.docs??[]).map(part=>[part.id,JSON.parse(gunzipSync(part.data().payload).toString('utf8')) as Kinds[K]['part']]))};
   });
   if(stored)return stored;
   const mark=await optional('claim',()=>claim(key,outdated));

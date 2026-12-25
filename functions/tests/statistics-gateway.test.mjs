@@ -34,7 +34,7 @@ const code=expected=>error=>error.code===expected;
 
 test('ACTIVE linked member forwards exact scope, original bearer and fixed OIDC audience once',async()=>{
   setup();let audience,transport;
-  const result=dataset({games:[{matchId:'other-members-battle',sourceRevision:7}],unavailableGames:1});
+  const result=dataset({games:[{matchId:'other-members-battle',sourceRevision:7}],unavailableGames:1,records:{season:[],league:[]}});
   const h=harness({getIdToken:async value=>{audience=value;return 'oidc-fixture';},
     fetcher:async(url,options)=>{transport={url,...options};return json({result});}});
   assert.deepEqual(await h.run(),result,'league-wide data is not restricted to the caller’s own Battles');

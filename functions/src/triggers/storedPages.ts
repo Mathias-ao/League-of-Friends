@@ -7,7 +7,7 @@ const region='europe-west1',retry=true;
 type Row=FirebaseFirestore.DocumentData|undefined;
 const versions=(event:{data?:{before:{data():Row};after:{data():Row}}})=>[event.data?.before.data(),event.data?.after.data()];
 const holders=(...rows:Row[])=>rows.flatMap(row=>(row?.holders??[]).map((holder:Row)=>holder?.playerId)).filter(id=>typeof id==='string'&&id);
-const of=(kind:'season'|'event'|'battle',id:unknown)=>typeof id==='string'&&id?[pageId(kind,id)]:[];
+const of=(kind:'season'|'event'|'battle'|'statistics',id:unknown)=>typeof id==='string'&&id?[pageId(kind,id)]:[];
 const players=(ids:string[])=>markPages(ids.map(id=>pageId('player',id)));
 
 /** Each of these only marks the pages that show the changed document. The mark then starts one build for all of them. */
@@ -34,8 +34,9 @@ export const markPagesOnEvent=onDocumentWritten({document:'events/{eventId}',reg
   await markPages(of('event',event.params.eventId));
   // These decide which free-for-all Battles have a Reckoning.
   const [before,after]=versions(event).map(row=>JSON.stringify([row?.seasonId,row?.eventEconomyBalance,row?.officialMatchIds,row?.warmupMatchIds]));
-  if(before!==after)await markPages((await db.collection('matches').where('eventId','==',event.params.eventId).select('format').get()).docs
-    .filter(row=>isFfaReckoningFormat(row.data().format)).map(row=>pageId('battle',row.id)));
+  if(before!==after)await markPages([...versions(event).flatMap(row=>of('statistics',row?.seasonId)),
+    ...(await db.collection('matches').where('eventId','==',event.params.eventId).select('format').get()).docs
+      .filter(row=>isFfaReckoningFormat(row.data().format)).map(row=>pageId('battle',row.id))]);
 });
 export const markPagesOnCountedWarmup=onDocumentWritten({document:'events/{eventId}/warmupSelections/{playerId}',region,retry},async event=>{
   await markPages(of('event',event.params.eventId));
@@ -47,12 +48,14 @@ export const markPagesOnGold=onDocumentWritten({document:'goldLedger/{entryId}',
   await markPages(versions(event).flatMap(row=>of('event',row?.eventId)));
 });
 export const markPagesOnReckoning=onDocumentWritten({document:'battleReckonings/{ceremonyId}',region,retry},async event=>{
-  await markPages(versions(event).flatMap(row=>[...of('event',row?.eventId),...of('battle',row?.matchId)]));
+  const rows=versions(event),eventIds=[...new Set(rows.map(row=>row?.eventId).filter(id=>typeof id==='string'&&id))];
+  const seasons=await Promise.all(eventIds.map(async id=>(await db.collection('events').doc(id).get()).data()?.seasonId));
+  await markPages([...rows.flatMap(row=>[...of('event',row?.eventId),...of('battle',row?.matchId)]),...seasons.flatMap(id=>of('statistics',id))]);
 });
 
 /** A result changes many documents within a second or two. Wait briefly and build once. No retry here: a failed page
  * keeps its mark, and the five-minute schedule builds it. */
-export const buildStoredPage=onDocumentWritten({document:'pages/{pageId}',region,memory:'512MiB',timeoutSeconds:120},async event=>{
+export const buildStoredPage=onDocumentWritten({document:'pages/{pageId}',region,memory:'1GiB',timeoutSeconds:120},async event=>{
   if(!asksForBuild(...versions(event) as [Row,Row]))return;
   try{await runStoredPage(event.params.pageId,1500);}
   catch(error){console.error('A stored page could not be built. The schedule tries again.',event.params.pageId,error);throw error;}
