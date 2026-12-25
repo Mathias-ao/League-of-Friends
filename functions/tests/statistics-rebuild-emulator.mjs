@@ -7,10 +7,16 @@ import {processAchievements} from '../lib/commands/processing/processAchievement
 import {processRecords} from '../lib/commands/processing/processRecords.js';
 import {processStatistics} from '../lib/commands/processing/processStatistics.js';
 import {ACHIEVEMENT_ENGINE_VERSION} from '../lib/engines/achievementEngine.js';
-import {REPLAY_PLAYER_AGGREGATES_VERSION} from '../lib/engines/replayPlayerAggregates.js';
+import {HONOUR_FACTS_VERSION} from '../lib/engines/honourFacts.js';
+import {SEASON_SHOWCASE_VERSION} from '../lib/engines/seasonShowcaseProjection.js';
+import {EXPERIENCE_VERSION,statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
+import {competitiveRecordsChanged,refreshCompetitiveRecords} from '../lib/services/competitiveRecordsProjection.js';
+import {statisticsMetadata} from '../lib/services/statisticsExperienceProjection.js';
 import {interceptTransactions} from './support/intercept-transactions.mjs';
 
 assert.match(process.env.FIRESTORE_EMULATOR_HOST??'',/^127\.0\.0\.1:[0-9]+$/);
+// No Storage here: a file that has to be read is a failed connection, never a call to a real bucket.
+process.env.FIREBASE_STORAGE_EMULATOR_HOST='127.0.0.1:1';
 const actor={source:'SYSTEM',authUid:'SYSTEM',playerId:null},start=1_700_000_000_000;
 const input=matchId=>({requestId:'statistics-'+matchId,matchId});
 const reset=()=>fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${process.env.GCLOUD_PROJECT}/databases/(default)/documents`,{method:'DELETE'});
@@ -99,19 +105,64 @@ await db.doc('achievementDefinitions/WON').update({status:'INACTIVE'});await pro
 const revoked=await rows('achievements');assert.equal(revoked.size,awards.size);
 for(const [path,row] of revoked)assert.equal(row.data.status,path.includes('WON')?'REVOKED':'ACTIVE');
 
-const aggregate=(playerId,value)=>({schemaVersion:REPLAY_PLAYER_AGGREGATES_VERSION,playerId,gamesAnalyzed:1,totalActions:1,totalDurationSeconds:1,weightedAverageRawApm:value,strategyCounts:{},
-  ageResearch:Object.fromEntries(['feudal','castle','imperial'].map(age=>[age,{samples:0,averageResearchStartSeconds:null,fastestResearchStart:null}])),
- 
-  highestPeak30sRawApm:{value,matchId:'m1',gameId:'g'},highestPeak60sRawApm:{value,matchId:'m1',gameId:'g'}});
-await db.doc('players/a/statistics/replayLifetime').set(aggregate('a',200));
-await processRecords(input('m1'),actor);
-const records=await rows('leagueRecords');assert.ok(records.size>0);
-await db.doc('players/b/statistics/replayLifetime').set(aggregate('b',300));
-restore=interceptTransactions(db,name=>{if(name==='set')throw new Error('Injected outage.');});
-await assert.rejects(processRecords(input('m3'),actor),/Injected outage/);restore();
-assert.deepEqual(await rows('leagueRecords'),records,'the standing records stay');
-await processRecords(input('m3'),actor);
-assert.notDeepEqual(await rows('leagueRecords'),records);
+// Records. The Statistics and the measures are written by hand; reading a real file is proven in the upload suite.
+const conditions={version:1,mapId:{value:9,source:'t'},moddedMap:{value:false,source:'t'},waterPercent:{value:0,source:'t'},waterPercentMax:{value:0,source:'t'},
+  sharedLandmass:{value:true,source:'t'},...Object.fromEntries(Object.entries({startingAge:0,endingAge:3,resources:0,population:200,speed:1.7,visibility:0,treaty:0,
+    customScenario:false,dataMod:false,cheats:false,empireWars:false,turbo:false,suddenDeath:false,allTechnologies:false}).map(([key,value])=>[key,{value,source:'t'}])),
+  players:[1,2].map(replaySlot=>({replaySlot,...Object.fromEntries(Object.entries({townCenters:1,villagers:3,usualVillagers:3,militaryBuildings:0}).map(([key,value])=>[key,{value,source:'t'}]))}))};
+const unread=Object.fromEntries(['ages','farmSites','castleSites','resourcesBy20','wallTilesBy20','groundPercentBy20','scoutArrivalAtMs','scouts','archers','fishingShips',
+  'townCentersPlacedAtMs','militaryActivity'].map(key=>[key,{status:'PENDING',value:null,reason:'NOT_IN_THIS_TEST'}]));
+async function recorded(id,sourceHash,apm,measure=true){
+  const battle=(await db.doc('matches/'+id).get()).data(),ref=db.doc(`matches/${id}/games/g`);
+  const players=battle.participants,playerMapping=players.map((player,i)=>({replaySlot:i+1,playerId:player.playerId}));
+  const game={status:'COMPLETED',canonicalResult:battle.canonicalResult,players,completedAt:battle.completedAt,activeReplayStatisticsId:sourceHash,replayStatisticsRevision:1};
+  const metadata=statisticsMetadata(id,'g',battle,game,{sourceHash,playerMapping}),bindingKey=statisticsBindingKey(metadata);
+  await ref.collection('replaySources').doc(sourceHash).set({state:'READY',sourceHash,matchId:id,gameId:'g',playerMapping,
+    experience:{version:EXPERIENCE_VERSION,seasonShowcaseVersion:SEASON_SHOWCASE_VERSION,bindingKey,gameConditions:conditions,durationMs:1_800_000,warnings:[],episodes:[],evidenceTruncated:false,
+      players:players.map(({playerId},i)=>({playerId,values:{apm:apm-i},models:{apm:'v1'},unavailable:{},responseTimes:[],details:[]}))}});
+  await ref.set(game);
+  if(measure)await db.doc(`honourFacts/${id}__g`).set({version:HONOUR_FACTS_VERSION,sourceHash,revision:1,bindingKey,
+    facts:{fixedTeams:true,startingTownCenters:1,relicsOnMap:5,mapTiles:120,evenHandicaps:true,usualVillagers:{},players:players.map(({playerId})=>({playerId,...unread}))}});
+}
+const apm=async(path='leagueRecords')=>(await db.doc(path+'/AR2_REC_APM').get()).data();
+const holder=async path=>{const row=await apm(path);return row&&[row.holders.map(own=>own.playerId).join(),row.value];};
+await db.doc('leagueRecords/HIGHEST_PEAK_30S_RAW_APM').set({code:'HIGHEST_PEAK_30S_RAW_APM'});
+await battle('r1',match(20,['a'],['b']));await battle('r2',match(21,['c'],['d']));
+await recorded('r1','1'.repeat(64),50);await recorded('r2','2'.repeat(64),70);
+await processRecords(input('r1'),actor);
+assert.deepEqual(await holder(),['c',70]);assert.deepEqual(await holder('seasons/S/replayRecords'),['c',70]);
+assert.equal((await db.doc('leagueRecords/HIGHEST_PEAK_30S_RAW_APM').get()).exists,false,'records of the old import are gone');
+assert.ok((await db.doc('leagueRecords/AR2_REC_WIN_STREAK').get()).data().value>=2);
+const records=await rows('leagueRecords');
+await processRecords(input('r2'),actor);assert.deepEqual(await rows('leagueRecords'),records,'a repeat writes no record');
+
+// A better Game whose recording cannot be read yet: the job waits and the standing records stay.
+await battle('r3',match(22,['e'],['f']));await recorded('r3','3'.repeat(64),90,false);
+await db.doc('matches/r3/games/g/replaySources/'+'3'.repeat(64)).update({statistics:{path:'none',sha256:'0'.repeat(64)}});
+await assert.rejects(processRecords(input('r3'),actor));
+assert.deepEqual(await rows('leagueRecords'),records);assert.ok((await job('r3')).pendingSteps.includes('RECORDS'));
+await recorded('r3','3'.repeat(64),90);
+restore=interceptTransactions(db,(()=>{let sets=0;return name=>{if(name==='set'&&++sets===2)throw new Error('Injected outage.');};})());
+await assert.rejects(processRecords(input('r3'),actor),/Injected outage/);restore();
+assert.deepEqual(await rows('leagueRecords'),records,'a rebuild that fails half-way changes nothing');
+await processRecords(input('r3'),actor);assert.deepEqual(await holder(),['e',90]);
+
+// Measures of a replaced recording never count, and a withdrawal gives the record back. The mark alone is enough.
+await refreshCompetitiveRecords();assert.deepEqual(await holder(),['e',90]);
+await db.doc('matches/r3/games/g/replaySources/'+'3'.repeat(64)).update({state:'WITHDRAWN'});
+await refreshCompetitiveRecords();assert.deepEqual(await holder(),['e',90],'nothing marked, nothing rebuilt');
+await competitiveRecordsChanged();await refreshCompetitiveRecords();assert.deepEqual(await holder(),['c',70]);
+// A dispute leaves the Battle out until it ends.
+await db.doc('matches/r2').update({activeResultDisputeId:'d'});await competitiveRecordsChanged();await refreshCompetitiveRecords();
+assert.deepEqual(await holder(),['a',50]);
+// A closed Season keeps its records; the league follows the correction.
+await db.doc('matches/r2').update({activeResultDisputeId:null});await competitiveRecordsChanged();await refreshCompetitiveRecords();
+await db.doc('seasons/S').update({status:'COMPLETED'});
+await db.doc('matches/r2').update({status:'VOID'});await competitiveRecordsChanged();await refreshCompetitiveRecords();
+assert.deepEqual(await holder('seasons/S/replayRecords'),['c',70]);assert.deepEqual(await holder(),['a',50]);
+// New numbers or methods rebuild once after a release, without any mark.
+await db.doc('leagueState/singleton').set({competitiveRecords:{factsVersion:'older'}},{merge:true});
+await db.doc('leagueRecords/AR2_REC_APM').delete();await refreshCompetitiveRecords();assert.deepEqual(await holder(),['a',50]);
 
 // The largest league: 64 players who have all met, over 2,000 Battles. Rewriting every row is the worst case.
 await reset();

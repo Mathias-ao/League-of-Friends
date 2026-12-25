@@ -68,7 +68,7 @@ const trade={tradeUnits:more,lasting:longer,tiles:count};
 const shape={
   choices:{ageComparison:decision(oneOf('NORMAL_RESEARCH_TIME','OWN_RESEARCH_TIME')),
     navalRushFightsCountOnWater:decision(yesOrNo),concludedEventCards:decision(oneOf('KEEP','JUDGE_AGAIN'))},
-  shared:{discipline:{BASIC:share,GOOD:share,STRONG:share,EXCEPTIONAL:share},provenVillagerShare:share,
+  shared:{discipline:{BASIC:share,GOOD:share,STRONG:share,EXCEPTIONAL:share},provenVillagerShare:decision(share),
     militaryActivity:{attackOrders:count,lasting:time},ecoFeudalByAfterFeudal:time,ecoCastleByAfterCastle:time,ecoExtraBy:time,
     effectiveAllianceLasts:time,
     significantAssist:{attackLasts:time,attackingObjects:count,helpingObjects:count,helpingShareOfDefence:share,helpLasts:time}},
@@ -140,7 +140,7 @@ const shape={
       technologiesByAfterCastle:time,discipline:level},
   },
   records:{minimumGame:{AR2_REC_FARMS:time,AR2_REC_COMMITTED_GAME:time,AR2_REC_RAIDS:time,AR2_REC_ASSISTS:time,AR2_REC_BATTLES:time,
-    AR2_REC_GOLD:time,AR2_REC_APM:time},drushAndRushUnits:count,fastCastleBoomTownCenters:count,fishBoomFishingShips:count},
+    AR2_REC_GOLD:time,AR2_REC_APM:time},drushAndRushUnits:count,fastCastleBoomTownCenters:count,fishBoomFishingShips:decision(count)},
   commendations:{rateMinutes:count,rateMinimumGame:time,placementsWithin:time,apmMinimumPlay:time,responses:count,perCategory:count,
     bars:{goldControl:rises,raidsOut:rises,battlesFought:rises,assistsOut:rises,cooperation:rises,tributeSent:rises,army20:rises,
       villagers20:rises,farmsPlaced:rises,villagerRequests:rises,townCenters:rises,unitRequests:rises,castles:rises,forward:rises,
@@ -148,8 +148,8 @@ const shape={
     timeBars:{castle:falls,imperial:falls,response:falls},villagerRequestsDiscipline:level},
   highDistinctions:{
     AR2_HIGH_LAST_STANDARD:{victories:more},
-    AR2_HIGH_SEAL_OF_PROSPERITY:{villagers:count,additionalTownCenters:count,housing:count,remoteZones:count},
-    AR2_HIGH_GILDED_DOMINION:{equalShare:amount,remoteGoldZones:count,tradeCarts:count,markets:count,gold:count},
+    AR2_HIGH_SEAL_OF_PROSPERITY:{by:time,villagers:count,additionalTownCenters:count,housing:count,remoteZones:count},
+    AR2_HIGH_GILDED_DOMINION:{by:time,equalShare:amount,remoteGoldZones:count,tradeCarts:count,markets:count,gold:count},
   },
   trophies:{
     AR2_TROPHY_SWIFT_ASCENT:{castleBy:time,maturityDays:count,maturityBattles:count,maturityRetainers:count},
@@ -172,8 +172,8 @@ function readShape(value:unknown,expected:Shape,label:string):Record<string,unkn
 /** The only approval check: the versions the owner approved and the exact numbers approved. Awards name the
  * version that granted them, so an entry never changes once a release has carried it. */
 const approved:Readonly<Record<string,string>>=Object.freeze({
-  // Owner, 20 and 22 December 2026 (14a, 14b). Three choices are still open and hold null.
-  AOF_RECOGNITION_BALANCE_V1:'f364a51193714015a0107656d23fe4ca7a90bf274382647dae32e6e7b5a0800e',
+  // Owner, 20 and 22 December 2026 (14a, 14b). Open choices hold null.
+  AOF_RECOGNITION_BALANCE_V1:'33d74ef628d7225fb76b8fe880e111925c8f3f4fc7b1d4597c5e4e086e386be9',
 });
 
 export function prepareRecognitionBalance(input:unknown):RecognitionBalance{

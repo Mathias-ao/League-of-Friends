@@ -73,6 +73,8 @@ export interface GameStatistics {
   gameConditions?:GameConditions;
   bindingKey?:string;version:string;matchId:string;gameId:string;seasonId:string|null;eventId:string|null;format:string;contextKey:string;
   orderAtMs:number;revision:number;sourceHash:string;eligible:boolean;exclusionReason:string|null;
+  /** From the current official result; null while there is none. */
+  winnerPlayerIds?:string[]|null;
   affectsSeason:boolean;affectsLifetime:boolean;durationMs:number;players:PlayerMeasurement[];
   episodes:EvidenceEpisode[];evidenceTruncated:boolean;warnings:string[];
   /** Current authoritative sibling identities, including unavailable sources. */
@@ -86,7 +88,11 @@ export interface GameStatistics {
   sourceMeasurementsEligible?:boolean;
 }
 export interface StatisticsScope {seasonId?:string;eventId?:string;matchId?:string;}
+/** One featured record as the Statistics page shows it. Nobody holds it while `value` is null. */
+export interface FeaturedRecord {code:string;name:string;tab:string;unit:string;value:number|null;holders:{playerId:string;name:string;matchId:string|null}[]}
 export interface StatisticsDataset {
+  /** With one Season only: its featured records and those of the whole league, from the same stored rows as every profile. */
+  records?:{season:FeaturedRecord[];league:FeaturedRecord[]};
   version:string;games:GameStatistics[];unavailableGames:number;
   reckoning?:import('./reckoningStatistics.js').ReckoningBattleStatistics[];
 }

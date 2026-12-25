@@ -1,0 +1,177 @@
+import {cardEligibility,conflictDecision,honourEligibility,type honourGroups} from './gameConditions.js';
+import type {HonourFacts,MilitaryActivity,PlayerHonourFacts} from './honourFacts.js';
+import type {Evidence} from './recordingEvidence.js';
+import type {RecognitionBalance} from './recognitionBalance.js';
+import {COMPETITIVE_RECORDS,FEATURED_READINGS} from './recognitionCatalogue.js';
+import type {GameStatistics,PlayerMeasurement} from './statisticsExperience.js';
+
+export const COMPETITIVE_RECORDS_VERSION='AOF_COMPETITIVE_RECORDS_V1';
+
+/** A record compares Games in one pool only (14b §3). Every record keeps land and water apart, and two split further. */
+export type RecordPool='LAND'|'WATER'|`LAND_MAP_${number}`|`WATER_MAP_${number}`|'LAND_EXTRA_VILLAGERS'|'WATER_EXTRA_VILLAGERS'|'SEASON_RESULTS';
+export interface RecordHolder {playerId:string;value:number;matchId:string|null;gameId:string|null}
+export interface RecordStanding {
+  schemaVersion:typeof COMPETITIVE_RECORDS_VERSION;
+  /** The identity, plus the pool where it is not the ordinary one. */
+  code:string;recordId:string;pool:RecordPool;name:string;tab:string;direction:'MIN'|'MAX';unit:string;
+  value:number;holders:RecordHolder[];
+}
+/** An official Game with its measures. */
+export interface RecordGame {game:GameStatistics;facts:HonourFacts}
+
+type Bag=Record<string,any>;
+type Group=typeof honourGroups[number];
+interface Reading {value:number;pool?:string}
+interface Rule {unit:string;groups:Group[];/** The Statistic whose settings rule applies too. */statistic?:string;
+  read:(own:{player:PlayerMeasurement;facts:PlayerHonourFacts;game:GameStatistics;all:HonourFacts;balance:RecognitionBalance})=>Evidence<Reading|null>}
+
+const pending=(reason:string)=>({status:'PENDING' as const,value:null,reason});
+/** Null: the player did not do this, which is no record and nothing unknown. */
+const known=(value:number|null,pool?:string):Evidence<Reading|null>=>({status:'QUALIFIED',value:value===null?null:{value,...(pool?{pool}:{})}});
+const seconds=(ms:number)=>Math.round(ms)/1000;
+const round=(value:number)=>Math.round(value*100)/100;
+const from=<T>(evidence:Evidence<T>,read:(value:T)=>Evidence<Reading|null>)=>evidence.status==='PENDING'?evidence:read(evidence.value);
+
+/** A measured Statistic. Without a value it is unavailable, never zero. */
+const statistic=(id:string,unit:string,groups:Group[],convert:(value:number,own:Parameters<Rule['read']>[0])=>number=value=>value):Rule=>({unit,groups,statistic:id,
+  read:own=>{
+    const value=own.player.values[id];
+    return typeof value==='number'?known(value===0?null:round(convert(value,own))):pending(own.player.unavailable[id]??'Not measured.');
+  }});
+const age=(name:'feudal'|'castle'|'imperial',normalMs:number):Rule=>({unit:'seconds',groups:['Age times'],
+  read:({facts,balance,game})=>from(facts.ages,ages=>{
+    // Which research time makes ages comparable is the owner's choice.
+    const choice=balance.choices.ageComparison,own=ages[name];
+    if(choice===null)return pending('OWNER_DECISION');
+    if(!own)return known(null);
+    if(choice==='OWN_RESEARCH_TIME')return own.arrivalAtMs===null?pending('RESEARCH_TIME_UNKNOWN'):known(own.reached?seconds(own.arrivalAtMs):null);
+    const at=own.startsAtMs+normalMs;
+    return known((own.reached??at<=game.durationMs)?seconds(at):null);
+  })});
+const nth=(evidence:Evidence<number[]>,count:number)=>from(evidence,times=>known(times.length>=count?seconds(times[count-1]):null));
+/** Military activity of 14a §2 (M) against one of these players. */
+export const showsMilitaryActivity=(rows:readonly MilitaryActivity[],balance:RecognitionBalance,opponents:readonly string[])=>
+  rows.some(row=>row.opposed&&opponents.includes(row.opponentPlayerId)&&row.orders>=balance.shared.militaryActivity.attackOrders&&
+    row.endedAtMs-row.startedAtMs>=balance.shared.militaryActivity.lasting);
+
+const RULES:Readonly<Record<string,Rule>>={
+  // The complete route is judged with the openings (F3); until then nobody holds it.
+  AR2_REC_DRUSH_FLUSH:{unit:'seconds',groups:['Openings','Early military'],read:()=>pending('ROUTE_NOT_JUDGED_YET')},
+  AR2_REC_SCOUT_RUSH:{unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.scouts,balance.records.drushAndRushUnits)},
+  AR2_REC_ARCHER_RUSH:{unit:'seconds',groups:['Openings','Early military'],read:({facts,balance})=>nth(facts.archers,balance.records.drushAndRushUnits)},
+  AR2_REC_FEUDAL:age('feudal',130_000),AR2_REC_CASTLE:age('castle',160_000),AR2_REC_IMPERIAL:age('imperial',190_000),
+  AR2_REC_FC_BOOM:{unit:'seconds',groups:['Openings'],read:({facts,balance})=>from(facts.ages,ages=>from(facts.townCentersPlacedAtMs,placed=>{
+    if(!ages.castle)return known(null);
+    if(ages.castle.arrivalAtMs===null)return pending('RESEARCH_TIME_UNKNOWN');
+    const needed=balance.records.fastCastleBoomTownCenters;
+    return known(ages.castle.reached&&placed.length>=needed?
+      seconds(Math.max(ages.castle.arrivalAtMs,[...placed].sort((a,b)=>a-b)[needed-1])):null);
+  }))},
+  AR2_REC_FISH_BOOM:{unit:'seconds',groups:['Openings'],read:({facts,balance})=>
+    balance.records.fishBoomFishingShips===null?pending('OWNER_DECISION'):nth(facts.fishingShips,balance.records.fishBoomFishingShips)},
+  AR2_REC_FARMS:{unit:'Farms',groups:['Totals and rates'],read:({facts})=>from(facts.farmSites,value=>known(value||null))},
+  AR2_REC_VILLAGERS_20:{unit:'Villagers',groups:['Early economy'],read:({player,all})=>{
+    const value=player.values.villagers20,usual=all.usualVillagers[player.playerId];
+    if(typeof value!=='number')return pending(player.unavailable.villagers20??'Not measured.');
+    return usual==null?pending('STARTING_VILLAGERS_UNKNOWN'):known(value,usual>3?'EXTRA_VILLAGERS':undefined);
+  }},
+  AR2_REC_COMMITTED_20:{unit:'resources',groups:['Early economy'],read:({facts})=>from(facts.resourcesBy20,value=>known(value||null))},
+  AR2_REC_COMMITTED_GAME:statistic('total','resources',['Totals and rates']),
+  AR2_REC_RAIDS:statistic('raidsOut','raids',[]),
+  AR2_REC_ASSISTS:{...statistic('assistsOut','assists',[]),read:own=>own.all.fixedTeams?statistic('assistsOut','assists',[]).read(own):known(null)},
+  AR2_REC_CASTLES:{unit:'Castles',groups:['Totals and rates'],read:({facts})=>from(facts.castleSites,value=>known(value||null))},
+  AR2_REC_BATTLES:statistic('battlesFought','engagements',[]),
+  AR2_REC_SCOUT_CONTACT:{unit:'seconds',groups:['Scouting'],read:({facts,all})=>from(facts.scoutArrivalAtMs,at=>
+    all.mapTiles===null?pending('MAP_SIZE_UNKNOWN'):known(at===null?null:seconds(at),'MAP_'+all.mapTiles))},
+  AR2_REC_WALLS_20:{unit:'tiles',groups:['Early economy'],read:({facts})=>from(facts.wallTilesBy20,value=>known(value||null))},
+  AR2_REC_MAP_EXPLORED_20:{unit:'% of the map',groups:['Scouting'],read:({facts})=>from(facts.groundPercentBy20,value=>known(value||null))},
+  AR2_REC_FORWARD:statistic('forward','placements',[]),
+  AR2_REC_GOLD:statistic('goldControl','× equal share',['Totals and rates'],(value,{game})=>value*game.players.length/100),
+  AR2_REC_RELICS:{unit:'% of the relics',groups:['Totals and rates'],read:own=>own.all.relicsOnMap===null?pending('RELICS_ON_MAP_UNKNOWN'):
+    own.all.relicsOnMap===0?known(null):statistic('relics','',[],value=>100*value/own.all.relicsOnMap!).read(own)},
+  AR2_REC_ECO_ZONES:statistic('expansions','zones',[]),
+  AR2_REC_APM:statistic('apm','APM',[]),
+  // A median of a few answers says little, so it needs as many as the Commendation (14b §4).
+  AR2_REC_RAID_RESPONSE:{unit:'s',groups:[],statistic:'response',read:({player,balance})=>{
+    const value=player.values.response;
+    return typeof value!=='number'?pending(player.unavailable.response??'Not measured.'):
+      known(player.responseTimes.length>=balance.commendations.responses?round(value):null);
+  }},
+  AR2_REC_BATTLE_ECO:statistic('ecoActionsFights','actions',[]),
+  AR2_REC_FASTEST_WIN:{unit:'seconds',groups:['Early economy'],read:({player,facts,game,balance})=>{
+    if(game.format==='FFA'||!game.winnerPlayerIds?.includes(player.playerId))return known(null);
+    const losers=game.players.map(row=>row.playerId).filter(id=>!game.winnerPlayerIds!.includes(id));
+    return from(facts.militaryActivity,rows=>showsMilitaryActivity(rows,balance,losers)?known(seconds(game.durationMs)):
+      // Activity is stored for the first 40 minutes, so a longer Game may hide it.
+      game.durationMs>40*60_000?pending('TIME_NOT_COVERED'):known(null));
+  }},
+};
+const ALL=[...COMPETITIVE_RECORDS,...FEATURED_READINGS];
+
+/** The record values of one Game: a reading, null for "did not do this", or why it is Pending or left out. */
+export function readGameRecords({game,facts}:RecordGame,balance:RecognitionBalance):{recordId:string;playerId:string;model:string;reading:Evidence<Reading|null>}[]{
+  if(!game.eligible||game.format==='AI_WARMUP')return [];
+  const count=game.players.length,groups=honourEligibility(game.gameConditions,count),water=conflictDecision(game.gameConditions,count);
+  const terrain=water.status==='COUNTS'?'LAND':water.status==='SWITCHED_OFF'&&water.setting==='water map'?'WATER':null;
+  const rows=[];
+  for(const {id} of ALL){
+    const rule=RULES[id];
+    if(!rule)continue;
+    const decisions=[...rule.groups.map(group=>groups[group]),...(rule.statistic&&!rule.groups.length?[cardEligibility(rule.statistic,game)]:[])];
+    if(decisions.some(decision=>decision.status==='SWITCHED_OFF'))continue;
+    const minimum=(balance.records.minimumGame as Readonly<Record<string,number>>)[id]??0;
+    if(game.durationMs<minimum)continue;
+    for(const player of game.players){
+      const own=facts.players.find(row=>row.playerId===player.playerId);
+      let reading:Evidence<Reading|null>=!own?pending('EVIDENCE_NOT_RECORDED'):decisions.some(decision=>decision.status==='PENDING')?pending('SETTING_UNREAD'):
+        terrain===null?pending('WATER_UNKNOWN'):facts.evenHandicaps===null?pending('HANDICAP_UNKNOWN'):
+        rule.read({player,facts:own,game,all:facts,balance});
+      if(reading.status==='QUALIFIED'&&reading.value)reading={status:'QUALIFIED',value:{value:reading.value.value,
+        pool:reading.value.pool?terrain+'_'+reading.value.pool:terrain!}};
+      rows.push({recordId:id,playerId:player.playerId,model:rule.statistic?player.models[rule.statistic]??'unknown':'HONOUR_FACTS',reading});
+    }
+  }
+  return rows;
+}
+
+function standing(recordId:string,pool:RecordPool,rows:readonly RecordHolder[],unit:string):RecordStanding{
+  const {name,tab,best}=ALL.find(row=>row.id===recordId)!;
+  const value=(best==='LOWEST'?Math.min:Math.max)(...rows.map(row=>row.value));
+  const holders=new Map<string,RecordHolder>();
+  // Every exact tie shares the record. A player's earliest Game with that value stands for them.
+  for(const row of rows)if(row.value===value&&!holders.has(row.playerId))holders.set(row.playerId,row);
+  return {schemaVersion:COMPETITIVE_RECORDS_VERSION,code:pool==='LAND'||pool==='SEASON_RESULTS'?recordId:recordId+'__'+pool,
+    recordId,pool,name:name+poolName(pool),tab,direction:best==='LOWEST'?'MIN':'MAX',unit,value,
+    holders:[...holders.values()].sort((a,b)=>a.playerId<b.playerId?-1:1)};
+}
+function poolName(pool:RecordPool):string{
+  const size=/_MAP_(\d+)$/.exec(pool)?.[1];
+  const parts=[pool.startsWith('WATER')?'water maps':'',size?`${size}-tile map`:'',pool.endsWith('EXTRA_VILLAGERS')?'extra starting Villagers':''].filter(Boolean);
+  return parts.length?' ('+parts.join(', ')+')':'';
+}
+
+/** The current records of one scope. `games` holds each canonical Game once; anything not proven is simply absent. */
+export function buildCompetitiveRecords(games:readonly RecordGame[],balance:RecognitionBalance):RecordStanding[]{
+  const ordered=[...games].sort((a,b)=>a.game.orderAtMs-b.game.orderAtMs||
+    (a.game.matchId+'\0'+a.game.gameId<b.game.matchId+'\0'+b.game.gameId?-1:1));
+  const pools=new Map<string,{recordId:string;pool:RecordPool;rows:(RecordHolder&{model:string})[]}>();
+  for(const entry of ordered)for(const {recordId,playerId,model,reading} of readGameRecords(entry,balance)){
+    if(reading.status==='PENDING'||!reading.value||model==='unknown')continue;
+    const pool=reading.value.pool as RecordPool,key=recordId+' '+pool;
+    const found=pools.get(key)??{recordId,pool,rows:[]};
+    pools.set(key,found);
+    found.rows.push({playerId,value:reading.value.value,matchId:entry.game.matchId,gameId:entry.game.gameId,model});
+  }
+  return [...pools.values()].map(({recordId,pool,rows})=>{
+    // Values of different measuring methods are never compared (07). The method of the latest Game counts.
+    const model=rows.at(-1)!.model;
+    return standing(recordId,pool,rows.filter(row=>row.model===model).map(({model:_,...row})=>row),RULES[recordId].unit);
+  }).sort((a,b)=>a.code<b.code?-1:1);
+}
+
+/** The longest run of Battle wins inside one Season, from the settled win and loss Statistics. */
+export function winStreakRecord(rows:readonly Bag[]):RecordStanding[]{
+  const best=rows.filter(row=>typeof row.playerId==='string'&&Number.isSafeInteger(row.longestWinStreak)&&row.longestWinStreak>=2)
+    .map(row=>({playerId:row.playerId as string,value:row.longestWinStreak as number,matchId:null,gameId:null}));
+  return best.length?[standing('AR2_REC_WIN_STREAK','SEASON_RESULTS',best,'wins')]:[];
+}

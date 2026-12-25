@@ -9,7 +9,7 @@ import {competitionId} from '../../services/competitionInput.js';
 import {runResultProcessingJob} from '../../triggers/processResultJob.js';
 import {reopenResultProcessingJob,resultProcessingJobId} from '../results/resultSupport.js';
 import {writeAdminAudit} from '../../services/audit.js';
-export const adminRetryResultProcessing=onCall({...callableOptions,timeoutSeconds:540},async request=>{
+export const adminRetryResultProcessing=onCall({...callableOptions,timeoutSeconds:540,memory:'1GiB'},async request=>{
   const actor=await requireAdmin(request),{matchId,reason}=request.data;competitionId(matchId,'Battle');
   if(typeof reason!=='string'||reason.trim().length<8||reason.length>1000)throw new HttpsError('invalid-argument','Explain why result processing should be retried.');
   const ref=db.collection('matches').doc(matchId);

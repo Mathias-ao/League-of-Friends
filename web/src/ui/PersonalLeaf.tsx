@@ -1,19 +1,13 @@
 import {useState,type ReactNode} from 'react';
 import {Medal,ScrollText} from 'lucide-react';
 import {Player,type AchievementSummary,type LeagueRecordSummary,type LeagueRepository,type LeagueSnapshot,type PlayerChronicleResponse,type PlayerProfile} from '../domain/league';
+import {formatRecord} from '../domain/records';
 
 const LIMIT=3;
 const date=(value:string|number)=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(value));
-const recordLabel=(code:string)=>code.toLowerCase().split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
+const recordLabel=({name,code}:LeagueRecordSummary)=>name??code.toLowerCase().split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
 
-function recordValue(record:LeagueRecordSummary){
-  if(record.value==null)return 'Held';
-  if(record.unit==='seconds'){
-    const seconds=Math.round(record.value);
-    return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-  }
-  return `${record.value}${record.unit?` ${record.unit}`:''}`;
-}
+const recordValue=(record:LeagueRecordSummary)=>record.value==null?'Held':formatRecord(record.value,record.unit);
 
 /** Oldest first, so the collection reads as a history. An undated award follows the dated ones. */
 const dated=(awards:AchievementSummary[])=>[...awards].sort((a,b)=>
@@ -88,13 +82,13 @@ export function PersonalLeaf({repository,profile,freshAwards,inscription,recogni
       </section>
       <section className="chronicle-selected-records" aria-busy={busy}>
         <div className="chronicle-section-heading"><ScrollText size={18}/><div><span className="eyebrow">SELECTED RECORDS</span><h3>Marks worth keeping close</h3></div></div>
-        {shown.length?<ol className="personal-leaf-shown">{shown.map(record=><li key={record.code}><strong>{recordLabel(record.code)}</strong><span>{recordValue(record)}</span></li>)}</ol>
+        {shown.length?<ol className="personal-leaf-shown">{shown.map(record=><li key={record.code}><strong>{recordLabel(record)}</strong><span>{recordValue(record)}</span></li>)}</ol>
           :<p className="chronicle-reserved-copy">No record has been chosen for this leaf.</p>}
         {held.length?<>
           <h4 className="personal-leaf-ledger-title">Records you presently hold</h4>
           <p className="personal-leaf-note">Only you see this list.{canChoose?' Choose up to three to keep on your leaf.':''}</p>
           <ul className="personal-leaf-ledger">{held.map(record=>{
-            const on=shownCodes.includes(record.code),label=recordLabel(record.code);
+            const on=shownCodes.includes(record.code),label=recordLabel(record);
             return <li key={record.code}><span>{label} · {recordValue(record)}</span>
               {canChoose&&<button type="button" aria-pressed={on} aria-label={`${on?'Remove':'Keep'} ${label} ${on?'from':'on'} your leaf`}
                 aria-disabled={busy||(!on&&shown.length>=LIMIT)}

@@ -1,4 +1,4 @@
-import {EXPERIENCE_VERSION,METRICS,median,type GameStatistics,type PlayerMeasurement} from '../domain/statistics';
+import {EXPERIENCE_VERSION,METRICS,median,type GameStatistics,type PlayerMeasurement,type StatisticsDataset} from '../domain/statistics';
 import type {MatchRecord,PlayerRecord} from '../domain/league';
 
 /** Deliberately synthetic fixtures, confined to the labelled preview repository. */
@@ -89,4 +89,25 @@ export function illustrativeGame(match:MatchRecord,index:number,players:PlayerRe
   for(const p of game.players){p.values.response=median(p.responseTimes);p.values.firstRaid=Math.min(...game.episodes.filter(e=>e.kind==='raid'&&e.actors.includes(p.playerId)).map(e=>e.atMs));}
   game.episodes.sort((a,b)=>a.atMs-b.atMs);
   return game;
+}
+
+/** Illustrative featured records in the shape the league stores. */
+export function previewRecords(players:readonly {playerId:string;steamName:string}[]):NonNullable<StatisticsDataset['records']>{
+  const rows:[code:string,name:string,tab:string,unit:string,value:number][]=[
+    ['AR2_REC_FEUDAL','Fastest Feudal Age','Opening','seconds',584],['AR2_REC_CASTLE','Fastest Castle Age','Opening','seconds',1002],
+    ['AR2_REC_IMPERIAL','Fastest Imperial Age','Opening','seconds',1790],['AR2_REC_FARMS','Most Farms Placed','Economy','Farms',58],
+    ['AR2_REC_VILLAGERS_20','Highest Villager Queue Estimate at 20','Economy','Villagers',61],
+    ['AR2_REC_COMMITTED_GAME','Most Resources Committed in One Game','Economy','resources',48250],
+    ['AR2_REC_RAIDS','Most Detected Raids Initiated','Military','raids',7],['AR2_REC_ASSISTS','Most Qualified Defensive Assists','Military','assists',4],
+    ['AR2_REC_BATTLES','Most Detected Engagement Battles','Military','engagements',31],
+    ['AR2_REC_FORWARD','Most Forward Building Placements','Map Presence','placements',12],
+    ['AR2_REC_GOLD','Highest Gold Infrastructure Influence','Map Presence','× equal share',1.62],
+    ['AR2_REC_RELICS','Most Unique Relic Touches','Map Presence','% of the relics',60],
+    ['AR2_REC_APM','Highest Average Full-Game APM','Execution','APM',68],['AR2_REC_RAID_RESPONSE','Fastest Raid Response','Execution','s',2.4],
+    ['AR2_REC_BATTLE_ECO','Most Economy Actions in Skirmishes','Execution','actions',88]];
+  const records=rows.map(([code,name,tab,unit,value],i)=>{
+    const holder=players[i%Math.max(1,players.length)];
+    return {code,name,tab,unit,value:holder?value:null,holders:holder?[{playerId:holder.playerId,name:holder.steamName,matchId:'preview-battle-4'}]:[]};
+  });
+  return {season:records,league:records};
 }
