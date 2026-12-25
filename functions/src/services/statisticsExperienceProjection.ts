@@ -1,4 +1,4 @@
-import {qualifyReplay,readEvidence,readLegacyArtifact} from './evidenceReader.js';
+import {isNativeEvidence,qualifyReplay,readEvidence,readLegacyArtifact} from './evidenceReader.js';
 import {publicPlayer} from '../queries/querySupport.js';
 import {getStorage} from 'firebase-admin/storage';
 import {type Transaction,type DocumentReference,type Query} from 'firebase-admin/firestore';
@@ -9,6 +9,7 @@ import {EXPERIENCE_VERSION,statisticsBindingKey,projectStatistics,type GameStati
 import {SEASON_SHOWCASE_VERSION,augmentSeasonShowcase} from '../engines/seasonShowcaseProjection.js';
 import {selectBattleShowcase} from '../engines/eventRoundoffShowcase.js';
 import {RECOGNITION} from '../engines/recognitionBalance.js';
+import {nativeStatisticsExperienceInput} from '../engines/nativeStatisticsReadAdapter.js';
 import {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
 import {collectReckoningStatistics} from './reckoningAuthority.js';
 export {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
@@ -44,8 +45,10 @@ async function hydrateProjection(matchId:string,gameId:string,match:any,game:any
   if(!source.statistics?.path||!source.statistics?.sha256)return;
   const project=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
   const bucket=process.env.REPLAY_BUCKET||`${project}.appspot.com`;
-  const raw=await readLegacyArtifact(getStorage().bucket(bucket),source.statistics,false,
+  const file=await readLegacyArtifact(getStorage().bucket(bucket),source.statistics,false,
     ()=>new HttpsError('data-loss','Stored statistics failed integrity verification or JSON decoding.'));
+  // The same view of the file as its publication, with every battle in it.
+  const raw=isNativeEvidence(source)?nativeStatisticsExperienceInput(file):file;
   const experience=augmentSeasonShowcase(raw,projectStatistics(raw,metadata),metadata);
   // Immutable source revision: backfill presentation only, never promote another replay.
   await sourceRef.update({experience});

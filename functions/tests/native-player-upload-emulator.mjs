@@ -319,6 +319,12 @@ async function runCase([name,format,expected]){
   assert.equal(battleDataset.games[0].revision,1);
   assert.equal(battleDataset.games[0].eligible,expected==='ACCEPTED');
   assert.deepEqual(battleDataset.games[0].players.map(p=>p.playerId).sort(),roster.map(p=>p.playerId).sort());
+  // After a release with another way of measuring, the stored statistics are read from the file again, with every battle.
+  const statisticsRef=gr.collection('replaySources').doc(sourceHash),published=(await statisticsRef.get()).data().experience;
+  await statisticsRef.update({'experience.seasonShowcaseVersion':'EARLIER','experience.episodes':[]});
+  assert.deepEqual(await getStatisticsExperience.run({auth:{uid:actor.authUid},data:{matchId}}),battleDataset);
+  const refreshed=(await statisticsRef.get()).data().experience;
+  for(const key of ['players','episodes','durationMs','bindingKey','seasonShowcaseVersion'])assert.deepEqual(refreshed[key],published[key],key);
   if(witnessMode){
     const witness=await diagnosticRenderWitness({receipt:response,dataset:battleDataset,
       expected:{matchId,gameId,sourceSha256:sourceHash,revision:response.replayStatisticsRevision},
