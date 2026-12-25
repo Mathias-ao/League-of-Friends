@@ -7,7 +7,7 @@ export const decided={...RECOGNITION,shared:{...RECOGNITION.shared,provenVillage
 const nothing={handicapPercent:100,ages:known({}),farmSites:known(0),castleSites:known(0),resourcesBy20:known(0),wallTilesBy20:known(0),groundPercentBy20:known(0),scoutArrivalAtMs:known(null),
   scouts:known([]),archers:known([]),fishingShips:known([]),townCentersPlacedAtMs:known([]),militaryActivity:known([]),civilizationId:1,leftAtMs:null,disciplineAfterFeudal:known([]),
   townCenterIdleBy20:known({idleMs:at(20),proven:1}),startingTownCenterDeletedAtMs:known(null),forwardTownCenters:known([]),farmsBy20:known(0),fishTraps:known(0),monks:known([]),siege:known([]),
-  wallsInOwnHalf:known([]),remoteZonesAt30:known(0),spiesDoneAtMs:known(null),forwardCastles:known([]),tradeRoutes:known([]),assists:known([]),teamEngagements:known({team:0,own:0}),
+  wallsInOwnHalf:known([]),remoteZonesAt30:known(0),economy:known([]),firstTradeCartSentAtMs:known(null),housingBy30:known(0),spiesDoneAtMs:known(null),forwardCastles:known([]),tradeRoutes:known([]),assists:known([]),teamEngagements:known({team:0,own:0}),
   production:pending('X'),placedAtMs:known({}),researchedAtMs:known({}),provenVillagers:known([]),startingVillagers:3,disciplineUntilCastle:known(null),deerPushedAtMs:known([]),forwardTowers:known([]),water:known(null),
   tributesSent:known([]),tributesReceived:known([]),alliances:known([]),kingsHoused:known([])};
 /** Every Game `played` made in this test file. */

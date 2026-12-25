@@ -1,4 +1,4 @@
-import {ownOf,playedSettings,versionInForce,officialGames,type HonourGame,type Own} from './distinctions.js';
+import {firstEarned,ownOf,playedSettings,officialGames,type HonourGame,type Own} from './distinctions.js';
 import {BUILDING,UNITS,all,any,openingOf,townCenters,type Known} from './openings.js';
 import {TECH} from './openingTechnologies.js';
 import type {RecognitionBalance} from './recognitionBalance.js';
@@ -58,12 +58,8 @@ export function buildSchools(games:readonly HonourGame[],versions:readonly Recog
   for(const playerId of new Set(ordered.flatMap(({game})=>game.players.map(player=>player.playerId)))){
     const own=ordered.filter(({game})=>game.players.some(player=>player.playerId===playerId)),held:{award:SchoolAward;entry:HonourGame}[]=[];
     for(const {id,name} of SCHOOLS){
-      // The first version that grants it stays its source, as for every Distinction.
-      const found=versions.flatMap((balance,version)=>{
-        const entry=own.find(row=>versionInForce(versions,row.game.orderAtMs)<=version&&judgeSchool(row,playerId,id,balance)===true);
-        return entry?[{entry,award:award(id,name,RULES[id].description,balance.version,entry)}]:[];
-      })[0];
-      if(found)held.push(found);
+      const found=firstEarned(own,versions,(entry,balance)=>judgeSchool(entry,playerId,id,balance));
+      if(found)held.push({entry:found.entry,award:award(id,name,RULES[id].description,found.balance.version,found.entry)});
     }
     if(!held.length)continue;
     const last=held.reduce((a,b)=>ordered.indexOf(b.entry)>ordered.indexOf(a.entry)?b:a),title=EPITHETS.find(row=>row.id==='AR2_EPITHET_THREE_SCHOOLS')!;

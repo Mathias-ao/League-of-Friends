@@ -29,7 +29,7 @@ export function statisticsMetadata(matchId:string,gameId:string,match:any,game:a
     orderAtMs:Number.isFinite(orderAtMs)?orderAtMs:0,revision:Number(game.replayStatisticsRevision??1),sourceHash:source.sourceHash??'',
     eligible,exclusionReason:eligible?null:disputed?'Result disputed':'Official Game result pending',
     winnerPlayerIds:eligible&&Array.isArray(game.canonicalResult?.winningPlayerIds)?game.canonicalResult.winningPlayerIds:null,
-    affectsSeason:match.context?.affectsSeasonStats!==false,affectsLifetime:match.context?.affectsLifetimeStats!==false,
+    act:match.scoringSnapshot?.rules?.act??null,affectsSeason:match.context?.affectsSeasonStats!==false,affectsLifetime:match.context?.affectsLifetimeStats!==false,
     roster:(game.players??[]).map((p:any)=>({...p,steamName:source.playerMapping?.find((m:any)=>m.playerId===p.playerId)?.sourceName??p.playerId})),mapping:source.playerMapping??[],opponents:source.opponentMapping??[]};
 }
 

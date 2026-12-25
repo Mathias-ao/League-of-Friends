@@ -44,7 +44,7 @@ const rises=(value:(own:Own)=>Evidence<number>,bars:(d:RecognitionBalance['disti
 
 const won=({player,game}:Own)=>!!game.winnerPlayerIds?.includes(player.playerId);
 const opponents=({player,game}:Own)=>game.players.map(row=>row.playerId).filter(id=>id!==player.playerId&&!sameTeam(game,player.playerId,id));
-function sameTeam(game:GameStatistics,a:string,b:string){
+export function sameTeam(game:GameStatistics,a:string,b:string){
   const team=(id:string)=>game.players.find(row=>row.playerId===id)?.team;
   return team(a)!=null&&team(a)===team(b);
 }
@@ -290,6 +290,14 @@ export function judgeGame(entry:HonourGame,playerId:string,familyId:string,balan
 export const versionInForce=(versions:readonly RecognitionBalance[],atMs:number)=>
   versions.reduce((found,row,i)=>row.from!==null&&atMs>=Date.parse(row.from+'T00:00:00Z')?i:found,0);
 
+/** The first Game that earns an honour without ranks, and the first version of the numbers that granted it. */
+export function firstEarned(games:readonly HonourGame[],versions:readonly RecognitionBalance[],judge:(entry:HonourGame,balance:RecognitionBalance)=>boolean|null){
+  for(const [version,balance] of versions.entries()){
+    const entry=games.find(row=>versionInForce(versions,row.game.orderAtMs)<=version&&judge(row,balance)===true);
+    if(entry)return {entry,balance};
+  }
+  return null;
+}
 /** Every Distinction the players hold, from all official Games. `games` holds each canonical Game once. A Game that is
  * Pending for a family gives it nothing yet and takes nothing from the others. */
 export function buildDistinctions(games:readonly HonourGame[],versions:readonly RecognitionBalance[]):Map<string,DistinctionAward[]>{

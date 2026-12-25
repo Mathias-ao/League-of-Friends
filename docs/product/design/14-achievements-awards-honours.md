@@ -378,7 +378,7 @@ One lifetime medal, no upgrade grades. Chronicle remembrance of original excepti
 
 **Examples:** 124 qualified estimated Villagers, three additional TC sites, applicable housing and four remote sites within 30 minutes qualifies even while fighting; same scale reached at 60 minutes, cancelled or implausible queues, repeated placements and unexpanded economies do not.
 
-**V1 status:** Included following authentic source validation. Reuse shared Personality projections with a 30-minute composite, plausible queue and civilization-aware housing qualification; defer an unsupported route rather than claim completed construction or economic outcomes.
+**V1 status:** Included following authentic source validation. Reuse shared Personality projections with a 30-minute composite, plausible queue and civilization-aware housing qualification; defer an unsupported route rather than claim completed construction or economic outcomes. The Villagers count when the recording proves the share of them the owner sets. Extra resources, another start than the standard one, and water maps leave the Seal out ([02](02-events.md#supported-game-settings)).
 
 ### 15.3 The Imperial Compass — formerly Explorer
 
@@ -421,6 +421,8 @@ Reuse existing Resource Commitment, Gold Infrastructure Influence, Trade Cart qu
 Actual Trade Cart receipts, trade-income proportions, mining totals and new economic reconstruction are not required. Do not infer them from determined Statistics. Trade Cogs do not substitute for the initial Trade Cart route.
 
 One lifetime medal, no upgrade grades; Chronicle remembrance of the original qualified strategic economic development using evidence-honest language. No Chronicle merit assessment, questions or endorsements.
+
+**How it is read (25 December 2026).** The economy is measured at 20:00, 30:00 and 45:00, and all five requirements must hold at the same one. In an FFA the player must have sent a Trade Cart to another player's Market by 45:00. Orders to an enemy's Market are not recorded, so without such an order it stays Pending. Gold fields beside an ally's start count for now.
 
 **Examples:** In 4v4, 21% qualified influence, two remote gold-associated sites, 28 qualified net Trade Cart requests, an own Market site and 4,800 qualified non-Trade-Cart gold commitments by 45 minutes qualify even in defeat. Gold control with eight carts, 40 carts without sufficient territorial influence, or 26 carts and qualifying territory but only 2,500 non-Trade-Cart gold commitments do not qualify. Cancelled or implausible queues, repeated placements, allied-start inflation and Treasury Gold spending do not qualify. A 1v1 or Warmup cannot qualify even if all numerical requirements are met.
 

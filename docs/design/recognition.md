@@ -2,7 +2,7 @@
 
 [recognition.json](../../functions/config/recognition.json) is the only home of the numbers behind Distinctions, Schools, records, Commendations, High Distinctions, Trophies and The Unbroken. [14a](../product/design/14a-opening-mastery.md) and [14b](../product/design/14b-attainment-requirements.md) hold their meaning, the proof each one needs and its nearest miss.
 
-**Written down is not yet in use.** Today the records, the Commendations, the Distinctions, the Schools, the grades of The Last Standard and the victories of The Unbroken are read from the file. F5 and F7 in the [System Map](../product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026) bring in the rest.
+**Written down is not yet in use.** Today the records, the Commendations, the Distinctions, the Schools, the grades of The Last Standard and the victories of The Unbroken are read from the file. F6 and F7 in the [System Map](../product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026) bring in the rest.
 
 The tests change every number of the Distinctions, Schools and records and expect another result. The few that wait for evidence are listed in `functions/tests/openings.test.mjs`.
 
