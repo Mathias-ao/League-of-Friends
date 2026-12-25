@@ -31,9 +31,9 @@ export const DELETE=names(`pages seasons events goldLedger leaguePointLedger war
   battleReckonings matches challenges rivalries relationships leagueRecords activity idempotencyKeys privateCouncil chronicleInscriptions
   recordingGameClaims gameEvidence declarationEvidence honourFacts brokenRecords finishedProfiles grandOpenings matchIndexCoverage
   achievementDefinitions replayAnalysisProfiles powerRatingProfiles`);
-/** Below a player, or below anything that is deleted. */
+/** Below a player, or below anything that is deleted. `statisticsExperience` is only in old data: the code stopped writing it with #495. */
 export const PART=names(`participants scoringSlots matchPlans warmupSelections warmupGuests warmupByes warmupChallenges ordinaryWarmupReservations
-  managementRequests standings warRoomStandings statistics replayRecords trophies economy entries held games civilizationDrafts actions revisions
+  managementRequests standings warRoomStandings statistics statisticsExperience replayRecords trophies economy entries held games civilizationDrafts actions revisions
   resultHistory resultSubmissions resultDisputes occurrence occurrenceRevisions occurrenceAttestations socialV1InvitationSlots judgments responses
   chronicleRareReviewedMoments recordingIngress recordingUpload replaySources replayStatistics nativeReplayValidations nativeReplayValidationJobs
   nativeReplayPublications evidenceEnrichments evidenceEnrichmentControl evidenceEnrichmentSelections evidenceEnrichmentAudit selections history audit
