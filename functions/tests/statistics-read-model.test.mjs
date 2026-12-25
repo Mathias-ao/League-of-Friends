@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {db} from '../lib/config/firebase.js';
 import {augmentSeasonShowcase} from '../lib/engines/seasonShowcaseProjection.js';
 import {projectStatistics,statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
-import {collectStatistics,rebuildStatisticsReadModels,statisticsMetadata} from '../lib/services/statisticsExperienceProjection.js';
+import {collectStatistics,statisticsMetadata} from '../lib/services/statisticsExperienceProjection.js';
 import {getStatisticsExperience} from '../lib/queries/getStatisticsExperience.js';
 
-test('authenticated reads and persisted totals follow active source, dispute, correction, opt-outs and deletion',async()=>{
+test('authenticated reads follow active source, dispute, correction, opt-outs and deletion',async()=>{
   const records=new Map([
     ['authLinks/account',{playerId:'a'}],['players/a',{steamName:'A',membershipStatus:'ACTIVE',role:'PLAYER'}],['players/b',{steamName:'B',membershipStatus:'ACTIVE'}],['seasons/s',{status:'ACTIVE'}],
     ['matches/m',{seasonId:'s',eventId:'e',status:'COMPLETED',format:'ONE_V_ONE',context:{affectsSeasonStats:true,affectsLifetimeStats:true}}],
@@ -33,17 +33,14 @@ test('authenticated reads and persisted totals follow active source, dispute, co
   await assert.rejects(getStatisticsExperience.run(request({matchId:'m/games/g'})),e=>e.code==='invalid-argument');
   assert.equal((await getStatisticsExperience.run(request({seasonId:'other'}))).games.length,0);
   assert.equal((await getStatisticsExperience.run(request({seasonId:'s'}))).games[0].eligible,true);
-  await rebuildStatisticsReadModels();await rebuildStatisticsReadModels();
-  const lifetime=()=>records.get('players/a/statistics/experienceLifetime');
-  const season=()=>records.get('seasons/s/statisticsExperience/a');
-  assert.equal(lifetime().games,1);assert.equal(lifetime().values.total.value,100);assert.equal(season().games,1);
+  const game=async()=>(await collectStatistics({matchId:'m'})).games[0];
+  assert.equal((await game()).players[0].values.total,100);
   g.activeResultDisputeId='dispute';
   assert.equal((await collectStatistics({matchId:'m'})).games[0].eligible,false);
-  await rebuildStatisticsReadModels();assert.equal(lifetime().games,0);assert.equal(season().games,0);
   delete g.activeResultDisputeId;
   const correction=structuredClone(source);correction.sourceHash='new';correction.experience.bindingKey=statisticsBindingKey(statisticsMetadata('m','g',match,g,correction));correction.experience.players[0].values.total=350;
   records.set('matches/m/games/g/replaySources/new',correction);g.activeReplayStatisticsId='new';g.replayStatisticsRevision=2;
-  await rebuildStatisticsReadModels();assert.equal(lifetime().values.total.value,350);
+  assert.equal((await game()).players[0].values.total,350);
   // A native-looking source cannot borrow the ordinary READY scalar pipeline
   // without explicit atomic native publication/official source qualification.
   correction.statistics={projectionDeliveryVersion:'AOF_DIRECT_SHARED_EPISODES_V1_EXPERIMENTAL'};
@@ -51,10 +48,13 @@ test('authenticated reads and persisted totals follow active source, dispute, co
   assert.equal(blockedNative.games.length,0);
   assert.equal(blockedNative.unavailableGames,1);
   delete correction.statistics;
-  match.context.affectsSeasonStats=false;await rebuildStatisticsReadModels();assert.equal(season().games,0);assert.equal(lifetime().games,1);
-  match.context.affectsLifetimeStats=false;await rebuildStatisticsReadModels();assert.equal(lifetime().games,0);
-  match.context.affectsLifetimeStats=true;await rebuildStatisticsReadModels();assert.equal(lifetime().games,1);
-  records.delete('matches/m/games/g');await rebuildStatisticsReadModels();assert.equal(lifetime().games,0);assert.deepEqual(lifetime().values,{});
+  match.context.affectsSeasonStats=false;assert.deepEqual([(await game()).affectsSeason,(await game()).affectsLifetime],[false,true]);
+  match.context.affectsSeasonStats=true;
+  // The winners always come from the current official result, never from the cached copy.
+  assert.equal((await game()).winnerPlayerIds,null);
+  g.canonicalResult.winningPlayerIds=['b'];correction.experience.winnerPlayerIds=['a'];
+  assert.deepEqual((await game()).winnerPlayerIds,['b']);delete g.canonicalResult.winningPlayerIds;
+  records.delete('matches/m/games/g');assert.equal(await game(),undefined);
   records.set('matches/m/games/g',g);
   onRead=path=>{if(path.endsWith('/replaySources/new')){g.activeResultDisputeId='concurrent-dispute';onRead=null;}};
   await assert.rejects(collectStatistics({matchId:'m'}),error=>error.code==='aborted');

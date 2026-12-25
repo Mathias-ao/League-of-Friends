@@ -1,4 +1,4 @@
-import {honourEligibility,honourGroups} from '../../../functions/src/engines/gameConditions';
+import {honourEligibility,honourGroups,recordedHandicap} from '../../../functions/src/engines/gameConditions';
 import {Decoration} from './VerdictArt'
 import {useState} from 'react';
 import {selectBattleShowcase,type EventShowcaseItem} from '../domain/eventRoundoffShowcase';
@@ -28,6 +28,8 @@ export function BattleAccomplishments({game,data,preview,ledger=false}:{ledger?:
       group==='Early military'?'Rushes and early raids':group;
     return decision.status==='SWITCHED_OFF'?[label+' switched off because of '+decision.setting+'.']:[];
   });
+  const boosts=(preview?[]:game.gameConditions?.players??[]).map(({replaySlot})=>recordedHandicap(game.gameConditions,replaySlot)??100).filter(percent=>percent>100);
+  if(boosts.length)notices.push(`No records for a player with a handicap above 100% (${[...new Set(boosts)].sort((a,b)=>a-b).join('%, ')}%). Everyone else’s count.`);
   if(!items.length&&!notices.length)return null;
   // The opened claim belongs to one viewer, Game and current source. Remount
   // its state synchronously on rebinding; returning from an unavailable source

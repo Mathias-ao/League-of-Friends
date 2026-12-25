@@ -78,7 +78,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 
 | Setting in the played Game | What it switches off |
 | --- | --- |
-| Starting age later than Dark Age, resources above Standard, or a start with extra Town Centers or Villagers | Openings, age-up times and early-economy and early-army honours (anything judged at 20:00 or earlier on economy or army spending). Extra Town Centers also switch off forward placements and expansion zones, which are measured from one starting Town Center |
+| Starting age later than Dark Age, resources above Standard, or a start with extra Town Centers or Villagers | Openings, age-up times and early-economy and early-army honours (anything judged at 20:00 or earlier on economy or army spending), and the records Fastest Official Win and Most Unique Wall Tile Orders at 20. Extra Town Centers also switch off forward placements and expansion zones, which are measured from one starting Town Center |
 | An official map that starts without a Town Center (such as Nomad) | The same honours as the first row, and those measured from the starting Town Center: forward placements and expansion zones |
 | An official map that starts with military buildings or towers (as Fortress can) | The same honours as the first row. Starting walls and gates alone (Arena, Hideout) are a normal start |
 | A water map: the players start on different landmasses, or more than half of the map is water | Raid and fight honours, because raids and fights at sea are not measured reliably. Owner decision, 23 December 2026 |
@@ -87,6 +87,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 | Slow or Casual speed | Honours for speed of play: actions per minute, raid response, Town Center idle time |
 | Revealed or explored map | Scouting honours |
 | Treaty | Rushes, early raids and early-military honours. Boom and Fast Castle ranks still count (owner, 24 December 2026) |
+| A handicap above 100% for one player | Every record and featured reading of that player in this Game, except the win streak. The other players' records count as usual. Fastest Official Win is also left out when anyone on the winning side has a boost. Records only |
 | Custom scenario, downloaded or modded map, data mod or cheats | **Not supported.** The recording is kept, nothing is measured from it, and the Emperor can still confirm the result |
 
 - **Effects add up.** A Game with a Feudal start and a treaty loses both groups, and keeps the rest.
@@ -101,7 +102,7 @@ Owner decision, 23 December 2026. This is the single home of which settings AoF 
 - **No spill-over.** A switched-off Game does not lower an average, break a record comparison or block another Game from qualifying.
 - **Ranked or unranked never matters.** League Games are played in private lobbies.
 - **Personality** has its own table of what each setting leaves out ([08](08-personality.md#settings)).
-- **Settings not listed here** (such as Empire Wars, Turbo, Sudden Death, all technologies or an Ending Age below Imperial) keep their honours Pending until a row is added. Regicide, diplomacy and handicaps have their own rules ([14b](14b-attainment-requirements.md), [03](03-warmup-round-table.md#handicap-vision)).
+- **Settings not listed here** (such as Empire Wars, Turbo, Sudden Death, all technologies or an Ending Age below Imperial) keep their honours Pending until a row is added. Regicide, diplomacy and handicaps outside records have their own rules ([14b](14b-attainment-requirements.md), [03](03-warmup-round-table.md#handicap-vision)).
 
 ## Scheduling and flexibility
 The suggested times are in [event-timing.json](../../../functions/config/event-timing.json) ([guide](../../design/event-timing.md)). They already existed in the code and were not stated here before.

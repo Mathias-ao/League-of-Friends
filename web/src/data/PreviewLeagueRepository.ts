@@ -1,7 +1,7 @@
 import {LeagueEvent,type LeagueRepository,type LeagueSnapshot,type EventDetail,type MatchDetail,type PlayerProfile,type EmperorsFavorBatch,type ReplayUploadResult,type ReplayStatisticsResult,type SocialHistoryResponse,type PlayerChronicleResponse,type PlayerChronicleRelationshipPage} from '../domain/league';
 import {eventDesignPreview,type EventDesignState} from './eventDesignPreview';
 import {lombardia} from './content';
-import {illustrativeGame} from './statisticsFixtures';
+import {illustrativeGame,previewRecords} from './statisticsFixtures';
 import {previewRelationshipData} from './relationshipPreview';
 import {FIRST_INSCRIPTION_VERSION,firstInscriptionCatalogue,FIRST_INSCRIPTION_PROMPT_IDS,withAnswer,validAnswer,isComplete,unanswered,composeOpeningPassage,type Answers,type PromptId} from '../../../functions/src/engines/firstInscriptionCatalogue';
 import type {FirstInscriptionState} from '../domain/firstInscription';
@@ -107,7 +107,7 @@ export class PreviewLeagueRepository implements LeagueRepository {
         if(index>=0){const match=design.matches[index];return {version:EXPERIENCE_VERSION,unavailableGames:0,games:(!scope.eventId||scope.eventId===eventId)&&(!scope.seasonId||scope.seasonId===design.event.seasonId)?[illustrativeGame(match,index,design.matches.flatMap(m=>m.participants))]:[]};}
       }
     }
-    return {version:EXPERIENCE_VERSION,unavailableGames:0,games:this.state.matches.filter(m=>(!scope.matchId||m.matchId===scope.matchId)&&(!scope.eventId||m.eventId===scope.eventId)&&(!scope.seasonId||m.seasonId===scope.seasonId)).map(m=>illustrativeGame(m,m.matchId.startsWith('preview-battle-')?Number(m.matchId.slice('preview-battle-'.length))-1:['sample-duel','sample-team'].indexOf(m.matchId),this.state.players))};
+    return {version:EXPERIENCE_VERSION,unavailableGames:0,...(scope.seasonId?{records:previewRecords(this.state.players)}:{}),games:this.state.matches.filter(m=>(!scope.matchId||m.matchId===scope.matchId)&&(!scope.eventId||m.eventId===scope.eventId)&&(!scope.seasonId||m.seasonId===scope.seasonId)).map(m=>illustrativeGame(m,m.matchId.startsWith('preview-battle-')?Number(m.matchId.slice('preview-battle-'.length))-1:['sample-duel','sample-team'].indexOf(m.matchId),this.state.players))};
   }
   async socialHistory():Promise<SocialHistoryResponse>{
     const owner=this.state.viewer?.playerId;
@@ -220,8 +220,8 @@ export class PreviewLeagueRepository implements LeagueRepository {
       {awardId:'preview-award-1',achievementId:'FIRST_BLOODLESS_FEUD',name:'First Rivalry',description:'Established a recurring contest across recorded Battles.'},
       {awardId:'preview-award-2',achievementId:'FIELD_COMPANION',name:'Field Companion',description:'Recorded repeated qualified cooperative participation.'}
     ]:[];
-    const records=isOwner?([['FASTEST_CASTLE_AGE','LOW','seconds',1002],['FASTEST_FEUDAL_AGE','LOW','seconds',601],['HIGHEST_PEAK_60S_APM','HIGH','APM',118],['MOST_MARKET_TRADES','HIGH','trades',34]] as const)
-      .map(([code,direction,unit,value])=>({code,direction,unit,value,holders:[{playerId:id,value,matchId:'preview-battle-4'}]})):[];
+    const records=isOwner?([['AR2_REC_FARMS','Most Farms Placed','Farms',58],['AR2_REC_CASTLE','Fastest Castle Age','seconds',1002],['AR2_REC_APM','Highest Average Full-Game APM','APM',68],['AR2_REC_RAIDS','Most Detected Raids Initiated','raids',7]] as const)
+      .map(([code,name,unit,value])=>({code,name,unit,value,holders:[{playerId:id,value,matchId:'preview-battle-4'}]})):[];
     return {player:p,lifetime:{competition:null,recordsHeld:records},activeSeason:{leaguePoints:p.leaguePoints??0,competition:{matchesPlayed:(p.wins??0)+(p.losses??0),matchesWon:p.wins??0,matchesLost:p.losses??0},recordsHeld:records},achievements,achievementCollection:isOwner?achievements:undefined,chronicleShowcase:isOwner?{selectedRecords:this.showcased.flatMap(code=>records.find(record=>record.code===code)??[])}:undefined,opponents:social.opponents,teammates:social.teammates,relationships:social.relationships};
   }
   async dispute(id:string,gameId:string,category:string,reason:string){

@@ -112,7 +112,16 @@ An effective alliance means both players set Ally towards each other and keep it
 
 ## 3. Records (26)
 
-Records stay as the registry defines them, with three changes: a minimum Game length for volume and rate records, a renamed Map Explored, and fixed rules for Fastest Win. A record compares only Games in the same comparability class, so a water map never beats a land map, for example.
+Every record has a minimum Game length where volume or rate counts, Map Explored is renamed, and Fastest Win has fixed rules.
+
+**Who competes with whom (one description, 25 December 2026; it replaces the eleven comparability classes of the older registry).** Each record is one contest across all formats, civilizations and maps, for the Season and for the league. Only these splits exist:
+
+- **Land and water maps** hold separate records, except for the Season win streak.
+- **Earliest Scout Contact** also has one record for each map size.
+- **Highest Villager Queue Estimate at 20** has a separate record for civilizations that start with extra Villagers.
+- **Most Qualified Defensive Assists** counts Games with fixed teams only.
+
+A Game takes part in a record only if its settings allow it, and a player with a handicap above 100% sets no record in it ([02](02-events.md#supported-game-settings)). Only a handicap that cannot be read is Pending. The Statistics page features the land records. Exact ties share a record. Values of different measuring methods are never compared: the method of the latest Game counts. Opening records use normal production times, because only orders are recorded.
 
 | Tab | Record | Measures | Change |
 | --- | --- | --- | --- |
@@ -123,7 +132,7 @@ Records stay as the registry defines them, with three changes: a minimum Game le
 | Opening | Fastest Castle Age | Projected C | — |
 | Opening | Fastest Imperial Age | Projected I | — |
 | Opening | Fastest Fast Castle Boom | C plus 2 additional TC sites | — |
-| Opening | Fastest Fish Boom | Water-start fishing signature | Water maps only |
+| Opening | Fastest Fish Boom | A set number of Fishing Ships from the first Dock; the owner decides the number | Any map with fishing water |
 | Economy | Most Farms Placed | Distinct Farm sites | Game of at least 25 min |
 | Economy | Highest Villager Queue Estimate at 20 | V(20:00) | — |
 | Economy | Most Resources Committed at 20 | Priced requests by 20:00 | — |
@@ -143,7 +152,7 @@ Records stay as the registry defines them, with three changes: a minimum Game le
 | Competition | Longest Official Season Win Streak | Consecutive Battle wins | Counted by Battle, not Game |
 | Competition | Fastest Official Win | Duration of a won Game | One Game, not a series. Excludes FFA. Requires M by the winner against the loser |
 
-**Featured records:** the registry’s 15 provisional candidates (3 per tab) become the featured set: Feudal, Castle and Imperial; Farms, Villagers at 20 and Resources in One Game; Raids, Assists and Engagements; Forward, Gold and Relics; APM, Raid Response and Economy Actions in Skirmishes. The last two are featured readings from the registry’s extra cabinet support, not part of the 26 records.
+**Featured records:** the registry’s 15 provisional candidates (3 per tab) become the featured set: Feudal, Castle and Imperial; Farms, Villagers at 20 and Resources in One Game; Raids, Assists and Engagements; Forward, Gold and Relics; APM, Raid Response and Economy Actions in Skirmishes. The last two are featured readings, not part of the 26 records. Raid Response needs at least five responses, as the Commendation does.
 
 ## 4. Commendations (64)
 

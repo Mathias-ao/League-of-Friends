@@ -1,11 +1,11 @@
 import {qualifyReplay,readEvidence,readLegacyArtifact} from './evidenceReader.js';
 import {publicPlayer} from '../queries/querySupport.js';
 import {getStorage} from 'firebase-admin/storage';
-import {Timestamp,type Transaction,type DocumentReference,type Query} from 'firebase-admin/firestore';
+import {type Transaction,type DocumentReference,type Query} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
 import {currentOfficialGameOutcome} from "../engines/recordingMatchFacts.js";
-import {EXPERIENCE_VERSION,StatisticsExperience,statisticsBindingKey,projectStatistics,type GameStatistics,type ProjectionMetadata,type StatisticsScope,type StatisticsDataset} from '../engines/statisticsExperience.js';
+import {EXPERIENCE_VERSION,statisticsBindingKey,projectStatistics,type GameStatistics,type ProjectionMetadata,type StatisticsScope,type StatisticsDataset} from '../engines/statisticsExperience.js';
 import {SEASON_SHOWCASE_VERSION,augmentSeasonShowcase} from '../engines/seasonShowcaseProjection.js';
 import {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
 import {collectReckoningStatistics} from './reckoningAuthority.js';
@@ -26,10 +26,16 @@ export function statisticsMetadata(matchId:string,gameId:string,match:any,game:a
     contextKey:[match.opponentKind==='AI'?'AI_WARMUP':match.format??'UNKNOWN',JSON.stringify(stable(comparisonConfig))].join(' · '),
     orderAtMs:Number.isFinite(orderAtMs)?orderAtMs:0,revision:Number(game.replayStatisticsRevision??1),sourceHash:source.sourceHash??'',
     eligible,exclusionReason:eligible?null:disputed?'Result disputed':'Official Game result pending',
+    winnerPlayerIds:eligible&&Array.isArray(game.canonicalResult?.winningPlayerIds)?game.canonicalResult.winningPlayerIds:null,
     affectsSeason:match.context?.affectsSeasonStats!==false,affectsLifetime:match.context?.affectsLifetimeStats!==false,
     roster:(game.players??[]).map((p:any)=>({...p,steamName:source.playerMapping?.find((m:any)=>m.playerId===p.playerId)?.sourceName??p.playerId})),mapping:source.playerMapping??[],opponents:source.opponentMapping??[]};
 }
 
+/** Storage trouble is worth another attempt. A file that is gone or broken is not, and leaves only its Game out. */
+export const unreadable=(error:unknown)=>{
+  const code=(error as {code?:unknown})?.code;
+  return code===undefined||code===404||code==='data-loss';
+};
 async function hydrateProjection(matchId:string,gameId:string,match:any,game:any,sourceRef:DocumentReference,source:any):Promise<void>{
   const metadata=statisticsMetadata(matchId,gameId,match,game,source);
   if(source.experience?.version===EXPERIENCE_VERSION&&source.experience?.seasonShowcaseVersion===SEASON_SHOWCASE_VERSION&&source.experience?.bindingKey===statisticsBindingKey(metadata))return;
@@ -59,11 +65,12 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
   const checkpoints:{ref:DocumentReference;token:string;kind:string}[]=[];
   const token=(value:any,kind:string)=>JSON.stringify(stable(kind==='match'?{status:value?.status,opponentKind:value?.opponentKind,aiParticipation:value?.aiParticipation,context:value?.context,format:value?.format,seasonId:value?.seasonId,eventId:value?.eventId,completedAt:value?.completedAt,firstCompletedAt:value?.firstCompletedAt,dispute:value?.activeResultDisputeId,config:value?.gameConfigSnapshot,seriesRule:value?.seriesRule,result:value?.canonicalResult,participants:value?.participants}:kind==='game'?{status:value?.status,result:value?.canonicalResult,players:value?.players,source:value?.activeReplayStatisticsId,revision:value?.replayStatisticsRevision,dispute:value?.activeResultDisputeId,config:value?.gameConfigSnapshot,completedAt:value?.completedAt,gameNumber:value?.gameNumber,resolutionReason:value?.resolutionReason,recordingResultBinding:value?.recordingResultBinding,statisticsState:value?.replayStatisticsState}:{state:value?.state,hash:value?.sourceHash,statistics:value?.statistics,mapping:value?.playerMapping,opponents:value?.opponentMapping,nativePublication:value?.nativePublicationVersion,ordinaryUpload:value?.ordinaryUploadVersion,sourceRevision:value?.replayStatisticsRevision,processorRevision:value?.processorRevision,validationId:value?.nativeValidationCandidateId,artifactRevision:value?.artifactRevision,originalRecording:value?.originalRecording,recordedEvents:value?.recordedEvents,extraction:value?.extraction}));
   const checkpoint=(ref:DocumentReference,value:any,kind:string)=>{if(!transaction)checkpoints.push({ref,token:token(value,kind),kind});};
-  for(const matchSnapshot of snapshots){
-    if(!matchSnapshot.exists)continue;
+  const readBattle=async(matchSnapshot:any):Promise<GameStatistics[]>=>{
+    const games:GameStatistics[]=[];
+    if(!matchSnapshot.exists)return games;
     const match=matchSnapshot.data();checkpoint(matchSnapshot.ref,match,'match');
-    if(match.status==='PROPOSED')continue;
-    if(scope.seasonId&&match.seasonId!==scope.seasonId||scope.eventId&&match.eventId!==scope.eventId)continue;
+    if(match.status==='PROPOSED')return games;
+    if(scope.seasonId&&match.seasonId!==scope.seasonId||scope.eventId&&match.eventId!==scope.eventId)return games;
     const gameQuery=matchSnapshot.ref.collection('games'),gameSnapshots=await read(gameQuery);
     if(!transaction)queries.push({ref:gameQuery,ids:queryIds(gameSnapshots.docs)});
     const manifest=statisticsGameManifest(match,gameSnapshots.docs.map((snapshot:any)=>({...snapshot.data(),gameId:snapshot.id})));
@@ -80,7 +87,14 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
       if(admission.kind==='PENDING'){unavailableGames++;continue;}
       const nativeQualified=admission.kind==='NATIVE';
       const expectedBinding=statisticsBindingKey(statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source));
-      if(hydrate&&(source.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding)){await hydrateProjection(matchSnapshot.id,gameSnapshot.id,match,game,sourceRef,source);source=(await readEvidence(gameSnapshot.ref,sourceId,read)).row;}
+      if(hydrate&&(source.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding)){
+        try{await hydrateProjection(matchSnapshot.id,gameSnapshot.id,match,game,sourceRef,source);}
+        catch(error){
+          if(!unreadable(error))throw error;
+          console.error('A stored recording cannot be read, so its Game has no Statistics',matchSnapshot.id,gameSnapshot.id,error);
+          unavailableGames++;continue;
+        }
+        source=(await readEvidence(gameSnapshot.ref,sourceId,read)).row;}
       if(source?.experience?.version!==EXPERIENCE_VERSION||source.experience?.seasonShowcaseVersion!==SEASON_SHOWCASE_VERSION||source.experience?.bindingKey!==expectedBinding){unavailableGames++;continue;}
       const metadata=statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source);
       const {mapping:_,roster,...base}=metadata;
@@ -93,7 +107,10 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
         !game.canonicalResult&&['READY','AWAITING_CONFIRMATION'].includes(game.status);
       games.push({...experience,...base,...manifest,sourceMeasurementsEligible,players:experience.players.map(p=>({...p,name:names.get(p.playerId)??p.playerId,team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:roster.find(r=>r.playerId===p.playerId)?.civilization??null}))});
     }
-  }
+    return games;
+  };
+  // Several Battles at a time, in their own order. One after another, a few Seasons would hold the reads for many seconds.
+  for(let i=0;i<snapshots.length;i+=16)games.push(...(await Promise.all(snapshots.slice(i,i+16).map(readBattle))).flat());
   const reckoning=process.env.AOF_RECKONING_V1==='enabled'
     ? transaction ? await collectReckoningStatistics(snapshots,transaction,!!scope.seasonId)
       : await db.runTransaction(async tx=>collectReckoningStatistics(scope.matchId
@@ -103,32 +120,4 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
   for(const c of checkpoints){const fresh=await c.ref.get();if(!fresh.exists||token(fresh.data(),c.kind)!==c.token)throw new HttpsError('aborted','Statistics inputs changed during loading; retry for a coherent revision.');}
   for(const q of queries){const fresh=await q.ref.get();if(queryIds(fresh.docs)!==q.ids)throw new HttpsError('aborted','Statistics scope changed during loading; retry for a coherent revision.');}
   return {version:EXPERIENCE_VERSION,games,unavailableGames,...(reckoning.length?{reckoning}:{})};
-}
-
-/** A transaction-wide rebuild is intentional for a small private league.
- * Reading the authoritative Games and writing complete replacements prevents
- * duplicate delivery, stale out-of-order triggers, and correction double counts.
- */
-export async function rebuildStatisticsReadModels():Promise<void>{
-  await db.runTransaction(async transaction=>{
-    const dataset=await collectStatistics({},transaction);
-    // Include empty scopes so withdrawal/deletion clears previously persisted totals.
-    const playersSnapshot=await transaction.get(db.collection('players'));
-    const seasonsSnapshot=await transaction.get(db.collection('seasons'));
-    const playerIds=[...new Set([...playersSnapshot.docs.map(p=>p.id),...dataset.games.flatMap(g=>g.players.map(p=>p.playerId))])];
-    const seasons=[...new Set([...seasonsSnapshot.docs.map(s=>s.id),...dataset.games.map(g=>g.seasonId).filter((id):id is string=>!!id)])];
-    const lifetime=new StatisticsExperience(dataset.games.filter(g=>g.affectsLifetime));
-    const lifetimeRows=lifetime.aggregate();
-    const seasonalRows=new Map(seasons.map(id=>[id,new StatisticsExperience(dataset.games.filter(g=>g.seasonId===id&&g.affectsSeason)).aggregate()]));
-    const writes:{ref:DocumentReference;data:unknown}[]=[];
-    for(const id of playerIds){
-      const row=lifetimeRows.find(p=>p.playerId===id);
-      writes.push({ref:db.collection('players').doc(id).collection('statistics').doc('experienceLifetime'),data:{version:EXPERIENCE_VERSION,playerId:id,games:row?.games??0,values:row?.values??{},updatedAt:Timestamp.now()}});
-      for(const seasonId of seasons){
-        const p=seasonalRows.get(seasonId)!.find(p=>p.playerId===id);
-        writes.push({ref:db.collection('seasons').doc(seasonId).collection('statisticsExperience').doc(id),data:{version:EXPERIENCE_VERSION,playerId:id,games:p?.games??0,values:p?.values??{},updatedAt:Timestamp.now()}});
-      }
-    }
-    for(const write of writes)transaction.set(write.ref,write.data as Record<string,unknown>);
-  });
 }

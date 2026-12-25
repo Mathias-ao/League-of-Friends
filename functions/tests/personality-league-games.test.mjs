@@ -319,6 +319,7 @@ test('synthetic: Donjon, Bombard Tower and Fortified Church count; an Outpost an
   assert.equal(daring([...home(4),[87,'midMap']]).value,0);
 });
 test('every building of the worker catalogue is either strategic or ignored, never both',()=>{
-  const {buildings}=JSON.parse(readFileSync(new URL('../../replay-tools/entity-catalog/aoe2de-188329-v2.json',import.meta.url)));
-  assert.deepEqual([...STRATEGIC_BUILDINGS,...OTHER_BUILDINGS].sort((a,b)=>a-b),Object.keys(buildings).map(Number).sort((a,b)=>a-b));
+  const ids=(name,part)=>Object.keys(JSON.parse(readFileSync(new URL('../../replay-tools/entity-catalog/'+name,import.meta.url)))[part]).map(Number);
+  assert.deepEqual([...STRATEGIC_BUILDINGS,...OTHER_BUILDINGS].sort((a,b)=>a-b),
+    [...new Set([...ids('aoe2de-188329-v2.json','buildings'),...ids('game-data-188329-gate-foundations.json','foundations')])].sort((a,b)=>a-b));
 });

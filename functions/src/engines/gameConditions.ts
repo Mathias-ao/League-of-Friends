@@ -34,6 +34,10 @@ function water(c:GameConditions):Decision{
   if(together===false||least!==null&&least>WATER_MAP_ABOVE_PERCENT)return off('water map');
   return together===true&&least!==null&&most!==null&&most<=WATER_MAP_ABOVE_PERCENT?counts:pending;
 }
+/** A player's handicap from the lobby: 100 is none, more is a boost. Null when it cannot be read. */
+export const recordedHandicap=(c:GameConditions|null|undefined,replaySlot:number):number|null=>
+  read(c?.players?.find(player=>player.replaySlot===replaySlot)?.handicapPercent);
+
 const natural=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 
 const unsupportedNames={customScenario:'custom scenario',moddedMap:'modded map',dataMod:'data mod',cheats:'cheats'} as const;

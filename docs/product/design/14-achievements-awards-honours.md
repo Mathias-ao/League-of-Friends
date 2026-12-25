@@ -56,7 +56,7 @@ Honours is the collective thematic term. Records and personal bests retain their
 
 - 38 progressive Distinction families and 152 rank positions (all original 37 retained plus Boom).
 - Three hidden single-stage lifetime School Distinctions: The Club, The Sword and Bow, The Plough. Not progressive ranks or High Distinctions.
-- 26 competitive records and 11 comparability classes.
+- 26 competitive records, compared in the pools of [14b §3](14b-attainment-requirements.md#3-records-26).
 - 64 ranked Battle and Event Commendations.
 - Two trophies: Fast Castle Trophy and Wonder Trophy.
 - Two epithets: The Unbroken and Master of the Three Schools.
@@ -114,7 +114,7 @@ Preserve the 64-ranked catalogue, artwork, stable identities, rank and family se
 
 ## 6. Personal bests and competitive records
 
-Personal bests describe a Retainer's best qualified comparable performance; competitive records describe the best qualified performance within an explicitly defined Season or League cohort. Use the existing 26 definitions and 11 comparability classes.
+Personal bests describe a Retainer's best qualified comparable performance; competitive records describe the best qualified performance within an explicitly defined Season or League cohort. Use the 26 definitions and the comparison pools of [14b §3](14b-attainment-requirements.md#3-records-26).
 
 Preserve the private owner-only personal best ledger in the Chronicle, complete qualified Record Book, exactly three featured record plaques per each of the five Statistics categories, shared competitive record possession for exact qualified ties and up to three voluntarily showcased record codes. Featured selections remain calibration. A record or PB does not automatically grant a Distinction or trophy. Season and League scopes remain independent. Corrections rebuild affected extrema and valid historical succession.
 

@@ -24,7 +24,9 @@ export const STRATEGIC_BUILDINGS:ReadonlySet<number>=new Set([12,49,79,82,87,101
 /** Every other building of the catalogue is ignored. One that is in neither list is unknown and keeps the scale Pending. */
 export const OTHER_BUILDINGS:ReadonlySet<number>=new Set([45,50,68,70,71,84,103,109,199,209,276,562,584,598,621,1021,1189,1734,1754,1808,1889,2556,
   // Walls and gates.
-  63,64,67,72,78,80,81,85,88,90,91,92,95,117,155,487,488,490,491,...Array.from({length:16},(_,i)=>659+i),...Array.from({length:16},(_,i)=>789+i)]);
+  63,64,67,72,78,80,81,85,88,90,91,92,95,117,155,487,488,490,491,...Array.from({length:16},(_,i)=>659+i),...Array.from({length:16},(_,i)=>789+i),
+  // Foundations of gates that are in the game data but not in the worker's catalogue.
+  1382,1582,2682]);
 
 export type LivingSourceProof={
   spatial?:ReviewedContextProof;

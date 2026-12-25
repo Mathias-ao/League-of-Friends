@@ -17,7 +17,8 @@ import {getPlayerChronicle} from '../lib/queries/getPlayerChronicle.js';
 import {getStatisticsExperience} from '../lib/queries/getStatisticsExperience.js';
 import {readSeasonCompetitionRecords} from '../lib/queries/seasonCompetitionRecord.js';
 import {readActiveNativeBattleDetail} from '../lib/queries/getActiveNativeBattleDetail.js';
-import {collectStatistics,rebuildStatisticsReadModels} from '../lib/services/statisticsExperienceProjection.js';
+import {collectStatistics} from '../lib/services/statisticsExperienceProjection.js';
+import {refreshCompetitiveRecords} from '../lib/services/competitiveRecordsProjection.js';
 import {resolveRecordingResult} from '../lib/services/recordingResult.js';
 import {readMyBattleOccurrence,attestBattleOccurrence} from '../lib/commands/results/battleOccurrence.js';
 import {verifiedOccurrence} from '../lib/integration/battleOccurrence.js';
@@ -321,8 +322,11 @@ async function runCase([name,format,expected]){
     witnesses.push({...witness,currentSourceRevisionRechecked:true});
   }
   let dataset=await collectStatistics({matchId});assert.equal(dataset.games.length,1);assert.equal(dataset.games[0].eligible,expected==='ACCEPTED');
-  await rebuildStatisticsReadModels();
-  assert.equal((await db.doc('players/'+actor.playerId+'/statistics/experienceLifetime').get()).data().games,expected==='ACCEPTED'?1:0);
+  // The records read the published file itself, so this proves the measuring step on a genuine recording.
+  await refreshCompetitiveRecords(true);
+  const measured=(await db.doc(`honourFacts/${matchId}__${gameId}`).get()).data();
+  assert.equal(measured?.facts?.players.length??0,expected==='ACCEPTED'?roster.length:0,measured?.reason);
+  if(name==='6'&&expected==='ACCEPTED')assert.equal((await db.doc('leagueRecords/AR2_REC_APM').get()).data()?.holders.length,1);
   const retryBegan=performance.now();
   const retryRecords=[];retryRecords.records=[];
   const retry=await performanceContext.run(retryRecords,()=>uploadReplay.run(request));

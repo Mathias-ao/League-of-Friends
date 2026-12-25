@@ -2,11 +2,11 @@
 
 [recognition.json](../../functions/config/recognition.json) is the only home of the numbers behind Distinctions, Schools, records, Commendations, High Distinctions, Trophies and The Unbroken. [14a](../product/design/14a-opening-mastery.md) and [14b](../product/design/14b-attainment-requirements.md) hold their meaning, the proof each one needs and its nearest miss.
 
-**Written down is not yet in use.** Today only the grades of The Last Standard and the victories of The Unbroken are read from the file. The Event's Commendations still use the older bars in `eventRoundoffCatalogue.ts` until F4. F2 to F7 in the [System Map](../product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026) bring in the rest.
+**Written down is not yet in use.** Today the records, the grades of The Last Standard and the victories of The Unbroken are read from the file. The Event's Commendations still use the older bars in `eventRoundoffCatalogue.ts` until F4. F3 to F7 in the [System Map](../product/SYSTEM-MAP.md#feature-work-after-step-5-20-december-2026) bring in the rest.
 
 | Part | What it holds |
 | --- | --- |
-| `choices` | Open owner decisions. `null` is undecided, and whatever depends on it stays Pending. `ageComparison` is `NORMAL_RESEARCH_TIME` or `OWN_RESEARCH_TIME`; `navalRushFightsCountOnWater` is `true` or `false`; `concludedEventCards` is `KEEP` or `JUDGE_AGAIN`. |
+| `choices` | Open owner decisions. `null` is undecided, and whatever depends on it stays Pending. The same holds for `shared.provenVillagerShare` and `records.fishBoomFishingShips`, which no specification sets yet. `ageComparison` is `NORMAL_RESEARCH_TIME` or `OWN_RESEARCH_TIME`; `navalRushFightsCountOnWater` is `true` or `false`; `concludedEventCards` is `KEEP` or `JUDGE_AGAIN`. |
 | `shared` | Town Center discipline levels, military activity, economic technology deadlines, effective alliance, significant assist, and the share of an estimated Villager bar the recording must prove |
 | `distinctions` | Every family but House an Allied King, which asks for no number |
 | `schools` | The hidden Schools |

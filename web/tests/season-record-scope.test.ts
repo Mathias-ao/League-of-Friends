@@ -4,10 +4,9 @@ import React,{act} from 'react';
 import {JSDOM} from 'jsdom';
 import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
 import {SeasonStatisticsView} from '../src/ui/StatisticsDashboard';
-import {SeasonStatisticsExperience,seasonMetric} from '../src/domain/seasonStatistics';
 import {syncStatisticsRuntimePolish} from '../src/statistics-runtime-fixes';
 
-test('Record Cabinet keeps single-Battle records while ledger shows best Battle beneath aggregate results',async()=>{
+test('the stored records stay the same under every filter while the ledger shows the best Battle beneath aggregate results',async()=>{
   const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost/#statistics'});
   Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,localStorage:dom.window.localStorage,MutationObserver:dom.window.MutationObserver,IS_REACT_ACT_ENVIRONMENT:true});
   dom.window.HTMLElement.prototype.scrollIntoView=()=>{};
@@ -16,7 +15,6 @@ test('Record Cabinet keeps single-Battle records while ledger shows best Battle 
   const repo=new PreviewLeagueRepository();
   await repo.signIn();await repo.requestMembership('Tester','','K7M4Q9');const snapshot=await repo.load();
   const dataset=await repo.statisticsExperience({seasonId:snapshot.season?.seasonId??'unavailable'});
-  const recordEngine=new SeasonStatisticsExperience(dataset.games.filter(game=>game.affectsSeason));
   const change=async(element:Element,value:string)=>{await act(async()=>{const select=element as HTMLSelectElement;select.value=value;select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));await Promise.resolve();});};
   const click=async(element:Element|null)=>{assert.ok(element);await act(async()=>{(element as HTMLElement).click();await Promise.resolve();});};
   try{
@@ -24,10 +22,10 @@ test('Record Cabinet keeps single-Battle records while ledger shows best Battle 
     const filters=[...document.querySelectorAll('.sx-quiet-filters select')];assert.equal(filters.length,2);
     const format=filters[0] as HTMLSelectElement,comparison=filters[1] as HTMLSelectElement;
     assert.ok(document.querySelector('.sx-league-records'));
-    assert.match(document.querySelector('.sx-records-heading')?.textContent??'',/Observed League Bests.*Provisional Game observations/);
+    assert.match(document.querySelector('.sx-records-heading')?.textContent??'',/Season Records.*Official Games/);
     const leagueRecords=document.querySelector('.sx-record-plaque-grid')?.textContent??'';
-    assert.doesNotMatch(leagueRecords,/Narrow scope/i);
-    assert.match(leagueRecords,/Earliest Inferred Feudal Age/);
+    assert.match(leagueRecords,/Fastest Feudal Age.*9:44/);
+    assert.equal(document.querySelectorAll('.sx-record-plaque').length,3,'three featured records in each category');
 
     assert.ok(comparison.options.length>1,'preview should expose more than one approved comparison context');
     await change(comparison,comparison.options[1].value);
@@ -39,20 +37,9 @@ test('Record Cabinet keeps single-Battle records while ledger shows best Battle 
     await change(comparison,'all');
     await click([...document.querySelectorAll('.sx-tabs button')].find(button=>button.textContent==='Military')??null);
     syncStatisticsRuntimePolish();
-    const recordFor=(label:string)=>[...document.querySelectorAll<HTMLButtonElement>('button.sx-record-plaque')].find(card=>card.querySelector('strong')?.textContent?.trim()===label);
-    for(const [recordLabel,metricId] of [['Most Detected Battles','battlesFought'],['Most Castle Placements','castles']] as const){
-      const metric=seasonMetric(metricId),candidates=recordEngine.records().filter(record=>record.metricId===metricId);
-      assert.ok(candidates.length,`${recordLabel} should have qualified single-Battle candidates`);
-      const extreme=(metric.record==='min'?Math.min:Math.max)(...candidates.map(record=>record.value));
-      const holders=[...new Map(candidates.filter(record=>record.value===extreme).map(record=>[record.playerId,record.name] as const)).values()];
-      const card=recordFor(recordLabel);assert.ok(card);
-      assert.equal(Number(card.querySelector('b')?.textContent),extreme,`${recordLabel} must remain a single-Battle record, not a Season total`);
-      const holderText=card.querySelector('em')?.textContent??'';
-      assert.ok(holders.some(name=>holderText.startsWith(name)),`${recordLabel} must belong to a single-Battle record holder`);
-      if(holders.length===1)assert.doesNotMatch(holderText,/tied/i,`${recordLabel} must not report a false tie`);
-      else assert.match(holderText,new RegExp(`${holders.length} tied`,'i'));
-      assert.match(card.querySelector('.sx-record-source')?.textContent??'',/Source Battle/i,'single-Battle records retain their source Battle');
-    }
+    const stored=dataset.records!.season.filter(record=>record.tab==='Military');
+    assert.deepEqual([...document.querySelectorAll('.sx-record-plaque')].map(card=>[card.querySelector('strong')?.textContent,card.querySelector('b')?.textContent,card.querySelector('em')?.textContent]),
+      stored.map(record=>[record.name,`${record.value} ${record.unit}`,record.holders[0].name]),'the page shows the stored records and works nothing out');
 
     const bestNotes=[...document.querySelectorAll<HTMLElement>('.sx-season-table .sx-value-best')];
     assert.ok(bestNotes.length>0,'qualified numeric table results should expose their best Battle underneath');
@@ -65,10 +52,31 @@ test('Record Cabinet keeps single-Battle records while ledger shows best Battle 
     assert.ok(document.body.querySelector('.sx-archive-tooltip-portal'),'metric tooltip should be mirrored outside the clipping ledger');
 
     await change(format,'TWO_V_TWO');
-    assert.ok(document.querySelector('.sx-format-records'));
-    assert.match(document.querySelector('.sx-records-heading')?.textContent??'',/2v2 Observed Bests/);
-    assert.ok(document.querySelector('.sx-record-benchmark'),'format observations should show the provisional League benchmark');
+    assert.equal(document.querySelector('.sx-record-plaque-grid')?.textContent??'',leagueRecords,'a record has one holder across all formats');
+    assert.match(document.querySelector('.sx-record-benchmark')?.textContent??'',/Also the league record/);
     const updatedFilters=[...document.querySelectorAll('.sx-quiet-filters select')];
     assert.equal((updatedFilters[1] as HTMLSelectElement).value,'all','changing Format should reset only the ledger Comparison scope');
   }finally{await act(async()=>root.unmount());dom.window.close();}
+});
+
+test('a record nobody holds is Unclaimed, a tie is named, and missing records leave the Statistics standing',async()=>{
+  const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost/#statistics'});
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,localStorage:dom.window.localStorage,MutationObserver:dom.window.MutationObserver,IS_REACT_ACT_ENVIRONMENT:true});
+  dom.window.HTMLElement.prototype.scrollIntoView=()=>{};
+  const {createRoot}=await import('react-dom/client');
+  const repo=new PreviewLeagueRepository();await repo.signIn();await repo.requestMembership('Tester','','K7M4Q9');const snapshot=await repo.load();
+  const base=await repo.statisticsExperience({seasonId:snapshot.season?.seasonId??'unavailable'});
+  const row=(code:string,value:number|null,...names:string[])=>({code,name:code,tab:'Opening',unit:'seconds',value,holders:names.map(name=>({playerId:name,name,matchId:'m'}))});
+  const show=async(records:typeof base.records)=>{
+    repo.statisticsExperience=async()=>({...base,records});
+    const root=createRoot(document.getElementById('app')!);
+    await act(async()=>{root.render(React.createElement(SeasonStatisticsView,{repository:repo,snapshot,preview:true,openMatch:()=>{},openPlayer:()=>{}}));await new Promise(resolve=>setTimeout(resolve,0));});
+    const text=document.querySelector('.sx-archive-records')?.textContent??'',table=!!document.querySelector('.sx-season-table');
+    await act(async()=>root.unmount());return {text,table};
+  };
+  try{
+    const {text}=await show({season:[row('A',null),row('B',600,'Ada','Bo')],league:[row('A',500,'Cy'),row('B',600,'Ada','Bo')]});
+    assert.match(text,/AUnclaimed—League record 8:20 · Cy/);assert.match(text,/BAda · 2 tied10:00/);
+    assert.deepEqual(await show(undefined).then(({text,table})=>[/could not be loaded/.test(text),table]),[true,true]);
+  }finally{dom.window.close();}
 });

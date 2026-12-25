@@ -48,9 +48,9 @@ test('Season Statistics renders tactical families, records, quiet controls and e
     await act(async()=>{root.render(React.createElement(SeasonStatisticsView,{repository:repo,snapshot,preview:true,openMatch:()=>{},openPlayer:()=>{}}));await new Promise(resolve=>setTimeout(resolve,0));});
 
     assert.ok(document.querySelector('.sx-archive-records'));
-    assert.match(document.querySelector('.sx-records-heading')?.textContent??'',/Provisional Game observations/);
+    assert.match(document.querySelector('.sx-records-heading')?.textContent??'',/Season Records.*Official Games/);
     assert.equal(document.querySelector('.sx-scope-switch button[aria-pressed="true"]')?.textContent,'Per Battle');
-    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Earliest Inferred Feudal Age/);
+    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Fastest Feudal Age/);
     assert.match(document.querySelector('.sx-season-table')?.textContent??'',/Age Progression/);
     assert.equal(document.querySelector('.sx-metric-title[tabindex]'),null,'metric labels themselves must not be tooltip triggers');
     const infoTrigger=document.querySelector('.sx-metric-info-trigger');assert.ok(infoTrigger,'harder metrics should expose an explicit information trigger');
@@ -68,7 +68,7 @@ test('Season Statistics renders tactical families, records, quiet controls and e
     await click(category('Opening'));
     assert.match(row('First Military Unit Queued')?.textContent??'',/(Scout Cavalry|Archer|Spearman|Militia)/);
     assert.match(row('Wall Style')?.textContent??'',/(Open|Partially Walled|Fully Walled)/);
-    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Largest Villager Queue Estimate at 10 Minutes/);
+    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Fastest Imperial Age/);
 
     await click(category('Economy'));
     const tradeRow=row('Trade Units Queued');await click(tradeRow?.querySelector('td button')??null);
@@ -83,7 +83,7 @@ test('Season Statistics renders tactical families, records, quiet controls and e
     await click(category('Map Presence'));
     assert.ok(row('Expansion Zones'));
     assert.equal(row('First Aggression'),null);
-    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Widest Reach/);
+    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Highest Gold Infrastructure Influence/);
 
     const method=document.querySelector('.sx-method-eligibility');assert.ok(method);
     assert.match(method.textContent??'',/Method & eligibility/);
