@@ -25,7 +25,7 @@ interface EconomyRule {villagers:number;additionalTownCentres:number;eligiblePla
 export interface LivingHistoryConfig {
   version:'AOF_LIVING_HISTORY_BALANCE_V1';
   revision:number;careerWeight:number;recentPersonalityBattles:number;minimumProfileGames:number;
-  minimumProfileBattles:number;minimumComparableBattles:number;minimumStrategicPlacements:number;
+  minimumProfileBattles:number;minimumComparableBattles:number;minimumStrategicPlacements:number;forwardShareMultiplier:number;
   minimumEconomicPlacements:number;earlyCommitmentWeight:number;earlyShareBounds:number[];
   wholeShareBounds:number[];diversityWeight:number;minimumMilitaryRequests:number;
   minimumIntervalRequests:number;transitionMultiplier:number;variabilityIqr:number;
@@ -37,7 +37,7 @@ export interface LivingHistoryConfig {
 }
 const CONFIGURATION_KEYS:readonly (keyof LivingHistoryConfig)[]=['version','revision','careerWeight',
   'recentPersonalityBattles','minimumProfileGames','minimumProfileBattles','minimumComparableBattles',
-  'minimumStrategicPlacements','minimumEconomicPlacements','earlyCommitmentWeight','earlyShareBounds',
+  'minimumStrategicPlacements','forwardShareMultiplier','minimumEconomicPlacements','earlyCommitmentWeight','earlyShareBounds',
   'wholeShareBounds','diversityWeight','minimumMilitaryRequests','minimumIntervalRequests','transitionMultiplier',
   'variabilityIqr','strongFocusQuantityFraction','tierMarks','affinityBattles','minimumAffinityOpportunities',
   'favouredMinimumUse','military','economy','meaningfulEconomyPlacementAlternative'];
@@ -73,7 +73,7 @@ export function validateLivingHistoryConfig(value:unknown):LivingHistoryConfig{
     c.minimumComparableBattles<2||c.minimumProfileBattles<c.minimumComparableBattles||
     c.minimumAffinityOpportunities>c.affinityBattles||c.favouredMinimumUse>c.affinityBattles||
     ![c.careerWeight,c.earlyCommitmentWeight,c.diversityWeight].every(x=>within(x,0,1))||
-    !within(c.strongFocusQuantityFraction,.01,1)||!within(c.transitionMultiplier,.01,10)||
+    !within(c.strongFocusQuantityFraction,.01,1)||!within(c.transitionMultiplier,.01,10)||!within(c.forwardShareMultiplier,1,100)||
     !within(c.variabilityIqr,0,100)||!increasing(c.earlyShareBounds,2,0,1)||
     !increasing(c.wholeShareBounds,2,0,1)||!increasing(c.tierMarks,3,1,1000)||
     !keysMatch(c.military,MILITARY_KEYS)||!Object.values(c.military).every(rule=>Array.isArray(rule)&&
@@ -100,7 +100,8 @@ export interface PersonalityBalance {
 /** The version in use and the fingerprint of exactly its numbers. This check is in addition to the
  * owner's approval record, which alone decides the configuration that players' results use. */
 const approved:Readonly<Record<string,string>>=Object.freeze({
-  AOF_PERSONALITY_V1:'9f95578e0e2b08ee9eaa7bd2518ab5e8c6563113d5f72f25aaab53233c4709fd',
+  // Owner, 22 December 2026 (08 §6.2): a quarter of the strategic buildings placed forward is fully Daring.
+  AOF_PERSONALITY_V2:'9792be1dc3b0fd5e8a2ed3411391febfbe4b9bc9ddc4427ff482eb36a65a5244',
 });
 const bandKeys={maturity:['earlyTendencyFrom','emergingFrom','establishedFrom','matureFrom'],
   tendency:['strongLeftBelow','leaningLeftBelow','mixedUpTo','leaningRightUpTo'],

@@ -79,7 +79,7 @@ Honours is the collective thematic term. Records and personal bests retain their
 
 The eight warfare medals replace generic Aggression and Defence. Heart of the Realm supersedes Star of the Unbroken Line. Sixteen selected core honours (two trophies, two epithets and twelve High Distinctions) remain unchanged, plus the separately approved three legendary War Room recognition families. The only new ordinary Distinctions authorized by Edition 1.4 are Boom and the three single-stage Schools.
 
-**Attainment requirements (20 December 2026):** the owner-approved requirements for every Distinction family, record and Commendation, recognition config version 1, are in [14b](14b-attainment-requirements.md), with the opening and School predicates in [14a](14a-opening-mastery.md). They supersede the registry's pending thresholds and open decisions, and the Commendation thresholds below. The Distinction and record definitions remain in [the recognition registry](../../design/awards-records-v2-registry.json). Do not duplicate or replace that registry. Its existing achievement/accomplishment identifiers and historical labels map to Distinctions/Commendations respectively; all stable IDs remain unchanged. Version applicable policy changes, preserve stable identities and retain superseded concepts as reserved historical designs. Registry reconciliation and new identities/artwork are implementation work, not authorization to modify runtime configuration now.
+**Attainment requirements (20 December 2026):** the owner-approved requirements for every Distinction family, record and Commendation, recognition config version 1, are in [14b](14b-attainment-requirements.md), with the opening and School predicates in [14a](14a-opening-mastery.md). They supersede the registry's pending thresholds and open decisions, and the Commendation thresholds below. The numbers are in [recognition.json](../../../functions/config/recognition.json) ([guide](../../design/recognition.md)) and every identity in one [list](../../../functions/src/engines/recognitionCatalogue.ts), which replaced the older registry on 25 December 2026. Its achievement/accomplishment identifiers map to Distinctions/Commendations respectively; all stable IDs remain unchanged. Version applicable policy changes, preserve stable identities and retain superseded concepts as reserved historical designs.
 
 <a id="4-achievement-progression"></a>
 
@@ -538,7 +538,7 @@ Additional opening/School acceptance: use [opening mastery preparation](../prepa
 
 ## 24. Sources and detailed contracts
 
-- [Awards and records registry](../../design/awards-records-v2-registry.json)
+- [Recognition identities](../../../functions/src/engines/recognitionCatalogue.ts) and [numbers](../../design/recognition.md)
 - [Integrated semantic decisions](https://github.com/Mathias-ao/League-of-Friends/blob/1886ba3a93fc87c66d268a9dcfc75ca15a74b968/docs/project/AOF-V1-INTEGRATED-SEMANTIC-DECISIONS-2026-10-28.md)
 - [Issue #218](https://github.com/Mathias-ao/League-of-Friends/issues/218) — former catalogue freeze and retained source principles.
 - [PR #193](https://github.com/Mathias-ao/League-of-Friends/pull/193) — historical recognition design and owner corrections.

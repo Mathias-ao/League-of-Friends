@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {automaticMilitaryOpportunity} from '../lib/engines/personalityV1/militaryOpportunity.js';
 import {qualifyPracticalBuild} from '../lib/engines/personalityV1/buildQualification.js';
 import {LIVING_HISTORY_BALANCE as config} from '../lib/engines/personalityV1/livingHistoryConfig.js';
 import {aggregateRequired,leftOut,measured,pending} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
-import {livingGameMeasurements} from '../lib/integration/livingHistoryEvidence.js';
+import {OTHER_BUILDINGS,STRATEGIC_BUILDINGS,livingGameMeasurements} from '../lib/integration/livingHistoryEvidence.js';
 import {projectLivingHistory} from '../lib/integration/livingHistoryProjection.js';
 import {settlementEvidence} from '../lib/integration/personalityHistory.js';
 import {profileStatistics} from '../lib/integration/profileStatistics.js';
@@ -47,7 +48,7 @@ const [arabia,desert,arena,feudal]=await Promise.all([...['arabia','arabiandeser
 
 test('genuine: Arabia and Arabian Desert keep their results and Arena now counts',()=>{
   // Prosperous, Cautious, Traditionalist, Settler. Requests cancelled in the queue do not count.
-  assert.deepEqual([values(arabia,'owner-1'),values(arabia,'owner-2')],[[100,null,null,40],[75.28,0,61.72,57.14]]);
+  assert.deepEqual([values(arabia,'owner-1'),values(arabia,'owner-2')],[[100,100,null,40],[75.28,0,61.72,57.14]]);
   assert.deepEqual([values(desert,'owner-1'),values(desert,'owner-2')],[[28.76,0,null,40],[45.92,null,null,50]]);
   // The Arena Game lasts 20:46: spending is measured, and settlement still needs 30:00.
   assert.deepEqual([values(arena,'owner-1'),values(arena,'owner-2')],[[92.94,null,null,null],[28.25,null,null,null]]);
@@ -290,4 +291,34 @@ test('a left-out Game does not hold back or lower the other Game of its Battle',
   assert.deepEqual([scenario[0],scenario[3]],[1,1]);
   const unread=battles(changed(d,s=>{delete s.gameConditions;}));
   assert.deepEqual([unread[0],unread[3]],[0,0]);
+});
+
+/** Synthetic: the genuine Arabia Game with only these buildings placed, in recorded sectors. */
+const daring=(placed,balance=config)=>{
+  const item=changed(arabia,s=>{
+    const sectors=s.participants.find(p=>p.playerId===1).mapPresence.buildingSectors;
+    sectors.evidence=placed.map(([buildingId,sector],i)=>({buildingId,sector,sourceEventId:'placed-'+i,atMs:i,position:{x:10+i,y:10}}));
+    sectors.classifiedPlacementCount=placed.length;
+  });
+  return livingGameMeasurements(item,owner,balance,proof).axes.CAUTIOUS_DARING.observation;
+};
+const home=(count,id=12)=>Array.from({length:count},()=>[id,'home']);
+test('synthetic: a quarter of the strategic buildings forward is fully Daring',()=>{
+  const score=(forward,all)=>daring([...home(all-forward),...Array.from({length:forward},()=>[87,'forward'])]).value;
+  assert.deepEqual([[0,4],[1,20],[1,10],[1,5],[1,4],[2,4],[4,4]].map(([forward,all])=>score(forward,all)),[0,20,40,80,100,100,100]);
+  // The approval record holds the number.
+  assert.equal(daring([...home(9),[87,'forward']],{...config,forwardShareMultiplier:1}).value,10);
+});
+test('synthetic: Donjon, Bombard Tower and Fortified Church count; an Outpost and every other building do not',()=>{
+  for(const id of [236,1665,1806])assert.equal(daring([...home(3),[id,'forward']]).value,100);
+  // Nearest miss: only three strategic buildings, whatever else stands forward.
+  for(const id of [598,804,665,673,199,2556,1808,1734,1889])assert.deepEqual(daring([...home(3),[id,'forward']]),pending);
+  for(const id of [598,804,665,673,199,2556,1808,1734,1889])assert.equal(daring([...home(4),[id,'forward']]).value,0);
+  // A building the catalogue does not know could be strategic.
+  assert.deepEqual(daring([...home(4),[99999,'forward']]),pending);
+  assert.equal(daring([...home(4),[87,'midMap']]).value,0);
+});
+test('every building of the worker catalogue is either strategic or ignored, never both',()=>{
+  const {buildings}=JSON.parse(readFileSync(new URL('../../replay-tools/entity-catalog/aoe2de-188329-v2.json',import.meta.url)));
+  assert.deepEqual([...STRATEGIC_BUILDINGS,...OTHER_BUILDINGS].sort((a,b)=>a-b),Object.keys(buildings).map(Number).sort((a,b)=>a-b));
 });

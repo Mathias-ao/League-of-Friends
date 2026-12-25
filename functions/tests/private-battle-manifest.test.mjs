@@ -5,7 +5,6 @@ import {ready} from './support/private-history-fixture.mjs';
 import {digest,bindingDigest} from '../lib/engines/nativeRecordingIntegration.js';
 import {statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
 import {collectMyCurrentBattleHistory,readMyPersonalityHistory} from '../lib/queries/getMyPersonalityHistory.js';
-import {readMyHonoursPreview} from '../lib/queries/getMyHonoursPreview.js';
 import {readMyChronicleInvitations,offerMyChronicleInvitation,actOnMyChronicleInvitation}
  from '../lib/queries/chronicleInteractionService.js';
 
@@ -49,8 +48,6 @@ test('controlled current 2-0 BO3 keeps two required sources and discloses lawful
   assert.ok(p.scheduleOrders.every(o=>o.status==='ORDERED'));
   const personality=await readMyPersonalityHistory(f.input);
   assert.equal(personality.status,'CURRENT_INPUTS');
-  const honours=await readMyHonoursPreview({...f.input,env:{...f.input.env,AOF_HONOURS_PRIVATE_PREVIEW:'source-v1'}});
-  assert.equal(honours.coverage.completeSourceBattles,1);
 });
 
 test('forged NO_CONTEST, changed series/result and required missing or withdrawn sources remain Pending',async()=>{
@@ -66,9 +63,6 @@ test('forged NO_CONTEST, changed series/result and required missing or withdrawn
     const current=await collectMyCurrentBattleHistory({...f.input,includeScheduleOrder:true});
     assert.ok(current.pending.length>0);
     assert.equal((await readMyPersonalityHistory(f.input)).status,'PENDING_INPUTS');
-    const honours=await readMyHonoursPreview({...f.input,env:{...f.input.env,AOF_HONOURS_PRIVATE_PREVIEW:'source-v1'}});
-    assert.equal(honours.coverage.completeSourceBattles,0);
-    assert.ok(honours.honours.every(h=>h.status==='PENDING'));
   }
   const f=await series();f.rows.delete('matches/m/games/g2');
   const current=await collectMyCurrentBattleHistory(f.input);

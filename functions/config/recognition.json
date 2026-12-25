@@ -1,0 +1,247 @@
+{
+  "$comment": "Recognition numbers. Never change or remove a version: add one. See docs/design/recognition.md before editing.",
+  "versions": [
+    {
+      "version": "AOF_RECOGNITION_BALANCE_V1",
+      "from": null,
+      "choices": {"ageComparison": null, "navalRushFightsCountOnWater": null, "concludedEventCards": null},
+      "shared": {
+        "discipline": {"BASIC": 0.8, "GOOD": 0.88, "STRONG": 0.94, "EXCEPTIONAL": 0.97},
+        "provenVillagerShare": 0.9,
+        "militaryActivity": {"attackOrders": 4, "lasting": "0:45"},
+        "ecoFeudalByAfterFeudal": "4:00",
+        "ecoCastleByAfterCastle": "5:00",
+        "ecoExtraBy": "30:00",
+        "effectiveAllianceLasts": "10:00",
+        "significantAssist": {"attackLasts": "1:00", "attackingObjects": 20, "helpingObjects": 15, "helpingShareOfDefence": 0.3333, "helpLasts": "0:30"}
+      },
+      "distinctions": {
+        "AR2_ACH_DRUSH": {
+          "militia": [3, 3, 3, 3],
+          "militiaBy": ["11:00", "10:00", "9:00", "8:30"],
+          "feudalBy": ["13:00", "12:00", "12:00", null],
+          "discipline": ["BASIC", "GOOD", "STRONG", "STRONG"],
+          "practicedFollowUp": {"menAtArmsByAfterFeudal": "3:00", "rangeByAfterFeudal": "3:00", "archers": 3, "archersByAfterFeudal": "7:00"},
+          "drushFlush": {
+            "feudalBy": "11:30",
+            "activityByAfterFeudal": "7:00",
+            "landMilitary": 6,
+            "landMilitaryByAfterFeudal": "7:00",
+            "archers": 3,
+            "militiaLine": 3,
+            "menAtArmsByAfterFeudal": "3:00"
+          },
+          "drushFastCastle": {"castleBy": "17:30", "productionByAfterCastle": "2:00", "unitsByAfterCastle": "5:00", "activityByAfterCastle": "7:00"}
+        },
+        "AR2_ACH_SCOUT_RUSH": {
+          "feudalBy": ["12:00", "11:00", "10:15", "10:00"],
+          "stableByAfterFeudal": ["2:30", "2:00", "1:30", "1:15"],
+          "scouts": [3, 5, 6, 6],
+          "scoutsByAfterFeudal": ["6:00", "6:00", "5:30", "5:30"],
+          "discipline": ["BASIC", "GOOD", "STRONG", "STRONG"],
+          "deerPushes": [null, null, 1, 2],
+          "archerContinuation": {
+            "rangeByAfterFeudal": "5:00",
+            "archers": 6,
+            "archersByAfterFeudal": "10:00",
+            "fletchingByAfterFeudal": "10:00",
+            "activityByAfterFeudal": "10:00"
+          },
+          "castleContinuation": {"castleBy": "20:30", "cavalry": 4, "cavalryByAfterCastle": "5:00", "upgradeByAfterCastle": "3:00", "activityByAfterCastle": "7:00"}
+        },
+        "AR2_ACH_ARCHER_RUSH": {
+          "feudalBy": ["12:30", "11:30", "10:45", "10:15"],
+          "rangeByAfterFeudal": ["2:30", "2:00", "1:30", "1:15"],
+          "archers": [5, 8, 10, 12],
+          "archersByAfterFeudal": "7:00",
+          "fletchingByAfterFeudal": [null, "6:00", "5:00", "4:00"],
+          "castleBy": [null, null, "23:00", "21:30"],
+          "crossbowAndBodkinByAfterCastle": [null, null, "3:00", "1:30"],
+          "laterRanged": [null, null, 4, 6],
+          "laterRangedByAfterCastle": "5:00",
+          "activityByAfterCastle": [null, null, null, "7:00"],
+          "discipline": ["BASIC", "GOOD", "STRONG", "STRONG"],
+          "crossbowMangonel": {"mangonels": 1, "byAfterCastle": "5:00"}
+        },
+        "AR2_ACH_TOWER_RUSH": {
+          "feudalBy": ["12:30", "11:45", "11:00", "10:30"],
+          "firstTowerByAfterFeudal": ["4:00", "3:30", "3:00", "2:30"],
+          "towers": [1, 2, 3, 3],
+          "towersByAfterFeudal": "8:00",
+          "militiaLine": [null, null, 3, 5],
+          "militiaLineByAfterFeudal": [null, null, "6:00", "8:00"],
+          "menAtArmsByAfterFeudal": "6:00",
+          "discipline": ["BASIC", "GOOD", "STRONG", "STRONG"],
+          "expertActivityByAfterFeudal": "8:00",
+          "elite": {"castleBy": "23:00", "landMilitary": 4, "landMilitaryByAfterCastle": "5:00", "activityByAfterCastle": "7:00"}
+        },
+        "AR2_ACH_FAST_CASTLE": {
+          "castleBy": ["18:30", "17:15", "16:15", "15:30"],
+          "firstMilitaryByAfterCastle": ["3:00", "2:00", "1:30", "1:30"],
+          "buildingsByAfterCastle": "2:30",
+          "unitsByAfterCastle": "5:00",
+          "technologyByAfterCastle": ["3:00", "3:00", "3:00", "2:00"],
+          "eliteSecondTechnologyByAfterCastle": "5:00",
+          "activityByAfterCastle": [null, null, "7:00", "7:00"],
+          "discipline": ["BASIC", "GOOD", "STRONG", "STRONG"],
+          "routes": {
+            "knights": [2, 4, 6, 8],
+            "uniqueUnits": [2, 4, 6, 8],
+            "crossbows": [4, 6, 10, 12],
+            "eliteMangonels": 1,
+            "monks": [1, 2, 3, 4],
+            "siege": [1, 1, 2, 2]
+          }
+        },
+        "AR2_ACH_BOOM": {
+          "castleBy": ["20:00", "18:00", "16:30", "15:45"],
+          "townCenters": [2, 3, 3, 3],
+          "townCentersBy": "22:00",
+          "villagers": [60, 80, 100, 115],
+          "farms": [20, 30, 40, 45],
+          "checkpoint": ["35:00", "32:00", "30:00", "30:00"],
+          "initiateTechnologyByAfterCastle": "5:00",
+          "eliteImperialBy": "32:00",
+          "discipline": ["BASIC", "GOOD", "STRONG", "STRONG"]
+        },
+        "AR2_ACH_WATER_OPENING": {
+          "dockBy": ["8:30", "7:30", "6:30", "6:00"],
+          "feudalBy": ["13:00", "12:00", "11:15", "10:45"],
+          "docks": [1, 2, 3, 3],
+          "warships": [3, 6, 9, 10],
+          "docksAndWarshipsByAfterFeudal": "8:00",
+          "warGalleyByAfterCastle": [null, null, "3:00", "2:30"],
+          "castleBy": [null, null, "24:00", "23:00"],
+          "discipline": ["BASIC", "GOOD", "STRONG", "STRONG"],
+          "elite": {"activityByAfterCastle": "7:00", "landingBy": "30:00", "followUpBy": "32:00", "followUpMilitary": 2}
+        },
+        "AR2_ACH_FISH_BOOM": {
+          "dockBy": ["8:30", "7:30", "7:00", "6:30"],
+          "fishingShips": [3, 5, 7, 8],
+          "fishingShipsBy": ["15:00", "17:00", "19:00", "19:00"],
+          "discipline": ["BASIC", "GOOD", "STRONG", "STRONG"],
+          "practiced": {"landMilitary": 3, "landMilitaryBy": "17:00", "castleBy": "20:00"},
+          "secondWater": {"dockBy": "16:00", "fishingShipsEach": 2, "fishingShipsBy": "19:00"},
+          "elite": {"forwardDockBy": "20:00", "warships": 1, "warshipsBy": "23:00", "landMilitary": 6, "landMilitaryBy": "23:00", "harassmentBy": "26:00"}
+        },
+        "AR2_ACH_PERFECT_DARK_AGE": {
+          "feudalBy": ["12:00", "11:00", "10:30", "10:00"],
+          "disciplineShare": [0.94, 0.96, 0.98, 0.99],
+          "toFeudal": {"disciplineShare": 0.98, "continuesAfterFeudal": "3:00"}
+        },
+        "AR2_ACH_PERSIAN_DOUCHE": {"tilesFromEnemyTownCenter": 20, "deletedAndPlacedBy": "5:00", "expertStillTrainingAt": "15:00"},
+        "AR2_ACH_MONK_SIEGE": {
+          "castleBy": ["22:00", "20:00", "18:30", "17:30"],
+          "unitsByAfterCastle": ["6:00", "5:30", "5:00", "4:30"],
+          "monks": 3,
+          "siege": 2,
+          "activityByAfterCastle": [null, null, "8:00", "7:00"]
+        },
+        "AR2_ACH_FARMS_AT_20": {"farms": [12, 16, 20, 25]},
+        "AR2_ACH_RESOURCES_AT_20": {"resources": [6500, 8500, 10500, 13000]},
+        "AR2_ACH_TC_COUNT": {"townCenters": [4, 5, 6, 7], "by": "30:00"},
+        "AR2_ACH_FISH_TRAPPER": {"fishTraps": [10, 20, 35, 50]},
+        "AR2_ACH_TRIBUTE_TO_ALLIES": {"tribute": [1000, 5000, 15000, 40000], "perBattle": 5000},
+        "AR2_ACH_SETUP_TRADE_TEAM": {"tradeUnits": [10, 20, 35, 50], "lasting": ["10:00", "15:00", "20:00", "25:00"], "tiles": 50},
+        "AR2_ACH_SETUP_TRADE_DIPLO": {"tradeUnits": [10, 20, 35, 50], "lasting": ["10:00", "15:00", "20:00", "25:00"], "tiles": 50},
+        "AR2_ACH_RELIC_TOUCH": {"shareOfMap": [0.2, 0.35, 0.5, 0.7], "relics": [1, 2, 3, 4]},
+        "AR2_ACH_GOLD_CONTROL": {"equalShare": [1.2, 1.35, 1.5, 1.75], "minimumGame": "25:00"},
+        "AR2_ACH_WALLS": {"tiles": [50, 75, 100, 140], "by": "20:00"},
+        "AR2_ACH_ECO_ZONES_30": {"zones": [2, 3, 4, 6]},
+        "AR2_ACH_SCOUT_ENEMY": {"by": ["5:30", "4:30", "3:30", "2:30"], "perLargerMapClass": "0:15"},
+        "AR2_ACH_CASTLE_COUNT": {"castles": [2, 3, 5, 8], "within": "60:00", "gameLastsAfterPlacement": "3:20"},
+        "AR2_ACH_MILITARY_INVESTMENT_20": {"resources": [2000, 2750, 3500, 4500]},
+        "AR2_ACH_RAIDS": {"battles": [3, 10, 25, 50], "raidsPerBattle": 3},
+        "AR2_ACH_FORWARD_CASTLE": {"by": ["25:00", "22:00", "20:00", "18:00"], "enemyProgressPercent": 65},
+        "AR2_ACH_DEFENSIVE_ASSISTS": {"battles": [2, 6, 15, 30]},
+        "AR2_ACH_BATTLE_PARTICIPATION_SHARE": {"share": [0.4, 0.55, 0.7, 0.85], "episodes": [6, 6, 10, 12]},
+        "AR2_ACH_SPIES": {"by": ["45:00", "35:00", "30:00", "25:00"]},
+        "AR2_ACH_UNDER_20_WIN_TEAM": {"within": ["20:00", "17:00", "14:00", "12:00"]},
+        "AR2_ACH_WIN_DIPLO": {"players": [4, 5, 6, 6], "expertWinningShare": 0.5},
+        "AR2_ACH_TURN_ON_ALLY": {"activityWithinAfterBreak": "5:00"},
+        "AR2_ACH_NEUTRAL_DIPLO": {"players": [4, 4, 4, 6], "initiateLasting": "30:00"},
+        "AR2_ACH_ALLY_N_TIMES": {"counterparts": [3, 8, 15, 25]},
+        "AR2_ACH_EXTORTION": {"tribute": [500, 2000, 5000, 12000], "perBattle": 3000, "withinAfterActivity": "5:00"},
+        "AR2_ACH_TC_IDLE_20": {"idle": ["2:30", "1:45", "1:00", "0:30"]}
+      },
+      "schools": {
+        "AR2_SCHOOL_CLUB": {"militia": 3, "militiaBy": "9:00", "feudalBy": "12:00", "discipline": "STRONG", "activityByAfterFeudal": "4:00"},
+        "AR2_SCHOOL_SWORD_AND_BOW": {
+          "feudalPhaseBy": "18:00",
+          "militiaLine": 6,
+          "scouts": 6,
+          "archers": 12,
+          "castleBy": "22:30",
+          "castleTechnologyByAfterCastle": "2:30",
+          "laterUnits": 4,
+          "laterUnitsByAfterCastle": "5:00",
+          "activityByAfterCastle": "7:00",
+          "discipline": "STRONG"
+        },
+        "AR2_SCHOOL_PLOUGH": {
+          "castleBy": "17:00",
+          "townCenters": 3,
+          "townCentersBy": "22:00",
+          "villagers": 105,
+          "villagersBy": "30:00",
+          "farms": 45,
+          "farmsBy": "30:00",
+          "technologiesByAfterCastle": "5:00",
+          "discipline": "STRONG"
+        }
+      },
+      "records": {
+        "minimumGame": {
+          "AR2_REC_FARMS": "25:00",
+          "AR2_REC_COMMITTED_GAME": "25:00",
+          "AR2_REC_RAIDS": "15:00",
+          "AR2_REC_ASSISTS": "15:00",
+          "AR2_REC_BATTLES": "15:00",
+          "AR2_REC_GOLD": "25:00",
+          "AR2_REC_APM": "15:00"
+        },
+        "drushAndRushUnits": 3,
+        "fastCastleBoomTownCenters": 2,
+        "fishBoomFishingShips": 3
+      },
+      "commendations": {
+        "rateMinutes": 30,
+        "rateMinimumGame": "25:00",
+        "placementsWithin": "60:00",
+        "apmMinimumPlay": "20:00",
+        "responses": 5,
+        "perCategory": 2,
+        "bars": {
+          "goldControl": [1.3, 1.5, 1.7],
+          "raidsOut": [5, 7, 9],
+          "battlesFought": [24, 28, 32],
+          "assistsOut": [2, 3.5, 5],
+          "cooperation": [10, 11, 13],
+          "tributeSent": [3000, 6000, 10000],
+          "army20": [2500, 3250, 4000],
+          "villagers20": [60, 70, 80],
+          "farmsPlaced": [45, 55, 65],
+          "villagerRequests": [120, 135, 150],
+          "townCenters": [5, 7, 9],
+          "unitRequests": [130, 180, 250],
+          "castles": [3, 5, 8],
+          "forward": [6, 10, 15],
+          "expansions": [7, 9, 11],
+          "apm": [60, 70, 80]
+        },
+        "timeBars": {"castle": ["16:00", "14:30", "13:30"], "imperial": ["31:00", "29:00", "27:00"], "response": ["0:03", "0:02", "0:01"]},
+        "villagerRequestsDiscipline": "GOOD"
+      },
+      "highDistinctions": {
+        "AR2_HIGH_LAST_STANDARD": {"victories": [1, 2, 4, 7]},
+        "AR2_HIGH_SEAL_OF_PROSPERITY": {"villagers": 120, "additionalTownCenters": 3, "housing": 50, "remoteZones": 4},
+        "AR2_HIGH_GILDED_DOMINION": {"equalShare": 1.3, "remoteGoldZones": 2, "tradeCarts": 25, "markets": 1, "gold": 4000}
+      },
+      "trophies": {
+        "AR2_TROPHY_SWIFT_ASCENT": {"castleBy": "17:00", "maturityDays": 7, "maturityBattles": 5, "maturityRetainers": 4},
+        "AR2_TROPHY_WONDER": {"completedHalfPoints": 1, "personalVictoryHalfPoints": 4, "alliedVictoryHalfPoints": 2, "raceVictoryHalfPoints": 6}
+      },
+      "epithets": {"AR2_EPITHET_UNBROKEN": {"victories": 4}}
+    }
+  ]
+}

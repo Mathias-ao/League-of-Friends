@@ -106,7 +106,6 @@ export {getMySocialExperience} from './queries/getMySocialExperience.js';
 export {getMyPersonalityHistory} from './queries/getMyPersonalityHistory.js';
 export {getMyLivingHistory,selectMyEarnedIdentity} from './queries/getMyLivingHistory.js';
 export {getMyRetainerStanding} from './queries/getMyRetainerStanding.js';
-export {getMyHonoursPreview} from './queries/getMyHonoursPreview.js';
 export {getMyPrivateChronicle} from './queries/getMyPrivateChronicle.js';
 export {setMyShowcasedRecords} from './queries/showcasedRecordsService.js';
 export {getMyFirstInscription,saveMyFirstInscriptionAnswer,completeMyFirstInscription} from './queries/firstInscriptionCallables.js';

@@ -8,7 +8,6 @@ import {progressionExcludedSources,assertProgressionSource,PROGRESSION_EXCLUSION
   from '../lib/integration/progressionSourceExclusion.js';
 import {collectMyCurrentBattleHistory} from '../lib/queries/getMyPersonalityHistory.js';
 import {readMySocialExperience} from '../lib/queries/getMySocialExperience.js';
-import {readMyHonoursPreview} from '../lib/queries/getMyHonoursPreview.js';
 import {projectSocialEventProgression} from '../lib/integration/socialEventProgression.js';
 import {ready} from './support/private-history-fixture.mjs';
 import {bound,bind,world,initiative,directed} from './support/recording-history-fixture.mjs';
@@ -45,14 +44,12 @@ test('the shared history reader withholds the excluded Battle from every progres
   await assert.rejects(collectMyCurrentBattleHistory(excluding(f,[hash])));
 });
 
-test('downstream readers inherit the exclusion: profile history, honours and single-recording evidence',async()=>{
+test('downstream readers inherit the exclusion: profile history and single-recording evidence',async()=>{
   const f=await ready(),hash=await hashOf(f);
   const before=await f.read();assert.equal(before.coverage.currentSources,1);
   const {readMyPersonalityHistory}=await import('../lib/queries/getMyPersonalityHistory.js');
   const after=await readMyPersonalityHistory(excluding(f,[hash]));
   assert.deepEqual([after.coverage.ownBattles,after.coverage.currentSources,after.sources.length],[0,0,0]);
-  const honours=await readMyHonoursPreview(excluding(f,[hash])).catch(e=>e);
-  if(!(honours instanceof Error))assert.ok(!JSON.stringify(honours).includes(hash),'no honour derives from the excluded recording');
   const single={...excluding(f,[hash]),request:{matchId:'m',gameId:'g'}};
   await assert.rejects(readMySocialExperience(single),e=>e.code==='failed-precondition'&&/not admitted/.test(e.message));
   assert.ok(await readMySocialExperience({...f.input,request:{matchId:'m',gameId:'g'}}));

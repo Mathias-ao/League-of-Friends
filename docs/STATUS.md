@@ -1,6 +1,6 @@
 # Status — Age of Friends V1
 
-**Updated 24 December 2026 · the new recording reader and corrected statistics (part A) live on EU staging.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md), procedures in [OPERATIONS](OPERATIONS.md) and policy in the [Design Library](product/README.md).
+**Updated 25 December 2026 · the new recording reader and corrected statistics (part A) live on EU staging.** The Organiser keeps this file current at milestones, and the implementer updates it when a merge changes what is live or pending. History is in [DEVELOPMENT-HISTORY](DEVELOPMENT-HISTORY.md), the rules in [AGENTS](../AGENTS.md), procedures in [OPERATIONS](OPERATIONS.md) and policy in the [Design Library](product/README.md).
 
 ## Phase
 
@@ -59,6 +59,10 @@ The second 24 December release is live ([report](https://github.com/Mathias-ao/L
   - **First release with it:** the progression value `AOF_EU_AUTOMATIC_PROGRESSION_SHA256` changes to `a5925a24f815e9eac92087b2cb32bfbc630a49a2c9380e56bde61232b9916a7d`, because the rule it names changed. So the four records above are renewed with it, one last time.
   - **The list starts with `707cad2d…` only**, plus the processor of that release if it is a new one. The four stored staging recordings are excluded from progression (`AOF_EU_PROGRESSION_EXCLUDED_SOURCES`), so their processor does not matter.
   - **From then on** a worker release adds one entry to the list ([Operations](OPERATIONS.md#release-to-eu-staging)) and renews none of the four.
+- **Recognition, version 1 of the numbers (F1, part B):** built, not on staging yet. All 14a and 14b numbers are in one file ([guide](design/recognition.md)); F2 to F7 put them to use. The Daring scale now follows [08 §6.2](product/design/08-personality.md#62-formula): a quarter of the strategic buildings forward is fully Daring, Donjons and Bombard Towers count, Outposts do not, and gates or Fish Traps no longer leave the scale Pending.
+  - **Release with it:** the owner renews the Personality record from `functions/config/personality.json` (digest `f11cded08f577a5a385b9055c5087b27b925a54c407d9a8e0fed3fc0a2c04a90`) and the Retainer disclosure record that names it. Personality shows nothing until both are in place. The progression value does not change again.
+  - **Remove at the release:** the hosted Function `getMyHonoursPreview`, and the settings `AOF_HONOURS_PRIVATE_PREVIEW` and `VITE_AOF_HONOURS_PRIVATE_PREVIEW` if they are set.
+  - **Three owner choices are open,** and what depends on them stays Pending: which research time compares ages in records and the Fast Castle Trophy, whether fighting counts for an Elite Naval Rush on water maps, and whether a concluded Event keeps its Commendations after a bar changes.
 - **Security:** reduce the legacy Editor IAM roles (#262).
 - **Gold policy `FINAL_EVENT_2` (owner, 24 December):** a sole FFA winner earns a larger victory reward in Warmups and the Main Event, FFA places earn Gold (Pending until a finishing order can be verified), and new Warmups have no challenge bonus. Live since 24 December for new Events ([guide](design/economy-balance.md)); the two existing Events keep `FINAL_EVENT_1`. Not yet proven on a hosted Event.
 - **CI:** the random `trigger-acceptance` failures came with five emulator test files sharing one Firestore emulator at once; they now run one at a time (parallel failed 3 of 10 local runs, one at a time 0 of 10). CI is four workflows: `ci.yml` (every PR), `emulators.yml` and `worker.yml` (path-filtered), and `benchmarks.yml` (manual only).

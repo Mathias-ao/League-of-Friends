@@ -7,6 +7,7 @@ import {declarations,occurrencePath,readEvidence} from '../services/evidenceRead
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
+import {RECOGNITION} from '../engines/recognitionBalance.js';
 import {callableOptions} from '../config/runtime.js';
 import {leagueStateDocumentId} from '../domain/collections.js';
 import {currentBoundGameOutcome} from '../engines/recordingMatchFacts.js';
@@ -14,7 +15,7 @@ import {createOccurrenceComparator,standaloneBattle,type OccurrenceBattle} from 
 import {readCurrentBattleOccurrenceInputs} from '../commands/results/battleOccurrence.js';
 
 export const UNBROKEN_ID='AR2_EPITHET_UNBROKEN';
-export const UNBROKEN_WINS=4;
+export const UNBROKEN_WINS=RECOGNITION.epithets.AR2_EPITHET_UNBROKEN.victories;
 const MAX_SEASONS=32;
 type Order='BEFORE'|'AFTER'|'UNKNOWN'|'CONFLICT';
 type Comparator=(a:string,b:string)=>Order;

@@ -1,4 +1,3 @@
-import {privateHonoursPreviewEnabled} from '../domain/privateHonoursPreview';
 import {FirebaseError,initializeApp} from 'firebase/app';
 import {getAuth,browserLocalPersistence,setPersistence,signInWithCustomToken,signInWithEmailAndPassword,signOut,onAuthStateChanged,connectAuthEmulator} from 'firebase/auth';
 import {getFunctions,httpsCallable,connectFunctionsEmulator} from 'firebase/functions';
@@ -312,11 +311,6 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   }
   myHighDistinctions(){return this.call<import('../domain/recognition').HighDistinctions>('getMyHighDistinctions');}
   myUnbroken(){return this.call<import('../domain/recognition').Unbroken>('getMyUnbroken');}
-  canReadMyHonoursPreview(){return privateHonoursPreviewEnabled(import.meta.env);}
-  myHonoursPreview(){
-    if(!this.canReadMyHonoursPreview())throw new Error('Private honours preview is disabled for this Firebase project.');
-    return this.call<import('../domain/privateHonoursPreview').PrivateHonoursPreview>('getMyHonoursPreview');
-  }
   myGameplayPreview(){
     if(!gameplayPreviewEnabled(import.meta.env))throw new Error('Private gameplay preview is disabled for this Firebase project.');
     return this.call<import('../domain/gameplayPreview').PrivateGameplayPreview>('getMyGameplayPreview');

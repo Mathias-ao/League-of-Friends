@@ -1,15 +1,16 @@
 {
   "$comment": "Personality and earned identity values already in use. 'configuration' must equal the owner's approval record, and players' results use the record, not this copy. See docs/design/personality.md before editing.",
-  "version": "AOF_PERSONALITY_V1",
+  "version": "AOF_PERSONALITY_V2",
   "configuration": {
     "version": "AOF_LIVING_HISTORY_BALANCE_V1",
-    "revision": 1,
+    "revision": 2,
     "careerWeight": 0.75,
     "recentPersonalityBattles": 3,
     "minimumProfileGames": 3,
     "minimumProfileBattles": 3,
     "minimumComparableBattles": 2,
     "minimumStrategicPlacements": 4,
+    "forwardShareMultiplier": 4,
     "minimumEconomicPlacements": 6,
     "earlyCommitmentWeight": 0.7,
     "earlyShareBounds": [0.1, 0.5],

@@ -34,7 +34,7 @@ test('EU discovery binds every exported Firebase v2 endpoint, not only callables
   assert.ok(endpoints.length>=70,'an unexpectedly incomplete Functions entry point must fail preflight');
   for(const name of ['backendHealth','beginSteamSignIn','steamAuthCallback',
     'scheduleEventWarmups','resolveResultsOnRecordingSource','resolveResultsOnActiveRecording',
-    'rebuildStatisticsOnGameChange','getMyHonoursPreview','getMyHostedSocialProgression']){
+    'rebuildStatisticsOnGameChange','getMyHostedSocialProgression']){
     assert.ok(names.has(name),name+' must be in the Functions entry point');
   }
   for(const endpoint of endpoints){
