@@ -171,7 +171,8 @@ export async function readPage<K extends Kind>(kind:K,id:string,{owner,veiled=fa
   const mark=await optional('claim',()=>claim(key,outdated));
   try{
     const parts=await build(kind,id);
-    if(mark)await optional('write',()=>store(key,mark,parts));
+    // A copy that could not be written leaves the build to the trigger and the schedule.
+    if(mark&&await optional('write',()=>store(key,mark,parts))===null)await optional('release',()=>giveBack(key,mark));
     return answer(parts);
   }catch(error){
     if(mark)await optional('release',()=>giveBack(key,mark));
