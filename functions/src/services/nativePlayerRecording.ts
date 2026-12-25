@@ -1,4 +1,5 @@
 import {publishEvidence,restoreEvidence} from './evidenceWriter.js';
+import {readOriginalRecording} from './originalRecording.js';
 import {evidenceStore,gameClaimKey,gameClaimRef,readEvidence,readImmutable,replayRef} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -136,7 +137,7 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
   // Use the same package verifier and immutable generation reader, not a second parser.
   stageStarted=performance.now();
   const [original,events,statistics]=await Promise.all([
-    readImmutable(bucket,c.originalRecording,32*1024*1024),readImmutable(bucket,c.recordedEvents,48*1024*1024),readImmutable(bucket,c.statistics,48*1024*1024),
+    readOriginalRecording(bucket,c.originalRecording),readImmutable(bucket,c.recordedEvents,48*1024*1024),readImmutable(bucket,c.statistics,48*1024*1024),
   ]);
   mark('nativeImmutableArtifactsReadMs',stageStarted);
   stageStarted=performance.now();

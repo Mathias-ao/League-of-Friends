@@ -4,6 +4,8 @@
  * ONLY. Original recordings, private fixture names and tokens never enter Git.
  * No automatic READY activation, production writes or cloud deployment.
  */
+import {gunzipSync} from 'node:zlib';
+import {readOriginalRecording} from '../lib/services/originalRecording.js';
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,isAbsolute,extname,basename} from 'node:path';
@@ -108,8 +110,8 @@ const validate=()=>uploadReplay.run({
 // The worker refuses the free-for-all, a custom scenario. The original stays, and nothing is published.
 if(fixture.format==='FFA'){
   await assert.rejects(validate(),error=>error.details?.reason==='UNSUPPORTED_GAME_SETTINGS');
-  const [retained]=await bucket.file('native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record').download();
-  assert.equal(digest(retained),sourceHash);
+  const [retained]=await bucket.file('native-replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/source.aoe2record.gz').download();
+  assert.equal(digest(gunzipSync(retained)),sourceHash);
   assert.equal((await gameRef.get()).data().activeReplayStatisticsId,null);
   for(const name of ['replaySources','nativeReplayValidations','nativeReplayPublications'])
     assert.ok((await gameRef.collection(name).get()).empty);
@@ -125,7 +127,8 @@ assert.equal(candidate.matchFacts.headerFieldCandidates['de.build'],fixture.game
 assert.equal(candidate.matchFacts.game.recordingVersion.save_version,68.9);
 assert.equal(candidate?.sourceHash,sourceHash);
 assert.equal(candidate?.processorRevision,process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION);
-for(const artifact of [candidate.originalRecording,candidate.recordedEvents,candidate.statistics]){
+assert.equal(digest(await readOriginalRecording(bucket,candidate.originalRecording)),sourceHash);
+for(const artifact of [candidate.recordedEvents,candidate.statistics]){
   const [stored]=await bucket.file(artifact.path,{generation:String(artifact.generation)}).download();
   assert.equal(digest(stored),artifact.sha256);
   assert.equal(stored.length,artifact.bytes);
@@ -309,7 +312,8 @@ assert.equal(jobsAfterSourceRollback.size,1,
   'Native source publication/rollback must not create or duplicate result jobs');
 assert.equal(jobsAfterSourceRollback.docs[0].id,originalOfficialJobId,
   'The original independently accepted result job must retain its identity');
-for(const artifact of [candidate.originalRecording,candidate.recordedEvents,candidate.statistics]){
+assert.equal(digest(await readOriginalRecording(bucket,candidate.originalRecording)),sourceHash);
+for(const artifact of [candidate.recordedEvents,candidate.statistics]){
   const [stored]=await bucket.file(artifact.path,{generation:String(artifact.generation)}).download();
   assert.equal(digest(stored),artifact.sha256);
 }

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {packOriginal,damagedOriginals} from './support/native-ready-fixture.mjs';
 import assert from 'node:assert/strict';
 import {assertNativePublicationAllowed,NATIVE_READY_PUBLICATION_VERSION} from '../lib/services/nativeReadyPublication.js';
 import {currentOfficialGameOutcome} from '../lib/engines/recordingMatchFacts.js';
@@ -306,4 +307,12 @@ test('current native-ready-publication command binds the complete evidence revis
    expectedStatisticsRevision:1,reason:'Withdraw the independently reviewed synthetic trial recording.'}});
  assert.equal(t.rows.get(path).activeRevision,null);
  assert.equal(t.rows.get(path+'/revisions/R1').state,'READY');
+});
+
+test('reviewed publication reads a compressed original and refuses a damaged one',async()=>{
+ const t=packOriginal(fixture());assert.equal((await t.run()).state,'READY');
+ assert.deepEqual(t.rows.get(t.sourcePath).originalRecording,t.candidate.originalRecording);
+ for(const [name,mutate] of Object.entries(damagedOriginals)){
+  const bad=packOriginal(fixture());mutate(bad);await assert.rejects(bad.run(),undefined,name);assert.equal(bad.rows.has(bad.sourcePath),false,name);
+ }
 });

@@ -1,4 +1,5 @@
 import {statisticsBindingKey} from '../lib/engines/statisticsExperience.js';
+import {packOriginal,damagedOriginals} from './support/native-ready-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gzipSync,gunzipSync} from 'node:zlib';
@@ -230,4 +231,12 @@ test('current native-ready-correction command binds the complete evidence revisi
  assert.equal(decision.actor,'admin');
  assert.equal(decision.payload.status,'RESOLVED_CORRECTED');
  assert.deepEqual(decision.payload,t.rows.get(t.disputePath));
+});
+
+test('a correction moves from a raw to a compressed original and refuses a damaged one',async()=>{
+ const t=packOriginal(correctionFixture());assert.equal((await t.run()).state,'READY');
+ for(const [name,mutate] of Object.entries(damagedOriginals)){
+  const bad=packOriginal(correctionFixture());mutate(bad);const before=state(bad);
+  await assert.rejects(bad.run(),undefined,name);assert.equal(state(bad),before,name);
+ }
 });

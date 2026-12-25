@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {packOriginal,damagedOriginals} from './support/native-ready-fixture.mjs';
 import assert from 'node:assert/strict';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {fixture,actor} from './support/native-ready-fixture.mjs';
@@ -82,4 +83,12 @@ test('legacy enrichment refuses production, wrong admin, source drift and a fore
  f.game.canonicalResult.revision++;
  await assert.rejects(f.read(),e=>e.code==='failed-precondition');
  assert.deepEqual(await f.select(null,1),{changed:true,revision:2});
+});
+
+test('enrichment reads a compressed original and refuses a damaged one',async()=>{
+ const f=packOriginal(isolated());assert.deepEqual(await f.select(f.candidateId,0),{changed:true,revision:1});
+ assert.equal((await f.read()).evidence.originalRecording.compression,'gzip');
+ for(const [name,mutate] of Object.entries(damagedOriginals)){
+  const bad=packOriginal(isolated());mutate(bad);await assert.rejects(bad.select(bad.candidateId,0),undefined,name);
+ }
 });

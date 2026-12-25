@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {gzipSync} from 'node:zlib';
 import test from 'node:test';
 import {Timestamp} from 'firebase-admin/firestore';
 import {getStorage} from 'firebase-admin/storage';
@@ -391,7 +392,9 @@ test('Emperor can accept a late Special result against the retained original wit
   const {receipt,lease}=await beginRecordingSubmission(db,{matchId,gameId,actor,sourceHash:sha256,fileName,receivedAt:now,
     mode:'NATIVE_UPLOAD_V1',deferred:true,preflight:{match,game,window:matchPlayWindow(match)}});
   const path='native-replay-evidence/'+matchId+'/'+gameId+'/'+sha256+'/source.aoe2record';
-  await attachRecordingOriginal(db,lease,actor,{path,sha256,bytes:original.length,generation:'5'});
+  const stored=gzipSync(original);
+  await attachRecordingOriginal(db,lease,actor,{path:path+'.gz',sha256,bytes:original.length,generation:'5',
+    compression:'gzip',storedSha256:digest(stored),storedBytes:stored.length});
   const worker=await claimRecordingSubmission(db,lease.ref);
   await failRecordingSubmission(db,worker.lease,'This custom format needs an Emperor review.');
   const claim=await submitGameResult.run(req({matchId,gameId,winnerTeam:2}));
@@ -410,9 +413,9 @@ test('Emperor can accept a late Special result against the retained original wit
   process.env.REPLAY_BUCKET='demo-aof-special.appspot.com';
   t.after(()=>{if(previous===undefined)delete process.env.REPLAY_BUCKET;else process.env.REPLAY_BUCKET=previous;});
   t.mock.method(getStorage(),'bucket',()=>({file:(name,options)=>{
-    assert.equal(name,path);
+    assert.equal(name,path+'.gz');
     assert.equal(options.generation,'5');
-    return {download:async()=>[original]};
+    return {download:async()=>[stored]};
   }}));
   const resolved=await adminResolveGameResult.run(req(input,'admin'));
   assert.equal(resolved.matchCompleted,true);

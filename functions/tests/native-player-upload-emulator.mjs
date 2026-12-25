@@ -1,4 +1,6 @@
 import {currentGame} from './support/recordings.mjs';
+import {gunzipSync} from 'node:zlib';
+import {readOriginalRecording} from '../lib/services/originalRecording.js';
 import {intV1SourceAcceptance} from './int-v1-private-experience-emulator.mjs';
 import {intC1SourceAcceptance} from './int-c1-preview-emulator.mjs';
 import {socialEvidenceAcceptance} from './social-evidence-v1a-emulator.mjs';
@@ -125,8 +127,8 @@ async function runCase([name,format,expected]){
     for(const collection of ['replaySources','nativeReplayValidations','nativeReplayPublications'])
       assert.equal((await gr.collection(collection).get()).size,0,'Unbound identities cannot publish '+collection);
     assert.ok((await gr.collection('nativeReplayValidationJobs').get()).docs.some(row=>row.data().state==='FAILED'));
-    const [retained]=await bucket.file(`native-replay-evidence/${matchId}/${gameId}/${sourceHash}/source.aoe2record`).download();
-    assert.equal(digest(retained),sourceHash,'The failed attempt retains the unchanged original safely');
+    const [retained]=await bucket.file(`native-replay-evidence/${matchId}/${gameId}/${sourceHash}/source.aoe2record.gz`).download();
+    assert.equal(digest(gunzipSync(retained)),sourceHash,'The failed attempt retains the unchanged original safely');
     const bindings=players.map((player,i)=>({sourceName:player.name,playerId:roster[i].playerId}));
     const reason='Controlled pilot identity review: source recording names verified against approved test Game starters.';
     await adminBindReplayParticipants.run({auth:{uid:'operator'},data:{matchId,gameId,bindings,reason}});
@@ -196,7 +198,9 @@ async function runCase([name,format,expected]){
   const sr=gr.collection('replaySources').doc(sourceHash),source=(await sr.get()).data();
   let game=(await gr.get()).data(),match=(await mr.get()).data();
   assert.equal(source.originalRecording.permanent,true);assert.equal(source.originalRecording.sourceDeletionAuthorized,false);
-  for(const a of [source.originalRecording,source.recordedEvents,source.statistics]){
+  assert.equal(digest(await readOriginalRecording(bucket,source.originalRecording)),sourceHash);
+  assert.ok(source.originalRecording.storedBytes<source.originalRecording.bytes);
+  for(const a of [source.recordedEvents,source.statistics]){
     const [bytes]=await bucket.file(a.path,{generation:a.generation}).download();assert.equal(digest(bytes),a.sha256);
   }
   if(process.env.AOF_SOCIAL_EVIDENCE_V1A_READS==='1')await socialEvidenceAcceptance({db,bucket,actor,matchId,gameId,name});
@@ -408,8 +412,8 @@ let fault=await faultInput('worker-failure');
 await rejectFault('worker-failure',()=>validateNativeRecording({...fault,worker:async()=>{throw Error('injected worker failure');}}));
 assert.equal((await fault.gr.collection('replaySources').get()).size,0);
 assert.equal((await fault.gr.collection('nativeReplayValidationJobs').get()).docs[0].data().state,'FAILED');
-const [retained]=await bucket.file(`native-replay-evidence/${fault.matchId}/g1/${first.sourceHash}/source.aoe2record`).download();
-assert.equal(digest(retained),first.sourceHash);
+const [retained]=await bucket.file(`native-replay-evidence/${fault.matchId}/g1/${first.sourceHash}/source.aoe2record.gz`).download();
+assert.equal(digest(gunzipSync(retained)),first.sourceHash);
 const recovered=await validateNativeRecording(fault);assert.equal(recovered.state,'VALIDATED_NOT_READY');
 await rejectFault('cross-game-guid-claim',()=>publishNativePlayerRecording({...fault,sourceHash:first.sourceHash,candidateId:recovered.candidateId,env:process.env}),/already claimed/);
 assert.equal((await fault.gr.collection('replaySources').get()).size,0);

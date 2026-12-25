@@ -1,5 +1,7 @@
 import {assertSeasonOpen} from './seasonLock.js';
 import {publishEvidence,restoreEvidence} from './evidenceWriter.js';
+import {readOriginalRecording} from './originalRecording.js';
+import {isOriginalAt} from '../engines/originalRecording.js';
 import {evidenceStore,gameClaimKey,gameClaimRef,readEvidence,readImmutable,replayRef} from './evidenceReader.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {isolatedStagingProject} from '../config/stagingProject.js';
@@ -105,7 +107,7 @@ export function checkedCandidate(c:Bag|undefined,request:NativeReadyPublicationR
      c.statistics?.path!==base+rev+'/statistics.direct.json.gz'||
      c.recordedEvents?.datasetVersion!=='AOF_RECORDED_EVENTS_V1'||
      c.recordedEvents?.path!==base+rev+'/events.jsonl.gz'||
-     c.originalRecording?.path!==base+'source.aoe2record'||
+     !isOriginalAt(c.originalRecording,base+'source.aoe2record')||
      c.originalRecording?.permanent!==true||
      c.originalRecording?.sourceDeletionAuthorized!==false||
      !SHA.test(c.recordedEvents?.sha256??'')||
@@ -328,7 +330,7 @@ export async function executeNativeReadyPublication(input:{
   // Generation-pinned source, full native events and statistics must still
   // exist. A prior successful validation is not a substitute for this read.
   const [,eventBytes]=await Promise.all([
-    readImmutable(bucket,start.c.originalRecording,32*1024*1024),
+    readOriginalRecording(bucket,start.c.originalRecording),
     readImmutable(bucket,start.c.recordedEvents,48*1024*1024),
   ]);
   if(correction){

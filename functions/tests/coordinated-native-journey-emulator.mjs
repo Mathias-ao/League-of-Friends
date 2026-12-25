@@ -3,6 +3,7 @@
  * administration use actual emulator HTTP; dynamic Game rollout gates are
  * process-local to the unchanged native/private callable handlers, after real
  * Auth token verification. This is neither hosted activation nor real history. */
+import {readOriginalRecording} from '../lib/services/originalRecording.js';
 import {currentDuel} from './support/recordings.mjs';
 import assert from 'node:assert/strict';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -115,8 +116,7 @@ try{
  const statistics=await handler(getStatisticsExperience,{matchId});
  assert.equal(statistics.games.length,1);assert.equal(statistics.games[0].eligible,true);
  assert.equal(statistics.games[0].sourceHash,game.activeReplayStatisticsId);
- const [retained]=await getStorage().bucket(process.env.REPLAY_BUCKET).file(source.originalRecording.path,{generation:String(source.originalRecording.generation)}).download();
- assert.equal(digest(retained),digest(bytes));
+ assert.equal(digest(await readOriginalRecording(getStorage().bucket(process.env.REPLAY_BUCKET),source.originalRecording)),digest(bytes));
  // Background processing can legitimately advance the authority between reads.
  // Wait for this exact result's processing before testing an identical retry.
  // Two separate bounds, so a failure says which one happened. Delivery: the emulator hands Firestore events to

@@ -1,4 +1,5 @@
 import {lowElo} from './support/recordings.mjs';
+import {readOriginalRecording} from '../lib/services/originalRecording.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {resolveRecordingResult} from '../lib/services/recordingResult.js';
 import {currentSpecialReviewOriginal} from '../lib/services/recordingIngress.js';
@@ -52,7 +53,7 @@ for(const mode of ['version','native','settings','corrupt','outage','sync'])test
  }
  const objects=new Map();
  t.mock.method(getStorage(),'bucket',()=>({file:path=>({
-   save:async b=>objects.set(path,b),getMetadata:async()=>[{generation:'123'}],download:async()=>[objects.get(path)]
+   save:async b=>objects.set(path,b),getMetadata:async()=>{if(!objects.has(path))throw Object.assign(new Error('missing'),{code:404});return [{generation:'123'}];},download:async()=>[objects.get(path)]
  })}));
  const worker=t.mock.method(globalThis,'fetch',async()=>Response.json({code:mode==='corrupt'?'CORRUPT':mode==='settings'?'UNSUPPORTED_GAME_SETTINGS':code},
    {status:mode==='outage'?503:422}));
@@ -72,7 +73,8 @@ for(const mode of ['version','native','settings','corrupt','outage','sync'])test
  }
  assert.equal(status.canCancel,false);
  const record=records.get(ref.path);
- assert.deepEqual(objects.get(record.original.path),submitted);
+ assert.ok(record.original.path.endsWith('.gz'));
+ assert.deepEqual(await readOriginalRecording(getStorage().bucket(),record.original),submitted);
  assert.equal(record.original.sha256,record.sourceHash);
  assert.equal(records.get('matches/m/games/g').activeReplayStatisticsId,undefined);
  await processReceivedRecording(ref);

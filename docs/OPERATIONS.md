@@ -44,6 +44,8 @@ Firestore rules are released by the owner, or under the owner's explicit authori
 1. **Billing:** use the Blaze plan with a budget and alerts.
 2. **Firestore:** create the `(default)` Standard database in `europe-west1` in production mode. Its location cannot be changed later. Enable point-in-time recovery or scheduled backups; see the backup open item below.
 3. **Storage and recordings:** create Storage in the EU. Client access stays denied by `storage.rules`. Original recordings are kept permanently.
+   - **Storage form:** a new original is one plain gzip file, `source.aoe2record.gz`, without a Content-Encoding, so Storage never unpacks it by itself. Its identity is the SHA-256 and size of the unpacked recording; the SHA-256 is also in the object's metadata. `gunzip` restores the exact upload. Originals stored before 25 December 2026 stay uncompressed, and both forms are read (`functions/src/services/originalRecording.ts`).
+   - **Rollback:** Functions from before that change do not recognise a compressed original. Its Game would show no recording evidence until the newer Functions are back; nothing is lost.
 4. **Sign-in:** players use Steam OpenID, which the `beginSteamSignIn` and `steamAuthCallback` Functions exchange for a Firebase custom token. No Google or email provider is needed in production. The email emulator bootstrap is local only.
 5. **Deploy:**
    1. rules and indexes;
