@@ -76,6 +76,8 @@ export interface GameStatistics {
   orderAtMs:number;revision:number;sourceHash:string;eligible:boolean;exclusionReason:string|null;
   /** From the current official result; null while there is none. */
   winnerPlayerIds?:string[]|null;
+  /** Its part in an Event, from the agreed rules. */
+  act?:'WARMUP'|'MAIN'|null;
   affectsSeason:boolean;affectsLifetime:boolean;durationMs:number;players:PlayerMeasurement[];
   episodes:EvidenceEpisode[];evidenceTruncated:boolean;warnings:string[];
   /** Current authoritative sibling identities, including unavailable sources. */
