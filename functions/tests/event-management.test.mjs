@@ -238,3 +238,12 @@ test('a timeline tile changes without news for the players, and only to a known 
  const both={title:'A new name',tileIcon:'sun'},next=await previewEdit(both);
  await commitEdit(next,both,{requestId:'edit-two'});assert.deepEqual(records.get('events/e').materialChange.fields,['title','tileIcon']);
 });
+test('an Event with an older picture link is edited as before and keeps the link until another is chosen',async()=>{
+ const {records}=fixture(2),old='https://example.test/old.png';Object.assign(records.get('events/e'),{artworkUrl:old});
+ for(const [requestId,changes] of [['old-one',{title:'A new name'}],['old-two',{title:'Another name',artworkUrl:old}],['old-three',{tileIcon:'moon'}]]){
+  const preview=await previewEdit(changes);assert.equal(preview.changedFields.includes('artworkUrl'),false);
+  await commitEdit(preview,changes,{requestId});assert.equal(records.get('events/e').artworkUrl,old);
+ }
+ const cleared=await previewEdit({artworkUrl:null});await commitEdit(cleared,{artworkUrl:null},{requestId:'old-four'});
+ assert.equal(records.get('events/e').artworkUrl,null);
+});
