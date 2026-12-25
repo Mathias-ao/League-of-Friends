@@ -21,7 +21,7 @@ Prioritize genuine medieval craftsmanship over decorative gaming interfaces.
 
 ## 2. Players gallery before the Grand Opening
 
-Adopt the Retainer Gallery composition. The selected Retainer's portrait, name and earned identity dominate the view. Other Retainers remain accessible through a restrained portrait navigation rail.
+**Owner, 25 December 2026** (replaces the single large portrait with a small rail, also in §11.2). All Retainers stand in one row of large stone arches before a landscape, like one tier of an iconostasis. The Emperor leads as an office; the others follow by name, never by rank. The chosen arch glows and a gold pointer leads from it to that Retainer's profile, which opens below in the same page. The viewer's own profile is open first. Trophies, once one has a holder, stand above the middle of the row.
 
 Provide access to the selected Retainer's Personality and Reputation summaries (the 40/60 composition of §3), earned identity selection, Distinctions, recognition, Statistics and the private Chronicle without allowing supporting information to overwhelm the principal composition.
 
@@ -31,7 +31,7 @@ Relationships must be entirely absent before authorized revelation, including em
 
 ## 3. Retainer profile
 
-Retain the personal portrait interior in a generous floating window. In the Living War Room the surrounding frame takes the Retainer’s disclosed relationship colour from the viewer’s perspective. The portrait, name and earned identity remain the principal elements.
+In the Players tab the profile is part of the page (§2). Elsewhere, retain the personal portrait interior in a generous floating window. In the Living War Room the surrounding frame takes the Retainer’s disclosed relationship colour from the viewer’s perspective. The portrait, name and earned identity remain the principal elements.
 
 Allocate approximately 40% of the Personality/Reputation composition to the four read-only Personality sliders and 60% to the three Reputation insignia.
 
@@ -170,10 +170,9 @@ Avoid flat coloured panels, repetitive artificial wood textures, excessive borde
 
 Develop a distinguished portrait alcove composition.
 
-- Large selected Retainer portrait as the principal visual element.
-- Name, earned identity and authorized equipped recognition beside the portrait.
+- One row of large portrait arches; the chosen one is lit (§2).
+- Name, earned identity, record and authorized equipped recognition at the head of the profile below it.
 - Warm wood recesses and aged-gold framing within the established sandstone architecture.
-- Restrained portrait navigation rail.
 - Supporting records, Statistics, collection and Chronicle access visually subordinate.
 - Complete concealment of Relationships before authorized revelation; Personality and Reputation summaries visible without exposing detailed evidence.
 

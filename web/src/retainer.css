@@ -42,47 +42,16 @@
   content:"";position:absolute;inset:auto 0 0;height:8px;background:var(--portrait-moulding);box-shadow:0 4px 7px #0006;z-index:2;
 }
 .retainer-cornice h1,.war-cornice h1{margin:0;color:#504333;font:600 clamp(1.45rem,3vw,2.1rem)/1.2 Cinzel,serif;text-shadow:0 1px #f7ebd3}
-.retainer-wall{
-  position:relative;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:center;
-  gap:clamp(1.25rem,5vw,5rem);padding:clamp(1.35rem,4vw,3.8rem) clamp(1.5rem,6vw,5.75rem);
-  border-inline:clamp(6px,1.4vw,16px) solid var(--stone-dark,#75664f);
-  border-image:linear-gradient(180deg,#a99b80,#766a55 38%,#93856c 67%,#625645) 1;
-  background:linear-gradient(90deg,#211c18 0%,#252019 36%,#201c18f5 51%,#231d18b3 74%,#27221c69),
-    url('/artwork/season-fiefdom.png') 68% 46%/cover;
-  box-shadow:inset 0 8px 26px #0e0806b5,inset 0 -9px 18px #120b08;
-}
-.retainer-frame{
-  --portrait-bezel:clamp(7px,1.2vw,13px);--portrait-monogram-size:clamp(2rem,5.9vw,5.3rem);
-  width:min(100%,264px);justify-self:center;padding:clamp(7px,1.4vw,14px);
-  border-radius:48% 48% 3px 3px / 31% 31% 3px 3px;
-  background:linear-gradient(127deg,#8c7d68,#4c4236 46%,#2e261e 69%,#6b5c48);
-  box-shadow:0 13px 22px #1109089c,inset 0 0 0 1px #c5b79855,inset 0 -3px 8px #150d0b;
-}
-.retainer-plaque{padding:1.2rem 0 1.2rem clamp(.8rem,2.8vw,2.6rem);border-inline-start:1px solid #b5a68e55;min-width:0}
-.retainer-name,.player-profile-experience .profile-player-name{
+.player-profile-experience .profile-player-name{
   margin:0;color:var(--portrait-ink);font:600 clamp(1.55rem,4vw,3.15rem)/1.14 Cinzel,serif;overflow-wrap:anywhere;text-shadow:0 3px 12px #100a08;
 }
 .retainer-identity{margin:.65rem 0 0;font:italic 1.08rem/1.35 Georgia,serif;color:var(--portrait-muted)}
 .retainer-identity h3,.player-profile-experience .profile-identity-copy h3{margin:0 0 .45rem;font:italic 600 clamp(.93rem,2.2vw,1.22rem)/1.3 Georgia,serif;color:var(--portrait-gold)}
 .retainer-identity ul{display:flex;flex-wrap:wrap;gap:.45rem;padding:0;list-style:none}
-.retainer-gallery button,.player-profile-experience .retainer-identity button{
+.player-profile-experience .retainer-identity button{
   cursor:pointer;color:var(--portrait-ink);background:#201c1799;border:1px solid #a7987f80;min-height:42px;padding:.42rem .76rem;
   font:600 .68rem Cinzel,serif;letter-spacing:.04em;
 }
-.retainer-gallery .retainer-open{display:inline-flex;align-items:center;gap:.5rem;margin-top:1.15rem;background:var(--portrait-stone);border-color:#9c8b70;color:#382d20}
-.retainer-rail{
-  display:flex;gap:.5rem;overflow-x:auto;justify-content:safe center;padding:.95rem .6rem .8rem;
-  border-block-start:1px solid #f0dfc0;background:var(--portrait-stone);
-  box-shadow:inset 0 -2px #8f7e62;
-}
-.retainer-gallery .retainer-banner{
-  flex:0 0 86px;display:grid;justify-items:center;align-content:start;gap:.36rem;padding:.38rem .25rem;
-  border:1px solid transparent;background:transparent;color:#473a2b;font:600 .67rem/1.2 Cinzel,serif;text-align:center;
-}
-.retainer-banner .portrait-alcove{--portrait-bezel:3px;--portrait-monogram-size:.88rem;width:42px}
-.retainer-banner>span:last-child{overflow-wrap:anywhere}
-.retainer-gallery .retainer-banner:hover,.retainer-gallery .retainer-banner[aria-pressed="true"]{background:#6d5f451b}
-.retainer-gallery .retainer-banner[aria-pressed="true"]{border-bottom-color:#625540;color:#2d2419}
 .retainer-empty{padding:1.2rem;text-align:center;font-style:italic}
 
 /* The personal profile extends the same recess. Its record is a small line beside the sitter. */
@@ -138,7 +107,7 @@ dialog.modal .player-profile-experience .profile-hero{padding-inline-end:64px}
 .revealed-poles span:last-child{text-align:end}
 .revealed-track{position:relative;height:6px;margin:.45rem 6px .27rem;background:linear-gradient(90deg,#726350,#aa9a7f 50%,#726350);box-shadow:inset 0 2px 2px #2b2119}
 .revealed-track i{position:absolute;top:50%;width:11px;height:11px;transform:translate(-50%,-50%) rotate(45deg);background:#e5d9c2;border:1px solid #514438;box-shadow:0 1px 3px #000}
-.revealed-track.empty{opacity:.35}
+.revealed-track.empty{padding:0;border:0;opacity:.35}
 .revealed-axis small,.revealed-note{font:italic .8rem/1.4 Georgia,serif;color:var(--portrait-muted)}
 .revealed-reliefs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;align-items:start}
 .revealed-reliefs figure{
@@ -302,7 +271,6 @@ dialog.modal .player-profile-experience .profile-hero{padding-inline-end:64px}
 .war-pair-action:hover{background:var(--war-action-hover)}
 .war-parchment-close{display:grid;place-items:center;min-width:44px;border:0;background:transparent;color:inherit;cursor:pointer}
 .retainer-gallery button:focus-visible,.player-profile-experience .retainer-identity button:focus-visible{outline:2px solid #f2e7d2;outline-offset:3px}
-.retainer-gallery .retainer-banner:focus-visible{outline-color:#534632}
 :is(.living-war-room,.war-ledger-drawer,.grand-opening) :is(button,a):hover:not(:disabled){color:#ffd1d5}
 :is(.living-war-room,.war-ledger-drawer,.grand-opening) .text-button:hover:not(:disabled){text-decoration:underline}
 :is(.living-war-room,.war-ledger-drawer,.grand-opening) :focus-visible{outline:2px solid #ffc0c9;outline-offset:3px}
@@ -353,11 +321,6 @@ dialog.modal .player-profile-experience .profile-hero{padding-inline-end:64px}
 @media(prefers-reduced-motion:no-preference){.grand-opening-body{animation:grand-act .9s ease both}}
 @keyframes grand-act{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:680px){
-  .retainer-wall{padding:1.2rem clamp(.65rem,3vw,1.5rem);gap:.8rem}
-  .retainer-plaque{padding-inline-start:.6rem}
-  .retainer-name{font-size:clamp(1.15rem,4.8vw,1.8rem)}
-  .retainer-rail{justify-content:flex-start}
-  .retainer-gallery .retainer-banner{flex-basis:68px}
   .player-profile-experience .profile-hero{position:relative;grid-template-columns:minmax(74px,.68fr) minmax(0,1.32fr);padding:.8rem}
   .player-profile-experience .profile-player-name{font-size:clamp(1.12rem,4.7vw,1.75rem)}
   .revealed-retainer{grid-template-columns:minmax(0,1fr)}
@@ -371,9 +334,7 @@ dialog.modal .player-profile-experience .profile-hero{padding-inline-end:64px}
   .modal.war-ledger-drawer{inset:auto 0 0;width:100%;max-width:none;height:88dvh;border-inline-start:0;border-top:5px solid #4b4d55}
 }
 @media(max-width:360px){
-  .retainer-gallery button,.player-profile-experience .retainer-identity button{padding-inline:.38rem;font-size:.64rem}
-  .retainer-gallery .retainer-open{gap:.15rem}
-  .retainer-open svg{display:none}
+  .player-profile-experience .retainer-identity button{padding-inline:.38rem;font-size:.64rem}
 }
 @media(forced-colors:active){
   .living-war-room :is(.war-cornice,.war-foot,.war-parchment),

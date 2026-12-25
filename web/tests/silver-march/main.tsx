@@ -12,7 +12,6 @@ import {RetainerGallery} from '../../src/ui/RetainerGallery';
 import type {CeremonialDisplay} from '../../src/ui/LivingWarRoom';
 import {Modal} from '../../src/ui/Primitives';
 import '../../src/war-room.css';
-import type {LeagueRepository} from '../../src/domain/league';
 import type {LeagueSnapshot,PlayerProfile,PlayerRecord} from '../../src/domain/league';
 import type {LivingHistory} from '../../src/domain/livingHistory';
 import {closedWarRoom,mayAnswerWarChallenge,type WarRoomChallenge} from '../../src/domain/warRoom';
@@ -31,6 +30,7 @@ import '../../src/first-inscription.css';
 import '../../src/personal-leaf.css';
 import '../../src/statistics-experience.css';
 import '../../src/retainer.css';
+import '../../src/players-gallery.css';
 import '../../src/ruby-scrollbar.css';
 import {data,retainerByKey,reputationStage,visibleTo,type RevelationState,type Visible} from './model';
 import {Provenance as ProvenanceNote} from './RevelationPanel';
@@ -190,10 +190,7 @@ async function build(visible:Visible,roster:Roster,showOccupied:boolean){
   const profile:PlayerProfile={player:viewer,lifetime:{competition:null,recordsHeld:RECORDS[visible.key]??[]},chronicleShowcase:{selectedRecords:[]},
     activeSeason:{leaguePoints:0,competition:{matchesPlayed:visible.career.battles,matchesWon:0,matchesLost:0},recordsHeld:[]},
     achievements:visible.achievements.map((award,i)=>({...award,firstAwardedAt:new Date(DATES[i%DATES.length]).toISOString()})),opponents:[],teammates:[]};
-  // The gallery reads identity only from a live repository.
-  const gallery={mode:'live',myLivingHistory:async()=>history(),selectEarnedIdentity:repository.selectEarnedIdentity,
-    currentAuthUid:repository.currentAuthUid,onAuthChange:()=>()=>{}} as unknown as LeagueRepository;
-  return {repository,gallery,snapshot:mine,profile};
+  return {repository,snapshot:mine,profile};
 }
 
 function Preview(){
@@ -215,12 +212,6 @@ function Preview(){
     history.replaceState(null,'',url);
   },[key,state,roster,deeds]);
   const noop=()=>{};
-  const openProfile=(id:string)=>{
-    const found=data.retainers.find(r=>r.playerId===id);
-    if(!found)return;
-    setKey(found.key);
-    setProfileDialog(true);
-  };
   const renderProfile=(player:PlayerRecord,openChronicleOnLoad=false)=>{
     if(!ready)return <p role="status">Preparing the fictional Retainer…</p>;
     const own=player.playerId===ready.snapshot.viewer?.playerId;
@@ -268,15 +259,14 @@ function Preview(){
     </nav>
     <ProvenanceNote visible={visible} state={state}/>
     <main className="sm-stage">
-      {ready&&!visible.revealed&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot} repository={ready.gallery}
-        openPlayer={openProfile}/>}
+      {ready&&!visible.revealed&&<RetainerGallery key={'gallery'+key+state} snapshot={ready.snapshot}
+        profile={id=><section className="inline-profile">{renderProfile(ready.snapshot.players.find(player=>player.playerId===id)!)}</section>}/>}
       {ready&&visible.revealed&&!(params.get('profile')==='dialog'&&profileDialog)&&<WarRoomFrontPage
         key={'war'+key+roster+deeds} snapshot={ready.snapshot} repository={ready.repository}
         ceremonial={deeds?occupied:undefined} renderProfile={renderProfile} sharedAccounts={sharedAccounts}
         renderChronicle={onClose=><PlayerChronicleBook repository={ready.repository} snapshot={ready.snapshot}
           sourceProfile={ready.profile} initialPagePlayerId={ready.profile.player.playerId} onClose={onClose}/>}/>}
-      {profileDialog?<Modal title="Retainer profile" wide onClose={()=>setProfileDialog(false)}>{profile}</Modal>
-        :!visible.revealed&&<section className="modal sm-profile" aria-label="Retainer profile">{profile}</section>}
+      {profileDialog&&<Modal title="Retainer profile" wide onClose={()=>setProfileDialog(false)}>{profile}</Modal>}
     </main>
   </div>;
 }

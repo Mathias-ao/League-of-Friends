@@ -2,6 +2,7 @@ import type {LeagueRepository} from '../domain/league';
 import {reputationStages,trackTitle} from '../domain/retainerStanding';
 import {summaryKinds,type RetainerSummary,type SummaryKind} from '../domain/retainerSummary';
 import {standingText} from './RevealedRetainer';
+import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
 import {useServerRead} from './useServerRead';
 
 type SummaryReader=Pick<LeagueRepository,'retainerSummary'>;
@@ -22,10 +23,18 @@ function One({repository,playerId,kind}:{repository:SummaryReader;playerId:strin
       :!value?<p role="status">Reading…</p>
       :value.state==='PENDING'?<p>Developing.</p>
       :'identity' in value?<p>{value.identity.name}</p>
-      :'sliders' in value?<ul>{value.sliders.map(slider=><li key={slider.axis}>{slider.labels.join(' to ')}:{' '}
-          {slider.status==='READY'&&typeof slider.value==='number'?(slider.value<40?'toward '+slider.labels[0]:slider.value>60?'toward '+slider.labels[1]:'balanced')
-            :slider.status==='CONTEXT_LIMITED'?'context limited':'developing'}</li>)}</ul>
-      :<ul>{value.reputation.map(row=><li key={row.track}>{trackTitle[row.track as keyof typeof trackTitle]??row.track}: {standingText(row,reputationStages)}</li>)}</ul>}
+      :'sliders' in value?<ul>{value.sliders.map(slider=><li key={slider.axis} className="summary-axis">
+          <strong className="revealed-poles"><span>{slider.labels[0]}</span><span>{slider.labels[1]}</span></strong>
+          <small>{slider.status==='READY'&&typeof slider.value==='number'?(slider.value<40?'Toward '+slider.labels[0]:slider.value>60?'Toward '+slider.labels[1]:'Balanced')
+            :slider.status==='CONTEXT_LIMITED'?'Context limited':'Developing'}</small></li>)}</ul>
+      :<div className="revealed-reliefs">{value.reputation.map(row=>{
+          const name=trackTitle[row.track as keyof typeof trackTitle]??row.track,text=standingText(row,reputationStages);
+          return <figure key={row.track}>
+            <ReputationRelief track={row.track.toLowerCase() as ReliefTrack}
+              stage={row.state==='ESTABLISHED'||row.state==='UNESTABLISHED'?row.stage??0:null} label={`${name}: ${text}`}/>
+            <figcaption><strong>{name}</strong><span>{text}</span></figcaption>
+          </figure>;
+        })}</div>}
   </section>;
 }
 

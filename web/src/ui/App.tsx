@@ -264,7 +264,8 @@ export function App({repository}:{repository:LeagueRepository}){
   // Captured handlers depend on these same public/auth inputs and mutable refs.
   // At the Grand Opening the Players destination becomes the Living War Room (design 12 §15).
   const opened=grandOpened(snapshot,import.meta.env),shownPage:Page=opened&&page==='players'?'war-room':page;
-  const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView {...props}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(mayReadImperialRoom(snapshot,repository,snapshotUid.current,import.meta.env)?<ImperialWarRoom
+  const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView snapshot={snapshot} profile={(id,choose)=><DetailDialog key={id} {...props} inline openPlayer={choose}
+    authUid={snapshotUid.current} selection={{type:'player',id,request:0}} requests={detailReads.current} onClose={()=>{}}/>}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(mayReadImperialRoom(snapshot,repository,snapshotUid.current,import.meta.env)?<ImperialWarRoom
     key={JSON.stringify([snapshotUid.current,snapshot.viewer?.playerId,snapshot.season?.seasonId])} {...props} authUid={snapshotUid.current}
     openProfile={(id,context,pair)=>void detail('player',id,false,undefined,undefined,{...context,pair})}/>:<>
     <WarRoomView {...props}/><ImperialOpeningControls {...props} authUid={snapshotUid.current} onOpened={()=>void refresh()}/></>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})}/>,[snapshot,page,preview,busy,repository]);
