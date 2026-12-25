@@ -5,11 +5,11 @@ from social_v1_metric_grade_candidates import prepare_social_metric_grade_candid
 
 VERSION = 'AOF_INT_C2A_WORKER_PREVIEW_1'
 
-def preview_candidates_from_analysis(*, snapshot, statistics, analysis, historical_order):
+def preview_candidates_from_analysis(*, snapshot, statistics, analysis, historical_order, _prepared=None):
     require(historical_order == {'leagueOrderKey':None,
             'gameNumber':historical_order.get('gameNumber'), 'order':'UNKNOWN'},
             'C2A_HISTORICAL_ORDER_NOT_ADMITTED')
-    prepared = prepare_preview_inputs(snapshot=snapshot, statistics=statistics, analysis=analysis)
+    prepared = _prepared or prepare_preview_inputs(snapshot=snapshot, statistics=statistics, analysis=analysis)
     context, measurements = prepared
     legacy = preview_from_analysis(snapshot=snapshot,statistics=statistics,analysis=analysis,
         historical_order=historical_order,_prepared=prepared)

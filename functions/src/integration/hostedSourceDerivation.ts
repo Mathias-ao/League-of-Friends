@@ -19,9 +19,9 @@ type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
 export type DerivedContext=Map<string,{loaded:Current['loaded'][number];witnesses:Record<string,any>[]}>;
 export type Derive=(payload:Record<string,any>,signal:AbortSignal)=>Promise<Record<string,any>>;
 
-/** More than the worker accepts in one request, so the Game cannot be graded at all yet. */
-const withinBudget=(meta:any)=>Number.isSafeInteger(meta?.bytes)&&meta.bytes>0&&meta.bytes<=16*1024*1024&&
-  Number.isSafeInteger(meta.uncompressedBytes)&&meta.uncompressedBytes>0&&meta.uncompressedBytes<=128*1024*1024;
+const sized=(meta:any)=>[meta?.bytes,meta?.uncompressedBytes].every(size=>Number.isSafeInteger(size)&&size>0);
+/** More than this is more than the worker accepts in one request, so the Game cannot be graded at all yet. */
+const withinBudget=(meta:any)=>meta.bytes<=16*1024*1024&&meta.uncompressedBytes<=128*1024*1024;
 
 export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.ProcessEnv;current:Current;
   policy:{sourceQualified:(source:any,producerRevision:unknown,sourceAttestationRevision:unknown)=>boolean;
@@ -90,10 +90,11 @@ export async function deriveHostedSources(input:{db:any;bucket:any;env:NodeJS.Pr
       if(kept!==null)try{return combine(kept);}catch{}
     }
     if(input.deadlineAtMs!==undefined&&Date.now()>input.deadlineAtMs)return empty();
+    if(![loaded.recordedEvents,loaded.statisticsArtifact].every(sized))return empty('RECORDING_SIZE_UNKNOWN');
     if(![loaded.recordedEvents,loaded.statisticsArtifact].every(withinBudget))return empty('RECORDING_TOO_LARGE');
     const payload={snapshot:request.snapshot,events:await artifact(loaded.recordedEvents),
       statisticsArtifact:await artifact(loaded.statisticsArtifact),historicalOrder:request.historicalOrder};
-    if(Buffer.byteLength(JSON.stringify(payload))>40*1024*1024)
+    if(Buffer.byteLength(JSON.stringify(payload))>32*1024*1024)
       return empty('RECORDING_TOO_LARGE');
     let raw;
     const turn=new AbortController(),timer=input.answerByMs===undefined?undefined:

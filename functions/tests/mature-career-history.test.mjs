@@ -119,7 +119,8 @@ test('derivation: sources not started by the deadline stay Pending (affected sub
 });
 
 test('derivation: a Game that is too large or too slow leaves only itself Pending, and the read goes on',async()=>{
-  const items=[1,2,3,4,5].map(i=>source(i)),asked=[];
+  const items=[1,2,3,4,5,6].map(i=>source(i)),asked=[];
+  items[5].loaded.statisticsArtifact={...items[5].loaded.statisticsArtifact,uncompressedBytes:undefined};
   items[1].loaded.statisticsArtifact={...items[1].loaded.statisticsArtifact,uncompressedBytes:142*1024*1024};
   items[2].loaded.recordedEvents={...items[2].loaded.recordedEvents,bytes:17*1024*1024};
   const files=new Map(items.map((x,i)=>['p/'+(i+1),x.buffer])),started=Date.now();
@@ -131,6 +132,6 @@ test('derivation: a Game that is too large or too slow leaves only itself Pendin
       else signal.addEventListener('abort',()=>reject(signal.reason));})});
   assert.ok(Date.now()-started<5000,'a slow answer is not waited for');
   assert.deepEqual(asked,['g1','g4','g5'],'a Game known to be too large is not sent');
-  assert.deepEqual(result.pendingSources.map(p=>p.reason),['WORKER_TRANSPORT_UNAVAILABLE','RECORDING_TOO_LARGE','RECORDING_TOO_LARGE','RECORDING_TOO_LARGE','WORKER_TRANSPORT_UNAVAILABLE']);
-  assert.equal(result.chapters.length,5);assert.ok(result.bound.every(b=>b.effects.length===0));
+  assert.deepEqual(result.pendingSources.map(p=>p.reason),['WORKER_TRANSPORT_UNAVAILABLE','RECORDING_TOO_LARGE','RECORDING_TOO_LARGE','RECORDING_TOO_LARGE','WORKER_TRANSPORT_UNAVAILABLE','RECORDING_SIZE_UNKNOWN']);
+  assert.equal(result.chapters.length,6);assert.ok(result.bound.every(b=>b.effects.length===0));
 });

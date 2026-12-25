@@ -121,7 +121,7 @@ def preview_from_analysis(*, snapshot, statistics, analysis, historical_order, _
         for r in e['claim']['supportRefs'] if r['kind']=='INFERENCE')]
     used={r['id'] for e in result['effects'] for r in e['claim']['supportRefs'] if r['kind']=='INFERENCE'}
     result['inferences']=[i for i in result['inferences'] if i['inferenceId'] in used]
-    require(len(grades)<=1000 and len(result['effects'])<=10000, 'PREVIEW_EPISODE_BUDGET_EXCEEDED')
+    require(len(grades)<=2000 and len(result['effects'])<=15000, 'PREVIEW_EPISODE_BUDGET_EXCEEDED')
     return {'version':VERSION,'processorRevision':native_processor_revision(),
         'authorityRevision':snapshot['authorityRevision'],'sourceHash':snapshot['sourceHash'],
         'testPolicyDigest':POLICY_DIGEST,'contextVersion':context['version'],

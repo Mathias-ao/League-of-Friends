@@ -52,6 +52,22 @@ class ContractTests(unittest.TestCase):
                 if "publication" in case:
                     self.assertEqual(actual["publication"], case["publication"])
 
+    def test_a_remembered_value_never_vouches_for_another(self):
+        claim = deepcopy(F["bases"]["Claim"])
+        standard = c.Draft202012Validator({"$ref": "#/$defs/Claim", "$defs": c.SCHEMA["$defs"]})
+        for path, bad in ((("historicalPosition", "gameNumber"), True), (("policy", "status"), "OTHER"),
+                          (("supportRefs", 0, "digest"), "0"), (("supportRefs", 0, "id"), {}), (("claimId",), 1)):
+            c.validate_record("Claim", deepcopy(claim) | {"historicalPosition": claim["historicalPosition"] | {"gameNumber": 1}})
+            value = deepcopy(claim)
+            parent = value
+            for key in path[:-1]:
+                parent = parent[key]
+            parent[path[-1]] = bad
+            for _ in range(2):
+                with self.assertRaises(ValidationError) as raised:
+                    c.validate_record("Claim", value)
+                self.assertIn(raised.exception.message, [error.message for error in standard.iter_errors(value)])
+
     def test_identities(self):
         for v in F["identityVectors"]:
             self.assertEqual(c.invitation_slot_id(v["battleId"], v["owner"]), v["slotId"])

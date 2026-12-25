@@ -17,9 +17,9 @@ VERSION='AOF_SOCIAL_E2E_WORKER_1'
 
 def progression_from_analysis(*,snapshot,statistics,analysis,historical_order):
     require(statistics.get('sharedEpisodeDelivery',{}).get('version')==DELIVERY,'VERIFIED_NATIVE_SHARED_DELIVERY_REQUIRED')
-    full=restore_full_statistics(statistics)  # Existing offline compatibility reader, ONLY in the demo worker route.
-    base=preview_candidates_from_analysis(snapshot=snapshot,statistics=full,analysis=analysis,historical_order=historical_order)
-    context,measurements=prepare_preview_inputs(snapshot=snapshot,statistics=full,analysis=analysis)
+    full=restore_full_statistics(statistics,interaction_edges=False)  # Existing offline compatibility reader, ONLY in the demo worker route.
+    prepared=context,measurements=prepare_preview_inputs(snapshot=snapshot,statistics=full,analysis=analysis)
+    base=preview_candidates_from_analysis(snapshot=snapshot,statistics=full,analysis=analysis,historical_order=historical_order,_prepared=prepared)
     admission=admit_contextual_source_grades(statistics=full,context=context,source_measurements=measurements,
         action_events=analysis['actionEvents'],game_scope=base['producer']['gameScope'],producer=base['producer'])
     refs={ref for e in admission['episodes'] for g in e['perTrackGrades'] for ref in g['sourceEventIds']}

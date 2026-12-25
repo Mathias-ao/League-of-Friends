@@ -2,7 +2,8 @@
 
 The published statistics read corrected input (replay-tools/statistics_input.py), which the base tree cannot. So the
 same recording is projected once more with only that correction off, which must equal the base byte for byte, and the
-published statistics may differ from it only where the corrected input reaches.
+published statistics may differ from it only where the corrected input reaches. Both are compared with the interaction
+edges written out, which the base stores in full and this tree stores once in a table.
 
 python replay-lab/compare_native.py BASE_CHECKOUT RECORDING
 Each tree runs in a separate interpreter. All packages are local and ephemeral.
@@ -20,6 +21,19 @@ import tempfile
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+# The most MiB the unpacked statistics of each recording may take, about a fifth above their size on 25 December 2026.
+# The upload accepts 64. If a change needs more, raise the number here and say why in its PR.
+SIZE_BUDGETS = {"697147d6": 6, "2d7a0dcb": 16, "085565a3": 24, "e7e05bb7": 1.25, "b84baae2": 1.1, "813c38ac": 3.8}
+
+
+def check_size(source, manifest):
+    budget = SIZE_BUDGETS.get(sha256(source.read_bytes()).hexdigest()[:8])
+    size = manifest["statistics"]["uncompressedBytes"] / 2**20
+    if budget is None or size > budget:
+        raise ValueError(f"Statistics take {size:.2f} MiB, budget {budget} (SIZE_BUDGETS)")
+    print(f"Statistics take {size:.2f} of {budget} MiB")
 
 
 def check_188329(coverage, status, queue_scope):
@@ -190,6 +204,7 @@ def check_corrected_input(uncorrected, published):
 def project_uncorrected(native, events, target):
     """The published projection of these events with only the input correction off."""
     import statistics_projector
+    from statistics_direct_shared import edges_in_full
 
     def off(*_):
         raise ValueError("Input correction is off")
@@ -198,10 +213,11 @@ def project_uncorrected(native, events, target):
     stats = native.project_statistics_from_analysis(
         events.load_analysis(target / "events.jsonl.gz", metadata, include_terrain_grid=True),
         direct_shared=True, fast_action_windows=True)
+    stats = edges_in_full(stats)
     native.write_statistics(target / "uncorrected.json", stats)
     native._gzip_json(target / "uncorrected.json", target / "uncorrected.json.gz")
     with gzip.open(target / "statistics.direct.json.gz") as stream:
-        check_corrected_input(json.loads((target / "uncorrected.json").read_bytes()), json.load(stream))
+        check_corrected_input(json.loads((target / "uncorrected.json").read_bytes()), edges_in_full(json.load(stream)))
 
 
 def without_added_fields(line):
@@ -244,6 +260,7 @@ def produce(tree, source, target, reference):
     print(target.name, native_processor_revision(), json.dumps(timings), flush=True)
 
     if not reference:
+        check_size(source, json.loads((target / "manifest.json").read_bytes()))
         from header_compat import parse
         from match_facts import game_conditions
         with source.open("rb") as stream:

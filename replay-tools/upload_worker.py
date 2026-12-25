@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import recording_version
+import gzip
 import hashlib
 import io
 import json
@@ -164,8 +165,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _json(self, status: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        # Cloud Run sends at most 32 MiB in a plain response, and the grades of a very long Game are larger.
+        packed = len(body) > 1024 * 1024 and "gzip" in self.headers.get("accept-encoding", "")
+        if packed:
+            body = gzip.compress(body, compresslevel=1, mtime=0)
         self.send_response(status)
         self.send_header("content-type", "application/json")
+        if packed:
+            self.send_header("content-encoding", "gzip")
         self.send_header("content-length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

@@ -244,7 +244,16 @@ def _invasive_renewal(statistics, attacker, victim, episode):
             "quietMs": start - latest["strongLastAtMs"]}
 
 
-def _source_attestation(group, context, originals):
+def _detector_refs(context):
+    """A promoted skirmish or Battle is repeated in several per-player projections. #158 deliberately unions their
+    original source refs; reconstruct that union, never take the last duplicate dictionary row."""
+    detector_refs = {}
+    for e in context.get("engagementContexts") or []:
+        detector_refs.setdefault((e["kind"], e["sourceDetectorId"]), set()).update(e.get("sourceEventIds") or [])
+    return detector_refs
+
+
+def _source_attestation(group, detector_refs, originals):
     """Recheck grouped original actor/time/ordinal and ref membership.
 
     The accepted #158 producer already validates original facets. This
@@ -265,13 +274,6 @@ def _source_attestation(group, context, originals):
            "SOURCE_MOMENT_MISMATCH")
     _check(moment["order"] != "ORDERED" or moment["operationOrdinal"] ==
            originals[first]["operationOrdinal"], "SOURCE_ORDINAL_MISMATCH")
-    # A promoted skirmish/Battle is repeated in several per-player
-    # projections. #158 deliberately unions their original source refs;
-    # reconstruct that union, never take the last duplicate dictionary row.
-    detector_refs = {}
-    for e in context.get("engagementContexts") or []:
-        key = (e["kind"], e["sourceDetectorId"])
-        detector_refs.setdefault(key, set()).update(e.get("sourceEventIds") or [])
     for linked in group["linkedDetectorCandidates"]:
         key = (linked["kind"], linked["sourceDetectorId"])
         _check(key in detector_refs and
@@ -280,9 +282,9 @@ def _source_attestation(group, context, originals):
     return actor, other, set(refs)
 
 
-def _grade(track, *, group, statistics, context, originals, policy):
+def _grade(track, *, group, statistics, context, detector_refs, originals, policy):
     method = METHODS[track]
-    actor, other, refset = _source_attestation(group, context, originals)
+    actor, other, refset = _source_attestation(group, detector_refs, originals)
     metrics = {m["metricDefinitionId"]: set(m["sourceEventIds"])
                for m in group["rawMeasurements"]}
     relevant = set().union(*(metrics.get(mid, set()) for mid in method["metricIds"]))
@@ -478,6 +480,7 @@ def admit_contextual_source_grades(*, statistics, context, source_measurements,
     # row representations *inside* one component.
     consumed_detector = {}
     scored = []
+    detector_refs = _detector_refs(context)
     for group in canonical["candidateEpisodeGroups"]:
         # Fail closed for any source method revisions outside the known neutral
         # source grammar. This module adds separate admitted conduct methods.
@@ -486,7 +489,7 @@ def admit_contextual_source_grades(*, statistics, context, source_measurements,
                group["grade"]["decision"] == "PENDING",
                "SOURCE_GRAMMAR_MISMATCH_OR_UPSTREAM_ADMISSION")
         scored.append((group, [_grade(track, group=group, statistics=statistics, context=context,
-                                      originals=originals, policy=p)
+                                      detector_refs=detector_refs, originals=originals, policy=p)
                                for track in ("RIVALRY", "BOND", "CHIVALRY", "GALLANTRY", "CRUELTY", "HOSTILITY")]))
     # A continuous economic campaign is one C1 deed per Game and directed pair, however many
     # detector boundaries, phases or components it spans (design 09 section 8.1). Renewed

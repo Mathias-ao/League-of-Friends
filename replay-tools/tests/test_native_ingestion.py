@@ -5,6 +5,7 @@ import base64
 from copy import deepcopy
 import gzip
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -99,6 +100,17 @@ class NativeUploadTests(unittest.TestCase):
         event_path.write_bytes(events)
         analysis = load_analysis(event_path, result["recordedEvents"], include_terrain_grid=True)
         self.assertEqual(restore_full_statistics(compact), project_statistics_from_analysis(analysis))
+
+    def test_large_answers_are_compressed_for_a_client_that_accepts_it(self):
+        for accepts, size, packed in (("gzip, deflate, br", 2 << 20, True), ("", 2 << 20, False), ("gzip", 10, False)):
+            handler, sent = Handler.__new__(Handler), {}
+            handler.headers, handler.wfile = {"accept-encoding": accepts}, io.BytesIO()
+            handler.send_response, handler.end_headers = lambda status: None, lambda: None
+            handler.send_header = sent.__setitem__
+            handler._json(200, {"value": "x" * size})
+            body = handler.wfile.getvalue()
+            self.assertEqual((sent.get("content-encoding") == "gzip", sent["content-length"]), (packed, str(len(body))))
+            self.assertEqual(json.loads(gzip.decompress(body) if packed else body), {"value": "x" * size})
 
     def test_native_endpoint_requires_explicit_enablement_and_worker_token(self):
         for env, expected in (

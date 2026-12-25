@@ -69,7 +69,7 @@ export function validateC2AWorker(raw:Bag,source:SourceSnapshot,statistics:Bag,p
  if(!same(Object.keys(raw).sort(),['legacy','priorContexts','producer','sourceWitnesses','version'])||raw.version!=='AOF_INT_C2A_WORKER_PREVIEW_1')fail();
  const legacy=validateC1Worker(raw.legacy,source,statistics,grader),doc=raw.producer;
  if(!doc||typeof doc!=='object'||!Array.isArray(raw.sourceWitnesses)||raw.sourceWitnesses.length>20000||
-  !Array.isArray(doc.candidateEpisodeGroups)||doc.candidateEpisodeGroups.length>1000||
+  !Array.isArray(doc.candidateEpisodeGroups)||doc.candidateEpisodeGroups.length>2000||
   !Array.isArray(doc.neutralPlacementContexts)||doc.neutralPlacementContexts.length>4000||
   !Array.isArray(doc.neutralTributeRequestContexts)||doc.neutralTributeRequestContexts.length>20000||!validate(doc))fail();
  const scope={battleId:source.battleId,gameId:source.gameId,gameGuid:source.gameGuid,authorityRevision:source.authorityRevision};
