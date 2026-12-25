@@ -5,8 +5,6 @@ import {memoryFirestore} from './support/memory-firestore.mjs';
 import {endOfEventDay} from '../lib/engines/eventCalendar.js';
 import {advanceEventWarmups,drawWarmups,writeWarmup} from '../lib/services/warmupLifecycle.js';
 import {challengeWarmupGuest,respondToWarmupGuest,adminReplaceWarmupOpponent,adminResolveUnpairedWarmup} from '../lib/commands/events/warmupChallenges.js';
-import {adminVerifyAIWarmup,disputeAIWarmup,adminRejectAIWarmup} from '../lib/commands/events/verifyAIWarmup.js';
-import {reconcileAIWarmupParticipation} from '../lib/services/aiWarmupParticipation.js';
 import {adminGenerateMatchPlan} from '../lib/commands/events/generateMatchPlan.js';
 import {adminApproveMatchPlan} from '../lib/commands/events/approveMatchPlan.js';
 import {adminFinaliseEvent,adminResolveUnplayedEventMatch} from '../lib/commands/events/finaliseEvent.js';
@@ -75,32 +73,6 @@ test('expired invitations require human resolution and never create an AI fallba
  assert.equal(db.has('matches/e-AI-W'),false);assert.equal(db.get('events/e').warmupSchedule.status,'ADMIN_REVIEW');
  assert.equal(db.get('events/e/warmupChallenges/'+id+'_guest').status,'EXPIRED');
 });
-test('AI participation is reviewed, awards exactly one point, reverses on dispute and requires re-verification after source replacement',async()=>{
- const {db,now}=fixture(1);
- // Historical AI Battles remain reviewable, but the scheduler creates no new ones.
- await import('../lib/config/firebase.js').then(async ({db:firestore})=>firestore.runTransaction(async tx=>{const ref=firestore.collection('events').doc('e');writeWarmup(tx,ref,db.get('events/e'),['p0'],'e-AI-W',Timestamp.fromMillis(now),true);}));
- const sourceHash='a'.repeat(64),playerId=db.get('matches/e-AI-W').participants[0].playerId;
- db.set('matches/e-AI-W/games/G1',{...db.get('matches/e-AI-W/games/G1'),activeReplayStatisticsId:sourceHash});
- db.set('matches/e-AI-W/games/G1/replaySources/'+sourceHash,{state:'READY',sourceHash,matchId:'e-AI-W',gameId:'G1',opponentMapping:[{replaySlot:2,opponentId:'AI_OPPONENT'}],playerMapping:[{replaySlot:1,playerId}]});
- const data={matchId:'e-AI-W',sourceHash,settingsVerified:true,playedWithinWindow:true,reason:'Observed full replay and verified announced Hard AI settings.'};
- await assert.rejects(adminVerifyAIWarmup.run(req(data,playerId)),/administrator/i);
- await adminVerifyAIWarmup.run(req(data));await adminVerifyAIWarmup.run(req(data));
- assert.equal(db.get('seasons/s/standings/'+playerId).leaguePointUnits,POINT_UNITS);
- assert.equal(db.has('processingJobs/MATCH_RESULT_e-AI-W_R1'),false);assert.equal(db.get('players/'+playerId).goldBalance,undefined);
- await disputeAIWarmup.run(req({matchId:'e-AI-W',reason:'The wrong recording was attached.'},playerId));
- assert.equal(db.get('seasons/s/standings/'+playerId).leaguePoints,0);
- await adminVerifyAIWarmup.run(req(data));assert.equal(db.get('seasons/s/standings/'+playerId).leaguePoints,1);
- await adminRejectAIWarmup.run(req({matchId:'e-AI-W',reason:'Evidence review shows the announced settings were not used.'}));
- assert.equal(db.get('seasons/s/standings/'+playerId).leaguePoints,0);
- assert.equal(db.get('matches/e-AI-W').status,'VOID');
- await assert.rejects(adminVerifyAIWarmup.run(req(data)),/active, mapped/);
- // Independently test replacement while a verified award is active.
- db.set('matches/e-AI-W',{...db.get('matches/e-AI-W'),status:'COMPLETED',aiParticipation:{state:'ADMIN_VERIFIED',sourceHash}});
- await reconcileAIWarmupParticipation('e-AI-W');
- db.set('matches/e-AI-W/games/G1',{...db.get('matches/e-AI-W/games/G1'),activeReplayStatisticsId:'b'.repeat(64)});
- await reconcileAIWarmupParticipation('e-AI-W');assert.equal(db.get('seasons/s/standings/'+playerId).leaguePoints,0);
-});
-
 test('late main signup remains separate from the fixed warm-up draw',async()=>{
  const {db,now}=fixture(2);await advanceEventWarmups('e',now);
  const draw=db.get('events/e').warmupSchedule;

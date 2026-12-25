@@ -14,6 +14,7 @@ let autoId=0;
 const records=new Map([
   ['authLinks/account-a',{playerId:'player-a'}],
   ['players/player-a',{steamName:'A',membershipStatus:'ACTIVE',role:'ADMIN'}],
+  ['leagueState/singleton',{activeSeasonId:'season-a'}],
   ['seasons/season-a',{status:'ACTIVE'}],
   ['events/event-a',{seasonId:'season-a',status:'PUBLISHED',maxParticipants:8}]
 ]);
@@ -81,6 +82,8 @@ await assert.rejects(
 
 await assert.rejects(setEventRsvp.run(request({eventId:'event-a',rsvp:'YES'})),/Enter the season/);
 assert.equal(records.has('events/event-a/participants/player-a'),false);
+records.set('seasons/season-old',{status:'ACTIVE'});
+await assert.rejects(enterSeason.run(request({seasonId:'season-old'})),/not open/,'a Season reopened for corrections takes no entries');
 await enterSeason.run(request({seasonId:'season-a',playerId:'another-player'}));
 const enrolled=records.get('seasons/season-a/participants/player-a');assert.equal(enrolled.status,'ENTERED');
 await enterSeason.run(request({seasonId:'season-a'}));assert.equal(records.get('seasons/season-a/participants/player-a'),enrolled);

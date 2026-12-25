@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
-import {EventLifecycle,AIWarmupReview,LateWarmupReview} from '../src/ui/EventLifecycle';
+import {EventLifecycle,LateWarmupReview} from '../src/ui/EventLifecycle';
 import {EventDetails} from '../src/ui/EventDetails';
 import {MainPairingControls,EmperorBattleControls} from '../src/ui/EmperorControls';
 const base:any={data:{event:{eventId:'e',status:'PUBLISHED'},viewer:{playerId:'p',role:'PLAYER'},matches:[],warmup:{configured:true,map:'Arabia',aiDifficulty:'Hard',guestAcceptanceDeadlineAt:'2026-10-20T18:00:00Z',schedule:{status:'GUEST_PENDING',unpairedPlayerId:'p'},isGuest:false,eligibleGuests:[{playerId:'guest',steamName:'Guest'}],challenges:[]}},repository:{challengeGuest:async()=>{},respondGuest:async()=>{}},busy:false,preview:false,act:async()=>true,onUpdated:()=>{}};
@@ -20,15 +20,6 @@ test('Emperor closure is disabled until blockers resolve, and preview cannot mut
  const button=[...dom.window.document.querySelectorAll('button')].find(b=>b.textContent==='Finalise Event');assert.ok(button);assert.equal(button.disabled,true);assert.match(dom.window.document.body.textContent!,/Resolve the result dispute/);
  assert.equal(renderToStaticMarkup(React.createElement(EventLifecycle,{...base,data,preview:true})), '');
 });
-test('AI review requires explicit settings/deadline verification and does not show a victory reward',()=>{
- const data:any={match:{matchId:'ai',status:'READY',opponentKind:'AI',scoringRules:{modelVersion:'AOF_SEASON_POINTS_V1'},aiOpponent:{difficulty:'Hard'}},viewer:{isParticipant:true},games:[{gameId:'G1',replay:{statisticsId:'a'.repeat(64)}}]};
- const dom=new JSDOM(renderToStaticMarkup(React.createElement(AIWarmupReview,{data,gameId:'G1',repository:{verifyAIWarmup:async()=>{}} as any,admin:true,onUpdated:()=>{}})));
- assert.match(dom.window.document.body.textContent!,/One participation point/);assert.match(dom.window.document.body.textContent!,/No victory bonus/);assert.equal(dom.window.document.querySelector('button')!.disabled,true);
- const note=(scoringRules:unknown)=>renderToStaticMarkup(React.createElement(AIWarmupReview,{data:{...data,match:{...data.match,scoringRules}},gameId:'G1',repository:{} as any,admin:false,onUpdated:()=>{}}));
- for(const rules of [undefined,null,{},{modelVersion:'AOF_SEASON_POINTS_V2'}])assert.match(note(rules),/One participation point\. No victory bonus/);
- assert.doesNotMatch(note({modelVersion:'UNKNOWN'}),/participation point/);
-});
-
 test('late result review names the claimed winners and requires recording-backed timing verification',()=>{
  const data:any={match:{matchId:'w'},games:[{gameId:'G1',players:[{playerId:'p',steamName:'Halvar',team:1}],replay:{statisticsId:'a'.repeat(64)},timingReviewRequests:[{submissionId:'p',submittedBy:{steamName:'Halvar'},outcome:{type:'WIN',winnerTeam:1}}]}]};
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(LateWarmupReview,{data,gameId:'G1',repository:{reviewLateWarmup:async()=>{}} as any,onUpdated:()=>{}})));

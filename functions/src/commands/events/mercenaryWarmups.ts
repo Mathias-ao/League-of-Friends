@@ -116,7 +116,7 @@ export const manageMercenaryWarmup=onCall<{
       throw new HttpsError('failed-precondition','The agreed Mercenary reward terms need to be renewed.');
     const mercenary={...formal,mercenaryPlayerId:ids[0],assistedPlayerId:ids[1],agreedAt:now};
     tx.create(reservations[1].ref,{challengeId:id,matchId,createdAt:now});
-    writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,false,economyTerms.agreement.emperorPlayerId,[],[ids[0]],{
+    writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,economyTerms.agreement.emperorPlayerId,[],[ids[0]],{
       id,mode:row!.mode,option:row!.option,participants:row!.participants,chooserPlayerId:ids[1],completionGold:0,economyTerms,mercenary,
     });
     declare(tx,db,'roundTable',actor.playerId,row).update(invitation,{status:'ACCEPTED',matchId,acceptedPlayerIds:ids,acceptedAtByPlayer,economyTerms,agreedAt:now,resolvedAt:now});

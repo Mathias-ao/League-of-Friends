@@ -49,7 +49,7 @@ export const adminAdjustWarmupPairings=onCall(callableOptions,async request=>{
    for(const game of b.games.docs)tx.update(game.ref,{status:'CANCELLED',updatedAt:now});
   }
   for(let i=0;i<plan.pairs.length;i++){
-   const ids=plan.pairs[i];writeWarmup(tx,ref,event,ids,newIds[i],now,false,state.league.data()?.currentEmperorPlayerId??null,ids.filter(id=>transfer.has(id)));
+   const ids=plan.pairs[i];writeWarmup(tx,ref,event,ids,newIds[i],now,state.league.data()?.currentEmperorPlayerId??null,ids.filter(id=>transfer.has(id)));
    tx.update(db.collection('matches').doc(newIds[i]),{replacesMatchIds:plan.cancelIds,adjustmentRequestId:requestId});
   }
   const paired=new Set(plan.pairs.flat());

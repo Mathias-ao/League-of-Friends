@@ -81,6 +81,7 @@ const {enterSeason}=await import('../lib/commands/seasons/enterSeason.js');
 const {Timestamp}=await import('firebase-admin/firestore');
 await db.collection('seasons').doc('inscription-season').set({status:'ACTIVE',endsAt:Timestamp.fromMillis(Date.now()+86400000)});
 await db.collection('seasons').doc('inscription-season').collection('participants').doc(pid('admin')).set({playerId:pid('admin'),status:'ENTERED'});
+await db.doc('leagueState/singleton').set({activeSeasonId:'inscription-season'},{merge:true});
 const enter=role=>enterSeason.run({auth:{uid:pid(role)},data:{seasonId:'inscription-season'}});
 await assert.rejects(enter('b'),x=>x.code==='failed-precondition'&&x.message==='FIRST_INSCRIPTION_REQUIRED');
 assert.equal((await db.collection('seasons').doc('inscription-season').collection('participants').doc(pid('b')).get()).exists,false,'a refused entry writes nothing');

@@ -7,6 +7,7 @@ import { collections } from "../../domain/collections.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
 
+import {DEFAULT_MAIN_EVENTS,MAX_MAIN_EVENTS,isSeasonLength} from "../../domain/seasonLength.js";
 import {seasonScoringSnapshot} from "../../engines/seasonPoints.js";
 import {CURRENT_SEASON_POINTS_VERSION} from "../../engines/seasonPointsBalance.js";
 
@@ -15,6 +16,8 @@ interface CreateSeasonInput {
   name: string;
   startsAt: string;
   endsAt: string;
+  /** Planned length in official Main Events. */
+  mainEvents?: number;
 }
 
 function parseDate(value: string, fieldName: string): Date {
@@ -40,28 +43,14 @@ export const adminCreateSeason = onCall<CreateSeasonInput>(callableOptions, asyn
     throw new HttpsError("invalid-argument", "Season end must be after its start.");
   }
 
+  const mainEvents = input.mainEvents ?? DEFAULT_MAIN_EVENTS;
+  if (!isSeasonLength(mainEvents)) {
+    throw new HttpsError("invalid-argument", `A Season is planned with 1 to ${MAX_MAIN_EVENTS} Main Events.`);
+  }
+
   const seasonRef = db.collection(collections.seasons).doc();
 
   await db.runTransaction(async (transaction) => {
-    const seasonsSnapshot = await transaction.get(db.collection(collections.seasons));
-
-    const overlapping = seasonsSnapshot.docs.some((document) => {
-      const season = document.data() as {
-        startsAt?: Timestamp;
-        endsAt?: Timestamp;
-      };
-
-      if (!(season.startsAt instanceof Timestamp) || !(season.endsAt instanceof Timestamp)) {
-        return false;
-      }
-
-      return season.startsAt.toDate() < endsAt && season.endsAt.toDate() > startsAt;
-    });
-
-    if (overlapping) {
-      throw new HttpsError("failed-precondition", "Season dates overlap an existing season.");
-    }
-
     await reserveIdempotencyKey(
       transaction,
       input.requestId,
@@ -74,12 +63,10 @@ export const adminCreateSeason = onCall<CreateSeasonInput>(callableOptions, asyn
       name,
       status: "DRAFT" as const,
       startsAt: Timestamp.fromDate(startsAt),
+      // Information only. The Emperor closes the Season.
       endsAt: Timestamp.fromDate(endsAt),
+      plannedMainEvents: mainEvents,
       scoringDefaults: seasonScoringSnapshot({act:"MAIN",diplomacyEnabled:null,placementPolicy:"NONE",emperorPlayerId:null,modelVersion:CURRENT_SEASON_POINTS_VERSION}),
-      championshipConfig: {
-        version: 1,
-        mode: "UNCONFIGURED",
-      },
       warRoom: {
         status: "CLOSED" as const,
         openedAt: null,

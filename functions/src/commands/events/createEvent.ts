@@ -1,4 +1,6 @@
-import {releasedEventEconomyBalance} from "../../services/operationalEventGold.js";
+// Refuses unapproved timing numbers as soon as this command loads, not when an Event is created.
+import '../../services/eventTiming.js';
+import {eventGoldPolicy} from "../../services/eventGoldApproval.js";
 import {validateEventGameSettings,validateEventPlanning} from '../../engines/eventGameSettings.js';
 import {RewardConfigurationError,validateGoldRewardConfiguration} from '../../engines/rewardEngine.js';
 import {maximumCivilizationRoster} from '../../domain/civilizationCatalogue.js';
@@ -46,7 +48,7 @@ interface CreateEventInput {
   checkInClosesAt?: string | null;
   warmupOpensAt?: string | null;
   timezone?:string;
-  warmupPolicy?:PlayerWarmupPolicyInput&{aiDifficulty?:string;guestAcceptanceDeadlineAt?:string};
+  warmupPolicy?:PlayerWarmupPolicyInput&{guestAcceptanceDeadlineAt?:string};
   minParticipants?: number | null;
   maxParticipants?: number | null;
   waitingListEnabled?: boolean;
@@ -194,12 +196,9 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       throw new HttpsError("failed-precondition", "The active season reference is invalid.");
     }
 
-    const season = seasonSnapshot.data() as { startsAt?: Timestamp; endsAt?: Timestamp };
+    const season = seasonSnapshot.data() as { startsAt?: Timestamp };
     if (season.startsAt instanceof Timestamp && startsAt < season.startsAt.toDate()) {
       throw new HttpsError("failed-precondition", "Event cannot start before the active season.");
-    }
-    if (season.endsAt instanceof Timestamp && startsAt > season.endsAt.toDate()) {
-      throw new HttpsError("failed-precondition", "Event cannot start after the active season ends.");
     }
 
     await reserveIdempotencyKey(
@@ -218,7 +217,7 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
         placementPolicy:input.placementPolicy??(input.gameConfig.diplomacyEnabled===false ? "ELIMINATION_ORDER":"NONE"),
         emperorPlayerId:null,modelVersion:CURRENT_SEASON_POINTS_VERSION});
     }catch(error){throw new HttpsError("invalid-argument",(error as Error).message);}
-    const economyBalance=releasedEventEconomyBalance(leagueState.activeSeasonId);
+    const economyBalance=eventGoldPolicy(leagueState.activeSeasonId,seasonSnapshot.data());
     if ((input.gameConfig.diplomacyEnabled === true || playerWarmup?.formats.some(option=>option.gameConfig.diplomacyEnabled)) &&
         !economyBalance?.finalEventRewards) {
       throw new HttpsError('failed-precondition','FFA Diplomacy requires the authorized Final Event policy.');

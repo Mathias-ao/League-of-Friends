@@ -5,16 +5,22 @@ import { db } from "../../config/firebase.js";
 import { callableOptions } from "../../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../../domain/collections.js";
 import { writeAdminAudit } from "../../services/audit.js";
+import { approvableGoldPolicy, openingApproval } from "../../services/eventGoldApproval.js";
+import { requireReigningEmperor } from "../../services/seasonLock.js";
+import { plannedMainEvents } from "../../domain/seasonLength.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
 
 interface ActivateSeasonInput {
   requestId: string;
   seasonId: string;
+  /** The Event Gold policy the Emperor confirmed, or null when the release has none to approve. */
+  goldPolicyFingerprint?: string | null;
 }
 
 export const adminActivateSeason = onCall<ActivateSeasonInput>(callableOptions, async (request) => {
   const actor = await requireAdmin(request);
   const { requestId, seasonId } = request.data;
+  const goldPolicyFingerprint = request.data.goldPolicyFingerprint ?? null;
 
   if (!seasonId) {
     throw new HttpsError("invalid-argument", "seasonId is required.");
@@ -47,6 +53,12 @@ export const adminActivateSeason = onCall<ActivateSeasonInput>(callableOptions, 
       throw new HttpsError("failed-precondition", "Another season is already active.");
     }
 
+    requireReigningEmperor(existingLeagueState?.currentEmperorPlayerId, actor.playerId);
+    const goldPolicy = approvableGoldPolicy();
+    if (goldPolicyFingerprint !== (goldPolicy?.fingerprint ?? null)) {
+      throw new HttpsError("aborted", "Review the Event Gold for this Season again before opening it.");
+    }
+
     await reserveIdempotencyKey(
       transaction,
       requestId,
@@ -55,11 +67,14 @@ export const adminActivateSeason = onCall<ActivateSeasonInput>(callableOptions, 
     );
 
     const now = Timestamp.now();
-    transaction.update(seasonRef, {
+    const opened = {
       status: "ACTIVE",
       activatedAt: now,
       updatedAt: now,
-    });
+      plannedMainEvents: plannedMainEvents(season),
+      goldApproval: goldPolicy ? { ...openingApproval(goldPolicy), approvedBy: actor.playerId, approvedAt: now } : null,
+    };
+    transaction.update(seasonRef, opened);
 
     transaction.set(
       leagueStateRef,
@@ -85,7 +100,7 @@ export const adminActivateSeason = onCall<ActivateSeasonInput>(callableOptions, 
       targetType: "SEASON",
       targetId: seasonId,
       before: season,
-      after: { ...season, status: "ACTIVE", activatedAt: now, updatedAt: now },
+      after: { ...season, ...opened },
     });
   });
 

@@ -81,6 +81,9 @@ export {getMyMembership} from "./queries/getMyMembership.js";
 export {getStatisticsExperience} from "./queries/getStatisticsExperience.js";
 export {rebuildStatisticsOnGameChange,rebuildStatisticsOnMatchChange,rebuildStatisticsOnSourceChange} from "./triggers/statisticsExperience.js";
 export {getPlayerSiteDirectory} from "./queries/getPlayerSiteDirectory.js";
+export {adminCloseSeason,adminGetSeasonClosing} from "./commands/seasons/closeSeason.js";
+export {adminReopenSeason} from "./commands/seasons/reopenSeason.js";
+export {adminCancelEvent} from "./commands/events/cancelEvent.js";
 export {enterSeason} from "./commands/seasons/enterSeason.js";
 
 export {reconcileBestWarmupsOnMatch,reconcileSeasonPointsOnGameSource,reconcileSeasonPointsOnPlacementSource,reconcileOperationalGoldOnLegacyAward,
@@ -95,10 +98,8 @@ export {createEventWarmupChallenge,respondToEventWarmupChallenge,cancelEventWarm
 export {adminAdjustMainEventBattle} from './commands/events/adjustMainEventBattle.js';
 export {scheduleEventWarmups} from './triggers/warmupSchedule.js';
 export {adminRejectUnresolvedEventMatch,adminFinaliseEvent,adminResolveUnplayedEventMatch} from './commands/events/finaliseEvent.js';
-export {adminVerifyAIWarmup,disputeAIWarmup} from './commands/events/verifyAIWarmup.js';
 export {qualifyFFAPlacementsOnGame,qualifyFFAPlacementsOnSource,qualifyFFAPlacementsOnMatch} from './triggers/ffaPlacements.js';
 export {adminAssignUnpairedWarmup,adminReplaceWarmupOpponent,adminResolveUnpairedWarmup} from './commands/events/warmupChallenges.js';
-export {adminRejectAIWarmup} from './commands/events/verifyAIWarmup.js';
 
 export {getSocialEvidenceV1a} from "./queries/getSocialEvidenceV1a.js";
 export {getMySocialExperience} from './queries/getMySocialExperience.js';

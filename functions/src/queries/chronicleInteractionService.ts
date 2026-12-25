@@ -139,7 +139,8 @@ async function cohort(input:Input,mode:ChronicleMode='emulator'){
   const activeSeasonSnap=activeSeasonRef?await activeSeasonRef.get():null;
   const activeSeasonData=activeSeasonSnap?.data()??null;
   const activeSeasonToken=currentToken(activeSeasonData);
-  const currentSeasonId=activeSeasonData?.activeSeasonId;
+  // Between two Seasons the book stays with the last one.
+  const currentSeasonId=activeSeasonData?.activeSeasonId??activeSeasonData?.lastClosedSeasonId;
   if(mode==='hosted'&&!id(currentSeasonId))
     throw fail('The current Chronicle Season authority is unavailable.');
   const seasonBattles=mode==='hosted'?

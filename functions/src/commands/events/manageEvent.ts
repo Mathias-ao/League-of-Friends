@@ -72,8 +72,8 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    try{timing=resolveEventTimetable(timingInput,event.timingReferenceAt?.toMillis?.()??event.createdAt?.toMillis?.()??Date.now());}catch(error){throw new HttpsError('invalid-argument',(error as Error).message);}
    if(changed.includes('startsAt')&&timing.startsAt<=Date.now())throw new HttpsError('invalid-argument','Reschedule to a future kickoff.');
    if(event.signupDeadlineAt?.toMillis?.()<=Date.now()&&timing.signupDeadlineAt>Date.now())throw new HttpsError('failed-precondition','Registration has closed. Use the consent-based late-entry workflow instead of reopening registration.');
-   const startBound=state.season.data()?.startsAt?.toMillis?.(),endBound=state.season.data()?.endsAt?.toMillis?.();
-   if(startBound!=null&&timing.startsAt<startBound||endBound!=null&&timing.startsAt>endBound)throw new HttpsError('failed-precondition','Keep kickoff inside the original Season.');
+   const startBound=state.season.data()?.startsAt?.toMillis?.();
+   if(startBound!=null&&timing.startsAt<startBound)throw new HttpsError('failed-precondition','Keep kickoff after the Season opening.');
    for(const key of ['startsAt',...EVENT_TIMING_FIELDS])if(key!=='guestAcceptanceDeadlineAt')patch[key]=timing[key as keyof typeof timing]===null?null:Timestamp.fromMillis(timing[key as keyof typeof timing] as number);
    patch.timezone=timing.timezone;patch.warmupEnabled=timing.includeWarmup;patch.timingVersion=timing.version;patch.timingOverrides=timing.timingOverrides;
    patch.timingReferenceAt=event.timingReferenceAt??event.createdAt??Timestamp.now();

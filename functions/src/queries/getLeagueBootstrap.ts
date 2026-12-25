@@ -7,7 +7,7 @@ import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import { grandOpening, SEALED_WAR_ROOM } from "../domain/grandOpening.js";
-import {maskUnavailableSeasonAwards,rankSeasonStandings} from "../engines/seasonPoints.js";
+import {readLadder} from "../engines/seasonStandings.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {readStatisticsGateway} from "../services/statisticsGateway.js";
 import {readSeasonCompetitionRecords} from './seasonCompetitionRecord.js';
@@ -54,16 +54,6 @@ interface EventParticipantDocument {
   signupState?: string;
   attendanceStatus?: string;
   respondedAt?: Timestamp | null;
-}
-
-interface StandingDocument {
-  playerId?: string;
-  leaguePoints?: number;
-  leaguePointUnits?:number;
-  mainEventWins?:number;
-  warmupWins?:number;
-  mainEventsPlayed?:number;
-  warmupsPlayed?:number;
 }
 
 interface RivalryDocument {
@@ -262,37 +252,12 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
   }
 
   const competitionRecords=await readSeasonCompetitionRecords(scoringMatchesSnapshot.docs);
-  const standingRows = standingsSnapshot.docs
-    .map((document) => {
-      const standing = document.data() as StandingDocument;
-      const playerId = standing.playerId ?? document.id;
-      return {
-        ...publicPlayer(playerId, players.get(playerId)),
-        leaguePoints: Number(standing.leaguePoints ?? 0),
-        ...(standing.leaguePointUnits==null?{}:{leaguePointUnits:standing.leaguePointUnits}),
-        mainEventWins:Number(standing.mainEventWins??0),warmupWins:Number(standing.warmupWins??0),
-        mainEventsPlayed:Number(standing.mainEventsPlayed??0),warmupsPlayed:Number(standing.warmupsPlayed??0),
-        ...(competitionRecords.get(playerId)??{wins:0,losses:0}),
-      };
-    })
-    ;
-  const represented=new Set(standingRows.map(row=>row.playerId));
-  for(const [playerId,record] of competitionRecords)if(!represented.has(playerId))
-    standingRows.push({...publicPlayer(playerId,players.get(playerId)),leaguePoints:0,
-      mainEventWins:0,warmupWins:0,mainEventsPlayed:0,warmupsPlayed:0,...record});
-  const orderedStandings=maskUnavailableSeasonAwards(standingRows,
-    scoringMatchesSnapshot.docs.map(document=>({matchId:document.id,...document.data()})),
-    pointLedgerSnapshot.docs.map(document=>document.data()));
-  const emperor = currentEmperorPlayerId
-    ? orderedStandings.find((standing) => standing.playerId === currentEmperorPlayerId)
-      ?? (players.has(currentEmperorPlayerId) ? {
-        ...publicPlayer(currentEmperorPlayerId, players.get(currentEmperorPlayerId)),
-        leaguePoints: 0,
-        ...(competitionRecords.get(currentEmperorPlayerId)??{wins:0,losses:0}),
-      } : null)
-    : null;
-  const leaderboard=rankSeasonStandings(orderedStandings
-    .filter(standing=>standing.playerId!==currentEmperorPlayerId));
+  const {emperor:ranked,ladder:leaderboard}=readLadder({standings:standingsSnapshot.docs,matches:scoringMatchesSnapshot.docs,
+    ledger:pointLedgerSnapshot.docs,players,records:competitionRecords,emperorPlayerId:currentEmperorPlayerId});
+  const emperor=ranked??(currentEmperorPlayerId&&players.has(currentEmperorPlayerId)?{
+    ...publicPlayer(currentEmperorPlayerId,players.get(currentEmperorPlayerId)),leaguePoints:0,
+    ...(competitionRecords.get(currentEmperorPlayerId)??{wins:0,losses:0}),
+  }:null);
 
   return {
     schemaVersion: "LEAGUE_BOOTSTRAP_V1",

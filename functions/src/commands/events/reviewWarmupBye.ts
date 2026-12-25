@@ -10,7 +10,7 @@ import {verifyEventEconomyBalanceSnapshot} from '../../engines/eventEconomyBalan
 import {writeAdminAudit} from '../../services/audit.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {revalidateEventAdministrator} from '../../services/eventManagementState.js';
-import {eligibleByeWindow,hasOrdinaryWarmupOpportunity,hasWillingByeEvidence} from '../../services/warmupBye.js';
+import {byeReviews,eligibleByeWindow,hasOrdinaryWarmupOpportunity,hasWillingByeEvidence} from '../../services/warmupBye.js';
 
 export const reviewWarmupBye = onCall<{
   eventId:string; playerId:string; challengeId:string; expectedRevision:number; decision:'CONFIRM'|'WITHDRAW'; reason:string;
@@ -72,18 +72,7 @@ export const getWarmupByeReviews = onCall<{eventId:string}>(callableOptions,asyn
       tx.get(ref.collection('participants')),declarations.roundTable.checked(tx.get(declarations.roundTable.collection(ref)),tx),
       tx.get(ref.collection('warmupByes')),tx.get(db.collection('matches').where('eventId','==',eventId)),
     ]);
-    const byPlayer=new Map(receipts.docs.map(row=>[row.id,row.data()]));
-    const reviews=signups.docs.flatMap(row=>{
-      if (row.id===actor.playerId) return [];
-      const current=byPlayer.get(row.id);
-      if (current?.status==='VERIFIED_NO_REPLACEMENT') return [{
-        playerId:row.id,challengeId:current.challengeId as string,revision:current.revision as number,confirmed:true,
-      }];
-      if (row.data().rsvp!=='YES' || row.data().signupState!=='CONFIRMED' ||
-          hasOrdinaryWarmupOpportunity(event,matches.docs,row.id)) return [];
-      const attempted=attempts.docs.find(attempt=>hasWillingByeEvidence(attempt.data(),row.id));
-      return attempted?[{playerId:row.id,challengeId:attempted.id,revision:(current?.revision??0) as number,confirmed:false}]:[];
-    });
+    const reviews=byeReviews(event,signups.docs,attempts.docs,receipts.docs,matches.docs).filter(row=>row.playerId!==actor.playerId);
     return {reviews};
   });
 });

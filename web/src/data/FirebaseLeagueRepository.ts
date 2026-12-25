@@ -87,11 +87,10 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   async requestMembership(steamName:string,discordName:string,favor:string){await this.call('requestLeagueMembership',{leagueAlias:steamName,discordName,favor});}
   generateEmperorsFavors(batchName:string,count:number){return this.call<EmperorsFavorBatch>('adminGenerateEmperorsFavors',{batchName,count});}
   async replaceWarmupOpponent(matchId:string,withdrawnPlayerId:string,replacementPlayerId:string,reason:string){await this.call('adminReplaceWarmupOpponent',{matchId,withdrawnPlayerId,replacementPlayerId,reason});}
-  async rejectAIWarmup(matchId:string,reason:string){await this.call('adminRejectAIWarmup',{matchId,reason});}
   async resolveUnpairedWarmup(eventId:string,reason:string){await this.call('adminResolveUnpairedWarmup',{eventId,reason});}
   async assignUnpairedWarmup(eventId:string,opponentPlayerId:string,reason:string){await this.call('adminAssignUnpairedWarmup',{eventId,opponentPlayerId,reason,opponentAgreed:true});}
   async rejectUnresolvedEventMatch(matchId:string,reason:string){await this.call('adminRejectUnresolvedEventMatch',{matchId,reason});}
-  async configureWarmups(eventId:string,map:string,aiDifficulty:string){await this.call('adminConfigureEventWarmups',{eventId,map,aiDifficulty});}
+  async configureWarmups(eventId:string,map:string){await this.call('adminConfigureEventWarmups',{eventId,map});}
   async challengeEventWarmup(eventId:string,requestId:string,selection:import('../domain/eventAdministration').EventWarmupChallengeInput){
     await this.call('createEventWarmupChallenge',{eventId,requestId,...selection});
   }
@@ -111,15 +110,17 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   async respondGuest(eventId:string,challengeId:string,accept:boolean){await this.call('respondToWarmupGuest',{eventId,challengeId,accept});}
   async finaliseEvent(eventId:string,expectedRevision:number){await this.call('adminFinaliseEvent',{eventId,expectedRevision});}
   async resolveUnplayedMatch(matchId:string,reason:string,confirmUnplayed=false){await this.call('adminResolveUnplayedEventMatch',{matchId,reason,confirmUnplayed});}
-  async verifyAIWarmup(matchId:string,sourceHash:string,reason:string){await this.call('adminVerifyAIWarmup',{matchId,sourceHash,reason,settingsVerified:true,playedWithinWindow:true});}
-  async disputeAIWarmup(matchId:string,reason:string){await this.call('disputeAIWarmup',{matchId,reason});}
   async reviewLateWarmup(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence=false,requiresTimingReview=true,retainedReview?:import('../domain/league').RetainedSpecialReview){await this.call('adminResolveGameResult',{requestId:crypto.randomUUID(),matchId,gameId,submissionId,...(sourceHash?{sourceHash}:{}),...(retainedReview?{retainedReview}:{}),reason,playedWithinWindow:requiresTimingReview&&!rejectTimingEvidence,rejectTimingEvidence});}
   async enterSeason(seasonId:string){await this.call('enterSeason',{seasonId});}
   async rsvp(eventId:string,rsvp:'YES'|'NO'){await this.call('setEventRsvp',{eventId,rsvp});}
   async checkIn(eventId:string){await this.call('checkInToEvent',{eventId});}
   async seasonSetup(){return this.call<import('../domain/seasonAdministration').SeasonAdministrationData>('adminGetSeasonSetup',{});}
   async createSeason(input:import('../domain/seasonAdministration').SeasonCreationInput){return this.call<{success?:boolean;seasonId:string;status:'DRAFT'}>('adminCreateSeason',input);}
-  async activateSeason(seasonId:string,requestId:string){await this.call('adminActivateSeason',{seasonId,requestId});}
+  async activateSeason(seasonId:string,requestId:string,goldPolicyFingerprint:string|null){await this.call('adminActivateSeason',{seasonId,requestId,goldPolicyFingerprint});}
+  async seasonClosing(seasonId:string){await this.ready;return (await httpsCallable<unknown,import('../domain/seasonAdministration').SeasonClosing>(this.functions,'adminGetSeasonClosing',{timeout:545_000})({seasonId})).data;}
+  async closeSeason(seasonId:string,requestId:string){await this.ready;await httpsCallable(this.functions,'adminCloseSeason',{timeout:545_000})({seasonId,requestId});}
+  async reopenSeason(seasonId:string,requestId:string,reason:string){await this.call('adminReopenSeason',{seasonId,requestId,reason});}
+  async cancelEvent(eventId:string,reason:string){await this.call('adminCancelEvent',{eventId,reason});}
   async manageEvent(eventId:string,changes:Record<string,unknown>|import('../domain/eventAdministration').EventEditorValues,options:Record<string,unknown>={}){return this.call<import('../domain/eventAdministration').EventManagementPreview>('adminManageEvent',{eventId,changes,...options});}
   async manageEventRoster(eventId:string,input:Record<string,unknown>){await this.call('adminManageEventRoster',{eventId,...input});}
   async adjustWarmupPairings(eventId:string,input:Record<string,unknown>){return this.call<import('../domain/eventAdministration').WarmupAdjustmentPreview>('adminAdjustWarmupPairings',{eventId,...input});}

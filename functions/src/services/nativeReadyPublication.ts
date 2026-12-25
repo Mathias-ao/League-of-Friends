@@ -226,7 +226,7 @@ export async function executeNativeReadyPublication(input:{
       throw fail('Game roster is incomplete or duplicated.');
     const players=await Promise.all(ids.map((id:string)=>get(db.collection('players').doc(id))));
     if(players.some((doc:any)=>!doc.exists))throw fail('Game player identity has been removed.');
-    if(request.operation==='CORRECT_REBIND_V1'||request.operation==='ROLLBACK')await assertSeasonOpen(get,match.seasonId,db);
+    await assertSeasonOpen(get,match.seasonId,db);
     const correction=request.operation==='CORRECT_REBIND_V1'
       ?await readCorrectionAuthority(db,gameRef,matchRef,request,c,get,game.activeReplayStatisticsId):null;
     const validationToken=snap({game,match,players:players.map((x:any)=>x.data()),admin:admin.data(),link:link.data()});

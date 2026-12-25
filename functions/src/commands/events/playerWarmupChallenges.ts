@@ -191,7 +191,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
     for (const reservation of reservations) {
       tx.create(reservation.ref,{challengeId,matchId,createdAt:now});
     }
-    writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,false,
+    writeWarmup(tx,ref,{...event,warmupOpensAt:now,warmupClosesAt:window.closesAt},ids,matchId,now,
       emperorId,[],ids.filter((_,index)=>roster[index].hasSlot),{
         id:challengeId,mode:challenge.mode,option:challenge.option,participants:challenge.participants,
         chooserPlayerId:challenge.challengerPlayerId,
