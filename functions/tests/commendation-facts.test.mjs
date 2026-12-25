@@ -13,7 +13,7 @@ function statistics({tributes=[],relations='LOCKED_TEAMS',limits=[],seen=18,unma
     gameConditions:{players:[{replaySlot:1,townCenters:{value:1,source:'test'}}]},
     deedEvidence:{version:'AOF_DEED_EVIDENCE_V1',coverage:{relations,limits},tributes},
     honourEvidence:{version:'AOF_HONOUR_EVIDENCE_V1',limits:[],unreadPlacements:0,players:[{playerId:1,ages:[{age:'feudal',arrivalAtMs:10*min,reached,unclearCancellation:false}]}]},
-    openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',limits:[],unreadPlacements:0,relations,observedUntilMs,players:[{playerId:1,timesKnown:true,fasterBuildings:[],fasterResearch:false,
+    openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',limits:[],unreadPlacements:0,villagerProof:'OBJECT_NUMBERS',relations,observedUntilMs,players:[{playerId:1,timesKnown:true,fasterBuildings:[],fasterResearch:false,
       startingVillagers:3,startingTownCenters:[{instanceId:9,home:true}],production:[{instanceId:9,runs,unreadOrders:0,unmatchedCancellations:unmatched}],
       villagersSeen:[{minute:9,count:seen},{minute:20,count:40},{minute:21,count:60}]}]}};
 }
@@ -40,7 +40,7 @@ test('tribute needs an ally of a fixed team, and the fee on top is not counted',
 test('proven Villagers include the starting ones, and discipline runs until Feudal Age',()=>{
   const facts=options=>commendationFacts(statistics(options),1,[]);
   assert.equal(facts().provenVillagersBy20,43);assert.equal(facts({observedUntilMs:20*min-1}).provenVillagersBy20,null);
-  // 500 of 600 seconds went into Villagers, and 18 of the 20 finished by 9:00 were seen.
-  assert.deepEqual(facts().discipline,{share:500/600,proven:.9});
+  // 500 of 600 seconds could go into Villagers. Two of the 20 due by 9:00 are not proven, so 50 of them count as idle.
+  assert.equal(facts().discipline,450/600);assert.equal(facts({seen:20}).discipline,500/600);
   for(const options of [{reached:false},{unmatched:1},{reached:null}])assert.equal(facts(options).discipline,null);
 });

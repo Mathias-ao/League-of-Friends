@@ -5,16 +5,16 @@ import {projectHonourFacts} from '../lib/engines/honourFacts.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {DISTINCTION_FAMILIES} from '../lib/engines/recognitionCatalogue.js';
 import {standard} from './support/game-conditions.mjs';
-import {at,decided,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
+import {at,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
 
-const judge=(family,options,balance=decided)=>judgeGame(played(options),'a','AR2_ACH_'+family,balance);
+const judge=(family,options,balance=RECOGNITION)=>judgeGame(played(options),'a','AR2_ACH_'+family,balance);
 /** The rank from 0 to 4, or the reason why it is Pending or does not apply. */
 const rank=(family,options,balance)=>{const {status,value,reason}=judge(family,options,balance);return status==='PENDING'?reason:value===null?'NOT_JUDGED':value.lastIndexOf(true)+1;};
 const m=(over={})=>({opponentPlayerId:'foe',startedAtMs:at(20),endedAtMs:at(20,45),orders:4,opposed:true,...over});
 const ages=(feudal,castle)=>known({feudal:{startsAtMs:0,arrivalAtMs:feudal,reached:true},...(castle?{castle:{startsAtMs:0,arrivalAtMs:castle,reached:true}}:{})});
 
 test('every family has a rule, for fixed or for open teams',()=>{
-  const without=(id,open)=>{const {status,value}=judgeGame(played({open}),'a',id,decided);return status==='QUALIFIED'&&value===null;};
+  const without=(id,open)=>{const {status,value}=judgeGame(played({open}),'a',id,RECOGNITION);return status==='QUALIFIED'&&value===null;};
   for(const {id} of DISTINCTION_FAMILIES)assert.ok(!without(id,false)||!without(id,true),id);
 });
 
@@ -42,21 +42,19 @@ test('each bar is met exactly, and just missing it gives the rank below',()=>{
   down('SPIES',n=>({facts:{spiesDoneAtMs:known(n)}}),[at(45),at(35),at(30),at(25)]);
   assert.equal(rank('SPIES',{}),0);
   for(const conditions of [{startingAge:4},{resources:2}])assert.equal(rank('SPIES',{facts:{spiesDoneAtMs:known(at(3))},conditions}),'NOT_JUDGED','a start that makes it early');
-  down('TC_IDLE_20',n=>({facts:{townCenterIdleBy20:known({idleMs:n,proven:.9})}}),[at(2,30),at(1,45),at(1),at(0,30)]);
-  assert.equal(rank('TC_IDLE_20',{facts:{townCenterIdleBy20:known({idleMs:0,proven:.899})}}),0,'most of it must be proven');
+  down('TC_IDLE_20',n=>({facts:{townCenterIdleBy20:known(n)}}),[at(2,30),at(1,45),at(1),at(0,30)]);
   down('UNDER_20_WIN_TEAM',n=>({game:{durationMs:n},facts:{militaryActivity:known([m({startedAtMs:at(5),endedAtMs:at(6)})])}}),[at(20),at(17),at(14),at(12)]);
   steps('RELIC_TOUCH',(relics,relicsOnMap)=>({values:{relics},all:{relicsOnMap}}),[[[1,5],1],[[2,5],2],[[3,5],3],[[4,5],4],[[1,6],0],[[4,6],3],[[2,2],2],[[0,0],0]]);
   steps('BATTLE_PARTICIPATION_SHARE',(own,team)=>({facts:{teamEngagements:known({own,team})}}),[[[4,10],1],[[3.9,10],0],[[2,2],0],[[6,6],2],[[7,10],3],[[17,20],4],[[11,11],3]]);
 });
 
-test('Perfect Dark Age needs the age, the discipline and the proof, and Elite to Feudal goes on for three minutes',()=>{
-  const dark=(feudal,share,proven=1,later)=>({facts:{ages:ages(feudal),disciplineAfterFeudal:known([{minutes:0,share,proven},...(later?[{minutes:3,share:later,proven}]:[])])}});
-  for(const [options,want] of [[dark(at(12),.94),1],[dark(at(12)+1,.99),0],[dark(at(11),.96),2],[dark(at(10,30),.98),3],[dark(at(10),.99),4],[dark(at(10),.989),3],[dark(at(10),.939),0],[dark(at(10),.99,.89),0]])
+test('Perfect Dark Age needs the age and the discipline, and Elite to Feudal goes on for three minutes',()=>{
+  const dark=(feudal,share,later)=>({facts:{ages:ages(feudal),disciplineAfterFeudal:known([{minutes:0,share},...(later?[{minutes:3,share:later}]:[])])}});
+  for(const [options,want] of [[dark(at(12),.94),1],[dark(at(12)+1,.99),0],[dark(at(11),.96),2],[dark(at(10,30),.98),3],[dark(at(10),.99),4],[dark(at(10),.989),3],[dark(at(10),.939),0]])
     assert.equal(rank('PERFECT_DARK_AGE',options),want);
-  const name=later=>buildDistinctions([played(dark(at(10),.99,1,later))],[decided]).get('a')[0];
+  const name=later=>buildDistinctions([played(dark(at(10),.99,later))],[RECOGNITION]).get('a')[0];
   assert.deepEqual([name(.98).name,name(.98).variantId],['Perfect Dark Age to Feudal · Elite','AR2_ACH_PERFECT_DARK_AGE__PERFECT_DARK_AGE_TO_FEUDAL']);
   assert.deepEqual([name(.979).name,name(.979).variantId],['Perfect Dark Age · Elite',null]);
-  for(const family of ['PERFECT_DARK_AGE','TC_IDLE_20'])assert.equal(rank(family,dark(at(10),.99),RECOGNITION),'OWNER_DECISION');
 });
 
 test('Persian Douche and Monk–Siege need every part in one Game',()=>{
@@ -77,7 +75,7 @@ test('trade needs enough units, sent far enough, for long enough, to one ally',(
   const team=(...rows)=>({facts:{tradeRoutes:known(rows)}});
   for(const [options,want] of [[team(route(10,at(40))),1],[team(route(9,at(40))),0],[team(route(10,at(40)-1)),0],[team(route(10,at(40),{tiles:49.9})),0],[team(route(10,at(40),{partnerPlayerId:'foe'})),0],[team(route(20,at(45))),2],
     [team(route(35,at(50))),3],[team(route(50,at(55))),4],[team(route(6,at(40)),route(4,at(35),{tiles:80})),1],[team(route(6,at(40)),route(6,at(40),{byGatherPoint:false})),0]])assert.equal(rank('SETUP_TRADE_TEAM',options),want);
-  assert.equal(buildDistinctions([played(team(route(50,at(55))))],[decided]).get('a').find(row=>row.awardId==='AR2_ACH_SETUP_TRADE_TEAM').name,'Thriving Trade · Elite');
+  assert.equal(buildDistinctions([played(team(route(50,at(55))))],[RECOGNITION]).get('a').find(row=>row.awardId==='AR2_ACH_SETUP_TRADE_TEAM').name,'Thriving Trade · Elite');
   const allied=(untilMs,over={})=>({open:true,facts:{tradeRoutes:known([route(10,at(40))]),alliances:known([{playerId:'ally',fromMs:at(29),untilMs,helped:true,brokenByThisPlayer:null,...over}])}});
   const longer=(units,until)=>rank('SETUP_TRADE_DIPLO',{open:true,facts:{...allied(until).facts,tradeRoutes:known([route(units,until)])}});
   assert.deepEqual([longer(20,at(45)),longer(35,at(50)),longer(50,at(55)),longer(50,at(55)-1),longer(49,at(55))],[2,3,4,3,3]);
@@ -94,7 +92,7 @@ test('a Forward Castle must have trained units and fought there',()=>{
 
 test('diplomacy ranks need open teams, and what the Council or the Chronicle settles stays Pending',()=>{
   const win=(players,winners)=>{const entry=played({open:true});entry.game.players=Array.from({length:players},(_,i)=>({...entry.game.players[0],playerId:i?'p'+i:'a',team:i+1}));entry.game.gameConditions=standard(players);
-    entry.game.winnerPlayerIds=['a',...Array.from({length:winners-1},(_,i)=>'p'+(i+1))];return judgeGame(entry,'a','AR2_ACH_WIN_DIPLO',decided).value.lastIndexOf(true)+1;};
+    entry.game.winnerPlayerIds=['a',...Array.from({length:winners-1},(_,i)=>'p'+(i+1))];return judgeGame(entry,'a','AR2_ACH_WIN_DIPLO',RECOGNITION).value.lastIndexOf(true)+1;};
   assert.deepEqual([win(3,1),win(4,3),win(5,3),win(6,4),win(6,3),win(6,1)],[0,1,2,2,3,4]);
   assert.equal(rank('WIN_DIPLO',{}),'NOT_JUDGED','locked teams');assert.equal(rank('WIN_DIPLO',{open:true,game:{winnerPlayerIds:['foe']}}),0);
   const alliance=(over={})=>({playerId:'ally',fromMs:at(5),untilMs:at(15),helped:true,brokenByThisPlayer:'ENEMY',...over});
@@ -132,7 +130,7 @@ test('families that add up: what one Battle gives, and its nearest miss',()=>{
   assert.deepEqual(credit('ALLY_N_TIMES',{open:true,facts:{alliances:known([['ally',0],['ally',at(20)],['foe',0]].map(([playerId,fromMs])=>({playerId,fromMs,untilMs:fromMs+at(10),helped:true,brokenByThisPlayer:null})))}}),['ally','foe']);
 });
 
-const award=(games,family,versions=[decided])=>buildDistinctions(games,versions).get('a')?.find(row=>row.awardId==='AR2_ACH_'+family);
+const award=(games,family,versions=[RECOGNITION])=>buildDistinctions(games,versions).get('a')?.find(row=>row.awardId==='AR2_ACH_'+family);
 test('a Battle counts once: series Games, a limit for each Battle, and one new counterpart in each',()=>{
   const raid=(id,atMs,gameId='g',over={})=>played({id,atMs,values:{raidsOut:5},game:{gameId,matchId:id,...over}});
   assert.equal(award([raid('m1',1),raid('m1',2,'g2'),raid('m1',3,'g3')],'RAIDS'),undefined,'three Games of one series are one Battle');
@@ -159,7 +157,7 @@ test('the highest rank stands, a correction takes it back, and what is Pending o
 });
 
 test('a lower bar reaches back, a higher one takes nothing away, and the first version that grants a rank is kept',()=>{
-  const version=(name,from,farms)=>({...decided,version:name,from,distinctions:{...decided.distinctions,AR2_ACH_FARMS_AT_20:{farms}}});
+  const version=(name,from,farms)=>({...RECOGNITION,version:name,from,distinctions:{...RECOGNITION.distinctions,AR2_ACH_FARMS_AT_20:{farms}}});
   const first=version('V1',null,[12,16,20,25]),lower=version('V2','2027-03-01',[10,16,20,25]),higher=version('V3','2027-06-01',[14,18,22,28]);
   const day=text=>Date.parse(text+'T00:00:00Z');
   const farms=(id,when,n)=>played({id,atMs:day(when),facts:{farmsBy20:known(n)}});
@@ -181,16 +179,16 @@ test('the measures keep what is unread apart from nothing',()=>{
 });
 
 test('every number of these families changes a result',()=>{
-  const games=[...made],idle=[],awards=games.map(entry=>buildDistinctions([entry],[decided]).get('a')??[]);
+  const games=[...made],idle=[],awards=games.map(entry=>buildDistinctions([entry],[RECOGNITION]).get('a')??[]);
   for(const id of Object.keys(RECOGNITION.distinctions).slice(8)){
     // Its award is built too, from the Game that adds most to it and from one that earns the other name.
-    const credit=entry=>{const {value}=judgeGame(entry,'a',id,decided);return typeof value==='number'?value:Array.isArray(value)&&typeof value[0]==='string'?value.length:0;};
+    const credit=entry=>{const {value}=judgeGame(entry,'a',id,RECOGNITION);return typeof value==='number'?value:Array.isArray(value)&&typeof value[0]==='string'?value.length:0;};
     const most=games.reduce((a,b)=>credit(b)>credit(a)?b:a),built=[...(credit(most)?[most]:[]),...games.filter((_,i)=>awards[i].some(row=>row.awardId===id&&row.variantId)).slice(0,1)];
     const own=balance=>JSON.stringify([games.map(entry=>judgeGame(entry,'a',id,balance)),built.map(entry=>buildDistinctions([entry],[balance]).get('a')?.find(row=>row.awardId===id))]);
-    idle.push(...idleNumbers(decided,balance=>balance.distinctions[id],own).map(path=>id.slice(8)+' '+path));
+    idle.push(...idleNumbers(RECOGNITION,balance=>balance.distinctions[id],own).map(path=>id.slice(8)+' '+path));
   }
   const allied=balance=>JSON.stringify(games.map(entry=>['NEUTRAL_DIPLO','DEFENSIVE_ASSISTS'].map(id=>judgeGame(entry,'a','AR2_ACH_'+id,balance))));
-  idle.push(...idleNumbers(decided,balance=>balance.shared,allied).filter(path=>/^(effectiveAlliance|significantAssist)/.test(path)));
+  idle.push(...idleNumbers(RECOGNITION,balance=>balance.shared,allied).filter(path=>/^(effectiveAlliance|significantAssist)/.test(path)));
   assert.deepEqual(idle,[]);
 });
 

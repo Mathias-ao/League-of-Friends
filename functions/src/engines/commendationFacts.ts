@@ -1,4 +1,4 @@
-import {VILLAGERS,openingEvidence,playerEvidence,townCenterUse,tributes,workload} from './recordingEvidence.js';
+import {openingEvidence,playerEvidence,townCenterUse,tributes} from './recordingEvidence.js';
 
 /** What the Commendations need beside the ordinary Statistics (14b §4), measured once and never judged against a bar.
  * Null is unknown. Times are in-game milliseconds. */
@@ -10,15 +10,15 @@ export interface CommendationFacts {
   tributeToAllies:number|null;
   /** Starting Villagers and those the recording proves by 20:00. */
   provenVillagersBy20:number|null;
-  /** Until Feudal: the share of the Town Center's time that went into Villagers, and how much of that estimate is proven. */
-  discipline:{share:number;proven:number}|null;
+  /** Until Feudal: the share of the Town Center's time that went into Villagers. */
+  discipline:number|null;
 }
 type Bag=Record<string,any>;
 type Building={ids:readonly number[];size:number};
 export const FARM:Building={ids:[50],size:3},CASTLE:Building={ids:[82],size:4};
 /** A Town Center is placed under another ID than it trains under. */
 const TOWN_CENTER:Building={ids:[109,621],size:4};
-const TRAINS_VILLAGERS=[109],TWENTY=1_200_000;
+const TWENTY=1_200_000;
 
 /** When each placement of one kind was made on ground of its own, for the whole Game. One that overlaps an earlier one
  * is the same site. The worker applies the same rule to the first 40 minutes. */
@@ -53,11 +53,7 @@ function discipline(statistics:Bag,slot:number):CommendationFacts['discipline']{
   const ages=playerEvidence(statistics,slot,'ages');
   const feudal=ages.status==='QUALIFIED'?ages.value.find((row:Bag)=>row.age==='feudal'&&!row.unclearCancellation&&row.reached):null;
   if(typeof feudal?.arrivalAtMs!=='number')return null;
-  const use=townCenterUse(statistics,slot,feudal.arrivalAtMs);
-  if(use.status==='PENDING'||use.unmatchedCancellations>0)return null;
-  const made=workload(statistics,slot,VILLAGERS,use.provenVillagers.atMs,TRAINS_VILLAGERS);
-  if(made.status==='PENDING'||!made.value.count)return null;
-  return {share:use.value.villagerShare,proven:use.provenVillagers.count/made.value.count};
+  return townCenterUse(statistics,slot,feudal.arrivalAtMs).value?.villagerShare??null;
 }
 
 /** `statistics` is one Game's stored statistics; `allies` are the slots on this player's team. */

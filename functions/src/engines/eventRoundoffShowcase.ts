@@ -38,7 +38,7 @@ const make=(id:string,tier:ShowcaseTier,category:ShowcaseCategory,players:string
 };
 
 /** What one Game shows for a measure. `judged` is what a bar asks for; null is unknown. An estimate of Villagers is
- * judged by no more than the recording proves, and nobody has decided yet how much that must be. */
+ * judged by no more than the recording proves. */
 function reading(id:string,g:GameStatistics,p:PlayerMeasurement,{commendations,shared}:RecognitionBalance):{shown:number;judged:number}|null{
   const facts=p.commendationFacts,value=p.values[id]!,hour=commendations.placementsWithin;
   const within=(times:number[]|null|undefined)=>times?times.filter(at=>at<=hour).length:null;
@@ -54,15 +54,14 @@ function reading(id:string,g:GameStatistics,p:PlayerMeasurement,{commendations,s
   }
   if(id==='villagers20'){
     const proven=facts?.provenVillagersBy20,needed=shared.provenVillagerShare;
-    return proven==null||needed===null?null:{shown:value,judged:Math.min(value,proven/needed)};
+    return proven==null?null:{shown:value,judged:Math.min(value,proven/needed+1e-9)};
   }
   return same(value);
 }
 /** Whether this Game counts for Villager muster: a Town Center used well enough until Feudal Age. Null is unknown. */
 function disciplined(p:PlayerMeasurement,{commendations,shared}:RecognitionBalance):boolean|null{
-  const own=p.commendationFacts?.discipline,needed=shared.provenVillagerShare;
-  if(!own||needed===null)return null;
-  return own.share>=shared.discipline[commendations.villagerRequestsDiscipline]&&own.proven>=needed;
+  const share=p.commendationFacts?.discipline;
+  return share==null?null:share>=shared.discipline[commendations.villagerRequestsDiscipline];
 }
 
 /** Pure curation. Does not fetch, qualify raw recordings, grant awards or publish. The producer resolves accepted Game

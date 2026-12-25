@@ -6,7 +6,7 @@ import {MILITARY_OPPORTUNITY_188329} from '../lib/engines/personalityV1/military
 import {readGameRecords} from '../lib/engines/competitiveRecords.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
 import {buildSchools,judgeSchool} from '../lib/engines/schools.js';
-import {at,decided,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
+import {at,idleNumbers,known,made,pending,played} from './support/honour-games.mjs';
 
 const EACH=1000;
 /** Synthetic: so many of a unit, the last one ready exactly at a time. */
@@ -15,12 +15,12 @@ const production=(runs,unsure=[])=>known({buildingIds:runs.map(r=>r.buildingId),
 const fight=(shown,over={})=>({opponentPlayerId:'foe',startedAtMs:shown-45_000,endedAtMs:shown+15_000,orders:4,opposed:true,units:6,...over});
 const MILITIA=[12,74],MAA=[12,75],SCOUT=[101,448],KNIGHT=[101,38],ARCHER=[87,4],XBOW=[87,24],MANGONEL=[49,280],MONK=[104,125],UNIQUE=[82,8],GALLEY=[45,539],FISHER=[45,13],VILLAGER=[109,83];
 /** One opening as plain facts, so that a test can change one gate at a time. */
-function game({F=at(10),C=null,I=null,d=.99,proven=1,runs=[],sites={},tech={},fights=[],civ=1,unsure=[],facts={},...rest}){
+function game({F=at(10),C=null,I=null,d=.99,runs=[],sites={},tech={},fights=[],civ=1,unsure=[],facts={},...rest}){
   const age=arrival=>({startsAtMs:arrival-130_000,arrivalAtMs:arrival,reached:true});
-  return played({...rest,facts:{civilizationId:civ,ages:known({...(F?{feudal:age(F)}:{}),...(C?{castle:age(C)}:{}),...(I?{imperial:age(I)}:{})}),disciplineAfterFeudal:known(F?[{minutes:0,share:d,proven}]:[]),disciplineUntilCastle:known(C?{share:d,proven}:null),
+  return played({...rest,facts:{civilizationId:civ,ages:known({...(F?{feudal:age(F)}:{}),...(C?{castle:age(C)}:{}),...(I?{imperial:age(I)}:{})}),disciplineAfterFeudal:known(F?[{minutes:0,share:d}]:[]),disciplineUntilCastle:known(C?d:null),
     production:production(runs,unsure),placedAtMs:known(sites),researchedAtMs:known(tech),militaryActivity:known(fights),...facts}});
 }
-const ranks=(family,options,balance=decided)=>{const {status,value,reason}=judgeGame(game(options),'a','AR2_ACH_'+family,balance);return status==='PENDING'?reason:value===null?'n/a':value.map(v=>v===null?'?':v?1:0).join('');};
+const ranks=(family,options,balance=RECOGNITION)=>{const {status,value,reason}=judgeGame(game(options),'a','AR2_ACH_'+family,balance);return status==='PENDING'?reason:value===null?'n/a':value.map(v=>v===null?'?':v?1:0).join('');};
 /** `base` reaches the rank; every change to it does not. */
 function misses(family,rank,base,changes){
   assert.equal(ranks(family,base)[rank],'1',family+' '+rank+' '+ranks(family,base));
@@ -31,7 +31,7 @@ const without=(record,key)=>Object.fromEntries(Object.entries(record).filter(([k
 test('Drush: three Dark Age Militia, and the continuation of each rank',()=>{
   const F=at(11,30),click=F-130_000,sites={12:[at(3)],68:[at(4)]},early=units(...MILITIA,3,at(8,30));
   const first={F:at(13),d:.8,runs:[units(...MILITIA,3,at(10,50))],sites:{12:[at(3)]}};
-  misses('DRUSH',0,first,{late:{F:at(13)+1},'two Militia':{runs:[units(...MILITIA,2,at(10,50))]},'ready too late':{runs:[units(...MILITIA,3,at(11)+1)]},'Barracks after the click':{sites:{12:[at(13)-130_000+1]}},discipline:{d:.7999},proof:{proven:.8999},
+  misses('DRUSH',0,first,{late:{F:at(13)+1},'two Militia':{runs:[units(...MILITIA,2,at(10,50))]},'ready too late':{runs:[units(...MILITIA,3,at(11)+1)]},'Barracks after the click':{sites:{12:[at(13)-130_000+1]}},discipline:{d:.7999},
     'Men-at-Arms are not Dark Age Militia':{runs:[units(...MAA,3,at(10,50))]},'unread orders':{unsure:[12]}});
   // Militia made after Feudal Age came are none of the Dark Age.
   assert.equal(ranks('DRUSH',{...first,F:at(10,30)})[0],'0');
@@ -51,15 +51,15 @@ test('Drush: three Dark Age Militia, and the continuation of each rank',()=>{
   // Its own limits: the first soldier by C+2:00, not C+1:30 as for an Expert Fast Castle, and the last by C+5:00.
   const from=(first,last=C+at(5))=>({...castle,runs:[early,{...units(...KNIGHT,6,last),startMs:first,eachMs:(last-first)/6}]});
   misses('DRUSH',3,from(C+at(2)),{'first Knight late':from(C+at(2)+1),'last Knight late':from(C+at(2),C+at(5)+1)});
-  const award=options=>buildDistinctions([game(options)],[decided]).get('a').find(row=>row.awardId==='AR2_ACH_DRUSH');
+  const award=options=>buildDistinctions([game(options)],[RECOGNITION]).get('a').find(row=>row.awardId==='AR2_ACH_DRUSH');
   assert.deepEqual([award(flush).name,award(castle).name],['Drush Flush · Elite','Drush · Elite']);
   // The record: the last part of the route, here the fighting.
-  const read=(options,balance=decided)=>{const g=game(options);g.facts.methods={HONOUR:'v1',OPENING:'v1',PLACEMENTS:'v1',REQUESTS:'v1'};g.facts.usualVillagers={};return readGameRecords(g,balance).find(row=>row.recordId==='AR2_REC_DRUSH_FLUSH'&&row.playerId==='a').reading;};
+  const read=(options,balance=RECOGNITION)=>{const g=game(options);g.facts.methods={HONOUR:'v1',OPENING:'v1',PLACEMENTS:'v1',REQUESTS:'v1'};g.facts.usualVillagers={};return readGameRecords(g,balance).find(row=>row.recordId==='AR2_REC_DRUSH_FLUSH'&&row.playerId==='a').reading;};
   assert.equal(read(flush).value.value,(F+at(7))/1000);assert.equal(read({...flush,fights:[fight(F+at(6))]}).value.value,(F+at(7))/1000,'the sixth soldier');
   const mixed={...flush,runs:[early,units(...MAA,3,F+at(4)),units(...SCOUT,3,F+at(5)),units(...ARCHER,3,F+at(6,30))],fights:[fight(F+at(5))]};
   assert.equal(read(mixed).value.value,(F+at(6,30))/1000,'no Men-at-Arms, so the third Archer');
   assert.equal(read({...mixed,tech:{...flush.tech,[TECH.MEN_AT_ARMS]:F+at(3)}}).value.value,(F+at(5))/1000);
-  assert.equal(read(castle).value,null);assert.equal(read(flush,RECOGNITION).reason,'OWNER_DECISION');
+  assert.equal(read(castle).value,null);
 });
 
 test('Scout, Archer and Tower Rush',()=>{
@@ -127,12 +127,11 @@ test('Boom needs Town Centers, Farms and proven Villagers by the same time',()=>
   const boom=(villagers,farms,by,seen=villagers)=>({C,I:at(32),runs:[units(...VILLAGER,villagers-3,by)],sites:{109:[at(20),at(22)],50:Array(farms).fill(by)},tech,facts:{provenVillagers:known(Array(40).fill(seen-3))}});
   const top=boom(115,45,at(30));
   assert.equal(ranks('BOOM',top),'1111');
-  misses('BOOM',3,top,{'114 Villagers':boom(114,45,at(30)),'44 Farms':boom(115,44,at(30)),'too few proven':boom(115,45,at(30),103),'one more Town Center late':{sites:{...top.sites,109:[at(20),at(22)+1]}},'Imperial late':{I:at(32)+1},
+  misses('BOOM',3,top,{'114 Villagers':boom(114,45,at(30)),'44 Farms':boom(115,44,at(30)),'too few proven':boom(115,45,at(30),80),'one more Town Center late':{sites:{...top.sites,109:[at(20),at(22)+1]}},'Imperial late':{I:at(32)+1},
     'no extra technology':{tech:without(tech,TECH.WHEELBARROW)},'Heavy Plow late':{tech:{...tech,[TECH.HEAVY_PLOW]:after+1}}});
-  assert.equal(ranks('BOOM',boom(115,45,at(30),104))[3],'1','104 of 115 are nine tenths');
+  assert.equal(ranks('BOOM',boom(115,45,at(30),81))[3],'1','81 of 115 are seven tenths');
   assert.equal(ranks('BOOM',boom(80,30,at(32)))[1],'1');assert.equal(ranks('BOOM',boom(79,30,at(32)))[1],'0');
   misses('BOOM',0,{...boom(60,20,at(35)),C:at(20),sites:{109:[at(22)],50:Array(20).fill(at(35))},d:.8,tech:{[TECH.HORSE_COLLAR]:at(25)}},{'no technology':{tech:{}},'only the starting one':{sites:{50:Array(20).fill(1)}}});
-  assert.equal(ranks('BOOM',top,RECOGNITION),'????','the owner has not set the share of proven Villagers');
 });
 
 test('Water Opening and Fish Boom stop where nothing is confirmed yet',()=>{
@@ -170,13 +169,13 @@ test('free, missing and unknown technologies follow the pinned game data',()=>{
   }
 });
 
-const school=(id,options,balance=decided)=>judgeSchool(game(options),'a','AR2_SCHOOL_'+id,balance);
+const school=(id,options,balance=RECOGNITION)=>judgeSchool(game(options),'a','AR2_SCHOOL_'+id,balance);
 const F=at(12),C=at(22,30);
 const club={F,sites:{12:[at(3)]},tech:{[TECH.LOOM]:at(9)},runs:[units(...MILITIA,3,at(9))],fights:[fight(F+at(4),{units:3})]};
 const bow={F,C,runs:[units(...ARCHER,12,at(18)),units(...XBOW,4,C+at(5))],tech:{[TECH.FLETCHING]:at(18),[TECH.CROSSBOWMAN]:C+at(2,30),[TECH.BODKIN]:C+at(2,30)},fights:[fight(C+at(7),{units:10})]};
-const plough={F,C:at(17),runs:[units(...VILLAGER,102,at(30))],sites:{109:[at(20),at(22)],50:Array(45).fill(at(30))},tech:Object.fromEntries([14,13,202,203].map(id=>[id,at(22)])),facts:{provenVillagers:known(Array(40).fill(92))}};
+const plough={F,C:at(17),runs:[units(...VILLAGER,102,at(30))],sites:{109:[at(20),at(22)],50:Array(45).fill(at(30))},tech:Object.fromEntries([14,13,202,203].map(id=>[id,at(22)])),facts:{provenVillagers:known(Array(40).fill(71))}};
 test('each School holds with every gate and with none missing',()=>{
-  const each=(id,base,changes)=>{assert.equal(school(id,base),true,id);for(const [name,change] of Object.entries(changes))assert.notEqual(school(id,{...base,...change}),true,id+' '+name);assert.notEqual(school(id,base,RECOGNITION),true,id+' waits for the owner');};
+  const each=(id,base,changes)=>{assert.equal(school(id,base),true,id);for(const [name,change] of Object.entries(changes))assert.notEqual(school(id,{...base,...change}),true,id+' '+name);};
   each('CLUB',club,{'Militia late':{runs:[units(...MILITIA,3,at(9)+1)]},'no Loom':{tech:{}},'Feudal late':{F:F+1},'fight late':{fights:[fight(F+at(4)+1,{units:3})]},discipline:{d:.9399},'no Barracks before the click':{sites:{12:[at(11)]}},
     'Scouts may have fought instead':{runs:[...club.runs,units(...SCOUT,3,F+at(2))]},treaty:{conditions:{treaty:5}}});
   assert.equal(school('CLUB',{...club,runs:[...club.runs,units(...SCOUT,3,F+at(2))]}),null,'who fought is unknown, not disproved');
@@ -188,34 +187,34 @@ test('each School holds with every gate and with none missing',()=>{
   const cavalry={F,C,runs:[units(...SCOUT,6,at(18)),units(101,546,4,C+at(5))],tech:{[TECH.FORGING]:at(18),[TECH.LIGHT_CAVALRY]:C+at(2,30)},fights:[fight(C+at(7),{units:8})]};
   each('SWORD_AND_BOW',cavalry,{'no upgrade':{tech:{[TECH.FORGING]:at(18)}},'parts of two routes':{runs:[units(...SCOUT,3,at(18)),units(...ARCHER,6,at(18)),cavalry.runs[1]]}});
   assert.equal(school('SWORD_AND_BOW',{...cavalry,runs:[cavalry.runs[0],units(...KNIGHT,4,C+at(5))],tech:{[TECH.FORGING]:at(18),[TECH.CHAIN_BARDING]:C+at(2,30)}}),true,'the Knight route');
-  each('PLOUGH',plough,{'104 Villagers':{runs:[units(...VILLAGER,101,at(30))]},'too few proven':{facts:{provenVillagers:known(Array(40).fill(91))}},'44 Farms':{sites:{...plough.sites,50:Array(44).fill(at(30))}},'no Bow Saw':{tech:without(plough.tech,203)},'two Town Centers':{sites:{...plough.sites,109:[at(20)]}},'Castle late':{C:at(17)+1}});
+  each('PLOUGH',plough,{'104 Villagers':{runs:[units(...VILLAGER,101,at(30))]},'too few proven':{facts:{provenVillagers:known(Array(40).fill(70))}},'44 Farms':{sites:{...plough.sites,50:Array(44).fill(at(30))}},'no Bow Saw':{tech:without(plough.tech,203)},'two Town Centers':{sites:{...plough.sites,109:[at(20)]}},'Castle late':{C:at(17)+1}});
 });
 
 test('Schools come from any Games, name only themselves, and the epithet appears with the last one',()=>{
   const play=(id,options)=>{const g=game(options);g.game={...g.game,matchId:id,orderAtMs:Number(id.slice(1))};return g;};
-  const of=games=>(buildSchools(games,[decided]).get('a')??[]).map(row=>row.awardId.replace('AR2_',''));
+  const of=games=>(buildSchools(games,[RECOGNITION]).get('a')??[]).map(row=>row.awardId.replace('AR2_',''));
   const games=[play('m3',plough),play('m1',club),play('m2',bow)];
   assert.deepEqual(of([]),[]);assert.deepEqual(of([games[1]]),['SCHOOL_CLUB']);assert.deepEqual(of(games.slice(1)),['SCHOOL_CLUB','SCHOOL_SWORD_AND_BOW']);
   assert.deepEqual(of(games),['SCHOOL_CLUB','SCHOOL_SWORD_AND_BOW','SCHOOL_PLOUGH','EPITHET_THREE_SCHOOLS']);
-  const all=buildSchools(games,[decided]).get('a');
+  const all=buildSchools(games,[RECOGNITION]).get('a');
   assert.deepEqual([all[3].matchId,all[3].configuration],['m3',RECOGNITION.version]);assert.ok(all.every(row=>row.ownerOnly===true));
   // One earned School says nothing of the others.
-  const one=JSON.stringify(buildSchools([games[1]],[decided]).get('a'));assert.doesNotMatch(one,/Sword|Plough|Three|School(?!_CLUB|S_V1)/);
+  const one=JSON.stringify(buildSchools([games[1]],[RECOGNITION]).get('a'));assert.doesNotMatch(one,/Sword|Plough|Three|School(?!_CLUB|S_V1)/);
   // A correction takes a School and the epithet back.
   games[2].game.eligible=false;assert.deepEqual(of(games),['SCHOOL_CLUB','SCHOOL_PLOUGH']);
-  const lower={...decided,version:'V2',from:'2027-01-01',schools:{...decided.schools,AR2_SCHOOL_CLUB:{...decided.schools.AR2_SCHOOL_CLUB,militiaBy:at(10)}}};
+  const lower={...RECOGNITION,version:'V2',from:'2027-01-01',schools:{...RECOGNITION.schools,AR2_SCHOOL_CLUB:{...RECOGNITION.schools.AR2_SCHOOL_CLUB,militiaBy:at(10)}}};
   const slow=play('m1',{...club,runs:[units(...MILITIA,3,at(9,30))]});
-  assert.equal(buildSchools([slow],[decided]).size,0);assert.equal(buildSchools([slow],[decided,lower]).get('a')[0].configuration,'V2');
+  assert.equal(buildSchools([slow],[RECOGNITION]).size,0);assert.equal(buildSchools([slow],[RECOGNITION,lower]).get('a')[0].configuration,'V2');
 });
 
 test('every number of the openings and the Schools changes a result',()=>{
-  const at=(entry,share)=>({...entry,facts:{...entry.facts,players:entry.facts.players.map(row=>({...row,disciplineAfterFeudal:known([{minutes:0,share,proven:1}]),disciplineUntilCastle:known({share,proven:1})}))}});
+  const at=(entry,share)=>({...entry,facts:{...entry.facts,players:entry.facts.players.map(row=>({...row,disciplineAfterFeudal:known([{minutes:0,share}]),disciplineUntilCastle:known(share)}))}});
   const games=made.flatMap(entry=>[entry,...[.85,.9,.95].map(share=>at(entry,share))]),families=Object.keys(RECOGNITION.distinctions).slice(0,8),idle=[];
-  for(const id of families)idle.push(...idleNumbers(decided,balance=>balance.distinctions[id],balance=>JSON.stringify(games.map(entry=>judgeGame(entry,'a',id,balance)))).map(path=>id.slice(8)+' '+path));
-  for(const id of Object.keys(RECOGNITION.schools))idle.push(...idleNumbers(decided,balance=>balance.schools[id],balance=>JSON.stringify(games.map(entry=>judgeSchool(entry,'a',id,balance)))).map(path=>id.slice(4)+' '+path));
+  for(const id of families)idle.push(...idleNumbers(RECOGNITION,balance=>balance.distinctions[id],balance=>JSON.stringify(games.map(entry=>judgeGame(entry,'a',id,balance)))).map(path=>id.slice(8)+' '+path));
+  for(const id of Object.keys(RECOGNITION.schools))idle.push(...idleNumbers(RECOGNITION,balance=>balance.schools[id],balance=>JSON.stringify(games.map(entry=>judgeSchool(entry,'a',id,balance)))).map(path=>id.slice(4)+' '+path));
   const all=balance=>JSON.stringify([made.map(entry=>families.map(id=>judgeGame(entry,'a',id,balance))),games.map(entry=>judgeGame(entry,'a','AR2_ACH_BOOM',balance))]);
   for(const key of ['discipline','militaryActivity','ecoFeudalByAfterFeudal','ecoCastleByAfterCastle','ecoExtraBy','provenVillagerShare'])
-    idle.push(...idleNumbers(decided,({shared})=>({[key]:shared[key]}),all,(balance,path,value)=>{path.slice(0,-1).reduce((own,part)=>own[part],balance.shared)[path.at(-1)]=value;}).map(path=>'shared '+path));
+    idle.push(...idleNumbers(RECOGNITION,({shared})=>({[key]:shared[key]}),all,(balance,path,value)=>{path.slice(0,-1).reduce((own,part)=>own[part],balance.shared)[path.at(-1)]=value;}).map(path=>'shared '+path));
   // What still waits for evidence or the owner. The Mangonel beside Crossbowmen is a variation, no gate (14a §3.3).
   assert.deepEqual(idle,['ARCHER_RUSH crossbowMangonel.mangonels','ARCHER_RUSH crossbowMangonel.byAfterCastle',...['activityByAfterCastle','landingBy','followUpBy','followUpMilitary'].map(key=>'WATER_OPENING elite.'+key),
     'FISH_BOOM secondWater.fishingShipsBy',...['forwardDockBy','warships','warshipsBy','landMilitary','landMilitaryBy','harassmentBy'].map(key=>'FISH_BOOM elite.'+key),

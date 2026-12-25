@@ -11,24 +11,15 @@ const text=readFileSync(new URL('../config/recognition.json',import.meta.url),'u
 const file=()=>JSON.parse(text),raw=()=>file().versions[0];
 const minutes=(m,s=0)=>(m*60+s)*1000;
 
-test('version 1 is approved, frozen and leaves the open choices undecided',()=>{
+test('version 1 is approved, and frozen',()=>{
   assert.equal(RECOGNITION_VERSIONS.length,1);assert.equal(RECOGNITION.version,'AOF_RECOGNITION_BALANCE_V1');
-  assert.deepEqual(RECOGNITION.choices,{ageComparison:null,navalRushFightsCountOnWater:null,concludedEventCards:null});
-  assert.deepEqual([RECOGNITION.shared.provenVillagerShare,RECOGNITION.records.fishBoomFishingShips],[null,null]);
+  assert.deepEqual([RECOGNITION.shared.provenVillagerShare,RECOGNITION.records.fishBoomFishingShips],[.7,8]);
   assert.deepEqual([RECOGNITION.highDistinctions.AR2_HIGH_SEAL_OF_PROSPERITY.by,RECOGNITION.highDistinctions.AR2_HIGH_GILDED_DOMINION.by],[minutes(30),minutes(45)]);
   assert.ok(Object.isFrozen(RECOGNITION)&&Object.isFrozen(RECOGNITION.distinctions.AR2_ACH_BOOM.villagers));
   assert.deepEqual(RECOGNITION.distinctions.AR2_ACH_SCOUT_ENEMY.by,[minutes(5,30),minutes(4,30),minutes(3,30),minutes(2,30)]);
   // The Plough is easier than Elite Boom (14a §4.3).
   const boom=RECOGNITION.distinctions.AR2_ACH_BOOM,plough=RECOGNITION.schools.AR2_SCHOOL_PLOUGH;
   assert.ok(plough.villagers<boom.villagers[3]&&plough.castleBy>boom.castleBy[3]&&plough.farms<=boom.farms[3]);
-});
-
-test('either answer fits each open choice, and nothing else does',()=>{
-  for(const [key,answers] of [['ageComparison',['NORMAL_RESEARCH_TIME','OWN_RESEARCH_TIME']],['navalRushFightsCountOnWater',[true,false]],
-    ['concludedEventCards',['KEEP','JUDGE_AGAIN']]]){
-    for(const answer of answers){const input=raw();input.choices[key]=answer;assert.equal(prepareRecognitionBalance(input).choices[key],answer);}
-    const input=raw();input.choices[key]='MAYBE';assert.throws(()=>prepareRecognitionBalance(input),/must be/);
-  }
 });
 
 test('missing, unsupported and impossible values fail validation',()=>{

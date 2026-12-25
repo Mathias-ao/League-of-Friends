@@ -190,8 +190,9 @@ Extend the existing AOF_BUILD_ORDER_V2 producer via bounded shared Statistics wh
 
 **How the gates are read (25 December 2026).**
 
+- **Elite Water Opening:** its fighting counts on water maps too, for this rank only (owner, 25 December 2026; [02](02-events.md#supported-game-settings)). The rank stays Pending until a genuine recording confirms a landing.
 - **Units** are those the player's buildings could have finished by the deadline, one after another. "After F" or "after C" means begun after that age.
-- **Discipline** runs through F for Drush, the three rushes, Water Opening, Fish Boom and The Club, and through C for Fast Castle, Boom, The Sword and Bow and The Plough.
+- **Discipline** runs through F for Drush, the three rushes, Water Opening, Fish Boom and The Club, and through C for Fast Castle, Boom, The Sword and Bow and The Plough. A Villager that was due and is not proven counts as idle time ([14b §2](14b-attainment-requirements.md#2-distinction-families-38)).
 - **Technologies** a civilization gets by itself count from its age. One it lacks leaves the route Pending.
 - **Which soldiers fought** (The Club, The Sword and Bow): the orders do not name the units. A fight counts for a line when too few other soldiers had been made to be more than half of it, otherwise it is Pending.
 - **Tower Rush:** a forward Tower stands in the measured base zone of an opponent, and all Towers of a rank stand against the same one.

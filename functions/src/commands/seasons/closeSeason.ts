@@ -12,6 +12,7 @@ import {reserveIdempotencyKey} from '../../services/idempotency.js';
 import {readSeasonClosing,type FinalStandings} from '../../services/seasonClosing.js';
 import {requireReigningEmperor,seasonClosed} from '../../services/seasonLock.js';
 import {settleSeason} from '../../services/seasonSettlement.js';
+import {oweSeasonRecords} from '../../services/competitiveRecordsProjection.js';
 
 const heavy={...callableOptions,timeoutSeconds:540,memory:'1GiB' as const};
 const order=(final:Pick<FinalStandings,'standings'>)=>final.standings.map(row=>[row.rank,row.playerId]);
@@ -75,6 +76,7 @@ export async function closeSeason(actor:Pick<AuthenticatedPlayer,'playerId'|'aut
       const change={status:'COMPLETED' as const,finalSnapshot,closedAt:now,closedBy:actor.playerId,
         goldApproval:closingApproval(seasonId,season),updatedAt:now};
       tx.update(state.season.ref,change);
+      oweSeasonRecords(tx,seasonId);
       if(state.league.data()?.activeSeasonId===seasonId)tx.update(state.league.ref,{activeSeasonId:null,featuredEventId:null,
         lastClosedSeasonId:seasonId,updatedAt:now});
       writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'SEASON_CLOSED',targetType:'SEASON',targetId:seasonId,
