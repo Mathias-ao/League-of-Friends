@@ -82,7 +82,8 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const admin=!preview&&data.viewer.role==='ADMIN';
   const checkedIn=(data.signup.confirmed??[]).filter(p=>p.attendanceStatus==='CHECKED_IN').length;
   const available=hasAvailableRoundoff(data);
-  const roundoffPending=!preview&&!!props.roundoffState&&props.roundoffState.status!=='ready';
+  // An answer from before the start holds no Verdict. Once it opens, the Verdict is read again.
+  const roundoffPending=!preview&&!!props.roundoffState&&(props.roundoffState.status!=='ready'||!!data.roundoff?.sealed&&!verdictIsSealed(data.event,now));
   const roundoff=available&&!roundoffPending?data.roundoff:undefined;
   const countedWarmup=roundoff?.viewerWarmupSelection?.playerId===data.viewer.playerId?roundoff.viewerWarmupSelection:null;
   const eventComplete=data.event.status==='COMPLETED';

@@ -19,7 +19,7 @@ export interface EventTreasury {
   placementPending?:string[];
 }
 export interface EventHonour {kind:'HIGH_DISTINCTION'|'TROPHY'|'RARE'|'DISTINCTION';playerId:string;name:string;description:string;rank:number|null;matchIds:string[]}
-export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
+export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;/** Read before the Event started: without points, Commendations and honours. */sealed?:true;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   reckoning?:import('../../../functions/src/engines/reckoningStatistics').ReckoningBattleStatistics[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
   mainSettled?:boolean;

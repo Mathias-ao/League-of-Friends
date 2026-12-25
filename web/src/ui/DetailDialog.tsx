@@ -174,7 +174,7 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;actionError?:strin
       loaded?.type==='event'?<EventDetails {...props} openMatch={openMatch} data={split?{...loaded.data,roundoff:section?.data}:loaded.data} onUpdated={updated}
         selectedTab={choice?.tab??'briefing'} onSelectTab={selectTab}
         roundoffState={split?{status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,
-          request:()=>setRequestedRoundoff(key),retry:()=>setRoundoffRetry(n=>n+1)}:undefined}/>:
+          request:()=>{setRequestedRoundoff(key);if(section?.data?.sealed)setRoundoffRetry(n=>n+1);},retry:()=>setRoundoffRetry(n=>n+1)}:undefined}/>:
       loaded?.type==='match'?<MatchDialogWithStatistics openLedger={selection.returnEvent?.audit||selection.returnEvent?.tab==='roundoff'} key={selection.id} {...props} data={loaded.data} onUpdated={updated}
         selectedGameId={choice?.gameId} onSelectGame={selectGame}/>:
       <div className="detail-selection-summary" data-detail-shell={selection.type}>
