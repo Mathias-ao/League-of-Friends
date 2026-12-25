@@ -12,6 +12,7 @@ import type {MatchParticipant} from '../domain/types.js';
 import {grandOpening} from '../domain/grandOpening.js';
 import {readTrophies} from '../services/competitiveRecordsProjection.js';
 import {trophyCase} from './getWarRoom.js';
+import {deliver,trophyAnnouncements,verdictAnnouncements} from '../services/announcements.js';
 import {seasonArchive} from './seasonArchive.js';
 import {PLAYER_WARMUP_MODEL,matchesAnnouncedWarmupTerms} from '../engines/eventWarmupChallenge.js';
 
@@ -79,8 +80,11 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   // Drafts the Emperor chose to tease: an icon, and the title only if that was chosen too. No date, no ID, nothing else.
   const teasers=actor.role==='ADMIN'?[]:eventsDoc.docs.map(doc=>doc.data()).filter(e=>e.status==='DRAFT'&&['ICON','TITLE'].includes(e.teaser))
     .sort((a,b)=>(a.startsAt?.toMillis?.()??Infinity)-(b.startsAt?.toMillis?.()??Infinity)).map(e=>({icon:e.tileIcon??null,title:e.teaser==='TITLE'?String(e.title):null}));
+  const opened=grandOpening(stateDoc.data()?.personalityRevelation).open,standings=await readTrophies(seasonId);
+  const nameOf=(id:string)=>publicPlayer(id,players.get(id)).steamName;
   // After the opening the War Room shows them.
-  const trophies=grandOpening(stateDoc.data()?.personalityRevelation).open?null:
-    trophyCase(await readTrophies(seasonId),id=>publicPlayer(id,players.get(id)).steamName,Date.now());
-  return {...archive,...(trophies?{trophies}:{}),teasers,players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
+  const trophies=opened?null:trophyCase(standings,nameOf,Date.now());
+  const announcements=deliver([...trophyAnnouncements(standings,new Map(matches.filter(match=>match.result).map(match=>[match.matchId,match])),nameOf,opened,now),
+    ...verdictAnnouncements(visibleEvents.map(doc=>({id:doc.id,event:doc.data()})),now)],{playerId:actor.playerId,opened,nowMs:now});
+  return {...archive,...(trophies?{trophies}:{}),announcements,teasers,players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
 });
