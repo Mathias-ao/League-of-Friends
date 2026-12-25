@@ -4,6 +4,9 @@ import {privateProgressionEnabled} from '../domain/privateProgression';
 import {PrivatePersonalityHistory} from './PrivatePersonalityHistory';
 import {PlayerLivingHistory} from './PlayerLivingHistory';
 import {RetainerGallery} from './RetainerGallery';
+import {SeasonArchive,SeasonBreak} from './SeasonArchive';
+import {SEASON_ARCHIVE_SHOWN} from '../domain/pastSeasons';
+import {SeasonCampaign} from './SeasonCampaign';
 import {livingHistoryEnabled} from '../domain/livingHistory';
 import {PrivateGameplayPreview} from './PrivateGameplayPreview';
 import {gameplayCandidatesEnabled,gameplayPreviewEnabled} from '../domain/gameplayPreview';
@@ -17,47 +20,18 @@ import {useScheduleClock} from '../hooks/useScheduleClock';
 import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from "../domain/seasonPoints";
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,BookOpen,Users,Crown,Check,Search,Shield,Upload} from 'lucide-react';
-import {isMainEventMatch,LeagueEvent,LeagueService,currentLeagueEvent,formatName,isBattleOpen,isLombardia,type EventDetail,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
-import {plannedEvents,lombardia} from '../data/content';
+import {ArrowRight,Crown,Check,Search,Shield,Upload} from 'lucide-react';
+import {currentLeagueEvent,formatName,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
 import {civilizationById,civilizationName} from '../data/civilizations';
 import {Avatar,DateLabel,Empty,Sigil} from './Primitives';
 import {AofSeal} from './AofSeal';
 import type {ViewProps} from './App';
-import {assignmentStatus,currentEventAssignments,eventParticipation,mainAttendance,publishedEventTime,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
 
-export function SeasonView(props:ViewProps&{onRules:()=>void}){
-  const {snapshot:s,preview,busy,repository,openEvent,openMatch,openPlayer,act,enter,navigate,onRules}=props;
-  const service=new LeagueService(repository);
-  const now=Date.now();
-  const next=currentLeagueEvent(s,now) as PlaqueEvent|undefined;
-  const assignments=next?currentEventAssignments(next,s.matches,s.viewer?.playerId):{warmups:[],mains:[]};
-  const main=assignments.mains.find(m=>isBattleOpen(m.status))??assignments.mains[0];
-  const participation=next?eventParticipation(next):null;
-  const hasWarmup=next?.warmupEnabled!==false;
-  const mainBattleOpen=!!main&&isBattleOpen(main.status);
-  const eventStarted=!!next?.startsAt&&Date.parse(next.startsAt)<=now;
-  const eventPhase=mainBattleOpen?(eventStarted?'BATTLE IN PROGRESS':'BATTLE READY'):'NEXT EVENT';
-  const viewerIsEmperor=!!s.viewer&&s.viewer.playerId===s.emperor?.playerId;
-  const own=viewerIsEmperor?s.emperor:s.standings.find(p=>p.playerId===s.viewer?.playerId),target=service.nextTarget(s),points=own?.leaguePoints??0,targetPoints=target?.leaguePoints??0;
-  const progress=targetPoints>0?Math.min(100,Math.max(0,points/targetPoints*100)):0;
-  const rsvp=(value:'YES'|'NO')=>{if(!next)return;if(s.membership!=='ACTIVE'||value==='YES'&&!s.enteredSeason){enter();return;}void act(()=>service.rsvp(s,next.eventId,value),'Your event response has been saved.');};
-  return <>
-    <div className="section-heading season-heading"><div><span className="eyebrow">SEASON I</span><h1>{s.season?.name??'The Fiefdom of Bad Neighbors'}</h1></div><button className="text-button" onClick={onRules}><BookOpen size={16}/>Season rules</button></div>
-    <section className="schedule-section"><div className="section-heading"><h2>Event schedule</h2><button className="text-button" onClick={()=>navigate('events')}>All events<ArrowRight size={15}/></button></div><div className="schedule">{s.events.map((e,i)=><button key={e.eventId} className={e.eventId===next?.eventId?'next':''} onClick={()=>openEvent(e.eventId)}><span className="eyebrow">{e.startsAt?new Date(e.startsAt).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'DATE TBA'}</span><i/><strong>{e.title}</strong><small>{formatName(e.competitionStyle)}{e.eventId===next?.eventId?' · '+(mainBattleOpen&&e.eventId===next.eventId?(eventStarted?'LIVE':'READY'):'NEXT'):''}</small></button>)}{plannedEvents.map(e=><button key={e.id} onClick={()=>navigate('events')}><span className="eyebrow">{e.period}</span><i/><strong>{e.title}</strong><small>{e.format}</small></button>)}</div></section>
-    {next?<section className="next-event panel">
-      <div className="event-intro"><div className="event-title"><Sigil kind="flag" size={32}/><div><span className="eyebrow">{eventPhase}</span><h2>{next.title}</h2></div></div><div className="countdown"><strong>{mainBattleOpen&&eventStarted?'BATTLE IN PROGRESS':new LeagueEvent(next).countdown()}</strong></div></div>
-      <div className={'acts'+(hasWarmup?'':' main-only')}>
-        {hasWarmup&&<div className="act"><Sigil kind="duel"/><div><span className="eyebrow">YOUR WARM-UP{assignments.warmups.length===1?'':'S'}</span>{assignments.warmups.length?<ul className="event-assignments">{assignments.warmups.map(match=><li key={match.matchId}><h3><button className="text-button" onClick={()=>openMatch(match.matchId)}>{match.aiOpponent?'AI · '+match.aiOpponent.difficulty:match.participants.filter(p=>p.playerId!==s.viewer?.playerId).map(p=>p.steamName).join(' · ')}<ArrowRight size={15}/></button></h3><p>{assignmentStatus(match)}</p><p className="event-window">Original Battle window · {match.playOpensAt?publishedEventTime(match.playOpensAt,next.timezone):'See Battle details'} — {match.playClosesAt?publishedEventTime(match.playClosesAt,next.timezone):'See Battle details'}</p><p>Original rules · open Battle details</p></li>)}</ul>:<h3>No current assignment</h3>}<p>Latest Event announcement · {publishedGameRules(next.warmupGameConfig)}</p><p>Each assigned Battle retains its own orders and window.</p>{(next.warmupOpensAt||next.warmupClosesAt)&&<p className="event-window">Play window · {publishedEventTime(next.warmupOpensAt,next.timezone)} — {publishedEventTime(next.warmupClosesAt,next.timezone)}</p>}</div></div>}
-        <div className="act"><Sigil/><div><span className="eyebrow">MAIN EVENT</span>{assignments.mains.length?<ul className="event-assignments">{assignments.mains.map(match=><li key={match.matchId}><h3><button className="text-button" onClick={()=>openMatch(match.matchId)}>{formatName(match.format)} · View your match<ArrowRight size={15}/></button></h3><p>{assignmentStatus(match)}</p><p className="event-window">Original Battle window · {match.playOpensAt?publishedEventTime(match.playOpensAt,next.timezone):'See Battle details'} — {match.playClosesAt?publishedEventTime(match.playClosesAt,next.timezone):'See Battle details'}</p><p>Original rules · open Battle details</p></li>)}</ul>:<h3>{formatName(next.competitionStyle)} · Plan pending</h3>}<p>Latest Event announcement · {publishedGameRules(next.gameConfig)}</p><p>Each assigned Battle retains its own orders and window.</p><p className="event-window">Starts · {publishedEventTime(next.startsAt,next.timezone)}</p><p className="event-attendance">{mainAttendance(next)}</p>{(next.checkInOpensAt||next.checkInClosesAt)&&<p className="event-window">Check-in · {publishedEventTime(next.checkInOpensAt,next.timezone)} — {publishedEventTime(next.checkInClosesAt,next.timezone)}</p>}</div></div>
-      </div>
-      <div className="event-footer"><span className="attendance"><Users size={16}/>{next.confirmedCount??0} / {next.maxParticipants??'—'} banners raised<span className={'participation '+participation!.kind}>{participation!.kind==='confirmed'&&<Check size={14}/>} {participation!.label}</span></span><div className="actions"><button className="text-button" onClick={()=>openEvent(next.eventId)}>Event details<ArrowRight size={15}/></button>{mainBattleOpen&&main?<button className="primary" onClick={()=>openMatch(main.matchId)}>Open current Battle<ArrowRight size={16}/></button>:new LeagueEvent(next).canRsvp()&&<><button className="text-button" disabled={busy||next.viewer?.rsvp==='NO'} onClick={()=>rsvp('NO')}>Decline</button><button className="primary" disabled={busy||next.viewer?.rsvp==='YES'} onClick={()=>rsvp('YES')}>{next.viewer?.rsvp==='YES'?(participation!.kind==='confirmed'?'Banner raised':participation!.kind==='waiting'?'On waiting list':'Response saved'):s.enteredSeason?'I’m in':'Enter season'}</button></>}</div></div>
-    </section>:<section className="panel"><Empty title="The next muster is being prepared">Published events will appear here when announced.</Empty></section>}
-    <section className="standings-section"><div className="section-heading"><h2>Season standing</h2><span className="eyebrow">{preview?'ILLUSTRATIVE STANDINGS':'THE THRONE · PLAYER LADDER'}</span>{!preview&&props.refreshStandings&&<button className="text-button" disabled={busy} onClick={props.refreshStandings}>Refresh standings</button>}</div><div className="panel standings">{s.emperor&&<section className="emperor-seat" aria-label={'Emperor '+s.emperor.steamName}><div className="emperor-office"><Crown size={24}/><span><span className="eyebrow">THE THRONE</span><strong>Emperor</strong></span></div><button className="emperor-identity" onClick={()=>openPlayer(s.emperor!.playerId)}><Avatar player={s.emperor}/><span><strong>{s.emperor.steamName}</strong><small>Fixed office · outside player ranking</small></span></button><div className="emperor-record"><span><small>W–L</small><strong>{s.emperor.wins!=null&&s.emperor.losses!=null?s.emperor.wins+'–'+s.emperor.losses:'—'}</strong></span><span><small>Points</small><strong>{formatLeaguePoints(s.emperor.leaguePoints??0)}</strong></span></div></section>}<div className="player-ladder-label"><span className="eyebrow">PLAYER LADDER</span><span>Points · main-event wins · warm-up wins</span></div><table><thead><tr><th scope="col" className="rank">#</th><th scope="col">Player</th><th scope="col" className="record">W–L</th><th scope="col" className="points">Points</th></tr></thead><tbody>{s.standings.map((p,i)=><tr key={p.playerId} className={p.playerId===s.viewer?.playerId?'you':''}><td className={'rank '+(i===0?'gold':'')}>{p.rank??i+1}</td><th scope="row"><button className="player-link" onClick={()=>openPlayer(p.playerId)}><Avatar player={p}/><span>{p.steamName}</span>{p.playerId===s.viewer?.playerId&&<small>YOU</small>}</button></th><td className="record">{p.wins!=null&&p.losses!=null?p.wins+'–'+p.losses:'—'}</td><td className="points">{formatLeaguePoints(p.leaguePoints??0)}</td></tr>)}</tbody></table>
-      {!s.standings.length&&<Empty title="The player ladder awaits">The first qualified player results will establish the standings.</Empty>}
-      <div className="progression">{s.viewer&&s.enteredSeason?<><div><span className="eyebrow">YOUR SEASON</span><strong>{formatLeaguePoints(points)} <small>LEAGUE POINTS</small></strong></div><div className="progress-target">{viewerIsEmperor?<><span className="eyebrow">IMPERIAL OFFICE</span><p>Your place is fixed above the ladder. Your matches still count as competitive league results.</p></>:target?<><span className="eyebrow">NEXT TARGET · {target.steamName}</span><div className="target-line"><span style={{width:progress+'%'}}/></div><p>{formatLeaguePoints(Math.max(0,targetPoints-points))} points to draw level</p></>:<p>{s.standings[0]?.playerId===s.viewer.playerId?'You lead the player ladder.':'Your first qualified result begins your climb.'}</p>}</div></>:<><div><span className="eyebrow">YOUR SEASON</span><p>Raise your banner. Take your place.</p></div><button className="text-button gold" onClick={enter}>Enter Season I<ArrowRight size={16}/></button></>}</div>
-    </div></section>
-  </>;
+export function SeasonView({archiveShown=SEASON_ARCHIVE_SHOWN,...props}:ViewProps&{onRules:()=>void;onAdminister?:()=>void;archiveShown?:boolean}){
+  const {snapshot,repository,openPlayer,openMatch}=props,seasons=archiveShown?snapshot.pastSeasons??[]:[];
+  const archive={seasons,repository,openPlayer,openMatch,viewerId:snapshot.viewer?.playerId};
+  if(!snapshot.season)return <SeasonBreak {...archive} onAdminister={snapshot.viewer?.role==='ADMIN'?props.onAdminister:undefined}/>;
+  return <><SeasonCampaign {...props}/>{seasons.length>0&&<SeasonArchive {...archive} below title={<h2>Past Seasons</h2>}/>}</>;
 }
 export function EventsView(props:ViewProps){
   const {snapshot,openEvent}=props;
@@ -73,12 +47,10 @@ export function EventsView(props:ViewProps){
     <div className="section-heading"><h1>Events</h1></div>
     {snapshot.viewer?.role==='ADMIN'&&<EmperorCampaignControls {...props}/>}
     <div className="event-list">
+      {!snapshot.events.length&&(snapshot.season?<Empty title="No Event has been announced" icon="flag">Announced Events appear here.</Empty>:
+        <Empty title="Between two Seasons" icon="flag">Events return when the Emperor opens the next Season.</Empty>)}
       {featured&&eventCard(featured,true)}
       {snapshot.events.filter(event=>event.eventId!==featured?.eventId).map(event=>eventCard(event))}
-      {plannedEvents.map((event,index)=><article className="panel event-list-card planned" key={event.id}>
-        <Sigil kind={index?'ffa':'team'} size={32}/><div><span className="eyebrow">{event.period} · Planned</span>
-          <h2>{event.title}</h2><p>{event.format}</p><p className="muted">{event.description}</p></div>
-      </article>)}
     </div>
   </section>;
 }
@@ -86,7 +58,7 @@ export function BattlesView({snapshot,openMatch}:ViewProps){
   const [query,setQuery]=useState(''),[filter,setFilter]=useState('all');
   const matches=snapshot.matches.filter(m=>(filter==='all'||(filter==='mine'?m.participants.some(p=>p.playerId===snapshot.viewer?.playerId):filter==='completed'?m.status==='COMPLETED':['READY','ACTIVE','AWAITING_CONFIRMATION'].includes(m.status)))&&(m.matchId+' '+m.format+' '+m.participants.map(p=>p.steamName).join(' ')).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>(a.completedAt??'9999').localeCompare(b.completedAt??'9999'));
   return <section className="section"><div className="section-heading"><div><span className="eyebrow">THE BATTLE ARCHIVE</span><h1>Every encounter leaves a mark</h1></div></div><div className="filter-bar"><label className="search"><Search size={18}/><input aria-label="Search battles" placeholder="Search player or battle…" value={query} onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter battles" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All battles</option><option value="mine">My battles</option><option value="upcoming">Upcoming & underway</option><option value="completed">Completed</option></select></div><div className="panel">
-    {!matches.length?(query||filter!=='all'?<Empty title="No matching battles" icon="duel">Try another player or change the filter.</Empty>:<div className="empty aof-record-empty"><AofSeal variant="simple" tone="faint" size={118}/><h3>The battlefield is quiet</h3><p>Your approved warm-up and main-event matches will appear here after check-in and match-plan approval.</p></div>):matches.map(m=><button className="battle-row" key={m.matchId} onClick={()=>openMatch(m.matchId)}><Sigil kind={m.format==='ONE_V_ONE'?'duel':'team'}/><span><span className="eyebrow">{formatName(m.format)} · {m.status.replaceAll('_',' ')}</span><strong>{m.participants.map(p=>p.steamName).join(' · ')}</strong><small>{m.matchId}{m.completedAt&&<> · <DateLabel value={m.completedAt}/></>}</small></span><ArrowRight size={18}/></button>)}
+    {!matches.length?(query||filter!=='all'?<Empty title="No matching battles" icon="duel">Try another player or change the filter.</Empty>:<div className="empty aof-record-empty"><AofSeal variant="simple" tone="faint" size={118}/><h3>The battlefield is quiet</h3><p>{snapshot.season?'Your approved warm-up and main-event matches will appear here after check-in and match-plan approval.':'No Battles are fought between two Seasons.'}</p></div>):matches.map(m=><button className="battle-row" key={m.matchId} onClick={()=>openMatch(m.matchId)}><Sigil kind={m.format==='ONE_V_ONE'?'duel':'team'}/><span><span className="eyebrow">{formatName(m.format)} · {m.status.replaceAll('_',' ')}</span><strong>{m.participants.map(p=>p.steamName).join(' · ')}</strong><small>{m.matchId}{m.completedAt&&<> · <DateLabel value={m.completedAt}/></>}</small></span><ArrowRight size={18}/></button>)}
   </div></section>;
 }
 export function PlayersView({snapshot,profile}:Pick<ViewProps,'snapshot'>&Pick<Parameters<typeof RetainerGallery>[0],'profile'>){

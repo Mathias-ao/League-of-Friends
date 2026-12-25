@@ -44,7 +44,17 @@ export function publishedGameRules(config?:GameConfiguration|null){
 export function assignmentStatus(match:MatchRecord){
   if(match.status==='COMPLETED')return 'Completed';
   if(match.status==='AWAITING_CONFIRMATION')return 'Result awaiting confirmation';
-  return `Outstanding · ${formatName(match.status)}`;
+  if(match.status==='READY')return 'Ready to play';
+  if(match.status==='ACTIVE')return 'Under way';
+  const words=match.status.replaceAll('_',' ').toLowerCase();
+  return words.charAt(0).toUpperCase()+words.slice(1);
+}
+
+/** A window says its day and time zone once where both ends share them. */
+export function publishedEventWindow(from:string|null|undefined,to:string|null|undefined,timeZone?:string){
+  const start=Date.parse(from??''),end=Date.parse(to??'');
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)return publishedEventTime(from,timeZone)+' — '+publishedEventTime(to,timeZone);
+  return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short',...(timeZone?{timeZone}:{})}).formatRange(new Date(start),new Date(end));
 }
 
 export function publishedEventTime(value:string|null|undefined,timeZone?:string){

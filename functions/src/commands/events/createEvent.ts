@@ -23,6 +23,7 @@ import {
   CivilizationDraftValidationError,
   validateEventCivilizationPool,
 } from "../../engines/civilizationDraftEngine.js";
+import {isEventArtwork,isTeaser,isTileIcon} from "../../domain/eventTile.js";
 import {seasonScoringSnapshot,type PlacementPolicy} from "../../engines/seasonPoints.js";
 import {CURRENT_SEASON_POINTS_VERSION} from "../../engines/seasonPointsBalance.js";
 import { writeAdminAudit } from "../../services/audit.js";
@@ -38,6 +39,8 @@ interface CreateEventInput {
   title: string;
   description?: string;
   artworkUrl?: string | null;
+  tileIcon?: string | null;
+  teaser?: string;
   startsAt: string;
   endsAt?: string | null;
   signupDeadlineAt?: string;
@@ -122,6 +125,9 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
   if (!title || title.length > 120) {
     throw new HttpsError("invalid-argument", "Event title must contain 1–120 characters.");
   }
+  if (artworkUrl !== null && !isEventArtwork(artworkUrl)) throw new HttpsError("invalid-argument", "Choose a picture of the site or an HTTPS link.");
+  const tileIcon = input.tileIcon ?? null, teaser = input.teaser ?? "HIDDEN";
+  if (tileIcon !== null && !isTileIcon(tileIcon) || !isTeaser(teaser)) throw new HttpsError("invalid-argument", "Review the timeline tile.");
   if (description.length > 5000) {
     throw new HttpsError("invalid-argument", "Event description is too long.");
   }
@@ -228,6 +234,8 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       title,
       description,
       artworkUrl,
+      tileIcon,
+      teaser,
       status: "DRAFT" as const,
       featured: false,
       startsAt: Timestamp.fromDate(startsAt),

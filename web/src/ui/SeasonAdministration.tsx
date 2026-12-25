@@ -4,6 +4,7 @@ import {DateLabel} from './Primitives';
 import {formatLeaguePoints} from '../domain/seasonPoints';
 import {goldPolicyValues,seasonCreation,type SeasonClosing,type SeasonAdministrationData,type SeasonCreationInput,type SeasonSetupRecord} from '../domain/seasonAdministration';
 import '../admin-release.css';
+import '../season-archive.css';
 
 type Props=Pick<ViewProps,'snapshot'|'repository'|'preview'|'busy'|'act'>&{authUid:string|null|undefined};
 export function SeasonAdministration({snapshot,repository,preview,busy,act,authUid}:Props){
@@ -26,6 +27,9 @@ export function SeasonAdministration({snapshot,repository,preview,busy,act,authU
     finally{if(id===generation.current&&identity===currentIdentity.current)setLoading(false);}
   },[allowed,repository,identity,authUid]);
   useEffect(()=>{setCreation(null);setActivation(null);setClosing(null);setReopening(null);setNotice('');request.current=null;activationRequests.current.clear();void load();return()=>{generation.current++;};},[load]);
+  // The next step opens below the form. Without this it would open out of sight.
+  const workspace=useRef<HTMLElement>(null);
+  useEffect(()=>{workspace.current?.querySelector('.admin-confirmation')?.scrollIntoView?.({block:'start'});},[closing,reopening,creation,activation]);
   if(!allowed)return null;
   const disabled=busy||loading;
   const perform=async(action:()=>Promise<void>,message:string)=>{
@@ -58,7 +62,7 @@ export function SeasonAdministration({snapshot,repository,preview,busy,act,authU
     finally{if(id===generation.current&&identity===currentIdentity.current)setLoading(false);}
   };
   const governs=!!setup&&setup.mayGovern!==false,reasoned=reason.trim().length>=8;
-  return <section className="admin-workspace season-administration" aria-label="Season administration">
+  return <section ref={workspace} className="admin-workspace season-administration" aria-label="Season administration">
     <header className="admin-workspace-heading"><span className="eyebrow">THE EMPEROR’S LEDGER</span><h3>Season administration</h3><p>Prepare a Season, open it, and close it when its last Event is concluded. A closed Season is locked until you reopen it.</p></header>
     {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}
     <section className="admin-section"><div className="admin-section-heading"><h4>Season ledger</h4><button type="button" disabled={busy||loading} onClick={()=>void load()}>Refresh ledger</button></div>
