@@ -5,6 +5,7 @@ const region='europe-west1',retry=true;
 type Row=FirebaseFirestore.DocumentData|undefined;
 const versions=(event:{data?:{before:{data():Row};after:{data():Row}}})=>[event.data?.before.data(),event.data?.after.data()];
 const holders=(...rows:Row[])=>rows.flatMap(row=>(row?.holders??[]).map((holder:Row)=>holder?.playerId)).filter(id=>typeof id==='string'&&id);
+const of=(kind:'season'|'event',id:unknown)=>typeof id==='string'&&id?[pageId(kind,id)]:[];
 const players=(ids:string[])=>markPages(ids.map(id=>pageId('player',id)));
 
 /** Each of these only marks the pages that show the changed document. The mark then starts one build for all of them. */
@@ -18,13 +19,29 @@ export const markPagesOnSeasonPart=onDocumentWritten({document:'seasons/{seasonI
   else if(part==='replayRecords')await players(holders(...versions(event)));
 });
 export const markPagesOnPoints=onDocumentWritten({document:'leaguePointLedger/{entryId}',region,retry},async event=>{
-  await markPages(versions(event).flatMap(row=>typeof row?.seasonId==='string'?[pageId('season',row.seasonId)]:[]));
+  await markPages(versions(event).flatMap(row=>[...of('season',row?.seasonId),...of('event',row?.eventId)]));
 });
 export const markPagesOnRecord=onDocumentWritten({document:'leagueRecords/{code}',region,retry},async event=>{
   await players(holders(...versions(event)));
 });
 export const markPagesOnPair=onDocumentWritten({document:'relationships/{pairId}',region,retry},async event=>{
   await players(versions(event).flatMap(row=>[row?.playerOneId,row?.playerTwoId]).filter(id=>typeof id==='string'&&id));
+});
+
+export const markPagesOnEvent=onDocumentWritten({document:'events/{eventId}',region,retry},async event=>{
+  await markPages(of('event',event.params.eventId));
+});
+export const markPagesOnCountedWarmup=onDocumentWritten({document:'events/{eventId}/warmupSelections/{playerId}',region,retry},async event=>{
+  await markPages(of('event',event.params.eventId));
+});
+export const markPagesOnEventHonours=onDocumentWritten({document:'brokenRecords/{eventId}',region,retry},async event=>{
+  await markPages(of('event',event.params.eventId));
+});
+export const markPagesOnGold=onDocumentWritten({document:'goldLedger/{entryId}',region,retry},async event=>{
+  await markPages(versions(event).flatMap(row=>of('event',row?.eventId)));
+});
+export const markPagesOnReckoning=onDocumentWritten({document:'battleReckonings/{ceremonyId}',region,retry},async event=>{
+  await markPages(versions(event).flatMap(row=>of('event',row?.eventId)));
 });
 
 /** A result changes many documents within a second or two. Wait briefly and build once. No retry here: a failed page

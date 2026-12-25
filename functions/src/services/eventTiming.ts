@@ -30,6 +30,10 @@ export function matchPlayWindow(match:ScheduledMatch,event?:{startsAt?:Timestamp
  return {opensAt:null,closesAt:null};
 }
 
+/** The Imperial Verdict stays sealed until the Event starts or is completed (02). */
+export const verdictSealed=(event:{status?:string;startsAt?:Timestamp|null},now=Date.now())=>
+ event.status!=='COMPLETED'&&!(event.startsAt instanceof Timestamp&&event.startsAt.toMillis()<=now);
+
 /** Recover the old creation default (opening at kickoff with no closing date). Fixed, for the same reason. */
 export function checkInWindow(event:{startsAt?:Timestamp|null;checkInOpensAt?:Timestamp|null;checkInClosesAt?:Timestamp|null}){
  const start=event.startsAt instanceof Timestamp?event.startsAt:null;

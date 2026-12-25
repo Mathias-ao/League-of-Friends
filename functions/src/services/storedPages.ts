@@ -4,6 +4,7 @@ import {Timestamp,type Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {buildPlayerPage,type OwnPlayerPart,type PlayerPart,type VeiledPlayerPart} from '../pages/playerPage.js';
 import {buildSeasonPage,type SeasonPart} from '../pages/seasonPage.js';
+import {buildEventPage,type EventPart,type OwnEventPart,type VerdictPart} from '../pages/eventPage.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 
 /** Stored pages (System Map, step 6). `pages/{kind}_{id}` holds what every member may read, and its `private/{player}`
@@ -19,13 +20,14 @@ import {collections,leagueStateDocumentId} from '../domain/collections.js';
 interface Kinds {
   season:{shared:SeasonPart;own:never;veiled:never};
   player:{shared:PlayerPart;own:OwnPlayerPart;veiled:VeiledPlayerPart};
+  event:{shared:EventPart;own:OwnEventPart;veiled:VerdictPart};
 }
 type Kind=keyof Kinds;
 export interface PageParts<Shared,Own,Veiled>{shared:Shared;private:Record<string,Own>;veiled?:Veiled}
 type Parts<K extends Kind>=PageParts<Kinds[K]['shared'],Kinds[K]['own'],Kinds[K]['veiled']>;
 /** null: the subject does not exist (any more). */
 const builders:{[K in Kind]:(tx:Transaction,id:string)=>Promise<Parts<K>|null>}={
-  season:buildSeasonPage,player:buildPlayerPage,
+  season:buildSeasonPage,player:buildPlayerPage,event:buildEventPage,
 };
 export const pageId=(kind:Kind,id:string)=>kind+'_'+id;
 
@@ -43,6 +45,8 @@ interface StoredPage {
   version:string;payload:string|null;build:string|null;builtAt:Timestamp|null;
   /** When this release first built the page. */
   versionSince:Timestamp|null;
+  /** Who has a private part. */
+  owners:string[];
   /** The newest change that this page does not contain yet, and since when. */
   mark:string|null;markedAt:Timestamp|null;staleSince:Timestamp|null;
   /** The mark a running build will settle. */
@@ -81,7 +85,7 @@ async function claim(id:string,outdated=false):Promise<string|null>{
     if(row?.building&&row.leaseUntil!.toMillis()>now.toMillis())return null;
     if(row?.payload&&row.version===release()&&!row.mark&&!outdated)return null;
     const mark=row?.mark??randomUUID();
-    tx.set(ref,{...(row??{version:'',payload:null,build:null,builtAt:null,versionSince:null}),mark,markedAt:row?.markedAt??now,staleSince:row?.staleSince??now,
+    tx.set(ref,{...(row??{version:'',payload:null,build:null,builtAt:null,versionSince:null,owners:[]}),mark,markedAt:row?.markedAt??now,staleSince:row?.staleSince??now,
       building:mark,leaseUntil:Timestamp.fromMillis(now.toMillis()+LEASE_MS)} satisfies StoredPage);
     return mark;
   });
@@ -102,7 +106,7 @@ async function store(id:string,mark:string,parts:PageParts<unknown,unknown,unkno
     if(!parts){tx.delete(ref);return true;}
     for(const [path,part] of own){const [kind,id]=path.split('/');tx.set(ref.collection(kind).doc(id),{build:mark,payload:part});}
     const now=Timestamp.now();
-    tx.set(ref,{version:release()!,payload,build:mark,builtAt:now,versionSince:row.version===release()&&row.versionSince||now,building:null,leaseUntil:null,
+    tx.set(ref,{version:release()!,payload,build:mark,builtAt:now,owners:Object.keys(parts.private),versionSince:row.version===release()&&row.versionSince||now,building:null,leaseUntil:null,
       ...(settled?{mark:null,markedAt:null,staleSince:null}:{mark:row.mark,markedAt:row.markedAt,staleSince:row.markedAt})} satisfies StoredPage);
     return settled;
   });
@@ -136,12 +140,13 @@ export async function runStoredPage(id:string,settleMs=0,renew=false):Promise<vo
   }
 }
 
-/** The pages players open now, the running Season first, that were not built for a long time or only while the release arrived. */
+/** The pages players open now, the running Season first and with its Events, that were not built for a long time or only while the release arrived. */
 async function pagesToRenew():Promise<string[]>{
   const [league,players]=await Promise.all([db.collection(collections.leagueState).doc(leagueStateDocumentId).get(),
     db.collection(collections.players).select('membershipStatus').get()]);
   const seasonId=league.data()?.activeSeasonId,season=typeof seasonId==='string'&&seasonId?pageId('season',seasonId):null;
-  const used=[...(season?[season]:[]),...players.docs.filter(row=>row.data().membershipStatus!=='SUSPENDED').map(row=>pageId('player',row.id))];
+  const events=season?await db.collection(collections.events).where('seasonId','==',seasonId).select().get():null;
+  const used=[...(season?[season]:[]),...(events?.docs??[]).map(row=>pageId('event',row.id)),...players.docs.filter(row=>row.data().membershipStatus!=='SUSPENDED').map(row=>pageId('player',row.id))];
   if(!used.length)return [];
   const now=Date.now(),rows=await db.getAll(...used.map(page),{fieldMask:['version','builtAt','versionSince','mark']});
   return rows.flatMap(doc=>{
@@ -194,10 +199,11 @@ export async function readPage<K extends Kind>(kind:K,id:string,{owner,veiled=fa
       veiled?ref.collection('veiled').doc('part').get():null]);
     const row=doc.data() as StoredPage|undefined;
     if(!row?.payload||row.version!==release()||row.staleSince&&Date.now()-row.staleSince.toMillis()>=MARKED_LIMIT_MS||
-      parts.some(part=>part&&part.data()?.build!==row.build))return null;
+      parts.some((part,i)=>part&&part.data()?.build!==row.build&&(i>0||row.owners?.includes(owner!)!==false)))return null;
     const shared=JSON.parse(row.payload) as Kinds[K]['shared'];
     if(current&&!current(shared)){outdated=true;return null;}
-    const [own,lifted]=parts.map(part=>part&&JSON.parse(part.data()!.payload));
+    // Not everyone has a private part, such as an Event's onlooker.
+    const [own,lifted]=parts.map(part=>part?.data()?.build===row.build?JSON.parse(part!.data()!.payload):null);
     return {shared,own:own as Kinds[K]['own']|null,veiled:lifted as Kinds[K]['veiled']|null};
   });
   if(stored)return stored;
