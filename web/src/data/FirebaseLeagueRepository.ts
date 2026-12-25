@@ -31,6 +31,7 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     await this.ready;
     return (await httpsCallable<unknown,T>(this.functions,name,{timeout:125_000})(data)).data;
   }
+  uploadEventPicture(kind:string,data:string){return this.call<{url:string}>('adminUploadEventPicture',{kind,data});}
   seasonHonours(seasonId:string){return this.call<import('../domain/pastSeasons').SeasonHonours>('getSeasonHonours',{seasonId});}
   warRoom(){return this.call<import('../domain/warRoom').WarRoomData>('getWarRoom');}
   async createWarRoomChallenge(challengedPlayerId:string){await this.call('createWarRoomChallenge',{requestId:crypto.randomUUID(),challengedPlayerId});}

@@ -226,14 +226,24 @@ test('a generated but unfinished main cohort remains open after warmup activity 
  assert.equal(records.has('activity/EVENT_COMPLETED_e'),false);
 });
 test('a timeline tile changes without news for the players, and only to a known picture, icon and tease',async()=>{
- const {records}=fixture(2),changes={artworkUrl:'/artwork/season-fiefdom.png',tileIcon:'moon',teaser:'TITLE'};
+ const {records}=fixture(2),own=`https://firebasestorage.googleapis.com/v0/b/demo.appspot.com/o/eventArtwork%2Fbanner-${'a'.repeat(64)}.jpg?alt=media&token=01234567-89ab-cdef-0123-456789abcdef`;
+ const changes={artworkUrl:'/artwork/season-fiefdom.png',bannerUrl:own,tileIcon:'moon',teaser:'TITLE'};
  const preview=await previewEdit(changes);assert.deepEqual([preview.current.artworkUrl,preview.current.tileIcon,preview.current.teaser],[null,null,'HIDDEN']);
- assert.deepEqual(preview.changedFields,['artworkUrl','tileIcon','teaser']);assert.equal(preview.affectedBattles.length,0);
+ assert.deepEqual(preview.changedFields,['artworkUrl','bannerUrl','tileIcon','teaser']);assert.equal(preview.affectedBattles.length,0);
  await commitEdit(preview,changes);const event=records.get('events/e');
- assert.deepEqual([event.artworkUrl,event.tileIcon,event.teaser,event.revision],['/artwork/season-fiefdom.png','moon','TITLE',2]);
+ assert.deepEqual([event.artworkUrl,event.bannerUrl,event.tileIcon,event.teaser,event.revision],['/artwork/season-fiefdom.png',own,'moon','TITLE',2]);
  assert.equal(Object.hasOwn(event,'materialChange'),false);
- for(const wrong of [{artworkUrl:'http://example.test/a.png'},{artworkUrl:'/artwork/unknown.png'},{artworkUrl:'https://x.test/a") red'},{tileIcon:'dragon'},{teaser:'ALL'},{teaser:null}])
+ for(const wrong of [{artworkUrl:'https://example.test/a.png'},{bannerUrl:own.replace('eventArtwork','recordings')},{bannerUrl:own+'")'},{artworkUrl:'/artwork/unknown.png'},{artworkUrl:'https://x.test/a") red'},{tileIcon:'dragon'},{teaser:'ALL'},{teaser:null}])
   await assert.rejects(()=>previewEdit(wrong),{code:'invalid-argument'},JSON.stringify(wrong));
  const both={title:'A new name',tileIcon:'sun'},next=await previewEdit(both);
  await commitEdit(next,both,{requestId:'edit-two'});assert.deepEqual(records.get('events/e').materialChange.fields,['title','tileIcon']);
+});
+test('an Event with an older picture link is edited as before and keeps the link until another is chosen',async()=>{
+ const {records}=fixture(2),old='https://example.test/old.png';Object.assign(records.get('events/e'),{artworkUrl:old});
+ for(const [requestId,changes] of [['old-one',{title:'A new name'}],['old-two',{title:'Another name',artworkUrl:old}],['old-three',{tileIcon:'moon'}]]){
+  const preview=await previewEdit(changes);assert.equal(preview.changedFields.includes('artworkUrl'),false);
+  await commitEdit(preview,changes,{requestId});assert.equal(records.get('events/e').artworkUrl,old);
+ }
+ const cleared=await previewEdit({artworkUrl:null});await commitEdit(cleared,{artworkUrl:null},{requestId:'old-four'});
+ assert.equal(records.get('events/e').artworkUrl,null);
 });

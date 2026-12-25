@@ -1,6 +1,6 @@
 import {useState,type ReactNode} from 'react';
 import {ArrowRight,BookOpen,Crown,Flag,RefreshCw,ScrollText,Swords} from 'lucide-react';
-import {LeagueEvent,LeagueService,Player,currentLeagueEvent,eventArtwork,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
+import {LeagueEvent,LeagueService,Player,currentLeagueEvent,eventBanner,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
 import {assignmentStatus,currentEventAssignments,eventParticipation,mainAttendance,publishedEventTime,publishedEventWindow,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
@@ -40,7 +40,7 @@ function NextEvent({event,props}:{event:PlaqueEvent;props:Campaign}){
   const {warmups,mains}=currentEventAssignments(event,s.matches,viewerId),at=(value:string|null|undefined)=>Date.parse(value??'');
   const main=mains.find(match=>isBattleOpen(match.status))??mains[0],fighting=!!main&&isBattleOpen(main.status);
   const started=at(event.startsAt)<=now,place=eventParticipation(event),record=new LeagueEvent(event),confirmed=place.kind==='confirmed';
-  const answering=!fighting&&record.canRsvp(now),ready=!fighting&&record.canCheckIn(now),art=eventArtwork(event);
+  const answering=!fighting&&record.canRsvp(now),ready=!fighting&&record.canCheckIn(now),art=eventBanner(event);
   const letter=event.pendingWarmupChallenge&&!(at(event.pendingWarmupChallenge.deadlineAt)<=now)?event.pendingWarmupChallenge:null;
   const table=!fighting&&!ready&&confirmed&&!warmups.length&&event.warmupEnabled!==false&&at(event.warmupOpensAt)<=now&&at(event.warmupClosesAt)>now;
   const [scroll,setScroll]=useState(false);

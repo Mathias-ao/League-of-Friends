@@ -35,7 +35,7 @@ export interface EventRecord {
   officialMatchIds?:string[];
   pendingWarmupChallenge?:{challengeId:string;challengerName:string;deadlineAt:string|null}|null;
   timezone?:string;scoringRules?:{modelVersion?:unknown;diplomacyEnabled?:boolean}|null;
-  resultsRelease?:EventResultsRelease;artworkUrl?:string|null;tileIcon?:string|null;warmupOpensAt?:string|null;
+  resultsRelease?:EventResultsRelease;artworkUrl?:string|null;bannerUrl?:string|null;tileIcon?:string|null;warmupOpensAt?:string|null;
   eventId:string; title:string; description?:string; seasonId?:string|null; status:string; startsAt:string|null; endsAt?:string|null;
   signupDeadlineAt?:string|null; checkInOpensAt?:string|null; checkInClosesAt?:string|null; maxParticipants?:number|null;
   confirmedCount?:number; waitingListCount?:number; competitionStyle?:string|null;
@@ -267,6 +267,8 @@ export interface LeagueRepository {
   closeSeason?(seasonId:string,requestId:string):Promise<void>;
   reopenSeason?(seasonId:string,requestId:string,reason:string):Promise<void>;
   cancelEvent?(eventId:string,reason:string):Promise<void>;
+  /** `data`: the prepared JPEG in base64. Gives back its link. */
+  uploadEventPicture?(kind:import('../../../functions/src/domain/eventTile').EventPictureKind,data:string):Promise<{url:string}>;
   manageEvent?(eventId:string,changes:Record<string,unknown>|import('./eventAdministration').EventEditorValues,options?:Record<string,unknown>):Promise<import('./eventAdministration').EventManagementPreview>;
   manageEventRoster?(eventId:string,input:Record<string,unknown>):Promise<void>;
   adjustWarmupPairings?(eventId:string,input:Record<string,unknown>):Promise<import('./eventAdministration').WarmupAdjustmentPreview>;
@@ -398,8 +400,9 @@ export function formatName(format:string|null|undefined){
   const labels:Record<string,string>={ONE_V_ONE:'1v1',TWO_V_TWO:'2v2',THREE_V_THREE:'3v3',FOUR_V_FOUR:'4v4',ASYMMETRIC_TEAM:'Asymmetric teams',FFA:'Free-for-all',BIG_TEAM:'Team battle'};
   return format?labels[format]??format.replaceAll('_',' '):'Format to be announced';
 }
-/** The picture of an Event, in its frame and in its own window. */
+/** The two pictures of an Event: the square tile, and the wide banner behind its panel and its window. Without a banner the tile serves for both. */
 export const eventArtwork=(event:EventRecord):string|null=>event.artworkUrl||(isLombardia(event)?'/artwork/event-lombardia.png':null);
+export const eventBanner=(event:EventRecord):string|null=>event.bannerUrl||eventArtwork(event);
 export function isLombardia(event:EventRecord){return event.eventId==='E001'||/lombardia/i.test(event.title);}
 
 export const isWarmupMatch=(m:MatchRecord)=>m.scoringAct?m.scoringAct==='WARMUP':m.format==='ONE_V_ONE';

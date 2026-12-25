@@ -320,7 +320,7 @@ jobs:
           python replay-tools/upload_worker.py > "$RUNNER_TEMP/chron-worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
-          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/chronicle-v1e-auth-emulator.mjs"
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-aof-native-player --only firestore,storage "node functions/tests/chronicle-v1e-auth-emulator.mjs && node functions/tests/event-picture-emulator.mjs"
   trigger-acceptance:
     runs-on: ubuntu-latest
     timeout-minutes: 20

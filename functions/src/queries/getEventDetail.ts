@@ -28,6 +28,7 @@ interface EventDocument {
   title?: string;
   description?: string;
   artworkUrl?: string | null;
+  bannerUrl?: string | null;
   status?: string;
   featured?: boolean;
   startsAt?: Timestamp | null;
@@ -240,6 +241,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       title: event.title ?? eventId,
       description: event.description ?? "",
       artworkUrl: event.artworkUrl ?? null,
+      bannerUrl: event.bannerUrl ?? null,
       status: event.status ?? "UNKNOWN",
       featured: event.featured === true,
       startsAt: iso(event.startsAt),

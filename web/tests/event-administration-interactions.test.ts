@@ -45,6 +45,15 @@ test('description-only legacy edit preserves null config, timezone, limits and e
  });
 });
 
+test('an older picture link stays chosen in the form and is not sent again',async()=>{
+ const initial=legacy(),reviews:EventEditorValues[]=[];initial.current.artworkUrl='https://example.test/old.png';
+ await mounted(React.createElement(EventEditor,{initial,busy:false,onReview:async values=>{reviews.push(values);}}),async()=>{
+  assert.equal(document.querySelector<HTMLSelectElement>('[aria-label="Tile picture"]')!.selectedOptions[0].textContent,'Your uploaded picture');
+  await change(field('Campaign briefing'),'Updated briefing');await submit();
+  assert.deepEqual([reviews.length,'artworkUrl' in reviews[0],'bannerUrl' in reviews[0]],[1,false,false]);
+ });
+});
+
 test('pre-release planning and opaque announced settings remain exact on a descriptive edit',async()=>{
  const initial=legacy(),reviews:EventEditorValues[]=[];
  initial.current.planningConfig={pairingMode:'RANDOM',prioritizeLargestTeams:true,preferredTeamSize:4,allowAsymmetricTeams:true} as EventEditorValues['planningConfig'];
