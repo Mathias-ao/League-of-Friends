@@ -44,6 +44,9 @@ test('awards shown to other Retainers are the three chosen',async()=>{
   const shown=showcasedAwards(awards,['2','3','4','1']);
   assert.deepEqual(shown,[{awardId:'2',name:'n2'},{awardId:'3',name:'n3'},{awardId:'4',name:'n4'}]);
   // An award that is its owner's alone stays so, even when chosen.
+  const high={awardId:'H',name:'High',tab:'High Distinctions'};
+  assert.deepEqual(showcasedAwards([...awards,high],['2']).map(row=>row.awardId),['H','2'],'a High Distinction is public without a choice');
+  assert.deepEqual(showcasedAwards([{...high,ownerOnly:true}],['H']),[]);
   assert.deepEqual(showcasedAwards([{awardId:'2',name:'n2',ownerOnly:true},...awards.slice(2)],['2','3']).map(row=>row.awardId),['3']);
 });
 

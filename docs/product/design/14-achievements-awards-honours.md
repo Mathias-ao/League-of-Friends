@@ -348,6 +348,8 @@ Bind endorsements to same nominee, medal, Game, incident and applicable policy/s
 
 **Once in every Event (owner, 25 December 2026):** "High distinctions can be awarded once per event. Players who plays well in more events can earn multiple high distinctions." This holds for The Seal of Prosperity, The Gilded Dominion, the Imperial Compass and the eight warfare medals. Several qualifying Games of one Event give one award, and a correction takes back only the award of its own Event. The collection shows one medal with its count and Events, not copies, and the nameplate still shows one chosen medal. The Last Standard keeps its grades by number of victories. A Game outside an Event earns none.
 
+**Public (owner, 25 December 2026):** "High distinctions should not be actively hidden but public." Every active member sees another player's High Distinctions on that player's profile, with the count and the Events. The player's own Chronicle keeps them too.
+
 These four lifetime honours retain independent evidence-based qualification. They do not inherit compulsory warfare endorsements or player-relative Chronicle merit assessment. All numerical requirements below are initial E2E calibration, owner-configurable through AoF Balance & Customisation and retuned under [14b §1](14b-attainment-requirements.md#1-rules-for-every-honour). Preserve stable identities; former names are historical aliases, not extra awards.
 
 ### 15.1 The Last Standard — formerly FFA Victory

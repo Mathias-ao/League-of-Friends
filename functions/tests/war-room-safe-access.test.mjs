@@ -163,7 +163,10 @@ test("The Players tab hears of a trophy only once one has a holder, and never th
 });
 
 test("A High Distinction names the Events it was earned in",async()=>{
-  memoryFirestore([...openData,["events/E1",{title:"The First Muster"}],["players/A/achievements/H",{status:"ACTIVE",name:"The Seal of Prosperity",events:[{eventId:"E1",matchId:"m"},{eventId:"E2",matchId:"n"}]}]]);
+  memoryFirestore([...openData,["events/E1",{title:"The First Muster"}],["players/A/achievements/D",{status:"ACTIVE",tab:"Openings",name:"Drush"}],["players/A/achievements/S",{status:"ACTIVE",ownerOnly:true,name:"Hidden"}],["players/A/achievements/H",{status:"ACTIVE",tab:"High Distinctions",name:"The Seal of Prosperity",events:[{eventId:"E1",matchId:"m"},{eventId:"E2",matchId:"n"}]}]]);
   const own=await getPlayerProfile.run({auth:{uid:"uid-a"},data:{playerId:"A"}});
-  assert.deepEqual(own.achievementCollection[0].events,[{eventId:"E1",title:"The First Muster"},{eventId:"E2",title:"E2"}]);
+  assert.deepEqual(own.achievementCollection.find(row=>row.awardId==="H").events,[{eventId:"E1",title:"The First Muster"},{eventId:"E2",title:"E2"}]);
+  const seen=await getPlayerProfile.run({auth:{uid:"uid-b"},data:{playerId:"A"}});
+  assert.deepEqual(seen.achievements.map(row=>[row.name,row.events.length]),[["The Seal of Prosperity",2]],"another player sees it, and nothing else of the collection");
+  assert.equal(Object.hasOwn(seen,"achievementCollection"),false);
 });

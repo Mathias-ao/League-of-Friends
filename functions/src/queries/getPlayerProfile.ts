@@ -82,6 +82,7 @@ interface AwardDocument {
   description?: string;
   rank?: number;
   ownerOnly?: boolean;
+  tab?: string;
   events?: { eventId: string }[];
   scope?: string;
   status?: string;
@@ -97,9 +98,11 @@ interface RecordDocument {
 }
 
 /** What other Retainers may see: at most three chosen awards, and never one that is its owner's alone. */
-export function showcasedAwards<T extends {awardId:string;ownerOnly?:boolean}>(awards:T[],showcasedAwardIds:string[]){
+/** What everyone sees on a profile: every High Distinction (owner, 25 December 2026), and up to three chosen awards. */
+export function showcasedAwards<T extends {awardId:string;ownerOnly?:boolean;tab?:string|null}>(awards:T[],showcasedAwardIds:string[]){
   const chosen=showcasedAwardIds.slice(0,3);
-  return awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly);
+  return awards.filter(award=>!award.ownerOnly&&(award.tab==='High Distinctions'||chosen.includes(award.awardId)))
+    .sort((a,b)=>Number(b.tab==='High Distinctions')-Number(a.tab==='High Distinctions'));
 }
 
 function competitionStats(data: CompetitionStatsDocument | null) {
@@ -281,6 +284,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       description: achievement.description ?? "",
       scope: achievement.scope ?? null,
       rank: achievement.rank ?? null,
+      tab: achievement.tab ?? null,
       ...(achievement.ownerOnly ? { ownerOnly: true } : {}),
       ...(achievement.events ? { events: achievement.events.map(({ eventId }) => ({ eventId, title: eventTitle(eventId) })) } : {}),
       firstAwardedAt: iso(achievement.firstAwardedAt),
