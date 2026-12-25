@@ -1,11 +1,12 @@
 """Recorded facts behind Opening Mastery, the Schools and Town Center discipline.
 
 Measurements only, for the first 40 minutes. Production is an estimate: what a player ordered, made
-one after another. `villagersSeen` is what the recording proves was made. Never claimed: food
+one after another. `villagersSeen` is what the recording proves was made (14b, section 2). Never claimed: food
 from a deer, fish caught or lost, or that a landed army survived.
 """
 from __future__ import annotations
 
+import bisect
 from collections import Counter, defaultdict
 import math
 
@@ -22,7 +23,9 @@ MINUTE = 60_000
 VILLAGERS = (83, 293)
 UNTIL_MS = 40 * MINUTE
 SEEN_MINUTES = range(1, 41)
-DOCK, FISH_TRAP, TRANSPORT, MAX_DEER_TC_TILES = 45, 199, 545, 9.0
+DOCK, FISH_TRAP, TRANSPORT, DONJON, MAX_DEER_TC_TILES = 45, 199, 545, 1665, 9.0
+# A building appears a moment after the order. Larger numbers are misreadings.
+ORDER_DELAY_MS, NUMBER_LIMIT = 2_000, 1 << 24
 ANIMAL, SHORE_FISH, FISH = 70, 69, {53, 69, 455, 456, 457, 458, 459}
 GARRISON_ORDER = 5
 PAUSE_MS = 60_000
@@ -76,18 +79,63 @@ class _Water:
         return min(near)[1] if near else None
 
 
+def _number_times(events, reading):
+    """([highest object number seen so far], [when]). The game numbers objects in the order they appear, so
+    everything with a lower number was there by then. None when a building contradicts that."""
+    numbers, times, sights, moved = [], [], {}, set()
+    for event, (units, _) in zip(events, reading.selections):
+        if event["sourceActionName"] in {"MOVE", "ORDER", "BUILD"}:
+            moved.update(units)
+        for number in (*units, event.get("targetInstanceId")):
+            if type(number) is int and 0 < number < NUMBER_LIMIT:
+                sights.setdefault(number, event["timestampMs"])
+                if not numbers or number > numbers[-1]:
+                    numbers.append(number)
+                    times.append(event["timestampMs"])
+    placed = {}
+    for row in reading.builds:
+        placed[row["x"], row["y"]] = min(row["atMs"], placed.get((row["x"], row["y"]), row["atMs"]))
+    # A Villager attacked in the middle of their Farm can look like that Farm.
+    latest, buildings = 0, sorted(((number, row) for number, row in reading.sites.exact.items() if number not in moved), reverse=True)
+    for number in sorted(sights):
+        while buildings and buildings[-1][0] < number:
+            row = buildings.pop()[1]
+            latest = max(latest, placed[row["x"], row["y"]])
+        if latest > sights[number] + ORDER_DELAY_MS:
+            return None
+    return numbers, times
+
+
 def _seen(events, reading, initial, players, end):
-    """New Villagers that had appeared by each mark, each proven by an order only a Villager can take."""
-    # The header leaves out some starting units. Objects are numbered in time, and nothing is trained this early.
-    early = max((unit for event, (units, _) in zip(events, reading.selections) if event["timestampMs"] < FIRST_UNIT_MS
-                 for unit in units if unit not in reading.producers), default=0)
-    workers = {unit for unit, kind in reading.kinds.items() if kind == VILLAGER and unit > early and unit not in initial}
-    first = {player: {} for player in players}
+    """(New Villagers that had appeared by each mark, how that is proven).
+
+    A Villager is known by an order only a Villager can take, at any time. It counts from the first moment
+    something with its number or a higher one was seen, or from its own first order where the numbers fail.
+    """
+    first_building = min(reading.sites.exact, default=NUMBER_LIMIT)
+    # The header leaves out some starting units. Nothing is trained this early, and what has a lower number than
+    # another starting object is a starting unit too.
+    starting = max((*(unit for event, (units, _) in zip(events, reading.selections) if event["timestampMs"] < FIRST_UNIT_MS
+                      for unit in units if unit not in reading.producers), *(number for number in initial if number < first_building)), default=0)
+    built = defaultdict(set)
+    kinds = {row["sourceEventId"]: row["buildingId"] for row in reading.builds}
+    for event, (units, _) in zip(events, reading.selections):
+        for unit in units if event["eventId"] in kinds else ():
+            built[unit].add(kinds[event["eventId"]])
+    # Serjeants build Donjons too.
+    workers = {unit for unit, kind in reading.kinds.items() if kind == VILLAGER and unit > starting and unit not in initial and built[unit] != {DONJON}}
+    owner, first = {}, {player: {} for player in players}
     for event, (units, _) in zip(events, reading.selections):
         for unit in workers.intersection(units) if event["actorPlayerId"] in first else ():
-            first[event["actorPlayerId"]].setdefault(unit, event["timestampMs"])
+            # A converted Villager was made by the player who ordered it first.
+            if owner.setdefault(unit, event["actorPlayerId"]) == event["actorPlayerId"]:
+                first[event["actorPlayerId"]].setdefault(unit, event["timestampMs"])
+    seen = _number_times(events, reading)
+    if seen:
+        numbers, times = seen
+        first = {player: {unit: times[bisect.bisect_left(numbers, unit)] for unit in own} for player, own in first.items()}
     return {player: [{"minute": minute, "count": sum(at <= minute * MINUTE for at in own.values())}
-                     for minute in SEEN_MINUTES if minute * MINUTE <= end] for player, own in first.items()}
+                     for minute in SEEN_MINUTES if minute * MINUTE <= end] for player, own in first.items()}, "OBJECT_NUMBERS" if seen else "OWN_ORDERS"
 
 
 def _fishers(events, reading, initial):
@@ -304,7 +352,7 @@ def project_opening_evidence(analysis, reading, *, manifest, catalog):
     water = _Water(analysis.get("terrainGrid"))
     animals = {number: (row["objectId"], row["at"]) for number, row in initial.items()
                if row.get("ownerPlayerId") == 0 and row.get("classId") == ANIMAL and row["at"]}
-    seen = _seen(events, reading, initial, participants, end)
+    seen, proof = _seen(events, reading, initial, participants, end)
     pressure = _pressure(events, reading, initial, water)
     players = []
     for player in participants:
@@ -328,7 +376,7 @@ def project_opening_evidence(analysis, reading, *, manifest, catalog):
             "deer": _deer(player, homes[player], animals, events, reading, scouts) if player in homes else None,
             "pressure": pressure[player],
         })
-    return {"version": VERSION, "observedUntilMs": min(end, UNTIL_MS), "limits": reading.limits, "relations": reading.relations.basis, "unreadPlacements": reading.unread_placements, "players": players,
+    return {"version": VERSION, "observedUntilMs": min(end, UNTIL_MS), "limits": reading.limits, "relations": reading.relations.basis, "unreadPlacements": reading.unread_placements, "villagerProof": proof, "players": players,
             "water": _docks(events, reading, initial, water, homes),
             "landings": _landings(events, reading, body, initial, water, homes),
             "terrainKnown": water.known}

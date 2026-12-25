@@ -118,6 +118,14 @@ An effective alliance means both players set Ally towards each other and keep it
 - **Defensive Assists:** any defence of ground that is also the helper’s own base zone does not count.
 - **Town Center Idle and Perfect Dark Age** rest on an estimate, so most of its Villagers must be proven, as for the Commendations.
 
+**Which Villagers are proven (25 December 2026).** Every honour that rests on an estimate of Villagers also asks for a share of proven ones.
+
+- **Who:** a unit that took an order only a Villager can take, at any time in the Game. Not counted: starting Villagers, a unit that built nothing but Donjons (Serjeants do that too), and a converted Villager for anyone but the player who ordered them first.
+- **By when:** the game numbers objects in the order they appear. A Villager had therefore appeared by the first moment anything with the same or a higher number was seen in an order.
+- **Why the numbers hold:** a trained unit, a new building and a unit that a map or civilization gives all take the next number. Converted, garrisoned and dead units keep theirs. Whatever else is numbered only leaves gaps.
+- **The check:** the number of a building belongs to a placement whose time is known. If a higher number was seen more than two seconds before that placement, the numbers fail for this Game. Each Villager then counts only from their first own order. None of the 26 genuine Games fails.
+- **More proven than estimated** means that the estimate is too low: it does not know the free Villagers of the Bengalis, may take back too many cancelled orders, and may put research before Villagers. A bar asks for the estimate as well, so this gives no advantage. Only where a Game starts with more units than usual can a starting Villager be missing from the recording's header and count as new, and those starts switch these honours off.
+
 **Every family can now be proven.** The 12 that the registry held back each have a route: proof by later use (Forward Castle, Persian Douche), projected completion (Research Spies), stance commands (diplomacy) or Council confirmation (House an Allied King). Two claims stay out because nothing proves them: trade income and resources actually received. The trade families therefore measure the route, not the gold.
 
 ## 3. Records (26)

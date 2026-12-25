@@ -113,6 +113,39 @@ class ProductionTests(unittest.TestCase):
         game.order(1, 5, "MOVE", [7102], (25, 25))
         self.assertEqual([row["count"] for row in game.own()["villagersSeen"] if row["minute"] in (5, 10, 15)], [0, 0, 1])
 
+    def seen(self, game, *minutes):
+        return [row["count"] for row in game.own()["villagersSeen"] if row["minute"] in minutes]
+
+    def test_a_later_object_proves_an_earlier_villager(self):
+        # Villagers 7101 and 7102 get their first orders at 15:00. By 5:00 something was attacked.
+        def game(number):
+            return Game().order(3, 300, "ORDER", [6500], (40, 40), number).order(1, 900, "BUILD", [7101, 7102], (25, 25), FARM)
+        self.assertEqual([self.seen(game(number), 5, 15) for number in (7100, 7101, 7102, 7103)], [[0, 2], [1, 2], [2, 2], [2, 2]])
+        self.assertEqual(game(7103).opening()["villagerProof"], "OBJECT_NUMBERS")
+
+    def test_a_building_that_contradicts_the_numbers_leaves_only_own_orders(self):
+        def game(building, placed):
+            return Game().order(2, 300, "MOVE", [7103], (40, 40)).order(1, 900, "BUILD", [7101], (25, 25), FARM).build(
+                1, placed, BARRACKS, (50, 50)).order(1, 1000, "ORDER", [7101], (50, 50), building)
+        for building, placed, proof in ((7090, 302, "OBJECT_NUMBERS"), (7090, 303, "OWN_ORDERS"), (7104, 800, "OBJECT_NUMBERS")):
+            result = game(building, placed)
+            self.assertEqual((result.opening()["villagerProof"], self.seen(result, 5, 15)), (proof, [2 if proof == "OBJECT_NUMBERS" else 0, 2]))
+        # The attacked Villager stood on a Farm and is no building.
+        farmer = game(7090, 303).order(1, 1100, "MOVE", [7090], (50, 50))
+        self.assertEqual(farmer.opening()["villagerProof"], "OBJECT_NUMBERS")
+
+    def test_who_is_no_new_villager(self):
+        game = Game().order(1, 900, "BUILD", [7101, 7102], (25, 25), 1665)
+        self.assertEqual(self.seen(game, 15), [0], "a Serjeant builds Donjons too")
+        self.assertEqual(self.seen(game.order(1, 910, "BUILD", [7102], (28, 28), FARM), 16), [1])
+        # Converted: made by the one who ordered them first.
+        both = Game().order(3, 800, "BUILD", [7101], (90, 90), FARM).order(1, 900, "BUILD", [7101], (25, 25), FARM)
+        self.assertEqual((self.seen(both, 15), both.own(3)["villagersSeen"][14]["count"]), ([0], 1))
+        # A number below another starting object belongs to a starting unit the header left out.
+        early = Game().order(1, 900, "BUILD", [7101], (25, 25), FARM)
+        early.object(4, SCOUT, 7105, 90, 90)
+        self.assertEqual(self.seen(early, 15), [0])
+
     def test_a_farm_laid_again_is_the_same_site(self):
         game = Game().build(1, 300, FARM, (25, 25)).build(1, 900, FARM, (25, 25)).build(1, 950, FARM, (26, 26)).build(1, 960, FARM, (28, 25))
         self.assertEqual(game.own()["sites"], [{"buildingId": FARM, "placedAtMs": [300_000, 960_000]}])
@@ -253,6 +286,7 @@ class GenuineTests(unittest.TestCase):
 
     def test_projected_villagers_and_pushed_animals(self):
         result = self.evidence(recordings_root() / "current-188329/3v3.aoe2record")
+        self.assertEqual(result["villagerProof"], "OBJECT_NUMBERS")
         for row in result["players"]:
             made = sum(min(run["count"], max(0, (600_000 - run["startMs"]) // run["eachMs"])) for item in row["production"]
                        for run in item["runs"] if run.get("unitId") == VILLAGER)
