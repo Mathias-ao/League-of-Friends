@@ -85,7 +85,7 @@ interface AwardDocument {
   rank?: number;
   ownerOnly?: boolean;
   tab?: string;
-  nameOnly?: boolean;
+  leagueWide?: boolean;
   battles?: HighDistinctionBattle[];
   scope?: string;
   status?: string;
@@ -102,10 +102,10 @@ interface RecordDocument {
 
 /** What other Retainers may see: at most three chosen awards, and never one that is its owner's alone. */
 interface ShownAward {
-  awardId:string;name:string;description:string;firstAwardedAt:string|null;tab?:string|null;status?:string;ownerOnly?:boolean;nameOnly?:boolean;
+  awardId:string;name:string;description:string;firstAwardedAt:string|null;tab?:string|null;status?:string;ownerOnly?:boolean;leagueWide?:boolean;
   battles?:{matchId:string;eventId:string|null;title:string;earnedAtMs:number}[];
 }
-/** What everyone sees on a profile: every High Distinction, the name alone of every earned School (owner, 25 December
+/** What everyone sees on a profile: every High Distinction, every earned School with its explanation (owner, 25 December
  * 2026), and up to three chosen awards. */
 export function showcasedAwards<T extends ShownAward>(awards:T[],showcasedAwardIds:string[],warRoomOpen:boolean):ShownAward[]{
   const chosen=showcasedAwardIds.slice(0,3),high=(award:T)=>award.tab==='High Distinctions';
@@ -113,13 +113,13 @@ export function showcasedAwards<T extends ShownAward>(awards:T[],showcasedAwardI
     const battles=publicBattles(award,{warRoomOpen}) as NonNullable<ShownAward['battles']>;
     return battles.length?[{...award,battles,firstAwardedAt:new Date(battles[0].earnedAtMs).toISOString()}]:[];
   }),
-  // Not how, not when, and nothing that places it in a group.
-  ...awards.filter(award=>award.nameOnly&&!award.ownerOnly).map(({name})=>({awardId:name,name,description:'',firstAwardedAt:null})),
-  ...awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly&&!award.nameOnly&&!high(award))];
+  // Without its ID, which would place it in a group.
+  ...awards.filter(award=>award.leagueWide&&!award.ownerOnly).map(({name,description,firstAwardedAt})=>({awardId:name,name,description,firstAwardedAt})),
+  ...awards.filter(award=>chosen.includes(award.awardId)&&!award.ownerOnly&&!award.leagueWide&&!high(award))];
 }
 
 /** Leaves out what only decides who sees it. */
-const publicAward=<T extends ShownAward>({status:_,ownerOnly:_owner,nameOnly:_name,battles,...award}:T)=>
+const publicAward=<T extends ShownAward>({status:_,ownerOnly:_owner,leagueWide:_shared,battles,...award}:T)=>
   ({...award,...(battles?{battles:battles.map(({matchId,title})=>({matchId,title}))}:{})});
 
 function competitionStats(data: CompetitionStatsDocument | null) {
@@ -304,7 +304,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       tab: achievement.tab ?? null,
       status: "ACTIVE",
       ownerOnly: achievement.ownerOnly === true,
-      nameOnly: achievement.nameOnly === true,
+      leagueWide: achievement.leagueWide === true,
       ...(achievement.battles ? { battles: achievement.battles.map(({ matchId, eventId, earnedAtMs }) => ({ matchId, eventId, title: eventTitle(eventId), earnedAtMs })) } : {}),
       firstAwardedAt: iso(achievement.firstAwardedAt),
     }));

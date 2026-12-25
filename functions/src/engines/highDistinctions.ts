@@ -58,7 +58,6 @@ const RULES:Readonly<Record<string,HighDistinction>>={
   }},
 };
 
-export const EARNED_IN_ONE_BATTLE=Object.freeze(Object.keys(RULES));
 /** Whether one Game earns it. Null is unknown. */
 export function judgeHighDistinction(entry:HonourGame,playerId:string,id:string,balance:RecognitionBalance):Known{
   const own=ownOf(entry,playerId,balance),rule=RULES[id];

@@ -164,16 +164,18 @@ test('Roundoff publishes official Main Battle winners before the scoring job run
   const after=await readEventRoundoff('e');
   assert.deepEqual(after.officialBattles,[{matchId:'m',act:'MAIN',winningPlayerIds:['p2'],pointsState:'PENDING'}]);
   assert.deepEqual(after.points,[]);assert.equal(after.mainSettled,true);assert.notEqual(after.revision,before.revision);
-  // The Verdict proclaims a High Distinction of this Event's Battle, from the Event's start on.
-  const battle=(eventId,matchId)=>({eventId,matchId}),won=async()=>(await readEventRoundoff('e')).highDistinctions;
-  rows.set('players/p1/achievements/AR2_HIGH_SEAL_OF_PROSPERITY',{status:'ACTIVE',tab:'High Distinctions',name:'The Seal',description:'Deed',battles:[battle(null,'duel'),battle('e','m'),battle('x','n')]});
+  // The Verdict announces what this Event's Battles brought, from the Event's start on, the weightiest first.
+  const honour=(kind,name,matchIds,rank=null)=>({kind,name,matchIds,rank,playerId:'p1',description:'Deed'}),won=async()=>(await readEventRoundoff('e')).honours;
+  rows.set('brokenRecords/e',{eventId:'e',records:[],honours:[honour('DISTINCTION','Walls',['m'],2),honour('HIGH_DISTINCTION','The Seal',['m','gone'])]});
+  const possession=(matchId,fromMs)=>({playerId:'p2',matchId,gameId:'G1',atMs:1,fromMs,score:-965_000});
+  rows.set('seasons/s/trophies/AR2_TROPHY_SWIFT_ASCENT',{trophyId:'AR2_TROPHY_SWIFT_ASCENT',name:'Fast Castle Trophy',possessions:[possession('m',1),possession('other',2),possession('m',Date.now()+60_000)]});
   assert.equal(await won(),undefined,'the Verdict is still sealed');
   rows.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(Date.now()-1000)});
-  assert.deepEqual(await won(),[{playerId:'p1',name:'The Seal',description:'Deed',matchIds:['m']}]);
+  assert.deepEqual(await won(),[honour('HIGH_DISTINCTION','The Seal',['m']),{...honour('TROPHY','Fast Castle Trophy',['m']),playerId:'p2',description:'Castle Age at 16:05'},honour('DISTINCTION','Walls',['m'],2)]);
   assert.notEqual((await readEventRoundoff('e')).revision,after.revision);
   rows.get('matches/m/games/G1/replaySources/'+value.source.sourceHash).state='WITHDRAWN';
   assert.deepEqual((await readEventRoundoff('e')).officialBattles,[]);
-  assert.equal(await won(),undefined,'a Battle that is no longer official proclaims nothing');
+  assert.equal(await won(),undefined,'a Battle that is no longer official announces nothing');
 });
 
 test('Special claim without a supported recording requires Emperor verification and still rejects late unverified timing',async()=>{

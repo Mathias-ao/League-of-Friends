@@ -1,0 +1,30 @@
+.verdict-frames{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin:0 0 22px}
+.verdict-frames figure{display:grid;justify-items:center;margin:0;min-width:0;text-align:center;overflow-wrap:anywhere;background:radial-gradient(ellipse at top,#4a3216,#1d1610 72%)}
+.verdict-frames figcaption{display:grid;gap:5px}
+.verdict-frames small{color:#d4ae71;font-size:.68rem;letter-spacing:.09em;text-transform:uppercase}
+.verdict-frames strong{color:#fbe6b8;font-family:var(--serif);font-weight:600;text-wrap:balance}
+.verdict-frames b{color:#d4ae71}
+.verdict-frames p{margin:0;font:italic .95rem/1.45 Georgia,serif;color:#d5c6ae}
+.verdict-frames.great figure{flex:1 1 320px;max-width:440px;padding:26px 24px 24px;border:2px solid #c99a4b;outline:1px solid #7d5a2a;outline-offset:5px;box-shadow:0 10px 28px #000a,inset 0 0 34px #c99a4b30}
+.verdict-frames.great svg{width:132px;height:132px;filter:drop-shadow(0 0 14px #e0b86455)}
+.verdict-frames.great strong{font-size:1.5rem;line-height:1.25}
+.verdict-frames.great b{font-size:1.1rem}
+.verdict-frames.middle figure{flex:0 1 300px;padding:15px;border:1px solid #8d8a83;background:radial-gradient(ellipse at top,#34343a,#191817 74%)}
+.verdict-frames.middle svg{width:58px;height:58px}
+.verdict-frames.middle strong{font-size:1.05rem}
+.verdict-frames.middle b{font-size:.9rem}
+.verdict-frames.middle p{font-size:.86rem}
+.verdict-ranks{max-width:850px;margin:0 auto}
+.verdict-ranks h4{margin:0 0 8px;text-align:center;color:#c8b48f;font:600 .84rem var(--serif)}
+.verdict-ranks>div{display:grid;grid-template-columns:minmax(76px,130px) minmax(0,1fr);gap:4px 12px;align-items:baseline;padding:6px 0;border-top:1px solid #8a6b3f3d}
+.verdict-ranks b{color:#d8c7a6;font-size:.8rem;overflow-wrap:anywhere}
+.verdict-ranks ul{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none}
+.verdict-ranks li{padding:2px 8px;border:1px solid #6f5a3a80;color:#bfae90;font-size:.72rem}
+.verdict-ranks li[data-rank="3"]{border-color:#9fb1c2;color:#dbe5ee}
+.verdict-ranks li[data-rank="4"]{border-color:#dfb562;color:#ffe3a0;font-weight:600}
+.verdict-ranks details{grid-column:2}
+.verdict-ranks summary{cursor:pointer;color:#bba88b;font-size:.72rem}
+.verdict-ranks details ul{margin-top:6px}
+.verdict-frames figure{align-content:start}
+.verdict-ranks b,.verdict-ranks details{text-align:left}
+@media(max-width:600px){.verdict-frames.great{padding:0 8px;gap:22px}.verdict-frames.great figure{flex-basis:100%;padding:20px 16px}.verdict-frames.great svg{width:104px;height:104px}.verdict-frames.great strong{font-size:1.3rem}}
