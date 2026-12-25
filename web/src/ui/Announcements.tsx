@@ -19,8 +19,8 @@ export function announcementText(row:Announcement,{openEvent,openMatch}:Deeds):A
       body:<><p><strong>{row.holder}</strong> {row.from?<>has taken it from {row.from}.</>:'is the first to hold it.'}</p><p className="announcement-deed">{row.record}</p></>,
       main:{label:'Continue'},...(matchId?{other:{label:'See the Battle',run:()=>openMatch(matchId)}}:{})};
   }
-  return {icon:Scale,context:row.title,title:'The Imperial Verdict is open',
-    body:<p>{row.concluded?'The Event has concluded. Its standings and honours await you.':'The seal is broken. The standings stay provisional until the Event concludes.'}</p>,
+  return {icon:Scale,context:row.title,title:'The Imperial Verdict is given',
+    body:<p>The Event has concluded. Its standings and honours await you.</p>,
     main:{label:'Witness the Verdict',run:()=>openEvent(row.eventId,'roundoff')},other:{label:'Later'}};
 }
 

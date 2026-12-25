@@ -1,3 +1,4 @@
+import {NOT_PLAYED} from '../domain/types.js';
 import type {DocumentData,Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {collections} from '../domain/collections.js';
@@ -19,8 +20,6 @@ export type EventPart=NonNullable<Awaited<ReturnType<typeof buildEventPage>>>['s
 export type VerdictPart=NonNullable<Awaited<ReturnType<typeof buildEventPage>>>['veiled'];
 /** A player's own Gold and counted Warmup. */
 export type OwnEventPart=NonNullable<Awaited<ReturnType<typeof buildEventPage>>>['private'][string];
-
-const NOT_PLAYED=['PROPOSED','CANCELLED','VOID','SUPERSEDED'];
 
 /** An Event's results. Its status, times and trophies are read live, because they change with the clock. */
 export async function buildEventPage(tx:Transaction,eventId:string){

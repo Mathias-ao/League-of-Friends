@@ -85,6 +85,6 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   // After the opening the War Room shows them.
   const trophies=opened?null:trophyCase(standings,nameOf,Date.now());
   const announcements=deliver([...trophyAnnouncements(standings,new Map(matches.filter(match=>match.result).map(match=>[match.matchId,match])),nameOf,opened,now),
-    ...verdictAnnouncements(visibleEvents.map(doc=>({id:doc.id,event:doc.data()})),now)],{playerId:actor.playerId,opened,nowMs:now});
+    ...verdictAnnouncements(visibleEvents.map(doc=>({id:doc.id,event:doc.data(),battles:matchesDoc.docs.map(row=>row.data()).filter(match=>match.eventId===doc.id)})))],{playerId:actor.playerId,opened,nowMs:now});
   return {...archive,...(trophies?{trophies}:{}),announcements,teasers,players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
 });
