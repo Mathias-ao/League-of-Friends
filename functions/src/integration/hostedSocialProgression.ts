@@ -27,7 +27,7 @@ export interface HostedTrack {
  * and subjects to which that source could actually contribute. */
 export interface HostedPendingSource {
   seasonId:string|null;rosterPlayerIds:string[]|null;
-  reason?:'SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE'|'WORKER_TRANSPORT_UNAVAILABLE';
+  reason?:'SOURCE_PRODUCER_ATTESTATION_UNAVAILABLE'|'WORKER_TRANSPORT_UNAVAILABLE'|'RECORDING_TOO_LARGE';
 }
 function publicEffectsBlocked(history:ReturnType<typeof evaluateHistory>){
   if(history.publicationAllowed||history.officialWrites||history.receipts.length)

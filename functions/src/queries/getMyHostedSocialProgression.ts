@@ -21,7 +21,7 @@ export async function readMyHostedSocialProgression(input:Input){
   if(!isolatedStagingProject(input.env,false))
     throw new HttpsError('failed-precondition','Hosted private social requires the exact EU project and region.');
   // Complete read + worker + final source/policy fence share one 100s budget.
-  const controller=new AbortController(),expired=()=>new HttpsError('deadline-exceeded','Private social read timed out. Retry.');
+  const started=Date.now(),controller=new AbortController(),expired=()=>new HttpsError('deadline-exceeded','Private social read timed out. Retry.');
   let timer:ReturnType<typeof setTimeout>|undefined;
   const budget=new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(expired());},100_000);});
   const check=()=>{if(controller.signal.aborted)throw expired();};
@@ -30,7 +30,7 @@ export async function readMyHostedSocialProgression(input:Input){
     const current=await collectMyCurrentBattleHistory({...input,maxOwnGames:8,includeScheduleOrder:true,includeLegacyEnrichment:true});check();
     const binder=hostedBinderCalibration(policy.calibration);
     const {bound,chapters,pendingSources,context}=await deriveHostedSources({db:input.db,bucket:input.bucket,env:input.env,
-      current,policy,binder,derive:input.derive,signal:controller.signal,check});
+      current,policy,binder,derive:input.derive,signal:controller.signal,check,answerByMs:started+88_000});
     const response=projectHostedSocialProgression({owner:input.actor.playerId,inputs:bound,chapters,
       occurrenceBattles:battleOccurrenceEvidenceEnabled(input.env)?current.occurrenceBattles:undefined,
       actualOccurrenceEnabled:battleOccurrenceEvidenceEnabled(input.env),

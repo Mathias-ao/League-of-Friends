@@ -177,6 +177,13 @@ async function verifyFailures({battles,first,again}){
   const outage=await run({derive:async()=>{throw new Error('offline');}});
   assert.equal(outage.value.coverage.complete,false);assert.deepEqual(outage.value.rows.filter(row=>row.stage!==null),[]);
   assert.equal((await keptRows()).length,0);
+  // A Game over the size limits: Pending with its reason, not asked again by a stored profile, and the rest is read.
+  const tooLarge=async p=>{if(p.snapshot.battleId==='m00003')throw Object.assign(new Error('large'),{code:'out-of-range'});return noEpisodes(p);};
+  const refusedGame=await run({...stored(input),derive:counted(tooLarge)});
+  assert.equal(refusedGame.value.coverage.pendingSources,first.value.coverage.pendingSources+1);
+  assert.ok(refusedGame.value.rows.some(row=>row.reasonCodes.includes('RECORDING_TOO_LARGE')&&row.stage===null));
+  assert.equal((await keptRows()).length,3);assert.deepEqual(await read(serving(input)),refusedGame.value);
+  await forget();await db.recursiveDelete(db.collection('finishedProfiles'));
   await assert.rejects(run({derive:async p=>{const raw=await noEpisodes(p);raw.admission.projectionRevision='0'.repeat(64);return raw;}}),e=>e.code==='data-loss');
   assert.equal((await keptRows()).length,0);
 
