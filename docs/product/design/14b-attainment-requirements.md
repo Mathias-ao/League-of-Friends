@@ -116,7 +116,7 @@ An effective alliance means both players set Ally towards each other and keep it
 - **Set Up Trade:** the units and the time belong to one ally’s Market or Dock. A unit sent by a gather point and ordered there again counts once.
 - **Monk–Siege and Forward Castle** are also switched off by what stops their fighting to be read: a treaty for Monk–Siege, a water map for Forward Castle.
 - **Defensive Assists:** any defence of ground that is also the helper’s own base zone does not count.
-- **Town Center time** (Town Center Idle, Perfect Dark Age, the discipline of 14a and of Villager muster) comes from the queue, which also holds Villagers the player had no food or houses for. A Villager that was due and is not proven therefore counts as idle for as long as their training takes, 25 seconds or less by civilization. So a full queue alone never earns a high rank.
+- **Town Center time** (Town Center Idle, Perfect Dark Age, the discipline of 14a and of Villager muster) comes from the queue, which also holds Villagers the player had no food or houses for. A Villager that was due and is not proven therefore counts as idle for as long as their training takes, 25 seconds or less by civilization. So a full queue alone never earns a high rank. Where the recording proves Villagers only by their own orders, too few are proven, and Town Center time stays Pending.
 
 **Which Villagers are proven (25 December 2026).** Where a bar counts Villagers (such as Boom, An early workforce or The Seal of Prosperity), the estimate must reach it and the recording must prove 70% of it (owner, 25 December 2026). Where it judges Town Center time, every unproven Villager counts as idle, as described above.
 

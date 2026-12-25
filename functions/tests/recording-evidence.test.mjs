@@ -58,7 +58,7 @@ test('a neighbour who comes to help is not accused from area orders alone',()=>{
   assert.equal(evidence.attackIsAttributed(attack(0,[3]),coverage()),true);
 });
 
-const opening=(changes={},water=null)=>({openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',relations:'LOCKED_TEAMS',limits:[],unreadPlacements:0,observedUntilMs:1_200_000,terrainKnown:true,water,landings:null,
+const opening=(changes={},water=null)=>({openingEvidence:{version:'AOF_OPENING_EVIDENCE_V1',relations:'LOCKED_TEAMS',limits:[],unreadPlacements:0,villagerProof:'OBJECT_NUMBERS',observedUntilMs:1_200_000,terrainKnown:true,water,landings:null,
   players:[{playerId:1,timesKnown:true,fasterBuildings:[87],fasterResearch:false,startingTownCenters:[{instanceId:901,home:true}],
     villagersSeen:[{minute:1,count:1},{minute:3,count:4},{minute:4,count:6}],
     production:[{instanceId:901,unreadOrders:0,unmatchedCancellations:0,runs:[{unitId:83,count:4,eachMs:25_000,startMs:0,endMs:100_000},{technologyId:22,count:1,eachMs:25_000,startMs:100_000,endMs:125_000},
@@ -78,6 +78,7 @@ test('Town Center use leaves out research, and a Villager nobody saw counts as i
   assert.equal(evidence.townCenterUse(opening({startingTownCenters:[{instanceId:901,home:true},{instanceId:2,home:false}]}),1,200_000).reason,'HOME_TOWN_CENTER_UNKNOWN');
   for(const key of ['unreadOrders','unmatchedCancellations']){const unknown=opening();unknown.openingEvidence.players[0].production[0][key]=1;assert.equal(evidence.townCenterUse(unknown,1,200_000).reason,'UNREAD_ORDER');}
   assert.equal(evidence.townCenterUse({},1,200_000).reason,'EVIDENCE_NOT_RECORDED');
+  for(const proof of ['OWN_ORDERS',undefined]){const older=opening();older.openingEvidence.villagerProof=proof;assert.equal(evidence.townCenterUse(older,1,200_000).reason,'VILLAGERS_NOT_PROVEN');}
 });
 
 test('a dry map has no Docks, unread terrain is Pending, and landings wait for a recording',()=>{

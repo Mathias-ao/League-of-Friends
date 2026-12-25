@@ -116,6 +116,8 @@ function production(statistics:Bag|null|undefined,playerId:number,untilMs:number
   if(!player!.timesKnown)return pending('PRODUCTION_SPEED_UNKNOWN');
   const seen=openingEvidence(statistics,playerId,'villagersSeen');
   if(seen.status==='PENDING')return seen;
+  // Own orders alone prove too few Villagers, and each one missing would count as idle.
+  if(statistics!.openingEvidence.villagerProof!=='OBJECT_NUMBERS')return pending('VILLAGERS_NOT_PROVEN');
   const mark=seen.value.filter((row:Bag)=>row.minute*60_000<=untilMs).at(-1);
   return {status:'READ' as const,player:player!,buildings:buildings.value,
     provenVillagers:mark?{count:mark.count,atMs:mark.minute*60_000}:{count:0,atMs:0}};

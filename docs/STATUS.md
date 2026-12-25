@@ -66,13 +66,14 @@ The second 24 December release is live ([report](https://github.com/Mathias-ao/L
      - CI is green on the release commit, and the build prints both fingerprints above.
      - `leagueState/singleton.activeSeasonId` names the live Season, and that Season is `ACTIVE`. Events, entries and Duels now go by this field. If it does not, stop and ask the owner.
      - Read the memory, CPU, time limit and simultaneous requests of the live `aof-replay-worker-eu`; the repository does not hold them. The largest Game the upload accepts needs 25 to 30 seconds and 370 MiB on one core, the largest one measured 42 seconds and 730 MiB, each for one request. If the service has less, stop and ask the owner, because more is a cost decision.
+     - Read only, list what earlier releases left behind, with size and monthly cost where shown: worker and Functions images in Artifact Registry, Cloud Run revisions and minimum instances, Firestore exports, Storage by folder, and the old US staging project. Delete nothing; the owner decides later.
   3. **Prepare the settings file:**
      - Change `AOF_DEPLOY_GIT_SHA` to the release commit, `AOF_NATIVE_REPLAY_PROCESSOR_REVISION` to `ac5bac6e…` and `AOF_EU_AUTOMATIC_PROGRESSION_SHA256` to `a5925a24…`, both in full from step 1. For the website, change `VITE_AOF_COMMIT_SHA`.
      - Remove, if set: `AOF_AI_WARMUP_PARTICIPATION_V1`, `AOF_HONOURS_PRIVATE_PREVIEW` and `VITE_AOF_HONOURS_PRIVATE_PREVIEW`.
      - Keep every other setting as it is, among them `AOF_EVENT_GOLD_SEASON`, `AOF_EVENT_GOLD_FINGERPRINT`, `AOF_EVENT_GOLD_SETTLEMENT_FINGERPRINTS`, `AOF_EVENT_AUTOMATIC_VERDICT_SEASON`, the unset Streak Gold settings and the exclusion list `AOF_EU_PROGRESSION_EXCLUDED_SOURCES`.
   4. **Export Firestore, then pause the three upload Functions.** Wait until nothing is processing.
   5. **Worker:** deploy it with the memory, CPU and time limit read in step 2. Before it takes traffic, the image must report `ac5bac6e…` and the new revision must show the same limits.
-  6. **Functions and website**, with uploads still paused. Of the 156 Functions:
+  6. **Functions and website:** deploy the three upload Functions with the paused settings file and the other 153 with the normal one. The paused file is the normal one with only the upload setting changed. Of the 156 Functions:
      - four are new: `adminCloseSeason` and `adminGetSeasonClosing` (1 GiB, 540 seconds each), `adminReopenSeason` and `adminCancelEvent`;
      - one gets more memory: `scheduleEventWarmups`, now 1 GiB. No other limit changes.
      - Deploy the website directly after them, because opening a Season needs its new confirmation.
@@ -83,7 +84,7 @@ The second 24 December release is live ([report](https://github.com/Mathias-ao/L
      4. `AOF_WAR_ROOM_FORMAL_DUEL_V1`: the same `socialPolicyRevision`.
      - **Leave `AOF_EU_TEST_D2_1_RUNTIME` and `AOF_EU_TEST_R_V1_1_RUNTIME` alone.** Unlike in earlier releases they stay valid as they are, and writing them again would change the values of points 3 and 4.
   8. **Delete these 12 hosted Functions:** `adminIngestReplayStats`, `adminProcessAchievements`, `adminProcessReplayAnalysis`, `adminProcessReplayDerivedStats`, `adminRebuildReplayPlayerStatistics`, `adminRebuildReplayRecords`, `adminRejectAIWarmup`, `adminSetReplayAnalysisConfig`, `adminUpsertAchievementDefinition`, `adminVerifyAIWarmup`, `disputeAIWarmup`, `getMyHonoursPreview`.
-  9. **Restore the three upload Functions together, run `verify-release-settings.mjs` and read back.** It must report 156 Functions and list exactly the two processors. Both linked accounts must load their own profile and each other's summary. Relationships stay veiled.
+  9. **Restore the three upload Functions together with the normal settings file, run `verify-release-settings.mjs` and read back.** It must report 156 Functions and list exactly the two processors. Both linked accounts must load their own profile and each other's summary. Relationships stay veiled.
   10. **Expect afterwards:**
       - The five-minute schedule measures the stored official Games once and builds records, honours and trophies. `leagueState/records` then shows it, and a second run changes nothing. The awards of the old engine disappear.
       - Stored Statistics are brought up to date once, and the cards of the two existing staging Events change.
@@ -91,7 +92,8 @@ The second 24 December release is live ([report](https://github.com/Mathias-ao/L
   11. **After the release:**
       - Add the release commit to `APPROVED` in `.github/workflows/worker.yml`, set the release tag and update this file.
       - **Do not close the live Season on staging until the Season pages exist** (second part of F12). Until then players would find an empty Season page during the break.
-      - **No way back:** once a recording was read by the new worker, never return to an older worker or older Functions. They cannot read its statistics correctly.
+      - **Undo only before the first new recording:** return the worker, all Functions, the settings and the website to `29e8bab7` together, and give the three records of step 7 their old values from the export of step 4. The older Functions refuse the new Personality record. The approved list can stay. The awards of the old engine are only in the export.
+      - **No way back after that:** once the new worker has read a recording, never return to an older worker or older Functions. They cannot read its statistics correctly.
       - A data reset must also clear `honourFacts`, `brokenRecords` and `seasons/{id}/trophies`.
 - **Earned standing stays when AoF is updated (owner, 24 December; part B, task 1):** built ([08 §4.5](product/design/08-personality.md#45-updates-to-aof-owner-24-december-2026)), not on staging yet. Relationships, Reputation and Personality count every Game whose processor is on the owner's approved list. It goes out with the part B release; no league Game is played before that, so nothing is hidden.
   - **From then on** a worker release adds one entry to the list ([Operations](OPERATIONS.md#release-to-eu-staging)) and renews no approval record.
@@ -131,6 +133,7 @@ The second 24 December release is live ([report](https://github.com/Mathias-ao/L
 - **Architecture step 3 done** (23 December): one reader for all Game evidence and declarations (#443, #445, #454), and no test, tool or recording from an older build (#457). `aof-recordings` holds only build 188329; CI is pinned at `d1de632c`.
 - **Architecture step 5, stored league meaning:** complete, live since 24 December. The rules and one backlog item are in the [System Map](product/SYSTEM-MAP.md#step-5--result-jobs).
 - **Backlog, records and Distinctions:** the schedule has 1 GiB and the rebuild reads every Game at once. Raise the memory or read in parts before the league passes about 1,000 Games.
+- **Backlog, Town Center time:** `townCenterUse` charges the unproven Villagers of all Town Centers to the starting one. For 9 players in the genuine Games this makes 4 to 226 seconds at 20:00, but changes no rank.
 - **Backlog, worker** (each changes the processor revision, and the last two change existing statistics): the check of the object numbers could also use the buildings known by their production (`opening_evidence.py`); Serjeants that build Donjons are taken for Villagers (`unit_kinds.py`); a Villager attacked in the middle of a Farm can be taken for that Farm (`building_sites.py`).
 - **Season end (F12):** closing, the break, reopening and Event Gold per Season are built, not yet released. What players see of it follows in a second change. The rules are in [01](product/design/01-season-leaderboard.md#season-continuity).
 - **Spec conformance check (20 December):** a feature-level comparison of specs 01–15 with `main`. "Missing" is reliable; "built" does not yet prove every rule, which each system's architecture step checks. Not built:
