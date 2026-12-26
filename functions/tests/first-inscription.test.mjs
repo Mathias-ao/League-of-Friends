@@ -8,6 +8,7 @@ import {FIRST_INSCRIPTION_PROMPTS,FIRST_INSCRIPTION_PROMPT_IDS,firstInscriptionC
   from '../lib/engines/firstInscription.js';
 import {readMyFirstInscription,saveMyFirstInscriptionAnswer,completeMyFirstInscription}
   from '../lib/queries/firstInscriptionService.js';
+import {V3_EDITION} from '../lib/engines/firstInscriptionV3.js';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import * as functionsIndex from '../lib/index.js';
 
@@ -63,7 +64,8 @@ test('the opening passage is deterministic, attributed, pronoun-free and never a
   assert.equal(inscriptionName(''),'The Retainer');assert.equal(inscriptionName('x'.repeat(200)).length,64);
 });
 
-// ---- Service ----
+// ---- Service: a new inscription, so V3. Older drafts and sealed V2 are in first-inscription-v3.test.mjs ----
+const given=(id,index)=>id+'ABCDU'[index],all=Object.fromEntries(V3_EDITION.ids.map(id=>[id,given(id,0)]));
 const env={AOF_FIRST_INSCRIPTION_V1:'enabled'};
 async function context(){
   const {db}=await import('../lib/config/firebase.js');
@@ -79,22 +81,22 @@ test('disabled by default, only the three owner callables are exported, and no p
   await assert.rejects(call(readMyFirstInscription,{},{env:{}}),e=>e.code==='failed-precondition');
   assert.deepEqual(Object.keys(functionsIndex).filter(n=>/inscription/i.test(n)).sort(),['completeMyFirstInscription','getMyFirstInscription','saveMyFirstInscriptionAnswer'],'only the three owner callables are exported');
   await assert.rejects(call(readMyFirstInscription,{playerId:'p2'}),e=>e.code==='invalid-argument');
-  await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'priorities',answerId:'PROSPERITY_FIRST',expectedRevision:0,playerId:'p2'}),e=>e.code==='invalid-argument');
-  await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'priorities',answerId:'FELLOWSHIP',expectedRevision:0}),e=>e.code==='invalid-argument');
+  await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'Q1',answerId:'Q1A',expectedRevision:0,playerId:'p2'}),e=>e.code==='invalid-argument');
+  await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'Q1',answerId:'Q2A',expectedRevision:0}),e=>e.code==='invalid-argument');
   await assert.rejects(call(readMyFirstInscription,{},{actor:{playerId:'p1',authUid:'u2'}}),e=>e.code==='permission-denied');
 });
 
 test('progress is saved, resumable across devices, revision-fenced, and the book stays locked until completion',async()=>{
   const {call,records}=await context();
   const start=await call(readMyFirstInscription,{});
-  assert.equal(start.status,'NOT_STARTED');assert.equal(start.bookLocked,true);assert.equal(start.remaining.length,6);assert.equal(start.declaration,null);
-  const one=await call(saveMyFirstInscriptionAnswer,{promptId:'priorities',answerId:'PROSPERITY_FIRST',expectedRevision:0});
-  assert.equal(one.status,'IN_PROGRESS');assert.equal(one.revision,1);assert.equal(one.remaining.length,5);
+  assert.equal(start.status,'NOT_STARTED');assert.equal(start.bookLocked,true);assert.equal(start.remaining.length,10);assert.equal(start.declaration,null);
+  const one=await call(saveMyFirstInscriptionAnswer,{promptId:'Q1',answerId:'Q1A',expectedRevision:0});
+  assert.equal(one.status,'IN_PROGRESS');assert.equal(one.revision,1);assert.equal(one.remaining.length,9);
   // A second device holding the stale revision cannot overwrite.
-  await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'forces',answerId:'EXPERIMENT',expectedRevision:0}),e=>e.code==='aborted');
+  await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'Q5',answerId:'Q5D',expectedRevision:0}),e=>e.code==='aborted');
   // Resuming reads the saved progress; a changed answer replaces, never duplicates.
-  const resumed=await call(readMyFirstInscription,{});assert.deepEqual(resumed.answered,[{promptId:'priorities',answerId:'PROSPERITY_FIRST'}]);
-  const changed=await call(saveMyFirstInscriptionAnswer,{promptId:'priorities',answerId:'MILITARY_INITIATIVE',expectedRevision:1});
+  const resumed=await call(readMyFirstInscription,{});assert.deepEqual(resumed.answered,[{promptId:'Q1',answerId:'Q1A'}]);
+  const changed=await call(saveMyFirstInscriptionAnswer,{promptId:'Q1',answerId:'Q1D',expectedRevision:1});
   assert.equal(changed.answered.length,1);assert.equal(changed.revision,2);
   // Incomplete answers cannot complete.
   await assert.rejects(call(completeMyFirstInscription,{expectedRevision:2}),e=>e.code==='failed-precondition');
@@ -105,25 +107,25 @@ test('progress is saved, resumable across devices, revision-fenced, and the book
 test('completion is one-time, deterministic, immutable and idempotent; it grants nothing else',async()=>{
   const {call,records}=await context();
   let rev=0;
-  for(const id of FIRST_INSCRIPTION_PROMPT_IDS){const r=await call(saveMyFirstInscriptionAnswer,{promptId:id,answerId:pick(id,0),expectedRevision:rev});rev=r.revision;}
-  assert.equal(rev,6);
+  for(const id of V3_EDITION.ids){const r=await call(saveMyFirstInscriptionAnswer,{promptId:id,answerId:given(id,0),expectedRevision:rev});rev=r.revision;}
+  assert.equal(rev,10);
   const done=await call(completeMyFirstInscription,{expectedRevision:rev});
-  assert.equal(done.status,'COMPLETED');assert.equal(done.bookLocked,false);assert.equal(done.revision,7);
-  assert.equal(done.declaration.openingPassage,composeOpeningPassage('Aldric',full(0)));
+  assert.equal(done.status,'COMPLETED');assert.equal(done.bookLocked,false);assert.equal(done.revision,11);
+  assert.equal(done.declaration.openingPassage,V3_EDITION.compose('Aldric',all));
   assert.ok(!('declared' in done.declaration),'declared leanings are never returned to the client');
   assert.ok(!/FIRST_POLE|SECOND_POLE|UNSETTLED|"leaning"|sourceDigest/.test(JSON.stringify(done)));
-  assert.equal(records.get('chronicleInscriptions/p1').declaration.declared.kind,'DECLARED');assert.equal(done.declaration.inscribedAtMs,Date.parse('2026-12-10T10:00:00Z'));
+  assert.deepEqual(records.get('chronicleInscriptions/p1').answers,all);assert.equal(done.declaration.inscribedAtMs,Date.parse('2026-12-10T10:00:00Z'));
   const stored=records.get('chronicleInscriptions/p1');
   assert.equal(stored.declaration.nameAtInscription,'Aldric');
   // Idempotent: completing again returns the stored inscription without rewriting; saving is refused.
   const again=await call(completeMyFirstInscription,{expectedRevision:rev});
   assert.deepEqual(again,done);assert.equal(records.get('chronicleInscriptions/p1'),stored);
-  await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'draw',answerId:'FELLOWSHIP',expectedRevision:7}),e=>e.code==='failed-precondition');
+  await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'Q10',answerId:'Q10B',expectedRevision:11}),e=>e.code==='failed-precondition');
   // The declaration touches no progression, rating, Personality or eligibility state anywhere.
   const written=[...records.keys()].filter(k=>k.includes('p1')&&!k.startsWith('authLinks'));
   assert.deepEqual(written.sort(),['chronicleInscriptions/p1','players/p1']);
   assert.equal(records.get('players/p1').steamName,'Aldric');assert.deepEqual(Object.keys(records.get('players/p1')).sort(),['membershipStatus','steamName']);
-  assert.equal(done.version,FIRST_INSCRIPTION_VERSION);
+  assert.equal(done.version,V3_EDITION.version);
 });
 
 test('an existing member without an inscription starts from NOT_STARTED; nothing is fabricated or reset',async()=>{
@@ -145,7 +147,7 @@ test('the book lock is inert when the gate is off, locks every Chronicle read un
   await assert.rejects(readMyPrivateChronicle({db,actor,request:{},env:gated,readFactual:async()=>{throw new Error('must not read history while locked')}}),
     e=>e.message==='FIRST_INSCRIPTION_REQUIRED');
   let rev=0;
-  for(const id of FIRST_INSCRIPTION_PROMPT_IDS)rev=(await call(saveMyFirstInscriptionAnswer,{promptId:id,answerId:pick(id,0),expectedRevision:rev})).revision;
+  for(const id of V3_EDITION.ids)rev=(await call(saveMyFirstInscriptionAnswer,{promptId:id,answerId:given(id,0),expectedRevision:rev})).revision;
   await assert.rejects(assertBookUnlocked({db,actor,env}),e=>e.message==='FIRST_INSCRIPTION_REQUIRED','answers alone do not unlock');
   await call(completeMyFirstInscription,{expectedRevision:rev});
   await assertBookUnlocked({db,actor,env});
@@ -167,11 +169,11 @@ test('the book lock is inert when the gate is off, locks every Chronicle read un
 
 test('the web-importable catalogue module carries no mechanical mapping and nothing in web imports the server mapping',async()=>{
   const {readFileSync,readdirSync,statSync}=await import('node:fs');
-  const catalogue=readFileSync(new URL('../src/engines/firstInscriptionCatalogue.ts',import.meta.url),'utf8');
+  const catalogue=['firstInscriptionCatalogue','firstInscriptionV3'].map(name=>readFileSync(new URL('../src/engines/'+name+'.ts',import.meta.url),'utf8')).join();
   assert.ok(!/FIRST_POLE|SECOND_POLE|PROSPEROUS_MILITARIST|CAUTIOUS_DARING|TRADITIONALIST_INNOVATOR|SETTLER_EXPANSIONIST|leaning|axis/i.test(catalogue),
     'the leaning table and axis names live only in the server module');
   const walk=dir=>readdirSync(dir).flatMap(n=>{const p=dir+'/'+n;return statSync(p).isDirectory()?walk(p):[p];});
   const web=new URL('../../web/src',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1');
   for(const file of walk(web).filter(f=>/\.(ts|tsx)$/.test(f)))
-    assert.ok(!/engines\/firstInscription['"]/.test(readFileSync(file,'utf8')),file+' must import the catalogue module, never the server mapping');
+    assert.ok(!/engines\/firstInscription['"]|publishedPersonality|livingHistoryConfig/.test(readFileSync(file,'utf8')),file+' must import the catalogue module, never the server mapping');
 });

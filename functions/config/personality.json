@@ -1,6 +1,6 @@
 {
   "$comment": "Personality and earned identity values already in use. 'configuration' must equal the owner's approval record, and players' results use the record, not this copy. See docs/design/personality.md before editing.",
-  "version": "AOF_PERSONALITY_V2",
+  "version": "AOF_PERSONALITY_V3",
   "configuration": {
     "version": "AOF_LIVING_HISTORY_BALANCE_V1",
     "revision": 2,
@@ -49,6 +49,22 @@
     "tendency": { "strongLeftBelow": 20, "leaningLeftBelow": 40, "mixedUpTo": 60, "leaningRightUpTo": 80 },
     "affinity": { "occasionalFrom": 12.5, "practisedFrom": 37.5, "favouredFrom": 62.5 },
     "variableFromBattles": 5
+  },
+  "presentation": {
+    "minimumComparableBattles": 3,
+    "declaredPrior": {
+      "inscription": "AOF_FIRST_INSCRIPTION_V3",
+      "anchors": [10, 35, 65, 90],
+      "largestWeight": 0.1,
+      "goneFromBattles": 10,
+      "axes": {
+        "PROSPEROUS_MILITARIST": ["Q1", "Q2"],
+        "CAUTIOUS_DARING": ["Q3", "Q4"],
+        "TRADITIONALIST_INNOVATOR": ["Q5", "Q6"],
+        "SETTLER_EXPANSIONIST": ["Q7", "Q8"]
+      },
+      "reversed": ["Q4"]
+    }
   },
   "minimumObservedMinutes": { "prosperousMilitarist": 20, "economy": 30 }
 }

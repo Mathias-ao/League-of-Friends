@@ -58,6 +58,10 @@ test('actual private repository invocation refuses old/disabled/emulator configu
   await value.mySocialExperience({matchId:'m',gameId:'g'});await value.stagingNativeStatus('m','g','a'.repeat(40));
   assert.deepEqual(calls.map(c=>c.name),['getMyPersonalityHistory','getMyHostedSocialProgression','getMySocialExperience','adminGetStagingE2eReadiness']);
   assert.deepEqual(calls[1].data,{},'no browser owner/policy override');
+  // Where Living History is on, the server refuses the older five-axis preview, so the website never asks for it.
+  const living=repository({...enabled,VITE_AOF_LIVING_HISTORY_PERSONALITY:'v1'});
+  assert.equal(living.value.canReadMyPersonalityHistory(),false);await assert.rejects(async()=>living.value.myPersonalityHistory());
+  assert.deepEqual(living.calls,[]);
 });
 
 test('offline tools refuse archived staging/production/lookalikes and never attest activation automatically',()=>{

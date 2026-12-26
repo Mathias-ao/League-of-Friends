@@ -276,7 +276,8 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     if(!this.canReadMyPersonalityHistory())throw new Error('Private Personality history is disabled for this Firebase project.');
     return this.call<import('../domain/privateHistory').PrivatePersonalityHistory>('getMyPersonalityHistory');
   }
-  canReadMyPersonalityHistory(){return privateHistoryEnabled(import.meta.env);}
+  /** The older five-axis preview. The server refuses it wherever Living History is on, so it is not asked for there. */
+  canReadMyPersonalityHistory(){return privateHistoryEnabled(import.meta.env)&&import.meta.env.VITE_AOF_LIVING_HISTORY_PERSONALITY!=='v1';}
   myLivingHistory(){
     return this.call<import('../domain/livingHistory').LivingHistory>('getMyLivingHistory',{});
   }

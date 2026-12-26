@@ -3,7 +3,7 @@ import {eventDesignPreview,type EventDesignState} from './eventDesignPreview';
 import {lombardia} from './content';
 import {illustrativeGame,previewRecords} from './statisticsFixtures';
 import {previewRelationshipData} from './relationshipPreview';
-import {FIRST_INSCRIPTION_VERSION,firstInscriptionCatalogue,FIRST_INSCRIPTION_PROMPT_IDS,withAnswer,validAnswer,isComplete,unanswered,composeOpeningPassage,type Answers,type PromptId} from '../../../functions/src/engines/firstInscriptionCatalogue';
+import {V3_EDITION,remainingIn,type DeclaredAnswers} from '../../../functions/src/engines/firstInscriptionV3';
 import type {FirstInscriptionState} from '../domain/firstInscription';
 import {EXPERIENCE_VERSION,type StatisticsScope,type StatisticsDataset} from '../domain/statistics';
 /** Explicitly illustrative and memory-only. Never mutates real league data. */
@@ -43,12 +43,12 @@ export class PreviewLeagueRepository implements LeagueRepository {
   /** Local walkthrough only: the real engine composes the passage; nothing persists beyond this visit. Off unless the
    * isolated preview build sets VITE_AOF_FIRST_INSCRIPTION=preview. */
   private inscriptionPreview:boolean;
-  private inscription:{answers:Answers;revision:number;completedAt:number|null;passage:string|null}={answers:{},revision:0,completedAt:null,passage:null};
+  private inscription:{answers:DeclaredAnswers;revision:number;completedAt:number|null;passage:string|null}={answers:{},revision:0,completedAt:null,passage:null};
   private inscriptionView():FirstInscriptionState{
     const i=this.inscription,status=i.completedAt!==null?'COMPLETED':i.revision?'IN_PROGRESS':'NOT_STARTED';
-    return {version:FIRST_INSCRIPTION_VERSION,status,revision:i.revision,bookLocked:status!=='COMPLETED',prompts:firstInscriptionCatalogue(),
-      answered:FIRST_INSCRIPTION_PROMPT_IDS.filter(id=>i.answers[id]).map(id=>({promptId:id,answerId:i.answers[id]!})),
-      remaining:unanswered(i.answers),declaration:i.completedAt!==null?{openingPassage:i.passage!,inscribedAtMs:i.completedAt}:null};
+    return {version:V3_EDITION.version,status,revision:i.revision,bookLocked:status!=='COMPLETED',prompts:V3_EDITION.prompts(),
+      answered:V3_EDITION.ids.filter(id=>i.answers[id]).map(id=>({promptId:id,answerId:i.answers[id]})),
+      remaining:remainingIn(V3_EDITION,i.answers),declaration:i.completedAt!==null?{openingPassage:i.passage!,inscribedAtMs:i.completedAt}:null};
   }
   firstInscriptionAvailable(){return this.inscriptionPreview;}
   async firstInscription(){
@@ -58,16 +58,16 @@ export class PreviewLeagueRepository implements LeagueRepository {
   async saveFirstInscriptionAnswer(promptId:string,answerId:string,expectedRevision:number){
     if(this.inscription.completedAt!==null)throw new Error('The First Inscription is already complete.');
     if(this.inscription.revision!==expectedRevision)throw new Error('The inscription changed in another window. Reload to resume.');
-    if(!validAnswer(promptId,answerId))throw new Error('Unknown prompt or answer.');
-    this.inscription={...this.inscription,answers:withAnswer(this.inscription.answers,promptId as PromptId,answerId),revision:expectedRevision+1};
+    if(!V3_EDITION.valid(promptId,answerId))throw new Error('Unknown prompt or answer.');
+    this.inscription={...this.inscription,answers:{...this.inscription.answers,[promptId]:answerId},revision:expectedRevision+1};
     return this.inscriptionView();
   }
   async completeFirstInscription(expectedRevision:number){
     if(this.inscription.completedAt!==null)return this.inscriptionView();
     if(this.inscription.revision!==expectedRevision)throw new Error('The inscription changed in another window. Reload to resume.');
-    if(!isComplete(this.inscription.answers))throw new Error('Every prompt needs one answer; uncertainty is a valid answer.');
+    if(remainingIn(V3_EDITION,this.inscription.answers).length)throw new Error('Every prompt needs one answer; uncertainty is a valid answer.');
     this.inscription={...this.inscription,revision:expectedRevision+1,completedAt:Date.now(),
-      passage:composeOpeningPassage(this.state.viewer?.steamName,this.inscription.answers)};
+      passage:V3_EDITION.compose(this.state.viewer?.steamName,this.inscription.answers)};
     return this.inscriptionView();
   }
   async load(){return structuredClone(this.state);}

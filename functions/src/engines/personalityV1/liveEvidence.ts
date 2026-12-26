@@ -91,13 +91,14 @@ export function projectLivePersonalityEvidence(
     const candidate=profile.sliders.find(s=>s.axis===axis);
     const comparableBattles=candidate&&candidate.contextKey!=='PERSONALITY_CONTEXT_NOT_COMPARABLE'&&
       Number.isSafeInteger(candidate.independentBattles)?candidate.independentBattles:0;
-    const ready=canShow&&calibrated&&measuredBattles>=2&&comparableBattles>=2&&comparableBattles<=measuredBattles&&
+    const ready=canShow&&calibrated&&measuredBattles>=LIVE_PERSONALITY_MINIMUM_QUALIFIED_BATTLES&&
+      comparableBattles>=LIVE_PERSONALITY_MINIMUM_QUALIFIED_BATTLES&&comparableBattles<=measuredBattles&&
       candidate?.status==='READY'&&valid(candidate.value);
     const reasons=ready?[]:distinct([
       ...(!canShow?[unlock.status==='LOCKED'?
         'THREE_SOURCE_QUALIFIED_GAMES_REQUIRED':'THREE_QUALIFIED_BATTLES_REQUIRED']:[]),
       ...(measuredBattles<2?['AXIS_REQUIRES_TWO_INDEPENDENT_MEASURED_BATTLES']:[]),
-      ...(comparableBattles<2?['AXIS_REQUIRES_TWO_COMPARABLE_BATTLES']:[]),
+      ...(comparableBattles<LIVE_PERSONALITY_MINIMUM_QUALIFIED_BATTLES?['AXIS_REQUIRES_THREE_COMPARABLE_BATTLES']:[]),
       ...(candidate?.coverage?.missing??[]),
       ...(measuredBattles<2?sourceMissing.filter(x=>x!=='CONTEXT_NORMALIZATION_ANCHOR_UNAVAILABLE'):[]),
       ...(!calibrated?['APPROVED_HOSTED_CALIBRATION_REQUIRED']:[]),

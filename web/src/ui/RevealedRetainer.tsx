@@ -75,6 +75,8 @@ export function RevealedRetainer({repository,ownerId,players,part,shared}:{repos
               :maturity[slider.maturity]+(slider.variable?' · Variable':'')}</small>
           </div>;
         })}
+      {personality.value?.personality.status==='REVEALED'&&personality.value.personality.includesDeclaration&&
+        <p className="revealed-note">Your words at the First Inscription still colour this a little. With ten comparable Battles, only your deeds remain.</p>}
     </section>
     <section className="revealed-reputation" aria-label="Reputation"><h3>Reputation</h3>
       {!standing.value?<Unread {...standing} label="Reputation"/>:

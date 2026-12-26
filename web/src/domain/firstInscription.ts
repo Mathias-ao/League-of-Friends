@@ -1,6 +1,7 @@
 /** Owner-private First Inscription (design 11 section 3) as the client sees it: wording, answered ids, the opening
  * passage and dates. Mechanical mappings, declared leanings and measured Personality never reach the client. */
-export interface FirstInscriptionPrompt{id:string;text:string;answers:{id:string;label:string}[]}
+export type {WirePrompt as FirstInscriptionPrompt} from '../../../functions/src/engines/firstInscriptionV3';
+import type {WirePrompt as FirstInscriptionPrompt} from '../../../functions/src/engines/firstInscriptionV3';
 export interface FirstInscriptionState{
   version:string;status:'NOT_STARTED'|'IN_PROGRESS'|'COMPLETED';revision:number;bookLocked:boolean;
   prompts:FirstInscriptionPrompt[];answered:{promptId:string;answerId:string}[];remaining:string[];

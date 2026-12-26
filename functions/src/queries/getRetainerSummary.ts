@@ -15,6 +15,7 @@ import {readMyCommonSocialHistory} from './getMyCommonSocialHistory.js';
 import {readMyLivingHistory} from './getMyLivingHistory.js';
 
 export const RETAINER_SUMMARY_VERSION='AOF_RETAINER_SUMMARY_V1' as const;
+const directions={STRONG_LEFT:'LEFT',LEANING_LEFT:'LEFT',MIXED:'BALANCED',LEANING_RIGHT:'RIGHT',STRONG_RIGHT:'RIGHT'} as const;
 const KINDS=['IDENTITY','PERSONALITY','REPUTATION'] as const;
 type Kind=typeof KINDS[number];
 type Input={db:any;bucket:any;env:NodeJS.ProcessEnv;actor:{authUid:string;playerId:string};request:any;
@@ -71,9 +72,10 @@ export async function readRetainerSummary(input:Input){
         result=chosen?{...base,state:'AVAILABLE',identity:{id:chosen.id,name:chosen.name}}:{...base,state:'PENDING'};
       }else result=view.personality.status==='REVEALED'?
         {...base,state:'AVAILABLE',
-        // Explicit fields: evidence counts and anything the engine adds later stay private.
-        sliders:view.personality.sliders.map(({axis,labels,status,value,maturity,variable})=>
-          ({axis,labels,status,value,maturity,variable}))}:{...base,state:'PENDING'};
+        // Explicit fields: evidence counts and anything the engine adds later stay private. Never the number: a small part
+        // of it may come from the private First Inscription, and its fraction would give the answers away (08 §10.5).
+        sliders:view.personality.sliders.map(({axis,labels,status,tendency,maturity,variable})=>
+          ({axis,labels,status,direction:tendency&&directions[tendency],maturity,variable}))}:{...base,state:'PENDING'};
     }
   }
   if(await authority()!==before)throw sealed();

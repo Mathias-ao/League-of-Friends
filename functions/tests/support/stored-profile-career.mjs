@@ -24,7 +24,7 @@ const plain=v=>Array.isArray(v)?v.map(plain):v&&typeof v==='object'?
 export const env=euEnv({AOF_INT_V1_PRIVATE_READS:'source-v1',AOF_INT_V1_PRIVATE_HISTORY:'battle-v1',
   AOF_ACTIVE_NATIVE_PLAYER_READS:'1',AOF_ACTIVE_NATIVE_SOCIAL_READS:'1',AOF_LIVING_HISTORY_PERSONALITY:'v1',
   AOF_EU_AUTOMATIC_PROGRESSION_SHA256:AUTOMATIC_PROGRESSION_SHA256,AOF_BATTLE_OCCURRENCE_V1:'source-v1',
-  AOF_RECKONING_V1:'enabled',AOF_NATIVE_REPLAY_PROCESSOR_REVISION:process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION});
+  AOF_RECKONING_V1:'enabled',AOF_FIRST_INSCRIPTION_V1:'enabled',AOF_NATIVE_REPLAY_PROCESSOR_REVISION:process.env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION});
 const processor=env.AOF_NATIVE_REPLAY_PROCESSOR_REVISION;
 
 /** The worker's answer for a recording without any directed episode, bound to the exact requested source. */

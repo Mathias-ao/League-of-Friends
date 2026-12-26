@@ -6,7 +6,9 @@ process.env.AOF_FIRST_INSCRIPTION_V1='enabled';
 const {db}=await import('../lib/config/firebase.js');
 const {getMyFirstInscription,saveMyFirstInscriptionAnswer,completeMyFirstInscription}=await import('../lib/queries/firstInscriptionCallables.js');
 const {assertBookUnlocked,readInscriptionLeaf}=await import('../lib/queries/firstInscriptionService.js');
-const {FIRST_INSCRIPTION_PROMPTS,FIRST_INSCRIPTION_PROMPT_IDS}=await import('../lib/engines/firstInscription.js');
+const {FIRST_INSCRIPTION_PROMPTS}=await import('../lib/engines/firstInscription.js');
+const {V3_EDITION}=await import('../lib/engines/firstInscriptionV3.js');
+const FIRST_INSCRIPTION_PROMPT_IDS=V3_EDITION.ids;
 
 const project='demo-aof-native-player',host=process.env.FIRESTORE_EMULATOR_HOST;
 assert.equal(process.env.GCLOUD_PROJECT,project);
@@ -20,7 +22,7 @@ for(const role of ['a','b','admin','existing']){
 await db.collection('players').doc(pid('existing')).collection('stats').doc('career').set({battles:12});
 
 const call=(fn,role,data={})=>fn.run({auth:{uid:pid(role)},data});
-const answer=(id,index)=>FIRST_INSCRIPTION_PROMPTS.find(p=>p.id===id).answers[index].id;
+const answer=(id,index)=>id+'ABCDU'[index];
 const save=(role,id,expectedRevision,index=0)=>call(saveMyFirstInscriptionAnswer,role,{promptId:id,answerId:answer(id,index),expectedRevision});
 
 // Callable boundary: unauthenticated, unlinked and argument-bearing requests fail.
@@ -30,7 +32,7 @@ const start=await call(getMyFirstInscription,'a');
 assert.equal(start.status,'NOT_STARTED');assert.equal(start.bookLocked,true);assert.equal(start.declaration,null);
 
 // Concurrent saves from two devices at the same revision: exactly one commits, the other is told to resume.
-const [r1,r2]=await Promise.allSettled([save('a','priorities',0,0),save('a','priorities',0,2)]);
+const [r1,r2]=await Promise.allSettled([save('a','Q1',0,0),save('a','Q1',0,2)]);
 assert.deepEqual([r1.status,r2.status].sort(),['fulfilled','rejected']);
 assert.equal([r1,r2].find(r=>r.status==='rejected').reason.code,'aborted');
 const afterRace=await call(getMyFirstInscription,'a');
@@ -50,11 +52,11 @@ await assert.rejects(assertBookUnlocked({db,actor:{playerId:pid('a')},env:proces
 // Idempotent, concurrent completion: both succeed with the identical stored inscription, written once.
 const [c1,c2]=await Promise.all([call(completeMyFirstInscription,'a',{expectedRevision:state.revision}),call(completeMyFirstInscription,'a',{expectedRevision:state.revision})]);
 assert.deepEqual(c1,c2);assert.equal(c1.status,'COMPLETED');assert.equal(c1.bookLocked,false);
-assert.match(c1.declaration.openingPassage,/^At the First Inscription, Player a /);
+assert.match(c1.declaration.openingPassage,/^Before the Emperor’s seal, Player a /);
 assert.ok(!/leaning|POLE|UNSETTLED|sourceDigest|"declared"/.test(JSON.stringify(c1)),'no mechanical mapping reaches the client');
 const stored=(await db.collection('chronicleInscriptions').doc(pid('a')).get()).data();
 assert.equal(stored.revision,state.revision+1,'completion committed exactly once');
-await assert.rejects(save('a','draw',stored.revision,1),e=>e.code==='failed-precondition');
+await assert.rejects(save('a','Q10',stored.revision,1),e=>e.code==='failed-precondition');
 assert.deepEqual(await call(completeMyFirstInscription,'a',{expectedRevision:0}),c1,'completing again returns the stored inscription');
 await assertBookUnlocked({db,actor:{playerId:pid('a')},env:process.env});
 assert.deepEqual(Object.keys(await readInscriptionLeaf({db,actor:{playerId:pid('a')},env:process.env})).sort(),['inscribedAtMs','openingPassage']);
@@ -64,7 +66,19 @@ const b=await call(getMyFirstInscription,'b');
 assert.equal(b.status,'NOT_STARTED');assert.equal((await db.collection('chronicleInscriptions').doc(pid('b')).get()).exists,false);
 await assert.rejects(assertBookUnlocked({db,actor:{playerId:pid('b')},env:process.env}),e=>e.message==='FIRST_INSCRIPTION_REQUIRED');
 await assert.rejects(call(getMyFirstInscription,'b',{playerId:pid('a')}),e=>e.code==='invalid-argument');
-await assert.rejects(call(saveMyFirstInscriptionAnswer,'b',{promptId:'draw',answerId:answer('draw',0),expectedRevision:0,playerId:pid('a')}),e=>e.code==='invalid-argument');
+await assert.rejects(call(saveMyFirstInscriptionAnswer,'b',{promptId:'Q10',answerId:answer('Q10',0),expectedRevision:0,playerId:pid('a')}),e=>e.code==='invalid-argument');
+
+// A draft begun under the six older questions resumes and seals as it was begun, and mixes with nothing newer.
+await db.collection('players').doc(pid('older')).set({membershipStatus:'ACTIVE',role:'PLAYER',steamName:'Player older'});
+await db.collection('authLinks').doc(pid('older')).set({playerId:pid('older')});
+await db.collection('chronicleInscriptions').doc(pid('older')).set({version:'AOF_FIRST_INSCRIPTION_V2',status:'IN_PROGRESS',revision:1,
+  answers:{priorities:'PROSPERITY_FIRST'},createdAt:new Date(),updatedAt:new Date()});
+let older=await call(getMyFirstInscription,'older');assert.equal(older.prompts.length,6);assert.equal(older.answered.length,1);
+await assert.rejects(call(saveMyFirstInscriptionAnswer,'older',{promptId:'Q1',answerId:'Q1A',expectedRevision:1}),e=>e.code==='aborted');
+for(const id of older.remaining)older=await call(saveMyFirstInscriptionAnswer,'older',{promptId:id,
+  answerId:FIRST_INSCRIPTION_PROMPTS.find(p=>p.id===id).answers[0].id,expectedRevision:older.revision});
+assert.match((await call(completeMyFirstInscription,'older',{expectedRevision:older.revision})).declaration.openingPassage,
+  /^At the First Inscription, Player older professed a preference for prosperity/);
 
 // Existing member: reading creates nothing, gameplay history is preserved, and completing grants nothing else.
 assert.equal((await call(getMyFirstInscription,'existing')).status,'NOT_STARTED');

@@ -77,6 +77,7 @@ async function verifyDependencies(){
   }
   // The career exercises every Game set and Season list the social projection reads.
   const social=stamps.social.stamp;
+  assert.ok(stamps.living.stamp.documents.some(row=>row[0]==='chronicleInscriptions/p1'),'sealing an inscription renews the profile');
   assert.ok(social.sets.some(set=>set.path==='events'&&set.where)&&social.sets.some(set=>set.path==='matches'&&set.where));
   assert.ok(social.documents.some(row=>row[0].startsWith('battleReckonings/')));
   assert.ok(social.documents.some(row=>row[0].startsWith('events/e1/warmupChallenges/')));
