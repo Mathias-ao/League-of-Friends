@@ -2,7 +2,7 @@ import {Crown} from 'lucide-react';
 import {Player,type PlayerRecord} from '../domain/league';
 import {numeral} from '../domain/pastSeasons';
 import {formatLeaguePoints} from '../domain/seasonPoints';
-import {StoneArch} from './RetainerPortrait';
+import {HeraldicShield,StoneArch} from './RetainerPortrait';
 
 const winLoss=(row:PlayerRecord)=>row.wins!=null&&row.losses!=null?row.wins+'–'+row.losses:'—';
 
@@ -13,18 +13,30 @@ export function EmperorBanner({emperor,mine=false,openPlayer}:{emperor:PlayerRec
     <span>{winLoss(emperor)}</span><b>{formatLeaguePoints(emperor.leaguePoints??0)}<span className="visually-hidden"> points</span></b></button>;
 }
 
-/** Everyone by rank, the first place alone in gold: the open Season and the past ones alike. */
+const leaves=[0,1,2,3,4,5].flatMap(i=>[[24+i*25,1],[-24-i*25,-1]]);
+/** A struck medal in its laurel, for the first three. */
+function RankMedal({rank}:{rank:number}){
+  return <span className="rank-medal" aria-hidden="true">
+    <svg viewBox="0 0 64 64" focusable="false">{leaves.map(([turn,side])=><path key={turn} className="medal-leaf" d="M32 63q-5-5 0-13 5 8 0 13z" transform={`rotate(${turn} 32 32) rotate(${side*38} 32 57)`}/>)}
+      <circle className="medal-face" cx="32" cy="32" r="20"/><circle className="medal-ring" cx="32" cy="32" r="16.5"/></svg>
+    <b>{numeral(rank)}</b></span>;
+}
+
+/** The roll: everyone by rank, the first three under their medals and the first place alone on gold, in the open Season and the past ones alike. */
 export function SeasonLadder({rows,viewerId,openPlayer}:{rows:readonly PlayerRecord[];viewerId?:string;openPlayer:(id:string)=>void}){
   if(!rows.length)return <p className="campaign-quiet">No player has earned Season Points yet.</p>;
+  const rankOf=(row:PlayerRecord)=>row.rank??rows.indexOf(row)+1,isHonoured=(row:PlayerRecord)=>rankOf(row)<=3&&(row.leaguePoints??0)>0;
+  const entry=(row:PlayerRecord)=>{
+    const rank=rankOf(row),points=row.leaguePoints??0,mine=row.playerId===viewerId,honoured=isHonoured(row);
+    // Wins break a tie, so they are shown only where they did.
+    const tied=rows.some(other=>other!==row&&(other.leaguePoints??0)===points&&other.rank!==row.rank);
+    return <tr key={row.playerId} className={[honoured?'place-'+rank:'',mine?'mine':''].join(' ').trim()||undefined}>
+      <td>{honoured?<><RankMedal rank={rank}/><span className="visually-hidden">{rank}</span></>:rank}</td>
+      <th scope="row"><button type="button" className="ladder-name" onClick={()=>openPlayer(row.playerId)}><HeraldicShield player={row}/><span>{row.steamName}{mine&&<span className="visually-hidden"> (you)</span>}
+        {tied&&<small>{row.mainEventWins??0} Main Event wins, {row.warmupWins??0} Warmup wins</small>}</span></button></th>
+      <td>{winLoss(row)}</td><td>{formatLeaguePoints(points)}</td></tr>;
+  };
+  const honoured=rows.filter(isHonoured),others=rows.filter(row=>!isHonoured(row));
   return <table className="season-ladder"><thead><tr><th scope="col">#</th><th scope="col">Retainer</th><th scope="col">W–L</th><th scope="col">Points</th></tr></thead>
-    <tbody>{rows.map((row,i)=>{
-      const rank=row.rank??i+1,points=row.leaguePoints??0,mine=row.playerId===viewerId,first=rank===1&&points>0;
-      // Wins break a tie, so they are shown only where they did.
-      const tied=rows.some(other=>other!==row&&(other.leaguePoints??0)===points&&other.rank!==row.rank);
-      return <tr key={row.playerId} className={[first?'place-1':'',mine?'mine':''].join(' ').trim()||undefined}>
-        <td>{first?<><span aria-hidden="true">{numeral(rank)}</span><span className="visually-hidden">{rank}</span></>:rank}</td>
-        <th scope="row"><button type="button" className="ladder-name" onClick={()=>openPlayer(row.playerId)}><StoneArch mark={new Player(row).initials}/><span>{row.steamName}{mine&&<span className="visually-hidden"> (you)</span>}
-          {tied&&<small>{row.mainEventWins??0} Main Event wins, {row.warmupWins??0} Warmup wins</small>}</span></button></th>
-        <td>{winLoss(row)}</td><td>{formatLeaguePoints(points)}</td></tr>;
-    })}</tbody></table>;
+    {honoured.length>0&&<tbody>{honoured.map(entry)}</tbody>}{others.length>0&&<tbody>{others.map(entry)}</tbody>}</table>;
 }

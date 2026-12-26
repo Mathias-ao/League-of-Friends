@@ -3,6 +3,7 @@ import {ArrowRight} from 'lucide-react';
 import {type EventRecord,type LeagueSnapshot,type PlayerRecord} from '../domain/league';
 import {numeral} from '../domain/pastSeasons';
 import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from '../domain/seasonPoints';
+import {HeraldicShield} from './RetainerPortrait';
 import {EmperorBanner,SeasonLadder} from './SeasonLadder';
 
 /** What winning the next Main Battle pays, from the version the Event stores. A shared pool has no fixed share. */
@@ -26,7 +27,7 @@ export function SeasonStanding({snapshot:s,next,openPlayer,enter}:{snapshot:Leag
       {!s.enteredSeason?<div className="standing-way"><button type="button" className="campaign-enter" onClick={enter}>Enter Season {numeral(s.seasonPlan?.number??1)}<ArrowRight size={16} aria-hidden="true"/></button></div>
         :own&&(above||below&&points>0)&&<div className="standing-way">
           {above?<><span><strong>{pointsWord(gap)}</strong> {gap===0?'apart: ':'to '}{above.steamName}</span>
-            <i role="presentation" style={{'--way':((above.leaguePoints??0)>0?Math.min(100,Math.max(0,points/(above.leaguePoints??0)*100)):0)+'%'} as CSSProperties}/></>
+            <span className="standing-pursuit" aria-hidden="true"><HeraldicShield player={own}/><i style={{'--way':((above.leaguePoints??0)>0?Math.min(100,Math.max(0,points/(above.leaguePoints??0)*100)):0)+'%'} as CSSProperties}/><HeraldicShield player={above}/></span></>
             :<span><strong>You lead</strong>, {pointsWord(points-(below!.leaguePoints??0))} ahead of {below!.steamName}</span>}
           {worth!==null&&<span>Victory in {next!.title} brings <strong>{pointsWord(worth)}</strong></span>}</div>}
       <SeasonLadder rows={rows} viewerId={viewerId} openPlayer={openPlayer}/>
