@@ -72,7 +72,7 @@ The book should feel precious but used. Avoid excessive weathering, heavy backgr
 
 Use the richness of Imperial illumination selectively for Distinctions, honours, special deeds and High Honours. Respect the shared prestige hierarchy: lower-ranked Distinctions receive proportionate framing; the most distinguished honours deserve the finest illumination. A historical turning point is not necessarily an award. Use distinct symbolic treatments rather than presenting a betrayal as a collectible reward.
 
-### 2.2 First Inscription and Personal Leaf (V3 visual direction)
+### 2.2 First Inscription and Personal Leaf
 
 **Owner-approved visual direction, 23 December 2026:** a **battle map drawn upon parchment**, with lightweight ink-and-watercolour strategy vignettes for multiple-choice decisions. The approved visual prototype used **Q4, “The Enemy's Defences Lie Exposed”**: an antique paper manuscript, small overhead map of the route into an enemy's economy, four choice cards for strike/scout/build up/defend, understated burgundy/navy/ochre marks, legible headings and simple progress navigation. The owner accepted this as the **reference feeling**, not a requirement to embed a heavy raster screenshot or re-create every decorative border. Ask the owner for the approved reference screenshot if it is not carried into the implementation session. Use the existing **authentic AoF seal** component rather than copying a placeholder emblem from a mockup.
 
@@ -88,7 +88,7 @@ This is an exception to the rule against personalized Battle illustrations: **th
 - On desktop, four cards form one row as in the accepted Q4 concept when width allows; on tablets 2×2; on narrow phones a readable single column. No mandatory horizontal swipes, ornate page-turn effect, hidden choice offscreen or long initial loading. Explicit **Back / Next**, question count (e.g. 4 of 10), progress marks and save/error/recovery affordances.
 - Reuse shared SVG/vector primitives or small optimized 2D assets, not ten full-screen raster compositions. Prefer a single loaded chapter vignette and four small cards; lazy-load later scenes and avoid holding up interaction on an illustration. The goal is light, near-immediate rendering on ordinary phones; images have accessible alternative treatment, and functional text remains when an asset fails.
 
-**Scene and choice illustration briefs (in A/B/C/D order of [11 §3.2](11-chronicle.md#32-canonical-v3-questions-and-answers)):**
+**Scene and choice illustration briefs (in A/B/C/D order of [11 §3.2](11-chronicle.md#32-initial-questionnaire-catalogue)):**
 
 | Q | Overhead scene-setting vignette | Four small card pictograms, in display order |
 |---|---|---|
