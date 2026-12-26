@@ -83,11 +83,12 @@ export interface ScoringMatchState {
   scoringResultRevision?:number;scoringSnapshot?:{rules?:Record<string,unknown>};
 }
 export interface PointLedgerRow {sourceMatchId?:string;playerId?:string;matchId?:string|null;component?:string;amount?:number;amountUnits?:number;}
+/** A disputed Battle, or one whose points still belong to an earlier result, counts for nothing. */
+export const awardsUnavailable=(match:ScoringMatchState)=>match.status!=="COMPLETED" || !!match.activeResultDisputeId ||
+  isSeasonPointsVersion(match.scoringSnapshot?.rules?.modelVersion) && match.scoringResultRevision!==match.canonicalResult?.revision;
 /** Keep the audit ledger, but remove disputed/unreconciled awards from public standings. */
 export function maskUnavailableSeasonAwards<T extends SeasonStanding>(rows:T[],matches:ScoringMatchState[],ledger:PointLedgerRow[]):T[] {
-  const unavailable=new Map(matches.filter(match=>match.status!=="COMPLETED" || match.activeResultDisputeId ||
-    isSeasonPointsVersion(match.scoringSnapshot?.rules?.modelVersion) &&
-    match.scoringResultRevision!==match.canonicalResult?.revision).map(match=>[match.matchId,match]));
+  const unavailable=new Map(matches.filter(awardsUnavailable).map(match=>[match.matchId,match]));
   return rows.map(row=>{
     let points=0,mainWins=0,warmupWins=0;
     const nets=new Map<string,number>();

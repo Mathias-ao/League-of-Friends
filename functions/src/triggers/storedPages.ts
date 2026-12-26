@@ -32,6 +32,9 @@ export const markPagesOnPair=onDocumentWritten({document:'relationships/{pairId}
 
 export const markPagesOnEvent=onDocumentWritten({document:'events/{eventId}',region,retry},async event=>{
   await markPages(of('event',event.params.eventId));
+  // These decide which Event was the last settled one of its Season.
+  const [was,is]=versions(event).map(row=>JSON.stringify([row?.seasonId,row?.status,row?.startsAt?.toMillis?.(),row?.completedAt?.toMillis?.()]));
+  if(was!==is)await markPages(versions(event).flatMap(row=>of('season',row?.seasonId)));
   // These decide which free-for-all Battles have a Reckoning.
   const [before,after]=versions(event).map(row=>JSON.stringify([row?.seasonId,row?.eventEconomyBalance,row?.officialMatchIds,row?.warmupMatchIds]));
   if(before!==after)await markPages([...versions(event).flatMap(row=>of('statistics',row?.seasonId)),
