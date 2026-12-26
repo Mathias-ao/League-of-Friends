@@ -10,7 +10,7 @@
 | `presentation.minimumComparableBattles` | Comparable Battles an axis needs before anyone, its owner included, sees a value or a direction ([08 §10.3](../product/design/08-personality.md#103-evidence-maturity)). The record's own `minimumComparableBattles` stays 2 and is no longer the limit for showing. | With a release |
 | `presentation.declaredPrior` | What a sealed First Inscription V3 adds to a published value: the place of answers A to D, the two questions of each axis, which question is reversed, the largest weight, and the number of Battles at which it is gone ([08 §10.5](../product/design/08-personality.md#105-first-inscription-v3-small-declared-prior-and-later-comparison)). | With a release |
 | `bands.maturity`, `bands.variableFromBattles` | Comparable Battles for each evidence label and for Variable. | With a release |
-| `bands.tendency` | Scores that separate the five tendencies. 60 and 80 belong to the lower band. The website repeats 40 and 60 in `RevealedRetainer.tsx` and `RetainerSummaryPanel.tsx`, which must change with it. | With a release |
+| `bands.tendency` | Scores that separate the five tendencies. 60 and 80 belong to the lower band. The website repeats 40 and 60 in `RevealedRetainer.tsx`, which must change with it. | With a release |
 | `bands.affinity` | Recent affinity that separates Dormant, Occasional, Practised and Favoured. | With a release |
 | `minimumObservedMinutes` | Shortest Game for the Prosperous–Militarist scale and the Economy identity. | With a release |
 

@@ -42,3 +42,15 @@ test('each summary reads alone: a sealed one stays local, pending reads Developi
   assert.doesNotMatch(dom.window.document.body.textContent!,/Rivalry|Bond|Chronicle/);
   await act(async()=>root.unmount());dom.window.close();
 });
+
+test('another player’s Personality reads as a direction, and as Developing without one',async()=>{
+  const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost/'});
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
+  const axis=(name:string,status:string,direction:string|null)=>({axis:name,labels:[name+' left',name+' right'],status,direction,maturity:'EMERGING',variable:false});
+  const repository={retainerSummary:async(playerId:string,summary:string)=>summary==='PERSONALITY'?{version:'v',playerId,summary,state:'AVAILABLE',
+    sliders:[axis('A','READY','LEFT'),axis('B','READY','BALANCED'),axis('C','READY','RIGHT'),axis('D','DEVELOPING',null)]}:{version:'v',playerId,summary,state:'PENDING'}} as unknown as LeagueRepository;
+  const root=createRoot(dom.window.document.getElementById('app')!);
+  await act(async()=>root.render(React.createElement(RetainerSummaryPanel,{repository,playerId:'p'})));
+  assert.deepEqual([...dom.window.document.querySelectorAll('.summary-axis small')].map(row=>row.textContent),['Toward A left','Balanced','Toward C right','Developing']);
+  await act(async()=>root.unmount());dom.window.close();
+});
