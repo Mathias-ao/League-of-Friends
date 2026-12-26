@@ -19,7 +19,7 @@ const previewRepository=async()=>{
 };
 const button=(re:RegExp)=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent??'')) as HTMLElement|undefined;
 const click=(el:Element|undefined)=>act(async()=>{(el as HTMLElement).click();});
-const choose=(index:number)=>click(document.querySelectorAll('.inscription-answer input')[index]);
+const choose=(index:number)=>click(document.querySelectorAll('.inscription-answers input')[index]);
 
 test('the ceremony is required only for an incomplete inscription and is inert when the feature is off',async()=>{
   assert.equal(ceremonyRequired(null),false);assert.equal(ceremonyRequired(undefined),false);
@@ -52,24 +52,24 @@ test('ceremony journey: welcome, ten saved answers, review, seal, passage; nothi
     assert.match(document.body.textContent!,/Your deeds and history in the league remain exactly as they were/);
     assert.match(document.body.textContent!,/not a rating and they win you nothing/);
     assert.ok(button(/Leave for now/),'sign-out stays available throughout');
-    assert.match(document.body.textContent!,/asks ten short questions/);
+    assert.match(document.body.textContent!,/ten short decisions/);
     await click(button(/Begin the inscription/));
     assert.match(document.querySelector('fieldset')!.textContent!,/Before the First Sword Is Drawn.*What deserves your attention first\?/s);
     for(let i=0;i<10;i++){
-      assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,new RegExp('QUESTION '+(i+1)+' OF 10'));
+      assert.match(document.querySelector('.inscription-count')!.textContent!,new RegExp('Question '+(i+1)+' of 10$'));
       assert.ok(document.querySelector('fieldset [role="radiogroup"]'),'accessible radio group');
-      assert.equal((button(/Next question|Review the inscription/) as HTMLButtonElement).disabled,true,'one answer is required');
+      assert.equal((button(/^(Next|Review)$/) as HTMLButtonElement).disabled,true,'one answer is required');
       await choose(i%5);
-      assert.equal((button(/Next question|Review the inscription/) as HTMLButtonElement).disabled,false);
-      await click(button(/Next question|Review the inscription/));
+      assert.equal((button(/^(Next|Review)$/) as HTMLButtonElement).disabled,false);
+      await click(button(/^(Next|Review)$/));
     }
-    assert.match(document.body.textContent!,/Your words, as they will be written/);
+    assert.match(document.body.textContent!,/Before it is sealed/);
     await click(document.querySelector('.inscription-review button'));
-    assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,/QUESTION 1 OF 10/,'an answer can be changed before sealing');
-    await click(button(/Review the inscription|Next question/));
-    for(let i=1;i<10;i++)await click(button(/Next question|Review the inscription/));
-    await click(button(/Seal the inscription/));
-    assert.match(document.body.textContent!,/THE INSCRIPTION IS SEALED/i);
+    assert.match(document.querySelector('.inscription-count')!.textContent!,/Question 1 of 10/,'an answer can be changed before sealing');
+    await click(button(/^(Next|Review)$/));
+    for(let i=1;i<10;i++)await click(button(/^(Next|Review)$/));
+    await click(button(/Seal the Inscription/));
+    assert.match(document.body.textContent!,/The first leaf.*Aldric.*Sealed on \d+ \w+ \d{4}/s);
     const passage=document.querySelector('.inscription-passage')!.textContent!;
     assert.match(passage,/^Before the Emperor’s seal, Aldric /);assert.match(passage,/What follows shall be written by your deeds\.$/);
     assert.ok(!/admission/i.test(passage),'nothing is attributed to an earlier admission');
@@ -88,7 +88,7 @@ test('a resumed ceremony offers Resume, lands on the first unanswered prompt and
     await act(async()=>root.render(React.createElement(FirstInscriptionCeremony,{repository,initial:state,viewerName:'Aldric',hasHistory:false,canOpenChronicle:false,signOut:()=>{},onFinished:()=>{}})));
     assert.ok(button(/Resume the inscription/));assert.ok(!/history in the league remain/.test(document.body.textContent!));
     await click(button(/Resume the inscription/));
-    assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,/QUESTION 2 OF 10/);
+    assert.match(document.querySelector('.inscription-count')!.textContent!,/Question 2 of 10/);
     // Another window advances the revision; this window's save reports it locally and offers a reload, never overwriting.
     const other=await repository.saveFirstInscriptionAnswer!(state.prompts[1].id,state.prompts[1].answers[2].id,state.revision);
     assert.ok(other.revision>state.revision);
@@ -110,7 +110,7 @@ test('an existing member who cannot yet browse is not offered the Chronicle befo
   try{
     await act(async()=>root.render(React.createElement(FirstInscriptionCeremony,{repository,initial:{...state,status:'IN_PROGRESS',declaration:state.declaration},viewerName:'Aldric',hasHistory:false,canOpenChronicle:false,signOut:()=>{},onFinished:()=>{}})));
     await click(button(/Resume the inscription|Begin the inscription/));
-    await click(button(/Seal the inscription/));
+    await click(button(/Seal the Inscription/));
     assert.ok(!button(/Open your Chronicle/));assert.match(document.body.textContent!,/Enter the season to open your Chronicle/);
   }finally{await act(async()=>root.unmount());}
 });
@@ -136,16 +136,52 @@ test('choosing while a save is in flight keeps the controls enabled and focused,
   try{
     await act(async()=>root.render(React.createElement(FirstInscriptionCeremony,{repository,initial,viewerName:'Aldric',hasHistory:false,canOpenChronicle:false,signOut:()=>{},onFinished:()=>{}})));
     await click(button(/Begin the inscription/));
-    const radios=[...document.querySelectorAll('.inscription-answer input')] as HTMLInputElement[];
+    const radios=[...document.querySelectorAll('.inscription-answers input')] as HTMLInputElement[];
     radios[0].focus();await choose(0);
     assert.equal(document.querySelector('fieldset')!.getAttribute('aria-busy'),'true');
     assert.equal(document.querySelector('fieldset')!.hasAttribute('disabled'),false,'a disabled fieldset would drop keyboard focus');
     radios[1].focus();await choose(1);
-    assert.equal(radios[1].checked,true);assert.equal((button(/Next question/) as HTMLButtonElement).disabled,true);
+    assert.equal(radios[1].checked,true);assert.equal((button(/^Next$/) as HTMLButtonElement).disabled,true);
     await act(async()=>release());await act(async()=>{});
     const state=(await repository.firstInscription())!;
     assert.equal(answerFor(state,state.prompts[0].id),state.prompts[0].answers[1].id);
     assert.equal(document.activeElement,radios[1],'focus stays on the chosen answer');
-    assert.equal((button(/Next question/) as HTMLButtonElement).disabled,false);
+    assert.equal((button(/^Next$/) as HTMLButtonElement).disabled,false);
+  }finally{await act(async()=>root.unmount());}
+});
+
+test('every question has its map and four pictures, silent to a screen reader; the uncertain answer has words only',async()=>{
+  const {hasScene,hasCard,default:Art}=await import('../src/ui/InscriptionArt');
+  const repository=await previewRepository(),state=(await repository.firstInscription())!,{root}=await setup();
+  try{
+    for(const prompt of state.prompts){
+      assert.ok(hasScene(prompt.id),prompt.id);
+      for(const answer of prompt.answers)assert.equal(hasCard(answer.id),!answer.uncertain,answer.id);
+      await act(async()=>root.render(React.createElement(React.Fragment,null,[prompt.id,...prompt.answers.map(a=>a.id)].map(id=>React.createElement(Art,{id,key:id})))));
+      assert.equal(document.querySelectorAll('svg[aria-hidden="true"]').length,5);assert.doesNotMatch(document.body.innerHTML,/NaN|undefined/);
+    }
+    await act(async()=>root.render(React.createElement(FirstInscriptionCeremony,{repository,initial:state,viewerName:'Aldric',hasHistory:false,canOpenChronicle:false,signOut:()=>{},onFinished:()=>{}})));
+    await click(button(/Begin the inscription/));
+    const group=document.querySelector('[role="radiogroup"]')!;
+    assert.equal(group.querySelectorAll('.inscription-card input[type=radio]').length,4);
+    const uncertain=group.querySelector('.inscription-uncertain')!;assert.equal(uncertain.querySelector('svg'),null);assert.equal(uncertain.textContent,'It depends on the map.');
+    assert.equal((uncertain.querySelector('input') as HTMLInputElement).disabled,false);
+    for(const id of group.getAttribute('aria-describedby')!.split(' '))assert.ok(document.getElementById(id)?.textContent,id);
+    assert.equal(document.getElementById('inscription-question')!.textContent,'What deserves your attention first?');
+    await click(uncertain.querySelector('input')!);
+    assert.ok(uncertain.classList.contains('selected'));assert.equal((button(/^Next$/) as HTMLButtonElement).disabled,false);
+  }finally{await act(async()=>root.unmount());}
+});
+
+test('an unfinished older draft keeps its six plain questions in the new book',async()=>{
+  const {firstInscriptionCatalogue}=await import('../../functions/src/engines/firstInscriptionCatalogue');
+  const repository=await previewRepository(),state=(await repository.firstInscription())!,prompts=firstInscriptionCatalogue(),{root}=await setup();
+  const older={...state,version:'AOF_FIRST_INSCRIPTION_V2',status:'IN_PROGRESS' as const,revision:1,prompts,answered:[{promptId:prompts[0].id,answerId:prompts[0].answers[1].id}],remaining:prompts.slice(1).map(p=>p.id)};
+  try{
+    await act(async()=>root.render(React.createElement(FirstInscriptionCeremony,{repository,initial:older,viewerName:'Aldric',hasHistory:false,canOpenChronicle:false,signOut:()=>{},onFinished:()=>{}})));
+    assert.match(document.body.textContent!,/six short decisions/);await click(button(/Resume the inscription/));
+    assert.match(document.querySelector('.inscription-count')!.textContent!,/Question 2 of 6/);
+    assert.equal(document.getElementById('inscription-title')!.textContent,prompts[1].text);
+    assert.equal(document.querySelectorAll('.inscription-answer').length,4);assert.equal(document.querySelector('.inscription-map,.inscription-card'),null);
   }finally{await act(async()=>root.unmount());}
 });
