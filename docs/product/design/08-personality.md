@@ -536,7 +536,7 @@ Personality does not decay simply because a Retainer stops playing.
 
 ### 10.3 Evidence maturity
 
-| Qualified comparable Battles | Status |
+| Qualified comparable canonical Battles | Evidence maturity |
 |---:|---|
 | 0–1 | Developing |
 | 2–4 | Early tendency |
@@ -544,9 +544,9 @@ Personality does not decay simply because a Retainer stops playing.
 | 12–24 | Established personality |
 | 25 or more | Mature personality |
 
-Preserve the existing minimum technical presentation gate of three accepted original Games and three complete canonical Battles, with at least two comparable Battles per numerical dimension.
+These are evidence-quantity descriptors, not Distinction ranks or a rating of certainty. A Retainer starts with no inferred midpoint. Preserve the baseline requirements of at least **three accepted original Games and three complete canonical Battles**. For **each numerical Personality axis**, additionally require **at least three qualified comparable canonical Battles on that axis** before showing its score, slider position, left/right descriptor or any derived numerical tendency to *any* player, including the owner. This is a more conservative presentation gate than the former two-comparable-Battle minimum; it does not alter source admission, the underlying measurements, their stored values or other dimensions' qualification.
 
-These maturity bands describe evidence quantity, not Distinction ranks or statistical certainty.
+A profile may show a quiet neutral **Developing** or **Context-limited** state for an unavailable axis, without numeric position, direction or declaration-derived hints; other qualified axes can appear independently. Do not convert a missing or invalid measurement into zero or fifty. This evidence gate is separate from the Grand Opening: an eligible Personality summary may be visible to authenticated league members **before or after** it, under the existing disclosure authority. A source correction that lowers qualification below the gate removes the previously published numeric value from *every* authorized reader, page and cache.
 
 ### 10.4 Tendency bands
 
@@ -563,6 +563,26 @@ After at least five qualified samples, an interquartile range of at least 40 poi
 This distinguishes consistent mixed tendencies from alternating strategic extremes.
 
 Insufficient evidence must never produce an invented midpoint.
+
+---
+
+### 10.5 First Inscription V3: small declared prior and later comparison
+
+The original First Inscription is **declared** identity, stored privately as a dated historical record; it is not replay evidence. Its ten-question V3 catalogue, version handling and protected literature belong to [11 §3](11-chronicle.md#3-first-inscription-and-admission). The owner-approved V3 declaration influences only the **eligible published Personality projection**. The measured result and its career/recent history remain genuine gameplay-only and must always be retrievable internally without the declaration. A V1/V2 inscription has **no numerical prior**, and no member is re-questioned or retroactively assigned an invented answer.
+
+**Initial calibration, subject to owner E2E and genuine Battle review:**
+
+- For each axis, two separate V3 answers are mapped **server-side**. Within Q1–Q3 and Q5–Q8, A/B/C/D map respectively to **10 / 35 / 65 / 90** on that assigned 0–100 axis. The Q4 order is reversed: A/B/C/D map to **90 / 65 / 35 / 10** on Cautious–Daring. An answer U means **unsettled**, not a midpoint; Q9 and Q10 never affect scores.
+- Let m be the number of settled answers for that axis (0, 1 or 2). For m greater than zero, D is the arithmetic mean of their anchor values. If m=0, D is **absent**, not 50.
+- Let n be the number of independently qualified **comparable canonical Battles for the axis**, preserving one Battle per unit and all required Game evidence gates. Let G be the existing gameplay-only score from §10.2: 0.75 × career median + 0.25 × recent-three median. Do not recompute or store G from the declaration.
+- Only if §10.3's full presentation gate is met, compute **published score P = clamp(G + w × (D − G), 0, 100)**, where **w = 0.10 × max(0, min(1, (10 − n) / 7)) × (m / 2)**. For m=0, P=G. Preserve full precision until final presentation.
+- At n=3 with both answers settled, the declared contribution is at most 10% of the difference from G; at n=5 it is about 7.14%, n=7 about 4.29%, and **n≥10 gives exactly P=G**. With one settled answer, halve those maxima. The declaration never counts as a Battle, cannot unlock a missing score and never changes sample status, qualification or maturity.
+- Derive the public tendency band and value from **P after qualification**; derive evidence maturity, variability and all internal source diagnostics from **G and actual qualified Battles** only. Store/version the bounded mapping and numeric parameters with the Personality configuration in **functions/config/personality.json**, following the approved configuration fingerprint and independent-review workflow. The client must not calculate or receive D, m, raw self-declared answers or w. Source corrections and configuration changes rebuild P deterministically through existing league-meaning/read-model pathways; they never rewrite the sealed First Leaf.
+- Do not use this prior for earned identity, Reputation, Relationships, ratings, Gold, Season Points, awards, War Room eligibility or any other progression. Do not mark the published slider as directly measured without preserving the distinction in the owner's private interpretation.
+
+**Private Chronicle comparison** (not a public Personality label or a hidden challenge): it is permissible only when **n≥5**, the original declared axis has an unambiguous leaning (**D≤35 or D≥65**), the gameplay-only G is unambiguously to one side (**G≤35 or G≥65**), and there is no Variable descriptor (**interquartile range below 40**). Consistent means both lie on the same side, challenged means opposite sides; anything mixed, unsettled, unavailable, context-limited or variable is **not established**, and generates no retrospective claim. Use **G, never P**, to avoid mechanically confirming a Retainer's own words. This axis-level comparison does not imply a specific raid, courage, motive or other unmeasured behaviour. In particular, §6 measures forward strategic **building** commitments rather than direct attacks; Q4 is only indirectly comparable. Follow [11 §3.4](11-chronicle.md#34-what-later-battles-canand-cannot-test) and [11 §4.2](11-chronicle.md#42-claim-discipline).
+
+For **evolution** over time, do not infer a change from one anomalous Battle. Where the source supports it, compare two **non-overlapping, chronologically ordered windows of at least three qualified comparable Battles** each, using their median scores and requiring clearly opposed polarities as above. The later private Chronicle note must cite the real qualifying window/date through server provenance, be stable under replay/corrections and not be appended repeatedly for the same crossing. The original inscription is never revised. No forced automatic narrative is required when the evidence is inconclusive.
 
 ---
 
@@ -959,7 +979,7 @@ Do not introduce a separate main navigation tab.
 ### 18.1 Principal profile elements
 
 - Selected Retainer portrait and earned identity.
-- Four independent, read-only Personality sliders, visible to every authenticated Retainer.
+- Four independent, read-only Personality sliders, shown to authenticated Retainers **only after the genuine evidence gate for each axis** (§10.3); otherwise a neutral Developing or Context-limited state.
 - Access to the identity collection.
 
 The selected portrait, name and earned identity dominate the warm wood and aged-gold personal profile. Personality occupies approximately 40% of the combined Personality/Reputation composition and Reputation 60%, before and after the Grand Opening. Relationships are absent until their authorized revelation, including empty placeholders and progression teasers.
@@ -972,7 +992,7 @@ Reputation and Relationships retain their own independently designed presentatio
 
 Use thematic endpoint names.
 
-The sliders are read-only representations of measured tendencies, not controls that allow players to alter their Personality.
+The sliders are read-only representations of evidence-backed tendencies (with V3's temporary, bounded declared prior where eligible), not controls that allow players to alter their Personality. Their values remain concealed until §10.3's genuine-evidence gate.
 
 Display insufficient or context-limited evidence honestly.
 
@@ -1016,7 +1036,7 @@ Personality is no longer beneath the veil (the owner's 19 December 2026 vision u
 | Earned portrait identities | Gradually unlocked |
 | Identity selection and earned identity collection | Available |
 | Personality measurements | Develop continuously |
-| Personality sliders (profile summary) | Visible to every authenticated Retainer, before and after the Grand Opening |
+| Personality sliders (profile summary) | Visible to authenticated Retainers **only after each axis has sufficient genuine qualified Battles (§10.3)**; independent of the Grand Opening |
 | Detailed Personality interpretation and evidence | Owner-private |
 
 Retainers should experience tangible identity development before the War Room opens.
@@ -1027,7 +1047,7 @@ Do not expose detailed private Personality evidence to other Retainers through p
 
 Portraits are independently earned from military and economic traditions and must not stand in for slider values.
 
-The Grand Opening of the War Room ([12](12-war-room.md#3-grand-opening-and-permanent-access)) presents the Retainer's Personality within the ceremonial hall but is no longer what makes it visible. The First Inscription records declared identity and supplies no measured Personality or earned-identity credit. Independently eligible War Room warfare or Race evidence may qualify under the same applicable source and opportunity rules.
+The Grand Opening of the War Room ([12](12-war-room.md#3-grand-opening-and-permanent-access)) presents the Retainer's Personality within the ceremonial hall but is no longer what makes it visible. The First Inscription records declared identity and supplies no measured evidence or earned-identity credit. Only new V3 inscriptions provide the bounded temporary influence on the otherwise gameplay-only **published** Personality score (§10.5), after qualification. Independently eligible War Room warfare or Race evidence may qualify under the same applicable source and opportunity rules.
 
 ---
 
@@ -1113,7 +1133,7 @@ Confirm that:
 
 Confirm that:
 
-- A new Retainer starts with a neutral identity.
+- A new Retainer starts with a neutral identity, no numerical Personality slider before the evidence gate and no archetype from the First Inscription.
 - Earned portraits provide satisfying natural discovery.
 - Players retain control over portrait selection.
 - Personality and identity remain independent.
