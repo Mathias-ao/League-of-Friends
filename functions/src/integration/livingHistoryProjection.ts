@@ -63,7 +63,7 @@ export function projectLivingHistory(owner:string,battles:PersonalityHistoryBatt
   const sliders=livingAxes.map(axis=>{
     const rows=complete.flatMap(battle=>{
       const {context,observation}=aggregateAxis(battle.measures.map(game=>game.axes[axis]));
-      return observation.status==='QUALIFIED'?[{context,value:observation.value,battle}]:[];
+      return observation.status==='QUALIFIED'?[{context,value:observation.value,atMs:battle.playedAtMs,battle}]:[];
     });
     return personalitySeries(axis,rows,minimum,config,(left,right)=>compareChronology(left.battle,right.battle));
   });

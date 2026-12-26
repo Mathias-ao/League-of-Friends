@@ -185,3 +185,18 @@ test('an unfinished older draft keeps its six plain questions in the new book',a
     assert.equal(document.querySelectorAll('.inscription-answer').length,4);assert.equal(document.querySelector('.inscription-map,.inscription-card'),null);
   }finally{await act(async()=>root.unmount());}
 });
+
+test('words and deeds stand side by side in the own book only, dated, and not at all while nothing is established',async()=>{
+  const {PlayerLivingHistory}=await import('../src/ui/PlayerLivingHistory');
+  const note={axis:'CAUTIOUS_DARING',text:'Aldric spoke readily of venture; in the Battles since, some strategic works have often been set forward, beyond home ground.',throughMs:Date.UTC(2027,0,3,12)};
+  for(const [book,laterPlay,shown] of [[true,[note],true],[false,[note],false],[true,[],false],[true,undefined,false]] as const){
+    const repository={currentAuthUid:()=>'u',onAuthChange:()=>()=>{},myLivingHistory:async()=>({version:'AOF_LIVING_HISTORY_PLAYER_V1',ownerPlayerId:'p',
+      selectedIdentityId:'RETAINER',identities:[{id:'RETAINER',name:'Retainer',affinityBand:null}],laterPlay,personality:{status:'VEILED'}})} as never;
+    const {root}=await setup();
+    try{
+      await act(async()=>root.render(React.createElement(PlayerLivingHistory,{repository,ownerId:'p',book})));
+      assert.equal(document.body.textContent!.includes(note.text+' Battles to 3 January 2027'),shown);
+      assert.equal(/Words and deeds/.test(document.body.textContent!),shown);
+    }finally{await act(async()=>root.unmount());}
+  }
+});

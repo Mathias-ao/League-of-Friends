@@ -1,6 +1,6 @@
 {
   "$comment": "Personality and earned identity values already in use. 'configuration' must equal the owner's approval record, and players' results use the record, not this copy. See docs/design/personality.md before editing.",
-  "version": "AOF_PERSONALITY_V3",
+  "version": "AOF_PERSONALITY_V4",
   "configuration": {
     "version": "AOF_LIVING_HISTORY_BALANCE_V1",
     "revision": 2,
@@ -64,7 +64,8 @@
         "SETTLER_EXPANSIONIST": ["Q7", "Q8"]
       },
       "reversed": ["Q4"]
-    }
+    },
+    "laterPlay": { "fromBattles": 5, "leftUpTo": 35, "rightFrom": 65 }
   },
   "minimumObservedMinutes": { "prosperousMilitarist": 20, "economy": 30 }
 }

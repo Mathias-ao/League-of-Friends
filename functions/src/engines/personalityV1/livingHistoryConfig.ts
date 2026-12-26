@@ -96,7 +96,9 @@ export interface PersonalityBalance {
   /** Not in the approval record: these take effect with a release. */
   readonly bands:{readonly [K in keyof Bands]:Readonly<Record<Bands[K],number>>}&{readonly variableFromBattles:number};
   /** When and how a measured value is shown (08 §10.3, §10.5). Never part of the measurement or of the record. */
-  readonly presentation:{readonly minimumComparableBattles:number;readonly declaredPrior:DeclaredPrior};
+  readonly presentation:{readonly minimumComparableBattles:number;readonly declaredPrior:DeclaredPrior;
+    /** When the owner's leaf may set declared and measured play side by side. Both must lean clearly. */
+    readonly laterPlay:Readonly<{fromBattles:number;leftUpTo:number;rightFrom:number}>};
   readonly minimumObservedMinutes:Readonly<{prosperousMilitarist:number;economy:number}>;
 }
 export interface DeclaredPrior {readonly inscription:string;
@@ -107,8 +109,9 @@ export interface DeclaredPrior {readonly inscription:string;
 /** The version in use and the fingerprint of exactly its numbers. This check is in addition to the
  * owner's approval record, which alone decides the configuration that players' results use. */
 const approved:Readonly<Record<string,string>>=Object.freeze({
-  // Owner, 26 December 2026 (08 §10.3, §10.5): three comparable Battles before a value shows, and the small declared part.
-  AOF_PERSONALITY_V3:'71f72c9722f14b782df5f4d65a06cea88a1ea7c1ae666d1c98fee5ac1fb547d7',
+  // Owner, 26 December 2026 (08 §10.3, §10.5): three comparable Battles before a value shows, the small declared part, and
+  // the private comparison with later play.
+  AOF_PERSONALITY_V4:'e9177070522e242a853df3095965896d138b3514451a97e0acc27cec71ac83e6',
 });
 const bandKeys={maturity:['earlyTendencyFrom','emergingFrom','establishedFrom','matureFrom'],
   tendency:['strongLeftBelow','leaningLeftBelow','mixedUpTo','leaningRightUpTo'],
@@ -126,10 +129,11 @@ export function preparePersonalityBalance(input:unknown):PersonalityBalance{
       name==='maturity'&&!limits.every(limit=>integer(limit)))throw Error('Personality '+name+' bands must increase within their range.');
   }
   if(!integer(bands.variableFromBattles))throw Error('Personality variableFromBattles must be a whole number of at least 1.');
-  const presentation=record(raw.presentation,['minimumComparableBattles','declaredPrior'],'Personality presentation');
+  const presentation=record(raw.presentation,['minimumComparableBattles','declaredPrior','laterPlay'],'Personality presentation');
   const prior=record(presentation.declaredPrior,['inscription','anchors','reversed','axes','largestWeight','goneFromBattles'],'Personality declared prior');
   const axes=record(prior.axes,Object.keys(LIVING_AXES),'Personality declared axes'),questions=Object.values(axes).flat();
-  if(!integer(presentation.minimumComparableBattles,3)||!integer(prior.goneFromBattles,(presentation.minimumComparableBattles as number)+1)||
+  const later=record(presentation.laterPlay,['fromBattles','leftUpTo','rightFrom'],'Personality later play');
+  if(!integer(later.fromBattles,5)||!within(later.leftUpTo,0,49)||!within(later.rightFrom,51,100)||!integer(presentation.minimumComparableBattles,3)||!integer(prior.goneFromBattles,(presentation.minimumComparableBattles as number)+1)||
     prior.inscription!=='AOF_FIRST_INSCRIPTION_V3'||!increasing(prior.anchors,4,0,100)||!within(prior.largestWeight,0,.1)||
     !Object.values(axes).every(row=>Array.isArray(row)&&row.length===2)||new Set(questions).size!==8||
     !questions.every(id=>typeof id==='string'&&/^Q[1-8]$/.test(id))||

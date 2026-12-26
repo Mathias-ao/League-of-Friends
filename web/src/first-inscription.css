@@ -100,3 +100,5 @@
 .chronicle-first-inscription blockquote{margin:12px 0 0;text-align:left}
 .chronicle-first-inscription p{margin:0;color:#3f2d1d;font:1.12rem/1.85 Georgia,'Times New Roman',serif}
 .chronicle-first-inscription p:first-letter{float:left;margin:6px 8px 0 0;color:#893f35;font:500 3.2rem/.9 Cinzel,serif}
+.chronicle-later-play p{margin:8px 0;color:#3f2d1d;font:1.08rem/1.7 Georgia,'Times New Roman',serif}
+.chronicle-later-play time{display:block;color:#6a553c;font:italic .92rem Georgia,serif}

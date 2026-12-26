@@ -9,6 +9,7 @@
 | `configuration.military` | Per tradition: meaningful quantity, substantial quantity, minimum share, strong-focus share. | Only through the owner's approval record |
 | `presentation.minimumComparableBattles` | Comparable Battles an axis needs before anyone, its owner included, sees a value or a direction ([08 §10.3](../product/design/08-personality.md#103-evidence-maturity)). The record's own `minimumComparableBattles` stays 2 and is no longer the limit for showing. | With a release |
 | `presentation.declaredPrior` | What a sealed First Inscription V3 adds to a published value: the place of answers A to D, the two questions of each axis, which question is reversed, the largest weight, and the number of Battles at which it is gone ([08 §10.5](../product/design/08-personality.md#105-first-inscription-v3-small-declared-prior-and-later-comparison)). | With a release |
+| `presentation.laterPlay` | The owner's private comparison of the sealed words with later play: the comparable Battles it needs, and how clearly both must lean ([08 §10.5](../product/design/08-personality.md#105-first-inscription-v3-small-declared-prior-and-later-comparison)). | With a release |
 | `bands.maturity`, `bands.variableFromBattles` | Comparable Battles for each evidence label and for Variable. | With a release |
 | `bands.tendency` | Scores that separate the five tendencies. 60 and 80 belong to the lower band. The website repeats 40 and 60 in `RevealedRetainer.tsx`, which must change with it. | With a release |
 | `bands.affinity` | Recent affinity that separates Dormant, Occasional, Practised and Favoured. | With a release |
@@ -25,6 +26,6 @@ Run `npm run build --prefix functions`. It validates the file and prints its ver
 
 **Version 2 (`AOF_PERSONALITY_V2`, owner, 22 December 2026)** adds `forwardShareMultiplier`. A record without it is refused, so these Functions show no Personality until the owner's new record is in place, and older Functions refuse the new record. Release and renew together. The buildings that count are in `livingHistoryEvidence.ts`.
 
-**Version 3 (`AOF_PERSONALITY_V3`, owner, 26 December 2026)** adds `presentation`. `configuration` and its digest are unchanged, so every approval record stays valid and nothing is renewed at the release. The measured value never holds the declared part: `integration/publishedPersonality.ts` is the only place where a value leaves the server.
+**Version 4 (`AOF_PERSONALITY_V4`, owner, 26 December 2026)** adds `presentation`; version 3 was never released. `configuration` and its digest are unchanged, so every approval record stays valid and nothing is renewed at the release. The measured value never holds the declared part: `integration/publishedPersonality.ts` is the only place where a value leaves the server.
 
 **The older practical policy keeps its own numbers.** `AOF_PERSONALITY_V1_PRACTICAL_SOURCE_PROXIES_1` is pinned byte for byte in `practicalPolicyResource.ts`, and `AOF_EU_AUTOMATIC_PROGRESSION_SHA256` depends on it and on the build rules in `buildQualification.ts`. Do not move or edit either: progression stops until the setting and the approval records follow.

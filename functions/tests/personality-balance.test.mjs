@@ -18,7 +18,7 @@ const text=readFileSync(join(functions,'config/personality.json'),'utf8');
 const raw=()=>JSON.parse(text);
 
 test('the file holds exactly the approved numbers and changes no pin',()=>{
-  assert.equal(PERSONALITY_BALANCE.version,'AOF_PERSONALITY_V3');
+  assert.equal(PERSONALITY_BALANCE.version,'AOF_PERSONALITY_V4');
   assert.equal(LIVING_HISTORY_BALANCE_DIGEST,'f11cded08f577a5a385b9055c5087b27b925a54c407d9a8e0fed3fc0a2c04a90');
   assert.equal(AUTOMATIC_PROGRESSION_SHA256,'a5925a24f815e9eac92087b2cb32bfbc630a49a2c9380e56bde61232b9916a7d');
   assert.equal(PRACTICAL_POLICY_SHA256,'7ec5d2dce94eb6e04e0a5f3a1130b54fc0b890489ffa7bb652996e136e32083c');
@@ -57,7 +57,7 @@ test('three comparable Battles and the declared part are release settings: the a
   assert.equal('presentation' in LIVING_HISTORY_BALANCE,false);
   for(const update of [p=>{p.minimumComparableBattles=2;},p=>{p.declaredPrior.largestWeight=.11;},p=>{p.declaredPrior.goneFromBattles=3;},
     p=>{p.declaredPrior.anchors=[35,10,65,90];},p=>{p.declaredPrior.axes.CAUTIOUS_DARING=['Q1','Q4'];},p=>{p.declaredPrior.axes.CAUTIOUS_DARING=['Q3','Q9'];},
-    p=>{p.declaredPrior.reversed=['Q9'];},p=>{p.declaredPrior.inscription='AOF_FIRST_INSCRIPTION_V2';},p=>{delete p.declaredPrior;}]){
+    p=>{p.declaredPrior.reversed=['Q9'];},p=>{p.declaredPrior.inscription='AOF_FIRST_INSCRIPTION_V2';},p=>{p.laterPlay.fromBattles=4;},p=>{p.laterPlay.leftUpTo=50;},p=>{p.laterPlay.rightFrom=50;},p=>{delete p.declaredPrior;}]){
     const input=raw();update(input.presentation);assert.throws(()=>preparePersonalityBalance(input),/presentation/);
   }
 });
@@ -83,7 +83,7 @@ test('comments and field order keep the approval; any other change is refused',(
   for(const update of [input=>{input.configuration.tierMarks[0]=4;},input=>{input.bands.tendency.mixedUpTo=61;},input=>{input.minimumObservedMinutes.economy=31;}]){
     const input=raw();update(input);assert.throws(()=>approvedPersonalityBalance(input),/differs from the approved numbers/);
   }
-  assert.throws(()=>approvedPersonalityBalance({...raw(),version:'AOF_PERSONALITY_V4'}),/V4 is not approved/);
+  assert.throws(()=>approvedPersonalityBalance({...raw(),version:'AOF_PERSONALITY_V5'}),/V5 is not approved/);
 });
 
 test('a bad file stops the Personality code from loading',()=>{

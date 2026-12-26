@@ -28,6 +28,7 @@ function closed(request:unknown,fields:readonly string[]):Bag{
     throw new HttpsError('invalid-argument','Only '+(fields.join(', ')||'no fields')+' are accepted; no player or identity argument.');
   return request as Bag;
 }
+const millis=(at:any):number=>at?.toMillis?at.toMillis():new Date(at).getTime();
 const stale=()=>new HttpsError('aborted','The inscription changed on another device. Reload to resume.');
 const revisionOf=(value:unknown)=>{
   if(!Number.isSafeInteger(value)||(value as number)<0)throw new HttpsError('invalid-argument','expectedRevision must be a non-negative integer.');
@@ -49,7 +50,7 @@ function present(doc:Bag|undefined){
     answered:edition.ids.filter(id=>answers[id]).map(id=>({promptId:id,answerId:answers[id]})),
     remaining:remainingIn(edition,answers),
     declaration:status==='COMPLETED'?{openingPassage:doc!.declaration.openingPassage,
-      inscribedAtMs:doc!.completedAt.toMillis?doc!.completedAt.toMillis():new Date(doc!.completedAt).getTime()}:null};
+      inscribedAtMs:millis(doc!.completedAt)}:null};
 }
 
 export async function readMyFirstInscription(input:Input){
@@ -122,19 +123,20 @@ export async function readInscriptionLeaf(input:{db:any;actor:{playerId:string};
   if(!firstInscriptionEnabled(input.env))return null;
   const doc=await ownDoc(input);
   if(doc?.status!=='COMPLETED')return null;
-  const at=doc.completedAt;
-  return {openingPassage:doc.declaration.openingPassage as string,inscribedAtMs:at.toMillis?at.toMillis():new Date(at).getTime()};
+  return {openingPassage:doc.declaration.openingPassage as string,inscribedAtMs:millis(doc.completedAt)};
 }
 
-/** Server-only: the answers of a sealed V3 inscription, for the declared part of a published Personality value (08 §10.5).
+/** Server-only: a sealed V3 inscription, for the declared part of a published Personality value and the owner's comparison (08 §10.5).
  * Older inscriptions carry none. Reads through the caller's transaction, so a stored profile depends on it. */
-export async function readSealedV3Answers(tx:any,db:any,playerId:string,env:NodeJS.ProcessEnv):Promise<DeclaredAnswers|null>{
+export async function readSealedV3(tx:any,db:any,playerId:string,env:NodeJS.ProcessEnv):
+  Promise<{answers:DeclaredAnswers;name:string;atMs:number}|null>{
   if(!firstInscriptionEnabled(env))return null;
   let doc;
   try{doc=(await declarations.inscription.read(db.doc(inscriptionPath(playerId)),tx)).payload;}
   // An inscription that fails its own check says nothing. The measured values still stand.
   catch(error){if(error instanceof BindingMismatch)return null;throw error;}
-  return doc?.status==='COMPLETED'&&doc.version===V3_EDITION.version&&!remainingIn(V3_EDITION,doc.answers??{}).length?doc.answers:null;
+  if(doc?.status!=='COMPLETED'||doc.version!==V3_EDITION.version||remainingIn(V3_EDITION,doc.answers??{}).length)return null;
+  return {answers:doc.answers,name:inscriptionName(doc.declaration?.nameAtInscription),atMs:millis(doc.completedAt)};
 }
 
 /** Season-entry enforcement (design 11 section 3.1): inside the caller's own transaction, a Retainer who has not yet

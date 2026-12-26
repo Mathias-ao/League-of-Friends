@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FIRST_INSCRIPTION_PROMPT_IDS,FIRST_INSCRIPTION_VERSION,composeOpeningPassage} from '../lib/engines/firstInscriptionCatalogue.js';
 import {V3_EDITION,composeFirstLeaf,editionOf} from '../lib/engines/firstInscriptionV3.js';
-import {LIVING_AXES,LIVING_HISTORY_BALANCE as config,LIVING_HISTORY_BALANCE_DIGEST} from '../lib/engines/personalityV1/livingHistoryConfig.js';
-import {personalitySeries} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
-import {declaredOn,publishPersonality} from '../lib/integration/publishedPersonality.js';
-import {completeMyFirstInscription,readMyFirstInscription,readSealedV3Answers,saveMyFirstInscriptionAnswer}
+import {LIVING_AXES,LIVING_HISTORY_BALANCE as config,LIVING_HISTORY_BALANCE_DIGEST,PERSONALITY_BALANCE} from '../lib/engines/personalityV1/livingHistoryConfig.js';
+import {personalitySeries,prosperousMilitarist} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
+import {declaredOn,publishPersonality,reflectOnLaterPlay} from '../lib/integration/publishedPersonality.js';
+import {completeMyFirstInscription,readMyFirstInscription,readSealedV3,saveMyFirstInscriptionAnswer}
   from '../lib/queries/firstInscriptionService.js';
 import {readMyLivingHistory} from '../lib/queries/getMyLivingHistory.js';
 import {memoryFirestore} from './support/memory-firestore.mjs';
@@ -82,7 +82,7 @@ test('a new inscription is V3: ten answers saved, sealed once and dated; the ans
   assert.equal(records.has('chronicleInscriptions/p1'),false);
   const nine=await fill(call,V3_EDITION.ids.slice(0,9),id=>given[id]);assert.deepEqual(nine.remaining,['Q10']);
   await assert.rejects(call(completeMyFirstInscription,{expectedRevision:nine.revision}),e=>e.code==='failed-precondition');
-  assert.equal(await db.runTransaction(tx=>readSealedV3Answers(tx,db,'p1',env)),null,'a draft carries no weight');
+  assert.equal(await db.runTransaction(tx=>readSealedV3(tx,db,'p1',env)),null,'a draft carries no weight');
   const full=await fill(call,['Q10'],id=>given[id]),sealed=await call(completeMyFirstInscription,{expectedRevision:full.revision});
   assert.deepEqual(sealed.declaration,{openingPassage:composeFirstLeaf('Aldric',given),inscribedAtMs:Date.parse('2026-12-26T10:00:00Z')});
   assert.doesNotMatch(JSON.stringify({...sealed,prompts:[],declaration:null}),/declared|digest|anchor|weight|leaning/i);
@@ -91,8 +91,8 @@ test('a new inscription is V3: ten answers saved, sealed once and dated; the ans
   assert.deepEqual(await call(completeMyFirstInscription,{expectedRevision:0}),sealed);
   await assert.rejects(call(saveMyFirstInscriptionAnswer,{promptId:'Q1',answerId:'Q1D',expectedRevision:sealed.revision}),e=>e.code==='failed-precondition');
   assert.equal(records.get('chronicleInscriptions/p1'),stored);
-  assert.deepEqual(await db.runTransaction(tx=>readSealedV3Answers(tx,db,'p1',env)),given);
-  assert.equal(await db.runTransaction(tx=>readSealedV3Answers(tx,db,'p1',{})),null,'nothing while the feature is off');
+  assert.deepEqual(await db.runTransaction(tx=>readSealedV3(tx,db,'p1',env)),{answers:given,name:'Aldric',atMs:Date.parse('2026-12-26T10:00:00Z')});
+  assert.equal(await db.runTransaction(tx=>readSealedV3(tx,db,'p1',{})),null,'nothing while the feature is off');
 });
 
 test('older drafts resume and seal as V2 with their answers; sealed V1 and V2 stay as they are and carry no weight',async()=>{
@@ -107,7 +107,7 @@ test('older drafts resume and seal as V2 with their answers; sealed V1 and V2 st
     assert.equal(sealed.version,FIRST_INSCRIPTION_VERSION);
     assert.equal(sealed.declaration.openingPassage,composeOpeningPassage('Aldric',{...draft.answers,...rest}));
     assert.equal(records.get('chronicleInscriptions/p1').declaration.declared.kind,'DECLARED');
-    assert.equal(await db.runTransaction(tx=>readSealedV3Answers(tx,db,'p1',env)),null);
+    assert.equal(await db.runTransaction(tx=>readSealedV3(tx,db,'p1',env)),null);
   }
   const old={version:'AOF_FIRST_INSCRIPTION_V1',status:'COMPLETED',revision:7,answers:Object.fromEntries(FIRST_INSCRIPTION_PROMPT_IDS.map(id=>[id,'x'])),
     completedAt:new Date(5),declaration:{openingPassage:'Words of that day.'}};
@@ -164,6 +164,44 @@ test('a correction below three Battles hides the value again; one axis never ope
   assert.deepEqual(sliders.map(row=>row.value===null),[true,false]);
 });
 
+test('the owner’s leaf sets words beside deeds only when both lean clearly and every Battle came later',()=>{
+  const sealedAt=1000,axis='CAUTIOUS_DARING';
+  const later=(values,{letters='UUDAUUUUUU',from=2000,name='Aldric',on=axis}={})=>{
+    const measured=personalitySeries(on,values.map((value,i)=>({context:'c',value,atMs:from+i})),true,config);
+    return reflectOnLaterPlay([measured],letters&&{answers:answers(letters),name,atMs:sealedAt});
+  };
+  const same=[80,80,80,80,80],other=[20,20,20,20,20];
+  assert.deepEqual(later(same),[{axis,throughMs:2004,text:'Aldric spoke readily of venture; in the Battles since, some strategic works have often been set forward, beyond home ground.'}]);
+  assert.equal(later(other)[0].text,'Aldric spoke readily of venture; yet in the Battles since, the strategic works have more often risen on guarded home ground.');
+  assert.match(later(other,{letters:'UUADUUUUUU'})[0].text,/spoke for guarded ground; in the Battles since/);
+  for(const [label,values,options] of [['four Battles',same.slice(1)],['mixed play',[50,50,50,50,50]],['just inside the middle',Array(5).fill(64.9)],
+    ['variable play',[80,80,80,20,20,80]],['mixed words',same,{letters:'UUAAUUUUUU'}],['uncertain words',same,{letters:'UUUUUUUUUU'}],
+    ['words on another axis',same,{letters:'DDUUUUUUUU'}],['no inscription',same,{letters:null}],['a Battle before the sealing',same,{from:999}]])
+    assert.deepEqual(later(values,options),[],label);
+  // The declared part alone can never make its own confirmation: 64.5 is published above 65 but measured below it.
+  const near=personalitySeries(axis,Array.from({length:5},(_,i)=>({context:'c',value:64.5,atMs:2000+i})),true,config);
+  assert.ok(publishPersonality([near],answers('UUDAUUUUUU')).sliders[0].value>65);
+  assert.deepEqual(reflectOnLaterPlay([near],{answers:answers('UUDAUUUUUU'),name:'Aldric',atMs:sealedAt}),[]);
+  for(const on of Object.keys(LIVING_AXES))for(const letters of ['AAADAAAAAA','DDDADDDDDD'])for(const values of [same,other]){
+    const [note]=later(values,{on,letters});assert.ok(note,on);
+    assert.doesNotMatch(note.text,/\b(he|she|his|her|they|their|them|brave|courage|coward|won|lost|victor\w*|always|never|because)\b|\d/i);
+  }
+  assert.equal('playedMs' in publishPersonality([near],null).sliders[0],false,'no date leaves with the value');
+  assert.deepEqual(reflectOnLaterPlay([series(axis,same)],{answers:answers('UUDAUUUUUU'),name:'Aldric',atMs:sealedAt}),[],'no dates, nothing said');
+  // Each sentence against the share that a value at the very limit stands for (08 §§5, 6 and 8).
+  const {leftUpTo,rightFrom}=PERSONALITY_BALANCE.presentation.laterPlay;
+  const seen=(on,value)=>later(Array(5).fill(value),{on,letters:'AAADAAAAAA'})[0].text.split('Battles since, ')[1];
+  const forward=value=>value/100/config.forwardShareMultiplier;
+  assert.ok(forward(rightFrom)<.2);assert.match(seen('CAUTIOUS_DARING',rightFrom),/^some /,'a sixth forward is not most');
+  assert.ok(1-forward(leftUpTo)>.9);assert.match(seen('CAUTIOUS_DARING',leftUpTo),/more often .* home ground/);
+  const arms=value=>{let share=0;while(prosperousMilitarist(share,share,config)<value)share+=.001;return share;};
+  assert.ok(arms(rightFrom)>1/3&&arms(rightFrom)<.5);assert.match(seen('PROSPEROUS_MILITARIST',rightFrom),/a good share/);
+  assert.ok(arms(leftUpTo)<=.26);assert.match(seen('PROSPEROUS_MILITARIST',leftUpTo),/only a modest share/);
+  // Settler and Expansionist is the plain share away from home, so both limits are a clear majority.
+  assert.ok(rightFrom>50&&leftUpTo<50);assert.match(seen('SETTLER_EXPANSIONIST',rightFrom),/more often .* far from home/);
+  assert.match(seen('SETTLER_EXPANSIONIST',leftUpTo),/more often .* close to home/);
+});
+
 test('the profile reads the inscription in its closing transaction, and one that fails its own check says nothing',async()=>{
   const f=await ready(),input={...f.input,env:{...f.input.env,...env,AOF_LIVING_HISTORY_PERSONALITY:'v1'}},read=[];
   f.rows.set('privatePilotApprovals/AOF_LIVING_HISTORY_PERSONALITY_V1',{version:'AOF_LIVING_HISTORY_RUNTIME_V1',project:input.env.GCLOUD_PROJECT,
@@ -177,5 +215,5 @@ test('the profile reads the inscription in its closing transaction, and one that
   const {call,records,db}=await context(),given=answers('DDDDDDDDDD'),full=await fill(call,V3_EDITION.ids,id=>given[id]);
   await call(completeMyFirstInscription,{expectedRevision:full.revision});
   records.set('chronicleInscriptions/p1',{...records.get('chronicleInscriptions/p1'),answers:answers('AAAAAAAAAA')});
-  assert.equal(await db.runTransaction(tx=>readSealedV3Answers(tx,db,'p1',env)),null,'altered after sealing');
+  assert.equal(await db.runTransaction(tx=>readSealedV3(tx,db,'p1',env)),null,'altered after sealing');
 });
