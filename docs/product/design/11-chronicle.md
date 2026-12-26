@@ -56,36 +56,166 @@ These are binding cross-system product amendments.
 
 ## 3. First Inscription and admission
 
-### 3.1 Journey
+**Owner decisions, 23–26 December 2026 — First Inscription V3.** This supersedes the former six-prompt catalogue and no-prior rule **for new V3 inscriptions only**. Completed V1/V2 inscriptions remain original, immutable historical records. [08](08-personality.md) governs the measured Personality and the bounded declared influence.
 
-On first admission to AoF, after account creation and valid league membership, present the Retainer with their personal Chronicle and the mandatory one-time **Retainer's First Inscription**. The book remains locked until completion. Complete this ceremonial onboarding before proceeding to normal league exploration and entering the current Season. Essential account controls, sign-out, accessibility and recovery remain available. Save incomplete progress so a Retainer can resume without restarting.
+### 3.1 Retainer's journey
 
-Require one answer to each prompt; uncertainty or no settled preference is a valid answer. No recurring questionnaire on later Season admission. Existing members without an inscription require an appropriate one-time onboarding path that preserves their existing history; never fabricate a historical admission answer or reset valid gameplay.
+After Steam authentication, acceptance of a valid one-use Emperor's Favour and active league membership, present a one-time **First Inscription** before ordinary league exploration or new Season entry. The Retainer encounters a ceremonial personal manuscript, not a competitive knowledge quiz, skill test, class picker, archetype reveal or manual slider control. Keep the existing book/Season gate, sign-out, accessibility, interrupted-session resumption and saved-before-seal answers. Offer one review with change controls and an explicit, irreversible **Seal the Inscription**; only after sealing reveal the first illuminated Chronicle leaf. A later Season never repeats the ceremony.
 
-### 3.2 Initial questionnaire catalogue
+The owner-approved experience is **ten short illustrated strategic decisions**, designed for casual AoE2:DE players in approximately 2–3 minutes. Eight declarations concern the four Personality dimensions, two each; the last two add motivation and a sense of fellowship but have **no numerical effects**.
 
-Use six short structured prompts. Wording and grammatical realization may be polished during testing without changing the meanings.
+| Chapter | Questions | Declared theme |
+|---|---|---|
+| I — The Founding | Q1–Q2 | Prosperous ↔ Militarist |
+| II — The Frontier | Q3–Q4 | Cautious ↔ Daring |
+| III — The Trial | Q5–Q6 | Traditionalist ↔ Innovator |
+| IV — The Domain | Q7–Q8 | Settler ↔ Expansionist |
+| V — The Oath | Q9–Q10 | Personal motivations and fellowship only |
 
-| Prompt | Initial answer meanings |
-|---|---|
-| When a new campaign begins, where do your priorities lie? | Prosperity first; balanced preparation; military initiative; depends on circumstances |
-| When opportunity presents itself beyond your settlements, how do you proceed? | Secure existing holdings; advance on favourable opportunity; early/daring commitment; no settled approach |
-| When choosing your forces, what appeals to you most? | Familiar proven armies; adapt familiar foundation; experiment with armies/strategies; no particular preference |
-| How do you prefer to establish your domain? | Concentrated defensible heartland; gradual expansion; distributed settlements/new resources; depends on battlefield |
-| How acquainted are you with the art of war? | Still learning; experienced but learning; experienced commander; let deeds answer |
-| What draws you most to the field? | Prosperous domain; worthy opposition; fellowship; unusual encounters; enjoyment among friends; no settled preference |
+Every question has **four illustrated choices** plus an unobtrusive text-only **uncertain / depends** option, always valid, never a manufactured midpoint. Every choice is plausible and dignified; a cautious answer is not cowardice, an adventurous answer is not proof of skill. Four choice cards use the light battle-map/parchment artwork contract in [11a §2.2](11a-chronicle-creative.md#22-first-inscription-and-personal-leaf).
 
-The first four map to the declared Prosperous–Militarist, Cautious–Daring, Traditionalist–Innovator and Settler–Expansionist dimensions respectively. The last two enrich the introductory narrative only. Do not expose mechanical mappings or scores during onboarding. An uncertain answer is not a measured midpoint.
+### 3.2 Canonical V3 questions and answers
 
-### 3.3 Declared versus measured identity
+The question ID and ordered A–D answer IDs are stable within V3, for example Q4A, Q4B, Q4C, Q4D; U is a valid uncertainty answer, for example Q4U. Headline, scenario and choice semantics are fixed by the owner; editing their strategic meaning or score order requires the owner. Non-semantic copy polish is delegated, with tests preserving mapping.
 
-The selected model is **declared Personality**, separate from measured Personality. Store the original versioned self-description and compose the Personal Leaf's opening passage deterministically. Treat it as a dated, attributed declaration, not a proven trait, skill rating or editable strategy setting.
+**Q1 · Before the First Sword Is Drawn**
 
-Example: “Upon admission to the Empire, Aldric professed a preference for prosperity, secure settlements and familiar armies. Of the field, he spoke most fondly of fellowship. What follows shall be written by his deeds.”
+*The Town Centre is busy, your scout has ridden out, and there is work enough for every villager. What deserves your attention first?*
 
-The original inscription is retained historically. Do not repeatedly solicit changed answers or rewrite the declaration when measured tendencies evolve. Genuine data-error corrections follow appropriate authority; no ordinary re-roll.
+A. **Grow the economy** — Establish prosperity before a large muster.
+B. **Build a strong economy, then muster** — Economic preparation ahead of troops.
+C. **Raise troops while expanding** — Grow the army and the realm together.
+D. **Prepare an early attack** — Military initiative comes first.
+U. **It depends on the map.** (unsettled)
 
-Measured Personality and earned identity continue to develop independently under 08. The inscription gives no progression, rating, Reputation, Relationship, tradition, honour, Gold, Season Points or War Room eligibility. Later, with sufficiently mature qualified evidence, the Personal Leaf may contrast declared preferences with actual tendencies, or note their consistency. No automatic moral inference or judgment of inconsistency.
+**Q2 · The Price of an Army**
+
+*You have reached Castle Age, but your resources will not stretch to everything. Where do they go first?*
+
+A. **Build another Town Centre** — Invest first in long-term growth.
+B. **Improve the economy and keep a modest guard** — Strengthen prosperity while guarded.
+C. **Maintain growth while training a larger army** — Increase military commitment alongside growth.
+D. **Turn resources into troops and pressure** — Commit the treasury to the army.
+U. **The situation decides.** (unsettled)
+
+**Q3 · Beyond the Safety of Your Walls**
+
+*You can strengthen home or establish a military foothold nearer the enemy. Where do your builders go?*
+
+A. **Behind my existing defences** — Sheltered home strategic works.
+B. **To the edge of secure ground** — Cautious outward placement.
+C. **To a defended forward position** — A guarded foothold away from home.
+D. **Close to the enemy, where pressure matters** — Far-forward strategic commitment.
+U. **The battlefield decides.** (unsettled)
+
+**Q4 · The Enemy's Defences Lie Exposed**
+
+*Your scouts discover an unprotected route into the enemy's economy. Your forces are ready, but you cannot be certain what awaits beyond. What do you do?*
+
+A. **Strike immediately** — *Opportunity favours the bold.* (most daring)
+B. **Scout further, then commit** — *A good attack begins with information.*
+C. **Build up my forces first** — *Better to attack when prepared.*
+D. **Secure my own position** — *An exposed enemy may be setting a trap.* (most cautious)
+U. **It depends on the battlefield.** (unsettled)
+
+**Q5 · The Army You Trust**
+
+*A new campaign begins, and your civilization offers several ways to fight. Which army feels most natural?*
+
+A. **The army I know best** — Familiar proven forces.
+B. **A familiar core with one supporting unit** — Modest adaptation.
+C. **A varied force suited to the situation** — Varied, adaptable composition.
+D. **Something different each time** — Experimentation with new compositions.
+U. **No settled preference.** (unsettled)
+
+**Q6 · When Your Battle Plan Falls Apart**
+
+*Your opponent has prepared an answer to your preferred troops. What comes next?*
+
+A. **Keep my core and find a better way to use it** — Refine the familiar.
+B. **Add the counter I know** — Adjust a trusted foundation.
+C. **Rebuild around a different composition** — Change military families.
+D. **Change the whole approach** — Experiment with a new plan.
+U. **It depends on what I see.** (unsettled)
+
+**Q7 · Where Shall Your People Settle?**
+
+*There are resources beside your town and further across the map. Where will the next settlement rise?*
+
+A. **Strengthen one compact heartland** — Concentrated development.
+B. **Expand outwards, step by step** — Contiguous growth.
+C. **Establish a second distant foothold** — Remote economic settlement.
+D. **Claim several distant positions** — Widely distributed settlements.
+U. **The map decides.** (unsettled)
+
+**Q8 · Gold Beyond the Hills**
+
+*A rich vein of gold lies beyond the hills, but your miners will be far from home. How do you secure it?*
+
+A. **Work safer gold nearer home** — Consolidated economic position.
+B. **Push my borders out gradually** — Secure extension.
+C. **Escort villagers to the distant vein** — Remote economic foothold.
+D. **Build a lasting mining settlement there** — Long-term distant investment.
+U. **It depends on the battlefield.** (unsettled)
+
+**Q9 · When an Ally Calls for Aid**
+
+*In a team battle, an ally signals that their base is under pressure. What would you offer?*
+
+A. **Send troops to defend them** — Profess protective help.
+B. **Send resources so they can recover** — Profess economic support.
+C. **Strike elsewhere to draw the enemy away** — Profess help through counterpressure.
+D. **Coordinate our armies before committing** — Profess deliberate combined action.
+U. **I cannot say; it depends.** (valid for primarily solo players)
+
+**Q10 · Why Do You Raise Your Banner?**
+
+*Win or lose, what brings you back for another Game?*
+
+A. **A worthy challenge** — Competition and worthy opposition.
+B. **An evening with friends** — Fellowship.
+C. **Seeing a plan come together** — Strategic execution.
+D. **The surprise of every match** — Discovery and novelty.
+U. **A little of everything.** (unsettled)
+
+The first four thematic pairs map **only** to their respective declared axis. Within Q1–Q3 and Q5–Q8, A→D means progressively left→right on that axis; in **Q4 the order is reversed** (A most Daring, D most Cautious). Q9–Q10 contribute to the passage only: they are never proof of effective help, rescue, actual friendship or Reputation. Question choice meanings are independent of AoE2 rating, winning and objective tactical correctness.
+
+### 3.3 Chronicle inscription, not an archetype
+
+A completed V3 declaration stores its exact versioned answers and a deterministically composed, attributed, dated prose passage. This is **what the player claimed about themselves at sealing**, not what AoF measured or a narrator's verdict. Existing members who seal later are not falsely said to have spoken at original admission. The opening passage is written and stored once with a version/source digest; rendering never rewrites it. No user-adjustable personality slider, archetype, personal rank, initial tradition, honour, Gold, Season Points or new relationship is awarded.
+
+The Imperial Chronicler distils the ten replies into **approximately 90–140 literary words**, usually 3–5 flowing sentences plus an optional final line. Authored, versioned phrase fragments and deterministic composition are required for V3's introductory passage, not runtime free-form AI. Every settled axis should be represented; at least one of the personal answers should enrich the passage. Avoid a mechanical enumeration of all ten answers. If two answers conflict, the opening may preserve that tension rather than flatten it into one stereotype. Uncertainty means no professed position, not balance. Do not invent future successes, deeds, motives or traits, and use the Retainer's safely rendered name. Make the actual passage worth reading and permanent.
+
+**Specimen, illustrative combination (not a fixed outcome):**
+
+> Before the Emperor's seal, Aldric spoke of a realm built to endure. Prosperity would precede conquest, and familiar armies would carry the first banners. Yet when the enemy left the road unguarded, Aldric professed a willingness to hazard the field rather than wait behind his walls. He imagined his people settled far beyond their first hearth, and counted the company of friends among the true prizes of war. So the Chronicler recorded his intentions, while the deeds that might honour—or challenge—them remained unwritten.
+
+The book preserves that First Leaf **exactly**, even if future measurements and prose composition change. The declaration supplies a small, temporary **prior to an eligible public Personality projection** under [08 §10](08-personality.md#10-longitudinal-personality-progression); it does not change the gameplay-derived measurement, qualifying evidence or earned identity. Numerical mappings and any provisional numerical output remain server-side and unseen during the ceremony.
+
+### 3.4 What later Battles can—and cannot—test
+
+As sufficient independently qualified comparable Battles accumulate, the **owner-private Personal Leaf** may offer a *dated* follow-up reflecting consistency, difference or change between the original declared disposition and later measured play. This is not a quest, an instruction to play artificially, an accusation of dishonesty or a league-public verdict. The original wording remains immutable. See [08 §10.5](08-personality.md#105-later-declaration-comparison) for the comparison gate. Never append a reflection merely because one Battle differs; use source chronology, correction-aware stable qualification, context and measurement consistency. No new notification or repeat per-Battle announcement is needed.
+
+**Measurement limitation:** Cautious ↔ Daring currently measures *forward strategic building placements*, **not** whether a player spotted an unguarded route, chose to attack immediately, showed courage or caused a successful raid. A later note may contrast Q4's professed daring with a sustained home-ground strategic posture, but may **not** claim whether a specific opportunity was seized. Likewise Q9's professed aid cannot be promoted to factual rescue without independent qualifying evidence, and Q10's motivation cannot be inferred from replay activity. No moral or psychological judgments. Use the existing Chronicle's silent truth guard [§4.2](#42-claim-discipline).
+
+Example of a permissible bounded historical contrast, when strictly supported: *"Aldric spoke readily of venture; across later campaigns, his strategic works more often rose on guarded home ground."* The comparison must be omitted where qualification, context or consistency does not support it. Genuine sustained changes can receive later commentary, never a rewrite of the original inscription.
+
+### 3.5 Migration, access and activation
+
+- **New V3 only:** a completed V1/V2 inscription and passage stay byte-for-byte unchanged and count as completed. Do not re-question a Retainer or infer a new V3 numerical prior from old responses. A started V2 draft resumes and seals with its saved V2 catalogue and composer; never silently mix versioned IDs, drop draft answers or backdate sealing.
+- **Server authority:** reuse owner-private inscription service and immutable completion, validated stable IDs, active linked membership, revision fencing, retries, draft recovery, server-only collections and book/Season gate. No client writing server-only records or exposing declared-to-numeric mappings.
+- **Visibility:** before each applicable genuine Personality evidence gate, authenticated league viewers get only a neutral **Developing** state, not numeric sliders, inferred direction, provisional midpoint, prior or hidden declared answer. After qualifying, an authorized summary may be visible before the Grand Opening as in 08. The original passage, answers and declaration-versus-play comparison remain owner-private. Relationships and other Chronicle protections stay independently veiled. Apply the same rule to every owner/public reader, stored page, cache, API and notification.
+- **Existing rollout:** V2, its runtime flags and live staging are not evidence of V3 implementation or activation. The owner retains control of activation, approval records and any hosted data operation. Implementer works in a separate branch/PR under [AGENTS.md](../../AGENTS.md); privacy, measured Personality values, versioned configuration, corrections and source admission make the behaviour change **high-risk** and subject to independent review.
+
+### 3.6 V3 acceptance
+
+1. Exactly ten named, readable prompts, four illustrated choices plus honest uncertainty per prompt; casual players without competitive terminology can finish ordinarily in 2–3 minutes, including accessible desktop/mobile and keyboard focus.
+2. Versioned draft-resume, saved edits, explicit seal, retry, stale revision, idempotent completion, book lock and normal Season entry; completed V2 and unfinished V2 preserved.
+3. No archetype or numeric result at sealing; deterministic, dated, attributed literary First Leaf with several qualitatively distinct combinations, mixed intentions, all-uncertain responses, safe long names and no invented deeds.
+4. Zero premature Personality disclosure; an eligible V3 initial prior up to 10% fading to zero by ten comparable canonical Battles; missing/uncertain declarations neither create sample evidence nor midpoint. Legacy gets zero influence, corrections rebuild the bounded projection without mutating measured history.
+5. Owner-private comparison appears only after qualifying consistent evidence; clear aligned, opposed, mixed, variable, context-limited and corrected-source tests; no fabricated immediate attack, courage, motive or aid.
+6. Existing admission/auth, Chronicle privacy, source truth, non-Personality progression, Season controls and revelation boundaries unchanged. Test exact same visibility through all current read models/callables and caches; emulator tests for protected collections.
+7. Only genuine owner-run EU staging end-to-end testing establishes owner acceptance. Local/synthetic/CI tests alone do not enable flags, change approvals or constitute a hosted release.
 
 ---
 
@@ -488,7 +618,7 @@ Source correction, withdrawal, mapping or chronology changes must rebuild affect
 
 ### 15.1 Final product policy versus calibration
 
-The owner approves the narrative concept, questionnaire structure and separate declaration, twelve question types in three classes with measured triggers (21 December 2026), deterministic narrow qualification, two-Event pair rest for reflections, optional merit corroboration, strict High Treason specialization, manuscript structure, source truth, publication and cross-system boundaries. These are not open alternatives.
+The owner approves the narrative concept, V3 ten-decision First Inscription and separate declaration, twelve question types in three classes with measured triggers (21 December 2026), deterministic narrow qualification, two-Event pair rest for reflections, optional merit corroboration, strict High Treason specialization, manuscript structure, source truth, publication and cross-system boundaries. These are not open alternatives.
 
 Outstanding calibration/implementation: exact rare merit thresholds and qualified positive/nearest-negative methods; broader effective alliance, vulnerability, alternative target and defensive/assistance proof; exact selector/source-binding and Event settlement integration under §10; current source/read-model readiness, genuine replay validation, narrative wording/variant balance, motifs/epigraphs, accessible onboarding/reading UX, and authorized cross-player revelation scope under the other approved designs. No invented measurements or new scoring values. Owner E2E testing evaluates experiential fit; do not tune toward an arbitrary question frequency quota or change independent Relationship/Reputation/award thresholds merely to create stories.
 
@@ -503,7 +633,7 @@ Outstanding calibration/implementation: exact rare merit thresholds and qualifie
 
 ### 15.3 Invitation, judgment and integration acceptance
 
-- CHR-Q01: exactly one completed mandatory First Inscription per Retainer, resumed draft, uncertainty answers, unlocked book and normal journey; no Season re-question or measured progression, fabricated historical date or lost existing history.
+- CHR-Q01: one sealed versioned First Inscription per Retainer (V3 or preserved legacy), resumable draft, valid uncertainty, private deterministic opening passage, book/Season gates and preserved earlier history; V3's bounded prior changes eligible Personality presentation only, never gameplay measurement or earned progression.
 - CHR-Q02: identical qualifying circumstances produce deterministic candidates without random suppression; routine 1v1/team/FFA defence and Mercenary service do not trigger. Across Warmups, Mercenary and Main Event, at most one reflection per player, one witness question per witness, and unlimited binding questions; the same reflection about the same pair rests two Events.
 - CHR-Q03: binding cases outrank witness and reflection candidates, including when a Main Event follows Warmups. Every distinct strict incident is asked. Reflections wait until results settle. Late evidence, correction, duplicate retries and decline cannot issue a replacement question for the same incident.
 - CHR-Q04: actual respondent, canonical incident and revision fences; explicit review then binding confirmation, compatible choices, mutual exclusion for contradictory verdicts, uncertainty/defer/decline/silence no penalty. Stale source, account/Season change, concurrent submission and authorized correction tested.
