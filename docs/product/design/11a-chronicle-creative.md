@@ -72,13 +72,42 @@ The book should feel precious but used. Avoid excessive weathering, heavy backgr
 
 Use the richness of Imperial illumination selectively for Distinctions, honours, special deeds and High Honours. Respect the shared prestige hierarchy: lower-ranked Distinctions receive proportionate framing; the most distinguished honours deserve the finest illumination. A historical turning point is not necessarily an award. Use distinct symbolic treatments rather than presenting a betrayal as a collectible reward.
 
-### 2.2 First Inscription and Personal Leaf
+### 2.2 First Inscription and Personal Leaf (V3 visual direction)
 
-The First Inscription is a ceremonial frontispiece introducing the Retainer's personal history. Present an illuminated opening, authorized personal identity and the approved six-question experience. Preserve all admission, uncertainty, resumption and access requirements in 11 §3. Questions are readable manuscript prompts with accessible functional controls, not simulated handwriting or decorative impediments.
+**Owner-approved visual direction, 23 December 2026:** a **battle map drawn upon parchment**, with lightweight ink-and-watercolour strategy vignettes for multiple-choice decisions. The approved visual prototype used **Q4, “The Enemy's Defences Lie Exposed”**: an antique paper manuscript, small overhead map of the route into an enemy's economy, four choice cards for strike/scout/build up/defend, understated burgundy/navy/ochre marks, legible headings and simple progress navigation. The owner accepted this as the **reference feeling**, not a requirement to embed a heavy raster screenshot or re-create every decorative border. Ask the owner for the approved reference screenshot if it is not carried into the implementation session. Use the existing **authentic AoF seal** component rather than copying a placeholder emblem from a mockup.
 
-A suitable closing invitation is: “What follows shall be written by your deeds.”
+This is an exception to the rule against personalized Battle illustrations: **these are generic imagined strategy scenarios for onboarding, not invented illustrations of actual past Games**. No player-specific deed or secret statistic is visually implied.
 
-Keep the original declaration historically distinct from measured Personality. The Personal Leaf develops through authorized portrait/identity, actual earned Distinctions and honours, dated succession, approved records and mature measured interpretation where authorized. Retain the up-to-three explicitly selected showcased record limit; do not auto-promote. The recognition collection should feel like a ceremonial collection, not a conventional gaming achievement grid.
+**Visual layout:**
+
+- One stable parchment manuscript surface across ten questions, with the current chapter name, clear short title, one or two lines of scene-setting and the question. A shared, light top-down map vignette helps frame the tactical situation; do not make a decorative image the only way to understand the prompt.
+- Four illustrated **answer cards** of equal size/weight, each with a small **distinct map/story icon** in restrained 2D line-and-wash style, an action-oriented label and, when needed, a short descriptive subline. Q4's existing four sublines are the approved example. No animated maps, 3D dioramas, gameplay screenshots, heavy photo backgrounds, huge parchment overlays or generic fantasy card art.
+- A quiet **uncertain / it depends** text action below the cards; just as valid, never a greyed-out punishment or midpoint badge. Choice A is not automatically “best,” and a card's dramatic colour cannot imply progress, score, rarity, heroism or correctness.
+- Top-down shapes familiar to AoE2:DE players—Town Centre, palisades, farms, scouts, units, watchtowers, gold, woods, roads, armies and simple directional arrows. Use a small shared visual vocabulary and no civilization-specific advantage. Depict **possible actions**, never a fictional completed rescue, enemy casualty or guaranteed successful attack.
+- Cinzel for short inscription headings, readable standard UI type for question/options and ample contrast against parchment. The vignette never competes with the text. A selected card has a visible border/check or distinct mark *in addition* to tint; the entire card is keyboard-operable. A subtle ink change on selection is optional; obey reduced motion.
+- On desktop, four cards form one row as in the accepted Q4 concept when width allows; on tablets 2×2; on narrow phones a readable single column. No mandatory horizontal swipes, ornate page-turn effect, hidden choice offscreen or long initial loading. Explicit **Back / Next**, question count (e.g. 4 of 10), progress marks and save/error/recovery affordances.
+- Reuse shared SVG/vector primitives or small optimized 2D assets, not ten full-screen raster compositions. Prefer a single loaded chapter vignette and four small cards; lazy-load later scenes and avoid holding up interaction on an illustration. The goal is light, near-immediate rendering on ordinary phones; images have accessible alternative treatment, and functional text remains when an asset fails.
+
+**Scene and choice illustration briefs (in A/B/C/D order of [11 §3.2](11-chronicle.md#32-canonical-v3-questions-and-answers)):**
+
+| Q | Overhead scene-setting vignette | Four small card pictograms, in display order |
+|---|---|---|
+| Q1 | A starting Town Centre, sheep, farmland and a distant marching track | Ploughed farms; full storehouse; farm beside barracks; marching small host |
+| Q2 | Castle Age settlement with Town Centre footprint and mustering yard | Second Town Centre; upgrades beside a small guard; farms with new troops; larger mustering column |
+| Q3 | Home palisade, ridge, forward woodland and contested line | Protected tower inside walls; tower on edge of safe ground; fortified forward position; bold forward military building |
+| Q4 | Scouts discover an unguarded approach to an enemy economy, dashed route | Charging banners; scout with spyglass; barracks/units mustering; home palisade and lookout |
+| Q5 | An army forming by its training grounds, four strategic routes | Familiar compact host; same host with one support unit; mixed troop families; unfamiliar combined composition |
+| Q6 | Two opposing hosts on a simple tactical map | Retain and reposition core; one known counter unit added; army re-formed into different units; new flanking approach |
+| Q7 | Resource sites from home valley to distant fields | Compact clustered buildings; contiguous outward homesteads; second remote settlement; several spaced settlements |
+| Q8 | A distant gold hill separated from the player's home by a ridge | Close safe gold patch; bordered gradual mining route; escorted miners across the ridge; remote mining camp or Town Centre |
+| Q9 | An allied base under pressure, messenger route to player's camp | Friendly reinforcing units; gift of resources; diverting counterattack arrow; two allied hosts meeting to coordinate |
+| Q10 | A parchment campaign table with friends, banners and strategy markings | Two rival banners; shared table of friends; completed tactical diagram; unfamiliar map with new paths |
+
+The pictograms should read in **one glance**, using at most a few dominant shapes and a small shared colour palette. Reuse stamps/terrain textures across questions. This is a strategy-map *feel*, not a detailed recreation of a playable AoE2 map. The owner's accepted Q4 art guides proportions; exact ornamental details remain flexible.
+
+**Opening and sealing:** the manuscript frontispiece introduces the Retainer and the reason for the declaration in one short paragraph; avoid a long preamble. The review screen preserves all ten answers with quick edit links. Sealing opens the **first illuminated Personal Leaf**, visually distinct from multiple-choice cards: a single readable literary passage, authorized name, real sealing date and restrained decorative initial, without an archetype, scoreboard, scores, earned insignia or misleading prowess. Closing line may be: “What follows shall be written by your deeds.” The passage's actual meaning and its later source-truth comparison follow [11 §3](11-chronicle.md#3-first-inscription-and-admission) and [08 §10.5](08-personality.md#105-first-inscription-v3-small-declared-prior-and-later-comparison).
+
+**Literary selection:** use the Chronicler's historic, observant voice from §1; **professed** choices, not proven traits. The V3 inscription is composed once from authored deterministic clauses and stored. The player should feel individually portrayed, not processed by a personality test. Preserve delightful differences between a bold yet economically careful Retainer, a homeward traditionalist, an uncertain newcomer and a lively ally, without fixed archetypes, morality or forced compliments. The original book leaf never changes when later Battles test declared ideas. A later private comparison can be poetic but must obey the truth and qualification rules; it is not an excuse to mock cautious or inexperienced play.
 
 ### 2.3 Individual leaves and transitions
 
