@@ -13,7 +13,7 @@ Open <http://127.0.0.1:5193/>. The config forces the design-preview repository a
 **Journey to walk**
 1. Sign in with Steam (preview), present the sample Favor `K7M4Q9`, choose any alias. The ceremony opens before the Season gate; the league beneath is inert.
 2. *Welcome frontispiece.* Check the tone: ceremonial admission, not a questionnaire; an uncertain answer is stated to be honest; a note that history is untouched appears for members who have history.
-3. *Ten decisions* (V3, owner, 26 December 2026). One at a time, readable manuscript prompts, keyboard/radio accessible; each answer is saved as it is chosen. Every prompt has four choices and an uncertain answer. The last two prompts only colour the passage. The illustrated look of 11a section 2.2 follows separately.
+3. *Ten decisions* (V3, owner, 26 December 2026). One at a time, readable manuscript prompts, keyboard/radio accessible; each answer is saved as it is chosen. Every prompt has four choices and an uncertain answer. The last two prompts only colour the passage.
 4. *Resume.* Choose two answers, press "Leave for now", sign in again: the welcome offers "Resume the inscription" and lands on the first unanswered prompt.
 5. *Review.* Answers listed in the Retainer's own words with "Change"; nothing mechanical is shown.
 6. *Seal.* The opening passage appears with the closing line. It is the First Leaf of 90 to 140 words and begins "Before the Emperor’s seal, <name>…". No scores, traits, ratings or rewards appear anywhere.

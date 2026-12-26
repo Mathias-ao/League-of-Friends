@@ -1,12 +1,27 @@
-import {useEffect,useRef,useState} from 'react';
-import {Feather,LoaderCircle} from 'lucide-react';
+import {Component,Suspense,lazy,useEffect,useRef,useState,type ReactNode} from 'react';
+import {ArrowLeft,ArrowRight,Check,Feather,LoaderCircle} from 'lucide-react';
 import type {LeagueRepository} from '../domain/league';
 import {AofSeal} from './AofSeal';
 import {answerFor,nextStep,previousStep,resumeIndex,sealReady,
-  type CeremonyStep,type FirstInscriptionState} from '../domain/firstInscription';
+  type CeremonyStep,type FirstInscriptionPrompt,type FirstInscriptionState} from '../domain/firstInscription';
 
 const message=(reason:unknown)=>reason instanceof Error&&reason.message?reason.message:'The inscription could not be saved. Please try again.';
 const staleCode=(reason:unknown)=>/aborted|changed/i.test(String((reason as {code?:string})?.code??'')+message(reason));
+
+/** The drawings come in their own file. If it does not arrive, the page stays whole: every choice is told in words. */
+const Art=lazy(()=>import('./InscriptionArt').catch(()=>({default:()=>null})));
+class Quiet extends Component<{children:ReactNode},{failed:boolean}>{
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  render(){return this.state.failed?null:this.props.children;}
+}
+const Drawing=({id,className}:{id:string;className:string})=><div className={className} aria-hidden="true"><Quiet><Suspense fallback={null}><Art id={id}/></Suspense></Quiet></div>;
+/** The scene ends in its question, which is set apart. */
+function sceneOf(prompt:FirstInscriptionPrompt){
+  const cut=prompt.text.search(/[^.?!]*\?$/);
+  return {scene:prompt.text.slice(0,cut).trim(),question:prompt.text.slice(cut).trim()};
+}
+const sealedOn=(ms:number)=>new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
 
 /** The Retainer's First Inscription: a ceremonial frontispiece and the manuscript prompts the server sends (design 11 section 3, 11a
  * section 2.2). Answers are saved as they are chosen so the ceremony resumes where it stopped. Nothing here shows a
@@ -18,9 +33,10 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[stale,setStale]=useState(false);
   // The latest choice made while a save is in flight. Controls stay enabled so keyboard focus is never dropped.
   const [queued,setQueued]=useState<{promptId:string;answerId:string}|null>(null);
-  const headingRef=useRef<HTMLHeadingElement>(null),errorRef=useRef<HTMLDivElement>(null);
+  const headingRef=useRef<HTMLHeadingElement>(null),errorRef=useRef<HTMLDivElement>(null),overlayRef=useRef<HTMLDivElement>(null);
   const stepKey=step.kind==='prompt'?'prompt-'+step.index:step.kind;
-  useEffect(()=>{headingRef.current?.focus();},[stepKey]);
+  // A new page begins at its top, also on a phone where the last one ended far below.
+  useEffect(()=>{overlayRef.current?.scrollTo?.({top:0});headingRef.current?.focus({preventScroll:true});},[stepKey]);
   // A failed seal disables then re-enables its button; move focus to the explanation instead of losing it.
   useEffect(()=>{if(error&&step.kind==='seal')errorRef.current?.focus();},[error,step.kind]);
   const run=async(work:()=>Promise<FirstInscriptionState|null>,after?:(next:FirstInscriptionState)=>void)=>{
@@ -41,72 +57,87 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
     setQueued(null);choose(queued.promptId,queued.answerId);
   },[busy,queued]);
   const seal=()=>void run(()=>repository.completeFirstInscription!(state.revision),()=>setStep({kind:'done'}));
-  const total=state.prompts.length,resumed=state.answered.length>0;
-  const actions=(children:React.ReactNode)=><div className="league-entry-actions inscription-actions">{children}</div>;
+  const total=state.prompts.length,resumed=state.answered.length>0,illustrated=state.prompts.every(p=>p.chapter);
   const leave=<button type="button" className="inscription-leave" onClick={signOut}>Leave for now · your answers are kept</button>;
   const status=<div className="inscription-status" role="status" aria-live="polite">{busy?<><LoaderCircle size={14} className="spin"/>Writing…</>:''}</div>;
   const problem=error&&<div className="inscription-error" role="alert" ref={errorRef} tabIndex={-1}><span>{error}</span>
     {stale?<button type="button" onClick={reload}>Reload and resume</button>:<button type="button" onClick={()=>setError('')}>Dismiss</button>}</div>;
+  const back=<button type="button" className="inscription-turn" disabled={busy} onClick={()=>setStep(previousStep(state,step))}><ArrowLeft size={17} aria-hidden="true"/>Back</button>;
 
-  let body:React.ReactNode;
+  let body:ReactNode;
   if(step.kind==='welcome'){
-    body=<>
-      <AofSeal variant="full" tone="ceremonial" size={92}/>
-      <span className="eyebrow">THE RETAINER'S FIRST INSCRIPTION</span>
+    body=<div className="inscription-front">
+      <span className="inscription-chapter">The first page is yours</span>
       <h1 ref={headingRef} tabIndex={-1} id="inscription-title">Inscribe your name, {viewerName}</h1>
-      <p className="league-entry-lead">Before you take the field, the Chronicle asks {total===10?'ten':total===6?'six':total} short questions. There are no wrong answers, and an uncertain one is honest. Your words are kept as your own declaration. They are not a rating and they win you nothing.</p>
-      {hasHistory&&<p className="league-entry-lead inscription-preserved">Your deeds and history in the league remain exactly as they were.</p>}
-      <div className="league-entry-rule"/>
-      {actions(<><button type="button" className="league-entry-primary" onClick={()=>setStep(resumed&&resumeIndex(state)<total?{kind:'prompt',index:resumeIndex(state)}:resumed?{kind:'seal'}:nextStep(state,step))}>
-        <Feather size={18}/>{resumed?'Resume the inscription':'Begin the inscription'}</button>{leave}</>)}
-    </>;
+      <p>Every Retainer of the Empire has a book. Before others write in yours, you may say how you mean to play: {total===10?'ten':total===6?'six':total} short decisions, about three minutes. There are no wrong answers, and an uncertain one is honest. Your words are not a rating and they win you nothing.</p>
+      {hasHistory&&<p className="inscription-preserved">Your deeds and history in the league remain exactly as they were.</p>}
+      <div className="inscription-actions"><button type="button" className="inscription-turn forward" onClick={()=>setStep(resumed&&resumeIndex(state)<total?{kind:'prompt',index:resumeIndex(state)}:resumed?{kind:'seal'}:nextStep(state,step))}>
+        <Feather size={17} aria-hidden="true"/>{resumed?'Resume the inscription':'Begin the inscription'}</button>{leave}</div>
+    </div>;
   }else if(step.kind==='prompt'){
     const prompt=state.prompts[step.index],selected=queued?.promptId===prompt.id?queued.answerId:answerFor(state,prompt.id);
+    const {scene,question}=sceneOf(prompt),last=step.index+1===total;
+    const radio=(id:string)=><input type="radio" name={'inscription-'+prompt.id} value={id} checked={selected===id} onChange={()=>choose(prompt.id,id)}/>;
     body=<>
-      <span className="eyebrow">QUESTION {step.index+1} OF {total}</span>
-      <div className="inscription-progress" aria-hidden="true">{state.prompts.map((p,i)=><span key={p.id} className={i===step.index?'current':answerFor(state,p.id)?'answered':''}/>)}</div>
       <fieldset className="inscription-fieldset" aria-busy={busy}>
-        <legend><h2 ref={headingRef} tabIndex={-1} id="inscription-title">{prompt.title??prompt.text}</h2></legend>
-        {prompt.title&&<p className="league-entry-lead">{prompt.text}</p>}
-        <div className="inscription-answers" role="radiogroup" aria-labelledby="inscription-title">
-          {prompt.answers.map(answer=><label key={answer.id} className={'inscription-answer'+(selected===answer.id?' selected':'')}>
-            <input type="radio" name={'inscription-'+prompt.id} value={answer.id} checked={selected===answer.id} onChange={()=>choose(prompt.id,answer.id)}/>
-            <span>{answer.label}</span></label>)}
+        <legend className="inscription-legend">{prompt.title??prompt.text}</legend>
+        <div className="inscription-scene">
+          <div className="inscription-telling">
+            {prompt.chapter&&<span className="inscription-chapter">{prompt.chapter}</span>}
+            <h2 ref={headingRef} tabIndex={-1} id="inscription-title">{prompt.title??prompt.text}</h2>
+            {prompt.title&&<><p id="inscription-scene">{scene}</p><p className="inscription-question" id="inscription-question">{question}</p></>}
+          </div>
+          {prompt.chapter&&<Drawing id={prompt.id} className="inscription-map"/>}
+        </div>
+        <div className={'inscription-answers'+(prompt.chapter?' illustrated':'')} role="radiogroup" aria-labelledby="inscription-title" aria-describedby={prompt.title?'inscription-scene inscription-question':undefined}>
+          {prompt.answers.map(answer=>prompt.chapter&&!answer.uncertain?
+            <label key={answer.id} className={'inscription-card'+(selected===answer.id?' selected':'')}>
+              <Drawing id={answer.id} className="inscription-picture"/>
+              <span className="inscription-choice">{radio(answer.id)}<span><strong>{answer.label}</strong>{answer.line&&<em>{answer.line}</em>}</span></span>
+              {selected===answer.id&&<Check className="inscription-mark" size={17} aria-hidden="true"/>}</label>:
+            <label key={answer.id} className={(answer.uncertain?'inscription-uncertain':'inscription-answer')+(selected===answer.id?' selected':'')}>
+              {radio(answer.id)}<span>{answer.label}</span></label>)}
         </div>
       </fieldset>
       {status}{problem}
-      {actions(<>
-        <button type="button" className="league-entry-primary" disabled={!selected||busy||!!queued} onClick={()=>setStep(nextStep(state,step))}>{step.index+1<total?'Next question':'Review the inscription'}</button>
-        <button type="button" className="league-entry-secondary" disabled={busy} onClick={()=>setStep(previousStep(state,step))}>Back</button>{leave}</>)}
+      <div className="inscription-foot">
+        {back}
+        <div className="inscription-count"><div className="inscription-progress" aria-hidden="true">{state.prompts.map((p,i)=><span key={p.id} className={(i===step.index?'current ':'')+(answerFor(state,p.id)?'answered':'')}/>)}</div>
+          <span>Question {step.index+1} of {total}</span></div>
+        <button type="button" className="inscription-turn forward" disabled={!selected||busy||!!queued} onClick={()=>setStep(nextStep(state,step))}>{last?'Review':'Next'}<ArrowRight size={17} aria-hidden="true"/></button>
+      </div>
+      {leave}
     </>;
   }else if(step.kind==='seal'){
     body=<>
-      <span className="eyebrow">BEFORE IT IS SEALED</span>
-      <h2 ref={headingRef} tabIndex={-1} id="inscription-title">Your words, as they will be written</h2>
+      <span className="inscription-chapter">Before it is sealed</span>
+      <h2 ref={headingRef} tabIndex={-1} id="inscription-title">Your answers</h2>
       <ol className="inscription-review">{state.prompts.map((p,i)=>{const a=p.answers.find(x=>x.id===answerFor(state,p.id));
         return <li key={p.id}><span>{p.title??p.text}</span><strong>{a?.label??'Not yet answered'}</strong>
           <button type="button" disabled={busy} onClick={()=>setStep({kind:'prompt',index:i})} aria-label={'Change your answer: '+(p.title??p.text)}>Change</button></li>;})}</ol>
-      <p className="league-entry-lead">Once sealed, this inscription is kept as it stands. Later deeds will be written beside it, never over it.</p>
+      <p className="inscription-vow">Once sealed, it is kept as it stands. Later deeds are written beside it, never over it.</p>
       {status}{problem}
-      {actions(<>
-        <button type="button" className="league-entry-primary" disabled={busy||!sealReady(state)} onClick={seal}><Feather size={18}/>Seal the inscription</button>
-        <button type="button" className="league-entry-secondary" disabled={busy} onClick={()=>setStep(previousStep(state,step))}>Back</button>{leave}</>)}
+      <div className="inscription-foot">{back}
+        <button type="button" className="inscription-turn forward" disabled={busy||!sealReady(state)} onClick={seal}><Feather size={17} aria-hidden="true"/>Seal the Inscription</button></div>
+      {leave}
     </>;
   }else{
-    const passage=state.declaration?.openingPassage??'';
-    body=<>
-      <AofSeal variant="full" tone="ceremonial" size={80}/>
-      <span className="eyebrow">THE INSCRIPTION IS SEALED</span>
-      <h2 ref={headingRef} tabIndex={-1} id="inscription-title">Your first leaf</h2>
-      <blockquote className="inscription-passage"><p>{passage}</p></blockquote>
-      <p className="league-entry-lead">No Battle has yet been written. {canOpenChronicle?'Your Chronicle is open.':'Enter the season to open your Chronicle beside the league.'}</p>
-      {actions(canOpenChronicle?<>
-        <button type="button" className="league-entry-primary" onClick={()=>onFinished(state,true)}>Open your Chronicle</button>
-        <button type="button" className="league-entry-secondary" onClick={()=>onFinished(state,false)}>Continue to the League</button></>:
-        <button type="button" className="league-entry-primary" onClick={()=>onFinished(state,false)}>Continue to the League</button>)}
-    </>;
+    body=<div className="inscription-leaf">
+      <span className="inscription-chapter">The first leaf</span>
+      <h2 ref={headingRef} tabIndex={-1} id="inscription-title">{viewerName}</h2>
+      {state.declaration&&<><p className="inscription-date">Sealed on {sealedOn(state.declaration.inscribedAtMs)}</p>
+        <blockquote className="inscription-passage"><p>{state.declaration.openingPassage}</p></blockquote></>}
+      <AofSeal variant="full" tone="ceremonial" size={104}/>
+      {!canOpenChronicle&&<p className="inscription-vow">Enter the season to open your Chronicle beside the league.</p>}
+      <div className="inscription-actions">{canOpenChronicle&&<button type="button" className="inscription-turn forward" onClick={()=>onFinished(state,true)}>Open your Chronicle</button>}
+        <button type="button" className={'inscription-turn'+(canOpenChronicle?'':' forward')} onClick={()=>onFinished(state,false)}>Continue to the League</button></div>
+    </div>;
   }
-  return <div className="league-entry-overlay inscription-overlay">
-    <section className="league-entry-slab inscription-slab" role="dialog" aria-modal="true" aria-labelledby="inscription-title">{body}</section>
+  return <div className="league-entry-overlay inscription-overlay" ref={overlayRef}>
+    <section className={'inscription-book '+step.kind+(illustrated?' illustrated':'')} role="dialog" aria-modal="true" aria-labelledby="inscription-title">
+      <header className="inscription-band"><strong>The First Inscription</strong><span>A Retainer’s Declaration</span></header>
+      {step.kind!=='done'&&<div className="inscription-ribbon" aria-hidden="true"><AofSeal variant="full" tone="ceremonial" size={60}/></div>}
+      <div className="inscription-page">{body}</div>
+    </section>
   </div>;
 }
