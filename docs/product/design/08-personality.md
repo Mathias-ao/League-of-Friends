@@ -534,7 +534,7 @@ The career component provides stability. The recent component allows legitimate 
 
 Personality does not decay simply because a Retainer stops playing.
 
-### 10.3 Evidence maturity and minimum numeric disclosure (owner, 23–26 December 2026)
+### 10.3 Evidence maturity
 
 | Qualified comparable canonical Battles | Evidence maturity |
 |---:|---|
