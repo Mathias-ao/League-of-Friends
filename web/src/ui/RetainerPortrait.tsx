@@ -1,4 +1,6 @@
 import type {PlayerRecord} from '../domain/league';
+import type {CSSProperties} from 'react';
+import {pigment,shieldDivision} from '../domain/bannerColour';
 import {Player} from '../domain/league';
 import seal from '../assets/brand/seal/aof-seal-mark.png';
 
@@ -9,6 +11,23 @@ export function RetainerPortrait({player}:{player:PlayerRecord}){
       <img className="portrait-alcove-seal" src={seal} alt="" draggable={false}/>
       <b className="portrait-monogram">{new Player(player).initials}</b>
     </i>
+  </span>;
+}
+
+const heater='M4 4h52v28c0 18-12 28-26 34C16 60 4 50 4 32z';
+/** Chief, per pale, per fess, per bend, per chevron, quarterly, pale and fess. */
+const divisions=['M4 4h52v15H4z','M30 4h26v28c0 18-12 28-26 34z','M4 32h52c0 18-12 28-26 34C16 60 4 50 4 32z','M4 4h52v28C56 41 53 48 48.2 53.5z',
+  'M30 27 53.9 44.1C49.9 54.8 40.5 61.5 30 66 19.5 61.5 10.1 54.8 6.1 44.1z','M30 4h26v28H30zM4 32h26v34C16 60 4 50 4 32z',
+  'M21 4h18v58q-4.4 2.3-9 4-4.6-1.7-9-4z','M4 21h52v11q0 5-1 10H5q-1-5-1-10z'];
+
+/** A Retainer's shield: the banner colour of the Round Table, a division of their own and their initials. */
+export function HeraldicShield({player}:{player:PlayerRecord}){
+  const [field,light]=pigment(player.playerId);
+  return <span className="retainer-shield" aria-hidden="true" data-mark={new Player(player).initials} style={{'--field':field,'--light':light} as CSSProperties}>
+    <svg viewBox="0 0 60 70" focusable="false">
+      <path className="shield-field" d={heater}/><path className="shield-division" d={divisions[shieldDivision(player.playerId,divisions.length)]}/>
+      <path className="shield-shade" d={divisions[1]}/><path className="shield-edge" d={heater}/><path className="shield-rim" d={heater}/>
+    </svg>
   </span>;
 }
 

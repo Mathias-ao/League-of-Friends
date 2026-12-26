@@ -3,7 +3,7 @@ import type {GameConfiguration} from '../../../functions/src/domain/types';
 import type {EventWarmupChallengeInput,EventWarmupMode,EventWarmupOption} from './eventAdministration';
 export type Page = 'season' | 'events' | 'battles' | 'players' | 'war-room' | 'statistics';
 export type Membership = 'SIGNED_OUT' | 'UNLINKED' | 'PENDING' | 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
-export interface PlayerRecord { leagueAlias?:string|null;steamPersonaName?:string|null;nicknames?:string[];playerId:string; steamName:string; avatarUrl?:string|null; role?:'PLAYER'|'ADMIN'; currentPowerRating?:number|null; provisionalRating?:boolean; leaguePoints?:number;mainEventWins?:number;warmupWins?:number;mainEventsPlayed?:number;warmupsPlayed?:number; rank?:number; wins?:number|null; losses?:number|null; }
+export interface PlayerRecord { leagueAlias?:string|null;steamPersonaName?:string|null;nicknames?:string[];playerId:string; steamName:string; avatarUrl?:string|null; role?:'PLAYER'|'ADMIN'; currentPowerRating?:number|null; provisionalRating?:boolean; leaguePoints?:number;mainEventWins?:number;warmupWins?:number;mainEventsPlayed?:number;warmupsPlayed?:number; rank?:number;/** The rank before the last settled Event of the Season, only as the server states it. */ rankBefore?:number|null; wins?:number|null; losses?:number|null; }
 export class Player {
   constructor(readonly record:PlayerRecord) {}
   get id(){return this.record.playerId;}

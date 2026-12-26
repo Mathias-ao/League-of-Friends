@@ -183,3 +183,53 @@ test('legacy War Room entries neither appear nor displace other activity, before
   assert.deepEqual(sealed,await feed(false));
   assert.deepEqual(await feed(true,true),sealed);
 });
+
+test('each row states its rank before the last settled Event, from the ledger of the Events before it',async()=>{
+  const db=setup(),ranks=async()=>Object.fromEntries((await read()).leaderboard.map(row=>[row.playerId,row.rank]));
+  const before=async()=>Object.fromEntries((await read()).leaderboard.map(row=>[row.playerId,row.rankBefore]));
+  const event=(id,day,change={})=>db.set('events/'+id,{seasonId:'s',status:'COMPLETED',startsAt:Timestamp.fromMillis(day*1000),completedAt:Timestamp.fromMillis(day*1000+9),...change});
+  const patch=(path,change)=>db.set(path,{...db.get(path),...change});
+  db.set('players/c',{steamName:'c',role:'PLAYER',membershipStatus:'ACTIVE',goldBalance:0});
+  const play=async(id,day,winner,act='MAIN',players)=>{
+    addBattle(db,id+act,act,winner,{event:id});event(id,day);
+    if(players){
+      const names=players.map((playerId,i)=>({playerId,slot:i+1,team:i+1})),result={...db.get('matches/'+id+act).canonicalResult,losingPlayerIds:players.filter(name=>name!==winner)};
+      for(const path of ['matches/'+id+act,'matches/'+id+act+'/games/G1'])patch(path,{canonicalResult:result,...(path.includes('games')?{players:names}:{participants:names})});
+      for(const playerId of players)db.set('events/'+id+'/scoringSlots/'+act+'_'+playerId,{matchId:id+act,seasonId:'s',playerId,act});
+    }
+    await score(id+act);
+  };
+  await play('e1',1,'a');
+  assert.deepEqual(await before(),{a:null,b:null},'no earlier settled Event');
+  await play('e2',2,'b');const afterTwo=await ranks();
+  assert.deepEqual(await before(),{a:1,b:2});assert.deepEqual(afterTwo,{a:1,b:1});
+  await play('e3',3,'b','MAIN',['b','c']);
+  assert.deepEqual(await before(),{...afterTwo,c:null},'the ladder as it stood, shared rank included; a new entrant has none');
+  assert.equal(Object.hasOwn((await read()).emperor,'rankBefore'),false);
+
+  // A running Event is on the live ladder, never in the earlier rank.
+  addBattle(db,'e4w','WARMUP','a',{event:'e4'});event('e4',4,{status:'ACTIVE',completedAt:null});await score('e4w');
+  assert.deepEqual(await before(),{...afterTwo,c:null});
+  // One that began earlier but still runs is not mentioned either.
+  event('e0',0,{status:'ACTIVE',completedAt:null});addBattle(db,'e0w','WARMUP','b',{event:'e0'});event('e0',0,{status:'ACTIVE',completedAt:null});await score('e0w');
+  assert.deepEqual(await before(),{...afterTwo,c:null});
+  for(const id of ['e0','e4'])for(const path of [...db.keys()])if(path.includes(id+'w')||path.startsWith('events/'+id))db.delete(path);
+
+  // Reopened, disputed or not yet scored again: the Event before it is the last settled one.
+  for(const undo of [()=>event('e3',3,{status:'ACTIVE',completedAt:null}),()=>patch('matches/e3MAIN',{activeResultDisputeId:'d'}),()=>patch('matches/e3MAIN',{scoringState:'PLACEMENTS_PENDING'})]){
+    const kept=['events/e3','matches/e3MAIN'].map(path=>[path,db.get(path)]);undo();
+    assert.deepEqual(await before(),{a:1,b:2,c:null});
+    for(const [path,value] of kept)db.set(path,value);
+  }
+  // A dispute in an earlier Event holds its points back here as on the ladder.
+  const e2=db.get('matches/e2MAIN');patch('matches/e2MAIN',{activeResultDisputeId:'d'});
+  assert.deepEqual(await before(),{a:1,b:2,c:null});db.set('matches/e2MAIN',e2);
+  // A correction of the first Event moves the rank before the third.
+  const result1=result('b',2);for(const path of ['matches/e1MAIN','matches/e1MAIN/games/G1'])patch(path,{canonicalResult:{...result1,sourceGameId:'G1'}});
+  db.set('processingJobs/MATCH_RESULT_e1MAIN_R2',{status:'PENDING',resultRevision:2,pendingSteps:['SCORING','GOLD'],completedSteps:[]});
+  await score('e1MAIN');
+  assert.deepEqual(await before(),{a:2,b:1,c:null});
+  // Whoever is Emperor now stands outside both.
+  patch('leagueState/singleton',{currentEmperorPlayerId:'b'});
+  assert.equal((await before()).a,1);
+});

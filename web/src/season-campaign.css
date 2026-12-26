@@ -1,9 +1,19 @@
 /* The open Season. Two halls: the wall of Events, and the standing they are fought for. */
 /* Dark walnut: the grain alone, laid over the light of each hall. */
 :is(.season-page,.season-campaign,.season-standing){--walnut:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .11' numOctaves='4' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .025 0 0 0 0 .01 0 0 0 1.9 -.72'/%3E%3C/filter%3E%3Crect width='900' height='420' filter='url(%23g)'/%3E%3C/svg%3E")}
-/* The Season is 15 percent wider than the other tabs. */
-@media(min-width:1000px){.content-region:has(.season-page) .content-shell{width:min(1420px,calc(100% - 24px));max-width:none}}
-.season-page{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(2.2rem,4vw,3.4rem)}
+/* One Imperial Hall: sandstone cornices, piers at both sides and a plinth around a single walnut wall. */
+.content-region:has(.season-page) .content-shell{max-width:1460px;padding-inline:clamp(12px,3vw,32px)}
+.season-page{
+  --pier:clamp(6px,1.15vw,16px);
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);padding:0 var(--pier) clamp(12px,1.4vw,18px);
+  background:linear-gradient(180deg,#e4d7ba,#b3a07b 45%,#6f6048) bottom/100% clamp(12px,1.4vw,18px) no-repeat,
+    linear-gradient(90deg,#7f7058,#cfc0a0 40%,#a8997b 70%,#463a2c) left/var(--pier) 100% no-repeat,
+    linear-gradient(90deg,#463a2c,#a8997b 30%,#cfc0a0 60%,#7f7058) right/var(--pier) 100% no-repeat,
+    linear-gradient(180deg,#21160f,#170f0a);
+  box-shadow:0 26px 50px #000a;
+}
+.season-page>section{box-shadow:inset 9px 0 14px -6px #000c,inset -9px 0 14px -6px #000c}
+.season-page .retainer-cornice{margin-inline:calc(var(--pier)*-1)}
 .season-campaign{background:var(--walnut),radial-gradient(ellipse 70% 420px at 50% 60px,#7a5535,#432c1c 55%,#21160f)}
 :is(.season-campaign,.season-standing) .retainer-cornice small{display:block;color:#75634a;font:600 .82rem Cinzel,serif;letter-spacing:.08em}
 .campaign-tools{position:absolute;inset:0 .9rem 8px auto;display:flex;align-items:center;gap:.2rem}
@@ -12,12 +22,12 @@
 
 /* Square tiles on one line. The next one is larger, and its mark joins the panel below. */
 .event-timeline{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:2.2rem clamp(1rem,2.6vw,2rem) 0}
-.event-tiles{grid-column:2;display:flex;align-items:flex-start;justify-content:safe center;gap:clamp(.55rem,1.4vw,1.25rem);min-width:0;padding-top:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.event-tiles{--next:clamp(150px,15vw,206px);--gap:clamp(.55rem,1.4vw,1.25rem);grid-column:2;display:flex;align-items:flex-start;justify-content:safe center;gap:var(--gap);min-width:0;padding-top:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .event-tiles::-webkit-scrollbar{display:none}
 .timeline-turn{display:grid;place-items:center;width:30px;height:30px;margin:0 .7rem 3rem;padding:0;border:1px solid var(--frame-gold);transform:rotate(45deg);background:#241c15;color:#edd193;cursor:pointer}
 .timeline-turn svg{transform:rotate(-45deg)}
 .timeline-turn[hidden]{display:none}
-.event-tile{position:relative;flex:0 1 118px;min-width:98px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.55rem;margin-top:2.1rem;padding:0 0 1.2rem;border:0;background:none;color:#f0e5d5;text-align:center;cursor:pointer}
+.event-tile{position:relative;flex:0 1 118px;min-width:98px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.55rem;margin-top:calc((var(--next) - 112px)/2);padding:0 0 1.2rem;border:0;background:none;color:#f0e5d5;text-align:center;cursor:pointer}
 .event-tile:disabled{cursor:default;opacity:1}
 .event-tile-frame{position:relative;display:block;aspect-ratio:1;padding:5px;border-radius:7px;background:linear-gradient(135deg,#a88d63,#5e4a2f 45%,#8c7148 60%,#4a3922);box-shadow:0 7px 12px #0b070599,0 0 0 1px #1c120a;transition:filter .18s,transform .18s}
 .event-tile-face{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:4px;background:var(--walnut,none) center/500px,radial-gradient(circle at 50% 28%,#6a4a30,#2f1f14 80%);box-shadow:inset 0 0 0 1px #120b06,inset 0 0 0 4px #1c130c,inset 0 0 0 5px #a9834a80,inset 0 4px 14px #000a}
@@ -27,10 +37,13 @@
 .event-tile-name{display:grid;gap:.1rem;overflow-wrap:anywhere}
 .event-tile-name strong{font:600 .86rem/1.25 Cinzel,serif;letter-spacing:-.01em}
 .event-tile-name small{color:#cdb48a;font:.76rem/1.3 Inter,sans-serif}
-.event-tile.next{flex:0 0 clamp(150px,15vw,206px);margin-top:0;padding-bottom:1.5rem}
+.event-tile.next{flex:0 0 var(--next);margin-top:0;padding-bottom:1.5rem}
 .event-tile.next .event-tile-frame{padding:9px;border-radius:3px;background:linear-gradient(135deg,#f6dfa6,#a5793a 24%,#73501f 42%,#e0bb6d 60%,#8a6229 78%,#f2d899);box-shadow:0 0 0 1px #2a1b0d,0 0 46px #f0b54f80,0 16px 26px #080402cc}
 .event-tile.next .event-tile-face{border-radius:0}
 .event-tile.next::after{content:"";position:absolute;bottom:0;left:50%;width:34px;height:15px;transform:translateX(-50%);background:var(--frame-gold);clip-path:polygon(50% 0,100% 100%,0 100%)}
+/* An inlaid thread joins the Events in their order. */
+.event-tile:not(:last-child) .event-tile-frame::after{content:"";position:absolute;top:calc(50% - 2px);left:100%;width:var(--gap);height:4px;background:linear-gradient(#120b06,#a9834a 40% 70%,#120b06)}
+.event-tile.concluded:not(:last-child) .event-tile-frame::after{background:linear-gradient(#120b06,#8d8a82 40% 70%,#120b06)}
 /* Past Events are carved in stone. */
 .event-tile.concluded .event-tile-frame{background:linear-gradient(135deg,#a3a19b,#5b5955 45%,#83817b 62%,#474541)}
 .event-tile.concluded .event-tile-face{filter:grayscale(1) contrast(.9) brightness(.95)}
@@ -91,9 +104,8 @@
   --portrait-ink:#f0e5d5;--portrait-gold:#d9b775;--frame-gold:#b08a4b;--frame-line:#b08a4b80;
   --portrait-stone:linear-gradient(177deg,var(--stone-light,#e0d2b4),var(--stone-base,#cbb994) 56%,var(--stone-mid,#b9a681));
   --portrait-moulding:linear-gradient(180deg,#d9c9ad 0 17%,#ac9c80 18% 32%,#d1c1a6 33% 53%,#908168 56% 68%,#635646 84%);
-  border:1px solid #8e6d38;background:#0f0b09;box-shadow:0 18px 40px #0009;
 }
-.season-standing .retainer-cornice{padding:1.3rem 1rem 1.5rem}
+.season-standing .retainer-cornice{padding:1.15rem 1rem 1.4rem;border-top:1px solid #fbefda;box-shadow:0 -7px 14px #0008,inset 0 0 0 5px #fff3d830,inset 0 0 0 6px #7f705736}
 .season-standing .retainer-cornice h2{margin:0;color:#463826;font:600 clamp(1.6rem,3.6vw,2.5rem)/1.15 Cinzel,serif;letter-spacing:.05em;text-shadow:0 1px #f7ebd3}
 .season-standing .retainer-cornice p{margin:.3rem 0 0;color:#6a583f;font:italic 1.05rem Georgia,serif}
 .standing-hall{padding:1.6rem clamp(1rem,4.5vw,3.6rem) 2.2rem;background:linear-gradient(#170f0a66,#170f0aa6),var(--walnut),radial-gradient(ellipse 62% 620px at 50% 60px,#8a5a2f,#3a2617 58%,transparent),#170f0a}
@@ -121,29 +133,66 @@
 .emperor-banner:focus-visible{outline:2px solid #ffe2a4;outline-offset:3px}
 /* The viewer's own ribbon, in senate purple: red is the Emperor's alone. */
 .standing-way{display:flex;align-items:center;justify-content:center;gap:.4rem 1.3rem;width:fit-content;max-width:100%;margin:1.7rem auto 0;padding:.85rem 2.8rem;background:linear-gradient(#d9ab58,#d9ab58) 0 4px/100% 1px no-repeat,linear-gradient(#d9ab58,#d9ab58) 0 calc(100% - 4px)/100% 1px no-repeat,repeating-linear-gradient(45deg,#ffffff0a 0 1px,transparent 1px 3px),linear-gradient(90deg,#2b1038,#5c2a75 18% 82%,#2b1038);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%);color:#f1e4ec;font:1.05rem/1.4 Georgia,serif}
+.standing-pursuit{display:flex;align-items:center;gap:.5rem}
+.standing-way .retainer-shield{width:27px;--rim:#d9ab58}
 .standing-way strong{color:#ffdc93;font:600 1.12rem Cinzel,serif}
 .standing-way span{white-space:nowrap}
 .standing-way i{flex:none;width:190px;height:8px;border:1px solid #c79c5088;background:linear-gradient(90deg,#f0c266 var(--way),#1a0922 var(--way))}
-/* One row for each Retainer; gold for the first place alone. */
-.season-ladder{width:100%;max-width:1040px;margin:1.9rem auto 0;border-collapse:separate;border-spacing:0 3px}
+/* A Retainer's shield, in the banner colour of the Round Table. */
+.retainer-shield{--rim:#8f7c5d;position:relative;display:block;flex:none;width:38px;filter:drop-shadow(0 2px 2px #0009)}
+.retainer-shield svg{display:block;width:100%;height:auto}
+.shield-field{fill:var(--field)}
+.shield-division{fill:color-mix(in srgb,var(--field) 55%,#120b07)}
+.shield-shade{fill:#0002}
+.shield-edge{fill:none;stroke:#160e08;stroke-width:8}
+.shield-rim{fill:none;stroke:var(--rim);stroke-width:4.5}
+.retainer-shield::after{content:attr(data-mark);position:absolute;inset:0 0 6%;display:grid;place-items:center;color:color-mix(in srgb,var(--light) 60%,#fff);font:600 calc(var(--shield-mark,.95)*1rem)/1 Cinzel,serif;text-shadow:0 1px 2px #000,0 0 3px #000}
+.standing-way .retainer-shield{--shield-mark:.68}
+/* The medals of the first three. */
+.rank-medal{position:relative;display:block;width:58px;margin:-4px auto;filter:drop-shadow(0 2px 2px #000a)}
+.rank-medal svg{display:block;width:100%;height:auto}
+.medal-leaf{fill:var(--metal);stroke:#1a110a;stroke-width:.8}
+.medal-face{fill:color-mix(in srgb,var(--metal) 78%,#1a110a);stroke:var(--ink);stroke-width:1.6}
+.medal-ring{fill:color-mix(in srgb,var(--metal) 38%,#170e08);stroke:#1a110a;stroke-width:1}
+.rank-medal b{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink);font:600 1.15rem/1 Cinzel,serif;text-shadow:0 1px 1px #000}
+/* One row for each Retainer; a medal for the first three, and gold ground for the first alone. */
+.season-ladder{width:100%;max-width:1120px;margin:1.9rem auto 0;border-collapse:separate;border-spacing:0 5px}
 .season-ladder thead{background:none}
 .season-ladder thead th{padding:.35rem .9rem;border:0;background:none;color:#cbb98f;font:600 .8rem Cinzel,serif;letter-spacing:.05em;text-align:start}
-.season-ladder tbody :is(td,th){height:auto;padding:.45rem .9rem;border:0;background:linear-gradient(180deg,#ffffff0d,transparent 14%),#3a291b;color:#f0e4cc;font:600 1rem Cinzel,serif;text-align:start;vertical-align:middle}
+/* A thin brass fillet frames each entry; the first three and the viewer carry their own colour in it. */
+.season-ladder tbody tr{--edge:#94733f}
+.season-ladder tbody [class*=place-]{--edge:var(--metal)}
+.season-ladder tbody .mine:not([class*=place-]){--edge:#9a62b8}
+.season-ladder tbody :is(td,th){height:auto;padding:.4rem .9rem;border:solid var(--edge);border-width:1px 0;box-shadow:inset 0 2px 0 -1px #0006,inset 0 -2px 0 -1px #0006;background:linear-gradient(180deg,#ffffff0d,transparent 14%),#3a291b;color:#f0e4cc;font:600 1rem Cinzel,serif;text-align:start;vertical-align:middle}
 .season-ladder :is(th,td):nth-child(n+3){text-align:end;white-space:nowrap}
-.season-ladder :is(th,td):first-child{width:3.6rem;text-align:center}
-.season-ladder .ladder-name{display:flex;align-items:center;gap:.8rem;width:100%;min-height:36px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer}
+/* The rank, and beside it the places won or lost since the last Event. */
+.ladder-rank{display:grid;grid-template-columns:minmax(0,1fr) 2.5rem;align-items:center;gap:.6rem}
+.season-ladder:not(:has(.rank-movement)) .ladder-rank{grid-template-columns:minmax(0,1fr)}
+.ladder-rank>b{font-weight:600}
+.rank-movement{display:flex;align-items:center;gap:.22rem;color:#a99c86;font:600 .95rem/1 Cinzel,serif;text-shadow:0 1px 1px #000}
+.rank-movement svg{flex:none;width:11px;fill:currentColor}
+.rank-movement.up{color:#a9d596}
+.rank-movement.down{color:#e39a7c}
+.season-ladder :is(th,td):first-child{width:9rem;text-align:center}
+.season-ladder .ladder-name{display:flex;align-items:center;gap:1rem;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer}
 .season-ladder .ladder-name:hover{color:#ffe2a4}
-.season-ladder .retainer-arch{flex:none;width:28px;filter:none}
+/* The pricked line of a written roll leads from the name to the record. */
+.season-ladder .ladder-name::after{content:"";flex:1;min-width:0;height:3px;background:radial-gradient(circle,#d9b775 0 1px,transparent 1.5px) 0 0/11px 3px;opacity:.42}
+.season-ladder tbody tr:hover :is(td,th){filter:brightness(1.1)}
+.season-ladder tbody+tbody::before{content:"";display:block;height:9px}
 .season-ladder small{display:block;color:#bfae8d;font:400 .78rem/1.35 Inter,sans-serif}
-:is(.season-ladder,.emperor-banner) .portrait-monogram{position:absolute;inset:16% 0 8%;display:grid;place-items:center;margin:0;color:#f0ddb4;font-size:.8rem}
-.emperor-banner .portrait-monogram{font-size:2.3rem}
-.season-ladder .place-1{--metal:#d9a946;--ink:#ffe09a}
+.emperor-banner .portrait-monogram{position:absolute;inset:16% 0 8%;display:grid;place-items:center;margin:0;color:#f0ddb4;font-size:2.3rem}
+.season-ladder .place-1{--metal:#d9a946;--ink:#ffe6a8}
+.season-ladder .place-2{--metal:#aab2b8;--ink:#f1f5f7}
+.season-ladder .place-3{--metal:#b8733f;--ink:#ffc9a0}
+.season-ladder [class*=place-] .retainer-shield{--rim:var(--metal);--shield-mark:1.2;width:50px}
+.season-ladder tbody td:first-child{border-inline-start-width:1px}
+.season-ladder tbody td:last-child{border-inline-end-width:1px}
+.season-ladder tbody [class*=place-] :is(td,th){font-size:1.16rem}
+.season-ladder tbody [class*=place-] td:last-child{color:var(--ink);font-size:1.5rem}
+.season-ladder tbody .place-1 td:last-child{font-size:1.8rem}
 .season-ladder tbody .place-1 :is(td,th){padding-block:.5rem;background:linear-gradient(180deg,#ffffff24,transparent 12% 82%,#0006),linear-gradient(180deg,#75572466,#0000),#5c4419;color:#fbf2df;font-size:1.3rem;text-shadow:0 1px 2px #000a}
-.season-ladder .place-1 td:first-child{border-inline-start:6px solid var(--metal);color:var(--ink);font-size:1.55rem}
-.season-ladder .place-1 td:last-child{border-inline-end:1px solid var(--metal);color:var(--ink);font-size:1.55rem}
-.season-ladder .place-1 .retainer-arch{width:42px}
-.season-ladder .place-1 .portrait-monogram{color:var(--ink);font-size:1.1rem}
-.season-ladder .place-1 :is(.arch-key,.arch-impost,.arch-sill,.arch-stone){fill:var(--metal);stroke:#1f1710}
+.season-ladder tbody .place-1 td:first-child{border-inline-start-width:6px}
 /* The viewer's own row carries the purple of their ribbon. */
 .season-ladder tbody .mine td:first-child{border-inline-start:6px solid #9a62b8}
 .season-ladder tbody .mine:not(.place-1) :is(td,th){background:linear-gradient(180deg,#ffffff12,transparent 14%),#4d3724;color:#fff3dc}
@@ -175,9 +224,7 @@
   .event-tile-name strong{font-size:.7rem}
   .event-tile.next{flex-basis:158px}
   .timeline-turn{display:none}
-  .campaign-art{inset:0 0 auto;height:230px;mask-image:linear-gradient(180deg,#000 45%,transparent)}
   .campaign-title{margin-inline:1rem}
-  .campaign-art+.campaign-title{padding-top:120px}
   .campaign-title h2{flex-basis:100%}
   .campaign-title>span{order:0}
   .standing-hall{padding-inline:.7rem}
@@ -190,10 +237,21 @@
   .emperor-banner>b{font-size:1.7rem}
   .standing-way{padding:.9rem 1.8rem}
   .season-ladder thead th,.season-ladder tbody :is(td,th){padding-inline:.45rem}
-  .season-ladder :is(th,td):first-child{width:2.4rem}
+  .season-ladder :is(th,td):first-child{width:4.9rem}
+  .season-ladder tbody td:first-child{padding-inline:.3rem .1rem}
+  .ladder-rank{grid-template-columns:minmax(0,1fr) 1.65rem;gap:.3rem}
+  .rank-movement{gap:.12rem;font-size:.76rem}
+  .rank-movement svg{width:8px}
+  .season-ladder .ladder-name{gap:.4rem}
+  .season-ladder :is(th,td):nth-child(2){padding-inline-end:0}
+  .season-ladder .ladder-name::after{display:none}
+  .rank-medal{width:38px;margin-inline:0}
+  .rank-medal b{font-size:.86rem}
+  .retainer-shield{width:29px;--shield-mark:.78}
+  .season-ladder [class*=place-] .retainer-shield{width:35px;--shield-mark:.9}
+  .season-ladder tbody [class*=place-] :is(td,th){font-size:1.05rem}
   .season-ladder tbody .place-1 :is(td,th){font-size:1.12rem}
   .season-ladder .place-1 :is(td:first-child,td:last-child){font-size:1.3rem}
-  .season-ladder .place-1 .retainer-arch{width:38px}
   .season-ladder .ladder-name{gap:.5rem}
   .admin-workspace fieldset.tile-editor{grid-template-columns:minmax(0,1fr)}
   .tile-editor-preview{width:110px}
@@ -207,5 +265,8 @@
 @media(min-width:761px){.campaign-acts{padding:1rem .6rem 1.7rem}}
 /* With room to spare the text stands beside the picture; below that the picture dims behind it. */
 @media(min-width:1100px){.campaign-acts{width:66%}}
-@media(min-width:761px) and (max-width:1099px){.campaign-art{opacity:.4}}
+@media(max-width:1099px){
+  .campaign-art{inset:0 0 auto;height:clamp(230px,34vw,330px);background-position:center 45%;mask-image:linear-gradient(180deg,#000 45%,transparent)}
+  .campaign-art+.campaign-title{padding-top:clamp(120px,17vw,180px)}
+}
 @media(prefers-reduced-motion:reduce){.event-tile-frame{transition:none}}
