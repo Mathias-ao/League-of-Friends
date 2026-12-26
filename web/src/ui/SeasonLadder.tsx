@@ -13,16 +13,16 @@ export function EmperorBanner({emperor,mine=false,openPlayer}:{emperor:PlayerRec
     <span>{winLoss(emperor)}</span><b>{formatLeaguePoints(emperor.leaguePoints??0)}<span className="visually-hidden"> points</span></b></button>;
 }
 
-/** Everyone by rank, the first three in gold, silver and bronze: the open Season and the past ones alike. */
+/** Everyone by rank, the first place alone in gold: the open Season and the past ones alike. */
 export function SeasonLadder({rows,viewerId,openPlayer}:{rows:readonly PlayerRecord[];viewerId?:string;openPlayer:(id:string)=>void}){
   if(!rows.length)return <p className="campaign-quiet">No player has earned Season Points yet.</p>;
   return <table className="season-ladder"><thead><tr><th scope="col">#</th><th scope="col">Retainer</th><th scope="col">W–L</th><th scope="col">Points</th></tr></thead>
     <tbody>{rows.map((row,i)=>{
-      const rank=row.rank??i+1,points=row.leaguePoints??0,mine=row.playerId===viewerId,metal=rank<=3&&points>0;
+      const rank=row.rank??i+1,points=row.leaguePoints??0,mine=row.playerId===viewerId,first=rank===1&&points>0;
       // Wins break a tie, so they are shown only where they did.
       const tied=rows.some(other=>other!==row&&(other.leaguePoints??0)===points&&other.rank!==row.rank);
-      return <tr key={row.playerId} className={[metal?'place-'+rank:'',mine?'mine':''].join(' ').trim()||undefined}>
-        <td>{metal?<><span aria-hidden="true">{numeral(rank)}</span><span className="visually-hidden">{rank}</span></>:rank}</td>
+      return <tr key={row.playerId} className={[first?'place-1':'',mine?'mine':''].join(' ').trim()||undefined}>
+        <td>{first?<><span aria-hidden="true">{numeral(rank)}</span><span className="visually-hidden">{rank}</span></>:rank}</td>
         <th scope="row"><button type="button" className="ladder-name" onClick={()=>openPlayer(row.playerId)}><StoneArch mark={new Player(row).initials}/><span>{row.steamName}{mine&&<span className="visually-hidden"> (you)</span>}
           {tied&&<small>{row.mainEventWins??0} Main Event wins, {row.warmupWins??0} Warmup wins</small>}</span></button></th>
         <td>{winLoss(row)}</td><td>{formatLeaguePoints(points)}</td></tr>;
