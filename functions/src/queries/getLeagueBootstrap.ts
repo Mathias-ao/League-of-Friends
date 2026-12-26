@@ -7,7 +7,7 @@ import { db } from "../config/firebase.js";
 import { callableOptions } from "../config/runtime.js";
 import { collections, leagueStateDocumentId } from "../domain/collections.js";
 import { grandOpening, SEALED_WAR_ROOM } from "../domain/grandOpening.js";
-import {rankLadder} from "../engines/seasonStandings.js";
+import {rankLadder,ranksBeforeLastEvent} from "../engines/seasonStandings.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {readStatisticsGateway} from "../services/statisticsGateway.js";
 import {readPage} from '../services/storedPages.js';
@@ -249,7 +249,9 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     };
   }
 
-  const {emperor:ranked,ladder:leaderboard}=rankLadder(standings!.shared.rows,players,currentEmperorPlayerId);
+  const {emperor:ranked,ladder}=rankLadder(standings!.shared.rows,players,currentEmperorPlayerId);
+  const earlier=ranksBeforeLastEvent(standings!.shared.before,currentEmperorPlayerId);
+  const leaderboard=ladder.map(row=>({...row,rankBefore:earlier.get(row.playerId)??null}));
   const emperor=ranked??(currentEmperorPlayerId&&players.has(currentEmperorPlayerId)?{
     ...publicPlayer(currentEmperorPlayerId,players.get(currentEmperorPlayerId)),leaguePoints:0,
     wins:0,losses:0,

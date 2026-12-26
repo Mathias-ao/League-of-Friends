@@ -1,4 +1,6 @@
-import {maskUnavailableSeasonAwards,rankSeasonStandings,type PointLedgerRow,type ScoringMatchState} from './seasonPoints.js';
+import {eventSettled} from './eventSettled.js';
+import {isSeasonPointsVersion} from './seasonPointsBalance.js';
+import {POINT_UNITS,awardsUnavailable,maskUnavailableSeasonAwards,rankSeasonStandings,type PointLedgerRow,type ScoringMatchState} from './seasonPoints.js';
 import {publicPlayer} from '../queries/querySupport.js';
 import type {Player} from '../domain/types.js';
 
@@ -32,6 +34,37 @@ export function rankLadder(rows:readonly SeasonRow[],players:Map<string,Player>,
   return {emperor:standings.find(row=>row.playerId===emperorPlayerId)??null,
     ladder:rankSeasonStandings(standings.filter(row=>row.playerId!==emperorPlayerId))};
 }
+type Placed=Pick<SeasonRow,'playerId'|'leaguePoints'|'mainEventWins'|'warmupWins'>&{leaguePointUnits:number};
+/** The points before the last settled Event of the Season, added up from the ledger: only Events that began earlier and are
+ * over, under the same rules as the live ladder. An Event still running never shows here. Null without an earlier settled one. */
+export function rowsBeforeLastEvent({events,matches,ledger}:Pick<Season,'matches'|'ledger'>&{events:readonly Row[]}):Placed[]|null{
+  const start=(row:Row)=>(row.data().startsAt??row.data().completedAt)?.toMillis()??Infinity;
+  const over=events.filter(row=>['COMPLETED','CANCELLED'].includes(row.data().status)).sort((a,b)=>start(a)-start(b)||(a.id<b.id?-1:1));
+  const settled=over.filter(event=>eventSettled(event.data(),matches.map(row=>row.data()).filter(match=>match.eventId===event.id)));
+  if(settled.length<2)return null;
+  const earlier=new Set(over.slice(0,over.indexOf(settled.at(-1)!)).map(event=>event.id));
+  const battles=new Map(matches.filter(row=>earlier.has(row.data().eventId)).map(row=>[row.id,row.data()]));
+  const rows=new Map<string,Placed>(),wins=new Map<string,number>();
+  const row=(playerId:string)=>rows.get(playerId)??rows.set(playerId,{playerId,leaguePoints:0,leaguePointUnits:0,mainEventWins:0,warmupWins:0}).get(playerId)!;
+  // Whoever had a result was on the ladder, even without points.
+  for(const match of battles.values())if(match.context?.affectsSeasonStats===true&&match.canonicalResult&&match.opponentKind!=='AI')
+    for(const player of match.participants??[])row(player.playerId);
+  for(const document of ledger){
+    const entry=document.data() as PointLedgerRow,matchId=entry.sourceMatchId??entry.matchId,match=matchId?battles.get(matchId):undefined;
+    if(!match||!entry.playerId)continue;
+    const placed=row(entry.playerId),units=entry.amountUnits??Number(entry.amount??0)*POINT_UNITS;
+    if(awardsUnavailable({matchId:matchId!,...match}))continue;
+    placed.leaguePointUnits+=units;placed.leaguePoints=placed.leaguePointUnits/POINT_UNITS;
+    if(entry.component!=='MATCH_WIN'||!isSeasonPointsVersion(match.scoringSnapshot?.rules?.modelVersion))continue;
+    const key=JSON.stringify([entry.playerId,matchId]),before=wins.get(key)??0,now=before+units;
+    wins.set(key,now);
+    placed[match.scoringSnapshot.rules.act==='MAIN'?'mainEventWins':'warmupWins']+=Number(now>0)-Number(before>0);
+  }
+  return [...rows.values()];
+}
+/** The rank of everyone on that earlier ladder, without the Emperor of today. */
+export const ranksBeforeLastEvent=(rows:readonly Placed[]|null,emperorPlayerId:string|null):ReadonlyMap<string,number>=>
+  new Map(rankSeasonStandings((rows??[]).filter(row=>row.playerId!==emperorPlayerId).map(row=>({...row,steamName:''}))).map(row=>[row.playerId,row.rank]));
 /** One calculation for the live ladder and the final standings. */
 export const readLadder=(input:Season&{players:Map<string,Player>;emperorPlayerId:string|null})=>
   rankLadder(seasonRows(input),input.players,input.emperorPlayerId);

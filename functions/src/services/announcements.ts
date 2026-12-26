@@ -1,6 +1,6 @@
 import type {DocumentData as Data} from 'firebase-admin/firestore';
 import {holderAt,performance,type TrophyStanding} from '../engines/trophies.js';
-import {NOT_PLAYED} from '../domain/types.js';
+import {eventSettled} from '../engines/eventSettled.js';
 
 /** Significant-event announcements (13): the window players meet first on entering a page. Every one is worked out from
  * the records as they are now, so a correction takes it back. `deliver` alone decides who receives it. */
@@ -45,15 +45,9 @@ export function trophyAnnouncements(trophies:readonly TrophyStanding[],battles:R
   });
 }
 
-/** The Imperial Verdict of an Event that has concluded, while nothing in it is provisional: every Battle that counts has its
- * result and its points, as `standingsSettled` asks of the Event's page. */
+/** The Imperial Verdict of an Event that has concluded, while nothing in it is provisional. */
 export function verdictAnnouncements(events:readonly {id:string;event:Data;battles:readonly Data[]}[]):Source[]{
-  return events.flatMap(({id,event,battles})=>{
-    const played=battles.filter(battle=>!NOT_PLAYED.includes(battle.status)&&!battle.replacementMatchId);
-    const settled=(battle:Data)=>battle.status==='COMPLETED'&&!!battle.canonicalResult&&!battle.activeResultDisputeId&&
-      battle.scoringResultRevision===battle.canonicalResult.revision&&battle.scoringState!=='PLACEMENTS_PENDING';
-    if(event.status!=='COMPLETED'||!event.completedAt||!played.some(battle=>battle.scoringSnapshot?.rules?.act==='MAIN')||!played.every(settled))return [];
-    return [{kind:'VERDICT',id:`verdict:${id}`,surface:'events',to:'LEAGUE',veiled:false,atMs:event.completedAt.toMillis(),
-      eventId:id,title:String(event.title??id)} satisfies Source];
-  });
+  return events.flatMap(({id,event,battles})=>eventSettled(event,battles)?
+    [{kind:'VERDICT',id:`verdict:${id}`,surface:'events',to:'LEAGUE',veiled:false,atMs:event.completedAt.toMillis(),
+      eventId:id,title:String(event.title??id)} satisfies Source]:[]);
 }
