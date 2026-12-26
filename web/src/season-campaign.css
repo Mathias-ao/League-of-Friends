@@ -156,12 +156,24 @@
 .medal-ring{fill:color-mix(in srgb,var(--metal) 38%,#170e08);stroke:#1a110a;stroke-width:1}
 .rank-medal b{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink);font:600 1.15rem/1 Cinzel,serif;text-shadow:0 1px 1px #000}
 /* One row for each Retainer; a medal for the first three, and gold ground for the first alone. */
-.season-ladder{width:100%;max-width:1120px;margin:1.9rem auto 0;border-collapse:separate;border-spacing:0 3px}
+.season-ladder{width:100%;max-width:1120px;margin:1.9rem auto 0;border-collapse:separate;border-spacing:0 5px}
 .season-ladder thead{background:none}
 .season-ladder thead th{padding:.35rem .9rem;border:0;background:none;color:#cbb98f;font:600 .8rem Cinzel,serif;letter-spacing:.05em;text-align:start}
-.season-ladder tbody :is(td,th){height:auto;padding:.4rem .9rem;border:0;background:linear-gradient(180deg,#ffffff0d,transparent 14%),#3a291b;color:#f0e4cc;font:600 1rem Cinzel,serif;text-align:start;vertical-align:middle}
+/* A thin brass fillet frames each entry; the first three and the viewer carry their own colour in it. */
+.season-ladder tbody tr{--edge:#94733f}
+.season-ladder tbody [class*=place-]{--edge:var(--metal)}
+.season-ladder tbody .mine:not([class*=place-]){--edge:#9a62b8}
+.season-ladder tbody :is(td,th){height:auto;padding:.4rem .9rem;border:solid var(--edge);border-width:1px 0;box-shadow:inset 0 2px 0 -1px #0006,inset 0 -2px 0 -1px #0006;background:linear-gradient(180deg,#ffffff0d,transparent 14%),#3a291b;color:#f0e4cc;font:600 1rem Cinzel,serif;text-align:start;vertical-align:middle}
 .season-ladder :is(th,td):nth-child(n+3){text-align:end;white-space:nowrap}
-.season-ladder :is(th,td):first-child{width:5rem;text-align:center}
+/* The rank, and beside it the places won or lost since the last Event. */
+.ladder-rank{display:grid;grid-template-columns:minmax(0,1fr) 2.5rem;align-items:center;gap:.6rem}
+.season-ladder:not(:has(.rank-movement)) .ladder-rank{grid-template-columns:minmax(0,1fr)}
+.ladder-rank>b{font-weight:600}
+.rank-movement{display:flex;align-items:center;gap:.22rem;color:#a99c86;font:600 .95rem/1 Cinzel,serif;text-shadow:0 1px 1px #000}
+.rank-movement svg{flex:none;width:11px;fill:currentColor}
+.rank-movement.up{color:#a9d596}
+.rank-movement.down{color:#e39a7c}
+.season-ladder :is(th,td):first-child{width:9rem;text-align:center}
 .season-ladder .ladder-name{display:flex;align-items:center;gap:1rem;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer}
 .season-ladder .ladder-name:hover{color:#ffe2a4}
 /* The pricked line of a written roll leads from the name to the record. */
@@ -174,12 +186,13 @@
 .season-ladder .place-2{--metal:#aab2b8;--ink:#f1f5f7}
 .season-ladder .place-3{--metal:#b8733f;--ink:#ffc9a0}
 .season-ladder [class*=place-] .retainer-shield{--rim:var(--metal);--shield-mark:1.2;width:50px}
-.season-ladder tbody [class*=place-] :is(td,th){border-bottom:1px solid var(--metal);font-size:1.16rem}
+.season-ladder tbody td:first-child{border-inline-start-width:1px}
+.season-ladder tbody td:last-child{border-inline-end-width:1px}
+.season-ladder tbody [class*=place-] :is(td,th){font-size:1.16rem}
 .season-ladder tbody [class*=place-] td:last-child{color:var(--ink);font-size:1.5rem}
 .season-ladder tbody .place-1 td:last-child{font-size:1.8rem}
 .season-ladder tbody .place-1 :is(td,th){padding-block:.5rem;background:linear-gradient(180deg,#ffffff24,transparent 12% 82%,#0006),linear-gradient(180deg,#75572466,#0000),#5c4419;color:#fbf2df;font-size:1.3rem;text-shadow:0 1px 2px #000a}
-.season-ladder .place-1 td:first-child{border-inline-start:6px solid var(--metal)}
-.season-ladder .place-1 td:last-child{border-inline-end:1px solid var(--metal)}
+.season-ladder tbody .place-1 td:first-child{border-inline-start-width:6px}
 /* The viewer's own row carries the purple of their ribbon. */
 .season-ladder tbody .mine td:first-child{border-inline-start:6px solid #9a62b8}
 .season-ladder tbody .mine:not(.place-1) :is(td,th){background:linear-gradient(180deg,#ffffff12,transparent 14%),#4d3724;color:#fff3dc}
@@ -224,9 +237,15 @@
   .emperor-banner>b{font-size:1.7rem}
   .standing-way{padding:.9rem 1.8rem}
   .season-ladder thead th,.season-ladder tbody :is(td,th){padding-inline:.45rem}
-  .season-ladder :is(th,td):first-child{width:3.1rem}
+  .season-ladder :is(th,td):first-child{width:4.9rem}
+  .season-ladder tbody td:first-child{padding-inline:.3rem .1rem}
+  .ladder-rank{grid-template-columns:minmax(0,1fr) 1.65rem;gap:.3rem}
+  .rank-movement{gap:.12rem;font-size:.76rem}
+  .rank-movement svg{width:8px}
+  .season-ladder .ladder-name{gap:.4rem}
+  .season-ladder :is(th,td):nth-child(2){padding-inline-end:0}
   .season-ladder .ladder-name::after{display:none}
-  .rank-medal{width:40px}
+  .rank-medal{width:38px;margin-inline:0}
   .rank-medal b{font-size:.86rem}
   .retainer-shield{width:29px;--shield-mark:.78}
   .season-ladder [class*=place-] .retainer-shield{width:35px;--shield-mark:.9}

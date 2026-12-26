@@ -84,7 +84,11 @@ test('the Emperor hangs above the ranking, the first three carry their medals, a
   assert.deepEqual([...page.document.querySelectorAll('.season-ladder tbody tr')].map(entry=>entry.querySelector('td')!.textContent),['I1','II2','III3','4','5']);
   // Wins are named where they decided a tie.
   assert.match(page.document.querySelector('.season-ladder')!.textContent!,/DI2 Main Event wins, 1 Warmup wins/);
+  assert.equal(page.document.querySelector('.rank-movement'),null,'no movement without the earlier rank');
   assert.equal((page.text().match(/EVE/g)??[]).length,1);await page.close();
+  const before=[2,1,3,null,5],moved=await show({...running,standings:ladder.map((entry,i)=>({...entry,rankBefore:before[i]}))},{mode:'live'});
+  assert.deepEqual([...moved.document.querySelectorAll('.season-ladder tbody tr')].map(entry=>entry.querySelector('.rank-movement')?.textContent!.trim()??null),
+    ['I up 1 since the last Event','I down 1 since the last Event','unchanged since the last Event',null,'unchanged since the last Event']);await moved.close();
   const leader=await show({...running,viewer:{playerId:'ada',steamName:'ADA'} as never},{mode:'live'});
   assert.match(leader.document.querySelector('.standing-way')!.textContent!,/^You lead, 3 points ahead of BO/);await leader.close();
   const fresh=await show({...running,standings:ladder.map(entry=>({...entry,rank:1,leaguePoints:0}))},{mode:'live'});

@@ -22,6 +22,16 @@ function RankMedal({rank}:{rank:number}){
     <b>{numeral(rank)}</b></span>;
 }
 
+/** Places won or lost since the last Event, in Roman numerals. Without the server's earlier rank nothing is said. */
+function Movement({row,rank}:{row:PlayerRecord;rank:number}){
+  if(row.rankBefore==null)return null;
+  const places=row.rankBefore-rank,count=Math.abs(places),direction=places>0?'up':places<0?'down':'level';
+  return <span className={'rank-movement '+direction} title={(count?`${direction==='up'?'Up':'Down'} ${count} ${count===1?'place':'places'}`:'Unchanged')+' since the last Event'}>
+    <svg viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d={places>0?'M6 0l6 8-6-2.6L0 8z':places<0?'M6 8l6-8-6 2.6L0 0z':'M1 3h10v2H1z'}/></svg>
+    {count>0&&<span aria-hidden="true">{numeral(count)}</span>}
+    <span className="visually-hidden">{count?` ${direction} ${count}`:' unchanged'} since the last Event</span></span>;
+}
+
 /** The roll: everyone by rank, the first three under their medals and the first place alone on gold, in the open Season and the past ones alike. */
 export function SeasonLadder({rows,viewerId,openPlayer}:{rows:readonly PlayerRecord[];viewerId?:string;openPlayer:(id:string)=>void}){
   if(!rows.length)return <p className="campaign-quiet">No player has earned Season Points yet.</p>;
@@ -31,7 +41,7 @@ export function SeasonLadder({rows,viewerId,openPlayer}:{rows:readonly PlayerRec
     // Wins break a tie, so they are shown only where they did.
     const tied=rows.some(other=>other!==row&&(other.leaguePoints??0)===points&&other.rank!==row.rank);
     return <tr key={row.playerId} className={[honoured?'place-'+rank:'',mine?'mine':''].join(' ').trim()||undefined}>
-      <td>{honoured?<><RankMedal rank={rank}/><span className="visually-hidden">{rank}</span></>:rank}</td>
+      <td><span className="ladder-rank">{honoured?<><RankMedal rank={rank}/><span className="visually-hidden">{rank}</span></>:<b>{rank}</b>}<Movement row={row} rank={rank}/></span></td>
       <th scope="row"><button type="button" className="ladder-name" onClick={()=>openPlayer(row.playerId)}><HeraldicShield player={row}/><span>{row.steamName}{mine&&<span className="visually-hidden"> (you)</span>}
         {tied&&<small>{row.mainEventWins??0} Main Event wins, {row.warmupWins??0} Warmup wins</small>}</span></button></th>
       <td>{winLoss(row)}</td><td>{formatLeaguePoints(points)}</td></tr>;
