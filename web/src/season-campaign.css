@@ -1,11 +1,9 @@
 /* The open Season. Two halls: the wall of Events, and the standing they are fought for. */
-/* Dark walnut: the grain alone, laid over the light of each hall. */
-:is(.season-page,.season-campaign,.season-standing){--walnut:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .11' numOctaves='4' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .025 0 0 0 0 .01 0 0 0 1.9 -.72'/%3E%3C/filter%3E%3Crect width='900' height='420' filter='url(%23g)'/%3E%3C/svg%3E")}
-/* One Imperial Hall: sandstone cornices, piers at both sides and a plinth around a single walnut wall. */
+/* One Imperial Hall: sandstone cornices, piers at both sides and a plinth around a single plain dark wall, a little below the navigation bar. */
 .content-region:has(.season-page) .content-shell{max-width:1460px;padding-inline:clamp(12px,3vw,32px)}
 .season-page{
   --pier:clamp(6px,1.15vw,16px);
-  position:relative;display:grid;grid-template-columns:minmax(0,1fr);padding:0 var(--pier) clamp(12px,1.4vw,18px);
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);margin-top:clamp(14px,1.9vw,26px);padding:0 var(--pier) clamp(12px,1.4vw,18px);
   background:linear-gradient(180deg,#e4d7ba,#b3a07b 45%,#6f6048) bottom/100% clamp(12px,1.4vw,18px) no-repeat,
     linear-gradient(90deg,#7f7058,#cfc0a0 40%,#a8997b 70%,#463a2c) left/var(--pier) 100% no-repeat,
     linear-gradient(90deg,#463a2c,#a8997b 30%,#cfc0a0 60%,#7f7058) right/var(--pier) 100% no-repeat,
@@ -14,15 +12,23 @@
 }
 .season-page>section{box-shadow:inset 9px 0 14px -6px #000c,inset -9px 0 14px -6px #000c}
 .season-page .retainer-cornice{margin-inline:calc(var(--pier)*-1)}
-.season-campaign{background:var(--walnut),radial-gradient(ellipse 70% 420px at 50% 60px,#7a5535,#432c1c 55%,#21160f)}
-:is(.season-campaign,.season-standing) .retainer-cornice small{display:block;color:#75634a;font:600 .82rem Cinzel,serif;letter-spacing:.08em}
+.season-campaign{background:linear-gradient(180deg,#2b211a,#1f1812 70%)}
+/* Both headers alike, in the stone of the site's own header: the title, and a small line below it. */
+.season-page>section>.retainer-cornice{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;min-height:104px;padding:1.05rem 4.5rem 1.35rem;border-top:0;
+  background:radial-gradient(ellipse at 13% 25%,#fff9e657 0 8%,transparent 26%),radial-gradient(ellipse at 82% 70%,#5c482f1a 0 7%,transparent 24%),linear-gradient(177deg,#dbcbaa,#c4b18d 46%,#d2c09e);
+  box-shadow:inset 0 1px #fffff585;
+}
+.season-page>.season-standing>.retainer-cornice{box-shadow:0 -7px 14px #0006,inset 0 1px #fffff585}
+.season-page>section>.retainer-cornice :is(h1,h2){font-size:clamp(1.22rem,2.35vw,1.9rem);text-wrap:balance}
+.season-page>section>.retainer-cornice :is(small,p){order:1;margin:0;color:#64543d;font:500 .74rem/1.5 Inter,Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;text-shadow:0 1px #fff9e8a6;text-wrap:balance}
 .campaign-tools{position:absolute;inset:0 .9rem 8px auto;display:flex;align-items:center;gap:.2rem}
 .campaign-tools button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#5d4c36;cursor:pointer}
 .campaign-tools button:hover{color:#2d2114;background:#5b45281f}
 
 /* Square tiles on one line. The next one is larger, and its mark joins the panel below. */
 .event-timeline{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:2.2rem clamp(1rem,2.6vw,2rem) 0}
-.event-tiles{--next:clamp(150px,15vw,206px);--gap:clamp(.55rem,1.4vw,1.25rem);grid-column:2;display:flex;align-items:flex-start;justify-content:safe center;gap:var(--gap);min-width:0;padding-top:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.event-tiles{--next:clamp(150px,15vw,206px);--gap:clamp(.55rem,1.4vw,1.25rem);grid-column:2;display:flex;align-items:flex-start;justify-content:safe center;gap:var(--gap);min-width:0;margin-top:-30px;padding-top:34px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .event-tiles::-webkit-scrollbar{display:none}
 .timeline-turn{display:grid;place-items:center;width:30px;height:30px;margin:0 .7rem 3rem;padding:0;border:1px solid var(--frame-gold);transform:rotate(45deg);background:#241c15;color:#edd193;cursor:pointer}
 .timeline-turn svg{transform:rotate(-45deg)}
@@ -30,7 +36,7 @@
 .event-tile{position:relative;flex:0 1 118px;min-width:98px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:.55rem;margin-top:calc((var(--next) - 112px)/2);padding:0 0 1.2rem;border:0;background:none;color:#f0e5d5;text-align:center;cursor:pointer}
 .event-tile:disabled{cursor:default;opacity:1}
 .event-tile-frame{position:relative;display:block;aspect-ratio:1;padding:5px;border-radius:7px;background:linear-gradient(135deg,#a88d63,#5e4a2f 45%,#8c7148 60%,#4a3922);box-shadow:0 7px 12px #0b070599,0 0 0 1px #1c120a;transition:filter .18s,transform .18s}
-.event-tile-face{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:4px;background:var(--walnut,none) center/500px,radial-gradient(circle at 50% 28%,#6a4a30,#2f1f14 80%);box-shadow:inset 0 0 0 1px #120b06,inset 0 0 0 4px #1c130c,inset 0 0 0 5px #a9834a80,inset 0 4px 14px #000a}
+.event-tile-face{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:4px;background:linear-gradient(180deg,#3a2b20,#261c15);box-shadow:inset 0 0 0 1px #120b06,inset 0 0 0 4px #1c130c,inset 0 0 0 5px #a9834a80,inset 0 4px 14px #000a}
 .event-tile-face.has-art{background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px #120b06,inset 0 0 16px #0009}
 .event-tile-face svg{width:46%;height:auto;color:#e3bf7e;filter:drop-shadow(0 -1px 0 #1a0f07) drop-shadow(0 1px 0 #ffe2a455)}
 .event-tile-face b{color:#cfa863;font:600 2.9rem/1 Cinzel,serif;text-shadow:0 2px 3px #000}
@@ -99,16 +105,13 @@
 .campaign-answer button:disabled{opacity:.6;cursor:default}
 .campaign-quiet{margin:1.4rem 1rem 2rem;text-align:center;color:#e0d0b1;font:italic 1.08rem Georgia,serif}
 
-/* The standing: light from above on dark walnut. */
+/* The standing: the same plain dark wall. */
 .season-standing{
   --portrait-ink:#f0e5d5;--portrait-gold:#d9b775;--frame-gold:#b08a4b;--frame-line:#b08a4b80;
   --portrait-stone:linear-gradient(177deg,var(--stone-light,#e0d2b4),var(--stone-base,#cbb994) 56%,var(--stone-mid,#b9a681));
   --portrait-moulding:linear-gradient(180deg,#d9c9ad 0 17%,#ac9c80 18% 32%,#d1c1a6 33% 53%,#908168 56% 68%,#635646 84%);
 }
-.season-standing .retainer-cornice{padding:1.15rem 1rem 1.4rem;border-top:1px solid #fbefda;box-shadow:0 -7px 14px #0008,inset 0 0 0 5px #fff3d830,inset 0 0 0 6px #7f705736}
-.season-standing .retainer-cornice h2{margin:0;color:#463826;font:600 clamp(1.6rem,3.6vw,2.5rem)/1.15 Cinzel,serif;letter-spacing:.05em;text-shadow:0 1px #f7ebd3}
-.season-standing .retainer-cornice p{margin:.3rem 0 0;color:#6a583f;font:italic 1.05rem Georgia,serif}
-.standing-hall{padding:1.6rem clamp(1rem,4.5vw,3.6rem) 2.2rem;background:linear-gradient(#170f0a66,#170f0aa6),var(--walnut),radial-gradient(ellipse 62% 620px at 50% 60px,#8a5a2f,#3a2617 58%,transparent),#170f0a}
+.standing-hall{padding:1.6rem clamp(1rem,4.5vw,3.6rem) 2.2rem;background:linear-gradient(180deg,#261d17,#1a1410 60%)}
 .season-standing button{cursor:pointer}
 /* Royal cloth: a woven red ground with an embroidered golden hem. */
 .emperor-banner{
@@ -259,7 +262,9 @@
   .campaign-acts>section{padding-inline:1rem}
   .campaign-acts>section+section{padding-top:1rem;border:0;border-top:1px solid var(--frame-line);border-image:none}
   .campaign-answer{padding-inline:1rem}
-  .campaign-tools{position:static;justify-content:center;margin-top:.2rem}
+  .season-page>section>.retainer-cornice{min-height:0;padding-inline:1rem}
+  .season-page>section>.retainer-cornice :is(small,p){font-size:.66rem;letter-spacing:.09em}
+  .campaign-tools{position:static;order:2;justify-content:center}
   .campaign-answer .actions{margin:0}
 }
 @media(min-width:761px){.campaign-acts{padding:1rem .6rem 1.7rem}}
