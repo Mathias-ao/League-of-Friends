@@ -59,9 +59,12 @@ body{min-width:320px}
 .header-action,
 .header-account,
 .site-header button{color:#6d5f49}
-.brand-top{
+/* The headers of the Season's hall carry the very same inscription. */
+.season-page>section>.retainer-cornice :is(h1,h2){font-family:var(--serif);font-weight:inherit;line-height:1.15;text-transform:uppercase}
+.brand-top{font-size:1.9rem}
+.brand-top,
+.season-page>section>.retainer-cornice :is(h1,h2){
   color:#75634a;
-  font-size:1.9rem;
   letter-spacing:.095em;
   text-shadow:0 1px 1px rgba(255,250,231,.88),0 -1px 1px rgba(66,48,29,.62),1px 0 rgba(255,249,228,.32);
 }
