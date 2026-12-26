@@ -204,5 +204,8 @@
   .campaign-tools{position:static;justify-content:center;margin-top:.2rem}
   .campaign-answer .actions{margin:0}
 }
-@media(min-width:761px){.campaign-acts{width:66%;padding:1rem 0 1.7rem .6rem}}
+@media(min-width:761px){.campaign-acts{padding:1rem .6rem 1.7rem}}
+/* With room to spare the text stands beside the picture; below that the picture dims behind it. */
+@media(min-width:1100px){.campaign-acts{width:66%}}
+@media(min-width:761px) and (max-width:1099px){.campaign-art{opacity:.4}}
 @media(prefers-reduced-motion:reduce){.event-tile-frame{transition:none}}
