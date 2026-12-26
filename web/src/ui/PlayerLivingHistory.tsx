@@ -7,7 +7,8 @@ const maturity={DEVELOPING:'Developing',EARLY_TENDENCY:'Early tendency',EMERGING
   ESTABLISHED:'Established',MATURE:'Mature'} as const;
 const axisIds=['PROSPEROUS_MILITARIST','CAUTIOUS_DARING','TRADITIONALIST_INNOVATOR','SETTLER_EXPANSIONIST'];
 
-export function PlayerLivingHistory({repository,ownerId,identityOnly=false}:{repository:LeagueRepository;ownerId:string;identityOnly?:boolean}){
+/** `book` is the owner's own Chronicle, the only place for the comparison with the First Inscription. */
+export function PlayerLivingHistory({repository,ownerId,identityOnly=false,book=false}:{repository:LeagueRepository;ownerId:string;identityOnly?:boolean;book?:boolean}){
   const attempt=useRef(0);
   const [read,setRead]=useState<{owner:string;value:LivingHistory}|null>(null);
   const [pending,setPending]=useState(false),[error,setError]=useState(false),[open,setOpen]=useState(false);
@@ -61,6 +62,8 @@ export function PlayerLivingHistory({repository,ownerId,identityOnly=false}:{rep
           onClick={()=>void load(identity.id)}>{identity.name}</button>
         {identity.affinityBand&&<span> {affinity[identity.affinityBand]}</span>}
       </li>)}</ul>}</>}
+    {book&&!!history?.laterPlay?.length&&<div className="chronicle-later-play"><h4>Words and deeds</h4>
+      {history.laterPlay.map(note=><p key={note.axis}>{note.text} <time dateTime={new Date(note.throughMs).toISOString()}>Battles to {new Date(note.throughMs).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</time></p>)}</div>}
     {showSliders&&<div aria-label="Personality"><h4>Personality</h4>
       {sliders.map(slider=>{
         const label=slider.labels.join(' ↔ ');

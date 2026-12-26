@@ -161,7 +161,8 @@ export function personalitySeries<T extends CohortMeasurement>(axis:LivingAxis,r
   const maturity=n>=bands.maturity.matureFrom?'MATURE':n>=bands.maturity.establishedFrom?'ESTABLISHED':
     n>=bands.maturity.emergingFrom?'EMERGING':n>=bands.maturity.earlyTendencyFrom?'EARLY_TENDENCY':'DEVELOPING';
   const tendency=value===null?null:tendencyOf(value);
-  return {axis,labels:LIVING_AXES[axis],status,value,maturity,tendency,comparableBattles:n,
+  // The rows themselves are for the server only.
+  return {axis,labels:LIVING_AXES[axis],status,value,maturity,tendency,comparableBattles:n,cohort,
     variable:value!==null&&n>=bands.variableFromBattles&&percentile(selected,.75)-percentile(selected,.25)>=c.variabilityIqr} as const;
 }
 

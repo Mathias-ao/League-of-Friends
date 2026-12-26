@@ -4,6 +4,8 @@ export type LivingHistoryPlayer={
   ownerPlayerId:string;
   selectedIdentityId:string;
   identities:Array<{id:string;name:string;affinityBand:LivingAffinity|null}>;
+  /** Owner only: what later Battles say beside the words of the First Inscription. Empty while nothing is established. */
+  laterPlay:Array<{axis:string;text:string;throughMs:number}>;
   personality:{status:'VEILED'}|{status:'REVEALED';
     /** Owner only: some value shown here still holds a small declared part, so it is not purely measured. */
     includesDeclaration:boolean;sliders:Array<{

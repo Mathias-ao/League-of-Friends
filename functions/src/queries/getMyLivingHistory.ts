@@ -10,9 +10,9 @@ import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {validateLivingHistoryConfig} from '../engines/personalityV1/livingHistoryConfig.js';
 import {loadPracticalPersonalityRuntime} from '../engines/personalityV1/practicalPolicy.js';
 import type {LivingSourceProof} from '../integration/livingHistoryEvidence.js';
-import {publishPersonality} from '../integration/publishedPersonality.js';
+import {publishPersonality,reflectOnLaterPlay} from '../integration/publishedPersonality.js';
 import {projectLivingHistory} from '../integration/livingHistoryProjection.js';
-import {readSealedV3Answers} from './firstInscriptionService.js';
+import {readSealedV3} from './firstInscriptionService.js';
 import {collectMyCurrentBattleHistory} from './getMyPersonalityHistory.js';
 import type {ApprovedProcessors} from '../integration/approvedProcessors.js';
 import {currentProgressionEvidence} from '../integration/automaticProgressionAuthority.js';
@@ -86,11 +86,12 @@ async function buildLivingHistory(input:Input,selectId?:string):Promise<LivingHi
   const projection=projectLivingHistory(owner,current.battles,current.scheduleOrders,runtime.config,proofs);
   const identities=[neutral,...projection.progress.flatMap(row=>row.identities)];
   const preference=input.db.doc('players/'+owner+'/private/earnedIdentity');
-  let selected=neutral.id,declared:Awaited<ReturnType<typeof readSealedV3Answers>>=null;
+  let selected=neutral.id;
+  const inscription:{sealed:Awaited<ReturnType<typeof readSealedV3>>}={sealed:null};
   await current.revalidate(async tx=>{
     await runtime.revalidate(tx);
     // Read in the closing transaction, so a stored answer is renewed when the inscription is sealed or corrected.
-    declared=await readSealedV3Answers(tx,input.db,owner,input.env);
+    inscription.sealed=await readSealedV3(tx,input.db,owner,input.env);
     const existing=(await tx.get(preference)).data();
     const saved=identities.find(identity=>identity.id===existing?.selectedIdentityId);
     selected=saved?.id??neutral.id;
@@ -103,7 +104,8 @@ async function buildLivingHistory(input:Input,selectId?:string):Promise<LivingHi
   });
   return {version:'AOF_LIVING_HISTORY_PLAYER_V1' as const,ownerPlayerId:owner,
     selectedIdentityId:selected,identities,
-    personality:{status:'REVEALED' as const,...publishPersonality(projection.sliders,declared)}};
+    laterPlay:reflectOnLaterPlay(projection.sliders,inscription.sealed),
+    personality:{status:'REVEALED' as const,...publishPersonality(projection.sliders,inscription.sealed?.answers??null)}};
 }
 
 function requestContext(actor:Input['actor']):Input{
