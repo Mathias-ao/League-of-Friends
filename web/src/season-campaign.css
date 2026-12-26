@@ -138,11 +138,11 @@
 :is(.season-ladder,.emperor-banner) .portrait-monogram{position:absolute;inset:16% 0 8%;display:grid;place-items:center;margin:0;color:#f0ddb4;font-size:.8rem}
 .emperor-banner .portrait-monogram{font-size:2.3rem}
 .season-ladder .place-1{--metal:#d9a946;--ink:#ffe09a}
-.season-ladder tbody .place-1 :is(td,th){padding-block:1.15rem;background:linear-gradient(180deg,#ffffff24,transparent 12% 82%,#0006),linear-gradient(180deg,#75572466,#0000),#5c4419;color:#fbf2df;font-size:1.6rem;text-shadow:0 1px 2px #000a}
-.season-ladder .place-1 td:first-child{border-inline-start:6px solid var(--metal);color:var(--ink);font-size:2rem}
-.season-ladder .place-1 td:last-child{border-inline-end:1px solid var(--metal);color:var(--ink);font-size:2rem}
-.season-ladder .place-1 .retainer-arch{width:58px}
-.season-ladder .place-1 .portrait-monogram{color:var(--ink);font-size:1.5rem}
+.season-ladder tbody .place-1 :is(td,th){padding-block:.5rem;background:linear-gradient(180deg,#ffffff24,transparent 12% 82%,#0006),linear-gradient(180deg,#75572466,#0000),#5c4419;color:#fbf2df;font-size:1.3rem;text-shadow:0 1px 2px #000a}
+.season-ladder .place-1 td:first-child{border-inline-start:6px solid var(--metal);color:var(--ink);font-size:1.55rem}
+.season-ladder .place-1 td:last-child{border-inline-end:1px solid var(--metal);color:var(--ink);font-size:1.55rem}
+.season-ladder .place-1 .retainer-arch{width:42px}
+.season-ladder .place-1 .portrait-monogram{color:var(--ink);font-size:1.1rem}
 .season-ladder .place-1 :is(.arch-key,.arch-impost,.arch-sill,.arch-stone){fill:var(--metal);stroke:#1f1710}
 /* The viewer's own row carries the purple of their ribbon. */
 .season-ladder tbody .mine td:first-child{border-inline-start:6px solid #9a62b8}
@@ -191,9 +191,9 @@
   .standing-way{padding:.9rem 1.8rem}
   .season-ladder thead th,.season-ladder tbody :is(td,th){padding-inline:.45rem}
   .season-ladder :is(th,td):first-child{width:2.4rem}
-  .season-ladder tbody .place-1 :is(td,th){padding-block:.85rem;font-size:1.25rem}
-  .season-ladder .place-1 :is(td:first-child,td:last-child){font-size:1.5rem}
-  .season-ladder .place-1 .retainer-arch{width:46px}
+  .season-ladder tbody .place-1 :is(td,th){font-size:1.12rem}
+  .season-ladder .place-1 :is(td:first-child,td:last-child){font-size:1.3rem}
+  .season-ladder .place-1 .retainer-arch{width:38px}
   .season-ladder .ladder-name{gap:.5rem}
   .admin-workspace fieldset.tile-editor{grid-template-columns:minmax(0,1fr)}
   .tile-editor-preview{width:110px}
