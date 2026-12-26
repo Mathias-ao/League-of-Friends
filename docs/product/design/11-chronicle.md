@@ -58,7 +58,7 @@ These are binding cross-system product amendments.
 
 **Owner decisions, 23–26 December 2026 — First Inscription V3.** This supersedes the former six-prompt catalogue and no-prior rule **for new V3 inscriptions only**. Completed V1/V2 inscriptions remain original, immutable historical records. [08](08-personality.md) governs the measured Personality and the bounded declared influence.
 
-### 3.1 Retainer's journey
+### 3.1 Journey
 
 After Steam authentication, acceptance of a valid one-use Emperor's Favour and active league membership, present a one-time **First Inscription** before ordinary league exploration or new Season entry. The Retainer encounters a ceremonial personal manuscript, not a competitive knowledge quiz, skill test, class picker, archetype reveal or manual slider control. Keep the existing book/Season gate, sign-out, accessibility, interrupted-session resumption and saved-before-seal answers. Offer one review with change controls and an explicit, irreversible **Seal the Inscription**; only after sealing reveal the first illuminated Chronicle leaf. A later Season never repeats the ceremony.
 
@@ -74,7 +74,7 @@ The owner-approved experience is **ten short illustrated strategic decisions**, 
 
 Every question has **four illustrated choices** plus an unobtrusive text-only **uncertain / depends** option, always valid, never a manufactured midpoint. Every choice is plausible and dignified; a cautious answer is not cowardice, an adventurous answer is not proof of skill. Four choice cards use the light battle-map/parchment artwork contract in [11a §2.2](11a-chronicle-creative.md#22-first-inscription-and-personal-leaf).
 
-### 3.2 Canonical V3 questions and answers
+### 3.2 Initial questionnaire catalogue
 
 The question ID and ordered A–D answer IDs are stable within V3, for example Q4A, Q4B, Q4C, Q4D; U is a valid uncertainty answer, for example Q4U. Headline, scenario and choice semantics are fixed by the owner; editing their strategic meaning or score order requires the owner. Non-semantic copy polish is delegated, with tests preserving mapping.
 
@@ -180,7 +180,7 @@ U. **A little of everything.** (unsettled)
 
 The first four thematic pairs map **only** to their respective declared axis. Within Q1–Q3 and Q5–Q8, A→D means progressively left→right on that axis; in **Q4 the order is reversed** (A most Daring, D most Cautious). Q9–Q10 contribute to the passage only: they are never proof of effective help, rescue, actual friendship or Reputation. Question choice meanings are independent of AoE2 rating, winning and objective tactical correctness.
 
-### 3.3 Chronicle inscription, not an archetype
+### 3.3 Declared versus measured identity
 
 A completed V3 declaration stores its exact versioned answers and a deterministically composed, attributed, dated prose passage. This is **what the player claimed about themselves at sealing**, not what AoF measured or a narrator's verdict. Existing members who seal later are not falsely said to have spoken at original admission. The opening passage is written and stored once with a version/source digest; rendering never rewrites it. No user-adjustable personality slider, archetype, personal rank, initial tradition, honour, Gold, Season Points or new relationship is awarded.
 
