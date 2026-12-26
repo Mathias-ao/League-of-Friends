@@ -27,7 +27,7 @@ test('the ceremony is required only for an incomplete inscription and is inert w
   assert.equal(await off.firstInscription(),null,'preview ceremony is off unless the isolated walkthrough build enables it');
   const repository=await previewRepository();const state=(await repository.firstInscription())!;
   assert.equal(ceremonyRequired(state),true);assert.equal(state.status,'NOT_STARTED');assert.equal(state.bookLocked,true);
-  assert.equal(JSON.stringify(state).match(/leaning|POLE|sourceDigest|axis/),null,'no mapping reaches the client');
+  assert.equal(JSON.stringify(state).match(/leaning|POLE|sourceDigest|axis|anchor/),null,'no mapping reaches the client');
 });
 
 test('step helpers resume at the first unanswered prompt and never skip a prompt',async()=>{
@@ -36,11 +36,11 @@ test('step helpers resume at the first unanswered prompt and never skip a prompt
   state=await repository.saveFirstInscriptionAnswer!(state.prompts[0].id,state.prompts[0].answers[0].id,state.revision);
   state=await repository.saveFirstInscriptionAnswer!(state.prompts[1].id,state.prompts[1].answers[3].id,state.revision);
   assert.equal(resumeIndex(state),2);assert.equal(sealReady(state),false);
-  assert.deepEqual(nextStep(state,{kind:'prompt',index:5}),{kind:'seal'});
-  assert.deepEqual(previousStep(state,{kind:'prompt',index:0}),{kind:'welcome'});assert.deepEqual(previousStep(state,{kind:'seal'}),{kind:'prompt',index:5});
+  assert.deepEqual(nextStep(state,{kind:'prompt',index:9}),{kind:'seal'});
+  assert.deepEqual(previousStep(state,{kind:'prompt',index:0}),{kind:'welcome'});assert.deepEqual(previousStep(state,{kind:'seal'}),{kind:'prompt',index:9});
 });
 
-test('ceremony journey: welcome, six saved answers, review, seal, passage; nothing is granted',async()=>{
+test('ceremony journey: welcome, ten saved answers, review, seal, passage; nothing is granted',async()=>{
   const repository=await previewRepository(),initial=(await repository.firstInscription())!,{root}=await setup();
   const finished:{open:boolean;passage:string|undefined}[]=[];let signedOut=0;
   const mount=(state:FirstInscriptionState)=>act(async()=>root.render(React.createElement(FirstInscriptionCeremony,{repository,initial:state,viewerName:'Aldric',hasHistory:true,canOpenChronicle:true,
@@ -52,24 +52,26 @@ test('ceremony journey: welcome, six saved answers, review, seal, passage; nothi
     assert.match(document.body.textContent!,/Your deeds and history in the league remain exactly as they were/);
     assert.match(document.body.textContent!,/not a rating and they win you nothing/);
     assert.ok(button(/Leave for now/),'sign-out stays available throughout');
+    assert.match(document.body.textContent!,/asks ten short questions/);
     await click(button(/Begin the inscription/));
-    for(let i=0;i<6;i++){
-      assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,new RegExp('QUESTION '+(i+1)+' OF 6'));
+    assert.match(document.querySelector('fieldset')!.textContent!,/Before the First Sword Is Drawn.*What deserves your attention first\?/s);
+    for(let i=0;i<10;i++){
+      assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,new RegExp('QUESTION '+(i+1)+' OF 10'));
       assert.ok(document.querySelector('fieldset [role="radiogroup"]'),'accessible radio group');
       assert.equal((button(/Next question|Review the inscription/) as HTMLButtonElement).disabled,true,'one answer is required');
-      await choose(i===5?5:i%4);
+      await choose(i%5);
       assert.equal((button(/Next question|Review the inscription/) as HTMLButtonElement).disabled,false);
       await click(button(/Next question|Review the inscription/));
     }
     assert.match(document.body.textContent!,/Your words, as they will be written/);
     await click(document.querySelector('.inscription-review button'));
-    assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,/QUESTION 1 OF 6/,'an answer can be changed before sealing');
+    assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,/QUESTION 1 OF 10/,'an answer can be changed before sealing');
     await click(button(/Review the inscription|Next question/));
-    for(let i=1;i<6;i++)await click(button(/Next question|Review the inscription/));
+    for(let i=1;i<10;i++)await click(button(/Next question|Review the inscription/));
     await click(button(/Seal the inscription/));
     assert.match(document.body.textContent!,/THE INSCRIPTION IS SEALED/i);
     const passage=document.querySelector('.inscription-passage')!.textContent!;
-    assert.match(passage,/^At the First Inscription, Aldric professed/);assert.match(passage,/What follows shall be written by your deeds\.$/);
+    assert.match(passage,/^Before the Emperor’s seal, Aldric /);assert.match(passage,/What follows shall be written by your deeds\.$/);
     assert.ok(!/admission/i.test(passage),'nothing is attributed to an earlier admission');
     assert.ok(!/leaning|POLE|score|rating:/i.test(document.body.textContent!.replace(/not a rating/,'')));
     await click(button(/Open your Chronicle/));assert.deepEqual(finished.map(f=>f.open),[true]);assert.equal(finished[0].passage,passage);
@@ -86,7 +88,7 @@ test('a resumed ceremony offers Resume, lands on the first unanswered prompt and
     await act(async()=>root.render(React.createElement(FirstInscriptionCeremony,{repository,initial:state,viewerName:'Aldric',hasHistory:false,canOpenChronicle:false,signOut:()=>{},onFinished:()=>{}})));
     assert.ok(button(/Resume the inscription/));assert.ok(!/history in the league remain/.test(document.body.textContent!));
     await click(button(/Resume the inscription/));
-    assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,/QUESTION 2 OF 6/);
+    assert.match(document.querySelector('.inscription-slab .eyebrow')!.textContent!,/QUESTION 2 OF 10/);
     // Another window advances the revision; this window's save reports it locally and offers a reload, never overwriting.
     const other=await repository.saveFirstInscriptionAnswer!(state.prompts[1].id,state.prompts[1].answers[2].id,state.revision);
     assert.ok(other.revision>state.revision);

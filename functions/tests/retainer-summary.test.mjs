@@ -19,7 +19,7 @@ const history=async()=>({ownerPlayerId:'b',coverage:{complete:true},rows:[
   {track:'HOSTILITY',direction:'OUTGOING',otherPlayerId:'a',progression:'PRIVATE_PREVIEW',stage:4}]});
 const living=async()=>({ownerPlayerId:'b',selectedIdentityId:'EAGLE_1',
   identities:[{id:'RETAINER',name:'Retainer'},{id:'EAGLE_1',name:'Eagle',affinityBand:'FAVOURED'}],
-  personality:{status:'REVEALED',sliders:[{axis:'CAUTIOUS_DARING',labels:['Cautious','Daring'],
+  personality:{status:'REVEALED',includesDeclaration:true,sliders:[{axis:'CAUTIOUS_DARING',labels:['Cautious','Daring'],
     status:'READY',value:0.4,maturity:'EMERGING',tendency:'MIXED',comparableBattles:9,variable:false,later:'secret'}]}});
 const social=async()=>({names:{socialPolicyRevision:'social-1'}});
 const personality=(runtime='runtime-1')=>async()=>({names:{personalityConfigurationDigest:'config-1',personalityRuntimeRevision:runtime}});
@@ -47,7 +47,7 @@ test('before the opening the same three summaries are readable, and still never 
     assert.deepEqual((await read('IDENTITY')).identity,{id:'EAGLE_1',name:'Eagle'});
     const personality=await read('PERSONALITY');
     assert.deepEqual(Object.keys(personality.sliders[0]),['axis','labels','status','value','maturity','variable']);
-    assert.doesNotMatch(JSON.stringify(personality),/comparableBattles|tendency|secret/);
+    assert.doesNotMatch(JSON.stringify(personality),/comparableBattles|tendency|secret|includesDeclaration/);
   }
   // An opening during the read neither closes nor widens it.
   const store=world({});

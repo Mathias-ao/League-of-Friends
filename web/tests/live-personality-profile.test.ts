@@ -100,7 +100,8 @@ test('rendered live owner UI reveals 4 counted Battles with Developing reasons a
 test('raw measured count cannot substitute for comparable Battles, and UI keeps exact input precision',()=>{
  const x=live(4,4);x.calibration='APPROVED';Object.assign(x.axes[0],{status:'READY',value:37.48290863890615,comparableBattles:1});
  assert.equal(playerIdentity(data,false,x,'CURRENT').sliders[0].value,null);
- x.axes[0].comparableBattles=2;assert.equal(playerIdentity(data,false,x,'CURRENT').sliders[0].value,37.48290863890615);
+ x.axes[0].comparableBattles=2;assert.equal(playerIdentity(data,false,x,'CURRENT').sliders[0].value,null,'three comparable Battles at least');
+ x.axes[0].comparableBattles=3;assert.equal(playerIdentity(data,false,x,'CURRENT').sliders[0].value,37.48290863890615);
  assert.equal(x.axes[0].value,37.48290863890615);
  x.axes[0].measuredBattles=100;x.axes[0].comparableBattles=100;assert.equal(playerIdentity(data,false,x,'CURRENT').sliders[0].value,null);
  delete x.axes[0].comparableBattles;assert.equal(playerIdentity(data,false,x,'CURRENT').sliders[0].value,null);

@@ -37,7 +37,7 @@ const personalityReasonText:Record<string,string>={
   THREE_QUALIFIED_BATTLES_REQUIRED:'At least three complete, source-accepted Battles are needed for the player profile.',
   AXIS_REQUIRES_TWO_INDEPENDENT_MEASURED_BATTLES:'This axis needs measurements in at least two independent Battles.',
   APPROVED_HOSTED_CALIBRATION_REQUIRED:'Private numerical serving is not yet authorized.',
-  AXIS_REQUIRES_TWO_COMPARABLE_BATTLES:'At least two independently qualified comparable Battles are needed for this axis.',
+  AXIS_REQUIRES_THREE_COMPARABLE_BATTLES:'At least three independently qualified comparable Battles are needed for this axis.',
   EXACT_SOURCE_COST_CATALOG_UNVERIFIED:'The cost catalogue is not verified for this recording and build.',
   UNPRICED_RECORDED_REQUESTS:'Some recorded commands lack verified prices for this game build.',
   CURRENT_SOURCE_REVIEW_UNAVAILABLE:'The current recording revision has no applicable source-quality review.',
@@ -162,8 +162,8 @@ export function playerIdentity(data:Pick<PlayerProfile,'player'>,preview:boolean
       const data=valid?live.axes.find(axis=>axis.axis===axisBySlider[slider.id]):null;
       const permitted=valid&&live.calibration==='APPROVED'&&
         live.qualifiedBattles>=3&&live.eligibleGames>=3&&
-        data?.status==='READY'&&Number.isSafeInteger(data.measuredBattles)&&data.measuredBattles<=live.qualifiedBattles&&Number.isSafeInteger(data.comparableBattles)&&data.comparableBattles!>=2&&
-        data.comparableBattles!<=data.measuredBattles&&data.measuredBattles>=2&&typeof data.value==='number'&&
+        data?.status==='READY'&&Number.isSafeInteger(data.measuredBattles)&&data.measuredBattles<=live.qualifiedBattles&&Number.isSafeInteger(data.comparableBattles)&&data.comparableBattles!>=3&&
+        data.comparableBattles!<=data.measuredBattles&&data.measuredBattles>=3&&typeof data.value==='number'&&
         Number.isFinite(data.value)&&data.value>=0&&data.value<=100;
       return {id:slider.id,value:permitted?data!.value:null,
         eligibleBattles:valid?live.qualifiedBattles:null,

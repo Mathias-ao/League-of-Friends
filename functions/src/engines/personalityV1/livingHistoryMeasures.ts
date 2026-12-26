@@ -137,6 +137,10 @@ export function recentWindowIsAmbiguous<T>(chronological:readonly T[],window:num
   return chronological.slice(0,boundary).some(earlier=>recent.some(later=>compare(earlier,later)>=0));
 }
 
+export const tendencyOf=(value:number)=>value<bands.tendency.strongLeftBelow?'STRONG_LEFT':value<bands.tendency.leaningLeftBelow?'LEANING_LEFT':
+  value<=bands.tendency.mixedUpTo?'MIXED':value<=bands.tendency.leaningRightUpTo?'LEANING_RIGHT':'STRONG_RIGHT';
+
+/** The measured series, from genuine Battles alone. Internal: only publishPersonality decides what is shown of it. */
 export function personalitySeries<T extends CohortMeasurement>(axis:LivingAxis,rows:readonly T[],presentationGate:boolean,
   c:LivingHistoryConfig,compare?:((left:T,right:T)=>number)){
   const groups=new Map<string,T[]>();
@@ -156,8 +160,7 @@ export function personalitySeries<T extends CohortMeasurement>(axis:LivingAxis,r
     percentile(selected.slice(-c.recentPersonalityBattles),.5):null;
   const maturity=n>=bands.maturity.matureFrom?'MATURE':n>=bands.maturity.establishedFrom?'ESTABLISHED':
     n>=bands.maturity.emergingFrom?'EMERGING':n>=bands.maturity.earlyTendencyFrom?'EARLY_TENDENCY':'DEVELOPING';
-  const tendency=value===null?null:value<bands.tendency.strongLeftBelow?'STRONG_LEFT':value<bands.tendency.leaningLeftBelow?'LEANING_LEFT':
-    value<=bands.tendency.mixedUpTo?'MIXED':value<=bands.tendency.leaningRightUpTo?'LEANING_RIGHT':'STRONG_RIGHT';
+  const tendency=value===null?null:tendencyOf(value);
   return {axis,labels:LIVING_AXES[axis],status,value,maturity,tendency,comparableBattles:n,
     variable:value!==null&&n>=bands.variableFromBattles&&percentile(selected,.75)-percentile(selected,.25)>=c.variabilityIqr} as const;
 }

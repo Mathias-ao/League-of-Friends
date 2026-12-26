@@ -8,7 +8,7 @@ import {answerFor,nextStep,previousStep,resumeIndex,sealReady,
 const message=(reason:unknown)=>reason instanceof Error&&reason.message?reason.message:'The inscription could not be saved. Please try again.';
 const staleCode=(reason:unknown)=>/aborted|changed/i.test(String((reason as {code?:string})?.code??'')+message(reason));
 
-/** The Retainer's First Inscription: a ceremonial frontispiece and six manuscript prompts (design 11 section 3, 11a
+/** The Retainer's First Inscription: a ceremonial frontispiece and the manuscript prompts the server sends (design 11 section 3, 11a
  * section 2.2). Answers are saved as they are chosen so the ceremony resumes where it stopped. Nothing here shows a
  * score, a measured trait or a mapping, and completion grants nothing but the opening of the personal Chronicle. */
 export function FirstInscriptionCeremony({repository,initial,viewerName,hasHistory,canOpenChronicle,signOut,onFinished}:{
@@ -54,7 +54,7 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
       <AofSeal variant="full" tone="ceremonial" size={92}/>
       <span className="eyebrow">THE RETAINER'S FIRST INSCRIPTION</span>
       <h1 ref={headingRef} tabIndex={-1} id="inscription-title">Inscribe your name, {viewerName}</h1>
-      <p className="league-entry-lead">Before you take the field, the Chronicle asks six short questions. There are no wrong answers, and “I have no settled preference” is an honest reply. Your words are kept as your own declaration. They are not a rating and they win you nothing.</p>
+      <p className="league-entry-lead">Before you take the field, the Chronicle asks {total===10?'ten':total===6?'six':total} short questions. There are no wrong answers, and an uncertain one is honest. Your words are kept as your own declaration. They are not a rating and they win you nothing.</p>
       {hasHistory&&<p className="league-entry-lead inscription-preserved">Your deeds and history in the league remain exactly as they were.</p>}
       <div className="league-entry-rule"/>
       {actions(<><button type="button" className="league-entry-primary" onClick={()=>setStep(resumed&&resumeIndex(state)<total?{kind:'prompt',index:resumeIndex(state)}:resumed?{kind:'seal'}:nextStep(state,step))}>
@@ -66,7 +66,8 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
       <span className="eyebrow">QUESTION {step.index+1} OF {total}</span>
       <div className="inscription-progress" aria-hidden="true">{state.prompts.map((p,i)=><span key={p.id} className={i===step.index?'current':answerFor(state,p.id)?'answered':''}/>)}</div>
       <fieldset className="inscription-fieldset" aria-busy={busy}>
-        <legend><h2 ref={headingRef} tabIndex={-1} id="inscription-title">{prompt.text}</h2></legend>
+        <legend><h2 ref={headingRef} tabIndex={-1} id="inscription-title">{prompt.title??prompt.text}</h2></legend>
+        {prompt.title&&<p className="league-entry-lead">{prompt.text}</p>}
         <div className="inscription-answers" role="radiogroup" aria-labelledby="inscription-title">
           {prompt.answers.map(answer=><label key={answer.id} className={'inscription-answer'+(selected===answer.id?' selected':'')}>
             <input type="radio" name={'inscription-'+prompt.id} value={answer.id} checked={selected===answer.id} onChange={()=>choose(prompt.id,answer.id)}/>
@@ -83,8 +84,8 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
       <span className="eyebrow">BEFORE IT IS SEALED</span>
       <h2 ref={headingRef} tabIndex={-1} id="inscription-title">Your words, as they will be written</h2>
       <ol className="inscription-review">{state.prompts.map((p,i)=>{const a=p.answers.find(x=>x.id===answerFor(state,p.id));
-        return <li key={p.id}><span>{p.text}</span><strong>{a?.label??'Not yet answered'}</strong>
-          <button type="button" disabled={busy} onClick={()=>setStep({kind:'prompt',index:i})} aria-label={'Change your answer: '+p.text}>Change</button></li>;})}</ol>
+        return <li key={p.id}><span>{p.title??p.text}</span><strong>{a?.label??'Not yet answered'}</strong>
+          <button type="button" disabled={busy} onClick={()=>setStep({kind:'prompt',index:i})} aria-label={'Change your answer: '+(p.title??p.text)}>Change</button></li>;})}</ol>
       <p className="league-entry-lead">Once sealed, this inscription is kept as it stands. Later deeds will be written beside it, never over it.</p>
       {status}{problem}
       {actions(<>

@@ -11,7 +11,7 @@ const scenarios:Record<string,{path:string;guide:string}>={
   'chronicle-new':{path:silverMarch('retainer=H&state=pre&chronicle=1'),guide:'Hugh’s Personal Leaf shows the new Retainer’s opening inscription.'},
   'chronicle-developing':{path:silverMarch('retainer=B&state=pre&chronicle=1'),guide:'Use the bookmarks to inspect Baldwin’s emerging Battle history.'},
   'chronicle-mature':{path:silverMarch('retainer=A&state=pre&chronicle=1'),guide:'Use the bookmarks to compare Aldric’s Personal Leaf, chronicle accounts and relationships across the book.'},
-  inscription:{path:'/tests/design-review/first-inscription.html',guide:'The preview opens at the welcome. Choose the six answers and review the passage. Reloading the scenario resets it.'},
+  inscription:{path:'/tests/design-review/first-inscription.html',guide:'The preview opens at the welcome. Choose the ten answers and review the passage. Reloading the scenario resets it.'},
 };
 
 const scenario=document.querySelector<HTMLSelectElement>('#scenario')!;

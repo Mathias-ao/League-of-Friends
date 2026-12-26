@@ -1,14 +1,14 @@
 import {declare} from '../services/evidenceWriter.js';
 import {declarations} from '../services/evidenceReader.js';
+import {BindingMismatch} from '../services/evidenceReconciliation.js';
 /** Owner-private First Inscription service (design 11 section 3). Internal and unexported as a callable:
  * the declaration is stored once, resumably, under the owner's own player document and never alters
  * gameplay, progression, measured Personality or eligibility. Every function is fenced on active linked
  * membership inside its own transaction, accepts no player argument and never reads another Retainer. */
 import {HttpsError} from 'firebase-functions/v2/https';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
-import {FIRST_INSCRIPTION_VERSION,firstInscriptionCatalogue,validAnswer,withAnswer,unanswered,isComplete,
-  composeOpeningPassage,declaredPersonality,inscriptionName,FIRST_INSCRIPTION_PROMPT_IDS,
-  type Answers,type PromptId} from '../engines/firstInscription.js';
+import {declaredPersonality,inscriptionName} from '../engines/firstInscription.js';
+import {V2_EDITION,V3_EDITION,editionOf,remainingIn,type DeclaredAnswers} from '../engines/firstInscriptionV3.js';
 
 type Bag=Record<string,any>;
 type Input={db:any;actor:{playerId:string;authUid:string};request:unknown;env:NodeJS.ProcessEnv;now?:()=>Date};
@@ -28,6 +28,7 @@ function closed(request:unknown,fields:readonly string[]):Bag{
     throw new HttpsError('invalid-argument','Only '+(fields.join(', ')||'no fields')+' are accepted; no player or identity argument.');
   return request as Bag;
 }
+const stale=()=>new HttpsError('aborted','The inscription changed on another device. Reload to resume.');
 const revisionOf=(value:unknown)=>{
   if(!Number.isSafeInteger(value)||(value as number)<0)throw new HttpsError('invalid-argument','expectedRevision must be a non-negative integer.');
   return value as number;
@@ -41,12 +42,12 @@ async function access(tx:any,input:Input){
 /** Owner-facing state. The book stays locked until completion; prompt wording is returned. Mappings and the
  * declared leanings never are (design 11 section 3.2); they stay server-side until authorised revelation. */
 function present(doc:Bag|undefined){
-  const answers:Answers=doc?.answers??{};
+  const answers:DeclaredAnswers=doc?.answers??{},edition=editionOf(doc);
   const status:'NOT_STARTED'|'IN_PROGRESS'|'COMPLETED'=doc?.status==='COMPLETED'?'COMPLETED':doc?'IN_PROGRESS':'NOT_STARTED';
-  return {version:FIRST_INSCRIPTION_VERSION,status,revision:doc?.revision??0,bookLocked:status!=='COMPLETED',
-    prompts:firstInscriptionCatalogue(),
-    answered:FIRST_INSCRIPTION_PROMPT_IDS.filter(id=>answers[id]).map(id=>({promptId:id,answerId:answers[id]!})),
-    remaining:unanswered(answers),
+  return {version:edition.version,status,revision:doc?.revision??0,bookLocked:status!=='COMPLETED',
+    prompts:edition.prompts(),
+    answered:edition.ids.filter(id=>answers[id]).map(id=>({promptId:id,answerId:answers[id]})),
+    remaining:remainingIn(edition,answers),
     declaration:status==='COMPLETED'?{openingPassage:doc!.declaration.openingPassage,
       inscribedAtMs:doc!.completedAt.toMillis?doc!.completedAt.toMillis():new Date(doc!.completedAt).getTime()}:null};
 }
@@ -63,22 +64,25 @@ export async function readMyFirstInscription(input:Input){
 export async function saveMyFirstInscriptionAnswer(input:Input){
   assertFirstInscriptionEnabled(input.env);
   const r=closed(input.request,['promptId','answerId','expectedRevision']);
-  if(!validAnswer(r.promptId,r.answerId))throw new HttpsError('invalid-argument','Unknown prompt or answer.');
+  if(![V2_EDITION,V3_EDITION].some(edition=>edition.valid(r.promptId,r.answerId)))throw new HttpsError('invalid-argument','Unknown prompt or answer.');
   const expected=revisionOf(r.expectedRevision);
   return input.db.runTransaction(async(tx:any)=>{
     await access(tx,input);
     const ref=input.db.doc(inscriptionPath(input.actor.playerId)),doc=(await declarations.inscription.read(ref,tx)).payload;
     if(doc?.status==='COMPLETED')throw new HttpsError('failed-precondition','The First Inscription is already complete and cannot be rewritten.');
-    if((doc?.revision??0)!==expected)throw new HttpsError('aborted','The inscription changed on another device. Reload to resume.');
+    if((doc?.revision??0)!==expected)throw stale();
+    // A draft keeps the catalogue it was begun with. A page that still shows the other one is told to reload.
+    const edition=editionOf(doc);
+    if(!edition.valid(r.promptId,r.answerId))throw stale();
     const now=(input.now??(()=>new Date()))();
-    const next:Bag={version:FIRST_INSCRIPTION_VERSION,status:'IN_PROGRESS',revision:expected+1,
-      answers:withAnswer(doc?.answers??{},r.promptId as PromptId,r.answerId),createdAt:doc?.createdAt??now,updatedAt:now};
+    const next:Bag={version:edition.version,status:'IN_PROGRESS',revision:expected+1,
+      answers:{...doc?.answers,[r.promptId]:r.answerId},createdAt:doc?.createdAt??now,updatedAt:now};
     declare(tx,input.db,'inscription',input.actor.playerId,doc).set(ref,next);
     return present(next);
   });
 }
 
-/** One-time completion: all six answers, the declaration composed deterministically and stored dated and
+/** One-time completion: every answer of the draft's own catalogue, the declaration composed deterministically and stored dated and
  * attributed. Completing again returns the stored inscription unchanged (idempotent); it is never rewritten. */
 export async function completeMyFirstInscription(input:Input){
   assertFirstInscriptionEnabled(input.env);
@@ -87,14 +91,16 @@ export async function completeMyFirstInscription(input:Input){
     const player=await access(tx,input);
     const ref=input.db.doc(inscriptionPath(input.actor.playerId)),doc=(await declarations.inscription.read(ref,tx)).payload;
     if(doc?.status==='COMPLETED')return present(doc);
-    if((doc?.revision??0)!==expected)throw new HttpsError('aborted','The inscription changed on another device. Reload to resume.');
-    const answers:Answers=doc?.answers??{};
-    if(!isComplete(answers))throw new HttpsError('failed-precondition','Every prompt needs one answer; uncertainty is a valid answer.');
+    if((doc?.revision??0)!==expected)throw stale();
+    const answers:DeclaredAnswers=doc?.answers??{},edition=editionOf(doc);
+    if(remainingIn(edition,answers).length)throw new HttpsError('failed-precondition','Every prompt needs one answer; uncertainty is a valid answer.');
     const now=(input.now??(()=>new Date()))(),name=inscriptionName(player.steamName);
-    const declaration={nameAtInscription:name,openingPassage:composeOpeningPassage(name,answers),declared:declaredPersonality(answers),
-      sourceDigest:bindingDigest([FIRST_INSCRIPTION_VERSION,answers,name])};
+    const declaration={nameAtInscription:name,openingPassage:edition.compose(name,answers),
+      // V3 keeps only the answers. What they weigh is worked out from the settings file when a value is published.
+      ...(edition===V2_EDITION?{declared:declaredPersonality(answers)}:{}),
+      sourceDigest:bindingDigest([edition.version,answers,name])};
     // The stored version is the one whose composition produced this passage, not the one a draft was begun under.
-    const next:Bag={...doc,version:FIRST_INSCRIPTION_VERSION,status:'COMPLETED',revision:expected+1,completedAt:now,updatedAt:now,declaration};
+    const next:Bag={...doc,version:edition.version,status:'COMPLETED',revision:expected+1,completedAt:now,updatedAt:now,declaration};
     declare(tx,input.db,'inscription',input.actor.playerId,doc).set(ref,next);
     return present(next);
   });
@@ -118,6 +124,17 @@ export async function readInscriptionLeaf(input:{db:any;actor:{playerId:string};
   if(doc?.status!=='COMPLETED')return null;
   const at=doc.completedAt;
   return {openingPassage:doc.declaration.openingPassage as string,inscribedAtMs:at.toMillis?at.toMillis():new Date(at).getTime()};
+}
+
+/** Server-only: the answers of a sealed V3 inscription, for the declared part of a published Personality value (08 §10.5).
+ * Older inscriptions carry none. Reads through the caller's transaction, so a stored profile depends on it. */
+export async function readSealedV3Answers(tx:any,db:any,playerId:string,env:NodeJS.ProcessEnv):Promise<DeclaredAnswers|null>{
+  if(!firstInscriptionEnabled(env))return null;
+  let doc;
+  try{doc=(await declarations.inscription.read(db.doc(inscriptionPath(playerId)),tx)).payload;}
+  // An inscription that fails its own check says nothing. The measured values still stand.
+  catch(error){if(error instanceof BindingMismatch)return null;throw error;}
+  return doc?.status==='COMPLETED'&&doc.version===V3_EDITION.version&&!remainingIn(V3_EDITION,doc.answers??{}).length?doc.answers:null;
 }
 
 /** Season-entry enforcement (design 11 section 3.1): inside the caller's own transaction, a Retainer who has not yet
