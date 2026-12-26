@@ -25,7 +25,7 @@ function One({repository,playerId,kind}:{repository:SummaryReader;playerId:strin
       :'identity' in value?<p>{value.identity.name}</p>
       :'sliders' in value?<ul>{value.sliders.map(slider=><li key={slider.axis} className="summary-axis">
           <strong className="revealed-poles"><span>{slider.labels[0]}</span><span>{slider.labels[1]}</span></strong>
-          <small>{slider.status==='READY'&&typeof slider.value==='number'?(slider.value<40?'Toward '+slider.labels[0]:slider.value>60?'Toward '+slider.labels[1]:'Balanced')
+          <small>{slider.status==='READY'&&slider.direction?(slider.direction==='LEFT'?'Toward '+slider.labels[0]:slider.direction==='RIGHT'?'Toward '+slider.labels[1]:'Balanced')
             :slider.status==='CONTEXT_LIMITED'?'Context limited':'Developing'}</small></li>)}</ul>
       :<div className="revealed-reliefs">{value.reputation.map(row=>{
           const name=trackTitle[row.track as keyof typeof trackTitle]??row.track,text=standingText(row,reputationStages);

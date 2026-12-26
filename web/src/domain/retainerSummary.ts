@@ -11,7 +11,9 @@ export type SummaryKind='IDENTITY'|'PERSONALITY'|'REPUTATION';
 export type RetainerSummary={version:string;playerId:string;summary:SummaryKind}&(
   |{state:'PENDING'}
   |{state:'AVAILABLE';identity:{id:string;name:string}}
-  |{state:'AVAILABLE';sliders:Array<{axis:string;labels:string[];status:string;value:number|null;maturity:string;variable:boolean}>}
+  |{state:'AVAILABLE';sliders:Array<{axis:string;labels:string[];status:string;
+    /** The side the published value leans to, never the number. */
+    direction:'LEFT'|'BALANCED'|'RIGHT'|null;maturity:string;variable:boolean}>}
   |{state:'AVAILABLE';reputation:Array<Standing&{track:string}>});
 /** Identity, Personality and Reputation are open to every Retainer before and after the opening (design 00 §4). */
 export const summaryKinds:readonly SummaryKind[]=['IDENTITY','PERSONALITY','REPUTATION'];

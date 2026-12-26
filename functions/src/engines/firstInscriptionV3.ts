@@ -78,7 +78,7 @@ const v3Prompts=():WirePrompt[]=>QUESTIONS.map((question,index)=>({id:question.i
 /** Four pairs of questions, each distilled to one sentence. Two answers of one mind keep the firmer; two that pull apart
  * keep both, since the tension is worth recording. An unsettled pair is gathered at the end, never read as a middle. */
 const THEMES=[
-  {ids:['Q1','Q2'],unsettled:'treasury and muster',say:(name:string)=>'Before the Emperor’s seal, '+name+' spoke of ',but:', yet also of '},
+  {ids:['Q1','Q2'],unsettled:'the treasury',say:(name:string)=>'Before the Emperor’s seal, '+name+' spoke of ',but:', yet also of '},
   {ids:['Q3','Q4'],unsettled:'the frontier',say:()=>'On the frontier, the Retainer declared for ',but:', yet praised '},
   {ids:['Q5','Q6'],unsettled:'the choice of armies',say:()=>'In the matter of armies, faith was professed in ',but:', though also in '},
   {ids:['Q7','Q8'],unsettled:'the shape of the realm',say:()=>'The realm imagined that day held ',but:', but also '}];
