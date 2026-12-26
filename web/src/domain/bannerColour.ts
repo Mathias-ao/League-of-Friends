@@ -14,3 +14,9 @@ const pigments = [
 export function pigment(id: string) {
   return pigments[bannerIndex(id)];
 }
+/** Which of the plain heraldic divisions parts a Retainer's shield. Like the banner it follows identity alone and tells nothing. */
+export function shieldDivision(id: string, divisions: number) {
+  let sum = 7;
+  for (const character of id) sum = (sum * 31 + character.charCodeAt(0)) >>> 0;
+  return sum % divisions;
+}
