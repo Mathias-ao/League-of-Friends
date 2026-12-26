@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {listedProcessors} from '../lib/integration/approvedProcessors.js';
-import {declaredFunctions,parseServices,parseSettings,plainValue,processorProblems,verifyRelease,WORKER} from '../scripts/verify-release-settings.mjs';
+import {declaredFunctions,INVOKER,invokerProblems,parseServices,parseSettings,plainValue,processorProblems,readPolicies,triggeredServices,verifyRelease,WORKER} from '../scripts/verify-release-settings.mjs';
 
 const sha='a'.repeat(40);
 const settings=parseSettings(`# prepared\nAOF_DEPLOY_GIT_SHA=${sha}\nAOF_NATIVE_REPLAY_PROCESSOR_REVISION=${'b'.repeat(64)}\n`+
@@ -93,4 +93,44 @@ test('a release is not finished until its processor is on the approved list',()=
   assert.match(problems(list(processor,'typo'))[0],/invalid or repeated/);
   assert.match(problems(null)[0],/missing/);
   assert.match(problems({...list(processor),status:'DRAFT'})[0],/not a valid approval/);
+});
+
+test('an event or scheduled Function that its trigger may not start is refused',()=>{
+  const names=triggeredServices(declared,release());
+  for(const name of ['buildStoredPage','scheduleEventWarmups','processRecordingUpload'])assert.ok(names.includes(name),name);
+  assert.ok(!names.includes('uploadReplay'));
+  const grant=()=>({bindings:[{role:'roles/run.invoker',members:[INVOKER]}]});
+  const check=(target,policy)=>invokerProblems(names,{...Object.fromEntries(names.map(name=>[name.toLowerCase(),grant()])),[target.toLowerCase()]:policy});
+  for(const target of ['buildStoredPage','scheduleEventWarmups']){
+    assert.deepEqual(check(target,grant()),[]);
+    for(const policy of [{etag:'ACAB'},{bindings:[]},{bindings:[{role:'roles/run.viewer',members:[INVOKER]}]},
+      {bindings:[{role:'roles/run.invoker',members:['serviceAccount:other@example.com']}]},
+      {bindings:[{...grant().bindings[0],condition:{expression:'false'}}]}]){
+      const problems=check(target,policy);
+      assert.equal(problems.length,1);
+      assert.ok(problems[0].startsWith(target+': its trigger may not start it'));
+    }
+    assert.deepEqual(check(target,undefined),[target+': its permissions could not be read']);
+  }
+  assert.equal(invokerProblems(names,null).length,names.length);
+});
+
+test('a triggered Function that is not deployed is reported once, as not deployed',()=>{
+  const services=release().filter(s=>s.metadata.name!=='buildstoredpage');
+  assert.ok(!triggeredServices(declared,services).includes('buildStoredPage'));
+  assert.deepEqual(verifyRelease({settings,declared,services}),['buildStoredPage: not deployed']);
+});
+
+test('permissions are read a few at a time, and a failed read is a problem',async()=>{
+  let running=0,most=0;
+  const names=Array.from({length:20},(_,i)=>'fn'+i);
+  const policies=await readPolicies(names,async id=>{
+    most=Math.max(most,++running);
+    await new Promise(resolve=>setTimeout(resolve,1));
+    running--;
+    if(id==='fn7')throw Error('refused');
+    return {bindings:[{role:'roles/run.invoker',members:[INVOKER]}]};
+  },4);
+  assert.equal(most,4);
+  assert.deepEqual(invokerProblems(names,policies),['fn7: its permissions could not be read']);
 });
