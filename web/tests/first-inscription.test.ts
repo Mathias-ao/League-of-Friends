@@ -188,7 +188,7 @@ test('an unfinished older draft keeps its six plain questions in the new book',a
 
 test('words and deeds stand side by side in the own book only, dated, and not at all while nothing is established',async()=>{
   const {PlayerLivingHistory}=await import('../src/ui/PlayerLivingHistory');
-  const note={axis:'CAUTIOUS_DARING',text:'Aldric spoke readily of venture; in the Battles since, the strategic works have more often risen far forward.',throughMs:Date.UTC(2027,0,3,12)};
+  const note={axis:'CAUTIOUS_DARING',text:'Aldric spoke readily of venture; in the Battles since, some strategic works have often been set forward, beyond home ground.',throughMs:Date.UTC(2027,0,3,12)};
   for(const [book,laterPlay,shown] of [[true,[note],true],[false,[note],false],[true,[],false],[true,undefined,false]] as const){
     const repository={currentAuthUid:()=>'u',onAuthChange:()=>()=>{},myLivingHistory:async()=>({version:'AOF_LIVING_HISTORY_PLAYER_V1',ownerPlayerId:'p',
       selectedIdentityId:'RETAINER',identities:[{id:'RETAINER',name:'Retainer',affinityBand:null}],laterPlay,personality:{status:'VEILED'}})} as never;

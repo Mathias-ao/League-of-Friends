@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FIRST_INSCRIPTION_PROMPT_IDS,FIRST_INSCRIPTION_VERSION,composeOpeningPassage} from '../lib/engines/firstInscriptionCatalogue.js';
 import {V3_EDITION,composeFirstLeaf,editionOf} from '../lib/engines/firstInscriptionV3.js';
-import {LIVING_AXES,LIVING_HISTORY_BALANCE as config,LIVING_HISTORY_BALANCE_DIGEST} from '../lib/engines/personalityV1/livingHistoryConfig.js';
-import {personalitySeries} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
+import {LIVING_AXES,LIVING_HISTORY_BALANCE as config,LIVING_HISTORY_BALANCE_DIGEST,PERSONALITY_BALANCE} from '../lib/engines/personalityV1/livingHistoryConfig.js';
+import {personalitySeries,prosperousMilitarist} from '../lib/engines/personalityV1/livingHistoryMeasures.js';
 import {declaredOn,publishPersonality,reflectOnLaterPlay} from '../lib/integration/publishedPersonality.js';
 import {completeMyFirstInscription,readMyFirstInscription,readSealedV3,saveMyFirstInscriptionAnswer}
   from '../lib/queries/firstInscriptionService.js';
@@ -167,11 +167,11 @@ test('a correction below three Battles hides the value again; one axis never ope
 test('the owner’s leaf sets words beside deeds only when both lean clearly and every Battle came later',()=>{
   const sealedAt=1000,axis='CAUTIOUS_DARING';
   const later=(values,{letters='UUDAUUUUUU',from=2000,name='Aldric',on=axis}={})=>{
-    const measured=personalitySeries(on,values.map((value,i)=>({context:'c',value,battle:{playedAtMs:from+i}})),true,config);
+    const measured=personalitySeries(on,values.map((value,i)=>({context:'c',value,atMs:from+i})),true,config);
     return reflectOnLaterPlay([measured],letters&&{answers:answers(letters),name,atMs:sealedAt});
   };
   const same=[80,80,80,80,80],other=[20,20,20,20,20];
-  assert.deepEqual(later(same),[{axis,throughMs:2004,text:'Aldric spoke readily of venture; in the Battles since, the strategic works have more often risen far forward.'}]);
+  assert.deepEqual(later(same),[{axis,throughMs:2004,text:'Aldric spoke readily of venture; in the Battles since, some strategic works have often been set forward, beyond home ground.'}]);
   assert.equal(later(other)[0].text,'Aldric spoke readily of venture; yet in the Battles since, the strategic works have more often risen on guarded home ground.');
   assert.match(later(other,{letters:'UUADUUUUUU'})[0].text,/spoke for guarded ground; in the Battles since/);
   for(const [label,values,options] of [['four Battles',same.slice(1)],['mixed play',[50,50,50,50,50]],['just inside the middle',Array(5).fill(64.9)],
@@ -179,14 +179,27 @@ test('the owner’s leaf sets words beside deeds only when both lean clearly and
     ['words on another axis',same,{letters:'DDUUUUUUUU'}],['no inscription',same,{letters:null}],['a Battle before the sealing',same,{from:999}]])
     assert.deepEqual(later(values,options),[],label);
   // The declared part alone can never make its own confirmation: 64.5 is published above 65 but measured below it.
-  const near=personalitySeries(axis,Array.from({length:5},(_,i)=>({context:'c',value:64.5,battle:{playedAtMs:2000+i}})),true,config);
+  const near=personalitySeries(axis,Array.from({length:5},(_,i)=>({context:'c',value:64.5,atMs:2000+i})),true,config);
   assert.ok(publishPersonality([near],answers('UUDAUUUUUU')).sliders[0].value>65);
   assert.deepEqual(reflectOnLaterPlay([near],{answers:answers('UUDAUUUUUU'),name:'Aldric',atMs:sealedAt}),[]);
   for(const on of Object.keys(LIVING_AXES))for(const letters of ['AAADAAAAAA','DDDADDDDDD'])for(const values of [same,other]){
     const [note]=later(values,{on,letters});assert.ok(note,on);
     assert.doesNotMatch(note.text,/\b(he|she|his|her|they|their|them|brave|courage|coward|won|lost|victor\w*|always|never|because)\b|\d/i);
   }
-  assert.equal('cohort' in publishPersonality([near],null).sliders[0],false,'no Battle leaves with the value');
+  assert.equal('playedMs' in publishPersonality([near],null).sliders[0],false,'no date leaves with the value');
+  assert.deepEqual(reflectOnLaterPlay([series(axis,same)],{answers:answers('UUDAUUUUUU'),name:'Aldric',atMs:sealedAt}),[],'no dates, nothing said');
+  // Each sentence against the share that a value at the very limit stands for (08 §§5, 6 and 8).
+  const {leftUpTo,rightFrom}=PERSONALITY_BALANCE.presentation.laterPlay;
+  const seen=(on,value)=>later(Array(5).fill(value),{on,letters:'AAADAAAAAA'})[0].text.split('Battles since, ')[1];
+  const forward=value=>value/100/config.forwardShareMultiplier;
+  assert.ok(forward(rightFrom)<.2);assert.match(seen('CAUTIOUS_DARING',rightFrom),/^some /,'a sixth forward is not most');
+  assert.ok(1-forward(leftUpTo)>.9);assert.match(seen('CAUTIOUS_DARING',leftUpTo),/more often .* home ground/);
+  const arms=value=>{let share=0;while(prosperousMilitarist(share,share,config)<value)share+=.001;return share;};
+  assert.ok(arms(rightFrom)>1/3&&arms(rightFrom)<.5);assert.match(seen('PROSPEROUS_MILITARIST',rightFrom),/a good share/);
+  assert.ok(arms(leftUpTo)<=.26);assert.match(seen('PROSPEROUS_MILITARIST',leftUpTo),/only a modest share/);
+  // Settler and Expansionist is the plain share away from home, so both limits are a clear majority.
+  assert.ok(rightFrom>50&&leftUpTo<50);assert.match(seen('SETTLER_EXPANSIONIST',rightFrom),/more often .* far from home/);
+  assert.match(seen('SETTLER_EXPANSIONIST',leftUpTo),/more often .* close to home/);
 });
 
 test('the profile reads the inscription in its closing transaction, and one that fails its own check says nothing',async()=>{

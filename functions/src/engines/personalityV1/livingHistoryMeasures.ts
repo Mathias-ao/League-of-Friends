@@ -125,7 +125,8 @@ export function aggregateRequired(games:readonly Observation[]):Observation{
   return values.every(row=>row.status==='QUALIFIED')?measured(average(values.map(row=>row.value!))):pending;
 }
 
-export type CohortMeasurement={context:string;value:number};
+/** `atMs` is when the Battle was played, where the caller knows it. */
+export type CohortMeasurement={context:string;value:number;atMs?:number};
 export function recentWindowIsAmbiguous<T>(chronological:readonly T[],window:number,
   compare:(left:T,right:T)=>number){
   const boundary=chronological.length-window;
@@ -161,8 +162,9 @@ export function personalitySeries<T extends CohortMeasurement>(axis:LivingAxis,r
   const maturity=n>=bands.maturity.matureFrom?'MATURE':n>=bands.maturity.establishedFrom?'ESTABLISHED':
     n>=bands.maturity.emergingFrom?'EMERGING':n>=bands.maturity.earlyTendencyFrom?'EARLY_TENDENCY':'DEVELOPING';
   const tendency=value===null?null:tendencyOf(value);
-  // The rows themselves are for the server only.
-  return {axis,labels:LIVING_AXES[axis],status,value,maturity,tendency,comparableBattles:n,cohort,
+  return {axis,labels:LIVING_AXES[axis],status,value,maturity,tendency,comparableBattles:n,
+    // First and last comparable Battle. For the server: publishPersonality keeps them back.
+    playedMs:n&&cohort.every(row=>row.atMs!==undefined)?[Math.min(...cohort.map(row=>row.atMs!)),Math.max(...cohort.map(row=>row.atMs!))]:null,
     variable:value!==null&&n>=bands.variableFromBattles&&percentile(selected,.75)-percentile(selected,.25)>=c.variabilityIqr} as const;
 }
 
