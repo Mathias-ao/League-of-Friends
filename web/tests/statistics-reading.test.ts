@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {seasonMetric,type SeasonAggregateValue} from '../src/domain/seasonStatistics';
-import {bestGame,bestWord,ledgerColumns,readDifference,scaleTicks,sharedStatus,writeFigure,type LedgerColumn} from '../src/domain/statisticsReading';
+import {bestGame,bestWord,ledgerColumns,readDifference,recordOf,scaleTicks,sharedStatus,writeFigure,type LedgerColumn} from '../src/domain/statisticsReading';
 import type {GameStatistics} from '../src/domain/statistics';
 
 const value=(figure:number|null,extra:Partial<SeasonAggregateValue>={}):SeasonAggregateValue=>({value:figure,text:null,sharePercent:null,samples:4,eligibleGames:4,models:['m'],selectedModel:'m',completeBattles:4,eligibleBattles:4,observedGames:4,...extra});
@@ -50,4 +50,14 @@ test('scales use round marks that enclose every figure, and large figures carry 
     assert.ok(ticks[0]<=low&&ticks.at(-1)!>=high&&ticks.length>=2&&ticks.length<=6,`${low}-${high}: ${ticks}`);
   }
   assert.equal(writeFigure(44612.2,seasonMetric('total')),'44,612');
+});
+
+test('only the very figure of a record carries its mark, and only for its holder',()=>{
+  const records=[{code:'AR2_REC_FEUDAL',name:'Fastest Feudal Age',tab:'Opening',unit:'seconds',value:445,holders:[{playerId:'a',name:'Ada',matchId:'m'}]},
+    {code:'AR2_REC_APM',name:'APM',tab:'Execution',unit:'APM',value:null,holders:[]}],feudal=seasonMetric('feudal');
+  assert.equal(recordOf(records,'a',feudal,445200)?.code,'AR2_REC_FEUDAL');
+  assert.equal(recordOf(records,'a',feudal,460000),null,'a Game under other settings is not the record');
+  assert.equal(recordOf(records,'b',feudal,445000),null);
+  assert.equal(recordOf(records,'a',seasonMetric('apm'),50),null);
+  assert.equal(recordOf(undefined,'a',feudal,445000),null);
 });

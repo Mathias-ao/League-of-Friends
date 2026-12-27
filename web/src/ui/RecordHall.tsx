@@ -1,0 +1,68 @@
+import {useEffect,useRef,useState} from 'react';
+import {ArrowRight,ArrowUpRight,Castle,ChevronDown,Clock,Coins,Compass,Cross,Fish,Flag,Flame,Gem,Hammer,HandHelping,Landmark,Map,Medal,Scroll,Shield,Swords,Tent,Timer,Trophy,Users,Wheat,type LucideIcon} from 'lucide-react';
+import {SEASON_CATEGORIES} from '../domain/seasonStatistics';
+import {formatRecord,type Category,type FeaturedRecord,type StatisticsDataset} from '../domain/statistics';
+import {RetainerName} from './StatisticScale';
+
+/** A row of its own pool, such as water maps, names its condition. */
+type HallRecord=FeaturedRecord&{condition?:string|null};
+type Records=StatisticsDataset['records'];
+/** Featured by the league without being among its 26 records. */
+const READINGS=new Set(['AR2_REC_RAID_RESPONSE','AR2_REC_BATTLE_ECO']);
+const marks:Record<string,string|LucideIcon>={FEUDAL:'II',CASTLE:'III',IMPERIAL:'IV',DRUSH_FLUSH:Flame,SCOUT_RUSH:Flag,ARCHER_RUSH:Swords,FC_BOOM:Landmark,FISH_BOOM:Fish,FARMS:Wheat,VILLAGERS_20:Users,COMMITTED_20:Coins,COMMITTED_GAME:Coins,RAIDS:Flag,ASSISTS:HandHelping,CASTLES:Castle,BATTLES:Swords,
+  SCOUT_CONTACT:Compass,WALLS_20:Shield,MAP_EXPLORED_20:Map,FORWARD:Castle,GOLD:Gem,RELICS:Cross,ECO_ZONES:Tent,APM:Clock,RAID_RESPONSE:Shield,BATTLE_ECO:Hammer,WIN_STREAK:Trophy,FASTEST_WIN:Timer};
+
+/** An engraved mark: open ink while unclaimed, a bronze seal for the Season, a gilded one for the league. */
+function RecordSeal({code,state}:{code:string;state:'unclaimed'|'season'|'league'}){
+  const Mark=marks[code.replace(/^AR2_REC_/,'').replace(/__.*/,'')]??Medal;
+  return <i className="record-seal" data-state={state} aria-hidden="true">{typeof Mark==='string'?<b data-numeral={Mark}/>:<Mark strokeWidth={1.5}/>}</i>;
+}
+const official=(record:HallRecord)=>!record.condition&&!READINGS.has(record.code);
+const claimed=(record:HallRecord)=>record.value!==null&&record.holders.length>0;
+
+function Entry({record,league,quiet,openMatch}:{record:HallRecord;league?:FeaturedRecord;quiet:boolean;openMatch:(id:string)=>void}){
+  const holder=record.holders[0];
+  const same=!!league&&league.value!==null&&league.value===record.value&&record.holders.some(own=>league.holders.some(row=>row.playerId===own.playerId));
+  const benchmark=league?.value==null?'No league record yet':same?'Also the league record':`League record ${formatRecord(league.value,league.unit)} · ${league.holders.map(row=>row.name).join(' / ')}`;
+  const about=record.condition??(READINGS.has(record.code)?'Beside the 26 records':null);
+  if(!claimed(record))return <article className="season-record unclaimed" data-quiet={quiet||undefined}><RecordSeal code={record.code} state="unclaimed"/>
+    <strong>{record.name}{about&&<small className="record-condition"> · {about}</small>}</strong><b><span>Unclaimed</span><span className="visually-hidden">—</span></b><small className="record-benchmark">{benchmark}</small></article>;
+  const value=formatRecord(record.value!,record.unit);
+  return <button type="button" className="season-record" data-quiet={quiet||undefined} disabled={!holder.matchId} onClick={()=>holder.matchId&&openMatch(holder.matchId)}
+    aria-label={`${record.name}${about?`, ${about}`:''}: ${record.holders.map(row=>row.name).join(' and ')}, ${value}. ${benchmark}.${holder.matchId?' Open source Battle.':''}`}>
+    <RecordSeal code={record.code} state={same?'league':'season'}/><strong>{record.name}{about&&<small className="record-condition"> · {about}</small>}</strong><em>{holder.name}{record.holders.length>1?` · ${record.holders.length} tied`:''}</em><b>{value}</b>
+    {holder.matchId&&<small className="record-source">Source Battle<ArrowUpRight size={13} aria-hidden="true"/></small>}<small className="record-benchmark">{benchmark}</small></button>;
+}
+
+/** On a discipline the records take one line, and lead to their chapter. */
+export function RecordLine({records,category,viewerId,open}:{records:Records;category:Category;viewerId?:string;open:()=>void}){
+  const own=(records?.season as HallRecord[]|undefined)?.filter(record=>record.tab===category&&official(record))??[];
+  if(records&&!own.length)return null;
+  const mine=own.filter(record=>record.holders.some(holder=>holder.playerId===viewerId)).length,free=own.filter(record=>!claimed(record)).length;
+  return <button type="button" className="record-line" onClick={open}>{records?<><b>{own.length} {own.length===1?'record':'records'} in {category}</b>
+    <span>{[mine?`You hold ${mine}`:'You hold none',free?`${free} unclaimed`:''].filter(Boolean).join(' · ')}</span></>:<span>The records could not be loaded. The Statistics below are complete.</span>}
+    <span className="record-go">See the records<ArrowRight size={16} aria-hidden="true"/></span></button>;
+}
+
+/** Every record the league keeps, chapter by chapter. Nothing is worked out here. */
+export function RecordHall({records,viewerId,chapter,openMatch,openDiscipline,retry}:{records:Records;viewerId?:string;chapter:string;openMatch:(id:string)=>void;openDiscipline:(category:Category)=>void;retry:()=>void}){
+  const [chosen,setChosen]=useState(''),target=useRef<HTMLElement>(null);
+  useEffect(()=>{target.current?.scrollIntoView?.({block:'start'});},[chapter]);
+  if(!records)return <div className="record-hall" role="alert"><header><h2>Season Records</h2><p>The records could not be loaded.</p></header><ul className="record-holders"><li><button type="button" onClick={retry}>Retry</button></li></ul></div>;
+  const all=records.season as HallRecord[],main=all.filter(record=>!record.condition),special=all.filter(record=>record.condition&&claimed(record));
+  const holders=new globalThis.Map<string,{name:string;count:number}>();
+  for(const record of main.filter(official))for(const holder of record.holders)if(claimed(record))holders.set(holder.playerId,{name:holder.name,count:(holders.get(holder.playerId)?.count??0)+1});
+  const free=main.filter(record=>official(record)&&!claimed(record)).length;
+  const quiet=(record:HallRecord)=>!!chosen&&(!official(record)||(chosen==='free'?claimed(record):!record.holders.some(holder=>holder.playerId===chosen)));
+  const entry=(record:HallRecord)=><Entry key={record.code} record={record} league={records.league.find(row=>row.code===record.code)} quiet={quiet(record)} openMatch={openMatch}/>;
+  const choose=(id:string)=>setChosen(chosen===id?'':id);
+  return <div className="record-hall"><header><h2 className="records-heading">Season Records</h2><p>Official Games · equal settings · land maps</p></header>
+    <ul className="record-holders" aria-label="Records held">{[...holders].sort((a,b)=>Number(b[0]===viewerId)-Number(a[0]===viewerId)||b[1].count-a[1].count||a[1].name.localeCompare(b[1].name)).map(([playerId,{name,count}])=>
+      <li key={playerId}><button type="button" aria-pressed={chosen===playerId} onClick={()=>choose(playerId)}><RetainerName column={{playerId,name,viewer:playerId===viewerId,emperor:false,row:null}}/><b>{count}</b></button></li>)}
+      {free>0&&<li><button type="button" aria-pressed={chosen==='free'} onClick={()=>choose('free')}>Unclaimed <b>{free}</b></button></li>}</ul>
+    {[...SEASON_CATEGORIES,'Competition'].map(tab=>{const own=main.filter(record=>record.tab===tab);return own.length>0&&<section key={tab} ref={tab===chapter?target:undefined} className="record-chapter" aria-label={`${tab} records`}>
+      <header><h3>{tab}</h3>{tab!=='Competition'&&<button type="button" onClick={()=>openDiscipline(tab as Category)}>Compare in {tab}<ArrowRight size={15} aria-hidden="true"/></button>}</header>
+      <div className="season-record-grid">{own.map(entry)}</div></section>;})}
+    {special.length>0&&<details><summary><Scroll size={17} aria-hidden="true"/>Records under other conditions ({special.length})<ChevronDown size={17} aria-hidden="true"/></summary><div className="season-record-grid">{special.map(entry)}</div></details>}
+    <p className="record-note">A record is one best Game across all formats, for the Season and for the league. It needs an official result and settings that allow it. Water maps are kept apart. Ages are read from the orders and so are inferred.</p></div>;
+}

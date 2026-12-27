@@ -1,8 +1,8 @@
 import {Fragment,useEffect,useId,useMemo,useRef,useState,type CSSProperties,type RefObject} from 'react';
 import {ChevronDown,Crown} from 'lucide-react';
-import type {Category} from '../domain/statistics';
+import type {Category,FeaturedRecord} from '../domain/statistics';
 import {type SeasonDisplayMode,type SeasonMetricDefinition,type SeasonStatisticsExperience} from '../domain/seasonStatistics';
-import {MIN_QUALIFIED_BATTLES,bestGame,formatBest,hasValue,qualificationStatus,readDifference,readingNote,sharedStatus,writeValue,type CohortComparison,type LedgerColumn} from '../domain/statisticsReading';
+import {MIN_QUALIFIED_BATTLES,bestGame,formatBest,hasValue,qualificationStatus,readDifference,readingNote,recordOf,sharedStatus,writeFigure,writeValue,type CohortComparison,type LedgerColumn} from '../domain/statisticsReading';
 import {ColumnShield,StatisticScale} from './StatisticScale';
 
 interface TacticalFamily{label:string;ids:string[];}
@@ -33,17 +33,18 @@ function RetainerHead({column,openPlayer}:{column:LedgerColumn;openPlayer:(id:st
     <small>{row?`${row.battles} ${row.battles===1?'Battle':'Battles'}${row.games===row.battles?'':` · ${row.games} Games`}`:'No Battles here'}</small></div></th>;
 }
 
-function MetricCell({column,metric,label,comparison,shared,engine,select}:{column:LedgerColumn;metric:SeasonMetricDefinition;label:string;comparison:CohortComparison;shared:string|null;engine:SeasonStatisticsExperience;select:(playerId:string,metric:SeasonMetricDefinition)=>void}){
+function MetricCell({column,metric,label,comparison,shared,engine,records,select}:{column:LedgerColumn;records?:FeaturedRecord[];metric:SeasonMetricDefinition;label:string;comparison:CohortComparison;shared:string|null;engine:SeasonStatisticsExperience;select:(playerId:string,metric:SeasonMetricDefinition)=>void}){
   const value=column.row?.values[metric.id],leader=comparison.ids.includes(column.playerId);
   const best=useMemo(()=>bestGame(engine.games,column.playerId,metric),[engine,column.playerId,metric]);
+  const record=best&&recordOf(records,column.playerId,metric,best.value);
   const className=[leader?'ledger-leading':'',columnClass(column)??''].filter(Boolean).join(' ')||undefined;
   if(!hasValue(value,metric))return <td role="cell" className={className}><span className="value-empty"><span aria-hidden="true">—</span><span className="visually-hidden">Not measured</span></span></td>;
   const formatted=writeValue(value,metric),status=qualificationStatus(metric,value,comparison,column.playerId);
   const complete=value.completeBattles??0,battles=value.eligibleBattles??0,games=value.observedGames??0;
-  return <td role="cell" className={className}><button type="button" className="ledger-value" aria-label={`${column.name}, ${label}: ${formatted}${best?`, ${formatBest(best,metric)}`:''}. ${status?.detail??''} View evidence.`} onClick={()=>select(column.playerId,metric)}>
+  return <td role="cell" className={className}><button type="button" className="ledger-value" aria-label={`${column.name}, ${label}: ${formatted}${best?`, ${record?'Season record '+writeFigure(best.value,metric):formatBest(best,metric)}`:''}. ${status?.detail??''} View evidence.`} onClick={()=>select(column.playerId,metric)}>
     <span className="value-line">{leader&&<span className="lead-lozenge"/>}<span className={'value-figure'+(metric.kind==='category'?' words':'')}>{metric.kind==='category'?value.text:formatted}</span></span>
     {metric.kind==='category'&&value.sharePercent!=null&&<small>{value.sharePercent.toFixed(0)}% of Battles</small>}
-    {best&&<small className="value-best">{formatBest(best,metric)}</small>}
+    {best&&<small className={'value-best'+(record?' value-record':'')}>{record?<><i aria-hidden="true"/>Record {writeFigure(best.value,metric)}</>:formatBest(best,metric)}</small>}
     {complete!==battles&&<small className="value-status">{complete} of {battles} Battles measured</small>}
     {games<value.eligibleGames&&games!==complete&&<small className="value-status">{games} of {value.eligibleGames} Games</small>}
     {!!value.excludedModels?.length&&<small className="value-status">Compatible model only</small>}
@@ -71,7 +72,7 @@ function PinnedNames({columns,table,scroller}:{columns:LedgerColumn[];table:RefO
 }
 
 /** One continuous ledger. A row opens into its drawing and its method; a figure opens its evidence. */
-export function ComparisonLedger({category,season,metrics,columns,engine,mode,select,openPlayer}:{category:Category;season:string;metrics:SeasonMetricDefinition[];columns:LedgerColumn[];engine:SeasonStatisticsExperience;mode:SeasonDisplayMode;select:(playerId:string,metric:SeasonMetricDefinition)=>void;openPlayer:(id:string)=>void}){
+export function ComparisonLedger({category,season,metrics,columns,engine,mode,records,select,openPlayer}:{records?:FeaturedRecord[];category:Category;season:string;metrics:SeasonMetricDefinition[];columns:LedgerColumn[];engine:SeasonStatisticsExperience;mode:SeasonDisplayMode;select:(playerId:string,metric:SeasonMetricDefinition)=>void;openPlayer:(id:string)=>void}){
   const [opened,setOpened]=useState(''),id=useId(),scroller=useRef<HTMLDivElement>(null),table=useRef<HTMLTableElement>(null),[more,setMore]=useState(false);
   const comparisons=useMemo(()=>Object.fromEntries(metrics.map(metric=>[metric.id,engine.leaderComparison(metric.id,MIN_QUALIFIED_BATTLES,mode)])),[metrics,engine,mode]);
   const families=useMemo(()=>metricFamilies(category,metrics),[category,metrics]);
@@ -101,7 +102,7 @@ export function ComparisonLedger({category,season,metrics,columns,engine,mode,se
               <th role="rowheader" scope="row"><button type="button" className="ledger-measure" aria-expanded={open} aria-controls={open?panel:undefined} onClick={()=>setOpened(open?'':metric.id)}>
                 <span><span className="measure-name">{label}</span><small>{readingNote(metric,mode)}</small></span><ChevronDown size={17} aria-hidden="true"/></button></th>
               {empty?<td role="cell" colSpan={span}><span className="ledger-awaiting">Not yet measured</span></td>:<>
-                {columns.map(column=><MetricCell key={column.playerId} column={column} metric={metric} label={label} comparison={comparisons[metric.id]} shared={shared} engine={engine} select={select}/>)}
+                {columns.map(column=><MetricCell key={column.playerId} column={column} metric={metric} label={label} comparison={comparisons[metric.id]} shared={shared} engine={engine} records={records} select={select}/>)}
                 {pair&&<td role="cell" className="ledger-difference">{readDifference(metric,mode,pair[0],pair[1],engine.games)}</td>}</>}
             </tr>{open&&<tr role="row" className="ledger-reading" id={panel}><td role="cell" colSpan={span+1}><StatisticScale metric={metric} label={label} columns={columns} mode={mode} games={engine.games} leaders={comparisons[metric.id].ids}
               difference={pair&&!empty?readDifference(metric,mode,pair[0],pair[1],engine.games):''}/></td></tr>}</Fragment>;

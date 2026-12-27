@@ -47,10 +47,8 @@ test('Season Statistics renders tactical families, records, quiet controls and e
   try{
     await act(async()=>{root.render(React.createElement(SeasonStatisticsView,{repository:repo,snapshot,preview:true,openMatch:()=>{},openPlayer:()=>{}}));await new Promise(resolve=>setTimeout(resolve,0));});
 
-    assert.ok(document.querySelector('.office-records'));
-    assert.match(document.querySelector('.records-heading')?.textContent??'',/Season Records.*Official Games/);
+    assert.match(document.querySelector('.record-line')?.textContent??'',/3 records in Opening/);
     assert.equal(document.querySelector('.office-scope button[aria-pressed="true"]')?.textContent,'Per Battle');
-    assert.match(document.querySelector('.season-record-grid')?.textContent??'',/Fastest Feudal Age/);
     assert.match(document.querySelector('.ledger-table')?.textContent??'',/Age Progression/);
     const measures=[...document.querySelectorAll('.ledger-measure')];
     assert.equal(measures.length,document.querySelectorAll('.measure-name').length,'every measure opens its own explanation');
@@ -68,7 +66,6 @@ test('Season Statistics renders tactical families, records, quiet controls and e
     await click(category('Opening'));
     assert.match(row('First Military Unit Queued')?.textContent??'',/(Scout Cavalry|Archer|Spearman|Militia)/);
     assert.match(row('Wall Style')?.textContent??'',/(Open|Partially Walled|Fully Walled)/);
-    assert.match(document.querySelector('.season-record-grid')?.textContent??'',/Fastest Imperial Age/);
 
     await click(category('Economy'));
     const tradeRow=row('Trade Units Queued');await click(tradeRow?.querySelector('td button')??null);
@@ -83,7 +80,10 @@ test('Season Statistics renders tactical families, records, quiet controls and e
     await click(category('Map Presence'));
     assert.ok(row('Expansion Zones'));
     assert.equal(row('First Aggression'),null);
-    assert.match(document.querySelector('.season-record-grid')?.textContent??'',/Highest Gold Infrastructure Influence/);
+
+    await click(category('Records'));
+    assert.match(document.querySelector('.record-hall')?.textContent??'',/Fastest Feudal Age.*Fastest Imperial Age.*Highest Gold Infrastructure Influence/);
+    await click(category('Map Presence'));
 
     const method=document.querySelector('.office-method');assert.ok(method);
     assert.match(method.textContent??'',/Method & eligibility/);

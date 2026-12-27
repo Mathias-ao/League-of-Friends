@@ -55,7 +55,7 @@ test('controlled Season UI shows pending measurement, current source and honest 
       .find(button=>button.getAttribute('aria-label')?.includes('Runner, Raw APM: 42'));
     assert.ok(metric,'42 APM must not disappear while the official result is pending');
     assert.match(document.querySelector('.office-count')?.textContent??'',/1 official result pending/);
-    assert.equal(document.querySelectorAll('button.season-record').length,0,'pending measurement cannot claim a provisional record');
+    assert.equal(document.querySelectorAll('button.season-record,.value-record').length,0,'pending measurement cannot claim a provisional record');
     assert.equal(document.querySelectorAll('.value-best').length,0,'pending measurement cannot become the private best presentation');
     await act(async()=>metric.click());
     const docket=document.querySelector('[aria-label="Statistic evidence"]');

@@ -7,29 +7,50 @@
 .office-loading{display:grid;justify-items:center;align-content:center;gap:1rem;min-height:440px;color:var(--quiet);font:italic 1.1rem Georgia,serif}
 
 /* The five disciplines. */
-.office-disciplines{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid #8d6b3b}
-.office-disciplines button{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(.5rem,1.1vw,1.1rem);min-height:88px;padding:.5rem;border-inline-start:1px solid #ffe2a414;background:linear-gradient(180deg,#2b2019,#1b130e);color:#dccdae;font:500 clamp(.86rem,1.25vw,1.16rem)/1.2 Cinzel,serif;letter-spacing:.05em}
+.office-disciplines{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid #8d6b3b}
+.office-disciplines button{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(.4rem,.8vw,1rem);min-height:88px;padding:.5rem;border-inline-start:1px solid #ffe2a414;background:linear-gradient(180deg,#2b2019,#1b130e);color:#dccdae;font:500 clamp(.86rem,1.12vw,1.14rem)/1.2 Cinzel,serif;letter-spacing:.03em}
 .office-disciplines button:first-child{border-inline-start:0}
 .office-disciplines button:hover:not([aria-pressed=true]){background:linear-gradient(180deg,#392a1f,#231811);color:#fff0cf}
 .record-office .office-disciplines button[aria-pressed=true]{background:radial-gradient(110% 120% at 50% 0,#8c2f28,#551612 75%);box-shadow:inset 0 3px #e9bd62,inset 0 0 0 1px #0004,inset 0 -14px 24px #0004;color:#fff3da}
 .office-disciplines button[aria-pressed=true]::after{content:"";position:absolute;z-index:1;bottom:-10px;left:50%;width:20px;height:10px;margin-left:-10px;background:#551612;clip-path:polygon(0 0,100% 0,50% 100%)}
-.office-instrument{width:clamp(46px,4.6vw,62px);height:auto;aspect-ratio:1;filter:drop-shadow(0 3px 3px #000a)}
+.office-instrument{flex:none;width:clamp(44px,4.1vw,60px);height:auto;aspect-ratio:1;filter:drop-shadow(0 3px 3px #000a)}
 .office-disciplines button:not([aria-pressed=true]) .office-instrument{filter:drop-shadow(0 3px 3px #000a) saturate(.72) brightness(.86)}
 .office-disciplines button:hover .office-instrument{filter:drop-shadow(0 3px 3px #000a)}
 
-/* The records, on one sheet. */
-.office-records{position:relative;padding:.35rem clamp(.8rem,2vw,1.8rem);background:radial-gradient(90% 150% at 50% 0,#f6e8c6,#e3cb9b 78%,#d2b57f);box-shadow:inset 0 0 0 4px #e9d6ab,inset 0 0 0 5px #a5814d,inset 0 0 44px #a87b3a40;color:var(--ink)}
-.records-heading{font:inherit}
-.records-heading button{display:flex;align-items:center;gap:.3rem .9rem;width:100%;min-height:44px;padding:0;color:var(--soft-ink);text-align:start}
-.records-heading button:hover:not(:disabled){color:var(--rubric)}
-.record-office .office-records button:focus-visible{outline-color:#5c1a14}
-.records-heading span{color:var(--rubric);font:600 1.02rem/1.3 Cinzel,serif;letter-spacing:.1em;text-transform:uppercase}
-.records-heading small{font-size:.8rem}
-.records-heading svg{margin-inline-start:auto;transition:transform .16s}
-[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
-.season-record-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:.8rem}
+/* The records: one line on every discipline, one sheet in their own hall. */
+.record-line,.record-hall{background:radial-gradient(90% 150% at 50% 0,#f6e8c6,#e3cb9b 78%,#d2b57f);color:var(--ink)}
+.record-line{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem 1rem;width:100%;min-height:48px;padding:.4rem clamp(.8rem,1.6vw,1.5rem);box-shadow:inset 0 0 0 1px #a5814d;text-align:start}
+.record-office .record-line:hover{background:#f6e8c6;color:var(--ink)}
+.record-office :is(.record-line,.record-hall button):focus-visible{outline-color:#5c1a14}
+.record-line b{color:var(--rubric);font:600 1rem/1.3 Cinzel,serif;letter-spacing:.06em}
+.record-line span{color:var(--soft-ink);font-size:.9rem}
+.record-line .record-go{display:flex;align-items:center;gap:.35rem;margin-inline-start:auto;color:var(--ink);font-weight:600}
+.record-hall{padding:clamp(1.2rem,2.4vw,2.2rem) clamp(.9rem,2.6vw,2.6rem) 2rem;box-shadow:inset 0 0 0 4px #e9d6ab,inset 0 0 0 5px #a5814d,inset 0 0 60px #a87b3a40}
+.record-hall>header{text-align:center}
+.record-hall h2{color:var(--rubric);font:600 clamp(1.25rem,2.2vw,1.7rem)/1.3 Cinzel,serif;letter-spacing:.09em}
+.record-office .record-hall p{color:var(--soft-ink);font-size:.92rem;line-height:1.55}
+.record-holders{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin:1rem 0 .2rem;padding:0;list-style:none}
+.record-holders button{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.2rem .9rem;border:1px solid #8a683a80;color:var(--ink)}
+.record-holders button:hover:not(:disabled){background:#fff3d2a6;color:var(--ink)}
+.record-holders button[aria-pressed=true]{border-color:#551612;background:#74241d;color:#fff3da}
+.record-holders .scale-name,.record-holders .scale-name.mine{color:inherit}
+.record-holders b{font:600 1.1rem Cinzel,serif}
+.record-chapter{margin-top:1.4rem;scroll-margin-top:calc(var(--stone-nav-height) + 14px)}
+.record-chapter>header{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;border-bottom:1px solid #8a683a80}
+.record-chapter h3{color:var(--ink);font:600 1.15rem/1.6 Cinzel,serif;letter-spacing:.05em}
+.record-chapter>header small{color:var(--soft-ink)}
+.record-chapter>header button{display:flex;align-items:center;gap:.3rem;min-height:44px;margin-inline-start:auto;color:var(--ink);font-size:.9rem;text-decoration:underline;text-decoration-color:#54402b66;text-underline-offset:3px}
+.record-chapter>header button:hover:not(:disabled){color:var(--rubric)}
+.season-record-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.3rem 0}
+.season-record[data-quiet]{opacity:.42}
+.record-condition{color:var(--rubric);font-size:.84rem}
+.record-hall details{margin-top:1.8rem;border-top:1px solid #8a683a80}
+.record-hall summary{display:flex;align-items:center;gap:.6rem;min-height:48px;cursor:pointer;font-weight:600;list-style:none}
+.record-hall summary::-webkit-details-marker{display:none}
+.record-hall details[open] summary svg{transform:rotate(180deg)}
+.record-hall .record-note{max-width:64rem;margin:1.8rem auto 0;text-align:center}
 .season-record{display:grid;grid-template-columns:auto minmax(0,auto) auto minmax(0,1fr);grid-template-areas:"seal value value value" "seal name name name" "seal holder source ." "seal bench bench bench";align-content:start;column-gap:.4rem;padding:.2rem clamp(.5rem,1.6vw,1.6rem);color:var(--ink);text-align:start}
-.season-record+.season-record{border-inline-start:1px solid #8a683a66}
+.season-record:not(:nth-child(3n+1)){border-inline-start:1px solid #8a683a66}
 .season-record:disabled{opacity:1}
 .record-office button.season-record:hover:not(:disabled){background:#fff3d280;color:var(--ink)}
 .season-record>b{grid-area:value;font:600 clamp(1.45rem,2.1vw,1.95rem)/1.15 Cinzel,Georgia,serif;font-variant-numeric:lining-nums;text-transform:none}
@@ -46,6 +67,10 @@
 .record-seal[data-state=season]{border:1px solid #8a683a;background:#ecd9ae;box-shadow:inset 0 0 0 4px #c9a868,inset 0 0 0 5px #8a683a}
 .record-seal[data-state=league]{border:1px solid #7c5312;background:radial-gradient(circle at 36% 28%,#fff0b8,#e4b652 58%,#b17a22);box-shadow:inset 0 0 0 3px #c08a2c,inset 0 0 0 4px #7c5312,0 2px 5px #5b390f73;color:#4a2c08}
 .record-seal[data-state=league]::after{content:"";position:absolute;inset:-5px;border:3px dotted #a8741f;border-radius:50%}
+
+.record-office [aria-expanded]>svg:last-child{transition:transform .16s}
+.record-office [aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+@media(min-width:1400px){.season-record-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.record-hall .season-record{border-inline-start:1px solid #8a683a66}.record-hall .season-record:nth-child(4n+1){border-inline-start:0}}
 
 /* Choices for the ledger. */
 .office-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem clamp(.8rem,2vw,1.8rem);padding:.75rem clamp(.8rem,2vw,1.6rem);border-top:1px solid #000}
@@ -107,6 +132,8 @@
 .lead-lozenge{display:inline-block;flex:none;width:9px;height:9px;background:linear-gradient(135deg,#ffe8a8,#c98f2e);box-shadow:0 0 0 1px #6a4511;transform:rotate(45deg)}
 .value-line .lead-lozenge{position:absolute;top:50%;inset-inline-start:-20px;margin-top:-5px}
 .ledger-leading .value-figure{color:#ffd98a}
+.ledger-value .value-record{display:flex;align-items:center;gap:.35rem;color:#f0cf8a;font-weight:600}
+.value-record i{width:11px;height:11px;border:2px solid #c08a2c;border-radius:50%;background:#ffe9ac;box-shadow:0 0 0 1px #6a4511}
 .value-empty{color:#9c8a6c;font-size:1.1rem}
 .ledger-unmeasured .ledger-measure{min-height:48px}
 .ledger-awaiting{position:sticky;inset-inline-start:calc(var(--label) + 1rem);float:inline-start;padding-inline:1.1rem;color:#b5a27f;font:italic .98rem Georgia,serif}
@@ -293,15 +320,19 @@
 /* On a phone each measure stands above its figures, so that the width belongs to the Retainers. */
 @media(max-width:760px){
   .content-region:has(.record-office) .content-shell{padding-inline:8px}
-  .office-disciplines button{min-height:84px;padding:.4rem .1rem;font-size:clamp(.64rem,2.95vw,.82rem);letter-spacing:0}
+  .office-disciplines button{min-height:84px;padding:.4rem .1rem;font-size:.86rem;letter-spacing:0}
   .office-instrument{width:40px}
-  .office-records{padding-inline:.9rem}
-  .records-heading button{flex-wrap:wrap;padding-block:.5rem;position:relative}
-  .records-heading small{flex-basis:88%}
-  .records-heading svg{position:absolute;right:0;top:.7rem}
-  .season-record-grid{grid-template-columns:minmax(0,1fr)}
+  .office-disciplines{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .office-disciplines button:nth-child(4){border-inline-start:0}
+  .office-disciplines button:nth-child(n+4){border-top:1px solid #ffe2a41f}
+  .office-disciplines button[aria-pressed=true]:nth-child(-n+3)::after{display:none}
+  .record-line .record-go{margin:0;margin-inline-start:auto}
+  .record-chapter>header{flex-wrap:wrap;gap:0 .8rem}
+  .record-holders{justify-content:flex-start}
+  .season-record-grid{grid-template-columns:minmax(0,1fr);gap:0}
   .season-record{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"seal name value" "seal holder value" "seal bench source";padding:.55rem 0;gap:0 .5rem}
-  .season-record+.season-record{border-inline-start:0;border-top:1px solid #8a683a66}
+  .record-hall .season-record{border-inline-start:0}
+  .season-record+.season-record{border-top:1px solid #8a683a66}
   .season-record>b{align-self:center;font-size:1.3rem;text-align:end}
   .season-record>em::after{display:none}
   .record-source{justify-content:flex-end}

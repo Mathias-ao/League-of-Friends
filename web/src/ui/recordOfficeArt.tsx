@@ -14,7 +14,7 @@ const coins=(x:number,y:number,count:number)=>Array.from({length:count},(_,index
   <path d="M-8 0v3.6c0 1.9 3.6 3.4 8 3.4s8-1.5 8-3.4V0z" fill="url(#ro-coin)" stroke={ink} strokeWidth=".6"/><path d="M-6 2.6v3M-3 3.4v3M0 3.6v3.2M3 3.4v3M6 2.6v3" stroke="#6f4511" strokeWidth=".6"/>
   <ellipse rx="8" ry="3.4" fill="#e9c064" stroke={ink} strokeWidth=".6"/><ellipse rx="5.4" ry="2.1" fill="none" stroke="#9a6a1f" strokeWidth=".7"/></g>);
 
-const instruments:Record<Category,ReactNode>={
+const instruments:Record<Category|'Records',ReactNode>={
   Opening:<>
     <defs><Metal id="ro-page" stops={['#fbefcf','#e2c893']}/><Metal id="ro-page2" x2={1} y2={0} stops={['#b99a64','#f3e3b9','#ead4a0']}/><Metal id="ro-feather" x2={1} stops={['#fffaf0','#d9c8a6','#9c8763']}/><Metal id="ro-hide" stops={['#8d3429','#4c1511']}/></defs>
     <path d="M5 33 36 39 67 33V60L36 66 5 60z" fill="url(#ro-hide)" stroke={ink}/><path d="M8 31C18 28 29 30 36 36V62C28 57 18 55 8 58z" fill="url(#ro-page)" stroke={ink} strokeWidth=".9"/>
@@ -54,10 +54,17 @@ const instruments:Record<Category,ReactNode>={
     <path d="M27 16C27.4 22 29.4 25.6 31.6 28M27 56C27.4 50 29.4 46.4 31.6 44" stroke="#fff" strokeOpacity=".75" strokeWidth="1.2"/>
     <g stroke={ink} strokeWidth=".8" fill="url(#ro-frame)">{[18,50].map(x=><path key={x} d={`M${x+.6} 12h2.8l.6 7-1.4 3 1 11h-1.2l1.6 3-1.6 3h1.2l-1 11 1.4 3-.6 7h-2.8l-.6-7 1.4-3-1-11h1.2l-1.6-3 1.6-3h-1.2l1-11-1.4-3z`}/>)}
       <path d="M14 7.6h44v5H14zM17 4h38v3.6H17zM14 59.4h44v5H14zM17 64.4h38V68H17z"/></g><path d="M16 9.2h40M16 61h40" stroke="#fdeab8" strokeOpacity=".7" strokeWidth=".8"/><circle cx="36" cy="10" r="1.4" fill="#8d2b22"/><circle cx="36" cy="62" r="1.4" fill="#8d2b22"/></>,
+  Records:<>
+    <defs><Metal id="ro-charter" x2={1} stops={['#fbeecb','#d8bb82']}/><Metal id="ro-rod" x2={1} y2={0} stops={['#6d4615','#f0cf82','#8a5a1b']}/><Metal id="ro-wax" x2={1} stops={['#d14a3a','#8a221a','#54100c']}/></defs>
+    <path d="M14 10H58V54C52 57 46 52 40 55 33 58 26 53 20 56 17.6 57 15.6 56.6 14 56z" fill="url(#ro-charter)" stroke={ink} strokeWidth=".9"/><g stroke={ink} strokeWidth=".8" fill="url(#ro-rod)"><path d="M10 6.6h52v6H10z"/><circle cx="9" cy="9.6" r="4"/><circle cx="63" cy="9.6" r="4"/></g>
+    <path d="M20 18h8v9h-8z" fill="#8d2b22"/><path d="M21.6 25.4 24 19.6 26.4 25.4M22.4 23.6h3.2" stroke="#f3d68b" strokeWidth=".9"/><path d="M31.4 19.4H52M31.4 23H50M31.4 26.6H52M20 31.4H52M20 35H49M20 38.6H33M20 42.2H31M20 45.8H32" stroke="#7d5c33" strokeWidth=".95"/>
+    <path d="M40 52 35.6 69 40.6 66 43 70.6 47 56zM50 52 55 69 50 66.4 47.6 70.6 44 56z" fill="#a8762c" stroke={ink} strokeWidth=".7"/>
+    <path d="M45 35.4C48 34.4 50.4 36 52.6 37 55.6 38 57 40.6 57 43.4 58.4 46 57.4 49 55.4 51 54.4 54 51.4 55.4 48.6 55.6 46 57.2 42.6 56.8 40.4 55 37.4 54.4 35.4 52 35.2 49.2 33.4 46.6 34 43.4 35.8 41.2 36.4 38.4 39 36.6 41.8 36.6 42.8 35.8 44 35.4 45 35.4z" fill="url(#ro-wax)" stroke={ink} strokeWidth=".9"/>
+    <circle cx="45.8" cy="46" r="7.4" fill="none" stroke="#f0a18c" strokeOpacity=".7" strokeWidth=".9"/><path d="M41.4 49V43.4L43.8 45.8 45.8 41.8 47.8 45.8 50.2 43.4V49z" fill="#f6c0ab" fillOpacity=".85"/></>,
 };
 
-export function Instrument({category}:{category:Category}){
-  return <svg className="office-instrument" viewBox="0 0 72 72" fill="none" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false">{instruments[category]}</svg>;
+export function Instrument({name}:{name:Category|'Records'}){
+  return <svg className="office-instrument" viewBox="0 0 72 72" fill="none" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false">{instruments[name]}</svg>;
 }
 
 const roll=(x:number,y:number,turn:number,length:number)=><g key={x} transform={`translate(${x} ${y}) rotate(${turn})`}><path d={`M-7 0V${-length}h14V0z`} fill="url(#rs-roll)" stroke="#3a2514"/><ellipse cy={-length} rx="7" ry="3" fill="#ecd7a6" stroke="#3a2514"/><ellipse cy={-length} rx="3" ry="1.2" fill="#9b7a47"/></g>;

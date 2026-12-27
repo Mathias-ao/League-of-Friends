@@ -1,5 +1,5 @@
 import {formatSeasonRecord,formatSeasonValue,seasonMetricEligible,type SeasonAggregatePlayer,type SeasonAggregateValue,type SeasonDisplayMode,type SeasonMetricDefinition,type SeasonStatisticsExperience} from './seasonStatistics';
-import type {GameStatistics} from './statistics';
+import type {FeaturedRecord,GameStatistics} from './statistics';
 import type {PlayerRecord} from './league';
 
 /** How the Record Office puts measurements into words and order. It measures and qualifies nothing itself. */
@@ -137,4 +137,14 @@ export function scaleTicks(low:number,high:number,metric:SeasonMetricDefinition)
     (power=>[1,2,2.5,5,10].map(value=>value*power).find(value=>value>=raw*.999)!)(10**Math.floor(Math.log10(raw)));
   const first=Math.floor(low/step+1e-9),last=Math.ceil(high/step-1e-9);
   return Array.from({length:Math.max(1,last-first)+1},(_,index)=>Number(((first+index)*step).toPrecision(12)));
+}
+
+/** The records that rest on the same measure as a row of the ledger. */
+const recordMeasures:Record<string,string>={feudal:'FEUDAL',castle:'CASTLE',imperial:'IMPERIAL',farmsPlaced:'FARMS',villagers20:'VILLAGERS_20',total:'COMMITTED_GAME',raidsOut:'RAIDS',assistsOut:'ASSISTS',castles:'CASTLES',battlesFought:'BATTLES',forward:'FORWARD',expansions:'ECO_ZONES',apm:'APM',response:'RAID_RESPONSE',ecoActionsFights:'BATTLE_ECO'};
+/** The Season record a player holds with this very figure. A different figure is never called the record, even for its holder. */
+export function recordOf(records:FeaturedRecord[]|undefined,playerId:string,metric:SeasonMetricDefinition,best:number):FeaturedRecord|null{
+  const record=records?.find(row=>row.code==='AR2_REC_'+recordMeasures[metric.id]);
+  if(!record||record.value===null||!record.holders.some(holder=>holder.playerId===playerId))return null;
+  const held=metric.unit==='ms'?record.value*1000:record.value;
+  return writeFigure(held,metric)===writeFigure(best,metric)?record:null;
 }
