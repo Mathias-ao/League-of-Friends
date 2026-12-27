@@ -1,41 +1,12 @@
 /* Player profile review refinements. Loaded after statistics-experience.css. */
 
 /* Player modal chrome and engraved stone header. */
-.modal:has(.player-profile-experience){overflow-x:hidden}
-.modal:has(.player-profile-experience) .modal-heading{position:absolute;inset:0 0 auto 0;height:0;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible;z-index:40}
-.modal:has(.player-profile-experience) .modal-heading h2{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.modal:has(.player-profile-experience) .modal-heading .icon-button{position:absolute;top:12px;right:14px;z-index:42;width:44px;height:44px;color:#4f402f;border:1px solid rgba(70,48,27,.35);background:rgba(236,220,185,.18);box-shadow:inset 0 1px rgba(255,255,255,.26),inset 0 -1px rgba(83,62,39,.18)}
-.modal:has(.player-profile-experience) .modal-heading .icon-button:hover{background:rgba(75,53,31,.1);color:#2e2217}
-.modal:has(.player-profile-experience) .modal-body{padding-top:0;overflow-x:clip}
-.player-profile-experience{min-width:0;display:grid;gap:.78rem}
-.player-profile-experience .profile-hero{position:sticky;top:0;z-index:30;margin:0 -26px .05rem;padding:12px 64px 12px 22px;min-height:126px;display:grid;grid-template-columns:128px minmax(190px,.8fr) minmax(330px,1.05fr);gap:18px;align-items:center;border:0;border-bottom:1px solid rgba(70,51,31,.62);background-color:#cbb994;background-image:radial-gradient(ellipse at 15% 22%,rgba(255,249,230,.34) 0 8%,transparent 27%),radial-gradient(ellipse at 82% 70%,rgba(92,72,47,.1) 0 7%,transparent 24%),linear-gradient(104deg,transparent 0 24%,rgba(84,67,47,.08) 24.2%,transparent 25% 62%,rgba(255,250,231,.17) 62.4%,transparent 63.1%),linear-gradient(177deg,#ddccaa 0%,#c5b28e 48%,#d7c5a2 100%);box-shadow:0 9px 24px rgba(0,0,0,.27),inset 0 -2px rgba(79,58,37,.16),inset 0 1px rgba(255,255,245,.46);color:#4d4030;isolation:isolate}
-.player-profile-experience .profile-hero:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.44;background-image:linear-gradient(72deg,transparent 0 29%,rgba(79,62,44,.12) 29.15%,transparent 29.5%),linear-gradient(111deg,transparent 0 67%,rgba(76,58,40,.09) 67.15%,transparent 67.45%),radial-gradient(circle at 33% 61%,rgba(73,58,43,.13) 0 1px,transparent 2px),radial-gradient(circle at 71% 33%,rgba(255,255,242,.22) 0 1px,transparent 2px);background-size:auto,auto,37px 31px,43px 39px}
-.player-profile-experience .profile-portrait-card{display:grid;place-items:center;align-content:center;gap:.36rem;min-height:0;padding:0;border:0;background:transparent}
-.player-profile-experience .profile-portrait-frame{width:72px;height:78px;display:grid;place-items:center;border:1px solid rgba(69,48,29,.5);background:linear-gradient(180deg,#3b3932,#24251f);box-shadow:0 0 0 4px rgba(82,57,31,.12),inset 0 0 0 3px rgba(219,193,139,.08)}
-.player-profile-experience .profile-portrait-frame .avatar.large{width:60px;height:60px;font-size:1.45rem}
-.profile-player-name{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6d5f49;font:600 .8rem Cinzel,serif;letter-spacing:.055em;text-transform:uppercase;text-align:center;text-shadow:0 1px 1px rgba(255,250,231,.88),0 -1px 1px rgba(66,48,29,.62),1px 0 rgba(255,249,228,.32)}
-.player-profile-experience .profile-identity-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-width:0}
-.player-profile-experience .profile-identity-copy>.eyebrow{color:#75634a;font-size:.58rem;letter-spacing:.11em;text-shadow:0 1px rgba(255,249,232,.72),0 -1px rgba(69,52,33,.34)}
 .profile-title-slot{display:inline-grid;gap:.05rem;margin-top:.34rem;padding:.36rem .56rem;border:1px solid rgba(83,61,37,.34);background:rgba(83,61,37,.045);box-shadow:inset 0 1px rgba(255,250,233,.36),inset 0 -1px rgba(74,54,35,.12);cursor:help}
 .profile-title-slot>strong{color:#6a573d;font:600 .88rem Cinzel,serif;letter-spacing:.055em;text-transform:uppercase;text-shadow:0 1px 1px rgba(255,249,229,.82),0 -1px 1px rgba(64,46,29,.52)}
 .profile-title-slot>small{color:#705e47;font-size:.58rem;letter-spacing:.04em;text-transform:uppercase}
-.player-profile-experience .profile-hero-record{align-self:stretch;display:grid;border-left:1px solid rgba(75,52,29,.24);min-width:0;color:#3d2e20}
-.player-profile-experience .profile-record-primary{display:grid;grid-template-columns:repeat(3,1fr);align-self:stretch}
-.player-profile-experience .profile-record-primary>div{display:grid;place-items:center;align-content:center;gap:.16rem;padding:.48rem;border-right:1px solid rgba(75,52,29,.18)}
-.player-profile-experience .profile-record-primary>div:last-child{border-right:0}
-.player-profile-experience .profile-record-primary strong{color:#66543c;font:600 1.52rem Cinzel,serif;text-shadow:0 1px 1px rgba(255,249,229,.78),0 -1px 1px rgba(64,46,29,.44)}
-.player-profile-experience .profile-record-primary span{color:#725f47;font-size:.59rem;text-transform:uppercase;letter-spacing:.09em;text-shadow:0 1px rgba(255,249,232,.55)}
 
 
 /* Exact, local tooltips only. */
-.player-profile-experience .tooltip-target{position:relative;outline:none}
-.player-profile-experience .tooltip-target:after{content:attr(data-tooltip);position:absolute;left:50%;z-index:80;width:max-content;max-width:min(220px,62vw);padding:.38rem .48rem;border:1px solid rgba(191,157,86,.32);background:#171512;color:#ddd4c3;font:500 .61rem/1.3 Inter,sans-serif;letter-spacing:0;text-align:left;white-space:normal;box-shadow:0 8px 22px rgba(0,0,0,.44);opacity:0;pointer-events:none;transition:opacity .12s ease,transform .12s ease}
-.player-profile-experience .tooltip-target:hover:after,.player-profile-experience .tooltip-target:focus-visible:after{opacity:1}
-.player-profile-experience .tooltip-target:focus-visible{box-shadow:0 0 0 1px rgba(211,180,111,.52)}
-.player-profile-experience .tooltip-below:after{top:calc(100% + 7px);bottom:auto;transform:translate(-50%,-3px)}
-.player-profile-experience .tooltip-below:hover:after,.player-profile-experience .tooltip-below:focus-visible:after{transform:translate(-50%,0)}
-.player-profile-experience .tooltip-above:after{bottom:calc(100% + 7px);top:auto;transform:translate(-50%,3px)}
-.player-profile-experience .tooltip-above:hover:after,.player-profile-experience .tooltip-above:focus-visible:after{transform:translate(-50%,0)}
 .profile-title-slot.tooltip-target:after{left:0;transform:translateY(-3px)}
 .profile-title-slot.tooltip-target:hover:after,.profile-title-slot.tooltip-target:focus-visible:after{transform:translateY(0)}
 
@@ -120,7 +91,6 @@
 .shared-history-numbers span{color:#8f887d;font-size:.56rem;text-transform:uppercase;letter-spacing:.07em}
 
 /* Battle Record keeps only the one useful title. */
-.battle-record-heading h3{display:none}
 .profile-battle-record{gap:.4rem}
 
 @media(max-width:900px){
@@ -130,18 +100,11 @@
 }
 
 @media(max-width:760px){
-  .player-profile-experience .profile-hero{position:relative;margin:0 -20px .05rem;padding:12px 52px 12px 16px;grid-template-columns:92px minmax(0,1fr);gap:12px}
-  .player-profile-experience .profile-hero-record{grid-column:1/-1;border-left:0;border-top:1px solid rgba(75,52,29,.2);min-height:64px}
-  .player-profile-experience .profile-portrait-frame{width:64px;height:70px}
-  .player-profile-experience .profile-portrait-frame .avatar.large{width:54px;height:54px;font-size:1.28rem}
-  .profile-player-name{max-width:92px;font-size:.68rem}
   .identity-layout{grid-template-columns:1fr!important}
   .personality-panel,.reputation-panel{min-height:280px}
 }
 
 @media(max-width:440px){
-  .player-profile-experience .profile-hero{grid-template-columns:76px minmax(0,1fr);padding-right:48px}
-  .player-profile-experience .profile-record-primary strong{font-size:1.2rem}
   .profile-title-slot>strong{font-size:.76rem}
   .reputation-crests{grid-template-columns:repeat(3,minmax(82px,1fr));overflow-x:auto}
   .crest-frame{width:84px!important;height:102px!important}

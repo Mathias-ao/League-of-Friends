@@ -2,13 +2,14 @@ import type {LeagueRepository} from '../domain/league';
 import {reputationStages,trackTitle} from '../domain/retainerStanding';
 import {summaryKinds,type RetainerSummary,type SummaryKind} from '../domain/retainerSummary';
 import {standingText} from './RevealedRetainer';
-import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
+import {ReputationInsignia} from './CourtArt';
+import type {ReliefTrack} from './ReputationRelief';
 import {useServerRead} from './useServerRead';
 
 type SummaryReader=Pick<LeagueRepository,'retainerSummary'>;
 const title:Record<SummaryKind,string>={IDENTITY:'Earned identity',PERSONALITY:'Personality',REPUTATION:'Reputation'};
 
-function One({repository,playerId,kind}:{repository:SummaryReader;playerId:string;kind:SummaryKind}){
+function One({repository,playerId,kind,pending='Developing.'}:{repository:SummaryReader;playerId:string;kind:SummaryKind;pending?:string}){
   const read=useServerRead<RetainerSummary|'sealed'>(repository.retainerSummary?async()=>{
     try{return await repository.retainerSummary!(playerId,kind);}
     catch(error){
@@ -18,10 +19,10 @@ function One({repository,playerId,kind}:{repository:SummaryReader;playerId:strin
     }
   }:undefined);
   const value=read.value;
-  return <section aria-label={title[kind]}><h4>{title[kind]}</h4>
+  return <section aria-label={title[kind]}><h4 className={pending==='Retainer'?'visually-hidden':undefined}>{title[kind]}</h4>
     {read.error||value==='sealed'?<p role="alert">{value==='sealed'?'Not open to you yet.':'Summary unavailable.'} <button type="button" disabled={read.loading} onClick={()=>void read.retry()}>Retry</button></p>
       :!value?<p role="status">Reading…</p>
-      :value.state==='PENDING'?<p>Developing.</p>
+      :value.state==='PENDING'?<p>{pending}</p>
       :'identity' in value?<p>{value.identity.name}</p>
       :'sliders' in value?<ul>{value.sliders.map(slider=><li key={slider.axis} className="summary-axis">
           <strong className="revealed-poles"><span>{slider.labels[0]}</span><span>{slider.labels[1]}</span></strong>
@@ -30,7 +31,7 @@ function One({repository,playerId,kind}:{repository:SummaryReader;playerId:strin
       :<div className="revealed-reliefs">{value.reputation.map(row=>{
           const name=trackTitle[row.track as keyof typeof trackTitle]??row.track,text=standingText(row,reputationStages);
           return <figure key={row.track}>
-            <ReputationRelief track={row.track.toLowerCase() as ReliefTrack}
+            <ReputationInsignia track={row.track.toLowerCase() as ReliefTrack}
               stage={row.state==='ESTABLISHED'||row.state==='UNESTABLISHED'?row.stage??0:null} label={`${name}: ${text}`}/>
             <figcaption><strong>{name}</strong><span>{text}</span></figcaption>
           </figure>;
@@ -39,9 +40,10 @@ function One({repository,playerId,kind}:{repository:SummaryReader;playerId:strin
 }
 
 /** What one Retainer may see of another. Each summary reads on its own, so a sealed or slow one never hides
- * the rest. */
-export function RetainerSummaryPanel({repository,playerId}:{repository:SummaryReader;playerId:string}){
+ * the rest. `part` splits them for the profile: the identity stands under the name, the nature below. */
+export function RetainerSummaryPanel({repository,playerId,part}:{repository:SummaryReader;playerId:string;part?:'identity'|'nature'}){
+  if(part==='identity')return <One key={playerId} repository={repository} playerId={playerId} kind="IDENTITY" pending="Retainer"/>;
   return <div className="retainer-summary revealed-retainer" aria-label="Retainer summary">
-    {summaryKinds.map(kind=><One key={playerId+kind} repository={repository} playerId={playerId} kind={kind}/>)}
+    {summaryKinds.filter(kind=>!part||kind!=='IDENTITY').map(kind=><One key={playerId+kind} repository={repository} playerId={playerId} kind={kind}/>)}
   </div>;
 }

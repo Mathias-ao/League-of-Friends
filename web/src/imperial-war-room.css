@@ -219,32 +219,18 @@
 .ico-window.ico-accent-rivalry {--frame-accent:#bb725f}
 .ico-window.ico-accent-hostility {--frame-accent:#a476c1}
 .ico-window::backdrop {background:#09070cb8}
-.ico-window .modal-heading,.ico-window-profile:has(.player-profile-experience) .modal-heading {
+.ico-window .modal-heading {
   background:linear-gradient(155deg,#352730,#201720);border-color:var(--frame-accent);
   box-shadow:inset 0 -3px #0d0a108a;padding:.7rem clamp(.8rem,3vw,1.5rem);
   position:sticky;inset:0 0 auto;height:auto;min-height:0;border-bottom:1px solid var(--frame-accent);
 }
 .ico-window .modal-heading h2,.ico-window .modal-heading .icon-button {color:#f2b1bc;text-shadow:none}
 .ico-window .modal-heading .icon-button {min-width:44px;min-height:44px}
-.ico-window-profile:has(.player-profile-experience) .modal-heading h2 {
-  position:static;width:auto;height:auto;margin:0;clip:auto;white-space:normal;
-}
-.ico-window-profile:has(.player-profile-experience) .modal-heading .icon-button {
-  position:static;color:#f2b1bc;border:1px solid #9774866e;background:#231a24;box-shadow:none;
-}
-.ico-window .modal-body,.ico-window-profile:has(.player-profile-experience) .modal-body {padding:clamp(.75rem,2.65vw,1.5rem)}
+.ico-window .modal-body {padding:clamp(.75rem,2.65vw,1.5rem)}
 .ico-slide-switch {margin-bottom:.75rem}
-.ico-player-profile .profile-hero {
-  position:relative;z-index:auto;margin:0;border-color:var(--frame-accent);
-  box-shadow:inset 0 1px var(--frame-accent),inset 0 0 40px #09070c99;
-}
-.ico-player-profile .profile-chronicle-action {display:none}
 .ico-player-profile .revealed-retainer {margin-bottom:.75rem}
 .ico-player-profile .revealed-track.empty {min-height:0;padding:0;margin:.45rem 6px .27rem}
 .ico-public-profile {display:grid;grid-template-columns:minmax(0,1fr)}
-.ico-public-profile .player-profile-experience {display:contents}
-.ico-public-profile .player-profile-experience>* {order:2}
-.ico-public-profile .player-profile-experience .profile-hero {order:0}
 .ico-public-profile .ico-published-standing {order:1}
 .ico-relationship-slide>h3 {color:#f0b2bd;margin:0 0 .55rem}
 .ico-pair-portraits {

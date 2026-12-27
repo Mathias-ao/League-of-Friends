@@ -23,6 +23,8 @@ Prioritize genuine medieval craftsmanship over decorative gaming interfaces.
 
 **Owner, 25 December 2026** (replaces the single large portrait with a small rail, also in §11.2). All Retainers stand in one row of large stone arches before a landscape, like one tier of an iconostasis. The Emperor leads as an office; the others follow by name, never by rank. The chosen arch glows and a gold pointer leads from it to that Retainer's profile, which opens below in the same page. The viewer's own profile is open first. Trophies, once one has a holder, stand above the middle of the row.
 
+**The Sunlit Loggia (owner's art pack, 27 December 2026).** The arches are carved stone before a garden with wisteria and roses. Until a Retainer has a portrait, an arch holds their initials on their banner colour; no invented face stands for a real player. Names stand on dark sills under the arches, and the chosen sill is bright. The page has no visible title of its own.
+
 Provide access to the selected Retainer's Personality and Reputation summaries (the 40/60 composition of §3), earned identity selection, Distinctions, recognition, Statistics and the private Chronicle without allowing supporting information to overwhelm the principal composition.
 
 Remove redundant headings, excessive borders, explanatory panels and competing information blocks.
@@ -34,6 +36,8 @@ Relationships must be entirely absent before authorized revelation, including em
 In the Players tab the profile is part of the page (§2). Elsewhere, retain the personal portrait interior in a generous floating window. In the Living War Room the surrounding frame takes the Retainer’s disclosed relationship colour from the viewer’s perspective. The portrait, name and earned identity remain the principal elements.
 
 Allocate approximately 40% of the Personality/Reputation composition to the four read-only Personality sliders and 60% to the three Reputation insignia.
+
+Order below the name: Personality and Reputation, honours, Battle Record. The name stands in the middle with the shield and the earned identity, the record on its left, the ways to the Chronicle and the Personal Battle Record on its right.
 
 Give Reputation substantial artistic prominence without displaying hidden numerical progression.
 
@@ -172,7 +176,7 @@ Develop a distinguished portrait alcove composition.
 
 - One row of large portrait arches; the chosen one is lit (§2).
 - Name, earned identity, record and authorized equipped recognition at the head of the profile below it.
-- Warm wood recesses and aged-gold framing within the established sandstone architecture.
+- Carved arches before the garden, then one dark warm ground with thin rules and no boxes (§2).
 - Supporting records, Statistics, collection and Chronicle access visually subordinate.
 - Complete concealment of Relationships before authorized revelation; Personality and Reputation summaries visible without exposing detailed evidence.
 

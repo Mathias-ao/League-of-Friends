@@ -119,7 +119,7 @@ test('rapid selections, revision/Season/role changes discard old data and reject
 test('logout, changed UID before observer delivery and membership loss cannot restore private details',async()=>{
  const ui=await navigationFixture({app:false,kind:'player',privateReads:true});try{
   await ui.auth('different-uid',false);await ui.complete('player',ui.profile);
-  assert.equal(document.querySelector('.player-profile-experience'),null);
+  assert.equal(document.querySelector('.retainer-page'),null);
   await ui.render();assert.equal(document.querySelector('.personality-panel'),null);
   await ui.auth(null);await ui.change(s=>({...s,membership:'SUSPENDED'}));
   assert.equal(document.querySelector('.private-social-progression'),null);
@@ -211,11 +211,11 @@ test('profile carousel is bounded and includes only the selected player’s actu
    participants:[{playerId:'unrelated',steamName:'Unrelated player'}]}]}));
   assert.equal(ui.calls.filter(c=>c.kind==='player').length,1,'unrelated Battle insertion does not restart this profile');
   await ui.complete('player',ui.profile);
-  assert.equal(document.querySelectorAll('.profile-battle-card').length,12);
+  assert.equal(document.querySelectorAll('.battle-line').length,12);
   assert.doesNotMatch(document.querySelector('.profile-battle-record')!.textContent!,/Unrelated player/);
   const more=[...document.querySelectorAll('button')].find(b=>b.textContent?.startsWith('Show more Battles'))!;
   assert.match(more.textContent!,/12 of 200/);await act(async()=>more.click());
-  assert.equal(document.querySelectorAll('.profile-battle-card').length,24);
+  assert.equal(document.querySelectorAll('.battle-line').length,24);
  }finally{await ui.close();}
 });
 

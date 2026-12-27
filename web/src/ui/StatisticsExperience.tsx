@@ -3,10 +3,12 @@ import {livingHistoryEnabled} from '../domain/livingHistory';
 import {retainerRevelationEnabled} from '../domain/retainerStanding';
 import {RevealedRetainer} from './RevealedRetainer';
 import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
+import {HeraldicShield} from './RetainerPortrait';
+import '../retainer-profile.css';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,BookOpen,ChevronLeft,ChevronRight,Info,Sparkles} from 'lucide-react';
-import {formatName,type LeagueRepository,type PlayerProfile,type PlayerRecord} from '../domain/league';
+import {ArrowRight,BookOpen,ChevronLeft,ChevronRight,Info,Sparkles,Swords} from 'lucide-react';
+import {Player,formatName,type LeagueRepository,type PlayerProfile,type PlayerRecord} from '../domain/league';
 import {
   FREEHOLDER_TOOLTIP,PERSONALITY_MINIMUM_ELIGIBLE_BATTLES,PLAYER_PERSONALITY_SLIDERS,REPUTATION_ESSENCES,
   type PlayerIdentityPresentation,type ReputationEssenceId
@@ -15,7 +17,6 @@ import {previewPlayerIdentity} from '../data/statisticsPreview';
 import type {LivePersonalityEvidence} from '../domain/privateHistory';
 import {parseHostedSocialProgression,REPUTATION_TRACKS,RELATIONSHIP_TRACKS,
   type HostedSocialProgression,type PrivateSocialTrack} from '../domain/hostedSocialProgression';
-import {Avatar,Sigil} from './Primitives';
 import {DetailLoadState,type DetailSectionState} from './DetailSection';
 import {useStatistics} from './StatisticsDashboardLegacy';
 import {ReckoningStatistics} from './ReckoningStatistics';
@@ -122,7 +123,7 @@ function reputationRankStage(intensity:number|null,preview:boolean){
 type SharedHistorySummary={playerName:string;allied:number|null;opposed:number|null};
 
 function SharedHistory({summary}:{summary:SharedHistorySummary}){
-  return <div className="profile-shared-history"><span className="eyebrow">SHARED HISTORY</span><div className="shared-history-numbers"><div className="tooltip-target tooltip-above" tabIndex={0} data-tooltip={`Battles where you and ${summary.playerName} fought on the same side.`}><strong>{summary.allied??'—'}</strong><span>Together</span></div><div className="tooltip-target tooltip-above" tabIndex={0} data-tooltip={`Battles where you and ${summary.playerName} fought on opposing sides.`}><strong>{summary.opposed??'—'}</strong><span>Opposed</span></div></div></div>;
+  return <div className="profile-shared-history"><span className="eyebrow">Shared history</span><div className="shared-history-numbers"><div className="tooltip-target tooltip-above" tabIndex={0} data-tooltip={`Battles where you and ${summary.playerName} fought on the same side.`}><strong>{summary.allied??'—'}</strong><span>Together</span></div><div className="tooltip-target tooltip-above" tabIndex={0} data-tooltip={`Battles where you and ${summary.playerName} fought on opposing sides.`}><strong>{summary.opposed??'—'}</strong><span>Opposed</span></div></div></div>;
 }
 
 function ReputationPanel({identity,preview,sharedHistory}:{identity:PlayerIdentityPresentation;preview:boolean;sharedHistory:SharedHistorySummary}){
@@ -183,7 +184,8 @@ export function PlayerIdentityExperience({data,preview,sharedHistory,identityOve
 
 function compactDate(value:string|null|undefined){
   if(!value||!Number.isFinite(Date.parse(value)))return 'Date pending';
-  return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(value));
+  const day=new Date(value);
+  return new Intl.DateTimeFormat('en-GB',{month:'short',day:'numeric',year:day.getFullYear()===new Date().getFullYear()?undefined:'numeric'}).format(day);
 }
 
 function PrivateSocialValue({value,ally=false}:{value:PrivateSocialTrack;ally?:boolean}){
@@ -281,7 +283,7 @@ function HostedSocialProfile(props:ViewProps&{data:Pick<PlayerProfile,'player'>}
   </section>;
 }
 
-type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean;managedChronicle?:boolean;authUid?:string|null;retainerSummary?:React.ReactNode};
+type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean;managedChronicle?:boolean;authUid?:string|null;retainerSummary?:(part:'identity'|'nature')=>React.ReactNode};
 function PlayerMilitaryStatistics({repository,seasonId,playerId,players,openMatch}:{
   repository:LeagueRepository;seasonId:string;playerId:string;players:PlayerRecord[];openMatch:(id:string)=>void;
 }) {
@@ -291,12 +293,14 @@ function PlayerMilitaryStatistics({repository,seasonId,playerId,players,openMatc
   return battles.length?<ReckoningStatistics battles={battles} playerId={playerId} openBattle={openMatch}
     names={new Map(players.map(player=>[player.playerId,player.steamName]))}/>:<p>No eligible FFA Battles this Season.</p>;
 }
+const calm=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const sentence=(status:string)=>status.charAt(0)+status.slice(1).toLowerCase().replaceAll('_',' ');
 function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPlayer:PlayerRecord}){
   const {data,snapshot,preview,openMatch}=props;
   const profilePlayer=data?.player??props.summaryPlayer;
   const [chronicleOpen,setChronicleOpen]=useState(!!props.openChronicleOnLoad);
   useEffect(()=>{if(props.openChronicleOnLoad)setChronicleOpen(true);},[props.openChronicleOnLoad]);
-  const battleRail=useRef<HTMLDivElement>(null);
+  const battleRail=useRef<HTMLDivElement>(null),record=useRef<HTMLElement>(null);
   const [visibleBattles,setVisibleBattles]=useState(12);
   const [militaryOpen,setMilitaryOpen]=useState(false);
   const [ownerRead,setOwnerRead]=useState<{owner:string;data:LivePersonalityEvidence}|null>(null);
@@ -368,18 +372,20 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
     const leftEvent=snapshot.events.find(event=>event.eventId===left.eventId),rightEvent=snapshot.events.find(event=>event.eventId===right.eventId);
     return (right.completedAt??rightEvent?.startsAt??'').localeCompare(left.completedAt??leftEvent?.startsAt??'');
   });
-  const scrollBattles=(direction:-1|1)=>battleRail.current?.scrollBy({left:direction*440,behavior:'smooth'});
-  return <section className="player-profile-experience">
-    <section className="profile-hero">
-      <div className="profile-portrait-card"><div className="profile-portrait-frame"><Avatar player={profilePlayer} large/></div><strong className="profile-player-name">{profilePlayer.steamName}</strong></div>
-      <div className="profile-identity-copy retainer-identity">{living?<PlayerLivingHistory repository={props.repository} ownerId={ownerId} identityOnly={revealed}/>:<h3>Retainer</h3>}</div>
-      <div className="profile-hero-record" aria-label="Current season record"><div className="profile-record-primary"><div><strong>{seasonStats?.matchesWon??'—'}</strong><span>Won</span></div><div><strong>{seasonStats?.matchesLost??'—'}</strong><span>Lost</span></div><div><strong>{winRate}</strong><span>Win rate</span></div></div></div>
-    </section>
+  const scrollBattles=(direction:-1|1)=>battleRail.current?.scrollBy({left:direction*battleRail.current.clientWidth*.7,behavior:calm()?'auto':'smooth'});
+  return <section className="retainer-page">
+    <header className="profile-plate">
+      <dl className="profile-tally" aria-label="Current season record">{([['Won',seasonStats?.matchesWon??'—'],['Lost',seasonStats?.matchesLost??'—'],['Win rate',winRate]] as const).map(([label,value])=>
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <div className="profile-name"><HeraldicShield player={profilePlayer}/><div>
+        <h2>{new Player(profilePlayer).name}</h2>
+        <div className="retainer-identity">{living?<PlayerLivingHistory repository={props.repository} ownerId={ownerId} identityOnly={revealed}/>:props.retainerSummary?.('identity')??<h3>Retainer</h3>}</div></div></div>
+      <nav className="profile-ways" aria-label="More of this Retainer">
+        {!props.managedChronicle&&<button type="button" className="profile-chronicle-trigger" onClick={()=>setChronicleOpen(true)}><BookOpen size={18} aria-hidden="true"/>Chronicle</button>}
+        <button type="button" onClick={()=>record.current?.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})}><Swords size={18} aria-hidden="true"/>Personal Battle Record</button></nav>
+    </header>
 
-    {!props.managedChronicle&&<div className="profile-chronicle-action"><button type="button" className="profile-chronicle-trigger" onClick={()=>setChronicleOpen(true)}><BookOpen size={16}/>Chronicle</button></div>}
-
-    <section className="profile-records" aria-label="Player records">{data?<ProfileHonours honours={data.achievements}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
-    {props.retainerSummary}
+    {props.retainerSummary?.('nature')}
 
       {revealed&&<RevealedRetainer repository={props.repository} ownerId={ownerId} players={snapshot.players}/>}
       {!revealed&&privatePilot&&<PlayerIdentityExperience data={{player:profilePlayer}} preview={preview} sharedHistory={sharedHistory} identityOverride={identity}/>}
@@ -389,11 +395,12 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
         <button type="button" onClick={()=>setPersonalityRetry(n=>n+1)}>Retry private Personality</button>}
       <HostedSocialProfile {...props} data={{player:profilePlayer}}/>
 
-      <section className="profile-battle-record">
-        <div className="profile-section-heading battle-record-heading"><div><span className="eyebrow">BATTLE RECORD</span></div></div>
-        <div className="battle-carousel-shell">
-          <button type="button" className="battle-carousel-arrow previous" aria-label="Scroll earlier Battles" onClick={()=>scrollBattles(-1)}><ChevronLeft size={22}/></button>
-          <div className="battle-carousel" ref={battleRail}>
+    <section className="profile-records" aria-label="Player records">{data?<ProfileHonours honours={data.achievements}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
+      <section className="profile-battle-record" ref={record}>
+        <header className="profile-rule"><h3>Battle Record</h3>{battles.length>0&&<span className="battle-turns">
+          <button type="button" aria-label="Scroll earlier Battles" onClick={()=>scrollBattles(-1)}><ChevronLeft size={20}/></button>
+          <button type="button" aria-label="Scroll later Battles" onClick={()=>scrollBattles(1)}><ChevronRight size={20}/></button></span>}</header>
+          <div className="battle-rail" ref={battleRail}>
             {battles.length?battles.slice(0,visibleBattles).map(match=>{
               const event=snapshot.events.find(candidate=>candidate.eventId===match.eventId);
               const subject=match.participants.find(participant=>participant.playerId===profilePlayer.playerId);
@@ -402,20 +409,14 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
               const resultKnown=match.status==='COMPLETED'&&Array.isArray(match.result?.winningPlayerIds)&&match.result!.winningPlayerIds!.length>0;
               const won=resultKnown&&match.result!.winningPlayerIds!.includes(profilePlayer.playerId);
               const lost=resultKnown&&!won;
-              const result=won?'WON':lost?'LOST':match.status.replaceAll('_',' ');
+              const result=won?'Victory':lost?'Defeat':sentence(match.status);
               const opponentsLabel=opponents.length?'vs '+opponents.slice(0,2).map(participant=>participant.steamName).join(' · ')+(opponents.length>2?` +${opponents.length-2}`:''):formatName(match.format);
-              return <button type="button" className={'profile-battle-card '+(won?'won':lost?'lost':'pending')} key={match.matchId} onClick={()=>openMatch(match.matchId)}>
-                <div className="profile-battle-card-mark"><Sigil kind={match.format==='ONE_V_ONE'?'duel':match.format==='FFA'?'ffa':'team'} size={22}/><span>{event?.title??'League Battle'}</span></div>
-                <span className="profile-battle-result">{result}</span>
-                <strong>{opponentsLabel}</strong>
-                <small>{formatName(match.format)}</small>
-                <span className="profile-battle-date">{compactDate(match.completedAt??event?.startsAt)}</span>
+              return <button type="button" className={'battle-line '+(won?'won':lost?'lost':'pending')} key={match.matchId} onClick={()=>openMatch(match.matchId)}>
+                <time>{compactDate(match.completedAt??event?.startsAt)}</time><span><strong>{event?.title??'Beyond the Events'}</strong><small>{opponentsLabel} · {formatName(match.format)}</small></span>
+                <em>{result}</em><ChevronRight size={15} aria-hidden="true"/>
               </button>;
             }):<div className="profile-battle-empty"><strong>{data?'No Battles yet.':'Battle record is loading.'}</strong></div>}
-            {battles.length>3&&<span className="battle-carousel-peek" aria-hidden="true"/>}
           </div>
-          <button type="button" className="battle-carousel-arrow next" aria-label="Scroll later Battles" onClick={()=>scrollBattles(1)}><ChevronRight size={22}/></button>
-        </div>
         {battles.length>visibleBattles&&<button type="button" onClick={()=>setVisibleBattles(n=>n+12)}>Show more Battles ({visibleBattles} of {battles.length} shown)</button>}
       </section>
     {!preview&&import.meta.env?.VITE_AOF_RECKONING_V1==='enabled'&&snapshot.season?.seasonId&&
@@ -431,5 +432,5 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
 
 export function ProfileDialogWithIdentity(props:ViewProps&ProfileLoadingProps){
   const player=props.data?.player??props.summaryPlayer;
-  return player?<PlayerProfileExperience {...props} summaryPlayer={player}/>:null;
+  return player?<div className="retainer-page-frame"><PlayerProfileExperience {...props} summaryPlayer={player}/></div>:null;
 }

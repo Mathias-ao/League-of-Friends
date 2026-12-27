@@ -2,6 +2,7 @@ import {useState,type ReactNode} from 'react';
 import {Player,type LeagueSnapshot,type PlayerRecord} from '../domain/league';
 import {ArchRow} from './ArchRow';
 import {TrophyCase} from './TrophyCase';
+import '../loggia.css';
 
 const nameOf=(player:PlayerRecord)=>new Player(player).name;
 
@@ -19,10 +20,10 @@ export function RetainerGallery({snapshot,profile}:{
   if(!selected)return <section className="retainer-gallery"><p className="retainer-empty">No Retainer has yet been admitted.</p></section>;
   const choose=(id:string)=>{if(players.some(player=>player.playerId===id))setChosenId(id);};
   return <section className="retainer-gallery" aria-label="Retainer Gallery">
-    <header className="retainer-cornice"><h1>Retainer Gallery</h1></header>
+    <h1 className="visually-hidden">Players</h1>
     <ArchRow label="Retainers" chosenId={selected.playerId} onChoose={choose}
       before={snapshot.trophies&&!snapshot.revelation?.open&&<TrophyCase trophies={snapshot.trophies}/>}
-      niches={players.map(player=>({id:player.playerId,mark:new Player(player).initials,name:nameOf(player),
+      niches={players.map(player=>({id:player.playerId,mark:new Player(player).initials,name:nameOf(player),player,emperor:player.playerId===emperorId,
         caption:player.playerId===emperorId?'Emperor':'Retainer'}))}/>
     <div className="retainer-profile">{profile(selected.playerId,choose)}</div>
   </section>;
