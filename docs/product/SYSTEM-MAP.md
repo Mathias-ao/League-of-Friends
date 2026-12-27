@@ -138,6 +138,10 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 - **To add a kind:** its facts and a source in `announcements.ts`, its words in `announcementText`. An answer is an action that returns a promise; the window stays until it is `true`. A window inside an Event, such as the Command Post, places `Announcements` there with its own rows.
 - **Built so far:** the latest change of each trophy (Players tab, after the opening the War Room), and the Imperial Verdict of a concluded Event (Events), from its conclusion on and only while every Battle that counts has its result and all its points. A trophy won outside an Event shows no Battle before the opening.
 
+### Battles in the directory
+
+`functions/src/queries/directoryBattles.ts` adds two optional fields to each Battle that `getPlayerSiteDirectory` sends. `challengeArchetype` names the War Room challenge of a Battle without an Event, to whom and when [12 §3.2](design/12-war-room.md#32-access-and-veil) says; a new challenge adds its version there. `series` gives the format of a series and the Games each side has won by accepted results, null when not known. Only a series still being played reads its Games, together with the other reads of the page.
+
 ### Season end (F12)
 
 - **Closing** (`commands/seasons/closeSeason.ts`) lists what is unfinished, pays everything still owed (`services/seasonSettlement.ts`), then checks and closes in one transaction. If anything that decides points or Gold changed in between, it starts again. The final standings are in the Season's `finalSnapshot`, from the same calculation as the live ladder (`engines/seasonStandings.ts`).
