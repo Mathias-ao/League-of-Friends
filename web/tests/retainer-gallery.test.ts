@@ -96,6 +96,7 @@ test('a profile shelf holds at most four honours; every other earned one is one 
 
 test('honour pictures are filed without the names of the honours',async()=>{
   const files=new Set(readdirSync(new URL('../public/court/honours/',import.meta.url)));
-  for(const file of files)assert.match(file,/^[0-9a-f]{8}(-[1-4]\.svg|\.webp)$/);
+  for(const file of files)assert.match(file,/^[0-9a-f]{8}(-[1-4]\.(svg|webp)|\.webp)$/);
   assert.ok(files.has(honourKey('Holy Cross')+'.webp'));assert.ok(files.has(honourKey('Fast Castle')+'-4.svg'));
+  for(const grade of [1,2,3,4])assert.ok(files.has(honourKey('The Last Standard')+'-'+grade+'.webp'));
 });

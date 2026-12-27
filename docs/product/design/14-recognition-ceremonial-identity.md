@@ -34,7 +34,7 @@ Preserve the approved advanced-branch ornamentation (at most one applicable bran
 
 Design individually crafted seals and medallions with distinct silhouettes, unified by a recognisable imperial signature in borders, engraving, materials and craftsmanship. Medieval heraldic and court-insignia influences are appropriate where they express the deed. Guardian’s Star of Salvation is star-shaped, Holy Cross cruciform, and The Seal of Prosperity circular like an imperial seal. All belong unmistakably to the same imperial collection.
 
-No compulsory military-style suspension ribbons. Different materials and colours express the nature of the deed, not additional rarity grades or different standards of merit. The Last Standard alone has four progressive medal grades among these High Distinctions; use evolving craftsmanship and a discreet grade identifier without creating four independent awards. Preserve the Imperial Compass as a deferred reserved identity, not an available entitlement. A medal earned in several Battles is one object with a discreet count, not several copies (owner, 25 December 2026).
+No compulsory military-style suspension ribbons. Different materials and colours express the nature of the deed, not additional rarity grades or different standards of merit. The Last Standard alone has four progressive medal grades among these High Distinctions; use evolving craftsmanship and a discreet grade identifier without creating four independent awards. **Colour tells the deed (owner, 27 December 2026):** "The red should pertain to the aggresive battle themed ones while blue for defensive ones. in general the colour of the high distinction has to match the nature of the deed, seal of prosperity can be emerald green, the black lance has black and so on". Gold rims and craftsmanship hold the collection together. Crimson: The Hammer of the Empire, Royal Executioner’s Star, Sovereign’s Summit, The Last Standard. Lapis blue: Heart of the Realm, Guardian’s Star of Salvation. Black: Pillager’s Black Lance. Dark steel: The Iron Tempest. Emerald: The Seal of Prosperity. Earth: The Gilded Dominion. Ivory: Holy Cross. The Last Standard keeps one banner through its grades: iron, silver, gilded silver with laurels, gold with laurels and crown, with the number on a plate. Where only the honour and not its grade is known, the medal without a number is shown. The picture of an honour that cannot be earned yet stays out of this public repository. Preserve the Imperial Compass as a deferred reserved identity, not an available entitlement. A medal earned in several Battles is one object with a discreet count, not several copies (owner, 25 December 2026).
 
 ### 1.4 Imperial trophies (owner decision 6)
 
@@ -60,7 +60,7 @@ The owner approved this order on 25 December 2026, "but [put] them approprately 
 
 Size comes first, then ornament and colour, and no tier depends on colour alone:
 
-1. **High Distinctions:** the largest object, a gold medal with crimson enamel in a crimson frame. Each has its own silhouette.
+1. **High Distinctions:** the largest object, a gold medal in a gold frame on a dark ground. Each has its own silhouette and the enamel colour of its deed (§1.3).
 2. **Trophies, Schools, epithets:** middle size. A trophy is a cup, a School is a violet shield under a gold banner, an epithet is an inscription.
 3. **Elite:** gold shield, red enamel, crown and laurels.
 4. **Expert:** smaller gilded-silver shield on blue, with crest and scrolls.

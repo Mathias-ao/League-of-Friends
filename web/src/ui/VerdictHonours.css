@@ -6,7 +6,7 @@
 .verdict-frames strong{color:#fbe6b8;font-family:var(--serif);font-weight:600;line-height:1.2;text-wrap:balance}
 .verdict-frames b{color:#d4ae71;font-size:.86rem}
 .verdict-frames p{margin:0;font:italic .82rem/1.35 Georgia,serif;color:#d5c6ae}
-.verdict-frames.great figure{--size:92px;flex:1 1 330px;max-width:420px;padding:11px 16px 11px 11px;border:1px solid #c99a4b;background:radial-gradient(circle at 57px 50%,#5f1d17,#26130e 68%);box-shadow:inset 0 0 0 3px #17100c,inset 0 0 0 4px #c99a4b55}
+.verdict-frames.great figure{--size:92px;flex:1 1 330px;max-width:420px;padding:11px 16px 11px 11px;border:1px solid #c99a4b;background:radial-gradient(circle at 57px 50%,#3a2a1b,#1d140e 68%);box-shadow:inset 0 0 0 3px #17100c,inset 0 0 0 4px #c99a4b55}
 .verdict-frames.great strong{font-size:1.16rem}
 .verdict-frames.middle figure{--size:52px;flex:0 1 290px;padding:8px 12px 8px 9px;border:1px solid #8a7550;background:#241c15}
 .verdict-frames.middle strong{font-size:.95rem}
