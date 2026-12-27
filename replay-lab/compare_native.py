@@ -168,6 +168,31 @@ def check_warfare_evidence(evidence, analysis):
     return evidence
 
 
+def add_graph_lists(stats, proposed, analysis):
+    """Add the two lists behind the graphs, after counting them again from the recorded commands."""
+    body, dimensions = analysis["body"], analysis["manifest"]["initialState"]["map"]
+    new = {row["playerId"]: row for row in proposed["participants"]}
+    for row in stats["participants"]:
+        player, economy = row["playerId"], row["economy"]
+        villagers, orders = new[player]["economy"]["villagersByMinute"], new[player]["mapPresence"]["mapOrders"]
+        queued = [(event["atMs"], event["signedAmount"]) for event in body["productionEvents"]
+                  if event["replaySlot"] == player and event["unitId"] == 83]
+        start = economy["villagersBy20Minutes"]["startingVillagers"]
+        if villagers["counts"] != [start + sum(amount for at, amount in queued if at <= minute * 60_000)
+                                   for minute in range(body["durationMs"] // 60_000 + 1)]:
+            raise ValueError("Villagers by minute differ from the recorded queue commands")
+        inside = sum(any(0 <= point["x"] < dimensions["width"] and 0 <= point["y"] < dimensions["height"]
+                         for point in (event.get("position"), event.get("endPosition")) if point and point.get("x") is not None)
+                     for event in analysis["actionEvents"]
+                     if event["actorPlayerId"] == player and event["sourceActionName"] != "FLARE")
+        measured = row["mapPresence"]["enemySideCommandPresence"]["status"] == "ok"
+        zones = [orders[name] for name in ("home", "neutral", "enemy")]
+        if (orders["status"] == "ok") != measured or measured and not (
+                sum(zones) == sum(cell[2] for cell in orders["cells"]) == inside):
+            raise ValueError("Orders on the map differ from the recorded commands")
+        economy["villagersByMinute"], row["mapPresence"]["mapOrders"] = villagers, orders
+
+
 # Where unit lists, cancelled orders and age times can reach. Buildings, walls, market, tribute and APM cannot change.
 CORRECTED = re.compile(r"""(?x)
     \.scope\.inputVersion | \.warnings | \.(pairSocialEvidence|sharedEpisodeDelivery|livingHistoryEvidence\.participants
@@ -322,6 +347,7 @@ def produce(tree, source, target, reference):
         with gzip.open(reference / "uncorrected.json.gz") as stream:
             proposed = json.load(stream)
         correct_economic_buildings(stats, proposed, analysis)
+        add_graph_lists(stats, proposed, analysis)
         stats["matchFacts"]["result"]["eliminationOutcomeEvidence"] = check_elimination_evidence(
             proposed["matchFacts"]["result"]["eliminationOutcomeEvidence"], analysis)
         stats["honourEvidence"] = check_honour_evidence(proposed["honourEvidence"], analysis)
