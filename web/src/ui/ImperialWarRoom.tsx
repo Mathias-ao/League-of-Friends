@@ -30,11 +30,11 @@ const opponentId=(entry:Correspondence,viewerId:string)=>entry.source==='formal'
   ?entry.row.issuerPlayerId===viewerId?entry.row.opponentPlayerId:entry.row.issuerPlayerId
   :entry.row.challenger.playerId===viewerId?entry.row.challenged.playerId:entry.row.challenger.playerId;
 
-export function ImperialOpeningControls({snapshot,repository,authUid,onOpened}:RoomAccess&{onOpened:()=>void}){
+export function ImperialOpeningControls({snapshot,repository,authUid,onOpened,env=import.meta.env}:RoomAccess&{onOpened:()=>void;env?:ImportMetaEnv}){
   const current=useRef({snapshot,repository,authUid});
   current.current={snapshot,repository,authUid};
   const allowed=()=>{const access=current.current;return access.authUid===authUid&&access.repository===repository&&
-    mayManageGrandOpening(access.snapshot,repository,authUid,import.meta.env);};
+    mayManageGrandOpening(access.snapshot,repository,authUid,env);};
   if(!allowed()||!repository.adminGrandOpeningReadiness||!repository.adminOpenWarRoom)return null;
   return <GrandOpeningAdmin key={JSON.stringify([authUid,snapshot.season?.seasonId])} repository={{
     adminGrandOpeningReadiness:async()=>{
