@@ -1,6 +1,5 @@
 import type {EventHonour} from '../domain/league';
-import {Medal,Shield} from './HonourArt';
-import {TrophyRelief} from './TrophyCase';
+import {HonourObject} from './HonourObject';
 import './VerdictHonours.css';
 
 const labels:Record<EventHonour['kind'],string>={HIGH_DISTINCTION:'High Distinction',TROPHY:'Imperial trophy',RARE:'Rare Distinction',DISTINCTION:'Distinction'};
@@ -14,12 +13,12 @@ export function VerdictHonours({honours,name}:{honours?:readonly EventHonour[];n
   const framed=(size:'great'|'middle',kinds:EventHonour['kind'][])=>{
     const rows=honours.filter(row=>kinds.includes(row.kind));
     return rows.length>0&&<div className={'verdict-frames '+size}>{rows.map(row=><figure key={row.kind+row.name+row.playerId} data-kind={row.kind}>
-      {row.kind==='HIGH_DISTINCTION'?<Medal name={row.name}/>:row.kind==='TROPHY'?<TrophyRelief name={row.name}/>:<Shield name={row.name} rare/>}
+      <HonourObject {...row}/>
       <figcaption><small>{labels[row.kind]}</small><strong>{row.name}{row.matchIds.length>1&&` ×${row.matchIds.length}`}</strong><b>{name(row.playerId)}</b><p>{row.description}</p></figcaption>
     </figure>)}</div>;
   };
   const ranks=honours.filter(row=>row.kind==='DISTINCTION'),climbers=[...new Set(ranks.map(row=>row.playerId))].sort((a,b)=>name(a).localeCompare(name(b)));
-  const chip=(row:EventHonour)=><li key={row.name} data-rank={row.rank} title={row.description}><Shield name={row.name} rank={row.rank}/>{row.name}</li>;
+  const chip=(row:EventHonour)=><li key={row.name} data-rank={row.rank} title={row.description}><HonourObject {...row}/>{row.name}</li>;
   return <section className="verdict-honours" aria-label="Honours won">
     <h3>Honours won</h3>
     {framed('great',['HIGH_DISTINCTION'])}
