@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ChevronRight,ScrollText} from 'lucide-react';
+import {ChevronRight,ScrollText,Volume2,VolumeX} from 'lucide-react';
 import type {LeagueRepository,LeagueSnapshot} from '../domain/league';
 import {mayAnswerWarChallenge,mayIssueWarChallenge,type WarRoomChallenge} from '../domain/warRoom';
 import warRoom from '../../../functions/config/war-room.json';
@@ -16,6 +16,23 @@ import {WarRoomDuels,warTime} from './WarRoomDuels';
 import {ImperialIconostasis} from './WarRoomIconostasis';
 import {Duo,playerName,rankPairs,RelationshipList,RelationshipRegister} from './WarRoomRelationships';
 import {useServerRead} from './useServerRead';
+import {keepSound,playEntrance,silence,soundOn} from '../warRoomSound';
+
+let entered=false;
+/** Iron resounds once per visit, when a player goes into the room by their own hand: not on a reload, not at the Grand Opening, and never before
+ * the room is painted. */
+function useEntranceSound(quiet:boolean){
+  const [on,setOn]=useState(soundOn),here=useRef(true);
+  useEffect(()=>{
+    if(entered)return;
+    entered=true;
+    if(quiet||!on||!navigator.userActivation?.isActive)return;
+    requestAnimationFrame(()=>setTimeout(()=>{if(here.current)void playEntrance();},60));
+  },[]);
+  useEffect(()=>{here.current=true;return ()=>{here.current=false;silence();};},[]);
+  const turn=()=>{const next=!on;setOn(next);keepSound(next);if(next)void playEntrance();else silence();};
+  return {on,turn};
+}
 
 type RoomAccess={snapshot:LeagueSnapshot;repository:LeagueRepository;authUid:string|null|undefined};
 type Correspondence={source:'formal';row:DuelRow}|{source:'season';row:WarRoomChallenge};
@@ -92,6 +109,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
     try{if(localStorage.getItem(seenKey)==='1')return null;}catch{/* Ceremony can still be revisited. */}
     return {kind:'opening'};
   });
+  const sound=useEntranceSound(active?.kind==='opening');
   useEffect(()=>{onClear?.(!active);return ()=>onClear?.(false);},[!active,onClear]);
   const [seasonNote,setSeasonNote]=useState('');
   const [working,setWorking]=useState(false);
@@ -193,7 +211,8 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
     <ImperialIconostasis players={players} emperorId={snapshot.emperor?.playerId} viewerId={viewerId}
       selected={selected} pairs={pairs} supportedTracks={supportedTracks} sourcesPending
       ceremonial={{trophies:seasonData?.trophies}}
-      leadingControl={<button type="button" className="ico-explore" onClick={()=>setActive({kind:'opening'})}>Revisit the Grand Opening</button>}
+      leadingControl={<><button type="button" className="ico-explore" onClick={()=>setActive({kind:'opening'})}>Revisit the Grand Opening</button>
+        <button type="button" className="ico-sound" aria-pressed={sound.on} aria-label="Entrance sound" title={sound.on?'Entrance sound is on':'Entrance sound is off'} onClick={sound.turn}>{sound.on?<Volume2 size={18} aria-hidden="true"/>:<VolumeX size={18} aria-hidden="true"/>}</button></>}
       invitationGauntlets={<div className="ico-gauntlets" aria-label="Incoming challenge invitations">
         {pending.map(entry=><button type="button" className="ico-gauntlet" key={entryKey(entry)}
           data-fresh={fresh.has(entryKey(entry))?'true':undefined} aria-haspopup="dialog"

@@ -12,7 +12,9 @@
   position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.6rem;min-height:128px;
   padding:1rem clamp(1rem,2.8vw,2.5rem);background:var(--ico-stone);border-bottom:3px solid var(--ico-edge);
 }
-.ico-leading-control {grid-column:1}
+.ico-leading-control {grid-column:1;display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .8rem}
+.ico-room .ico-sound {display:grid;place-items:center;width:42px;height:42px;color:#a39885}
+.ico-room .ico-sound:hover {color:#fff}
 .ico-title {grid-column:2;text-align:center;padding:0 .4rem}
 .ico-title img {width:36px;height:36px;object-fit:contain;filter:grayscale(1) brightness(1.5)}
 .ico-title h1 {margin:.2rem 0 0;font:600 clamp(1.7rem,3.2vw,2.9rem)/1.07 Cinzel,serif;letter-spacing:.06em;color:var(--ico-title);text-shadow:0 2px 3px #000,0 0 22px #9a16268c}
