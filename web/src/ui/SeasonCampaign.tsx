@@ -1,13 +1,13 @@
 import {useState,type ReactNode} from 'react';
 import {ArrowRight,BookOpen,Crown,Flag,RefreshCw,ScrollText,Swords} from 'lucide-react';
-import {LeagueEvent,LeagueService,Player,currentLeagueEvent,eventBanner,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
+import {LeagueEvent,LeagueService,currentLeagueEvent,eventBanner,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
 import {assignmentStatus,currentEventAssignments,eventParticipation,mainAttendance,publishedEventTime,publishedEventWindow,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import type {ViewProps} from './App';
 import {CampaignBriefing} from './CampaignBriefing';
 import {EventGallery,eventTiles} from './EventGallery';
-import {StoneArch} from './RetainerPortrait';
+import {HeraldicShield} from './RetainerPortrait';
 import {SeasonStanding} from './SeasonStanding';
 import '../season-archive.css';
 import '../season-campaign.css';
@@ -27,7 +27,7 @@ function OwnBattle({match,event,viewerId,openMatch}:{match:MatchRecord;event:Pla
   const foes=own?.team!=null&&others.some(player=>player.team!==own.team)?others.filter(player=>player.team!==own.team):others;
   const duel=!!own&&foes.length===1&&others.length===1;
   return <li><button type="button" className="campaign-battle" onClick={()=>openMatch(match.matchId)}>
-      {duel&&<><StoneArch mark={new Player(own).initials}/><Swords size={20} aria-hidden="true"/><StoneArch mark={new Player(foes[0]).initials}/></>}
+      {duel&&<><HeraldicShield player={own}/><Swords size={20} aria-hidden="true"/><HeraldicShield player={foes[0]}/></>}
       <strong>{foes.map(player=>player.steamName).join(' · ')||formatName(match.format)}</strong><ArrowRight size={16} aria-hidden="true"/></button>
     <p>{assignmentStatus(match)}</p>
     {(match.playOpensAt||match.playClosesAt)&&<p className="event-window">{publishedEventWindow(match.playOpensAt,match.playClosesAt,event.timezone)}</p>}</li>;
@@ -53,7 +53,8 @@ function NextEvent({event,props}:{event:PlaqueEvent;props:Campaign}){
   return <section className="next-event" aria-label={'Next Event: '+event.title}>
     {art&&<span className="campaign-art" aria-hidden="true" style={{backgroundImage:`url(${JSON.stringify(art)})`}}/>}
     <header className="campaign-title"><h2><button type="button" onClick={()=>openEvent(event.eventId)}>{event.title}</button></h2>
-      <span>{fighting?(started?'Battle in progress':'Battle ready'):record.countdown(now).replace(/^(?=\d)/,'In ')}</span>
+      <p className="campaign-when"><b>{fighting?(started?'Battle in progress':'Battle ready'):record.countdown(now).replace(/^(?=\d)/,'In ')}</b>
+        {event.startsAt&&<span>Main Battle · {publishedEventTime(event.startsAt,event.timezone)}</span>}</p>
       <button type="button" className="campaign-scroll" onClick={()=>setScroll(true)} aria-haspopup="dialog"><ScrollText size={18} aria-hidden="true"/>Read the Event scroll</button></header>
     <div className={'campaign-acts'+(event.warmupEnabled===false?' main-only':'')}>
       {event.warmupEnabled!==false&&<section>{heading('battles','Warmup')}
@@ -65,7 +66,6 @@ function NextEvent({event,props}:{event:PlaqueEvent;props:Campaign}){
       <section>{heading('main','Main Battle')}
         {mains.length?<ul className="event-assignments">{mains.map(match=><OwnBattle key={match.matchId} match={match} event={event} viewerId={viewerId} openMatch={openMatch}/>)}</ul>
           :<p>{formatName(event.competitionStyle)}{event.gameConfig&&' · '+publishedGameRules(event.gameConfig)}</p>}
-        <p className="event-window">{publishedEventTime(event.startsAt,event.timezone)}</p>
         {(event.checkInOpensAt||event.checkInClosesAt)&&<p className="event-window">Check-in {publishedEventWindow(event.checkInOpensAt,event.checkInClosesAt,event.timezone)}</p>}
         {confirmed&&(event.viewer?.attendanceStatus!=='NOT_CHECKED'||at(event.checkInOpensAt)<=now)&&<p className="event-attendance">{mainAttendance(event).replace('Main event · ','')}</p>}
       </section>
@@ -90,7 +90,7 @@ export function SeasonCampaign(props:Campaign){
   const next=currentLeagueEvent(s) as (EventRecord&PlaqueEvent)|undefined,viewerId=s.viewer?.playerId,tiles=eventTiles(s,next?.eventId);
   return <div className="season-page">
     <section className="retainer-gallery season-campaign">
-      <header className="retainer-cornice"><small>Season {numeral(s.seasonPlan?.number??1)}</small><h1>{s.season!.name}</h1>
+      <header className="inscription"><small>Season {numeral(s.seasonPlan?.number??1)}</small><h1>{s.season!.name}</h1>
         <div className="campaign-tools">{!!viewerId&&viewerId===s.emperor?.playerId&&onAdminister&&<button type="button" title="Season administration" onClick={onAdminister}><Crown size={18} aria-hidden="true"/><span className="visually-hidden">Season administration</span></button>}
           {!preview&&props.refreshStandings&&<button type="button" title="Refresh standings" disabled={busy} onClick={props.refreshStandings}><RefreshCw size={17} aria-hidden="true"/><span className="visually-hidden">Refresh standings</span></button>}
           <button type="button" title="Season rules" onClick={onRules}><BookOpen size={18} aria-hidden="true"/><span className="visually-hidden">Season rules</span></button></div></header>

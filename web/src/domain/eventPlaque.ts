@@ -38,7 +38,8 @@ export function publishedGameRules(config?:GameConfiguration|null){
   if(!config)return 'Rules follow the announced Event details';
   const map=config.maps.pool.length?config.maps.pool.join(' / '):'Unrestricted maps';
   const victory=[config.victory.conquest&&'Conquest',config.victory.wonder&&'Wonder',config.victory.relic&&'Relics',config.victory.customRuleCode].filter(Boolean).join(' / ')||'Victory rules not announced';
-  return `${map} · ${victory} · ${formatName(config.civilizations.mode)} civilizations`;
+  const mode=config.civilizations.mode.replaceAll('_',' ').toLowerCase();
+  return `${map} · ${victory} · ${mode==='unrestricted'?'All':mode.charAt(0).toUpperCase()+mode.slice(1)} civilizations`;
 }
 
 export function assignmentStatus(match:MatchRecord){

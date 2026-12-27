@@ -50,7 +50,7 @@ export function EventPanoramas({snapshot,openEvent,empty}:Pick<ViewProps,'snapsh
     {of('undisclosed').map((tile,i)=><li key={tile.id} className="event-panorama teased undisclosed"><i aria-hidden="true">?</i>
       <span><strong>{whispers[i%whispers.length]}</strong><small>An Event yet to be announced</small></span></li>)}
   </ul>
-  {concluded.length>0&&<header className="campaign-record"><h2>The Campaign Record</h2><p>Events concluded</p></header>}
+  {concluded.length>0&&<header className="inscription campaign-record"><h2>The Campaign Record</h2><p>Events concluded</p></header>}
   {concluded.length+cancelled.length>0&&<ul className="event-panoramas past">
     {concluded.map(panorama)}
     {cancelled.map(event=>panorama({id:event.eventId,title:event.title,caption:'',art:null,icon:event.tileIcon??null,state:'announced',number:null}))}
