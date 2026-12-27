@@ -18,27 +18,26 @@ const title=(id,name,ms)=>['players/'+id+'/achievements/'+name,{status:'ACTIVE',
 const trophy=(trophyId,name,...possessions)=>({trophyId,name,possessions:possessions.map(([playerId,fromMs])=>({playerId,fromMs,atMs:fromMs,score:-960_000}))});
 const worn=async(rows,open=false,trophies=[])=>{memoryFirestore(rows);const by=await readWorn(open,trophies);return id=>by(id).worn;};
 
-test('the newest valid honour of each kind is worn, with a fixed order for one day',async()=>{
+test('the newest title and the two newest medals are worn, with a fixed order for one day',async()=>{
   const by=await worn([medal('a','Older',[['E',5]]),medal('a','Newer',[['E',9]],{rank:3}),medal('a','Withdrawn',[['E',99]],{status:'WITHDRAWN'}),
-    title('a','First',5),title('a','Second',7),medal('b','Zeal',[['E',5]]),medal('b','Ardour',[['E',5]])]);
-  assert.deepEqual(by('a'),{title:'Second',medal:{name:'Newer',rank:3}});
-  assert.deepEqual(by('b'),{medal:{name:'Ardour',rank:null}});
+    title('a','First',5),title('a','Second',7),medal('a','Oldest',[['E',1]]),medal('b','Zeal',[['E',5]]),medal('b','Ardour',[['E',5]]),medal('b','Mercy',[['E',5]])]);
+  assert.deepEqual(by('a'),{title:'Second',medals:[{name:'Newer',rank:3},{name:'Older',rank:null}]});
+  assert.deepEqual(by('b'),{medals:['Ardour','Mercy'].map(name=>({name,rank:null}))});
   for(const id of ['c','constructor','__proto__'])assert.equal(by(id),undefined,'nobody else is mentioned');
 });
 
-test('a trophy is worn only while it is held',async()=>{
+test('every trophy is worn, and only while it is held',async()=>{
   const later=Date.now()+60_000,cup=(...held)=>trophy('T','Fast Castle Trophy',...held);
-  assert.deepEqual((await worn([],false,[cup(['b',1],['a',2],['b',later])]))('a'),{trophy:'Fast Castle Trophy'});
+  assert.deepEqual((await worn([],false,[cup(['b',1],['a',2],['b',later])]))('a'),{trophies:['Fast Castle Trophy']});
   assert.equal((await worn([],false,[cup(['b',1],['a',2])]))('b'),undefined);
-  const both=(first,second)=>worn([],false,[cup(['a',first]),trophy('W','Wonder Trophy',['a',second])]);
-  assert.equal((await both(1,2))('a').trophy,'Wonder Trophy');assert.equal((await both(2,2))('a').trophy,'Fast Castle Trophy');
+  assert.deepEqual((await worn([],false,[trophy('W','Wonder Trophy',['a',1]),cup(['a',2])]))('a').trophies,['Fast Castle Trophy','Wonder Trophy']);
 });
 
 test('before the Grand Opening nothing of a War Room contest and no title that would tell of one is worn',async()=>{
   const rows=[medal('a','Contest',[[null,9]]),medal('a','Both',[[null,1],['E',5]]),medal('a','Event',[['E',4]]),school('a','One','E'),school('a','Two',null),title('a','Title',8),medal('b','Contest',[[null,9]])];
   const sealed=await worn(rows);
-  assert.deepEqual(sealed('a'),{medal:{name:'Both',rank:null}});assert.equal(sealed('b'),undefined);
-  assert.deepEqual((await worn(rows,true))('a'),{title:'Title',medal:{name:'Contest',rank:null}});
+  assert.deepEqual(sealed('a'),{medals:['Both','Event'].map(name=>({name,rank:null}))});assert.equal(sealed('b'),undefined);
+  assert.deepEqual((await worn(rows,true))('a'),{title:'Title',medals:['Contest','Event'].map(name=>({name,rank:null}))});
   assert.equal((await worn([school('a','One','E'),title('a','Title',8)]))('a').title,'Title');
 });
 
@@ -52,7 +51,7 @@ test('the ladder, the Emperor, the players and both sides of a Battle carry it, 
   const rows=[...league(),medal('a','Seal',[['E',5]]),medal('e','Seal',[['E',5]]),['seasons/s/trophies/T',trophy('T','Fast Castle Trophy',['b',1])]];
   memoryFirestore(rows);
   const start=await getLeagueBootstrap.run(as('u-a')),by=list=>Object.fromEntries(list.map(p=>[p.playerId,p.worn]));
-  const seal={medal:{name:'Seal',rank:null}},cup={trophy:'Fast Castle Trophy'};
+  const seal={medals:[{name:'Seal',rank:null}]},cup={trophies:['Fast Castle Trophy']};
   assert.deepEqual([by(start.leaderboard),start.emperor.worn],[{a:seal,b:cup},seal]);
   const site=await getPlayerSiteDirectory.run(as('u-a'));
   assert.deepEqual([by(site.players),by(site.matches[0].participants)],[{a:seal,b:cup,e:seal},{a:seal,b:cup}]);

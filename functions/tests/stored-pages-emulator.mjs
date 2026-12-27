@@ -229,9 +229,9 @@ await without('leagueState/singleton',opened,async()=>{
   assert.deepEqual(await names(),[['A School of a contest',null],['A School',null],['Medal',2],['Not public',null],['Secret epithet',null],['Shown · Expert',null],['Won in a contest',1]].map(([name,battles])=>[name,battles??undefined]));await agree('after the Grand Opening');});
 assert.deepEqual(await names(),[['A School',undefined],['Medal',1],['Shown',undefined]]);
 // What everyone wears follows the same veil, on the ladder and for the Emperor.
-const worn=async()=>Object.fromEntries([(await start('b')).emperor,...(await start('b')).leaderboard].map(p=>[p.playerId,p.worn]));
-assert.deepEqual((await worn()).a,{medal:{name:'Medal',rank:null}});assert.deepEqual((await worn()).emperor,{medal:{name:'Medal',rank:null}});
-await without('leagueState/singleton',opened,async()=>assert.deepEqual((await worn()).a,{title:'Secret epithet',medal:{name:'Medal',rank:null}}));
+const worn=async()=>{const {emperor,leaderboard}=await start('b');return Object.fromEntries([emperor,...leaderboard].map(p=>[p.playerId,p.worn]));},medals=(...names)=>names.map(name=>({name,rank:null}));
+assert.deepEqual((await worn()).a,{medals:medals('Medal')});assert.deepEqual((await worn()).emperor,{medals:medals('Medal')});
+await without('leagueState/singleton',opened,async()=>assert.deepEqual((await worn()).a,{title:'Secret epithet',medals:medals('Medal','Won in a contest')}));
 assert.doesNotMatch(JSON.stringify(await row('worn_league')),/contest|Secret epithet|School|Not public|achievementCollection/i);
 await agree('after the rights');
 
