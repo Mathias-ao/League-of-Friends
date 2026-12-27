@@ -6,7 +6,7 @@ import type {RecognitionBalance} from './recognitionBalance.js';
 import {COMPETITIVE_RECORDS,FEATURED_READINGS} from './recognitionCatalogue.js';
 import type {GameStatistics,PlayerMeasurement} from './statisticsExperience.js';
 
-export const COMPETITIVE_RECORDS_VERSION='AOF_COMPETITIVE_RECORDS_V1';
+export const COMPETITIVE_RECORDS_VERSION='AOF_COMPETITIVE_RECORDS_V2';
 
 /** A record compares Games in one pool only (14b §3). Every record keeps land and water apart, and two split further. */
 export type RecordPool='LAND'|'WATER'|`LAND_MAP_${number}`|`WATER_MAP_${number}`|'LAND_EXTRA_VILLAGERS'|'WATER_EXTRA_VILLAGERS'|'SEASON_RESULTS';
@@ -16,6 +16,8 @@ export interface RecordStanding {
   /** The identity, plus the pool where it is not the ordinary one. */
   code:string;recordId:string;pool:RecordPool;name:string;tab:string;direction:'MIN'|'MAX';unit:string;
   value:number;holders:RecordHolder[];
+  /** Only where a War Room contest holds it, alone or with others: what the Events alone give, for the time before the Grand Opening. */
+  beforeOpening?:Pick<RecordStanding,'value'|'holders'>|null;
 }
 /** An official Game with its measures. */
 export interface RecordGame {game:GameStatistics;facts:HonourFacts}
@@ -142,31 +144,35 @@ function standing(recordId:string,pool:RecordPool,rows:readonly RecordHolder[],u
   // Every exact tie shares the record. A player's earliest Game with that value stands for them.
   for(const row of rows)if(row.value===value&&!holders.has(row.playerId))holders.set(row.playerId,row);
   return {schemaVersion:COMPETITIVE_RECORDS_VERSION,code:pool==='LAND'||pool==='SEASON_RESULTS'?recordId:recordId+'__'+pool,
-    recordId,pool,name:name+poolName(pool),tab,direction:best==='LOWEST'?'MIN':'MAX',unit,value,
+    recordId,pool,name:named(name,pool),tab,direction:best==='LOWEST'?'MIN':'MAX',unit,value,
     holders:[...holders.values()].sort((a,b)=>a.playerId<b.playerId?-1:1)};
 }
-function poolName(pool:RecordPool):string{
+const named=(name:string,pool:RecordPool)=>{const condition=poolCondition(pool);return condition?`${name} (${condition})`:name;};
+/** What sets a pool apart, in the words every player reads. Empty for the ordinary one. */
+export function poolCondition(pool:RecordPool):string{
   const size=/_MAP_(\d+)$/.exec(pool)?.[1];
-  const parts=[pool.startsWith('WATER')?'water maps':'',size?`${size}-tile map`:'',pool.endsWith('EXTRA_VILLAGERS')?'extra starting Villagers':''].filter(Boolean);
-  return parts.length?' ('+parts.join(', ')+')':'';
+  return [pool.startsWith('WATER')?'water maps':'',size?`${size}-tile map`:'',pool.endsWith('EXTRA_VILLAGERS')?'extra starting Villagers':''].filter(Boolean).join(', ');
 }
 
 /** The current records of one scope. `games` holds each canonical Game once; anything not proven is simply absent. */
 export function buildCompetitiveRecords(games:readonly RecordGame[],balance:RecognitionBalance):RecordStanding[]{
   const ordered=[...games].sort((a,b)=>a.game.orderAtMs-b.game.orderAtMs||
     (a.game.matchId+'\0'+a.game.gameId<b.game.matchId+'\0'+b.game.gameId?-1:1));
-  const pools=new Map<string,{recordId:string;pool:RecordPool;rows:(RecordHolder&{model:string})[]}>();
+  const pools=new Map<string,{recordId:string;pool:RecordPool;rows:(RecordHolder&{model:string;contest:boolean})[]}>();
   for(const entry of ordered)for(const {recordId,playerId,model,reading} of readGameRecords(entry,balance)){
     if(reading.status==='PENDING'||!reading.value||model==='unknown')continue;
     const pool=reading.value.pool as RecordPool,key=recordId+' '+pool;
     const found=pools.get(key)??{recordId,pool,rows:[]};
     pools.set(key,found);
-    found.rows.push({playerId,value:reading.value.value,matchId:entry.game.matchId,gameId:entry.game.gameId,model});
+    found.rows.push({playerId,value:reading.value.value,matchId:entry.game.matchId,gameId:entry.game.gameId,model,contest:entry.game.eventId===null});
   }
   return [...pools.values()].map(({recordId,pool,rows})=>{
     // Values of different measuring methods are never compared (07). The method of the latest Game counts.
-    const model=rows.at(-1)!.model;
-    return standing(recordId,pool,rows.filter(row=>row.model===model).map(({model:_,...row})=>row),RULES[recordId].unit);
+    const of=(games:typeof rows)=>standing(recordId,pool,games.filter(row=>row.model===games.at(-1)!.model).map(({model:_,contest:_contest,...row})=>row),RULES[recordId].unit);
+    const record=of(rows),events=rows.filter(row=>!row.contest);
+    if(events.length===rows.length)return record;
+    const open=events.length?of(events):null;
+    return JSON.stringify(open)===JSON.stringify(record)?record:{...record,beforeOpening:open&&{value:open.value,holders:open.holders}};
   }).sort((a,b)=>a.code<b.code?-1:1);
 }
 
@@ -210,7 +216,7 @@ export function recordsBrokenByEvent(games:readonly RecordGame[],balance:Recogni
         if(!(improvement>0)||scope==='PERSONAL'&&(improvement<BREAKTHROUGH.improvement-1e-12||
           new Set(earlier.map(row=>row.game.matchId+'/'+row.game.gameId)).size<BREAKTHROUGH.earlierGames))return;
         const holders=[...new Map(own.filter(row=>row.value===value).map(row=>[row.playerId,row])).values()];
-        broken.set(eventId,[...broken.get(eventId)??[],{scope,recordId,name:definition.name+poolName(pool),unit:RULES[recordId].unit,value,previous,improvement,
+        broken.set(eventId,[...broken.get(eventId)??[],{scope,recordId,name:named(definition.name,pool),unit:RULES[recordId].unit,value,previous,improvement,
           playerIds:holders.map(row=>row.playerId).sort(),
           games:[...new Map(holders.map(row=>[row.game.matchId+'/'+row.game.gameId,identity(row.game)])).values()],
           previousGame:identity(earlier.find(row=>row.value===previous)!.game)}]);
