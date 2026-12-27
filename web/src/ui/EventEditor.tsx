@@ -1,15 +1,17 @@
-import {useMemo,useRef,useState} from 'react';
+import {useId,useMemo,useRef,useState} from 'react';
 import {compatibleCivilizations,civilizationSetFromConfig,maximumCivilizationRoster,type CivilizationSet} from '../../../functions/src/domain/civilizationCatalogue';
 import {EVENT_TIMING_FIELDS,eventLocalInput,eventLocalInstant,resolveEventTimetable,type EventTimingField} from '../../../functions/src/engines/eventTimetable';
 import {validateEventGameSettings,validateEventPlanning} from '../../../functions/src/engines/eventGameSettings';
 import {defaultEventGame,defaultEventPlanning,displayEventTime,eventTimeLabels,type EventEditorValues,type EventManagementPreview} from '../domain/eventAdministration';
 import {GameSettingsEditor} from './GameSettingsEditor';
+import {EVENT_MOTTO_LENGTH} from '../../../functions/src/domain/eventTile';
 import {EventTileEditor,type PictureUpload} from './EventTileEditor';
 import {newWarmupPolicy,WarmupSettingsEditor} from './WarmupSettingsEditor';
 export function EventEditor({initial,busy,onReview,upload}:{upload?:PictureUpload;initial?:EventManagementPreview;busy:boolean;onReview:(values:EventEditorValues)=>Promise<void>}){
  const old=initial?.current,reference=useRef(old?Date.parse(initial?.timingReferenceAt??'')||Date.now():Date.now());
  const [title,setTitle]=useState(old?.title??''),[description,setDescription]=useState(old?.description??''),[zone,setZone]=useState(old?.timezone??'Europe/Copenhagen');
  const [tile,setTile]=useState({artworkUrl:old?.artworkUrl??null,bannerUrl:old?.bannerUrl??null,tileIcon:old?.tileIcon??null,teaser:old?.teaser??'HIDDEN'});
+ const [motto,setMotto]=useState(old?.motto??''),mottoHint=useId();
  const [zoneEdited,setZoneEdited]=useState(false);
  const originalLocal=(value:string)=>eventLocalInput(Date.parse(value),old?.timezone??'Europe/Copenhagen');
  const [date,setDate]=useState(old?.startsAt?originalLocal(old.startsAt):''),[include,setInclude]=useState(old?.includeWarmup??false),[style,setStyle]=useState(old?.competitionStyle??'BIG_TEAM');
@@ -51,9 +53,10 @@ export function EventEditor({initial,busy,onReview,upload}:{upload?:PictureUploa
    }
   }else if(include&&warmupConfig&&(warmupChanged||include!==old?.includeWarmup))validateEventGameSettings(warmupConfig,'ONE_V_ONE',true);
   if(min!=null&&max!=null&&min>max)throw Error('Minimum participants cannot exceed the limit.');
-  await onReview({title:title.trim(),description,...(old?Object.fromEntries(Object.entries(tile).filter(([key,value])=>value!==(old[key as keyof typeof tile]??(key==='teaser'?'HIDDEN':null)))):tile),timezone:old&&!zoneEdited?old.timezone:zone,includeWarmup:include,competitionStyle:style,gameConfig:structuredClone(old&&!mainChanged?old.gameConfig:main),warmupGameConfig:include?structuredClone(warmupPolicy?.gameConfig??warmupConfig):null,...(warmupPolicy&&include?{warmupPolicy:old?warmupPolicy:{...warmupPolicy,pairingPolicy:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1'}}:{}),planningConfig:structuredClone(old&&!planningChanged?old.planningConfig:planning),minParticipants:min,maxParticipants:max,waitingListEnabled:waiting,signupRosterVisibility:visible,...resolved.values,...(!old?{goldRewardSnapshot:gold}:{})});
+  await onReview({title:title.trim(),description,...(old?Object.fromEntries(Object.entries(tile).filter(([key,value])=>value!==(old[key as keyof typeof tile]??(key==='teaser'?'HIDDEN':null)))):tile),...(!old||(motto.trim()||null)!==(old.motto??null)?{motto:motto.trim()||null}:{}),timezone:old&&!zoneEdited?old.timezone:zone,includeWarmup:include,competitionStyle:style,gameConfig:structuredClone(old&&!mainChanged?old.gameConfig:main),warmupGameConfig:include?structuredClone(warmupPolicy?.gameConfig??warmupConfig):null,...(warmupPolicy&&include?{warmupPolicy:old?warmupPolicy:{...warmupPolicy,pairingPolicy:'AOF_EXCLUSIVE_ORDINARY_WARMUP_V1'}}:{}),planningConfig:structuredClone(old&&!planningChanged?old.planningConfig:planning),minParticipants:min,maxParticipants:max,waitingListEnabled:waiting,signupRosterVisibility:visible,...resolved.values,...(!old?{goldRewardSnapshot:gold}:{})});
  }catch(e){setError(e instanceof Error?e.message:'Review the Event settings.');}}}>
  <label>Event title<input required maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+ <div><label>Motto<input maxLength={EVENT_MOTTO_LENGTH} value={motto} aria-describedby={mottoHint} onChange={e=>setMotto(e.target.value)}/></label><small id={mottoHint} className="admin-help">One sentence below the title that sets the mood. Optional. {motto.length} of {EVENT_MOTTO_LENGTH} characters.</small></div>
  <EventTileEditor title={title} tile={tile} onChange={setTile} upload={upload} busy={busy}/>
  <div className="admin-act-columns"><section className="admin-act-column"><h4>Main Event</h4><label>Main Event date and time<input required type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Main Event format<select value={style} onChange={e=>{setStyle(e.target.value);if(e.target.value!=='FFA')setMain({...main,diplomacyEnabled:false});}}><option value="ONE_V_ONE">1v1 Battles</option><option value="TWO_V_TWO">2v2 Battles</option><option value="BIG_TEAM">Largest teams</option><option value="FFA">Free-for-all</option></select></label>
  {style==='FFA'&&import.meta.env?.VITE_AOF_RECKONING_V1==='enabled'&&<label><input type="checkbox" checked={main.diplomacyEnabled===true} disabled={!!old} onChange={e=>setMain({...main,diplomacyEnabled:e.target.checked})}/>Allow diplomacy</label>}<label>Victory condition<select value={victory} onChange={e=>setMain({...main,victory:{conquest:true,wonder:e.target.value==='STANDARD',relic:e.target.value==='STANDARD',customRuleCode:null}})}><option value="CONQUEST">Conquest</option><option value="STANDARD">Standard (Conquest, Wonder, Relic)</option>{victory==='ORIGINAL'&&<option value="ORIGINAL" disabled>Original: {[main.victory.conquest&&'Conquest',main.victory.wonder&&'Wonder',main.victory.relic&&'Relics',main.victory.customRuleCode].filter(Boolean).join(', ')||'Unspecified'}</option>}</select></label>

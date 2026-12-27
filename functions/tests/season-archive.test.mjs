@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {getSeasonHonours,seasonArchive} from '../lib/queries/seasonArchive.js';
+import {getEventDetail} from '../lib/queries/getEventDetail.js';
 import {getPlayerSiteDirectory} from '../lib/queries/getPlayerSiteDirectory.js';
 
 const at=ms=>Timestamp.fromMillis(ms),as=(uid,data={})=>({auth:{uid},data});
@@ -27,14 +28,17 @@ test('everyone reads the announced standings of past Seasons, and nothing of a d
   assert.deepEqual(open.pastSeasons[0].correction,{championChanged:true,standingsChanged:true});
   assert.doesNotMatch(JSON.stringify(open),/Unannounced|secret|closedBy|"first"|revision/);
   // A frame needs its picture, and the standing what a victory is worth; nothing else of the scoring is sent.
-  memoryFirestore([...world('two'),['events/e',{seasonId:'two',title:'The Ford',status:'PUBLISHED',artworkUrl:'https://example.test/ford.jpg',scoringSnapshot:{rules:{modelVersion:'AOF_SEASON_POINTS_V2',diplomacyEnabled:false,emperorPlayerId:'e'}}}],
-    ['events/d',{seasonId:'two',title:'A quiet plan',status:'DRAFT',artworkUrl:'https://example.test/quiet.jpg'}],
-    ['events/t',{seasonId:'two',title:'All Hallows',description:'Secret rules',status:'DRAFT',teaser:'TITLE',tileIcon:'moon',artworkUrl:'https://example.test/moon.jpg',startsAt:at(9000)}],
-    ['events/i',{seasonId:'two',title:'The hidden name',status:'DRAFT',teaser:'ICON',tileIcon:'flame',startsAt:at(8000)}],
+  memoryFirestore([...world('two'),['events/e',{seasonId:'two',title:'The Ford',status:'PUBLISHED',motto:'Hold the ford.',artworkUrl:'https://example.test/ford.jpg',scoringSnapshot:{rules:{modelVersion:'AOF_SEASON_POINTS_V2',diplomacyEnabled:false,emperorPlayerId:'e'}}}],
+    ['events/d',{seasonId:'two',title:'A quiet plan',motto:'Not yet told.',status:'DRAFT',artworkUrl:'https://example.test/quiet.jpg'}],
+    ['events/t',{seasonId:'two',title:'All Hallows',description:'Secret rules',motto:'Not yet told.',status:'DRAFT',teaser:'TITLE',tileIcon:'moon',artworkUrl:'https://example.test/moon.jpg',startsAt:at(9000)}],
+    ['events/i',{seasonId:'two',title:'The hidden name',motto:'Not yet told.',status:'DRAFT',teaser:'ICON',tileIcon:'flame',startsAt:at(8000)}],
     ['events/o',{seasonId:'one',title:'Another Season',status:'DRAFT',teaser:'TITLE',tileIcon:'sun'}]]);
   const directory=await getPlayerSiteDirectory.run(as('u')),{events}=directory;
   assert.deepEqual(directory.teasers,[{icon:'flame',title:null},{icon:'moon',title:'All Hallows'}],'only what the Emperor chose, in order');
-  assert.doesNotMatch(JSON.stringify(directory),/quiet|hidden name|Secret|moon\.jpg|Another Season/);
+  assert.doesNotMatch(JSON.stringify(directory),/Not yet told|quiet|hidden name|Secret|moon\.jpg|Another Season/);
+  assert.deepEqual(events.map(row=>row.motto),['Hold the ford.']);
+  for(const eventId of ['d','t','i'])await assert.rejects(getEventDetail.run(as('u',{eventId})),error=>error.code==='permission-denied'&&!/Not yet told/.test(JSON.stringify(error)+error.message));
+  assert.equal((await getEventDetail.run(as('u',{eventId:'e'}))).event.motto,'Hold the ford.');
   assert.deepEqual(events.map(row=>[row.title,row.artworkUrl,row.scoringRules]),[['The Ford','https://example.test/ford.jpg',{modelVersion:'AOF_SEASON_POINTS_V2',diplomacyEnabled:false}]],'a draft stays with the administrators');
   // The break: nothing is current, and the standings are still there.
   memoryFirestore(world(null,{two:{...seasons.two,status:'COMPLETED',finalSnapshot:final({correction:null})}}));
