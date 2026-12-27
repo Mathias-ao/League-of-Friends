@@ -21,7 +21,7 @@ export function SeasonStanding({snapshot:s,next,openPlayer,enter}:{snapshot:Leag
   const gap=above?(above.leaguePoints??0)-points:0,worth=victoryWorth(next);
   const pointsWord=(value:number)=>formatLeaguePoints(value)+(value===1?' point':' points');
   return <section className="season-standing" aria-label="Season standing">
-    <header className="retainer-cornice"><h2>Season Standing</h2><p>First at the end is Champion of {s.season?.name}</p></header>
+    <header className="inscription"><h2>Season Standing</h2><p>First at the end is Champion of {s.season?.name}</p></header>
     <div className="standing-hall">
       {s.emperor&&<EmperorBanner emperor={s.emperor} mine={s.emperor.playerId===viewerId} openPlayer={openPlayer}/>}
       {!s.enteredSeason?<div className="standing-way"><button type="button" className="campaign-enter" onClick={enter}>Enter Season {numeral(s.seasonPlan?.number??1)}<ArrowRight size={16} aria-hidden="true"/></button></div>

@@ -76,12 +76,12 @@ const ladder=[{...row('ada',1,9)},{...row('bo',2,6)},{...row('cy',3,6),mainEvent
 const running={season:{seasonId:'s2',name:'The Second',status:'ACTIVE'},seasonPlan:{number:2,plannedMainEvents:9},enteredSeason:true,standings:ladder,emperor:row('eve',0,5),
   events:[{eventId:'n',title:'The Ford',status:'PUBLISHED',startsAt:'2099-01-01T00:00:00Z',competitionStyle:'ONE_V_ONE',scoringRules:{modelVersion:'AOF_SEASON_POINTS_V2'}}]} as unknown as Partial<LeagueSnapshot>;
 
-test('the Emperor hangs above the ranking, the first three carry their medals, and the viewer reads the way up',async()=>{
+test('the Emperor hangs above the ranking, the first alone carries medal and gold, and the viewer reads the way up',async()=>{
   const page=await show(running,{mode:'live'}),way=()=>page.document.querySelector('.standing-way')!.textContent!;
-  assert.deepEqual([...page.document.querySelectorAll('.season-ladder tbody tr')].map(entry=>entry.className),['place-1','place-2 mine','place-3','','']);
+  assert.deepEqual([...page.document.querySelectorAll('.season-ladder tbody tr')].map(entry=>entry.className),['place-1','mine','','','']);
   assert.match(page.document.querySelector('.emperor-banner')!.textContent!,/EVE.*3–1/);assert.equal(page.document.querySelector('.season-ladder .emperor-banner'),null);
   assert.match(way(),/^3 points to ADAVictory in The Ford brings 10 points$/);
-  assert.deepEqual([...page.document.querySelectorAll('.season-ladder tbody tr')].map(entry=>entry.querySelector('td')!.textContent),['I1','II2','III3','4','5']);
+  assert.deepEqual([...page.document.querySelectorAll('.season-ladder tbody tr')].map(entry=>entry.querySelector('td')!.textContent),['I1','2','3','4','5']);
   // Wins are named where they decided a tie.
   assert.match(page.document.querySelector('.season-ladder')!.textContent!,/DI2 Main Event wins, 1 Warmup wins/);
   assert.equal(page.document.querySelector('.rank-movement'),null,'no movement without the earlier rank');

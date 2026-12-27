@@ -26,7 +26,7 @@ test('participation requires a confirmed place and published rules do not infer 
   assert.equal(eventParticipation({...event,viewer:{...event.viewer!,signupState:'WAITING_LIST'}}).kind,'waiting');
   assert.equal(eventParticipation({...event,viewer:{...event.viewer!,signupState:'NONE'}}).kind,'unanswered');
   assert.equal(eventParticipation({...event,viewer:{...event.viewer!,rsvp:'NO'}}).kind,'declined');
-  assert.equal(publishedGameRules(config),'Arena · Conquest · RANDOM civilizations');
+  assert.equal(publishedGameRules(config),'Arena · Conquest · Random civilizations');
   assert.doesNotMatch(publishedGameRules(undefined),/Standard Victory|30 minutes/);
 });
 
