@@ -70,7 +70,7 @@
 
 .record-office [aria-expanded]>svg:last-child{transition:transform .16s}
 .record-office [aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
-@media(min-width:1400px){.season-record-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.record-hall .season-record{border-inline-start:1px solid #8a683a66}.record-hall .season-record:nth-child(4n+1){border-inline-start:0}}
+@media(min-width:1400px){.season-record-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.record-hall .season-record{border-inline-start:1px solid #8a683a66}.record-hall .season-record:nth-child(4n+1){border-inline-start:0}.record-hall .season-record>b{font-size:1.5rem}}
 
 /* Choices for the ledger. */
 .office-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem clamp(.8rem,2vw,1.8rem);padding:.75rem clamp(.8rem,2vw,1.6rem);border-top:1px solid #000}
