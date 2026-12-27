@@ -4,7 +4,7 @@
 button.event-panorama{cursor:pointer}
 .event-panorama:focus-visible{outline:2px solid #ffe2a4;outline-offset:3px}
 .panorama-art{position:absolute;z-index:-1;inset:5px 5px 5px auto;width:calc(74% - 5px);height:calc(100% - 10px);object-fit:cover;object-position:100% 50%;mask-image:linear-gradient(90deg,transparent,#0007 28%,#000 55%);transition:transform .6s ease,filter .3s}
-.panorama-emblem{position:absolute;z-index:-1;inset:0 27% 0 auto;width:auto;height:74%;margin-block:auto;color:#d9b775;opacity:.2}
+.panorama-emblem{position:absolute;z-index:-1;inset:0 27% 0 auto;width:auto;height:74%;margin-block:auto;opacity:.34}
 .panorama-text{display:grid;gap:.35rem;justify-items:start;min-width:0;max-width:min(56%,660px);text-shadow:0 1px 6px #000}
 .panorama-text small{color:#d9b775;font:600 .84rem/1.4 Inter,sans-serif;letter-spacing:.04em}
 .event-panorama strong{font:600 clamp(1.5rem,2.7vw,2.25rem)/1.12 Cinzel,serif;overflow-wrap:anywhere;text-wrap:balance}
@@ -25,13 +25,11 @@ button.event-panorama{cursor:pointer}
 /* The past is grey as aged stone. Its colours return slowly, like a memory, when it is visited. */
 .event-panorama.concluded{min-height:172px;border-color:#7f7665;background:linear-gradient(100deg,#201c17 35%,#13110e);box-shadow:0 12px 24px #0008,inset 0 0 0 4px #100e0b,inset 0 0 0 5px #7f76654d}
 .concluded .panorama-art{filter:grayscale(1) sepia(.24) brightness(.86) contrast(1.06);transition:filter 1.1s ease}
-.concluded .panorama-emblem{color:#aaa08c}
 .event-panorama.concluded strong{color:#e0d8c6;font-size:clamp(1.3rem,2.1vw,1.75rem)}
 .concluded .panorama-text em{color:#c8bea9;font-size:1.08rem}
 .concluded :is(.panorama-text small,.panorama-facts b){color:#b9ae98}
 .concluded .panorama-open{border-color:#7f7665;color:#e0d8c6}
 .event-panorama.teased{justify-content:flex-start;gap:1.6rem;min-height:104px;border-color:#94733f80;background:linear-gradient(100deg,#1f1610,#120c08)}
-.event-panorama.teased svg{flex:none;color:#e3bf7e}
 .event-panorama.teased strong{font-size:1.45rem}
 .event-panorama.undisclosed{border-style:dashed;box-shadow:none}
 .undisclosed i{flex:none;width:46px;color:#cfa863;font:600 2.7rem/1 Cinzel,serif;text-align:center}

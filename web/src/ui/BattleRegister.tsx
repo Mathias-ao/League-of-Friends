@@ -1,13 +1,13 @@
 import {Fragment,useState,type ReactNode} from 'react';
 import {ArrowRight,Search,Swords} from 'lucide-react';
-import type {EventTileIcon} from '../../../functions/src/domain/eventTile';
 import {awaitingBattles,battleOrigin,battleSides,battleState,isPastBattle,pastBattles,type BattleSide} from '../domain/battleRegister';
 import {publishedEventWindow} from '../domain/eventPlaque';
 import {formatName,isWarmupMatch,type EventRecord,type MatchRecord} from '../domain/league';
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import type {ViewProps} from './App';
-import {formatIcon,tileIcons} from './EventGallery';
+import {formatIcon} from './EventGallery';
+import {Insignia} from './Insignia';
 import {DateLabel} from './Primitives';
 import {HeraldicShield} from './RetainerPortrait';
 import {TeamStandard} from './TeamStandard';
@@ -38,9 +38,9 @@ function Confrontation({match,viewerId}:{match:MatchRecord;viewerId?:string}){
 
 function Entry({match,events,viewerId,now,featured=false,openMatch}:{match:MatchRecord;events:EventRecord[];viewerId?:string;now:number;featured?:boolean;openMatch:(id:string)=>void}){
   const {event,number,act}=battleOrigin(match,events),{state,label}=battleState(match,now),past=isPastBattle(match);
-  const Icon=event?tileIcons[(event.tileIcon??formatIcon(event.competitionStyle)) as EventTileIcon]??Swords:Swords,mine=match.participants.some(player=>player.playerId===viewerId);
+  const insignia=event?event.tileIcon??formatIcon(event.competitionStyle):'swords',mine=match.participants.some(player=>player.playerId===viewerId);
   const action=state==='confirm'?'Review the result':state==='disputed'?'Review the dispute':state==='opens'?'View the schedule':'Enter the Field of Battle';
-  const origin:ReactNode=<span className="register-origin"><Icon size={featured?30:26} strokeWidth={1.4} aria-hidden="true"/>
+  const origin:ReactNode=<span className="register-origin"><Insignia id={insignia} size={featured?50:34}/>
     <span><b>{event?event.title:'Beyond the Events'}</b><small>{number!=null&&`Event ${numeral(number)} · `}{act??'A Battle of its own'}</small></span></span>;
   return <li><button type="button" className={['register-entry',battleSides(match).shape,match.participants.length>4?'large':'',state,featured?'featured':'',mine?'mine':''].filter(Boolean).join(' ')} onClick={()=>openMatch(match.matchId)}>
     {origin}<Confrontation match={match} viewerId={viewerId}/>
