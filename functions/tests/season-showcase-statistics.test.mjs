@@ -84,6 +84,24 @@ test('genuinely team-only averages exclude 1v1, while tribute requests include s
   assert.equal(row.values.tributeReceived.value,null,'absent receipt-request observation stays unavailable');
 });
 
+test('the lists behind the graphs are passed on whole or not at all', () => {
+  const read = (economy, mapPresence, other = {}) => projectStatistics({scope: {observedUntilMs: 130_000}, participants: [
+    {playerId: 1, replaySlot: 1, economy, mapPresence: {homeAnchor: {method: 'initial_town_center'}, ...mapPresence}},
+    {playerId: 2, replaySlot: 2, mapPresence: {homeAnchor: {method: 'initial_town_center'}, ...other}}]},
+  {matchId: 'm', gameId: 'g', roster: [{playerId: 'a'}, {playerId: 'b'}], mapping: [{replaySlot: 1, playerId: 'a'}, {replaySlot: 2, playerId: 'b'}]}).players;
+  const orders = {status: 'ok', home: 3, neutral: 0, enemy: 1, cells: [[-5, 0, 3], [10, -1, 1]]};
+  const [measured, older] = read({villagersByMinute: {counts: [3, 5, 8]}}, {mapOrders: orders});
+  assert.deepEqual(measured.villagersByMinute, [3, 5, 8]);
+  assert.deepEqual(measured.mapOrders, {home: 3, neutral: 0, enemy: 1, cells: [-0.5, 0, 3, 1, -0.1, 1]});
+  assert.deepEqual([older.villagersByMinute, older.mapOrders], [null, null], 'a Game read before the worker sent them');
+  for (const counts of [null, [], [3, null], [3, -1], 'x']) assert.equal(read({villagersByMinute: {counts}}, {})[0].villagersByMinute, null);
+  for (const wrong of [{status: 'no_starting_town_center_anchor'}, {home: 4}, {cells: [[0, 0]]}, {cells: null}])
+    assert.equal(read({}, {mapOrders: {...orders, ...wrong}})[0].mapOrders, null, JSON.stringify(wrong));
+  const unread = {homeAnchor: {method: 'initial_owned_object_centroid'}};
+  assert.equal(read({villagersByMinute: {counts: [3]}}, unread)[0].villagersByMinute, null);
+  assert.equal(read({}, {mapOrders: orders}, unread)[0].mapOrders, null, 'an opponent whose Town Center was not read');
+});
+
 test('canonical projection maps successor Battle fields into Season measurements', () => {
   const projected = projectStatistics({
     statisticsProjectionVersion: 'AOF_CANONICAL_STATISTICS_V1',

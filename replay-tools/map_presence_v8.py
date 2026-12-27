@@ -9,10 +9,14 @@ from typing import Any, Iterable
 import math
 
 import map_presence as v1
+import map_presence_v4 as v4
 import map_presence_v7 as v7
 
 MAP_PRESENCE_MODEL_VERSION = "AOF_MAP_PRESENCE_V8"
 STARTING_TC_WITNESS_VERSION = "AOF_STARTING_TOWN_CENTER_SOURCE_V1"
+# Tenths of the way between two starting Town Centers. What lies further out counts on the edge.
+ALONG_TENTHS = (-5, 15)
+BESIDE_TENTHS = (-10, 10)
 RELIC_EVIDENCE_VERSION = "AOF_RELIC_TARGETING_V1"
 
 
@@ -124,6 +128,58 @@ def starting_town_centers(initial_objects: Iterable[dict[str, Any]],
     } for pid in sorted(found)}
 
 
+def map_orders(
+    player_id: int, action_events: Iterable[dict[str, Any]], *, width: int, height: int,
+    participants: dict[int, dict[str, Any]], anchors: dict[int, dict[str, Any]],
+) -> dict[str, Any]:
+    """Where a player's commands pointed: by zone, and on the line to the opponent they came closest to.
+
+    One command counts once, by its point with the highest progress. A flare orders nothing. Some commands carry
+    a placeholder outside the map instead of a position.
+    """
+    zones = {"home": 0, "midMap": 0, "forward": 0}
+    cells: dict[tuple[int, int], int] = {}
+    measured = False
+    home = anchors.get(player_id)
+
+    def tenth(value: float, limits: tuple[int, int]) -> int:
+        return max(limits[0], min(limits[1], math.floor(value * 10 + 0.5)))
+
+    if home is not None:
+        measured = v4._relative_position(
+            player_id, home["x"], home["y"], participants=participants, anchors=anchors) is not None
+    for event in action_events if measured else ():
+        if event.get("actorPlayerId") != player_id or event.get("sourceActionName") == "FLARE":
+            continue
+        found = [(row["enemyProgressPercent"], x, y, row) for x, y in v1._command_points(event)
+                 if 0 <= x < width and 0 <= y < height
+                 for row in (v4._relative_position(player_id, x, y, participants=participants, anchors=anchors),)]
+        if not found:
+            continue
+        _, x, y, row = max(found, key=lambda item: item[:3])
+        zones[row["sector"]] += 1
+        enemy = anchors[row["enemyPlayerId"]]
+        way_x, way_y = enemy["x"] - home["x"], enemy["y"] - home["y"]
+        square = way_x * way_x + way_y * way_y
+        from_x, from_y = x - home["x"], y - home["y"]
+        cell = (tenth((from_x * way_x + from_y * way_y) / square, ALONG_TENTHS),
+                tenth((way_x * from_y - way_y * from_x) / square, BESIDE_TENTHS))
+        cells[cell] = cells.get(cell, 0) + 1
+    return {
+        "layer": "reconstructed",
+        "status": "ok" if measured else "no_starting_town_center_anchor",
+        "home": zones["home"] if measured else None,
+        "neutral": zones["midMap"] if measured else None,
+        "enemy": zones["forward"] if measured else None,
+        "cells": [[along, beside, count] for (along, beside), count in sorted(cells.items())] if measured else None,
+        "cellUnit": "tenths of the distance between the two starting Town Centers",
+        "basis": (
+            "positioned player commands inside the map, by Enemy Progress; cells give along and beside the line to "
+            "the opponent of highest progress. A command shows where a player pointed, not that units arrived"
+        ),
+    }
+
+
 def project_map_presence(
     *, manifest: dict[str, Any], catalog: dict[str, Any],
     initial_objects: Iterable[dict[str, Any]], build_events: Iterable[dict[str, Any]],
@@ -154,7 +210,14 @@ def project_map_presence(
             "position": {"x": x, "y": y},
             "building": {"rawId": 82},
         })
+    participants = v1._participants(manifest)
+    anchors = v1._home_anchors(manifest, catalog, objects)
+    map_data = (manifest.get("initialState") or {}).get("map") or {}
     for player_id, row in result.items():
+        row["mapOrders"] = map_orders(
+            int(player_id), actions, width=int(map_data.get("width") or 1), height=int(map_data.get("height") or 1),
+            participants=participants, anchors=anchors,
+        )
         row["modelVersion"] = MAP_PRESENCE_MODEL_VERSION
         row["relicControl"] = relics[player_id]
         row["startingTownCenters"] = tc_sources[player_id]

@@ -7,6 +7,7 @@ request/command evidence rather than proof of completion or survival.
 from __future__ import annotations
 
 from collections import defaultdict
+from itertools import accumulate
 from typing import Any
 
 import economy_statistics as v4
@@ -46,6 +47,30 @@ def _villagers_by_10_minutes(
         "basis": (
             "qualified starting Villager count + net decoded Villager queue amount through 10:00; "
             "queue requests do not prove unit completion or survival"
+        ),
+    }
+
+
+def _villagers_by_minute(
+    production: list[dict[str, Any]], *, starting_villagers: int, observed_until_ms: Any,
+) -> dict[str, Any]:
+    """The method of the 10:00 and 20:00 estimates at the end of every full minute, 0:00 first."""
+    rows = [(event.get("atMs"), event.get("signedAmount")) for event in production if event.get("unitId") == 83]
+    counts = None
+    if type(observed_until_ms) is int and observed_until_ms >= 0 and all(
+            type(at_ms) is int and type(amount) is int for at_ms, amount in rows):
+        change = [0] * (observed_until_ms // 60_000 + 1)
+        for at_ms, amount in rows:
+            minute = max(0, -(-at_ms // 60_000))
+            if minute < len(change):
+                change[minute] += amount
+        counts = [starting_villagers + total for total in accumulate(change)]
+    return {
+        "layer": "reconstructed",
+        "counts": counts,
+        "basis": (
+            "qualified starting Villager count + net decoded Villager queue amount through the end of each minute; "
+            "queue requests do not prove unit completion or survival. Null when an amount is unknown"
         ),
     }
 
@@ -245,6 +270,11 @@ def project_economy_statistics(
         row["villagersBy10Minutes"] = _villagers_by_10_minutes(
             production,
             starting_villagers=starting["villagersUsed"],
+        )
+        row["villagersByMinute"] = _villagers_by_minute(
+            production,
+            starting_villagers=starting["villagersUsed"],
+            observed_until_ms=body.get("durationMs"),
         )
         row["firstMiningCamp"] = _first_camp(builds, catalog, "miningCamps")
         row["firstLumberCamp"] = _first_camp(builds, catalog, "lumberCamps")

@@ -25,6 +25,13 @@ Published statistics read a recording as the game does:
 
 Recordings read before this change keep their numbers. The affected measures carry their method version, so old and new values never share a total, average, ranking, record or personal best.
 
+### The lists behind the graphs
+
+The worker sends two lists for each player of a Game. Both count what a player ordered, not what came of it, and a Game read before the worker sent them has none.
+
+- **Villagers by minute** (`villagersByMinute`): the starting Villagers plus Villagers queued, minus those cancelled, at the end of each full minute from 0:00. It is the method of the 10:00 and 20:00 estimates, so those two entries are the same numbers. A queued Villager is a request; the list does not prove that it was trained or still lived.
+- **Orders on the map** (`mapOrders`): every command with a position inside the map, once. A wall counts by its end nearer to the opponent, and flares do not count. The zones are home (up to 35 % of the way), between, and enemy (from 65 %), against the opponent whose starting Town Center the command came closest to in relation to the player's own. The places lie along the line between the two starting Town Centers and beside it, in tenths of that distance. Whatever lies further out than half the distance behind either Town Center, or one distance to the side, counts on that edge, so the places always add up to the zones. A command shows where a player pointed, not that units arrived. The list is missing where a starting Town Center was not read, as on Nomad.
+
 ### Free-for-all Military Statistics
 Share FFA elimination testimony's qualified attribution and correction authority with Gold. Show confirmed eliminations, eliminations per sufficiently reviewed Battle, most eliminations in a Battle, times eliminated, survival rate over established survival and head-to-head elimination history. Show availability and denominators in Battle, Event, Player and Season views. Pending or disputed testimony supplies no positive claim or measured zero. Attribute testimony evidence to FFA elimination testimony rather than to recording combat measurements.
 

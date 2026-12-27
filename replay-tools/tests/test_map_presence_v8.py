@@ -5,6 +5,41 @@ from map_presence_v8 import project_map_presence, relic_targeting, MAP_PRESENCE_
 from test_map_presence_v4 import CATALOG, participant, initial, action
 
 
+class MapOrdersTests(unittest.TestCase):
+    def orders(self, actions, players=(1, 2), towns=((1, 20, 50), (2, 70, 50), (3, 20, 90))):
+        manifest = {"participants": [participant(p) for p in players],
+                    "initialState": {"map": {"width": 100, "height": 100}}}
+        objects = [initial(f"tc{p}", p, 109, 100 + p, x, y) for p, x, y in towns if p in players]
+        return project_map_presence(manifest=manifest, catalog=CATALOG, initial_objects=objects,
+                                    build_events=[], wall_events=[], action_events=actions)["1"]["mapOrders"]
+
+    def test_every_command_counts_once_by_zone_and_place(self):
+        row = self.orders([
+            action("own", 1, 1, "MOVE", 20, 50), action("middle", 1, 2, "MOVE", 45, 55),
+            action("theirs", 1, 3, "ORDER", 70, 45), action("behind", 1, 4, "MOVE", 0, 50),
+            {**action("wall", 1, 5, "WALL", 20, 50), "endPosition": {"x": 45, "y": 50}},
+            action("placeholder", 1, 6, "SPECIAL", -1, -1), action("signal", 1, 7, "FLARE", 70, 50),
+            action("other", 2, 8, "MOVE", 45, 50),
+        ])
+        self.assertEqual((row["home"], row["neutral"], row["enemy"]), (2, 2, 1))
+        self.assertEqual(row["cells"], [[-4, 0, 1], [0, 0, 1], [5, 0, 1], [5, 1, 1], [10, -1, 1]])
+
+    def test_far_places_count_on_the_edge_and_the_sum_holds(self):
+        row = self.orders([action("far", 1, 1, "MOVE", 99, 99), action("corner", 1, 2, "MOVE", 0, 0)],
+                          towns=((1, 20, 50), (2, 30, 50)))
+        self.assertEqual(row["cells"], [[-5, -10, 1], [15, 10, 1]])
+        self.assertEqual(row["home"] + row["neutral"] + row["enemy"], 2)
+
+    def test_the_opponent_of_highest_progress_gives_the_line(self):
+        row = self.orders([action("south", 1, 1, "MOVE", 20, 90)], players=(1, 2, 3))
+        self.assertEqual((row["enemy"], row["cells"]), (1, [[10, 0, 1]]))
+
+    def test_without_starting_town_centers_there_is_no_answer(self):
+        for towns in (((2, 70, 50),), ((1, 20, 50),)):
+            row = self.orders([action("own", 1, 1, "MOVE", 20, 50)], towns=towns)
+            self.assertEqual((row["home"], row["cells"]), (None, None))
+
+
 class RelicTargetingV1Tests(unittest.TestCase):
     def setUp(self):
         self.objects = [initial("relic", 0, 285, 301, 50, 50)]

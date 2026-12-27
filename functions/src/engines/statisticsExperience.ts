@@ -69,6 +69,20 @@ export interface PlayerMeasurement {
   commendationFacts?:import('./commendationFacts.js').CommendationFacts;
   byAge:Record<string,Record<string,number>>;
   details:{label:string;value:string;atMs:number|null;category:Category}[];
+  /** Starting Villagers and net queue requests at the end of each full minute, 0:00 first: the method of `villagers10` and
+   * `villagers20`. Requests, not Villagers proven to exist. Missing in Games read before the worker sent it. */
+  villagersByMinute?:number[]|null;
+  mapOrders?:MapOrders|null;
+}
+/** Where a player's commands pointed, against the opponent whose starting Town Center they came closest to. A command shows
+ * where the player pointed, not that units arrived. */
+export interface MapOrders {
+  /** Up to 35 % of the way, between, and from 65 %. Together they are the sum of the cells. */
+  home:number;neutral:number;enemy:number;
+  /** One flat list, because Firestore keeps no list inside a list: along, beside, orders; along, beside, orders; … On the
+   * line from the own starting Town Center (0) to the opponent's (1), in tenths of that distance. Everything beyond
+   * -0.5 to 1.5 along or -1 to 1 beside counts on that edge. */
+  cells:number[];
 }
 export interface GameStatistics {
   gameConditions?:GameConditions;
@@ -125,6 +139,18 @@ export function metricEligible(metric:MetricDefinition,game:GameStatistics,playe
   return game.players.some(other=>other.playerId!==player.playerId&&other.team===player.team);
 }
 
+const count=(value:unknown):value is number=>Number.isSafeInteger(value)&&(value as number)>=0;
+function minutes(raw:unknown):number[]|null{
+  const counts=object(raw).counts;
+  return Array.isArray(counts)&&counts.length>0&&counts.every(count)?counts:null;
+}
+function mapOrders(raw:unknown):MapOrders|null{
+  const {status,home,neutral,enemy,cells}=object(raw);
+  if(status!=='ok'||![home,neutral,enemy].every(count)||!Array.isArray(cells))return null;
+  const valid=cells.every(cell=>Array.isArray(cell)&&cell.length===3&&Number.isSafeInteger(cell[0])&&Number.isSafeInteger(cell[1])&&count(cell[2]));
+  if(!valid||cells.reduce((sum,cell)=>sum+cell[2],0)!==home+neutral+enemy)return null;
+  return {home,neutral,enemy,cells:cells.flatMap(([along,beside,orders])=>[along/10,beside/10,orders])};
+}
 /** Normalize only known canonical paths. Unknown values stay null, never zero. */
 export function projectStatistics(raw:unknown, metadata:ProjectionMetadata):GameStatistics {
   const data=object(raw),participants=array(data.participants),episodes=new Map<string,EvidenceEpisode>();
@@ -195,7 +221,8 @@ export function projectStatistics(raw:unknown, metadata:ProjectionMetadata):Game
       opening:text(p.buildOrder?.classification?.label)??text(p.buildOrder?.classification)??text(p.buildOrder?.label),mainUnit:text(compositionSource.dominantUnit?.name),
       values,unavailable,models,composition:requested!==null&&requested>0&&known<=requested?composition:null,
       responseTimes:array(p.execution?.raidResponse?.evidence).map(r=>number(r.responseTimeMs)).filter((n):n is number=>n!==null).map(n=>n/1000),
-      byAge:object(p.economy?.resourceCommitment?.byAge),details:details.slice(0,100)};
+      byAge:object(p.economy?.resourceCommitment?.byAge),details:details.slice(0,100),
+      villagersByMinute:minutes(p.economy?.villagersByMinute),mapOrders:mapOrders(p.mapPresence?.mapOrders)};
     explainUnknownAges(unavailable,p);
     qualifyStatistics(result,p,data.scope,data.commandEvidence,start);
     labelStatisticsInput(models,data.scope);

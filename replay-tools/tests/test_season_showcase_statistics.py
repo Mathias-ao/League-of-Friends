@@ -10,6 +10,7 @@ from economy_statistics_v5 import (
     _trade_units_trained,
     _tribute_metric,
     _villagers_by_10_minutes,
+    _villagers_by_minute,
 )
 from execution_statistics_v2 import project_execution_statistics
 from map_presence_v7 import project_map_presence
@@ -52,6 +53,18 @@ class SeasonShowcaseStatisticsTests(unittest.TestCase):
         self.assertEqual(_first_camp(builds, catalog, "miningCamps")["atMs"], 200_000)
         self.assertEqual(_houses_built(builds, catalog)["count"], 2)
         self.assertEqual(_trade_units_trained(production, catalog)["count"], 2)
+
+    def test_villagers_by_minute_follow_the_checkpoint_method(self):
+        def counts(rows, until=720_500):
+            return _villagers_by_minute(rows, starting_villagers=3, observed_until_ms=until)["counts"]
+        rows = [{"atMs": at, "unitId": 83, "signedAmount": amount} for at, amount in
+                ((0, 1), (60_000, 2), (60_001, 4), (300_000, -1), (600_000, 5), (600_001, 7), (720_400, 9))]
+        line = counts(rows)
+        self.assertEqual(line, [4, 6, 10, 10, 10, 9, 9, 9, 9, 9, 14, 21, 21])
+        self.assertEqual(line[10], _villagers_by_10_minutes(rows, starting_villagers=3)["count"])
+        self.assertEqual(counts([{"atMs": 5, "unitId": 128, "signedAmount": 2}], 59_999), [3])
+        self.assertIsNone(counts([*rows, {"atMs": 700_000, "unitId": 83, "signedAmount": None}]))
+        self.assertIsNone(counts(rows, None))
 
     def test_tribute_sent_and_received_normalize_de_and_legacy_payloads(self):
         events = [
