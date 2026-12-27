@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import Relationship,{reliefs} from '../src/ui/relationshipReliefs';
+import {route} from '../src/ui/WarRoomCords';
 import {cordsOf,RelationshipMarks,RelationshipSlide} from '../src/ui/WarRoomRelationships';
 
 test('three tracks have four distinct milestone reliefs, and a fifth stage looks like the fourth',()=>{
@@ -45,4 +46,21 @@ test('equal standing on both sides is told once, unequal standing with the name 
   const text=(marks:object[])=>renderToStaticMarkup(React.createElement(RelationshipMarks,{marks:marks as never,names:['Aldric','Brida']})).replace(/<[^>]+>/g,'');
   assert.equal(text([{track:'bond',stage:3,direction:'INCOMING'},{track:'bond',stage:3,direction:'OUTGOING'}]),'Fealty· mutual');
   assert.equal(text([{track:'bond',stage:3,direction:'OUTGOING'},{track:'bond',stage:1,direction:'INCOMING'}]),'Fealty· AldricGoodwill· Brida');
+});
+
+test('hostility hangs, bond flows, rivalry pulls taut; none lies across somebody who stands between',()=>{
+  const at=(x:number,y=100)=>({x,y,width:100,height:120}),points=(curve:(t:number)=>{x:number;y:number})=>Array.from({length:41},(_,i)=>curve(i/40));
+  const free=(track:'bond'|'rivalry'|'hostility',stage=3)=>points(route(track,at(0),at(500),stage,[],900).curve);
+  const bow=(line:{x:number;y:number}[])=>line.map((p,i)=>p.y-(line[0].y+(line[40].y-line[0].y)*i/40));
+  assert.ok(Math.max(...bow(free('rivalry')).map(Math.abs))<.001);
+  assert.ok(Math.min(...bow(free('hostility')))>=-.001);
+  const sag=(stage:number)=>Math.max(...bow(free('hostility',stage)));
+  assert.ok(sag(1)<sag(2)&&sag(2)*1.3<sag(3)&&sag(3)<sag(4),'heavier hangs deeper, with a clear step at the third milestone');
+  const wave=bow(free('bond'));assert.ok(wave.slice(1,-1).filter((y,i)=>i&&Math.sign(wave[i+1]-wave[i])!==Math.sign(y-wave[i+1])).length>=1);
+  const other=at(250);
+  for(const track of ['bond','rivalry','hostility'] as const){
+    const way=route(track,at(0),at(500),3,[other],300);
+    assert.ok(points(way.curve).every(p=>Math.abs(p.x-250)>50||p.y>160),track+' passes below');
+    assert.ok(points(way.curve).every(p=>p.y<=312));assert.equal(!!way.nail,track==='rivalry');
+  }
 });

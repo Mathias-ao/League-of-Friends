@@ -6,11 +6,11 @@ import '../imperial-war-room.css';
 import type {CeremonialDisplay} from './LivingWarRoom';
 import {HonourPicture,TrophyCup} from './CourtArt';
 import {WarArch} from './RetainerPortrait';
-import {Cord,CordSample,type Point} from './WarRoomCords';
+import {Cord,CordSample,route,type Portrait} from './WarRoomCords';
 import {cordsOf,keyOf,pairFor,playerName,stageName,TrackEmblem,trackName,tracks,type VisiblePair,type Track} from './WarRoomRelationships';
 
-type PortraitBounds=Point&{width:number;height:number};
-type Scene={width:number;height:number;points:Record<string,PortraitBounds>};
+/** `floor`: how low a cord may hang before it would cover the trophies. */
+type Scene={width:number;height:number;floor:number;points:Record<string,Portrait>};
 const trophies=['Fast Castle','Wonder'] as const;
 
 function HallThreads({hall,players,pairs,shown,focused,open}:{hall:RefObject<HTMLDivElement|null>;players:PlayerRecord[];
@@ -22,13 +22,15 @@ function HallThreads({hall,players,pairs,shown,focused,open}:{hall:RefObject<HTM
     const anchors=[...surface.querySelectorAll<HTMLElement>('[data-ico-anchor]')];
     function measure(){
       const base=surface!.getBoundingClientRect();
-      const points:Record<string,PortraitBounds>={};
+      const points:Record<string,Portrait>={};
       for(const anchor of anchors){
         const bounds=anchor.getBoundingClientRect();
         points[anchor.dataset.icoAnchor!]={x:bounds.left-base.left+bounds.width/2,y:bounds.top-base.top+bounds.height/2,
           width:bounds.width,height:bounds.height};
       }
-      setScene({width:base.width,height:base.height,points});
+      const trophies=surface!.querySelector('.ico-trophies')?.getBoundingClientRect(),low=trophies?trophies.top-base.top-20:base.height;
+      // Where the wings stand below the trophies, the cords pass behind them.
+      setScene({width:base.width,height:base.height,points,floor:Object.values(points).some(point=>point.y>low+200)?base.height:low});
     }
     measure();
     const observer=new ResizeObserver(measure);
@@ -48,29 +50,17 @@ function HallThreads({hall,players,pairs,shown,focused,open}:{hall:RefObject<HTM
     {pairs.flatMap(pair=>{
       const from=scene.points[pair.ids[0]],to=scene.points[pair.ids[1]];
       if(!from||!to)return [];
-      const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy);
-      if(!length)return [];
-      const cords=cordsOf(pair).filter(cord=>shown.has(cord.track));
-      const normal={x:-dy/length,y:dx/length};
+      const others=Object.values(scene.points).filter(other=>other!==from&&other!==to);
       const emphasis=focused?pair.ids.includes(focused)?'strong':'faint':'ordinary';
-      return cords.map((cord,index)=>{
-        const offset=(index-(cords.length-1)/2)*46;
-        // Between two in the same row with others in between, the cord hangs below them, so nobody else seems tied by it.
-        const between=Math.abs(dy)<from.height*.6&&Object.values(scene.points).some(other=>other!==from&&other!==to&&
-          (other.x-from.x)*(other.x-to.x)<0&&Math.abs(other.y-(from.y+to.y)/2)<other.height*.6);
-        const bend=(Math.abs(dx)<38?-24:Math.min(74,length*.17))+offset;
-        const control=between?{x:(from.x+to.x)/2,y:Math.max(from.y,to.y)+from.height*1.6+length*.24+offset*1.75}:
-          {x:(from.x+to.x)/2+normal.x*bend,y:(from.y+to.y)/2+normal.y*bend};
+      return cordsOf(pair).filter(cord=>shown.has(cord.track)).map(cord=>{
         // A cord that only one side holds runs from that side.
         const [start,end]=cord.holder===1?[to,from]:[from,to];
-        const at=(t:number):Point=>({
-          x:(1-t)**2*start.x+2*t*(1-t)*control.x+t*t*end.x,
-          y:(1-t)**2*start.y+2*t*(1-t)*control.y+t*t*end.y,
-        });
-        const tip=Array.from({length:60},(_,i)=>1-i/80).find(t=>{const point=at(t);
+        const {curve,nail}=route(cord.track,start,end,cord.stage,others,scene.floor);
+        const tip=Array.from({length:60},(_,i)=>1-i/80).find(t=>{const point=curve(t);
           return Math.abs(point.x-end.x)>end.width/2+9||Math.abs(point.y-end.y)>end.height/2+9;})??.7;
         return <g key={cord.track} className="ico-cord" data-track={cord.track} data-stage={cord.stage} data-mutual={cord.holder===undefined?'true':undefined} data-emphasis={emphasis} data-pair={keyOf(pair)}>
-          <Cord track={cord.track} curve={at} stage={cord.stage} mutual={cord.holder===undefined} tip={tip}/></g>;
+          <Cord track={cord.track} curve={curve} stage={cord.stage} mutual={cord.holder===undefined} tip={tip}/>
+          {nail&&<circle className="cord-nail" cx={nail.x} cy={nail.y} r={5.5}/>}</g>;
       });
     })}
   </svg>;

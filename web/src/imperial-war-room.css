@@ -127,26 +127,26 @@
 @keyframes ico-drawn {from {opacity:0}}
 .ico-cord {transition:opacity .18s}
 .ico-cord[data-emphasis="faint"] {opacity:.13}
-/* Real things lie on the stone, told apart by their shape: hemp rope for Bond, a studded war strap for Rivalry, a chain for Hostility. */
+/* Hostility hangs, Bond flows, Rivalry pulls taut. Quiet colours: the shape tells the kind, brightness only the focus. */
+.ico-cord {filter:drop-shadow(0 4px 3px #000)}
+.ico-cord[data-emphasis="strong"] {filter:brightness(1.2) drop-shadow(0 4px 3px #000)}
 .ico-cord path {fill:none;stroke-linecap:round;stroke-linejoin:round}
-.ico-cord path.flat {stroke-linecap:butt}
-.ico-cord {--body:#6f6c68;--turn:#c3beb5;filter:drop-shadow(0 4px 3px #000)}
-.ico-cord .cord-edge {stroke:#080605}
-.ico-cord .cord-body {stroke:var(--body)}
-.ico-cord .cord-turn {stroke:var(--turn);opacity:.8}
-.ico-cord .rope-body {stroke:#8c7450}
-.ico-cord .rope-light {stroke:#c6ab7b;opacity:.75}
-.ico-cord .rope-seam {stroke:#33240f}
-.ico-cord .lash-body {stroke:#2f4d6b}
-.ico-cord .lash-turn {stroke:#7d9ab5}
-.ico-cord .strap-body {stroke:#6a171f}
-.ico-cord .strap-light {stroke:#a5434a}
-.ico-cord path:is(.strap-stud,.strap-spike) {fill:#a3a5a9;stroke:#0b0808;stroke-width:1.1}
-.ico-cord path.strap-glint {fill:#eceded}
+.ico-cord .cord-edge,.ico-cord .silk-edge {stroke:#070505}
+.ico-cord .iron-body {stroke:#514d49}
+.ico-cord .iron-light {stroke:#a8a197}
+.ico-cord path.silk-face {fill:#4a6379}
+.ico-cord path.silk-back {fill:#2f4355}
+.ico-cord path.silk-sheen {fill:#8ea2b2;fill-opacity:.42}
+.ico-cord .silk-hem {stroke:#a9b6bf;stroke-opacity:.7}
+.ico-cord path.second.silk-face {fill:#87908f}
+.ico-cord path.second.silk-back {fill:#59615f}
+.ico-cord .yarn-body {stroke:#5b1a1f}
+.ico-cord .yarn-light {stroke:#93484a;opacity:.7}
+.ico-cord .yarn-seam {stroke:#1f0709}
+.ico-cord .yarn-wire {stroke:#948f88}
+.ico-cord:is([data-stage="4"],[data-stage="5"]) .yarn-wire {stroke:#b98f4c}
 .ico-cord .cord-tip {fill:#c9a765;stroke:#1a130b;stroke-width:1}
-/* The fourth milestone has gilded fittings. */
-.ico-cord:is([data-stage="4"],[data-stage="5"]) path:is(.strap-stud,.strap-spike) {fill:#cfa250}
-.ico-cord:is([data-stage="4"],[data-stage="5"]) .lash-turn {stroke:#e0b768}
+.cord-nail {fill:#8a6b41;stroke:#120c06;stroke-width:2}
 .ico-cord-sample {flex:none;overflow:hidden;opacity:.62}
 .ico-toolbar button[aria-pressed="true"] .ico-cord-sample {opacity:1}
 .ico-toolbar button:disabled .ico-cord-sample {opacity:.3}
