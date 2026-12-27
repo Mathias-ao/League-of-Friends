@@ -6,9 +6,11 @@ import type {CeremonialDisplay} from '../../src/ui/LivingWarRoom';
 import {Modal} from '../../src/ui/Primitives';
 import {useOwnerRead} from '../../src/ui/RevealedRetainer';
 import {ChallengeInsignia} from '../../src/ui/ChallengeInsignia';
-import {ReputationRelief} from '../../src/ui/ReputationRelief';
+import {InvitationGlove} from '../../src/ui/CourtArt';
+import {WarRoomDuels} from '../../src/ui/WarRoomDuels';
+import {ChallengeStage} from '../../src/ui/ChallengeStage';
 import {ImperialIconostasis} from './war-room-iconostasis';
-import {fictionalPairs,pairFor,playerName,rankPairs,RelationshipList,RelationshipRegister,RelationshipSlide,
+import {Duo,fictionalPairs,pairFor,playerName,rankPairs,RelationshipList,RelationshipRegister,RelationshipSlide,
   type VisiblePair,type SharedAccount,type Track} from './war-room-relationships';
 
 const rowKey=(row:WarRoomChallenge)=>row.challengeEntryId??row.challengeId+':'+row.challengeRevision;
@@ -78,6 +80,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
   const [selected,setSelected]=useState<string|null>(null);
   const [feedback,setFeedback]=useState<{text:string;error?:boolean}|null>(null);
   const [working,setWorking]=useState(false);
+  const [contract,setContract]=useState('');
   const [kind,setKind]=useState('FORMAL_DUEL');
   const workingRef=useRef(false);
   const boardHeading=useRef<HTMLHeadingElement>(null);
@@ -110,11 +113,19 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
     const anchor=trigger.current;
     if(anchor&&!anchor.isConnected)requestAnimationFrame(()=>boardHeading.current?.focus({preventScroll:true}));
   }
+  /** The challenges of design 12 §5 that the viewer's standing with this Retainer opens. The others are not spoken of. */
+  function offersWith(id:string){
+    const marks=pairFor(pairs,ownerId,id)?.marks??[];
+    const stage=(track:Track,direction:'INCOMING'|'OUTGOING')=>Math.max(0,...marks.filter(mark=>mark.track===track&&(!mark.direction||mark.direction===direction)).map(mark=>mark.stage));
+    const both=(track:Track)=>Math.min(stage(track,'OUTGOING'),stage(track,'INCOMING'));
+    return [stage('rivalry','OUTGOING')>=3&&'FORMAL_DUEL',both('rivalry')>=4&&'TRIAL_OF_SUPREMACY',stage('hostility','OUTGOING')>=3&&'GRUDGE_MATCH',both('hostility')>=3&&'FEUD',
+      both('bond')>=3&&'BROTHERS_IN_ARMS',both('bond')>=4&&'AGAINST_THE_ODDS'].filter((id):id is string=>!!id);
+  }
   function openProfile(id:string,track?:Track){
     setSelected(id);open({type:'profile',id,slide:track?'relationship':'profile',track});
   }
   function openChallenge(id:string,record?:WarRoomChallenge){
-    setKind('FORMAL_DUEL');setSelected(id);open({type:'challenge',id,record:record?rowKey(record):undefined});
+    setKind(offersWith(id)[0]??'FORMAL_DUEL');setContract('');setSelected(id);open({type:'challenge',id,record:record?rowKey(record):undefined});
   }
 
   async function act(action:()=>Promise<void>,text:string){
@@ -149,8 +160,8 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
   function recordsList(list:WarRoomChallenge[],prefix?:string){
     const renderRows=(items:WarRoomChallenge[])=><ul className="ico-records">{items.map(row=><li key={rowKey(row)}>
       <button type="button" onClick={()=>openChallenge(counterpart(row).playerId,row)}>
-        <ChallengeInsignia id={kindOf(row)} form="register" height={46}/>
-        <span><strong>{prefix}{playerName(counterpart(row))}</strong><small>{catalogue.find(entry=>entry.id===kindOf(row))!.name} · {statusOf(row)}</small></span><ArrowRight size={15} aria-hidden="true"/>
+        <Duo left={owner} right={counterpart(row)}/>
+        <span><strong>{prefix}{playerName(counterpart(row))}</strong><small>{catalogue.find(entry=>entry.id===kindOf(row))!.name} · {statusOf(row)}</small></span><ChallengeInsignia id={kindOf(row)} form="register" height={42}/>
       </button>
     </li>)}</ul>;
     return <>{renderRows(list.slice(0,4))}{list.length>4&&<details className="ico-more">
@@ -165,7 +176,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
         aria-haspopup="dialog" aria-label={'Invitation from '+playerName(row.challenger)}
         onAnimationEnd={()=>setArrivals(before=>new Set([...before].filter(id=>id!==key)))}
         onClick={()=>openChallenge(row.challenger.playerId,row)}>
-        <ReputationRelief track="cruelty" stage={0} label="Gauntlet"/><span>{playerName(row.challenger)}</span>
+        <InvitationGlove/><span>{playerName(row.challenger)}</span>
       </button>;
     })}
   </div>;
@@ -181,37 +192,44 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
     const issued=row&&dateOf(row.createdAt);
     const answered=row&&dateOf(row.respondedAt);
     const completed=row&&dateOf(row.completedAt);
-    const shown=catalogue.find(entry=>entry.id===(row?kindOf(row):kind))!,playable=shown.id==='FORMAL_DUEL';
+    const offered=offersWith(target.playerId),shown=catalogue.find(entry=>entry.id===(row?kindOf(row):kind))!,playable=shown.id==='FORMAL_DUEL';
+    if(data&&!record&&!row){
+      const day=864e5,duel=(contractId:string,status:'ARRANGED'|'RESOLVED',at:number,map:string,won?:string)=>({contractId,revision:1,status,issuerPlayerId:ownerId,opponentPlayerId:target.playerId,
+        terms:{map,civilizations:'Any',victory:'CONQUEST' as const},offeredTimes:[at],agreedAtMs:at,rescheduleBy:null,cancelBy:null,fee:60,reservation:status==='ARRANGED'?'HELD':'SPENT',feeReview:null,completeByMs:null,
+        matchId:null,outcome:won?{winningPlayerIds:[won]}:null,expiresAtMs:null,independentReviewer:true});
+      const read={value:{version:'AOF_FORMAL_DUEL_V1',fee:60,availableGold:240,duels:[duel('sample-open','ARRANGED',Date.now()+3*day,'Arabia'),duel('sample-past','RESOLVED',Date.now()-35*day,'Black Forest',ownerId)]},loading:false,error:false,retry:async()=>{}};
+      return <div className="ico-challenge-content">
+        <ChallengeStage left={owner} right={target} id={shown.id}/>
+        {offered.length>1&&<div className="ico-offers" role="group" aria-label="Kind of challenge">{offered.map(id=><button key={id} type="button" aria-pressed={id===shown.id} onClick={()=>{setKind(id);setContract('');}}>
+          <ChallengeInsignia id={id} form="register" height={34}/>{catalogue.find(entry=>entry.id===id)!.name}</button>)}</div>}
+        {playable?<WarRoomDuels issuable={offered.includes('FORMAL_DUEL')} key={target.playerId+contract} contextual repository={{issueWarRoomDuel:async()=>{},answerWarRoomDuel:async()=>{}} as unknown as LeagueRepository} viewerId={ownerId} players={snapshot.players}
+          sharedRead={read as never} opponentId={contract?undefined:target.playerId} contractId={contract||undefined} openContract={setContract}/>:
+          <p className="sm-sample">{shown.format} · {shown.gold}. Sample only: this challenge is not built yet.</p>}
+        {notice}
+      </div>;
+    }
     return <div className="ico-challenge-content">
       {!data?readState:record&&!row?<p>This challenge record is unavailable.</p>:<article className={'ico-challenge-sheet'+(reply?' ico-invitation-paper':'')}>
-        <ChallengeInsignia id={shown.id} form="ceremonial" height={186}/>
-        <h3>{shown.name}</h3>
+        <ChallengeStage left={owner} right={target} id={shown.id}/>
         {reply&&<p>Invitation from {playerName(target)}</p>}
         <dl className="ico-terms">
-          <div><dt>Format</dt><dd>{shown.format}</dd></div>
-          <div><dt>Gold cost</dt><dd>{shown.gold}</dd></div>
+          {row&&<div><dt>Gold cost</dt><dd>{shown.gold}</dd></div>}
           {row&&<div><dt>Status</dt><dd>{statusOf(row)}</dd></div>}
           {issued&&<div><dt>Issued</dt><dd>{issued}</dd></div>}
           {answered&&<div><dt>Answered</dt><dd>{answered}</dd></div>}
           {completed&&<div><dt>Completed</dt><dd>{completed}</dd></div>}
         </dl>
         <p>Both Retainers must consent and agree on the map, eligible civilizations and victory conditions.</p>
-        {!row&&(playable?<p>The issuer needs a verified Rivalry and enough available Gold.</p>:<p>Sample only: this challenge is not built yet.</p>)}
         {row?.eligibilityReview==='INVALIDATED'&&<p>Challenge eligibility was corrected.</p>}
         {row?.eligibilityReview==='PENDING_SOURCE'&&<p>Original qualification is pending review.</p>}
         <div className="ico-actions">
-          {canChallenge&&playable&&<button type="button" className="ico-primary" disabled={working} onClick={()=>issue(target.playerId)}>Throw the Gauntlet</button>}
           {canRespond&&row&&<>
             <button type="button" className="ico-primary" disabled={working} onClick={()=>answer(row,'ACCEPT')}>Accept</button>
             <button type="button" disabled={working} onClick={()=>answer(row,'DECLINE')}>Decline</button>
           </>}
         </div>
         {reply&&!canRespond&&<p>Replies are paused until this invitation’s qualification is verified.</p>}
-        {!row&&playable&&!canChallenge&&<p>No current challenge is available with this Retainer.</p>}
       </article>}
-      {!record&&!row&&<section className="sm-catalogue" aria-label="The twelve challenges, a sample"><h3>The twelve challenges</h3>
-        <div role="group" aria-label="Challenge">{catalogue.map(entry=><button key={entry.id} type="button" aria-pressed={entry.id===kind} onClick={()=>setKind(entry.id)}>
-          <ChallengeInsignia id={entry.id} form="ceremonial" height={78}/><span>{entry.name}</span></button>)}</div></section>}
       {notice}
       <section className="ico-challenge-history" aria-label="Challenge history">
         <h3>Challenge history</h3>
@@ -222,15 +240,16 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
 
   const target=view&&(view.type==='profile'||view.type==='challenge')?player(view.id):undefined;
   const pair=target?pairFor(pairs,ownerId,target.playerId):undefined;
+  const shownRow=view?.type==='challenge'?rows.find(item=>rowKey(item)===view.record)??(!view.record&&target?invitations.find(item=>includesPlayer(item,target.playerId)):undefined):undefined;
   const accent=(view?.type==='profile'?view.track:undefined)??
     (pair?[...pair.marks].sort((a,b)=>b.stage-a.stage)[0]?.track:undefined);
   const dialogTitle=view?.type==='profile'&&target?playerName(target):
-    view?.type==='challenge'&&target?'Challenge · '+playerName(target):
+    view?.type==='challenge'&&target?catalogue.find(entry=>entry.id===(shownRow?kindOf(shownRow):kind))!.name:
       view?.type==='register'?'Relationship register':'Relationship progression';
   return <>
     <ImperialIconostasis players={snapshot.players} emperorId={snapshot.emperor?.playerId} viewerId={ownerId}
       pairs={pairs} ceremonial={ceremonial} selected={selected} invitationGauntlets={gauntlets}
-      openProfile={openProfile} openChallenge={openChallenge} openDeeds={()=>open({type:'chronicle'})}>
+      openProfile={openProfile} openChallenge={openChallenge} mayChallenge={id=>offersWith(id).length>0||[...upcoming,...invitations].some(row=>includesPlayer(row,id))} openDeeds={()=>open({type:'chronicle'})}>
       <section className="ico-board" aria-label="Challenge Board">
         <h2 tabIndex={-1} ref={boardHeading}>Challenge Board</h2>
         {data?.status==='CLOSED'&&<p>Challenges are closed.</p>}
@@ -248,7 +267,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
         {pairs.length?<RelationshipList players={snapshot.players} pairs={rankPairs(pairs).slice(0,5)} open={showRelationship}/>:
           <p>No relationships have been established.</p>}
         <button type="button" className="ico-explore" aria-haspopup="dialog" onClick={()=>open({type:'register'})}>
-          Explore all relationships <ArrowRight size={15} aria-hidden="true"/>
+          Explore all <ArrowRight size={15} aria-hidden="true"/>
         </button>
       </section>
     </ImperialIconostasis>

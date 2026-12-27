@@ -78,7 +78,7 @@
 .profile-rule>:not(h3){order:2}
 .profile-link{display:inline-flex;align-items:center;gap:.5rem;min-height:40px;padding:0;border:0;background:none;color:var(--brass);font:500 .94rem Inter,sans-serif}
 
-.profile-records,.profile-battle-record{padding:.75rem 0 1.05rem}
+.retainer-page :is(.profile-records,.profile-battle-record){padding:.75rem 0 1.05rem}
 .honour-none{margin:.5rem 0 .3rem;color:var(--portrait-muted);font:italic 1.05rem Georgia,serif}
 .honour-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:.5rem 0;margin:.4rem 0 0;padding:0;list-style:none}
 .honour-row.shelf{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -118,9 +118,9 @@
 .battle-line em{color:var(--portrait-muted);font:italic 1.05rem Georgia,serif}
 .battle-line.won em{color:#efc374}
 .battle-line.lost em{color:#e0988a}
-.profile-battle-empty{padding:.3rem 0}
-.profile-battle-empty strong{color:var(--portrait-muted);font:italic 1.05rem Georgia,serif}
-.profile-battle-record>button{min-height:44px;margin-top:.6rem;padding:0;border:0;background:none;color:var(--brass);font:500 .92rem Inter,sans-serif;text-decoration:underline;text-underline-offset:.25em}
+.retainer-page .profile-battle-empty{padding:.3rem 0}
+.retainer-page .profile-battle-empty strong{color:var(--portrait-muted);font:italic 1.05rem Georgia,serif}
+.retainer-page .profile-battle-record>button{min-height:44px;margin-top:.6rem;padding:0;border:0;background:none;color:var(--brass);font:500 .92rem Inter,sans-serif;text-decoration:underline;text-underline-offset:.25em}
 
 /* In the window that opens elsewhere, the close button stands on the plate. */
 dialog.modal:has(.retainer-page) .modal-heading{position:sticky}

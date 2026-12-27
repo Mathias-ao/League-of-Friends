@@ -1,6 +1,6 @@
 /* Preview chrome only. The profile itself uses the shipped stone/ruby stylesheets unchanged. */
 .sm-page{min-height:100vh;padding:0 0 48px;background:#15110f;color:#e9dcc2}
-.sm-banner{display:flex;flex-direction:column;gap:2px;padding:10px 20px;background:#3b0f12;border-bottom:1px solid #8c6a2f;font:600 .78rem Inter,sans-serif;letter-spacing:.06em}
+.sm-banner{display:flex;flex-direction:column;gap:0;padding:10px 20px;background:#3b0f12;border-bottom:1px solid #8c6a2f;font:600 .78rem Inter,sans-serif;letter-spacing:.06em}
 .sm-banner span{font-weight:400;letter-spacing:0;opacity:.85}
 .sm-controls{display:flex;flex-wrap:wrap;gap:14px 28px;padding:14px 20px;border-bottom:1px solid #4a3d28}
 .sm-controls [role=group]{display:flex;flex-wrap:wrap;gap:8px}
@@ -19,9 +19,4 @@
 .sm-stage-name{display:flex;flex-direction:column;align-items:flex-end;font-family:Cinzel,serif;color:#e3c27a}
 .sm-honest{font:italic 400 .85rem Inter,sans-serif;opacity:.85;text-align:right}
 .sm-extension{background:rgba(201,161,74,.06)}
-/* All twelve challenges in the Challenge window: a study for the room, not part of it. */
-.sm-catalogue{margin-top:1rem}.sm-catalogue h3{margin:0 0 .6rem;color:#f2a4b5;font:600 1.05rem Cinzel,serif}
-.sm-catalogue>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
-.sm-catalogue button{display:grid;justify-items:center;gap:5px;min-height:122px;padding:9px 5px;border:1px solid #4e2022;background:radial-gradient(ellipse at 50% 35%,#29262b,#121013 78%);color:#ddc8d2;font:600 .76rem/1.25 Cinzel,serif;cursor:pointer}
-.sm-catalogue button:hover{border-color:#9d747f}
-.sm-catalogue button[aria-pressed=true]{border-color:#e0707f;box-shadow:0 0 0 1px #e0707f}
+.sm-sample{text-align:center}

@@ -1,52 +1,27 @@
-/* The Imperial War Room. One carved screen, with its working surfaces cut into the same plinth. */
-.ico-room {
-  --ico-black:#111016;
-  --ico-stone:
-    linear-gradient(119deg,transparent 28%,#030305a8 28.2% 28.5%,#5f657831 28.65%,transparent 29%),
-    linear-gradient(147deg,transparent 73%,#58586625 73.2%,#07070b7d 73.45%,transparent 74%),
-    linear-gradient(159deg,#23232a,#0c0b10 65%,#17141a);
-  --ico-bevel:linear-gradient(180deg,#55535f 0 8%,#22212b 10% 27%,#393743 29% 42%,#111016 45% 77%,#07070c 78%);
-  --ico-rule:#64505c;
-  --ico-text:#eee4e9;
-  --ico-muted:#cebac5;
-  --ico-crimson:#f28d98;
-  --ico-gold:#d4af6c;
-  color:var(--ico-text);background:var(--ico-black);box-shadow:0 12px 50px #0e080bd9,0 0 0 1px #60505a;
+/* The Imperial War Room: one monument of black stone. Red is spoken by titles and acts, gold only by recognition. */
+.ico-room,.ico-window {
+  --ico-ink:#eddfc7;--ico-muted:#cabda7;--ico-title:#d9535c;--ico-section:#dd6d72;--ico-edge:#4b4844;--ico-hair:#4b484480;
+  --ico-stone:linear-gradient(112deg,transparent 0 27%,#0000004d 27.1% 28.2%,transparent 28.3% 76%,#0000005c 76.1% 100%),linear-gradient(100deg,#171616,#080807 46%,#121111 78%,#0a0a09);
 }
-:is(.ico-room,.ico-window) [data-track="bond"] {--thread:#90d3c7}
-:is(.ico-room,.ico-window) [data-track="rivalry"] {--thread:#f68a74}
-:is(.ico-room,.ico-window) [data-track="hostility"] {--thread:#d19aef}
-.ico-room button:focus-visible,.ico-window :is(button,input,select):focus-visible {
-  outline:2px solid #ffc8d2;outline-offset:3px;
-}
+.ico-room {color:var(--ico-ink);background:#080807;box-shadow:none;font-family:Inter,sans-serif}
+.content-region:has(.ico-room) .content-shell {max-width:none;padding-inline:0;padding-top:0}
+.content-region:has(.ico-room) .site-footer {margin-inline:clamp(16px,4.2vw,60px)}
+.ico-room button {border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.ico-room button:focus-visible,.ico-window :is(button,input,select):focus-visible {outline:2px solid #f3cfc9;outline-offset:3px}
 .ico-cornice {
-  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.6rem;min-height:117px;
-  position:relative;padding:.9rem clamp(.8rem,2.4vw,2rem) 1.3rem;background:var(--ico-stone);
-  box-shadow:inset 0 0 0 5px #09090d,inset 0 0 0 6px #b1a3b543;
+  position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.6rem;min-height:128px;
+  padding:1rem clamp(1rem,2.8vw,2.5rem);background:var(--ico-stone);border-bottom:3px solid var(--ico-edge);
 }
-.ico-cornice::after,.ico-screen::after {
-  content:"";position:absolute;inset:auto 0 0;height:9px;background:var(--ico-bevel);pointer-events:none;z-index:4;
-}
-.ico-leading-control {grid-column:1;align-self:center}
-.ico-room .ico-source-state,.ico-window .ico-source-state {font-size:.76rem;color:#c7acba}
-.ico-plinth h3 {color:#ebc0cf;font:600 .85rem Cinzel,serif;margin:.45rem 0}
+.ico-leading-control {grid-column:1}
 .ico-title {grid-column:2;text-align:center;padding:0 .4rem}
-.ico-title img {width:35px;height:35px;object-fit:contain;filter:grayscale(1);opacity:.73}
-.ico-title h1 {
-  margin:.15rem 0 0;font:600 clamp(1.43rem,3.8vw,2.45rem)/1.07 Cinzel,serif;
-  color:var(--ico-crimson);text-shadow:var(--war-lettering-shadow);
-}
-.ico-gauntlets {grid-column:3;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.4rem}
-.ico-gauntlet {
-  display:grid;justify-items:center;gap:.14rem;padding:.24rem .35rem;min-width:52px;color:#e8c1ca;
-  font:500 .69rem/1.12 Inter,sans-serif;
-}
-.ico-gauntlet .reputation-relief {width:31px;height:34px;filter:drop-shadow(0 3px 4px #070608)}
-.ico-gauntlet .relief-field {fill:#25212a;stroke:#9d747f}
-.ico-gauntlet .relief-symbol {fill:#e2c6cd;stroke:#44303a}
-.ico-gauntlet .relief-cut {stroke:#6c4a58}
+.ico-title img {width:36px;height:36px;object-fit:contain;filter:grayscale(1) brightness(1.5)}
+.ico-title h1 {margin:.2rem 0 0;font:600 clamp(1.7rem,3.2vw,2.9rem)/1.07 Cinzel,serif;letter-spacing:.06em;color:var(--ico-title);text-shadow:0 2px 3px #000,0 0 22px #9a16268c}
+.ico-gauntlets {grid-column:3;display:flex;justify-content:flex-end;gap:.5rem;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.ico-room .ico-gauntlet {flex:none;display:grid;justify-items:center;gap:.25rem;min-width:68px;padding:.2rem .3rem;font:500 .84rem/1.15 Cinzel,serif}
+.ico-glove {width:44px;height:52px;object-fit:contain;filter:drop-shadow(0 3px 4px #000)}
+.ico-gauntlet:hover .ico-glove {filter:brightness(1.25) drop-shadow(0 0 7px #d9535c8c)}
 @media(prefers-reduced-motion:no-preference){
-  .ico-gauntlet[data-fresh] .reputation-relief {animation:ico-gauntlet-lands .45s ease-out both}
+  .ico-gauntlet[data-fresh] .ico-glove {animation:ico-gauntlet-lands .45s ease-out both}
   @keyframes ico-gauntlet-lands {
     0% {transform:translateY(-13px) rotate(-12deg);opacity:0}
     68% {transform:translateY(2px) rotate(4deg);opacity:1}
@@ -54,292 +29,350 @@
     100% {transform:none}
   }
 }
-.ico-toolbar,.ico-switch {
-  display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;
+.ico-switch {display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1.6rem}
+.ico-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem}
+.ico-room .ico-toolbar button {
+  display:inline-flex;align-items:center;gap:.5rem;min-height:46px;padding:.2rem 1rem .2rem .75rem;border:1px solid #38342f;
+  background:linear-gradient(180deg,#1a1918,#0e0d0d);color:var(--ico-muted);font:600 .94rem Cinzel,serif;letter-spacing:.02em;
 }
-.ico-toolbar {padding:.57rem clamp(.65rem,2.8vw,1.8rem);border-bottom:1px solid #514550;background:#17141b}
-.ico-toolbar>span {margin-inline-end:.42rem;color:#d9bac5;font-size:.73rem}
-.ico-knot-key {margin-inline-start:.35rem;color:#d4a9b8;font-size:.69rem}
-.ico-toolbar button,.ico-switch button {
-  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:36px;
-  padding:.3rem .6rem;border:1px solid #66525f;color:#f0d7df;font-size:.76rem;
+.ico-room .ico-toolbar button:hover:not(:disabled) {border-color:#82623e;color:#f2e6cf}
+.ico-room .ico-toolbar button[aria-pressed="true"] {border-color:#c9a765;background:linear-gradient(180deg,#3d3020,#1b1610);box-shadow:inset 0 1px #e3c18b59,inset 0 -2px #c9a765;color:#fff0cf}
+.ico-room .ico-toolbar button:disabled {opacity:1;color:#a39885;cursor:default}
+.ico-focus {display:flex;align-items:center;gap:.6rem;margin-inline-start:auto;color:var(--ico-muted);font-size:.92rem}
+.ico-focus select {min-height:44px;max-width:190px;padding:.3rem .6rem;border:1px solid #3a3733;background:#0e0d0d;color:var(--ico-ink);font:inherit}
+.ico-room select:focus-visible {outline:2px solid #f3cfc9;outline-offset:3px}
+.ico-toolbar {padding:.6rem clamp(1rem,2.6vw,2.3rem);border-bottom:1px solid var(--ico-edge);background:linear-gradient(180deg,#141413,#0a0a09)}
+.ico-toolbar>span {margin-inline-end:.9rem;font:600 1rem Cinzel,serif}
+.ico-knot-key {margin-inline-start:.4rem;color:var(--ico-muted);font-size:.88rem}
+.ico-room .ico-switch button,.ico-window .ico-switch button {
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:42px;padding:.2rem .1rem;border:0;border-bottom:2px solid transparent;background:none;color:var(--ico-ink);font:500 .92rem Inter,sans-serif;
 }
-.ico-toolbar button[aria-pressed="true"],.ico-switch button[aria-pressed="true"] {background:#4b222c;border-color:#ab6c7d;color:#fff4f5}
-.ico-toolbar button svg,.ico-mark-list svg,.ico-path h4 svg {color:var(--thread)}
+.ico-room .ico-switch button:hover,.ico-window .ico-switch button:hover {color:#fff}
+.ico-room .ico-switch button[aria-pressed="true"],.ico-window .ico-switch button[aria-pressed="true"] {border-color:var(--ico-title);color:#fff}
 .ico-screen {
-  isolation:isolate;position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(224px,.93fr) minmax(0,1fr);
-  gap:0;padding:0 clamp(6px,1.1vw,12px) 9px;
-  background:radial-gradient(ellipse at 50% 12%,#682632,#411c27 55%,#281823 97%);
-  border-inline:1px solid #514954;box-shadow:inset 0 7px 30px #120b12be;
-}
-.ico-screen::before {
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,#130e15bb,transparent 25%,transparent 75%,#140d15bb);
+  isolation:isolate;position:relative;display:grid;grid-template-columns:minmax(0,34fr) minmax(0,32fr) minmax(0,34fr);
+  border-bottom:3px solid var(--ico-edge);background:#050505;
 }
 .ico-wing {
-  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-auto-rows:minmax(150px,auto);align-content:start;align-items:start;gap:.8rem .35rem;
-  padding:clamp(.65rem,2.5vw,1.7rem) clamp(.25rem,1.2vw,.9rem);
-  background:repeating-linear-gradient(180deg,transparent 0 168px,#cda4b91c 169px,transparent 170px 176px);
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:start;gap:1.9rem .8rem;
+  padding:1.7rem clamp(.5rem,1.7vw,1.6rem) 1.9rem;background:var(--ico-stone);box-shadow:inset 0 0 46px #000;
 }
-.ico-wing::before,.ico-wing::after,.ico-sanctuary::before,.ico-sanctuary::after {
-  content:"";position:absolute;inset:0 auto 0 0;width:clamp(4px,.9vw,10px);pointer-events:none;
-  background:linear-gradient(90deg,#09090e,#363542 28%,#5c5968 33%,#252530 56%,#13121a 80%,#07070b);
-  box-shadow:2px 0 6px #08080ba6,inset 0 2px #6b6170;z-index:1;
-}
-.ico-wing::after,.ico-sanctuary::after {inset-inline:auto 0}
-.ico-wing-left::after,.ico-wing-right::before {display:none}
-.ico-sanctuary {
-  position:relative;display:grid;justify-items:stretch;align-content:start;gap:.65rem;
-  padding:.6rem clamp(.6rem,1.7vw,1.2rem) .9rem;
-  background:radial-gradient(ellipse at 49% 15%,#8d394048,transparent 72%),linear-gradient(90deg,#1d131bb0,#321a25 49%,#1d131bb0);
-}
-.ico-arch {
-  display:grid;justify-items:center;position:relative;min-width:0;padding:.3rem 0 .4rem;
-  border-radius:48% 48% 4px 4px / 22% 22% 4px 4px;
-  border:1px solid #827184;box-shadow:0 4px 17px #100b13a0,inset 0 0 0 3px #17131b,
-    inset 0 0 0 5px #635665,inset 0 0 0 8px #2c222e,inset 0 2px 20px #150f19;
-  background:radial-gradient(ellipse at 50% 27%,#572630,#241724 72%);
-}
-.ico-arch::before {
-  content:"";position:absolute;inset:9px;border:1px solid #97758562;border-radius:inherit;pointer-events:none;
-}
-.ico-arch::after {
-  content:"";position:absolute;inset:auto 0 0;height:8px;background:var(--ico-bevel);pointer-events:none;
-}
-.ico-arch-jamb {
-  position:absolute;inset:26% auto 5px 3px;width:clamp(7px,1.05vw,13px);pointer-events:none;
-  background:linear-gradient(90deg,#120f16,#665768 24%,#211a25 43%,#4c3f4e 63%,#17121b);
-  box-shadow:inset 0 3px #7f687b,inset 0 -3px #6d576a,2px 0 5px #0e0a12a0;
-}
-.ico-arch-jamb-end {inset-inline:auto 3px}
-.ico-crown {margin-top:.37rem;color:#d9b8c5;filter:drop-shadow(0 2px 3px #160c14)}
-.ico-seat {
-  --ico-portrait-width:clamp(64px,8.35vw,103px);
-  display:grid;justify-items:center;align-content:start;gap:.25rem;min-width:0;position:relative;z-index:3;
-}
+.ico-sanctuary {position:relative;display:grid;align-content:start;border-inline:4px solid #3b3936;background:radial-gradient(ellipse 74% 300px at 50% 210px,#4a0c16,#1b0609 58%,#060505 92%)}
+.ico-seat {--ico-portrait-width:210px;display:grid;justify-items:center;align-content:start;gap:.5rem;min-width:0;position:relative;z-index:3}
+/* Where nothing is open to challenge, the place of the plaque stays, so both wings keep their rows. */
+.ico-seat:not(:has(.ico-challenge-target,.ico-profile-target small)) {padding-bottom:calc(40px + .5rem)}
 .ico-plate {min-width:0;width:100%;display:grid;justify-items:center;position:relative}
-.ico-profile-target {
-  width:100%;min-height:44px;display:grid;justify-items:center;gap:.22rem;padding:.25rem;
-  text-align:center;min-width:0;color:#ffb6bb;
-}
+.ico-room .ico-profile-target {width:100%;display:grid;justify-items:center;gap:.4rem;padding:0;text-align:center;min-width:0}
 .ico-portrait-anchor {display:block;width:min(100%,var(--ico-portrait-width));min-width:0;position:relative}
-.ico-seat .portrait-alcove,.ico-pair-portraits .portrait-alcove {
-  --portrait-bezel:5px;--portrait-monogram-size:clamp(.95rem,2.2vw,1.78rem);
-  background:linear-gradient(135deg,#62626e,#2c2b36 35%,#0a0a11 72%,#363742);
-  box-shadow:inset 0 0 0 1px #9ca0ad65,0 4px 8px #0b080bd9;
+.ico-stone {position:relative;display:block;aspect-ratio:511/602;transition:filter .18s}
+.ico-stone::before {
+  content:"";position:absolute;inset:15.5% 17% 2.5%;border-radius:50% 50% 0 0/40% 40% 0 0;
+  background:radial-gradient(ellipse 85% 62% at 50% 40%,#5d4c37,#241c14 74%,#0f0b08);box-shadow:inset 0 0 26px 6px #000c;
 }
-.ico-seat .portrait-alcove-inset,.ico-pair-portraits .portrait-alcove-inset {
-  background:radial-gradient(ellipse at 50% 20%,#2c232e,#141018 68%,#0b090f);
-}
-.ico-seat .portrait-monogram {color:#f394a3;text-shadow:var(--war-lettering-shadow)}
-.ico-retainer-name {
-  font:600 clamp(.67rem,1.25vw,.87rem)/1.22 Cinzel,serif;overflow-wrap:anywhere;max-width:100%;
-  padding:.15rem .24rem;background:#23141dec;text-shadow:0 1px 3px #100a13;
-}
-.ico-profile-target small {font:.67rem Inter,sans-serif;color:#e4b7c2}
-.ico-seat[data-selected] .portrait-alcove,.ico-seat[data-related] .ico-profile-target:hover .portrait-alcove {
-  outline:2px solid #ffd1d5;outline-offset:3px;
-}
-.ico-emperor {--ico-portrait-width:clamp(132px,16vw,181px);width:100%;max-width:221px}
-.ico-emperor .portrait-alcove {--portrait-bezel:8px;--portrait-monogram-size:clamp(2rem,4.7vw,3.5rem)}
-.ico-emperor .ico-retainer-name {font-size:clamp(.93rem,2.2vw,1.24rem)}
+.ico-emperor .ico-stone::before {inset:21.5% 19% 2.5%;border-radius:50% 50% 0 0/35% 35% 0 0}
+.ico-stone .retainer-shield {--rim:#b9a176;--shield-mark:1;position:absolute;left:50%;top:57%;width:41%;transform:translate(-50%,-50%);container-type:inline-size;filter:drop-shadow(0 5px 5px #000c)}
+.ico-stone .retainer-shield::after {font-size:36cqw}
+.ico-emperor .retainer-shield {--rim:#d9ab58;top:59%}
+.ico-stone>img {position:absolute;inset:0;width:100%;height:100%}
+.ico-profile-target:hover .ico-stone {filter:brightness(1.25)}
+.ico-seat[data-selected] .ico-stone {filter:brightness(1.18) drop-shadow(0 0 10px #d9ab5880)}
+.ico-retainer-name {font:600 clamp(.94rem,1.45vw,1.24rem)/1.2 Cinzel,serif;letter-spacing:.03em;overflow-wrap:anywhere;max-width:100%}
+.ico-profile-target small {min-height:44px;padding-top:.3rem;color:var(--ico-muted);font:.9rem Inter,sans-serif}
+.ico-emperor {--ico-portrait-width:330px;padding:.6rem clamp(.6rem,2vw,1.6rem) .9rem}
+.ico-emperor .ico-retainer-name {font-size:clamp(1.2rem,1.9vw,1.6rem)}
+/* The seals stand on the lower right of the niche. */
 .ico-seals {
-  position:absolute;z-index:1;right:max(.12rem,calc((100% - var(--ico-portrait-width))/2 - 9px));top:0;
-  display:flex;flex-direction:column;justify-content:flex-end;gap:3px;height:calc(var(--ico-portrait-width) * 1.25);
-  pointer-events:none;
+  position:absolute;z-index:1;inset:0 0 auto auto;right:calc((100% - min(100%,var(--ico-portrait-width)))/2);width:min(100%,var(--ico-portrait-width));aspect-ratio:511/602;
+  display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;padding:0 1% 2%;pointer-events:none;
 }
-.ico-seal {
-  min-width:27px;min-height:27px;display:grid;place-items:center;
-  border:1px solid var(--thread);background:#201820;color:var(--thread);border-radius:50%;pointer-events:auto;
+/* A bronze medallion on the foot of the arch. */
+.ico-room .ico-seal {display:grid;place-items:center;border:1px solid #1a130b;border-radius:50%;background:radial-gradient(circle at 38% 28%,#37302a,#0c0a09 72%);box-shadow:0 0 0 2px #8a6b41,0 0 0 3px #1a130b,0 4px 8px 2px #000b,inset 0 1px 3px #000}
+.ico-room .ico-seal {width:46px;height:46px;pointer-events:auto}
+.ico-room .ico-seal:hover {box-shadow:0 0 0 2px #d9ab58,0 0 0 3px #1a130b,0 4px 8px 2px #000b}
+/* A small engraved plaque; it turns red under the hand. */
+.ico-room .ico-challenge-target {
+  display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:40px;padding:.2rem .85rem;
+  border:1px solid #34312d;background:linear-gradient(180deg,#1b1a19,#100f0f);box-shadow:inset 0 1px #4b484466,0 2px 5px #000;color:#c9b799;font:600 .82rem Cinzel,serif;letter-spacing:.04em;text-shadow:0 -1px #000;
 }
-.ico-challenge-target {
-  display:inline-flex;align-items:center;justify-content:center;gap:.28rem;min-height:37px;
-  color:#efd3dd;background:#211621;border:1px solid #98718061;padding:.22rem .48rem;font-size:.68rem;
+.ico-challenge-target svg {color:#a89471}
+.ico-challenge-target:hover svg {color:inherit}
+.ico-room .ico-challenge-target:hover {border-color:#d9535c;background:linear-gradient(180deg,#8a1f2b,#4a121b);color:#fff}
+.ico-trophies {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:.9rem .5rem;border-top:2px solid var(--ico-edge);text-align:center;background:linear-gradient(180deg,#121110,#080807)}
+.ico-trophies>div {display:grid;justify-items:center;align-content:start;gap:.3rem;padding:0 .5rem;min-width:0;overflow-wrap:anywhere}
+.ico-trophies>div+div {border-inline-start:1px solid var(--ico-edge)}
+.ico-trophies .trophy-cup {height:74px}
+.ico-trophies>div:not([data-awarded]) .trophy-cup {filter:grayscale(1) brightness(.42)}
+.ico-trophies h2 {margin:.1rem 0 0;color:#e3c18b;font:600 .98rem/1.3 Cinzel,serif}
+.ico-trophies strong {font-weight:500}
+.ico-trophies small {color:var(--ico-muted);font-size:.88rem}
+.ico-deeds {display:grid;justify-items:center;gap:.25rem;padding:1rem .8rem 1.2rem;border-top:2px solid var(--ico-edge);text-align:center;background:linear-gradient(180deg,#151413,#0a0a09)}
+.ico-deeds .honour-picture {width:62px;height:62px;object-fit:contain}
+.ico-room :is(.ico-deeds,.ico-plinth) h2 {color:var(--ico-title);font:600 clamp(1.1rem,1.5vw,1.32rem)/1.3 Cinzel,serif;letter-spacing:.06em}
+.ico-deeds h2,.ico-deeds p {margin:0}
+.ico-trophies,.ico-deeds {position:relative;z-index:3}
+.ico-deeds p {color:var(--ico-muted);font-size:.9rem}
+.ico-room .ico-deeds button {min-height:42px;color:#e3c18b;font:600 .98rem/1.32 Cinzel,serif;text-decoration:underline;text-decoration-color:#82623e;text-underline-offset:.3em}
+/* At rest the room is a monument. When threads are drawn the arches draw back and the room between them opens. */
+.ico-portrait-anchor {transition:transform .28s ease}
+.ico-screen[data-network] .ico-portrait-anchor {transform:scale(.8)}
+.ico-screen[data-network] .ico-emperor .ico-portrait-anchor {transform:scale(.86)}
+.ico-screen[data-network] .ico-seals {padding:0 10% 12%}
+.ico-screen[data-network] .ico-wing {box-shadow:inset 0 0 46px #000,inset 0 0 0 100vmax #00000040}
+.ico-screen[data-network] :is(.ico-retainer-name,.ico-profile-target small) {padding:.1rem .5rem;background:#0a0909d9;box-shadow:0 0 8px 4px #0a0909d9}
+@media(hover:hover){
+  .ico-screen[data-network] .ico-challenge-target {opacity:0;transition:opacity .15s}
+  .ico-screen[data-network] .ico-seat:is(:hover,:focus-within) .ico-challenge-target {opacity:1}
 }
-.ico-challenge-target:hover {background:#522630}
-.ico-trophies,.ico-deeds {
-  position:relative;z-index:3;text-align:center;background:#291922;border:1px solid #84627272;
-}
-.ico-trophies {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:.38rem 0}
-.ico-trophies>div {display:grid;justify-items:center;gap:.15rem;padding:.25rem;min-width:0;overflow-wrap:anywhere}
-.ico-trophies>div+div {border-inline-start:1px solid #84627272}
-.ico-trophies>div>svg {color:#d0a6b0}
-.ico-trophies [data-awarded]>svg,.ico-trophies strong,.ico-deeds button {color:var(--ico-gold)}
-.ico-trophies h2,.ico-deeds h2 {margin:0;color:#ffb8bf;font:600 .72rem/1.32 Cinzel,serif}
-.ico-trophies strong {font:600 .68rem Cinzel,serif}
-.ico-trophies small,.ico-deeds p {font:italic .71rem/1.4 Georgia,serif;color:#e5c5ce;margin:0}
-.ico-deeds {padding:.52rem .45rem}
-.ico-deeds button {margin:.2rem 0;font:600 .72rem/1.32 Cinzel,serif;text-decoration:underline;text-underline-offset:.2em}
-.ico-threads {position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:2;overflow:hidden}
-.ico-thread {opacity:.72}
-.ico-thread[data-emphasis="faint"] {opacity:.13}
-.ico-thread[data-emphasis="strong"] {opacity:1}
-.ico-thread-shadow,.ico-thread-strand {fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.ico-thread-shadow {stroke:#120b12;stroke-width:6;opacity:.72}
-.ico-thread-strand {stroke:var(--thread);stroke-width:1.55}
-.ico-thread[data-track="rivalry"] .ico-thread-strand {stroke-dasharray:13 4}
-.ico-thread[data-track="hostility"] .ico-thread-strand {stroke-dasharray:2 6}
-.ico-thread[data-stage="2"] .ico-thread-strand {stroke-width:1.9}
-.ico-thread[data-stage="3"] .ico-thread-strand {stroke-width:2.55}
-.ico-thread[data-stage="4"] .ico-thread-strand {stroke-width:3.05;filter:drop-shadow(0 0 3px var(--thread))}
-.ico-thread-knot {fill:var(--thread);stroke:#180d19;stroke-width:1.25}
-.ico-screen[data-emphasis] .ico-seat:not([data-related],[data-selected],:hover,:focus-within) {opacity:.53}
-.ico-plinth {
-  display:grid;grid-template-columns:1fr 1fr;gap:0;position:relative;padding:0 clamp(.5rem,1.2vw,1rem);
-  background:var(--ico-stone);box-shadow:inset 0 -7px #141019;
-}
-.ico-plinth>section {min-width:0;padding:clamp(.8rem,2.8vw,1.55rem)}
-.ico-plinth>section+section {border-inline-start:1px solid #70566488}
-.ico-plinth h2 {margin:0 0 .58rem;color:var(--ico-crimson);font:600 clamp(.96rem,2vw,1.22rem) Cinzel,serif}
-.ico-plinth p,.ico-window p {color:#ddc8d2}
+.ico-threads {position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:2;overflow:hidden;animation:ico-drawn .35s .2s ease both}
+@keyframes ico-drawn {from {opacity:0}}
+.ico-cord {transition:opacity .18s}
+.ico-cord[data-emphasis="faint"] {opacity:.13}
+/* Hostility hangs, Bond flows, Rivalry pulls taut. Quiet colours: the shape tells the kind, brightness only the focus. */
+.ico-cord {filter:drop-shadow(0 4px 3px #000)}
+.ico-cord[data-emphasis="strong"] {filter:brightness(1.2) drop-shadow(0 4px 3px #000)}
+.ico-cord path {fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ico-cord .cord-edge,.ico-cord .silk-edge {stroke:#070505}
+.ico-cord .iron-body {stroke:#514d49}
+.ico-cord .iron-light {stroke:#a8a197}
+.ico-cord path.silk-face {fill:#4a6379}
+.ico-cord path.silk-back {fill:#2f4355}
+.ico-cord path.silk-sheen {fill:#8ea2b2;fill-opacity:.42}
+.ico-cord .silk-hem {stroke:#a9b6bf;stroke-opacity:.7}
+.ico-cord path.second.silk-face {fill:#87908f}
+.ico-cord path.second.silk-back {fill:#59615f}
+.ico-cord .yarn-body {stroke:#5b1a1f}
+.ico-cord .yarn-light {stroke:#93484a;opacity:.7}
+.ico-cord .yarn-seam {stroke:#1f0709}
+.ico-cord .yarn-wire {stroke:#948f88}
+.ico-cord:is([data-stage="4"],[data-stage="5"]) .yarn-wire {stroke:#b98f4c}
+.ico-cord .cord-tip {fill:#c9a765;stroke:#1a130b;stroke-width:1}
+.cord-nail {fill:#8a6b41;stroke:#120c06;stroke-width:2}
+.ico-cord-sample {flex:none;overflow:hidden;opacity:.62}
+.ico-toolbar button[aria-pressed="true"] .ico-cord-sample {opacity:1}
+.ico-toolbar button:disabled .ico-cord-sample {opacity:.3}
+.ico-screen[data-emphasis] .ico-seat:not([data-related],[data-selected],:hover,:focus-within) {filter:brightness(.34) saturate(.6)}
+.ico-seat {transition:filter .18s}
+.ico-plinth {display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(180deg,#141312,#0b0a09)}
+.ico-plinth>section {display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;gap:0 1.2rem;min-width:0;padding:1.7rem clamp(1rem,2.7vw,2.4rem) 2rem}
+.ico-plinth>section>* {grid-column:1/-1}
+.ico-plinth>section+section {border-inline-start:2px solid var(--ico-edge)}
+.ico-plinth>section>h2 {grid-area:1/1;display:flex;align-items:center;gap:1.2rem;min-height:44px;margin:0}
+.ico-plinth h2::after {content:"";flex:1;height:1px;background:var(--ico-edge)}
+.ico-plinth>section>:is(.ico-switch,.ico-explore) {grid-area:1/2}
+.ico-plinth :is(p,summary) {color:var(--ico-muted);font-size:.94rem}
+.ico-room .ico-source-state,.ico-window .ico-source-state {font-size:.86rem;color:var(--ico-muted)}
 .ico-records,.ico-relationship-list {list-style:none;padding:0;margin:.35rem 0}
-.ico-records li+li,.ico-relationship-list li+li {border-top:1px solid #8e6d7f45}
-.ico-records button,.ico-relationship-list button {
-  width:100%;display:flex;align-items:center;justify-content:space-between;gap:.4rem;
-  padding:.42rem .22rem;min-height:40px;color:#f1dce4;text-align:start;
+.ico-records li,.ico-relationship-list li {border-bottom:1px solid var(--ico-hair)}
+:is(.ico-room,.ico-window) :is(.ico-records,.ico-relationship-list) button {
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:.9rem;min-height:64px;padding:.45rem .1rem;border:0;background:none;color:var(--ico-ink);font:.94rem/1.35 Inter,sans-serif;text-align:start;cursor:pointer;
 }
-.ico-records button:hover,.ico-relationship-list button:hover {background:#9e607322}
-.ico-records button>span {display:grid;gap:.12rem}
-.ico-records strong,.ico-relationship-list strong {font:600 .82rem/1.27 Cinzel,serif}
-.ico-records small,.ico-more,.ico-explore,.ico-mark-list {font-size:.74rem;color:#d7adbd}
-.ico-mark-list {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25rem .5rem}
-.ico-mark-list>span {display:inline-flex;align-items:center;gap:.22rem}
-.ico-explore {display:inline-flex;align-items:center;gap:.35rem;min-height:38px;text-decoration:underline;text-underline-offset:.19em}
+:is(.ico-room,.ico-window) :is(.ico-records,.ico-relationship-list) button:hover {background:#d9535c1a}
+.ico-records button>span:not(.ico-duo) {display:grid;gap:.1rem}
+.ico-records strong {font:600 1.06rem/1.27 Cinzel,serif}
+.ico-relationship-list strong {display:block;font:600 1.04rem/1.27 Cinzel,serif}
+:is(.ico-records,.ico-relationship-list) button>span:not(.ico-duo) {flex:1;min-width:0}
+:is(.ico-records,.ico-relationship-list) button>svg {flex:none}
+.ico-duo {flex:none;display:flex;width:62px}
+.ico-duo .retainer-shield {--shield-mark:.82;width:36px}
+.ico-duo .retainer-shield+.retainer-shield {margin-inline-start:-10px}
+.ico-records small,.ico-more {font-size:.9rem;color:var(--ico-muted)}
+.ico-mark-list {display:flex;flex-wrap:wrap;gap:.1rem 1.1rem;margin-top:.1rem;color:var(--ico-muted);font-size:.92rem}
+.ico-mark-list>span {display:inline-flex;align-items:center;gap:.45rem}
+.ico-room .ico-explore {display:inline-flex;align-items:center;gap:.45rem;min-height:42px;padding:0;color:var(--ico-ink);font-size:.92rem;text-align:start}
+.ico-room .ico-explore:hover {color:#fff;text-decoration:underline;text-decoration-color:var(--ico-title);text-underline-offset:.3em}
+.ico-window p {color:var(--ico-muted)}
 .ico-more {padding:.35rem 0}
 .ico-more summary {cursor:pointer}
 .modal.ico-window {
-  --frame-accent:#a77b91;
+  --frame-accent:#82623e;
   width:min(940px,calc(100vw - 26px));max-width:none;max-height:calc(100dvh - 28px);
-  border:1px solid var(--frame-accent);background:#1d1720;color:#f0dce5;box-shadow:0 20px 85px #0b070be8;
+  border:2px solid var(--frame-accent);background:radial-gradient(ellipse 70% 420px at 50% 0,#1c1817,#0b0a0a);color:#eddfc7;box-shadow:0 20px 85px #000d;
 }
 .modal.ico-window-profile {width:min(980px,calc(100vw - 26px))}
 .modal.ico-window-challenge {width:min(665px,calc(100vw - 24px))}
-.ico-window.ico-accent-bond {--frame-accent:#78a9a0}
-.ico-window.ico-accent-rivalry {--frame-accent:#bb725f}
-.ico-window.ico-accent-hostility {--frame-accent:#a476c1}
-.ico-window::backdrop {background:#09070cb8}
+.ico-window::backdrop {background:#000000bd}
 .ico-window .modal-heading {
-  background:linear-gradient(155deg,#352730,#201720);border-color:var(--frame-accent);
-  box-shadow:inset 0 -3px #0d0a108a;padding:.7rem clamp(.8rem,3vw,1.5rem);
+  background:linear-gradient(155deg,#1d1a19,#0c0b0b);border-color:var(--frame-accent);
+  box-shadow:inset 0 -3px #0009;padding:.7rem clamp(.8rem,3vw,1.5rem);
   position:sticky;inset:0 0 auto;height:auto;min-height:0;border-bottom:1px solid var(--frame-accent);
 }
-.ico-window .modal-heading h2,.ico-window .modal-heading .icon-button {color:#f2b1bc;text-shadow:none}
+.ico-window .modal-heading h2,.ico-window .modal-heading .icon-button {color:#dd6d72;text-shadow:none}
 .ico-window .modal-heading .icon-button {min-width:44px;min-height:44px}
 .ico-window .modal-body {padding:clamp(.75rem,2.65vw,1.5rem)}
 .ico-slide-switch {margin-bottom:.75rem}
-.ico-player-profile .revealed-retainer {margin-bottom:.75rem}
-.ico-player-profile .revealed-track.empty {min-height:0;padding:0;margin:.45rem 6px .27rem}
 .ico-public-profile {display:grid;grid-template-columns:minmax(0,1fr)}
 .ico-public-profile .ico-published-standing {order:1}
-.ico-relationship-slide>h3 {color:#f0b2bd;margin:0 0 .55rem}
-.ico-pair-portraits {
-  display:grid;grid-template-columns:1fr minmax(72px,.48fr) 1fr;align-items:center;gap:.8rem;
-  max-width:475px;margin:.3rem auto .8rem;text-align:center;
-}
-.ico-pair-portraits figure {display:grid;justify-items:center;gap:.4rem;margin:0;color:#f4dce4;font:.87rem Cinzel,serif;min-width:0}
-.ico-pair-portraits .portrait-alcove {width:min(100%,88px)}
-.ico-pair-emblem {display:grid;justify-items:center;gap:.25rem;color:var(--thread);font:.75rem Cinzel,serif}
-.ico-paths {display:grid;gap:.65rem}
-.ico-path {border-block-start:1px solid #96748468;padding:.5rem 0 0}
-.ico-path h4,.ico-shared-account h4 {margin:0 0 .35rem}
-.ico-path h4 button {
-  display:inline-flex;align-items:center;gap:.38rem;padding:.24rem .45rem;min-height:37px;color:#f1e0e8;
-}
-.ico-path h4 button[aria-pressed="true"] {background:#51303e;color:var(--thread)}
-.ico-path ol {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;padding:0;margin:0;gap:.3rem}
-.ico-path li {min-width:0;text-align:center;padding:.3rem .22rem;border:1px solid #9a7a8755;background:#211923}
-.ico-path li[data-earned] {background:#322730;border-color:var(--thread)}
-.ico-path li[aria-current] {box-shadow:inset 0 0 0 1px var(--thread)}
-.ico-path li:last-child {border-style:double;border-width:3px}
-.ico-milestone-art {
-  display:grid;place-items:center;width:34px;height:36px;margin:.15rem auto .3rem;
-  border:1px solid var(--thread);color:var(--thread);border-radius:48% 48% 4px 4px;
-  background:linear-gradient(165deg,#3b2936,#221b27);
-}
-.ico-path li:last-child .ico-milestone-art {box-shadow:0 0 0 2px #211923,0 0 0 3px var(--thread)}
-.ico-path li strong {font:600 .72rem/1.16 Cinzel,serif;color:#f7dce4;overflow-wrap:anywhere}
-.ico-path li p,.ico-shared-account p {font-size:.75rem;line-height:1.42;margin:.25rem 0 0}
-.ico-shared-account {margin-top:.75rem;padding-top:.7rem;border-top:1px solid #a87c8c6b}
-.ico-shared-account ul {padding-inline-start:1rem}
+/* What two Retainers are to each other, on the warm ground of the profile it belongs to. */
+.ico-pair {display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(.5rem,1.6vw,1.2rem);padding:.3rem 0 1.2rem;border-bottom:1px solid var(--rule)}
+.ico-pair>div {display:flex;align-items:center;justify-content:flex-end;gap:clamp(.6rem,2vw,1.5rem);min-width:0;color:#f6ead3;font:600 clamp(1.25rem,3.4vw,2.5rem)/1.1 Cinzel,serif;overflow-wrap:anywhere}
+.ico-pair>div+div {justify-content:flex-start}
+.ico-pair>div>span:not(.retainer-shield) {min-width:0}
+.ico-pair .retainer-shield {--rim:#c9a765;--shield-mark:1.8;width:80px}
+.ico-standings {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:1.1rem 0 1.2rem}
+.ico-standing {display:grid;grid-template-rows:auto 162px auto minmax(3em,auto) auto auto;justify-items:center;align-content:start;gap:.35rem;min-width:0;padding:0 clamp(.6rem,1.8vw,1.4rem);text-align:center}
+.ico-standing+.ico-standing {border-inline-start:1px solid var(--rule)}
+.ico-standing-art {display:grid;place-items:center}
+.ico-standing-art:not([data-reached]) .relationship-insignia,.ico-standing li:not([data-reached]) .relationship-insignia {filter:grayscale(1) brightness(.5)}
+.ico-standing>strong {font:600 1.32rem/1.2 Cinzel,serif;color:#f6ead3}
+.ico-standing>p {margin:0;font-size:.92rem;line-height:1.45;color:var(--portrait-muted)}
+.ico-standing ol {display:flex;justify-content:center;gap:.1rem;margin:.5rem 0 .3rem;padding:0;list-style:none}
+.ico-standing li button {position:relative;display:grid;place-items:center;width:52px;height:56px;padding:0;border:0;background:none}
+.ico-standing li button::after {content:"";position:absolute;bottom:0;left:50%;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);border:1px solid #82623e;background:#14100c}
+.ico-standing li[data-reached] button::after {background:#c9a765;border-color:#e3c18b}
+.ico-standing li button[aria-pressed="true"]::before {content:"";position:absolute;inset:0 3px 8px;border:1px solid #c9a765;background:#e3c18b14}
+.ico-standing li button:hover .relationship-insignia {filter:brightness(1.2)}
+.ico-standing dl {width:100%;max-width:230px;margin:.3rem 0 0}
+.ico-standing dl>div {display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:34px;border-top:1px solid #82623e66}
+.ico-standing dt {display:flex;align-items:center;gap:.5rem;min-width:0;color:var(--portrait-muted);font-size:.92rem}
+.ico-standing dd {margin:0;color:#e0b778;font-size:.92rem}
+.ico-standing dt .retainer-shield {--shield-mark:.5;width:21px}
+.ico-shared-account {padding-top:.9rem}
+.ico-shared-account ol {margin:.4rem 0 0;padding:0;list-style:none}
+.ico-shared-account li {display:flex;align-items:center;gap:1.1rem;padding:.5rem 0;border-bottom:1px solid #82623e66}
+.ico-shared-account li:last-child {border:0}
+.ico-shared-account li svg {flex:none}
+.ico-shared-account strong {font:600 1.05rem Cinzel,serif}
+.ico-shared-account p {margin:.15rem 0 0;font-size:.94rem;line-height:1.45}
 .ico-register-filters {display:flex;flex-wrap:wrap;align-items:end;gap:.55rem .85rem;margin-bottom:.6rem}
-.ico-register-filters label {display:grid;gap:.23rem;color:#e0c3ce;font-size:.8rem}
+.ico-register-filters label {display:grid;gap:.23rem;color:#cabda7;font-size:.8rem}
 .ico-register-filters select {min-height:39px;padding:.25rem .4rem;max-width:100%}
 .ico-register-filters .ico-own-filter {display:flex;align-items:center;min-height:39px;gap:.4rem}
-.ico-back {min-height:38px;color:#f0b8c8;text-decoration:underline}
-.ico-challenge-sheet {padding:clamp(.65rem,3.7vw,1.65rem);text-align:center;border:1px solid #684854;background:#29202a}
-.ico-challenge-crest {display:grid;justify-items:center;margin-bottom:.8rem;padding:1rem .8rem .7rem;border:1px solid #684854;background:radial-gradient(ellipse at 50% 35%,#29262b,#121013 78%)}
-.ico-challenge-crest h3 {margin:.3rem 0 0;color:#f2a4b5;font-size:1.25rem}
+.ico-back {min-height:38px;color:#f3cfc9;text-decoration:underline}
+.ico-challenge-sheet {padding:clamp(.65rem,3.7vw,1.65rem);text-align:center;border:1px solid #4b4844;background:#121110}
+.ico-stage {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:1rem;margin:0 0 1.1rem;text-align:center}
+.ico-stage figure {display:grid;justify-items:center;gap:.5rem;min-width:0;margin:0;font:600 1.2rem/1.2 Cinzel,serif;overflow-wrap:anywhere}
+.ico-stage .retainer-shield {--rim:#b9a176;--shield-mark:1.9;width:84px}
 .ico-records .challenge-insignia {margin-block:-4px}
 .ico-records .challenge-insignia+span {margin-inline-end:auto}
-.ico-challenge-sheet h3 {margin:.42rem 0;color:#f2a4b5;font-size:1.25rem}
-.ico-challenge-sheet>svg {color:#e6b5c3}
-.ico-terms div {display:flex;justify-content:space-between;gap:.5rem;border-bottom:1px solid #8b687b55;padding:.35rem 0}
+.ico-challenge-sheet h3 {margin:.42rem 0;color:#dd6d72;font-size:1.25rem}
+.ico-challenge-sheet>svg {color:#dd6d72}
+.ico-terms div {display:flex;justify-content:space-between;gap:.5rem;border-bottom:1px solid #4b484480;padding:.35rem 0}
 .ico-terms dt,.ico-terms dd {margin:0;font-size:.84rem;text-align:start}
 .ico-terms dd {text-align:end}
 .ico-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem}
-.ico-actions button {min-height:44px;padding:.42rem .7rem;border:1px solid #b48696;color:#f2d5df}
-.ico-actions .ico-primary {background:#733246;color:#fff0f3}
-.ico-actions .ico-primary:hover {background:#562431}
+.ico-actions button {min-height:44px;padding:.42rem .7rem;border:1px solid #82623e;color:#eddfc7}
+.ico-actions .ico-primary {background:#8a1f2b;color:#efe2ca}
+.ico-actions .ico-primary:hover {background:#a82a38}
 .ico-invitation-paper {
   background:radial-gradient(ellipse at 45% 18%,#fff2d6,#dcc093);
   clip-path:polygon(.6% 1.3%,11% .6%,24% 1%,36% .45%,49% 1%,65% .65%,82% 1.05%,98.9% .5%,99.7% 13%,99.1% 31%,99.7% 57%,99% 74%,99.6% 98.5%,86% 99.3%,69% 98.7%,51% 99.5%,36% 98.8%,18% 99.5%,.5% 98.9%,1% 83%,.4% 59%,1% 33%);
   color:#432b29;box-shadow:inset 0 0 35px #8258344a,inset 0 0 0 7px #78485326;
 }
 .ico-invitation-paper h3,.ico-invitation-paper p {color:#58352f}
-.ico-invitation-paper>svg {background:#77343f;color:#fae3c9;border-radius:50%;padding:7px;box-shadow:0 2px 0 #572432}
+.ico-invitation-paper>svg {background:#3a0f16;color:#fae3c9;border-radius:50%;padding:7px;box-shadow:0 2px 0 #1f090d}
 .ico-invitation-paper .ico-actions button:not(.ico-primary) {color:#57313b}
-.ico-challenge-history {margin-top:1rem;padding-top:.6rem;border-top:1px solid #956f8055}
-.ico-feedback {color:#ffd4de;font-weight:600}
+.ico-challenge-history {margin-top:1rem;padding-top:.6rem;border-top:1px solid #4b4844}
+.ico-feedback {color:#f3cfc9;font-weight:600}
 
+@media(max-width:1180px){
+  .ico-wing {gap:1.4rem .4rem;padding-inline:.5rem}
+  .ico-room .ico-challenge-target {padding-inline:.7rem;font-size:.84rem}
+  .ico-room .ico-seal {width:34px;height:34px}
+  .ico-trophies .trophy-cup {height:60px}
+}
 @media(max-width:820px){
-  .ico-screen {grid-template-columns:minmax(0,1fr) minmax(190px,.95fr) minmax(0,1fr)}
-  .ico-wing {grid-auto-rows:minmax(130px,auto);gap:.65rem .28rem;padding-inline:.35rem}
+  .ico-screen {grid-template-columns:minmax(0,1fr)}
+  .ico-sanctuary {grid-row:1;border-inline:0;border-bottom:3px solid var(--ico-edge)}
+  .ico-emperor {--ico-portrait-width:250px}
+  .ico-wing {gap:1.5rem 1rem;padding-inline:1rem}
+  .ico-wing-right {padding-top:0}
+  .ico-seat:not(.ico-emperor) {--ico-portrait-width:172px}
+  .ico-room .ico-seal {width:42px;height:42px}
+  .ico-plinth {grid-template-columns:minmax(0,1fr)}
+  .ico-plinth>section {padding:1.2rem 1rem 1.3rem}
+  .ico-plinth>section+section {border-inline-start:0;border-top:2px solid var(--ico-edge)}
 }
-@media(max-width:660px){
-  .ico-screen {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ico-sanctuary {grid-column:1/-1;grid-row:1;padding-inline:clamp(.72rem,12vw,3.6rem)}
-  .ico-wing {grid-row:2;border-top:4px solid #4f414e;padding:.55rem .3rem}
-  .ico-wing-left::after {display:block}
-  .ico-seat {--ico-portrait-width:clamp(49px,15.2vw,80px)}
-  .ico-emperor {--ico-portrait-width:128px}
-  .ico-plinth {grid-template-columns:1fr}
-  .ico-plinth>section+section {border-inline-start:0;border-top:1px solid #70566488}
-  .ico-retainer-name {font-size:.69rem}
-  .ico-seal {min-width:24px;min-height:24px}
-}
-@media(max-width:440px){
-  .ico-cornice {grid-template-columns:1fr;min-height:92px;text-align:center;padding:.65rem .5rem 1rem}
+@media(max-width:560px){
+  .ico-cornice {grid-template-columns:minmax(0,1fr);justify-items:center;gap:.1rem;padding:.8rem 1rem .9rem;text-align:center}
   .ico-title,.ico-gauntlets,.ico-leading-control {grid-column:1}
-  .ico-leading-control {order:1;justify-self:center}
-  .ico-gauntlets {justify-content:center}
-  .ico-gauntlet {min-width:47px;font-size:.65rem}
-  .ico-cornice h1 {font-size:1.52rem}
-  .ico-challenge-target {font-size:.62rem;padding:.17rem .24rem}
-  .ico-challenge-target svg {display:none}
-  .ico-path ol {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ico-toolbar {gap:.27rem}
-  .ico-toolbar>span {width:100%}
-  .ico-relationship-list button {align-items:start}
+  .ico-title {order:-1}
+  .ico-gauntlets {justify-content:safe center}
+  .ico-toolbar {justify-content:center;gap:.5rem}
+  .ico-knot-key {margin:0;text-align:center}
+  .ico-toolbar>span {width:100%;margin:0;text-align:center}
+  .ico-room .ico-plinth h2 {gap:.7rem;font-size:1.02rem;letter-spacing:.03em}
+  .ico-plinth .ico-switch {gap:0 1rem}
+  .ico-pair>div {flex-direction:column-reverse;justify-content:flex-end;text-align:center}
+  .ico-pair>div+div {flex-direction:column}
+  .ico-pair .retainer-shield {--shield-mark:1.5;width:64px}
+  .ico-standings {grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+  .ico-standing {grid-template:auto auto 1fr/112px minmax(0,1fr);gap:.1rem 1rem;justify-items:start;padding:1rem 0;text-align:start}
+  .ico-standing+.ico-standing {border:0;border-top:1px solid var(--rule)}
+  .ico-standing>h4 {grid-column:2;font-size:.95rem}
+  .ico-standing-art {grid-area:1/1/4/2;align-self:start}
+  .ico-standing-art .relationship-insignia {width:108px;height:auto}
+  .ico-standing>:is(ol,dl) {grid-column:1/-1;justify-self:center}
+  .ico-focus {margin-inline:auto}
 }
+@media(max-width:560px){
+  .ico-stage {gap:.3rem}
+  .ico-stage .retainer-shield {--shield-mark:1.4;width:62px}
+  .ico-stage .challenge-insignia {width:100px;height:auto}
+  .ico-stage figure {font-size:1rem}
+  .ico-window-challenge .war-room-duels form {gap:1rem}
+  .ico-window-challenge .war-room-duels form>label:is(:nth-of-type(1),:nth-of-type(4)) {grid-column:1/-1}
+  .ico-window-challenge form>footer .ico-primary {flex:1}
+}
+@media(prefers-reduced-motion:reduce){.ico-stone,.ico-portrait-anchor,.ico-seat,.ico-cord {transition:none}.ico-threads,.ico-room::before {animation:none}}
 @media(forced-colors:active){
   .ico-room button:focus-visible,.ico-window :is(button,input,select):focus-visible {outline-color:Highlight}
-  .ico-thread-strand,.ico-thread-knot {stroke:LinkText}
+  .ico-cord path {stroke:LinkText}
 }
 
-.ico-window-challenge .war-room-duels form {display:grid;gap:.62rem;padding:.7rem;border:1px solid var(--frame-accent)}
-.ico-window-challenge .war-room-duels form label {display:grid;gap:.24rem;color:#ddc8d2}
-.ico-window-challenge .war-room-duels :is(input,select) {max-width:100%;min-height:41px}
-.ico-window-challenge .war-room-duels ul {padding-inline-start:1.15rem}
-.ico-window-challenge .war-room-duels li {padding:.5rem}
-.ico-window-challenge .war-room-duels .ico-invitation-paper {list-style:none;padding:1rem}
-.ico-thread[data-stage="5"] .ico-thread-strand {stroke-width:3.4;filter:drop-shadow(0 0 4px var(--thread))}
-
-.retainer-summary>section:first-child {grid-column:1/-1}
+/* The declaration: four terms, one price, one act. */
+.ico-window-challenge .war-room-duels form {display:grid;grid-template-columns:1fr 1fr;gap:1.1rem 1.6rem}
+.ico-window-challenge .war-room-duels label {display:grid;gap:.1rem;min-width:0;color:var(--ico-muted);font-size:.86rem}
+.ico-window-challenge :is(input,select) {width:100%;min-height:44px;padding:.2rem .1rem;border:0;border-bottom:1px solid #82623e;border-radius:0;background:transparent;color:var(--ico-ink);font:500 1.08rem Inter,sans-serif;color-scheme:dark}
+.ico-window-challenge :is(input,select):hover {border-color:#e3c18b}
+.ico-window-challenge select option {background:#14110f}
+.ico-window-challenge form>:is(footer,small) {grid-column:1/-1}
+.ico-window-challenge form>footer {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem 1.2rem;margin-top:.5rem;padding:.9rem 1.1rem;background:linear-gradient(90deg,#3a0f16,#1c0a0d)}
+.ico-window-challenge form>footer p {display:flex;align-items:baseline;gap:.6rem;margin:0}
+.ico-window-challenge form>footer strong {color:#e3c18b;font:600 1.6rem/1.1 Cinzel,serif;white-space:nowrap}
+.ico-window-challenge form>footer .ico-primary {min-height:50px;padding:.5rem 1.5rem;font-size:1.05rem}
+.ico-window-challenge form>small {color:var(--ico-muted);font-size:.88rem;line-height:1.5}
+.ico-contract {text-align:center}
+:is(.ico-contract,.ico-invitation-paper)>h3 {margin:.1rem 0 .3rem;font:600 1.4rem/1.25 Cinzel,serif}
+:is(.ico-contract,.ico-invitation-paper)>p {margin:.2rem 0}
+.war-room-duels .ico-invitation-paper {padding:1.4rem 1.2rem;text-align:center}
+.war-room-duels .ico-actions {margin-top:1rem}
+.ico-window-challenge .ico-actions form {flex-basis:100%;grid-template-columns:1fr auto;align-items:end;text-align:start}
+.ico-window-challenge .ico-actions form :is(input,label) {color:inherit}
+.ico-between {margin-top:1.5rem;--rule:#4b4844}
+.ico-between h3 {margin:0;color:var(--ico-muted);font:600 1.02rem Cinzel,serif;letter-spacing:.04em}
+.ico-between ul {margin:.2rem 0 0;padding:0;list-style:none}
+.ico-between li>* {display:grid;grid-template-columns:4.2rem minmax(0,1fr) auto 16px;align-items:center;gap:.8rem;width:100%;min-height:46px;padding:0;border:0;border-bottom:1px solid var(--ico-hair);background:none;color:var(--ico-ink);font:.94rem Inter,sans-serif;text-align:start}
+.ico-between li>button {cursor:pointer}
+.ico-between li>button:hover {background:#ffffff0a}
+.ico-between time {color:var(--ico-muted)}
+.ico-between strong {font-weight:500}
+.ico-between em {color:#e0b778;font:italic 1rem Georgia,serif}
 .retainer-summary>section:empty {display:none}
-.retainer-summary>section h4 {margin-top:0;font:600 1rem Cinzel,serif}
-.retainer-summary>section ul {padding-inline-start:1.1rem}
 .ico-window-challenge button.ico-primary {
-  background:#733246;color:#fff0f3;border:1px solid #b48696;box-shadow:none;padding:.48rem .7rem;min-height:44px;
+  background:#8a1f2b;color:#efe2ca;border:1px solid #9c3a42;box-shadow:none;padding:.48rem .7rem;min-height:44px;
 }
-.ico-window-challenge button.ico-primary:hover:not(:disabled) {background:#562431;color:#fff0f3}
+.ico-window-challenge button.ico-primary:hover:not(:disabled) {background:#a82a38;color:#efe2ca}
+.ico-window :is(.ico-primary,.primary) {font-family:Cinzel,serif;font-weight:600;letter-spacing:.02em}
+
+/* Crossing the threshold: while the room is open the whole house stands in black marble, and the light falls once on the way in. */
+.hero {transition:filter .9s ease}
+body:has(.ico-room) {background:#050505}
+body:has(.ico-room) .hero {filter:brightness(.62) saturate(.55)}
+body:has(.ico-room) :is(.site-header,.main-nav) {
+  background-color:#0b0b0b;border-color:#3b3936;
+  background-image:radial-gradient(ellipse at 14% 20%,#ffffff12,transparent 30%),linear-gradient(104deg,transparent 0 22%,#ffffff0d 22.2%,transparent 23.1% 58%,#c9cdd41a 58.4%,transparent 59.2%),linear-gradient(177deg,#1f1e1e,#0d0d0d 48%,#171616);
+  box-shadow:inset 0 1px #57534d,0 8px 22px #000a;
+}
+body:has(.ico-room) :is(.site-header,.main-nav)::before {opacity:.16}
+body:has(.ico-room) :is(.brand,.brand-top,.brand-bottom,.header-action,.header-account,.profile-button,.main-nav .nav-item) {color:#b9ac96;text-shadow:0 1px 2px #000}
+body:has(.ico-room) .main-nav .nav-item:not(.active) {background:none}
+body:has(.ico-room) :is(.site-header button,.main-nav .nav-item):hover {color:#f2e6cf}
+body:has(.ico-room) .main-nav .nav-item.active {color:#e4646b;background:radial-gradient(ellipse 70% 90% at 50% 100%,#5c101c99,transparent);text-shadow:0 0 14px #b3202fcc,0 1px 2px #000}
+.ico-room::before {content:"";position:fixed;inset:0;z-index:60;background:#000;pointer-events:none;opacity:0;animation:ico-threshold .85s ease-out}
+@keyframes ico-threshold {from {opacity:.88}}
+.ico-window .modal-body:has(.retainer-page) .ico-switch button[aria-pressed="true"] {border-color:#c9a765}
+.ico-offers {display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:0 0 1.2rem}
+.ico-offers button {display:inline-flex;align-items:center;gap:.6rem;min-height:46px;padding:.2rem 1rem .2rem .7rem;border:1px solid #38342f;background:linear-gradient(180deg,#1a1918,#0e0d0d);color:var(--ico-muted);font:600 .96rem Cinzel,serif;cursor:pointer}
+.ico-offers button:hover {border-color:#82623e;color:#f2e6cf}
+.ico-offers button[aria-pressed="true"] {border-color:#c9a765;background:linear-gradient(180deg,#3d3020,#1b1610);box-shadow:inset 0 -2px #c9a765;color:#fff0cf}
+.ico-none {margin:.4rem 0 1rem;text-align:center}

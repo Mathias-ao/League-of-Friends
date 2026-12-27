@@ -20,4 +20,6 @@ export function ReputationInsignia({track,stage,label}:{track:ReliefTrack;stage:
   const step=stage===null?0:Math.max(0,Math.min(5,Math.trunc(stage)));
   return <img className={'reputation-insignia'+(step?'':' plain')+(stage===null?' unverified':'')} src={`${base}${track}-${step}.${step?'webp':'svg'}`} alt={label} loading="lazy" draggable={false}/>;
 }
+/** An open glove: a challenge offered. The closed fist stays with Cruelty. */
+export const InvitationGlove=()=><img className="ico-glove" src={base+'glove.webp'} alt="" draggable={false}/>;
 export const TrophyCup=({castle}:{castle:boolean})=><img className="trophy-cup" src={`${base}cup-${castle?1:2}.webp`} alt="" draggable={false}/>;

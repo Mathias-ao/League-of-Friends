@@ -52,3 +52,8 @@ export function StoneArch({mark}:{mark:string}){
     <b className="portrait-monogram">{mark}</b>
   </span>;
 }
+
+/** A Retainer's arch of black stone with their own shield in the niche. It is the same for everyone: what they are to the viewer is told by the
+ * insignias on the arch and by the cords. */
+export const WarArch=({player,imperial=false}:{player:PlayerRecord;imperial?:boolean})=><span className="ico-stone" aria-hidden="true">
+  <HeraldicShield player={player}/><img src={'/court/'+(imperial?'imperial':'obsidian')+'.webp'} alt="" draggable={false}/></span>;

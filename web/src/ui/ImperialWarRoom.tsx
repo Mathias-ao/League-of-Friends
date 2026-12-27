@@ -1,18 +1,20 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ScrollText} from 'lucide-react';
+import {ChevronRight,ScrollText} from 'lucide-react';
 import type {LeagueRepository,LeagueSnapshot} from '../domain/league';
 import {mayAnswerWarChallenge,mayIssueWarChallenge,type WarRoomChallenge} from '../domain/warRoom';
+import warRoom from '../../../functions/config/war-room.json';
 import {duelIsOpen,duelTurn,type DuelRow} from '../domain/warRoomDuel';
 import {disclosedPairs,mayManageGrandOpening,mayReadImperialRoom,mayUseFormalDuels,type RetainerProfileContext,type VisiblePair} from '../domain/warRoomPresentation';
 import {ChallengeInsignia} from './ChallengeInsignia';
+import {ChallengeStage} from './ChallengeStage';
 import {GrandOpening} from './GrandOpening';
 import {GrandOpeningAdmin} from './GrandOpeningAdmin';
 import {Modal} from './Primitives';
-import {ReputationRelief} from './ReputationRelief';
+import {InvitationGlove} from './CourtArt';
 import {useOwnerRead} from './RevealedRetainer';
-import {WarRoomDuels} from './WarRoomDuels';
+import {WarRoomDuels,warTime} from './WarRoomDuels';
 import {ImperialIconostasis} from './WarRoomIconostasis';
-import {playerName,rankPairs,RelationshipList,RelationshipRegister} from './WarRoomRelationships';
+import {Duo,playerName,rankPairs,RelationshipList,RelationshipRegister} from './WarRoomRelationships';
 import {useServerRead} from './useServerRead';
 
 type RoomAccess={snapshot:LeagueSnapshot;repository:LeagueRepository;authUid:string|null|undefined};
@@ -108,6 +110,11 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
     ...(seasonData?.viewerChallenges??[]).filter(row=>[row.challenger.playerId,row.challenged.playerId].includes(viewerId))
       .map(row=>({source:'season' as const,row})),
   ];
+  // A Formal Duel needs the viewer's own Rivalry. While their standing is not fully read, nothing is hidden and the server decides.
+  const duelOpenWith=(id:string)=>!standing.value?.complete||pairs.some(pair=>pair.ids.includes(id)&&
+    pair.marks.some(mark=>mark.track==='rivalry'&&mark.direction==='OUTGOING'&&mark.stage>=warRoom.formalDuel.minimumRivalryStage));
+  const mayChallenge=(id:string)=>duelOpenWith(id)||entries.some(entry=>isOpen(entry)&&opponentId(entry,viewerId)===id)||
+    !!seasonData?.viewer.qualifiedRivals.some(rival=>rival.playerId===id);
   const pending=entries.filter(entry=>entry.source==='formal'?duelTurn(entry.row,viewerId)==='ANSWER':
     entry.row.challenged.playerId===viewerId&&currentInvitation(entry.row));
   const pendingKeys=pending.map(entryKey).join('\n');
@@ -169,11 +176,16 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
   const canIssueSeason=seasonData&&challenge&&mayIssueWarChallenge(seasonData)&&repository.createWarRoomChallenge&&
     seasonData.viewer.qualifiedRivals.some(rival=>rival.playerId===challenge.playerId);
   const showFormal=!!challenge&&formalEnabled&&(!!formalEntry||!challenge.entry);
+  const statusText=(entry:Correspondence)=>{
+    if(entry.source==='season')return entry.row.status.toLowerCase().replaceAll('_',' ');
+    const {row}=entry,turn=duelTurn(row,viewerId);
+    return row.agreedAtMs&&duelIsOpen(row)?warTime(row.agreedAtMs):turn==='ANSWER'?'awaiting your reply':turn==='WAIT'?'awaiting their reply':row.status.toLowerCase().replaceAll('_',' ');
+  };
   const recordItems=(items:Correspondence[]):ReactNode=>items.length?<ul className="ico-records">
     {items.map(entry=><li key={entryKey(entry)}><button type="button" aria-haspopup="dialog" onClick={()=>showEntry(entry)}>
-      {entry.source==='formal'&&<ChallengeInsignia id="FORMAL_DUEL" form="register" height={46}/>}
-      <span><strong>{name(opponentId(entry,viewerId))}</strong><small>{entry.source==='formal'?'Formal Duel':'Season challenge'}</small></span>
-      <small>{entry.row.status.toLowerCase().replaceAll('_',' ')}</small>
+      <Duo left={playerById.get(viewerId)!} right={playerById.get(opponentId(entry,viewerId))??playerById.get(viewerId)!}/>
+      <span><strong>{name(opponentId(entry,viewerId))}</strong><small>{entry.source==='formal'?'Formal Duel':'Season challenge'} · {statusText(entry)}</small></span>
+      {entry.source==='formal'&&<ChallengeInsignia id="FORMAL_DUEL" form="register" height={42}/>}
     </button></li>)}
   </ul>:<p>{season.loading||formalEnabled&&duo.loading?'Reading correspondence…':'No challenges in this section.'}</p>;
   if(!activeAccess)return null;
@@ -186,11 +198,11 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
         {pending.map(entry=><button type="button" className="ico-gauntlet" key={entryKey(entry)}
           data-fresh={fresh.has(entryKey(entry))?'true':undefined} aria-haspopup="dialog"
           aria-label={'Invitation from '+name(opponentId(entry,viewerId))} onClick={()=>showEntry(entry)}>
-          <ReputationRelief track="cruelty" stage={0} label="Gauntlet"/><span>{name(opponentId(entry,viewerId))}</span>
+          <InvitationGlove/><span>{name(opponentId(entry,viewerId))}</span>
         </button>)}
       </div>}
       openProfile={(id,track)=>showProfile(id,{slide:track?'relationship':'profile',track})}
-      openChallenge={id=>showChallenge(id)} openDeeds={()=>showProfile(viewerId,{slide:'chronicle'})}>
+      mayChallenge={mayChallenge} openChallenge={id=>showChallenge(id)} openDeeds={()=>showProfile(viewerId,{slide:'chronicle'})}>
       <section ref={board} className="ico-board" aria-label="Challenge Board" tabIndex={-1}>
         <h2>Challenge Board</h2>
         {(season.error||formalEnabled&&duo.error)&&<p role="status">Some correspondence is unavailable. <button type="button" onClick={()=>reread.current()}>Retry</button></p>}
@@ -205,7 +217,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
         {pairs.length?<RelationshipList players={players} pairs={rankPairs(pairs).slice(0,5)} open={showPair}/>:
           <p>{standing.error?'Relationship standing is unavailable.':standing.value?.complete?'No established relationships are disclosed to you.':'Relationship standing is pending.'}</p>}
         <p className="ico-source-state">League-wide standings and recent developments are pending.</p>
-        <button type="button" className="ico-explore" aria-haspopup="dialog" onClick={()=>setActive({kind:'register'})}>Explore all relationships</button>
+        <button type="button" className="ico-explore" aria-haspopup="dialog" aria-label="Explore all relationships" onClick={()=>setActive({kind:'register'})}>Explore all<ChevronRight size={16} aria-hidden="true"/></button>
       </section>
     </ImperialIconostasis>
     {active?.kind==='opening'&&<GrandOpening repository={repository} ownerId={viewerId} players={players}
@@ -216,12 +228,13 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
       <p>Showing established relationships disclosed to you. The league-wide register is pending.</p>
       <RelationshipRegister players={players} pairs={pairs} viewerId={viewerId} supportedTracks={supportedTracks} open={showPair}/>
     </Modal>}
-    {challenge&&<Modal title={(challenge.entry?'Correspondence with ':'Challenge ')+name(challenge.playerId)}
+    {challenge&&<Modal title={showFormal?'Formal Duel':(challenge.entry?'Correspondence with ':'Challenge ')+name(challenge.playerId)}
       className="ico-window ico-window-challenge" wide onClose={close}>
-      {showFormal&&<header className="ico-challenge-crest"><ChallengeInsignia id="FORMAL_DUEL" form="ceremonial" height={168}/><h3>Formal Duel</h3></header>}
+      {showFormal&&playerById.get(challenge.playerId)&&<ChallengeStage left={playerById.get(viewerId)!} right={playerById.get(challenge.playerId)!} id="FORMAL_DUEL"/>}
       {showFormal&&<WarRoomDuels key={challenge.playerId+':'+(formalEntry?.contractId??'new')}
-        contextual repository={repository} viewerId={viewerId} players={players} sharedRead={duo}
-        opponentId={formalEntry?undefined:challenge.playerId} contractId={formalEntry?.contractId} openMatch={battle} authorized={formalAllowed}/>}
+        contextual issuable={duelOpenWith(challenge.playerId)} repository={repository} viewerId={viewerId} players={players} sharedRead={duo}
+        opponentId={formalEntry?undefined:challenge.playerId} contractId={formalEntry?.contractId} openMatch={battle} authorized={formalAllowed}
+        openContract={id=>{const entry=entries.find(item=>entryKey(item)==='formal:'+id);if(entry)showEntry(entry);}}/>}
       {challenge.entry?.source==='formal'&&!formalEntry&&<p role="status">Formal correspondence is unavailable. <button type="button" onClick={()=>reread.current()}>Retry</button></p>}
       {seasonEntry&&<div className={currentInvitation(seasonEntry)?'ico-challenge-sheet ico-invitation-paper':'ico-challenge-sheet'}>
         <ScrollText size={32} aria-hidden="true"/>
