@@ -11,7 +11,7 @@ export interface EventTile {
   id:string;title:string;caption:string;art:string|null;icon:string|null;
   state:'concluded'|'next'|'announced'|'draft'|'teased'|'undisclosed';
 }
-const formatIcon=(style:string|null|undefined)=>style==='ONE_V_ONE'?'swords':style==='FFA'?'crown':'shield';
+export const formatIcon=(style:string|null|undefined)=>style==='ONE_V_ONE'?'swords':style==='FFA'?'crown':'shield';
 const day=(value:string)=>new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 
 /** One tile for each Event of the Season, up to the planned number: the real ones and what the Emperor teases. The rest is a question mark:

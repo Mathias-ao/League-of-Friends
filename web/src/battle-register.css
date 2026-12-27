@@ -1,0 +1,158 @@
+/* The Battles tab, the Hall of Standards: one continuous register between hanging war banners. */
+.content-region:has(.battle-hall) .content-shell{max-width:1860px;padding-inline:clamp(12px,2.2vw,32px)}
+.battle-hall{display:grid;grid-template-columns:minmax(0,1fr);justify-content:center;gap:clamp(1rem,2vw,2.6rem);margin-top:clamp(14px,1.9vw,26px)}
+.battle-register{min-width:0;padding:clamp(1.3rem,2vw,2rem) clamp(.7rem,2.2vw,2.2rem) 2.4rem;border:1px solid #4d3d2a;background:linear-gradient(180deg,#261d16,#17110d 70%);box-shadow:0 26px 50px #000a,inset 0 1px #ffe9c014,inset 0 0 60px #0008}
+.battle-register ul{margin:1.1rem 0 0;padding:0;list-style:none}
+.register-roll+.inscription,.register-quiet+.inscription,.battle-register ul+.inscription{margin-top:clamp(2.4rem,4vw,3.6rem)}
+.register-quiet{margin:1.4rem 0;text-align:center;color:#cfc0a0;font:italic 1.12rem/1.5 Georgia,serif}
+
+/* One entry: where it comes from, who meets whom, and how it stands. */
+.register-entry{position:relative;display:grid;grid-template-columns:minmax(0,11.4rem) minmax(0,1fr) minmax(0,10.2rem) 18px;align-items:center;gap:.6rem clamp(.7rem,1.6vw,1.6rem);width:100%;min-height:86px;padding:.75rem clamp(.6rem,1.2vw,1.2rem);border:0;background:none;color:#efe4cc;text-align:start;cursor:pointer}
+.register-roll>li+li{border-top:1px solid #000;box-shadow:inset 0 1px #8d754f3d}
+.register-roll{border-block:1px solid #8d754f55}
+.register-entry:hover{background:linear-gradient(90deg,transparent,#b08a4b1f 20% 80%,transparent)}
+.register-entry:focus-visible{outline:2px solid #ffe2a4;outline-offset:-2px}
+.register-roll .register-entry.mine::before{content:"";position:absolute;inset:10px auto 10px 0;width:4px;background:#9a62b8}
+.register-origin{display:flex;align-items:center;gap:.8rem;min-width:0}
+.register-origin svg{flex:none;color:#d3ac66;filter:drop-shadow(0 -1px 0 #000) drop-shadow(0 1px 0 #ffe2a433)}
+.register-origin>span{display:grid;min-width:0}
+.register-origin b{color:#e6d9bd;font:600 .98rem/1.25 Cinzel,serif;overflow-wrap:break-word}
+.register-origin small{color:#b5a582;font:.8rem/1.4 Inter,sans-serif}
+.register-facts{display:grid;justify-items:end;gap:.1rem;color:#b5a582;font:.8rem/1.4 Inter,sans-serif;text-align:end}
+.register-facts b{color:#e6d9bd;font:600 1rem/1.3 Cinzel,serif}
+.register-state{color:#d9c9a4;font-weight:600}
+:is(.confirm,.active) .register-state{color:#ffd58a}
+.ready .register-state{color:#a9d596}
+.disputed .register-state{color:#f0a184}
+.register-arrow{color:#a89168}
+
+/* The formations. Scale tells the size of the encounter, within bounds. */
+.register-duel,.register-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(.6rem,1.3vw,1.2rem)}
+.register-teams.many{display:flex;flex-wrap:wrap;justify-content:center}
+.register-side{display:flex;align-items:center;gap:clamp(.7rem,1.4vw,1.3rem);min-width:0}
+.register-side:first-child{flex-direction:row-reverse;justify-content:flex-start;text-align:end}
+.register-clash{flex:none;width:26px;height:26px;color:#a98d5c}
+.register-entry strong{color:#f3e8d1;font:600 1rem/1.2 Cinzel,serif;overflow-wrap:break-word}
+.register-fighters{display:grid;gap:.34rem;min-width:0}
+.register-fighter{display:flex;align-items:center;gap:.6rem;min-width:0}
+.register-side:first-child .register-fighter{flex-direction:row-reverse}
+.register-fighter>span:last-child{display:grid;gap:.2rem;min-width:0}
+.register-fighter.mine strong{color:#dcb8f0}
+.register-fighter small{color:#e9c676;font:600 .76rem/1 Inter,sans-serif}
+.register-shield{position:relative;display:grid;flex:none;place-items:center}
+.register-shield .victor-laurel{position:absolute;width:178%;height:auto;color:#d9ae5a;pointer-events:none}
+.register-duel .retainer-shield{width:42px}
+.register-duel .register-fighter{gap:1.35rem}
+.register-duel .register-side,.register-duel .register-fighters{width:100%}
+.register-duel strong{font-size:1.1rem}
+.register-duel .register-clash{margin-inline:.5rem}
+.register-teams .retainer-shield{--shield-mark:.66;width:27px}
+.register-entry .team-standard{flex:none;display:grid;justify-items:center;gap:0;min-height:0;border:0;background:none;font-size:.8rem}
+.register-entry .team-ensign{width:58px;margin:4px 8px}
+.register-entry .team-standard>strong{color:#cdbb94;font-size:.76rem;letter-spacing:.03em}
+.register-entry .team-standard small{font-size:.74rem}
+.register-entry.teams{min-height:122px}
+.register-entry.teams.large{min-height:158px}
+.large .team-ensign{width:74px}
+.register-entry:not(.featured) .register-teams{gap:.5rem}
+.register-entry:not(.featured) .register-teams .register-side{gap:.75rem}
+.register-entry:not(.featured) .register-teams strong{font-size:.94rem}
+.register-entry:not(.featured) .register-teams .register-fighter{gap:.5rem}
+.register-assembly{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.7rem clamp(.5rem,1.1vw,1.1rem)}
+.register-entry.assembly{min-height:128px}
+.register-assembly .register-fighter{flex-direction:column;gap:.3rem;width:5.7rem;text-align:center}
+.register-assembly strong{font-size:.86rem}
+.register-assembly .retainer-shield{width:40px}
+.register-computer{color:#cbbb98;font:italic .95rem/1.4 Georgia,serif}
+.set-aside :is(.register-duel,.register-teams,.register-assembly){opacity:.62}
+
+/* The viewer's most pressing Battle. */
+.register-entry.featured{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.1rem 1.6rem;padding:clamp(1.1rem,1.8vw,1.7rem) clamp(1rem,2.4vw,2.2rem);border:1px solid #b9935033;background:linear-gradient(90deg,#4c213a33,transparent 30% 70%,#4c213a33),radial-gradient(ellipse 60% 90% at 50% 45%,#6b4a2a80,transparent),#1f1711;box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 1px #d9ae6240,0 14px 30px #0008}
+.featured>:is(.register-duel,.register-teams,.register-assembly){grid-column:1/-1;grid-row:2}
+.featured .register-origin b{font-size:1.2rem}
+.featured .register-facts{font-size:.92rem}
+.featured .register-open{grid-column:1/-1;justify-self:center;display:inline-flex;align-items:center;gap:.6rem;min-height:50px;padding:.45rem 1.7rem;border:1px solid #f0d08c;background:linear-gradient(180deg,#e9c67c,#b8893c);color:#24190c;font:600 1rem Cinzel,serif}
+.featured.opens .register-open{border-color:#b08a4b;background:#1a120ce0;color:#edd9ae}
+.featured .register-clash{width:46px;height:46px;color:#d3ac66}
+.featured.duel .retainer-shield{--shield-mark:1.9;width:86px}
+.featured.duel .register-fighter{gap:1.8rem}
+.featured.duel strong{font-size:clamp(1.25rem,2.3vw,1.9rem)}
+.featured .team-ensign{width:clamp(88px,9vw,118px)}
+.featured.teams .retainer-shield{--shield-mark:.9;width:36px}
+.featured.teams .register-fighter strong{font-size:1.15rem}
+.featured.assembly .retainer-shield{--shield-mark:1.15;width:52px}
+
+.register-tools{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.2rem}
+.register-tools :is(select,.register-search){min-height:44px;border:1px solid #6f5836;background:#1a130e;color:#e6d9bd;font:.92rem Inter,sans-serif}
+.register-tools select{padding:0 .8rem;max-width:100%}
+.register-search{flex:1 1 230px;display:flex;align-items:center;gap:.6rem;padding-inline:.9rem;color:#a89168}
+.register-search input{flex:1;min-width:0;min-height:42px;padding:0;border:0;background:none;color:#f0e4cc;font:inherit}
+.register-search:focus-within{outline:2px solid #ffe2a4}
+.register-search input:focus{outline:0}
+.register-more{display:block;min-height:46px;margin:1.3rem auto 0;padding:.4rem 1.6rem;border:1px solid #8a6c3f;background:#1f1711;color:#e6c98f;font:600 .92rem Cinzel,serif;cursor:pointer}
+.register-more:hover{color:#ffe2a4;border-color:#d9ae62}
+
+/* Hanging war banners: the craft of the Emperor's standard in humbler cloth. */
+.hall-banners{display:none}
+.war-banner{position:relative;display:block;width:100%;padding-top:16px;filter:drop-shadow(0 16px 14px #000a)}
+.war-banner::before{content:"";position:absolute;inset:4px -9px auto;height:11px;border-radius:6px;background:linear-gradient(#8d8478,#3d3831 45%,#1b1815);box-shadow:0 2px 4px #000}
+.war-banner::after{content:"";position:absolute;inset:0 6px auto;height:20px;background:repeating-linear-gradient(90deg,var(--cloth) 0 15px,transparent 15px 34px)}
+.war-cloth{--gold:#b99a5e;display:grid;justify-items:center;align-content:center;height:clamp(460px,68vh,680px);clip-path:polygon(0 0,100% 0,100% 86%,50% 100%,0 86%);
+  background:repeating-linear-gradient(90deg,#0000 0,#0006 7%,#0000 15%,#ffffff12 21%,#0000 29%),
+    linear-gradient(90deg,transparent 9px,var(--gold) 9px 10px,transparent 10px 15px,var(--gold) 15px 16px,transparent 16px calc(100% - 16px),var(--gold) calc(100% - 16px) calc(100% - 15px),transparent calc(100% - 15px) calc(100% - 10px),var(--gold) calc(100% - 10px) calc(100% - 9px),transparent calc(100% - 9px)),
+    repeating-linear-gradient(45deg,#ffffff0a 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#00000026 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#0006,transparent 14% 70%,#0007),var(--cloth)}
+/* An embroidered hem follows the cut of the cloth, and a braid closes it above and below the charge. */
+.war-cloth::before,.war-cloth::after{content:"";position:absolute;pointer-events:none}
+.war-cloth::before{inset:0;background:var(--gold);clip-path:polygon(0 calc(86% - 15px),50% calc(100% - 17px),100% calc(86% - 15px),100% calc(86% - 12px),50% calc(100% - 13px),0 calc(86% - 12px),0 calc(86% - 7px),50% calc(100% - 8px),100% calc(86% - 7px),100% calc(86% - 6px),50% calc(100% - 7px),0 calc(86% - 6px))}
+.war-cloth::after{inset:58px 17px 24%;background:var(--braid) top/28px 12px repeat-x,var(--braid) bottom/28px 12px repeat-x;opacity:.8}
+.war-cloth{position:relative;--braid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' fill='none' stroke='%23b99a5e'%3E%3Cpath stroke-width='1.5' d='M0 6C5-1 9-1 14 6s9 7 14 0M0 6c5 7 9 7 14 0s9-7 14 0'/%3E%3Ccircle cx='7' cy='6' r='1.2' fill='%23b99a5e'/%3E%3Ccircle cx='21' cy='6' r='1.2' fill='%23b99a5e'/%3E%3C/svg%3E")}
+.war-cloth svg{width:78%;margin-bottom:12%;overflow:visible}
+.war-cloth path{fill:#00000038;stroke:var(--gold);stroke-width:1.4}
+.war-cloth .charge{fill:none;stroke-width:3.6;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1.2px 0 #000a);transform:translate(15px,15px) scale(.7)}
+.war-banner.wine{--cloth:#4c2028}
+.war-banner.blue{--cloth:#22374a}
+.war-banner.green{--cloth:#2b3f2e}
+.war-banner.bronze{--cloth:#55401f}
+@media(min-width:1200px){
+  .battle-hall{grid-template-columns:clamp(104px,9.5vw,170px) minmax(0,1120px) clamp(104px,9.5vw,170px)}
+  .hall-banners{position:sticky;top:calc(var(--stone-nav-height) + 14px);display:flex;gap:1.6rem;align-self:start}
+  .hall-banners .war-banner+.war-banner{display:none}
+}
+@media(min-width:1780px){
+  .battle-hall{grid-template-columns:300px minmax(0,1120px) 300px}
+  .hall-banners .war-banner+.war-banner{display:block;margin-top:46px}
+  .hall-banners.right{flex-direction:row-reverse}
+}
+@media(min-width:901px) and (max-width:1040px){
+  .register-roll .register-entry{grid-template-columns:minmax(0,10rem) minmax(0,1fr) minmax(0,8.9rem) 18px}
+  .register-roll .large .team-ensign{width:56px}
+  .register-entry:not(.featured) .register-teams strong{font-size:.86rem}
+}
+@media(max-width:900px){
+  .register-entry{grid-template-columns:minmax(0,1fr) auto;gap:.8rem}
+  .register-entry>:is(.register-duel,.register-teams,.register-assembly){grid-column:1/-1;grid-row:2}
+  .register-arrow{display:none}
+  .register-roll .register-entry{padding-block:1rem}
+}
+@media(max-width:620px){
+  .register-side,.register-side:first-child{flex-direction:column;gap:.45rem;text-align:center}
+  .register-duel .register-fighter,.register-side:first-child .register-fighter{flex-direction:column;gap:.45rem}
+  .register-duel .register-clash{margin:0}
+  .register-duel .register-fighters{justify-items:center}
+  .register-teams .register-side .register-fighter{flex-direction:row;gap:.4rem;text-align:start}
+  .register-teams strong{font-size:.9rem}
+  .register-teams .retainer-shield,.featured.teams .retainer-shield{width:24px;--shield-mark:.58}
+  .register-teams .register-side{align-self:start}
+  .register-entry .team-ensign,.large .team-ensign,.featured .team-ensign{width:62px}
+  .featured.teams .register-fighter strong{font-size:.95rem}
+  .featured.duel .retainer-shield{width:66px;--shield-mark:1.4}
+  .register-entry,.register-entry.featured{grid-template-columns:minmax(0,1fr) minmax(0,8.6rem)}
+  .register-entry:is(.teams,.assembly,.large){min-height:0}
+  .featured .register-origin b{font-size:1.02rem}
+  .featured .register-facts{font-size:.8rem}
+  .register-origin{gap:.6rem}
+  .register-assembly .register-fighter{width:4.9rem}
+  .featured .register-open{justify-self:stretch;justify-content:center;padding-inline:.8rem}
+  .register-tools select{flex:1 1 40%}
+}
