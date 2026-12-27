@@ -6,7 +6,7 @@ import type {CeremonialDisplay} from '../../src/ui/LivingWarRoom';
 import {Modal} from '../../src/ui/Primitives';
 import {useOwnerRead} from '../../src/ui/RevealedRetainer';
 import {ChallengeInsignia} from '../../src/ui/ChallengeInsignia';
-import {ReputationRelief} from '../../src/ui/ReputationRelief';
+import {InvitationGlove} from '../../src/ui/CourtArt';
 import {ImperialIconostasis} from './war-room-iconostasis';
 import {fictionalPairs,pairFor,playerName,rankPairs,RelationshipList,RelationshipRegister,RelationshipSlide,
   type VisiblePair,type SharedAccount,type Track} from './war-room-relationships';
@@ -165,7 +165,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
         aria-haspopup="dialog" aria-label={'Invitation from '+playerName(row.challenger)}
         onAnimationEnd={()=>setArrivals(before=>new Set([...before].filter(id=>id!==key)))}
         onClick={()=>openChallenge(row.challenger.playerId,row)}>
-        <ReputationRelief track="cruelty" stage={0} label="Gauntlet"/><span>{playerName(row.challenger)}</span>
+        <InvitationGlove/><span>{playerName(row.challenger)}</span>
       </button>;
     })}
   </div>;
@@ -248,7 +248,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
         {pairs.length?<RelationshipList players={snapshot.players} pairs={rankPairs(pairs).slice(0,5)} open={showRelationship}/>:
           <p>No relationships have been established.</p>}
         <button type="button" className="ico-explore" aria-haspopup="dialog" onClick={()=>open({type:'register'})}>
-          Explore all relationships <ArrowRight size={15} aria-hidden="true"/>
+          Explore all <ArrowRight size={15} aria-hidden="true"/>
         </button>
       </section>
     </ImperialIconostasis>

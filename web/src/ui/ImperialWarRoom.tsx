@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ScrollText} from 'lucide-react';
+import {ChevronRight,ScrollText} from 'lucide-react';
 import type {LeagueRepository,LeagueSnapshot} from '../domain/league';
 import {mayAnswerWarChallenge,mayIssueWarChallenge,type WarRoomChallenge} from '../domain/warRoom';
 import {duelIsOpen,duelTurn,type DuelRow} from '../domain/warRoomDuel';
@@ -8,7 +8,7 @@ import {ChallengeInsignia} from './ChallengeInsignia';
 import {GrandOpening} from './GrandOpening';
 import {GrandOpeningAdmin} from './GrandOpeningAdmin';
 import {Modal} from './Primitives';
-import {ReputationRelief} from './ReputationRelief';
+import {InvitationGlove} from './CourtArt';
 import {useOwnerRead} from './RevealedRetainer';
 import {WarRoomDuels} from './WarRoomDuels';
 import {ImperialIconostasis} from './WarRoomIconostasis';
@@ -186,7 +186,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
         {pending.map(entry=><button type="button" className="ico-gauntlet" key={entryKey(entry)}
           data-fresh={fresh.has(entryKey(entry))?'true':undefined} aria-haspopup="dialog"
           aria-label={'Invitation from '+name(opponentId(entry,viewerId))} onClick={()=>showEntry(entry)}>
-          <ReputationRelief track="cruelty" stage={0} label="Gauntlet"/><span>{name(opponentId(entry,viewerId))}</span>
+          <InvitationGlove/><span>{name(opponentId(entry,viewerId))}</span>
         </button>)}
       </div>}
       openProfile={(id,track)=>showProfile(id,{slide:track?'relationship':'profile',track})}
@@ -205,7 +205,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
         {pairs.length?<RelationshipList players={players} pairs={rankPairs(pairs).slice(0,5)} open={showPair}/>:
           <p>{standing.error?'Relationship standing is unavailable.':standing.value?.complete?'No established relationships are disclosed to you.':'Relationship standing is pending.'}</p>}
         <p className="ico-source-state">League-wide standings and recent developments are pending.</p>
-        <button type="button" className="ico-explore" aria-haspopup="dialog" onClick={()=>setActive({kind:'register'})}>Explore all relationships</button>
+        <button type="button" className="ico-explore" aria-haspopup="dialog" aria-label="Explore all relationships" onClick={()=>setActive({kind:'register'})}>Explore all<ChevronRight size={16} aria-hidden="true"/></button>
       </section>
     </ImperialIconostasis>
     {active?.kind==='opening'&&<GrandOpening repository={repository} ownerId={viewerId} players={players}

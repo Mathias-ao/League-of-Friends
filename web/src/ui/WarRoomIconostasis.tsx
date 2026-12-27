@@ -1,10 +1,11 @@
 import {useEffect,useId,useRef,useState,type ReactNode,type RefObject} from 'react';
-import {Castle,Crown,Swords,Trophy} from 'lucide-react';
+import {Swords} from 'lucide-react';
 import type {PlayerRecord} from '../domain/league';
 import seal from '../assets/brand/seal/aof-seal-mark.png';
 import '../imperial-war-room.css';
 import type {CeremonialDisplay} from './LivingWarRoom';
-import {RetainerPortrait} from './RetainerPortrait';
+import {HonourPicture,TrophyCup} from './CourtArt';
+import {WarArch} from './RetainerPortrait';
 import {keyOf,pairFor,playerName,stageName,TrackEmblem,trackName,tracks,type VisiblePair,type Track} from './WarRoomRelationships';
 
 type Point={x:number;y:number};
@@ -118,7 +119,7 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
       <div className="ico-plate">
         <button type="button" className="ico-profile-target" aria-haspopup="dialog"
           aria-label={'Open profile for '+playerName(player)} onClick={()=>openProfile(player.playerId)}>
-          <span className="ico-portrait-anchor" data-ico-anchor={player.playerId}><RetainerPortrait player={player}/></span>
+          <span className="ico-portrait-anchor" data-ico-anchor={player.playerId}><WarArch player={player} imperial={imperial} held={marks.map(mark=>mark.track)}/></span>
           <span className="ico-retainer-name">{playerName(player)}</span>{own&&<small>You</small>}
         </button>
         {marks.length>0&&<div className="ico-seals" aria-label={'Established relationships with '+playerName(player)}>
@@ -159,25 +160,19 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
       data-network={activePairs.length?'true':undefined} data-emphasis={activePairs.length&&focused?'true':undefined}>
       <div className="ico-wing ico-wing-left">{wings[0].map(player=>seat(player))}</div>
       <div className="ico-sanctuary">
-        <div className="ico-arch">
-          <span className="ico-arch-jamb" aria-hidden="true"/>
-          <span className="ico-arch-jamb ico-arch-jamb-end" aria-hidden="true"/>
-          <Crown className="ico-crown" aria-hidden="true" size={27} strokeWidth={1.2}/>
-          {emperor&&seat(emperor,true)}
-        </div>
+        {emperor&&seat(emperor,true)}
         <section className="ico-trophies" aria-label="Imperial trophies">
           {trophies.map((name,index)=>{
-            const Icon=index===0?Castle:Trophy;
             const award=ceremonial?.trophies?.[name];
             return <div key={name} data-awarded={award?'true':undefined}>
-              <Icon size={22} strokeWidth={1.35} aria-hidden="true"/><h2>{name}</h2>
+              <TrophyCup castle={index===0}/><h2>{name}</h2>
               {award?<><strong>{award.holder}</strong><small>{award.record}</small></>:<small>{sourcesPending?'Verified holders pending':'Awaiting a holder'}</small>}
             </div>;
           })}
         </section>
         <section className="ico-deeds" aria-label="Deeds of Renown">
           <h2>Deeds of Renown</h2>
-          {ceremonial?.deed?<><button type="button" onClick={openDeeds} aria-haspopup="dialog">{ceremonial.deed.title}</button>
+          {ceremonial?.deed?<><HonourPicture name={ceremonial.deed.title}>{null}</HonourPicture><button type="button" onClick={openDeeds} aria-haspopup="dialog">{ceremonial.deed.title}</button>
             <p>{ceremonial.deed.description}</p></>:<><p>{sourcesPending?'Verified deeds pending.':'Awaiting a verified deed.'}</p>
             <button type="button" onClick={openDeeds} aria-haspopup="dialog">Open your Chronicle</button></>}
         </section>

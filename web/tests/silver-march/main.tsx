@@ -7,7 +7,8 @@ import {createRoot} from 'react-dom/client';
 import {PreviewLeagueRepository} from '../../src/data/PreviewLeagueRepository';
 import {ProfileDialogWithIdentity} from '../../src/ui/StatisticsExperience';
 import {PlayerChronicleBook} from '../../src/ui/PlayerChronicleBook';
-import {ReputationRelief,type ReliefTrack} from '../../src/ui/ReputationRelief';
+import {ReputationInsignia} from '../../src/ui/CourtArt';
+import type {ReliefTrack} from '../../src/ui/ReputationRelief';
 import {RetainerGallery} from '../../src/ui/RetainerGallery';
 import type {CeremonialDisplay} from '../../src/ui/LivingWarRoom';
 import {Modal} from '../../src/ui/Primitives';
@@ -52,7 +53,7 @@ type PublishedSlider={axis:string;labels:[string,string];status:string;value:num
 
 function PublishedRetainerSummary({subject}:{subject:Extract<Visible,{revealed:true}>}){
   const reputation=[...subject.presentationOnly,...(subject.view?.rows??[])];
-  return <section className="revealed-retainer ico-published-standing" aria-label="Published Retainer summary">
+  return <div className="retainer-page"><section className="revealed-retainer ico-published-standing" aria-label="Published Retainer summary">
     <section className="revealed-personality" aria-label="Personality"><h3>Personality</h3>
       {(subject.sliders as PublishedSlider[]).map(slider=>{
         const value=slider.status==='READY'&&typeof slider.value==='number'&&slider.value>=0&&slider.value<=100?slider.value:null;
@@ -71,12 +72,12 @@ function PublishedRetainerSummary({subject}:{subject:Extract<Visible,{revealed:t
         const stage=reputation.find(row=>row.track===kind&&row.direction===null&&row.otherPlayerId===null)?.stage??null;
         const label=stage===null?'Unavailable':reputationStage[stage];
         return <figure key={kind}>
-          <ReputationRelief track={kind.toLowerCase() as ReliefTrack} stage={stage} label={name+': '+label}/>
+          <ReputationInsignia track={kind.toLowerCase() as ReliefTrack} stage={stage} label={name+': '+label}/>
           <figcaption><strong>{name}</strong><span>{label}</span></figcaption>
         </figure>;
       })}</div>
     </section>
-  </section>;
+  </section></div>;
 }
 function openingPage(name:string,seed:number){
   const answers=Object.fromEntries(firstInscriptionCatalogue().map((prompt,i)=>[prompt.id,prompt.answers[(seed+i)%prompt.answers.length].id])) as Answers;

@@ -3,7 +3,7 @@ import {Shield,Skull,Swords} from 'lucide-react';
 import {Player,type PlayerRecord} from '../domain/league';
 import {relationshipStages} from '../domain/retainerStanding';
 import {relationshipTracks,type RelationshipMark,type Track,type VisiblePair} from '../domain/warRoomPresentation';
-import {RetainerPortrait} from './RetainerPortrait';
+import {WarArch} from './RetainerPortrait';
 
 export {relationshipTracks as tracks};
 export type {Milestone,RelationshipMark,Track,VisiblePair} from '../domain/warRoomPresentation';
@@ -101,9 +101,9 @@ export function RelationshipSlide({left,right,pair,initialTrack,sharedAccounts,v
   return <section className="ico-relationship-slide" aria-labelledby={titleId}>
     <h3 id={titleId}>Relationship progression</h3>
     <div className="ico-pair-portraits">
-      <figure><RetainerPortrait player={left}/><figcaption>{playerName(left)}</figcaption></figure>
+      <figure><WarArch player={left} held={[focus]}/><figcaption>{playerName(left)}</figcaption></figure>
       <div className="ico-pair-emblem" data-track={focus}><TrackEmblem track={focus} size={44}/><span>{trackName[focus]}</span></div>
-      <figure><RetainerPortrait player={right}/><figcaption>{playerName(right)}</figcaption></figure>
+      <figure><WarArch player={right} held={[focus]}/><figcaption>{playerName(right)}</figcaption></figure>
     </div>
     <div className="ico-paths">{tracks.map(track=>{
       const marks=pair?.marks.filter(mark=>mark.track===track)??[];

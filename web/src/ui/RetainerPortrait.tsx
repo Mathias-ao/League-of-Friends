@@ -2,6 +2,7 @@ import type {PlayerRecord} from '../domain/league';
 import type {CSSProperties} from 'react';
 import {pigment,shieldDivision} from '../domain/bannerColour';
 import {Player} from '../domain/league';
+import type {Track} from '../domain/warRoomPresentation';
 import seal from '../assets/brand/seal/aof-seal-mark.png';
 
 /** A neutral plate for the architectural study, shared by the Gallery and the hall. */
@@ -50,5 +51,19 @@ export function StoneArch({mark}:{mark:string}){
       <path className="arch-stone arch-sill" d="M0 135h120v11H0z"/>
     </svg>
     <b className="portrait-monogram">{mark}</b>
+  </span>;
+}
+
+// The niche of each arch in its picture: left, top, right, bottom and the height of its curve.
+const niches={obsidian:'M94 583V263a163 164 0 0 1 326 0V583Z',imperial:'M108 583V287a150.5 150 0 0 1 301 0V583Z'};
+/** A Retainer's arch of black stone. A narrow inlay round the niche carries the established relationships the viewer may see, in equal parts. */
+export function WarArch({player,imperial=false,held}:{player:PlayerRecord;imperial?:boolean;held:readonly Track[]}){
+  const path=niches[imperial?'imperial':'obsidian'],part=300/Math.max(1,held.length);
+  return <span className="ico-stone" aria-hidden="true" style={{'--field':pigment(player.playerId)[0]} as CSSProperties}>
+    <b className="portrait-monogram">{new Player(player).initials}</b>
+    <img src={'/court/'+(imperial?'imperial':'obsidian')+'.webp'} alt="" draggable={false}/>
+    <svg viewBox="0 0 511 602">{held.length?held.map((track,index)=>
+      <g key={track} data-track={track}>{(track==='hostility'?['ivory','black']:['']).map(edge=><path key={edge} className={'ico-inlay '+edge} d={path} pathLength={300}
+        strokeDasharray={part+' '+(300-part)} strokeDashoffset={-part*index}/>)}</g>):<path className="ico-inlay" d={path}/>}</svg>
   </span>;
 }

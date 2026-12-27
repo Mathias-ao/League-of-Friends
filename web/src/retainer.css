@@ -103,16 +103,16 @@
 
 /* Black stone frames a crimson screen across all three bays. */
 .living-war-room,.modal.war-ledger-drawer,.modal.grand-opening{
-  --portrait-ink:#ede9e2;
-  --war-lettering:#f28d98;
-  --war-lettering-muted:#e8a9b0;
-  --war-lettering-shadow:0 1px 2px #17080e,0 0 .58em #b4254487;
+  --portrait-ink:#eddfc7;
+  --war-lettering:#ed6350;
+  --war-lettering-muted:#cabda7;
+  --war-lettering-shadow:0 1px 2px #17080e,0 0 .8em #a5271a73;
   --portrait-stone:
     radial-gradient(ellipse at 18% 0,#bbbecb26,transparent 58%),
     linear-gradient(110deg,transparent 20%,#c4c9d01a 20.25%,transparent 20.65% 62%,#8c929c1b 62.4%,transparent 62.8%),
-    linear-gradient(168deg,#33343a,#1a1a1e 54%,#121216);
-  --war-action:#712f38;
-  --war-action-hover:#56212b;
+    linear-gradient(168deg,#1a1918,#0c0b0b 54%,#080807);
+  --war-action:#82251d;
+  --war-action-hover:#a5342a;
 }
 .living-war-room{
   --wing-portrait:clamp(61px,8.2vw,108px);
@@ -231,20 +231,20 @@
 .war-pair-action:hover{background:var(--war-action-hover)}
 .war-parchment-close{display:grid;place-items:center;min-width:44px;border:0;background:transparent;color:inherit;cursor:pointer}
 .retainer-gallery button:focus-visible{outline:2px solid #f2e7d2;outline-offset:3px}
-:is(.living-war-room,.war-ledger-drawer,.grand-opening) :is(button,a):hover:not(:disabled){color:#ffd1d5}
+:is(.living-war-room,.war-ledger-drawer,.grand-opening) :is(button,a):hover:not(:disabled){color:#ffd2bd}
 :is(.living-war-room,.war-ledger-drawer,.grand-opening) .text-button:hover:not(:disabled){text-decoration:underline}
-:is(.living-war-room,.war-ledger-drawer,.grand-opening) :focus-visible{outline:2px solid #ffc0c9;outline-offset:3px}
+:is(.living-war-room,.war-ledger-drawer,.grand-opening) :focus-visible{outline:2px solid #ffd2bd;outline-offset:3px}
 .modal.war-ledger-drawer{
   position:fixed;inset:0 0 0 auto;margin:0;width:min(760px,88vw);height:100dvh;max-height:100dvh;
-  border-color:#50515a;
+  border-color:#4b4844;
   border-inline-start:5px solid #4b4d55;
-  background:#1b171b;
+  background:#0b0a0a;
 }
-:is(.war-ledger-drawer,.grand-opening) .modal-heading{background:var(--portrait-stone);border-color:#50515a;box-shadow:none}
+:is(.war-ledger-drawer,.grand-opening) .modal-heading{background:var(--portrait-stone);border-color:#4b4844;box-shadow:none}
 :is(.war-ledger-drawer,.grand-opening) .modal-heading h2{color:var(--war-lettering);text-shadow:var(--war-lettering-shadow)}
 :is(.war-ledger-drawer,.grand-opening) .modal-heading .icon-button{min-width:44px;color:var(--portrait-ink)}
 :is(.war-ledger-drawer .war-v1,.grand-opening) .primary{
-  background:var(--war-action);color:#fff1e9;border-color:#985760;text-shadow:none;box-shadow:inset 0 1px #d38c9838;
+  background:var(--war-action);color:#fff1e9;border-color:#bc5541;text-shadow:none;box-shadow:inset 0 1px #f0655038;
 }
 :is(.war-ledger-drawer .war-v1,.grand-opening) .primary:hover:not(:disabled){background:var(--war-action-hover)}
 .war-ledger-drawer .war-v1 :is(.war-v1-state h2,.war-panel-header h2,.war-heading h1){
@@ -268,15 +268,15 @@
 .war-v1-pair .war-empty{max-width:none;margin:0;padding:.4rem 0;text-align:start}
 .war-v1-pair .war-empty :is(h3,p){margin:.2rem 0}
 .war-v1-pair .war-rival{padding:.75rem 0 .15rem}
-.modal.grand-opening{background:#1b171b;border-color:#50515a;color:var(--portrait-ink)}
+.modal.grand-opening{background:#0b0a0a;border-color:#4b4844;color:var(--portrait-ink)}
 .grand-opening-act{text-align:center;font:600 .7rem Cinzel,serif;letter-spacing:.2em;color:var(--war-lettering-muted)}
 .grand-opening .revealed-retainer{
-  --portrait-record:radial-gradient(ellipse at 30% 10%,#392a33,#211c24 68%,#19151c);
-  border-color:#67616e;box-shadow:inset 0 1px #8d7e8a,inset 0 0 22px #130e159c;
+  --portrait-record:radial-gradient(ellipse at 30% 10%,#1d1a18,#100f0e 68%,#0b0a0a);
+  border-color:#4b4844;box-shadow:inset 0 1px #5c5650,inset 0 0 22px #0009;
 }
 .grand-opening .revealed-retainer h3{color:var(--war-lettering);text-shadow:var(--war-lettering-shadow)}
-.grand-opening .reputation-relief{filter:grayscale(1) drop-shadow(0 6px 5px #0c080bb0)}
-.grand-opening-doors{max-width:520px;margin:2rem auto;text-align:center;font:italic 1.1rem/1.7 Georgia,serif}
+.grand-opening .reputation-insignia.plain{filter:grayscale(1) drop-shadow(0 6px 5px #0c080bb0)}
+.grand-opening-doors{color:#eddfc7;max-width:520px;margin:2rem auto;text-align:center;font:italic 1.1rem/1.7 Georgia,serif}
 .grand-opening-steps{display:flex;justify-content:space-between;gap:1rem;margin-top:1.2rem}
 @media(prefers-reduced-motion:no-preference){.grand-opening-body{animation:grand-act .9s ease both}}
 @keyframes grand-act{from{opacity:0;transform:translateY(8px)}}
