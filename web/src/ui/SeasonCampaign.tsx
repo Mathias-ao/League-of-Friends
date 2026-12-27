@@ -15,7 +15,7 @@ import '../season-campaign.css';
 type Campaign=ViewProps&{onRules:()=>void;onAdminister?:()=>void};
 
 /** Raised banners as flags; a large or open field as a number. */
-function Banners({raised,places}:{raised:number;places:number|null|undefined}){
+export function Banners({raised,places}:{raised:number;places:number|null|undefined}){
   return <span className="campaign-banners" role="img" aria-label={`${raised} of ${places??'any number of'} banners raised`}>
     {places&&places<=16?Array.from({length:places},(_,i)=><Flag key={i} size={17} className={i<raised?'raised':''}/>):<><Flag size={17} className="raised"/> {raised}{places?` / ${places}`:''}</>}
   </span>;

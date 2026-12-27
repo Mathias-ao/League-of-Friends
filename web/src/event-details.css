@@ -217,5 +217,4 @@
 @media(max-width:540px){.event-briefing-hero.has-warmup-note{padding-left:86px}.event-briefing-hero .event-warmup-marker{left:10px;width:56px;height:101px}.event-warmup-marker .bookmark-player-name{width:auto;height:auto;font-size:.44rem}.event-warmup-note-dialog .event-warmup-parchment{padding:52px 25px 28px}}
 @media(forced-colors:active){.event-warmup-marker{clip-path:none;border:2px solid ButtonText;background:ButtonFace!important;color:ButtonText!important}}
 
-.event-gateway-featured{border-color:#95764e;background:linear-gradient(120deg,#4c3223,#26201b 70%)}
-.event-gateway .admin-workspace{margin-bottom:20px}
+.event-hall>.admin-workspace{margin-top:20px}
