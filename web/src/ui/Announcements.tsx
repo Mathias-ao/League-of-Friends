@@ -1,20 +1,22 @@
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {Castle,Landmark,Scale,X,type LucideIcon} from 'lucide-react';
+import {Scale,X,type LucideIcon} from 'lucide-react';
 import {addSeen,announcementsSeenKey,readSeen,type Announcement} from '../domain/announcements';
 import type {ViewProps} from './App';
+import {TrophyCup} from './CourtArt';
 import './Announcements.css';
 
 /** What a button does. Without `run` it only closes. A promise is an answer: the window stays until it is `true`. */
 export interface AnnouncementAction {label:string;run?:()=>void|Promise<boolean>}
-export interface AnnouncementText {icon:LucideIcon;context:string;title:string;body:ReactNode;main:AnnouncementAction;other?:AnnouncementAction}
+/** `icon` stands on the cloth; an honour hangs there itself, as its `picture`. */
+export interface AnnouncementText {icon?:LucideIcon;picture?:ReactNode;context:string;title:string;body:ReactNode;main:AnnouncementAction;other?:AnnouncementAction}
 type Deeds=Pick<ViewProps,'openEvent'|'openMatch'>;
 
 /** The words of each kind. A new kind of announcement is added here and in the server's `Facts`. */
 export function announcementText(row:Announcement,{openEvent,openMatch}:Deeds):AnnouncementText{
   if(row.kind==='TROPHY'){
     const {matchId}=row;
-    return {icon:row.trophy.startsWith('Fast Castle')?Castle:Landmark,context:'Imperial trophy',
+    return {picture:<TrophyCup castle={row.trophy.startsWith('Fast Castle')}/>,context:'Imperial trophy',
       title:`The ${row.trophy} ${row.from?'changes hands':'is claimed'}`,
       body:<><p><strong>{row.holder}</strong> {row.from?<>has taken it from {row.from}.</>:'is the first to hold it.'}</p><p className="announcement-deed">{row.record}</p></>,
       main:{label:'Continue'},...(matchId?{other:{label:'See the Battle',run:()=>openMatch(matchId)}}:{})};
@@ -67,11 +69,11 @@ function AnnouncementWindow({row,text,place:[at,of],onClose}:{row:Announcement;t
     setBusy(false);
     if(done)onClose();else setFailed(true);
   };
-  const {icon:Icon,main,other}=text;
+  const {icon:Icon,picture,main,other}=text;
   return createPortal(<dialog ref={ref} className="announcement" aria-labelledby={id+'t'} aria-describedby={id+'b'}
     onCancel={event=>{event.preventDefault();event.stopPropagation();if(!busy)onClose();}}>
     <div className="announcement-plate">
-      <div className="announcement-cloth" aria-hidden="true"><span><Icon size={40} strokeWidth={1.3}/></span></div>
+      <div className="announcement-cloth" aria-hidden="true">{picture??<span>{Icon&&<Icon size={40} strokeWidth={1.3}/>}</span>}</div>
       <div className="announcement-text">
         <small>{text.context}</small>
         <h2 ref={heading} id={id+'t'} tabIndex={-1}>{text.title}</h2>

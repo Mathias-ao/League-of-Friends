@@ -5,6 +5,7 @@
 .announcement-cloth{position:relative;height:128px;margin:0 clamp(48px,18%,96px);background:repeating-linear-gradient(90deg,#0000 0 17px,#0003 23px,#0000 31px),linear-gradient(180deg,#5a0f15,#8a1a20 45%,#6d1219);clip-path:polygon(0 0,100% 0,100% 74%,50% 100%,0 74%)}
 .announcement-cloth::before{content:"";position:absolute;inset:0;background:#d8b061;clip-path:polygon(0 66%,50% 92%,100% 66%,100% 70.5%,50% 96.5%,0 70.5%)}
 .announcement-cloth span{position:absolute;top:14px;left:50%;translate:-50% 0;display:grid;place-items:center;width:74px;height:74px;border-radius:50%;color:#f6d995;background:radial-gradient(circle at 50% 30%,#7b5b2a,#2a1c12 78%);box-shadow:0 0 0 2px #d8b061,0 0 0 5px #3a0b0f,0 0 0 6px #d8b06188,0 0 34px #f0c46a55}
+.announcement-cloth .trophy-cup{position:absolute;top:8px;left:50%;translate:-50% 0;width:auto;height:100px;filter:drop-shadow(0 4px 5px #000b)}
 .announcement-cloth svg{filter:drop-shadow(0 0 6px #f0c46a88)}
 .announcement-text{padding:14px clamp(22px,8%,46px) 30px}
 .announcement-text small{display:block;color:#cfa662;font:600 .7rem/1.5 Cinzel,serif;letter-spacing:.17em;text-transform:uppercase}

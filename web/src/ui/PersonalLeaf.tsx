@@ -1,8 +1,9 @@
 import {useState,type ReactNode} from 'react';
 import {Medal,ScrollText} from 'lucide-react';
 import {Player,type AchievementSummary,type LeagueRecordSummary,type LeagueRepository,type LeagueSnapshot,type PlayerChronicleResponse,type PlayerProfile} from '../domain/league';
-import {earnedIn} from '../domain/recognition';
+import {earnedIn,familyOf} from '../domain/recognition';
 import {formatRecord} from '../domain/statistics';
+import {HonourPicture} from './CourtArt';
 
 const LIMIT=3;
 const date=(value:string|number)=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(new Date(value));
@@ -75,7 +76,7 @@ export function PersonalLeaf({repository,profile,freshAwards,inscription,recogni
       <section className="chronicle-honours">
         <div className="chronicle-section-heading"><Medal size={18}/><div><span className="eyebrow">DISTINCTIONS &amp; HONOURS</span><h3>Honours entered in the book</h3></div></div>
         {awards.length?<ol>{awards.map(award=><li key={award.awardId}>
-          <span className="personal-leaf-seal" aria-hidden="true"/>
+          <span className="personal-leaf-stamp" aria-hidden="true"><HonourPicture name={award.rank?familyOf(award.name):award.name} rank={award.rank}><i className="personal-leaf-seal"/></HonourPicture></span>
           <div><strong>{award.name}{award.battles&&award.battles.length>1?` ×${award.battles.length}`:''}</strong>{freshAwards.has(award.awardId)&&<span className="chronicle-new-honour">NEW</span>}
             {award.description&&<p>{award.description}</p>}
             {award.battles?.length?<p>{earnedIn(award.battles)}</p>:null}

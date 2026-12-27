@@ -159,7 +159,7 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
         </section>
         <section className="ico-deeds" aria-label="Deeds of Renown">
           <h2>Deeds of Renown</h2>
-          {ceremonial?.deed?<><HonourPicture name={ceremonial.deed.title}>{null}</HonourPicture><button type="button" onClick={openDeeds} aria-haspopup="dialog">{ceremonial.deed.title}</button>
+          {ceremonial?.deed?<><HonourPicture name={ceremonial.deed.title}/><button type="button" onClick={openDeeds} aria-haspopup="dialog">{ceremonial.deed.title}</button>
             <p>{ceremonial.deed.description}</p></>:<><p>{sourcesPending?'Verified deeds pending.':'Awaiting a verified deed.'}</p>
             <button type="button" onClick={openDeeds} aria-haspopup="dialog">Open your Chronicle</button></>}
         </section>

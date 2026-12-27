@@ -27,7 +27,7 @@
 .archive-trophies,.archive-records{margin:0 0 1.2rem;padding:0;list-style:none}
 .archive-trophies{display:grid;gap:.6rem}
 .archive-trophies li{display:flex;align-items:center;gap:.9rem;padding:.6rem .9rem;border:1px solid var(--frame-line);background:#1f1812}
-.archive-trophies svg{flex:none;color:#f0ca78;filter:drop-shadow(0 0 6px #f0c46a66)}
+.archive-trophies .trophy-cup{flex:none;width:44px;height:56px;object-fit:contain}
 .archive-trophies span{display:grid;min-width:0}
 .archive-trophies small{color:#d9b775;font:600 .76rem Cinzel,serif}
 .archive-trophies strong{color:var(--portrait-ink);font:600 1.02rem/1.35 Cinzel,serif;overflow-wrap:anywhere}

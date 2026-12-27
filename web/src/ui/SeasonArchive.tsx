@@ -1,5 +1,5 @@
 import {useState,type ReactNode} from 'react';
-import {Castle,Trophy} from 'lucide-react';
+import {TrophyCup} from './CourtArt';
 import type {LeagueRepository} from '../domain/league';
 import {numeral,type PastSeason,type SeasonHonours} from '../domain/pastSeasons';
 import {formatRecord} from '../domain/statistics';
@@ -22,10 +22,8 @@ function Honours({repository,seasonId,openPlayer,openMatch}:{repository:LeagueRe
   if(!value)return <section className="archive-honours"><p role="status">Reading trophies and records…</p></section>;
   return <section className="archive-honours">
     {value.settling&&<p role="status">The last Battles are still being entered. Trophies and records can change within the next minutes.</p>}
-    {value.trophies.length>0&&<section aria-label="Trophies"><h3>Trophies</h3><ul className="archive-trophies">{value.trophies.map(trophy=>{
-      const Icon=trophy.name==='Fast Castle'?Castle:Trophy;
-      return <li key={trophy.name}><Icon size={30} strokeWidth={1.3} aria-hidden="true"/><span><small>{trophy.name} Trophy</small><strong>{trophy.holder}</strong><em>{trophy.record}</em></span></li>;
-    })}</ul></section>}
+    {value.trophies.length>0&&<section aria-label="Trophies"><h3>Trophies</h3><ul className="archive-trophies">{value.trophies.map(trophy=>
+      <li key={trophy.name}><TrophyCup castle={trophy.name==='Fast Castle'}/><span><small>{trophy.name} Trophy</small><strong>{trophy.holder}</strong><em>{trophy.record}</em></span></li>)}</ul></section>}
     <section aria-label="Records"><h3>Records</h3>
       {value.records.length?<ul className="archive-records">{value.records.map(record=>{
         const matchId=record.holders.length===1?record.holders[0].matchId:null;

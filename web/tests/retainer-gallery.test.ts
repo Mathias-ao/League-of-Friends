@@ -7,6 +7,7 @@ import {emptySnapshot,type LeagueSnapshot} from '../src/domain/league';
 import {RetainerGallery} from '../src/ui/RetainerGallery';
 import {readdirSync} from 'node:fs';
 import {honourKey} from '../src/ui/CourtArt';
+import {DISTINCTION_FAMILIES} from '../../functions/src/engines/recognitionCatalogue';
 import {ProfileHonours} from '../src/ui/ProfileHonours';
 import {ReputationRelief} from '../src/ui/ReputationRelief';
 
@@ -94,9 +95,11 @@ test('a profile shelf holds at most four honours; every other earned one is one 
   await act(async()=>root.unmount());dom.window.close();
 });
 
-test('honour pictures are filed without the names of the honours',async()=>{
+test('honour pictures are filed without the names of the honours, and none is missing',()=>{
   const files=new Set(readdirSync(new URL('../public/court/honours/',import.meta.url)));
-  for(const file of files)assert.match(file,/^[0-9a-f]{8}(-[1-4]\.(svg|webp)|\.webp)$/);
-  assert.ok(files.has(honourKey('Holy Cross')+'.webp'));assert.ok(files.has(honourKey('Fast Castle')+'-4.svg'));
-  for(const grade of [1,2,3,4])assert.ok(files.has(honourKey('The Last Standard')+'-'+grade+'.webp'));
+  for(const file of files)assert.match(file,/^[0-9a-f]{8}(-[1-4])?\.webp$/);
+  assert.ok(files.has(honourKey('Holy Cross')+'.webp'));
+  for(const rank of [1,2,3,4])for(const name of ['The Last Standard',...DISTINCTION_FAMILIES.map(family=>family.name)])assert.ok(files.has(honourKey(name)+'-'+rank+'.webp'),name+' '+rank);
+  for(const {variant} of DISTINCTION_FAMILIES)if(variant&&!variant.reserved)assert.ok(files.has(honourKey(variant.name)+'-4.webp'),variant.name);
 });
+
