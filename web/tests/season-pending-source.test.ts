@@ -5,7 +5,6 @@ import {JSDOM} from 'jsdom';
 import {SeasonStatisticsExperience} from '../src/domain/seasonStatistics';
 import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
 import {SeasonStatisticsView} from '../src/ui/StatisticsDashboard';
-import {syncStatisticsRuntimePolish} from '../src/statistics-runtime-fixes';
 import type {GameStatistics} from '../src/domain/statistics';
 
 function pending():GameStatistics{
@@ -52,13 +51,12 @@ test('controlled Season UI shows pending measurement, current source and honest 
   }));await new Promise(resolve=>setTimeout(resolve,0));});
   try{
     await render();
-    const metric=[...document.querySelectorAll<HTMLButtonElement>('.sx-season-table .sx-value-button')]
+    const metric=[...document.querySelectorAll<HTMLButtonElement>('.ledger-table .ledger-value')]
       .find(button=>button.getAttribute('aria-label')?.includes('Runner, Raw APM: 42'));
     assert.ok(metric,'42 APM must not disappear while the official result is pending');
-    assert.match(document.querySelector('.sx-toolbar-meta')?.textContent??'',/1 official result pending/);
-    assert.equal(document.querySelectorAll('button.sx-record-plaque').length,0,'pending measurement cannot claim a provisional record');
-    syncStatisticsRuntimePolish();
-    assert.equal(document.querySelectorAll('.sx-value-best').length,0,'pending measurement cannot become the private best presentation');
+    assert.match(document.querySelector('.office-count')?.textContent??'',/1 official result pending/);
+    assert.equal(document.querySelectorAll('button.season-record').length,0,'pending measurement cannot claim a provisional record');
+    assert.equal(document.querySelectorAll('.value-best').length,0,'pending measurement cannot become the private best presentation');
     await act(async()=>metric.click());
     const docket=document.querySelector('[aria-label="Statistic evidence"]');
     assert.match(docket?.textContent??'',/Official result pending · Included in displayed Per Battle result/);

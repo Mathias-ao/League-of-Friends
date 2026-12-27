@@ -42,33 +42,33 @@ test('Season Statistics renders tactical families, records, quiet controls and e
   const root=createRoot(document.getElementById('app')!);
   const repo=new PreviewLeagueRepository();await repo.signIn();await repo.requestMembership('Tester','','K7M4Q9');const snapshot=await repo.load();
   const click=async(element:Element|null)=>{assert.ok(element);await act(async()=>{(element as HTMLElement).click();await Promise.resolve();});};
-  const category=(label:string)=>[...document.querySelectorAll('.sx-tabs button')].find(button=>button.textContent===label)??null;
-  const row=(label:string)=>[...document.querySelectorAll('.sx-season-table tbody tr')].find(tr=>tr.querySelector('.sx-metric-title')?.textContent?.startsWith(label))??null;
+  const category=(label:string)=>[...document.querySelectorAll('.office-disciplines button')].find(button=>button.textContent===label)??null;
+  const row=(label:string)=>[...document.querySelectorAll('.ledger-table tbody tr')].find(tr=>tr.querySelector('.measure-name')?.textContent?.startsWith(label))??null;
   try{
     await act(async()=>{root.render(React.createElement(SeasonStatisticsView,{repository:repo,snapshot,preview:true,openMatch:()=>{},openPlayer:()=>{}}));await new Promise(resolve=>setTimeout(resolve,0));});
 
-    assert.ok(document.querySelector('.sx-archive-records'));
-    assert.match(document.querySelector('.sx-records-heading')?.textContent??'',/Season Records.*Official Games/);
-    assert.equal(document.querySelector('.sx-scope-switch button[aria-pressed="true"]')?.textContent,'Per Battle');
-    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Fastest Feudal Age/);
-    assert.match(document.querySelector('.sx-season-table')?.textContent??'',/Age Progression/);
-    assert.equal(document.querySelector('.sx-metric-title[tabindex]'),null,'metric labels themselves must not be tooltip triggers');
-    const infoTrigger=document.querySelector('.sx-metric-info-trigger');assert.ok(infoTrigger,'harder metrics should expose an explicit information trigger');
-    assert.ok(infoTrigger.closest('.sx-tooltip-anchor'),'only the explicit information control should own the tooltip interaction');
+    assert.ok(document.querySelector('.office-records'));
+    assert.match(document.querySelector('.records-heading')?.textContent??'',/Season Records.*Official Games/);
+    assert.equal(document.querySelector('.office-scope button[aria-pressed="true"]')?.textContent,'Per Battle');
+    assert.match(document.querySelector('.season-record-grid')?.textContent??'',/Fastest Feudal Age/);
+    assert.match(document.querySelector('.ledger-table')?.textContent??'',/Age Progression/);
+    const measures=[...document.querySelectorAll('.ledger-measure')];
+    assert.equal(measures.length,document.querySelectorAll('.measure-name').length,'every measure opens its own explanation');
+    assert.ok(measures.every(button=>button.getAttribute('aria-expanded')==='false'),'the ledger starts compact');
 
     for(const [group,labels] of Object.entries(displayed)){
       await click(category(group));
-      const visible=[...document.querySelectorAll('.sx-season-table .sx-metric-title')].map(node=>node.textContent?.replace(/\s+/g,' ').trim()??'');
+      const visible=[...document.querySelectorAll('.ledger-table .measure-name')].map(node=>node.textContent?.replace(/\s+/g,' ').trim()??'');
       assert.equal(visible.length,labels.length,`${group} should render every approved row once`);
       assert.deepEqual([...visible].sort(),[...labels].sort(),`${group} should contain only the approved player-facing rows`);
-      const families=[...document.querySelectorAll('.sx-season-table .sx-family-row span')].map(node=>node.textContent?.trim()??'');
+      const families=[...document.querySelectorAll('.ledger-table .ledger-family span')].map(node=>node.textContent?.trim()??'');
       assert.deepEqual(families,[...expectedFamilies[group as keyof typeof expectedFamilies]],`${group} should use the approved tactical families`);
     }
 
     await click(category('Opening'));
     assert.match(row('First Military Unit Queued')?.textContent??'',/(Scout Cavalry|Archer|Spearman|Militia)/);
     assert.match(row('Wall Style')?.textContent??'',/(Open|Partially Walled|Fully Walled)/);
-    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Fastest Imperial Age/);
+    assert.match(document.querySelector('.season-record-grid')?.textContent??'',/Fastest Imperial Age/);
 
     await click(category('Economy'));
     const tradeRow=row('Trade Units Queued');await click(tradeRow?.querySelector('td button')??null);
@@ -83,9 +83,9 @@ test('Season Statistics renders tactical families, records, quiet controls and e
     await click(category('Map Presence'));
     assert.ok(row('Expansion Zones'));
     assert.equal(row('First Aggression'),null);
-    assert.match(document.querySelector('.sx-record-plaque-grid')?.textContent??'',/Highest Gold Infrastructure Influence/);
+    assert.match(document.querySelector('.season-record-grid')?.textContent??'',/Highest Gold Infrastructure Influence/);
 
-    const method=document.querySelector('.sx-method-eligibility');assert.ok(method);
+    const method=document.querySelector('.office-method');assert.ok(method);
     assert.match(method.textContent??'',/Method & eligibility/);
   }finally{await act(async()=>root.unmount());dom.window.close();}
 });

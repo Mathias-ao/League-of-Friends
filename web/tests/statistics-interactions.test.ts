@@ -33,7 +33,7 @@ test('category switching, aggregation, evidence, source navigation, timeline and
     await act(async()=>root.render(React.createElement(BattleTimeline,{game:dataset.games[0]})));
     await click(document.querySelector('.sx-marker')!);assert.ok(document.querySelector('.sx-timeline-selection')?.textContent);
     await act(async()=>root.render(React.createElement(SeasonStatisticsView,{repository:repo,snapshot:await repo.load(),preview:true,openMatch:props.openMatch,openPlayer:props.openPlayer})));
-    assert.ok(document.querySelector('.sx-tabs'));
+    assert.ok(document.querySelector('.office-disciplines'));
     assert.equal(document.querySelector('[role="alert"]'),null);
   }finally{await act(async()=>root.unmount());dom.window.close();}
 });
