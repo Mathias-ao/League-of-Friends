@@ -157,6 +157,86 @@
 .scale-choices b{color:#efc98a}
 .scale-lane.scale-missing>span:last-child{grid-column:2/-1;color:#b5a27f;font:italic .92rem/1.4 Georgia,serif}
 
+/* The signature graph of a discipline. */
+.office-graph{padding:.2rem clamp(.8rem,1.6vw,1.5rem) 1rem;border-top:1px solid #8d6b3b;background:#130d09}
+.office-graph h2{font:inherit}
+.office-graph h2 button{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem;position:relative;width:100%;min-height:52px;padding:.4rem 2rem .4rem 0;color:var(--text);text-align:start}
+.office-graph h2 span{color:#efc98a;font:500 1.25rem/1.3 Cinzel,serif;letter-spacing:.04em}
+.office-graph h2 small,.graph-key,.graph-note{color:var(--quiet);font-size:.84rem;line-height:1.5}
+.office-graph h2 svg{position:absolute;top:17px;right:0;color:#a89168}
+.record-office .graph-note{margin-top:.5rem;color:var(--quiet);font:italic .95rem/1.4 Georgia,serif;text-align:end}
+.record-office .graph-key{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;margin-top:.6rem;color:#cdbb99;font-size:.84rem}
+.graph-key span{display:flex;align-items:center;gap:.5rem}
+.office-graph h3{margin-bottom:.5rem;color:#d9caa9;font:600 .92rem/1.4 Inter,sans-serif}
+.graph-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem clamp(1.4rem,3vw,3rem)}
+.graph-pair>:only-child{grid-column:1/-1}
+.graph-row{display:grid;grid-template-columns:clamp(6.2rem,9vw,8.4rem) minmax(0,1fr);align-items:center;gap:.8rem;min-height:34px}
+.office-graph .graph-pair .scale-lane{grid-template-columns:clamp(6.2rem,9vw,8.4rem) minmax(0,1fr) 3.4rem;gap:.8rem}
+
+.age-lane{display:grid;grid-template-columns:clamp(6.2rem,9vw,8.4rem) repeat(var(--ages),minmax(0,1fr));align-items:center;gap:clamp(1.6rem,3.4vw,3.2rem);min-height:46px;padding-inline-end:1.2rem}
+.age-names{min-height:28px}
+.age-names h3{margin:0;color:#efc98a;font:600 .96rem/1.3 Cinzel,serif;text-align:center}
+.age-lane .scale-track{height:46px}
+.age-lane .scale-track::before{inset:25px 0 auto}
+.age-lane .scale-tick{inset-block:0}
+.age-lane .scale-track>.scale-game{top:21px;background:var(--age);opacity:.75}
+.age-lane .scale-track>.scale-game[data-fastest]{z-index:1;opacity:1;box-shadow:0 0 0 2px #130d09,0 0 0 4px #fff3d2}
+.age-lane .scale-track>.scale-mark{left:auto;top:19px;background:var(--age);border-color:#fff3d2}
+.age-lane .scale-track b{top:0;transform:translateX(-50%);color:#f6ead0;font-size:.86rem;font-weight:600;line-height:1.2}
+.age-lane .scale-track>small{top:33px;transform:translateX(-50%);color:#fff3d2;font-size:.76rem;line-height:1}
+.age-lane .scale-track>em{inset:14px 0 auto;color:#b5a27f;font:italic .9rem Georgia,serif;text-align:center}
+.age-clock{min-height:22px}
+.age-clock .scale-track{height:22px}
+.age-clock .scale-track::before{display:none}
+.age-lane.age-clock .scale-track>small{top:4px;color:var(--quiet);white-space:nowrap}
+[data-age=feudal]{--age:#8fae6a}[data-age=castle]{--age:#6da3c4}[data-age=imperial]{--age:#d98a5e}
+
+.growth{display:grid;grid-template-columns:minmax(0,1fr) minmax(12.5rem,17rem);gap:1.6rem}
+.growth-field{position:relative;min-height:270px;margin:.8rem 0 1.9rem 2.2rem}
+.growth-field svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.growth-field polyline{fill:none;stroke:#a08c69;stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.growth-field [data-kind=emperor]{stroke:var(--gold);stroke-width:2.5}
+.growth-field [data-kind=viewer]{stroke:#c494e0;stroke-width:3}
+.growth-field [data-kind=chosen]{stroke:#fff6e0;stroke-width:3.5}
+.growth-field small{position:absolute;color:var(--quiet);font-size:.8rem;white-space:nowrap}
+.growth-level{inset-inline:0;border-bottom:1px solid #ffe2a41f}
+.growth-level span{position:absolute;right:calc(100% + .6rem);bottom:-.65em}
+.growth-minute{top:calc(100% + .4rem);transform:translateX(-50%)}
+.growth ul,.reach-maps{margin:0;padding:0;list-style:none}
+.growth ul{align-self:start}
+.growth li button{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;min-height:34px;padding:.1rem .6rem;border-inline-start:3px solid #a08c69;color:var(--text);text-align:start}
+.growth li [data-kind=emperor]{border-color:var(--gold)}
+.growth li [data-kind=viewer]{border-color:#c494e0}
+.growth li [data-kind=chosen]{border-color:#fff6e0;background:#33261b}
+.record-office .growth li button:hover{background:#33261b;color:#fff0cf}
+.growth li small{color:var(--quiet);font-weight:400}
+
+.army-mix{display:flex;gap:2px;height:25px}
+.army-mix>span{display:grid;place-items:center;flex-basis:0;min-width:3px;overflow:hidden}
+.army-mix b{color:#fff8ea;font-size:.8rem;font-weight:600}
+.army-mix b[data-narrow]{display:none}
+.arm{width:12px;height:12px}
+[data-arm="0"]{background:#983a32}[data-arm="1"]{background:#56702f}[data-arm="2"]{background:#94601f}[data-arm="3"]{background:#686159}[data-arm="4"]{background:#6b4a82}[data-arm="5"]{background:#2f6880}[data-arm="6"]{background:repeating-linear-gradient(135deg,#4a4036 0 4px,#33291f 4px 8px)}
+.raid-hours{display:grid;grid-template-columns:repeat(var(--windows),minmax(0,1fr));gap:2px}
+.raid-hours b{display:grid;place-items:center;height:25px;outline:1px solid #ffe2a41a;outline-offset:-1px;background:color-mix(in srgb,#a93527 calc(var(--heat)*100%),#1c130e);color:#fff1dc;font-size:.8rem;font-weight:500}
+.raid-axis{min-height:20px}
+.raid-axis small{color:var(--quiet);font-size:.78rem}
+
+.reach-maps{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem .9rem}
+.reach-maps li{display:grid;flex:1 1 126px;max-width:250px;justify-items:center;gap:.2rem}
+.reach-maps svg:not(.retainer-shield svg){width:100%;max-width:250px;filter:drop-shadow(0 5px 7px #000a)}
+.zone-neutral{fill:#ead9b1}.zone-home{fill:#cbd0a0}.zone-enemy{fill:#e3b596}
+.reach-maps rect{fill:#5e1f18}
+.zone-border{fill:none;stroke:#54402b;stroke-width:.13;stroke-dasharray:.5 .35}
+.map-edge{fill:none;stroke:#a5814d;stroke-width:.35}
+.town{stroke:#2a1a0f;stroke-width:.3;stroke-linejoin:round}.town.own{fill:#fff3d2}.town.other{fill:#8c2f28;stroke:#fff3d2;stroke-width:.2}
+.reach-shares{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:230px;text-align:center}
+.reach-shares>span{display:grid;border-top:3px solid #ead9b1}
+.reach-shares [data-zone=home]{border-color:#a9b26b}
+.reach-shares [data-zone=enemy]{border-color:#c9744f}
+.reach-shares b{font-size:1.05rem}
+.reach-shares small{color:var(--quiet);font-size:.78rem}
+
 /* Elimination testimony and the method. */
 .office-reckoning{padding:1.3rem clamp(.8rem,1.6vw,1.5rem);border-bottom:1px solid var(--rule)}
 .office-reckoning h4{margin:0 0 .3rem;color:#efc98a;font:600 1rem/1.3 Cinzel,serif;letter-spacing:.06em}
@@ -261,6 +341,25 @@
   .scale-lane{grid-template-columns:6.4rem minmax(0,1fr) 3.9rem;gap:.7rem}
   .scale-axis small{font-size:.72rem}
   .scale-axis small:nth-child(even){display:none}
+  .office-graph h2 small{flex-basis:100%}
+  .graph-pair,.growth{grid-template-columns:minmax(0,1fr)}
+  .office-graph .graph-pair .scale-lane{grid-template-columns:5.6rem minmax(0,1fr) 3rem;gap:.6rem}
+  .graph-row{grid-template-columns:5.6rem minmax(0,1fr);gap:.6rem}
+  .age-lane{grid-template-columns:3.9rem repeat(var(--ages),minmax(0,1fr));gap:1.1rem;padding-inline-end:.5rem}
+  .age-lane .scale-name .retainer-shield{display:none}
+  .age-names h3{font-size:.78rem}
+  .age-lane .scale-game{width:6px;height:6px;margin-left:-3px}
+  .age-clock small:not(:first-child,:last-child){display:none}
+  .age-lane.age-clock .scale-track>small{font-size:.72rem;transform:none}
+  .age-lane.age-clock .scale-track>small:last-child{transform:translateX(-100%)}
+  .age-lane .scale-track b,.raid-hours b,.army-mix b{font-size:.75rem}
+  .raid-hours{gap:1px}
+  .growth-field{min-height:230px;margin-inline:1.9rem .8rem}
+  .growth ul{display:grid;grid-template-columns:1fr 1fr;gap:.3rem .6rem}
+  .growth li button{min-height:44px;padding-inline:.4rem}
+  .growth li small{display:none}
+  .reach-maps{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:.5rem}
+  .reach-maps li{flex:none;width:min(56vw,210px);scroll-snap-align:start}
   .evidence-docket dl div{grid-template-columns:minmax(0,1fr);gap:.1rem}
 }
 @media(prefers-reduced-motion:reduce){.record-office *{transition:none!important}}

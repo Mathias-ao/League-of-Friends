@@ -4,11 +4,13 @@ import type {Category,StatisticsDataset} from '../domain/statistics';
 import {SEASON_CATEGORIES,SeasonStatisticsExperience,seasonMetricsFor,type SeasonDisplayMode,type SeasonMetricDefinition} from '../domain/seasonStatistics';
 import {ledgerColumns} from '../domain/statisticsReading';
 import {formatName} from '../domain/league';
+import {remember,remembered} from '../domain/remember';
 import {numeral} from '../domain/pastSeasons';
 import {formatRecord} from '../domain/statistics';
 import type {ViewProps} from './App';
 import {AofSeal} from './AofSeal';
 import {ComparisonLedger} from './ComparisonLedger';
+import {DisciplineGraph} from './DisciplineGraph';
 import {EvidenceDocket} from './EvidenceDocket';
 import {ReckoningStatistics} from './ReckoningStatistics';
 import '../season-campaign.css';
@@ -28,8 +30,6 @@ function contextLabel(key:string){
     return `${formatName(key.slice(0,separator))} · ${maps}${config.recordScope?` · Battle ${config.recordScope}`:''}${settings?` · ${settings}`:''}`;
   }catch{return key;}
 }
-const remembered=(key:string)=>{try{return localStorage.getItem(key);}catch{return null;}};
-const remember=(key:string,value:string)=>{try{localStorage.setItem(key,value);}catch{/* The choice then lasts for this visit. */}};
 
 function useSeasonStatistics(repository:ViewProps['repository'],seasonId:string,revision:string){
   const [dataset,setDataset]=useState<StatisticsDataset|null>(null),[error,setError]=useState(''),[reload,setReload]=useState(0);
@@ -122,6 +122,7 @@ export function SeasonStatisticsView({snapshot,preview,repository,openPlayer,ope
       <span className="office-count">{engine.battleCount} {engine.battleCount===1?'Battle':'Battles'} · {engine.games.length} {engine.games.length===1?'Game':'Games'}{pending>0&&<> · {pending} official result pending</>}</span>
       <button type="button" className="office-refresh" aria-label="Refresh season statistics" onClick={retry}><RefreshCw size={17}/></button>
     </div>
+    <DisciplineGraph category={category} columns={columns} engine={engine}/>
     <ComparisonLedger key={category} category={category} season={`Season ${numeral(snapshot.seasonPlan?.number??1)}`} metrics={seasonMetricsFor(category)} columns={columns} engine={engine} mode={mode}
       select={(playerId,metric)=>setInspect({playerId,metric})} openPlayer={openPlayer}/>
     {!!reckoning&&<div className="office-reckoning"><ReckoningStatistics battles={reckoning} names={new Map(snapshot.players.map(player=>[player.playerId,player.steamName]))} openBattle={openMatch}/></div>}
