@@ -1,9 +1,8 @@
 import {useState,type ReactNode} from 'react';
 import {ChevronRight} from 'lucide-react';
 import type {AchievementSummary} from '../domain/league';
-import {earnedIn} from '../domain/recognition';
+import {earnedIn,familyOf} from '../domain/recognition';
 import {HonourObject} from './HonourObject';
-import {familyOf} from './HonourArt';
 import '../retainer-profile.css';
 
 const RANKS=[[4,'Elite'],[3,'Expert'],[2,'Practiced'],[1,'Initiate']] as const;

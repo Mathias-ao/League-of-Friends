@@ -1,13 +1,7 @@
-import {Castle,Trophy} from 'lucide-react';
+import {Trophy} from 'lucide-react';
 import type {TrophyCaseData} from '../domain/league';
 import {TrophyCup} from './CourtArt';
 import '../loggia.css';
-
-/** A trophy in a small stone niche. */
-export const TrophyRelief=({name}:{name:string})=>{
-  const Icon=name.startsWith('Fast Castle')?Castle:Trophy;
-  return <i className="trophy-relief" aria-hidden="true"><Icon strokeWidth={1.5}/></i>;
-};
 
 /** The imperial trophies until the Grand Opening, from the first holder on (12 §15.1): a shelf that hangs into the garden.
  * The other one is a recess without a name. */

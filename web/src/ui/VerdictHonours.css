@@ -16,9 +16,9 @@
 .verdict-ranks>div{display:grid;grid-template-columns:minmax(76px,130px) minmax(0,1fr);gap:4px 12px;align-items:center;padding:4px 0;border-top:1px solid #8a6b3f3d}
 .verdict-ranks b{color:#d8c7a6;font-size:.8rem;overflow-wrap:anywhere}
 .verdict-ranks ul{display:flex;flex-wrap:wrap;gap:3px 12px;margin:0;padding:0;list-style:none}
-.verdict-ranks li{--size:19px;display:flex;align-items:center;gap:5px;color:#bfae90;font-size:.72rem;text-align:left}
-.verdict-ranks li[data-rank="3"]{--size:24px;color:#dbe5ee}
-.verdict-ranks li[data-rank="4"]{--size:31px;color:#ffe3a0;font-weight:600}
+.verdict-ranks li{--size:36px;display:flex;align-items:center;gap:7px;color:#cdbd9f;font-size:.8rem;text-align:left}
+.verdict-ranks li[data-rank="3"]{--size:44px;color:#dbe5ee}
+.verdict-ranks li[data-rank="4"]{--size:52px;color:#ffe3a0;font-weight:600}
 .verdict-ranks details{grid-column:2}
 .verdict-ranks summary{cursor:pointer;color:#bba88b;font-size:.72rem}
 .verdict-ranks details ul{margin-top:6px}

@@ -29,6 +29,9 @@ export function unbrokenText(campaign:UnbrokenCampaign,required:number){
   }
 }
 
+/** A Distinction is called "Family · Rank". */
+export const familyOf=(name:string)=>name.split(' · ')[0];
+
 /** Where a High Distinction was earned: "Earned in First Muster (2), Second Muster." */
 export function earnedIn(battles:readonly {title:string}[]|undefined):string{
   const counts=new Map<string,number>();

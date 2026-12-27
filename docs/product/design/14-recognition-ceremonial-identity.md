@@ -28,7 +28,9 @@ Every Distinction family retains one recognisable central heraldic symbol across
 | Expert | Gilded silver with restrained heraldic ornamentation | Distinction |
 | Elite | Imperial gold shield with rich enamel and complete heraldic ornamentation | Distinction |
 
-Preserve the approved advanced-branch ornamentation (at most one applicable branch ribbon). One evolving insignia per family, not four separate collectibles. Elite mastery remains visibly different from a High Distinction.
+Preserve the approved advanced-branch ornamentation (at most one applicable branch ribbon). One evolving insignia per family, not four separate collectibles.
+
+**The final cut (owner, 27 December 2026).** The first attempt looked "the equivalent like what the comic sans font looks like and i dont think it fits aof"; the engraved cut was then approved: "Yes, draw the full set", "Put them in the app". Sharp chiselled edges, slim medieval shapes and engraved detail, a large symbol and restrained ornament. All 38 families have a symbol of their own, a variant adds one ribbon, and the 17 Commendation emblems and the signs in the record seals share the same cut. These are the only drawings of the honours: "make sure the new achievements are the only ones used in the next release". Elite mastery remains visibly different from a High Distinction.
 
 ### 1.3 Imperial High Distinctions (owner decisions 3 and 5)
 
@@ -69,7 +71,7 @@ Size comes first, then ornament and colour, and no tier depends on colour alone:
 
 - **Profile:** one low section above the Battle record. Practiced and Initiate fold away when a higher rank is held. Choosing an honour tells below its row what it was given for.
 - **Imperial Verdict:** the same objects with the same artwork, kept low, so that the standings before and the Commendations after keep their place. Distinction ranks take one line for each Retainer, with four shown and the rest folded away.
-- **Artwork:** every honour has its picture. The drawn form stands in only where a picture is missing.
+- **Artwork:** one picture for each honour on every page, drawn by `web/artwork/honours` (the medals, trophies and Schools are finished paintings). No shield is shown smaller than 36 px. The Chronicle prints the same picture in ink; an epithet is lettering and keeps the wax seal.
 
 ## 2. Approved ceremonial player experience (owner decisions 4 and 8)
 

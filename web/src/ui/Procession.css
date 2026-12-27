@@ -45,7 +45,7 @@
 .podium li[data-rank="1"]{--capital:52px;--stone:#604224}
 .podium li[data-rank="3"]{--trim:#cf9068;--stone:#462e24}
 .medals .decoration{max-width:115px}
-.battle-accomplishments button .decoration{width:76px;flex:none}
+.battle-accomplishments button .decoration{width:76px;height:auto;flex:none}
 .battle-accomplishments button:not(:hover,:focus-visible) .measure{display:none}
 
 /* The same field remains behind preparation and adjudication. */

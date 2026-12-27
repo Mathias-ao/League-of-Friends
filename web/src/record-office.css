@@ -61,7 +61,7 @@
 .record-benchmark{grid-area:bench;color:var(--soft-ink);font-size:.84rem}
 .unclaimed>b{color:var(--soft-ink);font:italic 1.35rem/1.35 Georgia,serif}
 .record-seal{position:relative;grid-area:seal;display:grid;place-items:center;align-self:center;width:58px;height:58px;margin-inline-end:.75rem;border-radius:50%;color:#5f3f1b;font-style:normal}
-.record-seal svg{width:25px;height:25px}
+.record-seal span{width:30px;height:30px;background:currentColor;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
 .record-seal b::before{content:attr(data-numeral);font:500 1.35rem/1 Cinzel,serif}
 .record-seal[data-state=unclaimed]{border:1px dashed #7a5f3b;color:#7a5f3b}
 .record-seal[data-state=season]{border:1px solid #8a683a;background:#ecd9ae;box-shadow:inset 0 0 0 4px #c9a868,inset 0 0 0 5px #8a683a}
@@ -337,7 +337,7 @@
   .season-record>em::after{display:none}
   .record-source{justify-content:flex-end}
   .record-seal{width:42px;height:42px}
-  .record-seal svg{width:20px;height:20px}
+  .record-seal span{width:24px;height:24px}
   .office-tools{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6rem;padding:.8rem}
   .office-filters{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
   .office-filters label{display:grid;gap:.15rem;font-size:.8rem}

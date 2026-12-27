@@ -13,7 +13,7 @@ export function RecognitionShelf({repository}:{repository:Pick<LeagueRepository,
     <section aria-label="The Last Standard"><h3>The Last Standard</h3>
       {standards.error?<p role="alert">Unavailable. <button type="button" onClick={()=>void standards.retry()}>Retry</button></p>
         :!standards.value?<p role="status">Reading…</p>
-        :<>{standard&&standard.grade>0&&<HonourPicture name={standard.name} rank={standard.grade} medal>{null}</HonourPicture>}<p>{standard&&standard.grade>0?`Grade ${standard.grade}: ${standard.victories} sole victories in the last stand.`
+        :<>{standard&&standard.grade>0&&<HonourPicture name={standard.name} rank={standard.grade}/>}<p>{standard&&standard.grade>0?`Grade ${standard.grade}: ${standard.victories} sole victories in the last stand.`
             :`${standard?.victories??0} sole victories so far.`}
           {standard?.nextGradeAt?` The next grade comes at ${standard.nextGradeAt}.`:''}</p>
           {standards.value.pendingBattles>0&&<p role="status">Developing: {standards.value.pendingBattles} Battle{standards.value.pendingBattles===1?'':'s'} not yet decided.</p>}</>}
