@@ -2,7 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import {Player,type LeagueRepository,type PlayerRecord} from '../domain/league';
 import type {LivingHistory} from '../domain/livingHistory';
 import {relationshipStages,reputationStages,trackTitle,type RetainerStanding,type Standing} from '../domain/retainerStanding';
-import {ReputationRelief,type ReliefTrack} from './ReputationRelief';
+import {ReputationInsignia} from './CourtArt';
+import type {ReliefTrack} from './ReputationRelief';
 
 const maturity={DEVELOPING:'Developing',EARLY_TENDENCY:'Early tendency',EMERGING:'Emerging',ESTABLISHED:'Established',MATURE:'Mature'} as const;
 
@@ -83,7 +84,7 @@ export function RevealedRetainer({repository,ownerId,players,part,shared}:{repos
         <div className="revealed-reliefs">{standing.value.reputation.map(row=>{
           const text=standingText(row,reputationStages);
           return <figure key={row.track}>
-            <ReputationRelief track={row.track.toLowerCase() as ReliefTrack}
+            <ReputationInsignia track={row.track.toLowerCase() as ReliefTrack}
               stage={row.state==='ESTABLISHED'||row.state==='UNESTABLISHED'?row.stage??0:null} label={`${trackTitle[row.track]}: ${text}`}/>
             <figcaption><strong>{trackTitle[row.track]}</strong><span>{text}</span></figcaption>
           </figure>;

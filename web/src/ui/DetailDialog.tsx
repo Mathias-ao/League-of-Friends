@@ -142,8 +142,8 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;actionError?:strin
   const canReadSummary=()=>{const access=summaryAccess.current;return access.repository===repository&&access.uid===uid&&
     access.snapshot.viewer?.playerId===summaryOwner&&access.snapshot.season?.seasonId===summarySeason&&
     mayReadRetainerSummary(access.snapshot,repository,uid,selection.id,import.meta.env);};
-  const retainerSummary=!hidden&&selection.type==='player'&&repository.retainerSummary&&canReadSummary()?
-    <RetainerSummaryPanel playerId={selection.id}
+  const retainerSummary=!hidden&&selection.type==='player'&&repository.retainerSummary&&canReadSummary()?(part:'identity'|'nature')=>
+    <RetainerSummaryPanel part={part} playerId={selection.id}
       key={JSON.stringify([uid,summaryOwner,summarySeason,selection.id])}
       repository={{retainerSummary:async(id,kind)=>{
         if(id!==selection.id||!canReadSummary())throw Error('Access changed.');
@@ -151,7 +151,7 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;actionError?:strin
         if(!canReadSummary()||value.version!=='AOF_RETAINER_SUMMARY_V1'||value.playerId!==id||value.summary!==kind)
           throw Error('Retainer summary changed.');
         return value;
-      }}}/>:room&&relationship?<p className="ico-source-state">Authorized Retainer summary pending.</p>:undefined;
+      }}}/>:room&&relationship?(part:'identity'|'nature')=>part==='identity'?undefined:<p className="ico-source-state">Authorized Retainer summary pending.</p>:undefined;
   const modalClass=room?'ico-window ico-window-profile'+(accent?' ico-accent-'+accent:''):
     selection.type==='event'?'event-modal event-frame':selection.type==='match'?'battle-modal'+(selection.returnEvent?' event-frame':''):'';
   const content=<>

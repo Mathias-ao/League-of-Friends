@@ -54,7 +54,11 @@ Provide a dedicated collection of earned Distinctions and High Distinctions; his
 
 ### 1.6 Tiers on the profile and in the Verdict
 
-The owner approved this order on 25 December 2026, "but [put] them approprately to not take up too much space in the window - UX in the imperial verdict has to be maintained and every relevant thing to see here should be shown with appropriate design and size to not steal the show". Size comes first, then ornament and colour, and no tier depends on colour alone:
+The owner approved this order on 25 December 2026, "but [put] them approprately to not take up too much space in the window - UX in the imperial verdict has to be maintained and every relevant thing to see here should be shown with appropriate design and size to not steal the show".
+
+**The shelf (owner, 27 December 2026).** The profile itself shows at most four honours: up to three High Distinctions, the latest first, and at least one Distinction shield where there is one, the highest rank first. Practiced and Initiate appear only while nothing higher is held. "View all honours" opens every earned honour in the same place; it appears only when there is more to see. Honours are filed under keys, so no file name tells of an honour nobody has earned.
+
+Size comes first, then ornament and colour, and no tier depends on colour alone:
 
 1. **High Distinctions:** the largest object, a gold medal with crimson enamel in a crimson frame. Each has its own silhouette.
 2. **Trophies, Schools, epithets:** middle size. A trophy stands in a stone niche, a School is a violet shield under a gold banner, an epithet is an inscription.

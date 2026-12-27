@@ -5,6 +5,8 @@ import {createRoot} from 'react-dom/client';
 import {JSDOM} from 'jsdom';
 import {emptySnapshot,type LeagueSnapshot} from '../src/domain/league';
 import {RetainerGallery} from '../src/ui/RetainerGallery';
+import {readdirSync} from 'node:fs';
+import {honourKey} from '../src/ui/CourtArt';
 import {ProfileHonours} from '../src/ui/ProfileHonours';
 import {ReputationRelief} from '../src/ui/ReputationRelief';
 
@@ -63,20 +65,33 @@ test('a relief keeps its central symbol at every stage; only the craftsmanship c
   await act(async()=>root.unmount());dom.window.close();
 });
 
-test('a profile shows every earned honour by its weight, tells on request what it was for, and never what is missing',async()=>{
+test('a profile shelf holds at most four honours; every other earned one is one step away, and nothing says what is missing',async()=>{
   const {dom,root}=mount(),document=dom.window.document,texts=(selector:string)=>[...document.querySelectorAll(selector)].map(node=>node.textContent);
   const rank=(name:string,rank:number)=>({kind:'DISTINCTION' as const,awardId:name,name:name+' · R',description:'Proof of '+name,rank});
   const show=(honours:Parameters<typeof ProfileHonours>[0]['honours'])=>act(async()=>root.render(React.createElement(ProfileHonours,{honours})));
-  await show([{kind:'HIGH_DISTINCTION',awardId:'h',name:'Seal',description:'How.',battles:[{matchId:'a',title:'Muster'},{matchId:'b',title:'Muster'}]},{kind:'TROPHY',awardId:'t',name:'Fast Castle Trophy',description:'16:05'},
-    rank('Drush',4),rank('Walls',3),rank('Boom',2),rank('Raids Performed',1),{awardId:'x',name:'Without a kind',description:''}]);
-  assert.deepEqual(texts('.honour-frames strong'),['Seal ×2','Fast Castle Trophy']);
-  assert.deepEqual([...document.querySelectorAll('section[data-rank]')].map(node=>[node.getAttribute('data-rank'),node.querySelector('h4')!.textContent,node.querySelector('button')!.textContent,!!node.closest('details')]),
-    [['4','◆◆◆◆Elite','Drush',false],['3','◆◆◆Expert','Walls',false],['2','◆◆Practiced','Boom',true],['1','◆Initiate','Raids Performed',true]]);
-  assert.doesNotMatch(document.body.textContent!,/Without a kind|locked|%|of 38/i);
-  const seal=document.querySelector<HTMLButtonElement>('.honour-frames button')!;
+  const all=()=>document.querySelector<HTMLButtonElement>('.profile-link');
+  const high=(name:string,firstAwardedAt:string)=>({kind:'HIGH_DISTINCTION' as const,awardId:name,name,description:'How.',firstAwardedAt,battles:[{matchId:'a',title:'Muster'},{matchId:'b',title:'Muster'}]});
+  const earned:Parameters<typeof ProfileHonours>[0]['honours']=[high('Old','2026-01-01'),high('Seal','2026-04-01'),high('Cross','2026-03-01'),high('Crown','2026-02-01'),{kind:'TROPHY',awardId:'t',name:'Fast Castle Trophy',description:'16:05'},
+    rank('Boom',2),rank('Walls',3),rank('Drush',4),rank('Raids Performed',1),{awardId:'x',name:'Without a kind',description:''}];
+  await show(earned);
+  assert.deepEqual(texts('.honour-row strong'),['Seal ×2','Cross ×2','Crown ×2','Drush'],'the latest three medals and the highest shield');
+  const seal=document.querySelector<HTMLButtonElement>('.honour-row button')!;
   await act(async()=>seal.click());assert.deepEqual(texts('.honour-story'),['Seal How. Earned in Muster (2).']);
   await act(async()=>seal.click());assert.deepEqual(texts('.honour-story'),[]);
-  await show([rank('Boom',2)]);assert.equal(document.querySelector('details'),null,'lower ranks stand open when they are all there is');
-  await show([]);assert.equal(document.querySelector('.profile-honours')!.textContent,'No honours yet');
+  await act(async()=>all()!.click());
+  assert.deepEqual([...document.querySelectorAll('section section')].map(node=>[node.querySelector('h4')!.textContent,[...node.querySelectorAll('strong')].map(name=>name.textContent)]),
+    [['High Distinctions',['Old ×2','Seal ×2','Cross ×2','Crown ×2']],['Trophies and titles',['Fast Castle Trophy']],['Distinctions',['Walls','Drush']]]);
+  assert.deepEqual(texts('details strong'),['Boom','Raids Performed']);
+  assert.doesNotMatch(document.body.innerHTML,/Without a kind|locked|%|of 38/i);
+  await act(async()=>all()!.click());assert.equal(texts('.honour-row strong').length,4);
+  await show([rank('Boom',2),rank('Drush',4)]);assert.deepEqual(texts('.honour-row strong'),['Drush']);assert.ok(all(),'the lower rank is still one step away');
+  await show([rank('Boom',2)]);assert.deepEqual(texts('.honour-row strong'),['Boom']);assert.equal(all(),null,'nothing more to show');
+  await show([]);assert.equal(document.querySelector('.profile-honours')!.textContent,'HonoursNo honours yet');
   await act(async()=>root.unmount());dom.window.close();
+});
+
+test('honour pictures are filed without the names of the honours',async()=>{
+  const files=new Set(readdirSync(new URL('../public/court/honours/',import.meta.url)));
+  for(const file of files)assert.match(file,/^[0-9a-f]{8}(-[1-4]\.svg|\.webp)$/);
+  assert.ok(files.has(honourKey('Holy Cross')+'.webp'));assert.ok(files.has(honourKey('Fast Castle')+'-4.svg'));
 });

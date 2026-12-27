@@ -1,5 +1,4 @@
 /* Relationship Chronicle — a private scroll of grudges, rivalries and bonds. */
-.profile-chronicle-action{display:flex;align-items:center;padding:.25rem 0 .65rem}
 .profile-chronicle-trigger{display:inline-flex;align-items:center;gap:.5rem;min-height:38px;padding:.52rem .82rem;border:1px solid rgba(191,157,86,.34);background:linear-gradient(180deg,rgba(191,157,86,.12),rgba(17,13,9,.42));color:#dfcfac;font:600 .67rem Cinzel,serif;letter-spacing:.075em;text-transform:uppercase;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.035)}
 .profile-chronicle-trigger:hover,.profile-chronicle-trigger:focus-visible{border-color:rgba(213,178,105,.62);background:linear-gradient(180deg,rgba(191,157,86,.19),rgba(17,13,9,.46));color:#f0dfb8;outline:none}
 
