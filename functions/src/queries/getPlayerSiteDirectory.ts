@@ -13,6 +13,7 @@ import {grandOpening} from '../domain/grandOpening.js';
 import {readTrophies} from '../services/competitiveRecordsProjection.js';
 import {trophyCase} from './getWarRoom.js';
 import {deliver,trophyAnnouncements,verdictAnnouncements} from '../services/announcements.js';
+import {challengeArchetype,seriesNeedsGames,seriesStanding} from './directoryBattles.js';
 import {seasonArchive} from './seasonArchive.js';
 import {PLAYER_WARMUP_MODEL,matchesAnnouncedWarmupTerms} from '../engines/eventWarmupChallenge.js';
 
@@ -38,8 +39,10 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     db.collection(collections.seasons).doc(seasonId).collection('participants').doc(actor.playerId).get()
   ]);
   const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED','DRAFT'].includes(doc.data().status)&&(actor.role==='ADMIN'||!unannounced(doc.data())));
-  const invitations=await Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
-    declarations.roundTable.collection(event.ref).where('status','==','PENDING').get():null));
+  const [invitations,seriesGames]=await Promise.all([Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
+    declarations.roundTable.collection(event.ref).where('status','==','PENDING').get():null)),
+    Promise.all(matchesDoc.docs.filter(doc=>seriesNeedsGames(doc.data())).map(async doc=>
+      [doc.id,(await doc.ref.collection('games').get()).docs.map(game=>game.data())] as const)).then(rows=>new Map(rows))]);
   const now=Date.now();
   await Promise.all(invitations.flatMap(rows=>rows?.docs.map(d=>declarations.roundTable.verified(d))??[]));
   const isPendingInvite=(row:FirebaseFirestore.DocumentData,event:FirebaseFirestore.DocumentData)=>row.status==='PENDING'&&
@@ -67,20 +70,23 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       viewer:{rsvp:own?.rsvp??'UNANSWERED',signupState:own?.signupState??'NONE',attendanceStatus:own?.attendanceStatus??'NOT_CHECKED'}};
   }));
   events.sort((a,b)=>(a.startsAt??'9999').localeCompare(b.startsAt??'9999')||a.eventId.localeCompare(b.eventId));
+  const opened=grandOpening(stateDoc.data()?.personalityRevelation).open;
   const visibleIds=new Set(visibleEvents.map(e=>e.id));
   const matches=matchesDoc.docs.filter(doc=>{
     const m=doc.data();return m.status!=='PROPOSED'&&(!m.eventId||visibleIds.has(m.eventId));
   }).map(doc=>{
     const m=doc.data();
     const window=matchPlayWindow(m,visibleEvents.find(e=>e.id===m.eventId)?.data());
+    const result=m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:(m.canonicalResult.winningPlayerIds??[]) as string[]}:null;
+    const archetype=challengeArchetype(m,actor.playerId,opened,!!result?.winningPlayerIds.length),series=seriesStanding(m,seriesGames.get(doc.id)??null);
     return {replacementMatchId:m.replacementMatchId??null,matchId:doc.id,seasonId,eventId:m.eventId??null,opponentKind:m.opponentKind??'HUMAN',aiOpponent:m.aiOpponent?{difficulty:m.aiOpponent.difficulty}:null,format:m.format??null,scoringAct:m.scoringSnapshot?.rules?.act??null,status:String(m.status??'UNKNOWN'),playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),draftRequired:m.gameConfigSnapshot?.civilizations?.mode==='DRAFT',completedAt:iso(m.completedAt??m.firstCompletedAt),
       participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),team:p.team,slot:p.slot})),
-      result:m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:m.canonicalResult.winningPlayerIds??[]}:null};
+      result,...(archetype?{challengeArchetype:archetype}:{}),...(series?{series}:{})};
   });
   // Drafts the Emperor chose to tease: an icon, and the title only if that was chosen too. No date, no ID, nothing else.
   const teasers=actor.role==='ADMIN'?[]:eventsDoc.docs.map(doc=>doc.data()).filter(e=>e.status==='DRAFT'&&['ICON','TITLE'].includes(e.teaser))
     .sort((a,b)=>(a.startsAt?.toMillis?.()??Infinity)-(b.startsAt?.toMillis?.()??Infinity)).map(e=>({icon:e.tileIcon??null,title:e.teaser==='TITLE'?String(e.title):null}));
-  const opened=grandOpening(stateDoc.data()?.personalityRevelation).open,standings=await readTrophies(seasonId);
+  const standings=await readTrophies(seasonId);
   const nameOf=(id:string)=>publicPlayer(id,players.get(id)).steamName;
   // After the opening the War Room shows them.
   const trophies=opened?null:trophyCase(standings,nameOf,Date.now());
