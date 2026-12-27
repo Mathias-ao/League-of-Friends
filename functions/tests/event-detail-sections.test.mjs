@@ -36,6 +36,10 @@ test('both explicit sections deny signed-out, unlinked, inactive, suspended and 
   for(const membership of ['INACTIVE','SUSPENDED']){fixture('ACTIVE',membership);await assert.rejects(getEventDetail.run(request(section)));}
   fixture('DRAFT');await assert.rejects(getEventDetail.run(request(section)),e=>e.code==='permission-denied');
   fixture('DRAFT','ACTIVE','ADMIN');assert.ok(await getEventDetail.run(request(section)));
+  const cancelled=(role,event={})=>fixture('CANCELLED','ACTIVE',role).set('events/e',{status:'CANCELLED',seasonId:'s',title:'Kept secret',...event});
+  cancelled('PLAYER');await assert.rejects(getEventDetail.run(request(section)),e=>e.code==='permission-denied'&&!/Kept secret/.test(e.message),'a cancelled draft');
+  cancelled('ADMIN');assert.ok(await getEventDetail.run(request(section)));
+  cancelled('PLAYER',{publishedAt:Timestamp.now()});assert.ok(await getEventDetail.run(request(section)),'an announced Event stays readable');
   const missing=fixture();missing.delete('events/e');await assert.rejects(getEventDetail.run(request(section)),e=>e.code==='not-found');
  }
  for(const section of ['all','',null,1,{}]){fixture();await assert.rejects(getEventDetail.run(request(section)),e=>e.code==='invalid-argument');}
@@ -44,7 +48,7 @@ test('both explicit sections deny signed-out, unlinked, inactive, suspended and 
 test('membership, linked account, role or Event visibility changes during roundoff invalidate the response',async()=>{
  for(const change of [rows=>rows.set('players/p',{membershipStatus:'SUSPENDED',role:'PLAYER'}),
   rows=>rows.set('players/p',{membershipStatus:'ACTIVE',role:'ADMIN'}),rows=>rows.delete('authLinks/p'),
-  rows=>rows.set('events/e',{status:'DRAFT',seasonId:'s'}),rows=>rows.set('events/e',{status:'COMPLETED',seasonId:'s'})]){
+  rows=>rows.set('events/e',{status:'DRAFT',seasonId:'s'}),rows=>rows.set('events/e',{status:'CANCELLED',seasonId:'s'}),rows=>rows.set('events/e',{status:'COMPLETED',seasonId:'s'})]){
   const rows=fixture(),transaction=db.runTransaction.bind(db);
   Object.defineProperty(db,'runTransaction',{configurable:true,value:async fn=>{const result=await transaction(fn);change(rows);return result;}});
   await assert.rejects(getEventDetail.run(request('roundoff')),e=>['permission-denied','aborted','failed-precondition'].includes(e.code));
