@@ -121,13 +121,6 @@ textarea:focus{border-color:#9b8258}
   color:#c7ad7d;
   text-shadow:0 1px #000;
 }
-.battle-row{
-  border-color:rgba(109,102,89,.35);
-  transition:background .16s ease,color .16s ease;
-}
-.battle-row:hover{
-  background:linear-gradient(90deg,rgba(220,181,107,.07),rgba(255,255,255,.015) 46%,transparent);
-}
 
 .portrait-card{
   border-color:#655d4f;
@@ -380,10 +373,6 @@ textarea:focus{border-color:#92734d}
   background:rgba(8,5,4,.30);
 }
 
-.battle-row{border-color:rgba(105,80,58,.38)}
-.battle-row:hover{
-  background:linear-gradient(90deg,rgba(198,147,75,.075),rgba(83,55,35,.025) 48%,transparent);
-}
 
 .portrait-card{
   border-color:#63503c;

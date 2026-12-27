@@ -15,17 +15,17 @@ import {EmperorCampaignControls} from './EmperorCampaignControls';
 import {EventPanoramas} from './EventPanoramas';
 import {EmperorBattleControls} from './EmperorControls';
 import {BattleOverlay} from './BattleOverlay';
+import {BattleRegister} from './BattleRegister';
 import type {GameStatistics} from '../domain/statistics';
 import {LateWarmupReview} from './EventLifecycle';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from "../domain/seasonPoints";
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,Crown,Check,Search,Shield,Upload} from 'lucide-react';
+import {ArrowRight,Crown,Check,Shield,Upload} from 'lucide-react';
 import {formatName,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
 import {civilizationById,civilizationName} from '../data/civilizations';
 import {Avatar,DateLabel,Empty,Sigil} from './Primitives';
-import {AofSeal} from './AofSeal';
 import type {ViewProps} from './App';
 
 export function SeasonView({archiveShown=SEASON_ARCHIVE_SHOWN,...props}:ViewProps&{onRules:()=>void;onAdminister?:()=>void;archiveShown?:boolean}){
@@ -44,11 +44,7 @@ export function EventsView(props:ViewProps){
   </section>;
 }
 export function BattlesView({snapshot,openMatch}:ViewProps){
-  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all');
-  const matches=snapshot.matches.filter(m=>(filter==='all'||(filter==='mine'?m.participants.some(p=>p.playerId===snapshot.viewer?.playerId):filter==='completed'?m.status==='COMPLETED':['READY','ACTIVE','AWAITING_CONFIRMATION'].includes(m.status)))&&(m.matchId+' '+m.format+' '+m.participants.map(p=>p.steamName).join(' ')).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>(a.completedAt??'9999').localeCompare(b.completedAt??'9999'));
-  return <section className="section"><div className="section-heading"><div><span className="eyebrow">THE BATTLE ARCHIVE</span><h1>Every encounter leaves a mark</h1></div></div><div className="filter-bar"><label className="search"><Search size={18}/><input aria-label="Search battles" placeholder="Search player or battle…" value={query} onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter battles" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All battles</option><option value="mine">My battles</option><option value="upcoming">Upcoming & underway</option><option value="completed">Completed</option></select></div><div className="panel">
-    {!matches.length?(query||filter!=='all'?<Empty title="No matching battles" icon="duel">Try another player or change the filter.</Empty>:<div className="empty aof-record-empty"><AofSeal variant="simple" tone="faint" size={118}/><h3>The battlefield is quiet</h3><p>{snapshot.season?'Your approved warm-up and main-event matches will appear here after check-in and match-plan approval.':'No Battles are fought between two Seasons.'}</p></div>):matches.map(m=><button className="battle-row" key={m.matchId} onClick={()=>openMatch(m.matchId)}><Sigil kind={m.format==='ONE_V_ONE'?'duel':'team'}/><span><span className="eyebrow">{formatName(m.format)} · {m.status.replaceAll('_',' ')}</span><strong>{m.participants.map(p=>p.steamName).join(' · ')}</strong><small>{m.matchId}{m.completedAt&&<> · <DateLabel value={m.completedAt}/></>}</small></span><ArrowRight size={18}/></button>)}
-  </div></section>;
+  return <BattleRegister snapshot={snapshot} openMatch={openMatch}/>;
 }
 export function PlayersView({snapshot,profile}:Pick<ViewProps,'snapshot'>&Pick<Parameters<typeof RetainerGallery>[0],'profile'>){
   return <RetainerGallery snapshot={snapshot} profile={profile}/>;
