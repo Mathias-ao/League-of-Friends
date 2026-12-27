@@ -6,6 +6,7 @@ import {formatName,isWarmupMatch,type EventRecord,type MatchRecord} from '../dom
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import type {ViewProps} from './App';
+import {ChallengeInsignia} from './ChallengeInsignia';
 import {formatIcon} from './EventGallery';
 import {Insignia} from './Insignia';
 import {DateLabel} from './Primitives';
@@ -40,7 +41,9 @@ function Entry({match,events,viewerId,now,featured=false,openMatch}:{match:Match
   const {event,number,act}=battleOrigin(match,events),{state,label}=battleState(match,now),past=isPastBattle(match);
   const insignia=event?event.tileIcon??formatIcon(event.competitionStyle):'swords',mine=match.participants.some(player=>player.playerId===viewerId);
   const action=state==='confirm'?'Review the result':state==='disputed'?'Review the dispute':state==='opens'?'View the schedule':'Enter the Field of Battle';
-  const origin:ReactNode=<span className="register-origin"><Insignia id={insignia} size={featured?50:34}/>
+  const challenge=event?undefined:match.challengeArchetype;
+  const origin:ReactNode=challenge?<span className="register-origin"><ChallengeInsignia id={challenge} form={featured?'ceremonial':'register'} height={featured?92:42}>{name=>
+    <span><b>{name??'War Room challenge'}</b><small>{name?'War Room challenge':'A Battle of its own'}</small></span>}</ChallengeInsignia></span>:<span className="register-origin"><Insignia id={insignia} size={featured?50:34}/>
     <span><b>{event?event.title:'Beyond the Events'}</b><small>{number!=null&&`Event ${numeral(number)} · `}{act??'A Battle of its own'}</small></span></span>;
   return <li><button type="button" className={['register-entry',battleSides(match).shape,match.participants.length>4?'large':'',state,featured?'featured':'',mine?'mine':''].filter(Boolean).join(' ')} onClick={()=>openMatch(match.matchId)}>
     {origin}<Confrontation match={match} viewerId={viewerId}/>
@@ -57,7 +60,7 @@ export function BattleRegister({snapshot,openMatch}:Pick<ViewProps,'snapshot'|'o
   const viewerId=snapshot.viewer?.playerId,{events}=snapshot,{featured,others}=awaitingBattles(snapshot,now),past=pastBattles(snapshot.matches,order==='oldest');
   const words=query.trim().toLowerCase(),titles=new Map(events.map(event=>[event.eventId,event.title]));
   const found=past.filter(match=>(kind==='all'||(kind==='mine'?match.participants.some(player=>player.playerId===viewerId):!!match.eventId&&(kind==='warmup')===isWarmupMatch(match)))&&
-    (!eventId||match.eventId===eventId)&&[match.matchId,formatName(match.format),titles.get(match.eventId??''),...match.participants.map(player=>player.steamName)].join(' ').toLowerCase().includes(words));
+    (!eventId||match.eventId===eventId)&&[match.matchId,formatName(match.format),titles.get(match.eventId??''),match.eventId?'':match.challengeArchetype?.replaceAll('_',' '),...match.participants.map(player=>player.steamName)].join(' ').toLowerCase().includes(words));
   const change=(set:(value:string)=>void)=>(input:{target:{value:string}})=>{set(input.target.value);setShown(PAGE);};
   const entry=(match:MatchRecord,isFeatured=false)=><Entry key={match.matchId} match={match} events={events} viewerId={viewerId} now={now} featured={isFeatured} openMatch={openMatch}/>;
   return <section className="battle-hall">
