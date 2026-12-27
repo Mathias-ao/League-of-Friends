@@ -59,6 +59,8 @@
 }
 .ico-sanctuary {position:relative;display:grid;align-content:start;border-inline:4px solid #3b3936;background:radial-gradient(ellipse 74% 300px at 50% 210px,#4a0c16,#1b0609 58%,#060505 92%)}
 .ico-seat {--ico-portrait-width:210px;display:grid;justify-items:center;align-content:start;gap:.5rem;min-width:0;position:relative;z-index:3}
+/* Where nothing is open to challenge, the place of the plaque stays, so both wings keep their rows. */
+.ico-seat:not(:has(.ico-challenge-target,.ico-profile-target small)) {padding-bottom:calc(40px + .5rem)}
 .ico-plate {min-width:0;width:100%;display:grid;justify-items:center;position:relative}
 .ico-room .ico-profile-target {width:100%;display:grid;justify-items:center;gap:.4rem;padding:0;text-align:center;min-width:0}
 .ico-portrait-anchor {display:block;width:min(100%,var(--ico-portrait-width));min-width:0;position:relative}
