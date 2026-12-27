@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ArrowRight,Swords} from 'lucide-react';
+import {ArrowRight} from 'lucide-react';
 import {canBrowseLeague,type LeagueRepository,type LeagueSnapshot,type PlayerRecord} from '../../src/domain/league';
 import {mayAnswerWarChallenge,mayIssueWarChallenge,type WarRoomChallenge} from '../../src/domain/warRoom';
 import type {CeremonialDisplay} from '../../src/ui/LivingWarRoom';
 import {Modal} from '../../src/ui/Primitives';
 import {useOwnerRead} from '../../src/ui/RevealedRetainer';
+import {ChallengeInsignia} from '../../src/ui/ChallengeInsignia';
 import {ReputationRelief} from '../../src/ui/ReputationRelief';
 import {ImperialIconostasis} from './war-room-iconostasis';
 import {fictionalPairs,pairFor,playerName,rankPairs,RelationshipList,RelationshipRegister,RelationshipSlide,
@@ -25,8 +26,24 @@ const dateOf=(value:string|null)=>{
 };
 const includesPlayer=(row:WarRoomChallenge,id:string)=>row.challenger.playerId===id||row.challenged.playerId===id;
 
-// Design 12 §5, mirrored in the Formal Duel contract on main. The preview does not spend Gold.
-const formalDuelFee=60;
+// The approved catalogue of design 12 §5. The preview does not spend Gold. Only the Formal Duel can be played today.
+const catalogue:readonly {id:string;name:string;format:string;gold:string}[]=[
+  {id:'THE_UPSET',name:'The Upset',format:'One-on-one Battle',gold:'50 Gold for the issuer · opponent free'},
+  {id:'FORMAL_DUEL',name:'Formal Duel',format:'One-on-one Battle',gold:'60 Gold for the issuer · opponent free'},
+  {id:'NEMESIS_CHALLENGE',name:'Nemesis Challenge',format:'One-on-one Battle',gold:'100 Gold for the issuer · opponent free'},
+  {id:'GRUDGE_MATCH',name:'Grudge Match',format:'One-on-one Battle',gold:'60 Gold for the issuer · opponent free'},
+  {id:'FEUD',name:'Feud',format:'Best of three, one-on-one',gold:'100 Gold for the issuer · opponent free'},
+  {id:'TRIAL_OF_SUPREMACY',name:'Trial of Supremacy',format:'Best of three, one-on-one',gold:'100 Gold each'},
+  {id:'BROTHERS_IN_ARMS',name:'Brothers in Arms',format:'2v2, 3v3 or 4v4',gold:'100 Gold for each companion · others free'},
+  {id:'AGAINST_THE_ODDS',name:'Against the Odds',format:'2v3',gold:'150 Gold for each of the two · opponents free'},
+  {id:'FAST_CASTLE_RACE',name:'Fast Castle Race',format:'Race to the Castle Age',gold:'200 Gold for the initiator · 100 for each other entrant'},
+  {id:'WONDER_RACE',name:'Wonder Race',format:'Individual Wonder Race',gold:'200 Gold for the initiator · 100 for each other entrant'},
+  {id:'THE_LAST_CONTEST',name:'The Last Contest',format:'One decisive one-on-one Battle',gold:'150 Gold each'},
+  {id:'BATTLE_TO_THE_DEATH',name:'Battle to the Death',format:'One decisive one-on-one Battle',gold:'150 Gold for the issuer · opponent free'},
+];
+/** Fictional: which challenge each sample correspondence is. */
+const kindOf=(row:WarRoomChallenge|undefined)=>({'silver-march-cedric-invitation':'GRUDGE_MATCH','silver-march-edmund-invitation':'BROTHERS_IN_ARMS',
+  'silver-march-aldric-upcoming':'NEMESIS_CHALLENGE','silver-march-geoffrey-past':'FEUD'} as Record<string,string>)[row?.challengeId??'']??'FORMAL_DUEL';
 type WindowView=
   |{type:'profile';id:string;slide:'profile'|'relationship';track?:Track}
   |{type:'challenge';id:string;record?:string}
@@ -61,6 +78,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
   const [selected,setSelected]=useState<string|null>(null);
   const [feedback,setFeedback]=useState<{text:string;error?:boolean}|null>(null);
   const [working,setWorking]=useState(false);
+  const [kind,setKind]=useState('FORMAL_DUEL');
   const workingRef=useRef(false);
   const boardHeading=useRef<HTMLHeadingElement>(null);
   const trigger=useRef<HTMLElement|null>(null);
@@ -96,7 +114,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
     setSelected(id);open({type:'profile',id,slide:track?'relationship':'profile',track});
   }
   function openChallenge(id:string,record?:WarRoomChallenge){
-    setSelected(id);open({type:'challenge',id,record:record?rowKey(record):undefined});
+    setKind('FORMAL_DUEL');setSelected(id);open({type:'challenge',id,record:record?rowKey(record):undefined});
   }
 
   async function act(action:()=>Promise<void>,text:string){
@@ -131,7 +149,8 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
   function recordsList(list:WarRoomChallenge[],prefix?:string){
     const renderRows=(items:WarRoomChallenge[])=><ul className="ico-records">{items.map(row=><li key={rowKey(row)}>
       <button type="button" onClick={()=>openChallenge(counterpart(row).playerId,row)}>
-        <span><strong>{prefix}{playerName(counterpart(row))}</strong><small>{statusOf(row)}</small></span><ArrowRight size={15} aria-hidden="true"/>
+        <ChallengeInsignia id={kindOf(row)} form="register" height={46}/>
+        <span><strong>{prefix}{playerName(counterpart(row))}</strong><small>{catalogue.find(entry=>entry.id===kindOf(row))!.name} · {statusOf(row)}</small></span><ArrowRight size={15} aria-hidden="true"/>
       </button>
     </li>)}</ul>;
     return <>{renderRows(list.slice(0,4))}{list.length>4&&<details className="ico-more">
@@ -162,32 +181,37 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
     const issued=row&&dateOf(row.createdAt);
     const answered=row&&dateOf(row.respondedAt);
     const completed=row&&dateOf(row.completedAt);
+    const shown=catalogue.find(entry=>entry.id===(row?kindOf(row):kind))!,playable=shown.id==='FORMAL_DUEL';
     return <div className="ico-challenge-content">
       {!data?readState:record&&!row?<p>This challenge record is unavailable.</p>:<article className={'ico-challenge-sheet'+(reply?' ico-invitation-paper':'')}>
-        <Swords size={32} strokeWidth={1.35} aria-hidden="true"/>
-        <h3>{reply?'Invitation from '+playerName(target):'Formal Duel'}</h3>
+        <ChallengeInsignia id={shown.id} form="ceremonial" height={186}/>
+        <h3>{shown.name}</h3>
+        {reply&&<p>Invitation from {playerName(target)}</p>}
         <dl className="ico-terms">
-          <div><dt>Format</dt><dd>One-on-one Battle</dd></div>
-          <div><dt>Gold cost</dt><dd>{formalDuelFee} Gold for the issuer · opponent free</dd></div>
+          <div><dt>Format</dt><dd>{shown.format}</dd></div>
+          <div><dt>Gold cost</dt><dd>{shown.gold}</dd></div>
           {row&&<div><dt>Status</dt><dd>{statusOf(row)}</dd></div>}
           {issued&&<div><dt>Issued</dt><dd>{issued}</dd></div>}
           {answered&&<div><dt>Answered</dt><dd>{answered}</dd></div>}
           {completed&&<div><dt>Completed</dt><dd>{completed}</dd></div>}
         </dl>
         <p>Both Retainers must consent and agree on the map, eligible civilizations and victory conditions.</p>
-        {!row&&<p>The issuer needs a verified Rivalry and enough available Gold.</p>}
+        {!row&&(playable?<p>The issuer needs a verified Rivalry and enough available Gold.</p>:<p>Sample only: this challenge is not built yet.</p>)}
         {row?.eligibilityReview==='INVALIDATED'&&<p>Challenge eligibility was corrected.</p>}
         {row?.eligibilityReview==='PENDING_SOURCE'&&<p>Original qualification is pending review.</p>}
         <div className="ico-actions">
-          {canChallenge&&<button type="button" className="ico-primary" disabled={working} onClick={()=>issue(target.playerId)}>Throw the Gauntlet</button>}
+          {canChallenge&&playable&&<button type="button" className="ico-primary" disabled={working} onClick={()=>issue(target.playerId)}>Throw the Gauntlet</button>}
           {canRespond&&row&&<>
             <button type="button" className="ico-primary" disabled={working} onClick={()=>answer(row,'ACCEPT')}>Accept</button>
             <button type="button" disabled={working} onClick={()=>answer(row,'DECLINE')}>Decline</button>
           </>}
         </div>
         {reply&&!canRespond&&<p>Replies are paused until this invitation’s qualification is verified.</p>}
-        {!row&&!canChallenge&&<p>No current challenge is available with this Retainer.</p>}
+        {!row&&playable&&!canChallenge&&<p>No current challenge is available with this Retainer.</p>}
       </article>}
+      {!record&&!row&&<section className="sm-catalogue" aria-label="The twelve challenges, a sample"><h3>The twelve challenges</h3>
+        <div role="group" aria-label="Challenge">{catalogue.map(entry=><button key={entry.id} type="button" aria-pressed={entry.id===kind} onClick={()=>setKind(entry.id)}>
+          <ChallengeInsignia id={entry.id} form="ceremonial" height={78}/><span>{entry.name}</span></button>)}</div></section>}
       {notice}
       <section className="ico-challenge-history" aria-label="Challenge history">
         <h3>Challenge history</h3>

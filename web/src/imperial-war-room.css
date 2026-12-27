@@ -282,6 +282,10 @@
 .ico-register-filters .ico-own-filter {display:flex;align-items:center;min-height:39px;gap:.4rem}
 .ico-back {min-height:38px;color:#f0b8c8;text-decoration:underline}
 .ico-challenge-sheet {padding:clamp(.65rem,3.7vw,1.65rem);text-align:center;border:1px solid #684854;background:#29202a}
+.ico-challenge-crest {display:grid;justify-items:center;margin-bottom:.8rem;padding:1rem .8rem .7rem;border:1px solid #684854;background:radial-gradient(ellipse at 50% 35%,#29262b,#121013 78%)}
+.ico-challenge-crest h3 {margin:.3rem 0 0;color:#f2a4b5;font-size:1.25rem}
+.ico-records .challenge-insignia {margin-block:-4px}
+.ico-records .challenge-insignia+span {margin-inline-end:auto}
 .ico-challenge-sheet h3 {margin:.42rem 0;color:#f2a4b5;font-size:1.25rem}
 .ico-challenge-sheet>svg {color:#e6b5c3}
 .ico-terms div {display:flex;justify-content:space-between;gap:.5rem;border-bottom:1px solid #8b687b55;padding:.35rem 0}

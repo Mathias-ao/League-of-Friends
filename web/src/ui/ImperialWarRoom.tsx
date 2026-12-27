@@ -4,6 +4,7 @@ import type {LeagueRepository,LeagueSnapshot} from '../domain/league';
 import {mayAnswerWarChallenge,mayIssueWarChallenge,type WarRoomChallenge} from '../domain/warRoom';
 import {duelIsOpen,duelTurn,type DuelRow} from '../domain/warRoomDuel';
 import {disclosedPairs,mayManageGrandOpening,mayReadImperialRoom,mayUseFormalDuels,type RetainerProfileContext,type VisiblePair} from '../domain/warRoomPresentation';
+import {ChallengeInsignia} from './ChallengeInsignia';
 import {GrandOpening} from './GrandOpening';
 import {GrandOpeningAdmin} from './GrandOpeningAdmin';
 import {Modal} from './Primitives';
@@ -170,6 +171,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
   const showFormal=!!challenge&&formalEnabled&&(!!formalEntry||!challenge.entry);
   const recordItems=(items:Correspondence[]):ReactNode=>items.length?<ul className="ico-records">
     {items.map(entry=><li key={entryKey(entry)}><button type="button" aria-haspopup="dialog" onClick={()=>showEntry(entry)}>
+      {entry.source==='formal'&&<ChallengeInsignia id="FORMAL_DUEL" form="register" height={46}/>}
       <span><strong>{name(opponentId(entry,viewerId))}</strong><small>{entry.source==='formal'?'Formal Duel':'Season challenge'}</small></span>
       <small>{entry.row.status.toLowerCase().replaceAll('_',' ')}</small>
     </button></li>)}
@@ -216,6 +218,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
     </Modal>}
     {challenge&&<Modal title={(challenge.entry?'Correspondence with ':'Challenge ')+name(challenge.playerId)}
       className="ico-window ico-window-challenge" wide onClose={close}>
+      {showFormal&&<header className="ico-challenge-crest"><ChallengeInsignia id="FORMAL_DUEL" form="ceremonial" height={168}/><h3>Formal Duel</h3></header>}
       {showFormal&&<WarRoomDuels key={challenge.playerId+':'+(formalEntry?.contractId??'new')}
         contextual repository={repository} viewerId={viewerId} players={players} sharedRead={duo}
         opponentId={formalEntry?undefined:challenge.playerId} contractId={formalEntry?.contractId} openMatch={battle} authorized={formalAllowed}/>}
