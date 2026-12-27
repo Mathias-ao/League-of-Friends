@@ -85,7 +85,13 @@ After opening, every authenticated Retainer sees the current Relationships of th
 
 **League announcement (owner decision, 21 December 2026).** When a Nemesis Challenge or a settling Grudge Match is accepted, the league is told that the pair's contest has escalated. Accepting is both players' consent; the message names the pair and the contest only, never stages, scores or evidence ([10 §17.2](10-relationships.md#172-the-veil)).
 
-**The challenge of a Battle (default of 27 December 2026, until the owner decides otherwise).** The Battles tab may name a War Room challenge to its two sides from the moment it is arranged. The rest of the league learns it with the official result, unless the rules of that challenge name an earlier moment. An invitation that is open, declined or withdrawn is never named there.
+**When the league learns of a challenge (owner decision, 27 December 2026).** "A formal duel should be announced in the war room upon entering the war room. IF more challenges are made, the same window uppon entering the war room shall list them chronologically. to not have a lot of popups. If a higher challenge is created and accepted, then the whole league should be notified thorugh the banners handing from the main page notification area as well as the normal war room notification." A Formal Duel is announced "once accepted". After the opening this means:
+
+- One window on entering the War Room lists every newly accepted challenge in order of time.
+- An accepted higher challenge also hangs as a banner in the front page's notification area, for the whole league. Which challenges count as higher is settled when they are built; the Nemesis Challenge and the settling Grudge Match above do.
+- From acceptance on, the Battles tab may name the challenge to everyone. An invitation that is open, declined or withdrawn is never named anywhere but to its two sides.
+
+**Until this is built,** the Battles tab names a challenge to its two sides once it is arranged, and to the rest of the league with the official result. That is the more reserved rule, and no challenge is possible before the opening.
 
 All authenticated league Retainers may see approved Personality and Reputation profile summaries before and after the opening. **After the permanent authorized opening, every pair's current Relationships are visible to every authenticated Retainer (owner decision, 22 December 2026):** the track, the stage name in each direction, and dormancy, including feelings only one side holds. Numbers, units, thresholds and closeness to a next stage are never shown to anyone. How the pair came to stand there, with its evidence and private answers, is shown in full only to the pair. Chronicle books stay owner-private. Secret legendary Hostility, testimony, detailed evidence and hidden qualification remain restricted. Apply this across reads, caching, notices, invitations, narrative and visual connections.
 
