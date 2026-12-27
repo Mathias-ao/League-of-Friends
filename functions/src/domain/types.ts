@@ -33,7 +33,12 @@ export interface Player {
   provisionalRating: boolean;
   goldBalance: number;
   /** What they decided to wear beside their name. */
-  wornChoice?: Partial<import("../services/wornHonours.js").WornChoice>;
+  wornChoice?: Partial<WornChoice>;
+}
+/** What a player decided to wear. Without a word of theirs, and once nothing they chose is held any more, it is the newest. */
+export interface WornChoice {
+  title: "NEWEST" | "NONE" | { awardId: string };
+  medals: "NEWEST" | "NONE" | { awardId: string }[];
 }
 
 export interface AuthLink {

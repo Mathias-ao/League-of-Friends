@@ -4,7 +4,7 @@ import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 import {grandOpening} from '../domain/grandOpening.js';
-import type {Player} from '../domain/types.js';
+import type {Player,WornChoice} from '../domain/types.js';
 import {holderAt,type TrophyStanding} from '../engines/trophies.js';
 import {WORN_PAGE,type Wardrobe,type Wearable} from '../pages/wornPage.js';
 import {readTrophies} from './competitiveRecordsProjection.js';
@@ -14,8 +14,6 @@ import {readPage} from './storedPages.js';
 export interface Worn {title?:string;medals?:{name:string;rank:number|null}[];trophies?:string[]}
 export const MEDALS_WORN=2;
 type Pick={awardId:string};
-/** What the player decided. Without a word of theirs, and once nothing they chose is held any more, it is the newest. */
-export interface WornChoice {title:'NEWEST'|'NONE'|Pick;medals:'NEWEST'|'NONE'|Pick[]}
 const NOTHING:Wardrobe={titles:[],medals:[]};
 
 /** What stands of a stored choice, and what is worn by it. A chosen honour that is not held, or not to be seen yet, counts as not chosen. */
