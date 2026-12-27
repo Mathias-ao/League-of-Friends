@@ -32,6 +32,8 @@ export interface Player {
   powerRatingAlgorithmVersion: string | null;
   provisionalRating: boolean;
   goldBalance: number;
+  /** What they decided to wear beside their name. */
+  wornChoice?: Partial<import("../services/wornHonours.js").WornChoice>;
 }
 
 export interface AuthLink {

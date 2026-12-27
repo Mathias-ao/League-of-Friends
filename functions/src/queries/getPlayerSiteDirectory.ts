@@ -34,13 +34,13 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   const archive=seasonArchive(seasonsDoc.docs,seasonId??null);
   const enrollmentDocs=await Promise.all(seasonsDoc.docs.map(season=>season.ref.collection('participants').doc(actor.playerId).get()));
   let hasLeagueHistory=enrollmentDocs.some(doc=>doc.data()?.status==='ENTERED')||Number(lifetimeCompetitionDoc.data()?.matchesPlayed??0)>0;
-  if(!seasonId)return {...archive,players:listed(await readWorn(opened,[])),events:[],matches:[],enteredSeason:false,hasLeagueHistory};
+  if(!seasonId)return {...archive,players:listed(await readWorn(opened,[],players)),events:[],matches:[],enteredSeason:false,hasLeagueHistory};
   const [eventsDoc,matchesDoc,enrollmentDoc,{standings,wornBy}]=await Promise.all([
     db.collection(collections.events).where('seasonId','==',seasonId).get(),
     db.collection(collections.matches).where('seasonId','==',seasonId).get(),
     db.collection(collections.seasons).doc(seasonId).collection('participants').doc(actor.playerId).get(),
     // One small read each for all players: who holds the trophies, and what everyone wears.
-    readTrophies(seasonId).then(async standings=>({standings,wornBy:await readWorn(opened,standings)}))
+    readTrophies(seasonId).then(async standings=>({standings,wornBy:await readWorn(opened,standings,players)}))
   ]);
   const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED','DRAFT'].includes(doc.data().status)&&(actor.role==='ADMIN'||!unannounced(doc.data())));
   const [invitations,seriesGames]=await Promise.all([Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?

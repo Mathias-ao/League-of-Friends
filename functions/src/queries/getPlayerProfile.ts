@@ -8,7 +8,9 @@ import { grandOpening } from "../domain/grandOpening.js";
 import { holderAt, performance } from "../engines/trophies.js";
 import { PROFILE_HONOURS, type OwnPlayerPart, type ProfileHonour } from "../pages/playerPage.js";
 import { readTrophies } from "../services/competitiveRecordsProjection.js";
+import { wardrobe } from "../pages/wornPage.js";
 import { readPage } from "../services/storedPages.js";
+import { wear } from "../services/wornHonours.js";
 import { playerMap, publicPlayer } from "./querySupport.js";
 
 interface PlayerProfileInput {
@@ -112,6 +114,8 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     // The collection below also holds what is still behind the veil, so only its owner reads it.
     achievements: honours.map((honour) => ({ ...honour, ...named(honour.battles, title) })),
     ...(own ? {
+      // As it stands now, for the control on the player's own profile.
+      wornChoice: wear(wardrobe(earned), player.wornChoice).choice,
       achievementCollection: page.own!.awards.map(({ status: _, leagueWide: _school, epithet: _title, eventId: _event, rises: _rises, ...award }) => ({ ...award, ...named(award.battles, title) })),
       chronicleShowcase: { selectedRecords: (player.showcasedRecordCodes ?? []).filter((code) => typeof code === "string").slice(0, 3)
         .flatMap((code) => records.lifetime.filter((record) => record.code === code)) },

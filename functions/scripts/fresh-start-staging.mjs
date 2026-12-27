@@ -43,7 +43,7 @@ const PLAYER_KEPT=names(`steamName leagueAlias steamPersonaName steamIdentityVer
   discordName avatarUrl membershipStatus role joinedAt requestedAt createdAt updatedAt admission`);
 /** As requestMembership.ts creates a player. */
 export const NEW_PLAYER={currentPowerRating:null,powerRatingGames:0,powerRatingAlgorithmVersion:null,provisionalRating:true,goldBalance:0};
-const PLAYER_DROPPED=names('goldReserved showcasedAwardIds showcasedRecordCodes powerRatingProfileId powerRatingProfileVersion powerRatingUpdatedAt');
+const PLAYER_DROPPED=names('goldReserved showcasedAwardIds showcasedRecordCodes wornChoice powerRatingProfileId powerRatingProfileVersion powerRatingUpdatedAt');
 const LEAGUE_FIELDS=names('activeSeasonId lastClosedSeasonId featuredEventId currentEmperorPlayerId warRoom personalityRevelation powerRatingProjection powerRatingProfileId updatedAt');
 /** The schedule, the triggers and a visitor may write these again during and after the run. They say nothing about a Game,
  * or are a copy that every deletion corrects (`pages`). */

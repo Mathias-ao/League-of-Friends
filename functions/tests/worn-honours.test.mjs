@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
 import {memoryFirestore} from './support/memory-firestore.mjs';
-import {readWorn} from '../lib/services/wornHonours.js';
+import {readWorn,setMyWornHonours} from '../lib/services/wornHonours.js';
 import {getLeagueBootstrap} from '../lib/queries/getLeagueBootstrap.js';
 import {getPlayerSiteDirectory} from '../lib/queries/getPlayerSiteDirectory.js';
 import {getPlayerProfile} from '../lib/queries/getPlayerProfile.js';
@@ -16,7 +16,7 @@ const medal=(id,name,battles,more={})=>['players/'+id+'/achievements/'+name,{sta
 const school=(id,name,eventId)=>['players/'+id+'/achievements/'+name,{status:'ACTIVE',tab:'Opening',leagueWide:true,name,eventId,firstAwardedAt:at(1)}];
 const title=(id,name,ms)=>['players/'+id+'/achievements/'+name,{status:'ACTIVE',tab:'Opening',epithet:true,name,eventId:'E',firstAwardedAt:at(ms)}];
 const trophy=(trophyId,name,...possessions)=>({trophyId,name,possessions:possessions.map(([playerId,fromMs])=>({playerId,fromMs,atMs:fromMs,score:-960_000}))});
-const worn=async(rows,open=false,trophies=[])=>{memoryFirestore(rows);const by=await readWorn(open,trophies);return id=>by(id).worn;};
+const worn=async(rows,open=false,trophies=[])=>{memoryFirestore(rows);const by=await readWorn(open,trophies,new Map());return id=>by(id).worn;};
 
 test('the newest title and the two newest medals are worn, with a fixed order for one day',async()=>{
   const by=await worn([medal('a','Older',[['E',5]]),medal('a','Newer',[['E',9]],{rank:3}),medal('a','Withdrawn',[['E',99]],{status:'WITHDRAWN'}),
@@ -77,4 +77,43 @@ test('the profile tells of a record only what the Statistics tell, also to its o
   const refusal=async code=>choose([code]).then(()=>assert.fail(),error=>error.message);
   assert.equal(await refusal('CONTEST'),await refusal('MISSING'),'the answer does not tell them apart');
   assert.deepEqual((await choose(['CONTEST'],{personalityRevelation:opening})).codes,['CONTEST']);
+});
+
+const wardrobe=[title('a','First',5),title('a','Second',7),medal('a','One',[['E',1]]),medal('a','Two',[['E',2]]),medal('a','Three',[['E',3]]),medal('a','Contest',[[null,9]])];
+const names=worn=>({...worn,...(worn.medals?{medals:worn.medals.map(row=>row.name)}:{})});
+
+test('a player chooses a title and up to two medals, or none, and may return to the newest; trophies are no choice',async()=>{
+  const rows=memoryFirestore([...league(),...wardrobe,['seasons/s/trophies/T',trophy('T','Fast Castle Trophy',['a',1])]]),trophies=['Fast Castle Trophy'];
+  const choose=async data=>{const {worn,choice}=await setMyWornHonours.run({auth:{uid:'u-a'},data});return [names(worn),choice];};
+  const One={awardId:'One'},Two={awardId:'Two'},First={awardId:'First'};
+  assert.deepEqual(await choose({medals:[One,Two]}),[{title:'Second',medals:['One','Two'],trophies},{title:'NEWEST',medals:[One,Two]}],'in the chosen order');
+  assert.deepEqual(await choose({title:First}),[{title:'First',medals:['One','Two'],trophies},{title:First,medals:[One,Two]}],'the other kind stays');
+  const ladder=(await getLeagueBootstrap.run(as('u-b'))).leaderboard.find(p=>p.playerId==='a');
+  assert.deepEqual(names(ladder.worn),{title:'First',medals:['One','Two'],trophies});assert.equal(Object.hasOwn(ladder,'wornChoice'),false);
+  const profile=async uid=>getPlayerProfile.run({auth:{uid},data:{playerId:'a'}});
+  assert.deepEqual((await profile('u-a')).wornChoice,{title:First,medals:[One,Two]});assert.doesNotMatch(JSON.stringify(await profile('u-b')),/wornChoice/);
+  // A medal taken back leaves the other. Without either, the newest return, and so they do once the choice stands again.
+  const without=(...taken)=>{for(const name of ['One','Two'])rows.set('players/a/achievements/'+name,{...rows.get('players/a/achievements/'+name),status:taken.includes(name)?'WITHDRAWN':'ACTIVE'});};
+  const now=async()=>names((await getLeagueBootstrap.run(as('u-b'))).leaderboard.find(p=>p.playerId==='a').worn).medals;
+  without('One');assert.deepEqual(await now(),['Two']);assert.deepEqual((await profile('u-a')).wornChoice.medals,[Two]);
+  without('One','Two');assert.deepEqual(await now(),['Three']);assert.equal((await profile('u-a')).wornChoice.medals,'NEWEST');
+  without();assert.deepEqual(await now(),['One','Two']);
+  assert.deepEqual(await choose({title:'NONE',medals:'NONE'}),[{trophies},{title:'NONE',medals:'NONE'}]);
+  assert.deepEqual((await choose({medals:[]}))[1].medals,'NONE');
+  assert.deepEqual(await choose({title:'NEWEST',medals:'NEWEST'}),[{title:'Second',medals:['Three','Two'],trophies},{title:'NEWEST',medals:'NEWEST'}]);
+});
+
+test('a refusal changes nothing and does not tell what is hidden from what does not exist',async()=>{
+  const rows=memoryFirestore([...league(),...wardrobe,medal('b','Theirs',[['E',1]])]),before=rows.get('players/a');
+  const refused=async(data,uid='u-a')=>setMyWornHonours.run({auth:{uid},data}).then(()=>assert.fail(JSON.stringify(data)),({code,message})=>[code,message].join());
+  const pick=(...ids)=>({medals:ids.map(awardId=>({awardId}))});
+  const answers=await Promise.all([pick('Contest'),pick('Missing'),pick('Theirs'),pick('One','Contest'),pick('First'),{title:{awardId:'One'}},pick('__proto__')].map(data=>refused(data)));
+  assert.equal(new Set(answers).size,1);assert.match(answers[0],/^failed-precondition/);
+  for(const data of [null,{},[],{trophies:'NONE'},{title:null},{title:'First'},{title:{awardId:''}},{title:{awardId:'First',playerId:'b'}},{medals:'One'},{medals:{awardId:'One'}},{medals:['One']},pick('One','One'),pick('One','Two','Three'),{title:'NONE',playerId:'b'}])
+    assert.match(await refused(data),/^invalid-argument/,JSON.stringify(data));
+  await assert.rejects(setMyWornHonours.run({data:{title:'NONE'}}),{code:'unauthenticated'});
+  assert.deepEqual(rows.get('players/a'),before);
+  // After the opening the contest is public, and can be worn.
+  memoryFirestore([...league({personalityRevelation:opening}),...wardrobe]);
+  assert.deepEqual(names((await setMyWornHonours.run({auth:{uid:'u-a'},data:pick('Contest')})).worn).medals,['Contest']);
 });
