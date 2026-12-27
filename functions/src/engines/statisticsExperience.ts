@@ -93,8 +93,9 @@ export interface GameStatistics {
   sourceMeasurementsEligible?:boolean;
 }
 export interface StatisticsScope {seasonId?:string;eventId?:string;matchId?:string;}
-/** One featured record as the Statistics page shows it. Nobody holds it while `value` is null. */
-export interface FeaturedRecord {code:string;name:string;tab:string;unit:string;value:number|null;holders:{playerId:string;name:string;matchId:string|null}[]}
+/** One record as the Statistics page shows it. Nobody holds it while `value` is null; `pending` says why nobody can yet.
+ * `condition` sets apart the record of water maps, a map size or extra starting Villagers. */
+export interface FeaturedRecord {code:string;name:string;condition?:string;pending?:string;tab:string;unit:string;value:number|null;holders:{playerId:string;name:string;matchId:string|null}[]}
 export interface StatisticsDataset {
   /** With one Season only: its featured records and those of the whole league, from the same stored rows as every profile. */
   records?:{season:FeaturedRecord[];league:FeaturedRecord[]};

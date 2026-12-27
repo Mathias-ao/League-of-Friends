@@ -7,6 +7,7 @@ import {collections} from '../domain/collections.js';
 import {plannedMainEvents} from '../domain/seasonLength.js';
 import type {FinalStandings} from '../services/seasonClosing.js';
 import {readTrophies,seasonRecordsOwed} from '../services/competitiveRecordsProjection.js';
+import {FEATURED_RECORD_IDS} from '../engines/recognitionCatalogue.js';
 import {readFeaturedRecords} from '../services/featuredRecords.js';
 import {competitionId} from '../services/competitionInput.js';
 import {trophyEmblems} from './getWarRoom.js';
@@ -47,5 +48,5 @@ export const getSeasonHonours=onCall<{seasonId:string}>(callableOptions,async re
   return {seasonId,settling,
     // A trophy nobody held is not mentioned.
     trophies:Object.entries(trophyEmblems(trophies,id=>names.get(id)??id,season.finalSnapshot.closedAt.toMillis())).map(([name,held])=>({name,...held})),
-    records:records.season.filter(record=>record.value!==null&&record.holders.length)};
+    records:records.season.filter(record=>FEATURED_RECORD_IDS.includes(record.code)&&record.value!==null&&record.holders.length)};
 });

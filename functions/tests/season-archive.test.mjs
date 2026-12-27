@@ -64,7 +64,8 @@ test('a past Season shows the trophies and records it ended with; an unclaimed t
   const possession=(playerId,fromMs)=>({playerId,fromMs,atMs:fromMs,score:-942_000});
   const honours=[['seasons/one/trophies/AR2_TROPHY_SWIFT_ASCENT',{trophyId:'AR2_TROPHY_SWIFT_ASCENT',possessions:[possession('b',4000),possession('a',6000)]}],
     ['seasons/one/trophies/AR2_TROPHY_WONDER',{trophyId:'AR2_TROPHY_WONDER',possessions:[]}],
-    ['seasons/one/replayRecords/AR2_REC_CASTLE',{value:942,unit:'seconds',holders:[{playerId:'b',matchId:'m',value:942}]}]];
+    ['seasons/one/replayRecords/AR2_REC_CASTLE',{value:942,unit:'seconds',holders:[{playerId:'b',matchId:'m',value:942}]}],
+    ...['AR2_REC_CASTLE__WATER','AR2_REC_WALLS_20'].map(code=>['seasons/one/replayRecords/'+code,{pool:code.endsWith('WATER')?'WATER':'LAND',value:1,unit:'u',holders:[{playerId:'b',matchId:'m',value:1}]}])];
   memoryFirestore([...world('two'),...honours,['leagueState/records',{owedSeasons:['one']}]]);
   const read=await getSeasonHonours.run(as('u',{seasonId:'one'}));
   assert.deepEqual(read.trophies,[{name:'Fast Castle',holder:'Bo',record:'Castle Age at 15:42'}],'whoever held it when the Season closed');
