@@ -37,8 +37,10 @@ export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,com
   // Without a starting Town Center the producer still reports zero garrisons, counts the
   // first Town Center as extra, and has no standard start to fill in Villagers or tell the scout by.
   const home=raw?.mapPresence?.homeAnchor;
-  if(home&&home.method!=='initial_town_center')
+  if(home&&home.method!=='initial_town_center'){
+    player.villagersByMinute=null;
     reject(['tcIdle','extraTCs','secondTC',...homeMeasures,'scouting','garrisonsDuringRaids','villagers10','villagers20'],'No starting Town Center was read, so this cannot be measured from it.');
+  }
   if(Number(economy.resourceCommitment?.coverage?.unpricedRequestCommands)>0)reject(['food','wood','gold','stone','total'],'Unpriced requests: complete base-cost commitment unavailable.');
   if(Number(military.militaryUnitCommitment?.unpricedQueuedUnitAmount)>0||Number(military.militaryUnitsTrained?.unknownAmountCommands)>0)
     reject(['militaryCommitment'],'Unpriced or unknown queue amounts: complete military commitment unavailable.');
@@ -71,7 +73,7 @@ export function qualifyStatistics(player:PlayerMeasurement,raw:any,scope:any,com
   if(player.values.total===null)player.byAge={};
   // Last, so that a start or map that rules a measure out names itself as the reason.
   if(start.opening){reject(['buildOrderExecution'],start.opening);player.opening=null;}
-  if(start.distance)reject(['forward','forwardEco','enemySide','contact'],start.distance);
-  if(start.home)reject([...homeMeasures],start.home);
+  if(start.distance){reject(['forward','forwardEco','enemySide','contact'],start.distance);player.mapOrders=null;}
+  if(start.home){reject([...homeMeasures],start.home);player.mapOrders=null;}
   if(start.conflict){reject([...conflictMeasures],start.conflict);player.responseTimes=[];}
 }

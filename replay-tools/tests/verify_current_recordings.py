@@ -1,4 +1,5 @@
 """Run native ingestion and independent reconstruction twice per current original."""
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -13,6 +14,23 @@ from helpers.verify_native_package import verify
 from native_ingestion import prepare_native_upload
 
 
+def check_lists(statistics):
+    """The lists behind the graphs agree with the numbers of the same methods."""
+    for player in statistics["participants"]:
+        economy, orders = player["economy"], player["mapPresence"]["mapOrders"]
+        counts = economy["villagersByMinute"]["counts"]
+        if len(counts) != statistics["scope"]["observedUntilMs"] // 60_000 + 1:
+            raise AssertionError("Villagers by minute do not cover every full minute")
+        for minute, checkpoint in ((10, "villagersBy10Minutes"), (20, "villagersBy20Minutes")):
+            if len(counts) > minute and counts[minute] != economy[checkpoint]["count"]:
+                raise AssertionError(f"Villagers by minute differ from the estimate at {minute}:00")
+        measured = player["mapPresence"]["enemySideCommandPresence"]["status"] == "ok"
+        if (orders["status"] == "ok") != measured:
+            raise AssertionError("Orders on the map need the same Town Centers as the enemy side")
+        if measured and orders["home"] + orders["neutral"] + orders["enemy"] != sum(cell[2] for cell in orders["cells"]):
+            raise AssertionError("The places of the orders do not add up to their zones")
+
+
 def run(source):
     with tempfile.TemporaryDirectory() as temp:
         package = Path(temp) / "native"
@@ -20,6 +38,7 @@ def run(source):
         prepare_native_upload(source, package)
         elapsed = time.perf_counter() - start
         verify(package, source)
+        check_lists(json.loads(gzip.decompress((package / "statistics.direct.json.gz").read_bytes())))
         hashes = {}
         for path in package.iterdir():
             with path.open("rb") as stream:

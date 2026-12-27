@@ -14,8 +14,8 @@ async function collected(tx:Transaction,scope:StatisticsScope){
 }
 export type StatisticsPart=Awaited<ReturnType<typeof collected>>['shared'];
 export interface StatisticsPage {shared:StatisticsPart;private:{};parts:Record<string,GameStatistics[]>}
-/** A Game with eight players takes about 100 KB, a tenth of it compressed. A Season keeps some in each part. */
-const GAMES_IN_PART=40;
+/** A long Game with eight players takes about 200 KB, a tenth of it compressed. A Season keeps some in each part, with room to the limit of a document. */
+const GAMES_IN_PART=30;
 
 const page=(scope:'matchId'|'seasonId',size:number)=>async(tx:Transaction,id:string):Promise<StatisticsPage|null>=>{
   const {shared,games}=await collected(tx,{[scope]:id});
