@@ -1,5 +1,8 @@
 /** How an Event looks in the Season's timeline. Shared by the editor, the commands and the player site; presentation only. */
-export const EVENT_TILE_ICONS=['swords','shield','castle','ship','crown','moon','snowflake','gem','mountain','flame','skull','sun','trees','tent','wheat','trophy'] as const;
+export const EVENT_TILE_ICONS=['swords','shield','castle','ship','crown','moon','snowflake','gem','mountain','flame','skull','sun','trees','tent','wheat','trophy',
+  'grapes','olive','maize','blossom','rose','chrysanthemum','lotus','bamboo','tower','gate','temple','column','pagoda','torii',
+  'pyramid','stepped-temple','spears','helmet','bow','axe','standard','trebuchet','trireme','horse','waves','anchor','compass','yurt','wheel',
+  'eagle','lion','dragon','jaguar','serpent','wolf','elephant','feather','lily','star','scarab','ankh','key','wreath','scroll'] as const;
 export type EventTileIcon=typeof EVENT_TILE_ICONS[number];
 /** What players may see of an Event that is still a draft. Nothing, unless the Emperor chooses to tease it. */
 export const EVENT_TEASERS=['HIDDEN','ICON','TITLE'] as const;

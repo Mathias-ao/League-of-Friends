@@ -233,7 +233,7 @@ test('a timeline tile changes without news for the players, and only to a known 
  await commitEdit(preview,changes);const event=records.get('events/e');
  assert.deepEqual([event.artworkUrl,event.bannerUrl,event.tileIcon,event.teaser,event.revision],['/artwork/season-fiefdom.png',own,'moon','TITLE',2]);
  assert.equal(Object.hasOwn(event,'materialChange'),false);
- for(const wrong of [{artworkUrl:'https://example.test/a.png'},{bannerUrl:own.replace('eventArtwork','recordings')},{bannerUrl:own+'")'},{artworkUrl:'/artwork/unknown.png'},{artworkUrl:'https://x.test/a") red'},{tileIcon:'dragon'},{teaser:'ALL'},{teaser:null}])
+ for(const wrong of [{artworkUrl:'https://example.test/a.png'},{bannerUrl:own.replace('eventArtwork','recordings')},{bannerUrl:own+'")'},{artworkUrl:'/artwork/unknown.png'},{artworkUrl:'https://x.test/a") red'},{tileIcon:'unicorn'},{teaser:'ALL'},{teaser:null}])
   await assert.rejects(()=>previewEdit(wrong),{code:'invalid-argument'},JSON.stringify(wrong));
  const both={title:'A new name',tileIcon:'sun'},next=await previewEdit(both);
  await commitEdit(next,both,{requestId:'edit-two'});assert.deepEqual(records.get('events/e').materialChange.fields,['title','tileIcon']);
