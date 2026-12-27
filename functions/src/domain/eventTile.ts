@@ -28,5 +28,13 @@ const uploaded=/^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[a-z0-9._-]+
 /** A picture of the site or one uploaded here; never a foreign host, which would learn who opens the page. */
 export const isEventArtwork=(value:unknown):value is string=>typeof value==='string'&&
   (EVENT_ARTWORK.some(picture=>picture.path===value)||uploaded.test(value));
+export const EVENT_MOTTO_LENGTH=120;
+/** The sentence below the title. Empty is none; undefined is refused: too long, or more than one line. */
+export function eventMotto(value:unknown):string|null|undefined{
+  if(value===null||value===undefined)return null;
+  if(typeof value!=='string')return undefined;
+  const motto=value.trim();
+  return motto.length>EVENT_MOTTO_LENGTH||/[\p{Cc}\u2028\u2029]/u.test(motto)?undefined:motto||null;
+}
 /** Changing only these changes nothing that a player agreed to. */
-export const EVENT_TILE_FIELDS:readonly string[]=['artworkUrl','bannerUrl','tileIcon','teaser'];
+export const EVENT_TILE_FIELDS:readonly string[]=['artworkUrl','bannerUrl','tileIcon','teaser','motto'];

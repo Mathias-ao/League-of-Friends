@@ -54,6 +54,16 @@ test('an older picture link stays chosen in the form and is not sent again',asyn
  });
 });
 
+test('a motto is counted while it is written, and an unchanged one is not sent again',async()=>{
+ const initial=legacy(),reviews:EventEditorValues[]=[];initial.current.motto='Hold the ford.';
+ await mounted(React.createElement(EventEditor,{initial,busy:false,onReview:async values=>{reviews.push(values);}}),async()=>{
+  assert.equal(field('Motto').value,'Hold the ford.');assert.match(document.body.textContent!,/14 of 120 characters/);
+  await submit();assert.equal('motto' in reviews[0],false);
+  await change(field('Motto'),'  Burn the bridge. ');await submit();assert.equal(reviews[1].motto,'Burn the bridge.');
+  await change(field('Motto'),'');await submit();assert.equal(reviews[2].motto,null);
+ });
+});
+
 test('pre-release planning and opaque announced settings remain exact on a descriptive edit',async()=>{
  const initial=legacy(),reviews:EventEditorValues[]=[];
  initial.current.planningConfig={pairingMode:'RANDOM',prioritizeLargestTeams:true,preferredTeamSize:4,allowAsymmetricTeams:true} as EventEditorValues['planningConfig'];

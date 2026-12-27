@@ -238,6 +238,16 @@ test('a timeline tile changes without news for the players, and only to a known 
  const both={title:'A new name',tileIcon:'sun'},next=await previewEdit(both);
  await commitEdit(next,both,{requestId:'edit-two'});assert.deepEqual(records.get('events/e').materialChange.fields,['title','tileIcon']);
 });
+test('a motto is one trimmed line, optional, and its change is no news for the players',async()=>{
+ const {records}=fixture(2),changes={motto:'  Where the river remembers every crown.  '},preview=await previewEdit(changes);
+ assert.deepEqual([preview.current.motto,preview.proposed.motto,preview.changedFields,preview.affectedBattles],[null,'Where the river remembers every crown.',['motto'],[]]);
+ await commitEdit(preview,changes);assert.equal(records.get('events/e').motto,'Where the river remembers every crown.');
+ assert.equal(Object.hasOwn(records.get('events/e'),'materialChange'),false);
+ assert.deepEqual((await previewEdit({motto:'Where the river remembers every crown. '})).changedFields,[]);
+ for(const motto of ['x'.repeat(121),'One\nTwo','One\u2028Two',7,{}])await assert.rejects(()=>previewEdit({motto}),{code:'invalid-argument'},JSON.stringify(motto));
+ assert.equal((await previewEdit({motto:' '+'x'.repeat(120)+' '})).proposed.motto.length,120);
+ const none=await previewEdit({motto:'  '});await commitEdit(none,{motto:'  '},{requestId:'no-motto'});assert.equal(records.get('events/e').motto,null);
+});
 test('an Event with an older picture link is edited as before and keeps the link until another is chosen',async()=>{
  const {records}=fixture(2),old='https://example.test/old.png';Object.assign(records.get('events/e'),{artworkUrl:old});
  for(const [requestId,changes] of [['old-one',{title:'A new name'}],['old-two',{title:'Another name',artworkUrl:old}],['old-three',{tileIcon:'moon'}]]){

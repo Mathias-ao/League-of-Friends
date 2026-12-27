@@ -27,6 +27,9 @@ test('Event creation defaults to a seven-day warm-up and a bounded main-event ch
  const created=await adminCreateEvent.run(request(input));const stored=db.get('events/'+created.eventId);
  assert.equal(stored.scoringSnapshot.rules.modelVersion,'AOF_SEASON_POINTS_V2','a new Event stores the current scoring version');
  assert.equal(stored.warmupOpensAt.toMillis(),start-7*day);
+ assert.equal(stored.motto,null);
+ const told=await adminCreateEvent.run(request({...input,requestId:'create-event-motto',motto:' Hold the ford. '}));assert.equal(db.get('events/'+told.eventId).motto,'Hold the ford.');
+ for(const motto of ['x'.repeat(121),'One\nTwo'])await assert.rejects(adminCreateEvent.run(request({...input,requestId:'create-event-wrong',motto})),error=>error.code==='invalid-argument');
  assert.equal(stored.checkInOpensAt.toMillis(),start-30*60000);
  assert.equal(stored.checkInClosesAt.toMillis(),start);
  for(const days of [1,4,5,6,7,8]){
