@@ -67,6 +67,8 @@ The drama stays player-driven and genuine:
 ## Event creation
 The Emperor establishes title and briefing, Main Event date/time, format and victory condition, Warmup inclusion and type, and relevant drafting, roster and matchmaking rules. Desktop: parallel Main Event and Warmup sections; mobile: stack naturally. Both have independent optional game settings (map, resources, population, speed, reveal map, ages, treaty length where supported). Disabled Warmups create no irrelevant settings or obligations. Civilization drafting selects a compatible pool from the complete multiplayer-playable catalogue.
 
+**Motto (owner, 27 December 2026).** An Event may have a motto: “a single sentence that can put atmosphear and embue the event thematically”, shown below its title. It is optional, one line of at most 120 characters, and stays with the Emperor while the Event is a draft, whatever the draft is allowed to hint. Like the pictures, it can change later without notice to the players. It is stored as `motto`.
+
 <a id="supported-game-settings"></a>
 
 ## Supported game settings

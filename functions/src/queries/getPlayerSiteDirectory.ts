@@ -55,7 +55,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     const invite=invitations[index]?.docs.find(row=>isPendingInvite(row.data(),e)&&row.data().modelVersion===PLAYER_WARMUP_MODEL&&e.warmupClosesAt?.toMillis()>now);
     const pendingWarmupChallenge=invite?{challengeId:invite.id,challengerName:publicPlayer(invite.data().challengerPlayerId,players.get(invite.data().challengerPlayerId)).steamName,
       deadlineAt:iso(invite.data().deadlineAt)}:null;
-    return {eventId:doc.id,officialMatchIds:e.officialMatchIds??[],seasonId,title:String(e.title??doc.id),description:String(e.description??''),status:String(e.status),
+    return {eventId:doc.id,officialMatchIds:e.officialMatchIds??[],seasonId,title:String(e.title??doc.id),description:String(e.description??''),motto:e.motto??null,status:String(e.status),
       ...eventPublication(e),
       startsAt:iso(e.startsAt),endsAt:iso(e.endsAt),signupDeadlineAt:iso(e.signupDeadlineAt),checkInOpensAt:iso(checkIn.opensAt),checkInClosesAt:iso(checkIn.closesAt),
       maxParticipants:e.maxParticipants??null,competitionStyle:e.competitionStyle??null,

@@ -10,10 +10,10 @@ import {readEventManagementState,revalidateEventAdministrator} from '../../servi
 import {EVENT_TIMING_FIELDS,resolveEventTimetable} from '../../engines/eventTimetable.js';
 import {validateEventGameSettings,validateEventPlanning} from '../../engines/eventGameSettings.js';
 import {matchPlayWindow} from '../../services/eventTiming.js';
-import {EVENT_TILE_FIELDS,isEventArtwork,isTeaser,isTileIcon} from '../../domain/eventTile.js';
+import {EVENT_TILE_FIELDS,eventMotto,isEventArtwork,isTeaser,isTileIcon} from '../../domain/eventTile.js';
 import {writeAdminAudit} from '../../services/audit.js';
 import {PLAYER_WARMUP_MODEL,resolvePlayerWarmupPolicy,type WarmupOption} from '../../engines/eventWarmupChallenge.js';
-const keys=['title','description',...EVENT_TILE_FIELDS as ['artworkUrl','bannerUrl','tileIcon','teaser'],'startsAt','endsAt','timezone','includeWarmup',...EVENT_TIMING_FIELDS,'competitionStyle','planningConfig','gameConfig','warmupGameConfig','warmupPolicy','minParticipants','maxParticipants','waitingListEnabled','signupRosterVisibility'] as const;
+const keys=['title','description',...EVENT_TILE_FIELDS as ['artworkUrl','bannerUrl','tileIcon','teaser','motto'],'startsAt','endsAt','timezone','includeWarmup',...EVENT_TIMING_FIELDS,'competitionStyle','planningConfig','gameConfig','warmupGameConfig','warmupPolicy','minParticipants','maxParticipants','waitingListEnabled','signupRosterVisibility'] as const;
 const json=(value:unknown)=>JSON.stringify(value);
 const iso=(value:any)=>value instanceof Timestamp?value.toDate().toISOString():value??null;
 export const adminManageEvent=onCall(callableOptions,async request=>{
@@ -30,9 +30,9 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    ...(event.warmupPairingPolicy?{pairingPolicy:event.warmupPairingPolicy}:{}),
    ...(previousPolicy.mode==='SEMI_OPEN'?{formats:previousPolicy.formats}:{...previousPolicy.formats[0]}),
   }:null;
-  current.artworkUrl??=null;current.bannerUrl??=null;current.tileIcon??=null;current.teaser??='HIDDEN';
+  current.artworkUrl??=null;current.bannerUrl??=null;current.tileIcon??=null;current.teaser??='HIDDEN';current.motto??=null;
   current.waitingListEnabled=event.waitingListEnabled!==false;current.signupRosterVisibility=event.signupRosterVisibility??'VISIBLE';
-  const proposed={...current,...changes},changed=Object.keys(changes).filter(key=>{
+  const proposed={...current,...changes,...(Object.hasOwn(changes,'motto')?{motto:eventMotto(changes.motto)}:{})},changed=Object.keys(changes).filter(key=>{
    const prior=event.timingVersion&&(EVENT_TIMING_FIELDS as readonly string[]).includes(key)&&event.timingOverrides?.[key]!==true?null:current[key];
    return json(proposed[key])!==json(prior);
   });
@@ -54,6 +54,7 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
   if(changed.includes('description')&&(typeof proposed.description!=='string'||proposed.description.length>5000))throw new HttpsError('invalid-argument','Event description is too long.');
   for(const key of ['artworkUrl','bannerUrl'])if(changed.includes(key)&&proposed[key]!==null&&!isEventArtwork(proposed[key]))throw new HttpsError('invalid-argument','Choose a picture of the site or upload one.');
   if(proposed.tileIcon!==null&&!isTileIcon(proposed.tileIcon)||!isTeaser(proposed.teaser))throw new HttpsError('invalid-argument','Review the timeline tile.');
+  if(proposed.motto===undefined)throw new HttpsError('invalid-argument','The motto is one line of at most 120 characters.');
   for(const key of ['minParticipants','maxParticipants'])if(proposed[key]!=null&&(!Number.isInteger(proposed[key])||proposed[key]<1||proposed[key]>100))throw new HttpsError('invalid-argument','Participant limits must be between one and100.');
   if(proposed.minParticipants!=null&&proposed.maxParticipants!=null&&proposed.minParticipants>proposed.maxParticipants)throw new HttpsError('invalid-argument','Minimum participants cannot exceed the maximum.');
   if(proposed.maxParticipants!=null&&state.participants.docs.filter(p=>p.data().rsvp==='YES'&&p.data().signupState==='CONFIRMED').length>proposed.maxParticipants)throw new HttpsError('failed-precondition','The capacity cannot displace confirmed signups.');
@@ -127,7 +128,7 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    tx.update(battle.snapshot.ref,updates);for(const game of battle.games.docs)if(updates.gameConfigSnapshot)tx.update(game.ref,{gameConfigSnapshot:config,updatedAt:now,eventConfigurationRevision:revision});
   }
   if(!proposed.includeWarmup||changed.includes('warmupPolicy'))for(const invitation of state.challenges.docs)if(invitation.data().status==='PENDING')declare(tx,db,'roundTable',actor.playerId,invitation.data()).update(invitation.ref,{status:'EXPIRED',resolvedAt:now});
-  // A new picture or icon is no news for those who raised their banner.
+  // A new picture, icon or motto is no news for those who raised their banner.
   const material=changed.some(key=>!EVENT_TILE_FIELDS.includes(key));
   tx.update(ref,{...patch,revision,...(material?{materialChange:{revision,fields:changed,changedAt:now}}:{}),updatedAt:now});
   const result={...response,success:true,revision};tx.create(operationRef,{actorUid:actor.authUid,digest,response:result,createdAt:now});
