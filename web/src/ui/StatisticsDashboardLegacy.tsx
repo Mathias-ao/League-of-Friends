@@ -206,13 +206,3 @@ export function BattleStatisticsExperience(props:ViewProps&{data:MatchDetail}){
 export function EventDialogWithStatistics(props:ViewProps&{data:EventDetail;onUpdated:()=>void}){
   return <EventDialog {...props}/>;
 }
-
-export function SeasonStatisticsView(props:Pick<ViewProps,'snapshot'|'preview'|'repository'|'openPlayer'|'openMatch'>){
-  const {snapshot,preview,repository,openPlayer,openMatch}=props;
-  const state=useStatistics(repository,{seasonId:snapshot.season?.seasonId??'unavailable'},JSON.stringify(snapshot.matches.map(m=>[m.matchId,m.status,m.result?.revision])));
-  const games=state.dataset?.games.filter(g=>g.affectsSeason)??[];
-  const engine=new StatisticsExperience(games);
-  const changes=state.dataset?.unavailableGames?[]:engine.leadershipChanges();
-  const bests=snapshot.viewer&&!state.dataset?.unavailableGames?engine.personalBests(snapshot.viewer.playerId):[];
-  return <section className="section statistics-experience sx-dashboard"><LoadState {...state}/>{state.dataset&&<><StatisticsPanel games={games} preview={preview} viewerId={snapshot.viewer?.playerId} openMatch={openMatch} openPlayer={openPlayer} unavailableGames={state.dataset.unavailableGames} standings={snapshot.standings} onRefresh={state.retry}/>{bests.length>0&&<details className="sx-personal"><summary>Your new personal bests · visible only to you</summary>{bests.map(r=><button key={r.metricId} onClick={()=>openMatch(r.matchId)}>{definition(r.metricId).label}: {formatStatistic(r.value,definition(r.metricId))} →</button>)}</details>}{changes.length>0&&<HighlightCards items={changes.slice(0,2)} openMatch={openMatch}/>}</>}</section>;
-}

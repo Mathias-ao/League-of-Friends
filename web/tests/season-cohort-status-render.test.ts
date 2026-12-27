@@ -39,7 +39,7 @@ async function click(element:Element|null|undefined){
   assert.ok(element);
   await act(async()=>{(element as HTMLElement).click();await Promise.resolve();});
 }
-const valueButton=(name:string,metric:string)=>[...document.querySelectorAll<HTMLButtonElement>('.sx-season-table .sx-value-button')]
+const valueButton=(name:string,metric:string)=>[...document.querySelectorAll<HTMLButtonElement>('.ledger-table .ledger-value')]
   .find(button=>button.getAttribute('aria-label')?.includes(name+', '+metric+':'));
 const docket=()=>document.querySelector('[aria-label="Statistic evidence"]')?.textContent??'';
 
@@ -59,22 +59,22 @@ test('complete veterans retain a visible scoped cohort lead despite newcomer and
     const c=valueButton('C','Build Order Execution'),d=valueButton('D','Build Order Execution');
     assert.ok(a&&b&&c&&d,'all independently measured players remain in the table');
     assert.match(a.textContent??'',/90/);
-    assert.match(a.textContent??'',/5\/6 complete for selected method/,'an incomplete sixth Battle is disclosed, not treated as a sixth complete Battle');
+    assert.match(a.textContent??'',/5 of 6 Battles measured/,'an incomplete sixth Battle is disclosed, not treated as a sixth complete Battle');
     assert.match(a.textContent??'',/Cohort leader/);
     assert.match(a.getAttribute('aria-label')??'',/Verified cohort leader.*2 qualified players/);
     assert.doesNotMatch(b.textContent??'',/Cohort leader/);
     assert.match(c.textContent??'',/Provisional.*1\/5 Battles/,'one-Battle newcomer is visible but cannot lead');
     assert.match(d.textContent??'',/Insufficient coverage/,'a pending incomplete Battle remains a visible observation, not a qualifying sample');
-    assert.match(d.textContent??'',/0\/1 complete for selected method/);
+    assert.match(d.textContent??'',/0 of 1 Battles measured/);
     assert.doesNotMatch(c.textContent??'',/Cohort leader/);
     await click(a);
     assert.match(docket(),/Verified cohort leader.*2 qualified players/);
     assert.match(docket(),/5\/6 complete Battles for selected method/);
-    const partialSource=[...document.querySelectorAll<HTMLButtonElement>('.sx-source-list button')]
+    const partialSource=[...document.querySelectorAll<HTMLButtonElement>('.docket-sources button')]
       .find(button=>button.textContent?.includes('missing-sibling / G1'));
     assert.ok(partialSource);
     assert.match(partialSource.textContent??'',/Not included in displayed Per Battle result/);
-    const completeSource=[...document.querySelectorAll<HTMLButtonElement>('.sx-source-list button')]
+    const completeSource=[...document.querySelectorAll<HTMLButtonElement>('.docket-sources button')]
       .find(button=>button.textContent?.includes('complete0 / G1'));
     assert.match(completeSource?.textContent??'',/Included in displayed Per Battle result/);
     assert.match(docket(),/Absolute Season leader not declared/);
@@ -93,7 +93,7 @@ test('all-qualified tie does not mint a leader and model isolation does not sile
   await rendered(tied,async()=>{
     const a=valueButton('A','Build Order Execution');
     assert.ok(a);
-    assert.equal(document.querySelectorAll('.sx-season-table .sx-lead-seal').length,0);
+    assert.equal(document.querySelectorAll('.ledger-table .lead-lozenge').length,0);
     assert.match(a.textContent??'',/Qualified tie/);
     await click(a);
     assert.match(docket(),/Qualified tie.*no distinct cohort leader/);
@@ -102,7 +102,7 @@ test('all-qualified tie does not mint a leader and model isolation does not sile
   await rendered(split,async()=>{
     const a=valueButton('A','Build Order Execution');
     assert.ok(a);
-    assert.equal(document.querySelectorAll('.sx-season-table .sx-lead-seal').length,0);
+    assert.equal(document.querySelectorAll('.ledger-table .lead-lozenge').length,0);
     assert.match(a.textContent??'',/No comparable peers/);
     await click(a);
     assert.match(docket(),/Insufficient coverage.*No compatible qualified peer group/);
@@ -129,7 +129,7 @@ test('excluded complete model versions are not described as missing or withdrawn
   await rendered(games,async()=>{
     const a=valueButton('A','Build Order Execution');
     assert.ok(a);
-    assert.match(a.textContent??'',/5\/6 complete for selected method/);
+    assert.match(a.textContent??'',/5 of 6 Battles measured/);
     assert.match(a.textContent??'',/Compatible model only/);
     await click(a);
     assert.match(docket(),/5\/6 complete Battles for selected method/);
@@ -138,12 +138,12 @@ test('excluded complete model versions are not described as missing or withdrawn
   });
 });
 
-test('All-time evidence calls Game sums Season-scoped, never Battle-summed or lifetime-wide',async()=>{
+test('Season total evidence calls Game sums Season-scoped, never Battle-summed or lifetime-wide',async()=>{
   const first=game('series',[player('a',90)]);
   const second=game('series',[player('a',90)]);
   second.gameId='G2';second.sourceHash='series:G2';
   await rendered([first,second],async()=>{
-    await click([...document.querySelectorAll('button')].find(button=>button.textContent==='All-time'));
+    await click([...document.querySelectorAll('button')].find(button=>button.textContent==='Season total'));
     await click([...document.querySelectorAll('button')].find(button=>button.textContent==='Military'));
     const value=valueButton('A','Military Units Queued');
     assert.ok(value);

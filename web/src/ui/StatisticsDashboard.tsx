@@ -1,4 +1,4 @@
 export {BattleStatisticsExperience,EventDialogWithStatistics,StatisticsPanel,CompositionBars,BattleTimeline} from './StatisticsDashboardLegacy';
-export {SeasonStatisticsView} from './SeasonStatisticsHallV2';
+export {SeasonStatisticsView} from './RecordOffice';
 
 export {BattleDetails as MatchDialogWithStatistics} from './BattleDetails';
