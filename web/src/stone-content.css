@@ -117,11 +117,6 @@ textarea:focus{border-color:#9b8258}
   box-shadow:inset 0 1px rgba(255,244,215,.035);
 }
 
-.event-list-card{
-  border-color:#5c574e;
-  box-shadow:0 12px 30px rgba(0,0,0,.16),inset 0 1px rgba(255,244,215,.05);
-}
-.event-list-card:hover{border-color:#82765f}
 .event-number{
   color:#c7ad7d;
   text-shadow:0 1px #000;
@@ -385,8 +380,6 @@ textarea:focus{border-color:#92734d}
   background:rgba(8,5,4,.30);
 }
 
-.event-list-card{border-color:#5c4938}
-.event-list-card:hover{border-color:#887052}
 .battle-row{border-color:rgba(105,80,58,.38)}
 .battle-row:hover{
   background:linear-gradient(90deg,rgba(198,147,75,.075),rgba(83,55,35,.025) 48%,transparent);

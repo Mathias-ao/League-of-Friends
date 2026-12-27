@@ -4,7 +4,7 @@ An Event has two pictures. Both are uploaded in the Event form, under "Pictures 
 
 | | Tile | Banner |
 | --- | --- | --- |
-| Shown | In the Season timeline | Behind the next Event's panel and at the top of the Event window |
+| Shown | In the Season timeline | Behind the next Event's panel, in the Event's panorama on the Events tab and at the top of the Event window |
 | Proportions | 1:1, square | 16:9, wide |
 | Best size | 1024 × 1024 pixels | 1920 × 1080 pixels |
 | Smallest size | 1024 × 1024 | 1280 × 720 |

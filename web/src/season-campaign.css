@@ -1,6 +1,6 @@
 /* The open Season. Two halls: the wall of Events, and the standing they are fought for. */
 /* One Imperial Hall: sandstone cornices, piers at both sides and a plinth around a single plain dark wall, a little below the navigation bar. */
-.content-region:has(.season-page) .content-shell{max-width:1460px;padding-inline:clamp(12px,3vw,32px)}
+.content-region:has(:is(.season-page,.event-hall)) .content-shell{max-width:1460px;padding-inline:clamp(12px,3vw,32px)}
 .season-page{
   --pier:clamp(6px,1.15vw,16px);
   position:relative;display:grid;grid-template-columns:minmax(0,1fr);margin-top:clamp(14px,1.9vw,26px);padding:0 var(--pier) clamp(12px,1.4vw,18px);

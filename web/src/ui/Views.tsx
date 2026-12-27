@@ -12,6 +12,7 @@ import {PrivateGameplayPreview} from './PrivateGameplayPreview';
 import {gameplayCandidatesEnabled,gameplayPreviewEnabled} from '../domain/gameplayPreview';
 import {privateHistoryEnabled} from '../domain/privateHistory';
 import {EmperorCampaignControls} from './EmperorCampaignControls';
+import {EventPanoramas} from './EventPanoramas';
 import {EmperorBattleControls} from './EmperorControls';
 import {BattleOverlay} from './BattleOverlay';
 import type {GameStatistics} from '../domain/statistics';
@@ -21,7 +22,7 @@ import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from "../domain/se
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,Crown,Check,Search,Shield,Upload} from 'lucide-react';
-import {currentLeagueEvent,formatName,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
+import {formatName,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
 import {civilizationById,civilizationName} from '../data/civilizations';
 import {Avatar,DateLabel,Empty,Sigil} from './Primitives';
 import {AofSeal} from './AofSeal';
@@ -35,23 +36,11 @@ export function SeasonView({archiveShown=SEASON_ARCHIVE_SHOWN,...props}:ViewProp
 }
 export function EventsView(props:ViewProps){
   const {snapshot,openEvent}=props;
-  const featured=currentLeagueEvent(snapshot);
-  const eventCard=(event:typeof snapshot.events[number],featured=false)=><article key={event.eventId} className={'panel event-list-card'+(featured?' event-gateway-featured':'')}>
-    <Sigil kind="flag" size={32}/><div><span className="eyebrow">{formatName(event.status)}</span><h2>{event.title}</h2>
-      <p>{formatName(event.competitionStyle)} · <DateLabel value={event.startsAt}/></p></div>
-    <button className="primary" aria-label={'Open Event '+event.title} onClick={()=>openEvent(event.eventId)}>
-      {featured?'Enter Event':'Open Event'}<ArrowRight size={16}/>
-    </button>
-  </article>;
-  return <section className="section event-gateway">
-    <div className="section-heading"><h1>Events</h1></div>
+  return <section className="event-hall">
+    <h1 className="visually-hidden">Events</h1>
     {snapshot.viewer?.role==='ADMIN'&&<EmperorCampaignControls {...props}/>}
-    <div className="event-list">
-      {!snapshot.events.length&&(snapshot.season?<Empty title="No Event has been announced" icon="flag">Announced Events appear here.</Empty>:
-        <Empty title="Between two Seasons" icon="flag">Events return when the Emperor opens the next Season.</Empty>)}
-      {featured&&eventCard(featured,true)}
-      {snapshot.events.filter(event=>event.eventId!==featured?.eventId).map(event=>eventCard(event))}
-    </div>
+    <EventPanoramas snapshot={snapshot} openEvent={openEvent} empty={snapshot.season?<Empty title="No Event has been announced" icon="flag">Announced Events appear here.</Empty>:
+      <Empty title="Between two Seasons" icon="flag">Events return when the Emperor opens the next Season.</Empty>}/>
   </section>;
 }
 export function BattlesView({snapshot,openMatch}:ViewProps){
