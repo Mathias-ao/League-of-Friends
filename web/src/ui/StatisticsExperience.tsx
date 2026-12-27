@@ -21,6 +21,7 @@ import {DetailLoadState,type DetailSectionState} from './DetailSection';
 import {useStatistics} from './StatisticsDashboardLegacy';
 import {ReckoningStatistics} from './ReckoningStatistics';
 import {ProfileHonours} from './ProfileHonours';
+import {WornControl} from './WornControl';
 import type {ViewProps} from './App';
 
 const sliderTermTooltips:Record<string,[string,string]>={
@@ -395,7 +396,8 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
         <button type="button" onClick={()=>setPersonalityRetry(n=>n+1)}>Retry private Personality</button>}
       <HostedSocialProfile {...props} data={{player:profilePlayer}}/>
 
-    <section className="profile-records" aria-label="Player records">{data?<ProfileHonours honours={data.achievements}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
+    <section className="profile-records" aria-label="Player records">{data?<ProfileHonours honours={data.achievements} control={viewerId===ownerId&&data.wornChoice&&props.repository.setMyWornHonours&&
+      <WornControl key={ownerId} player={profilePlayer} honours={data.achievements} choice={data.wornChoice} save={choice=>props.repository.setMyWornHonours!(choice)} onSaved={()=>void props.refreshStandings?.()}/>}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
       <section className="profile-battle-record" ref={record}>
         <header className="profile-rule"><h3>Battle Record</h3>{battles.length>0&&<span className="battle-turns">
           <button type="button" aria-label="Scroll earlier Battles" onClick={()=>scrollBattles(-1)}><ChevronLeft size={20}/></button>

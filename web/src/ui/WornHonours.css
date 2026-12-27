@@ -10,3 +10,20 @@
   .season-ladder:has(.worn) :is(th,td):nth-child(3){display:none}
   .season-ladder:has(.worn) td[data-record]::after{content:attr(data-record);display:block;color:#bfae8d;font:400 .78rem/1.3 Inter,sans-serif}
 }
+
+/* The player's own choice, on their own profile. */
+.worn-control{margin-top:.8rem;padding:.75rem 1rem;border:1px solid var(--edge);background:#1d140e}
+.worn-line{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem 1rem}
+.worn-line>small{flex:1 0 100%;color:var(--portrait-muted);font-size:.82rem}
+.worn-line>strong{flex:1;min-width:0;color:#f6ead3;font:600 1.35rem/1.35 Cinzel,serif}
+.worn-control fieldset{display:flex;flex-wrap:wrap;gap:.5rem;min-width:0;margin:.9rem 0 0;padding:.7rem 0 0;border:0;border-top:1px solid #82623e80}
+.worn-control legend{float:left;width:100%;margin-bottom:.5rem;padding:0;color:var(--brass);font:600 1rem Cinzel,serif}
+.worn-control legend small{color:var(--portrait-muted);font:.84rem Inter,sans-serif}
+.worn-control fieldset button{display:flex;align-items:center;gap:.55rem;min-height:48px;padding:.35rem .8rem;border:1px solid var(--edge);background:#17100c;color:var(--portrait-ink);font:500 .9rem Inter,sans-serif;text-align:start}
+.worn-control fieldset .honour-picture{width:38px;height:38px;object-fit:contain}
+.worn-control fieldset button[aria-pressed="true"]{border-color:var(--brass);background:#4a3018;color:#fff2d4;box-shadow:inset 0 0 0 1px var(--brass)}
+.worn-control fieldset button:disabled{opacity:.45}
+.worn-control p{margin:.8rem 0 0;color:var(--portrait-muted);font-size:.88rem}
+.worn-control [role=alert]{color:#ffb9a6}
+.worn-acts{display:flex;align-items:center;gap:1.4rem;margin-top:.9rem}
+.worn-save{min-height:44px;padding:0 1.8rem;border:1px solid #f0ca78;background:linear-gradient(#e3b75a,#b98631);color:#2a1908;font:600 1rem Cinzel,serif}

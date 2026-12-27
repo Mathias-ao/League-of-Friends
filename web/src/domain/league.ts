@@ -175,7 +175,11 @@ export interface LeagueRecordSummary {code:string;name?:string;direction?:string
 export interface RelationshipTrackSummary {status:string;state:string;stageId:string|null;historicalPeakStageId:string|null;}
 export interface RelationshipChronicleEntry {entryId:string;matchId:string|null;eventId:string|null;seasonId:string|null;playedAt:string|null;kind:string;title:string;text:string;relation:string|null;tracksTouched:string[];}
 export interface PlayerRelationshipSummary {pairId:string;otherPlayer:PlayerRecord;relationshipEngineVersion:string|null;relationshipRulesConfigured:boolean;tracks:{rivalry:RelationshipTrackSummary;hostility:RelationshipTrackSummary;bond:RelationshipTrackSummary};chronicle:RelationshipChronicleEntry[];}
+/** What a player decided to wear beside their name. Trophies held are always worn (14 §17). */
+export interface WornChoice {title:'NEWEST'|'NONE'|{awardId:string};medals:'NEWEST'|'NONE'|{awardId:string}[]}
 export interface PlayerProfile {
+  /** Only on the player's own profile. */
+  wornChoice?:WornChoice;
   player:PlayerRecord&{membershipStatus?:string;goldBalance?:number};
   lifetime:{competition:Competition|null;recordsHeld?:LeagueRecordSummary[]};
   activeSeason:{competition:Competition|null;leaguePoints:number;recordsHeld?:LeagueRecordSummary[]}|null;
@@ -371,6 +375,7 @@ export interface LeagueRepository {
   respondWarRoomChallenge?(challengeId:string,response:'ACCEPT'|'DECLINE'):Promise<void>;
   playerChronicle?():Promise<PlayerChronicleResponse>;
   setShowcasedRecords?(codes:string[]):Promise<{codes:string[]}>;
+  setMyWornHonours?(choice:Partial<WornChoice>):Promise<{worn:NonNullable<PlayerRecord['worn']>;choice:WornChoice}>;
   socialHistory?():Promise<SocialHistoryResponse>;
   event(id:string):Promise<EventDetail>;match(id:string):Promise<MatchDetail>;player(id:string):Promise<PlayerProfile>;
   /** Optional split on the existing Event callable; paired capability keeps

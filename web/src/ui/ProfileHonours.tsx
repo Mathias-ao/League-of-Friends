@@ -21,7 +21,7 @@ export function honourShelf(honours:readonly AchievementSummary[]):AchievementSu
 
 /** What a Retainer has earned. The profile shows a shelf of at most four; every other earned honour is one step away in the collection.
  * Nothing says what is not earned, how much there is or who has more. A chosen honour tells below its row what it was given for. */
-export function ProfileHonours({honours}:{honours:readonly AchievementSummary[]}){
+export function ProfileHonours({honours,control}:{honours:readonly AchievementSummary[];control?:ReactNode}){
   const [chosen,setChosen]=useState(''),[all,setAll]=useState(false);
   const known=honours.filter(honour=>honour.kind);
   const row=(className:string,rows:readonly AchievementSummary[],draw:(row:AchievementSummary)=>ReactNode)=>{
@@ -48,5 +48,6 @@ export function ProfileHonours({honours}:{honours:readonly AchievementSummary[]}
       {group('Rare Distinctions',known.filter(honour=>honour.kind==='RARE'))}
       {group('Distinctions',high.length?high:lower)}
       {high.length>0&&lower.length>0&&<details><summary>Practiced and Initiate</summary>{row('honour-row',lower,object)}</details>}</>}
+    {control}
   </section>;
 }
