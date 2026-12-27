@@ -195,7 +195,7 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     seasonRef.get(),
     db.collection(collections.events).where("seasonId", "==", activeSeasonId).get(),
     readPage("season", activeSeasonId),
-    readTrophies(activeSeasonId).then((trophies) => readWorn(revelation.open, trophies)).catch(() => () => ({})),
+    readTrophies(activeSeasonId).then((trophies) => readWorn(revelation.open, trophies, players)).catch(() => () => ({})),
   ]);
 
   const season = seasonSnapshot.exists ? seasonSnapshot.data() as SeasonDocument : {};
