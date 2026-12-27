@@ -12,9 +12,9 @@ const silverMarchPairs=[
   specimen('duncan','edmund',[['hostility',3,'2026-11-14'],['rivalry',2,'2026-09-02']]),
   specimen('baldwin','geoffrey',[['hostility',4,'2026-11-12'],['rivalry',3,'2026-11-04']]),
   specimen('edmund','frederic',[['bond',4,'2026-11-17']]),
-  specimen('aldric','cedric',[['bond',3,'2026-11-20']]),
-  specimen('baldwin','frederic',[['rivalry',3,'2026-10-19']]),
-  specimen('cedric','geoffrey',[['hostility',2,'2026-10-10']]),
+  specimen('aldric','cedric',[['bond',3,'2026-11-20','OUTGOING']]),
+  specimen('baldwin','frederic',[['rivalry',3,'2026-10-19','OUTGOING']]),
+  specimen('cedric','geoffrey',[['hostility',2,'2026-10-10','INCOMING']]),
 ];
 
 export function fictionalPairs(players:PlayerRecord[],occupied:boolean){

@@ -7,9 +7,9 @@ import type {CeremonialDisplay} from './LivingWarRoom';
 import {HonourPicture,TrophyCup} from './CourtArt';
 import {RelationshipInsignia} from './RelationshipInsignia';
 import {WarArch} from './RetainerPortrait';
-import {keyOf,lightOf,pairFor,playerName,stageName,TrackEmblem,trackName,tracks,type VisiblePair,type Track} from './WarRoomRelationships';
+import {Cord,type Point} from './WarRoomCords';
+import {cordsOf,keyOf,pairFor,playerName,stageName,TrackEmblem,trackName,tracks,type VisiblePair,type Track} from './WarRoomRelationships';
 
-type Point={x:number;y:number};
 type PortraitBounds=Point&{width:number;height:number};
 type Scene={width:number;height:number;points:Record<string,PortraitBounds>};
 const trophies=['Fast Castle','Wonder'] as const;
@@ -52,49 +52,40 @@ function HallThreads({hall,players,pairs,shown,focused,open}:{hall:RefObject<HTM
       if(!from||!to)return [];
       const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy);
       if(!length)return [];
-      const marks=pair.marks.filter(mark=>shown.has(mark.track));
+      const cords=cordsOf(pair).filter(cord=>shown.has(cord.track));
       const normal={x:-dy/length,y:dx/length};
       const emphasis=focused?pair.ids.includes(focused)?'strong':'faint':'ordinary';
-      return marks.map((mark,index)=>{
-        const offset=(index-(marks.length-1)/2)*41;
+      return cords.map((cord,index)=>{
+        const offset=(index-(cords.length-1)/2)*46;
+        // Between two in the same row with others in between, the cord hangs below them, so nobody else seems tied by it.
+        const between=Math.abs(dy)<from.height*.6&&Object.values(scene.points).some(other=>other!==from&&other!==to&&
+          (other.x-from.x)*(other.x-to.x)<0&&Math.abs(other.y-(from.y+to.y)/2)<other.height*.6);
         const bend=(Math.abs(dx)<38?-24:Math.min(74,length*.17))+offset;
-        const control={x:(from.x+to.x)/2+normal.x*bend,y:(from.y+to.y)/2+normal.y*bend};
+        const control=between?{x:(from.x+to.x)/2,y:Math.max(from.y,to.y)+from.height*1.75+length*.12+offset}:
+          {x:(from.x+to.x)/2+normal.x*bend,y:(from.y+to.y)/2+normal.y*bend};
+        // A cord that only one side holds runs from that side.
+        const [start,end]=cord.holder===1?[to,from]:[from,to];
         const at=(t:number):Point=>({
-          x:(1-t)**2*from.x+2*t*(1-t)*control.x+t*t*to.x,
-          y:(1-t)**2*from.y+2*t*(1-t)*control.y+t*t*to.y,
+          x:(1-t)**2*start.x+2*t*(1-t)*control.x+t*t*end.x,
+          y:(1-t)**2*start.y+2*t*(1-t)*control.y+t*t*end.y,
         });
-        const path='M'+from.x+' '+from.y+' Q'+control.x+' '+control.y+' '+to.x+' '+to.y;
-        const offsets=Array.from({length:mark.stage},(_,i)=>(i-(mark.stage-1)/2)*Math.min(.075,15/length));
-        const clear=(point:Point)=>Object.values(scene.points).every(portrait=>
-          Math.abs(point.x-portrait.x)>portrait.width/2+6||Math.abs(point.y-portrait.y)>portrait.height/2+6);
-        // An insignia on a thread also keeps clear of the name under a portrait and of the other insignias.
-        const free=(point:Point)=>clear(point)&&pins.every(pin=>Math.hypot(pin.x-point.x,pin.y-point.y)>40)&&Object.values(scene.points).every(portrait=>{
+        // An insignia on a cord also keeps clear of the name under a portrait and of the other insignias.
+        const free=(point:Point)=>Object.values(scene.points).every(portrait=>Math.abs(point.x-portrait.x)>portrait.width/2+23||Math.abs(point.y-portrait.y)>portrait.height/2+23)&&pins.every(pin=>Math.hypot(pin.x-point.x,pin.y-point.y)>46)&&Object.values(scene.points).every(portrait=>{
           const below=point.y-portrait.y-portrait.height/2;return below<-20||below>72||Math.abs(point.x-portrait.x)>portrait.width*.45+18;});
-        const spot=mark.stage<3?undefined:[.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75,.2,.8].map(at).find(free);
-        const knotCentre=[.5,.4,.6,.32,.68,.25,.75,.19,.81]
-          .find(centre=>offsets.every(distance=>clear(at(centre+distance))))??.5;
-        const direction=mark.direction==='INCOMING'?-1:mark.direction==='OUTGOING'?1:0;
-        const guide=at(knotCentre+direction*.10);
-        const tangent=at(knotCentre+direction*.101);
-        if(spot)pins.push({key:keyOf(pair)+mark.track+(mark.direction??''),...spot,track:mark.track,stage:mark.stage,emphasis});
-        const angle=Math.atan2(tangent.y-guide.y,tangent.x-guide.x)*180/Math.PI;
-        return <g key={keyOf(pair)+mark.track+(mark.direction??'')} className="ico-thread" data-track={mark.track}
-          data-stage={mark.stage} data-emphasis={emphasis} data-pair={keyOf(pair)}>
-          <path className="ico-thread-shadow" d={path}/><path className="ico-thread-strand" d={path}/>
-          {!spot&&offsets.map((distance,i)=>{
-            const point=at(knotCentre+distance);
-            const size=mark.stage===4?3.5:2.7;
-            return <rect key={i} x={point.x-size} y={point.y-size} width={size*2} height={size*2}
-              transform={'rotate(45 '+point.x+' '+point.y+')'} className="ico-thread-knot"/>;
-          })}
-          {direction!==0&&<path className="ico-thread-knot" d="M-5 -3L3 0L-5 3Z"
-            transform={'translate('+guide.x+' '+guide.y+') rotate('+angle+')'}/>}
-        </g>;
+        // Where one side stands higher, its insignia hangs near that side.
+        const places=cord.higher===undefined?[.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75,.2,.8]:cord.higher===0?[.25,.3,.35,.2,.4,.45,.5]:[.75,.7,.65,.8,.6,.55,.5];
+        const spot=cord.top<3?undefined:places.map(at).find(free);
+        const key=keyOf(pair)+cord.track;
+        if(spot)pins.push({key,...spot,track:cord.track,stage:cord.top,emphasis});
+        const tip=Array.from({length:60},(_,i)=>1-i/80).find(t=>{const point=at(t);
+          return Math.abs(point.x-end.x)>end.width/2+9||Math.abs(point.y-end.y)>end.height/2+9;})??.7;
+        return <g key={key} className="ico-cord" data-track={cord.track} data-stage={cord.stage} data-mutual={cord.holder===undefined?'true':undefined} data-emphasis={emphasis} data-pair={keyOf(pair)}>
+          <Cord track={cord.track} curve={at} stage={cord.stage} mutual={cord.holder===undefined} tip={tip}/></g>;
       });
     })}
   </svg>;
-  return <>{drawing}{pins.map(({key,x,y,track,stage,emphasis})=><span key={key} className="ico-pin" aria-hidden="true" data-track={track} data-emphasis={emphasis} style={{left:x,top:y}}>
-    <RelationshipInsignia track={track} stage={stage} height={24}/></span>)}</>;
+  return <>{drawing}{pins.map(({key,x,y,track,stage,emphasis})=><span key={key} className="ico-pin" aria-hidden="true" data-emphasis={emphasis} style={{left:x,top:y}}>
+    <RelationshipInsignia track={track} stage={stage} height={27}/></span>)}</>;
 }
 
 export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial,selected,invitationGauntlets,leadingControl,supportedTracks=tracks,sourcesPending=false,
@@ -132,7 +123,7 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
       <div className="ico-plate">
         <button type="button" className="ico-profile-target" aria-haspopup="dialog"
           aria-label={'Open profile for '+playerName(player)} onClick={()=>openProfile(player.playerId)}>
-          <span className="ico-portrait-anchor" data-ico-anchor={player.playerId}><WarArch player={player} imperial={imperial} held={lightOf(marks)}/></span>
+          <span className="ico-portrait-anchor" data-ico-anchor={player.playerId}><WarArch player={player} imperial={imperial}/></span>
           <span className="ico-retainer-name">{playerName(player)}</span>{own&&<small>You</small>}
         </button>
         {marks.length>0&&<div className="ico-seals" aria-label={'Established relationships with '+playerName(player)}>
@@ -158,18 +149,19 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
       {invitationGauntlets}
     </header>
     <div className="ico-toolbar" role="group" aria-label="Relationship threads">
-      <span>Relationship threads</span>
-      <button type="button" aria-pressed={all} onClick={()=>setShown(new Set(all?[]:supportedTracks))}><i className="ico-lamp" aria-hidden="true"/>All</button>
+      <span>Relationships</span>
+      <button type="button" aria-pressed={all} onClick={()=>setShown(new Set(all?[]:supportedTracks))}>All</button>
       {tracks.map(track=><button type="button" key={track} data-track={track} aria-pressed={shown.has(track)}
         disabled={!supportedTracks.includes(track)}
         onClick={()=>setShown(current=>{
           const next=new Set(current);
           if(next.has(track))next.delete(track);else next.add(track);
           return next;
-        })}><i className="ico-lamp" aria-hidden="true"/><TrackEmblem track={track} size={24}/>{trackName[track]}{!supportedTracks.includes(track)&&' · Pending'}</button>)}
+        })}><TrackEmblem track={track} size={27}/>{trackName[track]}{!supportedTracks.includes(track)&&' · Pending'}</button>)}
+      {open&&<small className="ico-knot-key">Plaited: both hold it · Single: only one does</small>}
       {open?<label className="ico-focus">Focus on <select value={pinned} onChange={event=>setPinned(event.target.value)}>
         <option value="">Everyone</option>{players.map(player=><option key={player.playerId} value={player.playerId}>{playerName(player)}</option>)}</select></label>:
-        <small className="ico-knot-key">Choose a thread to see who is bound to whom</small>}
+        <small className="ico-knot-key">Lay out the cords to see who is bound to whom</small>}
     </div>
     <div className="ico-screen" ref={hall} aria-label="Retainer portraits"
       data-network={open?'true':undefined} data-emphasis={activePairs.length&&focused?'true':undefined}>

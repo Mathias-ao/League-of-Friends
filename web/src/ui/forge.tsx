@@ -35,12 +35,12 @@ const finishes:Record<Material,Finish>={
   ember:{tones:['#d8462a','#b02c20','#8a1c18'],spec:.2,grain:0},
   smoke:{tones:['#8d9199','#767a83','#5d616a'],blur:1.2,spec:.2,grain:0},
   red:{tones:['#c8323a','#a9222a','#8e1a21']},
-  azure:{tones:['#3f74b0','#28548a','#143157'],blur:.9,spec:.7,exp:30,grain:.03,light:'#dcecff'},
+  azure:{tones:['#456788','#2b4661','#16283b'],blur:.9,spec:.7,exp:30,grain:.03,light:'#dcecff'},
   bone:{tones:['#d6cbb4','#a89b82','#6b604e'],blur:1.6,h:4,spec:.3,exp:14,grain:.12,freq:'.25'},
   gilt:{tones:['#d2a656','#a67a34','#654415'],blur:.8,spec:.7,exp:24,grain:.05,light:'#fff1c8'},
 };
 /** In rows and seals the tones are brighter. */
-const flatTones:Partial<Record<Material,string[]>>={steel:['#f1f3f5','#cdd1d6','#a4a9b1'],azure:['#6fb0ee','#4b8fd3','#2f6cab'],bone:['#f2ead8','#dccfb5','#b3a486'],gilt:['#f7dc98','#dcae5b','#a67a30']};
+const flatTones:Partial<Record<Material,string[]>>={steel:['#f1f3f5','#cdd1d6','#a4a9b1'],azure:['#6d8dab','#4b6c8c','#314d69'],bone:['#f2ead8','#dccfb5','#b3a486'],gilt:['#f7dc98','#dcae5b','#a67a30']};
 /** The light of the forge: a soft bevel, a restrained highlight, a trace of grain and the shadow of one part on the next. */
 function Bevel({id,finish:{blur=.75,h=2.6,diff=1.18,spec=.6,exp=18,grain=.07,freq='.05 .7',light='#fff'}}:{id:string;finish:Finish}){
   return <filter id={id} x="-25%" y="-25%" width="150%" height="150%" colorInterpolationFilters="sRGB">

@@ -2,7 +2,6 @@ import type {PlayerRecord} from '../domain/league';
 import type {CSSProperties} from 'react';
 import {pigment,shieldDivision} from '../domain/bannerColour';
 import {Player} from '../domain/league';
-import type {Track} from '../domain/warRoomPresentation';
 import seal from '../assets/brand/seal/aof-seal-mark.png';
 
 /** A neutral plate for the architectural study, shared by the Gallery and the hall. */
@@ -54,17 +53,7 @@ export function StoneArch({mark}:{mark:string}){
   </span>;
 }
 
-// The niche of each arch in its picture: left, top, right, bottom and the height of its curve.
-const niches={obsidian:'M94 583V263a163 164 0 0 1 326 0V583Z',imperial:'M108 583V287a150.5 150 0 0 1 301 0V583Z'};
-/** A Retainer's arch of black stone with their own shield in the niche. The light in the niche and the inlay round it carry the established
- * relationships the viewer may see; the shield keeps its own colours. */
-export function WarArch({player,imperial=false,held}:{player:PlayerRecord;imperial?:boolean;held:readonly Track[]}){
-  const path=niches[imperial?'imperial':'obsidian'],part=300/Math.max(1,held.length);
-  return <span className="ico-stone" aria-hidden="true" data-light={held[0]} data-second={held[1]}>
-    <HeraldicShield player={player}/>
-    <img src={'/court/'+(imperial?'imperial':'obsidian')+'.webp'} alt="" draggable={false}/>
-    <svg viewBox="0 0 511 602">{held.length?held.map((track,index)=>
-      <g key={track} data-track={track}>{(track==='hostility'?['ivory','black']:['']).map(edge=><path key={edge} className={'ico-inlay '+edge} d={path} pathLength={300}
-        strokeDasharray={part+' '+(300-part)} strokeDashoffset={-part*index}/>)}</g>):<path className="ico-inlay" d={path}/>}</svg>
-  </span>;
-}
+/** A Retainer's arch of black stone with their own shield in the niche. It is the same for everyone: what they are to the viewer is told by the
+ * insignias on the arch and by the cords. */
+export const WarArch=({player,imperial=false}:{player:PlayerRecord;imperial?:boolean})=><span className="ico-stone" aria-hidden="true">
+  <HeraldicShield player={player}/><img src={'/court/'+(imperial?'imperial':'obsidian')+'.webp'} alt="" draggable={false}/></span>;

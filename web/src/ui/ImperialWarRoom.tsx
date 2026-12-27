@@ -222,12 +222,13 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
       <p>Showing established relationships disclosed to you. The league-wide register is pending.</p>
       <RelationshipRegister players={players} pairs={pairs} viewerId={viewerId} supportedTracks={supportedTracks} open={showPair}/>
     </Modal>}
-    {challenge&&<Modal title={(challenge.entry?'Correspondence with ':'Challenge ')+name(challenge.playerId)}
+    {challenge&&<Modal title={showFormal?'Formal Duel':(challenge.entry?'Correspondence with ':'Challenge ')+name(challenge.playerId)}
       className="ico-window ico-window-challenge" wide onClose={close}>
-      {showFormal&&playerById.get(challenge.playerId)&&<ChallengeStage left={playerById.get(viewerId)!} right={playerById.get(challenge.playerId)!} id="FORMAL_DUEL" name="Formal Duel" format="One against one"/>}
+      {showFormal&&playerById.get(challenge.playerId)&&<ChallengeStage left={playerById.get(viewerId)!} right={playerById.get(challenge.playerId)!} id="FORMAL_DUEL"/>}
       {showFormal&&<WarRoomDuels key={challenge.playerId+':'+(formalEntry?.contractId??'new')}
         contextual repository={repository} viewerId={viewerId} players={players} sharedRead={duo}
-        opponentId={formalEntry?undefined:challenge.playerId} contractId={formalEntry?.contractId} openMatch={battle} authorized={formalAllowed}/>}
+        opponentId={formalEntry?undefined:challenge.playerId} contractId={formalEntry?.contractId} openMatch={battle} authorized={formalAllowed}
+        openContract={id=>{const entry=entries.find(item=>entryKey(item)==='formal:'+id);if(entry)showEntry(entry);}}/>}
       {challenge.entry?.source==='formal'&&!formalEntry&&<p role="status">Formal correspondence is unavailable. <button type="button" onClick={()=>reread.current()}>Retry</button></p>}
       {seasonEntry&&<div className={currentInvitation(seasonEntry)?'ico-challenge-sheet ico-invitation-paper':'ico-challenge-sheet'}>
         <ScrollText size={32} aria-hidden="true"/>

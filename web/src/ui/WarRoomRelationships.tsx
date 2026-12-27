@@ -1,10 +1,11 @@
-import {useId,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {ArrowRight} from 'lucide-react';
 import {Player,type PlayerRecord} from '../domain/league';
 import {relationshipStages} from '../domain/retainerStanding';
 import {relationshipTracks,type Milestone,type RelationshipMark,type Track,type VisiblePair} from '../domain/warRoomPresentation';
+import '../retainer-profile.css';
 import {RelationshipInsignia} from './RelationshipInsignia';
-import {HeraldicShield,WarArch} from './RetainerPortrait';
+import {HeraldicShield} from './RetainerPortrait';
 
 export {relationshipTracks as tracks};
 export type {Milestone,RelationshipMark,Track,VisiblePair} from '../domain/warRoomPresentation';
@@ -48,17 +49,29 @@ const developed=(pair:VisiblePair)=>pair.marks.flatMap(mark=>mark.developedAt?[m
 export const rankPairs=(pairs:VisiblePair[])=>[...pairs].sort((a,b)=>
   highest(b)-highest(a)||developed(b).localeCompare(developed(a))||keyOf(a).localeCompare(keyOf(b)));
 
-/** Which established tracks light a niche, the most developed first. */
-export const lightOf=(marks:readonly RelationshipMark[])=>[...marks].filter(mark=>mark.stage>=3)
-  .sort((a,b)=>Math.min(b.stage,4)-Math.min(a.stage,4)||tracks.indexOf(a.track)-tracks.indexOf(b.track)).map(mark=>mark.track);
+/** One cord for each track between two Retainers, whatever both directions say. `holder` is the one side that holds it alone (0 or 1); without it
+ * both do, or the source does not tell sides apart. `stage` is what the cord may claim for both; `top` is the highest standing, held by `higher`
+ * alone where the two differ. */
+export function cordsOf(pair:VisiblePair){
+  return tracks.flatMap(track=>{
+    const marks=pair.marks.filter(mark=>mark.track===track);
+    if(!marks.length)return [];
+    const mine=marks.find(mark=>mark.direction==='OUTGOING')?.stage??0,theirs=marks.find(mark=>mark.direction==='INCOMING')?.stage??0;
+    const open=marks.find(mark=>!mark.direction)?.stage;
+    if(open)return [{track,stage:open as number,top:open as number,holder:undefined,higher:undefined}];
+    const top=Math.max(mine,theirs),higher=mine===theirs?undefined:mine>theirs?0:1;
+    return [{track,stage:Math.min(mine,theirs)||top,top:top as number,holder:mine&&theirs?undefined:higher,higher}];
+  });
+}
 export const TrackEmblem=({track,stage,size=26}:{track:Track;stage?:number;size?:number})=><RelationshipInsignia track={track} stage={stage} height={size}/>;
 
-export function RelationshipMarks({marks}:{marks:RelationshipMark[]}){
+/** `names` are the two Retainers, the one whose view the directions take first. */
+export function RelationshipMarks({marks,names}:{marks:RelationshipMark[];names:readonly [string,string]}){
   // The same standing in both directions is told once.
   const same=(mark:RelationshipMark)=>marks.find(other=>other!==mark&&other.track===mark.track&&other.stage===mark.stage&&!!other.direction&&!!mark.direction);
   return <span className="ico-mark-list">{marks.filter(mark=>mark.direction!=='INCOMING'||!same(mark)).map(mark=><span key={mark.track+':'+(mark.direction??'')} data-track={mark.track} data-stage={mark.stage}>
     <TrackEmblem track={mark.track} stage={mark.stage} size={30}/>{stageName(mark)}
-    {mark.direction&&<span className="ico-direction">{same(mark)?'· both ways':mark.direction==='OUTGOING'?'· yours':'· theirs'}</span>}
+    {mark.direction&&<span className="ico-direction">{same(mark)?'· mutual':'· '+names[mark.direction==='OUTGOING'?0:1]}</span>}
   </span>)}</span>;
 }
 
@@ -92,32 +105,30 @@ export function RelationshipList({players,pairs,open}:{players:PlayerRecord[];pa
   return <ul className="ico-relationship-list">{pairs.map(pair=><li key={keyOf(pair)}>
     <button type="button" onClick={()=>open(pair)}>
       <Duo left={byId.get(pair.ids[0])!} right={byId.get(pair.ids[1])!}/>
-      <span><strong>{pair.ids.map(id=>playerName(byId.get(id)!)).join(' & ')}</strong><RelationshipMarks marks={pair.marks}/></span><ArrowRight size={16} aria-hidden="true"/>
+      <span><strong>{pair.ids.map(id=>playerName(byId.get(id)!)).join(' & ')}</strong><RelationshipMarks marks={pair.marks} names={[playerName(byId.get(pair.ids[0])!),playerName(byId.get(pair.ids[1])!)]}/></span><ArrowRight size={16} aria-hidden="true"/>
     </button>
   </li>)}</ul>;
 }
 
-/** One track as a heraldic path. Its four public milestones stand in a row; the one held is lit and named, and the words of a milestone
- * appear when it is chosen, focused or pointed at. A shield under a milestone tells whose standing reaches it, so neither side is taken for both. */
-function HeraldicPath({track,marks,left,right,pending}:{track:Track;marks:RelationshipMark[];left:PlayerRecord;right:PlayerRecord;pending?:boolean}){
-  const words=useId();
+/** What one track is between the two. The large insignia is the milestone they stand at; the four small ones are the way there, and choosing one
+ * shows it in its place. */
+function Standing({track,marks,left,right,pending}:{track:Track;marks:RelationshipMark[];left:PlayerRecord;right:PlayerRecord;pending?:boolean}){
   const current=marks.length?Math.max(...marks.map(mark=>mark.stage)):0;
   const [chosen,setChosen]=useState(0);
   const steps:(readonly [string,string])[]=[...stages[track],...(current===5&&track!=='hostility'?[[stageName({track,stage:5}),''] as const]:[])];
-  const shown=chosen||current||1;
-  return <section className="ico-path" data-track={track} aria-label={trackName[track]}>
-    <header><h4>{trackName[track]}</h4>{!current&&<span>{pending?'Current standing pending':'Unestablished'}</span>}</header>
-    <ol>{steps.map(([name],index)=>{
-      const step=index+1,holders=marks.filter(mark=>mark.stage===step&&mark.direction);
-      return <li key={name} data-earned={step<=current?'true':undefined} aria-current={step===current?'step':undefined}>
-        <button type="button" aria-pressed={step===shown} aria-describedby={step===shown?words:undefined} onClick={()=>setChosen(step)} onFocus={()=>setChosen(step)}
-          onPointerEnter={event=>{if(event.pointerType==='mouse')setChosen(step);}}>
-          <RelationshipInsignia track={track} stage={step} form="relief" height={[66,76,86,104,104][index]}/>
-          <strong>{name}</strong>{step<=current&&<span className="visually-hidden">{step===current?' (current)':' (reached)'}</span>}</button>
-        {holders.length>0&&<span className="ico-holders">{holders.map(mark=>{const holder=mark.direction==='OUTGOING'?left:right;
-          return <span key={mark.direction}><HeraldicShield player={holder}/>{playerName(holder)}</span>;})}</span>}
-      </li>;})}</ol>
-    <p id={words}><strong>{steps[shown-1][0]}</strong> {steps[shown-1][1]}</p>
+  const step=chosen||current,reached=step>0&&step<=current;
+  const side=(direction:RelationshipMark['direction'])=>marks.find(mark=>mark.direction===direction);
+  const mine=side('OUTGOING'),theirs=side('INCOMING');
+  return <section className="ico-standing" data-track={track} aria-label={trackName[track]}>
+    <h4>{trackName[track]}</h4>
+    <div className="ico-standing-art" data-reached={reached?'true':undefined}><RelationshipInsignia track={track} stage={step||1} form="relief" height={150}/></div>
+    <strong>{step?steps[step-1][0]:pending?'Pending':'Unestablished'}</strong>
+    <p>{step?steps[step-1][1]:pending?'Current standing pending.':'Nothing has grown between them yet.'}</p>
+    <ol>{steps.map(([name],index)=>{const at=index+1;return <li key={name} data-reached={at<=current?'true':undefined} aria-current={at===current?'step':undefined}>
+      <button type="button" aria-label={name+(at===current?', where they stand':at<current?', reached':'')} title={name} aria-pressed={at===step} onClick={()=>setChosen(at===chosen?0:at)}>
+        <RelationshipInsignia track={track} stage={at} form="relief" height={46}/></button></li>;})}</ol>
+    {(mine||theirs)&&<dl>{[[left,mine] as const,[right,theirs] as const].map(([player,mark])=><div key={player.playerId}>
+      <dt><HeraldicShield player={player}/>{playerName(player)}</dt><dd>{mark?stageName(mark):'Unestablished'}</dd></div>)}</dl>}
   </section>;
 }
 
@@ -126,29 +137,21 @@ export function RelationshipSlide({left,right,pair,initialTrack,sharedAccounts,v
   sharedAccounts:SharedAccount[];viewerId:string;
   accountsPending?:boolean;standingPending?:boolean;hostilityPending?:boolean;
 }){
-  const titleId=useId();
+  const titleId=useId(),asked=useRef<HTMLDivElement>(null);
   const participant=left.playerId===viewerId||right.playerId===viewerId;
-  const held=tracks.flatMap(track=>{const marks=pair?.marks.filter(mark=>mark.track===track)??[];
-    return marks.length?[marks.reduce((high,mark)=>mark.stage>high.stage?mark:high)]:[];});
-  const colours=lightOf(held);
-  // The track that was asked for comes first; otherwise the most developed one.
-  const first=initialTrack??[...held].sort((a,b)=>b.stage-a.stage)[0]?.track;
-  return <section className="ico-relationship-slide" aria-labelledby={titleId}>
-    <h3 id={titleId} className="visually-hidden">{playerName(left)} and {playerName(right)}</h3>
-    <div className="ico-pair-portraits">
-      <figure><WarArch player={left} held={colours}/><figcaption>{playerName(left)}</figcaption></figure>
-      <div className="ico-pair-emblem">{held.length?held.map(mark=><span key={mark.track} data-track={mark.track}>
-        <RelationshipInsignia track={mark.track} stage={mark.stage} form="relief" height={92}/>{stageName(mark)}</span>):<span>{standingPending?'Pending':'No established relationship'}</span>}</div>
-      <figure><WarArch player={right} held={colours}/><figcaption>{playerName(right)}</figcaption></figure>
-    </div>
-    <div className="ico-paths">{[...tracks].sort((a,b)=>Number(b===first)-Number(a===first)).map(track=>
-      <HeraldicPath key={track} track={track} left={left} right={right} pending={standingPending||track==='hostility'&&hostilityPending} marks={pair?.marks.filter(mark=>mark.track===track)??[]}/>)}</div>
+  // On a small screen the tracks stand below one another; the one that was asked for comes into view.
+  useEffect(()=>{if(initialTrack)asked.current?.querySelector(`[data-track="${initialTrack}"]`)?.scrollIntoView?.({block:'nearest'});},[initialTrack]);
+  return <div className="retainer-page-frame"><section className="retainer-page ico-relationship-slide" aria-labelledby={titleId}>
+    <header className="ico-pair"><h3 id={titleId} className="visually-hidden">{playerName(left)} and {playerName(right)}</h3>
+      <div><span>{playerName(left)}</span><HeraldicShield player={left}/></div><div><HeraldicShield player={right}/><span>{playerName(right)}</span></div></header>
+    <div className="ico-standings" ref={asked}>{tracks.map(track=>
+      <Standing key={track} track={track} left={left} right={right} pending={standingPending||track==='hostility'&&hostilityPending} marks={pair?.marks.filter(mark=>mark.track===track)??[]}/>)}</div>
     {standingPending&&<p className="ico-source-state">Some current standings are pending.</p>}
     <section className="ico-shared-account">
-      <h4>Their shared history</h4>
+      <header className="profile-rule"><h3>Shared history</h3></header>
       {participant&&sharedAccounts.length?<ol>{sharedAccounts.map(account=><li key={account.title}>
-          {account.track&&<RelationshipInsignia track={account.track} stage={account.stage} height={38}/>}<div><strong>{account.title}</strong><p>{account.text}</p></div></li>)}</ol>
+          {account.track&&<RelationshipInsignia track={account.track} stage={account.stage} form="relief" height={58}/>}<div><strong>{account.title}</strong><p>{account.text}</p></div></li>)}</ol>
         :<p>{participant?(accountsPending?'Qualifying shared history is pending.':'No qualifying shared history is shown for this pair.'):'Shared accounts are reserved for the Retainers involved.'}</p>}
     </section>
-  </section>;
+  </section></div>;
 }

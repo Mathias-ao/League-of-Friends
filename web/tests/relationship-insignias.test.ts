@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import Relationship,{reliefs} from '../src/ui/relationshipReliefs';
-import {lightOf,RelationshipMarks,RelationshipSlide} from '../src/ui/WarRoomRelationships';
+import {cordsOf,RelationshipMarks,RelationshipSlide} from '../src/ui/WarRoomRelationships';
 
 test('three tracks have four distinct milestone reliefs, and a fifth stage looks like the fourth',()=>{
   const seen=new Set<string>();
@@ -21,21 +21,28 @@ test('three tracks have four distinct milestone reliefs, and a fifth stage looks
   assert.equal(seen.size,12);
 });
 
-test('the relationship window tells each direction apart and never speaks of a fifth milestone unasked',()=>{
-  const left={playerId:'a',steamName:'Aldric'} as never,right={playerId:'b',steamName:'Brida'} as never;
+const left={playerId:'a',steamName:'Aldric'} as never,right={playerId:'b',steamName:'Brida'} as never;
+test('the relationship window tells each side apart and never speaks of a fifth milestone unasked',()=>{
   const show=(marks:object[])=>renderToStaticMarkup(React.createElement(RelationshipSlide,{left,right,viewerId:'a',sharedAccounts:[],accountsPending:true,pair:{ids:['a','b'],marks} as never}));
   const html=show([{track:'rivalry',stage:3,direction:'OUTGOING'},{track:'rivalry',stage:1,direction:'INCOMING'}]);
-  const steps=html.split('aria-label="Rivalry"')[1].split('</section>')[0].split('<li').slice(1);
-  assert.equal(steps.length,4);
-  assert.match(steps[0],/ico-holders.*Brida/);assert.doesNotMatch(steps[0],/Aldric/);
-  assert.match(steps[2],/aria-current="step".*ico-holders.*Aldric/);assert.doesNotMatch(steps[2],/Brida/);
+  const rivalry=html.split('aria-label="Rivalry"')[1].split('</section>')[0];
+  assert.equal(rivalry.split('<li').length-1,4);assert.match(rivalry,/Rivalry, where they stand/);
+  assert.match(rivalry,/Aldric<\/dt><dd>Rivalry<.*Brida<\/dt><dd>Friction</);
+  assert.match(html.split('aria-label="Bond"')[1],/<strong>Unestablished/);
   assert.doesNotMatch(html,/Archrival|Blood Sworn|Internecine/);
   assert.match(show([{track:'rivalry',stage:5,direction:'OUTGOING'}]),/Archrival/);
 });
 
-test('equal standing both ways is told once, unequal standing twice; the most developed track lights the niche',()=>{
-  const text=(marks:object[])=>renderToStaticMarkup(React.createElement(RelationshipMarks,{marks:marks as never})).replace(/<[^>]+>/g,'');
-  assert.equal(text([{track:'bond',stage:3,direction:'INCOMING'},{track:'bond',stage:3,direction:'OUTGOING'}]),'Fealty· both ways');
-  assert.equal(text([{track:'bond',stage:3,direction:'OUTGOING'},{track:'bond',stage:1,direction:'INCOMING'}]),'Fealty· yoursGoodwill· theirs');
-  assert.deepEqual(lightOf([{track:'rivalry',stage:3},{track:'hostility',stage:4},{track:'bond',stage:2}]),['hostility','rivalry']);
+test('one cord for each track: plaited when both hold it, single from the one who does, and never more than both have reached',()=>{
+  const cords=(marks:object[])=>cordsOf({ids:['a','b'],marks} as never);
+  assert.deepEqual(cords([{track:'bond',stage:3,direction:'OUTGOING'},{track:'bond',stage:3,direction:'INCOMING'}]),[{track:'bond',stage:3,top:3,holder:undefined,higher:undefined}]);
+  assert.deepEqual(cords([{track:'rivalry',stage:4,direction:'INCOMING'},{track:'rivalry',stage:2,direction:'OUTGOING'}]),[{track:'rivalry',stage:2,top:4,holder:undefined,higher:1}]);
+  assert.deepEqual(cords([{track:'hostility',stage:2,direction:'OUTGOING'}]),[{track:'hostility',stage:2,top:2,holder:0,higher:0}]);
+  assert.deepEqual(cords([{track:'bond',stage:4}]),[{track:'bond',stage:4,top:4,holder:undefined,higher:undefined}]);
+});
+
+test('equal standing on both sides is told once, unequal standing with the name of each',()=>{
+  const text=(marks:object[])=>renderToStaticMarkup(React.createElement(RelationshipMarks,{marks:marks as never,names:['Aldric','Brida']})).replace(/<[^>]+>/g,'');
+  assert.equal(text([{track:'bond',stage:3,direction:'INCOMING'},{track:'bond',stage:3,direction:'OUTGOING'}]),'Fealty· mutual');
+  assert.equal(text([{track:'bond',stage:3,direction:'OUTGOING'},{track:'bond',stage:1,direction:'INCOMING'}]),'Fealty· AldricGoodwill· Brida');
 });
