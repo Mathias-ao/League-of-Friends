@@ -4,6 +4,9 @@ import {Timestamp} from 'firebase-admin/firestore';
 import {memoryFirestore} from './support/memory-firestore.mjs';
 import {db} from '../lib/config/firebase.js';
 import {readMyHighDistinctions} from '../lib/queries/getMyHighDistinctions.js';
+import {buildLastStandard} from '../lib/services/lastStandard.js';
+import {buildEventHonours} from '../lib/engines/eventHonours.js';
+import {publicHonours} from '../lib/pages/playerPage.js';
 
 const env={AOF_LAST_STANDARD_V1:'v1'};
 const participants=['a','b','c'].map((playerId,i)=>({playerId,slot:i+1,team:i+1}));
@@ -32,4 +35,18 @@ test('a corrected result withdraws the grade, and the route is off by default',a
   assert.equal((await read([battle('m',1)])).distinctions[0].grade,1);
   assert.equal((await read([battle('m',1,{},'b')])).distinctions[0].grade,0);
   await assert.rejects(readMyHighDistinctions(db,'a',{}),e=>e.code==='failed-precondition');
+});
+
+test('the stored medal carries its grade and every victory, and an Event announces it only where the grade rose',async()=>{
+  const event=(id,at,eventId,over={},winner='a')=>{const row=battle(id,at,over,winner);row[1].eventId=eventId;return row;};
+  const medals=async rows=>{memoryFirestore(rows);return db.runTransaction(tx=>buildLastStandard(tx));};
+  const rows=[event('m3',3,'e3'),event('m1',1,'e1'),event('m2',2,'e2'),event('d',4,'e4',{activeResultDisputeId:'x'}),event('o',5,'e5',{},'b'),event('contest',6,null)];
+  const held=await medals(rows),[medal]=held.get('a');
+  assert.deepEqual([medal.rank,medal.battles.map(row=>row.matchId),medal.rises.map(row=>[row.rank,row.matchId]),medal.earnedAtMs],[2,['m1','m2','m3'],[[1,'m1'],[2,'m2']],1]);
+  assert.deepEqual([...held.keys()].sort(),['a','b']);
+  const [shown]=publicHonours([{...medal,firstAwardedAt:null}],false);
+  assert.deepEqual([shown.kind,shown.name,shown.rank,shown.battles.length,shown.firstAwardedAt],['HIGH_DISTINCTION','The Last Standard',2,3,new Date(1).toISOString()]);
+  const events=buildEventHonours([],held,new Map(),new Map());
+  assert.deepEqual(['e1','e2','e3'].map(id=>events.get(id)?.map(row=>[row.playerId,row.rank])),[[['a',1]],[['a',2]],undefined]);
+  assert.equal((await medals([event('m1',1,'e1',{},'b')])).has('a'),false,'a correction takes it back');
 });

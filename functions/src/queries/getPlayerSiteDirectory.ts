@@ -11,6 +11,7 @@ import {iso,playerMap,publicPlayer} from './querySupport.js';
 import type {MatchParticipant} from '../domain/types.js';
 import {grandOpening} from '../domain/grandOpening.js';
 import {readTrophies} from '../services/competitiveRecordsProjection.js';
+import {readWorn} from '../services/wornHonours.js';
 import {trophyCase} from './getWarRoom.js';
 import {deliver,trophyAnnouncements,verdictAnnouncements} from '../services/announcements.js';
 import {challengeArchetype,seriesNeedsGames,seriesStanding} from './directoryBattles.js';
@@ -28,15 +29,18 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     playerRef.collection('statistics').doc('lifetime').get()
   ]);
   const players=playerMap(playersDoc),seasonId=stateDoc.data()?.activeSeasonId as string|undefined;
-  const publicPlayers=[...players.entries()].filter(([,p])=>p.membershipStatus==='ACTIVE'||p.membershipStatus==='INACTIVE').map(([id,p])=>publicPlayer(id,p));
+  const opened=grandOpening(stateDoc.data()?.personalityRevelation).open;
+  const listed=(wornBy:Awaited<ReturnType<typeof readWorn>>)=>[...players.entries()].filter(([,p])=>p.membershipStatus==='ACTIVE'||p.membershipStatus==='INACTIVE').map(([id,p])=>({...publicPlayer(id,p),...wornBy(id)}));
   const archive=seasonArchive(seasonsDoc.docs,seasonId??null);
   const enrollmentDocs=await Promise.all(seasonsDoc.docs.map(season=>season.ref.collection('participants').doc(actor.playerId).get()));
   let hasLeagueHistory=enrollmentDocs.some(doc=>doc.data()?.status==='ENTERED')||Number(lifetimeCompetitionDoc.data()?.matchesPlayed??0)>0;
-  if(!seasonId)return {...archive,players:publicPlayers,events:[],matches:[],enteredSeason:false,hasLeagueHistory};
-  const [eventsDoc,matchesDoc,enrollmentDoc]=await Promise.all([
+  if(!seasonId)return {...archive,players:listed(await readWorn(opened,[])),events:[],matches:[],enteredSeason:false,hasLeagueHistory};
+  const [eventsDoc,matchesDoc,enrollmentDoc,{standings,wornBy}]=await Promise.all([
     db.collection(collections.events).where('seasonId','==',seasonId).get(),
     db.collection(collections.matches).where('seasonId','==',seasonId).get(),
-    db.collection(collections.seasons).doc(seasonId).collection('participants').doc(actor.playerId).get()
+    db.collection(collections.seasons).doc(seasonId).collection('participants').doc(actor.playerId).get(),
+    // One small read each for all players: who holds the trophies, and what everyone wears.
+    readTrophies(seasonId).then(async standings=>({standings,wornBy:await readWorn(opened,standings)}))
   ]);
   const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED','DRAFT'].includes(doc.data().status)&&(actor.role==='ADMIN'||!unannounced(doc.data())));
   const [invitations,seriesGames]=await Promise.all([Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
@@ -70,7 +74,6 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       viewer:{rsvp:own?.rsvp??'UNANSWERED',signupState:own?.signupState??'NONE',attendanceStatus:own?.attendanceStatus??'NOT_CHECKED'}};
   }));
   events.sort((a,b)=>(a.startsAt??'9999').localeCompare(b.startsAt??'9999')||a.eventId.localeCompare(b.eventId));
-  const opened=grandOpening(stateDoc.data()?.personalityRevelation).open;
   const visibleIds=new Set(visibleEvents.map(e=>e.id));
   const matches=matchesDoc.docs.filter(doc=>{
     const m=doc.data();return m.status!=='PROPOSED'&&(!m.eventId||visibleIds.has(m.eventId));
@@ -80,17 +83,16 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     const result=m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:(m.canonicalResult.winningPlayerIds??[]) as string[]}:null;
     const archetype=challengeArchetype(m,actor.playerId,opened,!!result?.winningPlayerIds.length),series=seriesStanding(m,seriesGames.get(doc.id)??null);
     return {replacementMatchId:m.replacementMatchId??null,matchId:doc.id,seasonId,eventId:m.eventId??null,opponentKind:m.opponentKind??'HUMAN',aiOpponent:m.aiOpponent?{difficulty:m.aiOpponent.difficulty}:null,format:m.format??null,scoringAct:m.scoringSnapshot?.rules?.act??null,status:String(m.status??'UNKNOWN'),playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),draftRequired:m.gameConfigSnapshot?.civilizations?.mode==='DRAFT',completedAt:iso(m.completedAt??m.firstCompletedAt),
-      participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),team:p.team,slot:p.slot})),
+      participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),...wornBy(p.playerId),team:p.team,slot:p.slot})),
       result,...(archetype?{challengeArchetype:archetype}:{}),...(series?{series}:{})};
   });
   // Drafts the Emperor chose to tease: an icon, and the title only if that was chosen too. No date, no ID, nothing else.
   const teasers=actor.role==='ADMIN'?[]:eventsDoc.docs.map(doc=>doc.data()).filter(e=>e.status==='DRAFT'&&['ICON','TITLE'].includes(e.teaser))
     .sort((a,b)=>(a.startsAt?.toMillis?.()??Infinity)-(b.startsAt?.toMillis?.()??Infinity)).map(e=>({icon:e.tileIcon??null,title:e.teaser==='TITLE'?String(e.title):null}));
-  const standings=await readTrophies(seasonId);
   const nameOf=(id:string)=>publicPlayer(id,players.get(id)).steamName;
   // After the opening the War Room shows them.
   const trophies=opened?null:trophyCase(standings,nameOf,Date.now());
   const announcements=deliver([...trophyAnnouncements(standings,new Map(matches.filter(match=>match.result).map(match=>[match.matchId,match])),nameOf,opened,now),
     ...verdictAnnouncements(visibleEvents.map(doc=>({id:doc.id,event:doc.data(),battles:matchesDoc.docs.map(row=>row.data()).filter(match=>match.eventId===doc.id)})))],{playerId:actor.playerId,opened,nowMs:now});
-  return {...archive,...(trophies?{trophies}:{}),announcements,teasers,players:publicPlayers,events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
+  return {...archive,...(trophies?{trophies}:{}),announcements,teasers,players:listed(wornBy),events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
 });

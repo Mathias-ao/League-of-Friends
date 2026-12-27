@@ -11,6 +11,8 @@ import {rankLadder,ranksBeforeLastEvent} from "../engines/seasonStandings.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {readStatisticsGateway} from "../services/statisticsGateway.js";
 import {readPage} from '../services/storedPages.js';
+import {readTrophies} from '../services/competitiveRecordsProjection.js';
+import {readWorn} from '../services/wornHonours.js';
 
 interface LeagueStateDocument {
   activeSeasonId?: string | null;
@@ -187,11 +189,13 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     };
   }
 
+  const revelation = grandOpening((leagueState as { personalityRevelation?: unknown }).personalityRevelation);
   const seasonRef = db.collection(collections.seasons).doc(activeSeasonId);
-  const [seasonSnapshot, eventsSnapshot, standings] = await Promise.all([
+  const [seasonSnapshot, eventsSnapshot, standings, wornBy] = await Promise.all([
     seasonRef.get(),
     db.collection(collections.events).where("seasonId", "==", activeSeasonId).get(),
     readPage("season", activeSeasonId),
+    readTrophies(activeSeasonId).then((trophies) => readWorn(revelation.open, trophies)).catch(() => () => ({})),
   ]);
 
   const season = seasonSnapshot.exists ? seasonSnapshot.data() as SeasonDocument : {};
@@ -251,15 +255,15 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
 
   const {emperor:ranked,ladder}=rankLadder(standings!.shared.rows,players,currentEmperorPlayerId);
   const earlier=ranksBeforeLastEvent(standings!.shared.before,currentEmperorPlayerId);
-  const leaderboard=ladder.map(row=>({...row,rankBefore:earlier.get(row.playerId)??null}));
-  const emperor=ranked??(currentEmperorPlayerId&&players.has(currentEmperorPlayerId)?{
+  const leaderboard=ladder.map(row=>({...row,...wornBy(row.playerId),rankBefore:earlier.get(row.playerId)??null}));
+  const emperorRow=ranked??(currentEmperorPlayerId&&players.has(currentEmperorPlayerId)?{
     ...publicPlayer(currentEmperorPlayerId,players.get(currentEmperorPlayerId)),leaguePoints:0,
     wins:0,losses:0,
-  }:null);
+  }:null),emperor=emperorRow&&{...emperorRow,...wornBy(emperorRow.playerId)};
 
   return {
     schemaVersion: "LEAGUE_BOOTSTRAP_V1",
-    revelation: grandOpening((leagueState as { personalityRevelation?: unknown }).personalityRevelation),
+    revelation,
     generatedAt: new Date().toISOString(),
     viewer: {
       ...publicPlayer(actor.playerId, players.get(actor.playerId)),
