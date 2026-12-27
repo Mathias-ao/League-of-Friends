@@ -33,12 +33,12 @@ test('rendered Per Battle rows expose duration-weighted APM, pooled raid respons
     }));await new Promise(resolve=>setTimeout(resolve,0));});
     const tab=[...document.querySelectorAll('button')].find(n=>n.textContent==='Execution');assert.ok(tab);
     await act(async()=>{(tab as HTMLElement).click();});
-    const buttons=[...document.querySelectorAll<HTMLButtonElement>('.sx-season-table .sx-value-button')];
+    const buttons=[...document.querySelectorAll<HTMLButtonElement>('.ledger-table .ledger-value')];
     const apm=buttons.find(n=>n.getAttribute('aria-label')?.includes('Runner, Raw APM:'));
     const response=buttons.find(n=>n.getAttribute('aria-label')?.includes('Runner, Raid Response:'));
     assert.match(apm?.textContent??'',/29\.1/,'player must see 29.1, not raw Game-average 70');
     assert.match(response?.textContent??'',/3\.5s/,'player must see median 3.5s, not 51.5s');
-    assert.match(document.querySelector('.sx-toolbar-meta')?.textContent??'',/1 eligible Battles · 2 Games/);
+    assert.match(document.querySelector('.office-count')?.textContent??'',/1 Battle · 2 Games/);
     await act(async()=>{apm!.click();});
     const docket=document.querySelector('[aria-label="Statistic evidence"]');
     assert.match(docket?.textContent??'',/1\/1 eligible Battles · 2\/2 compatible Games/);

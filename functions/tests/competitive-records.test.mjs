@@ -140,6 +140,20 @@ test('exact ties share a record, one player holds it once, and measuring methods
   assert.deepEqual(winStreakRecord([{playerId:'c',longestWinStreak:1}]),[],'one win is no streak');
 });
 
+test('a record of a War Room contest also keeps what the Events alone give',()=>{
+  const played=(id,apm,eventId,options={})=>battle(id,{values:{apm},game:{eventId},...options});
+  const apm=(...games)=>of(games).AR2_REC_APM,holders=rows=>rows.map(row=>[row.playerId,row.matchId]);
+  const beaten=apm(played('m1',60,'e'),played('m2',70,null));
+  assert.deepEqual([beaten.value,holders(beaten.holders),beaten.beforeOpening.value,holders(beaten.beforeOpening.holders)],[70,[['a','m2']],60,[['a','m1']]]);
+  assert.equal(apm(played('m1',70,null)).beforeOpening,null,'nothing but a contest');
+  for(const games of [[played('m1',70,'e'),played('m2',60,null)],[played('m1',70,'e'),played('m2',70,null)]])
+    assert.equal(Object.hasOwn(apm(...games),'beforeOpening'),false,'a contest that holds nothing leaves no trace');
+  assert.deepEqual(holders(apm(played('m1',70,null),played('m2',70,'e')).beforeOpening.holders),[['a','m2']],'a tie names the Event');
+  // A new method that only a contest used must not take away the values of the Events.
+  const newer=played('m2',50,null);for(const player of newer.game.players)player.models={apm:'v2'};
+  assert.deepEqual([apm(played('m1',60,'e'),newer).value,apm(played('m1',60,'e'),newer).beforeOpening.value],[50,60]);
+});
+
 test('genuine: a 1v1 gives every record it can prove, equal to its own evidence',async()=>{
   const {statistics}=await genuineDuel(lowElo('1v1_arabia_elo900.aoe2record'));
   const raw=nativeStatisticsExperienceInput(statistics),mapping=[1,2].map(replaySlot=>({replaySlot,playerId:'p'+replaySlot}));

@@ -171,7 +171,7 @@ A Game takes part in a record only if its settings allow it, and a player with a
 | Competition | Longest Official Season Win Streak | Consecutive Battle wins | Counted by Battle, not Game |
 | Competition | Fastest Official Win | Duration of a won Game | One Game, not a series. Excludes FFA. Requires M by the winner against the loser |
 
-**Featured records:** the registry’s 15 provisional candidates (3 per tab) become the featured set: Feudal, Castle and Imperial; Farms, Villagers at 20 and Resources in One Game; Raids, Assists and Engagements; Forward, Gold and Relics; APM, Raid Response and Economy Actions in Skirmishes. The last two are featured readings, not part of the 26 records. Raid Response needs at least five responses, as the Commendation does.
+**Featured records:** the registry’s 15 provisional candidates (3 per tab) become the featured set: Feudal, Castle and Imperial; Farms, Villagers at 20 and Resources in One Game; Raids, Assists and Engagements; Forward, Gold and Relics; APM, Raid Response and Economy Actions in Skirmishes. The last two are featured readings, not part of the 26 records. Raid Response needs at least five responses, as the Commendation does. **All records in one place (owner, 27 December 2026): "Records as sixth tab".** The Statistics tab gets every record and both featured readings for the Season and the league, unclaimed ones too. Those of water maps, map sizes and extra starting Villagers appear with their condition once somebody holds them.
 
 ## 4. Commendations (64)
 

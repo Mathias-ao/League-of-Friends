@@ -39,7 +39,7 @@ export const BOOTSTRAP_ABORT_RETRY_DELAYS_MS=[1000,2000] as const;
 export function App({repository,env=import.meta.env}:{repository:LeagueRepository;env?:ImportMetaEnv}){
   const [snapshot,setSnapshot]=useState(emptySnapshot),[page,setPage]=useState<Page>('season'),[sectionOpen,setSectionOpen]=useState(false),[dialog,setDialog]=useState<DialogState>(null);
   const [actionBusy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
-  const generation=useRef(0),authEpoch=useRef(0),detailRequest=useRef(0),working=useRef(false),navRef=useRef<HTMLElement>(null),gateRef=useRef<HTMLElement>(null);
+  const generation=useRef(0),authEpoch=useRef(0),detailRequest=useRef(0),working=useRef(false),navRef=useRef<HTMLDivElement>(null),gateRef=useRef<HTMLElement>(null);
   const snapshotUid=useRef(repository.currentAuthUid?.());
   const currentDialog=useRef(dialog),currentSnapshot=useRef(snapshot);
   currentDialog.current=dialog;currentSnapshot.current=snapshot;
@@ -294,7 +294,9 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
         </div></header>
         <Hero onStory={()=>setDialog({type:'story'})} onEvent={()=>next?openEvent(next.eventId):setDialog({type:'story'})}/>
       </div>
-      <nav ref={navRef} className="main-nav stone-nav" aria-label="League navigation">
+      {/* The navigation itself stays in sight, so the place where it begins is what a chosen section scrolls to. */}
+      <div ref={navRef}/>
+      <nav className="main-nav stone-nav" aria-label="League navigation">
         {pages.filter(p=>p.id!==(opened?'players':'war-room')).map(({id,label})=>
           <a key={id} className={'nav-item '+(!canBrowse?'nav-gated ':'')+(sectionOpen&&shownPage===id?'active':'')} href={'#'+id} aria-current={sectionOpen&&shownPage===id?'page':undefined} aria-disabled={!canBrowse||undefined} title={!canBrowse?'Enter the current season to unlock the league':undefined} onClick={e=>{e.preventDefault();openSection(id);}}><span>{label}</span></a>)}
       </nav>
