@@ -50,7 +50,7 @@ function GrowthLines({lines}:{lines:{column:LedgerColumn;line:number[]}[]}){
 }
 function VillageGrowth({columns,engine}:Props):Graph|null{
   const lines=columns.flatMap(column=>{const growth=villagerGrowth(engine.games,column);return growth?[{column,line:growth.line}]:[];});
-  return lines.length?{title:'The Growth of the Villages',about:'Villagers ordered by each minute, on average',note:'An estimate from orders: lost Villagers are not subtracted. A line ends where fewer than half of the Games lasted.',body:<GrowthLines lines={lines}/>}:null;
+  return lines.length?{title:'The Growth of the Villages',about:'Villagers requested by each minute, on average',note:'Requested, not proven to be made; lost Villagers are not subtracted. A line ends where fewer than half of the Games lasted.',body:<GrowthLines lines={lines}/>}:null;
 }
 
 function ArmsAndRaids({columns,engine}:Props):Graph|null{
