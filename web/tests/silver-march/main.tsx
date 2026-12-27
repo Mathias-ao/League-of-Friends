@@ -232,8 +232,8 @@ function Preview(){
   const sharedAccounts=(retainerId:string)=>{
     if(!ready)return [];
     if(deeds&&key==='D'&&retainerId==='silver-baldwin')return [
-      {title:'The contest was answered',text:'Duncan pressed Baldwin’s position in the first contest. Baldwin answered with deliberate counterplay in a later Battle.'},
-      {title:'The ford held',text:'Baldwin reinforced Duncan at the ford in the Silver March. Duncan later repaid the help when Baldwin’s line needed support.'},
+      {title:'The contest was answered',text:'Duncan pressed Baldwin’s position in the first contest. Baldwin answered with deliberate counterplay in a later Battle.',track:'rivalry' as const,stage:3 as const},
+      {title:'The ford held',text:'Baldwin reinforced Duncan at the ford in the Silver March. Duncan later repaid the help when Baldwin’s line needed support.',track:'bond' as const,stage:3 as const},
     ];
     const book=chronicleOf(key,ready.profile.player.playerId,ready.profile.player.steamName);
     const page=book.chronicle?.pages.find(entry=>entry.counterpartPlayerId===retainerId);

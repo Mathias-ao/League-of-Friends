@@ -7,8 +7,9 @@ import {Modal} from '../../src/ui/Primitives';
 import {useOwnerRead} from '../../src/ui/RevealedRetainer';
 import {ChallengeInsignia} from '../../src/ui/ChallengeInsignia';
 import {InvitationGlove} from '../../src/ui/CourtArt';
+import {ChallengeStage} from '../../src/ui/ChallengeStage';
 import {ImperialIconostasis} from './war-room-iconostasis';
-import {fictionalPairs,pairFor,playerName,rankPairs,RelationshipList,RelationshipRegister,RelationshipSlide,
+import {Duo,fictionalPairs,pairFor,playerName,rankPairs,RelationshipList,RelationshipRegister,RelationshipSlide,
   type VisiblePair,type SharedAccount,type Track} from './war-room-relationships';
 
 const rowKey=(row:WarRoomChallenge)=>row.challengeEntryId??row.challengeId+':'+row.challengeRevision;
@@ -149,8 +150,8 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
   function recordsList(list:WarRoomChallenge[],prefix?:string){
     const renderRows=(items:WarRoomChallenge[])=><ul className="ico-records">{items.map(row=><li key={rowKey(row)}>
       <button type="button" onClick={()=>openChallenge(counterpart(row).playerId,row)}>
-        <ChallengeInsignia id={kindOf(row)} form="register" height={46}/>
-        <span><strong>{prefix}{playerName(counterpart(row))}</strong><small>{catalogue.find(entry=>entry.id===kindOf(row))!.name} · {statusOf(row)}</small></span><ArrowRight size={15} aria-hidden="true"/>
+        <Duo left={owner} right={counterpart(row)}/>
+        <span><strong>{prefix}{playerName(counterpart(row))}</strong><small>{catalogue.find(entry=>entry.id===kindOf(row))!.name} · {statusOf(row)}</small></span><ChallengeInsignia id={kindOf(row)} form="register" height={42}/>
       </button>
     </li>)}</ul>;
     return <>{renderRows(list.slice(0,4))}{list.length>4&&<details className="ico-more">
@@ -184,12 +185,11 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
     const shown=catalogue.find(entry=>entry.id===(row?kindOf(row):kind))!,playable=shown.id==='FORMAL_DUEL';
     return <div className="ico-challenge-content">
       {!data?readState:record&&!row?<p>This challenge record is unavailable.</p>:<article className={'ico-challenge-sheet'+(reply?' ico-invitation-paper':'')}>
-        <ChallengeInsignia id={shown.id} form="ceremonial" height={186}/>
-        <h3>{shown.name}</h3>
+        <ChallengeStage left={owner} right={target} id={shown.id} name={shown.name} format={shown.format}/>
+        {!row&&<div className="ico-price"><strong>{shown.gold.split(' for ')[0]}</strong><span>{shown.gold.split(' for ')[1]?'For '+shown.gold.split(' for ')[1]:''}</span></div>}
         {reply&&<p>Invitation from {playerName(target)}</p>}
         <dl className="ico-terms">
-          <div><dt>Format</dt><dd>{shown.format}</dd></div>
-          <div><dt>Gold cost</dt><dd>{shown.gold}</dd></div>
+          {row&&<div><dt>Gold cost</dt><dd>{shown.gold}</dd></div>}
           {row&&<div><dt>Status</dt><dd>{statusOf(row)}</dd></div>}
           {issued&&<div><dt>Issued</dt><dd>{issued}</dd></div>}
           {answered&&<div><dt>Answered</dt><dd>{answered}</dd></div>}

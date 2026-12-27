@@ -5,6 +5,11 @@ import {duelFeeText,duelTurn,duelIsOpen,type DuelsRead,type DuelRow,type DuelTer
 import {useServerRead} from './useServerRead';
 
 const when=(ms:number)=>new Date(ms).toLocaleString();
+/** One way of writing a time in the War Room: the day, the hour and the zone it is meant in. */
+export const warTime=(ms:number)=>new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',
+  year:new Date(ms).getFullYear()===new Date().getFullYear()?undefined:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(ms));
+const zone=()=>new Intl.DateTimeFormat('en-GB',{timeZoneName:'short'}).formatToParts(new Date()).find(part=>part.type==='timeZoneName')?.value??'local time';
+const victoryName={CONQUEST:'Conquest',STANDARD:'Standard'};
 const asMillis=(local:string)=>{const ms=new Date(local).getTime();return Number.isFinite(ms)?ms:null;};
 
 /** Formal Duels for the viewer (design 12 §§10-13): their own challenges with fee, turn and lifecycle, and a
@@ -54,42 +59,7 @@ export function WarRoomDuels({repository,viewerId,players,opponentId,sharedRead,
     (opponentId?otherParty(row)===opponentId:row.contractId===contractId||
       all.some(selected=>selected.contractId===contractId&&otherParty(selected)===otherParty(row))));
   const open=rows.filter(duelIsOpen),past=rows.filter(row=>!duelIsOpen(row));
-  return <section className="war-room-duels" aria-label="Formal Duels">
-    {!contextual&&<h3>Formal Duels</h3>}
-    {read.error?<p role="alert">Duels are unavailable. <button type="button" onClick={()=>void read.retry()}>Retry</button></p>
-      :!read.value?<p role="status">Reading…</p>:<>
-      {note&&<p role="alert">{note}</p>}
-      {opponentId&&opponentId!==viewerId&&<form onSubmit={event=>{event.preventDefault();issue();}} aria-label={`Challenge ${nameOf(opponentId)}`}>
-        <p>Challenge {nameOf(opponentId)} in a 1v1 Formal Duel. {read.value.fee} Gold is reserved when issued and spent when play begins.</p>
-        {contextual&&<p>The other Retainer must accept the terms and a proposed time. Current eligibility is checked when you issue the challenge.</p>}
-        <label>Map <input value={terms.map} onChange={event=>setTerms({...terms,map:event.target.value})}/></label>
-        <label>Civilizations <input value={terms.civilizations} onChange={event=>setTerms({...terms,civilizations:event.target.value})}/></label>
-        <label>Victory <select value={terms.victory} onChange={event=>setTerms({...terms,victory:event.target.value as DuelTerms['victory']})}>
-          <option value="CONQUEST">Conquest</option><option value="STANDARD">Standard</option></select></label>
-        <label>Proposed time <input type="datetime-local" value={time} onChange={event=>setTime(event.target.value)}/></label>
-        <button type="submit" className={contextual?'primary ico-primary':'primary'} disabled={busy||!repository.issueWarRoomDuel||read.value.availableGold<read.value.fee}>{contextual?'Throw the Gauntlet':'Issue challenge'}</button>
-        {read.value.availableGold<read.value.fee&&<small role="status">You have {read.value.availableGold} Gold available.</small>}
-      </form>}
-      {contextual&&<h3>{contractId?'Invitation and history':'Challenge history'}</h3>}
-      {!rows.length&&<p>{contractId?'This correspondence is unavailable.':'No challenges yet.'}</p>}
-      <ul aria-label="Your challenges">{[...open].sort((a,b)=>Number(b.contractId===contractId)-Number(a.contractId===contractId)).map(row=>{
-        const turn=duelTurn(row,viewerId),other=nameOf(row.issuerPlayerId===viewerId?row.opponentPlayerId:row.issuerPlayerId);
-        const invitation=contextual&&row.contractId===contractId&&turn==='ANSWER';
-        return <li key={row.contractId} className={invitation?'ico-invitation-paper':undefined}>
-          {invitation&&<h3>Challenge invitation</h3>}
-          <strong>{other}</strong> · {row.status.replace('_',' ').toLowerCase()} · {duelFeeText(row)}
-          {contextual&&<p>1v1 · {row.terms.map} · {row.terms.civilizations} · {row.terms.victory==='CONQUEST'?'Conquest':'Standard'}</p>}
-          {row.matchId&&openMatch&&<button type="button" onClick={()=>openMatch(row.matchId!)}>View Battle</button>}
-          {row.agreedAtMs&&<> · {when(row.agreedAtMs)}</>}
-          {row.completeByMs&&<> · to be played by {when(row.completeByMs)}</>}
-          {row.feeReview==='SHORTFALL'&&<p role="status">The fee is held for review; your play stands.</p>}
-          {turn==='WAIT'&&<p>Waiting for {other}.</p>}
-          {contextual&&row.rescheduleBy&&<p>{row.rescheduleBy===viewerId?'Waiting for the other Retainer to accept a new date.':'A new date has been proposed.'}</p>}
-          {(turn==='ANSWER'||contextual&&row.status==='ARRANGED'&&row.rescheduleBy&&row.rescheduleBy!==viewerId)&&
-            repository.answerWarRoomDuel&&<span className="ico-actions">
-            {row.offeredTimes.map(offered=><button type="button" key={offered} disabled={busy}
-              onClick={()=>void answer(row,{action:'ACCEPT',time:offered})}>Accept {when(offered)}</button>)}
-            {turn==='ANSWER'&&<button type="button" disabled={busy} onClick={()=>void answer(row,{action:'DECLINE'})}>Decline</button>}</span>}
+  const changes=(row:DuelRow,turn:ReturnType<typeof duelTurn>)=><>
           {contextual&&repository.answerWarRoomDuel&&(turn==='ANSWER'||row.status==='ARRANGED')&&
             <button type="button" disabled={busy} onClick={()=>setOffer({contractId:row.contractId,
               action:turn==='ANSWER'?'COUNTER':'RESCHEDULE',time:''})}>
@@ -104,8 +74,50 @@ export function WarRoomDuels({repository,viewerId,players,opponentId,sharedRead,
             <button type="button" disabled={busy} onClick={()=>void answer(row,{action:'WITHDRAW'})}>Withdraw</button>}
           {repository.answerWarRoomDuel&&row.status==='ARRANGED'&&<button type="button" disabled={busy} onClick={()=>void answer(row,{action:'CANCEL'})}>
             {row.cancelBy&&row.cancelBy!==viewerId?'Agree to cancel':contextual?'Request cancellation':'Cancel'}</button>}
+  </>;
+  return <section className="war-room-duels" aria-label="Formal Duels">
+    {!contextual&&<h3>Formal Duels</h3>}
+    {read.error?<p role="alert">Duels are unavailable. <button type="button" onClick={()=>void read.retry()}>Retry</button></p>
+      :!read.value?<p role="status">Reading…</p>:<>
+      {note&&<p role="alert">{note}</p>}
+      {opponentId&&opponentId!==viewerId&&<form onSubmit={event=>{event.preventDefault();issue();}} aria-label={`Challenge ${nameOf(opponentId)}`}>
+        {contextual?<div className="ico-price"><strong>{read.value.fee} Gold</strong>
+          <span>Yours to pay; {nameOf(opponentId)} plays for free. You have {read.value.availableGold} Gold.</span></div>:
+          <p>Challenge {nameOf(opponentId)} in a 1v1 Formal Duel. {read.value.fee} Gold is reserved when issued and spent when play begins.</p>}
+        {contextual&&<h3>Terms of Battle</h3>}
+        <label>Map <input value={terms.map} onChange={event=>setTerms({...terms,map:event.target.value})}/></label>
+        <label>Civilizations <input value={terms.civilizations} onChange={event=>setTerms({...terms,civilizations:event.target.value})}/></label>
+        <label>Victory <select value={terms.victory} onChange={event=>setTerms({...terms,victory:event.target.value as DuelTerms['victory']})}>
+          <option value="CONQUEST">Conquest</option><option value="STANDARD">Standard</option></select></label>
+        <label>{contextual?`Proposed time (${zone()})`:'Proposed time'} <input type="datetime-local" value={time} onChange={event=>setTime(event.target.value)}/></label>
+        {contextual&&<details className="ico-more"><summary>How a Formal Duel is agreed</summary><p>The Gold is reserved when you issue the challenge and spent when play begins. {nameOf(opponentId)} must accept the terms and a time. Current eligibility is checked when you issue it.</p></details>}
+        <button type="submit" className={contextual?'primary ico-primary':'primary'} disabled={busy||!repository.issueWarRoomDuel||read.value.availableGold<read.value.fee}>{contextual?'Throw the Gauntlet':'Issue challenge'}</button>
+        {read.value.availableGold<read.value.fee&&<small role="status">You have {read.value.availableGold} Gold available.</small>}
+      </form>}
+      {contextual&&open.length>0&&<h3>{contractId?'This challenge':'Arranged and open'}</h3>}
+      {!rows.length&&(!contextual||contractId)&&<p>{contractId?'This correspondence is unavailable.':'No challenges yet.'}</p>}
+      <ul aria-label="Your challenges">{[...open].sort((a,b)=>Number(b.contractId===contractId)-Number(a.contractId===contractId)).map(row=>{
+        const turn=duelTurn(row,viewerId),other=nameOf(row.issuerPlayerId===viewerId?row.opponentPlayerId:row.issuerPlayerId);
+        const invitation=contextual&&row.contractId===contractId&&turn==='ANSWER';
+        return <li key={row.contractId} className={invitation?'ico-invitation-paper':undefined}>
+          {invitation&&<h3>Challenge invitation</h3>}
+          <strong>{other}</strong> · {row.status.replace('_',' ').toLowerCase()} · {duelFeeText(row)}
+          {contextual&&<p>1v1 · {row.terms.map} · {row.terms.civilizations} · {victoryName[row.terms.victory]}</p>}
+          {row.matchId&&openMatch&&<button type="button" onClick={()=>openMatch(row.matchId!)}>View Battle</button>}
+          {row.agreedAtMs&&(contextual?<p className="ico-when">{warTime(row.agreedAtMs)}</p>:<> · {when(row.agreedAtMs)}</>)}
+          {row.completeByMs&&(contextual?<p>To be played by {warTime(row.completeByMs)}</p>:<> · to be played by {when(row.completeByMs)}</>)}
+          {row.feeReview==='SHORTFALL'&&<p role="status">The fee is held for review; your play stands.</p>}
+          {turn==='WAIT'&&<p>Waiting for {other}.</p>}
+          {contextual&&row.rescheduleBy&&<p>{row.rescheduleBy===viewerId?'Waiting for the other Retainer to accept a new date.':'A new date has been proposed.'}</p>}
+          {(turn==='ANSWER'||contextual&&row.status==='ARRANGED'&&row.rescheduleBy&&row.rescheduleBy!==viewerId)&&
+            repository.answerWarRoomDuel&&<span className="ico-actions">
+            {row.offeredTimes.map(offered=><button type="button" key={offered} disabled={busy}
+              onClick={()=>void answer(row,{action:'ACCEPT',time:offered})}>Accept {contextual?warTime(offered):when(offered)}</button>)}
+            {turn==='ANSWER'&&<button type="button" disabled={busy} onClick={()=>void answer(row,{action:'DECLINE'})}>Decline</button>}</span>}
+          {contextual&&row.status==='ARRANGED'?<details className="ico-more"><summary>Change or cancel</summary>{changes(row,turn)}</details>:changes(row,turn)}
           {row.status==='ARRANGED'&&!row.independentReviewer&&<small role="status"> No independent reviewer is available if this is disputed.</small>}
         </li>;})}</ul>
+      {contextual&&<h3>Challenge history</h3>}{contextual&&!past.length&&<p>No concluded challenges yet.</p>}
       {past.length>0&&<ul aria-label="Past challenges">{past.map(row=><li key={row.contractId}>
         {nameOf(row.issuerPlayerId===viewerId?row.opponentPlayerId:row.issuerPlayerId)} · {row.status.toLowerCase()} · {duelFeeText(row)}
         {row.outcome?.winningPlayerIds[0]&&<> · won by {nameOf(row.outcome.winningPlayerIds[0])}</>}

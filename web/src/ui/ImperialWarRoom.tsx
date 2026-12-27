@@ -5,14 +5,15 @@ import {mayAnswerWarChallenge,mayIssueWarChallenge,type WarRoomChallenge} from '
 import {duelIsOpen,duelTurn,type DuelRow} from '../domain/warRoomDuel';
 import {disclosedPairs,mayManageGrandOpening,mayReadImperialRoom,mayUseFormalDuels,type RetainerProfileContext,type VisiblePair} from '../domain/warRoomPresentation';
 import {ChallengeInsignia} from './ChallengeInsignia';
+import {ChallengeStage} from './ChallengeStage';
 import {GrandOpening} from './GrandOpening';
 import {GrandOpeningAdmin} from './GrandOpeningAdmin';
 import {Modal} from './Primitives';
 import {InvitationGlove} from './CourtArt';
 import {useOwnerRead} from './RevealedRetainer';
-import {WarRoomDuels} from './WarRoomDuels';
+import {WarRoomDuels,warTime} from './WarRoomDuels';
 import {ImperialIconostasis} from './WarRoomIconostasis';
-import {playerName,rankPairs,RelationshipList,RelationshipRegister} from './WarRoomRelationships';
+import {Duo,playerName,rankPairs,RelationshipList,RelationshipRegister} from './WarRoomRelationships';
 import {useServerRead} from './useServerRead';
 
 type RoomAccess={snapshot:LeagueSnapshot;repository:LeagueRepository;authUid:string|null|undefined};
@@ -169,11 +170,16 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
   const canIssueSeason=seasonData&&challenge&&mayIssueWarChallenge(seasonData)&&repository.createWarRoomChallenge&&
     seasonData.viewer.qualifiedRivals.some(rival=>rival.playerId===challenge.playerId);
   const showFormal=!!challenge&&formalEnabled&&(!!formalEntry||!challenge.entry);
+  const statusText=(entry:Correspondence)=>{
+    if(entry.source==='season')return entry.row.status.toLowerCase().replaceAll('_',' ');
+    const {row}=entry,turn=duelTurn(row,viewerId);
+    return row.agreedAtMs&&duelIsOpen(row)?warTime(row.agreedAtMs):turn==='ANSWER'?'awaiting your reply':turn==='WAIT'?'awaiting their reply':row.status.toLowerCase().replaceAll('_',' ');
+  };
   const recordItems=(items:Correspondence[]):ReactNode=>items.length?<ul className="ico-records">
     {items.map(entry=><li key={entryKey(entry)}><button type="button" aria-haspopup="dialog" onClick={()=>showEntry(entry)}>
-      {entry.source==='formal'&&<ChallengeInsignia id="FORMAL_DUEL" form="register" height={46}/>}
-      <span><strong>{name(opponentId(entry,viewerId))}</strong><small>{entry.source==='formal'?'Formal Duel':'Season challenge'}</small></span>
-      <small>{entry.row.status.toLowerCase().replaceAll('_',' ')}</small>
+      <Duo left={playerById.get(viewerId)!} right={playerById.get(opponentId(entry,viewerId))??playerById.get(viewerId)!}/>
+      <span><strong>{name(opponentId(entry,viewerId))}</strong><small>{entry.source==='formal'?'Formal Duel':'Season challenge'} · {statusText(entry)}</small></span>
+      {entry.source==='formal'&&<ChallengeInsignia id="FORMAL_DUEL" form="register" height={42}/>}
     </button></li>)}
   </ul>:<p>{season.loading||formalEnabled&&duo.loading?'Reading correspondence…':'No challenges in this section.'}</p>;
   if(!activeAccess)return null;
@@ -218,7 +224,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
     </Modal>}
     {challenge&&<Modal title={(challenge.entry?'Correspondence with ':'Challenge ')+name(challenge.playerId)}
       className="ico-window ico-window-challenge" wide onClose={close}>
-      {showFormal&&<header className="ico-challenge-crest"><ChallengeInsignia id="FORMAL_DUEL" form="ceremonial" height={168}/><h3>Formal Duel</h3></header>}
+      {showFormal&&playerById.get(challenge.playerId)&&<ChallengeStage left={playerById.get(viewerId)!} right={playerById.get(challenge.playerId)!} id="FORMAL_DUEL" name="Formal Duel" format="One against one"/>}
       {showFormal&&<WarRoomDuels key={challenge.playerId+':'+(formalEntry?.contractId??'new')}
         contextual repository={repository} viewerId={viewerId} players={players} sharedRead={duo}
         opponentId={formalEntry?undefined:challenge.playerId} contractId={formalEntry?.contractId} openMatch={battle} authorized={formalAllowed}/>}

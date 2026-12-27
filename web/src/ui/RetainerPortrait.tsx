@@ -56,11 +56,12 @@ export function StoneArch({mark}:{mark:string}){
 
 // The niche of each arch in its picture: left, top, right, bottom and the height of its curve.
 const niches={obsidian:'M94 583V263a163 164 0 0 1 326 0V583Z',imperial:'M108 583V287a150.5 150 0 0 1 301 0V583Z'};
-/** A Retainer's arch of black stone. A narrow inlay round the niche carries the established relationships the viewer may see, in equal parts. */
+/** A Retainer's arch of black stone with their own shield in the niche. The light in the niche and the inlay round it carry the established
+ * relationships the viewer may see; the shield keeps its own colours. */
 export function WarArch({player,imperial=false,held}:{player:PlayerRecord;imperial?:boolean;held:readonly Track[]}){
   const path=niches[imperial?'imperial':'obsidian'],part=300/Math.max(1,held.length);
-  return <span className="ico-stone" aria-hidden="true" style={{'--field':pigment(player.playerId)[0]} as CSSProperties}>
-    <b className="portrait-monogram">{new Player(player).initials}</b>
+  return <span className="ico-stone" aria-hidden="true" data-light={held[0]} data-second={held[1]}>
+    <HeraldicShield player={player}/>
     <img src={'/court/'+(imperial?'imperial':'obsidian')+'.webp'} alt="" draggable={false}/>
     <svg viewBox="0 0 511 602">{held.length?held.map((track,index)=>
       <g key={track} data-track={track}>{(track==='hostility'?['ivory','black']:['']).map(edge=><path key={edge} className={'ico-inlay '+edge} d={path} pathLength={300}

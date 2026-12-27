@@ -104,15 +104,15 @@
 /* Black stone frames a crimson screen across all three bays. */
 .living-war-room,.modal.war-ledger-drawer,.modal.grand-opening{
   --portrait-ink:#eddfc7;
-  --war-lettering:#ed6350;
+  --war-lettering:#d9535c;
   --war-lettering-muted:#cabda7;
-  --war-lettering-shadow:0 1px 2px #17080e,0 0 .8em #a5271a73;
+  --war-lettering-shadow:0 1px 2px #17080e,0 0 .8em #9a162673;
   --portrait-stone:
     radial-gradient(ellipse at 18% 0,#bbbecb26,transparent 58%),
     linear-gradient(110deg,transparent 20%,#c4c9d01a 20.25%,transparent 20.65% 62%,#8c929c1b 62.4%,transparent 62.8%),
     linear-gradient(168deg,#1a1918,#0c0b0b 54%,#080807);
-  --war-action:#82251d;
-  --war-action-hover:#a5342a;
+  --war-action:#8a1f2b;
+  --war-action-hover:#a82a38;
 }
 .living-war-room{
   --wing-portrait:clamp(61px,8.2vw,108px);
@@ -231,9 +231,9 @@
 .war-pair-action:hover{background:var(--war-action-hover)}
 .war-parchment-close{display:grid;place-items:center;min-width:44px;border:0;background:transparent;color:inherit;cursor:pointer}
 .retainer-gallery button:focus-visible{outline:2px solid #f2e7d2;outline-offset:3px}
-:is(.living-war-room,.war-ledger-drawer,.grand-opening) :is(button,a):hover:not(:disabled){color:#ffd2bd}
+:is(.living-war-room,.war-ledger-drawer,.grand-opening) :is(button,a):hover:not(:disabled){color:#f3cfc9}
 :is(.living-war-room,.war-ledger-drawer,.grand-opening) .text-button:hover:not(:disabled){text-decoration:underline}
-:is(.living-war-room,.war-ledger-drawer,.grand-opening) :focus-visible{outline:2px solid #ffd2bd;outline-offset:3px}
+:is(.living-war-room,.war-ledger-drawer,.grand-opening) :focus-visible{outline:2px solid #f3cfc9;outline-offset:3px}
 .modal.war-ledger-drawer{
   position:fixed;inset:0 0 0 auto;margin:0;width:min(760px,88vw);height:100dvh;max-height:100dvh;
   border-color:#4b4844;
@@ -244,7 +244,7 @@
 :is(.war-ledger-drawer,.grand-opening) .modal-heading h2{color:var(--war-lettering);text-shadow:var(--war-lettering-shadow)}
 :is(.war-ledger-drawer,.grand-opening) .modal-heading .icon-button{min-width:44px;color:var(--portrait-ink)}
 :is(.war-ledger-drawer .war-v1,.grand-opening) .primary{
-  background:var(--war-action);color:#fff1e9;border-color:#bc5541;text-shadow:none;box-shadow:inset 0 1px #f0655038;
+  background:var(--war-action);color:#fff1e9;border-color:#9c3a42;text-shadow:none;box-shadow:inset 0 1px #e0525a38;
 }
 :is(.war-ledger-drawer .war-v1,.grand-opening) .primary:hover:not(:disabled){background:var(--war-action-hover)}
 .war-ledger-drawer .war-v1 :is(.war-v1-state h2,.war-panel-header h2,.war-heading h1){

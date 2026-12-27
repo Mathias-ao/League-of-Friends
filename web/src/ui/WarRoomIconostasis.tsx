@@ -5,16 +5,17 @@ import seal from '../assets/brand/seal/aof-seal-mark.png';
 import '../imperial-war-room.css';
 import type {CeremonialDisplay} from './LivingWarRoom';
 import {HonourPicture,TrophyCup} from './CourtArt';
+import {RelationshipInsignia} from './RelationshipInsignia';
 import {WarArch} from './RetainerPortrait';
-import {keyOf,pairFor,playerName,stageName,TrackEmblem,trackName,tracks,type VisiblePair,type Track} from './WarRoomRelationships';
+import {keyOf,lightOf,pairFor,playerName,stageName,TrackEmblem,trackName,tracks,type VisiblePair,type Track} from './WarRoomRelationships';
 
 type Point={x:number;y:number};
 type PortraitBounds=Point&{width:number;height:number};
 type Scene={width:number;height:number;points:Record<string,PortraitBounds>};
 const trophies=['Fast Castle','Wonder'] as const;
 
-function HallThreads({hall,players,pairs,shown,focused}:{hall:RefObject<HTMLDivElement|null>;players:PlayerRecord[];
-  pairs:VisiblePair[];shown:ReadonlySet<Track>;focused:string|null}){
+function HallThreads({hall,players,pairs,shown,focused,open}:{hall:RefObject<HTMLDivElement|null>;players:PlayerRecord[];
+  pairs:VisiblePair[];shown:ReadonlySet<Track>;focused:string|null;open:boolean}){
   const [scene,setScene]=useState<Scene|null>(null);
   useEffect(()=>{
     const surface=hall.current;
@@ -38,11 +39,14 @@ function HallThreads({hall,players,pairs,shown,focused}:{hall:RefObject<HTMLDivE
     const resize=()=>measure();
     window.addEventListener('resize',resize);
     let active=true;
+    // The arches draw back when the threads appear; their places are read again once they stand still.
+    const settled=setTimeout(measure,340);
     void document.fonts.ready.then(()=>{if(active)measure();});
-    return ()=>{active=false;observer.disconnect();window.removeEventListener('resize',resize);};
-  },[hall,players]);
+    return ()=>{active=false;clearTimeout(settled);observer.disconnect();window.removeEventListener('resize',resize);};
+  },[hall,players,open]);
   if(!scene?.width||!shown.size)return null;
-  return <svg className="ico-threads" viewBox={'0 0 '+scene.width+' '+scene.height} aria-hidden="true">
+  const pins:{key:string;x:number;y:number;track:Track;stage:number;emphasis:string}[]=[];
+  const drawing=<svg className="ico-threads" viewBox={'0 0 '+scene.width+' '+scene.height} aria-hidden="true">
     {pairs.flatMap(pair=>{
       const from=scene.points[pair.ids[0]],to=scene.points[pair.ids[1]];
       if(!from||!to)return [];
@@ -63,16 +67,21 @@ function HallThreads({hall,players,pairs,shown,focused}:{hall:RefObject<HTMLDivE
         const offsets=Array.from({length:mark.stage},(_,i)=>(i-(mark.stage-1)/2)*Math.min(.075,15/length));
         const clear=(point:Point)=>Object.values(scene.points).every(portrait=>
           Math.abs(point.x-portrait.x)>portrait.width/2+6||Math.abs(point.y-portrait.y)>portrait.height/2+6);
+        // An insignia on a thread also keeps clear of the name under a portrait and of the other insignias.
+        const free=(point:Point)=>clear(point)&&pins.every(pin=>Math.hypot(pin.x-point.x,pin.y-point.y)>40)&&Object.values(scene.points).every(portrait=>{
+          const below=point.y-portrait.y-portrait.height/2;return below<-20||below>72||Math.abs(point.x-portrait.x)>portrait.width*.45+18;});
+        const spot=mark.stage<3?undefined:[.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75,.2,.8].map(at).find(free);
         const knotCentre=[.5,.4,.6,.32,.68,.25,.75,.19,.81]
           .find(centre=>offsets.every(distance=>clear(at(centre+distance))))??.5;
         const direction=mark.direction==='INCOMING'?-1:mark.direction==='OUTGOING'?1:0;
         const guide=at(knotCentre+direction*.10);
         const tangent=at(knotCentre+direction*.101);
+        if(spot)pins.push({key:keyOf(pair)+mark.track+(mark.direction??''),...spot,track:mark.track,stage:mark.stage,emphasis});
         const angle=Math.atan2(tangent.y-guide.y,tangent.x-guide.x)*180/Math.PI;
         return <g key={keyOf(pair)+mark.track+(mark.direction??'')} className="ico-thread" data-track={mark.track}
           data-stage={mark.stage} data-emphasis={emphasis} data-pair={keyOf(pair)}>
           <path className="ico-thread-shadow" d={path}/><path className="ico-thread-strand" d={path}/>
-          {offsets.map((distance,i)=>{
+          {!spot&&offsets.map((distance,i)=>{
             const point=at(knotCentre+distance);
             const size=mark.stage===4?3.5:2.7;
             return <rect key={i} x={point.x-size} y={point.y-size} width={size*2} height={size*2}
@@ -84,6 +93,8 @@ function HallThreads({hall,players,pairs,shown,focused}:{hall:RefObject<HTMLDivE
       });
     })}
   </svg>;
+  return <>{drawing}{pins.map(({key,x,y,track,stage,emphasis})=><span key={key} className="ico-pin" aria-hidden="true" data-track={track} data-emphasis={emphasis} style={{left:x,top:y}}>
+    <RelationshipInsignia track={track} stage={stage} height={24}/></span>)}</>;
 }
 
 export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial,selected,invitationGauntlets,leadingControl,supportedTracks=tracks,sourcesPending=false,
@@ -98,7 +109,9 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
   const [shown,setShown]=useState<ReadonlySet<Track>>(()=>new Set());
   const [hover,setHover]=useState<string|null>(null);
   const [keyboard,setKeyboard]=useState<string|null>(null);
-  const focused=hover??keyboard??selected;
+  const [pinned,setPinned]=useState('');
+  const focused=hover??keyboard??(pinned||selected);
+  const open=shown.size>0;
   const emperor=players.find(player=>player.playerId===emperorId);
   const retainers=players.filter(player=>player!==emperor).sort((a,b)=>playerName(a).localeCompare(playerName(b)));
   const split=Math.ceil(retainers.length/2);
@@ -119,13 +132,13 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
       <div className="ico-plate">
         <button type="button" className="ico-profile-target" aria-haspopup="dialog"
           aria-label={'Open profile for '+playerName(player)} onClick={()=>openProfile(player.playerId)}>
-          <span className="ico-portrait-anchor" data-ico-anchor={player.playerId}><WarArch player={player} imperial={imperial} held={marks.map(mark=>mark.track)}/></span>
+          <span className="ico-portrait-anchor" data-ico-anchor={player.playerId}><WarArch player={player} imperial={imperial} held={lightOf(marks)}/></span>
           <span className="ico-retainer-name">{playerName(player)}</span>{own&&<small>You</small>}
         </button>
         {marks.length>0&&<div className="ico-seals" aria-label={'Established relationships with '+playerName(player)}>
           {marks.map(mark=><button type="button" key={mark.track} className="ico-seal" data-track={mark.track}
             aria-haspopup="dialog" aria-label={stageName(mark)+' with '+playerName(player)}
-            title={stageName(mark)} onClick={()=>openProfile(player.playerId,mark.track)}><TrackEmblem track={mark.track} size={16}/></button>)}
+            title={stageName(mark)} onClick={()=>openProfile(player.playerId,mark.track)}><TrackEmblem track={mark.track} stage={mark.stage} size={30}/></button>)}
         </div>}
       </div>
       {!own&&<button type="button" className="ico-challenge-target" aria-haspopup="dialog"
@@ -146,18 +159,20 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
     </header>
     <div className="ico-toolbar" role="group" aria-label="Relationship threads">
       <span>Relationship threads</span>
-      <button type="button" aria-pressed={all} onClick={()=>setShown(new Set(all?[]:supportedTracks))}>All</button>
+      <button type="button" aria-pressed={all} onClick={()=>setShown(new Set(all?[]:supportedTracks))}><i className="ico-lamp" aria-hidden="true"/>All</button>
       {tracks.map(track=><button type="button" key={track} data-track={track} aria-pressed={shown.has(track)}
         disabled={!supportedTracks.includes(track)}
         onClick={()=>setShown(current=>{
           const next=new Set(current);
           if(next.has(track))next.delete(track);else next.add(track);
           return next;
-        })}><TrackEmblem track={track} size={15}/>{trackName[track]}{!supportedTracks.includes(track)&&' · Pending'}</button>)}
-      {shown.size>0&&<small className="ico-knot-key">Knots mark milestones</small>}
+        })}><i className="ico-lamp" aria-hidden="true"/><TrackEmblem track={track} size={24}/>{trackName[track]}{!supportedTracks.includes(track)&&' · Pending'}</button>)}
+      {open?<label className="ico-focus">Focus on <select value={pinned} onChange={event=>setPinned(event.target.value)}>
+        <option value="">Everyone</option>{players.map(player=><option key={player.playerId} value={player.playerId}>{playerName(player)}</option>)}</select></label>:
+        <small className="ico-knot-key">Choose a thread to see who is bound to whom</small>}
     </div>
     <div className="ico-screen" ref={hall} aria-label="Retainer portraits"
-      data-network={activePairs.length?'true':undefined} data-emphasis={activePairs.length&&focused?'true':undefined}>
+      data-network={open?'true':undefined} data-emphasis={activePairs.length&&focused?'true':undefined}>
       <div className="ico-wing ico-wing-left">{wings[0].map(player=>seat(player))}</div>
       <div className="ico-sanctuary">
         {emperor&&seat(emperor,true)}
@@ -178,7 +193,7 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
         </section>
       </div>
       <div className="ico-wing ico-wing-right">{wings[1].map(player=>seat(player))}</div>
-      <HallThreads hall={hall} players={players} pairs={pairs} shown={shown} focused={focused}/>
+      <HallThreads hall={hall} players={players} pairs={pairs} shown={shown} focused={focused} open={open}/>
     </div>
     <div className="ico-plinth">{children}</div>
   </section>;
