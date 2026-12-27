@@ -1,3 +1,4 @@
+.verdict-honours .honour-picture{flex:none;width:var(--size);height:var(--size);object-fit:contain;filter:drop-shadow(0 2px 3px #000a)}
 .verdict-frames{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 0 12px}
 .verdict-frames figure{display:flex;align-items:center;gap:12px;margin:0;min-width:0;text-align:start;overflow-wrap:anywhere}
 .verdict-frames figcaption{display:grid;gap:2px;min-width:0}
@@ -7,7 +8,7 @@
 .verdict-frames p{margin:0;font:italic .82rem/1.35 Georgia,serif;color:#d5c6ae}
 .verdict-frames.great figure{--size:92px;flex:1 1 330px;max-width:420px;padding:11px 16px 11px 11px;border:1px solid #c99a4b;background:radial-gradient(circle at 57px 50%,#5f1d17,#26130e 68%);box-shadow:inset 0 0 0 3px #17100c,inset 0 0 0 4px #c99a4b55}
 .verdict-frames.great strong{font-size:1.16rem}
-.verdict-frames.middle figure{--size:46px;flex:0 1 290px;padding:8px 12px 8px 9px;border:1px solid #8a7550;background:#241c15}
+.verdict-frames.middle figure{--size:52px;flex:0 1 290px;padding:8px 12px 8px 9px;border:1px solid #8a7550;background:#241c15}
 .verdict-frames.middle strong{font-size:.95rem}
 .verdict-frames.middle :is(b,p){font-size:.78rem}
 .verdict-ranks{max-width:850px;margin:0 auto}

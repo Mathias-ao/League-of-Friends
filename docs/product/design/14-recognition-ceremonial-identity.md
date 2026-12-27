@@ -56,20 +56,20 @@ Provide a dedicated collection of earned Distinctions and High Distinctions; his
 
 The owner approved this order on 25 December 2026, "but [put] them approprately to not take up too much space in the window - UX in the imperial verdict has to be maintained and every relevant thing to see here should be shown with appropriate design and size to not steal the show".
 
-**The shelf (owner, 27 December 2026).** The profile itself shows at most four honours: up to three High Distinctions, the latest first, and at least one Distinction shield where there is one, the highest rank first. Practiced and Initiate appear only while nothing higher is held. "View all honours" opens every earned honour in the same place; it appears only when there is more to see. Honours are filed under keys, so no file name tells of an honour nobody has earned.
+**The shelf (owner, 27 December 2026).** The profile itself shows at most four honours in the order below: High Distinctions, the latest first, then trophies, Schools and epithets. One place is kept for a Distinction shield where there is one, and shields fill what is left, the highest rank first. Practiced and Initiate appear only while nothing higher is held. "View all honours" opens every earned honour in the same place; it appears only when there is more to see. Honours are filed under keys, so no file name tells of an honour nobody has earned.
 
 Size comes first, then ornament and colour, and no tier depends on colour alone:
 
 1. **High Distinctions:** the largest object, a gold medal with crimson enamel in a crimson frame. Each has its own silhouette.
-2. **Trophies, Schools, epithets:** middle size. A trophy stands in a stone niche, a School is a violet shield under a gold banner, an epithet is an inscription.
+2. **Trophies, Schools, epithets:** middle size. A trophy is a cup, a School is a violet shield under a gold banner, an epithet is an inscription.
 3. **Elite:** gold shield, red enamel, crown and laurels.
 4. **Expert:** smaller gilded-silver shield on blue, with crest and scrolls.
 5. **Practiced:** small bordered silver shield.
 6. **Initiate:** the smallest, a plain bronze shield.
 
 - **Profile:** one low section above the Battle record. Practiced and Initiate fold away when a higher rank is held. Choosing an honour tells below its row what it was given for.
-- **Imperial Verdict:** the same objects, kept low, so that the standings before and the Commendations after keep their place. Distinction ranks take one line for each Retainer, with four shown and the rest folded away.
-- **Artwork:** the shields use the engraved emblems that exist, so some families share one until they have their own.
+- **Imperial Verdict:** the same objects with the same artwork, kept low, so that the standings before and the Commendations after keep their place. Distinction ranks take one line for each Retainer, with four shown and the rest folded away.
+- **Artwork:** every honour has its picture. The drawn form stands in only where a picture is missing.
 
 ## 2. Approved ceremonial player experience (owner decisions 4 and 8)
 

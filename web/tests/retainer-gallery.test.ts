@@ -85,6 +85,10 @@ test('a profile shelf holds at most four honours; every other earned one is one 
   assert.doesNotMatch(document.body.innerHTML,/Without a kind|locked|%|of 38/i);
   await act(async()=>all()!.click());assert.equal(texts('.honour-row strong').length,4);
   await show([rank('Boom',2),rank('Drush',4)]);assert.deepEqual(texts('.honour-row strong'),['Drush']);assert.ok(all(),'the lower rank is still one step away');
+  const other=(kind:'TROPHY'|'RARE'|'EPITHET')=>({kind,awardId:kind,name:kind,description:'How.'});
+  await show([rank('Drush',4),rank('Walls',3),other('EPITHET'),other('RARE'),other('TROPHY'),high('Seal','2026-04-01')]);
+  assert.deepEqual(texts('.honour-row strong'),['Seal ×2','TROPHY','RARE','Drush'],'by weight, with one place for a shield');
+  await show([other('EPITHET'),other('RARE')]);assert.deepEqual(texts('.honour-row strong'),['RARE','EPITHET'],'never an empty shelf');assert.equal(all(),null);
   await show([rank('Boom',2)]);assert.deepEqual(texts('.honour-row strong'),['Boom']);assert.equal(all(),null,'nothing more to show');
   await show([]);assert.equal(document.querySelector('.profile-honours')!.textContent,'HonoursNo honours yet');
   await act(async()=>root.unmount());dom.window.close();
