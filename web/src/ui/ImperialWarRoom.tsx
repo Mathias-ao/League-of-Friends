@@ -18,6 +18,9 @@ import {Duo,playerName,rankPairs,RelationshipList,RelationshipRegister} from './
 import {useServerRead} from './useServerRead';
 import {keepSound,playEntrance,silence,soundOn} from '../warRoomSound';
 
+// Whether the player has turned a page here at all: after a reload the browser still counts their last click.
+let walked=false;
+if(typeof window!=='undefined')window.addEventListener('hashchange',()=>{walked=true;},{once:true});
 let entered=false;
 /** Iron resounds once per visit, when a player goes into the room by their own hand: not on a reload, not at the Grand Opening, and never before
  * the room is painted. */
@@ -27,7 +30,7 @@ function useEntranceSound(quiet:boolean){
     if(entered)return;
     entered=true;
     if(quiet||!on||!navigator.userActivation?.isActive)return;
-    requestAnimationFrame(()=>setTimeout(()=>{if(here.current)void playEntrance();},60));
+    requestAnimationFrame(()=>setTimeout(()=>{if(here.current&&walked)void playEntrance();},60));
   },[]);
   useEffect(()=>{here.current=true;return ()=>{here.current=false;silence();};},[]);
   const turn=()=>{const next=!on;setOn(next);keepSound(next);if(next)void playEntrance();else silence();};
