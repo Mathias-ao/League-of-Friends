@@ -165,17 +165,6 @@ body{min-width:320px}
     0 0 22px rgba(192,101,13,.24);
 }
 .main-nav a.active:after{display:none}
-.main-nav .nav-disabled{
-  cursor:not-allowed;
-  user-select:none;
-}
-/* The sealed War Room stays deliberately neutral. Its future open state may shift to obsidian,
-   but no red/hostile accent is shown before that reveal. */
-.main-nav .war-room-tab{
-  color:rgba(91,78,60,.72);
-  text-shadow:0 1px 1px rgba(255,249,229,.68),0 -1px 1px rgba(55,41,27,.52);
-}
-.main-nav .war-room-tab svg{filter:none;color:inherit}
 
 .content-region{
   min-height:100svh;
@@ -216,9 +205,12 @@ body{min-width:320px}
   .main-nav{
     min-height:var(--stone-nav-height);
     display:grid;
-    grid-template-columns:repeat(3,1fr);
+    grid-template-columns:repeat(6,1fr);
     padding:0;
   }
+  /* Five destinations: three above two, each row filled. */
+  .main-nav .nav-item{grid-column:span 2}
+  .main-nav .nav-item:nth-child(n+4){grid-column:span 3}
   .main-nav .nav-item{
     min-height:58px;
     padding:10px 4px;
@@ -235,5 +227,4 @@ body{min-width:320px}
 @media(forced-colors:active){
   .site-header,.main-nav{background:Canvas;color:CanvasText}
   .main-nav a.nav-item.active{outline:2px solid Highlight;color:Highlight;text-shadow:none}
-  .main-nav .war-room-tab{color:GrayText;text-shadow:none}
 }

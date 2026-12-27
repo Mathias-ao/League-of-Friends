@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {SeasonView,EventsView,BattlesView,PlayersView,WarRoomView,StatisticsView,EventDialog,MatchDialog,ProfileDialog} from '../src/ui/Views';
+import {SeasonView,EventsView,BattlesView,PlayersView,StatisticsView,EventDialog,MatchDialog,ProfileDialog} from '../src/ui/Views';
+import {WarRoomView} from '../src/ui/WarRoom';
 import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
 
 test('all six sections and three detail surfaces render representative player data',async()=>{

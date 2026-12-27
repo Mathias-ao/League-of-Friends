@@ -49,7 +49,6 @@ export function BattlesView({snapshot,openMatch}:ViewProps){
 export function PlayersView({snapshot,profile}:Pick<ViewProps,'snapshot'>&Pick<Parameters<typeof RetainerGallery>[0],'profile'>){
   return <RetainerGallery snapshot={snapshot} profile={profile}/>;
 }
-export {WarRoomView} from './WarRoom';
 export function StatisticsView(){
   const [scope,setScope]=useState('season'),[category,setCategory]=useState('Economy');
   const groups:Record<string,{label:string;description:string}[]>={

@@ -60,6 +60,8 @@ Preserve issue #232's prohibition on new positive legacy War Room Point issuance
 
 The Emperor authorizes a shared inaugural opening no earlier than completion of official Event II. Event III or IV is the expected opening period, not an automatic trigger or a forced deadline. The Emperor may defer if qualified evidence or operational readiness is insufficient. Neither universal stage-III Relationships nor universal attendance is required. Do not tune Relationship progression to manufacture opening-day opportunities.
 
+The Emperor checks readiness and performs the opening in Season administration, which no player sees (owner, 27 December 2026). A completed opening leads straight into the room.
+
 Provide an appropriate readiness assessment: qualified source coverage, canonical Event settlement, availability of required revelation authorities and safe challenge capabilities. No premature disclosure of hidden Retainer progression merely to demonstrate readiness.
 
 ### 3.1 Four-act player journey

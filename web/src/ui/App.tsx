@@ -1,12 +1,12 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type Ref} from 'react';
-import {ArrowRight,ChevronLeft,ChevronRight,Pause,Play,Shield,Swords,Users,ChartNoAxesCombined,Lock,Flag,LogOut,Check,LoaderCircle} from 'lucide-react';
+import {ArrowRight,ChevronLeft,ChevronRight,Pause,Play,Shield,Swords,Users,ChartNoAxesCombined,Flag,LogOut,Check,LoaderCircle} from 'lucide-react';
 import {canBrowseLeague,currentLeagueEvent,emptySnapshot,type LeagueRepository,type LeagueSnapshot,type Page,type EmperorsFavorBatch} from '../domain/league';
 import {lombardia,brand} from '../data/content';
 import {Avatar,Modal,Sigil} from './Primitives';
 import {AofSeal} from './AofSeal';
 import {FrontPageNotifications} from './FrontPageNotifications';
 import {Announcements} from './Announcements';
-import {SeasonView,EventsView,BattlesView,PlayersView,WarRoomView} from './Views';
+import {SeasonView,EventsView,BattlesView,PlayersView} from './Views';
 import {ImperialOpeningControls,ImperialWarRoom} from './ImperialWarRoom';
 import {mayReadImperialRoom} from '../domain/warRoomPresentation';
 import {grandOpened} from '../domain/retainerStanding';
@@ -16,7 +16,7 @@ import {numeral} from '../domain/pastSeasons';
 import {accessCurrent,detailRequests,detailRevision,type DetailSelection,type EventReturnContext,type EventTab} from './detailNavigation';
 import {startSeasonStandingsRefresh} from './seasonStandingsRefresh';
 import {SeasonAdministration} from './SeasonAdministration';
-const pages:{id:Page;label:string;icon:typeof Shield;disabled?:boolean}[]=[
+const pages:{id:Page;label:string;icon:typeof Shield}[]=[
   {id:'season',label:'Season',icon:Shield},
   {id:'events',label:'Events',icon:Flag},
   {id:'battles',label:'Battles',icon:Swords},
@@ -33,10 +33,10 @@ export interface ViewProps {
   refreshStandings?:()=>void;
 }
 type DialogState={type:'rules'}|{type:'story'}|{type:'account'}|{type:'favor-admin'}|{type:'season-admin'}|{type:'favors';data:EmperorsFavorBatch}|DetailSelection|null;
-function pageFromHash():Page|null{return pages.find(p=>!p.disabled&&'#'+p.id===location.hash)?.id??null;}
+function pageFromHash():Page|null{return pages.find(p=>'#'+p.id===location.hash)?.id??null;}
 function clearHash(){history.replaceState(null,'',location.pathname+location.search);}
 export const BOOTSTRAP_ABORT_RETRY_DELAYS_MS=[1000,2000] as const;
-export function App({repository}:{repository:LeagueRepository}){
+export function App({repository,env=import.meta.env}:{repository:LeagueRepository;env?:ImportMetaEnv}){
   const [snapshot,setSnapshot]=useState(emptySnapshot),[page,setPage]=useState<Page>('season'),[sectionOpen,setSectionOpen]=useState(false),[dialog,setDialog]=useState<DialogState>(null);
   const [actionBusy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const generation=useRef(0),authEpoch=useRef(0),detailRequest=useRef(0),working=useRef(false),navRef=useRef<HTMLElement>(null),gateRef=useRef<HTMLElement>(null);
@@ -185,8 +185,6 @@ export function App({repository}:{repository:LeagueRepository}){
       setDialog(previous=>previous?.type==='season-admin'?null:previous);
   },[snapshot.membership,snapshot.viewer?.role]);
   const openSection=(next:Page)=>{
-    const target=pages.find(p=>p.id===next);
-    if(!target||target.disabled)return;
     if(!canBrowse){
       detailRequest.current++;setPage('season');setSectionOpen(false);setDialog(null);clearHash();
       if(snapshot.membership==='ACTIVE')requestAnimationFrame(()=>gateRef.current?.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -266,13 +264,19 @@ export function App({repository}:{repository:LeagueRepository}){
     refreshStandings:()=>{if(!working.current)void refresh();}};
   // Dialog state must not rebuild a hundreds-row archive beneath the modal.
   // Captured handlers depend on these same public/auth inputs and mutable refs.
-  // At the Grand Opening the Players destination becomes the Living War Room (design 12 §15).
-  const opened=grandOpened(snapshot,import.meta.env),shownPage:Page=opened&&page==='players'?'war-room':page;
+  // One destination: Players, and from the Grand Opening on the Living War Room (design 12 §15.1). Either address leads to the one that is
+  // there. Before the opening nothing here speaks of the other.
+  const opened=grandOpened(snapshot,env),shownPage:Page=page==='players'||page==='war-room'?opened?'war-room':'players':page;
+  useEffect(()=>{
+    // The other address of the same destination is corrected in place: no step in the history.
+    if(!loading&&canBrowse&&sectionOpen&&['#players','#war-room'].includes(location.hash)&&location.hash!=='#'+shownPage&&page!==shownPage)
+      history.replaceState(history.state,'',location.pathname+location.search+'#'+shownPage);
+  },[loading,canBrowse,sectionOpen,page,shownPage]);
   const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView snapshot={snapshot} profile={(id,choose)=><DetailDialog key={id} {...props} inline openPlayer={choose}
-    authUid={snapshotUid.current} selection={{type:'player',id,request:0}} requests={detailReads.current} onClose={()=>{}}/>}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(mayReadImperialRoom(snapshot,repository,snapshotUid.current,import.meta.env)?<ImperialWarRoom
+    authUid={snapshotUid.current} selection={{type:'player',id,request:0}} requests={detailReads.current} onClose={()=>{}}/>}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(mayReadImperialRoom(snapshot,repository,snapshotUid.current,env)?<ImperialWarRoom
     key={JSON.stringify([snapshotUid.current,snapshot.viewer?.playerId,snapshot.season?.seasonId])} {...props} onClear={setRoomClear} authUid={snapshotUid.current}
-    openProfile={(id,context,pair)=>void detail('player',id,false,undefined,undefined,{...context,pair})}/>:<>
-    <WarRoomView {...props}/><ImperialOpeningControls {...props} authUid={snapshotUid.current} onOpened={()=>void refresh()}/></>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})} onAdminister={()=>setDialog({type:'season-admin'})}/>,[snapshot,page,preview,busy,repository]);
+    openProfile={(id,context,pair)=>void detail('player',id,false,undefined,undefined,{...context,pair})}/>:
+    <p role="status">The War Room could not be verified for this account. Reload to try again.</p>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})} onAdminister={()=>setDialog({type:'season-admin'})}/>,[snapshot,page,preview,busy,repository]);
   const title=dialog?.type==='rules'?'The rules of the campaign':dialog?.type==='story'?'The War for Lombardia':dialog?.type==='account'?'Your league identity':dialog?.type==='favor-admin'?"Issue Emperor's Favors":dialog?.type==='season-admin'?'Season administration':dialog?.type==='favors'?dialog.data.batchName:'';
   const showContent=sectionOpen||showSeasonGate||(!leagueEntryVisible&&!!error);
   const visibleDetailActionError=dialog&&'id' in dialog&&detailActionError?.request===dialog.request&&
@@ -291,8 +295,7 @@ export function App({repository}:{repository:LeagueRepository}){
         <Hero onStory={()=>setDialog({type:'story'})} onEvent={()=>next?openEvent(next.eventId):setDialog({type:'story'})}/>
       </div>
       <nav ref={navRef} className="main-nav stone-nav" aria-label="League navigation">
-        {pages.filter(p=>!opened||p.id!=='players').map(({id,label,disabled})=>disabled?
-          <span key={id} className="nav-item nav-disabled war-room-tab" aria-disabled="true" title="War Room sealed"><Lock size={15} strokeWidth={1.3}/><span>{label}</span></span>:
+        {pages.filter(p=>p.id!==(opened?'players':'war-room')).map(({id,label})=>
           <a key={id} className={'nav-item '+(!canBrowse?'nav-gated ':'')+(sectionOpen&&shownPage===id?'active':'')} href={'#'+id} aria-current={sectionOpen&&shownPage===id?'page':undefined} aria-disabled={!canBrowse||undefined} title={!canBrowse?'Enter the current season to unlock the league':undefined} onClick={e=>{e.preventDefault();openSection(id);}}><span>{label}</span></a>)}
       </nav>
       {showContent&&<div className="content-region"><div className="content-shell">
@@ -327,7 +330,9 @@ export function App({repository}:{repository:LeagueRepository}){
       {dialog.type==='rules'?<Rules/>:dialog.type==='story'?<article className="story"><span className="eyebrow">EVENT I · LOMBARDIA</span>{lombardia.story.brief.map(p=><p key={p}>{p}</p>)}<div className="story-facts"><span>4v4</span><span>Lombardia</span><span>Standard Victory</span></div></article>:
        dialog.type==='account'?<><div className="account-heading">{snapshot.viewer&&<Avatar player={snapshot.viewer} large/>}<div><h3>{snapshot.viewer?.steamName}</h3><p>{snapshot.membership==='ACTIVE'?'League member':snapshot.membership.toLowerCase()}</p></div></div><p>Your league identity persists between seasons.</p><div className="stack">{snapshot.membership==='ACTIVE'&&<button className="primary" onClick={()=>snapshot.viewer&&openPlayer(snapshot.viewer.playerId)}>View profile</button>}{snapshot.viewer?.role==='ADMIN'&&<button className="primary" onClick={()=>setDialog({type:'favor-admin'})}>Issue Emperor's Favors</button>}{snapshot.membership==='ACTIVE'&&snapshot.viewer?.role==='ADMIN'&&!preview&&<button className="primary" onClick={()=>setDialog({type:'season-admin'})}>Season administration</button>}<button className="text-button" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}><LogOut size={16}/>Sign out</button></div></>:
        dialog.type==='favor-admin'?<FavorGeneratorForm busy={busy} onGenerate={generateFavors}/>:
-       dialog.type==='season-admin'?<SeasonAdministration {...props} authUid={snapshotUid.current}/>:
+       dialog.type==='season-admin'?<><SeasonAdministration {...props} authUid={snapshotUid.current}/>
+         {/* The Emperor opens the War Room here, and the opening leads into the room. */}
+         {canBrowse&&!opened&&<ImperialOpeningControls {...props} env={env} authUid={snapshotUid.current} onOpened={()=>void refresh().then(()=>openSection('war-room'))}/>}</>:
        dialog.type==='favors'?<FavorBatchSheet batch={dialog.data}/>:
        null}
     </Modal>}
@@ -397,7 +402,7 @@ function Rules(){
     ['Civilizations','Civilization drafting happens inside Age of Friends. Event rules decide the pool, turn order, uniqueness within a Game, and whether a civilization may be reused later in the same Match.'],
     ['After the battle','Keep your .aoe2record locally. Upload it when replay submission is available. There are no manual post-match statistics forms.'],
     ['Results and corrections','Qualified results become final directly. Use the small dispute option on a completed Game to request a correction.'],
-    ['Points and legacy','League Points, War Room Points, relationship progression and Gold are separate. Season points reset; your player identity persists.']
+    ['Points and legacy','Season Points and Gold are separate. Season Points reset; your player identity persists.']
   ];
   return <div className="rules">{rows.map(([heading,body])=><section key={heading}><h3>{heading}</h3><p>{body}</p></section>)}</div>;
 }
