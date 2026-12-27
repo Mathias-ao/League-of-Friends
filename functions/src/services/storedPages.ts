@@ -6,6 +6,7 @@ import {db} from '../config/firebase.js';
 import {buildPlayerPage,type OwnPlayerPart,type PlayerPart,type VeiledPlayerPart} from '../pages/playerPage.js';
 import {buildSeasonPage,type SeasonPart} from '../pages/seasonPage.js';
 import {buildBattlePage,buildSeasonStatisticsPage,type StatisticsPart} from '../pages/statisticsPages.js';
+import {buildWornPage,WORN_PAGE,type WornPart} from '../pages/wornPage.js';
 import {buildEventPage,type EventPart,type OwnEventPart,type VerdictPart} from '../pages/eventPage.js';
 import type {GameStatistics} from '../engines/statisticsExperience.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
@@ -23,6 +24,7 @@ import {collections,leagueStateDocumentId} from '../domain/collections.js';
 interface Kinds {
   season:{shared:SeasonPart;own:never;veiled:never;part:never};
   player:{shared:PlayerPart;own:OwnPlayerPart;veiled:VeiledPlayerPart;part:never};
+  worn:{shared:WornPart;own:never;veiled:WornPart;part:never};
   event:{shared:EventPart;own:OwnEventPart;veiled:VerdictPart;part:never};
   battle:{shared:StatisticsPart;own:never;veiled:never;part:GameStatistics[]};
   /** The statistics of a Season. */
@@ -34,7 +36,7 @@ export interface PageParts<Shared,Own,Veiled,Part>{shared:Shared;private:Record<
 type Parts<K extends Kind>=PageParts<Kinds[K]['shared'],Kinds[K]['own'],Kinds[K]['veiled'],Kinds[K]['part']>;
 /** null: the subject does not exist (any more). */
 const builders:{[K in Kind]:(tx:Transaction,id:string)=>Promise<Parts<K>|null>}={
-  season:buildSeasonPage,player:buildPlayerPage,event:buildEventPage,battle:buildBattlePage,
+  season:buildSeasonPage,player:buildPlayerPage,event:buildEventPage,worn:buildWornPage,battle:buildBattlePage,
   statistics:buildSeasonStatisticsPage,
 };
 export const pageId=(kind:Kind,id:string)=>kind+'_'+id;
@@ -161,7 +163,7 @@ async function pagesToRenew():Promise<string[]>{
     db.collection(collections.players).select('membershipStatus').get()]);
   const seasonId=league.data()?.activeSeasonId,season=typeof seasonId==='string'&&seasonId?pageId('season',seasonId):null;
   const events=season?await db.collection(collections.events).where('seasonId','==',seasonId).select().get():null;
-  const used=[...(season?[season,pageId('statistics',seasonId)]:[]),...(events?.docs??[]).map(row=>pageId('event',row.id)),...players.docs.filter(row=>row.data().membershipStatus!=='SUSPENDED').map(row=>pageId('player',row.id))];
+  const used=[pageId('worn',WORN_PAGE),...(season?[season,pageId('statistics',seasonId)]:[]),...(events?.docs??[]).map(row=>pageId('event',row.id)),...players.docs.filter(row=>row.data().membershipStatus!=='SUSPENDED').map(row=>pageId('player',row.id))];
   const now=Date.now(),ago=(ms:number)=>Timestamp.fromMillis(now-ms),fields=['version','builtAt','versionSince','mark'] as const;
   type Row=Pick<StoredPage,typeof fields[number]>;
   const [inUse,arrived,oldest]=await Promise.all([used.length?db.getAll(...used.map(page),{fieldMask:[...fields]}):[],

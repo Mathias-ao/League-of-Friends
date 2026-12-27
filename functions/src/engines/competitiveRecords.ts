@@ -154,6 +154,13 @@ export function poolCondition(pool:RecordPool):string{
   return [pool.startsWith('WATER')?'water maps':'',size?`${size}-tile map`:'',pool.endsWith('EXTRA_VILLAGERS')?'extra starting Villagers':''].filter(Boolean).join(', ');
 }
 
+const veiled=(record:RecordStanding,events:RecordStanding|null):RecordStanding=>JSON.stringify(events)===JSON.stringify(record)?record:
+  {...record,beforeOpening:events&&{value:events.value,holders:events.holders}};
+/** What everyone may know of a stored record: the only answer for the Statistics, a profile and a player's own choice. Null: not
+ * that anybody holds it. What a War Room contest brought stays unmentioned until the Grand Opening. */
+export const recordShown=(row:Pick<RecordStanding,'value'|'holders'|'beforeOpening'>,warRoomOpen:boolean)=>
+  warRoomOpen||row.beforeOpening===undefined?{value:row.value,holders:row.holders??[]}:row.beforeOpening;
+
 /** The current records of one scope. `games` holds each canonical Game once; anything not proven is simply absent. */
 export function buildCompetitiveRecords(games:readonly RecordGame[],balance:RecognitionBalance):RecordStanding[]{
   const ordered=[...games].sort((a,b)=>a.game.orderAtMs-b.game.orderAtMs||
@@ -171,8 +178,7 @@ export function buildCompetitiveRecords(games:readonly RecordGame[],balance:Reco
     const of=(games:typeof rows)=>standing(recordId,pool,games.filter(row=>row.model===games.at(-1)!.model).map(({model:_,contest:_contest,...row})=>row),RULES[recordId].unit);
     const record=of(rows),events=rows.filter(row=>!row.contest);
     if(events.length===rows.length)return record;
-    const open=events.length?of(events):null;
-    return JSON.stringify(open)===JSON.stringify(record)?record:{...record,beforeOpening:open&&{value:open.value,holders:open.holders}};
+    return veiled(record,events.length?of(events):null);
   }).sort((a,b)=>a.code<b.code?-1:1);
 }
 
@@ -233,9 +239,14 @@ export function recordsBrokenByEvent(games:readonly RecordGame[],balance:Recogni
   return broken;
 }
 
-/** The longest run of Battle wins inside one Season, from the settled win and loss Statistics. */
+/** The longest run of Battle wins inside one Season, from the settled win and loss Statistics of one or several.
+ * `eventLongestWinStreak` stands where War Room contests changed a player's run: what it is without them. */
 export function winStreakRecord(rows:readonly Bag[]):RecordStanding[]{
-  const best=rows.filter(row=>typeof row.playerId==='string'&&Number.isSafeInteger(row.longestWinStreak)&&row.longestWinStreak>=2)
-    .map(row=>({playerId:row.playerId as string,value:row.longestWinStreak as number,matchId:null,gameId:null}));
-  return best.length?[standing('AR2_REC_WIN_STREAK','SEASON_RESULTS',best,'wins')]:[];
+  const of=(streak:(row:Bag)=>unknown)=>{
+    const best=rows.flatMap(row=>{const value=streak(row);return typeof row.playerId==='string'&&typeof value==='number'&&Number.isSafeInteger(value)&&value>=2?[{playerId:row.playerId as string,value,matchId:null,gameId:null}]:[];});
+    return best.length?standing('AR2_REC_WIN_STREAK','SEASON_RESULTS',best,'wins'):null;
+  };
+  const record=of(row=>row.longestWinStreak),events=of(row=>row.eventLongestWinStreak??row.longestWinStreak);
+  // A contest can also have ended a run, so the Events alone may hold more. Without any run there is no row to keep it.
+  return record?[veiled(record,events)]:[];
 }

@@ -179,6 +179,16 @@ await battle('r6',match(25,['c'],['d']));await recorded('r6','6'.repeat(64),95,f
 await processRecords(input('r6'),actor);await refreshCompetitiveRecords();assert.deepEqual(await holder(),['a',60]);
 const without=(await db.doc('honourFacts/r6__g').get()).data();assert.equal(without.facts,null);assert.match(without.reason,/no stored statistics/);
 
+// The Last Standard is stored only while it is switched on. Turning the switch asks for a rebuild by itself.
+await battle('ffa',{...match(30,['a'],['b','c']),format:'FFA',eventId:'E',canonicalResult:{...match(30,['a'],['b','c']).canonicalResult,type:'PLAYER_WIN',winnerTeam:null}});
+await processStatistics(input('ffa'),actor);
+const standard=async()=>{const {rank,battles}=(await db.doc('players/a/achievements/AR2_HIGH_LAST_STANDARD').get()).data()??{};return rank&&[rank,battles.map(row=>row.matchId)];};
+await competitiveRecordsChanged();await refreshCompetitiveRecords();assert.equal(await standard(),undefined);
+process.env.AOF_LAST_STANDARD_V1='v1';await refreshCompetitiveRecords();assert.deepEqual(await standard(),[1,['ffa']]);
+delete process.env.AOF_LAST_STANDARD_V1;await refreshCompetitiveRecords();assert.equal(await standard(),undefined);
+// Almost every Battle here has no Event. The run of wins also keeps what the Events alone give: nobody has won two in a row.
+const run=(await db.doc('leagueRecords/AR2_REC_WIN_STREAK').get()).data();assert.ok(run.value>=2);assert.equal(run.beforeOpening,null);
+
 // The largest league: 64 players who have all met, over 2,000 Battles. Rewriting every row is the worst case.
 await reset();
 const ids=Array.from({length:64},(_,i)=>'retainer-with-a-long-id-'+String(i).padStart(3,'0'));

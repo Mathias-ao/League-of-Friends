@@ -15,6 +15,7 @@ import {nativeStatisticsExperienceInput} from '../engines/nativeStatisticsReadAd
 import {RECOGNITION,RECOGNITION_VERSIONS} from '../engines/recognitionBalance.js';
 import type {GameStatistics} from '../engines/statisticsExperience.js';
 import {qualifyReplay,readEvidence,readLegacyArtifact,readNativeArtifact} from './evidenceReader.js';
+import {buildLastStandard,lastStandardOn} from './lastStandard.js';
 import {replaceProjection} from './projectionReplacement.js';
 import {seasonClosed} from './seasonLock.js';
 import {SEASON_SHOWCASE_VERSION} from '../engines/seasonShowcaseProjection.js';
@@ -23,11 +24,11 @@ import {collectStatistics,unreadable} from './statisticsExperienceProjection.js'
 
 /** What the stored records were built with. `changed` asks the five-minute schedule for a rebuild. A Season in
  * `owedSeasons` closed since the last rebuild and gets one more. */
-interface Stamp {owedSeasons:string[];recordsVersion:string;distinctionsVersion:string;schoolsVersion:string;highDistinctionsVersion:string;trophiesVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
+interface Stamp {owedSeasons:string[];recordsVersion:string;distinctionsVersion:string;schoolsVersion:string;highDistinctionsVersion:string;/** Whether The Last Standard was switched on. */lastStandard?:boolean;trophiesVersion:string;statisticsVersion:string;factsVersion:string;configuration:{version:string;fingerprint:string};changed:boolean;rebuiltAt:Timestamp}
 // Not in the league's own document: a result writes that one, and a rebuild would make it wait.
 const recordsStamp=()=>db.collection(collections.leagueState).doc('records');
 const current=(stamp:Partial<Stamp>|undefined)=>stamp?.recordsVersion===COMPETITIVE_RECORDS_VERSION&&stamp.distinctionsVersion===DISTINCTIONS_VERSION&&stamp.schoolsVersion===SCHOOLS_VERSION&&stamp.highDistinctionsVersion===HIGH_DISTINCTIONS_VERSION&&stamp.trophiesVersion===TROPHIES_VERSION&&
-  stamp.statisticsVersion===SEASON_SHOWCASE_VERSION&&stamp.factsVersion===HONOUR_FACTS_VERSION&&
+  (stamp.lastStandard??false)===lastStandardOn(process.env)&&stamp.statisticsVersion===SEASON_SHOWCASE_VERSION&&stamp.factsVersion===HONOUR_FACTS_VERSION&&
   stamp.configuration?.fingerprint===RECOGNITION.fingerprint;
 
 const factsRef=(game:Pick<GameStatistics,'matchId'|'gameId'>)=>db.collection('honourFacts').doc(game.matchId+'__'+game.gameId);
@@ -89,16 +90,15 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
   const owed:string[]=stamp.data()?.owedSeasons??[];
   const open=seasons.docs.filter(season=>!seasonClosed(season.data())||owed.includes(season.id));
   const streaks=await Promise.all(seasons.docs.map(async season=>({id:season.id,
-    rows:winStreakRecord((await tx.get(season.ref.collection('statistics'))).docs.map(row=>({...row.data(),playerId:row.id})))})));
-  const best=streaks.flatMap(season=>season.rows).sort((a,b)=>b.value-a.value)[0];
+    rows:(await tx.get(season.ref.collection('statistics'))).docs.map(row=>({...row.data(),playerId:row.id}))})));
   const league:RecordStanding[]=[...buildCompetitiveRecords(games.filter(({game})=>game.affectsLifetime),RECOGNITION),
-    ...(best?winStreakRecord(streaks.flatMap(season=>season.rows).filter(row=>row.value===best.value)
-      .flatMap(row=>row.holders.map(holder=>({playerId:holder.playerId,longestWinStreak:holder.value})))):[])];
+    ...winStreakRecord(streaks.flatMap(season=>season.rows))];
   const kept=await Promise.all(open.flatMap(season=>[tx.get(seasonRecords(season.ref)),tx.get(seasonTrophies(season.ref))]));
   const rebuiltAt=Timestamp.now(),configuration={version:RECOGNITION.version,fingerprint:RECOGNITION.fingerprint};
   const row=(ref:DocumentReference,record:RecordStanding,scope:'LIFETIME'|'SEASON',seasonId:string|null)=>
     ({ref,data:{...record,configuration:configuration.version,scope,seasonId,rebuiltAt}});
   const distinctions=buildDistinctions(games,RECOGNITION_VERSIONS),schools=buildSchools(games,RECOGNITION_VERSIONS),high=buildHighDistinctions(games,RECOGNITION_VERSIONS);
+  if(lastStandardOn(process.env))for(const [playerId,medal] of await buildLastStandard(tx))high.set(playerId,[...high.get(playerId)??[],...medal]);
   const brokenBy=recordsBrokenByEvent(games,RECOGNITION),honoursOf=buildEventHonours(games,high,schools,distinctions);
   replaceProjection([...stored.docs,...broken.docs,...held.docs,...kept.flatMap(rows=>rows.docs)],[
     ...league.map(record=>row(db.collection(collections.leagueRecords).doc(record.code),record,'LIFETIME',null)),
@@ -110,9 +110,9 @@ async function rebuildCompetitiveRecords(tx:Transaction):Promise<GameStatistics[
     ...open.flatMap(season=>[buildFastCastleTrophy(inSeason(season.id),RECOGNITION,seasonClosed(season.data())?season.data().closedAt?.toMillis():undefined),buildWonderTrophy([],RECOGNITION)].map(trophy=>
       ({ref:seasonTrophies(season.ref).doc(trophy.trophyId),data:{...trophy,configuration:configuration.version,seasonId:season.id,rebuiltAt}}))),
     ...open.flatMap(season=>[...buildCompetitiveRecords(inSeason(season.id),RECOGNITION),
-      ...streaks.find(row_=>row_.id===season.id)!.rows].map(record=>row(seasonRecords(season.ref).doc(record.code),record,'SEASON',season.id))),
+      ...winStreakRecord(streaks.find(row_=>row_.id===season.id)!.rows)].map(record=>row(seasonRecords(season.ref).doc(record.code),record,'SEASON',season.id))),
   ]).apply(tx);
-  tx.set(recordsStamp(),{recordsVersion:COMPETITIVE_RECORDS_VERSION,distinctionsVersion:DISTINCTIONS_VERSION,schoolsVersion:SCHOOLS_VERSION,highDistinctionsVersion:HIGH_DISTINCTIONS_VERSION,trophiesVersion:TROPHIES_VERSION,statisticsVersion:SEASON_SHOWCASE_VERSION,factsVersion:HONOUR_FACTS_VERSION,configuration,
+  tx.set(recordsStamp(),{recordsVersion:COMPETITIVE_RECORDS_VERSION,distinctionsVersion:DISTINCTIONS_VERSION,schoolsVersion:SCHOOLS_VERSION,highDistinctionsVersion:HIGH_DISTINCTIONS_VERSION,lastStandard:lastStandardOn(process.env),trophiesVersion:TROPHIES_VERSION,statisticsVersion:SEASON_SHOWCASE_VERSION,factsVersion:HONOUR_FACTS_VERSION,configuration,
     changed:false,owedSeasons:[],rebuiltAt} satisfies Stamp);
   return [];
 }

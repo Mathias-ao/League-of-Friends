@@ -29,6 +29,7 @@ export interface ProcessStatisticsInput {
 interface MatchForStatistics {
   status?: string;
   seasonId?: string | null;
+  eventId?: string | null;
   format?: MatchFormat;
   participants?: MatchParticipant[];
   canonicalResult?: (Partial<CanonicalGameResult> & Record<string, unknown>) | null;
@@ -182,9 +183,14 @@ export async function processStatistics(
       throw new HttpsError("failed-precondition", "The triggering Match is not eligible to affect statistics.");
     }
 
+    // War Room contests change a run of wins. What it is without them is kept beside it, for the time before the Grand Opening.
+    const contests = new Set(eligible.filter(({ data }) => data.eventId == null).map(({ snapshot }) => snapshot.id));
+    const eventStreaks = new Map<string, number>();
     let rebuilt;
     try {
       rebuilt = rebuildCompetitionStatistics(matches);
+      if (contests.size) for (const stats of rebuildCompetitionStatistics(matches.filter((match) => !contests.has(match.matchId))).seasonal)
+        eventStreaks.set(`${stats.seasonId}/${stats.playerId}`, stats.longestWinStreak);
     } catch (error) {
       throw new HttpsError(
         "failed-precondition",
@@ -236,6 +242,8 @@ export async function processStatistics(
         ref: db.collection(collections.seasons).doc(stats.seasonId).collection("statistics").doc(stats.playerId),
         data: {
           ...statsDocument(stats, rebuiltAt),
+          ...(contests.size && (eventStreaks.get(`${stats.seasonId}/${stats.playerId}`) ?? 0) !== stats.longestWinStreak ?
+            { eventLongestWinStreak: eventStreaks.get(`${stats.seasonId}/${stats.playerId}`) ?? 0 } : {}),
           seasonId: stats.seasonId,
           provenance: provenance(stats.playerId, (match) => match.affectsSeasonStats && match.seasonId === stats.seasonId),
         },

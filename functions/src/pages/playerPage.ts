@@ -3,6 +3,7 @@ import {db} from '../config/firebase.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 import type {DistinctionAward} from '../engines/distinctions.js';
 import {publicBattles,type HighDistinctionBattle} from '../engines/highDistinctions.js';
+import {recordShown,type RecordStanding} from '../engines/competitiveRecords.js';
 import {iso} from '../queries/querySupport.js';
 
 interface CompetitionStatsDocument {
@@ -69,32 +70,45 @@ interface AwardDocument {
   firstAwardedAt?: Timestamp | null;
 }
 
-interface RecordDocument {
-  code?: string;
-  direction?: string;
-  unit?: string;
-  value?: number | null;
-  holders?: Array<{ playerId?: string; value?: number; matchId?: string; gameId?: string }>;
-}
-
 export const PROFILE_HONOURS=['HIGH_DISTINCTION','TROPHY','RARE','EPITHET','DISTINCTION'] as const;
 export interface ProfileHonour {
   kind:typeof PROFILE_HONOURS[number];awardId:string;name:string;description:string;rank:number|null;firstAwardedAt:string|null;
   battles?:{matchId:string;eventId:string|null}[];
 }
-type PageAward=Pick<AwardDocument,'status'|'leagueWide'|'epithet'|'eventId'|'battles'|'rises'>&{awardId:string;tab?:string|null;name:string;description:string;firstAwardedAt:string|null};
+type PageAward=Pick<AwardDocument,'status'|'leagueWide'|'epithet'|'eventId'|'battles'|'rises'>&{awardId:string;tab?:string|null;rank?:number|null;name:string;description:string;firstAwardedAt:string|null};
 /** What everyone sees on a profile: every earned honour, the weightiest first (owner, 25 December 2026). What a War Room
  * contest brought stays unmentioned until the Grand Opening: a Distinction then shows the rank its Events brought. */
 export function publicHonours(awards:readonly PageAward[],warRoomOpen:boolean):ProfileHonour[]{
   const open=({eventId}:{eventId?:string|null})=>typeof eventId==='string'||warRoomOpen&&eventId===null,day=(ms:number)=>new Date(ms).toISOString();
   const schoolsOpen=awards.filter(award=>award.leagueWide).every(open);
   return awards.flatMap((award):ProfileHonour[]=>{
-    const {awardId,name,description,firstAwardedAt}=award,battles=publicBattles(award,{warRoomOpen}),rise=award.rises?.filter(open).at(-1);
-    if(battles.length)return [{kind:'HIGH_DISTINCTION',awardId,name,description,rank:null,battles:battles.map(({matchId,eventId})=>({matchId,eventId})),firstAwardedAt:day(battles[0].earnedAtMs)}];
+    const {awardId,name,description,firstAwardedAt,rank}=award,battles=publicBattles(award,{warRoomOpen}),rise=award.rises?.filter(open).at(-1);
+    if(battles.length)return [{kind:'HIGH_DISTINCTION',awardId,name,description,rank:rank??null,battles:battles.map(({matchId,eventId})=>({matchId,eventId})),firstAwardedAt:day(battles[0].earnedAtMs)}];
     // Without its ID, which would tell that it belongs to a group.
     if(award.leagueWide&&open(award)||award.epithet&&schoolsOpen)return [{kind:award.epithet?'EPITHET':'RARE',awardId:name,name,description,rank:null,firstAwardedAt}];
     return rise?[{kind:'DISTINCTION',awardId,name:rise.name,description,rank:rise.rank,firstAwardedAt:day(rise.earnedAtMs)}]:[];
   }).sort((a,b)=>PROFILE_HONOURS.indexOf(a.kind)-PROFILE_HONOURS.indexOf(b.kind)||(b.rank??0)-(a.rank??0)||a.name.localeCompare(b.name));
+}
+
+/** A stored award as the pages use it. */
+export function pageAward(document:FirebaseFirestore.QueryDocumentSnapshot){
+  const award=document.data() as AwardDocument;
+  return {
+    awardId:document.id,
+    achievementId:award.achievementId??null,
+    name:award.name??award.achievementId??document.id,
+    description:award.description??'',
+    scope:award.scope??null,
+    rank:award.rank??null,
+    tab:award.tab??null,
+    status:'ACTIVE',
+    ...(award.leagueWide?{leagueWide:true}:{}),
+    ...(award.epithet?{epithet:true}:{}),
+    ...(award.eventId!==undefined?{eventId:award.eventId}:{}),
+    ...(award.battles?{battles:award.battles}:{}),
+    ...(award.rises?{rises:award.rises}:{}),
+    firstAwardedAt:iso(award.firstAwardedAt),
+  };
 }
 
 function competitionStats(data: CompetitionStatsDocument | undefined) {
@@ -118,7 +132,7 @@ function competitionStats(data: CompetitionStatsDocument | undefined) {
 
 /** What every Retainer may read on a profile, with player IDs instead of names. */
 export type PlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['shared'];
-/** What everyone may read once the War Room is open: the honours, now with its contests. */
+/** What everyone may read once the War Room is open: the honours and records, now with its contests. */
 export type VeiledPlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['veiled'];
 /** What only the player may read: every award with all it holds, and the own pairs. */
 export type OwnPlayerPart=NonNullable<Awaited<ReturnType<typeof buildPlayerPage>>>['private'][string];
@@ -141,9 +155,11 @@ export async function buildPlayerPage(tx:Transaction,playerId:string){
   const [seasonStatistics,seasonRecords]=seasonRef?await Promise.all([
     tx.get(seasonRef.collection('statistics').doc(playerId)),tx.get(seasonRef.collection('replayRecords'))]):[null,null];
 
-  const held=(snapshot:FirebaseFirestore.QuerySnapshot|null)=>(snapshot?.docs??[])
-    .map(document=>({code:document.id,...document.data() as RecordDocument}))
-    .filter(record=>(record.holders??[]).some(holder=>holder.playerId===playerId));
+  const held=(snapshot:FirebaseFirestore.QuerySnapshot|null,warRoomOpen:boolean)=>(snapshot?.docs??[]).flatMap(document=>{
+    const row=document.data() as RecordStanding,shown=recordShown(row,warRoomOpen);
+    return shown?.holders.some(holder=>holder.playerId===playerId)?[{code:document.id,name:row.name,direction:row.direction,unit:row.unit,value:shown.value,
+      holders:shown.holders.map(({playerId,value,matchId})=>({playerId,value,matchId}))}]:[];
+  });
   const shared=(snapshot:FirebaseFirestore.QuerySnapshot)=>snapshot.docs.map(document=>{
     const data=document.data() as RelationshipDocument;
     return {
@@ -178,30 +194,13 @@ export async function buildPlayerPage(tx:Transaction,playerId:string){
         .sort((left,right)=>(right.playedAt??'').localeCompare(left.playedAt??'')),
     }]:[];
   });
-  const awards=achievements.docs
-    .map(document=>({awardId:document.id,...document.data() as AwardDocument}))
-    .filter(award=>award.status==='ACTIVE')
-    .map(award=>({
-      awardId:award.awardId,
-      achievementId:award.achievementId??null,
-      name:award.name??award.achievementId??award.awardId,
-      description:award.description??'',
-      scope:award.scope??null,
-      rank:award.rank??null,
-      tab:award.tab??null,
-      status:'ACTIVE',
-      ...(award.leagueWide?{leagueWide:true}:{}),
-      ...(award.epithet?{epithet:true}:{}),
-      ...(award.eventId!==undefined?{eventId:award.eventId}:{}),
-      ...(award.battles?{battles:award.battles}:{}),
-      ...(award.rises?{rises:award.rises}:{}),
-      firstAwardedAt:iso(award.firstAwardedAt),
-    }));
+  const awards=achievements.docs.filter(document=>(document.data() as AwardDocument).status==='ACTIVE').map(pageAward);
+  /** What a War Room contest can have changed. */
+  const told=(warRoomOpen:boolean)=>({honours:publicHonours(awards,warRoomOpen),records:{lifetime:held(leagueRecords,warRoomOpen),season:held(seasonRecords,warRoomOpen)}});
   return {shared:{
-    lifetime:{competition:competitionStats(lifetime.data() as CompetitionStatsDocument|undefined),recordsHeld:held(leagueRecords)},
-    season:seasonId?{seasonId,competition:competitionStats(seasonStatistics!.data() as CompetitionStatsDocument|undefined),
-      recordsHeld:held(seasonRecords)}:null,
-    honours:publicHonours(awards,false),
+    lifetime:{competition:competitionStats(lifetime.data() as CompetitionStatsDocument|undefined)},
+    season:seasonId?{seasonId,competition:competitionStats(seasonStatistics!.data() as CompetitionStatsDocument|undefined)}:null,
+    ...told(false),
     opponents:shared(opponents),teammates:shared(teammates),
-  },veiled:{honours:publicHonours(awards,true)},private:{[playerId]:{awards,pairs}}};
+  },veiled:told(true),private:{[playerId]:{awards,pairs}}};
 }

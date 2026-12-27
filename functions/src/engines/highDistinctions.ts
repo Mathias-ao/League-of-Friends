@@ -7,7 +7,7 @@ import {HIGH_DISTINCTIONS} from './recognitionCatalogue.js';
  * every Battle, War Room contests included, and is shown as one medal with its Battles (owner, 25 December 2026). */
 export const HIGH_DISTINCTIONS_VERSION='AOF_HIGH_DISTINCTIONS_V2';
 /** `eventId` is null for a War Room contest. */
-export interface HighDistinctionBattle {eventId:string|null;configuration:string;matchId:string;gameId:string;earnedAtMs:number}
+export interface HighDistinctionBattle {eventId:string|null;configuration:string;matchId:string;gameId:string|null;earnedAtMs:number}
 const TAB='High Distinctions';
 /** The Battles of an award that everyone may see: the only answer for a profile and for an Event's Imperial Verdict.
  * War Room contests stay unmentioned until the Grand Opening. */
@@ -18,9 +18,11 @@ export function publicBattles<T extends {eventId:string|null}>(award:{tab?:strin
 export interface HighDistinctionAward {
   schemaVersion:typeof HIGH_DISTINCTIONS_VERSION;awardId:string;achievementId:string;name:string;description:string;tab:typeof TAB;scope:'LIFETIME';status:'ACTIVE';
   /** The first Game that earned it. */
-  configuration:string;matchId:string;gameId:string;earnedAtMs:number;
+  configuration:string;matchId:string;gameId:string|null;earnedAtMs:number;
   /** Every Battle it was earned in, in turn, each with its first qualifying Game. */
   battles:HighDistinctionBattle[];
+  /** Only of a medal with grades: its present one, and the Battle that brought each. */
+  rank?:number;rises?:{rank:number;name:string;matchId:string;eventId:string|null;earnedAtMs:number}[];
 }
 interface HighDistinction {description:string;groups:Parameters<typeof playedSettings>[1];judge:(own:Own)=>Known}
 const least=(value:number|null,bar:number):Known=>value===null?null:value>=bar-1e-9;
