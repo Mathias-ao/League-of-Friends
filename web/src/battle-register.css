@@ -15,7 +15,6 @@
 .register-entry:focus-visible{outline:2px solid #ffe2a4;outline-offset:-2px}
 .register-roll .register-entry.mine::before{content:"";position:absolute;inset:2px auto 2px 2px;width:5px;background:#9a62b8}
 .register-origin{display:flex;align-items:center;gap:.8rem;min-width:0}
-.register-origin svg{flex:none;color:#d3ac66;filter:drop-shadow(0 -1px 0 #000) drop-shadow(0 1px 0 #ffe2a433)}
 .register-origin>span{display:grid;min-width:0}
 .register-origin b{color:#e6d9bd;font:600 .98rem/1.25 Cinzel,serif;overflow-wrap:break-word}
 .register-origin small{color:#b5a582;font:.8rem/1.4 Inter,sans-serif}

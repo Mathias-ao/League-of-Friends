@@ -1,0 +1,19 @@
+/* The Historical Event Insignia Library: aged bronze by default, grey stone for what has been. */
+.insignia{flex:none;filter:drop-shadow(0 -1px 0 #000) drop-shadow(0 1px 0 #ffe2a43d) drop-shadow(0 2px 2px #0008)}
+.concluded{--insignia-light:#d0c8b8;--insignia-tone:#a39a88;--insignia-mid:#aba290;--insignia-deep:#756d5f}
+.event-tile.concluded .event-tile-face{--insignia-light:#5d5a54;--insignia-tone:#4a4844;--insignia-mid:#4f4d48;--insignia-deep:#3c3a37;--insignia-cut:#a39a88}
+
+/* The library in the Event form. */
+.insignia-gallery{min-width:0;border:1px solid #b08a4b59}
+.insignia-chosen{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px;border-bottom:1px solid #b08a4b59;background:linear-gradient(180deg,#33271c,#251b13);color:#f0e4cc}
+.insignia-chosen p{flex:1 1 170px;display:grid;gap:3px;margin:0}
+.insignia-chosen strong{font:600 1.1rem/1.2 Cinzel,serif}
+.insignia-chosen small{color:#cbbb98;font:.84rem/1.4 Inter,sans-serif}
+.insignia-shelves{max-height:380px;overflow-y:auto;padding:4px 12px 12px;background:#17110d}
+.insignia-shelves h4{margin:12px 0 7px;color:#d9b775;font:600 .92rem/1.3 Cinzel,serif}
+.insignia-shelves section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+.admin-workspace .insignia-choice{position:relative;display:grid;place-items:center;min-height:58px;margin:0;padding:6px;border:1px solid #6b5535;background:linear-gradient(180deg,#33271c,#231912);color:#e6d9bd;font:600 .86rem Cinzel,serif;cursor:pointer}
+.insignia-chosen .insignia-choice{min-height:44px;padding-inline:14px}
+.admin-workspace .insignia-choice:hover{border-color:#b9935c}
+.admin-workspace .insignia-choice:has(:checked){border-color:#f0ca78;background:#5a4220;box-shadow:0 0 0 1px #f0ca78}
+.admin-workspace .insignia-choice:has(:focus-visible){outline:2px solid #ffe2a4;outline-offset:2px}

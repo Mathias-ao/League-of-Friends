@@ -1,12 +1,10 @@
 import {useEffect,useRef,useState} from 'react';
-import {Castle,Check,ChevronLeft,ChevronRight,Crown,Flame,Gem,Moon,Mountain,Shield,Ship,Skull,Snowflake,Sun,Swords,Tent,Trees,Trophy,Wheat,type LucideIcon} from 'lucide-react';
-import type {EventTileIcon} from '../../../functions/src/domain/eventTile';
+import {Check,ChevronLeft,ChevronRight} from 'lucide-react';
 import {eventArtwork,type EventRecord} from '../domain/league';
 import {numeral} from '../domain/pastSeasons';
 import type {ViewProps} from './App';
+import {Insignia} from './Insignia';
 
-export const tileIcons:Record<EventTileIcon,LucideIcon>={swords:Swords,shield:Shield,castle:Castle,ship:Ship,crown:Crown,moon:Moon,snowflake:Snowflake,gem:Gem,mountain:Mountain,
-  flame:Flame,skull:Skull,sun:Sun,trees:Trees,tent:Tent,wheat:Wheat,trophy:Trophy};
 export interface EventTile {
   id:string;title:string;caption:string;art:string|null;icon:string|null;
   state:'concluded'|'next'|'announced'|'draft'|'teased'|'undisclosed';
@@ -27,9 +25,8 @@ export function eventTiles(snapshot:ViewProps['snapshot'],nextId:string|undefine
 
 /** The face of a tile, also shown in the editor. */
 export function TileFace({art,icon}:{art:string|null;icon:string|null}){
-  const Icon=icon?tileIcons[icon as EventTileIcon]??Swords:null;
   return <span className={'event-tile-face'+(art?' has-art':'')} aria-hidden="true" style={art?{backgroundImage:`url(${JSON.stringify(art)})`}:undefined}>
-    {!art&&(Icon?<Icon strokeWidth={1.25}/>:<b>?</b>)}</span>;
+    {!art&&(icon?<Insignia id={icon}/>:<b>?</b>)}</span>;
 }
 
 /** The Season's timeline. The next Event is the largest and stands on what is told about it below. */

@@ -118,7 +118,7 @@ test('the Emperor chooses and uploads the pictures, the icon and what a draft gi
     Object.defineProperty(input,'files',{configurable:true,value:[new dom.window.File(['x'],'ford.png')]});Object.defineProperty(input,'value',{configurable:true,writable:true,value:''});
     await act(async()=>{input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});await draw();};
   await draw();
-  await act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="moon"]')!.click());await draw();
+  await act(async()=>document.querySelector<HTMLInputElement>('[aria-label="Crescent moon"]')!.click());await draw();
   await pick(2,'ICON');await pick(0,'/artwork/season-fiefdom.png');
   await choose();assert.match(document.querySelector('[role=alert]')!.textContent!,/must be 16:9/);assert.deepEqual([tile.bannerUrl,sent.length],[null,0]);
   refuse=false;await choose();
