@@ -235,7 +235,7 @@ const open=await verdict('a'),[starts,later]=[at(0),Timestamp.fromMillis(Date.no
 assert.equal(open.points.length>0,true);assert.equal(open.honours.length,1);assert.equal(open.sealed,undefined);assert.equal(open.viewerTreasury.total,5);
 assert.equal((await row('event_E1')).owners.includes('emperor'),false);assert.deepEqual((await verdict('emperor')).viewerTreasury,{total:0,entries:[]});
 assert.doesNotMatch((await row('event_E1')).payload,/points"|showcase|honours|Medal|treasury|Name a/i);
-for(const [event,sealed] of [[{startsAt:later},true],[{startsAt:null},true],[{startsAt:later,status:'CANCELLED'},true],[{startsAt:later,status:'COMPLETED'},false],[{startsAt:starts,status:'PUBLISHED'},false]]){
+for(const [event,sealed] of [[{startsAt:later},true],[{startsAt:null},true],[{startsAt:later,status:'CANCELLED',publishedAt:starts},true],[{startsAt:later,status:'COMPLETED'},false],[{startsAt:starts,status:'PUBLISHED'},false]]){
   await muster.update({status:'ACTIVE',...event});
   // The trigger has not run: the seal is read live.
   for(const uid of ['a','emperor']){
@@ -245,6 +245,9 @@ for(const [event,sealed] of [[{startsAt:later},true],[{startsAt:null},true],[{st
   }
   await agree('the seal '+sealed);
 }
+// A draft that was cancelled without being announced stays hidden, although its page is stored.
+await muster.update({status:'CANCELLED',publishedAt:null});
+await assert.rejects(verdict('a'),refused('permission-denied'));assert.ok(await verdict('emperor'));
 await muster.update({status:'ACTIVE',startsAt:starts});await fire('events/E1',{},{});await settle();await agree('the seal undone');
 
 // A change during a build is never lost: the build that missed it leaves the mark for the next one.

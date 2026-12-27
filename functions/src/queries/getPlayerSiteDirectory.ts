@@ -1,5 +1,5 @@
 import {declarations} from '../services/evidenceReader.js';
-import {eventPublication} from './eventPublication.js';
+import {eventPublication,unannounced} from './eventPublication.js';
 import {matchPlayWindow,checkInWindow} from "../services/eventTiming.js";
 import {Timestamp} from 'firebase-admin/firestore';
 import {onCall} from 'firebase-functions/v2/https';
@@ -37,7 +37,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     db.collection(collections.matches).where('seasonId','==',seasonId).get(),
     db.collection(collections.seasons).doc(seasonId).collection('participants').doc(actor.playerId).get()
   ]);
-  const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED'].includes(doc.data().status)||actor.role==='ADMIN'&&doc.data().status==='DRAFT');
+  const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED','DRAFT'].includes(doc.data().status)&&(actor.role==='ADMIN'||!unannounced(doc.data())));
   const invitations=await Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
     declarations.roundTable.collection(event.ref).where('status','==','PENDING').get():null));
   const now=Date.now();

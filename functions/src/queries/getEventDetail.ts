@@ -1,5 +1,5 @@
 import {declarations} from '../services/evidenceReader.js';
-import {eventPublication} from './eventPublication.js';
+import {eventPublication,unannounced} from './eventPublication.js';
 import {readEventRoundoff} from "../services/eventRoundoff.js";
 import {readEventFinalisation} from '../services/eventFinalisation.js';
 import {matchPlayWindow,checkInWindow} from "../services/eventTiming.js";
@@ -87,7 +87,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   const revalidateSection=async(before:Awaited<ReturnType<typeof eventRef.get>>)=>{
     const [fresh,after]=await Promise.all([requireLeaguePlayer(request),eventRef.get()]);
     if(!after.exists)throw new HttpsError('not-found','Event not found.');
-    if(after.data()?.status==='DRAFT'&&fresh.role!=='ADMIN')
+    if(unannounced(after.data())&&fresh.role!=='ADMIN')
       throw new HttpsError('permission-denied','This Event has not been announced.');
     if(fresh.playerId!==actor.playerId||fresh.role!==actor.role||
       !before.updateTime?.isEqual(after.updateTime!))
@@ -96,7 +96,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   if(section==='roundoff'){
     const snapshot=await eventRef.get();
     if(!snapshot.exists)throw new HttpsError('not-found','Event not found.');
-    if(snapshot.data()?.status==='DRAFT'&&actor.role!=='ADMIN')
+    if(unannounced(snapshot.data())&&actor.role!=='ADMIN')
       throw new HttpsError('permission-denied','This Event has not been announced.');
     const roundoff=await readEventRoundoff(eventId,actor.playerId,snapshot.data());
     await revalidateSection(snapshot);
@@ -114,7 +114,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
   if (!eventSnapshot.exists) throw new HttpsError("not-found", "Event not found.");
 
   const event = eventSnapshot.data() as EventDocument;
-  if(event.status==='DRAFT'&&actor.role!=='ADMIN')throw new HttpsError("permission-denied","This Event has not been announced.");
+  if(unannounced(eventSnapshot.data())&&actor.role!=='ADMIN')throw new HttpsError("permission-denied","This Event has not been announced.");
   const checkIn=checkInWindow(event);
   const seasonMembers=event.seasonId?await db.collection('seasons').doc(event.seasonId).collection('participants').get():null;
   const finalisation=actor.role==='ADMIN'?await readEventFinalisation(eventRef,event):null;
