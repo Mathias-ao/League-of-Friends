@@ -21,11 +21,11 @@ export function illustrativeGame(match:MatchRecord,index:number,players:PlayerRe
   const minutes=Math.floor(game.durationMs/60000);
   /** Orders around the own base, on the way and at the opponent's, more daring from player to player. */
   const reach=(i:number):GraphPlayer['mapOrders']=>{
-    const orders={home:0,neutral:0,enemy:0,cells:[] as [number,number,number][]},places=[[0,0,2.1,40],[.3,-.3+.12*i,1.5,12],[.55,.25-.1*i,1.4,6+i*3],[1,.05*i,1.3,3+((i*2+index)%4)*4]];
+    const orders={home:0,neutral:0,enemy:0,cells:[] as number[]},places=[[0,0,2.1,40],[.3,-.3+.12*i,1.5,12],[.55,.25-.1*i,1.4,6+i*3],[1,.05*i,1.3,3+((i*2+index)%4)*4]];
     for(let along=-5;along<=15;along++)for(let beside=-9;beside<=9;beside++){
       const count=Math.round(places.reduce((sum,[x,y,width,weight])=>sum+weight*Math.exp(-((along-10*x)**2+(beside-10*y)**2)/(2*width**2)),0));if(!count)continue;
       const way=.5*(1+(Math.hypot(along,beside)-Math.hypot(along-10,beside))/10);
-      orders[way<=.35?'home':way>=.65?'enemy':'neutral']+=count;orders.cells.push([along/10,beside/10,count]);
+      orders[way<=.35?'home':way>=.65?'enemy':'neutral']+=count;orders.cells.push(along/10,beside/10,count);
     }
     return orders;
   };

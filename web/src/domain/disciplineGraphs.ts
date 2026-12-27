@@ -4,8 +4,9 @@ import type {GameStatistics,PlayerMeasurement} from './statistics';
 
 /** The signature graph of each discipline, worked out from the single Games a figure of the ledger rests on. */
 export interface MapOrders{home:number;neutral:number;enemy:number;
-  /** Orders per tenth of the way: along the line from the own to the nearest opponent's starting Town Center (0 to 1), beside it, count. */
-  cells:[along:number,beside:number,orders:number][];}
+  /** One flat list of threes: along the line from the own (0) to the opponent's (1) starting Town Center, beside it, orders.
+   * Steps of a tenth of that way. What lies further out than -0.5 to 1.5, or 1 to either side, is counted on that edge. */
+  cells:number[];}
 /** Minute-by-minute evidence. A Game from before the server sends it has none, and then takes no part. */
 export type GraphPlayer=PlayerMeasurement&{
   /** Starting Villagers plus net queue requests at the end of each minute, first entry at 0:00. */
@@ -53,11 +54,11 @@ export function villagerGrowth(games:GameStatistics[],column:LedgerColumn):{line
 }
 
 /** Shares of the three zones and the weight of each place, every Game with the same weight. */
-export function mapReach(games:GameStatistics[],column:LedgerColumn):{home:number;neutral:number;enemy:number;cells:MapOrders['cells'];games:number}|null{
+export function mapReach(games:GameStatistics[],column:LedgerColumn):{home:number;neutral:number;enemy:number;cells:[along:number,beside:number,weight:number][];games:number}|null{
   const own=gamesOf(games,column,'enemySide').flatMap(game=>{const orders=playerIn(game,column.playerId)?.mapOrders,total=orders?orders.home+orders.neutral+orders.enemy:0;return orders&&total>0?[{orders,total}]:[];});
   if(!own.length)return null;
   const share=(zone:'home'|'neutral'|'enemy')=>mean(own.map(({orders,total})=>orders[zone]/total)),places=new Map<string,[number,number,number]>();
-  for(const {orders,total} of own)for(const [along,beside,count] of orders.cells){const key=along+'/'+beside,place=places.get(key)??[along,beside,0];place[2]+=count/total/own.length;places.set(key,place);}
+  for(const {orders,total} of own)for(let i=0;i+2<orders.cells.length;i+=3){const [along,beside,count]=orders.cells.slice(i,i+3),key=along+'/'+beside,place=places.get(key)??[along,beside,0];place[2]+=count/total/own.length;places.set(key,place);}
   return {home:share('home'),neutral:share('neutral'),enemy:share('enemy'),cells:[...places.values()],games:own.length};
 }
 /** Whole percentages that add up to 100. */

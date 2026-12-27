@@ -31,7 +31,7 @@ test('Villagers are averaged over the Games still running, and Games without min
 });
 
 test('army and map weigh every Game alike, and shares are whole and complete',()=>{
-  const games=[game('1',30,{composition:{cavalry:10},mapOrders:{home:90,neutral:10,enemy:0,cells:[[0,0,90],[.5,0,10]]}}),game('2',30,{composition:{archers:500,unknown:500},mapOrders:{home:500,neutral:0,enemy:500,cells:[[0,0,500],[1,0,500]]}}),game('3',30)];
+  const games=[game('1',30,{composition:{cavalry:10},mapOrders:{home:90,neutral:10,enemy:0,cells:[0,0,90,.5,0,10]}}),game('2',30,{composition:{archers:500,unknown:500},mapOrders:{home:500,neutral:0,enemy:500,cells:[0,0,500,1,0,500]}}),game('3',30)];
   assert.deepEqual(percentages(with1(games,armyMix)!.share),[50,25,0,0,0,0,25],'units nobody identified stay visible');
   const reach=with1(games,mapReach)!;
   assert.deepEqual(percentages([reach.home,reach.neutral,reach.enemy]),[70,5,25]);
@@ -45,7 +45,7 @@ test('a discipline without evidence has no graph, and one with evidence names it
   assert.equal(bare.Opening+bare.Economy+bare['Map Presence'],'');
   assert.match(bare.Military,/Raids begun in each five minutes/);assert.match(bare.Execution,/Average APM of a Game/);
   assert.doesNotMatch(bare.Execution,/answer a raid/);
-  const full=draw([game('1',30,{villagersByMinute:[3,4],mapOrders:{home:3,neutral:1,enemy:0,cells:[[0,0,3],[.5,0,1]]}})]);
+  const full=draw([game('1',30,{villagersByMinute:[3,4],mapOrders:{home:3,neutral:1,enemy:0,cells:[0,0,3,.5,0,1]}})]);
   assert.match(full.Economy,/lost Villagers are not subtracted/);
   assert.match(full['Map Presence'],/75%.*Home.*25%.*Neutral.*0%.*Enemy/);
 });
