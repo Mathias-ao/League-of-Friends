@@ -3,7 +3,9 @@ import type {GameConfiguration} from '../../../functions/src/domain/types';
 import type {EventWarmupChallengeInput,EventWarmupMode,EventWarmupOption} from './eventAdministration';
 export type Page = 'season' | 'events' | 'battles' | 'players' | 'war-room' | 'statistics';
 export type Membership = 'SIGNED_OUT' | 'UNLINKED' | 'PENDING' | 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
-export interface PlayerRecord { leagueAlias?:string|null;steamPersonaName?:string|null;nicknames?:string[];playerId:string; steamName:string; avatarUrl?:string|null; role?:'PLAYER'|'ADMIN'; currentPowerRating?:number|null; provisionalRating?:boolean; leaguePoints?:number;mainEventWins?:number;warmupWins?:number;mainEventsPlayed?:number;warmupsPlayed?:number; rank?:number;/** The rank before the last settled Event of the Season, only as the server states it. */ rankBefore?:number|null; wins?:number|null; losses?:number|null; }
+export interface PlayerRecord { leagueAlias?:string|null;steamPersonaName?:string|null;nicknames?:string[];playerId:string; steamName:string; avatarUrl?:string|null; role?:'PLAYER'|'ADMIN'; currentPowerRating?:number|null; provisionalRating?:boolean; leaguePoints?:number;mainEventWins?:number;warmupWins?:number;mainEventsPlayed?:number;warmupsPlayed?:number; rank?:number;/** The rank before the last settled Event of the Season, only as the server states it. */ rankBefore?:number|null; wins?:number|null; losses?:number|null;
+  /** The honours shown beside the name: one title, the trophies held right now and at most two High Distinctions, only what everyone may see. `rank` is the grade of a High Distinction that has grades. */
+  worn?:{title?:string|null;medals?:{name:string;rank?:number|null}[];trophies?:string[]}|null; }
 export class Player {
   constructor(readonly record:PlayerRecord) {}
   get id(){return this.record.playerId;}
@@ -173,7 +175,11 @@ export interface LeagueRecordSummary {code:string;name?:string;direction?:string
 export interface RelationshipTrackSummary {status:string;state:string;stageId:string|null;historicalPeakStageId:string|null;}
 export interface RelationshipChronicleEntry {entryId:string;matchId:string|null;eventId:string|null;seasonId:string|null;playedAt:string|null;kind:string;title:string;text:string;relation:string|null;tracksTouched:string[];}
 export interface PlayerRelationshipSummary {pairId:string;otherPlayer:PlayerRecord;relationshipEngineVersion:string|null;relationshipRulesConfigured:boolean;tracks:{rivalry:RelationshipTrackSummary;hostility:RelationshipTrackSummary;bond:RelationshipTrackSummary};chronicle:RelationshipChronicleEntry[];}
+/** What a player decided to wear beside their name. Trophies held are always worn (14 §17). */
+export interface WornChoice {title:'NEWEST'|'NONE'|{awardId:string};medals:'NEWEST'|'NONE'|{awardId:string}[]}
 export interface PlayerProfile {
+  /** Only on the player's own profile. */
+  wornChoice?:WornChoice;
   player:PlayerRecord&{membershipStatus?:string;goldBalance?:number};
   lifetime:{competition:Competition|null;recordsHeld?:LeagueRecordSummary[]};
   activeSeason:{competition:Competition|null;leaguePoints:number;recordsHeld?:LeagueRecordSummary[]}|null;
@@ -369,6 +375,7 @@ export interface LeagueRepository {
   respondWarRoomChallenge?(challengeId:string,response:'ACCEPT'|'DECLINE'):Promise<void>;
   playerChronicle?():Promise<PlayerChronicleResponse>;
   setShowcasedRecords?(codes:string[]):Promise<{codes:string[]}>;
+  setMyWornHonours?(choice:Partial<WornChoice>):Promise<{worn:NonNullable<PlayerRecord['worn']>;choice:WornChoice}>;
   socialHistory?():Promise<SocialHistoryResponse>;
   event(id:string):Promise<EventDetail>;match(id:string):Promise<MatchDetail>;player(id:string):Promise<PlayerProfile>;
   /** Optional split on the existing Event callable; paired capability keeps

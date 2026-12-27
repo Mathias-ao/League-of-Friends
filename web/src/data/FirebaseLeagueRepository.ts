@@ -333,6 +333,7 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   // Absent unless explicitly enabled, so the Personal Leaf offers no control for a disabled callable.
   setShowcasedRecords=import.meta.env?.VITE_AOF_SHOWCASED_RECORDS==='enabled'
     ?(codes:string[])=>this.call<{codes:string[]}>('setMyShowcasedRecords',{codes}):undefined;
+  setMyWornHonours(choice:Partial<import('../domain/league').WornChoice>){return this.call<{worn:NonNullable<import('../domain/league').PlayerRecord['worn']>;choice:import('../domain/league').WornChoice}>('setMyWornHonours',choice);}
   socialHistory(){return this.call<SocialHistoryResponse>('getSocialHistory');}
   replayStatistics(matchId:string,gameId:string){return this.call<ReplayStatisticsResult>('getReplayStatistics',{matchId,gameId});}
   activeNativeBattleDetail(query:ActiveNativeDetailRequest){return this.call<ActiveNativeDetailResult>('getActiveNativeBattleDetail',query);}
