@@ -28,13 +28,15 @@ Every Distinction family retains one recognisable central heraldic symbol across
 | Expert | Gilded silver with restrained heraldic ornamentation | Distinction |
 | Elite | Imperial gold shield with rich enamel and complete heraldic ornamentation | Distinction |
 
-Preserve the approved advanced-branch ornamentation (at most one applicable branch ribbon). One evolving insignia per family, not four separate collectibles. Elite mastery remains visibly different from a High Distinction.
+Preserve the approved advanced-branch ornamentation (at most one applicable branch ribbon). One evolving insignia per family, not four separate collectibles.
+
+**The final cut (owner, 27 December 2026).** The first attempt looked "the equivalent like what the comic sans font looks like and i dont think it fits aof"; the engraved cut was then approved: "Yes, draw the full set", "Put them in the app". Sharp chiselled edges, slim medieval shapes and engraved detail, a large symbol and restrained ornament. All 38 families have a symbol of their own, a variant adds one ribbon, and the 17 Commendation emblems and the signs in the record seals share the same cut. These are the only drawings of the honours: "make sure the new achievements are the only ones used in the next release". Elite mastery remains visibly different from a High Distinction.
 
 ### 1.3 Imperial High Distinctions (owner decisions 3 and 5)
 
 Design individually crafted seals and medallions with distinct silhouettes, unified by a recognisable imperial signature in borders, engraving, materials and craftsmanship. Medieval heraldic and court-insignia influences are appropriate where they express the deed. Guardian’s Star of Salvation is star-shaped, Holy Cross cruciform, and The Seal of Prosperity circular like an imperial seal. All belong unmistakably to the same imperial collection.
 
-No compulsory military-style suspension ribbons. Different materials and colours express the nature of the deed, not additional rarity grades or different standards of merit. The Last Standard alone has four progressive medal grades among these High Distinctions; use evolving craftsmanship and a discreet grade identifier without creating four independent awards. Preserve the Imperial Compass as a deferred reserved identity, not an available entitlement. A medal earned in several Battles is one object with a discreet count, not several copies (owner, 25 December 2026).
+No compulsory military-style suspension ribbons. Different materials and colours express the nature of the deed, not additional rarity grades or different standards of merit. The Last Standard alone has four progressive medal grades among these High Distinctions; use evolving craftsmanship and a discreet grade identifier without creating four independent awards. **Colour tells the deed (owner, 27 December 2026):** "The red should pertain to the aggresive battle themed ones while blue for defensive ones. in general the colour of the high distinction has to match the nature of the deed, seal of prosperity can be emerald green, the black lance has black and so on". Gold rims and craftsmanship hold the collection together. Crimson: The Hammer of the Empire, Royal Executioner’s Star, Sovereign’s Summit, The Last Standard. Lapis blue: Heart of the Realm, Guardian’s Star of Salvation. Black: Pillager’s Black Lance. Dark steel: The Iron Tempest. Emerald: The Seal of Prosperity. Earth: The Gilded Dominion. Ivory: Holy Cross. The Last Standard keeps one banner through its grades: iron, silver, gilded silver with laurels, gold with laurels and crown, with the number on a plate. Where only the honour and not its grade is known, the medal without a number is shown. The picture of an honour that cannot be earned yet stays out of this public repository. Preserve the Imperial Compass as a deferred reserved identity, not an available entitlement. A medal earned in several Battles is one object with a discreet count, not several copies (owner, 25 December 2026).
 
 ### 1.4 Imperial trophies (owner decision 6)
 
@@ -48,7 +50,7 @@ Provide detailed ceremonial artwork and matching compact profile emblems. Displa
 
 The decorated Retainer, not the collection, is the central identity. Preserve the selected portrait as the principal visual expression. An elegant, voluntarily equipped epithet accompanies the authoritative Retainer name without replacing it; legendary inscriptions remain typographic, not extra medals.
 
-Respect the functional nameplate limits: one voluntarily equipped active epithet, one voluntarily selected currently possessed trophy, one voluntarily selected earned High Distinction. No automatic equip. Remove invalidated or lost current entitlements from applicable slots. All four ranks of Distinctions remain in the Distinction collection; Battle and Event Commendations remain associated with their originating occasion.
+Respect the functional nameplate limits: one voluntarily equipped active epithet, the trophies held right now, always, and up to two High Distinctions of the player's choice. Until the player chooses, the newest are worn ([14 §17](14-achievements-awards-honours.md#17-player-profile-and-nameplate); owner, 27 December 2026). Remove invalidated or lost current entitlements from applicable slots. All four ranks of Distinctions remain in the Distinction collection; Battle and Event Commendations remain associated with their originating occasion.
 
 Provide a dedicated collection of earned Distinctions and High Distinctions; historical career narration belongs exclusively to the Chronicle. Preserve the Chronicle Personal Leaf's approved collection and private ledger semantics. Avoid public completion percentages, medal leaderboards and walls of locked awards. Distinguish unavailable/deferred concepts from available but unearned recognition; owner inspection of requirements may use a secondary catalogue surface subject to existing access rules.
 
@@ -60,7 +62,7 @@ The owner approved this order on 25 December 2026, "but [put] them approprately 
 
 Size comes first, then ornament and colour, and no tier depends on colour alone:
 
-1. **High Distinctions:** the largest object, a gold medal with crimson enamel in a crimson frame. Each has its own silhouette.
+1. **High Distinctions:** the largest object, a gold medal in a gold frame on a dark ground. Each has its own silhouette and the enamel colour of its deed (§1.3).
 2. **Trophies, Schools, epithets:** middle size. A trophy is a cup, a School is a violet shield under a gold banner, an epithet is an inscription.
 3. **Elite:** gold shield, red enamel, crown and laurels.
 4. **Expert:** smaller gilded-silver shield on blue, with crest and scrolls.
@@ -69,7 +71,7 @@ Size comes first, then ornament and colour, and no tier depends on colour alone:
 
 - **Profile:** one low section above the Battle record. Practiced and Initiate fold away when a higher rank is held. Choosing an honour tells below its row what it was given for.
 - **Imperial Verdict:** the same objects with the same artwork, kept low, so that the standings before and the Commendations after keep their place. Distinction ranks take one line for each Retainer, with four shown and the rest folded away.
-- **Artwork:** every honour has its picture. The drawn form stands in only where a picture is missing.
+- **Artwork:** one picture for each honour on every page, drawn by `web/artwork/honours` (the medals, trophies and Schools are finished paintings). No shield is shown smaller than 36 px. The Chronicle prints the same picture in ink; an epithet is lettering and keeps the wax seal.
 
 ## 2. Approved ceremonial player experience (owner decisions 4 and 8)
 

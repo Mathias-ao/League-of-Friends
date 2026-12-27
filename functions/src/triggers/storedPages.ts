@@ -1,6 +1,7 @@
 import {onDocumentWritten} from 'firebase-functions/v2/firestore';
 import {db} from '../config/firebase.js';
 import {isFfaReckoningFormat} from '../services/reckoningAuthority.js';
+import {WORN_PAGE} from '../pages/wornPage.js';
 import {asksForBuild,markPages,pageId,runStoredPage} from '../services/storedPages.js';
 
 const region='europe-west1',retry=true;
@@ -13,6 +14,7 @@ const players=(ids:string[])=>markPages(ids.map(id=>pageId('player',id)));
 /** Each of these only marks the pages that show the changed document. The mark then starts one build for all of them. */
 export const markPagesOnPlayerPart=onDocumentWritten({document:'players/{playerId}/{part}/{id}',region,retry},async event=>{
   if(['achievements','statistics','opponentStats','teammateStats'].includes(event.params.part))await players([event.params.playerId]);
+  if(event.params.part==='achievements')await markPages([pageId('worn',WORN_PAGE)]);
 });
 export const markPagesOnSeasonPart=onDocumentWritten({document:'seasons/{seasonId}/{part}/{id}',region,retry},async event=>{
   const {seasonId,part,id}=event.params;

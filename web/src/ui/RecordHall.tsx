@@ -1,5 +1,5 @@
-import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,ArrowUpRight,Castle,ChevronDown,Clock,Coins,Compass,Cross,Fish,Flag,Flame,Gem,Hammer,HandHelping,Landmark,Map,Medal,Scroll,Shield,Swords,Tent,Timer,Trophy,Users,Wheat,type LucideIcon} from 'lucide-react';
+import {useEffect,useRef,useState,type CSSProperties} from 'react';
+import {ArrowRight,ArrowUpRight,ChevronDown,Scroll} from 'lucide-react';
 import {SEASON_CATEGORIES} from '../domain/seasonStatistics';
 import {formatRecord,type Category,type FeaturedRecord,type StatisticsDataset} from '../domain/statistics';
 import {RetainerName} from './StatisticScale';
@@ -9,13 +9,17 @@ type HallRecord=FeaturedRecord&{condition?:string|null;pending?:string|null};
 type Records=StatisticsDataset['records'];
 /** Featured by the league without being among its 26 records. */
 const READINGS=new Set(['AR2_REC_RAID_RESPONSE','AR2_REC_BATTLE_ECO']);
-const marks:Record<string,string|LucideIcon>={FEUDAL:'II',CASTLE:'III',IMPERIAL:'IV',DRUSH_FLUSH:Flame,SCOUT_RUSH:Flag,ARCHER_RUSH:Swords,FC_BOOM:Landmark,FISH_BOOM:Fish,FARMS:Wheat,VILLAGERS_20:Users,COMMITTED_20:Coins,COMMITTED_GAME:Coins,RAIDS:Flag,ASSISTS:HandHelping,CASTLES:Castle,BATTLES:Swords,
-  SCOUT_CONTACT:Compass,WALLS_20:Shield,MAP_EXPLORED_20:Map,FORWARD:Castle,GOLD:Gem,RELICS:Cross,ECO_ZONES:Tent,APM:Clock,RAID_RESPONSE:Shield,BATTLE_ECO:Hammer,WIN_STREAK:Trophy,FASTEST_WIN:Timer};
+/** The three ages have numerals, every other record an engraved sign of its own (`/court/records`). */
+const NUMERALS:Record<string,string>={FEUDAL:'II',CASTLE:'III',IMPERIAL:'IV'};
+const SIGNS:Record<string,string>={DRUSH_FLUSH:'swords',SCOUT_RUSH:'horse',ARCHER_RUSH:'bow',FC_BOOM:'hive',FISH_BOOM:'threefish',FARMS:'sheaf',VILLAGERS_20:'villager',COMMITTED_20:'tools',COMMITTED_GAME:'coins',
+  RAIDS:'torches',ASSISTS:'shields',CASTLES:'castle',BATTLES:'spears',SCOUT_CONTACT:'horn',WALLS_20:'wall',MAP_EXPLORED_20:'map',FORWARD:'forward',GOLD:'chest',RELICS:'shrine',ECO_ZONES:'fields',
+  APM:'gauntlet',RAID_RESPONSE:'hour',BATTLE_ECO:'hall',WIN_STREAK:'laurel',FASTEST_WIN:'swift'};
 
 /** An engraved mark: open ink while unclaimed, a bronze seal for the Season, a gilded one for the league. */
 function RecordSeal({code,state}:{code:string;state:'unclaimed'|'season'|'league'}){
-  const Mark=marks[code.replace(/^AR2_REC_/,'').replace(/__.*/,'')]??Medal;
-  return <i className="record-seal" data-state={state} aria-hidden="true">{typeof Mark==='string'?<b data-numeral={Mark}/>:<Mark strokeWidth={1.5}/>}</i>;
+  const id=code.replace(/^AR2_REC_/,'').replace(/__.*/,'');
+  return <i className="record-seal" data-state={state} aria-hidden="true">{NUMERALS[id]?<b data-numeral={NUMERALS[id]}/>
+    :<span style={{'--sign':`url(/court/records/${SIGNS[id]??'laurel'}.webp)`} as CSSProperties}/>}</i>;
 }
 const baseOf=(record:FeaturedRecord)=>record.code.replace(/__.*/,'');
 const official=(record:FeaturedRecord)=>!READINGS.has(baseOf(record));

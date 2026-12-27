@@ -2,7 +2,9 @@ import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
-import {collections} from '../domain/collections.js';
+import {collections,leagueStateDocumentId} from '../domain/collections.js';
+import {grandOpening} from '../domain/grandOpening.js';
+import {recordShown} from '../engines/competitiveRecords.js';
 import {assertBookUnlocked} from './firstInscriptionService.js';
 
 export const SHOWCASED_RECORD_LIMIT=3;
@@ -28,9 +30,12 @@ export async function selectShowcasedRecords(input:{db:any;actor:{playerId:strin
   const codes=selection(input.request);
   await assertBookUnlocked(input);
   await input.db.runTransaction(async(transaction:any)=>{
+    const state=await transaction.get(input.db.collection(collections.leagueState).doc(leagueStateDocumentId));
+    const opened=grandOpening(state.data()?.personalityRevelation).open;
     for(const code of codes){
       const record=await transaction.get(input.db.collection(collections.leagueRecords).doc(code));
-      if(!(record.data()?.holders??[]).some((holder:any)=>holder?.playerId===input.actor.playerId))
+      // As everyone sees it: an answer never tells that a War Room contest took a record.
+      if(!(record.data()&&recordShown(record.data(),opened)?.holders||[]).some((holder:any)=>holder?.playerId===input.actor.playerId))
         throw new HttpsError('failed-precondition','You do not currently hold that record.');
     }
     transaction.update(input.db.collection(collections.players).doc(input.actor.playerId),{showcasedRecordCodes:codes});

@@ -71,7 +71,7 @@
 [data-tier=SPECIAL]{--enamel:#53315c}
 .medals .medal-action{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;overflow-wrap:anywhere;padding:0 8px 14px;gap:5px;border:1px solid var(--shadow-metal);color:#f5e1bc;background:radial-gradient(ellipse at top,var(--enamel),#201711 75%);box-shadow:inset 0 0 0 4px #18110e,inset 0 0 0 5px #e6cd9722}
 .medals .medal-action:hover{border-color:var(--metal);filter:brightness(1.12)}
-.decoration{width:100%;max-width:196px;filter:drop-shadow(0 5px 5px #0009)}
+.decoration{width:100%;height:auto;max-width:196px;filter:drop-shadow(0 5px 5px #0009)}
 .medals strong,.illuminations strong{font:600 .92rem/1.35 var(--serif);text-wrap:balance}
 .medals span{font-size:.8rem}
 .medals small{color:var(--metal);font-size:.67rem;text-transform:uppercase;letter-spacing:.07em;margin-top:auto}

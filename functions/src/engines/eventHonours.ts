@@ -16,7 +16,10 @@ export function buildEventHonours(games:readonly RecordGame[],high:ReadonlyMap<s
   distinctions:ReadonlyMap<string,readonly DistinctionAward[]>):Map<string,EventHonour[]>{
   const eventOf=new Map(games.map(({game})=>[game.matchId,game.eventId])),events=new Map<string,EventHonour[]>();
   const add=(eventId:string|null|undefined,honour:EventHonour)=>{if(eventId)events.set(eventId,[...events.get(eventId)??[],honour]);};
-  for(const [playerId,awards] of high)for(const award of awards)for(const eventId of new Set(award.battles.map(row=>row.eventId)))
+  // A medal with grades is news only where its grade rose.
+  for(const [playerId,awards] of high)for(const award of awards)if(award.rises)for(const [eventId,rise] of new Map(award.rises.map(row=>[row.eventId,row])))
+    add(eventId,{kind:'HIGH_DISTINCTION',playerId,name:award.name,description:award.description,rank:rise.rank,matchIds:[rise.matchId]});
+  else for(const eventId of new Set(award.battles.map(row=>row.eventId)))
     if(eventId)add(eventId,{kind:'HIGH_DISTINCTION',playerId,name:award.name,description:award.description,rank:null,matchIds:publicBattles(award,{eventId}).map(row=>row.matchId)});
   for(const [playerId,awards] of schools)for(const award of awards)if(!award.epithet)
     add(eventOf.get(award.matchId),{kind:'RARE',playerId,name:award.name,description:award.description,rank:null,matchIds:[award.matchId]});

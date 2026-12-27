@@ -132,5 +132,11 @@ test('a blocked readiness names its blockers and cannot be opened; recognition r
   await act(async()=>shelf.root.render(React.createElement(RecognitionShelf,{key:'defeated',repository:defeatedRepository})));
   assert.ok(shelf.document.body.textContent!.includes('This Season’s campaign ended in defeat. Earlier qualification is pending.'));
   assert.doesNotMatch(shelf.document.body.textContent!,/Developing/);
+  const graded=(grade:number)=>({...mixed,myHighDistinctions:async()=>({distinctions:[{id:'AR2_HIGH_LAST_STANDARD',name:'The Last Standard',grade,victories:grade?2:0,nextGradeAt:4,milestones:[]}],pendingBattles:0})}) as unknown as LeagueRepository;
+  const medals=()=>[...shelf.document.querySelectorAll('.honour-picture')].map(image=>image.getAttribute('src'));
+  await act(async()=>shelf.root.render(React.createElement(RecognitionShelf,{key:'graded',repository:graded(2)})));
+  assert.equal(medals().length,1);assert.match(medals()[0]!,/-2\.webp$/);
+  await act(async()=>shelf.root.render(React.createElement(RecognitionShelf,{key:'none',repository:graded(0)})));
+  assert.deepEqual(medals(),[],'no medal before the first grade');
   await act(async()=>shelf.root.unmount());shelf.dom.window.close();dom.window.close();
 });

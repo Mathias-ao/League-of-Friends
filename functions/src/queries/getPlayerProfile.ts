@@ -8,7 +8,9 @@ import { grandOpening } from "../domain/grandOpening.js";
 import { holderAt, performance } from "../engines/trophies.js";
 import { PROFILE_HONOURS, type OwnPlayerPart, type ProfileHonour } from "../pages/playerPage.js";
 import { readTrophies } from "../services/competitiveRecordsProjection.js";
+import { wardrobe } from "../pages/wornPage.js";
 import { readPage } from "../services/storedPages.js";
+import { wear } from "../services/wornHonours.js";
 import { playerMap, publicPlayer } from "./querySupport.js";
 
 interface PlayerProfileInput {
@@ -67,7 +69,8 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
   });
 
   // A High Distinction names every Battle it was earned in, by its Event. A renamed Event shows at once.
-  const honours = [...(page.veiled ?? shared).honours, ...held].sort((a, b) => PROFILE_HONOURS.indexOf(a.kind) - PROFILE_HONOURS.indexOf(b.kind));
+  const { honours: earned, records } = page.veiled ?? shared;
+  const honours = [...earned, ...held].sort((a, b) => PROFILE_HONOURS.indexOf(a.kind) - PROFILE_HONOURS.indexOf(b.kind));
   const eventIds = [...new Set([...honours, ...(page.own?.awards ?? [])].flatMap((award: { battles?: { eventId: string | null }[] }) => (award.battles ?? []).flatMap((row) => row.eventId ?? [])))];
   const events = new Map((await Promise.all(eventIds.map((id) => db.collection(collections.events).doc(id).get()))).map((event) => [event.id, event.data()?.title]));
   const title = (eventId: string | null) => eventId === null ? "War Room contest" : String(events.get(eventId) ?? eventId);
@@ -84,7 +87,7 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
         matchesWon: row?.wins ?? 0,
         matchesLost: row?.losses ?? 0,
       } : shared.season?.competition ?? null,
-      recordsHeld: shared.season?.recordsHeld ?? [],
+      recordsHeld: records.season,
     };
   }
 
@@ -106,14 +109,16 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
       powerRatingAlgorithmVersion: player.powerRatingAlgorithmVersion ?? null,
       ...(own || actor.role === "ADMIN" ? { goldBalance: Number(player.goldBalance ?? 0) } : {}),
     },
-    lifetime: shared.lifetime,
+    lifetime: { ...shared.lifetime, recordsHeld: records.lifetime },
     activeSeason: season,
     // The collection below also holds what is still behind the veil, so only its owner reads it.
     achievements: honours.map((honour) => ({ ...honour, ...named(honour.battles, title) })),
     ...(own ? {
+      // As it stands now, for the control on the player's own profile.
+      wornChoice: wear(wardrobe(earned), player.wornChoice).choice,
       achievementCollection: page.own!.awards.map(({ status: _, leagueWide: _school, epithet: _title, eventId: _event, rises: _rises, ...award }) => ({ ...award, ...named(award.battles, title) })),
       chronicleShowcase: { selectedRecords: (player.showcasedRecordCodes ?? []).filter((code) => typeof code === "string").slice(0, 3)
-        .flatMap((code) => shared.lifetime.recordsHeld.filter((record) => record.code === code)) },
+        .flatMap((code) => records.lifetime.filter((record) => record.code === code)) },
     } : {}),
     opponents: others(shared.opponents),
     teammates: others(shared.teammates),

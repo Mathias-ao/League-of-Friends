@@ -1,7 +1,7 @@
 import {db} from '../config/firebase.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
 import {grandOpening} from '../domain/grandOpening.js';
-import {poolCondition,type RecordStanding} from '../engines/competitiveRecords.js';
+import {poolCondition,recordShown,type RecordStanding} from '../engines/competitiveRecords.js';
 import {COMPETITIVE_RECORDS,FEATURED_READINGS} from '../engines/recognitionCatalogue.js';
 import {CONFIRMED_BY_GENUINE_RECORDING} from '../engines/recordingEvidence.js';
 import type {FeaturedRecord,StatisticsDataset} from '../engines/statisticsExperience.js';
@@ -22,7 +22,7 @@ export async function readFeaturedRecords(seasonId:string):Promise<NonNullable<S
   const all=(rows:FirebaseFirestore.QuerySnapshot):FeaturedRecord[]=>{
     // What a War Room contest brought stays unmentioned until the Grand Opening.
     const held=rows.docs.flatMap(doc=>{
-      const row=doc.data() as RecordStanding,shown=opened||row.beforeOpening===undefined?row:row.beforeOpening;
+      const row=doc.data() as RecordStanding,shown=recordShown(row,opened);
       return shown?[{...row,value:shown.value,holders:shown.holders,code:doc.id}]:[];
     }).sort((a,b)=>a.code<b.code?-1:1);
     return [...COMPETITIVE_RECORDS,...FEATURED_READINGS].flatMap(({id,name,tab}):FeaturedRecord[]=>{

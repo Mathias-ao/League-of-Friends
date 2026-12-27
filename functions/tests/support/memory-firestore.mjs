@@ -32,7 +32,7 @@ export function memoryFirestore(initial=[]) {
     return {docs,empty:!docs.length,size:docs.length};
   };
   function ref(path,isCollection=false,filters=[],order=null,cap=null,start=null) {
-    return {firestore:db,path,id:path.split("/").at(-1),isCollection,filters,order,cap,start,
+    return {firestore:db,path,get parent(){const at=path.lastIndexOf("/");return at<0?null:ref(path.slice(0,at),!isCollection);},id:path.split("/").at(-1),isCollection,filters,order,cap,start,
       doc:id=>ref(path+"/"+(id??"auto-"+(++nextId))),collection:id=>ref(path+"/"+id,true),
       where:(field,op,value)=>ref(path,true,[...filters,[field,op,value]],order,cap,start),
       orderBy:(field,direction)=>ref(path,true,filters,[field,direction],cap,start),
@@ -44,9 +44,12 @@ export function memoryFirestore(initial=[]) {
       get:async()=>isCollection?query(path,filters,order,cap,start):snapshot(path)};
   }
   Object.defineProperty(db,"collection",{configurable:true,value:path=>ref(path,true)});
+  // Every collection of one name, at any depth. Only whole ones are read.
+  Object.defineProperty(db,"collectionGroup",{configurable:true,value:name=>({isGroup:true,get:async()=>{
+    const docs=[...records.keys()].filter(key=>key.split("/").at(-2)===name).map(snapshot);return {docs,empty:!docs.length,size:docs.length};}})});
   Object.defineProperty(db,"runTransaction",{configurable:true,value:async callback=>{
     const staged=new Map(records);let wrote=false;
-    const tx={delete:reference=>{wrote=true;staged.delete(reference.path);},get:async reference=>{assert.equal(wrote,false,"Firestore reads must precede all writes");return reference.isCollection?query(reference.path,reference.filters,reference.order,reference.cap,reference.start):snapshot(reference.path);},
+    const tx={delete:reference=>{wrote=true;staged.delete(reference.path);},get:async reference=>{assert.equal(wrote,false,"Firestore reads must precede all writes");if(reference.isGroup)return reference.get();return reference.isCollection?query(reference.path,reference.filters,reference.order,reference.cap,reference.start):snapshot(reference.path);},
       create:(reference,data)=>{assert.equal(staged.has(reference.path),false,"create requires a new document");wrote=true;staged.set(reference.path,data);},
       set:(reference,data,options)=>{wrote=true;staged.set(reference.path,options?.merge?{...staged.get(reference.path),...data}:data);},
       update:(reference,data)=>{assert.equal(staged.has(reference.path),true,"update requires an existing document");wrote=true;staged.set(reference.path,{...staged.get(reference.path),...data});}};

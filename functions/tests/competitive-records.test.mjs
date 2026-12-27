@@ -138,6 +138,10 @@ test('exact ties share a record, one player holds it once, and measuring methods
   farms[1].facts.methods.PLACEMENTS='unknown';assert.equal(of(farms).AR2_REC_FARMS.value,90);
   assert.deepEqual(winStreakRecord([{playerId:'a',longestWinStreak:4},{playerId:'b',longestWinStreak:4},{playerId:'c',longestWinStreak:1}])[0].holders.map(row=>row.playerId),['a','b']);
   assert.deepEqual(winStreakRecord([{playerId:'c',longestWinStreak:1}]),[],'one win is no streak');
+  const [run]=winStreakRecord([{playerId:'a',longestWinStreak:5,eventLongestWinStreak:3},{playerId:'b',longestWinStreak:4},{playerId:'b',longestWinStreak:2}]);
+  assert.deepEqual([run.value,run.holders[0].playerId,run.beforeOpening.value,run.beforeOpening.holders.map(row=>row.playerId)],[5,'a',4,['b']],'without the wins of a War Room contest');
+  assert.equal(winStreakRecord([{playerId:'a',longestWinStreak:2,eventLongestWinStreak:1}])[0].beforeOpening,null);
+  assert.equal(Object.hasOwn(winStreakRecord([{playerId:'a',longestWinStreak:3},{playerId:'b',longestWinStreak:2,eventLongestWinStreak:1}])[0],'beforeOpening'),false);
 });
 
 test('a record of a War Room contest also keeps what the Events alone give',()=>{

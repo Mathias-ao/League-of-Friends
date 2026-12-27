@@ -50,9 +50,9 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   assert.equal(document.querySelector('.event-points tr.is-yours td:last-child')?.textContent,'11');
   await click('.battle-overlay header button');
   assert.equal(document.querySelectorAll('.medals .medal-action').length,5);
-  assert.equal(document.querySelectorAll('.medals .event-accomplishment-emblem').length,5);
+  assert.equal(document.querySelectorAll('.medals .decoration').length,5);
   const ranks=released.roundoff!.showcase!.map(item=>item.rank);assert.deepEqual(ranks,[...ranks].sort((a,b)=>a-b));
-  assert.equal(document.querySelector('.medals .event-accomplishment-emblem')?.getAttribute('data-emblem'),'crown');
+  assert.equal(document.querySelector('.medals .decoration')?.getAttribute('data-emblem'),'crown');
   const first=released.roundoff!.showcase![0];
   assert.ok(!document.querySelector('.medals')!.textContent!.includes(first.detail));
   const medal=document.querySelector<HTMLButtonElement>('.medal-action')!;
@@ -98,7 +98,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const active={...released,event:{...released.event,status:'ACTIVE',resultsRelease:undefined}};
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:active})));
   assert.ok(document.querySelector('.season-gain[data-available=true]'),'validated roundoff appears during play without release metadata');
-  assert.equal(document.querySelectorAll('.event-accomplishment-emblem').length,5);
+  assert.equal(document.querySelectorAll('.decoration').length,5);
   assert.equal(hasAvailableRoundoff({...active,roundoff:{...active.roundoff!,revision:0}}),false);
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:{...released,roundoff:{...released.roundoff!,showcase:undefined}}})));
   assert.ok(document.querySelector('.season-gain[data-available=true]'),'legacy released points remain readable');

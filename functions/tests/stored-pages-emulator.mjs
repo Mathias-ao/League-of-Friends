@@ -5,6 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {DocumentReference,Timestamp,Transaction} from 'firebase-admin/firestore';
 import {db} from '../lib/config/firebase.js';
 import {buildPlayerPage} from '../lib/pages/playerPage.js';
+import {buildWornPage} from '../lib/pages/wornPage.js';
 import {augmentSeasonShowcase} from '../lib/engines/seasonShowcaseProjection.js';
 import {projectStatistics} from '../lib/engines/statisticsExperience.js';
 import {buildBattlePage,buildSeasonStatisticsPage} from '../lib/pages/statisticsPages.js';
@@ -95,7 +96,7 @@ async function agree(label){
 live();const before=await views();
 assert.equal((await db.collection('pages').get()).size,0);
 stored();assert.deepEqual(await views(),before);
-assert.deepEqual((await db.collection('pages').get()).docs.map(doc=>doc.id).sort(),['battle_S2M0','battle_S2M1','event_E1','player_a','player_d','player_emperor','season_S2','statistics_S2']);
+assert.deepEqual((await db.collection('pages').get()).docs.map(doc=>doc.id).sort(),['battle_S2M0','battle_S2M1','event_E1','player_a','player_d','player_emperor','season_S2','statistics_S2','worn_league']);
 await db.doc('leaguePointLedger/hidden').set({seasonId:'S2',playerId:'a',matchId:'S2M0',amountUnits:4});
 const builtAt=(await row('season_S2')).builtAt;await views();
 assert.ok(builtAt.isEqual((await row('season_S2')).builtAt),'a current page is not built again');
@@ -146,7 +147,7 @@ async function fire(path,beforeData,afterData){
   const [pattern,handler,names]=handlers.find(([pattern])=>pattern.test(path))??assert.fail('No trigger watches '+path);
   await handler.run({params:Object.fromEntries(pattern.exec(path).slice(1).map((value,i)=>[names[i],value])),data:{before:snapshot(beforeData),after:snapshot(afterData)}});
 }
-for(const [page,build,id] of [['season_S2',buildSeasonPage,'S2'],['player_a',buildPlayerPage,'a'],['player_b',buildPlayerPage,'b'],['event_E1',buildEventPage,'E1'],['battle_S2M1',buildBattlePage,'S2M1'],['statistics_S2',buildSeasonStatisticsPage,'S2']]){
+for(const [page,build,id] of [['season_S2',buildSeasonPage,'S2'],['player_a',buildPlayerPage,'a'],['player_b',buildPlayerPage,'b'],['event_E1',buildEventPage,'E1'],['battle_S2M1',buildBattlePage,'S2M1'],['statistics_S2',buildSeasonStatisticsPage,'S2'],['worn_league',buildWornPage,'league']]){
   await readPage(...page.split('_'));
   read.clear();await db.runTransaction(tx=>build(tx,id),{readOnly:true});
   const inputs=[...read];assert.ok(inputs.length>(page.startsWith('battle')?3:10),page);
@@ -227,6 +228,11 @@ const opened={personalityRevelation:{version:'AOF_WAR_ROOM_GRAND_OPENING_V1',sta
 await without('leagueState/singleton',opened,async()=>{
   assert.deepEqual(await names(),[['A School of a contest',null],['A School',null],['Medal',2],['Not public',null],['Secret epithet',null],['Shown · Expert',null],['Won in a contest',1]].map(([name,battles])=>[name,battles??undefined]));await agree('after the Grand Opening');});
 assert.deepEqual(await names(),[['A School',undefined],['Medal',1],['Shown',undefined]]);
+// What everyone wears follows the same veil, on the ladder and for the Emperor.
+const worn=async()=>{const {emperor,leaderboard}=await start('b');return Object.fromEntries([emperor,...leaderboard].map(p=>[p.playerId,p.worn]));},medals=(...names)=>names.map(name=>({name,rank:null}));
+assert.deepEqual((await worn()).a,{medals:medals('Medal')});assert.deepEqual((await worn()).emperor,{medals:medals('Medal')});
+await without('leagueState/singleton',opened,async()=>assert.deepEqual((await worn()).a,{title:'Secret epithet',medals:medals('Medal','Won in a contest')}));
+assert.doesNotMatch(JSON.stringify(await row('worn_league')),/contest|Secret epithet|School|Not public|achievementCollection/i);
 await agree('after the rights');
 
 // The Imperial Verdict is sealed until the Event starts, also when its page is stored and when a start is moved later.

@@ -3,13 +3,14 @@ import {Player,type PlayerRecord} from '../domain/league';
 import {numeral} from '../domain/pastSeasons';
 import {formatLeaguePoints} from '../domain/seasonPoints';
 import {HeraldicShield,StoneArch} from './RetainerPortrait';
+import {WornHonours,WornTitle} from './WornHonours';
 
 const winLoss=(row:PlayerRecord)=>row.wins!=null&&row.losses!=null?row.wins+'–'+row.losses:'—';
 
 /** The Emperor's banner: royal cloth with an embroidered hem, above and outside the ranking. */
 export function EmperorBanner({emperor,mine=false,openPlayer}:{emperor:PlayerRecord;mine?:boolean;openPlayer:(id:string)=>void}){
   return <button type="button" className={'emperor-banner'+(mine?' mine':'')} onClick={()=>openPlayer(emperor.playerId)}>
-    <Crown size={34} strokeWidth={1.4} aria-label="Emperor"/><StoneArch mark={new Player(emperor).initials}/><strong>{emperor.steamName}</strong>
+    <Crown size={34} strokeWidth={1.4} aria-label="Emperor"/><StoneArch mark={new Player(emperor).initials}/><strong>{emperor.steamName}<WornHonours player={emperor}/></strong>
     <span>{winLoss(emperor)}</span><b>{formatLeaguePoints(emperor.leaguePoints??0)}<span className="visually-hidden"> points</span></b></button>;
 }
 
@@ -42,9 +43,9 @@ export function SeasonLadder({rows,viewerId,openPlayer}:{rows:readonly PlayerRec
     const tied=rows.some(other=>other!==row&&(other.leaguePoints??0)===points&&other.rank!==row.rank);
     return <tr key={row.playerId} className={[first?'place-1':'',mine?'mine':''].join(' ').trim()||undefined}>
       <td><span className="ladder-rank">{first?<><RankMedal rank={rank}/><span className="visually-hidden">{rank}</span></>:<b>{rank}</b>}<Movement row={row} rank={rank}/></span></td>
-      <th scope="row"><button type="button" className="ladder-name" onClick={()=>openPlayer(row.playerId)}><HeraldicShield player={row}/><span>{row.steamName}{mine&&<span className="visually-hidden"> (you)</span>}
+      <th scope="row"><button type="button" className="ladder-name" onClick={()=>openPlayer(row.playerId)}><HeraldicShield player={row}/><span>{row.steamName}{mine&&<span className="visually-hidden"> (you)</span>}<WornHonours player={row}/><WornTitle player={row}/>
         {tied&&<small>{row.mainEventWins??0} Main Event wins, {row.warmupWins??0} Warmup wins</small>}</span></button></th>
-      <td>{winLoss(row)}</td><td>{formatLeaguePoints(points)}</td></tr>;
+      <td>{winLoss(row)}</td><td data-record={winLoss(row)}>{formatLeaguePoints(points)}</td></tr>;
   };
   return <table className="season-ladder"><thead><tr><th scope="col">#</th><th scope="col">Retainer</th><th scope="col">W–L</th><th scope="col">Points</th></tr></thead>
     <tbody>{rows.map(entry)}</tbody></table>;

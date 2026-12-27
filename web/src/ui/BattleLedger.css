@@ -626,6 +626,7 @@
 }
 .bl-honours .decoration {
   width: 110px;
+  height: auto;
 }
 .bl-honours .battle-accomplishments > .eyebrow {
   font: 600 17px Cinzel;
