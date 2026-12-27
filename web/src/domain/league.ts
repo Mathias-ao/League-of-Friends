@@ -3,7 +3,9 @@ import type {GameConfiguration} from '../../../functions/src/domain/types';
 import type {EventWarmupChallengeInput,EventWarmupMode,EventWarmupOption} from './eventAdministration';
 export type Page = 'season' | 'events' | 'battles' | 'players' | 'war-room' | 'statistics';
 export type Membership = 'SIGNED_OUT' | 'UNLINKED' | 'PENDING' | 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
-export interface PlayerRecord { leagueAlias?:string|null;steamPersonaName?:string|null;nicknames?:string[];playerId:string; steamName:string; avatarUrl?:string|null; role?:'PLAYER'|'ADMIN'; currentPowerRating?:number|null; provisionalRating?:boolean; leaguePoints?:number;mainEventWins?:number;warmupWins?:number;mainEventsPlayed?:number;warmupsPlayed?:number; rank?:number;/** The rank before the last settled Event of the Season, only as the server states it. */ rankBefore?:number|null; wins?:number|null; losses?:number|null; }
+export interface PlayerRecord { leagueAlias?:string|null;steamPersonaName?:string|null;nicknames?:string[];playerId:string; steamName:string; avatarUrl?:string|null; role?:'PLAYER'|'ADMIN'; currentPowerRating?:number|null; provisionalRating?:boolean; leaguePoints?:number;mainEventWins?:number;warmupWins?:number;mainEventsPlayed?:number;warmupsPlayed?:number; rank?:number;/** The rank before the last settled Event of the Season, only as the server states it. */ rankBefore?:number|null; wins?:number|null; losses?:number|null;
+  /** The honours shown beside the name: one title, the trophies held right now and at most two High Distinctions, only what everyone may see. `rank` is the grade of a High Distinction that has grades. */
+  worn?:{title?:string|null;medals?:{name:string;rank?:number|null}[];trophies?:string[]}|null; }
 export class Player {
   constructor(readonly record:PlayerRecord) {}
   get id(){return this.record.playerId;}

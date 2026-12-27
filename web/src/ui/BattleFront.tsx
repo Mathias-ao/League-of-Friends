@@ -1,6 +1,6 @@
 import {useId,useState,type CSSProperties,type ReactNode} from 'react';
 import {Swords,Castle} from 'lucide-react';
-import {formatName,type MatchDetail} from '../domain/league';
+import {formatName,type MatchDetail,type PlayerRecord} from '../domain/league';
 import {formatLeaguePoints} from '../domain/seasonPoints';
 import {formatTime,type GameStatistics} from '../domain/statistics';
 import {civilizationById,civilizationName} from '../data/civilizations';
@@ -8,6 +8,7 @@ import {Device} from './BattleLedgerMuster';
 import {Sigil} from './BattleStatistics';
 import {TeamStandard,teamSurvival,type SurvivalEvidence} from './TeamStandard';
 import {Rules} from './EventField';
+import {WornHonours,WornTitle,wornWords} from './WornHonours';
 import './Procession.css';
 
 function FieldNote({label,children,className}:{label:ReactNode;children:ReactNode;className?:string}){
@@ -20,7 +21,9 @@ function FieldNote({label,children,className}:{label:ReactNode;children:ReactNod
   </div>;
 }
 
-export function BattleFront({data,game,record,openPlayer,preview,evidence}:{evidence?:SurvivalEvidence;
+export function BattleFront({data,game,record,openPlayer,preview,evidence,players=[]}:{evidence?:SurvivalEvidence;
+  /** The Battle itself does not say what its players wear; the league's own list does. */
+  players?:readonly PlayerRecord[];
   data:MatchDetail;game:MatchDetail['games'][number];record?:GameStatistics;
   openPlayer:(id:string)=>void;preview:boolean
 }){
@@ -55,10 +58,12 @@ export function BattleFront({data,game,record,openPlayer,preview,evidence}:{evid
           const civ=name?civilizationById(name)??(!reading?.civilization&&p.civilization?civilizationById(p.civilization):null):null;
           const points=!contested&&match.status==='COMPLETED'&&match.scoringState!=='DISPUTED'?
             match.scoringBreakdown?.find(row=>row.playerId===p.playerId):null;
+          const wearer=players.find(row=>row.playerId===p.playerId)??p;
           return <div key={p.playerId} className="front-player">
-            <button type="button" onClick={()=>openPlayer(p.playerId)} aria-label={'Profile · '+p.steamName}>
+            <button type="button" onClick={()=>openPlayer(p.playerId)} aria-label={['Profile',p.steamName,wornWords(wearer)].filter(Boolean).join(' · ')}>
               <Device result={eliminated?'Defeat':outcome} style={{}}>{p.steamName.slice(0,1)}</Device>
-              <strong>{p.steamName}</strong></button>
+              <strong>{p.steamName}<WornHonours player={wearer}/></strong></button>
+            <WornTitle player={wearer}/>
             {eliminated&&<small>Eliminated</small>}
             {outcome&&<b data-result={eliminated?'Defeat':outcome}>{outcome}</b>}
             {name?<FieldNote label={<><Sigil name={name}/>{name}</>}>
