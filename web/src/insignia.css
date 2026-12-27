@@ -3,6 +3,10 @@
 .concluded{--insignia-light:#d0c8b8;--insignia-tone:#a39a88;--insignia-mid:#aba290;--insignia-deep:#756d5f}
 .event-tile.concluded .event-tile-face{--insignia-light:#5d5a54;--insignia-tone:#4a4844;--insignia-mid:#4f4d48;--insignia-deep:#3c3a37;--insignia-cut:#a39a88}
 
+/* The twelve challenges: forged steel and imperial red. */
+.challenge-insignia{flex:none;overflow:visible}
+.register-roll .challenge-insignia{margin-inline:-2.5px}
+
 /* The library in the Event form. */
 .insignia-gallery{min-width:0;border:1px solid #b08a4b59}
 .insignia-chosen{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px;border-bottom:1px solid #b08a4b59;background:linear-gradient(180deg,#33271c,#251b13);color:#f0e4cc}
