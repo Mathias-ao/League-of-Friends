@@ -89,3 +89,20 @@ test('a record nobody holds is Unclaimed, a tie is named, and missing records le
     assert.deepEqual(await show(undefined).then(({text,table})=>[/could not be loaded/.test(text),table]),[true,true]);
   }finally{dom.window.close();}
 });
+
+test('the hall tells Pending from Unclaimed, keeps other conditions apart, and counts only official records',async()=>{
+  const {renderToStaticMarkup}=await import('react-dom/server');
+  const {RecordHall,RecordLine}=await import('../src/ui/RecordHall');
+  const row=(code:string,tab:string,holder='',extra={})=>({code,name:code,tab,unit:'seconds',value:holder?600:null,holders:holder?[{playerId:holder,name:holder,matchId:'m'}]:[],...extra});
+  const props={viewerId:'Ada',chapter:'',openMatch:()=>{},openDiscipline:()=>{},retry:()=>{}},text=(html:string)=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+  const season=[row('FEUDAL','Opening','Ada'),row('FEUDAL__WATER','Opening','Bo',{condition:'water maps'}),row('AR2_REC_RAID_RESPONSE','Execution'),row('SCOUT','Map Presence','',{pending:'No map size is settled yet.'}),row('RELICS','Map Presence')];
+  const hall=text(renderToStaticMarkup(React.createElement(RecordHall,{...props,records:{season,league:[]}})));
+  assert.match(hall,/SCOUT Pending No map size is settled yet\./);assert.match(hall,/RELICS Unclaimed/);
+  assert.match(hall,/Ada 1 .*Unclaimed 1 /,'neither a Pending record nor a featured reading counts as unclaimed');
+  assert.match(hall,/Records under other conditions \(1\).*water maps/);
+  const line=(records:typeof season)=>text(renderToStaticMarkup(React.createElement(RecordLine,{records:{season:records,league:[]},category:'Map Presence',viewerId:'Ada',open:()=>{}})));
+  assert.match(line(season),/2 records in Map Presence You hold none · 1 unclaimed/);
+  const sizes=[row('SCOUT__LAND_MAP_120','Map Presence','Ada',{condition:'120-tile map'}),row('SCOUT__LAND_MAP_200','Map Presence','Bo',{condition:'200-tile map'}),row('RELICS','Map Presence')];
+  assert.match(line(sizes),/2 records in Map Presence You hold 1 · 1 unclaimed/,'one record in several map sizes is one record');
+  assert.doesNotMatch(text(renderToStaticMarkup(React.createElement(RecordHall,{...props,records:{season:sizes,league:[]}}))),/other conditions/);
+});
