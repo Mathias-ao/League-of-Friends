@@ -35,12 +35,9 @@
   display:inline-flex;align-items:center;gap:.5rem;min-height:46px;padding:.2rem 1rem .2rem .75rem;border:1px solid #38342f;
   background:linear-gradient(180deg,#1a1918,#0e0d0d);color:var(--ico-muted);font:600 .94rem Cinzel,serif;letter-spacing:.02em;
 }
-.ico-room .ico-toolbar button .relationship-insignia {opacity:.6}
 .ico-room .ico-toolbar button:hover:not(:disabled) {border-color:#82623e;color:#f2e6cf}
 .ico-room .ico-toolbar button[aria-pressed="true"] {border-color:#c9a765;background:linear-gradient(180deg,#3d3020,#1b1610);box-shadow:inset 0 1px #e3c18b59,inset 0 -2px #c9a765;color:#fff0cf}
-.ico-room .ico-toolbar button[aria-pressed="true"] .relationship-insignia {opacity:1}
 .ico-room .ico-toolbar button:disabled {opacity:1;color:#a39885;cursor:default}
-.ico-toolbar button:disabled .relationship-insignia {opacity:.35}
 .ico-focus {display:flex;align-items:center;gap:.6rem;margin-inline-start:auto;color:var(--ico-muted);font-size:.92rem}
 .ico-focus select {min-height:44px;max-width:190px;padding:.3rem .6rem;border:1px solid #3a3733;background:#0e0d0d;color:var(--ico-ink);font:inherit}
 .ico-room select:focus-visible {outline:2px solid #f3cfc9;outline-offset:3px}
@@ -87,7 +84,7 @@
   display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;padding:0 1% 2%;pointer-events:none;
 }
 /* A bronze medallion on the foot of the arch. */
-.ico-room .ico-seal,.ico-pin {display:grid;place-items:center;border:1px solid #1a130b;border-radius:50%;background:radial-gradient(circle at 38% 28%,#37302a,#0c0a09 72%);box-shadow:0 0 0 2px #8a6b41,0 0 0 3px #1a130b,0 4px 8px 2px #000b,inset 0 1px 3px #000}
+.ico-room .ico-seal {display:grid;place-items:center;border:1px solid #1a130b;border-radius:50%;background:radial-gradient(circle at 38% 28%,#37302a,#0c0a09 72%);box-shadow:0 0 0 2px #8a6b41,0 0 0 3px #1a130b,0 4px 8px 2px #000b,inset 0 1px 3px #000}
 .ico-room .ico-seal {width:46px;height:46px;pointer-events:auto}
 .ico-room .ico-seal:hover {box-shadow:0 0 0 2px #d9ab58,0 0 0 3px #1a130b,0 4px 8px 2px #000b}
 /* A small engraved plaque; it turns red under the hand. */
@@ -126,18 +123,31 @@
 }
 .ico-threads {position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:2;overflow:hidden;animation:ico-drawn .35s .2s ease both}
 @keyframes ico-drawn {from {opacity:0}}
-.ico-cord,.ico-pin {transition:opacity .18s}
-:is(.ico-cord,.ico-pin)[data-emphasis="faint"] {opacity:.13}
+.ico-cord {transition:opacity .18s}
+.ico-cord[data-emphasis="faint"] {opacity:.13}
+/* Real things lie on the stone, told apart by their shape: hemp rope for Bond, a studded war strap for Rivalry, a chain for Hostility. */
 .ico-cord path {fill:none;stroke-linecap:round;stroke-linejoin:round}
-/* Real cords, lying on the stone: grey-blue wool for Bond, dark red silk for Rivalry, an iron chain for Hostility. */
-.ico-cord {--body:#4c6074;--turn:#93a5b5;filter:drop-shadow(0 4px 3px #000)}
-.ico-cord[data-track="rivalry"] {--body:#6b1f26;--turn:#b0565a}
-.ico-cord[data-track="hostility"] {--body:#6f6c68;--turn:#c3beb5}
+.ico-cord path.flat {stroke-linecap:butt}
+.ico-cord {--body:#6f6c68;--turn:#c3beb5;filter:drop-shadow(0 4px 3px #000)}
 .ico-cord .cord-edge {stroke:#080605}
 .ico-cord .cord-body {stroke:var(--body)}
 .ico-cord .cord-turn {stroke:var(--turn);opacity:.8}
+.ico-cord .rope-body {stroke:#8c7450}
+.ico-cord .rope-light {stroke:#c6ab7b;opacity:.75}
+.ico-cord .rope-seam {stroke:#33240f}
+.ico-cord .lash-body {stroke:#2f4d6b}
+.ico-cord .lash-turn {stroke:#7d9ab5}
+.ico-cord .strap-body {stroke:#6a171f}
+.ico-cord .strap-light {stroke:#a5434a}
+.ico-cord path:is(.strap-stud,.strap-spike) {fill:#a3a5a9;stroke:#0b0808;stroke-width:1.1}
+.ico-cord path.strap-glint {fill:#eceded}
 .ico-cord .cord-tip {fill:#c9a765;stroke:#1a130b;stroke-width:1}
-.ico-pin {position:absolute;z-index:2;width:40px;height:40px;transform:translate(-50%,-50%);pointer-events:none;animation:ico-drawn .35s .3s ease both}
+/* The fourth milestone has gilded fittings. */
+.ico-cord:is([data-stage="4"],[data-stage="5"]) path:is(.strap-stud,.strap-spike) {fill:#cfa250}
+.ico-cord:is([data-stage="4"],[data-stage="5"]) .lash-turn {stroke:#e0b768}
+.ico-cord-sample {flex:none;overflow:hidden;opacity:.62}
+.ico-toolbar button[aria-pressed="true"] .ico-cord-sample {opacity:1}
+.ico-toolbar button:disabled .ico-cord-sample {opacity:.3}
 .ico-screen[data-emphasis] .ico-seat:not([data-related],[data-selected],:hover,:focus-within) {filter:brightness(.34) saturate(.6)}
 .ico-seat {transition:filter .18s}
 .ico-plinth {display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(180deg,#141312,#0b0a09)}
@@ -301,7 +311,7 @@
   .ico-window-challenge .war-room-duels form>label:is(:nth-of-type(1),:nth-of-type(4)) {grid-column:1/-1}
   .ico-window-challenge form>footer .ico-primary {flex:1}
 }
-@media(prefers-reduced-motion:reduce){.ico-stone,.ico-portrait-anchor,.ico-seat,.ico-cord,.ico-pin {transition:none}.ico-threads,.ico-pin,.ico-room::before {animation:none}}
+@media(prefers-reduced-motion:reduce){.ico-stone,.ico-portrait-anchor,.ico-seat,.ico-cord {transition:none}.ico-threads,.ico-room::before {animation:none}}
 @media(forced-colors:active){
   .ico-room button:focus-visible,.ico-window :is(button,input,select):focus-visible {outline-color:Highlight}
   .ico-cord path {stroke:LinkText}
@@ -359,3 +369,8 @@ body:has(.ico-room) .main-nav .nav-item.active {color:#e4646b;background:radial-
 .ico-room::before {content:"";position:fixed;inset:0;z-index:60;background:#000;pointer-events:none;opacity:0;animation:ico-threshold .85s ease-out}
 @keyframes ico-threshold {from {opacity:.88}}
 .ico-window .modal-body:has(.retainer-page) .ico-switch button[aria-pressed="true"] {border-color:#c9a765}
+.ico-offers {display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:0 0 1.2rem}
+.ico-offers button {display:inline-flex;align-items:center;gap:.6rem;min-height:46px;padding:.2rem 1rem .2rem .7rem;border:1px solid #38342f;background:linear-gradient(180deg,#1a1918,#0e0d0d);color:var(--ico-muted);font:600 .96rem Cinzel,serif;cursor:pointer}
+.ico-offers button:hover {border-color:#82623e;color:#f2e6cf}
+.ico-offers button[aria-pressed="true"] {border-color:#c9a765;background:linear-gradient(180deg,#3d3020,#1b1610);box-shadow:inset 0 -2px #c9a765;color:#fff0cf}
+.ico-none {margin:.4rem 0 1rem;text-align:center}

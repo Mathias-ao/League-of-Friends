@@ -33,12 +33,12 @@ test('the relationship window tells each side apart and never speaks of a fifth 
   assert.match(show([{track:'rivalry',stage:5,direction:'OUTGOING'}]),/Archrival/);
 });
 
-test('one cord for each track: plaited when both hold it, single from the one who does, and never more than both have reached',()=>{
+test('one cord for each track: heavy when both hold it, light from the one who does, and never more than both have reached',()=>{
   const cords=(marks:object[])=>cordsOf({ids:['a','b'],marks} as never);
-  assert.deepEqual(cords([{track:'bond',stage:3,direction:'OUTGOING'},{track:'bond',stage:3,direction:'INCOMING'}]),[{track:'bond',stage:3,top:3,holder:undefined,higher:undefined}]);
-  assert.deepEqual(cords([{track:'rivalry',stage:4,direction:'INCOMING'},{track:'rivalry',stage:2,direction:'OUTGOING'}]),[{track:'rivalry',stage:2,top:4,holder:undefined,higher:1}]);
-  assert.deepEqual(cords([{track:'hostility',stage:2,direction:'OUTGOING'}]),[{track:'hostility',stage:2,top:2,holder:0,higher:0}]);
-  assert.deepEqual(cords([{track:'bond',stage:4}]),[{track:'bond',stage:4,top:4,holder:undefined,higher:undefined}]);
+  assert.deepEqual(cords([{track:'bond',stage:3,direction:'OUTGOING'},{track:'bond',stage:3,direction:'INCOMING'}]),[{track:'bond',stage:3,holder:undefined}]);
+  assert.deepEqual(cords([{track:'rivalry',stage:4,direction:'INCOMING'},{track:'rivalry',stage:2,direction:'OUTGOING'}]),[{track:'rivalry',stage:2,holder:undefined}]);
+  assert.deepEqual(cords([{track:'hostility',stage:2,direction:'OUTGOING'}]),[{track:'hostility',stage:2,holder:0}]);
+  assert.deepEqual(cords([{track:'bond',stage:4}]),[{track:'bond',stage:4,holder:undefined}]);
 });
 
 test('equal standing on both sides is told once, unequal standing with the name of each',()=>{

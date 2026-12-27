@@ -50,17 +50,14 @@ export const rankPairs=(pairs:VisiblePair[])=>[...pairs].sort((a,b)=>
   highest(b)-highest(a)||developed(b).localeCompare(developed(a))||keyOf(a).localeCompare(keyOf(b)));
 
 /** One cord for each track between two Retainers, whatever both directions say. `holder` is the one side that holds it alone (0 or 1); without it
- * both do, or the source does not tell sides apart. `stage` is what the cord may claim for both; `top` is the highest standing, held by `higher`
- * alone where the two differ. */
-export function cordsOf(pair:VisiblePair){
-  return tracks.flatMap(track=>{
+ * both do, or the source does not tell sides apart. `stage` never claims more than both have reached. */
+export function cordsOf(pair:VisiblePair):{track:Track;stage:Milestone;holder?:0|1}[]{
+  return tracks.flatMap((track):{track:Track;stage:Milestone;holder?:0|1}[]=>{
     const marks=pair.marks.filter(mark=>mark.track===track);
     if(!marks.length)return [];
-    const mine=marks.find(mark=>mark.direction==='OUTGOING')?.stage??0,theirs=marks.find(mark=>mark.direction==='INCOMING')?.stage??0;
-    const open=marks.find(mark=>!mark.direction)?.stage;
-    if(open)return [{track,stage:open as number,top:open as number,holder:undefined,higher:undefined}];
-    const top=Math.max(mine,theirs),higher=mine===theirs?undefined:mine>theirs?0:1;
-    return [{track,stage:Math.min(mine,theirs)||top,top:top as number,holder:mine&&theirs?undefined:higher,higher}];
+    const mine=marks.find(mark=>mark.direction==='OUTGOING')?.stage,theirs=marks.find(mark=>mark.direction==='INCOMING')?.stage,open=marks.find(mark=>!mark.direction)?.stage;
+    if(open||mine&&theirs)return [{track,stage:open??Math.min(mine!,theirs!) as Milestone,holder:undefined}];
+    return [{track,stage:(mine??theirs)!,holder:mine?0:1}];
   });
 }
 export const TrackEmblem=({track,stage,size=26}:{track:Track;stage?:number;size?:number})=><RelationshipInsignia track={track} stage={stage} height={size}/>;

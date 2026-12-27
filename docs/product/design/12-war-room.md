@@ -417,7 +417,7 @@ After authorized opening, add a separate Relationship slide to the profile for e
 
 ### 15.5 Challenge window
 
-The separate floating Challenge window is reached directly from the button under the portrait; no profile navigation required. Present the approved applicable challenge types, format, conditions, payer and Gold cost, available balance where authorized, and existing consent/date negotiation and confirmation flow. Use **Throw the Gauntlet** for issuing a challenge. Show the shared factual challenge history at the bottom, also in the incoming-invitation response state. Use existing challenge rules and authoritative data; no new types, formats, prices, eligibility or payments. Do not expose hidden eligibility reasons or threshold proximity.
+The separate floating Challenge window is reached directly from the button under the portrait; no profile navigation required. Present only the approved challenge types that are open with this Retainer ([13](13-ui-ux.md)), format, conditions, payer and Gold cost, available balance where authorized, and existing consent/date negotiation and confirmation flow. Use **Throw the Gauntlet** for issuing a challenge. Show the shared factual challenge history at the bottom, also in the incoming-invitation response state. Use existing challenge rules and authoritative data; no new types, formats, prices, eligibility or payments. Do not expose hidden eligibility reasons or threshold proximity.
 
 ### 15.6 Incoming invitations — the thrown gauntlet
 

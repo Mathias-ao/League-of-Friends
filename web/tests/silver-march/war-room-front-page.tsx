@@ -113,11 +113,19 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
     const anchor=trigger.current;
     if(anchor&&!anchor.isConnected)requestAnimationFrame(()=>boardHeading.current?.focus({preventScroll:true}));
   }
+  /** The challenges of design 12 §5 that the viewer's standing with this Retainer opens. The others are not spoken of. */
+  function offersWith(id:string){
+    const marks=pairFor(pairs,ownerId,id)?.marks??[];
+    const stage=(track:Track,direction:'INCOMING'|'OUTGOING')=>Math.max(0,...marks.filter(mark=>mark.track===track&&(!mark.direction||mark.direction===direction)).map(mark=>mark.stage));
+    const both=(track:Track)=>Math.min(stage(track,'OUTGOING'),stage(track,'INCOMING'));
+    return [stage('rivalry','OUTGOING')>=3&&'FORMAL_DUEL',both('rivalry')>=4&&'TRIAL_OF_SUPREMACY',stage('hostility','OUTGOING')>=3&&'GRUDGE_MATCH',both('hostility')>=3&&'FEUD',
+      both('bond')>=3&&'BROTHERS_IN_ARMS',both('bond')>=4&&'AGAINST_THE_ODDS'].filter((id):id is string=>!!id);
+  }
   function openProfile(id:string,track?:Track){
     setSelected(id);open({type:'profile',id,slide:track?'relationship':'profile',track});
   }
   function openChallenge(id:string,record?:WarRoomChallenge){
-    setKind('FORMAL_DUEL');setSelected(id);open({type:'challenge',id,record:record?rowKey(record):undefined});
+    setKind(offersWith(id)[0]??'FORMAL_DUEL');setContract('');setSelected(id);open({type:'challenge',id,record:record?rowKey(record):undefined});
   }
 
   async function act(action:()=>Promise<void>,text:string){
@@ -184,7 +192,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
     const issued=row&&dateOf(row.createdAt);
     const answered=row&&dateOf(row.respondedAt);
     const completed=row&&dateOf(row.completedAt);
-    const shown=catalogue.find(entry=>entry.id===(row?kindOf(row):kind))!,playable=shown.id==='FORMAL_DUEL';
+    const offered=offersWith(target.playerId),shown=catalogue.find(entry=>entry.id===(row?kindOf(row):kind))!,playable=shown.id==='FORMAL_DUEL';
     if(data&&!record&&!row){
       const day=864e5,duel=(contractId:string,status:'ARRANGED'|'RESOLVED',at:number,map:string,won?:string)=>({contractId,revision:1,status,issuerPlayerId:ownerId,opponentPlayerId:target.playerId,
         terms:{map,civilizations:'Any',victory:'CONQUEST' as const},offeredTimes:[at],agreedAtMs:at,rescheduleBy:null,cancelBy:null,fee:60,reservation:status==='ARRANGED'?'HELD':'SPENT',feeReview:null,completeByMs:null,
@@ -192,9 +200,9 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
       const read={value:{version:'AOF_FORMAL_DUEL_V1',fee:60,availableGold:240,duels:[duel('sample-open','ARRANGED',Date.now()+3*day,'Arabia'),duel('sample-past','RESOLVED',Date.now()-35*day,'Black Forest',ownerId)]},loading:false,error:false,retry:async()=>{}};
       return <div className="ico-challenge-content">
         <ChallengeStage left={owner} right={target} id={shown.id}/>
-        <div className="sm-catalogue" role="group" aria-label="Kind of challenge, a sample">{catalogue.map(entry=><button key={entry.id} type="button" title={entry.name} aria-label={entry.name} aria-pressed={entry.id===kind} onClick={()=>setKind(entry.id)}>
-          <ChallengeInsignia id={entry.id} form="ceremonial" height={44}/></button>)}</div>
-        {playable?<WarRoomDuels key={target.playerId+contract} contextual repository={{issueWarRoomDuel:async()=>{},answerWarRoomDuel:async()=>{}} as unknown as LeagueRepository} viewerId={ownerId} players={snapshot.players}
+        {offered.length>1&&<div className="ico-offers" role="group" aria-label="Kind of challenge">{offered.map(id=><button key={id} type="button" aria-pressed={id===shown.id} onClick={()=>{setKind(id);setContract('');}}>
+          <ChallengeInsignia id={id} form="register" height={34}/>{catalogue.find(entry=>entry.id===id)!.name}</button>)}</div>}
+        {playable?<WarRoomDuels issuable={offered.includes('FORMAL_DUEL')} key={target.playerId+contract} contextual repository={{issueWarRoomDuel:async()=>{},answerWarRoomDuel:async()=>{}} as unknown as LeagueRepository} viewerId={ownerId} players={snapshot.players}
           sharedRead={read as never} opponentId={contract?undefined:target.playerId} contractId={contract||undefined} openContract={setContract}/>:
           <p className="sm-sample">{shown.format} · {shown.gold}. Sample only: this challenge is not built yet.</p>}
         {notice}
@@ -241,7 +249,7 @@ export function WarRoomFrontPage({snapshot,repository,ceremonial,renderProfile,r
   return <>
     <ImperialIconostasis players={snapshot.players} emperorId={snapshot.emperor?.playerId} viewerId={ownerId}
       pairs={pairs} ceremonial={ceremonial} selected={selected} invitationGauntlets={gauntlets}
-      openProfile={openProfile} openChallenge={openChallenge} openDeeds={()=>open({type:'chronicle'})}>
+      openProfile={openProfile} openChallenge={openChallenge} mayChallenge={id=>offersWith(id).length>0||[...upcoming,...invitations].some(row=>includesPlayer(row,id))} openDeeds={()=>open({type:'chronicle'})}>
       <section className="ico-board" aria-label="Challenge Board">
         <h2 tabIndex={-1} ref={boardHeading}>Challenge Board</h2>
         {data?.status==='CLOSED'&&<p>Challenges are closed.</p>}

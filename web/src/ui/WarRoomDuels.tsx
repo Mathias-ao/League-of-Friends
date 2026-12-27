@@ -17,11 +17,13 @@ const asMillis=(local:string)=>{const ms=new Date(local).getTime();return Number
  * challenge to the Retainer being looked at. Eligibility is the server's alone, decided inside the issuing
  * transaction; a refusal says only that the challenge is not available. */
 type DuelRead=ReturnType<typeof useServerRead<DuelsRead>>;
-export function WarRoomDuels({repository,viewerId,players,opponentId,sharedRead,contractId,contextual,openMatch,openContract,authorized=()=>true}:{
+export function WarRoomDuels({repository,viewerId,players,opponentId,sharedRead,contractId,contextual,openMatch,openContract,issuable=true,authorized=()=>true}:{
   repository:LeagueRepository;viewerId:string;players:PlayerRecord[];opponentId?:string|null;
   sharedRead?:DuelRead;contractId?:string;contextual?:boolean;openMatch?:(id:string)=>void;
   /** In the War Room's window: turn to another challenge between the same two. */
-  openContract?:(contractId:string)=>void;authorized?:()=>boolean;
+  openContract?:(contractId:string)=>void;
+  /** False when the viewer's own standing already shows that no Formal Duel is open to them here. The server decides in any case. */
+  issuable?:boolean;authorized?:()=>boolean;
 }){
   const ownRead=useServerRead(repository.myWarRoomDuels?.bind(repository),!sharedRead);
   const read=sharedRead??ownRead;
@@ -85,7 +87,8 @@ export function WarRoomDuels({repository,viewerId,players,opponentId,sharedRead,
       {read.error?<p role="alert">Duels are unavailable. <button type="button" onClick={()=>void read.retry()}>Retry</button></p>
         :!read.value?<p role="status">Reading…</p>:<>
         {note&&<p role="alert">{note}</p>}
-        {opponentId&&opponentId!==viewerId&&<form onSubmit={event=>{event.preventDefault();issue();}} aria-label={`Challenge ${nameOf(opponentId)}`}>
+        {opponentId&&!issuable&&<p className="ico-none">No new challenge is open between you now.</p>}
+        {opponentId&&opponentId!==viewerId&&issuable&&<form onSubmit={event=>{event.preventDefault();issue();}} aria-label={`Challenge ${nameOf(opponentId)}`}>
           <label>Map<input value={draft.map} onChange={event=>setTerms({...draft,map:event.target.value})}/></label>
           <label>Civilizations<input value={draft.civilizations} onChange={event=>setTerms({...draft,civilizations:event.target.value})}/></label>
           <label>Victory<select value={draft.victory} onChange={event=>setTerms({...draft,victory:event.target.value as DuelTerms['victory']})}>
