@@ -117,7 +117,7 @@ test('a pinned draft retains the ordinary pairing policy on edits and duplicate 
     gameConfig:config,planningConfig,competitionStyle:'ONE_V_ONE',
     goldRewardSnapshot:{attendance:0,matchWin:0,matchCompletion:0,additionalRewards:{}}};
   const {eventId}=await adminCreateEvent.run(req(draft,'admin'));
-  await assert.rejects(()=>adminCreateEvent.run(req(draft,'admin')),error=>error.code==='already-exists');
+  assert.equal((await adminCreateEvent.run(req(draft,'admin'))).eventId,eventId,'a repeated request leads to the same draft');
   assert.equal([...rows.entries()].filter(([path,event])=>path.startsWith('events/')&&event.title===draft.title).length,1);
   const changes={description:'A new event description.'};
   const preview=await adminManageEvent.run(req({eventId,changes},'admin'));
