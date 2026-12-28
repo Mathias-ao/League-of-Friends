@@ -73,6 +73,8 @@ test('unknown recording names fail; audited per-Game bindings let the exact same
   const db=fixture(),before=db.get('players/alice'),io=transport(t,()=>worker());
   await assert.rejects(upload(),/Error: Replay identity cannot be bound uniquely/);
   assert.equal(db.get('matches/battle/games/G1').activeReplayStatisticsId,undefined);
+  const receipt=db.get('matches/battle/games/G1/recordingIngress/'+db.get('matches/battle/recordingUpload/current').uploadId);
+  assert.deepEqual([receipt.state,receipt.failureCode],['FAILED','NAMES_UNRESOLVED']);
   assert.equal(io.objects.size,0,'identity failure occurs before evidence persistence');
   await bind();
   const audit=[...db.values()].find(row=>row.action==='REPLAY_IDENTITIES_BOUND');

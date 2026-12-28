@@ -23,6 +23,7 @@ import {
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from "../engines/recordingMatchFacts.js";
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
+import {readRecordingStates} from '../services/recordingStates.js';
 import {currentSpecialReviewOriginal} from '../services/recordingIngress.js';
 
 interface MatchDetailInput {
@@ -132,6 +133,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     draftsSnapshot.docs.map((document) => [document.id, document.data() as CivilizationDraftState]),
   );
 
+  const readingStates=readRecordingStates(matchRef,match,window.opensAt?.toMillis()??null,gamesSnapshot.docs);
   const gameAuthorities:Parameters<typeof currentOfficialBattleWinners>[1][number][]=[];
   const gameRows = await Promise.all(gamesSnapshot.docs.map(async (gameSnapshot) => {
     const game = gameSnapshot.data() as GameDocument;
@@ -175,6 +177,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     const retained=actor.role==='ADMIN'&&submissions.some(submission=>submission.status==='PENDING_ADMIN_REVIEW'&&submission.requiresTimingReview)?
       await currentSpecialReviewOriginal(matchRef,gameSnapshot.id,match,game):null;
 
+    const {recordings}=await readingStates;
     return {
       gameId: gameSnapshot.id,
       gameNumber: Number(game.gameNumber ?? 0),
@@ -218,6 +221,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       officialWinningPlayerIds:outcome.qualification==='OFFICIAL'?outcome.winnerPlayerIds:null,
       resultDisputeOpen: Boolean(game.activeResultDisputeId),
       activeResultDisputeId:actor.role==='ADMIN'?game.activeResultDisputeId??null:null,
+      /** Null when there is nothing to tell. Missing when it could not be read. */
+      ...(recordings===null?{}:{recording:recordings?.find(state=>state.gameId===gameSnapshot.id)??null}),
       // The Emperor's written reason is for the Emperor.
       outcomeQualification:forReader(placementSource?.outcomeQualification,actor.role==='ADMIN'),
       replay: {

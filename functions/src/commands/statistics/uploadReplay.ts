@@ -4,7 +4,7 @@ import {readOriginalRecording,saveOriginalRecording} from '../../services/origin
 import {readEvidence,replayRef} from '../../services/evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from '../../services/recordingVersion.js';
 import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
-  DEFERRED_RECORDING_INGRESS,holdRecordingVersion,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,
+  DEFERRED_RECORDING_INGRESS,holdRecordingVersion,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,type RecordingFailureCode,
   type RecordingIngressLease} from '../../services/recordingIngress.js';
 import {publishNativePlayerRecording,readNativePlayerAuthority} from '../../services/nativePlayerRecording.js';
 import {assertNativeValidationAllowed} from '../../engines/nativeRecordingIntegration.js';
@@ -219,6 +219,13 @@ async function refreshNativePlayerProfiles(game: GameForReplayUpload): Promise<v
   }));
 }
 
+/** Travels with the error, so that nobody has to read its text. */
+const failure=(recordingFailure:RecordingFailureCode)=>({recordingFailure});
+function failureCode(error:unknown):RecordingFailureCode {
+  const known=error instanceof HttpsError?(error.details as {recordingFailure?:RecordingFailureCode}|undefined)?.recordingFailure:undefined;
+  return known??(error instanceof HttpsError&&error.code==='invalid-argument'?'INVALID_FILE':'PROCESSING_FAILED');
+}
+
 async function resolvePlayerMapping(
   game: GameForReplayUpload,
   workerPlayers: WorkerPlayer[],
@@ -254,7 +261,7 @@ async function resolvePlayerMapping(
 
   const used = new Set<string>();
   const expectedCount=game.aiOpponent?gamePlayerIds.length+1:gamePlayerIds.length;
-  if(workerPlayers.length!==expectedCount)throw new HttpsError("failed-precondition","Recording roster does not match the approved Game.");
+  if(workerPlayers.length!==expectedCount)throw new HttpsError("failed-precondition","Recording roster does not match the approved Game.",failure("ROSTER_DIFFERS"));
   const candidatesForHuman=game.aiOpponent?workerPlayers.filter(source=>explicit.has(normalizeReplayName(source.sourceName))||bySteamName.has(normalizeReplayName(source.sourceName))):workerPlayers;
   const mapping = candidatesForHuman
     .map((source) => {
@@ -266,6 +273,7 @@ async function resolvePlayerMapping(
           "failed-precondition",
           // The name in the recording is not repeated: the uploader reads this.
           "Replay identity cannot be bound uniquely to this Game.",
+          failure("NAMES_UNRESOLVED"),
         );
       }
       used.add(candidates[0]);
@@ -278,7 +286,7 @@ async function resolvePlayerMapping(
     .sort((left, right) => left.replaySlot - right.replaySlot);
 
   if (used.size !== gamePlayerIds.length) {
-    throw new HttpsError("failed-precondition", "Replay identity mapping does not cover every Game participant.");
+    throw new HttpsError("failed-precondition", "Replay identity mapping does not cover every Game participant.",failure("NAMES_UNRESOLVED"));
   }
   return mapping;
 }
@@ -417,14 +425,14 @@ async function receiveReplay(actor:RecordingActor,data:Omit<UploadReplayInput,'r
         if(held)return held;
       }catch(storageError){error=storageError;}
     }
-    await failRecordingSubmission(db,job.lease,recordingErrorMessage(error));
+    await failRecordingSubmission(db,job.lease,recordingErrorMessage(error),false,failureCode(error));
     throw error;
   }
 }
 
 function recordingErrorMessage(error:unknown):string {
   if(error instanceof HttpsError){
-    if(/Replay identity cannot be bound uniquely to this Game/.test(error.message))
+    if(failureCode(error)==='NAMES_UNRESOLVED')
       return 'The players in the recording need the Emperor’s help. Ask the Emperor to verify the recording names, then upload the same original file again.';
     if(error.code==='failed-precondition'||error.code==='permission-denied'||error.code==='invalid-argument')
       return error.message;
@@ -478,7 +486,7 @@ export async function processReceivedRecording(ref:FirebaseFirestore.DocumentRef
     }
     const retry=record.attempts<3&&(!(error instanceof HttpsError)||
       ['aborted','deadline-exceeded','internal','unavailable','resource-exhausted'].includes(error.code));
-    const owned=await failRecordingSubmission(db,lease,recordingErrorMessage(error),retry);
+    const owned=await failRecordingSubmission(db,lease,recordingErrorMessage(error),retry,failureCode(error));
     if(retry&&owned)throw error;
   }
 }
@@ -534,8 +542,9 @@ async function processRecording(parameters:{
       return diagnosticTraceId?{...result,diagnosticTraceId}:result;
       }catch(error){
         failureCode=error instanceof HttpsError?error.code:'internal';
-        if(diagnosticTraceId&&error instanceof HttpsError&&error.details===undefined)
-          throw new HttpsError(error.code,error.message,{diagnosticTraceId});
+        const details=error instanceof HttpsError?error.details as Record<string,unknown>|undefined:undefined;
+        if(diagnosticTraceId&&error instanceof HttpsError&&(details===undefined||details.recordingFailure))
+          throw new HttpsError(error.code,error.message,{...details,diagnosticTraceId});
         throw error;
       }finally{
         if(diagnosticTraceId&&nativeTimings){
