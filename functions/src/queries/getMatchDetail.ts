@@ -22,6 +22,7 @@ import {
 } from "../engines/civilizationDraftEngine.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from "../engines/recordingMatchFacts.js";
+import {playedCivilizations} from '../engines/playedCivilization.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {readRecordingStates} from '../services/recordingStates.js';
 import {currentSpecialReviewOriginal} from '../services/recordingIngress.js';
@@ -144,6 +145,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     const nativeSourceActive=!!game.activeReplayStatisticsId&&qualifyReplay(
       matchId,gameSnapshot.id,match,game,game.activeReplayStatisticsId,placementSource,
       process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1',true).kind==='NATIVE';
+    const played=outcome.qualification==='OFFICIAL'&&placementSource?.state==='READY'&&placementSource.matchId===matchId&&placementSource.gameId===gameSnapshot.id?
+      playedCivilizations(placementSource):null;
     const submissionsSnapshot = canSeePendingResultClaims
       ? await declarations.result.collection(gameSnapshot.ref).get()
       : null;
@@ -184,6 +187,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         slot: gamePlayer.slot,
         color: gamePlayer.color,
         civilization: gamePlayer.civilization,
+        // What the recording proves was played, once the result is official. The choice before the Game stays beside it.
+        ...(played?{playedCivilization:played.get(gamePlayer.playerId)??null}:{}),
         civilizationSelection: gamePlayer.civilizationSelection,
         position: gamePlayer.position,
       })),

@@ -47,9 +47,10 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED','DRAFT'].includes(doc.data().status)&&(actor.role==='ADMIN'||!unannounced(doc.data())));
   const [invitations,openGames]=await Promise.all([Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
     declarations.roundTable.collection(event.ref).where('status','==','PENDING').get():null)),
-    Promise.all(matchesDoc.docs.filter(doc=>seriesNeedsGames(doc.data())||awaitsRecording(doc.data())).map(async doc=>{
-      const games=(await doc.ref.collection('games').get()).docs,m=doc.data();
-      const opensAt=matchPlayWindow(m,visibleEvents.find(e=>e.id===m.eventId)?.data()).opensAt?.toMillis()??null;
+    // A Battle that cannot be played yet has no recording, so its Games are read only for a series.
+    Promise.all(matchesDoc.docs.map(doc=>({doc,m:doc.data(),opensAt:matchPlayWindow(doc.data(),visibleEvents.find(e=>e.id===doc.data().eventId)?.data()).opensAt?.toMillis()??null}))
+      .filter(({m,opensAt})=>seriesNeedsGames(m)||awaitsRecording(m)&&!(Number(opensAt)>Date.now())).map(async({doc,m,opensAt})=>{
+      const games=(await doc.ref.collection('games').get()).docs;
       return [doc.id,{games:games.map(game=>game.data()),recordings:await readRecordingStates(doc.ref,m,opensAt,games)}] as const;
     })).then(rows=>new Map(rows))]);
   const now=Date.now();
