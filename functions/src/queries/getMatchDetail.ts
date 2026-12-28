@@ -24,6 +24,7 @@ import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from "../engines/recordingMatchFacts.js";
 import {playedCivilizations} from '../engines/playedCivilization.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
+import {currentMapException,recordingReview} from '../services/recordingReview.js';
 import {readRecordingStates} from '../services/recordingStates.js';
 import {currentSpecialReviewOriginal} from '../services/recordingIngress.js';
 
@@ -100,10 +101,11 @@ function canonicalResult(result: MatchDocument["canonicalResult"] | GameDocument
   };
 }
 
-function forReader(qualification:Record<string,unknown>|null|undefined,admin:boolean){
+/** What a member may read of the review of a recording. The winner a recording proves is known only with the official result. */
+function forReader(qualification:Record<string,unknown>|null|undefined,admin:boolean,official:boolean){
   if(!qualification||admin)return qualification??null;
   const {reviewReason:_,...shown}=qualification;
-  return shown;
+  return official?shown:{...shown,outcome:null,evidenceToken:null};
 }
 
 export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (request) => {
@@ -181,6 +183,9 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       await currentSpecialReviewOriginal(matchRef,gameSnapshot.id,match,game):null;
 
     const {recordings}=await readingStates;
+    const exception=outcome.qualification==='OFFICIAL'?currentMapException(game):null;
+    const reviewable=actor.role==='ADMIN'&&outcome.qualification!=='OFFICIAL'&&match.opponentKind!=='AI'&&placementSource?.state==='READY'&&
+      placementSource.matchId===matchId&&placementSource.gameId===gameSnapshot.id;
     return {
       gameId: gameSnapshot.id,
       gameNumber: Number(game.gameNumber ?? 0),
@@ -228,8 +233,11 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       activeResultDisputeId:actor.role==='ADMIN'?game.activeResultDisputeId??null:null,
       /** Null when there is nothing to tell. Missing when it could not be read. */
       ...(recordings===null?{}:{recording:recordings?.find(state=>state.gameId===gameSnapshot.id)??null}),
+      /** Accepted by the Emperor although the recording proves another map. */
+      ...(exception?{mapException:{announcedMaps:exception.announcedMaps,recordedMap:exception.recordedMap}}:{}),
+      ...(reviewable?{recordingReview:recordingReview(match,game,placementSource!)}:{}),
       // The Emperor's written reason is for the Emperor.
-      outcomeQualification:forReader(placementSource?.outcomeQualification,actor.role==='ADMIN'),
+      outcomeQualification:forReader(placementSource?.outcomeQualification,actor.role==='ADMIN',outcome.qualification==='OFFICIAL'),
       replay: {
         statisticsId: game.activeReplayStatisticsId ?? null,
         statisticsState: game.replayStatisticsState ?? null,
