@@ -122,9 +122,10 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
       const comparison=base.eligible?'SETTLED' as const:!pending?'EXCLUDED' as const:otherMap?'OTHER_MAP' as const:'AWAITING_REVIEW' as const;
       // The Battle itself always shows its own measurements. Beside other Games, a proven other map is no sample.
       const sourceMeasurementsEligible=pending&&(!!scope.matchId||!otherMap);
-      // The civilizations played become known with the official result.
-      const civilizations=base.eligible?playedCivilizations(source):new Map<string,string>();
-      const measured:GameStatistics={...experience,...base,...manifest,sourceMeasurementsEligible,comparison,players:experience.players.map(p=>({...p,name:nameOf(p.playerId),team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:civilizations.get(p.playerId)??roster.find(r=>r.playerId===p.playerId)?.civilization??null}))};
+      // The civilizations played become known with the official result. The choice before the Game never stands in for one
+      // the recording holds but the catalogue does not know.
+      const recorded=base.eligible&&!!source.matchFacts?.players?.length,civilizations=playedCivilizations(source);
+      const measured:GameStatistics={...experience,...base,...manifest,sourceMeasurementsEligible,comparison,players:experience.players.map(p=>({...p,name:nameOf(p.playerId),team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:recorded?civilizations.get(p.playerId)??null:roster.find(r=>r.playerId===p.playerId)?.civilization??null}))};
       // The cards are worked out here, because the website never receives the bars.
       if(scope.matchId)measured.commendations=selectBattleShowcase({game:measured,match:{...match,matchId:matchSnapshot.id,
         status:match.activeResultDisputeId?'DISPUTED':match.status,participants:roster},resultPending:!game.canonicalResult&&['READY','COMPLETED'].includes(game.status)},RECOGNITION);

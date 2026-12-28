@@ -161,6 +161,10 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 
 `functions/src/services/recordingReview.ts` holds the one rule for a proven other map ([02](design/02-events.md#another-map-than-announced)). `adminReviewRecordingResult` and `adminResolveCanonicalResultDispute` take `mapException` (`announcedMaps`, `recordedMap`, `otherReasons`); a report of the players is refused by `assertNoOtherMap`. The Game keeps it as `recordingMapException`, valid only for that recording. `getMatchDetail` shows the Emperor `recordingReview` with every known reason and the winner the recording proves, and everyone `mapException` once the result is official.
 
+### Names in recordings and replacing a recording
+
+`adminBindReplayParticipants` confirms the recorded names of one Game until its result is accepted, also while an earlier recording waits for review. Each change has a revision and an audit entry. The names, who confirmed them and when stay on the Game (`replayParticipantBindings`, `recordingNamesReview`). A kept original that waited for its names, or that the new names contradict, is read again without another upload (`rereadAfterNames` in `functions/src/services/recordingIngress.ts`). Until a new reading is published, the earlier recording and its review count. The same file read again replaces its own source, and its journal keeps the earlier mapping and review. `adminGetRecordingNames` shows the Emperor these names, those of an upload that recognised nobody (`recordedNames` on its receipt) and those each starter was seen under in the newest 40 other Battles. It reads them from the recordings; there is no second list.
+
 ### Season end (F12)
 
 - **Closing** (`commands/seasons/closeSeason.ts`) lists what is unfinished, pays everything still owed (`services/seasonSettlement.ts`), then checks and closes in one transaction. If anything that decides points or Gold changed in between, it starts again. The final standings are in the Season's `finalSnapshot`, from the same calculation as the live ladder (`engines/seasonStandings.ts`).

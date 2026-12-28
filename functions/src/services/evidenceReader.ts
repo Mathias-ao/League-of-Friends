@@ -41,6 +41,13 @@ export function replayEvidence(sourceId:string, row:Data | undefined) {
     gameGuid:facts?.game?.guid ?? null};
 }
 
+/** The names every recording of a Game holds, current or replaced, with the player each was given to. For the Emperor's
+ * review of names alone: they are evidence of what was seen, never of who somebody is. */
+export async function readRecordedNames(game:DocumentReference){
+  return (await game.collection('replaySources').select('playerMapping').get()).docs.map(row=>({sourceId:row.id,
+    names:(row.data().playerMapping??[]) as {replaySlot:number;sourceName:string;playerId:string}[]}));
+}
+
 type DeclarationScope={snapshot:DocumentSnapshot;kind:string;visibility:DeclarationVisibility};
 export function readEvidence(game:DocumentReference,sourceId:string,authority?:Transaction|Read):ReturnType<typeof readReplay>;
 export function readEvidence(input:DeclarationScope,authority?:Transaction|Read):ReturnType<typeof resolveDeclaration>;

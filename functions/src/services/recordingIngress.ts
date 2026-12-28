@@ -4,6 +4,7 @@ import {readEvidence} from './evidenceReader.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {Timestamp,type Firestore,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
+import {normalizeReplayName} from './steamProfile.js';
 import {seasonIsClosed,assertSeasonOpen} from './seasonLock.js';
 import {assertMatchPlayOpened,matchPlayWindow} from './eventTiming.js';
 export function assertRecordingBattleOpen(match:any,game:any){
@@ -33,7 +34,8 @@ interface RecordingSubmission {
   fileName:string;
   mode:'NATIVE_UPLOAD_V1'|'LEGACY';
   sourceHash:string;
-  authorityDigest:string;
+  /** Null after names were confirmed, until the reading starts. */
+  authorityDigest:string|null;
   original:OriginalRecording|null;
   receivedAt:Timestamp;
   owner:string|null;
@@ -41,8 +43,16 @@ interface RecordingSubmission {
   attempts:number;
   message?:string|null;
   /** Why it failed. Receipts from before 28 December 2026 have none. */
-  failureCode?:RecordingFailureCode;
+  failureCode?:RecordingFailureCode|null;
+  /** The names in a recording that recognised nobody. Server only, for the Emperor's review. */
+  recordedNames?:RecordedName[]|null;
 }
+export interface RecordedName {replaySlot:number;sourceName:string}
+/** One name in a recording, confirmed by the Emperor for one Game. It never recognises anyone in another Game. */
+export interface NameBinding {sourceName?:string;sourceNameNormalized:string;playerId:string}
+/** Whether the names confirmed for a Game give a name of this recording to somebody else than its mapping does. */
+export const namesContradict=(bindings:readonly NameBinding[]|undefined,mapping:readonly {sourceName:string;playerId:string}[]|undefined)=>
+  (mapping??[]).some(row=>(bindings??[]).some(name=>name.sourceNameNormalized===normalizeReplayName(row.sourceName)&&name.playerId!==row.playerId));
 export type RecordingFailureCode='NAMES_UNRESOLVED'|'ROSTER_DIFFERS'|'INTERRUPTED'|'INVALID_FILE'|'PROCESSING_FAILED';
 const active=(record:RecordingSubmission)=>['RECEIVING','RECEIVED','PROCESSING'].includes(record.state);
 const pointer=(db:Firestore,matchId:string)=>db.collection('matches').doc(matchId).collection('recordingUpload').doc('current');
@@ -120,6 +130,11 @@ export async function hasCurrentPublishedRecording(matchRef:DocumentReference,tx
   return ready.some(Boolean);
 }
 
+async function playWindow(tx:Transaction,db:Firestore,match:any){
+ const event=match.scoringSnapshot?.rules?.act==='WARMUP'&&!(match.playOpensAt instanceof Timestamp)&&match.eventId
+  ?(await tx.get(db.collection('events').doc(match.eventId))).data():undefined;
+ return matchPlayWindow(match,event);
+}
 async function readAuthority(db:Firestore,tx:Transaction,matchId:string,gameId:string,actor:RecordingActor){
  const matchRef=db.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
  const [match,game,player,link]=await Promise.all([tx.get(matchRef),tx.get(gameRef),tx.get(db.collection('players').doc(actor.playerId)),tx.get(db.collection('authLinks').doc(actor.authUid))]);
@@ -127,9 +142,7 @@ async function readAuthority(db:Firestore,tx:Transaction,matchId:string,gameId:s
  if(player.data()?.membershipStatus!=='ACTIVE'||link.data()?.playerId!==actor.playerId||
   !(game.data()?.players??[]).some((p:any)=>p.playerId===actor.playerId)&&player.data()?.role!=='ADMIN'||actor.role==='ADMIN'&&player.data()?.role!=='ADMIN')throw new HttpsError('permission-denied','Recording authority changed. Sign in and open the original Battle again.');
  const battle=match.data()!,round=game.data()!;
- const event=battle.scoringSnapshot?.rules?.act==='WARMUP'&&!(battle.playOpensAt instanceof Timestamp)&&battle.eventId
-  ?(await tx.get(db.collection('events').doc(battle.eventId))).data():undefined;
- const window=matchPlayWindow(battle,event);
+ const window=await playWindow(tx,db,battle);
  assertMatchPlayOpened({playOpensAt:window.opensAt});
  return {match:battle,game:round,window,gameRef};
 }
@@ -231,6 +244,20 @@ export async function releaseSeasonRecording(db:Firestore,matchId:string){
   });
 }
 
+/** Names were confirmed: a kept original that waited for them, or that they now contradict, is read again without another
+ * upload. Reads first; the returned step writes. Null when nothing has to be read again. */
+export async function rereadAfterNames(tx:Transaction,db:Firestore,matchId:string,gameId:string,game:any,activeMapping:any[]|undefined){
+  const row=await currentReceipt(ref=>tx.get(ref),db,matchId),record=row?.data() as RecordingSubmission|undefined;
+  if(!row||!record||record.gameId!==gameId)return null;
+  if(active(record)&&(record.original||Number(record.leaseUntil?.toMillis())>Date.now()))
+    throw new HttpsError('failed-precondition','A recording of this Battle is being read. Confirm the names when it has finished.');
+  const waited=record.state==='FAILED'&&record.failureCode==='NAMES_UNRESOLVED';
+  const contradicted=record.state==='READY'&&record.sourceHash===game.activeReplayStatisticsId&&namesContradict(game.replayParticipantBindings,activeMapping);
+  if(!record.original||record.mode!=='NATIVE_UPLOAD_V1'||!waited&&!contradicted)return null;
+  // The digest depends on the key order of stored maps, so it is only ever taken from what was read: at the claim.
+  return ()=>{tx.update(row.ref,{state:'RECEIVED',attempts:0,owner:null,leaseUntil:null,message:null,failureCode:null,authorityDigest:null});};
+}
+
 /** Reclaim after a timed-out invocation. Live duplicate deliveries retry later. */
 export async function claimRecordingSubmission(db:Firestore,ref:DocumentReference){
   const owner=randomUUID(),now=Date.now();
@@ -243,7 +270,8 @@ export async function claimRecordingSubmission(db:Firestore,ref:DocumentReferenc
       throw new HttpsError('aborted','The recording has an active processing lease.');
     // Keep the original waiting behind the Season's lock. Reopening releases it. The message is written once,
     // because every write to a waiting receipt calls this again.
-    if(await seasonIsClosed(row=>tx.get(row),(await tx.get(db.collection('matches').doc(record.matchId))).data()?.seasonId,db)){
+    const matchRef=db.collection('matches').doc(record.matchId),match=(await tx.get(matchRef)).data();
+    if(await seasonIsClosed(row=>tx.get(row),match?.seasonId,db)){
       if(record.state==='RECEIVED'&&record.message!==HELD_BY_SEASON)tx.update(ref,{message:HELD_BY_SEASON});
       return null;
     }
@@ -253,8 +281,14 @@ export async function claimRecordingSubmission(db:Firestore,ref:DocumentReferenc
       return null;
     }
     const expiresAt=now+LEASE_MS;
-    tx.update(ref,{state:'PROCESSING',owner,attempts,leaseUntil:Timestamp.fromMillis(expiresAt)});
-    return {record:{...record,attempts},lease:{ref,owner,sourceHash:record.sourceHash,expiresAt}};
+    let digest=record.authorityDigest;
+    if(!digest){
+      const game=(await tx.get(matchRef.collection('games').doc(record.gameId))).data();
+      if(!match||!game)return null;
+      digest=authorityDigest({match,game,window:await playWindow(tx,db,match)});
+    }
+    tx.update(ref,{state:'PROCESSING',owner,attempts,leaseUntil:Timestamp.fromMillis(expiresAt),authorityDigest:digest});
+    return {record:{...record,attempts,authorityDigest:digest},lease:{ref,owner,sourceHash:record.sourceHash,expiresAt}};
   });
 }
 
@@ -274,11 +308,11 @@ export async function holdRecordingVersion(db:Firestore,lease:RecordingIngressLe
   });
 }
 
-export async function failRecordingSubmission(db:Firestore,lease:RecordingIngressLease,message:string,retry=false,failureCode:RecordingFailureCode='PROCESSING_FAILED'){
+export async function failRecordingSubmission(db:Firestore,lease:RecordingIngressLease,message:string,retry=false,failureCode:RecordingFailureCode='PROCESSING_FAILED',recordedNames?:RecordedName[]){
   return db.runTransaction(async tx=>{
     const record=(await tx.get(lease.ref)).data();
     if(!record||!['PROCESSING','RECEIVING'].includes(record.state)||record.owner!==lease.owner)return false;
-    tx.update(lease.ref,retry?{state:'RECEIVED',owner:null,leaseUntil:null}:{state:'FAILED',failureCode,message,finishedAt:Timestamp.now()});
+    tx.update(lease.ref,retry?{state:'RECEIVED',owner:null,leaseUntil:null}:{state:'FAILED',failureCode,...(recordedNames?{recordedNames}:{}),message,finishedAt:Timestamp.now()});
     return true;
   });
 }

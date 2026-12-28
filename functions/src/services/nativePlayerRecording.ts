@@ -15,7 +15,7 @@ import {assertMatchPlayOpened,matchPlayWindow} from './eventTiming.js';
 import {resolveRecordingResult} from './recordingResult.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
 import {performance} from 'node:perf_hooks';
-import {readOwnedRecordingIngress,type RecordingIngressLease} from './recordingIngress.js';
+import {namesContradict,readOwnedRecordingIngress,type RecordingIngressLease} from './recordingIngress.js';
 
 type Bag=Record<string,any>;
 type Actor={playerId:string;authUid:string;role:string};
@@ -107,7 +107,9 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
   const completeIngress=(tx:any)=>{if(ingress)tx.update(ingress.ref,{state:'READY',finishedAt:Timestamp.now()});};
   const existing=await sr.get();
   mark('nativePublicationAuthorityAndSourceReadMs',stageStarted);
-  if(existing.exists){
+  // The recording that counts today, under the names confirmed today, is not published twice.
+  const counts=existing.exists&&initial.game.activeReplayStatisticsId===sourceHash&&!namesContradict(initial.game.replayParticipantBindings,existing.data()!.playerMapping);
+  if(existing.exists&&(counts||!input.candidateId)){
     stageStarted=performance.now();
     const result=await db.runTransaction(async(tx:any)=>{
       await checkIngress(tx);
@@ -172,7 +174,12 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     await checkIngress(tx);
     const fresh=await authority(tx);
     const [candidate,journal,prior,claim]=await Promise.all([tx.get(cr),tx.get(pr),tx.get(sr),tx.get(claimRef)]);
-    if(fresh.token!==initial.token||bindingDigest(candidate.data())!==bindingDigest(c)||journal.exists||prior.exists)throw abort();
+    if(fresh.token!==initial.token||bindingDigest(candidate.data())!==bindingDigest(c)||journal.exists)throw abort();
+    // The same file once more: it did not count, or its names were assigned anew. What it was before stays in its journal.
+    const earlier=prior.data();
+    if(prior.exists&&(earlier?.ordinaryUploadVersion!==NATIVE_PLAYER_UPLOAD||fresh.game.canonicalResult))throw abort();
+    const earlierJournalRef=prior.exists?evidenceStore(gr,'publication').doc(earlier!.nativeValidationCandidateId):null;
+    if(earlierJournalRef&&!(await tx.get(earlierJournalRef)).exists)throw abort();
     if(claim.exists&&(claim.data()?.matchId!==matchId||claim.data()?.gameId!==gameId))throw fail('This recorded Game is already claimed by another Battle.');
     // Pending evidence may be replaced; accepted results were rejected by authority().
     // Retain every source and GUID claim. Only the current pointer contributes.
@@ -184,7 +191,9 @@ export async function publishNativePlayerRecording(input:{db:any;bucket:any;matc
     const previousJournal=previousJournalRef?await tx.get(previousJournalRef):null;
     if(previousJournalRef&&previousJournal?.data()?.state!=='ACTIVE')throw abort();
     if(previousJournalRef)tx.update(previousJournalRef,{state:'SUPERSEDED',supersededBy:input.candidateId,supersededAt:now});
-    tx.create(sr,{...source,layer2Revision:revision});
+    if(earlierJournalRef)tx.update(earlierJournalRef,{earlierMapping:earlier!.playerMapping,earlierReview:earlier!.outcomeQualification??null,rereadAs:input.candidateId});
+    if(prior.exists)tx.set(sr,{...source,layer2Revision:revision});
+    else tx.create(sr,{...source,layer2Revision:revision});
     publishEvidence(tx,db,source,verified.raw.coverage,processor);
     tx.create(pr,{version:NATIVE_PLAYER_UPLOAD,state:'ACTIVE',matchId,gameId,candidateId:input.candidateId,sourceHash,
       artifactSha256:c.statistics.sha256,previousActiveSourceId:fresh.game.activeReplayStatisticsId??null,
