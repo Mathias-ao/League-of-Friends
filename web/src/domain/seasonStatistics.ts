@@ -254,7 +254,7 @@ export class SeasonStatisticsExperience{
         metricModels.set(playerId,summaries);modelValues.set(metric.id,metricModels);
         values[metric.id]=summaries[0]??{value:null,text:null,sharePercent:null,samples:0,eligibleGames:eligible.length,eligibleBattles:expected.size,observedGames:0,completeBattles:0,partialBattles:0,models:[],selectedModel:null,excludedModels:[],contributingBattleIds:[]};
       }
-      return {playerId,name:pairs.at(-1)?.player.name??playerId,games:pairs.length,battles:new Set(pairs.map(pair=>pair.game.matchId)).size,values};
+      return {playerId,name:pairs.at(-1)?.player.name??'Unknown player',games:pairs.length,battles:new Set(pairs.map(pair=>pair.game.matchId)).size,values};
     }).sort((a,b)=>a.name.localeCompare(b.name));
     // Choose a qualified shared method before each player's individual fallback.
     // Keep the displayed value and its comparison on the same method, even if

@@ -47,7 +47,7 @@ export function EvidenceDocket({selection,name,engine,mode,close,openMatch}:{sel
           coverage?.contributingBattleIds?.includes(game.matchId)?`Included in displayed ${view} result`:`Not included in displayed ${view} result · incomplete Battle or insufficient compatible source`;
         return <button type="button" key={game.matchId+game.gameId} onClick={()=>{close();openMatch(game.matchId);}}>
           <span><b>{game.orderAtMs>0?new Date(game.orderAtMs).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'Battle date pending'}</b><small>{game.matchId} / {game.gameId}{player.civilization?` · ${player.civilization[0]+player.civilization.slice(1).toLowerCase()}`:''}</small></span>
-          <strong>{missing?'—':text??writeFigure(value!,metric)}</strong><small>{!game.eligible&&game.sourceMeasurementsEligible?'Official result pending · ':''}{note}</small><ArrowRight size={16} aria-hidden="true"/></button>;
+          <strong>{missing?'—':text??writeFigure(value!,metric)}</strong><small>{!game.eligible&&game.sourceMeasurementsEligible?'Under review · ':''}{note}</small><ArrowRight size={16} aria-hidden="true"/></button>;
       })}</div>
     </section></div>;
 }

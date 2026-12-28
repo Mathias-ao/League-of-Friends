@@ -77,7 +77,7 @@ function DraftTeamBoard({data,draft,currentPlayerId}:{data:MatchDetail;draft:Non
   }
   const entries=[...teams.entries()].sort(([left],[right])=>left==null?1:right==null?-1:left-right);
   const teamGame=entries.some(([team])=>team!=null);
-  const playerName=(playerId:string)=>data.match.participants.find(player=>player.playerId===playerId)?.steamName??playerId;
+  const playerName=(playerId:string)=>data.match.participants.find(player=>player.playerId===playerId)?.steamName??'Unknown player';
   const teamColumn=(team:number|null,turns:typeof draft.turns)=><section className="draft-team" key={String(team)}>
     <div className="draft-team-heading"><span className="eyebrow">{team==null?'FREE FOR ALL':'TEAM '+team}</span><strong>{turns.length} {turns.length===1?'banner':'banners'}</strong></div>
     <div className="draft-team-roster">{turns.sort((a,b)=>a.slot-b.slot).map(turn=><div key={turn.playerId} className={'draft-player '+(turn.status==='COMPLETED'?'done ':'')+(currentPlayerId===turn.playerId?'current':'')}>
@@ -259,7 +259,7 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
   const [dispute,setDispute]=useState<string|null>(null),[reason,setReason]=useState(''),[category,setCategory]=useState('WRONG_RESULT');
   const [resetDraft,setResetDraft]=useState<string|null>(null),[resetReason,setResetReason]=useState(''),[rerollDraft,setRerollDraft]=useState(false);
   const points=seasonPointsFor(data.match.scoringRules),diplomacyEnabled=data.match.scoringRules?.diplomacyEnabled;
-  const playerName=(playerId:string)=>data.match.participants.find(player=>player.playerId===playerId)?.steamName??playerId;
+  const playerName=(playerId:string)=>data.match.participants.find(player=>player.playerId===playerId)?.steamName??'Unknown player';
   const reuseLabel=(value:string)=>({
     RESET_EACH_GAME:'Pool resets each Game',
     PLAYER_UNIQUE_IN_MATCH:'Players cannot repeat a civilization in this Match',

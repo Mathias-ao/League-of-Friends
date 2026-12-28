@@ -159,7 +159,7 @@ export function BattleStatistics({
         <span>
           {preview ? (diplomacySample ? 'Audited FFA · ' : 'Illustrative preview · ') : ''}
           {provisional
-            ? 'Provisional recording · result pending or under review.'
+            ? 'Under review. Nothing here counts until the result is official.'
             : preview
               ? diplomacySample
                 ? 'Anonymised declarations only'
@@ -422,7 +422,7 @@ export function BattleStatistics({
             <p>{battleMeasurement(game, inspect.player, inspect.metric).unavailable}</p>
           )}
           <p className="battle-ledger-source">
-            {game.matchId} / {game.gameId} · revision {game.revision} · {provisional ? 'Provisional' : 'Accepted'}
+            {game.matchId} / {game.gameId} · revision {game.revision} · {provisional ? 'Under review' : 'Accepted'}
             <br />
             Source model: {inspect.player.models[inspect.metric.id] ?? 'Unavailable'}
             <br />

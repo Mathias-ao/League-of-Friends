@@ -51,15 +51,25 @@ test('controlled Season UI shows pending measurement, current source and honest 
   }));await new Promise(resolve=>setTimeout(resolve,0));});
   try{
     await render();
+    assert.equal(document.querySelector('.ledger-table'),null,'a Game under review is compared with nothing by itself');
+    assert.match(document.querySelector('.office-review')!.textContent!,/1 Game under review/);
+    await act(async()=>document.querySelector<HTMLInputElement>('.office-review input')!.click());
     const metric=[...document.querySelectorAll<HTMLButtonElement>('.ledger-table .ledger-value')]
       .find(button=>button.getAttribute('aria-label')?.includes('Runner, Raw APM: 42'));
-    assert.ok(metric,'42 APM must not disappear while the official result is pending');
-    assert.match(document.querySelector('.office-count')?.textContent??'',/1 official result pending/);
+    assert.ok(metric,'the reader may include it');
     assert.equal(document.querySelectorAll('button.season-record,.value-record').length,0,'pending measurement cannot claim a provisional record');
     assert.equal(document.querySelectorAll('.value-best').length,0,'pending measurement cannot become the private best presentation');
     await act(async()=>metric.click());
     const docket=document.querySelector('[aria-label="Statistic evidence"]');
-    assert.match(docket?.textContent??'',/Official result pending · Included in displayed Per Battle result/);
+    assert.match(docket?.textContent??'',/Under review · Included in displayed Per Battle result/);
     assert.match(docket?.textContent??'',/Battle date pending/);assert.doesNotMatch(docket?.textContent??'',/1970/);
+    game.comparison='OTHER_MAP';game.playedMap={name:'Arena',announced:['Four Lakes'],kind:'OTHER'};
+    repo.statisticsExperience=async()=>({version:'controlled',games:[{...game}],unavailableGames:0});
+    await act(async()=>{root.unmount();});
+    const again=createRoot(document.getElementById('app')!);
+    await act(async()=>{again.render(React.createElement(SeasonStatisticsView,{repository:repo,snapshot,preview:false,openMatch:()=>{},openPlayer:()=>{}}));await new Promise(resolve=>setTimeout(resolve,0));});
+    assert.match(document.querySelector('.office-review')!.textContent!,/Arena · under review · Four Lakes required/);
+    assert.equal(document.querySelector('.office-review input'),null,'another map cannot be included');
+    await act(async()=>again.unmount());
   }finally{await act(async()=>root.unmount());dom.window.close();}
 });

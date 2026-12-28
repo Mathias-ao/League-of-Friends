@@ -206,7 +206,7 @@ export function PlayerChronicleBook({councilLeaf,invitationBattles,repository,sn
     for(const relationship of (ownerProfile?.player.playerId===ownerId?ownerProfile.relationships:[])??[])if(!byId.has(relationship.otherPlayer.playerId))byId.set(relationship.otherPlayer.playerId,relationship.otherPlayer);
     for(const page of chronicleRead?.chronicle.pages??[]){
       if(byId.has(page.counterpartPlayerId))continue;
-      byId.set(page.counterpartPlayerId,{playerId:page.counterpartPlayerId,steamName:chronicleRead?.names[page.counterpartPlayerId]??page.counterpartPlayerId});
+      byId.set(page.counterpartPlayerId,{playerId:page.counterpartPlayerId,steamName:chronicleRead?.names[page.counterpartPlayerId]??'Unknown player'});
     }
     const owner=ownerId?byId.get(ownerId):null;
     const others=[...byId.values()].filter(player=>player.playerId!==ownerId).sort((left,right)=>left.steamName.localeCompare(right.steamName));

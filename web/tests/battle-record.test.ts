@@ -132,6 +132,6 @@ test('raw recording aliases cannot become fallback player labels when the league
   const facts={modelVersion:'AOF_RECORDING_MATCH_FACTS_V1',players:[{playerId:2,replaySlot:5}],lobbyGroups:[{memberPlayerIds:[2]}]};
   const mapping=[{replaySlot:5,playerId:'canonical-player',sourceName:'Private replay alias'}];
   const html=render({statistics:{matchFacts:facts},mapping});
-  assert.match(html,/canonical-player/);assert.doesNotMatch(html,/Private replay alias/);
+  assert.match(html,/Unknown player/);assert.doesNotMatch(html,/Private replay alias|canonical-player/);
   assert.equal(mapping[0].sourceName,'Private replay alias','audit provenance retained');
 });

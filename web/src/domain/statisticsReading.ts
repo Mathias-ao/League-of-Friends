@@ -1,6 +1,6 @@
 import {formatSeasonRecord,formatSeasonValue,seasonMetricEligible,type SeasonAggregatePlayer,type SeasonAggregateValue,type SeasonDisplayMode,type SeasonMetricDefinition,type SeasonStatisticsExperience} from './seasonStatistics';
 import type {FeaturedRecord,GameStatistics} from './statistics';
-import type {PlayerRecord} from './league';
+import {formatName,type PlayerRecord} from './league';
 
 /** How the Record Office puts measurements into words and order. It measures and qualifies nothing itself. */
 type TextPlayer=GameStatistics['players'][number]&{seasonText?:Record<string,string|null>};
@@ -67,9 +67,9 @@ export function qualificationStatus(metric:SeasonMetricDefinition,value:SeasonAg
   if(!value.selectedModel||value.selectedModel==='unknown')
     return {short:'Insufficient coverage',detail:'Insufficient coverage — the measurement method is not verified. No qualified comparison is possible.'};
   if(complete===0)
-    return {short:'Insufficient coverage',detail:'Insufficient coverage — 0 of 5 complete comparable Battles. The observed Game measurement remains provisional.'};
+    return {short:'Insufficient coverage',detail:'Insufficient coverage — 0 of 5 complete comparable Battles. The observed Game measurement stays visible but is not compared.'};
   if(complete<MIN_QUALIFIED_BATTLES)
-    return {short:`Provisional · ${complete}/5 Battles`,detail:`Provisional — ${complete} of 5 complete comparable Battles. The source-backed value is visible but does not qualify for leadership.`};
+    return {short:`Few Battles · ${complete}/5`,detail:`Few Battles — ${complete} of 5 complete comparable Battles. The source-backed value is visible but does not qualify for leadership.`};
   if(comparison.qualifiedPlayers>=2&&comparison.model&&comparison.model!==value.selectedModel)
     return {short:'Different model cohort',detail:`Different model cohort — displayed qualified peers use ${comparison.model}; your ${complete} complete Battles use ${value.selectedModel}, a different measurement model, and cannot be ranked against that cohort. Other compatible peers may exist.`};
   if(comparison.qualifiedPlayers<2)
@@ -80,10 +80,10 @@ export function qualificationStatus(metric:SeasonMetricDefinition,value:SeasonAg
     return {short:'Cohort leader',detail:`Verified cohort leader — best among ${comparison.qualifiedPlayers} qualified players using ${value.selectedModel}. Absolute Season leader not declared.`};
   return {short:'',detail:`Qualified comparison — among ${comparison.qualifiedPlayers} qualified players using ${value.selectedModel}. Not the cohort leader; absolute Season leadership is not declared.`};
 }
-/** A provisional notice that holds for most ranked figures of a family is said once, above it. Exceptions keep their own. */
+/** A notice of few Battles that holds for most ranked figures of a family is said once, above it. Exceptions keep their own. */
 export function sharedStatus(metrics:SeasonMetricDefinition[],columns:LedgerColumn[],comparisons:Record<string,CohortComparison>):string|null{
   const all=metrics.flatMap(metric=>columns.flatMap(column=>qualificationStatus(metric,column.row?.values[metric.id],comparisons[metric.id],column.playerId)?.short??[]));
-  const counts=new Map<string,number>();for(const short of all)if(short.startsWith('Provisional'))counts.set(short,(counts.get(short)??0)+1);
+  const counts=new Map<string,number>();for(const short of all)if(short.startsWith('Few Battles'))counts.set(short,(counts.get(short)??0)+1);
   const most=[...counts].sort((a,b)=>b[1]-a[1])[0];
   return most&&most[1]>1&&most[1]>all.length/2?most[0]:null;
 }
@@ -147,4 +147,23 @@ export function recordOf(records:FeaturedRecord[]|undefined,playerId:string,metr
   if(!record||record.value===null||!record.holders.some(holder=>holder.playerId===playerId))return null;
   const held=metric.unit==='ms'?record.value*1000:record.value;
   return writeFigure(held,metric)===writeFigure(best,metric)?record:null;
+}
+
+/** The settings Games are compared under, by the map they were really played on. */
+export function contextLabel(key:string,games:readonly GameStatistics[]=[]):string{
+  const separator=key.indexOf(' · ');
+  try{
+    const config=JSON.parse(key.slice(separator+3)),pool:string[]=config.maps?.pool??[],alone=config.recordScope&&games.find(game=>game.contextKey===key);
+    const map=pool.join(', ')||(config.recordScope?'Map not proven'+(alone&&alone.orderAtMs>0?' · '+new Date(alone.orderAtMs).toLocaleDateString(undefined,{day:'numeric',month:'short'}):''):'Any map');
+    const settings=Object.entries(config.additionalSettings??{}).map(([name,value])=>`${name}: ${value}`).join(', ');
+    return `${formatName(key.slice(0,separator))} · ${map}${settings?` · ${settings}`:''}`;
+  }catch{return key;}
+}
+/** Whether a Game may stand beside others. Only a settled one does; one under review joins when the reader asks for it, and never on another map than the announced. */
+export type GameComparison='SETTLED'|'AWAITING_REVIEW'|'OTHER_MAP'|'EXCLUDED';
+export const gameComparison=(game:GameStatistics):GameComparison=>game.comparison??(game.eligible?'SETTLED':game.sourceMeasurementsEligible&&game.exclusionReason==='Official Game result pending'?'AWAITING_REVIEW':'EXCLUDED');
+/** What a Game left out of the comparison is waiting for. */
+export function reviewLabel(game:GameStatistics):string{
+  const map=game.playedMap;
+  return [formatName(game.format),map?.name??'Map not proven','under review',gameComparison(game)==='OTHER_MAP'&&map?.announced?.length?map.announced.join(' or ')+' required':null].filter(Boolean).join(' · ');
 }

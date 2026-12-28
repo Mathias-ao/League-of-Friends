@@ -55,6 +55,8 @@ test('complete veterans retain a visible scoped cohort lead despite newcomer and
   pending.exclusionReason='Official Game result pending';
   games.push(pending);
   await rendered(games,async()=>{
+    assert.equal(valueButton('D','Build Order Execution'),undefined,'a Game under review is compared only when asked for');
+    await click(document.querySelector('.office-review input'));
     const a=valueButton('A','Build Order Execution'),b=valueButton('B','Build Order Execution');
     const c=valueButton('C','Build Order Execution'),d=valueButton('D','Build Order Execution');
     assert.ok(a&&b&&c&&d,'all independently measured players remain in the table');
@@ -63,7 +65,7 @@ test('complete veterans retain a visible scoped cohort lead despite newcomer and
     assert.match(a.textContent??'',/Cohort leader/);
     assert.match(a.getAttribute('aria-label')??'',/Verified cohort leader.*2 qualified players/);
     assert.doesNotMatch(b.textContent??'',/Cohort leader/);
-    assert.match(c.textContent??'',/Provisional.*1\/5 Battles/,'one-Battle newcomer is visible but cannot lead');
+    assert.match(c.textContent??'',/Few Battles.*1\/5/,'one-Battle newcomer is visible but cannot lead');
     assert.match(d.textContent??'',/Insufficient coverage/,'a pending incomplete Battle remains a visible observation, not a qualifying sample');
     assert.match(d.textContent??'',/0 of 1 Battles measured/);
     assert.doesNotMatch(c.textContent??'',/Cohort leader/);
@@ -80,11 +82,11 @@ test('complete veterans retain a visible scoped cohort lead despite newcomer and
     assert.match(docket(),/Absolute Season leader not declared/);
     await click(document.querySelector('[aria-label="Close evidence"]'));
     await click(c);
-    assert.match(docket(),/Provisional.*1 of 5 complete comparable Battles/);
+    assert.match(docket(),/Few Battles.*1 of 5 complete comparable Battles/);
     await click(document.querySelector('[aria-label="Close evidence"]'));
     await click(d);
     assert.match(docket(),/Insufficient coverage.*0 of 5 complete comparable Battles/);
-    assert.match(docket(),/Official result pending/);
+    assert.match(docket(),/Under review/);
   });
 });
 

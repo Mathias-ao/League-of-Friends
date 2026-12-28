@@ -48,7 +48,7 @@ function MetricCell({column,metric,label,comparison,shared,engine,records,select
     {complete!==battles&&<small className="value-status">{complete} of {battles} Battles measured</small>}
     {games<value.eligibleGames&&games!==complete&&<small className="value-status">{games} of {value.eligibleGames} Games</small>}
     {!!value.excludedModels?.length&&<small className="value-status">Compatible model only</small>}
-    {!!status?.short&&status.short!==shared&&<small className={leader||status.short.startsWith('Provisional')&&complete!==battles?'visually-hidden':'value-status'}>{status.short}</small>}
+    {!!status?.short&&status.short!==shared&&<small className={leader||status.short.startsWith('Few Battles')&&complete!==battles?'visually-hidden':'value-status'}>{status.short}</small>}
   </button></td>;
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {seasonMetric,type SeasonAggregateValue} from '../src/domain/seasonStatistics';
-import {bestGame,bestWord,ledgerColumns,readDifference,recordOf,scaleTicks,sharedStatus,writeFigure,type LedgerColumn} from '../src/domain/statisticsReading';
+import {contextLabel,gameComparison,reviewLabel,bestGame,bestWord,ledgerColumns,readDifference,recordOf,scaleTicks,sharedStatus,writeFigure,type LedgerColumn} from '../src/domain/statisticsReading';
 import type {GameStatistics} from '../src/domain/statistics';
 
 const value=(figure:number|null,extra:Partial<SeasonAggregateValue>={}):SeasonAggregateValue=>({value:figure,text:null,sharePercent:null,samples:4,eligibleGames:4,models:['m'],selectedModel:'m',completeBattles:4,eligibleBattles:4,observedGames:4,...extra});
@@ -36,10 +36,20 @@ test('columns begin with the viewer and the Emperor, follow the standing, and en
   assert.equal(columns[1].rank,undefined);
 });
 
-test('a provisional notice shared by most figures is said once and exceptions keep their own',()=>{
+test('Games are named by the map really played, and a different map never joins the comparison',()=>{
+  const key=(config:object)=>'ONE_V_ONE · '+JSON.stringify(config),game=(more:object)=>({format:'ONE_V_ONE',orderAtMs:Date.parse('2026-12-28T12:00:00Z'),eligible:false,sourceMeasurementsEligible:true,exclusionReason:'Official Game result pending',...more}) as never;
+  assert.equal(contextLabel(key({maps:{pool:['Arabia']}})),'1v1 · Arabia');
+  const alone=key({maps:{pool:[]},recordScope:'m/g'});
+  assert.match(contextLabel(alone,[game({contextKey:alone})]),/^1v1 · Map not proven · .*28/);assert.doesNotMatch(contextLabel(alone),/m\/g|Unrestricted/);
+  const other=game({comparison:'OTHER_MAP',playedMap:{name:'Arena',announced:['Four Lakes'],kind:'OTHER'}});
+  assert.equal(gameComparison(other),'OTHER_MAP');assert.equal(reviewLabel(other),'1v1 · Arena · under review · Four Lakes required');
+  assert.equal(gameComparison(game({})),'AWAITING_REVIEW','an older answer without the field is read cautiously');
+  assert.equal(gameComparison(game({eligible:true})),'SETTLED');assert.equal(gameComparison(game({exclusionReason:'Result disputed'})),'EXCLUDED');
+});
+test('a notice of few Battles shared by most figures is said once and exceptions keep their own',()=>{
   const metric=seasonMetric('feudal'),none={ids:[],qualifiedPlayers:0,model:null};
   const three=[4,4,1].map((completeBattles,index)=>column('p'+index,'feudal',value(1,{completeBattles})));
-  assert.equal(sharedStatus([metric],three,{feudal:none}),'Provisional · 4/5 Battles');
+  assert.equal(sharedStatus([metric],three,{feudal:none}),'Few Battles · 4/5');
   assert.equal(sharedStatus([metric],three.slice(1),{feudal:none}),null);
 });
 
