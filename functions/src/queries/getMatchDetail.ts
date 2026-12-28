@@ -132,7 +132,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
   const participants = Array.isArray(match.participants) ? match.participants : [];
   const viewerIsParticipant = participants.some((participant) => participant.playerId === actor.playerId);
   const canSeePendingResultClaims = viewerIsParticipant || actor.role === "ADMIN";
-  // An Event announces its rules to everyone. The terms of a Duel or a Special Warmup are the correspondence of its players.
+  // An Event announces its rules to everyone. The terms of a Duel or a Special Warmup stay with its players until it is played.
   const showsSettings=canSeePendingResultClaims||!!match.eventId&&match.warmupChallenge?.mode!=="SPECIAL";
   const players = playerMap(playersSnapshot);
   const drafts = new Map(
@@ -187,8 +187,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
 
     const {recordings}=await readingStates;
     const exception=outcome.qualification==='OFFICIAL'?currentMapException(game):null;
-    const reviewable=actor.role==='ADMIN'&&outcome.qualification!=='OFFICIAL'&&match.opponentKind!=='AI'&&placementSource?.state==='READY'&&
-      placementSource.matchId===matchId&&placementSource.gameId===gameSnapshot.id;
+    const recorded=placementSource?.state==='READY'&&placementSource.matchId===matchId&&placementSource.gameId===gameSnapshot.id;
+    const reviewable=actor.role==='ADMIN'&&outcome.qualification!=='OFFICIAL'&&match.opponentKind!=='AI'&&recorded;
     return {
       gameId: gameSnapshot.id,
       gameNumber: Number(game.gameNumber ?? 0),
@@ -206,7 +206,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         civilizationSelection: gamePlayer.civilizationSelection,
         position: gamePlayer.position,
       })),
-      ...(showsSettings?{gameConfig:game.gameConfigSnapshot??match.gameConfigSnapshot??null}:{}),
+      ...(showsSettings||recorded||game.canonicalResult?{gameConfig:game.gameConfigSnapshot??match.gameConfigSnapshot??null}:{}),
       draftRequired: game.gameConfigSnapshot?.civilizations.mode === "DRAFT",
       draft: draft ? {
         draftId: gameSnapshot.id,
