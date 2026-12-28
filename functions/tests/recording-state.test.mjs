@@ -126,3 +126,20 @@ test('the checklist speaks of celebrating only once every main Battle has its of
     [main(),main({activeResultDisputeId:'d'})],[main({status:'CANCELLED'})]])assert.equal(message(open),'Warmups are still open.');
   assert.match(message([main(),main({status:'VOID',canonicalResult:null})]),/can be celebrated now/);
 });
+
+test('the Battle page gets the settings of this very Game, never those of the Event around it',async()=>{
+  const read=async uid=>(await getMatchDetail.run({auth:{uid},data:{matchId:'m'}})).games[0],everyone=['ada','cleo','emperor'];
+  const match=battle(['Arabia']),four=config(['Four Lakes']);
+  league({match,game:{gameConfigSnapshot:four}});
+  for(const uid of everyone)assert.deepEqual((await read(uid)).gameConfig,four);
+  league({match,game:{gameConfigSnapshot:undefined}});
+  assert.deepEqual((await read('ada')).gameConfig,match.gameConfigSnapshot,'an older Game has only those of its Battle');
+  league({match:{...match,gameConfigSnapshot:undefined}});
+  for(const uid of everyone)assert.equal((await read(uid)).gameConfig,null,'none are known');
+  // Agreed in sealed correspondence: its players and the Emperor.
+  for(const change of [{eventId:null},{warmupChallenge:{mode:'SPECIAL'}}]){
+    league({match:battle(['Four Lakes'],change)});
+    assert.deepEqual([(await read('ada')).gameConfig,(await read('emperor')).gameConfig],[four,four]);
+    assert.equal(Object.hasOwn(await read('cleo'),'gameConfig'),false);
+  }
+});
