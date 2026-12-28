@@ -98,6 +98,12 @@ function canonicalResult(result: MatchDocument["canonicalResult"] | GameDocument
   };
 }
 
+function forReader(qualification:Record<string,unknown>|null|undefined,admin:boolean){
+  if(!qualification||admin)return qualification??null;
+  const {reviewReason:_,...shown}=qualification;
+  return shown;
+}
+
 export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (request) => {
   const actor = await requireLeaguePlayer(request);
   const matchId = request.data.matchId?.trim();
@@ -212,7 +218,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       officialWinningPlayerIds:outcome.qualification==='OFFICIAL'?outcome.winnerPlayerIds:null,
       resultDisputeOpen: Boolean(game.activeResultDisputeId),
       activeResultDisputeId:actor.role==='ADMIN'?game.activeResultDisputeId??null:null,
-      outcomeQualification:placementSource?.outcomeQualification??null,
+      // The Emperor's written reason is for the Emperor.
+      outcomeQualification:forReader(placementSource?.outcomeQualification,actor.role==='ADMIN'),
       replay: {
         statisticsId: game.activeReplayStatisticsId ?? null,
         statisticsState: game.replayStatisticsState ?? null,

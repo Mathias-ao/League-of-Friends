@@ -88,9 +88,6 @@ export function projectSocialIncidents({statistics, playerMapping=[], officialOu
       if (m.participantType && !['HUMAN','AI','GUEST'].includes(m.participantType)) throw Error('social_participant_type_invalid');
       mapped.set(p.playerId,m);mappedIds.add(m.playerId);
     }
-    const participantName=id => {
-      const m=mapped.get(id);return m?.sourceName || rows(stats.participants).find(p=>p.playerId===id)?.displayName || `Recording player ${id}`;
-    };
     const human=id => !!mapped.get(id) && mapped.get(id).participantType!=='AI' && mapped.get(id).participantType!=='GUEST';
     const lock=facts.rules?.lockTeams?.value;
     const evidence=new Map(), chronicle=[], incidents=[], decisions=[], deeds=[];
@@ -329,7 +326,8 @@ export function projectSocialIncidents({statistics, playerMapping=[], officialOu
     const contributions=rule.enabled?capSocialContributions(deeds.filter(d=>d.actorLeagueId&&d.counterpartLeagueId),rule):[];
     return {modelVersion:SOCIAL_INCIDENT_VERSION,status:'REVIEW_AVAILABLE',source:provenance,gameIdentity,battleId,
       ruleVersion:rule.ruleVersion,observedUntilMs:duration,participants:players.map(p=>({playerId:p.playerId,
-        name:participantName(p.playerId),leaguePlayerId:human(p.playerId)?mapped.get(p.playerId).playerId:null})),
+        // The league looks its players up by ID. The names in the recording stay behind.
+        name:`Recording player ${p.playerId}`,leaguePlayerId:human(p.playerId)?mapped.get(p.playerId).playerId:null})),
       counters:{directedCommands:commands.size,declaredWithdrawals:incidents.length},
       chronicle:chronicle.sort((a,b)=>compare(a.moment,b.moment)||a.id.localeCompare(b.id)),incidents,
       decisions:decisions.sort((a,b)=>a.decisionId.localeCompare(b.decisionId)),deeds:deeds.sort((a,b)=>deedOrder(a,b)),

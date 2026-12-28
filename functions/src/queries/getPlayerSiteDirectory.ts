@@ -7,6 +7,7 @@ import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {collections,leagueStateDocumentId} from '../domain/collections.js';
+import {leagueNames} from '../domain/playerName.js';
 import {iso,playerMap,publicPlayer} from './querySupport.js';
 import type {MatchParticipant} from '../domain/types.js';
 import {grandOpening} from '../domain/grandOpening.js';
@@ -28,10 +29,10 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     db.collection(collections.seasons).get(),
     playerRef.collection('statistics').doc('lifetime').get()
   ]);
-  const players=playerMap(playersDoc),seasonId=stateDoc.data()?.activeSeasonId as string|undefined;
+  const nameOf=leagueNames(playersDoc),players=playerMap(playersDoc),seasonId=stateDoc.data()?.activeSeasonId as string|undefined;
   const opened=grandOpening(stateDoc.data()?.personalityRevelation).open;
   const listed=(wornBy:Awaited<ReturnType<typeof readWorn>>)=>[...players.entries()].filter(([,p])=>p.membershipStatus==='ACTIVE'||p.membershipStatus==='INACTIVE').map(([id,p])=>({...publicPlayer(id,p),...wornBy(id)}));
-  const archive=seasonArchive(seasonsDoc.docs,seasonId??null);
+  const archive=seasonArchive(seasonsDoc.docs,seasonId??null,nameOf);
   const enrollmentDocs=await Promise.all(seasonsDoc.docs.map(season=>season.ref.collection('participants').doc(actor.playerId).get()));
   let hasLeagueHistory=enrollmentDocs.some(doc=>doc.data()?.status==='ENTERED')||Number(lifetimeCompetitionDoc.data()?.matchesPlayed??0)>0;
   if(!seasonId)return {...archive,players:listed(await readWorn(opened,[],players)),events:[],matches:[],enteredSeason:false,hasLeagueHistory};
@@ -89,7 +90,6 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   // Drafts the Emperor chose to tease: an icon, and the title only if that was chosen too. No date, no ID, nothing else.
   const teasers=actor.role==='ADMIN'?[]:eventsDoc.docs.map(doc=>doc.data()).filter(e=>e.status==='DRAFT'&&['ICON','TITLE'].includes(e.teaser))
     .sort((a,b)=>(a.startsAt?.toMillis?.()??Infinity)-(b.startsAt?.toMillis?.()??Infinity)).map(e=>({icon:e.tileIcon??null,title:e.teaser==='TITLE'?String(e.title):null}));
-  const nameOf=(id:string)=>publicPlayer(id,players.get(id)).steamName;
   // After the opening the War Room shows them.
   const trophies=opened?null:trophyCase(standings,nameOf,Date.now());
   const announcements=deliver([...trophyAnnouncements(standings,new Map(matches.filter(match=>match.result).map(match=>[match.matchId,match])),nameOf,opened,now),

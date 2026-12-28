@@ -117,7 +117,7 @@ export interface StatisticsDataset {
   reckoning?:import('./reckoningStatistics.js').ReckoningBattleStatistics[];
 }
 export interface ProjectionMetadata extends Omit<GameStatistics,'version'|'durationMs'|'players'|'episodes'|'evidenceTruncated'|'warnings'> {
-  roster:{playerId:string;steamName?:string;team?:number|null;civilization?:string|null}[];
+  roster:{playerId:string;team?:number|null;civilization?:string|null}[];
   mapping:{replaySlot:number;playerId:string}[];
   opponents?:{replaySlot:number;opponentId:string}[];
 }
@@ -218,7 +218,7 @@ export function projectStatistics(raw:unknown, metadata:ProjectionMetadata):Game
       for(const r of array(rows))details.push({category,label:text(r.technology?.name)??`Technology ${r.technology?.rawId??'unknown'}`,value:'Research request',atMs:number(r.researchRequestedAtMs??r.latestRequestedAtMs)});
     }
     for(const row of array(compositionSource.unitRows))details.push({category:'Military',label:text(row.unit?.name??row.entity?.name)??`Unit ${row.rawUnitId??row.unitId??'unknown'}`,value:`${row.positiveQueueAmount??row.queueAmount??row.count??'—'} queue requests`,atMs:null});
-    const result:PlayerMeasurement={playerId,name:roster.steamName??text(p.displayName)??playerId,team:roster.team??null,civilization:roster.civilization??null,
+    const result:PlayerMeasurement={playerId,name:'',team:roster.team??null,civilization:roster.civilization??null,
       opening:text(p.buildOrder?.classification?.label)??text(p.buildOrder?.classification)??text(p.buildOrder?.label),mainUnit:text(compositionSource.dominantUnit?.name),
       values,unavailable,models,composition:requested!==null&&requested>0&&known<=requested?composition:null,
       responseTimes:array(p.execution?.raidResponse?.evidence).map(r=>number(r.responseTimeMs)).filter((n):n is number=>n!==null).map(n=>n/1000),

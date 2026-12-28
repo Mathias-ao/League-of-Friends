@@ -37,6 +37,7 @@ import {encodeReplayStatistics, verifiedReplayArtifactSave} from "../../services
 import {validateRecordingMatchFacts, currentOfficialGameOutcome} from "../../engines/recordingMatchFacts.js";
 import {callNativeWorker,validateNativeRecording,nativeUploadDiagnosticTraceId,nativeUploadDiagnosticTimings} from "../../services/nativeRecordingValidation.js";
 import {legacyProgressionScope} from '../../services/legacyProgressionEnrichment.js';
+import {publicMapping} from '../../queries/querySupport.js';
 import {performance} from 'node:perf_hooks';
 
 const MAX_REPLAY_BYTES = 32 * 1024 * 1024;
@@ -263,7 +264,8 @@ async function resolvePlayerMapping(
       if (candidates.length !== 1 || !gamePlayerIds.includes(candidates[0]) || used.has(candidates[0])) {
         throw new HttpsError(
           "failed-precondition",
-          "Replay identity '" + source.sourceName + "' cannot be bound uniquely to this Game.",
+          // The name in the recording is not repeated: the uploader reads this.
+          "Replay identity cannot be bound uniquely to this Game.",
         );
       }
       used.add(candidates[0]);
@@ -405,8 +407,9 @@ async function receiveReplay(actor:RecordingActor,data:Omit<UploadReplayInput,'r
           'replay-evidence/'+matchId+'/'+gameId+'/'+sourceHash+'/original-recording',bytes);
   try {
     if(defer)return await attachRecordingOriginal(db,job.lease,actor,await retainOriginal());
-    return await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,receivedAt,mode,lease:job.lease,
+    const result=await processRecording({matchId,gameId,actor,fileName,bytes,sourceHash,receivedAt,mode,lease:job.lease,
       timings:{handlerStarted,authenticatedAt,decodedAt}});
+    return {...result,playerMapping:publicMapping(result.playerMapping)};
   } catch(error) {
     if(error instanceof UnsupportedRecordingVersion){
       try{
@@ -421,7 +424,7 @@ async function receiveReplay(actor:RecordingActor,data:Omit<UploadReplayInput,'r
 
 function recordingErrorMessage(error:unknown):string {
   if(error instanceof HttpsError){
-    if(/Replay identity .*cannot be bound uniquely to this Game/.test(error.message))
+    if(/Replay identity cannot be bound uniquely to this Game/.test(error.message))
       return 'The players in the recording need the Emperor’s help. Ask the Emperor to verify the recording names, then upload the same original file again.';
     if(error.code==='failed-precondition'||error.code==='permission-denied'||error.code==='invalid-argument')
       return error.message;
