@@ -18,22 +18,6 @@ export function currentEventAssignments(event:PlaqueEvent,matches:MatchRecord[],
   };
 }
 
-export function eventParticipation(event:EventRecord){
-  if(event.viewer?.rsvp==='NO')return {kind:'declined',label:'You declined'};
-  if(event.viewer?.rsvp==='YES'&&event.viewer.signupState==='WAITING_LIST')return {kind:'waiting',label:'Waiting list'};
-  if(event.viewer?.rsvp==='YES'&&event.viewer.signupState==='CONFIRMED')return {kind:'confirmed',label:'You’re in'};
-  return {kind:'unanswered',label:'No confirmed place'};
-}
-
-export function mainAttendance(event:EventRecord){
-  switch(event.viewer?.attendanceStatus){
-    case 'CHECKED_IN':return 'Main event · Checked in';
-    case 'LATE_ADDED':return 'Main event · Added to attendance';
-    case 'NO_SHOW':return 'Main event · Marked absent';
-    default:return 'Main event · Not checked in';
-  }
-}
-
 export function publishedGameRules(config?:GameConfiguration|null){
   if(!config)return 'Rules follow the announced Event details';
   const map=config.maps.pool.length?config.maps.pool.join(' / '):'Unrestricted maps';

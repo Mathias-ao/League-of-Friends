@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import {ArrowRight} from 'lucide-react';
-import {LeagueEvent,currentLeagueEvent,eventBanner,formatName,type EventRecord} from '../domain/league';
+import {LeagueEvent,currentLeagueEvent,eventBanner,eventMoments,formatName,type EventRecord} from '../domain/league';
+import {eventStanding} from '../domain/eventStanding';
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import type {ViewProps} from './App';
@@ -16,7 +17,7 @@ const whispers=['The heralds have not yet ridden','Beyond the horizon','Orders u
 
 /** One Event in its own wide picture. The whole panorama is one button; its call to action only looks like another. */
 function Panorama({tile,event,now,openEvent}:{tile:EventTile&{number:number|null};event:EventRecord;now:number;openEvent:ViewProps['openEvent']}){
-  const draft=event.status==='DRAFT',next=tile.state==='next',concluded=tile.state==='concluded',art=draft?null:eventBanner(event);
+  const draft=event.status==='DRAFT',next=tile.state==='next',concluded=tile.state==='concluded',place=eventStanding(event,now),art=draft?null:eventBanner(event);
   const verdict=concluded&&!verdictIsSealed(event,now);
   const when=<DateLabel value={event.startsAt}/>;
   const status=['CANCELLED','POSTPONED'].includes(event.status)?formatName(event.status):draft?'Draft':concluded?'Concluded':null;
@@ -27,7 +28,8 @@ function Panorama({tile,event,now,openEvent}:{tile:EventTile&{number:number|null
       <strong>{event.title}</strong>
       {event.motto&&<em>{event.motto}</em>}
       <span className="panorama-facts">{next?<><b className="panorama-countdown">{new LeagueEvent(event).countdown(now).replace(/^(?=\d)/,'In ')}</b><Banners raised={event.confirmedCount??0} places={event.maxParticipants}/><b className="panorama-date">Main Battle · {when}</b></>:
-        <b>{status&&status.charAt(0).toUpperCase()+status.slice(1).toLowerCase()+' · '}{when}</b>}</span>
+        <b>{status&&status.charAt(0).toUpperCase()+status.slice(1).toLowerCase()+' · '}{when}</b>}
+        {place.label&&<b className={'panorama-standing '+place.state}>{place.label}</b>}</span>
     </span>
     <span className="panorama-open">{next?'Enter the Event':verdict?'See the Verdict':'Open'}<ArrowRight size={17} aria-hidden="true"/></span>
   </button></li>;
@@ -35,7 +37,7 @@ function Panorama({tile,event,now,openEvent}:{tile:EventTile&{number:number|null
 
 /** The Season's Events as one column of panoramas: the next one, what lies ahead, what is teased or unknown, and the past from its latest. */
 export function EventPanoramas({snapshot,openEvent,empty}:Pick<ViewProps,'snapshot'|'openEvent'>&{empty:ReactNode}){
-  const next=currentLeagueEvent(snapshot),now=useScheduleClock([next?.startsAt]);
+  const now=useScheduleClock(eventMoments(snapshot)),next=currentLeagueEvent(snapshot,now);
   const tiles=eventTiles(snapshot,next?.eventId).map((tile,i)=>({...tile,number:i+1}));
   const records=new Map(snapshot.events.map(event=>[event.eventId,event])),of=(...states:EventTile['state'][])=>tiles.filter(tile=>states.includes(tile.state));
   const concluded=of('concluded').reverse(),cancelled=snapshot.events.filter(event=>event.status==='CANCELLED');
