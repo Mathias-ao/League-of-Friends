@@ -15,6 +15,8 @@ import {readWorn} from '../services/wornHonours.js';
 import {trophyCase} from './getWarRoom.js';
 import {deliver,trophyAnnouncements,verdictAnnouncements} from '../services/announcements.js';
 import {challengeArchetype,seriesNeedsGames,seriesStanding} from './directoryBattles.js';
+import {awaitsRecording} from '../engines/recordingState.js';
+import {readRecordingStates} from '../services/recordingStates.js';
 import {seasonArchive} from './seasonArchive.js';
 import {PLAYER_WARMUP_MODEL,matchesAnnouncedWarmupTerms} from '../engines/eventWarmupChallenge.js';
 
@@ -43,10 +45,13 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     readTrophies(seasonId).then(async standings=>({standings,wornBy:await readWorn(opened,standings,players)}))
   ]);
   const visibleEvents=eventsDoc.docs.filter(doc=>['PUBLISHED','ACTIVE','COMPLETED','CANCELLED','POSTPONED','DRAFT'].includes(doc.data().status)&&(actor.role==='ADMIN'||!unannounced(doc.data())));
-  const [invitations,seriesGames]=await Promise.all([Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
+  const [invitations,openGames]=await Promise.all([Promise.all(visibleEvents.map(event=>['PUBLISHED','ACTIVE'].includes(event.data().status)?
     declarations.roundTable.collection(event.ref).where('status','==','PENDING').get():null)),
-    Promise.all(matchesDoc.docs.filter(doc=>seriesNeedsGames(doc.data())).map(async doc=>
-      [doc.id,(await doc.ref.collection('games').get()).docs.map(game=>game.data())] as const)).then(rows=>new Map(rows))]);
+    Promise.all(matchesDoc.docs.filter(doc=>seriesNeedsGames(doc.data())||awaitsRecording(doc.data())).map(async doc=>{
+      const games=(await doc.ref.collection('games').get()).docs,m=doc.data();
+      const opensAt=matchPlayWindow(m,visibleEvents.find(e=>e.id===m.eventId)?.data()).opensAt?.toMillis()??null;
+      return [doc.id,{games:games.map(game=>game.data()),recordings:await readRecordingStates(doc.ref,m,opensAt,games)}] as const;
+    })).then(rows=>new Map(rows))]);
   const now=Date.now();
   await Promise.all(invitations.flatMap(rows=>rows?.docs.map(d=>declarations.roundTable.verified(d))??[]));
   const isPendingInvite=(row:FirebaseFirestore.DocumentData,event:FirebaseFirestore.DocumentData)=>row.status==='PENDING'&&
@@ -81,10 +86,10 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     const m=doc.data();
     const window=matchPlayWindow(m,visibleEvents.find(e=>e.id===m.eventId)?.data());
     const result=m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:(m.canonicalResult.winningPlayerIds??[]) as string[]}:null;
-    const archetype=challengeArchetype(m,actor.playerId,opened,!!result?.winningPlayerIds.length),series=seriesStanding(m,seriesGames.get(doc.id)??null);
+    const archetype=challengeArchetype(m,actor.playerId,opened,!!result?.winningPlayerIds.length),series=seriesStanding(m,openGames.get(doc.id)?.games??null);
     return {replacementMatchId:m.replacementMatchId??null,matchId:doc.id,seasonId,eventId:m.eventId??null,opponentKind:m.opponentKind??'HUMAN',aiOpponent:m.aiOpponent?{difficulty:m.aiOpponent.difficulty}:null,format:m.format??null,scoringAct:m.scoringSnapshot?.rules?.act??null,status:String(m.status??'UNKNOWN'),playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),draftRequired:m.gameConfigSnapshot?.civilizations?.mode==='DRAFT',completedAt:iso(m.completedAt??m.firstCompletedAt),
       participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),...wornBy(p.playerId),team:p.team,slot:p.slot})),
-      result,...(archetype?{challengeArchetype:archetype}:{}),...(series?{series}:{})};
+      result,...openGames.get(doc.id)?.recordings,...(archetype?{challengeArchetype:archetype}:{}),...(series?{series}:{})};
   });
   // Drafts the Emperor chose to tease: an icon, and the title only if that was chosen too. No date, no ID, nothing else.
   const teasers=actor.role==='ADMIN'?[]:eventsDoc.docs.map(doc=>doc.data()).filter(e=>e.status==='DRAFT'&&['ICON','TITLE'].includes(e.teaser))
