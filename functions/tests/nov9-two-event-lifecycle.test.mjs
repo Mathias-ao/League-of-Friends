@@ -89,9 +89,9 @@ test('Nov 9 two-Event pilot: normal admin commands produce four separate 1v1 Bat
  assert.equal(db.get('events/event-one').warmupMatchIds.length,1);
  assert.equal(db.get('events/event-two').warmupMatchIds.length,1);
  const original=db.get('matches/'+claimed[0]+'/games/G1');
- db.set('matches/'+claimed[0]+'/games/G1',{...original,activeReplayStatisticsId:'f'.repeat(64)});
+ db.set('matches/'+claimed[0]+'/games/G1',{...original,activeReplayStatisticsId:'f'.repeat(64),canonicalResult:{revision:1}});
  await assert.rejects(adminBindReplayParticipants.run(req({
    matchId:claimed[0],gameId:'G1',bindings:[
      {sourceName:'Different Red',playerId:'alice'},{sourceName:'Different Blue',playerId:'beren'}],
-   reason:'Attempt to rewrite a Game identity after recording acceptance.'})),/before its first recording/);
+   reason:'Attempt to rewrite a Game identity after its result was accepted.'})),/until the result of the Game is accepted/);
 });

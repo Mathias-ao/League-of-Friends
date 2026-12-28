@@ -7,6 +7,7 @@ import { requireLeaguePlayer } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
 import { callableOptions } from "../../config/runtime.js";
 import { collections } from "../../domain/collections.js";
+import { assertNoOtherMap } from "../../services/recordingReview.js";
 import { assertIndependentConfirmation } from "../../engines/resultEngine.js";
 import {
   applyCanonicalGameResult,
@@ -93,6 +94,8 @@ export const respondToGameResult = onCall<RespondToGameResultInput>(callableOpti
     } catch (error) {
       rethrowResultValidation(error);
     }
+
+    if (response === "CONFIRM") await assertNoOtherMap(transaction, gameRef, match, game);
 
     const now = Timestamp.now();
     declare(transaction,db,'result',actor.playerId).create(responseRef, {

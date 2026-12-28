@@ -98,6 +98,10 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 - **How long an old page may show (owner, 25 December 2026):** after a correction, a page may show the previous result for a few seconds. Once a mark is older than one minute (`MARKED_LIMIT_MS`), the reader calculates live and stores the result. A player's own action is rebuilt at once (the ladder and the profile have none that waits). Rights and the veil never wait.
 - **Release:** a page names the source revision that built it. It also names the two switches that decide what a page contains (`AOF_ACTIVE_NATIVE_PLAYER_READS`, `AOF_RECKONING_V1`). Under another one, its first reader or the schedule builds it again. Without `AOF_DEPLOY_GIT_SHA` nothing is stored.
 
+### Names
+
+`functions/src/domain/playerName.ts` gives the league name of a player ID ([rule](design/00-core-identity.md#names)). It is looked up when a page is answered. Recordings keep their own names in `playerMapping`, the statistics file and the binding key; `publicMapping`, `getReplayStatistics` and `getStatisticsExperience` take them out of every answer. The Chronicle is written new with each read, so it needs no repair. A Game whose result is under review adds one plain line to it and no story. `league-names.test.mjs` reads every member-facing page with a player whose names all differ.
+
 ### Records and honour measures (F2)
 
 - **Measured once.** `functions/src/engines/honourFacts.ts` reads what the honours need from a Game's stored statistics: times and counts, no verdict. A Game is measured again only when its recording, its players or a measuring method changes. Confirming a method in `recordingEvidence.ts` is such a change.
@@ -144,6 +148,22 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 ### Battles in the directory
 
 `functions/src/queries/directoryBattles.ts` adds two optional fields to each Battle that `getPlayerSiteDirectory` sends. `challengeArchetype` names the War Room challenge of a Battle without an Event, to whom and when [12 §3.2](design/12-war-room.md#32-access-and-veil) says; a new challenge adds its version there. `series` gives the format of a series and the Games each side has won by accepted results, null when not known. Only a series still being played reads its Games, together with the other reads of the page.
+
+### Map and civilizations played
+
+`statisticsMetadata` groups Games by the map their recording proves (`playedMap.ts`, [rule](design/07-statistics.md#which-games-are-compared-28-december-2026)). The group is worked out with each read, so nothing stored changes. Each Game of `getStatisticsExperience` says with `comparison` whether it may stand beside others, and the answer counts `awaitingReview`. `playedCivilization.ts` joins the recording's slots to the players; `getMatchDetail` (`playedCivilization`) and the Statistics show the civilizations only with an official result.
+
+### State of a recording
+
+`functions/src/services/recordingStates.ts` tells how the recording of each open Game stands: being read, names need review, awaiting review or failed, with a code (`functions/src/engines/recordingState.ts`). The same answer goes with each Battle of `getPlayerSiteDirectory`, with the second part of `getEventDetail` and with each Game of `getMatchDetail`. Stored statuses do not change. `functions/src/engines/playedMap.ts` is the one comparison of the played map with the announced maps. Only a proven other map is `MAP_MISMATCH` and names both maps; an unknown, modded or contradicting map has its own code. The website chooses its words by code and never reads the English reason.
+
+### Review of a recording
+
+`functions/src/services/recordingReview.ts` holds the one rule for a proven other map ([02](design/02-events.md#another-map-than-announced)). `adminReviewRecordingResult` and `adminResolveCanonicalResultDispute` take `mapException` (`announcedMaps`, `recordedMap`, `otherReasons`); a report of the players is refused by `assertNoOtherMap`. The Game keeps it as `recordingMapException`, valid only for that recording. `getMatchDetail` shows the Emperor `recordingReview` with every known reason and the winner the recording proves, and everyone `mapException` once the result is official.
+
+### Names in recordings and replacing a recording
+
+`adminBindReplayParticipants` confirms the recorded names of one Game until its result is accepted, also while an earlier recording waits for review. Each change has a revision and an audit entry. The names, who confirmed them and when stay on the Game (`replayParticipantBindings`, `recordingNamesReview`). A kept original that waited for its names, or that the new names contradict, is read again without another upload (`rereadAfterNames` in `functions/src/services/recordingIngress.ts`). Until a new reading is published, the earlier recording and its review count. The same file read again replaces its own source, and its journal keeps the earlier mapping and review. `adminGetRecordingNames` shows the Emperor these names, those of an upload that recognised nobody (`recordedNames` on its receipt) and those each starter was seen under in the newest 40 other Battles. It reads them from the recordings; there is no second list.
 
 ### Season end (F12)
 

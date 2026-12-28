@@ -5,7 +5,7 @@ import {poolCondition,recordShown,type RecordStanding} from '../engines/competit
 import {COMPETITIVE_RECORDS,FEATURED_READINGS} from '../engines/recognitionCatalogue.js';
 import {CONFIRMED_BY_GENUINE_RECORDING} from '../engines/recordingEvidence.js';
 import type {FeaturedRecord,StatisticsDataset} from '../engines/statisticsExperience.js';
-import {publicPlayer} from '../queries/querySupport.js';
+import {leagueNames} from '../domain/playerName.js';
 
 /** Held for each map size only, so nobody ever holds it without one. */
 const BY_MAP_SIZE='AR2_REC_SCOUT_CONTACT';
@@ -18,7 +18,7 @@ export async function readFeaturedRecords(seasonId:string):Promise<NonNullable<S
     db.collection(collections.leagueRecords).get(),db.collection(collections.players).get(),
     db.collection(collections.leagueState).doc(leagueStateDocumentId).get()]);
   const opened=grandOpening(state.data()?.personalityRevelation).open;
-  const names=new Map(players.docs.map(row=>[row.id,publicPlayer(row.id,row.data() as Parameters<typeof publicPlayer>[1]).steamName]));
+  const nameOf=leagueNames(players);
   const all=(rows:FirebaseFirestore.QuerySnapshot):FeaturedRecord[]=>{
     // What a War Room contest brought stays unmentioned until the Grand Opening.
     const held=rows.docs.flatMap(doc=>{
@@ -28,7 +28,7 @@ export async function readFeaturedRecords(seasonId:string):Promise<NonNullable<S
     return [...COMPETITIVE_RECORDS,...FEATURED_READINGS].flatMap(({id,name,tab}):FeaturedRecord[]=>{
       const own=held.find(row=>row.code===id),pools=held.filter(row=>row.code.startsWith(id+'__'));
       const record=(row:typeof own):FeaturedRecord=>({code:row?.code??id,name,tab,unit:row?.unit??'',value:row?.value??null,
-        holders:(row?.holders??[]).map(holder=>({playerId:holder.playerId,name:names.get(holder.playerId)??holder.playerId,matchId:holder.matchId}))});
+        holders:(row?.holders??[]).map(holder=>({playerId:holder.playerId,name:nameOf(holder.playerId),matchId:holder.matchId}))});
       const ordinary=id!==BY_MAP_SIZE?[record(own)]:pools.length||CONFIRMED_BY_GENUINE_RECORDING.scouting?[]:
         [{...record(undefined),pending:'Counts once a genuine recording confirms how it is measured.'}];
       return [...ordinary,...pools.map(row=>({...record(row),condition:poolCondition(row.pool)}))];

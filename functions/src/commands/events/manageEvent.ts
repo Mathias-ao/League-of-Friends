@@ -110,7 +110,9 @@ export const adminManageEvent=onCall(callableOptions,async request=>{
    if(before.opensAt?.toMillis()!==after.opensAt?.toMillis()||before.closesAt?.toMillis()!==after.closesAt?.toMillis())
     throw new HttpsError('failed-precondition','A protected legacy Battle retains its original Event-derived playing window. This schedule edit cannot preserve that authority; keep the original dates.');
   }
-  const response={eventId,previewToken:state.token,current,proposed:{...proposed,...Object.fromEntries(Object.entries(patch).map(([key,value])=>[key,iso(value)]))},timingReferenceAt:iso(event.timingReferenceAt??event.createdAt),timingOverrides:event.timingOverrides??null,
+  // Shown in the review and never editable here.
+  const gold=event.goldRewardSnapshot?{goldRewardSnapshot:{matchCompletion:Number(event.goldRewardSnapshot.matchCompletion??0),matchWin:Number(event.goldRewardSnapshot.matchWin??0)}}:{};
+  const response={eventId,previewToken:state.token,current:{...current,...gold},proposed:{...proposed,...gold,...Object.fromEntries(Object.entries(patch).map(([key,value])=>[key,iso(value)]))},timingReferenceAt:iso(event.timingReferenceAt??event.createdAt),timingOverrides:event.timingOverrides??null,
    changedFields:changed,affectedBattles:affected.map(b=>b.snapshot.id),preservedBattles:preserved.map(b=>({matchId:b.snapshot.id,reasons:b.match.warmupChallenge?['Players already agreed to these Battle orders',...b.reasons]:b.reasons}))};
   if(confirm!==true)return response;
   competitionId(requestId,'request');const operationRef=ref.collection('managementRequests').doc(requestId),previous=await tx.get(operationRef);

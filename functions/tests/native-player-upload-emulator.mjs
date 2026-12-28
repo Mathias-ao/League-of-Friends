@@ -137,7 +137,7 @@ async function runCase([name,format,expected]){
     const reason='Controlled pilot identity review: source recording names verified against approved test Game starters.';
     await adminBindReplayParticipants.run({auth:{uid:'operator'},data:{matchId,gameId,bindings,reason}});
     const bound=(await gr.get()).data();
-    assert.deepEqual(bound.replayParticipantBindings,bindings.map(row=>({
+    assert.deepEqual(bound.replayParticipantBindings,bindings.map(row=>({sourceName:row.sourceName.trim(),
       sourceNameNormalized:row.sourceName.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US'),playerId:row.playerId})));
     const audits=await db.collection('adminAudit').where('targetId','==',matchId+'/'+gameId).get();
     const identityAudits=audits.docs.map(row=>row.data()).filter(row=>row.action==='REPLAY_IDENTITIES_BOUND');
@@ -372,7 +372,12 @@ async function runCase([name,format,expected]){
   if(name==='1'){
     const winning=players.find(p=>p.winner===true),winnerTeam=teams.indexOf(winning.team_id)+1;
     await assert.rejects(adminReviewRecordingResult.run({auth:{uid:actor.authUid},data:{matchId,gameId,sourceHash,outcome:{winnerTeam},reason:'Independent fixture outcome review',playedWithinWindow:true}}));
-    await adminReviewRecordingResult.run({auth:{uid:'operator'},data:{matchId,gameId,sourceHash,outcome:{winnerTeam},reason:'Independent fixture outcome review',playedWithinWindow:true}});
+    // This genuine Game was played on Four Lakes, the Battle announced Arabia: only the named exception accepts it.
+    const review={matchId,gameId,sourceHash,outcome:{winnerTeam},reason:'Independent fixture outcome review',playedWithinWindow:true};
+    let refused;
+    await assert.rejects(adminReviewRecordingResult.run({auth:{uid:'operator'},data:review}),error=>{refused=error.details;return error.code==='failed-precondition'&&refused?.code==='MAP_MISMATCH';});
+    assert.deepEqual([refused.announcedMaps,refused.recordedMap],[['Arabia'],'Four Lakes']);assert.equal((await gr.get()).data().canonicalResult,undefined);
+    await adminReviewRecordingResult.run({auth:{uid:'operator'},data:{...review,mapException:{announcedMaps:refused.announcedMaps,recordedMap:refused.recordedMap,otherReasons:refused.otherReasons}}});
     game=(await gr.get()).data();match=(await mr.get()).data();assert.equal(currentOfficialGameOutcome(game,match).qualification,'OFFICIAL');
     const reviewedRecords=await readSeasonCompetitionRecords([await mr.get()]);
     for(const p of roster)assert.deepEqual(reviewedRecords.get(p.playerId),

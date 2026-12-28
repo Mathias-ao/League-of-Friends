@@ -6,6 +6,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireLeaguePlayer } from "../auth/authorization.js";
 import { db } from "../config/firebase.js";
 import { collections } from "../domain/collections.js";
+import { publicMapping } from "./querySupport.js";
 import { callableOptions } from "../config/runtime.js";
 import {currentOfficialGameOutcome} from "../engines/recordingMatchFacts.js";
 import {bindingDigest} from "../engines/nativeRecordingIntegration.js";
@@ -54,10 +55,16 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
   const expectedHash = source.statistics?.sha256;
   if (!path || !expectedHash) throw new HttpsError("internal", "Statistics artifact metadata is incomplete.");
 
-  const statistics=await readLegacyArtifact(getStorage().bucket(bucketName()),source.statistics!,false,
-    ()=>new HttpsError("data-loss", "Stored Battle Statistics failed integrity verification or JSON decoding."));
+  const artifact: Record<string, any>=await readLegacyArtifact(getStorage().bucket(bucketName()),source.statistics!,false,
+    ()=>new HttpsError("data-loss", "Stored Battle Statistics failed integrity verification or JSON decoding.")) as Record<string, any>;
 
   const officialOutcome = currentOfficialGameOutcome(gameSnapshot.data(), matchSnapshot.data());
+  // The civilizations played become known with the official result.
+  const matchFacts = officialOutcome.qualification === "OFFICIAL" || !artifact.matchFacts?.players ? artifact.matchFacts
+    : { ...artifact.matchFacts, players: artifact.matchFacts.players.map(({ civilization: _, ...row }: Record<string, unknown>) => row) };
+  // The recording's own names stay on the server.
+  const statistics = { ...artifact, matchFacts, participants: (artifact.participants ?? []).map(({ displayName: _, ...row }: Record<string, unknown>) => row) };
+
   const socialIncidents = matchSnapshot.data()?.opponentKind==='AI'?{status:'UNAVAILABLE',reason:'AI warm-ups do not produce player Relationships or Reputation.'}:projectSocialIncidents({ statistics, playerMapping: source.playerMapping ?? [], officialOutcome,
     context: { gameId, battleId: matchId } });
 
@@ -77,7 +84,7 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
     matchId,
     gameId,
     statisticsId,
-    playerMapping: source.playerMapping ?? [],
+    playerMapping: publicMapping(source.playerMapping),
     resultQualification: source.resultQualification ?? "UNRESOLVED",
     statistics,
     diplomacyReview: projectRecordingDiplomacyReview((statistics as any)?.matchFacts),

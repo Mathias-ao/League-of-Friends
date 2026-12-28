@@ -26,6 +26,7 @@ test('everyone reads the announced standings of past Seasons, and nothing of a d
   assert.deepEqual(open.pastSeasons.map(row=>[row.number,row.name,row.championPlayerIds,row.closedAt,row.mainEventsPlayed,row.beingCorrected]),
     [[1,'The First',['b'],new Date(5000).toISOString(),8,false]]);
   assert.deepEqual(open.pastSeasons[0].standings.map(row=>[row.rank,row.playerId,row.leaguePoints]),[[1,'b',9],[2,'a',4]]);
+  assert.deepEqual(open.pastSeasons[0].standings.map(row=>row.steamName),['Bo','Ada'],'the names of today, not those stored at the closing');
   assert.deepEqual(open.pastSeasons[0].correction,{championChanged:true,standingsChanged:true});
   assert.doesNotMatch(JSON.stringify(open),/Unannounced|secret|closedBy|"first"|revision/);
   // A frame needs its picture, and the standing what a victory is worth; nothing else of the scoring is sent.
@@ -54,10 +55,10 @@ test('everyone reads the announced standings of past Seasons, and nothing of a d
 
 test('a reopened Season keeps its announced standings, except while it is the current one again',()=>{
   const rows=change=>Object.entries({...seasons,...change}).map(([id,data])=>({id,data:()=>data}));
-  const reopened={one:{...seasons.one,status:'ACTIVE'}};
-  assert.equal(seasonArchive(rows(reopened),'two').pastSeasons[0].beingCorrected,true);
-  assert.deepEqual(seasonArchive(rows(reopened),'one').pastSeasons,[]);
-  assert.deepEqual(seasonArchive([],null),{seasonPlan:null,pastSeasons:[]});
+  const nameOf=id=>'Name of '+id,reopened={one:{...seasons.one,status:'ACTIVE'}};
+  assert.equal(seasonArchive(rows(reopened),'two',nameOf).pastSeasons[0].beingCorrected,true);
+  assert.deepEqual(seasonArchive(rows(reopened),'one',nameOf).pastSeasons,[]);
+  assert.deepEqual(seasonArchive([],null,nameOf),{seasonPlan:null,pastSeasons:[]});
 });
 
 test('a past Season shows the trophies and records it ended with; an unclaimed trophy is not mentioned',async()=>{

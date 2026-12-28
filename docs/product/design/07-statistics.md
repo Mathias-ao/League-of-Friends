@@ -16,6 +16,11 @@ Battle views offer detailed statistics with clear Game selection. Preserve later
 ## Truth and comparability
 Distinguish observed data, deterministic reconstruction, bounded inference and league interpretation. Requested units are not necessarily trained; placement is not completion. Missing evidence is not zero. Respect comparability, sample size and opportunity. Show partial coverage rather than suppressing unrelated valid data.
 
+### Which Games are compared (28 December 2026)
+- **By the map played.** A Game counts only under the map its recording proves, whichever maps were announced. A Game without a proven map stands alone.
+- **Settled Games by default.** A Game whose result is still under review joins a comparison only when a reader asks for provisional measurements, and the page says how many wait. While it is under review and proven to be on another map than announced, it joins none.
+- The Battle itself always shows its own measurements. Rules for records, honours and points are unchanged.
+
 ### What counts as requested (owner, 24 December 2026)
 Published statistics read a recording as the game does:
 
