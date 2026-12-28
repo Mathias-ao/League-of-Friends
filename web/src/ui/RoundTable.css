@@ -180,3 +180,6 @@
 
   .round-table-dialog .warmup-challenge-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+.round-table-seats [data-act] small{padding:.18em .7em;border:1px solid #d9ae62;background:#1a120ce0;color:#ffe2a4}
+.round-table-seats [data-act=ANSWER] small{border-color:#e0847a;background:#5e2320;color:#ffeccb}

@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Player,type LeagueRepository,type PlayerRecord} from '../domain/league';
 import type {LivingHistory} from '../domain/livingHistory';
 import {relationshipStages,reputationStages,trackTitle,type RetainerStanding,type Standing} from '../domain/retainerStanding';
+import {ReadingMark} from './DetailSection';
 import {ReputationInsignia} from './CourtArt';
 import type {ReliefTrack} from './ReputationRelief';
 
@@ -36,9 +37,9 @@ export function useOwnerRead<T extends {ownerPlayerId:string}>(repository:League
   return {value:state.owner===ownerId?state.value:null,error:state.owner===ownerId&&state.error,retry:load};
 }
 
-export function Unread({error,retry,label}:{error:boolean;retry:()=>void;label:string}){
+export function Unread({error,retry,label,quiet=false}:{quiet?:boolean;error:boolean;retry:()=>void;label:string}){
   return error?<p role="alert" className="revealed-note">{label} is unavailable. <button type="button" onClick={()=>void retry()}>Retry</button></p>
-    :<p role="status" className="revealed-note">Reading {label}…</p>;
+    :quiet?<ReadingMark/>:<p role="status" className="revealed-note">Reading {label}…</p>;
 }
 
 export const standingText=(standing:Standing,names:string[])=>
@@ -64,7 +65,7 @@ export function RevealedRetainer({repository,ownerId,players,part,shared}:{repos
     .sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
   return <section className="revealed-retainer" aria-label="Retainer composition">
     {part!=='company'&&<><section className="revealed-personality" aria-label="Personality"><h3>Personality</h3>
-      {!personality.value?<Unread {...personality} label="Personality"/>:!sliders?<p className="revealed-note">Unavailable.</p>:
+      {!personality.value?<Unread {...personality} quiet label="Personality"/>:!sliders?<p className="revealed-note">Unavailable.</p>:
         sliders.map(slider=>{
           const value=slider.status==='READY'&&typeof slider.value==='number'&&slider.value>=0&&slider.value<=100?slider.value:null;
           const label=slider.labels.join(' to ');
@@ -80,7 +81,7 @@ export function RevealedRetainer({repository,ownerId,players,part,shared}:{repos
         <p className="revealed-note">Your words at the First Inscription still colour this a little. With ten comparable Battles, only your deeds remain.</p>}
     </section>
     <section className="revealed-reputation" aria-label="Reputation"><h3>Reputation</h3>
-      {!standing.value?<Unread {...standing} label="Reputation"/>:
+      {!standing.value?<Unread {...standing} quiet label="Reputation"/>:
         <div className="revealed-reliefs">{standing.value.reputation.map(row=>{
           const text=standingText(row,reputationStages);
           return <figure key={row.track}>

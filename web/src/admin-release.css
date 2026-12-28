@@ -78,3 +78,13 @@ details.admin-workspace[open]>summary{margin-bottom:20px;padding-bottom:16px;bor
 @media(max-width:700px){.event-summary{grid-template-columns:minmax(0,1fr)}.event-summary dl,.admin-confirmation .event-summary dl{grid-template-columns:110px minmax(0,1fr)}}
 .event-editor .admin-act-column{display:flex;flex-direction:column;gap:14px}
 .event-editor .admin-act-column h4{margin-bottom:0}
+
+.emperors-agenda{margin-bottom:20px;padding:16px 20px;border:1px solid #b58f4c;background:#8d693c24}
+.emperors-agenda h3{margin:0 0 8px;color:#f1dfb6;font:600 1rem Cinzel,serif}
+.emperors-agenda ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.emperors-agenda button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:6px 10px;color:#f0e5d0;text-align:start}
+.emperors-agenda button:hover{background:#6c573d66}
+.account-facts{display:grid;gap:4px;margin:8px 0 0;font-size:.92rem}
+.account-facts>div{display:grid;grid-template-columns:7rem 1fr}
+.account-facts dt{color:#c0b395}
+.account-facts dd{margin:0}

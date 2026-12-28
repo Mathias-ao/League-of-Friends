@@ -17,7 +17,7 @@ import {previewPlayerIdentity} from '../data/statisticsPreview';
 import type {LivePersonalityEvidence} from '../domain/privateHistory';
 import {parseHostedSocialProgression,REPUTATION_TRACKS,RELATIONSHIP_TRACKS,
   type HostedSocialProgression,type PrivateSocialTrack} from '../domain/hostedSocialProgression';
-import {DetailLoadState,type DetailSectionState} from './DetailSection';
+import {ReadingMark,DetailLoadState,type DetailSectionState} from './DetailSection';
 import {useStatistics} from './StatisticsDashboardLegacy';
 import {ReckoningStatistics} from './ReckoningStatistics';
 import {ProfileHonours} from './ProfileHonours';
@@ -284,7 +284,7 @@ function HostedSocialProfile(props:ViewProps&{data:Pick<PlayerProfile,'player'>}
   </section>;
 }
 
-type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean;managedChronicle?:boolean;authUid?:string|null;retainerSummary?:(part:'identity'|'nature')=>React.ReactNode};
+type ProfileLoadingProps={data?:PlayerProfile;summaryPlayer?:PlayerRecord;recordsState?:DetailSectionState;openChronicleOnLoad?:boolean;chronicleRoute?:import('./playersRoute').ChronicleRoute;managedChronicle?:boolean;authUid?:string|null;retainerSummary?:(part:'identity'|'nature')=>React.ReactNode};
 function PlayerMilitaryStatistics({repository,seasonId,playerId,players,openMatch}:{
   repository:LeagueRepository;seasonId:string;playerId:string;players:PlayerRecord[];openMatch:(id:string)=>void;
 }) {
@@ -299,8 +299,9 @@ const sentence=(status:string)=>status.charAt(0)+status.slice(1).toLowerCase().r
 function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPlayer:PlayerRecord}){
   const {data,snapshot,preview,openMatch}=props;
   const profilePlayer=data?.player??props.summaryPlayer;
-  const [chronicleOpen,setChronicleOpen]=useState(!!props.openChronicleOnLoad);
-  useEffect(()=>{if(props.openChronicleOnLoad)setChronicleOpen(true);},[props.openChronicleOnLoad]);
+  const [ownOpen,setOwnOpen]=useState(!!props.openChronicleOnLoad),route=props.chronicleRoute;
+  const chronicleOpen=route?!!route.leaf:ownOpen,setChronicleOpen=(open:boolean)=>route?open?route.open():route.close():setOwnOpen(open);
+  useEffect(()=>{if(props.openChronicleOnLoad)setOwnOpen(true);},[props.openChronicleOnLoad]);
   const battleRail=useRef<HTMLDivElement>(null),record=useRef<HTMLElement>(null);
   const [visibleBattles,setVisibleBattles]=useState(12);
   const [militaryOpen,setMilitaryOpen]=useState(false);
@@ -373,6 +374,8 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
     const leftEvent=snapshot.events.find(event=>event.eventId===left.eventId),rightEvent=snapshot.events.find(event=>event.eventId===right.eventId);
     return (right.completedAt??rightEvent?.startsAt??'').localeCompare(left.completedAt??leftEvent?.startsAt??'');
   });
+  // Nothing fought and nothing earned, once that is known: one beginning instead of an empty shelf and an empty record.
+  const fresh=!!data&&!battles.length&&!data.achievements.some(honour=>honour.kind)&&!(seasonStats?.matchesPlayed);
   const scrollBattles=(direction:-1|1)=>battleRail.current?.scrollBy({left:direction*battleRail.current.clientWidth*.7,behavior:calm()?'auto':'smooth'});
   return <section className="retainer-page">
     <header className="profile-plate">
@@ -383,7 +386,9 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
         <div className="retainer-identity">{living?<PlayerLivingHistory repository={props.repository} ownerId={ownerId} identityOnly={revealed}/>:props.retainerSummary?.('identity')??<h3>Retainer</h3>}</div></div></div>
       <nav className="profile-ways" aria-label="More of this Retainer">
         {!props.managedChronicle&&<button type="button" className="profile-chronicle-trigger" onClick={()=>setChronicleOpen(true)}><BookOpen size={18} aria-hidden="true"/>Chronicle</button>}
-        <button type="button" onClick={()=>record.current?.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})}><Swords size={18} aria-hidden="true"/>Personal Battle Record</button></nav>
+        {!fresh&&<button type="button" onClick={()=>record.current?.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})}><Swords size={18} aria-hidden="true"/>Personal Battle Record</button>}</nav>
+      {/* The one announcement of a profile being read; its parts show quiet marks until they arrive. */}
+      <p className="visually-hidden" role="status">{!data&&!props.recordsState?.error?`Reading the profile of ${new Player(profilePlayer).name}…`:''}</p>
     </header>
 
     {props.retainerSummary?.('nature')}
@@ -396,9 +401,12 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
         <button type="button" onClick={()=>setPersonalityRetry(n=>n+1)}>Retry private Personality</button>}
       <HostedSocialProfile {...props} data={{player:profilePlayer}}/>
 
-    <section className="profile-records" aria-label="Player records">{data?<ProfileHonours honours={data.achievements} control={viewerId===ownerId&&data.wornChoice&&props.repository.setMyWornHonours&&
-      <WornControl key={ownerId} player={profilePlayer} honours={data.achievements} choice={data.wornChoice} save={choice=>props.repository.setMyWornHonours!(choice)} onSaved={()=>void props.refreshStandings?.()}/>}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/>}</section>
-      <section className="profile-battle-record" ref={record}>
+    {fresh&&<section className="profile-beginning" aria-label="First steps">{viewerId===ownerId
+      ?<><h3>Your legacy begins here</h3><p>Your first recorded Battle can write the first line: in your Battle Record, your style of play and your honours.</p><button type="button" className="profile-link" onClick={()=>props.navigate('events')}>See the Events<ChevronRight size={16} aria-hidden="true"/></button></>
+      :<><h3>A legacy not yet begun</h3><p>{new Player(profilePlayer).name} has not fought a recorded Battle here yet.</p></>}</section>}
+    {!fresh&&<section className="profile-records" aria-label="Player records">{data?<ProfileHonours honours={data.achievements} control={viewerId===ownerId&&data.wornChoice&&props.repository.setMyWornHonours&&
+      <WornControl key={ownerId} player={profilePlayer} honours={data.achievements} choice={data.wornChoice} save={choice=>props.repository.setMyWornHonours!(choice)} onSaved={()=>void props.refreshStandings?.()}/>}/>:<DetailLoadState label="Player records" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})} quiet/>}</section>}
+      {!fresh&&<section className="profile-battle-record" ref={record}>
         <header className="profile-rule"><h3>Battle Record</h3>{battles.length>0&&<span className="battle-turns">
           <button type="button" aria-label="Scroll earlier Battles" onClick={()=>scrollBattles(-1)}><ChevronLeft size={20}/></button>
           <button type="button" aria-label="Scroll later Battles" onClick={()=>scrollBattles(1)}><ChevronRight size={20}/></button></span>}</header>
@@ -417,10 +425,10 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
                 <time>{compactDate(match.completedAt??event?.startsAt)}</time><span><strong>{event?.title??'Beyond the Events'}</strong><small>{opponentsLabel} · {formatName(match.format)}</small></span>
                 <em>{result}</em><ChevronRight size={15} aria-hidden="true"/>
               </button>;
-            }):<div className="profile-battle-empty"><strong>{data?'No Battles yet.':'Battle record is loading.'}</strong></div>}
+            }):data?<div className="profile-battle-empty"><strong>No Battles yet.</strong></div>:!props.recordsState?.error&&<ReadingMark/>}
           </div>
         {battles.length>visibleBattles&&<button type="button" onClick={()=>setVisibleBattles(n=>n+12)}>Show more Battles ({visibleBattles} of {battles.length} shown)</button>}
-      </section>
+      </section>}
     {!preview&&import.meta.env?.VITE_AOF_RECKONING_V1==='enabled'&&snapshot.season?.seasonId&&
       <details onToggle={event=>setMilitaryOpen(event.currentTarget.open)}>
         <summary>Military Statistics</summary>
@@ -428,7 +436,7 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
           playerId={ownerId} players={snapshot.players} openMatch={openMatch}/>}
       </details>}
     {chronicleOpen&&!data&&<section aria-label="Chronicle profile"><DetailLoadState label="Chronicle profile details" error={props.recordsState?.error} retry={props.recordsState?.retry??(()=>{})}/><button onClick={()=>setChronicleOpen(false)}>Close Chronicle</button></section>}
-    {chronicleOpen&&data&&<PlayerChronicleBook repository={props.repository} snapshot={snapshot} sourceProfile={data} authUid={props.authUid} initialPagePlayerId={profilePlayer.playerId} onClose={()=>setChronicleOpen(false)}/>}
+    {chronicleOpen&&data&&<PlayerChronicleBook repository={props.repository} snapshot={snapshot} sourceProfile={data} authUid={props.authUid} initialPagePlayerId={route?.leaf??profilePlayer.playerId} onTurn={route?.turn} onClose={()=>setChronicleOpen(false)}/>}
   </section>;
 }
 

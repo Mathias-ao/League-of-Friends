@@ -27,13 +27,13 @@ test('the Players tab opens a profile in the page; a late answer for another Ret
  const ui=await navigationFixture({kind:'player'});try{
   const profile=()=>document.querySelector('.inline-profile')!,niches=[...document.querySelectorAll<HTMLButtonElement>('.retainer-niche')];
   assert.ok(niches.length>1);const first=ui.calls.find(call=>call.kind==='player')!.id;
-  assert.match(profile().textContent!,/Loading/,'the shell stands before any answer');
+  assert.match(profile().textContent!,/Reading the profile of/,'the shell stands before any answer');
   const other=niches.find(niche=>niche.getAttribute('aria-pressed')==='false')!,name=other.querySelector('.retainer-niche-name')!.textContent!;
   await act(async()=>other.click());
   assert.equal(document.querySelector('dialog'),null,'no floating window');
   assert.deepEqual(ui.calls.filter(call=>call.kind==='player').map(call=>call.id===first),[true,true,false],'the notifications read once, then one read for each chosen Retainer');
   await ui.complete('player',{...ui.profile,player:{...ui.profile.player,playerId:first}},1);
-  assert.equal(profile().getAttribute('aria-label'),name);assert.match(profile().textContent!,/Loading/);
+  assert.equal(profile().getAttribute('aria-label'),name);assert.match(profile().textContent!,/Reading the profile of/);
   await ui.fail('player',new Error('Controlled offline failure'),2);
   const retry=[...profile().querySelectorAll('button')].find(button=>/^Retry/.test(button.textContent!))!;
   await act(async()=>retry.click());assert.equal(ui.calls.filter(call=>call.kind==='player').length,4,'the error is local and can be retried');

@@ -11,7 +11,8 @@ export function RoundTableBanner({player}:{player:PlayerRecord}){
   </span>;
 }
 
-export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,open,reserved}:{
+export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,open,reserved,relation}:{
+  /** Where the viewer and this player stand: a word beside the seat. */ relation?:(playerId:string)=>{word:string;act?:'CHALLENGE'|'ANSWER'}|null;
   players:PlayerRecord[];viewerId:string;disabled:boolean;matches:MatchRecord[];open:boolean;reserved:boolean;
   openPlayer:(player:PlayerRecord,trigger:HTMLButtonElement)=>void
 }){
@@ -20,7 +21,8 @@ export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,op
     const games=matches.filter(m=>m.participants.some(p=>p.playerId===player.playerId));
     const locked=games.some(m=>m.status!=='COMPLETED')||(!games.length&&player.playerId===viewerId&&reserved);
     const status=locked?'Locked in':games.length?'Done':open?'Open':'Closed';
-    return {player,status,x:50+40*Math.sin(angle),y:50-40*Math.cos(angle)};
+    const own=player.playerId===viewerId?null:relation?.(player.playerId)??null;
+    return {player,status:own?.word??status,act:own?.act,x:50+40*Math.sin(angle),y:50-40*Math.cos(angle)};
   });
   return <div className="table-scroll">
     <div className="table-orbit" style={{width:'min(100%,'+Math.min(450,280+players.length*21)+'px)',minWidth:Math.max(246,players.length*34)}}>
@@ -36,11 +38,11 @@ export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,op
         })}
       </svg>
       <ul className="round-table-seats" aria-label="Round Table seats">
-        {seats.map(({player,x,y,status})=>{
+        {seats.map(({player,x,y,status,act})=>{
           const name=new Player(player).name;
           const label=<><RoundTableBanner player={player}/><strong title={name}>{player.playerId===viewerId?'You':name}</strong><small>{status}</small></>;
-          return <li key={player.playerId} style={{left:x+'%',top:y+'%'}} data-state={status}>
-            <button type="button" className="round-table-seat" disabled={disabled} aria-haspopup="dialog" aria-label={`Open player card for ${name}`} aria-description={status}
+          return <li key={player.playerId} style={{left:x+'%',top:y+'%'}} data-state={status} data-act={act}>
+            <button type="button" className="round-table-seat" disabled={disabled} aria-haspopup="dialog" aria-label={act==='CHALLENGE'?`Challenge ${name}`:`Open player card for ${name}`} aria-description={status}
                 onClick={event=>openPlayer(player,event.currentTarget)}>{label}</button>
           </li>;
         })}
@@ -58,7 +60,13 @@ export function RoundTableDialog({title,children,onClose,returnFocus,council=fal
   },[returnFocus]);
   return <dialog ref={ref} className={council?"round-table-dialog event-council":"round-table-dialog"} aria-labelledby={id}
     onCancel={event=>{event.stopPropagation();event.preventDefault();onClose();}}
-    onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
+    onClick={event=>{
+      if(event.target!==event.currentTarget)return;
+      // A letter or a seat beside the open card opens with this same click.
+      event.currentTarget.close();
+      const below=document.elementFromPoint?.(event.clientX,event.clientY)?.closest<HTMLElement>('.round-table-correspondence button,.round-table-seat');
+      onClose();below?.click();
+    }}>
     <div className="round-table-dialog-body">
       <header>
         <h4 id={id}>{title}</h4>

@@ -79,7 +79,7 @@ test('Chronicle is one viewer-owned book and profile entry points select the mat
     assert.ok(mblBookmark);
     await act(async()=>mblBookmark!.click());
     assert.ok(document.querySelector('.chronicle-empty-leaf'));
-    assert.match(document.querySelector('.chronicle-empty-leaf')?.textContent??'',/ordinary Battle can receive a brief factual entry/);
+    assert.match(document.querySelector('.chronicle-empty-leaf')?.textContent??'',/once a Battle you both fought in has been recorded and read/);
     assert.equal(document.querySelectorAll('.chronicle-bookmark').length,snapshot.players.length);
   }finally{
     await act(async()=>root.unmount());

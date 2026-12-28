@@ -2,7 +2,8 @@ import {Fragment,useState,type ReactNode} from 'react';
 import {ArrowRight,Search,Swords} from 'lucide-react';
 import {awaitingBattles,battleOrigin,battleSides,battleState,isPastBattle,pastBattles,type BattleSide} from '../domain/battleRegister';
 import {publishedEventWindow} from '../domain/eventPlaque';
-import {formatName,isWarmupMatch,type EventRecord,type MatchRecord} from '../domain/league';
+import {outlook} from '../domain/outlook';
+import {eventMoments,formatName,isWarmupMatch,type EventRecord,type MatchRecord} from '../domain/league';
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import type {ViewProps} from './App';
@@ -54,9 +55,9 @@ function Entry({match,events,viewerId,now,featured=false,openMatch}:{match:Match
 }
 
 /** The Hall of Standards: what still awaits on the field, and the register of what was fought. */
-export function BattleRegister({snapshot,openMatch}:Pick<ViewProps,'snapshot'|'openMatch'>){
+export function BattleRegister({snapshot,openMatch,openEvent,navigate}:Pick<ViewProps,'snapshot'|'openMatch'|'openEvent'|'navigate'>){
   const [query,setQuery]=useState(''),[kind,setKind]=useState('all'),[eventId,setEventId]=useState(''),[order,setOrder]=useState('newest'),[shown,setShown]=useState(PAGE);
-  const now=useScheduleClock(snapshot.matches.filter(match=>match.status==='READY').map(match=>match.playOpensAt));
+  const now=useScheduleClock(eventMoments(snapshot)),ahead=outlook(snapshot,now);
   const viewerId=snapshot.viewer?.playerId,{events}=snapshot,{featured,others}=awaitingBattles(snapshot,now),past=pastBattles(snapshot.matches,order==='oldest');
   const words=query.trim().toLowerCase(),titles=new Map(events.map(event=>[event.eventId,event.title]));
   const found=past.filter(match=>(kind==='all'||(kind==='mine'?match.participants.some(player=>player.playerId===viewerId):!!match.eventId&&(kind==='warmup')===isWarmupMatch(match)))&&
@@ -69,7 +70,7 @@ export function BattleRegister({snapshot,openMatch}:Pick<ViewProps,'snapshot'|'o
     <div className="battle-register">
       <header className="inscription"><h2>The Field Awaits</h2></header>
       {featured||others.length?<>{featured&&<ul>{entry(featured,true)}</ul>}{others.length>0&&<ul className="register-roll">{others.map(match=>entry(match))}</ul>}</>:
-        <p className="register-quiet">{snapshot.season?'No Battle is called. The field lies quiet.':'No Battles are fought between two Seasons.'}</p>}
+        <p className="register-quiet">{snapshot.season?<>No Battle is called. {ahead.text} <button type="button" onClick={()=>ahead.event?openEvent(ahead.event.eventId):navigate('events')}>{ahead.event?'View the Event':'See the Events'}</button></>:'No Battles are fought between two Seasons.'}</p>}
       <header className="inscription"><h2>The Battle Register</h2></header>
       {past.length>0&&<div className="register-tools">
         <label className="register-search"><Search size={17} aria-hidden="true"/><input aria-label="Search battles" placeholder="Player, Event or format" value={query} onChange={change(setQuery)}/></label>

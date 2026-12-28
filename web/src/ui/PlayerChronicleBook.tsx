@@ -30,7 +30,7 @@ interface PlayerChronicleBookProps {
   sourceProfile:PlayerProfile;
   initialPagePlayerId:string;
   authUid?:string|null;
-  onClose:()=>void;
+  onTurn?:(playerId:string)=>void;onClose:()=>void;
 }
 
 function compactDate(ms:number|null|undefined){
@@ -148,7 +148,7 @@ function RelationshipPage({owner,counterpart,page,official,snapshot,partial,fres
     <header className="chronicle-title">
       <span className="eyebrow">RELATIONSHIP CHRONICLE</span>
       <h2>{owner.steamName} <span>&amp;</span> {counterpart.steamName}</h2>
-      <p className="chronicle-epigraph">{leafEpigraph(entries)}</p>
+      {entries.length>0&&<p className="chronicle-epigraph">{leafEpigraph(entries)}</p>}
     </header>
     {entries.length?<div className="chronicle-manuscript">
       <ManuscriptSpine/>
@@ -168,12 +168,12 @@ function RelationshipPage({owner,counterpart,page,official,snapshot,partial,fres
           </div>
         </li>;
       })}</ol>
-    </div>:<div className="chronicle-empty-leaf"><BookOpen size={28}/><h3>This leaf remains unwritten.</h3><p>Even an ordinary Battle can receive a brief factual entry once its recording has been read. This bookmark is kept for {counterpart.steamName}.</p></div>}
+    </div>:<div className="chronicle-empty-leaf"><BookOpen size={28}/><h3>This leaf remains unwritten</h3><p>An entry can appear here once a Battle you both fought in has been recorded and read.</p></div>}
     {partial&&<footer className="chronicle-coverage-note">Some Battles are not yet written into this Chronicle. Their absence here says nothing of what passed.</footer>}
   </section>;
 }
 
-export function PlayerChronicleBook({councilLeaf,invitationBattles,repository,snapshot,sourceProfile,initialPagePlayerId,onClose,authUid}:PlayerChronicleBookProps){
+export function PlayerChronicleBook({councilLeaf,invitationBattles,repository,snapshot,sourceProfile,initialPagePlayerId,onClose,onTurn,authUid}:PlayerChronicleBookProps){
   const dialogRef=useRef<HTMLDialogElement>(null);
   const ownerId=snapshot.viewer?.playerId??'';
   const access=useRef({snapshot,authUid});
@@ -327,7 +327,7 @@ export function PlayerChronicleBook({councilLeaf,invitationBattles,repository,sn
         const self=player.playerId===ownerId,active=player.playerId===selectedPlayer?.playerId;
         const tone=bookmarkTones.get(player.playerId);
         const style=!self&&tone?({'--bookmark-a':tone.a,'--bookmark-b':tone.b} as CSSProperties):undefined;
-        return <button type="button" tabIndex={active?0:-1} aria-pressed={active} style={style} className={`chronicle-bookmark ${self?'bookmark-self':'bookmark-player'}${active?' active':''}`} onClick={()=>setSelectedPlayerId(player.playerId)} title={self?'Open your personal Chronicle leaf':`Open your Chronicle with ${player.steamName}`} key={player.playerId}>
+        return <button type="button" tabIndex={active?0:-1} aria-pressed={active} style={style} className={`chronicle-bookmark ${self?'bookmark-self':'bookmark-player'}${active?' active':''}`} onClick={()=>{setSelectedPlayerId(player.playerId);onTurn?.(player.playerId);}} title={self?'Open your personal Chronicle leaf':`Open your Chronicle with ${player.steamName}`} key={player.playerId}>
           <span className="bookmark-monogram" aria-hidden="true">{monogram(player.steamName)}</span>
           <span className="bookmark-player-name">{self?'My record':player.steamName}</span>
         </button>;
