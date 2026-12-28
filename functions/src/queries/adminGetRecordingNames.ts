@@ -45,7 +45,9 @@ export const adminGetRecordingNames=onCall<{matchId:string;gameId:string}>(calla
   }));
   const seenOf=new Map(seen);
   // The names of an upload that recognised nobody come before those of the recording that still counts.
-  const recorded:Data[]=upload?.state==='FAILED'&&upload.recordedNames?upload.recordedNames:active?.names??[];
+  const unrecognised:Data[]|null=upload?.state==='FAILED'&&upload.recordedNames||null,recorded:Data[]=unrecognised??active?.names??[];
+  // The newest upload can be another file than the one whose names are shown.
+  const fileName=unrecognised||upload&&upload.sourceHash===active?.sourceId?upload!.fileName:null;
   return {matchId,gameId,revision:Number(review?.revision??(bindings.length?1:0)),
     review:review?{reviewedBy:{playerId:review.reviewedBy,name:nameOf(review.reviewedBy)},reviewedAt:iso(review.reviewedAt),reason:review.reason}:null,
     editable:!game.canonicalResult&&!game.activeResultDisputeId&&!match.data()!.activeResultDisputeId&&['READY','ACTIVE','AWAITING_CONFIRMATION'].includes(match.data()!.status),
@@ -53,5 +55,5 @@ export const adminGetRecordingNames=onCall<{matchId:string;gameId:string}>(calla
       const name=bindings.find(row=>row.playerId===playerId);
       return {playerId,name:nameOf(playerId),confirmedName:name?name.sourceName??name.sourceNameNormalized:null,seen:seenOf.get(playerId)!.names,olderBattles:seenOf.get(playerId)!.olderBattles};
     }),
-    recording:recorded.length?{fileName:upload?.fileName??null,names:recorded.map(row=>({replaySlot:Number(row.replaySlot),recordingName:String(row.sourceName),playerId:(row.playerId??null) as string|null}))}:null};
+    recording:recorded.length?{fileName:fileName??null,names:recorded.map(row=>({replaySlot:Number(row.replaySlot),recordingName:String(row.sourceName),playerId:(row.playerId??null) as string|null}))}:null};
 });

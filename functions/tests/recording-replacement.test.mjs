@@ -10,6 +10,7 @@ import {uploadReplay,processRecordingUpload,getRecordingUpload} from '../lib/com
 import {adminBindReplayParticipants} from '../lib/commands/admin/bindReplayParticipants.js';
 import {adminGetRecordingNames} from '../lib/queries/adminGetRecordingNames.js';
 import {getMatchDetail} from '../lib/queries/getMatchDetail.js';
+import {resolveResultsOnRecordingSource} from '../lib/triggers/recordingResults.js';
 
 // The whole way of an upload with a synthetic worker answer for each invented recording: receipt, reading, names, review.
 const revision='a'.repeat(64),game='matches/m/games/g';
@@ -31,9 +32,12 @@ function recording(label,names){
     participants:players.map(p=>({playerId:p.playerId,replaySlot:p.playerId,military:{engagements:{}}})),
     pairSocialEvidence:{modelVersion:'AOF_PAIR_SOCIAL_EVIDENCE_V1',observations:[],incidents:[],identityNamespace:'CANONICAL_REPLAY_PLAYER_ID',gameScope:provenance,playerIds:[1,2]},
     sharedEpisodeDelivery:{version:NATIVE_DELIVERY,producerGroups:{skirmishes:[],battles:[],reinforcements:[],defensiveAssists:[],cooperativeAttacks:[]},playerRefs:players.map(p=>({playerId:p.playerId,replaySlot:p.playerId,groups})),sharedEvidence:{}}};
-  return {original,sourceHash,answer:{contract:NATIVE_PACKAGE,state:'VERIFIED_UNPUBLISHED',originalRecordingRetentionRequired:true,processorRevision:revision,sourceHash,sourceBytes:original.length,
+  return {label,original,sourceHash,answer:{contract:NATIVE_PACKAGE,state:'VERIFIED_UNPUBLISHED',originalRecordingRetentionRequired:true,processorRevision:revision,sourceHash,sourceBytes:original.length,
     sourcePlayers:players.map(p=>({replaySlot:p.playerId,sourceName:p.name})),matchFacts,recordedEvents:events,statistics:{...artifact(Buffer.from(JSON.stringify(raw)),'json'),projectionDeliveryVersion:NATIVE_DELIVERY}}};
 }
+/** Firestore promises no key order in a stored map, so every document here comes back with another one than written. */
+const reordered=value=>Array.isArray(value)?value.map(reordered):value&&Object.getPrototypeOf(value)===Object.prototype
+  ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,reordered(value[key])])):value;
 function league(t){
   const players=[{playerId:'ada',team:1},{playerId:'ben',team:2}],person=(id,change={})=>[['authLinks/'+id,{playerId:id}],['players/'+id,{membershipStatus:'ACTIVE',role:'PLAYER',leagueAlias:'League '+id,steamIdentityVersion:'v1',...change}]];
   const rows=memoryFirestore([...person('ada',{steamPersonaName:'Steam Ada'}),...person('ben',{steamPersonaName:'Steam Ben'}),...person('emperor',{role:'ADMIN'}),
@@ -42,6 +46,7 @@ function league(t){
     ['matches/old',{status:'COMPLETED',format:'ONE_V_ONE',participants:players,participantIds:['ada','ben']}],
     ['matches/old/games/g',{gameNumber:1,players,replayParticipantBindings:[{sourceNameNormalized:'raw yara',playerId:'ben'}]}],
     ['matches/old/games/g/replaySources/x',{playerMapping:[{replaySlot:1,playerId:'ben',sourceName:'Raw Yara'},{replaySlot:2,playerId:'ada',sourceName:'Steam Ada'}]}]]);
+  const store=rows.set;rows.set=(path,data)=>store(path,reordered(data));
   Object.defineProperty(db,'getAll',{configurable:true,value:(...refs)=>Promise.all(refs.map(ref=>ref.get()))});
   const objects=new Map(),known=new Map();let calls=0;
   t.mock.method(getStorage(),'bucket',()=>({file:path=>({save:async bytes=>{if(objects.has(path))throw Object.assign(new Error('exists'),{code:412});objects.set(path,Buffer.from(bytes));},
@@ -57,7 +62,7 @@ function league(t){
   const work=async()=>{const {ref,row}=receipt();if(row.state!=='RECEIVED')return;await processRecordingUpload.run({data:{before:{data:()=>undefined},after:{ref,data:()=>row}}}).catch(error=>{if(receipt().row.state!=='FAILED')throw error;});};
   return {rows,receipt,work,calls:()=>calls,active:()=>rows.get(game).activeReplayStatisticsId,source:hash=>rows.get(game+'/replaySources/'+hash),
     send:async(file,uid='ada')=>{known.set(file.sourceHash,file.answer);
-      const answer=await uploadReplay.run({auth:{uid},data:{matchId:'m',gameId:'g',fileName:'battle.aoe2record',replayBase64:file.original.toString('base64'),processingMode:'AUTO',deferProcessing:true}});await work();return answer;},
+      const answer=await uploadReplay.run({auth:{uid},data:{matchId:'m',gameId:'g',fileName:file.label+'.aoe2record',replayBase64:file.original.toString('base64'),processingMode:'AUTO',deferProcessing:true}});await work();return answer;},
     confirm:async(names,change={})=>adminBindReplayParticipants.run({auth:{uid:'emperor'},data:{matchId:'m',gameId:'g',reason:'Compared with the lobby.',bindings:Object.entries(names).map(([playerId,sourceName])=>({playerId,sourceName})),...change}}),
     names:(uid='emperor')=>adminGetRecordingNames.run({auth:{uid},data:{matchId:'m',gameId:'g'}}),
     detail:async uid=>(await getMatchDetail.run({auth:{uid},data:{matchId:'m'}})).games[0]};
@@ -96,10 +101,13 @@ test('a replacement keeps the earlier recording and its review until the new one
   await f.send(second);
   assert.equal(f.active(),first.sourceHash);assert.deepEqual(f.source(first.sourceHash).outcomeQualification,review);
   assert.equal(f.source(second.sourceHash),undefined);assert.equal((await f.detail('ada')).recording.failedReplacement.code,'NAMES_UNRESOLVED');
-  assert.deepEqual((await f.names()).recording.names.map(row=>row.recordingName),['Raw Xeno','Raw Yára'],'the names to confirm are those of the new upload');
+  const shown=async()=>{const {recording}=await f.names();return [recording.fileName,...recording.names.map(row=>row.recordingName)];};
+  assert.deepEqual(await shown(),['two.aoe2record','Raw Xeno','Raw Yára'],'the names to confirm are those of the new upload');
   // The names of the new recording can be confirmed while the earlier one still counts.
   assert.equal((await f.confirm({ada:'Raw Yára',ben:'Raw Xeno'})).readingAgain,true);assert.equal(f.active(),first.sourceHash);
+  assert.deepEqual(await shown(),[null,'Steam Ada','Steam Ben'],'never the new file above the names of the earlier one');
   await f.work();
+  assert.deepEqual(await shown(),['two.aoe2record','Raw Xeno','Raw Yára']);
   assert.equal(f.active(),second.sourceHash);assert.equal(f.rows.get(game).replayStatisticsRevision,2);
   assert.deepEqual(f.source(first.sourceHash).outcomeQualification,review,'the earlier recording stays with its review');
   assert.equal(Object.hasOwn((await f.detail('ada')).recording,'failedReplacement'),false);
@@ -126,6 +134,12 @@ test('the same recording is evaluated again only when its names were assigned to
   const audits=[...f.rows.values()].filter(row=>/^REPLAY_IDENTITIES/.test(row.action??''));
   assert.deepEqual(audits.map(row=>row.action),['REPLAY_IDENTITIES_BOUND','REPLAY_IDENTITIES_REPLACED','REPLAY_IDENTITIES_REPLACED']);
   assert.deepEqual(audits[2].before.map(row=>row.sourceName),['raw xeno','Raw Yára']);
+  // The server stopped after publishing and before the review: the trigger makes up for it, as after a first upload.
+  const path=game+'/replaySources/'+file.sourceHash,{outcomeQualification,...unreviewed}=f.source(file.sourceHash);
+  assert.equal(outcomeQualification.state,'PENDING_ADMIN_REVIEW');f.rows.set(path,unreviewed);
+  const written=(before,after)=>resolveResultsOnRecordingSource.run({params:{matchId:'m',gameId:'g'},data:{before:{data:()=>before},after:{data:()=>after}}});
+  await written(unreviewed,unreviewed);assert.equal(f.source(file.sourceHash).outcomeQualification,undefined);
+  await written(earlier,unreviewed);assert.equal(f.source(file.sourceHash).outcomeQualification?.state,'PENDING_ADMIN_REVIEW');
   // After an accepted result neither names nor recording change this way.
   f.rows.set(game,{...f.rows.get(game),canonicalResult:{revision:1}});
   await assert.rejects(f.confirm({ada:'Raw Xeno',ben:'Raw Yára'}),{code:'failed-precondition'});

@@ -27,7 +27,7 @@ export const adminBindReplayParticipants=onCall(callableOptions,async request=>{
     const revision=Number(game.recordingNamesReview?.revision??(game.replayParticipantBindings?.length?1:0));
     if(expectedRevision!==undefined&&expectedRevision!==revision)throw new HttpsError('aborted','The names of this Game were changed meanwhile. Review them again.');
     const active=typeof game.activeReplayStatisticsId==='string'?(await readEvidence(gameRef,game.activeReplayStatisticsId,tx)).source:null;
-    const reread=await rereadAfterNames(tx,db,matchId,gameId,{match,game:{...game,replayParticipantBindings:names}},active?.playerMapping);
+    const reread=await rereadAfterNames(tx,db,matchId,gameId,{...game,replayParticipantBindings:names},active?.playerMapping);
     const now=Timestamp.now();
     tx.update(gameRef,{replayParticipantBindings:names,recordingNamesReview:{revision:revision+1,reviewedBy:actor.playerId,reviewedAt:now,reason:reason.trim()},updatedAt:now});
     reread?.();
