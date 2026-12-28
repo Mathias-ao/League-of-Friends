@@ -55,3 +55,26 @@ details.admin-workspace[open]>summary{margin-bottom:20px;padding-bottom:16px;bor
  .admin-confirmation dd{margin-bottom:7px}.event-editor .admin-act-column{padding:15px}
 }
 @media(forced-colors:active){.admin-workspace,.admin-section,.admin-season-record,.admin-confirmation{background:Canvas;color:CanvasText;border-color:CanvasText}.admin-workspace button{color:ButtonText;background:ButtonFace;border-color:ButtonText}}
+
+/* Everything saved for an Event, in the review of a new one and before a draft is published. */
+.event-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px;margin:16px 0;color:#eee1c4}
+.event-summary h5{margin:0 0 9px;padding-bottom:6px;border-bottom:1px solid #8e704b66;color:#e8d6aa;font:600 .98rem Cinzel,serif}
+.event-summary h6{margin:9px 0 5px;color:#dcc9a0;font-size:.86rem}
+.event-summary dl,.admin-confirmation .event-summary dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:7px 14px;margin:0;font-size:.875rem;line-height:1.5}
+.event-summary dl>div{display:contents}
+.event-summary dt{color:#bcae91}
+.event-summary dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.event-summary dd>span{display:block;color:#c9bb9c}
+.event-summary i{color:#f0cd87;font-size:.8rem}
+.event-summary p{margin:7px 0 0;color:#eee1c4;font-size:.875rem}
+.event-summary .event-summary-pictures{display:flex;gap:8px}
+.event-summary-pictures img{height:54px;border:1px solid #8e704b}
+.event-summary .event-summary-rest{grid-column:1/-1;color:#c0b395}
+.event-saved:focus{outline:none}
+.event-source{margin-bottom:16px}
+.event-draft-notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 20px;border-block:1px solid #b58f4c;background:#4b3617;color:#f4e6c8}
+.event-draft-notice p{flex:1 1 300px;margin:0}
+.event-draft-notice .primary{min-height:44px;margin:0;padding-inline:26px}
+@media(max-width:700px){.event-summary{grid-template-columns:minmax(0,1fr)}.event-summary dl,.admin-confirmation .event-summary dl{grid-template-columns:110px minmax(0,1fr)}}
+.event-editor .admin-act-column{display:flex;flex-direction:column;gap:14px}
+.event-editor .admin-act-column h4{margin-bottom:0}

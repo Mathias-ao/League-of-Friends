@@ -1,6 +1,6 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {formatName,type EventDetail,type LeagueRepository} from '../domain/league';
-import {displayEventTime,eventTimeLabels,warmupModeNames,type EventEditorValues,type EventManagementPreview,type WarmupAdjustmentPreview} from '../domain/eventAdministration';
+import {displayEventTime,eventTimeLabels,planningText,warmupModeNames,type EventEditorValues,type EventManagementPreview,type WarmupAdjustmentPreview} from '../domain/eventAdministration';
 import {EventEditor} from './EventEditor';
 import {GameSettingsSummary} from './GameSettingsEditor';
 import {MainBattleRosterChange} from './MainBattleRosterChange';
@@ -19,8 +19,7 @@ function changedValue(values:EventEditorValues,key:string){
       {policy.formats?.map((row,index)=><section key={index}><h5>{row.label} · {formatName(row.format)}</h5><GameSettingsSummary config={row.gameConfig}/></section>)}</>;
   }
   if(key==='planningConfig'){
-    const settings=values.planningConfig;
-    return [settings.pairingMode==='RANDOM'?'Random draw':'Balance by League Elo',settings.prioritizeLargestTeams?'Largest teams':`Preferred side of ${settings.preferredTeamSize??2}`,settings.allowAsymmetricTeams?'Uneven teams allowed':'Even teams only'].join(' · ');
+    return planningText(values.planningConfig);
   }
   if(key==='artworkUrl'||key==='bannerUrl')return values[key]?<img className="changed-picture" src={values[key]} alt={key==='bannerUrl'?'Banner':'Tile'}/>:'None';
   const value=values[key as keyof EventEditorValues];
@@ -28,23 +27,26 @@ function changedValue(values:EventEditorValues,key:string){
   if(typeof value==='boolean')return value?'Yes':'No';
   return typeof value==='string'||typeof value==='number'?String(value)||'None':'None';
 }
-export function EventAdministration({data,repository,busy,onUpdated}:{data:EventDetail;repository:LeagueRepository;busy:boolean;onUpdated:()=>void}){
+export function EventAdministration({data,repository,busy,onUpdated,editing=false}:{data:EventDetail;repository:LeagueRepository;busy:boolean;onUpdated:()=>void;/** Opened to edit: the setup is read at once. */ editing?:boolean}){
  const [initial,setInitial]=useState<EventManagementPreview|null>(null),[review,setReview]=useState<EventManagementPreview|null>(null),[adjustment,setAdjustment]=useState<WarmupAdjustmentPreview|null>(null),[changes,setChanges]=useState<EventEditorValues|null>(null);
  const [loading,setLoading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[reason,setReason]=useState(''),[unplayed,setUnplayed]=useState(false),[consent,setConsent]=useState(false),[player,setPlayer]=useState(''),[response,setResponse]=useState<'YES'|'NO'>('YES');
  const identity=JSON.stringify([data.event.eventId,authIdentity(repository),data.viewer.role]);
  const latest=useRef(identity);latest.current=identity;
  const request=useRef<{key:string;id:string}|null>(null),working=useRef(false),epoch=useRef(0),auth=repository.currentAuthUid?.();
  useEffect(()=>{epoch.current++;setInitial(null);setReview(null);setAdjustment(null);setError('');return()=>{epoch.current++;};},[data.event.eventId,auth,data.viewer.role]);
+ const readSetup=useRef(()=>{});
+ useEffect(()=>{if(editing)readSetup.current();},[editing,data.event.eventId]);
  if(data.viewer.role!=='ADMIN'||!['DRAFT','PUBLISHED','ACTIVE'].includes(data.event.status))return null;
  const perform=async(action:()=>Promise<void>)=>{if(working.current)return;working.current=true;setLoading(true);setError('');const id=epoch.current;try{await action();}catch(e){if(id===epoch.current)setError(e instanceof Error?e.message:'Could not save. Refresh and retry.');}finally{if(id===epoch.current)setLoading(false);working.current=false;}};
  const current=()=>latest.current===identity&&repository.currentAuthUid?.()===auth;
  const stableId=(key:string)=>{if(request.current?.key!==key)request.current={key,id:crypto.randomUUID()};return request.current.id;};
  const load=()=>perform(async()=>{if(!repository.manageEvent)throw Error('Event management is unavailable.');const value=await repository.manageEvent(data.event.eventId,{});if(current()){setInitial(value);setReview(null);setAdjustment(null);setNotice('');}});
+ readSetup.current=()=>void load();
  const disabled=busy||loading;
  const playerName=(playerId:string)=>(data.signup?.confirmed??[]).find(player=>player.playerId===playerId)?.steamName??
    data.warmup?.replacementGuests?.find(player=>player.playerId===playerId)?.steamName??'Player';
  const battleName=(matchId:string)=>data.matches?.find(match=>match.matchId===matchId)?.participants.map(player=>player.steamName).join(' vs ')||'Battle';
- return <details className="admin-workspace event-administration"><summary>Manage Event</summary><p>Review exact changes before committing. Protected Battles retain their original settings, playing windows and evidence.</p>{error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}<div className="admin-actions"><button disabled={disabled} onClick={()=>void load()}>{initial?'Refresh Event management':'Read Event setup'}</button></div>
+ return <details className="admin-workspace event-administration" open={editing||undefined}><summary>Manage Event</summary><p>Review exact changes before committing. Protected Battles retain their original settings, playing windows and evidence.</p>{error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}<div className="admin-actions"><button disabled={disabled} onClick={()=>void load()}>{loading&&!initial?'Reading Event setup…':initial?'Refresh Event management':'Read Event setup'}</button></div>
  {initial&&<div hidden={!!review}><EventEditor upload={repository.uploadEventPicture?.bind(repository)} key={initial.previewToken} initial={initial} busy={disabled} onReview={async values=>{
   setError('');setLoading(true);try{const preview=await repository.manageEvent!(data.event.eventId,values);if(current()){setChanges(values);setReview(preview);setUnplayed(false);setReason('');}}finally{setLoading(false);}
  }}/></div>}

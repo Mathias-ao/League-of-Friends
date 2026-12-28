@@ -21,6 +21,10 @@ button.event-panorama{cursor:pointer}
 .panorama-facts .panorama-standing{color:#f2dfae;font-weight:600}
 .panorama-facts .panorama-standing:is(.registered,.checked-in,.check-in){color:#b5dba3}
 .next .panorama-open{min-height:50px;padding-inline:1.6rem;border-color:#f0d08c;background:linear-gradient(180deg,#e9c67c,#b8893c);color:#24190c;font-size:1rem}
+/* What the Emperor may do with a draft, beside its panorama and not inside it: a button holds no button. */
+.event-panoramas li:has(>.panorama-deeds){position:relative}
+.panorama-deeds{position:absolute;z-index:1;top:1.4rem;right:clamp(1.4rem,3.4vw,3.2rem)}
+.panorama-deeds button{min-height:44px;padding:.4rem 1.2rem;border:1px solid #f0d08c;background:linear-gradient(180deg,#e9c67c,#b8893c);color:#24190c;font:600 .9rem Cinzel,serif;cursor:pointer}
 /* An inscription parts what is to come from what has been. */
 .campaign-record{margin:clamp(2.6rem,4.5vw,4rem) 0 clamp(1rem,1.6vw,1.5rem)}
 .event-panoramas.past{margin-top:0}
@@ -47,12 +51,11 @@ button.event-panorama{cursor:pointer}
   .panorama-art{inset:5px 5px auto;width:calc(100% - 10px);height:215px;object-position:85% 50%;mask-image:linear-gradient(#000 50%,transparent)}
   .panorama-text{max-width:none}
   .panorama-open{display:none}
+  .panorama-deeds{position:static;display:grid;margin-top:.4rem}
   .event-panorama.next{min-height:0;padding-top:205px}
   .event-panorama.next:has(.panorama-emblem){padding-top:2rem}
   .next .panorama-art{height:290px}
-  .panorama-facts .panorama-standing{color:#f2dfae;font-weight:600}
-.panorama-facts .panorama-standing:is(.registered,.checked-in,.check-in){color:#b5dba3}
-.next .panorama-open{display:inline-flex;align-self:stretch;justify-content:center}
+  .next .panorama-open{display:inline-flex;align-self:stretch;justify-content:center}
   .event-panorama.concluded{min-height:0;padding-top:84px}
   .event-panorama.concluded:has(.panorama-emblem){padding-top:1.3rem}
   .concluded .panorama-art{height:150px;mask-image:linear-gradient(#000 25%,transparent 92%)}

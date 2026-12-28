@@ -16,7 +16,7 @@ const day=(value:string)=>new Date(value).toLocaleDateString(undefined,{month:'s
 /** One tile for each Event of the Season, up to the planned number: the real ones and what the Emperor teases. The rest is a question mark:
  * nothing about it is known here, so nothing can leak. */
 export function eventTiles(snapshot:ViewProps['snapshot'],nextId:string|undefined,now=Date.now()):EventTile[]{
-  const tiles:EventTile[]=snapshot.events.filter(event=>event.status!=='CANCELLED').map((event:EventRecord)=>({id:event.eventId,title:event.title,standing:eventStanding(event,now).label,
+  const tiles:EventTile[]=snapshot.events.filter(event=>event.status!=='CANCELLED').map((event:EventRecord)=>({id:event.eventId,title:event.title,standing:event.status==='DRAFT'?'':eventStanding(event,now).label,
     caption:event.status==='DRAFT'?'Draft':event.startsAt?day(event.startsAt):'Date to be announced',art:event.status==='DRAFT'?null:eventArtwork(event),icon:event.tileIcon??formatIcon(event.competitionStyle),
     state:event.eventId===nextId?'next':event.status==='COMPLETED'?'concluded':event.status==='DRAFT'?'draft':'announced'}));
   snapshot.teasers?.forEach((tease,i)=>tiles.push({id:'tease:'+i,title:tease.title??'',caption:'',art:null,icon:tease.icon??'swords',state:'teased'}));

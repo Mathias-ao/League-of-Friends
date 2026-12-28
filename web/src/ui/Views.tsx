@@ -1,4 +1,5 @@
 import {BattleFront} from './BattleFront';
+import {PublishDialog} from './EventSummary';
 import {PrivateProgression} from './PrivateProgression';
 import {privateProgressionEnabled} from '../domain/privateProgression';
 import {PrivatePersonalityHistory} from './PrivatePersonalityHistory';
@@ -23,7 +24,7 @@ import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from "../domain/se
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,Crown,Check,Shield,Upload} from 'lucide-react';
-import {formatName,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt} from '../domain/league';
+import {formatName,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt,type EventRecord} from '../domain/league';
 import {civilizationById,civilizationName} from '../data/civilizations';
 import {Avatar,DateLabel,Empty,Sigil} from './Primitives';
 import type {ViewProps} from './App';
@@ -35,11 +36,13 @@ export function SeasonView({archiveShown=SEASON_ARCHIVE_SHOWN,...props}:ViewProp
   return <><SeasonCampaign {...props}/>{seasons.length>0&&<SeasonArchive {...archive} below title={<h2>Past Seasons</h2>}/>}</>;
 }
 export function EventsView(props:ViewProps){
-  const {snapshot,openEvent}=props;
+  const {snapshot,openEvent,repository,act,busy}=props,[draft,setDraft]=useState<EventRecord|null>(null);
+  const mayPublish=snapshot.viewer?.role==='ADMIN'&&!props.preview&&!!repository.publishEvent;
   return <section className="event-hall">
+    {draft&&mayPublish&&<PublishDialog eventId={draft.eventId} title={draft.title} season={snapshot.season?.name} repository={repository} act={act} busy={busy} onClose={()=>setDraft(null)} onPublished={()=>setDraft(null)}/>}
     <h1 className="visually-hidden">Events</h1>
     {snapshot.viewer?.role==='ADMIN'&&<EmperorCampaignControls {...props}/>}
-    <EventPanoramas snapshot={snapshot} openEvent={openEvent} empty={snapshot.season?<Empty title="No Event has been announced" icon="flag">Announced Events appear here.</Empty>:
+    <EventPanoramas publish={mayPublish?setDraft:undefined} snapshot={snapshot} openEvent={openEvent} empty={snapshot.season?<Empty title="No Event has been announced" icon="flag">Announced Events appear here.</Empty>:
       <Empty title="Between two Seasons" icon="flag">Events return when the Emperor opens the next Season.</Empty>}/>
   </section>;
 }

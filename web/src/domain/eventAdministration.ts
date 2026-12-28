@@ -26,5 +26,32 @@ export interface EventEditorValues {title:string;description:string;artworkUrl?:
 export interface EventManagementPreview {eventId:string;previewToken:string;current:EventEditorValues;proposed:EventEditorValues;
  timingReferenceAt:string|null;timingOverrides:Record<string,boolean>|null;changedFields:string[];affectedBattles:string[];preservedBattles:Array<{matchId:string;reasons:string[]}>;}
 export interface WarmupAdjustmentPreview {previewToken:string;changed:boolean;added:string[];removed:string[];eligible:string[];protectedIds:string[];retainedIds:string[];cancelIds:string[];pairs:string[][];unpairedPlayerId:string|null;preserved:Array<{matchId:string;reasons:string[]}>;roster:Array<{playerId:string;steamName:string}>;}
+export const teaserNames:Record<string,string>={HIDDEN:'A question mark',ICON:'The icon',TITLE:'The icon and the title'};
+export const planningText=(settings:MatchPlanningConfig)=>[settings.pairingMode==='RANDOM'?'Random draw':'Balance by League Elo',settings.prioritizeLargestTeams?'Largest teams':`Preferred side of ${settings.preferredTeamSize??2}`,settings.allowAsymmetricTeams?'Uneven teams allowed':'Even teams only'].join(' · ');
+export function placesText(min:number|null,max:number|null){
+  const players=(count:number)=>`${count} ${count===1?'player':'players'}`;
+  return min!=null&&min===max?'Exactly '+players(max!):min!=null&&max!=null?`${min} to ${players(max)}`:max!=null?`Up to ${players(max)}`:min!=null?`At least ${players(min)}, no limit`:'No limit';
+}
+/** Whether Warmups outlast the kickoff, from the two real moments. */
+export function warmupEndText(startsAt:string|number,closesAt:string|number|null|undefined){
+  const at=(value:string|number|null|undefined)=>typeof value==='number'?value:Date.parse(value??''),minutes=Math.round((at(closesAt)-at(startsAt))/60000);
+  if(!Number.isFinite(minutes)||minutes<0)return null;
+  if(!minutes)return 'Ends at kickoff';
+  const hours=Math.floor(minutes/60),rest=minutes%60;
+  return 'Open until '+[hours&&`${hours} ${hours===1?'hour':'hours'}`,rest&&`${rest} ${rest===1?'minute':'minutes'}`].filter(Boolean).join(' and ')+' after kickoff';
+}
+/** Publishes one exact draft. After a lost answer, or when another hand was quicker, the Event itself says whether it is published. */
+export async function publishOnce(repository:Pick<import('./league').LeagueRepository,'publishEvent'|'event'>,eventId:string){
+  try{await repository.publishEvent!(eventId);}
+  catch(error){
+    const status=(await repository.event(eventId).catch(()=>null))?.event.status;
+    if(!['PUBLISHED','ACTIVE'].includes(status??''))throw error;
+  }
+}
+/** The rules, places and Gold of an Event for a new one. Its story, its times and everything that happened in it stay behind. */
+export function copiedRules(values:EventEditorValues):EventEditorValues{
+  const {timezone,includeWarmup,competitionStyle,gameConfig,warmupGameConfig,planningConfig,warmupPolicy,minParticipants,maxParticipants,waitingListEnabled,signupRosterVisibility,goldRewardSnapshot}=structuredClone(values);
+  return {title:'',description:'',startsAt:'',timezone,includeWarmup,competitionStyle,gameConfig,warmupGameConfig,planningConfig,warmupPolicy,minParticipants,maxParticipants,waitingListEnabled,signupRosterVisibility,goldRewardSnapshot};
+}
 export function defaultEventGame():GameConfiguration{return {maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}};}
 export function defaultEventPlanning():MatchPlanningConfig{return {pairingMode:'RANDOM',allowAsymmetricTeams:true,prioritizeLargestTeams:true,preferredTeamSize:4,philosophy:'BALANCED',balanceWeight:.5};}

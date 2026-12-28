@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import React,{act} from 'react';
 import {JSDOM} from 'jsdom';
 import {EventEditor} from '../src/ui/EventEditor';
+import {EventsView} from '../src/ui/Views';
 import {EventAdministration} from '../src/ui/EventAdministration';
 import {EmperorCampaignControls} from '../src/ui/EmperorCampaignControls';
 import {EventWarmupChallenges} from '../src/ui/EventWarmupChallenges';
@@ -17,6 +18,7 @@ const legacy=():EventManagementPreview=>{
 async function mounted(node:React.ReactNode,inspect:()=>Promise<void>){
  const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost'});
  Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
+ dom.window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};dom.window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
  const {createRoot}=await import('react-dom/client');const root=createRoot(document.getElementById('app')!);
  try{await act(async()=>root.render(node));await inspect();}finally{await act(async()=>root.unmount());dom.window.close();}
 }
@@ -125,14 +127,65 @@ test('invalid custom timetables and incompatible settings stay local without inv
  });
 });
 
-test('create preview and back preserve details; creating is a separate explicit action',async()=>{
- const repository=new PreviewLeagueRepository(),created:Record<string,unknown>[]=[],opened:string[]=[];
+async function newEvent(change_:(repository:PreviewLeagueRepository)=>void,run:(ui:{created:Record<string,unknown>[];published:string[];opened:string[]})=>Promise<void>,events:unknown[]=[]){
+ const repository=new PreviewLeagueRepository(),created:Record<string,unknown>[]=[],opened:string[]=[],published:string[]=[];
  repository.createEvent=async values=>{created.push(values);return {eventId:'new'};};
- const props={snapshot:{...emptySnapshot(),viewer:{playerId:'admin',steamName:'Emperor',role:'ADMIN' as const}},repository,busy:false,preview:false,openEvent:(id:string)=>{opened.push(id);},openMatch:()=>{},openPlayer:()=>{},act:async(action:()=>Promise<void>)=>{await action();return true;},enter:()=>{},navigate:()=>{}};
- await mounted(React.createElement(EmperorCampaignControls,props),async()=>{
-  await change(field('Event title'),'Reviewed campaign');await change(field('Main Event date and time'),'2099-06-10T20:00');await change(field('Include warmup?'),'NO');await submit();
-  assert.equal(created.length,0);await click('Back to details');assert.equal(field('Event title').value,'Reviewed campaign');assert.equal(field('Include warmup?').value,'NO');await submit();await click('Create Event draft');
-  assert.equal(created.length,1);assert.equal(created[0].includeWarmup,false);assert.equal(Object.hasOwn(created[0],'warmupPolicy'),false);assert.deepEqual(opened,['new']);
+ repository.publishEvent=async id=>{published.push(id);};
+ change_(repository);
+ const props={snapshot:{...emptySnapshot(),events,season:{seasonId:'s',name:'Season I',status:'ACTIVE'},viewer:{playerId:'admin',steamName:'Emperor',role:'ADMIN' as const}} as never,repository,busy:false,preview:false,openEvent:(id:string)=>{opened.push(id);},openMatch:()=>{},openPlayer:()=>{},act:async(action:()=>Promise<void>)=>{try{await action();return true;}catch{return false;}},enter:()=>{},navigate:()=>{}};
+ Object.assign(repository,{props});
+ await mounted(React.createElement(EmperorCampaignControls,props),()=>run({created,published,opened}));
+}
+const fill=async()=>{await change(field('Event title'),'Reviewed campaign');await change(field('Main Event date and time'),'2099-06-10T20:00');};
+const saved=()=>document.querySelector('.event-saved')?.textContent??'';
+
+test('the review shows everything that will be saved, and back keeps the entries',async()=>{
+ await newEvent(()=>{},async({created,published,opened})=>{
+  await fill();await change(field('Participant limit'),'2');await change(field('Include warmup?'),'YES');await change(field('Warmup play ends'),'2099-06-11T00:00');await submit();
+  const review=()=>document.querySelector('[aria-label="Event review"]')!.textContent!;
+  for(const text of [/Exactly 2 players/,/Waiting list.?On/,/Visible to players/,/0 for completing, 0 for a victory/,/Open until 4 hours after kickoff/,/set by hand/,/A question mark/,/Season I/])assert.match(review(),text);
+  assert.equal(document.querySelectorAll('.event-summary i').length,1,'only the one time was set by hand');
+  assert.equal(created.length,0);await click('Back to edit');assert.equal(field('Event title').value,'Reviewed campaign');assert.equal(field('Participant limit').value,'2');
+  await change(field('Include warmup?'),'NO');await submit();assert.match(review(),/No Warmup/);await click('Save draft');
+  assert.equal(created.length,1);assert.equal(created[0].includeWarmup,false);assert.equal(Object.hasOwn(created[0],'warmupPolicy'),false);
+  assert.match(saved(),/Draft saved\. Players can register once you publish\./);assert.deepEqual([published,opened],[[],[]]);
+  await click('Duplicate');assert.equal(field('Event title').value,'');assert.equal(field('Main Event date and time').value,'');assert.equal(field('Participant limit').value,'2');assert.equal(field('Include warmup?').value,'NO');
+  await fill();await submit();await click('Save draft');await click('New Event');assert.equal(field('Event title').value,'');assert.equal(field('Participant limit').value,'8','a new Event starts empty');
+  assert.notEqual(created[0].requestId,created[1].requestId);
+ });
+});
+test('save and publish publishes the saved draft itself, and a failed publication keeps it',async()=>{
+ await newEvent(()=>{},async({created,published})=>{await fill();await submit();await click('Save and publish');assert.equal(created.length,1);assert.deepEqual(published,['new']);assert.match(saved(),/Published\./);});
+ await newEvent(repository=>{repository.publishEvent=async()=>{throw Error('League state missing.');};repository.event=async()=>({event:{status:'DRAFT'}}) as never;},async({created})=>{
+  await fill();await submit();await click('Save and publish');assert.equal(created.length,1);assert.match(saved(),/Draft saved\..*Not published\. League state missing\./);
+ });
+ // The answer is lost, but the Event is published: nothing is sent twice.
+ await newEvent(repository=>{repository.publishEvent=async()=>{throw Error('timeout');};repository.event=async()=>({event:{status:'PUBLISHED'}}) as never;},async()=>{
+  await fill();await submit();await click('Save and publish');assert.match(saved(),/Published\./);
+ });
+});
+test('a second click or a retry never makes a second Event',async()=>{
+ let answer!:()=>void,tries=0;
+ await newEvent(repository=>{const create=repository.createEvent!;repository.createEvent=async values=>{await new Promise<void>(done=>{answer=done;});return create(values);};},async({created})=>{
+  await fill();await submit();const button=[...document.querySelectorAll('button')].find(b=>b.textContent==='Save draft')!;
+  await act(async()=>{button.click();button.click();});assert.match(document.body.textContent!,/Saving the draft…/);assert.ok(button.disabled);
+  await act(async()=>answer());assert.equal(created.length,1);assert.match(saved(),/Draft saved/);
+ });
+ const ids:unknown[]=[];
+ await newEvent(repository=>{repository.createEvent=async values=>{ids.push(values.requestId);throw tries++?Object.assign(Error('submitted'),{code:'functions/already-exists'}):Error('timeout');};},async()=>{
+  await fill();await submit();await click('Save draft');assert.match(document.body.textContent!,/Not saved\. timeout/);
+  await click('Save draft');assert.equal(ids[0],ids[1]);assert.match(document.body.textContent!,/already saved by the first attempt/);
+ });
+});
+test('a draft is published from the list after one confirmation, only by the Emperor',async()=>{
+ const draft={eventId:'d',title:'Duel II',status:'DRAFT',startsAt:null,competitionStyle:'ONE_V_ONE'},published:string[]=[],repository=new PreviewLeagueRepository();
+ repository.manageEvent=async()=>legacy();repository.publishEvent=async id=>{published.push(id);};
+ const props=(role:string)=>({snapshot:{...emptySnapshot(),events:[draft],viewer:{playerId:'a',steamName:'A',role}},repository,busy:false,preview:false,openEvent:()=>{},openMatch:()=>{},openPlayer:()=>{},enter:()=>{},navigate:()=>{},act:async(action:()=>Promise<void>)=>{await action();return true;}}) as never;
+ await mounted(React.createElement(EventsView,props('PLAYER')),async()=>{assert.equal(document.querySelector('.panorama-deeds'),null);});
+ await mounted(React.createElement(EventsView,props('ADMIN')),async()=>{
+  await click('Publish');assert.match(document.querySelector('.battle-overlay')!.textContent!,/Publish Duel II\?.*Registration/);
+  await click('Not yet');assert.deepEqual(published,[]);assert.equal(document.querySelector('.battle-overlay'),null);
+  await click('Publish');await click('Publish Event');assert.deepEqual(published,['d']);assert.equal(document.querySelector('.battle-overlay'),null);
  });
 });
 
