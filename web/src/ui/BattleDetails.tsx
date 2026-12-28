@@ -69,7 +69,7 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
     <BattleResultHeading data={data} selected={selected} preview={preview}/>
     {data.games.length>1&&<label className="battle-game-picker">Game<select value={selected?.gameId??''} onChange={event=>{setGameId(event.target.value);props.onSelectGame?.(event.target.value);setStatisticsOpen(false);}}>{data.games.map(game=><option key={game.gameId} value={game.gameId}>Game {game.gameNumber} · {game.status.replaceAll('_',' ')}</option>)}</select></label>}
     <MatchDialog key={data.match.matchId+'/'+selected?.gameId} {...props} compact gameId={selected?.gameId} recordedGame={recorded} evidence={state.dataset?.reckoning}/>
-    {!preview&&selected&&<BattleResultConfirmation key={data.match.matchId+':'+selected.gameId}
+    {!preview&&selected&&selected.recording?.reason?.code!=='MAP_MISMATCH'&&<BattleResultConfirmation key={data.match.matchId+':'+selected.gameId}
       data={data} game={selected} repository={repository} onUpdated={props.onUpdated}/>}
     {!preview&&data.viewer.isParticipant&&data.match.status==='COMPLETED'&&
       repository.canConfirmBattleOccurrence?.()&&<BattleOccurrenceConfirm

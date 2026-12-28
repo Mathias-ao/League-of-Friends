@@ -397,6 +397,7 @@ test('processing disables submission and audit, binding remains available throug
   const {data,props,repository,root}=ctx;
   const game=data.games[0];
   game.status=data.match.status='READY';game.result=null;game.replay={statisticsState:'PENDING'};
+  repository.recordingNames=async()=>{throw Error("not read before it is opened");};repository.bindReplayParticipants=async()=>{};
   repository.statisticsExperience=async()=>({version:'preview',unavailableGames:0,games:[]} as any);
   props.snapshot.viewer!.role='ADMIN';
   const paint=()=>act(async()=>root.render(React.createElement(BattleDetails,{...props,data})));
@@ -407,7 +408,7 @@ test('processing disables submission and audit, binding remains available throug
   assert.equal(document.querySelector<HTMLButtonElement>('.battle-upload-button')?.disabled,false);
   assert.equal(document.querySelector<HTMLButtonElement>('.battle-audit-button')?.disabled,true);
   await act(async()=>document.querySelector<HTMLButtonElement>('.battle-crown')!.click());
-  assert.match(document.querySelector('dialog[open]')!.textContent!,/Record verified identity bindings/);
+  assert.match(document.querySelector('dialog[open]')!.textContent!,/Recording names/);
   props.snapshot.viewer!.role='PLAYER';
   await paint();
   assert.equal(document.querySelectorAll('.battle-crown,dialog[open]').length,0);

@@ -178,8 +178,9 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
       }else{
         trackRecordingUpload(repository,playerId,matchId,false);
         const message=cause instanceof Error?cause.message:'Recording upload failed.';
-        setError(/Replay identity .*cannot be bound uniquely to this Game/.test(message)
-          ?message+' Ask the Emperor to verify the recording names, then upload the same original recording again.':message);
+        const known=(cause as {details?:{recordingFailure?:string}})?.details?.recordingFailure;
+        setError(known&&known!=='NAMES_UNRESOLVED'?reasonText({code:known},true):known||/Replay identity .*cannot be bound uniquely to this Game/.test(message)
+          ?(known?reasonText({code:known},true):message)+' Ask the Emperor to verify the recording names, then upload the same original recording again.':message);
       }
     }finally{actionRevision.current++;uploading.current=false;setSending(false);}
   };
@@ -321,7 +322,7 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
             </form>}
           </div>}
         {compact&&draft?.status==='COMPLETED'&&!finished&&snapshot.viewer?.role==='ADMIN'&&<details className="battle-draft-recovery"><summary>Emperor · Draft recovery</summary><form className="form" onSubmit={async event=>{event.preventDefault();if(await act(()=>repository.resetCivilizationDraft(data.match.matchId,game.gameId,resetReason.trim(),rerollDraft),'The civilization muster has been reset.')){setResetReason('');setRerollDraft(false);onUpdated();}}}><label>Reason<textarea required maxLength={1000} value={resetReason} onChange={event=>setResetReason(event.target.value)}/></label><label><input type="checkbox" checked={rerollDraft} onChange={event=>setRerollDraft(event.target.checked)}/>Reroll the draft order</label><button disabled={busy||!resetReason.trim()}>Reset / reroll draft</button></form></details>}
-        {snapshot.viewer?.role==='ADMIN'&&data.match.opponentKind!=='AI'&&<EmperorBattleControls data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>}
+        {snapshot.viewer?.role==='ADMIN'&&data.match.opponentKind!=='AI'&&<EmperorBattleControls data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated} onReplace={()=>{setCouncil(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.battle-upload-button')?.click());}}/>}
             <LateWarmupReview data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>
           </BattleOverlay>}</>}<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} compact processed={!!recordedGame&&recordedGame.gameId===game.gameId} droppedFile={drop?.gameId===game.gameId?drop:null}/></div></div>}
         {draft?.status==='COMPLETED'?<details className="draft-record-details"><summary><span><strong>View draft record</strong><small>Pick order and draft rules</small></span><span className="quiet-badge">{draft.selections.length} / {draft.turns.length} CHOSEN</span></summary>{draftPanel}</details>:draftPanel}
@@ -330,6 +331,7 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
 
         {data.match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'&&<p>Only each player’s best warm-up counts in this Event. {data.match.warmupCountedPlayerIds?.length?`This Battle currently counts for ${data.match.participants.filter(player=>data.match.warmupCountedPlayerIds!.includes(player.playerId)).map(player=>player.steamName).join(', ')}.`:'No Event warm-up award currently selects this Battle.'}</p>}
 
+        {game.result&&game.mapException&&<p>Accepted by the Emperor although played on {game.mapException.recordedMap} instead of {game.mapException.announcedMaps.join(' or ')}.</p>}
         {game.replay?.placementReason&&<p role="status">Finishing order pending: {game.replay.placementReason}</p>}
         {!compact&&<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} onViewStatistics={onViewStatistics}/>}
         {compact&&!finished&&!processing&&!held&&!unread&&!game.result&&data.viewer.isParticipant&&!recordedGame&&game.replay?.statisticsState!=='READY'&&<p className="battle-drop-hint">{playLocked?'Recording upload opens with the play window.':'Drop one .aoe2record anywhere on this battlefield, or use Upload recording.'}</p>}
