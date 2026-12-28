@@ -21,7 +21,7 @@ function FieldNote({label,children,className}:{label:ReactNode;children:ReactNod
   </div>;
 }
 
-export function BattleFront({data,game,record,openPlayer,preview,evidence,players=[],announced}:{/** The Event's rules, while the Game's own are not at hand. */ announced?:MatchDetail['games'][number]['gameConfig'];evidence?:SurvivalEvidence;
+export function BattleFront({data,game,record,openPlayer,preview,evidence,players=[]}:{evidence?:SurvivalEvidence;
   /** The Battle itself does not say what its players wear; the league's own list does. */
   players?:readonly PlayerRecord[];
   data:MatchDetail;game:MatchDetail['games'][number];record?:GameStatistics;
@@ -31,7 +31,8 @@ export function BattleFront({data,game,record,openPlayer,preview,evidence,player
   const contested=game.resultDisputeOpen||match.status==='DISPUTED';
   const winners=!contested&&!['CANCELLED','VOID','SUPERSEDED'].includes(match.status)&&game.status==='COMPLETED'?
     game.officialWinningPlayerIds??(preview?game.result?.winningPlayerIds:undefined):undefined;
-  const config=game.gameConfig??(game.result?null:announced),orders='Battle Orders · Game '+game.gameNumber+(game.gameConfig?'':' · as announced for the Event');
+  // Null: none are recorded. Missing: private correspondence of others, of which nothing is said.
+  const config=game.gameConfig,orders='Battle Orders · Game '+game.gameNumber;
   const gold=!contested&&match.status==='COMPLETED'&&data.viewer.isParticipant?
     data.viewer.battleGold?.filter(entry=>entry.matchId===match.matchId):undefined;
   const sides=[...new Set(game.players.map(p=>p.team??p.playerId))];

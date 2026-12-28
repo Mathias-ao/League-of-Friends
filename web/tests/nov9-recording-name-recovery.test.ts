@@ -44,33 +44,60 @@ test('unknown-name upload gives the Emperor recovery route and retains the same 
   }finally{await ctx.close();}
 });
 
-test('Emperor identity review explains Game-only binding and submits exact approved names plus an audit reason',async()=>{
+const type=(element:Element,value:string)=>act(async()=>{
+  const proto=element.tagName==='SELECT'?window.HTMLSelectElement.prototype:element.tagName==='TEXTAREA'?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto,'value')!.set!.call(element,value);element.dispatchEvent(new window.Event(element.tagName==='SELECT'?'change':'input',{bubbles:true}));});
+const button=(label:string)=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(row=>row.textContent===label);
+const press=async(label:string)=>{const found=button(label);assert.ok(found,label);assert.equal(found.disabled,false,label);await act(async()=>found.click());};
+
+test('the Emperor sees the saved names before any field, and one confirmation about names alone',async()=>{
   const ctx=await setup();const {data,root,repository}=ctx;const calls:any[]=[];
-  repository.bindReplayParticipants=async(...args)=>{calls.push(args);};
+  const [first,second]=data.games[0].players,starters=(names:(string|null)[])=>[first,second].map((player,i)=>({playerId:player.playerId,name:player.steamName,confirmedName:names[i],olderBattles:0,
+    seen:i?[]:[{name:'Old Red',matchId:'m',gameId:'g',eventId:null,playedAt:null,confirmedByHand:true}]}));
+  let saved:(string|null)[]=['Original Red',null],answer={success:true,revision:2,readingAgain:true},fail:unknown=null;
+  repository.recordingNames=async()=>({revision:1,editable:true,review:{reviewedBy:{playerId:'e',name:'Emperor'},reviewedAt:null,reason:'Checked with both.'},starters:starters(saved),
+    recording:{fileName:'duel.aoe2record',names:['Original Red','Señor Blue'].map((recordingName,replaySlot)=>({replaySlot,recordingName,playerId:null}))}});
+  repository.bindReplayParticipants=async(...args)=>{if(fail)throw fail;calls.push(args);saved=args[2].map((row:{sourceName:string})=>row.sourceName);return answer;};
   try{
     await act(async()=>root.render(React.createElement(EmperorBattleControls,{data,gameId:data.games[0].gameId,repository,onUpdated:()=>{}})));
-    const fieldset=[...document.querySelectorAll('fieldset')].find(row=>row.textContent?.includes('Resolve recording names'))!;
-    assert.match(fieldset.textContent!,/applies only to this Game/);
-    assert.match(fieldset.textContent!,/does not add a reusable Steam name or change Steam name history/);
-    assert.match(fieldset.textContent!,/same original recording again/);
-    const reason=document.querySelector('textarea')!;
-    const inputSetter=Object.getOwnPropertyDescriptor(ctx.dom.window.HTMLInputElement.prototype,'value')!.set!;
-    const reasonSetter=Object.getOwnPropertyDescriptor(ctx.dom.window.HTMLTextAreaElement.prototype,'value')!.set!;
-    const names=['Original Red','Original Blue'];
-    await act(async()=>{
-      reasonSetter.call(reason,'Verified both original recording identities against the approved starters.');
-      reason.dispatchEvent(new ctx.dom.window.Event('input',{bubbles:true}));
-      [...fieldset.querySelectorAll('input')].forEach((input,i)=>{
-        inputSetter.call(input,names[i]);input.dispatchEvent(new ctx.dom.window.Event('input',{bubbles:true}));
-      });
-    });
-    const button=[...document.querySelectorAll('button')].find(row=>row.textContent==='Record verified identity bindings')!;
-    assert.equal(button.disabled,false);
-    await act(async()=>button.click());
-    assert.equal(calls.length,0,'review is required before the consequential operation');
-    const confirmation=[...document.querySelectorAll('button')].find(row=>row.textContent==='Confirm reviewed operation')!;
-    assert.ok(confirmation);
-    await act(async()=>confirmation.click());
-    assert.deepEqual(calls,[[data.match.matchId,data.games[0].gameId,data.games[0].players.map((player,i)=>({playerId:player.playerId,sourceName:names[i]})),reason.value]]);
+    const panel=document.querySelector<HTMLDetailsElement>('.recording-names')!;
+    await act(async()=>{panel.open=true;panel.dispatchEvent(new window.Event('toggle'));await new Promise(done=>setTimeout(done,0));});
+    const fields=()=>[...panel.querySelectorAll('select')];
+    assert.match(panel.textContent!,/Confirmed by Emperor.*Checked with both.*duel\.aoe2record/);assert.match(panel.textContent!,/Seen in other Games: Old Red \(confirmed by hand\)/);
+    assert.deepEqual(fields().map(field=>field.value),['Original Red',''],'a name seen elsewhere is never filled in');
+    await type(fields()[1],'Original Red');assert.match(panel.textContent!,/same name cannot belong to two players/);
+    await type(fields()[1],'Señor Blue');await type(panel.querySelector('textarea')!,'Both players confirmed it.');
+    await press('Review the names');
+    const confirmation=panel.querySelector('[aria-label="Confirm the recording names"]')!.textContent!;
+    assert.match(confirmation,/Señor Blue/);assert.match(confirmation,/For this Game only/);assert.doesNotMatch(confirmation,/winner|result/i);assert.equal(calls.length,0);
+    fail=Object.assign(Error('changed'),{code:'functions/aborted'});await press('Save these names');
+    assert.match(panel.textContent!,/changed meanwhile/);fail=null;
+    await type(fields()[1],'Señor Blue');await press('Review the names');await press('Save these names');
+    assert.deepEqual(calls,[[data.match.matchId,data.games[0].gameId,[{playerId:first.playerId,sourceName:'Original Red'},{playerId:second.playerId,sourceName:'Señor Blue'}],'Both players confirmed it.',1]]);
+    assert.match(panel.textContent!,/being read again/);assert.doesNotMatch(panel.textContent!,/upload the same original/);
+  }finally{await ctx.close();}
+});
+
+test('a proven other map is replaced, or accepted only as the exception that was shown',async()=>{
+  const ctx=await setup();const {data,root,repository}=ctx;const calls:any[]=[];let replaced=0;
+  const game=data.games[0],hash='a'.repeat(64);game.players=game.players.map((player,i)=>({...player,team:i+1}));data.match.format='ONE_V_ONE';
+  game.replay={statisticsState:'READY',statisticsId:hash};
+  game.recordingReview={sourceHash:hash,mapKind:'OTHER',announcedMaps:['Four Lakes'],recordedMap:'Arena',reasons:['MAP_MISMATCH','TIMING'],provenWinnerTeam:2,mapExceptionRequired:true};
+  repository.reviewRecordingResult=async(...args)=>{calls.push(args);};
+  const render=()=>act(async()=>root.render(React.createElement(EmperorBattleControls,{data:structuredClone(data),gameId:game.gameId,repository,onUpdated:()=>{},onReplace:()=>{replaced++;}})));
+  try{
+    await render();
+    assert.match(document.querySelector('.map-comparison')!.textContent!,/AnnouncedFour LakesRecordedArena/);assert.match(document.body.textContent!,/after the Warmup window/);
+    assert.equal(button('Accept reviewed recording result'),undefined);assert.doesNotMatch(document.body.textContent!,/announced settings/);
+    await press('Replace recording');assert.equal(replaced,1);
+    assert.equal(button('Accept as an exception')!.disabled,true);
+    assert.equal(document.querySelector('select')!.value,'2');assert.equal(document.querySelector<HTMLOptionElement>('option[value="1"]')!.disabled,true,'the recording proves the other side won');
+    await type(document.querySelector('textarea')!,'Both agreed to keep it.');await act(async()=>document.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+    await press('Accept as an exception');
+    assert.match(document.querySelector('.admin-consequential')!.textContent!,/will count although it was played on Arena instead of Four Lakes\. In Statistics the Game stays under Arena\./);assert.equal(calls.length,0);
+    await press('Confirm reviewed operation');
+    assert.deepEqual(calls,[[data.match.matchId,game.gameId,hash,{winnerTeam:2},'Both agreed to keep it.',true,{announcedMaps:['Four Lakes'],recordedMap:'Arena',otherReasons:['TIMING']}]]);
+    game.recordingReview={...game.recordingReview!,mapKind:'ANNOUNCED',reasons:['OUTCOME_UNPROVEN'],mapExceptionRequired:false};await render();
+    assert.ok(button('Accept reviewed recording result'));assert.equal(document.querySelector('.map-comparison'),null);
   }finally{await ctx.close();}
 });

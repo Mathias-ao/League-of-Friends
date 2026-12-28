@@ -25,7 +25,7 @@ import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from "../domain/se
 import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,Crown,Check,Shield,Upload} from 'lucide-react';
-import {formatName,isWarmupMatch,type LeagueSnapshot,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt,type EventRecord} from '../domain/league';
+import {formatName,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt,type EventRecord} from '../domain/league';
 import {civilizationById,civilizationName} from '../data/civilizations';
 import {Avatar,DateLabel,Empty,Sigil} from './Primitives';
 import type {ViewProps} from './App';
@@ -178,8 +178,9 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
       }else{
         trackRecordingUpload(repository,playerId,matchId,false);
         const message=cause instanceof Error?cause.message:'Recording upload failed.';
-        setError(/Replay identity .*cannot be bound uniquely to this Game/.test(message)
-          ?message+' Ask the Emperor to verify the recording names, then upload the same original recording again.':message);
+        const known=(cause as {details?:{recordingFailure?:string}})?.details?.recordingFailure;
+        setError(known&&known!=='NAMES_UNRESOLVED'?reasonText({code:known},true):known||/Replay identity .*cannot be bound uniquely to this Game/.test(message)
+          ?(known?reasonText({code:known},true):message)+' Ask the Emperor to verify the recording names, then upload the same original recording again.':message);
       }
     }finally{actionRevision.current++;uploading.current=false;setSending(false);}
   };
@@ -239,11 +240,6 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
   </section>;
 }
 
-/** The rules its Event announced for this act. Where a format was chosen among several, nobody here knows which. */
-function announcedRules(snapshot:LeagueSnapshot,match:MatchDetail['match']){
-  const event=snapshot.events.find(row=>row.eventId===match.eventId);
-  return !event?null:!isWarmupMatch(match)?event.gameConfig:(match.warmupMode??event.warmupMode)==='SEMI_OPEN'?null:event.warmupGameConfig;
-}
 /** What the recording of an open Game is waiting for. */
 function RecordingNote({game}:{game:MatchDetail['games'][number]}){
   const recording=game.result?null:game.recording;
@@ -309,7 +305,7 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
         </>}
       </section>:null;
       return <article className={'game-panel '+(dragging===game.gameId?'is-dragging':'')} key={game.gameId} onDragOver={event=>{if(!(event.target as Element).closest('dialog')&&compact&&(data.viewer.isParticipant||snapshot.viewer?.role==='ADMIN')&&(!game.result||snapshot.viewer?.role==='ADMIN'&&game.resultDisputeOpen)&&!playLocked&&event.dataTransfer.types.includes('Files')){event.preventDefault();event.dataTransfer.dropEffect='copy';setDragging(game.gameId);}}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDragging(null);}} onDrop={event=>{if((event.target as Element).closest('dialog'))return;event.preventDefault();setDragging(null);if(event.dataTransfer.files.length===1)setDrop({gameId:game.gameId,file:event.dataTransfer.files[0]});else setDrop({gameId:game.gameId,file:new File([],'invalid-drop')});}}><div className="section-heading">{!finished&&<h3>Game {game.gameNumber}</h3>}<div className="battle-result-actions">{(data.viewer.isParticipant||snapshot.viewer?.role==='ADMIN')&&data.match.opponentKind!=='AI'&&game.result&&!game.resultDisputeOpen&&game.status==='COMPLETED'&&<button className="text-button small" onClick={()=>{setDispute(game.gameId);setDisputeError('');setReason('');}}>{data.viewer.isParticipant?'Dispute result':'Open correction review'}</button>}</div></div>
-        <BattleFront announced={announcedRules(snapshot,data.match)} players={snapshot.players} data={data} game={game} preview={preview} openPlayer={openPlayer} record={recordedGame} evidence={evidence}/>
+        <BattleFront players={snapshot.players} data={data} game={game} preview={preview} openPlayer={openPlayer} record={recordedGame} evidence={evidence}/>
         {compact&&<div className="battle-command-bar"><div><span className="eyebrow">{processing?'RECORDING PROCESSING':recording?'RECORDING':finished?'RECORDING':playLocked?'AWAITING THE PLAY WINDOW':draft?.status==='ACTIVE'?'CIVILIZATION DRAFT':'BATTLE ORDERS'}</span><strong>{processing?'Statistics pending':recording?recordingLabel(recording.state):unread?'The recording’s status could not be read':finished?'':playLocked?'The battlefield opens soon':draft?.status==='ACTIVE'?'Gather the civilizations':'Take the field'}</strong><p>{recording?.reason?<>{reasonText(recording.reason,recording.state==='FAILED')}{recording.state!=='FAILED'&&<><br/>No result counts yet.</>}{recording.failedReplacement&&<> The newer recording could not be used: {reasonText(recording.failedReplacement,true)}</>}</>:unread?'Open this Battle again in a moment.':finished||processing?'':playLocked?<>Opens <DateLabel value={data.match.playOpensAt}/>.</>:game.draftRequired?'Use the approved teams and drafted civilizations.':'Choose civilizations in AoE2:DE, then return with the recording.'}</p></div><div className="battle-command-actions">{snapshot.viewer?.role==='ADMIN'&&(data.match.opponentKind!=='AI'||!!game.timingReviewRequests?.length||!!game.replay?.statisticsId)&&<><button className="battle-crown" aria-label="Emperor’s Battle controls" aria-haspopup="dialog" onClick={()=>setCouncil(true)}><Crown size={19}/></button>
           {council&&<BattleOverlay title="Emperor’s Battle controls" onClose={()=>setCouncil(false)}>
           {snapshot.viewer?.role==='ADMIN'&&game.status!=='COMPLETED'&&draft&&draft.status!=='COMPLETED'&&<div className="draft-admin">
@@ -321,7 +317,7 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
             </form>}
           </div>}
         {compact&&draft?.status==='COMPLETED'&&!finished&&snapshot.viewer?.role==='ADMIN'&&<details className="battle-draft-recovery"><summary>Emperor · Draft recovery</summary><form className="form" onSubmit={async event=>{event.preventDefault();if(await act(()=>repository.resetCivilizationDraft(data.match.matchId,game.gameId,resetReason.trim(),rerollDraft),'The civilization muster has been reset.')){setResetReason('');setRerollDraft(false);onUpdated();}}}><label>Reason<textarea required maxLength={1000} value={resetReason} onChange={event=>setResetReason(event.target.value)}/></label><label><input type="checkbox" checked={rerollDraft} onChange={event=>setRerollDraft(event.target.checked)}/>Reroll the draft order</label><button disabled={busy||!resetReason.trim()}>Reset / reroll draft</button></form></details>}
-        {snapshot.viewer?.role==='ADMIN'&&data.match.opponentKind!=='AI'&&<EmperorBattleControls data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>}
+        {snapshot.viewer?.role==='ADMIN'&&data.match.opponentKind!=='AI'&&<EmperorBattleControls data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated} onReplace={()=>{setCouncil(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.battle-upload-button')?.click());}}/>}
             <LateWarmupReview data={data} gameId={game.gameId} repository={repository} onUpdated={onUpdated}/>
           </BattleOverlay>}</>}<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} compact processed={!!recordedGame&&recordedGame.gameId===game.gameId} droppedFile={drop?.gameId===game.gameId?drop:null}/></div></div>}
         {draft?.status==='COMPLETED'?<details className="draft-record-details"><summary><span><strong>View draft record</strong><small>Pick order and draft rules</small></span><span className="quiet-badge">{draft.selections.length} / {draft.turns.length} CHOSEN</span></summary>{draftPanel}</details>:draftPanel}
@@ -330,6 +326,7 @@ export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,ac
 
         {data.match.warmupScoringPolicy==='AOF_BEST_WARMUP_V1'&&<p>Only each player’s best warm-up counts in this Event. {data.match.warmupCountedPlayerIds?.length?`This Battle currently counts for ${data.match.participants.filter(player=>data.match.warmupCountedPlayerIds!.includes(player.playerId)).map(player=>player.steamName).join(', ')}.`:'No Event warm-up award currently selects this Battle.'}</p>}
 
+        {game.result&&game.mapException&&<p>Accepted by the Emperor although played on {game.mapException.recordedMap} instead of {game.mapException.announcedMaps.join(' or ')}.</p>}
         {game.replay?.placementReason&&<p role="status">Finishing order pending: {game.replay.placementReason}</p>}
         {!compact&&<ReplayConclusion admin={snapshot.viewer?.role==='ADMIN'} data={data} game={game} repository={repository} onUpdated={onUpdated} onViewStatistics={onViewStatistics}/>}
         {compact&&!finished&&!processing&&!held&&!unread&&!game.result&&data.viewer.isParticipant&&!recordedGame&&game.replay?.statisticsState!=='READY'&&<p className="battle-drop-hint">{playLocked?'Recording upload opens with the play window.':'Drop one .aoe2record anywhere on this battlefield, or use Upload recording.'}</p>}
