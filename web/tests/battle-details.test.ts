@@ -171,7 +171,7 @@ test('War Audit reads single-Game Season values, preserves unknowns and zeroes, 
  player.values.total=12345;player.values.apm=NaN;
  try{
   await act(async()=>root.render(React.createElement(BattleStatistics,{game,preview:false,provisional:true,openPlayer:()=>{}})));
-  assert.match(document.querySelector('.sx-notice')!.textContent!,/Provisional/);
+  assert.match(document.querySelector('.sx-notice')!.textContent!,/Under review/);
   await ctx.click('Economy');
   const cells=(id:string)=>[...document.querySelectorAll(`[data-metric="${id}"] td button`)];
   const names=[...document.querySelectorAll('thead th button')].map(button=>button.textContent);

@@ -398,3 +398,14 @@
   .lead-lozenge,.scale-mark,.scale-game,.scale-bar{forced-color-adjust:none}
   .record-office [aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
 }
+/* Games whose result waits for the Emperor: named beside the comparison, not in it. */
+.office-review{margin-top:.9rem;border:1px solid #82623e80;background:#1a120d;color:#e2d3b8}
+.office-review summary{display:flex;align-items:center;gap:.6rem;min-height:44px;padding:.3rem 1rem;color:#efc98a;font:600 .95rem Cinzel,serif;cursor:pointer;list-style:none}
+.office-review summary::-webkit-details-marker{display:none}
+.office-review[open] summary>svg{transform:rotate(180deg)}
+.office-review>div{padding:0 1rem .9rem}
+.office-review p{margin:0 0 .4rem;color:#cdbd9d;font-size:.9rem}
+.office-review label{display:flex;align-items:center;gap:.6rem;min-height:44px}
+.office-review input{width:18px;height:18px;accent-color:#b78539}
+.office-review ul{margin:0;padding:0;list-style:none}
+.office-review li button{min-height:44px;padding:.2rem 0;border:0;background:none;color:#f0ca78;text-align:start;text-decoration:underline;text-underline-offset:.3em;cursor:pointer}

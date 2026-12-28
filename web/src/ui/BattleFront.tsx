@@ -54,8 +54,8 @@ export function BattleFront({data,game,record,openPlayer,preview,evidence,player
           const eliminated=survival?.get(p.playerId)==='FALLEN';
           const outcome=knownOutcome&&!teams?
             winners!.includes(p.playerId)?'Victory':'Defeat':'';
-          const name=reading?.civilization||(p.civilization?civilizationName(p.civilization):null);
-          const civ=name?civilizationById(name)??(!reading?.civilization&&p.civilization?civilizationById(p.civilization):null):null;
+          const chosen=p.playedCivilization??p.civilization,name=reading?.civilization||(chosen?civilizationName(chosen):null);
+          const civ=name?civilizationById(name)??(!reading?.civilization&&chosen?civilizationById(chosen):null):null;
           const points=!contested&&match.status==='COMPLETED'&&match.scoringState!=='DISPUTED'?
             match.scoringBreakdown?.find(row=>row.playerId===p.playerId):null;
           const wearer=players.find(row=>row.playerId===p.playerId)??p;

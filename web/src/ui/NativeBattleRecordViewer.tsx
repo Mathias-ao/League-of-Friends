@@ -36,7 +36,7 @@ export function NativeBattleRecordViewer({repository,matchId,gameId,players,mapp
   const [detailError,setDetailError]=useState(''),[detailLoading,setDetailLoading]=useState(false);
   const serial=useRef(0);
   const reader=repository.activeNativeBattleRecord;
-  const leagueName=(id:string)=>players.find(p=>p.playerId===id)?.steamName??id;
+  const leagueName=(id:string)=>players.find(p=>p.playerId===id)?.steamName??'Unknown player';
   const recordingName=(id:number)=>leagueName(mapping.find(m=>m.replaySlot===id)?.playerId??String(id));
 
   useEffect(()=>{

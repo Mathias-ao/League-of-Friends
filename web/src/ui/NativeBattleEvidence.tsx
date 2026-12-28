@@ -103,7 +103,7 @@ export function NativeBattleEvidence({repository,matchId,gameId,mapping,players}
     finally{if(requestId===generation.current)setDetailLoading(false);}
   }
   if(!reader||!mapping.length)return null;
-  const caption=(id:string)=>players.find(p=>p.playerId===id)?.steamName??id;
+  const caption=(id:string)=>players.find(p=>p.playerId===id)?.steamName??'Unknown player';
   return <section className="native-battle-evidence" aria-label="Recorded Events Battle detail">
     <h3>Recorded Battle episodes</h3>
     <p className="sx-notice">Verified native evidence from this Game's active recording. Source arrays are loaded only when requested; no scoring or social conclusion is inferred from missing episodes.</p>

@@ -1,3 +1,4 @@
+import {contextLabel} from '../domain/statisticsReading';
 import {BattleRecord} from './BattleRecord';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,ChevronDown,RefreshCw,Star,X} from 'lucide-react';
@@ -22,16 +23,6 @@ const groupIds:Record<Category,string[][]>={
   'Map Presence':[['scouting','expansions','forward','forwardEco','walls']],
   Execution:[['apm','combatApm','response','responded','received']]
 };
-
-function contextLabel(key:string){
-  const separator=key.indexOf(' · ');
-  try{
-    const config=JSON.parse(key.slice(separator+3));
-    const maps=config.maps?.pool?.join(', ')||'Unrestricted map pool';
-    const settings=Object.entries(config.additionalSettings??{}).map(([k,v])=>`${k}: ${v}`).join(', ');
-    return `${formatName(key.slice(0,separator))} · ${maps}${config.recordScope?` · Battle ${config.recordScope}`:''}${settings?` · ${settings}`:''}`;
-  }catch{return key;}
-}
 
 export function useStatistics(repository:LeagueRepository,scope:StatisticsScope,revision=''){
   const [dataset,setDataset]=useState<StatisticsDataset|null>(null),[error,setError]=useState(''),[reload,setReload]=useState(0);
@@ -79,7 +70,7 @@ export function StatisticsPanel({games,viewerId,openMatch,openPlayer,preview,una
   const select=(playerId:string,metricId:string)=>setInspect({playerId,metricId});
   return <div className="sx-panel">
     {!battle&&<CategoryTabs category={category} onChange={changeCategory}/>}
-    {!battle&&<div className="sx-toolbar" role="group" aria-label="Statistics filters"><label><span>Format</span><select value={format} onChange={e=>{setFormat(e.target.value);setContext('all');setInspect(null);}}><option value="all">All formats</option>{[...new Set(games.map(g=>g.format))].sort().map(f=><option key={f} value={f}>{formatName(f)}</option>)}</select></label><span className="sx-toolbar-rule" aria-hidden="true"/><label><span>Comparison</span><select value={context} onChange={e=>setContext(e.target.value)}><option value="all">All approved settings</option>{[...new Set(games.filter(g=>format==='all'||g.format===format).map(g=>g.contextKey))].map(c=><option key={c} value={c}>{contextLabel(c)}</option>)}</select></label><span className="sx-toolbar-meta">{engine.games.length} eligible Games{games.filter(g=>!g.eligible).length>0&&<> · {games.filter(g=>!g.eligible).length} pending / disputed</>}</span>{onRefresh&&<button className="sx-refresh" aria-label="Refresh season statistics" onClick={onRefresh}><RefreshCw size={15}/></button>}</div>}
+    {!battle&&<div className="sx-toolbar" role="group" aria-label="Statistics filters"><label><span>Format</span><select value={format} onChange={e=>{setFormat(e.target.value);setContext('all');setInspect(null);}}><option value="all">All formats</option>{[...new Set(games.map(g=>g.format))].sort().map(f=><option key={f} value={f}>{formatName(f)}</option>)}</select></label><span className="sx-toolbar-rule" aria-hidden="true"/><label><span>Comparison</span><select value={context} onChange={e=>setContext(e.target.value)}><option value="all">All approved settings</option>{[...new Set(games.filter(g=>format==='all'||g.format===format).map(g=>g.contextKey))].map(c=><option key={c} value={c}>{contextLabel(c,games)}</option>)}</select></label><span className="sx-toolbar-meta">{engine.games.length} eligible Games{games.filter(g=>!g.eligible).length>0&&<> · {games.filter(g=>!g.eligible).length} pending / disputed</>}</span>{onRefresh&&<button className="sx-refresh" aria-label="Refresh season statistics" onClick={onRefresh}><RefreshCw size={15}/></button>}</div>}
     {battle&&<EvidenceNotice preview={preview} pending={provisional} unavailable={unavailableGames}/>}
     {battle&&!expandedBattle&&<FocusedScorecard rows={rows} engine={engine} select={select} viewerId={viewerId}/>}
     {inspect&&<EvidenceInspector selection={inspect} coverage={rows.find(row=>row.playerId===inspect.playerId)?.values[inspect.metricId]} games={provisional?filtered:engine.games} close={()=>setInspect(null)} openMatch={openMatch}/>}
@@ -159,7 +150,7 @@ function EvidenceInspector({selection,coverage,games,close,openMatch}:{coverage?
   const counterpart=new Map<string,number>();
   for(const {e} of episodes){const ids=e.actors.includes(selection.playerId)?e.targets:e.actors;for(const id of ids)counterpart.set(id,(counterpart.get(id)??0)+1);}
   return <section ref={panel} className="sx-inspector" aria-label="Statistic evidence" aria-live="polite"><div className="sx-heading"><h3>{names.get(selection.playerId)} · {metric.label}</h3><button onClick={close} aria-label="Close evidence"><X size={18}/></button></div><p>{coverage?.samples??0} of {samples.length} Games contribute. Source model: {coverage?.models.join(', ')||'Unavailable'}.{!!coverage?.excludedModels?.length&&<> Excluded incompatible methods: {coverage.excludedModels.join(', ')}.</>}</p>
-    {interactions.has(metric.id)&&<><div className="sx-pair-list">{[...counterpart].sort((a,b)=>b[1]-a[1]).map(([id,n])=><span key={id}><strong>{names.get(id)??id}</strong> · {n} directed episodes</span>)}</div><div className="sx-episode-list">{episodes.map(({g,e})=><button key={g.matchId+g.gameId+e.id} onClick={()=>openMatch(g.matchId)}><time>{formatTime(e.atMs)}</time><span>{e.label}: {e.actors.map(id=>names.get(id)??id).join(' + ')}{e.targets.length?` → ${e.targets.map(id=>names.get(id)??id).join(' + ')}`:''}</span><small>{g.matchId} / {g.gameId}</small></button>)}</div>{!episodes.length&&<p>No corresponding detailed episodes are available.</p>}{games.some(g=>g.evidenceTruncated)&&<p>Episode details are limited to the first 600 per Game; aggregate counts retain the complete measurements.</p>}</>}
+    {interactions.has(metric.id)&&<><div className="sx-pair-list">{[...counterpart].sort((a,b)=>b[1]-a[1]).map(([id,n])=><span key={id}><strong>{names.get(id)??'Unknown player'}</strong> · {n} directed episodes</span>)}</div><div className="sx-episode-list">{episodes.map(({g,e})=><button key={g.matchId+g.gameId+e.id} onClick={()=>openMatch(g.matchId)}><time>{formatTime(e.atMs)}</time><span>{e.label}: {e.actors.map(id=>names.get(id)??id).join(' + ')}{e.targets.length?` → ${e.targets.map(id=>names.get(id)??id).join(' + ')}`:''}</span><small>{g.matchId} / {g.gameId}</small></button>)}</div>{!episodes.length&&<p>No corresponding detailed episodes are available.</p>}{games.some(g=>g.evidenceTruncated)&&<p>Episode details are limited to the first 600 per Game; aggregate counts retain the complete measurements.</p>}</>}
     <div className="sx-source-list">{samples.map(({g,p})=><button key={g.matchId+g.gameId} onClick={()=>openMatch(g.matchId)}><span>{g.matchId} / {g.gameId}<small>{p.civilization??'Civilization unavailable'} · {new Date(g.orderAtMs).toLocaleDateString()}</small></span><strong>{formatStatistic(p.values[metric.id],metric)}</strong><small>{sourceLabel({g,p})}</small><ArrowRight size={14}/></button>)}</div>
   </section>;
 }
@@ -176,7 +167,7 @@ export function CompositionBars({rows,kind}:{rows:AggregatePlayer[];kind:'resour
 
 export function BattleTimeline({game}:{game:GameStatistics}){
   const [selected,setSelected]=useState<string>('');
-  const episode=game.episodes.find(e=>e.id===selected),name=(id:string)=>game.players.find(p=>p.playerId===id)?.name??id;
+  const episode=game.episodes.find(e=>e.id===selected),name=(id:string)=>game.players.find(p=>p.playerId===id)?.name??'Unknown player';
   return <section className="sx-timeline"><h3>Battle timeline</h3><p>Game clock · inferred interactions and estimated age timings. Select a marker or episode.</p><div className="sx-timeline-scroll"><div className="sx-timeline-grid"><div className="sx-timeline-scale">{[0,.25,.5,.75,1].map(t=><span key={t}>{formatTime(game.durationMs*t)}</span>)}</div>{game.players.map(p=><div className="sx-timeline-row" key={p.playerId}><strong>{p.name}</strong><div className="sx-lane">{game.episodes.filter(e=>e.actors.includes(p.playerId)||e.targets.includes(p.playerId)).map(e=><button key={e.id} className={`sx-marker sx-${e.kind}${selected===e.id?' selected':''}`} aria-label={`${formatTime(e.atMs)} ${e.label}`} title={`${formatTime(e.atMs)} ${e.label}`} onClick={()=>setSelected(e.id)} style={{left:`${Math.min(99,e.atMs/Math.max(game.durationMs,1)*100)}%`,width:`${Math.max(.6,Math.min(game.durationMs-e.atMs,e.endMs-e.atMs)/Math.max(game.durationMs,1)*100)}%`}}/> )}</div></div>)}</div></div><div className="sx-timeline-legend"><span>◆ Age</span><span>━ Raid</span><span>● Assistance / cooperation</span><span>▰ Engagement</span></div><label className="sx-episode-picker">Episode<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose an episode</option>{game.episodes.map(e=><option key={e.id} value={e.id}>{formatTime(e.atMs)} · {e.label} · {e.actors.map(name).join(', ')}</option>)}</select></label>{episode&&<p className="sx-timeline-selection" aria-live="polite"><strong>{episode.label} · {formatTime(episode.atMs)}–{formatTime(episode.endMs)}</strong><br/>{episode.actors.map(name).join(' + ')}{episode.targets.length?` → ${episode.targets.map(name).join(' + ')}`:''}</p>}{game.evidenceTruncated&&<p>Showing the first 600 episodes.</p>}</section>;
 }
 

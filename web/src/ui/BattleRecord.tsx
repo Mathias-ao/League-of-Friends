@@ -16,13 +16,13 @@ export function BattleRecordContent({statistics,mapping=[],players=[],officialOu
   const context=example?object(audit.recordingMatchFacts):facts;
   const rules=example?object(context.ruleValues):Object.fromEntries(Object.entries(object(facts.rules)).map(([k,v])=>[k,object(v).value]));
   const source=example?object(audit.source):object(raw.source);
-  const name=(id:any)=>{const p=list(facts.players).find(p=>p.playerId===id);const slot=p?.replaySlot??id;const m=mapping.find(m=>m.replaySlot===slot);return m?players.find(p=>p.playerId===m.playerId)?.steamName??m.playerId:`Recording player ${id}`;};
+  const name=(id:any)=>{const p=list(facts.players).find(p=>p.playerId===id);const slot=p?.replaySlot??id;const m=mapping.find(m=>m.replaySlot===slot);return m?players.find(p=>p.playerId===m.playerId)?.steamName??'Unknown player':`Recording player ${id}`;};
   const rebuild=object(audit?.teamLockRebuildComparison);
   const alignment=object(diplomacyReview??audit?.diplomacyReview);
   const declared=object(alignment.declaredHistory);
   const declaredCounts=object(declared.counters);
   const official=object(officialOutcome);
-  const officialName=(id:string)=>players.find(p=>p.playerId===id)?.steamName??id;
+  const officialName=(id:string)=>players.find(p=>p.playerId===id)?.steamName??'Unknown player';
   const incidents:Row[]=example?Object.entries(object(audit.ledgerSamples)).flatMap(([family,values])=>list(values).map(row=>({...row,family}))):list(ledger.incidents);
   const counts:Row=example?object(audit.incidentCounts):incidents.reduce<Row>((result:Row,row)=>({...result,[row.family]:(result[row.family]??0)+1}),{});
   const diplomacyOrders=example?[]:Object.values(object(object(facts.diplomacy).commandTimelines)).flatMap(list).sort((a,b)=>(a.atMs??0)-(b.atMs??0)||(a.operationOrdinal??0)-(b.operationOrdinal??0)||String(a.sourceEventId).localeCompare(String(b.sourceEventId)));

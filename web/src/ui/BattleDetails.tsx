@@ -57,7 +57,7 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
   const auditMessage=state.error?'Statistics could not be read. Refresh to retry.':
     !state.dataset?'Reading the recording statistics…':
     recorded?(recorded.eligible&&!selected?.resultDisputeOpen&&selected?.result?
-      'Compare the players and follow the Game clock.':'Provisional measurements · result qualification pending.'):
+      'Compare the players and follow the Game clock.':'Under review. These measurements count nowhere until the result is official.'):
     selected?.replay?.statisticsState==='UNAVAILABLE'?'Recording statistics unavailable.':
     selected?.replay?.statisticsState==='FAILED'?'Recording processing failed.':
     selected?.replay?.statisticsState==='READY'?'Audit data unavailable. Refresh to retry.':
