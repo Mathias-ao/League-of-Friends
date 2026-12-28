@@ -17,6 +17,9 @@ import type {EventTab} from './detailNavigation';
 import './EventJourney.css';
 import './Procession.css';
 import {DateLabel} from './Primitives';
+import {WithdrawDialog,answered,deeds} from './EventAnswer';
+import {eventStanding} from '../domain/eventStanding';
+import {publishedEventWindow} from '../domain/eventPlaque';
 import {EventWarmupNote} from './EventWarmupNote';
 import {WarmupByeReviews} from './WarmupByeReviews';
 import {CampaignBriefing} from './CampaignBriefing';
@@ -65,8 +68,9 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const restoreCrown=useCallback(()=>crown.current?.focus(),[]);
   const seenLetters=useRef(new Set<string>());
   const [eliminations,showEliminations]=useState(false);
-  const [storyOpen,setStoryOpen]=useState(false);
-  useEffect(()=>{setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);},[props.data.event.eventId]);
+  const [storyOpen,setStoryOpen]=useState(false),[leaving,setLeaving]=useState(false);
+  const answer=useRef<HTMLDivElement>(null);
+  useEffect(()=>{setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);setLeaving(false);},[props.data.event.eventId]);
   const data=preview?eventDesignPreview(props.data,snapshot,designState):props.data;
   const now=useScheduleClock([data.event.signupOpensAt,data.event.checkInOpensAt,data.event.checkInClosesAt,data.event.signupDeadlineAt,data.event.warmupOpensAt,data.event.warmupClosesAt,data.event.startsAt]);
   const event=new LeagueEvent({...data.event,viewer:data.viewer});
@@ -105,11 +109,13 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const respond=async(value:'YES'|'NO')=>{
     if(snapshot.membership!=='ACTIVE'||value==='YES'&&!snapshot.enteredSeason){enter();return;}
     const fresh={...snapshot,events:[...snapshot.events.filter(e=>e.eventId!==event.id),{...data.event,viewer:data.viewer}]};
-    if(await act(()=>new LeagueService(repository).rsvp(fresh,event.id,value),'Your event response has been saved.')){
+    if(await act(()=>new LeagueService(repository).rsvp(fresh,event.id,value),answered(data.event.title,value,place.leave==='WITHDRAW'))){
       onUpdated();
-      // Late registration during the Warmup leads straight to the Round Table.
-      if(value==='YES'&&phase==='warmup')chooseTab('battles');
+      // The proof of the answer stands where it was given: on the Call to Arms.
+      if(value==='YES')chooseTab('briefing');
+      answer.current?.focus();
     }
+    setLeaving(false);
   };
   const checkIn=async()=>{if(await act(()=>repository.checkIn(event.id),'You are checked in.')){onUpdated();chooseTab('main');}};
   const phaseLabel=eventComplete?'Event completed':data.event.status==='CANCELLED'?'Event cancelled':data.event.status==='POSTPONED'?'Event postponed':data.event.status==='DRAFT'?'Event draft':data.event.status==='ACTIVE'?'Campaign underway':'The call to arms';
@@ -118,6 +124,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const checkInClosed=!!data.event.checkInClosesAt&&Date.parse(data.event.checkInClosesAt)<=now;
   const present=data.viewer.attendanceStatus==='CHECKED_IN';
   const registered=data.viewer.signupState==='CONFIRMED';
+  const place=eventStanding(event.record,now);
   const waiting=data.viewer.signupState==='WAITING_LIST';
   const ready=event.canCheckIn(now);
   const registrationAhead=data.event.signupOpensAt&&Date.parse(data.event.signupOpensAt)>now;
@@ -158,11 +165,10 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   // Unsealing while the Verdict tab is open requests it then, never earlier.
   const requestRoundoff=props.roundoffState?.request;
   useEffect(()=>{if(tab==='roundoff'&&!verdictSealed)requestRoundoff?.();},[tab,verdictSealed]);// eslint-disable-line react-hooks/exhaustive-deps
-  const lateRegistration=!inactive&&!registered&&!waiting&&event.canRsvp(now);
   type NextStep={label:string;icon:'banner'|'table'|'steel'|'verdict';run:()=>void;acting:boolean};
-  const nextStep:NextStep|null=lateRegistration?(tab!=='briefing'?{label:snapshot.enteredSeason?'Raise Banner':'Enter season first',icon:'banner',run:()=>void respond('YES'),acting:true}:null):
-    ready&&!inactive?(tab!=='briefing'?{label:'Draw Steel',icon:'steel',run:()=>void checkIn(),acting:true}:null):
-    phase==='warmup'&&registered&&tab!=='battles'?{label:'Join the Round Table',icon:'table',run:()=>chooseTab('battles'),acting:false}:
+  const nextStep:NextStep|null=place.act==='REGISTER'?(tab!=='briefing'?{label:snapshot.enteredSeason?deeds.REGISTER:'Enter season first',icon:'banner',run:()=>void respond('YES'),acting:true}:null):
+    ready&&!inactive?(tab!=='briefing'?{label:deeds.CHECK_IN,icon:'steel',run:()=>void checkIn(),acting:true}:null):
+    phase==='warmup'&&registered&&!['briefing','battles'].includes(tab)?{label:'Join the Round Table',icon:'table',run:()=>chooseTab('battles'),acting:false}:
     phase==='underway'&&next&&tab!=='main'?{label:'Enter the Field of Battle',icon:'steel',run:()=>openMatch(next.matchId),acting:false}:
     phase==='concluded'&&tab!=='roundoff'?{label:'Witness the Imperial Verdict',icon:'verdict',run:()=>chooseTab('roundoff'),acting:false}:null;
   const besideField=tab==='main'&&ready&&!inactive&&!!next;
@@ -263,15 +269,19 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
         {(!data.signup.rosterVisible||!registered)&&<div data-state={registered?'raised':'lowered'}><Shield size={54}/><strong>You</strong><small>{waiting?'Waiting list':present?'Checked in':ready?'Draw Steel':registered?'Raised':'Not registered'}</small></div>}
       </div>
       {!data.signup.rosterVisible&&<p>The roster is hidden.</p>}
-      <div className="event-player-orders">
-        {!inactive&&ready?<button className="primary" disabled={actionDisabled} onClick={()=>void checkIn()}><Swords size={18}/>Draw Steel</button>:
-          !inactive&&present?<span className="presence"><Check size={16}/>Your banner is present</span>:!inactive&&registered?<button className="primary" disabled>{present?'Your banner is present':checkInClosed?'Check-in has closed':data.event.checkInOpensAt&&Date.parse(data.event.checkInOpensAt)>now?<>Draw Steel · <DateLabel value={data.event.checkInOpensAt}/></>:'Banner raised'}</button>:
-          !inactive&&waiting?<p>On the waiting list</p>:
-          !inactive&&event.canRsvp(now)?<button className="primary" disabled={actionDisabled} onClick={()=>void respond('YES')}>{snapshot.enteredSeason?'Raise Banner':'Enter season first'}</button>:
-          inactive?null:<p>{registrationAhead?<>Registration opens <DateLabel value={data.event.signupOpensAt}/></>:'Registration closed'}</p>}
-        {!inactive&&event.canRsvp(now)&&<button className="text-button" disabled={actionDisabled||data.viewer.rsvp==='NO'} onClick={()=>void respond('NO')}>{data.viewer.rsvp==='YES'?'Withdraw':'Decline'}</button>}
+      <div className="event-player-orders" data-state={place.state} ref={answer} tabIndex={-1}>
+        {event.record.viewer?.rsvp==='YES'&&!inactive?<><div className="muster-standing">
+            <strong>{place.state!=='absent'&&place.state!=='waiting'&&<Check size={17} aria-hidden="true"/>}{place.state==='check-in'?'Registered':place.label}</strong>
+            <span>Main Battle · <DateLabel value={data.event.startsAt}/></span>
+            {['registered','check-in'].includes(place.state)&&<span>{checkInClosed?'Check-in has closed':<>Draw Steel (check-in) · {publishedEventWindow(data.event.checkInOpensAt,data.event.checkInClosesAt,data.event.timezone)}</>}</span>}
+            {hasWarmup&&registered&&!((at(data.event.warmupClosesAt)??Infinity)<=now)&&<button type="button" className="text-button" onClick={()=>chooseTab('battles')}>To the Warmups<ArrowRight size={15}/></button>}</div>
+            {ready&&<button className="primary" disabled={actionDisabled} onClick={()=>void checkIn()}><Swords size={18}/>{deeds.CHECK_IN}</button>}</>:
+          place.act==='REGISTER'?<button className="primary" disabled={actionDisabled} onClick={()=>void respond('YES')}>{snapshot.enteredSeason?deeds.REGISTER:'Enter season first'}</button>:
+          !inactive&&<p>{place.state==='opens'&&data.event.status!=='DRAFT'?<>Registration opens <DateLabel value={data.event.signupOpensAt}/></>:place.label}</p>}
+        {place.leave&&<button className="text-button" disabled={actionDisabled} onClick={()=>place.leave==='DECLINE'?void respond('NO'):setLeaving(true)}>{place.leave==='DECLINE'?'Decline':'Withdraw'}</button>}
       </div>
-      {!inactive&&<p className="muster-deadline">{registered&&data.event.checkInClosesAt&&!present&&!checkInClosed?<>Draw Steel by <DateLabel value={data.event.checkInClosesAt}/></>:!registered&&event.canRsvp(now)&&data.event.signupDeadlineAt?<>Registration closes <DateLabel value={data.event.signupDeadlineAt}/></>:null}</p>}
+      {place.act==='REGISTER'&&<p className="muster-deadline">{place.state==='declined'&&'You declined. '}{data.event.signupDeadlineAt&&<>Registration closes <DateLabel value={data.event.signupDeadlineAt}/></>}</p>}
+      {leaving&&place.leave==='WITHDRAW'&&<WithdrawDialog event={data.event} warmups={warmups.filter(match=>mine(match)&&current(match))} checkedIn={present} viewerId={data.viewer.playerId} busy={actionDisabled} onClose={()=>setLeaving(false)} onWithdraw={()=>void respond('NO')}/>}
       <EventRules data={data}/>
     </section>}
     {(tab==='battles'||tab==='main'||tab==='scouts')&&<div className="event-battle-board">

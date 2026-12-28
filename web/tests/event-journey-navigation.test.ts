@@ -95,8 +95,8 @@ test('contextual participation actions appear where the player is, without forci
   await act(async()=>nextStep()!.click());assert.equal(selected(),'Warmup');assert.equal(nextStep(),null);
   // Time passing into check-in does not switch tabs; Draw Steel is offered in place.
   await ui.render(scheduled(ui.base,'checkin',registered));
-  assert.equal(selected(),'Warmup');assert.equal(nextStep()?.textContent,'Draw Steel');
-  await act(async()=>tab('Main Battle').click());assert.equal(nextStep()?.textContent,'Draw Steel');
+  assert.equal(selected(),'Warmup');assert.equal(nextStep()?.textContent,'Draw Steel · Check in');
+  await act(async()=>tab('Main Battle').click());assert.equal(nextStep()?.textContent,'Draw Steel · Check in');
   await act(async()=>tab('Warmup').click());
   await ui.repository.rsvp('E001','YES');
   await act(async()=>nextStep()!.click());
@@ -117,23 +117,24 @@ test('contextual participation actions appear where the player is, without forci
  }finally{await ui.close();}
 });
 
-test('late registration raises the banner from any tab and continues to the Round Table during the Warmup',async()=>{
+test('late registration raises the banner from any tab and is confirmed on the Call to Arms during the Warmup',async()=>{
  const ui=await setup();try{
   const late=scheduled(ui.base,'warmup',{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'});
   await ui.render(late);
   assert.equal(nextStep(),null,'Call to Arms keeps its own Raise Banner');
-  const raise=[...document.querySelectorAll<HTMLButtonElement>('.event-player-orders .primary')].find(b=>b.textContent==='Raise Banner')!;
+  const raise=[...document.querySelectorAll<HTMLButtonElement>('.event-player-orders .primary')].find(b=>b.textContent==='Raise Banner · Register')!;
   await act(async()=>raise.click());
   assert.equal((await ui.repository.event('E001')).viewer.rsvp,'YES');
-  assert.equal(selected(),'Warmup','the raised banner continues to the Round Table');
+  assert.equal(selected(),'Call to Arms','the proof stands where the answer was given');
   await ui.repository.rsvp('E001','NO');
   await ui.render(late);await act(async()=>tab('Command Post').click());
-  assert.equal(nextStep()?.textContent,'Raise Banner');
+  assert.equal(nextStep()?.textContent,'Raise Banner · Register');
   await act(async()=>nextStep()!.click());
-  assert.equal(selected(),'Warmup','a banner raised from any tab continues to the Round Table');
+  assert.equal(selected(),'Call to Arms','a banner raised from any tab is confirmed there too');
   const open=scheduled(ui.base,'checkin',{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'});
   await ui.render({...open,event:{...open.event,signupDeadlineAt:new Date(Date.now()+hour).toISOString()}});
-  assert.equal(nextStep()?.textContent,'Raise Banner','late registration is offered on the Warmup tab too');
+  await act(async()=>tab('Warmup').click());
+  assert.equal(nextStep()?.textContent,'Raise Banner · Register','late registration is offered on the Warmup tab too');
   const closed=scheduled(ui.base,'checkin',{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'});
   await ui.render({...closed,event:{...closed.event,signupDeadlineAt:new Date(Date.now()-60000).toISOString()}});
   assert.equal(nextStep(),null,'the registration deadline still applies');

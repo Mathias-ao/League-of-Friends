@@ -159,6 +159,7 @@ test('preview phase Battles resolve through the repository and preserve their di
 test('participation actions continue through the existing service and refresh the Event',async()=>{
  const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost/'});
  Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
+ dom.window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};dom.window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
  const {createRoot}=await import('react-dom/client');const root=createRoot(document.getElementById('app')!);
  const repo=new PreviewLeagueRepository();await repo.signIn();await repo.requestMembership('Reviewer','','K7M4Q9');await repo.enterSeason();
  let updates=0;const snapshot=await repo.load();
@@ -168,7 +169,14 @@ test('participation actions continue through the existing service and refresh th
   await act(async()=>{(document.querySelector('.event-player-orders .primary') as HTMLButtonElement).click();});
   assert.equal((await repo.event('E001')).viewer.rsvp,'YES');assert.equal(updates,1);
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,snapshot:await repo.load(),data:await repo.event('E001')})));
-  await act(async()=>{(document.querySelector('.event-player-orders .text-button') as HTMLButtonElement).click();});
+  const button=(text:string)=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent===text);
+  assert.equal(button('Decline'),undefined,'an answered call is withdrawn, not declined');
+  await act(async()=>button('Withdraw')!.click());
+  assert.match(document.querySelector('.battle-overlay h2')!.textContent!,/^Withdraw from .+\?$/);
+  await act(async()=>button('Keep my place')!.click());
+  assert.equal((await repo.event('E001')).viewer.rsvp,'YES','keeping the place changes nothing');
+  await act(async()=>button('Withdraw')!.click());
+  await act(async()=>document.querySelector<HTMLButtonElement>('.battle-overlay .actions .text-button')!.click());
   assert.equal((await repo.event('E001')).viewer.rsvp,'NO');assert.equal(updates,2);
  }finally{await act(async()=>root.unmount());dom.window.close();}
 });

@@ -1,11 +1,13 @@
 import {useState,type ReactNode} from 'react';
 import {ArrowRight,BookOpen,Crown,Flag,RefreshCw,ScrollText,Swords} from 'lucide-react';
-import {LeagueEvent,LeagueService,currentLeagueEvent,eventBanner,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
-import {assignmentStatus,currentEventAssignments,eventParticipation,mainAttendance,publishedEventTime,publishedEventWindow,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
+import {LeagueEvent,LeagueService,currentLeagueEvent,eventBanner,eventMoments,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
+import {assignmentStatus,currentEventAssignments,publishedEventTime,publishedEventWindow,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
+import {eventStanding} from '../domain/eventStanding';
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import type {ViewProps} from './App';
 import {CampaignBriefing} from './CampaignBriefing';
+import {WithdrawDialog,answered,deeds} from './EventAnswer';
 import {EventGallery,eventTiles} from './EventGallery';
 import {HeraldicShield} from './RetainerPortrait';
 import {SeasonStanding} from './SeasonStanding';
@@ -34,19 +36,18 @@ function OwnBattle({match,event,viewerId,openMatch}:{match:MatchRecord;event:Pla
 }
 
 /** The next Event at a glance, in the order and the words of its own window: each part opens the matching tab there. */
-function NextEvent({event,props}:{event:PlaqueEvent;props:Campaign}){
+function NextEvent({event,now,props}:{event:PlaqueEvent;now:number;props:Campaign}){
   const {snapshot:s,repository,busy,act,enter,openEvent,openMatch}=props,viewerId=s.viewer?.playerId;
-  const now=useScheduleClock([event.signupOpensAt,event.signupDeadlineAt,event.checkInOpensAt,event.checkInClosesAt,event.warmupOpensAt,event.warmupClosesAt,event.startsAt]);
   const {warmups,mains}=currentEventAssignments(event,s.matches,viewerId),at=(value:string|null|undefined)=>Date.parse(value??'');
   const main=mains.find(match=>isBattleOpen(match.status))??mains[0],fighting=!!main&&isBattleOpen(main.status);
-  const started=at(event.startsAt)<=now,place=eventParticipation(event),record=new LeagueEvent(event),confirmed=place.kind==='confirmed';
-  const answering=!fighting&&record.canRsvp(now),ready=!fighting&&record.canCheckIn(now),art=eventBanner(event);
+  const started=at(event.startsAt)<=now,place=eventStanding(event,now),record=new LeagueEvent(event),confirmed=event.viewer?.rsvp==='YES'&&event.viewer.signupState==='CONFIRMED';
+  const ready=!fighting&&place.act==='CHECK_IN',art=eventBanner(event);
   const letter=event.pendingWarmupChallenge&&!(at(event.pendingWarmupChallenge.deadlineAt)<=now)?event.pendingWarmupChallenge:null;
   const table=!fighting&&!ready&&confirmed&&!warmups.length&&event.warmupEnabled!==false&&at(event.warmupOpensAt)<=now&&at(event.warmupClosesAt)>now;
-  const [scroll,setScroll]=useState(false);
+  const [scroll,setScroll]=useState(false),[leaving,setLeaving]=useState(false);
   const rsvp=(value:'YES'|'NO')=>{
     if(s.membership!=='ACTIVE'||value==='YES'&&!s.enteredSeason){enter();return;}
-    void act(()=>new LeagueService(repository).rsvp(s,event.eventId,value),'Your event response has been saved.');
+    void act(()=>new LeagueService(repository).rsvp(s,event.eventId,value),answered(event.title,value,place.leave==='WITHDRAW'));setLeaving(false);
   };
   const heading=(tab:'battles'|'main',text:string):ReactNode=><h3><button type="button" onClick={()=>openEvent(event.eventId,tab)}>{text}</button></h3>;
   // An assigned Battle keeps the rules and window it was given, so the announced ones are shown only without one.
@@ -67,19 +68,20 @@ function NextEvent({event,props}:{event:PlaqueEvent;props:Campaign}){
         {mains.length?<ul className="event-assignments">{mains.map(match=><OwnBattle key={match.matchId} match={match} event={event} viewerId={viewerId} openMatch={openMatch}/>)}</ul>
           :<p>{formatName(event.competitionStyle)}{event.gameConfig&&' · '+publishedGameRules(event.gameConfig)}</p>}
         {(event.checkInOpensAt||event.checkInClosesAt)&&<p className="event-window">Check-in {publishedEventWindow(event.checkInOpensAt,event.checkInClosesAt,event.timezone)}</p>}
-        {confirmed&&(event.viewer?.attendanceStatus!=='NOT_CHECKED'||at(event.checkInOpensAt)<=now)&&<p className="event-attendance">{mainAttendance(event).replace('Main event · ','')}</p>}
+        {place.state==='registered'&&at(event.checkInClosesAt)<=now&&<p className="event-attendance">Not checked in</p>}
       </section>
     </div>
     <footer className="campaign-answer"><Banners raised={event.confirmedCount??0} places={event.maxParticipants}/>
-      {(!answering||event.viewer?.rsvp==='YES')&&<span className={'participation '+place.kind}>{confirmed?'Your banner is raised':place.label}</span>}
+      {place.state!=='unanswered'&&place.label&&<span className={'participation '+(confirmed?'confirmed':place.state)}>{place.state==='registered'?'Registered · your banner is raised':place.label}</span>}
       <div className="actions">
-        {answering&&<button type="button" disabled={busy||event.viewer?.rsvp==='NO'} onClick={()=>rsvp('NO')}>{event.viewer?.rsvp==='NO'?'Declined':'Decline'}</button>}
+        {!fighting&&place.leave&&<button type="button" disabled={busy} onClick={()=>place.leave==='DECLINE'?rsvp('NO'):setLeaving(true)}>{place.leave==='DECLINE'?'Decline':'Withdraw'}</button>}
         {fighting?<button type="button" className="primary" onClick={()=>openMatch(main.matchId)}>Enter the Field of Battle<ArrowRight size={16} aria-hidden="true"/></button>
-          :ready?<button type="button" className="primary" onClick={()=>openEvent(event.eventId,'briefing')}>Draw Steel<ArrowRight size={16} aria-hidden="true"/></button>
+          :ready?<button type="button" className="primary" disabled={busy} onClick={()=>void act(()=>repository.checkIn(event.eventId),'You are checked in for '+event.title+'.')}>{deeds.CHECK_IN}<ArrowRight size={16} aria-hidden="true"/></button>
           :table?<button type="button" className="primary" onClick={()=>openEvent(event.eventId,'battles')}>Join the Round Table<ArrowRight size={16} aria-hidden="true"/></button>
-          :answering&&event.viewer?.rsvp!=='YES'&&<button type="button" className="primary" disabled={busy} onClick={()=>rsvp('YES')}>{s.enteredSeason?'Raise Banner':'Enter season first'}</button>}
+          :!fighting&&place.act==='REGISTER'&&<button type="button" className="primary" disabled={busy} onClick={()=>rsvp('YES')}>{s.enteredSeason?deeds.REGISTER:'Enter season first'}</button>}
       </div>
     </footer>
+    {leaving&&place.leave==='WITHDRAW'&&<WithdrawDialog event={event} warmups={warmups} checkedIn={place.state==='checked-in'} viewerId={viewerId} busy={busy} onClose={()=>setLeaving(false)} onWithdraw={()=>rsvp('NO')}/>}
     {scroll&&<CampaignBriefing event={event} onClose={()=>setScroll(false)}/>}
   </section>;
 }
@@ -87,7 +89,7 @@ function NextEvent({event,props}:{event:PlaqueEvent;props:Campaign}){
 /** The open Season: its Events, the next one at a glance, and the standing they are fought for. */
 export function SeasonCampaign(props:Campaign){
   const {snapshot:s,preview,busy,enter,openEvent,openPlayer,onRules,onAdminister}=props;
-  const next=currentLeagueEvent(s) as (EventRecord&PlaqueEvent)|undefined,viewerId=s.viewer?.playerId,tiles=eventTiles(s,next?.eventId);
+  const now=useScheduleClock(eventMoments(s)),next=currentLeagueEvent(s,now) as (EventRecord&PlaqueEvent)|undefined,viewerId=s.viewer?.playerId,tiles=eventTiles(s,next?.eventId,now);
   return <div className="season-page">
     <section className="retainer-gallery season-campaign">
       <header className="inscription"><small>Season {numeral(s.seasonPlan?.number??1)}</small><h1>{s.season!.name}</h1>
@@ -95,7 +97,7 @@ export function SeasonCampaign(props:Campaign){
           {!preview&&props.refreshStandings&&<button type="button" title="Refresh standings" disabled={busy} onClick={props.refreshStandings}><RefreshCw size={17} aria-hidden="true"/><span className="visually-hidden">Refresh standings</span></button>}
           <button type="button" title="Season rules" onClick={onRules}><BookOpen size={18} aria-hidden="true"/><span className="visually-hidden">Season rules</span></button></div></header>
       {tiles.length>0&&<EventGallery tiles={tiles} open={tile=>openEvent(tile.id,tile.state==='concluded'?'roundoff':undefined)}/>}
-      {next?<NextEvent event={next} props={props}/>:<p className="campaign-quiet">The next Event has not been announced.</p>}
+      {next?<NextEvent key={next.eventId} event={next} now={now} props={props}/>:<p className="campaign-quiet">The next Event has not been announced.</p>}
     </section>
     <SeasonStanding snapshot={s} next={next} openPlayer={openPlayer} enter={enter}/>
   </div>;

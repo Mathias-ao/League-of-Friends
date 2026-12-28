@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React,{act} from 'react';
 import {JSDOM} from 'jsdom';
-import {currentEventAssignments,eventParticipation,publishedGameRules,publishedEventWindow,type PlaqueEvent} from '../src/domain/eventPlaque';
+import {currentEventAssignments,publishedGameRules,publishedEventWindow,type PlaqueEvent} from '../src/domain/eventPlaque';
 import {emptySnapshot,type MatchRecord} from '../src/domain/league';
 import {PreviewLeagueRepository} from '../src/data/PreviewLeagueRepository';
 import {SeasonView} from '../src/ui/Views';
@@ -22,10 +22,6 @@ test('all current assignments remain visible; replaced, cancelled and other-play
 });
 
 test('participation requires a confirmed place and published rules do not infer rules from title',()=>{
-  assert.equal(eventParticipation(event).kind,'confirmed');
-  assert.equal(eventParticipation({...event,viewer:{...event.viewer!,signupState:'WAITING_LIST'}}).kind,'waiting');
-  assert.equal(eventParticipation({...event,viewer:{...event.viewer!,signupState:'NONE'}}).kind,'unanswered');
-  assert.equal(eventParticipation({...event,viewer:{...event.viewer!,rsvp:'NO'}}).kind,'declined');
   assert.equal(publishedGameRules(config),'Arena · Conquest · Random civilizations');
   assert.doesNotMatch(publishedGameRules(undefined),/Standard Victory|30 minutes/);
 });
@@ -58,11 +54,11 @@ test('plaque actions target every current assignment and keep warm-ups independe
     await act(async()=>root.render(React.createElement(SeasonView,{...props,snapshot:waiting})));
     assert.doesNotMatch(plaque().textContent??'',/Warmup|You’re in|banner is raised/);
     assert.equal(plaque().querySelector('.confirmed'),null);
-    assert.match(plaque().textContent??'',/Waiting list/);
+    assert.match(plaque().textContent??'',/waiting list/);
     assert.ok(plaque().querySelector('.main-only'));
     const unassigned={...snapshot,matches:[],events:[{...snapshot.events[0],checkInOpensAt:'2020-01-01T00:00:00Z',confirmedCount:3,maxParticipants:8}]};
     await act(async()=>root.render(React.createElement(SeasonView,{...props,snapshot:unassigned})));
-    assert.match(plaque().textContent!,/Warmup\s*Arena · Conquest/);assert.match(plaque().textContent!,/Not checked in/);
+    assert.match(plaque().textContent!,/Warmup\s*Arena · Conquest/);assert.match(plaque().textContent!,/Draw Steel · Check in/);
     assert.equal(plaque().querySelectorAll('.campaign-banners .raised').length,3);assert.equal(plaque().querySelectorAll('.campaign-banners svg').length,8);
   }finally{await act(async()=>root.unmount());dom.window.close();}
 });

@@ -1,12 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {Check,ChevronLeft,ChevronRight} from 'lucide-react';
 import {eventArtwork,type EventRecord} from '../domain/league';
+import {eventStanding} from '../domain/eventStanding';
 import {numeral} from '../domain/pastSeasons';
 import type {ViewProps} from './App';
 import {Insignia} from './Insignia';
 
 export interface EventTile {
-  id:string;title:string;caption:string;art:string|null;icon:string|null;
+  id:string;title:string;caption:string;/** What the viewer has answered. */ standing?:string;art:string|null;icon:string|null;
   state:'concluded'|'next'|'announced'|'draft'|'teased'|'undisclosed';
 }
 export const formatIcon=(style:string|null|undefined)=>style==='ONE_V_ONE'?'swords':style==='FFA'?'crown':'shield';
@@ -14,8 +15,8 @@ const day=(value:string)=>new Date(value).toLocaleDateString(undefined,{month:'s
 
 /** One tile for each Event of the Season, up to the planned number: the real ones and what the Emperor teases. The rest is a question mark:
  * nothing about it is known here, so nothing can leak. */
-export function eventTiles(snapshot:ViewProps['snapshot'],nextId:string|undefined):EventTile[]{
-  const tiles:EventTile[]=snapshot.events.filter(event=>event.status!=='CANCELLED').map((event:EventRecord)=>({id:event.eventId,title:event.title,
+export function eventTiles(snapshot:ViewProps['snapshot'],nextId:string|undefined,now=Date.now()):EventTile[]{
+  const tiles:EventTile[]=snapshot.events.filter(event=>event.status!=='CANCELLED').map((event:EventRecord)=>({id:event.eventId,title:event.title,standing:eventStanding(event,now).label,
     caption:event.status==='DRAFT'?'Draft':event.startsAt?day(event.startsAt):'Date to be announced',art:event.status==='DRAFT'?null:eventArtwork(event),icon:event.tileIcon??formatIcon(event.competitionStyle),
     state:event.eventId===nextId?'next':event.status==='COMPLETED'?'concluded':event.status==='DRAFT'?'draft':'announced'}));
   snapshot.teasers?.forEach((tease,i)=>tiles.push({id:'tease:'+i,title:tease.title??'',caption:'',art:null,icon:tease.icon??'swords',state:'teased'}));
@@ -53,7 +54,7 @@ export function EventGallery({tiles,open}:{tiles:EventTile[];open:(tile:EventTil
         onClick={()=>open(tile)} onFocus={event=>reveal(event.currentTarget)}>
         <span className="event-tile-frame"><TileFace art={tile.art} icon={tile.icon}/>{tile.state==='concluded'&&<i aria-hidden="true"><Check size={14} strokeWidth={3}/></i>}</span>
         {/* The next one is named by what stands right below it. */}
-        {tile.title&&tile.state!=='next'&&<span className="event-tile-name"><strong>{tile.title}</strong>{tile.caption&&<small>{tile.state==='concluded'&&<span className="visually-hidden">Concluded, </span>}{tile.caption}</small>}</span>}
+        {tile.title&&tile.state!=='next'&&<span className="event-tile-name"><strong>{tile.title}</strong>{tile.caption&&<small>{tile.state==='concluded'&&<span className="visually-hidden">Concluded, </span>}{tile.caption}</small>}{tile.standing&&<small className="event-tile-standing">{tile.standing}</small>}</span>}
       </button>)}</nav>
     <button type="button" className="timeline-turn" hidden={!wide} aria-label="Later Events" onClick={()=>turn(1)}><ChevronRight size={18} aria-hidden="true"/></button>
   </div>;

@@ -24,13 +24,13 @@ The Event opens on **Call to Arms**. Players raise a banner to register and use 
 
 | Moment | Action |
 |---|---|
-| Registration | **Raise Banner** |
+| Registration | **Raise Banner · Register** |
 | Warmup | **Join the Round Table** |
-| Main Event check-in | **Draw Steel** (directly within Warmup and Main Battle) |
+| Main Event check-in | **Draw Steel · Check in** (directly within Warmup and Main Battle) |
 | Main Event underway | **Enter the Field of Battle** (the viewer’s next Battle) |
 | Event concluded | **Witness the Imperial Verdict** |
 
-A tab that already presents the action does not repeat it. A successful Draw Steel leads to Main Battle; a late banner raised during the Warmup leads to the Round Table. Navigation otherwise stays manual: time passing or another player acting never switches tabs. Actions use the existing Event states, eligibility checks and participation calls.
+One decision says where the Retainer stands and what they may do, for Season, Events and the Call to Arms alike, and every Event card shows it. **Decline** answers a call not yet answered; afterwards it is **Withdraw**, which asks once and names the Event and what follows. A tab that already presents the action does not repeat it. A successful Draw Steel leads to Main Battle; a raised banner stays on the Call to Arms, which then shows the proof: registered, the Main Battle and its time, when Draw Steel opens and closes, and a way to the Warmups. Navigation otherwise stays manual: time passing or another player acting never switches tabs. Actions use the existing Event states, eligibility checks and participation calls.
 
 **Living navigation.** A small restrained mark on each tab distinguishes upcoming, available, current-phase, completed and sealed sections; the underline marks only the selected tab. No progress bar or animation. The phase is a presentation of the announced schedule and published Battles, not separate state.
 

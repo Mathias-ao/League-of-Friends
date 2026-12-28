@@ -234,9 +234,9 @@ async function actionButton(text:string){const button=[...document.querySelector
 test('actual App Event action failure is visible inside its modal and clears on successful recovery',async()=>{
  const ui=await navigationFixture();try{
   ui.repository.rsvp=async()=>{throw Error('EVENT_ACTION_FAILURE');};
-  await ui.open();await ui.complete('essential',readyEvent(ui));await actionButton('Raise Banner');
+  await ui.open();await ui.complete('essential',readyEvent(ui));await actionButton('Raise Banner · Register');
   assert.match(document.querySelector('dialog [role="alert"]')!.textContent!,/EVENT_ACTION_FAILURE/);
-  ui.repository.rsvp=async()=>{};await actionButton('Raise Banner');
+  ui.repository.rsvp=async()=>{};await actionButton('Raise Banner · Register');
   assert.doesNotMatch(document.querySelector('dialog')!.textContent!,/EVENT_ACTION_FAILURE/);
   assert.equal(ui.calls.filter(c=>c.kind==='essential').length,2,'successful command revalidates loaded authority');
   await ui.complete('essential',readyEvent(ui),1);assert.ok(document.querySelector('.event-muster'));
@@ -279,7 +279,7 @@ test('late action failure cannot appear in a replacement selection or another ac
  for(const change of ['selection','account']){
   const ui=await navigationFixture();try{
    let reject!:(error:Error)=>void;ui.repository.rsvp=()=>new Promise((_resolve,no)=>{reject=no;});
-   await ui.open();await ui.complete('essential',readyEvent(ui));await actionButton('Raise Banner');
+   await ui.open();await ui.complete('essential',readyEvent(ui));await actionButton('Raise Banner · Register');
    await ui.click('button[aria-label="Close dialog"]');
    if(change==='selection'){await ui.open();await ui.complete('essential',readyEvent(ui),1);}
    else await ui.auth('replacement-uid');
@@ -296,7 +296,7 @@ test('successful action with exhausted revision-refresh retry recovers inside th
   const load=ui.repository.load.bind(ui.repository);
   await ui.open();await ui.complete('essential',readyEvent(ui));
   ui.repository.load=async()=>{throw Object.assign(Error('Controlled revision race'),{code:'functions/aborted'});};
-  await actionButton('Raise Banner');
+  await actionButton('Raise Banner · Register');
   await act(async()=>{t.mock.timers.tick(1000);});await act(async()=>{t.mock.timers.tick(2000);});
   assert.match(document.querySelector('dialog [role="alert"]')!.textContent!,/league changed while loading/);
   assert.doesNotMatch(ui.body(),/Sign in with Steam/);assert.equal(commands,1);

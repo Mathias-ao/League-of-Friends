@@ -259,7 +259,6 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
   };
   const openEvent=(id:string,tab?:EventTab)=>{void detail('event',id,false,undefined,tab);},openMatch=(id:string)=>{void detail('match',id);},openPlayer=(id:string)=>{void detail('player',id);};
   const openHonours=()=>{if(snapshot.viewer)void detail('player',snapshot.viewer.playerId,true);};
-  const next=currentLeagueEvent(snapshot);
   const props:ViewProps={snapshot,preview,busy,repository,openEvent,openMatch,openPlayer,act,enter,navigate,
     refreshStandings:()=>{if(!working.current)void refresh();}};
   // Dialog state must not rebuild a hundreds-row archive beneath the modal.
@@ -292,7 +291,7 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
           <a className="brand" href="/" onClick={e=>{e.preventDefault();returnHome();}}><span className="brand-top">{brand.name}</span><span className="brand-bottom">AN AGE OF EMPIRES II LEAGUE</span></a>
           <div className="header-account">{snapshot.viewer?<button className="profile-button" onClick={()=>setDialog({type:'account'})}><Avatar player={snapshot.viewer}/><span>{snapshot.viewer.steamName}</span></button>:<span className="sign-in"><Shield size={16}/>League gate</span>}</div>
         </div></header>
-        <Hero onStory={()=>setDialog({type:'story'})} onEvent={()=>next?openEvent(next.eventId):setDialog({type:'story'})}/>
+        <Hero onStory={()=>setDialog({type:'story'})} onEvent={()=>{const next=currentLeagueEvent(snapshot);next?openEvent(next.eventId):setDialog({type:'story'});}}/>
       </div>
       {/* The navigation itself stays in sight, so the place where it begins is what a chosen section scrolls to. */}
       <div ref={navRef}/>

@@ -13,7 +13,12 @@
 .muster-flags [data-state=raised] .round-table-banner{opacity:.64}
 .muster-flags [data-state=present] strong{color:#fff3ce}
 .event-muster .presence{display:flex;align-items:center;gap:6px;color:#bed3ad}
-.event-details .event-player-orders{justify-content:center}
+.event-details .event-player-orders{justify-content:center;flex-wrap:wrap}
+.event-player-orders:has(.muster-standing){row-gap:4px!important}
+.event-player-orders:focus{outline:none}
+.muster-standing{display:grid;gap:.3rem;justify-items:center;flex:1 1 100%;color:#e2d3b8;font-size:.92rem;text-align:center}
+.muster-standing strong{display:flex;align-items:center;gap:.4rem;color:#bfe0ac;font:600 1.15rem Cinzel,serif}
+.muster-standing .text-button{display:inline-flex;align-items:center;gap:.35rem;min-height:36px}
 .event-muster .event-player-orders button.primary{max-width:330px}
 .event-details .event-battle-board .table-orbit{margin:2px auto}
 .event-details .table-oak{

@@ -40,7 +40,7 @@ export interface EventRecord {
   resultsRelease?:EventResultsRelease;artworkUrl?:string|null;bannerUrl?:string|null;tileIcon?:string|null;/** One sentence below the title. */ motto?:string|null;warmupOpensAt?:string|null;
   eventId:string; title:string; description?:string; seasonId?:string|null; status:string; startsAt:string|null; endsAt?:string|null;
   signupDeadlineAt?:string|null; checkInOpensAt?:string|null; checkInClosesAt?:string|null; maxParticipants?:number|null;
-  confirmedCount?:number; waitingListCount?:number; competitionStyle?:string|null;
+  confirmedCount?:number; waitingListCount?:number; waitingListEnabled?:boolean; competitionStyle?:string|null;
   viewer?:{rsvp:string;signupState:string;attendanceStatus:string}; roster?:PlayerRecord[]|null;
 }
 export class LeagueEvent {
@@ -245,17 +245,39 @@ export const OPEN_BATTLE_STATUSES=['READY','ACTIVE','AWAITING_CONFIRMATION'] as 
 export function isBattleOpen(status:string|null|undefined){
   return OPEN_BATTLE_STATUSES.includes((status??'') as typeof OPEN_BATTLE_STATUSES[number]);
 }
-export function currentLeagueEvent(snapshot:Pick<LeagueSnapshot,'viewer'|'events'|'matches'>,now=Date.now()){
-  const viewerId=snapshot.viewer?.playerId;
-  const currentBattle=viewerId?snapshot.matches.find(match=>
-    !!match.eventId&&isBattleOpen(match.status)&&match.participants.some(player=>player.playerId===viewerId)&&snapshot.events.some(event=>event.eventId===match.eventId&&event.status!=='COMPLETED')
-  ):null;
-  if(currentBattle?.eventId){
-    const event=snapshot.events.find(candidate=>candidate.eventId===currentBattle.eventId);
-    if(event)return event;
+const closedMatch=(match:MatchRecord)=>!!match.replacementMatchId||['CANCELLED','VOID','SUPERSEDED','PROPOSED'].includes(match.status);
+/** What an Event still holds for the viewer: 0 the check-in is open now, 1 their Main Battle can be played now, 2 something lies ahead, 3 nothing of theirs, but the Event itself goes on; null when it is over.
+ * A Warmup never decides alone: neither a finished one nor one under review says anything about the Main Battle. */
+function eventClaim(event:EventRecord,matches:MatchRecord[],viewerId:string|undefined,now:number):0|1|2|3|null{
+  if(!['PUBLISHED','ACTIVE'].includes(event.status))return null;
+  const at=(value:string|null|undefined)=>Date.parse(value??''),ahead=!(at(event.startsAt)<=now),place=event.viewer;
+  const battles=matches.filter(match=>match.eventId===event.eventId&&!closedMatch(match)),mains=battles.filter(isMainEventMatch);
+  const own=(match:MatchRecord)=>!!viewerId&&match.participants.some(player=>player.playerId===viewerId);
+  const unsettled=(match:MatchRecord)=>isBattleOpen(match.status)||match.status==='SCHEDULED',lapsed=(match:MatchRecord)=>at(match.playClosesAt)<=now;
+  const main=mains.filter(match=>own(match)&&unsettled(match)&&!lapsed(match));
+  if(viewerId&&new LeagueEvent(event).canCheckIn(now))return 0;
+  if(main.some(match=>['READY','ACTIVE'].includes(match.status)&&!(at(match.playOpensAt)>now)))return 1;
+  if(main.length)return 2;
+  if(viewerId&&place&&place.attendanceStatus!=='NO_SHOW'){
+    const settled=mains.some(own)||!!event.officialMatchIds?.length&&!ahead;
+    // A confirmed place waits for its check-in, then for its pairing.
+    if(place.rsvp==='YES'&&!settled&&(ahead||['CHECKED_IN','LATE_ADDED'].includes(place.attendanceStatus)))return 2;
+    if(place.rsvp==='UNANSWERED'&&ahead&&!(at(event.signupDeadlineAt)<now))return 2;
+    if(event.warmupEnabled!==false&&battles.some(match=>isWarmupMatch(match)&&own(match)&&['READY','ACTIVE'].includes(match.status)&&!((Number.isFinite(at(match.playClosesAt))?at(match.playClosesAt):at(event.warmupClosesAt))<=now)))return 2;
   }
-  return snapshot.events.find(event=>event.status==='ACTIVE')??snapshot.events.find(event=>event.status==='PUBLISHED'&&(!event.startsAt||Date.parse(event.startsAt)>=now));
+  return ahead||event.status==='ACTIVE'||mains.some(unsettled)?3:null;
 }
+/** The one next Event of the viewer, the same on every page. */
+export function currentLeagueEvent(snapshot:Pick<LeagueSnapshot,'viewer'|'events'|'matches'>,now=Date.now()){
+  const start=(event:EventRecord)=>event.startsAt&&Number.isFinite(Date.parse(event.startsAt))?Date.parse(event.startsAt):Infinity;
+  return snapshot.events.map(event=>({event,claim:eventClaim(event,snapshot.matches,snapshot.viewer?.playerId,now)}))
+    .filter((row):row is {event:EventRecord;claim:0|1|2|3}=>row.claim!=null)
+    .sort((a,b)=>a.claim-b.claim||(start(a.event)===start(b.event)?0:start(a.event)-start(b.event))||a.event.eventId.localeCompare(b.event.eventId))[0]?.event;
+}
+/** The moments at which the next Event, or what the viewer may do in it, can change. */
+export const eventMoments=(snapshot:Pick<LeagueSnapshot,'events'|'matches'>)=>[
+  ...snapshot.events.flatMap(event=>[event.signupOpensAt,event.signupDeadlineAt,event.checkInOpensAt,event.checkInClosesAt,event.warmupOpensAt,event.warmupClosesAt,event.startsAt]),
+  ...snapshot.matches.filter(match=>isBattleOpen(match.status)).flatMap(match=>[match.playOpensAt,match.playClosesAt])];
 export function canBrowseLeague(snapshot:Pick<LeagueSnapshot,'membership'|'enteredSeason'|'hasLeagueHistory'>){return snapshot.membership==='ACTIVE'&&(snapshot.enteredSeason||snapshot.hasLeagueHistory);}
 export interface LeagueRepository {
   seasonHonours?(seasonId:string):Promise<SeasonHonours>;
