@@ -1,3 +1,4 @@
+import {battleState} from '../domain/battleRegister';
 import {PlayerLivingHistory} from './PlayerLivingHistory';
 import {livingHistoryEnabled} from '../domain/livingHistory';
 import {retainerRevelationEnabled} from '../domain/retainerStanding';
@@ -295,7 +296,6 @@ function PlayerMilitaryStatistics({repository,seasonId,playerId,players,openMatc
     names={new Map(players.map(player=>[player.playerId,player.steamName]))}/>:<p>No eligible FFA Battles this Season.</p>;
 }
 const calm=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const sentence=(status:string)=>status.charAt(0)+status.slice(1).toLowerCase().replaceAll('_',' ');
 function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPlayer:PlayerRecord}){
   const {data,snapshot,preview,openMatch}=props;
   const profilePlayer=data?.player??props.summaryPlayer;
@@ -419,7 +419,7 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
               const resultKnown=match.status==='COMPLETED'&&Array.isArray(match.result?.winningPlayerIds)&&match.result!.winningPlayerIds!.length>0;
               const won=resultKnown&&match.result!.winningPlayerIds!.includes(profilePlayer.playerId);
               const lost=resultKnown&&!won;
-              const result=won?'Victory':lost?'Defeat':sentence(match.status);
+              const result=won?'Victory':lost?'Defeat':battleState(match,Date.now()).label;
               const opponentsLabel=opponents.length?'vs '+opponents.slice(0,2).map(participant=>participant.steamName).join(' · ')+(opponents.length>2?` +${opponents.length-2}`:''):formatName(match.format);
               return <button type="button" className={'battle-line '+(won?'won':lost?'lost':'pending')} key={match.matchId} onClick={()=>openMatch(match.matchId)}>
                 <time>{compactDate(match.completedAt??event?.startsAt)}</time><span><strong>{event?.title??'Beyond the Events'}</strong><small>{opponentsLabel} · {formatName(match.format)}</small></span>

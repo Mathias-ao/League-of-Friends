@@ -51,6 +51,12 @@ test('today’s check-in stays next while a later Event holds an open or reviewe
   snapshot.matches[2].status='COMPLETED';
   assert.equal(next('2026-12-28T21:00:00Z'),'II');
 });
+test('a Main Battle whose recording waits for review no longer comes before what can be played',()=>{
+  const snapshot=duels();snapshot.events[1].viewer!.attendanceStatus=snapshot.events[0].viewer!.attendanceStatus='CHECKED_IN';
+  const second=mine('m2','II','READY','MAIN'),first=mine('m1','I','READY','MAIN',{recordings:[{gameId:'g',gameNumber:1,state:'AWAITING_REVIEW',reason:{code:'TIMING'}}]});
+  snapshot.matches=[second,first] as never;
+  assert.equal(currentLeagueEvent(snapshot,at('2026-12-29T20:00:00Z'))?.eventId,'II');
+});
 test('an open check-in comes before a Battle of yesterday, a declined Event after an open one',()=>{
   const snapshot=duels();
   snapshot.matches=[mine('m1','I','READY','MAIN')];snapshot.events[1].viewer!.attendanceStatus='CHECKED_IN';

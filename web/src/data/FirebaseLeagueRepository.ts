@@ -383,7 +383,10 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   submitBattleReckoning(matchId:string,testimony:import('../domain/battleReckoning').BattleTestimony){
     return this.call<import('../domain/battleReckoning').BattleReckoning>('submitBattleReckoning',{matchId,...testimony});
   }
-  eventRoundoff(eventId:string){return this.call<{eventId:string;roundoff:import('../domain/league').EventRoundoff}>('getEventDetail',{eventId,section:'roundoff'});}
+  async eventRoundoff(eventId:string){
+    const {recordings,...answer}=await this.call<{eventId:string;roundoff:import('../domain/league').EventRoundoff;recordings?:import('../domain/league').EventRoundoff['recordings']}>('getEventDetail',{eventId,section:'roundoff'});
+    return recordings?{...answer,roundoff:{...answer.roundoff,recordings}}:answer;
+  }
   match(matchId:string){return this.call<MatchDetail>('getMatchDetail',{matchId});}
   player(playerId:string){return this.call<PlayerProfile>('getPlayerProfile',{playerId});}
   async dispute(matchId:string,gameId:string,category:string,reason:string){await this.call('disputeCanonicalGameResult',{requestId:crypto.randomUUID(),matchId,gameId,category,reason});}

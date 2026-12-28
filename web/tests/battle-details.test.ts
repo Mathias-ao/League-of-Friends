@@ -129,7 +129,7 @@ test('compact recording actions preserve unresolved replacement and Emperor-only
  try{
   game.result=null;game.status='AWAITING_CONFIRMATION';
   await act(async()=>root.render(React.createElement(BattleDetails,{...player,data})));
-  assert.match(document.querySelector('.battle-recording-action')!.textContent!,/Replace unresolved recording/);
+  assert.match(document.querySelector('.battle-recording-action')!.textContent!,/Replace recording/);
   game.result={revision:1,winningPlayerIds:[data.match.participants[1].playerId]};game.status='COMPLETED';game.resultDisputeOpen=true;
   await act(async()=>root.render(React.createElement(BattleDetails,{...player,data})));
   assert.equal(document.querySelector('.battle-upload-button'),null,'participants cannot replace an official disputed result');
@@ -144,6 +144,25 @@ test('compact recording actions preserve unresolved replacement and Emperor-only
  }finally{await ctx.close();}
 });
 
+
+test('a recording under review names both maps, asks nobody to play, and is replaced only after one look',async()=>{
+ const ctx=await setup();const {data,props,root}=ctx;
+ const game=data.games[0];game.replay={statisticsState:'READY',statisticsId:'a'.repeat(64)};game.result=null;game.status='READY';data.match.status='READY';data.match.result=null;
+ game.recording={gameId:game.gameId,gameNumber:1,state:'AWAITING_REVIEW',reason:{code:'MAP_MISMATCH',expectedMaps:['Four Lakes'],recordedMap:'Arena'}};
+ const player={...props,snapshot:{...props.snapshot,viewer:{...props.snapshot.viewer!,role:'PLAYER' as const}}};
+ const text=()=>document.body.textContent!,button=(label:string)=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent===label);
+ try{
+  await act(async()=>root.render(React.createElement(BattleDetails,{...player,data})));
+  assert.match(text(),/Awaiting the Emperor’s review/);assert.match(text(),/Announced: Four Lakes · Recorded: Arena/);
+  assert.doesNotMatch(text(),/Take the field|Drop one \.aoe2record|Upload recording|return with the recording/);
+  await act(async()=>button('Replace recording')!.click());
+  assert.match(document.querySelector('.battle-overlay')!.textContent!,/Announced: Four Lakes · Recorded: Arena.*stays until the new one has been received and read/);
+  await act(async()=>button('Keep the current one')!.click());assert.equal(document.querySelector('.battle-overlay'),null);
+  game.recording={gameId:game.gameId,gameNumber:1,state:'FAILED',reason:{code:'ROSTER_DIFFERS'}};game.replay=undefined;
+  await act(async()=>root.render(React.createElement(BattleDetails,{...player,data:structuredClone(data)})));
+  assert.match(text(),/another number of players/);assert.ok(button('Upload recording'),'a failed recording is simply sent again');
+ }finally{await ctx.close();}
+});
 
 test('War Audit reads single-Game Season values, preserves unknowns and zeroes, and adapts allied metrics',async()=>{
  const ctx=await setup();const {root,repository}=ctx;

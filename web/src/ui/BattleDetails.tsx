@@ -31,7 +31,7 @@ export function BattleResultHeading({data,selected,preview=false}:{data:MatchDet
       <h3>{winners.length?`${winners.join(' and ')} ${winners.length===1?'wins':'win'}`:formatName(match.format)}</h3>
       {pendingPoints&&<p className="battle-points-pending">Season points are being calculated.</p>}
     </div>
-    {disputed?<span className="quiet-badge">Result under review</span>:!winners.length&&<span className="quiet-badge">{match.status==='AWAITING_CONFIRMATION'?'Result pending':match.status==='COMPLETED'&&match.opponentKind!=='AI'?'Result unavailable':match.status.replaceAll('_',' ')}</span>}
+    {disputed?<span className="quiet-badge">Result under review</span>:!winners.length&&!selected?.recording&&<span className="quiet-badge">{match.status==='AWAITING_CONFIRMATION'?'Result pending':match.status==='COMPLETED'&&match.opponentKind!=='AI'?'Result unavailable':match.status.replaceAll('_',' ')}</span>}
   </header>;
 }
 
@@ -42,7 +42,7 @@ export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>vo
   useEffect(()=>{
     if(props.selectedGameId!==undefined&&props.selectedGameId!==selected?.gameId)props.onSelectGame?.(selected?.gameId);
   },[props.selectedGameId,selected?.gameId,props.onSelectGame]);
-  const revision=JSON.stringify(data.games.map(game=>[game.gameId,game.status,game.result?.revision,game.resultDisputeOpen,game.replay?.statisticsRevision,game.replay?.statisticsId,game.replay?.statisticsDelivery,game.replay?.statisticsState]));
+  const revision=JSON.stringify(data.games.map(game=>[game.gameId,game.status,game.result?.revision,game.resultDisputeOpen,game.replay?.statisticsRevision,game.replay?.statisticsId,game.replay?.statisticsDelivery,game.replay?.statisticsState,game.recording]));
   const state=useStatistics(repository,{matchId:data.match.matchId},revision);
   const candidate=state.dataset?.games.find(game=>game.gameId===selected?.gameId);
   // Legacy Statistics projects an absent persisted revision as 1. Native

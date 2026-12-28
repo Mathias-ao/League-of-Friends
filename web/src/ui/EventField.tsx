@@ -16,7 +16,7 @@ export function Rules({config}:{config:Config}){
   if(!config)return <p>Settings unavailable</p>;
   const {maps,civilizations:civ,additionalSettings={}}=config;
   // The configuration contract treats omitted values as game defaults.
-  const settings=Object.entries(additionalSettings).filter(([,v])=>v!=null&&v!=='');
+  const settings=Object.entries(additionalSettings).filter(([key,v])=>v!=null&&v!==''&&key!=='agreedCivilizations');
   const label=([key,v]:[string,unknown])=>friendly(key)+' '+friendly(String(v))+(key==='treatyLength'?' min':'');
   const usual:Record<string,string|number>={mapStyle:'STANDARD',resources:'STANDARD',gameSpeed:'NORMAL',revealMap:'NORMAL',treatyLength:0};
   const important=settings.filter(([key,v])=>v!==usual[key]);
