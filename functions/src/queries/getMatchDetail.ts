@@ -33,6 +33,7 @@ interface MatchDetailInput {
 }
 
 interface MatchDocument {
+  gameConfigSnapshot?: GameConfiguration;
   mercenary?:unknown;
   warmupChallenge?:{mode?:string};
   warmupScoringPolicy?:string;
@@ -131,6 +132,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
   const participants = Array.isArray(match.participants) ? match.participants : [];
   const viewerIsParticipant = participants.some((participant) => participant.playerId === actor.playerId);
   const canSeePendingResultClaims = viewerIsParticipant || actor.role === "ADMIN";
+  // An Event announces its rules to everyone. The terms of a Duel or a Special Warmup are the correspondence of its players.
+  const showsSettings=canSeePendingResultClaims||!!match.eventId&&match.warmupChallenge?.mode!=="SPECIAL";
   const players = playerMap(playersSnapshot);
   const drafts = new Map(
     draftsSnapshot.docs.map((document) => [document.id, document.data() as CivilizationDraftState]),
@@ -203,6 +206,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         civilizationSelection: gamePlayer.civilizationSelection,
         position: gamePlayer.position,
       })),
+      ...(showsSettings?{gameConfig:game.gameConfigSnapshot??match.gameConfigSnapshot??null}:{}),
       draftRequired: game.gameConfigSnapshot?.civilizations.mode === "DRAFT",
       draft: draft ? {
         draftId: gameSnapshot.id,

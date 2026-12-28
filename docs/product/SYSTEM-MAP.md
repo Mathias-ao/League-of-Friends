@@ -155,7 +155,7 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 
 ### State of a recording
 
-`functions/src/services/recordingStates.ts` tells how the recording of each open Game stands: being read, names need review, awaiting review or failed, with a code (`functions/src/engines/recordingState.ts`). The same answer goes with each Battle of `getPlayerSiteDirectory`, with the second part of `getEventDetail` and with each Game of `getMatchDetail`. Stored statuses do not change. `functions/src/engines/playedMap.ts` is the one comparison of the played map with the announced maps. Only a proven other map is `MAP_MISMATCH` and names both maps; an unknown, modded or contradicting map has its own code. The website chooses its words by code and never reads the English reason.
+`functions/src/services/recordingStates.ts` tells how the recording of each open Game stands: being read, names need review, awaiting review or failed, with a code (`functions/src/engines/recordingState.ts`). The same answer goes with each Battle of `getPlayerSiteDirectory`, with the second part of `getEventDetail` and with each Game of `getMatchDetail`. Stored statuses do not change. `functions/src/engines/playedMap.ts` is the one comparison of the played map with the announced maps. Only a proven other map is `MAP_MISMATCH` and names both maps; an unknown, modded or contradicting map has its own code. The website chooses its words by code and never reads the English reason. Each Game of `getMatchDetail` also carries `gameConfig`, its own approved settings or else those of its Battle, and null when there are none. For a Duel or a Special Warmup only its players and the Emperor get the field.
 
 ### Review of a recording
 
