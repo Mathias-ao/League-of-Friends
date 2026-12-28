@@ -98,6 +98,10 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 - **How long an old page may show (owner, 25 December 2026):** after a correction, a page may show the previous result for a few seconds. Once a mark is older than one minute (`MARKED_LIMIT_MS`), the reader calculates live and stores the result. A player's own action is rebuilt at once (the ladder and the profile have none that waits). Rights and the veil never wait.
 - **Release:** a page names the source revision that built it. It also names the two switches that decide what a page contains (`AOF_ACTIVE_NATIVE_PLAYER_READS`, `AOF_RECKONING_V1`). Under another one, its first reader or the schedule builds it again. Without `AOF_DEPLOY_GIT_SHA` nothing is stored.
 
+### Names
+
+`functions/src/domain/playerName.ts` gives the league name of a player ID ([rule](design/00-core-identity.md#names)). It is looked up when a page is answered. Recordings keep their own names in `playerMapping`, the statistics file and the binding key; `publicMapping`, `getReplayStatistics` and `getStatisticsExperience` take them out of every answer. The Chronicle is written new with each read, so it needs no repair. A Game whose result is under review adds one plain line to it and no story. `league-names.test.mjs` reads every member-facing page with a player whose names all differ.
+
 ### Records and honour measures (F2)
 
 - **Measured once.** `functions/src/engines/honourFacts.ts` reads what the honours need from a Game's stored statistics: times and counts, no verdict. A Game is measured again only when its recording, its players or a measuring method changes. Confirming a method in `recordingEvidence.ts` is such a change.

@@ -203,7 +203,7 @@ function reputationLight(actorId,family,context,names){
   const tracks=context?.reputation?.[actorId];
   if(!tracks)return null;
   const chivalry=tracks.CHIVALRY??0,cruelty=tracks.CRUELTY??0,gallantry=tracks.GALLANTRY??0;
-  const actor=names?.[actorId]??actorId;
+  const actor=names?.[actorId]??'Unknown player';
   const supportive=['SUPPORT','MATERIAL_AID'].includes(family);
   const hostile=['BREACH_OFFENSE','KING_LOSS'].includes(family);
 

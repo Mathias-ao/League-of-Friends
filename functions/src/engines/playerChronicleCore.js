@@ -33,11 +33,13 @@ const beatCompare=(a,b)=>a.chapterOrder-b.chapterOrder||momentCompare(a.moment,b
 const relationshipTracks=new Set(['RIVALRY','HOSTILITY','BOND']);
 const reputationTracks=new Set(['GALLANTRY','CRUELTY','CHIVALRY']);
 
-function pairParticipants(review){
+/** Every name in the prose is the league's own for that player ID, never one a recording holds. */
+const UNKNOWN_PLAYER='Unknown player';
+function pairParticipants(review,names){
   const byReplay=new Map();
   for(const participant of rows(review?.participants)){
     if(!integer(participant?.playerId)||!text(participant?.leaguePlayerId))continue;
-    byReplay.set(participant.playerId,{leaguePlayerId:participant.leaguePlayerId,name:text(participant.name)?participant.name:participant.leaguePlayerId});
+    byReplay.set(participant.playerId,{leaguePlayerId:participant.leaguePlayerId,name:names[participant.leaguePlayerId]??UNKNOWN_PLAYER});
   }
   return byReplay;
 }
@@ -197,7 +199,7 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
     .sort((a,b)=>a.order-b.order||String(a.gameIdentity).localeCompare(String(b.gameIdentity)));
   const orderByGame=new Map(activeChapters.map(chapter=>[chapter.gameIdentity,chapter.order]));
   for(const chapter of activeChapters){
-    const participants=pairParticipants(chapter.review);
+    const participants=pairParticipants(chapter.review,names);
     for(const raw of rows(chapter.review.exposure)){
       const exposure=exposureForLeaguePair(raw,chapter,participants,ownerPlayerId);if(!exposure)continue;
       const page=ensurePage(exposure.counterpartPlayerId);
@@ -205,6 +207,7 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
       const group=page.groups.get(exposure.battleId)??{battleId:exposure.battleId,eventId:exposure.eventId,seasonId:exposure.seasonId,playedAtMs:exposure.playedAtMs,order:exposure.chapterOrder,beats:[],firstExposure:exposure,result:null,resultStatus:'UNRESOLVED',chronologyQualified:true,sourceLineage:[]};
       if(exposure.chapterOrder<group.order){group.order=exposure.chapterOrder;group.firstExposure=exposure;}
       (group.contexts??=[]).push(exposure.context);
+      if(chapter.resultStatus!=='UNRESOLVED')group.settled=true;
       if(group.playedAtMs==null&&exposure.playedAtMs!=null)group.playedAtMs=exposure.playedAtMs;
       // Match-authoritative aggregate outcome; never read a single Game winner
       // as the winner of a multi-Game league Battle.
@@ -214,7 +217,8 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
       if(chapter.sourceRevision)group.sourceLineage.push({gameIdentity:chapter.gameIdentity,sourceRevision:chapter.sourceRevision});
       page.groups.set(exposure.battleId,group);
     }
-    for(const raw of rows(chapter.review.chronicle)){
+    // While its result is under review, a recording adds one plain line and no part of the shared story.
+    for(const raw of chapter.resultStatus==='UNRESOLVED'?[]:rows(chapter.review.chronicle)){
       const beat=beatForLeaguePair(raw,chapter,participants,ownerPlayerId);if(!beat)continue;
       const page=ensurePage(beat.counterpartPlayerId);
       const group=page.groups.get(beat.battleId)??{battleId:beat.battleId,eventId:beat.eventId,seasonId:beat.seasonId,playedAtMs:beat.playedAtMs,order:beat.chapterOrder,beats:[],firstExposure:null,result:null,resultStatus:'UNRESOLVED',chronologyQualified:true,sourceLineage:[]};
@@ -234,7 +238,7 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
     const pair=pairRows.get(counterpartPlayerId)??{playerIds:[ownerPlayerId,counterpartPlayerId],tracks:{},exposure:null};
     const page=ensurePage(counterpartPlayerId);
     const groups=[...page.groups.values()].sort((a,b)=>a.order-b.order||String(a.battleId).localeCompare(String(b.battleId)));
-    const ownerName=names[ownerPlayerId]??ownerPlayerId,counterpartName=names[counterpartPlayerId]??counterpartPlayerId;
+    const ownerName=names[ownerPlayerId]??UNKNOWN_PLAYER,counterpartName=names[counterpartPlayerId]??UNKNOWN_PLAYER;
     const entries=[],priorGroups=[];
     // One unplaced Battle could fall anywhere in the sequence, so no run or first can then be claimed.
     // A shared Battle that was played but has no accepted chapter is an unknown result at its place.
@@ -248,7 +252,7 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
         .sort((a,b)=>a.playedAtMs-b.playedAtMs);
       const fortune=chronicleFortune({group,priorGroups:earlier,chronologyComplete,ownerPlayerId,counterpartPlayerId,
         names:{[ownerPlayerId]:ownerName,[counterpartPlayerId]:counterpartName}});
-      const entry=composeEntry(group,index===0&&group.chronologyQualified,ownerName,counterpartName,history,ownerPlayerId,counterpartPlayerId,context,names,fortune);
+      const entry=composeEntry(group,index===0&&group.chronologyQualified&&group.settled!==undefined,ownerName,counterpartName,history,ownerPlayerId,counterpartPlayerId,context,names,fortune);
       // Every accepted source-current pair×Battle belongs in the ledger.
       // An ordinary quiet Battle is one concise factual line, not silence
       // and not a fabricated social episode. Multiple Games share this group.
@@ -269,7 +273,7 @@ export function projectPlayerChronicle({ownerPlayerId,chapters=[],history=null,n
     modelVersion:PLAYER_CHRONICLE_VERSION,
     ownerPlayerId,
     status:'AVAILABLE',
-    pages:pages.sort((a,b)=>String(names[a.counterpartPlayerId]??a.counterpartPlayerId).localeCompare(String(names[b.counterpartPlayerId]??b.counterpartPlayerId))),
+    pages:pages.sort((a,b)=>String(names[a.counterpartPlayerId]??UNKNOWN_PLAYER).localeCompare(String(names[b.counterpartPlayerId]??UNKNOWN_PLAYER))||a.counterpartPlayerId.localeCompare(b.counterpartPlayerId)),
     reputation:{sourceModelVersion:history.modelVersion,shadow:true,tracks:reputation.tracks??{}},
     policy:{relationshipAndReputationStagesAreShadow:true,proseUsesQualifiedSocialEvidence:true,coPresenceCreatesOnlyFirstRecord:false,acceptedPairBattlesHaveLedger:true},
   };

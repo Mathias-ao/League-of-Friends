@@ -2,6 +2,7 @@ import {getStorage} from 'firebase-admin/storage';
 import {HttpsError,onCall} from 'firebase-functions/v2/https';
 import {requireLeaguePlayer} from '../auth/authorization.js';
 import {db} from '../config/firebase.js';
+import {leagueName} from '../domain/playerName.js';
 import {callableOptions} from '../config/runtime.js';
 import {isolatedStagingProject} from '../config/stagingProject.js';
 import {finishedProfile} from '../services/finishedProfile.js';
@@ -91,7 +92,9 @@ async function buildLivingHistory(input:Input,selectId?:string):Promise<LivingHi
   await current.revalidate(async tx=>{
     await runtime.revalidate(tx);
     // Read in the closing transaction, so a stored answer is renewed when the inscription is sealed or corrected.
-    inscription.sealed=await readSealedV3(tx,input.db,owner,input.env);
+    // The comparison speaks of the player by the name of today.
+    const sealed=await readSealedV3(tx,input.db,owner,input.env);
+    inscription.sealed=sealed&&{...sealed,name:leagueName((await tx.get(input.db.doc('players/'+owner))).data())};
     const existing=(await tx.get(preference)).data();
     const saved=identities.find(identity=>identity.id===existing?.selectedIdentityId);
     selected=saved?.id??neutral.id;

@@ -322,7 +322,8 @@ test('a Battle card judges one Game against the same bars while its series goes 
 test('a result-pending Battle keeps its cards only for the qualified recording',()=>{
   const input=fixture(),match={...input.matches[0],status:'ACTIVE',result:null};set(input,'M1','p0','raidsOut',30);
   const game={...input.games[0],eligible:false,exclusionReason:'Official Game result pending'};
-  assert.equal(selectBattleShowcase({match,game,resultPending:true}).length,1);
+  const pending=selectBattleShowcase({match,game,resultPending:true});
+  assert.equal(pending.length,1);assert.ok(pending.every(card=>card.provisional===true),'a card before the official result says so');
   assert.deepEqual(selectBattleShowcase({match,game}),[]);
   for(const exclusionReason of ['Result disputed','Source disputed','Unverified recording'])assert.deepEqual(selectBattleShowcase({match,game:{...game,exclusionReason},resultPending:true}),[]);
   for(const status of ['DISPUTED','CANCELLED','VOID','PROPOSED'])assert.deepEqual(selectBattleShowcase({match:{...match,status},game,resultPending:true}),[]);

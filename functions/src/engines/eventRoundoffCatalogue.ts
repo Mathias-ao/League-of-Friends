@@ -9,6 +9,8 @@ export interface ShowcaseSource {matchId:string;gameId?:string;revision:number;s
 export interface EventShowcaseItem {
   id:string;catalogueId:string;rank:number;tier:ShowcaseTier;category:ShowcaseCategory;emblem:ShowcaseEmblem;
   title:string;value:string;detail:string;playerIds:string[];sources:ShowcaseSource[];
+  /** The result of its Game is still under review. The card describes the play and is no award yet. */
+  provisional?:true;
 }
 export interface MetricRule {
   id:string;title:string;category:ShowcaseCategory;emblem:ShowcaseEmblem;family:string;

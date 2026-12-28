@@ -75,7 +75,7 @@ export function chronicleFortune({group,priorGroups=[],chronologyComplete=false,
 
   const variants=LINES[kind];
   const seed=[CHRONICLE_FORTUNES_VERSION,group.battleId,...[ownerPlayerId,counterpartPlayerId].sort()].join('|');
-  const name=id=>names[id]??id;
+  const name=id=>names[id]??'Unknown player';
   return {kind,title,rubric:'FORTUNES OF CONTEST',
     sentence:variants[stableIndex(seed,variants.length)](name(winner),name(loser),detail)};
 }

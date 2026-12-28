@@ -123,6 +123,7 @@ test('pages expose short reference headers; full social and neutral records rema
    assert.equal(combined.length,total);
    assert.equal(hash(combined),checksum);
    assert.deepEqual(JSON.parse(combined.toString('utf8')),expected,section);
+   assert.doesNotMatch(combined.toString('utf8'),/Human \d/,'no name of the recording: '+section);
  }
 });
 
