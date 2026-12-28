@@ -40,5 +40,5 @@ export const getStatisticsExperience=onCall<StatisticsScope>({...callableOptions
   const dataset=stored??await collectStatistics(scope,undefined,true);
   // The measures behind the cards stay on the server.
   for(const game of dataset.games)for(const player of game.players)delete player.commendationFacts;
-  return {...dataset,games:dataset.games.map(withoutRecordingNames),...(records?{records}:{})};
+  return {...dataset,games:dataset.games.map(withoutRecordingNames),awaitingReview:dataset.games.filter(game=>game.comparison==='AWAITING_REVIEW'||game.comparison==='OTHER_MAP').length,...(records?{records}:{})};
 });
