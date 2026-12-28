@@ -136,10 +136,16 @@ test('the Battle page gets the settings of this very Game, never those of the Ev
   assert.deepEqual((await read('ada')).gameConfig,match.gameConfigSnapshot,'an older Game has only those of its Battle');
   league({match:{...match,gameConfigSnapshot:undefined}});
   for(const uid of everyone)assert.equal((await read(uid)).gameConfig,null,'none are known');
-  // Agreed in sealed correspondence: its players and the Emperor.
+  // Agreed in sealed correspondence: its players and the Emperor, and everyone once it is played.
   for(const change of [{eventId:null},{warmupChallenge:{mode:'SPECIAL'}}]){
     league({match:battle(['Four Lakes'],change)});
     assert.deepEqual([(await read('ada')).gameConfig,(await read('emperor')).gameConfig],[four,four]);
     assert.equal(Object.hasOwn(await read('cleo'),'gameConfig'),false);
+    league({match:battle(['Four Lakes'],{...change,status:'CANCELLED'}),game:{status:'CANCELLED'}});
+    assert.equal(Object.hasOwn(await read('cleo'),'gameConfig'),false,'never played');
+    league({match:battle(['Four Lakes'],change),recording:source('m')});
+    assert.deepEqual((await read('cleo')).gameConfig,four,'its recording proves the Game');
+    league({match:battle(['Four Lakes'],change),game:{status:'COMPLETED',canonicalResult:{type:'TEAM_WIN',winnerTeam:1,winningPlayerIds:['ada'],revision:1}}});
+    assert.deepEqual((await read('cleo')).gameConfig,four,'accepted without a recording');
   }
 });
