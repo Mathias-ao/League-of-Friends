@@ -10,6 +10,7 @@ import { db } from "../../config/firebase.js";
 import { callableOptions } from "../../config/runtime.js";
 import { collections } from "../../domain/collections.js";
 import { normalizeOutcome } from "../../engines/resultEngine.js";
+import { assertNoOtherMap } from "../../services/recordingReview.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
 import { bindingDigest } from "../../engines/nativeRecordingIntegration.js";
@@ -117,6 +118,9 @@ export const adminResolveGameResult = onCall<AdminResolveGameResultInput>({...ca
       ['COMPLETED','CANCELLED','VOID','PROPOSED'].includes(match.status??'')) {
       throw new HttpsError("failed-precondition", "This Game already has a canonical result.");
     }
+
+    // The Emperor accepts another map in the review of the recording, where both maps are named.
+    await assertNoOtherMap(transaction, gameRef, match, game);
 
     let outcome;
     try {

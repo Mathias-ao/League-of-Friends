@@ -111,6 +111,15 @@ The suggested times are in [event-timing.json](../../../functions/config/event-t
 
 Main Event kickoff anchors automatic timing suggestions. Warmup and registration timing may be overridden independently. Automatic suggestions follow kickoff changes; explicit choices remain intact unless deliberately edited. Support short-notice Events and realistic availability. Safely adjust published details, future schedules and eligible game settings. Manage late arrivals and cancellations without unnecessarily disrupting pairings ([03](03-warmup-round-table.md#roster-flexibility)). Preserve played Battles, committed selections and historical results.
 
+## Another map than announced
+Owner decision, 28 December 2026. When the recording proves another map than announced, nobody can accept the result in the ordinary way: not the Emperor, and not the players by confirming a report.
+
+- **Exception.** The Emperor may let the Battle count all the same. The exception names the announced and the recorded map, gives a reason and holds for that exact recording. If the recording changed since the review, it is refused.
+- **Only the map is waived.** The Emperor sees every other known reason beside it and confirms them with the exception. Names, sides, winner and time are verified as in every review, and where the recording proves the winner, no other side can be named.
+- **What counts.** The result counts like every official result. In Statistics the Game stays under the map it was played on ([07](07-statistics.md)). The Battle says in one line that it was accepted on another map, with both names.
+- **Disputes and rebuilds** keep the exception. A replacement recording is judged anew.
+- An unknown, modded or contradicting map proves no other map and stays an ordinary review.
+
 ## Results and conclusion
 Recording upload is the normal post-Game action. Statistics, official results and progression update as their evidence qualifies. The Imperial Verdict concludes automatically when the existing Event checks clear. Unresolved attribution, Statistics, Treasury items or testimony stay provisional independently, as Pending rather than zero.
 

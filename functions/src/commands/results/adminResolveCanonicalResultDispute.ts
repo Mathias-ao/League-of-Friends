@@ -8,6 +8,7 @@ import { db } from "../../config/firebase.js";
 import { callableOptions } from "../../config/runtime.js";
 import { collections } from "../../domain/collections.js";
 import { normalizeOutcome } from "../../engines/resultEngine.js";
+import { assertProvenWinner, currentMapException, isMapExceptionRequest, requiredMapException, type MapExceptionRequest } from "../../services/recordingReview.js";
 import { writeAdminAudit } from "../../services/audit.js";
 import { reserveIdempotencyKey } from "../../services/idempotency.js";
 import {
@@ -29,6 +30,7 @@ interface AdminResolveCanonicalResultDisputeInput {
   resolution: "UPHOLD" | "CORRECT";
   reason: string;
   expectedSourceHash?:string;
+  mapException?:MapExceptionRequest|null;
   winnerTeam?: number | null;
   winnerPlayerId?: string | null;
   winnerPlayerIds?: string[];
@@ -56,6 +58,11 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
     }
     if (!reason || reason.length > 1000) {
       throw new HttpsError("invalid-argument", "A resolution reason of 1–1000 characters is required.");
+    }
+
+    const mapException = request.data.mapException ?? null;
+    if (mapException && !isMapExceptionRequest(mapException)) {
+      throw new HttpsError("invalid-argument", "An exception names the announced maps, the recorded map and every other known reason.");
     }
 
     const matchRef = db.collection(collections.matches).doc(matchId);
@@ -94,6 +101,10 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
       const reviewedSource=request.data.expectedSourceHash?(await readEvidence(gameRef,request.data.expectedSourceHash,transaction)).row:null;
       if(request.data.expectedSourceHash&&(reviewedSource?.state!=='READY'||reviewedSource.sourceHash!==request.data.expectedSourceHash||reviewedSource.matchId!==matchId||reviewedSource.gameId!==gameId))throw new HttpsError("failed-precondition","The reviewed recording is unavailable or belongs to another Game.");
       if(resolution==="UPHOLD"&&game.recordingResultBinding?.sourceHash&&game.recordingResultBinding.sourceHash!==game.activeReplayStatisticsId)throw new HttpsError("failed-precondition","The accepted recording was replaced. Correct and rebind the result after reviewing the new source.");
+      // An exception holds for its recording through every review of the result. Another recording needs its own.
+      const kept=currentMapException(game);
+      const decidedSource=kept?null:reviewedSource??(game.activeReplayStatisticsId?(await readEvidence(gameRef,game.activeReplayStatisticsId,transaction)).source:null);
+      const exception=decidedSource?requiredMapException(match,game,decidedSource,mapException):null;
       const oldRevision = canonicalRevision(game.canonicalResult);
       const matchRevision=match.canonicalResult?canonicalRevision(match.canonicalResult):oldRevision;
       const currentJobRef = db.collection(collections.processingJobs)
@@ -125,8 +136,11 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
       );
 
       const now = Timestamp.now();
+      const recordedException=exception?{recordingMapException:{...exception,reason,acceptedBy:actor.playerId,acceptedAt:now}}:{};
+      const auditedException=exception?{mapException:{...exception,otherReasons:mapException!.otherReasons}}:{};
 
       if (resolution === "UPHOLD") {
+        if(exception)assertProvenWinner(match,game,decidedSource!,game.canonicalResult.winningPlayerIds??[]);
         declare(transaction,db,'dispute',actor.playerId,dispute).update(disputeRef, {
           status: "RESOLVED_UPHELD",
           resolution: "UPHOLD",
@@ -138,6 +152,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
         transaction.update(gameRef, {
           status: "COMPLETED",
           activeResultDisputeId: null,
+          ...recordedException,
           updatedAt: now,
         });
         transaction.update(matchRef, {
@@ -165,7 +180,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
           targetId: `${matchId}/${gameId}`,
           reason,
           before: dispute.canonicalResultSnapshot ?? game.canonicalResult,
-          after: game.canonicalResult,
+          after: {...game.canonicalResult,...auditedException},
         });
 
         return {
@@ -225,7 +240,8 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
         previousRevision: oldRevision,
         correctionCaseId: disputeId,
       });
-      if(request.data.expectedSourceHash)transaction.update(gameRef,{recordingResultBinding:{sourceHash:request.data.expectedSourceHash,resolverVersion:'AOF_ADMIN_RECORDING_REVIEW_V1',evidenceToken:null}});
+      if(exception)assertProvenWinner(match,game,decidedSource!,accepted.canonicalResult.winningPlayerIds);
+      if(request.data.expectedSourceHash)transaction.update(gameRef,{recordingResultBinding:{sourceHash:request.data.expectedSourceHash,resolverVersion:'AOF_ADMIN_RECORDING_REVIEW_V1',evidenceToken:null},...recordedException});
 
       declare(transaction,db,'dispute',actor.playerId,dispute).update(disputeRef, {
         status: "RESOLVED_CORRECTED",
@@ -246,7 +262,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
         targetId: `${matchId}/${gameId}`,
         reason,
         before: game.canonicalResult,
-        after: accepted.canonicalResult,
+        after: {...accepted.canonicalResult,...auditedException},
       });
 
       return {

@@ -9,10 +9,11 @@ import {NATIVE_PLAYER_UPLOAD} from '../engines/nativePlayerUpload.js';
 import {activeNativeStatisticsSource,ACTIVE_NATIVE_SOURCE_VERSION} from '../engines/activeNativeStatisticsSource.js';
 import {applyCanonicalGameResult,assertResultShape} from '../commands/results/resultSupport.js';
 import {writeAdminAudit} from './audit.js';
+import {assertProvenWinner,requiredMapException,type MapExceptionRequest} from './recordingReview.js';
 
 /** Outcome resolution has its own retryable stage. Statistics remain usable as
  * evidence while unsupported outcomes wait for a source-bound Emperor review. */
-export async function resolveRecordingResult(matchId:string,gameId:string,review?:{sourceHash:string;outcome:any;reason:string;actorUid:string;actorPlayerId:string;playedWithinWindow:boolean},firestore:typeof db=db) {
+export async function resolveRecordingResult(matchId:string,gameId:string,review?:{sourceHash:string;outcome:any;reason:string;actorUid:string;actorPlayerId:string;playedWithinWindow:boolean;mapException?:MapExceptionRequest|null},firestore:typeof db=db) {
   return firestore.runTransaction(async tx=>{
     const matchRef=firestore.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
     const [ms,gs]=await Promise.all([tx.get(matchRef),tx.get(gameRef)]),match=ms.data(),game=gs.data();
@@ -41,9 +42,10 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
     if(source.ordinaryUploadVersion===NATIVE_PLAYER_UPLOAD&&!activeNativeStatisticsSource(matchId,gameId,match,game,source.sourceHash,source,true,true))
       throw new HttpsError('failed-precondition','Native recording is no longer a qualified current source.');
     if(match.opponentKind==='AI')return {state:'LEGACY_AI_REVIEW'};
-    const qualification=deriveRecordingOutcome(match,game,source);
+    // A winner the recording proves is told only to the Emperor, never stored with a review that every member may read.
+    const {provenWinnerTeam:_,...qualification}=deriveRecordingOutcome(match,game,source) as ReturnType<typeof deriveRecordingOutcome>&{provenWinnerTeam?:unknown};
     const late=source.timingQualification==='ADMIN_REVIEW_REQUIRED';
-    const resolved={...qualification,...(late?{state:'PENDING_ADMIN_REVIEW',code:'TIMING',reason:'Verify completion before the warm-up deadline against this recording.'}:{})};
+    const resolved={...qualification,...(late?{state:'PENDING_ADMIN_REVIEW',code:'TIMING',codes:['TIMING',...qualification.codes],reason:'Verify completion before the warm-up deadline against this recording.'}:{})};
     if(await seasonIsClosed(ref=>tx.get(ref),match.seasonId,firestore)){
       if(review)await assertSeasonOpen(ref=>tx.get(ref),match.seasonId,firestore);
       return {state:'SEASON_CLOSED'};
@@ -61,6 +63,7 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
       return resolved;
     }
     assertResultShape(match);
+    const exception=review?requiredMapException(match,game,source,review.mapException):null;
     const outcome=review?.outcome??qualification.outcome!;
     const guid=source.matchFacts?.game?.guid;
     // One recorded Game may have several perspectives, but cannot score in two Battles.
@@ -81,12 +84,13 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
       }
     }
     const result=applyCanonicalGameResult(tx,{matchId,gameId,matchRef,gameRef,match,submissionId:null,submittedBy:null,confirmedBy:review?.actorPlayerId??null,source:review?'ADMIN_RESOLVED':'RECORDING_VERIFIED',outcome});
+    if(exception)assertProvenWinner(match,game,source,result.canonicalResult.winningPlayerIds);
     const binding={sourceHash:source.sourceHash,evidenceToken:qualification.evidenceToken,resolverVersion:qualification.modelVersion};
-    tx.update(gameRef,{recordingResultBinding:binding});
+    tx.update(gameRef,{recordingResultBinding:binding,...(exception?{recordingMapException:{...exception,reason:review!.reason,acceptedBy:review!.actorPlayerId,acceptedAt:Timestamp.now()}}:{})});
     tx.update(ref,{outcomeQualification:{...resolved,state:review?'ADMIN_VERIFIED':'VERIFIED',acceptedResultRevision:result.canonicalResult.revision,reviewReason:review?.reason??null},resultQualification:'OFFICIAL'});
     if(claimRef&&!claim?.exists)tx.create(claimRef,{matchId,gameId,sourceHash:source.sourceHash,createdAt:Timestamp.now()});
     if(claimRef&&reclaimed)tx.set(claimRef,{matchId,gameId,sourceHash:source.sourceHash,replacedClaim:claim!.data(),reassignedAt:Timestamp.now()});
-    writeAdminAudit(tx,{actorUid:review?.actorUid??'SYSTEM_RECORDING_RESOLVER',actorPlayerId:review?.actorPlayerId??null,action:review?'RECORDING_RESULT_REVIEWED':'RECORDING_RESULT_ACCEPTED',targetType:'GAME',targetId:matchId+'/'+gameId,reason:review?.reason??null,after:{...binding,outcome}});
+    writeAdminAudit(tx,{actorUid:review?.actorUid??'SYSTEM_RECORDING_RESOLVER',actorPlayerId:review?.actorPlayerId??null,action:exception?'RECORDING_RESULT_ACCEPTED_ON_OTHER_MAP':review?'RECORDING_RESULT_REVIEWED':'RECORDING_RESULT_ACCEPTED',targetType:'GAME',targetId:matchId+'/'+gameId,reason:review?.reason??null,after:{...binding,outcome,...(exception?{mapException:{...exception,otherReasons:review!.mapException!.otherReasons}}:{})}});
     return {state:'ACCEPTED',matchCompleted:result.matchCompleted};
   });
 }
