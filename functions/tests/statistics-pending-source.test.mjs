@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {fixture} from './support/native-ready-fixture.mjs';
 import {db} from '../lib/config/firebase.js';
 import {getStatisticsExperience} from '../lib/queries/getStatisticsExperience.js';
+import {readStatisticsGateway} from '../lib/services/statisticsGateway.js';
 import {collectStatistics} from '../lib/services/statisticsExperienceProjection.js';
 import {StatisticsExperience} from '../lib/engines/statisticsExperience.js';
 import {RECOGNITION} from '../lib/engines/recognitionBalance.js';
@@ -50,6 +51,11 @@ test('controlled authenticated pending READY source exposes measurements without
     assert.equal(game.players[0].values.apm,42);assert.equal(game.sourceMeasurementsEligible,true);
     assert.equal(game.eligible,false);assert.equal(game.exclusionReason,'Official Game result pending');
     assert.equal(game.orderAtMs,0,'no invented completion date');
+    const sent=JSON.parse(JSON.stringify(dataset));
+    assert.deepEqual(await readStatisticsGateway({data:{operation:'STATISTICS_READ_V1',scope:{matchId:'m'}},rawRequest:{get:()=>'Bearer fixture'}},performance.now(),{
+      env:{GCLOUD_PROJECT:'age-of-friends-staging-eu',AOF_STATISTICS_GATEWAY:'staging-v1',AOF_STATISTICS_GATEWAY_TARGET_URI:'https://statistics-fixture.example.run.app'},
+      authorize:async()=>({}),getIdToken:async()=>'oidc-fixture',fetcher:async()=>new Response(JSON.stringify({result:sent}),{headers:{'content-type':'application/json'}})}),
+      sent,'the gateway passes on the answer as this Function really gives it');
     const legacy=new StatisticsExperience(dataset.games);
     assert.deepEqual(legacy.records(),[]);assert.deepEqual(legacy.personalBests('p1'),[]);
     assert.deepEqual(selectEventShowcase({eventId:'e',games:dataset.games,matches:[{

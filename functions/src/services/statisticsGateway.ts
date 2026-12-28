@@ -56,6 +56,10 @@ const statuses:Record<string,FunctionsErrorCode>={
   UNIMPLEMENTED:'unimplemented',INTERNAL:'internal',UNAVAILABLE:'unavailable',UNAUTHENTICATED:'unauthenticated',
 };
 
+/** Every field of the answer. The build fails when one is added to the dataset and forgotten here, because the gateway refuses
+ * an answer with a field it does not know. */
+const FIELDS={version:true,games:true,unavailableGames:true,awaitingReview:true,reckoning:true,records:true} satisfies Record<keyof StatisticsDataset,true>;
+
 function decode(body:string,ok:boolean):StatisticsDataset {
   let envelope:any;
   try {envelope=JSON.parse(body);} catch {throw unavailable();}
@@ -71,13 +75,15 @@ function decode(body:string,ok:boolean):StatisticsDataset {
   if(!ok||Object.keys(envelope).length!==1||!Object.hasOwn(envelope,'result'))throw unavailable();
   const result=envelope.result;
   if(!result||typeof result!=='object'||Array.isArray(result)||
-    Object.keys(result).some(key=>!['version','games','unavailableGames','reckoning','records'].includes(key))||
+    Object.keys(result).some(key=>!Object.hasOwn(FIELDS,key))||
     result.version!==EXPERIENCE_VERSION||!Array.isArray(result.games)||
     !Number.isSafeInteger(result.unavailableGames)||result.unavailableGames<0||
+    Object.hasOwn(result,'awaitingReview')&&(!Number.isSafeInteger(result.awaitingReview)||result.awaitingReview<0)||
     Object.hasOwn(result,'reckoning')&&!Array.isArray(result.reckoning))throw unavailable();
   // Keep all existing Game DTOs intact; source qualification belongs to the
   // unchanged target reader. Only its public top-level contract is accepted.
   return {version:result.version,games:result.games,unavailableGames:result.unavailableGames,
+    ...(result.awaitingReview===undefined?{}:{awaitingReview:result.awaitingReview}),
     ...(result.reckoning ? {reckoning:result.reckoning} : {}),...(result.records ? {records:result.records} : {})};
 }
 
