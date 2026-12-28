@@ -32,6 +32,12 @@ Heraldry, portraits, distinctions, titles, trophies, scrolls and ceremonies shou
 
 The tone is serious, historical, martial and occasionally understated in its humour. Avoid generic fantasy, excessive gamification and conventional esports aesthetics.
 
+## Names
+
+Everyone is shown by one name everywhere: the player name chosen when joining Age of Friends (owner, 28 December 2026). Steam names and the names in recordings only serve to recognise a player and are never shown as a person's name, in no page, stored text or story. A new name also reaches old entries. Where a name is missing, a neutral word stands. Only the Emperor's review of a recording shows its name, in a field of its own called "Recording name".
+
+A name the Emperor confirms by hand holds for that one Game. It never recognises anyone in another Game, because a wrong match would go unnoticed. Names seen elsewhere are only a hint in the Emperor's review.
+
 ## The veil
 
 Concealed progression creates anticipation and gives the War Room its distinctive purpose.

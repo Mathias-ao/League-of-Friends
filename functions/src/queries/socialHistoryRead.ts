@@ -3,6 +3,7 @@ import {EvidenceIndex} from '../engines/evidenceIdentity.js';
 import {getStorage} from 'firebase-admin/storage';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
+import {leagueName} from '../domain/playerName.js';
 import {collections} from '../domain/collections.js';
 import {projectSocialIncidents,rebuildSocialHistory} from '../engines/socialIncidentCore.js';
 import {projectPlayerChronicle} from '../engines/playerChronicleCore.js';
@@ -133,7 +134,7 @@ export async function readSocialHistory(ownerPlayerId:string){
   const project=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
   const bucket=process.env.REPLAY_BUCKET?.trim()||(project?project+'.appspot.com':null);
   if(!bucket)throw new HttpsError('failed-precondition','Replay evidence bucket is not configured.');
-  const chapters:any[]=[],excluded:any[]=[],names:Record<string,string>={};
+  const chapters:any[]=[],excluded:any[]=[];
   const gameSets:Array<{ref:any;ids:string}>=[];
   const gameIds=(docs:any[])=>JSON.stringify(docs.map(d=>d.id).sort());
   const admitted=new EvidenceIndex();
@@ -268,7 +269,6 @@ export async function readSocialHistory(ownerPlayerId:string){
       admitted.add(sourceKey,guid);
       admittedInMatch=true;
       if(official.qualification!=='OFFICIAL')unresolvedOutcomes++;
-      for(const p of review.participants)if(p.leaguePlayerId)names[p.leaguePlayerId]=p.name;
       chapters.push({gameIdentity,battleId:match.doc.id,
         playedAtMs:match.at,eventId:data.eventId??null,seasonId:data.seasonId??null,
         chronologyQualified:match.at!==null,order,revision:official.resultRevision,
@@ -310,6 +310,8 @@ export async function readSocialHistory(ownerPlayerId:string){
       data.opponentKind!=='AI'&&playEvidence.has(doc.id))
     .map(({doc,data})=>({battleId:doc.id,playedAtMs:matchOrder(data),
       playerIds:Array.isArray(data.participants)?data.participants.map((p:any)=>p?.playerId):null}));
+  // The names of today, for old entries too. Never those in a recording, which differ from Game to Game.
+  const names=Object.fromEntries((await db.collection(collections.players).get()).docs.map(row=>[row.id,leagueName(row.data())]));
   const chronicle=projectPlayerChronicle({ownerPlayerId,chapters,history,names,playedBattles});
   assertBudget();
   return {success:true,

@@ -13,6 +13,7 @@ import type { CanonicalGameResult, MatchParticipant, Player } from "../domain/ty
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {EXCLUSIVE_ORDINARY_WARMUP,PLAYER_WARMUP_MODEL,exclusiveOrdinaryWarmup,matchesAnnouncedWarmupTerms,projectWarmupChallengeStatus} from '../engines/eventWarmupChallenge.js';
 import {warmupWindow} from '../services/eventTiming.js';
+import {readEventRecordingStates} from '../services/recordingStates.js';
 import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
 
 interface EventDetailInput {
@@ -98,9 +99,10 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     if(!snapshot.exists)throw new HttpsError('not-found','Event not found.');
     if(unannounced(snapshot.data())&&actor.role!=='ADMIN')
       throw new HttpsError('permission-denied','This Event has not been announced.');
-    const roundoff=await readEventRoundoff(eventId,actor.playerId,snapshot.data());
+    const [roundoff,recordings]=await Promise.all([readEventRoundoff(eventId,actor.playerId,snapshot.data()),
+      db.collection(collections.matches).where('eventId','==',eventId).get().then(rows=>readEventRecordingStates(rows.docs,snapshot.data()))]);
     await revalidateSection(snapshot);
-    return {eventId,roundoff};
+    return {eventId,roundoff,recordings};
   }
   const [eventSnapshot, participantsSnapshot, matchesSnapshot, playersSnapshot, challenges, guests] = await Promise.all([
     eventRef.get(),
@@ -264,7 +266,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       schedule:event.warmupSchedule?{status:event.warmupSchedule.status,unpairedPlayerId:event.warmupSchedule.unpairedPlayerId===actor.playerId||actor.role==='ADMIN'?event.warmupSchedule.unpairedPlayerId??null:null}:null,aiDifficulty:event.warmupPolicy?.aiDifficulty??null,map:event.warmupPolicy?.gameConfig?.maps?.pool?.[0]??null,guestAcceptanceDeadlineAt:iso(event.warmupPolicy?.guestAcceptanceDeadlineAt),challenges:invites,eligibleGuests:eligibleGuestIds.map(id=>publicPlayer(id,players.get(id))),replacementGuests:actor.role==='ADMIN'?playersSnapshot.docs.filter(d=>d.data().membershipStatus==='ACTIVE').map(d=>publicPlayer(d.id,players.get(d.id))):[],isGuest:guests.docs.some(d=>d.id===actor.playerId)},
     pairingPlan:plan?{planId:event.currentMatchPlanId,status:plan.status,pairingMode:plan.planningConfig?.pairingMode??"ELO_BALANCED",sittingOutPlayerIds:plan.sittingOutPlayerIds??[],matches:(plan.matches??[]).map((m:any)=>({...m,participants:m.participants.map((p:any)=>({...p,...publicPlayer(p.playerId,players.get(p.playerId))}))}))}:null,
     finalisation,
-    ...(section==='essential'?{}:{roundoff:await readEventRoundoff(eventId,actor.playerId,event)}),
+    ...(section==='essential'?{}:{roundoff:await readEventRoundoff(eventId,actor.playerId,event),recordings:await readEventRecordingStates(matchesSnapshot.docs,event)}),
     viewer: {
       playerId: actor.playerId,
       role: actor.role,

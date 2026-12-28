@@ -131,6 +131,17 @@ for(const [name,mutate] of Object.entries(negatives))test('correction fails clos
  await assert.rejects(t.run());assert.equal(state(t),before,'failed attempt writes nothing');
 });
 
+test('correction refuses a recording that proves another map than announced, and accepts the announced one',async()=>{
+ for(const [id,accepted] of [[29,false],[140,true]]){
+  const t=correctionFixture();
+  t.raw.matchFacts.rules.mapId={value:id};Object.assign(t.raw.matchFacts.headerFieldCandidates??={},{'de.rms_map_id':id});
+  t.game.gameConfigSnapshot={maps:{pool:['Four Lakes'],selectionMode:'ADMIN'}};t.repack();t.bind();
+  const before=state(t);
+  if(accepted)assert.ok(await t.run());
+  else{await assert.rejects(t.run(),error=>error.details?.code==='MAP_MISMATCH'&&error.details.recordedMap==='Arena');assert.equal(state(t),before);}
+ }
+});
+
 test('correction requires its separate disabled-by-default gate and retains all existing gates',async()=>{
  for(const patch of [{AOF_NATIVE_READY_CORRECTION:''},{AOF_NATIVE_READY_PUBLICATION:''},
    {AOF_ACTIVE_NATIVE_PLAYER_READS:''},{AOF_ACTIVE_NATIVE_SOCIAL_READS:''},{GCLOUD_PROJECT:'league-of-friends-cc274'},

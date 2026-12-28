@@ -257,3 +257,15 @@ test('an Event with an older picture link is edited as before and keeps the link
  const cleared=await previewEdit({artworkUrl:null});await commitEdit(cleared,{artworkUrl:null},{requestId:'old-four'});
  assert.equal(records.get('events/e').artworkUrl,null);
 });
+
+test('the review of an Event states the Gold it was made with, and Gold cannot be changed there',async()=>{
+ const {records}=fixture(),gold={attendance:0,matchCompletion:20,matchWin:35,additionalRewards:{secret:1}};
+ records.set('events/e',{...records.get('events/e'),goldRewardSnapshot:gold});
+ const preview=await previewEdit({title:'Renamed'});
+ assert.deepEqual([preview.current.goldRewardSnapshot,preview.proposed.goldRewardSnapshot],[{matchCompletion:20,matchWin:35},{matchCompletion:20,matchWin:35}]);
+ assert.deepEqual(preview.changedFields,['title']);
+ await assert.rejects(previewEdit({goldRewardSnapshot:{matchWin:99}}),error=>error.code==='invalid-argument');
+ await commitEdit(preview,{title:'Renamed'});assert.deepEqual(records.get('events/e').goldRewardSnapshot,gold);
+ records.set('events/e',{...records.get('events/e'),goldRewardSnapshot:undefined});
+ assert.equal(Object.hasOwn((await previewEdit({title:'Again'})).current,'goldRewardSnapshot'),false,'unknown stays unknown, never zero');
+});

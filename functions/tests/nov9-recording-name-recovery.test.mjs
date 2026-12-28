@@ -65,14 +65,16 @@ function transport(t,getWorker){
 test('a chosen league alias alone cannot bind a recording identity',async t=>{
   const db=fixture();
   transport(t,()=>worker(['Permanent alice','Current beren']));
-  await assert.rejects(upload(),/Replay identity 'Permanent alice' cannot be bound uniquely/);
+  await assert.rejects(upload(),/Error: Replay identity cannot be bound uniquely/);
   assert.equal(db.get('matches/battle/games/G1').activeReplayStatisticsId,undefined);
 });
 
 test('unknown recording names fail; audited per-Game bindings let the exact same source retry without learning Steam aliases',async t=>{
   const db=fixture(),before=db.get('players/alice'),io=transport(t,()=>worker());
-  await assert.rejects(upload(),/Replay identity 'Original Red' cannot be bound uniquely/);
+  await assert.rejects(upload(),/Error: Replay identity cannot be bound uniquely/);
   assert.equal(db.get('matches/battle/games/G1').activeReplayStatisticsId,undefined);
+  const receipt=db.get('matches/battle/games/G1/recordingIngress/'+db.get('matches/battle/recordingUpload/current').uploadId);
+  assert.deepEqual([receipt.state,receipt.failureCode],['FAILED','NAMES_UNRESOLVED']);
   assert.equal(io.objects.size,0,'identity failure occurs before evidence persistence');
   await bind();
   const audit=[...db.values()].find(row=>row.action==='REPLAY_IDENTITIES_BOUND');
@@ -81,12 +83,18 @@ test('unknown recording names fail; audited per-Game bindings let the exact same
   assert.deepEqual(audit.before,[]);assert.deepEqual(audit.after,db.get('matches/battle/games/G1').replayParticipantBindings);
   const accepted=await upload();
   assert.equal(accepted.sourceHash,sourceHash);
-  assert.deepEqual(accepted.playerMapping.map(p=>[p.replaySlot,p.sourceName,p.playerId]),[[1,'Original Red','alice'],[2,'Original Blue','beren']]);
+  assert.deepEqual(accepted.playerMapping,[{replaySlot:1,playerId:'alice'},{replaySlot:2,playerId:'beren'}],'the answer to the uploader repeats no recording name');
+  assert.deepEqual(db.get('matches/battle/games/G1/replaySources/'+sourceHash).playerMapping.map(p=>p.sourceName),['Original Red','Original Blue'],'the evidence keeps them');
   assert.deepEqual(io.payloads[0],io.payloads[1],'retry uses the identical filename and recording bytes');
   assert.equal(db.get('matches/battle/games/G1').activeReplayStatisticsId,sourceHash);
   assert.deepEqual(db.get('players/alice'),before,'manual source name is not a reusable verified Steam alias');
   await assert.rejects(upload('G2'),/cannot be bound uniquely/,'binding is confined to its canonical Game');
-  await assert.rejects(bind(),/before its first recording/,'late identity rewrite cannot rebind an accepted source');
+  // Until the result is accepted the names can be replaced, seen by the Emperor and audited. Afterwards never.
+  await assert.rejects(adminBindReplayParticipants.run(req({matchId:'battle',gameId:'G1',bindings,reason:'Reviewed the names again.',expectedRevision:0},'operator')),{code:'aborted'});
+  assert.equal((await bind()).revision,2);
+  assert.ok([...db.values()].some(row=>row.action==='REPLAY_IDENTITIES_REPLACED'&&row.before.length===2));
+  db.set('matches/battle/games/G1',{...db.get('matches/battle/games/G1'),canonicalResult:{revision:1}});
+  await assert.rejects(bind(),/until the result of the Game is accepted/);
 });
 
 test('current verified Steam persona and verified name history automatically resolve unique names',async t=>{
@@ -119,10 +127,10 @@ test('participants and outsiders cannot bind names; outsider upload and closed o
   await assert.rejects(upload('G1','outsider'),error=>error.code==='permission-denied');
   await assert.rejects(adminBindReplayParticipants.run({data:{matchId:'battle',gameId:'G1',bindings,reason:'unauthorized binding'}}),error=>error.code==='unauthenticated');
   db.set('matches/battle/games/G1',{...db.get('matches/battle/games/G1'),canonicalResult:{revision:1}});
-  await assert.rejects(bind(),/before its first recording/);
+  await assert.rejects(bind(),/until the result of the Game is accepted/);
   db.set('matches/battle/games/G1',{status:'READY',players:[{playerId:'alice'},{playerId:'beren'}]});
   db.set('matches/battle',{...db.get('matches/battle'),status:'COMPLETED'});
-  await assert.rejects(bind(),/before its first recording/);
+  await assert.rejects(bind(),/until the result of the Game is accepted/);
   assert.equal([...db.values()].filter(row=>row.action==='REPLAY_IDENTITIES_BOUND').length,0);
 });
 
@@ -140,9 +148,9 @@ test('two separately reviewed recorded aliases attach distinct Game sources to t
   for(const [index,gameId] of ['G1','G2'].entries()){
     const accepted=[first,second][index],source=db.get('matches/battle/games/'+gameId+'/replaySources/'+accepted.sourceHash);
     assert.equal(db.get('matches/battle/games/'+gameId).activeReplayStatisticsId,accepted.sourceHash);
-    assert.deepEqual(source.playerMapping,accepted.playerMapping,'canonical ids and original observed name/slot retained as provenance');
+    assert.deepEqual(source.playerMapping.map(({sourceName:_,...p})=>p),accepted.playerMapping);
+    assert.deepEqual(source.playerMapping.map(p=>p.sourceName),[['Original Red','Original Blue'],secondNames][index],'original observed name and slot retained as provenance');
     assert.deepEqual(accepted.playerMapping.map(p=>publicPlayer(p.playerId,db.get('players/'+p.playerId)).steamName),['Permanent alice','Permanent beren']);
-    await assert.rejects(bind(gameId),/before its first recording/);
   }
   assert.equal([...db.keys()].filter(path=>path.startsWith('players/')).length,4,'no alias-created player');
   assert.deepEqual([db.get('players/alice'),db.get('players/beren')],before,'no profile/name/score mutation');
@@ -151,7 +159,7 @@ test('public player labels prefer the fixed league name; legacy fallback never p
   for(const [player,expected] of [
     [{leagueAlias:'Permanent',steamName:'Legacy',steamPersonaName:'Raw persona',steamNameHistory:['Raw previous']},'Permanent'],
     [{steamName:'Legacy league name',steamPersonaName:'Raw persona',steamNameHistory:['Raw previous']},'Legacy league name'],
-    [{steamPersonaName:'Raw persona'},'p'],[undefined,'p'],
+    [{steamPersonaName:'Raw persona'},'Unknown player'],[undefined,'Unknown player'],
   ]){const result=publicPlayer('p',player);assert.equal(result.steamName,expected);
     assert.equal(Object.hasOwn(result,'steamPersonaName'),false);assert.equal(Object.hasOwn(result,'nicknames'),false);
     assert.doesNotMatch(JSON.stringify(result),/Raw persona|Raw previous/);}

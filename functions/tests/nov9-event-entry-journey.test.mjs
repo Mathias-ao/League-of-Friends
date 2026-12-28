@@ -65,7 +65,7 @@ test('Nov 9 entry journey: real create/publish/RSVP/check-in yields two Events a
     events.push(eventId);
     assert.equal(created.status,'DRAFT');
     assert.equal(db.get(ref).status,'DRAFT');
-    await assert.rejects(adminCreateEvent.run(operator(create)),error=>error.code==='already-exists');
+    assert.deepEqual(await adminCreateEvent.run(operator(create)),{success:true,eventId,status:'DRAFT',alreadyCreated:true});
     assert.equal(eventRows(db).length,index+1,'a retried create cannot create a second Event');
     await assert.rejects(setEventRsvp.run(request('alice',{eventId,rsvp:'YES'})),
       error=>error.code==='failed-precondition');

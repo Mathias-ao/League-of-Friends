@@ -72,8 +72,9 @@ export const selectEventShowcase=(input:EventShowcaseInput,balance:RecognitionBa
  * qualified and only the official result is missing. These cards describe the play, never a victory. */
 export function selectBattleShowcase(input:{match:ShowcaseMatch;game:GameStatistics;resultPending?:boolean},balance:RecognitionBalance):EventShowcaseItem[]{
   if(['DISPUTED','CANCELLED','VOID','PROPOSED'].includes(input.match.status))return [];
-  return selectShowcase({eventId:input.game.eventId??'',matches:[{...input.match,acceptedGameIds:[input.game.gameId]}],games:[input.game]},
+  const cards=selectShowcase({eventId:input.game.eventId??'',matches:[{...input.match,acceptedGameIds:[input.game.gameId]}],games:[input.game]},
     balance,{resultPending:input.resultPending===true});
+  return input.resultPending?cards.map(card=>({...card,provisional:true as const})):cards;
 }
 
 function selectShowcase(input:EventShowcaseInput,balance:RecognitionBalance,battle?:{resultPending:boolean}):EventShowcaseItem[]{

@@ -5,6 +5,7 @@ import {BindingMismatch} from '../services/evidenceReconciliation.js';
  * the declaration is stored once, resumably, under the owner's own player document and never alters
  * gameplay, progression, measured Personality or eligibility. Every function is fenced on active linked
  * membership inside its own transaction, accepts no player argument and never reads another Retainer. */
+import {leagueName} from '../domain/playerName.js';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {declaredPersonality,inscriptionName} from '../engines/firstInscription.js';
@@ -95,7 +96,7 @@ export async function completeMyFirstInscription(input:Input){
     if((doc?.revision??0)!==expected)throw stale();
     const answers:DeclaredAnswers=doc?.answers??{},edition=editionOf(doc);
     if(remainingIn(edition,answers).length)throw new HttpsError('failed-precondition','Every prompt needs one answer; uncertainty is a valid answer.');
-    const now=(input.now??(()=>new Date()))(),name=inscriptionName(player.steamName);
+    const now=(input.now??(()=>new Date()))(),name=inscriptionName(leagueName(player));
     const declaration={nameAtInscription:name,openingPassage:edition.compose(name,answers),
       // V3 keeps only the answers. What they weigh is worked out from the settings file when a value is published.
       ...(edition===V2_EDITION?{declared:declaredPersonality(answers)}:{}),

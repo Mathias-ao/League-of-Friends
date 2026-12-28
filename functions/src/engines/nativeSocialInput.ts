@@ -31,5 +31,5 @@ export function nativeSocialInput(raw:unknown,mapping:unknown):Record<string,any
      new Set(playerMapping.map(p=>p.playerId)).size!==slots.length)
     throw new Error('native_social_player_binding_invalid');
   return {source:data.source,matchFacts:facts,pairSocialEvidence:ledger,
-    participants:participants.map(p=>({playerId:p.playerId,replaySlot:p.replaySlot,displayName:p.displayName}))};
+    participants:participants.map(p=>({playerId:p.playerId,replaySlot:p.replaySlot}))};
 }

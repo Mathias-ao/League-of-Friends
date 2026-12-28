@@ -1,5 +1,5 @@
 import {isNativeEvidence,qualifyReplay,readEvidence,readLegacyArtifact} from './evidenceReader.js';
-import {publicPlayer} from '../queries/querySupport.js';
+import {leagueNames} from '../domain/playerName.js';
 import {getStorage} from 'firebase-admin/storage';
 import {type Transaction,type DocumentReference,type Query} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
@@ -11,6 +11,8 @@ import {selectBattleShowcase} from '../engines/eventRoundoffShowcase.js';
 import {RECOGNITION} from '../engines/recognitionBalance.js';
 import {nativeStatisticsExperienceInput} from '../engines/nativeStatisticsReadAdapter.js';
 import {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
+import {playedMap} from '../engines/playedMap.js';
+import {playedCivilizations} from '../engines/playedCivilization.js';
 import {collectReckoningStatistics} from './reckoningAuthority.js';
 export {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
 
@@ -22,16 +24,18 @@ export function statisticsMetadata(matchId:string,gameId:string,match:any,game:a
   const iso=game.completedAt??match.completedAt??match.firstCompletedAt;
   const orderAtMs=typeof iso?.toMillis==='function'?iso.toMillis():typeof iso==='string'?Date.parse(iso):0;
   const config=game.gameConfigSnapshot??match.gameConfigSnapshot??{};
-  // Until the played map is retained in this read model, a multi-map or unknown
-  // pool cannot support cross-Game timing/record comparisons.
-  const comparisonConfig=config.maps?.pool?.length===1?config:{...config,recordScope:matchId+'/'+gameId};
+  // Games are compared under the map they were played on, whichever maps were announced. A Game whose recording proves no
+  // map stands alone.
+  const map=playedMap(config,source.matchFacts);
+  const comparisonConfig=map.name!==null?{...config,maps:{pool:[map.name]}}:{...config,maps:{pool:[]},recordScope:matchId+'/'+gameId};
   return {matchId,gameId,seasonId:match.seasonId??null,eventId:match.eventId??null,format:match.opponentKind==='AI'?'AI_WARMUP':match.format??'UNKNOWN',
     contextKey:[match.opponentKind==='AI'?'AI_WARMUP':match.format??'UNKNOWN',JSON.stringify(stable(comparisonConfig))].join(' · '),
     orderAtMs:Number.isFinite(orderAtMs)?orderAtMs:0,revision:Number(game.replayStatisticsRevision??1),sourceHash:source.sourceHash??'',
     eligible,exclusionReason:eligible?null:disputed?'Result disputed':'Official Game result pending',
+    playedMap:{name:map.name,announced:map.expected,kind:map.kind},
     winnerPlayerIds:eligible&&Array.isArray(game.canonicalResult?.winningPlayerIds)?game.canonicalResult.winningPlayerIds:null,
     act:match.scoringSnapshot?.rules?.act??null,affectsSeason:match.context?.affectsSeasonStats!==false,affectsLifetime:match.context?.affectsLifetimeStats!==false,
-    roster:(game.players??[]).map((p:any)=>({...p,steamName:source.playerMapping?.find((m:any)=>m.playerId===p.playerId)?.sourceName??p.playerId})),mapping:source.playerMapping??[],opponents:source.opponentMapping??[]};
+    roster:game.players??[],mapping:source.playerMapping??[],opponents:source.opponentMapping??[]};
 }
 
 /** Storage trouble is worth another attempt. A file that is gone or broken is not, and leaves only its Game out. */
@@ -65,7 +69,7 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
   const queryIds=(docs:any[])=>JSON.stringify(docs.map(doc=>doc.id).sort());
   if(!transaction&&!scope.matchId)queries.push({ref:query,ids:queryIds(snapshots)});
   const identities=await read(db.collection('players'));
-  const names=new Map<string,string>(identities.docs.map((p:any)=>[p.id,publicPlayer(p.id,p.data()).steamName]));
+  const nameOf=leagueNames(identities);
   const games:GameStatistics[]=[];let unavailableGames=0,outdatedGames=0;
   const checkpoints:{ref:DocumentReference;token:string;kind:string}[]=[];
   const token=(value:any,kind:string)=>JSON.stringify(stable(kind==='match'?{status:value?.status,opponentKind:value?.opponentKind,aiParticipation:value?.aiParticipation,context:value?.context,format:value?.format,seasonId:value?.seasonId,eventId:value?.eventId,completedAt:value?.completedAt,firstCompletedAt:value?.firstCompletedAt,dispute:value?.activeResultDisputeId,config:value?.gameConfigSnapshot,seriesRule:value?.seriesRule,result:value?.canonicalResult,participants:value?.participants}:kind==='game'?{status:value?.status,result:value?.canonicalResult,players:value?.players,source:value?.activeReplayStatisticsId,revision:value?.replayStatisticsRevision,dispute:value?.activeResultDisputeId,config:value?.gameConfigSnapshot,completedAt:value?.completedAt,gameNumber:value?.gameNumber,resolutionReason:value?.resolutionReason,recordingResultBinding:value?.recordingResultBinding,statisticsState:value?.replayStatisticsState}:{state:value?.state,hash:value?.sourceHash,statistics:value?.statistics,mapping:value?.playerMapping,opponents:value?.opponentMapping,nativePublication:value?.nativePublicationVersion,ordinaryUpload:value?.ordinaryUploadVersion,sourceRevision:value?.replayStatisticsRevision,processorRevision:value?.processorRevision,validationId:value?.nativeValidationCandidateId,artifactRevision:value?.artifactRevision,originalRecording:value?.originalRecording,recordedEvents:value?.recordedEvents,extraction:value?.extraction}));
@@ -106,15 +110,22 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
         unavailableGames++;continue;
       }
       const metadata=statisticsMetadata(matchSnapshot.id,gameSnapshot.id,match,game,source);
-      const {mapping:_,roster,...base}=metadata;
+      const {mapping:_,opponents:__,roster,...base}=metadata;
       const experience=source.experience as GameStatistics;
       if(experience.players.length!==roster.length||experience.players.some(p=>!roster.some(r=>r.playerId===p.playerId))){unavailableGames++;continue;}
       // Keep outcome eligibility unchanged. Only the existing fully qualified
       // ordinary native pending-source path can admit measurements separately.
       // Always overwrite cached flags, including forged or stale true values.
-      const sourceMeasurementsEligible=!!nativeQualified&&!base.eligible&&base.exclusionReason==='Official Game result pending'&&
+      const pending=!!nativeQualified&&!base.eligible&&base.exclusionReason==='Official Game result pending'&&
         !game.canonicalResult&&['READY','AWAITING_CONFIRMATION'].includes(game.status);
-      const measured:GameStatistics={...experience,...base,...manifest,sourceMeasurementsEligible,players:experience.players.map(p=>({...p,name:names.get(p.playerId)??p.playerId,team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:roster.find(r=>r.playerId===p.playerId)?.civilization??null}))};
+      const otherMap=base.playedMap?.kind==='OTHER';
+      const comparison=base.eligible?'SETTLED' as const:!pending?'EXCLUDED' as const:otherMap?'OTHER_MAP' as const:'AWAITING_REVIEW' as const;
+      // The Battle itself always shows its own measurements. Beside other Games, a proven other map is no sample.
+      const sourceMeasurementsEligible=pending&&(!!scope.matchId||!otherMap);
+      // The civilizations played become known with the official result. The choice before the Game never stands in for one
+      // the recording holds but the catalogue does not know.
+      const recorded=base.eligible&&!!source.matchFacts?.players?.length,civilizations=playedCivilizations(source);
+      const measured:GameStatistics={...experience,...base,...manifest,sourceMeasurementsEligible,comparison,players:experience.players.map(p=>({...p,name:nameOf(p.playerId),team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:recorded?civilizations.get(p.playerId)??null:roster.find(r=>r.playerId===p.playerId)?.civilization??null}))};
       // The cards are worked out here, because the website never receives the bars.
       if(scope.matchId)measured.commendations=selectBattleShowcase({game:measured,match:{...match,matchId:matchSnapshot.id,
         status:match.activeResultDisputeId?'DISPUTED':match.status,participants:roster},resultPending:!game.canonicalResult&&['READY','COMPLETED'].includes(game.status)},RECOGNITION);

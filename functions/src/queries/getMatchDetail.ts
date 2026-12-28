@@ -22,7 +22,10 @@ import {
 } from "../engines/civilizationDraftEngine.js";
 import { iso, playerMap, publicPlayer } from "./querySupport.js";
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from "../engines/recordingMatchFacts.js";
+import {playedCivilizations} from '../engines/playedCivilization.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
+import {currentMapException,recordingReview} from '../services/recordingReview.js';
+import {readRecordingStates} from '../services/recordingStates.js';
 import {currentSpecialReviewOriginal} from '../services/recordingIngress.js';
 
 interface MatchDetailInput {
@@ -98,6 +101,13 @@ function canonicalResult(result: MatchDocument["canonicalResult"] | GameDocument
   };
 }
 
+/** What a member may read of the review of a recording. The winner a recording proves is known only with the official result. */
+function forReader(qualification:Record<string,unknown>|null|undefined,admin:boolean,official:boolean){
+  if(!qualification||admin)return qualification??null;
+  const {reviewReason:_,...shown}=qualification;
+  return official?shown:{...shown,outcome:null,evidenceToken:null};
+}
+
 export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (request) => {
   const actor = await requireLeaguePlayer(request);
   const matchId = request.data.matchId?.trim();
@@ -126,6 +136,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     draftsSnapshot.docs.map((document) => [document.id, document.data() as CivilizationDraftState]),
   );
 
+  const readingStates=readRecordingStates(matchRef,match,window.opensAt?.toMillis()??null,gamesSnapshot.docs);
   const gameAuthorities:Parameters<typeof currentOfficialBattleWinners>[1][number][]=[];
   const gameRows = await Promise.all(gamesSnapshot.docs.map(async (gameSnapshot) => {
     const game = gameSnapshot.data() as GameDocument;
@@ -142,6 +153,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     const nativeSourceActive=!!game.activeReplayStatisticsId&&qualifyReplay(
       matchId,gameSnapshot.id,match,game,game.activeReplayStatisticsId,placementSource,
       process.env.AOF_ACTIVE_NATIVE_PLAYER_READS==='1',true).kind==='NATIVE';
+    const played=outcome.qualification==='OFFICIAL'&&placementSource?.state==='READY'&&placementSource.matchId===matchId&&placementSource.gameId===gameSnapshot.id?
+      playedCivilizations(placementSource):null;
     const submissionsSnapshot = canSeePendingResultClaims
       ? await declarations.result.collection(gameSnapshot.ref).get()
       : null;
@@ -169,6 +182,10 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     const retained=actor.role==='ADMIN'&&submissions.some(submission=>submission.status==='PENDING_ADMIN_REVIEW'&&submission.requiresTimingReview)?
       await currentSpecialReviewOriginal(matchRef,gameSnapshot.id,match,game):null;
 
+    const {recordings}=await readingStates;
+    const exception=outcome.qualification==='OFFICIAL'?currentMapException(game):null;
+    const reviewable=actor.role==='ADMIN'&&outcome.qualification!=='OFFICIAL'&&match.opponentKind!=='AI'&&placementSource?.state==='READY'&&
+      placementSource.matchId===matchId&&placementSource.gameId===gameSnapshot.id;
     return {
       gameId: gameSnapshot.id,
       gameNumber: Number(game.gameNumber ?? 0),
@@ -181,6 +198,8 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
         slot: gamePlayer.slot,
         color: gamePlayer.color,
         civilization: gamePlayer.civilization,
+        // What the recording proves was played, once the result is official. The choice before the Game stays beside it.
+        ...(played?{playedCivilization:played.get(gamePlayer.playerId)??null}:{}),
         civilizationSelection: gamePlayer.civilizationSelection,
         position: gamePlayer.position,
       })),
@@ -212,7 +231,13 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       officialWinningPlayerIds:outcome.qualification==='OFFICIAL'?outcome.winnerPlayerIds:null,
       resultDisputeOpen: Boolean(game.activeResultDisputeId),
       activeResultDisputeId:actor.role==='ADMIN'?game.activeResultDisputeId??null:null,
-      outcomeQualification:placementSource?.outcomeQualification??null,
+      /** Null when there is nothing to tell. Missing when it could not be read. */
+      ...(recordings===null?{}:{recording:recordings?.find(state=>state.gameId===gameSnapshot.id)??null}),
+      /** Accepted by the Emperor although the recording proves another map. */
+      ...(exception?{mapException:{announcedMaps:exception.announcedMaps,recordedMap:exception.recordedMap}}:{}),
+      ...(reviewable?{recordingReview:recordingReview(match,game,placementSource!)}:{}),
+      // The Emperor's written reason is for the Emperor.
+      outcomeQualification:forReader(placementSource?.outcomeQualification,actor.role==='ADMIN',outcome.qualification==='OFFICIAL'),
       replay: {
         statisticsId: game.activeReplayStatisticsId ?? null,
         statisticsState: game.replayStatisticsState ?? null,

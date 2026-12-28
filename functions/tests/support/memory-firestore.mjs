@@ -25,7 +25,10 @@ export function memoryFirestore(initial=[]) {
     createTime:created.get(path),updateTime:revisions.get(path)});
   const query=(path,filters=[],order=null,cap=null,start=null)=>{
     let docs=[...records.keys()].filter(key=>key.startsWith(path+"/")&&key.split("/").length===path.split("/").length+1).map(snapshot);
-    for(const [field,operator,value] of filters){assert.equal(operator,"==");docs=docs.filter(doc=>doc.data()?.[field]===value);}
+    for(const [field,operator,value] of filters){
+      assert.ok(operator==="=="||operator==="array-contains");
+      docs=docs.filter(doc=>operator==="=="?doc.data()?.[field]===value:doc.data()?.[field]?.includes?.(value));
+    }
     if(order?.[0]==="__name__")docs.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
     else if(order)docs.sort((a,b)=>{const x=a.data()[order[0]],y=b.data()[order[0]];return (x?.toMillis?.()??x)-(y?.toMillis?.()??y);});
     if(order?.[1]==="desc")docs.reverse();if(start)docs=docs.filter(doc=>order?.[1]==="desc"?doc.id<start.id:doc.id>start.id);if(cap!=null)docs=docs.slice(0,cap);
@@ -37,6 +40,8 @@ export function memoryFirestore(initial=[]) {
       where:(field,op,value)=>ref(path,true,[...filters,[field,op,value]],order,cap,start),
       orderBy:(field,direction)=>ref(path,true,filters,[field,direction],cap,start),
       limit:value=>ref(path,true,filters,order,value,start),
+      // Fewer fields change what is read, not which documents. The double returns whole ones.
+      select:()=>ref(path,true,filters,order,cap,start),
       startAfter:cursor=>ref(path,true,filters,order,cap,cursor),
       create:async data=>{assert.equal(records.has(path),false);records.set(path,data);},
       set:async(data,options)=>records.set(path,options?.merge?{...records.get(path),...data}:data),

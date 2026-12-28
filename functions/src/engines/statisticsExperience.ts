@@ -105,6 +105,11 @@ export interface GameStatistics {
   /** Collector-qualified current source measurements while the official result is pending.
    * Never authorizes records, victory claims, scoring or cached legacy totals. */
   sourceMeasurementsEligible?:boolean;
+  /** The map the recording proves, null when it proves none, beside the announced ones. */
+  playedMap?:{name:string|null;announced:string[];kind:import('./playedMap.js').PlayedMapKind};
+  /** Whether it may join a comparison with other Games. SETTLED counts. AWAITING_REVIEW only when a reader asks for
+   * provisional measurements. OTHER_MAP is still under review and proven to be another map than announced: never. */
+  comparison?:'SETTLED'|'AWAITING_REVIEW'|'OTHER_MAP'|'EXCLUDED';
 }
 export interface StatisticsScope {seasonId?:string;eventId?:string;matchId?:string;}
 /** One record as the Statistics page shows it. Nobody holds it while `value` is null; `pending` says why nobody can yet.
@@ -114,10 +119,12 @@ export interface StatisticsDataset {
   /** With one Season only: its featured records and those of the whole league, from the same stored rows as every profile. */
   records?:{season:FeaturedRecord[];league:FeaturedRecord[]};
   version:string;games:GameStatistics[];unavailableGames:number;
+  /** Measured Games whose official result is still under review, on whichever map. They count in no comparison by default. */
+  awaitingReview?:number;
   reckoning?:import('./reckoningStatistics.js').ReckoningBattleStatistics[];
 }
 export interface ProjectionMetadata extends Omit<GameStatistics,'version'|'durationMs'|'players'|'episodes'|'evidenceTruncated'|'warnings'> {
-  roster:{playerId:string;steamName?:string;team?:number|null;civilization?:string|null}[];
+  roster:{playerId:string;team?:number|null;civilization?:string|null}[];
   mapping:{replaySlot:number;playerId:string}[];
   opponents?:{replaySlot:number;opponentId:string}[];
 }
@@ -218,7 +225,7 @@ export function projectStatistics(raw:unknown, metadata:ProjectionMetadata):Game
       for(const r of array(rows))details.push({category,label:text(r.technology?.name)??`Technology ${r.technology?.rawId??'unknown'}`,value:'Research request',atMs:number(r.researchRequestedAtMs??r.latestRequestedAtMs)});
     }
     for(const row of array(compositionSource.unitRows))details.push({category:'Military',label:text(row.unit?.name??row.entity?.name)??`Unit ${row.rawUnitId??row.unitId??'unknown'}`,value:`${row.positiveQueueAmount??row.queueAmount??row.count??'—'} queue requests`,atMs:null});
-    const result:PlayerMeasurement={playerId,name:roster.steamName??text(p.displayName)??playerId,team:roster.team??null,civilization:roster.civilization??null,
+    const result:PlayerMeasurement={playerId,name:'',team:roster.team??null,civilization:roster.civilization??null,
       opening:text(p.buildOrder?.classification?.label)??text(p.buildOrder?.classification)??text(p.buildOrder?.label),mainUnit:text(compositionSource.dominantUnit?.name),
       values,unavailable,models,composition:requested!==null&&requested>0&&known<=requested?composition:null,
       responseTimes:array(p.execution?.raidResponse?.evidence).map(r=>number(r.responseTimeMs)).filter((n):n is number=>n!==null).map(n=>n/1000),
