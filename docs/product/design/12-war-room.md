@@ -89,6 +89,8 @@ After opening, every authenticated Retainer sees the current Relationships of th
 
 - One window on entering the War Room lists every newly accepted challenge in order of time.
 - An accepted higher challenge also hangs as a banner in the front page's notification area, for the whole league. Which challenges count as higher is settled when they are built; the Nemesis Challenge and the settling Grudge Match above do.
+
+**Agreed terms (owner decision, 28 December 2026).** The map and settings of a Duel or a Special Warmup are private to its players and the Emperor until the Battle is played. Afterwards every member may see them, like those of any played Battle.
 - From acceptance on, the Battles tab may name the challenge to everyone. An invitation that is open, declined or withdrawn is never named anywhere but to its two sides.
 
 **Until this is built,** the Battles tab names a challenge to its two sides once it is arranged, and to the rest of the league with the official result. That is the more reserved rule, and no challenge is possible before the opening.
