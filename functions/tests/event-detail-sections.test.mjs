@@ -17,8 +17,8 @@ test('default full parity, explicit essential and unchanged transactional roundo
  assert.equal(Object.hasOwn(essential,'roundoff'),false);
  const {generatedAt:fullTime,...fullData}=full,{generatedAt:essentialTime,...essentialData}=essential;
  assert.ok(Number.isFinite(Date.parse(fullTime))&&Number.isFinite(Date.parse(essentialTime)));
- assert.deepEqual({...essentialData,roundoff:section.roundoff},fullData);
- assert.deepEqual(Object.keys(section).sort(),['eventId','roundoff']);assert.equal(section.eventId,'e');
+ assert.deepEqual({...essentialData,roundoff:section.roundoff,recordings:section.recordings},fullData);
+ assert.deepEqual(Object.keys(section).sort(),['eventId','recordings','roundoff']);assert.equal(Object.hasOwn(essential,'recordings'),false);assert.equal(section.eventId,'e');
 });
 
 test('essential has zero projection dependencies while full and explicit roundoff propagate its failure',async()=>{

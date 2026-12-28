@@ -40,7 +40,10 @@ interface RecordingSubmission {
   leaseUntil:Timestamp|null;
   attempts:number;
   message?:string|null;
+  /** Why it failed. Receipts from before 28 December 2026 have none. */
+  failureCode?:RecordingFailureCode;
 }
+export type RecordingFailureCode='NAMES_UNRESOLVED'|'ROSTER_DIFFERS'|'INTERRUPTED'|'INVALID_FILE'|'PROCESSING_FAILED';
 const active=(record:RecordingSubmission)=>['RECEIVING','RECEIVED','PROCESSING'].includes(record.state);
 const pointer=(db:Firestore,matchId:string)=>db.collection('matches').doc(matchId).collection('recordingUpload').doc('current');
 const receiptRef=(db:Firestore,matchId:string,gameId:string,id:string)=>db.collection('matches').doc(matchId)
@@ -157,7 +160,7 @@ export async function beginRecordingSubmission(db:Firestore,input:{
           return {receipt:receipt(previousRef!.id,previous,actor),lease:null};
         throw new HttpsError('already-exists','A recording is already being processed for this Battle.');
       }
-      tx.update(previousRef!,{state:'FAILED',finishedAt:Timestamp.now(),message:'The upload was interrupted. You can try the original recording again.'});
+      tx.update(previousRef!,{state:'FAILED',failureCode:'INTERRUPTED',finishedAt:Timestamp.now(),message:'The upload was interrupted. You can try the original recording again.'});
     }
     if(deferred&&previous?.state==='READY'&&previous.gameId===gameId&&previous.sourceHash===sourceHash&&authority.game.activeReplayStatisticsId===sourceHash)
       return {receipt:receipt(previousRef!.id,previous,actor),lease:null};
@@ -203,6 +206,17 @@ async function currentReceipt(read:(ref:DocumentReference)=>Promise<FirebaseFire
   const row=await read(receiptRef(db,matchId,head.gameId,head.uploadId));
   return row.exists?row:null;
 }
+/** What a page may tell about the newest upload of a Battle. Never its file name or uploader. */
+export interface UploadState {gameId:string;sourceHash:string;state:'PROCESSING'|'PENDING_VERSION'|'FAILED';code:string|null}
+export async function currentUploadState(db:Firestore,matchId:string):Promise<UploadState|null>{
+  const record=(await currentReceipt(ref=>ref.get(),db,matchId))?.data() as RecordingSubmission|undefined;
+  if(!record||record.state==='READY'||record.state==='CANCELLED')return null;
+  const {gameId,sourceHash}=record,at=(state:UploadState['state'],code:string|null=null)=>({gameId,sourceHash,state,code});
+  if(record.state==='PENDING_VERSION')return at('PENDING_VERSION',record.status==='UNSUPPORTED_GAME_SETTINGS'?'SETTINGS_UNSUPPORTED':'VERSION_UNSUPPORTED');
+  if(record.state==='FAILED')return at('FAILED',record.failureCode??'OTHER');
+  // Nobody is working on an upload that broke off before its file was saved.
+  return record.state==='RECEIVING'&&!(Number(record.leaseUntil?.toMillis())>Date.now())?at('FAILED','INTERRUPTED'):at('PROCESSING');
+}
 /** A recording that is being received or read, whose result a closing Season would miss. */
 export async function pendingRecording(read:(ref:DocumentReference)=>Promise<FirebaseFirestore.DocumentSnapshot>,db:Firestore,matchId:string){
   const record=(await currentReceipt(read,db,matchId))?.data() as RecordingSubmission|undefined;
@@ -235,7 +249,7 @@ export async function claimRecordingSubmission(db:Firestore,ref:DocumentReferenc
     }
     const attempts=record.attempts+1;
     if(attempts>3){
-      tx.update(ref,{state:'FAILED',finishedAt:Timestamp.fromMillis(now),message:'Processing was interrupted. Try the original recording again.'});
+      tx.update(ref,{state:'FAILED',failureCode:'INTERRUPTED',finishedAt:Timestamp.fromMillis(now),message:'Processing was interrupted. Try the original recording again.'});
       return null;
     }
     const expiresAt=now+LEASE_MS;
@@ -260,11 +274,11 @@ export async function holdRecordingVersion(db:Firestore,lease:RecordingIngressLe
   });
 }
 
-export async function failRecordingSubmission(db:Firestore,lease:RecordingIngressLease,message:string,retry=false){
+export async function failRecordingSubmission(db:Firestore,lease:RecordingIngressLease,message:string,retry=false,failureCode:RecordingFailureCode='PROCESSING_FAILED'){
   return db.runTransaction(async tx=>{
     const record=(await tx.get(lease.ref)).data();
     if(!record||!['PROCESSING','RECEIVING'].includes(record.state)||record.owner!==lease.owner)return false;
-    tx.update(lease.ref,retry?{state:'RECEIVED',owner:null,leaseUntil:null}:{state:'FAILED',message,finishedAt:Timestamp.now()});
+    tx.update(lease.ref,retry?{state:'RECEIVED',owner:null,leaseUntil:null}:{state:'FAILED',failureCode,message,finishedAt:Timestamp.now()});
     return true;
   });
 }
@@ -286,7 +300,7 @@ export async function currentRecordingSubmission(db:Firestore,matchId:string,act
     if(!cancelId){
       if(record.state==='RECEIVING'&&!(Number(record.leaseUntil?.toMillis())>Date.now())){
         const message='The recording was interrupted before receipt. Try the original recording again.';
-        tx.update(ref,{state:'FAILED',message,finishedAt:Timestamp.now()});
+        tx.update(ref,{state:'FAILED',failureCode:'INTERRUPTED',message,finishedAt:Timestamp.now()});
         return receipt(ref.id,{...record,state:'FAILED',message},actor);
       }
       return receipt(ref.id,record,actor);
