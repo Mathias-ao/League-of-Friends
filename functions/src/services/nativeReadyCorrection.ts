@@ -1,3 +1,4 @@
+import {requiredMapException} from './recordingReview.js';
 import {declare} from './evidenceWriter.js';
 import {declarations,gameClaimKey,gameClaimRef,replayRef,readEvidence} from './evidenceReader.js';
 import {activeNativeStatisticsSource} from '../engines/activeNativeStatisticsSource.js';
@@ -93,6 +94,8 @@ export function prepareNativeCorrection(start:Bag,r:NativeReadyPublicationReques
   }
   const shape=(players:Bag[])=>players.map(p=>({playerId:p.playerId,team:p.team??null})).sort((a,b)=>a.playerId.localeCompare(b.playerId));
   if(token(shape(match.participants))!==token(shape(game.players)))fail('Match and Game rosters differ.');
+  // Another map than announced is accepted only in the Emperor's review of a recording, never on this path.
+  requiredMapException(match,game,c);
   let outcome;
   try{outcome=normalizeOutcome(match.format,match.participants,review.outcome,match.gameConfigSnapshot);}
   catch{throw new HttpsError('invalid-argument','Reviewed correction winner is invalid for this Match.');}

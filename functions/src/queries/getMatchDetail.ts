@@ -100,10 +100,11 @@ function canonicalResult(result: MatchDocument["canonicalResult"] | GameDocument
   };
 }
 
-function forReader(qualification:Record<string,unknown>|null|undefined,admin:boolean){
+/** What a member may read of the review of a recording. The winner a recording proves is known only with the official result. */
+function forReader(qualification:Record<string,unknown>|null|undefined,admin:boolean,official:boolean){
   if(!qualification||admin)return qualification??null;
   const {reviewReason:_,...shown}=qualification;
-  return shown;
+  return official?shown:{...shown,outcome:null,evidenceToken:null};
 }
 
 export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (request) => {
@@ -231,7 +232,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
       ...(exception?{mapException:{announcedMaps:exception.announcedMaps,recordedMap:exception.recordedMap}}:{}),
       ...(reviewable?{recordingReview:recordingReview(match,game,placementSource!)}:{}),
       // The Emperor's written reason is for the Emperor.
-      outcomeQualification:forReader(placementSource?.outcomeQualification,actor.role==='ADMIN'),
+      outcomeQualification:forReader(placementSource?.outcomeQualification,actor.role==='ADMIN',outcome.qualification==='OFFICIAL'),
       replay: {
         statisticsId: game.activeReplayStatisticsId ?? null,
         statisticsState: game.replayStatisticsState ?? null,

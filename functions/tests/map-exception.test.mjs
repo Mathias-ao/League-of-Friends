@@ -106,6 +106,33 @@ test('neither the players nor a reported result pass over what the recording pro
   assert.equal((await run(respondToGameResult,{submissionId,response:'CONFIRM'},'ben')).matchCompleted,true);
 });
 
+test('a review that waits tells no member who won, also for a late recording and one of another Battle',async()=>{
+  const proven=async(records,code)=>{
+    const {outcomeQualification}=records.get(path+hash);
+    assert.deepEqual([outcomeQualification.state,outcomeQualification.code,outcomeQualification.outcome,outcomeQualification.evidenceToken],['PENDING_ADMIN_REVIEW',code,null,null]);
+    assert.doesNotMatch(JSON.stringify(await detail('ada')),/"winnerTeam":2/);assert.equal((await detail('emperor')).recordingReview.provenWinnerTeam,2);
+  };
+  const late=league({pool:['Arabia'],source:{timingQualification:'ADMIN_REVIEW_REQUIRED'}});await resolveRecordingResult('m','G1');await proven(late,'TIMING');
+  const used=league({pool:['Arabia']});
+  used.set('recordingGameClaims/'+Buffer.from(duel.matchFacts.game.guid).toString('hex').slice(0,1000),{matchId:'other',gameId:'G1',sourceHash:hash});used.set('matches/other',{status:'COMPLETED'});used.set('matches/other/games/G1',{status:'COMPLETED'});
+  await resolveRecordingResult('m','G1');await proven(used,'ALREADY_USED');
+  // A review stored before this rule still holds the winner.
+  const old=league({pool:['Arabia'],source:{outcomeQualification:{state:'PENDING_ADMIN_REVIEW',reason:'Late',outcome:{type:'TEAM_WIN',winnerTeam:2},evidenceToken:'t'}}});
+  assert.deepEqual((await detail('ada')).outcomeQualification,{state:'PENDING_ADMIN_REVIEW',reason:'Late',outcome:null,evidenceToken:null});assert.ok(old);
+});
+
+test('an exception for a reported result is kept, although no recording was reviewed for it',async()=>{
+  const records=league();records.set('matches/m/games/G1',{...records.get('matches/m/games/G1'),activeReplayStatisticsId:null});
+  const {submissionId='ada'}=await run(submitGameResult,{winnerTeam:2},'ada');
+  await run(respondToGameResult,{submissionId,response:'CONFIRM'},'ben');
+  const {disputeId}=await run(disputeCanonicalGameResult,{requestId:'dispute-2',category:'OTHER',reason:'A recording was found.'},'ada');
+  records.set('matches/m/games/G1',{...records.get('matches/m/games/G1'),activeReplayStatisticsId:hash});
+  const correct=change=>run(adminResolveCanonicalResultDispute,{requestId:'resolve-2',disputeId,resolution:'CORRECT',reason:'Reviewed again.',winnerTeam:2,...change});
+  await unchanged(records,()=>correct({}),'failed-precondition');await unchanged(records,()=>correct({mapException:exception(),winnerTeam:1}),'failed-precondition');
+  await correct({mapException:exception()});
+  assert.deepEqual((await detail('ada')).mapException,{announcedMaps:['Four Lakes'],recordedMap:'Arabia'});
+});
+
 test('a dispute keeps the exception of its recording, and another recording needs its own',async()=>{
   const open=async()=>{
     const records=league();await review({mapException:exception()});
@@ -114,6 +141,7 @@ test('a dispute keeps the exception of its recording, and another recording need
   };
   for(const resolution of ['UPHOLD','CORRECT']){
     const {records,resolve}=await open();
+    await unchanged(records,()=>resolve('CORRECT',{winnerTeam:1}),'failed-precondition');
     assert.equal(Object.hasOwn(await detail('ada'),'mapException'),false,'nothing is official while it is disputed');
     await resolve(resolution);
     assert.deepEqual((await detail('ada')).mapException,{announcedMaps:['Four Lakes'],recordedMap:'Arabia'});

@@ -13,6 +13,8 @@ import {assertProvenWinner,requiredMapException,type MapExceptionRequest} from '
 
 /** Outcome resolution has its own retryable stage. Statistics remain usable as
  * evidence while unsupported outcomes wait for a source-bound Emperor review. */
+/** A review that waits names no winner: members can read it. */
+const undecided={outcome:null,evidenceToken:null};
 export async function resolveRecordingResult(matchId:string,gameId:string,review?:{sourceHash:string;outcome:any;reason:string;actorUid:string;actorPlayerId:string;playedWithinWindow:boolean;mapException?:MapExceptionRequest|null},firestore:typeof db=db) {
   return firestore.runTransaction(async tx=>{
     const matchRef=firestore.collection('matches').doc(matchId),gameRef=matchRef.collection('games').doc(gameId);
@@ -45,7 +47,7 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
     // A winner the recording proves is told only to the Emperor, never stored with a review that every member may read.
     const {provenWinnerTeam:_,...qualification}=deriveRecordingOutcome(match,game,source) as ReturnType<typeof deriveRecordingOutcome>&{provenWinnerTeam?:unknown};
     const late=source.timingQualification==='ADMIN_REVIEW_REQUIRED';
-    const resolved={...qualification,...(late?{state:'PENDING_ADMIN_REVIEW',code:'TIMING',codes:['TIMING',...qualification.codes],reason:'Verify completion before the warm-up deadline against this recording.'}:{})};
+    const resolved={...qualification,...(late?{...undecided,state:'PENDING_ADMIN_REVIEW',code:'TIMING',codes:['TIMING',...qualification.codes],reason:'Verify completion before the warm-up deadline against this recording.'}:{})};
     if(await seasonIsClosed(ref=>tx.get(ref),match.seasonId,firestore)){
       if(review)await assertSeasonOpen(ref=>tx.get(ref),match.seasonId,firestore);
       return {state:'SEASON_CLOSED'};
@@ -79,7 +81,7 @@ export async function resolveRecordingResult(matchId:string,gameId:string,review
       reclaimed=['CANCELLED','VOID'].includes(oldMatch?.status)||oldGame?.canonicalResult?.source==='ADMIN_CORRECTED'&&previousSource?.state==='READY'&&typeof previousSource.matchFacts?.game?.guid==='string'&&previousSource.matchFacts.game.guid!==guid&&currentOfficialGameOutcome(oldGame,oldMatch).qualification==='OFFICIAL';
       if(!reclaimed) {
         if(review)throw new HttpsError('failed-precondition','This recorded Game is already attached to another Battle.');
-        const blocked={...resolved,state:'PENDING_ADMIN_REVIEW',code:'ALREADY_USED',reason:'This recorded Game is already attached to another Battle. Upload the correct recording.'};
+        const blocked={...resolved,...undecided,state:'PENDING_ADMIN_REVIEW',code:'ALREADY_USED',codes:['ALREADY_USED',...resolved.codes],reason:'This recorded Game is already attached to another Battle. Upload the correct recording.'};
         tx.update(ref,{outcomeQualification:blocked});return blocked;
       }
     }

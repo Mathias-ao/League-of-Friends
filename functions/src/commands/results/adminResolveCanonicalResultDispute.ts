@@ -103,8 +103,8 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
       if(resolution==="UPHOLD"&&game.recordingResultBinding?.sourceHash&&game.recordingResultBinding.sourceHash!==game.activeReplayStatisticsId)throw new HttpsError("failed-precondition","The accepted recording was replaced. Correct and rebind the result after reviewing the new source.");
       // An exception holds for its recording through every review of the result. Another recording needs its own.
       const kept=currentMapException(game);
-      const decidedSource=kept?null:reviewedSource??(game.activeReplayStatisticsId?(await readEvidence(gameRef,game.activeReplayStatisticsId,transaction)).source:null);
-      const exception=decidedSource?requiredMapException(match,game,decidedSource,mapException):null;
+      const decidedSource=reviewedSource??(game.activeReplayStatisticsId?(await readEvidence(gameRef,game.activeReplayStatisticsId,transaction)).source:null);
+      const exception=decidedSource&&!kept?requiredMapException(match,game,decidedSource,mapException):null;
       const oldRevision = canonicalRevision(game.canonicalResult);
       const matchRevision=match.canonicalResult?canonicalRevision(match.canonicalResult):oldRevision;
       const currentJobRef = db.collection(collections.processingJobs)
@@ -140,7 +140,7 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
       const auditedException=exception?{mapException:{...exception,otherReasons:mapException!.otherReasons}}:{};
 
       if (resolution === "UPHOLD") {
-        if(exception)assertProvenWinner(match,game,decidedSource!,game.canonicalResult.winningPlayerIds??[]);
+        if(decidedSource&&(kept||exception))assertProvenWinner(match,game,decidedSource,game.canonicalResult.winningPlayerIds??[]);
         declare(transaction,db,'dispute',actor.playerId,dispute).update(disputeRef, {
           status: "RESOLVED_UPHELD",
           resolution: "UPHOLD",
@@ -240,8 +240,9 @@ export const adminResolveCanonicalResultDispute = onCall<AdminResolveCanonicalRe
         previousRevision: oldRevision,
         correctionCaseId: disputeId,
       });
-      if(exception)assertProvenWinner(match,game,decidedSource!,accepted.canonicalResult.winningPlayerIds);
-      if(request.data.expectedSourceHash)transaction.update(gameRef,{recordingResultBinding:{sourceHash:request.data.expectedSourceHash,resolverVersion:'AOF_ADMIN_RECORDING_REVIEW_V1',evidenceToken:null},...recordedException});
+      if(decidedSource&&(kept||exception))assertProvenWinner(match,game,decidedSource,accepted.canonicalResult.winningPlayerIds);
+      if(exception)transaction.update(gameRef,recordedException);
+      if(request.data.expectedSourceHash)transaction.update(gameRef,{recordingResultBinding:{sourceHash:request.data.expectedSourceHash,resolverVersion:'AOF_ADMIN_RECORDING_REVIEW_V1',evidenceToken:null}});
 
       declare(transaction,db,'dispute',actor.playerId,dispute).update(disputeRef, {
         status: "RESOLVED_CORRECTED",
