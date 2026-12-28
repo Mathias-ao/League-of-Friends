@@ -79,6 +79,7 @@ test('no read answers with a name from Steam, from a recording or from an older 
     for(const matchId of ['m-one','m-two']){
       await run('getMatchDetail',{matchId});
       const replay=await run('getReplayStatistics',{matchId,gameId:'G1'});
+      assert.equal(replay.statistics.matchFacts.players.every(row=>Object.hasOwn(row,'civilization')),matchId==='m-one','no civilization before the official result');
       assert.deepEqual(replay.playerMapping.map(row=>Object.keys(row)),[['replaySlot','playerId'],['replaySlot','playerId']]);
     }
     for(const scope of [{matchId:'m-one'},{matchId:'m-two'},{eventId:'one'},{seasonId:'s'}]){

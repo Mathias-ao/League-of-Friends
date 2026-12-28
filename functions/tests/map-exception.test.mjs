@@ -68,7 +68,7 @@ test('a proven other map is refused ordinarily and accepted only as an exception
   assert.equal((await resolveRecordingResult('m','G1')).state,'RESULT_ALREADY_RESOLVED');
   assert.deepEqual(records.get('matches/m/games/G1').recordingMapException,game.recordingMapException,'reading it again keeps the exception');
   const metadata=statisticsMetadata('m','G1',records.get('matches/m'),records.get('matches/m/games/G1'),records.get(path+hash));
-  assert.equal(metadata.eligible,true);
+  assert.equal(metadata.eligible,true);assert.match(metadata.contextKey,/"pool":\["Arabia"\]/);assert.doesNotMatch(metadata.contextKey,/Four Lakes/);
 });
 
 test('a second reason is never hidden behind the map, and must be confirmed with it',async()=>{

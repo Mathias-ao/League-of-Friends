@@ -58,10 +58,13 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
   const artifact: Record<string, any>=await readLegacyArtifact(getStorage().bucket(bucketName()),source.statistics!,false,
     ()=>new HttpsError("data-loss", "Stored Battle Statistics failed integrity verification or JSON decoding.")) as Record<string, any>;
 
-  // The recording's own names stay on the server.
-  const statistics = { ...artifact, participants: (artifact.participants ?? []).map(({ displayName: _, ...row }: Record<string, unknown>) => row) };
-
   const officialOutcome = currentOfficialGameOutcome(gameSnapshot.data(), matchSnapshot.data());
+  // The civilizations played become known with the official result.
+  const matchFacts = officialOutcome.qualification === "OFFICIAL" || !artifact.matchFacts?.players ? artifact.matchFacts
+    : { ...artifact.matchFacts, players: artifact.matchFacts.players.map(({ civilization: _, ...row }: Record<string, unknown>) => row) };
+  // The recording's own names stay on the server.
+  const statistics = { ...artifact, matchFacts, participants: (artifact.participants ?? []).map(({ displayName: _, ...row }: Record<string, unknown>) => row) };
+
   const socialIncidents = matchSnapshot.data()?.opponentKind==='AI'?{status:'UNAVAILABLE',reason:'AI warm-ups do not produce player Relationships or Reputation.'}:projectSocialIncidents({ statistics, playerMapping: source.playerMapping ?? [], officialOutcome,
     context: { gameId, battleId: matchId } });
 

@@ -70,6 +70,7 @@ test('only a proven other map is called one',()=>{
   assert.deepEqual(read(['Four Lakes','Arena']),['OTHER','MAP_MISMATCH']);
   assert.deepEqual(read(['Four Lakes','Our own map']),['UNVERIFIED','MAP_UNVERIFIED'],'an announced map without an identity could be the one');
   assert.deepEqual(read(['Arabia'],{id:190}),['UNVERIFIED','MAP_UNVERIFIED'],'the Quick Search copy of the same map');
+  assert.deepEqual(read([' qs  ARENA '],{id:29}),['UNVERIFIED','MAP_UNVERIFIED'],'however it was typed');
   assert.deepEqual(read(['Four Lakes'],{id:9999}),['UNKNOWN','MAP_UNKNOWN']);
   assert.deepEqual(read(['Four Lakes'],{id:null}),['UNKNOWN','MAP_UNKNOWN']);
   assert.deepEqual(read(['Four Lakes'],{change:f=>{f.headerFieldCandidates['de.rms_map_id']=29;}}),['CONFLICTING','MAP_CONFLICTING']);
