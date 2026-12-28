@@ -4,8 +4,8 @@ import {useState} from 'react';
 import type {EventDetail,MatchDetail,LeagueRepository} from '../domain/league';
 import {DateLabel} from './Primitives';
 import type {ViewProps} from './App';
-type Props=Pick<ViewProps,'repository'|'busy'|'act'|'preview'>&{data:EventDetail;onUpdated:()=>void;showClosure?:boolean};
-export function EventLifecycle({data,repository,busy,act,preview,onUpdated,showClosure=false}:Props) {
+type Props=Pick<ViewProps,'repository'|'busy'|'act'|'preview'>&{data:EventDetail;onUpdated:()=>void;showClosure?:boolean;editing?:boolean};
+export function EventLifecycle({data,repository,busy,act,preview,onUpdated,showClosure=false,editing=false}:Props) {
   const [agreed,setAgreed]=useState(false),[guest,setGuest]=useState(''),[map,setMap]=useState('Arabia'),[reason,setReason]=useState(''),[cancel,setCancel]=useState(''),[unplayed,setUnplayed]=useState(false),[pair,setPair]=useState(''),[withdrawn,setWithdrawn]=useState(''),[replacement,setReplacement]=useState('');
   if(preview)return null;
   const warmup=data.warmup,legacyWarmup=data.warmup?.mode==null,admin=data.viewer.role==='ADMIN',open=['PUBLISHED','ACTIVE'].includes(data.event.status);
@@ -14,8 +14,7 @@ export function EventLifecycle({data,repository,busy,act,preview,onUpdated,showC
   if(!admin&&(!legacyWarmup||!warmup?.configured&&!warmup?.isGuest&&!warmup?.challenges.some(c=>c.status==='PENDING')))return null;
   return <section className="event-lifecycle" aria-label={admin?"Emperor's Council":"Warmup arrangements"}>
     {admin&&<h3>Emperor’s Council</h3>}
-    {admin&&<EventAdministration data={data} repository={repository} busy={busy} onUpdated={onUpdated}/>}
-    {admin&&data.event.status==='DRAFT'&&<button disabled={busy||!repository.publishEvent} onClick={()=>perform(()=>repository.publishEvent!(data.event.eventId),'Event published.')}>Publish announced Event</button>}
+    {admin&&<EventAdministration data={data} repository={repository} busy={busy} onUpdated={onUpdated} editing={editing}/>}
     {legacyWarmup&&warmup?.configured&&<p>Warm-up: {warmup.map} · Each player’s best warm-up result counts once. Guest acceptance closes <DateLabel value={warmup.guestAcceptanceDeadlineAt}/>. Play ends <DateLabel value={data.event.warmupClosesAt}/> in {data.event.timezone??'Europe/Copenhagen'}.</p>}
     {legacyWarmup&&warmup?.isGuest&&<p>You accepted a warm-up guest place. Main-event signup remains separate.</p>}
     {legacyWarmup&&open&&['GUEST_PENDING','ADMIN_REVIEW'].includes(warmup?.schedule?.status??'')&&warmup?.schedule?.unpairedPlayerId===data.viewer.playerId&&<div className="event-pending"><div><h3>Choose your guest opponent</h3><p>Any active league player may accept, including a player already paired. Only each player’s best warm-up contributes to Event points.</p><label>League player<select value={guest} onChange={e=>setGuest(e.target.value)}><option value="">Choose a member</option>{warmup.eligibleGuests.map(p=><option key={p.playerId} value={p.playerId}>{p.steamName}</option>)}</select></label><button className="primary" disabled={busy||!guest||!repository.challengeGuest} onClick={()=>perform(()=>repository.challengeGuest!(data.event.eventId,guest),'Guest challenge issued.')}>Challenge guest</button>{!warmup.eligibleGuests.length&&<p>No eligible opponents are available. Contact the Emperor to resolve the unplayed warm-up.</p>}</div></div>}

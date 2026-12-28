@@ -18,6 +18,7 @@ import './EventJourney.css';
 import './Procession.css';
 import {DateLabel} from './Primitives';
 import {WithdrawDialog,answered,deeds} from './EventAnswer';
+import {PublishDialog} from './EventSummary';
 import {eventStanding} from '../domain/eventStanding';
 import {publishedEventWindow} from '../domain/eventPlaque';
 import {EventWarmupNote} from './EventWarmupNote';
@@ -62,7 +63,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const choice=props.selectedTab??localTab;
   const tab:EventTab=choice==='battles'&&props.data.event.warmupEnabled===false?'main':choice;
   const tabId=useId();
-  const [council,setCouncil]=useState(false);
+  const [council,setCouncil]=useState(false),[editing,setEditing]=useState(false),[publishing,setPublishing]=useState(false);
   const crown=useRef<HTMLButtonElement>(null);
   const revealCouncilError=useCallback((node:HTMLDivElement|null)=>{node?.scrollIntoView?.({block:'nearest'});},[]);
   const restoreCrown=useCallback(()=>crown.current?.focus(),[]);
@@ -70,7 +71,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const [eliminations,showEliminations]=useState(false);
   const [storyOpen,setStoryOpen]=useState(false),[leaving,setLeaving]=useState(false);
   const answer=useRef<HTMLDivElement>(null);
-  useEffect(()=>{setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);setLeaving(false);},[props.data.event.eventId]);
+  useEffect(()=>{setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);setLeaving(false);setEditing(false);setPublishing(false);},[props.data.event.eventId]);
   const data=preview?eventDesignPreview(props.data,snapshot,designState):props.data;
   const now=useScheduleClock([data.event.signupOpensAt,data.event.checkInOpensAt,data.event.checkInClosesAt,data.event.signupDeadlineAt,data.event.warmupOpensAt,data.event.warmupClosesAt,data.event.startsAt]);
   const event=new LeagueEvent({...data.event,viewer:data.viewer});
@@ -226,7 +227,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
         <span><Clock3 size={15}/><DateLabel value={data.event.startsAt}/></span>
         <span><Swords size={16}/>Main · {formatName(mains[0]?.format??data.event.competitionStyle)}</span>
         {hasWarmup&&<span><Shield size={15}/>Warmup{formations?' · '+formations:warmups.length?' · '+[...new Set(warmups.map(m=>formatName(m.format)))].join(' / '):''}</span>}
-        {data.event.status!=='PUBLISHED'&&<span>{phaseLabel}</span>}
+        {data.event.status!=='PUBLISHED'&&!(admin&&data.event.status==='DRAFT')&&<span>{phaseLabel}</span>}
         {nextStep?.icon==='verdict'&&participation}
       </div>
       <div className="event-icons">
@@ -236,6 +237,9 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       {roundoffPending&&warmups.filter(mine).length>1&&<DetailLoadState label="Counted warm-up note" error={props.roundoffState?.error} retry={props.roundoffState!.retry}/>}
       {countedWarmup&&<EventWarmupNote key={data.event.eventId+'/'+data.viewer.playerId} note={countedWarmup} event={data.event} matches={official} openMatch={openMatch}/>}
     </header>
+    {admin&&data.event.status==='DRAFT'&&<div className="event-draft-notice" role="note"><p><strong>Unpublished draft.</strong> Players can register once you publish.</p>
+      <button className="primary" disabled={busy||!repository.publishEvent} onClick={()=>setPublishing(true)}>Publish</button><button className="text-button" onClick={()=>{setEditing(true);setCouncil(true);}}>Edit</button></div>}
+    {publishing&&admin&&data.event.status==='DRAFT'&&<PublishDialog eventId={data.event.eventId} title={data.event.title} season={snapshot.season?.name} repository={repository} act={act} busy={busy} onClose={()=>setPublishing(false)} onPublished={()=>{setPublishing(false);onUpdated();}}/>}
     <nav className="event-details-tabs" role="tablist" aria-label="Event details">
       {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-mark={mark(id)} data-attention={attention(id)||undefined} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
         {id==='briefing'?<Shield size={18}/>:id==='battles'?<ScrollText size={18}/>:id==='main'?<Swords size={18}/>:id==='scouts'?<Eye size={18}/>:state==='locked'?<Lock size={18}/>:<Trophy size={18}/>}
@@ -245,9 +249,9 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
     {!besideField&&nextStep?.icon!=='verdict'&&participation}
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
-    {admin&&council&&<RoundTableDialog council title={data.finalisation?.blockers.length?'Action required · Emperor’s Council':'Emperor’s Council'} onClose={()=>setCouncil(false)} returnFocus={restoreCrown}>
+    {admin&&council&&<RoundTableDialog council title={data.finalisation?.blockers.length?'Action required · Emperor’s Council':'Emperor’s Council'} onClose={()=>{setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
-      <EventLifecycle showClosure data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
+      <EventLifecycle showClosure editing={editing} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
       {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated}/>}
       {!preview&&data.viewer.role==='ADMIN'&&data.event.finalEventEconomy&&data.event.warmupEnabled!==false&&
         data.event.warmupClosesAt&&Date.parse(data.event.warmupClosesAt)<=now&&repository.warmupByeReviews&&repository.reviewWarmupBye&&

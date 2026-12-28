@@ -17,7 +17,7 @@ Use one compact Event title with Main Event time, format icons and a scroll for 
 Open Event/Battle/Player immediately with available summary; progressively load secondary data. Do not block a view on one pending statistic or progression system. Return from Battle to originating Event context where practical.
 
 ## Administration
-Coherent visuals with efficient setup and clear review. Visible defaults, relevant conditional controls, collapsible additional settings, explicit confirmation for consequential actions.
+Coherent visuals with efficient setup and clear review. Visible defaults, relevant conditional controls, collapsible additional settings, explicit confirmation for consequential actions. A draft says so above its tabs and can be published there, from the Events list and from the finished form, each time after one review that shows everything saved. A new Event starts empty; *Duplicate* takes over the rules, places and Gold, never the title, times, story or anything that happened (desktop test, 28 December 2026).
 
 ## Notifications
 Reuse masthead dispatches and thematic correspondence for ordinary actions, rare Chronicle invitations and earned recognition; no competing generic notification centre.
