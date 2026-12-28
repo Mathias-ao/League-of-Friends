@@ -137,7 +137,7 @@ async function runCase([name,format,expected]){
     const reason='Controlled pilot identity review: source recording names verified against approved test Game starters.';
     await adminBindReplayParticipants.run({auth:{uid:'operator'},data:{matchId,gameId,bindings,reason}});
     const bound=(await gr.get()).data();
-    assert.deepEqual(bound.replayParticipantBindings,bindings.map(row=>({
+    assert.deepEqual(bound.replayParticipantBindings,bindings.map(row=>({sourceName:row.sourceName.trim(),
       sourceNameNormalized:row.sourceName.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US'),playerId:row.playerId})));
     const audits=await db.collection('adminAudit').where('targetId','==',matchId+'/'+gameId).get();
     const identityAudits=audits.docs.map(row=>row.data()).filter(row=>row.action==='REPLAY_IDENTITIES_BOUND');

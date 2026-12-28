@@ -89,7 +89,12 @@ test('unknown recording names fail; audited per-Game bindings let the exact same
   assert.equal(db.get('matches/battle/games/G1').activeReplayStatisticsId,sourceHash);
   assert.deepEqual(db.get('players/alice'),before,'manual source name is not a reusable verified Steam alias');
   await assert.rejects(upload('G2'),/cannot be bound uniquely/,'binding is confined to its canonical Game');
-  await assert.rejects(bind(),/before its first recording/,'late identity rewrite cannot rebind an accepted source');
+  // Until the result is accepted the names can be replaced, seen by the Emperor and audited. Afterwards never.
+  await assert.rejects(adminBindReplayParticipants.run(req({matchId:'battle',gameId:'G1',bindings,reason:'Reviewed the names again.',expectedRevision:0},'operator')),{code:'aborted'});
+  assert.equal((await bind()).revision,2);
+  assert.ok([...db.values()].some(row=>row.action==='REPLAY_IDENTITIES_REPLACED'&&row.before.length===2));
+  db.set('matches/battle/games/G1',{...db.get('matches/battle/games/G1'),canonicalResult:{revision:1}});
+  await assert.rejects(bind(),/until the result of the Game is accepted/);
 });
 
 test('current verified Steam persona and verified name history automatically resolve unique names',async t=>{
@@ -122,10 +127,10 @@ test('participants and outsiders cannot bind names; outsider upload and closed o
   await assert.rejects(upload('G1','outsider'),error=>error.code==='permission-denied');
   await assert.rejects(adminBindReplayParticipants.run({data:{matchId:'battle',gameId:'G1',bindings,reason:'unauthorized binding'}}),error=>error.code==='unauthenticated');
   db.set('matches/battle/games/G1',{...db.get('matches/battle/games/G1'),canonicalResult:{revision:1}});
-  await assert.rejects(bind(),/before its first recording/);
+  await assert.rejects(bind(),/until the result of the Game is accepted/);
   db.set('matches/battle/games/G1',{status:'READY',players:[{playerId:'alice'},{playerId:'beren'}]});
   db.set('matches/battle',{...db.get('matches/battle'),status:'COMPLETED'});
-  await assert.rejects(bind(),/before its first recording/);
+  await assert.rejects(bind(),/until the result of the Game is accepted/);
   assert.equal([...db.values()].filter(row=>row.action==='REPLAY_IDENTITIES_BOUND').length,0);
 });
 
@@ -146,7 +151,6 @@ test('two separately reviewed recorded aliases attach distinct Game sources to t
     assert.deepEqual(source.playerMapping.map(({sourceName:_,...p})=>p),accepted.playerMapping);
     assert.deepEqual(source.playerMapping.map(p=>p.sourceName),[['Original Red','Original Blue'],secondNames][index],'original observed name and slot retained as provenance');
     assert.deepEqual(accepted.playerMapping.map(p=>publicPlayer(p.playerId,db.get('players/'+p.playerId)).steamName),['Permanent alice','Permanent beren']);
-    await assert.rejects(bind(gameId),/before its first recording/);
   }
   assert.equal([...db.keys()].filter(path=>path.startsWith('players/')).length,4,'no alias-created player');
   assert.deepEqual([db.get('players/alice'),db.get('players/beren')],before,'no profile/name/score mutation');

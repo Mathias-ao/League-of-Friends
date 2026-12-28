@@ -5,6 +5,7 @@ import { callableOptions } from "./config/runtime.js";
 export {adminRetryResultProcessing} from "./commands/processing/retryResultProcessing.js";
 export {finalizeRecordingSeries} from "./triggers/recordingSeries.js";
 export {adminBindReplayParticipants} from "./commands/admin/bindReplayParticipants.js";
+export {adminGetRecordingNames} from './queries/adminGetRecordingNames.js';
 export { bootstrapEmulatorAdmin } from "./dev/bootstrapEmulatorAdmin.js";
 export { beginSteamSignIn, steamAuthCallback } from "./auth/steamOpenId.js";
 export { seedReplayWarmupOpponent } from "./dev/seedReplayWarmupOpponent.js";
