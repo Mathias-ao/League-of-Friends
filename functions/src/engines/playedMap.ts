@@ -22,7 +22,7 @@ export function playedMap(config:any,facts:any):PlayedMap {
   const announced=pool.map(row=>pinned?Object.hasOwn(pinned,row)?pinned[row]:null:officialMapId(row));
   if(announced.includes(mapId))return answer('ANNOUNCED',name);
   // The Quick Search copy of a map has its own number. It is not accepted as announced, but it is no other map either.
-  const plain=(row:string)=>row.replace(/^QS /,'');
-  const copy=pool.some(row=>plain(row).toLowerCase()===plain(name).toLowerCase());
+  const plain=(row:string)=>row.trim().replace(/\s+/g,' ').toLowerCase().replace(/^qs /,'');
+  const copy=pool.some(row=>plain(row)===plain(name));
   return answer(announced.length&&!copy&&announced.every(id=>id!==null)?'OTHER':'UNVERIFIED',name);
 }

@@ -145,6 +145,10 @@ Before the first new Power Rating version: raise the 450-write limit in `process
 
 `functions/src/queries/directoryBattles.ts` adds two optional fields to each Battle that `getPlayerSiteDirectory` sends. `challengeArchetype` names the War Room challenge of a Battle without an Event, to whom and when [12 §3.2](design/12-war-room.md#32-access-and-veil) says; a new challenge adds its version there. `series` gives the format of a series and the Games each side has won by accepted results, null when not known. Only a series still being played reads its Games, together with the other reads of the page.
 
+### Map and civilizations played
+
+`statisticsMetadata` groups Games by the map their recording proves (`playedMap.ts`, [rule](design/07-statistics.md#which-games-are-compared-28-december-2026)). The group is worked out with each read, so nothing stored changes. Each Game of `getStatisticsExperience` says with `comparison` whether it may stand beside others, and the answer counts `awaitingReview`. `playedCivilization.ts` joins the recording's slots to the players; `getMatchDetail` (`playedCivilization`) and the Statistics show the civilizations only with an official result.
+
 ### State of a recording
 
 `functions/src/services/recordingStates.ts` tells how the recording of each open Game stands: being read, names need review, awaiting review or failed, with a code (`functions/src/engines/recordingState.ts`). The same answer goes with each Battle of `getPlayerSiteDirectory`, with the second part of `getEventDetail` and with each Game of `getMatchDetail`. Stored statuses do not change. `functions/src/engines/playedMap.ts` is the one comparison of the played map with the announced maps. Only a proven other map is `MAP_MISMATCH` and names both maps; an unknown, modded or contradicting map has its own code. The website chooses its words by code and never reads the English reason.

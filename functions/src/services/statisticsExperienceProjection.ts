@@ -11,6 +11,8 @@ import {selectBattleShowcase} from '../engines/eventRoundoffShowcase.js';
 import {RECOGNITION} from '../engines/recognitionBalance.js';
 import {nativeStatisticsExperienceInput} from '../engines/nativeStatisticsReadAdapter.js';
 import {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
+import {playedMap} from '../engines/playedMap.js';
+import {playedCivilizations} from '../engines/playedCivilization.js';
 import {collectReckoningStatistics} from './reckoningAuthority.js';
 export {battleGameManifest as statisticsGameManifest} from '../engines/battleGameManifest.js';
 
@@ -22,13 +24,15 @@ export function statisticsMetadata(matchId:string,gameId:string,match:any,game:a
   const iso=game.completedAt??match.completedAt??match.firstCompletedAt;
   const orderAtMs=typeof iso?.toMillis==='function'?iso.toMillis():typeof iso==='string'?Date.parse(iso):0;
   const config=game.gameConfigSnapshot??match.gameConfigSnapshot??{};
-  // Until the played map is retained in this read model, a multi-map or unknown
-  // pool cannot support cross-Game timing/record comparisons.
-  const comparisonConfig=config.maps?.pool?.length===1?config:{...config,recordScope:matchId+'/'+gameId};
+  // Games are compared under the map they were played on, whichever maps were announced. A Game whose recording proves no
+  // map stands alone.
+  const map=playedMap(config,source.matchFacts);
+  const comparisonConfig=map.name!==null?{...config,maps:{pool:[map.name]}}:{...config,maps:{pool:[]},recordScope:matchId+'/'+gameId};
   return {matchId,gameId,seasonId:match.seasonId??null,eventId:match.eventId??null,format:match.opponentKind==='AI'?'AI_WARMUP':match.format??'UNKNOWN',
     contextKey:[match.opponentKind==='AI'?'AI_WARMUP':match.format??'UNKNOWN',JSON.stringify(stable(comparisonConfig))].join(' · '),
     orderAtMs:Number.isFinite(orderAtMs)?orderAtMs:0,revision:Number(game.replayStatisticsRevision??1),sourceHash:source.sourceHash??'',
     eligible,exclusionReason:eligible?null:disputed?'Result disputed':'Official Game result pending',
+    playedMap:{name:map.name,announced:map.expected,kind:map.kind},
     winnerPlayerIds:eligible&&Array.isArray(game.canonicalResult?.winningPlayerIds)?game.canonicalResult.winningPlayerIds:null,
     act:match.scoringSnapshot?.rules?.act??null,affectsSeason:match.context?.affectsSeasonStats!==false,affectsLifetime:match.context?.affectsLifetimeStats!==false,
     roster:(game.players??[]).map((p:any)=>({...p,steamName:source.playerMapping?.find((m:any)=>m.playerId===p.playerId)?.sourceName??p.playerId})),mapping:source.playerMapping??[],opponents:source.opponentMapping??[]};
@@ -112,9 +116,15 @@ export async function collectStatistics(scope:StatisticsScope={},transaction?:Tr
       // Keep outcome eligibility unchanged. Only the existing fully qualified
       // ordinary native pending-source path can admit measurements separately.
       // Always overwrite cached flags, including forged or stale true values.
-      const sourceMeasurementsEligible=!!nativeQualified&&!base.eligible&&base.exclusionReason==='Official Game result pending'&&
+      const pending=!!nativeQualified&&!base.eligible&&base.exclusionReason==='Official Game result pending'&&
         !game.canonicalResult&&['READY','AWAITING_CONFIRMATION'].includes(game.status);
-      const measured:GameStatistics={...experience,...base,...manifest,sourceMeasurementsEligible,players:experience.players.map(p=>({...p,name:names.get(p.playerId)??p.playerId,team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:roster.find(r=>r.playerId===p.playerId)?.civilization??null}))};
+      const otherMap=base.playedMap?.kind==='OTHER';
+      const comparison=base.eligible?'SETTLED' as const:!pending?'EXCLUDED' as const:otherMap?'OTHER_MAP' as const:'AWAITING_REVIEW' as const;
+      // The Battle itself always shows its own measurements. Beside other Games, a proven other map is no sample.
+      const sourceMeasurementsEligible=pending&&(!!scope.matchId||!otherMap);
+      // The civilizations played become known with the official result.
+      const civilizations=base.eligible?playedCivilizations(source):new Map<string,string>();
+      const measured:GameStatistics={...experience,...base,...manifest,sourceMeasurementsEligible,comparison,players:experience.players.map(p=>({...p,name:names.get(p.playerId)??p.playerId,team:roster.find(r=>r.playerId===p.playerId)?.team??null,civilization:civilizations.get(p.playerId)??roster.find(r=>r.playerId===p.playerId)?.civilization??null}))};
       // The cards are worked out here, because the website never receives the bars.
       if(scope.matchId)measured.commendations=selectBattleShowcase({game:measured,match:{...match,matchId:matchSnapshot.id,
         status:match.activeResultDisputeId?'DISPUTED':match.status,participants:roster},resultPending:!game.canonicalResult&&['READY','COMPLETED'].includes(game.status)},RECOGNITION);
