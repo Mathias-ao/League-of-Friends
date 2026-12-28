@@ -19,6 +19,7 @@ import './Procession.css';
 import {DateLabel} from './Primitives';
 import {WithdrawDialog,answered,deeds} from './EventAnswer';
 import {PublishDialog} from './EventSummary';
+import {eventSteps} from '../domain/outlook';
 import {eventStanding} from '../domain/eventStanding';
 import {publishedEventWindow} from '../domain/eventPlaque';
 import {EventWarmupNote} from './EventWarmupNote';
@@ -213,6 +214,8 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     </button>
     {!audit&&!!winners.length&&<button className="text-button" onClick={()=>openMatch(match.matchId,true)}>War Audit</button>}</div>;
   })}</div>;
+  // The number counts what stands between the Event and its closing, not work that is due now.
+  const unsettled=data.finalisation?.blockers.length??0,councilNote='Event administration'+(unsettled?` · ${unsettled} still open before the Event can be closed`:'');
   const tabKey=(e:React.KeyboardEvent<HTMLButtonElement>,index:number)=>{
     let next=index;
     if(e.key==='ArrowRight')next=(index+1)%tabs.length;
@@ -232,7 +235,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       </div>
       <div className="event-icons">
         <button className="event-campaign-trigger" aria-label="Campaign Briefing" title="Campaign Briefing" onClick={()=>setStoryOpen(true)} aria-haspopup="dialog"><ScrollText size={21}/></button>
-        {admin&&<button ref={crown} aria-label="Emperor’s Council" title={data.finalisation?.blockers.length?'Action required · Emperor’s Council':'Emperor’s Council'} aria-haspopup="dialog" onClick={()=>setCouncil(true)}><Crown size={21}/>{!!data.finalisation?.blockers.length&&<b>{data.finalisation.blockers.length}</b>}{!data.finalisation?.blockers.length&&!!data.finalisation?.notices?.length&&<i aria-label="Information">i</i>}</button>}
+        {admin&&<button ref={crown} aria-label="Emperor’s Council" title={councilNote} aria-description={councilNote} aria-haspopup="dialog" onClick={()=>setCouncil(true)}><Crown size={21}/>{!!data.finalisation?.blockers.length&&<b>{data.finalisation.blockers.length}</b>}{!data.finalisation?.blockers.length&&!!data.finalisation?.notices?.length&&<i aria-label="Information">i</i>}</button>}
       </div>
       {roundoffPending&&warmups.filter(mine).length>1&&<DetailLoadState label="Counted warm-up note" error={props.roundoffState?.error} retry={props.roundoffState!.retry}/>}
       {countedWarmup&&<EventWarmupNote key={data.event.eventId+'/'+data.viewer.playerId} note={countedWarmup} event={data.event} matches={official} openMatch={openMatch}/>}
@@ -241,7 +244,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       <button className="primary" disabled={busy||!repository.publishEvent} onClick={()=>setPublishing(true)}>Publish</button><button className="text-button" onClick={()=>{setEditing(true);setCouncil(true);}}>Edit</button></div>}
     {publishing&&admin&&data.event.status==='DRAFT'&&<PublishDialog eventId={data.event.eventId} title={data.event.title} season={snapshot.season?.name} repository={repository} act={act} busy={busy} onClose={()=>setPublishing(false)} onPublished={()=>{setPublishing(false);onUpdated();}}/>}
     <nav className="event-details-tabs" role="tablist" aria-label="Event details">
-      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-mark={mark(id)} data-attention={attention(id)||undefined} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
+      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-mark={mark(id)} data-attention={attention(id)||undefined} data-plain={{scouts:'Progress and rewards',roundoff:'Results',briefing:'Registration',battles:undefined,main:undefined}[id]} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
         {id==='briefing'?<Shield size={18}/>:id==='battles'?<ScrollText size={18}/>:id==='main'?<Swords size={18}/>:id==='scouts'?<Eye size={18}/>:state==='locked'?<Lock size={18}/>:<Trophy size={18}/>}
         <span className="event-tab-label">{tabLabels[id]}</span><i className="event-phase-mark" aria-hidden="true"/></button>;})}
     </nav>
@@ -249,7 +252,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
     {!besideField&&nextStep?.icon!=='verdict'&&participation}
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
-    {admin&&council&&<RoundTableDialog council title={data.finalisation?.blockers.length?'Action required · Emperor’s Council':'Emperor’s Council'} onClose={()=>{setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
+    {admin&&council&&<RoundTableDialog council title="Emperor’s Council · Event administration" onClose={()=>{setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
       <EventLifecycle showClosure editing={editing} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
       {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated}/>}
@@ -284,6 +287,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
           !inactive&&<p>{place.state==='opens'&&data.event.status!=='DRAFT'?<>Registration opens <DateLabel value={data.event.signupOpensAt}/></>:place.label}</p>}
         {place.leave&&<button className="text-button" disabled={actionDisabled} onClick={()=>place.leave==='DECLINE'?void respond('NO'):setLeaving(true)}>{place.leave==='DECLINE'?'Decline':'Withdraw'}</button>}
       </div>
+      {place.state==='unanswered'&&<ol className="event-steps" aria-label="How this Event goes">{eventSteps(data.event).map(step=><li key={step}>{step}</li>)}</ol>}
       {place.act==='REGISTER'&&<p className="muster-deadline">{place.state==='declined'&&'You declined. '}{data.event.signupDeadlineAt&&<>Registration closes <DateLabel value={data.event.signupDeadlineAt}/></>}</p>}
       {leaving&&place.leave==='WITHDRAW'&&<WithdrawDialog event={data.event} warmups={warmups.filter(match=>mine(match)&&current(match))} checkedIn={present} viewerId={data.viewer.playerId} busy={actionDisabled} onClose={()=>setLeaving(false)} onWithdraw={()=>void respond('NO')}/>}
       <EventRules data={data}/>

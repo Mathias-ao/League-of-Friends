@@ -10,6 +10,7 @@ import {RetainerSummaryPanel} from './RetainerSummaryPanel';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import {RelationshipSlide} from './WarRoomRelationships';
 import {startSeasonStandingsRefresh} from './seasonStandingsRefresh';
+import type {ChronicleRoute} from './playersRoute';
 import type {ViewProps} from './App';
 
 const authorityError=(error:unknown)=>['functions/permission-denied','functions/unauthenticated','functions/not-found']
@@ -17,7 +18,7 @@ const authorityError=(error:unknown)=>['functions/permission-denied','functions/
   ((error as {code?:string})?.code==='functions/failed-precondition'&&/membership|linked/i.test((error as Error)?.message??''));
 type Loaded={type:'event';data:EventDetail}|{type:'match';data:MatchDetail}|{type:'player';data:PlayerProfile};
 /** `inline` places a player's profile in the page instead of a floating window. Reads, access checks and errors are the same. */
-export function DetailDialog(props:ViewProps&{inline?:boolean;actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab,audit?:boolean)=>void}){
+export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players page the open Chronicle stands in the address. */ chronicleRoute?:ChronicleRoute;actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab,audit?:boolean)=>void}){
   const {selection,repository,snapshot,requests}=props;
   const uid=props.authUid;
   const summaryAccess=useRef({snapshot,repository,uid});

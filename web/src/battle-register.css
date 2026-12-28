@@ -163,3 +163,5 @@
   .featured .register-open{justify-self:stretch;justify-content:center;padding-inline:.8rem}
   .register-tools select{flex:1 1 40%}
 }
+
+.register-quiet button{min-height:44px;padding:0 .3rem;border:0;background:none;color:#f0ca78;font:600 1rem Cinzel,serif;text-decoration:underline;text-underline-offset:.3em;cursor:pointer}

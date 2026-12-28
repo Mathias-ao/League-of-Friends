@@ -103,3 +103,10 @@
   .event-phase-mark {top:6px;right:6px}
 }
 @media(forced-colors:active){.event-details-tabs [data-phase=active] .event-phase-mark{background:Highlight;border-color:Highlight}}
+
+/* The plain function under a ceremonial name. */
+.event-details-tabs button[data-plain]{flex-wrap:wrap}
+.event-details-tabs button[data-plain]::after{content:attr(data-plain);flex-basis:100%;margin-top:-4px;font-size:.72rem;line-height:1.2;opacity:.85}
+.event-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem;margin:0 0 10px;padding:0;color:#d8c7a5;font-size:.86rem;list-style:none}
+.event-steps li+li::before{content:"›";margin:0 .45rem 0 .15rem;color:#b08a4b}
+@media(max-width:600px){.event-details-tabs button[data-plain]::after{display:none}}

@@ -265,7 +265,7 @@ test('confirmed player can send a repeated 2v2 Warmup challenge after Main resul
  const choose=async()=>{
   window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
-  const seat=document.querySelector<HTMLButtonElement>('[aria-label="Open player card for Rival"]');
+  const seat=document.querySelector<HTMLButtonElement>('[aria-label="Challenge Rival"]');
   assert.ok(seat);
   await act(async()=>seat.click());
   for(const name of ['Ally','Foe']){

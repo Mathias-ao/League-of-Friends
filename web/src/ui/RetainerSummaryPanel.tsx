@@ -2,6 +2,7 @@ import type {LeagueRepository} from '../domain/league';
 import {reputationStages,trackTitle} from '../domain/retainerStanding';
 import {summaryKinds,type RetainerSummary,type SummaryKind} from '../domain/retainerSummary';
 import {standingText} from './RevealedRetainer';
+import {ReadingMark} from './DetailSection';
 import {ReputationInsignia} from './CourtArt';
 import type {ReliefTrack} from './ReputationRelief';
 import {useServerRead} from './useServerRead';
@@ -21,7 +22,7 @@ function One({repository,playerId,kind,pending='Developing.'}:{repository:Summar
   const value=read.value;
   return <section aria-label={title[kind]}><h4 className={pending==='Retainer'?'visually-hidden':undefined}>{title[kind]}</h4>
     {read.error||value==='sealed'?<p role="alert">{value==='sealed'?'Not open to you yet.':'Summary unavailable.'} <button type="button" disabled={read.loading} onClick={()=>void read.retry()}>Retry</button></p>
-      :!value?<p role="status">Reading…</p>
+      :!value?<ReadingMark/>
       :value.state==='PENDING'?<p>{pending}</p>
       :'identity' in value?<p>{value.identity.name}</p>
       :'sliders' in value?<ul>{value.sliders.map(slider=><li key={slider.axis} className="summary-axis">

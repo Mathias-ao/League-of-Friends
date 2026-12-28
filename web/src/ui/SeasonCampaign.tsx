@@ -2,6 +2,7 @@ import {useState,type ReactNode} from 'react';
 import {ArrowRight,BookOpen,Crown,Flag,RefreshCw,ScrollText,Swords} from 'lucide-react';
 import {LeagueEvent,LeagueService,currentLeagueEvent,eventBanner,eventMoments,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
 import {assignmentStatus,currentEventAssignments,publishedEventTime,publishedEventWindow,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
+import {awaitingEmperor,outlook} from '../domain/outlook';
 import {eventStanding} from '../domain/eventStanding';
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
@@ -90,14 +91,15 @@ function NextEvent({event,now,props}:{event:PlaqueEvent;now:number;props:Campaig
 export function SeasonCampaign(props:Campaign){
   const {snapshot:s,preview,busy,enter,openEvent,openPlayer,onRules,onAdminister}=props;
   const now=useScheduleClock(eventMoments(s)),next=currentLeagueEvent(s,now) as (EventRecord&PlaqueEvent)|undefined,viewerId=s.viewer?.playerId,tiles=eventTiles(s,next?.eventId,now);
+  const waiting=onAdminister?awaitingEmperor(s,now).length:0,administration='Season administration'+(waiting?`, ${waiting} waiting for you`:'');
   return <div className="season-page">
     <section className="retainer-gallery season-campaign">
       <header className="inscription"><small>Season {numeral(s.seasonPlan?.number??1)}</small><h1>{s.season!.name}</h1>
-        <div className="campaign-tools">{!!viewerId&&viewerId===s.emperor?.playerId&&onAdminister&&<button type="button" title="Season administration" onClick={onAdminister}><Crown size={18} aria-hidden="true"/><span className="visually-hidden">Season administration</span></button>}
+        <div className="campaign-tools">{!!viewerId&&viewerId===s.emperor?.playerId&&onAdminister&&<button type="button" title={administration} onClick={onAdminister}><Crown size={18} aria-hidden="true"/><span className="visually-hidden">{administration}</span>{waiting>0&&<b aria-hidden="true">{waiting}</b>}</button>}
           {!preview&&props.refreshStandings&&<button type="button" title="Refresh standings" disabled={busy} onClick={props.refreshStandings}><RefreshCw size={17} aria-hidden="true"/><span className="visually-hidden">Refresh standings</span></button>}
-          <button type="button" title="Season rules" onClick={onRules}><BookOpen size={18} aria-hidden="true"/><span className="visually-hidden">Season rules</span></button></div></header>
+          <button type="button" className="campaign-rules" onClick={onRules}><BookOpen size={18} aria-hidden="true"/>Rules</button></div></header>
       {tiles.length>0&&<EventGallery tiles={tiles} open={tile=>openEvent(tile.id,tile.state==='concluded'?'roundoff':undefined)}/>}
-      {next?<NextEvent key={next.eventId} event={next} now={now} props={props}/>:<p className="campaign-quiet">The next Event has not been announced.</p>}
+      {next?<NextEvent key={next.eventId} event={next} now={now} props={props}/>:<p className="campaign-quiet">{outlook(s,now).text}</p>}
     </section>
     <SeasonStanding snapshot={s} next={next} openPlayer={openPlayer} enter={enter}/>
   </div>;

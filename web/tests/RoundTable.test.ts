@@ -12,7 +12,7 @@ const baron={playerId:'b',steamName:'Baron'};
 const captain={playerId:'c',steamName:'Captain'};
 const duke={playerId:'d',steamName:'Duke'};
 const deadline='2026-03-20T00:00:00Z';
-const cardSelector=(name:string)=>`button[aria-label="Open player card for ${name}"]`;
+const cardSelector=(name:string)=>`:is(button[aria-label="Open player card for ${name}"],button[aria-label="Challenge ${name}"])`;
 const invitation=(challengeId:string,status:string,challengerPlayerId='b',guestPlayerId='a'):EventWarmupInvitation=>({
   challengeId,status,challengerPlayerId,guestPlayerId,challengerName:challengerPlayerId==='b'?'Baron':'Third-party challenger',
   guestName:guestPlayerId==='a'?'Archer':'Third-party guest',deadlineAt:deadline,
@@ -77,7 +77,7 @@ test('Mercenary offers use private correspondence and mutual consent opens the B
     Object.assign(row,{status:'ACCEPTED',matchId:'M-MERC'});
     data.matches=[{matchId:'M-MERC',format:'ONE_V_ONE',status:'READY',participants:[archer,baron]}];
     await ctx.paint(data);
-    assert.match(document.body.textContent!,/Battle agreed/);
+    assert.match(document.body.textContent!,/Mercenary Match with Baron · agreed/);
     await ctx.click(document.querySelector('.round-table-letters button'));
     await ctx.click(ctx.button('Open Battle'));
     assert.deepEqual(ctx.openMatches,['M-MERC']);
@@ -246,13 +246,13 @@ test('accepted scroll shows frozen Arabia terms after Arena is announced and sta
     data.warmup!.challenges=[accepted,pending];
     data.matches=[{matchId:'M1',format:'ONE_V_ONE',status:'READY',participants:[archer,baron]}];
     await ctx.paint(data);
-    await ctx.click(document.querySelector('.round-table-letters button[title$="Battle agreed"]'));
+    await ctx.click(document.querySelector('.round-table-letters button[title="Agreed with Baron"]'));
     let card=document.querySelector('dialog[open]')!;
     assert.match(card.textContent!,/Arabia duel/);
     assert.doesNotMatch(card.textContent!,/Arena/);
     assert.equal(card.querySelector('dd')?.textContent?.split(' · ')[0],'Arabia');
     await ctx.click(card.querySelector('[aria-label="Close Round Table card"]'));
-    await ctx.click(document.querySelector('.round-table-letters button[title$="Awaiting your reply"]'));
+    await ctx.click(document.querySelector('.round-table-letters button[title^="Baron challenged you · reply by"]'));
     assert.equal(ctx.button('Accept challenge')?.disabled,false);
 
     data.warmup!.challenges=[{...accepted,option:null},{...pending,status:'EXPIRED'}];
@@ -269,6 +269,26 @@ test('accepted scroll shows frozen Arabia terms after Arena is announced and sta
     await ctx.click(ctx.button('Open Battle'));
     assert.deepEqual(ctx.openMatches,['M1']);
   } finally {await ctx.close();}
+});
+
+test('each seat says how the viewer and that player stand, and opens the matching letter',async()=>{
+  const ctx=await mounted({challengeEventWarmup:async()=>{},respondEventWarmup:async()=>{}});
+  try{
+    const data=event();
+    data.warmup!.challenges=[invitation('in','PENDING'),{...invitation('out','PENDING','a','c'),challengerName:'Archer',guestName:'Captain'}];
+    await ctx.paint(data);
+    const word=(name:string)=>[...document.querySelectorAll('.round-table-seat')].find(seat=>seat.querySelector('strong')!.textContent===name)!.querySelector('small')!.textContent;
+    assert.deepEqual([word('Baron'),word('Captain'),word('Duke'),word('You')],['Answer','Waiting','Challenge','Open']);
+    assert.ok(document.querySelector('.round-table-letters button[title^="Waiting for Captain · reply by"]'));
+    await ctx.click(document.querySelector(cardSelector('Baron')));
+    assert.ok(ctx.button('Accept challenge'),'the seat opens the letter that waits for an answer');
+    // The open card covers the table; a click on another letter opens that one at once.
+    const letter=document.querySelector<HTMLButtonElement>('.round-table-letters button[title^="Waiting for Captain"]')!;
+    document.elementFromPoint=()=>letter;
+    await ctx.click(document.querySelector('dialog[open]'));
+    assert.equal(document.querySelectorAll('dialog[open]').length,1);
+    assert.match(document.querySelector('dialog[open] h4')!.textContent!,/Waiting for Captain/);
+  }finally{await ctx.close();}
 });
 
 test('Round Table links live pairings and ignores cancelled and proposed Battles',async()=>{

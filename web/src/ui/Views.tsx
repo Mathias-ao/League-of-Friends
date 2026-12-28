@@ -46,8 +46,8 @@ export function EventsView(props:ViewProps){
       <Empty title="Between two Seasons" icon="flag">Events return when the Emperor opens the next Season.</Empty>}/>
   </section>;
 }
-export function BattlesView({snapshot,openMatch}:ViewProps){
-  return <BattleRegister snapshot={snapshot} openMatch={openMatch}/>;
+export function BattlesView({snapshot,openMatch,openEvent,navigate}:ViewProps){
+  return <BattleRegister snapshot={snapshot} openMatch={openMatch} openEvent={openEvent} navigate={navigate}/>;
 }
 export function PlayersView({snapshot,profile}:Pick<ViewProps,'snapshot'>&Pick<Parameters<typeof RetainerGallery>[0],'profile'>){
   return <RetainerGallery snapshot={snapshot} profile={profile}/>;

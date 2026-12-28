@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {LeagueRepository} from '../domain/league';
+import {ReadingMark} from './DetailSection';
 import type {LivingHistory} from '../domain/livingHistory';
 
 const affinity={DORMANT:'Dormant',OCCASIONAL:'Occasional',PRACTISED:'Practised',FAVOURED:'Favoured'} as const;
@@ -53,7 +54,7 @@ export function PlayerLivingHistory({repository,ownerId,identityOnly=false,book=
   const showSliders=sliders?.length===axisIds.length&&axisIds.every(id=>sliders.some(slider=>slider.axis===id));
   return <section aria-label="Living History">
     <h3>{selected?.name??'Retainer'}</h3>
-    {pending&&<p role="status">Reading Living History…</p>}
+    {pending&&<ReadingMark/>}
     {error&&<p role="alert">Living History is unavailable. <button onClick={()=>void load()}>Retry</button></p>}
     {history&&<><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>Identity collection</button>
       {open&&<ul>{history.identities.map(identity=><li key={identity.id}>

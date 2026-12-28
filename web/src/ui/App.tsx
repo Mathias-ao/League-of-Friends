@@ -1,7 +1,10 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type Ref} from 'react';
 import {ArrowRight,ChevronLeft,ChevronRight,Pause,Play,Shield,Swords,Users,ChartNoAxesCombined,Flag,LogOut,Check,LoaderCircle} from 'lucide-react';
-import {canBrowseLeague,currentLeagueEvent,emptySnapshot,type LeagueRepository,type LeagueSnapshot,type Page,type EmperorsFavorBatch} from '../domain/league';
-import {lombardia,brand} from '../data/content';
+import {canBrowseLeague,currentLeagueEvent,emptySnapshot,eventBanner,eventMoments,type LeagueRepository,type LeagueSnapshot,type Page,type EmperorsFavorBatch} from '../domain/league';
+import {brand,season} from '../data/content';
+import {awaitingEmperor} from '../domain/outlook';
+import {publishedEventTime} from '../domain/eventPlaque';
+import {useScheduleClock} from '../hooks/useScheduleClock';
 import {Avatar,Modal,Sigil} from './Primitives';
 import {AofSeal} from './AofSeal';
 import {FrontPageNotifications} from './FrontPageNotifications';
@@ -33,7 +36,9 @@ export interface ViewProps {
   refreshStandings?:()=>void;
 }
 type DialogState={type:'rules'}|{type:'story'}|{type:'account'}|{type:'favor-admin'}|{type:'season-admin'}|{type:'favors';data:EmperorsFavorBatch}|DetailSelection|null;
-function pageFromHash():Page|null{return pages.find(p=>'#'+p.id===location.hash)?.id??null;}
+/** The written opening belongs to the first Season alone. */
+const storyTold=(snapshot:LeagueSnapshot)=>!snapshot.season||snapshot.season.name===season.display.title||snapshot.season.seasonId===season.seasonId;
+function pageFromHash():Page|null{return pages.find(p=>'#'+p.id===location.hash.split('/')[0])?.id??null;}
 function clearHash(){history.replaceState(null,'',location.pathname+location.search);}
 export const BOOTSTRAP_ABORT_RETRY_DELAYS_MS=[1000,2000] as const;
 export function App({repository,env=import.meta.env}:{repository:LeagueRepository;env?:ImportMetaEnv}){
@@ -159,11 +164,12 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
         return;
       }
       setPage(next??'season');setSectionOpen(next!==null);
-      if(next)requestAnimationFrame(()=>navRef.current?.scrollIntoView({behavior:'smooth',block:'start'}));
+      // A step within the same page, such as closing the Chronicle, stays where it is.
+      if(next&&!(sectionOpen&&next===page))requestAnimationFrame(()=>navRef.current?.scrollIntoView({behavior:'smooth',block:'start'}));
     };
     addEventListener('hashchange',syncLocation);addEventListener('popstate',syncLocation);
     return ()=>{removeEventListener('hashchange',syncLocation);removeEventListener('popstate',syncLocation);};
-  },[canBrowse,loading,snapshot.membership]);
+  },[canBrowse,loading,snapshot.membership,page,sectionOpen]);
   useEffect(()=>{
     if(loading)return;
     if(!canBrowse){
@@ -268,15 +274,15 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
   const opened=grandOpened(snapshot,env),shownPage:Page=page==='players'||page==='war-room'?opened?'war-room':'players':page;
   useEffect(()=>{
     // The other address of the same destination is corrected in place: no step in the history.
-    if(!loading&&canBrowse&&sectionOpen&&['#players','#war-room'].includes(location.hash)&&location.hash!=='#'+shownPage&&page!==shownPage)
+    if(!loading&&canBrowse&&sectionOpen&&['#players','#war-room'].includes(location.hash.split('/')[0])&&location.hash.split('/')[0]!=='#'+shownPage&&page!==shownPage)
       history.replaceState(history.state,'',location.pathname+location.search+'#'+shownPage);
   },[loading,canBrowse,sectionOpen,page,shownPage]);
-  const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView snapshot={snapshot} profile={(id,choose)=><DetailDialog key={id} {...props} inline openPlayer={choose}
+  const pageContent=useMemo(()=>shownPage==='events'?<EventsView {...props}/>:shownPage==='battles'?<BattlesView {...props}/>:shownPage==='players'?<PlayersView snapshot={snapshot} profile={(id,choose,chronicle)=><DetailDialog key={id} {...props} inline chronicleRoute={chronicle} openPlayer={choose}
     authUid={snapshotUid.current} selection={{type:'player',id,request:0}} requests={detailReads.current} onClose={()=>{}}/>}/>:shownPage==='statistics'?<SeasonStatisticsView snapshot={snapshot} preview={preview} repository={repository} openPlayer={openPlayer} openMatch={openMatch}/>:shownPage==='war-room'?(mayReadImperialRoom(snapshot,repository,snapshotUid.current,env)?<ImperialWarRoom
     key={JSON.stringify([snapshotUid.current,snapshot.viewer?.playerId,snapshot.season?.seasonId])} {...props} onClear={setRoomClear} authUid={snapshotUid.current}
     openProfile={(id,context,pair)=>void detail('player',id,false,undefined,undefined,{...context,pair})}/>:
     <p role="status">The War Room could not be verified for this account. Reload to try again.</p>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})} onAdminister={()=>setDialog({type:'season-admin'})}/>,[snapshot,page,preview,busy,repository]);
-  const title=dialog?.type==='rules'?'The rules of the campaign':dialog?.type==='story'?'The War for Lombardia':dialog?.type==='account'?'Your league identity':dialog?.type==='favor-admin'?"Issue Emperor's Favors":dialog?.type==='season-admin'?'Season administration':dialog?.type==='favors'?dialog.data.batchName:'';
+  const title=dialog?.type==='rules'?'The rules of the campaign':dialog?.type==='story'?season.display.title:dialog?.type==='account'?'Your league identity':dialog?.type==='favor-admin'?"Issue Emperor's Favors":dialog?.type==='season-admin'?'Season administration':dialog?.type==='favors'?dialog.data.batchName:'';
   const showContent=sectionOpen||showSeasonGate||(!leagueEntryVisible&&!!error);
   const visibleDetailActionError=dialog&&'id' in dialog&&detailActionError?.request===dialog.request&&
     detailActionError.epoch===authEpoch.current&&accessCurrent(repository,detailActionError.uid)&&
@@ -291,7 +297,7 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
           <a className="brand" href="/" onClick={e=>{e.preventDefault();returnHome();}}><span className="brand-top">{brand.name}</span><span className="brand-bottom">AN AGE OF EMPIRES II LEAGUE</span></a>
           <div className="header-account">{snapshot.viewer?<button className="profile-button" onClick={()=>setDialog({type:'account'})}><Avatar player={snapshot.viewer}/><span>{snapshot.viewer.steamName}</span></button>:<span className="sign-in"><Shield size={16}/>League gate</span>}</div>
         </div></header>
-        <Hero onStory={()=>setDialog({type:'story'})} onEvent={()=>{const next=currentLeagueEvent(snapshot);next?openEvent(next.eventId):setDialog({type:'story'});}}/>
+        <Hero snapshot={snapshot} canBrowse={canBrowse} onStory={()=>setDialog({type:'story'})} openEvent={openEvent}/>
       </div>
       {/* The navigation itself stays in sight, so the place where it begins is what a chosen section scrolls to. */}
       <div ref={navRef}/>
@@ -328,16 +334,23 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
     {busy&&<div className="working" role="status"><LoaderCircle size={16} className="spin"/>Working…</div>}
     {dialog&&'id' in dialog?<DetailDialog key={dialog.type+':'+dialog.id+(dialog.room?':'+dialog.request:'')} {...props} actionError={visibleDetailActionError} authUid={snapshotUid.current} selection={dialog} requests={detailReads.current} openMatchFromEvent={dialog.type==='event'?(id,tab,audit)=>openMatchFromEvent(dialog,id,tab,audit):undefined} onClose={()=>closeDetail(dialog)}/>:dialog&&<Modal key={dialog.type} title={title} wide={['favor-admin','favors','season-admin'].includes(dialog.type)} onClose={()=>{detailRequest.current++;setDialog(null);setError('');}}>
       {error&&<div className="alert" role="alert">{error}</div>}
-      {dialog.type==='rules'?<Rules/>:dialog.type==='story'?<article className="story"><span className="eyebrow">EVENT I · LOMBARDIA</span>{lombardia.story.brief.map(p=><p key={p}>{p}</p>)}<div className="story-facts"><span>4v4</span><span>Lombardia</span><span>Standard Victory</span></div></article>:
-       dialog.type==='account'?<><div className="account-heading">{snapshot.viewer&&<Avatar player={snapshot.viewer} large/>}<div><h3>{snapshot.viewer?.steamName}</h3><p>{snapshot.membership==='ACTIVE'?'League member':snapshot.membership.toLowerCase()}</p></div></div><p>Your league identity persists between seasons.</p><div className="stack">{snapshot.membership==='ACTIVE'&&<button className="primary" onClick={()=>snapshot.viewer&&openPlayer(snapshot.viewer.playerId)}>View profile</button>}{snapshot.viewer?.role==='ADMIN'&&<button className="primary" onClick={()=>setDialog({type:'favor-admin'})}>Issue Emperor's Favors</button>}{snapshot.membership==='ACTIVE'&&snapshot.viewer?.role==='ADMIN'&&!preview&&<button className="primary" onClick={()=>setDialog({type:'season-admin'})}>Season administration</button>}<button className="text-button" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}><LogOut size={16}/>Sign out</button></div></>:
+      {dialog.type==='rules'?<Rules/>:dialog.type==='story'?<article className="story"><span className="eyebrow">SEASON I</span>{season.story.brief.map(p=><p key={p}>{p}</p>)}</article>:
+       dialog.type==='account'?<><div className="account-heading">{snapshot.viewer&&<Avatar player={snapshot.viewer} large/>}<div><h3>{snapshot.viewer?.steamName}</h3><dl className="account-facts"><div><dt>League role</dt><dd>{snapshot.membership!=='ACTIVE'?snapshot.membership.toLowerCase():snapshot.viewer?.role==='ADMIN'?'Administrator':'Member'}</dd></div>
+         {snapshot.membership==='ACTIVE'&&<div><dt>Title</dt><dd>{snapshot.viewer?.playerId===snapshot.emperor?.playerId?'Emperor':'Retainer'}</dd></div>}</dl></div></div><p>Your league identity persists between seasons.</p><div className="stack">{snapshot.membership==='ACTIVE'&&<button className="primary" onClick={()=>snapshot.viewer&&openPlayer(snapshot.viewer.playerId)}>View profile</button>}{snapshot.viewer?.role==='ADMIN'&&<button className="primary" onClick={()=>setDialog({type:'favor-admin'})}>Issue Emperor's Favors</button>}{snapshot.membership==='ACTIVE'&&snapshot.viewer?.role==='ADMIN'&&!preview&&<button className="primary" onClick={()=>setDialog({type:'season-admin'})}>Season administration</button>}<button className="text-button" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}><LogOut size={16}/>Sign out</button></div></>:
        dialog.type==='favor-admin'?<FavorGeneratorForm busy={busy} onGenerate={generateFavors}/>:
-       dialog.type==='season-admin'?<><SeasonAdministration {...props} authUid={snapshotUid.current}/>
+       dialog.type==='season-admin'?<><EmperorsAgenda snapshot={snapshot} openEvent={openEvent} openMatch={openMatch}/><SeasonAdministration {...props} authUid={snapshotUid.current}/>
          {/* The Emperor opens the War Room here, and the opening leads into the room. */}
          {canBrowse&&!opened&&<ImperialOpeningControls {...props} env={env} authUid={snapshotUid.current} onOpened={()=>void refresh().then(()=>openSection('war-room'))}/>}</>:
        dialog.type==='favors'?<FavorBatchSheet batch={dialog.data}/>:
        null}
     </Modal>}
   </>;
+}
+/** What waits for the Emperor, named and one click away. */
+function EmperorsAgenda({snapshot,openEvent,openMatch}:Pick<ViewProps,'snapshot'|'openEvent'|'openMatch'>){
+  const items=awaitingEmperor(snapshot);
+  return items.length?<section className="emperors-agenda" aria-label="Waiting for you"><h3>Waiting for you</h3><ul>{items.map(item=>
+    <li key={item.key}><button type="button" onClick={()=>item.eventId?openEvent(item.eventId):openMatch(item.matchId!)}>{item.text}<ArrowRight size={16} aria-hidden="true"/></button></li>)}</ul></section>:null;
 }
 function LeagueEntryGate({snapshot,loading,preview,busy,repository,act,error,bootstrapAborted,retry}:{snapshot:LeagueSnapshot;loading:boolean;preview:boolean;busy:boolean;repository:LeagueRepository;act:ViewProps['act'];error:string;bootstrapAborted:boolean;retry:()=>void}){
   const [name,setName]=useState(''),[discord,setDiscord]=useState(''),[favor,setFavor]=useState('');
@@ -346,7 +359,7 @@ function LeagueEntryGate({snapshot,loading,preview,busy,repository,act,error,boo
   const signOut=()=>{void act(()=>repository.signOut(),'Signed out.');};
   if(loading)return <div className="league-entry-overlay"><section className="league-entry-slab" role="dialog" aria-modal="true" aria-labelledby="league-entry-title"><AofSeal variant="full" tone="ceremonial" size={104} className="league-entry-seal"/><h1 id="league-entry-title">Age of Friends</h1><div className="league-entry-loading" role="status">Opening the league…</div></section></div>;
   if(bootstrapAborted)return <div className="league-entry-overlay"><section className="league-entry-slab" role="dialog" aria-modal="true" aria-labelledby="league-entry-title"><Shield className="league-entry-mark" strokeWidth={1}/><h1 id="league-entry-title">The league is updating</h1><p className="league-entry-lead" role="alert">{error}</p><button className="league-entry-primary" disabled={busy} onClick={retry}>Retry</button></section></div>;
-  if(snapshot.membership==='SIGNED_OUT')return <div className="league-entry-overlay"><section className="league-entry-slab" role="dialog" aria-modal="true" aria-labelledby="league-entry-title"><Shield className="league-entry-mark" strokeWidth={1}/><span className="eyebrow">AGE OF FRIENDS · PRIVATE LEAGUE</span><h1 id="league-entry-title">Enter the league</h1><p className="league-entry-lead">Raise a banner of your own, or return under the one you already carry. Your Steam account carries your league identity between visits. New banners present an Emperor's Favor after Steam recognizes them.</p><div className="league-entry-rule"/><div className="league-entry-actions"><button className="league-entry-primary" disabled={busy} onClick={steam}>Sign in with Steam<ArrowRight size={18}/></button></div>{error&&<div className="league-entry-error" role="alert">{error}</div>}<p className="league-entry-note">Steam identifies the player. The Emperor's Favor admits the banner.</p></section></div>;
+  if(snapshot.membership==='SIGNED_OUT')return <div className="league-entry-overlay"><section className="league-entry-slab" role="dialog" aria-modal="true" aria-labelledby="league-entry-title"><Shield className="league-entry-mark" strokeWidth={1}/><span className="eyebrow">AGE OF FRIENDS · PRIVATE LEAGUE</span><h1 id="league-entry-title">Enter the league</h1><p className="league-entry-lead">New here? Ask the Emperor for an Emperor’s Favor, your invitation code. You enter it once, after signing in with Steam.</p><div className="league-entry-rule"/><div className="league-entry-actions"><button className="league-entry-primary" disabled={busy} onClick={steam}>Sign in with Steam<ArrowRight size={18}/></button></div>{error&&<div className="league-entry-error" role="alert">{error}</div>}</section></div>;
   if(snapshot.membership==='UNLINKED')return <div className="league-entry-overlay"><section className="league-entry-slab" role="dialog" aria-modal="true" aria-labelledby="league-entry-title"><AofSeal variant="full" tone="ceremonial" size={104} className="league-entry-seal"/><span className="eyebrow">THE EMPEROR'S FAVOR</span><h1 id="league-entry-title">Present your Favor</h1><p className="league-entry-lead">Steam has identified your account. Admission to Age of Friends now requires a one-use Favor issued by the Emperor.</p><form className="league-entry-form" onSubmit={e=>{e.preventDefault();void act(()=>repository.requestMembership(name.trim(),discord.trim(),favor),'The Emperor has granted his Favor.');}}><label className="favor-field">Emperor's Favor<input className="favor-code-input" required maxLength={6} value={favor} onChange={e=>setFavor(e.target.value.toUpperCase().replace(/[\s-]+/g,'').slice(0,6))} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="K7M4Q9"/></label><p className="favor-help">Six characters · I, O, 0 and 1 are never used.{preview&&<> · Preview Favor: <strong>K7M4Q9</strong></>}</p><div className="league-entry-rule"/><span className="eyebrow">YOUR LEAGUE IDENTITY</span><label>League alias<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} autoComplete="nickname" placeholder="Your league alias"/></label><p className="favor-help">Your verified Steam name is appended to your league alias. Earlier Steam names are retained for recording identification.</p><label>Discord name · optional<input maxLength={100} value={discord} onChange={e=>setDiscord(e.target.value)} placeholder="Your Discord name"/></label><button className="league-entry-primary" disabled={busy||!name.trim()||!favorReady}>Invoke the Favor<ArrowRight size={18}/></button></form>{error&&<div className="league-entry-error" role="alert">{error}</div>}<button className="league-entry-secondary" disabled={busy} onClick={signOut}>Use another Steam account</button></section></div>;
   if(snapshot.membership==='PENDING')return <div className="league-entry-overlay"><section className="league-entry-slab" role="dialog" aria-modal="true" aria-labelledby="league-entry-title"><Shield className="league-entry-mark" strokeWidth={1}/><span className="eyebrow">LEAGUE MEMBERSHIP</span><h1 id="league-entry-title">Banner awaiting approval</h1><p className="league-entry-lead">This older membership request still requires administrator approval before the league can be entered.</p><div className="league-entry-status">Membership request pending</div>{error&&<div className="league-entry-error" role="alert">{error}</div>}<button className="league-entry-secondary" disabled={busy} onClick={signOut}>Sign out</button></section></div>;
   return <div className="league-entry-overlay"><section className="league-entry-slab" role="dialog" aria-modal="true" aria-labelledby="league-entry-title"><Shield className="league-entry-mark" strokeWidth={1}/><span className="eyebrow">LEAGUE MEMBERSHIP</span><h1 id="league-entry-title">The gate is closed</h1><p className="league-entry-lead">Your league membership is not currently active. Contact the league administrator to restore access.</p><div className="league-entry-status">{snapshot.membership.replaceAll('_',' ')}</div>{error&&<div className="league-entry-error" role="alert">{error}</div>}<button className="league-entry-secondary" disabled={busy} onClick={signOut}>Sign out</button></section></div>;
@@ -379,28 +392,29 @@ function SeasonAccessGate({gateRef,snapshot,busy,enter}:{gateRef:Ref<HTMLElement
   if(!snapshot.season)return <section ref={gateRef} className="season-access-gate" aria-labelledby="season-access-title"><div className="season-access-card"><Sigil kind="flag" size={42}/><span className="eyebrow">BETWEEN CAMPAIGNS</span><h1 id="season-access-title">The next season is being prepared</h1><p>Your league identity is ready. Season entry will open when the next campaign is announced.</p><div className="season-access-actions"><p className="season-access-note">Return when the next campaign is called.</p></div></div></section>;
   return <section ref={gateRef} className="season-access-gate" aria-labelledby="season-access-title"><div className="season-access-card"><Sigil kind="flag" size={42}/><span className="eyebrow">THE CURRENT CAMPAIGN</span><h1 id="season-access-title">Enter {snapshot.season.name}</h1><p>Your league banner is raised. Enter the current season to unlock its standings, events, battles, players and statistics.</p><div className="season-access-actions"><button className="season-access-primary" disabled={busy} onClick={enter}>Enter Season {numeral(snapshot.seasonPlan?.number??1)}<ArrowRight size={18}/></button><p className="season-access-note">One league identity. A fresh entry for every season.</p></div></div></section>;
 }
-function Hero({onStory,onEvent}:{onStory:()=>void;onEvent:()=>void}){
-  const [slide,setSlide]=useState(0),[paused,setPaused]=useState(false),[interacting,setInteracting]=useState(false),[failedArtwork,setFailedArtwork]=useState<string|null>(null);
-  const base=import.meta.env?.BASE_URL??'/';
-  const artworks=[
-    `${base}artwork/season-fiefdom.png`,
-    `${base}artwork/event-lombardia.png`
-  ];
-  const artwork=artworks[slide];
-  useEffect(()=>{if(paused||interacting||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const timer=setInterval(()=>setSlide(s=>1-s),12000);return ()=>clearInterval(timer);},[paused,interacting]);
-  const change=()=>{setSlide(s=>1-s);setPaused(true);};
-  return <section className="hero" aria-label="League news" aria-roledescription="carousel" onMouseEnter={()=>setInteracting(true)} onMouseLeave={()=>setInteracting(false)} onFocus={()=>setInteracting(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setInteracting(false);}}>
-    {failedArtwork!==artwork&&<img key={artwork} src={artwork} alt={slide===0?'The Fiefdom of Bad Neighbors':'The War for Lombardia'} fetchPriority="high" onError={()=>setFailedArtwork(artwork)}/>} 
-    <div className="hero-shade"/><div className="hero-content" key={slide}><span className="eyebrow">{slide===0?'SEASON I · THE FIRST CAMPAIGN':'EVENT I · THE CALL TO WAR'}</span><h2>{slide===0?<>THE FIEFDOM<br/>OF BAD NEIGHBORS</>:<>LOMBARDIA<br/>STANDS DIVIDED</>}</h2><p>{slide===0?'Good fences make good neighbors. Castles make better ones.':'Eight factions. Two grand alliances. One battlefield.'}</p><button className="hero-link" onClick={slide===0?onStory:onEvent}>{slide===0?'Read the opening story':'Answer the call'}<ArrowRight size={17}/></button></div>
-    <div className="hero-bottom"><div className="carousel-controls"><button aria-label="Previous story" onClick={change}><ChevronLeft size={17}/></button>{[0,1].map(i=><button key={i} className={'slide-dot '+(slide===i?'active':'')} aria-label={'Show story '+(i+1)} aria-pressed={slide===i} onClick={()=>{setSlide(i);setPaused(true);}}/>)}<button aria-label="Next story" onClick={change}><ChevronRight size={17}/></button><button aria-label={paused?'Play stories':'Pause stories'} onClick={()=>setPaused(!paused)}>{paused?<Play size={13}/>:<Pause size={13}/>}</button></div></div>
+/** The Season's own story, and the next Event once there is one. Nothing stands here that does not exist. */
+function Hero({snapshot,canBrowse,onStory,openEvent}:{snapshot:LeagueSnapshot;canBrowse:boolean;onStory:()=>void;openEvent:(id:string)=>void}){
+  const now=useScheduleClock(eventMoments(snapshot)),next=canBrowse?currentLeagueEvent(snapshot,now):undefined;
+  const [at,setSlide]=useState(0),[paused,setPaused]=useState(false),[interacting,setInteracting]=useState(false),[failedArtwork,setFailedArtwork]=useState<string|null>(null);
+  const seasonArt=(import.meta.env?.BASE_URL??'/')+'artwork/season-fiefdom.png',told=storyTold(snapshot);
+  const slide=next?at:0,artwork=slide?eventBanner(next!)??seasonArt:seasonArt;
+  useEffect(()=>{if(!next||paused||interacting||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const timer=setInterval(()=>setSlide(s=>1-s),12000);return ()=>clearInterval(timer);},[!next,paused,interacting]);
+  const change=()=>{setSlide(1-slide);setPaused(true);};
+  return <section className="hero" aria-label="League news" aria-roledescription={next?'carousel':undefined} onMouseEnter={()=>setInteracting(true)} onMouseLeave={()=>setInteracting(false)} onFocus={()=>setInteracting(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setInteracting(false);}}>
+    {failedArtwork!==artwork&&<img key={artwork} src={artwork} alt="" fetchPriority="high" onError={()=>setFailedArtwork(artwork)}/>}
+    <div className="hero-shade"/><div className="hero-content" key={slide}>{slide?<><span className="eyebrow">THE NEXT EVENT · {publishedEventTime(next!.startsAt,next!.timezone)}</span><h2>{next!.title}</h2>{next!.motto&&<p>{next!.motto}</p>}
+        <button className="hero-link" onClick={()=>openEvent(next!.eventId)}>View the Event<ArrowRight size={17}/></button></>:
+      <><span className="eyebrow">{told?'SEASON I · THE FIRST CAMPAIGN':`SEASON ${numeral(snapshot.seasonPlan?.number??1)}`}</span><h2>{told?<>THE FIEFDOM<br/>OF BAD NEIGHBORS</>:snapshot.season!.name}</h2>
+        {told&&<><p>{season.display.tagline}</p><button className="hero-link" onClick={onStory}>Read the opening story<ArrowRight size={17}/></button></>}</>}</div>
+    {next&&<div className="hero-bottom"><div className="carousel-controls"><button aria-label="Previous story" onClick={change}><ChevronLeft size={17}/></button>{[0,1].map(i=><button key={i} className={'slide-dot '+(slide===i?'active':'')} aria-label={i?'Show the next Event':'Show the Season'} aria-pressed={slide===i} onClick={()=>{setSlide(i);setPaused(true);}}/>)}<button aria-label="Next story" onClick={change}><ChevronRight size={17}/></button><button aria-label={paused?'Play stories':'Pause stories'} onClick={()=>setPaused(!paused)}>{paused?<Play size={13}/>:<Pause size={13}/>}</button></div></div>}
   </section>;
 }
 function Rules(){
   const rows=[
-    ['The campaign','League → Season → Event → Match → Game. Each recording represents one Game; a Match can contain multiple Games.'],
+    ['The campaign','League → Season → Event → Battle → Game. A Battle is one meeting, a Warmup or a Main Battle, and can hold several Games; each recording is one Game. The Battles page shows the Battles still to be played and those already fought.'],
     ['Raise your banner','Join the league once, enter each season separately, then answer each event invitation. Check in on event day.'],
     ['The two acts','Act I is a 1v1 warm-up of approximately 30 minutes. Act II is the main event. The approved Game plan determines opponents and teams.'],
-    ['Civilizations','Civilization drafting happens inside Age of Friends. Event rules decide the pool, turn order, uniqueness within a Game, and whether a civilization may be reused later in the same Match.'],
+    ['Civilizations','Civilization drafting happens inside Age of Friends. Event rules decide the pool, turn order, uniqueness within a Game, and whether a civilization may be reused later in the same Battle.'],
     ['After the battle','Keep your .aoe2record locally. Upload it when replay submission is available. There are no manual post-match statistics forms.'],
     ['Results and corrections','Qualified results become final directly. Use the small dispute option on a completed Game to request a correction.'],
     ['Points and legacy','Season Points and Gold are separate. Season Points reset; your player identity persists.']

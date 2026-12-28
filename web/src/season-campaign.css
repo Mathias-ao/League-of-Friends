@@ -20,8 +20,11 @@
 .season-campaign .inscription{padding:clamp(1.3rem,2vw,1.9rem) clamp(1rem,2.6vw,2rem) 0}
 .season-campaign .inscription small{grid-row:2}
 .season-standing .inscription{padding:clamp(1.6rem,2.6vw,2.5rem) clamp(1rem,4.5vw,3.6rem) 0}
-.campaign-tools{position:absolute;inset:auto clamp(.5rem,2vw,1.4rem) -14px auto;display:flex;align-items:center}
+.campaign-tools{position:absolute;z-index:2;inset:auto clamp(.5rem,2vw,1.4rem) -14px auto;display:flex;align-items:center}
 .campaign-tools button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#a89168;cursor:pointer}
+.campaign-tools button{position:relative}
+.campaign-tools .campaign-rules{display:inline-flex;gap:.45rem;width:auto;padding-inline:.6rem;font:600 .86rem Cinzel,serif}
+.campaign-tools b{position:absolute;top:3px;right:2px;min-width:17px;padding:0 4px;border-radius:9px;background:#8c2320;color:#fff0d8;font:700 .68rem/17px Inter,sans-serif}
 .campaign-tools button:hover{color:#ffe2a4}
 .campaign-tools button:focus-visible{outline:2px solid #ffe2a4;outline-offset:-3px}
 

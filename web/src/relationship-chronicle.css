@@ -215,3 +215,7 @@
 .chronicle-marginal-note{margin:.3rem 0 0!important;color:#6e5639!important;font:italic .78rem/1.5 var(--chronicle-book-hand)!important}
 .chronicle-return{display:block;margin:2rem auto 0;min-height:36px;padding:.3rem 1rem;border:0;border-bottom:1px solid rgba(105,69,36,.4);background:transparent;color:#5c4028;font:italic .82rem var(--chronicle-book-hand);cursor:pointer}
 .chronicle-return:focus-visible{outline:2px solid #7a2b22;outline-offset:2px}
+/* Ink on parchment also where the book lies over a dark page, whose own headings and text are light. */
+.relationship-chronicle-dialog .chronicle-parchment :is(.chronicle-empty-leaf,.chronicle-loading) :is(h3,p){color:#3b2817}
+.relationship-chronicle-dialog .chronicle-empty-leaf p{font-size:1.02rem}
+.relationship-chronicle-dialog .chronicle-parchment :is(h3,h4){color:#2f1e10}
