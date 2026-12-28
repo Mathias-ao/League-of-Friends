@@ -27,7 +27,7 @@ import {eventMotto,isEventArtwork,isTeaser,isTileIcon} from "../../domain/eventT
 import {seasonScoringSnapshot,type PlacementPolicy} from "../../engines/seasonPoints.js";
 import {CURRENT_SEASON_POINTS_VERSION} from "../../engines/seasonPointsBalance.js";
 import { writeAdminAudit } from "../../services/audit.js";
-import { reserveIdempotencyKey } from "../../services/idempotency.js";
+import { createdBefore, reserveIdempotencyKey } from "../../services/idempotency.js";
 
 interface ReplayParticipantBindingInput {
   sourceName: string;
@@ -189,7 +189,13 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
   const eventRef = db.collection(collections.events).doc();
   const leagueStateRef = db.collection(collections.leagueState).doc(leagueStateDocumentId);
 
-  await db.runTransaction(async (transaction) => {
+  // An answer that got lost: the same request leads to the draft it saved, whatever became of it since.
+  const saved = await db.runTransaction(async (transaction) => {
+    const earlier = await createdBefore(transaction, input.requestId, "adminCreateEvent", actor.authUid);
+    if (earlier) {
+      const status = (await transaction.get(db.collection(collections.events).doc(earlier))).data()?.status;
+      if (status) return { eventId: earlier, status: String(status) };
+    }
     const leagueStateSnapshot = await transaction.get(leagueStateRef);
     if (!leagueStateSnapshot.exists) {
       throw new HttpsError("failed-precondition", "League state has not been initialized.");
@@ -216,6 +222,7 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       input.requestId,
       "adminCreateEvent",
       actor.authUid,
+      eventRef.id,
     );
 
     let scoringSnapshot;
@@ -284,7 +291,8 @@ export const adminCreateEvent = onCall<CreateEventInput>(callableOptions, async 
       targetId: eventRef.id,
       after: event,
     });
+    return null;
   });
 
-  return { success: true, eventId: eventRef.id, status: "DRAFT" };
+  return saved ? { success: true, ...saved, alreadyCreated: true } : { success: true, eventId: eventRef.id, status: "DRAFT" };
 });

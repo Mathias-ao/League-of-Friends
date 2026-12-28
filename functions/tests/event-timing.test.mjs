@@ -31,6 +31,19 @@ test('Event creation defaults to a seven-day warm-up and a bounded main-event ch
  const told=await adminCreateEvent.run(request({...input,requestId:'create-event-motto',motto:' Hold the ford. '}));assert.equal(db.get('events/'+told.eventId).motto,'Hold the ford.');
  for(const motto of ['x'.repeat(121),'One\nTwo'])await assert.rejects(adminCreateEvent.run(request({...input,requestId:'create-event-wrong',motto})),error=>error.code==='invalid-argument');
  assert.equal(stored.checkInOpensAt.toMillis(),start-30*60000);
+ // A lost answer: the same request of the same Emperor leads to its saved Event and creates no second one.
+ const events=()=>[...db.keys()].filter(path=>/^events\/[^/]+$/.test(path)).length,before=events();
+ assert.deepEqual(await adminCreateEvent.run(request(input)),{success:true,eventId:created.eventId,status:'DRAFT',alreadyCreated:true});
+ db.set('events/'+created.eventId,{...stored,status:'PUBLISHED'});
+ assert.equal((await adminCreateEvent.run(request(input))).status,'PUBLISHED','as it stands now');
+ assert.equal(events(),before);
+ // Only by request and account. The same title and date alone make another Event, and nobody else is told of the first.
+ assert.notEqual((await adminCreateEvent.run(request({...input,requestId:'create-event-again'}))).eventId,created.eventId);
+ db.set('players/p1',{...db.get('players/p1'),role:'ADMIN'});
+ await assert.rejects(adminCreateEvent.run(request(input,'p1')),error=>error.code==='already-exists'&&!error.message.includes(created.eventId));
+ // A request from before this change names no Event and is still refused.
+ db.set('idempotencyKeys/create-event-default',{operation:'adminCreateEvent',actorUid:'admin'});
+ await assert.rejects(adminCreateEvent.run(request(input)),{code:'already-exists'});
  assert.equal(stored.checkInClosesAt.toMillis(),start);
  for(const days of [1,4,5,6,7,8]){
   const made=await adminCreateEvent.run(request({...input,requestId:'create-event-'+days,signupDeadlineAt:new Date(start-9*day).toISOString(),warmupOpensAt:new Date(start-days*day).toISOString()}));
