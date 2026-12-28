@@ -39,17 +39,17 @@ function Confrontation({match,viewerId}:{match:MatchRecord;viewerId?:string}){
 }
 
 function Entry({match,events,viewerId,now,featured=false,openMatch}:{match:MatchRecord;events:EventRecord[];viewerId?:string;now:number;featured?:boolean;openMatch:(id:string)=>void}){
-  const {event,number,act}=battleOrigin(match,events),{state,label}=battleState(match,now),past=isPastBattle(match);
+  const {event,number,act}=battleOrigin(match,events),{state,label,detail}=battleState(match,now),past=isPastBattle(match);
   const insignia=event?event.tileIcon??formatIcon(event.competitionStyle):'swords',mine=match.participants.some(player=>player.playerId===viewerId);
-  const action=state==='confirm'?'Review the result':state==='disputed'?'Review the dispute':state==='opens'?'View the schedule':'Enter the Field of Battle';
+  const action=state==='confirm'?'Review the result':state==='disputed'?'Review the dispute':state==='opens'?'View the schedule':state==='review'||state==='reading'?'View the recording':state==='failed'?'Send the recording again':'Enter the Field of Battle';
   const challenge=event?undefined:match.challengeArchetype;
   const origin:ReactNode=challenge?<span className="register-origin"><ChallengeInsignia id={challenge} form={featured?'ceremonial':'register'} height={featured?92:42}>{name=>
     <span><b>{name??'War Room challenge'}</b><small>{name?'War Room challenge':'A Battle of its own'}</small></span>}</ChallengeInsignia></span>:<span className="register-origin"><Insignia id={insignia} size={featured?50:34}/>
     <span><b>{event?event.title:'Beyond the Events'}</b><small>{number!=null&&`Event ${numeral(number)} · `}{act??'A Battle of its own'}</small></span></span>;
   return <li><button type="button" className={['register-entry',battleSides(match).shape,match.participants.length>4?'large':'',state,featured?'featured':'',mine?'mine':''].filter(Boolean).join(' ')} onClick={()=>openMatch(match.matchId)}>
     {origin}<Confrontation match={match} viewerId={viewerId}/>
-    <span className="register-facts"><b>{formatName(match.format)}</b><span className="register-state">{label}</span>
-      <span>{past?<DateLabel value={match.completedAt??match.playClosesAt}/>:match.playOpensAt||match.playClosesAt?publishedEventWindow(match.playOpensAt,match.playClosesAt,event?.timezone):'Time to be announced'}</span></span>
+    <span className="register-facts"><b>{formatName(match.format)}</b><span className="register-state">{label}</span>{detail&&<span>{detail}</span>}
+      <span>{past?<DateLabel value={match.completedAt??match.playClosesAt}/>:match.playOpensAt||match.playClosesAt?publishedEventWindow(match.playOpensAt,match.playClosesAt,event?.timezone):['ready','opens','active'].includes(state)?'Time to be announced':null}</span></span>
     {featured?<span className="register-open">{action}<ArrowRight size={17} aria-hidden="true"/></span>:<ArrowRight className="register-arrow" size={18} aria-hidden="true"/>}
   </button></li>;
 }

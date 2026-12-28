@@ -1,3 +1,4 @@
+import {awaitsPlay} from './recordingState';
 import type {PastSeason,SeasonHonours,SeasonPlan} from './pastSeasons';
 import type {GameConfiguration} from '../../../functions/src/domain/types';
 import type {EventWarmupChallengeInput,EventWarmupMode,EventWarmupOption} from './eventAdministration';
@@ -22,7 +23,7 @@ export interface EventTreasury {
   placementPending?:string[];
 }
 export interface EventHonour {kind:'HIGH_DISTINCTION'|'TROPHY'|'RARE'|'DISTINCTION';playerId:string;name:string;description:string;rank:number|null;matchIds:string[]}
-export interface EventRoundoff {viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;/** Read before the Event started: without points, Commendations and honours. */sealed?:true;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
+export interface EventRoundoff {/** The recordings of its open Battles, by Battle. */ recordings?:Record<string,import('./recordingState').RecordingState[]|null>;viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;/** Read before the Event started: without points, Commendations and honours. */sealed?:true;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   reckoning?:import('../../../functions/src/engines/reckoningStatistics').ReckoningBattleStatistics[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
   mainSettled?:boolean;
@@ -66,7 +67,7 @@ export class LeagueEvent {
   }
 }
 /** `challengeArchetype` comes from the server, only for a Battle without an Event and only to whom it may be told. */
-export interface MatchRecord {challengeArchetype?:string;warmupMode?:EventWarmupMode|null;mercenary?:boolean;finalReckoning?:boolean;officialWinningPlayerIds?:string[]|null;replacementMatchId?:string|null;warmupScoringPolicy?:string|null;warmupCountedPlayerIds?:string[];processingState?:string|null;
+export interface MatchRecord {/** The recordings of its open Games. Missing: nothing to tell. Null: they could not be read. */ recordings?:import('./recordingState').RecordingState[]|null;challengeArchetype?:string;warmupMode?:EventWarmupMode|null;mercenary?:boolean;finalReckoning?:boolean;officialWinningPlayerIds?:string[]|null;replacementMatchId?:string|null;warmupScoringPolicy?:string|null;warmupCountedPlayerIds?:string[];processingState?:string|null;
   opponentKind?:string;aiOpponent?:{difficulty:string};aiParticipation?:{state:string};playOpensAt?:string|null;playClosesAt?:string|null;scoringAct?:string|null;scoringRules?:Record<string,unknown>|null;scoringState?:string|null;scoringBreakdown?:Array<{playerId:string;matchCompletion:number;matchWin:number;placement:number;emperor:number;placementState:string}>;matchId:string;eventId?:string|null;seasonId?:string|null;format:string|null;status:string;draftRequired?:boolean;completedAt?:string|null;seriesRule?:{maxGames:number;gamesRequiredToWin:number};participants:(PlayerRecord&{team?:number|null;slot?:number})[];result?:{winningPlayerIds?:string[];revision?:number;winners?:PlayerRecord[]}|null;}
 export interface CivilizationDraftTurnRecord {index:number;playerId:string;team:number|null;slot:number;status:'PENDING'|'COMPLETED';civilization:string|null;}
 export interface CivilizationDraftSelectionRecord {turnIndex:number;playerId:string;team:number|null;civilization:string;}
@@ -150,7 +151,7 @@ export interface PendingGameResultClaim {
   status:string;outcome:{type?:string;winnerTeam?:number|null;winnerPlayerId?:string|null;winnerPlayerIds?:string[]}|null;
 }
 export interface RetainedSpecialReview {uploadId:string;sha256:string;submissionRevision:string;}
-export interface GameRecord {gameConfig?:GameConfiguration|null;officialWinningPlayerIds?:string[]|null;activeResultDisputeId?:string|null;outcomeQualification?:{state:string;reason?:string|null};timingReviewRequests?:{requiresTimingReview?:boolean;reviewRevision?:string;submissionId:string;submittedBy:PlayerRecord;outcome:Record<string,unknown>|null}[];retainedReview?:{uploadId:string;fileName:string}|null;gameId:string;gameNumber:number;status:string;viewerSubmission?:PendingGameResultClaim|null;confirmationRequests?:PendingGameResultClaim[];players:(PlayerRecord&{team?:number|null;slot?:number;civilization?:string|null})[];draftRequired?:boolean;draft?:CivilizationDraftRecord|null;result:{revision:number;winningPlayerIds:string[]}|null;resultDisputeOpen:boolean;replay?:{placementReason?:string|null;statisticsId?:string|null;statisticsState?:string|null;statisticsRevision?:number|null;statisticsDelivery?:'LEGACY'|'NATIVE_BOUNDED_V1';nativeSocialRecordAvailable?:boolean;nativePlayerMapping?:Array<{playerId:string;replaySlot:number}>|null};}
+export interface GameRecord {/** Null: nothing to tell. Missing from a live answer: it could not be read. */ recording?:import('./recordingState').RecordingState|null;gameConfig?:GameConfiguration|null;officialWinningPlayerIds?:string[]|null;activeResultDisputeId?:string|null;outcomeQualification?:{state:string;reason?:string|null};timingReviewRequests?:{requiresTimingReview?:boolean;reviewRevision?:string;submissionId:string;submittedBy:PlayerRecord;outcome:Record<string,unknown>|null}[];retainedReview?:{uploadId:string;fileName:string}|null;gameId:string;gameNumber:number;status:string;viewerSubmission?:PendingGameResultClaim|null;confirmationRequests?:PendingGameResultClaim[];players:(PlayerRecord&{team?:number|null;slot?:number;civilization?:string|null})[];draftRequired?:boolean;draft?:CivilizationDraftRecord|null;result:{revision:number;winningPlayerIds:string[]}|null;resultDisputeOpen:boolean;replay?:{placementReason?:string|null;statisticsId?:string|null;statisticsState?:string|null;statisticsRevision?:number|null;statisticsDelivery?:'LEGACY'|'NATIVE_BOUNDED_V1';nativeSocialRecordAvailable?:boolean;nativePlayerMapping?:Array<{playerId:string;replaySlot:number}>|null};}
 export interface MatchDetail {match:MatchRecord;games:GameRecord[];viewer:{battleGold?:EventTreasury["entries"]|null;playerId:string;isParticipant:boolean};}
 export interface EventWarmupInvitation {
   mercenary?:boolean;
@@ -256,14 +257,14 @@ function eventClaim(event:EventRecord,matches:MatchRecord[],viewerId:string|unde
   const unsettled=(match:MatchRecord)=>isBattleOpen(match.status)||match.status==='SCHEDULED',lapsed=(match:MatchRecord)=>at(match.playClosesAt)<=now;
   const main=mains.filter(match=>own(match)&&unsettled(match)&&!lapsed(match));
   if(viewerId&&new LeagueEvent(event).canCheckIn(now))return 0;
-  if(main.some(match=>['READY','ACTIVE'].includes(match.status)&&!(at(match.playOpensAt)>now)))return 1;
+  if(main.some(match=>awaitsPlay(match)&&['READY','ACTIVE'].includes(match.status)&&!(at(match.playOpensAt)>now)))return 1;
   if(main.length)return 2;
   if(viewerId&&place&&place.attendanceStatus!=='NO_SHOW'){
     const settled=mains.some(own)||!!event.officialMatchIds?.length&&!ahead;
     // A confirmed place waits for its check-in, then for its pairing.
     if(place.rsvp==='YES'&&!settled&&(ahead||['CHECKED_IN','LATE_ADDED'].includes(place.attendanceStatus)))return 2;
     if(place.rsvp==='UNANSWERED'&&ahead&&!(at(event.signupDeadlineAt)<now))return 2;
-    if(event.warmupEnabled!==false&&battles.some(match=>isWarmupMatch(match)&&own(match)&&['READY','ACTIVE'].includes(match.status)&&!((Number.isFinite(at(match.playClosesAt))?at(match.playClosesAt):at(event.warmupClosesAt))<=now)))return 2;
+    if(event.warmupEnabled!==false&&battles.some(match=>isWarmupMatch(match)&&own(match)&&awaitsPlay(match)&&['READY','ACTIVE'].includes(match.status)&&!((Number.isFinite(at(match.playClosesAt))?at(match.playClosesAt):at(event.warmupClosesAt))<=now)))return 2;
   }
   return ahead||event.status==='ACTIVE'||mains.some(unsettled)?3:null;
 }

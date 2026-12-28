@@ -21,7 +21,9 @@ import {WithdrawDialog,answered,deeds} from './EventAnswer';
 import {PublishDialog} from './EventSummary';
 import {eventSteps} from '../domain/outlook';
 import {eventStanding} from '../domain/eventStanding';
-import {publishedEventWindow} from '../domain/eventPlaque';
+import {publishedEventWindow,publishedGameRules} from '../domain/eventPlaque';
+import {battleState} from '../domain/battleRegister';
+import {awaitsPlay} from '../domain/recordingState';
 import {EventWarmupNote} from './EventWarmupNote';
 import {WarmupByeReviews} from './WarmupByeReviews';
 import {CampaignBriefing} from './CampaignBriefing';
@@ -44,7 +46,6 @@ export function hasAvailableRoundoff(data:EventDetail){
   const expected=data.event.resultsRelease?.revision;
   return typeof revision==='number'&&Number.isInteger(revision)&&revision>0&&(expected==null||expected===revision);
 }
-const battleStatus=(match:MatchRecord)=>match.replacementMatchId?'Replaced':match.status==='COMPLETED'?'Completed':match.status==='READY'?'Ready':match.status==='ACTIVE'?'Awaiting result':match.status==='DISPUTED'?'Under review':match.status==='AWAITING_CONFIRMATION'?'Awaiting result':match.status==='CANCELLED'?'Cancelled':match.status==='VOID'?'Void':match.status==='SUPERSEDED'?'Replaced':'Scheduled';
 function battleWinners(match:MatchRecord){
   if(match.status!=='COMPLETED'||match.replacementMatchId)return [];
   const ids=match.officialWinningPlayerIds;
@@ -76,7 +77,12 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const data=preview?eventDesignPreview(props.data,snapshot,designState):props.data;
   const now=useScheduleClock([data.event.signupOpensAt,data.event.checkInOpensAt,data.event.checkInClosesAt,data.event.signupDeadlineAt,data.event.warmupOpensAt,data.event.warmupClosesAt,data.event.startsAt]);
   const event=new LeagueEvent({...data.event,viewer:data.viewer});
-  const official=data.matches.filter(match=>match.status!=='PROPOSED');
+  // The first part of the Event never waits for its recordings: the league's own list tells them until the second part does.
+  const listed=new Map(snapshot.matches?.map(match=>[match.matchId,match.recordings]));
+  const official=data.matches.filter(match=>match.status!=='PROPOSED').map(match=>{
+    const recordings=data.roundoff?.recordings?data.roundoff.recordings[match.matchId]:listed.get(match.matchId);
+    return recordings===undefined?match:{...match,recordings};
+  });
   const hasWarmup=data.event.warmupEnabled!==false;
   const warmups=hasWarmup?official.filter(isWarmupMatch):[],mains=official.filter(isMainEventMatch);
   const challengeWarmups=!!data.warmup?.mode;
@@ -141,7 +147,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     hasWarmup&&(at(warmupOpensAt)??Infinity)<=now&&(at(data.event.warmupClosesAt)??Infinity)>now?'warmup':'registration';
   const verdictSealed=!started;
   const tabs:EventTab[]=hasWarmup?['briefing','battles','main','scouts','roundoff']:['briefing','main','scouts','roundoff'];
-  const outstanding=warmups.some(m=>current(m)&&mine(m)&&m.status!=='COMPLETED');
+  const outstanding=warmups.some(m=>current(m)&&mine(m)&&m.status!=='COMPLETED'&&awaitsPlay(m));
   const letter=!inactive&&data.warmup?.challenges.some(c=>c.status==='PENDING'&&
     c.challengerPlayerId!==data.viewer.playerId&&
     (c.guestPlayerId===data.viewer.playerId||c.participantIds?.includes(data.viewer.playerId))&&
@@ -184,12 +190,13 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     if(rows.length!==2||match.participants.length!==2)return null;
     return <p className="stakes">{rows.map(row=>'#'+row.rank+' '+row.steamName+' · '+formatLeaguePoints(row.leaguePoints!)+' pts').join('   /   ')} · {formatLeaguePoints(Math.abs(rows[0].leaguePoints!-rows[1].leaguePoints!))} apart</p>;
   };
+  /** The rules a Warmup was agreed under. Where formats were offered, only the letter knows which one it is. */
+  const agreedRules=(match:MatchRecord)=>data.warmup?.challenges.find(letter=>letter.matchId===match.matchId)?.option?.gameConfig??(data.warmup?.mode==='SEMI_OPEN'?null:data.event.warmupGameConfig);
   const cards=(matches:MatchRecord[],bouts=false)=><div className={'event-pairings'+(bouts?' bouts':'')}>{matches.map(match=>{
     const winners=current(match)?battleWinners(match):[];
-    const state=match.playOpensAt&&Date.parse(match.playOpensAt)>now&&match.status==='READY'?'Opens soon':battleStatus(match);
+    const {state:phaseOf,label:state,detail}=battleState(match,now),rules=bouts?agreedRules(match):null;
     const action=match.status==='COMPLETED'?'View result':match.status==='DISPUTED'?'Review dispute':
-      match.status==='AWAITING_CONFIRMATION'?'Review result':state==='Opens soon'?'View schedule':'Field of Battle';
-    const issues=admin?data.finalisation?.blockers.filter(b=>b.matchId===match.matchId):[];
+      match.status==='AWAITING_CONFIRMATION'?'Review result':phaseOf==='opens'?'View schedule':phaseOf==='review'||phaseOf==='reading'?'View the recording':phaseOf==='failed'?'Send the recording again':'Field of Battle';
     const note=admin?data.finalisation?.notices?.find(n=>n.matchId===match.matchId):null;
     const points=officialPoints?.find(row=>row.matchId===match.matchId)?.pointsState;
     const warm=isWarmupMatch(match);
@@ -205,10 +212,11 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       {bouts?<Formation event={data.event} viewer={data.viewer.playerId} match={match} compact/>:<strong>{[...sides.values()].map(names=>names.join(' & ')).join(' vs ')}{match.aiOpponent&&' · AI '+match.aiOpponent.difficulty}</strong>}
       {!!winners.length&&<span className="event-battle-winner">{winners.join(' & ')} won</span>}
       {match.processingState==='PENDING'&&<small>Result processing</small>}
-      {bouts&&match.status==='READY'&&<small>{state==='Opens soon'?'Agreed · awaiting play window':'Agreed · submit recording after play'}</small>}
+      {detail&&<small>{detail}</small>}
+      {rules&&['ready','opens'].includes(phaseOf)&&<small>{publishedGameRules(rules)}</small>}
+      {bouts&&['ready','opens'].includes(phaseOf)&&<small>{publishedEventWindow(match.playOpensAt??warmupOpensAt,match.playClosesAt??data.event.warmupClosesAt,data.event.timezone)}{phaseOf==='ready'&&' · send the recording after play'}</small>}
       {match.processingState==='BLOCKED'&&<small>Processing blocked</small>}
       {points&&points!=='COMPLETE'&&<small>{points==='PLACEMENTS_PENDING'?'Placement points pending':'Points pending'}</small>}
-      {issues?.map((issue,i)=><small key={i} className="event-alert">Closure blocked · {issue.message}</small>)}
       {note&&<small>{note.message}</small>}
       <span className="event-battle-link">{mine(match)?'Your Battle · ':''}{audit?'War Audit':action}<ArrowRight size={15}/></span>
     </button>
@@ -310,7 +318,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
         {mains.filter(current).sort((a,b)=>Number(b===next)-Number(a===next)||Number(mine(b))-Number(mine(a))).map(match=>
           <article key={match.matchId} className={'event-main-match'+(match===next?' is-yours':'')}>
             <h3>{match===next?'Your next Battle':mine(match)?'Your Battle':'Main Battle'}</h3>
-            <span>{battleStatus(match)}{match.playOpensAt&&Date.parse(match.playOpensAt)>now&&<> · Opens <DateLabel value={match.playOpensAt}/></>}</span>
+            <span>{battleState(match,now).label}{battleState(match,now).detail&&<> · {battleState(match,now).detail}</>}{battleState(match,now).state==='opens'&&match.playOpensAt&&Date.parse(match.playOpensAt)>now&&<> · Opens <DateLabel value={match.playOpensAt}/></>}</span>
             <Formation event={data.event} viewer={data.viewer.playerId} match={match} evidence={roundoff?.reckoning}/>
             {!!battleWinners(match).length&&<strong className="event-battle-winner">{battleWinners(match).join(' & ')} won</strong>}
             <p>{formatName(match.format)}{config&&' · '+(config.maps.pool.join(', ')||'Unrestricted')}{victory&&' · '+victory}{match.seriesRule&&' · Best of '+match.seriesRule.maxGames}</p>

@@ -22,6 +22,19 @@ test('a result shows only when it is official, and never eliminates anyone',()=>
   assert.equal(battleState(battle('m','READY',teams,{playOpensAt:'2026-06-11T00:00:00Z'}),now).state,'opens');
 });
 
+test('an open Battle follows its recording, on every page alike',()=>{
+  const recording=(state:string,code:string|null='MAP_MISMATCH',more={})=>({gameId:'g',gameNumber:1,state,reason:code&&{code,...(code==='MAP_MISMATCH'?{expectedMaps:['Four Lakes'],recordedMap:'Arena'}:{})},...more});
+  const read=(recordings:unknown,status='READY')=>battleState(battle('m',status,fighters('a','b'),{recordings}),now);
+  assert.deepEqual(read(undefined),{state:'ready',label:'Ready to play'});
+  assert.deepEqual(read([recording('AWAITING_REVIEW')]),{state:'review',label:'Awaiting the Emperor’s review',detail:'Announced: Four Lakes · Recorded: Arena'});
+  assert.deepEqual(read([recording('PROCESSING',null)]),{state:'reading',label:'The recording is being read'});
+  assert.equal(read([recording('NAMES_NEED_REVIEW','NAMES_UNRESOLVED')]).label,'Recording names need review');
+  assert.equal(read([recording('FAILED','INVALID_FILE')]).state,'failed');
+  assert.equal(read([recording('AWAITING_REVIEW','SOMETHING_NEW')]).detail,'The Emperor checks this recording.');
+  assert.equal(read([recording('FAILED','INVALID_FILE'),recording('AWAITING_REVIEW','TIMING',{gameNumber:2})]).state,'review');
+  assert.equal(read(null).state,'unread');assert.doesNotMatch(read(null).label,/play/);
+  assert.equal(read([recording('AWAITING_REVIEW')],'DISPUTED').state,'disputed','a dispute speaks for itself');
+});
 test('a free-for-all has no invented teams, and a duel stands man against man',()=>{
   const ffa=battleSides(battle('m','READY',fighters('a','b','c'),{format:'FFA'}));
   assert.equal(ffa.shape,'assembly');assert.equal(ffa.sides.length,3);

@@ -1,3 +1,4 @@
+import {leadingRecording,recordingLabel,reasonText} from './recordingState';
 import {isWarmupMatch,type EventRecord,type LeagueSnapshot,type MatchRecord} from './league';
 
 const PAST=['COMPLETED','CANCELLED','VOID','SUPERSEDED'];
@@ -5,13 +6,18 @@ const PAST=['COMPLETED','CANCELLED','VOID','SUPERSEDED'];
 export const isPastBattle=(match:MatchRecord)=>PAST.includes(match.status)||!!match.replacementMatchId;
 const time=(value:string|null|undefined)=>{const at=Date.parse(value??'');return Number.isFinite(at)?at:null;};
 
-export type BattleState='confirm'|'active'|'ready'|'opens'|'disputed'|'completed'|'pending'|'set-aside';
-/** Only what the stored status says. A completed Battle without an official result stays pending. */
-export function battleState(match:MatchRecord,now:number):{state:BattleState;label:string}{
+export type BattleState='review'|'reading'|'failed'|'unread'|'confirm'|'active'|'ready'|'opens'|'disputed'|'completed'|'pending'|'set-aside';
+/** The one state of a Battle, for every page. An open Battle follows its recording first, then its stored status.
+ * A completed Battle without an official result stays pending. */
+export function battleState(match:MatchRecord,now:number):{state:BattleState;label:string;detail?:string}{
   if(match.replacementMatchId||match.status==='SUPERSEDED')return {state:'set-aside',label:'Replaced'};
   if(match.status==='CANCELLED'||match.status==='VOID')return {state:'set-aside',label:match.status==='VOID'?'Void':'Cancelled'};
   if(match.status==='DISPUTED')return {state:'disputed',label:'Disputed'};
   if(match.status==='COMPLETED')return match.result?.winningPlayerIds?.length?{state:'completed',label:'Completed'}:{state:'pending',label:'Result pending'};
+  if(match.recordings===null)return {state:'unread',label:'Recording status could not be read'};
+  const recording=leadingRecording(match);
+  if(recording)return {state:recording.state==='PROCESSING'?'reading':recording.state==='FAILED'?'failed':'review',label:recordingLabel(recording.state),
+    ...(recording.reason?{detail:reasonText(recording.reason,recording.state==='FAILED')}:{})};
   if(match.status==='AWAITING_CONFIRMATION')return {state:'confirm',label:'Awaiting confirmation'};
   if(match.status==='ACTIVE')return {state:'active',label:'Under way'};
   if(match.status==='READY')return (time(match.playOpensAt)??0)>now?{state:'opens',label:'Opens soon'}:{state:'ready',label:'Ready to play'};
@@ -40,7 +46,7 @@ export function battleOrigin(match:MatchRecord,events:EventRecord[]):BattleOrigi
   return {event,number:at<0?null:at+1,act:event?isWarmupMatch(match)?'Warmup':'Main Battle':null};
 }
 
-const urgency:Record<BattleState,number>={confirm:0,active:1,ready:2,disputed:3,opens:4,pending:5,completed:6,'set-aside':7};
+const urgency:Record<BattleState,number>={confirm:0,failed:1,active:1,ready:2,review:3,reading:3,unread:3,disputed:3,opens:4,pending:5,completed:6,'set-aside':7};
 /** What still awaits, by date; and the viewer's own most pressing Battle, if there is one. */
 export function awaitingBattles(snapshot:Pick<LeagueSnapshot,'matches'|'viewer'>,now:number){
   const due=(match:MatchRecord)=>time(match.playClosesAt)??time(match.playOpensAt)??Infinity;

@@ -38,11 +38,11 @@ test('plaque actions target every current assignment and keep warm-ups independe
     const plaque=()=>document.querySelector('.next-event')!;
     assert.doesNotMatch(plaque().textContent??'',/stale|Approximately 30 minutes|Standard Victory|4v4/);
     assert.doesNotMatch(plaque().textContent??'',/Not checked in/,'nobody is late before check-in opens');
-    assert.match(plaque().textContent??'',/Completed/);
+    assert.match(plaque().textContent??'',/Result pending/,'a completed Battle without an official result stays pending');
     assert.doesNotMatch(plaque().textContent??'',/Arena/,'an assigned Battle keeps its own rules, so the announced ones are not shown beside it');
     const assigned=plaque().querySelector('.event-assignments li')!;
     assert.ok(assigned.textContent!.includes(publishedEventWindow('2099-10-01T18:00:00Z','2099-10-02T18:00:00Z','Europe/Copenhagen')));
-    assert.match(assigned.textContent!,/Ready to play/);
+    assert.match(assigned.textContent!,/Opens soon/);
     for(const label of ['new','guest','completed']){
       const button=[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.querySelector('strong')?.textContent===label);assert.ok(button);
       await act(async()=>button.click());

@@ -1,7 +1,8 @@
 import {useState,type ReactNode} from 'react';
 import {ArrowRight,BookOpen,Crown,Flag,RefreshCw,ScrollText,Swords} from 'lucide-react';
 import {LeagueEvent,LeagueService,currentLeagueEvent,eventBanner,eventMoments,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
-import {assignmentStatus,currentEventAssignments,publishedEventTime,publishedEventWindow,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
+import {battleState} from '../domain/battleRegister';
+import {currentEventAssignments,publishedEventTime,publishedEventWindow,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
 import {awaitingEmperor,outlook} from '../domain/outlook';
 import {eventStanding} from '../domain/eventStanding';
 import {numeral} from '../domain/pastSeasons';
@@ -25,15 +26,15 @@ export function Banners({raised,places}:{raised:number;places:number|null|undefi
 }
 
 /** The viewer's own Battle: who stands against whom. */
-function OwnBattle({match,event,viewerId,openMatch}:{match:MatchRecord;event:PlaqueEvent;viewerId?:string;openMatch:(id:string)=>void}){
+function OwnBattle({match,event,now,viewerId,openMatch}:{now:number;match:MatchRecord;event:PlaqueEvent;viewerId?:string;openMatch:(id:string)=>void}){
   const own=match.participants.find(player=>player.playerId===viewerId),others=match.participants.filter(player=>player.playerId!==viewerId);
   const foes=own?.team!=null&&others.some(player=>player.team!==own.team)?others.filter(player=>player.team!==own.team):others;
-  const duel=!!own&&foes.length===1&&others.length===1;
+  const state=battleState(match,now),duel=!!own&&foes.length===1&&others.length===1;
   return <li><button type="button" className="campaign-battle" onClick={()=>openMatch(match.matchId)}>
       {duel&&<><HeraldicShield player={own}/><Swords size={20} aria-hidden="true"/><HeraldicShield player={foes[0]}/></>}
       <strong>{foes.map(player=>player.steamName).join(' · ')||formatName(match.format)}</strong><ArrowRight size={16} aria-hidden="true"/></button>
-    <p>{assignmentStatus(match)}</p>
-    {(match.playOpensAt||match.playClosesAt)&&<p className="event-window">{publishedEventWindow(match.playOpensAt,match.playClosesAt,event.timezone)}</p>}</li>;
+    <p>{state.label}{state.detail&&<> · {state.detail}</>}</p>
+    {['ready','opens','active'].includes(state.state)&&(match.playOpensAt||match.playClosesAt)&&<p className="event-window">{publishedEventWindow(match.playOpensAt,match.playClosesAt,event.timezone)}</p>}</li>;
 }
 
 /** The next Event at a glance, in the order and the words of its own window: each part opens the matching tab there. */
@@ -55,18 +56,18 @@ function NextEvent({event,now,props}:{event:PlaqueEvent;now:number;props:Campaig
   return <section className="next-event" aria-label={'Next Event: '+event.title}>
     {art&&<span className="campaign-art" aria-hidden="true" style={{backgroundImage:`url(${JSON.stringify(art)})`}}/>}
     <header className="campaign-title"><h2><button type="button" onClick={()=>openEvent(event.eventId)}>{event.title}</button></h2>
-      <p className="campaign-when"><b>{fighting?(started?'Battle in progress':'Battle ready'):record.countdown(now).replace(/^(?=\d)/,'In ')}</b>
+      <p className="campaign-when"><b>{fighting?battleState(main,now).state==='ready'?(started?'Battle in progress':'Battle ready'):battleState(main,now).label:record.countdown(now).replace(/^(?=\d)/,'In ')}</b>
         {event.startsAt&&<span>Main Battle · {publishedEventTime(event.startsAt,event.timezone)}</span>}</p>
       <button type="button" className="campaign-scroll" onClick={()=>setScroll(true)} aria-haspopup="dialog"><ScrollText size={18} aria-hidden="true"/>Read the Event scroll</button></header>
     <div className={'campaign-acts'+(event.warmupEnabled===false?' main-only':'')}>
       {event.warmupEnabled!==false&&<section>{heading('battles','Warmup')}
         {letter&&<button type="button" className="campaign-letter" onClick={()=>openEvent(event.eventId,'battles')}><strong>{letter.challengerName}</strong> challenges you<ArrowRight size={16} aria-hidden="true"/></button>}
-        {warmups.length?<ul className="event-assignments">{warmups.map(match=><OwnBattle key={match.matchId} match={match} event={event} viewerId={viewerId} openMatch={openMatch}/>)}</ul>
+        {warmups.length?<ul className="event-assignments">{warmups.map(match=><OwnBattle key={match.matchId} now={now} match={match} event={event} viewerId={viewerId} openMatch={openMatch}/>)}</ul>
           :<>{event.warmupGameConfig&&<p>{publishedGameRules(event.warmupGameConfig)}</p>}
             {(event.warmupOpensAt||event.warmupClosesAt)&&<p className="event-window">{publishedEventWindow(event.warmupOpensAt,event.warmupClosesAt,event.timezone)}</p>}</>}
       </section>}
       <section>{heading('main','Main Battle')}
-        {mains.length?<ul className="event-assignments">{mains.map(match=><OwnBattle key={match.matchId} match={match} event={event} viewerId={viewerId} openMatch={openMatch}/>)}</ul>
+        {mains.length?<ul className="event-assignments">{mains.map(match=><OwnBattle key={match.matchId} now={now} match={match} event={event} viewerId={viewerId} openMatch={openMatch}/>)}</ul>
           :<p>{formatName(event.competitionStyle)}{event.gameConfig&&' · '+publishedGameRules(event.gameConfig)}</p>}
         {(event.checkInOpensAt||event.checkInClosesAt)&&<p className="event-window">Check-in {publishedEventWindow(event.checkInOpensAt,event.checkInClosesAt,event.timezone)}</p>}
         {place.state==='registered'&&at(event.checkInClosesAt)<=now&&<p className="event-attendance">Not checked in</p>}

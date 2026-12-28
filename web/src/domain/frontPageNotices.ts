@@ -1,3 +1,4 @@
+import {awaitsPlay,leadingRecording,reasonText} from './recordingState';
 import {canBrowseLeague,isBattleOpen,isWarmupMatch,LeagueEvent,type LeagueSnapshot} from './league';
 
 export interface FrontPageNotice {
@@ -24,6 +25,11 @@ export function frontPageNotices(snapshot:LeagueSnapshot,now=Date.now(),extra:Fr
   const mine=snapshot.matches.filter(match=>match.eventId===event.eventId&&match.participants.some(player=>player.playerId===snapshot.viewer!.playerId)&&isBattleOpen(match.status)&&!match.replacementMatchId&&(event.warmupEnabled!==false||!isWarmupMatch(match)));
   let mainReady=false;
   for(const match of mine){
+   const recording=leadingRecording(match);
+   if(recording?.state==='FAILED')notices.push({...base,id:`recording-failed:${match.matchId}:${recording.reason?.code??''}`,matchId:match.matchId,kind:'recording',label:'Recording failed',title:'Your recording could not be used',
+     body:reasonText(recording.reason,true)+' Open the Battle to send it again.',action:'Open Battle',deadline:match.playClosesAt,priority:2});
+   // Played already, or not known: nothing here asks anyone to play.
+   if(!awaitsPlay(match)){if(!isWarmupMatch(match))mainReady=true;continue;}
    const warmup=isWarmupMatch(match);
    const opens=match.playOpensAt||(warmup?event.warmupOpensAt:null);
    const pending=match.status==='AWAITING_CONFIRMATION';

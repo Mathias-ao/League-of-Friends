@@ -124,7 +124,7 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
   const hidden=!allowed||current?.denied||section?.denied||
     (!!selection.room&&!mayReadImperialRoom(snapshot,repository,uid,import.meta.env));
   const title=hidden?'League details':selection.type==='event'?(loaded?.type==='event'?loaded.data.event.title:event?.title)??'Event details':
-    selection.type==='player'?(loaded?.type==='player'?loaded.data.player.steamName:player?.steamName)??'Player profile':'Field of Battle';
+    selection.type==='player'?(loaded?.type==='player'?loaded.data.player.steamName:player?.steamName)??'Player profile':match&&snapshot.events.some(row=>row.eventId===match.eventId)?`${snapshot.events.find(row=>row.eventId===match.eventId)!.title} · ${isWarmupMatch(match)?'Warmup':'Main Battle'}`:'Field of Battle';
   const openMatch=(id:string,audit?:boolean)=>{
     if(selection.type==='event'&&props.openMatchFromEvent)props.openMatchFromEvent(id,choice?.tab??'briefing',audit);
     else props.openMatch(id);

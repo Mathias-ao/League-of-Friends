@@ -24,4 +24,5 @@ test('what waits for the Emperor comes from what is read, and is settled by what
   assert.deepEqual(keys(snapshot([event()]),kickoff),['pairing:e']);
   assert.deepEqual(keys(snapshot([event({officialMatchIds:['m']})]),kickoff),[]);
   assert.deepEqual(keys(snapshot([],{matches:[{matchId:'m',status:'DISPUTED',participants:[]}]})),['dispute:m']);
+  assert.deepEqual(keys(snapshot([],{matches:[{matchId:'m',status:'READY',participants:[],recordings:[{gameId:'g',gameNumber:1,state:'AWAITING_REVIEW',reason:{code:'TIMING'}}]}]})),['review:m']);
 });

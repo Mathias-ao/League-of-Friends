@@ -21,7 +21,7 @@ function FieldNote({label,children,className}:{label:ReactNode;children:ReactNod
   </div>;
 }
 
-export function BattleFront({data,game,record,openPlayer,preview,evidence,players=[]}:{evidence?:SurvivalEvidence;
+export function BattleFront({data,game,record,openPlayer,preview,evidence,players=[],announced}:{/** The Event's rules, while the Game's own are not at hand. */ announced?:MatchDetail['games'][number]['gameConfig'];evidence?:SurvivalEvidence;
   /** The Battle itself does not say what its players wear; the league's own list does. */
   players?:readonly PlayerRecord[];
   data:MatchDetail;game:MatchDetail['games'][number];record?:GameStatistics;
@@ -31,7 +31,7 @@ export function BattleFront({data,game,record,openPlayer,preview,evidence,player
   const contested=game.resultDisputeOpen||match.status==='DISPUTED';
   const winners=!contested&&!['CANCELLED','VOID','SUPERSEDED'].includes(match.status)&&game.status==='COMPLETED'?
     game.officialWinningPlayerIds??(preview?game.result?.winningPlayerIds:undefined):undefined;
-  const config=game.gameConfig;
+  const config=game.gameConfig??(game.result?null:announced),orders='Battle Orders · Game '+game.gameNumber+(game.gameConfig?'':' · as announced for the Event');
   const gold=!contested&&match.status==='COMPLETED'&&data.viewer.isParticipant?
     data.viewer.battleGold?.filter(entry=>entry.matchId===match.matchId):undefined;
   const sides=[...new Set(game.players.map(p=>p.team??p.playerId))];
@@ -86,8 +86,8 @@ export function BattleFront({data,game,record,openPlayer,preview,evidence,player
       {match.opponentKind==='AI'&&<section>Age of Empires II AI · {match.aiOpponent?.difficulty}</section>}
     </div>
     {data.viewer.battleGold===null&&!contested&&<small>Gold breakdown unavailable</small>}
-    {!config&&!game.result&&<p>Lobby settings unavailable</p>}
-    {config&&<section className="front-orders">{game.result?<details><summary>Battle Orders · Game {game.gameNumber}</summary><Rules config={config}/></details>:
-      <><strong>Battle Orders · Game {game.gameNumber}</strong><Rules config={config}/></>}</section>}
+    {!config&&game.gameConfig===null&&!game.result&&<p>No rules are recorded for this Game.</p>}
+    {config&&<section className="front-orders">{game.result?<details><summary>{orders}</summary><Rules config={config}/></details>:
+      <><strong>{orders}</strong><Rules config={config}/></>}</section>}
   </>;
 }
