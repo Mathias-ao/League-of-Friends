@@ -55,8 +55,11 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
   const expectedHash = source.statistics?.sha256;
   if (!path || !expectedHash) throw new HttpsError("internal", "Statistics artifact metadata is incomplete.");
 
-  const statistics: Record<string, any>=await readLegacyArtifact(getStorage().bucket(bucketName()),source.statistics!,false,
+  const artifact: Record<string, any>=await readLegacyArtifact(getStorage().bucket(bucketName()),source.statistics!,false,
     ()=>new HttpsError("data-loss", "Stored Battle Statistics failed integrity verification or JSON decoding.")) as Record<string, any>;
+
+  // The recording's own names stay on the server.
+  const statistics = { ...artifact, participants: (artifact.participants ?? []).map(({ displayName: _, ...row }: Record<string, unknown>) => row) };
 
   const officialOutcome = currentOfficialGameOutcome(gameSnapshot.data(), matchSnapshot.data());
   const socialIncidents = matchSnapshot.data()?.opponentKind==='AI'?{status:'UNAVAILABLE',reason:'AI warm-ups do not produce player Relationships or Reputation.'}:projectSocialIncidents({ statistics, playerMapping: source.playerMapping ?? [], officialOutcome,
@@ -80,8 +83,7 @@ export const getReplayStatistics = onCall<Input>(callableOptions, async (request
     statisticsId,
     playerMapping: publicMapping(source.playerMapping),
     resultQualification: source.resultQualification ?? "UNRESOLVED",
-    // The recording's own names stay on the server.
-    statistics: { ...statistics, participants: (statistics.participants ?? []).map(({ displayName: _, ...row }: Record<string, unknown>) => row) },
+    statistics,
     diplomacyReview: projectRecordingDiplomacyReview((statistics as any)?.matchFacts),
     officialOutcome,
     socialIncidents,
