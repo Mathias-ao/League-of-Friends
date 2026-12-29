@@ -9,7 +9,7 @@ import '../retainer-profile.css';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,BookOpen,ChevronLeft,ChevronRight,Info,Sparkles,Swords} from 'lucide-react';
-import {Player,formatName,type LeagueRepository,type PlayerProfile,type PlayerRecord} from '../domain/league';
+import {Player,formatName,officialWinners,type LeagueRepository,type PlayerProfile,type PlayerRecord} from '../domain/league';
 import {
   FREEHOLDER_TOOLTIP,PERSONALITY_MINIMUM_ELIGIBLE_BATTLES,PLAYER_PERSONALITY_SLIDERS,REPUTATION_ESSENCES,
   type PlayerIdentityPresentation,type ReputationEssenceId
@@ -416,8 +416,8 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
               const subject=match.participants.find(participant=>participant.playerId===profilePlayer.playerId);
               const others=match.participants.filter(participant=>participant.playerId!==profilePlayer.playerId);
               const opponents=subject?.team!=null?others.filter(player=>player.team==null||player.team!==subject.team):others;
-              const resultKnown=match.status==='COMPLETED'&&Array.isArray(match.result?.winningPlayerIds)&&match.result!.winningPlayerIds!.length>0;
-              const won=resultKnown&&match.result!.winningPlayerIds!.includes(profilePlayer.playerId);
+              const winners=officialWinners(match),resultKnown=!!winners;
+              const won=resultKnown&&winners.includes(profilePlayer.playerId);
               const lost=resultKnown&&!won;
               const result=won?'Victory':lost?'Defeat':battleState(match,Date.now()).label;
               const opponentsLabel=opponents.length?'vs '+opponents.slice(0,2).map(participant=>participant.steamName).join(' · ')+(opponents.length>2?` +${opponents.length-2}`:''):formatName(match.format);

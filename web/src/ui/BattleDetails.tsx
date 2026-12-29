@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {isolatedStagingProject} from '../domain/stagingProject';
 import {BarChart3,RefreshCw} from 'lucide-react';
-import {formatName,type MatchDetail} from '../domain/league';
+import {formatName,officialWinners,type MatchDetail} from '../domain/league';
 import {MatchDialog} from './Views';
 import {useStatistics} from './StatisticsDashboardLegacy';
 import {BattleStatistics} from './BattleStatistics';
@@ -19,14 +19,14 @@ import type {ViewProps} from './App';
 export function BattleResultHeading({data,selected,preview=false}:{data:MatchDetail;selected?:MatchDetail['games'][number];preview?:boolean}){
   const {match}=data;
   const disputed=match.status==='DISPUTED'||selected?.resultDisputeOpen;
-  const battleWinners=match.officialWinningPlayerIds??(preview?match.result?.winningPlayerIds:null);
+  const battleWinners=officialWinners(match);
   const gameWinners=selected?.officialWinningPlayerIds??(preview?selected?.result?.winningPlayerIds:null);
-  const ids=match.status==='COMPLETED'&&battleWinners?.length?battleWinners:selected?.status==='COMPLETED'?gameWinners:null;
+  const ids=battleWinners?battleWinners:selected?.status==='COMPLETED'?gameWinners:null;
   const winners=!['CANCELLED','SUPERSEDED','VOID'].includes(match.status)&&!disputed&&ids?.length?match.participants.filter(p=>ids.includes(p.playerId)).map(p=>p.steamName):[];
   const pendingPoints=match.scoringState==='PENDING'&&winners.length>0;
   return <header className={'battle-detail-header'+(winners.length?' has-official-result':'')}>
     <div aria-live="polite" aria-atomic="true">
-      <span className="eyebrow">{winners.length?(match.status==='COMPLETED'&&battleWinners?.length?'OFFICIAL BATTLE RESULT':`OFFICIAL GAME ${selected?.gameNumber??1} RESULT`):
+      <span className="eyebrow">{winners.length?(battleWinners?'OFFICIAL BATTLE RESULT':`OFFICIAL GAME ${selected?.gameNumber??1} RESULT`):
         match.mercenary?'MERCENARY MATCH':match.scoringAct==='WARMUP'?'WARMUP':match.scoringAct==='MAIN'?'MAIN BATTLE':'FIELD OF BATTLE'}</span>
       <h3>{winners.length?`${winners.join(' and ')} ${winners.length===1?'wins':'win'}`:formatName(match.format)}</h3>
       {pendingPoints&&<p className="battle-points-pending">Season points are being calculated.</p>}
