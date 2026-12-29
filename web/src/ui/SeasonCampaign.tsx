@@ -1,15 +1,17 @@
 import {useState,type ReactNode} from 'react';
 import {ArrowRight,BookOpen,Crown,Flag,RefreshCw,ScrollText,Swords} from 'lucide-react';
-import {LeagueEvent,LeagueService,currentLeagueEvent,eventBanner,eventMoments,formatName,isBattleOpen,type EventRecord,type MatchRecord} from '../domain/league';
+import {LeagueEvent,LeagueService,currentLeagueEvent,eventBanner,eventMoments,formatName,isBattleOpen,officialWinners,type EventRecord,type MatchRecord} from '../domain/league';
 import {battleState} from '../domain/battleRegister';
 import {currentEventAssignments,publishedEventTime,publishedEventWindow,publishedGameRules,type PlaqueEvent} from '../domain/eventPlaque';
 import {awaitingEmperor,outlook} from '../domain/outlook';
 import {eventStanding} from '../domain/eventStanding';
+import {nextStep} from '../domain/nextStep';
+import {NextStrip} from './NextStrip';
 import {numeral} from '../domain/pastSeasons';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import type {ViewProps} from './App';
 import {CampaignBriefing} from './CampaignBriefing';
-import {WithdrawDialog,answered,deeds} from './EventAnswer';
+import {WithdrawDialog,answered} from './EventAnswer';
 import {EventGallery,eventTiles} from './EventGallery';
 import {HeraldicShield} from './RetainerPortrait';
 import {SeasonStanding} from './SeasonStanding';
@@ -29,11 +31,12 @@ export function Banners({raised,places}:{raised:number;places:number|null|undefi
 function OwnBattle({match,event,now,viewerId,openMatch}:{now:number;match:MatchRecord;event:PlaqueEvent;viewerId?:string;openMatch:(id:string)=>void}){
   const own=match.participants.find(player=>player.playerId===viewerId),others=match.participants.filter(player=>player.playerId!==viewerId);
   const foes=own?.team!=null&&others.some(player=>player.team!==own.team)?others.filter(player=>player.team!==own.team):others;
+  const winners=officialWinners(match),won=winners&&match.participants.filter(player=>winners.includes(player.playerId));
   const state=battleState(match,now),duel=!!own&&foes.length===1&&others.length===1;
   return <li><button type="button" className="campaign-battle" onClick={()=>openMatch(match.matchId)}>
       {duel&&<><HeraldicShield player={own}/><Swords size={20} aria-hidden="true"/><HeraldicShield player={foes[0]}/></>}
       <strong>{foes.map(player=>player.steamName).join(' · ')||formatName(match.format)}</strong><ArrowRight size={16} aria-hidden="true"/></button>
-    <p>{state.label}{state.detail&&<> · {state.detail}</>}</p>
+    <p>{won?won.map(player=>player.steamName).join(' & ')+' won':state.label}{state.detail&&<> · {state.detail}</>}</p>
     {['ready','opens','active'].includes(state.state)&&(match.playOpensAt||match.playClosesAt)&&<p className="event-window">{publishedEventWindow(match.playOpensAt,match.playClosesAt,event.timezone)}</p>}</li>;
 }
 
@@ -42,10 +45,10 @@ function NextEvent({event,now,props}:{event:PlaqueEvent;now:number;props:Campaig
   const {snapshot:s,repository,busy,act,enter,openEvent,openMatch}=props,viewerId=s.viewer?.playerId;
   const {warmups,mains}=currentEventAssignments(event,s.matches,viewerId),at=(value:string|null|undefined)=>Date.parse(value??'');
   const main=mains.find(match=>isBattleOpen(match.status))??mains[0],fighting=!!main&&isBattleOpen(main.status);
-  const started=at(event.startsAt)<=now,place=eventStanding(event,now),record=new LeagueEvent(event),confirmed=event.viewer?.rsvp==='YES'&&event.viewer.signupState==='CONFIRMED';
-  const ready=!fighting&&place.act==='CHECK_IN',art=eventBanner(event);
+  const started=at(event.startsAt)<=now,place=eventStanding(event,now),record=new LeagueEvent(event);
+  const art=eventBanner(event);
   const letter=event.pendingWarmupChallenge&&!(at(event.pendingWarmupChallenge.deadlineAt)<=now)?event.pendingWarmupChallenge:null;
-  const table=!fighting&&!ready&&confirmed&&!warmups.length&&event.warmupEnabled!==false&&at(event.warmupOpensAt)<=now&&at(event.warmupClosesAt)>now;
+  const step=nextStep({event,battles:s.matches.filter(match=>match.eventId===event.eventId),viewerId},now);
   const [scroll,setScroll]=useState(false),[leaving,setLeaving]=useState(false);
   const rsvp=(value:'YES'|'NO')=>{
     if(s.membership!=='ACTIVE'||value==='YES'&&!s.enteredSeason){enter();return;}
@@ -70,18 +73,12 @@ function NextEvent({event,now,props}:{event:PlaqueEvent;now:number;props:Campaig
         {mains.length?<ul className="event-assignments">{mains.map(match=><OwnBattle key={match.matchId} now={now} match={match} event={event} viewerId={viewerId} openMatch={openMatch}/>)}</ul>
           :<p>{formatName(event.competitionStyle)}{event.gameConfig&&' · '+publishedGameRules(event.gameConfig)}</p>}
         {(event.checkInOpensAt||event.checkInClosesAt)&&<p className="event-window">Check-in {publishedEventWindow(event.checkInOpensAt,event.checkInClosesAt,event.timezone)}</p>}
-        {place.state==='registered'&&at(event.checkInClosesAt)<=now&&<p className="event-attendance">Not checked in</p>}
       </section>
     </div>
     <footer className="campaign-answer"><Banners raised={event.confirmedCount??0} places={event.maxParticipants}/>
-      {place.state!=='unanswered'&&place.label&&<span className={'participation '+(confirmed?'confirmed':place.state)}>{place.state==='registered'?'Registered · your banner is raised':place.label}</span>}
-      <div className="actions">
-        {!fighting&&place.leave&&<button type="button" disabled={busy} onClick={()=>place.leave==='DECLINE'?rsvp('NO'):setLeaving(true)}>{place.leave==='DECLINE'?'Decline':'Withdraw'}</button>}
-        {fighting?<button type="button" className="primary" onClick={()=>openMatch(main.matchId)}>Enter the Field of Battle<ArrowRight size={16} aria-hidden="true"/></button>
-          :ready?<button type="button" className="primary" disabled={busy} onClick={()=>void act(()=>repository.checkIn(event.eventId),'You are checked in for '+event.title+'.')}>{deeds.CHECK_IN}<ArrowRight size={16} aria-hidden="true"/></button>
-          :table?<button type="button" className="primary" onClick={()=>openEvent(event.eventId,'battles')}>Join the Round Table<ArrowRight size={16} aria-hidden="true"/></button>
-          :!fighting&&place.act==='REGISTER'&&<button type="button" className="primary" disabled={busy} onClick={()=>rsvp('YES')}>{s.enteredSeason?deeds.REGISTER:'Enter season first'}</button>}
-      </div>
+      {step&&<NextStrip step={step} now={now} timezone={event.timezone} busy={busy} label={step.act?.kind==='REGISTER'&&!s.enteredSeason?'Enter season first':undefined}
+        run={act=>act.kind==='REGISTER'?rsvp('YES'):act.kind==='CHECK_IN'?void props.act(()=>repository.checkIn(event.eventId),'You are checked in for '+event.title+'.'):act.kind==='BATTLE'?openMatch(act.matchId!):openEvent(event.eventId,act.kind==='WARMUP'?'battles':'roundoff')}/>}
+      {!fighting&&place.leave&&<button type="button" className="campaign-leave" disabled={busy} onClick={()=>place.leave==='DECLINE'?rsvp('NO'):setLeaving(true)}>{place.leave==='DECLINE'?'Decline':'Withdraw'}</button>}
     </footer>
     {leaving&&place.leave==='WITHDRAW'&&<WithdrawDialog event={event} warmups={warmups} checkedIn={place.state==='checked-in'} viewerId={viewerId} busy={busy} onClose={()=>setLeaving(false)} onWithdraw={()=>rsvp('NO')}/>}
     {scroll&&<CampaignBriefing event={event} onClose={()=>setScroll(false)}/>}

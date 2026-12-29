@@ -39,7 +39,7 @@ test('plaque actions target every current assignment and keep warm-ups independe
     assert.doesNotMatch(plaque().textContent??'',/stale|Approximately 30 minutes|Standard Victory|4v4/);
     assert.doesNotMatch(plaque().textContent??'',/Not checked in/,'nobody is late before check-in opens');
     assert.match(plaque().textContent??'',/Result pending/,'a completed Battle without an official result stays pending');
-    assert.doesNotMatch(plaque().textContent??'',/Arena/,'an assigned Battle keeps its own rules, so the announced ones are not shown beside it');
+    assert.doesNotMatch(plaque().querySelector('.campaign-acts')!.textContent??'',/Arena/,'an assigned Battle keeps its own rules, so the announced ones are not shown beside it');
     const assigned=plaque().querySelector('.event-assignments li')!;
     assert.ok(assigned.textContent!.includes(publishedEventWindow('2099-10-01T18:00:00Z','2099-10-02T18:00:00Z','Europe/Copenhagen')));
     assert.match(assigned.textContent!,/Opens soon/);
@@ -47,7 +47,7 @@ test('plaque actions target every current assignment and keep warm-ups independe
       const button=[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.querySelector('strong')?.textContent===label);assert.ok(button);
       await act(async()=>button.click());
     }
-    await act(async()=>[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith('Enter the Field of Battle'))!.click());
+    await act(async()=>[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith('Open battle'))!.click());
     await act(async()=>[...plaque().querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent?.startsWith('Lombardia custom'))!.click());
     assert.deepEqual(opened,['new','guest','completed','main','e']);
     const waiting={...snapshot,events:[{...snapshot.events[0],warmupEnabled:false,viewer:{...event.viewer!,signupState:'WAITING_LIST'}}]};

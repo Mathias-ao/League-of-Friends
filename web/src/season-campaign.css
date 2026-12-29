@@ -88,7 +88,6 @@
 .campaign-acts h3 button:hover{color:#ffe2a4;text-decoration:underline;text-underline-offset:.25em}
 .campaign-acts p{margin:.15rem 0;color:#efe4cc;font:1.04rem/1.5 Georgia,serif}
 .campaign-acts .event-window{color:#dccdac;font:.9rem/1.5 Inter,sans-serif}
-.campaign-acts .event-attendance{color:#e8cb92;font-style:italic}
 .campaign-acts ul{display:grid;gap:.8rem;margin:0 0 .3rem;padding:0;list-style:none}
 .campaign-battle{display:flex;align-items:center;gap:.6rem;max-width:100%;min-height:52px;padding:.15rem 0;border:0;background:none;color:#f7ecd6;text-align:start;cursor:pointer}
 .campaign-battle .retainer-shield{--rim:#c9a765;--shield-mark:1.05;width:44px}
@@ -101,11 +100,10 @@
 .campaign-banners{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem;color:#e6d9c0;font:600 1rem Cinzel,serif}
 .campaign-banners svg{width:22px;height:22px;color:#6f604a;stroke-width:1.5}
 .campaign-banners svg.raised{color:#f0ca78;fill:#a5332d}
-.campaign-answer .participation{color:#d9c9a9;font:italic 1rem Georgia,serif}
-.campaign-answer .participation.confirmed{color:#a9d596}
-.campaign-answer .actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-inline-start:auto}
 .campaign-answer button,.campaign-enter{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.45rem 1.2rem;border:1px solid var(--frame-line);background:#241c15;color:#e6c98f;font:600 .86rem Cinzel,serif;cursor:pointer}
 .campaign-answer button.primary,.campaign-enter{border-color:#f0d08c;background:linear-gradient(180deg,#e9c67c,#b8893c);color:#24190c}
+.campaign-answer .next-strip{flex:1 1 24rem;padding:0}
+.campaign-answer button.campaign-leave{min-height:36px;padding:.2rem .4rem;border:0;background:none;color:#cdb88f;font-family:inherit;text-decoration:underline;text-underline-offset:3px}
 .campaign-answer button:disabled{opacity:.6;cursor:default}
 .campaign-quiet{margin:1.4rem 1rem 2rem;text-align:center;color:#e0d0b1;font:italic 1.08rem Georgia,serif}
 
@@ -258,7 +256,6 @@
   .campaign-answer{padding-inline:1rem}
   .campaign-tools{position:static;grid-column:1/-1;justify-content:center;margin:-.2rem 0 -.7rem}
   .inscription :is(h1,h2){letter-spacing:.09em}
-  .campaign-answer .actions{margin:0}
 }
 @media(min-width:761px){.campaign-acts{padding:1rem .6rem 1.7rem}}
 /* With room to spare the text stands beside the picture; below that the picture dims behind it. */

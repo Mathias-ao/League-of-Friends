@@ -20,7 +20,8 @@ import './Procession.css';
 import {DateLabel} from './Primitives';
 import {WithdrawDialog,answered,deeds} from './EventAnswer';
 import {PublishDialog} from './EventSummary';
-import {eventSteps} from '../domain/outlook';
+import {nextStep} from '../domain/nextStep';
+import {NextStrip} from './NextStrip';
 import {eventStanding} from '../domain/eventStanding';
 import {publishedEventWindow,publishedGameRules} from '../domain/eventPlaque';
 import {battleState} from '../domain/battleRegister';
@@ -117,13 +118,12 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     const fresh={...snapshot,events:[...snapshot.events.filter(e=>e.eventId!==event.id),{...data.event,viewer:data.viewer}]};
     if(await act(()=>new LeagueService(repository).rsvp(fresh,event.id,value),answered(data.event.title,value,place.leave==='WITHDRAW'))){
       onUpdated();
-      // The proof of the answer stands where it was given: on the Call to Arms.
-      if(value==='YES')chooseTab('briefing');
+      // The proof of the answer stands in the strip, on every tab. Nobody is led away from where they are.
       answer.current?.focus();
     }
     setLeaving(false);
   };
-  const checkIn=async()=>{if(await act(()=>repository.checkIn(event.id),'You are checked in.')){onUpdated();chooseTab('main');}};
+  const checkIn=async()=>{if(await act(()=>repository.checkIn(event.id),'You are checked in.')){onUpdated();answer.current?.focus();}};
   const phaseLabel=eventComplete?'Event completed':data.event.status==='CANCELLED'?'Event cancelled':data.event.status==='POSTPONED'?'Event postponed':data.event.status==='DRAFT'?'Event draft':data.event.status==='ACTIVE'?'Campaign underway':'The call to arms';
   const artwork=eventBanner(data.event);
   const warmupOpensAt=data.event.warmupOpensAt||(data.event.startsAt&&Number.isFinite(Date.parse(data.event.startsAt))?new Date(Date.parse(data.event.startsAt)-7*86400000).toISOString():null);
@@ -171,15 +171,15 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   // Unsealing while the Verdict tab is open requests it then, never earlier.
   const requestRoundoff=props.roundoffState?.request;
   useEffect(()=>{if(tab==='roundoff'&&!verdictSealed)requestRoundoff?.();},[tab,verdictSealed]);// eslint-disable-line react-hooks/exhaustive-deps
-  type NextStep={label:string;icon:'banner'|'table'|'steel'|'verdict';run:()=>void;acting:boolean};
-  const nextStep:NextStep|null=place.act==='REGISTER'?(tab!=='briefing'?{label:snapshot.enteredSeason?deeds.REGISTER:'Enter season first',icon:'banner',run:()=>void respond('YES'),acting:true}:null):
-    ready&&!inactive?(tab!=='briefing'?{label:deeds.CHECK_IN,icon:'steel',run:()=>void checkIn(),acting:true}:null):
-    phase==='warmup'&&registered&&!['briefing','battles'].includes(tab)?{label:'Join the Round Table',icon:'table',run:()=>chooseTab('battles'),acting:false}:
-    phase==='underway'&&next&&tab!=='main'?{label:'Enter the Field of Battle',icon:'steel',run:()=>openMatch(next.matchId),acting:false}:
-    phase==='concluded'&&tab!=='roundoff'?{label:'Witness the Imperial Verdict',icon:'verdict',run:()=>chooseTab('roundoff'),acting:false}:null;
-  const besideField=tab==='main'&&ready&&!inactive&&!!next;
-  const participation=nextStep&&<div className="event-next-step"><button className="primary" disabled={nextStep.acting&&actionDisabled} onClick={nextStep.run}>
-      {nextStep.icon==='steel'?<Swords size={18}/>:nextStep.icon==='verdict'?<Trophy size={18}/>:nextStep.icon==='table'?<ScrollText size={18}/>:<Shield size={18}/>}{nextStep.label}<ArrowRight size={16}/></button></div>;
+  const step=nextStep({event:event.record,battles:official,viewerId:data.viewer.playerId,warmup:data.warmup,points:ownPoints},now);
+  const takeStep=(act:NonNullable<NonNullable<typeof step>['act']>)=>{
+    if(act.kind==='REGISTER')void respond('YES');
+    else if(act.kind==='CHECK_IN')void checkIn();
+    else if(act.kind==='BATTLE')openMatch(act.matchId!);
+    else chooseTab(act.kind==='WARMUP'?'battles':'roundoff');
+  };
+  // The strip carries the button of its Battle; the Battle's own place does not repeat it.
+  const inStrip=(match:MatchRecord)=>step?.act?.matchId===match.matchId;
   const config=data.event.gameConfig;
   const victory=victoryName(config);
   const ladder=data.event.seasonId&&snapshot.season?.seasonId===data.event.seasonId?snapshot.standings:[];
@@ -237,7 +237,6 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
         <span><Swords size={16}/>Main · {formatName(mains[0]?.format??data.event.competitionStyle)}</span>
         {hasWarmup&&<span><Shield size={15}/>Warmup{formations?' · '+formations:warmups.length?' · '+[...new Set(warmups.map(m=>formatName(m.format)))].join(' / '):''}</span>}
         {data.event.status!=='PUBLISHED'&&!(admin&&data.event.status==='DRAFT')&&<span>{phaseLabel}</span>}
-        {nextStep?.icon==='verdict'&&participation}
       </div>
       <div className="event-icons">
         <button className="event-campaign-trigger" aria-label="Campaign Briefing" title="Campaign Briefing" onClick={()=>setStoryOpen(true)} aria-haspopup="dialog"><ScrollText size={21}/></button>
@@ -249,14 +248,16 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     {admin&&data.event.status==='DRAFT'&&<div className="event-draft-notice" role="note"><p><strong>Unpublished draft.</strong> Players can register once you publish.</p>
       <button className="primary" disabled={busy||!repository.publishEvent} onClick={()=>setPublishing(true)}>Publish</button><button className="text-button" onClick={()=>{setEditing(true);setCouncil(true);}}>Edit</button></div>}
     {publishing&&admin&&data.event.status==='DRAFT'&&<PublishDialog eventId={data.event.eventId} title={data.event.title} season={snapshot.season?.name} repository={repository} act={act} busy={busy} onClose={()=>setPublishing(false)} onPublished={()=>{setPublishing(false);onUpdated();}}/>}
-    <nav className="event-details-tabs" role="tablist" aria-label="Event details">
+    <div className="event-bar"><nav className="event-details-tabs" role="tablist" aria-label="Event details">
       {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-mark={mark(id)} data-attention={attention(id)||undefined} data-plain={{scouts:'Progress and rewards',roundoff:'Results',briefing:'Registration',battles:undefined,main:undefined}[id]} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
         {id==='briefing'?<Shield size={18}/>:id==='battles'?<ScrollText size={18}/>:id==='main'?<Swords size={18}/>:id==='scouts'?<Eye size={18}/>:state==='locked'?<Lock size={18}/>:<Trophy size={18}/>}
         <span className="event-tab-label">{tabLabels[id]}</span><i className="event-phase-mark" aria-hidden="true"/></button>;})}
     </nav>
+    {step&&<NextStrip step={step} now={now} timezone={data.event.timezone} busy={actionDisabled} ref={answer} run={takeStep}
+      quiet={step.act?.kind==='WARMUP'&&tab==='battles'||step.act?.kind==='VERDICT'&&tab==='roundoff'}
+      label={step.act?.kind==='REGISTER'&&!snapshot.enteredSeason?'Enter season first':undefined}/>}</div>
     {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{mark(id)==='ready'?'Ready':mark(id)==='complete'?'Completed':'Not ready'}{tabState(id)==='active'?' · current phase':tabState(id)==='locked'?' · sealed':''}{attention(id)?' · needs attention':''}</span>)}
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
-    {!besideField&&nextStep?.icon!=='verdict'&&participation}
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
     {admin&&council&&<RoundTableDialog council title="Emperor’s Council · Event administration" onClose={()=>{setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
@@ -282,19 +283,9 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
         {(!data.signup.rosterVisible||!registered)&&<div data-state={registered?'raised':'lowered'}><Shield size={54}/><strong>You</strong><small>{waiting?'Waiting list':present?'Checked in':ready?'Draw Steel':registered?'Raised':'Not registered'}</small></div>}
       </div>
       {!data.signup.rosterVisible&&<p>The roster is hidden.</p>}
-      <div className="event-player-orders" data-state={place.state} ref={answer} tabIndex={-1}>
-        {event.record.viewer?.rsvp==='YES'&&!inactive?<><div className="muster-standing">
-            <strong>{place.state!=='absent'&&place.state!=='waiting'&&<Check size={17} aria-hidden="true"/>}{place.state==='check-in'?'Registered':place.label}</strong>
-            <span>Main Battle · <DateLabel value={data.event.startsAt}/></span>
-            {['registered','check-in'].includes(place.state)&&<span>{checkInClosed?'Check-in has closed':<>Draw Steel (check-in) · {publishedEventWindow(data.event.checkInOpensAt,data.event.checkInClosesAt,data.event.timezone)}</>}</span>}
-            {hasWarmup&&registered&&!((at(data.event.warmupClosesAt)??Infinity)<=now)&&<button type="button" className="text-button" onClick={()=>chooseTab('battles')}>To the Warmups<ArrowRight size={15}/></button>}</div>
-            {ready&&<button className="primary" disabled={actionDisabled} onClick={()=>void checkIn()}><Swords size={18}/>{deeds.CHECK_IN}</button>}</>:
-          place.act==='REGISTER'?<button className="primary" disabled={actionDisabled} onClick={()=>void respond('YES')}>{snapshot.enteredSeason?deeds.REGISTER:'Enter season first'}</button>:
-          !inactive&&<p>{place.state==='opens'&&data.event.status!=='DRAFT'?<>Registration opens <DateLabel value={data.event.signupOpensAt}/></>:place.label}</p>}
+      <div className="event-player-orders" data-state={place.state}>
         {place.leave&&<button className="text-button" disabled={actionDisabled} onClick={()=>place.leave==='DECLINE'?void respond('NO'):setLeaving(true)}>{place.leave==='DECLINE'?'Decline':'Withdraw'}</button>}
       </div>
-      {place.state==='unanswered'&&<ol className="event-steps" aria-label="How this Event goes">{eventSteps(data.event).map(step=><li key={step}>{step}</li>)}</ol>}
-      {place.act==='REGISTER'&&<p className="muster-deadline">{place.state==='declined'&&'You declined. '}{data.event.signupDeadlineAt&&<>Registration closes <DateLabel value={data.event.signupDeadlineAt}/></>}</p>}
       {leaving&&place.leave==='WITHDRAW'&&<WithdrawDialog event={data.event} warmups={warmups.filter(match=>mine(match)&&current(match))} checkedIn={present} viewerId={data.viewer.playerId} busy={actionDisabled} onClose={()=>setLeaving(false)} onWithdraw={()=>void respond('NO')}/>}
       <EventRules data={data}/>
     </section>}
@@ -324,8 +315,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
             {match.processingState==='PENDING'&&<p>Result processing</p>}{match.processingState==='BLOCKED'&&<p>Processing blocked</p>}
             <AnnouncedPoints match={match}/>
             <div className="encounter-actions">
-            {besideField&&match===next&&participation}
-            <button className={match===next?'primary':'text-button'} onClick={()=>openMatch(match.matchId)}>{match.status==='COMPLETED'?'View result':match.status==='DISPUTED'?'Review dispute':match.status==='AWAITING_CONFIRMATION'?'Review result':'Enter Field of Battle'}{match.draftRequired&&match.status==='READY'?' · Civilization draft':''}<ArrowRight size={16}/></button>
+            {!inStrip(match)&&<button className="text-button" onClick={()=>openMatch(match.matchId)}>{match.status==='COMPLETED'?'View result':match.status==='DISPUTED'?'Review dispute':match.status==='AWAITING_CONFIRMATION'?'Review result':'Enter Field of Battle'}{match.draftRequired&&match.status==='READY'?' · Civilization draft':''}<ArrowRight size={16}/></button>}
             {!!battleWinners(match).length&&<button className="text-button" onClick={()=>openMatch(match.matchId,true)}>War Audit</button>}
             </div>
           </article>)}
