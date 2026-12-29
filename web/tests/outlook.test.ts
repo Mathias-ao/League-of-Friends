@@ -22,3 +22,10 @@ test('what waits for the Emperor comes from what is read, and is settled by what
   assert.deepEqual(keys(snapshot([],{matches:[{matchId:'m',status:'DISPUTED',participants:[]}]})),['dispute:m']);
   assert.deepEqual(keys(snapshot([],{matches:[{matchId:'m',status:'READY',participants:[],recordings:[{gameId:'g',gameNumber:1,state:'AWAITING_REVIEW',reason:{code:'TIMING'}}]}]})),['review:m']);
 });
+test('one Battle is one entry, named with its players, and gone once it is settled',()=>{
+  const match=(more:object)=>({matchId:'m',eventId:'e',status:'READY',participants:[{playerId:'p',steamName:'P'},{playerId:'q',steamName:'Q'}],...more});
+  const states=['NAMES_NEED_REVIEW','AWAITING_REVIEW'].map((state,i)=>({gameId:'g'+i,gameNumber:i+1,state,reason:null})),read=(more:object)=>awaitingEmperor(snapshot([event()],{matches:[match(more)]}),now);
+  assert.deepEqual(read({recordings:states}).map(item=>item.text),['Review a recording in Duel I: P vs Q']);
+  assert.deepEqual(read({status:'DISPUTED',recordings:states}).map(item=>item.key),['dispute:m']);
+  assert.deepEqual(read({status:'COMPLETED',recordings:states}),[]);assert.deepEqual(read({recordings:null}),[]);
+});

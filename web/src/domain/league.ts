@@ -362,7 +362,7 @@ export interface LeagueRepository {
   stagingSubmitGameResult?(matchId:string,gameId:string,outcome:{winnerTeam?:number;winnerPlayerId?:string;winnerPlayerIds?:string[]}):Promise<{submissionId:string}>;
   stagingConfirmGameResult?(matchId:string,gameId:string,submissionId:string):Promise<void>;
   uploadReplay(matchId:string,gameId:string,file:File):Promise<ReplayUploadResult|RecordingUploadReceipt>;
-  recordingUploadStatus?(matchId:string):Promise<RecordingUploadReceipt|null>;
+  /** The newest receipt of a Battle, or the viewer's own newest one for exactly this file. */ recordingUploadStatus?(matchId:string,file?:{gameId:string;sourceHash:string}):Promise<RecordingUploadReceipt|null>;
   cancelRecordingUpload?(matchId:string,uploadId:string):Promise<RecordingUploadReceipt|null>;
   replayStatistics(matchId:string,gameId:string):Promise<ReplayStatisticsResult>;activeNativeBattleDetail?(query:ActiveNativeDetailRequest):Promise<ActiveNativeDetailResult>;activeNativeBattleRecord?(query:ActiveNativeBattleRecordQuery):Promise<ActiveNativeBattleRecordResult>;statisticsExperience(scope:import('./statistics').StatisticsScope):Promise<import('./statistics').StatisticsDataset>;
   mySocialExperience?(request:{matchId:string;gameId:string}):Promise<import('./intV1Experience').IntV1PrivateExperience>;

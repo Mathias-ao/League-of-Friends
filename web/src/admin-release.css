@@ -93,9 +93,16 @@ details.admin-workspace[open]>summary{margin-bottom:20px;padding-bottom:16px;bor
 .recording-names summary{min-height:32px;cursor:pointer;color:#e8d6aa}
 .recording-name-table,.map-comparison{width:100%;margin:10px 0;border-collapse:collapse;color:#eee1c4;font-size:.9rem;text-align:start}
 .recording-name-table :is(th,td),.map-comparison :is(th,td){padding:8px 10px 8px 0;border-bottom:1px solid #8e704b55;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.recording-name-table thead th{overflow-wrap:normal;white-space:nowrap}
+.recording-name-table :is(select,input){width:100%;min-width:9rem}
+.recording-name-table tbody :is(th,td){overflow-wrap:break-word}
+@media(max-width:560px){.recording-name-table,.recording-name-table :is(tbody,tr,td,tbody th){display:block}.recording-name-table thead{display:none}.recording-name-table tr{padding-bottom:10px}.recording-name-table tbody :is(th,td){padding:3px 0;border:0}.recording-name-table tbody td:nth-of-type(1)::before{content:'Confirmed: '}}
+.attendance-open{display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
+.attendance-open li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.attendance-open span{flex:1 1 9rem;overflow-wrap:anywhere}
 .recording-name-table thead th,.map-comparison th{color:#bcae91;font-weight:500}
 .recording-name-table small{display:block;margin-top:5px;color:#bcae91}
 .map-comparison{width:auto}
 .map-comparison td{padding-left:20px;font-weight:600}
 .map-comparison :is(th,td){height:auto}
 .draft-admin>div>button,.draft-admin>button,.recording-names>button{margin-top:12px}
+.account-heading+.emperors-agenda{margin-top:16px}

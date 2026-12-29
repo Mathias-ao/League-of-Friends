@@ -151,3 +151,5 @@
 .battle-ledger-source{font-size:.67rem!important;color:#a88c87!important}
 .battle-ledger-episodes{padding-left:20px;font-size:.74rem;line-height:1.75;color:#c5b0a8}
 @media(max-width:650px){.battle-details .battle-ledger-table th:first-child{min-width:145px;max-width:170px}.battle-ledger-table thead th{min-width:110px}}
+
+.recording-doubt{display:grid;gap:6px;justify-items:start;margin:8px 0;color:#eadfc9;font-size:.86rem}.recording-doubt strong{color:#f3c48f}

@@ -91,13 +91,57 @@ test('a proven other map is replaced, or accepted only as the exception that was
     assert.equal(button('Accept reviewed recording result'),undefined);assert.doesNotMatch(document.body.textContent!,/announced settings/);
     await press('Replace recording');assert.equal(replaced,1);
     assert.equal(button('Accept as an exception')!.disabled,true);
-    assert.equal(document.querySelector('select')!.value,'2');assert.equal(document.querySelector<HTMLOptionElement>('option[value="1"]')!.disabled,true,'the recording proves the other side won');
+    assert.equal(document.querySelector('select')!.value,'','no side is chosen in advance');assert.equal(document.querySelector<HTMLOptionElement>('option[value="1"]')!.disabled,true,'the recording proves the other side won');
     await type(document.querySelector('textarea')!,'Both agreed to keep it.');await act(async()=>document.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
-    await press('Accept as an exception');
-    assert.match(document.querySelector('.admin-consequential')!.textContent!,/will count although it was played on Arena instead of Four Lakes\. In Statistics the Game stays under Arena\./);assert.equal(calls.length,0);
+    assert.equal(button('Accept as an exception')!.disabled,true,'reason and verification without a winner');
+    await type(document.querySelector('select')!,'2');await press('Accept as an exception');
+    const told=document.querySelector('.admin-consequential')!.textContent!,[lost,won]=game.players.map(player=>player.steamName);
+    assert.ok(told.includes(`${won} wins against ${lost}.`));assert.match(told,/AnnouncedFour LakesRecordedArena/);
+    assert.match(told,/counts although it was played on Arena instead of Four Lakes\./);assert.match(told,/Statistics list the Game under Arena\./);assert.match(told,/Both agreed to keep it\./);assert.equal(calls.length,0);
     await press('Confirm reviewed operation');
     assert.deepEqual(calls,[[data.match.matchId,game.gameId,hash,{winnerTeam:2},'Both agreed to keep it.',true,{announcedMaps:['Four Lakes'],recordedMap:'Arena',otherReasons:['TIMING']}]]);
     game.recordingReview={...game.recordingReview!,mapKind:'ANNOUNCED',reasons:['OUTCOME_UNPROVEN'],mapExceptionRequired:false};await render();
     assert.ok(button('Accept reviewed recording result'));assert.equal(document.querySelector('.map-comparison'),null);
   }finally{await ctx.close();}
+});
+
+test('one name stands once, in the spelling of the recording, whatever its capitals',async()=>{
+  const ctx=await setup();const {data,root,repository}=ctx,[first,second]=data.games[0].players;
+  const seen=(name:string,matchId:string)=>({name,matchId,gameId:'g',eventId:null,playedAt:null,confirmedByHand:false});
+  repository.bindReplayParticipants=async()=>undefined as never;
+  repository.recordingNames=async()=>({revision:1,editable:true,review:null,starters:[{playerId:first.playerId,name:first.steamName,confirmedName:'señor blue',olderBattles:0,seen:[seen('Old Red','a'),seen('OLD RED','b')]},
+    {playerId:second.playerId,name:second.steamName,confirmedName:null,olderBattles:0,seen:[]}],recording:{fileName:null,names:['SEÑOR Blue','Other'].map((recordingName,replaySlot)=>({replaySlot,recordingName,playerId:null}))}});
+  try{
+    await act(async()=>root.render(React.createElement(EmperorBattleControls,{data,gameId:data.games[0].gameId,repository,onUpdated:()=>{}})));
+    const panel=document.querySelector<HTMLDetailsElement>('.recording-names')!;
+    await act(async()=>{panel.open=true;panel.dispatchEvent(new window.Event('toggle'));await new Promise(done=>setTimeout(done,0));});
+    const field=panel.querySelector('select')!;
+    assert.deepEqual([...field.options].map(option=>option.textContent),['Choose a name','SEÑOR Blue','Other']);assert.equal(field.value,'SEÑOR Blue');
+    assert.match(panel.textContent!,/Seen in other Games: Old Red(?!,)/,'and once as a hint');
+  }finally{await ctx.close();}
+});
+
+test('after a lost answer the receipt is unconfirmed, and only a clear answer allows sending again',async()=>{
+  const ctx=await setup();const {data,root,repository,props}=ctx,clock=Date.now;let sent=0,ticks:(()=>void)[]=[],status:unknown=null,down=false;
+  repository.uploadReplay=async()=>{sent++;throw Object.assign(new Error('lost'),{code:'functions/unavailable'});};
+  const asked:unknown[]=[];repository.recordingUploadStatus=async(_match,file)=>{if(down)throw Error('offline');asked.push(file);return status as never;};
+  window.setInterval=((run:()=>void)=>{ticks.push(run);return ticks.length;}) as never;window.clearInterval=(id=>{ticks[Number(id)-1]=()=>{};}) as never;
+  const settle=()=>act(async()=>{await new Promise(done=>setTimeout(done,0));}),tick=async()=>{await act(async()=>ticks.forEach(run=>run()));await settle();};
+  const action=()=>document.querySelector('.battle-recording-action')!.textContent!,upload=()=>document.querySelector<HTMLButtonElement>('.battle-upload-button')!;
+  try{
+    await act(async()=>root.render(React.createElement(BattleDetails,{...props,data})));await settle();
+    const input=document.querySelector('input[type=file]') as HTMLInputElement;
+    Object.defineProperty(input,'files',{configurable:true,value:[Object.assign(new ctx.dom.window.File(['x'],'first.aoe2record'),{arrayBuffer:async()=>new TextEncoder().encode('x').buffer})]});
+    await act(async()=>input.dispatchEvent(new ctx.dom.window.Event('change',{bubbles:true})));await settle();
+    assert.doesNotMatch(action(),/received/i,'nothing is called received before the league says so');
+    const base=clock();Date.now=()=>base+11_000;await tick();
+    assert.match(action(),/Receipt unconfirmed/);assert.match(action(),/first\.aoe2record/);assert.equal(upload().disabled,true,'no second upload while nobody knows');
+    down=true;await press('Check status');await settle();assert.match(action(),/Receipt unconfirmed/);assert.match(action(),/could not be reached/);assert.equal(upload().disabled,true);
+    down=false;await press('Check status');await settle();
+    assert.match(action(),/Nothing has arrived/);assert.equal(upload().disabled,false);assert.ok(button('Retry same recording'));assert.equal(sent,1);
+    assert.ok(asked.some(file=>(file as {sourceHash?:string})?.sourceHash==='2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881'),'asked for by its own fingerprint');
+    // It did arrive after all, on a clock that is behind this one.
+    status={success:true,uploadId:'u1',matchId:data.match.matchId,gameId:data.games[0].gameId,state:'PROCESSING',receivedAt:base-60_000,canCancel:false,message:null};await tick();
+    assert.match(action(),/Processing recording/);assert.doesNotMatch(action(),/Nothing has arrived|unconfirmed/);assert.equal(sent,1);
+  }finally{Date.now=clock;await ctx.close();}
 });

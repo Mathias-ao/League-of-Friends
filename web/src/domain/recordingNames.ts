@@ -7,7 +7,8 @@ export interface RecordingNames {
     seen:{name:string;matchId:string;gameId:string;eventId:string|null;playedAt:string|null;confirmedByHand:boolean}[]}[];
   recording:{fileName:string|null;names:{replaySlot:number;recordingName:string;playerId:string|null}[]}|null;
 }
-const plain=(name:string)=>name.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US');
+/** The same name, whatever its capitals, width or spaces. */
+export const plain=(name:string)=>name.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US');
 /** What is wrong with the names, by player, compared the way the server compares them. */
 export function nameProblems(starters:RecordingNames['starters'],names:Record<string,string>):Record<string,string>{
   const problems:Record<string,string>={};

@@ -226,3 +226,5 @@ body{min-width:320px}
   .site-header,.main-nav{background:Canvas;color:CanvasText}
   .main-nav a.nav-item.active{outline:2px solid Highlight;color:Highlight;text-shadow:none}
 }
+
+.profile-waiting{display:grid;place-items:center;min-width:22px;height:22px;margin-left:-4px;padding:0 6px;border-radius:11px;background:#863823;color:#fff;font:700 .75rem Inter,sans-serif}

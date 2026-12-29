@@ -242,12 +242,12 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
     }catch(e){setError(errorMessage(e));}
     finally{working.current=false;setBusy(false);}
   };
-  const detail=async(type:'event'|'match'|'player',id:string,openChronicle=false,returnEvent?:EventReturnContext,eventTab?:EventTab,room?:DetailSelection['room'])=>{
+  const detail=async(type:'event'|'match'|'player',id:string,openChronicle=false,returnEvent?:EventReturnContext,eventTab?:EventTab,room?:DetailSelection['room'],controls=false)=>{
     if(!canBrowse||repository.currentAuthUid?.()!==snapshotUid.current){
       if(snapshot.membership==='ACTIVE')requestAnimationFrame(()=>gateRef.current?.scrollIntoView({behavior:'smooth',block:'start'}));
       return;
     }
-    setError('');setDialog({type,id,request:++detailRequest.current,openChronicle,returnEvent,eventTab,room});
+    setError('');setDialog({type,id,request:++detailRequest.current,openChronicle,returnEvent,eventTab,room,controls});
   };
   // Only an explicit Event-dialog link carries return context. Front-page and
   // Ledger entry points remain ordinary, independent Battle selections.
@@ -291,6 +291,9 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
     key={JSON.stringify([snapshotUid.current,snapshot.viewer?.playerId,snapshot.season?.seasonId])} {...props} onClear={setRoomClear} authUid={snapshotUid.current}
     openProfile={(id,context,pair)=>void detail('player',id,false,undefined,undefined,{...context,pair})}/>:
     <p role="status">The War Room could not be verified for this account. Reload to try again.</p>):<SeasonView {...props} onRules={()=>setDialog({type:'rules'})} onAdminister={()=>setDialog({type:'season-admin'})}/>,[snapshot,page,preview,busy,repository]);
+  // On the menu under the name, which every page has, as well as behind the crown of the Season.
+  const waiting=canBrowse&&snapshot.membership==='ACTIVE'&&snapshot.viewer?.role==='ADMIN'?awaitingEmperor(snapshot,clock):[];
+  const agenda=<EmperorsAgenda items={waiting} open={item=>void detail(item.eventId?'event':'match',(item.eventId??item.matchId)!,false,undefined,undefined,undefined,true)}/>;
   const title=dialog?.type==='rules'?'The rules of the campaign':dialog?.type==='story'?season.display.title:dialog?.type==='account'?'Your league identity':dialog?.type==='favor-admin'?"Issue Emperor's Favors":dialog?.type==='season-admin'?'Season administration':dialog?.type==='favors'?dialog.data.batchName:'';
   const showContent=sectionOpen||showSeasonGate||(!leagueEntryVisible&&!!error);
   const visibleDetailActionError=dialog&&'id' in dialog&&detailActionError?.request===dialog.request&&
@@ -304,7 +307,7 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
         <header className="site-header"><div className="header-inner">
           <div className="header-action"><FrontPageNotifications key={`${snapshot.membership}:${snapshot.viewer?.playerId??'anonymous'}`} {...props} openHonours={openHonours}/></div>
           <a className="brand" href="/" onClick={e=>{e.preventDefault();returnHome();}}><span className="brand-top">{brand.name}</span><span className="brand-bottom">AN AGE OF EMPIRES II LEAGUE</span></a>
-          <div className="header-account">{snapshot.viewer?<button className="profile-button" onClick={()=>setDialog({type:'account'})}><Avatar player={snapshot.viewer}/><span>{snapshot.viewer.steamName}</span></button>:<span className="sign-in"><Shield size={16}/>League gate</span>}</div>
+          <div className="header-account">{snapshot.viewer?<button className="profile-button" title={waiting.length?`${waiting.length} waiting for you`:undefined} onClick={()=>setDialog({type:'account'})}><Avatar player={snapshot.viewer}/>{waiting.length>0&&<b className="profile-waiting"><span aria-hidden="true">{waiting.length}</span><span className="visually-hidden">{waiting.length} waiting for you: </span></b>}<span>{snapshot.viewer.steamName}</span></button>:<span className="sign-in"><Shield size={16}/>League gate</span>}</div>
         </div></header>
         <Hero snapshot={snapshot} canBrowse={canBrowse} onStory={()=>setDialog({type:'story'})} openEvent={openEvent}/>
       </div>
@@ -345,9 +348,9 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
       {error&&<div className="alert" role="alert">{error}</div>}
       {dialog.type==='rules'?<Rules/>:dialog.type==='story'?<article className="story"><span className="eyebrow">SEASON I</span>{season.story.brief.map(p=><p key={p}>{p}</p>)}</article>:
        dialog.type==='account'?<><div className="account-heading">{snapshot.viewer&&<Avatar player={snapshot.viewer} large/>}<div><h3>{snapshot.viewer?.steamName}</h3><dl className="account-facts"><div><dt>League role</dt><dd>{snapshot.membership!=='ACTIVE'?snapshot.membership.toLowerCase():snapshot.viewer?.role==='ADMIN'?'Administrator':'Member'}</dd></div>
-         {snapshot.membership==='ACTIVE'&&<div><dt>Title</dt><dd>{snapshot.viewer?.playerId===snapshot.emperor?.playerId?'Emperor':'Retainer'}</dd></div>}</dl></div></div><p>Your league identity persists between seasons.</p><div className="stack">{snapshot.membership==='ACTIVE'&&<button className="primary" onClick={()=>snapshot.viewer&&openPlayer(snapshot.viewer.playerId)}>View profile</button>}{snapshot.viewer?.role==='ADMIN'&&<button className="primary" onClick={()=>setDialog({type:'favor-admin'})}>Issue Emperor's Favors</button>}{snapshot.membership==='ACTIVE'&&snapshot.viewer?.role==='ADMIN'&&!preview&&<button className="primary" onClick={()=>setDialog({type:'season-admin'})}>Season administration</button>}<button className="text-button" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}><LogOut size={16}/>Sign out</button></div></>:
+         {snapshot.membership==='ACTIVE'&&<div><dt>Title</dt><dd>{snapshot.viewer?.playerId===snapshot.emperor?.playerId?'Emperor':'Retainer'}</dd></div>}</dl></div></div>{agenda}<p>Your league identity persists between seasons.</p><div className="stack">{snapshot.membership==='ACTIVE'&&<button className="primary" onClick={()=>snapshot.viewer&&openPlayer(snapshot.viewer.playerId)}>View profile</button>}{snapshot.viewer?.role==='ADMIN'&&<button className="primary" onClick={()=>setDialog({type:'favor-admin'})}>Issue Emperor's Favors</button>}{snapshot.membership==='ACTIVE'&&snapshot.viewer?.role==='ADMIN'&&!preview&&<button className="primary" onClick={()=>setDialog({type:'season-admin'})}>Season administration</button>}<button className="text-button" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}><LogOut size={16}/>Sign out</button></div></>:
        dialog.type==='favor-admin'?<FavorGeneratorForm busy={busy} onGenerate={generateFavors}/>:
-       dialog.type==='season-admin'?<><EmperorsAgenda snapshot={snapshot} openEvent={openEvent} openMatch={openMatch}/><SeasonAdministration {...props} authUid={snapshotUid.current}/>
+       dialog.type==='season-admin'?<>{agenda}<SeasonAdministration {...props} authUid={snapshotUid.current}/>
          {/* The Emperor opens the War Room here, and the opening leads into the room. */}
          {canBrowse&&!opened&&<ImperialOpeningControls {...props} env={env} authUid={snapshotUid.current} onOpened={()=>void refresh().then(()=>openSection('war-room'))}/>}</>:
        dialog.type==='favors'?<FavorBatchSheet batch={dialog.data}/>:
@@ -356,10 +359,9 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
   </>;
 }
 /** What waits for the Emperor, named and one click away. */
-function EmperorsAgenda({snapshot,openEvent,openMatch}:Pick<ViewProps,'snapshot'|'openEvent'|'openMatch'>){
-  const items=awaitingEmperor(snapshot);
+function EmperorsAgenda({items,open}:{items:ReturnType<typeof awaitingEmperor>;open:(item:ReturnType<typeof awaitingEmperor>[number])=>void}){
   return items.length?<section className="emperors-agenda" aria-label="Waiting for you"><h3>Waiting for you</h3><ul>{items.map(item=>
-    <li key={item.key}><button type="button" onClick={()=>item.eventId?openEvent(item.eventId):openMatch(item.matchId!)}>{item.text}<ArrowRight size={16} aria-hidden="true"/></button></li>)}</ul></section>:null;
+    <li key={item.key}><button type="button" onClick={()=>open(item)}>{item.text}<ArrowRight size={16} aria-hidden="true"/></button></li>)}</ul></section>:null;
 }
 function LeagueEntryGate({snapshot,loading,preview,busy,repository,act,error,bootstrapAborted,retry}:{snapshot:LeagueSnapshot;loading:boolean;preview:boolean;busy:boolean;repository:LeagueRepository;act:ViewProps['act'];error:string;bootstrapAborted:boolean;retry:()=>void}){
   const [name,setName]=useState(''),[discord,setDiscord]=useState(''),[favor,setFavor]=useState('');

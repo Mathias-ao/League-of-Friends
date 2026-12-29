@@ -57,13 +57,13 @@ function AnnouncedPoints({match}:{match:EventDetail['matches'][number]}) {
   if(!points||match.status==='COMPLETED')return null;
   return <small>{points.mainEvent.participation} participation points · {mainVictoryPoints(points,match.format,match.scoringRules?.diplomacyEnabled)}{shared?' victory points shared':' for victory'}</small>;
 }
-export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDetail;actionError?:string;verdictIllustration?:VerdictIllustration;onUpdated:()=>void;roundoffState?:DetailSectionState;selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
+export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDetail;/** The Emperor came to act on this Event. */ controls?:boolean;actionError?:string;verdictIllustration?:VerdictIllustration;onUpdated:()=>void;roundoffState?:DetailSectionState;selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
   const {snapshot,repository,busy,act,enter,onUpdated,openMatch,preview}=props;
   const [localTab,setTab]=useState<EventTab>('briefing'),[designState,setDesignState]=useState<EventDesignState>('current');
   const choice=props.selectedTab??localTab;
   const tab:EventTab=choice==='battles'&&props.data.event.warmupEnabled===false?'main':choice;
   const tabId=useId();
-  const [council,setCouncil]=useState(false),[editing,setEditing]=useState(false),[publishing,setPublishing]=useState(false);
+  const [council,setCouncil]=useState(!!props.controls&&props.data.event.status!=='DRAFT'),[editing,setEditing]=useState(false),[publishing,setPublishing]=useState(false);
   const crown=useRef<HTMLButtonElement>(null);
   const revealCouncilError=useCallback((node:HTMLDivElement|null)=>{node?.scrollIntoView?.({block:'nearest'});},[]);
   const restoreCrown=useCallback(()=>crown.current?.focus(),[]);
@@ -71,7 +71,8 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const [eliminations,showEliminations]=useState(false);
   const [storyOpen,setStoryOpen]=useState(false),[leaving,setLeaving]=useState(false);
   const answer=useRef<HTMLDivElement>(null);
-  useEffect(()=>{setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);setLeaving(false);setEditing(false);setPublishing(false);},[props.data.event.eventId]);
+  const shownEvent=useRef(props.data.event.eventId);
+  useEffect(()=>{if(shownEvent.current===props.data.event.eventId)return;shownEvent.current=props.data.event.eventId;setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);setLeaving(false);setEditing(false);setPublishing(false);},[props.data.event.eventId]);
   const data=preview?eventDesignPreview(props.data,snapshot,designState):props.data;
   const now=useScheduleClock([data.event.signupOpensAt,data.event.checkInOpensAt,data.event.checkInClosesAt,data.event.signupDeadlineAt,data.event.warmupOpensAt,data.event.warmupClosesAt,data.event.startsAt]);
   const event=new LeagueEvent({...data.event,viewer:data.viewer});
@@ -261,8 +262,8 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
     {admin&&council&&<RoundTableDialog council title="Emperor’s Council · Event administration" onClose={()=>{setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
-      <EventLifecycle showClosure editing={editing} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
-      {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated}/>}
+      <EventLifecycle key={editing?'editing':'council'} showClosure editing={editing} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
+      {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated} now={now} onReschedule={()=>setEditing(true)}/>}
       {!preview&&data.viewer.role==='ADMIN'&&data.event.finalEventEconomy&&data.event.warmupEnabled!==false&&
         data.event.warmupClosesAt&&Date.parse(data.event.warmupClosesAt)<=now&&repository.warmupByeReviews&&repository.reviewWarmupBye&&
         <WarmupByeReviews key={data.event.eventId+'/'+repository.currentAuthUid?.()} eventId={data.event.eventId}

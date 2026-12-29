@@ -35,7 +35,7 @@ export function BattleResultHeading({data,selected,preview=false}:{data:MatchDet
   </header>;
 }
 
-export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>void;openLedger?:boolean;selectedGameId?:string;onSelectGame?:(id:string|undefined)=>void}){
+export function BattleDetails(props:ViewProps&{data:MatchDetail;onUpdated:()=>void;controls?:boolean;openLedger?:boolean;selectedGameId?:string;onSelectGame?:(id:string|undefined)=>void}){
   const {data,repository,preview,snapshot,openPlayer}=props;
   const [gameId,setGameId]=useState(data.games[0]?.gameId??''),[statisticsOpen,setStatisticsOpen]=useState(false);
   const selected=data.games.find(game=>game.gameId===(props.selectedGameId??gameId))??data.games[0];

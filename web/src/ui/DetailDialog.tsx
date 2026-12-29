@@ -219,11 +219,11 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
         data={loaded?.type==='player'?loaded.data:undefined} summaryPlayer={player??undefined}
         recordsState={{status:loaded?'ready':current?.error?'error':'loading',error:current?.error,retry:retryRead}}
         openChronicleOnLoad={selection.openChronicle} retainerSummary={retainerSummary}/></div>:
-      loaded?.type==='event'?<EventDetails {...props} openMatch={openMatch} data={split?{...loaded.data,roundoff:section?.data}:loaded.data} onUpdated={updated}
+      loaded?.type==='event'?<EventDetails {...props} controls={selection.controls} openMatch={openMatch} data={split?{...loaded.data,roundoff:section?.data}:loaded.data} onUpdated={updated}
         selectedTab={choice?.tab??'briefing'} onSelectTab={selectTab}
         roundoffState={split?{status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,
           request:()=>{setRequestedRoundoff(key);if(section?.data?.sealed)setRoundoffRetry(n=>n+1);},retry:()=>setRoundoffRetry(n=>n+1)}:undefined}/>:
-      loaded?.type==='match'?<MatchDialogWithStatistics openLedger={selection.returnEvent?.audit||selection.returnEvent?.tab==='roundoff'} key={selection.id} {...props} data={loaded.data} onUpdated={updated}
+      loaded?.type==='match'?<MatchDialogWithStatistics controls={selection.controls} openLedger={selection.returnEvent?.audit||selection.returnEvent?.tab==='roundoff'} key={selection.id} {...props} data={loaded.data} onUpdated={updated}
         selectedGameId={choice?.gameId} onSelectGame={selectGame}/>:
       <div className="detail-selection-summary" data-detail-shell={selection.type}>
         {selection.type==='event'&&event&&<header><h3>{event.title}</h3><p><DateLabel value={event.startsAt}/></p><span>{event.status.replaceAll('_',' ')}</span></header>}

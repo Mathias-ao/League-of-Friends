@@ -4,7 +4,7 @@ import {officialWinners,type LeagueRepository,type LeagueSnapshot,type MatchReco
 export type EventTab='briefing'|'battles'|'main'|'scouts'|'roundoff';
 export type EventReturnContext={audit?:boolean;id:string;tab:EventTab;uid:string|null|undefined;playerId:string|undefined;seasonId:string|undefined;epoch:number};
 export type WarRoomProfileSelection=RetainerProfileContext & {pair?:VisiblePair};
-export type DetailSelection={type:'event'|'match'|'player';id:string;request:number;openChronicle?:boolean;eventTab?:EventTab;returnEvent?:EventReturnContext;room?:WarRoomProfileSelection};
+export type DetailSelection={type:'event'|'match'|'player';id:string;request:number;openChronicle?:boolean;/** Opened at the Emperor's own controls. */ controls?:boolean;eventTab?:EventTab;returnEvent?:EventReturnContext;room?:WarRoomProfileSelection};
 export function summaryPlayer(snapshot:LeagueSnapshot,id:string):PlayerRecord|null {
   return [snapshot.viewer,...snapshot.players,...snapshot.standings,
     ...snapshot.matches.flatMap(match=>match.participants)].find(player=>player?.playerId===id)??null;

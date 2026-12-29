@@ -1,9 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 import type {LeagueRepository} from '../domain/league';
-import {nameProblems,type RecordingNames as Names} from '../domain/recordingNames';
+import {nameProblems,plain,type RecordingNames as Names} from '../domain/recordingNames';
 import {DateLabel} from './Primitives';
 
 const failed=(reason:unknown)=>reason instanceof Error?reason.message:'The names could not be read.';
+/** A confirmed name in the spelling of the recording, if the recording has it: one name never stands twice in the list. */
+const inRecording=(value:Names,name:string|null)=>name===null?null:value.recording?.names.find(row=>plain(row.recordingName)===plain(name))?.recordingName??name;
 /** Who is who in one recording: what is confirmed, what the recording says, and one confirmation that is about names alone. */
 export function RecordingNames({matchId,gameId,repository,onUpdated}:{matchId:string;gameId:string;repository:LeagueRepository;onUpdated:()=>void}){
   const [open,setOpen]=useState(false),[read,setRead]=useState<Names|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -15,7 +17,7 @@ export function RecordingNames({matchId,gameId,repository,onUpdated}:{matchId:st
       const value=await repository.recordingNames!(matchId,gameId);if(own!==turn.current)return;
       setRead(value);
       // What is confirmed, or what the recording itself already recognised. A name seen elsewhere is never filled in.
-      setNames(Object.fromEntries(value.starters.map(player=>[player.playerId,player.confirmedName??value.recording?.names.find(row=>row.playerId===player.playerId)?.recordingName??''])));
+      setNames(Object.fromEntries(value.starters.map(player=>[player.playerId,inRecording(value,player.confirmedName)??value.recording?.names.find(row=>row.playerId===player.playerId)?.recordingName??''])));
     }catch(cause){if(own===turn.current)setError(failed(cause));}
   };
   useEffect(()=>{setNotice('');if(open)void load();return()=>{turn.current++;};},[open,matchId,gameId,repository]);
@@ -46,10 +48,10 @@ export function RecordingNames({matchId,gameId,repository,onUpdated}:{matchId:st
       <p>{read.review?<>Confirmed by {read.review.reviewedBy.name}{read.review.reviewedAt&&<>, <DateLabel value={read.review.reviewedAt}/></>}. {read.review.reason}</>:read.starters.some(player=>player.confirmedName)?'Names are confirmed for this Game.':'No names are confirmed for this Game yet.'}
         {read.recording?.fileName&&<> Recording: {read.recording.fileName}.</>}</p>
       <table className="recording-name-table"><thead><tr><th scope="col">AoF player</th><th scope="col">Confirmed</th><th scope="col">Recording name</th></tr></thead><tbody>{read.starters.map(player=>{
-        const hints=[...new Map(player.seen.map(row=>[row.name,row])).values()].slice(0,3),label=`Recording name of ${player.name}`,value=names[player.playerId]??'',set=(next:string)=>setNames({...names,[player.playerId]:next});
+        const hints=[...new Map([...player.seen].reverse().map(row=>[plain(row.name),row])).values()].slice(0,3),label=`Recording name of ${player.name}`,value=names[player.playerId]??'',set=(next:string)=>setNames({...names,[player.playerId]:next});
         const offered=read.recording?.names.map(row=>row.recordingName)??[];
         return <tr key={player.playerId}><th scope="row">{player.name}</th><td>{player.confirmedName??'None'}</td><td>
-          {!read.editable?value||'—':offered.length?<select aria-label={label} value={value} onChange={event=>set(event.target.value)}><option value="">Choose a name</option>{[...new Set([...offered,...(value?[value]:[])])].map(name=><option key={name}>{name}</option>)}</select>
+          {!read.editable?value||'—':offered.length?<select aria-label={label} value={value} onChange={event=>set(event.target.value)}><option value="">Choose a name</option>{[...new Set([...offered,...(value&&!offered.some(name=>plain(name)===plain(value))?[value]:[])])].map(name=><option key={name}>{name}</option>)}</select>
             :<input aria-label={label} maxLength={100} value={value} placeholder="Exactly as in the recording" onChange={event=>set(event.target.value)}/>}
           {hints.length>0&&<small>Seen in other Games: {hints.map(row=>row.name+(row.confirmedByHand?' (confirmed by hand)':'')).join(', ')}</small>}
           {read.editable&&value&&problems[player.playerId]&&<small className="admin-error" role="alert">{problems[player.playerId]}</small>}</td></tr>;

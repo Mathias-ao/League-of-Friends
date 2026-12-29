@@ -218,8 +218,8 @@ export class FirebaseLeagueRepository implements LeagueRepository {
     }
     return payload.result;
   }
-  recordingUploadStatus(matchId:string){
-    return this.call<RecordingUploadReceipt|null>('getRecordingUpload',{matchId});
+  recordingUploadStatus(matchId:string,file?:{gameId:string;sourceHash:string}){
+    return this.call<RecordingUploadReceipt|null>('getRecordingUpload',{matchId,...file});
   }
   cancelRecordingUpload(matchId:string,uploadId:string){
     return this.call<RecordingUploadReceipt|null>('cancelRecordingUpload',{matchId,uploadId});

@@ -22,7 +22,7 @@ import type {GameStatistics} from '../domain/statistics';
 import {LateWarmupReview} from './EventLifecycle';
 import {useScheduleClock} from '../hooks/useScheduleClock';
 import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from "../domain/seasonPoints";
-import {chooseRecording,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
+import {chooseRecording,fingerprint,readRecordingUpload,receiptActive,receiptText,trackRecordingUpload} from '../domain/recordingSubmission';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,Crown,Check,Shield,Upload} from 'lucide-react';
 import {formatName,type MatchDetail,type PlayerProfile,type RecordingUploadReceipt,type EventRecord} from '../domain/league';
@@ -109,7 +109,9 @@ function CivilizationDraftCard({civilization,selected,selectedBy,canPick,viewerC
 function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compact=false,droppedFile,processed=false,admin=false}:{admin?:boolean;processed?:boolean;compact?:boolean;droppedFile?:{gameId:string;file:File}|null;onViewStatistics?:()=>void;data:MatchDetail;game:MatchDetail['games'][number];repository:ViewProps['repository'];onUpdated:()=>void}){
   const inputRef=useRef<HTMLInputElement>(null),uploading=useRef(false),lastReady=useRef<string|null>(null);
   const actionRevision=useRef(0),submittedId=useRef<string|null>(null);
-  const unknownSince=useRef<number|null>(null);
+  const unknownSince=useRef<number|null>(null),earlier=useRef<string|null>(null),read=useRef(false),sentFile=useRef<{file:{gameId:string;sourceHash:string};before:string|null|undefined}|null>(null);
+  /** An answer was lost on the way: nobody knows yet whether the league has the file. After a check it either has it or has no record of it. */
+  const [doubt,setDoubt]=useState<'unconfirmed'|'absent'|null>(null);
   const update=useRef(onUpdated);update.current=onUpdated;
   const [receipt,setReceipt]=useState<RecordingUploadReceipt|null>(null);
   const [sending,setSending]=useState(false),[checking,setChecking]=useState(false),[cancelling,setCancelling]=useState(false);
@@ -125,25 +127,49 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
   const mayRead=data.viewer.isParticipant||admin;
   const active=receiptActive(receipt);
   const processing=!ready&&['PROCESSING','QUEUED','PENDING'].includes(game.replay?.statisticsState??'');
-  const waiting=sending||checking||active||cancelling||processing;
+  const waiting=sending||checking||active||cancelling||processing||doubt==='unconfirmed';
+  // Told apart by the receipt itself, never by two clocks that may differ.
+  const isNew=(status:RecordingUploadReceipt|null)=>!!status&&(receiptActive(status)||status.uploadId!==earlier.current&&(read.current||status.state==='READY'))&&status.gameId===game.gameId;
+  /** The receipt of the file just sent, if the league has it. It is asked for by its own fingerprint; the newest upload of the
+   * Battle also counts, because the other player may have sent the very same file. */
+  const arrived=async()=>{
+    const sent=sentFile.current;
+    if(sent){
+      const own=await repository.recordingUploadStatus!(matchId,sent.file);
+      if(own&&own.gameId===game.gameId&&(receiptActive(own)||own.state==='READY'||sent.before!==undefined&&own.uploadId!==sent.before))return own;
+    }
+    const newest=await readRecordingUpload(repository,matchId);
+    return isNew(newest)?newest:null;
+  };
+  /** Asked by the player: only a clear answer that nothing arrived allows sending again. */
+  const checkStatus=async()=>{
+    if(checking)return;
+    actionRevision.current++;setChecking(true);setError('');
+    try{
+      const status=await arrived();
+      if(status){unknownSince.current=null;setDoubt(null);setReceipt(status);}else setDoubt('absent');
+    }catch{setDoubt('unconfirmed');setError('The league could not be reached. Check again in a moment.');}
+    finally{actionRevision.current++;setChecking(false);}
+  };
   useEffect(()=>{
     if(!mayRead||!repository.recordingUploadStatus)return;
     let mounted=true;
     const check=()=>{
       const revision=actionRevision.current;
-      void readRecordingUpload(repository,matchId).then(status=>{
+      void (unknownSince.current!==null?arrived():readRecordingUpload(repository,matchId)).then(status=>{
         if(!mounted||revision!==actionRevision.current)return;
         if(unknownSince.current!==null){
           const started=unknownSince.current;
-          if(!receiptActive(status)&&(!status||status.receivedAt<started-1000)){
-            if(Date.now()-started<10_000)return;
-            setError('No new recording receipt appeared. You can try the same original recording again.');
-            status=null;
+          if(!status){
+            if(Date.now()-started>=10_000){setChecking(false);setDoubt(known=>known??'unconfirmed');}
+            return;
           }
-          unknownSince.current=null;
+          unknownSince.current=null;setDoubt(null);setError('');
         }
-        setReceipt(status);setChecking(false);
-      }).catch(()=>{});
+        read.current=true;setReceipt(status);setChecking(false);
+      }).catch(()=>{
+        if(mounted&&revision===actionRevision.current&&unknownSince.current!==null&&Date.now()-unknownSince.current>=10_000){setChecking(false);setDoubt(known=>known??'unconfirmed');}
+      });
     };
     check();
     const interval=window.setInterval(check,active||checking||sending?2500:12000);
@@ -160,9 +186,16 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
     if(playLocked||!canUpload){setError(playLocked?'The play window has not opened.':'Recording replacement requires an unresolved result or authorized correction review.');return;}
     if(!/\.(aoe2record|mgz)$/i.test(recording.name)||!recording.size){setError('Choose or drop one non-empty .aoe2record file.');return;}
     const started=Date.now();
-    actionRevision.current++;uploading.current=true;setSending(true);setError('');setSelectedRecording(recording);
+    actionRevision.current++;uploading.current=true;setSending(true);setError('');setDoubt(null);unknownSince.current=null;earlier.current=receipt?.uploadId??null;setSelectedRecording(recording);
     trackRecordingUpload(repository,playerId,matchId);
     try{
+      // Before sending, what the league already has of this very file, so that an answer lost on the way can be made up for.
+      sentFile.current=null;
+      const sourceHash=repository.recordingUploadStatus?await fingerprint(recording):null;
+      if(sourceHash){
+        const file={gameId:game.gameId,sourceHash};
+        sentFile.current={file,before:await repository.recordingUploadStatus!(matchId,file).then(known=>known?.uploadId??null,()=>undefined)};
+      }
       const result=await repository.uploadReplay(matchId,game.gameId,recording);
       if('uploadId' in result){
         submittedId.current=result.uploadId;setReceipt(result);
@@ -177,7 +210,7 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
         setChecking(true);
       }else{
         trackRecordingUpload(repository,playerId,matchId,false);
-        const message=cause instanceof Error?cause.message:'Recording upload failed.';
+        const message=code==='functions/unauthenticated'?'Your session has ended, so the recording was not sent. Sign in again, then send the same recording.':cause instanceof Error?cause.message:'Recording upload failed.';
         const known=(cause as {details?:{recordingFailure?:string}})?.details?.recordingFailure;
         setError(known&&known!=='NAMES_UNRESOLVED'?reasonText({code:known},true):known||/Replay identity .*cannot be bound uniquely to this Game/.test(message)
           ?(known?reasonText({code:known},true):message)+' Ask the Emperor to verify the recording names, then upload the same original recording again.':message);
@@ -206,7 +239,7 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
     });
   };
   const buttonProgress=canUpload&&waiting?progress??(processing?'Processing…':null):null;
-  const fileName=(sending||checking||error?selectedRecording?.name:null)??receipt?.fileName??selectedRecording?.name;
+  const fileName=(sending||checking||error||doubt?selectedRecording?.name:null)??receipt?.fileName??selectedRecording?.name;
   const controls=<div className={compact?'battle-recording-action':'replay-upload-form'}>
     {ready&&!kept&&(!progress||progress==='Recording processed')&&<span className="battle-recording-ready"><Check size={14}/>Recording processed</span>}
     {canUpload&&<><button className={compact?'battle-upload-button':'primary'} disabled={waiting||playLocked||recordingClosed}
@@ -216,9 +249,11 @@ function ReplayConclusion({data,game,repository,onUpdated,onViewStatistics,compa
         disabled={waiting||playLocked||recordingClosed} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void analyze(file);}}/>
     </>}
     {progress&&!buttonProgress&&(!ready||progress!=='Recording processed')&&<small role="status">{progress}</small>}
-    {fileName&&(waiting||error||receipt?.state==='FAILED')&&<small>{fileName}</small>}
+    {doubt&&<p role="status" className="recording-doubt"><strong>{doubt==='unconfirmed'?'Receipt unconfirmed':'Nothing has arrived'}</strong><span>{doubt==='unconfirmed'?'The answer was lost. The league may already have the recording.':'The league has no new recording for this Battle. You can send the same one again.'}</span>
+      {doubt==='unconfirmed'&&<button type="button" className="primary" disabled={checking} onClick={()=>void checkStatus()}>{checking?'Checking…':'Check status'}</button>}</p>}
+    {fileName&&(waiting||error||doubt||receipt?.state==='FAILED')&&<small>{fileName}</small>}
     {active&&receipt?.canCancel&&repository.cancelRecordingUpload&&<button type="button" className="text-button recording-cancel-button" disabled={cancelling} onClick={()=>void cancel()}>Cancel upload</button>}
-    {selectedRecording&&canUpload&&!waiting&&!recordingClosed&&(error||receipt?.state==='FAILED')&&
+    {selectedRecording&&canUpload&&!waiting&&!recordingClosed&&(error||doubt==='absent'||receipt?.state==='FAILED')&&
       <button type="button" className="text-button" onClick={()=>void analyze(selectedRecording)}>Retry same recording</button>}
     {(error||receipt?.state==='FAILED'&&receipt.gameId===game.gameId)&&<p role="alert">{error||receipt?.message}</p>}
     {replacing&&kept&&<BattleOverlay title="Replace the recording?" onClose={()=>setReplacing(null)}>
@@ -247,11 +282,11 @@ function RecordingNote({game}:{game:MatchDetail['games'][number]}){
   return <p role="status"><strong>{recordingLabel(recording.state)}</strong>{recording.reason&&<> · {reasonText(recording.reason,recording.state==='FAILED')}</>}
     {recording.failedReplacement&&<><br/>The newer recording could not be used: {reasonText(recording.failedReplacement,true)}</>}</p>;
 }
-export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,act,onUpdated,gameId,compact=true,onViewStatistics,recordedGame,evidence}:ViewProps&{evidence?:import('./TeamStandard').SurvivalEvidence;data:MatchDetail;onUpdated:()=>void;gameId?:string;compact?:boolean;onViewStatistics?:()=>void;recordedGame?:GameStatistics}){
+export function MatchDialog({data,openPlayer,preview,snapshot,busy,repository,act,onUpdated,gameId,compact=true,onViewStatistics,recordedGame,evidence,controls}:ViewProps&{/** The Emperor came for the controls. */ controls?:boolean;evidence?:import('./TeamStandard').SurvivalEvidence;data:MatchDetail;onUpdated:()=>void;gameId?:string;compact?:boolean;onViewStatistics?:()=>void;recordedGame?:GameStatistics}){
   const now=useScheduleClock([data.match.playOpensAt]);
   const playLocked=!!data.match.playOpensAt&&Date.parse(data.match.playOpensAt)>now;
   const [drop,setDrop]=useState<{gameId:string;file:File}|null>(null),[dragging,setDragging]=useState<string|null>(null),[disputeError,setDisputeError]=useState('');
-  const [council,setCouncil]=useState(false);
+  const [council,setCouncil]=useState(!!controls&&snapshot.viewer?.role==='ADMIN');
   const [dispute,setDispute]=useState<string|null>(null),[reason,setReason]=useState(''),[category,setCategory]=useState('WRONG_RESULT');
   const [resetDraft,setResetDraft]=useState<string|null>(null),[resetReason,setResetReason]=useState(''),[rerollDraft,setRerollDraft]=useState(false);
   const points=seasonPointsFor(data.match.scoringRules),diplomacyEnabled=data.match.scoringRules?.diplomacyEnabled;
