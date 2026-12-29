@@ -16,7 +16,11 @@ Read [STATUS](docs/STATUS.md) first, then the [Design Library routing table](doc
 
 - **Owner:** product vision and policy, material experiential trade-offs, production, cloud and IAM beyond the staging runbook, feature activation and approval records, and owner experience acceptance.
 - **Organiser:** assigns work and priorities, coordinates overlapping files, merges high-risk PRs after review acceptance and keeps `docs/STATUS.md` current at milestones.
-- **Implementer (Claude, for now; owner, 23 December 2026):** each task runs in its own Claude session, separate from the Organiser's. It owns the whole cycle for code and specifications. Reproduce, implement the smallest correct change, test, open the PR, obtain review when required, fix findings and merge when allowed.
+- **Implementer (Codex, interim; owner, 29 December 2026; Claude before that):** each task runs in its own chat, separate from the Organiser's. It owns the whole cycle for code and specifications. Reproduce, implement the smallest correct change, test, open the PR, obtain review when required, fix findings and merge when allowed. While Codex is the interim implementer:
+  - one task and one open PR at a time, on a new branch from current `main`. Work another agent has started stays with that agent until it is merged or handed over in writing.
+  - high-risk work may be built, but waits for a Claude review before it is merged. Changes under `replay-tools/` start only when the owner or the Organiser assigns them.
+  - Codex does not release, and the staging runbook below does not apply to it. Releases stay with local Claude.
+  - the chat that built a change does not carry out its staging test.
 - **Art and design polish (Codex, for now):** artistic and visual polish within approved design, with the same cycle and rules as the implementer. A material change to the presentation goes to the owner first.
 - **Release operator and reviewer (Claude Code, local):** runs EU staging releases under the runbook below, records them on the PR and in `docs/STATUS.md`, and independently reviews high-risk PRs it did not write. Releases run in a local session on the owner's computer, which holds the cloud sign-in and private settings; cloud sessions cannot release. When Claude itself writes a change (a release fix, for example), it is the implementer and someone else reviews it.
 - **Independent reviewer:** only for high-risk changes. A reviewer did not author the change and does not share the implementer's session: a fresh Claude session, the local Claude, Codex or Sol for Claude's work, and Claude for Codex's. A subagent is not independent review.
@@ -49,7 +53,7 @@ Delivery states: **CODE VERIFIED → INTEGRATED → STAGING VERIFIED → OWNER A
 
 ## EU staging runbook (standing owner authorization)
 
-The implementer may, without asking each time, deploy an **already-merged, reviewed** commit of `main` to `age-of-friends-staging-eu`. That covers the worker image, Functions and the website, following [OPERATIONS](docs/OPERATIONS.md#release-to-eu-staging):
+The release operator may, without asking each time, deploy an **already-merged, reviewed** commit of `main` to `age-of-friends-staging-eu`. That covers the worker image, Functions and the website, following [OPERATIONS](docs/OPERATIONS.md#release-to-eu-staging):
 - export Firestore first;
 - pause uploads during the release, restore both upload Functions together, and run `verify-release-settings.mjs`;
 - always pass `--project`;
