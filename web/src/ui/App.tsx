@@ -153,6 +153,13 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
     return()=>{updates.stop();window.removeEventListener('focus',updates.wake);
       document.removeEventListener('visibilitychange',updates.wake);};
   },[preview,canBrowse,sectionOpen,page,snapshot.viewer?.playerId,snapshot.season?.seasonId,standingsRefreshRevision,refresh]);
+  // When a window of an Event opens or closes, the league is read again: a pairing or a place may have changed with it.
+  const moments=canBrowse?eventMoments(snapshot):[],clock=useScheduleClock(moments),passed=moments.filter(value=>Date.parse(value??'')<=clock).length;
+  const passedBefore=useRef<{moments:string;passed:number}|null>(null);
+  useEffect(()=>{
+    const before=passedBefore.current,own=moments.join();passedBefore.current={moments:own,passed};
+    if(!preview&&before?.moments===own&&before.passed<passed&&document.visibilityState==='visible'&&!working.current)void refresh();
+  },[passed,moments.join()]);// eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{
     const syncLocation=()=>{
       detailRequest.current++;setDialog(null);

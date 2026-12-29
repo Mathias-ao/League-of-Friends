@@ -127,7 +127,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   assert.equal(document.querySelectorAll('.field-rules section').length,1);
   assert.deepEqual([...document.querySelectorAll('[role=tab]')].map(tab=>tab.textContent),['Call to Arms','Main Battle','Command Post','Imperial Verdict'],'Warmup is omitted when not configured');
   await click('[role=tab]:nth-child(2)');
-  assert.match(document.querySelector('.event-main-match')!.textContent!,/Enter Field of Battle/);
+  assert.match(document.querySelector('.next-strip')!.textContent!,/Open battle/);
   for(const [modelVersion,diplomacyEnabled,points] of [['AOF_SEASON_POINTS_V1',true,'4 participation points · 6 victory points shared'],['AOF_SEASON_POINTS_V1',false,'4 participation points · 6 for victory'],
     ['AOF_SEASON_POINTS_V2',true,'4 participation points · 9 victory points shared'],['AOF_SEASON_POINTS_V2',false,'4 participation points · 9 for victory']] as const){
     const matches=disabled.matches.map(match=>({...match,status:'READY',format:'FFA',scoringRules:{modelVersion,diplomacyEnabled}}));
@@ -135,7 +135,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
     assert.ok([...document.querySelectorAll('.event-main-match small')].some(node=>node.textContent===points),points);
   }
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:disabled})));
-  await click('.event-main-match button');
+  await click('.next-strip button');
   assert.equal(visited.pop(),'E001-design-M1');
   await click('[role=tab]:nth-last-child(2)');
   assert.equal(document.querySelectorAll('.event-pairing').length,1);
@@ -166,7 +166,7 @@ test('participation actions continue through the existing service and refresh th
  const props={repository:repo,snapshot,preview:true,busy:false,openEvent:()=>{},openMatch:()=>{},openPlayer:()=>{},act:async(action:()=>Promise<unknown>)=>{await action();return true;},enter:()=>{},navigate:()=>{},onUpdated:()=>{updates++;}};
  try{
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:await repo.event('E001')})));
-  await act(async()=>{(document.querySelector('.event-player-orders .primary') as HTMLButtonElement).click();});
+  await act(async()=>{(document.querySelector('.next-strip .primary') as HTMLButtonElement).click();});
   assert.equal((await repo.event('E001')).viewer.rsvp,'YES');assert.equal(updates,1);
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,snapshot:await repo.load(),data:await repo.event('E001')})));
   const button=(text:string)=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent===text);

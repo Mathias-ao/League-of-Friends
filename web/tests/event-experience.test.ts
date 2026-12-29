@@ -48,9 +48,9 @@ test('check-in saves through the repository, refreshes the viewer and updates th
   await act(async()=>checkIn.click());
   assert.equal(updates,1);const detail=await repository.event('E001');assert.equal(detail.viewer.attendanceStatus,'CHECKED_IN');
   await act(async()=>root.render(React.createElement(EventDetails,{...refreshedProps,data:detail})));
-  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'Main Battle','a successful Draw Steel leads to Main Battle');
+  assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'Call to Arms','no tab switches by itself');
   await act(async()=>(document.querySelector('[role=tab]') as HTMLButtonElement).click());
-  assert.match(document.querySelector('.event-player-orders')?.textContent??'',/^Checked in/);
+  assert.match(document.querySelector('.next-strip')?.textContent??'',/^Checked in/);
   assert.match(document.querySelector('.event-muster .event-section-heading')?.textContent??'',/1 checked in/);
   assert.ok(![...document.querySelectorAll('button')].some(b=>b.textContent?.trim()==='Draw Steel · Check in'&&!b.disabled));
  }finally{await close();}
@@ -75,7 +75,7 @@ test('a mounted Event follows its check-in boundaries and a failed request leave
   Date.now=()=>base+120000;
   await act(async()=>document.dispatchEvent(new dom.window.Event('visibilitychange')));
   assert.equal(checkIn(),undefined,'check-in closes at its exact boundary');
-  assert.match(document.querySelector('.event-player-orders')?.textContent??'',/Check-in has closed/);
+  assert.match(document.querySelector('.next-strip')?.textContent??'',/Check-in closed · You missed check-in/);
  }finally{Date.now=clock;await close();}
 });
 

@@ -14,11 +14,7 @@
 .muster-flags [data-state=present] strong{color:#fff3ce}
 .event-muster .presence{display:flex;align-items:center;gap:6px;color:#bed3ad}
 .event-details .event-player-orders{justify-content:center;flex-wrap:wrap}
-.event-player-orders:has(.muster-standing){row-gap:4px!important}
 .event-player-orders:focus{outline:none}
-.muster-standing{display:grid;gap:.3rem;justify-items:center;flex:1 1 100%;color:#e2d3b8;font-size:.92rem;text-align:center}
-.muster-standing strong{display:flex;align-items:center;gap:.4rem;color:#bfe0ac;font:600 1.15rem Cinzel,serif}
-.muster-standing .text-button{display:inline-flex;align-items:center;gap:.35rem;min-height:36px}
 .event-muster .event-player-orders button.primary{max-width:330px}
 .event-details .event-battle-board .table-orbit{margin:2px auto}
 .event-details .table-oak{
@@ -137,9 +133,7 @@
  width:8px;height:8px;transform:rotate(45deg);border:1px solid #e8c691;background:#e8c691;box-shadow:none
 }
 .event-main-match .encounter-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
-.encounter-actions .event-next-step{margin:0;flex:0 1 auto}
 .event-main-match .encounter-actions .primary{margin:0;min-width:0;width:auto;flex:0 1 auto;padding:10px 18px}
-.event-main-match .event-next-step .primary{background:#21191699;color:#eed8ae;border:1px solid #b99a69;text-shadow:none}
 .formation.opposed .field-side:has(.team-standard){border:none;padding-top:0}
 .team-standard{
  flex:0 0 100%;display:flex;justify-content:center;align-items:center;gap:14px;
@@ -203,10 +197,4 @@
 .battle-details .battle-command-bar{padding-inline:0}
 .event-details-tabs button[data-mark=complete] .event-phase-mark{box-shadow:none}
 @media(max-width:600px){
- .event-main-match .encounter-actions:has(.event-next-step){display:grid;grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:6px}
- .event-main-match .encounter-actions:has(.event-next-step) .primary{
-   width:100%;height:100%;font-size:.76rem;line-height:1.25;padding:7px;gap:4px
- }
- .encounter-actions .event-next-step{width:100%;height:100%}
- .encounter-actions:has(.event-next-step) button svg:last-child{display:none}
 }

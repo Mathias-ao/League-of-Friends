@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {awaitingEmperor,eventSteps,outlook} from '../src/domain/outlook';
+import {awaitingEmperor,outlook} from '../src/domain/outlook';
 import type {EventRecord,LeagueSnapshot} from '../src/domain/league';
 
 const now=Date.parse('2026-12-28T10:00:00Z');
@@ -10,13 +10,9 @@ const snapshot=(events:EventRecord[],more:object={})=>({viewer:{playerId:'p',ste
 test('one true line says what comes next',()=>{
   assert.deepEqual(outlook(snapshot([]),now),{text:'You are in this Season. The next Event has not been announced.'});
   assert.match(outlook(snapshot([],{enteredSeason:false}),now).text,/^You have not entered this Season yet\./);
-  assert.match(outlook(snapshot([event()]),now).text,/^You are registered for Duel I\. Check-in opens .*(19|7):30/);
-  assert.match(outlook(snapshot([event({viewer:{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'}})]),now).text,/^Duel I awaits your answer\.$/);
+  assert.match(outlook(snapshot([event()]),now).text,/^Duel I · Registered · Check-in opens .*(19|7):30/);
+  assert.match(outlook(snapshot([event({viewer:{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'}})]),now).text,/^Duel I · Registration is open · Registration closes /);
   assert.match(outlook(snapshot([event({status:'DRAFT'})]),now).text,/has not been announced/,'a draft is no announcement');
-});
-test('the steps name only what the Event has',()=>{
-  assert.deepEqual(eventSteps(event({warmupEnabled:false})),['Register','Check in','Main Battle','Send the recording']);
-  assert.deepEqual(eventSteps(event({gameConfig:{civilizations:{mode:'DRAFT'}}})),['Register','Warmup, if you like','Check in','Draft civilizations','Main Battle','Send the recording']);
 });
 test('what waits for the Emperor comes from what is read, and is settled by what happens',()=>{
   const kickoff=Date.parse('2026-12-28T19:01:00Z'),keys=(s:LeagueSnapshot,at=now)=>awaitingEmperor(s,at).map(item=>item.key);

@@ -9,6 +9,7 @@ import {mayReadImperialRoom,mayReadRetainerSummary} from '../domain/warRoomPrese
 import {RetainerSummaryPanel} from './RetainerSummaryPanel';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
 import {RelationshipSlide} from './WarRoomRelationships';
+import {useScheduleClock} from '../hooks/useScheduleClock';
 import {startSeasonStandingsRefresh} from './seasonStandingsRefresh';
 import type {ChronicleRoute} from './playersRoute';
 import type {ViewProps} from './App';
@@ -89,6 +90,14 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
     }).catch(error=>{if(current())setRoundoff({key:roundoffKey,error:error instanceof Error?error.message:'Please try again.',denied:authorityError(error)});});
     return()=>{active=false;stop();};
   },[repository,requests,roundoffKey,allowed,split,wantsRoundoff]);
+  // A window that opens or closes is read again at that moment: a pairing or a place may have changed with it.
+  const moments=loaded?.type==='event'?[loaded.data.event.signupOpensAt,loaded.data.event.signupDeadlineAt,loaded.data.event.warmupOpensAt,loaded.data.event.warmupClosesAt,loaded.data.event.checkInOpensAt,loaded.data.event.checkInClosesAt,loaded.data.event.startsAt]:[];
+  const clock=useScheduleClock(moments),passed=moments.filter(value=>Date.parse(value??'')<=clock).length;
+  const wakeEvent=useRef<(()=>void)|null>(null),passedBefore=useRef<{key:string;passed:number}|null>(null);
+  useEffect(()=>{
+    const before=passedBefore.current,identity=selection.id+moments.join();passedBefore.current={key:identity,passed};
+    if(before?.key===identity&&before.passed<passed)wakeEvent.current?.();
+  },[passed,moments.join()]);// eslint-disable-line react-hooks/exhaustive-deps
   // Keep the open Event current while other players act. The initial reads
   // still own loading, and follow-up reads never block navigation or controls.
   useEffect(()=>{
@@ -117,8 +126,9 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
     });
     window.addEventListener('focus',updates.wake);
     document.addEventListener('visibilitychange',updates.wake);
+    wakeEvent.current=updates.wake;
     return ()=>{
-      active=false;updates.stop();
+      active=false;updates.stop();wakeEvent.current=null;
       window.removeEventListener('focus',updates.wake);
       document.removeEventListener('visibilitychange',updates.wake);
     };

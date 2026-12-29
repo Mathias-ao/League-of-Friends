@@ -34,7 +34,8 @@ const tabs=()=>[...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
 const tab=(label:string)=>tabs().find(t=>t.textContent===label)!;
 const phases=()=>Object.fromEntries(tabs().map(t=>[t.textContent,t.dataset.phase]));
 const selected=()=>document.querySelector('[role=tab][aria-selected=true]')?.textContent;
-const nextStep=()=>document.querySelector<HTMLButtonElement>('.event-next-step button');
+const nextStep=()=>document.querySelector<HTMLButtonElement>('.next-strip button');
+const strip=()=>document.querySelector('.next-strip')?.textContent??'';
 const registered={rsvp:'YES' as const,signupState:'CONFIRMED' as const,attendanceStatus:'NOT_CHECKED' as const};
 
 test('primary Event tabs follow the journey and omit an unconfigured Warmup',async()=>{
@@ -88,11 +89,13 @@ test('living navigation separates the current phase from the selected tab',async
 
 test('contextual participation actions appear where the player is, without forcing navigation',async()=>{
  const ui=await setup();try{
-  // Warmup: registered players are invited to the Round Table from any other tab.
   await ui.render(scheduled(ui.base,'warmup',registered));
   await act(async()=>tab('Command Post').click());
-  assert.equal(nextStep()?.textContent,'Join the Round Table');
-  await act(async()=>nextStep()!.click());assert.equal(selected(),'Warmup');assert.equal(nextStep(),null);
+  assert.match(strip(),/^Registered.*Check-in opens/);assert.equal(nextStep(),null,'while waiting only the time is told');
+  const challenge=scheduled(ui.base,'warmup',registered);
+  await ui.render({...challenge,warmup:{...challenge.warmup!,mode:'RIGID',challengeOpen:true,challenges:[],eligibleOpponents:[{playerId:'other',steamName:'Other'}]}} as EventDetail);
+  assert.equal(nextStep()?.textContent,'Challenge a player');
+  await act(async()=>nextStep()!.click());assert.equal(selected(),'Warmup');assert.equal(nextStep(),null,'the table offers it itself');
   // Time passing into check-in does not switch tabs; Draw Steel is offered in place.
   await ui.render(scheduled(ui.base,'checkin',registered));
   assert.equal(selected(),'Warmup');assert.equal(nextStep()?.textContent,'Draw Steel · Check in');
@@ -101,18 +104,17 @@ test('contextual participation actions appear where the player is, without forci
   await ui.repository.rsvp('E001','YES');
   await act(async()=>nextStep()!.click());
   assert.equal((await ui.repository.event('E001')).viewer.attendanceStatus,'CHECKED_IN');
-  assert.equal(selected(),'Main Battle','a successful Draw Steel leads to Main Battle');
+  assert.equal(selected(),'Warmup','no tab switches by itself');
   // Underway: the player's next Battle is one action away from other tabs.
   const battle={matchId:'M-next',eventId:'E001',format:'TWO_V_TWO',status:'READY',scoringAct:'MAIN',participants:[{playerId:ui.base.viewer.playerId,steamName:'You',team:1}]} as unknown as MatchRecord;
   await ui.render(scheduled(ui.base,'underway',{...registered,attendanceStatus:'CHECKED_IN'},[battle]));
-  assert.equal(nextStep(),null,'Main Battle already presents Enter Field of Battle');
+  await act(async()=>tab('Main Battle').click());assert.equal(document.querySelector('.event-main-match .encounter-actions button'),null,'the strip carries the one action');
   await act(async()=>tab('Call to Arms').click());
-  assert.equal(nextStep()?.textContent,'Enter the Field of Battle');
+  assert.equal(nextStep()?.textContent,'Open battle');
   await act(async()=>nextStep()!.click());assert.deepEqual(ui.opened,['M-next']);
   // Concluded: the Verdict is invited, not imposed.
   await ui.render(scheduled(ui.base,'concluded',{...registered,attendanceStatus:'CHECKED_IN'}));
   assert.equal(selected(),'Call to Arms');assert.equal(nextStep()?.textContent,'Witness the Imperial Verdict');
-  assert.ok(nextStep()?.closest('header.event-briefing-hero'));
   await act(async()=>nextStep()!.click());assert.equal(selected(),'Imperial Verdict');
  }finally{await ui.close();}
 });
@@ -121,16 +123,16 @@ test('late registration raises the banner from any tab and is confirmed on the C
  const ui=await setup();try{
   const late=scheduled(ui.base,'warmup',{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'});
   await ui.render(late);
-  assert.equal(nextStep(),null,'Call to Arms keeps its own Raise Banner');
-  const raise=[...document.querySelectorAll<HTMLButtonElement>('.event-player-orders .primary')].find(b=>b.textContent==='Raise Banner · Register')!;
+  assert.equal([...document.querySelectorAll('button')].filter(b=>b.textContent==='Raise Banner · Register').length,1,'offered once');
+  const raise=nextStep()!;
   await act(async()=>raise.click());
   assert.equal((await ui.repository.event('E001')).viewer.rsvp,'YES');
-  assert.equal(selected(),'Call to Arms','the proof stands where the answer was given');
+  assert.equal(selected(),'Call to Arms','the proof stands in the strip');
   await ui.repository.rsvp('E001','NO');
   await ui.render(late);await act(async()=>tab('Command Post').click());
   assert.equal(nextStep()?.textContent,'Raise Banner · Register');
   await act(async()=>nextStep()!.click());
-  assert.equal(selected(),'Call to Arms','a banner raised from any tab is confirmed there too');
+  assert.equal(selected(),'Command Post','nobody is led away from where they are');
   const open=scheduled(ui.base,'checkin',{rsvp:'UNANSWERED',signupState:'NONE',attendanceStatus:'NOT_CHECKED'});
   await ui.render({...open,event:{...open.event,signupDeadlineAt:new Date(Date.now()+hour).toISOString()}});
   await act(async()=>tab('Warmup').click());
