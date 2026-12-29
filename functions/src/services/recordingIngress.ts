@@ -50,9 +50,20 @@ interface RecordingSubmission {
 export interface RecordedName {replaySlot:number;sourceName:string}
 /** One name in a recording, confirmed by the Emperor for one Game. It never recognises anyone in another Game. */
 export interface NameBinding {sourceName?:string;sourceNameNormalized:string;playerId:string}
+/** The starter a name of a recording was confirmed for. Capitals and spaces make no difference, unless two starters of the
+ * Game are told apart by nothing else: then only the exact spelling is confirmed. */
+export function confirmedStarter(bindings:readonly NameBinding[]|undefined,sourceName:string):string|undefined{
+  const alike=(bindings??[]).filter(name=>name.sourceNameNormalized===normalizeReplayName(sourceName));
+  return (alike.length>1?alike.find(name=>name.sourceName===sourceName.trim()):alike[0])?.playerId;
+}
 /** Whether the names confirmed for a Game give a name of this recording to somebody else than its mapping does. */
 export const namesContradict=(bindings:readonly NameBinding[]|undefined,mapping:readonly {sourceName:string;playerId:string}[]|undefined)=>
-  (mapping??[]).some(row=>(bindings??[]).some(name=>name.sourceNameNormalized===normalizeReplayName(row.sourceName)&&name.playerId!==row.playerId));
+  (mapping??[]).some(row=>(confirmedStarter(bindings,row.sourceName)??row.playerId)!==row.playerId);
+/** The names of the newest upload of a Game, if it recognised nobody. */
+export async function unrecognisedNames(tx:Transaction,db:Firestore,matchId:string,gameId:string):Promise<string[]>{
+  const record=(await currentReceipt(ref=>tx.get(ref),db,matchId))?.data() as RecordingSubmission|undefined;
+  return record?.gameId===gameId?(record.recordedNames??[]).map(row=>row.sourceName):[];
+}
 export type RecordingFailureCode='NAMES_UNRESOLVED'|'ROSTER_DIFFERS'|'INTERRUPTED'|'INVALID_FILE'|'PROCESSING_FAILED';
 const active=(record:RecordingSubmission)=>['RECEIVING','RECEIVED','PROCESSING'].includes(record.state);
 const pointer=(db:Firestore,matchId:string)=>db.collection('matches').doc(matchId).collection('recordingUpload').doc('current');
@@ -346,6 +357,18 @@ export async function currentRecordingSubmission(db:Firestore,matchId:string,act
     tx.update(ref,{state:'CANCELLED',finishedAt:Timestamp.now(),leaseUntil:null});
     return receipt(ref.id,{...record,state:'CANCELLED'},actor);
   });
+}
+/** What became of one's own upload of exactly this file for this Game, for a page that lost the answer: the newest receipt,
+ * also when another upload has replaced it since. Null: nothing was received
+ * from this player. If another player had already sent the same file, only the newest upload of the Battle tells of it. */
+export async function ownRecordingSubmission(db:Firestore,matchId:string,gameId:string,sourceHash:string,actor:RecordingActor){
+  // First as everyone may ask. It also ends an upload that broke off, and refuses who may not ask at all.
+  await currentRecordingSubmission(db,matchId,actor);
+  const rows=await db.collection('matches').doc(matchId).collection('games').doc(gameId).collection('recordingIngress').where('sourceHash','==',sourceHash).get();
+  const own=rows.docs.map(row=>({id:row.id,record:row.data() as RecordingSubmission}))
+    .filter(({record})=>record.modelVersion===DEFERRED_RECORDING_INGRESS&&record.actorUid===actor.authUid)
+    .sort((a,b)=>b.record.receivedAt.toMillis()-a.record.receivedAt.toMillis()||(a.id<b.id?1:-1))[0];
+  return own?receipt(own.id,own.record,actor):null;
 }
 /** A durable reservation precedes worker/storage work. Failed or timed-out
  * ingress remains evidence of possible play; expiry alone never permits redraw. */

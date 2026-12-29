@@ -49,11 +49,13 @@ test('the Verdict is announced once its Event has concluded, never while a stand
 });
 
 test('the directory carries the announcements, and before the opening nothing of the War Room',async()=>{
-  const read=async revelation=>{
-    memoryFirestore([['authLinks/u',{playerId:'A'}],['players/A',{membershipStatus:'ACTIVE',role:'PLAYER',steamName:'Alice'}],['players/B',{membershipStatus:'ACTIVE',role:'PLAYER',steamName:'Bob'}],
+  // An official result needs its Game: without it every page treats the Battle as one whose result no longer stands.
+  const players=['A','B'].map((playerId,i)=>({playerId,team:i+1})),result={revision:1,type:'TEAM_WIN',winnerTeam:2,source:'ADMIN_RESOLVED',winningPlayerIds:['B'],sourceGameId:'g'};
+  const read=async(revelation,game=true)=>{
+    memoryFirestore([...(game?[['matches/M/games/g',{status:'COMPLETED',players,canonicalResult:result}]]:[]),['authLinks/u',{playerId:'A'}],['players/A',{membershipStatus:'ACTIVE',role:'PLAYER',steamName:'Alice'}],['players/B',{membershipStatus:'ACTIVE',role:'PLAYER',steamName:'Bob'}],
       ['leagueState/singleton',{activeSeasonId:'S',...(revelation?{personalityRevelation:revelation}:{})}],['seasons/S',{name:'One'}],
       ['events/E',{seasonId:'S',title:'The Muster',status:'COMPLETED',startsAt:at(-3),completedAt:at(-2)}],
-      ['matches/M',main({seasonId:'S'})],
+      ['matches/M',main({seasonId:'S',participants:players,canonicalResult:result})],
       ['seasons/S/trophies/'+castle,{trophyId:castle,name:'Fast Castle Trophy',possessions:[{playerId:'B',matchId:'M',gameId:'g',atMs:now-day,fromMs:now-day,score:-942_000}]}],
       ['seasons/S/trophies/'+wonder,{trophyId:wonder,name:'Wonder Trophy',possessions:[]}]]);
     return (await getPlayerSiteDirectory.run({auth:{uid:'u'},data:{}})).announcements;
@@ -61,6 +63,7 @@ test('the directory carries the announcements, and before the opening nothing of
   const sealed=await read();
   assert.deepEqual(sealed.map(row=>[row.kind,row.surface]),[['VERDICT','events'],['TROPHY','players']]);
   assert.doesNotMatch(JSON.stringify(sealed),/wonder|war.room/i);
+  assert.deepEqual(await read(undefined,false),[],'a result that no longer stands announces nothing');
   const opened=await read({version:'AOF_WAR_ROOM_GRAND_OPENING_V1',status:'AUTHORIZED_OPEN',revision:1,authorizationRef:'emperor-1',openedAt:Timestamp.fromMillis(500)});
   assert.deepEqual(opened.map(row=>row.surface),['events','war-room']);
 });

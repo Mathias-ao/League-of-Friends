@@ -29,6 +29,30 @@ export const adminFinaliseEvent=onCall(callableOptions,async request=>{
     return {success:true,revision:revision+1};
   });
 });
+/** The separate way to close an Event in which no main Battle can take place, because fewer than two players came (owner,
+ * 29 December 2026; 02 §An Event without a main Battle). It settles nothing: what the Warmups brought stays, and nobody
+ * wins for being the only one there. */
+export const adminConcludeEventWithoutMain=onCall(callableOptions,async request=>{
+  const actor=await requireAdmin(request),{eventId,expectedRevision}=request.data,reason=request.data.reason?.trim?.();
+  competitionId(eventId,'Event');
+  if(!Number.isInteger(expectedRevision)||typeof reason!=='string'||reason.length<8||reason.length>1000)
+    throw new HttpsError('invalid-argument','Explain why the Event is closed without a main Battle.');
+  return db.runTransaction(async tx=>{
+    await revalidateEventAdministrator(tx,actor);
+    const ref=db.collection('events').doc(eventId),event=(await tx.get(ref)).data();
+    if(!event)throw new HttpsError('not-found','Event not found.');
+    const revision=event.finalisationRevision??0;
+    if(event.status==='COMPLETED')return {success:true,alreadyFinalised:true,revision};
+    if(revision!==expectedRevision)throw new HttpsError('aborted','The Event changed; reload before closing it.');
+    const {withoutMain}=await readEventFinalisation(ref,event,tx);
+    if(!withoutMain||withoutMain.closed||!withoutMain.allowed)
+      throw new HttpsError('failed-precondition','This Event cannot be closed without a main Battle yet.',withoutMain&&!withoutMain.closed?withoutMain.blockers:[]);
+    await writeEventConclusion(tx,ref,event,actor.playerId,reason);
+    writeAdminAudit(tx,{actorUid:actor.authUid,actorPlayerId:actor.playerId,action:'EVENT_CONCLUDED_WITHOUT_MAIN',targetType:'EVENT',targetId:eventId,
+      reason,before:{status:event.status},after:{status:'COMPLETED',revision:revision+1,present:withoutMain.present}});
+    return {success:true,revision:revision+1};
+  });
+});
 export const adminResolveUnplayedEventMatch=onCall(callableOptions,async request=>{
   const actor=await requireAdmin(request),{matchId,reason,confirmUnplayed}=request.data;
   competitionId(matchId,'Battle');

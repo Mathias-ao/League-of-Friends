@@ -1,6 +1,7 @@
 import {declarations} from '../services/evidenceReader.js';
 import {eventPublication,unannounced} from './eventPublication.js';
 import {readEventRoundoff} from "../services/eventRoundoff.js";
+import {mainNotPlayed} from '../engines/eventFinalisation.js';
 import {readEventFinalisation} from '../services/eventFinalisation.js';
 import {matchPlayWindow,checkInWindow} from "../services/eventTiming.js";
 import { Timestamp } from "firebase-admin/firestore";
@@ -247,6 +248,7 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       artworkUrl: event.artworkUrl ?? null,
       bannerUrl: event.bannerUrl ?? null,
       status: event.status ?? "UNKNOWN",
+      ...(mainNotPlayed(event,matchesSnapshot.docs.map(row=>row.data()))?{mainNotPlayed:true}:{}),
       featured: event.featured === true,
       startsAt: iso(event.startsAt),
       endsAt: iso(event.endsAt),

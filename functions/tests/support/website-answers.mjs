@@ -68,6 +68,12 @@ const except=async rows=>{await read(rows);await command('adminReviewRecordingRe
   mapException:{announcedMaps:['Four Lakes'],recordedMap:'Arabia',otherReasons:[]}});};
 const dispute=async()=>{await command('disputeCanonicalGameResult',{requestId:'dispute-1',category:'WRONG_RESULT',reason:'Please look again.'},'id-ada');await reconcileBestWarmups('e');};
 const settle=async rows=>{await read(rows);await jobs(rows);};
+/** The evening is over. `present`: who checked in or was added late. */
+export function nobodyCame(rows,present={'id-ada':'CHECKED_IN'}){
+  const ago=hours=>Timestamp.fromMillis(NOW-hours*3_600_000);
+  rows.set('events/e',{...rows.get('events/e'),startsAt:ago(1),checkInOpensAt:ago(1.5),checkInClosesAt:ago(1),warmupClosesAt:ago(1)});
+  for(const {playerId} of pair)rows.set('events/e/participants/'+playerId,{...rows.get('events/e/participants/'+playerId),attendanceStatus:present[playerId]??'NOT_CHECKED'});
+}
 /** The announced map, and how each state comes about. */
 export const STATES={
   'open':['Four Lakes',async()=>{}],
@@ -77,6 +83,13 @@ export const STATES={
   'settled':['Arabia',settle],
   'settled-by-exception':['Four Lakes',async rows=>{await except(rows);await jobs(rows);}],
   'disputed':['Arabia',async rows=>{await settle(rows);await dispute();}],
+  /** The recording behind the accepted result is no longer valid evidence. */
+  'revoked':['Arabia',async rows=>{await settle(rows);const path='matches/m/games/G1/replaySources/'+hash;
+    rows.set(path,{...rows.get(path),state:'WITHDRAWN'});await reconcileBestWarmups('e');}],
+  'main-not-possible':['Arabia',async rows=>{await settle(rows);nobodyCame(rows);}],
+  /** Kickoff has passed, one of the two checked in and the other never came. */
+  'closed-without-main':['Arabia',async rows=>{await settle(rows);nobodyCame(rows);
+    await command('adminConcludeEventWithoutMain',{eventId:'e',expectedRevision:0,reason:'Only one player came to the start.'});}],
   'corrected':['Arabia',async rows=>{await settle(rows);await dispute();
     await command('adminResolveCanonicalResultDispute',{requestId:'resolve-1',disputeId:'dispute-1',resolution:'CORRECT',reason:'The other side won.',expectedSourceHash:hash,winnerTeam:1});await jobs(rows);}],
 };

@@ -6,7 +6,7 @@ import {battleSides,battleState} from '../src/domain/battleRegister';
 /* The website against what the server really answers (contracts/website-reads), not against answers made up here. */
 const expected={
   'open':['ready',null],'processing':['reading',null],'review-other-map':['review',null],'disputed':['disputed',null],
-  'settled-points-outstanding':['completed','id-ben'],'settled':['completed','id-ben'],'settled-by-exception':['completed','id-ben'],'corrected':['completed','id-ada'],
+  'settled-points-outstanding':['completed','id-ben'],'settled':['completed','id-ben'],'settled-by-exception':['completed','id-ben'],'corrected':['completed','id-ada'],'revoked':['pending',null],'main-not-possible':['completed','id-ben'],'closed-without-main':['completed','id-ben'],
 } satisfies Record<string,[string,string|null]>;
 
 test('the lists read state and winner from the real answer, whoever asks',()=>{

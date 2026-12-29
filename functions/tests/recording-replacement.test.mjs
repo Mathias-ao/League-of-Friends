@@ -20,6 +20,8 @@ function league(t){
   const players=[{playerId:'ada',team:1},{playerId:'ben',team:2}],person=(id,change={})=>[['authLinks/'+id,{playerId:id}],['players/'+id,{membershipStatus:'ACTIVE',role:'PLAYER',leagueAlias:'League '+id,steamIdentityVersion:'v1',...change}]];
   const rows=memoryFirestore([...person('ada',{steamPersonaName:'Steam Ada'}),...person('ben',{steamPersonaName:'Steam Ben'}),...person('emperor',{role:'ADMIN'}),
     ['matches/m',{status:'READY',opponentKind:'HUMAN',format:'ONE_V_ONE',participants:players,participantIds:['ada','ben']}],[game,{gameNumber:1,status:'READY',players}],
+    // The next Battle of the same two.
+    ['matches/next',{status:'READY',opponentKind:'HUMAN',format:'ONE_V_ONE',participants:players,participantIds:['ada','ben']}],['matches/next/games/g',{gameNumber:1,status:'READY',players}],
     // An earlier Battle in which Ben was seen under a name the Emperor confirmed by hand.
     ['matches/old',{status:'COMPLETED',format:'ONE_V_ONE',participants:players,participantIds:['ada','ben']}],
     ['matches/old/games/g',{gameNumber:1,players,replayParticipantBindings:[{sourceNameNormalized:'raw yara',playerId:'ben'}]}],
@@ -30,15 +32,15 @@ function league(t){
   t.mock.method(getStorage(),'bucket',()=>bucket);
   t.mock.method(globalThis,'fetch',async(url,{body})=>{calls++;assert.equal(url,'http://127.0.0.1:18765/process-native-v1');
     return new Response(JSON.stringify(known.get(digest(Buffer.from(JSON.parse(body).replayBase64,'base64')))));});
-  const env=uploadEnvironment('m/g');
+  const env=uploadEnvironment('m/g,next/g');
   const before=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]]));Object.assign(process.env,env);
   t.after(()=>{for(const [key,value] of Object.entries(before))if(value===undefined)delete process.env[key];else process.env[key]=value;});
-  const receipt=()=>{const {uploadId}=rows.get('matches/m/recordingUpload/current');return {ref:db.collection('matches').doc('m').collection('games').doc('g').collection('recordingIngress').doc(uploadId),row:rows.get(game+'/recordingIngress/'+uploadId)};};
+  const receipt=(battle='m')=>{const {uploadId}=rows.get('matches/'+battle+'/recordingUpload/current');return {ref:db.collection('matches').doc(battle).collection('games').doc('g').collection('recordingIngress').doc(uploadId),row:rows.get('matches/'+battle+'/games/g/recordingIngress/'+uploadId)};};
   /** What the trigger does with a receipt that waits. */
-  const work=async()=>{const {ref,row}=receipt();if(row.state!=='RECEIVED')return;await processRecordingUpload.run({data:{before:{data:()=>undefined},after:{ref,data:()=>row}}}).catch(error=>{if(receipt().row.state!=='FAILED')throw error;});};
+  const work=async battle=>{const {ref,row}=receipt(battle);if(row.state!=='RECEIVED')return;await processRecordingUpload.run({data:{before:{data:()=>undefined},after:{ref,data:()=>row}}}).catch(error=>{if(receipt(battle).row.state!=='FAILED')throw error;});};
   return {rows,receipt,work,calls:()=>calls,active:()=>rows.get(game).activeReplayStatisticsId,source:hash=>rows.get(game+'/replaySources/'+hash),
-    send:async(file,uid='ada')=>{known.set(file.sourceHash,file.answer);
-      const answer=await uploadReplay.run({auth:{uid},data:{matchId:'m',gameId:'g',fileName:file.label+'.aoe2record',replayBase64:file.original.toString('base64'),processingMode:'AUTO',deferProcessing:true}});await work();return answer;},
+    send:async(file,uid='ada',battle='m')=>{known.set(file.sourceHash,file.answer);
+      const answer=await uploadReplay.run({auth:{uid},data:{matchId:battle,gameId:'g',fileName:file.label+'.aoe2record',replayBase64:file.original.toString('base64'),processingMode:'AUTO',deferProcessing:true}});await work(battle);return answer;},
     confirm:async(names,change={})=>adminBindReplayParticipants.run({auth:{uid:'emperor'},data:{matchId:'m',gameId:'g',reason:'Compared with the lobby.',bindings:Object.entries(names).map(([playerId,sourceName])=>({playerId,sourceName})),...change}}),
     names:(uid='emperor')=>adminGetRecordingNames.run({auth:{uid},data:{matchId:'m',gameId:'g'}}),
     detail:async uid=>(await getMatchDetail.run({auth:{uid},data:{matchId:'m'}})).games[0]};
@@ -128,4 +130,66 @@ test('a lost answer never makes a second receipt',async t=>{
   const again=await f.send(file),asked=await getRecordingUpload.run({auth:{uid:'ada'},data:{matchId:'m'}});
   assert.equal(again.uploadId,first.uploadId);assert.equal(asked.uploadId,first.uploadId);assert.equal(asked.state,'READY');
   assert.equal([...f.rows.keys()].filter(key=>key.startsWith(game+'/recordingIngress/')).length,1);assert.equal(f.calls(),1);
+});
+
+test('names assigned to the other player count for this one Game, and recognise nobody in the next',async t=>{
+  const f=league(t),file=foreign();await f.send(file);await f.confirm({ada:'Raw Xeno',ben:'Raw Yára'});await f.work();
+  await f.confirm({ada:'Raw Yára',ben:'Raw Xeno'});await f.work();
+  assert.deepEqual(f.source(file.sourceHash).playerMapping.map(row=>[row.sourceName,row.playerId]),[['Raw Xeno','ben'],['Raw Yára','ada']]);
+  // Who is who is told by player everywhere, and the audit keeps both assignments.
+  assert.deepEqual((await f.names()).recording.names.map(row=>[row.recordingName,row.playerId]),[['Raw Xeno','ben'],['Raw Yára','ada']]);
+  const profiles=['ada','ben'].map(id=>JSON.stringify(f.rows.get('players/'+id)));
+  assert.doesNotMatch(profiles.join(),/Raw/,'no name is learned for the player');
+  // The very same names in another Battle.
+  const next=recording('next',['Raw Xeno','Raw Yára']);await f.send(next,'ada','next');
+  assert.deepEqual([f.receipt('next').row.state,f.receipt('next').row.failureCode],['FAILED','NAMES_UNRESOLVED']);
+  assert.equal(f.rows.get('matches/next/games/g').activeReplayStatisticsId,undefined);
+  const hints=(await adminGetRecordingNames.run({auth:{uid:'emperor'},data:{matchId:'next',gameId:'g'}})).starters;
+  assert.deepEqual(hints.map(row=>[row.playerId,row.confirmedName,row.seen.filter(seen=>seen.matchId==='m').map(seen=>[seen.name,seen.confirmedByHand])]),
+    [['ada',null,[['Raw Yára',true]]],['ben',null,[['Raw Xeno',true]]]],'the Emperor sees where they were seen, as a hint');
+});
+
+test('two starters whose names differ only by capitals are told apart by the exact spelling, and only there',async t=>{
+  const f=league(t),twins=recording('twins',['Raw Rider','RAW RIDER']);
+  await assert.rejects(f.confirm({ada:'Raw Rider',ben:'RAW RIDER'}),{code:'invalid-argument'},'no recording holds both');
+  await f.send(twins);
+  assert.equal(f.receipt().row.failureCode,'NAMES_UNRESOLVED');assert.equal((await f.names()).recording.names.length,2,'both are shown');
+  await assert.rejects(f.confirm({ada:'Raw Rider',ben:'raw rider'}),{code:'invalid-argument'},'a spelling the recording does not hold');
+  await assert.rejects(f.confirm({ada:'Raw Rider',ben:'Raw Rider'}),{code:'invalid-argument'});
+  for(const [ada,ben,expected] of [['RAW RIDER','Raw Rider',['ben','ada']],['Raw Rider','RAW RIDER',['ada','ben']]]){
+    assert.equal((await f.confirm({ada,ben})).readingAgain,true);await f.work();
+    assert.deepEqual(f.source(twins.sourceHash).playerMapping.map(row=>row.playerId),expected);
+  }
+  assert.equal((await f.confirm({ada:'Raw Rider',ben:'RAW RIDER'})).readingAgain,false,'nothing changed');
+  // One spelling in the recording that counts, the other in the newest upload: no recording holds both.
+  const g=league(t),first=recording('first',['Steam Ada','Raw Rider']);g.rows.set('players/ben',{...g.rows.get('players/ben'),steamPersonaName:'Raw Rider'});
+  await g.send(first);assert.equal(g.active(),first.sourceHash);
+  await g.send(recording('second',['RAW RIDER','Raw Xeno']));assert.equal(g.receipt().row.failureCode,'NAMES_UNRESOLVED');
+  await assert.rejects(g.confirm({ada:'RAW RIDER',ben:'Raw Rider'}),{code:'invalid-argument'});
+  assert.equal(g.rows.get(game).replayParticipantBindings,undefined);
+});
+
+test('elsewhere capitals make no difference',async t=>{
+  const f=league(t);
+  const other=foreign();await f.send(other);await f.confirm({ada:'RAW XENO',ben:'raw yára'});await f.work();
+  assert.deepEqual(f.source(other.sourceHash).playerMapping.map(row=>[row.sourceName,row.playerId]),[['Raw Xeno','ada'],['Raw Yára','ben']]);
+});
+
+test('after a lost answer the uploader finds out what became of exactly this file, without sending it again',async t=>{
+  const f=league(t),mine=played(),theirs=foreign();
+  const ask=(file,uid='ada',data={})=>getRecordingUpload.run({auth:{uid},data:{matchId:'m',gameId:'g',sourceHash:file.sourceHash,...data}});
+  assert.equal(await ask(mine),null,'it never arrived');
+  const {uploadId}=await f.send(mine),found=await ask(mine);
+  assert.deepEqual([found.uploadId,found.state,found.fileName,found.gameId],[uploadId,'READY','one.aoe2record','g']);
+  assert.equal(await ask(theirs),null,'another file');assert.equal(await ask(mine,'ben'),null,'the upload of somebody else');
+  assert.equal((await getRecordingUpload.run({auth:{uid:'ben'},data:{matchId:'m'}})).fileName,undefined);
+  // The other player sends another recording: the newest upload is no longer mine, but mine is still found.
+  await f.send(theirs,'ben');
+  assert.notEqual((await getRecordingUpload.run({auth:{uid:'ada'},data:{matchId:'m'}})).uploadId,uploadId);
+  assert.equal((await ask(mine)).uploadId,uploadId);
+  assert.deepEqual([(await ask(theirs,'ben')).state,(await ask(theirs,'ben')).message.includes('Emperor')],['FAILED',true],'and why it was refused');
+  await assert.rejects(ask(mine,'ada',{sourceHash:'short'}),{code:'invalid-argument'});await assert.rejects(ask(mine,'ada',{gameId:undefined}),{code:'invalid-argument'});
+  f.rows.set('authLinks/cleo',{playerId:'cleo'});f.rows.set('players/cleo',{membershipStatus:'ACTIVE',role:'PLAYER'});
+  await assert.rejects(ask(mine,'cleo'),{code:'permission-denied'});
+  assert.equal(f.calls(),2,'asking reads nothing again');
 });
