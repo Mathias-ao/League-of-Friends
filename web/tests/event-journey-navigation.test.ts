@@ -53,6 +53,8 @@ test('the Imperial Verdict stays sealed until the Event starts, then opens witho
  const ui=await setup();try{
   await ui.render(scheduled(ui.base,'checkin',registered));
   assert.equal(tab('Imperial Verdict').dataset.phase,'locked');
+  assert.match(tab('Imperial Verdict').dataset.reason!,/^Opens when the Event starts, /);
+  assert.match(document.getElementById(tab('Imperial Verdict').getAttribute('aria-describedby')!)!.textContent!,/Locked\. Opens when the Event starts/);
   await act(async()=>tab('Imperial Verdict').click());
   assert.equal(selected(),'Imperial Verdict');
   assert.match(document.querySelector('.verdict-sealed')!.textContent!,/^Glory is yet to be earned\.$/);
@@ -80,9 +82,10 @@ test('living navigation separates the current phase from the selected tab',async
    await ui.render(scheduled(ui.base,phase as keyof typeof expected,registered));
    const shown=phases();for(const [label,state] of Object.entries(marks))assert.equal(shown[label],state,phase+' · '+label);
    assert.equal(selected(),'Call to Arms','the phase never moves the selected tab');
+   assert.equal(tab('Call to Arms').dataset.mark,'complete','registration is the one finished step');assert.equal(tab('Warmup').dataset.mark,'none','a phase that is over is no step of this player');
    const active=tabs().find(t=>t.dataset.phase==='active')!;
    assert.match(document.getElementById(active.getAttribute('aria-describedby')!)?.textContent??'',/current phase/);
-   assert.ok(tabs().every(t=>['ready','waiting','complete'].includes(t.dataset.mark!)));
+   assert.ok(tabs().every(t=>['none','locked','complete'].includes(t.dataset.mark!)));
   }
  }finally{await ui.close();}
 });

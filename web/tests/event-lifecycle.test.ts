@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import {pairingAdvice} from '../src/ui/EmperorControls';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
 import {EventLifecycle,LateWarmupReview} from '../src/ui/EventLifecycle';
@@ -43,7 +44,7 @@ test('missing check-in still requires explicit Emperor force after the window cl
  const now=Date.now(),data:any={...base.data,viewer:{role:'ADMIN'},event:{eventId:'e',checkInClosesAt:new Date(now-1000).toISOString()},signup:{confirmedCount:3,confirmed:[{playerId:'p',steamName:'P',attendanceStatus:'CHECKED_IN'},{playerId:'q',steamName:'Q',attendanceStatus:'CHECKED_IN'},{playerId:'r',steamName:'R',attendanceStatus:'NOT_CHECKED'}]}};
  const props:any={data,repository:{formEventMatches:async()=>{}},busy:false,act:async()=>true,onUpdated:()=>{}};
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(MainPairingControls,props))),buttons=[...dom.window.document.querySelectorAll('button')];
- assert.equal(buttons.find(b=>b.textContent==='Draw main Battles')?.disabled,true);assert.equal(buttons.find(b=>b.textContent==='Force draw for checked-in players')?.disabled,true);
+ assert.equal(buttons.find(b=>b.textContent==='Draw main Battles')?.disabled,true);assert.equal(buttons.find(b=>b.textContent==='Draw only those who are there')?.disabled,true);
  assert.equal(renderToStaticMarkup(React.createElement(MainPairingControls,{...props,data:{...data,viewer:{role:'PLAYER'}}})), '');
 });
 
@@ -59,4 +60,16 @@ test('Event closure controls appear only in Roundoff',()=>{
  const data:any={...base.data,viewer:{role:'ADMIN'},finalisation:{canFinalise:true,revision:0,blockers:[]}},props:any={...base,data,repository:{finaliseEvent:async()=>{}}};
  assert.doesNotMatch(renderToStaticMarkup(React.createElement(EventLifecycle,props)),/Finalise Event/);
  assert.match(renderToStaticMarkup(React.createElement(EventLifecycle,{...props,showClosure:true})),/Finalise Event/);
+});
+
+test('the pairing says in one sentence what can be done for nobody, one and several players',()=>{
+ assert.equal(pairingAdvice([],2,true),'Nobody checked in. Move the kickoff, or add those who are there.');
+ assert.match(pairingAdvice(['P'],1,true),/^Only P is there\. Add the others/);assert.doesNotMatch(pairingAdvice(['P'],1,true),/kickoff/,'the kickoff is fixed once someone checked in');
+ assert.match(pairingAdvice(['P','Q'],1,true),/^1 player has not checked in/);assert.match(pairingAdvice(['P','Q'],0,true),/Draw the Main Battles/);assert.match(pairingAdvice(['P'],1,false),/not over yet/);
+ const player=(id:string,attendanceStatus:string)=>({playerId:id,steamName:id.toUpperCase(),attendanceStatus}),now=Date.now();
+ const page=(confirmed:object[])=>{const data:any={...base.data,viewer:{role:'ADMIN'},event:{eventId:'e',checkInClosesAt:new Date(now-1000).toISOString()},signup:{confirmedCount:confirmed.length,confirmed}};
+  return new JSDOM(renderToStaticMarkup(React.createElement(MainPairingControls,{data,repository:{formEventMatches:async()=>{},markEventAttendance:async()=>{}} as any,busy:false,act:async()=>true,onUpdated:()=>{},onReschedule:()=>{}}))).window.document;};
+ const none=page([player('p','NOT_CHECKED'),player('q','NOT_CHECKED')]),names=(document:Document)=>[...document.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')??b.textContent);
+ assert.deepEqual(names(none).slice(0,5),['Move the kickoff','Added late: P','No-show: P','Added late: Q','No-show: Q']);assert.ok(none.querySelector('details')!.hasAttribute('open'));
+ const one=page([player('p','CHECKED_IN'),player('q','NOT_CHECKED')]);assert.ok(!names(one).includes('Move the kickoff'));assert.ok(names(one).includes('No-show: Q'));assert.ok(!names(one).includes('Draw only those who are there'));
 });

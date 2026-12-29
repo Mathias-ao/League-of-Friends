@@ -91,7 +91,6 @@
 }
 
 
-.event-details-tabs button[data-mark=complete] .event-phase-mark{transform:rotate(45deg);border:solid #a8c09c;border-width:0 2px 2px 0;height:10px;width:5px;background:none}
 .field-note{max-width:100%;font-size:.8rem}
 .field-note>button{padding:3px;background:none;border:none;color:inherit;white-space:normal;overflow-wrap:anywhere;max-width:100%;margin:auto}
 .field-note>div{display:none;border:1px solid #a68b60;color:#f6ead3;font:400 .82rem/1.5 Inter;max-height:180px;overflow:auto}
@@ -127,10 +126,6 @@
 @media (hover:hover) and (pointer:fine) and (min-width:700px){
  .modal.event-frame>.modal-body{margin-inline:24px}
  .event-frame .ruby-dialog-scroll{width:24px}
-}
-.event-details-tabs button[data-mark=waiting] .event-phase-mark{border:1px solid #bca47d;background:none}
-.event-details-tabs button[data-mark=ready] .event-phase-mark{
- width:8px;height:8px;transform:rotate(45deg);border:1px solid #e8c691;background:#e8c691;box-shadow:none
 }
 .event-main-match .encounter-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
 .event-main-match .encounter-actions .primary{margin:0;min-width:0;width:auto;flex:0 1 auto;padding:10px 18px}
@@ -195,6 +190,8 @@
 }
 
 .battle-details .battle-command-bar{padding-inline:0}
-.event-details-tabs button[data-mark=complete] .event-phase-mark{box-shadow:none}
 @media(max-width:600px){
 }
+
+/* Two players sit left and right: above and below them the table needs no room. */
+.event-details .event-battle-board .table-orbit:has(li:nth-child(2):last-child){margin-block:-34px}

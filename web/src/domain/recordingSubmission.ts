@@ -50,6 +50,12 @@ export function trackRecordingUpload(repository:LeagueRepository,playerId:string
   }catch{/* Battle still retrieves its receipt without local storage. */}
 }
 
+/** SHA-256 of the file as it is, before it is packed for the way. Null where the browser cannot tell. */
+export async function fingerprint(file:File):Promise<string|null>{
+  try{return [...new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))].map(byte=>byte.toString(16).padStart(2,'0')).join('');}
+  catch{return null;}
+}
+
 type RecordingPickerWindow=Window&{
   showOpenFilePicker?(options:{id:string;startIn:'documents';multiple:false;types:{
     description:string;accept:Record<string,string[]>}[]}):Promise<Array<{getFile():Promise<File>}>>;

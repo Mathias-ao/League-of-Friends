@@ -123,3 +123,9 @@
  .podium:has(.medallist:nth-child(4)) [data-rank="2"]:nth-child(2){order:0}
  .medallist .plinth{min-height:calc(140px + var(--capital))}
 }
+
+.verdict-unplayed{display:grid;justify-items:center;gap:14px;padding-block:44px;text-align:center}
+.unplayed-line{color:#e3d5bb;font:1.1rem/1.5 Georgia,serif}
+.verdict-unplayed ul{display:grid;gap:6px;width:min(100%,30rem);margin:0;padding:0;list-style:none}
+.verdict-unplayed li button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;width:100%;min-height:44px;padding:8px 12px;border-bottom:1px solid #83684c72;text-align:start}
+.verdict-unplayed li span{color:#e8c691}

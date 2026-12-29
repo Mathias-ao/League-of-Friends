@@ -2,7 +2,7 @@ import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {Archive,Mail,MailOpen,Swords} from 'lucide-react';
 import {formatName,isWarmupMatch,Player,type EventDetail,type EventWarmupInvitation,type EventWarmupDetail,type LeagueRepository,type PlayerRecord} from '../domain/league';
 import {warmupFormatSizes,warmupModeNames,type EventWarmupChallengeInput,type EventWarmupMode} from '../domain/eventAdministration';
-import {publishedEventTime} from '../domain/eventPlaque';
+import {publishedEventTime,publishedEventWindow} from '../domain/eventPlaque';
 import {DateLabel} from './Primitives';
 import {GameSettingsSummary} from './GameSettingsEditor';
 import {RoundTableBanner,RoundTableDialog,RoundTableSeats} from './RoundTableSeats';
@@ -204,17 +204,18 @@ function RoundTable({data,repository,now,onUpdated,openMatch,seenLetters}:Props)
   };
   const liveFeedback=<>{pending&&<p role="status">{pending}{slow&&' This takes longer than usual. You may close this card, it is still being sent.'}</p>}{error&&<p role="alert">{error}</p>}</>;
 
+  // Nobody left to challenge: the invitation has done its work, the table stays.
+  const invites=activeEvent&&(open&&!alreadyPaired&&(players.length>0||mercenaryOpponents.length>0)||now<startsAt);
   const special=warmup.mode==='SPECIAL';
   const visibleGames=data.matches.filter(m=>isWarmupMatch(m)&&!m.replacementMatchId&&!['PROPOSED','CANCELLED','SUPERSEDED','VOID'].includes(m.status));
   return <section className={'event-warmup-challenges '+(special?'special-warmup':'round-table')} aria-labelledby={tableId}>
     <header className="round-table-heading">
       <Swords size={24} aria-hidden="true"/>
       <div><h3 id={tableId} tabIndex={-1} ref={heading}>{special?'Special Warmup':'Round Table'}</h3>
-        <p><strong>{warmupModeNames[warmup.mode]}</strong> · {modeDescription[warmup.mode]}</p></div>
+        <p>{Number.isFinite(startsAt)&&Number.isFinite(closesAt)&&<>{publishedEventWindow(data.event.warmupOpensAt,data.event.warmupClosesAt,data.event.timezone)}{invites&&' · '}</>}{invites&&<><strong>{warmupModeNames[warmup.mode]}</strong> · {modeDescription[warmup.mode]}</>}</p></div>
     </header>
     {activeEvent&&!open&&now<startsAt&&<p>Challenges open <DateLabel value={data.event.warmupOpensAt}/>.</p>}
     {activeEvent&&open&&data.viewer.signupState!=='CONFIRMED'&&<p>Confirm your Event place to send a challenge.</p>}
-    {activeEvent&&open&&alreadyPaired&&<p>Your ordinary Warmup is already agreed. Its Battle is listed in this Event.</p>}
     {activeEvent&&open&&!alreadyPaired&&data.viewer.signupState==='CONFIRMED'&&!players.length&&<p>You can be challenged. Nobody else is free for a Warmup right now.</p>}
     {activeEvent&&!open&&now>=closesAt&&<p>Warmup play has ended. Open your played Battle to submit its recording.</p>}
     {!special&&!data.signup.rosterVisible&&<p>Roster hidden · challenge candidates may appear without a confirmed place.</p>}
@@ -224,7 +225,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch,seenLetters}:Props)
         onClick={event=>showCard({player:selected},event.currentTarget)}>
         {selected.steamName}</button></li>)}</ul>:!!seats.length&&<RoundTableSeats players={seats} viewerId={playerId} open={open} reserved={alreadyPaired}
       matches={visibleGames} relation={relation}
-      disabled={pending!==null} openPlayer={openSeat}/>}
+      disabled={pending!==null} openPlayer={openSeat} openMatch={openMatch}/>}
     {(!!letters.length||!!closedLetters.length)&&<div className="round-table-correspondence" role="group" aria-label="Warmup correspondence">
       {!!letters.length&&<ul className="round-table-letters" aria-label={letters.length+' active letters'}>{letters.map(letter=>{
         const isPending=pendingInvite(letter);
