@@ -25,14 +25,17 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string,ev
   const now=event??(await db.collection(collections.events).doc(eventId).get()).data()??{};
   const sealed=verdictSealed(now),page=await readPage('event',eventId,{owner:viewerPlayerId,veiled:!sealed});
   if(!page)throw new HttpsError('not-found','Event not found.');
-  const {officialBattles,mainSettled,pointsSettled,reckoning,sources}=page.shared,verdict=page.veiled;
+  const {officialBattles,mainSettled,mainNotPlayed,pointsSettled,reckoning,sources}=page.shared,verdict=page.veiled;
   const honours=verdict?await honoursWon(now,verdict.honours,officialBattles):[];
   const revision=Number.parseInt(createHash('sha256').update(JSON.stringify([...(verdict?[verdict.points]:[]),officialBattles,mainSettled,...(verdict?[verdict.showcase]:[]),
     ...(honours.length?[honours]:[]),sources])).digest('hex').slice(0,8),16)||1;
+  const unplayed=now.status==='COMPLETED'&&mainNotPlayed;
   const warmupClosed=now.warmupEnabled===false||(now.warmupClosesAt?.toMillis()??Infinity)<=Date.now();
   const own=page.own??{treasury:{total:0,entries:[]},placementPending:[],countedWarmup:null};
   return {revision,...(sealed?{sealed:true as const}:{}),points:verdict?.points??[],...(honours.length?{honours}:{}),officialBattles,mainSettled,
-    standingsSettled:mainSettled&&pointsSettled&&(now.status==='COMPLETED'||['ACTIVE','PUBLISHED'].includes(now.status)&&warmupClosed),
+    /** Concluded, and its main Battle did not take place. There is no main result to wait for. */
+    ...(unplayed?{mainNotPlayed:true as const}:{}),
+    standingsSettled:(mainSettled||unplayed)&&pointsSettled&&(now.status==='COMPLETED'||['ACTIVE','PUBLISHED'].includes(now.status)&&warmupClosed),
     ...(verdict?{showcase:verdict.showcase}:{}),viewerWarmupSelection:own.countedWarmup,...(reckoning?{reckoning}:{}),
     ...(viewerPlayerId?{viewerTreasury:{...own.treasury,...(own.placementPending.length?{placementPending:own.placementPending}:{})}}:{})};
 }

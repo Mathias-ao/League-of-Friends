@@ -16,6 +16,7 @@ import {readWorn} from '../services/wornHonours.js';
 import {trophyCase} from './getWarRoom.js';
 import {deliver,trophyAnnouncements,verdictAnnouncements} from '../services/announcements.js';
 import {challengeArchetype,seriesNeedsGames,seriesStanding} from './directoryBattles.js';
+import {mainNotPlayed} from '../engines/eventFinalisation.js';
 import {awaitsRecording} from '../engines/recordingState.js';
 import {readRecordingStates} from '../services/recordingStates.js';
 import {seasonArchive} from './seasonArchive.js';
@@ -70,6 +71,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     const pendingWarmupChallenge=invite?{challengeId:invite.id,challengerName:publicPlayer(invite.data().challengerPlayerId,players.get(invite.data().challengerPlayerId)).steamName,
       deadlineAt:iso(invite.data().deadlineAt)}:null;
     return {eventId:doc.id,officialMatchIds:e.officialMatchIds??[],seasonId,title:String(e.title??doc.id),description:String(e.description??''),motto:e.motto??null,status:String(e.status),
+      ...(mainNotPlayed(e,matchesDoc.docs.map(row=>row.data()).filter(match=>match.eventId===doc.id))?{mainNotPlayed:true}:{}),
       ...eventPublication(e),
       startsAt:iso(e.startsAt),endsAt:iso(e.endsAt),signupDeadlineAt:iso(e.signupDeadlineAt),checkInOpensAt:iso(checkIn.opensAt),checkInClosesAt:iso(checkIn.closesAt),
       maxParticipants:e.maxParticipants??null,competitionStyle:e.competitionStyle??null,

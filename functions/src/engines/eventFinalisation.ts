@@ -2,6 +2,25 @@ import {NOT_PLAYED} from '../domain/types.js';
 import {PLAYER_WARMUP_MODEL} from './eventWarmupChallenge.js';
 
 export interface EventBlocker {kind:string;matchId?:string;message:string;}
+const isMain=(match:any)=>match.scoringSnapshot?.rules?.act==='MAIN';
+/** Checked in, or added late by the Emperor: whoever the draw would take. */
+export const presentPlayers=(participants:readonly any[])=>participants.filter(row=>row.rsvp==='YES'&&row.signupState==='CONFIRMED'&&
+  ['CHECKED_IN','LATE_ADDED'].includes(row.attendanceStatus)).length;
+/** What still speaks against closing an Event whose main Battle nobody can play any more (02 §An Event without a main
+ * Battle). `blockers`: those of the ordinary closing, which all stay except the missing plan. */
+export function withoutMainBlockers(matches:readonly any[],participants:readonly any[],blockers:readonly EventBlocker[],checkInClosesAtMs:number|null,nowMs:number):EventBlocker[]{
+  const own:EventBlocker[]=[];
+  if(checkInClosesAtMs===null||checkInClosesAtMs>nowMs)own.push({kind:'CHECK_IN_OPEN',message:'Check-in has not closed yet.'});
+  if(presentPlayers(participants)>=2)own.push({kind:'PLAYERS_PRESENT',message:'At least two players are present. Draw the main Battle.'});
+  if(matches.some(match=>isMain(match)&&!NOT_PLAYED.includes(match.status)))own.push({kind:'MAIN_EXISTS',message:'The main Battle is open or was played.'});
+  return [...own,...blockers.filter(blocker=>blocker.kind!=='MAIN_MISSING')];
+}
+/** A concluded Event whose main Battle did not take place: closed that way, or with every planned main Battle set aside. */
+export const mainNotPlayed=(event:any,matches:readonly any[])=>{
+  const mains=matches.filter(isMain);
+  return event.status==='COMPLETED'&&mains.every(match=>NOT_PLAYED.includes(match.status))&&(event.concludedWithoutMain===true||mains.length>0);
+};
+
 /** Administrative closure never establishes a winner or publishes statistics. */
 export function eventFinalisationBlockers(event:any,matches:any[],games:any[],jobs:any[],challenges:any[],nowMs:number):EventBlocker[] {
   const blockers:EventBlocker[]=[];
