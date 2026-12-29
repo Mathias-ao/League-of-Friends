@@ -17,13 +17,15 @@ type Outcome={participants:string[];winners:Set<string>};
  * earns points. Reuse current official-result/series authority; never infer a
  * result from the point ledger, recording claim or cached statistics totals.
  * The Battles must come from the same transaction, whose snapshot the Games and recordings share.
+ * `counted` collects the Battles that counted.
  */
-export async function competitionRecords(tx:Transaction,matches:readonly MatchSnapshot[]):Promise<Map<string,SeasonCompetitionRecord>>{
+export async function competitionRecords(tx:Transaction,matches:readonly MatchSnapshot[],counted?:Set<string>):Promise<Map<string,SeasonCompetitionRecord>>{
   const records=new Map<string,SeasonCompetitionRecord>();
   // Several Battles at a time, counted in their own order.
   for(let i=0;i<matches.length;i+=16)
-    for(const outcome of await Promise.all(matches.slice(i,i+16).map(match=>countedOutcome(tx,match)))){
+    for(const [at,outcome] of (await Promise.all(matches.slice(i,i+16).map(match=>countedOutcome(tx,match)))).entries()){
       if(!outcome)continue;
+      counted?.add(matches[i+at].id);
       for(const playerId of outcome.participants){
         const current=records.get(playerId)??{wins:0,losses:0};
         if(outcome.winners.has(playerId))current.wins++;else current.losses++;
