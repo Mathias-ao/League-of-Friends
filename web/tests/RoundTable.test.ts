@@ -168,7 +168,8 @@ test('ordinary reservation hides challenge actions and offers confirmed cancella
     assert.equal(document.activeElement,document.querySelector(cardSelector('Baron')));
     Object.assign(data.warmup!,{viewerHasOrdinaryWarmup:true});
     await ctx.paint(data);
-    assert.match(document.body.textContent!,/ordinary Warmup is already agreed/);
+    assert.doesNotMatch(document.querySelector('.round-table-heading')!.textContent!,/Challenge a player/,'the invitation ends with the last possible challenge');
+    assert.ok(document.querySelector('.table-orbit'),'the table stays');
     await ctx.click(document.querySelector(cardSelector('Baron')));
     assert.equal(ctx.button('Seal and send challenge'),undefined);
     await ctx.click(document.querySelector('[aria-label="Close Round Table card"]'));
@@ -299,10 +300,18 @@ test('Round Table links live pairings and ignores cancelled and proposed Battles
     data.matches=[match,{...match,matchId:'other',participants:[captain,duke],status:'CANCELLED'},
       {...match,matchId:'draft',participants:[captain,duke],status:'PROPOSED'}];
     await ctx.paint(data);
-    assert.equal(document.querySelectorAll('.table-bonds path').length,1);
+    assert.equal(document.querySelectorAll('.table-bonds .bond').length,1);
     assert.equal(document.querySelectorAll('[data-state="Locked in"]').length,2);
     assert.equal(document.querySelectorAll('[data-state="Open"]').length,2);
+    await act(async()=>document.querySelector('.bond-reach')!.dispatchEvent(new window.MouseEvent('click',{bubbles:true})));assert.deepEqual(ctx.openMatches,['live'],'the line leads to its Battle');
+    await ctx.paint({...data,matches:[{...match,recordings:[{gameId:'g',gameNumber:1,state:'AWAITING_REVIEW',reason:null}]}]});
+    assert.equal(document.querySelectorAll('.table-bonds [data-review] .bond-mark').length,1);assert.equal(document.querySelectorAll('[data-state="In review"]').length,2);
+    // A request nobody has agreed to is private: no line tells of it, to its two sides neither.
+    await ctx.paint({...data,matches:[],warmup:{...data.warmup!,challenges:[invitation('in','PENDING')]}});
+    assert.equal(document.querySelectorAll('.table-bonds g').length,0);
     await ctx.paint({...data,matches:[{...match,status:'COMPLETED'}]});
+    assert.equal(document.querySelectorAll('.bond-mark').length,0,'no check without an official winner');
+    await ctx.paint({...data,matches:[{...match,status:'COMPLETED',officialWinningPlayerIds:[baron.playerId]}]});
     assert.equal(document.querySelectorAll('.table-bonds [data-done=true] circle').length,1);
     assert.equal(document.querySelectorAll('[data-state="Done"]').length,2);
   }finally{await ctx.close();}

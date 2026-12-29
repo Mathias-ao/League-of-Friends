@@ -2,7 +2,8 @@ import {bannerIndex} from '../domain/bannerColour';
 import {useEffect,useId,useRef,type ReactNode} from 'react';
 import {Shield,Swords,X} from 'lucide-react';
 import {Avatar} from './Primitives';
-import {Player,type MatchRecord,type PlayerRecord} from '../domain/league';
+import {leadingRecording} from '../domain/recordingState';
+import {Player,officialWinners,type MatchRecord,type PlayerRecord} from '../domain/league';
 
 export function RoundTableBanner({player}:{player:PlayerRecord}){
   const color=bannerIndex(player.playerId);
@@ -11,7 +12,9 @@ export function RoundTableBanner({player}:{player:PlayerRecord}){
   </span>;
 }
 
-export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,open,reserved,relation}:{
+const underReview=(match:MatchRecord)=>match.status!=='COMPLETED'&&(match.status==='DISPUTED'||['AWAITING_REVIEW','NAMES_NEED_REVIEW'].includes(leadingRecording(match)?.state??''));
+export function RoundTableSeats({players,viewerId,disabled,openPlayer,openMatch,matches,open,reserved,relation}:{
+  /** An agreed line also leads to its Battle. The list below the table does the same by keyboard. */ openMatch?:(matchId:string)=>void;
   /** Where the viewer and this player stand: a word beside the seat. */ relation?:(playerId:string)=>{word:string;act?:'CHALLENGE'|'ANSWER'}|null;
   players:PlayerRecord[];viewerId:string;disabled:boolean;matches:MatchRecord[];open:boolean;reserved:boolean;
   openPlayer:(player:PlayerRecord,trigger:HTMLButtonElement)=>void
@@ -20,7 +23,7 @@ export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,op
     const angle=i*2*Math.PI/players.length+(players.length===2?Math.PI/2:0);
     const games=matches.filter(m=>m.participants.some(p=>p.playerId===player.playerId));
     const locked=games.some(m=>m.status!=='COMPLETED')||(!games.length&&player.playerId===viewerId&&reserved);
-    const status=locked?'Locked in':games.length?'Done':open?'Open':'Closed';
+    const status=games.some(underReview)?'In review':locked?'Locked in':games.length?'Done':open?'Open':'Closed';
     const own=player.playerId===viewerId?null:relation?.(player.playerId)??null;
     return {player,status:own?.word??status,act:own?.act,x:50+40*Math.sin(angle),y:50-40*Math.cos(angle)};
   });
@@ -31,10 +34,14 @@ export function RoundTableSeats({players,viewerId,disabled,openPlayer,matches,op
         {matches.map(m=>{
           const group=seats.filter(s=>m.participants.some(p=>p.playerId===s.player.playerId));
           if(group.length<2)return null;
-          const [a,b]=group;
-          return <g key={m.matchId} data-done={m.status==='COMPLETED'}>{group.length===2?<path d={`M${a.x} ${a.y} Q${50+(a.y-b.y)*.35} ${50+(b.x-a.x)*.35} ${b.x} ${b.y}`}/>:
-            <polygon key={m.matchId} points={group.map(s=>s.x+','+s.y).join(' ')}/>}
-            {m.status==='COMPLETED'&&<circle cx={50+(a.x-50)*.65} cy={50+(a.y-50)*.65} r="2" fill="#843425"/>}</g>;
+          const [a,b]=group,pair=group.length===2,done=!!officialWinners(m),review=underReview(m);
+          const via={x:50+(a.y-b.y)*.35,y:50+(b.x-a.x)*.35},line=`M${a.x} ${a.y} Q${via.x} ${via.y} ${b.x} ${b.y}`;
+          // The mark sits on the line itself, halfway between the two shields.
+          const at=pair?{x:(a.x+2*via.x+b.x)/4,y:(a.y+2*via.y+b.y)/4}:{x:50+(a.x-50)*.65,y:50+(a.y-50)*.65};
+          return <g key={m.matchId} data-done={m.status==='COMPLETED'} data-review={review||undefined}>{pair?<path className="bond" d={line}/>:
+            <polygon points={group.map(s=>s.x+','+s.y).join(' ')}/>}
+            {(done||review)&&<g className="bond-mark" transform={`translate(${at.x} ${at.y})`}><circle r="2.7"/>{done?<path d="M-1.3 .1 -.35 1.1 1.4 -1"/>:<path d="M0 -1.4V.3M0 1.3v.1"/>}</g>}
+            {pair&&openMatch&&<path className="bond-reach" d={line} onClick={()=>openMatch(m.matchId)}/>}</g>;
         })}
       </svg>
       <ul className="round-table-seats" aria-label="Round Table seats">

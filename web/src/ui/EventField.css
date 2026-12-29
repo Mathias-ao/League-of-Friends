@@ -54,3 +54,10 @@
  .table-composition .round-table-letters{max-height:50px}
  .table-composition:has(.archive-trigger):has(.round-table-letters){padding-bottom:46px}
 }
+
+.field-rules.shared{margin-top:4px;padding-top:12px}
+.field-rules.shared .compact-rules{display:flex;flex-wrap:wrap;gap:6px 22px}
+.field-rules.shared .compact-rules details{flex-basis:100%}
+.event-details .own-result{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;margin:0 auto 6px;padding:8px 14px;border-block:1px solid #83684c72;color:#eadcc0;font-size:.92rem;text-align:center}
+.own-result strong{color:#f0cd8a;font-size:1rem}
+.own-result button{min-height:40px;margin:0;padding:4px 8px}

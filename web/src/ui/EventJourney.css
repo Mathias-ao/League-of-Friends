@@ -81,13 +81,11 @@
 .event-details .event-details-tabs {position:sticky;top:0;z-index:3;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .event-details-tabs button {position:relative}
 .event-details .event-details-tabs .event-tab-label {background:none;padding:0;font-size:inherit;border-radius:0;overflow-wrap:anywhere}
-/* Living navigation: the underline marks the selected tab; the small mark marks the Event's phase. */
-.event-phase-mark {position:absolute;top:9px;right:10px;width:7px;height:7px;transform:rotate(45deg);border:1px solid transparent}
-.event-details-tabs [data-phase=active] .event-phase-mark {background:#e2b469;border-color:#f3d39b;box-shadow:0 0 6px #e2b46955}
-.event-details-tabs [data-phase=available] .event-phase-mark {border-color:#a98a5f}
-.event-details-tabs [data-phase=upcoming] .event-phase-mark {border-color:#6c5a45;border-style:dashed}
-.event-details-tabs [data-phase=complete] .event-phase-mark {background:#8a7458;border-color:#8a7458}
-.event-details-tabs [data-phase=upcoming],.event-details-tabs [data-phase=locked] {color:#958a77}
+/* The underline marks the open tab, a check a finished step of one's own, a padlock a tab that is not open yet. */
+.event-details-tabs [data-mark=locked] {color:#a99d89}
+.event-tab-done {position:absolute;top:7px;right:8px}
+.event-details-tabs button .event-tab-done {color:#bfe0ac}
+.event-details-tabs button[data-reason]:is(:hover,:focus-visible)::before {content:attr(data-reason);position:absolute;z-index:4;top:calc(100% + 4px);right:0;width:max-content;max-width:min(260px,80vw);padding:7px 11px;border:1px solid #9b7b4c;background:#1c130d;color:#f0e2c6;font:500 .8rem/1.4 Inter,sans-serif;letter-spacing:0;text-transform:none;text-align:start;white-space:normal}
 .event-details-tabs [data-phase=active] {color:#efd6a8}
 .verdict-sealed {display:grid;justify-items:center;gap:14px;padding:64px 16px;text-align:center}
 .imperial-seal {display:grid;place-items:center;width:96px;height:96px;border-radius:50%;color:#e9c98d;
@@ -96,9 +94,7 @@
 @media(max-width:640px){
   .modal.ruby-contained-dialog.event-frame[open] {height:calc(100dvh - 16px)}
   .event-details .event-details-tabs button {flex-direction:column;gap:3px;font-size:.66rem;min-height:58px;padding:6px 2px}
-  .event-phase-mark {top:6px;right:6px}
 }
-@media(forced-colors:active){.event-details-tabs [data-phase=active] .event-phase-mark{background:Highlight;border-color:Highlight}}
 
 /* The plain function under a ceremonial name. */
 .event-details-tabs button[data-plain]{flex-wrap:wrap}

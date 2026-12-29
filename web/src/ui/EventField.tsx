@@ -1,4 +1,5 @@
-import {Castle,Crown,Flag,Landmark,Map,Mountain,Shield,Swords,Trophy,ScrollText} from 'lucide-react';
+import {Castle,Crown,Flag,Landmark,Map,Mountain,Shield,Swords,Trophy,ScrollText,type LucideIcon} from 'lucide-react';
+import type {ReactNode} from 'react';
 import type {EventDetail,MatchRecord,PlayerRecord} from '../domain/league';
 import {formatName,officialWinners} from '../domain/league';
 import {TeamStandard,teamSurvival,type SurvivalEvidence} from './TeamStandard';
@@ -12,29 +13,37 @@ export function victoryName(config:Config){
   return v&&[v.conquest&&'Conquest',v.wonder&&'Wonder',v.relic&&'Relics',v.customRuleCode&&friendly(v.customRuleCode)].filter(Boolean).join(' · ');
 }
 
-export function Rules({config}:{config:Config}){
-  if(!config)return <p>Settings unavailable</p>;
-  const {maps,civilizations:civ,additionalSettings={}}=config;
+type RuleLine={key:string;icon:ReactNode;text:string};
+/** The rules of one Game as short lines, so that two sets can be laid beside each other. */
+function ruleLines(config:NonNullable<Config>){
+  const {maps,civilizations:civ,additionalSettings={}}=config,line=(key:string,Icon:LucideIcon,text:string|false|null|undefined):RuleLine[]=>text?[{key,icon:<Icon size={15}/>,text}]:[];
   // The configuration contract treats omitted values as game defaults.
   const settings=Object.entries(additionalSettings).filter(([key,v])=>v!=null&&v!==''&&key!=='agreedCivilizations');
   const label=([key,v]:[string,unknown])=>friendly(key)+' '+friendly(String(v))+(key==='treatyLength'?' min':'');
   const usual:Record<string,string|number>={mapStyle:'STANDARD',resources:'STANDARD',gameSpeed:'NORMAL',revealMap:'NORMAL',treatyLength:0};
   const important=settings.filter(([key,v])=>v!==usual[key]);
-  return <div className="compact-rules">
-    <span><Map size={15}/>{maps.selectionMode!=='ADMIN'&&maps.pool.length>0?friendly(maps.selectionMode)+' · ':''}{maps.pool.join(', ')||'Open map pool'}</span>
-    {victoryName(config)&&<span><Trophy size={15}/>{victoryName(config)}</span>}
-    <span><Castle size={15}/>{civ.mode==='UNRESTRICTED'?'All civilizations':friendly(civ.mode)}
-      {!!civ.allowed?.length&&' · Allowed '+civ.allowed.join(', ')}
-      {!!civ.banned?.length&&' · Banned '+civ.banned.join(', ')}</span>
-    {config.diplomacyEnabled!=null&&<span><Flag size={15}/>Diplomacy {config.diplomacyEnabled?'on':'off'}</span>}
-    {civ.customRuleCode&&<span><ScrollText size={15}/>{friendly(civ.customRuleCode)}</span>}
-    {important.map(pair=><span key={pair[0]}><ScrollText size={15}/>{label(pair)}</span>)}
-    {settings.length>important.length&&<details><summary>All lobby settings</summary>{settings.map(label).join(' · ')}</details>}
-  </div>;
+  return {lines:[
+    ...line('map',Map,(maps.selectionMode!=='ADMIN'&&maps.pool.length>0?friendly(maps.selectionMode)+' · ':'')+(maps.pool.join(', ')||'Open map pool')),
+    ...line('victory',Trophy,victoryName(config)),
+    ...line('civilizations',Castle,(civ.mode==='UNRESTRICTED'?'All civilizations':friendly(civ.mode))+(civ.allowed?.length?' · Allowed '+civ.allowed.join(', '):'')+(civ.banned?.length?' · Banned '+civ.banned.join(', '):'')),
+    ...line('diplomacy',Flag,config.diplomacyEnabled!=null&&`Diplomacy ${config.diplomacyEnabled?'on':'off'}`),
+    ...line('custom',ScrollText,civ.customRuleCode&&friendly(civ.customRuleCode)),
+    ...important.flatMap(pair=>line('set:'+pair[0],ScrollText,label(pair))),
+  ],lobby:settings.length>important.length?settings.map(label).join(' · '):null};
 }
+const Lines=({lines,lobby}:{lines:RuleLine[];lobby?:string|null})=><div className="compact-rules">{lines.map(line=><span key={line.key}>{line.icon}{line.text}</span>)}
+  {lobby&&<details><summary>All lobby settings</summary>{lobby}</details>}</div>;
+export function Rules({config}:{config:Config}){return config?<Lines {...ruleLines(config)}/>:<p>Settings unavailable</p>;}
 
+/** What both Battles share is said once. Only what differs, in practice the map, stands under each name. */
 export function EventRules({data}:{data:EventDetail}){
-  const options=data.warmup?.formats??[];
+  const options=data.warmup?.formats??[],warmup=options.length?options[0].gameConfig:data.event.warmupGameConfig,main=data.event.gameConfig;
+  if(data.event.warmupEnabled!==false&&options.length<2&&warmup&&main){
+    const both=[ruleLines(warmup),ruleLines(main)],same=(line:RuleLine)=>both.every(rules=>rules.lines.some(other=>other.key===line.key&&other.text===line.text));
+    const lobby=both[0].lobby===both[1].lobby,own=both.map(rules=>({lines:rules.lines.filter(line=>!same(line)),lobby:lobby?null:rules.lobby})),differ=own.some(rules=>rules.lines.length||rules.lobby);
+    return <div className="event-rules">{differ&&<div className="field-rules">{['Warmup','Main Battle'].map((name,i)=><section key={name}><h4>{name}</h4><Lines {...own[i]}/></section>)}</div>}
+      <div className="field-rules shared"><section><h4>{differ?'Both Battles':'Warmup and Main Battle'}</h4><Lines lines={both[0].lines.filter(same)} lobby={lobby?both[0].lobby:null}/></section></div></div>;
+  }
   return <div className="field-rules">
     {data.event.warmupEnabled!==false&&<section><h4>Warmup</h4>
       {options.length?options.map((option,i)=><div key={i}>

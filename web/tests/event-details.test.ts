@@ -1,3 +1,5 @@
+import {EventRules} from '../src/ui/EventField';
+import {renderToStaticMarkup} from 'react-dom/server';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React,{act} from 'react';
@@ -27,11 +29,11 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   assert.equal(document.querySelector('.event-design-controls'),null,'live data cannot select synthetic states');
   await click('[role=tab]:nth-child(2)');
   assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'Warmup');
-  assert.equal(document.querySelectorAll('.event-pairing').length,4);
-  assert.equal(document.querySelectorAll('.event-pairing[data-personal]').length,1);
-  assert.equal(document.querySelectorAll('.bouts .round-table-banner').length,8);
+  assert.equal(document.querySelectorAll('.event-pairing').length,3,'the own result stands once, beside the table');
+  assert.match(document.querySelector('.own-result')!.textContent!,/^Your Warmup.+ wonView resultWar Audit$/);
+  assert.equal(document.querySelectorAll('.bouts .round-table-banner').length,6);
   assert.equal(document.querySelector('.event-main-match'),null);
-  await click('.event-pairing[data-personal]');assert.equal(visited.pop(),'E001-design-W1');
+  await click('.own-result button');assert.equal(visited.pop(),'E001-design-W1');
   await click('[role=tab]:nth-child(3)');
   assert.equal(document.querySelector('[role=tab][aria-selected=true]')?.textContent,'Main Battle');
   await click('.event-main-match button');assert.equal(visited.pop(),'E001-design-M1');
@@ -208,4 +210,12 @@ test('extra-warmup selection hangs on the Event hero, opens a parchment receipt,
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:{...data,viewer:{...data.viewer,playerId:'another-player'}}})));
   assert.equal(document.querySelector('.event-warmup-marker'),null,'receipt belongs to the viewer');
  }finally{await act(async()=>root.unmount());dom.window.close();}
+});
+
+test('rules that both Battles share are said once, and only the difference stands under each name',()=>{
+  const config=(map:string)=>({maps:{pool:[map],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED'},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}});
+  const page=(warmup:string,main:string)=>new JSDOM(renderToStaticMarkup(React.createElement(EventRules,{data:{event:{warmupGameConfig:config(warmup),gameConfig:config(main)}} as never}))).window.document;
+  const two=page('Four Lakes','Arabia');
+  assert.deepEqual([...two.querySelectorAll('section')].map(row=>row.textContent!.trim()),['WarmupFour Lakes','Main BattleArabia','Both BattlesConquestAll civilizationsDiplomacy off']);
+  assert.deepEqual([...page('Arabia','Arabia').querySelectorAll('section h4')].map(row=>row.textContent),['Warmup and Main Battle']);
 });

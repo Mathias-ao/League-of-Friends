@@ -183,3 +183,9 @@
 
 .round-table-seats [data-act] small{padding:.18em .7em;border:1px solid #d9ae62;background:#1a120ce0;color:#ffe2a4}
 .round-table-seats [data-act=ANSWER] small{border-color:#e0847a;background:#5e2320;color:#ffeccb}
+
+.bond-mark circle{fill:#2a1a11;stroke:#f0cd8a;stroke-width:.5;stroke-dasharray:none}
+.bond-mark path{stroke:#bfe0ac;stroke-width:.75;stroke-dasharray:none;stroke-linecap:round;stroke-linejoin:round}
+[data-review] .bond-mark path{stroke:#ffd98f}
+.table-bonds .bond-reach{stroke:transparent;stroke-width:6;stroke-dasharray:none;pointer-events:stroke;cursor:pointer}
+.round-table-seats [data-state="In review"]{--rim:#f1c671}

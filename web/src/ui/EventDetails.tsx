@@ -23,7 +23,7 @@ import {PublishDialog} from './EventSummary';
 import {nextStep} from '../domain/nextStep';
 import {NextStrip} from './NextStrip';
 import {eventStanding} from '../domain/eventStanding';
-import {publishedEventWindow,publishedGameRules} from '../domain/eventPlaque';
+import {publishedEventTime,publishedEventWindow,publishedGameRules} from '../domain/eventPlaque';
 import {battleState} from '../domain/battleRegister';
 import {awaitsPlay} from '../domain/recordingState';
 import {EventWarmupNote} from './EventWarmupNote';
@@ -136,6 +136,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const ready=event.canCheckIn(now);
   const registrationAhead=data.event.signupOpensAt&&Date.parse(data.event.signupOpensAt)>now;
   const formations=[...new Set(data.warmup?.formats?.map(row=>formatName(row.format)))].join(' / ');
+  const mainFormat=formatName(mains[0]?.format??data.event.competitionStyle),warmFormat=hasWarmup?formations||[...new Set(warmups.map(m=>formatName(m.format)))].join(' / '):'';
   // Presentation of the existing schedule and Battle states only; participation
   // authority stays with canRsvp/canCheckIn and the server actions.
   const at=(value:string|null|undefined)=>value&&Number.isFinite(Date.parse(value))?Date.parse(value):null;
@@ -161,13 +162,10 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     const reached=phase?phaseOrder.indexOf(phase):-1;
     return tabPhases[id].every(p=>phaseOrder.indexOf(p)<reached)?'complete':id==='briefing'?'available':'upcoming';
   };
-  const mark=(id:EventTab)=>{
-    if(attention(id))return 'ready';
-    if(id==='briefing'&&present||id==='main'&&mainComplete)return 'complete';
-    if(id==='battles'&&data.warmup?.challengeOpen&&!inactive)return 'ready';
-    const state=tabState(id);
-    return state==='active'||state==='available'?'ready':state==='complete'?'complete':'waiting';
-  };
+  // One mark, one meaning: a check is a finished step of the viewer's own, a padlock a tab that is not open yet.
+  const mark=(id:EventTab)=>tabState(id)==='locked'?'locked':
+    id==='briefing'&&registered||id==='battles'&&warmups.some(match=>mine(match)&&!!officialWinners(match))||id==='main'&&mains.some(match=>mine(match)&&!!officialWinners(match))?'complete':'none';
+  const lockedBecause=data.event.startsAt?`Opens when the Event starts, ${publishedEventTime(data.event.startsAt,data.event.timezone)}.`:'Opens when the Event starts.';
   const chooseTab=(next:EventTab)=>{setTab(next);props.onSelectTab?.(next);};
   // Unsealing while the Verdict tab is open requests it then, never earlier.
   const requestRoundoff=props.roundoffState?.request;
@@ -221,6 +219,8 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     </button>
     {!audit&&!!winners.length&&<button className="text-button" onClick={()=>openMatch(match.matchId,true)}>War Audit</button>}</div>;
   })}</div>;
+  // The viewer's own settled Warmup stands once, close to the table. Everyone else's stays in the list below it.
+  const played=warmups.filter(current).sort((a,b)=>Number(mine(b))-Number(mine(a))),ownResults=played.filter(match=>mine(match)&&battleWinners(match).length>0),bouts=played.filter(match=>!ownResults.includes(match));
   // The number counts what stands between the Event and its closing, not work that is due now.
   const unsettled=data.finalisation?.blockers.length??0,councilNote='Event administration'+(unsettled?` · ${unsettled} still open before the Event can be closed`:'');
   const tabKey=(e:React.KeyboardEvent<HTMLButtonElement>,index:number)=>{
@@ -235,8 +235,8 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     <header className={'event-briefing-hero '+(artwork?'with-artwork ':'')+(countedWarmup?'has-warmup-note':'')} style={artwork?{backgroundImage:`linear-gradient(90deg,rgba(22,14,10,.97),rgba(22,14,10,.76) 70%,rgba(22,14,10,.65)),url(${JSON.stringify(artwork)})`}:undefined}>
       <div className="event-hero-facts">
         <span><Clock3 size={15}/><DateLabel value={data.event.startsAt}/></span>
-        <span><Swords size={16}/>Main · {formatName(mains[0]?.format??data.event.competitionStyle)}</span>
-        {hasWarmup&&<span><Shield size={15}/>Warmup{formations?' · '+formations:warmups.length?' · '+[...new Set(warmups.map(m=>formatName(m.format)))].join(' / '):''}</span>}
+        <span><Swords size={16}/>{warmFormat&&warmFormat!==mainFormat&&'Main · '}{mainFormat}</span>
+        {warmFormat&&warmFormat!==mainFormat&&<span><Shield size={15}/>Warmup · {warmFormat}</span>}
         {data.event.status!=='PUBLISHED'&&!(admin&&data.event.status==='DRAFT')&&<span>{phaseLabel}</span>}
       </div>
       <div className="event-icons">
@@ -250,14 +250,14 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       <button className="primary" disabled={busy||!repository.publishEvent} onClick={()=>setPublishing(true)}>Publish</button><button className="text-button" onClick={()=>{setEditing(true);setCouncil(true);}}>Edit</button></div>}
     {publishing&&admin&&data.event.status==='DRAFT'&&<PublishDialog eventId={data.event.eventId} title={data.event.title} season={snapshot.season?.name} repository={repository} act={act} busy={busy} onClose={()=>setPublishing(false)} onPublished={()=>{setPublishing(false);onUpdated();}}/>}
     <div className="event-bar"><nav className="event-details-tabs" role="tablist" aria-label="Event details">
-      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-mark={mark(id)} data-attention={attention(id)||undefined} data-plain={{scouts:'Progress and rewards',roundoff:'Results',briefing:'Registration',battles:undefined,main:undefined}[id]} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
+      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-mark={mark(id)} data-attention={attention(id)||undefined} data-plain={{scouts:'Progress and rewards',roundoff:'Results',briefing:'Registration',battles:undefined,main:undefined}[id]} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} data-reason={state==='locked'?lockedBecause:undefined} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
         {id==='briefing'?<Shield size={18}/>:id==='battles'?<ScrollText size={18}/>:id==='main'?<Swords size={18}/>:id==='scouts'?<Eye size={18}/>:state==='locked'?<Lock size={18}/>:<Trophy size={18}/>}
-        <span className="event-tab-label">{tabLabels[id]}</span><i className="event-phase-mark" aria-hidden="true"/></button>;})}
+        <span className="event-tab-label">{tabLabels[id]}</span>{mark(id)==='complete'&&<Check className="event-tab-done" size={15} aria-hidden="true"/>}</button>;})}
     </nav>
     {step&&<NextStrip step={step} now={now} timezone={data.event.timezone} busy={actionDisabled} ref={answer} run={takeStep}
       quiet={step.act?.kind==='WARMUP'&&tab==='battles'||step.act?.kind==='VERDICT'&&tab==='roundoff'}
       label={step.act?.kind==='REGISTER'&&!snapshot.enteredSeason?'Enter season first':undefined}/>}</div>
-    {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{mark(id)==='ready'?'Ready':mark(id)==='complete'?'Completed':'Not ready'}{tabState(id)==='active'?' · current phase':tabState(id)==='locked'?' · sealed':''}{attention(id)?' · needs attention':''}</span>)}
+    {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{[mark(id)==='complete'&&'Your part is done.',mark(id)==='locked'&&'Locked. '+lockedBecause,tabState(id)==='active'&&'This is the current phase.',attention(id)&&'Something here waits for you.'].filter(Boolean).join(' ')}</span>)}
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
     {admin&&council&&<RoundTableDialog council title="Emperor’s Council · Event administration" onClose={()=>{setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
@@ -270,18 +270,18 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
           repository={repository} playerName={id=>byPlayer(id)?.steamName??'Retainer'} onUpdated={onUpdated}/>}
     </RoundTableDialog>}
     {tab==='briefing'&&<section className="event-muster">
-      <div className="event-section-heading"><h3>Banners raised · {data.signup.confirmedCount} / {data.event.maxParticipants??'—'}</h3>
-        <span>{data.signup.rosterVisible&&checkedIn+' checked in'}{data.signup.waitingListCount>0&&` · ${data.signup.waitingListCount} waiting`}</span></div>
+      <div className="event-section-heading"><h3>{data.signup.confirmedCount}{data.event.maxParticipants!=null&&` / ${data.event.maxParticipants}`} registered</h3>
+        <span>{data.signup.rosterVisible&&checkedIn>0&&checkedIn+' checked in'}{data.signup.waitingListCount>0&&` · ${data.signup.waitingListCount} waiting`}</span></div>
       <div className="muster-flags">
         {data.signup.rosterVisible&&(data.signup.confirmed??[]).map(player=>{
           const own=player.playerId===data.viewer.playerId;
           const checked=own?present:player.attendanceStatus==='CHECKED_IN';
           return <div key={player.playerId} data-state={checked?'present':own&&ready?'ready':'raised'}>
             <RoundTableBanner player={player}/><strong>{player.steamName}{own?' · You':''}</strong>
-            <small>{checked?<><Check size={14}/>Checked in</>:own&&ready?<><Swords size={14}/>Draw Steel</>:'Raised'}</small>
+            {checked&&<small><Check size={14}/>Checked in</small>}
           </div>;
         })}
-        {(!data.signup.rosterVisible||!registered)&&<div data-state={registered?'raised':'lowered'}><Shield size={54}/><strong>You</strong><small>{waiting?'Waiting list':present?'Checked in':ready?'Draw Steel':registered?'Raised':'Not registered'}</small></div>}
+        {(!data.signup.rosterVisible||!registered)&&<div data-state={registered?'raised':'lowered'}><Shield size={54}/><strong>You</strong><small>{waiting?'Waiting list':present?'Checked in':registered?'Registered':'Not registered'}</small></div>}
       </div>
       {!data.signup.rosterVisible&&<p>The roster is hidden.</p>}
       <div className="event-player-orders" data-state={place.state}>
@@ -292,18 +292,19 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     </section>}
     {(tab==='battles'||tab==='main'||tab==='scouts')&&<div className="event-battle-board">
       {tab==='battles'&&<section aria-label="Warmup">
-        <p className="event-window"><Clock3 size={15}/> <DateLabel value={warmupOpensAt}/> – <DateLabel value={data.event.warmupClosesAt}/></p>
-        {challengeWarmups&&!preview&&<EventWarmupChallenges seenLetters={seenLetters.current} data={data} repository={repository} now={now} onUpdated={onUpdated} openMatch={openMatch}/>}
-        <h3 className="bouts-heading">Signed Warmup Bouts</h3>
-        {cards(warmups.filter(current).sort((a,b)=>Number(mine(b))-Number(mine(a))),true)}
-        {!warmups.some(current)&&<p>No signed bouts yet.</p>}
+        {(!challengeWarmups||preview)&&<p className="event-window"><Clock3 size={15}/> {publishedEventWindow(warmupOpensAt,data.event.warmupClosesAt,data.event.timezone)}</p>}
+        {challengeWarmups&&!preview&&<EventWarmupChallenges seenLetters={seenLetters.current} data={{...data,matches:official}} repository={repository} now={now} onUpdated={onUpdated} openMatch={openMatch}/>}
+        {ownResults.map(match=><p className="own-result" key={match.matchId}><span>{match.mercenary?'Mercenary Match':'Your Warmup'}</span><strong>{battleWinners(match).join(' & ')} won{ownPoints(match)&&' · '+ownPoints(match)}</strong>
+          <span><button type="button" className="text-button" onClick={()=>openMatch(match.matchId)}>View result</button><button type="button" className="text-button" onClick={()=>openMatch(match.matchId,true)}>War Audit</button></span></p>)}
+        {bouts.length>0&&<><h3 className="bouts-heading">{ownResults.length?'Other Warmup Bouts':'Signed Warmup Bouts'}</h3>{cards(bouts,true)}</>}
+        {!bouts.length&&!ownResults.length&&<p>No signed bouts yet.</p>}
       </section>}
       {tab==='main'&&<section aria-label="Main Battle">
         {!mains.some(current)&&!inactive&&<article className="event-main-match awaiting">
           <h3>Awaiting formation</h3>
           <Formation event={data.event} viewer={data.viewer.playerId}/>
           <p>{formatName(data.event.competitionStyle)}{data.event.competitionStyle==='FFA'&&data.event.maxParticipants?' · Up to '+data.event.maxParticipants+' players':''}{config&&' · '+(config.maps.pool.join(', ')||'Unrestricted')}{victory&&' · '+victory}</p>
-          <small>Pairings follow Draw Steel.</small>
+          <small>The pairings are made after the check-in.</small>
         </article>}
         {mains.filter(current).sort((a,b)=>Number(b===next)-Number(a===next)||Number(mine(b))-Number(mine(a))).map(match=>
           <article key={match.matchId} className={'event-main-match'+(match===next?' is-yours':'')}>
@@ -335,7 +336,6 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
         <div className="scout-crier"><img src="/town-crier.png" alt="" loading="lazy"/><div><h3>Scouts’ Report</h3>
          <small>{warmups.length?'Warmups · '+warmups.filter(m=>current(m)&&m.status==='COMPLETED').length+' of '+warmups.filter(current).length+' completed':'No warmups for this Event.'}</small>
         </div></div>
-        {admin&&data.finalisation?.blockers.filter(b=>!official.some(m=>m.matchId===b.matchId)).map((b,i)=><p className="event-alert" key={i}>{b.message}</p>)}
         {warmups.some(m=>current(m)&&m.status!=='COMPLETED')&&<><h3>Battles Underway</h3>{cards(warmups.filter(m=>current(m)&&m.status!=='COMPLETED'))}</>}
         {warmups.some(m=>!current(m)||m.status==='COMPLETED')&&<>{cards(warmups.filter(m=>!current(m)||m.status==='COMPLETED'))}</>}
         <section className="scout-treasury">
