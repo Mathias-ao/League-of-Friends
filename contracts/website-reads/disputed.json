@@ -1,0 +1,3518 @@
+{
+ "player": {
+  "bootstrap": {
+   "schemaVersion": "LEAGUE_BOOTSTRAP_V1",
+   "revelation": {
+    "open": false,
+    "openedAt": null
+   },
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "viewer": {
+    "playerId": "id-ada",
+    "steamName": "Ada of the Vale",
+    "leagueAlias": "Ada of the Vale",
+    "avatarUrl": null,
+    "currentPowerRating": null,
+    "provisionalRating": true,
+    "role": "PLAYER",
+    "goldBalance": 0
+   },
+   "activeSeason": {
+    "seasonId": "s",
+    "name": "First Season",
+    "status": "ACTIVE",
+    "startsAt": null,
+    "endsAt": null,
+    "currentEmperorPlayerId": "id-emperor"
+   },
+   "upcomingEvent": {
+    "eventId": "e",
+    "title": "The Winter Duel",
+    "description": "",
+    "artworkUrl": null,
+    "officialMatchIds": [],
+    "status": "PUBLISHED",
+    "startsAt": "2026-12-29T19:00:00.000Z",
+    "endsAt": null,
+    "warmupEnabled": true,
+    "timezone": "Europe/Copenhagen",
+    "signupOpensAt": "2026-12-20T12:00:00.000Z",
+    "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+    "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+    "warmupMode": "RIGID",
+    "gameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "warmupGameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "materialChange": null,
+    "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+    "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+    "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+    "minParticipants": 2,
+    "maxParticipants": 2,
+    "signupRosterVisibility": "VISIBLE",
+    "competitionStyle": "ONE_V_ONE",
+    "confirmedCount": 2,
+    "waitingListCount": 0,
+    "viewer": {
+     "rsvp": "YES",
+     "signupState": "CONFIRMED",
+     "attendanceStatus": "NOT_CHECKED",
+     "respondedAt": "2026-12-21T12:00:00.000Z"
+    },
+    "roster": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     }
+    ]
+   },
+   "emperor": {
+    "playerId": "id-emperor",
+    "steamName": "The Emperor",
+    "leagueAlias": "The Emperor",
+    "avatarUrl": null,
+    "currentPowerRating": null,
+    "provisionalRating": true,
+    "leaguePoints": 0,
+    "wins": 0,
+    "losses": 0
+   },
+   "leaderboard": [
+    {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "leaguePoints": 0,
+     "leaguePointUnits": 0,
+     "mainEventWins": 0,
+     "warmupWins": 0,
+     "mainEventsPlayed": 0,
+     "warmupsPlayed": 0,
+     "wins": 0,
+     "losses": 0,
+     "rank": 1,
+     "rankBefore": null
+    },
+    {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "leaguePoints": 0,
+     "leaguePointUnits": 0,
+     "mainEventWins": 0,
+     "warmupWins": 0,
+     "mainEventsPlayed": 0,
+     "warmupsPlayed": 0,
+     "wins": 0,
+     "losses": 0,
+     "rank": 1,
+     "rankBefore": null
+    }
+   ],
+   "activity": [
+    {
+     "activityId": "MATCH_RESULT_m",
+     "type": "MATCH_RESULT",
+     "matchId": "m",
+     "challengeId": null,
+     "seasonId": "s",
+     "eventId": "e",
+     "format": "ONE_V_ONE",
+     "resultRevision": 1,
+     "occurredAt": "2026-12-29T12:00:00.000Z",
+     "players": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      }
+     ],
+     "winners": [
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      }
+     ]
+    }
+   ],
+   "warRoom": {
+    "visible": false,
+    "status": "CLOSED",
+    "openedAt": null,
+    "openedByRivalryId": null,
+    "canChallenge": false,
+    "qualifiedRivals": [],
+    "viewerRivalries": [],
+    "pendingIncomingChallenge": null
+   }
+  },
+  "directory": {
+   "seasonPlan": {
+    "number": 1,
+    "plannedMainEvents": 9
+   },
+   "pastSeasons": [],
+   "announcements": [],
+   "teasers": [],
+   "players": [
+    {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-cleo",
+     "steamName": "Cleo Marsh",
+     "leagueAlias": "Cleo Marsh",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-emperor",
+     "steamName": "The Emperor",
+     "leagueAlias": "The Emperor",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    }
+   ],
+   "events": [
+    {
+     "eventId": "e",
+     "officialMatchIds": [],
+     "seasonId": "s",
+     "title": "The Winter Duel",
+     "description": "",
+     "motto": null,
+     "status": "PUBLISHED",
+     "warmupEnabled": true,
+     "timezone": "Europe/Copenhagen",
+     "signupOpensAt": "2026-12-20T12:00:00.000Z",
+     "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+     "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+     "warmupMode": "RIGID",
+     "gameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "warmupGameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "materialChange": null,
+     "startsAt": "2026-12-29T19:00:00.000Z",
+     "endsAt": null,
+     "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+     "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+     "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+     "maxParticipants": 2,
+     "competitionStyle": "ONE_V_ONE",
+     "artworkUrl": null,
+     "bannerUrl": null,
+     "tileIcon": null,
+     "scoringRules": {
+      "modelVersion": "AOF_SEASON_POINTS_V2",
+      "diplomacyEnabled": false
+     },
+     "confirmedCount": 2,
+     "waitingListCount": 0,
+     "pendingWarmupChallenge": null,
+     "viewer": {
+      "rsvp": "YES",
+      "signupState": "CONFIRMED",
+      "attendanceStatus": "NOT_CHECKED"
+     }
+    }
+   ],
+   "matches": [
+    {
+     "replacementMatchId": null,
+     "matchId": "m",
+     "seasonId": "s",
+     "eventId": "e",
+     "opponentKind": "HUMAN",
+     "aiOpponent": null,
+     "format": "ONE_V_ONE",
+     "scoringAct": "WARMUP",
+     "status": "DISPUTED",
+     "playOpensAt": "2026-12-26T12:00:00.000Z",
+     "playClosesAt": "2026-12-29T19:00:00.000Z",
+     "draftRequired": false,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "participants": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2
+      }
+     ],
+     "result": null
+    }
+   ],
+   "enteredSeason": true,
+   "hasLeagueHistory": true
+  },
+  "eventEssential": {
+   "schemaVersion": "EVENT_DETAIL_V1",
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "event": {
+    "eventId": "e",
+    "warmupEnabled": true,
+    "timezone": "Europe/Copenhagen",
+    "signupOpensAt": "2026-12-20T12:00:00.000Z",
+    "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+    "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+    "warmupMode": "RIGID",
+    "gameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "warmupGameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "materialChange": null,
+    "seasonId": "s",
+    "title": "The Winter Duel",
+    "description": "",
+    "motto": null,
+    "artworkUrl": null,
+    "bannerUrl": null,
+    "status": "PUBLISHED",
+    "featured": false,
+    "startsAt": "2026-12-29T19:00:00.000Z",
+    "endsAt": null,
+    "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+    "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+    "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+    "minParticipants": 2,
+    "maxParticipants": 2,
+    "waitingListEnabled": true,
+    "signupRosterVisibility": "VISIBLE",
+    "competitionStyle": "ONE_V_ONE",
+    "officialMatchIds": []
+   },
+   "warmup": {
+    "configured": true,
+    "pairingPolicy": null,
+    "viewerHasOrdinaryWarmup": false,
+    "mode": "RIGID",
+    "formats": [
+     {
+      "label": "Warmup",
+      "format": "ONE_V_ONE",
+      "gameConfig": {
+       "maps": {
+        "pool": [
+         "Arabia"
+        ],
+        "selectionMode": "ADMIN"
+       },
+       "civilizations": {
+        "mode": "UNRESTRICTED",
+        "allowed": [],
+        "banned": [],
+        "customRuleCode": null
+       },
+       "victory": {
+        "conquest": true,
+        "wonder": false,
+        "relic": false,
+        "customRuleCode": null
+       },
+       "diplomacyEnabled": false,
+       "additionalSettings": {}
+      }
+     }
+    ],
+    "challengeOpen": true,
+    "eligibleOpponents": [
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     }
+    ],
+    "schedule": null,
+    "aiDifficulty": null,
+    "map": "Arabia",
+    "guestAcceptanceDeadlineAt": null,
+    "challenges": [],
+    "eligibleGuests": [],
+    "replacementGuests": [],
+    "isGuest": false
+   },
+   "pairingPlan": null,
+   "finalisation": null,
+   "viewer": {
+    "playerId": "id-ada",
+    "role": "PLAYER",
+    "rsvp": "YES",
+    "signupState": "CONFIRMED",
+    "attendanceStatus": "NOT_CHECKED",
+    "respondedAt": "2026-12-21T12:00:00.000Z",
+    "promotedAt": null
+   },
+   "signup": {
+    "confirmedCount": 2,
+    "waitingListCount": 0,
+    "declinedCount": 0,
+    "rosterVisible": true,
+    "confirmed": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "rsvp": "YES",
+      "signupState": "CONFIRMED",
+      "attendanceStatus": "NOT_CHECKED",
+      "respondedAt": "2026-12-21T12:00:00.000Z"
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "rsvp": "YES",
+      "signupState": "CONFIRMED",
+      "attendanceStatus": "NOT_CHECKED",
+      "respondedAt": "2026-12-21T12:00:00.000Z"
+     }
+    ],
+    "waitingList": []
+   },
+   "matches": [
+    {
+     "matchId": "m",
+     "replacementMatchId": null,
+     "opponentKind": "HUMAN",
+     "aiOpponent": null,
+     "matchNumber": 1,
+     "format": "ONE_V_ONE",
+     "scoringAct": "WARMUP",
+     "scoringRules": {
+      "modelVersion": "AOF_SEASON_POINTS_V2",
+      "diplomacyEnabled": false
+     },
+     "teamSizes": [
+      1,
+      1
+     ],
+     "status": "DISPUTED",
+     "playOpensAt": "2026-12-26T12:00:00.000Z",
+     "playClosesAt": "2026-12-29T19:00:00.000Z",
+     "draftRequired": false,
+     "processingState": "BLOCKED",
+     "officialWinningPlayerIds": null,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "participants": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2
+      }
+     ],
+     "result": null
+    }
+   ]
+  },
+  "eventRoundoff": {
+   "eventId": "e",
+   "roundoff": {
+    "revision": 2798028771,
+    "sealed": true,
+    "points": [],
+    "officialBattles": [],
+    "mainSettled": false,
+    "standingsSettled": false,
+    "viewerWarmupSelection": null,
+    "viewerTreasury": {
+     "total": 0,
+     "entries": []
+    }
+   },
+   "recordings": {}
+  },
+  "match": {
+   "schemaVersion": "MATCH_DETAIL_V1",
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "match": {
+    "matchId": "m",
+    "opponentKind": "HUMAN",
+    "aiOpponent": null,
+    "aiParticipation": null,
+    "warmupScoringPolicy": "AOF_BEST_WARMUP_V1",
+    "warmupMode": "RIGID",
+    "finalReckoning": false,
+    "warmupCountedPlayerIds": [],
+    "seasonId": "s",
+    "eventId": "e",
+    "challengeId": null,
+    "sourceRivalryId": null,
+    "matchNumber": 1,
+    "format": "ONE_V_ONE",
+    "teamSizes": [
+     1,
+     1
+    ],
+    "status": "DISPUTED",
+    "playOpensAt": "2026-12-26T12:00:00.000Z",
+    "playClosesAt": "2026-12-29T19:00:00.000Z",
+    "seriesRule": {
+     "maxGames": 1,
+     "gamesRequiredToWin": 1
+    },
+    "processingState": "BLOCKED",
+    "context": {
+     "type": "SEASON_EVENT",
+     "affectsLeaguePoints": true,
+     "affectsWarRoomPoints": false,
+     "affectsGold": false,
+     "affectsSeasonStats": true,
+     "affectsLifetimeStats": true,
+     "affectsPowerRating": false
+    },
+    "scoringAct": "WARMUP",
+    "scoringRules": {
+     "act": "WARMUP",
+     "diplomacyEnabled": false,
+     "placementPolicy": "NONE",
+     "emperorPlayerId": null,
+     "modelVersion": "AOF_SEASON_POINTS_V2"
+    },
+    "scoringState": "DISPUTED",
+    "scoringBreakdown": [],
+    "completedAt": "2026-12-29T12:00:00.000Z",
+    "participants": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "team": 1,
+      "slot": 1
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "team": 2,
+      "slot": 2
+     }
+    ],
+    "result": {
+     "type": "TEAM_WIN",
+     "revision": 1,
+     "source": "RECORDING_VERIFIED",
+     "winnerTeam": 2,
+     "winnerPlayerId": null,
+     "winnerPlayerIds": null,
+     "winningPlayerIds": [
+      "id-ben"
+     ],
+     "submittedBy": null,
+     "confirmedBy": null
+    },
+    "officialWinningPlayerIds": null
+   },
+   "viewer": {
+    "playerId": "id-ada",
+    "isParticipant": true,
+    "canSubmitResult": false
+   },
+   "games": [
+    {
+     "gameId": "G1",
+     "gameNumber": 1,
+     "status": "DISPUTED",
+     "startedAt": null,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "players": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1,
+       "color": null,
+       "civilization": null,
+       "civilizationSelection": "UNKNOWN",
+       "position": null
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2,
+       "color": null,
+       "civilization": null,
+       "civilizationSelection": "UNKNOWN",
+       "position": null
+      }
+     ],
+     "gameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "draftRequired": false,
+     "draft": null,
+     "result": {
+      "type": "TEAM_WIN",
+      "revision": 1,
+      "source": "RECORDING_VERIFIED",
+      "winnerTeam": 2,
+      "winnerPlayerId": null,
+      "winnerPlayerIds": null,
+      "winningPlayerIds": [
+       "id-ben"
+      ],
+      "submittedBy": null,
+      "confirmedBy": null
+     },
+     "officialWinningPlayerIds": null,
+     "resultDisputeOpen": true,
+     "activeResultDisputeId": null,
+     "recording": null,
+     "outcomeQualification": {
+      "modelVersion": "AOF_RECORDING_OUTCOME_V1",
+      "sourceHash": "045c4bd371341396c8ada41704860a20fafda1df322da84b19f6c4c2e4a2a482",
+      "state": "VERIFIED",
+      "code": null,
+      "codes": [],
+      "reason": null,
+      "outcome": null,
+      "evidenceToken": null,
+      "acceptedResultRevision": 1
+     },
+     "replay": {
+      "statisticsId": "045c4bd371341396c8ada41704860a20fafda1df322da84b19f6c4c2e4a2a482",
+      "statisticsState": "READY",
+      "statisticsRevision": 1,
+      "statisticsDelivery": "LEGACY",
+      "nativeSocialRecordAvailable": false,
+      "nativePlayerMapping": null,
+      "placementReason": null
+     },
+     "viewerSubmission": null,
+     "confirmationRequests": [],
+     "timingReviewRequests": [],
+     "retainedReview": null
+    }
+   ]
+  },
+  "profiles": {
+   "id-ada": {
+    "schemaVersion": "PLAYER_PROFILE_V2",
+    "generatedAt": "2026-12-29T12:00:00.000Z",
+    "player": {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "membershipStatus": "ACTIVE",
+     "role": "PLAYER",
+     "powerRatingGames": 0,
+     "powerRatingAlgorithmVersion": null,
+     "goldBalance": 0
+    },
+    "lifetime": {
+     "competition": {
+      "schemaVersion": "COMPETITION_STATS_V1",
+      "matchesPlayed": 1,
+      "matchesWon": 0,
+      "matchesLost": 1,
+      "currentWinStreak": 0,
+      "currentLossStreak": 1,
+      "longestWinStreak": 0,
+      "longestLossStreak": 1,
+      "byFormat": {
+       "ONE_V_ONE": {
+        "played": 1,
+        "wins": 0,
+        "losses": 1
+       }
+      },
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     },
+     "recordsHeld": []
+    },
+    "activeSeason": {
+     "seasonId": "s",
+     "leaguePoints": 0,
+     "competition": {
+      "matchesPlayed": 0,
+      "matchesWon": 0,
+      "matchesLost": 0
+     },
+     "recordsHeld": []
+    },
+    "achievements": [],
+    "wornChoice": {
+     "title": "NEWEST",
+     "medals": "NEWEST"
+    },
+    "achievementCollection": [],
+    "chronicleShowcase": {
+     "selectedRecords": []
+    },
+    "opponents": [
+     {
+      "player": {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      "matchesTogether": 1,
+      "wins": 0,
+      "losses": 1,
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     }
+    ],
+    "teammates": [],
+    "relationships": [
+     {
+      "pairId": "id-ada__id-ben",
+      "chronicle": [
+       {
+        "entryId": "m:FIRST_MEETING",
+        "matchId": "m",
+        "eventId": "e",
+        "seasonId": "s",
+        "playedAt": "2026-12-29T12:00:00.000Z",
+        "kind": "FIRST_MEETING",
+        "title": "First meeting",
+        "text": "Their recorded history began on opposing sides.",
+        "relation": "OPPOSED",
+        "tracksTouched": []
+       }
+      ],
+      "relationshipEngineVersion": null,
+      "relationshipRulesConfigured": false,
+      "tracks": {
+       "rivalry": {
+        "status": "UNCONFIGURED",
+        "state": "UNESTABLISHED",
+        "stageId": null,
+        "historicalPeakStageId": null
+       },
+       "hostility": {
+        "status": "UNCONFIGURED",
+        "state": "UNESTABLISHED",
+        "stageId": null,
+        "historicalPeakStageId": null
+       },
+       "bond": {
+        "status": "UNCONFIGURED",
+        "state": "UNESTABLISHED",
+        "stageId": null,
+        "historicalPeakStageId": null
+       }
+      },
+      "otherPlayer": {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      }
+     }
+    ]
+   },
+   "id-ben": {
+    "schemaVersion": "PLAYER_PROFILE_V2",
+    "generatedAt": "2026-12-29T12:00:00.000Z",
+    "player": {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "membershipStatus": "ACTIVE",
+     "role": "PLAYER",
+     "powerRatingGames": 0,
+     "powerRatingAlgorithmVersion": null
+    },
+    "lifetime": {
+     "competition": {
+      "schemaVersion": "COMPETITION_STATS_V1",
+      "matchesPlayed": 1,
+      "matchesWon": 1,
+      "matchesLost": 0,
+      "currentWinStreak": 1,
+      "currentLossStreak": 0,
+      "longestWinStreak": 1,
+      "longestLossStreak": 0,
+      "byFormat": {
+       "ONE_V_ONE": {
+        "played": 1,
+        "wins": 1,
+        "losses": 0
+       }
+      },
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     },
+     "recordsHeld": []
+    },
+    "activeSeason": {
+     "seasonId": "s",
+     "leaguePoints": 0,
+     "competition": {
+      "matchesPlayed": 0,
+      "matchesWon": 0,
+      "matchesLost": 0
+     },
+     "recordsHeld": []
+    },
+    "achievements": [],
+    "opponents": [
+     {
+      "player": {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      "matchesTogether": 1,
+      "wins": 1,
+      "losses": 0,
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     }
+    ],
+    "teammates": [],
+    "relationships": []
+   }
+  }
+ },
+ "statistics": {
+  "match": {
+   "version": "AOF_STATISTICS_EXPERIENCE_V3",
+   "games": [],
+   "unavailableGames": 1,
+   "awaitingReview": 0
+  },
+  "season": {
+   "version": "AOF_STATISTICS_EXPERIENCE_V3",
+   "games": [],
+   "unavailableGames": 1,
+   "awaitingReview": 0,
+   "records": {
+    "season": [
+     {
+      "code": "AR2_REC_DRUSH_FLUSH",
+      "name": "Fastest Drush Flush",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_SCOUT_RUSH",
+      "name": "Fastest Scout Rush",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_ARCHER_RUSH",
+      "name": "Fastest Archer Rush",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FEUDAL",
+      "name": "Fastest Feudal Age",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_CASTLE",
+      "name": "Fastest Castle Age",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_IMPERIAL",
+      "name": "Fastest Imperial Age",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FC_BOOM",
+      "name": "Fastest Fast Castle Boom",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FISH_BOOM",
+      "name": "Fastest Fish Boom",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FARMS",
+      "name": "Most Farms Placed",
+      "tab": "Economy",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_VILLAGERS_20",
+      "name": "Highest Villager Queue Estimate at 20",
+      "tab": "Economy",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_COMMITTED_20",
+      "name": "Most Resources Committed at 20",
+      "tab": "Economy",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_COMMITTED_GAME",
+      "name": "Most Resources Committed in One Game",
+      "tab": "Economy",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_RAIDS",
+      "name": "Most Detected Raids Initiated",
+      "tab": "Military",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_ASSISTS",
+      "name": "Most Qualified Defensive Assists",
+      "tab": "Military",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_CASTLES",
+      "name": "Most Castle Placement Orders",
+      "tab": "Military",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_BATTLES",
+      "name": "Most Detected Engagement Battles",
+      "tab": "Military",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_SCOUT_CONTACT",
+      "name": "Earliest Scout Contact",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": [],
+      "pending": "Counts once a genuine recording confirms how it is measured."
+     },
+     {
+      "code": "AR2_REC_WALLS_20",
+      "name": "Most Unique Wall Tile Orders at 20",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_MAP_EXPLORED_20",
+      "name": "Ground Covered at 20",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FORWARD",
+      "name": "Most Forward Building Placements",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_GOLD",
+      "name": "Highest Gold Infrastructure Influence",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_RELICS",
+      "name": "Most Unique Relic Touches",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_ECO_ZONES",
+      "name": "Most Economic Expansion Zones",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_APM",
+      "name": "Highest Average Full-Game APM",
+      "tab": "Execution",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_WIN_STREAK",
+      "name": "Longest Official Season Win Streak",
+      "tab": "Competition",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FASTEST_WIN",
+      "name": "Fastest Official Win",
+      "tab": "Competition",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_RAID_RESPONSE",
+      "name": "Fastest Raid Response",
+      "tab": "Execution",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_BATTLE_ECO",
+      "name": "Most Economy Actions in Skirmishes",
+      "tab": "Execution",
+      "unit": "",
+      "value": null,
+      "holders": []
+     }
+    ],
+    "league": [
+     {
+      "code": "AR2_REC_DRUSH_FLUSH",
+      "name": "Fastest Drush Flush",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_SCOUT_RUSH",
+      "name": "Fastest Scout Rush",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_ARCHER_RUSH",
+      "name": "Fastest Archer Rush",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FEUDAL",
+      "name": "Fastest Feudal Age",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_CASTLE",
+      "name": "Fastest Castle Age",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_IMPERIAL",
+      "name": "Fastest Imperial Age",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FC_BOOM",
+      "name": "Fastest Fast Castle Boom",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FISH_BOOM",
+      "name": "Fastest Fish Boom",
+      "tab": "Opening",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FARMS",
+      "name": "Most Farms Placed",
+      "tab": "Economy",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_VILLAGERS_20",
+      "name": "Highest Villager Queue Estimate at 20",
+      "tab": "Economy",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_COMMITTED_20",
+      "name": "Most Resources Committed at 20",
+      "tab": "Economy",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_COMMITTED_GAME",
+      "name": "Most Resources Committed in One Game",
+      "tab": "Economy",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_RAIDS",
+      "name": "Most Detected Raids Initiated",
+      "tab": "Military",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_ASSISTS",
+      "name": "Most Qualified Defensive Assists",
+      "tab": "Military",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_CASTLES",
+      "name": "Most Castle Placement Orders",
+      "tab": "Military",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_BATTLES",
+      "name": "Most Detected Engagement Battles",
+      "tab": "Military",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_SCOUT_CONTACT",
+      "name": "Earliest Scout Contact",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": [],
+      "pending": "Counts once a genuine recording confirms how it is measured."
+     },
+     {
+      "code": "AR2_REC_WALLS_20",
+      "name": "Most Unique Wall Tile Orders at 20",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_MAP_EXPLORED_20",
+      "name": "Ground Covered at 20",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FORWARD",
+      "name": "Most Forward Building Placements",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_GOLD",
+      "name": "Highest Gold Infrastructure Influence",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_RELICS",
+      "name": "Most Unique Relic Touches",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_ECO_ZONES",
+      "name": "Most Economic Expansion Zones",
+      "tab": "Map Presence",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_APM",
+      "name": "Highest Average Full-Game APM",
+      "tab": "Execution",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_WIN_STREAK",
+      "name": "Longest Official Season Win Streak",
+      "tab": "Competition",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_FASTEST_WIN",
+      "name": "Fastest Official Win",
+      "tab": "Competition",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_RAID_RESPONSE",
+      "name": "Fastest Raid Response",
+      "tab": "Execution",
+      "unit": "",
+      "value": null,
+      "holders": []
+     },
+     {
+      "code": "AR2_REC_BATTLE_ECO",
+      "name": "Most Economy Actions in Skirmishes",
+      "tab": "Execution",
+      "unit": "",
+      "value": null,
+      "holders": []
+     }
+    ]
+   }
+  }
+ },
+ "member": {
+  "bootstrap": {
+   "schemaVersion": "LEAGUE_BOOTSTRAP_V1",
+   "revelation": {
+    "open": false,
+    "openedAt": null
+   },
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "viewer": {
+    "playerId": "id-cleo",
+    "steamName": "Cleo Marsh",
+    "leagueAlias": "Cleo Marsh",
+    "avatarUrl": null,
+    "currentPowerRating": null,
+    "provisionalRating": true,
+    "role": "PLAYER",
+    "goldBalance": 0
+   },
+   "activeSeason": {
+    "seasonId": "s",
+    "name": "First Season",
+    "status": "ACTIVE",
+    "startsAt": null,
+    "endsAt": null,
+    "currentEmperorPlayerId": "id-emperor"
+   },
+   "upcomingEvent": {
+    "eventId": "e",
+    "title": "The Winter Duel",
+    "description": "",
+    "artworkUrl": null,
+    "officialMatchIds": [],
+    "status": "PUBLISHED",
+    "startsAt": "2026-12-29T19:00:00.000Z",
+    "endsAt": null,
+    "warmupEnabled": true,
+    "timezone": "Europe/Copenhagen",
+    "signupOpensAt": "2026-12-20T12:00:00.000Z",
+    "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+    "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+    "warmupMode": "RIGID",
+    "gameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "warmupGameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "materialChange": null,
+    "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+    "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+    "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+    "minParticipants": 2,
+    "maxParticipants": 2,
+    "signupRosterVisibility": "VISIBLE",
+    "competitionStyle": "ONE_V_ONE",
+    "confirmedCount": 2,
+    "waitingListCount": 0,
+    "viewer": {
+     "rsvp": "UNANSWERED",
+     "signupState": "NONE",
+     "attendanceStatus": "NOT_CHECKED",
+     "respondedAt": null
+    },
+    "roster": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     }
+    ]
+   },
+   "emperor": {
+    "playerId": "id-emperor",
+    "steamName": "The Emperor",
+    "leagueAlias": "The Emperor",
+    "avatarUrl": null,
+    "currentPowerRating": null,
+    "provisionalRating": true,
+    "leaguePoints": 0,
+    "wins": 0,
+    "losses": 0
+   },
+   "leaderboard": [
+    {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "leaguePoints": 0,
+     "leaguePointUnits": 0,
+     "mainEventWins": 0,
+     "warmupWins": 0,
+     "mainEventsPlayed": 0,
+     "warmupsPlayed": 0,
+     "wins": 0,
+     "losses": 0,
+     "rank": 1,
+     "rankBefore": null
+    },
+    {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "leaguePoints": 0,
+     "leaguePointUnits": 0,
+     "mainEventWins": 0,
+     "warmupWins": 0,
+     "mainEventsPlayed": 0,
+     "warmupsPlayed": 0,
+     "wins": 0,
+     "losses": 0,
+     "rank": 1,
+     "rankBefore": null
+    }
+   ],
+   "activity": [
+    {
+     "activityId": "MATCH_RESULT_m",
+     "type": "MATCH_RESULT",
+     "matchId": "m",
+     "challengeId": null,
+     "seasonId": "s",
+     "eventId": "e",
+     "format": "ONE_V_ONE",
+     "resultRevision": 1,
+     "occurredAt": "2026-12-29T12:00:00.000Z",
+     "players": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      }
+     ],
+     "winners": [
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      }
+     ]
+    }
+   ],
+   "warRoom": {
+    "visible": false,
+    "status": "CLOSED",
+    "openedAt": null,
+    "openedByRivalryId": null,
+    "canChallenge": false,
+    "qualifiedRivals": [],
+    "viewerRivalries": [],
+    "pendingIncomingChallenge": null
+   }
+  },
+  "directory": {
+   "seasonPlan": {
+    "number": 1,
+    "plannedMainEvents": 9
+   },
+   "pastSeasons": [],
+   "announcements": [],
+   "teasers": [],
+   "players": [
+    {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-cleo",
+     "steamName": "Cleo Marsh",
+     "leagueAlias": "Cleo Marsh",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-emperor",
+     "steamName": "The Emperor",
+     "leagueAlias": "The Emperor",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    }
+   ],
+   "events": [
+    {
+     "eventId": "e",
+     "officialMatchIds": [],
+     "seasonId": "s",
+     "title": "The Winter Duel",
+     "description": "",
+     "motto": null,
+     "status": "PUBLISHED",
+     "warmupEnabled": true,
+     "timezone": "Europe/Copenhagen",
+     "signupOpensAt": "2026-12-20T12:00:00.000Z",
+     "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+     "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+     "warmupMode": "RIGID",
+     "gameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "warmupGameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "materialChange": null,
+     "startsAt": "2026-12-29T19:00:00.000Z",
+     "endsAt": null,
+     "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+     "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+     "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+     "maxParticipants": 2,
+     "competitionStyle": "ONE_V_ONE",
+     "artworkUrl": null,
+     "bannerUrl": null,
+     "tileIcon": null,
+     "scoringRules": {
+      "modelVersion": "AOF_SEASON_POINTS_V2",
+      "diplomacyEnabled": false
+     },
+     "confirmedCount": 2,
+     "waitingListCount": 0,
+     "pendingWarmupChallenge": null,
+     "viewer": {
+      "rsvp": "UNANSWERED",
+      "signupState": "NONE",
+      "attendanceStatus": "NOT_CHECKED"
+     }
+    }
+   ],
+   "matches": [
+    {
+     "replacementMatchId": null,
+     "matchId": "m",
+     "seasonId": "s",
+     "eventId": "e",
+     "opponentKind": "HUMAN",
+     "aiOpponent": null,
+     "format": "ONE_V_ONE",
+     "scoringAct": "WARMUP",
+     "status": "DISPUTED",
+     "playOpensAt": "2026-12-26T12:00:00.000Z",
+     "playClosesAt": "2026-12-29T19:00:00.000Z",
+     "draftRequired": false,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "participants": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2
+      }
+     ],
+     "result": null
+    }
+   ],
+   "enteredSeason": true,
+   "hasLeagueHistory": true
+  },
+  "eventEssential": {
+   "schemaVersion": "EVENT_DETAIL_V1",
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "event": {
+    "eventId": "e",
+    "warmupEnabled": true,
+    "timezone": "Europe/Copenhagen",
+    "signupOpensAt": "2026-12-20T12:00:00.000Z",
+    "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+    "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+    "warmupMode": "RIGID",
+    "gameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "warmupGameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "materialChange": null,
+    "seasonId": "s",
+    "title": "The Winter Duel",
+    "description": "",
+    "motto": null,
+    "artworkUrl": null,
+    "bannerUrl": null,
+    "status": "PUBLISHED",
+    "featured": false,
+    "startsAt": "2026-12-29T19:00:00.000Z",
+    "endsAt": null,
+    "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+    "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+    "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+    "minParticipants": 2,
+    "maxParticipants": 2,
+    "waitingListEnabled": true,
+    "signupRosterVisibility": "VISIBLE",
+    "competitionStyle": "ONE_V_ONE",
+    "officialMatchIds": []
+   },
+   "warmup": {
+    "configured": true,
+    "pairingPolicy": null,
+    "viewerHasOrdinaryWarmup": false,
+    "mode": "RIGID",
+    "formats": [
+     {
+      "label": "Warmup",
+      "format": "ONE_V_ONE",
+      "gameConfig": {
+       "maps": {
+        "pool": [
+         "Arabia"
+        ],
+        "selectionMode": "ADMIN"
+       },
+       "civilizations": {
+        "mode": "UNRESTRICTED",
+        "allowed": [],
+        "banned": [],
+        "customRuleCode": null
+       },
+       "victory": {
+        "conquest": true,
+        "wonder": false,
+        "relic": false,
+        "customRuleCode": null
+       },
+       "diplomacyEnabled": false,
+       "additionalSettings": {}
+      }
+     }
+    ],
+    "challengeOpen": true,
+    "eligibleOpponents": [],
+    "schedule": null,
+    "aiDifficulty": null,
+    "map": "Arabia",
+    "guestAcceptanceDeadlineAt": null,
+    "challenges": [],
+    "eligibleGuests": [],
+    "replacementGuests": [],
+    "isGuest": false
+   },
+   "pairingPlan": null,
+   "finalisation": null,
+   "viewer": {
+    "playerId": "id-cleo",
+    "role": "PLAYER",
+    "rsvp": "UNANSWERED",
+    "signupState": "NONE",
+    "attendanceStatus": "NOT_CHECKED",
+    "respondedAt": null,
+    "promotedAt": null
+   },
+   "signup": {
+    "confirmedCount": 2,
+    "waitingListCount": 0,
+    "declinedCount": 0,
+    "rosterVisible": true,
+    "confirmed": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "rsvp": "YES",
+      "signupState": "CONFIRMED",
+      "attendanceStatus": "NOT_CHECKED",
+      "respondedAt": "2026-12-21T12:00:00.000Z"
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "rsvp": "YES",
+      "signupState": "CONFIRMED",
+      "attendanceStatus": "NOT_CHECKED",
+      "respondedAt": "2026-12-21T12:00:00.000Z"
+     }
+    ],
+    "waitingList": []
+   },
+   "matches": [
+    {
+     "matchId": "m",
+     "replacementMatchId": null,
+     "opponentKind": "HUMAN",
+     "aiOpponent": null,
+     "matchNumber": 1,
+     "format": "ONE_V_ONE",
+     "scoringAct": "WARMUP",
+     "scoringRules": {
+      "modelVersion": "AOF_SEASON_POINTS_V2",
+      "diplomacyEnabled": false
+     },
+     "teamSizes": [
+      1,
+      1
+     ],
+     "status": "DISPUTED",
+     "playOpensAt": "2026-12-26T12:00:00.000Z",
+     "playClosesAt": "2026-12-29T19:00:00.000Z",
+     "draftRequired": false,
+     "processingState": "BLOCKED",
+     "officialWinningPlayerIds": null,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "participants": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2
+      }
+     ],
+     "result": null
+    }
+   ]
+  },
+  "eventRoundoff": {
+   "eventId": "e",
+   "roundoff": {
+    "revision": 2798028771,
+    "sealed": true,
+    "points": [],
+    "officialBattles": [],
+    "mainSettled": false,
+    "standingsSettled": false,
+    "viewerWarmupSelection": null,
+    "viewerTreasury": {
+     "total": 0,
+     "entries": []
+    }
+   },
+   "recordings": {}
+  },
+  "match": {
+   "schemaVersion": "MATCH_DETAIL_V1",
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "match": {
+    "matchId": "m",
+    "opponentKind": "HUMAN",
+    "aiOpponent": null,
+    "aiParticipation": null,
+    "warmupScoringPolicy": "AOF_BEST_WARMUP_V1",
+    "warmupMode": "RIGID",
+    "finalReckoning": false,
+    "warmupCountedPlayerIds": [],
+    "seasonId": "s",
+    "eventId": "e",
+    "challengeId": null,
+    "sourceRivalryId": null,
+    "matchNumber": 1,
+    "format": "ONE_V_ONE",
+    "teamSizes": [
+     1,
+     1
+    ],
+    "status": "DISPUTED",
+    "playOpensAt": "2026-12-26T12:00:00.000Z",
+    "playClosesAt": "2026-12-29T19:00:00.000Z",
+    "seriesRule": {
+     "maxGames": 1,
+     "gamesRequiredToWin": 1
+    },
+    "processingState": "BLOCKED",
+    "context": {
+     "type": "SEASON_EVENT",
+     "affectsLeaguePoints": true,
+     "affectsWarRoomPoints": false,
+     "affectsGold": false,
+     "affectsSeasonStats": true,
+     "affectsLifetimeStats": true,
+     "affectsPowerRating": false
+    },
+    "scoringAct": "WARMUP",
+    "scoringRules": {
+     "act": "WARMUP",
+     "diplomacyEnabled": false,
+     "placementPolicy": "NONE",
+     "emperorPlayerId": null,
+     "modelVersion": "AOF_SEASON_POINTS_V2"
+    },
+    "scoringState": "DISPUTED",
+    "scoringBreakdown": [],
+    "completedAt": "2026-12-29T12:00:00.000Z",
+    "participants": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "team": 1,
+      "slot": 1
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "team": 2,
+      "slot": 2
+     }
+    ],
+    "result": {
+     "type": "TEAM_WIN",
+     "revision": 1,
+     "source": "RECORDING_VERIFIED",
+     "winnerTeam": 2,
+     "winnerPlayerId": null,
+     "winnerPlayerIds": null,
+     "winningPlayerIds": [
+      "id-ben"
+     ],
+     "submittedBy": null,
+     "confirmedBy": null
+    },
+    "officialWinningPlayerIds": null
+   },
+   "viewer": {
+    "playerId": "id-cleo",
+    "isParticipant": false,
+    "canSubmitResult": false
+   },
+   "games": [
+    {
+     "gameId": "G1",
+     "gameNumber": 1,
+     "status": "DISPUTED",
+     "startedAt": null,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "players": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1,
+       "color": null,
+       "civilization": null,
+       "civilizationSelection": "UNKNOWN",
+       "position": null
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2,
+       "color": null,
+       "civilization": null,
+       "civilizationSelection": "UNKNOWN",
+       "position": null
+      }
+     ],
+     "gameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "draftRequired": false,
+     "draft": null,
+     "result": {
+      "type": "TEAM_WIN",
+      "revision": 1,
+      "source": "RECORDING_VERIFIED",
+      "winnerTeam": 2,
+      "winnerPlayerId": null,
+      "winnerPlayerIds": null,
+      "winningPlayerIds": [
+       "id-ben"
+      ],
+      "submittedBy": null,
+      "confirmedBy": null
+     },
+     "officialWinningPlayerIds": null,
+     "resultDisputeOpen": true,
+     "activeResultDisputeId": null,
+     "recording": null,
+     "outcomeQualification": {
+      "modelVersion": "AOF_RECORDING_OUTCOME_V1",
+      "sourceHash": "045c4bd371341396c8ada41704860a20fafda1df322da84b19f6c4c2e4a2a482",
+      "state": "VERIFIED",
+      "code": null,
+      "codes": [],
+      "reason": null,
+      "outcome": null,
+      "evidenceToken": null,
+      "acceptedResultRevision": 1
+     },
+     "replay": {
+      "statisticsId": "045c4bd371341396c8ada41704860a20fafda1df322da84b19f6c4c2e4a2a482",
+      "statisticsState": "READY",
+      "statisticsRevision": 1,
+      "statisticsDelivery": "LEGACY",
+      "nativeSocialRecordAvailable": false,
+      "nativePlayerMapping": null,
+      "placementReason": null
+     },
+     "viewerSubmission": null,
+     "confirmationRequests": [],
+     "timingReviewRequests": [],
+     "retainedReview": null
+    }
+   ]
+  },
+  "profiles": {
+   "id-ada": {
+    "schemaVersion": "PLAYER_PROFILE_V2",
+    "generatedAt": "2026-12-29T12:00:00.000Z",
+    "player": {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "membershipStatus": "ACTIVE",
+     "role": "PLAYER",
+     "powerRatingGames": 0,
+     "powerRatingAlgorithmVersion": null
+    },
+    "lifetime": {
+     "competition": {
+      "schemaVersion": "COMPETITION_STATS_V1",
+      "matchesPlayed": 1,
+      "matchesWon": 0,
+      "matchesLost": 1,
+      "currentWinStreak": 0,
+      "currentLossStreak": 1,
+      "longestWinStreak": 0,
+      "longestLossStreak": 1,
+      "byFormat": {
+       "ONE_V_ONE": {
+        "played": 1,
+        "wins": 0,
+        "losses": 1
+       }
+      },
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     },
+     "recordsHeld": []
+    },
+    "activeSeason": {
+     "seasonId": "s",
+     "leaguePoints": 0,
+     "competition": {
+      "matchesPlayed": 0,
+      "matchesWon": 0,
+      "matchesLost": 0
+     },
+     "recordsHeld": []
+    },
+    "achievements": [],
+    "opponents": [
+     {
+      "player": {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      "matchesTogether": 1,
+      "wins": 0,
+      "losses": 1,
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     }
+    ],
+    "teammates": [],
+    "relationships": []
+   },
+   "id-ben": {
+    "schemaVersion": "PLAYER_PROFILE_V2",
+    "generatedAt": "2026-12-29T12:00:00.000Z",
+    "player": {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "membershipStatus": "ACTIVE",
+     "role": "PLAYER",
+     "powerRatingGames": 0,
+     "powerRatingAlgorithmVersion": null
+    },
+    "lifetime": {
+     "competition": {
+      "schemaVersion": "COMPETITION_STATS_V1",
+      "matchesPlayed": 1,
+      "matchesWon": 1,
+      "matchesLost": 0,
+      "currentWinStreak": 1,
+      "currentLossStreak": 0,
+      "longestWinStreak": 1,
+      "longestLossStreak": 0,
+      "byFormat": {
+       "ONE_V_ONE": {
+        "played": 1,
+        "wins": 1,
+        "losses": 0
+       }
+      },
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     },
+     "recordsHeld": []
+    },
+    "activeSeason": {
+     "seasonId": "s",
+     "leaguePoints": 0,
+     "competition": {
+      "matchesPlayed": 0,
+      "matchesWon": 0,
+      "matchesLost": 0
+     },
+     "recordsHeld": []
+    },
+    "achievements": [],
+    "opponents": [
+     {
+      "player": {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      "matchesTogether": 1,
+      "wins": 1,
+      "losses": 0,
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     }
+    ],
+    "teammates": [],
+    "relationships": []
+   }
+  }
+ },
+ "emperor": {
+  "bootstrap": {
+   "schemaVersion": "LEAGUE_BOOTSTRAP_V1",
+   "revelation": {
+    "open": false,
+    "openedAt": null
+   },
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "viewer": {
+    "playerId": "id-emperor",
+    "steamName": "The Emperor",
+    "leagueAlias": "The Emperor",
+    "avatarUrl": null,
+    "currentPowerRating": null,
+    "provisionalRating": true,
+    "role": "ADMIN",
+    "goldBalance": 0
+   },
+   "activeSeason": {
+    "seasonId": "s",
+    "name": "First Season",
+    "status": "ACTIVE",
+    "startsAt": null,
+    "endsAt": null,
+    "currentEmperorPlayerId": "id-emperor"
+   },
+   "upcomingEvent": {
+    "eventId": "e",
+    "title": "The Winter Duel",
+    "description": "",
+    "artworkUrl": null,
+    "officialMatchIds": [],
+    "status": "PUBLISHED",
+    "startsAt": "2026-12-29T19:00:00.000Z",
+    "endsAt": null,
+    "warmupEnabled": true,
+    "timezone": "Europe/Copenhagen",
+    "signupOpensAt": "2026-12-20T12:00:00.000Z",
+    "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+    "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+    "warmupMode": "RIGID",
+    "gameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "warmupGameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "materialChange": null,
+    "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+    "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+    "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+    "minParticipants": 2,
+    "maxParticipants": 2,
+    "signupRosterVisibility": "VISIBLE",
+    "competitionStyle": "ONE_V_ONE",
+    "confirmedCount": 2,
+    "waitingListCount": 0,
+    "viewer": {
+     "rsvp": "UNANSWERED",
+     "signupState": "NONE",
+     "attendanceStatus": "NOT_CHECKED",
+     "respondedAt": null
+    },
+    "roster": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     }
+    ]
+   },
+   "emperor": {
+    "playerId": "id-emperor",
+    "steamName": "The Emperor",
+    "leagueAlias": "The Emperor",
+    "avatarUrl": null,
+    "currentPowerRating": null,
+    "provisionalRating": true,
+    "leaguePoints": 0,
+    "wins": 0,
+    "losses": 0
+   },
+   "leaderboard": [
+    {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "leaguePoints": 0,
+     "leaguePointUnits": 0,
+     "mainEventWins": 0,
+     "warmupWins": 0,
+     "mainEventsPlayed": 0,
+     "warmupsPlayed": 0,
+     "wins": 0,
+     "losses": 0,
+     "rank": 1,
+     "rankBefore": null
+    },
+    {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "leaguePoints": 0,
+     "leaguePointUnits": 0,
+     "mainEventWins": 0,
+     "warmupWins": 0,
+     "mainEventsPlayed": 0,
+     "warmupsPlayed": 0,
+     "wins": 0,
+     "losses": 0,
+     "rank": 1,
+     "rankBefore": null
+    }
+   ],
+   "activity": [
+    {
+     "activityId": "MATCH_RESULT_m",
+     "type": "MATCH_RESULT",
+     "matchId": "m",
+     "challengeId": null,
+     "seasonId": "s",
+     "eventId": "e",
+     "format": "ONE_V_ONE",
+     "resultRevision": 1,
+     "occurredAt": "2026-12-29T12:00:00.000Z",
+     "players": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      }
+     ],
+     "winners": [
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      }
+     ]
+    }
+   ],
+   "warRoom": {
+    "visible": false,
+    "status": "CLOSED",
+    "openedAt": null,
+    "openedByRivalryId": null,
+    "canChallenge": false,
+    "qualifiedRivals": [],
+    "viewerRivalries": [],
+    "pendingIncomingChallenge": null
+   }
+  },
+  "directory": {
+   "seasonPlan": {
+    "number": 1,
+    "plannedMainEvents": 9
+   },
+   "pastSeasons": [],
+   "announcements": [],
+   "teasers": [],
+   "players": [
+    {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-cleo",
+     "steamName": "Cleo Marsh",
+     "leagueAlias": "Cleo Marsh",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    },
+    {
+     "playerId": "id-emperor",
+     "steamName": "The Emperor",
+     "leagueAlias": "The Emperor",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true
+    }
+   ],
+   "events": [
+    {
+     "eventId": "e",
+     "officialMatchIds": [],
+     "seasonId": "s",
+     "title": "The Winter Duel",
+     "description": "",
+     "motto": null,
+     "status": "PUBLISHED",
+     "warmupEnabled": true,
+     "timezone": "Europe/Copenhagen",
+     "signupOpensAt": "2026-12-20T12:00:00.000Z",
+     "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+     "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+     "warmupMode": "RIGID",
+     "gameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "warmupGameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "materialChange": null,
+     "startsAt": "2026-12-29T19:00:00.000Z",
+     "endsAt": null,
+     "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+     "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+     "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+     "maxParticipants": 2,
+     "competitionStyle": "ONE_V_ONE",
+     "artworkUrl": null,
+     "bannerUrl": null,
+     "tileIcon": null,
+     "scoringRules": {
+      "modelVersion": "AOF_SEASON_POINTS_V2",
+      "diplomacyEnabled": false
+     },
+     "confirmedCount": 2,
+     "waitingListCount": 0,
+     "pendingWarmupChallenge": null,
+     "viewer": {
+      "rsvp": "UNANSWERED",
+      "signupState": "NONE",
+      "attendanceStatus": "NOT_CHECKED"
+     }
+    }
+   ],
+   "matches": [
+    {
+     "replacementMatchId": null,
+     "matchId": "m",
+     "seasonId": "s",
+     "eventId": "e",
+     "opponentKind": "HUMAN",
+     "aiOpponent": null,
+     "format": "ONE_V_ONE",
+     "scoringAct": "WARMUP",
+     "status": "DISPUTED",
+     "playOpensAt": "2026-12-26T12:00:00.000Z",
+     "playClosesAt": "2026-12-29T19:00:00.000Z",
+     "draftRequired": false,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "participants": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2
+      }
+     ],
+     "result": null
+    }
+   ],
+   "enteredSeason": true,
+   "hasLeagueHistory": true
+  },
+  "eventEssential": {
+   "schemaVersion": "EVENT_DETAIL_V1",
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "event": {
+    "eventId": "e",
+    "warmupEnabled": true,
+    "timezone": "Europe/Copenhagen",
+    "signupOpensAt": "2026-12-20T12:00:00.000Z",
+    "warmupOpensAt": "2026-12-26T12:00:00.000Z",
+    "warmupClosesAt": "2026-12-29T19:00:00.000Z",
+    "warmupMode": "RIGID",
+    "gameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "warmupGameConfig": {
+     "maps": {
+      "pool": [
+       "Arabia"
+      ],
+      "selectionMode": "ADMIN"
+     },
+     "civilizations": {
+      "mode": "UNRESTRICTED",
+      "allowed": [],
+      "banned": [],
+      "customRuleCode": null
+     },
+     "victory": {
+      "conquest": true,
+      "wonder": false,
+      "relic": false,
+      "customRuleCode": null
+     },
+     "diplomacyEnabled": false,
+     "additionalSettings": {}
+    },
+    "materialChange": null,
+    "seasonId": "s",
+    "title": "The Winter Duel",
+    "description": "",
+    "motto": null,
+    "artworkUrl": null,
+    "bannerUrl": null,
+    "status": "PUBLISHED",
+    "featured": false,
+    "startsAt": "2026-12-29T19:00:00.000Z",
+    "endsAt": null,
+    "signupDeadlineAt": "2026-12-28T18:00:00.000Z",
+    "checkInOpensAt": "2026-12-29T18:30:00.000Z",
+    "checkInClosesAt": "2026-12-29T19:00:00.000Z",
+    "minParticipants": 2,
+    "maxParticipants": 2,
+    "waitingListEnabled": true,
+    "signupRosterVisibility": "VISIBLE",
+    "competitionStyle": "ONE_V_ONE",
+    "officialMatchIds": []
+   },
+   "warmup": {
+    "configured": true,
+    "pairingPolicy": null,
+    "viewerHasOrdinaryWarmup": false,
+    "mode": "RIGID",
+    "formats": [
+     {
+      "label": "Warmup",
+      "format": "ONE_V_ONE",
+      "gameConfig": {
+       "maps": {
+        "pool": [
+         "Arabia"
+        ],
+        "selectionMode": "ADMIN"
+       },
+       "civilizations": {
+        "mode": "UNRESTRICTED",
+        "allowed": [],
+        "banned": [],
+        "customRuleCode": null
+       },
+       "victory": {
+        "conquest": true,
+        "wonder": false,
+        "relic": false,
+        "customRuleCode": null
+       },
+       "diplomacyEnabled": false,
+       "additionalSettings": {}
+      }
+     }
+    ],
+    "challengeOpen": true,
+    "eligibleOpponents": [],
+    "schedule": null,
+    "aiDifficulty": null,
+    "map": "Arabia",
+    "guestAcceptanceDeadlineAt": null,
+    "challenges": [],
+    "eligibleGuests": [],
+    "replacementGuests": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     },
+     {
+      "playerId": "id-cleo",
+      "steamName": "Cleo Marsh",
+      "leagueAlias": "Cleo Marsh",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     },
+     {
+      "playerId": "id-emperor",
+      "steamName": "The Emperor",
+      "leagueAlias": "The Emperor",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true
+     }
+    ],
+    "isGuest": false
+   },
+   "pairingPlan": null,
+   "finalisation": {
+    "canFinalise": false,
+    "blockers": [
+     {
+      "kind": "NOT_STARTED",
+      "message": "The main Event has not started."
+     },
+     {
+      "kind": "WARMUP_OPEN",
+      "message": "Warmups are still open."
+     },
+     {
+      "kind": "MAIN_MISSING",
+      "message": "Create or explicitly resolve the main Event plan."
+     },
+     {
+      "kind": "MATCH",
+      "matchId": "m",
+      "message": "This Battle is not resolved."
+     },
+     {
+      "kind": "DISPUTE",
+      "matchId": "m",
+      "message": "Resolve the result dispute."
+     },
+     {
+      "kind": "GAME",
+      "matchId": "m",
+      "message": "A Game remains unresolved or disputed."
+     }
+    ],
+    "notices": [],
+    "finalisedAt": null,
+    "revision": 0
+   },
+   "viewer": {
+    "playerId": "id-emperor",
+    "role": "ADMIN",
+    "rsvp": "UNANSWERED",
+    "signupState": "NONE",
+    "attendanceStatus": "NOT_CHECKED",
+    "respondedAt": null,
+    "promotedAt": null
+   },
+   "signup": {
+    "confirmedCount": 2,
+    "waitingListCount": 0,
+    "declinedCount": 0,
+    "rosterVisible": true,
+    "confirmed": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "rsvp": "YES",
+      "signupState": "CONFIRMED",
+      "attendanceStatus": "NOT_CHECKED",
+      "respondedAt": "2026-12-21T12:00:00.000Z"
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "rsvp": "YES",
+      "signupState": "CONFIRMED",
+      "attendanceStatus": "NOT_CHECKED",
+      "respondedAt": "2026-12-21T12:00:00.000Z"
+     }
+    ],
+    "waitingList": []
+   },
+   "matches": [
+    {
+     "matchId": "m",
+     "replacementMatchId": null,
+     "opponentKind": "HUMAN",
+     "aiOpponent": null,
+     "matchNumber": 1,
+     "format": "ONE_V_ONE",
+     "scoringAct": "WARMUP",
+     "scoringRules": {
+      "modelVersion": "AOF_SEASON_POINTS_V2",
+      "diplomacyEnabled": false
+     },
+     "teamSizes": [
+      1,
+      1
+     ],
+     "status": "DISPUTED",
+     "playOpensAt": "2026-12-26T12:00:00.000Z",
+     "playClosesAt": "2026-12-29T19:00:00.000Z",
+     "draftRequired": false,
+     "processingState": "BLOCKED",
+     "officialWinningPlayerIds": null,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "participants": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2
+      }
+     ],
+     "result": null
+    }
+   ]
+  },
+  "eventRoundoff": {
+   "eventId": "e",
+   "roundoff": {
+    "revision": 2798028771,
+    "sealed": true,
+    "points": [],
+    "officialBattles": [],
+    "mainSettled": false,
+    "standingsSettled": false,
+    "viewerWarmupSelection": null,
+    "viewerTreasury": {
+     "total": 0,
+     "entries": []
+    }
+   },
+   "recordings": {}
+  },
+  "match": {
+   "schemaVersion": "MATCH_DETAIL_V1",
+   "generatedAt": "2026-12-29T12:00:00.000Z",
+   "match": {
+    "matchId": "m",
+    "opponentKind": "HUMAN",
+    "aiOpponent": null,
+    "aiParticipation": null,
+    "warmupScoringPolicy": "AOF_BEST_WARMUP_V1",
+    "warmupMode": "RIGID",
+    "finalReckoning": false,
+    "warmupCountedPlayerIds": [],
+    "seasonId": "s",
+    "eventId": "e",
+    "challengeId": null,
+    "sourceRivalryId": null,
+    "matchNumber": 1,
+    "format": "ONE_V_ONE",
+    "teamSizes": [
+     1,
+     1
+    ],
+    "status": "DISPUTED",
+    "playOpensAt": "2026-12-26T12:00:00.000Z",
+    "playClosesAt": "2026-12-29T19:00:00.000Z",
+    "seriesRule": {
+     "maxGames": 1,
+     "gamesRequiredToWin": 1
+    },
+    "processingState": "BLOCKED",
+    "context": {
+     "type": "SEASON_EVENT",
+     "affectsLeaguePoints": true,
+     "affectsWarRoomPoints": false,
+     "affectsGold": false,
+     "affectsSeasonStats": true,
+     "affectsLifetimeStats": true,
+     "affectsPowerRating": false
+    },
+    "scoringAct": "WARMUP",
+    "scoringRules": {
+     "act": "WARMUP",
+     "diplomacyEnabled": false,
+     "placementPolicy": "NONE",
+     "emperorPlayerId": null,
+     "modelVersion": "AOF_SEASON_POINTS_V2"
+    },
+    "scoringState": "DISPUTED",
+    "scoringBreakdown": [],
+    "completedAt": "2026-12-29T12:00:00.000Z",
+    "participants": [
+     {
+      "playerId": "id-ada",
+      "steamName": "Ada of the Vale",
+      "leagueAlias": "Ada of the Vale",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "team": 1,
+      "slot": 1
+     },
+     {
+      "playerId": "id-ben",
+      "steamName": "Ben Hollow",
+      "leagueAlias": "Ben Hollow",
+      "avatarUrl": null,
+      "currentPowerRating": null,
+      "provisionalRating": true,
+      "team": 2,
+      "slot": 2
+     }
+    ],
+    "result": {
+     "type": "TEAM_WIN",
+     "revision": 1,
+     "source": "RECORDING_VERIFIED",
+     "winnerTeam": 2,
+     "winnerPlayerId": null,
+     "winnerPlayerIds": null,
+     "winningPlayerIds": [
+      "id-ben"
+     ],
+     "submittedBy": null,
+     "confirmedBy": null
+    },
+    "officialWinningPlayerIds": null
+   },
+   "viewer": {
+    "playerId": "id-emperor",
+    "isParticipant": false,
+    "canSubmitResult": false
+   },
+   "games": [
+    {
+     "gameId": "G1",
+     "gameNumber": 1,
+     "status": "DISPUTED",
+     "startedAt": null,
+     "completedAt": "2026-12-29T12:00:00.000Z",
+     "players": [
+      {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 1,
+       "slot": 1,
+       "color": null,
+       "civilization": null,
+       "civilizationSelection": "UNKNOWN",
+       "position": null
+      },
+      {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true,
+       "team": 2,
+       "slot": 2,
+       "color": null,
+       "civilization": null,
+       "civilizationSelection": "UNKNOWN",
+       "position": null
+      }
+     ],
+     "gameConfig": {
+      "maps": {
+       "pool": [
+        "Arabia"
+       ],
+       "selectionMode": "ADMIN"
+      },
+      "civilizations": {
+       "mode": "UNRESTRICTED",
+       "allowed": [],
+       "banned": [],
+       "customRuleCode": null
+      },
+      "victory": {
+       "conquest": true,
+       "wonder": false,
+       "relic": false,
+       "customRuleCode": null
+      },
+      "diplomacyEnabled": false,
+      "additionalSettings": {}
+     },
+     "draftRequired": false,
+     "draft": null,
+     "result": {
+      "type": "TEAM_WIN",
+      "revision": 1,
+      "source": "RECORDING_VERIFIED",
+      "winnerTeam": 2,
+      "winnerPlayerId": null,
+      "winnerPlayerIds": null,
+      "winningPlayerIds": [
+       "id-ben"
+      ],
+      "submittedBy": null,
+      "confirmedBy": null
+     },
+     "officialWinningPlayerIds": null,
+     "resultDisputeOpen": true,
+     "activeResultDisputeId": "dispute-1",
+     "recording": null,
+     "recordingReview": {
+      "sourceHash": "045c4bd371341396c8ada41704860a20fafda1df322da84b19f6c4c2e4a2a482",
+      "mapKind": "ANNOUNCED",
+      "announcedMaps": [
+       "Arabia"
+      ],
+      "recordedMap": "Arabia",
+      "reasons": [],
+      "provenWinnerTeam": 2,
+      "mapExceptionRequired": false
+     },
+     "outcomeQualification": {
+      "modelVersion": "AOF_RECORDING_OUTCOME_V1",
+      "sourceHash": "045c4bd371341396c8ada41704860a20fafda1df322da84b19f6c4c2e4a2a482",
+      "state": "VERIFIED",
+      "code": null,
+      "codes": [],
+      "reason": null,
+      "outcome": {
+       "type": "TEAM_WIN",
+       "winnerTeam": 2,
+       "winnerPlayerId": null
+      },
+      "evidenceToken": "9a6e41fc0d98f65f331f5f3f8902866699b8dfa3029dd8eaff9edef9dd5268db",
+      "acceptedResultRevision": 1,
+      "reviewReason": null
+     },
+     "replay": {
+      "statisticsId": "045c4bd371341396c8ada41704860a20fafda1df322da84b19f6c4c2e4a2a482",
+      "statisticsState": "READY",
+      "statisticsRevision": 1,
+      "statisticsDelivery": "LEGACY",
+      "nativeSocialRecordAvailable": false,
+      "nativePlayerMapping": null,
+      "placementReason": null
+     },
+     "viewerSubmission": null,
+     "confirmationRequests": [],
+     "timingReviewRequests": [],
+     "retainedReview": null
+    }
+   ]
+  },
+  "profiles": {
+   "id-ada": {
+    "schemaVersion": "PLAYER_PROFILE_V2",
+    "generatedAt": "2026-12-29T12:00:00.000Z",
+    "player": {
+     "playerId": "id-ada",
+     "steamName": "Ada of the Vale",
+     "leagueAlias": "Ada of the Vale",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "membershipStatus": "ACTIVE",
+     "role": "PLAYER",
+     "powerRatingGames": 0,
+     "powerRatingAlgorithmVersion": null,
+     "goldBalance": 0
+    },
+    "lifetime": {
+     "competition": {
+      "schemaVersion": "COMPETITION_STATS_V1",
+      "matchesPlayed": 1,
+      "matchesWon": 0,
+      "matchesLost": 1,
+      "currentWinStreak": 0,
+      "currentLossStreak": 1,
+      "longestWinStreak": 0,
+      "longestLossStreak": 1,
+      "byFormat": {
+       "ONE_V_ONE": {
+        "played": 1,
+        "wins": 0,
+        "losses": 1
+       }
+      },
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     },
+     "recordsHeld": []
+    },
+    "activeSeason": {
+     "seasonId": "s",
+     "leaguePoints": 0,
+     "competition": {
+      "matchesPlayed": 0,
+      "matchesWon": 0,
+      "matchesLost": 0
+     },
+     "recordsHeld": []
+    },
+    "achievements": [],
+    "opponents": [
+     {
+      "player": {
+       "playerId": "id-ben",
+       "steamName": "Ben Hollow",
+       "leagueAlias": "Ben Hollow",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      "matchesTogether": 1,
+      "wins": 0,
+      "losses": 1,
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     }
+    ],
+    "teammates": [],
+    "relationships": []
+   },
+   "id-ben": {
+    "schemaVersion": "PLAYER_PROFILE_V2",
+    "generatedAt": "2026-12-29T12:00:00.000Z",
+    "player": {
+     "playerId": "id-ben",
+     "steamName": "Ben Hollow",
+     "leagueAlias": "Ben Hollow",
+     "avatarUrl": null,
+     "currentPowerRating": null,
+     "provisionalRating": true,
+     "membershipStatus": "ACTIVE",
+     "role": "PLAYER",
+     "powerRatingGames": 0,
+     "powerRatingAlgorithmVersion": null,
+     "goldBalance": 0
+    },
+    "lifetime": {
+     "competition": {
+      "schemaVersion": "COMPETITION_STATS_V1",
+      "matchesPlayed": 1,
+      "matchesWon": 1,
+      "matchesLost": 0,
+      "currentWinStreak": 1,
+      "currentLossStreak": 0,
+      "longestWinStreak": 1,
+      "longestLossStreak": 0,
+      "byFormat": {
+       "ONE_V_ONE": {
+        "played": 1,
+        "wins": 1,
+        "losses": 0
+       }
+      },
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     },
+     "recordsHeld": []
+    },
+    "activeSeason": {
+     "seasonId": "s",
+     "leaguePoints": 0,
+     "competition": {
+      "matchesPlayed": 0,
+      "matchesWon": 0,
+      "matchesLost": 0
+     },
+     "recordsHeld": []
+    },
+    "achievements": [],
+    "opponents": [
+     {
+      "player": {
+       "playerId": "id-ada",
+       "steamName": "Ada of the Vale",
+       "leagueAlias": "Ada of the Vale",
+       "avatarUrl": null,
+       "currentPowerRating": null,
+       "provisionalRating": true
+      },
+      "matchesTogether": 1,
+      "wins": 1,
+      "losses": 0,
+      "firstMatchId": "m",
+      "lastMatchId": "m",
+      "firstPlayedAt": "2026-12-29T12:00:00.000Z",
+      "lastPlayedAt": "2026-12-29T12:00:00.000Z"
+     }
+    ],
+    "teammates": [],
+    "relationships": []
+   }
+  }
+ }
+}
