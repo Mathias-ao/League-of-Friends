@@ -34,6 +34,7 @@ export interface ViewProps {
   openEvent:(id:string,tab?:EventTab)=>void;openMatch:(id:string,audit?:boolean)=>void;openPlayer:(id:string)=>void;
   act:(action:()=>Promise<void>,message:string)=>Promise<boolean>;enter:()=>void;navigate:(page:Page)=>void;
   refreshStandings?:()=>void;
+  /** Read the whole league again now, whatever is already on its way. */ refreshLeague?:()=>void;
 }
 type DialogState={type:'rules'}|{type:'story'}|{type:'account'}|{type:'favor-admin'}|{type:'season-admin'}|{type:'favors';data:EmperorsFavorBatch}|DetailSelection|null;
 /** The written opening belongs to the first Season alone. */
@@ -266,7 +267,8 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
   const openEvent=(id:string,tab?:EventTab)=>{void detail('event',id,false,undefined,tab);},openMatch=(id:string)=>{void detail('match',id);},openPlayer=(id:string)=>{void detail('player',id);};
   const openHonours=()=>{if(snapshot.viewer)void detail('player',snapshot.viewer.playerId,true);};
   const props:ViewProps={snapshot,preview,busy,repository,openEvent,openMatch,openPlayer,act,enter,navigate,
-    refreshStandings:()=>{if(!working.current)void refresh();}};
+    refreshStandings:()=>{if(!working.current)void refresh();},
+    refreshLeague:()=>{if(!working.current)void refresh(true);}};
   // Dialog state must not rebuild a hundreds-row archive beneath the modal.
   // Captured handlers depend on these same public/auth inputs and mutable refs.
   // One destination: Players, and from the Grand Opening on the Living War Room (design 12 §15.1). Either address leads to the one that is

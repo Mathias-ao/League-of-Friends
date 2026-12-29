@@ -1,6 +1,6 @@
 import {Castle,Crown,Flag,Landmark,Map,Mountain,Shield,Swords,Trophy,ScrollText} from 'lucide-react';
 import type {EventDetail,MatchRecord,PlayerRecord} from '../domain/league';
-import {formatName} from '../domain/league';
+import {formatName,officialWinners} from '../domain/league';
 import {TeamStandard,teamSurvival,type SurvivalEvidence} from './TeamStandard';
 import {RoundTableBanner} from './RoundTableSeats';
 import './EventField.css';
@@ -69,7 +69,7 @@ export function Formation({event,viewer,match,evidence,compact=false}:{evidence?
   const ffa=format==='FFA';
   const empty=!players.length;
   const emblem=<span className="field-device">{compact?<Swords/>:<Standard config={event.gameConfig}/>}</span>;
-  const winners=match?.status==='COMPLETED'&&!match.replacementMatchId?match.officialWinningPlayerIds:null;
+  const winners=match&&officialWinners(match);
   const team=!compact&&sides.length===2&&sides.every(t=>t!=null)&&players.length>2;
   const survival=team&&match&&winners?.length&&(!match.seriesRule||match.seriesRule.maxGames===1)?
     teamSurvival(evidence,match.matchId,players.map(p=>p.playerId)):undefined;

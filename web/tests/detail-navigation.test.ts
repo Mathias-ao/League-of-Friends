@@ -416,7 +416,8 @@ for(const trigger of ['.main-audits button','.medal-action'])test(trigger+' open
   assert.equal(ui.calls.filter(c=>c.kind==='match').at(-1)?.id,match.matchId);
   const dataset=await Object.getPrototypeOf(ui.repository).statisticsExperience({matchId:match.matchId});
   const game=dataset.games[0];
-  await ui.complete('match',{...ui.match,match,games:[{...ui.match.games[0],gameId:game.gameId,replay:{statisticsState:'READY',statisticsId:game.sourceHash,statisticsRevision:game.revision}}]});
+  // The Event itself asks the settled Battle for the viewer's own points; the opened Battle is the later reading.
+  await ui.complete('match',{...ui.match,match,games:[{...ui.match.games[0],gameId:game.gameId,replay:{statisticsState:'READY',statisticsId:game.sourceHash,statisticsRevision:game.revision}}]},ui.calls.filter(c=>c.kind==='match').length-1);
   assert.equal(document.querySelector('.battle-overlay[open]'),null);
   await ui.complete('statistics',dataset);
   assert.ok(document.querySelector('.battle-overlay[open] .battle-full-statistics'));

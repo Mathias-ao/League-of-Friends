@@ -1,10 +1,10 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {canBrowseLeague,formatName,isWarmupMatch,type EventDetail,type EventRoundoff,type MatchDetail,type PlayerProfile} from '../domain/league';
+import {canBrowseLeague,formatName,isWarmupMatch,officialWinners,type EventDetail,type EventRoundoff,type MatchDetail,type PlayerProfile} from '../domain/league';
 import {Avatar,DateLabel,Modal} from './Primitives';
 import {MatchDialogWithStatistics,ProfileDialogWithIdentity} from './StatisticsExperience';
 import {EventDetails,verdictIsSealed} from './EventDetails';
 import {DetailLoadState} from './DetailSection';
-import {accessCurrent,detailRevision,summaryPlayer,type DetailRequests,type DetailSelection,type EventTab} from './detailNavigation';
+import {accessCurrent,detailRevision,leagueAgrees,leagueBehind,summaryPlayer,type DetailRequests,type DetailSelection,type EventTab} from './detailNavigation';
 import {mayReadImperialRoom,mayReadRetainerSummary} from '../domain/warRoomPresentation';
 import {RetainerSummaryPanel} from './RetainerSummaryPanel';
 import {PlayerChronicleBook} from './PlayerChronicleBook';
@@ -17,6 +17,9 @@ const authorityError=(error:unknown)=>['functions/permission-denied','functions/
   .includes((error as {code?:string})?.code??'')||(error as {accessChanged?:boolean})?.accessChanged===true||
   ((error as {code?:string})?.code==='functions/failed-precondition'&&/membership|linked/i.test((error as Error)?.message??''));
 type Loaded={type:'event';data:EventDetail}|{type:'match';data:MatchDetail}|{type:'player';data:PlayerProfile};
+/** The Battles an open detail tells of, with what is known of their recordings. */
+const battlesOf=(loaded:Loaded)=>loaded.type==='event'?loaded.data.matches:loaded.type==='player'?[]:
+  [{...loaded.data.match,recordings:loaded.data.games.some(game=>game.recording===undefined)?undefined:loaded.data.games.flatMap(game=>game.recording?[game.recording]:[])}];
 /** `inline` places a player's profile in the page instead of a floating window. Reads, access checks and errors are the same. */
 export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players page the open Chronicle stands in the address. */ chronicleRoute?:ChronicleRoute;actionError?:string;authUid:string|null|undefined;selection:DetailSelection;requests:DetailRequests;onClose:()=>void;openMatchFromEvent?:(id:string,tab:EventTab,audit?:boolean)=>void}){
   const {selection,repository,snapshot,requests}=props;
@@ -42,7 +45,11 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
   const [state,setState]=useState<{key:string;loaded?:Loaded;error?:string;denied?:boolean}>({key});
   const [roundoff,setRoundoff]=useState<{key:string;data?:EventRoundoff;error?:string;denied?:boolean}>({key:roundoffKey});
   const split=selection.type==='event'&&!!repository.eventEssential&&!!repository.eventRoundoff;
-  const loaded=state.key===key?state.loaded:undefined;
+  // While the league catches up with this detail, the detail stays: it is the newer of the two, for the same reader.
+  const reader=JSON.stringify([uid,snapshot.viewer?.playerId,snapshot.viewer?.role,snapshot.membership,snapshot.season?.seasonId,selection.type,selection.id,selection.request,retry]);
+  const ahead=useRef<{reader:string;loaded:Loaded;behind:string}|null>(null);
+  const kept=ahead.current?.reader===reader&&state.loaded===ahead.current.loaded&&leagueAgrees(snapshot,battlesOf(ahead.current.loaded))?ahead.current.loaded:undefined;
+  const loaded=state.key===key?state.loaded:kept;
   // A sealed Verdict is never read; EventDetails requests it when it unseals while open.
   // Until the Event is loaded the public summary decides, so the Verdict read stays parallel.
   const sealSource=loaded?.type==='event'?loaded.data.event:snapshot.events.find(item=>item.eventId===selection.id);
@@ -51,7 +58,7 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
   const allowed=canBrowseLeague(snapshot)&&accessCurrent(repository,uid)&&(!repository.currentAuthUid||!!uid||repository.mode==='preview');
   const activeEvent=loaded?.type==='event'&&['PUBLISHED','ACTIVE'].includes(loaded.data.event.status);
   useEffect(()=>{
-    let active=true;setState({key});
+    let active=true;setState(kept&&allowed?{key,loaded:kept}:{key});
     if(!allowed)return;
     const current=()=>active&&accessCurrent(repository,uid);
     const stop=repository.onAuthChange(()=>{if(!accessCurrent(repository,uid)){active=false;setState({key,denied:true});}});
@@ -116,6 +123,30 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
       document.removeEventListener('visibilitychange',updates.wake);
     };
   },[activeEvent,allowed,key,repository,requests,roundoffKey,selection.id,snapshot.viewer?.playerId,sourceKey,split,uid,wantsRoundoff]);
+  // An open Battle waits for its points, or for its recording to be read. The dialog follows both without a reload.
+  const settling=loaded?.type==='match'&&(loaded.data.match.scoringState==='PENDING'&&!!officialWinners(loaded.data.match)||
+    loaded.data.games.some(game=>game.recording?.state==='PROCESSING'));
+  useEffect(()=>{
+    if(!allowed||!settling||repository.mode!=='live')return;
+    let active=true;
+    const current=()=>active&&accessCurrent(repository,uid);
+    const updates=startSeasonStandingsRefresh({
+      visible:()=>document.visibilityState==='visible',available:()=>!actionBusy.current,
+      refresh:async()=>{
+        if(!current())return;
+        try{
+          const data=await requests.read(sourceKey+'\npeer-match',()=>repository.match(selection.id));
+          if(!current())return;
+          if(data.match.matchId!==selection.id||data.viewer.playerId!==snapshot.viewer?.playerId){setState({key,denied:true});return;}
+          setState(previous=>previous.key===key?{key,loaded:{type:'match',data}}:previous);
+          if(data.match.scoringState!=='PENDING'&&officialWinners(data.match))props.refreshLeague?.();
+        }catch(error){if(current()&&authorityError(error))setState({key,denied:true});}
+      },
+    });
+    window.addEventListener('focus',updates.wake);
+    document.addEventListener('visibilitychange',updates.wake);
+    return ()=>{active=false;updates.stop();window.removeEventListener('focus',updates.wake);document.removeEventListener('visibilitychange',updates.wake);};
+  },[allowed,key,repository,requests,selection.id,settling,snapshot.viewer?.playerId,sourceKey,uid]);// eslint-disable-line react-hooks/exhaustive-deps
   const current=state.key===key?state:null;
   const player=summaryPlayer(snapshot,selection.id);
   const event=snapshot.events.find(event=>event.eventId===selection.id);
@@ -130,7 +161,13 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
     else props.openMatch(id);
   };
   const retryRead=()=>setRetry(n=>n+1);
-  const updated=()=>setRetry(n=>n+1);
+  // An answer that set out before the change never counts as the new one.
+  const updated=()=>{requests.clear();setRetry(n=>n+1);};
+  const behind=repository.mode==='live'&&loaded?leagueBehind(snapshot,battlesOf(loaded)):null;
+  useEffect(()=>{
+    if(!behind||!loaded||ahead.current?.behind===behind&&ahead.current.reader===reader)return;
+    ahead.current={reader,loaded,behind};props.refreshLeague?.();
+  },[behind,reader]);// eslint-disable-line react-hooks/exhaustive-deps
   const room=!hidden&&selection.type==='player'?selection.room:undefined;
   const roomPlayer=loaded?.type==='player'?loaded.data.player:player;
   const relationship=room&&roomPlayer&&snapshot.viewer&&roomPlayer.playerId!==snapshot.viewer.playerId;

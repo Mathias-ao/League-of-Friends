@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {CouncilRecord} from './CouncilRecord';
 import {Feather,Stamp,Swords,ScrollText} from 'lucide-react';
-import {formatName,type MatchRecord,type PlayerRecord} from '../domain/league';
+import {formatName,officialWinners,type MatchRecord,type PlayerRecord} from '../domain/league';
 import {universal,type Choice,type CouncilView} from '../domain/council';
 import {TeamStandard,teamSurvival,type SurvivalEvidence} from './TeamStandard';
 import {RoundTableBanner} from './RoundTableSeats';
@@ -65,7 +65,7 @@ export function CouncilField({matches,owner,evidence,view,seal}:{matches:MatchRe
    const players=m.participants,teams=[...new Set(players.map(p=>p.team))];
    const grouped=m.format!=='FFA'&&players.length>2&&teams.length===2&&teams.every(t=>t!=null);
    const opposed=grouped||players.length===2;
-   const winners=m.status==='COMPLETED'?m.officialWinningPlayerIds:null;
+   const winners=officialWinners(m);
    const fallen=grouped&&winners?.length&&(!m.seriesRule||m.seriesRule.maxGames===1)?
     teamSurvival(evidence,m.matchId,players.map(p=>p.playerId)):undefined;
    const seat=(p:PlayerRecord)=>{

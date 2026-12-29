@@ -9,7 +9,8 @@ import {EventLifecycle} from './EventLifecycle';
 import {EventWarmupChallenges} from './EventWarmupChallenges';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {ArrowRight,ScrollText,Check,Clock3,Crown,Eye,Lock,Shield,Swords,Trophy} from 'lucide-react';
-import {LeagueEvent,LeagueService,formatName,eventBanner,isMainEventMatch,isWarmupMatch,type EventDetail,type MatchRecord} from '../domain/league';
+import {useOwnPoints} from './ownPoints';
+import {LeagueEvent,LeagueService,formatName,eventBanner,isMainEventMatch,isWarmupMatch,officialWinners,type EventDetail,type MatchRecord} from '../domain/league';
 import {ImperialVerdict,total,type VerdictIllustration} from './ImperialVerdict';
 import {eventDesignPreview,type EventDesignState} from '../data/eventDesignPreview';
 import {RoundTableBanner,RoundTableDialog} from './RoundTableSeats';
@@ -47,12 +48,8 @@ export function hasAvailableRoundoff(data:EventDetail){
   return typeof revision==='number'&&Number.isInteger(revision)&&revision>0&&(expected==null||expected===revision);
 }
 function battleWinners(match:MatchRecord){
-  if(match.status!=='COMPLETED'||match.replacementMatchId)return [];
-  const ids=match.officialWinningPlayerIds;
-  if(ids===null)return [];
-  if(ids)return match.participants.filter(player=>ids.includes(player.playerId)).map(player=>player.steamName);
-  return match.result?.winners?.map(player=>player.steamName)??
-    match.participants.filter(player=>match.result?.winningPlayerIds?.includes(player.playerId)).map(player=>player.steamName);
+  const ids=officialWinners(match)??[];
+  return match.participants.filter(player=>ids.includes(player.playerId)).map(player=>player.steamName);
 }
 function AnnouncedPoints({match}:{match:EventDetail['matches'][number]}) {
   const points=seasonPointsFor(match.scoringRules),shared=match.format==='FFA'&&match.scoringRules?.diplomacyEnabled;
@@ -83,6 +80,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     const recordings=data.roundoff?.recordings?data.roundoff.recordings[match.matchId]:listed.get(match.matchId);
     return recordings===undefined?match:{...match,recordings};
   });
+  const ownPoints=useOwnPoints(repository,preview?[]:data.matches,data.viewer.playerId);
   const hasWarmup=data.event.warmupEnabled!==false;
   const warmups=hasWarmup?official.filter(isWarmupMatch):[],mains=official.filter(isMainEventMatch);
   const challengeWarmups=!!data.warmup?.mode;
@@ -210,7 +208,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       <span className="event-battle-meta"><b>{match.mercenary?'Mercenary':warm?'Warmup':'Main Battle'} · {formatName(match.format)}</b>{state}</span>
       {!bouts&&<span className="dispatch-flags">{match.participants.map(p=><RoundTableBanner key={p.playerId} player={p}/>)}</span>}
       {bouts?<Formation event={data.event} viewer={data.viewer.playerId} match={match} compact/>:<strong>{[...sides.values()].map(names=>names.join(' & ')).join(' vs ')}{match.aiOpponent&&' · AI '+match.aiOpponent.difficulty}</strong>}
-      {!!winners.length&&<span className="event-battle-winner">{winners.join(' & ')} won</span>}
+      {!!winners.length&&<span className="event-battle-winner">{winners.join(' & ')} won{ownPoints(match)&&' · '+ownPoints(match)}</span>}
       {match.processingState==='PENDING'&&<small>Result processing</small>}
       {detail&&<small>{detail}</small>}
       {rules&&['ready','opens'].includes(phaseOf)&&<small>{publishedGameRules(rules)}</small>}
@@ -320,7 +318,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
             <h3>{match===next?'Your next Battle':mine(match)?'Your Battle':'Main Battle'}</h3>
             <span>{battleState(match,now).label}{battleState(match,now).detail&&<> · {battleState(match,now).detail}</>}{battleState(match,now).state==='opens'&&match.playOpensAt&&Date.parse(match.playOpensAt)>now&&<> · Opens <DateLabel value={match.playOpensAt}/></>}</span>
             <Formation event={data.event} viewer={data.viewer.playerId} match={match} evidence={roundoff?.reckoning}/>
-            {!!battleWinners(match).length&&<strong className="event-battle-winner">{battleWinners(match).join(' & ')} won</strong>}
+            {!!battleWinners(match).length&&<strong className="event-battle-winner">{battleWinners(match).join(' & ')} won{ownPoints(match)&&' · '+ownPoints(match)}</strong>}
             <p>{formatName(match.format)}{config&&' · '+(config.maps.pool.join(', ')||'Unrestricted')}{victory&&' · '+victory}{match.seriesRule&&' · Best of '+match.seriesRule.maxGames}</p>
             {comparison(match)}
             {match.processingState==='PENDING'&&<p>Result processing</p>}{match.processingState==='BLOCKED'&&<p>Processing blocked</p>}

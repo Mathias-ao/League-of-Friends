@@ -152,6 +152,21 @@ export interface PendingGameResultClaim {
 }
 export interface RetainedSpecialReview {uploadId:string;sha256:string;submissionRevision:string;}
 export interface GameRecord {/** Null: nothing to tell. Missing from a live answer: it could not be read. */ recording?:import('./recordingState').RecordingState|null;gameConfig?:GameConfiguration|null;/** Emperor only, while a recording can be judged. */ recordingReview?:import('./recordingNames').MapReview;/** The official result was accepted on another map than the announced. */ mapException?:{announcedMaps:string[];recordedMap:string|null};officialWinningPlayerIds?:string[]|null;activeResultDisputeId?:string|null;outcomeQualification?:{state:string;reason?:string|null};timingReviewRequests?:{requiresTimingReview?:boolean;reviewRevision?:string;submissionId:string;submittedBy:PlayerRecord;outcome:Record<string,unknown>|null}[];retainedReview?:{uploadId:string;fileName:string}|null;gameId:string;gameNumber:number;status:string;viewerSubmission?:PendingGameResultClaim|null;confirmationRequests?:PendingGameResultClaim[];players:(PlayerRecord&{team?:number|null;slot?:number;civilization?:string|null;/** What the recording proves was played, once the result is official. */ playedCivilization?:string|null})[];draftRequired?:boolean;draft?:CivilizationDraftRecord|null;result:{revision:number;winningPlayerIds:string[]}|null;resultDisputeOpen:boolean;replay?:{placementReason?:string|null;statisticsId?:string|null;statisticsState?:string|null;statisticsRevision?:number|null;statisticsDelivery?:'LEGACY'|'NATIVE_BOUNDED_V1';nativeSocialRecordAvailable?:boolean;nativePlayerMapping?:Array<{playerId:string;replaySlot:number}>|null};}
+/** Who won, by the official result: the one reading for every page. The lists, the Event and the Battle itself name the
+ * winners in different fields. Null: no official winner, whatever a recording says. */
+export function officialWinners(match:Pick<MatchRecord,'status'|'replacementMatchId'|'officialWinningPlayerIds'|'result'>):string[]|null{
+  if(match.status!=='COMPLETED'||match.replacementMatchId)return null;
+  const ids=match.officialWinningPlayerIds!==undefined?match.officialWinningPlayerIds:
+    match.result?.winningPlayerIds??match.result?.winners?.map(player=>player.playerId);
+  return ids?.length?ids:null;
+}
+/** The Season points one player took from a Battle. Null until they are known: never a zero in their place. */
+export function battlePoints(match:MatchRecord,playerId:string):number|null{
+  if(!officialWinners(match)||match.scoringState==='PENDING'||match.scoringState==='DISPUTED')return null;
+  const row=match.scoringBreakdown?.find(entry=>entry.playerId===playerId);
+  if(!row||row.placementState==='PENDING')return null;
+  return row.matchCompletion+row.matchWin+row.placement+row.emperor;
+}
 export interface MatchDetail {match:MatchRecord;games:GameRecord[];viewer:{battleGold?:EventTreasury["entries"]|null;playerId:string;isParticipant:boolean};}
 export interface EventWarmupInvitation {
   mercenary?:boolean;

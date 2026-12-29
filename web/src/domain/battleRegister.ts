@@ -1,5 +1,5 @@
 import {leadingRecording,recordingLabel,reasonText} from './recordingState';
-import {isWarmupMatch,type EventRecord,type LeagueSnapshot,type MatchRecord} from './league';
+import {isWarmupMatch,officialWinners,type EventRecord,type LeagueSnapshot,type MatchRecord} from './league';
 
 const PAST=['COMPLETED','CANCELLED','VOID','SUPERSEDED'];
 /** Settled or set aside. Everything else still awaits something, a dispute included. */
@@ -13,7 +13,7 @@ export function battleState(match:MatchRecord,now:number):{state:BattleState;lab
   if(match.replacementMatchId||match.status==='SUPERSEDED')return {state:'set-aside',label:'Replaced'};
   if(match.status==='CANCELLED'||match.status==='VOID')return {state:'set-aside',label:match.status==='VOID'?'Void':'Cancelled'};
   if(match.status==='DISPUTED')return {state:'disputed',label:'Disputed'};
-  if(match.status==='COMPLETED')return match.result?.winningPlayerIds?.length?{state:'completed',label:'Completed'}:{state:'pending',label:'Result pending'};
+  if(match.status==='COMPLETED')return officialWinners(match)?{state:'completed',label:'Completed'}:{state:'pending',label:'Result pending'};
   if(match.recordings===null)return {state:'unread',label:'Recording status could not be read'};
   const recording=leadingRecording(match);
   if(recording)return {state:recording.state==='PROCESSING'?'reading':recording.state==='FAILED'?'failed':'review',label:recordingLabel(recording.state),
@@ -29,7 +29,7 @@ export interface BattleSide {team:number|null;players:Fighter[];won:boolean|null
 export type BattleShape='duel'|'teams'|'assembly';
 /** Who stands against whom, from the recorded teams alone. Without two teams there are only individuals. */
 export function battleSides(match:MatchRecord):{shape:BattleShape;sides:BattleSide[]}{
-  const winners=match.status==='COMPLETED'&&!match.replacementMatchId?match.result?.winningPlayerIds??[]:[];
+  const winners=officialWinners(match)??[];
   const known=winners.length>0&&winners.every(id=>match.participants.some(player=>player.playerId===id));
   const side=(team:number|null,players:Fighter[]):BattleSide=>({team,players,won:known?players.some(player=>winners.includes(player.playerId)):null});
   const players=[...match.participants].sort((a,b)=>(a.slot??0)-(b.slot??0)),teams=[...new Set(players.map(player=>player.team))];
