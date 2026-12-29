@@ -83,6 +83,9 @@ export const STATES={
   'settled':['Arabia',settle],
   'settled-by-exception':['Four Lakes',async rows=>{await except(rows);await jobs(rows);}],
   'disputed':['Arabia',async rows=>{await settle(rows);await dispute();}],
+  /** The recording behind the accepted result is no longer valid evidence. */
+  'revoked':['Arabia',async rows=>{await settle(rows);const path='matches/m/games/G1/replaySources/'+hash;
+    rows.set(path,{...rows.get(path),state:'WITHDRAWN'});await reconcileBestWarmups('e');}],
   'main-not-possible':['Arabia',async rows=>{await settle(rows);nobodyCame(rows);}],
   /** Kickoff has passed, one of the two checked in and the other never came. */
   'closed-without-main':['Arabia',async rows=>{await settle(rows);nobodyCame(rows);

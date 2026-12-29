@@ -5,7 +5,7 @@ import {db} from '../../config/firebase.js';
 import {callableOptions} from '../../config/runtime.js';
 import {competitionId} from '../../services/competitionInput.js';
 import {readEvidence} from '../../services/evidenceReader.js';
-import {rereadAfterNames,type NameBinding} from '../../services/recordingIngress.js';
+import {rereadAfterNames,unrecognisedNames,type NameBinding} from '../../services/recordingIngress.js';
 import {normalizeReplayName} from '../../services/steamProfile.js';
 import {writeAdminAudit} from '../../services/audit.js';
 
@@ -18,7 +18,7 @@ export const adminBindReplayParticipants=onCall(callableOptions,async request=>{
   if(typeof reason!=='string'||reason.trim().length<8||reason.length>1000||!Array.isArray(bindings)||bindings.length<2||bindings.length>8||bindings.some(p=>typeof p?.sourceName!=='string'||!p.sourceName.trim()||p.sourceName.length>100||typeof p.playerId!=='string')||
     expectedRevision!==undefined&&!Number.isSafeInteger(expectedRevision))throw new HttpsError('invalid-argument','Provide a unique observed name for each starter and explain the identity review.');
   const names:NameBinding[]=bindings.map(p=>({sourceName:p.sourceName.trim(),sourceNameNormalized:normalizeReplayName(p.sourceName),playerId:p.playerId}));
-  if(new Set(names.map(p=>p.sourceNameNormalized)).size!==names.length||new Set(names.map(p=>p.playerId)).size!==names.length)throw new HttpsError('invalid-argument','Names and starters must be unique.');
+  if(new Set(names.map(p=>p.sourceName)).size!==names.length||new Set(names.map(p=>p.playerId)).size!==names.length)throw new HttpsError('invalid-argument','Names and starters must be unique.');
   return db.runTransaction(async tx=>{
     const ref=db.collection('matches').doc(matchId),gameRef=ref.collection('games').doc(gameId);
     const [ms,gs]=await Promise.all([tx.get(ref),tx.get(gameRef)]),match=ms.data(),game=gs.data();
@@ -27,6 +27,12 @@ export const adminBindReplayParticipants=onCall(callableOptions,async request=>{
     const revision=Number(game.recordingNamesReview?.revision??(game.replayParticipantBindings?.length?1:0));
     if(expectedRevision!==undefined&&expectedRevision!==revision)throw new HttpsError('aborted','The names of this Game were changed meanwhile. Review them again.');
     const active=typeof game.activeReplayStatisticsId==='string'?(await readEvidence(gameRef,game.activeReplayStatisticsId,tx)).source:null;
+    // Two names that differ only by capitals or spaces are two starters only where the recording holds both.
+    const alike=names.filter(p=>names.some(q=>q!==p&&q.sourceNameNormalized===p.sourceNameNormalized));
+    if(alike.length){
+      const recorded=new Set([...(active?.playerMapping??[]).map((row:{sourceName:string})=>row.sourceName),...await unrecognisedNames(tx,db,matchId,gameId)].map(name=>name.trim()));
+      if(alike.some(p=>!recorded.has(p.sourceName!)))throw new HttpsError('invalid-argument','Names and starters must be unique.');
+    }
     const reread=await rereadAfterNames(tx,db,matchId,gameId,{...game,replayParticipantBindings:names},active?.playerMapping);
     const now=Timestamp.now();
     tx.update(gameRef,{replayParticipantBindings:names,recordingNamesReview:{revision:revision+1,reviewedBy:actor.playerId,reviewedAt:now,reason:reason.trim()},updatedAt:now});

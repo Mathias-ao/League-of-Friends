@@ -3,7 +3,7 @@ import {publishEvidence} from '../../services/evidenceWriter.js';
 import {readOriginalRecording,saveOriginalRecording} from '../../services/originalRecording.js';
 import {readEvidence,replayRef} from '../../services/evidenceReader.js';
 import {checkRecordingVersion,UnsupportedRecordingVersion} from '../../services/recordingVersion.js';
-import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,
+import {assertRecordingBattleOpen,attachRecordingOriginal,beginRecordingSubmission,claimRecordingSubmission,currentRecordingSubmission,ownRecordingSubmission,confirmedStarter,
   DEFERRED_RECORDING_INGRESS,holdRecordingVersion,failRecordingSubmission,readOwnedRecordingIngress,type RecordingActor,type RecordingFailureCode,type RecordedName,namesContradict,
   type RecordingIngressLease} from '../../services/recordingIngress.js';
 import {publishNativePlayerRecording,readNativePlayerAuthority} from '../../services/nativePlayerRecording.js';
@@ -53,6 +53,7 @@ interface UploadReplayInput {
 }
 
 interface ReplayBinding {
+  sourceName?: string;
   sourceNameNormalized: string;
   playerId: string;
 }
@@ -244,9 +245,6 @@ async function resolvePlayerMapping(
     throw new HttpsError("failed-precondition", "Replay participant count does not match this Game.");
   }
 
-  const explicit = new Map(
-    (game.replayParticipantBindings ?? []).map((binding) => [binding.sourceNameNormalized, binding.playerId]),
-  );
   let playerDocs = await Promise.all(
     gamePlayerIds.map(async (playerId) => ({
       playerId,
@@ -270,11 +268,11 @@ async function resolvePlayerMapping(
   const used = new Set<string>();
   const expectedCount=game.aiOpponent?gamePlayerIds.length+1:gamePlayerIds.length;
   if(workerPlayers.length!==expectedCount)throw new HttpsError("failed-precondition","Recording roster does not match the approved Game.",failure("ROSTER_DIFFERS"));
-  const candidatesForHuman=game.aiOpponent?workerPlayers.filter(source=>explicit.has(normalizeReplayName(source.sourceName))||bySteamName.has(normalizeReplayName(source.sourceName))):workerPlayers;
+  const candidatesForHuman=game.aiOpponent?workerPlayers.filter(source=>confirmedStarter(game.replayParticipantBindings,source.sourceName)||bySteamName.has(normalizeReplayName(source.sourceName))):workerPlayers;
   const mapping = candidatesForHuman
     .map((source) => {
       const normalized = normalizeReplayName(source.sourceName);
-      const explicitPlayer = explicit.get(normalized);
+      const explicitPlayer = confirmedStarter(game.replayParticipantBindings,source.sourceName);
       const candidates = explicitPlayer ? [explicitPlayer] : (bySteamName.get(normalized) ?? []);
       if (candidates.length !== 1 || !gamePlayerIds.includes(candidates[0]) || used.has(candidates[0])) {
         // The name in the recording is not repeated: the uploader reads this.
@@ -444,9 +442,12 @@ function recordingErrorMessage(error:unknown):string {
   return 'The recording could not be processed. Keep the original file and try again.';
 }
 
-export const getRecordingUpload=onCall<{matchId:string}>(callableOptions,async request=>{
-  const actor=await requireLeaguePlayer(request);
-  return currentRecordingSubmission(db,identifier(request.data.matchId,'matchId'),actor);
+/** The newest upload of a Battle; or, with the Game and the SHA-256 of a file, one's own upload of exactly that file. */
+export const getRecordingUpload=onCall<{matchId:string;gameId?:string;sourceHash?:string}>(callableOptions,async request=>{
+  const actor=await requireLeaguePlayer(request),{gameId,sourceHash}=request.data,matchId=identifier(request.data.matchId,'matchId');
+  if(gameId===undefined&&sourceHash===undefined)return currentRecordingSubmission(db,matchId,actor);
+  if(typeof sourceHash!=='string'||!/^[a-f0-9]{64}$/.test(sourceHash))throw new HttpsError('invalid-argument','Name the Game and the SHA-256 of the file.');
+  return ownRecordingSubmission(db,matchId,identifier(gameId,'gameId'),sourceHash,actor);
 });
 export const cancelRecordingUpload=onCall<{matchId:string;uploadId:string}>(callableOptions,async request=>{
   const actor=await requireLeaguePlayer(request);

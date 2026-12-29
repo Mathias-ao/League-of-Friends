@@ -1,3 +1,4 @@
+import {confirmedStarter} from './recordingIngress.js';
 import {requiredMapException} from './recordingReview.js';
 import {declare} from './evidenceWriter.js';
 import {declarations,gameClaimKey,gameClaimRef,replayRef,readEvidence} from './evidenceReader.js';
@@ -85,8 +86,8 @@ export function prepareNativeCorrection(start:Bag,r:NativeReadyPublicationReques
   const normalized=(name:string)=>name.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('en-US');
   for(const mapped of c.playerMapping){
     const name=normalized(mapped.sourceName);
-    const explicit=(game.replayParticipantBindings??[]).filter((p:Bag)=>p.sourceNameNormalized===name);
-    const candidates=explicit.length?explicit.map((p:Bag)=>p.playerId):start.rosterPlayers.flatMap((p:Bag,i:number)=>{
+    const confirmed=confirmedStarter(game.replayParticipantBindings,mapped.sourceName);
+    const candidates=confirmed?[confirmed]:start.rosterPlayers.flatMap((p:Bag,i:number)=>{
       const names=p.steamPersonaName?[p.steamPersonaName,...(p.steamNameHistory??[])]:p.steamIdentityVersion?[]:[p.steamName];
       return names.some((v:unknown)=>typeof v==='string'&&normalized(v)===name)?[game.players[i].playerId]:[];
     });
