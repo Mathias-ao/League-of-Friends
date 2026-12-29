@@ -66,8 +66,15 @@ test('a result that is no longer official loses its winner in the lists too, and
   assert.equal(await listed(),null);assert.equal((await call('getMatchDetail',{matchId:'m'})).match.officialWinningPlayerIds,null);
   rows.set(path,source);await runStoredPage('season_s',0,true);
   assert.deepEqual(await listed(),['id-ben']);
+  // Corrected while the stored page still names the old result: the new official winner shows at once.
+  rows.set(path,{...source,state:'WITHDRAWN'});await runStoredPage('season_s',0,true);assert.equal(await listed(),null);rows.set(path,source);
+  const m={matchId:'m',gameId:'G1'};
+  await call('disputeCanonicalGameResult',{...m,requestId:'dispute-1',category:'WRONG_RESULT',reason:'Please look again.'},'id-ada');assert.equal(await listed(),null);
+  await call('adminResolveCanonicalResultDispute',{...m,requestId:'resolve-1',disputeId:'dispute-1',resolution:'CORRECT',reason:'The other side won.',expectedSourceHash:source.sourceHash,winnerTeam:1},'id-emperor');
+  assert.deepEqual(JSON.parse(rows.get('pages/season_s').payload).revoked,[{matchId:'m',revision:1}],'no build has run since');
+  assert.deepEqual(await listed(),['id-ada']);
   // If the page cannot be read, the lists still answer.
   const quiet=mock.method(console,'error',()=>{}),run=db.runTransaction;rows.delete('pages/season_s');
   Object.defineProperty(db,'runTransaction',{configurable:true,value:(work,options)=>options?.readOnly?Promise.reject(new Error('unreachable')):run(work)});
-  try{assert.deepEqual(await listed(),['id-ben']);assert.ok(quiet.mock.callCount());}finally{quiet.mock.restore();}
+  try{assert.deepEqual(await listed(),['id-ada']);assert.ok(quiet.mock.callCount());}finally{quiet.mock.restore();}
 });

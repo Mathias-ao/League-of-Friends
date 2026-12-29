@@ -359,7 +359,8 @@ export async function currentRecordingSubmission(db:Firestore,matchId:string,act
   });
 }
 /** What became of one's own upload of exactly this file for this Game, for a page that lost the answer: the newest receipt,
- * also when another upload has replaced it since. Null: the server never received it. */
+ * also when another upload has replaced it since. Null: nothing was received
+ * from this player. If another player had already sent the same file, only the newest upload of the Battle tells of it. */
 export async function ownRecordingSubmission(db:Firestore,matchId:string,gameId:string,sourceHash:string,actor:RecordingActor){
   // First as everyone may ask. It also ends an upload that broke off, and refuses who may not ask at all.
   await currentRecordingSubmission(db,matchId,actor);

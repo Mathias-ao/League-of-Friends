@@ -45,7 +45,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
     db.collection(collections.matches).where('seasonId','==',seasonId).get(),
     db.collection(collections.seasons).doc(seasonId).collection('participants').doc(actor.playerId).get(),
     // Every other page clears the winner of a result that is no longer official. Without this page the lists still answer.
-    readPage('season',seasonId).then(page=>new Set(page?.shared.revoked)).catch(error=>{console.error('The results that are no longer official could not be read.',error);return new Set<string>();}),
+    readPage('season',seasonId).then(page=>new Map(page?.shared.revoked.map(row=>[row.matchId,row.revision]))).catch(error=>{console.error('The results that are no longer official could not be read.',error);return new Map<string,number>();}),
     // One small read each for all players: who holds the trophies, and what everyone wears.
     readTrophies(seasonId).then(async standings=>({standings,wornBy:await readWorn(opened,standings,players)}))
   ]);
@@ -58,6 +58,8 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
       const games=(await doc.ref.collection('games').get()).docs;
       return [doc.id,{games:games.map(game=>game.data()),recordings:await readRecordingStates(doc.ref,m,opensAt,games)}] as const;
     })).then(rows=>new Map(rows))]);
+  // The page may be a moment older than a correction, whose new result it says nothing about.
+  const isRevoked=(row:FirebaseFirestore.QueryDocumentSnapshot)=>revoked.get(row.id)===Number(row.data().canonicalResult?.revision??1);
   const now=Date.now();
   await Promise.all(invitations.flatMap(rows=>rows?.docs.map(d=>declarations.roundTable.verified(d))??[]));
   const isPendingInvite=(row:FirebaseFirestore.DocumentData,event:FirebaseFirestore.DocumentData)=>row.status==='PENDING'&&
@@ -92,7 +94,7 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   }).map(doc=>{
     const m=doc.data();
     const window=matchPlayWindow(m,visibleEvents.find(e=>e.id===m.eventId)?.data());
-    const result=m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId&&!revoked.has(doc.id)?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:(m.canonicalResult.winningPlayerIds??[]) as string[]}:null;
+    const result=m.canonicalResult&&m.status==='COMPLETED'&&!m.activeResultDisputeId&&!isRevoked(doc)?{revision:Number(m.canonicalResult.revision??1),winningPlayerIds:(m.canonicalResult.winningPlayerIds??[]) as string[]}:null;
     const archetype=challengeArchetype(m,actor.playerId,opened,!!result?.winningPlayerIds.length),series=seriesStanding(m,openGames.get(doc.id)?.games??null);
     return {replacementMatchId:m.replacementMatchId??null,matchId:doc.id,seasonId,eventId:m.eventId??null,opponentKind:m.opponentKind??'HUMAN',aiOpponent:m.aiOpponent?{difficulty:m.aiOpponent.difficulty}:null,format:m.format??null,scoringAct:m.scoringSnapshot?.rules?.act??null,status:String(m.status??'UNKNOWN'),playOpensAt:iso(window.opensAt),playClosesAt:iso(window.closesAt),draftRequired:m.gameConfigSnapshot?.civilizations?.mode==='DRAFT',completedAt:iso(m.completedAt??m.firstCompletedAt),
       participants:((m.participants??[]) as MatchParticipant[]).map(p=>({...publicPlayer(p.playerId,players.get(p.playerId)),...wornBy(p.playerId),team:p.team,slot:p.slot})),
@@ -104,6 +106,6 @@ export const getPlayerSiteDirectory=onCall(callableOptions,async request=>{
   // After the opening the War Room shows them.
   const trophies=opened?null:trophyCase(standings,nameOf,Date.now());
   const announcements=deliver([...trophyAnnouncements(standings,new Map(matches.filter(match=>match.result).map(match=>[match.matchId,match])),nameOf,opened,now),
-    ...verdictAnnouncements(visibleEvents.map(doc=>({id:doc.id,event:doc.data(),battles:matchesDoc.docs.map(row=>revoked.has(row.id)?{...row.data(),canonicalResult:null}:row.data()).filter(match=>match.eventId===doc.id)})))],{playerId:actor.playerId,opened,nowMs:now});
+    ...verdictAnnouncements(visibleEvents.map(doc=>({id:doc.id,event:doc.data(),battles:matchesDoc.docs.map(row=>isRevoked(row)?{...row.data(),canonicalResult:null}:row.data()).filter(match=>match.eventId===doc.id)})))],{playerId:actor.playerId,opened,nowMs:now});
   return {...archive,...(trophies?{trophies}:{}),announcements,teasers,players:listed(wornBy),events,matches,enteredSeason:enrollmentDoc.data()?.status==='ENTERED',hasLeagueHistory};
 });

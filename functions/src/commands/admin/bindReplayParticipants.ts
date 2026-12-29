@@ -27,11 +27,11 @@ export const adminBindReplayParticipants=onCall(callableOptions,async request=>{
     const revision=Number(game.recordingNamesReview?.revision??(game.replayParticipantBindings?.length?1:0));
     if(expectedRevision!==undefined&&expectedRevision!==revision)throw new HttpsError('aborted','The names of this Game were changed meanwhile. Review them again.');
     const active=typeof game.activeReplayStatisticsId==='string'?(await readEvidence(gameRef,game.activeReplayStatisticsId,tx)).source:null;
-    // Two names that differ only by capitals or spaces are two starters only where the recording holds both.
+    // Two names that differ only by capitals or spaces are two starters only where one recording holds both.
     const alike=names.filter(p=>names.some(q=>q!==p&&q.sourceNameNormalized===p.sourceNameNormalized));
     if(alike.length){
-      const recorded=new Set([...(active?.playerMapping??[]).map((row:{sourceName:string})=>row.sourceName),...await unrecognisedNames(tx,db,matchId,gameId)].map(name=>name.trim()));
-      if(alike.some(p=>!recorded.has(p.sourceName!)))throw new HttpsError('invalid-argument','Names and starters must be unique.');
+      const recordings:string[][]=[(active?.playerMapping??[]).map((row:{sourceName:string})=>row.sourceName),await unrecognisedNames(tx,db,matchId,gameId)];
+      if(!recordings.some(held=>alike.every(p=>held.some(name=>name.trim()===p.sourceName))))throw new HttpsError('invalid-argument','Names and starters must be unique.');
     }
     const reread=await rereadAfterNames(tx,db,matchId,gameId,{...game,replayParticipantBindings:names},active?.playerMapping);
     const now=Timestamp.now();

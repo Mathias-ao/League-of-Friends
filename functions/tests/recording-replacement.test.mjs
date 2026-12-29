@@ -161,7 +161,16 @@ test('two starters whose names differ only by capitals are told apart by the exa
     assert.deepEqual(f.source(twins.sourceHash).playerMapping.map(row=>row.playerId),expected);
   }
   assert.equal((await f.confirm({ada:'Raw Rider',ben:'RAW RIDER'})).readingAgain,false,'nothing changed');
-  // Elsewhere capitals still make no difference.
+  // One spelling in the recording that counts, the other in the newest upload: no recording holds both.
+  const g=league(t),first=recording('first',['Steam Ada','Raw Rider']);g.rows.set('players/ben',{...g.rows.get('players/ben'),steamPersonaName:'Raw Rider'});
+  await g.send(first);assert.equal(g.active(),first.sourceHash);
+  await g.send(recording('second',['RAW RIDER','Raw Xeno']));assert.equal(g.receipt().row.failureCode,'NAMES_UNRESOLVED');
+  await assert.rejects(g.confirm({ada:'RAW RIDER',ben:'Raw Rider'}),{code:'invalid-argument'});
+  assert.equal(g.rows.get(game).replayParticipantBindings,undefined);
+});
+
+test('elsewhere capitals make no difference',async t=>{
+  const f=league(t);
   const other=foreign();await f.send(other);await f.confirm({ada:'RAW XENO',ben:'raw yára'});await f.work();
   assert.deepEqual(f.source(other.sourceHash).playerMapping.map(row=>[row.sourceName,row.playerId]),[['Raw Xeno','ada'],['Raw Yára','ben']]);
 });
