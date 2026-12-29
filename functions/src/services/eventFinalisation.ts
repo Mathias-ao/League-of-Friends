@@ -1,13 +1,15 @@
 import {declarations,readEvidence} from './evidenceReader.js';
 import {Timestamp,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
-import {eventFinalisationBlockers} from '../engines/eventFinalisation.js';
+import {eventFinalisationBlockers,mainNotPlayed,presentPlayers,withoutMainBlockers} from '../engines/eventFinalisation.js';
 import {selectBestWarmups,BEST_WARMUP_POLICY,warmupCandidate,desiredChallengeGold,CHALLENGE_GOLD_COMPONENT} from './bestWarmup.js';
 import {currentOfficialGameOutcome} from '../engines/recordingMatchFacts.js';
+import {checkInWindow} from './eventTiming.js';
 import {resultProcessingJobId} from '../commands/results/resultSupport.js';
 export async function readEventFinalisation(ref:DocumentReference,event:any,tx?:Transaction) {
   const read=(r:any):Promise<any>=>tx?tx.get(r):r.get();
-  const [matches,challenges]=await Promise.all([read(db.collection('matches').where('eventId','==',ref.id)),read(declarations.roundTable.collection(ref))]);
+  const [matches,challenges,signups]=await Promise.all([read(db.collection('matches').where('eventId','==',ref.id)),read(declarations.roundTable.collection(ref)),
+    read(ref.collection('participants'))]);
   await Promise.all(challenges.docs.map((d:any)=>declarations.roundTable.verified(d,tx)));
   const jobs=await Promise.all(matches.docs.filter((match:any)=>match.data().canonicalResult&&match.data().status==='COMPLETED')
     .map(async (match:any)=>{
@@ -40,19 +42,25 @@ export async function readEventFinalisation(ref:DocumentReference,event:any,tx?:
       }
     }
   }
-  return {canFinalise:!blockers.length,blockers,notices:matches.docs.filter((m:any)=>m.data().scoringState==='PLACEMENTS_PENDING').map((m:any)=>({matchId:m.id,message:'FFA placement evidence is pending. Closure awards no unverified placement points; later qualified evidence can still reconcile them.'})),finalisedAt:event.finalisedAt?.toDate().toISOString()??null,revision:event.finalisationRevision??0};
+  const rows=matches.docs.map((match:any)=>match.data()),participants=signups.docs.map((row:any)=>row.data());
+  const against=withoutMainBlockers(rows,participants,blockers,checkInWindow(event).closesAt?.toMillis()??null,Date.now());
+  return {canFinalise:!blockers.length,blockers,
+    /** The separate way for an Event nobody can play a main Battle in. After closing, the Emperor's reason. */
+    withoutMain:event.status==='COMPLETED'?mainNotPlayed(event,rows)?{closed:true as const,reason:(event.resolutionReason??null) as string|null}:null:
+      {closed:false as const,allowed:!against.length,blockers:against,present:presentPlayers(participants)},notices:matches.docs.filter((m:any)=>m.data().scoringState==='PLACEMENTS_PENDING').map((m:any)=>({matchId:m.id,message:'FFA placement evidence is pending. Closure awards no unverified placement points; later qualified evidence can still reconcile them.'})),finalisedAt:event.finalisedAt?.toDate().toISOString()??null,revision:event.finalisationRevision??0};
 }
 
 
 // Shared by the administrative and scheduler paths after the same authority
 // checks. A scheduler close has no administrator identity.
-export async function writeEventConclusion(tx:Transaction,ref:DocumentReference,event:FirebaseFirestore.DocumentData,playerId:string|null){
+export async function writeEventConclusion(tx:Transaction,ref:DocumentReference,event:FirebaseFirestore.DocumentData,playerId:string|null,withoutMainReason?:string){
   const eventId=ref.id,revision=event.finalisationRevision??0;
   const [battleRows,league]=await Promise.all([
     tx.get(db.collection('matches').where('eventId','==',eventId)),tx.get(db.collection('leagueState').doc('singleton')),
   ]);
   const now=Timestamp.now();
-  tx.update(ref,{status:'COMPLETED',featured:false,completedAt:now,finalisedAt:now,finalisedBy:playerId,...(playerId===null?{finalisationMode:'AUTOMATIC'}:{}),finalisationRevision:revision+1,updatedAt:now});
+  tx.update(ref,{status:'COMPLETED',featured:false,completedAt:now,finalisedAt:now,finalisedBy:playerId,...(playerId===null?{finalisationMode:'AUTOMATIC'}:{}),
+    ...(withoutMainReason===undefined?{}:{concludedWithoutMain:true,resolutionReason:withoutMainReason}),finalisationRevision:revision+1,updatedAt:now});
   if(league.data()?.featuredEventId===eventId)tx.update(league.ref,{featuredEventId:null,updatedAt:now});
   tx.set(db.collection('activity').doc('EVENT_COMPLETED_'+eventId),{
     schemaVersion:'EVENT_ACTIVITY_V1',type:'EVENT_COMPLETED',eventId,seasonId:event.seasonId??null,

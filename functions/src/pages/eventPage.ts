@@ -6,6 +6,7 @@ import {POINT_UNITS} from '../engines/seasonPoints.js';
 import {selectEventShowcase,type ShowcaseMatch} from '../engines/eventRoundoffShowcase.js';
 import {RECOGNITION} from '../engines/recognitionBalance.js';
 import {currentBoundGameOutcome,currentOfficialBattleWinners} from '../engines/recordingMatchFacts.js';
+import {mainNotPlayed} from '../engines/eventFinalisation.js';
 import {eventTreasury} from '../engines/eventTreasury.js';
 import {placementGoldPending,placementGoldPolicy} from '../engines/operationalEventGold.js';
 import {readEvidence} from '../services/evidenceReader.js';
@@ -98,6 +99,8 @@ export async function buildEventPage(tx:Transaction,eventId:string){
   return {shared:{
     officialBattles,
     mainSettled:mains.length>0&&mains.every(({matchId})=>official.has(matchId)),
+    /** The Event is closed and its main Battle did not take place. */
+    mainNotPlayed:mainNotPlayed(event.data(),battles.map(({match})=>match)),
     /** Every Battle that counts has its points. */
     pointsSettled:battles.every(({matchId,match})=>NOT_PLAYED.includes(match.status)||!!match.replacementMatchId||official.get(matchId)?.pointsState==='COMPLETE'),
     reckoning:dataset.reckoning??null,

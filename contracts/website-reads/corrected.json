@@ -4401,6 +4401,25 @@
       "message": "Create or explicitly resolve the main Event plan."
      }
     ],
+    "withoutMain": {
+     "closed": false,
+     "allowed": false,
+     "blockers": [
+      {
+       "kind": "CHECK_IN_OPEN",
+       "message": "Check-in has not closed yet."
+      },
+      {
+       "kind": "NOT_STARTED",
+       "message": "The main Event has not started."
+      },
+      {
+       "kind": "WARMUP_OPEN",
+       "message": "Warmups are still open."
+      }
+     ],
+     "present": 0
+    },
     "notices": [],
     "finalisedAt": null,
     "revision": 0

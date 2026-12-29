@@ -9,11 +9,11 @@ import {NOW,STATES,VIEWERS,websiteAnswers} from './support/website-answers.mjs';
 const folder=new URL('../../contracts/website-reads/',import.meta.url),file=state=>new URL(state+'.json',folder);
 mock.timers.enable({apis:['Date'],now:NOW});mock.method(console,'info',()=>{});
 
-const OFFICIAL={'settled':'id-ben','settled-points-outstanding':'id-ben','settled-by-exception':'id-ben','corrected':'id-ada'};
+const OFFICIAL={'settled':'id-ben','settled-points-outstanding':'id-ben','settled-by-exception':'id-ben','corrected':'id-ada','main-not-possible':'id-ben','closed-without-main':'id-ben'};
 for(const state of Object.keys(STATES))test('what the website gets: '+state,async()=>{
   const answers=await websiteAnswers(state),text=JSON.stringify(answers,null,1)+'\n';
   assert.doesNotMatch(text,/Recorded One|Recorded Two|winter-duel/,'no name from the recording and no file name');
-  assert.doesNotMatch(JSON.stringify([answers.player,answers.member]),/Both agreed|provenWinner/,'the Emperor’s reason and review are for the Emperor');
+  assert.doesNotMatch(JSON.stringify([answers.player,answers.member]),/Both agreed|Only one player came|provenWinner/,'the Emperor’s reason and review are for the Emperor');
   // Whoever asks and whichever read answers: the same winner, or none.
   const winners=OFFICIAL[state]?[OFFICIAL[state]]:null;
   for(const viewer of Object.keys(VIEWERS)){
