@@ -54,6 +54,8 @@ test('it stays shut while a main Battle is possible, and while anything else is 
   await refused(['CHECK_IN_OPEN','NOT_STARTED'],rows=>event(rows,{startsAt:later,checkInClosesAt:later}));
   await refused(['WARMUP_OPEN'],rows=>event(rows,{warmupClosesAt:later}));
   for(const status of ['READY','COMPLETED'])await refused(status==='READY'?['GAMES','MAIN_EXISTS','MATCH']:['GAMES','MAIN_EXISTS','PROCESSING','RESULT'],rows=>rows.set('matches/main',main(status)));
+  // Its recording was rejected, but it was played.
+  await refused(['MAIN_EXISTS'],rows=>rows.set('matches/main',main('VOID',{resolutionReason:'The recording was not valid.'})));
   await refused(['PROCESSING'],rows=>{const key=[...rows.keys()].find(key=>key.startsWith('processingJobs/'));rows.set(key,{...rows.get(key),status:'PENDING'});});
   // An unfinished or disputed Warmup.
   for(const [state,kind] of [['review-other-map','MATCH'],['disputed','DISPUTE']]){
@@ -96,7 +98,12 @@ test('an Event whose planned main Battle was set aside unplayed says the same',a
   assert.equal((await detail('id-ada')).event.mainNotPlayed,undefined,'not before the Event is closed');
   await run(adminFinaliseEvent,{expectedRevision:0});
   assert.equal((await detail('id-ada')).event.mainNotPlayed,true);
-  // A main Battle that was played says nothing of the kind.
-  rows.set('matches/main',main('COMPLETED',{canonicalResult:{revision:1}}));
-  assert.equal((await detail('id-ada')).event.mainNotPlayed,undefined);
+  // A main Battle that was played says nothing of the kind, also when its recording was rejected, alone or beside another.
+  const says=async()=>[(await detail('id-ada')).event.mainNotPlayed,(await detail('id-ada','roundoff')).roundoff.mainNotPlayed,(await run(getPlayerSiteDirectory,{},'id-ada')).events[0].mainNotPlayed];
+  assert.deepEqual(await says(),[true,true,true]);
+  rows.set('matches/other',main('VOID',{resolutionReason:'The recording was not valid.'}));assert.deepEqual(await says(),[undefined,undefined,undefined]);
+  rows.delete('matches/other');
+  for(const played of [main('COMPLETED',{canonicalResult:{revision:1}}),main('VOID',{resolutionReason:'The recording was not valid.'})]){
+    rows.set('matches/main',played);assert.deepEqual(await says(),[undefined,undefined,undefined]);
+  }
 });

@@ -3,6 +3,8 @@ import {PLAYER_WARMUP_MODEL} from './eventWarmupChallenge.js';
 
 export interface EventBlocker {kind:string;matchId?:string;message:string;}
 const isMain=(match:any)=>match.scoringSnapshot?.rules?.act==='MAIN';
+/** Never played. A voided Battle was: only a recorded one can be voided, so it is neither open nor unplayed. */
+const unplayed=(match:any)=>NOT_PLAYED.includes(match.status)&&match.status!=='VOID';
 /** Checked in, or added late by the Emperor: whoever the draw would take. */
 export const presentPlayers=(participants:readonly any[])=>participants.filter(row=>row.rsvp==='YES'&&row.signupState==='CONFIRMED'&&
   ['CHECKED_IN','LATE_ADDED'].includes(row.attendanceStatus)).length;
@@ -12,13 +14,13 @@ export function withoutMainBlockers(matches:readonly any[],participants:readonly
   const own:EventBlocker[]=[];
   if(checkInClosesAtMs===null||checkInClosesAtMs>nowMs)own.push({kind:'CHECK_IN_OPEN',message:'Check-in has not closed yet.'});
   if(presentPlayers(participants)>=2)own.push({kind:'PLAYERS_PRESENT',message:'At least two players are present. Draw the main Battle.'});
-  if(matches.some(match=>isMain(match)&&!NOT_PLAYED.includes(match.status)))own.push({kind:'MAIN_EXISTS',message:'The main Battle is open or was played.'});
+  if(matches.some(match=>isMain(match)&&!unplayed(match)))own.push({kind:'MAIN_EXISTS',message:'The main Battle is open or was played.'});
   return [...own,...blockers.filter(blocker=>blocker.kind!=='MAIN_MISSING')];
 }
 /** A concluded Event whose main Battle did not take place: closed that way, or with every planned main Battle set aside. */
 export const mainNotPlayed=(event:any,matches:readonly any[])=>{
   const mains=matches.filter(isMain);
-  return event.status==='COMPLETED'&&mains.every(match=>NOT_PLAYED.includes(match.status))&&(event.concludedWithoutMain===true||mains.length>0);
+  return event.status==='COMPLETED'&&mains.every(unplayed)&&(event.concludedWithoutMain===true||mains.length>0);
 };
 
 /** Administrative closure never establishes a winner or publishes statistics. */
