@@ -26,13 +26,14 @@ export interface EventHonour {kind:'HIGH_DISTINCTION'|'TROPHY'|'RARE'|'DISTINCTI
 export interface EventRoundoff {/** The recordings of its open Battles, by Battle. */ recordings?:Record<string,import('./recordingState').RecordingState[]|null>;viewerTreasury?:EventTreasury;viewerWarmupSelection?:CountedWarmupNote|null;revision:number;/** Read before the Event started: without points, Commendations and honours. */sealed?:true;points:Array<{playerId:string;warmup:number;main:number;placement:number;emperor:number}>;showcase?:import('./eventRoundoffShowcase').EventShowcaseItem[];
   reckoning?:import('../../../functions/src/engines/reckoningStatistics').ReckoningBattleStatistics[];
   officialBattles?:{matchId:string;act:string|null;winningPlayerIds:string[];pointsState:'PENDING'|'PLACEMENTS_PENDING'|'COMPLETE'}[];
-  mainSettled?:boolean;
+  mainSettled?:boolean;/** Concluded, and its main Battle did not take place. */ mainNotPlayed?:true;
   standingsSettled?:boolean;
   /** Won in this Event's Battles, the weightiest first. */
   honours?:EventHonour[];
 }
 export interface WarmupByeReview {playerId:string;challengeId:string;revision:number;confirmed:boolean;}
 export interface EventRecord {
+  /** Concluded, and its main Battle did not take place. */ mainNotPlayed?:true;
   finalEventEconomy?:boolean;
   warmupMode?:EventWarmupMode|null;warmupEnabled?:boolean;signupOpensAt?:string|null;warmupClosesAt?:string|null;gameConfig?:GameConfiguration|null;warmupGameConfig?:GameConfiguration|null;materialChange?:{revision:number;fields:string[];changedAt:string|null}|null;
   officialMatchIds?:string[];
@@ -179,7 +180,9 @@ export interface EventWarmupDetail {
   schedule:{status:string;unpairedPlayerId:string|null}|null;map:string|null;guestAcceptanceDeadlineAt:string|null;
   eligibleGuests:PlayerRecord[];replacementGuests?:PlayerRecord[];challenges:EventWarmupInvitation[];isGuest:boolean;
 }
-export interface EventDetail {pairingPlan?:{planId:string;status:string;pairingMode:string;sittingOutPlayerIds:string[];matches:{format:string;participants:(PlayerRecord&{team:number|null})[]}[]}|null;warmup?:EventWarmupDetail;finalisation?:{notices?:{matchId:string;message:string}[];canFinalise:boolean;blockers:{kind:string;matchId?:string;message:string}[];revision:number;finalisedAt:string|null}|null;roundoff?:EventRoundoff;event:EventRecord;viewer:{playerId:string;role?:'PLAYER'|'ADMIN';rsvp:string;signupState:string;attendanceStatus:string};signup:{confirmedCount:number;waitingListCount:number;rosterVisible:boolean;confirmed:(PlayerRecord&{attendanceStatus?:string})[]|null};matches:MatchRecord[];}
+export interface EventDetail {pairingPlan?:{planId:string;status:string;pairingMode:string;sittingOutPlayerIds:string[];matches:{format:string;participants:(PlayerRecord&{team:number|null})[]}[]}|null;warmup?:EventWarmupDetail;finalisation?:{notices?:{matchId:string;message:string}[];canFinalise:boolean;blockers:{kind:string;matchId?:string;message:string}[];revision:number;finalisedAt:string|null;
+  /** The separate way for an Event in which nobody can play a main Battle any more. After closing: the Emperor's reason. */
+  withoutMain?:{closed:true;reason:string|null}|{closed:false;allowed:boolean;blockers:{kind:string;matchId?:string;message:string}[];present:number}|null}|null;roundoff?:EventRoundoff;event:EventRecord;viewer:{playerId:string;role?:'PLAYER'|'ADMIN';rsvp:string;signupState:string;attendanceStatus:string};signup:{confirmedCount:number;waitingListCount:number;rosterVisible:boolean;confirmed:(PlayerRecord&{attendanceStatus?:string})[]|null};matches:MatchRecord[];}
 export interface Competition {matchesPlayed:number;matchesWon:number;matchesLost:number;}
 /** One award in a player's book. `rank` runs from 1, Initiate, to 4, Elite. */
 export interface AchievementSummary {awardId:string;achievementId?:string|null;name:string;description:string;rank?:number|null;scope?:string|null;firstAwardedAt?:string|null;
@@ -345,6 +348,7 @@ export interface LeagueRepository {
   challengeGuest?(eventId:string,guestPlayerId:string):Promise<void>;
   respondGuest?(eventId:string,challengeId:string,accept:boolean):Promise<void>;
   finaliseEvent?(eventId:string,expectedRevision:number):Promise<void>;
+  concludeEventWithoutMain?(eventId:string,expectedRevision:number,reason:string):Promise<void>;
   resolveUnplayedMatch?(matchId:string,reason:string,confirmUnplayed?:boolean):Promise<void>;
   reviewLateWarmup?(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence?:boolean,requiresTimingReview?:boolean,retainedReview?:RetainedSpecialReview):Promise<void>;
   load():Promise<LeagueSnapshot>;signIn():Promise<void>;signOut():Promise<void>;

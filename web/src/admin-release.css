@@ -106,3 +106,4 @@ details.admin-workspace[open]>summary{margin-bottom:20px;padding-bottom:16px;bor
 .map-comparison :is(th,td){height:auto}
 .draft-admin>div>button,.draft-admin>button,.recording-names>button{margin-top:12px}
 .account-heading+.emperors-agenda{margin-top:16px}
+.close-without-main{margin:14px 0;padding-top:10px;border-top:1px solid #8e704b55;color:#cbbd9f;font-size:.88rem}

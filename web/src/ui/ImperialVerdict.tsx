@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {ArrowRight,Coins,Crown,ScrollText} from 'lucide-react';
-import type {EventRoundoff,EventTreasury as Rewards,MatchRecord,PlayerRecord} from '../domain/league';
+import {isWarmupMatch,officialWinners,type EventRoundoff,type EventTreasury as Rewards,type MatchRecord,type PlayerRecord} from '../domain/league';
+import {battleState} from '../domain/battleRegister';
 
 import {formatLeaguePoints} from '../domain/seasonPoints';
 import {BattleOverlay} from './BattleOverlay';
@@ -72,6 +73,14 @@ export function ImperialVerdict({roundoff,rows,viewer,players,final,status,leade
   const me=rows.find(row=>row.playerId===viewer);
   const reward=roundoff?.viewerTreasury;
   const name=(id:string)=>players.get(id)?.steamName??'Player';
+  // No main Battle, so no verdict on one: a sober line and the Warmups, without podium, laurels or a winner.
+  if(roundoff?.mainNotPlayed){
+    const bouts=battles.filter(isWarmupMatch);
+    return <section className="event-roundoff verdict verdict-unplayed"><p className="unplayed-line">The main Battle of this Event did not take place.</p>
+      {bouts.length>0&&<><h3>Warmups</h3><ul>{bouts.map(match=>{const won=officialWinners(match);return <li key={match.matchId}><button type="button" className="text-button" onClick={()=>openMatch(match.matchId)}>{match.participants.map(player=>player.steamName).join(' vs ')}<span>{won?match.participants.filter(player=>won.includes(player.playerId)).map(player=>player.steamName).join(' & ')+' won':battleState(match,Date.now()).label}</span></button></li>;})}</ul></>}
+      {me&&total(me)>0&&<p>You earned {formatLeaguePoints(total(me))} Season {total(me)===1?'Point':'Points'} in the Warmups.</p>}
+      {reward&&reward.total>0&&<Reward treasury={reward} openMatch={openMatch}/>}</section>;
+  }
   return <section className="event-roundoff verdict">
     <section className="victory">
       <h3>Event standings</h3><p>{status}</p>

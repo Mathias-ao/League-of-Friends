@@ -16,6 +16,17 @@ export function pairingAdvice(present:string[],missing:number,checkInOver:boolea
   if(present.length===1)return missing?`Only ${present[0]} is there. Add the others who came, or record them as no-shows. A Battle needs two.`:`Only ${present[0]} is there. A Battle needs two players.`;
   return missing?`${missing} ${missing===1?'player has':'players have'} not checked in. Add each one who came, or record a no-show. Then draw.`:'Everyone is accounted for. Draw the Main Battles.';
 }
+/** Closing an Event nobody can play a main Battle in. Quiet, never the main button, and its consequences stand before the last click. */
+function CloseWithoutMain({data,repository,busy,act,onUpdated,reason}:Pick<ViewProps,'repository'|'busy'|'act'>&{data:EventDetail;onUpdated:()=>void;reason:string}){
+  const [asking,setAsking]=useState(false),way=data.finalisation?.withoutMain;
+  if(!repository.concludeEventWithoutMain||!way||way.closed||way.present>=2)return null;
+  if(!way.allowed)return <p className="close-without-main">Closing without a main Battle becomes possible once this is settled: {way.blockers.map(blocker=>blocker.message).join(' ')}</p>;
+  if(!asking)return <p className="close-without-main"><button type="button" className="text-button" disabled={busy||reason.trim().length<8} onClick={()=>setAsking(true)}>Close without a main Battle</button></p>;
+  const close=async()=>{if(await act(()=>repository.concludeEventWithoutMain!(data.event.eventId,data.finalisation!.revision,reason.trim()),'The Event is closed without a main Battle.'))onUpdated();setAsking(false);};
+  return <section className="admin-confirmation admin-consequential" aria-label="Close without a main Battle"><h4>Close {data.event.title} without a main Battle?</h4>
+    <ul><li>Warmup results and their points stay.</li><li>Nobody wins the main Battle, and nobody gets points for it.</li><li>This cannot be undone.</li></ul><p>Reason: {reason.trim()}</p>
+    <div className="admin-actions"><button type="button" className="primary" disabled={busy} onClick={()=>setAsking(false)}>Keep the Event open</button><button type="button" className="text-button" disabled={busy} onClick={()=>void close()}>Close the Event</button></div></section>;
+}
 export function MainPairingControls({data,repository,busy,act,onUpdated,now=Date.now(),onReschedule}:Pick<ViewProps,'repository'|'busy'|'act'>&{data:EventDetail;onUpdated:()=>void;now?:number;/** Opens the Event for a new kickoff. */ onReschedule?:()=>void}) {
   const [mode,setMode]=useState<'RANDOM'|'ELO_BALANCED'>('RANDOM'),[reason,setReason]=useState(''),[changed,setChanged]=useState('');
   if(data.viewer.role!=='ADMIN')return null;
@@ -32,6 +43,7 @@ export function MainPairingControls({data,repository,busy,act,onUpdated,now=Date
     {over&&confirmed.length>0&&<><label>Reason<textarea maxLength={1000} minLength={8} value={reason} onChange={e=>setReason(e.target.value)} placeholder="At least 8 characters, for the record"/></label>
       {open.length>0&&repository.markEventAttendance&&<ul className="attendance-open" aria-label="Not checked in">{open.map(player=><li key={player.playerId}><span>{player.steamName}</span>{settle(player)}</li>)}</ul>}
       {recorded.length>0&&repository.markEventAttendance&&<details><summary>Correct a recorded attendance</summary><label>Player<select value={changed} onChange={e=>setChanged(e.target.value)}><option value="">Choose a player</option>{recorded.map(player=><option key={player.playerId} value={player.playerId}>{player.steamName} · {player.attendanceStatus==='NO_SHOW'?'no-show':player.attendanceStatus==='LATE_ADDED'?'added late':'checked in'}</option>)}</select></label>{chosen&&settle(chosen)}</details>}</>}
+    {over&&confirmed.length>0&&<CloseWithoutMain data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated} reason={reason}/>}
     <label>Draw method<select value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="RANDOM">Random teams</option><option value="ELO_BALANCED">Balance by League Elo</option></select></label><p>Uneven teams follow Season standings.</p>
     <button disabled={busy||present.length<2||!complete} onClick={()=>void draw(false)}>{plan?.status==='PROPOSED'?'Draw again':'Draw main Battles'}</button>
     {unresolved>0&&present.length>=2&&<button disabled={busy||!explained} onClick={()=>void draw(true)}>Draw only those who are there</button>}

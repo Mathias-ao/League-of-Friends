@@ -63,6 +63,7 @@ export function nextStep({event,battles,viewerId,warmup,points}:NextStepInput,no
   if(event.status==='DRAFT')return null;
   if(event.status==='CANCELLED'||event.status==='POSTPONED')return {state:'over',text:event.status==='CANCELLED'?'Event cancelled':'Event postponed'};
   if(event.status==='COMPLETED'){
+    if(event.mainNotPlayed)return {state:'over',text:'Closed without a main Battle',act:{kind:'VERDICT',label:'View the Warmups'}};
     const settled=main&&officialWinners(main)?battle(main,false):null;
     return {state:'over',text:settled?.text??'The Event has concluded',done:!!settled,act:{kind:'VERDICT',label:'Witness the Imperial Verdict'}};
   }

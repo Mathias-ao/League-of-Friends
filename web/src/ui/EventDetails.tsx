@@ -322,7 +322,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
             </div>
           </article>)}
         {cards(mains.filter(m=>!current(m)))}
-        {inactive&&!mains.length&&<p>No Main Battles.</p>}
+        {inactive&&!mains.length&&<p>{data.event.mainNotPlayed?'The main Battle did not take place.':'No Main Battles.'}</p>}
       </section>}
       {tab==='scouts'&&snapshot.membership==='ACTIVE'&&snapshot.viewer?.playerId===data.viewer.playerId&&
         <CommandCouncil key={JSON.stringify([event.id,data.viewer.playerId,props.authUid,snapshot.revelation?.open,data.event.officialMatchIds,data.event.status,data.matches.map(m=>[m.matchId,m.status,m.replacementMatchId,m.officialWinningPlayerIds])])}

@@ -109,6 +109,7 @@ export class FirebaseLeagueRepository implements LeagueRepository {
   }
   async challengeGuest(eventId:string,guestPlayerId:string){await this.call('challengeWarmupGuest',{eventId,guestPlayerId});}
   async respondGuest(eventId:string,challengeId:string,accept:boolean){await this.call('respondToWarmupGuest',{eventId,challengeId,accept});}
+  async concludeEventWithoutMain(eventId:string,expectedRevision:number,reason:string){await this.call('adminConcludeEventWithoutMain',{eventId,expectedRevision,reason});}
   async finaliseEvent(eventId:string,expectedRevision:number){await this.call('adminFinaliseEvent',{eventId,expectedRevision});}
   async resolveUnplayedMatch(matchId:string,reason:string,confirmUnplayed=false){await this.call('adminResolveUnplayedEventMatch',{matchId,reason,confirmUnplayed});}
   async reviewLateWarmup(matchId:string,gameId:string,submissionId:string,sourceHash:string|undefined,reason:string,rejectTimingEvidence=false,requiresTimingReview=true,retainedReview?:import('../domain/league').RetainedSpecialReview){await this.call('adminResolveGameResult',{requestId:crypto.randomUUID(),matchId,gameId,submissionId,...(sourceHash?{sourceHash}:{}),...(retainedReview?{retainedReview}:{}),reason,playedWithinWindow:requiresTimingReview&&!rejectTimingEvidence,rejectTimingEvidence});}
