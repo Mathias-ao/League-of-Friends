@@ -23,3 +23,8 @@
 .announcement-close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:#cdb68a}
 @media(max-width:480px){.announcement-actions{flex-direction:column}.announcement-actions button{width:100%}}
 @media(prefers-reduced-motion:reduce){.announcement-plate{animation:none}}
+
+.verdict-choices{display:grid;gap:8px;margin-top:18px}
+.verdict-choices button{padding:12px 16px;min-width:0;background:#130b0780;border:1px solid #97713c;color:#f6d995;font:600 1rem/1.45 Cinzel,serif;overflow-wrap:anywhere}
+.verdict-choices button:hover,.verdict-choices button:focus-visible{background:#52391b}
+.announcement-text:has(.verdict-choices) .main{background:transparent;color:#e5cc98;border-color:#967643;box-shadow:none}

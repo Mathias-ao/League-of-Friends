@@ -43,6 +43,21 @@ export function Announcements({rows,playerId,open,openEvent,openMatch,text=annou
   const waiting=rows.filter(row=>!closed.includes(row.id)&&(row.stays||!seen.has(row.id)));
   const row=open?waiting[0]:undefined,passed=rows.filter(other=>closed.includes(other.id)).length;
   if(!row)return null;
+  const queue=waiting.filter(item=>item.kind==='VERDICT');
+  if(row.kind==='VERDICT'&&queue.length>1&&text===announcementText){
+    // Leaving the window defers the entire list for this visit. Only the chosen Event is seen.
+    const defer=()=>setClosed(ids=>[...ids,...queue.map(item=>item.id)]);
+    const choose=(item:typeof row)=>{
+      if(!item.stays)try{window.localStorage.setItem(key,addSeen(window.localStorage.getItem(key),item.id));}catch{/* Visit only. */}
+      defer();
+      openEvent(item.eventId,'roundoff');
+    };
+    return <AnnouncementWindow key="verdicts" row={row} place={[1,1]} onClose={defer} text={{
+      icon:Scale,context:'Imperial Verdicts',title:'Choose an Event',
+      body:<div className="verdict-choices">{queue.map(item=><button type="button" key={item.id} onClick={()=>choose(item)}>{item.title}</button>)}</div>,
+      main:{label:'Later'}
+    }}/>;
+  }
   const close=()=>{
     if(!row.stays)try{window.localStorage.setItem(key,addSeen(window.localStorage.getItem(key),row.id));}catch{/* As above. */}
     setClosed(ids=>[...ids,row.id]);

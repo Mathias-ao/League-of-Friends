@@ -107,3 +107,14 @@ details.admin-workspace[open]>summary{margin-bottom:20px;padding-bottom:16px;bor
 .draft-admin>div>button,.draft-admin>button,.recording-names>button{margin-top:12px}
 .account-heading+.emperors-agenda{margin-top:16px}
 .close-without-main{margin:14px 0;padding-top:10px;border-top:1px solid #8e704b55;color:#cbbd9f;font-size:.88rem}
+
+.draw-link{padding:0 24px 10px;text-align:right}
+.draw-link button,.attendance-open button[aria-pressed=true]{padding:9px 16px;border:1px solid #ba904e;color:#ffe1a0;background:#412e18}
+#main-battle-pairing>label,.attendance-action,.proposed-draw{margin:14px 0}
+#main-battle-pairing textarea{min-height:64px}
+.proposed-draw p,.attendance-action label{overflow-wrap:anywhere}
+
+.admin-confirmation .event-change-list{grid-template-columns:minmax(8rem,28%) minmax(0,1fr);line-height:1.55}
+.event-change-list small{display:block;color:#e3c285}
+.event-change-list dd>div:last-child{color:#ffdc91;font-weight:600}
+@media(max-width:600px){.admin-confirmation .event-change-list{grid-template-columns:minmax(0,1fr)}}

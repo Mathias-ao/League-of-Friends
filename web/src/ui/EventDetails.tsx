@@ -56,14 +56,14 @@ function AnnouncedPoints({match}:{match:EventDetail['matches'][number]}) {
   if(!points||match.status==='COMPLETED')return null;
   return <small>{points.mainEvent.participation} participation points · {mainVictoryPoints(points,match.format,match.scoringRules?.diplomacyEnabled)}{shared?' victory points shared':' for victory'}</small>;
 }
-export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDetail;/** The Emperor came to act on this Event. */ controls?:boolean;actionError?:string;verdictIllustration?:VerdictIllustration;onUpdated:()=>void;roundoffState?:DetailSectionState&{checking?:boolean;retryStanding?:()=>void};selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
+export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDetail;/** The Emperor came to act on this Event. */ controls?:boolean;adminReceipt?:{message?:string;pairing?:boolean};onAdminReceipt?:(message?:string,pairing?:boolean)=>void;actionError?:string;verdictIllustration?:VerdictIllustration;onUpdated:()=>void;roundoffState?:DetailSectionState&{checking?:boolean;retryStanding?:()=>void};selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
   const {snapshot,repository,busy,act,enter,onUpdated,openMatch,preview}=props;
   const initialTab=props.data.event.status==='COMPLETED'?'roundoff':'briefing';
   const [localTab,setTab]=useState<EventTab>(initialTab),[designState,setDesignState]=useState<EventDesignState>('current');
   const choice=props.selectedTab??localTab;
   const tab:EventTab=choice==='battles'&&props.data.event.warmupEnabled===false?'main':choice;
   const tabId=useId();
-  const [council,setCouncil]=useState(!!props.controls&&props.data.event.status!=='DRAFT'),[editing,setEditing]=useState(false),[publishing,setPublishing]=useState(false);
+  const [council,setCouncil]=useState(!!props.adminReceipt?.message||!!props.controls&&props.data.event.status!=='DRAFT'),[editing,setEditing]=useState(false),[publishing,setPublishing]=useState(false);
   const crown=useRef<HTMLButtonElement>(null);
   const revealCouncilError=useCallback((node:HTMLDivElement|null)=>{node?.scrollIntoView?.({block:'nearest'});},[]);
   const restoreCrown=useCallback(()=>crown.current?.focus(),[]);
@@ -171,6 +171,12 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const requestRoundoff=props.roundoffState?.request;
   useEffect(()=>{if(tab==='roundoff'&&!verdictSealed)requestRoundoff?.();},[tab,verdictSealed]);// eslint-disable-line react-hooks/exhaustive-deps
   const step=eventComplete?undefined:nextStep({event:event.record,battles:official,viewerId:data.viewer.playerId,warmup:data.warmup,points:ownPoints},now);
+  const proposed=admin&&!inactive&&!mains.length&&data.pairingPlan?.status==='PROPOSED';
+  const adminUpdated=(message?:string,pairing=true)=>{
+    props.onAdminReceipt?.(message,pairing);
+    setCouncil(!!message);
+    onUpdated();
+  };
   const takeStep=(act:NonNullable<NonNullable<typeof step>['act']>)=>{
     if(act.kind==='REGISTER')void respond('YES');
     else if(act.kind==='CHECK_IN')void checkIn();
@@ -256,14 +262,16 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     </nav>
     {step&&<NextStrip step={step} now={now} timezone={data.event.timezone} busy={actionDisabled} ref={answer} run={takeStep}
       quiet={step.act?.kind==='WARMUP'&&tab==='battles'||step.act?.kind==='VERDICT'&&tab==='roundoff'}
-      label={step.act?.kind==='REGISTER'&&!snapshot.enteredSeason?'Enter season first':undefined}/>}</div>
+      label={step.state==='paired'&&mains.some(match=>match.matchId===step.act?.matchId)?'Enter Field of Battle':step.act?.kind==='REGISTER'&&!snapshot.enteredSeason?'Enter season first':undefined}/>}
+      {proposed&&<div className="draw-link"><button type="button" onClick={()=>setCouncil(true)}>Review draw</button></div>}</div>
     {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{[mark(id)==='complete'&&'Your part is done.',mark(id)==='locked'&&'Locked. '+lockedBecause,tabState(id)==='active'&&'This is the current phase.',attention(id)&&'Something here waits for you.'].filter(Boolean).join(' ')}</span>)}
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
-    {admin&&council&&<RoundTableDialog council title="Emperor’s Council · Event administration" onClose={()=>{setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
+    {admin&&council&&<RoundTableDialog council title="Emperor’s Council · Event administration" onClose={()=>{props.onAdminReceipt?.();setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
-      <EventLifecycle key={editing?'editing':'council'} showClosure editing={editing} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
-      {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls data={data} repository={repository} busy={busy} act={act} onUpdated={onUpdated} now={now} onReschedule={()=>setEditing(true)}/>}
+      {props.adminReceipt?.message&&!props.adminReceipt.pairing&&<p role="status" className="admin-success">{props.adminReceipt.message}</p>}
+      <EventLifecycle onSaved={message=>adminUpdated(message,false)} key={JSON.stringify([event.id,data.viewer.playerId,props.authUid,editing])} showClosure editing={editing} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
+      {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls key={JSON.stringify([event.id,data.viewer.playerId,props.authUid])} data={data} repository={repository} busy={busy} act={act} receipt={props.adminReceipt?.pairing?props.adminReceipt.message:undefined} onUpdated={adminUpdated} now={now} onReschedule={()=>setEditing(true)}/>}
       {!preview&&data.viewer.role==='ADMIN'&&data.event.finalEventEconomy&&data.event.warmupEnabled!==false&&
         data.event.warmupClosesAt&&Date.parse(data.event.warmupClosesAt)<=now&&repository.warmupByeReviews&&repository.reviewWarmupBye&&
         <WarmupByeReviews key={data.event.eventId+'/'+repository.currentAuthUid?.()} eventId={data.event.eventId}
@@ -301,10 +309,10 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       </section>}
       {tab==='main'&&<section aria-label="Main Battle">
         {!mains.some(current)&&!inactive&&<article className="event-main-match awaiting">
-          <h3>Awaiting formation</h3>
+          <h3>{proposed?'Draw ready for review':step?.state==='waiting'&&step.done?'Main Battle':'Awaiting formation'}</h3>
           <Formation event={data.event} viewer={data.viewer.playerId}/>
           <p>{formatName(data.event.competitionStyle)}{data.event.competitionStyle==='FFA'&&data.event.maxParticipants?' · Up to '+data.event.maxParticipants+' players':''}{config&&' · '+(config.maps.pool.join(', ')||'Unrestricted')}{victory&&' · '+victory}</p>
-          <small>The pairings are made after the check-in.</small>
+          {!proposed&&!step?.done&&<small>The pairings are made after the check-in.</small>}
         </article>}
         {mains.filter(current).sort((a,b)=>Number(b===next)-Number(a===next)||Number(mine(b))-Number(mine(a))).map(match=>
           <article key={match.matchId} className={'event-main-match'+(match===next?' is-yours':'')}>

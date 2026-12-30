@@ -414,3 +414,25 @@ test('processing disables submission and audit, binding remains available throug
   assert.equal(document.querySelectorAll('.battle-crown,dialog[open]').length,0);
  }finally{await ctx.close();}
 });
+
+test('the Battle crown follows pending review, settlement and remaining recovery actions',async()=>{
+ const ctx=await setup();
+ try{
+  const {data,props,repository,root}=ctx,game=data.games[0];
+  props.snapshot.viewer!.role='ADMIN';
+  Object.assign(repository,{reviewRecordingResult:async()=>{},retryResultProcessing:async()=>{}});
+  const paint=()=>act(async()=>root.render(React.createElement(BattleDetails,{...props,data})));
+  game.replay={statisticsId:'a'.repeat(64),statisticsState:'READY'};
+  game.status=data.match.status='READY';game.result=null;
+  await paint();await act(async()=>document.querySelector<HTMLButtonElement>('.battle-crown')!.click());
+  assert.match(document.querySelector('dialog[open]')!.textContent!,/Review or exception reason.*Accept reviewed recording result/);
+  game.status=data.match.status='COMPLETED';game.result={revision:1,winningPlayerIds:[data.match.participants[0].playerId]};
+  data.match.processingState='COMPLETE';await paint();
+  assert.equal(document.querySelector('.battle-crown,dialog[open]'),null);
+  assert.doesNotMatch(document.body.textContent!,/Review or exception reason/);
+  data.match.processingState='PENDING';await paint();
+  assert.ok(document.querySelector('.battle-crown'));
+  if(!document.querySelector('dialog[open]'))await act(async()=>document.querySelector<HTMLButtonElement>('.battle-crown')!.click());
+  assert.match(document.body.textContent!,/Retry pending result processing/);
+ }finally{await ctx.close();}
+});
