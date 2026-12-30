@@ -102,9 +102,12 @@
 .battle-details .battle-detail-header{padding-block:6px}
 .battle-details .battle-command-bar:has(strong:empty){padding-block:5px}
 .battle-details .battle-command-bar :is(strong,p):empty{display:none}
-.event-details .table-scroll{padding-block:8px}
-.event-details .event-battle-board .table-orbit:has(li:nth-child(11)) .round-table-banner{width:11cqw}
-.event-details .event-battle-board .table-orbit:has(li:nth-child(11)) li{width:15%}
+.event-details .table-scroll{padding-block:14px;overflow:visible}
+.event-details .table-composition:has(.round-table-seats li:nth-child(13)){width:min(100%,640px)}
+.event-details .event-battle-board .table-orbit:has(li:nth-child(11)) .round-table-banner{width:min(10cqw,44px)}
+.event-details .table-orbit:has(li:nth-child(13)) .round-table-seat{gap:1px;line-height:1.15}
+.event-details .table-orbit:has(li:nth-child(13)) .round-table-seat strong{font-size:.8rem}
+.event-details .event-battle-board .table-orbit:has(li:nth-child(11)) li{width:12.5%}
 @media(max-width:600px){
 
  .field-note>button{flex-wrap:wrap}
@@ -194,4 +197,7 @@
 }
 
 /* Two players sit left and right: above and below them the table needs no room. */
-.event-details .event-battle-board .table-orbit:has(li:nth-child(2):last-child){margin-block:-34px}
+.event-details .event-details-tabs button[data-unlocked=true] .event-tab-label,
+.event-details .event-details-tabs button[data-unlocked=true] .lucide-trophy{color:#ffda8c}
+.event-details-tabs button[data-unlocked=true] .lucide-trophy{filter:drop-shadow(0 0 5px #f7b0415c)}
+.event-details-tabs button[data-unlocked=true] .event-tab-label{font-weight:600}

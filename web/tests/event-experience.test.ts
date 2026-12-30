@@ -112,7 +112,7 @@ test('the Imperial Verdict omits the dispatch list and withholds stale rewards',
    selectedTab,roundoffState:{status,retry:()=>{}},openMatch:(id:string)=>linked.push(id)
  })));
  const parts=()=>[...document.querySelectorAll('.event-roundoff > section')].map(section=>section.querySelector('h3')?.textContent?.trim());
- const expected=['Event standings','The Season Campaign','Battlefield Commendations'];
+ const expected=['Event standings','Your Campaign','Battlefield Commendations'];
  try{
   await render(7,'loading');
   assert.deepEqual(parts(),expected);
@@ -124,14 +124,15 @@ test('the Imperial Verdict omits the dispatch list and withholds stale rewards',
   await render(7,'ready');
   assert.deepEqual(parts(),expected);
   assert.match(document.querySelector('.event-roundoff')!.textContent!,/42 Gold|Final standings/);
-  assert.match(document.querySelector('.event-roundoff > section:nth-child(2)')!.textContent!,/Points breakdown/);
+  assert.ok(document.querySelector('.season-gain [aria-label*=\"breakdown\"]'));
   assert.equal(document.querySelector('.evening'),null);
-  assert.match(document.querySelector('.victory')!.textContent!,/42 Gold/);
+  assert.doesNotMatch(document.querySelector('.victory')!.textContent!,/42 Gold/);
+  assert.match(document.querySelector('.season-gain')!.textContent!,/42 Gold/);
   await render(7,'ready','scouts');
-  assert.match(document.querySelector('.scout-treasury')!.textContent!,/42 Gold/);
+  assert.equal(document.querySelector('.scout-treasury'),null);
   assert.equal(document.querySelectorAll('.dispatch button').length,0);
   assert.match(document.querySelector('.main-audits button')!.textContent!,/War Audit/);
   await render(6,'ready','scouts');
-  assert.doesNotMatch(document.querySelector('.scout-treasury')!.textContent!,/42 Gold/);
+  assert.equal(document.querySelector('.scout-treasury'),null);
  }finally{await close();}
 });

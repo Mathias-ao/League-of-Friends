@@ -399,14 +399,14 @@ test('actual App Event-origin Battle does not restore a dialog after account rep
  }finally{await ui.close();}
 });
 
-for(const trigger of ['.main-audits button','.medal-action'])test(trigger+' opens the War Audit directly and returns to its originating tab',async()=>{
+for(const trigger of ['.main-audits button','.medal-audit'])test(trigger+' opens the War Audit directly and returns to its originating tab',async()=>{
  const ui=await navigationFixture({summaryStatus:'READY'});try{
   const match={...ui.match.match,eventId:ui.eventId,scoringAct:'MAIN',status:'COMPLETED',officialWinningPlayerIds:[ui.match.match.participants[0].playerId]};
   const event=started({...ui.event,matches:[match]});
   await ui.open();await ui.complete('essential',event);
-  await ui.click(trigger==='.medal-action'?verdictTab:scoutsTab);
+  await ui.click(trigger==='.medal-audit'?verdictTab:scoutsTab);
   assert.equal(ui.calls.filter(c=>c.kind==='statistics').length,0);
-  if(trigger==='.medal-action'){
+  if(trigger==='.medal-audit'){
     await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{revision:1,points:[],showcase:[{
       id:'test',title:'Commendation',playerIds:[match.participants[0].playerId],tier:'NOTABLE',emblem:'crown',
       value:'12',detail:'Qualifying evidence',sources:[{role:'HISTORY',matchId:'earlier'},{role:'EVENT',matchId:match.matchId}]
@@ -425,6 +425,61 @@ for(const trigger of ['.main-audits button','.medal-action'])test(trigger+' open
   assert.equal(document.querySelector('.battle-overlay'),null);
   await ui.click('button[aria-label="Close dialog"]');
   await ui.complete('essential',event,1);
-  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,trigger==='.medal-action'?'Imperial Verdict':'Command Post');
+  assert.equal(document.querySelector('[aria-selected=true]')?.textContent,trigger==='.medal-audit'?'Imperial Verdict':'Command Post');
  }finally{await ui.close();}
+});
+
+test('Event-specific standings can retry without losing the settled Duel or substituting live positions',async()=>{
+ const ui=await navigationFixture({app:false,summaryStatus:'READY'});try{
+  const match={...ui.match.match,eventId:ui.eventId,scoringAct:'MAIN',status:'COMPLETED',officialWinningPlayerIds:[ui.owner]};
+  const event=started({...ui.event,event:{...ui.event.event,seasonId:'previous',status:'COMPLETED',resultsRelease:undefined},matches:[match]});
+  await ui.complete('essential',event);
+  const roundoff={revision:1,standingsSettled:true,mainSettled:true,
+   points:[{playerId:ui.owner,warmup:1,main:10,placement:0,emperor:0}],
+   officialBattles:[{matchId:match.matchId,act:'MAIN',pointsState:'COMPLETE',winningPlayerIds:[ui.owner]}],
+   viewerTreasury:{total:75,entries:[{component:'MAIN_SERVICE',amount:20},{component:'WARMUP_COMPLETION',amount:5},{component:'MAIN_VICTORY',amount:50}]}};
+  await ui.complete('roundoff',{eventId:ui.eventId,roundoff});
+  const earnings=()=>document.querySelector('.campaign-earnings')?.textContent;
+  assert.match(earnings()!,/\+11\s*Season Points/);
+  assert.match(earnings()!,/75 Gold/);
+  assert.equal(document.querySelector('.verdict-points sup'),null);
+  await ui.click('.verdict-points>button');
+  assert.match(document.querySelector('.points-lines')!.textContent!,/Warmup\+1Main Battle\+10Total\+11/);
+  await ui.click('.verdict-gold>button');
+  assert.match(document.querySelector('.reward-list')!.textContent!,/20 Gold.*5 Gold.*50 Gold/);
+  const retry='.season-gain [role=status] button';
+  await ui.click(retry);
+  assert.match(earnings()!,/75 Gold/);
+  await ui.fail('roundoff',new Error('offline'),1);
+  assert.match(earnings()!,/75 Gold/);
+  await ui.click(retry);
+  await ui.complete('roundoff',{eventId:ui.eventId,roundoff:{...roundoff,viewerStanding:{state:'RANKED',before:5,after:3}}},2);
+  assert.equal(document.querySelector('.verdict-points sup')?.textContent,'↑2');
+  assert.match(document.querySelector('.verdict-points button')!.getAttribute('aria-label')!,/Up 2 places/);
+  assert.equal(document.querySelector(retry),null);
+ }finally{await ui.close();}
+});
+
+test('only verified, changed positions get a movement indicator',async()=>{
+ for(const [standing,sign] of [
+  [{state:'BASELINE'},null],[{state:'UNRANKED'},null],[{state:'RANKED',before:3,after:3},null],
+  [{state:'RANKED',before:1,after:2},'↓1'],[{state:'RANKED',before:0,after:2},'retry'],[{state:'UNAVAILABLE'},'retry']
+ ] as const){
+  const ui=await navigationFixture({app:false});try{
+   const warmup={...ui.match.match,eventId:ui.eventId,scoringAct:'WARMUP',status:'COMPLETED',officialWinningPlayerIds:[ui.owner],
+    participants:[{playerId:ui.owner,steamName:'Navigator'}]};
+   const played=standing.state==='BASELINE';
+   await ui.complete('essential',started({...ui.event,matches:played?[warmup]:[],event:{...ui.event.event,seasonId:'previous',status:'COMPLETED',resultsRelease:undefined}}));
+   const roundoff={revision:2,standingsSettled:true,mainSettled:true,viewerStanding:standing,
+    officialBattles:played?[{matchId:warmup.matchId,act:'WARMUP',pointsState:'COMPLETE',winningPlayerIds:[ui.owner]}]:[],
+    points:[{playerId:ui.owner,warmup:0,main:10,placement:0,emperor:0}],viewerTreasury:{total:0,entries:[]}};
+   await ui.complete('roundoff',{eventId:ui.eventId,roundoff});
+   assert.equal(document.querySelector('.verdict-points sup')?.textContent??null,sign==='retry'?null:sign);
+   assert.equal(!!document.querySelector('.season-gain [role=status]'),sign==='retry');
+   assert.match(document.querySelector('.verdict-gold')!.textContent!,/0 Gold/);
+   await ui.click('.verdict-points>button');
+   const lines=document.querySelector('.points-lines')!.textContent!;
+   if(played)assert.match(lines,/Warmup0/);else assert.doesNotMatch(lines,/Warmup/);
+  }finally{await ui.close();}
+ }
 });

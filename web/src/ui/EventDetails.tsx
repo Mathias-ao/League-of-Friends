@@ -1,5 +1,4 @@
 import {CommandCouncil} from './CommandCouncil';
-import {EventTreasury} from './EventTreasury';
 import {ReckoningStatistics} from './ReckoningStatistics';
 import {BattleOverlay} from './BattleOverlay';
 import {formatLeaguePoints,mainVictoryPoints,seasonPointsFor} from '../domain/seasonPoints';
@@ -57,9 +56,10 @@ function AnnouncedPoints({match}:{match:EventDetail['matches'][number]}) {
   if(!points||match.status==='COMPLETED')return null;
   return <small>{points.mainEvent.participation} participation points · {mainVictoryPoints(points,match.format,match.scoringRules?.diplomacyEnabled)}{shared?' victory points shared':' for victory'}</small>;
 }
-export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDetail;/** The Emperor came to act on this Event. */ controls?:boolean;actionError?:string;verdictIllustration?:VerdictIllustration;onUpdated:()=>void;roundoffState?:DetailSectionState;selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
+export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDetail;/** The Emperor came to act on this Event. */ controls?:boolean;actionError?:string;verdictIllustration?:VerdictIllustration;onUpdated:()=>void;roundoffState?:DetailSectionState&{checking?:boolean;retryStanding?:()=>void};selectedTab?:EventTab;onSelectTab?:(tab:EventTab)=>void}){
   const {snapshot,repository,busy,act,enter,onUpdated,openMatch,preview}=props;
-  const [localTab,setTab]=useState<EventTab>('briefing'),[designState,setDesignState]=useState<EventDesignState>('current');
+  const initialTab=props.data.event.status==='COMPLETED'?'roundoff':'briefing';
+  const [localTab,setTab]=useState<EventTab>(initialTab),[designState,setDesignState]=useState<EventDesignState>('current');
   const choice=props.selectedTab??localTab;
   const tab:EventTab=choice==='battles'&&props.data.event.warmupEnabled===false?'main':choice;
   const tabId=useId();
@@ -72,7 +72,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const [storyOpen,setStoryOpen]=useState(false),[leaving,setLeaving]=useState(false);
   const answer=useRef<HTMLDivElement>(null);
   const shownEvent=useRef(props.data.event.eventId);
-  useEffect(()=>{if(shownEvent.current===props.data.event.eventId)return;shownEvent.current=props.data.event.eventId;setTab('briefing');setDesignState('current');setStoryOpen(false);setCouncil(false);setLeaving(false);setEditing(false);setPublishing(false);},[props.data.event.eventId]);
+  useEffect(()=>{if(shownEvent.current===props.data.event.eventId)return;shownEvent.current=props.data.event.eventId;setTab(initialTab);setDesignState('current');setStoryOpen(false);setCouncil(false);setLeaving(false);setEditing(false);setPublishing(false);},[props.data.event.eventId]);
   const data=preview?eventDesignPreview(props.data,snapshot,designState):props.data;
   const now=useScheduleClock([data.event.signupOpensAt,data.event.checkInOpensAt,data.event.checkInClosesAt,data.event.signupDeadlineAt,data.event.warmupOpensAt,data.event.warmupClosesAt,data.event.startsAt]);
   const event=new LeagueEvent({...data.event,viewer:data.viewer});
@@ -170,7 +170,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   // Unsealing while the Verdict tab is open requests it then, never earlier.
   const requestRoundoff=props.roundoffState?.request;
   useEffect(()=>{if(tab==='roundoff'&&!verdictSealed)requestRoundoff?.();},[tab,verdictSealed]);// eslint-disable-line react-hooks/exhaustive-deps
-  const step=nextStep({event:event.record,battles:official,viewerId:data.viewer.playerId,warmup:data.warmup,points:ownPoints},now);
+  const step=eventComplete?undefined:nextStep({event:event.record,battles:official,viewerId:data.viewer.playerId,warmup:data.warmup,points:ownPoints},now);
   const takeStep=(act:NonNullable<NonNullable<typeof step>['act']>)=>{
     if(act.kind==='REGISTER')void respond('YES');
     else if(act.kind==='CHECK_IN')void checkIn();
@@ -250,7 +250,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       <button className="primary" disabled={busy||!repository.publishEvent} onClick={()=>setPublishing(true)}>Publish</button><button className="text-button" onClick={()=>{setEditing(true);setCouncil(true);}}>Edit</button></div>}
     {publishing&&admin&&data.event.status==='DRAFT'&&<PublishDialog eventId={data.event.eventId} title={data.event.title} season={snapshot.season?.name} repository={repository} act={act} busy={busy} onClose={()=>setPublishing(false)} onPublished={()=>{setPublishing(false);onUpdated();}}/>}
     <div className="event-bar"><nav className="event-details-tabs" role="tablist" aria-label="Event details">
-      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-mark={mark(id)} data-attention={attention(id)||undefined} data-plain={{scouts:'Progress and rewards',roundoff:'Results',briefing:'Registration',battles:undefined,main:undefined}[id]} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} data-reason={state==='locked'?lockedBecause:undefined} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
+      {tabs.map((id,i)=>{const state=tabState(id);return <button key={id} id={`${tabId}-${id}`} role="tab" data-phase={state} data-unlocked={id==='roundoff'&&!verdictSealed||undefined} data-mark={mark(id)} data-attention={attention(id)||undefined} data-plain={{scouts:'Progress and Council',roundoff:'Results',briefing:'Registration',battles:undefined,main:undefined}[id]} aria-selected={tab===id} aria-controls={`${tabId}-panel`} aria-describedby={`${tabId}-${id}-phase`} data-reason={state==='locked'?lockedBecause:undefined} tabIndex={tab===id?0:-1} onClick={()=>chooseTab(id)} onKeyDown={e=>tabKey(e,i)}>
         {id==='briefing'?<Shield size={18}/>:id==='battles'?<ScrollText size={18}/>:id==='main'?<Swords size={18}/>:id==='scouts'?<Eye size={18}/>:state==='locked'?<Lock size={18}/>:<Trophy size={18}/>}
         <span className="event-tab-label">{tabLabels[id]}</span>{mark(id)==='complete'&&<Check className="event-tab-done" size={15} aria-hidden="true"/>}</button>;})}
     </nav>
@@ -338,12 +338,6 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
         </div></div>
         {warmups.some(m=>current(m)&&m.status!=='COMPLETED')&&<><h3>Battles Underway</h3>{cards(warmups.filter(m=>current(m)&&m.status!=='COMPLETED'))}</>}
         {warmups.some(m=>!current(m)||m.status==='COMPLETED')&&<>{cards(warmups.filter(m=>!current(m)||m.status==='COMPLETED'))}</>}
-        <section className="scout-treasury">
-          <h3>Treasury Rewards</h3>
-          {roundoff?.viewerTreasury?<EventTreasury ready treasury={roundoff.viewerTreasury}/>:
-            roundoffPending&&!verdictSealed&&props.roundoffState?<DetailLoadState label="Treasury Rewards" error={props.roundoffState.error} retry={props.roundoffState.retry}/>:
-            <p>{verdictSealed?'Rewards appear as results settle.':'Your Event Gold is unavailable.'}</p>}
-        </section>
         {!!roundoff?.reckoning?.length&&<button className="text-button" onClick={()=>showEliminations(true)}>Elimination statistics</button>}
         {eliminations&&roundoff?.reckoning&&<BattleOverlay title="Elimination statistics" wide onClose={()=>showEliminations(false)}>
           <ReckoningStatistics battles={roundoff.reckoning} openBattle={openMatch} names={new Map([...identities].map(([id,p])=>[id,p.steamName]))}/>
@@ -354,7 +348,10 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     {tab==='roundoff'&&verdictSealed&&<section className="verdict-sealed" aria-label="Imperial Verdict sealed">
       <span className="imperial-seal" aria-hidden="true"><Crown size={34}/></span><p>Glory is yet to be earned.</p></section>}
     {tab==='roundoff'&&!verdictSealed&&<ImperialVerdict key={data.event.eventId+'/'+data.viewer.playerId+'/'+roundoff?.revision}
-      roundoff={roundoff} rows={eventPoints} viewer={data.viewer.playerId} players={identities} final={finalStandings}
+      roundoff={roundoff} checking={props.roundoffState?.checking} retryStanding={props.roundoffState?.retryStanding}
+      unranked={!!data.event.seasonId&&snapshot.season?.seasonId===data.event.seasonId&&
+        (snapshot.season.currentEmperorPlayerId??snapshot.emperor?.playerId)===data.viewer.playerId}
+      rows={eventPoints} viewer={data.viewer.playerId} players={identities} final={finalStandings}
       status={suspended?phaseLabel:finalStandings?'Final standings':'Provisional standings'} suspended={suspended}
       leaders={leaders} battles={decidedBattles} openMatch={openMatch}
       illustration={import.meta.env?.DEV?props.verdictIllustration:undefined}

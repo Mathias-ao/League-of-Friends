@@ -69,13 +69,21 @@ export async function journey(state:string){
        {component:'MAIN_IMPERIAL_VICTORY',amount:20,matchId:data.matches.at(-1)!.matchId}
      ]};
      data.roundoff.viewerTreasury=gold;
+     if(state==='verdict'){
+       data.roundoff.honours=[{kind:'DISTINCTION',rank:1,playerId:data.viewer.playerId,name:'Keeper of the March',
+         description:'Held the citadel.',matchIds:[data.matches.at(-1)!.matchId]}];
+       const recipient=data.roundoff.showcase?.at(-1)?.playerIds[0];
+       for(const player of [...roster,...data.matches.flatMap(m=>m.participants)])if(player.playerId===recipient)
+         player.steamName='Sir Lancelot of the Northern Marches';
+     }
+     if(snapshot.season)snapshot.season.currentEmperorPlayerId=roster[1].playerId;
+     data.roundoff.viewerStanding={state:'RANKED',before:5,after:3};
      const gallery:NonNullable<VerdictIllustration['gallery']>=[
        {art:'standard',title:'Keeper of the March',recipient:'Arthur',proclamation:'His citadel held until the last horn sounded.'},
        {art:'mercy',title:'An act of chivalry',recipient:'Ragnar',proclamation:'Even in victory, Ragnar offered a hand to the fallen.'},
        {art:'seal',recipient:'Steve'}
      ];
-     illustration={viewerPunchUpMatchId:data.matches[0].matchId,gallery:state==='empty'?[]:state==='single'?gallery.slice(2):gallery,
-       campaign:{before:{points:23,rank:5},after:{points:34,rank:3}},
+     illustration={viewerPunchUpMatchId:data.matches[0].matchId,gallery:state==='single'?gallery.slice(2):state==='provisional'?gallery:[],
        rewards:new Map(roster.slice(1).map(player=>[player.playerId,{total:10,entries:[{component:'MAIN_SERVICE',amount:10,matchId:null}]}]))};
      if(final){
        data.roundoff.points[1].emperor+=1;

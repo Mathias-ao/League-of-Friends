@@ -45,27 +45,31 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   const released=eventDesignPreview(original,snapshot,'released');
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:released})));
   await click('.season-gain button');
-  assert.equal(document.querySelectorAll('.event-points tbody tr').length,8);
+  assert.equal(document.querySelector('.event-points'),null);assert.equal(document.querySelectorAll('.podium li').length,8);
   assert.deepEqual([...document.querySelectorAll('.podium li')].map(li=>li.getAttribute('data-rank')),['1','1','3','3','5','5','7','7']);
   assert.equal(document.querySelectorAll('.podium .medallist').length,4,'shared third place stays on the podium');
   assert.equal(document.querySelectorAll('.podium .lucide-crown').length,0,'provisional leaders have no crowns');
-  assert.equal(document.querySelector('.event-points tr.is-yours td:last-child')?.textContent,'11');
-  await click('.battle-overlay header button');
+  assert.match(document.querySelector('.points-lines')!.textContent!,/Total\+11/);
+  await click('.season-gain button');
   assert.equal(document.querySelectorAll('.medals .medal-action').length,5);
   assert.equal(document.querySelectorAll('.medals .decoration').length,5);
+  const groups=[...document.querySelectorAll('.medals>li')];
+  assert.deepEqual(groups.map(li=>li.querySelectorAll('.medal-action').length),[2,1,1,1]);
+  assert.equal(groups[0].querySelectorAll('h4').length,1);
+  assert.doesNotMatch(document.querySelector('.medals')!.textContent!,/Notable|Exceptional|Extraordinary/);
   const ranks=released.roundoff!.showcase!.map(item=>item.rank);assert.deepEqual(ranks,[...ranks].sort((a,b)=>a-b));
   assert.equal(document.querySelector('.medals .decoration')?.getAttribute('data-emblem'),'crown');
   const first=released.roundoff!.showcase![0];
   assert.ok(!document.querySelector('.medals')!.textContent!.includes(first.detail));
   const medal=document.querySelector<HTMLButtonElement>('.medal-action')!;
-  const fifth=document.querySelectorAll<HTMLButtonElement>('.medal-action')[4];
+  const fifth=[...document.querySelectorAll<HTMLButtonElement>('.medal-action')].find(button=>button.getAttribute('aria-label')?.startsWith(released.roundoff!.showcase![4].title))!;
   const boundary=(target:HTMLElement,type:string,relatedTarget:HTMLElement|null)=>{
     const event=new dom.window.MouseEvent(type,{bubbles:true,relatedTarget});
     if(type.startsWith('pointer'))Object.defineProperty(event,'pointerType',{value:'mouse'});
     target.dispatchEvent(event);
   };
   await act(async()=>boundary(fifth,'pointerover',null));
-  assert.ok(document.querySelector('[role=tooltip]')!.textContent!.includes(released.roundoff!.showcase![4].detail));
+  assert.ok(document.querySelector('.verdict-detail')!.textContent!.includes(released.roundoff!.showcase![4].detail));
   // A direct sweep delivers pointer transitions before compatibility mouse events.
   await act(async()=>{
     boundary(fifth,'pointerout',medal);
@@ -73,26 +77,28 @@ test('Event details retain all pairings, personal navigation and evidence-driven
     boundary(fifth,'mouseout',medal);
     boundary(medal,'mouseover',fifth);
   });
-  assert.ok(document.querySelector('[role=tooltip]')?.textContent?.includes(first.detail),
+  assert.ok(document.querySelector('.verdict-detail')?.textContent?.includes(first.detail),
     'moving straight from medal five to medal one keeps the new evidence visible');
   assert.equal(visited.length,0);
   await act(async()=>{document.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));});
-  assert.equal(document.querySelector('[role=tooltip]'),null);
+  assert.equal(document.querySelector('.verdict-detail'),null);
   await act(async()=>medal.focus());
   assert.ok(document.getElementById(medal.getAttribute('aria-describedby')!)!.textContent!.includes(first.value));
   await click('.medal-action');
-  assert.equal(visited.pop(),'E001-design-W1');
-  assert.equal(document.querySelector('.medal-evidence'),null);
-  await click('.medal-info');
-  assert.ok(document.querySelector('.medal-evidence')!.textContent!.includes(first.value));
-  assert.ok(document.querySelector('.medal-evidence')!.textContent!.includes(first.detail));
-  await click('.medal-evidence button');assert.equal(visited.pop(),'E001-design-W1');
-  await click('.battle-overlay header button');
+  assert.equal(visited.length,0,'click pins without leaving the Event');
+  assert.ok(document.querySelector('.verdict-detail')!.textContent!.includes(first.detail));
+  assert.equal(document.querySelector('.verdict-detail small')!.textContent,first.tier==='SPECIAL'?'Special distinction':first.tier[0]+first.tier.slice(1).toLowerCase());
+  await click('.verdict-detail button');assert.equal(visited.pop(),'E001-design-W1');
+  await click('.medal-audit');assert.equal(visited.pop(),'E001-design-W1');
+  await click('.medal-action');
+  assert.equal(document.querySelector('.verdict-detail'),null);
+
   assert.equal(hasAvailableRoundoff({...released,roundoff:{...released.roundoff!,revision:2}}),false);
   assert.equal(hasAvailableRoundoff({...released,event:{...released.event,resultsRelease:{state:'READY',revision:1}}}),true);
   const treasury={total:10,entries:[{matchId:'E001-design-W1',component:'MATCH_COMPLETION' as const,amount:10}]};
   await act(async()=>root.render(React.createElement(EventDialogWithStatistics,{...props,data:{...released,roundoff:{...released.roundoff!,viewerTreasury:treasury}}})));
-  assert.equal(document.querySelectorAll('.podium .verdict-gold').length,1);
+  assert.equal(document.querySelectorAll('.podium .verdict-gold').length,0);
+  assert.equal(document.querySelectorAll('.season-gain .verdict-gold').length,1);
   await click('.verdict-gold button');
   assert.match(document.querySelector('.reward-list')?.textContent??'',/10 Gold/);
   await click('.reward-list button');assert.equal(visited.pop(),'E001-design-W1');
@@ -212,10 +218,10 @@ test('extra-warmup selection hangs on the Event hero, opens a parchment receipt,
  }finally{await act(async()=>root.unmount());dom.window.close();}
 });
 
-test('rules that both Battles share are said once, and only the difference stands under each name',()=>{
+test('each Battle states its complete rules even for identical settings',()=>{
   const config=(map:string)=>({maps:{pool:[map],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED'},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}});
   const page=(warmup:string,main:string)=>new JSDOM(renderToStaticMarkup(React.createElement(EventRules,{data:{event:{warmupGameConfig:config(warmup),gameConfig:config(main)}} as never}))).window.document;
   const two=page('Four Lakes','Arabia');
-  assert.deepEqual([...two.querySelectorAll('section')].map(row=>row.textContent!.trim()),['WarmupFour Lakes','Main BattleArabia','Both BattlesConquestAll civilizationsDiplomacy off']);
-  assert.deepEqual([...page('Arabia','Arabia').querySelectorAll('section h4')].map(row=>row.textContent),['Warmup and Main Battle']);
+  assert.deepEqual([...two.querySelectorAll('section')].map(row=>row.textContent!.trim()),['WarmupFour LakesConquestAll civilizationsDiplomacy off','Main BattleArabiaConquestAll civilizationsDiplomacy off']);
+  assert.deepEqual([...page('Arabia','Arabia').querySelectorAll('section h4')].map(row=>row.textContent),['Warmup','Main Battle']);
 });

@@ -15,10 +15,10 @@ Primary tabs, in journey order:
 | **Call to Arms** | Briefing, registration and participating Retainers |
 | **Warmup** | Round Table, correspondence and Signed Warmup Bouts (omitted when no Warmup is configured) |
 | **Main Battle** | Main Event check-in, Battle formations and active Battles |
-| **Command Post** | The Council for official Main Battle participants, above the Scouts’ Report: Battle overview, official results, recording status and Treasury Rewards |
-| **Imperial Verdict** | Standings, commendations and recognition |
+| **Command Post** | The Council for official Main Battle participants, above the Scouts’ Report: Battle overview, official results and recording status |
+| **Imperial Verdict** | Event standings, Your Campaign, Honours and Battlefield Commendations |
 
-The Event opens on **Call to Arms**. Players raise a banner to register and use **Draw Steel** to confirm Main Event attendance. The button gives the opening time in advance. Withdrawal remains secondary. Show confirmed banners, the viewer’s readiness and checked-in players only within roster visibility. Below the banners and participation action, show essential announced game settings in compact Warmup and Main Event columns. Omit Warmup when disabled. Keep timing and formats in the header and avoid a settings dropdown.
+An ordinary visit opens on **Call to Arms** until completion. A completed Event opens on **Imperial Verdict**. Honour explicit destinations and restore the originating tab when returning from a Battle. A background refresh never changes the chosen tab. Players raise a banner to register and use **Draw Steel** to confirm Main Event attendance. The button gives the opening time in advance. Withdrawal remains secondary. Show confirmed banners, the viewer’s readiness and checked-in players only within roster visibility. Below the banners and participation action, show essential announced game settings in compact Warmup and Main Event columns. Align equivalent settings under their respective Battles, repeat shared values and emphasise differences. Omit Warmup when disabled. Keep timing and formats in the header and avoid a settings dropdown.
 
 **Natural participation.** Every tab offers the single next participation action where the player is, so no one returns to an earlier tab:
 
@@ -28,9 +28,9 @@ The Event opens on **Call to Arms**. Players raise a banner to register and use 
 | Warmup | **Join the Round Table** |
 | Main Event check-in | **Draw Steel · Check in** (directly within Warmup and Main Battle) |
 | Main Event underway | **Enter the Field of Battle** (the viewer’s next Battle) |
-| Event concluded | **Witness the Imperial Verdict** |
+| Event concluded | No next-action strip, winner line or duplicate Verdict link inside the journey |
 
-One decision says where the Retainer stands and what they may do, for Season, Events and the Call to Arms alike, and every Event card shows it. **Decline** answers a call not yet answered; afterwards it is **Withdraw**, which asks once and names the Event and what follows. A tab that already presents the action does not repeat it. A successful Draw Steel leads to Main Battle; a raised banner stays on the Call to Arms, which then shows the proof: registered, the Main Battle and its time, when Draw Steel opens and closes, and a way to the Warmups. Navigation otherwise stays manual: time passing or another player acting never switches tabs. Actions use the existing Event states, eligibility checks and participation calls.
+One decision says where the Retainer stands and what they may do, for Season, Events and the Call to Arms alike, and every Event card shows it. **Decline** answers a call not yet answered; afterwards it is **Withdraw**, which asks once and names the Event and what follows. A tab that already presents the action does not repeat it. A successful Draw Steel stays on the current tab and updates readiness. A raised banner stays on the Call to Arms, which then shows the proof: registered, the Main Battle and its time, when Draw Steel opens and closes, and a way to the Warmups. Navigation otherwise stays manual: time passing or another player acting never switches tabs. Actions use the existing Event states, eligibility checks and participation calls.
 
 **Living navigation.** A small restrained mark on each tab distinguishes upcoming, available, current-phase, completed and sealed sections; the underline marks only the selected tab. No progress bar or animation. The phase is a presentation of the announced schedule and published Battles, not separate state.
 
@@ -40,7 +40,7 @@ Before assignment, show empty opposing heraldic seats for 1v1 through 4v4. Free-
 
 **Command Post** places the player Council above the unchanged Scouts’ Report. The Council is available to authorized official Main Battle participants once official Main results stand; its rules are in [15](15-council-chronicle-living-history-integration.md#5-council-interaction-permanence-and-public-proceedings). The Scouts’ Report covers both competitions, official outcomes, available processing status and the War Audit. The Emperor’s management crown stays separate and shows completion blockers from the existing checklist. The tab name is distinct from post-play FFA elimination testimony.
 
-**Imperial Verdict** stays visible but sealed until the Event officially starts: a restrained imperial seal and “Glory is yet to be earned.”, with no empty standings, podium or unavailable-honours message. Once the Event starts it unlocks with provisional standings; at conclusion it presents the complete authorized ceremonial Verdict ([04](04-main-event-reckoning.md#the-imperial-verdict), [ceremonial identity](14-recognition-ceremonial-identity.md#imperial-verdict)).
+**Imperial Verdict** stays visible but sealed until the Event officially starts: a restrained imperial seal and “Glory is yet to be earned.”, with no empty standings, podium or unavailable-honours message. Once the Event starts, highlight the unlocked trophy and tab label in gold with provisional standings available. At conclusion it presents the complete authorized ceremonial Verdict ([04](04-main-event-reckoning.md#the-imperial-verdict), [ceremonial identity](14-recognition-ceremonial-identity.md#imperial-verdict)).
 
 Eligible FFA Warmup and Main Event Battles use sealed elimination testimony after play. Recording upload and sealed testimony may progress in parallel.
 
