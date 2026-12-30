@@ -34,7 +34,9 @@ export function MainPairingControls({data,repository,busy,act,onUpdated,now=Date
   const [mode,setMode]=useState<'RANDOM'|'ELO_BALANCED'>('RANDOM'),[changed,setChanged]=useState('');
   const [attendance,setAttendance]=useState<{playerId:string;status:Attendance;reason:string}|null>(null);
   const [forceReason,setForceReason]=useState(''),[saving,setSaving]=useState(''),working=useRef(false);
-  const plan=data.pairingPlan?.status==='PROPOSED'?data.pairingPlan:null;
+  const admin=data.viewer.role==='ADMIN',recovery=data.formationRecovery;
+  const plan=data.pairingPlan?.status==='PROPOSED'&&data.pairingPlan.reviewRevision?data.pairingPlan:null;
+  const recoveryOnly=admin&&!plan&&!recovery?.reviewer;
   const roster=JSON.stringify(data.signup.confirmed?.map(p=>[p.playerId,p.attendanceStatus]));
   useEffect(()=>{setAttendance(null);setForceReason('');setChanged('');},[roster]);
   const proposal=useRef<HTMLElement>(null),feedback=useRef<HTMLParagraphElement>(null);
@@ -45,7 +47,7 @@ export function MainPairingControls({data,repository,busy,act,onUpdated,now=Date
       return ()=>window.cancelAnimationFrame?.(frame);
     }
   },[plan?.planId,receipt]);
-  if(data.viewer.role!=='ADMIN')return null;
+  if(!admin&&!plan)return null;
   const confirmed=data.signup.confirmed??[],present=confirmed.filter(p=>['CHECKED_IN','LATE_ADDED'].includes(p.attendanceStatus??''));
   const open=confirmed.filter(p=>!['CHECKED_IN','LATE_ADDED','NO_SHOW'].includes(p.attendanceStatus??''));
   const unresolved=open.length+Math.max(0,data.signup.confirmedCount-confirmed.length),complete=unresolved===0,over=!(Date.parse(data.event.checkInClosesAt??'')>now);
@@ -59,23 +61,29 @@ export function MainPairingControls({data,repository,busy,act,onUpdated,now=Date
       if(await act(action,message)){
         setChanged('');setAttendance(null);setForceReason('');
         onUpdated(keepOpen?message:undefined);
-      }
+      }else if(plan)onUpdated();
     }finally{working.current=false;setSaving('');}
   };
-  const draw=(force:boolean)=>save(()=>repository.formEventMatches(data.event.eventId,{pairingMode:mode,force,reason:force?forceReason.trim():''}),'Main Battle draw prepared for review.');
+  const draw=(force:boolean)=>save(()=>repository.formEventMatches(data.event.eventId,{pairingMode:mode,force,reason:force?forceReason.trim():'',
+    ...(plan?{planId:plan.planId,reviewRevision:plan.reviewRevision}:recovery?.planId?{planId:recovery.planId}:{})}),'Main Battle draw prepared for review.');
   const settle=(player:{playerId:string;steamName:string})=>(['LATE_ADDED','NO_SHOW'] as const).map(status=>
     <button key={status} type="button" disabled={disabled} aria-label={(status==='LATE_ADDED'?'Added late: ':'No-show: ')+player.steamName}
       aria-pressed={attendance?.playerId===player.playerId&&attendance.status===status}
       onClick={()=>setAttendance(previous=>previous?.playerId===player.playerId&&previous.status===status?previous:{playerId:player.playerId,status,reason:''})}>{status==='LATE_ADDED'?'Added late':'No-show'}</button>);
-  return <details className="draft-admin admin-workspace" id={PAIRING_ID} open={over||!!plan||!!receipt||undefined}><summary>Emperor · main Battle pairing</summary>
+  return <details className="draft-admin admin-workspace" id={PAIRING_ID} open={over||!!plan||!!receipt||undefined}><summary>Main Battle pairing</summary>
     {plan&&<section className="admin-confirmation proposed-draw" ref={proposal} tabIndex={-1} aria-label="Review draw">
+      {plan.stale?<p>Attendance changed. Draw again before approval.</p>:<>
       <h4>Proposed draw · {plan.pairingMode==='RANDOM'?'Random':'League Elo'}</h4>
       {plan.matches.map((match,i)=><p key={i}>{formatName(match.format)} ·  {match.participants.map(p=>`${p.steamName}${p.team?` · side ${p.team}`:''}`).join(' / ')}</p>)}
-      {!!plan.sittingOutPlayerIds.length&&<p>Sitting out: {plan.sittingOutPlayerIds.map(id=>confirmed.find(p=>p.playerId===id)?.steamName??'Unknown player').join(', ')}</p>}
-      <button className="primary" disabled={disabled||!repository.approveEventPairing} onClick={()=>void save(()=>repository.approveEventPairing!(data.event.eventId,plan.planId),'Main Battle pairings approved.',false)}>Approve this draw</button>
+      {!!plan.sittingOutPlayerIds.length&&<p>Sitting out: {plan.sittingOutPlayerIds.map(id=>(plan.sittingOut??confirmed).find(p=>p.playerId===id)?.steamName??'Unknown player').join(', ')}</p>}
+      <button className="primary" disabled={disabled||!repository.approveEventPairing} onClick={()=>void save(()=>repository.approveEventPairing!(data.event.eventId,plan.planId,plan.reviewRevision),'Main Battle pairings approved.',false)}>Approve this draw</button></>}
+      <button disabled={disabled} onClick={()=>void draw(false)}>Draw again</button>
     </section>}
     {(saving||receipt&&!plan)&&<p role="status" tabIndex={-1} ref={feedback} className="admin-success">{saving||receipt}</p>}
-    <p><strong>{present.length} of {data.signup.confirmedCount} there.</strong> {!plan&&pairingAdvice(present.map(player=>player.steamName),unresolved,over)}</p>
+    {admin&&<>
+    {recovery?.problem&&<p role="alert">{recovery.problem}</p>}
+    {recoveryOnly&&recovery?.planId&&<p>Awaiting the Emperor’s private review.</p>}
+    <p><strong>{present.length} of {data.signup.confirmedCount} there.</strong> {!plan&&!recoveryOnly&&pairingAdvice(present.map(player=>player.steamName),unresolved,over)}</p>
     {over&&!present.length&&unresolved>0&&onReschedule&&<button type="button" onClick={onReschedule}>Move the kickoff</button>}
     {over&&repository.markEventAttendance&&<>
       {open.length>0&&<ul className="attendance-open" aria-label="Not checked in">{open.map(player=><li key={player.playerId}><span>{player.steamName}</span>{settle(player)}</li>)}</ul>}
@@ -86,10 +94,11 @@ export function MainPairingControls({data,repository,busy,act,onUpdated,now=Date
       </div>}
     </>}
     {over&&confirmed.length>0&&<CloseWithoutMain data={data} repository={repository} busy={disabled} act={act} onUpdated={()=>onUpdated()}/>}
+    </>}
     <label>Draw method<select disabled={disabled} value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="RANDOM">Random teams</option><option value="ELO_BALANCED">Balance by League Elo</option></select></label><p>Uneven teams follow Season standings.</p>
-    <button disabled={disabled||present.length<2||!complete} onClick={()=>void draw(false)}>{plan?'Draw again':'Draw main Battles'}</button>
-    {unresolved>0&&present.length>=2&&<><label>Force draw reason<textarea disabled={disabled} minLength={8} maxLength={1000} value={forceReason} onChange={e=>setForceReason(e.target.value)}/></label>
-      <button disabled={disabled||forceReason.trim().length<8} onClick={()=>void draw(true)}>Draw only those who are there</button></>}
+    {admin&&!plan&&!recoveryOnly&&<button disabled={disabled||present.length<2||!complete} onClick={()=>void draw(false)}>Draw main Battles</button>}
+    {admin&&!recovery?.problem&&(recoveryOnly||unresolved>0)&&present.length>=2&&<><label>Force draw reason<textarea disabled={disabled} minLength={8} maxLength={1000} value={forceReason} onChange={e=>setForceReason(e.target.value)}/></label>
+      <button disabled={disabled||forceReason.trim().length<8} onClick={()=>void draw(true)}>{recoveryOnly?(recovery?.planId?'Force a replacement draw':'Force a draw'):'Draw only those who are there'}</button></>}
   </details>;
 }
 
@@ -133,7 +142,7 @@ export function EmperorBattleControls({data,gameId,repository,onUpdated,onReplac
   const standing=game.players.filter(p=>game.result?.winningPlayerIds?.includes(p.playerId));
   const upheld=<><p><strong>The existing result stays{standing.length?`: ${named(standing)} won`:''}.</strong></p>{recorded&&<MapComparison announced={announced} recorded={recorded}/>}</>;
   if(!controls.visible)return null;
-  return <details open className="draft-admin admin-workspace" onClickCapture={e=>{const button=(e.target as HTMLElement).closest('button');if(button)actionLabel.current=button.textContent??'Battle administration';}}><summary>Emperor · Battle controls</summary>{error&&<p className="admin-error" role="alert">{error}</p>}{controls.reason&&<label>Review or exception reason<textarea maxLength={1000} minLength={8} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
+  return <details open className="draft-admin admin-workspace" onClickCapture={e=>{const button=(e.target as HTMLElement).closest('button');if(button)actionLabel.current=button.textContent??'Battle administration';}}><summary>Battle controls</summary>{error&&<p className="admin-error" role="alert">{error}</p>}{controls.reason&&<label>Review or exception reason<textarea maxLength={1000} minLength={8} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
     {confirmation&&<section className="admin-confirmation admin-consequential" aria-label="Confirm Battle administration"><h4>Confirm this Battle operation</h4>{confirmation.consequence??<p>Review the selected operation, players, winner and source above.</p>}<p>Your recorded reason: {confirmation.label}</p><div className="admin-actions"><button disabled={busy} onClick={()=>setConfirmation(null)}>Back to review</button><button className="primary" disabled={busy} onClick={()=>void execute(confirmation.action)}>Confirm reviewed operation</button></div></section>}
     {sourceHash&&controls.review&&<div>{exception&&<><MapComparison announced={exception.announcedMaps} recorded={exception.recordedMap!}/>
         {onReplace&&!game.resultDisputeOpen&&<button type="button" className="primary" onClick={onReplace}>Replace recording</button>}<h4>Accept as an exception</h4></>}

@@ -2,10 +2,13 @@ import {operationalMainTerms,ZERO_EVENT_BATTLE_GOLD} from "../../services/operat
 import {civilizationSetFromConfig} from '../../domain/civilizationCatalogue.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { requireAdmin } from "../../auth/authorization.js";
+import {attendanceRevision,formationAuthority,requireReviewed,requireReviewer} from '../../services/formationReview.js';
+import {assertSeasonOpen} from '../../services/seasonLock.js';
+import {competitionId} from '../../services/competitionInput.js';
+import { requireLeaguePlayer } from "../../auth/authorization.js";
 import { db } from "../../config/firebase.js";
 import { callableOptions } from "../../config/runtime.js";
-import { collections, leagueStateDocumentId } from "../../domain/collections.js";
+import { collections } from "../../domain/collections.js";
 import type {
   CompetitionStyle,
   GameConfiguration,
@@ -27,12 +30,14 @@ interface ApproveMatchPlanInput {
   requestId: string;
   eventId: string;
   planId: string;
+  reviewRevision:string;
 }
 
 interface EventForApproval {
   startsAt?:Timestamp;checkInClosesAt?:Timestamp;checkInOpensAt?:Timestamp;
   seasonId?: string;
   status?: string;
+  officialMatchIds?:string[];approvedMatchPlanId?:string;
   currentMatchPlanId?: string | null;
   gameConfig?: GameConfiguration;
   scoringSnapshot?: ScoringSnapshot;
@@ -41,7 +46,7 @@ interface EventForApproval {
 }
 
 interface MatchPlanForApproval {
-  forced?:boolean;forceReason?:string;plannerVersion?:string;eligiblePlayerIds?:string[];
+  sittingOutPlayerIds?:string[];rosterRevision?:string;forced?:boolean;forceReason?:string;plannerVersion?:string;eligiblePlayerIds?:string[];
   status?: string;
   competitionStyle?: CompetitionStyle;
   matches?: ProposedMatch[];
@@ -49,21 +54,22 @@ interface MatchPlanForApproval {
 }
 
 export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptions, async (request) => {
-  const actor = await requireAdmin(request);
+  const actor = await requireLeaguePlayer(request);
   const { requestId, eventId, planId } = request.data;
 
-  if (!eventId || !planId) {
-    throw new HttpsError("invalid-argument", "eventId and planId are required.");
-  }
+  competitionId(eventId,'Event');
+  competitionId(planId,'Match Plan');
 
   const eventRef = db.collection(collections.events).doc(eventId);
   const planRef = eventRef.collection("matchPlans").doc(planId);
 
   const transactionResult = await db.runTransaction(async (transaction) => {
-    const [eventSnapshot, planSnapshot, leagueSnapshot] = await Promise.all([
+    const authority=await formationAuthority(transaction,actor);
+    requireReviewer(authority);
+    const leagueSnapshot=authority.league;
+    const [eventSnapshot, planSnapshot] = await Promise.all([
       transaction.get(eventRef),
       transaction.get(planRef),
-      transaction.get(db.collection(collections.leagueState).doc(leagueStateDocumentId)),
     ]);
 
     if (!eventSnapshot.exists) {
@@ -83,6 +89,9 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
       };
     }
 
+    if(event.officialMatchIds?.length||event.approvedMatchPlanId)
+      throw new HttpsError('failed-precondition','Main scoring slots are already reserved. Keep the approved Battles.');
+    await assertSeasonOpen(ref=>transaction.get(ref),event.seasonId);
     if (event.status !== "PUBLISHED" && event.status !== "ACTIVE") {
       throw new HttpsError("failed-precondition", "Only published or active Events can approve a Match Plan.");
     }
@@ -102,13 +111,21 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
       throw new HttpsError("failed-precondition", "Match Plan contains no proposed Matches.");
     }
 
-    if(['MATCH_PLANNER_V2','MATCH_PLANNER_V3'].includes(plan.plannerVersion??'')){
-        const attendance=await transaction.get(eventRef.collection('participants'));
-      const missing=attendance.docs.some(d=>d.data().rsvp==='YES'&&d.data().signupState==='CONFIRMED'&&!['CHECKED_IN','LATE_ADDED','NO_SHOW'].includes(d.data().attendanceStatus));
-      if(missing&&!(plan.plannerVersion==='MATCH_PLANNER_V3'&&plan.forced&&plan.forceReason))throw new HttpsError('failed-precondition','Complete check-in before approving teams.');
-      const current=attendance.docs.filter(d=>d.data().rsvp==='YES'&&d.data().signupState==='CONFIRMED'&&['CHECKED_IN','LATE_ADDED'].includes(d.data().attendanceStatus)).map(d=>d.id).sort();
-      if(JSON.stringify(current)!==JSON.stringify([...(plan.eligiblePlayerIds??[])].sort()))throw new HttpsError('failed-precondition','Attendance changed; generate and review a new Match plan.');
-    }
+    const attendance=await transaction.get(eventRef.collection('participants'));
+    if(plan.rosterRevision&&attendanceRevision(attendance)!==plan.rosterRevision)
+      throw new HttpsError('failed-precondition','Attendance changed. Draw again.');
+    requireReviewed(request.data.reviewRevision,authority.revision,planSnapshot,attendance);
+    const missing=attendance.docs.filter(d=>d.data().rsvp==='YES'&&d.data().signupState==='CONFIRMED'&&
+      !['CHECKED_IN','LATE_ADDED','NO_SHOW'].includes(d.data().attendanceStatus)).map(d=>d.id).sort();
+    if(missing.length&&!(plan.plannerVersion==='MATCH_PLANNER_V3'&&plan.forced&&plan.forceReason&&
+      JSON.stringify(missing)===JSON.stringify([...(planSnapshot.data()?.missingCheckInPlayerIds??[])].sort())))
+      throw new HttpsError('failed-precondition','Complete check-in before approving teams.');
+    const current=attendance.docs.filter(d=>d.data().rsvp==='YES'&&d.data().signupState==='CONFIRMED'&&
+      ['CHECKED_IN','LATE_ADDED'].includes(d.data().attendanceStatus)).map(d=>d.id).sort();
+    const planned=[...plan.matches.flatMap(match=>match.participants.map(p=>p.playerId)),...(plan.sittingOutPlayerIds??[])].sort();
+    if(!current.length||JSON.stringify(current)!==JSON.stringify(planned)||
+      plan.eligiblePlayerIds&&JSON.stringify(current)!==JSON.stringify([...plan.eligiblePlayerIds].sort()))
+      throw new HttpsError('failed-precondition','Attendance changed. Generate and review a new Match Plan.');
     let seasonRules;
     try {seasonRules=validateSeasonScoringRules(event.scoringSnapshot.rules);}
     catch(error){throw new HttpsError("failed-precondition",(error as Error).message);}
@@ -121,8 +138,12 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
     const slotSnapshots=await Promise.all(slots.map(slot=>transaction.get(slot.ref)));
     if(slotSnapshots.some(snapshot=>snapshot.exists))throw new HttpsError("failed-precondition","A main scoring slot is already reserved; keep the existing designated Match.");
     const emperorSnapshot=await transaction.get(db.collection(collections.players));
-    const emperorPlayerId=leagueSnapshot.data()?.currentEmperorPlayerId ??
-      emperorSnapshot.docs.find(document=>document.data().role==="ADMIN"&&document.data().membershipStatus==="ACTIVE")?.id ?? null;
+    const emperorPlayerId=actor.playerId;
+    const players=new Map(emperorSnapshot.docs.map(document=>[document.id,document.data()]));
+    const members=await transaction.get(db.collection(collections.seasons).doc(event.seasonId).collection('participants'));
+    const entered=new Set(members.docs.filter(d=>d.data().status==='ENTERED').map(d=>d.id));
+    if(current.some(id=>players.get(id)?.membershipStatus!=='ACTIVE'||!entered.has(id)))
+      throw new HttpsError('failed-precondition','The eligible roster changed. Resolve attendance and draw again.');
     const pinnedScoring=seasonRules ? seasonScoringSnapshot({...seasonRules,act:"MAIN",emperorPlayerId}):event.scoringSnapshot;
     if(seasonRules) {
       try{for(const proposed of plan.matches) {
@@ -144,7 +165,6 @@ export const adminApproveMatchPlan = onCall<ApproveMatchPlanInput>(callableOptio
     const scoringSnapshot = pinnedScoring;
     const goldRewardSnapshot = event.goldRewardSnapshot;
 
-    const players=new Map(emperorSnapshot.docs.map(document=>[document.id,document.data()]));
     plan.matches.forEach((proposedMatch, index) => {
       const matchNumber = index + 1;
       const matchId = `${planId}-M${matchNumber}`;

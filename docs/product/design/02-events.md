@@ -113,7 +113,9 @@ Main Event kickoff anchors automatic timing suggestions. Warmup and registration
 
 **Event administration (desktop retest, 30 December 2026).** Before confirmation compare the effective timetable, including automatic signup, check-in, Warmup and guest deadlines. Show dates in Event time, identify manual choices and call out windows that open immediately. Keep affected and protected Battle orders visible. Each reason and confirmation belongs to its operation and target. Clear it on success or a target change. Retain the draft on failure and show saving and confirmation feedback.
 
-After drawing, the Emperor reviews the proposed sides and anyone sitting out in the Council. *Review draw* returns directly to a pending proposal after reopening. Approve only the displayed plan once. Keep the chosen tab. Checked-in players wait for draw approval without seeing proposed sides. Once published, *Enter Field of Battle* opens their assigned Battle.
+Only the designated Emperor privately reviews a proposed Main Battle draw, including after a refresh, and can approve or draw again without administrative permission. An administrator may force a draw or replacement with a recorded reason before approval. That recovery returns a receipt without sides. A change to the roster, account, designation or proposal invalidates an old review. The player Council still requires official participation.
+
+After drawing, the Emperor reviews the proposed sides and anyone sitting out in the private draw dialog. *Review draw* returns directly to a pending proposal after reopening. Approve only the displayed plan once. Keep the chosen tab. Checked-in players wait for draw approval without seeing proposed sides. Once published, *Enter Field of Battle* opens their assigned Battle.
 
 ## Another map than announced
 Owner decision, 28 December 2026. When the recording proves another map than announced, nobody can accept the result in the ordinary way: not the Emperor, and not the players by confirming a report.

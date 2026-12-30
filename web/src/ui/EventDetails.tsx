@@ -66,7 +66,8 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const [council,setCouncil]=useState(!!props.adminReceipt?.message||!!props.controls&&props.data.event.status!=='DRAFT'),[editing,setEditing]=useState(false),[publishing,setPublishing]=useState(false);
   const crown=useRef<HTMLButtonElement>(null);
   const revealCouncilError=useCallback((node:HTMLDivElement|null)=>{node?.scrollIntoView?.({block:'nearest'});},[]);
-  const restoreCrown=useCallback(()=>crown.current?.focus(),[]);
+  const reviewLink=useRef<HTMLButtonElement>(null);
+  const restoreCrown=useCallback(()=>(crown.current??reviewLink.current)?.focus(),[]);
   const seenLetters=useRef(new Set<string>());
   const [eliminations,showEliminations]=useState(false);
   const [storyOpen,setStoryOpen]=useState(false),[leaving,setLeaving]=useState(false);
@@ -171,7 +172,8 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
   const requestRoundoff=props.roundoffState?.request;
   useEffect(()=>{if(tab==='roundoff'&&!verdictSealed)requestRoundoff?.();},[tab,verdictSealed]);// eslint-disable-line react-hooks/exhaustive-deps
   const step=eventComplete?undefined:nextStep({event:event.record,battles:official,viewerId:data.viewer.playerId,warmup:data.warmup,points:ownPoints},now);
-  const proposed=admin&&!inactive&&!mains.length&&data.pairingPlan?.status==='PROPOSED';
+  const proposed=!preview&&!inactive&&!mains.length&&snapshot.emperor?.playerId===data.viewer.playerId&&
+    snapshot.viewer?.playerId===data.viewer.playerId&&data.pairingPlan?.status==='PROPOSED'&&!!data.pairingPlan.reviewRevision;
   const adminUpdated=(message?:string,pairing=true)=>{
     props.onAdminReceipt?.(message,pairing);
     setCouncil(!!message);
@@ -247,7 +249,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       </div>
       <div className="event-icons">
         <button className="event-campaign-trigger" aria-label="Campaign Briefing" title="Campaign Briefing" onClick={()=>setStoryOpen(true)} aria-haspopup="dialog"><ScrollText size={21}/></button>
-        {admin&&<button ref={crown} aria-label="Emperor’s Council" title={councilNote} aria-description={councilNote} aria-haspopup="dialog" onClick={()=>setCouncil(true)}><Crown size={21}/>{!!data.finalisation?.blockers.length&&<b>{data.finalisation.blockers.length}</b>}{!data.finalisation?.blockers.length&&!!data.finalisation?.notices?.length&&<i aria-label="Information">i</i>}</button>}
+        {admin&&<button ref={crown} aria-label="Event administration" title={councilNote} aria-description={councilNote} aria-haspopup="dialog" onClick={()=>setCouncil(true)}><Crown size={21}/>{!!data.finalisation?.blockers.length&&<b>{data.finalisation.blockers.length}</b>}{!data.finalisation?.blockers.length&&!!data.finalisation?.notices?.length&&<i aria-label="Information">i</i>}</button>}
       </div>
       {roundoffPending&&warmups.filter(mine).length>1&&<DetailLoadState label="Counted warm-up note" error={props.roundoffState?.error} retry={props.roundoffState!.retry}/>}
       {countedWarmup&&<EventWarmupNote key={data.event.eventId+'/'+data.viewer.playerId} note={countedWarmup} event={data.event} matches={official} openMatch={openMatch}/>}
@@ -263,15 +265,15 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
     {step&&<NextStrip step={step} now={now} timezone={data.event.timezone} busy={actionDisabled} ref={answer} run={takeStep}
       quiet={step.act?.kind==='WARMUP'&&tab==='battles'||step.act?.kind==='VERDICT'&&tab==='roundoff'}
       label={step.state==='paired'&&mains.some(match=>match.matchId===step.act?.matchId)?'Enter Field of Battle':step.act?.kind==='REGISTER'&&!snapshot.enteredSeason?'Enter season first':undefined}/>}
-      {proposed&&<div className="draw-link"><button type="button" onClick={()=>setCouncil(true)}>Review draw</button></div>}</div>
+      {proposed&&<div className="draw-link"><button ref={reviewLink} type="button" onClick={()=>setCouncil(true)}>Review draw</button></div>}</div>
     {tabs.map(id=><span key={id} id={`${tabId}-${id}-phase`} hidden>{[mark(id)==='complete'&&'Your part is done.',mark(id)==='locked'&&'Locked. '+lockedBecause,tabState(id)==='active'&&'This is the current phase.',attention(id)&&'Something here waits for you.'].filter(Boolean).join(' ')}</span>)}
     <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="event-tab-panel">
     {!admin&&<EventLifecycle data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
-    {admin&&council&&<RoundTableDialog council title="Emperor’s Council · Event administration" onClose={()=>{props.onAdminReceipt?.();setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
+    {(admin||proposed)&&council&&<RoundTableDialog council title={admin?'Event administration':'Emperor · Review draw'} onClose={()=>{props.onAdminReceipt?.();setCouncil(false);setEditing(false);}} returnFocus={restoreCrown}>
       {props.actionError&&<div className="alert" role="alert" ref={revealCouncilError}>{props.actionError}</div>}
       {props.adminReceipt?.message&&!props.adminReceipt.pairing&&<p role="status" className="admin-success">{props.adminReceipt.message}</p>}
-      <EventLifecycle onSaved={message=>adminUpdated(message,false)} key={JSON.stringify([event.id,data.viewer.playerId,props.authUid,editing])} showClosure editing={editing} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>
-      {snapshot.viewer?.role==='ADMIN'&&!mains.length&&!inactive&&<MainPairingControls key={JSON.stringify([event.id,data.viewer.playerId,props.authUid])} data={data} repository={repository} busy={busy} act={act} receipt={props.adminReceipt?.pairing?props.adminReceipt.message:undefined} onUpdated={adminUpdated} now={now} onReschedule={()=>setEditing(true)}/>}
+      {admin&&<EventLifecycle onSaved={message=>adminUpdated(message,false)} key={JSON.stringify([event.id,data.viewer.playerId,props.authUid,editing])} showClosure editing={editing} data={data} repository={repository} busy={busy} act={act} preview={preview} onUpdated={onUpdated}/>}
+      {(proposed||admin&&snapshot.viewer?.role==='ADMIN')&&!mains.length&&!inactive&&<MainPairingControls key={JSON.stringify([event.id,data.viewer.playerId,props.authUid,data.viewer.role])} data={proposed?data:{...data,pairingPlan:null}} repository={repository} busy={busy} act={act} receipt={props.adminReceipt?.pairing?props.adminReceipt.message:undefined} onUpdated={adminUpdated} now={now} onReschedule={()=>setEditing(true)}/>}
       {!preview&&data.viewer.role==='ADMIN'&&data.event.finalEventEconomy&&data.event.warmupEnabled!==false&&
         data.event.warmupClosesAt&&Date.parse(data.event.warmupClosesAt)<=now&&repository.warmupByeReviews&&repository.reviewWarmupBye&&
         <WarmupByeReviews key={data.event.eventId+'/'+repository.currentAuthUid?.()} eventId={data.event.eventId}

@@ -1,3 +1,4 @@
+import {getEventDetail as readDraw} from '../lib/queries/getEventDetail.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -54,6 +55,7 @@ test('Nov 9 two-Event pilot: normal admin commands produce four separate 1v1 Bat
    }));
    const approved=await adminApproveMatchPlan.run(req({
      requestId:'approve-'+eventId,eventId,planId:planned.planId,
+     reviewRevision:(await readDraw.run(req({eventId,section:'essential'}))).pairingPlan.reviewRevision,
    }));
    assert.equal(approved.officialMatchIds.length,1);
    const [w,m]=[warmups.matchIds[0],approved.officialMatchIds[0]];

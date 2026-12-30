@@ -26,7 +26,7 @@ These systems may complement one another but must not become interchangeable.
 
 ## Imperial identity
 
-The Emperor administers the Empire. Participating players are its Retainers.
+The Emperor is the active player designated by the league. Participating players are its Retainers. Administrator permission is private and independent of that office. A player may hold both. Names and permissions never confer the title. If the designation is absent or invalid, withhold the title until the owner resolves it. Keep historical attribution and agreed terms intact.
 
 Heraldry, portraits, distinctions, titles, trophies, scrolls and ceremonies should give players a meaningful sense of belonging and progression.
 

@@ -383,7 +383,8 @@ function PlayerProfileExperience(props:ViewProps&ProfileLoadingProps&{summaryPla
         <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <div className="profile-name"><HeraldicShield player={profilePlayer}/><div>
         <h2>{new Player(profilePlayer).name}</h2>
-        <div className="retainer-identity">{living?<PlayerLivingHistory repository={props.repository} ownerId={ownerId} identityOnly={revealed}/>:props.retainerSummary?.('identity')??<h3>Retainer</h3>}</div></div></div>
+        {ownerId===snapshot.emperor?.playerId&&<strong>Emperor</strong>}
+        <div className="retainer-identity">{living?<PlayerLivingHistory repository={props.repository} ownerId={ownerId} identityOnly={revealed}/>:props.retainerSummary?.('identity')??(ownerId===snapshot.emperor?.playerId?null:<h3>Retainer</h3>)}</div></div></div>
       <nav className="profile-ways" aria-label="More of this Retainer">
         {!props.managedChronicle&&<button type="button" className="profile-chronicle-trigger" onClick={()=>setChronicleOpen(true)}><BookOpen size={18} aria-hidden="true"/>Chronicle</button>}
         {!fresh&&<button type="button" onClick={()=>record.current?.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})}><Swords size={18} aria-hidden="true"/>Personal Battle Record</button>}</nav>

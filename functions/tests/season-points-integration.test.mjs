@@ -27,13 +27,18 @@ function fixture({diplo=true,count=5,version='AOF_SEASON_POINTS_V1'}={}) {
     ["events/e1",{seasonId:"s1",status:"PUBLISHED",startsAt:Timestamp.fromMillis(Date.now()+3*86400000),currentMatchPlanId:"plan1",gameConfig:{...config,diplomacyEnabled:diplo},scoringSnapshot,goldRewardSnapshot:{matchCompletion:1,matchWin:2}}],
     ["events/e1/matchPlans/plan1",{status:"PROPOSED",matches:[{format:"FFA",participants}]}]];
   for(const p of participants)entries.push(["players/"+p.playerId,{steamName:p.playerId,role:p.playerId==="p"+count?"ADMIN":"PLAYER",membershipStatus:"ACTIVE",goldBalance:0}],
+    ["events/e1/participants/"+p.playerId,{rsvp:"YES",signupState:"CONFIRMED",attendanceStatus:"CHECKED_IN"}],
     ["authLinks/"+p.playerId,{playerId:p.playerId}],["seasons/s1/participants/"+p.playerId,{status:"ENTERED"}]);
   return memoryFirestore(entries);
 }
+async function approveReviewed(input){
+  const detail=await getEventDetail.run({...input,data:{eventId:input.data.eventId,section:'essential'}});
+  return adminApproveMatchPlan.run({...input,data:{...input.data,reviewRevision:detail.pairingPlan?.reviewRevision}});
+}
 const process=()=>processMatchRewards({matchId:"plan1-M1",requestId:"system-run"},system);
 const standing=(db,id)=>db.get("seasons/s1/standings/"+id)?.leaguePoints;
-async function accept(winners=["p1","p2"]) {
-  await adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
+async function accept(winners=["p1","p2"],reviewer="p5") {
+  await approveReviewed(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"},reviewer));
   await submitGameResult.run(request({matchId:"plan1-M1",gameId:"G1",winnerPlayerIds:winners},"p1"));
   await respondToGameResult.run(request({matchId:"plan1-M1",gameId:"G1",submissionId:"p1",response:"CONFIRM"},"p3"));
 }
@@ -47,11 +52,11 @@ test("approved coalition pins Emperor and slots; accepted result scores once",as
   assert.equal(db.get("seasons/s1/standings/p1").mainEventWins,1);assert.equal(db.get("players/p1").goldBalance,3);
 });
 test("coalition members cannot confirm together; no-diplo cannot accept joint winners",async()=>{
-  const db=fixture();await adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
+  const db=fixture();await approveReviewed(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
   await submitGameResult.run(request({matchId:"plan1-M1",gameId:"G1",winnerPlayerIds:["p1","p2"]},"p1"));
   await assert.rejects(respondToGameResult.run(request({matchId:"plan1-M1",gameId:"G1",submissionId:"p1",response:"CONFIRM"},"p2")),/nonwinner/);
   assert.equal(db.get("matches/plan1-M1").canonicalResult,null);
-  fixture({diplo:false});await adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
+  fixture({diplo:false});await approveReviewed(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
   await assert.rejects(submitGameResult.run(request({matchId:"plan1-M1",gameId:"G1",winnerPlayerIds:["p1","p2"]},"p1")),/diplomatic/);
 });
 test("joint-to-solo correction reconciles victory, bounty, wins and Gold",async()=>{
@@ -76,7 +81,7 @@ test("main slots reject another plan before writing duplicate Matches",async()=>
   const db=fixture();await accept();
   db.set("events/e1",{...db.get("events/e1"),currentMatchPlanId:"plan2"});
   db.set("events/e1/matchPlans/plan2",{...db.get("events/e1/matchPlans/plan1"),status:"PROPOSED"});
-  await assert.rejects(adminApproveMatchPlan.run(request({requestId:"approve-main-2",eventId:"e1",planId:"plan2"})),/already reserved/);
+  await assert.rejects(approveReviewed(request({requestId:"approve-main-2",eventId:"e1",planId:"plan2"})),/already reserved/);
   assert.equal(db.has("matches/plan2-M1"),false);
 });
 test("week-before warm-ups own separate slots and award 3/1 once",async()=>{
@@ -148,7 +153,7 @@ test("correcting a rated solo win to a coalition removes obsolete rating history
 
 test('starter corrections preserve reservations and never award no-show points',async()=>{
   const {adminConfirmMatchStarters}=await import('../lib/commands/events/confirmMatchStarters.js');
-  const db=fixture({diplo:false});await adminApproveMatchPlan.run(request({requestId:'approve-starters-1',eventId:'e1',planId:'plan1'}));
+  const db=fixture({diplo:false});await approveReviewed(request({requestId:'approve-starters-1',eventId:'e1',planId:'plan1'}));
   const confirm={requestId:'confirm-starters-1',matchId:'plan1-M1',starterPlayerIds:['p1','p2','p3'],reason:'Two planned players did not attend',confirmUnplayed:true};
   db.set('matches/plan1-M1/games/G1/recordingIngress/already-received',{state:'RECEIVED'});
   await assert.rejects(adminConfirmMatchStarters.run(request(confirm)),/before play/);
@@ -162,7 +167,7 @@ test('starter corrections preserve reservations and never award no-show points',
 });
 test('fractional coalition corrections retain exact units and mask disputed balances',async()=>{
   const {POINT_UNITS}=await import('../lib/engines/seasonPoints.js');
-  const db=fixture({count:8});await adminApproveMatchPlan.run(request({requestId:'approve-fractions-1',eventId:'e1',planId:'plan1'},'p8'));
+  const db=fixture({count:8});await approveReviewed(request({requestId:'approve-fractions-1',eventId:'e1',planId:'plan1'},'p8'));
   let count=7;
   await submitGameResult.run(request({matchId:'plan1-M1',gameId:'G1',winnerPlayerIds:Array.from({length:count},(_,i)=>'p'+(i+1))},'p1'));
   await respondToGameResult.run(request({matchId:'plan1-M1',gameId:'G1',submissionId:'p1',response:'CONFIRM'},'p8'));
@@ -179,8 +184,8 @@ test('fractional coalition corrections retain exact units and mask disputed bala
   }
 });
 async function seriesFixture(){
-  const db=fixture();const plan=db.get('events/e1/matchPlans/plan1');plan.matches=[{format:'ONE_V_ONE',participants:[{playerId:'p1',team:1,slot:1},{playerId:'p5',team:2,slot:2}]}];
-  await adminApproveMatchPlan.run(request({requestId:'approve-series-1',eventId:'e1',planId:'plan1'}));
+  const db=fixture();const plan=db.get('events/e1/matchPlans/plan1');plan.sittingOutPlayerIds=['p2','p3','p4'];plan.matches=[{format:'ONE_V_ONE',participants:[{playerId:'p1',team:1,slot:1},{playerId:'p5',team:2,slot:2}]}];
+  await approveReviewed(request({requestId:'approve-series-1',eventId:'e1',planId:'plan1'}));
   db.get('matches/plan1-M1').seriesRule={maxGames:3,gamesRequiredToWin:2};
   db.set('matches/plan1-M1/games/G2',{...db.get('matches/plan1-M1/games/G1'),gameNumber:2});
   for(const gameId of ['G1','G2']){
@@ -214,7 +219,7 @@ test("an Event keeps its version through late approval and for every Warmup adde
     await adminCreateEventWarmups.run(request({requestId:"create-warmup-1",eventId:"e1",pairs:warmupPairs,gameConfig:config}));
     await firestore.runTransaction(async tx=>{const ref=firestore.collection("events").doc("e1");
       writeWarmup(tx,ref,{...db.get("events/e1"),warmupPolicy:{gameConfig:config}},["p3","p4"],"added",Timestamp.now());});
-    await adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
+    await approveReviewed(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
     for(const id of ["e1-W1","added","plan1-M1"])assert.equal(db.get("matches/"+id).scoringSnapshot.rules.modelVersion,version,id);
     const main=db.get("matches/plan1-M1").scoringSnapshot;
     assert.deepEqual(main,{...stored,rules:{...stored.rules,emperorPlayerId:"p5"}});
@@ -225,7 +230,7 @@ test("an Event keeps its version through late approval and for every Warmup adde
 test("an unknown Event version is refused before anything is written",async()=>{
   const db=fixture(),event=db.get("events/e1");
   db.set("events/e1",{...event,scoringSnapshot:{...event.scoringSnapshot,rules:{...event.scoringSnapshot.rules,modelVersion:"AOF_SEASON_POINTS_V3"}}});
-  await assert.rejects(adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"})),/Unsupported season points version/);
+  await assert.rejects(approveReviewed(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"})),/Unsupported season points version/);
   await assert.rejects(adminCreateEventWarmups.run(request({requestId:"create-warmup-1",eventId:"e1",pairs:warmupPairs,gameConfig:config})),/Unsupported season points version/);
   await assert.rejects(firestore.runTransaction(async tx=>writeWarmup(tx,firestore.collection("events").doc("e1"),
     {...db.get("events/e1"),warmupPolicy:{gameConfig:config}},["p3","p4"],"added",Timestamp.now())),/Unsupported season points version/);
@@ -259,9 +264,10 @@ test("version 2 source triggers add and withdraw placements beside a nine-point 
 test("one Season mixes both versions; a dispute or correction touches only its own Event and numbers",async()=>{
   const db=fixture();await accept();await process();
   const snapshot=seasonScoringSnapshot({modelVersion:V2,act:"MAIN",diplomacyEnabled:true,placementPolicy:"NONE",emperorPlayerId:null});
-  db.set("events/e2",{...db.get("events/e1"),scoringSnapshot:snapshot,currentMatchPlanId:"plan2",officialMatchIds:[]});
+  db.set("events/e2",{...db.get("events/e1"),scoringSnapshot:snapshot,currentMatchPlanId:"plan2",approvedMatchPlanId:null,matchPlanStatus:null,officialMatchIds:[]});
+  for(const p of db.get("matches/plan1-M1").participants)db.set("events/e2/participants/"+p.playerId,db.get("events/e1/participants/"+p.playerId));
   db.set("events/e2/matchPlans/plan2",{status:"PROPOSED",matches:[{format:"FFA",participants:db.get("matches/plan1-M1").participants}]});
-  await adminApproveMatchPlan.run(request({requestId:"approve-main-2",eventId:"e2",planId:"plan2"}));
+  await approveReviewed(request({requestId:"approve-main-2",eventId:"e2",planId:"plan2"}));
   await submitGameResult.run(request({matchId:"plan2-M1",gameId:"G1",winnerPlayerIds:["p2","p3"]},"p2"));
   await respondToGameResult.run(request({matchId:"plan2-M1",gameId:"G1",submissionId:"p2",response:"CONFIRM"},"p4"));
   const second=()=>processMatchRewards({matchId:"plan2-M1",requestId:"system-run-2"},system);
@@ -285,7 +291,7 @@ test("repeated corrections of shared victories never lose a Main Event win to ro
   const seven=["p1","p2","p3","p4","p5","p6","p7"];
   for(const version of [V1,V2]) {
     const db=fixture({count:8,version});db.set("players/p5",{...db.get("players/p5"),role:"ADMIN"});
-    await accept();await process();
+    await accept(["p1","p2"],"p8");await process();
     const wins=()=>seven.map(id=>db.get("seasons/s1/standings/"+id).mainEventWins);
     // p3 has no win, shares with one other, shares seven ways, has none, then wins alone.
     const steps=[["p3","p4"],seven,["p1"],["p3"]];
@@ -298,7 +304,7 @@ test("repeated corrections of shared victories never lose a Main Event win to ro
 
 test("Event details carry only the version and diplomacy that the points line announces",async()=>{
   for(const version of [V1,V2]) {
-    fixture({version});await adminApproveMatchPlan.run(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
+    fixture({version});await approveReviewed(request({requestId:"approve-main-1",eventId:"e1",planId:"plan1"}));
     const detail=await getEventDetail.run(request({eventId:"e1"},"p1"));
     assert.deepEqual(detail.matches.map(match=>match.scoringRules),[{modelVersion:version,diplomacyEnabled:true}]);
   }

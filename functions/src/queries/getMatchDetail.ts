@@ -112,7 +112,7 @@ function forReader(qualification:Record<string,unknown>|null|undefined,admin:boo
 export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (request) => {
   const actor = await requireLeaguePlayer(request);
   const matchId = request.data.matchId?.trim();
-  if (!matchId) throw new HttpsError("invalid-argument", "matchId is required.");
+  if (!matchId || matchId.includes("/")) throw new HttpsError("invalid-argument", "matchId is required.");
 
   const matchRef = db.collection(collections.matches).doc(matchId);
   const [matchSnapshot, gamesSnapshot, playersSnapshot, draftsSnapshot] = await Promise.all([
@@ -121,7 +121,7 @@ export const getMatchDetail = onCall<MatchDetailInput>(callableOptions, async (r
     db.collection(collections.players).get(),
     matchRef.collection("civilizationDrafts").get(),
   ]);
-  if (!matchSnapshot.exists) throw new HttpsError("not-found", "Match not found.");
+  if (!matchSnapshot.exists || matchSnapshot.data()?.status === "PROPOSED") throw new HttpsError("not-found", "Match not found.");
 
   const match = matchSnapshot.data() as MatchDocument;
   const eventRef=match.eventId?db.collection(collections.events).doc(match.eventId):null;

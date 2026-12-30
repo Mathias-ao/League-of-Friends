@@ -473,6 +473,7 @@ if(concurrency===1&&!witnessMode){
   assert.deepEqual(await files(),stored,'no file in Storage changes');
   const auth={auth:{uid:'operator',token:{}}},now=Date.now();
   const {seasonId}=await adminCreateSeason.run({...auth,data:{requestId:'fresh-season',name:'New',startsAt:new Date(now-1000).toISOString(),endsAt:new Date(now+1e9).toISOString()}});
+  await db.doc('leagueState/singleton').set({currentEmperorPlayerId:'operator'},{merge:true});
   await adminActivateSeason.run({...auth,data:{requestId:'fresh-opening',seasonId}});
   const matchId='fresh-battle',eventId='fresh-event',mr=db.doc('matches/'+matchId),gr=mr.collection('games').doc('g1'),roster=first.match.participants;
   await db.doc('events/'+eventId).set({status:'ACTIVE',seasonId,officialMatchIds:[matchId],warmupMatchIds:[]});

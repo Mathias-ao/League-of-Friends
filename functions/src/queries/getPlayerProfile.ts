@@ -104,7 +104,6 @@ export const getPlayerProfile = onCall<PlayerProfileInput>(callableOptions, asyn
     player: {
       ...publicPlayer(playerId, player),
       membershipStatus: player.membershipStatus,
-      role: player.role,
       powerRatingGames: Number(player.powerRatingGames ?? 0),
       powerRatingAlgorithmVersion: player.powerRatingAlgorithmVersion ?? null,
       ...(own || actor.role === "ADMIN" ? { goldBalance: Number(player.goldBalance ?? 0) } : {}),

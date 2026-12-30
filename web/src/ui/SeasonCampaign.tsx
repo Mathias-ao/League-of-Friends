@@ -93,7 +93,7 @@ export function SeasonCampaign(props:Campaign){
   return <div className="season-page">
     <section className="retainer-gallery season-campaign">
       <header className="inscription"><small>Season {numeral(s.seasonPlan?.number??1)}</small><h1>{s.season!.name}</h1>
-        <div className="campaign-tools">{!!viewerId&&viewerId===s.emperor?.playerId&&onAdminister&&<button type="button" title={administration} onClick={onAdminister}><Crown size={18} aria-hidden="true"/><span className="visually-hidden">{administration}</span>{waiting>0&&<b aria-hidden="true">{waiting}</b>}</button>}
+        <div className="campaign-tools">{!!viewerId&&s.viewer?.role==='ADMIN'&&onAdminister&&<button type="button" title={administration} onClick={onAdminister}><Crown size={18} aria-hidden="true"/><span className="visually-hidden">{administration}</span>{waiting>0&&<b aria-hidden="true">{waiting}</b>}</button>}
           {!preview&&props.refreshStandings&&<button type="button" title="Refresh standings" disabled={busy} onClick={props.refreshStandings}><RefreshCw size={17} aria-hidden="true"/><span className="visually-hidden">Refresh standings</span></button>}
           <button type="button" className="campaign-rules" onClick={onRules}><BookOpen size={18} aria-hidden="true"/>Rules</button></div></header>
       {tiles.length>0&&<EventGallery tiles={tiles} open={tile=>openEvent(tile.id,tile.state==='concluded'?'roundoff':undefined)}/>}

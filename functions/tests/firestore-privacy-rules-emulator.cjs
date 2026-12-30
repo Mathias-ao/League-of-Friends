@@ -57,9 +57,16 @@ const MATRIX={
   'matches/m1/civilizationDrafts/g1':['author','recipient'],
   'events/e1':['admin'],
   'events/e1/matchPlans/p1':['admin'],
+  'events/e1/matchPlans/current':[],
+  'events/e1/matchPlans/old':[],
+  'events/e1/matchPlans/unknown':[],
+  'events/e1/matchPlans/current/private/seed':[],
+  'events/e1/participants/author':['admin'],
+  'adminAudit/draw':[],
   'events/e1/warmupChallenges/w1':[],
 };
 const LISTS={
+  'events/e1/matchPlans':[],
   'finishedProfiles':[],
   'pages':[],
   'pages/player_author/private':[],
@@ -72,7 +79,7 @@ const LISTS={
   'players/author/chronicleRareControls':[],
   'players/admin/chronicleRareControls':[],
 };
-const GROUPS=['finishedProfiles','social','judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private','chronicleRareControls'];
+const GROUPS=['matchPlans','finishedProfiles','social','judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private','chronicleRareControls'];
 
 (async()=>{
   const {db}=await import('../lib/config/firebase.js');
@@ -84,6 +91,9 @@ const GROUPS=['finishedProfiles','social','judgments','socialV1InvitationSlots',
   // Player and auth-link documents above are real fixtures; never overwrite them.
   for(const path of Object.keys(MATRIX))if(!path.startsWith('authLinks/')&&(!path.startsWith('players/')||path.split('/').length>2))
     await db.doc(path).set(path.endsWith('civilizationDrafts/g1')?{participantIds:['author','recipient']}:{secret:path});
+  await db.doc('leagueState/singleton').set({currentEmperorPlayerId:'author'});
+  for(const [id,status] of Object.entries({p1:'APPROVED',current:'PROPOSED',old:'SUPERSEDED'}))
+    await db.doc('events/e1/matchPlans/'+id).update({status});
   let checks=0;
   for(const uid of PERSONAS){
     const signedIn=uid!=='anonymous';
@@ -108,6 +118,15 @@ const GROUPS=['finishedProfiles','social','judgments','socialV1InvitationSlots',
       await assert.rejects(f.getDocsFromServer(f.collectionGroup(store,group)),{code:'permission-denied'},uid+' group '+group);
       checks++;
     }
+    const plans=f.collection(store,'events/e1/matchPlans');
+    await assert.rejects(f.getDocsFromServer(f.query(plans,f.where('status','==','PROPOSED'))),{code:'permission-denied'});
+    if(uid==='admin'){
+      assert.equal((await f.getDocsFromServer(f.query(plans,f.where('status','==','APPROVED')))).size,1);
+      await db.doc('players/admin').update({role:'PLAYER'});
+      await assert.rejects(f.getDocFromServer(f.doc(store,'events/e1/matchPlans/p1')),{code:'permission-denied'});
+      checks+=2;
+    }
+    checks++;
     await f.terminate(store);
   }
   // Nothing was changed by any client.

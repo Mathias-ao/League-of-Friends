@@ -138,9 +138,8 @@ export const getLeagueBootstrap = onCall(callableOptions, async (request) => {
     ? leagueStateSnapshot.data() as LeagueStateDocument
     : {};
   const activeSeasonId = leagueState.activeSeasonId ?? null;
-  const fallbackEmperorPlayerId = [...players.entries()]
-    .find(([, player]) => player.role === "ADMIN" && player.membershipStatus === "ACTIVE")?.[0] ?? null;
-  const currentEmperorPlayerId = leagueState.currentEmperorPlayerId ?? fallbackEmperorPlayerId;
+  const designated = leagueState.currentEmperorPlayerId;
+  const currentEmperorPlayerId = designated && players.get(designated)?.membershipStatus === "ACTIVE" ? designated : null;
 
   const activity = activityDocuments.map((document) => {
     const data = document.data() as ActivityDocument;

@@ -1,3 +1,5 @@
+import {attendanceRevision,formationAuthority,reviewRevision,resolveDesignation} from '../services/formationReview.js';
+import {competitionId} from '../services/competitionInput.js';
 import {declarations} from '../services/evidenceReader.js';
 import {eventPublication,unannounced} from './eventPublication.js';
 import {readEventRoundoff} from "../services/eventRoundoff.js";
@@ -80,7 +82,7 @@ interface MatchDocument {
 export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (request) => {
   const actor = await requireLeaguePlayer(request);
   const eventId = request.data.eventId?.trim();
-  if (!eventId) throw new HttpsError("invalid-argument", "eventId is required.");
+  competitionId(eventId,'Event');
   const section=request.data.section;
   if(section!==undefined&&section!=='essential'&&section!=='roundoff')
     throw new HttpsError('invalid-argument','Unknown Event detail section.');
@@ -223,7 +225,6 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     opponentIds.filter(id=>id!==actor.playerId&&entered.has(id)&&active.has(id)&&
       (!rosterVisible||!ordinaryReserved.has(id)&&!mercenaryUsed.has(id))).map(id=>publicPlayer(id,players.get(id))):[];
 
-  const plan=actor.role==='ADMIN'&&event.currentMatchPlanId?(await eventRef.collection('matchPlans').doc(event.currentMatchPlanId).get()).data():null;
   const publicRoster = (list: Array<{ id: string; data: ParticipantDocument }>) => list.map((participant) => ({
     ...publicPlayer(participant.id, players.get(participant.id)),
     rsvp: participant.data.rsvp ?? "UNANSWERED",
@@ -232,7 +233,35 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
     respondedAt: iso(participant.data.respondedAt),
   }));
 
-  if(section==='essential')await revalidateSection(eventSnapshot);
+  // Do slow optional work before the final access fence, including for legacy unsplit calls.
+  const secondary=section==='essential'?{}:{roundoff:await readEventRoundoff(eventId,actor.playerId,event),
+    recordings:await readEventRecordingStates(matchesSnapshot.docs,event)};
+  const open=['PUBLISHED','ACTIVE'].includes(event.status??'')&&!event.officialMatchIds?.length;
+  const formation=open&&(event.currentMatchPlanId||actor.role==='ADMIN')?await db.runTransaction(async tx=>{
+    const authority=await formationAuthority(tx,actor);
+    const latest=await tx.get(eventRef);
+    if(!latest.updateTime?.isEqual(eventSnapshot.updateTime!))
+      throw new HttpsError('aborted','The Event changed. Refresh the draw.');
+    const planId=event.currentMatchPlanId;
+    const recovery=authority.admin?{formationRecovery:{planId:planId??null,reviewer:authority.reviewer,
+      problem:authority.configured?null:resolveDesignation}}:{};
+    if(!authority.reviewer||!planId)return recovery;
+    competitionId(planId,'Match Plan');
+    const snapshot=await tx.get(eventRef.collection('matchPlans').doc(planId)),plan=snapshot.data();
+    if(plan?.status!=='PROPOSED'||latest.data()?.approvedMatchPlanId)return recovery;
+    const stale=!!plan.rosterRevision&&attendanceRevision(participantsSnapshot)!==plan.rosterRevision||
+      (plan.eligiblePlayerIds??[]).some((id:string)=>!active.has(id)||!entered.has(id));
+    // Explicit projection: no forced-draw reasons, audit, seed, ratings or planner internals.
+    const name=(id:string)=>({playerId:id,steamName:publicPlayer(id,players.get(id)).steamName});
+    return {...recovery,pairingPlan:{planId,status:'PROPOSED',stale,
+      reviewRevision:reviewRevision(authority.revision,snapshot,participantsSnapshot),
+      pairingMode:plan.planningConfig?.pairingMode??'ELO_BALANCED',
+      sittingOutPlayerIds:stale?[]:plan.sittingOutPlayerIds??[],
+      sittingOut:stale?[]:(plan.sittingOutPlayerIds??[]).map(name),
+      matches:stale?[]:(plan.matches??[]).map((m:{format:string;participants:MatchParticipant[]})=>({
+        format:m.format,participants:m.participants.map(p=>({...name(p.playerId),team:p.team??null}))}))}};
+  },{readOnly:true}):null;
+  if(!formation&&(section==='essential'||actor.role==='ADMIN'))await revalidateSection(eventSnapshot);
   return {
     schemaVersion: "EVENT_DETAIL_V1",
     generatedAt: new Date().toISOString(),
@@ -266,9 +295,9 @@ export const getEventDetail = onCall<EventDetailInput>(callableOptions, async (r
       formats:playerWarmups?event.warmupPolicy.formats:[],challengeOpen,eligibleOpponents,
       ...(mercenaryEnabled?{mercenaryOpponents}:{}),
       schedule:event.warmupSchedule?{status:event.warmupSchedule.status,unpairedPlayerId:event.warmupSchedule.unpairedPlayerId===actor.playerId||actor.role==='ADMIN'?event.warmupSchedule.unpairedPlayerId??null:null}:null,aiDifficulty:event.warmupPolicy?.aiDifficulty??null,map:event.warmupPolicy?.gameConfig?.maps?.pool?.[0]??null,guestAcceptanceDeadlineAt:iso(event.warmupPolicy?.guestAcceptanceDeadlineAt),challenges:invites,eligibleGuests:eligibleGuestIds.map(id=>publicPlayer(id,players.get(id))),replacementGuests:actor.role==='ADMIN'?playersSnapshot.docs.filter(d=>d.data().membershipStatus==='ACTIVE').map(d=>publicPlayer(d.id,players.get(d.id))):[],isGuest:guests.docs.some(d=>d.id===actor.playerId)},
-    pairingPlan:plan?{planId:event.currentMatchPlanId,status:plan.status,pairingMode:plan.planningConfig?.pairingMode??"ELO_BALANCED",sittingOutPlayerIds:plan.sittingOutPlayerIds??[],matches:(plan.matches??[]).map((m:any)=>({...m,participants:m.participants.map((p:any)=>({...p,...publicPlayer(p.playerId,players.get(p.playerId))}))}))}:null,
+    pairingPlan:null, ...formation,
     finalisation,
-    ...(section==='essential'?{}:{roundoff:await readEventRoundoff(eventId,actor.playerId,event),recordings:await readEventRecordingStates(matchesSnapshot.docs,event)}),
+    ...secondary,
     viewer: {
       playerId: actor.playerId,
       role: actor.role,

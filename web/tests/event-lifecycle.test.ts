@@ -29,10 +29,10 @@ test('late result review names the claimed winners and requires recording-backed
 
 test('main teams can be formed once everyone checks in; missing check-in requires an Emperor force draw',()=>{
  const now=Date.now();
- const data:any={...base.data,event:{eventId:'e',title:'Test Event',status:'ACTIVE',competitionStyle:'BIG_TEAM',startsAt:new Date(now-1000).toISOString(),checkInClosesAt:new Date(now-1000).toISOString()},viewer:{playerId:'admin',role:'ADMIN',rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'CHECKED_IN'},signup:{confirmedCount:2,waitingListCount:0,rosterVisible:true,confirmed:[{playerId:'p',steamName:'P',attendanceStatus:'CHECKED_IN'},{playerId:'q',steamName:'Q',attendanceStatus:'CHECKED_IN'}]},matches:[{matchId:'w',status:'READY',scoringAct:'WARMUP',format:'ONE_V_ONE',participants:[]}]};
+ const data:any={...base.data,formationRecovery:{reviewer:true},event:{eventId:'e',title:'Test Event',status:'ACTIVE',competitionStyle:'BIG_TEAM',startsAt:new Date(now-1000).toISOString(),checkInClosesAt:new Date(now-1000).toISOString()},viewer:{playerId:'admin',role:'ADMIN',rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:'CHECKED_IN'},signup:{confirmedCount:2,waitingListCount:0,rosterVisible:true,confirmed:[{playerId:'p',steamName:'P',attendanceStatus:'CHECKED_IN'},{playerId:'q',steamName:'Q',attendanceStatus:'CHECKED_IN'}]},matches:[{matchId:'w',status:'READY',scoringAct:'WARMUP',format:'ONE_V_ONE',participants:[]}]};
  const props:any={...base,data,snapshot:{viewer:{playerId:'admin',role:'ADMIN'},membership:'ACTIVE',enteredSeason:true,events:[],players:[]},enter:()=>{},openMatch:()=>{}};
  const closed=renderToStaticMarkup(React.createElement(EventDetails,props));
- assert.match(closed,/aria-label="Emperor’s Council"/);
+ assert.match(closed,/aria-label="Event administration"/);
  assert.doesNotMatch(closed,/Draw main Battles/);
  const button=(d:any)=>[...new JSDOM(renderToStaticMarkup(React.createElement(MainPairingControls,{...props,data:d}))).window.document.querySelectorAll('button')].find(b=>b.textContent==='Draw main Battles');
  assert.equal(button(data)?.disabled,false);
@@ -41,7 +41,7 @@ test('main teams can be formed once everyone checks in; missing check-in require
 });
 
 test('missing check-in still requires explicit Emperor force after the window closes; force needs a reason',()=>{
- const now=Date.now(),data:any={...base.data,viewer:{role:'ADMIN'},event:{eventId:'e',checkInClosesAt:new Date(now-1000).toISOString()},signup:{confirmedCount:3,confirmed:[{playerId:'p',steamName:'P',attendanceStatus:'CHECKED_IN'},{playerId:'q',steamName:'Q',attendanceStatus:'CHECKED_IN'},{playerId:'r',steamName:'R',attendanceStatus:'NOT_CHECKED'}]}};
+ const now=Date.now(),data:any={...base.data,formationRecovery:{reviewer:true},viewer:{role:'ADMIN'},event:{eventId:'e',checkInClosesAt:new Date(now-1000).toISOString()},signup:{confirmedCount:3,confirmed:[{playerId:'p',steamName:'P',attendanceStatus:'CHECKED_IN'},{playerId:'q',steamName:'Q',attendanceStatus:'CHECKED_IN'},{playerId:'r',steamName:'R',attendanceStatus:'NOT_CHECKED'}]}};
  const props:any={data,repository:{formEventMatches:async()=>{}},busy:false,act:async()=>true,onUpdated:()=>{}};
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(MainPairingControls,props))),buttons=[...dom.window.document.querySelectorAll('button')];
  assert.equal(buttons.find(b=>b.textContent==='Draw main Battles')?.disabled,true);assert.equal(buttons.find(b=>b.textContent==='Draw only those who are there')?.disabled,true);
@@ -49,7 +49,7 @@ test('missing check-in still requires explicit Emperor force after the window cl
 });
 
 test('Emperor sees the proposed sides before approval; recording acceptance starts disabled until reviewed',()=>{
- const data:any={...base.data,viewer:{role:'ADMIN'},event:{eventId:'e'},signup:{confirmedCount:2,confirmed:[{playerId:'p',steamName:'P',attendanceStatus:'CHECKED_IN'},{playerId:'q',steamName:'Q',attendanceStatus:'CHECKED_IN'}]},pairingPlan:{planId:'plan',status:'PROPOSED',pairingMode:'RANDOM',sittingOutPlayerIds:[],matches:[{format:'ONE_V_ONE',participants:[{playerId:'p',steamName:'P',team:1},{playerId:'q',steamName:'Q',team:2}]}]}};
+ const data:any={...base.data,viewer:{role:'ADMIN'},event:{eventId:'e'},signup:{confirmedCount:2,confirmed:[{playerId:'p',steamName:'P',attendanceStatus:'CHECKED_IN'},{playerId:'q',steamName:'Q',attendanceStatus:'CHECKED_IN'}]},pairingPlan:{planId:'plan',reviewRevision:'current',status:'PROPOSED',pairingMode:'RANDOM',sittingOutPlayerIds:[],matches:[{format:'ONE_V_ONE',participants:[{playerId:'p',steamName:'P',team:1},{playerId:'q',steamName:'Q',team:2}]}]}};
  const html=renderToStaticMarkup(React.createElement(MainPairingControls,{data,repository:{formEventMatches:async()=>{},approveEventPairing:async()=>{}} as any,busy:false,act:async()=>true,onUpdated:()=>{}}));assert.match(html,/P · side 1/);assert.match(html,/Q · side 2/);assert.match(html,/Approve this draw/);
  const battle:any={match:{matchId:'m',format:'ONE_V_ONE',participants:[]},games:[{gameId:'G1',players:[{playerId:'p',steamName:'P',team:1},{playerId:'q',steamName:'Q',team:2}],replay:{statisticsId:'a'.repeat(64)},recording:{gameId:'G1',gameNumber:1,state:'AWAITING_REVIEW',reason:{code:'VERSION_NOT_VALIDATED'}},outcomeQualification:{state:'PENDING_ADMIN_REVIEW',reason:'SERVER_TEXT'}}]};
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(EmperorBattleControls,{data:battle,gameId:'G1',repository:{reviewRecordingResult:async()=>{}} as any,onUpdated:()=>{}})));

@@ -1,3 +1,4 @@
+import {warmupEmperor} from '../../services/formationReview.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {operationalMainTerms,operationalWarmupTerms} from "../../services/operationalEventGold.js";
@@ -172,7 +173,7 @@ export const respondToEventWarmupChallenge = onCall<{eventId:string;challengeId:
       tx.get(db.collection('leagueState').doc('singleton')),
       exclusive ? readPendingChallenges(tx,ref) : [],
     ]);
-    const emperorId=league.data()?.currentEmperorPlayerId??null;
+    const emperorId=await warmupEmperor(tx,league);
     if(challenge.option.gameConfig.diplomacyEnabled && !event!.eventEconomyBalance?.finalEventRewards){
       throw new HttpsError('failed-precondition','FFA Diplomacy requires the authorized Final Event policy.');
     }

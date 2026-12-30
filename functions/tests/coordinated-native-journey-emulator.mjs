@@ -78,6 +78,7 @@ try{
  const playedAt=metadata.meta.played_at_unix*1000;assert.ok(playedAt<now);
  const sourceAt=delta=>new Date(playedAt+delta).toISOString();
  const season=await call('adminCreateSeason',{requestId:requestId(),name:'Genuine coordinated local test',startsAt:sourceAt(-day),endsAt:at(30*day)});
+ await db.doc('leagueState/singleton').set({currentEmperorPlayerId:playerId('admin')},{merge:true});
  await call('adminActivateSeason',{seasonId:season.seasonId,requestId:requestId()});
  for(const name of ['p0','p1'])await call('enterSeason',{seasonId:season.seasonId},name);
  const config={maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},
@@ -185,7 +186,8 @@ try{
  for(const name of ['p0','p1'])await call('checkInToEvent',{eventId},name);
  const plan=await call('adminGenerateMatchPlan',{eventId,requestId:requestId(),pairingMode:'RANDOM'});
  assert.deepEqual([...plan.eligiblePlayerIds].sort(),[playerId('p0'),playerId('p1')]);
- const approved=await call('adminApproveMatchPlan',{eventId,planId:plan.planId,requestId:requestId()});
+ const approved=await call('adminApproveMatchPlan',{eventId,planId:plan.planId,
+   reviewRevision:(await call('getEventDetail',{eventId,section:'essential'})).pairingPlan.reviewRevision,requestId:requestId()});
  assert.equal(approved.officialMatchIds.length,1);assert.notEqual(approved.officialMatchIds[0],matchId);
  detail=await call('getEventDetail',{eventId,section:'essential'},'p0');assert.equal(detail.viewer.attendanceStatus,'CHECKED_IN');
  assert.deepEqual(await policies(),policyBefore,'No private policy/runtime record may be created or changed');

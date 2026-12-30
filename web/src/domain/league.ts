@@ -154,7 +154,7 @@ export interface PendingGameResultClaim {
   status:string;outcome:{type?:string;winnerTeam?:number|null;winnerPlayerId?:string|null;winnerPlayerIds?:string[]}|null;
 }
 export interface RetainedSpecialReview {uploadId:string;sha256:string;submissionRevision:string;}
-export interface GameRecord {/** Null: nothing to tell. Missing from a live answer: it could not be read. */ recording?:import('./recordingState').RecordingState|null;gameConfig?:GameConfiguration|null;/** Emperor only, while a recording can be judged. */ recordingReview?:import('./recordingNames').MapReview;/** The official result was accepted on another map than the announced. */ mapException?:{announcedMaps:string[];recordedMap:string|null};officialWinningPlayerIds?:string[]|null;activeResultDisputeId?:string|null;outcomeQualification?:{state:string;reason?:string|null};timingReviewRequests?:{requiresTimingReview?:boolean;reviewRevision?:string;submissionId:string;submittedBy:PlayerRecord;outcome:Record<string,unknown>|null}[];retainedReview?:{uploadId:string;fileName:string}|null;gameId:string;gameNumber:number;status:string;viewerSubmission?:PendingGameResultClaim|null;confirmationRequests?:PendingGameResultClaim[];players:(PlayerRecord&{team?:number|null;slot?:number;civilization?:string|null;/** What the recording proves was played, once the result is official. */ playedCivilization?:string|null})[];draftRequired?:boolean;draft?:CivilizationDraftRecord|null;result:{revision:number;winningPlayerIds:string[]}|null;resultDisputeOpen:boolean;replay?:{placementReason?:string|null;statisticsId?:string|null;statisticsState?:string|null;statisticsRevision?:number|null;statisticsDelivery?:'LEGACY'|'NATIVE_BOUNDED_V1';nativeSocialRecordAvailable?:boolean;nativePlayerMapping?:Array<{playerId:string;replaySlot:number}>|null};}
+export interface GameRecord {/** Null: nothing to tell. Missing from a live answer: it could not be read. */ recording?:import('./recordingState').RecordingState|null;gameConfig?:GameConfiguration|null;/** Administrator only, while a recording can be judged. */ recordingReview?:import('./recordingNames').MapReview;/** The official result was accepted on another map than the announced. */ mapException?:{announcedMaps:string[];recordedMap:string|null};officialWinningPlayerIds?:string[]|null;activeResultDisputeId?:string|null;outcomeQualification?:{state:string;reason?:string|null};timingReviewRequests?:{requiresTimingReview?:boolean;reviewRevision?:string;submissionId:string;submittedBy:PlayerRecord;outcome:Record<string,unknown>|null}[];retainedReview?:{uploadId:string;fileName:string}|null;gameId:string;gameNumber:number;status:string;viewerSubmission?:PendingGameResultClaim|null;confirmationRequests?:PendingGameResultClaim[];players:(PlayerRecord&{team?:number|null;slot?:number;civilization?:string|null;/** What the recording proves was played, once the result is official. */ playedCivilization?:string|null})[];draftRequired?:boolean;draft?:CivilizationDraftRecord|null;result:{revision:number;winningPlayerIds:string[]}|null;resultDisputeOpen:boolean;replay?:{placementReason?:string|null;statisticsId?:string|null;statisticsState?:string|null;statisticsRevision?:number|null;statisticsDelivery?:'LEGACY'|'NATIVE_BOUNDED_V1';nativeSocialRecordAvailable?:boolean;nativePlayerMapping?:Array<{playerId:string;replaySlot:number}>|null};}
 /** Who won, by the official result: the one reading for every page. The lists, the Event and the Battle itself name the
  * winners in different fields. Null: no official winner, whatever a recording says. */
 export function officialWinners(match:Pick<MatchRecord,'status'|'replacementMatchId'|'officialWinningPlayerIds'|'result'>):string[]|null{
@@ -182,8 +182,10 @@ export interface EventWarmupDetail {
   schedule:{status:string;unpairedPlayerId:string|null}|null;map:string|null;guestAcceptanceDeadlineAt:string|null;
   eligibleGuests:PlayerRecord[];replacementGuests?:PlayerRecord[];challenges:EventWarmupInvitation[];isGuest:boolean;
 }
-export interface EventDetail {pairingPlan?:{planId:string;status:string;pairingMode:string;sittingOutPlayerIds:string[];matches:{format:string;participants:(PlayerRecord&{team:number|null})[]}[]}|null;warmup?:EventWarmupDetail;finalisation?:{notices?:{matchId:string;message:string}[];canFinalise:boolean;blockers:{kind:string;matchId?:string;message:string}[];revision:number;finalisedAt:string|null;
-  /** The separate way for an Event in which nobody can play a main Battle any more. After closing: the Emperor's reason. */
+export interface EventDetail {
+  formationRecovery?:{planId:string|null;reviewer:boolean;problem:string|null};
+  pairingPlan?:{planId:string;reviewRevision:string;stale?:boolean;sittingOut?:PlayerRecord[];status:string;pairingMode:string;sittingOutPlayerIds:string[];matches:{format:string;participants:(PlayerRecord&{team:number|null})[]}[]}|null;warmup?:EventWarmupDetail;finalisation?:{notices?:{matchId:string;message:string}[];canFinalise:boolean;blockers:{kind:string;matchId?:string;message:string}[];revision:number;finalisedAt:string|null;
+  /** The separate way for an Event in which nobody can play a main Battle any more. After closing: the administrator's reason. */
   withoutMain?:{closed:true;reason:string|null}|{closed:false;allowed:boolean;blockers:{kind:string;matchId?:string;message:string}[];present:number}|null}|null;roundoff?:EventRoundoff;event:EventRecord;viewer:{playerId:string;role?:'PLAYER'|'ADMIN';rsvp:string;signupState:string;attendanceStatus:string};signup:{confirmedCount:number;waitingListCount:number;rosterVisible:boolean;confirmed:(PlayerRecord&{attendanceStatus?:string})[]|null};matches:MatchRecord[];}
 export interface Competition {matchesPlayed:number;matchesWon:number;matchesLost:number;}
 /** One award in a player's book. `rank` runs from 1, Initiate, to 4, Elite. */
@@ -258,7 +260,7 @@ export interface EmperorsFavorPrintable {code:string;emperor:string;serialNumber
 export interface EmperorsFavorBatch {batchId:string;batchName:string;count:number;favors:EmperorsFavorPrintable[];}
 /** Until the Grand Opening, once a trophy has a holder. `unclaimed` trophies stay unnamed. */
 export interface TrophyCaseData {held:{name:string;holder:string;record:string}[];unclaimed:number}
-/** A planned Event the Emperor lets players glimpse. */
+/** A planned Event the administrator lets players glimpse. */
 export interface EventTease {icon:string|null;title:string|null}
 export interface LeagueSnapshot {announcements?:import('./announcements').Announcement[];teasers?:EventTease[];trophies?:TrophyCaseData;seasonPlan?:SeasonPlan|null;pastSeasons?:PastSeason[];revelation?:{open:boolean;openedAt:string|null};membership:Membership;viewer:PlayerRecord|null;season:{seasonId:string;name:string;status:string;currentEmperorPlayerId?:string|null}|null;emperor:PlayerRecord|null;enteredSeason:boolean;hasLeagueHistory:boolean;standings:PlayerRecord[];players:PlayerRecord[];events:EventRecord[];matches:MatchRecord[];}
 export const emptySnapshot=():LeagueSnapshot=>({membership:'SIGNED_OUT',viewer:null,season:null,emperor:null,enteredSeason:false,hasLeagueHistory:false,standings:[],players:[],events:[],matches:[]});
@@ -300,6 +302,10 @@ export const eventMoments=(snapshot:Pick<LeagueSnapshot,'events'|'matches'>)=>[
   ...snapshot.events.flatMap(event=>[event.signupOpensAt,event.signupDeadlineAt,event.checkInOpensAt,event.checkInClosesAt,event.warmupOpensAt,event.warmupClosesAt,event.startsAt]),
   ...snapshot.matches.filter(match=>isBattleOpen(match.status)).flatMap(match=>[match.playOpensAt,match.playClosesAt])];
 export function canBrowseLeague(snapshot:Pick<LeagueSnapshot,'membership'|'enteredSeason'|'hasLeagueHistory'>){return snapshot.membership==='ACTIVE'&&(snapshot.enteredSeason||snapshot.hasLeagueHistory);}
+export function canCheckDraw(snapshot:LeagueSnapshot,id:string){
+  return snapshot.membership==='ACTIVE'&&!!snapshot.viewer&&snapshot.viewer.playerId===snapshot.emperor?.playerId&&
+    snapshot.events.some(e=>e.eventId===id&&['PUBLISHED','ACTIVE'].includes(e.status)&&!e.officialMatchIds?.length);
+}
 export interface LeagueRepository {
   seasonHonours?(seasonId:string):Promise<SeasonHonours>;
   requestBattleReckoningReview?(matchId:string,fallenPlayerId:string):Promise<import('./battleReckoning').BattleReckoning>;
@@ -327,7 +333,7 @@ export interface LeagueRepository {
   publishEvent?(eventId:string):Promise<void>;
   markEventAttendance?(eventId:string,playerId:string,status:"LATE_ADDED"|"NO_SHOW",reason:string):Promise<void>;
   adjustMainEventBattle?(eventId:string,input:{matchId:string;requestId:string;removePlayerId:string;addPlayerId:string;reason:string;confirmUnplayed:true}):Promise<void>;
-  approveEventPairing?(eventId:string,planId:string):Promise<void>;
+  approveEventPairing?(eventId:string,planId:string,reviewRevision:string):Promise<void>;
   reviewRecordingResult?(matchId:string,gameId:string,sourceHash:string,outcome:Record<string,unknown>,reason:string,playedWithinWindow:boolean,mapException?:import('./recordingNames').MapExceptionInput):Promise<void>;
   resolveResultDispute?(matchId:string,gameId:string,disputeId:string,resolution:"UPHOLD"|"CORRECT",outcome:Record<string,unknown>,reason:string,expectedSourceHash?:string,mapException?:import('./recordingNames').MapExceptionInput):Promise<void>;
   finalizeSeries?(matchId:string,expectedResultRevision:number,reason:string):Promise<void>;
@@ -357,7 +363,7 @@ export interface LeagueRepository {
   requestMembership(steamName:string,discordName:string,favor:string):Promise<void>;
   generateEmperorsFavors(batchName:string,count:number):Promise<EmperorsFavorBatch>;
   enterSeason(seasonId:string):Promise<void>;
-  rsvp(eventId:string,value:'YES'|'NO'):Promise<void>;checkIn(eventId:string):Promise<void>;formEventMatches(eventId:string,options?:{pairingMode:"RANDOM"|"ELO_BALANCED";force:boolean;reason:string}):Promise<void>;
+  rsvp(eventId:string,value:'YES'|'NO'):Promise<void>;checkIn(eventId:string):Promise<void>;formEventMatches(eventId:string,options?:{planId?:string;reviewRevision?:string;pairingMode:"RANDOM"|"ELO_BALANCED";force:boolean;reason:string}):Promise<void>;
   ensureCivilizationDraft(matchId:string,gameId:string):Promise<void>;pickCivilization(matchId:string,gameId:string,civilization:string):Promise<void>;resetCivilizationDraft(matchId:string,gameId:string,reason:string,rerollOrder:boolean):Promise<void>;watchCivilizationDraft(matchId:string,gameId:string,callback:()=>void):()=>void;
   stagingNativeValidate?(matchId:string,gameId:string,file:File):Promise<NativeValidationCandidateResult>;
   stagingNativeStatus?(matchId:string,gameId:string,expectedCommit:string):Promise<NativeE2eEnvironmentStatus>;

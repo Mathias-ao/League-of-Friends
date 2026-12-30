@@ -1,3 +1,4 @@
+import {warmupEmperor} from '../../services/formationReview.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {createHash} from 'node:crypto';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -44,12 +45,13 @@ export const adminAdjustWarmupPairings=onCall(callableOptions,async request=>{
    const ids=plan.pairs[i];
    if(ids.some(id=>state.slots.docs.some(s=>s.data().act==='WARMUP'&&s.data().playerId===id)&&!transfer.has(id)))throw new HttpsError('failed-precondition','A scoring opportunity is reserved by another Battle. Review it separately.');
   }
+  const emperor=plan.pairs.length?await warmupEmperor(tx,state.league):null;
   for(const b of cancelled){
    tx.update(b.snapshot.ref,{status:'CANCELLED',supersededByMatchIds:newIds,resolutionReason:reason.trim(),resolvedBy:actor.playerId,supersededAt:now,updatedAt:now});
    for(const game of b.games.docs)tx.update(game.ref,{status:'CANCELLED',updatedAt:now});
   }
   for(let i=0;i<plan.pairs.length;i++){
-   const ids=plan.pairs[i];writeWarmup(tx,ref,event,ids,newIds[i],now,state.league.data()?.currentEmperorPlayerId??null,ids.filter(id=>transfer.has(id)));
+   const ids=plan.pairs[i];writeWarmup(tx,ref,event,ids,newIds[i],now,emperor,ids.filter(id=>transfer.has(id)));
    tx.update(db.collection('matches').doc(newIds[i]),{replacesMatchIds:plan.cancelIds,adjustmentRequestId:requestId});
   }
   const paired=new Set(plan.pairs.flat());

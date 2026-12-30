@@ -24,13 +24,9 @@ async function honoursWon(event:Data,stored:readonly EventHonour[],battles:reado
 async function viewerPosition(season:string,eventId:string,viewer:string,earned:number):Promise<ViewerStanding>{
   try{
     const state=await db.collection(collections.leagueState).doc(leagueStateDocumentId).get();
-    let emperor=state.data()?.currentEmperorPlayerId;
-    if(!emperor){
-      // Bootstrap uses the first active admin when no Emperor is designated.
-      const admins=await db.collection(collections.players).where('role','==','ADMIN').get();
-      emperor=admins.docs.find(row=>row.data().membershipStatus==='ACTIVE')?.id;
-    }
-    if(!emperor)return {state:'UNAVAILABLE'};
+    const emperor=state.data()?.currentEmperorPlayerId;
+    if(typeof emperor!=='string'||!emperor||emperor.includes('/')||
+      (await db.collection(collections.players).doc(emperor).get()).data()?.membershipStatus!=='ACTIVE')return {state:'UNAVAILABLE'};
     if(emperor===viewer)return {state:'UNRANKED'};
     const page=await readPage('season',season,{current:shared=>!!shared.history?.some(row=>row.eventId===eventId&&row.settled)});
     return standingAtEvent(page?.shared.history??null,eventId,viewer,emperor,earned);

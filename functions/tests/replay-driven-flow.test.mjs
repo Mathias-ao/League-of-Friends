@@ -1,3 +1,4 @@
+import {getEventDetail as readDraw} from '../lib/queries/getEventDetail.js';
 import {reconcileSeasonPointsOnGameSource} from '../lib/triggers/seasonPoints.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -73,7 +74,8 @@ test('random mode ignores Elo, changes across draws and replays identically with
 test('Emperor can force a reviewed draw with missing check-in; players cannot, and approval rechecks attendance',async()=>{
   const value=recording(),records=seedRecording(value),now=Date.now();
   records.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(now+60000),checkInClosesAt:Timestamp.fromMillis(now+60000),competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0}});
-  records.set('leagueState/singleton',{activeSeasonId:'s'});
+  records.set('leagueState/singleton',{activeSeasonId:'s',currentEmperorPlayerId:'admin'});
+  for(const id of ['p1','p2'])records.set('seasons/s/participants/'+id,{status:'ENTERED'});
   for(const id of ['p1','p2','missing'])records.set('events/e/participants/'+id,{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:id==='missing'?'NOT_CHECKED':'CHECKED_IN'});
   await assert.rejects(adminGenerateMatchPlan.run(req({eventId:'e',requestId:'normal'})),/Wait for check-in/);
   await assert.rejects(adminGenerateMatchPlan.run(req({eventId:'e',requestId:'force-player',force:true,reason:'Two starters are present.'},'p1')),/administrator/i);
@@ -81,7 +83,8 @@ test('Emperor can force a reviewed draw with missing check-in; players cannot, a
   await assert.rejects(adminGenerateMatchPlan.run(req({eventId:'e',requestId:'closed-but-missing'})),/Wait for check-in/);
   const plan=await adminGenerateMatchPlan.run(req({eventId:'e',requestId:'forced-draw',force:true,reason:'The missing player withdrew.'}));
   assert.deepEqual(plan.eligiblePlayerIds,['p1','p2']);assert.equal(records.get('events/e/matchPlans/'+plan.planId).forced,true);
-  const result=await adminApproveMatchPlan.run(req({eventId:'e',planId:plan.planId,requestId:'approve-forced'}));assert.equal(result.officialMatchIds.length,1);
+  const result=await adminApproveMatchPlan.run(req({eventId:'e',
+    reviewRevision:(await readDraw.run(req({eventId:'e',section:'essential'}))).pairingPlan.reviewRevision,planId:plan.planId,requestId:'approve-forced'}));assert.equal(result.officialMatchIds.length,1);
 });
 test('known DE duel and team outcomes qualify from normal resignations and terminal postgame, not ladder rank',()=>{
   for(const f of corpus) {
@@ -261,13 +264,14 @@ test('Steam refresh preserves league alias and verified name history; user names
 test('attendance exceptions are Emperor-only, remove unresolved no-shows and freeze after main approval',async()=>{
   const records=seedRecording(),now=Date.now();
   records.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(now+60000),checkInClosesAt:Timestamp.fromMillis(now+60000),competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0}});
-  records.set('leagueState/singleton',{activeSeasonId:'s'});
+  records.set('leagueState/singleton',{activeSeasonId:'s',currentEmperorPlayerId:'admin'});
   for(const id of ['p1','p2','missing']){records.set('events/e/participants/'+id,{rsvp:'YES',signupState:'CONFIRMED',attendanceStatus:id==='p1'?'CHECKED_IN':'NOT_CHECKED'});records.set('seasons/s/participants/'+id,{status:'ENTERED'});}
   const input={eventId:'e',playerId:'p2',status:'LATE_ADDED',reason:'Player is present and verified by the Emperor.'};
   await assert.rejects(adminMarkEventAttendance.run(req(input,'p1')),/administrator/i);
   await adminMarkEventAttendance.run(req(input));await adminMarkEventAttendance.run(req({...input,playerId:'missing',status:'NO_SHOW'}));
   const plan=await adminGenerateMatchPlan.run(req({eventId:'e',requestId:'all-resolved'}));assert.deepEqual(plan.eligiblePlayerIds,['p1','p2']);
-  await adminApproveMatchPlan.run(req({eventId:'e',requestId:'approve-attendance',planId:plan.planId}));
+  await adminApproveMatchPlan.run(req({eventId:'e',
+    reviewRevision:(await readDraw.run(req({eventId:'e',section:'essential'}))).pairingPlan.reviewRevision,requestId:'approve-attendance',planId:plan.planId}));
   await assert.rejects(adminMarkEventAttendance.run(req(input)),/before approving/);
 });
 
