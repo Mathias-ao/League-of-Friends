@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {db} from '../config/firebase.js';
-import {collections} from '../domain/collections.js';
+import {standingAtEvent,type ViewerStanding} from '../engines/seasonStandings.js';
+import {collections,leagueStateDocumentId} from '../domain/collections.js';
 import {byWeight,type EventHonour} from '../engines/eventHonours.js';
 import {trophiesTaken} from '../engines/trophies.js';
 import {readTrophies} from './competitiveRecordsProjection.js';
@@ -19,6 +20,25 @@ async function honoursWon(event:Data,stored:readonly EventHonour[],battles:reado
     ...trophiesTaken(trophies,Date.now(),official)].sort(byWeight);
 }
 
+/** Secondary history must never take down the Verdict or alter its settlement revision. */
+async function viewerPosition(season:string,eventId:string,viewer:string,earned:number):Promise<ViewerStanding>{
+  try{
+    const state=await db.collection(collections.leagueState).doc(leagueStateDocumentId).get();
+    let emperor=state.data()?.currentEmperorPlayerId;
+    if(!emperor){
+      // Bootstrap uses the first active admin when no Emperor is designated.
+      const admins=await db.collection(collections.players).where('role','==','ADMIN').get();
+      emperor=admins.docs.find(row=>row.data().membershipStatus==='ACTIVE')?.id;
+    }
+    if(!emperor)return {state:'UNAVAILABLE'};
+    if(emperor===viewer)return {state:'UNRANKED'};
+    const page=await readPage('season',season,{current:shared=>!!shared.history?.some(row=>row.eventId===eventId&&row.settled)});
+    return standingAtEvent(page?.shared.history??null,eventId,viewer,emperor,earned);
+  }catch{
+    return {state:'UNAVAILABLE'};
+  }
+}
+
 /** The results of an Event and its Imperial Verdict, from the stored page. `event` is the Event as it is now: it decides
  * whether the Verdict is open. Before that the answer holds no points, Commendations or honours. */
 export async function readEventRoundoff(eventId:string,viewerPlayerId?:string,event?:Data){
@@ -32,7 +52,10 @@ export async function readEventRoundoff(eventId:string,viewerPlayerId?:string,ev
   const unplayed=now.status==='COMPLETED'&&mainNotPlayed;
   const warmupClosed=now.warmupEnabled===false||(now.warmupClosesAt?.toMillis()??Infinity)<=Date.now();
   const own=page.own??{treasury:{total:0,entries:[]},placementPending:[],countedWarmup:null};
-  return {revision,...(sealed?{sealed:true as const}:{}),points:verdict?.points??[],...(honours.length?{honours}:{}),officialBattles,mainSettled,
+  const me=verdict?.points.find(row=>row.playerId===viewerPlayerId);
+  const viewerStanding=me&&viewerPlayerId&&now.status==='COMPLETED'&&mainSettled&&pointsSettled&&typeof now.seasonId==='string'?
+    await viewerPosition(now.seasonId,eventId,viewerPlayerId,me.warmup+me.main+me.placement+me.emperor):undefined;
+  return {revision,...(viewerStanding?{viewerStanding}:{}),...(sealed?{sealed:true as const}:{}),points:verdict?.points??[],...(honours.length?{honours}:{}),officialBattles,mainSettled,
     /** Concluded, and its main Battle did not take place. There is no main result to wait for. */
     ...(unplayed?{mainNotPlayed:true as const}:{}),
     standingsSettled:(mainSettled||unplayed)&&pointsSettled&&(now.status==='COMPLETED'||['ACTIVE','PUBLISHED'].includes(now.status)&&warmupClosed),

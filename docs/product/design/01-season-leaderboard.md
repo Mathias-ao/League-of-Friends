@@ -17,6 +17,8 @@ Each player has one designated Main Event scoring opportunity and one best eligi
 
 Rank by Season Points, Main Event wins, Warmup wins, then shared rank. Power Rating is not a tiebreaker. Late entrants earn ordinary points, not catch-up awards.
 
+For a settled Imperial Verdict, compare the viewer’s place immediately before and after that Event. Use the same Season order (start time, then Event ID), ledger adjustments, shared ranks and current Emperor exclusion as the ladder. Later Events and ongoing Battles cannot change this comparison. Rebuild following a correction. Withhold an unreliable comparison and offer retry while preserving earned amounts. A first appearance has no earlier place. The Emperor has no ladder position.
+
 <a id="honours-and-achievements"></a>
 
 ## Honours and Distinctions

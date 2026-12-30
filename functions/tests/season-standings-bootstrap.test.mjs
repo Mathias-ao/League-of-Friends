@@ -3,6 +3,9 @@ import {Timestamp} from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {memoryFirestore} from './support/memory-firestore.mjs';
+import {db as firestore} from '../lib/config/firebase.js';
+import {getEventDetail} from '../lib/queries/getEventDetail.js';
+import {readEventRoundoff} from '../lib/services/eventRoundoff.js';
 import {getLeagueBootstrap} from '../lib/queries/getLeagueBootstrap.js';
 import {readSeasonCompetitionRecords} from '../lib/queries/seasonCompetitionRecord.js';
 import {processMatchRewards} from '../lib/commands/processing/processMatchRewards.js';
@@ -57,6 +60,10 @@ test('two Events with Event-owned best warmup ledgers retain the earned 26/10 po
     db.set('matches/'+event+'w',{...db.get('matches/'+event+'w'),warmupScoringPolicy:'AOF_BEST_WARMUP_V1'});
     await score(event+'w');
   }
+  for(const [event,day] of [['e1',1],['e2',2]])db.set('events/'+event,{...db.get('events/'+event),
+    startsAt:Timestamp.fromMillis(day*1000),completedAt:Timestamp.fromMillis(day*1000+99)});
+  const receipt=await readEventRoundoff('e2','b');
+  assert.deepEqual(receipt.viewerStanding,{state:'RANKED',before:1,after:1});
   assert.deepEqual(rows(await read()),[['b',26,4,0,1],['a',10,0,4,2]]);
   const ledger=()=>[...db.entries()].filter(([path])=>path.startsWith('leaguePointLedger/')).map(([,data])=>data);
   assert.ok(ledger().some(row=>row.eventWarmup&&row.matchId===null&&row.sourceMatchId==='e1w'));
@@ -206,6 +213,8 @@ test('each row states its rank before the last settled Event, from the ledger of
   await play('e3',3,'b','MAIN',['b','c']);
   assert.deepEqual(await before(),{...afterTwo,c:null},'the ladder as it stood, shared rank included; a new entrant has none');
   assert.equal(Object.hasOwn((await read()).emperor,'rankBefore'),false);
+  assert.deepEqual((await readEventRoundoff('e3','c')).viewerStanding,{state:'BASELINE'},'late entrant');
+  assert.deepEqual((await readEventRoundoff('e2','b')).viewerStanding,{state:'RANKED',before:2,after:1});
 
   // A running Event is on the live ladder, never in the earlier rank.
   addBattle(db,'e4w','WARMUP','a',{event:'e4'});event('e4',4,{status:'ACTIVE',completedAt:null});await score('e4w');
@@ -232,4 +241,72 @@ test('each row states its rank before the last settled Event, from the ledger of
   // Whoever is Emperor now stands outside both.
   patch('leagueState/singleton',{currentEmperorPlayerId:'b'});
   assert.equal((await before()).a,1);
+});
+
+test('a completed Verdict reads only its viewer’s positions at that Event, even after later results',async()=>{
+  const db=setup();
+  const verdict=(id,viewer='b')=>readEventRoundoff(id,viewer);
+  const position=async(id,viewer)=>(await verdict(id,viewer)).viewerStanding;
+  const play=async(event,day,winner)=>{
+    addBattle(db,event+'main','MAIN',winner,{event});
+    await score(event+'main');
+    db.set('events/'+event,{...db.get('events/'+event),warmupEnabled:false,
+      startsAt:Timestamp.fromMillis(day*1000),completedAt:Timestamp.fromMillis(day*1000+99)});
+  };
+  await play('one',1,'a');
+  assert.deepEqual(await position('one'),{state:'BASELINE'});
+  await play('two',2,'b');
+  assert.deepEqual(await position('two'),{state:'RANKED',before:2,after:1},'shared first');
+  await play('three',3,'b');
+  assert.deepEqual(await position('three','a'),{state:'RANKED',before:1,after:2});
+  assert.deepEqual(await position('three'),{state:'RANKED',before:1,after:1});
+  assert.deepEqual(await position('two'),{state:'RANKED',before:2,after:1},'reopen the older Verdict');
+  assert.deepEqual(await position('one'),{state:'BASELINE'});
+  assert.equal(await position('two','outsider'),undefined);
+  assert.equal((await readEventRoundoff('two')).viewerStanding,undefined);
+  const readSection=()=>getEventDetail.run({auth:{uid:'b'},data:{eventId:'two',section:'roundoff'}});
+  const section=await readSection();
+  assert.deepEqual(section.roundoff.viewerStanding,{state:'RANKED',before:2,after:1});
+  assert.equal(Object.hasOwn(section.roundoff,'history'),false);
+  const original=Object.getOwnPropertyDescriptor(firestore,'collection');
+  Object.defineProperty(firestore,'collection',{configurable:true,value:path=>{
+    if(path==='leagueState')throw new Error('Controlled unavailable history');
+    return original.value(path);
+  }});
+  try{
+    const degraded=await verdict('two');
+    assert.deepEqual(degraded.viewerStanding,{state:'UNAVAILABLE'});
+    assert.deepEqual(degraded.points,section.roundoff.points);
+    assert.deepEqual(degraded.viewerTreasury,section.roundoff.viewerTreasury);
+    assert.equal(degraded.revision,section.roundoff.revision);
+  }finally{Object.defineProperty(firestore,'collection',original);}
+  assert.deepEqual((await readSection()).roundoff.viewerStanding,{state:'RANKED',before:2,after:1});
+  const current=db.get('leagueState/singleton');
+  db.set('leagueState/singleton',{...current,currentEmperorPlayerId:'b'});
+  assert.deepEqual(await position('two'),{state:'UNRANKED'});
+  assert.deepEqual(await position('two','a'),{state:'RANKED',before:1,after:1},'exclude the Emperor from both sides');
+  db.set('leagueState/singleton',current);
+  const earlier=db.get('matches/onemain');
+  db.set('matches/onemain',{...earlier,activeResultDisputeId:'d'});
+  const affected=await verdict('two');
+  assert.deepEqual(affected.viewerStanding,{state:'UNAVAILABLE'},'withheld evidence is not a first appearance');
+  assert.equal(affected.points.find(row=>row.playerId==='b').main,10);
+  db.set('matches/onemain',earlier);
+  assert.deepEqual(await position('two'),{state:'RANKED',before:2,after:1});
+  const first=db.get('events/one');
+  db.set('events/one',{...first,status:'PUBLISHED',startsAt:Timestamp.fromMillis(Date.now()+60_000)});
+  assert.equal((await verdict('one')).viewerStanding,undefined,'never read through a sealed Verdict');
+  db.set('events/one',first);
+  const entries=[...db.entries()].filter(([path,row])=>path.startsWith('leaguePointLedger/')&&row.matchId==='onemain');
+  assert.ok(entries.length);
+  for(const [key] of entries)db.delete(key);
+  assert.deepEqual(await position('two'),{state:'UNAVAILABLE'},'a missing prior ledger is not zero points');
+  for(const [key,row] of entries)db.set(key,row);
+  assert.deepEqual(await position('two'),{state:'RANKED',before:2,after:1});
+  // A correction must rebuild the comparison rather than retaining the original win.
+  const corrected={...result('b',2),sourceGameId:'G1'};
+  for(const path of ['matches/onemain','matches/onemain/games/G1'])db.set(path,{...db.get(path),canonicalResult:corrected});
+  db.set('processingJobs/MATCH_RESULT_onemain_R2',{status:'PENDING',resultRevision:2,pendingSteps:['SCORING','GOLD'],completedSteps:[]});
+  await score('onemain');
+  assert.deepEqual(await position('two'),{state:'RANKED',before:1,after:1});
 });

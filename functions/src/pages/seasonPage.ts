@@ -1,7 +1,7 @@
 import type {Transaction} from 'firebase-admin/firestore';
 import {db} from '../config/firebase.js';
 import {collections} from '../domain/collections.js';
-import {rowsBeforeLastEvent,seasonRows,type SeasonRow} from '../engines/seasonStandings.js';
+import {eventHistory,rowsBeforeLastEvent,seasonRows,type SeasonRow} from '../engines/seasonStandings.js';
 import {competitionRecords} from '../queries/seasonCompetitionRecord.js';
 import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
 
@@ -9,6 +9,7 @@ import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
 export interface SeasonPart {
   rows:SeasonRow[];
   /** The same before the last settled Event, for the places won or lost since. */
+  history:ReturnType<typeof eventHistory>;
   before:ReturnType<typeof rowsBeforeLastEvent>;
   /** Players with an accepted Season result, whose win–loss therefore comes from `rows`. */
   recorded:string[];
@@ -36,5 +37,6 @@ export async function buildSeasonPage(tx:Transaction,seasonId:string):Promise<{s
   const revoked=(await Promise.all(doubtful.map(async row=>await readCurrentBattleWinners(row,tx)?[]:[{matchId:row.id,revision:Number(row.data().canonicalResult.revision??1)}])))
     .flat().sort((a,b)=>a.matchId<b.matchId?-1:1);
   return {shared:{revoked,rows:seasonRows({standings:standings.docs,matches:matches.docs,ledger:ledger.docs,records}),
+    history:eventHistory({events:events.docs,matches:matches.docs,ledger:ledger.docs,standings:standings.docs,revoked}),
     before:rowsBeforeLastEvent({events:events.docs,matches:matches.docs,ledger:ledger.docs}),recorded:[...recorded].sort()},private:{}};
 }
