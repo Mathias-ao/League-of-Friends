@@ -40,11 +40,12 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
     ...(previous.identity===choiceIdentity?previous:{identity:choiceIdentity}),tab})),[choiceIdentity]);
   const [retry,setRetry]=useState(0);
   const [roundoffRetry,setRoundoffRetry]=useState(0);
+  const [historyRetry,retryHistory]=useState(0);
   const [requestedRoundoff,setRequestedRoundoff]=useState('');
   const revision=detailRevision(snapshot,selection,uid),sourceKey=revision+'\n'+retry,key=sourceKey+'\n'+selection.request;
   const roundoffKey=key+'\n'+roundoffRetry;
   const [state,setState]=useState<{key:string;loaded?:Loaded;error?:string;denied?:boolean}>({key});
-  const [roundoff,setRoundoff]=useState<{key:string;data?:EventRoundoff;error?:string;denied?:boolean}>({key:roundoffKey});
+  const [roundoff,setRoundoff]=useState<{key:string;data?:EventRoundoff;checking?:boolean;error?:string;denied?:boolean}>({key:roundoffKey});
   const split=selection.type==='event'&&!!repository.eventEssential&&!!repository.eventRoundoff;
   // While the league catches up with this detail, the detail stays: it is the newer of the two, for the same reader.
   const reader=JSON.stringify([uid,snapshot.viewer?.playerId,snapshot.viewer?.role,snapshot.membership,snapshot.season?.seasonId,selection.type,selection.id,selection.request,retry]);
@@ -54,7 +55,12 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
   // A sealed Verdict is never read; EventDetails requests it when it unseals while open.
   // Until the Event is loaded the public summary decides, so the Verdict read stays parallel.
   const sealSource=loaded?.type==='event'?loaded.data.event:snapshot.events.find(item=>item.eventId===selection.id);
-  const wantsRoundoff=(choice?.tab==='roundoff'||choice?.tab==='scouts'||choice?.tab==='main'&&loaded?.type==='event'&&loaded.data.matches.some(m=>m.status==='COMPLETED'&&m.participants.length>2))&&!!sealSource&&!verdictIsSealed(sealSource)||requestedRoundoff===key||(loaded?.type==='event'&&
+  // Remember the first authoritative destination. A live Event can conclude while a tab is open.
+  const eventTab=choice?.tab??selection.eventTab??(sealSource?.status==='COMPLETED'?'roundoff':'briefing');
+  useEffect(()=>{
+    if(loaded?.type==='event'&&!choice?.tab)selectTab(eventTab);
+  },[loaded?.type,choice?.tab,eventTab,selectTab]);
+  const wantsRoundoff=(eventTab==='roundoff'||eventTab==='scouts'||eventTab==='main'&&loaded?.type==='event'&&loaded.data.matches.some(m=>m.status==='COMPLETED'&&m.participants.length>2))&&!!sealSource&&!verdictIsSealed(sealSource)||requestedRoundoff===key||(loaded?.type==='event'&&
     loaded.data.matches.filter(match=>isWarmupMatch(match)&&match.participants.some(p=>p.playerId===snapshot.viewer?.playerId)).length>1);
   const allowed=canBrowseLeague(snapshot)&&accessCurrent(repository,uid)&&(!repository.currentAuthUid||!!uid||repository.mode==='preview');
   const activeEvent=loaded?.type==='event'&&['PUBLISHED','ACTIVE'].includes(loaded.data.event.status);
@@ -79,17 +85,21 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
     return()=>{active=false;stop();};
   },[repository,requests,key,allowed,split]);
   useEffect(()=>{
-    let active=true;setRoundoff({key:roundoffKey});
+    let active=true;
+    // Keep settled earnings during a comparison retry for the same reader and revision only.
+    setRoundoff(old=>allowed&&split&&wantsRoundoff&&old.key===roundoffKey&&old.data&&!old.denied?
+      {...old,checking:true}:{key:roundoffKey});
     if(!allowed||!split||!wantsRoundoff)return;
     const current=()=>active&&accessCurrent(repository,uid);
     const stop=repository.onAuthChange(()=>{if(!accessCurrent(repository,uid)){active=false;setRoundoff({key:roundoffKey,denied:true});}});
-    requests.read(sourceKey+'\nroundoff\n'+roundoffRetry,()=>repository.eventRoundoff!(selection.id)).then(result=>{
+    requests.read(sourceKey+'\nroundoff\n'+roundoffRetry+'\n'+historyRetry,()=>repository.eventRoundoff!(selection.id)).then(result=>{
       if(!current()){if(active)setRoundoff({key:roundoffKey,denied:true});return;}
       if(result.eventId!==selection.id)throw Error('The selected Event changed. Retry.');
       setRoundoff({key:roundoffKey,data:result.roundoff});
-    }).catch(error=>{if(current())setRoundoff({key:roundoffKey,error:error instanceof Error?error.message:'Please try again.',denied:authorityError(error)});});
+    }).catch(error=>{if(current())setRoundoff(old=>old.key===roundoffKey&&old.data&&!authorityError(error)?
+      {...old,checking:false}:{key:roundoffKey,error:error instanceof Error?error.message:'Please try again.',denied:authorityError(error)});});
     return()=>{active=false;stop();};
-  },[repository,requests,roundoffKey,allowed,split,wantsRoundoff]);
+  },[repository,requests,roundoffKey,allowed,split,wantsRoundoff,historyRetry]);
   // A window that opens or closes is read again at that moment: a pairing or a place may have changed with it.
   const moments=loaded?.type==='event'?[loaded.data.event.signupOpensAt,loaded.data.event.signupDeadlineAt,loaded.data.event.warmupOpensAt,loaded.data.event.warmupClosesAt,loaded.data.event.checkInOpensAt,loaded.data.event.checkInClosesAt,loaded.data.event.startsAt]:[];
   const clock=useScheduleClock(moments),passed=moments.filter(value=>Date.parse(value??'')<=clock).length;
@@ -167,7 +177,7 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
   const title=hidden?'League details':selection.type==='event'?(loaded?.type==='event'?loaded.data.event.title:event?.title)??'Event details':
     selection.type==='player'?(loaded?.type==='player'?loaded.data.player.steamName:player?.steamName)??'Player profile':match&&snapshot.events.some(row=>row.eventId===match.eventId)?`${snapshot.events.find(row=>row.eventId===match.eventId)!.title} · ${isWarmupMatch(match)?'Warmup':'Main Battle'}`:'Field of Battle';
   const openMatch=(id:string,audit?:boolean)=>{
-    if(selection.type==='event'&&props.openMatchFromEvent)props.openMatchFromEvent(id,choice?.tab??'briefing',audit);
+    if(selection.type==='event'&&props.openMatchFromEvent)props.openMatchFromEvent(id,eventTab,audit);
     else props.openMatch(id);
   };
   const retryRead=()=>setRetry(n=>n+1);
@@ -220,8 +230,8 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
         recordsState={{status:loaded?'ready':current?.error?'error':'loading',error:current?.error,retry:retryRead}}
         openChronicleOnLoad={selection.openChronicle} retainerSummary={retainerSummary}/></div>:
       loaded?.type==='event'?<EventDetails {...props} controls={selection.controls} openMatch={openMatch} data={split?{...loaded.data,roundoff:section?.data}:loaded.data} onUpdated={updated}
-        selectedTab={choice?.tab??'briefing'} onSelectTab={selectTab}
-        roundoffState={split?{status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,
+        selectedTab={eventTab} onSelectTab={selectTab}
+        roundoffState={split?{checking:section?.checking,retryStanding:()=>retryHistory(n=>n+1),status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,
           request:()=>{setRequestedRoundoff(key);if(section?.data?.sealed)setRoundoffRetry(n=>n+1);},retry:()=>setRoundoffRetry(n=>n+1)}:undefined}/>:
       loaded?.type==='match'?<MatchDialogWithStatistics controls={selection.controls} openLedger={selection.returnEvent?.audit||selection.returnEvent?.tab==='roundoff'} key={selection.id} {...props} data={loaded.data} onUpdated={updated}
         selectedGameId={choice?.gameId} onSelectGame={selectGame}/>:

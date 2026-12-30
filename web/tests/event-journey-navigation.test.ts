@@ -115,10 +115,10 @@ test('contextual participation actions appear where the player is, without forci
   await act(async()=>tab('Call to Arms').click());
   assert.equal(nextStep()?.textContent,'Open battle');
   await act(async()=>nextStep()!.click());assert.deepEqual(ui.opened,['M-next']);
-  // Concluded: the Verdict is invited, not imposed.
+  // Completion during a visit never overrides the selected tab.
   await ui.render(scheduled(ui.base,'concluded',{...registered,attendanceStatus:'CHECKED_IN'}));
-  assert.equal(selected(),'Call to Arms');assert.equal(nextStep()?.textContent,'Witness the Imperial Verdict');
-  await act(async()=>nextStep()!.click());assert.equal(selected(),'Imperial Verdict');
+  assert.equal(selected(),'Call to Arms');assert.equal(document.querySelector('.next-strip'),null);
+  await act(async()=>tab('Imperial Verdict').click());assert.equal(selected(),'Imperial Verdict');
  }finally{await ui.close();}
 });
 
@@ -164,7 +164,7 @@ test('an outstanding signed Warmup stays available alongside Main Battle and Sco
   assert.ok(document.querySelector('dialog.relationship-chronicle-dialog'));
   await act(async()=>document.querySelector<HTMLButtonElement>('.chronicle-close')!.click());
   const report=document.querySelector('[aria-label="Scouts’ Report"]')!;
-  assert.match(report.textContent!,/Treasury Rewards/);
+  assert.doesNotMatch(report.textContent!,/Treasury|Gold rewards/);
   assert.doesNotMatch(report.textContent!,/The Season Campaign|View result/);
   assert.equal(report.querySelectorAll('.dispatch button').length,1);
   assert.ok(report.querySelector('.scout-crier img'));
@@ -172,5 +172,23 @@ test('an outstanding signed Warmup stays available alongside Main Battle and Sco
   const audit=[...report.querySelectorAll('button')].find(button=>button.textContent?.includes('War Audit'))!;
   await act(async()=>audit.click());
   assert.deepEqual(opened,[['W1'],['M1',true]]);
+ }finally{await ui.close();}
+});
+
+test('completed Event opens on the Verdict once and keeps explicit and manual choices',async()=>{
+ const ui=await setup();try{
+  const data=scheduled(ui.base,'concluded',registered);
+  await ui.render(data);
+  assert.equal(selected(),'Imperial Verdict');
+  assert.equal(tab('Imperial Verdict').dataset.unlocked,'true');
+  for(const button of tabs()){
+   await act(async()=>button.click());await ui.render({...data});
+   assert.equal(selected(),button.textContent);
+   assert.equal(document.querySelector('.next-strip'),null);
+   assert.doesNotMatch(document.querySelector('.event-details')!.textContent!,/Witness the Imperial Verdict/);
+  }
+  await ui.render(data,{selectedTab:'main'});assert.equal(selected(),'Main Battle');
+  await ui.render({...data,event:{...data.event,eventId:'another'}},{key:'new'});
+  assert.equal(selected(),'Imperial Verdict');
  }finally{await ui.close();}
 });

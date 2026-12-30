@@ -35,14 +35,22 @@ const Lines=({lines,lobby}:{lines:RuleLine[];lobby?:string|null})=><div classNam
   {lobby&&<details><summary>All lobby settings</summary>{lobby}</details>}</div>;
 export function Rules({config}:{config:Config}){return config?<Lines {...ruleLines(config)}/>:<p>Settings unavailable</p>;}
 
-/** What both Battles share is said once. Only what differs, in practice the map, stands under each name. */
+/** The announced orders belong to each Battle, even when every rule is identical. */
 export function EventRules({data}:{data:EventDetail}){
   const options=data.warmup?.formats??[],warmup=options.length?options[0].gameConfig:data.event.warmupGameConfig,main=data.event.gameConfig;
   if(data.event.warmupEnabled!==false&&options.length<2&&warmup&&main){
-    const both=[ruleLines(warmup),ruleLines(main)],same=(line:RuleLine)=>both.every(rules=>rules.lines.some(other=>other.key===line.key&&other.text===line.text));
-    const lobby=both[0].lobby===both[1].lobby,own=both.map(rules=>({lines:rules.lines.filter(line=>!same(line)),lobby:lobby?null:rules.lobby})),differ=own.some(rules=>rules.lines.length||rules.lobby);
-    return <div className="event-rules">{differ&&<div className="field-rules">{['Warmup','Main Battle'].map((name,i)=><section key={name}><h4>{name}</h4><Lines {...own[i]}/></section>)}</div>}
-      <div className="field-rules shared"><section><h4>{differ?'Both Battles':'Warmup and Main Battle'}</h4><Lines lines={both[0].lines.filter(same)} lobby={lobby?both[0].lobby:null}/></section></div></div>;
+    const phases=[ruleLines(warmup),ruleLines(main)];
+    const keys=[...new Set(phases.flatMap(p=>p.lines.map(line=>line.key)))];
+    return <div className="field-rules paired" style={{gridTemplateRows:'auto repeat('+keys.length+',auto) auto'}}>
+      {phases.map(({lines,lobby},index)=><section key={index}>
+        <h4>{index?'Main Battle':'Warmup'}</h4>
+        {lines.map(line=><span key={line.key} style={{gridRow:2+keys.indexOf(line.key)}}
+          data-different={!phases[1-index].lines.some(other=>other.key===line.key&&other.text===line.text)||undefined}>
+          {line.icon}{line.text}
+        </span>)}
+        {lobby&&<details style={{gridRow:keys.length+2}}><summary>All lobby settings</summary>{lobby}</details>}
+      </section>)}
+    </div>;
   }
   return <div className="field-rules">
     {data.event.warmupEnabled!==false&&<section><h4>Warmup</h4>

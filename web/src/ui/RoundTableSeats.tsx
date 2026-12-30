@@ -28,7 +28,7 @@ export function RoundTableSeats({players,viewerId,disabled,openPlayer,openMatch,
     return {player,status:own?.word??status,act:own?.act,x:50+40*Math.sin(angle),y:50-40*Math.cos(angle)};
   });
   return <div className="table-scroll">
-    <div className="table-orbit" style={{width:'min(100%,'+Math.min(450,280+players.length*21)+'px)',minWidth:Math.max(246,players.length*34)}}>
+    <div className="table-orbit" style={{width:'min(100%,'+Math.max(Math.min(450,280+players.length*21),players.length*40)+'px)',minWidth:'min(100%,246px)'}}>
       <div className="table-oak"><Swords aria-hidden="true"/></div>
       <svg className="table-bonds" viewBox="0 0 100 100" aria-hidden="true">
         {matches.map(m=>{
