@@ -1,3 +1,4 @@
+import {mainNotPlayed} from './eventFinalisation.js';
 import {eventSettled} from './eventSettled.js';
 import {isSeasonPointsVersion} from './seasonPointsBalance.js';
 import {POINT_UNITS,awardsUnavailable,maskUnavailableSeasonAwards,rankSeasonStandings,type PointLedgerRow,type ScoringMatchState} from './seasonPoints.js';
@@ -35,15 +36,20 @@ export function rankLadder(rows:readonly SeasonRow[],players:Map<string,Player>,
     ladder:rankSeasonStandings(standings.filter(row=>row.playerId!==emperorPlayerId))};
 }
 type Placed=Pick<SeasonRow,'playerId'|'leaguePoints'|'mainEventWins'|'warmupWins'>&{leaguePointUnits:number};
+const start=(row:Row)=>(row.data().startsAt??row.data().completedAt)?.toMillis()??Infinity;
+const eventOrder=(a:Row,b:Row)=>start(a)-start(b)||(a.id<b.id?-1:1);
 /** The points before the last settled Event of the Season, added up from the ledger: only Events that began earlier and are
  * over, under the same rules as the live ladder. An Event still running never shows here. Null without an earlier settled one. */
 export function rowsBeforeLastEvent({events,matches,ledger}:Pick<Season,'matches'|'ledger'>&{events:readonly Row[]}):Placed[]|null{
-  const start=(row:Row)=>(row.data().startsAt??row.data().completedAt)?.toMillis()??Infinity;
-  const over=events.filter(row=>['COMPLETED','CANCELLED'].includes(row.data().status)).sort((a,b)=>start(a)-start(b)||(a.id<b.id?-1:1));
+  const over=events.filter(row=>['COMPLETED','CANCELLED'].includes(row.data().status)).sort(eventOrder);
   const settled=over.filter(event=>eventSettled(event.data(),matches.map(row=>row.data()).filter(match=>match.eventId===event.id)));
   if(settled.length<2)return null;
   const earlier=new Set(over.slice(0,over.indexOf(settled.at(-1)!)).map(event=>event.id));
   const battles=new Map(matches.filter(row=>earlier.has(row.data().eventId)).map(row=>[row.id,row.data()]));
+  return placedRows(battles,ledger);
+}
+
+function placedRows(battles:ReadonlyMap<string,FirebaseFirestore.DocumentData>,ledger:readonly Row[]):Placed[]{
   const rows=new Map<string,Placed>(),wins=new Map<string,number>();
   const row=(playerId:string)=>rows.get(playerId)??rows.set(playerId,{playerId,leaguePoints:0,leaguePointUnits:0,mainEventWins:0,warmupWins:0}).get(playerId)!;
   // Whoever had a result was on the ladder, even without points.
@@ -72,3 +78,75 @@ export const readLadder=(input:Season&{players:Map<string,Player>;emperorPlayerI
 /** First place on the ladder, shared on a full tie. A ladder without any points has no Champion. */
 export const seasonChampions=(ladder:readonly {playerId:string;rank:number;leaguePoints:number}[]):string[]=>
   ladder.filter(row=>row.rank===1&&row.leaguePoints>0).map(row=>row.playerId).sort();
+
+/** Per-Event changes, stored only on the server. Keep IDs and exact units so a change of Emperor
+ * can be applied to both sides of any comparison, without rebuilding the page. */
+type Change=[playerId:string,units:number,mainWins:number,warmupWins:number];
+type EventChange={eventId:string;settled:boolean;changes:Change[]};
+export type ViewerStanding={state:'RANKED';before:number;after:number}|{state:'UNRANKED'|'BASELINE'|'UNAVAILABLE'};
+
+export function eventHistory({events,matches,ledger,standings,revoked}:Omit<Season,'records'>&{
+  events:readonly Row[];revoked:readonly {matchId:string}[];
+}):EventChange[]|null{
+  // Missing ledger entries must not look like a newcomer or an unchanged position.
+  const balance=new Map<string,number>(),byMatch=new Map(matches.map(row=>[row.id,row.data()]));
+  const awards=new Map<string,Row[]>(),groups=new Map<string,Map<string,FirebaseFirestore.DocumentData>>();
+  const known=new Set(events.map(row=>row.id));
+  for(const [id,battle] of byMatch){
+    const group=groups.get(battle.eventId)??new Map<string,FirebaseFirestore.DocumentData>();
+    group.set(id,battle);groups.set(battle.eventId,group);
+  }
+  for(const document of ledger){
+    const entry=document.data(),id=entry.sourceMatchId??entry.matchId,battle=byMatch.get(id);
+    const units=entry.amountUnits??entry.amount*POINT_UNITS;
+    if(!known.has(entry.eventId??battle?.eventId)||!entry.playerId||!Number.isSafeInteger(units)||!battle||entry.eventId!=null&&entry.eventId!==battle.eventId)return null;
+    balance.set(entry.playerId,(balance.get(entry.playerId)??0)+units);
+    const group=awards.get(battle.eventId)??[];
+    group.push(document);awards.set(battle.eventId,group);
+  }
+  for(const standing of standings){
+    const data=standing.data(),player=data.playerId??standing.id;
+    if((balance.get(player)??0)!==(data.leaguePointUnits??Number(data.leaguePoints??0)*POINT_UNITS))return null;
+    balance.delete(player);
+  }
+  if([...balance.values()].some(value=>value!==0))return null;
+  const over=events.filter(row=>['COMPLETED','CANCELLED'].includes(row.data().status)&&(row.data().status==='COMPLETED'||groups.has(row.id)));
+  if(over.some(row=>!Number.isFinite(start(row))))return null;
+  const history:EventChange[]=[],withdrawn=new Set(revoked.map(row=>row.matchId));
+  for(const event of over.sort(eventOrder)){
+    const battles=groups.get(event.id)??new Map<string,FirebaseFirestore.DocumentData>();
+    const data=event.data(),matchesHere=[...battles.values()];
+    const settled=eventSettled(data,matchesHere);
+    if(data.status==='COMPLETED'&&!settled&&!mainNotPlayed(data,matchesHere))break;
+    // A held or withdrawn result makes the comparison ambiguous from this Event onward.
+    if([...battles].some(([matchId,m])=>withdrawn.has(matchId)||m.activeResultDisputeId||
+      (m.canonicalResult&&!m.replacementMatchId&&(awardsUnavailable({matchId,...m})||m.scoringState==='PLACEMENTS_PENDING'))))break;
+    const changes=placedRows(battles,awards.get(event.id)??[]).map((row):Change=>
+      [row.playerId,row.leaguePointUnits,row.mainEventWins,row.warmupWins]);
+    history.push({eventId:event.id,settled,changes});
+  }
+  return history;
+}
+
+/** Re-use the Season ladder's ties, win tiebreakers and exclusion of the current Emperor. */
+export function standingAtEvent(history:readonly EventChange[]|null,eventId:string,viewer:string,emperor:string,earned:number):ViewerStanding{
+  if(viewer===emperor)return {state:'UNRANKED'};
+  const totals=new Map<string,Placed>();
+  const rank=()=>ranksBeforeLastEvent([...totals.values()],emperor).get(viewer);
+  for(const event of history??[]){
+    const target=event.eventId===eventId;
+    const before=target?rank():undefined;
+    for(const [playerId,units,main,warmup] of event.changes){
+      const row=totals.get(playerId)??{playerId,leaguePointUnits:0,leaguePoints:0,mainEventWins:0,warmupWins:0};
+      row.leaguePointUnits+=units;row.leaguePoints=row.leaguePointUnits/POINT_UNITS;
+      row.mainEventWins+=main;row.warmupWins+=warmup;
+      totals.set(playerId,row);
+    }
+    if(!target)continue;
+    const after=rank();
+    const change=event.changes.find(([id])=>id===viewer);
+    if(!event.settled||after==null||!change||change[1]!==Math.round(earned*POINT_UNITS))return {state:'UNAVAILABLE'};
+    return before==null?{state:'BASELINE'}:{state:'RANKED',before,after};
+  }
+  return {state:'UNAVAILABLE'};
+}
