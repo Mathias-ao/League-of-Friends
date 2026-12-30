@@ -85,7 +85,7 @@ export function nextStep({event,battles,viewerId,warmup,points}:NextStepInput,no
     }
   }
   if(event.officialMatchIds?.length&&battles.some(match=>isMainEventMatch(match)&&event.officialMatchIds!.includes(match.matchId)))return {state:'waiting',text:'You are not paired in this Main Battle',...at('Main Battle',event.startsAt)};
-  if(place.state==='checked-in')return {state:'waiting',done:true,text:'Checked in',detail:'Waiting for the pairings.',...at('Main Battle',event.startsAt)};
+  if(place.state==='checked-in')return {state:'waiting',done:true,text:place.label,detail:'Waiting for draw approval.',...at('Main Battle',event.startsAt)};
   if(time(event.checkInClosesAt)<=now)return {state:'missed',text:'Check-in closed · You missed check-in',detail:'Only the Emperor can still add you.'};
 
   // Before the check-in its time is told, whatever the Warmup is waiting for.

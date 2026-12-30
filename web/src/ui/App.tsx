@@ -340,7 +340,7 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
           {inscriptionError&&<button className="league-entry-primary" onClick={()=>setInscriptionRetry(n=>n+1)}>Try again</button>}
           <button className="league-entry-secondary" onClick={()=>void act(()=>repository.signOut(),'Signed out.')}>Sign out</button></div>
       </section></div>)}
-    {snapshot.viewer&&<Announcements key={'announcements:'+snapshot.viewer.playerId} rows={(snapshot.announcements??[]).filter(row=>row.surface===shownPage)} playerId={snapshot.viewer.playerId}
+    {snapshot.viewer&&<Announcements key={'announcements:'+snapshot.viewer.playerId+':'+shownPage+':'+sectionOpen} rows={(snapshot.announcements??[]).filter(row=>row.surface===shownPage)} playerId={snapshot.viewer.playerId}
       open={canBrowse&&sectionOpen&&!loading&&!blocking&&!dialog&&(shownPage!=='war-room'||roomClear)} openEvent={openEvent} openMatch={openMatch}/>}
     {notice&&<div className="toast" role="status"><Check size={17}/>{notice}</div>}
     {busy&&<div className="working" role="status"><LoaderCircle size={16} className="spin"/>Working…</div>}

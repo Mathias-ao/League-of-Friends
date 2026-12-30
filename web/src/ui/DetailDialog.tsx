@@ -38,6 +38,9 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
     ...(previous.identity===choiceIdentity?previous:{identity:choiceIdentity}),gameId})),[choiceIdentity]);
   const selectTab=useCallback((tab:EventTab)=>setChoice(previous=>({
     ...(previous.identity===choiceIdentity?previous:{identity:choiceIdentity}),tab})),[choiceIdentity]);
+  // Keep only the Council destination and receipt across rereads, never the proposed sides.
+  const [handoff,setHandoff]=useState<{identity:string;message?:string;pairing?:boolean}>();
+  const receipt=handoff?.identity===choiceIdentity?handoff:undefined;
   const [retry,setRetry]=useState(0);
   const [roundoffRetry,setRoundoffRetry]=useState(0);
   const [historyRetry,retryHistory]=useState(0);
@@ -229,7 +232,8 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
         data={loaded?.type==='player'?loaded.data:undefined} summaryPlayer={player??undefined}
         recordsState={{status:loaded?'ready':current?.error?'error':'loading',error:current?.error,retry:retryRead}}
         openChronicleOnLoad={selection.openChronicle} retainerSummary={retainerSummary}/></div>:
-      loaded?.type==='event'?<EventDetails {...props} controls={selection.controls} openMatch={openMatch} data={split?{...loaded.data,roundoff:section?.data}:loaded.data} onUpdated={updated}
+      loaded?.type==='event'?<EventDetails {...props} controls={selection.controls&&!receipt} adminReceipt={receipt}
+        onAdminReceipt={(message,pairing)=>setHandoff({identity:choiceIdentity,message,pairing})} openMatch={openMatch} data={split?{...loaded.data,roundoff:section?.data}:loaded.data} onUpdated={updated}
         selectedTab={eventTab} onSelectTab={selectTab}
         roundoffState={split?{checking:section?.checking,retryStanding:()=>retryHistory(n=>n+1),status:section?.data?'ready':section?.error?'error':'loading',error:section?.error,
           request:()=>{setRequestedRoundoff(key);if(section?.data?.sealed)setRoundoffRetry(n=>n+1);},retry:()=>setRoundoffRetry(n=>n+1)}:undefined}/>:

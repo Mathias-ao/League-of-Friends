@@ -4,6 +4,8 @@ import React,{act} from 'react';
 import {JSDOM} from 'jsdom';
 import {EventEditor} from '../src/ui/EventEditor';
 import {EventsView} from '../src/ui/Views';
+import {MainPairingControls} from '../src/ui/EmperorControls';
+import {scheduleImpact} from '../src/domain/eventAdministration';
 import {EventAdministration} from '../src/ui/EventAdministration';
 import {EmperorCampaignControls} from '../src/ui/EmperorCampaignControls';
 import {EventWarmupChallenges} from '../src/ui/EventWarmupChallenges';
@@ -295,4 +297,55 @@ test('a map name with spaces can be typed key by key and is saved trimmed',async
   await act(async()=>location.dispatchEvent(new window.FocusEvent('focusout',{bubbles:true})));
   assert.equal(location.value,'Black Forest, Land Nomad');
  });
+});
+
+test('attendance reasons belong to one person and operation, survive refusal and never enable force draw',async()=>{
+ const confirmed=['A','B','C','D'].map((steamName,i)=>({steamName,playerId:steamName,attendanceStatus:i<2?'CHECKED_IN':'NOT_CHECKED'}));
+ const data={event:{eventId:'e',status:'ACTIVE'},viewer:{role:'ADMIN'},signup:{confirmedCount:4,confirmed}} as EventDetail;
+ const calls:unknown[]=[],receipts:unknown[]=[];
+ let ok=false;
+ const repository={markEventAttendance:async(...args:unknown[])=>{calls.push(args);},formEventMatches:async(...args:unknown[])=>{calls.push(args);}};
+ const select=async(label:string)=>act(async()=>document.querySelector<HTMLButtonElement>('[aria-label="'+label+'"]')!.click());
+ const note=()=>document.querySelector<HTMLTextAreaElement>('.attendance-action textarea')!;
+ await mounted(React.createElement(MainPairingControls,{data,busy:false,onUpdated:m=>receipts.push(m),act:async action=>{if(ok)await action();return ok;},repository:repository as never}),async()=>{
+  await select('Added late: C');await change(note(),'Late arrival evidence');
+  assert.equal(field('Force draw reason').value,'');
+  assert.ok([...document.querySelectorAll('button')].find(b=>b.textContent==='Draw only those who are there')!.disabled);
+  await click('Confirm late arrival');assert.equal(note().value,'Late arrival evidence');assert.deepEqual(receipts,[]);
+  await select('No-show: C');assert.equal(note().value,'');await change(note(),'Absent after check-in');
+  await select('No-show: D');assert.equal(note().value,'');await change(note(),'D cannot attend');ok=true;
+  await click('Confirm no-show');assert.equal(note(),null);assert.deepEqual(receipts,['D recorded as a no-show.']);
+  await change(field('Force draw reason'),'Two players ready');await click('Draw only those who are there');
+  assert.deepEqual(calls,[['e','D','NO_SHOW','D cannot attend'],['e',{pairingMode:'RANDOM',force:true,reason:'Two players ready'}]]);
+  assert.equal(field('Force draw reason').value,'');
+ });
+});
+
+test('roster consent and reason reset on target and response changes and never borrow the Event edit',async()=>{
+ const initial=legacy(),repository=new PreviewLeagueRepository(),writes:unknown[]=[];
+ const data={event:{eventId:'e',status:'ACTIVE'},viewer:{role:'ADMIN'},warmup:{replacementGuests:['A','B'].map(playerId=>({playerId,steamName:playerId}))}} as EventDetail;
+ repository.manageEvent=async(_id,changes,options)=>{if(options?.confirm)writes.push(options.reason);return {...initial,changedFields:['description'],proposed:{...initial.current,...changes}};};
+ repository.manageEventRoster=async(_id,request)=>{writes.push(request.reason);};
+ await mounted(React.createElement(EventAdministration,{data,repository,busy:false,onUpdated:()=>{}}),async()=>{
+  await click('Read Event setup');await change(field('Campaign briefing'),'Edited');await submit();
+  await change(field('Change reason'),'Revised schedule');assert.equal(field('Exception reason').value,'');
+  await change(field('Player'),'A');await change(field('Exception reason'),'A asked to enter');
+  const consent=()=>document.querySelector<HTMLInputElement>('.event-administration > .admin-section input[type=checkbox]')!;
+  await act(async()=>consent().click());await change(field('Player'),'B');assert.equal(consent().checked,false);assert.equal(field('Exception reason').value,'');
+  await change(field('Exception reason'),'B asked to enter');await change(field('Requested response'),'NO');assert.equal(field('Exception reason').value,'');
+  await click('Confirm Event changes');assert.equal(field('Exception reason').value,'');
+  await change(field('Exception reason'),'B asked to cancel');await act(async()=>consent().click());await click('Confirm requested roster response');
+  assert.deepEqual(writes,['Revised schedule','B asked to cancel']);assert.equal(field('Exception reason').value,'');assert.equal(consent().checked,false);
+ });
+});
+
+test('a kickoff-only edit compares all effective deadlines and flags immediate openings without moving overrides',()=>{
+ const at=(hour:string)=>'2026-12-29T'+hour+':00Z',review=legacy();
+ review.current={...review.current,timezone:'Europe/Copenhagen',startsAt:at('19:00'),checkInOpensAt:at('18:30'),checkInClosesAt:at('19:00'),signupDeadlineAt:at('19:00'),warmupClosesAt:at('23:00')};
+ review.proposed={...review.current,startsAt:at('14:23'),checkInOpensAt:at('13:53'),checkInClosesAt:at('14:23'),signupDeadlineAt:at('14:23')};
+ review.changedFields=['startsAt'];
+ const impact=(now:string)=>scheduleImpact(review,{...review.proposed,checkInOpensAt:null,checkInClosesAt:null},Date.parse(at(now)));
+ assert.deepEqual(impact('14:00').fields,['startsAt','signupDeadlineAt','checkInOpensAt','checkInClosesAt']);
+ assert.deepEqual(impact('13:52').immediate,[]);assert.deepEqual(impact('13:53').immediate,['Main check-in']);assert.deepEqual(impact('14:23').immediate,[]);
+ assert.equal(impact('14:00').after.warmupClosesAt,at('23:00'));assert.deepEqual(review.changedFields,['startsAt']);
 });

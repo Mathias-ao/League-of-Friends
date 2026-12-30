@@ -13,6 +13,7 @@ export function MainBattleRosterChange({data,repository,busy,onUpdated}:{data:Ev
     .flatMap(match=>match.participants.map(player=>player.playerId)));
   const latePlayers=data.signup.confirmed?.filter(player=>['LATE_ADDED','CHECKED_IN','NOT_CHECKED'].includes(player.attendanceStatus??'')&&!assigned.has(player.playerId))??[];
   if(!available.length||!latePlayers.length)return null;
+  const resetReason=()=>{setReason('');setUnplayed(false);};
   const save=async()=>{
     if(!battle||!removePlayerId||!addPlayerId||!unplayed||reason.trim().length<8||working.current)return;
     const key=JSON.stringify([battleId,removePlayerId,addPlayerId,reason]);
@@ -20,19 +21,19 @@ export function MainBattleRosterChange({data,repository,busy,onUpdated}:{data:Ev
     working.current=true;setSaving(true);setError('');
     try {await repository.adjustMainEventBattle!(data.event.eventId,{
       matchId:battleId,requestId:request.current.id,removePlayerId,addPlayerId,reason,confirmUnplayed:true,
-    });onUpdated();}
+    });resetReason();onUpdated();}
     catch(failure){setError(failure instanceof Error?failure.message:'The Battle roster was not changed.');}
     finally {working.current=false;setSaving(false);}
   };
   return <details className="admin-section"><summary>Replace an absent player in a Main Battle</summary>
     <p>Select the affected Battle. The other pairings stay in place.</p>
-    <label>Main Battle<select value={battleId} onChange={event=>{setBattleId(event.target.value);setRemovePlayerId('');setUnplayed(false);}}>
+    <label>Main Battle<select value={battleId} onChange={event=>{setBattleId(event.target.value);setRemovePlayerId('');setAddPlayerId('');resetReason();}}>
       <option value="">Choose a Battle</option>{available.map(match=><option key={match.matchId} value={match.matchId}>{match.participants.map(player=>player.steamName).join(' · ')}</option>)}
     </select></label>
-    {battle&&<><label>Absent player<select value={removePlayerId} onChange={event=>{setRemovePlayerId(event.target.value);setUnplayed(false);}}>
+    {battle&&<><label>Absent player<select value={removePlayerId} onChange={event=>{setRemovePlayerId(event.target.value);resetReason();}}>
       <option value="">Choose a player</option>{battle.participants.map(player=><option key={player.playerId} value={player.playerId}>{player.steamName}</option>)}
     </select></label>
-    <label>Confirmed late player<select value={addPlayerId} onChange={event=>{setAddPlayerId(event.target.value);setUnplayed(false);}}>
+    <label>Confirmed late player<select value={addPlayerId} onChange={event=>{setAddPlayerId(event.target.value);resetReason();}}>
       <option value="">Choose a replacement</option>{latePlayers.map(player=><option key={player.playerId} value={player.playerId}>{player.steamName}</option>)}
     </select></label>
     <label>Reason<textarea maxLength={1000} value={reason} onChange={event=>setReason(event.target.value)}/></label>

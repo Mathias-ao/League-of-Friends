@@ -111,6 +111,10 @@ The suggested times are in [event-timing.json](../../../functions/config/event-t
 
 Main Event kickoff anchors automatic timing suggestions. Warmup and registration timing may be overridden independently. Automatic suggestions follow kickoff changes; explicit choices remain intact unless deliberately edited. Support short-notice Events and realistic availability. Safely adjust published details, future schedules and eligible game settings. Manage late arrivals and cancellations without unnecessarily disrupting pairings ([03](03-warmup-round-table.md#roster-flexibility)). Preserve played Battles, committed selections and historical results.
 
+**Event administration (desktop retest, 30 December 2026).** Before confirmation compare the effective timetable, including automatic signup, check-in, Warmup and guest deadlines. Show dates in Event time, identify manual choices and call out windows that open immediately. Keep affected and protected Battle orders visible. Each reason and confirmation belongs to its operation and target. Clear it on success or a target change. Retain the draft on failure and show saving and confirmation feedback.
+
+After drawing, the Emperor reviews the proposed sides and anyone sitting out in the Council. *Review draw* returns directly to a pending proposal after reopening. Approve only the displayed plan once. Keep the chosen tab. Checked-in players wait for draw approval without seeing proposed sides. Once published, *Enter Field of Battle* opens their assigned Battle.
+
 ## Another map than announced
 Owner decision, 28 December 2026. When the recording proves another map than announced, nobody can accept the result in the ordinary way: not the Emperor, and not the players by confirming a report.
 

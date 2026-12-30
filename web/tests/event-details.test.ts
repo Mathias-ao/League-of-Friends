@@ -135,7 +135,7 @@ test('Event details retain all pairings, personal navigation and evidence-driven
   assert.equal(document.querySelectorAll('.field-rules section').length,1);
   assert.deepEqual([...document.querySelectorAll('[role=tab]')].map(tab=>tab.textContent),['Call to Arms','Main Battle','Command Post','Imperial Verdict'],'Warmup is omitted when not configured');
   await click('[role=tab]:nth-child(2)');
-  assert.match(document.querySelector('.next-strip')!.textContent!,/Open battle/);
+  assert.match(document.querySelector('.next-strip')!.textContent!,/Enter Field of Battle/);
   for(const [modelVersion,diplomacyEnabled,points] of [['AOF_SEASON_POINTS_V1',true,'4 participation points · 6 victory points shared'],['AOF_SEASON_POINTS_V1',false,'4 participation points · 6 for victory'],
     ['AOF_SEASON_POINTS_V2',true,'4 participation points · 9 victory points shared'],['AOF_SEASON_POINTS_V2',false,'4 participation points · 9 for victory']] as const){
     const matches=disabled.matches.map(match=>({...match,status:'READY',format:'FFA',scoringRules:{modelVersion,diplomacyEnabled}}));

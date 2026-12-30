@@ -113,7 +113,7 @@ test('contextual participation actions appear where the player is, without forci
   await ui.render(scheduled(ui.base,'underway',{...registered,attendanceStatus:'CHECKED_IN'},[battle]));
   await act(async()=>tab('Main Battle').click());assert.equal(document.querySelector('.event-main-match .encounter-actions button'),null,'the strip carries the one action');
   await act(async()=>tab('Call to Arms').click());
-  assert.equal(nextStep()?.textContent,'Open battle');
+  assert.equal(nextStep()?.textContent,'Enter Field of Battle');
   await act(async()=>nextStep()!.click());assert.deepEqual(ui.opened,['M-next']);
   // Completion during a visit never overrides the selected tab.
   await ui.render(scheduled(ui.base,'concluded',{...registered,attendanceStatus:'CHECKED_IN'}));

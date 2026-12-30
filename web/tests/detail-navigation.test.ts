@@ -483,3 +483,32 @@ test('only verified, changed positions get a movement indicator',async()=>{
   }finally{await ui.close();}
  }
 });
+
+test('a Main draw survives the action refresh, can be reviewed again and approves the displayed plan once',async()=>{
+ const ui=await navigationFixture({app:false});
+ try{
+  const participants=[{playerId:ui.owner,steamName:'Emperor',team:1},{playerId:'other',steamName:'hfar',team:2}];
+  const initial={...ui.event,event:{...ui.event.event,status:'ACTIVE',checkInClosesAt:'2026-01-01T00:00Z',officialMatchIds:[]},
+    viewer:{...ui.event.viewer,role:'ADMIN',attendanceStatus:'CHECKED_IN',signupState:'CONFIRMED',rsvp:'YES'},
+    matches:[],signup:{...ui.event.signup,confirmedCount:2,confirmed:participants.map(p=>({...p,attendanceStatus:'CHECKED_IN'}))}};
+  const calls:unknown[]=[];
+  Object.assign(ui.repository,{formEventMatches:async(...args:unknown[])=>{calls.push(args);},approveEventPairing:async(...args:unknown[])=>{calls.push(args);}});
+  const button=(name:string)=>[...document.querySelectorAll('button')].find(b=>b.textContent===name)!;
+  await ui.complete('essential',initial);
+  await ui.click('[role=tab]:nth-last-child(3)');await ui.click('[aria-label="Emperor’s Council"]');
+  await act(async()=>button('Draw main Battles').click());
+  assert.deepEqual(calls,[[ui.eventId,{pairingMode:'RANDOM',force:false,reason:''}]]);
+  const match={matchId:'field',eventId:ui.eventId,format:'ONE_V_ONE',participants,scoringAct:'MAIN',status:'READY'};
+  await ui.complete('essential',{...initial,pairingPlan:{planId:'latest',status:'PROPOSED',pairingMode:'RANDOM',matches:[match],sittingOutPlayerIds:[]}},1);
+  assert.match(document.querySelector('.event-council[open]')!.textContent!,/Emperor · side 1.*hfar · side 2/);
+  await ui.click('[aria-label="Close Council"]');assert.doesNotMatch(ui.body(),/side 1/);
+  await act(async()=>button('Review draw').click());
+  const approve=button('Approve this draw');await act(async()=>{approve.click();approve.click();});
+  assert.equal(calls.length,2);assert.deepEqual(calls[1],[ui.eventId,'latest']);
+  await ui.complete('essential',{...initial,event:{...initial.event,officialMatchIds:['field']},matches:[match]},2);
+  assert.equal(document.querySelector('.event-council'),null);
+  assert.match(document.querySelector('[aria-selected=true][role=tab]')!.textContent!,/Main Battle/);
+  await act(async()=>button('Enter Field of Battle').click());
+  assert.equal(ui.calls.find(c=>c.kind==='match')?.id,'field');
+ }finally{await ui.close();}
+});

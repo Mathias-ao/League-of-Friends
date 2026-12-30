@@ -1,5 +1,5 @@
 import type {GameConfiguration,MatchPlanningConfig,MatchFormat} from '../../../functions/src/domain/types';
-import {eventLocalInput,type EventTimingField} from '../../../functions/src/engines/eventTimetable';
+import {EVENT_TIMING_FIELDS,eventLocalInput,resolveEventTimetable,type EventTimingField} from '../../../functions/src/engines/eventTimetable';
 
 export type EventWarmupMode='RIGID'|'SEMI_OPEN'|'SPECIAL';
 export type EventWarmupFormat=Exclude<MatchFormat,'ASYMMETRIC_TEAM'>;
@@ -55,3 +55,25 @@ export function copiedRules(values:EventEditorValues):EventEditorValues{
 }
 export function defaultEventGame():GameConfiguration{return {maps:{pool:['Arabia'],selectionMode:'ADMIN'},civilizations:{mode:'UNRESTRICTED',allowed:[],banned:[],customRuleCode:null},victory:{conquest:true,wonder:false,relic:false,customRuleCode:null},diplomacyEnabled:false,additionalSettings:{}};}
 export function defaultEventPlanning():MatchPlanningConfig{return {pairingMode:'RANDOM',allowAsymmetricTeams:true,prioritizeLargestTeams:true,preferredTeamSize:4,philosophy:'BALANCED',balanceWeight:.5};}
+
+// changedFields describes edits. The preview also carries effective dates for automatic fields.
+export function scheduleImpact(review:EventManagementPreview,changes:EventEditorValues,now:number){
+  const before=review.current,after={...review.proposed},fields=new Set(review.changedFields);
+  // For a legacy guest invitation the automatic deadline is nested in the saved policy.
+  // Resolve only that missing display value using the editor's shared timetable and pinned reference.
+  if(after.includeWarmup&&!changes.warmupPolicy?.mode&&after.warmupGameConfig&&after.guestAcceptanceDeadlineAt==null&&
+    review.timingReferenceAt&&['startsAt','timezone','includeWarmup',...EVENT_TIMING_FIELDS].some(key=>fields.has(key))){
+    const deadline=resolveEventTimetable({...after,timezone:after.timezone??undefined},Date.parse(review.timingReferenceAt)).guestAcceptanceDeadlineAt;
+    if(deadline!=null)after.guestAcceptanceDeadlineAt=new Date(deadline).toISOString();
+  }
+  for(const key of EVENT_TIMING_FIELDS){
+    const was=before[key],next=after[key];
+    if((was||next)&&(was==null||next==null||Date.parse(was)!==Date.parse(next)||before.timezone!==after.timezone))fields.add(key);
+  }
+  const windows=[['Registration','signupOpensAt','signupDeadlineAt'],['Main check-in','checkInOpensAt','checkInClosesAt'],['Warmup','warmupOpensAt','warmupClosesAt']] as const;
+  const immediate=windows.filter(([,start,end])=>{
+    const open=(v:EventEditorValues)=>Date.parse(v[start]??'')<=now&&now<Date.parse(v[end]??'');
+    return (fields.has(start)||fields.has(end))&&!open(before)&&open(after);
+  }).map(([name])=>name);
+  return {after,fields:[...fields],immediate};
+}

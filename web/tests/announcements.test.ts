@@ -67,3 +67,22 @@ test('the memory survives damage and stays small; the words follow the facts',()
   assert.equal(announcementText({...trophy,matchId:null},words).other,undefined);
   assert.match(JSON.stringify(announcementText(verdict,words).body),/has concluded/);
 });
+
+const queued=[verdict,{...verdict,id:'v2',eventId:'second',title:'Duel II · Arabia'}] as Announcement[];
+test('select the second Verdict directly and return to Events without consuming the first',()=>stage(async({show,press,title,calls,document,storage})=>{
+  const nav=document.getElementById('nav')!;nav.focus();
+  await show({rows:queued});assert.equal(title(),'Choose an Event');
+  await press(/Duel II/);
+  assert.deepEqual(calls,['event second roundoff']);
+  assert.deepEqual(readSeen(storage.getItem(announcementsSeenKey('you'))),['v2']);
+  await show({rows:queued,open:false});await show({rows:queued});
+  assert.equal(title(),null);assert.equal(document.activeElement,nav);
+  await show({rows:queued,key:'another-visit'} as never);
+  assert.equal(title(),'The Imperial Verdict is given');await press(/Witness the Verdict/);
+  assert.deepEqual(calls,['event second roundoff','event e roundoff']);
+}));
+for(const label of [/Later/,/Close announcement/])test('defer all queued Verdicts with '+label,()=>stage(async({show,press,title,calls,document,storage})=>{
+  const nav=document.getElementById('nav')!;nav.focus();
+  await show({rows:queued});await press(label);assert.equal(document.activeElement,nav);
+  assert.equal(title(),null);assert.deepEqual(calls,[]);assert.equal(storage.getItem(announcementsSeenKey('you')),null);
+}));
