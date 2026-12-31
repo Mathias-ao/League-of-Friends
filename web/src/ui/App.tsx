@@ -122,7 +122,7 @@ export function App({repository,env=import.meta.env}:{repository:LeagueRepositor
               if(attempt<BOOTSTRAP_ABORT_RETRY_DELAYS_MS.length){
                 await waitForRetry(BOOTSTRAP_ABORT_RETRY_DELAYS_MS[attempt]);continue;
               }
-              setDialog(previous=>previous?.type==='season-admin'||previous?.type==='event'?null:previous);
+              setDialog(previous=>previous?.type==='season-admin'?null:previous);
               setBootstrapAborted(true);reportError('The league changed while loading. Retry to load the latest standings.');
             }else{
               detailRequest.current++;setSnapshot(emptySnapshot());setDialog(null);

@@ -261,7 +261,7 @@ test('Steam refresh preserves league alias and verified name history; user names
   t.mock.method(globalThis,'fetch',async()=>({ok:true,text:async()=>'<profile><steamID64>76561198000000001</steamID64><steamID>Impersonator</steamID></profile>'}));assert.equal(await fetchSteamProfile('76561198000000000'),null);
 });
 
-test('attendance exceptions are Emperor-only, remove unresolved no-shows and freeze after main approval',async()=>{
+test('attendance exceptions require administrator permission, remove unresolved no-shows and freeze after main approval',async()=>{
   const records=seedRecording(),now=Date.now();
   records.set('events/e',{status:'ACTIVE',seasonId:'s',startsAt:Timestamp.fromMillis(now+60000),checkInClosesAt:Timestamp.fromMillis(now+60000),competitionStyle:'BIG_TEAM',planningConfig:{allowAsymmetricTeams:true,preferredTeamSize:4,prioritizeLargestTeams:true},gameConfig:config,scoringSnapshot:seasonScoringSnapshot({modelVersion:'AOF_SEASON_POINTS_V1',act:'MAIN',diplomacyEnabled:false,placementPolicy:'NONE',emperorPlayerId:null}),goldRewardSnapshot:{matchCompletion:0,matchWin:0}});
   records.set('leagueState/singleton',{activeSeasonId:'s',currentEmperorPlayerId:'admin'});

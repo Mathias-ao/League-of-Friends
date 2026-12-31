@@ -76,11 +76,11 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
     const discard=()=>setState(old=>old.key===key?{key,error:'Refresh to review the current draw.'}:old);
     const renew=()=>{discard();requests.clear();setRetry(n=>n+1);};
     const visibility=()=>{if(document.visibilityState==='hidden')discard();};
-    if(document.visibilityState==='hidden'){discard();return;}
+    if(props.actionError||document.visibilityState==='hidden'){discard();return;}
     document.addEventListener('visibilitychange',visibility);
     const expiry=setTimeout(renew,60000);
     return ()=>{clearTimeout(expiry);document.removeEventListener('visibilitychange',visibility);};
-  },[key,proposal,repository,requests]);
+  },[key,proposal,repository,requests,props.actionError]);
   const activeEvent=loaded?.type==='event'&&['PUBLISHED','ACTIVE'].includes(loaded.data.event.status);
   useEffect(()=>{
     let active=true;setState(kept&&allowed?{key,loaded:kept}:{key});

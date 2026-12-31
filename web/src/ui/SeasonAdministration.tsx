@@ -63,7 +63,7 @@ export function SeasonAdministration({snapshot,repository,preview,busy,act,authU
   };
   const governs=!!setup&&setup.mayGovern!==false,reasoned=reason.trim().length>=8;
   return <section ref={workspace} className="admin-workspace season-administration" aria-label="Season administration">
-    <header className="admin-workspace-heading"><span className="eyebrow">THE EMPEROR’S LEDGER</span><h3>Season administration</h3><p>Prepare a Season, open it, and close it when its last Event is concluded. A closed Season is locked until you reopen it.</p></header>
+    <header className="admin-workspace-heading"><span className="eyebrow">SEASON LEDGER</span><h3>Season administration</h3><p>Prepare a Season, open it, and close it when its last Event is concluded. A closed Season is locked until you reopen it.</p></header>
     {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}
     <section className="admin-section"><div className="admin-section-heading"><h4>Season ledger</h4><button type="button" disabled={busy||loading} onClick={()=>void load()}>Refresh ledger</button></div>
       {loading?<p role="status">Reading Season setup…</p>:setup?<>
@@ -73,7 +73,7 @@ export function SeasonAdministration({snapshot,repository,preview,busy,act,authU
           {season.status==='ACTIVE'&&<button type="button" disabled={disabled||!governs||!repository.seasonClosing} onClick={()=>void reviewClosing(season.seasonId)}>Review closing</button>}
           {['COMPLETED','ARCHIVED'].includes(season.status)&&<button type="button" disabled={disabled||!governs||!repository.reopenSeason} onClick={()=>choose(()=>setReopening(season))}>Reopen</button>}
         </article>)}</div>{!setup.seasons.length&&<p>No Seasons have been created.</p>}
-        {!governs&&<p>Only the reigning Emperor may open, close or reopen a Season.</p>}
+        {!governs&&<p>Opening, closing and reopening require both administrator permission and the Emperor designation. Ask the owner to verify the designation.</p>}
       </>:<p>Refresh to read the authoritative Season setup.</p>}
     </section>
     <section className="admin-section"><h4>Prepare a new Season</h4><form className="admin-form" onSubmit={prepare}>
