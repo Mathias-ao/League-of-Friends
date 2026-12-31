@@ -36,7 +36,7 @@ export function GrandOpeningAdmin({repository}:{repository:Pick<LeagueRepository
     <h3>The Grand Opening</h3>
     {opened||readiness?.open?<p role="status">The War Room is open.</p>:<>
       <button type="button" disabled={busy!==null} onClick={()=>void check()}>
-        {busy==='reading'?'Reading every Retainer…':readiness?'Check again':'Check readiness'}</button>
+        {busy==='reading'?'Reading every player…':readiness?'Check again':'Check readiness'}</button>
       {message&&<p role="alert">{message}</p>}
       {readiness&&<>
         {readiness.blockers.length>0&&<ul aria-label="Not yet ready">

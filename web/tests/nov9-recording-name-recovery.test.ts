@@ -19,7 +19,7 @@ async function setup(){
   return {dom,root,repository,data,props,close:async()=>{await act(async()=>root.unmount());dom.window.close();}};
 }
 
-test('unknown-name upload gives the Emperor recovery route and retains the same original for retry; other errors retain their own meaning',async()=>{
+test('unknown-name upload gives the administrator recovery route and retains the same original for retry; other errors retain their own meaning',async()=>{
   const ctx=await setup();const {data,root,repository,props}=ctx;
   let attempts=0;const files:File[]=[];
   repository.uploadReplay=async(_matchId,_gameId,file)=>{
@@ -33,7 +33,7 @@ test('unknown-name upload gives the Emperor recovery route and retains the same 
     Object.defineProperty(input,'files',{configurable:true,value:[original]});
     await act(async()=>input.dispatchEvent(new ctx.dom.window.Event('change',{bubbles:true})));
     const alert=document.querySelector('[role=alert]')!.textContent!;
-    assert.match(alert,/Original Red/);assert.match(alert,/Emperor to verify the recording names/);
+    assert.match(alert,/Original Red/);assert.match(alert,/administrator to verify the recording names/);
     assert.match(alert,/same original recording again/);
     assert.match(document.querySelector('.battle-recording-action')!.textContent!,/original.aoe2record/);
     await act(async()=>input.dispatchEvent(new ctx.dom.window.Event('change',{bubbles:true})));

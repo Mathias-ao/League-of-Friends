@@ -1,3 +1,4 @@
+import {warmupEmperor} from './formationReview.js';
 import {declare} from './evidenceWriter.js';
 import {declarations} from './evidenceReader.js';
 import {ZERO_EVENT_BATTLE_GOLD,type OperationalTerms} from "./operationalEventGold.js";
@@ -87,7 +88,8 @@ export async function advanceEventWarmups(eventId:string,nowMs=Date.now()) {
       if(event.publishedAt instanceof Timestamp&&event.publishedAt.toMillis()>=window.opensAt.toMillis()&&ids.length<2)
         return {changed:false};
       const seed=eventId+':'+window.opensAt.toMillis(),draw=drawWarmups(ids,seed);
-      const matchIds=draw.pairs.map((pair,i)=>{const id=eventId+'-AUTO-W'+(i+1);writeWarmup(tx,ref,event,pair,id,now,league.data()?.currentEmperorPlayerId??null);return id;});
+      const emperor=draw.pairs.length?await warmupEmperor(tx,league):null;
+      const matchIds=draw.pairs.map((pair,i)=>{const id=eventId+'-AUTO-W'+(i+1);writeWarmup(tx,ref,event,pair,id,now,emperor);return id;});
       tx.update(ref,{warmupSchedule:{modelVersion:WARMUP_LIFECYCLE_VERSION,seed,rosterIds:ids,...draw,pairs:draw.pairs.map(pair=>({playerIds:pair})),status:draw.unpairedPlayerId?'GUEST_PENDING':'PAIRED',generatedAt:now},
         warmupMatchIds:[...(event.warmupMatchIds??[]),...matchIds],updatedAt:now});
       return {changed:true};

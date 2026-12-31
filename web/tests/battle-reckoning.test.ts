@@ -31,5 +31,5 @@ test('sealed phase renders readiness even if a stale payload carries hidden fiel
   const doc=render({...view,phase:'COLLECTING'});
   assert.equal(doc.querySelectorAll('.reckoning-crown,.reckoning-arrows,.reckoning-seat.is-fallen').length,0);
   assert.match(doc.body.textContent??'',/Your testimony is sealed/);
-  assert.match(doc.body.textContent??'',/2 of 3 Retainers ready/);
+  assert.match(doc.body.textContent??'',/2 of 3 players ready/);
 });

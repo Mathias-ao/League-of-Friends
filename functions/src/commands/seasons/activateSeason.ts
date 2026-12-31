@@ -1,3 +1,4 @@
+import {revalidateEventAdministrator} from '../../services/eventManagementState.js';
 import { Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { requireAdmin } from "../../auth/authorization.js";
@@ -53,6 +54,7 @@ export const adminActivateSeason = onCall<ActivateSeasonInput>(callableOptions, 
       throw new HttpsError("failed-precondition", "Another season is already active.");
     }
 
+    await revalidateEventAdministrator(transaction,actor);
     requireReigningEmperor(existingLeagueState?.currentEmperorPlayerId, actor.playerId);
     const goldPolicy = approvableGoldPolicy();
     if (goldPolicyFingerprint !== (goldPolicy?.fingerprint ?? null)) {
@@ -81,7 +83,6 @@ export const adminActivateSeason = onCall<ActivateSeasonInput>(callableOptions, 
       {
         activeSeasonId: seasonId,
         featuredEventId: existingLeagueState?.featuredEventId ?? null,
-        currentEmperorPlayerId: existingLeagueState?.currentEmperorPlayerId ?? actor.playerId,
         warRoom: {
           seasonId,
           status: "CLOSED",

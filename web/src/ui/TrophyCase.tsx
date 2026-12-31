@@ -10,6 +10,6 @@ export function TrophyCase({trophies}:{trophies:TrophyCaseData}){
     {trophies.held.map(({name,holder,record})=><div className="trophy-niche" key={name}>
       <TrophyCup castle={name==='Fast Castle'}/><div><h2>{name} Trophy</h2><p><strong>{holder}</strong> <small>{record}</small></p></div></div>)}
     {trophies.unclaimed>0&&<div className="trophy-niche trophy-sealed">
-      <Trophy size={50} strokeWidth={1} aria-hidden="true"/><div><h2>Unclaimed</h2><p><small>No Retainer has yet held it</small></p></div></div>}
+      <Trophy size={50} strokeWidth={1} aria-hidden="true"/><div><h2>Unclaimed</h2><p><small>No player has yet held it</small></p></div></div>}
   </section>;
 }

@@ -1,3 +1,4 @@
+import {getEventDetail as readDraw} from '../lib/queries/getEventDetail.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -114,8 +115,9 @@ test('standings determine smaller teams despite contradictory ratings; attendanc
  for(const [i,id] of ids.entries()){db.set('seasons/s/standings/'+id,{playerId:id,leaguePointUnits:(7-i)*POINT_UNITS,leaguePoints:7-i});db.set('players/'+id,{...db.get('players/'+id),currentPowerRating:1000+i*300});}
  const made=await adminGenerateMatchPlan.run(req({eventId:'e',requestId:'standings-plan'})),plan=db.get('events/e/matchPlans/'+made.planId),match=plan.matches[0];
  const small=match.participants.filter(p=>p.team===2).map(p=>p.playerId).sort();assert.deepEqual(small,['p0','p1','p2']);assert.equal(match.balanceEstimate,undefined);
+ const {reviewRevision}=(await readDraw.run(req({eventId:'e',section:'essential'}))).pairingPlan;
  db.set('events/e/participants/p6',{rsvp:'NO',signupState:'NONE',attendanceStatus:'NOT_CHECKED'});
- await assert.rejects(adminApproveMatchPlan.run(req({eventId:'e',planId:made.planId,requestId:'reject-stale-plan'})),/Attendance changed/);
+ await assert.rejects(adminApproveMatchPlan.run(req({eventId:'e',planId:made.planId,reviewRevision,requestId:'reject-stale-plan'})),/Attendance changed/);
  assert.equal(db.has('matches/'+made.planId+'-M1'),false);
 });
 test('unplayed cancellation preserves reservations; replacement transfers the survivor slot with an audit',async()=>{

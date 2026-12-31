@@ -140,7 +140,7 @@ test('compact recording actions preserve unresolved replacement and Emperor-only
   const crown=document.querySelector<HTMLButtonElement>('.battle-crown')!;
   assert.ok(crown);
   await act(async()=>crown.click());
-  assert.match(document.querySelector('dialog[open]')!.textContent!,/Emperor.*Battle controls/);
+  assert.match(document.querySelector('dialog[open]')!.textContent!,/Battle controls/);
  }finally{await ctx.close();}
 });
 

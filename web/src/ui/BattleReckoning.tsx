@@ -7,7 +7,7 @@ import './RoundTable.css';
 import './BattleReckoning.css';
 
 const testimonyLabels:Record<TestimonyKind,string>={
-  ELIMINATED_BY:'Eliminated by another Retainer',
+  ELIMINATED_BY:'Eliminated by another player',
   SURVIVED:'I survived the Battle',
   STANDING_DEFEAT:'I remained standing despite defeat',
   RESIGNED:'I resigned voluntarily',
@@ -35,7 +35,7 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
   const viewer=evidence.get(view.viewerPlayerId);
   const waiting=!revealed&&(viewer?.readiness==='SEALED'||viewer?.readiness==='VERIFIED_SURVIVOR');
   const ready=view.participants.filter(player=>player.readiness!=='PENDING').length;
-  const name=(id:string)=>roster.find(player=>player.playerId===id)?.steamName??'Retainer';
+  const name=(id:string)=>roster.find(player=>player.playerId===id)?.steamName??'Player';
   const detail=selected&&evidence.get(selected);
   const open=(playerId:string,button:HTMLButtonElement)=>{opener.current=button;setSelected(playerId);};
   const canReview=detail&&detail.testimony?.kind==='ELIMINATED_BY'&&!detail.attributionDisputed&&detail.attribution!=='REJECTED'&&
@@ -55,7 +55,7 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
             x2={to.x+(from.x-to.x)*.18} y2={to.y+(from.y-to.y)*.18} markerEnd={`url(#${markerId})`}/>;
         })}
       </svg>}
-      <ul className="reckoning-seats" aria-label="Participating Retainers">{roster.map(player=>{
+      <ul className="reckoning-seats" aria-label="Participating players">{roster.map(player=>{
         const row=evidence.get(player.playerId),position=seatPosition.get(player.playerId)!;
         const winner=revealed&&row?.officialWinner===true;
         const fallen=revealed&&row?.survival==='FALLEN';
@@ -74,10 +74,10 @@ export function ReckoningCeremony({data,view,busy,onSubmit,onVerdict,onReview}:{
       <div className="reckoning-scroll" aria-live="polite">
         {revealed?<><strong>The Grand Reveal</strong>{onVerdict&&<button type="button" className="text-button" onClick={onVerdict}>Open The Imperial Verdict</button>}</>
           :waiting?<><ScrollText size={22} aria-hidden="true"/><strong>{viewer?.readiness==='SEALED'?'Your testimony is sealed':'Your survival is verified'}</strong>
-            <span>{ready} of {view.participants.length} Retainers ready</span>
+            <span>{ready} of {view.participants.length} players ready</span>
             {view.cutoffAt&&<time dateTime={view.cutoffAt}>Closes {new Date(view.cutoffAt).toLocaleString()}</time>}</>
-          :<><strong>The Retainers Assemble</strong>
-            <span>{view.canSubmit?'Select a Retainer to name your eliminator.':'Testimony is pending.'}</span>
+          :<><strong>The Players Assemble</strong>
+            <span>{view.canSubmit?'Select a player to name your eliminator.':'Testimony is pending.'}</span>
             {view.canSubmit&&<button type="button" className="text-button" onClick={event=>open(view.viewerPlayerId,event.currentTarget)}>Other testimony</button>}</>}
       </div>
     </div>
@@ -112,7 +112,7 @@ export function BattleReckoningReview({data,repository,onUpdated}:{
   const [claims,setClaims]=useState<ReckoningReviewClaim[]|null>(null);
   const [claim,setClaim]=useState<ReckoningReviewClaim|null>(null);
   const [reason,setReason]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  const name=(id:string)=>data.match.participants.find(player=>player.playerId===id)?.steamName??'Retainer';
+  const name=(id:string)=>data.match.participants.find(player=>player.playerId===id)?.steamName??'Player';
   const perform=async(action:()=>Promise<void>)=>{
     setBusy(true);setError('');
     try {await action();}

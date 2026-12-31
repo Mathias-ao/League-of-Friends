@@ -124,7 +124,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
   const formalData=formalEnabled&&!duo.error?duo.value:null;
   const players=snapshot.players.some(player=>player.playerId===viewerId)?snapshot.players:[...snapshot.players,snapshot.viewer!];
   const playerById=new Map(players.map(player=>[player.playerId,player]));
-  const name=(id:string)=>{const player=playerById.get(id);return player?playerName(player):'Retainer';};
+  const name=(id:string)=>{const player=playerById.get(id);return player?playerName(player):'Player';};
   const pairs=activeAccess?disclosedPairs(standing.value,viewerId,new Set(playerById.keys())):[];
   const entries:Correspondence[]=[
     ...(formalData?.duels??[]).map(row=>({source:'formal' as const,row})),
@@ -242,7 +242,7 @@ export function ImperialWarRoom({snapshot,repository,authUid,openProfile,openMat
         <button type="button" className="ico-explore" aria-haspopup="dialog" aria-label="Explore all relationships" onClick={()=>setActive({kind:'register'})}>Explore all<ChevronRight size={16} aria-hidden="true"/></button>
       </section>
     </ImperialIconostasis>
-    {active?.kind==='opening'&&<GrandOpening repository={repository} ownerId={viewerId} players={players}
+    {active?.kind==='opening'&&<GrandOpening emperor={viewerId===snapshot.emperor?.playerId} repository={repository} ownerId={viewerId} players={players}
       standing={standing} onClose={closeOpening} onChallenges={()=>{closeOpening();requestAnimationFrame(()=>{
         board.current?.scrollIntoView({block:'start'});board.current?.focus({preventScroll:true});
       });}}/>}

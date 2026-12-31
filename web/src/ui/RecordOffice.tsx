@@ -43,14 +43,14 @@ function Disciplines({room,onChange}:{room:Room;onChange:(room:Room)=>void}){
 function MethodEligibility({mode,preview,unavailableGames}:{mode:SeasonDisplayMode;preview:boolean;unavailableGames:number}){
   return <details className="office-method"><summary><BookOpen size={16} aria-hidden="true"/><span>Method &amp; eligibility</span><ChevronDown size={16} aria-hidden="true"/></summary><div>
     <p><strong>How a figure is made</strong>{mode==='perBattle'?'Per Battle gives each Battle equal weight: counts are averaged over the Games of a Battle, then across Battles. APM is weighted by the length of each Game, and raid response pools every single response. Times are medians.':'Season total adds up what can be added within this Season. Times, percentages, rates and readings at one moment keep one observation per Battle and are never summed. It is not a total across Seasons.'}</p>
-    <p><strong>Who leads</strong>A leader is marked among Retainers with at least five fully measured Battles, all measured the same way. It is not a Season title. A Game under review is left out until its result is official, unless you include it; a Game played on another map than the announced never joins. Rows for teams need an ally on the same side.</p>
+    <p><strong>Who leads</strong>A leader is marked among players with at least five fully measured Battles, all measured the same way. It is not a Season title. A Game under review is left out until its result is official, unless you include it; a Game played on another map than the announced never joins. Rows for teams need an ally on the same side.</p>
     <p><strong>What a recording proves</strong>Units queued, buildings placed and technologies requested are orders, not proof of completion. Detected raids and engagements do not prove damage or kills. A missing measurement stays missing and is never counted as zero. Different measuring methods are never averaged together.</p>
     {preview&&<p><strong>Illustrative preview</strong>Sample values are synthetic and exist only to exercise the presentation.</p>}
     {unavailableGames>0&&<p><strong>Coverage</strong>{unavailableGames} completed {unavailableGames===1?'Game is':'Games are'} awaiting usable statistics, so record and lead claims remain conservative.</p>}
   </div></details>;
 }
 
-/** The Imperial Record Office: five disciplines with the ledger that compares the Retainers, and the hall of records */
+/** The Imperial Record Office: five disciplines with the ledger that compares the players, and the hall of records */
 export function SeasonStatisticsView({snapshot,preview,repository,openPlayer,openMatch}:Pick<ViewProps,'snapshot'|'preview'|'repository'|'openPlayer'|'openMatch'>){
   const revision=JSON.stringify(snapshot.matches.map(match=>[match.matchId,match.status,match.result?.revision]));
   const {dataset,error,retry}=useSeasonStatistics(repository,snapshot.season?.seasonId??'unavailable',revision);

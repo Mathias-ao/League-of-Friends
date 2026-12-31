@@ -167,7 +167,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
       <header className="war-cornice">
         <img src={seal} alt="" aria-hidden="true"/>
         <h1>The War Room</h1>
-        <p id={panelId+'-guide'} className="war-guide">Select a Retainer to read your relationship and see available challenges.</p>
+        <p id={panelId+'-guide'} className="war-guide">Select a player to read your relationship and see available challenges.</p>
         <button type="button" className="text-button" onClick={()=>setCeremony(true)}>Revisit the Grand Opening</button>
       </header>
       {frontPage&&<div className="war-front-controls">
@@ -182,7 +182,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
         </div>
         {frontPage.invitationLink}
       </div>}
-      <div className="war-table" ref={hall} role="group" aria-label="Retainer portraits" aria-describedby={panelId+'-guide'}>
+      <div className="war-table" ref={hall} role="group" aria-label="Player portraits" aria-describedby={panelId+'-guide'}>
         {wing(0)}
         <div className="war-centre">
           {emperor&&retainer(emperor,true)}
@@ -245,7 +245,7 @@ export function LivingWarRoom({snapshot,repository,openPlayer,openMatch,ceremoni
           openPlayer={id=>{closeLedger();openPlayer(id);}} openMatch={id=>{closeLedger();openMatch(id);}}/>
       </div>
     </Modal>}
-    {ceremony&&<GrandOpening repository={repository} ownerId={viewerId} players={snapshot.players} standing={standing} onClose={close}
+    {ceremony&&<GrandOpening emperor={viewerId===snapshot.emperor?.playerId} repository={repository} ownerId={viewerId} players={snapshot.players} standing={standing} onClose={close}
       onChallenges={()=>{close();if(frontPage)requestAnimationFrame(frontPage.showBoard);else showLedger();}}/>}
   </>;
 }

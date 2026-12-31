@@ -301,7 +301,7 @@ test('a map name with spaces can be typed key by key and is saved trimmed',async
 
 test('attendance reasons belong to one person and operation, survive refusal and never enable force draw',async()=>{
  const confirmed=['A','B','C','D'].map((steamName,i)=>({steamName,playerId:steamName,attendanceStatus:i<2?'CHECKED_IN':'NOT_CHECKED'}));
- const data={event:{eventId:'e',status:'ACTIVE'},viewer:{role:'ADMIN'},signup:{confirmedCount:4,confirmed}} as EventDetail;
+ const data={event:{eventId:'e',status:'ACTIVE'},formationRecovery:{reviewer:true},viewer:{role:'ADMIN'},signup:{confirmedCount:4,confirmed}} as EventDetail;
  const calls:unknown[]=[],receipts:unknown[]=[];
  let ok=false;
  const repository={markEventAttendance:async(...args:unknown[])=>{calls.push(args);},formEventMatches:async(...args:unknown[])=>{calls.push(args);}};

@@ -26,7 +26,7 @@ These systems may complement one another but must not become interchangeable.
 
 ## Imperial identity
 
-The Emperor administers the Empire. Participating players are its Retainers.
+Emperor and Retainer are mutually exclusive player titles. The owner is the administrator and currently plays as Emperor. All other active players are Retainers. Administrator permission stays private and belongs to the account independently of its player title. Designating a future Emperor requires an explicit owner decision. It grants no administrator permissions and transfers none from the owner. There is no automatic succession. Use “players” for groups that can include both titles. If the designation is absent or invalid, withhold the title until the owner resolves it. Keep historical attribution and agreed terms intact.
 
 Heraldry, portraits, distinctions, titles, trophies, scrolls and ceremonies should give players a meaningful sense of belonging and progression.
 

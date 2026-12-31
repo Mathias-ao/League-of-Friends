@@ -27,7 +27,7 @@ export const adminGetSeasonSetup=onCall(callableOptions,async request=>{
     const active=state.data()?.activeSeasonId;
     return {schemaVersion:'AOF_SEASON_ADMINISTRATION_1' as const,
       activeSeasonId:typeof active==='string'?active:null,
-      mayGovern:state.data()?.currentEmperorPlayerId==null||state.data()!.currentEmperorPlayerId===actor.playerId,
+      mayGovern:state.data()?.currentEmperorPlayerId===actor.playerId,
       goldPolicy:approvableGoldPolicy(),
       seasons:seasons.docs.map(document=>{
         const season=document.data();

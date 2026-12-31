@@ -6,13 +6,13 @@ import type {MatchRecord} from '../domain/league';
 export function CouncilRecord({view,matches,seal}:{view:CouncilView;matches:MatchRecord[];seal?:(c:Choice)=>void}){
  const [word,set]=useState('');
  const names=new Map(matches.flatMap(m=>m.participants.map(p=>[p.playerId,p.steamName] as const)));
- const who=(id:string)=>names.get(id)??'Retainer';
+ const who=(id:string)=>names.get(id)??'Player';
  const rows=(view.entries??[]).filter(r=>seal||r.recipient===view.owner||r.slot!=='honour'&&r.author===view.owner);
  const honours=new Set(rows.filter(r=>r.slot==='honour').map(r=>r.author));
  if(!rows.length)return null;
  return <section className="council-record">
   <h4>{seal?'Proceedings of the Council':'From the Council · '+view.eventId}</h4>
-  {!seal&&honours.size>=2&&<p>{honours.size>=3?'Many banners gathered in your honour. Their words are remembered here.':'Two Retainers spoke in your honour.'}</p>}
+  {!seal&&honours.size>=2&&<p>{honours.size>=3?'Many banners gathered in your honour. Their words are remembered here.':'Two players spoke in your honour.'}</p>}
   {rows.map(r=>{
    const reply=r.slot==='grievance'&&view.choices.find(c=>c.name==='Reply'&&c.recipient===r.author&&c.battleId===r.battleId);
    const id=r.author+r.slot+r.at;

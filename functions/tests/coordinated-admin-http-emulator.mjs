@@ -34,6 +34,7 @@ try{
  const season=await call('adminCreateSeason',{requestId:id(),name:'Coordinated local campaign',startsAt:at(-day),endsAt:at(30*day)});
  assert.equal((await call('adminGetSeasonSetup',{})).seasons.find(s=>s.seasonId===season.seasonId).status,'DRAFT');
  await call('adminCreateSeason',{requestId:id(),name:'No length',startsAt:at(0),endsAt:at(day),mainEvents:0},'admin','INVALID_ARGUMENT');
+ await db.doc('leagueState/singleton').set({currentEmperorPlayerId:'release-http-admin'},{merge:true});
  await call('adminActivateSeason',{requestId:id(),seasonId:season.seasonId});
  for(const member of members.slice(1))await call('enterSeason',{seasonId:season.seasonId},member);
  const create={title:'Coordinated warmup',description:'Original announcement',requestId:id(),startsAt:at(3*day),timezone:'Europe/Copenhagen',includeWarmup:true,signupOpensAt:at(-30*minute),signupDeadlineAt:at(-10*minute),warmupOpensAt:at(-5*minute),checkInOpensAt:at(-minute),checkInClosesAt:at(3*day),competitionStyle:'ONE_V_ONE',planningConfig:planning,gameConfig:config,warmupPolicy:{gameConfig:structuredClone(config)},maxParticipants:4,minParticipants:2,waitingListEnabled:true,signupRosterVisibility:'VISIBLE',goldRewardSnapshot:{matchCompletion:0,matchWin:0}};
@@ -66,7 +67,23 @@ try{
  for(const member of ['p0','p1','p3'])await call('checkInToEvent',{eventId},member);
  await call('adminManageEvent',{eventId,changes:{startsAt:at(4*day)}},'admin','FAILED_PRECONDITION');
  const plan=await call('adminGenerateMatchPlan',{eventId,requestId:id(),pairingMode:'RANDOM'});assert.ok(plan.eligiblePlayerIds.includes('release-http-p3'),'warmup omission is not a main participation gate');
- await call('adminApproveMatchPlan',{eventId,planId:plan.planId,requestId:id()});
+ // Split the offices mid-review. Neither possession of a plan ID nor a previous read conveys authority.
+ const review=async who=>(await call('getEventDetail',{eventId,section:'essential'},who)).pairingPlan;
+ const old=await review('admin'),approve=draw=>({eventId,planId:draw.planId,reviewRevision:draw.reviewRevision,requestId:id()});
+ assert.equal(old.planId,plan.planId);
+ await db.doc('leagueState/singleton').update({currentEmperorPlayerId:'release-http-p2'});
+ for(const who of ['admin','p0','p1','p3']){
+   assert.equal(await review(who),null);
+   await call('adminApproveMatchPlan',approve(old),who,'PERMISSION_DENIED');
+ }
+ const reviewed=await review('p2');
+ await call('adminApproveMatchPlan',approve(old),'p2','ABORTED');
+ await call('adminGenerateMatchPlan',{...approve(reviewed),pairingMode:'RANDOM'},'p2');
+ const replacement=await review('p2');assert.notEqual(replacement.planId,old.planId);
+ await call('adminApproveMatchPlan',approve(reviewed),'p2','FAILED_PRECONDITION');
+ await call('adminApproveMatchPlan',approve(replacement),'p2');
+ assert.equal(await review('admin'),null);
+ await db.doc('leagueState/singleton').update({currentEmperorPlayerId:'release-http-admin'});
  const noWarmup=await call('adminCreateEvent',{...create,requestId:id(),title:'No warmup',includeWarmup:false,warmupPolicy:undefined,signupOpensAt:at(-minute),signupDeadlineAt:at(day),warmupOpensAt:null});
  await call('adminPublishEvent',{eventId:noWarmup.eventId,requestId:id()});await advanceEventWarmups(noWarmup.eventId);
  const none=await call('getEventDetail',{eventId:noWarmup.eventId,section:'essential'},'p0');assert.equal(none.event.warmupEnabled,false);assert.equal(none.warmup.configured,false);assert.equal(none.matches.length,0);

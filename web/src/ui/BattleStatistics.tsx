@@ -211,7 +211,7 @@ export function BattleStatistics({
               setInspect(null);
             }}
           >
-            Two Retainers
+            Two Players
           </button>
         </div>
       )}
@@ -225,7 +225,7 @@ export function BattleStatistics({
                   <div>
                     {roster.length > 2 ? (
                       <select
-                        aria-label={'Retainer ' + (i + 1)}
+                        aria-label={'Player ' + (i + 1)}
                         value={p.playerId}
                         onChange={(e) => {
                           pick(players.map((q, j) => (i === j ? e.target.value : q.playerId)));

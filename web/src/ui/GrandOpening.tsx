@@ -7,11 +7,11 @@ const ACTS=['The Opening of the Doors','The Nature of the Retainer','The Company
 
 /** The four-act revelation (design 12 §3.1). It only presents what is already authorized and may be
  * revisited at any time; closing it changes nothing. */
-export function GrandOpening({repository,ownerId,players,standing,onClose,onChallenges}:{
-  repository:LeagueRepository;ownerId:string;players:PlayerRecord[];standing:StandingRead;onClose:()=>void;onChallenges:()=>void;
+export function GrandOpening({repository,ownerId,emperor=false,players,standing,onClose,onChallenges}:{
+  repository:LeagueRepository;ownerId:string;emperor?:boolean;players:PlayerRecord[];standing:StandingRead;onClose:()=>void;onChallenges:()=>void;
 }){
   const [act,setAct]=useState(0);
-  return <Modal title={ACTS[act]} onClose={onClose} wide className="grand-opening">
+  return <Modal title={act===1&&emperor?'The Nature of the Emperor':ACTS[act]} onClose={onClose} wide className="grand-opening">
     <p className="grand-opening-act">Act {['I','II','III','IV'][act]} of IV</p>
     <div className="grand-opening-body" key={act}>
       {act===0&&<div className="grand-opening-doors">

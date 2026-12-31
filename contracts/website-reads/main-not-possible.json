@@ -914,7 +914,6 @@
      "currentPowerRating": null,
      "provisionalRating": true,
      "membershipStatus": "ACTIVE",
-     "role": "PLAYER",
      "powerRatingGames": 0,
      "powerRatingAlgorithmVersion": null,
      "goldBalance": 0
@@ -1043,7 +1042,6 @@
      "currentPowerRating": null,
      "provisionalRating": true,
      "membershipStatus": "ACTIVE",
-     "role": "PLAYER",
      "powerRatingGames": 0,
      "powerRatingAlgorithmVersion": null
     },
@@ -3722,7 +3720,6 @@
      "currentPowerRating": null,
      "provisionalRating": true,
      "membershipStatus": "ACTIVE",
-     "role": "PLAYER",
      "powerRatingGames": 0,
      "powerRatingAlgorithmVersion": null
     },
@@ -3794,7 +3791,6 @@
      "currentPowerRating": null,
      "provisionalRating": true,
      "membershipStatus": "ACTIVE",
-     "role": "PLAYER",
      "powerRatingGames": 0,
      "powerRatingAlgorithmVersion": null
     },
@@ -4406,6 +4402,11 @@
     "isGuest": false
    },
    "pairingPlan": null,
+   "formationRecovery": {
+    "planId": null,
+    "reviewer": true,
+    "problem": null
+   },
    "finalisation": {
     "canFinalise": false,
     "blockers": [
@@ -4823,7 +4824,6 @@
      "currentPowerRating": null,
      "provisionalRating": true,
      "membershipStatus": "ACTIVE",
-     "role": "PLAYER",
      "powerRatingGames": 0,
      "powerRatingAlgorithmVersion": null,
      "goldBalance": 0
@@ -4896,7 +4896,6 @@
      "currentPowerRating": null,
      "provisionalRating": true,
      "membershipStatus": "ACTIVE",
-     "role": "PLAYER",
      "powerRatingGames": 0,
      "powerRatingAlgorithmVersion": null,
      "goldBalance": 0

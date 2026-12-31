@@ -48,7 +48,7 @@ function acceptances(invite:EventWarmupInvitation){
 
 function correspondenceTitle(invite:EventWarmupInvitation,viewerId:string){
   const other=invite.challengerPlayerId===viewerId?invite.guestName:invite.challengerName;
-  if(invite.mercenary)return `Mercenary Match with ${other??'another Retainer'}${invite.status==='ACCEPTED'?' · agreed':''}`;
+  if(invite.mercenary)return `Mercenary Match with ${other??'another player'}${invite.status==='ACCEPTED'?' · agreed':''}`;
   if(invite.status==='PENDING'){
     if(invite.challengerPlayerId!==viewerId)return `${other??'A player'} challenged you`;
     return participants(invite).length>2?'Waiting for the players you invited':`Waiting for ${other??'another player'}`;
@@ -178,7 +178,7 @@ function RoundTable({data,repository,now,onUpdated,openMatch,seenLetters}:Props)
     void run('Sending Mercenary offer…',async()=>{
       await repository.manageMercenaryWarmup!(data.event.eventId,{action:'OFFER',assistedPlayerId:opponent,requestId:id});
       request.current=null;
-    },'Mercenary offer sent. The Battle opens when the other Retainer accepts.');
+    },'Mercenary offer sent. The Battle opens when the other player accepts.');
   };
 
   const waiting=!!invite&&pendingInvite(invite),ready=!!invite&&readyInvite(invite);

@@ -200,3 +200,29 @@ test('words and deeds stand side by side in the own book only, dated, and not at
     }finally{await act(async()=>root.unmount());}
   }
 });
+
+test('the legacy default never labels the Emperor a Retainer and an earned identity survives a title change',async()=>{
+  const {PlayerLivingHistory}=await import('../src/ui/PlayerLivingHistory');
+  const repository={currentAuthUid:()=>'u',onAuthChange:()=>()=>{},
+    myLivingHistory:async()=>({version:'AOF_LIVING_HISTORY_PLAYER_V1',ownerPlayerId:'p',selectedIdentityId:'RETAINER',
+      identities:[{id:'RETAINER',name:'Retainer',affinityBand:null},{id:'EAGLE_1',name:'Eagle',affinityBand:null}],
+      personality:{status:'VEILED'}}),
+    selectEarnedIdentity:async(id:string)=>({...await repository.myLivingHistory(),selectedIdentityId:id})};
+  const {root}=await setup();
+  const show=(emperor:boolean,book=false)=>act(async()=>root.render(React.createElement(PlayerLivingHistory,{repository:repository as never,ownerId:'p',book,emperor})));
+  try{
+    await show(true,true);
+    assert.equal(document.querySelector('h3')?.textContent,'Emperor');
+    await show(true);
+    assert.equal(document.querySelector('h3'),null,'the profile already shows the title');
+    await click(button(/Identity collection/));
+    assert.doesNotMatch(document.body.textContent!,/Retainer/);
+    await show(false);
+    assert.equal(document.querySelector('h3')?.textContent,'Retainer');
+    await click(button(/Eagle/));
+    await show(true);
+    assert.equal(document.querySelector('h3')?.textContent,'Eagle');
+    await click(button(/Show title only/));
+    assert.doesNotMatch(document.body.textContent!,/Retainer/);
+  }finally{await act(async()=>root.unmount());}
+});

@@ -15,7 +15,7 @@ export const trackName={bond:'Bond',rivalry:'Rivalry',hostility:'Hostility'};
 // A fifth milestone is only shown when its standing is already disclosed.
 const stages={
   bond:[
-    ['Goodwill','A Retainer has offered meaningful help.'],
+    ['Goodwill','A player has offered meaningful help.'],
     ['Fellowship','Assistance has become a recurring part of their shared history.'],
     ['Fealty','Substantial support has been answered with service in return.'],
     ['Shield Brother','A lasting fellowship proven by their service to one another.'],
@@ -88,8 +88,8 @@ export function RelationshipRegister({players,pairs,viewerId,open,supportedTrack
       <label>Relationship type<select aria-label="Relationship type" value={track} onChange={event=>setTrack(event.target.value as Track|'all')}>
         <option value="all">All types</option>{tracks.map(id=><option key={id} value={id} disabled={!supportedTracks.includes(id)}>{trackName[id]}{!supportedTracks.includes(id)&&' · Pending'}</option>)}
       </select></label>
-      <label>Retainer<select aria-label="Retainer" value={retainer} onChange={event=>setRetainer(event.target.value)}>
-        <option value="">All Retainers</option>{players.map(player=><option key={player.playerId} value={player.playerId}>{playerName(player)}</option>)}
+      <label>Player<select aria-label="Player" value={retainer} onChange={event=>setRetainer(event.target.value)}>
+        <option value="">All players</option>{players.map(player=><option key={player.playerId} value={player.playerId}>{playerName(player)}</option>)}
       </select></label>
       <label className="ico-own-filter"><input type="checkbox" checked={own} onChange={event=>setOwn(event.target.checked)}/>My relationships</label>
     </div>
@@ -148,7 +148,7 @@ export function RelationshipSlide({left,right,pair,initialTrack,sharedAccounts,v
       <header className="profile-rule"><h3>Shared history</h3></header>
       {participant&&sharedAccounts.length?<ol>{sharedAccounts.map(account=><li key={account.title}>
           {account.track&&<RelationshipInsignia track={account.track} stage={account.stage} form="relief" height={58}/>}<div><strong>{account.title}</strong><p>{account.text}</p></div></li>)}</ol>
-        :<p>{participant?(accountsPending?'Qualifying shared history is pending.':'No qualifying shared history is shown for this pair.'):'Shared accounts are reserved for the Retainers involved.'}</p>}
+        :<p>{participant?(accountsPending?'Qualifying shared history is pending.':'No qualifying shared history is shown for this pair.'):'Shared accounts are reserved for the players involved.'}</p>}
     </section>
   </section></div>;
 }

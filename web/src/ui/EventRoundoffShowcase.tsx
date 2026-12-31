@@ -19,7 +19,7 @@ export function EventRoundoffShowcase({items,matches,players,openMatch,order=[]}
   return <section className="event-showcase" aria-label="Battlefield Commendations">
     <h3>Battlefield Commendations</h3>
     {groups.length?<ol className="medals">{groups.map(([id,marks])=>{
-      const player=identities.get(id),name=player?.steamName??'Retainer';
+      const player=identities.get(id),name=player?.steamName??'Player';
       return <li key={id}>
         <h4>{player&&<RoundTableBanner player={player}/>}{name}</h4>
         <div className="earned-marks">{marks.map(row=>{
@@ -36,7 +36,7 @@ export function EventRoundoffShowcase({items,matches,players,openMatch,order=[]}
               const act=source.act??match?.scoringAct;
               return <button type="button" className="text-button" key={source.matchId} onClick={()=>openMatch(source.matchId)}>
                 {source.role==='HISTORY'?'Previous record':act==='MAIN'?'Main Battle':act==='WARMUP'?'Warmup':'Battle'} · War Audit
-                {match&&' · '+match.participants.map(p=>identities.get(p.playerId)?.steamName??'Retainer').join(' & ')}
+                {match&&' · '+match.participants.map(p=>identities.get(p.playerId)?.steamName??'Player').join(' & ')}
               </button>;
             })}
             <small>{tiers[row.tier]}</small>

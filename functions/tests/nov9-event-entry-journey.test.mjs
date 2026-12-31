@@ -1,3 +1,4 @@
+import {getEventDetail as readDraw} from '../lib/queries/getEventDetail.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Timestamp} from 'firebase-admin/firestore';
@@ -126,7 +127,8 @@ test('Nov 9 entry journey: real create/publish/RSVP/check-in yields two Events a
     const plan=await adminGenerateMatchPlan.run(operator({requestId:`entry-plan-${index}`,eventId,pairingMode:'RANDOM'}));
     assert.deepEqual([...plan.eligiblePlayerIds].sort(),players);
     assert.equal(db.get(ref+'/matchPlans/'+plan.planId).forced,false);
-    const approve={requestId:`entry-approve-${index}`,eventId,planId:plan.planId};
+    const approve={requestId:`entry-approve-${index}`,eventId,planId:plan.planId,
+      reviewRevision:(await readDraw.run(operator({eventId,section:'essential'}))).pairingPlan.reviewRevision};
     const approved=await adminApproveMatchPlan.run(operator(approve));
     assert.equal(approved.officialMatchIds.length,1);
     const repeated=await adminApproveMatchPlan.run(operator(approve));

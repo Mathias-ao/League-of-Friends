@@ -243,16 +243,16 @@ test('actual App Event action failure is visible inside its modal and clears on 
  }finally{await ui.close();}
 });
 
-test('actual App shows failed finalisation inside the open Emperor’s Council',async()=>{
+test('actual App shows failed finalisation inside the open Event administration',async()=>{
  const ui=await navigationFixture();try{
   const event=readyEvent(ui);
   event.viewer.role='ADMIN';
   event.finalisation={canFinalise:true,revision:1,blockers:[],finalisedAt:null};
   ui.repository.finaliseEvent=async()=>{throw Error('COUNCIL_FINALISE_FAILURE');};
   await ui.open();await ui.complete('essential',event);
-  await ui.click('button[aria-label="Emperor’s Council"]');
+  await ui.click('button[aria-label="Event administration"]');
   const council=document.querySelector<HTMLDialogElement>('dialog.event-council[open]')!;
-  const checklist=[...council.querySelectorAll('summary')].find(s=>s.textContent==='Emperor’s Event checklist')!;
+  const checklist=[...council.querySelectorAll('summary')].find(s=>s.textContent==='Event checklist')!;
   await act(async()=>checklist.click());
   await actionButton('Finalise Event');
   assert.ok(council.open);
@@ -488,27 +488,71 @@ test('a Main draw survives the action refresh, can be reviewed again and approve
  const ui=await navigationFixture({app:false});
  try{
   const participants=[{playerId:ui.owner,steamName:'Emperor',team:1},{playerId:'other',steamName:'hfar',team:2}];
-  const initial={...ui.event,event:{...ui.event.event,status:'ACTIVE',checkInClosesAt:'2026-01-01T00:00Z',officialMatchIds:[]},
+  await ui.change(s=>({...s,emperor:s.viewer,viewer:{...s.viewer,role:'ADMIN'}}));
+  const initial={...ui.event,formationRecovery:{planId:null,reviewer:true,problem:null},event:{...ui.event.event,status:'ACTIVE',checkInClosesAt:'2026-01-01T00:00Z',officialMatchIds:[]},
     viewer:{...ui.event.viewer,role:'ADMIN',attendanceStatus:'CHECKED_IN',signupState:'CONFIRMED',rsvp:'YES'},
     matches:[],signup:{...ui.event.signup,confirmedCount:2,confirmed:participants.map(p=>({...p,attendanceStatus:'CHECKED_IN'}))}};
   const calls:unknown[]=[];
   Object.assign(ui.repository,{formEventMatches:async(...args:unknown[])=>{calls.push(args);},approveEventPairing:async(...args:unknown[])=>{calls.push(args);}});
   const button=(name:string)=>[...document.querySelectorAll('button')].find(b=>b.textContent===name)!;
   await ui.complete('essential',initial);
-  await ui.click('[role=tab]:nth-last-child(3)');await ui.click('[aria-label="Emperor’s Council"]');
+  await ui.click('[role=tab]:nth-last-child(3)');await ui.click('[aria-label="Event administration"]');
   await act(async()=>button('Draw main Battles').click());
   assert.deepEqual(calls,[[ui.eventId,{pairingMode:'RANDOM',force:false,reason:''}]]);
   const match={matchId:'field',eventId:ui.eventId,format:'ONE_V_ONE',participants,scoringAct:'MAIN',status:'READY'};
-  await ui.complete('essential',{...initial,pairingPlan:{planId:'latest',status:'PROPOSED',pairingMode:'RANDOM',matches:[match],sittingOutPlayerIds:[]}},1);
+  await ui.complete('essential',{...initial,pairingPlan:{planId:'latest',reviewRevision:'revision',status:'PROPOSED',pairingMode:'RANDOM',matches:[match],sittingOutPlayerIds:[]}},1);
   assert.match(document.querySelector('.event-council[open]')!.textContent!,/Emperor · side 1.*hfar · side 2/);
   await ui.click('[aria-label="Close Council"]');assert.doesNotMatch(ui.body(),/side 1/);
   await act(async()=>button('Review draw').click());
   const approve=button('Approve this draw');await act(async()=>{approve.click();approve.click();});
-  assert.equal(calls.length,2);assert.deepEqual(calls[1],[ui.eventId,'latest']);
+  assert.equal(calls.length,2);assert.deepEqual(calls[1],[ui.eventId,'latest','revision']);
   await ui.complete('essential',{...initial,event:{...initial.event,officialMatchIds:['field']},matches:[match]},2);
   assert.equal(document.querySelector('.event-council'),null);
   assert.match(document.querySelector('[aria-selected=true][role=tab]')!.textContent!,/Main Battle/);
   await act(async()=>button('Enter Field of Battle').click());
   assert.equal(ui.calls.find(c=>c.kind==='match')?.id,'field');
+ }finally{await ui.close();}
+});
+test('the non-admin Emperor can redraw a hidden roster without administrative access and loses it on account change',async()=>{
+ const ui=await navigationFixture({app:false});
+ try{
+  await ui.change(s=>({...s,emperor:s.viewer,viewer:{...s.viewer,role:'PLAYER'}}));
+  const calls:unknown[]=[];
+  Object.assign(ui.repository,{formEventMatches:async(...args:unknown[])=>{calls.push(args);},approveEventPairing:async()=>{}});
+  const data={...ui.event,event:{...ui.event.event,status:'ACTIVE',officialMatchIds:[]},matches:[],
+    viewer:{...ui.event.viewer,role:'PLAYER'},signup:{...ui.event.signup,confirmed:null,rosterVisible:false},
+    pairingPlan:{planId:'p1',reviewRevision:'r1',status:'PROPOSED',pairingMode:'RANDOM',sittingOutPlayerIds:[],
+      matches:[{format:'ONE_V_ONE',participants:[{playerId:'a',team:1,steamName:'Private starter'},{playerId:'b',team:2,steamName:'Rival'}]}]}};
+  await ui.complete('essential',data,1);
+  await ui.click('.draw-link button');
+  const dialog=()=>document.querySelector('.event-council[open]')!;
+  assert.match(dialog().textContent!,/Private starter.*Approve this draw/);
+  assert.doesNotMatch(dialog().textContent!,/Event administration|Force draw|No-show|attendance|checklist/i);
+  await act(async()=>[...dialog().querySelectorAll('button')].find(b=>b.textContent==='Draw again')!.click());
+  assert.deepEqual(calls,[[ui.eventId,{pairingMode:'RANDOM',force:false,reason:'',planId:'p1',reviewRevision:'r1'}]]);
+  assert.doesNotMatch(ui.body(),/Private starter/);
+  await ui.complete('essential',{...data,pairingPlan:{...data.pairingPlan,planId:'p2'}},2);
+  assert.match(dialog().textContent!,/Private starter/);
+  await ui.auth('new-uid');
+  assert.doesNotMatch(ui.body(),/Private starter|Review draw|Approve this draw/);
+ }finally{await ui.close();}
+});
+
+test('a standalone administrator has recovery only, even after losing designation with a draw open',async()=>{
+ const ui=await navigationFixture({app:false});
+ try{
+  await ui.change(s=>({...s,emperor:s.viewer,viewer:{...s.viewer,role:'ADMIN'}}));
+  const data={...ui.event,event:{...ui.event.event,status:'ACTIVE',officialMatchIds:[]},matches:[],
+    viewer:{...ui.event.viewer,role:'ADMIN'},signup:{...ui.event.signup,confirmedCount:2,
+      confirmed:['a','b'].map(playerId=>({playerId,steamName:playerId,attendanceStatus:'CHECKED_IN'}))}};
+  await ui.complete('essential',{...data,pairingPlan:{planId:'draw',reviewRevision:'one',status:'PROPOSED',
+    sittingOutPlayerIds:[],matches:[{format:'ONE_V_ONE',participants:[{team:1,steamName:'Private starter'}]}]}});
+  await ui.click('.draw-link button');assert.match(ui.body(),/Private starter/);
+  await ui.change(s=>({...s,emperor:{playerId:'other',steamName:'Other'}}));
+  assert.doesNotMatch(ui.body(),/Private starter|Approve this draw/);
+  await ui.complete('essential',{...data,formationRecovery:{reviewer:false,problem:null,planId:'draw'}},1);
+  await ui.click('[aria-label="Event administration"]');
+  assert.match(ui.body(),/Force a replacement draw/);
+  assert.doesNotMatch(ui.body(),/Private starter|Review draw|Approve this draw|Draw again|Emperor’s Council/);
  }finally{await ui.close();}
 });

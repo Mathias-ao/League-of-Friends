@@ -15,7 +15,7 @@ export function detailRevision(snapshot:LeagueSnapshot,selection:DetailSelection
   const {type,id}=selection;
   const matches=snapshot.matches.filter(match=>type==='match'?match.matchId===id:
     type==='event'?match.eventId===id:match.participants.some(player=>player.playerId===id));
-  return JSON.stringify([uid,snapshot.membership,[snapshot.viewer?.playerId,snapshot.viewer?.role],snapshot.season,
+  return JSON.stringify([uid,snapshot.membership,[snapshot.viewer?.playerId,snapshot.viewer?.role,snapshot.emperor?.playerId],snapshot.season,
     snapshot.enteredSeason,snapshot.hasLeagueHistory,type,id,
     type==='player'?summaryPlayer(snapshot,id):snapshot.events.find(event=>event.eventId===
       (type==='event'?id:matches[0]?.eventId)),matches]);

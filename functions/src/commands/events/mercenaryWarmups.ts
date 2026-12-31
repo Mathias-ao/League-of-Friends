@@ -1,3 +1,4 @@
+import {warmupEmperor} from '../../services/formationReview.js';
 import {declare} from '../../services/evidenceWriter.js';
 import {declarations} from '../../services/evidenceReader.js';
 import {Timestamp,type Transaction,type DocumentReference} from 'firebase-admin/firestore';
@@ -56,7 +57,7 @@ export const manageMercenaryWarmup=onCall<{
     const [snapshot,prior,league]=await Promise.all([
       tx.get(ref),declarations.roundTable.checked(tx.get(invitation),tx),tx.get(db.doc('leagueState/singleton')),checkActor(tx,actor),
     ]);
-    const event=snapshot.data(),row=prior.data(),emperor=league.data()?.currentEmperorPlayerId;
+    const event=snapshot.data(),row=prior.data();
     if(action==='OFFER'&&row){
       if(!row.mercenary||row.challengerPlayerId!==actor.playerId||row.guestPlayerId!==assistedPlayerId)
         throw new HttpsError('already-exists','This request already has different terms.');
@@ -109,7 +110,7 @@ export const manageMercenaryWarmup=onCall<{
     }
     const acceptedAtByPlayer={...row!.acceptedAtByPlayer,[ids[1]]:row!.acceptedAtByPlayer[ids[1]]??now};
     const economyTerms=row!.status==='AWAITING_AUTHORIZATION'?row!.economyTerms as OperationalTerms|undefined:
-      operationalWarmupTerms({eventId,matchId,pairingId:id,emperorId:emperor??null,event,league:league.data(),
+      operationalWarmupTerms({eventId,matchId,pairingId:id,emperorId:await warmupEmperor(tx,league),event,league:league.data(),
         ids,players:roster.map(entry=>entry.player)});
     if(economyTerms?.kind!=='ORDINARY_WARMUP'||economyTerms.policyFingerprint!==event.eventEconomyBalance.fingerprint||
       economyTerms.agreement.matchId!==matchId||economyTerms.agreement.pairingRevision!==id)
