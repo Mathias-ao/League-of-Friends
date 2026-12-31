@@ -1,3 +1,4 @@
+import {roster,councilAudience} from './councilAudience.js';
 import {sharedDeed,linkedPath,linkedEnabled,linkedPolicy,disclosureExtension} from '../integration/linkedHistoryPolicy.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {declare} from '../services/evidenceWriter.js';
@@ -10,12 +11,10 @@ import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {projectSharedSocialSourceEvidence,type SourceQualifiedSocialDeed} from '../integration/socialEvidenceV1.js';
-import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
 import {collectV1Sources} from './getMyCommonSocialHistory.js';
 import {isolatedStagingProject,EU_STAGING_PROJECT} from '../config/stagingProject.js';
 import {grandOpening} from '../domain/grandOpening.js';
 import {leagueStateDocumentId} from '../domain/collections.js';
-import {INT_B_LIMITS} from './getMyPersonalityHistory.js';
 import type {Transaction} from 'firebase-admin/firestore';
 
 const speechActions={RIVALRY:['Worthy Adversary'],BOND:['Faithful Companion','Olive Branch'],
@@ -101,28 +100,6 @@ export function disclosureAllowed(doc:any,project:string,eventId:string,owner:st
   doc.startsAt?.toMillis?.()<=now&&doc.expiresAt?.toMillis?.()>now;
 }
 
-async function roster(tx:Transaction,actor:Actor,eventId:string){
- const [p,l,e]=await tx.getAll(db.doc('players/'+actor.playerId),db.doc('authLinks/'+actor.authUid),db.doc('events/'+eventId));
- if(p.data()?.membershipStatus!=='ACTIVE'||l.data()?.playerId!==actor.playerId)throw invalid();
- const event=e.data(),ids=event?.officialMatchIds;
- if(!event||!['ACTIVE','PUBLISHED','COMPLETED'].includes(event.status)||!event.seasonId||
-    (event.status!=='COMPLETED'&&!(event.startsAt?.toMillis?.()<=Date.now()))||
-    !Array.isArray(ids)||!ids.length||ids.length>INT_B_LIMITS.maxMatches||!ids.every(validId)||
-    new Set(ids).size!==ids.length||(event.warmupMatchIds!=null&&!Array.isArray(event.warmupMatchIds)))throw invalid();
- const rows=await tx.getAll(...ids.map(id=>db.doc('matches/'+id)));
- const battles:Battle[]=[];
- for(const row of rows){
-  const m=row.data();
-  if(!m||m.eventId!==eventId||m.seasonId!==event.seasonId||event.warmupMatchIds?.includes(row.id)||
-    m.scoringSnapshot?.rules?.act!=='MAIN'||m.replacementMatchId||!(await readCurrentBattleWinners(row,tx))?.length)throw invalid();
-  if(m.opponentKind==='AI')continue;
-  const players=m.participants.map((p:{playerId:string})=>p.playerId).sort();
-  if(!players.every(validId))throw invalid();
-  battles.push({id:row.id,players,result:bindingDigest(m.canonicalResult)});
- }
- if(!battles.some(b=>b.players.includes(actor.playerId)))throw invalid();
- return battles;
-}
 
 type Sources=Awaited<ReturnType<typeof collectV1Sources>>;
 // Only relationship deeds can open a pair-specific declaration.
@@ -149,11 +126,17 @@ async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.Proc
  const base=await basePermit(tx,eventId,owner,env,now);
  if(!base||!linkedEnabled(env)||env.AOF_COUNCIL!=='speech-v2')return base;
  const [policyDoc,existing]=await tx.getAll(db.doc(linkedPath),extensionRef(eventId,owner));
- const policy=linkedPolicy(env,policyDoc.data(),owner,now());
+ let policy;
+ try{policy=linkedPolicy(env,policyDoc.data(),owner,now());}
+ catch(error){
+  if(!(error instanceof HttpsError))throw error;
+  return base;
+ }
  const ext=disclosureExtension(policy,base,owner);
  const active=ext&&existing.exists&&bindingDigest(existing.data())===bindingDigest(ext);
  if(write&&ext&&!active)tx.set(existing.ref,ext);
- return {...base,incomingH1:!!active&&ext.incomingH1,incidentContext:!!active&&ext.incidentContext,
+ return {...base,incomingH1:base.incomingH1===true||!!active&&ext.incomingH1,
+   incidentContext:base.incidentContext===true||!!active&&ext.incidentContext,
    expiresAt:Timestamp.fromMillis(Math.min(policy.expiresMs,base.expiresAt.toMillis()))};
 }
 
@@ -164,7 +147,7 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
  const speech=env.AOF_COUNCIL==='speech-v2';
  const needsEvidence=input.details||seal&&(speech?seal.name!==universal&&seal.name!=='Reply':seal.name!==universal);
  const transact=async(tx:Transaction,sources?:Sources,expected?:string)=>{
-  const battles=await roster(tx,actor,eventId);
+  const battles=await roster(db,tx,actor,eventId);
   const grant=await permit(tx,eventId,owner,env,now);
   const previous=(await declarations.seal.read(ref,tx)).payload as Seal|undefined;
   const base={eventId,owner,detailsAvailable:!!grant,...(previous?.name===universal?{universalSeal:true}:{}),...(grant?{expiresAt:grant.expiresAt.toMillis()}: {})};
@@ -198,7 +181,8 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
   return {...base,...view,pending,...(write?.name===universal?{universalSeal:true}:{})};
  };
  if(speech&&input.details&&linkedEnabled(env))await db.runTransaction(async tx=>{
-  await roster(tx,actor,eventId);
+  const battles=await roster(db,tx,actor,eventId);
+  await councilAudience(db,tx,eventId,owner,actor.authUid,isolatedStagingProject(env)!,battles,now);
   await permit(tx,eventId,owner,env,now,true);
  });
  const first=await db.runTransaction(tx=>transact(tx));

@@ -264,6 +264,13 @@ test('Q01 adjusts only the opponent’s R2, surpass is directional, and two voic
  f.linkedHistory.skillReflections=[a];
  assert.equal(total(f.run(),'RIVALRY','b'),2);assert.equal(total(f.run(),'RIVALRY','a'),1);
  assert.equal(stage(f.run(),'RIVALRY').reciprocityEvents,0);
+ const duplicate={...a,id:'conflicting',choice:'GREATER_COMMAND'};
+ for(const pair of [[duplicate,a],[a,duplicate]]){
+  f.linkedHistory.skillReflections=pair;
+  assert.equal(total(f.run(),'RIVALRY','b'),1);
+  assert.equal(total(f.run(),'RIVALRY','a'),0);
+ }
+ f.linkedHistory.skillReflections=[a];
  a.choice='GREATER_COMMAND';
  assert.equal(total(f.run(),'RIVALRY','b'),.5);assert.equal(total(f.run(),'RIVALRY','a'),0);
  for(const choice of ['EQUALS','UNCERTAIN']){

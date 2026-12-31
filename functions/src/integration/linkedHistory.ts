@@ -8,7 +8,8 @@ import {invitationSlotId} from '../domain/socialV1.js';
 import {qualifyThreeBattleLosses,verifiedOccurrence,occasionId} from './battleOccurrence.js';
 import {deriveScopedOccurrenceOrders} from './socialScheduleOrder.js';
 import {projectSharedSocialSourceEvidence} from './socialEvidenceV1.js';
-import {sharedRecording,sharedDeed,linkedPath,linkedPolicy,skillChoices,unavailable} from './linkedHistoryPolicy.js';
+import {roster,councilAudience} from '../queries/councilAudience.js';
+import {type LinkedPolicy,mayReplay,sharedRecording,sharedDeed,linkedPath,linkedPolicy,skillChoices,unavailable} from './linkedHistoryPolicy.js';
 
 type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
 type Input=Parameters<typeof collectMyCurrentBattleHistory>[0];
@@ -51,6 +52,41 @@ export function boundSkillAnswer(slot:Bag,j:Bag|undefined,revision:string){
  return {choice:a.choiceId as string,at,judgmentRef:digest([slot.slotId,a.opportunityRevision,a.version,a.choiceId,at])};
 }
 
+/** Only call after councilAudience and roster have been revalidated in tx. */
+export async function currentCouncilStatements(db:Firestore,tx:Transaction,policy:LinkedPolicy,owner:string,
+ authority:Bag,battle:LinkedHistory['battles'][number],deeds:ReturnType<typeof projectSharedSocialSourceEvidence>['deeds'],
+ times:Parameters<typeof voicePosition>[0],anchor:number){
+ const {humans,eventId,battleId,seasonId}=battle;
+ const statements:LinkedHistory['statements']=[];
+ for(const author of humans)for(const slot of ['honour','grievance']){
+  if(!mayReplay(policy,owner,author,eventId,authority.decisionRef,'incomingCouncil',slot==='grievance'))continue;
+  const key=digest(['speech-v2',eventId,author,slot]);
+  const snap=await tx.get(db.doc(declarations.council.path('speech-'+key)));
+  if(!snap.exists)continue;
+  const r=(await declarations.council.verified(snap,tx)).payload as Bag;
+  if(r.battleId!==battleId||r.author!==owner&&r.recipient!==owner)continue;
+  if(r.id!==key||r.slot!==slot||r.author!==author||r.eventId!==eventId||r.seasonId!==seasonId||
+    r.roster!==authority.roster||r.decisionRef!==authority.decisionRef||r.end!==authority.endMs||
+    !humans.includes(r.recipient)||r.author===r.recipient)throw unavailable();
+  if(authority.corrections?.[key]===true||r.result!==battle.result)continue;
+  if(r.revision!==digest([eventId,author,r.recipient,r.name,battleId,r.available,r.roster,r.end,seasonId,r.incident]))throw unavailable();
+  let incident=r.incident;
+  if(incident?.sharedDeed){
+   const deed=deeds.find(d=>d.actorPlayerId===r.recipient&&d.counterpartPlayerId===author&&d.eventId===eventId&&
+     d.battleId===battleId&&d.gameId===incident.gameId&&d.claimId===incident.claimId&&
+     d.contributionKey===incident.contributionKey&&d.decision==='SOURCE_ADMITTED'&&sharedDeed(d)===incident.sharedDeed);
+   if(!deed)continue;
+   // The signed record stays immutable. Resolve its current reader-local
+   // commitments for the allocator only after matching the common evidence.
+   incident={...incident,authorityRevision:deed.authorityRevision,claimRevision:deed.claimRevision};
+  }
+  statements.push({id:key,slot,author,recipient:r.recipient,eventId,seasonId,battleId,name:r.name,
+   result:r.result,revision:r.revision,at:r.at,available:r.available,end:r.end,words:r.words,incident,
+   validity:'CURRENT',position:voicePosition(times,r.at,anchor)});
+ }
+ return statements;
+}
+
 /** Called inside the same transaction that checks the full owner roster, every
  * READY Game, current results, schedules and the social policy. No DTO input. */
 export async function collectLinkedReplay(input:Input,tx:Transaction,current:Current,socialRevision:string,
@@ -73,6 +109,8 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
  const times=ordered.map(b=>verifiedOccurrence(b)!);
  const result:LinkedHistory={version:'LINKED_HISTORY_1',complete:true,battles:[],statements:[],issued:[],skillReflections:[]};
  const occasions=[...new Set(ordered.map(b=>occasionId(b.match)))];
+ const audiences=new Map<string,Bag|null>();
+ let expiresMs=policy.expiresMs;
  const losses=new Map<string,ReturnType<typeof qualifyThreeBattleLosses>>();
  for(const [index,b] of ordered.entries()){
   const {match:m,battleId,event}=b,eventId=occasionId(m),seasonId=m.seasonId;
@@ -81,7 +119,18 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
   if(!humans.every(id)||!humans.includes(owner)||new Set(humans).size!==humans.length)throw unavailable();
   if(m.scoringSnapshot?.rules?.act==='MAIN'&&event?.officialMatchIds?.includes(battleId)&&
     !event.warmupMatchIds?.includes(battleId)&&m.opponentKind!=='AI'&&!m.replacementMatchId){
-   const authority=(await tx.get(db.doc(declarations.council.path('audience-'+eventId)))).data() as Bag|undefined;
+   if(!audiences.has(eventId)){
+    const ref=db.doc(declarations.council.path('audience-'+eventId));
+    if(!(await tx.get(ref)).exists)audiences.set(eventId,null);
+    else{
+     const rosterRows=await roster(db,tx,actor,eventId);
+     const {a,until}=await councilAudience(db,tx,eventId,owner,actor.authUid,
+       (env.GCLOUD_PROJECT||env.GOOGLE_CLOUD_PROJECT)!,rosterRows,Date.now);
+     audiences.set(eventId,a);
+     expiresMs=Math.min(expiresMs,until);
+    }
+   }
+   const authority=audiences.get(eventId);
    // An Event without a Council still contributes all its independent recorded deeds.
    if(!m.canonicalResult)throw unavailable();
    const conclusion=event.finalisedAt?.toMillis?.();
@@ -90,40 +139,14 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
     ...(Number.isSafeInteger(conclusion)?{conclusion}:{})};
    result.battles.push(battle);
    if(authority){
-    if(authority.eventId!==eventId||authority.projectId!==env.GCLOUD_PROJECT&&authority.projectId!==env.GOOGLE_CLOUD_PROJECT||
-      authority.version!=='COUNCIL_SPEECH_V2'||authority.status!=='APPROVED'||authority.seasonId!==seasonId||
-      authority.namedSpeech!==true||authority.books!==true||authority.links?.[owner]!==actor.authUid||
-      !Number.isSafeInteger(authority.endMs))throw unavailable();
-    for(const author of humans)for(const slot of ['honour','grievance']){
-     const key=digest(['speech-v2',eventId,author,slot]);
-     const snap=await tx.get(db.doc(declarations.council.path('speech-'+key)));
-     if(!snap.exists)continue;
-     const r=(await declarations.council.verified(snap,tx)).payload as Bag;
-     if(r.battleId!==battleId||r.author!==owner&&r.recipient!==owner)continue;
-     if(r.id!==key||r.slot!==slot||r.author!==author||r.eventId!==eventId||r.seasonId!==seasonId||
-       r.roster!==authority.roster||r.decisionRef!==authority.decisionRef||r.end!==authority.endMs||
-       !humans.includes(r.recipient)||r.author===r.recipient)throw unavailable();
-     if(authority.corrections?.[key]===true||r.result!==battle.result)continue;
-     let incident=r.incident;
-     if(incident?.sharedDeed){
-      const deed=deeds.find(d=>d.actorPlayerId===r.recipient&&d.counterpartPlayerId===author&&d.eventId===eventId&&
-        d.battleId===battleId&&d.gameId===incident.gameId&&d.claimId===incident.claimId&&
-        d.contributionKey===incident.contributionKey&&d.decision==='SOURCE_ADMITTED'&&sharedDeed(d)===incident.sharedDeed);
-      if(!deed)continue;
-      // The signed record stays immutable. Resolve its current reader-local
-      // commitments for the allocator only after matching the common evidence.
-      incident={...incident,authorityRevision:deed.authorityRevision,claimRevision:deed.claimRevision};
-     }
-     result.statements.push({id:key,slot,author,recipient:r.recipient,eventId,seasonId,battleId,name:r.name,
-      result:r.result,revision:r.revision,at:r.at,available:r.available,end:r.end,words:r.words,incident,
-      validity:'CURRENT',position:voicePosition(times,r.at,index+1)});
-    }
+    result.statements.push(...await currentCouncilStatements(db,tx,policy,owner,authority,battle,deeds,times,index+1));
    }
   }
   if(m.format!=='ONE_V_ONE'||humans.length!==2)continue;
   // Both directions of the same official 1v1 are present in the owner's
   // complete pair history. Never collect an unrelated opponent's answers.
   for(const respondent of humans){
+   if(!mayReplay(policy,owner,respondent,eventId,policy.decisionRef,'incomingQ01'))continue;
    const slotId=invitationSlotId(battleId,respondent);
    const ref=db.doc('matches/'+battleId+'/'+declarations.chronicle.path(slotId));
    const snap=await tx.get(ref);
@@ -175,6 +198,6 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
       {claimId:review.rivalryClaimId,claimRevision:review.rivalryClaimRevision}:{})});
   }
  }
- if(Date.now()>=policy.expiresMs)throw unavailable();
- return {linkedHistory:result,orders,expiresMs:policy.expiresMs};
+ if(Date.now()>=expiresMs)throw unavailable();
+ return {linkedHistory:result,orders,expiresMs};
 }

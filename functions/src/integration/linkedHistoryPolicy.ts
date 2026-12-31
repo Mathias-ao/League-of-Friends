@@ -9,8 +9,9 @@ export const linkedPath='runtimePolicies/linkedHistoryV1';
 export const skillChoices=['GREATER_COMMAND','MAY_SURPASS','EQUALS','UNCERTAIN'];
 export const linkedEnabled=(env:NodeJS.ProcessEnv)=>env.AOF_LINKED_HISTORY==='private-v1'&&hostedSkillEnvironment(env);
 export const unavailable=()=>new HttpsError('failed-precondition','Linked history is awaiting current private evidence.');
-type Grant={eventId:string;decisionRef:string;incomingH1:boolean;incidentContext:boolean};
-export type LinkedPolicy={revision:string;socialPolicyRevision:string;skillPolicyRevision:string;
+type Grant={eventId:string;decisionRef:string;incomingH1:boolean;incidentContext:boolean;
+ reader?:string;author?:string;incomingQ01?:boolean;incomingCouncil?:boolean};
+export type LinkedPolicy={revision:string;decisionRef:string;socialPolicyRevision:string;skillPolicyRevision:string;
  readers:string[];disclosures:Grant[];expiresMs:number};
 
 // An independent authority for private simulation. Older skill invitations explicitly
@@ -25,14 +26,26 @@ export function linkedPolicy(env:NodeJS.ProcessEnv,p:any,owner:string,now=Date.n
    typeof p.decisionRef!=='string'||!p.decisionRef.trim()||/pending|placeholder|todo/i.test(p.decisionRef)||
    !env.AOF_CHRONICLE_PRIVATE_POLICY_SHA256||p.skillPolicyRevision!==env.AOF_CHRONICLE_PRIVATE_POLICY_SHA256||
    !p.socialPolicyRevision||p.q01Version!=='Q01_V1')throw unavailable();
- return {revision,socialPolicyRevision:p.socialPolicyRevision,skillPolicyRevision:p.skillPolicyRevision,
+ return {revision,decisionRef:p.decisionRef,socialPolicyRevision:p.socialPolicyRevision,skillPolicyRevision:p.skillPolicyRevision,
    readers:p.readers,disclosures:p.disclosures,expiresMs:p.expiresMs};
+}
+
+// Incoming testimony can affect even the reader's own direction. An Event
+// grant to see a recorded incident never implies permission to apply someone
+// else's words. Author and reader must both be named for the specific use.
+export function mayReplay(policy:LinkedPolicy,reader:string,author:string,eventId:string,
+ decisionRef:string,use:'incomingQ01'|'incomingCouncil',grievance=false){
+ if(reader===author)return true;
+ const grants=policy.disclosures.filter(d=>d.eventId===eventId&&d.reader===reader&&
+   d.author===author&&d.decisionRef===decisionRef);
+ return policy.readers.includes(reader)&&policy.readers.includes(author)&&grants.length===1&&
+   grants[0][use]===true&&(!grievance||grants[0].incomingH1===true);
 }
 
 // Materialise only the intersection of two explicit permissions. Never modify
 // the original grant or its reader list. Recompute on every use, including seals.
 export function disclosureExtension(policy:LinkedPolicy,grant:any,owner:string){
- const rows=policy.disclosures.filter(d=>d.eventId===grant.eventId&&d.decisionRef===grant.decisionRef);
+ const rows=policy.disclosures.filter(d=>!d.reader&&!d.author&&d.eventId===grant.eventId&&d.decisionRef===grant.decisionRef);
  if(rows.length!==1||!policy.readers.includes(owner)||!grant.readers.includes(owner)||
     policy.socialPolicyRevision!==grant.socialPolicyRevision)return null;
  return {version:'COUNCIL_LINKED_DISCLOSURE_1',eventId:grant.eventId,owner,policyRevision:policy.revision,

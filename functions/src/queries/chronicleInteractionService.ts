@@ -446,7 +446,7 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
    await verifyCurrent(tx,input,{battleId:targetId,scheduleRevisions:item.scheduleRevisions,
      hosted:mode==='hosted',occurrenceToken:item.occurrenceToken},savedSources);
    if(currentToken((await tx.get(item.ref)).data())!==currentToken(item.match))throw stale();
-   const linked=mode==='hosted'&&linkedEnabled(input.env)?
+   const linked=mode==='hosted'&&proposed.family==='SKILL_ACKNOWLEDGMENT'&&linkedEnabled(input.env)?
      linkedPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),input.actor.playerId):null;
    const q01=linked?{version:'Q01_V1',policyRevision:linked.revision,
      recordings:savedSources.map(s=>sharedRecording(s.source))}:null;

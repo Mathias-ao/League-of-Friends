@@ -435,7 +435,8 @@ test('hosted Q01 uses the reviewed third loss, an immutable explicit answer and 
  const linked={version:'LINKED_HISTORY_1',status:'APPROVED',ownerApproved:true,decisionRef:'controlled-test',
   projectId:inputEnv.GCLOUD_PROJECT,region:inputEnv.FUNCTION_REGION,startsMs:1,expiresMs:Date.now()+600000,
   publicDisclosure:false,privatePreview:true,officialWrites:false,skillPolicyRevision:bindingDigest(policy),
-  readers:['p2','p1'],q01Version:'Q01_V1',disclosures:[],socialPolicyRevision:'social-v1'};
+  readers:['p2','p1'],q01Version:'Q01_V1',disclosures:[
+   {reader:'p1',author:'p2',eventId:'e',decisionRef:'controlled-test',incomingQ01:true}],socialPolicyRevision:'social-v1'};
  const env={...inputEnv,AOF_LINKED_HISTORY:'private-v1',AOF_LINKED_HISTORY_SHA256:bindingDigest(linked)};
  f.rows.set(linkedPath,linked);
  const prior=[process.env.AOF_LINKED_HISTORY,process.env.AOF_LINKED_HISTORY_SHA256];
@@ -482,12 +483,18 @@ test('hosted Q01 uses the reviewed third loss, an immutable explicit answer and 
   const second={db,bucket:getStorage().bucket(),env,actor:{playerId:'p1',authUid:'other'},request:{}};
   const other=await collectMyCurrentBattleHistory({...second,includeScheduleOrder:true});
   await other.revalidate(async tx=>{
-    const linked=await collectLinkedReplay(second,tx,other,'social-v1');
-    assert.equal(linked.linkedHistory.skillReflections.length,1);
-    const counterpart=linked.linkedHistory.skillReflections[0];
+    const noConsent={...linked,disclosures:[]};
+    f.rows.set(linkedPath,noConsent);
+    const denied=await collectLinkedReplay({...second,env:{...env,AOF_LINKED_HISTORY_SHA256:bindingDigest(noConsent)}},tx,other,'social-v1');
+    assert.deepEqual(denied.linkedHistory.issued,[]);
+    assert.deepEqual(denied.linkedHistory.skillReflections,[]);
+    f.rows.set(linkedPath,linked);
+    const allowed=await collectLinkedReplay(second,tx,other,'social-v1');
+    assert.equal(allowed.linkedHistory.skillReflections.length,1);
+    const counterpart=allowed.linkedHistory.skillReflections[0];
     assert.notEqual(counterpart.sourceAuthority,result.skillReflections[0].sourceAuthority);
     assert.equal(counterpart.judgmentRef,result.skillReflections[0].judgmentRef);
-    assert.doesNotMatch(JSON.stringify(linked),/must stay out/);
+    assert.doesNotMatch(JSON.stringify(allowed),/must stay out/);
   });
   assert.doesNotMatch(JSON.stringify(result),/must stay out/);
   const review=f.rows.get('matches/b3/chronicleRareReviewedMoments/review-b3');

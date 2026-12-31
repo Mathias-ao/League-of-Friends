@@ -24,7 +24,7 @@ export function projectSocialEventProgression(owner:string,
   current:Pick<Current,'battles'|'occurrenceBattles'>&Partial<Pick<Current,'progressionExcludedBattles'>>,
   deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence,
   privateReplay?:{orders?:ReturnType<typeof deriveScopedOccurrenceOrders>;linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
-  // Supplied only by the private calibration runner. No callable accepts snapshots.
+  // Supplied only by trusted server readers and the private calibration runner. No callable accepts snapshots.
   // Cross-track gates and career limits need the complete timeline, not a series
   // of independently evaluated per-track projections.
   const battles=new Map(current.battles.map(battle=>[battle.battleId,battle]));
@@ -187,7 +187,7 @@ export function projectSocialEventProgression(owner:string,
   return prepared.map(({inputs,...rest})=>({history:evaluateHistory({...inputs,calibration}),...rest}));
 }
 
-/** Internal owner-only projection. Consent and testimony are read in the
+/** Server only. Never return the raw history, audit or questions from a callable. Consent and testimony are read in the
  * same transaction that verifies current membership, Battle and source. */
 export async function readMySocialEventProgression(input:Input){
   if(linkedEnabled(input.env)){

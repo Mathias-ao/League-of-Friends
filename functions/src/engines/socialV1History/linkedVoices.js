@@ -121,13 +121,14 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   }
   // Only new, expressly bound Q01 answers from a re-qualified third loss.
   // Never pick a contest by order or infer an answer from a result.
-  const skills=new Set();
-  for(const a of unique(input.skillReflections??[])){
+  const skills=unique(input.skillReflections??[]);
+  for(const a of skills){
    const {respondent, counterpart, battleId, gameId, eventId, sourceAuthority}=a;
    if(!position(a.position)||!a.judgmentRef||!a.lossRevision||!a.id||!respondent||!counterpart||
      respondent===counterpart||!['GREATER_COMMAND','MAY_SURPASS'].includes(a.choice))continue;
-   const slot=encode([respondent,eventId]);
-   check(!skills.has(slot));skills.add(slot);
+   // A conflicting double offer has no trustworthy winner. Preserve all
+   // independent deeds and avoid letting array order select an answer.
+   if(skills.some(b=>b!==a&&b.respondent===respondent&&b.eventId===eventId))continue;
    const subject=directed('RIVALRY',respondent,counterpart);
    if(a.choice==='GREATER_COMMAND')extras.push({kind:'ACK',subject,row:a,at:a.position});
    const c=claims.find(x=>x.row.battleId===battleId&&x.row.gameId===gameId&&x.row.eventId===eventId&&

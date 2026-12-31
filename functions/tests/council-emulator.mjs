@@ -199,7 +199,15 @@ assert.equal((await extension.get()).data().incomingH1,true);
 assert.equal((await grant.get()).data().incomingH1,undefined);
 assert.equal((await db.doc('privateCouncil/access-'+digest([eventId,'other'])).get()).exists,false);
 await linkedDoc.update({status:'REVOKED'});
+const withoutExtension=await social('author');
+assert.ok(!withoutExtension.choices.some(c=>c.name==='Malice'));
+assert.ok(withoutExtension.choices.some(c=>c.name==='Faithful Companion'));
+await grant.update({incomingH1:true});
+assert.ok((await social('author')).choices.some(c=>c.name==='Malice'));
+await grant.update({incomingH1:false});
+await db.doc('authLinks/other').update({playerId:'outsider'});
 await assert.rejects(social('author'));
+await db.doc('authLinks/other').update({playerId:'other'});
 await linkedDoc.set(extensionPolicy);
 await grant.update({decisionRef:'different-decision'});
 assert.ok(!(await social('author')).choices.some(c=>c.name==='Malice'));
@@ -237,7 +245,30 @@ assert.ok((await social('other')).choices.some(c=>c.name==='Malice'));
 const witnessed=await social('third');
 assert.equal(witnessed.entries.length,3);
 assert.ok(witnessed.entries.every(r=>!('incident' in r)&&!('revision' in r)&&!('result' in r)));
+// Read the actual server-written statements for the recipient and the author.
+const {currentCouncilStatements}=await import('../lib/integration/linkedHistory.js');
+const {councilAudience,roster}=await import('../lib/queries/councilAudience.js');
+const {projectSharedSocialSourceEvidence}=await import('../lib/integration/socialEvidenceV1.js');
+const incomingGrant={eventId,author:'author',reader:'other',decisionRef:'isolated-test',incomingCouncil:true};
+const replayCouncil=(reader,disclosures)=>db.runTransaction(async tx=>{
+ const actors=await roster(db,tx,{playerId:reader,authUid:reader},eventId);
+ const {a}=await councilAudience(db,tx,eventId,reader,reader,env.GCLOUD_PROJECT,actors,Date.now);
+ const main=actors.find(x=>x.id==='main');
+ return currentCouncilStatements(db,tx,{...extensionPolicy,disclosures},reader,a,{
+   battleId:'main',humans:main.players,seasonId:'season',eventId,result:main.result},
+   projectSharedSocialSourceEvidence(reader,recordings).deeds,[{startMs:end-1000,endMs:end}],1);
+});
+assert.equal((await replayCouncil('author',[])).length,2);
+assert.deepEqual(await replayCouncil('other',[]),[]);
+assert.deepEqual(await replayCouncil('other',[{...incomingGrant,decisionRef:'stale'}]),[]);
+assert.deepEqual((await replayCouncil('other',[incomingGrant])).map(s=>s.name),['Faithful Companion']);
+const both=[{...incomingGrant,incomingH1:true}];
+assert.equal((await replayCouncil('other',both)).length,2);
+await db.doc('authLinks/other').update({playerId:'outsider'});
+await assert.rejects(replayCouncil('author',[]));
+await db.doc('authLinks/other').update({playerId:'other'});
 await match.update({'canonicalResult.revision':3});
+assert.deepEqual(await replayCouncil('other',both),[]);
 assert.ok((await social('author')).entries.every(r=>r.corrected));
 assert.equal((await social('author')).choices.length,0);
 // Feed the exact persisted documents to the offline evaluator with a controlled
