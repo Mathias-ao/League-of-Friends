@@ -1,3 +1,4 @@
+import {sharedRecording,linkedPath,linkedEnabled,previewPolicy,linkedPolicy,skillChoices} from '../integration/linkedHistoryPolicy.js';
 import {declare} from '../services/evidenceWriter.js';
 import {declarations,gameClaimPath,occurrenceRef,readEvidence,replayPath,replayRef} from '../services/evidenceReader.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
@@ -86,6 +87,10 @@ export function chronicleInvitationContext(slot:Bag,currentGame:Bag|null){
     incidentAccount:null,recordingAtMs:null,
     missing:['SOURCE_QUALIFIED_INCIDENT_ACCOUNT','SOURCE_QUALIFIED_INCIDENT_TIME']};
 }
+export function invitationChoices(slot:Bag){
+ return slot.testOnly===false&&slot.selected.deliveryMode==='hosted'&&slot.selected.family==='SKILL_ACKNOWLEDGMENT'&&
+   slot.selected.q01?.version==='Q01_V1'?skillChoices:CHOICES[slot.selected.family as JudgmentFamily];
+}
 const visibility=(slot:Bag,currentGame:Bag|null=null)=>{
   const speaker=slot.judgment?
     {authorPlayerId:slot.respondentPlayerId,counterpartPlayerId:slot.selected.counterpartPlayerId,
@@ -98,7 +103,7 @@ const visibility=(slot:Bag,currentGame:Bag|null=null)=>{
     family:slot.selected.family,counterpartPlayerId:slot.selected.counterpartPlayerId,
     questionContext:'Optional perspective on a separately recorded Battle moment.',
     context:chronicleInvitationContext(slot,currentGame),
-    choices:CHOICES[slot.selected.family as JudgmentFamily],speaker,
+    choices:invitationChoices(slot),speaker,
     // Private notes and audit are never in the standard private invite list;
     // author can explicitly retrieve their own submission detail.
     correctionState:slot.correction?.state??null,
@@ -378,10 +383,22 @@ async function verifyCurrent(tx:any,input:Input,selected:Bag,sourceRows:any[]){
       claim.data()?.sourceHash!==sourceId)throw stale();
  }
 }
+async function linkedInteraction(input:Input,mode:'offer'|'list'|'act',request:Bag){
+ if(!linkedEnabled(input.env))return null;
+ const policy=previewPolicy(input.env,(await input.db.doc(linkedPath).get()).data(),input.actor.playerId);
+ if(!policy?.questionCodes.length)return null;
+ const {linkedProgression}=await import('../integration/socialEventProgression.js');
+ return (await linkedProgression({...input,request:{}},{mode,request})).response;
+}
+
 export async function offerMyChronicleInvitation(input:Input,r:Bag){
  const mode=chronicleInteractionMode(input.env);
  requireFields(r,mode==='hosted'?[]:['battleId']);
  if(mode==='emulator'&&!id(r.battleId))throw invalid();
+ if(mode==='hosted'){
+  const linked=await linkedInteraction(input,'offer',r);
+  if(linked)return linked;
+ }
  const current=await cohort(input,mode);
  const markerRef=input.db.doc('players/'+input.actor.playerId+'/chronicleRareControls/v1');
  const markerBefore=mode==='hosted'?await markerRef.get():null;
@@ -441,16 +458,40 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
    await verifyCurrent(tx,input,{battleId:targetId,scheduleRevisions:item.scheduleRevisions,
      hosted:mode==='hosted',occurrenceToken:item.occurrenceToken},savedSources);
    if(currentToken((await tx.get(item.ref)).data())!==currentToken(item.match))throw stale();
-   const opRevision=bindingDigest([proposalDigest,review.data(),appliedPolicy]);
+   const linked=mode==='hosted'&&proposed.family==='SKILL_ACKNOWLEDGMENT'&&linkedEnabled(input.env)?
+     previewPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),input.actor.playerId):null;
+   if(linked&&!standaloneBattle(item.match)){
+     const event=(await tx.get(input.db.doc('events/'+eventId))).data();
+     if(event?.status!=='COMPLETED'||event.seasonId!==item.match.seasonId)return {created:false,slot:null};
+     // The existing per-respondent marker also serialises pair rest. Binding
+     // questions use separate slots and never consume reflection allowance.
+     const events=[...new Set(current.items.filter(x=>x.orderTuple&&!standaloneBattle(x.match))
+       .map(x=>occasionOf(x.match)))];
+     const ordinal=events.indexOf(eventId);
+     if(ordinal<0)throw stale();
+     for(const earlier of events.slice(Math.max(0,ordinal-2),ordinal)){
+       for(const prior of marker.data()?.occasions?.[earlier]??[]){
+         if(!id(prior))throw stale();
+         const previous=await tx.get(input.db.doc(slotPath(prior,input.actor.playerId)));
+         if(!previous.exists)continue;
+         const old=(await declarations.chronicle.verified(previous,tx)).payload;
+         if(old?.selected?.family==='SKILL_ACKNOWLEDGMENT'&&old.selected.counterpartPlayerId===proposed.counterpartPlayerId)
+           return {created:false,slot:null};
+       }
+     }
+   }
+   const q01=linked?{version:'Q01_V1',policyRevision:linked.revision,
+     recordings:savedSources.map(s=>sharedRecording(s.source))}:null;
+   const opRevision=bindingDigest([proposalDigest,review.data(),appliedPolicy,...(q01?[q01]:[])]);
    const opportunity:Opportunity={slotId:proposed.slotId,opportunityRevision:opRevision,
      battleId:targetId,matchId:targetId,incidentId:proposed.incidentId,
      incidentRevision:proposed.incidentRevision,sourceAuthority:proposed.sourceAuthority,
      respondentPlayerId:input.actor.playerId,counterpartPlayerId:proposed.counterpartPlayerId,
-     family:proposed.family,questionVersion:'CHRON_V1E_STRUCTURED_CHOICES_1',
-     choiceIds:[...CHOICES[proposed.family]],selectorPolicy:appliedPolicy,
+     family:proposed.family,questionVersion:q01?.version??'CHRON_V1E_STRUCTURED_CHOICES_1',
+     choiceIds:[...(q01?skillChoices:CHOICES[proposed.family])],selectorPolicy:appliedPolicy,
      fatigueSnapshotDigest:bindingDigest([eligible,marker.data()??null]),state:'OFFERED'};
    const planned=planInvitationOffer(null,opportunity,0,[appliedPolicy]);
-   const slot={...planned.slot,selected:{...proposed,sourceHash:savedSources.find(s=>s.source.gameId===proposed.gameId)?.source.sourceHash,
+   const slot={...planned.slot,selected:{...proposed,...(q01?{q01}:{}),sourceHash:savedSources.find(s=>s.source.gameId===proposed.gameId)?.source.sourceHash,
        battleAuthorities:savedSources.map(s=>({gameId:s.source.gameId,authorityRevision:s.source.authorityRevision,
          gameDigest:currentToken(s.game),sourceDigest:currentToken(s.sourceDoc)}))
          .sort((a,b)=>a.gameId.localeCompare(b.gameId)),
@@ -478,6 +519,11 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
  */
 export async function actOnMyChronicleInvitation(input:Input,r:Bag){
  const mode=chronicleInteractionMode(input.env);
+ if(mode==='hosted'&&r?.linkedSlotId!==undefined){
+  const result=await linkedInteraction(input,'act',r);
+  if(!result)throw stale();
+  return result;
+ }
  requireFields(r,['battleId','requestId','expectedRevision','opportunityRevision',
    'action','choiceId','privateNote','confirmed','reason']);
  if(!id(r.battleId)||!id(r.requestId)||!Number.isSafeInteger(r.expectedRevision)||
@@ -627,7 +673,11 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
       throw fail('Binding testimony was already submitted or declined.');
    let changed:Bag;
    if(r.action==='SUBMIT'||r.action==='CORRECT'){
-     if(!CHOICES[slot.selected.family as JudgmentFamily].includes(r.choiceId)||
+     if(slot.selected.q01&&selectedItem&&!standaloneBattle(selectedItem.match)&&
+        (await tx.get(input.db.doc('events/'+occasionOf(selectedItem.match)))).data()?.status!=='COMPLETED')throw stale();
+     if(slot.selected.q01&&linkedPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),
+       input.actor.playerId).revision!==slot.selected.q01.policyRevision)throw stale();
+     if(!invitationChoices(slot).includes(r.choiceId)||
         r.choiceId==='UNDECIDED')throw invalid();
      const nextJudgmentVersion=(slot.judgment?.version??0)+1;
      const judgmentRef=ref.collection('judgments').doc('v'+nextJudgmentVersion);
@@ -638,6 +688,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
        authorPlayerId:input.actor.playerId,incidentId:slot.selected.incidentId,
        incidentRevision:slot.selected.incidentRevision,
        sourceAuthority:slot.selected.sourceAuthority,status:'PENDING',
+       ...(slot.selected.q01?{opportunityRevision:slot.currentOpportunityRevision,q01:slot.selected.q01}:{}),
        correction:r.action==='CORRECT'?'AUTHOR_REBOUND':'NONE'};
      if(r.action==='CORRECT')changed.correction={state:'RESOLVED',requestedBy:input.actor.playerId};
      declare(tx,input.db,'chronicle',input.actor.playerId).create(judgmentRef,{...changed.judgment,privateNote:r.privateNote??'',
@@ -723,7 +774,17 @@ export async function readMyChronicleInvitations(input:Input,r:Bag){
      current=sameApprovedSchedule(m.id,match,event.data()??null,plan?.data()??null,
        planId??null,games.docs.map((g:any)=>({gameId:g.id,game:g.data()})),data.selected.scheduleRevisions);
    }
+    if(current&&data.selected.q01&&!standaloneBattle(m.data()))
+      current=(await input.db.doc('events/'+occasionOf(m.data())).get()).data()?.status==='COMPLETED';
+    if(current&&data.selected.q01){
+     try{current=linkedPolicy(input.env,(await input.db.doc(linkedPath).get()).data(),
+       input.actor.playerId).revision===data.selected.q01.policyRevision;}catch{current=false;}
+    }
     invitations.push({...visibility(data,current?game.data():null),sourceCurrent:!!current});
+ }
+ if(mode==='hosted'){
+  const linked=await linkedInteraction(input,'list',r);
+  if(Array.isArray(linked))invitations.push(...linked);
  }
  return {version:CHRONICLE_INTERACTION_VERSION,visibility:'OWNER_ONLY',
    ownerPlayerId:input.actor.playerId,invitations,officialEffects:[],
@@ -785,11 +846,11 @@ const unlocked=async(actor:Actor)=>{await assertBookUnlocked({db,actor,env:proce
 const envInput=(actor:Actor)=>({db,actor,env:process.env,
  bucket:getStorage().bucket(process.env.REPLAY_BUCKET||
    (process.env.GCLOUD_PROJECT||'')+'.appspot.com')});
-export const offerChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
+export const offerChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},
  async request=>offerMyChronicleInvitation(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
-export const actOnChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
+export const actOnChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},
  async request=>actOnMyChronicleInvitation(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
-export const getMyChronicleInvitations=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
+export const getMyChronicleInvitations=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},
  async request=>readMyChronicleInvitations(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
 export const getMyChronicleSubmission=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
  async request=>readMyChronicleSubmission(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));

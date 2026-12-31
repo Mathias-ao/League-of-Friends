@@ -30,6 +30,10 @@ const MATRIX={
   'privateCouncil/speech-e1-author-grievance':[],
   'privateCouncil/audience-e1':[],
   'privateCouncil/disclosure-e1':[],
+  'privateCouncil/access-reader':[],
+  'runtimePolicies/linkedHistoryV1':[],
+  'players/author/chronicleRareControls/v1/socialV1InvitationSlots/linked-question':[],
+  'players/author/chronicleRareControls/v1/socialV1InvitationSlots/linked-question/judgments/v1':[],
   // Chronicle invitations, binding judgments and rare-moment reviews.
   'matches/m1/socialV1InvitationSlots/slot-recipient':[],
   'matches/m1/socialV1InvitationSlots/slot-recipient/judgments/v1':[],
@@ -77,6 +81,8 @@ const LISTS={
   'matches/m1/chronicleRareReviewedMoments':[],
   'players/author/private':['author'],
   'players/author/chronicleRareControls':[],
+  'players/author/chronicleRareControls/v1/socialV1InvitationSlots':[],
+  'players/author/chronicleRareControls/v1/socialV1InvitationSlots/linked-question/judgments':[],
   'players/admin/chronicleRareControls':[],
 };
 const GROUPS=['matchPlans','finishedProfiles','social','judgments','socialV1InvitationSlots','chronicleRareReviewedMoments','private','chronicleRareControls'];

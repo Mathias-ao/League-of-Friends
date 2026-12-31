@@ -59,3 +59,17 @@ test('an opening made, withdrawn or replaced during the read returns nothing',as
   const t=input([open]);
   assert.equal((await readMyRetainerStanding(t.value)).reputation[0].stage,2);
 });
+
+import {HttpsError} from 'firebase-functions/v2/https';
+test('over the complete career limit, no missing Relationship or Reputation becomes a zero',async()=>{
+ const history=async()=>{throw new HttpsError('resource-exhausted','Game limit');};
+ for(const state of [open,undefined]){
+  const standing=await readMyRetainerStanding(input([state],[],{history}).value);
+  assert.equal(standing.complete,false);
+  assert.ok(standing.reputation.every(r=>r.state==='PENDING'&&r.stage===null));
+  assert.deepEqual(standing.relationships,state?[]:null);
+ }
+ await assert.rejects(readMyRetainerStanding(input([open,undefined],[],{history}).value));
+ await assert.rejects(readMyRetainerStanding(input([open],[],{
+  history:async()=>{throw new HttpsError('permission-denied','revoked');}}).value),{code:'permission-denied'});
+});

@@ -426,3 +426,100 @@ test('SERVICE: the opening probe reads every active Retainer through the real co
   assert.deepEqual([late.unreadableRetainers,late.diagnostics.failures],[4,{TIME_BUDGET_EXHAUSTED:4}]);
  }finally{f.restore();}
 });
+
+import {collectLinkedReplay} from '../lib/integration/linkedHistory.js';
+import {linkedPath,skillChoices} from '../lib/integration/linkedHistoryPolicy.js';
+
+test('hosted Q01 uses the reviewed third loss, an immutable explicit answer and the complete server history',async()=>{
+ const f=await setup();
+ const linked={version:'LINKED_HISTORY_1',status:'APPROVED',ownerApproved:true,decisionRef:'controlled-test',
+  projectId:inputEnv.GCLOUD_PROJECT,region:inputEnv.FUNCTION_REGION,startsMs:1,expiresMs:Date.now()+600000,
+  publicDisclosure:false,privatePreview:true,officialWrites:false,skillPolicyRevision:bindingDigest(policy),
+  readers:['p2','p1'],q01Version:'Q01_V1',disclosures:[
+   {reader:'p1',author:'p2',eventId:'e',decisionRef:'controlled-test',incomingQ01:true}],socialPolicyRevision:'social-v1'};
+ const env={...inputEnv,AOF_LINKED_HISTORY:'private-v1',AOF_LINKED_HISTORY_SHA256:bindingDigest(linked)};
+ f.rows.set(linkedPath,linked);
+ const prior=[process.env.AOF_LINKED_HISTORY,process.env.AOF_LINKED_HISTORY_SHA256];
+ process.env.AOF_LINKED_HISTORY=env.AOF_LINKED_HISTORY;
+ process.env.AOF_LINKED_HISTORY_SHA256=env.AOF_LINKED_HISTORY_SHA256;
+ const read=async(expectedUnits=0)=>{
+  const input={db,bucket:getStorage().bucket(),env,actor:{playerId:'p2',authUid:'owner'},request:{}};
+  const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true});
+  let result;
+  await current.revalidate(async tx=>{result=await collectLinkedReplay(input,tx,current,'social-v1');});
+  // Synthetic R2 from the admitted recording fixture, adapted to the exact
+  // source authority under test. This does not qualify a genuine recording.
+  const {bound,bind}=await import('./support/recording-history-fixture.mjs');
+  const {projectSocialEventProgression}=await import('../lib/integration/socialEventProgression.js');
+  const {projectLivingHistoryView}=await import('../lib/integration/livingHistoryView.js');
+  const recording=bind([bound(3,{battle:'b3',event:'e',season:'s'})],()=>true,'p2');
+  const actual=current.battles.find(x=>x.battleId==='b3').sources[0].source;
+  for(const {effect} of recording.effects)Object.assign(effect,{gameId:'g',sourceAuthority:actual.authorityRevision});
+  const groups=projectSocialEventProgression('p2',current,[],true,recording,result);
+  const own=groups[0].history.audit.filter(a=>a.origin==='CHRONICLE'&&a.subject.fromPlayerId==='p2');
+  assert.equal(own.reduce((n,a)=>n+a.allocated,0),expectedUnits);
+  const view=projectLivingHistoryView({owner:'p2',groups,pendingSources:[],coverage:current.coverage});
+  assert.equal(view.rows.some(r=>r.direction==='OUTGOING'&&r.track==='RIVALRY'&&r.stage===1),expectedUnits===1);
+  assert.doesNotMatch(JSON.stringify(view),/privateNote|MAY_SURPASS|judgmentRef|review-b3/);
+  return result.linkedHistory;
+ };
+ try{
+  assert.equal((await f.offer()).offered,false,'no reflection during Warmups');
+  const settled={...f.rows.get('events/e'),status:'COMPLETED'};
+  f.rows.set('events/e',settled);
+  const {invitation}=await f.offer();
+  assert.equal(invitation.battleId,'b3');
+  assert.deepEqual(invitation.choices,skillChoices);
+  assert.deepEqual((await read()).skillReflections,[]);
+  await assert.rejects(f.submit(invitation));
+  const command={battleId:'b3',requestId:'q01-submit',expectedRevision:1,opportunityRevision:invitation.opportunityRevision,
+    action:'SUBMIT',choiceId:'MAY_SURPASS',confirmed:true,privateNote:'must stay out of replay'};
+  await actOnChronicleInvitation.run(auth('owner',command));
+  await actOnChronicleInvitation.run(auth('owner',command));
+  const result=await read(1);
+  assert.equal(result.skillReflections.length,1);
+  assert.equal(result.skillReflections[0].choice,'MAY_SURPASS');
+  assert.equal(result.skillReflections[0].position[0],7);
+  assert.equal(result.issued.length,1);
+  f.rows.set('events/e',{...settled,status:'ACTIVE'});
+  assert.deepEqual((await read()).skillReflections,[]);
+  f.rows.set('events/e',settled);
+  assert.deepEqual((await read(1)).skillReflections,result.skillReflections);
+  // The recorder and opponent have distinct auth-link fences. Resolve
+  // independently under both without returning the other player's words.
+  const second={db,bucket:getStorage().bucket(),env,actor:{playerId:'p1',authUid:'other'},request:{}};
+  const other=await collectMyCurrentBattleHistory({...second,includeScheduleOrder:true});
+  await other.revalidate(async tx=>{
+    const noConsent={...linked,disclosures:[]};
+    f.rows.set(linkedPath,noConsent);
+    const denied=await collectLinkedReplay({...second,env:{...env,AOF_LINKED_HISTORY_SHA256:bindingDigest(noConsent)}},tx,other,'social-v1');
+    assert.deepEqual(denied.linkedHistory.issued,[]);
+    assert.deepEqual(denied.linkedHistory.skillReflections,[]);
+    f.rows.set(linkedPath,linked);
+    const privateView=await collectLinkedReplay(second,tx,other,'social-v1');
+    assert.deepEqual(privateView.linkedHistory.skillReflections,[]);
+    assert.deepEqual(privateView.linkedHistory.issued,[]);
+    const allowed=await collectLinkedReplay(second,tx,other,'social-v1',[],false);
+    assert.equal(allowed.linkedHistory.skillReflections.length,1);
+    const counterpart=allowed.linkedHistory.skillReflections[0];
+    assert.notEqual(counterpart.sourceAuthority,result.skillReflections[0].sourceAuthority);
+    assert.equal(counterpart.judgmentRef,result.skillReflections[0].judgmentRef);
+    assert.doesNotMatch(JSON.stringify(allowed),/must stay out/);
+  });
+  assert.doesNotMatch(JSON.stringify(result),/must stay out/);
+  const review=f.rows.get('matches/b3/chronicleRareReviewedMoments/review-b3');
+  f.rows.set('matches/b3/chronicleRareReviewedMoments/review-b3',{...review,lossRevision:'replaced'});
+  assert.deepEqual((await read()).skillReflections,[]);
+  f.rows.set('matches/b3/chronicleRareReviewedMoments/review-b3',review);
+  assert.deepEqual((await read(1)).skillReflections,result.skillReflections);
+  await actOnChronicleInvitation.run(auth('owner',{battleId:'b3',requestId:'q01-correction',expectedRevision:2,
+    opportunityRevision:invitation.opportunityRevision,action:'CORRECTION_REQUEST',reason:'I wish to correct this answer.'}));
+  assert.deepEqual((await read()).skillReflections,[]);
+  f.rows.set(linkedPath,{...linked,status:'REVOKED'});
+  await assert.rejects(read);
+ }finally{
+  for(const [i,key] of ['AOF_LINKED_HISTORY','AOF_LINKED_HISTORY_SHA256'].entries())
+    if(prior[i]===undefined)delete process.env[key];else process.env[key]=prior[i];
+  f.restore();
+ }
+});

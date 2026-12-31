@@ -1,4 +1,4 @@
-import {resultProcessingJobId} from '../commands/results/resultSupport.js';
+import {councilAudience} from './councilAudience.js';
 import {declare} from '../services/evidenceWriter.js';
 import {declarations} from '../services/evidenceReader.js';
 import type {Transaction} from 'firebase-admin/firestore';
@@ -33,46 +33,7 @@ const slotId=(eventId:string,author:string,slot:string)=>digest(['speech-v2',eve
 const doc=(id:string)=>db.doc(declarations.council.path('speech-'+id));
 export async function proceedings(tx:Transaction,eventId:string,owner:string,uid:string,project:string,battles:Battle[],
  options:Evidence[],seal:Request|undefined,grantEnd:number|undefined,pending:boolean,now:()=>number,verified=false,showContext=false){
- const [event,authority]=await tx.getAll(db.doc('events/'+eventId),db.doc(declarations.council.path('audience-'+eventId)));
- const e=event.data(),a=authority.data(),conclusion=e?.finalisedAt?.toMillis();
- // Existing approvals pin Event conclusion. A Main-settlement audience instead
- // pins the last original completion, so finalisation cannot restart a window.
- const early=a?.windowBasis==='MAIN_SETTLED';
- const end=early?a.endMs:conclusion;
- const audience=[...new Set(battles.flatMap(b=>b.players))].sort();
- check(a&&a.version==='COUNCIL_SPEECH_V2'&&a.status==='APPROVED'&&a.projectId===project&&a.eventId===eventId&&
-  typeof a.decisionRef==='string'&&a.decisionRef.trim()&&!/pending|todo|placeholder/i.test(a.decisionRef)&&
-  a.namedSpeech===true&&a.books===true&&e&&Number.isSafeInteger(end)&&
-  (e.status==='COMPLETED'?Number.isSafeInteger(conclusion)&&end<=conclusion:
-    early&&['PUBLISHED','ACTIVE'].includes(e.status)&&conclusion==null)&&
-  a.endMs===end&&a.seasonId===e.seasonId&&a.roster===digest(battles.map(b=>[b.id,b.players]))&&
-  audience.length<=64&&audience.includes(owner)&&a.links?.[owner]===uid);
- if(early){
-  // roster() has already checked every canonical winner in this transaction.
-  // Check all official Main jobs, including those outside the caller's Battle.
-  const mains=await tx.getAll(...(e.officialMatchIds as string[]).map((id:string)=>db.doc('matches/'+id)));
-  let latest=0;
-  for(const main of mains){
-   const m=main.data(),revision=m?.canonicalResult?.revision;
-   const at=(m?.firstCompletedAt??m?.completedAt)?.toMillis();
-   check(Number.isSafeInteger(at)&&at>0&&Number.isSafeInteger(revision)&&revision>0&&
-    m&&m.scoringResultRevision===revision&&m.scoringState==='COMPLETE');
-   const games=await tx.get(main.ref.collection('games'));
-   check(games.docs.every(g=>!g.data().activeResultDisputeId&&
-    ['COMPLETED','CANCELLED','VOID','REMAKE','NO_CONTEST'].includes(g.data().status)));
-   let job=await tx.get(db.doc('processingJobs/'+resultProcessingJobId(main.id,revision)));
-   if(!job.exists&&revision===1)job=await tx.get(db.doc('processingJobs/'+main.id));
-   const result=job.data();
-   check(result?.matchId===main.id&&result.resultRevision===revision&&result.status==='COMPLETED'&&!result.pendingSteps?.length);
-   latest=Math.max(latest,at);
-  }
-  check(latest===end);
- }
- // Pin both ends of each authorized link. A role alone cannot read proceedings.
- const links=audience.map(id=>a.links[id]);
- check(links.every(u=>typeof u==='string'&&u&&!u.includes('/'))&&new Set(links).size===links.length);
- const people=await tx.getAll(...audience.map(id=>db.doc('players/'+id)),...links.map(u=>db.doc('authLinks/'+u)));
- check(audience.every((id,i)=>people[i].data()?.membershipStatus==='ACTIVE'&&people[i+audience.length].data()?.playerId===id));
+ const {a,e,conclusion,end,audience,time,until}=await councilAudience(db,tx,eventId,owner,uid,project,battles,now);
  const ids=audience.flatMap(id=>['honour','grievance'].map(slot=>slotId(eventId,id,slot)));
  const speeches=await tx.getAll(...ids.flatMap(id=>[doc(id),doc('reply-'+id)]));
  const rows=await Promise.all(speeches.filter(s=>s.exists).map(async s=>
@@ -80,8 +41,7 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
  // Re-admission after a roster change needs explicit historical audience review.
  check(rows.every(r=>r.roster===a.roster&&r.eventId===eventId&&r.seasonId===e.seasonId&&r.end===end));
  const shared=(author:string,recipient:string,battleId:string)=>battles.find(b=>b.id===battleId&&author!==recipient&&b.players.includes(author)&&b.players.includes(recipient));
- const time=now(),until=a.expiresAt.toMillis(),start=a.startsAt.toMillis();
- check(start<=time&&end<=time&&time<until&&(!grantEnd||time<grantEnd));
+ check(!grantEnd||time<grantEnd);
  const choices:{context?:Context;recipient:string;name:string;revision:string;battleId:string;phrases:string[];until:number}[]=[];
  const sources=new Map<string,unknown>();
  const starts=new Map<string,number>();

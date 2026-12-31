@@ -24,13 +24,13 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
  const questions=[],answers=unique(input.answers??[]),battles=unique(input.battles);
  const eligible=(battleId,eventId)=>battles.find(b=>b.battleId===battleId&&b.eventId===eventId&&b.officialMain===true);
  check(new Set(battles.map(b=>b.battleId)).size===battles.length);
- const ask=(code,respondent,counterpart,basis,choices,after)=>{
+ const ask=(code,respondent,counterpart,basis,choices,after,track)=>{
   const id=hash([input.version,code,respondent,counterpart,basis]);
   const rows=answers.filter(a=>a.id===id&&a.respondent===respondent&&a.status==='CURRENT'&&a.judgmentRef);
   check(rows.length<=1);
   const answer=rows.find(a=>position(a.position)&&cmp(after,a.position)<0);
   if(answer)check(choices.includes(answer.choice));
-  if(!questions.some(q=>q.id===id))questions.push({id,code,respondent,counterpart,status:answer?'ANSWERED':'PENDING'});
+  if(!questions.some(q=>q.id===id))questions.push({id,code,respondent,counterpart,after,track:track??null,choices,status:answer?'ANSWERED':'PENDING'});
   return answer;
  };
  const anchors=new Map(),lifetime=new Map(),drama=new Map(),events=new Set(),seasons=new Set();
@@ -63,7 +63,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   drama.set(season,spent+n);
   return n;
  }
- function resolve(claims,byGroup,movements,pend){
+ function resolve(claims,byGroup,movements,pend,extras){
   const slots=new Set(),adjustments=new Map(),grievances=new Set(),feelings=new Map();
   const adjust=(c,voice,step,at,reflected=false)=>{
    const list=adjustments.get(c.group)??[];
@@ -118,6 +118,25 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    }
    const olive=name==='Olive Branch';
    feel(c,r,olive?'HOSTILITY':c.subject.track,1,r.position,false,olive?'WEAKEN':'STRENGTHEN');
+  }
+  // Only new, expressly bound Q01 answers from a re-qualified third loss.
+  // Never pick a contest by order or infer an answer from a result.
+  const skills=unique(input.skillReflections??[]);
+  for(const a of skills){
+   const {respondent, counterpart, battleId, gameId, eventId, sourceAuthority}=a;
+   if(!position(a.position)||!a.judgmentRef||!a.lossRevision||!a.id||!respondent||!counterpart||
+     respondent===counterpart||!['GREATER_COMMAND','MAY_SURPASS'].includes(a.choice))continue;
+   // A conflicting double offer has no trustworthy winner. Preserve all
+   // independent deeds and avoid letting array order select an answer.
+   if(skills.some(b=>b!==a&&b.respondent===respondent&&b.eventId===eventId))continue;
+   const subject=directed('RIVALRY',respondent,counterpart);
+   if(a.choice==='GREATER_COMMAND')extras.push({kind:'ACK',subject,row:a,at:a.position});
+   const c=claims.find(x=>x.row.battleId===battleId&&x.row.gameId===gameId&&x.row.eventId===eventId&&
+     x.row.sourceAuthority===sourceAuthority&&x.claim.ruleId==='R2'&&x.claim.claimId===a.claimId&&
+     x.claim.claimRevision===a.claimRevision&&x.subject.fromPlayerId===counterpart&&x.subject.toPlayerId===respondent);
+   if(!c||cmp(c.at,a.position)>=0)continue;
+   adjust(c,a,a.choice==='GREATER_COMMAND'?-1:1,a.position,true);
+   if(a.choice==='MAY_SURPASS')feel(c,a,'RIVALRY',1,a.position,true);
   }
   reflections(claims,grievances,adjust,feel);
   for(const [group,list] of adjustments){
@@ -234,7 +253,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(!o||o.stage<3)return true;
   const {fromPlayerId,toPlayerId}=s.subject;
   const a=ask('Q08',fromPlayerId,toPlayerId,[key(s.subject),prefixes.get(key(s.subject)),prefixes.get(key(o.subject))],
-   ['SOFTENED','DID_NOT','UNCERTAIN'],at);
+   ['SOFTENED','DID_NOT','UNCERTAIN'],at,s.subject.track);
   if(a?.choice!=='SOFTENED')return false;
   transition(o,2,at);
   return true;
@@ -253,7 +272,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(!mutual&&!(track==='HOSTILITY'&&anchors.get(k)?.size>=4))return false;
   const basis=[k,prefixes.get(k),prefixes.get(reverse)];
   if(pending.has(k))return false;
-  const a=ask('Q11',fromPlayerId,toPlayerId,basis,['YES','NOT_YET'],at);
+  const a=ask('Q11',fromPlayerId,toPlayerId,basis,['YES','NOT_YET'],at,track);
   if(!a)pending.set(k,true);
   if(a?.choice!=='YES'||!crossing(s,at))return false;
   return true;
@@ -268,9 +287,14 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     ['LOCKED_RUPTURE','HOSTILITY'],['BROTHERS_IN_ARMS','BOND'],['IMPORTANT_ASSIST','BOND']]).get(r.kind);
    if(!track)continue;
    if(['LOCKED_RUPTURE','IMPORTANT_ASSIST'].includes(r.kind)){
-    const evidence=escalationEvidence.get(encode([r.kind,r.battleId,r.gameId,r.incidentId,r.a,r.b]));
+    const linked=(a,b)=>escalationEvidence.get(encode([r.kind,r.battleId,r.gameId,r.incidentId,a,b]));
+    const direct=linked(r.a,r.b),reverse=r.kind==='IMPORTANT_ASSIST'?linked(r.b,r.a):undefined;
+    if(direct&&reverse)continue;
+    const evidence=direct??reverse;
     if(!evidence||cmp(at,evidence)>0)continue;
-    out.push({kind:'ESCALATION',row:r,subject:directed(track,r.a,r.b),at:evidence,ch});
+    // Canonicalise the beneficiary first, irrespective of how a pair was enumerated.
+    const row=reverse?{...r,a:r.b,b:r.a}:r;
+    out.push({kind:'ESCALATION',row,subject:directed(track,row.a,row.b),at:evidence,ch});
    }else out.push({kind:'ESCALATION',row:r,subject:directed(track,r.a,r.b),at,ch});
   }
   return out;
@@ -284,7 +308,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(track==='RIVALRY'&&![row.a,row.b].includes(row.winner))return;
   const basis=[row.battleId,row.gameId,row.sourceAuthority,row.revision,row.kind,row.winner,at,...dirs.map(d=>prefixes.get(key(d)))];
   const replies=dirs.map(d=>ask('Q12',d.fromPlayerId,d.toPlayerId,basis,
-    track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'],at)?.choice);
+    track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'],at,track)?.choice);
   if(replies.some(a=>!a))return;
   const loser=row.a===row.winner?1:0,friendly=replies.every(a=>a==='WORTH');
   dirs.forEach((d,i)=>{

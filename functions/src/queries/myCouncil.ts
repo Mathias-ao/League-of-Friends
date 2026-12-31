@@ -1,3 +1,6 @@
+import {roster,councilAudience} from './councilAudience.js';
+import {sharedDeed,linkedPath,linkedEnabled,previewPolicy,disclosureExtension} from '../integration/linkedHistoryPolicy.js';
+import {Timestamp} from 'firebase-admin/firestore';
 import {declare} from '../services/evidenceWriter.js';
 import {declarations} from '../services/evidenceReader.js';
 import {proceedings} from './councilSpeech.js';
@@ -8,12 +11,10 @@ import {db} from '../config/firebase.js';
 import {callableOptions} from '../config/runtime.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {projectSharedSocialSourceEvidence,type SourceQualifiedSocialDeed} from '../integration/socialEvidenceV1.js';
-import {readCurrentBattleWinners} from '../services/currentBattleWinners.js';
 import {collectV1Sources} from './getMyCommonSocialHistory.js';
 import {isolatedStagingProject,EU_STAGING_PROJECT} from '../config/stagingProject.js';
 import {grandOpening} from '../domain/grandOpening.js';
 import {leagueStateDocumentId} from '../domain/collections.js';
-import {INT_B_LIMITS} from './getMyPersonalityHistory.js';
 import type {Transaction} from 'firebase-admin/firestore';
 
 const speechActions={RIVALRY:['Worthy Adversary'],BOND:['Faithful Companion','Olive Branch'],
@@ -25,14 +26,14 @@ const namedChoices=new Set(['Honourable Conduct','Reply',...Object.values(speech
 const privateChoices=new Set(['Honourable Conduct',...Object.values(honours)]);
 const invalid=()=>new HttpsError('failed-precondition','The Council has changed. Refresh before sealing.');
 
-export function opportunities(eventId:string,owner:string,battles:Battle[],deeds:readonly SourceQualifiedSocialDeed[],speech=false){
+export function opportunities(eventId:string,owner:string,battles:Battle[],deeds:readonly SourceQualifiedSocialDeed[],speech=false,linked=false){
  if(!battles.some(b=>b.players.includes(owner)))return [];
  const choices=[];
  for(const recipient of [...new Set(battles.flatMap(b=>b.players))].sort()){
   if(recipient===owner)continue;
   const basis=battles.filter(b=>b.players.includes(owner)&&b.players.includes(recipient));
   if(!basis.length)continue;
-  const choice=(name:string,incident:null|{battleId:string;gameId:string;claimId:string;claimRevision:string;contributionKey:string;authorityRevision:string},context?:{game:number;second:number})=>{
+  const choice=(name:string,incident:null|{battleId:string;gameId:string;claimId:string;claimRevision:string;contributionKey:string;authorityRevision:string;sharedDeed?:string},context?:{game:number;second:number})=>{
    const revision=bindingDigest(['council-v2',eventId,owner,recipient,name,incident]);
    return {recipient,name,revision,incident,...(context?{context}:{})};
   };
@@ -46,7 +47,7 @@ export function opportunities(eventId:string,owner:string,battles:Battle[],deeds
     (a.originalPosition?.recordingAtMs??0)-(b.originalPosition?.recordingAtMs??0)||
     a.contributionKey.localeCompare(b.contributionKey)||a.claimId.localeCompare(b.claimId));
    for(const name of typeof names==='string'?[names]:names)for(const deed of qualifying)choices.push(choice(name,{battleId:deed.battleId,gameId:deed.gameId,claimId:deed.claimId,
-    claimRevision:deed.claimRevision,contributionKey:deed.contributionKey,authorityRevision:deed.authorityRevision},
+    claimRevision:deed.claimRevision,contributionKey:deed.contributionKey,authorityRevision:deed.authorityRevision,...(linked?{sharedDeed:sharedDeed(deed)}:{})},
     speech&&deed.historicalOrder&&deed.originalPosition?{game:deed.historicalOrder.gameNumber,second:Math.floor(deed.originalPosition.recordingAtMs/1000)}:undefined));
   }
  }
@@ -99,28 +100,6 @@ export function disclosureAllowed(doc:any,project:string,eventId:string,owner:st
   doc.startsAt?.toMillis?.()<=now&&doc.expiresAt?.toMillis?.()>now;
 }
 
-async function roster(tx:Transaction,actor:Actor,eventId:string){
- const [p,l,e]=await tx.getAll(db.doc('players/'+actor.playerId),db.doc('authLinks/'+actor.authUid),db.doc('events/'+eventId));
- if(p.data()?.membershipStatus!=='ACTIVE'||l.data()?.playerId!==actor.playerId)throw invalid();
- const event=e.data(),ids=event?.officialMatchIds;
- if(!event||!['ACTIVE','PUBLISHED','COMPLETED'].includes(event.status)||!event.seasonId||
-    (event.status!=='COMPLETED'&&!(event.startsAt?.toMillis?.()<=Date.now()))||
-    !Array.isArray(ids)||!ids.length||ids.length>INT_B_LIMITS.maxMatches||!ids.every(validId)||
-    new Set(ids).size!==ids.length||(event.warmupMatchIds!=null&&!Array.isArray(event.warmupMatchIds)))throw invalid();
- const rows=await tx.getAll(...ids.map(id=>db.doc('matches/'+id)));
- const battles:Battle[]=[];
- for(const row of rows){
-  const m=row.data();
-  if(!m||m.eventId!==eventId||m.seasonId!==event.seasonId||event.warmupMatchIds?.includes(row.id)||
-    m.scoringSnapshot?.rules?.act!=='MAIN'||m.replacementMatchId||!(await readCurrentBattleWinners(row,tx))?.length)throw invalid();
-  if(m.opponentKind==='AI')continue;
-  const players=m.participants.map((p:{playerId:string})=>p.playerId).sort();
-  if(!players.every(validId))throw invalid();
-  battles.push({id:row.id,players,result:bindingDigest(m.canonicalResult)});
- }
- if(!battles.some(b=>b.players.includes(actor.playerId)))throw invalid();
- return battles;
-}
 
 type Sources=Awaited<ReturnType<typeof collectV1Sources>>;
 // Only relationship deeds can open a pair-specific declaration.
@@ -134,12 +113,28 @@ export function incoming(owner:string,{bound,qualified}:Pick<Sources,'bound'|'qu
  });
 }
 
-async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.ProcessEnv,now:()=>number){
+async function basePermit(tx:Transaction,eventId:string,owner:string,env:NodeJS.ProcessEnv,now:()=>number){
  const project=isolatedStagingProject(env,false);
  if(!project||env.AOF_COUNCIL_DISCLOSURE!=='after-opening-v1')return null;
  const [approval,league]=await tx.getAll(db.doc(declarations.council.path('disclosure-'+eventId)),db.doc('leagueState/'+leagueStateDocumentId));
  const doc=approval.data();
  return disclosureAllowed(doc,project,eventId,owner,grandOpening(league.data()?.personalityRevelation,now()).open,now())?doc:null;
+}
+
+const extensionRef=(eventId:string,owner:string)=>db.doc(declarations.council.path('access-'+bindingDigest([eventId,owner])));
+async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.ProcessEnv,now:()=>number,write=false){
+ const base=await basePermit(tx,eventId,owner,env,now);
+ if(!base||!linkedEnabled(env)||env.AOF_COUNCIL!=='speech-v2')return base;
+ const [policyDoc,existing]=await tx.getAll(db.doc(linkedPath),extensionRef(eventId,owner));
+ const policy=previewPolicy(env,policyDoc.data(),owner,now());
+ if(!policy)return base;
+ const ext=disclosureExtension(policy,base,owner);
+ const active=ext&&existing.exists&&bindingDigest(existing.data())===bindingDigest(ext);
+ if(write&&ext&&!active)tx.set(existing.ref,ext);
+ if(!active)return base;
+ return {...base,incomingH1:base.incomingH1===true||ext.incomingH1,
+   incidentContext:base.incidentContext===true||ext.incidentContext,
+   expiresAt:Timestamp.fromMillis(Math.min(policy.expiresMs,base.expiresAt.toMillis()))};
 }
 
 // Internal dependency injection for controlled source tests. Never an onCall parameter.
@@ -149,7 +144,7 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
  const speech=env.AOF_COUNCIL==='speech-v2';
  const needsEvidence=input.details||seal&&(speech?seal.name!==universal&&seal.name!=='Reply':seal.name!==universal);
  const transact=async(tx:Transaction,sources?:Sources,expected?:string)=>{
-  const battles=await roster(tx,actor,eventId);
+  const battles=await roster(db,tx,actor,eventId);
   const grant=await permit(tx,eventId,owner,env,now);
   const previous=(await declarations.seal.read(ref,tx)).payload as Seal|undefined;
   const base={eventId,owner,detailsAvailable:!!grant,...(previous?.name===universal?{universalSeal:true}:{}),...(grant?{expiresAt:grant.expiresAt.toMillis()}: {})};
@@ -164,7 +159,7 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
   }
   const pending=!!grant&&(!sources||sources.pendingSources.length>0||
     sources.current.progressionExcludedBattles.length>0||!sources.bound.length);
-  const options=opportunities(eventId,owner,battles,sources?incoming(owner,sources,speech&&grant?.incomingH1===true):[],speech);
+  const options=opportunities(eventId,owner,battles,sources?incoming(owner,sources,speech&&grant?.incomingH1===true):[],speech,speech&&linkedEnabled(env));
   if(speech){
    if(needsEvidence&&seal&&!sources)throw invalid();
    return proceedings(tx,eventId,owner,actor.authUid,isolatedStagingProject(env)!,battles,options,seal,
@@ -182,6 +177,11 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
   if(view.state==='STALE'&&pending&&previous?.name!==universal)return {...base,state:'HELD',choices:[],pending};
   return {...base,...view,pending,...(write?.name===universal?{universalSeal:true}:{})};
  };
+ if(speech&&input.details&&linkedEnabled(env))await db.runTransaction(async tx=>{
+  const battles=await roster(db,tx,actor,eventId);
+  await councilAudience(db,tx,eventId,owner,actor.authUid,isolatedStagingProject(env)!,battles,now);
+  await permit(tx,eventId,owner,env,now,true);
+ });
  const first=await db.runTransaction(tx=>transact(tx));
  if(speech&&'expiresAt' in first&&!(first.expiresAt!>now()))throw invalid();
  if(!('collect' in first)||!first.collect)return first;

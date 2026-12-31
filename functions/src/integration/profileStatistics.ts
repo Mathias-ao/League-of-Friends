@@ -1,7 +1,7 @@
 import type {nativeContestedCommandEvidence} from '../engines/nativeStatisticsDetail.js';
 
 type Bag=Record<string,any>;
-export type ProfileProjection='PERSONALITY'|'LIVING_HISTORY'|'SOCIAL';
+export type ProfileProjection='PERSONALITY'|'LIVING_HISTORY'|'SOCIAL'|'LINKED_SOCIAL';
 /** The shared episode fields that {@link nativeContestedCommandEvidence} resolves. */
 const contested=['contributionSourceEventIdsByPlayer','unitClassEvidenceByPlayer'] as const;
 
@@ -20,6 +20,15 @@ function contestedEpisodes(delivery:Bag|undefined){
 export function profileStatistics(raw:Bag,slot:number|undefined,projection:ProfileProjection):Bag{
   const {source,matchFacts,scope,entityCatalogVersion,gameConditions}=raw;
   const common={source,matchFacts,scope,entityCatalogVersion,gameConditions};
+  if(projection==='LINKED_SOCIAL'){
+    const participants=Array.isArray(raw.participants)?raw.participants.map((p:Bag)=>{
+      const raids=p.military?.engagements?.raidEvidence?.initiatedEpisodes;
+      const initiatedEpisodes=Array.isArray(raids)?raids.map(({victimPlayerId,startedAtMs,endedAtMs}:Bag)=>
+        ({victimPlayerId,startedAtMs,endedAtMs})):null;
+      return {replaySlot:p.replaySlot,military:{engagements:{raidEvidence:{initiatedEpisodes}}}};
+    }):null;
+    return {...common,participants,pairSocialEvidence:{deeds:raw.pairSocialEvidence?.deeds}};
+  }
   if(projection==='SOCIAL')return {...common,pairSocialEvidence:{deeds:raw.pairSocialEvidence?.deeds}};
   const participants=Array.isArray(raw.participants)?raw.participants.map((row:Bag)=>
     row.replaySlot===slot?row:{playerId:row.playerId,replaySlot:row.replaySlot}):raw.participants;
