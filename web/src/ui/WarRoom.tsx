@@ -152,7 +152,7 @@ export function WarRoomView({snapshot,repository,openMatch,openPlayer,counterpar
         <p>{loading?'Checking your current Season and challenge history…':
           error||(!data?'The challenge ledger is not available.':
           !data.activeSeason?'A new Season has not yet been announced.':
-          state==='OPEN'?(counterpart?'Current invitations and verified challenge options for this Retainer.':
+          state==='OPEN'?(counterpart?'Current invitations and verified challenge options for this player.':
             'Reckonings require verified reciprocal pair history; honour challenges have separate access rules. Neither path is authorized by an unverified invitation.'):
           state==='PENDING_SOURCE'?'Current Relationship proof is still under review. Previous challenges remain part of the historical ledger.':
           'War Room contests are not active in this Season. Existing accepted Battles remain historical facts.')}</p>
@@ -177,7 +177,7 @@ export function WarRoomView({snapshot,repository,openMatch,openPlayer,counterpar
             {qualifiedRivals.map(opponent=><article key={opponent.playerId} className="war-rival"><button className="war-player-link" onClick={()=>openPlayer(opponent.playerId)}>{opponent.steamName}</button>
               <button className="primary" disabled={working} onClick={()=>send(opponent)}>Issue challenge<ArrowRight size={15}/></button></article>)}
           </div>:<div className="war-empty"><Lock size={22}/><h3>No current challenge permission</h3>
-            <p>{counterpart?'A challenge with this Retainer is currently unavailable.':
+            <p>{counterpart?'A challenge with this player is currently unavailable.':
               'Reckonings require independently verified reciprocal Rivalry or Hostility at stage three or above. Honour challenges have separate eligibility still under review. Neither is unlocked by unresolved evidence.'}</p></div>}
         </section>
         <section className="panel war-v1-panel" aria-labelledby="war-invites-title">

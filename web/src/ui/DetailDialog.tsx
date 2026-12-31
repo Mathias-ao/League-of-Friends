@@ -221,19 +221,19 @@ export function DetailDialog(props:ViewProps&{inline?:boolean;/** On the Players
     access.snapshot.viewer?.playerId===summaryOwner&&access.snapshot.season?.seasonId===summarySeason&&
     mayReadRetainerSummary(access.snapshot,repository,uid,selection.id,import.meta.env);};
   const retainerSummary=!hidden&&selection.type==='player'&&repository.retainerSummary&&canReadSummary()?(part:'identity'|'nature')=>
-    <RetainerSummaryPanel part={part} playerId={selection.id}
+    <RetainerSummaryPanel part={part} emperor={selection.id===snapshot.emperor?.playerId} playerId={selection.id}
       key={JSON.stringify([uid,summaryOwner,summarySeason,selection.id])}
       repository={{retainerSummary:async(id,kind)=>{
         if(id!==selection.id||!canReadSummary())throw Error('Access changed.');
         const value=await repository.retainerSummary!(id,kind);
         if(!canReadSummary()||value.version!=='AOF_RETAINER_SUMMARY_V1'||value.playerId!==id||value.summary!==kind)
-          throw Error('Retainer summary changed.');
+          throw Error('Player summary changed.');
         return value;
       }}}/>:room&&relationship?(part:'identity'|'nature')=>part==='identity'?undefined:<p className="ico-source-state">Authorized Retainer summary pending.</p>:undefined;
   const modalClass=room?'ico-window ico-window-profile'+(accent?' ico-accent-'+accent:''):
     selection.type==='event'?'event-modal event-frame':selection.type==='match'?'battle-modal'+(selection.returnEvent?' event-frame':''):'';
   const content=<>
-    {room&&<nav className="ico-switch ico-slide-switch" aria-label="Retainer portrait views">
+    {room&&<nav className="ico-switch ico-slide-switch" aria-label="Player portrait views">
       <button type="button" aria-pressed={slide==='profile'} onClick={()=>setSlide('profile')}>Profile</button>
       {relationship&&<button type="button" aria-pressed={slide==='relationship'} onClick={()=>setSlide('relationship')}>Relationship</button>}
       <button type="button" aria-pressed={slide==='chronicle'} onClick={()=>setSlide('chronicle')}>Chronicle</button>

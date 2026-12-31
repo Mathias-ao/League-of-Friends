@@ -87,14 +87,14 @@ export function ComparisonLedger({category,season,metrics,columns,engine,mode,re
   return <section className="comparison-ledger" aria-label={`${category} statistics`} data-more={more||undefined}>
     <PinnedNames columns={columns} table={table} scroller={scroller}/>
     <div ref={scroller} className="ledger-scroll"><table ref={table} role="table" className="ledger-table" style={{'--columns':columns.length} as CSSProperties}>
-      <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" className="ledger-corner"><div><b>{category}</b><small>{season} · {measured.length} {measured.length===1?'Retainer':'Retainers'}</small></div></th>
+      <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" className="ledger-corner"><div><b>{category}</b><small>{season} · {measured.length} {measured.length===1?'player':'players'}</small></div></th>
         {columns.map(column=><RetainerHead key={column.playerId} column={column} openPlayer={openPlayer}/>)}
         {pair&&<th scope="col" role="columnheader" className="ledger-difference"><div><b>Reading the difference</b><small>From the figures beside it</small></div></th>}</tr></thead>
       <tbody role="rowgroup">{families.map((family,index)=>{
         const shared=sharedStatus(family.metrics,columns,comparisons);
         return <Fragment key={family.label}>
           <tr role="row" className="ledger-family"><th role="rowheader" scope="rowgroup" colSpan={span+1}><div><span>{family.label}</span>
-            {shared?<small>{shared.replace(/(\d)\/5 Battles/,'$1 of the 5 Battles a comparison needs')}</small>:index===0&&led?<small><i className="lead-lozenge"/> leads among Retainers with 5 measured Battles</small>:null}</div></th></tr>
+            {shared?<small>{shared.replace(/(\d)\/5 Battles/,'$1 of the 5 Battles a comparison needs')}</small>:index===0&&led?<small><i className="lead-lozenge"/> leads among players with 5 measured Battles</small>:null}</div></th></tr>
           {family.metrics.map(metric=>{
             const label=displayMetricLabel(metric),open=opened===metric.id,panel=`${id}-${metric.id}`;
             const empty=!columns.some(column=>hasValue(column.row?.values[metric.id],metric));

@@ -34,7 +34,7 @@ export function WarRoomDuels({repository,viewerId,players,opponentId,sharedRead,
   const [offer,setOffer]=useState<{contractId:string;action:'COUNTER'|'RESCHEDULE';time:string}|null>(null);
   // One request id per intended challenge, so a retry after a lost reply cannot reserve twice.
   const requestId=useRef<string>(crypto.randomUUID());
-  const nameOf=(id:string)=>{const found=players.find(player=>player.playerId===id);return found?new Player(found).name:'A Retainer';};
+  const nameOf=(id:string)=>{const found=players.find(player=>player.playerId===id);return found?new Player(found).name:'A player';};
   const run=async(work:()=>Promise<unknown>,failure:string)=>{
     if(busy||!authorized())return;
     setBusy(true);setNote(null);

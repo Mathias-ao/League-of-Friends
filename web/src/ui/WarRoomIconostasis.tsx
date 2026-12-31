@@ -143,7 +143,7 @@ export function ImperialIconostasis({players,emperorId,viewerId,pairs,ceremonial
         <option value="">Everyone</option>{players.map(player=><option key={player.playerId} value={player.playerId}>{playerName(player)}</option>)}</select></label>:
         <small className="ico-knot-key">Lay out the cords to see who is bound to whom</small>}
     </div>
-    <div className="ico-screen" ref={hall} aria-label="Retainer portraits"
+    <div className="ico-screen" ref={hall} aria-label="Player portraits"
       data-network={open?'true':undefined} data-emphasis={activePairs.length&&focused?'true':undefined}>
       <div className="ico-wing ico-wing-left">{wings[0].map(player=>seat(player))}</div>
       <div className="ico-sanctuary">

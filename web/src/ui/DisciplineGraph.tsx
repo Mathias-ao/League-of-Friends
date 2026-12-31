@@ -35,7 +35,7 @@ function AgeRace({columns,engine}:Props):Graph|null{
       <div className="age-lane age-clock" aria-hidden="true"><span/>{ages.map(({metric,ticks,at})=><span key={metric.id} className="scale-track">{ticks.map(tick=><small key={tick} style={{left:at(tick)}}>{writeFigure(tick,metric)}</small>)}</span>)}</div></div>};
 }
 
-/** One line for each Retainer. The viewer and the Emperor stand out; a name brings any other forward. */
+/** One line for each player. The viewer and the Emperor stand out; a name brings any other forward. */
 function GrowthLines({lines}:{lines:{column:LedgerColumn;line:number[]}[]}){
   const [chosen,setChosen]=useState(''),minutes=Math.max(...lines.map(({line})=>line.length))-1;
   const ticks=scaleTicks(0,Math.max(...lines.flatMap(({line})=>line)),seasonMetric('villagers20')),top=ticks.at(-1)!,step=minutes>30?10:5;
@@ -89,7 +89,7 @@ const zones=['home','neutral','enemy'] as const;
 function MapReach({columns,engine}:Props):Graph|null{
   const maps=columns.flatMap(column=>{const reach=mapReach(engine.games,column);return reach?[{column,reach,share:percentages(zones.map(zone=>reach[zone]))}]:[];});
   return maps.length?{title:'The Reach across the Map',about:'The share of orders given in each zone, and where',note:'Where orders were given, not what was seen or held',body:<>
-    <ul className="reach-maps" tabIndex={0} aria-label="A map for each Retainer">{maps.map(({column,reach,share})=><li key={column.playerId}><RetainerName column={column}/><ReachMap reach={reach} id={column.playerId}/>
+    <ul className="reach-maps" tabIndex={0} aria-label="A map for each player">{maps.map(({column,reach,share})=><li key={column.playerId}><RetainerName column={column}/><ReachMap reach={reach} id={column.playerId}/>
       <span className="reach-shares">{zones.map((zone,index)=><span key={zone} data-zone={zone}><b>{share[index]}%</b><small>{zone==='home'?'Home':zone==='neutral'?'Neutral':'Enemy'}</small></span>)}</span></li>)}</ul>
     <p className="graph-key">Home is the first 35% of the way to the nearest opponent’s starting Town Centre, enemy the last 35%, neutral the ground between. Darker means more orders.</p></>}:null;
 }

@@ -376,7 +376,7 @@ export function ProfileDialog({data,snapshot,preview,repository}:ViewProps&{data
   const stats=scope==='season'?data.activeSeason?.competition:data.lifetime.competition;
   const values:[string,string|number|null|undefined][]=[['Played',stats?.matchesPlayed],['Won',stats?.matchesWon],['Lost',stats?.matchesLost],['Win rate',stats&&stats.matchesPlayed>0?Math.round(stats.matchesWon/stats.matchesPlayed*100)+'%':null]];
   return <><div className="profile-overview"><div className="profile-portrait"><Avatar player={data.player} large/>{!living&&<span className="eyebrow">NEWCOMER</span>}</div><div><span className="eyebrow">PERSISTENT LEAGUE IDENTITY</span><h3>{data.player.steamName}</h3>{living?
-    <PlayerLivingHistory repository={repository} ownerId={data.player.playerId}/>:
+    <PlayerLivingHistory emperor={data.player.playerId===snapshot.emperor?.playerId} repository={repository} ownerId={data.player.playerId}/>:
     <><p>Your banner outlives a single season.</p><span className="quiet-badge">Military identity awaiting qualified evidence</span></>}</div></div>
     <div className="section-heading"><h3>Battle record{preview?' · Sample':''}</h3><select aria-label="Player record scope" value={scope} onChange={e=>setScope(e.target.value)}><option value="season">This season</option><option value="lifetime">Lifetime</option></select></div><div className="profile-record">{values.map(([label,value])=><div key={label}><strong>{value??'—'}</strong><span>{label}</span></div>)}</div>
     {own&&!preview&&!living&&snapshot.viewer&&privateHistoryEnabled(import.meta.env)&&

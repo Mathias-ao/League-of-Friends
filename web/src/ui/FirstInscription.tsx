@@ -69,7 +69,7 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
     body=<div className="inscription-front">
       <span className="inscription-chapter">The first page is yours</span>
       <h1 ref={headingRef} tabIndex={-1} id="inscription-title">Inscribe your name, {viewerName}</h1>
-      <p>Every Retainer of the Empire has a book. Before others write in yours, you may say how you mean to play: {total===10?'ten':total===6?'six':total} short decisions, about three minutes. There are no wrong answers, and an uncertain one is honest. Your words are not a rating and they win you nothing.</p>
+      <p>Every player in the Empire has a book. Before others write in yours, you may say how you mean to play: {total===10?'ten':total===6?'six':total} short decisions, about three minutes. There are no wrong answers, and an uncertain one is honest. Your words are not a rating and they win you nothing.</p>
       {hasHistory&&<p className="inscription-preserved">Your deeds and history in the league remain exactly as they were.</p>}
       <div className="inscription-actions"><button type="button" className="inscription-turn forward" onClick={()=>setStep(resumed&&resumeIndex(state)<total?{kind:'prompt',index:resumeIndex(state)}:resumed?{kind:'seal'}:nextStep(state,step))}>
         <Feather size={17} aria-hidden="true"/>{resumed?'Resume the inscription':'Begin the inscription'}</button>{leave}</div>
@@ -135,7 +135,7 @@ export function FirstInscriptionCeremony({repository,initial,viewerName,hasHisto
   }
   return <div className="league-entry-overlay inscription-overlay" ref={overlayRef}>
     <section className={'inscription-book '+step.kind+(illustrated?' illustrated':'')} role="dialog" aria-modal="true" aria-labelledby="inscription-title">
-      <header className="inscription-band"><strong>The First Inscription</strong><span>A Retainer’s Declaration</span></header>
+      <header className="inscription-band"><strong>The First Inscription</strong><span>Your Declaration</span></header>
       {step.kind!=='done'&&<div className="inscription-ribbon" aria-hidden="true"><AofSeal variant="full" tone="ceremonial" size={60}/></div>}
       <div className="inscription-page">{body}</div>
     </section>

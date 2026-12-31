@@ -9,7 +9,7 @@ const maturity={DEVELOPING:'Developing',EARLY_TENDENCY:'Early tendency',EMERGING
 const axisIds=['PROSPEROUS_MILITARIST','CAUTIOUS_DARING','TRADITIONALIST_INNOVATOR','SETTLER_EXPANSIONIST'];
 
 /** `book` is the owner's own Chronicle, the only place for the comparison with the First Inscription. */
-export function PlayerLivingHistory({repository,ownerId,identityOnly=false,book=false}:{repository:LeagueRepository;ownerId:string;identityOnly?:boolean;book?:boolean}){
+export function PlayerLivingHistory({repository,ownerId,emperor=false,identityOnly=false,book=false}:{repository:LeagueRepository;ownerId:string;emperor?:boolean;identityOnly?:boolean;book?:boolean}){
   const attempt=useRef(0);
   const [read,setRead]=useState<{owner:string;value:LivingHistory}|null>(null);
   const [pending,setPending]=useState(false),[error,setError]=useState(false),[open,setOpen]=useState(false);
@@ -50,17 +50,20 @@ export function PlayerLivingHistory({repository,ownerId,identityOnly=false,book=
   if(!repository.myLivingHistory)return null;
   const selected=history?.identities.find(identity=>identity.id===history.selectedIdentityId);
   // The gallery holds identity alone, whatever has been revealed.
+  // RETAINER is the legacy key for no earned identity. It never sets the player's title.
+  const earned=selected?.id==='RETAINER'?undefined:selected?.name;
+  const heading=earned??(emperor?(book?'Emperor':null):'Retainer');
   const sliders=!identityOnly&&history?.personality.status==='REVEALED'?history.personality.sliders:null;
   const showSliders=sliders?.length===axisIds.length&&axisIds.every(id=>sliders.some(slider=>slider.axis===id));
   return <section aria-label="Living History">
-    <h3>{selected?.name??'Retainer'}</h3>
+    {heading&&<h3>{heading}</h3>}
     {pending&&<ReadingMark/>}
     {error&&<p role="alert">Living History is unavailable. <button onClick={()=>void load()}>Retry</button></p>}
     {history&&<><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>Identity collection</button>
       {open&&<ul>{history.identities.map(identity=><li key={identity.id}>
         <button type="button" aria-pressed={history.selectedIdentityId===identity.id}
           disabled={pending||!repository.selectEarnedIdentity||history.selectedIdentityId===identity.id}
-          onClick={()=>void load(identity.id)}>{identity.name}</button>
+          onClick={()=>void load(identity.id)}>{identity.id==='RETAINER'?'Show title only':identity.name}</button>
         {identity.affinityBand&&<span> {affinity[identity.affinityBand]}</span>}
       </li>)}</ul>}</>}
     {book&&!!history?.laterPlay?.length&&<div className="chronicle-later-play"><h4>Words and deeds</h4>

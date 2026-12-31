@@ -59,11 +59,11 @@ export function RevealedRetainer({repository,ownerId,players,part,shared}:{repos
   const mine=useOwnerRead<RetainerStanding>(repository,ownerId,repository.myRetainerStanding?.bind(repository),!shared);
   const standing=shared??mine;
   const sliders=personality.value?.personality.status==='REVEALED'?personality.value.personality.sliders:null;
-  const nameOf=(id:string)=>{const found=players.find(player=>player.playerId===id);return found?new Player(found).name:'A Retainer';};
+  const nameOf=(id:string)=>{const found=players.find(player=>player.playerId===id);return found?new Player(found).name:'A player';};
   const relationships=standing.value?.relationships??null;
   const pairs=[...new Set(relationships?.map(row=>row.otherPlayerId))]
     .sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
-  return <section className="revealed-retainer" aria-label="Retainer composition">
+  return <section className="revealed-retainer" aria-label="Player composition">
     {part!=='company'&&<><section className="revealed-personality" aria-label="Personality"><h3>Personality</h3>
       {!personality.value?<Unread {...personality} quiet label="Personality"/>:!sliders?<p className="revealed-note">Unavailable.</p>:
         sliders.map(slider=>{

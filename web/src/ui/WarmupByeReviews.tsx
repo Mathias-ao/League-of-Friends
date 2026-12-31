@@ -22,7 +22,7 @@ export function WarmupByeReviews({eventId,repository,playerName,onUpdated}:{
       await repository.reviewWarmupBye!(eventId,selection,selection.confirmed?'WITHDRAW':'CONFIRM',reason);
       setSelection(null);setReason('');await read();onUpdated();
     });}}>
-      <label>{selection.confirmed?'Why is this Bye being withdrawn?':'Why could this willing Retainer not get a replacement Warmup?'}
+      <label>{selection.confirmed?'Why is this Bye being withdrawn?':'Why could this willing player not get a replacement Warmup?'}
         <textarea required minLength={8} maxLength={1000} value={reason} onChange={event=>setReason(event.target.value)}/>
       </label>
       <button type="submit" disabled={busy||reason.trim().length<8}>{selection.confirmed?'Withdraw Bye':'Confirm eligible Bye'}</button>

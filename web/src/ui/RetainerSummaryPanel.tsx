@@ -10,7 +10,7 @@ import {useServerRead} from './useServerRead';
 type SummaryReader=Pick<LeagueRepository,'retainerSummary'>;
 const title:Record<SummaryKind,string>={IDENTITY:'Earned identity',PERSONALITY:'Personality',REPUTATION:'Reputation'};
 
-function One({repository,playerId,kind,pending='Developing.'}:{repository:SummaryReader;playerId:string;kind:SummaryKind;pending?:string}){
+function One({repository,playerId,kind,pending='Developing.',emperor=false}:{repository:SummaryReader;playerId:string;kind:SummaryKind;pending?:string;emperor?:boolean}){
   const read=useServerRead<RetainerSummary|'sealed'>(repository.retainerSummary?async()=>{
     try{return await repository.retainerSummary!(playerId,kind);}
     catch(error){
@@ -20,6 +20,8 @@ function One({repository,playerId,kind,pending='Developing.'}:{repository:Summar
     }
   }:undefined);
   const value=read.value;
+  if(emperor&&kind==='IDENTITY'&&value&&value!=='sealed'&&
+    (value.state==='PENDING'||'identity' in value&&value.identity.id==='RETAINER'))return null;
   return <section aria-label={title[kind]}><h4 className={pending==='Retainer'?'visually-hidden':undefined}>{title[kind]}</h4>
     {read.error||value==='sealed'?<p role="alert">{value==='sealed'?'Not open to you yet.':'Summary unavailable.'} <button type="button" disabled={read.loading} onClick={()=>void read.retry()}>Retry</button></p>
       :!value?<ReadingMark/>
@@ -40,11 +42,11 @@ function One({repository,playerId,kind,pending='Developing.'}:{repository:Summar
   </section>;
 }
 
-/** What one Retainer may see of another. Each summary reads on its own, so a sealed or slow one never hides
+/** What one player may see of another. Each summary reads on its own, so a sealed or slow one never hides
  * the rest. `part` splits them for the profile: the identity stands under the name, the nature below. */
-export function RetainerSummaryPanel({repository,playerId,part}:{repository:SummaryReader;playerId:string;part?:'identity'|'nature'}){
-  if(part==='identity')return <One key={playerId} repository={repository} playerId={playerId} kind="IDENTITY" pending="Retainer"/>;
-  return <div className="retainer-summary revealed-retainer" aria-label="Retainer summary">
-    {summaryKinds.filter(kind=>!part||kind!=='IDENTITY').map(kind=><One key={playerId+kind} repository={repository} playerId={playerId} kind={kind}/>)}
+export function RetainerSummaryPanel({repository,playerId,part,emperor=false}:{repository:SummaryReader;emperor?:boolean;playerId:string;part?:'identity'|'nature'}){
+  if(part==='identity')return <One emperor={emperor} key={playerId} repository={repository} playerId={playerId} kind="IDENTITY" pending="Retainer"/>;
+  return <div className="retainer-summary revealed-retainer" aria-label="Player summary">
+    {summaryKinds.filter(kind=>!part||kind!=='IDENTITY').map(kind=><One emperor={emperor} key={playerId+kind} repository={repository} playerId={playerId} kind={kind}/>)}
   </div>;
 }

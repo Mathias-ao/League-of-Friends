@@ -105,7 +105,7 @@ export function CouncilField({matches,owner,evidence,view,seal}:{matches:MatchRe
     {!!options(recipient.playerId).length&&<div className="declaration-scroll">
      <button className="council-seal" onClick={()=>showRecord(false)}>Make a declaration</button></div>}
    </BattleOverlay>}
-  {recipient&&!record&&options(recipient.playerId).length>0&&<Declaration key={recipient.playerId} player={recipient} audience={view?.audience?.map(id=>names.get(id)??'Retainer').join(', ')}
+  {recipient&&!record&&options(recipient.playerId).length>0&&<Declaration key={recipient.playerId} player={recipient} audience={view?.audience?.map(id=>names.get(id)??'Player').join(', ')}
    battle={'Main Battle '+(matches.findIndex(m=>m.matchId===battle)+1)}
    choices={options(recipient.playerId)} pending={!!view?.pending} seal={c=>{pick(undefined);seal(c);}} close={()=>pick(undefined)}/>}
  </>;

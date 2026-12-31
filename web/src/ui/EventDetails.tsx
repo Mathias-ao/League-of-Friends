@@ -277,7 +277,7 @@ export function EventDetails(props:ViewProps&{authUid?:string|null;data:EventDet
       {!preview&&data.viewer.role==='ADMIN'&&data.event.finalEventEconomy&&data.event.warmupEnabled!==false&&
         data.event.warmupClosesAt&&Date.parse(data.event.warmupClosesAt)<=now&&repository.warmupByeReviews&&repository.reviewWarmupBye&&
         <WarmupByeReviews key={data.event.eventId+'/'+repository.currentAuthUid?.()} eventId={data.event.eventId}
-          repository={repository} playerName={id=>byPlayer(id)?.steamName??'Retainer'} onUpdated={onUpdated}/>}
+          repository={repository} playerName={id=>byPlayer(id)?.steamName??'Player'} onUpdated={onUpdated}/>}
     </RoundTableDialog>}
     {tab==='briefing'&&<section className="event-muster">
       <div className="event-section-heading"><h3>{data.signup.confirmedCount}{data.event.maxParticipants!=null&&` / ${data.event.maxParticipants}`} registered</h3>

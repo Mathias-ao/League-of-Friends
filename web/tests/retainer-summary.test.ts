@@ -54,3 +54,22 @@ test('another player’s Personality reads as a direction, and as Developing wit
   assert.deepEqual([...dom.window.document.querySelectorAll('.summary-axis small')].map(row=>row.textContent),['Toward A left','Balanced','Toward C right','Developing']);
   await act(async()=>root.unmount());dom.window.close();
 });
+
+test('a neutral or pending public identity cannot add a second player title to the Emperor',async()=>{
+  const dom=new JSDOM('<div id="app"></div>',{url:'http://localhost/'});
+  Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});
+  const repository={retainerSummary:async(playerId:string,summary:string)=>({version:'v',playerId,summary,
+    ...(playerId==='pending'?{state:'PENDING'}:{state:'AVAILABLE',identity:playerId==='earned'?{id:'EAGLE_1',name:'Eagle'}:{id:'RETAINER',name:'Retainer'}})})} as unknown as LeagueRepository;
+  const root=createRoot(document.getElementById('app')!);
+  const show=async(playerId:string,emperor:boolean)=>{
+    await act(async()=>root.render(React.createElement(RetainerSummaryPanel,{repository,playerId,part:'identity',emperor})));
+    return document.body.textContent!;
+  };
+  try{
+    for(const id of ['neutral','pending']){
+      assert.match(await show(id,false),/Retainer/);
+      assert.doesNotMatch(await show(id,true),/Retainer/);
+    }
+    assert.match(await show('earned',true),/Eagle/);
+  }finally{await act(async()=>root.unmount());dom.window.close();}
+});

@@ -8,12 +8,12 @@ export function ReckoningStatistics({battles,names,playerId,openBattle}:{
 }) {
   const rows=aggregateReckoningStatistics(battles).filter(row=>!playerId||row.playerId===playerId);
   if(!rows.length)return null;
-  const name=(id:string)=>names.get(id)??'Retainer';
+  const name=(id:string)=>names.get(id)??'Player';
   return <section aria-label="Free-for-all military statistics">
     <h4>Free-for-all Military Statistics</h4>
     <p>Elimination credit comes from qualified elimination testimony. Rates use reviewed Battles or established survival only.</p>
     <div className="sx-table-scroll" tabIndex={0} aria-label="Free-for-all statistics comparison"><table className="sx-table">
-      <thead><tr><th scope="col">Retainer</th><th scope="col">Confirmed eliminations</th>
+      <thead><tr><th scope="col">Player</th><th scope="col">Confirmed eliminations</th>
         <th scope="col">Per reviewed Battle</th><th scope="col">Most in a reviewed Battle</th>
         <th scope="col">Times eliminated</th><th scope="col">Survival rate</th><th scope="col">Reviewed Battles</th></tr></thead>
       <tbody>{rows.map(row=><tr key={row.playerId}>
