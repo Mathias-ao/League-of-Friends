@@ -169,3 +169,50 @@ test('Olive Branch cools only the author and leaves the helper’s independent d
  assert.equal(stage(out,'HOSTILITY').peak,1);
  assert.equal(total(out,'BOND','b'),2);assert.equal(total(out,'BOND','a'),0);
 });
+
+test('stage III independent credit cannot be reused for a drama-only run to IV',()=>{
+ const f=fixture();
+ for(let i=0;i<7;i++)for(const p of ['a','b'])f.episode(i,'R2',p);
+ f.answer('Q11','YES','a',[6,3,1,1,0]);
+ for(let i=7;i<22;i++)f.episode(i,'R2').seal('Worthy Adversary');
+ const {ch,claim}=f.episode(22,'R2');
+ f.linkedHistory.escalations.push({...ch,historicalPosition:claim.historicalPosition,status:'QUALIFIED',
+  kind:'NEMESIS',winner:'b',revision:'challenge',a:'a',b:'b'});
+ const out=f.run();
+ assert.ok(stage(out,'RIVALRY').upBank>=10);
+ assert.equal(stage(out,'RIVALRY').stage,3);
+ assert.equal(out.questions.some(q=>q.code==='Q12'),false);
+});
+
+test('untrusted callers cannot supply replay evidence or opt in to linked effects',async()=>{
+ const {readMyCommonSocialHistory}=await import('../lib/queries/getMyCommonSocialHistory.js');
+ const {councilRequest}=await import('../lib/queries/myCouncil.js');
+ const env={GCLOUD_PROJECT:'age-of-friends-staging-eu',FUNCTION_REGION:'europe-west1',AOF_COUNCIL:'speech-v2'};
+ const {linkedHistory,data}=fixture();
+ for(const request of [{privateReplay:{linkedHistory}},{linkedHistory},{answers:[]},{findings:[]}]){
+  await assert.rejects(readMyCommonSocialHistory({env,request}),{code:'invalid-argument'});
+  assert.throws(()=>councilRequest(env,{eventId:'e',...request}));
+ }
+ assert.throws(()=>evaluateHistory({...data,trustedApprovals:[calibration.policy]}));
+ assert.throws(()=>evaluateHistory({...data,councilTrial:{}}));
+});
+test('a response dated before the qualifying incident cannot activate recognition',()=>{
+ const f=fixture();
+ for(let i=0;i<7;i++)for(const p of ['a','b'])f.episode(i,'R2',p);
+ f.answer('Q11','YES','a',[0,0,0,0,0]);
+ assert.equal(stage(f.run(),'RIVALRY').stage,2);
+ assert.equal(f.run().questions.find(q=>q.respondent==='a').status,'PENDING');
+});
+
+test('an assist escalation loses Q12 when its Q02 judgment is withdrawn',()=>{
+ const f=fixture();
+ for(let i=0;i<18;i++)for(const p of ['a','b'])f.episode(i,'B1',p);
+ for(const p of ['a','b'])f.answer('Q11','YES',p,[6,3,1,1,0]);
+ const e=f.episode(18);e.finding(assistance);
+ f.linkedHistory.escalations.push({...e.ch,historicalPosition:e.claim.historicalPosition,status:'QUALIFIED',
+  kind:'IMPORTANT_ASSIST',revision:'assist',incidentId:e.claim.incidentId,a:'a',b:'b'});
+ const count=()=>f.run().questions.filter(q=>q.code==='Q12').length;
+ assert.equal(count(),0);
+ f.answer('Q02','IMPORTANT','a',[18,3,1,1,0]);assert.equal(count(),2);
+ f.linkedHistory.answers.at(-1).status='INVALID';assert.equal(count(),0);
+});

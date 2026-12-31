@@ -20,14 +20,15 @@ const focused=f=>f.earlierFellowshipAndDistinctiveHostility===true||
  f.directed<=f.raids&&4*f.directed>=3*f.raids);
 
 export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,state,unique}){
+ const escalationEvidence=new Map();
  const questions=[],answers=unique(input.answers??[]),battles=unique(input.battles);
  const eligible=(battleId,eventId)=>battles.find(b=>b.battleId===battleId&&b.eventId===eventId&&b.officialMain===true);
  check(new Set(battles.map(b=>b.battleId)).size===battles.length);
- const ask=(code,respondent,counterpart,basis,choices)=>{
+ const ask=(code,respondent,counterpart,basis,choices,after)=>{
   const id=hash([input.version,code,respondent,counterpart,basis]);
   const rows=answers.filter(a=>a.id===id&&a.respondent===respondent&&a.status==='CURRENT'&&a.judgmentRef);
   check(rows.length<=1);
-  const answer=rows[0];
+  const answer=rows.find(a=>position(a.position)&&cmp(after,a.position)<0);
   if(answer)check(choices.includes(answer.choice));
   if(!questions.some(q=>q.id===id))questions.push({id,code,respondent,counterpart,status:answer?'ANSWERED':'PENDING'});
   return answer;
@@ -42,7 +43,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
  };
  function limit(e,n){
   if(e.suppressed)n=0;
-  if(!e.speech&&!e.reflection&&!e.contest)return n;
+  if(!e.speech&&!e.reflection&&!e.contest&&!(e.row.evidenceRevision&&e.subject.system==='RELATIONSHIP'))return n;
   const k=key(e.subject),used=lifetime.get(k)??0;
   if(e.subject.system==='REPUTATION'){
    if(!e.speech)return n;
@@ -111,7 +112,10 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     x.claim.claimRevision===hash([hash([i.claimRevision,'AOF_LIVING_HISTORY_RECORDING_COMPETITION_1',rule,x.claim.policy]),x.ch.order.key]));
    if(!c||cmp(c.at,r.position)>=0){audit.push({claimId:r.id,reason:'NO_CURRENT_EPISODE'});continue;}
    adjust(c,r,1,r.position);
-   if(rule==='H1')grievances.add(encode([...episode(c),author,recipient]));
+   if(rule==='H1'){
+    grievances.add(encode([...episode(c),author,recipient]));
+    escalationEvidence.set(encode(['LOCKED_RUPTURE',...episode(c),author,recipient]),r.position);
+   }
    const olive=name==='Olive Branch';
    feel(c,r,olive?'HOSTILITY':c.subject.track,1,r.position,false,olive?'WEAKEN':'STRENGTHEN');
   }
@@ -165,8 +169,10 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
      r.eventNumber<f.eventNumber&&r.eventNumber>=f.eventNumber-2))continue;
    picked.add(slot);recent.push({respondent:owner,counterpart:other,code,eventNumber:f.eventNumber});
    const a=ask(code,owner,other,basis,code==='Q02'?['IMPORTANT','WELCOME','ORDINARY','UNCERTAIN']:
-    ['WORTHY','PERSONAL','BOTH','ORDINARY','UNCERTAIN']);
-   if(!a||!position(a.position)||cmp(c.at,a.position)>=0)continue;
+    ['WORTHY','PERSONAL','BOTH','ORDINARY','UNCERTAIN'],c.at);
+   if(!a)continue;
+   if(code==='Q02'&&a.choice==='IMPORTANT'&&assist(f))
+    escalationEvidence.set(encode(['IMPORTANT_ASSIST',...episode(c),owner,other]),a.position);
    const related=claims.filter(x=>encode(episode(x))===encode(episode(c))&&x.row.sourceAuthority===c.row.sourceAuthority);
    for(const x of new Map(related.map(x=>[x.group,x])).values()){
     const rule=x.claim.ruleId;
@@ -185,35 +191,50 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    }
   }
  }
- function betrayal(r,ch){
+ function betrayal(r,ch,at){
   const b=eligible(ch.battleId,ch.eventId);
   if(!b||!b.humans.includes(r.victimPlayerId)||!b.humans.includes(r.responsiblePlayerId)||
     r.victimPlayerId===r.responsiblePlayerId)return false;
   const code=b.emperor===r.victimPlayerId?'Q07':'Q04';
   const a=ask(code,r.victimPlayerId,r.responsiblePlayerId,
    [ch.battleId,ch.gameId,ch.sourceAuthority,r.incidentId,r.incidentRevision,r.strictProofRef],
-   ['BETRAYED','FAIR_GAME','WITHHOLD']);
+   ['BETRAYED','FAIR_GAME','WITHHOLD'],at);
   return a?.choice==='BETRAYED'&&r.victimJudgment==='BETRAYED'&&
    r.bindingVictimJudgmentRef?.kind==='JUDGMENT'&&a.judgmentRef===r.bindingVictimJudgmentRef.id;
  }
  // Rebuild every gate from its qualifying prefix. Future or corrected testimony
  // cannot unlock an earlier question with a different evidence commitment.
- const prefixes=new Map(),independent=new Map(),pending=new Map();
+ const prefixes=new Map(),banks=new Map(),pending=new Map();
+ // Keep the unspent units in historical order. Earlier stages and cooling
+ // consume the oldest entries, so their independent deeds cannot fund IV again.
+ credits.spend=(s,cost)=>{
+  const bank=banks.get(key(s.subject));
+  while(bank?.length&&cost>0){
+   const part=Math.min(cost,bank[0].units);
+   cost-=part;bank[0].units-=part;
+   if(!bank[0].units)bank.shift();
+  }
+ };
  function observe(e){
   const s=e.subject;
   if(s.system!=='RELATIONSHIP'||e.kind==='ESCALATION'||e.kind==='MOVE'&&!e.allocated)return;
   const k=key(s);
   prefixes.set(k,hash([prefixes.get(k),e.kind,e.at,e.claim?.claimId,e.claim?.claimRevision,e.row.sourceAuthority,
    e.row.incidentRevision,e.speech?.revision,e.allocated,e.reflection?.judgmentRef]));
-  if(e.kind==='MOVE'&&!e.speech&&!e.reflection&&!e.contest&&e.claim.effect==='STRENGTHEN')
-   independent.set(k,(independent.get(k)??0)+e.allocated);
+  if(e.kind==='MOVE'&&e.claim.effect==='STRENGTHEN'){
+   const current=state(s),units=e.allocated-current.downBank;
+   if(units<=0||current.stage>=4)return;
+   const bank=banks.get(k)??[];
+   bank.push({units,independent:!e.speech&&!e.reflection&&!e.contest&&!e.row.evidenceRevision});
+   banks.set(k,bank);
+  }
  }
  function crossing(s,at){
   const o=opponent(s.subject);
   if(!o||o.stage<3)return true;
   const {fromPlayerId,toPlayerId}=s.subject;
   const a=ask('Q08',fromPlayerId,toPlayerId,[key(s.subject),prefixes.get(key(s.subject)),prefixes.get(key(o.subject))],
-   ['SOFTENED','DID_NOT','UNCERTAIN']);
+   ['SOFTENED','DID_NOT','UNCERTAIN'],at);
   if(a?.choice!=='SOFTENED')return false;
   transition(o,2,at);
   return true;
@@ -221,6 +242,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
  function transition(s,stage,at){
   if(stage===s.stage)return;
   s.transitions.push({kind:s.stage<stage?'UP':'DOWN',stage,at});
+  banks.delete(key(s.subject));
   s.stage=stage;s.peak=Math.max(stage,s.peak);s.upBank=0;s.downBank=0;s.lastVerifiedHistoricalStage=stage;
  }
  credits.recognise=(s,t,at)=>{
@@ -231,10 +253,9 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(!mutual&&!(track==='HOSTILITY'&&anchors.get(k)?.size>=4))return false;
   const basis=[k,prefixes.get(k),prefixes.get(reverse)];
   if(pending.has(k))return false;
-  const a=ask('Q11',fromPlayerId,toPlayerId,basis,['YES','NOT_YET']);
+  const a=ask('Q11',fromPlayerId,toPlayerId,basis,['YES','NOT_YET'],at);
   if(!a)pending.set(k,true);
   if(a?.choice!=='YES'||!crossing(s,at))return false;
-  independent.set(k,Math.max(0,(independent.get(k)??0)-s.upBank+t.up[2]));
   return true;
  };
  function escalations(source,where){
@@ -245,7 +266,12 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    if(!at||!r.revision||r.status!=='QUALIFIED'||!b||!b.humans.includes(r.a)||!b.humans.includes(r.b)||r.a===r.b)continue;
    const track=new Map([['NEMESIS','RIVALRY'],['STREAK_ENDED_CLOSE','RIVALRY'],['GRUDGE_MATCH','HOSTILITY'],
     ['LOCKED_RUPTURE','HOSTILITY'],['BROTHERS_IN_ARMS','BOND'],['IMPORTANT_ASSIST','BOND']]).get(r.kind);
-   if(track)out.push({kind:'ESCALATION',row:r,subject:directed(track,r.a,r.b),at,ch});
+   if(!track)continue;
+   if(['LOCKED_RUPTURE','IMPORTANT_ASSIST'].includes(r.kind)){
+    const evidence=escalationEvidence.get(encode([r.kind,r.battleId,r.gameId,r.incidentId,r.a,r.b]));
+    if(!evidence||cmp(at,evidence)>0)continue;
+    out.push({kind:'ESCALATION',row:r,subject:directed(track,r.a,r.b),at:evidence,ch});
+   }else out.push({kind:'ESCALATION',row:r,subject:directed(track,r.a,r.b),at,ch});
   }
   return out;
  }
@@ -253,12 +279,12 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   const {track}=subject,dirs=[subject,opposite(subject)],cost=cfg.stages.RELATIONSHIP[track].up[3];
   if(dirs.some(d=>blocked(d,at)))return;
   const ready=d=>states.get(key(d))?.stage===3&&states.get(key(d)).upBank>=cost&&
-   (independent.get(key(d))??0)>=cost/2;
+   (banks.get(key(d))??[]).reduce((n,part)=>n+(part.independent?part.units:0),0)>=cost/2;
   if(track==='RIVALRY'?!dirs.some(ready):!dirs.every(ready))return;
   if(track==='RIVALRY'&&![row.a,row.b].includes(row.winner))return;
-  const basis=[row.battleId,row.gameId,row.sourceAuthority,row.revision,row.kind,...dirs.map(d=>prefixes.get(key(d)))];
+  const basis=[row.battleId,row.gameId,row.sourceAuthority,row.revision,row.kind,row.winner,at,...dirs.map(d=>prefixes.get(key(d)))];
   const replies=dirs.map(d=>ask('Q12',d.fromPlayerId,d.toPlayerId,basis,
-    track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'])?.choice);
+    track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'],at)?.choice);
   if(replies.some(a=>!a))return;
   const loser=row.a===row.winner?1:0,friendly=replies.every(a=>a==='WORTH');
   dirs.forEach((d,i)=>{
@@ -267,7 +293,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     friendly||replies[loser]==='SUPERIOR'||i!==loser&&replies[i]==='EASY'?3:4;
    if(stage===s.stage)s.upBank=0;
    transition(s,stage,at);
-   independent.set(key(d),0);
+   banks.delete(key(d));
    if(track==='RIVALRY'&&friendly){
     const bond=state({...d,track:'BOND'});
     if(bond.stage<3&&crossing(bond,at))transition(bond,3,at);

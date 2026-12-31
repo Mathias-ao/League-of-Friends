@@ -61,6 +61,7 @@ function canUp(s,t,credits,at){const level=s.stage+1;if(level>t.up.length)return
  (credits.get(reverse(s.subject))?.size??0)>=minimum;}
 function cross(s,t,credits,at,ack,approved){
  while(s.stage<t.up.length&&s.upBank+1e-9>=t.up[s.stage]&&canUp(s,t,credits,at)){
+ credits.spend?.(s,t.up[s.stage]);
  s.upBank=Math.max(0,s.upBank-t.up[s.stage]);s.stage++;s.peak=Math.max(s.peak,s.stage);s.transitions.push({kind:'UP',stage:s.stage,at});}
  while(s.stage>0&&s.downBank+1e-9>=t.down[s.stage-1]){
  if(s.subject.system==='RELATIONSHIP'&&s.subject.track==='RIVALRY'&&s.stage===3&&!ack.has(pair(s.subject)))break;
@@ -74,7 +75,7 @@ function movement(s,n,direction,t,credits,at,ack,approved){
   if(!directed)s.careerUnits+=n;
   const offset=Math.min(n,s.downBank);s.downBank-=offset;
   if(!approved||!directed||s.stage<t.up.length)s.upBank+=n-offset;
- }else {const offset=Math.min(n,s.upBank);s.upBank-=offset;
+ }else {const offset=Math.min(n,s.upBank);credits.spend?.(s,offset);s.upBank-=offset;
   if(!approved||!directed||s.stage>0)s.downBank+=n-offset;}
  cross(s,t,credits,at,ack,approved);
 }
@@ -200,7 +201,7 @@ export function evaluateHistory({linkedHistory,councilTrial,chapters=[],effects=
  const required=['effectiveMutualAlliance','unilateralRupture','orderedHostility','kingLoss','responsibility','associatedIncident','eligibleModeAndIdentity'];
  if(!row.qualifierVersion||!row.incidentId||!row.incidentRevision||!row.qualifiedByStrictResolver||
  row.strictProofRef?.kind!=='STRICT_PROOF'||!required.every(k=>row.strictGates?.[k]===true)||
- (voices?!voices.betrayal(row,ch):row.victimJudgment!=='BETRAYED'||row.bindingVictimJudgmentRef?.kind!=='JUDGMENT')){
+ (voices?!voices.betrayal(row,ch,at):row.victimJudgment!=='BETRAYED'||row.bindingVictimJudgmentRef?.kind!=='JUDGMENT')){
  audit.push({incidentId:row.incidentId,reason:'STRICT_TREACHERY_NOT_QUALIFIED'});continue;}
  const incidentKey=encode([row.incidentId,row.victimPlayerId,row.responsiblePlayerId]);
  const duplicate=extras.find(e=>e.kind==='TREACHERY'&&e.incidentKey===incidentKey);
@@ -244,6 +245,7 @@ export function evaluateHistory({linkedHistory,councilTrial,chapters=[],effects=
  // Otherwise, kind/lexical sorting never resolves consequential same-instant order.
  const timelineItems=[...movements,...extras,...(voices?.escalations(source,position)??[])];
  function dependent(a,b){
+  if(a.kind==='ESCALATION'||b.kind==='ESCALATION')return a.kind===b.kind&&pair(a.subject)===pair(b.subject)&&a.subject.track===b.subject.track;
   if(a.speech&&b.speech&&a.subject.track==='CHIVALRY'&&b.subject.track==='CHIVALRY'&&a.row.eventId===b.row.eventId)return false;
   if(a.kind==='ANCHOR'||b.kind==='ANCHOR')return false;
   if(contextual&&credits.opposing&&a.subject.fromPlayerId&&a.subject.fromPlayerId===b.subject.fromPlayerId&&

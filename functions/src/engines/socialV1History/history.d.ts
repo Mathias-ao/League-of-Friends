@@ -99,7 +99,7 @@ export interface LinkedHistory {
   answers?:Array<{id:string;respondent:string;status:'CURRENT'|'INVALID';judgmentRef:string;choice:string;position:number[]}>;
   issued?:Array<{id:string;code:string;respondent:string;counterpart:string;eventId:string;eventNumber:number}>;
   escalations?:Array<{battleId:string;gameId:string;eventId:string;sourceAuthority:string;historicalPosition:Position;
-    revision:string;status:'QUALIFIED';kind:string;a:string;b:string;winner?:string}>;
+    revision:string;status:'QUALIFIED';kind:string;a:string;b:string;winner?:string;incidentId?:string}>;
 }
 export interface HistoricalResult {
   questions?:Array<{id:string;code:string;respondent:string;counterpart:string;status:'PENDING'|'ANSWERED'}>;
