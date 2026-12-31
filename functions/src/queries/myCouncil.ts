@@ -16,23 +16,28 @@ import {leagueStateDocumentId} from '../domain/collections.js';
 import {INT_B_LIMITS} from './getMyPersonalityHistory.js';
 import type {Transaction} from 'firebase-admin/firestore';
 
-const honours={RIVALRY:'Worthy Adversary',BOND:'Faithful Companion',GALLANTRY:'Undaunted Spirit'};
+const speechActions={RIVALRY:['Worthy Adversary'],BOND:['Faithful Companion','Olive Branch'],
+ HOSTILITY:['Broken Trust','Malice','Other grievance']};
+const honours={RIVALRY:'Worthy Adversary',BOND:'Faithful Companion'};
 type Battle={id:string;players:string[];result:string};
 type Seal={words?:string;recipient:string;name:string;revision:string};
+const namedChoices=new Set(['Honourable Conduct','Reply',...Object.values(speechActions).flat()]);
+const privateChoices=new Set(['Honourable Conduct',...Object.values(honours)]);
 const invalid=()=>new HttpsError('failed-precondition','The Council has changed. Refresh before sealing.');
 
-export function opportunities(eventId:string,owner:string,battles:Battle[],deeds:readonly SourceQualifiedSocialDeed[]){
+export function opportunities(eventId:string,owner:string,battles:Battle[],deeds:readonly SourceQualifiedSocialDeed[],speech=false){
  if(!battles.some(b=>b.players.includes(owner)))return [];
  const choices=[];
  for(const recipient of [...new Set(battles.flatMap(b=>b.players))].sort()){
   if(recipient===owner)continue;
-  const basis=battles.filter(b=>b.players.includes(owner)||b.players.includes(recipient));
-  const choice=(name:string,incident:null|{battleId:string;gameId:string;claimId:string;claimRevision:string;contributionKey:string;authorityRevision:string})=>{
+  const basis=battles.filter(b=>b.players.includes(owner)&&b.players.includes(recipient));
+  if(!basis.length)continue;
+  const choice=(name:string,incident:null|{battleId:string;gameId:string;claimId:string;claimRevision:string;contributionKey:string;authorityRevision:string},context?:{game:number;second:number})=>{
    const revision=bindingDigest(['council-v2',eventId,owner,recipient,name,incident]);
-   return {recipient,name,revision,incident};
+   return {recipient,name,revision,incident,...(context?{context}:{})};
   };
   choices.push(choice('Honourable Conduct',null));
-  for(const [track,name] of Object.entries(honours)){
+  for(const [track,names] of Object.entries(speech?speechActions:honours)){
    const qualifying=deeds.filter(d=>d.eventId===eventId&&d.actorPlayerId===recipient&&d.counterpartPlayerId===owner&&
     d.track===track&&d.decision==='SOURCE_ADMITTED'&&d.methodCoverage==='ADMITTED'&&d.gradeBandId==='ORDINARY'&&
     basis.some(b=>b.id===d.battleId&&b.players.includes(owner)&&b.players.includes(recipient)));
@@ -40,8 +45,9 @@ export function opportunities(eventId:string,owner:string,battles:Battle[],deeds
     (a.historicalOrder?.gameNumber??0)-(b.historicalOrder?.gameNumber??0)||
     (a.originalPosition?.recordingAtMs??0)-(b.originalPosition?.recordingAtMs??0)||
     a.contributionKey.localeCompare(b.contributionKey)||a.claimId.localeCompare(b.claimId));
-   for(const deed of qualifying)choices.push(choice(name,{battleId:deed.battleId,gameId:deed.gameId,claimId:deed.claimId,
-    claimRevision:deed.claimRevision,contributionKey:deed.contributionKey,authorityRevision:deed.authorityRevision}));
+   for(const name of typeof names==='string'?[names]:names)for(const deed of qualifying)choices.push(choice(name,{battleId:deed.battleId,gameId:deed.gameId,claimId:deed.claimId,
+    claimRevision:deed.claimRevision,contributionKey:deed.contributionKey,authorityRevision:deed.authorityRevision},
+    speech&&deed.historicalOrder&&deed.originalPosition?{game:deed.historicalOrder.gameNumber,second:Math.floor(deed.originalPosition.recordingAtMs/1000)}:undefined));
   }
  }
  return [...new Map(choices.map(c=>[c.revision,c])).values()];
@@ -78,7 +84,7 @@ export function councilRequest(env:NodeJS.ProcessEnv,data:any){
  if(!demo&&!(project===EU_STAGING_PROJECT&&['private-e2e-v1','speech-v2'].includes(env.AOF_COUNCIL??'')))throw invalid();
  if(!data||!validId(data.eventId)||!['eventId','eventId,seal','details,eventId'].includes(Object.keys(data).sort().join(','))||
    ('details' in data&&data.details!==true)||
-   ('seal' in data&&(!data.seal||Object.keys(data.seal).sort().join(',') !==(env.AOF_COUNCIL==='speech-v2'?'name,recipient,revision,words':'name,recipient,revision')||
+   ('seal' in data&&(!data.seal||!(env.AOF_COUNCIL==='speech-v2'?namedChoices:privateChoices).has(data.seal.name)||Object.keys(data.seal).sort().join(',') !==(env.AOF_COUNCIL==='speech-v2'?'name,recipient,revision,words':'name,recipient,revision')||
      Object.values(data.seal).some(v=>typeof v!=='string'||!v||v.length>256))))throw invalid();
  return data as Request;
 }
@@ -117,16 +123,14 @@ async function roster(tx:Transaction,actor:Actor,eventId:string){
 }
 
 type Sources=Awaited<ReturnType<typeof collectV1Sources>>;
-// The common binder applies the same opportunity checks for R2/B1/G2 as Living History.
-// G2 is a Reputation claim, so validate the actor's side only after explicit disclosure approval.
-export function incoming(owner:string,{bound,qualified}:Pick<Sources,'bound'|'qualified'>){
+// Only relationship deeds can open a pair-specific declaration.
+export function incoming(owner:string,{bound,qualified}:Pick<Sources,'bound'|'qualified'>,allowHostility=false){
  const shared=projectSharedSocialSourceEvidence(owner,bound);
- const allowed=new Map<string,Set<string>>();
+ let allowed:Set<string>|undefined;
  return shared.deeds.filter(d=>{
-  if(d.counterpartPlayerId!==owner||d.actorPlayerId===owner||!Object.hasOwn(honours,d.track))return false;
-  const subject=d.track==='GALLANTRY'?d.actorPlayerId:owner;
-  if(!allowed.has(subject))allowed.set(subject,new Set(qualified(subject).effects.map(r=>r.effect.claim.claimId)));
-  return allowed.get(subject)!.has(d.claimId);
+  if(d.counterpartPlayerId!==owner||d.actorPlayerId===owner||!(Object.hasOwn(honours,d.track)||allowHostility&&d.track==='HOSTILITY'))return false;
+  allowed??=new Set(qualified(owner).effects.map(r=>r.effect.claim.claimId));
+  return allowed.has(d.claimId);
  });
 }
 
@@ -143,7 +147,7 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
  const {eventId,seal}=input,owner=actor.playerId;
  const ref=db.doc(declarations.seal.path(bindingDigest([eventId,owner])));
  const speech=env.AOF_COUNCIL==='speech-v2';
- const needsEvidence=input.details||seal&&(speech?['Worthy Adversary','Undaunted Spirit'].includes(seal.name):seal.name!==universal);
+ const needsEvidence=input.details||seal&&(speech?seal.name!==universal&&seal.name!=='Reply':seal.name!==universal);
  const transact=async(tx:Transaction,sources?:Sources,expected?:string)=>{
   const battles=await roster(tx,actor,eventId);
   const grant=await permit(tx,eventId,owner,env,now);
@@ -160,11 +164,11 @@ export async function serveCouncil(actor:Actor,input:Request,env:NodeJS.ProcessE
   }
   const pending=!!grant&&(!sources||sources.pendingSources.length>0||
     sources.current.progressionExcludedBattles.length>0||!sources.bound.length);
-  const options=opportunities(eventId,owner,battles,sources?incoming(owner,sources):[]);
+  const options=opportunities(eventId,owner,battles,sources?incoming(owner,sources,speech&&grant?.incomingH1===true):[],speech);
   if(speech){
    if(needsEvidence&&seal&&!sources)throw invalid();
    return proceedings(tx,eventId,owner,actor.authUid,isolatedStagingProject(env)!,battles,options,seal,
-    grant?.expiresAt.toMillis(),pending,now,!!sources);
+    grant?.expiresAt.toMillis(),pending,now,!!sources,grant?.incidentContext===true);
   }
   // Withhold both identity and validity of a conditional seal while the veil is closed.
   if(previous&&previous.name!==universal&&!sources){

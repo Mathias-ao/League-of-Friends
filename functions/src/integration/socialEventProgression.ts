@@ -1,7 +1,7 @@
 import {battleOccurrenceEvidenceEnabled} from './battleOccurrence.js';
 import {deriveScopedOccurrenceOrders} from './socialScheduleOrder.js';
 import {collectMyCurrentBattleHistory} from '../queries/getMyPersonalityHistory.js';
-import {evaluateHistory,type ActorConductWitness,type AdmittedEffect,type HistoricalChapter,type HistoricalEventContribution} from '../engines/socialV1History/history.js';
+import {evaluateHistory,type LinkedHistory,type StrictTreacheryInput,type ActorConductWitness,type AdmittedEffect,type HistoricalChapter,type HistoricalEventContribution} from '../engines/socialV1History/history.js';
 import {bindingDigest} from '../engines/nativeRecordingIntegration.js';
 import {readQualifiedEventEvidence,type QualifiedEventEvidence} from './eventEvidence.js';
 import {SOCIAL_EVENT_CALIBRATION} from './socialEventCalibration.js';
@@ -20,7 +20,11 @@ const repRule=(track:string)=>track==='CHIVALRY'?'CH2':track==='CRUELTY'?'C1':'G
  * projection is exactly the accepted Event-only evaluator input. */
 export function projectSocialEventProgression(owner:string,
   current:Pick<Current,'battles'|'occurrenceBattles'>&Partial<Pick<Current,'progressionExcludedBattles'>>,
-  deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence){
+  deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence,
+  privateReplay?:{linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
+  // Supplied only by the private calibration runner. No callable accepts snapshots.
+  // Cross-track gates and career limits need the complete timeline, not a series
+  // of independently evaluated per-track projections.
   const battles=new Map(current.battles.map(battle=>[battle.battleId,battle]));
   // A genuine Event deed in a Battle whose recording is excluded from progression
   // still binds to that Battle's current source authority; no recording effect does.
@@ -55,7 +59,7 @@ export function projectSocialEventProgression(owner:string,
     recorded.set(key,[...(recorded.get(key)??[]),row]);
   }
   const keys=[...histories.keys(),...[...recorded.keys()].filter(key=>!histories.has(key))];
-  return keys.map(key=>{
+  const prepared=keys.map(key=>{
     const rows=histories.get(key)??[],recordedRows=recorded.get(key)??[];
     const family=JSON.parse(key)[0] as string;
     const occurrenceIds=new Set(current.occurrenceBattles.map(b=>b.battleId));
@@ -150,12 +154,20 @@ export function projectSocialEventProgression(owner:string,
     }
     const kept=new Set(effects.map(e=>e.claim.claimId));
     const actorWitnesses:ActorConductWitness[]=(recording?.actorWitnesses??[]).filter(w=>kept.has(w.claimId));
-    const history=evaluateHistory({chapters:[...chapters.values()],eventContributions:contributions,effects,actorWitnesses,
-      calibration:SOCIAL_EVENT_CALIBRATION});
+    const inputs={chapters:[...chapters.values()],eventContributions:contributions,effects,actorWitnesses};
     const covered=new Set([...rows.map(row=>row.battleId)]);
-    return {history,withheldRecording:withheld.sort((a,b)=>a.claimId.localeCompare(b.claimId)),
+    return {inputs,withheldRecording:withheld.sort((a,b)=>a.claimId.localeCompare(b.claimId)),
       missingBattles:scope.filter(id=>covered.has(id)&&!known.has(id))};
   });
+  const calibration=SOCIAL_EVENT_CALIBRATION;
+  if(privateReplay){
+    const history=evaluateHistory({calibration,linkedHistory:privateReplay.linkedHistory,treachery:privateReplay.treachery,
+      chapters:prepared.flatMap(g=>g.inputs.chapters),eventContributions:prepared.flatMap(g=>g.inputs.eventContributions),
+      effects:prepared.flatMap(g=>g.inputs.effects),actorWitnesses:prepared.flatMap(g=>g.inputs.actorWitnesses)});
+    return [{history,withheldRecording:prepared.flatMap(g=>g.withheldRecording),
+      missingBattles:[...new Set(prepared.flatMap(g=>g.missingBattles))]}];
+  }
+  return prepared.map(({inputs,...rest})=>({history:evaluateHistory({...inputs,calibration}),...rest}));
 }
 
 /** Internal owner-only projection. Consent and testimony are read in the

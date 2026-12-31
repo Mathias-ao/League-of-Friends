@@ -1,6 +1,7 @@
 /** Pure Social V1 historical allocator. Consumes SHARED_1 Claim records with server-authenticated chapter wrappers.
  * Synthetic policy values are injected; there are deliberately no numerical defaults or Firestore writes.
  */
+import {linkedVoices} from './linkedVoices.js';
 import {admitSpeech,trialGates} from './councilTrial.js';
 import {createHash} from 'node:crypto';
 export const VERSION='AOF_SOCIAL_V1_HISTORY_1';
@@ -52,13 +53,15 @@ function select(chapters){const map=new Map();for(const c of chapters){
 function subjectState(subject){return {subject,stage:0,peak:0,upBank:0,downBank:0,transitions:[],status:'VERIFIED',
  careerUnits:subject.system==='REPUTATION'?0:null,
  currentStage:0,lastVerifiedHistoricalStage:0,pendingReasons:[]};}
-function canUp(s,t,credits){const level=s.stage+1;if(level>t.up.length)return false;if(s.subject.system==='REPUTATION'||level<3)return true;
+function canUp(s,t,credits,at){const level=s.stage+1;if(level>t.up.length)return false;if(s.subject.system==='REPUTATION'||level<3)return true;
+ if(credits.recognise)return credits.recognise(s,t,at);
  if(credits.opposing?.(s.subject)?.stage>=3)return false;
  if(level===3&&credits.unilateral?.(s.subject))return true;
  const minimum=t.reciprocity[level];return (credits.get(key(s.subject))?.size??0)>=minimum&&
  (credits.get(reverse(s.subject))?.size??0)>=minimum;}
 function cross(s,t,credits,at,ack,approved){
- while(s.stage<t.up.length&&s.upBank+1e-9>=t.up[s.stage]&&canUp(s,t,credits)){
+ while(s.stage<t.up.length&&s.upBank+1e-9>=t.up[s.stage]&&canUp(s,t,credits,at)){
+ credits.spend?.(s,t.up[s.stage]);
  s.upBank=Math.max(0,s.upBank-t.up[s.stage]);s.stage++;s.peak=Math.max(s.peak,s.stage);s.transitions.push({kind:'UP',stage:s.stage,at});}
  while(s.stage>0&&s.downBank+1e-9>=t.down[s.stage-1]){
  if(s.subject.system==='RELATIONSHIP'&&s.subject.track==='RIVALRY'&&s.stage===3&&!ack.has(pair(s.subject)))break;
@@ -72,7 +75,7 @@ function movement(s,n,direction,t,credits,at,ack,approved){
   if(!directed)s.careerUnits+=n;
   const offset=Math.min(n,s.downBank);s.downBank-=offset;
   if(!approved||!directed||s.stage<t.up.length)s.upBank+=n-offset;
- }else {const offset=Math.min(n,s.upBank);s.upBank-=offset;
+ }else {const offset=Math.min(n,s.upBank);credits.spend?.(s,offset);s.upBank-=offset;
   if(!approved||!directed||s.stage>0)s.downBank+=n-offset;}
  cross(s,t,credits,at,ack,approved);
 }
@@ -86,19 +89,23 @@ function recordReceipt(e,kind,requested,allocated,stage,revision,inputDigest,con
  reasonCodes:kind==='MOVEMENT'&&!allocated?['BUDGET_EXHAUSTED']:[]};
 }
 /** Evaluate the full current authoritative history. An approved policy requires a trusted external approval registry. */
-export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnesses=[],eventContributions=[],treachery=[],acknowledgments=[],calibration,trustedApprovals=[]}={}){
+export function evaluateHistory({linkedHistory,councilTrial,chapters=[],effects=[],actorWitnesses=[],eventContributions=[],treachery=[],acknowledgments=[],calibration,trustedApprovals=[]}={}){
  const cfg=validateCalibration(calibration),active=select(chapters),publishable=trusted(cfg.policy,trustedApprovals);
  const approved=!!cfg.budgets.reputationEvent;
  ensure((!approved||!publishable)&&(!eventContributions.length||approved),'EVENT_CONTRIBUTIONS_PRIVATE_ONLY');
- if(councilTrial)ensure(approved&&!publishable&&cfg.version==='AOF_LIVING_HISTORY_SOCIAL_CALIBRATION_V1','PRIVATE_TRIAL_ONLY');
+ const contextual=!!(linkedHistory||councilTrial);
+ if(linkedHistory)ensure(!councilTrial&&linkedHistory.version==='LINKED_HISTORY_1'&&linkedHistory.complete===true,'INVALID_LINKED_HISTORY');
+ if(contextual)ensure(approved&&!publishable&&cfg.version==='AOF_LIVING_HISTORY_SOCIAL_CALIBRATION_V1','PRIVATE_TRIAL_ONLY');
  const unique=a=>[...new Map(a.map(v=>[encode(v),v])).values()].sort((a,b)=>encode(a).localeCompare(encode(b)));
- const inputDigest=hash({...(councilTrial?{councilTrial:{...councilTrial,statements:unique(councilTrial.statements),battles:unique(councilTrial.battles)}}:{}),chapters:unique([...active.values()]),effects:unique(effects),actorWitnesses:unique(actorWitnesses),
+ const inputDigest=hash({...(linkedHistory?{linkedHistory:Object.fromEntries(Object.entries(linkedHistory).map(([k,v])=>[k,Array.isArray(v)?unique(v):v]))}:{}),...(councilTrial?{councilTrial:{...councilTrial,statements:unique(councilTrial.statements),battles:unique(councilTrial.battles)}}:{}),chapters:unique([...active.values()]),effects:unique(effects),actorWitnesses:unique(actorWitnesses),
  ...(eventContributions.length?{eventContributions:unique(eventContributions)}:{}),
  treachery:unique(treachery),acknowledgments:unique(acknowledgments),calibration});
  const revision=hash([VERSION,inputDigest]),states=new Map(),pending=new Map(),barriers=new Map(),verifiedPrefixes=new Set(),credits=new Map(),ack=new Set();
- const limit=councilTrial?trialGates(states,key,credits):null;
+
  const receipts=[],audit=[],claims=[],extras=[],consumption=[];
  const state=s=>{const k=key(s);if(!states.has(k))states.set(k,subjectState(s));return states.get(k);};
+ const voices=linkedHistory&&linkedVoices(linkedHistory,{key,hash,encode,cmp,credits,audit,states,state,unique});
+ const limit=voices?.limit??(councilTrial?trialGates(states,key,credits):null);
  // Unknown Game-local order blocks only that Game and its dependent successors.
  const unknownAt=c=>c?.order&&[c.order.event,c.order.battle,c.order.game].every(Number.isSafeInteger)
   ?[c.order.event,c.order.battle,c.order.game,-1,-1]:[-Infinity,-Infinity,-Infinity,-Infinity,-Infinity];
@@ -108,7 +115,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  const blocked=(s,at)=>{
   const b=barriers.get(key(s));
   if(b&&cmp(at,b)>=0)return true;
-  if(councilTrial&&['BOND','HOSTILITY'].includes(s.track)){
+  if(contextual&&['BOND','HOSTILITY'].includes(s.track)){
    const opposing=barriers.get(key({...s,track:s.track==='BOND'?'HOSTILITY':'BOND'}));
    if(opposing&&cmp(at,opposing)>=0){pend(s,'OPPOSING_HISTORY_PENDING',at);return true;}
   }
@@ -136,6 +143,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
    pend({...s,fromPlayerId:s.toPlayerId,toPlayerId:s.fromPlayerId},'RECIPROCITY_ORDER_UNAVAILABLE',unknownAt(ch));
   continue;}
  const old=observed.get(c.claimId);if(old&&encode(old)!==encode(row))throw Error('CONFLICTING_CLAIM_ID');observed.set(c.claimId,row);
+ if(voices&&['H3','B4'].includes(c.ruleId)){audit.push({claimId:c.claimId,reason:'REQUIRES_CONTEXT'});continue;}
  if(councilTrial&&['H3','B4'].includes(c.ruleId)){
   const meaning=councilTrial.interpretations?.find(i=>i.incidentId===c.incidentId&&i.revision===c.claimRevision&&
    i.battleId===row.battleId&&i.respondent===s.fromPlayerId&&i.counterpart===s.toPlayerId&&i.status==='CURRENT'&&
@@ -181,6 +189,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  const ownProof=[prev.reciprocityProof,e.own?e:null].filter(Boolean).sort((a,b)=>cmp(a.at,b.at))[0]??null;
  byGroup.set(e.group,{...winner,reciprocityProof:ownProof});}
  const movements=[...byGroup.values()];
+ if(voices)voices.resolve(claims,byGroup,movements,pend);
  if(councilTrial)for(const e of claims.filter(x=>x.speech)){
   const earlier=byGroup.get(e.group);
   if(!earlier){movements.push(e);continue;}
@@ -191,8 +200,8 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  const ch=source(row);if(!ch)continue;const at=position(ch,row.historicalPosition);if(!at){pend(s,'TREACHERY_ORDER_UNKNOWN',unknownAt(ch));continue;}
  const required=['effectiveMutualAlliance','unilateralRupture','orderedHostility','kingLoss','responsibility','associatedIncident','eligibleModeAndIdentity'];
  if(!row.qualifierVersion||!row.incidentId||!row.incidentRevision||!row.qualifiedByStrictResolver||
- row.victimJudgment!=='BETRAYED'||row.strictProofRef?.kind!=='STRICT_PROOF'||
- row.bindingVictimJudgmentRef?.kind!=='JUDGMENT'||!required.every(k=>row.strictGates?.[k]===true)){
+ row.strictProofRef?.kind!=='STRICT_PROOF'||!required.every(k=>row.strictGates?.[k]===true)||
+ (voices?!voices.betrayal(row,ch,at):row.victimJudgment!=='BETRAYED'||row.bindingVictimJudgmentRef?.kind!=='JUDGMENT')){
  audit.push({incidentId:row.incidentId,reason:'STRICT_TREACHERY_NOT_QUALIFIED'});continue;}
  const incidentKey=encode([row.incidentId,row.victimPlayerId,row.responsiblePlayerId]);
  const duplicate=extras.find(e=>e.kind==='TREACHERY'&&e.incidentKey===incidentKey);
@@ -203,7 +212,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
   pend({...s,fromPlayerId:s.toPlayerId,toPlayerId:s.fromPlayerId},'ACK_ORDER_UNKNOWN',unknownAt(ch));continue;}
  if(row.qualification==='QUALIFIED'&&row.acknowledgedSuperiorPlayerId===row.toPlayerId&&row.explicitStructuredJudgmentRef?.kind==='JUDGMENT')
  extras.push({kind:'ACK',subject:s,row,ch,at});}
- if(councilTrial)for(const e of claims.filter(x=>x.speech?.slot==='grievance'))
+ if(contextual)for(const e of (voices?movements:claims).filter(x=>!x.adjustment&&x.speech?.slot==='grievance'))
   extras.push({...e,kind:'ANCHOR'});
  const seenCredits=new Set();for(const e of movements.flatMap(m=>m.reciprocityProof?[m.reciprocityProof]:[]).sort((a,b)=>cmp(a.at,b.at))){
  const recipKey=encode([e.ch.eventId,pair(e.subject),e.subject.track,e.subject.fromPlayerId,e.subject.toPlayerId]);
@@ -219,7 +228,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  const n=Math.max(0,Math.min(cap-used,cfg.treachery.consumptionUnits));spent.set(k,used+n);
  consumption.push({incidentId:x.row.incidentId,budgetKey:k,requestedUnits:cfg.treachery.consumptionUnits,
  allocatedUnits:n,unappliedUnits:cfg.treachery.consumptionUnits-n});}
- for(const e of movements.sort((a,b)=>cmp(a.at,b.at)||(councilTrial?encode(a).localeCompare(encode(b)):0))){const k=budgetKey(e),budget=e.subject.system==='REPUTATION'
+ for(const e of movements.sort((a,b)=>cmp(a.at,b.at)||(contextual?encode(a).localeCompare(encode(b)):0))){const k=budgetKey(e),budget=e.subject.system==='REPUTATION'
  ?cfg.budgets.reputationBattle[e.subject.track]:cfg.budgets.relationshipEvent[e.subject.track];
  const used=spent.get(k)??0;
  const eventKey=encode([e.row.eventId,key(e.subject)]);
@@ -229,16 +238,17 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  if(e.contest)voluntaryContests.add(e.contest);
  e.budgetKey=k;e.allocated=repeated?0:Math.max(0,Math.min(e.units,budget[e.claim.effect]-used,eventCap-inEvent));
  if(limit)e.allocated=limit(e,e.allocated);
- if(councilTrial)audit.push({claimId:e.claim.claimId,reason:'TRIAL_ALLOCATION',track:e.subject.track,
-  origin:e.speech?'SPEECH':'INDEPENDENT',at:e.at,total:e.total??e.units,units:e.units,allocated:e.allocated});
+ if(contextual)audit.push({claimId:e.claim.claimId,reason:voices?'LINKED_ALLOCATION':'TRIAL_ALLOCATION',track:e.subject.track,
+  ...(voices?{subject:e.subject,source:e.sourceId,adjustment:!!e.adjustment}:{}),origin:e.reflection?'CHRONICLE':e.speech?'SPEECH':'INDEPENDENT',at:e.at,total:e.total??e.units,units:e.units,allocated:e.allocated});
  spent.set(k,used+e.allocated);eventSpent.set(eventKey,inEvent+e.allocated);}
 // Own-episode movement and reciprocity are atomic, not an invented tie.
  // Otherwise, kind/lexical sorting never resolves consequential same-instant order.
- const timelineItems=[...movements,...extras];
+ const timelineItems=[...movements,...extras,...(voices?.escalations(source,position)??[])];
  function dependent(a,b){
+  if(a.kind==='ESCALATION'||b.kind==='ESCALATION')return a.kind===b.kind&&pair(a.subject)===pair(b.subject)&&a.subject.track===b.subject.track;
   if(a.speech&&b.speech&&a.subject.track==='CHIVALRY'&&b.subject.track==='CHIVALRY'&&a.row.eventId===b.row.eventId)return false;
   if(a.kind==='ANCHOR'||b.kind==='ANCHOR')return false;
-  if(councilTrial&&credits.opposing&&a.subject.fromPlayerId&&a.subject.fromPlayerId===b.subject.fromPlayerId&&
+  if(contextual&&credits.opposing&&a.subject.fromPlayerId&&a.subject.fromPlayerId===b.subject.fromPlayerId&&
      a.subject.toPlayerId===b.subject.toPlayerId&&a.subject.track!==b.subject.track&&
      [a.subject.track,b.subject.track].every(t=>['BOND','HOSTILITY'].includes(t)))return true;
   if(a.kind==='RECIP'&&b.kind==='MOVE'&&a.claim.claimId===b.claim.claimId)return false;
@@ -255,11 +265,13 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
    pend(b.subject,'AMBIGUOUS_SAME_MOMENT',b.at);
   }
  }
- const rank={ANCHOR:-1,RECIP:0,MOVE:1,TREACHERY:2,ACK:3};const timeline=timelineItems
+ const rank={ESCALATION:4,ANCHOR:-1,RECIP:0,MOVE:1,TREACHERY:2,ACK:3};const timeline=timelineItems
  .sort((a,b)=>cmp(a.at,b.at)||rank[a.kind]-rank[b.kind]||encode(a).localeCompare(encode(b)));
  for(const e of timeline){const s=state(e.subject);if(blocked(e.subject,e.at))continue;
  verifiedPrefixes.add(key(e.subject));
  const t=cfg.stages[e.subject.system][e.subject.track];
+ if(voices)voices.observe(e);
+ if(e.kind==='ESCALATION'){voices.reckoning(e,cfg,blocked);continue;}
  if(e.kind==='ANCHOR'){
   credits.anchor(e);cross(s,t,credits,e.at,ack,approved);
  }else if(e.kind==='RECIP'){
@@ -268,7 +280,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  for(const dir of [k,reverse(e.subject)]){const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP[other.subject.track],credits,e.at,ack,approved);}
  }else if(e.kind==='MOVE'){
  if(e.allocated)movement(s,e.allocated,e.claim.effect,t,credits,e.at,ack,approved);
- if(councilTrial&&e.claim.effect==='WEAKEN'&&s.stage<3){
+ if(contextual&&e.claim.effect==='WEAKEN'&&s.stage<3){
   const other=credits.opposing(e.subject);
   if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP[other.subject.track],credits,e.at,ack,approved);
  }
@@ -277,7 +289,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  ack.add(pair(e.subject));for(const dir of [key(e.subject),reverse(e.subject)]){
  const other=states.get(dir);if(other&&!blocked(other.subject,e.at))cross(other,cfg.stages.RELATIONSHIP.RIVALRY,credits,e.at,ack,approved);}
  }else if(e.kind==='TREACHERY'){
- if(councilTrial&&credits.opposing(s.subject)?.stage>=3){
+ if(contextual&&credits.opposing(s.subject)?.stage>=3&&!voices?.crossing(s,e.at)){
   pend(e.subject,'STRICT_TREACHERY_AWAITING_BOND_RESOLUTION',e.at);continue;
  }
  const after=s.stage<3?3:Math.min(cfg.treachery.maximumStage,s.stage+1);
@@ -296,7 +308,7 @@ export function evaluateHistory({councilTrial,chapters=[],effects=[],actorWitnes
  lastVerifiedHistoricalStage:pending.has(k)&&!verifiedPrefixes.has(k)?null:s.stage,status:pending.has(k)?'PENDING':'VERIFIED',
  pendingReasons:[...(pending.get(k)??[])],reciprocityEvents:s.subject.system==='RELATIONSHIP'?(credits.get(k)?.size??0):null}))
  .sort((a,b)=>key(a.subject).localeCompare(key(b.subject)));
- return {version:VERSION,sharedContract:'AOF_SOCIAL_V1_SHARED_1',inputDigest,projectionRevision:revision,
+ return {...(voices?{questions:voices.questions}:{}),version:VERSION,sharedContract:'AOF_SOCIAL_V1_SHARED_1',inputDigest,projectionRevision:revision,
  policy:cfg.policy,publicationAllowed:publishable,officialWrites:false,projections,receipts:publishable?receipts:[],
  simulation:publishable?null:{receiptPublicationBlocked:true},consumption,audit};
 }

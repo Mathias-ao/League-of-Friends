@@ -776,6 +776,8 @@ Genuine gameplay and calibrated negative controls are required before activation
 
 ## 22. Deferred features and implementation clarifications
 
+Independent Deed Review is deferred beyond V1. Paid reports, neutral adjudication and false-report penalties are out of scope. An unrecorded incident cannot be recovered through a Council declaration.
+
 Explicitly deferred: comprehensive replay-engine observation/simulation, unsupported strict accomplishments or resource delivery, new exceptional triggers beyond Treachery, SOC-089 public correction-history expansion, extra routine player interactions, combined numeric pair stages, universal distribution quotas, additional War Room mechanics and rewards.
 
 Clarify before implementation freeze: exact source-specific qualification methods and authentic corpus review; context/proxy coverage and thresholds; precise episode independence and Event/recording overlap binding; non-contact/reactivation evidence; terminal receipt and surplus handling; versioned historical migration and correction acceptance; final authorized presentation copy and integration with the approved Chronicle and War Room designs.

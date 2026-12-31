@@ -134,30 +134,85 @@ await audience.set({version:'COUNCIL_SPEECH_V2',eventId,status:'APPROVED',decisi
  namedSpeech:true,books:true,links:{author:'author',other:'other',third:'third',outsider:'outsider'},seasonId:'season',endMs:end,
  startsAt:Timestamp.fromMillis(end),expiresAt:Timestamp.fromMillis(end+30*day),
  roster:digest([['main',['author','other']],['unlisted',['outsider','third']]])});
-const speech=await call('author');
+// An existing finalisation-only approval cannot open early.
+await event.update({status:'ACTIVE',startsAt:Timestamp.fromMillis(end-day),finalisedAt:null,warmupMatchIds:['warm']});
+await db.doc('matches/warm').set({status:'ACTIVE',eventId});
+await assert.rejects(call('author'));
+await audience.update({windowBasis:'MAIN_SETTLED'});
+for(const [row,revision] of [[match,2],[unlisted,1]]){
+ await row.update({firstCompletedAt:Timestamp.fromMillis(end),scoringResultRevision:revision,scoringState:'COMPLETE'});
+ await db.doc('processingJobs/MATCH_RESULT_'+row.id+'_R'+revision).set({matchId:row.id,resultRevision:revision,status:'COMPLETED',pendingSteps:[]});
+}
+const job=db.doc('processingJobs/MATCH_RESULT_unlisted_R1');
+await job.update({pendingSteps:['SCORE']});
+await assert.rejects(call('author'));
+await job.update({pendingSteps:[]});
+await unlisted.update({activeResultDisputeId:'open'});
+await assert.rejects(call('author'));
+await unlisted.update({activeResultDisputeId:null});
+const liveView=await call('author');
+assert.deepEqual(liveView.choices.map(c=>c.name),['Honourable Conduct']);
+await event.update({status:'COMPLETED',finalisedAt:Timestamp.fromMillis(end+1000)});
+assert.deepEqual((await call('author')).choices,liveView.choices);
+await event.update({finalisedAt:Timestamp.fromMillis(end)});
+await audience.update({windowBasis:'EVENT_END'});
+const basicSpeech=await call('author');
+assert.deepEqual(basicSpeech.choices.map(c=>c.name),['Honourable Conduct']);
+// Use the actual binder on synthetic Game envelopes. No hosted writes or approval.
+const speechEnv={...env,AOF_COUNCIL:'speech-v2'};
+const grant=db.doc('privateCouncil/disclosure-'+eventId);
+await grant.set({...(await approval.get()).data(),eventId,status:'APPROVED',readers:['author','other'],
+ expiresAt:Timestamp.fromMillis(end+30*day)});
+const firstAvailable={};
+for(const [from,to] of [['author','other'],['other','author']])
+ for(const name of ['Broken Trust','Malice','Faithful Companion','Olive Branch'])
+  firstAvailable[digest([from,to,'main',name])]=end;
+await audience.update({projectId:env.GCLOUD_PROJECT,firstAvailable});
+let currentEvidence=true,recordings;
+const social=async(uid,seal,now=()=>Date.now())=>serveCouncil({playerId:uid,authUid:uid},
+ {eventId,...seal?{seal}:{details:true}},speechEnv,async()=>{
+  const rows=recordings=[{hostility:true},{protective:true},{hostility:true,reverse:true}].map((options,i)=>
+   JSON.parse(JSON.stringify(bound(i+1,{...options,battle:'main',event:eventId,season:'season'}))
+    .replaceAll('"p1"','"other"').replaceAll('"p2"','"author"')));
+  return {bound:rows,qualified:id=>bind(rows,()=>currentEvidence,id),pendingSources:[],
+   current:{progressionExcludedBattles:[],revalidate:fn=>db.runTransaction(fn)},
+   policy:{revision:'fixture',revalidate:async()=>{}}};
+ },now);
+assert.ok(!(await social('author')).choices.some(c=>c.name==='Malice'));
+await grant.update({incomingH1:true,incidentContext:true});
+const speech=await social('author');
+assert.ok(speech.choices.some(c=>c.name==='Olive Branch'&&c.context.game>0));
+assert.ok(!speech.choices.some(c=>['Abandonment','Undaunted Spirit'].includes(c.name)));
+
 assert.ok(speech.choices.length&&speech.choices.every(c=>c.recipient==='other'));
 const pick=(v,name)=>{const c=v.choices.find(x=>x.name===name);return {name,recipient:c.recipient,revision:c.revision,words:c.phrases[0]};};
 const claim=pick(speech,'Broken Trust');
 await assert.rejects(call('author',{...claim,recipient:'third'}));
 await assert.rejects(call('author',{...claim,words:'unreviewed'}));
 await assert.rejects(call('author',{...claim,author:'third'}));
-const race=await Promise.allSettled([call('author',claim),call('author',claim)]);
+await assert.rejects(social('author',{...claim,recipient:'third'}));
+await assert.rejects(social('author',{...claim,words:'unreviewed'}));
+currentEvidence=false;
+await assert.rejects(social('author',claim));
+currentEvidence=true;
+const race=await Promise.allSettled([social('author',claim),social('author',claim)]);
 assert.equal(race.filter(r=>r.status==='fulfilled').length,2);
-await assert.rejects(call('author',pick(speech,'Malice')));
-await call('author',pick(speech,'Faithful Companion'));
-const answer=pick(await call('other'),'Reply');
+await assert.rejects(social('author',pick(speech,'Malice')));
+await social('author',pick(speech,'Faithful Companion'));
+await assert.rejects(social('author',pick(speech,'Olive Branch')));
+const answer=pick(await social('other'),'Reply');
 await assert.rejects(call('third',answer));
-await assert.rejects(serveCouncil({playerId:'other',authUid:'other'},{eventId,seal:answer},process.env,undefined,()=>end+12*day));
-await call('other',answer);
-await call('other',answer);
-await assert.rejects(call('other',{...answer,words:'I understood our agreement differently.'}));
-assert.ok((await call('other')).choices.some(c=>c.name==='Malice'));
-const witnessed=await call('third');
+await assert.rejects(social('other',answer,()=>end+12*day));
+await social('other',answer);
+await social('other',answer);
+await assert.rejects(social('other',{...answer,words:'I understood our agreement differently.'}));
+assert.ok((await social('other')).choices.some(c=>c.name==='Malice'));
+const witnessed=await social('third');
 assert.equal(witnessed.entries.length,3);
 assert.ok(witnessed.entries.every(r=>!('incident' in r)&&!('revision' in r)&&!('result' in r)));
 await match.update({'canonicalResult.revision':3});
-assert.ok((await call('author')).entries.every(r=>r.corrected));
-assert.equal((await call('author')).choices.length,0);
+assert.ok((await social('author')).entries.every(r=>r.corrected));
+assert.equal((await social('author')).choices.length,0);
 // Feed the exact persisted documents to the offline evaluator with a controlled
 // final roster and order. The reply never becomes a movement.
 const {evaluateHistory}=await import('../lib/engines/socialV1History/history.js');
@@ -167,7 +222,22 @@ const statements=(await db.collection('privateCouncil').get()).docs.map(d=>d.dat
 const evaluated=evaluateHistory({calibration,councilTrial:{version:'COUNCIL_SENTIMENT_TRIAL_2',mode:'OFFLINE',complete:true,
  statements,battles:[{battleId:'main',eventId,seasonId:'season',officialMain:true,end,humans:['author','other']}]}});
 assert.deepEqual(evaluated.projections.map(p=>[p.subject.track,p.stage,p.upBank]),[['BOND',0,.5],['HOSTILITY',1,0]]);
+// Replay the persisted declarations against the exact admitted recording revisions.
+const {effects}=bind(recordings,()=>true,'author');
+const linkedEffects=effects.map(({effect:e})=>({...e,claim:{...e.claim,
+ claimRevision:digest([e.claim.claimRevision,e.claim.historicalPosition.leagueOrderKey])}}));
+const chapters=linkedEffects.map(e=>({battleId:'main',matchId:'main',gameId:e.gameId,eventId,seasonId:'season',
+ sourceAuthority:e.sourceAuthority,revision:1,state:'READY',
+ order:{event:1,battle:0,game:Number(e.gameId.slice(1)),key:e.claim.historicalPosition.leagueOrderKey}}));
+const replay=(result,rows=linkedEffects)=>evaluateHistory({calibration,chapters,effects:rows,
+ linkedHistory:{version:'LINKED_HISTORY_1',complete:true,statements,
+ battles:[{battleId:'main',eventId,seasonId:'season',officialMain:true,end,result,humans:['author','other']}]}}).audit
+ .filter(a=>a.origin==='SPEECH').map(a=>[a.track,a.allocated]).sort();
+assert.deepEqual(replay(statements[0].result),[['BOND',1],['BOND',1],['HOSTILITY',1],['HOSTILITY',1]]);
+assert.deepEqual(replay('corrected'),[]);
+assert.deepEqual(replay(statements[0].result,[]),[]);
 await audience.update({status:'REVOKED'});
+await assert.rejects(social('other'));
 await assert.rejects(call('other'));
 console.log('V2 speech emulator passed');
 

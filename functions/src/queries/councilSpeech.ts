@@ -1,3 +1,4 @@
+import {resultProcessingJobId} from '../commands/results/resultSupport.js';
 import {declare} from '../services/evidenceWriter.js';
 import {declarations} from '../services/evidenceReader.js';
 import type {Transaction} from 'firebase-admin/firestore';
@@ -10,35 +11,63 @@ export function deadline(start:number,end:number){
 }
 const accounts=new Map([
  ['Honourable Conduct',['I respected your conduct.']],
- ['Faithful Companion',['I felt supported by your advice.','I appreciated your help with supplies.','I valued your protection.']],
- ['Broken Trust',['I counted on a promise made in voice chat.','I felt our agreement was broken.']],
+ ['Faithful Companion',['I valued your help in this Battle.']],
+ ['Broken Trust',['This attack shook my trust in you.']],
  ['Malice',['I felt singled out during this Battle.','I felt the pursuit went too far.']],
- ['Abandonment',['I waited for support that I counted on.','I felt left alone at the front.']],
- ['Other grievance',['I felt unheard during our planning.','I felt disrespected during this Battle.']],
+ // Abandonment requires a verified lone stand. A missing assist is insufficient.
+ ['Other grievance',['I took this action against me personally.']],
  ['Worthy Adversary',['I valued our contest.']],
- ['Undaunted Spirit',['I admired your courage.']]
+ ['Olive Branch',['Your help softened how I felt about our conflict.']]
 ]);
 const replies=['My base was under attack.','I understood our agreement differently.','I regret how it affected you.','I could not reach you in time.'];
-const grievances=new Set(['Broken Trust','Malice','Abandonment','Other grievance']);
-const conditional=(name:string)=>name==='Worthy Adversary'||name==='Undaunted Spirit';
+const grievances=new Set(['Broken Trust','Malice','Other grievance']);
+const conditional=(name:string)=>name!=='Honourable Conduct'&&name!=='Reply';
 type Battle={id:string;players:string[];result:string};
 type Speech={roster:string;decisionRef:string;id:string;author:string;recipient:string;name:string;battleId:string;at:number;words:string;
  eventId:string;seasonId:string;end:number;available:number;result:string;revision:string;incident:unknown;slot:string};
 type Request={recipient:string;name:string;revision:string;words?:string};
-type Evidence={recipient:string;name:string;revision:string;incident:null|{battleId:string}};
+type Context={game:number;second:number};
+type Evidence={context?:Context;recipient:string;name:string;revision:string;incident:null|{battleId:string}};
 function check(ok:unknown):asserts ok {if(!ok)throw Error('Council unavailable');}
 const slotId=(eventId:string,author:string,slot:string)=>digest(['speech-v2',eventId,author,slot]);
 const doc=(id:string)=>db.doc(declarations.council.path('speech-'+id));
 export async function proceedings(tx:Transaction,eventId:string,owner:string,uid:string,project:string,battles:Battle[],
- options:Evidence[],seal:Request|undefined,grantEnd:number|undefined,pending:boolean,now:()=>number,verified=false){
+ options:Evidence[],seal:Request|undefined,grantEnd:number|undefined,pending:boolean,now:()=>number,verified=false,showContext=false){
  const [event,authority]=await tx.getAll(db.doc('events/'+eventId),db.doc(declarations.council.path('audience-'+eventId)));
- const e=event.data(),a=authority.data(),end=e?.finalisedAt?.toMillis();
+ const e=event.data(),a=authority.data(),conclusion=e?.finalisedAt?.toMillis();
+ // Existing approvals pin Event conclusion. A Main-settlement audience instead
+ // pins the last original completion, so finalisation cannot restart a window.
+ const early=a?.windowBasis==='MAIN_SETTLED';
+ const end=early?a.endMs:conclusion;
  const audience=[...new Set(battles.flatMap(b=>b.players))].sort();
  check(a&&a.version==='COUNCIL_SPEECH_V2'&&a.status==='APPROVED'&&a.projectId===project&&a.eventId===eventId&&
   typeof a.decisionRef==='string'&&a.decisionRef.trim()&&!/pending|todo|placeholder/i.test(a.decisionRef)&&
-  a.namedSpeech===true&&a.books===true&&e?.status==='COMPLETED'&&Number.isSafeInteger(end)&&
+  a.namedSpeech===true&&a.books===true&&e&&Number.isSafeInteger(end)&&
+  (e.status==='COMPLETED'?Number.isSafeInteger(conclusion)&&end<=conclusion:
+    early&&['PUBLISHED','ACTIVE'].includes(e.status)&&conclusion==null)&&
   a.endMs===end&&a.seasonId===e.seasonId&&a.roster===digest(battles.map(b=>[b.id,b.players]))&&
   audience.length<=64&&audience.includes(owner)&&a.links?.[owner]===uid);
+ if(early){
+  // roster() has already checked every canonical winner in this transaction.
+  // Check all official Main jobs, including those outside the caller's Battle.
+  const mains=await tx.getAll(...(e.officialMatchIds as string[]).map((id:string)=>db.doc('matches/'+id)));
+  let latest=0;
+  for(const main of mains){
+   const m=main.data(),revision=m?.canonicalResult?.revision;
+   const at=(m?.firstCompletedAt??m?.completedAt)?.toMillis();
+   check(Number.isSafeInteger(at)&&at>0&&Number.isSafeInteger(revision)&&revision>0&&
+    m&&m.scoringResultRevision===revision&&m.scoringState==='COMPLETE');
+   const games=await tx.get(main.ref.collection('games'));
+   check(games.docs.every(g=>!g.data().activeResultDisputeId&&
+    ['COMPLETED','CANCELLED','VOID','REMAKE','NO_CONTEST'].includes(g.data().status)));
+   let job=await tx.get(db.doc('processingJobs/'+resultProcessingJobId(main.id,revision)));
+   if(!job.exists&&revision===1)job=await tx.get(db.doc('processingJobs/'+main.id));
+   const result=job.data();
+   check(result?.matchId===main.id&&result.resultRevision===revision&&result.status==='COMPLETED'&&!result.pendingSteps?.length);
+   latest=Math.max(latest,at);
+  }
+  check(latest===end);
+ }
  // Pin both ends of each authorized link. A role alone cannot read proceedings.
  const links=audience.map(id=>a.links[id]);
  check(links.every(u=>typeof u==='string'&&u&&!u.includes('/'))&&new Set(links).size===links.length);
@@ -53,14 +82,14 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
  const shared=(author:string,recipient:string,battleId:string)=>battles.find(b=>b.id===battleId&&author!==recipient&&b.players.includes(author)&&b.players.includes(recipient));
  const time=now(),until=a.expiresAt.toMillis(),start=a.startsAt.toMillis();
  check(start<=time&&end<=time&&time<until&&(!grantEnd||time<grantEnd));
- const choices:{recipient:string;name:string;revision:string;battleId:string;phrases:string[];until:number}[]=[];
+ const choices:{context?:Context;recipient:string;name:string;revision:string;battleId:string;phrases:string[];until:number}[]=[];
  const sources=new Map<string,unknown>();
  const starts=new Map<string,number>();
- const add=(recipient:string,name:string,battleId:string,phrases:string[],available:number,source:unknown=null)=>{
-  const closes=deadline(available,end);
+ const add=(recipient:string,name:string,battleId:string,phrases:string[],available:number,source:unknown=null,context?:Context)=>{
+  const closes=deadline(available,conclusion??Infinity);
   if(!Number.isSafeInteger(available)||!(end<=available&&available<=time&&time<closes))return;
   const revision=digest([eventId,owner,recipient,name,battleId,available,a.roster,end,e.seasonId,source]);
-  choices.push({recipient,name,battleId,phrases,revision,until:closes});
+  choices.push({recipient,name,battleId,phrases,revision,until:closes,...(context?{context}:{})});
   sources.set(revision,source);starts.set(revision,available);
  };
  for(const b of battles)for(const recipient of b.players){
@@ -70,10 +99,16 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
    if(rows.some(r=>r.id===slotId(eventId,owner,slot))&&!seal)continue;
    if(!conditional(name))add(recipient,name,b.id,phrases,a.firstNamedAt??end);
    else if(grantEnd){
-    const source=options.find(o=>o.recipient===recipient&&o.name===name&&o.incident?.battleId===b.id);
+    const matching=options.filter(o=>o.recipient===recipient&&o.name===name&&o.incident?.battleId===b.id);
     // First disclosure is attested independently of reads, retries and source revisions.
     const available=a.firstAvailable?.[digest([owner,recipient,b.id,name])];
-    if(source&&Number.isSafeInteger(available))add(recipient,name,b.id,phrases,available,source.incident);
+    if(!Number.isSafeInteger(available))continue;
+    // Never choose between several incidents on the player's behalf.
+    for(const source of matching){
+     const context=showContext?source.context:undefined;
+     if(matching.length>1&&(!context||matching.filter(o=>o.context?.game===context.game&&o.context.second===context.second).length!==1))continue;
+     add(recipient,name,b.id,phrases,available,source.incident,context);
+    }
    }
   }
  }
@@ -97,7 +132,7 @@ export async function proceedings(tx:Transaction,eventId:string,owner:string,uid
   }
  }
  // Whitelist the projection. No source refs, raw records, hidden eligibility or history.
- const entries=rows.filter(r=>shared(r.author,r.recipient,r.battleId)&&(!conditional(r.name)||grantEnd&&verified))
+ const entries=rows.filter(r=>shared(r.author,r.recipient,r.battleId)&&(!['Worthy Adversary','Undaunted Spirit'].includes(r.name)||grantEnd&&verified))
   .map(r=>({author:r.author,recipient:r.recipient,name:r.name,battleId:r.battleId,at:r.at,words:r.words,slot:r.slot,
    corrected:r.result!==shared(r.author,r.recipient,r.battleId)?.result||a.corrections?.[r.id]===true}))
   .sort((x,y)=>x.at-y.at);

@@ -13,11 +13,10 @@ const catalogue=new Map<string,[Category,string]>([
  [universal,['Honour','Their conduct earned my respect, whatever the outcome.']],
  ['Worthy Adversary',['Honour','They gave me a worthy contest.']],
  ['Faithful Companion',['Honour','Their help made a difference to me.']],
- ['Broken Trust',['Grievance','I felt an understanding was broken.']],
+ ['Broken Trust',['Grievance','What happened shook my trust in you.']],
  ['Malice',['Grievance','I felt targeted.']],
- ['Abandonment',['Grievance','I felt left without support.']],
  ['Other grievance',['Grievance','I want my experience heard.']],
- ['Undaunted Spirit',['Honour','They fought back against the odds.']]
+ ['Olive Branch',['Reconciliation','Their help softened the conflict between us.']]
 ]);
 
 function Declaration({player,choices,pending,seal,close,audience,battle}:{audience?:string;battle:string;player:PlayerRecord;choices:Choice[];
@@ -33,7 +32,9 @@ function Declaration({player,choices,pending,seal,close,audience,battle}:{audien
     const rows=choices.filter(c=>catalogue.get(c.name)?.[0]===category);
     return rows.length>0&&<fieldset key={category}><legend>{category}</legend>
      {rows.map(c=><button type="button" key={c.revision} aria-pressed={draft===c} onClick={()=>{select(c.revision);say('');}}>
-       <strong>{c.name}</strong><span>{catalogue.get(c.name)![1]}</span>
+       <strong>{c.name}</strong>
+       {c.context&&<small>Game {c.context.game} · {Math.floor(c.context.second/60)}:{String(c.context.second%60).padStart(2,'0')}</small>}
+       <span>{catalogue.get(c.name)![1]}</span>
      </button>)}</fieldset>;
    })}
    {audience?<><p>{battle} · A personal account, never a finding of wrongdoing.</p>
@@ -69,7 +70,7 @@ export function CouncilField({matches,owner,evidence,view,seal}:{matches:MatchRe
    const fallen=grouped&&winners?.length&&(!m.seriesRule||m.seriesRule.maxGames===1)?
     teamSurvival(evidence,m.matchId,players.map(p=>p.playerId)):undefined;
    const seat=(p:PlayerRecord)=>{
-    const choices=options(p.playerId,m.matchId),marked=choices.some(c=>view?.audience?['Worthy Adversary','Undaunted Spirit'].includes(c.name):c.name!==universal);
+    const choices=options(p.playerId,m.matchId),marked=choices.some(c=>c.name!==universal&&c.name!=='Reply');
     const done=sealed?.recipient===p.playerId||view?.entries?.some(r=>r.author===owner&&r.recipient===p.playerId&&r.battleId===m.matchId&&r.slot!=='reply');
     const scroll=entries(p.playerId,m.matchId).length>0;
     const hint=scroll?'Read Council proceedings for '+p.steamName:done?'Your sealed choice':marked?'More declarations available':choices.length?'Choose a declaration':'';
