@@ -8,6 +8,30 @@ A coherent functional medieval Empire rather than a modern tournament dashboard 
 ## Visual language
 Restrained historical/martial presentation: heraldic shields and banners, Event-specific artwork, parchment and manuscript surfaces, Imperial plaques, ceremonial recognition, correspondence and sealed scrolls. Theme supports clarity. Retainer for thematic references; Player for neutral functional terminology.
 
+### Heritage seal — the original Gothic F (owner-approved, 27 December 2026)
+
+The owner's original hand-drawn AoF emblem is the Empire's timeless heritage seal: an upright interlaced lozenge of curled ribbons, foliage, stippling and finished radial ornaments around a large Gothic **F**. Retain the single F in every rendering. Do not spell out Age of Friends inside it, redraw its hand-crafted character into a generic logo, crop its outer details or confuse it with earned recognition, Event origin marks, War Room challenge insignias or player heraldry.
+
+The owner approved all three matching renderings. Use each deliberately:
+
+| Rendering | Purpose | Intended web asset in `web/src/assets/brand/seal/` |
+| --- | --- | --- |
+| Manuscript | Chronicle, parchment and authorized Imperial correspondence; an authenticating mark, not a substitute for the specific insignia of an earned honour | `aof-heritage-manuscript.webp` |
+| Engraved | Meaningful empty/unpopulated records, quiet watermarks and local loading where helpful; low-contrast engraved linework on dark surfaces | `aof-heritage-engraved.webp` |
+| Bronze | Initial league loading and appropriate admission or ceremonial transitions; restrained, substantial relief | `aof-heritage-bronze.webp` |
+
+**Integration handoff (not yet implemented).** The approved 1254 × 1254 source PNGs, the owner's original drawing, and three prepared 768 × 768 alpha WebP derivatives are supplied separately in `AoF-Heritage-Seal-Assets.zip`. Copy only the `repo-files/` tree into the repository root. The preparation preserves the approved design, adds even transparent padding and removes the dark backdrop mechanically from the engraved and bronze versions; the originals are retained unchanged in the handoff. Verify the archive's asset manifest against the files before use. The expected web-asset SHA-256 values are:
+
+- Manuscript: `2c748550728f9c173d3a5d5b0bc7db3f36131f365a8a23e978871270ea641e07`
+- Engraved: `3d296c5948e6965739057477fbd052b20f8294288b2817430248080b3755cdae`
+- Bronze: `f8d68335ac4f42ec87ee3b8ebe8d6c1ec1a4ddab5d3c470dea0197fa87074b81`
+
+**Implementation.** Extend the existing shared `web/src/ui/AofSeal.tsx` and its styles rather than making a parallel branding or loading component. Keep the existing reduced mark for appropriate small record/stamp uses until the new full seal is legible at that size; preserve unrelated call sites and any intentional context-specific artwork (e.g. the Record Office's unwritten ledger). Inspect current uses and replace generic placeholder imagery selectively, particularly in the initial loading experience and empty Battle archive, Season records and honours collections. Use the engraved mark sparingly, not on every row or empty field. Maintain readable context-specific empty-state copy. Do not expose a concealed feature through a seal, caption, placeholder or prefetch. The heritage seal is not a navigation icon, achievement, error indicator or routine button decoration.
+
+**Loading UX.** Quiet emergence or a very gentle breathing treatment is appropriate, never a rotating spinner or an invented progress percentage. Respect reduced motion. Show an accessible loading status, distinguish genuine empty, filtered-out, pending, unavailable and failed states, retain retry actions and never impose a minimum artificial loading duration. Keep the available shell and content responsive; do not block opening on secondary data or artwork. Use local, optimized assets with reserved dimensions and avoid repeated heavyweight loads. The initial gate remains governed by existing authorization and bootstrap rules. No activation, progression, privacy, result, data or deployment changes are part of this design.
+
+**Acceptance.** Compare all three variants at actual desktop and phone sizes on parchment, dark brown and obsidian. Check the F is upright, all flourishes remain visible, the background blends without a rectangular matte, contrast is appropriate, and fine strokes do not disappear. Test initial and local loading, reduced motion, real empty states, filtered results, unavailable/error/retry, and populated records. Keep all existing tests and access rules. The owner has accepted the three artwork concepts; integrated presentation remains subject to rendered review and normal CI. No assets, UI or release changes are included in this specification-only handoff until the implementer imports the supplied pack.
+
 ## Interaction
 Reuse artifact-style floating cards, scrolls and dialogues instead of permanent panels for every action. Clear acceptance/refusal/completion/pending/error feedback. Round Table is central to ordinary Warmup and FFA Reckoning; Special Warmups may need a different experience.
 
