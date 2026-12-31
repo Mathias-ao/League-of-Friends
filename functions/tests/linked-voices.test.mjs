@@ -214,5 +214,76 @@ test('an assist escalation loses Q12 when its Q02 judgment is withdrawn',()=>{
  const count=()=>f.run().questions.filter(q=>q.code==='Q12').length;
  assert.equal(count(),0);
  f.answer('Q02','IMPORTANT','a',[18,3,1,1,0]);assert.equal(count(),2);
+ const original=f.run().questions;
+ Object.assign(f.linkedHistory.escalations[0],{a:'b',b:'a'});
+ assert.deepEqual(f.run().questions,original);
  f.linkedHistory.answers.at(-1).status='INVALID';assert.equal(count(),0);
+});
+
+test('seeded mixed strengthening and cooling replay is stable after reordering, withdrawal and restoration',()=>{
+ const seed0=586;
+ let seed=seed0;
+ const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};
+ const shuffle=a=>{for(let i=a.length-1;i>=1;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}};
+ let answers=0,replays=0;
+ for(let trial=0;trial<12;trial++){
+  const f=fixture();
+  for(let n=0;n<40;n++){
+   for(const p of ['a','b']){
+    const rule=['H1','B1','R2','R4'][rand(97)%4],e=f.episode(n,rule,p,rule==='R4'?1:1+rand(3));
+    if(rule!=='R4'&&rand(3))e.seal(rule==='H1'?'Malice':rule==='B1'?(rand(3)?'Faithful Companion':'Olive Branch'):'Worthy Adversary');
+    if(rule==='B1'&&rand(3))e.finding(assistance);
+    if(rule==='H1'&&rand(3))e.finding(raids);
+   }
+  }
+  for(const q of f.run().questions)if(rand(5)){
+   f.linkedHistory.answers.push({id:q.id,respondent:q.respondent,choice:({Q02:'IMPORTANT',Q03:'PERSONAL',Q11:'YES',Q08:'SOFTENED'})[q.code],position:[50+answers++,2,1,1,1],status:'CURRENT',judgmentRef:'v1'});
+  }
+  const normalized=out=>({...out,audit:out.audit.sort((a,b)=>hash(a).localeCompare(hash(b))),questions:out.questions.sort((a,b)=>a.id.localeCompare(b.id))});
+  const before=normalized(f.run());
+  for(const array of Object.values(f.data).concat(Object.values(f.linkedHistory)))if(Array.isArray(array))shuffle(array);
+  assert.deepEqual(normalized(f.run()),before);replays++;
+  const chapter=f.data.chapters[rand(f.data.chapters.length)];
+  const affected=f.data.chapters.filter(c=>c.battleId===chapter.battleId);
+  for(const ch of affected)ch.state='WITHDRAWN';
+  const corrected=normalized(f.run());
+  assert.notEqual(before.inputDigest,corrected.inputDigest);
+  for(const array of [f.data.effects,f.data.chapters,f.linkedHistory.statements,f.linkedHistory.answers])shuffle(array);
+  assert.deepEqual(normalized(f.run()),corrected);replays++;
+  for(const ch of affected)ch.state='READY';
+  assert.deepEqual(normalized(f.run()),before);replays++;
+ }
+ assert.equal(replays,36);assert.ok(answers>0);
+});
+
+test('Q01 adjusts only the opponent’s R2, surpass is directional, and two voices cannot double the feeling',()=>{
+ const f=fixture(),{ch,claim,seal}=f.episode(0,'R2');
+ const a={id:'q01',respondent:'a',counterpart:'b',choice:'MAY_SURPASS',judgmentRef:'explicit',lossRevision:'proof',
+  battleId:ch.battleId,eventId:ch.eventId,gameId:ch.gameId,sourceAuthority:ch.sourceAuthority,
+  position:[0,3,1,1,0],claimId:claim.claimId,claimRevision:claim.claimRevision};
+ f.linkedHistory.skillReflections=[a];
+ assert.equal(total(f.run(),'RIVALRY','b'),2);assert.equal(total(f.run(),'RIVALRY','a'),1);
+ assert.equal(stage(f.run(),'RIVALRY').reciprocityEvents,0);
+ a.choice='GREATER_COMMAND';
+ assert.equal(total(f.run(),'RIVALRY','b'),.5);assert.equal(total(f.run(),'RIVALRY','a'),0);
+ for(const choice of ['EQUALS','UNCERTAIN']){
+  a.choice=choice;assert.equal(total(f.run(),'RIVALRY','b'),1);
+ }
+ seal('Worthy Adversary');a.choice='MAY_SURPASS';
+ assert.equal(total(f.run(),'RIVALRY','b'),3);assert.equal(total(f.run(),'RIVALRY','a'),1);
+ a.claimRevision='obsolete';assert.equal(total(f.run(),'RIVALRY','b'),2);
+});
+test('only greater command releases Rivalry III regression, and it adds no weakening',()=>{
+ const f=fixture();
+ for(let n=0;n<7;n++)for(const p of ['a','b'])f.episode(n,'R2',p);
+ f.answer('Q11','YES','a',[6,3,1,1,0]);
+ const {ch,claim}=f.episode(7,'R2');
+ const a={id:'q01',respondent:'a',counterpart:'b',choice:'GREATER_COMMAND',judgmentRef:'explicit',lossRevision:'proof',
+  battleId:ch.battleId,eventId:ch.eventId,gameId:ch.gameId,sourceAuthority:ch.sourceAuthority,
+  position:[7,3,1,1,0],claimId:claim.claimId,claimRevision:claim.claimRevision};
+ f.linkedHistory.skillReflections=[a];
+ assert.equal(stage(f.run(),'RIVALRY').stage,3);assert.equal(stage(f.run(),'RIVALRY').downBank,0);
+ for(let n=8;n<13;n++)f.episode(n,'R4','a');
+ assert.equal(stage(f.run(),'RIVALRY').stage,2);
+ a.choice='MAY_SURPASS';assert.equal(stage(f.run(),'RIVALRY').stage,3);
 });

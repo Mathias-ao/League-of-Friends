@@ -241,3 +241,15 @@ test('Command Post opens only the requested Battle invitation without submitting
   assert.equal(document.querySelector('li'),null);
  }finally{await c.close();}
 });
+
+test('explicit Q01 choices distinguish command from a continuing rivalry and require confirmation',async()=>{
+ const c=await setup();try{
+  const v=view();v.testOnly=false;v.invitations[0].family='SKILL_ACKNOWLEDGMENT';
+  v.invitations[0].choices=['GREATER_COMMAND','MAY_SURPASS','EQUALS','UNCERTAIN'];c.set(v);
+  await c.render('owner',true);await c.click('Review my invitations');
+  assert.match(document.body.textContent!,/three consecutive one-on-one Battles/);
+  assert.match(document.body.textContent!,/private Rivalry history/);
+  await c.click('may yet surpass');assert.equal(c.calls.length,0);
+  await c.click('Save my private perspective');assert.equal(c.calls[0].choiceId,'MAY_SURPASS');
+ }finally{await c.close();}
+});

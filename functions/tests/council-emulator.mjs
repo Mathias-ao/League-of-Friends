@@ -179,6 +179,33 @@ const social=async(uid,seal,now=()=>Date.now())=>serveCouncil({playerId:uid,auth
    policy:{revision:'fixture',revalidate:async()=>{}}};
  },now);
 assert.ok(!(await social('author')).choices.some(c=>c.name==='Malice'));
+// Separate owner-pinned authority can extend one reader's existing grant.
+// Neither a client nor an admin role writes the two disclosure flags.
+const extensionPolicy={version:'LINKED_HISTORY_1',decisionRef:'controlled-emulator',status:'APPROVED',ownerApproved:true,
+ projectId:env.GCLOUD_PROJECT,region:'europe-west1',privatePreview:true,officialWrites:false,publicDisclosure:false,
+ startsMs:end,expiresMs:end+30*day,readers:['author','other'],socialPolicyRevision:'fixture',
+ q01Version:'Q01_V1',skillPolicyRevision:'a'.repeat(64),disclosures:[
+  {eventId,decisionRef:'isolated-test',incomingH1:true,incidentContext:true}]};
+const linkedDoc=db.doc('runtimePolicies/linkedHistoryV1');
+await linkedDoc.set(extensionPolicy);
+Object.assign(speechEnv,{AOF_CHRONICLE_PRIVATE_INTERACTIONS:'source-v1',AOF_BATTLE_OCCURRENCE_V1:'source-v1',
+ AOF_CHRONICLE_PRIVATE_POLICY_SHA256:extensionPolicy.skillPolicyRevision,AOF_LINKED_HISTORY:'private-v1',
+ AOF_LINKED_HISTORY_SHA256:digest(extensionPolicy)});
+const extension=db.doc('privateCouncil/access-'+digest([eventId,'author']));
+assert.equal((await extension.get()).exists,false);
+const authorized=await social('author');
+assert.ok(authorized.choices.some(c=>c.name==='Malice'&&c.context.game>0));
+assert.equal((await extension.get()).data().incomingH1,true);
+assert.equal((await grant.get()).data().incomingH1,undefined);
+assert.equal((await db.doc('privateCouncil/access-'+digest([eventId,'other'])).get()).exists,false);
+await linkedDoc.update({status:'REVOKED'});
+await assert.rejects(social('author'));
+await linkedDoc.set(extensionPolicy);
+await grant.update({decisionRef:'different-decision'});
+assert.ok(!(await social('author')).choices.some(c=>c.name==='Malice'));
+await grant.update({decisionRef:'isolated-test'});
+delete speechEnv.AOF_LINKED_HISTORY;
+assert.ok(!(await social('author')).choices.some(c=>c.name==='Malice'));
 await grant.update({incomingH1:true,incidentContext:true});
 const speech=await social('author');
 assert.ok(speech.choices.some(c=>c.name==='Olive Branch'&&c.context.game>0));

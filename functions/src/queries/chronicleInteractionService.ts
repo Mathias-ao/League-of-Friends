@@ -1,3 +1,4 @@
+import {sharedRecording,linkedPath,linkedEnabled,linkedPolicy,skillChoices} from '../integration/linkedHistoryPolicy.js';
 import {declare} from '../services/evidenceWriter.js';
 import {declarations,gameClaimPath,occurrenceRef,readEvidence,replayPath,replayRef} from '../services/evidenceReader.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
@@ -86,6 +87,10 @@ export function chronicleInvitationContext(slot:Bag,currentGame:Bag|null){
     incidentAccount:null,recordingAtMs:null,
     missing:['SOURCE_QUALIFIED_INCIDENT_ACCOUNT','SOURCE_QUALIFIED_INCIDENT_TIME']};
 }
+export function invitationChoices(slot:Bag){
+ return slot.testOnly===false&&slot.selected.deliveryMode==='hosted'&&slot.selected.family==='SKILL_ACKNOWLEDGMENT'&&
+   slot.selected.q01?.version==='Q01_V1'?skillChoices:CHOICES[slot.selected.family as JudgmentFamily];
+}
 const visibility=(slot:Bag,currentGame:Bag|null=null)=>{
   const speaker=slot.judgment?
     {authorPlayerId:slot.respondentPlayerId,counterpartPlayerId:slot.selected.counterpartPlayerId,
@@ -98,7 +103,7 @@ const visibility=(slot:Bag,currentGame:Bag|null=null)=>{
     family:slot.selected.family,counterpartPlayerId:slot.selected.counterpartPlayerId,
     questionContext:'Optional perspective on a separately recorded Battle moment.',
     context:chronicleInvitationContext(slot,currentGame),
-    choices:CHOICES[slot.selected.family as JudgmentFamily],speaker,
+    choices:invitationChoices(slot),speaker,
     // Private notes and audit are never in the standard private invite list;
     // author can explicitly retrieve their own submission detail.
     correctionState:slot.correction?.state??null,
@@ -441,16 +446,20 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
    await verifyCurrent(tx,input,{battleId:targetId,scheduleRevisions:item.scheduleRevisions,
      hosted:mode==='hosted',occurrenceToken:item.occurrenceToken},savedSources);
    if(currentToken((await tx.get(item.ref)).data())!==currentToken(item.match))throw stale();
-   const opRevision=bindingDigest([proposalDigest,review.data(),appliedPolicy]);
+   const linked=mode==='hosted'&&linkedEnabled(input.env)?
+     linkedPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),input.actor.playerId):null;
+   const q01=linked?{version:'Q01_V1',policyRevision:linked.revision,
+     recordings:savedSources.map(s=>sharedRecording(s.source))}:null;
+   const opRevision=bindingDigest([proposalDigest,review.data(),appliedPolicy,...(q01?[q01]:[])]);
    const opportunity:Opportunity={slotId:proposed.slotId,opportunityRevision:opRevision,
      battleId:targetId,matchId:targetId,incidentId:proposed.incidentId,
      incidentRevision:proposed.incidentRevision,sourceAuthority:proposed.sourceAuthority,
      respondentPlayerId:input.actor.playerId,counterpartPlayerId:proposed.counterpartPlayerId,
-     family:proposed.family,questionVersion:'CHRON_V1E_STRUCTURED_CHOICES_1',
-     choiceIds:[...CHOICES[proposed.family]],selectorPolicy:appliedPolicy,
+     family:proposed.family,questionVersion:q01?.version??'CHRON_V1E_STRUCTURED_CHOICES_1',
+     choiceIds:[...(q01?skillChoices:CHOICES[proposed.family])],selectorPolicy:appliedPolicy,
      fatigueSnapshotDigest:bindingDigest([eligible,marker.data()??null]),state:'OFFERED'};
    const planned=planInvitationOffer(null,opportunity,0,[appliedPolicy]);
-   const slot={...planned.slot,selected:{...proposed,sourceHash:savedSources.find(s=>s.source.gameId===proposed.gameId)?.source.sourceHash,
+   const slot={...planned.slot,selected:{...proposed,...(q01?{q01}:{}),sourceHash:savedSources.find(s=>s.source.gameId===proposed.gameId)?.source.sourceHash,
        battleAuthorities:savedSources.map(s=>({gameId:s.source.gameId,authorityRevision:s.source.authorityRevision,
          gameDigest:currentToken(s.game),sourceDigest:currentToken(s.sourceDoc)}))
          .sort((a,b)=>a.gameId.localeCompare(b.gameId)),
@@ -627,7 +636,9 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
       throw fail('Binding testimony was already submitted or declined.');
    let changed:Bag;
    if(r.action==='SUBMIT'||r.action==='CORRECT'){
-     if(!CHOICES[slot.selected.family as JudgmentFamily].includes(r.choiceId)||
+     if(slot.selected.q01&&linkedPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),
+       input.actor.playerId).revision!==slot.selected.q01.policyRevision)throw stale();
+     if(!invitationChoices(slot).includes(r.choiceId)||
         r.choiceId==='UNDECIDED')throw invalid();
      const nextJudgmentVersion=(slot.judgment?.version??0)+1;
      const judgmentRef=ref.collection('judgments').doc('v'+nextJudgmentVersion);
@@ -638,6 +649,7 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
        authorPlayerId:input.actor.playerId,incidentId:slot.selected.incidentId,
        incidentRevision:slot.selected.incidentRevision,
        sourceAuthority:slot.selected.sourceAuthority,status:'PENDING',
+       ...(slot.selected.q01?{opportunityRevision:slot.currentOpportunityRevision,q01:slot.selected.q01}:{}),
        correction:r.action==='CORRECT'?'AUTHOR_REBOUND':'NONE'};
      if(r.action==='CORRECT')changed.correction={state:'RESOLVED',requestedBy:input.actor.playerId};
      declare(tx,input.db,'chronicle',input.actor.playerId).create(judgmentRef,{...changed.judgment,privateNote:r.privateNote??'',
@@ -723,6 +735,10 @@ export async function readMyChronicleInvitations(input:Input,r:Bag){
      current=sameApprovedSchedule(m.id,match,event.data()??null,plan?.data()??null,
        planId??null,games.docs.map((g:any)=>({gameId:g.id,game:g.data()})),data.selected.scheduleRevisions);
    }
+    if(current&&data.selected.q01){
+     try{current=linkedPolicy(input.env,(await input.db.doc(linkedPath).get()).data(),
+       input.actor.playerId).revision===data.selected.q01.policyRevision;}catch{current=false;}
+    }
     invitations.push({...visibility(data,current?game.data():null),sourceCurrent:!!current});
  }
  return {version:CHRONICLE_INTERACTION_VERSION,visibility:'OWNER_ONLY',

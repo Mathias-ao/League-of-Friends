@@ -63,7 +63,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   drama.set(season,spent+n);
   return n;
  }
- function resolve(claims,byGroup,movements,pend){
+ function resolve(claims,byGroup,movements,pend,extras){
   const slots=new Set(),adjustments=new Map(),grievances=new Set(),feelings=new Map();
   const adjust=(c,voice,step,at,reflected=false)=>{
    const list=adjustments.get(c.group)??[];
@@ -118,6 +118,24 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    }
    const olive=name==='Olive Branch';
    feel(c,r,olive?'HOSTILITY':c.subject.track,1,r.position,false,olive?'WEAKEN':'STRENGTHEN');
+  }
+  // Only new, expressly bound Q01 answers from a re-qualified third loss.
+  // Never pick a contest by order or infer an answer from a result.
+  const skills=new Set();
+  for(const a of unique(input.skillReflections??[])){
+   const {respondent, counterpart, battleId, gameId, eventId, sourceAuthority}=a;
+   if(!position(a.position)||!a.judgmentRef||!a.lossRevision||!a.id||!respondent||!counterpart||
+     respondent===counterpart||!['GREATER_COMMAND','MAY_SURPASS'].includes(a.choice))continue;
+   const slot=encode([respondent,eventId]);
+   check(!skills.has(slot));skills.add(slot);
+   const subject=directed('RIVALRY',respondent,counterpart);
+   if(a.choice==='GREATER_COMMAND')extras.push({kind:'ACK',subject,row:a,at:a.position});
+   const c=claims.find(x=>x.row.battleId===battleId&&x.row.gameId===gameId&&x.row.eventId===eventId&&
+     x.row.sourceAuthority===sourceAuthority&&x.claim.ruleId==='R2'&&x.claim.claimId===a.claimId&&
+     x.claim.claimRevision===a.claimRevision&&x.subject.fromPlayerId===counterpart&&x.subject.toPlayerId===respondent);
+   if(!c||cmp(c.at,a.position)>=0)continue;
+   adjust(c,a,a.choice==='GREATER_COMMAND'?-1:1,a.position,true);
+   if(a.choice==='MAY_SURPASS')feel(c,a,'RIVALRY',1,a.position,true);
   }
   reflections(claims,grievances,adjust,feel);
   for(const [group,list] of adjustments){
@@ -268,9 +286,14 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
     ['LOCKED_RUPTURE','HOSTILITY'],['BROTHERS_IN_ARMS','BOND'],['IMPORTANT_ASSIST','BOND']]).get(r.kind);
    if(!track)continue;
    if(['LOCKED_RUPTURE','IMPORTANT_ASSIST'].includes(r.kind)){
-    const evidence=escalationEvidence.get(encode([r.kind,r.battleId,r.gameId,r.incidentId,r.a,r.b]));
+    const linked=(a,b)=>escalationEvidence.get(encode([r.kind,r.battleId,r.gameId,r.incidentId,a,b]));
+    const direct=linked(r.a,r.b),reverse=r.kind==='IMPORTANT_ASSIST'?linked(r.b,r.a):undefined;
+    if(direct&&reverse)continue;
+    const evidence=direct??reverse;
     if(!evidence||cmp(at,evidence)>0)continue;
-    out.push({kind:'ESCALATION',row:r,subject:directed(track,r.a,r.b),at:evidence,ch});
+    // Canonicalise the beneficiary first, irrespective of how a pair was enumerated.
+    const row=reverse?{...r,a:r.b,b:r.a}:r;
+    out.push({kind:'ESCALATION',row,subject:directed(track,row.a,row.b),at:evidence,ch});
    }else out.push({kind:'ESCALATION',row:r,subject:directed(track,r.a,r.b),at,ch});
   }
   return out;

@@ -13,7 +13,9 @@ const questions:Record<string,string>={
 const choices:Record<string,Record<string,string>>={
   ASSISTANCE:{ACKNOWLEDGED_HELP:'It mattered to me',NOT_PERSONALLY_MEANINGFUL:'It was ordinary teamwork to me'},
   SITUATED_GRIEVANCE:{FELT_PERSONAL:'It felt personal to me',FAIR_WARFARE:'I saw it as fair competition'},
-  SKILL_ACKNOWLEDGMENT:{ACKNOWLEDGED_SKILL:'Stronger in these meetings',DO_NOT_ACKNOWLEDGE:'Our contest is still unsettled'},
+  SKILL_ACKNOWLEDGMENT:{GREATER_COMMAND:'They have greater command.',
+    MAY_SURPASS:'They have greater skill, but I may yet surpass them.',EQUALS:'We are equals.',UNCERTAIN:'I am uncertain.',
+    ACKNOWLEDGED_SKILL:'Stronger in these meetings',DO_NOT_ACKNOWLEDGE:'Our contest is still unsettled'},
   TREACHERY_VICTIM:{FELT_BETRAYED:'I regarded it as betrayal',FAIR_GAME:'I regarded it as fair play'},
 };
 type Draft={slotId:string;battleId:string;revision:number;opportunityRevision:string;choiceId:string};
@@ -120,7 +122,9 @@ export function PrivateChronicleInteractions({invitationBattles,repository,owner
           {i.state==='SUBMITTED'&&<p>Your perspective is saved privately.</p>}
           {eligible&&!known&&<p>This question’s presentation is not available. You can decide later or decline.</p>}
           {eligible&&<>
-            {known&&<><p>{questions[i.family]}</p>
+            {known&&<><p>{i.choices.includes('MAY_SURPASS')?
+               'You have lost three consecutive one-on-one Battles to this opponent. How do you see the contest now?':questions[i.family]}</p>
+              {i.choices.includes('MAY_SURPASS')&&<p>Your answer can shape your private Rivalry history. You may leave it unanswered.</p>}
               <p>The recorded encounter is separate from how you experienced it. This view does not establish its effects.</p>
               <div>{i.choices.filter(c=>c!=='UNDECIDED').map(c=>
                 <button type="button" key={c} disabled={busy} aria-pressed={selected===c}

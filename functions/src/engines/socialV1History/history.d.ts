@@ -91,6 +91,9 @@ export interface LinkedHistory {
   statements:Array<{id:string;author:string;recipient:string;name:string;words:string;slot:string;
     battleId:string;eventId:string;seasonId:string;end:number;available:number;at:number;revision:string;
     result:string;validity:'CURRENT'|'INVALID';incident:unknown;position:number[]}>;
+  skillReflections?:Array<{id:string;respondent:string;counterpart:string;battleId:string;gameId:string;eventId:string;
+    sourceAuthority:string;lossRevision:string;judgmentRef:string;position:number[];choice:string;
+    claimId?:string;claimRevision?:string}>;
   findings?:Array<{claimId:string;claimRevision:string;revision:string;status:'SOURCE_ADMITTED';eventNumber:number;
     mercenary?:boolean;unprovokedBaseAttack?:boolean;sentFromOutsideAfterStart?:boolean;sharedChoke?:boolean;
     attackSeconds?:number;attackers?:number;fightingSeconds?:number;helpers?:number;defenders?:number;

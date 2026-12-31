@@ -189,7 +189,7 @@ export function evaluateHistory({linkedHistory,councilTrial,chapters=[],effects=
  const ownProof=[prev.reciprocityProof,e.own?e:null].filter(Boolean).sort((a,b)=>cmp(a.at,b.at))[0]??null;
  byGroup.set(e.group,{...winner,reciprocityProof:ownProof});}
  const movements=[...byGroup.values()];
- if(voices)voices.resolve(claims,byGroup,movements,pend);
+ if(voices)voices.resolve(claims,byGroup,movements,pend,extras);
  if(councilTrial)for(const e of claims.filter(x=>x.speech)){
   const earlier=byGroup.get(e.group);
   if(!earlier){movements.push(e);continue;}

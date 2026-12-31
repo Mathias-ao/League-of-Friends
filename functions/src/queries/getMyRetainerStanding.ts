@@ -27,7 +27,7 @@ export async function readMyRetainerStanding(input:Input){
     return grandOpening(reveal).open?JSON.stringify([reveal.revision,reveal.authorizationRef]):null;
   };
   const before=await opening();
-  const view=await (input.history??readMyCommonSocialHistory)(input);
+  const view=await (input.history??readMyCommonSocialHistory)({...input,linkedPreview:before!==null});
   // An opening or reopening during the read changes what may leave: ask again rather than guess.
   if(view.ownerPlayerId!==input.actor.playerId||await opening()!==before)throw sealed();
   return projectRetainerStanding(view,before!==null);

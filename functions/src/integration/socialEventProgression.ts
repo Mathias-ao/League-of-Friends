@@ -1,3 +1,5 @@
+import {linkedEnabled,unavailable} from './linkedHistoryPolicy.js';
+import {collectLinkedReplay} from './linkedHistory.js';
 import {battleOccurrenceEvidenceEnabled} from './battleOccurrence.js';
 import {deriveScopedOccurrenceOrders} from './socialScheduleOrder.js';
 import {collectMyCurrentBattleHistory} from '../queries/getMyPersonalityHistory.js';
@@ -21,7 +23,7 @@ const repRule=(track:string)=>track==='CHIVALRY'?'CH2':track==='CRUELTY'?'C1':'G
 export function projectSocialEventProgression(owner:string,
   current:Pick<Current,'battles'|'occurrenceBattles'>&Partial<Pick<Current,'progressionExcludedBattles'>>,
   deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence,
-  privateReplay?:{linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
+  privateReplay?:{orders?:ReturnType<typeof deriveScopedOccurrenceOrders>;linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
   // Supplied only by the private calibration runner. No callable accepts snapshots.
   // Cross-track gates and career limits need the complete timeline, not a series
   // of independently evaluated per-track projections.
@@ -65,7 +67,7 @@ export function projectSocialEventProgression(owner:string,
     const occurrenceIds=new Set(current.occurrenceBattles.map(b=>b.battleId));
     const recordedScope=[...new Set(recordedRows.map(row=>row.effect.battleId))].filter(id=>occurrenceIds.has(id));
     const scope=[...new Set([...rows.map(row=>row.battleId),...recordedScope])];
-    const orders=occurrenceEnabled?deriveScopedOccurrenceOrders(current.occurrenceBattles,scope):[];
+    const orders=privateReplay?.orders??(occurrenceEnabled?deriveScopedOccurrenceOrders(current.occurrenceBattles,scope):[]);
     const byGame=new Map(orders.map(row=>[JSON.stringify([row.battleId,row.gameId]),row.order]));
     const known=new Map<string,HistoricalChapter>();
     for(const id of [...new Set(rows.map(row=>row.battleId))]){
@@ -161,9 +163,24 @@ export function projectSocialEventProgression(owner:string,
   });
   const calibration=SOCIAL_EVENT_CALIBRATION;
   if(privateReplay){
-    const history=evaluateHistory({calibration,linkedHistory:privateReplay.linkedHistory,treachery:privateReplay.treachery,
+    const effects=prepared.flatMap(g=>g.inputs.effects);
+    const linkedHistory={...privateReplay.linkedHistory,
+      skillReflections:privateReplay.linkedHistory.skillReflections?.map(a=>{
+        // An explicitly reviewed raw R2 claim survives only through the same
+        // binder and schedule commitments used by the Council. Without an
+        // explicit claim, ambiguity leaves the episode unchanged.
+        const eligible=effects.filter(e=>e.gameId===a.gameId&&e.battleId===a.battleId&&e.eventId===a.eventId&&
+          e.sourceAuthority===a.sourceAuthority&&e.claim.ruleId==='R2'&&e.claim.subject.system==='RELATIONSHIP'&&
+          e.claim.subject.fromPlayerId===a.counterpart&&e.claim.subject.toPlayerId===a.respondent&&
+          (!a.claimId||e.claim.claimId===a.claimId&&e.claim.claimRevision===bindingDigest([
+            bindingDigest([a.claimRevision,'AOF_LIVING_HISTORY_RECORDING_COMPETITION_1','R2',e.claim.policy]),
+            e.claim.historicalPosition.leagueOrderKey])));
+        const claim=eligible.length===1?eligible[0].claim:null;
+        return {...a,claimId:claim?.claimId,claimRevision:claim?.claimRevision};
+      })};
+    const history=evaluateHistory({calibration,linkedHistory,treachery:privateReplay.treachery,
       chapters:prepared.flatMap(g=>g.inputs.chapters),eventContributions:prepared.flatMap(g=>g.inputs.eventContributions),
-      effects:prepared.flatMap(g=>g.inputs.effects),actorWitnesses:prepared.flatMap(g=>g.inputs.actorWitnesses)});
+      effects,actorWitnesses:prepared.flatMap(g=>g.inputs.actorWitnesses)});
     return [{history,withheldRecording:prepared.flatMap(g=>g.withheldRecording),
       missingBattles:[...new Set(prepared.flatMap(g=>g.missingBattles))]}];
   }
@@ -173,6 +190,29 @@ export function projectSocialEventProgression(owner:string,
 /** Internal owner-only projection. Consent and testimony are read in the
  * same transaction that verifies current membership, Battle and source. */
 export async function readMySocialEventProgression(input:Input){
+  if(linkedEnabled(input.env)){
+    if(!input.request||Array.isArray(input.request)||typeof input.request!=='object'||Object.keys(input.request).length)throw unavailable();
+    const {collectV1Sources}=await import('../queries/getMyCommonSocialHistory.js');
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
+    try{
+      const sources=await collectV1Sources(input,controller,Date.now(),()=>controller.signal.throwIfAborted());
+      const {current,policy,qualified,pendingSources}=sources;
+      if(pendingSources.length)throw unavailable();
+      const recording=qualified(input.actor.playerId);
+      let replay:Awaited<ReturnType<typeof collectLinkedReplay>>|undefined;
+      let facts:QualifiedEventEvidence[]=[];
+      await current.revalidate(async tx=>{
+        const matches=await Promise.all(current.occurrenceBattles.map(b=>tx.get(input.db.doc('matches/'+b.battleId))));
+        facts=await readQualifiedEventEvidence(tx,matches,input.actor.playerId,{occurrenceEnabled:true,
+          reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'});
+        replay=await collectLinkedReplay(input,tx,current,policy.revision,sources.bound);
+        await policy.revalidate(tx);
+      });
+      controller.signal.throwIfAborted();
+      if(!replay||Date.now()>=replay.expiresMs)throw unavailable();
+      return projectSocialEventProgression(input.actor.playerId,current,facts,true,recording,replay);
+    }finally{clearTimeout(timer);}
+  }
   const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true,includeLegacyEnrichment:false});
   const actual=battleOccurrenceEvidenceEnabled(input.env);
   let facts:QualifiedEventEvidence[]=[];
