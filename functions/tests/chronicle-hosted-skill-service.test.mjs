@@ -464,6 +464,9 @@ test('hosted Q01 uses the reviewed third loss, an immutable explicit answer and 
   return result.linkedHistory;
  };
  try{
+  assert.equal((await f.offer()).offered,false,'no reflection during Warmups');
+  const settled={...f.rows.get('events/e'),status:'COMPLETED'};
+  f.rows.set('events/e',settled);
   const {invitation}=await f.offer();
   assert.equal(invitation.battleId,'b3');
   assert.deepEqual(invitation.choices,skillChoices);
@@ -478,6 +481,10 @@ test('hosted Q01 uses the reviewed third loss, an immutable explicit answer and 
   assert.equal(result.skillReflections[0].choice,'MAY_SURPASS');
   assert.equal(result.skillReflections[0].position[0],7);
   assert.equal(result.issued.length,1);
+  f.rows.set('events/e',{...settled,status:'ACTIVE'});
+  assert.deepEqual((await read()).skillReflections,[]);
+  f.rows.set('events/e',settled);
+  assert.deepEqual((await read(1)).skillReflections,result.skillReflections);
   // The recorder and opponent have distinct auth-link fences. Resolve
   // independently under both without returning the other player's words.
   const second={db,bucket:getStorage().bucket(),env,actor:{playerId:'p1',authUid:'other'},request:{}};

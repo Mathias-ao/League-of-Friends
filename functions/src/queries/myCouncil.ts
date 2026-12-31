@@ -131,8 +131,9 @@ async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.Proc
  const ext=disclosureExtension(policy,base,owner);
  const active=ext&&existing.exists&&bindingDigest(existing.data())===bindingDigest(ext);
  if(write&&ext&&!active)tx.set(existing.ref,ext);
- return {...base,incomingH1:base.incomingH1===true||!!active&&ext.incomingH1,
-   incidentContext:base.incidentContext===true||!!active&&ext.incidentContext,
+ if(!active)return base;
+ return {...base,incomingH1:base.incomingH1===true||ext.incomingH1,
+   incidentContext:base.incidentContext===true||ext.incidentContext,
    expiresAt:Timestamp.fromMillis(Math.min(policy.expiresMs,base.expiresAt.toMillis()))};
 }
 

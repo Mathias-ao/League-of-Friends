@@ -183,7 +183,7 @@ assert.ok(!(await social('author')).choices.some(c=>c.name==='Malice'));
 // Neither a client nor an admin role writes the two disclosure flags.
 const extensionPolicy={version:'LINKED_HISTORY_1',decisionRef:'controlled-emulator',status:'APPROVED',ownerApproved:true,
  projectId:env.GCLOUD_PROJECT,region:'europe-west1',privatePreview:true,officialWrites:false,publicDisclosure:false,
- startsMs:end,expiresMs:end+30*day,readers:['author','other'],socialPolicyRevision:'fixture',
+ startsMs:end,expiresMs:end+20*day,readers:['author','other'],socialPolicyRevision:'fixture',
  q01Version:'Q01_V1',skillPolicyRevision:'a'.repeat(64),disclosures:[
   {eventId,decisionRef:'isolated-test',incomingH1:true,incidentContext:true}]};
 const linkedDoc=db.doc('runtimePolicies/linkedHistoryV1');
@@ -210,6 +210,9 @@ await assert.rejects(social('author'));
 await db.doc('authLinks/other').update({playerId:'other'});
 await linkedDoc.set(extensionPolicy);
 await grant.update({decisionRef:'different-decision'});
+const lateBase=extensionPolicy.expiresMs-5000;
+assert.equal((await social('author',undefined,()=>lateBase)).expiresAt,lateBase+60000,
+ 'an inapplicable temporary grant must not shorten the approved Council window');
 assert.ok(!(await social('author')).choices.some(c=>c.name==='Malice'));
 await grant.update({decisionRef:'isolated-test'});
 delete speechEnv.AOF_LINKED_HISTORY;
@@ -246,7 +249,7 @@ const witnessed=await social('third');
 assert.equal(witnessed.entries.length,3);
 assert.ok(witnessed.entries.every(r=>!('incident' in r)&&!('revision' in r)&&!('result' in r)));
 // Read the actual server-written statements for the recipient and the author.
-const {currentCouncilStatements}=await import('../lib/integration/linkedHistory.js');
+const {currentCouncilStatements,replayAudience}=await import('../lib/integration/linkedHistory.js');
 const {councilAudience,roster}=await import('../lib/queries/councilAudience.js');
 const {projectSharedSocialSourceEvidence}=await import('../lib/integration/socialEvidenceV1.js');
 const incomingGrant={eventId,author:'author',reader:'other',decisionRef:'isolated-test',incomingCouncil:true};
@@ -258,6 +261,15 @@ const replayCouncil=(reader,disclosures)=>db.runTransaction(async tx=>{
    battleId:'main',humans:main.players,seasonId:'season',eventId,result:main.result},
    projectSharedSocialSourceEvidence(reader,recordings).deeds,[{startMs:end-1000,endMs:end}],1);
 });
+const linkedAudience=()=>db.runTransaction(tx=>replayAudience(db,tx,{playerId:'author',authUid:'author'},eventId,env.GCLOUD_PROJECT));
+const pendingAudience=err=>err.code==='failed-precondition'&&err.details?.linkedHistory==='PENDING';
+const validAudience=(await audience.get()).data();
+await audience.update({expiresAt:Timestamp.fromMillis(end+1)});
+await assert.rejects(linkedAudience(),pendingAudience);
+await audience.update({expiresAt:validAudience.expiresAt,roster:'superseded'});
+await assert.rejects(linkedAudience(),pendingAudience);
+await audience.update({roster:validAudience.roster});
+assert.equal((await linkedAudience()).a.roster,validAudience.roster);
 assert.equal((await replayCouncil('author',[])).length,2);
 assert.deepEqual(await replayCouncil('other',[]),[]);
 assert.deepEqual(await replayCouncil('other',[{...incomingGrant,decisionRef:'stale'}]),[]);
@@ -266,6 +278,7 @@ const both=[{...incomingGrant,incomingH1:true}];
 assert.equal((await replayCouncil('other',both)).length,2);
 await db.doc('authLinks/other').update({playerId:'outsider'});
 await assert.rejects(replayCouncil('author',[]));
+await assert.rejects(linkedAudience(),pendingAudience);
 await db.doc('authLinks/other').update({playerId:'other'});
 await match.update({'canonicalResult.revision':3});
 assert.deepEqual(await replayCouncil('other',both),[]);

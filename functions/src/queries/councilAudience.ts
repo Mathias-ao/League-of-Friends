@@ -6,10 +6,13 @@ import {HttpsError} from 'firebase-functions/v2/https';
 import {declarations} from '../services/evidenceReader.js';
 import {bindingDigest as digest} from '../engines/nativeRecordingIntegration.js';
 type Battle={id:string;players:string[];result:string};
-const invalid=()=>new HttpsError('failed-precondition','The Council has changed. Refresh before sealing.');
+export class CouncilUnavailable extends HttpsError {
+ constructor(){super('failed-precondition','The Council has changed. Refresh before sealing.');}
+}
+const invalid=()=>new CouncilUnavailable();
 const validId=(id:unknown):id is string=>typeof id==='string'&&/^[-\w]{1,128}$/.test(id);
 type Actor={playerId:string;authUid:string};
-function check(ok:unknown):asserts ok {if(!ok)throw Error('Council unavailable');}
+function check(ok:unknown):asserts ok {if(!ok)throw invalid();}
 
 export async function roster(db:Firestore,tx:Transaction,actor:Actor,eventId:string){
  const [p,l,e]=await tx.getAll(db.doc('players/'+actor.playerId),db.doc('authLinks/'+actor.authUid),db.doc('events/'+eventId));
@@ -77,7 +80,7 @@ export async function councilAudience(db:Firestore,tx:Transaction,eventId:string
  check(links.every(u=>typeof u==='string'&&u&&!u.includes('/'))&&new Set(links).size===links.length);
  const people=await tx.getAll(...audience.map(id=>db.doc('players/'+id)),...links.map(u=>db.doc('authLinks/'+u)));
  check(audience.every((id,i)=>people[i].data()?.membershipStatus==='ACTIVE'&&people[i+audience.length].data()?.playerId===id));
- const time=now(),until=a.expiresAt.toMillis(),start=a.startsAt.toMillis();
- check(start<=time&&end<=time&&time<until);
+ const time=now(),until=a.expiresAt?.toMillis?.(),start=a.startsAt?.toMillis?.();
+ check(Number.isSafeInteger(start)&&Number.isSafeInteger(until)&&start<=time&&end<=time&&time<until);
  return {a,e,conclusion,end,audience,time,until};
 }

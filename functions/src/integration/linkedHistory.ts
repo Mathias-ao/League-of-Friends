@@ -9,7 +9,7 @@ import {qualifyThreeBattleLosses,verifiedOccurrence,occasionId} from './battleOc
 import {deriveScopedOccurrenceOrders} from './socialScheduleOrder.js';
 import {projectSharedSocialSourceEvidence} from './socialEvidenceV1.js';
 import {readQuestionRecords} from './linkedQuestions.js';
-import {roster,councilAudience} from '../queries/councilAudience.js';
+import {roster,councilAudience,CouncilUnavailable} from '../queries/councilAudience.js';
 import {type LinkedPolicy,mayReplay,sharedRecording,sharedDeed,linkedPath,linkedPolicy,skillChoices,unavailable} from './linkedHistoryPolicy.js';
 
 type Current=Awaited<ReturnType<typeof collectMyCurrentBattleHistory>>;
@@ -51,6 +51,18 @@ export function boundSkillAnswer(slot:Bag,j:Bag|undefined,revision:string){
  const at=millis(j.at);
  if(!Number.isSafeInteger(at)||!Number.isSafeInteger(millis(slot.createdAt))||at<millis(slot.createdAt))return null;
  return {choice:a.choiceId as string,at,judgmentRef:digest([slot.slotId,a.opportunityRevision,a.version,a.choiceId,at])};
+}
+
+// An old Event can lose its audience or its attested roster. This is a
+// gap in linked history. Do not convert an access failure or transport error.
+export async function replayAudience(db:Firestore,tx:Transaction,actor:Input['actor'],eventId:string,project:string){
+ try{
+  const battles=await roster(db,tx,actor,eventId);
+  return await councilAudience(db,tx,eventId,actor.playerId,actor.authUid,project,battles,Date.now);
+ }catch(error){
+  if(error instanceof CouncilUnavailable)throw unavailable();
+  throw error;
+ }
 }
 
 /** Only call after councilAudience and roster have been revalidated in tx. */
@@ -132,9 +144,7 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
     const ref=db.doc(declarations.council.path('audience-'+eventId));
     if(!(await tx.get(ref)).exists)audiences.set(eventId,null);
     else{
-     const rosterRows=await roster(db,tx,actor,eventId);
-     const {a,until}=await councilAudience(db,tx,eventId,owner,actor.authUid,
-       (env.GCLOUD_PROJECT||env.GOOGLE_CLOUD_PROJECT)!,rosterRows,Date.now);
+     const {a,until}=await replayAudience(db,tx,actor,eventId,(env.GCLOUD_PROJECT||env.GOOGLE_CLOUD_PROJECT)!);
      audiences.set(eventId,a);
      expiresMs=Math.min(expiresMs,until);
     }
@@ -169,6 +179,7 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
    if(slot.slotId!==slotId||slot.respondentPlayerId!==respondent||slot.battleId!==battleId||
      s.counterpartPlayerId!==counterpart||!id(s.incidentId))throw unavailable();
    result.issued!.push({id:slotId,code:'Q01',respondent,counterpart,eventId,eventNumber:occasions.indexOf(eventId)+1});
+   if(m.eventId&&event?.status!=='COMPLETED')continue;
    if(!slot.judgment||!s.q01||!policy.readers.includes(respondent))continue;
    const key=JSON.stringify([seasonId,respondent]);
    if(!losses.has(key))losses.set(key,qualifyThreeBattleLosses(all.filter(x=>x.match.seasonId===seasonId),respondent));

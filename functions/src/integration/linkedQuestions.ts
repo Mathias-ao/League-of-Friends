@@ -10,7 +10,7 @@ import {unavailable,type LinkedPolicy} from './linkedHistoryPolicy.js';
 type Question=NonNullable<HistoricalResult['questions']>[number];
 type Actor={playerId:string;authUid:string};
 type Bag=Record<string,any>;
-const collection=(db:Firestore,owner:string)=>declarations.chronicle.collection(db.collection('players').doc(owner));
+const collection=(db:Firestore,owner:string)=>declarations.chronicle.collection(db.collection('privateChronicle').doc(owner));
 const reflection=(code:string)=>code==='Q02'||code==='Q03';
 const version='LINKED_QUESTION_1';
 const account=(actor:Actor)=>digest([version,actor.playerId,actor.authUid]);

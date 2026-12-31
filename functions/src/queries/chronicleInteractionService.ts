@@ -460,6 +460,26 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
    if(currentToken((await tx.get(item.ref)).data())!==currentToken(item.match))throw stale();
    const linked=mode==='hosted'&&proposed.family==='SKILL_ACKNOWLEDGMENT'&&linkedEnabled(input.env)?
      previewPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),input.actor.playerId):null;
+   if(linked&&!standaloneBattle(item.match)){
+     const event=(await tx.get(input.db.doc('events/'+eventId))).data();
+     if(event?.status!=='COMPLETED'||event.seasonId!==item.match.seasonId)return {created:false,slot:null};
+     // The existing per-respondent marker also serialises pair rest. Binding
+     // questions use separate slots and never consume reflection allowance.
+     const events=[...new Set(current.items.filter(x=>x.orderTuple&&!standaloneBattle(x.match))
+       .map(x=>occasionOf(x.match)))];
+     const ordinal=events.indexOf(eventId);
+     if(ordinal<0)throw stale();
+     for(const earlier of events.slice(Math.max(0,ordinal-2),ordinal)){
+       for(const prior of marker.data()?.occasions?.[earlier]??[]){
+         if(!id(prior))throw stale();
+         const previous=await tx.get(input.db.doc(slotPath(prior,input.actor.playerId)));
+         if(!previous.exists)continue;
+         const old=(await declarations.chronicle.verified(previous,tx)).payload;
+         if(old?.selected?.family==='SKILL_ACKNOWLEDGMENT'&&old.selected.counterpartPlayerId===proposed.counterpartPlayerId)
+           return {created:false,slot:null};
+       }
+     }
+   }
    const q01=linked?{version:'Q01_V1',policyRevision:linked.revision,
      recordings:savedSources.map(s=>sharedRecording(s.source))}:null;
    const opRevision=bindingDigest([proposalDigest,review.data(),appliedPolicy,...(q01?[q01]:[])]);
@@ -653,6 +673,8 @@ export async function actOnMyChronicleInvitation(input:Input,r:Bag){
       throw fail('Binding testimony was already submitted or declined.');
    let changed:Bag;
    if(r.action==='SUBMIT'||r.action==='CORRECT'){
+     if(slot.selected.q01&&selectedItem&&!standaloneBattle(selectedItem.match)&&
+        (await tx.get(input.db.doc('events/'+occasionOf(selectedItem.match)))).data()?.status!=='COMPLETED')throw stale();
      if(slot.selected.q01&&linkedPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),
        input.actor.playerId).revision!==slot.selected.q01.policyRevision)throw stale();
      if(!invitationChoices(slot).includes(r.choiceId)||
@@ -752,6 +774,8 @@ export async function readMyChronicleInvitations(input:Input,r:Bag){
      current=sameApprovedSchedule(m.id,match,event.data()??null,plan?.data()??null,
        planId??null,games.docs.map((g:any)=>({gameId:g.id,game:g.data()})),data.selected.scheduleRevisions);
    }
+    if(current&&data.selected.q01&&!standaloneBattle(m.data()))
+      current=(await input.db.doc('events/'+occasionOf(m.data())).get()).data()?.status==='COMPLETED';
     if(current&&data.selected.q01){
      try{current=linkedPolicy(input.env,(await input.db.doc(linkedPath).get()).data(),
        input.actor.playerId).revision===data.selected.q01.policyRevision;}catch{current=false;}
