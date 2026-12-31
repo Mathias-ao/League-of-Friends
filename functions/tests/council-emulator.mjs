@@ -326,3 +326,32 @@ await approval.update({status:'REVOKED'});
 assert.deepEqual((await read()).entries,[]);
 await assert.rejects(read({seal:lateSeal}));
 console.log('V2 conditional speech boundary passed');
+
+// Separate private binding invitations may share the same Battle. The
+// evaluator, never the caller, supplies the question and its response set.
+const {interact,readQuestionRecords}=await import('../lib/integration/linkedQuestions.js');
+const principal={playerId:'author',authUid:'author'};
+const questions=['BOND','RIVALRY'].map(track=>({id:digest(['controlled',track]),code:'Q11',track,
+ respondent:'author',counterpart:'other',status:'PENDING',after:[1,1,1,0,1],choices:['YES','NOT_YET']}));
+const framePolicy={...extensionPolicy,revision:digest(extensionPolicy),questionCodes:['Q11']};
+const operate=(mode,request={},reader=principal)=>db.runTransaction(async tx=>{
+ const history={issued:[],answers:[]};
+ const slots=await readQuestionRecords(db,tx,reader,framePolicy,history,()=>[1,2,0,clock,0]);
+ if(mode==='answers')return history.answers;
+ return interact(db,tx,reader,{slots,policy:framePolicy,expiresMs:clock+1,
+  anchors:[{battleId:'main',eventId,eventNumber:1,sourceRevision:'approved-demo',games:['g']}]},questions,mode,request,clock);
+});
+const firstQuestion=(await operate('offer')).invitation;
+assert.ok((await operate('offer')).invitation);
+assert.equal((await operate('list')).length,2);
+assert.equal(await operate('offer'),null);
+const submitQuestion={action:'SUBMIT',requestId:'emulator-confirm',choiceId:'YES',confirmed:true,expectedRevision:1,
+ battleId:'main',linkedSlotId:firstQuestion.slotId,opportunityRevision:firstQuestion.opportunityRevision};
+const otherReader={playerId:'other',authUid:'other'};
+await assert.rejects(operate('act',submitQuestion,otherReader));
+assert.equal((await operate('act',submitQuestion)).idempotent,false);
+assert.equal((await operate('act',submitQuestion)).idempotent,true);
+assert.equal((await operate('answers')).length,1);
+assert.deepEqual(await operate('answers',{},otherReader),[]);
+assert.deepEqual(await operate('answers',{},{...principal,authUid:'replacement'}),[]);
+console.log('Private linked invitations passed');

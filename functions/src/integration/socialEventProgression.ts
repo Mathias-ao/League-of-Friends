@@ -1,3 +1,5 @@
+import {linkedFindings} from './linkedFindings.js';
+import {interact} from './linkedQuestions.js';
 import {linkedEnabled,unavailable} from './linkedHistoryPolicy.js';
 import {collectLinkedReplay} from './linkedHistory.js';
 import {battleOccurrenceEvidenceEnabled} from './battleOccurrence.js';
@@ -23,7 +25,7 @@ const repRule=(track:string)=>track==='CHIVALRY'?'CH2':track==='CRUELTY'?'C1':'G
 export function projectSocialEventProgression(owner:string,
   current:Pick<Current,'battles'|'occurrenceBattles'>&Partial<Pick<Current,'progressionExcludedBattles'>>,
   deeds:readonly QualifiedEventEvidence[],occurrenceEnabled:boolean,recording?:RecordingCompetitionEvidence,
-  privateReplay?:{orders?:ReturnType<typeof deriveScopedOccurrenceOrders>;linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
+  privateReplay?:{anchors?:{battleId:string}[];policy?:{questionCodes:string[]};orders?:ReturnType<typeof deriveScopedOccurrenceOrders>;linkedHistory:LinkedHistory;treachery?:StrictTreacheryInput[]}){
   // Supplied only by trusted server readers and the private calibration runner. No callable accepts snapshots.
   // Cross-track gates and career limits need the complete timeline, not a series
   // of independently evaluated per-track projections.
@@ -178,6 +180,9 @@ export function projectSocialEventProgression(owner:string,
         const claim=eligible.length===1?eligible[0].claim:null;
         return {...a,claimId:claim?.claimId,claimRevision:claim?.claimRevision};
       })};
+    if(privateReplay.anchors&&privateReplay.policy?.questionCodes.length){
+      linkedHistory.findings=linkedFindings(current,privateReplay.anchors.map(a=>a.battleId),effects,privateReplay.policy.questionCodes);
+    }
     const history=evaluateHistory({calibration,linkedHistory,treachery:privateReplay.treachery,
       chapters:prepared.flatMap(g=>g.inputs.chapters),eventContributions:prepared.flatMap(g=>g.inputs.eventContributions),
       effects,actorWitnesses:prepared.flatMap(g=>g.inputs.actorWitnesses)});
@@ -189,13 +194,14 @@ export function projectSocialEventProgression(owner:string,
 
 /** Server only. Never return the raw history, audit or questions from a callable. Consent and testimony are read in the
  * same transaction that verifies current membership, Battle and source. */
-export async function readMySocialEventProgression(input:Input){
-  if(linkedEnabled(input.env)){
+export async function linkedProgression(input:Input,question?:{mode:'offer'|'list'|'act';request:Record<string,unknown>}){
+    if(!linkedEnabled(input.env))throw unavailable();
+    let response:unknown;
     if(!input.request||Array.isArray(input.request)||typeof input.request!=='object'||Object.keys(input.request).length)throw unavailable();
     const {collectV1Sources}=await import('../queries/getMyCommonSocialHistory.js');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
     try{
-      const sources=await collectV1Sources(input,controller,Date.now(),()=>controller.signal.throwIfAborted());
+      const sources=await collectV1Sources({...input,linkedPreview:true},controller,Date.now(),()=>controller.signal.throwIfAborted());
       const {current,policy,qualified,pendingSources}=sources;
       if(pendingSources.length)throw unavailable();
       const recording=qualified(input.actor.playerId);
@@ -207,12 +213,21 @@ export async function readMySocialEventProgression(input:Input){
           reckoningEnabled:input.env.AOF_RECKONING_V1==='enabled'});
         replay=await collectLinkedReplay(input,tx,current,policy.revision,sources.bound);
         await policy.revalidate(tx);
+        if(question){
+          const groups=projectSocialEventProgression(input.actor.playerId,current,facts,true,recording,replay);
+          if(groups.some(g=>g.missingBattles.length||g.history.projections.some(p=>p.status==='PENDING')))throw unavailable();
+          response=await interact(input.db,tx,input.actor,replay,groups.flatMap(g=>g.history.questions??[]),
+            question.mode,question.request);
+        }
       });
       controller.signal.throwIfAborted();
       if(!replay||Date.now()>=replay.expiresMs)throw unavailable();
-      return projectSocialEventProgression(input.actor.playerId,current,facts,true,recording,replay);
+      return {response,groups:question?[]:projectSocialEventProgression(input.actor.playerId,current,facts,true,recording,replay)};
     }finally{clearTimeout(timer);}
-  }
+}
+
+export async function readMySocialEventProgression(input:Input){
+  if(linkedEnabled(input.env))return (await linkedProgression(input)).groups;
   const current=await collectMyCurrentBattleHistory({...input,includeScheduleOrder:true,includeLegacyEnrichment:false});
   const actual=battleOccurrenceEvidenceEnabled(input.env);
   let facts:QualifiedEventEvidence[]=[];

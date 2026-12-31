@@ -105,7 +105,7 @@ export interface LinkedHistory {
     revision:string;status:'QUALIFIED';kind:string;a:string;b:string;winner?:string;incidentId?:string}>;
 }
 export interface HistoricalResult {
-  questions?:Array<{id:string;code:string;respondent:string;counterpart:string;status:'PENDING'|'ANSWERED'}>;
+  questions?:Array<{id:string;code:string;respondent:string;counterpart:string;after:number[];track:string|null;choices:string[];status:'PENDING'|'ANSWERED'}>;
   version: typeof VERSION; sharedContract: 'AOF_SOCIAL_V1_SHARED_1';
   inputDigest: string; projectionRevision: string; policy: PolicyRef;
   publicationAllowed: boolean; officialWrites: false;

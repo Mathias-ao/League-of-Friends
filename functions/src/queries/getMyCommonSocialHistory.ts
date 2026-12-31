@@ -41,7 +41,7 @@ export async function collectV1Sources(input:Input,controller:AbortController,st
   officialBattleIds?:readonly string[]){
     const policy=await loadEuTestSocialPolicyV1(input.db,input.env);check();
     const current=await collectMyCurrentBattleHistory({...input,officialBattleIds,maxOwnGames:COMMON_SOCIAL_HISTORY_MAX_OWN_GAMES,
-      projection:'SOCIAL',includeScheduleOrder:true,includeLegacyEnrichment:true});check();
+      projection:input.linkedPreview&&linkedEnabled(input.env)?'LINKED_SOCIAL':'SOCIAL',includeScheduleOrder:true,includeLegacyEnrichment:true});check();
     const {bound,pendingSources,context}=await deriveHostedSources({db:input.db,bucket:input.bucket,env:input.env,current,
       concurrency:COMMON_SOCIAL_HISTORY_DERIVATION.concurrency,inFlightByteCap:COMMON_SOCIAL_HISTORY_DERIVATION.inFlightByteCap,
       deadlineAtMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.deadlineMs,answerByMs:started+COMMON_SOCIAL_HISTORY_DERIVATION.answerMs,

@@ -20,7 +20,7 @@ export interface PrivateChronicleInvitations {
   invitations:PrivateChronicleInvitation[];officialEffects:[];narratorAuthority:'FACTUAL_SOURCE_ONLY';testOnly:boolean;
 }
 export interface ChronicleInvitationAction {
-  battleId:string;requestId:string;expectedRevision:number;opportunityRevision:string;
+  linkedSlotId?:string;battleId:string;requestId:string;expectedRevision:number;opportunityRevision:string;
   action:'SUBMIT'|'DEFER'|'DECLINE';
   choiceId?:string;confirmed?:true;privateNote?:string;
 }

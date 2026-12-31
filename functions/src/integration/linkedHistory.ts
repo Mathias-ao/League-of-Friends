@@ -8,6 +8,7 @@ import {invitationSlotId} from '../domain/socialV1.js';
 import {qualifyThreeBattleLosses,verifiedOccurrence,occasionId} from './battleOccurrence.js';
 import {deriveScopedOccurrenceOrders} from './socialScheduleOrder.js';
 import {projectSharedSocialSourceEvidence} from './socialEvidenceV1.js';
+import {readQuestionRecords} from './linkedQuestions.js';
 import {roster,councilAudience} from '../queries/councilAudience.js';
 import {type LinkedPolicy,mayReplay,sharedRecording,sharedDeed,linkedPath,linkedPolicy,skillChoices,unavailable} from './linkedHistoryPolicy.js';
 
@@ -90,7 +91,7 @@ export async function currentCouncilStatements(db:Firestore,tx:Transaction,polic
 /** Called inside the same transaction that checks the full owner roster, every
  * READY Game, current results, schedules and the social policy. No DTO input. */
 export async function collectLinkedReplay(input:Input,tx:Transaction,current:Current,socialRevision:string,
- bound:Parameters<typeof projectSharedSocialSourceEvidence>[1]=[]){
+ bound:Parameters<typeof projectSharedSocialSourceEvidence>[1]=[],privateSurface=true){
  const {env,actor}=input,owner=actor.playerId,db:Firestore=input.db;
  const policy=linkedPolicy(env,(await tx.get(db.doc(linkedPath))).data(),owner);
  const skill=readHostedSkillPolicy(env,(await tx.get(db.doc('runtimePolicies/chroniclePrivateSkillV1'))).data());
@@ -107,7 +108,15 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
  const ordered=[...all].sort((a,b)=>ranks.get(a.battleId)!-ranks.get(b.battleId)!);
  if(ordered.some((b,i)=>ranks.get(b.battleId)!==i+1))throw unavailable();
  const times=ordered.map(b=>verifiedOccurrence(b)!);
- const result:LinkedHistory={version:'LINKED_HISTORY_1',complete:true,battles:[],statements:[],issued:[],skillReflections:[]};
+ // Keep a chapter's identity stable when a later Battle is added. A changed
+ // ordering or a corrected earlier source still invalidates dependent gates.
+ let prefix='LINKED_CHAPTER_1';
+ for(const [index,b] of ordered.entries()){
+  prefix=digest([prefix,b.battleId,times[index].binding,times[index].revision]);
+  for(const order of orders)if(order.battleId===b.battleId&&order.order)
+    order.order={...order.order,key:'linked-'+prefix};
+ }
+ const result:LinkedHistory={version:'LINKED_HISTORY_1',complete:true,battles:[],statements:[],issued:[],answers:[],findings:[],escalations:[],skillReflections:[]};
  const occasions=[...new Set(ordered.map(b=>occasionId(b.match)))];
  const audiences=new Map<string,Bag|null>();
  let expiresMs=policy.expiresMs;
@@ -146,6 +155,9 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
   // Both directions of the same official 1v1 are present in the owner's
   // complete pair history. Never collect an unrelated opponent's answers.
   for(const respondent of humans){
+   // An incoming answer is restricted to internal reconciliation. A player's
+   // standing, invitations and summaries must be invariant to an opponent's reply.
+   if(privateSurface&&respondent!==owner)continue;
    if(!mayReplay(policy,owner,respondent,eventId,policy.decisionRef,'incomingQ01'))continue;
    const slotId=invitationSlotId(battleId,respondent);
    const ref=db.doc('matches/'+battleId+'/'+declarations.chronicle.path(slotId));
@@ -199,5 +211,16 @@ export async function collectLinkedReplay(input:Input,tx:Transaction,current:Cur
   }
  }
  if(Date.now()>=expiresMs)throw unavailable();
- return {linkedHistory:result,orders,expiresMs};
+ const anchors=ordered.map((b,index)=>{
+  const eventId=occasionId(b.match);
+  return {battleId:b.battleId,eventId,eventNumber:occasions.indexOf(eventId)+1,
+   sourceRevision:digest([times[index].binding,times[index].revision]),
+   games:orders.filter(o=>o.battleId===b.battleId).sort((a,b)=>a.order!.game-b.order!.game).map(o=>o.gameId)};
+ });
+ const slots=await readQuestionRecords(db,tx,actor,policy,result,(at,battleId,sourceRevision)=>{
+  const index=anchors.findIndex(b=>b.battleId===battleId&&b.sourceRevision===sourceRevision);
+  return index<0?null:voicePosition(times,at,index+1);
+ });
+ if(Date.now()>=expiresMs)throw unavailable();
+ return {linkedHistory:result,orders,expiresMs,anchors,slots,policy};
 }

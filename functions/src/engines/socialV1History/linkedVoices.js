@@ -24,13 +24,13 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
  const questions=[],answers=unique(input.answers??[]),battles=unique(input.battles);
  const eligible=(battleId,eventId)=>battles.find(b=>b.battleId===battleId&&b.eventId===eventId&&b.officialMain===true);
  check(new Set(battles.map(b=>b.battleId)).size===battles.length);
- const ask=(code,respondent,counterpart,basis,choices,after)=>{
+ const ask=(code,respondent,counterpart,basis,choices,after,track)=>{
   const id=hash([input.version,code,respondent,counterpart,basis]);
   const rows=answers.filter(a=>a.id===id&&a.respondent===respondent&&a.status==='CURRENT'&&a.judgmentRef);
   check(rows.length<=1);
   const answer=rows.find(a=>position(a.position)&&cmp(after,a.position)<0);
   if(answer)check(choices.includes(answer.choice));
-  if(!questions.some(q=>q.id===id))questions.push({id,code,respondent,counterpart,status:answer?'ANSWERED':'PENDING'});
+  if(!questions.some(q=>q.id===id))questions.push({id,code,respondent,counterpart,after,track:track??null,choices,status:answer?'ANSWERED':'PENDING'});
   return answer;
  };
  const anchors=new Map(),lifetime=new Map(),drama=new Map(),events=new Set(),seasons=new Set();
@@ -253,7 +253,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(!o||o.stage<3)return true;
   const {fromPlayerId,toPlayerId}=s.subject;
   const a=ask('Q08',fromPlayerId,toPlayerId,[key(s.subject),prefixes.get(key(s.subject)),prefixes.get(key(o.subject))],
-   ['SOFTENED','DID_NOT','UNCERTAIN'],at);
+   ['SOFTENED','DID_NOT','UNCERTAIN'],at,s.subject.track);
   if(a?.choice!=='SOFTENED')return false;
   transition(o,2,at);
   return true;
@@ -272,7 +272,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(!mutual&&!(track==='HOSTILITY'&&anchors.get(k)?.size>=4))return false;
   const basis=[k,prefixes.get(k),prefixes.get(reverse)];
   if(pending.has(k))return false;
-  const a=ask('Q11',fromPlayerId,toPlayerId,basis,['YES','NOT_YET'],at);
+  const a=ask('Q11',fromPlayerId,toPlayerId,basis,['YES','NOT_YET'],at,track);
   if(!a)pending.set(k,true);
   if(a?.choice!=='YES'||!crossing(s,at))return false;
   return true;
@@ -308,7 +308,7 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   if(track==='RIVALRY'&&![row.a,row.b].includes(row.winner))return;
   const basis=[row.battleId,row.gameId,row.sourceAuthority,row.revision,row.kind,row.winner,at,...dirs.map(d=>prefixes.get(key(d)))];
   const replies=dirs.map(d=>ask('Q12',d.fromPlayerId,d.toPlayerId,basis,
-    track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'],at)?.choice);
+    track==='RIVALRY'?['SUPERIOR','EASY','WORTH','NEITHER']:['YES','NO'],at,track)?.choice);
   if(replies.some(a=>!a))return;
   const loser=row.a===row.winner?1:0,friendly=replies.every(a=>a==='WORTH');
   dirs.forEach((d,i)=>{

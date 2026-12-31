@@ -8,11 +8,11 @@ import {HttpsError} from 'firebase-functions/v2/https';
 export const linkedPath='runtimePolicies/linkedHistoryV1';
 export const skillChoices=['GREATER_COMMAND','MAY_SURPASS','EQUALS','UNCERTAIN'];
 export const linkedEnabled=(env:NodeJS.ProcessEnv)=>env.AOF_LINKED_HISTORY==='private-v1'&&hostedSkillEnvironment(env);
-export const unavailable=()=>new HttpsError('failed-precondition','Linked history is awaiting current private evidence.');
+export const unavailable=()=>new HttpsError('failed-precondition','Linked history is awaiting current private evidence.',{linkedHistory:'PENDING'});
 type Grant={eventId:string;decisionRef:string;incomingH1:boolean;incidentContext:boolean;
  reader?:string;author?:string;incomingQ01?:boolean;incomingCouncil?:boolean};
 export type LinkedPolicy={revision:string;decisionRef:string;socialPolicyRevision:string;skillPolicyRevision:string;
- readers:string[];disclosures:Grant[];expiresMs:number};
+ questionCodes:string[];readers:string[];disclosures:Grant[];expiresMs:number};
 
 // An independent authority for private simulation. Older skill invitations explicitly
 // excluded relationship interpretation and cannot be upgraded by changing a flag.
@@ -27,7 +27,14 @@ export function linkedPolicy(env:NodeJS.ProcessEnv,p:any,owner:string,now=Date.n
    !env.AOF_CHRONICLE_PRIVATE_POLICY_SHA256||p.skillPolicyRevision!==env.AOF_CHRONICLE_PRIVATE_POLICY_SHA256||
    !p.socialPolicyRevision||p.q01Version!=='Q01_V1')throw unavailable();
  return {revision,decisionRef:p.decisionRef,socialPolicyRevision:p.socialPolicyRevision,skillPolicyRevision:p.skillPolicyRevision,
+   questionCodes:Array.isArray(p.questionCodes)?p.questionCodes.filter((c:unknown)=>typeof c==='string'&&['Q02','Q03','Q08','Q11'].includes(c)):[],
    readers:p.readers,disclosures:p.disclosures,expiresMs:p.expiresMs};
+}
+
+// An optional preview cannot revoke the underlying Chronicle or standing.
+export function previewPolicy(...args:Parameters<typeof linkedPolicy>){
+ try{return linkedPolicy(...args);}
+ catch(error){if(error instanceof HttpsError)return null;throw error;}
 }
 
 // Incoming testimony can affect even the reader's own direction. An Event

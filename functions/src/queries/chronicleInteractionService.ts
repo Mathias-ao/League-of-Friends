@@ -1,4 +1,4 @@
-import {sharedRecording,linkedPath,linkedEnabled,linkedPolicy,skillChoices} from '../integration/linkedHistoryPolicy.js';
+import {sharedRecording,linkedPath,linkedEnabled,previewPolicy,linkedPolicy,skillChoices} from '../integration/linkedHistoryPolicy.js';
 import {declare} from '../services/evidenceWriter.js';
 import {declarations,gameClaimPath,occurrenceRef,readEvidence,replayPath,replayRef} from '../services/evidenceReader.js';
 import {contractIdentity,contractNamesBattle,occasionId,standaloneBattle} from '../integration/battleOccurrence.js';
@@ -383,10 +383,22 @@ async function verifyCurrent(tx:any,input:Input,selected:Bag,sourceRows:any[]){
       claim.data()?.sourceHash!==sourceId)throw stale();
  }
 }
+async function linkedInteraction(input:Input,mode:'offer'|'list'|'act',request:Bag){
+ if(!linkedEnabled(input.env))return null;
+ const policy=previewPolicy(input.env,(await input.db.doc(linkedPath).get()).data(),input.actor.playerId);
+ if(!policy?.questionCodes.length)return null;
+ const {linkedProgression}=await import('../integration/socialEventProgression.js');
+ return (await linkedProgression({...input,request:{}},{mode,request})).response;
+}
+
 export async function offerMyChronicleInvitation(input:Input,r:Bag){
  const mode=chronicleInteractionMode(input.env);
  requireFields(r,mode==='hosted'?[]:['battleId']);
  if(mode==='emulator'&&!id(r.battleId))throw invalid();
+ if(mode==='hosted'){
+  const linked=await linkedInteraction(input,'offer',r);
+  if(linked)return linked;
+ }
  const current=await cohort(input,mode);
  const markerRef=input.db.doc('players/'+input.actor.playerId+'/chronicleRareControls/v1');
  const markerBefore=mode==='hosted'?await markerRef.get():null;
@@ -447,7 +459,7 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
      hosted:mode==='hosted',occurrenceToken:item.occurrenceToken},savedSources);
    if(currentToken((await tx.get(item.ref)).data())!==currentToken(item.match))throw stale();
    const linked=mode==='hosted'&&proposed.family==='SKILL_ACKNOWLEDGMENT'&&linkedEnabled(input.env)?
-     linkedPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),input.actor.playerId):null;
+     previewPolicy(input.env,(await tx.get(input.db.doc(linkedPath))).data(),input.actor.playerId):null;
    const q01=linked?{version:'Q01_V1',policyRevision:linked.revision,
      recordings:savedSources.map(s=>sharedRecording(s.source))}:null;
    const opRevision=bindingDigest([proposalDigest,review.data(),appliedPolicy,...(q01?[q01]:[])]);
@@ -487,6 +499,11 @@ export async function offerMyChronicleInvitation(input:Input,r:Bag){
  */
 export async function actOnMyChronicleInvitation(input:Input,r:Bag){
  const mode=chronicleInteractionMode(input.env);
+ if(mode==='hosted'&&r?.linkedSlotId!==undefined){
+  const result=await linkedInteraction(input,'act',r);
+  if(!result)throw stale();
+  return result;
+ }
  requireFields(r,['battleId','requestId','expectedRevision','opportunityRevision',
    'action','choiceId','privateNote','confirmed','reason']);
  if(!id(r.battleId)||!id(r.requestId)||!Number.isSafeInteger(r.expectedRevision)||
@@ -741,6 +758,10 @@ export async function readMyChronicleInvitations(input:Input,r:Bag){
     }
     invitations.push({...visibility(data,current?game.data():null),sourceCurrent:!!current});
  }
+ if(mode==='hosted'){
+  const linked=await linkedInteraction(input,'list',r);
+  if(Array.isArray(linked))invitations.push(...linked);
+ }
  return {version:CHRONICLE_INTERACTION_VERSION,visibility:'OWNER_ONLY',
    ownerPlayerId:input.actor.playerId,invitations,officialEffects:[],
    narratorAuthority:'FACTUAL_SOURCE_ONLY',testOnly:mode==='emulator'};
@@ -801,11 +822,11 @@ const unlocked=async(actor:Actor)=>{await assertBookUnlocked({db,actor,env:proce
 const envInput=(actor:Actor)=>({db,actor,env:process.env,
  bucket:getStorage().bucket(process.env.REPLAY_BUCKET||
    (process.env.GCLOUD_PROJECT||'')+'.appspot.com')});
-export const offerChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
+export const offerChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},
  async request=>offerMyChronicleInvitation(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
-export const actOnChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
+export const actOnChronicleInvitation=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},
  async request=>actOnMyChronicleInvitation(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
-export const getMyChronicleInvitations=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
+export const getMyChronicleInvitations=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB',secrets:['REPLAY_WORKER_AUTH_TOKEN']},
  async request=>readMyChronicleInvitations(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));
 export const getMyChronicleSubmission=onCall({...callableOptions,timeoutSeconds:120,memory:'1GiB'},
  async request=>readMyChronicleSubmission(envInput(await unlocked(await requireLeaguePlayer(request))),request.data));

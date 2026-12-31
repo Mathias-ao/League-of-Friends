@@ -1,5 +1,5 @@
 import {roster,councilAudience} from './councilAudience.js';
-import {sharedDeed,linkedPath,linkedEnabled,linkedPolicy,disclosureExtension} from '../integration/linkedHistoryPolicy.js';
+import {sharedDeed,linkedPath,linkedEnabled,previewPolicy,disclosureExtension} from '../integration/linkedHistoryPolicy.js';
 import {Timestamp} from 'firebase-admin/firestore';
 import {declare} from '../services/evidenceWriter.js';
 import {declarations} from '../services/evidenceReader.js';
@@ -126,12 +126,8 @@ async function permit(tx:Transaction,eventId:string,owner:string,env:NodeJS.Proc
  const base=await basePermit(tx,eventId,owner,env,now);
  if(!base||!linkedEnabled(env)||env.AOF_COUNCIL!=='speech-v2')return base;
  const [policyDoc,existing]=await tx.getAll(db.doc(linkedPath),extensionRef(eventId,owner));
- let policy;
- try{policy=linkedPolicy(env,policyDoc.data(),owner,now());}
- catch(error){
-  if(!(error instanceof HttpsError))throw error;
-  return base;
- }
+ const policy=previewPolicy(env,policyDoc.data(),owner,now());
+ if(!policy)return base;
  const ext=disclosureExtension(policy,base,owner);
  const active=ext&&existing.exists&&bindingDigest(existing.data())===bindingDigest(ext);
  if(write&&ext&&!active)tx.set(existing.ref,ext);

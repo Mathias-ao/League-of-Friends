@@ -489,7 +489,10 @@ test('hosted Q01 uses the reviewed third loss, an immutable explicit answer and 
     assert.deepEqual(denied.linkedHistory.issued,[]);
     assert.deepEqual(denied.linkedHistory.skillReflections,[]);
     f.rows.set(linkedPath,linked);
-    const allowed=await collectLinkedReplay(second,tx,other,'social-v1');
+    const privateView=await collectLinkedReplay(second,tx,other,'social-v1');
+    assert.deepEqual(privateView.linkedHistory.skillReflections,[]);
+    assert.deepEqual(privateView.linkedHistory.issued,[]);
+    const allowed=await collectLinkedReplay(second,tx,other,'social-v1',[],false);
     assert.equal(allowed.linkedHistory.skillReflections.length,1);
     const counterpart=allowed.linkedHistory.skillReflections[0];
     assert.notEqual(counterpart.sourceAuthority,result.skillReflections[0].sourceAuthority);

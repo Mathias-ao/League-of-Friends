@@ -294,3 +294,103 @@ test('only greater command releases Rivalry III regression, and it adds no weake
  assert.equal(stage(f.run(),'RIVALRY').stage,2);
  a.choice='MAY_SURPASS';assert.equal(stage(f.run(),'RIVALRY').stage,3);
 });
+
+import {db} from '../lib/config/firebase.js';
+import {memoryFirestore} from './support/memory-firestore.mjs';
+import {interact,readQuestionRecords} from '../lib/integration/linkedQuestions.js';
+
+test('private Recognition from a multi-Season replay survives later history, never crosses accounts and loses a corrected prefix',async()=>{
+ const rows=memoryFirestore(),f=fixture(),actor={playerId:'a',authUid:'uid-a'};
+ const policy={readers:['a','b'],questionCodes:['Q11'],revision:'private-version'};
+ const anchors=[];
+ // Position 0 is not a real Battle rank.
+ for(let n=1;n<=7;n++){
+  for(const p of ['a','b'])f.episode(n,'R2',p);
+  anchors.push({battleId:'b'+n,eventId:'e'+n,eventNumber:n,games:['g'],sourceRevision:'source'+n});
+ }
+ const run=(mode,request={},reader=actor)=>db.runTransaction(async tx=>{
+  const history={...f.linkedHistory,issued:[],answers:[]};
+  const slots=await readQuestionRecords(db,tx,reader,policy,history,()=>[7,2,0,100,0]);
+  const out=evaluateHistory({...f.data,linkedHistory:history});
+  if(mode==='history')return out;
+  return interact(db,tx,reader,{slots,anchors,policy,expiresMs:200},out.questions,mode,request,100);
+ });
+ assert.equal(stage(await run('history'),'RIVALRY').stage,2);
+ const {invitation}=await run('offer');
+ assert.equal(invitation.family,'Q11_RIVALRY');
+ assert.doesNotMatch(JSON.stringify(invitation),/stage|bank|units|threshold|judgment|asked|sourceRevision/i);
+ assert.equal(await run('offer'),null);
+ const req={linkedSlotId:invitation.slotId,battleId:invitation.battleId,opportunityRevision:invitation.opportunityRevision,
+  expectedRevision:1,requestId:'recognise',action:'SUBMIT',choiceId:'YES',confirmed:true};
+ await assert.rejects(run('act',{...req,confirmed:false}));
+ await assert.rejects(run('act',{...req,choiceId:'SUPERIOR'}));
+ await assert.rejects(run('act',{...req,respondent:'b'}));
+ await assert.rejects(run('act',req,{playerId:'b',authUid:'uid-b'}));
+ const other={playerId:'b',authUid:'uid-b'},before=await run('history',{},other);
+ assert.equal((await run('act',req)).idempotent,false);
+ assert.equal((await run('act',req)).idempotent,true);
+ assert.equal(stage(await run('history'),'RIVALRY').stage,3);
+ assert.deepEqual(await run('history',{},other),before);
+ assert.deepEqual(await run('list',{},other),[]);
+ assert.deepEqual(await run('list',{},{...actor,authUid:'relinked'}),[]);
+ assert.equal(stage(await run('history',{},{...actor,authUid:'relinked'}),'RIVALRY').stage,2);
+ for(let n=8;n<=35;n++)f.episode(n,'R2','b');
+ assert.equal(stage(await run('history'),'RIVALRY').stage,3);
+ const saved=f.data.effects.splice(0,1)[0];
+ assert.notEqual(stage(await run('history'),'RIVALRY').stage,3);
+ f.data.effects.unshift(saved);
+ assert.equal(stage(await run('history'),'RIVALRY').stage,3);
+ assert.equal([...rows.keys()].filter(k=>k.endsWith('/judgments/v1')).length,1);
+});
+
+test('server attaches a Q02 finding only to unpaid help after three distinct proven opposing Battles',()=>{
+ const rows=[1,2,3].map(n=>bound(n));
+ rows.push(bound(4,{protective:true,season:'s2'}));
+ const current=world(rows,{official:true});
+ for(const b of current.battles)for(const g of b.sources){
+  const players=g.source.roster.map((p,n)=>({replaySlot:p.replaySlot,lobbyTeamIdRaw:n+1}));
+  g.source.roster=g.source.roster.map((p,n)=>({...p,teamId:String(n+1)}));
+  g.statistics={matchFacts:{rules:{lockTeams:{status:'DECODED',value:true}},players}};
+ }
+ const linkedHistory={version:'LINKED_HISTORY_1',complete:true,statements:[],answers:[],issued:[],battles:[
+  {battleId:'b4',eventId:'e4',seasonId:'s2',humans:['p1','p2'],officialMain:true,settled:true,end:1,result:'result'}]};
+ const replay={linkedHistory,anchors:current.battles.map(b=>({battleId:b.battleId})),policy:{questionCodes:['Q02']}};
+ const read=()=>projectSocialEventProgression('p2',current,[],true,bind(rows,()=>true,'p2'),replay)[0].history;
+ const q=read().questions.find(q=>q.code==='Q02');
+ assert.equal(q?.respondent,'p2');assert.equal(q.counterpart,'p1');
+ linkedHistory.answers.push({id:q.id,respondent:'p2',choice:'IMPORTANT',judgmentRef:'confirmed',status:'CURRENT',position:[5000,2,0,1,1]});
+ assert.equal(total(read(),'BOND','p1'),2);assert.equal(total(read(),'BOND','p2'),0);
+ current.occurrenceBattles[3].match.mercenary={mercenaryPlayerId:'p1'};
+ assert.equal(read().questions.length,0);
+ delete current.occurrenceBattles[3].match.mercenary;
+ current.battles[0].sources[0].statistics.matchFacts.rules.lockTeams.value=false;
+ assert.equal(read().questions.length,0);
+});
+
+import {profileStatistics} from '../lib/integration/profileStatistics.js';
+import {standard} from './support/game-conditions.mjs';
+test('Q03 requires qualified directed raids, a second recorded target and a current incident',()=>{
+ const rows=[bound(1)];
+ const current=world(rows,{official:true}),game=current.battles[0].sources[0];
+ const roster=['p1','p2','p3','p4'].map((playerId,n)=>({playerId,replaySlot:n+1,teamId:n===0||n===3?'a':'b'}));
+ game.source.roster=roster;
+ const raids=Array.from({length:8},(_,n)=>({victimPlayerId:n===2||n===5?3:2,startedAtMs:n*1000,endedAtMs:n*1000+100}));
+ const raw={gameConditions:standard(4),matchFacts:{rules:{lockTeams:{status:'DECODED',value:true}},
+  players:roster.map(p=>({replaySlot:p.replaySlot,lobbyTeamIdRaw:p.teamId==='a'?1:2}))},
+  participants:roster.map(p=>({replaySlot:p.replaySlot,military:{engagements:{raidEvidence:{initiatedEpisodes:p.playerId==='p1'?raids:[]}}}}))};
+ const linkedHistory={version:'LINKED_HISTORY_1',complete:true,statements:[],answers:[],issued:[],battles:[
+   {battleId:'b1',eventId:'e1',seasonId:'s1',humans:roster.map(p=>p.playerId),officialMain:true,settled:true,end:1,result:'result'}]};
+ const replay={linkedHistory,anchors:[{battleId:'b1'}],policy:{questionCodes:['Q03']}};
+ const read=()=>{
+  game.statistics=profileStatistics(raw,2,'LINKED_SOCIAL');
+  return projectSocialEventProgression('p2',current,[],true,bind(rows,()=>true,'p2'),replay)[0].history;
+ };
+ const q=read().questions.find(q=>q.code==='Q03');
+ assert.equal(q?.respondent,'p2');
+ linkedHistory.answers.push({id:q.id,respondent:'p2',choice:'WORTHY',judgmentRef:'explicit',status:'CURRENT',position:[2000,2,0,1,1]});
+ assert.equal(total(read(),'RIVALRY','p1'),2);assert.equal(total(read(),'RIVALRY','p2'),.5);
+ raids[0].victimPlayerId=3;assert.equal(read().questions.length,0);
+ for(const r of raids)r.victimPlayerId=2;
+ assert.equal(read().questions.length,0);
+ assert.equal(total(read(),'RIVALRY','p2'),0);
+});
