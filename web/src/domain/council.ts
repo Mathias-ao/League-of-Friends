@@ -1,4 +1,4 @@
-export type Choice={recipient:string;name:string;revision:string;battleId?:string;phrases?:string[];words?:string;until?:number};
+export type Choice={context?:{game:number;second:number};recipient:string;name:string;revision:string;battleId?:string;phrases?:string[];words?:string;until?:number};
 export type Statement={author:string;recipient:string;name:string;battleId:string;at:number;words:string;
  slot:'grievance'|'honour'|'reply';corrected:boolean};
 export type CouncilView={eventId:string;owner:string;state:'OPEN'|'SEALED'|'STALE'|'HELD';pending:boolean;
@@ -16,7 +16,7 @@ export function visibleCouncil(view:CouncilView,owner:string,eventId:string,open
   if(!view.audience.includes(owner)||!Number.isFinite(view.expiresAt)||view.expiresAt!<=now)throw Error('Council closed');
   const visible=(c:{name:string})=>allowed||!['Worthy Adversary','Undaunted Spirit'].includes(c.name);
   return {...view,detailsAvailable:allowed,pending:allowed&&view.pending,entries:view.entries?.filter(visible),
-   choices:view.choices.filter(c=>visible(c)&&c.until!>now)};
+   choices:view.choices.filter(c=>(allowed||c.name===universal||c.name==='Reply')&&c.name!=='Undaunted Spirit'&&c.until!>now)};
  }
  if(allowed)return view;
  const choices=view.choices.filter(c=>c.name===universal);

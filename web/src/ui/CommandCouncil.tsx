@@ -113,7 +113,7 @@ export function CommandCouncil({repository,snapshot,authUid,data,evidence,previe
     active?.state==='HELD'?'Your private seal is held.':
     active?.state==='OPEN'?'Choose a fellow participant’s shield to honour them.':
     !failed?'Consulting the record…':''}
-    {active?.state==='OPEN'&&active.choices.some(c=>active.audience?['Worthy Adversary','Undaunted Spirit'].includes(c.name):c.name!==universal)&&' A quill marks additional choices.'}
+    {active?.state==='OPEN'&&active.choices.some(c=>c.name!==universal&&c.name!=='Reply')&&' A quill marks additional choices.'}
     {checking?' Checking Battle records…':active?.pending?' Some records are pending. Refresh later for further choices.':''}
    </span>
    {failed&&<span role="alert">Unable to verify the full record. Refresh to check your seal.</span>}

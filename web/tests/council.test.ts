@@ -72,3 +72,13 @@ test('select a shield, choose and confirm once. Teams, FFA and unavailable state
   }
  }finally{await act(async()=>root.unmount());dom.window.close();}
 });
+
+test('the veil and expiry remove recorded choices while signed words remain attributed',()=>{
+ const names=['Honourable Conduct','Worthy Adversary','Faithful Companion','Olive Branch','Broken Trust','Malice','Other grievance'];
+ const speech={...view,audience:['a','b'],choices:names.map(name=>({name,recipient:'b',revision:name,until:80}))};
+ const offered=(open:boolean,time:number)=>visibleCouncil(speech,'a','e',open,time).choices.map(c=>c.name);
+ assert.deepEqual(offered(false,1),['Honourable Conduct']);
+ assert.deepEqual(offered(true,1),names);
+ assert.deepEqual(offered(true,80),[]);
+ assert.throws(()=>offered(true,100));
+});

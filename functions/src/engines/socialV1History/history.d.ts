@@ -83,7 +83,26 @@ export interface HistoricalProjection {
   transitions: Array<{kind: 'UP' | 'DOWN' | 'EXCEPTIONAL_UP'; stage: number; at: number[]}>;
   reciprocityEvents: number | null;
 }
+/** Internal, transaction-verified snapshots for private replay only. Never callable data. */
+export interface LinkedHistory {
+  version:'LINKED_HISTORY_1'; complete:true;
+  battles:Array<{battleId:string;eventId:string;seasonId:string;humans:string[];officialMain:boolean;
+    settled:boolean;end:number;conclusion?:number;result:string;corrections?:string[];emperor?:string}>;
+  statements:Array<{id:string;author:string;recipient:string;name:string;words:string;slot:string;
+    battleId:string;eventId:string;seasonId:string;end:number;available:number;at:number;revision:string;
+    result:string;validity:'CURRENT'|'INVALID';incident:unknown;position:number[]}>;
+  findings?:Array<{claimId:string;claimRevision:string;revision:string;status:'SOURCE_ADMITTED';eventNumber:number;
+    mercenary?:boolean;unprovokedBaseAttack?:boolean;sentFromOutsideAfterStart?:boolean;sharedChoke?:boolean;
+    attackSeconds?:number;attackers?:number;fightingSeconds?:number;helpers?:number;defenders?:number;
+    earlierOpposedBattles?:number;earlierFellowshipAndDistinctiveHostility?:boolean;otherTargetsAvailable?:boolean;
+    raids?:number;directed?:number}>;
+  answers?:Array<{id:string;respondent:string;status:'CURRENT'|'INVALID';judgmentRef:string;choice:string;position:number[]}>;
+  issued?:Array<{id:string;code:string;respondent:string;counterpart:string;eventId:string;eventNumber:number}>;
+  escalations?:Array<{battleId:string;gameId:string;eventId:string;sourceAuthority:string;historicalPosition:Position;
+    revision:string;status:'QUALIFIED';kind:string;a:string;b:string;winner?:string}>;
+}
 export interface HistoricalResult {
+  questions?:Array<{id:string;code:string;respondent:string;counterpart:string;status:'PENDING'|'ANSWERED'}>;
   version: typeof VERSION; sharedContract: 'AOF_SOCIAL_V1_SHARED_1';
   inputDigest: string; projectionRevision: string; policy: PolicyRef;
   publicationAllowed: boolean; officialWrites: false;
@@ -95,7 +114,7 @@ export interface HistoricalResult {
 }
 export declare function validateCalibration(c: CalibratedSocialHistoryRules): CalibratedSocialHistoryRules;
 export declare function evaluateHistory(input: {
-  chapters?: HistoricalChapter[]; effects?: AdmittedEffect[]; actorWitnesses?: ActorConductWitness[];
+  linkedHistory?: LinkedHistory; chapters?: HistoricalChapter[]; effects?: AdmittedEffect[]; actorWitnesses?: ActorConductWitness[];
   eventContributions?: HistoricalEventContribution[];
   treachery?: StrictTreacheryInput[]; acknowledgments?: ExplicitSkillAcknowledgment[];
   calibration: CalibratedSocialHistoryRules;

@@ -14,7 +14,7 @@ test('universal survives absent statistics, conditional needs incoming current p
   {decision:'PENDING'},{track:'HOSTILITY'},{track:'CRUELTY'},{methodCoverage:'PENDING'}])
   assert.deepEqual(read({...deed,...change}),read());
  assert.deepEqual(read(deed,deed,{...deed,track:'GALLANTRY'},{...deed,track:'BOND'}).map(c=>c.name),
-  ['Honourable Conduct','Worthy Adversary','Faithful Companion','Undaunted Spirit']);
+  ['Honourable Conduct','Worthy Adversary','Faithful Companion']);
 });
 test('private seal is idempotent and bound to source revision, no re-vote after correction',()=>{
  const choices=read(deed);
@@ -37,6 +37,8 @@ test('no implicit hosted access, caller supplied identity, source, paths or effe
  const input={eventId:'e'};
  assert.deepEqual(councilRequest(env,input),input);
  for(const key of Object.keys(env))assert.throws(()=>councilRequest({...env,[key]:undefined},input));
+ for(const name of ['Undaunted Spirit','Abandonment','Man of the Hour'])
+  assert.throws(()=>councilRequest({...env,AOF_COUNCIL:'speech-v2'},{eventId:'e',seal:{name,revision:'r',recipient:'b',words:'x'}}));
  for(const extra of [{eventId:'../e'},{owner:'b'},{claimId:'c'},{seal:{...read()[0],effect:2}}])
   assert.throws(()=>councilRequest(env,{...input,...extra}));
 });
@@ -57,15 +59,15 @@ test('late distinct evidence cannot displace the incident bound to a seal',()=>{
 import {incoming,disclosureAllowed} from '../lib/queries/myCouncil.js';
 import {bound,bind} from './support/recording-history-fixture.mjs';
 
-test('Council consumes only V1 admitted and opportunity-qualified incoming R2, B1 and G2',()=>{
+test('Council consumes only V1 admitted and opportunity-qualified incoming R2 and B1',()=>{
  for(const [options,track] of [[{},'RIVALRY'],[{protective:true},'BOND'],[{gallantry:true},'GALLANTRY'],[{hostility:true},'HOSTILITY']]){
   const row=bound(1,options);
   const select=(id,allow)=>incoming(id,{bound:[row],qualified:subject=>bind([row],()=>allow,subject)});
   assert.deepEqual(select('p1',true),[]);
   assert.deepEqual(select('p2',false),[]);
   const actual=select('p2',true);
-  assert.equal(actual.some(d=>d.track===track),track!=='HOSTILITY');
-  assert.ok(actual.every(d=>['RIVALRY','BOND','GALLANTRY'].includes(d.track)&&d.actorPlayerId==='p1'));
+  assert.equal(actual.some(d=>d.track===track),track==='RIVALRY'||track==='BOND');
+  assert.ok(actual.every(d=>['RIVALRY','BOND'].includes(d.track)&&d.actorPlayerId==='p1'));
  }
 });
 test('unrelated results cannot invalidate the selected incident, earliest representative is deterministic',()=>{
@@ -87,4 +89,22 @@ test('Council requires separate exact project opt-in and expiring disclosure aft
  const check=(patch={},opened=true,at=2)=>disclosureAllowed({...doc,...patch},project,'e','a',opened,at);
  assert.ok(check());assert.ok(!check({},false));assert.ok(!check({},true,4));
  for(const patch of [{eventId:'x'},{readers:['b']},{projectId:'prod'},{incomingR2B1G2:false},{status:'REVOKED'}])assert.ok(!check(patch));
+});
+
+test('named speech requires verified incoming findings in the same Battle, separately approved for hostility',()=>{
+ const roster=[{id:'b1',players:['p1','p2']},{id:'other',players:['p3','p4']}];
+ const options=(settings,permit=true,qualified=true)=>{
+  const rows=[bound(1,settings)];
+  const deeds=incoming('p2',{bound:rows,qualified:id=>bind(rows,()=>qualified,id)},permit);
+  return opportunities('e1','p2',roster,deeds,true).map(c=>c.name);
+ };
+ const ordinary=['Honourable Conduct','Worthy Adversary'];
+ assert.deepEqual(options({}),ordinary);
+ assert.deepEqual(options({hostility:true},false),ordinary);
+ assert.deepEqual(options({hostility:true},true,false),['Honourable Conduct']);
+ assert.deepEqual(options({hostility:true,reverse:true}),['Honourable Conduct']);
+ assert.deepEqual(options({hostility:true}),[...ordinary,'Broken Trust','Malice','Other grievance']);
+ assert.deepEqual(options({protective:true}),[...ordinary,'Faithful Companion','Olive Branch']);
+ assert.deepEqual(options({gallantry:true}),['Honourable Conduct']);
+ assert.deepEqual(options({hostility:true,battle:'other'}),['Honourable Conduct']);
 });
