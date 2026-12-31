@@ -394,3 +394,40 @@ test('Q03 requires qualified directed raids, a second recorded target and a curr
  assert.equal(read().questions.length,0);
  assert.equal(total(read(),'RIVALRY','p2'),0);
 });
+
+test('seeded Stage IV eligibility counts only unspent independent half units after strengthening and cooling',()=>{
+ let seed=587,opened=0,insufficient=0;
+ const draw=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};
+ const cost=calibration.stages.RELATIONSHIP.RIVALRY.up[3];
+ for(let trial=0;trial<32;trial++){
+  const f=fixture();
+  for(let n=0;n<7;n++)for(const p of ['a','b'])f.episode(n,'R2',p);
+  f.answer('Q11','YES','a',[6,3,1,1,0]);
+  // One entry per unspent half unit. A payment removes the oldest entry.
+  // Leave the fifth Event of each Season free of testimony.
+  const unspent=[];
+  let cooling=0;
+  for(let n=7;n<27;n++){
+   const k=draw(10);
+   if(k<2){
+    const count=1+draw(2);
+    f.episode(n,'R4','a',count/2);
+    for(let j=0;j<count;j++)if(unspent.length)unspent.shift();else cooling++;
+   }else{
+    const independent=k<(trial%2?7:4)||n%5===4;
+    const count=independent?[1,2,4][draw(3)]:2;
+    if(independent)f.episode(n,'R2','a',count/2);
+    else f.episode(n,'R2','b').seal('Worthy Adversary');
+    for(let j=0;j<count;j++)if(cooling)cooling--;else unspent.push(independent);
+   }
+  }
+  const {ch,claim}=f.episode(27,'R2','b');
+  f.linkedHistory.escalations.push({...ch,historicalPosition:claim.historicalPosition,status:'QUALIFIED',
+    kind:'NEMESIS',winner:'b',revision:'challenge',a:'a',b:'b'});
+  const out=f.run(),enough=unspent.length>=cost*2,ready=enough&&unspent.filter(Boolean).length>=cost;
+  assert.equal(stage(out,'RIVALRY').upBank,unspent.length/2,'bank trial '+trial);
+  assert.equal(out.questions.filter(q=>q.code==='Q12').length,ready?2:0,'question trial '+trial);
+  if(ready)opened++;else if(enough)insufficient++;
+ }
+ assert.ok(opened>0&&insufficient>0);
+});

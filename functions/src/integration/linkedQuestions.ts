@@ -10,7 +10,10 @@ import {unavailable,type LinkedPolicy} from './linkedHistoryPolicy.js';
 type Question=NonNullable<HistoricalResult['questions']>[number];
 type Actor={playerId:string;authUid:string};
 type Bag=Record<string,any>;
-const collection=(db:Firestore,owner:string)=>declarations.chronicle.collection(db.collection('privateChronicle').doc(owner));
+// chronicleRareControls and all descendants are callable-only, including
+// for the owner. Reuse the respondent's existing offer marker as the parent.
+const controls=(db:Firestore,owner:string)=>db.collection('players').doc(owner).collection('chronicleRareControls').doc('v1');
+const collection=(db:Firestore,owner:string)=>declarations.chronicle.collection(controls(db,owner));
 const reflection=(code:string)=>code==='Q02'||code==='Q03';
 const version='LINKED_QUESTION_1';
 const account=(actor:Actor)=>digest([version,actor.playerId,actor.authUid]);
@@ -81,7 +84,7 @@ export async function interact(db:Firestore,tx:Transaction,actor:Actor,frame:Fra
  });
  if(mode==='list')return candidates.filter(c=>c.prior).map(c=>visible(c.slot));
  if(mode==='offer'){
-  const marker=db.doc('players/'+owner+'/chronicleRareControls/v1');
+  const marker=controls(db,owner);
   const used=(await tx.get(marker)).data()?.occasions??{};
   const selected=candidates.filter(({prior,q,slot})=>!prior&&q.status==='PENDING'&&
     (!reflection(q.code)||!used[slot.eventId]?.length))
