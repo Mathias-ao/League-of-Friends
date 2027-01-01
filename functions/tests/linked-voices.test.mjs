@@ -463,6 +463,62 @@ test('every Q12 pair resolves independently with historical peaks retained',()=>
  }
 });
 
+function asymmetricRivalry(ready,drama=false){
+ const f=fixture(),peer=ready==='a'?'b':'a';
+ for(let n=1;n<=7;n++)for(const p of ['a','b'])f.episode(n,'R2',p);
+ for(const p of ['a','b'])f.answer('Q11','YES',p,[7,2,0,20,0]);
+ // The peer banks nine units, or ten with only four independent units.
+ for(let n=8;n<=16;n++){
+  const deed=f.episode(n,'R2',ready);
+  if(drama&&n<=13)deed.seal('Worthy Adversary');
+  if(!drama||n>=13)f.episode(n,'R2',peer);
+ }
+ const {ch,claim}=f.episode(17,'R2',ready);
+ f.linkedHistory.escalations.push({...ch,historicalPosition:claim.historicalPosition,status:'QUALIFIED',
+  kind:'STREAK_ENDED_CLOSE',revision:'reversal',a:'a',b:'b',winner:'a'});
+ return f;
+}
+
+for(const ready of ['a','b'])test('bilateral Rivalry Q12 with only '+ready+' ready for IV',()=>{
+ const peer=ready==='a'?'b':'a';
+ const sides=['a','b'].map(pairOwner=>{
+  const {linkedHistory,run}=asymmetricRivalry(ready);
+  linkedHistory.pairOwner=pairOwner;
+  linkedHistory.answers=linkedHistory.answers.filter(a=>a.respondent===pairOwner);
+  return {frame:{linkedHistory},run};
+ });
+ const join=()=>joinDirections(...sides,new Set(['e17']));
+ join();
+ const answers=sides.map(({frame:{linkedHistory:h},run})=>{
+  const out=run(),q=out.questions.find(q=>q.code==='Q12');
+  assert.equal(q.respondent,h.pairOwner);
+  assert.equal(out.pairCandidates[0].ready,h.pairOwner===ready);
+  const answer={id:q.id,respondent:h.pairOwner,position:[17,2,0,23,0],judgmentRef:'q12',status:'CURRENT'};
+  h.answers.push(answer);
+  return answer;
+ });
+ for(const [winner,loser,expected] of [
+  ['NEITHER','NEITHER',4],['NEITHER','SUPERIOR',3],['EASY','NEITHER',ready==='a'?3:4],['WORTH','WORTH',3]
+ ]){
+  answers[0].choice=winner;answers[1].choice=loser;
+  join();
+  for(const {frame:{linkedHistory:h},run} of sides){
+   const out=run(),p=h.pairOwner,r=stage(out,'RIVALRY',p);
+   assert.equal(r.stage,p===ready?expected:3,[p,winner,loser].join(' '));
+   if(p===peer)assert.deepEqual([r.peak,r.upBank],[3,9]);
+   if(winner==='WORTH')assert.equal(stage(out,'BOND',p).stage,3);
+  }
+ }
+});
+
+test('Rivalry Q12 cannot spend a bank with less than half independent units',()=>{
+ const f=asymmetricRivalry('b',true);
+ for(const p of ['a','b'])f.answer('Q12','NEITHER',p,[17,2,0,23,0]);
+ const out=f.run(),peer=stage(out,'RIVALRY','a');
+ assert.equal(stage(out,'RIVALRY','b').stage,4);
+ assert.deepEqual([peer.stage,peer.peak,peer.upBank],[3,3,10]);
+});
+
 test('bilateral Q12 joins independently qualified prefixes and invalidates a stale peer answer',async()=>{
  memoryFirestore();
  const players=['a','b'].map(playerId=>({playerId,authUid:'uid-'+playerId}));

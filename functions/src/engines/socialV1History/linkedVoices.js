@@ -422,6 +422,13 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
   const loser=row.a===row.winner?1:0,friendly=replies.every(a=>a==='WORTH');
   dirs.forEach((d,i)=>{
    if(own&&d!==own)return;
+   // Mutual worth grants Bond both ways, even when only one Rivalry bank opened Q12.
+   if(track==='RIVALRY'&&friendly){
+    const bond=state({...d,track:'BOND'});
+    if(bond.stage<3&&crossing(bond,at))transition(bond,3,at);
+   }
+   // Both replies count, but only a ready direction can settle its own bank.
+   if(track==='RIVALRY'&&!ready(d))return;
    const s=state(d);
    const stage=track==='BOND'?(replies[i]==='YES'?4:3):track==='HOSTILITY'?(replies[i]==='YES'?2:4):
     friendly||replies[loser]==='SUPERIOR'||i!==loser&&replies[i]==='EASY'?3:4;
@@ -431,10 +438,6 @@ export function linkedVoices(input,{key,hash,encode,cmp,credits,audit,states,sta
    s.dormant=false;
    prefixes.set(key(d),hash([prefixes.get(key(d)),row.revision,stage,at]));
    banks.delete(key(d));
-   if(track==='RIVALRY'&&friendly){
-    const bond=state({...d,track:'BOND'});
-    if(bond.stage<3&&crossing(bond,at))transition(bond,3,at);
-   }
   });
  }
  return {questions,pairCandidates,resolve,limit,observe,crossing,escalations,reckoning,betrayal};
